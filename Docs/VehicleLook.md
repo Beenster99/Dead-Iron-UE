@@ -37,6 +37,12 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
   some part's `.glb` (about 150 in all, sharing eight shaders), and puts it on that slot of each part mesh.
   Parameters on every instance: `Color`, `Metallic`, `Roughness`, `Dust` (0..1), `Lit` (lenses), `Opacity` (glass).
 
+  The paint slots get an instance too, `/Game/Vehicles/Materials/Bare/MI_DIPaint_<tag>_<hash>`, of the workshop's
+  `M_DIVehiclePaint` in the part's own colour (the workshop swaps in its own per part as it paints). Interchange's
+  per-part paint materials don't survive the import moving the meshes, and a mesh left pointing at them was a load
+  error in the game (181 of them on the first PC run). So run `ue_build_workshop.py` before this script; both now
+  rebuild their materials in place, so either can be run again on its own.
+
 - **Tyre squash.** The truck sim already knows each tyre's pressure (`WheelState.Pressure`: leaks, the foot
   pump, the central tyre inflation) and the load on it (`WheelState.Load`), and already stands a soft tyre
   lower on its rim by `Tyre.FlatDrop * (1 - Pressure)`. Until now the wheel was drawn as a rigid model, so a

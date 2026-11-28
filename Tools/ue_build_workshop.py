@@ -67,8 +67,14 @@ def enum(cls_name, *names):
 
 
 def new_material(name):
+    """The material at MAT_DIR/name, emptied for rebuilding in place (so the part meshes' paint instances,
+    Tools/ue_build_vehicle_materials.py, keep their parent), or new."""
     path = MAT_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
+        m = unreal.load_asset(path)
+        if isinstance(m, unreal.Material):
+            mel.delete_all_material_expressions(m)
+            return m
         unreal.EditorAssetLibrary.delete_asset(path)
     return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
 

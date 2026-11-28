@@ -250,7 +250,13 @@ def glb_materials(path):
     return out
 
 
+PAINT_TAGS = ("paint", "paint_frame", "paint_engine", "paint_trim")
+PAINT = "/Game/Workshop/Materials/M_DIVehiclePaint"
+
+
 def kind_of(tag):
+    if tag in PAINT_TAGS:
+        return "Paint"
     return "Lens" if tag.startswith("lamp_") else TAG_KIND.get(tag)
 
 
@@ -265,13 +271,13 @@ def instance(tag, look, parents):
         return _instances[key]
     # (Named from the numbers themselves, to a thousandth, so a run again finds the same ones.)
     h = "".join("%03x" % int(round(v * 1000)) for v in (key[1][0], key[1][1], key[1][2], key[2], key[3]))
-    name = "MI_DIBare_%s_%s" % (tag, h)
+    kind = kind_of(tag)
+    name = "MI_DI%s_%s_%s" % ("Paint" if kind == "Paint" else "Bare", tag, h)
     path = INST_DIR + "/" + name
     mi = unreal.load_asset(path) if eal.does_asset_exist(path) else None
     if not isinstance(mi, unreal.MaterialInstanceConstant):
         mi = asset_tools.create_asset(name, INST_DIR, unreal.MaterialInstanceConstant,
                                       unreal.MaterialInstanceConstantFactoryNew())
-    kind = kind_of(tag)
     mel.set_material_instance_parent(mi, parents[kind])
     mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(rgba[0], rgba[1], rgba[2], 1.0))
     mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metal)
@@ -289,7 +295,10 @@ def title(s):
 
 
 def dress(mesh_path, glb, parents):
-    """Gives a part mesh's bare slots their instances; the number of slots it set."""
+    """Gives a part mesh's slots their instances; the number of slots it set. The paint slots get an
+    instance of the workshop's M_DIVehiclePaint in the part's own colour (the workshop swaps in its own
+    per part as it paints): Interchange's per-part paint materials don't survive the import's moves, and a
+    mesh left pointing at them is a load error in the game."""
     mesh = unreal.load_asset(mesh_path) if eal.does_asset_exist(mesh_path) else None
     if not isinstance(mesh, unreal.StaticMesh):
         return 0
@@ -297,7 +306,8 @@ def dress(mesh_path, glb, parents):
     done = 0
     for i, s in enumerate(mesh.get_editor_property("static_materials")):
         tag = str(s.get_editor_property("material_slot_name"))
-        if not kind_of(tag) or tag not in looks:
+        kind = kind_of(tag)
+        if not kind or kind not in parents or tag not in looks:
             continue
         mi = instance(tag, looks[tag], parents)
         if mesh.get_material(i) != mi:
@@ -341,7 +351,20 @@ def build():
     if len(parents) < len(KINDS):
         unreal.log_error("[DeadIron] vehicle look: not every material built; the meshes are left as they were")
         return
+    paint = unreal.load_asset(PAINT) if eal.does_asset_exist(PAINT) else None
+    if isinstance(paint, unreal.Material):
+        parents["Paint"] = paint
+    else:
+        warn("no %s (run Tools/ue_build_workshop.py first): the paint slots are left as they were" % PAINT)
     meshes, slots = dress_all(parents)
+    missing = 0
+    for path in eal.list_assets("/Game/Vehicles", recursive=True, include_folder=False):
+        if path.split("/")[-1].startswith("SM_"):
+            m = unreal.load_asset(path)
+            if isinstance(m, unreal.StaticMesh):
+                missing += sum(1 for i in range(len(m.get_editor_property("static_materials"))) if m.get_material(i) is None)
+    if missing:
+        warn("%d part mesh slots still have no material" % missing)
     log("DI LOOK DONE: %d materials, %d instances, %d slots on %d part meshes" % (len(parents), len(_instances), slots, meshes))
     if not slots:
         warn("no part meshes found: run Tools/vehicles/ue_import_vehicles.py first, then this again")
