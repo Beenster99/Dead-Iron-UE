@@ -1,0 +1,32 @@
+{
+ "about": "The portable work lights (Docs/Lights.md): how each shines and moves. Hand-edited. The models are Tools/lights/blender_work_lights.py's (models.json). lumens: Unreal's spot light in lumens; temperatureK: its colour; innerCone/outerCone: degrees from the beam; radiusCm: how far it reaches (its attenuation radius, which also bounds its shadow cost); sourceRadiusCm/sourceLengthCm: the size of what shines (soft shadows; the bar's length); shadows: casts them. tiltMin/tiltMax/tiltStart: the head's tilt in degrees (0 the beam level, up positive), tiltStep a mouse wheel notch. holdCm: how far in front of the one pushing it it goes; slideMinCm/slideMaxCm: how far a mouse wheel can slide it out (both holdCm for a light that doesn't slide). underTrucks: it goes under a truck when pushed (its own height heightCm must clear her). The budget (SimTest Lights, 60 fps): at most 3 lights casting shadows, each reaching 20 m at most, 12,000 lm at most each.",
+ "kinds": {
+  "tripod": {
+   "name": "Tripod work light",
+   "about": "twin 30 W LED floods on a telescopic tripod",
+   "lumens": 5000, "temperatureK": 5000, "innerCone": 32, "outerCone": 58,
+   "radiusCm": 1500, "sourceRadiusCm": 14, "sourceLengthCm": 40, "shadows": true,
+   "tiltMin": -60, "tiltMax": 30, "tiltStart": -15, "tiltStep": 5,
+   "holdCm": 95, "slideMinCm": 95, "slideMaxCm": 95,
+   "underTrucks": false, "heightCm": 225
+  },
+  "trolley": {
+   "name": "Wheeled flood light",
+   "about": "a 100 W LED flood on a two-wheeled stand with a cable reel",
+   "lumens": 8000, "temperatureK": 4800, "innerCone": 30, "outerCone": 55,
+   "radiusCm": 1800, "sourceRadiusCm": 18, "sourceLengthCm": 0, "shadows": true,
+   "tiltMin": -60, "tiltMax": 40, "tiltStart": -10, "tiltStep": 5,
+   "holdCm": 80, "slideMinCm": 80, "slideMaxCm": 80,
+   "underTrucks": false, "heightCm": 186
+  },
+  "under": {
+   "name": "Under-vehicle light",
+   "about": "a 1 m LED bar on a low wheeled tray, for under a truck",
+   "lumens": 1200, "temperatureK": 5500, "innerCone": 55, "outerCone": 80,
+   "radiusCm": 450, "sourceRadiusCm": 2, "sourceLengthCm": 86, "shadows": true,
+   "tiltMin": -10, "tiltMax": 100, "tiltStart": 80, "tiltStep": 10,
+   "holdCm": 70, "slideMinCm": 50, "slideMaxCm": 260,
+   "underTrucks": true, "heightCm": 12
+  }
+ }
+}

@@ -4,7 +4,7 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, Left mouse, E, Z, X, B, N
-keywords: paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel
+keywords: paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
 covers: Docs/Workshop.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Work on it on the truck or off it.
@@ -13,11 +13,17 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 
 | Key | Tool | What it does |
 |---|---|---|
-| **8** | Sandblaster | Takes old paint and rust off back to bare steel. Works 20 to 60 cm off the part, slowly. |
+| **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel in a pass or two. Works 20 to 60 cm off the part. |
 | **9** | Primer gun | Primes bare steel. |
 | **0** | Spray gun | Sprays the colour. **Z** and **X** change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
-Hold **Left mouse** and sweep across the part. When it is 90 % covered, **E** finishes the job; it finishes by itself at 99.5 %.
+Hold **Left mouse** and sweep across the part. When it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
+
+## The work stays where you did it
+
+Every patch you blast, prime or spray stays on the part, exactly where it went: put the gun down, pick up another tool, walk away and come back, and it is still there. Everyone playing with you sees the same patches, and anyone can carry on where you stopped. A part taken off the truck keeps its patches, and takes them back on with it.
+
+A blasted patch shows bright bare steel with the rust gone, primer shows flat grey, and fresh paint shows its colour over whatever was there before. Primer and paint over a patch you blast again are cut back to steel. The percentage while you work counts what was done before, by anyone.
 
 ## Good spraying
 

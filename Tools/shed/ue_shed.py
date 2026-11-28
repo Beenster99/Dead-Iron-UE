@@ -649,6 +649,9 @@ def import_props(placed, force, mats):
     # The importer's frame is read off two lopsided torque-shed props, placed or not.
     for pid in ("whiteboard", "bench_mobile"):
         wanted.setdefault(pid, {"set": "torqueshed", "file": "Data/Env/TorqueShed/Props/Blender/%s.glb" % pid})
+    # The overhead hoist's moving parts and its remote: not placed, the game builds them (Hoist/, Docs/Hoist.md).
+    for pid in ("hoist_trolley", "hoist_hook", "hoist_link", "hoist_remote"):
+        wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:

@@ -1,0 +1,128 @@
+// DENTS: where a fall, a roll, a tree or a rock has dented her, and the dents an old wreck has from
+// years of knocks. Dead Iron's dynamic damage (reference/dead-iron-64766a9 src/sim/damage.ts, docs
+// DAMAGE_PLAN.md DD1 and DD2) and its wreckage (src/view/truck/wreckage.ts: dealDents, knockDents,
+// pressDents and refine), in plain C++17.
+//
+// What is modelled: her DAMAGE SKIN (her outline as stations along her, measured from her drawing:
+// Dead Iron CONFIG.damage.skins) is spread with points, each with the way out of her there. Each tick
+// (on the host, after her steps, with her speed from BEFORE the tick: her contact springs all but stop
+// her within it), a point that has just gone into the ground, or a tree or rock, closing on it faster
+// than Threshold, is a HIT. The hits of one tick near each other are one place; each place takes its
+// share of her energy along the hit, less the threshold's (the panel springs back from less), and less
+// again on soft ground, which gives way:
+//
+//   E = 1/2 m share (v^2 - v_t^2) (1 - soft softness),   depth = E / (crush * m in tonnes)
+//
+// The skin only FINDS hits: it pushes nothing, so her handling is exactly as before.
+//
+// A knock is then put onto the parts it reaches, in each part's own frame (Condition.h PartDent), found
+// on the part's drawn surface along the way in (Dead Iron's view did that with a ray), so a door keeps
+// its dents when it comes off. Drawn, each is crumpled (a few smaller hollows and bulges round it, a
+// wide one crushed flat-floored) and pressed into the part's triangles, cut finer where it reaches
+// (Press below), so even a big flat panel can dent.
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "Vehicle/Ground.h"
+#include "Vehicle/VecMath.h"
+
+namespace DeadIronCondition
+{
+using DeadIronSim::Quat;
+using DeadIronSim::V3;
+
+struct DamageTuning
+{
+	// Dead Iron CONFIG.damage.
+	double Threshold = 4.0, Share = 0.5, Soft = 0.6, Crush = 20000, Least = 0.012, Deepest = 0.16;
+	double RadiusLo = 0.22, RadiusHi = 0.6, Merge = 0.3, Deepen = 0.6;
+	int Most = 40, PerTick = 3;
+	double Spacing = 0.35, TreeHeight = 2.2;
+	// CONFIG.damage.look: how a dent is drawn.
+	double EdgeLo = 0.05, EdgeHi = 0.1;
+	int CrumpleLo = 3, CrumpleHi = 7;
+	double SubLo = 0.25, SubHi = 0.45, SubDepthLo = 0.3, SubDepthHi = 0.6, Bulge = 0.3, CrushFrom = 0.42, CrushFlat = 0.45;
+	// CONFIG.decay.wreck: an old wreck's dents, how many from age 0 to 1, how wide and deep.
+	int WreckLo = 1, WreckHi = 9;
+	double WreckRadiusLo = 0.28, WreckRadiusHi = 0.7, WreckDepthLo = 0.05, WreckDepthHi = 0.17;
+};
+const DamageTuning& Damage();
+
+// A dent in her (Dead Iron Knock): where (design frame, m), the way into her there (unit), how far
+// across and how deep (m), and a seed for its crumple.
+struct Knock
+{
+	V3 At, Into;
+	double R = 0, Depth = 0;
+	int Seed = 0;
+};
+
+struct SkinPoint
+{
+	V3 P, N;
+};
+// Her damage skin, made once per kind (design frame); empty for a kind with none (the tank, a trailer
+// with no outline yet).
+const std::vector<SkinPoint>& SkinOf(const std::string& Kind);
+bool HasSkin(const std::string& Kind);
+
+// What each skin point was last tick: how far into the ground or a tree (m; 0 or less, clear). The host's.
+struct SkinMemory
+{
+	std::vector<float> Last;
+};
+
+// Where she is and how she is moving, as the sim has her (Dead Iron's world frame: m, y up).
+struct Pose
+{
+	V3 Pos;     // her centre of mass
+	Quat Rot;
+	V3 Vel, AngVel;   // as the tick began
+};
+
+// Her knocks this tick: new dents put into Knocks, and how hard each place was hit (m/s over the
+// threshold), for the crunch heard. Com: her centre of mass in her design frame. Mass: what she weighs
+// now (kg, less the parts gone).
+std::vector<double> StepDamage(const std::string& Kind, const Pose& P, const V3& Com, double Mass, const DeadIronSim::ITerrain& Ground,
+	std::vector<Knock>& Knocks, SkinMemory& Memory);
+
+// A dent put into a list: deepening one close by, or a new one (at most Most).
+void AddKnock(std::vector<Knock>& List, const V3& At, const V3& Into, double Depth, int Seed);
+
+// A dent as pressed (Dead Iron wreckage.ts Dent): where, the way in (unit), across and deep (m), and a
+// crushed floor (full depth over Flat of its radius squared; 0 a smooth hollow). Negative depth bulges.
+struct Dent
+{
+	V3 At, Into;
+	double R = 0, Depth = 0, Flat = 0;
+};
+// A knock drawn crumpled (Dead Iron knockDents): itself, and smaller hollows and bulges round it.
+void Crumple(const V3& At, const V3& Into, double R, double Depth, int Seed, std::vector<Dent>& Out);
+
+// A small repeatable random stream (Dead Iron's: the same numbers from the same seed).
+struct Stream
+{
+	int64_t S = 1;
+	explicit Stream(double Seed);
+	double operator()();
+};
+
+// A mesh to dent: triangles (every three corners one), each corner Stride floats, its position at Pos
+// (three floats) and its normal at Nrm (three floats, or -1 for none). Everything else is carried along
+// and shared out between the pieces when a triangle is cut.
+struct Mesh
+{
+	std::vector<float> V;
+	int Stride = 3, Pos = 0, Nrm = -1;
+	size_t Corners() const { return V.size() / size_t(Stride); }
+};
+// Presses Dents (in the mesh's own frame and units: Scale m to a unit, e.g. 100 for cm) into M, cutting
+// its triangles finer first where they reach (Dead Iron refine: across the longest edge while a dent
+// still reaches it and the edge is longer than a third of the dent's width, kept between EdgeLo and
+// EdgeHi). Normals are tilted by the hollow's slope. Returns how many corners moved. MostCorners caps
+// the cutting (a part is never cut past it; the dents are still pressed).
+int Press(Mesh& M, const std::vector<Dent>& Dents, double Scale = 1.0, size_t MostCorners = 400000);
+} // namespace DeadIronCondition

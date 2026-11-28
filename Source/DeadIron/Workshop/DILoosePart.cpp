@@ -5,7 +5,7 @@
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Workshop/Finish.h"
-#include "Workshop/DIEngineCrane.h"
+#include "Components/SceneComponent.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DIWorkshopLook.h"
 
@@ -29,8 +29,13 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, PartMass);
 	DOREPLIFETIME(ADILoosePart, MeshAsset);
 	DOREPLIFETIME(ADILoosePart, PartFinish);
+	DOREPLIFETIME(ADILoosePart, Work);
+	DOREPLIFETIME(ADILoosePart, WorkPaint);
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
+	DOREPLIFETIME(ADILoosePart, HangRoom);
+	DOREPLIFETIME(ADILoosePart, HangHook);
+	DOREPLIFETIME(ADILoosePart, HangTurn);
 }
 
 void ADILoosePart::BeginPlay()
@@ -60,7 +65,45 @@ void ADILoosePart::OnRep_Mesh()
 
 void ADILoosePart::OnRep_Finish()
 {
-	DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish);
+	DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish, Maps.Draw(PartId));
+}
+
+void ADILoosePart::OnRep_Work()
+{
+	Maps.FromRep(PartKind, Work, WorkPaint);
+	ShowWork();
+}
+
+void ADILoosePart::ShowWork()
+{
+	TArray<FName> Parts;
+	// (Drawn straight away: a loose part's map changes only while someone works on it.)
+	if (Maps.TakeChanged(1.f, Parts)) OnRep_Finish();
+}
+
+bool ADILoosePart::HostWork(const DeadIronWorkshop::Job& J, const TArray<uint16>& Idx, const TArray<uint8>& Amt, FString& OutText)
+{
+	const std::string Bad = DeadIronWorkshop::Check(PartFinish.ToSim(), J);
+	if (!Bad.empty() && J.Act != DeadIronWorkshop::EAct::Blast)
+	{
+		OutText = UTF8_TO_TCHAR(Bad.c_str());
+		return false;
+	}
+	if (Maps.HostLay(PartKind, PartId, J, Idx, Amt, Work, WorkPaint)) ShowWork();
+	return true;
+}
+
+void ADILoosePart::HostTakeWork(FName FromPart, TArray<FDIWorkChunk>& FromC, TArray<FDIWorkPaint>& FromP)
+{
+	FDIWorkMaps::Move(FromPart, FromC, FromP, Work, WorkPaint, PartId);
+	Maps.FromRep(PartKind, Work, WorkPaint);
+	ShowWork();
+}
+
+void ADILoosePart::HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>& ToP)
+{
+	FDIWorkMaps::Move(PartId, Work, WorkPaint, ToC, ToP, PartId);
+	Maps.FromRep(PartKind, Work, WorkPaint);
 }
 
 FString ADILoosePart::Label() const { return DIPartShapes::Label(PartKind, PartId); }
@@ -92,6 +135,7 @@ void ADILoosePart::HostHold(APawn* Who)
 {
 	if (!HasAuthority() || !Who) return;
 	OnHook = nullptr;
+	HangRoom = HangHook = -1;
 	HeldBy = Who;
 	SetLying(false);
 	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
@@ -105,26 +149,59 @@ void ADILoosePart::HostDrop()
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
+	HangRoom = HangHook = -1;
 	SetLying(true);
 }
 
-void ADILoosePart::HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal)
+void ADILoosePart::HostPutDown(const FTransform& Where)
 {
-	if (!HasAuthority() || !Crane) return;
+	if (!HasAuthority()) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
-	OnHook = Crane;
+	OnHook = nullptr;
+	// Its mesh's box: the bottom's middle onto the spot (a centimetre up, to settle).
+	const FBox Box = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox() : FBox(FVector::ZeroVector, FVector::ZeroVector);
+	const FVector Foot(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
+	const FQuat Q = Where.GetRotation();
+	SetActorLocationAndRotation(Where.GetLocation() - Q.RotateVector(Foot) + FVector(0.0, 0.0, 1.0), Q, false, nullptr, ETeleportType::TeleportPhysics);
+	SetLying(true);
+}
+
+void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal)
+{
+	if (!HasAuthority() || !By || !HookPoint) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	OnHook = By;
+	HangRoom = HangHook = -1;
 	SetLying(false);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	// Hung by its eye, as it sat: the eye at the hook.
 	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
-	AttachToComponent(Crane->HookPoint(), FAttachmentTransformRules::KeepWorldTransform);
-	AddActorWorldOffset(Crane->HookPoint()->GetComponentLocation() - EyeWorld);
+	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
+	AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
+}
+
+void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransform& Where)
+{
+	if (!HasAuthority()) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	OnHook = nullptr;
+	HangRoom = int8(Room);
+	HangHook = int8(InHook);
+	HangTurn = uint8(Turn % 8);
+	SetLying(false);
+	// Still on its hook, but solid: you walk round it, it stops the jet's trace.
+	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SetActorTransform(Where, false, nullptr, ETeleportType::TeleportPhysics);
+	ForceNetUpdate();
 }
 
 void ADILoosePart::OnRep_Held()
 {
-	SetLying(!HeldBy && !OnHook);
+	SetLying(!HeldBy && !OnHook && !IsHung());
+	if (IsHung() && Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
 bool ADILoosePart::HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText)

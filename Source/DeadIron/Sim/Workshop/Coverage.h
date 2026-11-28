@@ -17,6 +17,7 @@
 // mesh, draws the cubes as a texture overlay on the part (M_SprayCoat), and sends the score to the host.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <vector>
@@ -63,9 +64,10 @@ struct Tool
 	// walker.gd's tools: the can's round cone and the gun's wider, even fan.
 	static Tool Can() { return {10.0, 10.0, 0.35, 4.0, 1.0, 1.0, 1.0}; }
 	static Tool Gun() { return {13.0, 7.0, 0.15, 5.5, 1.0, 1.0, 1.0}; }
-	// The sandblaster's nozzle (new): a tight hard cone that works 20 to 60 cm off; slow (blasting is
-	// slow work), and lingering pits the metal at a few passes too many.
-	static Tool Blaster() { return {7.0, 2.6, 0.45, 3.2, 1.0, 0.4, 0.45}; }
+	// The sandblaster's nozzle (new): a hard cone that works 20 to 60 cm off and cuts fast (a powerful
+	// hand blaster: paint and rust off in a pass or two), though held too long in one spot it still pits
+	// the metal.
+	static Tool Blaster() { return {11.0, 9.0, 0.4, 10.0, 1.0, 0.4, 0.45}; }
 };
 
 struct Fan
@@ -124,9 +126,14 @@ public:
 	double Speed = 0;
 	Stats Last;
 	const std::vector<V3>& SurfacePoints() const { return Points; }
+	// Which of Setup's points each surface point came from (a sheet open both sides is two of them).
+	const std::vector<int>& SourceOf() const { return Source; }
+	// How fully covered surface point I is now, 0 .. 1 (a full film at 1).
+	float CoverAt(size_t I) const { return I < Points.size() ? std::min(1.0f, CoatsFacing(Vox[I], Normals[I]) / Spray::Full) : 0.0f; }
 
 private:
 	std::vector<V3> Points, Normals;
+	std::vector<int> Source;
 	std::vector<int> Vox;
 	double PointSpacing = Spray::Cell;
 	std::vector<float> Coats, DryAmt, Landed;

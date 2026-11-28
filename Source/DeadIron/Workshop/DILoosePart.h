@@ -1,6 +1,6 @@
 // A part off a truck, a thing of its own in the world (Dead Iron's LoosePart): carried in someone's hands,
 // lying where it was put down (Unreal's physics: it falls, tips and rests as its mesh and mass say),
-// or hung on the engine crane's hook. It keeps which kind and place it came from (it goes back on only
+// or hung on a hook (the engine crane's, or the shed's overhead hoist's). It keeps which kind and place it came from (it goes back on only
 // there, Sim/Workshop's rules) and its own paint and rust, so it can be blasted, primed and painted off
 // the truck and goes back on as it was left.
 //
@@ -9,11 +9,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Workshop/DIWorkMaps.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DILoosePart.generated.h"
 
 class APawn;
-class ADIEngineCrane;
+class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -30,19 +31,38 @@ public:
 
 	// Host: set up as Part of Kind, drawn with Mesh, weighing Mass kg, with its finish.
 	void HostInit(FName InKind, FName InPart, UStaticMesh* InMesh, float InMass, const FDIPartFinish& InFinish);
-	// Host: into someone's hands, put down, onto a crane's hook (its lifting eye at the hook).
+	// Host: into someone's hands, put down, onto a hook (its lifting eye at HookPoint): By is what the hook
+	// is on (the engine crane, the overhead hoist).
 	void HostHold(APawn* Who);
 	void HostDrop();
-	void HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal);
+	// Host: put down with its bottom's middle at Where (its rotation the way it faces).
+	void HostPutDown(const FTransform& Where);
+	void HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal);
+	// Host: hung on a hook in the blast or paint room (Rooms/DIRoomsSubsystem: Room, its Hook, turned
+	// Turn eighths of a turn), standing still at Where. Picked up again with HostHold.
+	void HostHang(int32 Room, int32 OnHook, uint8 Turn, const FTransform& Where);
 	// Host: a coat or blast job's result on it. False (and why) if it won't go on; OutText says what was done.
 	bool HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText);
 	void HostSetFinish(const FDIPartFinish& F);
+	// Where on it the work was done (every machine), and the host laying a sprayer's pass on it.
+	const FDIWorkMaps& WorkMaps() const { return Maps; }
+	FDIWorkMaps& HostWorkMaps() { return Maps; }
+	double WorkShare(DeadIronWorkshop::EAct Act) const { return Maps.Share(PartId, Act); }
+	bool HostWork(const DeadIronWorkshop::Job& J, const TArray<uint16>& Idx, const TArray<uint8>& Amt, FString& OutText);
+	// Host: its work map taken from the truck it came off (Part's pieces of hers), or given back to one.
+	void HostTakeWork(FName FromPart, TArray<FDIWorkChunk>& FromC, TArray<FDIWorkPaint>& FromP);
+	void HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>& ToP);
 
 	FName Kind() const { return PartKind; }
 	FName Part() const { return PartId; }
 	float Mass() const { return PartMass; }
 	APawn* Holder() const { return HeldBy; }
-	ADIEngineCrane* Hook() const { return OnHook; }
+	AActor* Hook() const { return OnHook; }
+	// On a room's hook: which room and hook (-1: not hung), and how far it's been turned (eighths).
+	bool IsHung() const { return HangRoom >= 0 && HangHook >= 0; }
+	int32 HungRoom() const { return HangRoom; }
+	int32 HungHook() const { return HangHook; }
+	uint8 HungTurn() const { return HangTurn; }
 	const FDIPartFinish& Finish() const { return PartFinish; }
 	UStaticMeshComponent* MeshComponent() const { return Mesh; }
 	FString Label() const;
@@ -64,10 +84,25 @@ private:
 	TObjectPtr<UStaticMesh> MeshAsset;
 	UPROPERTY(ReplicatedUsing = OnRep_Finish)
 	FDIPartFinish PartFinish;
+	UPROPERTY(ReplicatedUsing = OnRep_Work)
+	TArray<FDIWorkChunk> Work;
+	UPROPERTY(ReplicatedUsing = OnRep_Work)
+	TArray<FDIWorkPaint> WorkPaint;
+	FDIWorkMaps Maps;
+	UFUNCTION()
+	void OnRep_Work();
+	void ShowWork();
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<APawn> HeldBy;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
-	TObjectPtr<ADIEngineCrane> OnHook;
+	TObjectPtr<AActor> OnHook;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Held)
+	int8 HangRoom = -1;
+	UPROPERTY(ReplicatedUsing = OnRep_Held)
+	int8 HangHook = -1;
+	UPROPERTY(Replicated)
+	uint8 HangTurn = 0;
 
 	UFUNCTION()
 	void OnRep_Mesh();
