@@ -8,7 +8,7 @@ namespace DeadIronWorkshop
 using namespace Spray;
 using DeadIronSim::Clamp;
 
-namespace
+namespace CoverageDetail
 {
 double SmoothStep(double A, double B, double X)
 {
@@ -30,7 +30,8 @@ const std::vector<V3>& Ways()
 					if (X || Y || Z) W.push_back(V3(X, Y, Z).Normalized());
 	return W;
 }
-} // namespace
+} // namespace CoverageDetail
+using namespace CoverageDetail;
 
 void SampleTriangles(const std::vector<V3>& Pos, const std::vector<uint32_t>& Idx, double Spacing, std::vector<V3>& OutP, std::vector<V3>* OutN)
 {

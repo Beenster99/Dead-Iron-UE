@@ -1,0 +1,126 @@
+// One truck's teardown and paint, on her (ADITruck): which of her parts are off, which bolts are out,
+// which panels are open, which wheels are jacked, and every part's and her shell's paint and rust.
+//
+// The host adds one to every truck (UDIWorkshopSubsystem) and is the only one that changes it, by Sim/
+// Workshop's rules (Dead Iron's parts register, Torque Shed's paint job): the players' hands ask
+// (UDIWorkshopHands's server calls) and it says yes or why not. It writes TruckState.Gone and MassOff
+// into her sim, so a wheel off puts her corner on its drum and the engine out drives nothing, and sets
+// each wheel's jack in the sim. Everything is replicated; every machine hides the parts that are off
+// (ADITruck::ShowPart), swings the open panels on their hinges and draws each part's paint.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Sim/Workshop/PartsRegister.h"
+#include "Workshop/DIWorkshopTypes.h"
+#include "DITeardownComponent.generated.h"
+
+class ADITruck;
+class ADILoosePart;
+class UStaticMeshComponent;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDITeardownComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDITeardownComponent();
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	ADITruck* Truck() const;
+	FName Kind() const;
+	const DeadIronWorkshop::Register* Reg() const;
+
+	// What every machine knows.
+	bool IsGone(FName Part) const { return Gone.Contains(Part); }
+	int32 BoltsOut(FName Part) const;
+	bool IsOpen(FName Part) const { return Opened.Contains(Part); }
+	bool CabUp() const { return bCabUp; }
+	float JackLift(int32 Wheel) const;
+	bool HasJack(int32 Wheel) const;
+	const FDIPartFinish* FinishOf(FName Part) const;
+	// Her part's mesh (or her shell's), as the truck draws it.
+	UStaticMeshComponent* MeshOf(FName Part) const;
+	// The part (or shell) of hers the line from Start along Dir meets first within MaxDist (world, cm):
+	// NAME_None if none. Hidden parts (off her) are skipped.
+	FName PartAt(const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist, FVector* OutNormal = nullptr) const;
+	// The bolt of Part nearest the line (within Within cm of it): -1 if none.
+	int32 BoltNear(FName Part, const FVector& Start, const FVector& Dir, double Within) const;
+	// How long a bolt takes to turn on her (s).
+	float BoltTime() const;
+	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
+	FString TakeOffRefusal(FName Part, bool bCrane) const;
+	FString FitRefusal(FName FromKind, FName Part) const;
+	// Where a part sits on her (world), for offering a loose one up to its place.
+	FTransform PlaceTransform(FName Part) const;
+
+	// Host only: each returns "" when done, else why not (for the hands' prompt).
+	FString HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool);
+	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
+	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
+	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.
+	FString HostFit(ADILoosePart* Loose);
+	FString HostSetOpen(FName Part, bool bOpen);
+	FString HostSetCabUp(bool bUp);
+	// A jack set under a wheel (bOn), pumped (Rate > 0) or let down (Rate < 0) over Dt.
+	FString HostJack(int32 Wheel, bool bOn);
+	void HostPumpJack(int32 Wheel, float Rate, float Dt);
+	// A coat or blast job's result on one of her parts (or her shell).
+	bool HostApplyJob(FName Part, const DeadIronWorkshop::Job& J, FString& OutText);
+
+	// Her age, 0 sound .. 1 a wreck: her starting rust and how long her bolts take. Set before she starts.
+	UPROPERTY(EditAnywhere, Replicated, Category = "Workshop")
+	float Age = 0.5f;
+
+private:
+	// Replicated.
+	UPROPERTY(ReplicatedUsing = OnRep_Gone)
+	TArray<FName> Gone;
+	UPROPERTY(Replicated)
+	TArray<FDIBoltsOut> Bolts;
+	UPROPERTY(ReplicatedUsing = OnRep_Opened)
+	TArray<FName> Opened;
+	UPROPERTY(ReplicatedUsing = OnRep_Opened)
+	bool bCabUp = false;
+	UPROPERTY(ReplicatedUsing = OnRep_Jacks)
+	TArray<FDIJackAt> Jacks;
+	UPROPERTY(ReplicatedUsing = OnRep_Finishes)
+	TArray<FDIPartFinish> Finishes;
+	// Her wheels carrying next to nothing (bit i: wheel i), for every machine's rules.
+	UPROPERTY(ReplicatedUsing = OnRep_Gone)
+	int32 FreeWheels = 0;
+	UFUNCTION()
+	void OnRep_Gone();
+	UFUNCTION()
+	void OnRep_Opened();
+	UFUNCTION()
+	void OnRep_Jacks();
+	UFUNCTION()
+	void OnRep_Finishes();
+
+	// The rules' state: the host's own, and on the others rebuilt from what is replicated (so every
+	// machine can say why not before asking).
+	DeadIronWorkshop::Teardown Rules;
+	void MirrorRules();
+	TMap<FName, DeadIronWorkshop::PartFinish> HostFinish;
+	bool bStarted = false;
+	double WeatherWait = 0;
+	void HostStart();
+	void HostPublish(bool bFinishes);
+	void HostToSim();
+
+	// Drawing (every machine): what was last shown, so it's only redone on a change.
+	bool bShownOnce = false;
+	TMap<FName, float> HingeShown;
+	TMap<FName, FDIPartFinish> LookShown;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> JackMeshes;
+	void ShowAll();
+	void ShowHinges(float Dt);
+	void ShowJacks();
+};

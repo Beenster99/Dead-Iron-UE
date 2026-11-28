@@ -112,10 +112,10 @@ void ADITruck::BeginPlay()
 	if (!HasAuthority() || !SimPtr) return;
 	// Stood on the ground where she was placed, facing the way the actor faces.
 	const V3 At = DITruckFrame::FromUnreal(GetActorLocation());
-	Trucks->Ground().SetAround(At.y);
-	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Trucks->Ground()));
+	const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(At.y);
+	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Ground));
 	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
-	if (Trucks->Ground().Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
+	if (Ground.Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
 	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
 	Applied.bHandbrake = State->Handbrake;
@@ -540,8 +540,7 @@ void ADITruck::Leave()
 	V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
 	if (Trucks)
 	{
-		Trucks->Ground().SetAround(Door.y);
-		const double H = Trucks->Ground().Height(Door.x, Door.z);
+		const double H = Trucks->GroundAround(Door.y).Height(Door.x, Door.z);
 		if (H > FDITraceGround::NoGround) Door.y = H;
 	}
 	Walker->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);

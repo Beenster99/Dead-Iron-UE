@@ -8,7 +8,7 @@ namespace DeadIronWorkshop
 {
 using DeadIronSim::Json;
 
-namespace
+namespace PartsRegisterDetail
 {
 V3 Vec(const Json* J)
 {
@@ -44,7 +44,8 @@ std::vector<Surface> Surfaces(const Json* J)
 }
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
-} // namespace
+} // namespace PartsRegisterDetail
+using namespace PartsRegisterDetail;
 
 bool Place::Paintable() const
 {
@@ -129,6 +130,11 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.bAddon = E.Bool("addon");
 		P.bLeftOff = E.Bool("leftOff");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
+		if (P.bHinged)
+		{
+			P.HingeAxis = Vec(E.Get("hinge")->Get("axis"));
+			P.OpenDeg = E.Get("hinge")->Num("openDeg");
+		}
 		P.File = E.Str("file");
 		P.Surfaces = Surfaces(E.Get("surfaces"));
 		Places.push_back(P);
