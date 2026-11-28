@@ -1,0 +1,156 @@
+#include "Radio/DIRadioHands.h"
+
+#include "Chart/SDIChart.h"
+#include "Director/DIDirectorSubsystem.h"
+#include "Engine/World.h"
+#include "Game/DIKeys.h"
+#include "Game/DIPlayerController.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Radio/DIRadioState.h"
+#include "UI/DIPrompts.h"
+
+UDIRadioHands::UDIRadioHands()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+	SetIsReplicatedByDefault(true);
+}
+
+UDIRadioHands* UDIRadioHands::Of(const APlayerController* PC) { return PC ? PC->FindComponentByClass<UDIRadioHands>() : nullptr; }
+
+APlayerController* UDIRadioHands::LocalPC() const
+{
+	APlayerController* PC = Cast<APlayerController>(GetOwner());
+	return PC && PC->IsLocalController() ? PC : nullptr;
+}
+
+APawn* UDIRadioHands::Pawn() const
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	return PC ? PC->GetPawn() : nullptr;
+}
+
+bool UDIRadioHands::AtSet() const
+{
+	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	return D && D->AtSet(Pawn());
+}
+
+bool UDIRadioHands::InCabAway() const
+{
+	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	return D && D->InCabAway(Pawn());
+}
+
+void UDIRadioHands::BeginPlay() { Super::BeginPlay(); }
+
+void UDIRadioHands::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Bound.IsValid()) Bound->OnHeard.Remove(HeardHandle);
+	Super::EndPlay(Reason);
+}
+
+void UDIRadioHands::Heard(const FDIRadioCall& C)
+{
+	if (!AtSet()) return;
+	const FString Key = FDIKeys::Text(EDIKey::Map);
+	if (C.Clue == 0) Toast = FString::Printf(TEXT("CB: %s. \"%s\"  %s: the map and the CB"), *C.Caller, *C.Title, *Key);
+	else if (C.Clue > 0) Toast = FString::Printf(TEXT("CB: %s calls back. %s: the map"), *C.Caller, *Key);
+	else Toast = FString::Printf(TEXT("CB: a bearing on %s: %s"), *C.Caller, *C.Title);
+	ToastLeft = 7.f;
+}
+
+void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	APlayerController* PC = LocalPC();
+	if (!PC) return;
+	if (!Bound.IsValid())
+		if (ADIRadioState* S = ADIRadioState::Find(this))
+		{
+			Bound = S;
+			HeardHandle = S->OnHeard.AddUObject(this, &UDIRadioHands::Heard);
+		}
+	if (ToastLeft > 0.f)
+	{
+		ToastLeft -= DeltaTime;
+		FDIPrompts::Add(Toast, FColor(255, 214, 140));
+	}
+	ADIPlayerController* DPC = Cast<ADIPlayerController>(PC);
+	// (The panel itself takes the key while it's up: SDIChart closes on it.)
+	if (!DPC || DPC->IsMenuUp()) return;
+	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	if (!D || !D->IsReady()) return;
+	// By the shed's set on foot: say so.
+	FVector Set;
+	const APawn* P = Pawn();
+	if (P && D->SetAt(Set) && FVector::Dist(P->GetActorLocation(), Set) < UDIDirectorSubsystem::SetReach)
+	{
+		FString Keys = FDIKeys::Text(EDIKey::Map);
+		const FString Pad = FDIKeys::PadText(EDIKey::Map);
+		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		FDIPrompts::Add(FString::Printf(TEXT("%s: the CB set and the map"), *Keys));
+	}
+	if (FDIKeys::Just(PC, EDIKey::Map) || FDIKeys::PadJust(PC, EDIKey::Map)) OpenChart();
+}
+
+void UDIRadioHands::OpenChart()
+{
+	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
+	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	if (!PC || !D || !D->IsReady() || PC->IsMenuUp()) return;
+	TSharedRef<SDIChart> P = SNew(SDIChart).Hands(this);
+	Panel = P;
+	PC->OpenPanel(P, P);
+}
+
+void UDIRadioHands::CloseChart()
+{
+	if (ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC()))
+		if (IsChartUp()) PC->ClosePanel();
+	Panel.Reset();
+}
+
+bool UDIRadioHands::IsChartUp() const
+{
+	const ADIPlayerController* PC = Cast<ADIPlayerController>(GetOwner());
+	return Panel.IsValid() && PC && PC->IsPanelUp() && PC->GetMenu().IsValid();
+}
+
+void UDIRadioHands::ServerCallBack_Implementation(int32 Deal)
+{
+	FString S;
+	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostCallBack(Pawn(), Deal, S);
+	ClientSay(S);
+}
+
+void UDIRadioHands::ServerBearing_Implementation(int32 Deal)
+{
+	FString S;
+	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostBearing(Pawn(), Deal, S);
+	ClientSay(S);
+}
+
+void UDIRadioHands::ServerTake_Implementation(int32 Deal)
+{
+	FString S;
+	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostTake(Pawn(), Deal, S);
+	ClientSay(S);
+}
+
+void UDIRadioHands::ServerPencil_Implementation(float X, float Z)
+{
+	if (!FMath::IsFinite(X) || !FMath::IsFinite(Z) || FMath::Abs(X) > 6000.f || FMath::Abs(Z) > 6000.f) return;
+	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostPencil(Pawn(), X, Z);
+}
+
+void UDIRadioHands::ClientSay_Implementation(const FString& S)
+{
+	Said = S;
+	if (!S.IsEmpty())
+	{
+		Toast = S;
+		ToastLeft = 5.f;
+	}
+}

@@ -28,6 +28,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
+| **D-pad down** | The paper map and the CB radio |
 | **RT** | Hoist remote in hand: hook up (held) |
 | **LT** | Hoist remote in hand: hook down (held) |
 | **LB + LT** | Hoist remote in hand: trolley to your left (held) |
@@ -63,7 +64,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 
 ## Kept for what is still to come
 
-These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **D-pad down** on foot (the paper map), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
 
 ## Changing the buttons
 
