@@ -206,6 +206,12 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		// What they held is gone (fitted by someone else, or destroyed).
 		if (Held && Held->Holder() != Pawn()) Held = nullptr;
 		if (Crane && Crane->Pusher() != Pawn()) Crane = nullptr;
+		// A stroke of the crane's pump handle: its clunk.
+		if (Crane && Crane->Rig().Strokes() != CraneStrokesHeard)
+		{
+			CraneStrokesHeard = Crane->Rig().Strokes();
+			HostSound(ESound::Pump, Crane->HookPoint()->GetComponentLocation());
+		}
 		// A part or the crane in the hands: the kit's hands are busy with it.
 		if (UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner()))
 		{
@@ -378,7 +384,7 @@ void UDIWorkshopHands::Local(float Dt)
 	}
 	if (Crane)
 	{
-		UseCrane(bUse, bE, Wheel);
+		UseCrane(DI_PRESSED(Hook), bUseHeld, bAltHeld, bE);
 		return;
 	}
 	// The mouse wheel at a part hung in the blast or paint room, with anything in hand: turn it on its hook.
@@ -485,7 +491,7 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 	}
 	if (Aim.AtCrane.IsValid())
 	{
-		Prompt = TEXT("E: push the engine crane");
+		Prompt = TEXT("E: take the engine crane's handle (push it about, pump it up, let it down)");
 		return;
 	}
 	if (!T || Aim.Part.IsNone()) return;
@@ -572,7 +578,8 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		if (!bWant) return;
 	}
 	bBoltOut = !bIsOut;
-	BoltHeld += Dt;
+	// (The shed's tool board: bolts twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+	BoltHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
 	if (BoltHeld >= Need)
@@ -639,18 +646,30 @@ void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 	}
 }
 
-void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
+void UDIWorkshopHands::UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE)
 {
 	ADIEngineCrane* C = Crane;
 	if (bE)
 	{
+		CranePumpSent = CraneReleaseSent = false;
 		ServerLetGo();
 		return;
 	}
-	if (Wheel != 0.f) ServerWinch(Wheel);
+	// Left mouse held pumps the ram's handle (the boom rises a stroke at a time); right mouse held
+	// presses the release button on the handle's grip (the boom lets down slowly).
+	if (bPumpHeld != CranePumpSent || bReleaseHeld != CraneReleaseSent)
+	{
+		CranePumpSent = bPumpHeld;
+		CraneReleaseSent = bReleaseHeld;
+		ServerCraneControls(bPumpHeld, bReleaseHeld);
+	}
 	const FVector Hook = C->HookPoint()->GetComponentLocation();
 	TArray<FString> Lines;
-	Lines.Add(TEXT("Pushing the engine crane   E: let go   Mouse wheel: chain up or down"));
+	Lines.Add(TEXT("Pushing the engine crane   Walk: push it   E: let go"));
+	const bool bOver = C->Rig().Overloaded(C->LoadKg());
+	FString Pumping = bReleaseHeld ? TEXT("Letting the boom down") : bPumpHeld ? (bOver ? TEXT("Too heavy: the pump won't lift it") : C->Rig().AtTop() ? TEXT("Right up") : TEXT("Pumping it up")) : FString();
+	Lines.Add(FString::Printf(TEXT("Left mouse: pump the handle   Right mouse: release button (let it down)   Hook %.2f m up%s%s"),
+		C->HookHeight() / 100.f, Pumping.IsEmpty() ? TEXT("") : TEXT("   "), *Pumping));
 	if (ADILoosePart* L = C->Load())
 	{
 		// On the hook: lowered onto its place on a truck, or let down where it is.
@@ -667,9 +686,9 @@ void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
 				if (R.IsEmpty()) FitTo = T;
 				else Why = R;
 			}
-		if (FitTo) Lines.Add(FString::Printf(TEXT("Left mouse: lower the %s into her"), *L->Label()));
-		else Lines.Add(FString::Printf(TEXT("Left mouse: let the %s down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
-		if (bUse) ServerUnhook(FitTo);
+		if (FitTo) Lines.Add(FString::Printf(TEXT("H: unhook the %s into her"), *L->Label()));
+		else Lines.Add(FString::Printf(TEXT("H: unhook the %s and set it down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
+		if (bHook) ServerUnhook(FitTo);
 	}
 	else
 	{
@@ -705,11 +724,11 @@ void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
 			if (!It->Holder() && !It->Hook() && EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach)
 				OnL = *It;
 		}
-		if (OnT) Lines.Add(FString::Printf(TEXT("Left mouse: hook the %s and lift it out"), *TruckLabel(OnT, OnP)));
-		else if (OnL) Lines.Add(FString::Printf(TEXT("Left mouse: hook the %s"), *OnL->Label()));
+		if (OnT) Lines.Add(FString::Printf(TEXT("H: hook the %s on and lift it out"), *TruckLabel(OnT, OnP)));
+		else if (OnL) Lines.Add(FString::Printf(TEXT("H: hook the %s on"), *OnL->Label()));
 		else if (!Why.IsEmpty()) Lines.Add(Why);
-		else Lines.Add(TEXT("Bring the hook to an engine's or gearbox's lifting eye"));
-		if (bUse && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
+		else Lines.Add(TEXT("Bring the hook to an engine's or gearbox's lifting eye (pump it up or let it down to its height)"));
+		if (bHook && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
@@ -1243,10 +1262,9 @@ void UDIWorkshopHands::ServerLetGo_Implementation()
 	Crane = nullptr;
 }
 
-void UDIWorkshopHands::ServerWinch_Implementation(float Notches)
+void UDIWorkshopHands::ServerCraneControls_Implementation(bool bPump, bool bRelease)
 {
-	// Each notch of the wheel: 10 cm of chain.
-	if (Crane) Crane->HostWinch(FMath::Clamp(Notches, -3.f, 3.f) * ADIEngineCrane::WinchSpeed, 0.4f);
+	if (Crane && Crane->Pusher() == Pawn()) Crane->HostControls(bPump, bRelease);
 }
 
 void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L)

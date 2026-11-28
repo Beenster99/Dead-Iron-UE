@@ -97,22 +97,30 @@
    "name": "Workbench and vice",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "A proper bench with a vice, a toolbox and a pillar drill. The battery charger and the tool board go on it.",
+   "gives": "A proper bench with a vice, a toolbox and a pillar drill, and a booster pack always to hand by it for a flat battery. The battery charger and the tool board go on it.",
    "stage": "c0",
    "needs": [],
-   "built": true
+   "built": true,
+   "taps": [
+    "booster"
+   ]
   },
   {
    "id": "tool_board",
    "name": "Tool board",
    "group": "Tools and bench",
    "price": 120,
-   "gives": "A pegboard over the bench with every hand tool hung in sight.",
+   "gives": "A pegboard over the bench with every spanner and driver hung in sight: bolts come undone and go in twice as fast in the shed.",
    "stage": "c0",
    "needs": [
     "workbench"
    ],
-   "built": true
+   "built": true,
+   "boost": {
+    "what": "bolt",
+    "x": 2,
+    "reach": 1500
+   }
   },
   {
    "id": "battery_charger",
@@ -149,10 +157,15 @@
    "name": "More axle stands",
    "group": "Tools and bench",
    "price": 150,
-   "gives": "Two more axle stands, so a truck can stand on four.",
+   "gives": "Two more axle stands. Without them a truck in the shed can be held up at only two places at once; with them, at four, so even a six-wheeler can have every wheel off.",
    "stage": "c0",
    "needs": [],
-   "built": true
+   "built": true,
+   "boost": {
+    "what": "stands",
+    "x": 2,
+    "reach": 1500
+   }
   },
   {
    "id": "compressor",
