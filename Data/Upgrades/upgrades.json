@@ -1,0 +1,527 @@
+{
+ "about": "The shed's upgrades (thread 'Build shed upgrades', Docs/Upgrades.md): bought from the team's money at the noticeboard's Upgrades page, shared by the whole team, saved. 'built': on sale now; the rest are listed as coming with their stage of the contract plan. 'needs': other upgrades that must be owned first. Its props in the shed are tagged DIUpgrade_<id> (Data/Upgrades/layout_upgrades.json) and stand hidden until it is bought. 'taps': kit (Data/Kit/items.json) always to hand by its props: one laid by them, and another when that one is taken away. 'boost': a work rate multiplied within 'reach' cm of its props. 'use': what Interact at its props does. 'light': a light on each of its props that are this prop id.",
+ "stages": {
+  "c0": "now",
+  "c1": "with the CB radio",
+  "c2": "with chance encounters",
+  "c3": "with recce and kit up",
+  "c4": "with loads and lifting",
+  "c5": "with the whole team"
+ },
+ "upgrades": [
+  {
+   "id": "better_lamps",
+   "name": "Better lamps",
+   "group": "Comfort and light",
+   "price": 180,
+   "gives": "Four fluorescent fittings under the roof: the shed twice as bright at night. The light switch works them too.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "light": {
+    "on": "mounted_fluorescent_lights",
+    "lumens": 5200,
+    "cone": 75,
+    "pitch": -90,
+    "offset": [
+     0,
+     0,
+     -8
+    ],
+    "colour": [
+     1.0,
+     0.97,
+     0.92
+    ],
+    "switched": true
+   }
+  },
+  {
+   "id": "floodlight",
+   "name": "Yard floodlight",
+   "group": "Comfort and light",
+   "price": 150,
+   "gives": "A floodlight over the open front, lighting the yard for loading and coupling up in the dark. On the shed's light switch.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "light": {
+    "on": "flood_lights",
+    "lumens": 9000,
+    "cone": 55,
+    "pitch": -25,
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "colour": [
+     1.0,
+     0.95,
+     0.85
+    ],
+    "switched": true
+   }
+  },
+  {
+   "id": "stove",
+   "name": "Stove and kettle",
+   "group": "Comfort and light",
+   "price": 220,
+   "gives": "A barrel stove with a kettle. Warmth, and with the whole team at the stove you can wait for morning.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "use": "morning",
+   "light": {
+    "on": "barrel_stove",
+    "lumens": 350,
+    "cone": 180,
+    "pitch": 0,
+    "offset": [
+     0,
+     0,
+     45
+    ],
+    "colour": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "switched": false,
+    "flicker": true
+   }
+  },
+  {
+   "id": "workbench",
+   "name": "Workbench and vice",
+   "group": "Tools and bench",
+   "price": 250,
+   "gives": "A proper bench with a vice, a toolbox and a pillar drill. The battery charger and the tool board go on it.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "tool_board",
+   "name": "Tool board",
+   "group": "Tools and bench",
+   "price": 120,
+   "gives": "A pegboard over the bench with every hand tool hung in sight.",
+   "stage": "c0",
+   "needs": [
+    "workbench"
+   ],
+   "built": true
+  },
+  {
+   "id": "battery_charger",
+   "name": "Battery charger",
+   "group": "Tools and bench",
+   "price": 200,
+   "gives": "A charger on the bench. A charged pair of batteries is always ready on it: take them, and it charges the next.",
+   "stage": "c0",
+   "needs": [
+    "workbench"
+   ],
+   "built": true,
+   "taps": [
+    "batteries"
+   ]
+  },
+  {
+   "id": "trolley_jack",
+   "name": "Trolley jack",
+   "group": "Tools and bench",
+   "price": 300,
+   "gives": "A long-reach trolley jack. Jacking in the shed goes twice as fast.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "boost": {
+    "what": "jack",
+    "x": 2.0,
+    "reach": 1500
+   }
+  },
+  {
+   "id": "axle_stands",
+   "name": "More axle stands",
+   "group": "Tools and bench",
+   "price": 150,
+   "gives": "Two more axle stands, so a truck can stand on four.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "compressor",
+   "name": "Compressor and air line",
+   "group": "Tools and bench",
+   "price": 600,
+   "gives": "A compressor with an air line. The tyre pump fills a tyre four times as fast anywhere in the shed and the yard just outside.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "boost": {
+    "what": "tyrePump",
+    "x": 4.0,
+    "reach": 1800
+   }
+  },
+  {
+   "id": "shelving",
+   "name": "Shelving",
+   "group": "Stores",
+   "price": 160,
+   "gives": "Steel shelves along the walls. The recovery kit lives on them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "taps": [
+    "shovel",
+    "strap",
+    "kineticRope"
+   ]
+  },
+  {
+   "id": "oil_drums",
+   "name": "Oil and grease drums",
+   "group": "Stores",
+   "price": 140,
+   "gives": "Drums of engine oil and grease. A can of engine oil is always to hand by them.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "taps": [
+    "engineOil"
+   ]
+  },
+  {
+   "id": "water_butt",
+   "name": "Roof gutters and water butt",
+   "group": "Stores",
+   "price": 120,
+   "gives": "A gutter along the front and a water butt. A can of water for a radiator is always to hand.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "taps": [
+    "water"
+   ]
+  },
+  {
+   "id": "fuel_tank",
+   "name": "Fuel tank and hand pump",
+   "group": "Stores",
+   "price": 450,
+   "gives": "A bunded diesel tank with a hand pump. A full jerry can is always to hand.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "taps": [
+    "jerry"
+   ]
+  },
+  {
+   "id": "timber_stack",
+   "name": "Timber stack",
+   "group": "Stores",
+   "price": 100,
+   "gives": "Planks and blocks stacked by the wall. A plank is always to hand for soft ground.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "taps": [
+    "plank"
+   ]
+  },
+  {
+   "id": "weather_glass",
+   "name": "Weather glass and wireless",
+   "group": "Finding work",
+   "price": 180,
+   "gives": "A barometer on the wall and a wireless on the shelf: the forecast for the next hours, read at the wireless.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "use": "forecast"
+  },
+  {
+   "id": "fourth_wall",
+   "name": "Fourth wall and doors",
+   "group": "Comfort and light",
+   "price": 1500,
+   "gives": "Shelter from the weather: a front wall with roller doors, and work inside stays dry.",
+   "stage": "c2",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "concrete_floor",
+   "name": "Power-floated floor",
+   "group": "Comfort and light",
+   "price": 800,
+   "gives": "A smooth new floor: jacks and stands sit firm, and trolleys roll.",
+   "stage": "c3",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "second_tools",
+   "name": "Second set of hand tools",
+   "group": "Tools and bench",
+   "price": 250,
+   "gives": "Two players can spanner at once.",
+   "stage": "c3",
+   "needs": [
+    "tool_board"
+   ],
+   "built": false
+  },
+  {
+   "id": "impact_wrench",
+   "name": "Air impact wrench",
+   "group": "Tools and bench",
+   "price": 450,
+   "gives": "Bolts out much faster.",
+   "stage": "c3",
+   "needs": [
+    "compressor"
+   ],
+   "built": false
+  },
+  {
+   "id": "welder",
+   "name": "Welder",
+   "group": "Tools and bench",
+   "price": 700,
+   "gives": "Mend cracked brackets and bent tow points.",
+   "stage": "c3",
+   "needs": [
+    "workbench"
+   ],
+   "built": false
+  },
+  {
+   "id": "parts_washer",
+   "name": "Parts washer",
+   "group": "Tools and bench",
+   "price": 350,
+   "gives": "Clean a part before judging if it is worth keeping.",
+   "stage": "c3",
+   "needs": [
+    "workbench"
+   ],
+   "built": false
+  },
+  {
+   "id": "engine_crane",
+   "name": "Engine crane",
+   "group": "Lifting",
+   "price": 900,
+   "gives": "The engine crane, yours to keep.",
+   "stage": "c4",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "overhead_hoist",
+   "name": "Overhead hoist on a beam",
+   "group": "Lifting",
+   "price": 2500,
+   "gives": "Lift an engine or a cab straight up, anywhere in the bay.",
+   "stage": "c4",
+   "needs": [
+    "fourth_wall"
+   ],
+   "built": false
+  },
+  {
+   "id": "inspection_pit",
+   "name": "Inspection pit",
+   "group": "Lifting",
+   "price": 3000,
+   "gives": "Work underneath standing up.",
+   "stage": "c4",
+   "needs": [
+    "concrete_floor"
+   ],
+   "built": false
+  },
+  {
+   "id": "second_bay",
+   "name": "Second work bay",
+   "group": "Lifting",
+   "price": 5000,
+   "gives": "Two trucks stripped at once.",
+   "stage": "c5",
+   "needs": [
+    "fourth_wall"
+   ],
+   "built": false
+  },
+  {
+   "id": "parts_racking",
+   "name": "Parts racking",
+   "group": "Stores",
+   "price": 400,
+   "gives": "Keep used parts stripped from donors.",
+   "stage": "c3",
+   "needs": [
+    "shelving"
+   ],
+   "built": false
+  },
+  {
+   "id": "tyre_rack",
+   "name": "Tyre rack and tyre machine",
+   "group": "Stores",
+   "price": 600,
+   "gives": "Keep spare wheels, and change a tyre on the rim.",
+   "stage": "c3",
+   "needs": [
+    "compressor"
+   ],
+   "built": false
+  },
+  {
+   "id": "base_cb",
+   "name": "Base CB with a tall aerial",
+   "group": "Finding work",
+   "price": 500,
+   "gives": "Hear call-ins from further away, and clearer.",
+   "stage": "c1",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "df_loop",
+   "name": "Direction-finding loop",
+   "group": "Finding work",
+   "price": 800,
+   "gives": "Narrower wedges on the map.",
+   "stage": "c1",
+   "needs": [
+    "base_cb"
+   ],
+   "built": false
+  },
+  {
+   "id": "wall_map",
+   "name": "Wall map of the estate",
+   "group": "Finding work",
+   "price": 150,
+   "gives": "Plot wedges and pin every open job.",
+   "stage": "c1",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "second_board",
+   "name": "Second noticeboard",
+   "group": "Finding work",
+   "price": 400,
+   "gives": "More contracts on offer at once.",
+   "stage": "c1",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "telephone",
+   "name": "Telephone",
+   "group": "Finding work",
+   "price": 600,
+   "gives": "Standing contracts and commissions.",
+   "stage": "c5",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "truck_cb",
+   "name": "CB set for each truck",
+   "group": "Fleet",
+   "price": 300,
+   "gives": "Call-ins and cross-bearings on the road.",
+   "stage": "c1",
+   "needs": [
+    "base_cb"
+   ],
+   "built": false
+  },
+  {
+   "id": "lean_to",
+   "name": "Lean-to for a second truck",
+   "group": "Fleet",
+   "price": 2500,
+   "gives": "A dry place for another vehicle.",
+   "stage": "c3",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "hardstanding",
+   "name": "Hardstanding in the yard",
+   "group": "Fleet",
+   "price": 1800,
+   "gives": "Somewhere to park trailers and wrecks that does not turn to mud.",
+   "stage": "c3",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "winch_cable",
+   "name": "Longer winch cable",
+   "group": "Fleet",
+   "price": 400,
+   "gives": "More cable on every truck's winch.",
+   "stage": "c4",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "winch_motor",
+   "name": "Stronger winch and a second block",
+   "group": "Fleet",
+   "price": 900,
+   "gives": "A stronger winch motor, and a second snatch block.",
+   "stage": "c4",
+   "needs": [
+    "winch_cable"
+   ],
+   "built": false
+  },
+  {
+   "id": "blasting_room",
+   "name": "Blasting room",
+   "group": "Rooms behind",
+   "price": 4000,
+   "gives": "Sandblast parts to bare metal.",
+   "stage": "c5",
+   "needs": [],
+   "built": false
+  },
+  {
+   "id": "paint_room",
+   "name": "Paint room",
+   "group": "Rooms behind",
+   "price": 4000,
+   "gives": "Primer and spray colours.",
+   "stage": "c5",
+   "needs": [
+    "blasting_room"
+   ],
+   "built": false
+  },
+  {
+   "id": "wash_bay",
+   "name": "Wash-down bay",
+   "group": "Rooms behind",
+   "price": 2500,
+   "gives": "Hose the mud off, and find the rust under it.",
+   "stage": "c5",
+   "needs": [],
+   "built": false
+  }
+ ]
+}
