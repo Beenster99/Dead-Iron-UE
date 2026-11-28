@@ -115,3 +115,13 @@ originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
   the value noise with analytic derivatives follows the well-known method described by Inigo Quilez
   ("Value noise derivatives", iquilezles.org), reimplemented here. Colours, metalness and roughness per part
   come from Dead Iron's own models (Data/Vehicles).
+
+### The shed (`Data/Shed`, `Tools/shed`)
+
+- Scanned props and surfaces: Poly Haven (polyhaven.com), CC0. The models listed in
+  `Data/Shed/polyhaven.json` and the surfaces in `Data/Shed/skins.json` and torque-shed-ue's
+  `materials.json` scans, fetched on the PC by `Tools/shed/fetch_shed.py` (not committed).
+- Workshop props and their materials: torque-shed-ue (the person's own), `Data/Env/TorqueShed/Props`.
+  The material, import and placement code in `Tools/shed/ue_shed.py` follows torque-shed-ue's
+  `Tools/ue_import_props.py` (commit 456b80e).
+- The steel frame, chain hoist and axle stands: made for this project by `Tools/shed/make_shed_models.py`.

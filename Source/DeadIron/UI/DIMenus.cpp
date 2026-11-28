@@ -116,7 +116,7 @@ struct FMenuTest
 		if (Wait > 0.0) return true;
 		if (Steps.IsEmpty())
 		{
-			if (Failures == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done);
+			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
 			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
 			return false;
 		}
@@ -145,7 +145,7 @@ struct FMenuTest
 		if (Key == TEXT("quit"))
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("title: test done (%d failed), quitting"), Failures);
-			if (Failures == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done);
+			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
 			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
 			Steps.Reset();
 			FPlatformMisc::RequestExit(false, TEXT("DITitleTest"));
@@ -184,6 +184,23 @@ struct FMenuTest
 		{
 			FString Id, KeyName;
 			if (!Value.Split(TEXT("="), &Id, &KeyName)) return TEXT("bind:<action>=<key>");
+			if (KeyName.StartsWith(TEXT("pad:")))
+			{
+				// bind:<action>=pad:[LB+]<Gamepad key>: its controller button (on foot, or its only place).
+				FString K = KeyName.RightChop(4);
+				FDIPadKey Pad;
+				Pad.bLB = K.RemoveFromStart(TEXT("LB+"));
+				Pad.Key = FKey(FName(*K));
+				for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+					if (Id == FDIKeys::Action((EDIKey)I).Id)
+					{
+						FDIKeys::SetPad((EDIKey)I, false, Pad);
+						UE_LOG(LogDeadIron, Display, TEXT("title: %s's controller button now %s%s"), *Id, *FDIKeys::PadText((EDIKey)I),
+							FDIKeys::Clash((EDIKey)I).IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" (shares a button with %s)"), *FDIKeys::Clash((EDIKey)I)));
+						return FDIKeys::GetPad((EDIKey)I) == Pad ? FString() : FString(TEXT("the button didn't take"));
+					}
+				return TEXT("no such action");
+			}
 			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
 				if (Id == FDIKeys::Action((EDIKey)I).Id)
 				{
@@ -245,6 +262,15 @@ struct FMenuTest
 			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
 				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::Get((EDIKey)I, 0).ToString();
 			bOk = Have == KeyName;
+		}
+		else if (Name == TEXT("pad"))
+		{
+			// expect:pad=<action>/<its button's name, _ for spaces> ("Starter/LB_+_X").
+			FString Id, Want2;
+			Want.Split(TEXT("/"), &Id, &Want2);
+			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::PadText((EDIKey)I);
+			bOk = Have == Want2.Replace(TEXT("_"), TEXT(" "));
 		}
 		else if (Name == TEXT("page"))
 		{
@@ -308,6 +334,7 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 		}
 	}
 	NameEdit = FDISettings::Get().Name;
+	if (bTitle) ReadGames();   // (for Continue)
 
 	TSharedRef<SVerticalBox> Col = SNew(SVerticalBox);
 	Col->AddSlot().AutoHeight()
@@ -338,8 +365,13 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Ink).AutoWrapText(true)
 				.Text_Lambda([this]() {
 					if (ListenAction >= 0)
+					{
+						if (ListenSlot >= FDIKeys::Slots)
+							return FText::FromString(FString::Printf(TEXT("Press the controller's new button for \"%s\"%s (hold LB first for an LB combo). Esc or Delete on the keyboard, or wait ten seconds, to stop."),
+								FDIKeys::Action((EDIKey)ListenAction).Label, FDIKeys::PadSlots((EDIKey)ListenAction) == 2 ? (ListenSlot == FDIKeys::Slots ? TEXT(" on foot") : TEXT(" driving")) : TEXT("")));
 						return FText::FromString(FString::Printf(TEXT("Press the new key or mouse button for \"%s\" (slot %d). Esc cancels, Delete clears it."),
 							FDIKeys::Action((EDIKey)ListenAction).Label, ListenSlot + 1));
+					}
 					return FText::FromString(Rows.IsValidIndex(Selected) ? Rows[Selected].Hint : FString());
 				})
 			]
@@ -605,9 +637,16 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		if (!Why.IsEmpty()) Last.Hint += Why;
 	};
 	auto Back = [this, &Action]() { Action(TEXT("Back"), FString(), [this]() { this->Back(); }); };
-	auto MapRow = [this, &Setting, Sess]() {
+	auto MapRow = [this, &Setting, &Add, &Disable, Sess]() {
 		const TArray<UDISession::FMapChoice> Maps = UDISession::Maps();
-		if (!Sess || Maps.Num() < 2) return;
+		if (!Sess || Maps.Num() == 0) return;
+		if (Maps.Num() < 2)
+		{
+			// (Shown even with one, so you can see where you'll be.)
+			Add(EKind::Choice, TEXT("Map"), Maps[0].Name, Maps[0].Hint + TEXT(". The other maps appear here once they're built into the game"));
+			Disable(FString());
+			return;
+		}
 		int32 At = 0;
 		for (int32 I = 0; I < Maps.Num(); ++I)
 			if (Maps[I].Path == Sess->ChosenMap()) At = I;
@@ -619,7 +658,16 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 	switch (Page)
 	{
 	case EPage::Main:
-		Action(TEXT("Start Solo"), TEXT("Out on your own: a new game, or carry on with a saved one"), [this]() { bHosting = false; GoTo(EPage::Solo); });
+		if (Games.Num() > 0)
+		{
+			// Straight back in: the newest saved game, alone.
+			FRow& Row = Action(TEXT("Continue"), FString::Printf(TEXT("Carry on with %s, on your own: %s"), *Games[0].Name, *Games[0].Hint), [this]() {
+				bHosting = false;
+				if (Games.Num() > 0) StartGame(Games[0].Slot, false);
+			});
+			Row.Side = Games[0].Name;
+		}
+		Action(TEXT("Start Solo"), TEXT("Out on your own: pick the map, then a new game, or carry on with a saved one"), [this]() { bHosting = false; GoTo(EPage::Solo); });
 		Action(TEXT("Host Game"), FString::Printf(TEXT("Open your game to friends: they join with your address%s or a friend code. The game asks your router to open the port itself, and Esc in the game shows what to tell them"),
 			Sess && !Sess->LocalAddress().IsEmpty() ? *FString::Printf(TEXT(" (%s at home)"), *Sess->LocalAddress()) : TEXT("")),
 			[this]() { bHosting = true; GoTo(EPage::Host); });
@@ -791,7 +839,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.Foliage >= 0 ||
 							 S.Fog >= 0 || S.Clouds >= 0 || S.PostProcess >= 0 || S.Shading >= 0 || S.Anisotropy >= 0 || !FMath::IsNearlyEqual(S.DrawDistance, 1.0f);
 		Heading(TEXT("DISPLAY"));
-		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Fullscreen gives the most frames; borderless switches away from the game quickest"),
+		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Borderless (the default) switches away from the game quickest; fullscreen takes the screen to itself"),
 			[&S](int32 D) { S.WindowMode = Wrap(S.WindowMode + D, 3); });
 		if (Resolutions.IsEmpty())
 		{
@@ -1016,6 +1064,21 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			});
 			if (bClient) Disable(HostOnly);
 		}
+		Heading(TEXT("THE TRUCK"));
+		{
+			// The condition the yard's truck is found in (Dead Iron's ?fault=, here a menu item).
+			static const TCHAR* Keys[] = {TEXT("random"), TEXT("batteries"), TEXT("fuel"), TEXT("stop"), TEXT("forded"), TEXT("healthy")};
+			static const TCHAR* Names[] = {TEXT("Won't start: find out why"), TEXT("Flat batteries"), TEXT("Out of fuel"), TEXT("Stop lever stuck"),
+				TEXT("Drowned in a ford"), TEXT("Nothing wrong")};
+			const int32 N = (int32)UE_ARRAY_COUNT(Keys);
+			int32 At = 0;
+			for (int32 I = 0; I < N; ++I)
+				if (S.StartFault == Keys[I]) At = I;
+			Setting(TEXT("How she's found"), Names[At],
+				TEXT("The state the truck is in when a game starts. Dead Iron's own is a fault you have to find; picking one tells you what it is, and Nothing wrong lets you just drive. From the next game or map"),
+				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
+			if (bClient) Disable(HostOnly);
+		}
 		Back();
 		break;
 	}
@@ -1041,15 +1104,18 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
 		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });
 		Heading(TEXT("PAD"));
-		Info(TEXT("On foot: left stick walks, right stick looks, A jumps, B crouches, Y gets in at a driver's door, click the left stick to run."));
-		Info(TEXT("Driving: right trigger accelerates, left trigger brakes, left stick steers, B handbrake, RB / LB gear up / down, X starter, View camera, Y gets out."));
-		Info(TEXT("Anywhere: Start (Menu) opens the Esc menu."));
+		Info(FString::Printf(TEXT("On foot: left stick walks, right stick looks; %s works and opens, %s jumps, %s gets in at a driver's door, %s puts away, %s crouches."),
+			*FDIKeys::PadText(EDIKey::Work), *FDIKeys::PadText(EDIKey::Jump), *FDIKeys::PadText(EDIKey::Board), *FDIKeys::PadText(EDIKey::Pack), *FDIKeys::PadText(EDIKey::Crouch)));
+		Info(FString::Printf(TEXT("Driving: left stick steers, %s accelerates, %s brakes, %s handbrake, %s / %s gears, %s starter, %s gets out."),
+			*FDIKeys::PadText(EDIKey::Throttle), *FDIKeys::PadText(EDIKey::Brake), *FDIKeys::PadText(EDIKey::Handbrake), *FDIKeys::PadText(EDIKey::GearUp),
+			*FDIKeys::PadText(EDIKey::GearDown), *FDIKeys::PadText(EDIKey::Starter), *FDIKeys::PadText(EDIKey::Leave)));
+		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter), as in Dead Iron; a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
 		Back();
 		break;
 	}
 	case EPage::Keys:
 	{
-		Action(TEXT("Reset to defaults"), TEXT("Every key back as it came"), [this]() {
+		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came (the controller's are Dead Iron's layout)"), [this]() {
 			FDIKeys::ResetAll();
 			ListenAction = -1;
 			Refresh();
@@ -1063,25 +1129,37 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				Group = Act.Group;
 				Heading(Group);
 			}
-			FRow& Row = Add(EKind::Keys, Act.Label, ListenAction == I ? FString(TEXT("Press a key...")) : FDIKeys::Text((EDIKey)I),
-				TEXT("Click a key, or pick a slot with Left / Right and press Enter, then press the new key or mouse button. Esc cancels, Delete clears it"));
+			const EDIKey A = (EDIKey)I;
+			const int32 Pads = FDIKeys::PadSlots(A);
+			FRow& Row = Add(EKind::Keys, Act.Label, ListenAction == I ? FString(TEXT("Press a key...")) : FDIKeys::Text(A),
+				Pads == 2 ? TEXT("Two keyboard keys, then the controller's button on foot and its button driving. Pick one and press Enter (or click it), then press the new key or button; hold LB with a button for an LB combo. Esc cancels, Delete clears it")
+						  : TEXT("Two keyboard keys, then the controller's button. Pick one and press Enter (or click it), then press the new key or button; hold LB with a button for an LB combo. Esc cancels, Delete clears it"));
 			for (int32 Slot = 0; Slot < FDIKeys::Slots; ++Slot)
 			{
-				const FKey K = FDIKeys::Get((EDIKey)I, Slot);
+				const FKey K = FDIKeys::Get(A, Slot);
 				Row.Caps.Add(ListenAction == I && ListenSlot == Slot ? FString(TEXT("...")) : K.IsValid() ? FDIKeys::KeyName(K) : FString(TEXT("-")));
 			}
-			Row.CapOn = KeySlot;
-			Row.Choose = [this, I]() {
+			for (int32 P = 0; P < Pads; ++P)
+			{
+				const FString Name = FDIKeys::PadText(A, P == 1);
+				const bool bHere = ListenAction == I && ListenSlot == FDIKeys::Slots + P;
+				const FString Place = Pads == 2 ? FString(P == 0 ? TEXT("Foot: ") : TEXT("Drive: ")) : FString();
+				Row.Caps.Add(bHere ? FString(ListenLB ? TEXT("LB + ...") : TEXT("...")) : Name.IsEmpty() ? Place + TEXT("-") : Place + Name);
+			}
+			Row.CapOn = FMath::Min(KeySlot, Row.Caps.Num() - 1);
+			const int32 CapCount = Row.Caps.Num();
+			Row.Choose = [this, I, CapCount]() {
 				ListenAction = I;
-				ListenSlot = KeySlot;
+				ListenSlot = FMath::Min(KeySlot, CapCount - 1);
+				ListenLB = false;
 				ListenSince = FPlatformTime::Seconds();
 				Refresh();
 			};
-			Row.Step = [this](int32 D) { KeySlot = Wrap(KeySlot + D, FDIKeys::Slots); Refresh(); };
+			Row.Step = [this, CapCount](int32 D) { KeySlot = Wrap(FMath::Min(KeySlot, CapCount - 1) + D, CapCount); Refresh(); };
 			const FString Clash = FDIKeys::Clash((EDIKey)I);
 			if (!Clash.IsEmpty()) Row.Warning = FString::Printf(TEXT("Shares a key with \"%s\""), *Clash);
 		}
-		Info(TEXT("The pad's buttons stay as they are, and Esc is always the menu."));
+		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set, as in Dead Iron. Esc on the keyboard is always the menu."));
 		Back();
 		break;
 	}
@@ -1379,17 +1457,61 @@ bool SDIFrontMenu::KeyToBind(const FKey& Key)
 	// (the click or Enter that started listening doesn't count)
 	if (FPlatformTime::Seconds() - ListenSince < 0.15) return true;
 	const EDIKey A = (EDIKey)ListenAction;
-	if (Key == EKeys::Escape) { ListenAction = -1; }
-	else if (Key == EKeys::Delete || Key == EKeys::BackSpace) { FDIKeys::Set(A, ListenSlot, FKey()); ListenAction = -1; }
-	else if (FDIKeys::Bindable(Key))
+	const bool bPad = ListenSlot >= FDIKeys::Slots;
+	const bool bDriving = ListenSlot == FDIKeys::Slots + 1;
+	auto Done = [this]() {
+		ListenAction = -1;
+		ListenLB = false;
+		Refresh();
+		return true;
+	};
+	if (Key == EKeys::Escape) return Done();
+	if (Key == EKeys::Delete || (!bPad && Key == EKeys::BackSpace))
+	{
+		if (bPad) FDIKeys::SetPad(A, bDriving, FDIPadKey());
+		else FDIKeys::Set(A, ListenSlot, FKey());
+		return Done();
+	}
+	if (bPad)
+	{
+		if (!FDIKeys::PadBindable(Key)) return true;   // a keyboard key: still listening for a button
+		// LB: held, it makes the next button a combo; let go alone, LB is the binding (OnKeyUp).
+		if (Key == EKeys::Gamepad_LeftShoulder)
+		{
+			ListenLB = true;
+			Refresh();
+			return true;
+		}
+		FDIPadKey P;
+		P.Key = Key;
+		P.bLB = ListenLB;
+		FDIKeys::SetPad(A, bDriving, P);
+		UE_LOG(LogDeadIron, Display, TEXT("title: %s's controller button now %s"), FDIKeys::Action(A).Id, *FDIKeys::PadText(A, bDriving));
+		return Done();
+	}
+	if (FDIKeys::Bindable(Key))
 	{
 		FDIKeys::Set(A, ListenSlot, Key);
 		UE_LOG(LogDeadIron, Display, TEXT("title: %s now %s"), FDIKeys::Action(A).Id, *FDIKeys::Text(A));
-		ListenAction = -1;
+		return Done();
 	}
-	else return true;   // a pad button: still listening
-	Refresh();
-	return true;
+	return true;   // a pad button: still listening for a key
+}
+
+FReply SDIFrontMenu::OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	// LB let go with no button after it: LB itself is the binding.
+	if (ListenAction >= 0 && ListenLB && InKeyEvent.GetKey() == EKeys::Gamepad_LeftShoulder)
+	{
+		FDIPadKey P;
+		P.Key = EKeys::Gamepad_LeftShoulder;
+		FDIKeys::SetPad((EDIKey)ListenAction, ListenSlot == FDIKeys::Slots + 1, P);
+		ListenAction = -1;
+		ListenLB = false;
+		Refresh();
+		return FReply::Handled();
+	}
+	return SCompoundWidget::OnKeyUp(MyGeometry, InKeyEvent);
 }
 
 FReply SDIFrontMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
@@ -1433,6 +1555,13 @@ void SDIFrontMenu::Tick(const FGeometry& AllottedGeometry, const double InCurren
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	Current() = SharedThis(this);
 	UDISession* S = Session();
+	// Waiting for a key: given up after ten seconds (a controller has no Esc).
+	if (ListenAction >= 0 && FPlatformTime::Seconds() - ListenSince > 10.0)
+	{
+		ListenAction = -1;
+		ListenLB = false;
+		Refresh();
+	}
 	// The Join page looks for games on the network every few seconds.
 	if (Page == EPage::Join && S && InCurrentTime >= NextLanSearch && !S->IsSearching())
 	{

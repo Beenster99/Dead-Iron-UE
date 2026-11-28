@@ -97,7 +97,7 @@ bool FDISettings::IsMenuTest()
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) \
-	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) \
+	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, StartFault) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) \
 	X(String, Name) X(Int, Colour)
 
@@ -135,6 +135,12 @@ void FDISettings::Load()
 	if (std::find(DeadIronFront::DayLengths().begin(), DeadIronFront::DayLengths().end(), DayLength) == DeadIronFront::DayLengths().end())
 		DayLength = DeadIronFront::DeadIronDayMinutes;
 	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
+	{
+		static const TCHAR* Faults[] = {TEXT("random"), TEXT("batteries"), TEXT("fuel"), TEXT("stop"), TEXT("forded"), TEXT("healthy")};
+		bool bKnown = false;
+		for (const TCHAR* F : Faults) bKnown |= StartFault == F;
+		if (!bKnown) StartFault = TEXT("random");
+	}
 	Clamp(MouseLook, 0.1f, 10.0f);
 	Clamp(PadLook, 0.25f, 3.0f);
 	Clamp(SteerDeadZone, 0.02f, 0.4f);
@@ -276,7 +282,7 @@ void FDISettings::Apply(UWorld* InWorld) const
 	// Holding 60: Unreal's dynamic resolution, between half the screen and the chosen render resolution,
 	// aiming at a frame in 16.6 ms (it needs a temporal upscaler: TSR or DLSS).
 	SetCVar(TEXT("r.DynamicRes.OperationMode"), bHold60 ? 2 : 0, ECVF_SetByCode);
-	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 16.0f, ECVF_SetByCode);
+	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 14.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
 	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);

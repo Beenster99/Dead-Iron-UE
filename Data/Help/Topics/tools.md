@@ -1,0 +1,24 @@
+---
+id: tools
+title: Your tools
+section: On foot
+order: 11
+keys: 2, 3, 4, 5, 6, 7, 8, 9, 0
+keywords: tools, spanner, wrench, screwdriver, jack, trolley jack, multimeter, meter, volts, penetrating oil, aerosol, foot pump, tyre pump, sandblaster, blaster, primer gun, spray gun, paint gun
+covers: Docs/Tools.md
+---
+Every player carries the same nine tools. Take one in hand with its hot bar key; what each one is for is below, and how to use it in the topic linked from it.
+
+| Key | Tool | What it is | Used for |
+|---|---|---|---|
+| **2** | Spanner | A 19 mm combination spanner | Undoing and doing up bolts: wheels, panels, injectors ([[teardown]], [[fix-at-her]]) |
+| **3** | Screwdriver | A flat-blade screwdriver | Screws, clips and prising ([[teardown]]) |
+| **4** | Jack | A 2-tonne trolley jack, carried by its handle | Lifting a corner to take a wheel off ([[teardown]]) |
+| **5** | Multimeter | A digital meter, its leads plugged in | Reading the batteries' volts ([[fix-at-her]]) |
+| **6** | Penetrating oil | An aerosol can with a straw | Freeing a seized part, such as the stop lever ([[wont-start]]) |
+| **7** | Foot pump | A pump with a gauge and a brass chuck | Blowing up a soft tyre ([[fix-at-her]]) |
+| **8** | Sandblaster | A grit gun with a hopper of grit | Taking a part back to bare metal ([[blast-and-paint]]) |
+| **9** | Primer gun | A gun with a pot of primer under it | Priming bare metal ([[blast-and-paint]]) |
+| **0** | Spray gun | A gun with a cup of paint on top | Painting the colour ([[blast-and-paint]]) |
+
+The jack and the foot pump are carried low at your side; the rest are held in front of you. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).

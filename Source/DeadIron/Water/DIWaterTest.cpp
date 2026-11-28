@@ -3,6 +3,7 @@
 
 #include "DeadIron.h"
 #include "Engine/Engine.h"
+#include "Fix/DIFixComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
@@ -148,6 +149,18 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 				return;
 			}
 		}
+		// She is dealt a condition as found (she may not start): this test is about the water, so she is
+		// made healthy first (as DI.Fault healthy), once she has her fix component.
+		if (!bHealed && bFlipped)
+			if (UDIFixComponent* F = T->FindComponentByClass<UDIFixComponent>())
+			{
+				bHealed = true;
+				UE_LOG(LogDeadIron, Display, TEXT("water test: the ranger made healthy: %s"), *F->HostDeal(TEXT("healthy")));
+				StageAt = Age;
+				return;
+			}
+		if (!bHealed && In > 10.0) return Fail(TEXT("water:setup"), TEXT("the ranger has no fix component to make her healthy"));
+		if (!bHealed) return;
 		const DeadIronSim::TruckState* S = T->SimState();
 		FDITruckControls C = T->AppliedControls();
 		C.bMaster = true;

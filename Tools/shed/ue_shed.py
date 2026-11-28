@@ -1,0 +1,819 @@
+"""Fits out the sheds with real models: imports every prop placed.json uses, gives the grey-box barn real
+walls, roof, floor and yard, places the props and the barn's lights, and saves the level. Run in the
+editor on the PC after the level builders (Tools/ue_build_yard.py, and the estate's), before packaging:
+
+    UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="G:\\Dev\\Dead-Iron-UE\\Tools\\shed\\ue_shed.py" -unattended
+    ... ue_shed.py all          re-import every prop, not only the new ones
+
+Hands off: it fetches the CC0 Poly Haven scans it needs itself (Tools/shed/fetch_shed.py, into
+build/shed, about 430 MB the first time), and ends with one line, "[DeadIron] shed: PASS ..." or
+"[DeadIron] shed: FAILED: <why>". Safe to run again: it takes out what it placed last time first.
+Docs/Shed.md has the whole story.
+
+Where things land (all cooked: Config/DefaultGame.ini cooks /Game/Shed, and the levels use them):
+  /Game/Shed/Props/<id>/SM_<id>   every prop: torque-shed-ue's Blender props (Data/Env/TorqueShed/Props),
+                                   ours (Data/Shed/Models) and Poly Haven's (build/shed)
+  /Game/Shed/Materials/           M_PropMaster and friends, after torque-shed-ue's Tools/ue_import_props.py:
+                                   one MI_Prop_<key> per materials.json key, tint x the scanned surface;
+                                   M_ShedSurface and MI_Skin_<name> for the barn's blocks (skins.json)
+
+The materials, mesh import and the importer's frame are torque-shed-ue's (Tools/ue_import_props.py at
+commit 456b80e), which builds the same props on the same PC with UE 5.8.
+"""
+import json
+import math
+import os
+import sys
+
+import unreal
+
+ROOT = os.path.abspath(unreal.Paths.project_dir())
+HERE = os.path.join(ROOT, "Tools", "shed")
+sys.path.insert(0, HERE)
+import fetch_shed  # noqa: E402
+
+TS = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props")
+SHED = os.path.join(ROOT, "Data", "Shed")
+FETCHED = os.path.join(ROOT, "build", "shed")
+DEST = "/Game/Shed/Props"
+MATS = "/Game/Shed/Materials"
+TAG = "DIShed"
+
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+eal = unreal.EditorAssetLibrary
+sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+actors_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+problems = []
+
+
+def log(msg):
+    unreal.log("[DeadIron] shed: " + msg)
+
+
+def warn(msg):
+    unreal.log_warning("[DeadIron] shed: " + msg)
+
+
+def problem(msg):
+    problems.append(msg)
+    unreal.log_error("[DeadIron] shed: " + msg)
+
+
+def try_set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:  # noqa: BLE001 - an engine version without it
+        warn("couldn't set %s: %s" % (prop, e))
+        return False
+
+
+# --- Materials (torque-shed-ue's) -------------------------------------------------------------------
+
+def expr(m, cls, x, y, **props):
+    e = mel.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        try_set(e, k, v)
+    return e
+
+
+def link(a, a_out, b, b_in):
+    if not mel.connect_material_expressions(a, a_out, b, b_in):
+        raise RuntimeError("couldn't connect %s.%s -> %s.%s" % (a.get_name(), a_out, b.get_name(), b_in))
+
+
+def new_asset(name, folder, cls, factory):
+    path = folder + "/" + name
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    return asset_tools.create_asset(name, folder, cls, factory)
+
+
+def usage(m):
+    """Every master may be drawn as Nanite and instanced; without the flags a packaged game shows the checker."""
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_nanite", True)
+
+
+def linear_white(white):
+    path = MATS + "/T_PropLinearWhite"
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    tex = eal.duplicate_asset("/Engine/EngineResources/WhiteSquareTexture", path)
+    if not tex:
+        warn("couldn't make %s" % path)
+        return white
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+    eal.save_loaded_asset(tex)
+    return tex
+
+
+def master():
+    """M_PropMaster: Tint x (the scan's light and shade, by Detail), Rough x (the scan's roughness, by
+    Detail), Metal, the scan's normal, Glow x Tint as light; UVs (metres) x Tile."""
+    m = new_asset("M_PropMaster", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    usage(m)
+    uv = expr(m, unreal.MaterialExpressionTextureCoordinate, -1600, 0)
+    tile = expr(m, unreal.MaterialExpressionScalarParameter, -1600, 120, parameter_name="Tile", default_value=1.0)
+    uvs = expr(m, unreal.MaterialExpressionMultiply, -1400, 0)
+    link(uv, "", uvs, "A")
+    link(tile, "", uvs, "B")
+    white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    flatn = unreal.load_asset("/Engine/EngineMaterials/FlatNormal") or unreal.load_asset("/Engine/EngineMaterials/DefaultNormal")
+    col = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1200, -300, parameter_name="ScanColor", texture=white)
+    rgh = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1200, 200, parameter_name="ScanRough", texture=linear_white(white),
+               sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    nrm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1200, 600, parameter_name="ScanNormal", texture=flatn,
+               sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    for t in (col, rgh, nrm):
+        link(uvs, "", t, "UVs")
+    detail = expr(m, unreal.MaterialExpressionScalarParameter, -1200, -450, parameter_name="Detail", default_value=0.6)
+    gain = expr(m, unreal.MaterialExpressionScalarParameter, -1200, -550, parameter_name="ScanGain", default_value=2.0)
+    lum = expr(m, unreal.MaterialExpressionDotProduct, -900, -300)
+    w = expr(m, unreal.MaterialExpressionConstant3Vector, -1100, -150, constant=unreal.LinearColor(0.3, 0.59, 0.11, 1.0))
+    link(col, "RGB", lum, "A")
+    link(w, "", lum, "B")
+    lg = expr(m, unreal.MaterialExpressionMultiply, -750, -300)
+    link(lum, "", lg, "A")
+    link(gain, "", lg, "B")
+    ld = expr(m, unreal.MaterialExpressionLinearInterpolate, -600, -300, const_a=1.0)
+    link(lg, "", ld, "B")
+    link(detail, "", ld, "Alpha")
+    tint = expr(m, unreal.MaterialExpressionVectorParameter, -600, -500, parameter_name="Tint", default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
+    base = expr(m, unreal.MaterialExpressionMultiply, -350, -350)
+    link(tint, "", base, "A")
+    link(ld, "", base, "B")
+    true_c = expr(m, unreal.MaterialExpressionMultiply, -350, -650)
+    link(tint, "", true_c, "A")
+    link(col, "RGB", true_c, "B")
+    true_amt = expr(m, unreal.MaterialExpressionScalarParameter, -350, -750, parameter_name="TrueColour", default_value=0.0)
+    picked = expr(m, unreal.MaterialExpressionLinearInterpolate, -150, -450)
+    link(base, "", picked, "A")
+    link(true_c, "", picked, "B")
+    link(true_amt, "", picked, "Alpha")
+    mel.connect_material_property(picked, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    r2 = expr(m, unreal.MaterialExpressionMultiply, -900, 200, const_b=2.0)
+    link(rgh, "R", r2, "A")
+    rd = expr(m, unreal.MaterialExpressionLinearInterpolate, -700, 200, const_a=1.0)
+    link(r2, "", rd, "B")
+    link(detail, "", rd, "Alpha")
+    rough = expr(m, unreal.MaterialExpressionScalarParameter, -700, 350, parameter_name="Rough", default_value=0.5)
+    rm = expr(m, unreal.MaterialExpressionMultiply, -500, 200)
+    link(rough, "", rm, "A")
+    link(rd, "", rm, "B")
+    rc = expr(m, unreal.MaterialExpressionClamp, -350, 200, min_default=0.03, max_default=1.0)
+    link(rm, "", rc, "")
+    mel.connect_material_property(rc, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    metal = expr(m, unreal.MaterialExpressionScalarParameter, -350, 400, parameter_name="Metal", default_value=0.0)
+    mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+    fl = expr(m, unreal.MaterialExpressionLinearInterpolate, -700, 600, const_b=0.0)
+    flat_v = expr(m, unreal.MaterialExpressionConstant3Vector, -900, 750, constant=unreal.LinearColor(0.0, 0.0, 1.0, 1.0))
+    link(flat_v, "", fl, "A")
+    link(nrm, "RGB", fl, "B")
+    link(detail, "", fl, "Alpha")
+    mel.connect_material_property(fl, "", unreal.MaterialProperty.MP_NORMAL)
+    glow = expr(m, unreal.MaterialExpressionScalarParameter, -350, 550, parameter_name="Glow", default_value=0.0)
+    em = expr(m, unreal.MaterialExpressionMultiply, -200, 550)
+    link(tint, "", em, "A")
+    link(glow, "", em, "B")
+    mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def plain_master():
+    m = new_asset("M_PropPlain", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    usage(m)
+    tint = expr(m, unreal.MaterialExpressionVectorParameter, -500, -100, parameter_name="Tint", default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
+    mel.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = expr(m, unreal.MaterialExpressionScalarParameter, -500, 100, parameter_name="Rough", default_value=0.5)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    metal = expr(m, unreal.MaterialExpressionScalarParameter, -500, 250, parameter_name="Metal", default_value=0.0)
+    mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+    glow = expr(m, unreal.MaterialExpressionScalarParameter, -500, 400, parameter_name="Glow", default_value=0.0)
+    em = expr(m, unreal.MaterialExpressionMultiply, -250, 400)
+    link(tint, "", em, "A")
+    link(glow, "", em, "B")
+    mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def glass_master():
+    m = new_asset("M_PropGlass", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    try_set(m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+    tint = expr(m, unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name="Tint", default_value=unreal.LinearColor(0.85, 0.9, 0.9, 1.0))
+    mel.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = expr(m, unreal.MaterialExpressionScalarParameter, -500, 150, parameter_name="Rough", default_value=0.03)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    op = expr(m, unreal.MaterialExpressionScalarParameter, -500, 300, parameter_name="Opacity", default_value=0.25)
+    mel.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    spec = expr(m, unreal.MaterialExpressionConstant, -500, 400, r=1.0)
+    mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def printed_master():
+    """A printed atlas (labels): row Courier of Rows, unit UVs over the face."""
+    m = new_asset("M_PropPrinted", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    usage(m)
+    uv = expr(m, unreal.MaterialExpressionTextureCoordinate, -1200, 0)
+    u = expr(m, unreal.MaterialExpressionComponentMask, -1000, -100, r=True, g=False, b=False, a=False)
+    v = expr(m, unreal.MaterialExpressionComponentMask, -1000, 100, r=False, g=True, b=False, a=False)
+    link(uv, "", u, "")
+    link(uv, "", v, "")
+    row = expr(m, unreal.MaterialExpressionScalarParameter, -1000, 250, parameter_name="Courier", default_value=0.0)
+    rows = expr(m, unreal.MaterialExpressionScalarParameter, -1000, 350, parameter_name="Rows", default_value=8.0)
+    add = expr(m, unreal.MaterialExpressionAdd, -800, 150)
+    link(v, "", add, "A")
+    link(row, "", add, "B")
+    div = expr(m, unreal.MaterialExpressionDivide, -650, 150)
+    link(add, "", div, "A")
+    link(rows, "", div, "B")
+    uv2 = expr(m, unreal.MaterialExpressionAppendVector, -500, 0)
+    link(u, "", uv2, "A")
+    link(div, "", uv2, "B")
+    tex = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -300, 0, parameter_name="Atlas",
+               texture=unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    link(uv2, "", tex, "UVs")
+    mel.connect_material_property(tex, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = expr(m, unreal.MaterialExpressionScalarParameter, -300, 250, parameter_name="Rough", default_value=0.55)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def import_texture(path, dest, name, normal=False, srgb=True):
+    t = unreal.AssetImportTask()
+    t.set_editor_property("filename", path)
+    t.set_editor_property("destination_path", dest)
+    t.set_editor_property("destination_name", name)
+    t.set_editor_property("automated", True)
+    t.set_editor_property("replace_existing", True)
+    t.set_editor_property("save", False)
+    asset_tools.import_asset_tasks([t])
+    tex = unreal.load_asset(dest + "/" + name)
+    if not tex:
+        warn("couldn't import " + path)
+        return None
+    tex.set_editor_property("srgb", srgb and not normal)
+    if normal:
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+        try_set(tex, "flip_green_channel", True)   # Poly Haven's nor_gl is OpenGL's
+    eal.save_loaded_asset(tex)
+    return tex
+
+
+def scan(sid):
+    """{color, rough, normal} textures of one scanned surface: kept in git (torque-shed's drawn two) or
+    fetched (build/shed/_tex). Empty when it isn't here."""
+    kept = os.path.join(TS, "Scans", sid)
+    folder = kept if os.path.isdir(kept) else os.path.join(FETCHED, "_tex", sid)
+    dest = MATS + "/Scans/" + sid
+    maps = {}
+    for name in ("color", "rough", "normal"):
+        asset = "%s/T_%s_%s" % (dest, sid, name)
+        f = os.path.join(folder, name + ".jpg")
+        if eal.does_asset_exist(asset):
+            maps[name] = unreal.load_asset(asset)
+        elif os.path.exists(f):
+            maps[name] = import_texture(f, dest, "T_%s_%s" % (sid, name), normal=name == "normal", srgb=name == "color")
+    return maps if all(maps.get(n) for n in ("color", "rough", "normal")) else {}
+
+
+def prop_materials(spec):
+    """MI_Prop_<key> for every key in torque-shed's materials.json."""
+    m_master, m_plain, m_glass, m_printed = master(), plain_master(), glass_master(), printed_master()
+    out, plain = {}, []
+    for key, s in spec["materials"].items():
+        glass = s["base"] == "glass"
+        mi = new_asset("MI_Prop_" + key, MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        if s["base"] == "printed":
+            mi.set_editor_property("parent", m_printed)
+            f = os.path.join(TS, "Textures", os.path.basename(s.get("texture", "")))
+            tex = import_texture(f, MATS + "/Printed", "T_" + os.path.splitext(os.path.basename(f))[0]) if os.path.isfile(f) else None
+            if tex:
+                mel.set_material_instance_texture_parameter_value(mi, "Atlas", tex)
+            else:
+                warn("printed %s: no %s" % (key, f))
+            mel.set_material_instance_scalar_parameter_value(mi, "Rows", float(s.get("rows", 1)))
+            mel.set_material_instance_scalar_parameter_value(mi, "Rough", s.get("rough", 0.55))
+            eal.save_loaded_asset(mi)
+            out[key] = mi
+            continue
+        sid = s.get("scan") or spec["scans"].get(s["base"])
+        maps = {} if glass or s["base"] == "emissive" or not sid else scan(sid)
+        if not maps and not glass and s["base"] != "emissive" and sid:
+            plain.append(key)
+        mi.set_editor_property("parent", m_glass if glass else (m_master if maps else m_plain))
+        c = s.get("tint", [0.5, 0.5, 0.5])
+        mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(c[0], c[1], c[2], 1.0))
+        mel.set_material_instance_scalar_parameter_value(mi, "Rough", s.get("rough", 0.5))
+        if glass:
+            mel.set_material_instance_scalar_parameter_value(mi, "Opacity", s.get("opacity", 0.25))
+        else:
+            mel.set_material_instance_scalar_parameter_value(mi, "Metal", s.get("metal", 0.0))
+            mel.set_material_instance_scalar_parameter_value(mi, "Tile", s.get("tile", 1.0))
+            if s.get("emissive"):
+                mel.set_material_instance_scalar_parameter_value(mi, "Glow", s["emissive"])
+            if maps:
+                for k, param in (("true", "TrueColour"), ("detail", "Detail")):
+                    if k in s:
+                        mel.set_material_instance_scalar_parameter_value(mi, param, float(s[k]))
+                for name, param in (("color", "ScanColor"), ("rough", "ScanRough"), ("normal", "ScanNormal")):
+                    mel.set_material_instance_texture_parameter_value(mi, param, maps[name])
+        eal.save_loaded_asset(mi)
+        out[key] = mi
+    log("%d prop materials%s" % (len(out), "; plain colour (scan missing): " + ", ".join(plain) if plain else ""))
+    return out
+
+
+# --- The barn's skins: a scan laid by world position -------------------------------------------------
+
+# Box projection by the face's main axis (the blocks are engine cubes, every face axis-aligned): walls
+# get (along, -up) so a scan stands upright, floors and roofs (x, y). Size is the scan's width in cm.
+SURF_UV = """
+float3 n = abs(N);
+float2 uv = (n.z >= n.x && n.z >= n.y) ? P.xy : ((n.x >= n.y) ? float2(P.y, -P.z) : float2(P.x, -P.z));
+return uv / max(Size, 1.0);
+"""
+# The scan's tangent-space normal turned into world space for that face (the material takes world normals).
+SURF_NORMAL = """
+float3 t = Tex * 2.0 - 1.0;
+float3 n = abs(N);
+float3 w;
+if (n.z >= n.x && n.z >= n.y) w = float3(t.x, -t.y, t.z * sign(N.z));
+else if (n.x >= n.y) w = float3(t.z * sign(N.x), t.x, t.y);
+else w = float3(t.x, t.z * sign(N.y), t.y);
+return normalize(w);
+"""
+
+
+def custom(m, x, y, code, inputs, out=None):
+    c = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x, y)
+    c.set_editor_property("code", code)
+    c.set_editor_property("output_type", out or unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    ins = []
+    for name in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", name)
+        ins.append(ci)
+    c.set_editor_property("inputs", ins)
+    return c
+
+
+def surface_master():
+    """M_ShedSurface: an upper and a lower scan (below world height LowerTop cm), each laid by world
+    position at its real size, tinted; world-space normals."""
+    m = new_asset("M_ShedSurface", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    usage(m)
+    try_set(m, "tangent_space_normal", False)
+    wpos = expr(m, unreal.MaterialExpressionWorldPosition, -2200, 0)
+    wn = expr(m, unreal.MaterialExpressionVertexNormalWS, -2200, 200)
+    white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    flatn = unreal.load_asset("/Engine/EngineMaterials/FlatNormal") or unreal.load_asset("/Engine/EngineMaterials/DefaultNormal")
+    lin = linear_white(white)
+    sets = []
+    for k, (prefix, y0) in enumerate((("", -600), ("Lower", 900))):
+        size = expr(m, unreal.MaterialExpressionScalarParameter, -2000, y0 + 300, parameter_name=prefix + "Size", default_value=200.0)
+        uvn = custom(m, -1800, y0, SURF_UV, ("P", "N", "Size"))
+        link(wpos, "", uvn, "P")
+        link(wn, "", uvn, "N")
+        link(size, "", uvn, "Size")
+        col = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0, parameter_name=prefix + "Color", texture=white)
+        rgh = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0 + 250, parameter_name=prefix + "Rough", texture=lin,
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        nrm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0 + 500, parameter_name=prefix + "Normal", texture=flatn,
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        for t in (col, rgh, nrm):
+            link(uvn, "", t, "UVs")
+        tint = expr(m, unreal.MaterialExpressionVectorParameter, -1300, y0 - 150, parameter_name=prefix + "Tint", default_value=unreal.LinearColor(1, 1, 1, 1))
+        c = expr(m, unreal.MaterialExpressionMultiply, -1100, y0)
+        link(col, "RGB", c, "A")
+        link(tint, "", c, "B")
+        rmul = expr(m, unreal.MaterialExpressionScalarParameter, -1300, y0 + 250, parameter_name=prefix + "RoughScale", default_value=1.0)
+        r = expr(m, unreal.MaterialExpressionMultiply, -1100, y0 + 250)
+        link(rgh, "R", r, "A")
+        link(rmul, "", r, "B")
+        wnorm = custom(m, -1100, y0 + 500, SURF_NORMAL, ("Tex", "N"), unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        link(nrm, "RGB", wnorm, "Tex")
+        link(wn, "", wnorm, "N")
+        sets.append((c, r, wnorm))
+    # Below LowerTop (cm, world z) the lower scan, if LowerOn is 1.
+    z = expr(m, unreal.MaterialExpressionComponentMask, -1000, 1600, r=False, g=False, b=True, a=False)
+    link(wpos, "", z, "")
+    top = expr(m, unreal.MaterialExpressionScalarParameter, -1000, 1700, parameter_name="LowerTop", default_value=-100000.0)
+    below = expr(m, unreal.MaterialExpressionSubtract, -850, 1650)
+    link(top, "", below, "A")
+    link(z, "", below, "B")
+    step = expr(m, unreal.MaterialExpressionSaturate, -700, 1650)
+    hard = expr(m, unreal.MaterialExpressionMultiply, -775, 1650, const_b=1.0)
+    link(below, "", hard, "A")
+    link(hard, "", step, "")
+    for (u, l), prop in zip(zip(sets[0], sets[1]), (unreal.MaterialProperty.MP_BASE_COLOR, unreal.MaterialProperty.MP_ROUGHNESS, unreal.MaterialProperty.MP_NORMAL)):
+        mix = expr(m, unreal.MaterialExpressionLinearInterpolate, -400, 0)
+        link(u, "", mix, "A")
+        link(l, "", mix, "B")
+        link(step, "", mix, "Alpha")
+        mel.connect_material_property(mix, "", prop)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def skin_materials():
+    spec = json.load(open(os.path.join(SHED, "skins.json")))["skins"]
+    parent = surface_master()
+    out = {}
+    for name, s in spec.items():
+        mi = new_asset("MI_Skin_" + name, MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mi.set_editor_property("parent", parent)
+        ok = True
+        for prefix, part in (("", s), ("Lower", s.get("lower"))):
+            if not part:
+                continue
+            maps = scan(part["texture"])
+            if not maps:
+                problem("skin %s: scan %s isn't here (fetch failed?)" % (name, part["texture"]))
+                ok = False
+                continue
+            for k, param in (("color", "Color"), ("rough", "Rough"), ("normal", "Normal")):
+                mel.set_material_instance_texture_parameter_value(mi, prefix + param, maps[k])
+            mel.set_material_instance_scalar_parameter_value(mi, prefix + "Size", 100.0 * float(part["size"]))
+            t = part.get("tint", [1, 1, 1])
+            mel.set_material_instance_vector_parameter_value(mi, prefix + "Tint", unreal.LinearColor(t[0], t[1], t[2], 1.0))
+            mel.set_material_instance_scalar_parameter_value(mi, prefix + "RoughScale", float(part.get("rough", 1.0)))
+        if s.get("lower"):
+            mel.set_material_instance_scalar_parameter_value(mi, "LowerTop", float(s["lower"]["top"]))
+        eal.save_loaded_asset(mi)
+        if ok:
+            out[name] = mi
+    log("%d skins" % len(out))
+    return out
+
+
+# --- Meshes ------------------------------------------------------------------------------------------
+
+def mesh_path(pid):
+    return "%s/%s/SM_%s" % (DEST, pid, pid)
+
+
+def unskinned(path):
+    """A glTF with skinned meshes imports as skeletal: write a static copy without the skin."""
+    if not path.lower().endswith(".gltf"):
+        return path
+    with open(path) as f:
+        g = json.load(f)
+    if not g.get("skins"):
+        return path
+    g.pop("skins", None)
+    g.pop("animations", None)
+    for n in g.get("nodes", []):
+        n.pop("skin", None)
+    for m in g.get("meshes", []):
+        for prim in m.get("primitives", []):
+            attrs = prim.get("attributes", {})
+            for k in [k for k in attrs if k.startswith("JOINTS_") or k.startswith("WEIGHTS_")]:
+                del attrs[k]
+    out = path[:-5] + "_static.gltf"
+    with open(out, "w") as f:
+        json.dump(g, f)
+    return out
+
+
+def import_mesh(path, pid):
+    dest = "%s/%s" % (DEST, pid)
+    static = unskinned(path)
+    if static != path and eal.does_directory_exist(dest):
+        eal.delete_directory(dest)
+    t = unreal.AssetImportTask()
+    t.set_editor_property("filename", static)
+    t.set_editor_property("destination_path", dest)
+    t.set_editor_property("destination_name", "SM_" + pid)
+    t.set_editor_property("automated", True)
+    t.set_editor_property("replace_existing", True)
+    t.set_editor_property("save", True)
+    asset_tools.import_asset_tasks([t])
+    mesh = None
+    for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
+        a = unreal.load_asset(p)
+        if isinstance(a, unreal.StaticMesh):
+            mesh = a
+            break
+    if mesh is None:
+        raise RuntimeError("no static mesh imported from " + path)
+    if mesh.get_path_name().split(".")[0] != mesh_path(pid):
+        eal.rename_asset(mesh.get_path_name().split(".")[0], mesh_path(pid))
+        mesh = unreal.load_asset(mesh_path(pid))
+    return mesh
+
+
+def nanite(mesh, pid, on):
+    try:
+        ns = mesh.get_editor_property("nanite_settings")
+        if bool(ns.get_editor_property("enabled")) != on:
+            ns.set_editor_property("enabled", on)
+            try:
+                sms.set_nanite_settings(mesh, ns, True)
+            except Exception:
+                mesh.set_editor_property("nanite_settings", ns)
+                mesh.modify()
+                getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
+    except Exception as e:  # noqa: BLE001
+        warn("%s: couldn't set Nanite %s (%s)" % (pid, on, e))
+    if on:
+        # The importer's own materials (Poly Haven's) need the Nanite usage flag, or they draw as the checker.
+        for s in mesh.get_editor_property("static_materials"):
+            m = s.get_editor_property("material_interface")
+            base = m.get_base_material() if m else None
+            if base and base.get_path_name().startswith("/Game/") and not base.get_path_name().startswith(MATS):
+                try:
+                    if not base.get_editor_property("used_with_nanite"):
+                        base.set_editor_property("used_with_nanite", True)
+                        mel.recompile_material(base)
+                        eal.save_loaded_asset(base)
+                except Exception as e:  # noqa: BLE001
+                    warn("%s: no Nanite usage on %s (%s)" % (pid, base.get_name(), e))
+
+
+def translucent(mesh):
+    for s in mesh.get_editor_property("static_materials"):
+        m = s.get_editor_property("material_interface")
+        base = m.get_base_material() if m else None
+        try:
+            if base and base.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_TRANSLUCENT:
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+    return False
+
+
+def collision(mesh, pid, how):
+    """'box': one simple box, 'complex': its own triangles; 'none' is per actor (the mesh keeps a box)."""
+    bs = mesh.get_editor_property("body_setup")
+    if bs is None or (sms.get_simple_collision_count(mesh) == 0 and how != "complex"):
+        sms.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+        bs = mesh.get_editor_property("body_setup")
+    want = unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if how == "complex" else unreal.CollisionTraceFlag.CTF_USE_DEFAULT
+    if bs and bs.get_editor_property("collision_trace_flag") != want:
+        bs.set_editor_property("collision_trace_flag", want)
+        mesh.modify()
+        getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
+
+
+def give_materials(mesh, mats):
+    for i, s in enumerate(mesh.get_editor_property("static_materials")):
+        name = str(s.get_editor_property("material_slot_name"))
+        mi = mats.get(name)
+        if mi is None:
+            for key in sorted(mats, key=len, reverse=True):
+                if key in name:
+                    mi = mats[key]
+                    break
+        if mi is None:
+            problem("%s: slot %s has no prop material" % (mesh.get_name(), name))
+            continue
+        mesh.set_material(i, mi)
+
+
+def slots_ok(mesh, pid):
+    """Every slot has a material of the project's own: an empty one, or the engine's, draws as the checker."""
+    bad = 0
+    for s in mesh.get_editor_property("static_materials"):
+        m = s.get_editor_property("material_interface")
+        base = m.get_base_material() if m else None
+        if base is None or base.get_path_name().startswith("/Engine/"):
+            problem("%s: slot %s has %s: it would draw as the checker" % (pid, s.get_editor_property("material_slot_name"),
+                                                                           base.get_path_name() if base else "no material"))
+            bad += 1
+    return bad == 0
+
+
+def import_props(placed, force, mats):
+    wanted = dict(placed["props"])
+    # The importer's frame is read off two lopsided torque-shed props, placed or not.
+    for pid in ("whiteboard", "bench_mobile"):
+        wanted.setdefault(pid, {"set": "torqueshed", "file": "Data/Env/TorqueShed/Props/Blender/%s.glb" % pid})
+    collide = {}
+    for shed in placed["sheds"].values():
+        for a in shed["actors"]:
+            c = a["collide"]
+            if collide.get(a["prop"]) != "complex":
+                collide[a["prop"]] = c if c != "none" else collide.get(a["prop"], "box")
+    ready = {}
+    for pid, p in sorted(wanted.items()):
+        src = os.path.join(ROOT, p["file"])
+        try:
+            if force or not eal.does_asset_exist(mesh_path(pid)):
+                if not os.path.exists(src):
+                    problem("%s: %s isn't here%s" % (pid, p["file"], " (the Poly Haven fetch failed?)" if p["set"] == "polyhaven" else ""))
+                    continue
+                mesh = import_mesh(src, pid)
+            else:
+                mesh = unreal.load_asset(mesh_path(pid))
+            if p["set"] != "polyhaven":
+                give_materials(mesh, mats)
+            # Nanite for every opaque prop (the scans are tens of thousands of triangles); torque-shed's
+            # props with glass stay plain meshes (Nanite can't draw see-through).
+            nanite(mesh, pid, not translucent(mesh))
+            collision(mesh, pid, collide.get(pid, "box"))
+            eal.set_metadata_tag(mesh, "DeadIron.Id", pid)
+            eal.save_loaded_asset(mesh)
+            if slots_ok(mesh, pid):
+                ready[pid] = mesh
+        except Exception as e:  # noqa: BLE001
+            problem("%s: %s" % (pid, e))
+    log("%d of %d props ready in %s" % (len(ready), len(wanted), DEST))
+    return ready
+
+
+def importer_frame(ready):
+    """(extra yaw, mirror x) so a prop's right (+x, its own frame) lands on Unreal +x and its front (+z)
+    on +y at yaw 0, read off the whiteboard (all in front of its wall) and the mobile bench (its handle
+    out on its right). torque-shed-ue's."""
+    def lopsided(pid, thin):
+        if pid not in ready:
+            return None
+        b = ready[pid].get_bounding_box()
+        lo, hi = (b.min.x, b.min.y), (b.max.x, b.max.y)
+        axes = []
+        for k in (0, 1):
+            ext = hi[k] - lo[k]
+            sign = 1.0 if hi[k] > -lo[k] else -1.0
+            axes.append((ext, k, sign))
+        ext, k, sign = (min if thin else max)(axes)
+        v = [0.0, 0.0]
+        v[k] = sign
+        return v
+    front = lopsided("whiteboard", True)
+    right = lopsided("bench_mobile", False)
+    if not front or not right or abs(front[0] * right[0] + front[1] * right[1]) > 0.5:
+        warn("couldn't read the importer's frame: assuming front +y, right +x")
+        return 0.0, False
+    mirror = right[0] * front[1] - right[1] * front[0] < 0.0
+    if mirror:
+        right, front = [-right[0], right[1]], [-front[0], front[1]]
+    alpha = math.degrees(math.atan2(right[1], right[0]))
+    log("importer frame: right %s, front %s -> yaw %+.0f%s" % (right, front, -alpha, ", mirrored" if mirror else ""))
+    return -alpha, mirror
+
+
+# --- Dressing a level --------------------------------------------------------------------------------
+
+def tag(actor, name):
+    tags = list(actor.get_editor_property("tags") or [])
+    if unreal.Name(name) not in tags:
+        tags.append(unreal.Name(name))
+        actor.set_editor_property("tags", tags)
+
+
+def has_tag(actor, name):
+    return unreal.Name(name) in list(actor.get_editor_property("tags") or [])
+
+
+def anchor_of(shed, level):
+    """(origin cm, yaw) of the shed's frame: the level's own, or its anchor's (the estate's barn).
+    The anchor is where the map placed it (Data/Maps/Estate/sites.json, 'sites_id': sim x, z, y in metres
+    to Unreal cm, and its yaw), the frame make_sites.py lays the barn's own glb x and z in on Unreal x
+    and y. That works on a World Partition level whose barn isn't loaded in the editor; the actor's
+    rotation would also carry the importer's frame, which the shed's props bring with them. Without a
+    sites_id, the actor labelled 'label' is the anchor."""
+    a = shed.get("anchor")
+    if not a:
+        return unreal.Vector(0, 0, 0), 0.0
+    act = next((x for x in level if x.get_actor_label() == a.get("label")), None)
+    sid = a.get("sites_id")
+    if sid:
+        path = os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Data", "Maps", "Estate", "sites.json")
+        hits = [i for i in json.load(open(path))["items"] if i["id"] == sid] if os.path.exists(path) else []
+        if not hits:
+            return None, None
+        it = hits[0]
+        origin = unreal.Vector(it["x"] * 100.0, it["z"] * 100.0, it["y"] * 100.0)
+        if act is not None and (act.get_actor_location() - origin).length() > 1.0:
+            warn("%s stands at %s, sites.json says %s: dressing it where sites.json says" % (a["label"], act.get_actor_location(), origin))
+        return origin, float(it["yaw"]) + float(a.get("yaw", 0.0))
+    if act is None:
+        return None, None
+    return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
+
+
+def dress(name, shed, ready, frame, skins):
+    if not eal.does_asset_exist(shed["map"]):
+        problem("%s: no level %s (build it first)" % (name, shed["map"]))
+        return 0
+    levels.load_level(shed["map"])
+    level = actors_sub.get_all_level_actors()
+    # Last run's props and lights out first.
+    for a in list(level):
+        if has_tag(a, TAG):
+            actors_sub.destroy_actor(a)
+    level = actors_sub.get_all_level_actors()
+    origin, ayaw = anchor_of(shed, level)
+    if origin is None:
+        problem("%s: can't find its anchor %s in %s (or Data/Maps/Estate/sites.json)" % (name, shed["anchor"].get("sites_id") or shed["anchor"]["label"], shed["map"]))
+        return 0
+    removed = 0
+    for a in list(level):
+        if a.get_actor_label() in shed.get("remove", []):
+            actors_sub.destroy_actor(a)
+            removed += 1
+    skinned = 0
+    for a in actors_sub.get_all_level_actors():
+        s = shed.get("skins", {}).get(a.get_actor_label())
+        if s:
+            c = a.get_component_by_class(unreal.StaticMeshComponent)
+            if s in skins and c:
+                c.set_material(0, skins[s])
+                skinned += 1
+            else:
+                problem("%s: no skin %s for %s" % (name, s, a.get_actor_label()))
+    extra_yaw, mirror = frame
+    ca, sa = math.cos(math.radians(ayaw)), math.sin(math.radians(ayaw))
+
+    def world(x, y, z):
+        return unreal.Vector(origin.x + x * ca - y * sa, origin.y + x * sa + y * ca, origin.z + z)
+
+    placed = 0
+    for it in shed["actors"]:
+        mesh = ready.get(it["prop"])
+        if mesh is None:
+            problem("%s: %s (%s) isn't imported" % (name, it["label"], it["prop"]))
+            continue
+        a = actors_sub.spawn_actor_from_object(mesh, world(*it["loc"]), unreal.Rotator(0.0, 0.0, it["yaw"] + ayaw + extra_yaw))
+        if mirror:
+            a.set_actor_scale3d(unreal.Vector(-1.0, 1.0, 1.0))
+        a.set_actor_label("Shed " + it["label"])
+        a.set_folder_path("Shed/" + ("Yard" if it["group"] == "yard" else "Inside"))
+        tag(a, TAG)
+        tag(a, "Prop:" + it["prop"])
+        try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        if it["collide"] == "none":
+            c.set_collision_profile_name("NoCollision")
+        else:
+            c.set_collision_profile_name("BlockAll")
+        if it["cull"]:
+            try_set(c, "ld_max_draw_distance", float(it["cull"]))
+            try_set(c, "cached_max_draw_distance", float(it["cull"]))
+        placed += 1
+    lit = 0
+    for l in shed.get("lights", []):
+        x, y, z = l["at"]
+        a = actors_sub.spawn_actor_from_class(unreal.SpotLight, world(x, y, z), unreal.Rotator(0.0, -90.0, 0.0))
+        a.set_actor_label("Shed light %d" % lit)
+        a.set_folder_path("Shed/Lights")
+        tag(a, TAG)
+        try_set(a, "is_spatially_loaded", False)
+        lc = a.get_component_by_class(unreal.SpotLightComponent)
+        try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
+        try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
+        try_set(lc, "intensity", float(l.get("lumens", 2600.0)))
+        try_set(lc, "attenuation_radius", 1100.0)
+        try_set(lc, "outer_cone_angle", 70.0)
+        try_set(lc, "inner_cone_angle", 35.0)
+        try_set(lc, "use_temperature", True)
+        try_set(lc, "temperature", 4300.0)
+        try_set(lc, "source_radius", 12.0)
+        try_set(lc, "cast_shadows", True)
+        lit += 1
+    levels.save_current_level()
+    # A World Partition level (the estate) keeps each actor in its own package: save those too.
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    log("%s: %d props, %d lights, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, skinned, removed, shed["map"]))
+    return placed
+
+
+def main(args):
+    force = "all" in args
+    failed = fetch_shed.fetch(say=log)
+    if failed:
+        problem("couldn't fetch from Poly Haven: " + ", ".join(failed))
+    placed = json.load(open(os.path.join(SHED, "placed.json")))
+    spec = json.load(open(os.path.join(TS, "materials.json")))
+    mats = prop_materials(spec)
+    skins = skin_materials()
+    ready = import_props(placed, force, mats)
+    frame = importer_frame(ready)
+    total = 0
+    for name, shed in placed["sheds"].items():
+        total += dress(name, shed, ready, frame, skins)
+    if problems:
+        unreal.log_error("[DeadIron] shed: FAILED: %d problems (above); %d props placed" % (len(problems), total))
+    else:
+        log("PASS: %d props placed in %d sheds, %d kinds" % (total, len(placed["sheds"]), len(placed["props"])))
+
+
+main(sys.argv[1:])

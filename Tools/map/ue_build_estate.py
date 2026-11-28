@@ -415,7 +415,7 @@ F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 # they sum to 1 already; the division only guards their compression).
 BLEND = """
 float w[8] = {W0.x, W0.y, W0.z, W0.w, W1.x, W1.y, W2.x, W2.y};
-float3 v[8] = {L0, L1, L2, L3, L4, L5, L6, L7};
+float3 v[8] = {(float3)L0, (float3)L1, (float3)L2, (float3)L3, (float3)L4, (float3)L5, (float3)L6, (float3)L7};   // (roughness layers are scalars)
 float3 s = 0; float t = 0;
 [unroll] for (int k = 0; k < 8; ++k) { s += v[k] * w[k]; t += w[k]; }
 return s / max(t, 1e-4);
@@ -475,11 +475,15 @@ def blend(g, layers, which, w):
 def ground_rvt():
     """RVT_EstateGround: base colour, normal and roughness, over the field (10 km)."""
     try:
-        rvt = fresh("RVT_EstateGround", DEST, unreal.RuntimeVirtualTexture, unreal.RuntimeVirtualTextureFactory())
+        path = DEST + "/RVT_EstateGround"
+        # (Reused when there: the level and the patch's materials refer to it, and UE 5.8 won't delete a
+        # referenced asset to make it afresh.)
+        rvt = unreal.load_asset(path) if eal.does_asset_exist(path) else \
+            asset_tools.create_asset("RVT_EstateGround", DEST, unreal.RuntimeVirtualTexture, unreal.RuntimeVirtualTextureFactory())
         kind = enum("RuntimeVirtualTextureMaterialType.BASE_COLOR_NORMAL_ROUGHNESS") or \
             enum("RuntimeVirtualTextureMaterialType.BASE_COLOR_NORMAL_SPECULAR")
         try_set(rvt, "material_type", kind)
-        try_set(rvt, "tile_count", 11)          # 2^11 tiles of 256 px over 10 km: about 2 cm a texel near
+        try_set(rvt, "tile_count", 10)          # 2^10 tiles of 256 px over 10 km: about 4 cm a texel (the patch's base under its ruts)
         try_set(rvt, "tile_size", 2)
         try_set(rvt, "adaptive", True)
         try_set(rvt, "compress_textures", True)
@@ -521,7 +525,7 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
     uv2 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=2)
     # The vertex colour as one float4 (R grass, G moor, B peat, A forest floor).
     vc4 = g.node(unreal.MaterialExpressionAppendVector)
-    g.link(vc, vc4, "A", "RGB")
+    g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
     g.link(vc, vc4, "B", "A")
     w = [(vc4, ""), (uv1, ""), (uv2, "")]
     colour = blend(g, layers, 0, w)
@@ -541,15 +545,12 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
         g.link(rough1, out, "Roughness")
         g.link(to_world, out, "Normal")
         g.link(g.const(0.5), out, "Specular")
-        # On screen: what the virtual texture holds (MF_GroundSurface, as the rut patch sees it), and its normal.
-        m.set_editor_property("tangent_space_normal", False)
-        s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -800, virtual_texture=rvt, material_type=kind)
-        call = g.node(unreal.MaterialExpressionMaterialFunctionCall, -700, material_function=surface)
-        base, base_out, r_, r_out = call, "BaseColor", call, "Roughness"
-        nrm, nrm_out = s, "Normal"
-    else:
-        base, base_out, r_, r_out = colour, "", rough1, ""
-        nrm, nrm_out = normal_ts, ""
+    # On screen: the layers blended here, every frame. (It drew what the virtual texture held until 0.1.0:
+    # on Si-Beast under UE 5.8 the ground near the camera came out black, its pages not written or not
+    # kept, so the picture no longer hangs on it. The texture is still written for the rut patch, whose
+    # MF_GroundSurface reads it under its ruts.)
+    base, base_out, r_, r_out = colour, "", rough1, ""
+    nrm, nrm_out = normal_ts, ""
     # The weather's wetness (MPC_Weather Wetness), after the virtual texture so a shower needs no redraw.
     if mpc is not None and "Wetness" in mpc_names:
         wet = g.collection(mpc, "Wetness")
@@ -869,21 +870,41 @@ def sky(mpc_present):
 
 
 def starts(feats):
-    """Eight player starts in a row across the yard, facing the way out (features.json start), and the
-    title's camera up over the yard. Sim yaw (about +y, 0 faces -z) to Unreal yaw (0 faces +x)."""
+    """The players start standing inside the yard's open Dutch barn, on its floor, facing the yard; the
+    Ranger stands on the truck bay just outside it, nose along the way out (Docs/Spawn.md: player starts
+    in the shed, an actor tagged DITruckBay where the truck stands). The title's camera up over the yard.
+
+    The barn (context.farm.dutch_barn_empty: the Dutch barn without its stack of bales) is placed by make_sites.py at (u, v) = (1, -22.5) from the yard's middle, u along the way out
+    (features.json start yaw), v to its right, its length along u: 24.7 x 10.7 m, open down both long
+    sides, roof 7.7 m up. Inside it, v runs from -27.85 to -17.15 (posts on those lines): two rows of
+    four at v -19.5 and -21.5. Its floor is the levelled yard, yard y (the barn's own floor slab sits under it).
+    Sim yaw (about +y, 0 faces -z) to Unreal yaw (0 faces +x)."""
     st, yard = feats["start"], feats["sites"]["yard"]
     a = st["yaw"]
-    fwd = (-math.sin(a), -math.cos(a))                 # sim x, z
-    yaw = math.degrees(math.atan2(fwd[1], fwd[0]))     # Unreal: x = sim x, y = sim z
-    right = (-fwd[1], fwd[0])
-    z = yard["y"] * 100.0 + 120.0
-    for i in range(8):
-        o = (i - 3.5) * 2.0
-        x, y = (st["x"] + right[0] * o - fwd[0] * 4.0) * 100.0, (st["z"] + right[1] * o - fwd[1] * 4.0) * 100.0
-        s = spawn(unreal.PlayerStart, (x, y, z), (0.0, 0.0, yaw), "Start %d" % (i + 1), "Starts")
-        always_loaded(s)
-    back = (yard["x"] - fwd[0] * 60.0) * 100.0, (yard["z"] - fwd[1] * 60.0) * 100.0
-    t = spawn(unreal.PlayerStart, (back[0], back[1], yard["y"] * 100.0 + 2500.0), (0.0, -14.0, yaw), "Title camera", "Starts")
+    f = (-math.sin(a), -math.cos(a))                   # the way out, sim x, z
+    r = (-f[1], f[0])                                  # to its right
+    yaw_out = math.degrees(math.atan2(f[1], f[0]))     # Unreal: x = sim x, y = sim z
+    yaw_yard = math.degrees(math.atan2(r[1], r[0]))    # from the barn (left of the way out, -v) towards the yard (+v)
+
+    def at(u, v):
+        return ((yard["x"] + f[0] * u + r[0] * v) * 100.0, (yard["z"] + f[1] * u + r[1] * v) * 100.0)
+
+    floor = yard["y"] * 100.0
+    k = 0
+    for v in (-19.5, -21.5):
+        for u in (-5.0, -3.0, -1.0, 1.0):
+            k += 1
+            x, y = at(u, v)
+            s = spawn(unreal.PlayerStart, (x, y, floor + 92.0), (0.0, 0.0, yaw_yard), "Start %d" % k, "Starts")
+            always_loaded(s)
+    # The truck bay: in the yard's clear ground (make_sites.py keeps u -6..40, v -16..16 free), 9 m out
+    # from the barn's open side, her length along the way out.
+    x, y = at(4.0, -8.0)
+    bay = spawn(unreal.TargetPoint, (x, y, floor + 5.0), (0.0, 0.0, yaw_out), "Truck bay", "Starts")
+    bay.set_editor_property("tags", [unreal.Name("DITruckBay")])
+    always_loaded(bay)
+    back = at(-60.0, 0.0)
+    t = spawn(unreal.PlayerStart, (back[0], back[1], floor + 2500.0), (0.0, -14.0, yaw_out), "Title camera", "Starts")
     t.set_editor_property("player_start_tag", "Title")
     always_loaded(t)
 

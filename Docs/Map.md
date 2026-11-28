@@ -133,10 +133,11 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 `ue_build_estate.py` makes:
 
 - `M_EstateGround`: the eight scanned layers (`Tools/map/textures.json`, a Megascans surface from Fab
-  first where the project has it) blended by the vertex weights into `RVT_EstateGround`, a runtime
-  virtual texture over the field (so the blend is paid once per page, not every frame). On screen it
-  draws the virtual texture through `MF_GroundSurface`, darkened and glossed by the weather's
-  `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
+  first where the project has it) blended by the vertex weights, on screen every frame, and also
+  written into `RVT_EstateGround`, a runtime virtual texture over the field, for the rut patch's
+  `MF_GroundSurface`. (0.1.0 drew the screen from that texture, and on Si-Beast under UE 5.8 the ground
+  near the camera came out black, so the screen no longer depends on it.) It is darkened and glossed
+  by the weather's `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
   `ADIEstate` shares one instance of it among the tiles as World Partition streams them in, and hands
   it to `UGroundMemorySubsystem::AddGroundMaterial`.
 - `MF_GroundSurface`: the ground's BaseColor and Roughness at any world point, from the virtual
@@ -145,8 +146,10 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
   burns; the burns rise with the weather's `FloodRise`.
 - The level `/Game/Maps/Estate` (World Partition): the tiles, the far hills, the bridges, the water, the
   sites (`ue_estate_sites.py`), `ADIEstate`, `ADIWeather` (when compiled), the trees and ground plants (`ue_foliage.py`, when there), a sun tagged `DISun`, sky
-  atmosphere, sky light, clouds, height fog, an unbound post process, eight player starts at the yard
-  facing the way out and the title's camera over it.
+  atmosphere, sky light, clouds, height fog, an unbound post process, eight player starts on the floor
+  of the yard's open Dutch barn (context.farm.dutch_barn_empty, emptied of its bales; under its roof, facing the yard), a TargetPoint tagged `DITruckBay` 9 m
+  out from the barn where the Ranger stands, nose along the way out (Docs/Spawn.md), and the title's
+  camera over the yard.
 
 ### The sites
 

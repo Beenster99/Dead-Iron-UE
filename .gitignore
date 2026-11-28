@@ -25,3 +25,7 @@ Plugins/Streamline*/
 # Secrets: EOS product IDs and the like
 Config/*.local.ini
 node_modules
+
+# Hand tools: previews and label art are remade by Tools/tools/blender_hand_tools.py
+Data/Tools/Previews/
+Data/Tools/Labels/

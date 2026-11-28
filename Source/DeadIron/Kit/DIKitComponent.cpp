@@ -1,8 +1,9 @@
 #include "Kit/DIKitComponent.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
-#define DI_PRESSED(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); })
-#define DI_DOWN(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); })
+// (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
+#define DI_PRESSED(A) (FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); }) || FDIKeys::PadJust(LocalPC(), EDIKey::A))
+#define DI_DOWN(A) (FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); }) || FDIKeys::PadDown(LocalPC(), EDIKey::A))
 
 
 #include "Camera/CameraComponent.h"
@@ -300,6 +301,25 @@ void UDIKitComponent::Local(float Dt)
 	}
 	for (int32 k = 0; k < 10; k++)
 		if (FDIKeys::Any((EDIKey)((int32)EDIKey::Hot1 + k), [this](const FKey& InKey) { return Pressed(InKey); })) UseKey(k);
+	// A controller's RB / LB tap: the next / last thing on the hot bar (empty hands counted), as Dead Iron's.
+	{
+		const int32 Dir = FDIKeys::PadJust(PC, EDIKey::HotNext) ? 1 : FDIKeys::PadJust(PC, EDIKey::HotPrev) ? -1 : 0;
+		if (Dir != 0 && HotBar.Num() > 0)
+		{
+			int32 At = 0;
+			for (int32 k = 1; k < HotBar.Num(); k++)
+				if (!Tool.IsNone() && HotBar[k] == Tool) At = k;
+			for (int32 Tries = 1; Tries <= HotBar.Num(); Tries++)
+			{
+				const int32 k = ((At + Dir * Tries) % HotBar.Num() + HotBar.Num()) % HotBar.Num();
+				if (k == 0 || !HotBar[k].IsNone())
+				{
+					UseKey(k);
+					break;
+				}
+			}
+		}
+	}
 	if (DI_PRESSED(Drop) && Carried) ServerDrop();
 	if (DI_PRESSED(Pack) && Carried) ServerPackCarried();
 	LookAlong();
@@ -334,6 +354,20 @@ void UDIKitComponent::ShowHands()
 		Shown->SetVisibility(false);
 		return;
 	}
+	// Its owner sees it low and to the right of the view; the others at the player's right hip.
+	USceneComponent* Parent = GetOwner()->GetRootComponent();
+	UCameraComponent* Cam = nullptr;
+	if (const APawn* P = Pawn(); P && P->IsLocallyControlled()) Cam = GetOwner()->FindComponentByClass<UCameraComponent>();
+	if (UStaticMesh* Model = ADIKitItem::ModelOf(K))
+	{
+		// The real tool (Tools/tools): its Grip socket in the hand, at its real size.
+		Shown->SetStaticMesh(Model);
+		Shown->EmptyOverrideMaterials();
+		Shown->AttachToComponent(Cam ? (USceneComponent*)Cam : Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		Shown->SetRelativeTransform(ADIKitItem::GripAt(Model, ADIKitItem::ViewOf(K, Cam != nullptr)));
+		Shown->SetVisibility(true);
+		return;
+	}
 	FString MeshPath;
 	FVector Size;
 	FLinearColor Colour;
@@ -345,15 +379,12 @@ void UDIKitComponent::ShowHands()
 		MI->SetVectorParameterValue(TEXT("Color"), Colour);
 		Shown->SetMaterial(0, MI);
 	}
-	// Its owner sees it low and to the right of the view; the others at the player's right hip.
-	USceneComponent* Parent = GetOwner()->GetRootComponent();
 	FVector At(30.f, 40.f, 0.f);
-	if (const APawn* P = Pawn(); P && P->IsLocallyControlled())
-		if (UCameraComponent* Cam = GetOwner()->FindComponentByClass<UCameraComponent>())
-		{
-			Parent = Cam;
-			At = FVector(45.f, 20.f, -22.f);
-		}
+	if (Cam)
+	{
+		Parent = Cam;
+		At = FVector(45.f, 20.f, -22.f);
+	}
 	Shown->AttachToComponent(Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Shown->SetRelativeLocation(At);
 	Shown->SetRelativeRotation(FRotator(-10.f, 0.f, 10.f));

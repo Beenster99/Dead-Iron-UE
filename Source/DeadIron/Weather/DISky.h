@@ -110,6 +110,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HighSheet = nullptr;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Rainbow = nullptr;
 	void TickStarDome();
+	float StarsSeen = 1.0f;   // 0 under a closed deck .. 1
 	void TickHighSheet();
 	float RainbowApplied = -1.0f;
 	void TickRainbow();

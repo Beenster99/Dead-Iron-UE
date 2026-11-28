@@ -184,16 +184,16 @@ void ADIFoliageCover::Update()
 		TWeakObjectPtr<ADIFoliageCover> Self(this);
 		const double X0 = W.Key.X * Cell, Z0 = W.Key.Y * Cell;
 		const float Keep = KeepDensity;
-		const int32 Layers = W.Layers;
+		const int32 WantLayers = W.Layers;
 		const FIntPoint Key = W.Key;
-		Async(EAsyncExecution::ThreadPool, [Cv, Flight, Self, X0, Z0, Cell, Keep, Layers, Key]()
+		Async(EAsyncExecution::ThreadPool, [Cv, Flight, Self, X0, Z0, Cell, Keep, WantLayers, Key]()
 		{
 			TSharedPtr<FResult, ESPMode::ThreadSafe> R = MakeShared<FResult, ESPMode::ThreadSafe>();
 			R->Key = Key;
-			R->Layers = Layers;
+			R->Layers = WantLayers;
 			std::vector<DeadIronSim::FPlant> Out;
 			for (int32 L = 0; L < int32(Cv->Layers.size()); ++L)
-				if (Layers & (1 << L)) Cv->Scatter(L, X0, Z0, Cell, nullptr, Keep, Out);
+				if (WantLayers & (1 << L)) Cv->Scatter(L, X0, Z0, Cell, nullptr, Keep, Out);
 			R->Plants.Append(Out.data(), int32(Out.size()));
 			AsyncTask(ENamedThreads::GameThread, [Self, R, Flight]()
 			{

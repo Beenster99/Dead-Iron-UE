@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""The shed's layout: turns Data/Shed/layout.json (where each prop goes, by hand) into
+Data/Shed/placed.json (each prop's exact actor transform, which Tools/shed/ue_shed.py spawns), and
+checks it. Plain Python + numpy; CI runs the check on every pull request (.github/workflows/shed.yml).
+
+    python3 Tools/shed/make_layout.py            check, and write placed.json
+    python3 Tools/shed/make_layout.py --check    check, and that placed.json is up to date (CI)
+    python3 Tools/shed/make_layout.py --measure  re-measure every prop's model into measured.json
+                                                 (needs the Poly Haven ones: Tools/shed/fetch_shed.py)
+
+Every prop is measured once into Data/Shed/measured.json (its bounds and the heights of its flat tops,
+from the model itself), so the check needs no downloads. The check fails when:
+  * a prop isn't known (not a torque-shed-ue prop, one of ours in Data/Shed/Models, or in polyhaven.json)
+  * anything stands in a clear box (the truck bay, the player starts, the way out: the spawn thread's)
+  * anything inside the shed pokes through its walls or roof
+  * two props overlap by more than 1 cm, unless one stands on the other or they're marked as meant to
+    (the frame, things hanging from it, the pegboard's tools on the bench)
+  * something stood on a bench or shelf isn't over it, or the height it says isn't one of the
+    supporter's real flat tops (within 5 mm)
+  * a prop is laid exactly in the floor's or another's plane (z-fighting): every floor prop stands
+    2 mm proud, everything on a top 1 mm proud
+
+Frames: Unreal centimetres, x east, y north, z up. A prop's own frame is torque-shed-ue's (metres, y up,
+its right +x, its front +z); yaw 0 faces its front to +y, -90 to +x, 90 to -x, 180 to -y.
+"""
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+DATA = os.path.join(ROOT, "Data", "Shed")
+TS_DIR = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "Blender")
+OWN_DIR = os.path.join(DATA, "Models")
+PH_DIR = os.path.join(ROOT, "build", "shed")
+
+FLOOR_LIFT = 0.2      # cm a floor prop stands proud of the floor
+TOP_LIFT = 0.1        # cm a prop stands proud of the top it's on
+OVERLAP_CM = 1.0
+
+
+def props_index():
+    ph = json.load(open(os.path.join(DATA, "polyhaven.json")))["models"]
+    out = {}
+    for f in sorted(os.listdir(TS_DIR)):
+        if f.endswith(".glb"):
+            out[f[:-4]] = {"set": "torqueshed", "file": "Data/Env/TorqueShed/Props/Blender/" + f}
+    for f in sorted(os.listdir(OWN_DIR)):
+        if f.endswith(".glb"):
+            out[f[:-4]] = {"set": "shed", "file": "Data/Shed/Models/" + f}
+    for pid, res in ph.items():
+        out[pid] = {"set": "polyhaven", "file": "build/shed/%s/%s.gltf" % (pid, pid), "res": res}
+    return out
+
+
+def measure(index, only=None):
+    sys.path.insert(0, HERE)
+    import gltf_mesh as G
+    path = os.path.join(DATA, "measured.json")
+    old = json.load(open(path))["props"] if os.path.exists(path) else {}
+    for pid in sorted(only or index):
+        f = os.path.join(ROOT, index[pid]["file"])
+        if not os.path.exists(f):
+            print("measure: %s isn't here (%s)" % (pid, index[pid]["file"]))
+            continue
+        t, _ = G.triangles(f)
+        lo, hi = G.bounds(t)
+        old[pid] = {"min": [round(float(v), 4) for v in lo], "max": [round(float(v), 4) for v in hi],
+                    "tops": [[round(float(h), 3), round(float(a), 3)] for h, a in G.tops(t, 0.004)[:24]],
+                    "tris": int(len(t))}
+    json.dump({"about": "Each shed prop's bounds (its own frame: metres, y up, front +z), the heights of its flat tops with their areas (m^2), and triangles. Written by Tools/shed/make_layout.py --measure.",
+               "props": old}, open(path, "w"), indent=1, sort_keys=True)
+    print("measured %d props into Data/Shed/measured.json" % len(old))
+
+
+def rot(x, z, yaw):
+    """A prop-frame (x right, z front) offset in metres to Unreal (x, y) cm at this yaw."""
+    a = math.radians(yaw)
+    return (100.0 * (x * math.cos(a) - z * math.sin(a)), 100.0 * (x * math.sin(a) + z * math.cos(a)))
+
+
+def footprint(m, yaw, loc):
+    xs, ys = [], []
+    for x in (m["min"][0], m["max"][0]):
+        for z in (m["min"][2], m["max"][2]):
+            dx, dy = rot(x, z, yaw)
+            xs.append(loc[0] + dx)
+            ys.append(loc[1] + dy)
+    return [min(xs), min(ys), loc[2] + 100.0 * m["min"][1], max(xs), max(ys), loc[2] + 100.0 * m["max"][1]]
+
+
+def to_world(frame, x, y):
+    """A shed-local point (cm) to the level's frame; the yard's frame is the level's own."""
+    ox, oy, _ = frame.get("origin", [0, 0, 0])
+    a = math.radians(frame.get("yaw", 0.0))
+    return ox + x * math.cos(a) - y * math.sin(a), oy + x * math.sin(a) + y * math.cos(a)
+
+
+def resolve(shed, index, meas, errors):
+    actors, by_label = [], {}
+    floor = shed["floor"]
+    for n, it in enumerate(shed["items"]):
+        label = it.get("label") or "%s_%d" % (it["prop"], n)
+        pid = it["prop"]
+        if pid not in index:
+            errors.append("%s: no prop %s" % (label, pid))
+            continue
+        if pid not in meas:
+            errors.append("%s: %s not measured (make_layout.py --measure)" % (label, pid))
+            continue
+        m = meas[pid]
+        yaw = float(it.get("yaw", 0.0))
+        if "same_as" in it:
+            ref = by_label.get(it["same_as"])
+            if not ref:
+                errors.append("%s: same_as %s isn't placed before it" % (label, it["same_as"]))
+                continue
+            loc, yaw = list(ref["loc"]), ref["yaw"]
+        else:
+            cx = (m["min"][0] + m["max"][0]) / 2.0
+            cz = (m["min"][2] + m["max"][2]) / 2.0
+            dx, dy = (0.0, 0.0) if it.get("origin") else rot(cx, cz, yaw)
+            x, y = it["at"][0] - dx, it["at"][1] - dy
+            support = None
+            if "z" in it:
+                z = it["z"] - 100.0 * m["min"][1]
+            elif "zc" in it:
+                z = it["zc"] - 100.0 * (m["min"][1] + m["max"][1]) / 2.0
+            elif "zo" in it:
+                z = it["zo"]
+            elif "on" in it:
+                sup_label, h = it["on"].split("@")
+                support = by_label.get(sup_label)
+                if not support:
+                    errors.append("%s: stands on %s, which isn't placed before it" % (label, sup_label))
+                    continue
+                h = float(h)
+                tops = meas[support["prop"]]["tops"]
+                if not any(abs(t[0] - h) <= 0.005 for t in tops):
+                    errors.append("%s: %s has no flat top at %.3f m (it has %s)" % (label, support["prop"], h, [t[0] for t in tops[:8]]))
+                z = support["loc"][2] + 100.0 * h + TOP_LIFT - 100.0 * m["min"][1]
+            else:
+                z = floor + FLOOR_LIFT - 100.0 * m["min"][1]
+            loc = [x, y, z]
+        box = footprint(m, yaw, loc)
+        if "on" in it and "same_as" not in it:
+            sb = support["box"]
+            if box[0] < sb[0] - 1 or box[1] < sb[1] - 1 or box[3] > sb[3] + 1 or box[4] > sb[4] + 1:
+                errors.append("%s: hangs off %s" % (label, support["label"]))
+        size = [m["max"][k] - m["min"][k] for k in range(3)]
+        big = max(size)
+        collide = it.get("collide") or ("none" if big < 0.35 else "box")
+        a = {"label": label, "prop": pid, "set": index[pid]["set"], "loc": [round(v, 2) for v in loc], "yaw": yaw,
+             "collide": collide, "cull": it.get("cull", 3000 if big < 0.5 else 8000 if big < 1.5 else 0),
+             "box": [round(v, 2) for v in box], "on": it.get("on", "").split("@")[0] if "on" in it else "",
+             "overlap_ok": bool(it.get("overlap_ok") or "same_as" in it), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok"))}
+        if "same_as" in it:
+            a["on"] = it["same_as"]
+        actors.append(a)
+        by_label[label] = a
+    if len(by_label) != len(actors):
+        errors.append("two props share a label")
+    return actors
+
+
+def check(name, shed, actors, errors):
+    ins = shed["inside"]   # [x0, y0, x1, y1, z_top]
+    for a in actors:
+        b = a["box"]
+        for c in ([] if a["clear_ok"] else shed.get("clear", [])):
+            x0, y0, x1, y1 = c["box"]
+            if b[0] < x1 and b[3] > x0 and b[1] < y1 and b[4] > y0 and b[2] < c.get("top", 1e9):
+                errors.append("%s/%s: stands in the %s" % (name, a["label"], c["name"]))
+        if a["group"] == "inside" and (b[0] < ins[0] - 0.01 or b[1] < ins[1] - 0.01 or b[3] > ins[2] + 0.01 or b[4] > ins[3] + 0.01 or b[5] > ins[4] + 0.01):
+            errors.append("%s/%s: pokes through the shed (%s outside %s)" % (name, a["label"], [round(v) for v in b], ins))
+        if b[2] < shed["floor"] - 0.01 and a["group"] == "inside":
+            errors.append("%s/%s: below the floor" % (name, a["label"]))
+    for i, a in enumerate(actors):
+        for b in actors[i + 1:]:
+            if a["overlap_ok"] or b["overlap_ok"] or a["on"] == b["label"] or b["on"] == a["label"]:
+                continue
+            A, B = a["box"], b["box"]
+            ov = [min(A[3], B[3]) - max(A[0], B[0]), min(A[4], B[4]) - max(A[1], B[1]), min(A[5], B[5]) - max(A[2], B[2])]
+            if min(ov) > OVERLAP_CM:
+                errors.append("%s: %s and %s overlap by %s cm" % (name, a["label"], b["label"], [round(v) for v in ov]))
+
+
+def main():
+    index = props_index()
+    if "--measure" in sys.argv:
+        measure(index, [a for a in sys.argv[2:] if not a.startswith("--")] or None)
+    layout = json.load(open(os.path.join(DATA, "layout.json")))
+    meas = json.load(open(os.path.join(DATA, "measured.json")))["props"]
+    errors = []
+    out = {"about": "Written by Tools/shed/make_layout.py from layout.json: don't edit. Each actor's 'loc' is where its prop's own origin goes (Unreal cm, the level's frame for the yard, the anchor's frame on the estate) at 'yaw'; Tools/shed/ue_shed.py spawns them.",
+           "props": {}, "sheds": {}}
+    used = set()
+    for name, shed in layout["sheds"].items():
+        actors = resolve(shed, index, meas, errors)
+        check(name, shed, actors, errors)
+        for a in actors:
+            used.add(a["prop"])
+            del a["box"]
+            del a["clear_ok"]
+        s = {k: v for k, v in shed.items() if k not in ("items", "about")}
+        s["actors"] = actors
+        out["sheds"][name] = s
+    for pid in sorted(used):
+        out["props"][pid] = dict(index[pid], tris=meas[pid]["tris"])
+    text = json.dumps(out, indent=1, sort_keys=True) + "\n"
+    path = os.path.join(DATA, "placed.json")
+    if "--check" in sys.argv:
+        if not os.path.exists(path) or open(path).read() != text:
+            errors.append("Data/Shed/placed.json is out of date: run python3 Tools/shed/make_layout.py and commit it")
+    elif not errors:
+        open(path, "w").write(text)
+    for e in errors:
+        print("  " + e)
+    n = sum(len(s["actors"]) for s in out["sheds"].values())
+    print("shed layout: %d props placed in %d sheds, %d kinds; %s" % (n, len(out["sheds"]), len(used), "FAILED" if errors else "PASS"))
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == "__main__":
+    main()

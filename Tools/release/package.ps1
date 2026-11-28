@@ -77,4 +77,11 @@ if (-not $NoLaunch) {
         Select-String -Path $GameLog -Pattern "DI TEST|Net: network version|Error:" | Select-Object -First 40 | ForEach-Object { Write-Output "game: $($_.Line)" }
     } else { Write-Output "release: no game log at $GameLog" }
 }
+if (-not $NoLaunch) {
+    # Nothing ships as a placeholder: every cooked map opened once, every visible mesh looked at
+    # (Tools/shed/props_test.ps1, Docs/Shed.md). A grey box, a missing mesh or the checker fails the release.
+    $Props = & (Join-Path $Repo "Tools\shed\props_test.ps1") -Exe $Exe
+    $Props | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Fail "placeholders in the package ($(($Props | Select-Object -Last 1)))" }
+}
 Write-Output "DI RELEASE PASS: $Exe $GB GB"

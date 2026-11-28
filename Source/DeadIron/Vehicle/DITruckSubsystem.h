@@ -12,6 +12,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITraceGround.h"
 #include "DITruckSubsystem.generated.h"

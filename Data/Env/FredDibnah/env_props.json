@@ -28153,6 +28153,69 @@
     "water"
    ],
    "sockets": {}
+  },
+  "context.farm.dutch_barn_empty": {
+   "label": "Dutch barn, empty: curved roof on steel stanchions, open on every side (the players' start on the estate)",
+   "category": "context",
+   "file": "Data/Env/FredDibnah/Models/context/context.farm.dutch_barn_empty.glb",
+   "asset": "SM_context_farm_dutch_barn_empty",
+   "size_m": [
+    24.7,
+    8.304,
+    10.7
+   ],
+   "aabb_m": [
+    [
+     -12.35,
+     -0.604,
+     -5.35
+    ],
+    [
+     12.35,
+     7.7,
+     5.35
+    ]
+   ],
+   "tris": 1924,
+   "mass_kg": 24642.44,
+   "mass_manifest_kg": 24642.44,
+   "mass_rule": null,
+   "pieces": [
+    {
+     "stage": "main",
+     "slot": "steel_544",
+     "mass_kg": 7021.43
+    },
+    {
+     "stage": "main",
+     "slot": "concrete_aaa",
+     "mass_kg": 9676.8
+    },
+    {
+     "stage": "main",
+     "slot": "clad_643",
+     "mass_kg": 7593.62
+    },
+    {
+     "stage": "main",
+     "slot": "steel_999",
+     "mass_kg": 350.59
+    }
+   ],
+   "physics": "static",
+   "nanite": true,
+   "slots": [
+    "clad_643",
+    "concrete_aaa",
+    "steel_544",
+    "steel_999"
+   ],
+   "tags": [
+    "context",
+    "outdoor",
+    "torque_shed"
+   ],
+   "sockets": {}
   }
  }
 }

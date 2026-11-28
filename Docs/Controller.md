@@ -1,0 +1,46 @@
+# The controller
+
+Owner: the controller thread ("Port Dead Iron controller support"). Folders: `Source/DeadIron/Sim/Pad/`
+(plain C++: the shaping and Dead Iron's layout as a table), `Source/DeadIron/Pad/` (Unreal: the sticks and
+triggers in play), `SimTest/Pad/`. The buttons' bindings themselves live with the rest in `Game/DIKeys`
+(the front end's), in the controller column of Settings > Controller > Key bindings. The player's side
+is the F1 topic `Data/Help/Topics/controller.md`.
+
+## Where it comes from
+
+Dead Iron at 64766a9 (`reference/dead-iron-64766a9`): `src/player/gamepad.ts` (the pad and its LB
+modifier), `src/app/App.ts` (`PAD_SEAT`, `driveFromSeat`'s combos, on foot's buttons),
+`src/app/promptBar.ts` (`PAD_FOOT`, `PAD_SEAT`: the whole layout as the prompts show it) and
+`src/config.ts` (`CONFIG.gamepad`). The layout is copied exactly; `DeadIronPad::Layout()` holds it, one
+row per action and place, and marks the rows whose feature the port doesn't have yet (`bPorted`), so
+their buttons are kept free.
+
+## The rules
+
+- **LB is a modifier** (gamepad.ts): held, the other buttons are a second set (`LB + A` the starter...).
+  A button pressed with LB held does only its combo, never its own job too. LB let go within 0.35 s with
+  nothing pressed meanwhile is its own press (gear down in the seat, the last tool on foot). The
+  triggers and sticks are never changed by it. Read through `FDIKeys`' pad queries.
+- **Sticks** (`FTuning`): a 0.15 dead zone on each axis, remapped so just past it is just above nothing.
+  The right stick is a rate: 2.2 rad/s (126 degrees a second) at full push, times Settings' stick look
+  speed, frame-rate independent (`FDIPad::Look` adds to the control rotation's input directly, so the
+  engine's legacy mouse scales don't touch it). The left stick walks; pushed right over (0.9 past the
+  dead zone) it runs, because its click is the tag.
+- **Steering**: the left stick's x through Settings' dead zone, then raised to Dead Iron's 1.7 (Enhanced
+  Input's exponential response curve), then Settings' response.
+- **Triggers** are the pedals themselves (no foot's pace, unlike the keys), with a 0.06 slack, read with
+  `FDIKeys::PadValue` so they can be rebound like the buttons.
+- **Buttons** are read each frame with `FDIKeys::PadJust` / `PadDown` (not as Enhanced Input mappings), so
+  the LB rules hold: `ADICharacter::PadButtons` (jump, crouch, get in), `ADITruck::PadControls` (pedals,
+  every cab button, the starter held), the hands' `DI_PRESSED` / `DI_DOWN` (work, interact, put back),
+  the kit's hot bar (RB / LB tap), and `ADIPlayerController` (Help and Menu, each place's own).
+- Two rows clash when they share a place, a button and LB's state. Dead Iron means two: on foot **A** is
+  both work and interact (E and the left click were one "use" there), and **View + Menu** (stuck) shares
+  View with the cameras.
+
+## Checks
+
+`SimTest/Pad` (`pad_test`, on every pull request): the shaping numbers against Dead Iron's, the layout
+has no clashes, spot checks of the layout against App.ts, and every ported row appears word for word as
+a table row in `controller.md` (so the F1 page can't drift from the layout), and the game's default pad
+bindings in `Game/DIKeys.cpp` match the layout (read from the source).

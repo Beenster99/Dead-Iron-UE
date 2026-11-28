@@ -199,6 +199,7 @@ public:
 
 	// For UDITruckSubsystem (host).
 	DeadIronSim::TruckState* SimState() { return State.Get(); }
+	const DeadIronSim::TruckState* SimState() const { return State.Get(); }
 	const DeadIronSim::TruckSim* Sim() const { return SimPtr; }
 	void BeginSimTick();
 	void EndSimTick(int32 Tick);
@@ -309,6 +310,9 @@ private:
 	void OnSteer(const FInputActionValue& V);
 	void OnSteerOff() { SteerIn = 0.f; }
 	void OnLook(const FInputActionValue& V);
+	void OnPadLook(const FInputActionValue& V);
+	void PadControls();   // the controller's buttons and triggers, each frame while driven here
+	bool bPadStarterHeld = false;
 	void OnHandbrake();
 	void OnGearUp();
 	void OnGearDown();

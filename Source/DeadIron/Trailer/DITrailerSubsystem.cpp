@@ -163,16 +163,34 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 	const DeadIronSim::HitchSpec* Hook = Trucks->HitchOf(Truck->Kind);
 	const DeadIronSim::HitchSpec* Mine = Trucks->HitchOf(Kind);
 	if (!Hook || !Hook->HasHook || !Mine || !Mine->IsTrailer) return nullptr;
-	// Her nose the way the truck's points (his nose is his actor's -Y: Vehicle/DITruckFrame.h).
+	if (!Hook || !Hook->HasHook || !Mine || !Mine->IsTrailer)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No %s behind %s: %s."), *Kind.ToString(), *Truck->GetName(), !Mine || !Mine->IsTrailer ? TEXT("not a trailer kind") : TEXT("she has no tow hook"));
+		return nullptr;
+	}
+	// Her nose the way the truck's points (the truck's nose is her actor's -Y: Vehicle/DITruckFrame.h).
 	FVector Nose = Truck->GetActorQuat().RotateVector(FVector(0.f, -1.f, 0.f));
 	Nose.Z = 0.f;
 	if (!Nose.Normalize()) return nullptr;
+	const FVector Right(-Nose.Y, Nose.X, 0.f);
 	const FVector HookAt = Truck->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Hook->Hook - Truck->Sim()->Kit().Com));
-	// Her place is her design origin (between her axles), her coupling Pivot.z ahead of it.
-	const FVector At = FVector(HookAt.X, HookAt.Y, Truck->GetActorLocation().Z) - Nose * ((Gap - Mine->Pivot.z) * 100.0);
+	// Her place is her design origin (between her axles), her coupling Pivot.z ahead of it: behind the
+	// truck's hook if there is room (a shed's wall may be in the way), else alongside her, either side.
+	const FVector Behind = FVector(HookAt.X, HookAt.Y, Truck->GetActorLocation().Z) - Nose * ((Gap - Mine->Pivot.z) * 100.0);
+	const FVector Beside = FVector(Truck->GetActorLocation().X, Truck->GetActorLocation().Y, Truck->GetActorLocation().Z) + Nose * (Mine->Pivot.z * 50.0);
 	const float Yaw = float(Nose.Rotation().Yaw);
-	if (!Trucks->ClearFor(Kind, At, Yaw)) return nullptr;
-	ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
-	if (T) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] A %s stands behind %s."), *Kind.ToString(), *Truck->GetName());
+	const TPair<FVector, const TCHAR*> Tries[] = {{Behind, TEXT("behind")}, {Beside + Right * 400.f, TEXT("beside")}, {Beside - Right * 400.f, TEXT("beside")}};
+	ADITruck* T = nullptr;
+	for (const TPair<FVector, const TCHAR*>& Try : Tries)
+	{
+		if (!Trucks->ClearFor(Kind, Try.Key, Yaw)) continue;
+		T = Trucks->Spawn(Kind, Try.Key, Yaw);
+		if (T)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] A %s stands %s %s at %s."), *Kind.ToString(), Try.Value, *Truck->GetName(), *Try.Key.ToString());
+			break;
+		}
+	}
+	if (!T) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind or beside %s."), *Kind.ToString(), *Truck->GetName());
 	return T;
 }

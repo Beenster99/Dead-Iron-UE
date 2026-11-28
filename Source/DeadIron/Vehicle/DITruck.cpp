@@ -2,6 +2,7 @@
 
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
+#include "Pad/DIPad.h"
 
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/IAssetRegistry.h"
@@ -296,7 +297,7 @@ bool ADITruck::BuildModel()
 			*Kind.ToString(), Missing.Num(), *Title);
 		return false;
 	}
-	if (Missing.IsEmpty()) UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num());
+	if (Missing.IsEmpty()) { UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num()); }
 	else
 		UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
 			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", ")));
@@ -632,6 +633,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		};
 		Want.Throttle = Toward(Want.Throttle, ThrottleIn, PedalUp, PedalDown);
 		Want.Brake = Toward(Want.Brake, BrakeIn, PedalUp, PedalDown);
+		PadControls();
 		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
 		if (HasAuthority()) Applied = Want;
 		else
@@ -755,6 +757,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Brake"), EInputActionValueType::Axis1D);
 	Make(TEXT("Steer"), EInputActionValueType::Axis1D);
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
+	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
 			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right")})
 		Make(Name, B);
@@ -776,50 +779,34 @@ void ADITruck::MapKeys()
 	auto Keys = [this](const TCHAR* Name, EDIKey K) { FDIKeys::MapInto(Mapping, Action(Name), K); };
 	const FDISettings& S = FDISettings::Get();
 	Keys(TEXT("Throttle"), EDIKey::Throttle);
-	Map(Action(TEXT("Throttle")), EKeys::Gamepad_RightTriggerAxis);
 	Keys(TEXT("Brake"), EDIKey::Brake);
-	Map(Action(TEXT("Brake")), EKeys::Gamepad_LeftTriggerAxis);
 	Keys(TEXT("Steer"), EDIKey::SteerRight);
 	FDIKeys::MapInto(Mapping, Action(TEXT("Steer")), EDIKey::SteerLeft,
 		[this](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(NewObject<UInputModifierNegate>(this)); });
-	{
-		// The stick: Settings' dead zone, then its response.
-		FEnhancedActionKeyMapping* Stick = Map(Action(TEXT("Steer")), EKeys::Gamepad_LeftX);
-		UInputModifierDeadZone* Dz = NewObject<UInputModifierDeadZone>(this);
-		Dz->LowerThreshold = S.SteerDeadZone;
-		Stick->Modifiers.Add(Dz);
-		UInputModifierScalar* K = NewObject<UInputModifierScalar>(this);
-		K->Scalar = FVector(S.SteerResponse, 1.0, 1.0);
-		Stick->Modifiers.Add(K);
-	}
+	// The controller's left stick is the wheel, as Dead Iron's (Pad/DIPad.h); its buttons and triggers are read in PadControls.
+	FDIPad::MapSteer(this, Mapping, Action(TEXT("Steer")));
 	auto Scale = [this](const FVector& V) {
 		UInputModifierScalar* M = NewObject<UInputModifierScalar>(this);
 		M->Scalar = V;
 		return M;
 	};
 	Map(Action(TEXT("Look")), EKeys::Mouse2D)->Modifiers.Add(Scale(S.LookScale(false)));
-	Map(Action(TEXT("Look")), EKeys::Gamepad_Right2D)->Modifiers.Add(Scale(S.LookScale(true)));
+	Map(Action(TEXT("PadLook")), EKeys::Gamepad_Right2D);   // a rate, shaped in OnPadLook
 
 	Keys(TEXT("Handbrake"), EDIKey::Handbrake);
-	Map(Action(TEXT("Handbrake")), EKeys::Gamepad_FaceButton_Right);
 	Keys(TEXT("GearUp"), EDIKey::GearUp);
-	Map(Action(TEXT("GearUp")), EKeys::Gamepad_RightShoulder);
 	Keys(TEXT("GearDown"), EDIKey::GearDown);
-	Map(Action(TEXT("GearDown")), EKeys::Gamepad_LeftShoulder);
 	Keys(TEXT("Range"), EDIKey::Range);
 	Keys(TEXT("FourWD"), EDIKey::FourWD);
 	Keys(TEXT("DiffLock"), EDIKey::DiffLock);
 	Keys(TEXT("Master"), EDIKey::Master);
 	Keys(TEXT("Starter"), EDIKey::Starter);
-	Map(Action(TEXT("Starter")), EKeys::Gamepad_FaceButton_Left);
 	Keys(TEXT("Stop"), EDIKey::Stop);
 	Keys(TEXT("HandUp"), EDIKey::HandThrottleUp);
 	Keys(TEXT("HandDown"), EDIKey::HandThrottleDown);
 	Keys(TEXT("View"), EDIKey::View);
-	Map(Action(TEXT("View")), EKeys::Gamepad_Special_Left);
 	Keys(TEXT("Leave"), EDIKey::Leave);
 	Keys(TEXT("Right"), EDIKey::RightTruck);
-	Map(Action(TEXT("Leave")), EKeys::Gamepad_FaceButton_Top);
 }
 
 void ADITruck::AddMapping()
@@ -868,6 +855,7 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("Steer")), ETriggerEvent::Triggered, this, &ADITruck::OnSteer);
 	In->BindAction(Action(TEXT("Steer")), ETriggerEvent::Completed, this, &ADITruck::OnSteerOff);
 	In->BindAction(Action(TEXT("Look")), ETriggerEvent::Triggered, this, &ADITruck::OnLook);
+	In->BindAction(Action(TEXT("PadLook")), ETriggerEvent::Triggered, this, &ADITruck::OnPadLook);
 	In->BindAction(Action(TEXT("Handbrake")), ETriggerEvent::Started, this, &ADITruck::OnHandbrake);
 	In->BindAction(Action(TEXT("GearUp")), ETriggerEvent::Started, this, &ADITruck::OnGearUp);
 	In->BindAction(Action(TEXT("GearDown")), ETriggerEvent::Started, this, &ADITruck::OnGearDown);
@@ -895,6 +883,40 @@ void ADITruck::OnLook(const FInputActionValue& V)
 	AddControllerYawInput(D.X);
 	AddControllerPitchInput(-D.Y);
 }
+
+void ADITruck::PadControls()
+{
+	// The controller, as rebound in Settings > Controller > Key bindings (Dead Iron's layout by default:
+	// RT / LT the pedals, B the handbrake, RB / LB tapped the gears, the D-pad the transfer box, and with LB
+	// held A the starter, B the master, Y the stop). Read here rather than mapped, so Dead Iron's LB rules
+	// hold: a combo is never its plain button too, and LB alone is gear down only as a tap.
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC) return;
+	// The triggers are the pedals themselves (no foot's pace, as Dead Iron's).
+	Want.Throttle = FMath::Max(Want.Throttle, FDIKeys::PadValue(PC, EDIKey::Throttle, true));
+	Want.Brake = FMath::Max(Want.Brake, FDIKeys::PadValue(PC, EDIKey::Brake, true));
+	auto Just = [PC](EDIKey A) { return FDIKeys::PadJust(PC, A, true); };
+	if (Just(EDIKey::Handbrake)) OnHandbrake();
+	if (Just(EDIKey::GearUp)) OnGearUp();
+	if (Just(EDIKey::GearDown)) OnGearDown();
+	if (Just(EDIKey::Range)) OnRange();
+	if (Just(EDIKey::FourWD)) OnFourWD();
+	if (Just(EDIKey::DiffLock)) OnDiffLock();
+	if (Just(EDIKey::Master)) OnMaster();
+	if (Just(EDIKey::Stop)) OnStop();
+	if (Just(EDIKey::HandThrottleUp)) OnHandThrottleUp();
+	if (Just(EDIKey::HandThrottleDown)) OnHandThrottleDown();
+	if (Just(EDIKey::View)) OnView();
+	if (Just(EDIKey::RightTruck)) OnRight();   // (no button by default: Dead Iron has none)
+	// The starter, held (LB + A): let go, it is the keys' again.
+	const bool bPadStarter = FDIKeys::PadDown(PC, EDIKey::Starter, true);
+	if (bPadStarter) Want.bStarter = true;
+	else if (bPadStarterHeld) Want.bStarter = FDIKeys::Down(PC, EDIKey::Starter);
+	bPadStarterHeld = bPadStarter;
+	if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
+}
+
+void ADITruck::OnPadLook(const FInputActionValue& V) { FDIPad::Look(this, V.Get<FVector2D>()); }
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
 

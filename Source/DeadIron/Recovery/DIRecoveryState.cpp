@@ -208,9 +208,9 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			D = &WinchDraws.Add_GetRef(N);
 		}
 		D->bUsed = true;
-		FVector From;
+		FVector From = FVector::ZeroVector;
 		const bool bFair = R->Fairlead(T, From);
-		FVector Hook;
+		FVector Hook = FVector::ZeroVector;
 		const bool bOut = bFair && HookDrawnAt(W, Hook);
 		// The hook lying or dragged eases to where the host says it is; in a hand or on a point it is there.
 		if (bOut && DeadIronSim::EHook(W.Hook) == DeadIronSim::EHook::Ground && D->bHaveShown)
