@@ -75,6 +75,11 @@ int main()
 		SIMTEST_CHECK(W.FloodVersion() != V0, "a flood bumps the version");
 		SIMTEST_NEAR(B.Surface - A.Surface, W.Config.Rise, 1e-9, "the flooded burn stands Rise higher");
 		SIMTEST_NEAR(C.Surface, O.Water, 0.3, "another burn's ford stays at its designed level");
+		WaterHere D;
+		W.SetStreamFlood(O.StreamIndex, 1.0, 1.2);
+		W.At(O.X, O.Z, D);
+		SIMTEST_NEAR(D.Surface - C.Surface, 1.2, 1e-9, "a river can be given its own most rise (1.2 m)");
+		SIMTEST_NEAR(W.StreamRise(O.StreamIndex), 1.2, 1e-12, "and says so");
 		W.SetFlood(0.0);
 	}
 

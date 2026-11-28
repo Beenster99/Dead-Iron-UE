@@ -57,6 +57,7 @@ bool FEstateWater::Load(const std::string& Dir, const ITerrain& InGround, std::s
 		}
 	Ground = &InGround;
 	Flood.assign(Streams.size(), 0.0);
+	Rise.assign(Streams.size(), Config.Rise);
 	MeanFlood = MaxFlood = 0;
 
 	// The stretches, and the squares they reach into (as far as a full flood spreads them).
@@ -154,16 +155,19 @@ void FEstateWater::SetFlood(double F)
 {
 	F = Clamp(F, 0.0, 1.0);
 	for (double& V : Flood) V = F;
+	for (double& V : Rise) V = Config.Rise;
 	MeanFlood = MaxFlood = Flood.empty() ? 0.0 : F;
 	++Version;
 }
 
-void FEstateWater::SetStreamFlood(int Stream, double F)
+void FEstateWater::SetStreamFlood(int Stream, double F, double MostRise)
 {
 	if (Stream < 0 || Stream >= (int)Flood.size()) return;
 	F = Clamp(F, 0.0, 1.0);
-	if (Flood[Stream] == F) return;
+	const double R = MostRise < 0.0 ? Config.Rise : MostRise;
+	if (Flood[Stream] == F && Rise[Stream] == R) return;
 	Flood[Stream] = F;
+	Rise[Stream] = R;
 	double Sum = 0, Mx = 0;
 	for (double V : Flood) Sum += V, Mx = std::max(Mx, V);
 	MeanFlood = Sum / (double)Flood.size();
@@ -199,7 +203,7 @@ bool FEstateWater::Best(double X, double Z, WaterHere& Out, int* StreamOut) cons
 			const double U = Clamp(((X - R.Ax) * Dx + (Z - R.Az) * Dz) / L2, 0.0, 1.0);
 			const double D = Len2(R.Ax + Dx * U - X, R.Az + Dz * U - Z);
 			if (D > R.Half + Widen || D >= BestD) continue;
-			const double Y = R.Ay + (R.By - R.Ay) * U + F * Config.Rise;
+			const double Y = R.Ay + (R.By - R.Ay) * U + F * Rise[R.Stream];
 			// (Beyond the channel only where the water stands over the ground.)
 			if (D > R.Channel && Y <= GroundAt()) continue;
 			BestD = D;

@@ -39,8 +39,9 @@ over the estate's bake (`Data/Maps/Estate/features.json`):
   wherever the ground is under sea level (0.59 m).
 - **Depth** is to the terrain (`FEstateGround::SurveyHeight`), not to a bridge's deck: a wheel on a deck
   stands above the water, so it is dry.
-- **Floods**: each burn has its own flood 0..1 (`SetStreamFlood(stream index in features.json)`;
-  `SetFlood` sets all). In flood it stands `Rise` x flood higher (0.5 m, the weather's `FloodRise`) and
+- **Floods**: each burn has its own flood 0..1 (`SetStreamFlood(stream index in features.json, flood,
+  most rise)`; `SetFlood` sets all). In flood it stands most rise x flood higher (default 0.5 m, the
+  weather's `FloodRise`; the floods thread's spate gives a hill burn about 0.6 m, Saddell Water 1.2 m) and
   spreads up to 2.5 m beyond its ribbon where its banks are low. Lochs rise with the mean flood.
   `FloodVersion()` is bumped on every change.
 - `Fords`: the six fords, each with the index of its burn; `StreamAt(x, z)`; `DesignCurrent(stream, point)`.

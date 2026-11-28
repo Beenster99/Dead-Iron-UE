@@ -76,7 +76,11 @@ public:
 
 	// ---- Floods ----
 	void SetFlood(double Flood01);
-	void SetStreamFlood(int Stream, double Flood01);
+	// MostRise: m this burn stands higher at full flood (< 0: Config.Rise). A hill burn might top out at
+	// 0.6 m and Saddell Water at 1.2 m; its widening and current follow the same 0..1.
+	void SetStreamFlood(int Stream, double Flood01, double MostRise = -1.0);
+	// m the burn stands above its designed level now.
+	double StreamRise(int Stream) const { return Stream >= 0 && Stream < (int)Flood.size() ? Flood[Stream] * Rise[Stream] : 0.0; }
 	double StreamFlood(int Stream) const { return Stream >= 0 && Stream < (int)Flood.size() ? Flood[Stream] : 0.0; }
 	// Bumped whenever a flood changes (readers that cache, such as the drawn water, redraw).
 	uint32_t FloodVersion() const { return Version; }
@@ -109,7 +113,7 @@ private:
 	const ITerrain* Ground = nullptr;
 	std::vector<FReach> Reaches;
 	std::unordered_map<long long, FSquare> Squares;
-	std::vector<double> Flood;
+	std::vector<double> Flood, Rise;
 	double MeanFlood = 0, MaxFlood = 0;
 	uint32_t Version = 0;
 };
