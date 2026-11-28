@@ -1,6 +1,7 @@
 #include "Ground/RutPatch.h"
 
 #include "Ground/GroundMemorySubsystem.h"
+#include "Sim/Ground/RutShade.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -58,8 +59,9 @@ ARutPatch::ARutPatch()
 void ARutPatch::BeginPlay()
 {
 	Super::BeginPlay();
-	ChangeTex = MakeTexture(PF_G16R16F, TF_Bilinear, TEXT("RutChange")); // R the change, G 1 where the base ground is drawn
+	ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, TEXT("RutChange")); // R change, G drawn, B shade, A puddle (RutPatch.h)
 	SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, TEXT("RutSurvey")); // (the vertices Load exact texels; the normals blend)
+	if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->SetRutTexture(ChangeTex);
 	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
 	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, PatchMaterialPath))
 	{
@@ -121,6 +123,7 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	DeadIronSim::FDigMap& Map = Ground->Map();
 	const DeadIronSim::IGroundSurvey& Survey = Ground->Survey();
 	const double Cell = Map.Config().Cell;
+	const double Unit = Map.Config().Unit;
 	TArray<float> Change;
 	for (const DeadIronSim::FRutRegion& R : Regions)
 	{
@@ -129,16 +132,23 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 		Map.SampleChange(R.I0, R.J0, R.W, R.H, Change.GetData());
 		// Texel (i, j) is the point ((i + 0.5) x cell, (j + 0.5) x cell): also the middle of the patch's
 		// quad (i, j), so G says whether that quad is drawn (no ground under a bridge's deck: no ruts there).
-		FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(Count * 2 * sizeof(FFloat16)));
+		FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(Count * 4 * sizeof(FFloat16)));
 		for (int32 J = 0; J < R.H; ++J)
 			for (int32 I = 0; I < R.W; ++I)
 			{
 				const int32 K = J * R.W + I;
-				const bool bDrawn = Survey.Drawn((R.I0 + I + 0.5) * Cell, (R.J0 + J + 0.5) * Cell);
-				Half[2 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
-				Half[2 * K + 1] = FFloat16(bDrawn ? 1.0f : 0.0f);
+				const double Px = (R.I0 + I + 0.5) * Cell, Pz = (R.J0 + J + 0.5) * Cell;
+				const bool bDrawn = Survey.Drawn(Px, Pz);
+				// The mud look (Sim/Ground/RutShade.h): softness is asked only where a wheel has pressed.
+				const double Depth = bDrawn ? Map.DepthSteps(R.I0 + I, R.J0 + J) * Unit : 0.0;
+				const double Soft = Depth > 0 ? Survey.Softness(Px, Pz) : 0.0;
+				const double Shade = DeadIronSim::RutShade::Shade(Depth, Soft);
+				Half[4 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
+				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f : 0.0f);
+				Half[4 * K + 2] = FFloat16(static_cast<float>(Shade));
+				Half[4 * K + 3] = FFloat16(static_cast<float>(DeadIronSim::RutShade::Puddle(Shade, Soft)));
 			}
-		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 2 * sizeof(FFloat16));
+		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 4 * sizeof(FFloat16));
 		// The survey at the grid's corners (i x cell): where the patch's vertices stand.
 		float* Heights = static_cast<float*>(FMemory::Malloc(Count * sizeof(float)));
 		for (int32 J = 0; J < R.H; ++J)
@@ -157,6 +167,11 @@ void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place)
 		FLinearColor(Place.CentreX * 100.0, Place.CentreZ * 100.0, Place.Half * 100.0, Place.HoleHalf * 100.0));
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchGrid"),
 		FLinearColor(12.5f, static_cast<float>(TexSize), FadeM * 100.0, DropM * 100.0));
+	// RutWindow: the rut picture's middle (cm) and where its fade out starts and ends (cm from the
+	// middle), for MF_GroundRuts on the base ground (Dead Iron's 0.42 and 0.48 of the span).
+	const double SpanCm = TexSize * 12.5;
+	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("RutWindow"),
+		FLinearColor((Window.OriginI() + TexSize / 2) * 12.5, (Window.OriginJ() + TexSize / 2) * 12.5, 0.42 * SpanCm, 0.48 * SpanCm));
 }
 
 void ARutPatch::Tick(float DeltaSeconds)

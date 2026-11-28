@@ -1,0 +1,121 @@
+// What hands and tools do to a truck's batteries, fuel, oil and water, and what the player can
+// read off her: Dead Iron's src/sim/systems.ts (primerStroke, workStopLever, exhaustSmoke),
+// items.ts (pourItem, the booster pack, the charged pair, the foot pump, the compression gauge),
+// gauges.ts and the bodies of simulation.ts's intents. Plain C++17, no Unreal types.
+//
+// Nothing here knows which fault she has. The rules only change the quantities the truck sim reads
+// (TruckState::Systems, her wheels' pressures, her parts' faults) and these few of Dead Iron's that
+// only the fixing needs (FixState). The host runs them; the machines draw what comes of them.
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+#include "Fix/FixSpec.h"
+#include "Vehicle/Truck.h"
+
+namespace DeadIronFix
+{
+using DeadIronSim::TruckState;
+
+// What she has open and what is on her, and the parts of the fuel system's state that Dead Iron
+// keeps besides the drive's (SystemsState): one per truck, beside her TruckState.
+struct FixState
+{
+	// The bleed screw on the fuel filter's head: how many strokes of the primer since it was
+	// opened, and what came out at it on the last one (0 nothing or air .. 1 solid fuel).
+	int BleedStrokes = 0;
+	double BleedFlow = 0;
+	// The injection pump's stop lever: wetted with penetrating oil; how far it has been worked free (0..1).
+	bool bStopOiled = false;
+	double StopFree = 0;
+	// The fuel gauge's sender stuck on an old truck (share of full it shows, whatever is in the
+	// tank), or below 0 for a sender that works.
+	double FuelSender = -1;
+	// Her caps and lids (Dead Iron t.parts): the tank's filler cap, the radiator's, the oil filler's,
+	// the battery locker's lid; the dipstick drawn out.
+	bool bFuelCap = false, bRadCap = false, bOilCap = false, bLocker = false, bDipstick = false;
+	// The booster pack's leads on her batteries (TruckState::Systems.Boost follows this).
+	bool bBooster = false;
+	// Her bonnet open on either side (the teardown's hinged panels: the Unreal side sets this).
+	bool bBonnetOpen = false;
+};
+
+// What came out at the bleed screw on a stroke of the primer, or how the primer felt.
+enum class EBleed : uint8_t
+{
+	Hard,    // screw shut and the line full: the primer goes hard after a few strokes
+	Nothing, // tank dry: the primer sucks nothing up
+	Air,     // screw open: air hisses out
+	Froth,   // spitting froth, fuel and air
+	Fuel,    // solid fuel, no bubbles: bled
+};
+
+// One stroke of the hand primer on the lift pump (Amount: of a full stroke). Dead Iron primerStroke.
+EBleed PrimerStroke(const FixSpec& S, TruckState& T, FixState& F, double Amount = 1);
+// The bleed screw opened or shut with the spanner (her bonnet open). False if nothing changed.
+bool SetBleed(TruckState& T, FixState& F, bool bOpen);
+// Penetrating oil on the stop lever (bonnet open).
+bool OilStopLever(FixState& F);
+// The stop lever worked by hand (Amount: of a full push or pull; it only gives with oil on it).
+// True on the stroke it comes free.
+bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount);
+
+// A can of `Kind` ("jerry" diesel, "water", "engineOil") poured into its own filler, if it is open:
+// at most `Litres`, and no more than there is room for. Returns the litres that went in.
+double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kind, double Litres);
+// Room left for a can's contents at its filler (litres), 0 if the cap is on or there is no filler.
+double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind);
+
+// The booster pack's leads put on her batteries (the locker open), or taken off. False if refused.
+bool SetBooster(TruckState& T, FixState& F, bool bOn);
+// The charged pair from the bench fitted in place of hers (the locker open). Dead Iron dropItem.
+bool FitBatteries(TruckState& T, FixState& F);
+// The foot pump on a tyre for `Seconds`: its pressure rises (nothing on a wheel with no tyre, a
+// broken one, or one taken off).
+bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds);
+// A cap or lid opened or shut ("fuelCap", "radCap", "oilCap", "locker", "dipstick"). The radiator's
+// cap and the dipstick want the bonnet open; no radiator, no cap. False if refused or no change.
+bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen);
+
+// Each tick on the host, after her steps: the booster's leads pull off if she is driven away
+// with them on (true when they did), and Systems.Boost follows the leads.
+bool StepFix(const FixSpec& S, TruckState& T, FixState& F);
+
+// ---- what can be read off her ----
+
+// The multimeter's probes on her battery terminals: what it reads (V). It reads the batteries
+// themselves, so the master switch makes no difference; cranking, it reads them under load.
+double MultimeterVolts(const TruckState& T);
+
+// The cab's dials (Dead Iron gauges.ts). Oil pressure is a mechanical gauge (it reads with the
+// master off); the others are electric and dead with it off. The rev counter is cable-driven.
+struct Gauges
+{
+	double Oil = 0;      // bar
+	double Coolant = 40; // deg C (the dial's floor is 40)
+	double Volts = 0;    // V
+	double Fuel = 0;     // share of full
+	double Rpm = 0;
+	bool LampOil = false, LampTemp = false, LampCharge = false;
+};
+Gauges GaugeReadings(const FixSpec& S, const TruckState& T, const FixState& F);
+
+// The dipstick drawn out: where the oil comes to on it, 0 (dry tip) .. 1 (the top mark). Its two
+// marks are at Low (0.3: under it the pressure falls) and Full (0.9: a sound sump).
+double DipstickMark(const TruckState& T);
+// The radiator's neck with its cap off: how full of water she is (0..1; the water shows in the
+// neck above about 0.85, under it you see down the tubes).
+double CoolantLevel(const TruckState& T);
+
+// Smoke at the stack, from what is going into the cylinders (Dead Iron exhaustSmoke), each 0..1.
+// No fuel injected: no smoke at all, however well she cranks.
+struct Smoke
+{
+	double White = 0, Black = 0;
+};
+Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T);
+
+// What a cylinder squeezes to with her turning at Rpm (bar), for a compression gauge.
+double CompressionAt(const FixSpec& S, const TruckState& T, int Cylinder, double Rpm);
+} // namespace DeadIronFix

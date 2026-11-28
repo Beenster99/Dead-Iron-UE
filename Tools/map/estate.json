@@ -1,0 +1,158 @@
+{
+  "id": "estate",
+  "name": "Saddell estate, Kintyre",
+  "about": "The first map of Dead Iron UE: a 10 km square of Kintyre's hill behind Saddell, on Scotland's 50 cm LiDAR. It takes in the whole of Dead Iron's Saddell field (its south-east corner, e 176000-179000, n 630000-633000, with the shore of Kilbrannan Sound), the spine of the peninsula up to Beinn an Tuirc (454 m) and down its west side. Every number the map tools use is here.",
+  "grid": "British National Grid (OSGB36), metres",
+  "field": {
+    "e0": 169000,
+    "e1": 179000,
+    "n0": 627000,
+    "n1": 637000,
+    "cell": 2.0,
+    "chunk": 256
+  },
+  "lidar": {
+    "about": "1 km GeoTIFFs, 50 cm bare-ground model (DTM), Scottish Government / Scottish Remote Sensing Portal, OGL v3.0. Named NR<EE><NN> (km east and north of the NR square's corner, e 100000 n 600000).",
+    "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/{tile}_50cm_DTM_ScotlandNationalLiDAR.tif",
+    "square": "NR",
+    "squareE": 100000,
+    "squareN": 600000,
+    "spacing": 0.5
+  },
+  "far": {
+    "about": "The hills beyond the field, out to Arran and Gigha: Copernicus GLO-30 (ESA), a surface model, 30 m.",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif",
+    "half": 24000,
+    "cell": 64
+  },
+  "osm": {
+    "about": "OpenStreetMap API 0.6 map calls, the field cut into pieces under its 50,000-node limit. (c) OpenStreetMap contributors, ODbL.",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox={w},{s},{e},{n}",
+    "pieces": 4
+  },
+  "ground": {
+    "about": "The open hill's softness from the lie of the land (Dead Iron's model, tools/terrain/build.py): 'firm' on a draining slope, plus 'flat' where level, plus up to 'dip' in a hollow 'dipDepth' m below the ground round it within 'dipAcross' m. Peat bog: open ground above 'peatAbove' m flatter than 'peatSlope' and in no wood, softness 'peat', in patches 'peatPatch' cells across.",
+    "firm": 0.3,
+    "patch": 0.07,
+    "flat": 0.1,
+    "flatSlope": 0.14,
+    "dip": 0.55,
+    "dipDepth": 1.6,
+    "dipAcross": 70,
+    "verge": 0.22,
+    "shore": 0.25,
+    "peatAbove": 120,
+    "peatSlope": 0.07,
+    "peat": 0.82,
+    "peatPatch": 40,
+    "forestFloor": 0.34,
+    "seaDepth": 1.5,
+    "pastureBelow": 90,
+    "pastureSlope": 0.25
+  },
+  "track": {
+    "width": 4.2,
+    "shoulder": 3.5,
+    "smooth": 18,
+    "softness": 0.04,
+    "softSpread": 2.5
+  },
+  "road": {
+    "width": 6.0,
+    "shoulder": 3.0,
+    "smooth": 12,
+    "kinds": [
+      "secondary",
+      "tertiary",
+      "unclassified",
+      "residential",
+      "service"
+    ]
+  },
+  "lineSnap": {
+    "about": "Mapped lines moved onto the tracks the survey shows (Dead Iron's 2a): cheapest path of offsets across each line.",
+    "reach": 8,
+    "across": 4.5,
+    "slope": 1.0,
+    "rough": 4.0,
+    "perMetre": 0.012,
+    "bend": 0.6,
+    "smooth": 12
+  },
+  "water": {
+    "about": "Burns and rivers cut into the ground along OpenStreetMap's lines, downhill all the way: the bed 'cut' m under the lowest ground along the line, the water 'depth' m deep on it, 'width' m wide, the banks blended out over 'bank' m. A ford where a track crosses without a bridge: its banks eased to 'fordBank' m each side.",
+    "stream": {
+      "width": 2.2,
+      "cut": 0.35,
+      "depth": 0.22,
+      "bank": 2.5
+    },
+    "river": {
+      "width": 7.0,
+      "cut": 0.8,
+      "depth": 0.55,
+      "bank": 5.0
+    },
+    "fordBank": 9.0,
+    "fordDepth": 0.18,
+    "lochDepth": 2.0,
+    "minSeaArea": 200000,
+    "fordLength": 1500,
+    "bridgeClear": 1.2
+  },
+  "sites": {
+    "about": "The places finished by design, in British National Grid metres. The hub is Glen Saddell's farm by Saddell Water; the quarry and the shieling are where OpenStreetMap has a quarry and ruins.",
+    "yard": {
+      "e": 177060,
+      "n": 633870,
+      "radius": 34,
+      "blend": 14,
+      "start": {
+        "toward": [
+          177020,
+          633760
+        ],
+        "back": 4
+      }
+    },
+    "quarry": {
+      "e": 173564,
+      "n": 630435
+    },
+    "shieling": {
+      "e": 171524,
+      "n": 630469,
+      "radius": 9,
+      "blend": 6
+    }
+  },
+  "extraWays": {
+    "about": "Ways the map adds (British National Grid points; 'join': carried on to the nearest mapped track at its far end). The ford track: from the yard south across Saddell Water into the forest, the hub's ford.",
+    "ways": [
+      {
+        "id": "ford-track",
+        "kind": "track",
+        "name": "The ford track",
+        "pts": [
+          [
+            177062,
+            633832
+          ],
+          [
+            177020,
+            633760
+          ],
+          [
+            176980,
+            633712
+          ],
+          [
+            176945,
+            633640
+          ]
+        ],
+        "join": true
+      }
+    ]
+  }
+}
