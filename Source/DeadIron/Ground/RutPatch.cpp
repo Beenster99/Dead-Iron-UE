@@ -48,6 +48,9 @@ ARutPatch::ARutPatch()
 	Mesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Patch"));
 	RootComponent = Mesh;
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); // players walk on the base ground's collision
+	// The trucks read ruts from the dig map itself, never from this mesh (their traces skip this tag too).
+	Tags.Add(TEXT("DINotGround"));
+	Mesh->ComponentTags.Add(TEXT("DINotGround"));
 	Mesh->bUseAsyncCooking = true;
 	Mesh->SetCastShadow(true);
 }
