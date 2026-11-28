@@ -1,4 +1,5 @@
 #include "Recovery/DIRecoveryHands.h"
+#include "Contracts/DIContractSubsystem.h"
 #include "UI/DIPrompts.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
@@ -413,6 +414,9 @@ void UDIRecoveryHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
 	const ADIRecoveryState* S = R ? R->State() : nullptr;
 	if (!S || S->Jobs.Num() == 0) return;
+	// Where the jobs are contracts (the estate: Contracts/DIContractSubsystem), its list at the top left
+	// stands in for this one.
+	if (const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this); Con && Con->Contracts().Num() > 0) return;
 	float Y = 20.f;
 	Line(TEXT("Recovery jobs"), 20.f, Y, FColor(255, 220, 120));
 	Y += 22.f;
