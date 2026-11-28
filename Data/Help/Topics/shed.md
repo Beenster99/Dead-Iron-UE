@@ -1,0 +1,28 @@
+---
+id: shed
+title: The shed
+section: The workshop
+order: 5
+keywords: shed, barn, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, blast cabinet, compressor, welder, generator, hoist, chain block, axle stands, lights
+covers: Docs/Shed.md
+---
+You start in the shed by the yard, with your truck on its bay and the open side facing the yard.
+
+The shed is a working one: a steel frame under a tin roof, block walls with sheeting above, and lamps
+hanging from the purlins. It is lit day and night.
+
+## What's where
+
+| Where | What |
+|---|---|
+| **Back wall, left** | The long workbench with its pegboard of spanners, sockets, pliers and hammers, a vice, a toolbox and cans of oil and spray |
+| **Left wall** | Steel shelving with boxes, jerry cans and oil, the red tool chest, a ladder, a sledgehammer, a crowbar and a spade |
+| **Left of the floor** | The blast cabinet, an engine stand, a pillar drill, a tool cart, a parts trolley, axle stands and a creeper |
+| **Over the truck bay** | A chain hoist on a beam, over her engine |
+| **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
+| **Right wall** | The compressor, the welder and gas, a generator, more shelves and the metal bin |
+
+The shed's things are dressing: they stand where they are and you can't pick them up. What you
+can carry is on the hot bar and the bench by your truck ([[bench]], [[hot-bar]]).
+
+> Keep the truck bay and the open side clear: that's your way out.
