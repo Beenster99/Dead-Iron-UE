@@ -141,6 +141,23 @@ int main()
 		SIMTEST_CHECK(Late.Year(C) == 2027 && Late.DayOfYear(C) == 5, "120 days on: 5 January 2027");
 	}
 
+	SIMTEST_SECTION("The trees' season");
+	{
+		const FLeafSeason Sept = LeafSeason(250), Oct = LeafSeason(300), Jan = LeafSeason(15), May = LeafSeason(130), Jul = LeafSeason(200);
+		SIMTEST_CHECK(Sept.Drop == 0.0 && Sept.Fresh == 0.0 && Sept.Turn == 0.0, "the game's start (7 Sept): late summer leaves");
+		SIMTEST_CHECK(Oct.Turn > 0.95 && Oct.Drop > 0.0 && Oct.Drop < 0.5, "late October: turned, starting to fall");
+		SIMTEST_CHECK(Jan.Drop == 1.0, "January: bare");
+		SIMTEST_CHECK(May.Drop == 0.0 && May.Fresh > 0.9, "May: fresh green");
+		SIMTEST_CHECK(Jul.Fresh == 0.0 && Jul.Turn == 0.0 && Jul.Drop == 0.0, "July: summer");
+		double Jump = 0.0;
+		for (int D = 2; D <= 365; ++D)
+		{
+			const FLeafSeason A = LeafSeason(D - 1), B = LeafSeason(D);
+			Jump = std::fmax(Jump, std::fmax(std::fabs(A.Drop - B.Drop), std::fmax(std::fabs(A.Turn - B.Turn), std::fabs(A.Fresh - B.Fresh))));
+		}
+		SIMTEST_CHECK(Jump < 0.12, "never more than a small step from one day to the next");
+	}
+
 	SIMTEST_SECTION("The sky each weather gives (torque-shed-ue's sky model)");
 	{
 		const FEstateCalendar& C = EstateCalendar();

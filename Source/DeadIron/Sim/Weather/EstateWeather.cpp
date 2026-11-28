@@ -422,6 +422,24 @@ TorqueWeather::State SpellSky(const FSpell& S, double H, double Night)
 	return W;
 }
 
+FLeafSeason LeafSeason(int DayOfYear)
+{
+	const double D = (double)DayOfYear;
+	auto Ease = [](double X, double From, double To) {
+		const double T = Clamp((X - From) / (To - From), 0.0, 1.0);
+		return T * T * (3.0 - 2.0 * T);
+	};
+	FLeafSeason S;
+	// Leaves out from about 20 April (day 110) to 5 May; bare again from late October (295) to mid November (320).
+	const double Out = Ease(D, 105.0, 125.0);
+	S.Drop = D < 200.0 ? 1.0 - Out : Ease(D, 295.0, 322.0);
+	// Fresh green as they come out, gone by late June.
+	S.Fresh = D < 200.0 ? Ease(D, 108.0, 125.0) * (1.0 - Ease(D, 150.0, 178.0)) : 0.0;
+	// The turn: from mid September (258) to full colour late October (300), held while they fall.
+	S.Turn = D < 200.0 ? (1.0 - Out) : Ease(D, 258.0, 300.0);
+	return S;
+}
+
 TorqueWeather::State SkyWeather(const FWeatherState& W, const FEstateClock& Clock, const FEstateCalendar& C)
 {
 	double SunE = 0.0, SunB = 0.0;

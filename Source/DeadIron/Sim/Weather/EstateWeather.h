@@ -185,4 +185,14 @@ TorqueWeather::State SkyWeather(const FWeatherState& W, const FEstateClock& Cloc
 TorqueWeather::State SpellSky(const FSpell& S, double H, double Night);
 // Whether a heavy spell starting at this game hour is a thunderstorm (a hash, about a third of them).
 bool IsThunderSpell(const FSpell& S);
+
+// The broadleaves' season for the trees' materials (MPC_Weather LeafFresh, LeafTurn, LeafDrop, as
+// torque-shed-ue's M_Tree reads them), by the day of the year in the west of Scotland: spring's paler
+// green from late April into June, the turn from mid September, the leaves down from late October to
+// late April. Each 0..1, eased across its weeks (never a switch).
+struct FLeafSeason
+{
+	double Fresh = 0.0, Turn = 0.0, Drop = 0.0;
+};
+FLeafSeason LeafSeason(int DayOfYear);
 } // namespace DeadIronSim
