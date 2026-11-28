@@ -37,6 +37,7 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
 | `sixty` | Cromarty Sixty, drawbar low trailer | none yet (shell and running gear only) |
+| `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
 | `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
 
 About 20 to 34 thousand triangles for a whole truck (a few hundred a panel), so a yard of them is

@@ -136,9 +136,10 @@ const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 		Missing.Add(Kind);
 		return nullptr;
 	}
-	if (K->Spec.Tracked || K->Spec.Trailer)
+	DeadIronSim::HitchSpec::LoadFile(TCHAR_TO_UTF8(*Path), K->Hitch, &Err);
+	if (K->Spec.Tracked || (K->Spec.Trailer && !K->Hitch.IsTrailer))
 	{
-		UE_LOG(LogDITruck, Warning, TEXT("Truck kind %s is tracked or a trailer: not ported to the sim yet."), *Kind.ToString());
+		UE_LOG(LogDITruck, Warning, TEXT("Truck kind %s is tracked or a trailer with no coupling: not ported to the sim yet."), *Kind.ToString());
 		Missing.Add(Kind);
 		return nullptr;
 	}
@@ -147,6 +148,44 @@ const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 	const DeadIronSim::TruckSim* S = K->Sim.Get();
 	Kinds.Add(Kind, MoveTemp(K));
 	return S;
+}
+
+const DeadIronSim::HitchSpec* UDITruckSubsystem::HitchOf(FName Kind)
+{
+	if (!SimOf(Kind)) return nullptr;
+	const TUniquePtr<FKind>* Have = Kinds.Find(Kind);
+	return Have ? &(*Have)->Hitch : nullptr;
+}
+
+void UDITruckSubsystem::HitchMembers()
+{
+	Members.clear();
+	MemberTrucks.Reset();
+	for (ADITruck* T : Trucks)
+	{
+		DeadIronSim::TruckState* S = IsValid(T) ? T->SimState() : nullptr;
+		const DeadIronSim::HitchSpec* H = S && T->Sim() ? HitchOf(T->Kind) : nullptr;
+		if (!H) continue;
+		Members.push_back({S, T->Sim(), H, H->IsTrailer ? &T->Hitch : nullptr});
+		MemberTrucks.Add(T);
+	}
+}
+
+bool UDITruckSubsystem::ToggleHitch(ADITruck* Trailer)
+{
+	UWorld* W = GetWorld();
+	if (!W || W->GetNetMode() == NM_Client || !IsValid(Trailer)) return false;
+	HitchMembers();
+	const int32 I = MemberTrucks.IndexOfByKey(Trailer);
+	return I != INDEX_NONE && DeadIronSim::HitchToggle(Members, size_t(I));
+}
+
+ADITruck* UDITruckSubsystem::TugOf(const ADITruck* Trailer) const
+{
+	if (!IsValid(Trailer) || !Trailer->Hitch.Tug) return nullptr;
+	for (ADITruck* T : Trucks)
+		if (IsValid(T) && T->SimState() == Trailer->Hitch.Tug) return T;
+	return nullptr;
 }
 
 void UDITruckSubsystem::Register(ADITruck* Truck)
@@ -207,24 +246,59 @@ void UDITruckSubsystem::StepAll()
 	const double Dt = 1.0 / (double(TickRate()) * N);
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->BeginSimTick();
+	// The trailers (Sim/Vehicle/Hitch.h): coupled by nearness, their heads sliding home, their brakes
+	// the towing truck's (after her controls are in, so the truck's pedal reaches her trailer).
+	HitchMembers();
+	DeadIronSim::HitchTick(Members, 1.0 / double(TickRate()));
 	if (Hooks) Hooks->BeginTick(1.0 / double(TickRate()), Dig);
 	// Dead Iron's Simulation.step: each truck in turn takes her four small steps, meeting the others
-	// as they stand just then (those before her in the list have taken this tick's already).
-	for (ADITruck* T : Trucks)
+	// as they stand just then (those before her in the list have taken this tick's already). A truck
+	// and the trailer she tows step together, small step by small step, the coupling's force worked out
+	// for both from where both are before either moves (HitchStepOrder); they don't meet each other as
+	// posts (the coupling keeps them apart).
+	struct FStepper
 	{
-		DeadIronSim::TruckState* S = IsValid(T) ? T->SimState() : nullptr;
-		const DeadIronSim::TruckSim* Sim = S ? T->Sim() : nullptr;
-		if (!Sim) continue;
-		Others.clear();
-		for (ADITruck* O : Trucks)
-			if (O != T && IsValid(O) && O->SimState() && O->Sim()) O->Sim()->AsPosts(*O->SimState(), Others);
-		const DeadIronSim::ITerrain& Ground = GroundAround(S->Pos.y);
+		ADITruck* T;
+		size_t M;
+		std::vector<DeadIronSim::Obstacle> Others;
+	};
+	for (const std::vector<size_t>& G : DeadIronSim::HitchStepOrder(Members))
+	{
+		TArray<FStepper, TInlineAllocator<2>> Group;
+		for (size_t i : G)
+		{
+			ADITruck* T = MemberTrucks[int32(i)];
+			FStepper St{T, i, {}};
+			for (ADITruck* O : Trucks)
+			{
+				if (O == T || !IsValid(O) || !O->SimState() || !O->Sim()) continue;
+				// (Her own trailer or tug is no post to her.)
+				if (G.size() > 1 && (O == MemberTrucks[int32(G[0])] || O == MemberTrucks[int32(G[1])])) continue;
+				O->Sim()->AsPosts(*O->SimState(), St.Others);
+			}
+			Group.Add(MoveTemp(St));
+		}
 		for (int32 k = 0; k < N; k++)
 		{
-			DeadIronSim::IBoards* Boards = nullptr;
-			DeadIronSim::IWinch* Winch = nullptr;
-			if (Hooks) Hooks->BeforeStep(T, Boards, Winch);
-			Sim->Step(*S, Dt, Ground, Dig, Others.empty() ? nullptr : &Others, Boards, Winch);
+			TArray<DeadIronSim::IBoards*, TInlineAllocator<2>> Boards;
+			TArray<DeadIronSim::IWinch*, TInlineAllocator<2>> Winches;
+			for (FStepper& St : Group)
+			{
+				DeadIronSim::IBoards* B = nullptr;
+				DeadIronSim::IWinch* Wn = nullptr;
+				// (Recovery's hook sets her pulls for this small step: the hitch's are added after.)
+				if (Hooks) Hooks->BeforeStep(St.T, B, Wn);
+				Boards.Add(B);
+				Winches.Add(Wn);
+				DeadIronSim::TruckState* S = St.T->SimState();
+				if (Members[St.M].Spec) DeadIronSim::HitchForces(Members, St.M, GroundAround(S->Pos.y), S->Pulls);
+			}
+			for (int32 g = 0; g < Group.Num(); g++)
+			{
+				FStepper& St = Group[g];
+				DeadIronSim::TruckState* S = St.T->SimState();
+				St.T->Sim()->Step(*S, Dt, GroundAround(S->Pos.y), Dig, St.Others.empty() ? nullptr : &St.Others, Boards[g], Winches[g]);
+			}
 		}
 	}
 	if (Hooks) Hooks->EndTick(1.0 / double(TickRate()));
