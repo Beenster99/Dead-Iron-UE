@@ -71,6 +71,10 @@ const std::vector<FBinding>& Layout()
 		{"HotPrev", Foot, B::LB, false, false, true, "Last tool on the hot bar (LB tapped)"},
 		{"Help", Foot, B::Up, false, false, true, "Help (this manual), away again"},
 		{"Menu", Foot, B::Menu, false, false, true, "The menu"},
+		// (Not Dead Iron's: this port's carrying, as Torque Shed, on buttons Dead Iron left free on foot.)
+		{"Drop", Foot, B::A, true, false, true, "Put down what you carry, where the square shows"},
+		{"AdjustUp", Foot, B::Right, false, false, true, "What you carry put down further off; a tool's setting up"},
+		{"AdjustDown", Foot, B::Left, false, false, true, "What you carry put down nearer; a tool's setting down"},
 		{"FootView", Foot, B::View, false, false, false, "The view from behind, on and off"},
 		{"Tag", Foot, B::LS, false, false, false, "Tag what you look at, for everyone to see"},
 		{"Map", Foot, B::Down, false, false, false, "The paper map"},

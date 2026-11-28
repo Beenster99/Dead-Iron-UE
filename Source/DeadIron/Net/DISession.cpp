@@ -23,7 +23,7 @@
 #include "OnlineSubsystemUtils.h"
 #include "SocketSubsystem.h"
 
-const TCHAR* UDISession::PlayMap = TEXT("/Game/Maps/Yard");
+const TCHAR* UDISession::PlayMap = TEXT("/Game/Maps/Estate");   // the title is over the estate too
 const TCHAR* UDISession::PlayOption = TEXT("play");
 
 namespace
@@ -133,16 +133,15 @@ FString UDISession::NameOption() const
 
 TArray<UDISession::FMapChoice> UDISession::Maps()
 {
-	// Each built on the PC by its own editor script (Docs/Map.md, Docs/Recovery.md, Tools/ue_build_yard.py).
+	// Only the finished, baked maps are the player's (person, 2026-11-28). The yard and the proving ground
+	// are test maps: never offered, only loaded by name by the PC's checks (Docs/Menus.md).
 	static const FMapChoice All[] = {
 		{TEXT("/Game/Maps/Estate"), TEXT("Saddell estate"), TEXT("The big Kintyre estate: the farm yard at Glen Saddell, the forest tracks, the moor, the quarry and the jobs")},
-		{TEXT("/Game/Maps/Proving"), TEXT("Proving ground"), TEXT("The recovery proving ground: bogs, a slope and a drop to get trucks out of")},
-		{TEXT("/Game/Maps/Yard"), TEXT("Yard"), TEXT("The small grey yard: quick to load, for trying things")},
 	};
 	TArray<FMapChoice> Out;
 	for (const FMapChoice& M : All)
 		if (FPackageName::DoesPackageExist(M.Path)) Out.Add(M);
-	if (Out.IsEmpty()) Out.Add(All[2]);   // (nothing built yet: the yard, as before)
+	if (Out.IsEmpty()) Out.Add(All[0]);
 	return Out;
 }
 

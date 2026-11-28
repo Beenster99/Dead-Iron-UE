@@ -1,7 +1,7 @@
 // The blast and paint rooms' hands-off check (Docs/Rooms.md), run by Tools/rooms_test.ps1:
 //
-//   -DIRoomsTest     on the Yard (solo, listen server): finds both rooms; takes a rusty panel off the
-//                    truck; hangs it on the blast room's wire; blasts it all over to bare metal the way a
+//   -DIRoomsTest     on the Yard (solo, listen server): finds both rooms; orders a truck at the noticeboard and takes a
+//                    rusty panel off her; hangs it on the blast room's wire; blasts it all over to bare metal the way a
 //                    player does (the workshop's own spray job, swept across it at the sweet spot, the
 //                    part turned on its hook to get its edges and back), drawing the jet; checks the dust
 //                    rose and the frame rate held; moves it to the paint room's wire; is refused grit
@@ -46,6 +46,7 @@ private:
 	double Sweep = 0;            // seconds into this face's sweep
 	int32 Face = 0;              // turns done
 	bool bShot = false;
+	bool bOrdered = false;
 	int32 MostStreaks = 0, MostPuffs = 0;
 	double FrameSum = 0, FrameWorst = 0;
 	int32 Frames = 0;

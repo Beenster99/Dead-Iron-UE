@@ -12,6 +12,7 @@
 #include "Misc/Parse.h"
 #include "Rooms/DIJetFx.h"
 #include "Rooms/DIRoomsSubsystem.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Sim/Workshop/Coverage.h"
 #include "Sim/Workshop/PartsRegister.h"
 #include "UnrealClient.h"
@@ -231,9 +232,18 @@ void ADIRoomsTest::Tick(float DeltaSeconds)
 		if (W)
 			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 				if (WT.IsValid() && WT->Reg()) T = WT.Get();
+		if (!T && !bOrdered && UDIShedSubsystem::HasBoard(GetWorld()))
+		{
+			// A lonely shed: no truck stands in it, so order one at the noticeboard as a player does.
+			bOrdered = true;
+			FString Why;
+			if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), nullptr, &Why))
+				UE_LOG(LogDeadIron, Warning, TEXT("rooms test: the noticeboard couldn't order the Ranger: %s"), *Why);
+			return;
+		}
 		if (!T)
 		{
-			if (InStep > 30.0) Fail(TEXT("part"), TEXT("no truck with a teardown in the level"));
+			if (InStep > 30.0) Fail(TEXT("part"), TEXT("no truck with a teardown in the level (and none ordered at the noticeboard)"));
 			return;
 		}
 		const DeadIronWorkshop::Place* Best = nullptr;

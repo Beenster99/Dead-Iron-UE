@@ -63,6 +63,39 @@ The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_
 vehicles' import), and imports the sounds into `/Game/Workshop/Sounds`. Without it the game runs but
 parts show as imported, the coat doesn't show going on, and loose parts have no collision of their own to land on.
 
+## Work that stays (the work map)
+
+What the sandblaster, primer gun and spray gun leave behind stays on the part where it was done, for
+everyone, after the tool is put down. Sim/Workshop/WorkMap keeps each part's paintable surface as
+points (its .glb paint triangles, SampleTriangles about 3 cm apart, coarser on a big part to stay under
+5000: the same points on every machine), each with three amounts 0..255: Bare, Primer and Paint. A
+blast raises Bare and cuts primer and paint back where it lands; primer covers paint; paint goes over
+all, in the colour sprayed last.
+
+- The sprayer's FDISprayJob is set up on those same points (Coverage::SourceOf maps its surface points
+  back to them) and sends what it laid since last time, a few times a second and when it stops
+  (TakeWork, UDIWorkshopHands::ServerWork, at most 1024 points a call).
+- The host lays it on the part's map (FDIWorkMaps::HostLay) and puts the touched 512-point chunks
+  (1536 bytes each) in replicated arrays (FDIWorkChunk, FDIWorkPaint) on UDITeardownComponent (her
+  parts and shell) or ADILoosePart. Chunks move with a part when it comes off and goes back on.
+- When nine tenths of a part shows the work on top, the host finishes the part as a whole
+  (UDIWorkshopHands::HostFinishJob, also the path for the sprayer's E): once per job until other
+  work is laid on it, or the weather changes it.
+- Every machine lays the chunks into its own maps and draws them (WorkAtlas: up to 48 cubes a side,
+  slices side by side in one BGRA texture). M_DIVehiclePaint reads it (WorkMask, WorkOrigin, WorkDims,
+  WorkAtlas, WorkVoxel, WorkOn, PaintColor, PaintRough, PaintMetal, BareColor, PrimerColor) and sets
+  bareHere, primedHere and paintedHere (0..1 a pixel) for the rust drawing.
+- Saving: nothing in the game saves trucks yet; when trucks are saved, a part's chunks are what to save.
+
+## Carrying (as Torque Shed)
+
+Carrying a part, an orange square on the floor shows where it goes down (its mesh's box, turned the
+way you face, with a notch on its far side): arm's length plus a reach the mouse wheel (AdjustUp /
+AdjustDown; D-pad right / left) moves 25 cm a click between -15 and 300 cm, or where you look down at
+the floor near you, short of walls (two traces, low and at waist height). Red when a box test there
+hits something (her body, another part, someone); G (Drop; LB + A) then puts it down in front of you.
+The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
+
 ## Z-fighting
 
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of

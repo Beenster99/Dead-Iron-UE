@@ -2,7 +2,9 @@
 // every ADICharacter by UDIWorkshopSubsystem). The owner's machine looks where they look, says what
 // they're at and what's in the way (on screen, from the rules every machine has), and asks the host;
 // the host checks they're near enough and does it (UDITeardownComponent, ADILoosePart, ADIEngineCrane).
-// A spray or blast job runs on the owner's machine (FDISprayJob) and only its score goes to the host.
+// A spray or blast job runs on the owner's machine (FDISprayJob); how far it has got at each of the
+// part's points goes to the host a few times a second (ServerWork), which keeps it on the part's work
+// map for everyone (DIWorkMaps), and finishes the part as a whole when nine tenths of it is done.
 //
 // Keys (read straight from the player's keys, alongside the on-foot mapping). Which tool is in hand
 // is the player's kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack):
@@ -11,9 +13,10 @@
 //   Right mouse (hold)  the other way: turn a bolt in, let a jack down
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
-//   G                   put down what you carry
+//   G                   put down what you carry, where the square on the floor shows
 //   Z / X               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
-//   Mouse wheel         the crane's chain up or down, while you push it
+//   Mouse wheel         carrying: where it goes down further off or nearer; the crane's chain up
+//                       or down, while you push it
 #pragma once
 
 #include "CoreMinimal.h"
@@ -62,6 +65,13 @@ public:
 	// How far off the spanner's highlights show bolts (cm).
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
+
+	// The spray or blast job in this player's hands now (their own machine), or null.
+	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
+	// Host: a job's result onto a part's finish as a whole (one of her parts, or a loose one): from the
+	// sprayer's "that'll do", or the part's work map filling up. Given once for the same job until other
+	// work is laid on it. False (OutText: why) if it won't go on.
+	static bool HostFinishJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, DeadIronWorkshop::Job& J, FString& OutText);
 
 private:
 	APawn* Pawn() const;
@@ -126,6 +136,17 @@ private:
 	FBoltLight Aimed;   // (Bolt -1: none)
 	void FindBoltLights(float Dt);
 	void DrawBoltLights(UCanvas* Canvas);
+	// Carrying a part, as Torque Shed (walker.gd carry_reach): where it goes down is shown as a square
+	// on the floor, arm's length plus CarryReach ahead (or where you look down at, near you), short of
+	// a wall; the mouse wheel (D-pad right / left) puts it further off or nearer. Orange: it'll go
+	// there; red: something's in the way (it's then put down in front of you).
+	float CarryReach = 0.f;
+	TWeakObjectPtr<ADILoosePart> CarryFor;
+	bool bCarryShown = false, bCarryOk = false;
+	FTransform CarryAt;           // where its bottom's middle goes, facing the way it's carried
+	FVector2D CarryHalf = FVector2D(30.0, 15.0);
+	void FindCarryDrop();
+	void DrawCarry(UCanvas* Canvas) const;
 	// Jack pumping asked for (sent on a change).
 	float PumpSent = 0.f;
 	// The spray job and what it's on.
@@ -136,6 +157,9 @@ private:
 	int32 Colour = 0, FinishIdx = 0, CoatIdx = -1;
 	DeadIronWorkshop::Job WantJob() const;
 	void SendJob();
+	// What the job has laid since last sent, to the host (a few times a second, and when it stops).
+	float WorkWait = 0.f;
+	void SendWork(bool bAll);
 	// What's on screen.
 	FString Prompt, Said;
 	double SaidUntil = 0;
@@ -160,6 +184,9 @@ private:
 	void ServerPickUp(ADILoosePart* L);
 	UFUNCTION(Server, Reliable)
 	void ServerDrop();
+	// Put down where the square shows: its bottom's middle at At, turned Yaw.
+	UFUNCTION(Server, Reliable)
+	void ServerPutDown(FVector_NetQuantize10 At, float Yaw);
 	UFUNCTION(Server, Reliable)
 	void ServerFit(UDITeardownComponent* T);
 	UFUNCTION(Server, Reliable)
@@ -184,6 +211,9 @@ private:
 	void ServerUnhook(UDITeardownComponent* FitTo);
 	UFUNCTION(Server, Reliable)
 	void ServerApplyJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, uint8 Act, int32 InColour, FName InFinish, float Quality, float Runs);
+	UFUNCTION(Server, Reliable)
+	void ServerWork(UDITeardownComponent* T, FName Part, ADILoosePart* L, uint8 Act, int32 InColour, FName InFinish, float Quality, float Runs,
+		const TArray<uint16>& Idx, const TArray<uint8>& Amt);
 	UFUNCTION(Server, Reliable)
 	void ServerSetFiring(uint8 F);
 	UFUNCTION(Server, Reliable)

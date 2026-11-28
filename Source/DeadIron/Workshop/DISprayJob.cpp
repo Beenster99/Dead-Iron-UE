@@ -7,6 +7,7 @@
 #include "Materials/MaterialInterface.h"
 #include "TextureResource.h"
 #include "Workshop/DIPartShapes.h"
+#include "Workshop/DIWorkMaps.h"
 
 namespace DISprayJobDetail
 {
@@ -140,24 +141,22 @@ bool FDISprayJob::Begin(UWorld* World, UStaticMeshComponent* C, FName InKind, FN
 	Ignored.Reset();
 	for (const AActor* A : Ignore) Ignored.Add(A);
 	Shown = C;
-	// Its paintable surface (the mesh's own frame, cm), sampled coarser for a big part.
+	// Its paintable surface (the mesh's own frame, cm): its work map's points (the same on every machine,
+	// so what's laid here lands on the host's map point for point), and finer for the cubes it passes.
+	const DeadIronWorkshop::WorkMap* Blank = FDIWorkMaps::Blank(InKind, InPart);
+	if (!Blank) return false;
 	std::vector<V3> Pos;
 	Pos.reserve(size_t(S->PaintPos.Num()));
 	for (const FVector& P : S->PaintPos) Pos.push_back(ToV3(P));
 	std::vector<uint32_t> Idx;
 	Idx.reserve(size_t(S->PaintTris.Num()));
 	for (int32 I : S->PaintTris) Idx.push_back(uint32_t(I));
-	std::vector<V3> Points, Normals, Fine;
-	double Spacing = Spray::Cell;
-	for (int32 Attempt = 0; Attempt < 5; ++Attempt)
-	{
-		Points.clear();
-		Normals.clear();
-		SampleTriangles(Pos, Idx, Spacing, Points, &Normals);
-		if (int32(Points.size()) <= Spray::MaxPoints) break;
-		Spacing *= 1.5;
-	}
-	SampleTriangles(Pos, Idx, Spray::Voxel * 0.6 * FMath::Max(1.0, Spacing / Spray::Cell), Fine, nullptr);
+	const std::vector<V3>& Points = Blank->Points;
+	const std::vector<V3>& Normals = Blank->Normals;
+	std::vector<V3> Fine;
+	SampleTriangles(Pos, Idx, Spray::Voxel * 0.6 * FMath::Max(1.0, Blank->Spacing / Spray::Cell), Fine, nullptr);
+	Sent.assign(Points.size(), 0);
+	MapCount = int32(Points.size());
 	// Nothing else in the world in the jet's way (the floor, a stand, the trestle), as Torque Shed's trace.
 	TWeakObjectPtr<UStaticMeshComponent> WeakC = C;
 	TWeakObjectPtr<UWorld> WeakW = World;
@@ -251,6 +250,35 @@ void FDISprayJob::Step(float Dt, const FVector& Eye, const FVector& Dir, bool bF
 	SinceUpload += Dt;
 	if (Cov.DirtyHi >= Cov.DirtyLo && SinceUpload >= 1.0 / 30.0) Upload(false);
 	ApplyParams();
+}
+
+bool FDISprayJob::TakeWork(TArray<uint16>& OutIdx, TArray<uint8>& OutAmt, int32 Max)
+{
+	OutIdx.Reset();
+	OutAmt.Reset();
+	if (!bLive || MapCount <= 0) return false;
+	// How far each of the map's points got (its best face, for a sheet open both sides).
+	std::vector<uint8_t> Now(size_t(MapCount), 0);
+	const std::vector<int>& Src = Cov.SourceOf();
+	for (size_t I = 0; I < Src.size(); ++I)
+	{
+		const int S = Src[I];
+		if (S < 0 || S >= MapCount) continue;
+		const uint8_t A = uint8_t(FMath::Clamp(FMath::RoundToInt(Cov.CoverAt(I) * 255.f), 0, 255));
+		Now[size_t(S)] = FMath::Max(Now[size_t(S)], A);
+	}
+	// What's gone on since it was last sent (a few levels' worth, or the last of it to full).
+	for (int32 I = 0; I < MapCount && OutIdx.Num() < Max; ++I)
+	{
+		const uint8_t A = Now[size_t(I)], W = Sent[size_t(I)];
+		if (A > W && (A - W >= 12 || A == 255))
+		{
+			OutIdx.Add(uint16(I));
+			OutAmt.Add(A);
+			Sent[size_t(I)] = A;
+		}
+	}
+	return OutIdx.Num() > 0;
 }
 
 bool FDISprayJob::Hit(FVector& OutAt) const

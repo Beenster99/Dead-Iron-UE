@@ -70,6 +70,7 @@ bool Coverage::Setup(const std::vector<V3>& InPoints, const std::vector<V3>& InN
 {
 	Points.clear();
 	Normals.clear();
+	Source.clear();
 	if (InPoints.empty() || InPoints.size() != InNormals.size()) return false;
 	// Thinned evenly if there are too many (Torque Shed samples coarser instead; the caller does that
 	// too, this is the backstop).
@@ -78,6 +79,7 @@ bool Coverage::Setup(const std::vector<V3>& InPoints, const std::vector<V3>& InN
 	{
 		Points.push_back(InPoints[I]);
 		Normals.push_back(InNormals[I]);
+		Source.push_back(int(I));
 	}
 	PointSpacing = Cell * std::sqrt(double(Step));
 	// The mask round it: a big part gets bigger cubes, so it still fits.
@@ -115,6 +117,7 @@ bool Coverage::Setup(const std::vector<V3>& InPoints, const std::vector<V3>& InN
 	// Which of it a spray could get to, and which way each bit faces out: a thin sheet open both sides
 	// is two points, one for each side; faces shut inside the part are left out.
 	std::vector<V3> OutP, OutN;
+	std::vector<int> OutS;
 	for (size_t I = 0; I < Points.size(); ++I)
 	{
 		const V3 N = Normals[I].Normalized();
@@ -125,15 +128,18 @@ bool Coverage::Setup(const std::vector<V3>& InPoints, const std::vector<V3>& InN
 		{
 			OutP.push_back(Points[I]);
 			OutN.push_back(N);
+			OutS.push_back(Source[I]);
 		}
 		if (bBack)
 		{
 			OutP.push_back(Points[I]);
 			OutN.push_back(-N);
+			OutS.push_back(Source[I]);
 		}
 	}
 	Points = std::move(OutP);
 	Normals = std::move(OutN);
+	Source = std::move(OutS);
 	if (Points.empty()) return false;
 	Vox.resize(Points.size());
 	for (size_t I = 0; I < Points.size(); ++I) Vox[I] = IndexOf(Points[I]);

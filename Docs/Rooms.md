@@ -23,6 +23,7 @@ frame's columns and the tool chest (agreed with the shed thread); a clear way is
 |---|---|
 | `Data/Shed/Models/room_blast_fittings.glb`, `room_paint_fittings.glb` | The wire across each room on its eye plates and turnbuckle, eight S-hooks on it 50 cm apart, a timber rail of seven hooks on the back wall, steel door frames and sill, the sign over each door; the blast room's floor grating and dust extractor grille, the paint room's ceiling strip lights |
 | `Data/Shed/Models/blast_pot.glb`, `paint_extractor.glb` | The blast pot by the blast room's door with its hose on the wall; the paint room's filter wall and fan housing |
+| `Tools/map/make_sites.py` `yard()` | On the estate the rooms' side and back walls are obstacle circles for the trucks (`obstacles_sites.json`) and their floors are kept clear of plants, like the barn's walls |
 | `Data/Rooms/layout_rooms.json` | What `Tools/shed/make_layout.py` adds to each shed: the rooms' walls, floor and roof as shell blocks (skinned like the barn: box-profile sheeting outside the blast room, a light `booth_wall` in the paint room), the barn's back wall in five pieces round the doors (on the Yard map its level builder's one block is taken out), the fittings, a marker in each room, two lights in each, the clear ways |
 | `Data/Rooms/rooms.json` | Each room as the game reads it: its inside, its doorway and its hooks, in its marker's frame |
 
@@ -110,8 +111,9 @@ Two draw calls a jet and one a room's haze; the pools are fixed, the particles a
   how parts hang; the air filling and clearing; the rooms' rules for jobs, and that a booth coat comes
   out better; the jets (grit meets the panel and comes off as dust, never through it, caps held, it all
   settles, paint sticks with a little mist, it fades at its reach, the same seed throws the same jet).
-- `Tools/rooms_test.ps1` on the PC (`-DIRoomsTest`, `Rooms/DIRoomsTest.h`): on the Yard, takes a rusty
-  panel off the truck, hangs it on the blast room's wire, blasts it all over to bare metal at the sweet
+- `Tools/rooms_test.ps1` on the PC (`-DIRoomsTest`, `Rooms/DIRoomsTest.h`): on the Yard (an editor test map;
+  the same shed as the estate's), orders a Ranger at the noticeboard (no truck stands in a lonely shed),
+  takes a rusty panel off her, hangs it on the blast room's wire, blasts it all over to bare metal at the sweet
   spot turning it on its hook (the workshop's real spray job), checks the jet was drawn, the dust rose
   and the frame rate held, moves it to the paint room, is refused grit there, primes and paints it,
   each a booth's job. Ends `ROOMS TEST: PASS` / `FAILED`; screenshots `rooms_blast.png`,
