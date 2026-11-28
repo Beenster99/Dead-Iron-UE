@@ -54,3 +54,22 @@ powershell -ExecutionPolicy Bypass -File Tools\spawn_test.ps1 -Editor "G:\Epic G
 ```
 
 It runs once per built map (Yard, and the Estate when built) and ends `SPAWN TEST: PASS` or `FAILED`.
+
+## The start-and-drive check
+
+`-DIStartTest` (`Game/DIStartTest.*`, `Tools/start_test.ps1`): what a new player does, with the real key
+events of their own bindings. From the title it presses Start Solo, takes the truck by the start
+(`ADIStartTest::OrderTruck`: the shed's noticeboard once that is in), checks she is found healthy (the
+default of Settings > Gameplay > How she's found), then on foot puts the trolley jack under her left
+sill and pumps her up and lets her down (the jack in hand on screen, its model under her clear of the
+tyres), stands at her door, checks the prompt says how to get in, presses Board, checks the cab's hint
+says to turn the master switch on, presses Master, holds Starter until she runs, lets the handbrake off,
+puts her in first and holds the throttle until she has gone 8 m. Each step logs `DI TEST PASS start:...`
+with what the on-screen hints said; `DI TEST PASS start` when all pass. `Tools/release/package.ps1`
+runs it on the Yard after packaging, and a release fails without it (0.2.0 shipped a truck nobody could
+start: every game dealt a hidden fault, and nothing on screen said so).
+
+```
+powershell -ExecutionPolicy Bypass -File Tools\start_test.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-<version>\Windows\DeadIronUE-<version>.exe"
+powershell -ExecutionPolicy Bypass -File Tools\start_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+```

@@ -123,6 +123,8 @@ water read its `/Game/Weather/MPC_Weather`.)
 | --- | --- | --- |
 | `T_<i>_<j>.glb` (400) | the field in 500 m tiles, every 2 m point, split as the contract says, 3 m skirts; layer weights in COLOR_0 (grass, heather, peat, forest floor), TEXCOORD_1 (gravel, rock), TEXCOORD_2 (tarmac, stones) | Nanite, its fallback kept whole so the collision is the survey itself; streamed by World Partition, drawn beyond the streaming range by an instancing HLOD (the same meshes, no collision); tagged `DIEstateGround` |
 | `Far_<NW,NE,SW,SE>.glb` | the hills out to 25 km (Arran, Gigha, Kintyre) at 50 m, a hole for the field, its inner edge 0.5 m under the field's edge | Nanite, no collision, always loaded |
+| `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey within 10 m, sunk 0.3 m, so it never shows through a loaded tile (0.2.0 showed sky through the hills, and trees standing on nothing, where tiles weren't streamed in) | M_EstateFar, Nanite, no collision, always loaded |
+| `Weights_A.png`, `Weights_B.png` | the eight layer weights over the field (A: layers 0-3, B: 4-7, RGBA, 4096 px, row 0 north) | `T_EstateWeights_A/B`, linear BC7; the ground material reads its weights from these by world position (0.2.0's tiles lost their vertex colours on import and drew no layers) |
 | `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets | Nanite, collision |
 | `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
 
@@ -133,7 +135,7 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 `ue_build_estate.py` makes:
 
 - `M_EstateGround`: the eight scanned layers (`Tools/map/textures.json`, a Megascans surface from Fab
-  first where the project has it) blended by the vertex weights, on screen every frame, and also
+  first where the project has it) blended by the weight pictures (by world position; the tiles' vertex weights only without them), on screen every frame, and also
   written into `RVT_EstateGround`, a runtime virtual texture over the field, for the rut patch's
   `MF_GroundSurface`. (0.1.0 drew the screen from that texture, and on Si-Beast under UE 5.8 the ground
   near the camera came out black, so the screen no longer depends on it. 0.2.0 then drew it a flat

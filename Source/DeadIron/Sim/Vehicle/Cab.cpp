@@ -1,0 +1,69 @@
+// Docs/CabView.md. A kind's driving seat (Cab.h).
+#include "Vehicle/Cab.h"
+
+#include "Vehicle/SimJson.h"
+
+namespace DeadIronSim
+{
+namespace
+{
+V3 Vec(const Json* J, const V3& Fallback = V3())
+{
+	if (!J || !J->IsArray() || J->Size() < 3) return Fallback;
+	return V3(J->At(0), J->At(1), J->At(2));
+}
+} // namespace
+
+bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out)
+{
+	if (!File.IsObject()) return false;
+	for (const auto& [Kind, K] : File.O)
+	{
+		if (!K.IsObject() || !K.Get("eye")) continue; // (the note)
+		CabSeat S;
+		S.Eye = Vec(K.Get("eye"));
+		S.PassengerEye = Vec(K.Get("passengerEye"), V3(-S.Eye.x, S.Eye.y, S.Eye.z));
+		if (const Json* C = K.Get("controls"); C && C->IsArray())
+			for (const Json& E : C->A)
+			{
+				CabControl Ctl;
+				Ctl.Id = E.Str("id");
+				Ctl.Label = E.Str("label");
+				Ctl.At = Vec(E.Get("at"));
+				Ctl.Reach = E.Num("reach", Ctl.Reach);
+				if (!Ctl.Id.empty()) S.Controls.push_back(Ctl);
+			}
+		Out[Kind] = S;
+	}
+	return !Out.empty();
+}
+
+bool ReadCabsFile(const std::string& Path, std::map<std::string, CabSeat>& Out, std::string* Error)
+{
+	Json J;
+	if (!Json::ParseFile(Path, J, Error)) return false;
+	return ReadCabs(J, Out);
+}
+
+const CabControl* PickCabControl(const CabSeat& Seat, const V3& From, const V3& Dir, double MaxDist)
+{
+	const CabControl* Best = nullptr;
+	double BestOff = 0.0;
+	for (const CabControl& C : Seat.Controls)
+	{
+		const V3 To = C.At - From;
+		const double Along = To.Dot(Dir);
+		if (Along <= 0.0 || Along > MaxDist) continue;
+		// How far the ray passes from it, as a share of its reach (a big lever's knob and a small
+		// switch are each taken by a look at them, the nearer miss winning).
+		const double Off = (To - Dir * Along).Length() / C.Reach;
+		if (Off > 1.0) continue;
+		if (!Best || Off < BestOff)
+		{
+			Best = &C;
+			BestOff = Off;
+		}
+	}
+	return Best;
+}
+} // namespace DeadIronSim

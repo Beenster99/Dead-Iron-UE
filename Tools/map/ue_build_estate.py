@@ -291,6 +291,41 @@ def fetch_missing(spec, root):
         warn("textures not fetched (%s): run python Tools/map/fetch_textures.py" % e)
 
 
+def import_weights(man):
+    """(Weights_A, Weights_B, the field's corner and size in cm) from make_terrain.py's pictures, or None
+    (an older terrain.json: the weights come from the tiles' vertex colours and UV channels)."""
+    info = man.get("weights")
+    if not info:
+        warn("terrain.json has no weight pictures (make_terrain.py before PR 'estate ground weights'): "
+             "the ground reads the tiles' vertex colours")
+        return None
+    out = []
+    for f in info["files"]:
+        name = "T_Estate" + os.path.splitext(f)[0]
+        path = DEST + "/" + name
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", os.path.join(terrain_dir(), f))
+        t.set_editor_property("destination_path", DEST)
+        t.set_editor_property("destination_name", name)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", False)
+        asset_tools.import_asset_tasks([t])
+        tex = unreal.load_asset(path)
+        if not isinstance(tex, unreal.Texture2D):
+            warn("couldn't import the ground weights %s" % f)
+            return None
+        try_set(tex, "srgb", False)
+        try_set(tex, "compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+        try_set(tex, "address_x", unreal.TextureAddress.TA_CLAMP)
+        try_set(tex, "address_y", unreal.TextureAddress.TA_CLAMP)
+        try_set(tex, "lod_group", unreal.TextureGroup.TEXTUREGROUP_TERRAIN_WEIGHTMAP)
+        eal.save_loaded_asset(tex)
+        out.append(tex)
+    log("ground weights: %s from the pictures (%d cm over the field)" % (", ".join(t.get_name() for t in out), info["size"]))
+    return out[0], out[1], info
+
+
 def import_textures():
     """{role: {"color", "normal", "rough", "ao": Texture2D}} and the roles' spec (Tools/map/textures.json)."""
     spec = json.load(open(os.path.join(project(), "Tools", "map", "textures.json")))["roles"]
@@ -553,7 +588,7 @@ def surface_function(rvt, kind):
     return mf
 
 
-def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
+def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None):
     m = fresh("M_EstateGround", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
@@ -567,6 +602,27 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
     g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
     g.link(vc, vc4, "B", "A")
     w = [(vc4, ""), (uv1, ""), (uv2, "")]
+    if weights:
+        # The weights from the two pictures over the field, by world position (0.2.0's ground drew no layers:
+        # the tiles' vertex colours and UV channels didn't survive UE 5.8's import).
+        wa, wb, info = weights
+        uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(),
+                  g.node(unreal.MaterialExpressionConstant2Vector, r=float(info["x0"]), g=float(info["z0"])))
+        uv = g.op(unreal.MaterialExpressionDivide, uv, const_b=float(info["size"]))
+
+        def rgba(t):
+            s = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=t,
+                       sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                       sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+            g.link(uv, s, "UVs")
+            four = g.node(unreal.MaterialExpressionAppendVector)
+            g.link(s, four, "A")
+            g.link(s, four, "B", "A")
+            return four
+        a4, b4 = rgba(wa), rgba(wb)
+        b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
+        g.link(b4, b_hi)
+        w = [(a4, ""), (b4, ""), (b_hi, "")]
     colour = blend(g, layers, 0, w)
     normal_ts = blend(g, layers, 1, w)
     rough = blend(g, layers, 2, w)
@@ -872,7 +928,7 @@ def sky(mpc_present):
     fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Height fog", folder="Lighting")
     fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
     for k, v in (("fog_density", 0.002), ("fog_height_falloff", 0.12), ("enable_volumetric_fog", True),
-                 ("volumetric_fog_scattering_distribution", 0.7), ("volumetric_fog_extinction_scale", 0.6),
+                 ("volumetric_fog_scattering_distribution", 0.2), ("volumetric_fog_extinction_scale", 0.6),
                  ("volumetric_fog_distance", 8000.0), ("start_distance", 2000.0),
                  ("fog_inscattering_luminance", unreal.LinearColor(0.45, 0.47, 0.5, 1.0))):
         try_set(fc, k, v)
@@ -1002,10 +1058,11 @@ def build():
     frame = find_frame(tiles[first], os.path.join(terrain_dir(), first + ".glb"))
 
     tex, spec = import_textures()
+    weights = import_weights(man)
     mpc, mpc_names = weather_mpc()
     rvt, kind = ground_rvt()
     surface = surface_function(rvt, kind)
-    ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names)
+    ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights)
     farm = far_material(tex, spec)
     stone = stone_material(tex)
     waters = water_material(mpc, mpc_names)

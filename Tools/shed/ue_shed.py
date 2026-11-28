@@ -880,7 +880,7 @@ def dress(name, shed, ready, frame, skins):
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
         try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l.get("lumens", 2600.0)))
+        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # a twin 5 ft LED batten (2600 left 0.2.0's shed dim)
         try_set(lc, "attenuation_radius", 1100.0)
         try_set(lc, "outer_cone_angle", 70.0)
         try_set(lc, "inner_cone_angle", 35.0)

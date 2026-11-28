@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "UI/DIPrompts.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -173,11 +174,21 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		if (T && PumpRate != 0.f && HostNearTruck(T, NAME_None))
 		{
 			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime);
+			// At the jack: a stroke of its handle going up (her weight groaning onto it now and then), the
+			// release valve's hiss coming down (Tools/workshop/make_jack_sounds.py).
+			FVector At = GetOwner()->GetActorLocation(), Along;
+			if (T->JackPlaceAt(PumpWheel, At, Along)) At.Z -= 30.0;
 			PumpClock += DeltaTime;
-			if (PumpClock > 0.7f)
+			if (PumpRate > 0.f && PumpClock > 0.7f)
 			{
 				PumpClock = 0.f;
-				HostSound(ESound::Pump, GetOwner()->GetActorLocation());
+				HostSound(ESound::JackStroke, At);
+				if (++JackStrokes % 4 == 2 && T->JackLift(PumpWheel) > 0.03f) HostSound(ESound::JackCreak, At);
+			}
+			else if (PumpRate < 0.f && PumpClock > 1.2f)
+			{
+				PumpClock = 0.f;
+				if (T->JackLift(PumpWheel) > 0.f) HostSound(ESound::JackLower, At);
 			}
 		}
 		// What they held is gone (fitted by someone else, or destroyed).
@@ -483,23 +494,25 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 
 void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 {
-	// The wheel end nearest where you point, on a truck near enough.
+	// The jacking point nearest where you point (an axle end, an axle's middle, a sill), on a truck near enough.
 	UDITeardownComponent* Best = nullptr;
 	int32 BestW = -1;
-	double BestOff = 90.0;
+	double BestOff = 70.0;
+	bool bTruckNear = false;
 	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		{
 			UDITeardownComponent* T = WT.Get();
 			const ADITruck* Tr = T ? T->Truck() : nullptr;
 			if (!Tr || !Tr->Sim()) continue;
-			const auto& Mounts = Tr->Sim()->Kit().Mounts;
-			for (int32 i = 0; i < int32(Mounts.size()); i++)
+			if (FVector::Dist(Tr->GetActorLocation(), Aim.Eye) < 800.0) bTruckNear = true;
+			for (int32 i = 0; i < T->JackPlaceCount(); i++)
 			{
-				const FVector At = Tr->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Mounts[size_t(i)].P));
-				double Along = 0;
-				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Along);
-				if (Along > 0 && Along < Reach + 60.0 && Off < BestOff)
+				FVector At, Along;
+				if (!T->JackPlaceAt(i, At, Along)) continue;
+				double Ahead = 0;
+				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff)
 				{
 					BestOff = Off;
 					Best = T;
@@ -511,19 +524,22 @@ void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 	if (Best)
 	{
 		const float Lift = Best->JackLift(BestW);
+		const FString Where = Best->JackPlaceName(BestW);
 		if (Lift < 0.f)
 		{
-			Prompt = FString::Printf(TEXT("Wheel %d: E to set the jack under her axle end"), BestW + 1);
+			Prompt = FString::Printf(TEXT("Under %s   E: set the jack there"), *Where);
 			if (bE) ServerJack(Best, BestW, true);
 		}
 		else
 		{
-			Prompt = FString::Printf(TEXT("Wheel %d: jack up %.0f cm   Left mouse: pump it up   Right mouse: let it down%s"), BestW + 1, Lift * 100.f,
+			Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
 				Lift <= 0.01f ? TEXT("   E: take it away") : TEXT(""));
 			if (bE && Lift <= 0.01f) ServerJack(Best, BestW, false);
 			Rate = bUp ? 1.f : (bDown ? -1.f : 0.f);
 		}
 	}
+	else if (bTruckNear)
+		Prompt = TEXT("The jack: look under her at an axle end (inside a wheel), an axle's middle or a sill, behind a front wheel or ahead of a back one");
 	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != Best || PumpWheel != BestW)))
 	{
 		PumpSent = Rate;
@@ -721,25 +737,10 @@ void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	if (!Font) return;
 	// (The tools along the bottom are the kit's hot bar: Kit/DIKitComponent.)
-	// What you're at, under the middle.
-	TArray<FString> Lines;
-	Prompt.ParseIntoArray(Lines, TEXT("\n"));
-	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) Lines.Add(Said);
-	float Ly = Canvas->ClipY * 0.5f + 40.f;
-	for (const FString& L : Lines)
-	{
-		float W = 0, H = 0;
-		Canvas->StrLen(Font, L, W, H);
-		const float Lx = (Canvas->ClipX - W) * 0.5f;
-		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
-		Canvas->DrawText(Font, L, Lx + 1.f, Ly + 1.f);
-		Canvas->SetDrawColor(FColor::White);
-		Canvas->DrawText(Font, L, Lx, Ly);
-		Ly += H + 4.f;
-	}
+	// What you're at, and what was said back: the band just above the hot bar (UI/DIPrompts.h).
+	FDIPrompts::Add(Prompt);
+	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) FDIPrompts::Said(Said);
 }
 
 // ---- host ----
@@ -990,7 +991,12 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 	case ESound::Hook: Name = FString::Printf(TEXT("hit_D_%02d"), FMath::RandRange(0, 4)); break;
 	case ESound::BlastOn: Name = TEXT("blast_on_0"); break;
 	case ESound::BlastOff: Name = TEXT("blast_off_0"); break;
+	case ESound::JackStroke: Name = FString::Printf(TEXT("jack_stroke_%d"), FMath::RandRange(0, 3)); break;
+	case ESound::JackCreak: Name = FString::Printf(TEXT("jack_creak_%d"), FMath::RandRange(0, 1)); break;
+	case ESound::JackLower: Name = TEXT("jack_lower_0"); break;
 	}
+	// (Made before the jack had its own: the hand primer's pump, as 0.2.0 had it.)
+	if (ESound(Which) == ESound::JackStroke && !SoundOf(*Name)) Name = FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9));
 	if (USoundBase* S = SoundOf(*Name)) UGameplayStatics::PlaySoundAtLocation(this, S, At);
 }
 

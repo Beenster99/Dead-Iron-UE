@@ -10,6 +10,13 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.2.0 (build 2)". Friends need the same build to join you.
 
+## Next build (0.2.1)
+
+- **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault is one setting away (Settings > Gameplay > How she's found) ([[wont-start]]).
+- **What to do next**, on screen: at her door which key gets in, and in her seat each step to start her and drive off.
+- **Hints in one place**: every prompt and hint sits on a dark band just above the hot bar ([[on-screen]]).
+- **The jack**: ten jacking points (axle ends, axle middles, sills), its real model under her and in your hand, clear of the tyres, and its own sounds ([[teardown]]).
+
 ## 0.2.0, 28 November 2026
 
 - **After a ford**: crack the injectors and turn her over to clear a drowned engine, drain the water from the fuel filter's bowl, and dry a damp starter with water dispersant ([[after-a-ford]]).

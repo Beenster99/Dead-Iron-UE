@@ -144,7 +144,8 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Stream.Initialize(Seed);
 	FParse::Value(FCommandLine::Get(), TEXT("DIFault="), NextCondition);
 	// [front end] Settings > Gameplay > How she's found (the host's; test runs keep their own).
-	if (NextCondition.IsEmpty() && FDISettings::AppliesThisRun()) NextCondition = FDISettings::Get().StartFault;
+	// (A test run keeps the game's own default, as a new player has it: "healthy". The fix test deals its own.)
+	if (NextCondition.IsEmpty()) NextCondition = FDISettings::AppliesThisRun() ? FDISettings::Get().StartFault : FDISettings().StartFault;
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
 	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out

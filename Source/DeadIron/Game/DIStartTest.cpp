@@ -1,0 +1,490 @@
+#include "Game/DIStartTest.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputKeyEventArgs.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Net/DISession.h"
+#include "Shed/DIShedSubsystem.h"
+#include "UI/DIPrompts.h"
+#include "Vehicle/DITruck.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Workshop/DITeardownComponent.h"
+
+ADIStartTest::ADIStartTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	bReplicates = false;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ADIStartTest::StartIfAsked(UWorld* World, bool bTitle)
+{
+	if (!World || !FParse::Param(FCommandLine::Get(), TEXT("DIStartTest"))) return;
+	for (TActorIterator<ADIStartTest> It(World); It; ++It) return;
+	ADIStartTest* T = World->SpawnActor<ADIStartTest>();
+	if (!T) return;
+	T->bTitle = bTitle;
+	if (!bTitle) T->Step = EStep::Arrive;
+	UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: start and drive on %s (%s)"), *World->GetMapName(), bTitle ? TEXT("from the title") : TEXT("playing"));
+}
+
+void ADIStartTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
+
+void ADIStartTest::Fail(const FString& S, const FString& Why)
+{
+	bAll = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s (on screen: %s)"), *S, *Why, *Hints());
+	Quit();
+}
+
+void ADIStartTest::Quit()
+{
+	if (bDone) return;
+	bDone = true;
+	// (Nothing left held down.)
+	if (bStarterHeld) Key(EDIKey::Starter, false);
+	if (bThrottleHeld) Key(EDIKey::Throttle, false);
+	Key(EDIKey::Work, false);
+	Key(EDIKey::AltWork, false);
+	if (bAll) Pass(TEXT("start"));
+	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED start: see the lines above"));
+	UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
+}
+
+APlayerController* ADIStartTest::PC() const { return GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr; }
+
+UDIFixComponent* ADIStartTest::Fix() const { return Her.IsValid() ? Her->FindComponentByClass<UDIFixComponent>() : nullptr; }
+
+void ADIStartTest::Go(EStep Next)
+{
+	Step = Next;
+	StepAge = 0.0;
+}
+
+void ADIStartTest::Key(EDIKey K, bool bDown)
+{
+	APlayerController* P = PC();
+	const FKey Bound = FDIKeys::Get(K, 0);
+	if (!P || !Bound.IsValid()) return;
+	// As the keyboard sends it: the player input sees it, and the mapped actions with it.
+	P->InputKey(FInputKeyEventArgs::CreateSimulated(Bound, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
+	if (K == EDIKey::Starter) bStarterHeld = bDown;
+	if (K == EDIKey::Throttle) bThrottleHeld = bDown;
+}
+
+void ADIStartTest::Tap(EDIKey K)
+{
+	Key(K, true);
+	Taps.Add(TPair<EDIKey, int32>(K, 4));
+}
+
+FString ADIStartTest::Hints() const
+{
+	return FString::Join(FDIPrompts::LastDrawn(), TEXT(" | "));
+}
+
+bool ADIStartTest::HintSays(const FString& Part) const
+{
+	for (const FString& L : FDIPrompts::LastDrawn())
+		if (L.Contains(Part)) return true;
+	return false;
+}
+
+ADITruck* ADIStartTest::OrderTruck(APawn* Me)
+{
+	// The shed's noticeboard orders her, as a player does (once; then she's the nearest truck).
+	if (!bOrdered && UDIShedSubsystem::HasBoard(GetWorld()))
+	{
+		bOrdered = true;
+		FString Why;
+		if (ADITruck* T = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return T;
+		UE_LOG(LogDeadIron, Warning, TEXT("start: the noticeboard couldn't order the Ranger: %s"), *Why);
+	}
+	ADITruck* Best = nullptr;
+	double BestD = FMath::Square(10000.0);
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+	{
+		if (It->IsTrailer()) continue;
+		const double D = FVector::DistSquared(It->GetActorLocation(), Me->GetActorLocation());
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = *It;
+		}
+	}
+	return Best;
+}
+
+UDITeardownComponent* ADIStartTest::Teardown() const { return Her.IsValid() ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr; }
+
+bool ADIStartTest::StandAndLook(APawn* Me, const FVector& Look, const FVector& From)
+{
+	FVector At = From;
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStartTestStand), false);
+	Q.AddIgnoredActor(Me);
+	if (Her.IsValid()) Q.AddIgnoredActor(Her.Get());
+	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 95);
+	const bool bMoved = Me->TeleportTo(At, FRotator(0.f, (Look - At).Rotation().Yaw, 0.f)) || Me->TeleportTo(At, FRotator::ZeroRotator, false, true);
+	// The eyes on the point.
+	if (AController* C = Me->GetController())
+	{
+		const FVector Eye = Me->GetPawnViewLocation();
+		C->SetControlRotation((Look - Eye).Rotation());
+	}
+	return bMoved;
+}
+
+bool ADIStartTest::OnScreen(const UPrimitiveComponent* C) const
+{
+	APlayerController* P = PC();
+	if (!P || !C || !C->IsVisible()) return false;
+	// Most of it in the frame: its middle and the four corners of its bounds' middle slice.
+	int32 X = 0, Y = 0;
+	P->GetViewportSize(X, Y);
+	const FBoxSphereBounds B = C->Bounds;
+	int32 In = 0;
+	for (const FVector& O : {FVector::ZeroVector, FVector(B.BoxExtent.X, 0, 0), FVector(-B.BoxExtent.X, 0, 0), FVector(0, B.BoxExtent.Y, 0), FVector(0, -B.BoxExtent.Y, 0)})
+	{
+		FVector2D S;
+		if (P->ProjectWorldLocationToScreen(B.Origin + O * 0.7, S, false) && S.X >= 0 && S.Y >= 0 && S.X <= X && S.Y <= Y) In++;
+	}
+	return In >= 3;
+}
+
+FString ADIStartTest::TyreClash(const UStaticMeshComponent* Jack) const
+{
+	UDITeardownComponent* TD = Teardown();
+	if (!TD || !Jack) return TEXT("no jack drawn");
+	// Its box against each tyre's, a few centimetres in (a box is a little bigger than what it holds).
+	const FBox J = Jack->Bounds.GetBox().ExpandBy(-2.0);
+	for (int32 w = 0; w < 8; w++)
+		if (const UStaticMeshComponent* M = TD->MeshOf(FName(*FString::Printf(TEXT("wheel%d"), w))))
+			if (M->IsVisible() && M->Bounds.GetBox().ExpandBy(-3.0).Intersect(J)) return FString::Printf(TEXT("the jack's box runs into wheel%d's"), w);
+	return FString();
+}
+
+bool ADIStartTest::StandAtDoor(APawn* Me, ADITruck* T)
+{
+	// Her left, beside the cab (her right is her actor's +X, her nose -Y): the first spot that is at her door.
+	const FTransform Frame(FRotator(0.f, T->GetActorRotation().Yaw, 0.f), T->GetActorLocation());
+	for (float Y = -300.f; Y <= 300.f; Y += 20.f)
+		for (float X = -150.f; X >= -400.f; X -= 20.f)
+		{
+			FVector At = Frame.TransformPosition(FVector(X, Y, 0.f));
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStartTestDoor), false);
+			Q.AddIgnoredActor(T);
+			Q.AddIgnoredActor(Me);
+			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 95);
+			if (!T->NearDoor(At)) continue;
+			const FRotator Face = (T->GetActorLocation() - At).GetSafeNormal2D().Rotation();
+			const bool bMoved = Me->TeleportTo(At, Face) || Me->TeleportTo(At, Face, false, true);
+			if (AController* C = Me->GetController()) C->SetControlRotation(Face);
+			UE_LOG(LogDeadIron, Log, TEXT("start: at her door, %s (%s)"), *At.ToString(), bMoved ? TEXT("moved") : TEXT("NOT moved"));
+			return bMoved;
+		}
+	return false;
+}
+
+void ADIStartTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bDone) return;
+	Age += DeltaSeconds;
+	StepAge += DeltaSeconds;
+	for (int32 i = Taps.Num() - 1; i >= 0; i--)
+		if (--Taps[i].Value <= 0)
+		{
+			Key(Taps[i].Key, false);
+			Taps.RemoveAt(i);
+		}
+	if (Age > Timeout)
+	{
+		Fail(TEXT("start:time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), Timeout, int32(Step)));
+		return;
+	}
+	APlayerController* P = PC();
+	APawn* Me = P ? P->GetPawn() : nullptr;
+	ADITruck* T = Her.Get();
+	switch (Step)
+	{
+	case EStep::Title:
+		if (Me && !Cast<ADITruck>(Me))
+		{
+			Go(EStep::Arrive);
+			return;
+		}
+		if (bPressedPlay || Age < 3.0) return;
+		if (UDISession* S = UDISession::Get(this))
+		{
+			bPressedPlay = true;
+			S->StartMap = UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName());
+			UE_LOG(LogDeadIron, Log, TEXT("start: Start Solo from the title, on %s"), *S->StartMap);
+			S->PlaySolo();
+		}
+		else Fail(TEXT("start:play"), TEXT("no session to play with"));
+		return;
+	case EStep::Arrive:
+		if (!Me)
+		{
+			if (StepAge > 60.0) Fail(TEXT("start:play"), TEXT("no character after Start Solo"));
+			return;
+		}
+		if (StepAge < 4.0) return;   // (the world settled: the truck stood, fitted out)
+		Pass(TEXT("start:play"));
+		Go(EStep::Truck);
+		return;
+	case EStep::Truck:
+		Her = T = OrderTruck(Me);
+		if (!T)
+		{
+			if (StepAge > 15.0) Fail(TEXT("start:truck"), TEXT("no truck within 100 m of the player to drive"));
+			return;
+		}
+		if (!Fix() || StepAge < 2.0) return;
+		UE_LOG(LogDeadIron, Log, TEXT("start: %s (%s) at %s"), *T->GetName(), *T->Kind.ToString(), *T->GetActorLocation().ToString());
+		Pass(TEXT("start:truck"));
+		if (Fix()->HostFaults().Num() == 0) Pass(TEXT("start:healthy"));
+		else
+		{
+			Fail(TEXT("start:healthy"), TEXT("she was found with ") + FString::Join(Fix()->HostFaults(), TEXT(", ")));
+			return;
+		}
+		// The trolley jack first, on foot: in hand, under her sill, up and down (the person, 0.2.0).
+		if (UDIKitComponent* K = UDIKitComponent::Of(Me)) K->ServerSetTool(TEXT("jack"));
+		Go(EStep::JackHand);
+		return;
+	case EStep::JackHand:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 1.5) return;
+		const UDIKitComponent* K = UDIKitComponent::Of(Me);
+		if (K && K->InHand() == TEXT("jack") && OnScreen(K->InHandMesh()))
+			Pass(FString::Printf(TEXT("start:jack-in-hand (%s)"), K->InHandMesh()->GetStaticMesh() ? *K->InHandMesh()->GetStaticMesh()->GetName() : TEXT("no mesh")));
+		else
+		{
+			Fail(TEXT("start:jack-in-hand"), K && K->InHand() == TEXT("jack") ? TEXT("the jack in hand is off the screen") : TEXT("the jack didn't come to hand"));
+			return;
+		}
+		for (int32 i = 0; TD && i < TD->JackPlaceCount(); i++)
+			if (TD->JackPlaceName(i).Contains(TEXT("left sill, behind"))) JackPlace = i;
+		FVector At, Along;
+		if (!TD || JackPlace < 0 || !TD->JackPlaceAt(JackPlace, At, Along))
+		{
+			Fail(TEXT("start:jack-set"), TEXT("no jacking point at her left sill"));
+			return;
+		}
+		UE_LOG(LogDeadIron, Log, TEXT("start: %d jacking places on her; %s at %s"), TD->JackPlaceCount(), *TD->JackPlaceName(JackPlace), *At.ToString());
+		// Crouched by her side, 1.6 m out, looking at the point.
+		StandAndLook(Me, At, At - Along * 160.f);
+		Go(EStep::JackSet);
+		return;
+	}
+	case EStep::JackSet:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 1.0) return;
+		if (StepAge < 1.1)
+		{
+			if (!HintSays(TEXT("left sill")))
+			{
+				Fail(TEXT("start:jack-set"), TEXT("looking at her left sill with the jack, nothing says so"));
+				return;
+			}
+			Tap(EDIKey::Interact);
+			return;
+		}
+		if (TD->HasJack(JackPlace))
+		{
+			Pass(TEXT("start:jack-set (") + Hints() + TEXT(")"));
+			Key(EDIKey::Work, true);
+			DriveFrom = T->GetActorLocation();
+			Go(EStep::JackUp);
+		}
+		else if (StepAge > 4.0) Fail(TEXT("start:jack-set"), FString::Printf(TEXT("%s didn't set the jack"), *FDIKeys::Text(EDIKey::Interact)));
+		return;
+	}
+	case EStep::JackUp:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 5.0) return;
+		Key(EDIKey::Work, false);
+		const float Lift = TD->JackLift(JackPlace);
+		const UStaticMeshComponent* J = TD->JackMeshAt(JackPlace);
+		const UStaticMesh* Model = ADIKitItem::ModelOf(TEXT("jack"));
+		const FString Clash = TyreClash(J);
+		if (Lift < 0.1f) Fail(TEXT("start:jack-up"), FString::Printf(TEXT("5 s pumping lifted it %.0f cm"), Lift * 100.f));
+		else if (!Model || !J || J->GetStaticMesh() != Model) Fail(TEXT("start:jack-up"), TEXT("the jack under her is drawn as a box, not its model"));
+		else if (!Clash.IsEmpty()) Fail(TEXT("start:jack-up"), Clash);
+		else
+		{
+			Pass(FString::Printf(TEXT("start:jack-up %.0f cm, she rose %.0f cm"), Lift * 100.f, float(T->GetActorLocation().Z - DriveFrom.Z)));
+			Key(EDIKey::AltWork, true);
+			Go(EStep::JackDown);
+		}
+		return;
+	}
+	case EStep::JackDown:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (TD->JackLift(JackPlace) <= 0.005f)
+		{
+			Key(EDIKey::AltWork, false);
+			Tap(EDIKey::Interact);
+			Go(EStep::JackAway);
+		}
+		else if (StepAge > 10.0)
+		{
+			Key(EDIKey::AltWork, false);
+			Fail(TEXT("start:jack-down"), TEXT("10 s and she wasn't let down"));
+		}
+		return;
+	}
+	case EStep::JackAway:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 0.5) return;
+		if (!TD->HasJack(JackPlace))
+		{
+			Pass(TEXT("start:jack-down"));
+			if (UDIKitComponent* K = UDIKitComponent::Of(Me)) K->ServerEmptyHands();
+			if (!StandAtDoor(Me, T)) Fail(TEXT("start:door"), TEXT("couldn't stand at her driver's door"));
+			else Go(EStep::Door);
+		}
+		else if (StepAge > 3.0) Fail(TEXT("start:jack-down"), TEXT("let down, E didn't take the jack away"));
+		return;
+	}
+	case EStep::Door:
+		if (StepAge < 1.0) return;
+		if (HintSays(FDIKeys::Text(EDIKey::Board) + TEXT(": get in"))) Pass(TEXT("start:door-hint"));
+		else
+		{
+			Fail(TEXT("start:door-hint"), TEXT("at her door nothing says how to get in"));
+			return;
+		}
+		Tap(EDIKey::Board);
+		Go(EStep::Board);
+		return;
+	case EStep::Board:
+		if (Me == T)
+		{
+			Pass(TEXT("start:got-in"));
+			Go(EStep::Master);
+		}
+		else if (StepAge > 5.0) Fail(TEXT("start:got-in"), FString::Printf(TEXT("%s at her door didn't put the player in her seat"), *FDIKeys::Text(EDIKey::Board)));
+		return;
+	case EStep::Master:
+		if (StepAge < 1.0) return;
+		if (StepAge < 1.1)
+		{
+			if (HintSays(FDIKeys::Text(EDIKey::Master))) Pass(TEXT("start:hint (") + Hints() + TEXT(")"));
+			else
+			{
+				Fail(TEXT("start:hint"), TEXT("in her seat nothing says to turn the master switch on"));
+				return;
+			}
+			if (!T->ShownControls().bMaster) Tap(EDIKey::Master);
+			return;
+		}
+		if (T->ShownControls().bMaster)
+		{
+			Pass(TEXT("start:master"));
+			Go(EStep::Stop);
+		}
+		else if (StepAge > 5.0) Fail(TEXT("start:master"), FString::Printf(TEXT("%s didn't turn the master switch on"), *FDIKeys::Text(EDIKey::Master)));
+		return;
+	case EStep::Stop:
+		if (StepAge < 0.5) return;
+		if (T->ShownControls().bStop && StepAge < 0.6) Tap(EDIKey::Stop);
+		if (!T->ShownControls().bStop)
+		{
+			Key(EDIKey::Starter, true);
+			Go(EStep::Crank);
+		}
+		else if (StepAge > 4.0) Fail(TEXT("start:stop"), TEXT("the stop knob stayed out"));
+		return;
+	case EStep::Crank:
+		if (T->ShownRunning())
+		{
+			Key(EDIKey::Starter, false);
+			Pass(FString::Printf(TEXT("start:runs (%.1f s on the starter)"), StepAge));
+			Go(EStep::Settle);
+		}
+		else if (StepAge > 12.0)
+		{
+			Key(EDIKey::Starter, false);
+			Fail(TEXT("start:runs"), FString::Printf(TEXT("12 s on the starter and she never ran (cranking: %s, %.0f rpm)"), T->ShownCranking() ? TEXT("yes") : TEXT("no"), T->ShownRpm()));
+		}
+		return;
+	case EStep::Settle:
+		if (StepAge < 3.0) return;
+		if (!T->ShownRunning())
+		{
+			Fail(TEXT("start:keeps-running"), TEXT("she stalled after starting"));
+			return;
+		}
+		Pass(TEXT("start:keeps-running (") + Hints() + TEXT(")"));
+		if (T->ShownControls().bHandbrake) Tap(EDIKey::Handbrake);
+		Go(EStep::Off);
+		return;
+	case EStep::Off:
+		if (StepAge < 0.5) return;
+		if (T->ShownControls().bHandbrake)
+		{
+			if (StepAge > 3.0) Fail(TEXT("start:drove"), FString::Printf(TEXT("%s didn't let the handbrake off"), *FDIKeys::Text(EDIKey::Handbrake)));
+			return;
+		}
+		Tap(EDIKey::GearUp);
+		Go(EStep::Gear);
+		return;
+	case EStep::Gear:
+		if (StepAge < 0.5) return;
+		if (T->ShownControls().Gear < 1)
+		{
+			if (StepAge > 3.0) Fail(TEXT("start:drove"), FString::Printf(TEXT("%s didn't put her in first gear"), *FDIKeys::Text(EDIKey::GearUp)));
+			return;
+		}
+		DriveFrom = T->GetActorLocation();
+		Key(EDIKey::Throttle, true);
+		Go(EStep::Drive);
+		return;
+	case EStep::Drive:
+	{
+		const float Went = float(FVector::Dist2D(T->GetActorLocation(), DriveFrom));
+		if (Went >= DriveCm)
+		{
+			Key(EDIKey::Throttle, false);
+			Pass(FString::Printf(TEXT("start:drove %.1f m in %.1f s"), Went / 100.f, StepAge));
+			Key(EDIKey::Brake, true);
+			Go(EStep::Brake);
+		}
+		else if (StepAge > 20.0)
+		{
+			Key(EDIKey::Throttle, false);
+			Fail(TEXT("start:drove"), FString::Printf(TEXT("%s held 20 s and she went %.1f m (running: %s)"), *FDIKeys::Text(EDIKey::Throttle), Went / 100.f, T->ShownRunning() ? TEXT("yes") : TEXT("stalled")));
+		}
+		return;
+	}
+	case EStep::Brake:
+		if (StepAge < 2.0) return;
+		Key(EDIKey::Brake, false);
+		Go(EStep::Done);
+		Quit();
+		return;
+	default:
+		return;
+	}
+}

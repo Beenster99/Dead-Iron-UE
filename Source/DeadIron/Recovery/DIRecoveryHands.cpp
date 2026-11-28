@@ -1,4 +1,5 @@
 #include "Recovery/DIRecoveryHands.h"
+#include "UI/DIPrompts.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -407,13 +408,8 @@ void UDIRecoveryHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 		Canvas->SetDrawColor(C);
 		Canvas->DrawText(Font, L, X, Y);
 	};
-	// In a seat the kit's line is not drawn: the winch's own, low in the middle.
-	if (Cast<ADITruck>(P->GetPawn()) && !Prompt.IsEmpty())
-	{
-		float W = 0, H = 0;
-		Canvas->StrLen(Font, Prompt, W, H);
-		Line(Prompt, (Canvas->ClipX - W) * 0.5f, Canvas->ClipY * 0.78f, FColor::White);
-	}
+	// In a seat: the winch's line, in the band of prompts at the bottom (UI/DIPrompts.h).
+	if (Cast<ADITruck>(P->GetPawn()) && !Prompt.IsEmpty()) FDIPrompts::Add(Prompt);
 	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
 	const ADIRecoveryState* S = R ? R->State() : nullptr;
 	if (!S || S->Jobs.Num() == 0) return;
