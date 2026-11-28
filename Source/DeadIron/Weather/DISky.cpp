@@ -299,6 +299,8 @@ void ADISky::Find()
 		}
 	// (the guard puts our own cloud on before the first frame; a cloud made just now is looked at here)
 	DICloudGuard::Check(W);
+	bEngineCloud = FParse::Param(FCommandLine::Get(), TEXT("DIEngineCloud"));
+	if (!OurCloudMat) OurCloudMat = DICloudGuard::OurCloud();
 
 	if (!WeatherMpc) WeatherMpc = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Weather/MPC_Weather.MPC_Weather"));
 	// (without MPC_Sky, the assets not built yet, the clouds stay the engine's own)
@@ -653,6 +655,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 void ADISky::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	KeepCloudMaterial();
 	TickCloudsCheck();
 	TickRing();
 	TickDrift(DeltaSeconds);
@@ -666,6 +669,34 @@ void ADISky::Tick(float DeltaSeconds)
 	TickMeteors();
 }
 
+bool ADISky::KeepCloudMaterial()
+{
+	// Every frame (one property read): the cloud still there but no longer wearing our material. Seen on
+	// the PC in every co-op test map ("it wore None", host and guest alike): ours put back on it at once,
+	// the weather map's instance if it has one, before a frame is drawn without clouds. Our material is
+	// held here too, so nothing can let it go.
+	UWorld* W = GetWorld();
+	UVolumetricCloudComponent* Cloud = CloudPtr.Get();
+	if (!W || !Cloud || !SkyMpc || bEngineCloud) return false;
+	UMaterialInterface* Wears = Cast<UMaterialInterface>(ReadObjectProperty(Cloud, TEXT("Material")));
+	if (Wears && (Wears == CloudMid || Wears == OurCloudMat)) return false;
+	const UMaterial* Base = Wears ? Wears->GetMaterial() : nullptr;
+	if (Base && Base->GetName().Contains(TEXT("M_DICloud"))) return false;
+	if (!OurCloudMat) OurCloudMat = DICloudGuard::OurCloud();
+	UMaterialInterface* Own = CloudMid ? static_cast<UMaterialInterface*>(CloudMid.Get()) : OurCloudMat.Get();
+	FObjectPropertyBase* Prop = CastField<FObjectPropertyBase>(Cloud->GetClass()->FindPropertyByName(FName(TEXT("Material"))));
+	if (!Own || !Prop || !DICloudGuard::WhyNot(Own, W).IsEmpty()) return false;
+	++CloudLostCount;
+	if (CloudLostCount <= 3 || CloudLostCount % 100 == 0)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] sky: the cloud lost its material (it wore %s, cloud %s, %d times so far): %s put back"),
+			*GetNameSafe(Wears), *GetNameSafe(Cloud->GetOwner()), CloudLostCount, *GetNameSafe(Own));
+	}
+	Prop->SetObjectPropertyValue_InContainer(Cloud, Own);
+	Cloud->MarkRenderStateDirty();
+	return true;
+}
+
 void ADISky::TickCloudsCheck()
 {
 	// Once a second: whether our clouds are still drawn, and why not, logged when that changes.
@@ -675,25 +706,7 @@ void ADISky::TickCloudsCheck()
 	if (NowSec - CloudsCheckedAt < 1.0) return;
 	CloudsCheckedAt = NowSec;
 	FString Why = CloudsWhyNot();
-	// The cloud still there but no longer wearing our material (seen on the estate: "wears None" mid-run):
-	// ours put back on it, the weather map's instance if it has one.
-	if (UVolumetricCloudComponent* Cloud = CloudPtr.Get(); Cloud && SkyMpc && !FParse::Param(FCommandLine::Get(), TEXT("DIEngineCloud")))
-	{
-		UMaterialInterface* Wears = Cast<UMaterialInterface>(ReadObjectProperty(Cloud, TEXT("Material")));
-		const UMaterial* Base = Wears ? Wears->GetMaterial() : nullptr;
-		if (!(Base && Base->GetName().Contains(TEXT("M_DICloud"))))
-		{
-			UMaterialInterface* Own = CloudMid ? static_cast<UMaterialInterface*>(CloudMid.Get()) : DICloudGuard::OurCloud();
-			FObjectPropertyBase* Prop = CastField<FObjectPropertyBase>(Cloud->GetClass()->FindPropertyByName(FName(TEXT("Material"))));
-			if (Own && Prop && DICloudGuard::WhyNot(Own, W).IsEmpty())
-			{
-				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] sky: the cloud lost its material (it wore %s): %s put back"), *GetNameSafe(Wears), *GetNameSafe(Own));
-				Prop->SetObjectPropertyValue_InContainer(Cloud, Own);
-				Cloud->MarkRenderStateDirty();
-				Why = CloudsWhyNot();
-			}
-		}
-	}
+	if (KeepCloudMaterial()) Why = CloudsWhyNot();
 	if (!Why.IsEmpty() && (!CloudPtr.IsValid() || !SkyMpc))
 	{
 		CloudPtr.Reset();
