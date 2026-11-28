@@ -25,13 +25,14 @@
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
+#include "ribbon_water.h"
 
 using namespace DeadIronSim;
 
 namespace
 {
 const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
-const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts"};
+const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond"};
 
 // How close she must stay to Dead Iron's own truck (the worst over the whole trace).
 struct Tolerance
@@ -142,6 +143,19 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	// Driven with Dead Iron's dig map (CONFIG.dig as it was, the Ground thread's FDigMap defaults), fresh from tick 0.
 	std::unique_ptr<FDigMap> DigMap;
 	if (Tr.Bool("dig")) DigMap = std::make_unique<FDigMap>();
+	// (A wading trace: the proving ground's water as Dead Iron had it, and what she had off her as she
+	// came, which says whether her snorkel is on.)
+	std::unique_ptr<RibbonWater> Water;
+	const std::string WaterName = Tr.Str("water");
+	if (!WaterName.empty())
+	{
+		Json Wj;
+		Water = std::make_unique<RibbonWater>();
+		SIMTEST_CHECK(Json::ParseFile("SimTest/Vehicle/data/" + WaterName + ".json", Wj, &Err) && Water->Load(Wj, Ground), (Name + ": its water loads " + Err).c_str());
+		t.Gone.clear();
+		if (const Json* Gn = Tr.Get("initial")->Get("gone"))
+			for (const Json& G0 : Gn->A) t.Gone.push_back(G0.S);
+	}
 
 	// She is made as Dead Iron makes her.
 	const Json& In = *Tr.Get("initial");
@@ -173,7 +187,8 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	for (const Json& S : Samples.A) LastTick = std::max(LastTick, int(S.Num("tick")));
 
 	Tolerance Tol;
-	Worst Pos, Vel, Rot, Rpm, Omega, Length, Load, Sink, Temp, Running;
+	Worst Pos, Vel, Rot, Rpm, Omega, Length, Load, Sink, Temp, Running, Wading, Drowned;
+	double MostWading = 0;
 	size_t NextControl = 0, NextSample = 1;
 	std::vector<std::pair<int, uint32_t>> Heard;
 	for (int Tick = 0; Tick < LastTick; Tick++)
@@ -184,7 +199,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			ApplyControl(t, C.Str("control"), *C.Get("value"));
 		}
 		t.Events = 0;
-		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground, DigMap.get());
+		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground, DigMap.get(), nullptr, nullptr, nullptr, Water.get());
 		if (t.Events) Heard.push_back({Tick, t.Events});
 		if (NextSample < Samples.A.size() && int(Samples.A[NextSample].Num("tick")) == Tick + 1)
 		{
@@ -198,6 +213,12 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			Rpm.Take(std::fabs(t.Engine.Rpm - Eg.Num("rpm")), At);
 			Running.Take(t.Engine.Running != Eg.Bool("running") ? 1 : 0, At);
 			Temp.Take(std::fabs(t.Systems.Temp - S.Get("systems")->Num("temp")), At);
+			if (Water)
+			{
+				Wading.Take(std::fabs(t.Wading - S.Num("wading")), At);
+				Drowned.Take(std::fabs(t.FaultIn("engine", "water") - S.Num("drowned")), At);
+				MostWading = std::max(MostWading, S.Num("wading"));
+			}
 			const Json& Ws = *S.Get("wheels");
 			for (size_t i = 0; i < t.Wheels.size() && i < Ws.A.size(); i++)
 			{
@@ -238,6 +259,12 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	for (size_t i = 0; SameEvents && i < Want.size(); i++) SameEvents = Want[i] == Heard[i];
 	if (!SameEvents) std::printf("       events: Dead Iron %zu, here %zu\n", Want.size(), Heard.size());
 	SIMTEST_CHECK(SameEvents, (P + "the same events at the same ticks").c_str());
+	if (Water)
+	{
+		std::printf("       wading: worst %.2e m @%d (deepest %.3f m), drowned %.2e @%d\n", Wading.V, Wading.Tick, MostWading, Drowned.V, Drowned.Tick);
+		SIMTEST_CHECK(Wading.V <= 1e-4, (P + "her intake under the water as Dead Iron's").c_str());
+		SIMTEST_CHECK(Drowned.V <= 1e-4, (P + "the water in her cylinders as Dead Iron's").c_str());
+	}
 	if (DigMap) SIMTEST_CHECK(DigMap->Size() > 0 && DigMap->OpsIssued > 100, (P + "her wheels pressed ruts into the dig map").c_str());
 	return true;
 }
@@ -282,6 +309,26 @@ int main(int argc, char** argv)
 		SIMTEST_CHECK(Probes.Size() == 400 && EH < 1e-12, "heights the same at 400 points");
 		SIMTEST_CHECK(ES < 1e-12, "softness the same");
 		SIMTEST_CHECK(ESurf == 0, "surfaces the same");
+	}
+
+	SIMTEST_SECTION("The wading traces' water reads as Dead Iron's waterAt");
+	{
+		Json Wj;
+		RibbonWater Wt;
+		const bool Ok = Json::ParseFile("SimTest/Vehicle/data/wading_water.json", Wj, &Err) && Wt.Load(Wj, Ground);
+		double E = 0;
+		int Wrong = 0, Wet = 0;
+		for (const Json& P : Wj.Get("probes")->A)
+		{
+			WaterHere H;
+			const bool Is = Wt.At(P.At(0), P.At(1), H);
+			Wrong += Is != (P.At(2) > 0.5);
+			if (!Is || P.At(2) < 0.5) continue;
+			Wet++;
+			E = std::max({E, std::fabs(H.Surface - P.At(3)), std::fabs(H.Depth - P.At(4)), std::fabs(H.CurrentX - P.At(5)), std::fabs(H.CurrentZ - P.At(6))});
+		}
+		SIMTEST_CHECK(Ok && Wrong == 0 && Wet > 100, "wet and dry in the same places");
+		SIMTEST_CHECK(E < 1e-12, "surface, depth and current the same");
 	}
 
 	SIMTEST_SECTION("Driving traces from Dead Iron's TypeScript sim");

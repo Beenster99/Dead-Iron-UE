@@ -110,6 +110,10 @@ private:
 	TSet<FName> Missing;
 	DeadIronSim::SimWorld Tuning;
 	bool bWorldLoaded = false;
+	// Dead Iron UE's water model for every kind (Data/Sim/Vehicles/_water.json, Sim/Vehicle/Wading.h).
+	DeadIronSim::WaterTuning WaterTune;
+	bool bWaterLoaded = false;
+	bool bSaidWater = false;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<ADITruck>> Trucks;
