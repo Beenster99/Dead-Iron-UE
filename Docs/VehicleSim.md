@@ -49,12 +49,13 @@ pressure and flats; the diesel with its starter, batteries, governor, misfires, 
 the automatic clutch; gearbox and range; four-wheel drive, the six-wheeler's bogie, diff locks (front too
 on a kind that has one); brakes, handbrake (a car's part-way pull too), seized brakes; mud, grass and turf,
 sinkage and digging in; the dig map's ruts through `IDig`; her body, axle ends and tyre faces on the
-ground; posts and trees; air drag; central tyre inflation.
+ground; posts and trees; air drag; central tyre inflation; water and wading (below).
 
 Not yet: tracks (the Thane), the soft shell (`softBody.ts`: her rigid body points are used, as Dead Iron
-does while it sleeps), water and wading, trailers' drawbars, transporter decks, drive-up
+does while it sleeps), transporter decks, drive-up
 ramps, bridges, a petrol engine's ignition. The winch and planks are stepped through `Step`'s `IWinch` and
-`IBoards` (Sim/Recovery, Docs/Recovery.md). Where `stepTruck` does one of these, `Truck.cpp`
+`IBoards` (Sim/Recovery, Docs/Recovery.md). Trailers on a drawbar or a ball coupling are ported
+in `Hitch.h` (Docs/Trailer.md); Dead Iron's Sixty has no tuning here yet. Where `stepTruck` does one of these, `Truck.cpp`
 says "(Not ported: ...)" at that place.
 
 ## The tests: traces from Dead Iron
@@ -86,6 +87,60 @@ build/simtest/Vehicle/vehicle_test soft -v      # one trace, every sample
 
 To record again (after porting more of Dead Iron, or adding a drive): `Tools/vehicle_sim/README.md`.
 
+## Water
+
+A truck in water is `Step`'s last argument, an `IWater` (the water contract, `Sim/Water/Water.h`,
+Docs/Water.md: surface, depth and current at a point, floods already in). The code is
+`Sim/Vehicle/Wading.h` and `Wading.inl` (included at the end of `Truck.cpp`, so nothing that builds the
+truck sim needs another file). Two models:
+
+- **Dead Iron's** (a `TruckSim` with no `SetWater`): its W2 wading exactly. Her body is 18 points
+  (2 across, 3 along, 3 up between `water.bottom` and `water.top`); each under the surface is buoyed by
+  its share of `water.float` of her weight and dragged against the water's motion, so a current pushes
+  her. Her engine's air intake (`intake` in her JSON, from Dead Iron's `works.ts`; her snorkel's head
+  when `snorkel` is not in `Gone`) under the water or her bow wave is `TruckState::Wading`, which drowns
+  her engine (`Engine.cpp`: hydraulic lock past `drown.lockAt`, a bent rod over `drown.bendRpm`, blown
+  out with `Systems.Cracked`). Checked by four traces recorded from Dead Iron with water laid on the
+  proving ground (`Tools/vehicle_sim/record_wading.rec.ts`: a ford on lane D at 1.5 m/s, a pond on lane A;
+  `SimTest/Vehicle/ribbon_water.h` is Dead Iron's `waterAt` for them): the Ranger fording, the Scout
+  drowned at speed, the Scout with her snorkel, the Ranger in the pond. All match to about 1e-13 m.
+- **Dead Iron UE's** (`SetWater(&WaterTuning)`, `Data/Sim/Vehicles/_water.json`; the game uses it):
+  - her own body's box (per kind `bottom`/`top`), buoyant by the share of it that keeps water out
+    (`sealed`; the heavy kinds float as Dead Iron's do, the Scout and the Wayfarer more), less as her
+    cab fills (`TruckState::Flooded`, `floodRate`, `drainRate`);
+  - drag from her own frontal, side and underside areas against the water's motion (as its square),
+    so it builds with depth and speed and a current shoves her broadside far harder than nose on;
+  - her tyres: the air in them floats them, the water drags on them;
+  - wet brakes (`WheelState::BrakeWet`: a drum under water loses `brakes.fade` of its bite, dries in
+    `dryTime`, faster braking while rolling);
+  - damp electrics: water over her starter (`electrics` height per kind, 0.55 of her intake's by
+    default) is the fault `starter.damp` (a weak crank, 0.8 of it added to `starter.weak`; batteries
+    leak down), drying over `dryTime` s, faster running warm;
+  - water in her fuel: her filler (per kind, from Data/Fix/works.json) under water adds to the fault
+    `fuelFilter.water` Dead Iron already has.
+  `SafeWadeDepth(spec, snorkel)` is her safe ford at a walk (intake height times `wadeShare`, Dead Iron's
+  `access.ts`), for anything that grades fords. `SimTest/Vehicle/wading_test.cpp` checks each kind's safe
+  ford and drowning depth, a car floated off in spate (and a Ranger not), broadside against nose-on
+  current, drag building with depth, wet brakes and drying, damp electrics, water in the fuel, a drowned
+  engine put right by cracking her injectors, a bent rod when drowned at speed, and the cost (about 5 us
+  a small step in water).
+
+What the sim leaves for the water's looks (every step, both models): per wheel `WheelState::WaterDepth`
+(water over the tyre's foot) and `WaterSurface`; per truck `Wading`, `WaterLine` (how high the water
+stands up her body, m up her design frame, 0 dry), `Bow` (her bow wave) and `Flooded`. `ADITruck`
+replicates them in her snapshot (whole cm) and every machine reads them as drawn: `Wheels()[i].WaterDepth`
+(and `.Sink`, `.Soft`, `.Slip`), `WaterLine()`, `Wading()`, `BowWave()`, `Flooded()`, `IsInWater()`, and
+`DesignFrame()` (her design frame in the world: local Z up her, the water line is local Z = WaterLine() * 100).
+The host passes `UDIWaterSubsystem::WaterOf(this)` to every truck's step (null on dry levels). Her
+driver's line on screen says how far up her the water is, in red while it is at her intake.
+
+On foot: `Sim/Wade/OnFoot.h` (`Wade`, `WadePace`): pace by depth (about half at the knees), the
+current's drag on the part of them under water against their feet's grip (weight less the water's lift),
+swept off past it (where flood guidance puts it: depth times speed about 0.75 to 1.1 m^2/s), swimming
+past the chest. `Wade/UDIWadeComponent` on `ADICharacter` applies it where their movement runs (host and
+their own machine) from the same water, so nothing more is replicated: `SetWaterPace` scales their walking
+and running speeds and the push is a force on their movement.
+
 ## In Unreal: `Source/DeadIron/Vehicle/`
 
 | File | What it is |
@@ -93,7 +148,7 @@ To record again (after porting more of Dead Iron, or adding a drive): `Tools/veh
 | `DITruckFrame.h` | The one frame rule: UE = (sim.x, sim.z, sim.y) × 100 cm; a quaternion (x, y, z, w) is Unreal's (−x, −z, −y, w). Her nose (sim −z) is Unreal's −Y in her own frame. The Ground thread uses the same rule. |
 | `DITraceGround.h/.cpp` | `ITerrain` by line traces: object type **WorldStatic** only, from 50 m above her to 200 m below, on a 12.5 cm lattice read bilinearly (kept until 120,000 points). Tags on the hit component or actor: `DISoft=0.6` (softness 0..1), `DISurface=Grass/Gravel/Hard/Earth`; `DINotGround` is skipped (the rut mesh: the sim adds the dig map itself). Defaults: softness 0.1, grass. |
 | `DITruckSubsystem.h/.cpp` | A world subsystem. The host steps every truck in one fixed 60 Hz loop of 4 small steps (at most 8 ticks caught up in a frame), in the order they arrived, each meeting the others as posts (`TruckSim::AsPosts`, Dead Iron `truckAsPosts`). Loads each kind's JSON once (both sides). `SetDig(IDig*)` takes the Ground thread's dig map on the host. `SetTerrain(const ITerrain*)` lets a level that knows its ground exactly (the estate's `FEstateGround`) replace the traces on the host (null: traces again); `GroundAround(y)` is what every reader asks. A level with no truck gets a Ranger near its first player start (not the one tagged `Title`), side on, on the first spot `ClearFor` finds free of anything solid above a hand's breadth over the ground (in the yard, a static block under her tail is ground to her and stood her tipped). Console: `DI.SpawnTruck [kind]`. |
-| `DITruck.h/.cpp` | The truck, a replicated pawn. Host: her `TruckState`, drawn between her last two ticks. After each tick a snapshot (pose, velocity, springs, wheel spin and steer, rpm, speed, controls, running) replicates at 30 Hz; clients draw 6 ticks (100 ms) behind the newest, interpolating. The driver's client sends the whole control set unreliably on change and every 0.1 s. Engine and truck events go out as an unreliable multicast (for the sounds). Drawn by the Vehicles thread's part meshes (`Data/Vehicles/<kind>/vehicle.json`, imported to `/Game/Vehicles/<Kind>/SM_<Kind>_<part>`): one component per part named by its id, turned yaw 180 and placed at `ToUnreal(pivot - Com)` (pivot from glTF: design = (-x, y, -z)); wheels spin, steer and ride their springs, beam axles follow their wheels, the fan turns with the revs; springs and prop shafts stay at rest; `leftOff` parts are not hung and `addon` ones start hidden. `PartMesh(Id)` and `ShowPart(Id, bShown)` are for the teardown; `DrawnWheels`/`Wheels()` give each wheel as drawn this frame on both sides (foot, forward with steer, slip, contact), for the thrown mud. Trucks are listed in the subsystem on both sides (`AllTrucks()`), stepped only on the host. A kind not imported yet falls back to a box and cylinders. The box stays, hidden, as what people bump into. |
+| `DITruck.h/.cpp` | The truck, a replicated pawn. Host: her `TruckState`, drawn between her last two ticks. After each tick a snapshot (pose, velocity, springs, wheel spin and steer, rpm, speed, controls, running) replicates at 30 Hz; clients draw 6 ticks (100 ms) behind the newest, interpolating. The driver's client sends the whole control set unreliably on change and every 0.1 s. Engine and truck events go out as an unreliable multicast (for the sounds). Drawn by the Vehicles thread's part meshes (`Data/Vehicles/<kind>/vehicle.json`, imported to `/Game/Vehicles/<Kind>/SM_<Kind>_<part>`): one component per part named by its id, turned yaw 180 and placed at `ToUnreal(pivot - Com)` (pivot from glTF: design = (-x, y, -z)); wheels spin, steer and ride their springs, beam axles follow their wheels, the fan turns with the revs; springs and prop shafts stay at rest; `leftOff` parts are not hung and `addon` ones start hidden. `PartMesh(Id)` and `ShowPart(Id, bShown)` are for the teardown; `DrawnWheels`/`Wheels()` give each wheel as drawn this frame on both sides (foot, forward with steer, slip, contact), for the thrown mud. Her tyres squash from their pressure and load (Docs/VehicleLook.md): the snapshot carries each tyre's Flat and Sag in mm, each drawn hub is lower by its Sag, the wheel meshes' custom primitive data drives the rubber's shader, and a wheel's foot is where the squashed tread meets the ground. Trucks are listed in the subsystem on both sides (`AllTrucks()`), stepped only on the host. A kind not imported yet falls back to a box and cylinders. The box stays, hidden, as what people bump into. |
 
 Getting in and out: on foot, **F** by her driver's door (her left, beside the cab) gets into the seat
 (`ADICharacter::ServerBoard` finds the truck, `ADITruck::Board` possesses her); **F** in the seat gets

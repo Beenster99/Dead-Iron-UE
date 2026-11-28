@@ -98,6 +98,16 @@ mpc.set_editor_property("vector_parameters", [
     make(unreal.CollectionVectorParameter, parameter_name="PatchGrid", default_value=unreal.LinearColor(12.5, 1024, 300, 150)),
     # The rut picture's middle (cm) and where it fades out (cm from the middle); 0 0 0 0: nothing yet.
     make(unreal.CollectionVectorParameter, parameter_name="RutWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
+    # Wetness thread (Source/DeadIron/Wet, Docs/Wet.md), set by UDIWetSubsystem on every machine:
+    # Puddles: how full the ruts are (0..1, Sim/Wet/Puddle.h Fill), the rain now (rings), seconds (their
+    # clock), the ground's own wet look (prints show less on wet ground). WetWindow: the wet tracks'
+    # middle (cm), half width (cm; 0 none) and the game clock (hours). WetDry: drying rate, a print's
+    # fade (game hours), the tracks' cell (cm), cells a side.
+    make(unreal.CollectionVectorParameter, parameter_name="Puddles", default_value=unreal.LinearColor(0.33, 0, 0, 0)),
+    make(unreal.CollectionVectorParameter, parameter_name="WetWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
+    make(unreal.CollectionVectorParameter, parameter_name="WetDry", default_value=unreal.LinearColor(1, 0.4, 25, 512)),
+    # The burns' spate (Sim/Wet/Spate.h): metres a burn and the river stand above usual, and their floods 0..1.
+    make(unreal.CollectionVectorParameter, parameter_name="Spate", default_value=unreal.LinearColor(0, 0, 0, 0)),
 ])
 assets.save_loaded_asset(mpc)
 
@@ -137,7 +147,24 @@ float2 uv = WorldPos.xy / (PatchGrid.x * n);
 float t = 1.0 / n;
 float4 c = fade > 0.002 ? RutTex.SampleLevel(RutTexSampler, uv, 0) : float4(0, 1, 0, 0);
 float rut = c.b * fade;
-float puddle = c.a * fade;
+// Puddles (Sim/Wet/Puddle.h): A the hollow (m), G 1 + how well the ground holds water. The water
+// stands at one level across the hollow; under it by that less the point's own change (R).
+float level = -c.a * (1.0 - saturate(Puddles.x) * saturate(c.g - 1.0));
+float puddle = c.a > 0.0 ? smoothstep(0.0, 0.004, level - c.r) * fade : 0.0;
+// Wet tyre tracks (Sim/Wet/WetTracks.h): how dark the print was laid (R, filtered) and the game
+// clock when (G, the texel's own: times don't blend), faded by the clock here.
+float2 woff = abs(WorldPos.xy - WetWindow.xy);
+float wfade = WetWindow.z > 0 ? 1.0 - smoothstep(0.85 * WetWindow.z, WetWindow.z, max(woff.x, woff.y)) : 0.0;
+float track = 0.0;
+if (wfade > 0.002)
+{
+    float wn = WetDry.w, wc = WetDry.z;
+    float amount = WetTex.SampleLevel(WetTexSampler, WorldPos.xy / (wc * wn), 0).r;
+    int2 wt = int2(fmod(fmod(floor(WorldPos.xy / wc), wn) + wn, wn));
+    float laid = WetTex.Load(int3(wt, 0)).g;
+    float age = fmod(WetWindow.w - laid + 48.0, 24.0);
+    track = amount * exp(-age * max(0.05, WetDry.x) / max(0.01, WetDry.y)) * wfade * (1.0 - 0.7 * saturate(Puddles.w));
+}
 """
 
 RUT_COLOUR = RUT_COMMON + """
@@ -150,16 +177,19 @@ if (fade > 0.002)
     col = lerp(col, float3(0.102, 0.061, 0.032), smoothstep(0.34, 0.66, rut) * 0.75);
     col *= 1.0 - 0.6 * rut;
     col *= lerp(1.0, clamp(1.0 + 0.9 * (rx * 0.55 - ry * 0.3), 0.55, 1.5), Painted);
-    // Water standing in a bog's deep ruts: dark and smooth, the sky in it by reflection.
-    col = lerp(col, float3(0.03, 0.03, 0.025), puddle * 0.9);
 }
+// A wet print darkens the ground as wet earth does.
+col *= 1.0 - 0.38 * track;
+// Water standing in the ruts: dark peaty water, the sky in it by reflection.
+col = lerp(col, float3(0.03, 0.026, 0.018), puddle * 0.9);
 return col;
 """
 
 RUT_ROUGH = RUT_COMMON + """
-// Mud pressed wet is glossier; standing water is a mirror.
+// Mud pressed wet is glossier; a wet print shines; standing water is a mirror (rain roughens it a little).
 float r = Roughness * (1.0 - 0.4 * saturate(rut));
-return lerp(r, 0.03, puddle);
+r = lerp(r, min(r, 0.32), track);
+return lerp(r, 0.03 + 0.06 * saturate(Puddles.y), puddle);
 """
 
 
@@ -185,15 +215,30 @@ in_painted = fn_input(rf, "Painted", FI.FUNCTION_INPUT_SCALAR, -900, 100, 3)
 r_wp = world_pos(rf, -900, 200, True)
 r_win = collection_param(rf, mpc, "RutWindow", -900, 300, True)
 r_grid = collection_param(rf, mpc, "PatchGrid", -900, 400, True)
+r_pud = collection_param(rf, mpc, "Puddles", -900, 500, True)
+r_wwin = collection_param(rf, mpc, "WetWindow", -900, 600, True)
+r_wdry = collection_param(rf, mpc, "WetDry", -900, 700, True)
+# The wet tracks' picture: a texture parameter inside the function, set on each MID by
+# UGroundMemorySubsystem::SetWetTexture (black, so no prints, until it is).
+r_wtex = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionTextureObjectParameter, -900, 800)
+r_wtex.set_editor_property("parameter_name", "WetTex")
+r_wtex.set_editor_property("texture", unreal.load_asset(BLACK))
+try:
+    r_wtex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+except Exception as e:  # noqa: BLE001
+    unreal.log_warning("[DeadIron] sampler type: %s" % e)
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
-r_col = custom(rf, RUT_COLOUR, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "BaseColor", "Painted"], F3, -400, -100, True, "Ruts: colour")
-r_rgh = custom(rf, RUT_ROUGH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "Roughness"], F1, -400, 150, True, "Ruts: roughness")
+WET_IN = ["Puddles", "WetWindow", "WetDry", "WetTex"]
+r_col = custom(rf, RUT_COLOUR, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "BaseColor", "Painted"] + WET_IN, F3, -400, -100, True, "Ruts: colour")
+r_rgh = custom(rf, RUT_ROUGH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "Roughness"] + WET_IN, F1, -400, 150, True, "Ruts: roughness")
 for node in (r_col, r_rgh):
     mel.connect_material_expressions(r_wp, "", node, "WorldPos")
     mel.connect_material_expressions(in_tex, "", node, "RutTex")
     mel.connect_material_expressions(r_win, "", node, "RutWindow")
     mel.connect_material_expressions(r_grid, "", node, "PatchGrid")
+    for name, src in (("Puddles", r_pud), ("WetWindow", r_wwin), ("WetDry", r_wdry), ("WetTex", r_wtex)):
+        mel.connect_material_expressions(src, "", node, name)
 mel.connect_material_expressions(in_colour, "", r_col, "BaseColor")
 mel.connect_material_expressions(in_painted, "", r_col, "Painted")
 mel.connect_material_expressions(in_rough, "", r_rgh, "Roughness")
@@ -224,8 +269,11 @@ int2 idx = int2(round(p / cell));
 int2 t = int2(fmod(fmod((float2)idx, n) + n, n));
 float survey = SurveyTex.Load(int3(t, 0)).r * 100.0;
 // The change, blended as the dig map blends it (its points are at the texel centres).
-float change = ChangeTex.SampleLevel(ChangeTexSampler, p / (cell * n), 0).r * 100.0;
-return float3(0, 0, survey + change * k - WorldPos.z);
+float4 c = ChangeTex.SampleLevel(ChangeTexSampler, p / (cell * n), 0);
+// Standing water (Sim/Wet/Puddle.h): a vertex under it rises to its level, so the puddle is a flat
+// face of this same mesh. The hollow and holding blend from the same four texels as the change.
+float level = c.a > 0.0 ? -c.a * (1.0 - saturate(Puddles.x) * saturate(c.g - 1.0)) : -1e4;
+return float3(0, 0, survey + max(c.r, level) * 100.0 * k - WorldPos.z);
 """
 
 NORMAL = COMMON.replace("p -", "WorldPos.xy -") + """
@@ -234,11 +282,40 @@ float2 e = float2(cell, 0);
 float2 uvC = p / (cell * n);
 float2 uvS = (p / cell + 0.5) / n;
 float inv = 1.0 / n;
-#define H(o) ((SurveyTex.SampleLevel(SurveyTexSampler, uvS + (o) * inv, 0).r + ChangeTex.SampleLevel(ChangeTexSampler, uvC + (o) * inv, 0).r * k) * 100.0)
+float fill = saturate(Puddles.x);
+// The ground's height with any water standing on it (as the vertices are lifted), so under water the
+// normal is the water's own, flat, and the rut walls don't show through as lighting.
+#define WET(c) max((c).r, (c).a > 0.0 ? -(c).a * (1.0 - fill * saturate((c).g - 1.0)) : -1e4)
+#define H(o) ((SurveyTex.SampleLevel(SurveyTexSampler, uvS + (o) * inv, 0).r + WET(ChangeTex.SampleLevel(ChangeTexSampler, uvC + (o) * inv, 0)) * k) * 100.0)
 float dx = (H(float2(1, 0)) - H(float2(-1, 0))) / (2 * cell);
 float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
 #undef H
-return normalize(float3(-dx, -dy, 1));
+float3 nrm = normalize(float3(-dx, -dy, 1));
+// Rain on the puddles: rings spreading from random drops, 25 cm cells, only where there is water.
+float4 here = ChangeTex.SampleLevel(ChangeTexSampler, uvC, 0);
+float under = here.a > 0.0 ? smoothstep(0.0, 0.004, -here.a * (1.0 - fill * saturate(here.g - 1.0)) - here.r) * k : 0.0;
+#undef WET
+if (under > 0.01 && Puddles.y > 0.01)
+{
+    float2 q = p / 25.0;
+    float2 ci = floor(q);
+    float2 tilt = 0;
+    for (int a = -1; a <= 1; a++)
+        for (int b = -1; b <= 1; b++)
+        {
+            float2 cc = ci + float2(a, b);
+            float hs = frac(sin(dot(cc, float2(12.9898, 78.233))) * 43758.5453);
+            if (hs > Puddles.y) continue;
+            float2 mid = cc + 0.5 + 0.6 * (float2(frac(hs * 7.13), frac(hs * 3.71)) - 0.5);
+            float life = frac(Puddles.z * 1.3 + hs * 5.0);
+            float2 d = q - mid;
+            float r = length(d);
+            float ring = r - life * 0.9;
+            tilt += d / (r + 1e-3) * exp(-ring * ring * 150.0) * sin(ring * 45.0) * (1.0 - life);
+        }
+    nrm = normalize(nrm + float3(tilt * 0.35 * under, 0));
+}
+return nrm;
 """
 
 # Whether the base ground is drawn under this pixel (ChangeTex.g; 0 under a bridge's deck). Texel (i, j)
@@ -272,9 +349,11 @@ box = collection_param(mat, mpc, "PatchBox", -1200, 200)
 grid = collection_param(mat, mpc, "PatchGrid", -1200, 300)
 wp = world_pos(mat, -1200, 400)
 
-wpo = custom(mat, WPO, ["WorldPos", "ChangeTex", "SurveyTex", "PatchBox", "PatchGrid"], F3, -600, 300, desc="Patch height")
-nrm = custom(mat, NORMAL, ["WorldPos", "ChangeTex", "SurveyTex", "PatchBox", "PatchGrid"], F3, -600, 0, desc="Patch normal")
+puddles = collection_param(mat, mpc, "Puddles", -1200, 500)
+wpo = custom(mat, WPO, ["WorldPos", "ChangeTex", "SurveyTex", "PatchBox", "PatchGrid", "Puddles"], F3, -600, 300, desc="Patch height")
+nrm = custom(mat, NORMAL, ["WorldPos", "ChangeTex", "SurveyTex", "PatchBox", "PatchGrid", "Puddles"], F3, -600, 0, desc="Patch normal")
 for node in (wpo, nrm):
+    mel.connect_material_expressions(puddles, "", node, "Puddles")
     mel.connect_material_expressions(wp, "", node, "WorldPos")
     mel.connect_material_expressions(change_tex, "", node, "ChangeTex")
     mel.connect_material_expressions(survey_tex, "", node, "SurveyTex")

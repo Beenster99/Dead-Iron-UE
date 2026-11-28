@@ -23,6 +23,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "DITruck.generated.h"
 
@@ -76,11 +77,25 @@ struct FDITruckSnap
 	UPROPERTY() TArray<float> Spring;
 	UPROPERTY() TArray<float> Spin;
 	UPROPERTY() TArray<float> WheelSteer;
+	// Per wheel, how her tyre is squashed (Docs/VehicleLook.md), whole mm: Flat (the sim's drop for low
+	// pressure, already in her spring length) and Sag (the give under load, drawn by lowering the hub).
+	UPROPERTY() TArray<uint8> TyreFlat;
+	UPROPERTY() TArray<uint8> TyreSag;
 	UPROPERTY() float Rpm = 0.f;
 	UPROPERTY() float Speed = 0.f; // along her forward, m/s
 	UPROPERTY() FDITruckControls Controls;
 	UPROPERTY() bool bRunning = false;
 	UPROPERTY() bool bCranking = false;
+	// In water (Docs/VehicleSim.md "Water"), whole cm: per wheel the water over her tyre's foot, how far
+	// down in the ground it is, and how soft that ground is (0..255); her water line up her design frame,
+	// her intake under the water, her bow wave, and her cab's water (0..255).
+	UPROPERTY() TArray<uint8> WaterCm;
+	UPROPERTY() TArray<uint8> SinkCm;
+	UPROPERTY() TArray<uint8> Soft;
+	UPROPERTY() uint8 WaterLineCm = 0;
+	UPROPERTY() uint8 WadingCm = 0;
+	UPROPERTY() uint8 BowCm = 0;
+	UPROPERTY() uint8 Flooded = 0;
 };
 
 // One of her wheels as drawn this frame (for the thrown mud and anything else that follows the tyres).
@@ -90,6 +105,9 @@ struct FDIDrawnWheel
 	FVector Forward = FVector::ForwardVector; // her forward along the ground at that wheel, steer included (unit)
 	float Slip = 0.f;                      // tread speed less ground speed, m/s (+ spinning, - skidding)
 	bool bContact = false;                 // on the ground
+	float WaterDepth = 0.f;                // m of water over the tyre's foot (0 dry)
+	float Sink = 0.f;                      // m the tyre is down in the ground
+	float Soft = 0.f;                      // the ground's softness under it, 0 hard .. 1 bog
 };
 
 UCLASS()
@@ -130,6 +148,20 @@ public:
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
 
+	// In water, every machine, as drawn this frame (Docs/VehicleSim.md "Water"; per wheel: Wheels()[i].WaterDepth).
+	// WaterLine: how high the water stands up her body, m up her design frame (above her own ground line),
+	// 0 dry. Wading: her intake under the water or her bow wave, m (> 0: her engine is drinking it).
+	// BowWave: the wave she pushes, m above the surface. Flooded: her cab's water, 0..1.
+	float WaterLine() const { return ShownWater.Line; }
+	float Wading() const { return ShownWater.Wading; }
+	float BowWave() const { return ShownWater.Bow; }
+	float Flooded() const { return ShownWater.Flooded; }
+	bool IsInWater() const { return ShownWater.Line > 0.f; }
+	// Her design frame in the world, in Unreal's units and axes (cm; local Z is her design y, up; local
+	// -Y is her nose): origin on her ground line midway between her axles. Her water line is the plane
+	// local Z = WaterLine() * 100. A design point P (m) is at DesignFrame().TransformPosition(DITruckFrame::ToUnreal(P)).
+	FTransform DesignFrame() const;
+
 	// What every machine has of her latest tick (the host's own; a client's newest snapshot): for the
 	// gauges, the sounds and the smoke (Fix/).
 	float ShownRpm() const { return Snap.Rpm; }
@@ -150,6 +182,11 @@ public:
 	// Her driver's next send replaces them.
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
 	const FDITruckControls& AppliedControls() const { return Applied; }
+
+	// A trailer (the box trailer): no seat, no engine; towed on another's hook (Sim/Vehicle/Hitch.h).
+	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
+	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
+	DeadIronSim::HitchState Hitch;
 
 	// For UDITruckSubsystem (host).
 	DeadIronSim::TruckState* SimState() { return State.Get(); }
@@ -213,7 +250,17 @@ private:
 	double LastFrameTime = 0;
 	void ShowClient(float DeltaSeconds);
 	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
-	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt);
+	// Flat and Sag are her tyres' squash (m, per wheel; empty: round).
+	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt,
+			  TArrayView<const float> Flat = {}, TArrayView<const float> Sag = {});
+	// Which wheel meshes are her models (their rubber squashes); a fallback cylinder doesn't.
+	TArray<bool> WheelSquashes;
+	// The water's numbers as drawn (the snapshot Draw is showing), and that snapshot while it draws.
+	struct FShownWater
+	{
+		float Line = 0.f, Wading = 0.f, Bow = 0.f, Flooded = 0.f;
+	} ShownWater;
+	const FDITruckSnap* Drawing = nullptr;
 	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
 	DeadIronSim::V3 DoorDesign() const;
 
@@ -239,6 +286,7 @@ private:
 	bool bMappingAdded = false;
 	TWeakObjectPtr<class ULocalPlayer> MappedFor;
 	void MakeInput();
+	void MapKeys();   // [front end] the keys, look speeds and stick from Settings (again whenever they change)
 	void AddMapping();
 	void RemoveMapping();
 	UInputAction* Action(const TCHAR* Name) const;

@@ -1,0 +1,210 @@
+# Water
+
+Owner: the water thread ("Make water react to trucks"). Folders: `Source/DeadIron/Sim/Water/` (plain C++),
+`Source/DeadIron/Water/` (Unreal), `SimTest/Water/`, `Tools/water/`, `Data/Water/`. The stage plan is
+W0 to W5 (this page grows with each): W0 the water contract (done), W2 the reactive surface, W3 spray,
+splash and sound are this thread's; W1 wading is the truck sim's, W4 marks and W5 floods and puddles the
+wetness thread's.
+
+What it is: surface water, a height field. Burns, rivers, lochs and the sea each have a surface, a depth
+and a current; nothing pours into a cab or sloshes in a trailer.
+
+## The water contract (W0)
+
+`Sim/Water/Water.h`, namespace `DeadIronSim`, the sim's frame (metres, x east, z south, y up):
+
+```cpp
+struct WaterHere { double Surface, Depth, CurrentX, CurrentZ; };   // m, m, m/s east and south
+class IWater { public: virtual bool At(double X, double Z, WaterHere& Out) const = 0; };  // false: no water
+```
+
+One question for everything that wades, floats, splashes or ripples. It never allocates (each wheel,
+the body and the ripples ask it many times a step) and any flood is already in it.
+
+### The estate's water: FEstateWater
+
+`Sim/Water/EstateWater.h` is Dead Iron's `waterAt` (`reference/dead-iron-64766a9/src/sim/water.ts`)
+over the estate's bake (`Data/Maps/Estate/features.json`):
+
+- **Burns and rivers**: a ribbon either side of each line, half-width `width / 2 + 0.8` m (the same as
+  the drawn ribbon in `Tools/map/make_terrain.py`), the surface the baked water line, linear along each
+  stretch. Past the channel (`width / 2`) only where that surface stands over the ground. The nearest
+  stretch decides.
+- **The current**: downstream along the stretch, fastest at the middle, slack at the edges (1 - t²).
+  At the middle it is Manning's `D^(2/3) S^(1/2) / n` from the stretch's depth (water minus bed) and its
+  slope over 7 points, with n = 0.07 (a shallow, bouldery upland burn), clamped to 0.12..1.6 m/s; so
+  the steep shallow burns race and the flat river pools drift. A spate quickens it up to 2.5 times
+  (Dead Iron's `spate`), never past 3.2 m/s.
+- **Lochs**: flat at their level wherever the ground is under it within their reach. **The sea**:
+  wherever the ground is under sea level (0.59 m).
+- **Depth** is to the terrain (`FEstateGround::SurveyHeight`), not to a bridge's deck: a wheel on a deck
+  stands above the water, so it is dry.
+- **Floods**: each burn has its own flood 0..1 (`SetStreamFlood(stream index in features.json, flood,
+  most rise)`; `SetFlood` sets all). In flood it stands most rise x flood higher (default 0.5 m, the
+  weather's `FloodRise`; the floods thread's spate gives a hill burn about 0.6 m, Saddell Water 1.2 m) and
+  spreads up to 2.5 m beyond its ribbon where its banks are low. Lochs rise with the mean flood.
+  `FloodVersion()` is bumped on every change.
+- `Fords`: the six fords, each with the index of its burn; `StreamAt(x, z)`; `DesignCurrent(stream, point)`.
+
+The six fords as designed and at full spate (from `SimTest/Water`):
+
+| Ford | Depth | Current | In spate |
+|---|---|---|---|
+| Abhain a Chnocain (-255, -2789) | 0.22 m | 0.12 m/s | 0.72 m, 0.30 m/s |
+| a burn (2625, 1213) | 0.22 m | 1.52 m/s | 0.72 m, 3.2 m/s |
+| a burn (-1305, 4722) | 0.23 m | 1.60 m/s | 0.73 m, 3.2 m/s |
+| Saddell Water (4979, 383) | 0.55 m | 1.13 m/s | 1.05 m, 2.8 m/s |
+| Saddell Water, the yard's ford (2950, -1650) and (2941, -1648) | 0.55 m | 0.72 m/s | 1.05 m, 1.8 m/s |
+
+### In Unreal: UDIWaterSubsystem
+
+`Source/DeadIron/Water/DIWaterSubsystem.h`, on every machine. When the estate's ground has loaded
+(`ADIEstate`) it loads `FEstateWater` over the terrain, with the weather's `FloodRise` and `FloodWiden`.
+Each tick it sets every burn's flood from `ADIWeather`'s `Flood`, unless a per-burn spate model has
+called `SetFloodFromWeather(false)` and sets them itself (the wetness and floods thread, W5).
+`UDIWaterSubsystem::WaterOf(this)` is the `IWater*` to ask, null on levels with no water (the yard,
+the proving ground). Log category `LogDIWater`: "The estate's water: N burns, N lochs, 6 fords".
+
+## The water feels the truck (W2)
+
+### The ripples: FRippleField
+
+`Sim/Water/RippleField.h`, plain C++: a 256 x 256 height field, 12.5 cm cells (32 m square), on the
+water round the action. Each wet cell has the ripple's height and vertical speed, stepped by the
+shallow-water wave equation (celerity sqrt(g depth), held between 0.35 and 1.6 m/s, so rings slow in
+the shallows and bend round them), substepped for stability. Then:
+
+- **banks**: dry cells mirror their wet neighbour, so waves reflect from them upright, losing 10% a time;
+- **the current** carries everything downstream (semi-Lagrangian, bilinear): a wake trails down the burn;
+- a **sponge** 12 cells deep round the edge soaks up what leaves, and the water settles back to its
+  level (0.3/s) so what a drop or a bow wave heaps up drains away;
+- **foam**: churned by fast vertical motion and at a mover's bow, carried by the current, fading 0.45/s.
+
+What disturbs it: `Mover(x, z, vx, vz, radius, depth)`, a moving dipole (up ahead, down behind, pressed
+a little), from which the bow wave and the V wake come of themselves (7 cm at 2 m/s in half a metre,
+12 cm at 4 m/s); `Drop(x, z, radius, height)` a ring. `Place` moves the field in whole cells keeping its
+ripples where they are in the world (only the newly uncovered cells are asked of the water). `Pack`
+gives 4 floats a cell: height, slope x, slope z, foam.
+
+### In Unreal: ADIWaterRipples
+
+`Source/DeadIron/Water/DIWaterRipples.h`, one per machine that draws (spawned by `UDIWaterSubsystem`),
+never replicated: every machine ripples its own water from each truck's drawn wheels (`ADITruck::Wheels`,
+replicated already) and each character's feet, so it costs the network nothing. Each frame:
+
+- the field goes on the wading wheel or player nearest the camera (within 120 m), else on the ford
+  nearest the camera (within 80 m), else it is off and costs nothing; it follows in whole metres once the
+  focus is 6 m from its middle;
+- each wheel with 3 cm or more of water over its foot is a mover (radius 0.3 m, its speed from where
+  it was last frame), each character's feet one of 0.25 m; rain drops land on it (260 a second at full rain);
+- the step runs on a worker (`UE::Tasks`) while the frame draws (3 ms in CI with eight wheels; a PC is
+  faster), and the next frame uploads it to a 256 x 256 RGBA16F texture;
+- the water's meshes (materials `MI_Burn`, `MI_Sea`) get one dynamic instance each with `Ripples`,
+  `RippleX0`, `RippleY0`, `RippleSize` and `RippleOn`. Log: `LogDIRipples` "ripples: N water meshes share
+  2 dynamic materials".
+- `AddDrop(at, radius, height)` for anything else that falls in (the spray, W3).
+
+### The fords' dense water
+
+The burns' ribbons are baked by `Tools/map/make_terrain.py` through `Tools/water/ford_water.py`: within
+18 m of each ford the ribbon is cut into 25 cm squares (bilinear inside its own quads, so it is the same
+surface and nothing new can z-fight; vertices within 4 cm of the ground are sunk 5 cm under it; the
+check that no water triangle lies in the ground's plane still passes, 286,416 triangles). Every ribbon
+vertex also carries TEXCOORD_1 = (the burn's current there as designed, m/s; the water's depth, m) and
+TEXCOORD_2.x = 1 on a ford's dense stretch (0 at its end rows, so it meets the plain ribbon edge to edge),
+and TEXCOORD_2.y its class for the spate (1 a burn, 2 the river; the lochs' mesh 3).
+
+### The water's look: M_EstateWater
+
+Built by `Tools/water/water_material.py`, called from the estate builder (`ue_build_estate.py`
+`water_material`; it falls back to the map's plain water if this fails). Single Layer Water:
+
+- burns' waves run downstream at each burn's own current (two phases cross-faded every 6 s, so a
+  changing speed never tears the pattern): quick and broken in the narrows and steep runs, slow in pools;
+- foam on fast shallow water, along the banks, more in spate, and wherever the ripples churn it;
+- rain rings (`MPC_Weather` Rain) everywhere on the water;
+- the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
+  height lifts the surface (scaled down in the last 12 cm of depth);
+- the spate lifts each water by its own class (TEXCOORD_2.y, baked by `make_terrain.py`: 1 a burn, 2 the
+  river, 3 a loch, 0 the sea), from `MPC_Ground` Spate (the burns' and river's rise, written each frame by
+  the wetness thread's `UDIWetSubsystem`, Docs/Wet.md); a loch takes the mean of the two. Built before
+  MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which;
+- peat brown: the burns' absorption (1.6, 2.2, 3.2 per m) and scattering make shallow water amber over
+  the gravel and deep pools near black, from the real depth behind the surface.
+
+## Spray, splash and drips (W3)
+
+### The spray: FWaterSpray
+
+`Sim/Water/Spray.h`, plain C++17, after Dead Iron's `view/waterSpray.ts` (the PC's look) and built the
+way thrown mud is: drawing only, nothing is felt, and every machine throws its own from what it already
+draws of each wheel and player, so nothing more goes over the network. A pool of 2,400 drops (2 to 7.5 cm)
+and 220 mist puffs (20 cm growing to 1.2 m):
+
+- `Wheel`: a tyre turning through water throws drops off its tread up and back, more and higher the
+  faster she goes and the deeper it runs, more again when it spins, with a fan of mist;
+- `Plunge`: a wheel or a body arriving in water faster than 1 m/s bursts a crown of drops and a cloud;
+- `Bow`: a bow wave over 12 cm breaks white, sheets of drops forward and out to each side;
+- `Drip`: water running off her for 20 s after she comes out, falling straight down from under her;
+- `Step`: drops fly under gravity and air drag; one falling back on water is gone with a ring on the
+  ripples (`OnLand`), one landing on the ground is just gone.
+
+### In Unreal: ADIWaterSpray
+
+`Water/DIWaterSpray.h`, one per machine that draws (spawned by `UDIWaterSubsystem`, never replicated).
+Each frame it asks the water (`IWater`) how deep every truck's wheels run and every player's legs stand,
+throws spray from that, takes the bow wave's height from the ripples just ahead of her front wheels, and
+draws two instanced meshes: drops as streaks (a cube stretched along 35 ms of its own flight) and mist
+as soft puffs (a sphere, its age in per-instance custom data). Two draw calls, none when nothing flies.
+Materials `/Game/Water/M_WaterDrop` and `M_WaterMist` are built by `Tools/water/ue_build_water.py`
+(run it in the editor; it ends "[DeadIron] water assets PASS"); without them the spray is drawn grey
+and the log says so.
+
+### The water's sounds: WaterVoice and ADIWaterSound
+
+Computed as Dead Iron computes them (`Sim/Water/WaterVoice.h`, after its `audio/natureProcessor.js`
+burn and `audio/truckAudio.ts` water and plunge): no recordings.
+
+- the burn: bubbles, each ringing at a note set by its size and dying in hundredths of a second (a
+  third of them rising as they come up), dozens a second and more the swifter; in spate bigger ones and
+  the bed's low roar; past 45 m only their wash. One voice per machine, placed at the nearest burn's
+  edge to the listener (looked for 4 times a second), as loud as Dead Iron's `burnLevel` (gone at 140 m),
+  at the world's volume (Settings, Sound, Ambience: its name has `DIWaterAmbience`);
+- a truck in water: a band of noise round her wheels, louder and brighter with Dead Iron's swash (the
+  sum over her wheels of depth x speed); a wheel running in faster than 1 m/s plunges (a 240 Hz thump
+  and a 1500 Hz crash of spray);
+- a player wading: the same, quieter, from their legs; a plunge jumping in.
+
+`Water/DIWaterSound.h`: one per machine, spawned by `UDIWaterSubsystem`, never replicated; each truck's
+or player's voice starts as they go in and stops 2 s after they come out.
+
+## Tests
+
+`SimTest/Water` (`water_test`): the water loads; each of the six fords has 8 cm to 1.2 m of water
+running 0.1 to 1.6 m/s, half a metre deeper and much faster in spate; the current runs downhill; one
+burn in flood leaves the others alone; the yard and quarry are dry, the sea and lochs are water; a
+question takes well under 5 us (0.2 us in CI).
+
+`SimTest/Water` (`ripple_test`): still water stays still; a drop's ring runs at the water's celerity,
+is round and dies away; rings run slower in 3 cm; a bank 1.5 m away sends the wave back; a wheel at
+2 m/s throws a 3 to 15 cm bow wave, a wake behind (5 times the water beside her) and foam at the bow,
+bigger at 4 m/s; the current carries a ring 2 m in 2 s at 1 m/s; moving the field keeps the ripples in
+place; a frame (eight wheels, a current, packed) under 4 ms.
+
+`SimTest/Water` (`spray_test`): nothing flies until something throws; a wheel at speed throws drops up
+and back, more when faster, deeper or spinning; a still wheel throws none; a plunge bursts a crown and a
+cloud, a slow arrival none; a small bow wave stays unbroken; drips fall straight down; drops fall back,
+ring the water and are gone; the pool never overflows.
+
+`SimTest/Water` (`water_voice_test`): a burn is silent when off, louder the swifter and louder and deeper
+in spate, its single bubbles lost from far off; the wash round her wheels is silent out of the water and
+louder and brighter the harder she goes through it; a plunge thumps, a gentle one quieter, gone in 0.6 s;
+a burn in spate and four trucks' wash take under 60 ms of the audio thread a second (12 ms in CI).
+
+On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
+on the estate: a Ranger is started 18 m short of the yard's ford and driven through it in first, the
+player watching from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
+(1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
+`water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from
+every frame within 10 m of the ford driving through plus 20 s watching it, in heavy rain, vsync and the
+frame cap off) is 60 fps or better at 1440p: the person's rule is 60 at the least in the worst place; it ends "WATER TEST: PASS". It rides with the stage-end PC run.

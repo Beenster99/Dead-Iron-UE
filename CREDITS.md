@@ -15,7 +15,8 @@ game is listed here with its licence. Add a line in the same pull request that b
 ## Our own projects reused
 
 - **torque-shed-ue** (Beenster99/torque-shed-ue): project skeleton, co-op session, UPnP and EOS code,
-  SimTest pattern, level-builder pattern, environment generators.
+  SimTest pattern, level-builder pattern, environment generators; the front end menus, settings pages
+  and key bindings (`UI/DIMenus`, `Game/DISettings`, `Game/DIKeys`, after its `Front` code at 456b80e).
 - **FredDibnah** (Beenster99/HouseBuilder): environment models and their generator recipes.
 
 ## Engine and services
@@ -106,3 +107,11 @@ originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
 - The moon's place and phase (`NightSky.cpp`): Paul Schlyter's method, "How to compute planetary positions".
 - `Data/Sky/days/*.json`: recorded hours from Open-Meteo.com, CC BY 4.0.
 - Thunder is synthesised in code (`StormSky.cpp`); no recordings.
+
+### Vehicle looks (`Tools/vehicle_look`, `Source/DeadIron/Sim/VehicleLook`)
+
+- No texture data: the bare surfaces' materials and the tyre squash are procedural shaders written for this
+  project. The hash in `bare.hlsl` is the one already used by `M_DIVehiclePaint` and Torque Shed's spray coat;
+  the value noise with analytic derivatives follows the well-known method described by Inigo Quilez
+  ("Value noise derivatives", iquilezles.org), reimplemented here. Colours, metalness and roughness per part
+  come from Dead Iron's own models (Data/Vehicles).

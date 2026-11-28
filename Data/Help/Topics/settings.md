@@ -1,0 +1,52 @@
+---
+id: settings
+title: Settings
+section: Getting started
+order: 6
+keys: F1, Enter, Delete, Middle mouse
+keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, profile, name, colour
+covers: Docs/Menus.md
+---
+**Settings** is on the title and on the **Esc** menu. Every change is kept and takes effect at once.
+
+Pick a row with **Up** / **Down** or the mouse, change it with **Left** / **Right** or its arrows, **Enter** to choose, **Esc** to go back.
+
+## Graphics
+
+- **Display**: window mode, resolution, which screen, VSync, a frame rate limit, HDR, brightness, **field of view**, and the frame rate counter.
+- **Upscaling**: the upscaler (Unreal's TSR, or NVIDIA DLSS when it's in the build), the render resolution, and **Hold 60 fps**: where the game would drop below 60 frames a second it draws fewer pixels for a moment instead.
+- **Quality**: a preset (Low to Cinematic, or Performance: High without Lumen's lighting) and each part on its own: shadows, textures, texture filtering, view distance, shading, lighting, reflections, effects, foliage, fog, clouds, ambient occlusion, character shadows.
+- **Post-processing**: bloom, motion blur, depth of field, lens flares, chromatic aberration, film grain, vignette.
+
+> The game starts at Epic with Hold 60 fps on, which keeps it at 60 or more on a fast PC. If it still drops, lower **Render resolution** first, then **Global illumination**.
+
+## Sound
+
+**Master**, **Engines** (every truck's), **Sound effects** (tools, the blaster, the winch, parts) and **World** (rain, wind, thunder).
+
+## Gameplay
+
+The time and the weather. On the title they are for your next **New Game**; in a game, the host changes them as it goes, for everyone (joined players see them greyed).
+
+| Row | What |
+|---|---|
+| **Start date** / **Date** | Day, month and year: the sun, the moon, the season and the leaves follow it. **Reset** goes back to 7 September 2026 |
+| **Start time** / **Time of day** | Drag for any hour; Left / Right steps half an hour |
+| **Day/night cycle** | Off: the sun stays where it is |
+| **Day length** | Real time for a whole day, 10 minutes to 24 hours (Dead Iron's is 30 minutes) |
+| **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
+
+## Controller
+
+Mouse and stick look speeds, **Invert look**, the steering stick's **dead zone** and **response**, and:
+
+- **Key bindings**: every action and its two keys. Choose a key's box (or pick it with Left / Right and press **Enter**), then press the new key or mouse button (left, right, **Middle mouse** or the wheel). **Esc** cancels, **Delete** clears it. A key two actions share in the same place (on foot, or driving) is marked. **Reset to defaults** puts every key back.
+- **Controller check**: the pad's sticks, triggers and buttons as the game reads them.
+
+The help key (**F1**) can be rebound too; **Esc** is always the menu.
+
+## Profile
+
+Your **name** (shown over you in co-op) and **colour** (your overalls), from your next game.
+
+See also [[menus]] and [[coop]].

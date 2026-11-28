@@ -1,0 +1,88 @@
+// WET TYRE TRACKS: the dark prints a wet tyre leaves on the far bank of a ford or out of a puddle,
+// fading as the tyre dries along the ground and as the prints dry in the air. Plain C++17 (Docs/Wet.md).
+//
+// Only a look, so each machine keeps its own from the wheels it draws (no network). A square grid of
+// `Size` x `Size` cells of `Cell` m round the viewer, addressed the way the rut picture is (cell (i, j)
+// is texel (i mod Size, j mod Size), so it never shifts; cells coming into the window are wiped).
+// Each cell keeps how dark the print was when laid (Amount) and the game clock when it was laid
+// (Laid, hours, 0..24): the material fades it by the clock itself (WetFade), so nothing is ticked over
+// the whole grid; the CPU only writes where a wet tyre goes.
+//
+// FTyreWet: a tyre's own wetness. Soaked by water over its contact patch (a ford or a puddle); then
+// each metre it rolls on dry ground leaves some on the ground and keeps less.
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+namespace DeadIronSim
+{
+struct FWetTracksConfig
+{
+	double Cell = 0.25;        // m
+	int Size = 512;            // cells a side (128 m)
+	double TyreDryM = 30.0;    // m a tyre rolls on dry ground before its prints are a third as dark
+	double Print = 0.85;       // a soaked tyre's print, 0..1
+	double Least = 0.03;       // fainter than this is not laid
+	double SoakDepth = 0.02;   // m of water over the patch that soaks a tyre
+	double FadeHours = 0.4;    // game hours a print takes to fade to a third in ordinary weather
+};
+const FWetTracksConfig& WetTracksConfig();
+
+struct FTyreWet
+{
+	double Wet = 0;
+	bool bHas = false;
+	double X = 0, Z = 0;   // where it last printed (m)
+};
+
+// The fade of a print laid Age game hours ago at drying rate DryRate (the material's own sum).
+double WetFade(double Age, double DryRate, const FWetTracksConfig& C = WetTracksConfig());
+// Game hours between two clock readings (0..24, laid then now), the clock wrapping at midnight.
+double ClockAge(double Laid, double Now);
+
+class FWetTracks
+{
+public:
+	explicit FWetTracks(const FWetTracksConfig& C = WetTracksConfig());
+
+	const FWetTracksConfig& Config() const { return Cfg; }
+	int Size() const { return Cfg.Size; }
+
+	// Moves the window to centre on the viewer (m). Cells that came into it are wiped and marked dirty.
+	void Follow(double X, double Z);
+	// The window's first cell (map index) in each direction.
+	int OriginI() const { return Oi; }
+	int OriginJ() const { return Oj; }
+
+	// A tyre at (X, Z), Width m wide, WaterDepth m of water over it now, at game clock Now (hours 0..24).
+	// Prints the ground from where it last was to here if it is wet and on dry ground.
+	void Roll(FTyreWet& T, double X, double Z, double Width, double WaterDepth, double Now, double DryRate);
+
+	// Lays a print of Amount over the cells within Half m of (X, Z), keeping what is darker.
+	void Lay(double X, double Z, double Half, double Amount, double Now, double DryRate);
+
+	// What is at map cell (I, J) now (0 outside the window).
+	double At(int I, int J, double Now, double DryRate) const;
+
+	// Texels changed since the last Take, as one bounding box in texture space (wrapped boxes are
+	// whole rows/columns). False if none.
+	bool TakeDirty(int& X0, int& Y0, int& X1, int& Y1);
+
+	// The raw texel (Amount, Laid) for the upload.
+	float AmountAt(int Tx, int Ty) const { return Amount[Ty * Cfg.Size + Tx]; }
+	float LaidAt(int Tx, int Ty) const { return Laid[Ty * Cfg.Size + Tx]; }
+
+private:
+	bool Inside(int I, int J) const { return I >= Oi && I < Oi + Cfg.Size && J >= Oj && J < Oj + Cfg.Size; }
+	int Tex(int I) const { const int M = I % Cfg.Size; return M < 0 ? M + Cfg.Size : M; }
+	void Wipe(int I0, int J0, int I1, int J1);
+	void Dirty(int Tx, int Ty);
+
+	FWetTracksConfig Cfg;
+	int Oi = 0, Oj = 0;
+	bool bPlaced = false;
+	std::vector<float> Amount, Laid;
+	int Dx0 = 1, Dy0 = 1, Dx1 = 0, Dy1 = 0;
+};
+} // namespace DeadIronSim

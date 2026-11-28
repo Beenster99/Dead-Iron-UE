@@ -1,4 +1,9 @@
 #include "Kit/DIKitComponent.h"
+#include "Game/DIKeys.h"
+// [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
+#define DI_PRESSED(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); })
+#define DI_DOWN(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); })
+
 
 #include "Camera/CameraComponent.h"
 #include "CanvasItem.h"
@@ -22,13 +27,8 @@
 namespace DIKitComponentDetail
 {
 const TCHAR* HotBarSection = TEXT("DeadIron.HotBar");
-// The hot bar's keys in order: 1 2 ... 9 0.
-const FKey& KeyAt(int32 I)
-{
-	static const FKey Keys[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero};
-	return Keys[FMath::Clamp(I, 0, 9)];
-}
-FString KeyLabel(int32 I) { return I == 9 ? TEXT("0") : FString::FromInt(I + 1); }
+// The hot bar's keys in order (1 2 ... 9 0 unless rebound in Settings > Controller > Key bindings).
+FString KeyLabel(int32 I) { return FDIKeys::KeyName(FDIKeys::Get((EDIKey)((int32)EDIKey::Hot1 + FMath::Clamp(I, 0, 9)))); }
 
 void Shadowed(UCanvas* C, UFont* F, const FString& S, float X, float Y, const FColor& Col)
 {
@@ -203,7 +203,7 @@ void UDIKitComponent::UseKey(int32 Key)
 	const FName Want = HotBar.IsValidIndex(Key) ? HotBar[Key] : NAME_None;
 	if (Want.IsNone())
 	{
-		Say(FString::Printf(TEXT("Nothing on key %s: put something there from your backpack (Tab)"), *KeyLabel(Key)));
+		Say(FString::Printf(TEXT("Nothing on key %s: put something there from your backpack (%s)"), *KeyLabel(Key), *FDIKeys::Text(EDIKey::Backpack)));
 		return;
 	}
 	if (!BusyBy.IsNone())
@@ -263,7 +263,7 @@ void UDIKitComponent::Local(float Dt)
 	if (PC->bShowMouseCursor && !bPanel) return;
 	if (bPanel)
 	{
-		if (Pressed(EKeys::Tab) || Pressed(EKeys::Escape))
+		if (DI_PRESSED(Backpack) || Pressed(EKeys::Escape))
 		{
 			OpenPanel(false);
 			return;
@@ -277,14 +277,14 @@ void UDIKitComponent::Local(float Dt)
 		{
 			const FTile& T = Tiles[HoverTile];
 			for (int32 k = 1; k < 10; k++)
-				if (Pressed(KeyAt(k)))
+				if (FDIKeys::Any((EDIKey)((int32)EDIKey::Hot1 + k), [this](const FKey& InKey) { return Pressed(InKey); }))
 				{
 					for (FName& N : HotBar)
 						if (N == T.Kind) N = NAME_None;
 					HotBar[k] = T.Kind;
 					SaveHotBar();
 				}
-			if (Pressed(EKeys::LeftMouseButton))
+			if (DI_PRESSED(Work))
 			{
 				if (T.Pack >= 0) ServerUnpack(T.Pack);
 				else ServerSetTool(T.Kind);
@@ -293,15 +293,15 @@ void UDIKitComponent::Local(float Dt)
 		}
 		return;
 	}
-	if (Pressed(EKeys::Tab))
+	if (DI_PRESSED(Backpack))
 	{
 		OpenPanel(true);
 		return;
 	}
 	for (int32 k = 0; k < 10; k++)
-		if (Pressed(KeyAt(k))) UseKey(k);
-	if (Pressed(EKeys::G) && Carried) ServerDrop();
-	if (Pressed(EKeys::Q) && Carried) ServerPackCarried();
+		if (FDIKeys::Any((EDIKey)((int32)EDIKey::Hot1 + k), [this](const FKey& InKey) { return Pressed(InKey); })) UseKey(k);
+	if (DI_PRESSED(Drop) && Carried) ServerDrop();
+	if (DI_PRESSED(Pack) && Carried) ServerPackCarried();
 	LookAlong();
 	if (ADIKitItem* I = AimItem.Get())
 	{
@@ -310,7 +310,7 @@ void UDIKitComponent::Local(float Dt)
 		{
 			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *I->Label().ToLower(), I->Mass());
 			// (Not when a place on a truck nearer than it has the look: Fix/UDIFixHands ticks first.)
-			if (Pressed(EKeys::LeftMouseButton) && ClaimedBy() == TEXT("kit")) ServerTake(I);
+			if (DI_PRESSED(Work) && ClaimedBy() == TEXT("kit")) ServerTake(I);
 		}
 		else Prompt = FString::Printf(TEXT("The %s: 1 empties your hands"), *I->Label().ToLower());
 	}

@@ -1,6 +1,7 @@
 # Stage 3's exit test, hands off, on one PC: one copy hosts the yard, a second joins it at 127.0.0.1,
 # and together they find, fix and start the truck in each of the yard's three conditions (flat
-# batteries, a dry tank with air in the line, a seized stop lever), then drive her out
+# batteries, a dry tank with air in the line, a seized stop lever) and after a ford (a drowned engine,
+# water in the fuel, a damp starter), then drive her out
 # (Source/DeadIron/Fix/DIFixTest.h). Each copy logs "DI TEST PASS" / "DI TEST FAILED" lines and quits;
 # this script prints them. Exit code 0 only if every step passed on both.
 #
@@ -15,7 +16,7 @@ param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
-	[int]$TimeoutMin = 25
+	[int]$TimeoutMin = 32
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,7 +58,7 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-$Rounds = @("batteries", "fuel", "stop")
+$Rounds = @("batteries", "fuel", "stop", "forded")
 $HostExpect = @("fix:joined", "fix:batteries:topped-up", "fix:drove-out", "fix:host-done")
 $GuestExpect = @("fix:guest-done")
 foreach ($R in $Rounds)
@@ -66,6 +67,9 @@ foreach ($R in $Rounds)
 	$GuestExpect += @("fix:${R}:diagnosed $R")
 }
 $GuestExpect += "fix:fuel:bled"
+# After a ford: her starter dried, the bowl drained, bled, the injectors cracked for the host to turn her over and done up.
+$HostExpect += @("fix:forded:guest-says-cracked", "fix:forded:guest-cracked", "fix:forded:blown-clear")
+$GuestExpect += @("fix:forded:dried", "fix:forded:drained", "fix:forded:bled", "fix:forded:done-up")
 Check "Host" $HostLog $HostExpect
 Check "Guest" $GuestLog $GuestExpect
 if ($Ok) { Write-Host "FIX TEST: PASS"; exit 0 } else { Write-Host "FIX TEST: FAILED"; exit 1 }

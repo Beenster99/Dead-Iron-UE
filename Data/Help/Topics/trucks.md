@@ -3,8 +3,8 @@ id: trucks
 title: The trucks
 section: Driving
 order: 10
-keywords: ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, thane, kinds, vehicles, lorry, wrecker, tank, fleet
-covers: Docs/VEHICLES.md
+keywords: tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, thane, kinds, vehicles, lorry, wrecker, tank, fleet
+covers: Docs/VEHICLES.md, Docs/VehicleLook.md
 ---
 Every truck is made of real parts that come off: doors, wings, bonnet, wheels, the engine. Each has her own engine, gearbox and weight, and her own winch where she has one.
 
@@ -21,3 +21,10 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | **Torridon Thane** | A tank |
 
 The Ranger is the one in the yard now; the others come as the game grows. How to take one apart is in [[teardown]].
+
+## What she's made of
+
+Her bare metal, brass, rubber, canvas, wood, glass and lamp lenses each look like the real thing up close: scratched steel, tarnished brass, a canvas weave, weathered planks, dusty glass. Her painted panels are the paint you can blast and respray ([[blast-and-paint]]).
+
+Her tyres give under her weight and squash and bulge as they lose air: a soft tyre (let down for mud) sits visibly flatter, and a flat one sags right down on its rim. Everyone in the game sees the same.
+

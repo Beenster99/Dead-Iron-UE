@@ -79,6 +79,11 @@ public:
 	ADIKitItem* Booster() const { return BoosterItem; }
 	// The charged pair in place of hers: the carried item is used up (destroyed).
 	FString HostFitBatteries(ADIKitItem* Pair);
+	// After a ford: her injectors cracked or done up (the spanner), the bowl's drain tap (hands),
+	// water dispersant on her starter for Seconds.
+	FString HostSetInjectors(bool bOpen);
+	FString HostSetDrain(bool bOpen);
+	FString HostDryStarter(float Seconds);
 	FString HostInflate(int32 Wheel, float Seconds);
 	// Deals her a condition afresh (DI.Fault, the tests): she is made as found. Says what was dealt.
 	FString HostDeal(const FString& InCondition);

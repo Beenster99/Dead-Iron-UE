@@ -31,7 +31,7 @@ constexpr float GuestTimeout = 240.f;
 
 using namespace DIFixTestDetail;
 
-const TCHAR* const ADIFixTest::Conditions[3] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop")};
+const TCHAR* const ADIFixTest::Conditions[4] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop"), TEXT("forded")};
 
 ADIFixTest::ADIFixTest()
 {
@@ -46,6 +46,7 @@ void ADIFixTest::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADIFixTest, Round);
 	DOREPLIFETIME(ADIFixTest, bGuestsTurn);
+	DOREPLIFETIME(ADIFixTest, Leg);
 }
 
 void ADIFixTest::StartIfAsked(UWorld* World)
@@ -207,15 +208,15 @@ void ADIFixTest::TickHost()
 		HostRound(0);
 		return;
 	}
-	if (Round >= 0 && Round < 3 && !GuestPawn())
+	if (Round >= 0 && Round < Rounds && !GuestPawn())
 	{
 		// (The guest quits on a failure of its own: its log says what.)
 		Fail(TEXT("fix:guest-left"), TEXT("the guest left before the rounds were done"));
 		return;
 	}
-	if (Round >= 3 && Steps.Num() == 0)
+	if (Round >= Rounds && Steps.Num() == 0)
 	{
-		// Done: stays until the guest has gone (it quits on seeing round 3), or a minute.
+		// Done: stays until the guest has gone (it quits on seeing the last round done), or a minute.
 		PhaseAge += GetWorld()->GetDeltaSeconds();
 		if (!GuestPawn() || PhaseAge > 60.0)
 		{
@@ -263,6 +264,7 @@ void ADIFixTest::HostRound(int32 R)
 	Round = R;
 	bGuestsTurn = false;
 	Reported = -1;
+	Leg = 0;
 	const FString C = Conditions[R];
 	const FString Tag = TEXT("fix:") + C;
 	Call(Tag + TEXT(":deal"), [this, C, Tag]() {
@@ -364,6 +366,51 @@ void ADIFixTest::HostRound(int32 R)
 		bGuestsTurn = true;
 	});
 	Add(Tag + TEXT(":guest-fixed"), [this, R](float) { return Reported == R; }, GuestTimeout);
+	if (C == TEXT("forded"))
+	{
+		// The guest has dried her starter, drained and bled her fuel, and cracked her injectors: the host
+		// turns her over to blow the water out of her cylinders, then hands her back to have them done up.
+		Call(Tag + TEXT(":cracked"), [this, Tag]() {
+			bGuestsTurn = false;
+			if (GuestFound != TEXT("forded:cracked")) Fail(Tag + TEXT(":guest-cracked"), TEXT("the guest says ") + GuestFound);
+			else Pass(Tag + TEXT(":guest-cracked"));
+			UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s left: %s"), *Tag, *Fix()->HostFaultsText());
+			if (!TheTruck()->Board(HostPawn())) Fail(Tag + TEXT(":board"), TEXT("couldn't get in"));
+		});
+		Wait(1.f);
+		TSharedRef<bool> SawWater = MakeShared<bool>(false);
+		Call(Tag + TEXT(":blow-through"), [this]() {
+			FDITruckControls& W = TheTruck()->TestControls();
+			W.bMaster = true;
+			W.bStop = false;
+			W.bHandbrake = true;
+			W.Gear = 0;
+			W.bStarter = true;
+		});
+		Add(Tag + TEXT(":blow-through"), [this, SawWater](float) {
+			*SawWater |= Fix()->View().Spit == EDIOutSeen::Water;
+			const DeadIronSim::TruckState* S = TheTruck()->SimState();
+			return S && S->FaultIn("engine", "water") <= 0;
+		}, 25.f);
+		Wait(1.5f);
+		Call(Tag + TEXT(":blown-clear"), [this, Tag, SawWater]() {
+			ADITruck* T = TheTruck();
+			T->TestControls().bStarter = false;
+			if (T->ShownRunning()) Fail(Tag + TEXT(":blown-clear"), TEXT("she fired with her injectors cracked"));
+			else if (!*SawWater) Fail(Tag + TEXT(":blown-clear"), TEXT("no water seen at the cracked injectors"));
+			else Pass(FString::Printf(TEXT("%s:blown-clear (%s at the injectors now)"), *Tag, *UEnum::GetValueAsString(Fix()->View().Spit)));
+			T->TestControls().bMaster = false;
+			T->DriverLeavesGame();
+		});
+		Wait(1.f);
+		Call(Tag + TEXT(":guests-turn"), [this]() {
+			HostPlace();
+			Reported = -1;
+			Leg = 1;
+			bGuestsTurn = true;
+		});
+		Add(Tag + TEXT(":guest-fixed"), [this, R](float) { return Reported == R; }, GuestTimeout);
+	}
 	Call(Tag + TEXT(":found"), [this, Tag, C]() {
 		bGuestsTurn = false;
 		if (GuestFound == C) Pass(Tag + TEXT(":guest-found-it"));
@@ -388,7 +435,7 @@ void ADIFixTest::HostRound(int32 R)
 		if (!TheTruck()->ShownRunning()) Fail(Tag + TEXT(":runs"), TEXT("she stalled"));
 		else Pass(Tag + TEXT(":runs"));
 	});
-	if (R == 2)
+	if (R == Rounds - 1)
 	{
 		// Drive her out: first gear, the handbrake off, a steady foot.
 		Call(TEXT("fix:drive-out"), [this]() {
@@ -427,10 +474,10 @@ void ADIFixTest::HostRound(int32 R)
 	});
 	Wait(1.f);
 	Call(Tag + TEXT(":next"), [this, R]() {
-		if (R < 2) HostRound(R + 1);
+		if (R < Rounds - 1) HostRound(R + 1);
 		else
 		{
-			Round = 3;
+			Round = Rounds;
 			PhaseAge = 0.0;
 		}
 	});
@@ -441,25 +488,26 @@ void ADIFixTest::HostReport(int32 InRound, const FString& Found)
 	if (InRound != Round || !bGuestsTurn) return;
 	GuestFound = Found;
 	Reported = InRound;
-	Pass(FString::Printf(TEXT("fix:%s:guest-says-fixed"), Conditions[FMath::Clamp(InRound, 0, 2)]));
+	// (The forded round's first word is that her injectors are cracked, ready to be turned over.)
+	Pass(FString::Printf(TEXT("fix:%s:%s"), Conditions[FMath::Clamp(InRound, 0, Rounds - 1)], Found.EndsWith(TEXT(":cracked")) ? TEXT("guest-says-cracked") : TEXT("guest-says-fixed")));
 }
 
 // ---- guest ----
 
 void ADIFixTest::TickGuest()
 {
-	if (Round >= 3 && Started >= 2 && Steps.Num() == 0)
+	if (Round >= Rounds && Started >= Rounds - 1 && Steps.Num() == 0)
 	{
 		Pass(TEXT("fix:guest-done"));
 		Quit();
 		return;
 	}
-	if (Round >= 0 && Round < 3 && bGuestsTurn && Started < Round && Steps.Num() == 0 && Fix() && Hands() && Kit())
+	if (Round >= 0 && Round < Rounds && bGuestsTurn && Started < Round && Steps.Num() == 0 && Fix() && Hands() && Kit())
 	{
 		Started = Round;
 		GuestRound(Round);
 	}
-	if (Age > 1200.0) Fail(TEXT("fix:guest"), TEXT("the host never finished"));
+	if (Age > 1800.0) Fail(TEXT("fix:guest"), TEXT("the host never finished"));
 }
 
 void ADIFixTest::GuestRound(int32 R)
@@ -493,8 +541,12 @@ void ADIFixTest::GuestRound(int32 R)
 	}
 	Add(Tag + TEXT(":prime"), [this](float) { return Fix()->View().Strokes >= uint16(LastStrokes + 3); }, 5.f);
 	Call(Tag + TEXT(":diagnose"), [this, R, Tag]() {
-		GuestBleed = Fix()->View().Bleed;
-		const FString Found = GuestVolts < 24.f ? TEXT("batteries") : (GuestBleed == EDIBleedSeen::Nothing || GuestBleed == EDIBleedSeen::Air) ? TEXT("fuel") : TEXT("stop");
+		const FDIFixView& V = Fix()->View();
+		GuestBleed = V.Bleed;
+		// (Through a ford: beads of water on her starter, or water in the filter's bowl, say so first.)
+		const bool bForded = V.StarterDamp > 0.05f || V.BowlWater > 0.05f;
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s: her starter %.2f wet, the bowl %.2f water"), *Tag, V.StarterDamp, V.BowlWater);
+		const FString Found = bForded ? TEXT("forded") : GuestVolts < 24.f ? TEXT("batteries") : (GuestBleed == EDIBleedSeen::Nothing || GuestBleed == EDIBleedSeen::Air) ? TEXT("fuel") : TEXT("stop");
 		UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s: %.1f V, the bleed screw gives %d: the guest says %s"), *Tag, GuestVolts, int32(GuestBleed), *Found);
 		Pass(Tag + TEXT(":diagnosed ") + Found);
 		GuestFix(R, Found);
@@ -520,7 +572,81 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		});
 		Add(Tag + TEXT(":take ") + Kind.ToString(), [this, Kind](float) { return Kit()->Carrying() && Kit()->Carrying()->Kind() == Kind; }, 5.f);
 	};
-	if (Found == TEXT("batteries"))
+	auto BleedThrough = [this, Tag]() {
+		// Pump the primer with the screw cracked until it gives solid fuel.
+		Clock = 0.f;
+		Add(Tag + TEXT(":bleed-through"), [this](float Dt) {
+			Clock -= Dt;
+			const FDIFixView& V = Fix()->View();
+			if (V.Strokes != LastStrokes)
+			{
+				LastStrokes = V.Strokes;
+				if (V.Bleed == EDIBleedSeen::Fuel) return true;
+			}
+			if (Clock <= 0.f)
+			{
+				Hands()->ServerPrime(Fix());
+				Clock = 0.85f;
+			}
+			return false;
+		}, 60.f);
+		Call(Tag + TEXT(":bled"), [this, Tag]() { Pass(FString::Printf(TEXT("%s:bled"), *Tag)); });
+	};
+	if (Found == TEXT("forded"))
+	{
+		// Her starter dried with the dispersant, so it turns her fast enough.
+		Call(Tag + TEXT(":dispersant"), [this]() { Kit()->ServerSetTool(TEXT("dispersant")); });
+		Wait(0.6f);
+		Clock = 0.f;
+		Add(Tag + TEXT(":dry"), [this](float Dt) {
+			Clock += Dt;
+			if (Clock >= 0.25f)
+			{
+				Hands()->ServerDry(Fix(), Clock);
+				Clock = 0.f;
+			}
+			return Fix()->View().StarterDamp <= 0.f;
+		}, 20.f);
+		Call(Tag + TEXT(":dried"), [this, Tag]() {
+			Pass(Tag + TEXT(":dried"));
+			Kit()->ServerEmptyHands();
+		});
+		Wait(0.6f);
+		// The bowl's drain tap open until diesel runs instead of water, and shut.
+		Call(Tag + TEXT(":drain"), [this]() { Hands()->ServerDrain(Fix(), true); });
+		TSharedRef<bool> SawWater = MakeShared<bool>(false);
+		Add(Tag + TEXT(":drain"), [this, SawWater](float) {
+			const FDIFixView& V = Fix()->View();
+			*SawWater |= V.bDrainOpen && V.DrainOut == EDIOutSeen::Water;
+			return V.bDrainOpen && V.DrainOut != EDIOutSeen::Water && V.DrainOut != EDIOutSeen::Nothing;
+		}, 40.f);
+		Call(Tag + TEXT(":drained"), [this, Tag, SawWater]() {
+			Hands()->ServerDrain(Fix(), false);
+			if (!*SawWater) Fail(Tag + TEXT(":drained"), TEXT("no water ran out of the bowl"));
+			else Pass(FString::Printf(TEXT("%s:drained (the bowl %.2f water)"), *Tag, Fix()->View().BowlWater));
+		});
+		Add(Tag + TEXT(":drain shut"), [this](float) { return !Fix()->View().bDrainOpen; }, 5.f);
+		// The drain drew air: bled through at the screw (cracked open since the diagnosis), done up.
+		Call(Tag + TEXT(":hands"), [this]() { LastStrokes = Fix()->View().Strokes; });
+		BleedThrough();
+		Spanner(false);
+		// Her injectors cracked with the spanner, for the host to turn her over.
+		Call(Tag + TEXT(":spanner"), [this]() { Kit()->ServerSetTool(TEXT("spanner")); });
+		Wait(0.6f);
+		Call(Tag + TEXT(":crack"), [this]() { Hands()->ServerInjectors(Fix(), true); });
+		Add(Tag + TEXT(":crack"), [this](float) { return Fix()->View().bCracked; }, 5.f);
+		Call(Tag + TEXT(":report cracked"), [this, R]() { Hands()->ServerTestReport(R, TEXT("forded:cracked")); });
+		Add(Tag + TEXT(":host-turns-her"), [this](float) { return Leg == 1 && bGuestsTurn; }, GuestTimeout);
+		Call(Tag + TEXT(":do up"), [this]() { Hands()->ServerInjectors(Fix(), false); });
+		Add(Tag + TEXT(":do up"), [this, Tag](float) {
+			if (Fix()->View().bCracked) return false;
+			Pass(Tag + TEXT(":done-up"));
+			return true;
+		}, 5.f);
+		Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });
+		Wait(0.6f);
+	}
+	else if (Found == TEXT("batteries"))
 	{
 		Spanner(false);
 		Take(TEXT("booster"));
@@ -549,23 +675,7 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, false); });
 		Wait(0.5f);
 		// Bleed her: pump the primer with the screw cracked until it gives solid fuel.
-		Clock = 0.f;
-		Add(Tag + TEXT(":bleed-through"), [this](float Dt) {
-			Clock -= Dt;
-			const FDIFixView& V = Fix()->View();
-			if (V.Strokes != LastStrokes)
-			{
-				LastStrokes = V.Strokes;
-				if (V.Bleed == EDIBleedSeen::Fuel) return true;
-			}
-			if (Clock <= 0.f)
-			{
-				Hands()->ServerPrime(Fix());
-				Clock = 0.85f;
-			}
-			return false;
-		}, 60.f);
-		Call(Tag + TEXT(":bled"), [this, Tag]() { Pass(FString::Printf(TEXT("%s:bled"), *Tag)); });
+		BleedThrough();
 		Spanner(false);
 	}
 	else

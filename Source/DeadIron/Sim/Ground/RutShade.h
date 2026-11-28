@@ -6,7 +6,8 @@
 // ground's materials only read two numbers per point (Docs/Ground.md, "The mud look"):
 //   - Shade (0..1): how dark the mark is. Mostly how deep; on soft (wet) ground a wheel's passing
 //     shows more. Torn turf (deeper than `TornLo`) shows bare earth.
-//   - Puddle (0..1): water standing in a bog's deep ruts.
+//   - Puddle (0..1): water standing in a bog's deep ruts. (No longer drawn: puddles now fill with the
+//     weather, Sim/Wet/Puddle.h. Kept, with its tests, as Dead Iron's rule.)
 #pragma once
 
 #include <algorithm>

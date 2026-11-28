@@ -35,6 +35,7 @@ test('record', async () => {
   const { coolingOf } = await imp('sim/systems');
   const { setFault } = await imp('sim/catalogue');
   const { DigMap } = await imp('sim/dig');
+  const { worksOf } = await imp('view/truck/works');
 
   // ---- tuning ----
   mkdirSync(OUT_SPECS, { recursive: true });
@@ -42,6 +43,9 @@ test('record', async () => {
     const T = specOf({ spec: kind });
     const o: Record<string, unknown> = {};
     for (const k of SPEC_KEYS) o[k] = T[k] ?? null;
+    // (W2) Where her engine takes its air (view/truck/works.ts `engine.intake`), and her snorkel's head where one is made for her.
+    o.intake = worksOf(kind).engine.intake;
+    o.snorkel = T.snorkel ? { head: T.snorkel.head, mass: T.snorkel.mass } : null;
     writeFileSync(`${OUT_SPECS}/${kind}.json`, JSON.stringify(o, null, 1) + '\n');
   }
   // What the ground and the world lend every kind (not any one vehicle's).

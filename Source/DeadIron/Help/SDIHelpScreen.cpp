@@ -1,5 +1,7 @@
 #include "Help/SDIHelpScreen.h"
 
+#include "Game/DIKeys.h"
+
 #include "Help/DIHelpLibrary.h"
 #include "Game/DIPlayerController.h"
 #include "Net/DINetVersion.h"
@@ -388,7 +390,7 @@ void SDIHelpScreen::RebuildBody()
 FReply SDIHelpScreen::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
 	const FKey K = InKeyEvent.GetKey();
-	if (K == EKeys::F1 || K == EKeys::Escape || K == EKeys::Gamepad_Special_Right || K == EKeys::Gamepad_FaceButton_Right)
+	if (K == FDIKeys::Get(EDIKey::Help, 0) || K == FDIKeys::Get(EDIKey::Help, 1) || K == EKeys::Escape || K == EKeys::Gamepad_Special_Right || K == EKeys::Gamepad_FaceButton_Right)
 	{
 		Close();
 		return FReply::Handled();

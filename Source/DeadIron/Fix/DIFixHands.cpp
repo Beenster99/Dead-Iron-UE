@@ -1,4 +1,9 @@
 #include "Fix/DIFixHands.h"
+#include "Game/DIKeys.h"
+// [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
+#define DI_PRESSED(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); })
+#define DI_DOWN(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); })
+
 
 #include "DeadIron.h"
 
@@ -30,6 +35,9 @@ float RadiusOf(EDIServicePoint P)
 	{
 	case EDIServicePoint::Locker: return 26.f;
 	case EDIServicePoint::Terminals: return 18.f;
+	case EDIServicePoint::Starter: return 14.f;
+	case EDIServicePoint::Injectors: return 10.f;
+	case EDIServicePoint::DrainTap: return 8.f;
 	case EDIServicePoint::FuelCap: return 12.f;
 	case EDIServicePoint::Primer:
 	case EDIServicePoint::StopLever: return 9.f;
@@ -52,6 +60,9 @@ const TCHAR* NameOf(EDIServicePoint P)
 	case EDIServicePoint::BleedScrew: return TEXT("bleed screw on the fuel filter");
 	case EDIServicePoint::Primer: return TEXT("lift pump's hand primer");
 	case EDIServicePoint::StopLever: return TEXT("injection pump's stop lever");
+	case EDIServicePoint::Injectors: return TEXT("injectors' pipe nuts");
+	case EDIServicePoint::DrainTap: return TEXT("drain tap under the fuel filter's bowl");
+	case EDIServicePoint::Starter: return TEXT("starter motor and dynamo");
 	default: return TEXT("tyre's valve");
 	}
 }
@@ -59,7 +70,8 @@ const TCHAR* NameOf(EDIServicePoint P)
 bool UnderBonnet(EDIServicePoint P)
 {
 	return P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap || P == EDIServicePoint::Dipstick || P == EDIServicePoint::BleedScrew ||
-		P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever;
+		P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever || P == EDIServicePoint::Injectors ||
+		P == EDIServicePoint::DrainTap || P == EDIServicePoint::Starter;
 }
 
 bool IsCap(EDIServicePoint P)
@@ -103,11 +115,23 @@ bool Wants(FName Tool, const ADIKitItem* Carried, const FDIFixView& V, EDIServic
 		return FillerOf(K) == P;
 	}
 	if (Tool.IsNone()) return !bTyre;
-	if (Tool == TEXT("spanner")) return P == EDIServicePoint::BleedScrew;
+	if (Tool == TEXT("spanner")) return P == EDIServicePoint::BleedScrew || P == EDIServicePoint::Injectors;
+	if (Tool == TEXT("dispersant")) return P == EDIServicePoint::Starter;
 	if (Tool == TEXT("oilcan")) return P == EDIServicePoint::StopLever;
 	if (Tool == TEXT("multimeter")) return P == EDIServicePoint::Terminals;
 	if (Tool == TEXT("pump")) return bTyre;
 	return false;
+}
+
+FString OutWords(EDIOutSeen O, bool bInjectors)
+{
+	switch (O)
+	{
+	case EDIOutSeen::Water: return bInjectors ? TEXT("Water spurts from the pipe nuts") : TEXT("Water runs out: clear, under the fuel");
+	case EDIOutSeen::Fuel: return bInjectors ? TEXT("Fuel spits from the pipe nuts") : TEXT("Diesel runs out now: no more water");
+	case EDIOutSeen::Air: return bInjectors ? TEXT("Only air hisses at the pipe nuts") : TEXT("Nothing but air: the bowl's empty");
+	default: return bInjectors ? TEXT("Nothing comes: turn her over") : TEXT("Nothing runs out");
+	}
 }
 
 FString BleedWords(EDIBleedSeen B)
@@ -301,7 +325,7 @@ void UDIFixHands::Local(float Dt)
 		return; // (a menu or the backpack is up)
 	}
 	// The torch: on or off with a click, wherever you look.
-	if (K->InHand() == TEXT("torch") && Pressed(EKeys::LeftMouseButton))
+	if (K->InHand() == TEXT("torch") && DI_PRESSED(Work))
 	{
 		bTorch = !bTorch;
 		OnRep_Torch();
@@ -347,8 +371,12 @@ void UDIFixHands::Describe()
 		InsetTitle = TEXT("MULTIMETER");
 		Inset.Add(FString::Printf(TEXT("%.1f V DC"), V.Volts));
 	}
+	else if (Tool == TEXT("spanner") && P == EDIServicePoint::Injectors)
+		Line += V.bCracked ? TEXT(" (cracked)   Hold left mouse: do them up") : TEXT("   Hold left mouse: crack them a turn");
 	else if (Tool == TEXT("spanner"))
 		Line += V.bBleedOpen ? TEXT(" (cracked open)   Hold left mouse: do it up") : TEXT("   Hold left mouse: crack it open");
+	else if (Tool == TEXT("dispersant"))
+		Line += V.StarterDamp > 0.05f ? TEXT(" (wet)   Hold left mouse: spray them") : TEXT(": dry   Hold left mouse: spray them");
 	else if (Tool == TEXT("oilcan"))
 		Line += V.bStopWet ? TEXT(" (wet with oil)   Hold left mouse: more oil on its pivot") : TEXT("   Hold left mouse: penetrating oil on its pivot");
 	else if (Tool == TEXT("pump"))
@@ -390,8 +418,35 @@ void UDIFixHands::Describe()
 		Line += V.bStopWet ? TEXT(" (wet with oil)   Hold left mouse: work it") : TEXT("   Hold left mouse: work it");
 	else if (P == EDIServicePoint::BleedScrew)
 		Line += V.bBleedOpen ? TEXT(" (cracked open): the spanner does it up") : TEXT(": it wants the spanner");
+	else if (P == EDIServicePoint::Injectors)
+		Line += V.bCracked ? TEXT(" (cracked): turn her over to blow her through; the spanner does them up") : TEXT(": the spanner cracks them");
+	else if (P == EDIServicePoint::DrainTap)
+		Line += V.bDrainOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: open it");
+	else if (P == EDIServicePoint::Starter)
+		Line += V.StarterDamp > 0.05f ? TEXT(": wet; water dispersant dries them") : TEXT(": dry");
 	else if (P == EDIServicePoint::Terminals)
 		Line += V.bBooster ? TEXT(": the booster's on   Left mouse: take its leads off") : TEXT(": the multimeter reads them; the booster or the charged pair go on them");
+	// After a ford: the glass bowl (water lies under the fuel), what spurts at cracked injectors, a wet starter.
+	if (P == EDIServicePoint::DrainTap)
+	{
+		InsetTitle = TEXT("FILTER BOWL");
+		const int32 N = 12, Wet = FMath::RoundToInt(FMath::Clamp(V.BowlWater, 0.f, 1.f) * N);
+		FString Bar;
+		for (int32 i = 0; i < N; i++) Bar += i < Wet ? TEXT("~") : TEXT("#");
+		Inset.Add(TEXT("bottom ") + Bar + TEXT(" top"));
+		Inset.Add(V.BowlWater > 0.05f ? TEXT("Clear water under the diesel") : TEXT("All diesel"));
+		if (V.bDrainOpen) Inset.Add(OutWords(V.DrainOut, false));
+	}
+	if (P == EDIServicePoint::Injectors && V.bCracked)
+	{
+		InsetTitle = TEXT("INJECTORS");
+		Inset.Add(OutWords(V.Spit, true));
+	}
+	if (P == EDIServicePoint::Starter && V.StarterDamp > 0.05f)
+	{
+		InsetTitle = TEXT("STARTER");
+		Inset.Add(TEXT("Beads of water on her starter and dynamo"));
+	}
 	// What came out at an open bleed screw, at it or at the primer.
 	if ((P == EDIServicePoint::BleedScrew || P == EDIServicePoint::Primer) && V.bBleedOpen && V.Strokes > 0)
 	{
@@ -412,8 +467,8 @@ void UDIFixHands::Use(float Dt)
 	const EDIServicePoint P = AimPoint;
 	const FName Tool = K->InHand();
 	const ADIKitItem* Carried = K->Carrying();
-	const bool bClick = Pressed(EKeys::LeftMouseButton);
-	const bool bHeld = Down(EKeys::LeftMouseButton);
+	const bool bClick = DI_PRESSED(Work);
+	const bool bHeld = DI_DOWN(Work);
 	if (!F->Reachable(P).IsEmpty())
 	{
 		HoldOn = EDIServicePoint::None;
@@ -446,7 +501,7 @@ void UDIFixHands::Use(float Dt)
 	}
 	if (Tool.IsNone())
 	{
-		if (IsCap(P) && (bClick || Pressed(EKeys::E))) ServerCap(F, P, !CapOpen(V, P));
+		if (IsCap(P) && (bClick || DI_PRESSED(Interact))) ServerCap(F, P, !CapOpen(V, P));
 		else if (P == EDIServicePoint::Primer && bHeld)
 		{
 			// A stroke on the press, then one every beat while it is held.
@@ -469,9 +524,24 @@ void UDIFixHands::Use(float Dt)
 			}
 		}
 		else if (P == EDIServicePoint::Terminals && V.bBooster && bClick) ServerTerminals(F);
+		else if (P == EDIServicePoint::DrainTap && (bClick || DI_PRESSED(Interact))) ServerDrain(F, !V.bDrainOpen);
 		return;
 	}
-	if (Tool == TEXT("spanner") && P == EDIServicePoint::BleedScrew && bHeld && !bHoldDone && HoldFor >= float(Tl.BleedTurn))
+	if (Tool == TEXT("spanner") && P == EDIServicePoint::Injectors && bHeld && !bHoldDone && HoldFor >= float(Tl.BleedTurn))
+	{
+		bHoldDone = true;
+		ServerInjectors(F, !V.bCracked);
+	}
+	else if (Tool == TEXT("dispersant") && P == EDIServicePoint::Starter && bHeld)
+	{
+		SendClock += Dt;
+		if (SendClock >= 0.25f)
+		{
+			ServerDry(F, SendClock);
+			SendClock = 0.f;
+		}
+	}
+	else if (Tool == TEXT("spanner") && P == EDIServicePoint::BleedScrew && bHeld && !bHoldDone && HoldFor >= float(Tl.BleedTurn))
 	{
 		bHoldDone = true;
 		ServerBleed(F, !V.bBleedOpen);
@@ -578,6 +648,27 @@ void UDIFixHands::ServerBleed_Implementation(UDIFixComponent* F, bool bOpen)
 	const UDIKitComponent* K = Kit();
 	if (!K || K->InHand() != TEXT("spanner") || !HostNearTo(F, EDIServicePoint::BleedScrew)) return;
 	HostSay(F->HostSetBleed(bOpen));
+}
+
+void UDIFixHands::ServerInjectors_Implementation(UDIFixComponent* F, bool bOpen)
+{
+	const UDIKitComponent* K = Kit();
+	if (!K || K->InHand() != TEXT("spanner") || !HostNearTo(F, EDIServicePoint::Injectors)) return;
+	HostSay(F->HostSetInjectors(bOpen));
+}
+
+void UDIFixHands::ServerDrain_Implementation(UDIFixComponent* F, bool bOpen)
+{
+	const UDIKitComponent* K = Kit();
+	if (!K || !K->HandsEmpty() || !HostNearTo(F, EDIServicePoint::DrainTap)) return;
+	HostSay(F->HostSetDrain(bOpen));
+}
+
+void UDIFixHands::ServerDry_Implementation(UDIFixComponent* F, float Seconds)
+{
+	const UDIKitComponent* K = Kit();
+	if (!K || K->InHand() != TEXT("dispersant") || !HostNearTo(F, EDIServicePoint::Starter)) return;
+	HostSay(F->HostDryStarter(Seconds));
 }
 
 void UDIFixHands::ServerOilStop_Implementation(UDIFixComponent* F)

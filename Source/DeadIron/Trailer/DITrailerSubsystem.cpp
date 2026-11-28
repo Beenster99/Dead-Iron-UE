@@ -1,0 +1,178 @@
+#include "Trailer/DITrailerSubsystem.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DICharacter.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
+#include "Sim/Vehicle/Hitch.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Trailer/DITrailerComponent.h"
+#include "Trailer/DITrailerHands.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+namespace DITrailerSubsystemDetail
+{
+// The truck the host's player drives, or the one they look at within 12 m, or null.
+ADITruck* HostsTruck(UWorld* World)
+{
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	APawn* P = PC ? PC->GetPawn() : nullptr;
+	if (ADITruck* T = Cast<ADITruck>(P)) return T->IsTrailer() ? nullptr : T;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(World);
+	if (!P || !Trucks) return nullptr;
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	ADITruck* Best = nullptr;
+	double BestD = 1200.0;
+	for (ADITruck* T : Trucks->All())
+	{
+		if (!IsValid(T) || T->IsTrailer()) continue;
+		const FVector To = T->GetActorLocation() - Eye;
+		const double D = To.Size();
+		if (D < BestD && FVector::DotProduct(To.GetSafeNormal(), Rot.Vector()) > 0.7)
+		{
+			BestD = D;
+			Best = T;
+		}
+	}
+	return Best;
+}
+
+FAutoConsoleCommandWithWorldAndArgs SpawnTrailerCommand(TEXT("DI.SpawnTrailer"),
+	TEXT("DI.SpawnTrailer [kind]: stands a trailer (boxtrailer) behind the truck you drive or look at, or 8 m in front of you. Host only."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
+		if (!World || World->GetNetMode() == NM_Client) return;
+		const FName Kind = Args.Num() > 0 ? FName(*Args[0]) : FName(TEXT("boxtrailer"));
+		UDITrailerSubsystem* S = UDITrailerSubsystem::Get(World);
+		UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(World);
+		if (!S || !Trucks) return;
+		if (ADITruck* T = HostsTruck(World))
+		{
+			if (!S->StandBehind(T, Kind)) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind %s."), *Kind.ToString(), *T->GetName());
+			return;
+		}
+		APlayerController* PC = World->GetFirstPlayerController();
+		const APawn* P = PC ? PC->GetPawn() : nullptr;
+		if (!P) return;
+		const FRotator Yaw(0.f, P->GetActorRotation().Yaw, 0.f);
+		if (!Trucks->Spawn(Kind, P->GetActorLocation() + Yaw.Vector() * 800.f, Yaw.Yaw + 90.f))
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] Can't stand a %s there."), *Kind.ToString());
+	}));
+} // namespace DITrailerSubsystemDetail
+
+UDITrailerSubsystem* UDITrailerSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UDITrailerSubsystem>() : nullptr;
+}
+
+bool UDITrailerSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
+
+TStatId UDITrailerSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDITrailerSubsystem, STATGROUP_Tickables); }
+
+void UDITrailerSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (InWorld.GetNetMode() == NM_Client) return;
+	// (Not with -DINoTrailer, nor in a hands-off test: they place their trucks as they need them.)
+	const FString Line = FCommandLine::Get();
+	bStood = FParse::Param(*Line, TEXT("DINoTrailer")) || Line.Contains(TEXT("DIFixTest=")) || Line.Contains(TEXT("DIRecoveryTest=")) || Line.Contains(TEXT("DICoopTest="));
+	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
+	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
+}
+
+void UDITrailerSubsystem::Deinitialize()
+{
+	if (UWorld* W = GetWorld())
+		if (SpawnedHandle.IsValid()) W->RemoveOnActorSpawnedHandler(SpawnedHandle);
+	Super::Deinitialize();
+}
+
+const FDILoadFloor* UDITrailerSubsystem::FloorOf(FName Kind)
+{
+	if (const TOptional<FDILoadFloor>* Have = Floors.Find(Kind)) return Have->IsSet() ? &Have->GetValue() : nullptr;
+	TOptional<FDILoadFloor>& F = Floors.Add(Kind);
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / FString::Printf(TEXT("Data/Sim/Vehicles/%s.json"), *Kind.ToString()));
+	DeadIronSim::Json J;
+	std::string Err;
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) return nullptr;
+	const DeadIronSim::Json* L = J.Get("loadFloor");
+	if (!L) return nullptr;
+	FDILoadFloor Out;
+	Out.X = L->Num("x", Out.X);
+	if (const DeadIronSim::Json* Z = L->Get("z"); Z && Z->IsArray())
+	{
+		Out.Z0 = Z->At(0, Out.Z0);
+		Out.Z1 = Z->At(1, Out.Z1);
+	}
+	Out.Y = L->Num("y", Out.Y);
+	Out.Top = L->Num("top", Out.Top);
+	F = Out;
+	return &F.GetValue();
+}
+
+void UDITrailerSubsystem::Tick(float)
+{
+	if (Arrived.Num() == 0) return;
+	TArray<TWeakObjectPtr<AActor>> Now = MoveTemp(Arrived);
+	Arrived.Reset();
+	for (const TWeakObjectPtr<AActor>& A : Now)
+		if (A.IsValid()) FitOut(A.Get());
+}
+
+void UDITrailerSubsystem::FitOut(AActor* A)
+{
+	if (ADITruck* T = Cast<ADITruck>(A))
+	{
+		if (!T->Sim()) return; // (her kind isn't ported)
+		if (T->IsTrailer())
+		{
+			if (UDITrailerComponent::Of(T)) return;
+			UDITrailerComponent* C = NewObject<UDITrailerComponent>(T, TEXT("Trailer"));
+			T->AddInstanceComponent(C);
+			C->RegisterComponent();
+		}
+		else if (!bStood)
+		{
+			// One box trailer behind the first truck, for a car to back up to.
+			bStood = true;
+			StandBehind(T);
+		}
+	}
+	else if (ADICharacter* P = Cast<ADICharacter>(A))
+	{
+		if (P->FindComponentByClass<UDITrailerHands>()) return;
+		UDITrailerHands* H = NewObject<UDITrailerHands>(P, TEXT("TrailerHands"));
+		P->AddInstanceComponent(H);
+		H->RegisterComponent();
+	}
+}
+
+ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Gap)
+{
+	UWorld* W = GetWorld();
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!W || W->GetNetMode() == NM_Client || !Trucks || !IsValid(Truck) || !Truck->Sim()) return nullptr;
+	const DeadIronSim::HitchSpec* Hook = Trucks->HitchOf(Truck->Kind);
+	const DeadIronSim::HitchSpec* Mine = Trucks->HitchOf(Kind);
+	if (!Hook || !Hook->HasHook || !Mine || !Mine->IsTrailer) return nullptr;
+	// Her nose the way the truck's points (his nose is his actor's -Y: Vehicle/DITruckFrame.h).
+	FVector Nose = Truck->GetActorQuat().RotateVector(FVector(0.f, -1.f, 0.f));
+	Nose.Z = 0.f;
+	if (!Nose.Normalize()) return nullptr;
+	const FVector HookAt = Truck->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Hook->Hook - Truck->Sim()->Kit().Com));
+	// Her place is her design origin (between her axles), her coupling Pivot.z ahead of it.
+	const FVector At = FVector(HookAt.X, HookAt.Y, Truck->GetActorLocation().Z) - Nose * ((Gap - Mine->Pivot.z) * 100.0);
+	const float Yaw = float(Nose.Rotation().Yaw);
+	if (!Trucks->ClearFor(Kind, At, Yaw)) return nullptr;
+	ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
+	if (T) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] A %s stands behind %s."), *Kind.ToString(), *Truck->GetName());
+	return T;
+}

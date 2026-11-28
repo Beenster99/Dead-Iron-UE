@@ -13,6 +13,6 @@ The estate has its own clock and weather, the same for everyone in the game. A f
 - The weather comes in spells: dry, showers, steady rain, heavy rain, fog, and storms with thunder and lightning.
 - Showers can be seen coming across the hills.
 - Rain soaks the ground, more slowly under the trees. Wet ground is softer and puddles stand ([[ground]]).
-- After heavy rain the burns rise in spate: a ford can get deep.
+- After heavy rain the burns rise in spate: a ford can get deep and fast ([[water-marks]]).
 - The yard radio has the forecast.
 - At night the moon lights the hill; bring a torch.

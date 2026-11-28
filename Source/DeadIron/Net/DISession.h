@@ -34,8 +34,19 @@ public:
 
 	static UDISession* Get(const UObject* WorldContext);
 
-	// The map the game plays on (the grey-box yard until the first real map).
+	// The map the title is drawn over (the grey-box yard: quick to load).
 	static const TCHAR* PlayMap;
+	// [front end] The maps a game can be played on, those that are built on this PC (the estate first),
+	// and the one chosen on Start Solo / Host Game (kept in GameUserSettings.ini).
+	struct FMapChoice
+	{
+		FString Path, Name, Hint;
+	};
+	static TArray<FMapChoice> Maps();
+	FString ChosenMap() const;
+	void ChooseMap(const FString& Path);
+	// The map Play solo and Host go to: the chosen one, or a loaded game's own (set by the title).
+	FString StartMap;
 	// The option a URL carries when it's a game rather than the title menu.
 	static const TCHAR* PlayOption;
 
@@ -69,7 +80,7 @@ public:
 	const TArray<FLanGame>& GetLanGames() const { return LanGames; }
 	bool IsSearching() const { return bSearching; }
 
-	// The player's name (-DIName=, else the title's name box, else the Windows account name).
+	// The player's name (-DIName=, else Settings > Profile, else the Windows account name).
 	FString PlayerName() const;
 	void SetPlayerName(const FString& Name);
 	// Settings > "Open my router for internet friends" (on unless turned off).
@@ -100,6 +111,7 @@ private:
 	bool bSearching = false;
 	FString LocalAddr;
 	FString SavedName;
+	FString MapChoice;
 	FDelegateHandle CreateHandle, FindHandle, JoinHandle, NetFailHandle, TravelFailHandle;
 
 	// EOS (DISessionEos.cpp).

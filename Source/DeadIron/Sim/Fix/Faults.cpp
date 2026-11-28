@@ -38,6 +38,14 @@ std::vector<FaultDef> MakeFaults()
 		"The starter motor's brushes are worn out: she turns too slowly to fire, the volts hardly dip.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("starter", "weak", 0.82 + 0.18 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("starter", "weak"); }});
+	// (Dead Iron UE: Sim/Vehicle/Wading.h's damp electrics, after a ford. Only by name.)
+	L.push_back({"dampStarter", ESystem::Electrical, "starter", 1,
+		"Her starter and dynamo are wet from a ford: she turns over weakly, and the damp has been leaking her batteries down. Water dispersant, or time to dry.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) {
+			T.SetFault("starter", "damp", 0.8 + 0.2 * R());
+			T.Systems.Charge = std::min(T.Systems.Charge, 0.7);
+		},
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("starter", "damp"); }});
 	// ---- fuel ----
 	L.push_back({"emptyTank", ESystem::Fuel, nullptr, 1, "The tank is dry.", true, true,
 		[](T_& T, F_&, const S_&, const Random&) { T.Systems.Tank = 0; },
@@ -197,6 +205,9 @@ const std::vector<CondFaults>& CondTable()
 		{"roadWheel", {"seizedRoadWheel"}},
 		{"gummed", {"gummedCarb"}},
 		{"drowned", {"drownedEngine"}},
+		{"damp", {"dampStarter"}},
+		// (After a deep ford taken too fast: everything the water does at once.)
+		{"forded", {"drownedEngine", "waterInFilter", "dampStarter"}},
 		{"handbrake", {"slackHandbrake"}},
 	};
 	return C;
@@ -283,7 +294,7 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 	const bool bJumped = Condition == "jumped";
 	T.Engine.Warm = bJumped ? 1 : 0;
 	T.Stop = !bJumped;
-	if (Condition == "stuck" || Condition == "rolled")
+	if (Condition == "stuck" || Condition == "rolled" || Condition == "forded" || Condition == "damp" || Condition == "drowned")
 	{
 		// (The recovery jobs' trucks were working until they got where they are: in good order, cold, stopped by the knob.)
 		s.StopLever = 1;

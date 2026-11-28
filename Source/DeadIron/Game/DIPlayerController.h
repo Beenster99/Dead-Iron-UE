@@ -1,4 +1,4 @@
-// The local player's menus: the title when the game starts, the pause menu on Esc, the help on F1
+// The local player's menus (UI/DIMenus.h): the title when the game starts, the Esc menu, the help on F1
 // (Help/SDIHelpScreen.h). Alone, the pause menu and the help pause the game; in co-op the world carries
 // on and only your own controls let go.
 #pragma once
@@ -26,6 +26,7 @@ public:
 	virtual void OnRep_Pawn() override;
 	// Leaving from a truck's seat: back on foot first, so the truck stays in the world (Vehicle/DITruck).
 	virtual void PawnLeavingGame() override;
+	virtual void PlayerTick(float DeltaTime) override;
 
 	void ShowTitle();
 	void TogglePause();
@@ -53,6 +54,10 @@ private:
 	enum class EHelpReturn : uint8 { None, Title, Pause } HelpReturn = EHelpReturn::None;
 	TSharedPtr<SDIHelpScreen> HelpScreen;
 	void PutUp(TSharedRef<SWidget> Widget, bool bIsTitle);
+	// [front end] The field of view from Settings on the pawn's camera (and again when settings change).
+	void ApplyView();
+	FDelegateHandle KeysChanged;
+	float SoundVolumesIn = 0.f;
 	void TakeDown();
 	void ChooseMenu();
 };

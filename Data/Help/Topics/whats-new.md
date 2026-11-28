@@ -15,6 +15,10 @@ The version you are playing is at the foot of this screen and on the title, for 
 The first playable build.
 
 
+- **After a ford**: crack the injectors and turn her over to clear a drowned engine, drain the water from the fuel filter's bowl, and dry a damp starter with water dispersant ([[after-a-ford]]).
+- **Wading**: trucks feel the water. It drags and lifts them, the current pushes them, light cars float off in spate, engines drown through their air intake, brakes get wet, electrics damp, and water gets into the fuel. On foot, water slows you and can sweep you away ([[wading]]).
+- **Wet trucks, puddles and floods**: a wet line after a ford, fords washing the mud off, wet tyre tracks, ruts filling with rain, burns rising in spate ([[water-marks]]).
+- **The box trailer**: tow it behind a car, load the kit in it ([[trailer]]).
 - **This help**, on F1: contents, search, pictures.
 - **Recovery**: the winch, hook and cable, towing and righting, planks, shovel, strap and block, the kinetic rope, and three jobs on the estate and the proving ground ([[winch]], [[recovery-jobs]]).
 - **Find, fix and start**: three starting faults to find and fix, the bench, the hot bar and backpack ([[wont-start]], [[hot-bar]]).

@@ -1,7 +1,10 @@
 #include "Game/DICharacter.h"
 
+#include "Game/DIKeys.h"
 #include "Game/DIPlayerState.h"
+#include "Game/DISettings.h"
 #include "Vehicle/DITruck.h"
+#include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -56,6 +59,7 @@ ADICharacter::ADICharacter()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(GetCapsuleComponent());
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -162,33 +166,53 @@ void ADICharacter::MakeInput()
 	BoardAction = NewObject<UInputAction>(this, TEXT("DIBoard"));
 	BoardAction->ValueType = EInputActionValueType::Boolean;
 
-	// WASD into one 2D value: W is +Y, D is +X (S and A negated, W and S swizzled onto Y).
+	MapKeys();
+	// Settings > Controller (key bindings, look speeds): mapped again at once.
+	FDIKeys::OnChanged().AddWeakLambda(this, [this]() {
+		MapKeys();
+		const APlayerController* PC = Cast<APlayerController>(GetController());
+		const ULocalPlayer* LP = PC ? PC->GetLocalPlayer() : nullptr;
+		if (UEnhancedInputLocalPlayerSubsystem* Input = LP ? LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr)
+			Input->RequestRebuildControlMappings();
+	});
+}
+
+void ADICharacter::MapKeys()
+{
+	if (!Mapping) return;
+	Mapping->UnmapAll();
+	// The keys from Settings > Controller > Key bindings (Game/DIKeys.h). WASD into one 2D value: W is
+	// +Y, D is +X (back and left negated, forward and back swizzled onto Y).
 	auto Swizzle = [this]() {
 		UInputModifierSwizzleAxis* M = NewObject<UInputModifierSwizzleAxis>(this);
 		M->Order = EInputAxisSwizzle::YXZ;
 		return M;
 	};
 	auto Negate = [this]() { return NewObject<UInputModifierNegate>(this); };
-	Mapping->MapKey(MoveAction, EKeys::W).Modifiers.Add(Swizzle());
-	{
-		FEnhancedActionKeyMapping& S = Mapping->MapKey(MoveAction, EKeys::S);
-		S.Modifiers.Add(Swizzle());
-		S.Modifiers.Add(Negate());
-	}
-	Mapping->MapKey(MoveAction, EKeys::D);
-	Mapping->MapKey(MoveAction, EKeys::A).Modifiers.Add(Negate());
+	FDIKeys::MapInto(Mapping, MoveAction, EDIKey::WalkForward, [&](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(Swizzle()); });
+	FDIKeys::MapInto(Mapping, MoveAction, EDIKey::WalkBack, [&](FEnhancedActionKeyMapping& M) {
+		M.Modifiers.Add(Swizzle());
+		M.Modifiers.Add(Negate());
+	});
+	FDIKeys::MapInto(Mapping, MoveAction, EDIKey::WalkRight);
+	FDIKeys::MapInto(Mapping, MoveAction, EDIKey::WalkLeft, [&](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(Negate()); });
 	Mapping->MapKey(MoveAction, EKeys::Gamepad_Left2D);
-	// Mouse: up is +Y, which looks up (pitch input is negated in Look).
-	Mapping->MapKey(LookAction, EKeys::Mouse2D);
-	Mapping->MapKey(LookAction, EKeys::Gamepad_Right2D);
-	Mapping->MapKey(JumpAction, EKeys::SpaceBar);
+	// Mouse: up is +Y, which looks up (pitch input is negated in Look). Settings' look speeds and invert.
+	const FDISettings& S = FDISettings::Get();
+	auto Scale = [this](const FVector& V) {
+		UInputModifierScalar* M = NewObject<UInputModifierScalar>(this);
+		M->Scalar = V;
+		return M;
+	};
+	Mapping->MapKey(LookAction, EKeys::Mouse2D).Modifiers.Add(Scale(S.LookScale(false)));
+	Mapping->MapKey(LookAction, EKeys::Gamepad_Right2D).Modifiers.Add(Scale(S.LookScale(true)));
+	FDIKeys::MapInto(Mapping, JumpAction, EDIKey::Jump);
 	Mapping->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);
-	Mapping->MapKey(RunAction, EKeys::LeftShift);
+	FDIKeys::MapInto(Mapping, RunAction, EDIKey::Run);
 	Mapping->MapKey(RunAction, EKeys::Gamepad_LeftThumbstick);
-	Mapping->MapKey(CrouchAction, EKeys::LeftControl);
-	Mapping->MapKey(CrouchAction, EKeys::C);
+	FDIKeys::MapInto(Mapping, CrouchAction, EDIKey::Crouch);
 	Mapping->MapKey(CrouchAction, EKeys::Gamepad_FaceButton_Right);
-	Mapping->MapKey(BoardAction, EKeys::F);
+	FDIKeys::MapInto(Mapping, BoardAction, EDIKey::Board);
 	Mapping->MapKey(BoardAction, EKeys::Gamepad_FaceButton_Top);
 }
 
@@ -268,7 +292,13 @@ void ADICharacter::OnRep_Running()
 
 void ADICharacter::ApplyRunning()
 {
-	GetCharacterMovement()->MaxWalkSpeed = bRunning ? RunSpeed : WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = (bRunning ? RunSpeed : WalkSpeed) * WaterPace;
+}
+
+void ADICharacter::SetWaterPace(float Pace)
+{
+	WaterPace = FMath::Clamp(Pace, 0.05f, 1.f);
+	ApplyRunning();
 }
 
 void ADICharacter::ToggleCrouch(const FInputActionValue&)

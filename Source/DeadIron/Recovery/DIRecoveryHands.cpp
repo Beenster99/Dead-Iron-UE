@@ -1,4 +1,9 @@
 #include "Recovery/DIRecoveryHands.h"
+#include "Game/DIKeys.h"
+// [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
+#define DI_PRESSED(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); })
+#define DI_DOWN(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); })
+
 
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -108,7 +113,7 @@ void UDIRecoveryHands::Seat(ADITruck* T)
 		SetLever(nullptr, 0);
 		return;
 	}
-	const int32 Want = Down(EKeys::U) ? 1 : (Down(EKeys::Y) ? -1 : 0);
+	const int32 Want = DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0);
 	SetLever(T, Want);
 	if (EHook(W->Hook) != EHook::Home)
 	{
@@ -295,10 +300,10 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 			if (D < BestD) BestD = D, Box = T;
 		}
 	}
-	SetLever(Box, Box ? (Down(EKeys::U) ? 1 : (Down(EKeys::Y) ? -1 : 0)) : 0);
+	SetLever(Box, Box ? (DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0)) : 0);
 
 	TArray<FString> Lines;
-	const bool bH = Pressed(EKeys::H);
+	const bool bH = DI_PRESSED(Hook);
 	FString Why;
 	switch (Aim.What)
 	{
@@ -352,7 +357,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 				Lines.Add(TEXT("Her kit's all out"));
 				break;
 			}
-			const int32 Step = Pressed(EKeys::MouseScrollUp) ? -1 : (Pressed(EKeys::MouseScrollDown) ? 1 : 0);
+			const int32 Step = DI_PRESSED(AdjustUp) ? -1 : (DI_PRESSED(AdjustDown) ? 1 : 0);
 			for (int32 n = 0; n < 4 && (Have[Choice] == 0 || (Step != 0 && n == 0)); n++) Choice = (Choice + (Step < 0 ? 3 : 1)) % 4;
 			for (int32 n = 0; n < 4 && Have[Choice] == 0; n++) Choice = (Choice + 1) % 4;
 			Lines.Add(FString::Printf(TEXT("H: take the %s (%d on her)   ·   wheel: choose"), *UDIRecoverySubsystem::KitName(Kinds[Choice]).ToLower(), Have[Choice]));
