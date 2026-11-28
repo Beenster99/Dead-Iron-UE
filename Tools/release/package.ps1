@@ -95,7 +95,7 @@ if (-not $NoLaunch) {
     # The controller plays the game (Tools/pad_test.ps1, Pad/DIPadTest.h): the title, walking, the menus,
     # a truck's pedals and buttons, and a plugged-in DualSense or DualShock 4 read. 0.2.0 shipped with a
     # DualSense doing nothing.
-    $Pad = & (Join-Path $Repo "Tools\pad_test.ps1") -Game $Exe -Maps @("Yard")
+    $Pad = & (Join-Path $Repo "Tools\pad_test.ps1") -Game $Exe -Maps @("Estate")
     $Pad | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Fail "the controller doesn't play the package ($(($Pad | Select-Object -Last 1)))" }
 }
