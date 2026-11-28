@@ -11,6 +11,8 @@
 #include "GroundMemorySubsystem.generated.h"
 
 class UGroundSyncComponent;
+class UMaterialInstanceDynamic;
+class UTexture;
 
 /** Sim frame (m; x, z across, y up) to Unreal (cm; X, Y across, Z up), and back. Unreal's +Y is Dead Iron's +z (south). */
 namespace DIGround
@@ -54,6 +56,17 @@ public:
 	void RemoveListener(UGroundSyncComponent* Sync);
 	TArray<TArray<uint8>> EncodeSnapshot() const;
 
+	/**
+	 * The mud look on the base ground (Docs/Ground.md, "The mud look"): a ground material made with
+	 * MF_GroundRuts reads the rut picture from texture parameter "RutTex". Hand its dynamic instance
+	 * here (the map's terrain does, for each MID it makes); the picture is set on it now and whenever
+	 * it is made again. Safe to call before the rut patch exists.
+	 */
+	void AddGroundMaterial(UMaterialInstanceDynamic* Material);
+	/** The rut picture (ARutPatch's change texture), or null before it is made or on a dedicated server. */
+	UTexture* RutTexture() const { return RutTex.Get(); }
+	void SetRutTexture(UTexture* Tex);
+
 	// Client: what arrives from the host. Return false when the copy needs the whole map again.
 	bool ReceiveSnapshot(const TArray<uint8>& Bytes);
 	bool ReceiveDelta(const TArray<uint8>& Bytes);
@@ -64,4 +77,6 @@ private:
 	TSharedPtr<DeadIronSim::IGroundSurvey> SurveyPtr;
 	TArray<TWeakObjectPtr<UGroundSyncComponent>> Listeners;
 	double SendClock = 0.0;
+	TWeakObjectPtr<UTexture> RutTex;
+	TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> GroundMaterials;
 };
