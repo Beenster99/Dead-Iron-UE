@@ -16,6 +16,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Source/DeadIron/Vehicle/` | The Unreal side of the truck: the actor that steps the sim and draws it | Truck sim |
 | `Source/DeadIron/Sim/Ground/` | The dig map and ruts, plain C++ | Ground |
 | `Source/DeadIron/Ground/` | The Unreal side of the ground: the deforming mesh near the trucks | Ground |
+| `Tools/ue_build_ground.py` | Editor Python that makes the ground's rut materials (MPC_Ground, MF_GroundPatchHole, M_GroundPatch) | Ground |
 | `SimTest/` | Plain C++ tests (CMake, no Unreal). One folder per area, see below | Each area its own folder |
 | `Tools/ue_build_*.py` | Editor Python that builds the levels (`ue_build_yard.py`: the grey-box yard) | Foundations |
 | `Tools/env/`, `Data/Env/` | Environment generators and models (from torque-shed-ue and FredDibnah): `Data/Env/FredDibnah`, `Data/Env/TorqueShed`, see `Docs/env.md` | Environment assets |

@@ -16,7 +16,9 @@ and **no z-fighting** anywhere on the ground.
   either side. `Spade(x, z, fill)`: the shovel. `DepthAt` is what the wheels read (pressed ground
   only), `HeightAt` what the chassis, feet and drawing read (berm counted).
 - Sim frame: metres, x and z across the ground, y up (Dead Iron's). The Unreal side converts:
-  `UE.X = sim.x * 100`, `UE.Y = sim.z * 100`, `UE.Z = sim.y * 100` (the truck thread uses the same).
+  `UE.X = sim.x * 100`, `UE.Y = sim.z * 100`, `UE.Z = sim.y * 100` (`DIGround::ToUnreal`). Swapping
+  y and z is what turns Dead Iron's right-handed frame into Unreal's left-handed one without a mirror,
+  so Unreal's +Y is Dead Iron's +z, which is south (Dead Iron's north is -z).
 - `SimTest/Ground` checks it against **Dead Iron's own dig.ts**: `make_golden.mjs` runs the original on a
   made-up day's work (960 presses along curving ruts across tile edges and zero, 40 spadefuls) and the
   C++ must give the same ops and the same depth and height at 4000 points to 1e-12 m. It does.
@@ -56,11 +58,12 @@ they replay the host's exact integer ops (`Sim/Ground/DigWire.h`):
 - **Epoch**: a new game wipes every copy. **Gaps**: a delta that skips op numbers flags
   `NeedsMap()`; the client asks for the map again. Malformed bytes are refused, never read past.
 
-### On Unreal (to build once the skeleton's game mode and controller are in)
+### On Unreal (written; compiles on the PC at the end of the stage)
 
-- `AGroundMemory` (`Ground/GroundMemory.h`): one per level, spawned by the game mode on the host. Owns
-  the `FDigMap`; the host's truck stepping presses into it. Not replicated as a property (it is far too
-  big); it is the thing the drawing reads on every machine.
+- `UGroundMemorySubsystem` (`Ground/GroundMemorySubsystem.h`): a world subsystem on every machine,
+  holding the `FDigMap` (the host's real one, a client's copy) and the survey; the host's truck
+  stepping presses into it. Not replicated as a property (far too big). It sends the deltas, and
+  spawns the local `ARutPatch` in any world that is drawn.
 - `UGroundSyncComponent` on each `APlayerController`. The host sends **both** the snapshot chunks and
   the deltas to each client through this component's *client reliable* RPCs, so they arrive on one
   channel, in order, and nothing is lost to a multicast fired before the client's actor channel opened.
@@ -72,12 +75,22 @@ they replay the host's exact integer ops (`Sim/Ground/DigWire.h`):
 
 ## 3. Drawing the ruts (design; to build on the PC)
 
-### What the base ground is
+### What the base ground must be (the contract)
 
-The base ground is the level's height tiles (torque-shed-ue's `World/HeightTiles` pattern, from the
-Foundations thread). The drawing only needs two things from it: its height at a point (the same
-interpolation its mesh uses) and a hook in its material (below). If the base ground becomes a
-Landscape instead, the same hook goes in the landscape material; nothing else changes.
+The yard is a flat grey-box pad for now (top 5 cm up); the map's terrain comes with the map stage.
+Whoever builds it must meet this, because the rut patch's rim has to land exactly on it
+(`Sim/Ground/GroundSurvey.h`, checked in SimTest):
+
+1. **Heights on a square grid, 2 m cells by default**, its vertices at whole multiples of the cell.
+   (Any cell that is a whole number of 12.5 cm steps works; 2.5 m, Dead Iron's, too.)
+2. **Each cell split along the diagonal from its (+x, -z) corner to its (-x, +z) corner** (in
+   Unreal, (+X, -Y) to (-X, +Y)), height linear on each triangle. No smoothing and no LOD morphing
+   within 30 m of the view (the patch's reach plus a margin).
+3. **A plain-C++ `IGroundSurvey`** giving that same height (`FGridSurvey` is the reference), handed to
+   `UGroundMemorySubsystem::SetSurvey` when the level loads. The patch draws from it.
+4. **`MF_GroundPatchHole` added to its material's World Position Offset** (made by
+   `Tools/ue_build_ground.py`). If the base ground is ever a Landscape, the same function goes in the
+   landscape material; nothing else changes.
 
 ### Two layers, one texture
 
@@ -95,8 +108,10 @@ Landscape instead, the same hook goes in the landscape material; nothing else ch
 
 ### The patch
 
-- One static flat grid mesh, 12.5 cm cells (384 x 384: 147k vertices, 295k triangles, one draw),
-  built once. It is moved, never rebuilt: its transform snaps in whole base-ground cells.
+- One flat grid mesh, 12.5 cm cells (384 x 384: 147k vertices, 295k triangles, one draw), built
+  once (`ARutPatch`, a procedural mesh with no collision). It is moved, never rebuilt: it snaps in
+  whole base-ground cells (`FPatchPlacer`), its middle on a base vertex, a whole even number of base
+  cells wide, so its rim is on base vertices. Its cells are split the base ground's way.
 - Its material's **World Position Offset** sets each vertex's height: the survey's height from a second
   toroidal texture (`R32F`, same grid, filled from `ITerrain` as rows come into the window), plus the
   change texture's value, the change faded to nothing over the last 3 m to the patch's rim.
@@ -158,9 +173,12 @@ Splats land in the change texture's splat channel (1).
 
 ## 5. Order of work
 
-1. Done: `FDigMap`, `DigWire`, SimTest with golden data from Dead Iron.
+1. Done: `FDigMap`, `DigWire`, `GroundSurvey`, `RutWindow` (texture window, patch placement), SimTest
+   with golden data from Dead Iron.
 2. `IDig` wrapper once the truck's `Ground.h` lands.
-3. On Unreal: `AGroundMemory`, `UGroundSyncComponent` (replication), with a two-player PIE test.
-4. Change and survey textures, the patch mesh and `MF_GroundPatchHole`; the z-fighting checks.
+3. Written, not yet compiled: `UGroundMemorySubsystem`, `UGroundSyncComponent` (on
+   `ADIPlayerController`), `ARutPatch` (textures, grid, MPC), `Tools/ue_build_ground.py` (MPC_Ground,
+   MF_GroundPatchHole, M_GroundPatch). To do on the PC: compile, a two-player PIE test, the z-fighting
+   fly-round.
 5. `M_Ground` mud layers; `NS_WheelMud`.
 6. Measure at 4K on the PC; adjust the patch size and cells.

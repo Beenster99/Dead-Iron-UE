@@ -7,6 +7,7 @@
 #include "DIPlayerController.generated.h"
 
 class SWidget;
+class UGroundSyncComponent;
 
 UCLASS()
 class ADIPlayerController : public APlayerController
@@ -14,6 +15,8 @@ class ADIPlayerController : public APlayerController
 	GENERATED_BODY()
 
 public:
+	ADIPlayerController();
+
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void SetupInputComponent() override;
@@ -27,6 +30,10 @@ public:
 	bool IsTitleUp() const { return bTitle && Menu.IsValid(); }
 
 private:
+	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
+	UPROPERTY()
+	TObjectPtr<UGroundSyncComponent> GroundSync;
+
 	TSharedPtr<SWidget> Menu;
 	TSharedPtr<SWidget> MenuHolder;
 	bool bTitle = false;

@@ -2,6 +2,8 @@
 // behaviour Dead Iron's tests/dig.test.ts and tests/kit.test.ts asked of it, and the wire.
 #include "Ground/DigMap.h"
 #include "Ground/DigWire.h"
+#include "Ground/GroundSurvey.h"
+#include "Ground/RutWindow.h"
 
 #include "simtest.h"
 
@@ -371,6 +373,70 @@ void Speed()
 	std::printf("       %.3f ms a tick (%d tiles, sink %g)\n", Ms, D.Size(), Sink > 0 ? 1.0 : 0.0);
 	SIMTEST_CHECK(Ms < 1.0, "under 1 ms a tick for eight six-wheeled trucks");
 }
+
+void Survey()
+{
+	SIMTEST_SECTION("The survey contract: heights linear on triangles split (+x,-z) to (-x,+z)");
+	// A 3 x 3 grid, 2 m cells: a lump in the middle.
+	FGridSurvey G({0, 0, 0, 0, 4, 0, 0, 0, 0}, 3, 3, 2.0);
+	SIMTEST_NEAR(G.Height(2, 2), 4, 1e-12, "a vertex is its own height");
+	SIMTEST_NEAR(G.Height(1, 2), 2, 1e-12, "halfway along an edge, half");
+	// Cell (0,0): corners h00=0 (0,0), h10=0 (2,0), h01=0 (0,2), h11=4 (2,2). On the diagonal: 0.
+	SIMTEST_NEAR(G.Height(1, 1), 0, 1e-12, "on the diagonal (2,0)-(0,2) the lump's corner has no say");
+	SIMTEST_NEAR(G.Height(1.5, 1.5), 2, 1e-12, "above it, the (1,1) triangle");
+	SIMTEST_NEAR(G.Height(-5, 2), 0, 1e-12, "beyond the edge, the edge");
+	FFlatSurvey F(0.05);
+	SIMTEST_CHECK(F.Height(123, -4) == 0.05 && F.Cell() == 2.0, "the yard's flat pad");
+}
+
+void Window()
+{
+	SIMTEST_SECTION("The rut picture's window: only new rows, columns and changes are copied");
+	FDigMap D;
+	FRutWindow W(256);
+	auto Area = [](const std::vector<FRutRegion>& Rs) {
+		long A = 0;
+		for (const auto& R : Rs) A += long(R.W) * R.H;
+		return A;
+	};
+	auto InTexture = [&](const std::vector<FRutRegion>& Rs) {
+		for (const auto& R : Rs)
+			if (R.Tx < 0 || R.Ty < 0 || R.Tx + R.W > W.TexSize() || R.Ty + R.H > W.TexSize() || R.W <= 0 || R.H <= 0) return false;
+		return true;
+	};
+	auto First = W.Follow(-3.3, 7.1, D);
+	SIMTEST_CHECK(Area(First) == 256L * 256 && InTexture(First), "first, the whole window, in pieces that fit the texture");
+	SIMTEST_CHECK(W.Follow(-3.3, 7.1, D).empty(), "standing still with nothing dug: nothing");
+	auto Moved = W.Follow(-3.3 + 1.0, 7.1, D); // 8 columns
+	SIMTEST_CHECK(Area(Moved) == 8L * 256 && InTexture(Moved), "a metre east: eight new columns");
+	D.Press(-2.0, 7.0, 0.2);
+	auto Dug = W.Follow(-2.3, 7.1, D);
+	SIMTEST_CHECK(!Dug.empty() && Area(Dug) < 40L * 40 && InTexture(Dug) && D.Touched.empty(), "a press: a small square round it");
+	D.Clear();
+	SIMTEST_CHECK(Area(W.Follow(-2.3, 7.1, D)) == 256L * 256, "a new game: the whole window");
+	SIMTEST_CHECK(Area(W.Follow(500, 500, D)) == 256L * 256, "a jump: the whole window");
+	// Every texel of the window maps to one grid point and back.
+	std::vector<int> Seen(256 * 256, 0);
+	for (const auto& R : W.Follow(900, -900, D))
+		for (int J = 0; J < R.H; ++J)
+			for (int I = 0; I < R.W; ++I) Seen[(R.Ty + J) * 256 + R.Tx + I]++;
+	bool bOnce = true;
+	for (int S : Seen) bOnce = bOnce && S == 1;
+	SIMTEST_CHECK(bOnce, "each texel filled exactly once");
+
+	SIMTEST_SECTION("The patch's place: rim on the base ground's vertices, hole inside it");
+	FPatchPlacer P(2.0, 48.0, 4.0);
+	const FPatchPlace& A = P.Follow(13.7, -5.2);
+	auto OnGrid = [](double V, double Cell) { return std::fabs(V / Cell - std::round(V / Cell)) < 1e-9; };
+	SIMTEST_CHECK(A.bMoved && OnGrid(A.CentreX - A.Half, 2.0) && OnGrid(A.CentreZ + A.Half, 2.0), "its rim lies on base vertices");
+	SIMTEST_CHECK(OnGrid(2.0, D.Config().Cell) && OnGrid(2 * A.Half, 2.0), "its cells divide the base cell; it is whole base cells wide");
+	SIMTEST_CHECK(A.HoleHalf < A.Half && A.HoleHalf > A.Half - 2.0, "the hole stops short of the rim, past the next vertex in");
+	SIMTEST_CHECK(!P.Follow(15.0, -3.0).bMoved, "a step's walk: it stays");
+	SIMTEST_CHECK(P.Follow(19.0, -5.2).bMoved && std::fabs(P.Place().CentreX - 19.0) <= 1.0, "further: it moves to keep up");
+	FPatchPlacer Odd(2.5, 40.0, 5.0);
+	const FPatchPlace& B = Odd.Follow(1.0, 1.0);
+	SIMTEST_CHECK(OnGrid(B.CentreX - B.Half, 2.5) && OnGrid(2.5, D.Config().Cell), "Dead Iron's 2.5 m ground works too");
+}
 } // namespace
 
 int main()
@@ -382,6 +448,8 @@ int main()
 	Shovel();
 	SampleMatchesHeight();
 	Wire();
+	Survey();
+	Window();
 	Speed();
 	return SimTest::Finish("ground_test");
 }
