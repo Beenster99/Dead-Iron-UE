@@ -56,6 +56,11 @@ their authors and licences, any Fab or Megascans assets used, which stay out of 
 - Tracks, roads, burns, rivers, woods, quarries and ruins: (c) OpenStreetMap contributors, Open Database
   Licence 1.0 (https://www.openstreetmap.org/copyright). Drawn onto the grid and into
   `Data/Maps/Estate/features.json`; the raw map data is not committed.
+- The far hills beyond the field (made on the PC, not committed): Copernicus DEM GLO-30, (c) DLR e.V.
+  2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+  Union and ESA; all rights reserved. Free to use with this credit.
+- The ground's scanned textures (downloaded on the PC, not committed): ambientCG (ambientcg.com),
+  CC0 1.0.
 - `Tools/map/build_ground.py` and `geo.py` grow Dead Iron's `tools/terrain/build.py` and `geo.py`
   (with the author's permission).
 

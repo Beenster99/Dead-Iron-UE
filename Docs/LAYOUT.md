@@ -22,7 +22,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Tools/ue_build_*.py` | Editor Python that builds the levels (`ue_build_yard.py`: the grey-box yard) | Foundations |
 | `Tools/env/`, `Data/Env/` | Environment generators and models (from torque-shed-ue and FredDibnah): `Data/Env/FredDibnah`, `Data/Env/TorqueShed`, see `Docs/env.md` | Environment assets |
 | `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/` | Dead Iron's truck models and sounds | Vehicle models and sounds |
-| `Tools/map/`, `Data/Maps/`, `Source/DeadIron/Sim/Map/`, `SimTest/Map/` | The estate map: LiDAR ground, tracks, burns, sites, the map's level builder (Docs/Map.md) | Map |
+| `Tools/map/`, `Data/Maps/`, `Source/DeadIron/Sim/Map/`, `Source/DeadIron/Map/` (except `DIFoliage*`), `SimTest/Map/` | The estate map: LiDAR ground, tracks, burns, sites, the map's level builder (Docs/Map.md) | Map |
 | `Source/DeadIron/Sim/Workshop/` | Taking trucks apart (Dead Iron's parts register rules), and blasting, priming and painting parts (Torque Shed's paint job and spray coverage), plain C++ | Teardown and paint |
 | `Source/DeadIron/Workshop/`, `Tools/ue_build_workshop.py`, `Data/Sounds/Workshop/` | The Unreal side of the workshop: teardown on each truck, loose parts, the tools, spray and blast jobs, their materials and sounds (Docs/Workshop.md) | Teardown and paint |
 | `Source/DeadIron/Sim/Fix/`, `Data/Fix/` | Find, fix and start: Dead Iron's fault list and starting conditions, what hands and tools do to her batteries, fuel, oil and water, and what can be read off her (dials, meter, dipstick, smoke), plain C++ (Docs/Fix.md) | Find, fix and start |
