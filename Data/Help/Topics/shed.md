@@ -17,13 +17,13 @@ hanging from the purlins. It is lit day and night.
 |---|---|
 | **Back wall, left** | The long workbench with its pegboard of spanners, sockets, pliers and hammers, a vice, a toolbox and cans of oil and spray |
 | **Left wall** | Steel shelving with boxes, jerry cans and oil, the red tool chest, a ladder, a sledgehammer, a crowbar and a spade |
-| **Left of the floor** | The blast cabinet, an engine stand, a pillar drill, a tool cart, a parts trolley, axle stands and a creeper |
+| **Left of the floor** | The blast cabinet, an engine stand, a pillar drill and axle stands |
 | **Over the truck bay** | A chain hoist on a beam, over her engine |
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, a generator, the noticeboard, more shelves and the metal bin |
 
 On the estate you start in a Dutch barn standing alone on the levelled yard, closed on three sides (block walls with sheeting above, up to its curved roof) and open to the yard. Its workshop is along the far side,
-under five lamps: the bench and pegboard, a tool chest, a pillar drill, a tool cart, shelving, the
+under five lamps: the bench and pegboard, a tool chest, a pillar drill, shelving, the
 compressor, welder and generator, the blast cabinet and oil drums. The half by the yard is kept clear;
 the noticeboard hangs on the end wall there.
 

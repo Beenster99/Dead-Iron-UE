@@ -74,12 +74,6 @@
    "set": "polyhaven",
    "tris": 11684
   },
-  "hand_truck": {
-   "file": "build/shed/hand_truck/hand_truck.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 13220
-  },
   "hanging_industrial_lamp": {
    "file": "build/shed/hanging_industrial_lamp/hanging_industrial_lamp.gltf",
    "res": "1k",
@@ -227,11 +221,6 @@
    "set": "polyhaven",
    "tris": 16440
   },
-  "seat_creeper": {
-   "file": "Data/Env/TorqueShed/Props/Blender/seat_creeper.glb",
-   "set": "torqueshed",
-   "tris": 8140
-  },
   "shed_frame_yard": {
    "file": "Data/Shed/Models/shed_frame_yard.glb",
    "set": "shed",
@@ -276,17 +265,6 @@
    "res": "2k",
    "set": "polyhaven",
    "tris": 8396
-  },
-  "tool_cart": {
-   "file": "build/shed/tool_cart/tool_cart.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 29394
-  },
-  "trolley_parts": {
-   "file": "Data/Env/TorqueShed/Props/Blender/trolley_parts.glb",
-   "set": "torqueshed",
-   "tris": 7432
   },
   "tyre_stack": {
    "file": "Data/Env/TorqueShed/Props/Blender/tyre_stack.glb",
@@ -583,40 +561,6 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "tool cart",
-     "loc": [
-      122.09,
-      -404.19,
-      10.96
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "tool_cart",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "cart spanner box",
-     "loc": [
-      90.37,
-      -402.89,
-      100.56
-     ],
-     "on": "tool cart",
-     "overlap_ok": false,
-     "prop": "metal_toolbox",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": -10.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "shelves",
@@ -874,23 +818,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "parts trolley",
-     "loc": [
-      -828.6,
-      -425.0,
-      10.6
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "trolley_parts",
-     "set": "torqueshed",
-     "tags": [],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "drum 1",
      "loc": [
       -1160.0,
@@ -988,23 +915,6 @@
      "set": "torqueshed",
      "tags": [],
      "yaw": 30.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "creeper",
-     "loc": [
-      250.0,
-      -230.0,
-      10.6
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "seat_creeper",
-     "set": "torqueshed",
-     "tags": [],
-     "yaw": -20.0
     },
     {
      "collide": "box",
@@ -1867,57 +1777,6 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "tool cart",
-     "loc": [
-      -602.09,
-      1609.19,
-      5.56
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "tool_cart",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "cart spanner box",
-     "loc": [
-      -559.63,
-      1607.89,
-      95.16
-     ],
-     "on": "tool cart",
-     "overlap_ok": false,
-     "prop": "metal_toolbox",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 190.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "creeper",
-     "loc": [
-      -460.0,
-      1390.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "seat_creeper",
-     "set": "torqueshed",
-     "tags": [],
-     "yaw": 20.0
-    },
-    {
-     "collide": "box",
      "cull": 3000,
      "group": "inside",
      "label": "axle stand 1",
@@ -1949,23 +1808,6 @@
      "set": "shed",
      "tags": [],
      "yaw": -15.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "parts trolley",
-     "loc": [
-      -450.0,
-      1661.4,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "trolley_parts",
-     "set": "torqueshed",
-     "tags": [],
-     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -2542,23 +2384,6 @@
      "overlap_ok": false,
      "prop": "bin_metal",
      "set": "torqueshed",
-     "tags": [],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "hand truck",
-     "loc": [
-      1150.07,
-      790.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "hand_truck",
-     "set": "polyhaven",
      "tags": [],
      "yaw": 90.0
     },

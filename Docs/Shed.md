@@ -12,8 +12,8 @@ still a placeholder.
 
 | Set | What | Where |
 |---|---|---|
-| torque-shed-ue's props | The workbench and its pegboard of hand tools, the blast cabinet, engine stand, parts trolley, creeper, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
-| Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, tool cart, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, sack truck, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
+| torque-shed-ue's props | The workbench and its pegboard of hand tools, the blast cabinet, engine stand, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
+| Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
 | Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the estate barn's three walls; the noticeboard | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
@@ -74,6 +74,7 @@ engine crane and no trailer in the yard.
   (checked against the barn's own model). The truck sim already keeps trucks out of the barn (its
   footprint's ring of obstacle circles, `make_sites.py`), so trucks stay on the yard and the players walk
   in. The Yard map's barn already had three walls.
+- No trolleys or stools (the person, 2026-11-28): the tool cart, parts trolley, creeper and sack truck are out of both sheds.
 - The truck bay stays where the spawn thread put it: what's ordered stands there.
 
 ## The noticeboard
