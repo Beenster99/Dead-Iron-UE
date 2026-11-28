@@ -58,7 +58,7 @@ ARutPatch::ARutPatch()
 void ARutPatch::BeginPlay()
 {
 	Super::BeginPlay();
-	ChangeTex = MakeTexture(PF_R16F, TF_Bilinear, TEXT("RutChange"));
+	ChangeTex = MakeTexture(PF_G16R16F, TF_Bilinear, TEXT("RutChange")); // R the change, G 1 where the base ground is drawn
 	SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, TEXT("RutSurvey")); // (the vertices Load exact texels; the normals blend)
 	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
 	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, PatchMaterialPath))
@@ -127,9 +127,18 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 		const int32 Count = R.W * R.H;
 		Change.SetNumUninitialized(Count);
 		Map.SampleChange(R.I0, R.J0, R.W, R.H, Change.GetData());
-		FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(Count * sizeof(FFloat16)));
-		for (int32 K = 0; K < Count; ++K) Half[K] = FFloat16(Change[K]);
-		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), sizeof(FFloat16));
+		// Texel (i, j) is the point ((i + 0.5) x cell, (j + 0.5) x cell): also the middle of the patch's
+		// quad (i, j), so G says whether that quad is drawn (no ground under a bridge's deck: no ruts there).
+		FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(Count * 2 * sizeof(FFloat16)));
+		for (int32 J = 0; J < R.H; ++J)
+			for (int32 I = 0; I < R.W; ++I)
+			{
+				const int32 K = J * R.W + I;
+				const bool bDrawn = Survey.Drawn((R.I0 + I + 0.5) * Cell, (R.J0 + J + 0.5) * Cell);
+				Half[2 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
+				Half[2 * K + 1] = FFloat16(bDrawn ? 1.0f : 0.0f);
+			}
+		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 2 * sizeof(FFloat16));
 		// The survey at the grid's corners (i x cell): where the patch's vertices stand.
 		float* Heights = static_cast<float*>(FMemory::Malloc(Count * sizeof(float)));
 		for (int32 J = 0; J < R.H; ++J)

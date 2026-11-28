@@ -94,10 +94,14 @@ Whoever builds it must meet this, because the rut patch's rim has to land exactl
 4. **`MF_GroundPatchHole` added to its material's World Position Offset** (made by
    `Tools/ue_build_ground.py`). If the base ground is ever a Landscape, the same function goes in the
    landscape material; nothing else changes.
+5. **Gaps** (optional): where the base mesh leaves whole cells out for something else to draw (a
+   bridge's deck), `IGroundSurvey::Drawn(x, z)` returns false there. The patch then draws nothing in
+   those cells (its material is masked: the change texture's G is 1 where drawn, read per quad) and no
+   ruts show there. The default is drawn everywhere.
 
 ### Two layers, one texture
 
-- **The change texture**: a 1024 x 1024 `R16F` texture (2 MB) of `HeightAt`'s change (berm less
+- **The change texture**: a 1024 x 1024 `G16R16F` texture (4 MB; G is the gap mask, above) of `HeightAt`'s change (berm less
   depth, metres) on the dig grid, covering 128 m round the local player's view. It never shifts: a
   point on the ground always uses the same texel (its grid index wrapped), as Dead Iron's `RutMap`.
   Rows and columns that come into the window are filled from the map (`FDigMap::SampleChange`, tile by

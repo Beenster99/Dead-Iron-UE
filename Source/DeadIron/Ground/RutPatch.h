@@ -2,8 +2,9 @@
 // (Docs/Ground.md, "Drawing the ruts"). One per machine that draws (not a dedicated server), spawned by
 // UGroundMemorySubsystem, following the local view. Never replicated: every machine draws its own map.
 //
-//   - ChangeTex (R16F, 1024 square, 12.5 cm texels: 128 m): the dig map's change of height, berm less
-//     depth (m), on its own grid; toroidal, so only new rows and changes are uploaded (FRutWindow).
+//   - ChangeTex (G16R16F, 1024 square, 12.5 cm texels: 128 m): R the dig map's change of height, berm less
+//     depth (m), G 1 where the base ground is drawn (IGroundSurvey::Drawn: 0 under a bridge deck, the
+//     patch clips there), on its own grid; toroidal, so only new rows and changes are uploaded (FRutWindow).
 //   - SurveyTex (R32F, same grid but texel (i, j) is the point (i, j) x 12.5 cm): the surveyed ground.
 //   - The mesh: one flat grid, 12.5 cm cells, built once and moved in whole base-ground cells
 //     (FPatchPlacer); its material's World Position Offset lifts each vertex to survey + change, the

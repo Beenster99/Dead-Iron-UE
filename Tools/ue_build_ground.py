@@ -143,8 +143,18 @@ float c = ChangeTex.SampleLevel(ChangeTexSampler, WorldPos.xy / (PatchGrid.x * n
 return saturate(-c / 0.25);
 """
 
+# Whether the base ground is drawn under this pixel (ChangeTex.g; 0 under a bridge's deck). Texel (i, j)
+# is the middle of the patch's quad (i, j), so the gap's edge falls exactly on the base cell's edge.
+MASK = """
+float n = PatchGrid.y;
+int2 idx = int2(floor(WorldPos.xy / PatchGrid.x));
+int2 t = int2(fmod(fmod((float2)idx, n) + n, n));
+return ChangeTex.Load(int3(t, 0)).g;
+"""
+
 mat = fresh("M_GroundPatch", unreal.Material, unreal.MaterialFactoryNew())
 mat.set_editor_property("tangent_space_normal", False)
+mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
 
 
 def tex_param(name, x, y):
@@ -175,6 +185,10 @@ for node in (wpo, nrm):
     mel.connect_material_expressions(survey_tex, "", node, "SurveyTex")
     mel.connect_material_expressions(box, "", node, "PatchBox")
     mel.connect_material_expressions(grid, "", node, "PatchGrid")
+mask = custom(mat, MASK, ["WorldPos", "ChangeTex", "PatchGrid"], F1, -600, -150, desc="Ground drawn")
+for name, src in (("WorldPos", wp), ("ChangeTex", change_tex), ("PatchGrid", grid)):
+    mel.connect_material_expressions(src, "", mask, name)
+mel.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
 mel.connect_material_expressions(wp, "", dug, "WorldPos")
 mel.connect_material_expressions(change_tex, "", dug, "ChangeTex")
 mel.connect_material_expressions(grid, "", dug, "PatchGrid")

@@ -387,6 +387,7 @@ void Survey()
 	SIMTEST_NEAR(G.Height(-5, 2), 0, 1e-12, "beyond the edge, the edge");
 	FFlatSurvey F(0.05);
 	SIMTEST_CHECK(F.Height(123, -4) == 0.05 && F.Cell() == 2.0, "the yard's flat pad");
+	SIMTEST_CHECK(F.Drawn(1, 1) && G.Drawn(-5, 2), "drawn everywhere unless a survey says there is a gap");
 }
 
 void Window()
