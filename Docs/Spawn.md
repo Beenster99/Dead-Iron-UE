@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File Tools\spawn_test.ps1 -Game "G:\Dev\Dead
 powershell -ExecutionPolicy Bypass -File Tools\spawn_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 ```
 
-It runs once per built map (Yard, and the Estate when built) and ends `SPAWN TEST: PASS` or `FAILED`.
+With `-Game` it runs on the Estate only (the shipped game cooks no test maps); with `-Editor` on each built map (Yard and Estate) and ends `SPAWN TEST: PASS` or `FAILED`.
 
 ## The start-and-drive check
 
