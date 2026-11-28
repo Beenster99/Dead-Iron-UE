@@ -1,5 +1,8 @@
 #include "Vehicle/DITruck.h"
 
+#include "Game/DIKeys.h"
+#include "Game/DISettings.h"
+
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
@@ -660,44 +663,73 @@ void ADITruck::MakeInput()
 		return A;
 	};
 	const auto B = EInputActionValueType::Boolean;
+	Make(TEXT("Throttle"), EInputActionValueType::Axis1D);
+	Make(TEXT("Brake"), EInputActionValueType::Axis1D);
+	Make(TEXT("Steer"), EInputActionValueType::Axis1D);
+	Make(TEXT("Look"), EInputActionValueType::Axis2D);
+	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
+			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave")})
+		Make(Name, B);
+	MapKeys();
+	// [front end] Settings > Controller (key bindings, look speeds, the steering stick): mapped again at once.
+	FDIKeys::OnChanged().AddWeakLambda(this, [this]() {
+		MapKeys();
+		if (ULocalPlayer* LP = MappedFor.Get())
+			if (UEnhancedInputLocalPlayerSubsystem* Input = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>()) Input->RequestRebuildControlMappings();
+	});
+}
+
+void ADITruck::MapKeys()
+{
+	if (!Mapping) return;
+	Mapping->UnmapAll();
+	// The keys from Settings > Controller > Key bindings (Game/DIKeys.h); the pad's stay as they are.
 	auto Map = [this](UInputAction* A, const FKey& Key) { return &Mapping->MapKey(A, Key); };
+	auto Keys = [this](const TCHAR* Name, EDIKey K) { FDIKeys::MapInto(Mapping, Action(Name), K); };
+	const FDISettings& S = FDISettings::Get();
+	Keys(TEXT("Throttle"), EDIKey::Throttle);
+	Map(Action(TEXT("Throttle")), EKeys::Gamepad_RightTriggerAxis);
+	Keys(TEXT("Brake"), EDIKey::Brake);
+	Map(Action(TEXT("Brake")), EKeys::Gamepad_LeftTriggerAxis);
+	Keys(TEXT("Steer"), EDIKey::SteerRight);
+	FDIKeys::MapInto(Mapping, Action(TEXT("Steer")), EDIKey::SteerLeft,
+		[this](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(NewObject<UInputModifierNegate>(this)); });
+	{
+		// The stick: Settings' dead zone, then its response.
+		FEnhancedActionKeyMapping* Stick = Map(Action(TEXT("Steer")), EKeys::Gamepad_LeftX);
+		UInputModifierDeadZone* Dz = NewObject<UInputModifierDeadZone>(this);
+		Dz->LowerThreshold = S.SteerDeadZone;
+		Stick->Modifiers.Add(Dz);
+		UInputModifierScalar* K = NewObject<UInputModifierScalar>(this);
+		K->Scalar = FVector(S.SteerResponse, 1.0, 1.0);
+		Stick->Modifiers.Add(K);
+	}
+	auto Scale = [this](const FVector& V) {
+		UInputModifierScalar* M = NewObject<UInputModifierScalar>(this);
+		M->Scalar = V;
+		return M;
+	};
+	Map(Action(TEXT("Look")), EKeys::Mouse2D)->Modifiers.Add(Scale(S.LookScale(false)));
+	Map(Action(TEXT("Look")), EKeys::Gamepad_Right2D)->Modifiers.Add(Scale(S.LookScale(true)));
 
-	UInputAction* Throttle = Make(TEXT("Throttle"), EInputActionValueType::Axis1D);
-	Map(Throttle, EKeys::W);
-	Map(Throttle, EKeys::Up);
-	Map(Throttle, EKeys::Gamepad_RightTriggerAxis);
-	UInputAction* Brake = Make(TEXT("Brake"), EInputActionValueType::Axis1D);
-	Map(Brake, EKeys::S);
-	Map(Brake, EKeys::Down);
-	Map(Brake, EKeys::Gamepad_LeftTriggerAxis);
-	UInputAction* Steer = Make(TEXT("Steer"), EInputActionValueType::Axis1D);
-	Map(Steer, EKeys::D);
-	Map(Steer, EKeys::Right);
-	Map(Steer, EKeys::A)->Modifiers.Add(NewObject<UInputModifierNegate>(this));
-	Map(Steer, EKeys::Left)->Modifiers.Add(NewObject<UInputModifierNegate>(this));
-	Map(Steer, EKeys::Gamepad_LeftX)->Modifiers.Add(NewObject<UInputModifierDeadZone>(this));
-	UInputAction* Look = Make(TEXT("Look"), EInputActionValueType::Axis2D);
-	Map(Look, EKeys::Mouse2D);
-	Map(Look, EKeys::Gamepad_Right2D);
-
-	Map(Make(TEXT("Handbrake"), B), EKeys::SpaceBar);
+	Keys(TEXT("Handbrake"), EDIKey::Handbrake);
 	Map(Action(TEXT("Handbrake")), EKeys::Gamepad_FaceButton_Right);
-	Map(Make(TEXT("GearUp"), B), EKeys::LeftShift);
+	Keys(TEXT("GearUp"), EDIKey::GearUp);
 	Map(Action(TEXT("GearUp")), EKeys::Gamepad_RightShoulder);
-	Map(Make(TEXT("GearDown"), B), EKeys::C);
+	Keys(TEXT("GearDown"), EDIKey::GearDown);
 	Map(Action(TEXT("GearDown")), EKeys::Gamepad_LeftShoulder);
-	Map(Make(TEXT("Range"), B), EKeys::R);
-	Map(Make(TEXT("FourWD"), B), EKeys::T);
-	Map(Make(TEXT("DiffLock"), B), EKeys::K);
-	Map(Make(TEXT("Master"), B), EKeys::I);
-	Map(Make(TEXT("Starter"), B), EKeys::E);
+	Keys(TEXT("Range"), EDIKey::Range);
+	Keys(TEXT("FourWD"), EDIKey::FourWD);
+	Keys(TEXT("DiffLock"), EDIKey::DiffLock);
+	Keys(TEXT("Master"), EDIKey::Master);
+	Keys(TEXT("Starter"), EDIKey::Starter);
 	Map(Action(TEXT("Starter")), EKeys::Gamepad_FaceButton_Left);
-	Map(Make(TEXT("Stop"), B), EKeys::O);
-	Map(Make(TEXT("HandUp"), B), EKeys::RightBracket);
-	Map(Make(TEXT("HandDown"), B), EKeys::LeftBracket);
-	Map(Make(TEXT("View"), B), EKeys::V);
+	Keys(TEXT("Stop"), EDIKey::Stop);
+	Keys(TEXT("HandUp"), EDIKey::HandThrottleUp);
+	Keys(TEXT("HandDown"), EDIKey::HandThrottleDown);
+	Keys(TEXT("View"), EDIKey::View);
 	Map(Action(TEXT("View")), EKeys::Gamepad_Special_Left);
-	Map(Make(TEXT("Leave"), B), EKeys::F);
+	Keys(TEXT("Leave"), EDIKey::Leave);
 	Map(Action(TEXT("Leave")), EKeys::Gamepad_FaceButton_Top);
 }
 

@@ -1,4 +1,9 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Game/DIKeys.h"
+// [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
+#define DI_PRESSED(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); })
+#define DI_DOWN(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); })
+
 
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -314,12 +319,12 @@ void UDIWorkshopHands::Local(float Dt)
 	// Something nearer that another area's hands are at (a thing of the kit, a service point on her
 	// engine): theirs, not the workshop's.
 	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist) return;
-	const bool bUse = Pressed(EKeys::LeftMouseButton);
-	const bool bUseHeld = Down(EKeys::LeftMouseButton);
-	const bool bAltHeld = Down(EKeys::RightMouseButton);
-	const bool bE = Pressed(EKeys::E);
-	const float Wheel = (Pressed(EKeys::MouseScrollUp) ? -1.f : 0.f) + (Pressed(EKeys::MouseScrollDown) ? 1.f : 0.f);
-	if (Pressed(EKeys::G) && Held) ServerDrop();
+	const bool bUse = DI_PRESSED(Work);
+	const bool bUseHeld = DI_DOWN(Work);
+	const bool bAltHeld = DI_DOWN(AltWork);
+	const bool bE = DI_PRESSED(Interact);
+	const float Wheel = (DI_PRESSED(AdjustUp) ? -1.f : 0.f) + (DI_PRESSED(AdjustDown) ? 1.f : 0.f);
+	if (DI_PRESSED(Drop) && Held) ServerDrop();
 	if (Crane)
 	{
 		UseCrane(bUse, bE, Wheel);
@@ -630,10 +635,10 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 {
 	if (InHand == EDIWorkTool::SprayGun)
 	{
-		if (Pressed(EKeys::Z)) Colour = (Colour + DeadIronWorkshop::Palette::Count - 1) % DeadIronWorkshop::Palette::Count;
-		if (Pressed(EKeys::X)) Colour = (Colour + 1) % DeadIronWorkshop::Palette::Count;
-		if (Pressed(EKeys::B)) FinishIdx = (FinishIdx + 1) % DeadIronWorkshop::Palette::FinishCount;
-		if (Pressed(EKeys::N)) CoatIdx = CoatIdx + 1 >= DeadIronWorkshop::Palette::CoatCount ? -1 : CoatIdx + 1;
+		if (DI_PRESSED(ColourPrev)) Colour = (Colour + DeadIronWorkshop::Palette::Count - 1) % DeadIronWorkshop::Palette::Count;
+		if (DI_PRESSED(ColourNext)) Colour = (Colour + 1) % DeadIronWorkshop::Palette::Count;
+		if (DI_PRESSED(Finish)) FinishIdx = (FinishIdx + 1) % DeadIronWorkshop::Palette::FinishCount;
+		if (DI_PRESSED(Coat)) CoatIdx = CoatIdx + 1 >= DeadIronWorkshop::Palette::CoatCount ? -1 : CoatIdx + 1;
 	}
 	const DeadIronWorkshop::Job Want = WantJob();
 	// What it's pointed at, and that thing's paint now.

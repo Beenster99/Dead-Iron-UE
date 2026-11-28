@@ -42,6 +42,11 @@ bool ADIGameMode::ShowsTitle() const
 	if (GetNetMode() != NM_Standalone) return false;
 	if (UGameplayStatics::HasOption(OptionsString, UDISession::PlayOption)) return false;
 	if (FParse::Param(FCommandLine::Get(), TEXT("DITitle"))) return true;
+	// The menus' hands-off check (UI/DIMenus.h) starts at the title.
+	{
+		FString Steps;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DITitleTest="), Steps)) return true;
+	}
 	// Play-in-editor goes straight to playing.
 	if (GetWorld() && GetWorld()->IsPlayInEditor()) return false;
 	// An automated run (-DIPerf and the like) goes straight to playing too.
@@ -60,6 +65,8 @@ FString ADIGameMode::InitNewPlayer(APlayerController* NewPlayerController, const
 	const FString Error = Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
 	const FString Name = UGameplayStatics::ParseOption(Options, TEXT("DIName"));
 	if (NewPlayerController && !Name.IsEmpty()) ChangeName(NewPlayerController, UniqueName(NewPlayerController, Name.Left(20)), false);
+	const FString Colour = UGameplayStatics::ParseOption(Options, TEXT("DIColour"));
+	if (NewPlayerController && !Colour.IsEmpty()) AskedColour.Add(NewPlayerController, FCString::Atoi(*Colour));
 	return Error;
 }
 
@@ -85,7 +92,11 @@ FString ADIGameMode::UniqueName(const AController* For, const FString& Want)
 void ADIGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	if (ADIPlayerState* PS = NewPlayer ? NewPlayer->GetPlayerState<ADIPlayerState>() : nullptr)
-		PS->SetColourIndex(NextColour++);
+	{
+		int32 Asked = -1;
+		AskedColour.RemoveAndCopyValue(NewPlayer, Asked);
+		PS->SetColourIndex(Asked >= 0 ? Asked : NextColour++);
+	}
 	Super::PostLogin(NewPlayer);
 	if (GetNetMode() == NM_Standalone) return;
 	const APlayerState* PS = NewPlayer ? NewPlayer->PlayerState : nullptr;

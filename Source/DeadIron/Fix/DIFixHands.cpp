@@ -1,4 +1,9 @@
 #include "Fix/DIFixHands.h"
+#include "Game/DIKeys.h"
+// [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
+#define DI_PRESSED(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Pressed(InKey); })
+#define DI_DOWN(A) FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); })
+
 
 #include "DeadIron.h"
 
@@ -301,7 +306,7 @@ void UDIFixHands::Local(float Dt)
 		return; // (a menu or the backpack is up)
 	}
 	// The torch: on or off with a click, wherever you look.
-	if (K->InHand() == TEXT("torch") && Pressed(EKeys::LeftMouseButton))
+	if (K->InHand() == TEXT("torch") && DI_PRESSED(Work))
 	{
 		bTorch = !bTorch;
 		OnRep_Torch();
@@ -412,8 +417,8 @@ void UDIFixHands::Use(float Dt)
 	const EDIServicePoint P = AimPoint;
 	const FName Tool = K->InHand();
 	const ADIKitItem* Carried = K->Carrying();
-	const bool bClick = Pressed(EKeys::LeftMouseButton);
-	const bool bHeld = Down(EKeys::LeftMouseButton);
+	const bool bClick = DI_PRESSED(Work);
+	const bool bHeld = DI_DOWN(Work);
 	if (!F->Reachable(P).IsEmpty())
 	{
 		HoldOn = EDIServicePoint::None;
@@ -446,7 +451,7 @@ void UDIFixHands::Use(float Dt)
 	}
 	if (Tool.IsNone())
 	{
-		if (IsCap(P) && (bClick || Pressed(EKeys::E))) ServerCap(F, P, !CapOpen(V, P));
+		if (IsCap(P) && (bClick || DI_PRESSED(Interact))) ServerCap(F, P, !CapOpen(V, P));
 		else if (P == EDIServicePoint::Primer && bHeld)
 		{
 			// A stroke on the press, then one every beat while it is held.

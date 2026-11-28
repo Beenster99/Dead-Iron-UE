@@ -67,6 +67,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> BoardAction;
 	void MakeInput();
+	void MapKeys();   // the keys and look speeds from Settings (again whenever they change)
 	void AddMapping();
 
 	void Move(const FInputActionValue& Value);

@@ -104,6 +104,13 @@ public:
 	void SetClockHour(double Hour);
 	void SetTimeScale(float Scale);
 	void SetDifficulty(DeadIronSim::EWeatherDifficulty D);
+	// [front end] Settings > Gameplay and saved games (Docs/Menus.md):
+	// The clock to this local date and hour at Saddell, the weather now carried over unchanged (its
+	// spells move with the clock), so the sun, the season and the leaves are for that day.
+	void SetDateTime(int32 Year, int32 DayOfYear, double Hour);
+	// A saved game's weather and clock put back as they were, and the clock's speed.
+	void RestoreState(const DeadIronSim::FWeatherState& State, float Scale);
+	float GetTimeScale() const { return TimeScale; }
 
 	// --- ADISky's drift sharing ---
 	void ShareDrift(int32 Layer, double E, double N);

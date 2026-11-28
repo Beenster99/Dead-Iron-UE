@@ -1,0 +1,477 @@
+#include "Game/DISettings.h"
+
+#include "DeadIron.h"
+#include "Front/FrontRules.h"
+#include "Net/DISession.h"
+#include "Weather/DIWeather.h"
+
+#include "AudioDevice.h"
+#include "Components/AudioComponent.h"
+#include "Components/ShapeComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameUserSettings.h"
+#include "GenericPlatform/GenericApplication.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
+#include "Scalability.h"
+#include "Sound/SoundBase.h"
+#include "Sound/SoundClass.h"
+#include "UObject/UObjectIterator.h"
+
+#include <algorithm>
+#include "Widgets/SWindow.h"
+
+namespace DISettingsDetail
+{
+const TCHAR* Section = TEXT("DeadIron.Settings");
+
+void SetCVar(const TCHAR* Name, float Value, EConsoleVariableFlags By = ECVF_SetByGameSetting)
+{
+	if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(Value, By);
+}
+void SetCVar(const TCHAR* Name, int32 Value, EConsoleVariableFlags By = ECVF_SetByGameSetting)
+{
+	if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(Value, By);
+}
+// A setting that either changes a console variable or leaves it as the game started with it: the
+// starting value is kept the first time, to put back (Torque Shed's).
+void SetCVarDefault(const TCHAR* Name, bool bChange, const FString& Value)
+{
+	static TMap<FString, FString> Started;
+	IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name);
+	if (!V) return;
+	const FString* Was = Started.Find(Name);
+	if (!Was) Was = &Started.Add(Name, V->GetString());
+	if (bChange) V->Set(*Value, ECVF_SetByGameSetting);
+	else if (V->GetString() != *Was) V->Set(**Was, ECVF_SetByGameSetting);
+}
+
+template <typename T> void Clamp(T& V, T Lo, T Hi) { V = FMath::Clamp(V, Lo, Hi); }
+
+// Save's writers, one per kind of field (Load reads with GConfig's own GetInt / GetBool / ...).
+void PutInt(const TCHAR* Key, int32 V, const FString& Ini) { GConfig->SetInt(Section, Key, V, Ini); }
+void PutBool(const TCHAR* Key, bool V, const FString& Ini) { GConfig->SetBool(Section, Key, V, Ini); }
+void PutFloat(const TCHAR* Key, float V, const FString& Ini) { GConfig->SetFloat(Section, Key, V, Ini); }
+void PutString(const TCHAR* Key, const FString& V, const FString& Ini) { GConfig->SetString(Section, Key, *V, Ini); }
+} // namespace DISettingsDetail
+
+using namespace DISettingsDetail;
+
+int32 FDISettings::Applied = 0;
+
+FDISettings& FDISettings::Get()
+{
+	static FDISettings S;
+	if (!S.bLoaded) S.Load();
+	return S;
+}
+
+bool FDISettings::AppliesThisRun()
+{
+	return !UDISession::IsTestRun() || FParse::Param(FCommandLine::Get(), TEXT("DISettings")) || IsMenuTest();
+}
+
+bool FDISettings::IsMenuTest()
+{
+	static const bool bTest = [] {
+		FString Steps;
+		return FParse::Value(FCommandLine::Get(), TEXT("DITitleTest="), Steps, false);
+	}();
+	return bTest;
+}
+
+// Each field and its ini key, once, for both Load and Save.
+#define DI_SETTINGS_FIELDS(X) \
+	X(Int, Quality) X(Bool, bPerformance) X(Int, WindowMode) X(Int, Monitor) X(Int, Upscaler) X(Int, UpscaleMode) X(Bool, bHold60) \
+	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
+	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
+	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
+	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
+	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
+	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) \
+	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) \
+	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) \
+	X(String, Name) X(Int, Colour)
+
+void FDISettings::Load()
+{
+	bLoaded = true;
+	if (!GConfig) return;
+	const FString& Ini = GGameUserSettingsIni;
+	GConfig->GetBool(Section, TEXT("Saved"), bSaved, Ini);
+#define DI_LOAD(Kind, Field) GConfig->Get##Kind(Section, TEXT(#Field), Field, Ini);
+	DI_SETTINGS_FIELDS(DI_LOAD)
+#undef DI_LOAD
+	GConfig->GetInt(Section, TEXT("ResX"), Resolution.X, Ini);
+	GConfig->GetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
+	// The name the title's box kept before Settings > Profile had it.
+	if (Name.IsEmpty()) GConfig->GetString(TEXT("DeadIronCoop"), TEXT("PlayerName"), Name, Ini);
+	Clamp(Quality, 0, 4);
+	Clamp(WindowMode, 0, 2);
+	Clamp(Upscaler, 0, 1);
+	Clamp(UpscaleMode, 0, 4);
+	Clamp(FrameCap, 0, 1000);
+	Clamp(Brightness, 0.5f, 1.5f);
+	Clamp(Sharpness, 0.0f, 1.0f);
+	Clamp(AntiAliasing, 0, 3);
+	for (int32* G : {&Shadows, &Textures, &GlobalIllumination, &Reflections, &Effects, &Foliage, &PostProcess, &Shading, &Anisotropy, &Clouds}) Clamp(*G, -1, 4);
+	Clamp(Fog, -1, 2);
+	Clamp(DrawDistance, 0.5f, 2.0f);
+	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
+	Clamp(Fov, 60.0f, 120.0f);
+	for (float* V : {&Master, &Engine, &Sfx, &Ambience}) Clamp(*V, 0.0f, 1.0f);
+	if (StartYear < 1900 || StartYear > 2200) StartYear = 0;
+	if (StartYear == 0) StartDay = 0;
+	Clamp(StartDay, 0, DeadIronFront::IsLeap(StartYear) ? 366 : 365);
+	StartHour = StartHour < 0.0f ? -1.0f : FMath::Fmod(StartHour, 24.0f);
+	if (std::find(DeadIronFront::DayLengths().begin(), DeadIronFront::DayLengths().end(), DayLength) == DeadIronFront::DayLengths().end())
+		DayLength = DeadIronFront::DeadIronDayMinutes;
+	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
+	Clamp(MouseLook, 0.1f, 10.0f);
+	Clamp(PadLook, 0.25f, 3.0f);
+	Clamp(SteerDeadZone, 0.02f, 0.4f);
+	Clamp(SteerResponse, 0.5f, 2.0f);
+	Clamp(Colour, -1, ColourNames().Num() - 1);
+	Name = Name.TrimStartAndEnd().Left(20);
+}
+
+void FDISettings::Save()
+{
+	if (!GConfig || IsMenuTest()) return;
+	const FString& Ini = GGameUserSettingsIni;
+	bSaved = true;
+	GConfig->SetBool(Section, TEXT("Saved"), true, Ini);
+#define DI_SAVE(Kind, Field) Put##Kind(TEXT(#Field), Field, Ini);
+	DI_SETTINGS_FIELDS(DI_SAVE)
+#undef DI_SAVE
+	GConfig->SetInt(Section, TEXT("ResX"), Resolution.X, Ini);
+	GConfig->SetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
+	GConfig->Flush(false, Ini);
+}
+
+float FDISettings::ScreenPercent(int32 Mode)
+{
+	static const float Pct[5] = {100.0f, 66.7f, 58.0f, 50.0f, 33.3f};
+	return Pct[FMath::Clamp(Mode, 0, 4)];
+}
+
+bool FDISettings::HdrAvailable()
+{
+	const UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	return G && G->SupportsHDRDisplayOutput();
+}
+
+bool FDISettings::HasFrameGen()
+{
+	return IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) != nullptr;
+}
+
+bool FDISettings::HasReflex()
+{
+	return IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")) != nullptr;
+}
+
+bool FDISettings::HasDlss()
+{
+	// NVIDIA's DLSS plugin registers this when it's in the build and the card can (late, at
+	// PostEngineInit): asked every frame by the menus, so looked for again at most every 2 s.
+	static bool bFound = false;
+	static double NextLook = 0.0;
+	if (bFound) return true;
+	const double Now = FPlatformTime::Seconds();
+	if (Now < NextLook) return false;
+	NextLook = Now + 2.0;
+	bFound = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) != nullptr;
+	return bFound;
+}
+
+FVector FDISettings::LookScale(bool bPad) const
+{
+	const float K = bPad ? PadLook : MouseLook;
+	return FVector(K, bInvertLook ? -K : K, 1.0f);
+}
+
+void FDISettings::Apply(UWorld* InWorld) const
+{
+	if (!AppliesThisRun())
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: a test run keeps the project's own (add -DISettings to use the player's)"));
+		return;
+	}
+	++Applied;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: applying preset %d%s, %s at %.1f%%, hold 60 %d, AA %d, fov %.0f, volumes %.2f/%.2f/%.2f/%.2f"),
+		Quality, bPerformance ? TEXT(" (Performance)") : TEXT(""), Upscaler == 1 && HasDlss() ? TEXT("DLSS") : TEXT("TSR"), ScreenPercent(UpscaleMode),
+		bHold60 ? 1 : 0, AntiAliasing, Fov, Master, Engine, Sfx, Ambience);
+	UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (G && IsMenuTest())
+	{
+		// The check: the quality groups only (nothing saved, the window left alone).
+		G->SetOverallScalabilityLevel(Quality);
+		G->SetShadowQuality(Shadows < 0 ? Quality : Shadows);
+		G->SetGlobalIlluminationQuality(GlobalIllumination < 0 ? Quality : GlobalIllumination);
+		G->SetFoliageQuality(Foliage < 0 ? Quality : Foliage);
+		G->ApplyNonResolutionSettings();
+		G = nullptr;
+	}
+	if (G)
+	{
+		MoveToMonitor(Monitor);
+		G->SetOverallScalabilityLevel(Quality);
+		G->SetShadowQuality(Shadows < 0 ? Quality : Shadows);
+		G->SetTextureQuality(Textures < 0 ? Quality : Textures);
+		G->SetGlobalIlluminationQuality(GlobalIllumination < 0 ? Quality : GlobalIllumination);
+		G->SetReflectionQuality(Reflections < 0 ? Quality : Reflections);
+		G->SetVisualEffectQuality(Effects < 0 ? Quality : Effects);
+		G->SetFoliageQuality(Foliage < 0 ? Quality : Foliage);
+		G->SetPostProcessingQuality(PostProcess < 0 ? Quality : PostProcess);
+		G->SetShadingQuality(Shading < 0 ? Quality : Shading);
+		const EWindowMode::Type Mode = WindowMode == 0 ? EWindowMode::Fullscreen : WindowMode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed;
+		const FIntPoint Res = (Resolution.X > 0 && Resolution.Y > 0) ? Resolution : G->GetDesktopResolution();
+		// Only remake the window (and its swap chain) when its mode or size really changes: Torque Shed had
+		// one- to two-second hitches each time the settings were applied before it kept it.
+		const bool bWindowChanges = G->GetFullscreenMode() != Mode || G->GetScreenResolution() != Res || G->IsVSyncEnabled() != bVSync;
+		G->SetFullscreenMode(Mode);
+		G->SetScreenResolution(Res);
+		G->SetFrameRateLimit((float)FrameCap);
+		G->SetVSyncEnabled(bVSync);
+		G->SetDynamicResolutionEnabled(bHold60);
+		if (bWindowChanges) G->ApplySettings(false);
+		else
+		{
+			G->ApplyNonResolutionSettings();
+			G->SaveSettings();
+		}
+		Scalability::SetQualityLevels(Scalability::GetQualityLevels(), true);
+		if (bPerformance)
+		{
+			// High without Lumen where it costs most (GI and reflections at Medium turn Lumen off).
+			Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+			if (GlobalIllumination < 0) Q.GlobalIlluminationQuality = 1;
+			if (Reflections < 0) Q.ReflectionQuality = 1;
+			if (Foliage < 0) Q.FoliageQuality = 1;
+			Scalability::SetQualityLevels(Q, true);
+		}
+		if (G->SupportsHDRDisplayOutput() && G->IsHDREnabled() != bHdr) G->EnableHDRDisplayOutput(bHdr);
+	}
+	const bool bDlss = Upscaler == 1 && HasDlss();
+	{
+		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+		SetCVar(TEXT("r.Lumen.HardwareRayTracing.LightingMode"), Q.ReflectionQuality >= 4 ? 2 : 0, ECVF_SetByCode);
+		SetCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bPerformance && GlobalIllumination < 0 ? 0 : 1, ECVF_SetByCode);
+		SetCVar(TEXT("r.ReflectionMethod"), bPerformance && Reflections < 0 ? 2 : 1, ECVF_SetByCode);
+	}
+	if (HasFrameGen()) SetCVar(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1 : 0, ECVF_SetByCode);
+	if (HasReflex()) SetCVar(TEXT("t.Streamline.Reflex.Enable"), (bReflex || bFrameGen) ? 1 : 0, ECVF_SetByCode);
+	static const int32 AaMethods[4] = {4, 2, 1, 0};
+	SetCVar(TEXT("r.AntiAliasingMethod"), bDlss ? 4 : AaMethods[FMath::Clamp(AntiAliasing, 0, 3)], ECVF_SetByCode);
+	SetCVar(TEXT("r.ScreenPercentage"), ScreenPercent(UpscaleMode));
+	// Holding 60: Unreal's dynamic resolution, between half the screen and the chosen render resolution,
+	// aiming at a frame in 16.6 ms (it needs a temporal upscaler: TSR or DLSS).
+	SetCVar(TEXT("r.DynamicRes.OperationMode"), bHold60 ? 2 : 0, ECVF_SetByCode);
+	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 16.0f, ECVF_SetByCode);
+	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
+	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
+	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);
+	SetCVar(TEXT("r.MotionBlurQuality"), bMotionBlur ? 4 : 0);
+	if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Clamp(Brightness, 0.5f, 1.5f);
+	SetCVarDefault(TEXT("r.Tonemapper.Sharpen"), Sharpness > 0.001f, FString::SanitizeFloat(FMath::Clamp(Sharpness, 0.0f, 1.0f)));
+	{
+		static const float ByLevel[5] = {0.4f, 0.6f, 0.8f, 1.0f, 1.0f};
+		SetCVar(TEXT("r.ViewDistanceScale"), ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 2.0f), ECVF_SetByScalability);
+	}
+	if (Fog >= 0)
+	{
+		SetCVar(TEXT("r.VolumetricFog"), Fog > 0 ? 1 : 0, ECVF_SetByScalability);
+		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridPixelSize"), Fog == 1 ? 16 : 8, ECVF_SetByScalability);
+	}
+	// (ADISky's cloud guard reads r.VolumetricCloud: off here is the player's choice, logged as such.)
+	SetCVarDefault(TEXT("r.VolumetricCloud"), Clouds == 0, TEXT("0"));
+	{
+		static const TCHAR* Steps[5] = {TEXT("128"), TEXT("256"), TEXT("512"), TEXT("768"), TEXT("1024")};
+		SetCVarDefault(TEXT("r.VolumetricCloud.ViewRaySampleMaxCount"), Clouds > 0, Steps[FMath::Clamp(Clouds, 0, 4)]);
+	}
+	if (Anisotropy >= 0) SetCVar(TEXT("r.MaxAnisotropy"), 1 << FMath::Clamp(Anisotropy, 0, 4), ECVF_SetByScalability);
+	SetCVarDefault(TEXT("r.LensFlareQuality"), !bLensFlares, TEXT("0"));
+	SetCVarDefault(TEXT("r.SceneColorFringeQuality"), !bChromaticAberration, TEXT("0"));
+	SetCVarDefault(TEXT("r.DepthOfFieldQuality"), !bDepthOfField, TEXT("0"));
+	SetCVarDefault(TEXT("r.AmbientOcclusionLevels"), !bAmbientOcclusion, TEXT("0"));
+	SetCVarDefault(TEXT("r.Lumen.ScreenProbeGather.ShortRangeAO"), !bAmbientOcclusion, TEXT("0"));
+	SetCVarDefault(TEXT("r.BloomQuality"), Bloom < 0.005f, TEXT("0"));
+	if (!InWorld) return;
+	{
+		// Bloom, film grain and the vignette: each volume's own strength (or Unreal's default), times the setting.
+		struct FOwn { float BloomOwn, GrainOwn, VignetteOwn; };
+		static TMap<TWeakObjectPtr<APostProcessVolume>, FOwn> Level;
+		for (TActorIterator<APostProcessVolume> It(InWorld); It; ++It)
+		{
+			APostProcessVolume* Ppv = *It;
+			FPostProcessSettings& P = Ppv->Settings;
+			const FOwn* Found = Level.Find(Ppv);
+			const FOwn Own = Found ? *Found
+								   : Level.Add(Ppv, FOwn{P.bOverride_BloomIntensity ? P.BloomIntensity : 0.675f, P.bOverride_FilmGrainIntensity ? P.FilmGrainIntensity : 0.0f,
+										 P.bOverride_VignetteIntensity ? P.VignetteIntensity : 0.4f});
+			auto Times = [](float Base, float K, float Most) {
+				return K <= 1.0f ? Base * K : FMath::Lerp(Base, FMath::Max(Base * 2.0f, Most), FMath::Min(K - 1.0f, 1.0f));
+			};
+			P.bOverride_BloomIntensity = true;
+			P.BloomIntensity = Own.BloomOwn * FMath::Clamp(Bloom, 0.0f, 2.0f);
+			P.bOverride_FilmGrainIntensity = true;
+			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
+			P.bOverride_VignetteIntensity = true;
+			P.VignetteIntensity = FMath::Clamp(Times(Own.VignetteOwn, Vignette, 0.8f), 0.0f, 1.0f);
+		}
+	}
+	FAudioDeviceHandle Audio = InWorld->GetAudioDevice();
+	if (Audio.IsValid()) Audio->SetTransientPrimaryVolume(FMath::Clamp(Master, 0.0f, 1.0f));
+	KeepSoundVolumes(InWorld);
+	// Character shadows: everyone on foot.
+	for (TActorIterator<ACharacter> It(InWorld); It; ++It)
+	{
+		TArray<UPrimitiveComponent*> Parts;
+		It->GetComponents<UPrimitiveComponent>(Parts);
+		for (UPrimitiveComponent* Part : Parts)
+			if (Part && !Part->IsA<UShapeComponent>()) Part->SetCastShadow(bCharacterShadows);
+	}
+}
+
+float FDISettings::VolumeFor(int32 Group) const
+{
+	switch (Group)
+	{
+	case SoundEngine: return Engine;
+	case SoundWorld: return Ambience;
+	default: return Sfx;
+	}
+}
+
+void FDISettings::KeepSoundVolumes(UWorld* InWorld)
+{
+	if (!InWorld || !AppliesThisRun()) return;
+	// Three sound classes made in code (no assets to build), each at its setting's volume. The audio
+	// device reads a class's volume every update, so a change is heard at once, playing sounds too.
+	// (Rooted raw pointers, not static TStrongObjectPtrs, which would be let go after Unreal's objects at exit.)
+	static USoundClass* Classes[SoundGroups] = {nullptr, nullptr, nullptr};
+	static const TCHAR* Names[SoundGroups] = {TEXT("DIEngines"), TEXT("DIEffects"), TEXT("DIWorld")};
+	for (int32 G = 0; G < SoundGroups; ++G)
+	{
+		if (!IsValid(Classes[G]))
+		{
+			Classes[G] = NewObject<USoundClass>(GetTransientPackage(), Names[G]);
+			Classes[G]->AddToRoot();
+		}
+		Classes[G]->Properties.Volume = Get().VolumeFor(G);
+	}
+	// Which group a sound is: by where it comes from (its asset's folder, or what made it in code).
+	auto GroupOf = [](const USoundBase* S) {
+		const FString Path = S->GetPathName();
+		if (Path.StartsWith(TEXT("/Game/Vehicles/")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/MS_Engine")) ||
+			Path.StartsWith(TEXT("/Game/Fix/Sounds/low")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/mid")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/high")) ||
+			Path.StartsWith(TEXT("/Game/Fix/Sounds/load")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/starter")) || Path.Contains(TEXT("DIEngineAudio")))
+			return (int32)SoundEngine;
+		if (Path.StartsWith(TEXT("/Game/Weather/")) || Path.Contains(TEXT("DISky")) || Path.Contains(TEXT("DIWeather")))
+			return (int32)SoundWorld;
+		return (int32)SoundEffects;
+	};
+	for (TObjectIterator<USoundBase> It; It; ++It)
+	{
+		USoundBase* S = *It;
+		if (!S || S->HasAnyFlags(RF_ClassDefaultObject)) continue;
+		USoundClass* Want = Classes[GroupOf(S)];
+		if (S->SoundClassObject != Want && (S->SoundClassObject == nullptr || S->SoundClassObject == Classes[0] ||
+			S->SoundClassObject == Classes[1] || S->SoundClassObject == Classes[2] || S->SoundClassObject->GetFName() == TEXT("Master")))
+			S->SoundClassObject = Want;
+	}
+}
+
+void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
+{
+	if (!Wx || !Wx->HasAuthority()) return;
+	using namespace DeadIronFront;
+	if (Changes & DateTime)
+	{
+		const DeadIronSim::FEstateCalendar& C = DeadIronSim::EstateCalendar();
+		const int32 Y = StartYear > 0 ? StartYear : C.StartYear;
+		const int32 D = StartYear > 0 && StartDay > 0 ? StartDay : C.StartDay;
+		Wx->SetDateTime(Y, D, StartHour >= 0.0f ? StartHour : C.StartHour);
+	}
+	if (Changes & Clock) Wx->SetTimeScale(bDayNight ? (float)TimeScaleFor(DayLength) : 0.0f);
+	if (Changes & WeatherKind)
+	{
+		const FWeatherPreset& P = WeatherPresets()[WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))];
+		Wx->SetDifficulty(P.Difficulty);
+		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
+		else
+		{
+			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.
+			const DeadIronSim::FWeatherNow Now = Wx->GetNow();
+			Wx->SetWeatherNow(Now.Kind, 0.5, false);
+		}
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: gameplay onto the weather (%d): start %d/%d %.2f, day %d min %s, weather %s; now %s"), Changes,
+		StartYear, StartDay, StartHour, DayLength, bDayNight ? TEXT("running") : TEXT("stopped"), *Weather, *Wx->Describe());
+}
+
+void FDISettings::MoveToMonitor(int32 Index)
+{
+	if (Index < 0 || !GEngine || !GEngine->GameViewport) return;
+	FDisplayMetrics Metrics;
+	FDisplayMetrics::RebuildDisplayMetrics(Metrics);
+	if (!Metrics.MonitorInfo.IsValidIndex(Index)) return;
+	TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow();
+	if (!Window.IsValid()) return;
+	const FPlatformRect& Work = Metrics.MonitorInfo[Index].WorkArea;
+	const FVector2D Pos = Window->GetPositionInScreen();
+	if (Pos.X >= Work.Left && Pos.X < Work.Right && Pos.Y >= Work.Top && Pos.Y < Work.Bottom) return;
+	if (Window->GetWindowMode() != EWindowMode::Windowed) Window->SetWindowMode(EWindowMode::Windowed);
+	Window->MoveWindowTo(FVector2D(Work.Left + 40, Work.Top + 40));
+}
+
+namespace DISettingsDetail
+{
+const TArray<FString>& Screens()
+{
+	static TArray<FString> Names;
+	static double At = -100.0;
+	const double Now = FPlatformTime::Seconds();
+	if (Now - At > 3.0)
+	{
+		At = Now;
+		Names.Reset();
+		FDisplayMetrics Metrics;
+		FDisplayMetrics::RebuildDisplayMetrics(Metrics);
+		for (int32 I = 0; I < Metrics.MonitorInfo.Num(); ++I)
+		{
+			const FMonitorInfo& M = Metrics.MonitorInfo[I];
+			Names.Add(FString::Printf(TEXT("Screen %d: %d x %d%s"), I + 1, M.NativeWidth, M.NativeHeight, M.bIsPrimary ? TEXT(" (main)") : TEXT("")));
+		}
+	}
+	return Names;
+}
+} // namespace DISettingsDetail
+
+FString FDISettings::MonitorName(int32 Index)
+{
+	if (Index < 0) return TEXT("Where it opens");
+	return Screens().IsValidIndex(Index) ? Screens()[Index] : FString::Printf(TEXT("Screen %d"), Index + 1);
+}
+
+int32 FDISettings::MonitorCount()
+{
+	return Screens().Num();
+}
+
+const TArray<FString>& FDISettings::ColourNames()
+{
+	// ADIPlayerState::PaletteColour's, in its order.
+	static const TArray<FString> N = {TEXT("Hi-vis orange"), TEXT("Olive"), TEXT("Royal blue"), TEXT("Yellow"), TEXT("Red"), TEXT("Teal"),
+		TEXT("White"), TEXT("Purple")};
+	return N;
+}
