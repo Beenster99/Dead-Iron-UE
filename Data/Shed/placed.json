@@ -35,11 +35,6 @@
    "set": "torqueshed",
    "tris": 3044
   },
-  "blaster_cabinet": {
-   "file": "Data/Env/TorqueShed/Props/Blender/blaster_cabinet.glb",
-   "set": "torqueshed",
-   "tris": 9260
-  },
   "cardboard_box_01": {
    "file": "build/shed/cardboard_box_01/cardboard_box_01.gltf",
    "res": "1k",
@@ -832,25 +827,6 @@
      "overlap_ok": false,
      "prop": "ladder_sectioned_01",
      "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "blast cabinet",
-     "loc": [
-      -954.5,
-      1440.25,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blaster_cabinet",
-     "set": "torqueshed",
      "tags": [
       "DIStands"
      ],
@@ -2444,25 +2420,6 @@
      "overlap_ok": false,
      "prop": "ladder_sectioned_01",
      "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "blast cabinet",
-     "loc": [
-      -954.5,
-      1440.25,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blaster_cabinet",
-     "set": "torqueshed",
      "tags": [
       "DIStands"
      ],
