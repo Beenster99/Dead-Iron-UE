@@ -32,17 +32,6 @@ bool FDIPad::Runs(const FVector2D& Raw)
 	return DeadIronPad::Runs(float(Raw.X), float(Raw.Y));
 }
 
-void FDIPad::MapTrigger(UObject* Outer, UInputMappingContext* Mapping, UInputAction* Action, bool bRight)
-{
-	if (!Mapping || !Action) return;
-	FEnhancedActionKeyMapping& M = Mapping->MapKey(Action, bRight ? EKeys::Gamepad_RightTriggerAxis : EKeys::Gamepad_LeftTriggerAxis);
-	UInputModifierDeadZone* Dz = NewObject<UInputModifierDeadZone>(Outer);
-	Dz->Type = EDeadZoneType::Axial;
-	Dz->LowerThreshold = DeadIronPad::FTuning::TriggerDead;
-	Dz->UpperThreshold = 1.f;
-	M.Modifiers.Add(Dz);
-}
-
 void FDIPad::MapSteer(UObject* Outer, UInputMappingContext* Mapping, UInputAction* Action)
 {
 	if (!Mapping || !Action) return;

@@ -28,7 +28,12 @@ their buttons are kept free.
   dead zone) it runs, because its click is the tag.
 - **Steering**: the left stick's x through Settings' dead zone, then raised to Dead Iron's 1.7 (Enhanced
   Input's exponential response curve), then Settings' response.
-- **Triggers** are the pedals, with a 0.06 slack at the top (`FDIPad::MapTrigger`).
+- **Triggers** are the pedals themselves (no foot's pace, unlike the keys), with a 0.06 slack, read with
+  `FDIKeys::PadValue` so they can be rebound like the buttons.
+- **Buttons** are read each frame with `FDIKeys::PadJust` / `PadDown` (not as Enhanced Input mappings), so
+  the LB rules hold: `ADICharacter::PadButtons` (jump, crouch, get in), `ADITruck::PadControls` (pedals,
+  every cab button, the starter held), the hands' `DI_PRESSED` / `DI_DOWN` (work, interact, put back),
+  the kit's hot bar (RB / LB tap), and `ADIPlayerController` (Help and Menu, each place's own).
 - Two rows clash when they share a place, a button and LB's state. Dead Iron means two: on foot **A** is
   both work and interact (E and the left click were one "use" there), and **View + Menu** (stuck) shares
   View with the cameras.

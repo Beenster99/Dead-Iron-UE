@@ -1,4 +1,4 @@
-// The controller's sticks and triggers in play, as Dead Iron shapes them (Sim/Pad/PadLayout.h, FTuning):
+// The controller's sticks in play, as Dead Iron shapes them (Sim/Pad/PadLayout.h, FTuning):
 // the right stick looks at a steady rate whatever the frame rate, the left stick walks and, pushed
 // right over, runs. The buttons are rebindable and live in Game/DIKeys (the pad column). Docs/Controller.md.
 #pragma once
@@ -20,8 +20,6 @@ struct FDIPad
 	static FVector2D Walk(const FVector2D& Raw);
 	static bool Runs(const FVector2D& Raw);
 
-	// Maps the triggers onto a pedal action, with Dead Iron's slack at the top of their travel.
-	static void MapTrigger(UObject* Outer, UInputMappingContext* Mapping, UInputAction* Action, bool bRight);
 	// Maps the left stick's x onto the steering, with Settings' dead zone, Dead Iron's curve, then Settings' response.
 	static void MapSteer(UObject* Outer, UInputMappingContext* Mapping, UInputAction* Action);
 };

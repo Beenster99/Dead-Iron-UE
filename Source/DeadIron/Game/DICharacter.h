@@ -84,6 +84,7 @@ private:
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+	void PadButtons();   // each frame on the owner's machine
 	void PadMove(const FInputActionValue& Value);
 	void PadMoveOff(const FInputActionValue& Value);
 	void PadLook(const FInputActionValue& Value);

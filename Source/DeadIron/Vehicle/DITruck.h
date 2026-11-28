@@ -299,6 +299,8 @@ private:
 	void OnSteerOff() { SteerIn = 0.f; }
 	void OnLook(const FInputActionValue& V);
 	void OnPadLook(const FInputActionValue& V);
+	void PadControls();   // the controller's buttons and triggers, each frame while driven here
+	bool bPadStarterHeld = false;
 	void OnHandbrake();
 	void OnGearUp();
 	void OnGearDown();

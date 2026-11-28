@@ -138,7 +138,11 @@ void ADICharacter::Tick(float DeltaSeconds)
 	// Names change after the character arrives (InitNewPlayer, a rename): pick them up.
 	if (const APlayerState* PS = GetPlayerState())
 		if (PS->GetPlayerName() != ShownName) RefreshLook();
-	if (IsLocallyControlled()) return;
+	if (IsLocallyControlled())
+	{
+		PadButtons();
+		return;
+	}
 	// The head nods with where they look (the pitch every pawn sends), the name turns to our camera.
 	const FRotator Aim = GetBaseAimRotation();
 	Head->SetWorldRotation(FRotator(Aim.Pitch, Aim.Yaw, 0.f));
@@ -213,13 +217,9 @@ void ADICharacter::MapKeys()
 	};
 	Mapping->MapKey(LookAction, EKeys::Mouse2D).Modifiers.Add(Scale(S.LookScale(false)));
 	FDIKeys::MapInto(Mapping, JumpAction, EDIKey::Jump);
-	Mapping->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);
 	FDIKeys::MapInto(Mapping, RunAction, EDIKey::Run);
-	Mapping->MapKey(RunAction, EKeys::Gamepad_LeftThumbstick);
 	FDIKeys::MapInto(Mapping, CrouchAction, EDIKey::Crouch);
-	Mapping->MapKey(CrouchAction, EKeys::Gamepad_FaceButton_Right);
 	FDIKeys::MapInto(Mapping, BoardAction, EDIKey::Board);
-	Mapping->MapKey(BoardAction, EKeys::Gamepad_FaceButton_Top);
 }
 
 void ADICharacter::AddMapping()
@@ -272,6 +272,19 @@ void ADICharacter::Look(const FInputActionValue& Value)
 	const FVector2D V = Value.Get<FVector2D>();
 	AddControllerYawInput(V.X);
 	AddControllerPitchInput(-V.Y);
+}
+
+void ADICharacter::PadButtons()
+{
+	// The controller's buttons, as rebound in Settings > Controller > Key bindings (Dead Iron's layout by
+	// default: X jumps, the right stick's click crouches, Y gets in). Read here, not as Enhanced Input
+	// mappings, so Dead Iron's LB rules hold (a combo is never its plain button too).
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC) return;
+	if (FDIKeys::PadJust(PC, EDIKey::Jump)) Jump();
+	else if (bPressedJump && !FDIKeys::PadDown(PC, EDIKey::Jump) && !FDIKeys::Down(PC, EDIKey::Jump)) StopJumping();
+	if (FDIKeys::PadJust(PC, EDIKey::Crouch)) ToggleCrouch(FInputActionValue());
+	if (FDIKeys::PadJust(PC, EDIKey::Board)) ServerBoard();
 }
 
 void ADICharacter::PadMove(const FInputActionValue& Value)

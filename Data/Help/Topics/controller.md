@@ -59,7 +59,7 @@ These are Dead Iron's buttons for things the game doesn't have yet. Nothing else
 
 ## Changing the buttons
 
-**Settings > Controller > Key bindings** has a column for the controller beside the keyboard's. Choose a button's box and press the new button; hold **LB** as you press it to make an LB combo. The sticks, the triggers, **Menu** in the menus and **B** to go back in them stay as they are. **Controller check** on the same page shows the sticks, triggers and buttons as the game reads them. The look speed, **Invert look** and the steering stick's dead zone and response are there too ([[settings]]).
+**Settings > Controller > Key bindings** has a column for the controller beside the keyboard's. Choose a button's box and press the new button; hold **LB** as you press it to make an LB combo. The triggers can be moved too. The sticks, and **A** / **B** in the menus, stay as they are. **Controller check** on the same page shows the sticks, triggers and buttons as the game reads them. The look speed, **Invert look** and the steering stick's dead zone and response are there too ([[settings]]).
 
 In the menus and in this help: the **D-pad** or **left stick** moves, **A** chooses, **B** goes back.
 
