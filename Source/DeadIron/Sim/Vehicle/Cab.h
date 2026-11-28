@@ -1,0 +1,41 @@
+// A kind's driving seat: where her driver's eye is and where the cab's controls are to be clicked
+// (Data/Vehicles/cabs.json, dumped from Dead Iron's CONFIG driverEye and src/view/truck/works.ts by
+// Tools/fix/dump_works.ts). Plain C++17, no Unreal types: the truck (Vehicle/DITruck) reads it for
+// the cab view and the clicks, and SimTest/Cab checks it against her models (Docs/CabView.md).
+//
+// Her design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles.
+#pragma once
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "Vehicle/VecMath.h"
+
+namespace DeadIronSim
+{
+struct Json;
+
+struct CabControl
+{
+	std::string Id;     // master, starter, stop, lamps, workLights, gear, range, fourWD, diffLock, handbrake, handThrottle, winch, ctis
+	std::string Label;  // what it is, as Dead Iron's cab names it
+	V3 At;              // where it is clicked (a switch's face, a lever's knob mid-throw)
+	double Reach = 0.05; // how far off it a look still takes it (m)
+};
+
+struct CabSeat
+{
+	V3 Eye;           // her driver's eye
+	V3 PassengerEye;
+	std::vector<CabControl> Controls;
+};
+
+// Every kind's seat in the file's text (a kind with none, a trailer, is left out). False if it doesn't parse.
+bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out);
+bool ReadCabsFile(const std::string& Path, std::map<std::string, CabSeat>& Out, std::string* Error = nullptr);
+
+// The control looked at along a ray from From in the unit direction Dir: the one whose point the
+// ray passes nearest, within its reach, ahead and no further than MaxDist (m). Null for none.
+const CabControl* PickCabControl(const CabSeat& Seat, const V3& From, const V3& Dir, double MaxDist = 1.6);
+} // namespace DeadIronSim

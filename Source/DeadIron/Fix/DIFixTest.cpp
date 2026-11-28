@@ -343,6 +343,21 @@ void ADIFixTest::HostRound(int32 R)
 		if (!TheTruck()->Board(HostPawn())) Fail(Tag + TEXT(":board"), TEXT("couldn't get in"));
 	});
 	Wait(1.f);
+	// In the cab (Docs/CabView.md): the camera at her driver's eye, and her master switch clicked on and off.
+	Call(Tag + TEXT(":cab-view"), [this, Tag]() {
+		ADITruck* T = TheTruck();
+		FString Why;
+		if (!T->CheckCabView(Why)) Fail(Tag + TEXT(":cab-view"), Why);
+		else
+		{
+			const bool bWas = T->TestControls().bMaster;
+			const bool bPressed = T->PressCabControl(TEXT("master"));
+			const bool bNow = T->TestControls().bMaster;
+			T->PressCabControl(TEXT("master"));
+			if (!bPressed || bNow == bWas || T->TestControls().bMaster != bWas) Fail(Tag + TEXT(":cab-view"), TEXT("a click on the master switch didn't throw it"));
+			else Pass(Tag + TEXT(":cab-view"));
+		}
+	});
 	Call(Tag + TEXT(":crank"), [this]() {
 		FDITruckControls& W = TheTruck()->TestControls();
 		W.bMaster = true;
