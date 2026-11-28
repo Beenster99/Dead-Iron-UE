@@ -94,6 +94,32 @@ bool ParseGlb(const std::vector<uint8_t>& B, std::vector<GlbPrimitive>& Out, std
 				std::memcpy(F, Src + I * Stride, 12);
 				G.Pos[I] = V3(F[0], F[1], F[2]);
 			}
+			// (The rest of each corner: floats, as many to a corner as given, or none.)
+			auto Floats = [&](const char* Name, size_t N, std::vector<float>& Into) {
+				if (!Attr->Get(Name)) return;
+				const uint8_t* S2 = nullptr;
+				size_t St2 = 0, C2 = 0;
+				int Cp2 = 0;
+				if (!View(Doc, B, Bin0, BinLen, int(Attr->Num(Name)), 4 * N, S2, St2, C2, Cp2) || Cp2 != 5126 || C2 != G.Pos.size()) return;
+				Into.resize(C2 * N);
+				for (size_t I = 0; I < C2; ++I) std::memcpy(&Into[I * N], S2 + I * St2, 4 * N);
+			};
+			std::vector<float> N3, B1, B2;
+			Floats("NORMAL", 3, N3);
+			for (size_t I = 0; I + 2 < N3.size(); I += 3) G.Nrm.push_back(V3(N3[I], N3[I + 1], N3[I + 2]));
+			Floats("TEXCOORD_0", 2, G.Uv);
+			Floats("TEXCOORD_1", 2, B1);
+			Floats("TEXCOORD_2", 2, B2);
+			if (B1.size() == B2.size() && !B1.empty())
+			{
+				G.Box.resize(B1.size() * 2);
+				for (size_t I = 0; I * 2 < B1.size(); ++I)
+				{
+					G.Box[I * 4] = B1[I * 2], G.Box[I * 4 + 1] = B1[I * 2 + 1];
+					G.Box[I * 4 + 2] = B2[I * 2], G.Box[I * 4 + 3] = B2[I * 2 + 1];
+				}
+			}
+			Floats("COLOR_0", 3, G.Col);
 			if (P.Get("indices"))
 			{
 				const int Ia = int(P.Num("indices"));

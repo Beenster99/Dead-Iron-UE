@@ -5,6 +5,7 @@
 #include "Kit/DIKitItem.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Condition/DIConditionSubsystem.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
@@ -305,6 +306,8 @@ void UDITeardownComponent::HostStart()
 	for (const DeadIronWorkshop::Place& P : R->Places)
 		if (P.Paintable() && !Rules.IsGone(P.Id)) HostFinish.Add(Un(P.Id), DIWorkshopLook::Starting(Un(P.Id), Age).ToSim());
 	for (const DeadIronWorkshop::Fixed& F : R->Shells) HostFinish.Add(Un(F.Id), DIWorkshopLook::Starting(Un(F.Id), Age).ToSim());
+	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
+	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
 	HostPublish(true);
 	HostToSim();
 }

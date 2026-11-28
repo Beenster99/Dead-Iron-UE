@@ -1,5 +1,7 @@
 #include "Workshop/Finish.h"
 
+#include "Condition/Condition.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -84,7 +86,8 @@ bool IsLacquer(const std::string& C) { return C == "clear" || C == "satin_clear"
 bool PartFinish::operator==(const PartFinish& O) const
 {
 	return Rust == O.Rust && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ && Colour == O.Colour && Finish == O.Finish &&
-		   PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && CoatQ == O.CoatQ;
+		   PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && CoatQ == O.CoatQ && Holes == O.Holes &&
+		   Dents == O.Dents;
 }
 
 std::string JobWord(double Q, double Overdone)
@@ -167,6 +170,8 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 		F.bPrimerTop = false;
 		F.Coat.clear();
 		F.CoatQ = 0;
+		// (Its dents stay, and its holes open: only welding closes those.)
+		DeadIronCondition::CoverChips(F);
 		return "Blasted the " + What + ": " + BlastWord(Q, J.Runs);
 	}
 	case EAct::Prime:
@@ -179,6 +184,7 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 		F.bPrimerTop = true;
 		F.bBlasted = false;
 		F.Bare = 0;
+		DeadIronCondition::CoverChips(F);
 		return "Primed the " + What + ": " + JobWord(F.Primer, J.Runs);
 	}
 	case EAct::Paint:
@@ -194,6 +200,7 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 		F.bBlasted = false;
 		F.Bare = 0;
 		F.PaintQ = PQ;
+		DeadIronCondition::CoverChips(F);
 		std::string Text = "Sprayed the " + What + " " + Lower(Palette::FinishName(F.Finish)) + " " + Lower(Palette::Name(F.Colour));
 		if (bPrimed) Text += " over primer";
 		return Text + ": " + JobWord(PQ, J.Runs);
@@ -214,6 +221,7 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 			F.bPrimerTop = false;
 			F.bBlasted = false;
 			F.Bare = 0;
+			DeadIronCondition::CoverChips(F);
 		}
 		F.Coat = J.Finish;
 		F.CoatQ = Q;
@@ -225,6 +233,8 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 
 void Weather(PartFinish& F, double Dt, const FinishTuning& T)
 {
+	// (The bare metal at its dents' chips stands and rusts too: Sim/Condition.)
+	DeadIronCondition::WeatherChips(F, Dt);
 	if (!F.bBlasted || Dt <= 0) return;
 	const double Past = std::max(0.0, F.Bare + Dt - std::max(F.Bare, T.FlashAfter));
 	F.Bare += Dt;

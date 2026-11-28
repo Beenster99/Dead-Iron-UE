@@ -1,6 +1,6 @@
 /**
  * A small glTF 2.0 binary (.glb) writer for the vehicle exporter: meshes made of triangles, each
- * mesh one node, each surface one primitive with its own material. Positions, normals, one UV set
+ * mesh one node, each surface one primitive with its own material. Positions, normals, a UV set (and the rust box as two more)
  * and vertex colours, 32-bit indices. Nothing else (no textures, no animation), so it needs no
  * browser APIs and runs in plain Node.
  */
@@ -12,6 +12,9 @@ export interface Prim {
   pos: Float32Array;
   nrm: Float32Array;
   uv: Float32Array;
+  /** Where rust starts (Tri.box in export.test.ts): lo A, hi A and lo B, hi B. Optional. */
+  uv1?: Float32Array;
+  uv2?: Float32Array;
   col: Float32Array;
   idx: Uint32Array;
 }
@@ -71,6 +74,7 @@ export function writeGlb(file: string, nodes: GlbNode[], materials: GlbMaterial[
           POSITION: add(p.pos, 34962, 'VEC3', 3, true),
           NORMAL: add(p.nrm, 34962, 'VEC3', 3, false),
           TEXCOORD_0: add(p.uv, 34962, 'VEC2', 2, false),
+          ...(p.uv1 && p.uv2 ? { TEXCOORD_1: add(p.uv1, 34962, 'VEC2', 2, false), TEXCOORD_2: add(p.uv2, 34962, 'VEC2', 2, false) } : {}),
           COLOR_0: add(p.col, 34962, 'VEC3', 3, false),
         },
         indices: add(p.idx, 34963, 'SCALAR', 1, false),
