@@ -8,6 +8,7 @@
 #include "Game/DITitlePawn.h"
 #include "Ground/GroundSyncComponent.h"
 #include "Help/SDIHelpScreen.h"
+#include "Pad/DIPlayStationPad.h"
 #include "UI/DIMenus.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -28,6 +29,7 @@ void ADIPlayerController::BeginPlay()
 	if (IsLocalController())
 	{
 		FDISettings::Get().Apply(GetWorld());
+		FDIPlayStationPad::Register();   // a DualSense or DualShock 4 plays as an Xbox pad does
 		KeysChanged = FDIKeys::OnChanged().AddUObject(this, &ADIPlayerController::ApplyView);
 	}
 	ChooseMenu();

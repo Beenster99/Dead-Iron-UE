@@ -24,7 +24,14 @@ public class DeadIron : ModuleRules
 			// Recovery/DIRecoverySound: its procedural sound's audio proxy (IAudioProxyDataFactory).
 			"AudioExtensions",
 			// Weather/DICloudGuard and DIWeatherFx read GRHIGlobals.
-			"RHI" });
+			"RHI",
+			// Pad/DIPlayStationPad: a DualSense or DualShock 4 read as a game input device.
+			"InputDevice" });
+		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
+		if (Target.Platform == UnrealTargetPlatform.Win64)
+		{
+			PublicSystemLibraries.AddRange(new string[] { "hid.lib", "setupapi.lib" });
+		}
 		// Subfolders include each other as "Net/X.h", "Sim/Vehicle/X.h" from the module root.
 		PrivateIncludePaths.Add(ModuleDirectory);
 		PrivateIncludePaths.Add(Path.Combine(ModuleDirectory, "Sim"));
