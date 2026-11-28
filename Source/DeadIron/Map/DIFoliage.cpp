@@ -1,0 +1,340 @@
+#include "Map/DIFoliage.h"
+
+#include "Async/Async.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Map/DIEstate.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Sim/Foliage/EstateTrees.h"
+#include "Sim/Map/EstateGround.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDIFoliage, Log, All);
+
+static TAutoConsoleVariable<float> CVarTreeNear(
+	TEXT("di.TreeNear"), -1.0f,
+	TEXT("cm: chunks of trees nearer the camera than this draw the full models (-1: the actor's NearDistance)."));
+static TAutoConsoleVariable<float> CVarTreeFarKeep(
+	TEXT("di.TreeFarKeep"), -1.0f,
+	TEXT("Share of the far chunks' trees drawn, 0..1 (-1: the actor's FarKeep). Takes effect as chunks are rebuilt."));
+
+namespace
+{
+// A stable 0..1 per tree, so a lower FarKeep keeps a subset of the same trees.
+float Hash01(uint32 X)
+{
+	X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
+	return (X & 0xFFFFFF) / float(0x1000000);
+}
+constexpr float ChunkHysteresis = 20000.0f;   // cm: a chunk changes look only this far past the line
+} // namespace
+
+ADIFoliage::ADIFoliage()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+	bReplicates = false;
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root->SetMobility(EComponentMobility::Static);
+	RootComponent = Root;
+}
+
+ADIFoliage* ADIFoliage::Find(const UObject* WorldContext)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	if (!World) return nullptr;
+	for (TActorIterator<ADIFoliage> It(World); It; ++It) return *It;
+	return nullptr;
+}
+
+void ADIFoliage::BeginPlay()
+{
+	Super::BeginPlay();
+	int32 Cmd = 1;
+	bDraw = GetNetMode() != NM_DedicatedServer && !(FParse::Value(FCommandLine::Get(), TEXT("DITrees="), Cmd) && Cmd == 0);
+	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TreesDir));
+	TWeakObjectPtr<ADIFoliage> Self(this);
+	const double T0 = FPlatformTime::Seconds();
+	Async(EAsyncExecution::ThreadPool, [Self, Dir, T0]()
+	{
+		TSharedPtr<DeadIronSim::FEstateTrees> T = MakeShared<DeadIronSim::FEstateTrees>();
+		std::string Err;
+		if (!T->Load(TCHAR_TO_UTF8(*Dir), &Err))
+		{
+			UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] no trees: %s (python Tools/map/make_trees.py)"), UTF8_TO_TCHAR(Err.c_str()));
+			return;
+		}
+		const double Secs = FPlatformTime::Seconds() - T0;
+		AsyncTask(ENamedThreads::GameThread, [Self, T, Secs]()
+		{
+			if (ADIFoliage* A = Self.Get()) A->Loaded(T, Secs);
+		});
+	});
+}
+
+void ADIFoliage::Loaded(TSharedPtr<DeadIronSim::FEstateTrees> InTrees, double Seconds)
+{
+	TreesPtr = InTrees;
+	Chunks.SetNum(TreesPtr->ChunksX * TreesPtr->ChunksZ);
+	UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %d (%d solid), %d models, loaded in %.2f s%s"),
+		int32(TreesPtr->Trees.size()), int32(TreesPtr->NumSolid()), int32(TreesPtr->Models.size()), Seconds,
+		bDraw ? TEXT("") : TEXT(" (not drawn)"));
+	if (Models.Num() != int32(TreesPtr->Models.size()))
+		UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] trees.json lists %d models, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
+			int32(TreesPtr->Models.size()), Models.Num());
+	HookObstacles();
+	UpdateClock = 1.0f;
+}
+
+void ADIFoliage::HookObstacles()
+{
+	if (bObstaclesHooked || !TreesPtr) return;
+	ADIEstate* Estate = ADIEstate::Find(this);
+	DeadIronSim::FEstateGround* Ground = Estate ? Estate->MutableGround() : nullptr;
+	if (!Ground) return;   // (the estate loads its ground in its BeginPlay: try again next tick)
+	Ground->AddObstacleSource(TreesPtr.Get());
+	bObstaclesHooked = true;
+	UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %d solid trunks handed to the trucks"), int32(TreesPtr->NumSolid()));
+}
+
+void ADIFoliage::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (bObstaclesHooked && TreesPtr)
+		if (ADIEstate* Estate = ADIEstate::Find(this))
+			if (DeadIronSim::FEstateGround* Ground = Estate->MutableGround()) Ground->RemoveObstacleSource(TreesPtr.Get());
+	bObstaclesHooked = false;
+	for (FChunk& C : Chunks) ClearChunk(C);
+	Chunks.Reset();
+	TreesPtr.Reset();
+	Super::EndPlay(Reason);
+}
+
+void ADIFoliage::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!TreesPtr) return;
+	if (!bObstaclesHooked) HookObstacles();
+	UpdateClock += DeltaSeconds;
+	if (UpdateClock < 0.25f) return;
+	UpdateClock = 0.0f;
+	Update();
+}
+
+bool ADIFoliage::ViewPoint(FVector& Out) const
+{
+	UWorld* World = GetWorld();
+	if (!World) return false;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* PC = It->Get();
+		if (PC && PC->IsLocalController() && PC->PlayerCameraManager)
+		{
+			Out = PC->PlayerCameraManager->GetCameraLocation();
+			return true;
+		}
+	}
+	return false;
+}
+
+void ADIFoliage::Update()
+{
+	const DeadIronSim::FEstateTrees& T = *TreesPtr;
+	const float Size = float(T.ChunkSize * 100.0);
+	// The season: broadleaves bare while half their leaves are down.
+	bool bDown = false;
+	if (Weather) bDown = UKismetMaterialLibrary::GetScalarParameterValue(this, Weather, TEXT("LeafDrop")) > 0.5f;
+	const bool bSeasonChanged = bDown != bLeavesDown;
+	bLeavesDown = bDown;
+
+	FVector View;
+	const bool bView = bDraw && ViewPoint(View);
+	const float NearCvar = CVarTreeNear.GetValueOnGameThread();
+	const float Near = NearCvar >= 0.0f ? NearCvar : NearDistance;
+	// The pawns, for the colliders (every pawn this machine knows: on the host, everyone's).
+	TArray<FVector, TInlineAllocator<16>> Pawns;
+	if (CollisionReach > 0.0f && TrunkCollider)
+		for (TActorIterator<APawn> It(GetWorld()); It; ++It) Pawns.Add(It->GetActorLocation());
+
+	int32 Rebuilt = 0;
+	struct FWant { int32 I, J; EChunkLook Look; float D; };
+	TArray<FWant, TInlineAllocator<128>> Want;
+	for (int32 J = 0; J < T.ChunksZ; ++J)
+		for (int32 I = 0; I < T.ChunksX; ++I)
+		{
+			FChunk& C = Chunks[J * T.ChunksX + I];
+			const FBox2D Box(FVector2D((T.X0 + I * T.ChunkSize) * 100.0, (T.Z0 + J * T.ChunkSize) * 100.0),
+			                 FVector2D((T.X0 + (I + 1) * T.ChunkSize) * 100.0, (T.Z0 + (J + 1) * T.ChunkSize) * 100.0));
+			// Colliders near any pawn.
+			if (CollisionReach > 0.0f && TrunkCollider)
+			{
+				bool bNear = false;
+				for (const FVector& P : Pawns)
+					bNear |= FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(FVector2D(P.X, P.Y))) < CollisionReach + (C.Colliders ? ChunkHysteresis : 0.0f);
+				if (bNear != (C.Colliders != nullptr)) BuildColliders(I, J, bNear);
+			}
+			if (!bView) continue;
+			const float D = FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(FVector2D(View.X, View.Y)));
+			EChunkLook L;
+			if (C.Look == EChunkLook::Far) L = D < Near - ChunkHysteresis ? EChunkLook::Near : EChunkLook::Far;
+			else if (C.Look == EChunkLook::None) L = D < Near ? EChunkLook::Near : EChunkLook::Far;
+			else L = D > Near + ChunkHysteresis ? EChunkLook::Far : EChunkLook::Near;
+			if (L == EChunkLook::Near && bDown) L = EChunkLook::NearBare;
+			if (L != C.Look || (bSeasonChanged && L != EChunkLook::Far)) Want.Add({I, J, L, D});
+		}
+	// Nearest first, a few a tick (each is up to a few tens of thousands of instances).
+	Want.Sort([](const FWant& A, const FWant& B) { return A.D < B.D; });
+	for (const FWant& W : Want)
+	{
+		if (Rebuilt >= 2 && Chunks[W.J * T.ChunksX + W.I].Look != EChunkLook::None) break;
+		if (Rebuilt >= 6) break;
+		BuildChunk(W.I, W.J, W.Look);
+		++Rebuilt;
+	}
+}
+
+UInstancedStaticMeshComponent* ADIFoliage::NewPart(UStaticMesh* Mesh, bool bShadow)
+{
+	// Transient: made afresh at every start, never saved into the level.
+	UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+	Ism->SetMobility(EComponentMobility::Static);
+	Ism->SetupAttachment(RootComponent);
+	Ism->SetStaticMesh(Mesh);
+	Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Ism->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	Ism->SetCanEverAffectNavigation(false);
+	Ism->SetGenerateOverlapEvents(false);
+	Ism->SetCastShadow(bShadow);
+	// Swaying crowns would otherwise redraw their virtual shadow pages every frame.
+	Ism->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
+	Ism->bReceivesDecals = false;
+	// Two million trees stay out of Lumen's distance fields and the ray tracer's scene.
+	Ism->bAffectDistanceFieldLighting = false;
+	Ism->bVisibleInRayTracing = false;
+	Ism->WorldPositionOffsetDisableDistance = WpoDisableDistance;
+	return Ism;
+}
+
+void ADIFoliage::ClearChunk(FChunk& C)
+{
+	for (UInstancedStaticMeshComponent* P : C.Parts)
+		if (P)
+		{
+			AllParts.Remove(P);
+			P->DestroyComponent();
+		}
+	C.Parts.Reset();
+	if (C.Colliders)
+	{
+		AllParts.Remove(C.Colliders);
+		C.Colliders->DestroyComponent();
+		C.Colliders = nullptr;
+	}
+	C.Look = EChunkLook::None;
+}
+
+void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
+{
+	const DeadIronSim::FEstateTrees& T = *TreesPtr;
+	FChunk& C = Chunks[J * T.ChunksX + I];
+	for (UInstancedStaticMeshComponent* P : C.Parts)
+		if (P)
+		{
+			AllParts.Remove(P);
+			P->DestroyComponent();
+		}
+	C.Parts.Reset();
+	C.Look = Look;
+	if (Look == EChunkLook::None) return;
+	const float KeepCvar = CVarTreeFarKeep.GetValueOnGameThread();
+	const float Keep = Look == EChunkLook::Far ? FMath::Clamp(KeepCvar >= 0.0f ? KeepCvar : FarKeep, 0.0f, 1.0f) : 1.0f;
+	const auto R = T.Chunk(I, J);
+	// Trees in a chunk are sorted by model: one component per run.
+	size_t K = R.Begin;
+	while (K < R.End)
+	{
+		const uint8 Model = T.Trees[K].Model;
+		size_t E = K;
+		while (E < R.End && T.Trees[E].Model == Model) ++E;
+		UStaticMesh* Mesh = nullptr;
+		if (Models.IsValidIndex(Model))
+		{
+			const FDITreeModel& M = Models[Model];
+			Mesh = M.Near;
+			if (Look == EChunkLook::Far && M.Far) Mesh = M.Far;
+			if (Look == EChunkLook::NearBare && M.Bare) Mesh = M.Bare;
+		}
+		if (Mesh)
+		{
+			TArray<FTransform> Xf;
+			Xf.Reserve(int32(E - K));
+			for (size_t Q = K; Q < E; ++Q)
+			{
+				if (Keep < 1.0f && Hash01(uint32(Q) * 2654435761u) >= Keep) continue;
+				const DeadIronSim::FTree& Tr = T.Trees[Q];
+				const float Sc = Tr.ScaleFactor() * FrameScale;
+				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians(FrameYaw + float(Tr.YawDegrees())));
+				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0), FVector(Sc, Sc * FrameMirror, Sc)));
+			}
+			if (Xf.Num())
+			{
+				UInstancedStaticMeshComponent* Ism = NewPart(Mesh, true);
+				Ism->RegisterComponent();
+				Ism->AddInstances(Xf, false, true);
+				AddInstanceComponent(Ism);
+				C.Parts.Add(Ism);
+				AllParts.Add(Ism);
+			}
+		}
+		K = E;
+	}
+}
+
+void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
+{
+	const DeadIronSim::FEstateTrees& T = *TreesPtr;
+	FChunk& C = Chunks[J * T.ChunksX + I];
+	if (C.Colliders)
+	{
+		AllParts.Remove(C.Colliders);
+		C.Colliders->DestroyComponent();
+		C.Colliders = nullptr;
+	}
+	if (!bOn || !TrunkCollider) return;
+	const auto R = T.Chunk(I, J);
+	TArray<FTransform> Xf;
+	for (size_t K = R.Begin; K < R.End; ++K)
+	{
+		const DeadIronSim::FTree& Tr = T.Trees[K];
+		if (!Tr.IsSolid()) continue;
+		const double Rad = T.TrunkRadius(Tr);
+		// The engine's cylinder: 100 cm across and tall, its pivot in its middle. 4 m of trunk from the foot.
+		Xf.Add(FTransform(FQuat::Identity, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + 200.0),
+		                  FVector(Rad * 2.0, Rad * 2.0, 4.0)));
+	}
+	if (!Xf.Num()) return;
+	UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+	Ism->SetMobility(EComponentMobility::Static);
+	Ism->SetupAttachment(RootComponent);
+	Ism->SetStaticMesh(TrunkCollider);
+	Ism->SetVisibility(false);
+	Ism->SetHiddenInGame(true);
+	Ism->SetCastShadow(false);
+	Ism->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Ism->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+	Ism->SetCanEverAffectNavigation(false);
+	Ism->SetGenerateOverlapEvents(false);
+	Ism->RegisterComponent();
+	Ism->AddInstances(Xf, false, true);
+	AddInstanceComponent(Ism);
+	C.Colliders = Ism;
+	AllParts.Add(Ism);
+}
