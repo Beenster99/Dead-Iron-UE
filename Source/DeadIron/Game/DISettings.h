@@ -58,9 +58,10 @@ struct FDISettings
 	bool bDayNight = true;      // the clock runs (off: the sun stays where it is)
 	int32 DayLength = 30;       // real minutes for a whole day (Dead Iron's: 30)
 	FString Weather = TEXT("changing");   // a DeadIronFront::WeatherPresets() key
-	// How the truck is found (Fix's condition: "random" for Dead Iron's dealt fault, "batteries", "fuel",
-	// "stop", "forded", "healthy"); the host's, from the next map loaded.
-	FString StartFault = TEXT("random");
+	// How the truck is found (Fix's condition: "healthy", the default, so a new player can just drive;
+	// "random" for Dead Iron's dealt fault to find; "batteries", "fuel", "stop", "forded"); the host's,
+	// from the next map loaded.
+	FString StartFault = TEXT("healthy");
 
 	// --- Controller ---
 	float MouseLook = 1.0f;     // times the default

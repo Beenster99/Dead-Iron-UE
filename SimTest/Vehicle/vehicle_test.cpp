@@ -24,6 +24,7 @@
 #include "Ground/DigMap.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
+#include "Vehicle/JackPlaces.h"
 #include "Vehicle/Truck.h"
 #include "ribbon_water.h"
 
@@ -392,6 +393,42 @@ int main(int argc, char** argv)
 			for (int Tick = 0; Tick < 300; Tick++)
 				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
 			SIMTEST_CHECK((J.Pos - At).Length() < 0.005, "and stays still on it");
+		}
+
+		SIMTEST_SECTION("Jacking points beyond the axle ends: an axle's middle, a sill (Dead Iron UE)");
+		{
+			const std::vector<JackPlace> Places = JackPlaces(Spec, Sim.Kit());
+			int Ends = 0, Middles = 0, Sills = 0;
+			for (const JackPlace& P : Places)
+			{
+				if (P.Wheel >= 0) Ends++;
+				else if (P.Name.find("sill") != std::string::npos) Sills++;
+				else Middles++;
+				if (Verbose) std::printf("  %-44s at %6.2f %6.2f %6.2f lifts %x\n", P.Name.c_str(), P.P.x, P.P.y, P.P.z, P.Lifts);
+			}
+			SIMTEST_CHECK(Ends == 4 && Middles == 2 && Sills == 4, "the Ranger: four axle ends, two axle middles, four sill points");
+			bool Clear = true;
+			for (const JackPlace& P : Places)
+				if (P.Wheel >= 0) Clear &= std::fabs(std::fabs(P.P.x) - std::fabs(Sim.Kit().Mounts[size_t(P.Wheel)].P.x)) > Spec.Wheel.Width * 0.5;
+			SIMTEST_CHECK(Clear, "an axle end's point is inboard of its tyre, not inside it");
+			auto Lifted = [&](const char* Name, int Wheel) {
+				TruckState J = Sim.NewTruck("j2", 40, 60, 0, Ground);
+				for (int Tick = 0; Tick < 120; Tick++)
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				const double Before = J.Wheels[size_t(Wheel)].Load, Y0 = J.Pos.y;
+				for (const JackPlace& P : Places)
+					if (P.Name == Name) J.FrameJacks.push_back(FrameJack{P.P, 0.0, -1.0});
+				if (J.FrameJacks.empty()) return 1e9;
+				for (int Tick = 0; Tick < 600; Tick++)
+				{
+					J.FrameJacks[0].Lift = std::min(Spec.Running.Jack.Most, J.FrameJacks[0].Lift + Spec.Running.Jack.Lift / 60.0);
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				}
+				if (Verbose) std::printf("  %s: wheel %d %.0f N standing, %.0f N jacked; she rose %.2f m\n", Name, Wheel, Before, J.Wheels[size_t(Wheel)].Load, J.Pos.y - Y0);
+				return J.Wheels[size_t(Wheel)].Load;
+			};
+			SIMTEST_CHECK(Lifted("the middle of her front axle", 0) < 200 && Lifted("the middle of her front axle", 1) < 200, "under her front axle's middle, both front wheels come clear");
+			SIMTEST_CHECK(Lifted("her left sill, behind her front wheel", 0) < 200, "under her left sill behind the front wheel, her front left wheel comes clear");
 		}
 
 		SIMTEST_SECTION("A truck on her side is stood back on her wheels (Dead Iron UE's Right)");

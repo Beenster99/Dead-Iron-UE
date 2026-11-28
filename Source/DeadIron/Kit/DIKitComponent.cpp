@@ -1,4 +1,7 @@
 #include "Kit/DIKitComponent.h"
+#include "UI/DIPrompts.h"
+#include "EngineUtils.h"
+#include "Vehicle/DITruck.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -259,7 +262,6 @@ void UDIKitComponent::Local(float Dt)
 	APlayerController* PC = LocalPC();
 	if (!PC) return;
 	Prompt.Reset();
-	OtherPrompt.Reset();
 	// (A menu is up.)
 	if (PC->bShowMouseCursor && !bPanel) return;
 	if (bPanel)
@@ -337,6 +339,25 @@ void UDIKitComponent::Local(float Dt)
 	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix"))
 		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   G: put it down%s"), *Carried->Label().ToLower(), Carried->Mass(),
 			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
+	// By a truck with nothing else to say: how to get in (0.2.0's players never found the key).
+	if (Prompt.IsEmpty() && ClaimedBy().IsNone() && !Carried && Pawn())
+	{
+		const FVector At = Pawn()->GetActorLocation();
+		const ADITruck* Near = nullptr;
+		double Best = FMath::Square(1200.0);
+		for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+		{
+			if (It->IsTrailer()) continue;
+			const double D = FVector::DistSquared(It->GetActorLocation(), At);
+			if (D < Best)
+			{
+				Best = D;
+				Near = *It;
+			}
+		}
+		if (Near && Near->NearDoor(At)) Prompt = FString::Printf(TEXT("%s: get in the driving seat"), *FDIKeys::Text(EDIKey::Board));
+		else if (Near) Prompt = FString::Printf(TEXT("Her driver's door is on her left, beside the cab: stand there and press %s"), *FDIKeys::Text(EDIKey::Board));
+	}
 }
 
 // ---- drawing ----
@@ -392,6 +413,11 @@ void UDIKitComponent::ShowHands()
 	Shown->SetVisibility(true);
 }
 
+void UDIKitComponent::SetPrompt(const FString& S)
+{
+	if (LocalPC()) FDIPrompts::Add(S);
+}
+
 void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
@@ -421,19 +447,9 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 		if (Count > 1) Shadowed(Canvas, Small, FString::Printf(TEXT("x%d"), Count), X + Cell - 22.f, Y0 + 2.f, FColor(220, 220, 220));
 	}
 	Shadowed(Canvas, Small, FString::Printf(TEXT("Pack %.1f / %.0f kg   Tab: backpack"), PackKg(), DIKit::Table().PackKg()), X0, Y0 - 18.f, FColor(200, 200, 200));
-	// What you're at, under the middle (the other areas' lines are drawn by themselves).
-	TArray<FString> Lines;
-	if (!Prompt.IsEmpty()) Lines.Add(Prompt);
-	if (!OtherPrompt.IsEmpty()) OtherPrompt.ParseIntoArray(Lines, TEXT("\n"), true);
-	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) Lines.Add(Said);
-	float Ly = Canvas->ClipY * 0.5f + 80.f;
-	for (const FString& L : Lines)
-	{
-		float W = 0, H = 0;
-		Canvas->StrLen(Font, L, W, H);
-		Shadowed(Canvas, Font, L, (Canvas->ClipX - W) * 0.5f, Ly, FColor::White);
-		Ly += H + 4.f;
-	}
+	// What you're at, and what was said back: in the band just above the hot bar (UI/DIPrompts.h).
+	if (!Prompt.IsEmpty()) FDIPrompts::Add(Prompt);
+	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) FDIPrompts::Said(Said);
 	if (bPanel) DrawPanel(Canvas);
 }
 

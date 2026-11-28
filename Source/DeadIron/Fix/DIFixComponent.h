@@ -118,4 +118,16 @@ private:
 	uint16 StrokesHeard = 0;
 	void OnEvents(int32 Events);
 	void DrawDials(AHUD* Hud, UCanvas* Canvas);
+	// The driver's own machine: how long she has been cranked since she last ran (s), whether she has run
+	// since they got in, and how far she has been driven (cm): what the start hint says next.
+	float CrankedFor = 0.f;
+	bool bRanSinceBoarded = false;
+	float DrivenCm = 0.f;
+	bool bWasDriven = false;
+	FVector LastAt = FVector::ZeroVector;
+
+public:
+	// The cab's hint for her driver, step by step (master, stop, starter, then the gears); empty once
+	// she is under way. Drawn in the band above the hot bar (UI/DIPrompts.h); the start test reads it.
+	FString StartHint() const;
 };
