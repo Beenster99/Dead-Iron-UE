@@ -107,11 +107,11 @@ python3 -I Tools/map/fetch_far.py        # once: the far hills' heights (Coperni
 python3 -I Tools/map/fetch_textures.py   # once: the ground's scans (ambientCG, CC0) into build/map/textures
 python3 -I Tools/map/make_terrain.py     # about a minute: build/map/terrain (1.6 GB of glb)
 python3 -I Tools/map/make_sites.py       # (committed output) Data/Maps/Estate/sites.json, obstacles_sites.json
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/env/ue_import_env.py
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/map/ue_build_estate.py
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\env\ue_import_env.py"
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\map\ue_build_estate.py"
 UnrealEditor-Cmd DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py   # again: the rut patch now uses MF_GroundSurface
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"   # again: the rut patch now uses MF_GroundSurface
 ```
 
 (The weather's `Tools/ue_build_weather.py`, when there, goes before `ue_build_estate.py`: the ground and

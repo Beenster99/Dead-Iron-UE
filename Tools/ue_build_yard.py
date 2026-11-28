@@ -1,7 +1,7 @@
 """Build the grey-box yard, /Game/Maps/Yard, in the Unreal editor (Stage 0's level).
 
 In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
-  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_yard.py -unattended
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_yard.py" -unattended
 
 Safe to run again: it rebuilds the map from scratch. Nothing it makes is tracked in Git (/Content is
 ignored); this script is the level's source.

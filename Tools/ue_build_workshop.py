@@ -1,7 +1,7 @@
 """The workshop's materials and sounds (Source/DeadIron/Workshop, Docs/Workshop.md), built in the Unreal editor.
 
 In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
-  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_workshop.py -unattended
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_workshop.py" -unattended
 Run it after Tools/vehicles/ue_import_vehicles.py (it gives the imported part meshes their collision).
 
 Safe to run again: each material is rebuilt from scratch. Nothing it makes is tracked in Git (/Content is
