@@ -262,6 +262,9 @@ void SDIPauseMenu::Construct(const FArguments& InArgs)
 				.Text_Lambda([this]() { return InfoText(); })
 			]
 		];
+	Col->AddSlot().AutoHeight()[Button(LOCTEXT("HelpP", "Help  (F1)"), [this]() {
+		if (ADIPlayerController* PC = Owner.Get()) PC->OpenHelp();
+	})];
 	const FText Leave = bHost ? LOCTEXT("EndCoop", "End the co-op game and return to title")
 		: bClient ? LOCTEXT("LeaveCoop", "Leave the game and return to title") : LOCTEXT("ToTitle", "Return to title");
 	Col->AddSlot().AutoHeight()[Button(Leave, [this]() {

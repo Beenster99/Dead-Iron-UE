@@ -4,6 +4,7 @@
 #include "Game/DIAutoTest.h"
 #include "Game/DITitlePawn.h"
 #include "Ground/GroundSyncComponent.h"
+#include "Help/SDIHelpScreen.h"
 #include "UI/DIMenus.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -36,6 +37,8 @@ void ADIPlayerController::SetupInputComponent()
 	// It works while paused too (alone, the pause menu pauses the game).
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ADIPlayerController::TogglePause).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ADIPlayerController::TogglePause).bExecuteWhenPaused = true;
+	// F1: the help (the engine's own F1 wireframe is cleared in Config/DefaultInput.ini).
+	InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &ADIPlayerController::ToggleHelp).bExecuteWhenPaused = true;
 }
 
 void ADIPlayerController::OnPossess(APawn* InPawn)
@@ -65,6 +68,11 @@ void ADIPlayerController::ShowTitle()
 
 void ADIPlayerController::TogglePause()
 {
+	if (IsHelpUp())
+	{
+		CloseHelp();
+		return;
+	}
 	if (bTitle && Menu.IsValid()) return;   // the title has no "back"
 	if (Menu.IsValid())
 	{
@@ -81,6 +89,43 @@ void ADIPlayerController::ClosePause()
 	if (bTitle) return;
 	TakeDown();
 	if (IsPaused()) SetPause(false);
+}
+
+void ADIPlayerController::ToggleHelp()
+{
+	if (IsHelpUp()) CloseHelp();
+	else OpenHelp();
+}
+
+void ADIPlayerController::OpenHelp(const FString& Topic)
+{
+	if (!IsLocalController()) return;
+	if (IsHelpUp())
+	{
+		if (!Topic.IsEmpty() && HelpScreen.IsValid()) HelpScreen->ShowTopic(Topic);
+		return;
+	}
+	HelpReturn = IsTitleUp() ? EHelpReturn::Title : (Menu.IsValid() ? EHelpReturn::Pause : EHelpReturn::None);
+	FString Start = Topic;
+	if (Start.IsEmpty() && Cast<ADITruck>(GetPawn())) Start = TEXT("driving");
+	TSharedRef<SDIHelpScreen> Screen = SNew(SDIHelpScreen).Owner(this).StartTopic(Start);
+	PutUp(Screen, false);
+	bHelp = true;
+	HelpScreen = Screen;
+	if (TSharedPtr<SWidget> Box = Screen->SearchBox()) FSlateApplication::Get().SetKeyboardFocus(Box);
+	// Alone the world stops, as for the Esc menu; in co-op it carries on.
+	if (HelpReturn == EHelpReturn::None && GetWorld() && GetWorld()->GetNetMode() == NM_Standalone) SetPause(true);
+}
+
+void ADIPlayerController::CloseHelp()
+{
+	if (!IsHelpUp()) return;
+	const EHelpReturn Back = HelpReturn;
+	HelpReturn = EHelpReturn::None;
+	TakeDown();
+	if (Back == EHelpReturn::Title) ShowTitle();
+	else if (Back == EHelpReturn::Pause) PutUp(SNew(SDIPauseMenu).Owner(this), false);   // still paused if it was
+	else if (IsPaused()) SetPause(false);
 }
 
 void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
@@ -111,7 +156,9 @@ void ADIPlayerController::TakeDown()
 	const bool bWasUp = Menu.IsValid();
 	Menu.Reset();
 	MenuHolder.Reset();
+	HelpScreen.Reset();
 	bTitle = false;
+	bHelp = false;
 	if (!bWasUp) return;
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());

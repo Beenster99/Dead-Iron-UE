@@ -1,0 +1,11 @@
+# The contents page's sections, first to last. A topic's "section:" that isn't here goes after these,
+# in name order, so a new area never has to edit this file (the help thread tidies it).
+Getting started
+On foot
+Driving
+Find, fix and start
+The workshop
+Recovery
+The estate
+Playing together
+Advanced
