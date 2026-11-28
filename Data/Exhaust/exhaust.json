@@ -1,0 +1,35 @@
+{
+ "_comment": "How exhaust smoke, radiator steam and heat haze look (Docs/Exhaust.md, Sim/Exhaust). Colours are linear albedo. Kinds: the year her engine was built (older is blacker) and a soot trim (-1..1). Size comes from her mass.",
+ "colours": {
+  "soot": [0.02, 0.019, 0.018],
+  "charcoal": [0.2, 0.2, 0.2],
+  "grey": [0.46, 0.46, 0.47],
+  "mist": [0.72, 0.73, 0.75],
+  "oil": [0.30, 0.38, 0.62],
+  "steam": [0.86, 0.87, 0.88]
+ },
+ "oldYear": 1955,
+ "newYear": 1992,
+ "smallMass": 2000,
+ "bigMass": 18000,
+ "sootLoad": 0.55,
+ "sootIdle": 0.08,
+ "oilShow": 1.4,
+ "puffs": {
+  "rateIdle": 16, "ratePerK": 16, "pushIdle": 1.8, "pushPerK": 2.6,
+  "radius": 0.07, "grow": 0.55,
+  "lifeBlack": 3.2, "lifeGrey": 2.6, "lifeOil": 3.6, "lifeMist": 1.4
+ },
+ "mist": { "below": 45, "air": 10 },
+ "haze": { "from": 2, "full": 0, "stackLoad": 0.2, "steamOver": 6 },
+ "kinds": {
+  "scout":    { "year": 1988, "soot": -0.2 },
+  "wayfarer": { "year": 1990, "soot": -0.2 },
+  "ranger":   { "year": 1974, "soot": 0 },
+  "carrier":  { "year": 1979, "soot": 0 },
+  "surveyor": { "year": 1984, "soot": -0.1 },
+  "drover":   { "year": 1966, "soot": 0.1 },
+  "colossus": { "year": 1971, "soot": 0.2 },
+  "thane":    { "year": 1958, "soot": 0.3 }
+ }
+}

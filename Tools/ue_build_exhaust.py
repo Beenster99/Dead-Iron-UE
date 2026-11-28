@@ -1,0 +1,217 @@
+"""Builds the exhaust's materials (Docs/Exhaust.md). Run in the editor, before packaging:
+
+    UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="G:/Dev/Dead-Iron-UE/Tools/ue_build_exhaust.py" -unattended
+
+(an absolute path: a relative one fails). Ends "[DeadIron] exhaust assets PASS" (or FAILED, naming what).
+
+  /Game/Exhaust/M_DIExhaustSmoke
+        the puffs of exhaust smoke and radiator steam (UDIExhaustComponent, one instanced mesh of spheres):
+        translucent, lit by the translucency volume with the sun's direction (so black smoke reads black
+        and grey smoke is lit on its sunny side), soft at the rim, broken up by drifting 3D noise, soft
+        where it meets the ground or the truck (depth fade). Each puff's opacity, colour (linear albedo)
+        and seed in its instance's custom data 0..4.
+  /Game/Exhaust/M_DIHeatHaze
+        the shimmer over a hot stack and radiator: refraction only (nothing drawn of itself), rising
+        ripples from noise, strongest at the pane's middle and bottom, scaled by the Strength parameter
+        (0..1, set every frame from the engine model) and offset by Seed.
+"""
+
+import unreal
+
+EXHAUST_DIR = "/Game/Exhaust"
+
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+M = unreal.MaterialProperty
+
+
+def log(msg):
+    unreal.log("[DeadIron] exhaust: " + msg)
+
+
+def try_set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] exhaust: couldn't set %s: %s" % (prop, e))
+        return False
+
+
+def enum(cls_name, *names):
+    cls = getattr(unreal, cls_name, None)
+    for n in names:
+        if cls is not None and hasattr(cls, n):
+            return getattr(cls, n)
+    return None
+
+
+def new_material(name):
+    path = EXHAUST_DIR + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    return asset_tools.create_asset(name, EXHAUST_DIR, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def custom(m, x, y, code, inputs, out):
+    c = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x, y)
+    try_set(c, "code", code)
+    try_set(c, "output_type", out)
+    ins = []
+    for n in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    try_set(c, "inputs", ins)
+    return c
+
+
+def expr(m, cls, x, y, **props):
+    e = mel.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        try_set(e, k, v)
+    return e
+
+
+# Value noise in 3D from eight hashed corners, into a float named `out` (no functions in a Custom node,
+# so a loop in its own block, once per use).
+def noise(q, out):
+    return """
+float %(out)s;
+{
+    float3 nq = %(q)s;
+    float3 cell = floor(nq);
+    float3 f = frac(nq);
+    f = f * f * (3.0 - 2.0 * f);
+    float h[8];
+    for (int k = 0; k < 8; k++)
+    {
+        float3 o = float3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+        h[k] = frac(sin(dot(cell + o, float3(127.1, 311.7, 74.7))) * 43758.5453);
+    }
+    float x0 = lerp(lerp(h[0], h[1], f.x), lerp(h[2], h[3], f.x), f.y);
+    float x1 = lerp(lerp(h[4], h[5], f.x), lerp(h[6], h[7], f.x), f.y);
+    %(out)s = lerp(x0, x1, f.z);
+}
+""" % {"q": q, "out": out}
+
+
+SMOKE_HLSL = """
+float facing = saturate(dot(normalize(N), normalize(V)));
+float soft = facing * facing * (3.0 - 2.0 * facing);
+// Two octaves of drifting noise in the world, so a row of puffs never reads as balls.
+float3 Q = P / 55.0 + float3(Seed, Seed * 1.7, Seed * 0.3) + float3(0.0, 0.0, -T * 0.35);
+""" + noise("Q", "n1") + noise("Q * 2.3 + float3(4.1, 1.3, -T * 0.5)", "n2") + """
+float noise = n1 * 0.65 + n2 * 0.35;
+float a = saturate(Op) * soft * saturate(0.35 + 1.3 * (noise - 0.5) + 0.65 * facing);
+return float4(R, G, B, a);
+"""
+
+
+def smoke_material():
+    m = new_material("M_DIExhaustSmoke")
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL", "TLM_VOLUMETRIC_DIRECTIONAL",
+                "TLM_VOLUMETRIC_NON_DIRECTIONAL")
+    if mode is not None:
+        try_set(m, "translucency_lighting_mode", mode)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "two_sided", False)
+    # (5.8 turns translucent velocity on for new materials: it writes depth, which the depth fade reads.)
+    velocity_off = try_set(m, "output_translucent_velocity", False)
+
+    def data(i, y, default):
+        return expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1300, y, data_index=i, const_default_value=default)
+
+    ins = {"Op": data(0, 0, 0.5), "R": data(1, 100, 0.46), "G": data(2, 200, 0.46), "B": data(3, 300, 0.47),
+           "Seed": data(4, 400, 0.0),
+           "N": expr(m, unreal.MaterialExpressionVertexNormalWS, -1300, 500),
+           "V": expr(m, unreal.MaterialExpressionCameraVectorWS, -1300, 600),
+           "P": expr(m, unreal.MaterialExpressionWorldPosition, -1300, 700),
+           "T": expr(m, unreal.MaterialExpressionTime, -1300, 800)}
+    c = custom(m, -800, 300, SMOKE_HLSL, list(ins.keys()), unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    for name, e in ins.items():
+        mel.connect_material_expressions(e, "", c, name)
+    rgb = expr(m, unreal.MaterialExpressionComponentMask, -500, 200, r=True, g=True, b=True, a=False)
+    mel.connect_material_expressions(c, "", rgb, "")
+    a = expr(m, unreal.MaterialExpressionComponentMask, -500, 400, r=False, g=False, b=False, a=True)
+    mel.connect_material_expressions(c, "", a, "")
+    mel.connect_material_property(rgb, "", M.MP_BASE_COLOR)
+    if velocity_off:
+        fade = expr(m, unreal.MaterialExpressionDepthFade, -250, 400)
+        try_set(fade, "fade_distance_default", 40.0)
+        mel.connect_material_expressions(a, "", fade, "Opacity")
+        mel.connect_material_property(fade, "", M.MP_OPACITY)
+    else:
+        mel.connect_material_property(a, "", M.MP_OPACITY)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -250, 550, r=1.0), "", M.MP_ROUGHNESS)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -250, 620, r=0.0), "", M.MP_SPECULAR)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("M_DIExhaustSmoke made (depth fade %s)" % ("on" if velocity_off else "off"))
+    return m
+
+
+HAZE_HLSL = ("""
+// Rippling noise drifting along the pane (its X runs up from the hot metal), two fields for the two
+// directions of the bend.
+""" + noise("float3(UV.y * 6.0, UV.x * 4.0 - T * 2.2, Seed + T * 0.3)", "nx")
+    + noise("float3(UV.y * 6.0 + 7.3, UV.x * 4.0 - T * 2.2 + 3.1, Seed * 1.3 + T * 0.3)", "ny") + """
+// Strongest in the middle, nothing at the pane's edges (so it never shows as a rectangle).
+float mask = sin(3.14159 * saturate(UV.x)) * sin(3.14159 * saturate(UV.y));
+float amount = 0.6 * saturate(Strength) * mask * mask;
+return float3((nx - 0.5) * amount, (ny - 0.5) * amount, 1.0);
+""")
+
+
+def haze_material():
+    m = new_material("M_DIHeatHaze")
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    try_set(m, "two_sided", True)
+    try_set(m, "output_translucent_velocity", False)
+    method = enum("RefractionMode", "RM_PIXEL_NORMAL_OFFSET")
+    if method is not None:
+        if not try_set(m, "refraction_method", method):
+            try_set(m, "refraction_mode", method)
+    lighting = enum("TranslucencyLightingMode", "TLM_SURFACE", "TLM_VOLUMETRIC_NON_DIRECTIONAL")
+    if lighting is not None:
+        try_set(m, "translucency_lighting_mode", lighting)
+    strength = expr(m, unreal.MaterialExpressionScalarParameter, -1300, 0, parameter_name="Strength", default_value=0.0)
+    seed = expr(m, unreal.MaterialExpressionScalarParameter, -1300, 100, parameter_name="Seed", default_value=0.0)
+    ins = {"UV": expr(m, unreal.MaterialExpressionTextureCoordinate, -1300, 200),
+           "T": expr(m, unreal.MaterialExpressionTime, -1300, 300),
+           "Strength": strength, "Seed": seed}
+    c = custom(m, -800, 200, HAZE_HLSL, list(ins.keys()), unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    for name, e in ins.items():
+        mel.connect_material_expressions(e, "", c, name)
+    norm = expr(m, unreal.MaterialExpressionNormalize, -500, 200)
+    mel.connect_material_expressions(c, "", norm, "")
+    mel.connect_material_property(norm, "", M.MP_NORMAL)
+    # Refraction strength: 1 bends nothing.
+    refr = expr(m, unreal.MaterialExpressionAdd, -500, 400, const_a=1.0)
+    k = expr(m, unreal.MaterialExpressionMultiply, -700, 400, const_b=0.35)
+    mel.connect_material_expressions(strength, "", k, "A")
+    mel.connect_material_expressions(k, "", refr, "B")
+    mel.connect_material_property(refr, "", M.MP_REFRACTION)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 550, r=0.0), "", M.MP_OPACITY)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 620, r=0.0), "", M.MP_BASE_COLOR)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 690, r=0.0), "", M.MP_SPECULAR)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("M_DIHeatHaze made (refraction %s)" % ("pixel normal offset" if method is not None else "engine default"))
+    return m
+
+
+def build():
+    made = {}
+    for name, fn in (("M_DIExhaustSmoke", smoke_material), ("M_DIHeatHaze", haze_material)):
+        try:
+            made[name] = fn() is not None
+        except Exception as e:  # noqa: BLE001
+            unreal.log_error("[DeadIron] exhaust: %s failed: %s" % (name, e))
+            made[name] = False
+    bad = [k for k, v in made.items() if not v]
+    unreal.log("[DeadIron] exhaust assets %s" % ("PASS" if not bad else "FAILED: " + ", ".join(bad)))
+
+
+build()
