@@ -89,7 +89,9 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		const float Facing = float(It->GetActorRotation().Yaw);
 		if (!ClearFor(TEXT("ranger"), At, Facing))
 			UE_LOG(LogDITruck, Warning, TEXT("Something stands in the truck bay %s: the Ranger is placed there all the same."), *It->GetName());
-		if (Spawn(TEXT("ranger"), At, Facing)) UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString());
+		ADITruck* T = Spawn(TEXT("ranger"), At, Facing);
+		if (T) T->bRightIfPlacedOver = true;
+		if (T) UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString());
 		return;
 	}
 	const APlayerStart* Start = nullptr;
@@ -105,7 +107,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			const FVector At = Start->GetActorLocation() + Ahead * (A * 100.0) + Right * (Sd * 100.0);
 			if (!ClearFor(TEXT("ranger"), At, Facing)) continue;
-			Spawn(TEXT("ranger"), At, Facing);
+			if (ADITruck* T = Spawn(TEXT("ranger"), At, Facing)) T->bRightIfPlacedOver = true;
 			return;
 		}
 	UE_LOG(LogDITruck, Warning, TEXT("No clear place for the yard's Ranger near the player start: none placed (DI.SpawnTruck stands one in front of you)."));
