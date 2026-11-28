@@ -3,7 +3,8 @@
 # dead on the hill) together, the guest carrying and hooking the winch's hook through its own hands'
 # requests and the host working the winch (Source/DeadIron/Recovery/DIRecoveryTest.h). Each copy logs
 # "DI TEST PASS" / "DI TEST FAILED" lines and quits; this script prints them. Exit code 0 only if every
-# step passed on both. Build the level first (Tools/ue_build_proving.py).
+# step passed on both. Build the level first (Tools/ue_build_proving.py). The host deals every truck
+# healthy (-DIFault=healthy): the rescuers must start, and finding faults is the fix test's job.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\recovery_coop_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #   powershell -ExecutionPolicy Bypass -File Tools\recovery_coop_test.ps1 -Game <packaged DeadIron.exe>
@@ -31,7 +32,7 @@ $Common = @("-windowed", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "
 $PerfArg = if ($Perf -gt 0) { @("-DIPerf=$Perf") } else { @() }
 
 Write-Host "Host: the proving ground, listening on 7777"
-$HostArgs = $Pre + @("/Game/Maps/Proving?listen?play?DIName=RecoveryHost", "-DIRecoveryTest=host", "-ABSLOG=`"$HostLog`"", "-WinX=0", "-WinY=40") + $PerfArg + $Common
+$HostArgs = $Pre + @("/Game/Maps/Proving?listen?play?DIName=RecoveryHost", "-DIRecoveryTest=host", "-DIFault=healthy", "-ABSLOG=`"$HostLog`"", "-WinX=0", "-WinY=40") + $PerfArg + $Common
 $HostProc = Start-Process -FilePath $Exe -ArgumentList $HostArgs -PassThru
 Start-Sleep -Seconds 40   # loaded and hosting before the guest knocks
 
