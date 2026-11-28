@@ -312,6 +312,25 @@ void Wire()
 	SIMTEST_CHECK(!Jx.OnDelta(DigWire::TakeDelta(Host)) && Jx.NeedsMap(), "a lost delta is noticed");
 	for (const auto& C : DigWire::EncodeSnapshot(Host, 2048)) Jx.OnSnapshot(C);
 	SIMTEST_CHECK(!Jx.NeedsMap() && SameGround(Host, Joiner), "and a fresh map puts it right");
+
+	// Deltas sent before the first chunk got there (both orders on the wire): held, then the right ops kept.
+	FDigMap Late;
+	FDigReceiver Lx(Late);
+	Drive(30);
+	const auto Snap = DigWire::EncodeSnapshot(Host, 4096);
+	Drive(30);
+	const auto After = DigWire::TakeDelta(Host);
+	bOk = Lx.OnDelta(After);
+	for (const auto& C : Snap) bOk = bOk && Lx.OnSnapshot(C);
+	SIMTEST_CHECK(bOk && Lx.Ready() && SameGround(Host, Late), "a delta that beat the map there is kept and replayed");
+	// A delta from a game already over (older epoch) changes nothing.
+	FDigMap Old;
+	Old.Press(4, 4, 0.2);
+	Old.Epoch = Late.Epoch;
+	Late.Epoch += 1; // (as if the host had started a new game since)
+	Host.Epoch += 1;
+	const auto Stale = DigWire::TakeDelta(Old);
+	SIMTEST_CHECK(Lx.OnDelta(Stale) && SameGround(Host, Late), "an old game's delta is ignored");
 	bool bSafe = true;
 	for (size_t Cut = 0; Cut < Good.size(); ++Cut)
 	{

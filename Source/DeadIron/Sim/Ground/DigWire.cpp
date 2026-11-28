@@ -197,7 +197,7 @@ bool FDigReceiver::OnSnapshot(const uint8_t* Data, size_t Size)
 		bLoading = true;
 		bReady = false;
 		ChunksLeft = Chunks;
-		HeldDeltas.clear();
+		// (Deltas held from before this load are kept: those older than `Seq` are skipped when replayed.)
 		bNeedsMap = false;
 	}
 	else if (!bLoading || Epoch != LoadingEpoch)
@@ -241,6 +241,7 @@ bool FDigReceiver::ApplyDelta(const uint8_t* Data, size_t Size)
 	uint64_t Seq = R.Var();
 	const uint64_t Count = R.Var();
 	if (!R.bOk) return false;
+	if (Epoch < Map.Epoch) return true; // from a game already over (held from before a load): nothing to do
 	if (Epoch != Map.Epoch)
 	{
 		// The host has started a new game: the ground as surveyed again (its ops before the wipe
