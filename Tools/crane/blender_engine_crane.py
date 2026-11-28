@@ -76,6 +76,12 @@ def ram_dir():
     return (top - RAM_BASE).normalized(), (top - RAM_BASE).length
 
 
+def ram_turn():
+    """The turn (about y) that lays the ram's own +z along its line; its pins stay along y."""
+    d, _ = ram_dir()
+    return Matrix.Rotation(math.atan2(d.x, d.z), 4, "Y")
+
+
 # ---------------------------------------------------------------------------------------------
 # Materials
 
@@ -355,8 +361,7 @@ def build_ram_body(M):
     px, py, pz = PUMP_ON_RAM
     P.append(K.box("pumpear", (0.05, 0.03, 0.05), at=(px, py - 0.02, pz), mat=M["paleorange"], bev=0.004))
     P += pin("ppin", (px, py, pz), 0.07, 0.0065, M, axis="X")
-    d, _ = ram_dir()
-    m = Matrix.Translation(RAM_BASE) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    m = Matrix.Translation(RAM_BASE) @ ram_turn()
     for o in P:
         K.transform_obj(o, m)
     return P
@@ -368,9 +373,8 @@ def build_ram_rod(M):
     P.append(K.cyl("rod", 0.0145, ROD_LEN, 40, M["chrome"], at=(0, 0, -ROD_LEN / 2 - 0.02), chamfer=0.002))
     P.append(K.lathe("reye", [(0, -0.03), (0.017, -0.03), (0.02, -0.02), (0.02, 0.0), (0, 0.0)], 32, M["steel"]))
     P.append(K.cyl("reyeb", 0.016, 0.046, 32, M["steel"], axis="Y", at=(0, 0, 0), chamfer=0.002))
-    d, _ = ram_dir()
     top = BOOM_PIVOT + RAM_TOP_ON_BOOM
-    m = Matrix.Translation(top) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    m = Matrix.Translation(top) @ ram_turn()
     for o in P:
         K.transform_obj(o, m)
     return P
@@ -378,9 +382,7 @@ def build_ram_rod(M):
 
 def pump_frame():
     """The pump pivot's place and the ram's turn (the pump hangs on the ram body)."""
-    d, _ = ram_dir()
-    rq = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    piv = RAM_BASE + (rq @ PUMP_ON_RAM.to_4d()).to_3d()
+    piv = RAM_BASE + (ram_turn() @ PUMP_ON_RAM.to_4d()).to_3d()
     return piv
 
 
@@ -624,8 +626,17 @@ def main(argv):
         ob, tris = make_part(part_id, M, quick)
         objs[part_id] = ob
         index[part_id] = {"triangles": tris, "texture": tex}
+    only = [a for a in argv if not a.startswith("--")]
+    for a in only:
+        if a not in PARTS:
+            raise SystemExit("unknown part %s (have %s)" % (a, ", ".join(PARTS)))
     if not quick:
+        old = os.path.join(OUT, "crane.json")
+        kept = json.load(open(old)).get("parts", {}) if (only and os.path.isfile(old)) else {}
         for part_id, (_, tex) in PARTS.items():
+            if only and part_id not in only and part_id in kept:
+                index[part_id] = kept[part_id]
+                continue
             bake_part(part_id, objs[part_id], tex)
             print("crane %s: baked %d px (%.0f s)" % (part_id, tex, time.time() - t0))
             index[part_id] = export_part(part_id, objs[part_id], index[part_id]["triangles"], tex)
