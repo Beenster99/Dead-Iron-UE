@@ -1,7 +1,6 @@
 #include "Ground/GroundMemorySubsystem.h"
 
 #include "Ground/GroundSyncComponent.h"
-#include "Ground/MudSpray.h"
 #include "Ground/RutPatch.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Engine/World.h"
@@ -50,7 +49,7 @@ void UGroundMemorySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	FActorSpawnParameters Params;
 	Params.ObjectFlags |= RF_Transient;
 	InWorld.SpawnActor<ARutPatch>(ARutPatch::StaticClass(), FTransform::Identity, Params);
-	InWorld.SpawnActor<AMudSpray>(AMudSpray::StaticClass(), FTransform::Identity, Params);
+	// (The mud a wheel flings is Mud/DIMudSubsystem's: Docs/Mud.md.)
 }
 
 bool UGroundMemorySubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
