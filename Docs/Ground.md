@@ -101,7 +101,7 @@ Whoever builds it must meet this, because the rut patch's rim has to land exactl
 
 ### Two layers, one texture
 
-- **The change texture**: a 1024 x 1024 `G16R16F` texture (4 MB; G is the gap mask, above) of `HeightAt`'s change (berm less
+- **The change texture**: a 1024 x 1024 `RGBA16F` texture (8 MB; G the gap mask, B and A the mud look, below) of `HeightAt`'s change (berm less
   depth, metres) on the dig grid, covering 128 m round the local player's view. It never shifts: a
   point on the ground always uses the same texel (its grid index wrapped), as Dead Iron's `RutMap`.
   Rows and columns that come into the window are filled from the map (`FDigMap::SampleChange`, tile by
@@ -167,6 +167,28 @@ from the wheel's state (contact point, slip speed, softness, wetness, sinkage; c
 the truck snapshot). GPU particles: lit mesh clods thrown off the tread, mist and droplets when wet,
 collisions against the depth buffer. Budget: at most 2,000 particles a truck, 0.5 ms GPU for all.
 Splats land in the change texture's splat channel (1).
+
+### The mud look
+
+Dead Iron's rut shading, ported. For each point of the rut picture the CPU works out (in
+`Sim/Ground/RutShade.h`, tested against Dead Iron's `markShade` and `RutMap.shade`):
+
+- **Shade** (B, 0..1): how dark the mark is. A pressed track through grass is 0.32 dark once 12 mm
+  deep; turf torn deeper than 25 mm shows bare earth; on soft ground a wheel's passing shows more.
+  The ground's softness comes from `IGroundSurvey::Softness` (0 by default; the map's survey gives
+  its own) and is asked only where a wheel has pressed.
+- **Puddle** (A, 0..1): water standing in deep ruts on bog (softness above 0.6).
+
+`MF_GroundRuts` (made by `Tools/ue_build_ground.py`) lays them over any ground's colour and roughness:
+torn turf toward earth, darker by up to 60 %, wet mud glossier, standing water dark and mirror smooth.
+Its picture fades out between 0.42 and 0.48 of its 128 m span from its middle (`MPC_Ground.RutWindow`).
+
+- **The base ground** (the map's terrain material) puts its own BaseColor and Roughness through
+  `MF_GroundRuts` with a texture parameter `RutTex` and Painted 1 (the flat ground's rut walls are
+  painted lit and shaded, as Dead Iron does). Each dynamic instance of it is handed to
+  `UGroundMemorySubsystem::AddGroundMaterial`, which sets `RutTex`.
+- **The patch** does the same over the map's `/Game/Map/MF_GroundSurface` (the terrain's own look as a
+  function, so the two match at the rim), with Painted 0: its walls are really there.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 

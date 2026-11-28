@@ -3,6 +3,7 @@
 #include "Ground/DigMap.h"
 #include "Ground/DigWire.h"
 #include "Ground/GroundSurvey.h"
+#include "Ground/RutShade.h"
 #include "Ground/RutWindow.h"
 
 #include "simtest.h"
@@ -440,6 +441,22 @@ void Window()
 }
 } // namespace
 
+void Shade()
+{
+	SIMTEST_SECTION("The rut shade: Dead Iron's markShade and RutMap.shade");
+	using namespace RutShade;
+	SIMTEST_NEAR(Shade(0, 1), 0, 0, "no mark, no shade");
+	SIMTEST_NEAR(Shade(0.01, 0), 0.32 * 0.01 / 0.012, 1e-12, "a shallow mark on firm ground: the mark's own shade");
+	SIMTEST_NEAR(Shade(0.04, 0.5), 0.32 + 0.34 * 0.015 / 0.035, 1e-12, "torn turf outweighs the wet");
+	SIMTEST_NEAR(Shade(0.3, 0.9), 0.55 * 0.78 / 0.88 + 0.45 * 0.3 / 0.42, 1e-12, "a deep rut in bog: the wet and the depth");
+	SIMTEST_NEAR(Puddle(Shade(0.3, 0.9), 0.9), 1, 1e-12, "water stands in it");
+	SIMTEST_NEAR(Puddle(Shade(0.3, 0.3), 0.3), 0, 1e-12, "not on firm ground");
+	SIMTEST_NEAR(Earth(Shade(0.01, 0)), 0, 1e-12, "a pressed track keeps its grass");
+	SIMTEST_NEAR(Earth(Shade(0.07, 0)), 1, 1e-12, "turf torn deep is bare earth");
+	FFlatSurvey F;
+	SIMTEST_CHECK(F.Softness(3, 4) == 0, "a survey with no softness is firm");
+}
+
 int main()
 {
 	GoldenAgainstDeadIron();
@@ -451,6 +468,7 @@ int main()
 	Wire();
 	Survey();
 	Window();
+	Shade();
 	Speed();
 	return SimTest::Finish("ground_test");
 }
