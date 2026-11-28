@@ -1,0 +1,120 @@
+#include "Trailer/DITrailerHands.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
+#include "Trailer/DITrailerComponent.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+UDITrailerHands::UDITrailerHands()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	// (After the kit's own tick, which clears the line other areas add to its prompt.)
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+	SetIsReplicatedByDefault(true);
+}
+
+APlayerController* UDITrailerHands::LocalPC() const
+{
+	const APawn* P = Cast<APawn>(GetOwner());
+	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+	return PC && PC->IsLocalController() ? PC : nullptr;
+}
+
+UDIKitComponent* UDITrailerHands::Kit() const { return UDIKitComponent::Of(GetOwner()); }
+
+void UDITrailerHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (LocalPC()) Local();
+}
+
+void UDITrailerHands::Local()
+{
+	Aim = nullptr;
+	Act = EDITrailerAct::None;
+	APlayerController* PC = LocalPC();
+	UDIKitComponent* K = Kit();
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	const AActor* Me = GetOwner();
+	if (!PC || !K || !Trucks || !Me || PC->bShowMouseCursor || K->PanelOpen()) return;
+	if (!K->HandsBusyWith().IsNone()) return; // (a loose part, the winch hook: another area's hands)
+	const FVector Feet = Me->GetActorLocation();
+	// The nearest trailer's coupling or doors within reach.
+	double Best = 1e18;
+	for (ADITruck* T : Trucks->All())
+	{
+		UDITrailerComponent* C = IsValid(T) && T->IsTrailer() ? UDITrailerComponent::Of(T) : nullptr;
+		if (!C) continue;
+		const double DC = FVector::Dist2D(Feet, C->CouplingAt());
+		if (DC < AtCoupling && DC < Best)
+		{
+			Best = DC;
+			Aim = C;
+			Act = EDITrailerAct::Hitch;
+		}
+		const double DD = FVector::Dist2D(Feet, C->DoorsAt());
+		if (DD < AtDoors && DD < Best)
+		{
+			Best = DD;
+			Aim = C;
+			Act = K->Carrying() ? EDITrailerAct::Load : EDITrailerAct::Unload;
+		}
+	}
+	UDITrailerComponent* C = Aim.Get();
+	if (!C) return;
+	FString Line;
+	switch (Act)
+	{
+	case EDITrailerAct::Hitch:
+		if (C->Tug()) Line = TEXT("J: let her go off the ball");
+		else if (C->HookInReach()) Line = TEXT("J: couple her to the tow hook");
+		else Line = TEXT("Her coupling: back a truck's tow hook up to it slowly and she couples herself");
+		break;
+	case EDITrailerAct::Load:
+		Line = C->DoorsOpen() ? FString::Printf(TEXT("J: load the %s into her (%.0f of %.0f kg in her)"), *K->Carrying()->Label(), C->LoadKg(), UDITrailerComponent::MostKg)
+							  : FString(TEXT("Her rear doors are shut"));
+		break;
+	case EDITrailerAct::Unload:
+		if (!C->DoorsOpen()) Line = TEXT("Her rear doors are shut");
+		else if (ADIKitItem* I = C->NearestToDoors()) Line = FString::Printf(TEXT("J: take out the %s"), *I->Label());
+		else if (K->HandsEmpty()) Line = TEXT("She is empty");
+		break;
+	default:
+		break;
+	}
+	if (!Line.IsEmpty()) K->SetPrompt(Line);
+	if (PC->WasInputKeyJustPressed(EKeys::J)) ServerAct(C, Act);
+}
+
+void UDITrailerHands::ServerAct_Implementation(UDITrailerComponent* Trailer, EDITrailerAct What)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	if (!Trailer || !Who) return;
+	const FVector Feet = Who->GetActorLocation();
+	const FVector Place = What == EDITrailerAct::Hitch ? Trailer->CouplingAt() : Trailer->DoorsAt();
+	if (FVector::Dist(Feet, Place) > HostNear)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] trailer hands: %s too far from %s (%.0f cm)"), *Who->GetName(), *Trailer->GetOwner()->GetName(), FVector::Dist(Feet, Place));
+		return;
+	}
+	FString Why;
+	switch (What)
+	{
+	case EDITrailerAct::Hitch: Why = Trailer->HostHitch(); break;
+	case EDITrailerAct::Load: Why = Trailer->HostLoadFrom(Who); break;
+	case EDITrailerAct::Unload: Why = Trailer->HostUnloadTo(Who); break;
+	default: break;
+	}
+	if (!Why.IsEmpty()) ClientSay(Why);
+}
+
+void UDITrailerHands::ClientSay_Implementation(const FString& S)
+{
+	if (UDIKitComponent* K = Kit()) K->Say(S);
+}

@@ -193,7 +193,8 @@ void UDIFixSubsystem::FitOut(AActor* A)
 {
 	if (ADITruck* T = Cast<ADITruck>(A))
 	{
-		if (T->FindComponentByClass<UDIFixComponent>()) return;
+		// (A trailer has nothing to fix: no engine, no batteries. Trailer/.)
+		if (T->FindComponentByClass<UDIFixComponent>() || T->IsTrailer()) return;
 		UDIFixComponent* C = NewObject<UDIFixComponent>(T, TEXT("Fix"));
 		C->Condition = NextCondition;
 		T->AddInstanceComponent(C);

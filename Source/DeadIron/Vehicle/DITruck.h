@@ -23,6 +23,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "DITruck.generated.h"
 
@@ -154,6 +155,11 @@ public:
 	// Her driver's next send replaces them.
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
 	const FDITruckControls& AppliedControls() const { return Applied; }
+
+	// A trailer (the box trailer): no seat, no engine; towed on another's hook (Sim/Vehicle/Hitch.h).
+	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
+	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
+	DeadIronSim::HitchState Hitch;
 
 	// For UDITruckSubsystem (host).
 	DeadIronSim::TruckState* SimState() { return State.Get(); }

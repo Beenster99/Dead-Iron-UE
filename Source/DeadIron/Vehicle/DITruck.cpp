@@ -311,7 +311,7 @@ V3 ADITruck::DoorDesign() const
 
 bool ADITruck::NearDoor(const FVector& At) const
 {
-	if (!SimPtr) return false;
+	if (!SimPtr || IsTrailer()) return false;
 	// Her pose as drawn (both sides): the door's spot from her root.
 	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
 	const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Door.x, 0.0, Door.z)));
@@ -584,6 +584,8 @@ void ADITruck::ShowReadout() const
 bool ADITruck::Board(APawn* Walker)
 {
 	if (!HasAuthority() || !Walker || DriverOnFoot || GetController() || !State) return false;
+	// (A trailer has no seat.)
+	if (IsTrailer()) return false;
 	AController* C = Walker->GetController();
 	if (!C) return false;
 	DriverOnFoot = Walker;

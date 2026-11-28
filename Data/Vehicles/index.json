@@ -1,6 +1,19 @@
 {
  "source": "tartanski-cpu/Dead-Iron @ 64766a9",
  "kinds": {
+  "boxtrailer": {
+   "name": "Kilbrannan box trailer",
+   "manifest": "boxtrailer/vehicle.json",
+   "assembled": "boxtrailer/boxtrailer_assembled.glb",
+   "parts": 25,
+   "triangles": 13784,
+   "zFighting": {
+    "found": 0,
+    "foundArea": 0,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
   "carrier": {
    "name": "Lomond Carrier: six-wheeled lorry with a deck and ramps",
    "manifest": "carrier/vehicle.json",
