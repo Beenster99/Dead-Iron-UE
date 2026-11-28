@@ -387,7 +387,12 @@ class Graph:
         e.set_editor_property("code", code)
         e.set_editor_property("description", desc)
         e.set_editor_property("output_type", out_type)
-        e.set_editor_property("inputs", [unreal.CustomInput(input_name=n) for n in inputs])
+        ins = []
+        for n in inputs:   # (UE 5.8's struct constructors take no keywords)
+            ci = unreal.CustomInput()
+            ci.set_editor_property("input_name", n)
+            ins.append(ci)
+        e.set_editor_property("inputs", ins)
         return e
 
     def scalar_param(self, name, v):
