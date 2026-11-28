@@ -1,0 +1,132 @@
+# Vehicles and sounds from Dead Iron
+
+Owner: the "Vehicle models and sounds" thread. Folders: `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/`.
+
+Dead Iron draws every vehicle in code (boxes, drums and lofts in its `src/view/truck/`). We keep those
+models, as the person asked, but as separate parts that come off, so a truck can be stripped, its parts
+blasted back to bare metal, primed and sprayed. Its recordings (engine, starter, gears, chassis creaks
+and bangs, hand tools) come across as WAVs ready for MetaSounds.
+
+## What is where
+
+| Path | What |
+|---|---|
+| `Data/Vehicles/index.json` | Every kind, its part and triangle counts, and the surface tags (finish, paintable, metal, rough) |
+| `Data/Vehicles/<kind>/vehicle.json` | Every part: file, pivot, where it sits (`pivotUE`), hinge, grip, bolts, mass, what it hangs on (`on`) and what is in its way (`under`), its surfaces |
+| `Data/Vehicles/<kind>/parts/<part>.glb` | One mesh per part, its origin at its pivot |
+| `Data/Vehicles/<kind>/<kind>_assembled.glb` | All of her in place, to look at (not for the game) |
+| `Data/Sounds/DeadIron/Engine/*.wav` | Engine loops (idle, low, mid, high, load, starter) cut to loop without a click; starter let-go and four gear-lever clunks |
+| `Data/Sounds/DeadIron/Chassis/*.wav` | Spring squeaks, frame groans, bangs, rattles and load shifts, one piece per file, strongest noted |
+| `Data/Sounds/DeadIron/Tools/*.wav` | Grinder, welder, wire brush, spray can (loops); hammer, spanner, ratchet, bolt drop, foot pump, rusty thread |
+| `Data/Sounds/DeadIron/sounds.json` | Every WAV: what it is for, loops or not, seconds, a piece's strength, the loop seam check |
+| `Data/Sounds/DeadIron/dead_iron_audio_config.json` | Dead Iron's own sound settings (`CONFIG.audio`): how the loops are crossfaded by revs and load, levels, cab muffling. Build the MetaSounds from these |
+| `Data/Sounds/DeadIron/CREDITS.md` | Dead Iron's sound credits (all CC0) |
+| `Tools/vehicles/export_vehicles.py` | Makes `Data/Vehicles/` from a Dead Iron checkout |
+| `Tools/vehicles/sounds/prepare_sounds.py` | Makes `Data/Sounds/DeadIron/` from a Dead Iron checkout |
+| `Tools/vehicles/ue_import_vehicles.py` | Editor Python: imports the parts into `/Game/Vehicles/<Kind>/` |
+
+## The kinds
+
+| Kind | What she is | Parts that come off |
+|---|---|---|
+| `ranger` | ex-army 4x4 cargo truck, the first truck | 40 |
+| `surveyor` | six-wheeled, Ranger front, jib | 37 |
+| `carrier` | Lomond Carrier, six-wheeled lorry with deck and ramps | 39 |
+| `drover` | Wetherby Drover, forward-control wrecker with crane | 33 |
+| `scout` | Lochaber Scout, short-wheelbase utility 4x4 | 29 |
+| `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
+| `colossus` | Strathmore Colossus, ballast tractor | 27 |
+| `sixty` | Cromarty Sixty, drawbar low trailer | none yet (shell and running gear only) |
+| `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
+
+About 20 to 34 thousand triangles for a whole truck (a few hundred a panel), so a yard of them is
+well inside the 60 fps budget. Nanite is off for them (glass, and they are small).
+
+## Parts and their names
+
+Part ids are Dead Iron's own parts register (`src/sim/parts.ts`), so the sim port and the models agree:
+`doorL`/`doorR`, `bonnetL`/`bonnetR` (side panels), `bonnetTop`, `lid` (one-piece bonnet or engine deck),
+`wingL`/`wingR`, `innerWingL/R`, `rearWingL/R`, `lampL/R`, `mirrorL/R`, `screenL/R` (panes), `screen`,
+`screenFrame`, `roof`, `scuttle`, `grille`, `bumper`, `cabSideL/R`, `cabBack`, `cabFront`, `bedSideL/R`,
+`tailgate`, `headboard`, `radiator`, `starter`, `engine`, `gearbox`, `snorkel` (an add-on), `wheel0..n`
+(front left, front right, then back along her, left before right), and per kind a few more (`lockers`,
+`flapL/R`, `guardL/R`, `kerbL/R`, `sideL/R`, `tailWindow`, `binL/R`, `skirtL/R`). `hoops` and `load` are the
+Ranger's canopy hoops and old load, which Dead Iron leaves off every truck (`leftOff: true`).
+
+Besides the parts, each kind has:
+- `shell`: the painted body that never comes off (cab tub, frame of the bed...). Paintable like a part.
+- `fixed`: frame rails, cross members, tank, exhaust, steps, the cab inside: the rest of her that stays on.
+- `fixtures`: the cab's controls, dials, seats and small fittings, in one mesh (they are rebuilt as
+  working controls in Unreal; this is their look).
+- running gear: `axle0..`, `spring0..`, `shaft0..`, `fan` (pivots at their middles, for the sim to move).
+
+Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
+`hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and
+`eye` are given from the pivot, in the part's own frame, and become sockets when imported.
+
+## Surfaces and paint
+
+Each part's triangles are sorted into surfaces by the paint and colour Dead Iron drew them with, and each
+surface is a glTF material, so in Unreal each is a material slot named by its tag:
+
+| Tag | Paintable | What |
+|---|---|---|
+| `paint` | yes | Body colour (army olive, a livery) |
+| `paint_frame` | yes | Chassis black |
+| `paint_engine` | yes | Engine enamel |
+| `paint_trim` | yes | Other painted bits |
+| `raw_steel`, `black_metal`, `brass` | no | Bare metal |
+| `rubber`, `canvas`, `wood` | no | |
+| `glass`, `lamp_lens`, `lamp_red`, `lamp_amber` | no | See-through or lit |
+
+This is torque-shed-ue's scheme (`Data/Parts/Blender/index.json` surfaces: tag, finish, colour, metallic,
+roughness; the shed's `ApplyLooks` sets `Color`, `Metallic`, `Roughness`, `Rust`, `Grime` on a part's
+paint slots and leaves its bare ones alone). For the copied sandblast, primer and spray work:
+- Blasting to bare metal, priming and spraying act on a part's `paint*` slots only; its bare slots stay.
+- A part is one static mesh, so a coat goes on part by part, as on the bikes.
+- The spray coverage in torque-shed-ue is a voxel mask in the part's own frame (`TorqueSprayJob`), so it
+  needs no special UVs. The UVs here are box-projected in metres (one UV unit = 1 m), which also suits
+  tiled rust, primer and grime textures.
+- Vertex colours keep Dead Iron's own two-tone shading (darker inner panels). Use them or not.
+
+## Z-fighting
+
+Dead Iron's models are boxes placed flush, which fight in the depth buffer where two faces lie on one
+plane. The export settles flush faces as Dead Iron does (the smaller face 2 mm back into its own piece),
+then checks the whole assembled vehicle again, every pair of same-facing faces of different pieces on one
+plane overlapping by 1 cm² or more, and pushes the smaller back 2.5 mm into its own piece. Counts are in
+each `vehicle.json` (`zFighting`). After the fix every kind is clean but the Drover, which keeps two
+overlaps of 2.8 cm² between leaves inside her rear spring packs (out of sight).
+
+Separate parts sit 2 mm or more apart where they meet, so a door or panel never fights the body behind it.
+
+## Making them again
+
+Dead Iron is never changed: a checkout is only read. With Node 20+ and Python 3 with numpy and ffmpeg:
+
+```
+git clone https://github.com/tartanski-cpu/Dead-Iron <somewhere outside this repo>
+git -C <that> checkout 64766a9
+(cd <that> && npm install --legacy-peer-deps)
+python3 Tools/vehicles/export_vehicles.py --dead-iron <that>
+python3 Tools/vehicles/sounds/prepare_sounds.py --dead-iron <that>
+```
+
+The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and deletes it after.
+
+## Into Unreal (on the PC)
+
+```
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/vehicles/ue_import_vehicles.py"
+```
+
+Not yet run on the PC: the first run will show whether this UE 5.8 importer lays glTF as (x, z, y), which
+`pivotUE` assumes (the script checks and says). Sounds import as plain WAV (drag in, or an import task).
+
+## Not done yet
+
+- The engine is one part (with its injection pump, filters and so on drawn on it); only the starter and
+  radiator come off it. Splitting it further needs those pieces named in a new export.
+- The Sixty trailer has no parts that come off in Dead Iron, so none here.
+- The workshop engine crane (`kelso`) has its own drawing and is not exported.
+- LODs: none (the trucks are light). Add Unreal's own if the fleet in view gets large.
