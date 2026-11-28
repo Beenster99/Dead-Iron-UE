@@ -298,6 +298,7 @@ private:
 	void OnSteer(const FInputActionValue& V);
 	void OnSteerOff() { SteerIn = 0.f; }
 	void OnLook(const FInputActionValue& V);
+	void OnPadLook(const FInputActionValue& V);
 	void OnHandbrake();
 	void OnGearUp();
 	void OnGearDown();

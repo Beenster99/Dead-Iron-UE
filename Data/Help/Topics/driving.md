@@ -36,6 +36,6 @@ If she clicks, groans or cranks without firing, see [[wont-start]].
 | **O** | Stop knob: stops the engine |
 | **U** / **Y** | Her own winch in and out ([[winch]]) |
 
-A pad: the triggers are the pedals, the left stick steers, the shoulders change gear, X is the starter, B the handbrake, Y gets out.
+A controller: the triggers are the pedals, the left stick steers, **RB** / **LB** (tapped) change gear, **B** is the handbrake, **Y** gets out, and with **LB** held **A** is the starter, **B** the master switch and **Y** the stop. All its buttons are in [[controller]].
 
 > In soft ground use low range (R), four-wheel drive (T) and the diff lock (K), and keep the revs steady. Spinning wheels dig ruts that remember ([[ground]]).

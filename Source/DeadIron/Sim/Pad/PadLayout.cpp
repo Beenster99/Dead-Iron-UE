@@ -1,0 +1,122 @@
+#include "Pad/PadLayout.h"
+
+#include <cmath>
+#include <cstring>
+
+namespace DeadIronPad
+{
+float Shape(float V, float Dead)
+{
+	const float A = std::fabs(V);
+	if (A < Dead || Dead >= 1.f) return 0.f;
+	const float Out = (std::fmin(A, 1.f) - Dead) / (1.f - Dead);
+	return V < 0.f ? -Out : Out;
+}
+
+float Steer(float X, float Dead, float Curve)
+{
+	const float S = Shape(X, Dead);
+	const float Out = std::pow(std::fabs(S), Curve);
+	return S < 0.f ? -Out : Out;
+}
+
+float Trigger(float V)
+{
+	if (!(V > FTuning::TriggerDead)) return 0.f;
+	return V > 1.f ? 1.f : V;
+}
+
+bool Runs(float X, float Y)
+{
+	const float SX = Shape(X), SY = Shape(Y);
+	return std::sqrt(SX * SX + SY * SY) >= FTuning::RunStick;
+}
+
+const char* ButtonName(EButton B)
+{
+	switch (B)
+	{
+	case EButton::A: return "A";
+	case EButton::B: return "B";
+	case EButton::X: return "X";
+	case EButton::Y: return "Y";
+	case EButton::LB: return "LB";
+	case EButton::RB: return "RB";
+	case EButton::LT: return "LT";
+	case EButton::RT: return "RT";
+	case EButton::View: return "View";
+	case EButton::Menu: return "Menu";
+	case EButton::LS: return "Left stick click";
+	case EButton::RS: return "Right stick click";
+	case EButton::Up: return "D-pad up";
+	case EButton::Down: return "D-pad down";
+	case EButton::Left: return "D-pad left";
+	case EButton::Right: return "D-pad right";
+	default: return "";
+	}
+}
+
+const std::vector<FBinding>& Layout()
+{
+	using B = EButton;
+	static const std::vector<FBinding> L = {
+		// On foot (promptBar.ts PAD_FOOT, App.ts).
+		{"Work", Foot, B::A, false, true, true, "Use what you look at, work with what you hold (held: keep working)"},
+		{"Interact", Foot, B::A, false, false, true, "Open, undo, pick up what you look at"},
+		{"Pack", Foot, B::B, false, false, true, "Put back what you carry"},
+		{"Jump", Foot, B::X, false, false, true, "Jump"},
+		{"Board", Foot, B::Y, false, false, true, "Get in (by a door)"},
+		{"Crouch", Foot, B::RS, false, false, true, "Crouch, again to stand"},
+		{"HotNext", Foot, B::RB, false, false, true, "Next tool on the hot bar"},
+		{"HotPrev", Foot, B::LB, false, false, true, "Last tool on the hot bar (LB tapped)"},
+		{"Help", Foot, B::Up, false, false, true, "Help (this manual), away again"},
+		{"Menu", Foot, B::Menu, false, false, true, "The menu"},
+		{"FootView", Foot, B::View, false, false, false, "The view from behind, on and off"},
+		{"Tag", Foot, B::LS, false, false, false, "Tag what you look at, for everyone to see"},
+		{"Map", Foot, B::Down, false, false, false, "The paper map"},
+		{"Hint", Foot, B::B, true, false, false, "Ask the old mechanic"},
+		{"Lie", Foot, B::RS, true, false, false, "Lie down on your back, again to get up"},
+		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
+		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
+		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},
+		{"Recover", Both, B::View, false, true, false, "Stuck: View and Menu held together for two seconds, back to the yard"},
+		// In the seat (App.ts PAD_SEAT and driveFromSeat's combos).
+		{"Handbrake", Seat, B::B, false, false, true, "Handbrake on / off"},
+		{"GearUp", Seat, B::RB, false, false, true, "Gear up"},
+		{"GearDown", Seat, B::LB, false, false, true, "Gear down (LB tapped)"},
+		{"Range", Seat, B::Up, false, false, true, "High / low range"},
+		{"FourWD", Seat, B::Left, false, false, true, "Four-wheel drive in / out"},
+		{"DiffLock", Seat, B::Right, false, false, true, "Diff lock in / out"},
+		{"Leave", Seat, B::Y, false, false, true, "Get out"},
+		{"View", Seat, B::View, false, false, true, "The camera: in the cab / outside"},
+		{"Help", Seat, B::Menu, false, false, true, "Help (this manual), away again"},
+		{"Menu", Seat, B::Menu, true, false, true, "The menu"},
+		{"Master", Seat, B::B, true, false, true, "Battery master switch"},
+		{"Starter", Seat, B::A, true, true, true, "Starter (held)"},
+		{"Stop", Seat, B::Y, true, false, true, "Engine stop"},
+		{"HandThrottleUp", Seat, B::Up, true, false, true, "Hand throttle up"},
+		{"HandThrottleDown", Seat, B::Down, true, false, true, "Hand throttle down"},
+		{"SeatWork", Seat, B::A, false, true, false, "Press the switch, or take the lever, you look at"},
+		{"WinchIn", Seat, B::X, false, true, false, "Winch in (held)"},
+		{"WinchOut", Seat, B::Down, false, true, false, "Winch out (held)"},
+		{"Lights", Seat, B::X, true, false, false, "Headlamps on / off"},
+		{"Horn", Seat, B::RB, true, true, false, "Horn (held)"},
+		{"AirDown", Seat, B::LS, true, false, false, "Tyres down (a big truck's AIR lever)"},
+		{"AirUp", Seat, B::RS, true, false, false, "Tyres up (a big truck's AIR lever)"},
+		{"Lean", Seat, B::LS, false, true, false, "Lean out of the window (held)"},
+		{"LookAhead", Seat, B::RS, false, false, false, "Look straight ahead"},
+	};
+	return L;
+}
+
+bool Clashes(const FBinding& P, const FBinding& Q)
+{
+	if (&P == &Q || !(P.Where & Q.Where) || P.Button != Q.Button || P.bWithLB != Q.bWithLB || P.Button == EButton::None) return false;
+	auto Is = [](const FBinding& X, const char* Id) { return std::strcmp(X.Id, Id) == 0; };
+	// Dead Iron's one "use" button on foot.
+	if ((Is(P, "Work") && Is(Q, "Interact")) || (Is(P, "Interact") && Is(Q, "Work"))) return false;
+	// Recover is View and Menu together, so it shares View with the cameras on purpose.
+	if (Is(P, "Recover") || Is(Q, "Recover")) return false;
+	return true;
+}
+} // namespace DeadIronPad
