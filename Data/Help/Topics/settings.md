@@ -35,12 +35,13 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Day/night cycle** | Off: the sun stays where it is |
 | **Day length** | Real time for a whole day, 10 minutes to 24 hours (Dead Iron's is 30 minutes) |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
+| **How she's found** | The truck's state when a game starts: **Won't start: find out why** (Dead Iron's own), or one picked (flat batteries, out of fuel, stop lever stuck, drowned in a ford), or **Nothing wrong** to just drive. From the next game |
 
 ## Controller
 
 Mouse and stick look speeds, **Invert look**, the steering stick's **dead zone** and **response**, and:
 
-- **Key bindings**: every action and its two keys. Choose a key's box (or pick it with Left / Right and press **Enter**), then press the new key or mouse button (left, right, **Middle mouse** or the wheel). **Esc** cancels, **Delete** clears it. A key two actions share in the same place (on foot, or driving) is marked. **Reset to defaults** puts every key back.
+- **Key bindings**: every action, its two keys and its **controller button** (Dead Iron's layout to start with; an action used both on foot and driving has a button for each). Choose a key's box (or pick it with Left / Right and press **Enter**), then press the new key or mouse button (left, right, **Middle mouse** or the wheel). **Esc** cancels, **Delete** clears it. A key two actions share in the same place (on foot, or driving) is marked. For a controller button, choose its box and press the button; hold **LB** first to make it an LB combo (LB held turns the other buttons into a second set, as in Dead Iron). **Reset to defaults** puts every key and button back.
 - **Controller check**: the pad's sticks, triggers and buttons as the game reads them.
 
 The help key (**F1**) can be rebound too; **Esc** is always the menu.

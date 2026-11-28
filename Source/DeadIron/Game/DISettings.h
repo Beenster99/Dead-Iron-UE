@@ -56,12 +56,15 @@ struct FDISettings
 	bool bDayNight = true;      // the clock runs (off: the sun stays where it is)
 	int32 DayLength = 30;       // real minutes for a whole day (Dead Iron's: 30)
 	FString Weather = TEXT("changing");   // a DeadIronFront::WeatherPresets() key
+	// How the truck is found (Fix's condition: "random" for Dead Iron's dealt fault, "batteries", "fuel",
+	// "stop", "forded", "healthy"); the host's, from the next map loaded.
+	FString StartFault = TEXT("random");
 
 	// --- Controller ---
 	float MouseLook = 1.0f;     // times the default
 	float PadLook = 1.0f;
 	bool bInvertLook = false;
-	float SteerDeadZone = 0.2f;    // the left stick's dead zone when driving (0.02 .. 0.4)
+	float SteerDeadZone = 0.15f;   // (Dead Iron's) the left stick's dead zone when driving (0.02 .. 0.4)
 	float SteerResponse = 1.0f;    // how far the stick turns the wheel, times the default (0.5 .. 2)
 
 	// --- Profile ---
