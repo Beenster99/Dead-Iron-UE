@@ -61,6 +61,11 @@ their authors and licences, any Fab or Megascans assets used, which stay out of 
   Union and ESA; all rights reserved. Free to use with this credit.
 - The ground's scanned textures (downloaded on the PC, not committed): ambientCG (ambientcg.com),
   CC0 1.0.
+- Trees (`Data/Maps/Estate/Trees`, `Tools/map/make_trees.py`): where they stand comes from Meta and World
+  Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0
+  (https://registry.opendata.aws/dataforgood-fb-forests/), read with the OpenStreetMap woods above. The
+  canopy tiles themselves are not committed. The tree and plant models and the generators are grown from
+  torque-shed-ue's `make_trees.py`, `tree_models.py` and `make_foliage.py` (the person's own).
 - `Tools/map/build_ground.py` and `geo.py` grow Dead Iron's `tools/terrain/build.py` and `geo.py`
   (with the author's permission).
 
