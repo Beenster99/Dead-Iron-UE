@@ -103,6 +103,22 @@ void ADIRecoveryTest::TickHost(float Dt)
 		Fail(this, TEXT("recovery:setup"), TEXT("not on the proving ground (/Game/Maps/Proving)"));
 		return;
 	}
+	// All three done: the guest is told to finish (and may leave before the host does: no join check now).
+	if (Runs.Num() > 0 && Run >= Runs.Num())
+	{
+		if (Phase != 9)
+		{
+			Pass(TEXT("recovery:all-three"));
+			Ask(9);
+		}
+		else if (PhaseAge > 10.0)
+		{
+			Pass(TEXT("recovery:host-done"));
+			SetActorTickEnabled(false);
+			Quit(this);
+		}
+		return;
+	}
 	// The guest: a player whose controller is on another machine.
 	if (!Guest.IsValid())
 	{
@@ -150,21 +166,6 @@ void ADIRecoveryTest::TickHost(float Dt)
 			Runs.Add(N);
 		}
 		Next();
-	}
-	if (Run >= Runs.Num())
-	{
-		if (Phase != 9)
-		{
-			Pass(TEXT("recovery:all-three"));
-			Ask(9);
-		}
-		else if (PhaseAge > 10.0)
-		{
-			Pass(TEXT("recovery:host-done"));
-			SetActorTickEnabled(false);
-			Quit(this);
-		}
-		return;
 	}
 	FJobRun& J = Runs[Run];
 	const UDIRecoverySubsystem::FJob& Job = R->Jobs()[Run];
