@@ -182,6 +182,22 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 	const int Along = int(std::fmax(2.0, JsRound(T.Body.RubLength / 1.1)));
 	for (double X : {-T.Body.RubSides, T.Body.RubSides})
 		for (int i = -Along; i <= Along; i++) K.BumperPoints.push_back(V3(X, T.Body.RubY, T.Body.RubMid + (double(i) / Along) * T.Body.RubLength) - K.Com);
+
+	// (W2) Her body's points for the water: 2 across x 3 along x 3 up, between her bumpers' ends
+	// (Dead Iron hullOf, CONFIG truck.water); her engine's air intake and her snorkel's head.
+	{
+		const auto& Wa = T.Water;
+		const double Slab = (Wa.Top - Wa.Bottom) / 3;
+		for (int l = 0; l < 3; l++)
+			for (int a = 0; a < 3; a++)
+				for (double X : {-T.Body.RubHalf * 0.8, T.Body.RubHalf * 0.8})
+					K.Hull.push_back(V3(X, Wa.Bottom + Slab * (l + 0.5), T.Body.RubEnds0 + ((T.Body.RubEnds1 - T.Body.RubEnds0) * (a + 0.5)) / 3) - K.Com);
+		K.HullLift = (Wa.Float * T.Mass * G) / double(K.Hull.size());
+		K.HullSlab = Slab;
+		K.Intake = T.Intake - K.Com;
+		K.HasSnorkel = T.HasSnorkel;
+		K.Snorkel = T.SnorkelHead - K.Com;
+	}
 }
 
 double TruckSim::RestLength(bool Front) const
@@ -240,12 +256,14 @@ TruckState TruckSim::NewTruck(const std::string& Id, double X, double Z, double 
 		t.Wheels.push_back(Wh);
 	}
 	t.Scrape.resize(K.BodyPoints.size() + 2 * K.Mounts.size());
+	// (Her snorkel is an add-on: no truck has one as she comes, Dead Iron goneAtStart. Bolted on, it is taken off this list.)
+	if (T.HasSnorkel) t.Gone.push_back("snorkel");
 	return t;
 }
 
 // ---- one small step (stepTruck) ----
 
-void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch) const
+void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch, const IWater* Water) const
 {
 	const double R = K.R;
 	const V3& COM = K.Com;
@@ -537,7 +555,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// wheel too, and wears free as the wheel is dragged round.
 		if (w.Seized > 0) w.Seized = std::fmax(0.0, w.Seized - (std::fabs(w.Omega) * R * dt) / T.Brakes.FreeAfter);
 		// (A wheel off her: her corner is on its brake drum, which does not turn.)
-		const double Brake = t.IsGone(WheelSlot[i]) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized;
+		double Brake = t.IsGone(WheelSlot[i]) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized;
+		// (W2, Dead Iron UE) A wet drum loses most of its bite until it dries (Wading.h).
+		if (WT && w.BrakeWet > 0 && Brake < 1e7) Brake *= 1 - WT->Brakes.Fade * w.BrakeWet;
 		// (Very stiff: a brake that can hold the wheel holds it still, it doesn't let it creep.)
 		if (Brake > 0) P.Add(0, 1e8, Brake)->A[size_t(i + 1)] = 1;
 		if (!c.On) continue;
@@ -714,8 +734,10 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		}
 	}
 
-	// (Not ported: IN WATER, her body's buoyancy and the current's drag, and her intake under the water.)
-	t.Wading = 0;
+	// IN WATER (W2; Wading.cpp): her body buoyed and dragged by the water and its current, her tyres,
+	// her intake under the surface or her bow wave; and in Dead Iron UE's model her brakes, electrics and fuel.
+	if (Water) InWater(t, dt, *Water, B.Pos, B.Rot, B.Vel, B.AngVel, B.Force, B.Torque);
+	else DryOut(t, dt);
 
 	// Air drag (small at her speeds).
 	const double Speed = B.Vel.Length();
@@ -815,3 +837,6 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	t.Speed = B.Vel.Dot(V3(0, 0, -1).Rotated(B.Rot));
 }
 } // namespace DeadIronSim
+
+// (W2) A truck in water: Dead Iron's wading and Dead Iron UE's fuller model.
+#include "Wading.inl"

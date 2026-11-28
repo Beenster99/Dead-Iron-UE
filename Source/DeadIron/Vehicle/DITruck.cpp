@@ -368,6 +368,10 @@ void ADITruck::EndSimTick(int32 Tick)
 	Snap.WheelSteer.SetNum(N);
 	Snap.TyreFlat.SetNum(N);
 	Snap.TyreSag.SetNum(N);
+	Snap.WaterCm.SetNum(N);
+	Snap.SinkCm.SetNum(N);
+	Snap.Soft.SetNum(N);
+	auto Cm = [](double M) { return uint8(FMath::Clamp(FMath::RoundToInt(M * 100.0), 0, 255)); };
 	const DeadIronSim::VehicleSpec& Spec = SimPtr->Spec();
 	DeadIronLook::FTyreIn Tyre;
 	Tyre.Radius = Spec.Wheel.Radius;
@@ -386,7 +390,14 @@ void ADITruck::EndSimTick(int32 Tick)
 		const DeadIronLook::FTyreSquash Sq = DeadIronLook::Squash(Tyre);
 		Snap.TyreFlat[i] = DeadIronLook::ToMm(Sq.Flat);
 		Snap.TyreSag[i] = DeadIronLook::ToMm(Sq.Sag);
+		Snap.WaterCm[i] = Cm(Wh.WaterDepth);
+		Snap.SinkCm[i] = Cm(Wh.Sink);
+		Snap.Soft[i] = uint8(FMath::Clamp(FMath::RoundToInt(Wh.Soft * 255.0), 0, 255));
 	}
+	Snap.WaterLineCm = Cm(S.WaterLine);
+	Snap.WadingCm = Cm(S.Wading);
+	Snap.BowCm = Cm(S.Bow);
+	Snap.Flooded = uint8(FMath::Clamp(FMath::RoundToInt(S.Flooded * 255.0), 0, 255));
 	Snap.Rpm = float(S.Engine.Rpm);
 	Snap.Speed = float(S.Speed);
 	Snap.Controls = Applied;
@@ -408,7 +419,15 @@ void ADITruck::ShowHost(float Alpha)
 		Flat.Add(float(DeadIronLook::FromMm(Snap.TyreFlat[i])));
 		Sag.Add(float(DeadIronLook::FromMm(Snap.TyreSag[i])));
 	}
+	Drawing = &Snap;
 	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, Snap.Speed, W ? W->GetDeltaSeconds() : 0.f, Flat, Sag);
+	Drawing = nullptr;
+}
+
+FTransform ADITruck::DesignFrame() const
+{
+	const DeadIronSim::V3 Com = SimPtr ? SimPtr->Kit().Com : DeadIronSim::V3();
+	return FTransform(FQuat::Identity, DITruckFrame::ToUnreal(-Com)) * GetActorTransform();
 }
 
 void ADITruck::MulticastEvents_Implementation(int32 Events)
@@ -424,6 +443,7 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 {
 	if (!SimPtr) return;
 	SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
+	if (Drawing) ShownWater = {Drawing->WaterLineCm / 100.f, Drawing->WadingCm / 100.f, Drawing->BowCm / 100.f, Drawing->Flooded / 255.f};
 	const DeadIronSim::TruckKit& K = SimPtr->Kit();
 	const int32 NW = FMath::Min(WheelMeshes.Num(), int32(K.Mounts.size()));
 	TArray<V3, TInlineAllocator<12>> Centres;
@@ -460,6 +480,13 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		{
 			D.Slip = (i < Spin.Num() ? Spin[i] : 0.f) * float(Radius) - Speed;
 			D.bContact = Len < MaxLen - 0.005f;
+		}
+		// (In water, and the ground under it: the snapshot being drawn, whole cm.)
+		if (Drawing)
+		{
+			D.WaterDepth = Drawing->WaterCm.IsValidIndex(i) ? Drawing->WaterCm[i] / 100.f : 0.f;
+			D.Sink = Drawing->SinkCm.IsValidIndex(i) ? Drawing->SinkCm[i] / 100.f : 0.f;
+			D.Soft = Drawing->Soft.IsValidIndex(i) ? Drawing->Soft[i] / 255.f : 0.f;
 		}
 		if (!WheelMeshes[i]) continue;
 		const Quat Q = Quat::Mul(Turn, Quat::FromAxisAngle(V3(1, 0, 0), i < SpinAngle.Num() ? -SpinAngle[i] : 0.f));
@@ -534,7 +561,9 @@ void ADITruck::ShowClient(float DeltaSeconds)
 		Flat.Add(FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreFlat[i])), float(DeadIronLook::FromMm(Sb.TyreFlat[i])), A));
 		Sag.Add(FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreSag[i])), float(DeadIronLook::FromMm(Sb.TyreSag[i])), A));
 	}
+	Drawing = &Sb;
 	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), FMath::Lerp(Sa.Speed, Sb.Speed, A), DeltaSeconds, Flat, Sag);
+	Drawing = nullptr;
 }
 
 void ADITruck::Tick(float DeltaSeconds)
@@ -580,6 +609,13 @@ void ADITruck::ShowReadout() const
 		S.bRunning ? TEXT("   running") : S.bCranking ? TEXT("   cranking") : TEXT(""), Want.bHandbrake ? TEXT("   handbrake") : TEXT(""),
 		Want.bFourWD ? TEXT("   4WD") : TEXT(""), Want.bDiffLock ? TEXT("   diff lock") : TEXT(""));
 	GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()), 0.f, FColor::White, Line);
+	// In water: how deep up her, and a warning while her intake is under (her engine is drinking it).
+	if (S.WaterLineCm > 0)
+	{
+		const FString Wet = S.WadingCm > 0 ? FString::Printf(TEXT("WATER AT HER AIR INTAKE: back off, slow down   (water %d cm up her)"), int32(S.WaterLineCm))
+										   : FString::Printf(TEXT("wading: water %d cm up her%s"), int32(S.WaterLineCm), S.BowCm > 10 ? TEXT(", bow wave building: slow down") : TEXT(""));
+		GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()) + 1, 0.f, S.WadingCm > 0 ? FColor::Red : FColor::Cyan, Wet);
+	}
 }
 
 // ---- getting in and out (host) ----

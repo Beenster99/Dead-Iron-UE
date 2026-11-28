@@ -8,6 +8,7 @@
 #include "Misc/Paths.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Water/DIWaterSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDITruck, Log, All);
 
@@ -54,6 +55,9 @@ void UDITruckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	const FString Path = DataDir() / TEXT("_world.json");
 	bWorldLoaded = DeadIronSim::SimWorld::LoadFile(TCHAR_TO_UTF8(*Path), Tuning, &Err);
 	if (!bWorldLoaded) UE_LOG(LogDITruck, Error, TEXT("The truck sim's world numbers did not load from %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	const FString WaterPath = DataDir() / TEXT("_water.json");
+	bWaterLoaded = DeadIronSim::WaterTuning::LoadFile(TCHAR_TO_UTF8(*WaterPath), WaterTune, &Err);
+	if (!bWaterLoaded) UE_LOG(LogDITruck, Warning, TEXT("The water model's numbers did not load from %s (%s): trucks wade as in Dead Iron."), *WaterPath, UTF8_TO_TCHAR(Err.c_str()));
 }
 
 void UDITruckSubsystem::Deinitialize()
@@ -145,6 +149,8 @@ const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 	}
 	// (The kind's tuning and the world's numbers are kept here for as long as her sim is.)
 	K->Sim = MakeUnique<DeadIronSim::TruckSim>(K->Spec, Tuning);
+	// (Her buoyancy, drag, tyres, brakes, electrics and fuel in water: Sim/Vehicle/Wading.h.)
+	if (bWaterLoaded) K->Sim->SetWater(&WaterTune);
 	const DeadIronSim::TruckSim* S = K->Sim.Get();
 	Kinds.Add(Kind, MoveTemp(K));
 	return S;
@@ -262,6 +268,13 @@ void UDITruckSubsystem::StepAll()
 		size_t M;
 		std::vector<DeadIronSim::Obstacle> Others;
 	};
+	// The water (the estate's burns, lochs and sea, floods in; null on dry levels): Water/DIWaterSubsystem.
+	const DeadIronSim::IWater* Water = UDIWaterSubsystem::WaterOf(this);
+	if (Water && !bSaidWater)
+	{
+		bSaidWater = true;
+		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] trucks wade in this level's water (%s)"), bWaterLoaded ? TEXT("Dead Iron UE's model, _water.json") : TEXT("Dead Iron's model"));
+	}
 	for (const std::vector<size_t>& G : DeadIronSim::HitchStepOrder(Members))
 	{
 		TArray<FStepper, TInlineAllocator<2>> Group;
@@ -297,7 +310,7 @@ void UDITruckSubsystem::StepAll()
 			{
 				FStepper& St = Group[g];
 				DeadIronSim::TruckState* S = St.T->SimState();
-				St.T->Sim()->Step(*S, Dt, GroundAround(S->Pos.y), Dig, St.Others.empty() ? nullptr : &St.Others, Boards[g], Winches[g]);
+				St.T->Sim()->Step(*S, Dt, GroundAround(S->Pos.y), Dig, St.Others.empty() ? nullptr : &St.Others, Boards[g], Winches[g], Water);
 			}
 		}
 	}

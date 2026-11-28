@@ -16,10 +16,11 @@
 // its starter, batteries, fuel, oil, cooling and turbocharger, the automatic clutch, the gearbox,
 // range, four-wheel drive, the six-wheeler's bogie, the diff locks, brakes and handbrake, tyres
 // (pressure, flats), mud, grass, the dig map's ruts, her body touching the ground, posts and trees,
-// planks under her wheels (IBoards), and pulls from outside (winch cables, ropes) as forces, with
-// her winch's drag on her engine (Sim/Recovery steps the winch itself). Not yet: tracks, the soft
-// shell (softBody.ts: her body points are the rigid ones), water and wading, trailers' drawbars,
-// transporter decks, drive-up ramps, bridges, a petrol engine's ignition.
+// planks under her wheels (IBoards), pulls from outside (winch cables, ropes) as forces, with her
+// winch's drag on her engine (Sim/Recovery steps the winch itself), and water (IWater: wading,
+// buoyancy, the current, a drowned engine; Wading.h). Not yet: tracks, the soft shell (softBody.ts:
+// her body points are the rigid ones), trailers' drawbars, transporter decks, drive-up ramps,
+// bridges, a petrol engine's ignition.
 //
 // Parts and faults are data (Dead Iron's catalogue): `Gone` lists the slots and places with
 // nothing in them; `Fit` holds the parts in her slots that differ from her own (their wear and
@@ -32,6 +33,8 @@
 
 #include "Driveline.h"
 #include "Ground.h"
+#include "Water/Water.h"
+#include "Wading.h"
 #include "VecMath.h"
 #include "VehicleSpec.h"
 
@@ -68,6 +71,10 @@ struct WheelState
 	// (0 .. Spec.Running.Jack.Most), or below 0 for none there. A wheel may come off once it carries
 	// next to nothing (its Load; Dead Iron wheelFree).
 	double Jack = -1;
+	// (W2) The water at her tyre this step: how deep over its foot (m, 0 dry), and the surface's height
+	// (m; meaningful while WaterDepth > 0). Her brake's drum wetted, 0..1 (Dead Iron UE's model only).
+	double WaterDepth = 0, WaterSurface = 0;
+	double BrakeWet = 0;
 };
 
 struct EngineState
@@ -144,7 +151,13 @@ struct TruckState
 	SystemsState Systems;
 	std::vector<WheelState> Wheels;
 	double Speed = 0; // along her forward, m/s
+	// (W2) Water: how far her engine's air intake (or snorkel's head) is under the water or her bow
+	// wave (m; > 0 she is drinking it), her water line this step (the highest the water stands up her
+	// body, m up her design frame, i.e. above her own ground line; 0 dry), the bow wave she pushes
+	// (m above the surface), and how full her cab is of water (0..1, Dead Iron UE's model only).
 	double Wading = 0;
+	double WaterLine = 0, Bow = 0, Flooded = 0;
+	bool InWater = false;
 
 	// Parts (see the header): the slots and places with nothing in them, and the parts that differ from her own.
 	std::vector<std::string> Gone;
@@ -201,6 +214,18 @@ struct TruckKit
 	double Quarter = 0, Bearing = 0;
 	std::vector<Mount> Mounts;
 	std::vector<V3> BodyPoints, BumperPoints;
+	// (W2) Her body's points for the water (Dead Iron hullOf), each with its share of her buoyancy
+	// wholly under (N) and the slab of height it stands for; her intake and snorkel's head.
+	std::vector<V3> Hull;
+	double HullLift = 0, HullSlab = 0;
+	V3 Intake, Snorkel;
+	bool HasSnorkel = false;
+	// Dead Iron UE's model: the same points over her own slab, each its share of her body's box (m^3)
+	// and of her frontal, side and underside areas (m^2); her starter's and her filler's places.
+	std::vector<V3> HullOwn;
+	double HullOwnSlab = 0, PointVolume = 0, PointFront = 0, PointSide = 0, PointUp = 0, OwnBottom = 0;
+	V3 Electrics, Filler;
+	bool HasFiller = false;
 };
 
 class TruckSim
@@ -218,7 +243,14 @@ public:
 
 	// One small step of `Dt` s (a quarter of the 60 Hz tick). `Others`: other trucks' bodies as circles. `Dig` may be null.
 	// `Boards`: planks lying on the ground, which her wheels stand on (may be null). `Winch`: her winch (may be null).
-	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr, IBoards* Boards = nullptr, IWinch* Winch = nullptr) const;
+	// `Water`: where the water is (may be null: none anywhere).
+	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr, IBoards* Boards = nullptr, IWinch* Winch = nullptr,
+			  const IWater* Water = nullptr) const;
+
+	// Dead Iron UE's water model (Wading.h) for this kind: null (the default) is Dead Iron's own, as
+	// the wading traces check. The tuning must outlive the sim. Works out her own hull's numbers.
+	void SetWater(const WaterTuning* Tuning);
+	const WaterTuning* Water() const { return WT; }
 
 	// Helpers the game and the tests share.
 	// A point of her design frame (x right, y up from the ground, -z forward, origin between the axles) in the world now (Dead Iron designToWorld).
@@ -230,9 +262,16 @@ public:
 	double RestLength(bool Front) const;
 
 private:
+	// The water's part of a step (Wading.cpp): forces on her chassis into Force and Torque (about Pos).
+	void InWater(TruckState& S, double Dt, const IWater& Water, const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel, V3& Force, V3& Torque) const;
+	// Wheel outputs, wet brakes, damp electrics and fuel when there is no water near (they dry).
+	void DryOut(TruckState& S, double Dt) const;
+
 	const VehicleSpec& T;
 	const SimWorld& W;
 	TruckKit K;
+	const WaterTuning* WT = nullptr;
+	const WaterTuning::Kind* WK = nullptr;
 };
 
 double RadPerSec(double Rpm);

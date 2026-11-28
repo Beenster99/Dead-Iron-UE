@@ -12,7 +12,8 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Source/DeadIron/Game/` | Game mode, player controller, first-person character, player state | Foundations |
 | `Source/DeadIron/UI/` | Title menu, pause menu, HUD | Foundations |
 | `Source/DeadIron/World/` | Level actors that aren't one system's own | Foundations |
-| `Source/DeadIron/Sim/Vehicle/` | The truck sim, plain C++ (no Unreal types), ported from Dead Iron's `src/sim` | Truck sim |
+| `Source/DeadIron/Sim/Vehicle/` | The truck sim, plain C++ (no Unreal types), ported from Dead Iron's `src/sim`, wading included (`Wading.h`) | Truck sim |
+| `Source/DeadIron/Sim/Wade/`, `Source/DeadIron/Wade/` | People on foot in water: slowed, pushed by the current, swept off (Docs/VehicleSim.md "Water") | Truck sim |
 | `Source/DeadIron/Vehicle/` | The Unreal side of the truck: the actor that steps the sim and draws it | Truck sim |
 | `Data/Sim/Vehicles/`, `Tools/vehicle_sim/` | The truck sim's tuning as JSON, and the recorder that makes it and the traces from Dead Iron (Docs/VehicleSim.md) | Truck sim |
 | `Source/DeadIron/Sim/Ground/` | The dig map and ruts, plain C++ | Ground |
