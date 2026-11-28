@@ -873,7 +873,7 @@ def starts(feats):
     Ranger stands on the truck bay just outside it, nose along the way out (Docs/Spawn.md: player starts
     in the shed, an actor tagged DITruckBay where the truck stands). The title's camera up over the yard.
 
-    The barn is placed by make_sites.py at (u, v) = (1, -22.5) from the yard's middle, u along the way out
+    The barn (context.farm.dutch_barn_empty: the Dutch barn without its stack of bales) is placed by make_sites.py at (u, v) = (1, -22.5) from the yard's middle, u along the way out
     (features.json start yaw), v to its right, its length along u: 24.7 x 10.7 m, open down both long
     sides, roof 7.7 m up. Inside it, v runs from -27.85 to -17.15 (posts on those lines): two rows of
     four at v -19.5 and -21.5. Its floor is the levelled yard, yard y (the barn's own floor slab sits under it).
