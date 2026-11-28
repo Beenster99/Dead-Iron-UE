@@ -60,7 +60,6 @@
         {"label": "tool chest", "prop": "metal_tool_chest", "at": [-1148, 1700], "yaw": -90},
         {"label": "ladder", "prop": "ladder_sectioned_01", "at": [-1160, 1290], "yaw": -90},
 
-        {"label": "blast cabinet", "prop": "blaster_cabinet", "at": [-955, 1460], "yaw": -90},
         {"label": "engine stand", "prop": "engine_stand", "at": [-700, 1450], "yaw": -60},
         {"label": "drill press", "prop": "old_drill_press", "at": [-1000, 1702], "yaw": 180},
         {"label": "axle stand 1", "prop": "axle_stand", "at": [-790, 1290], "yaw": 10},

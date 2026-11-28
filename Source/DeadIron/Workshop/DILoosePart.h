@@ -9,6 +9,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Workshop/DIWorkMaps.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DILoosePart.generated.h"
 
@@ -33,10 +34,20 @@ public:
 	// Host: into someone's hands, put down, onto a crane's hook (its lifting eye at the hook).
 	void HostHold(APawn* Who);
 	void HostDrop();
+	// Host: put down with its bottom's middle at Where (its rotation the way it faces).
+	void HostPutDown(const FTransform& Where);
 	void HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal);
 	// Host: a coat or blast job's result on it. False (and why) if it won't go on; OutText says what was done.
 	bool HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText);
 	void HostSetFinish(const FDIPartFinish& F);
+	// Where on it the work was done (every machine), and the host laying a sprayer's pass on it.
+	const FDIWorkMaps& WorkMaps() const { return Maps; }
+	FDIWorkMaps& HostWorkMaps() { return Maps; }
+	double WorkShare(DeadIronWorkshop::EAct Act) const { return Maps.Share(PartId, Act); }
+	bool HostWork(const DeadIronWorkshop::Job& J, const TArray<uint16>& Idx, const TArray<uint8>& Amt, FString& OutText);
+	// Host: its work map taken from the truck it came off (Part's pieces of hers), or given back to one.
+	void HostTakeWork(FName FromPart, TArray<FDIWorkChunk>& FromC, TArray<FDIWorkPaint>& FromP);
+	void HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>& ToP);
 
 	FName Kind() const { return PartKind; }
 	FName Part() const { return PartId; }
@@ -64,6 +75,14 @@ private:
 	TObjectPtr<UStaticMesh> MeshAsset;
 	UPROPERTY(ReplicatedUsing = OnRep_Finish)
 	FDIPartFinish PartFinish;
+	UPROPERTY(ReplicatedUsing = OnRep_Work)
+	TArray<FDIWorkChunk> Work;
+	UPROPERTY(ReplicatedUsing = OnRep_Work)
+	TArray<FDIWorkPaint> WorkPaint;
+	FDIWorkMaps Maps;
+	UFUNCTION()
+	void OnRep_Work();
+	void ShowWork();
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<APawn> HeldBy;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)

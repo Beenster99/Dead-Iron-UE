@@ -25,6 +25,7 @@ cooks /Game/Tools. It ends with "[DeadIron] tools PASS: N meshes" or "[DeadIron]
 """
 import json
 import os
+import struct
 import sys
 
 import unreal
@@ -333,6 +334,7 @@ def main(argv):
     frame = measure_frame()
     parent = master()
     done = []
+    worn = {}
     for tool_id in ids:
         rec = tools[tool_id]
         name = asset_name(tool_id)
@@ -352,9 +354,19 @@ def main(argv):
             warn("%s: size %s cm, expected %s cm" % (tool_id, [round(v, 1) for v in size], [round(v, 1) for v in want]))
         log("%s -> %s/%s: %d LODs, %d collision shapes, %.0f x %.0f x %.0f cm" % (tool_id, DEST, name, lods, hulls, size[0], size[1], size[2]))
         done.append(tool_id)
+        worn[tool_id] = (mi.get_path_name(), colour.get_path_name())
     if eal.does_directory_exist(TEMP):
         eal.delete_directory(TEMP)
     eal.save_directory(DEST, only_if_is_dirty=True, recursive=True)
+    # Each tool its own material and colour map (in 0.2.0 only the last one imported, the spray gun, drew).
+    for k in (0, 1):
+        seen = {}
+        for tool_id, w in worn.items():
+            if w[k] in seen:
+                unreal.log_error("[DeadIron] tools FAILED: %s and %s share %s" % (seen[w[k]], tool_id, w[k]))
+                if tool_id in done:
+                    done.remove(tool_id)
+            seen[w[k]] = tool_id
     missing = [t for t in ids if t not in done]
     if missing:
         unreal.log_error("[DeadIron] tools FAILED: not imported: %s" % ", ".join(missing))

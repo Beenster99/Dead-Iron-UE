@@ -2,8 +2,10 @@
 // Sim/Workshop's Coverage): the part's paintable surface sampled, the fan's coats laid in the cubes
 // round it as you work it, and the coat drawn going on as an overlay (M_SprayCoat, from
 // Tools/ue_build_workshop.py) on the part's own mesh, in its own frame, so it follows a loose part
-// that moves. When it's done the score (Quality, Runs) goes to the host as the job's result; the
-// host's finish is then what every machine draws, and the overlay comes off.
+// that moves. As it goes, how far each of the part's points has got goes to the host (TakeWork), which
+// keeps it on the part's work map for everyone (DIWorkMaps); when it's done the score (Quality, Runs)
+// goes too, as the job's result. The host's finish and map are then what every machine draws, and the
+// overlay comes off.
 //
 // Works on her parts on the truck (her shell too) and on loose ones. Not a UObject: owned by the
 // hands (UDIWorkshopHands), which keep it alive.
@@ -55,6 +57,9 @@ public:
 	DeadIronWorkshop::EPace Pace() const { return Cov.Pace; }
 	// The job as sent to the host: its score in.
 	DeadIronWorkshop::Job Result() const;
+	// The part's work map points (FDIWorkMaps::Blank's numbering) it has laid further since last asked,
+	// and how far (0 .. 255), at most Max of them: what goes to the host so the work stays.
+	bool TakeWork(TArray<uint16>& OutIdx, TArray<uint8>& OutAmt, int32 Max = 1024);
 
 	static UMaterialInterface* CoatMaterial();
 
@@ -68,6 +73,8 @@ private:
 	FVector HitAt = FVector::ZeroVector;
 	double Wet = 1.0;
 	double SinceUpload = 0;
+	std::vector<uint8_t> Sent;
+	int32 MapCount = 0;
 	TWeakObjectPtr<UStaticMeshComponent> Shown;
 	TWeakObjectPtr<UWorld> InWorld;
 	TArray<TWeakObjectPtr<const AActor>> Ignored;

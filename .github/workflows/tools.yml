@@ -13,3 +13,7 @@ jobs:
       - run: python3 -m pip install --quiet pillow numpy
       - name: Check the tool textures
         run: python3 Tools/tools/check_tool_textures.py
+      - name: Lint the tool scripts (undefined names, missing imports)
+        run: |
+          python3 -m pip install --quiet pyflakes
+          python3 -m pyflakes Tools/tools/ue_import_tools.py Tools/tools/check_tool_textures.py

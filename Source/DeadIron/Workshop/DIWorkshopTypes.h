@@ -102,3 +102,27 @@ struct FDIJackAt
 	UPROPERTY() int8 Wheel = -1;
 	UPROPERTY() float Lift = 0.f;
 };
+
+// One piece of a part's work map (Sim/Workshop/WorkMap: where it was blasted, primed and painted):
+// WorkMap::ChunkPoints points from Chunk * ChunkPoints, three bytes each (bare, primer, paint). Only
+// pieces with something done on them are sent.
+USTRUCT()
+struct FDIWorkChunk
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Part;   // her place's id or "shell" (a loose part: its own id)
+	UPROPERTY() int16 Chunk = 0;
+	UPROPERTY() TArray<uint8> Bytes;
+};
+
+// The colour and finish of the painted areas on a part's work map (the one sprayed last).
+USTRUCT()
+struct FDIWorkPaint
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Part;
+	UPROPERTY() int8 Colour = -1;
+	UPROPERTY() FName Finish;
+};

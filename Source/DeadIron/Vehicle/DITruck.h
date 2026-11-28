@@ -34,6 +34,7 @@
 #include "DITruck.generated.h"
 
 class UCameraComponent;
+class UPrimitiveComponent;
 namespace DeadIronSim
 {
 struct CabSeat;
@@ -120,6 +121,11 @@ struct FDIDrawnWheel
 	float WaterDepth = 0.f;                // m of water over the tyre's foot (0 dry)
 	float Sink = 0.f;                      // m the tyre is down in the ground
 	float Soft = 0.f;                      // the ground's softness under it, 0 hard .. 1 bog
+	// For the flung mud (Docs/Mud.md):
+	FVector Hub = FVector::ZeroVector;     // the wheel's centre, Unreal cm
+	float Spin = 0.f;                      // rad/s, + rolling forward
+	float Radius = 0.f;                    // m
+	float Width = 0.f;                     // m
 };
 
 UCLASS()
@@ -165,6 +171,8 @@ public:
 	// spin times radius less her speed, contact a spring not at full stretch).
 	void DrawnWheels(TArray<FDIDrawnWheel>& Out) const { Out = Drawn; }
 	const TArray<FDIDrawnWheel>& Wheels() const { return Drawn; }
+	// Whether a mesh of hers is one of her wheels (the flung mud's shape of her leaves them out).
+	bool IsWheelMesh(const UPrimitiveComponent* C) const;
 
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
