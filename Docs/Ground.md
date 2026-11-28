@@ -203,16 +203,10 @@ Its picture fades out between 0.42 and 0.48 of its 128 m span from its middle (`
 
 ### Thrown mud
 
-`Sim/Ground/MudThrow.h` (`FMudThrow`) is Dead Iron's PC clods (`view/mudClods.ts`): a wheel slipping
-faster than 0.4 m/s on ground softer than 0.1 throws (slip, at most 6) x (softness - 0.1) x 70 clods a
-second back along its tread, mostly fine specks (2 to 11 cm, the square of a random number), each
-falling under gravity with air drag until it meets the ground; a pool of 900. Drawing only, thrown by
-every machine from what it draws of each wheel, never replicated. 900 clods cost 0.01 ms a frame.
-Dead Iron's splats are left out: a blot lying on the ground would be a second surface on the
-ground's plane (z-fighting); the ruts' shading stands for them.
-
-The Unreal side is one actor per drawing machine with one instanced mesh of clods (one draw call),
-fed each frame from the trucks' drawn wheels (`ADITruck`'s wheels as drawn: foot, forward, slip).
+Moved to its own area: the mud a wheel picks up and flings, and the mud it leaves on the trucks, are
+`Docs/Mud.md` (`Sim/Mud`, `Mud/`). Dead Iron's ground splats are still left out: a blot lying on the
+ground would be a second surface on the ground's plane (z-fighting); the ruts' shading stands for them.
+`M_MudClod` (made here) is the flung mud's fallback material until `Tools/ue_build_mud.py` has run.
 
 ### The look check
 
@@ -231,7 +225,7 @@ i.e. whether the terrain's material really drops out of the patch's way. Picture
 | Dig map, host, 8 trucks | 0.2 ms CPU a tick (measured 0.19 in SimTest) |
 | Texture uploads | under 0.2 ms CPU, under 64 KB a frame |
 | Patch draw (base pass + VSM + Lumen) | under 1.5 ms GPU |
-| Niagara mud | under 0.5 ms GPU |
+| Flung mud (Docs/Mud.md) | under 0.5 ms GPU |
 | Net | a few KB/s a busy truck; a joiner's map under 1 MB |
 
 ## 5. Order of work

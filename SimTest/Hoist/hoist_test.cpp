@@ -1,0 +1,319 @@
+// The shed's overhead hoist: the trolley runs between its end stops, the hook between its limits, the
+// limiter refuses to lift over 10 t, the hook swings when the trolley stops and settles; a Ranger under
+// it lifted by her front bumper (her front comes up, her back wheels stay down) and whole on a four-leg
+// sling (all four wheels off the ground, level), let down again; a Drover too heavy to lift whole.
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "simtest.h"
+#include "Hoist/Hoist.h"
+#include "Vehicle/Truck.h"
+#include "Vehicle/VehicleSpec.h"
+
+using namespace DeadIronSim;
+namespace H = DeadIronHoist;
+
+namespace
+{
+struct FlatGround : ITerrain
+{
+	double Height(double, double) const override { return 0; }
+	double Softness(double, double) const override { return 0; }
+	int Surface(double, double) const override { return SurfaceGravel; }
+};
+
+struct Kind
+{
+	VehicleSpec Spec;
+	std::unique_ptr<TruckSim> Sim;
+};
+
+bool LoadKind(const char* Id, const SimWorld& W, Kind& K)
+{
+	std::string Err;
+	if (!VehicleSpec::LoadFile(std::string("Data/Sim/Vehicles/") + Id + ".json", K.Spec, &Err))
+	{
+		std::printf("  %s: %s\n", Id, Err.c_str());
+		return false;
+	}
+	K.Sim = std::make_unique<TruckSim>(K.Spec, W);
+	return true;
+}
+
+bool Finite(const TruckState& S) { return std::isfinite(S.Pos.x) && std::isfinite(S.Pos.y) && std::isfinite(S.Pos.z) && std::isfinite(S.Rot.w); }
+std::string Num(double V, int Places = 2)
+{
+	char B[64];
+	std::snprintf(B, sizeof(B), "%.*f", Places, V);
+	return B;
+}
+
+// The shed: the runway along world x at RailY above the floor, crossing her at RailZ; the hoist's frame
+// starts at RailX0. As the game does it: one 60 Hz tick moves the hoist, then four small truck steps,
+// each with the rig's pulls worked out from where she is.
+struct Shed
+{
+	FlatGround Ground;
+	H::Spec Sp;
+	H::State St;
+	double RailX0 = -4.5, RailY = 5.35, RailZ = 0;
+	const Kind* K = nullptr;
+	TruckState* S = nullptr;
+	H::Rig Rig;
+	double Tension = 0;
+
+	V3 ToWorld(const V3& L) const { return V3(RailX0 + L.x, RailY + L.y, RailZ + L.z); }
+	V3 Hook() const { return ToWorld(H::HookLocal(Sp, St)); }
+
+	void Tick(const H::Input& In)
+	{
+		const double Dt = 1.0 / 60;
+		St.LoadN = Tension;
+		H::Step(Sp, St, In, Dt, Rig.Kind == H::ERig::None);
+		if (!S) return;
+		double Most = 0;
+		for (int k = 0; k < 4; k++)
+		{
+			S->Pulls.clear();
+			if (Rig.Kind != H::ERig::None) Most = std::fmax(Most, H::RigForces(Sp, *K->Sim, *S, Rig, Hook(), H::HookVelLocal(St), S->Pulls));
+			K->Sim->Step(*S, Dt / 4, Ground);
+		}
+		Tension = Rig.Kind != H::ERig::None ? Most : 0;
+	}
+	void Run(const H::Input& In, double Seconds)
+	{
+		for (int i = 0; i < int(Seconds * 60); i++) Tick(In);
+	}
+	// The hook's bowl brought to a height (m) by the buttons, as a player would.
+	void HookTo(double Y)
+	{
+		for (int i = 0; i < 60 * 60; i++)
+		{
+			const double Off = Hook().y - Y;
+			if (std::fabs(Off) < 0.01) break;
+			H::Input In;
+			In.Lift = Off > 0 ? -1 : 1;
+			if (std::fabs(Off) < 0.05) In.Lift = 0;   // coast the last bit
+			Tick(In);
+			if (In.Lift == 0) break;
+		}
+	}
+	void TrolleyTo(double X)
+	{
+		for (int i = 0; i < 60 * 60; i++)
+		{
+			const double Off = (RailX0 + St.X) - X;
+			if (std::fabs(Off) < 0.03 && std::fabs(St.Vx) < 0.02) break;
+			H::Input In;
+			In.Travel = std::fabs(Off) < 0.12 ? 0 : (Off > 0 ? -1 : 1);
+			Tick(In);
+		}
+	}
+	double WheelLoad(bool Front) const
+	{
+		double L = 0;
+		const auto& M = K->Sim->Kit().Mounts;
+		for (size_t i = 0; i < S->Wheels.size() && i < M.size(); i++)
+			if (M[i].Front == Front) L += S->Wheels[i].Load;
+		return L;
+	}
+	double Pitch() const
+	{
+		const V3 F = V3(0, 0, -1).Rotated(S->Rot);
+		return std::asin(std::fmax(-1.0, std::fmin(1.0, F.y)));
+	}
+	double Roll() const
+	{
+		const V3 R = V3(1, 0, 0).Rotated(S->Rot);
+		return std::asin(std::fmax(-1.0, std::fmin(1.0, R.y)));
+	}
+};
+} // namespace
+
+int main()
+{
+	SIMTEST_SECTION("The trolley and the chain");
+	{
+		Shed Y;
+		Y.St.X = 4.0;
+		Y.St.Chain = 2.0;
+		H::Input Right;
+		Right.Travel = 1;
+		Y.Tick(Right);
+		SIMTEST_CHECK(Y.St.Vx > 0 && Y.St.Vx < Y.Sp.TravelSpeed * 0.1, "the trolley soft-starts");
+		Y.Run(Right, 2.0);
+		SIMTEST_NEAR(Y.St.Vx, Y.Sp.TravelSpeed, 1e-6, "and runs at its travel speed");
+		Y.Run(Right, 40.0);
+		SIMTEST_NEAR(Y.St.X, Y.Sp.RailMax, 1e-9, "it stops at the east end stop");
+		SIMTEST_CHECK(Y.St.AtEnd && Y.St.Vx == 0, "and says so");
+		H::Input Left;
+		Left.Travel = -1;
+		Y.Run(Left, 60.0);
+		SIMTEST_NEAR(Y.St.X, Y.Sp.RailMin, 1e-9, "and at the west end stop");
+
+		H::Input Up;
+		Up.Lift = 1;
+		const double Was = Y.St.Chain;
+		Y.Run(Up, 1.0);
+		SIMTEST_CHECK(Y.St.Chain < Was, "the up button winds chain in");
+		Y.Run(Up, 60.0);
+		SIMTEST_NEAR(Y.St.Chain, Y.Sp.ChainMin, 1e-9, "the hook stops at its top limit");
+		SIMTEST_CHECK(Y.St.AtTop, "and says so");
+		H::Input Down;
+		Down.Lift = -1;
+		Y.Run(Down, 60.0);
+		SIMTEST_NEAR(Y.St.Chain, Y.Sp.ChainMax, 1e-9, "and at its bottom limit");
+		const double Bowl = Y.Hook().y;
+		SIMTEST_CHECK(Bowl > 0.05 && Bowl < 0.4, ("at the bottom the hook is near the floor (" + Num(Bowl) + " m)").c_str());
+		Y.St.Chain = Y.Sp.ChainMin;
+		Y.St.Swing = 0;
+		SIMTEST_CHECK(Y.Hook().y > 4.0, ("at the top the hook clears 4 m (" + Num(Y.Hook().y) + " m)").c_str());
+
+		SIMTEST_SECTION("The limiter");
+		Y.St.Chain = 2.0;
+		Y.St.Vc = 0;
+		Y.St.LoadN = 9.0 * 1000 * 9.81;
+		H::Step(Y.Sp, Y.St, Up, 0.5);
+		SIMTEST_CHECK(!Y.St.Overloaded && Y.St.Vc < 0, "9 t: it lifts");
+		Y.St.LoadN = 12.0 * 1000 * 9.81;
+		H::Step(Y.Sp, Y.St, Up, 1.0);
+		SIMTEST_CHECK(Y.St.Overloaded && Y.St.Vc == 0, "12 t: it won't lift");
+		H::Step(Y.Sp, Y.St, Down, 0.5);
+		SIMTEST_CHECK(!Y.St.Overloaded && Y.St.Vc > 0, "but it will let down");
+		SIMTEST_CHECK(!H::TearsOff(Y.Sp, 20.0 * 1000 * 9.81) && H::TearsOff(Y.Sp, 30.0 * 1000 * 9.81), "a rig comes away only pulled past 25 t");
+
+		SIMTEST_SECTION("The hook swings when the trolley stops, and settles");
+		Shed Z;
+		Z.St.X = 1.0;
+		Z.St.Chain = 3.0;
+		Z.Run(Right, 4.0);
+		Z.Run(H::Input(), 0.6);
+		const double Kick = std::fabs(Z.St.Swing);
+		SIMTEST_CHECK(Kick > 0.01, ("it swings on (" + Num(Kick * 57.3, 1) + " deg)").c_str());
+		SIMTEST_CHECK(Z.St.Swing > 0, "the way it was going");
+		Z.Run(H::Input(), 20.0);
+		SIMTEST_CHECK(std::fabs(Z.St.Swing) < 0.002, "and hangs still again");
+	}
+
+	std::string Err;
+	SimWorld W;
+	SIMTEST_CHECK(SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", W, &Err), "the world's numbers load");
+	Kind Ranger, Drover;
+	SIMTEST_CHECK(LoadKind("ranger", W, Ranger) && LoadKind("drover", W, Drover), "the Ranger and the Drover load");
+	if (!Ranger.Sim || !Drover.Sim) return SimTest::Finish("hoist_test");
+
+	SIMTEST_SECTION("A Ranger lifted by her front bumper");
+	{
+		Shed Y;
+		Y.K = &Ranger;
+		TruckState S = Ranger.Sim->NewTruck("ranger", 0, 0, 0, Y.Ground);
+		Y.S = &S;
+		Y.Run(H::Input(), 2.0);
+		const V3 Bumper = Ranger.Sim->DesignToWorld(S, V3(0, Ranger.Spec.Body.RubY, std::fmin(Ranger.Spec.Body.RubEnds0, Ranger.Spec.Body.RubEnds1)));
+		Y.RailZ = Bumper.z;
+		Y.St.Chain = 1.0;
+		Y.TrolleyTo(Bumper.x);
+		Y.HookTo(Bumper.y + 0.15);
+		const double Weight = Ranger.Spec.Mass * 9.81;
+		const double FrontWas = Y.WheelLoad(true);
+		SIMTEST_CHECK(FrontWas > 0.3 * Weight, "she stands on her front wheels");
+		SIMTEST_CHECK(H::RigNear(*Ranger.Sim, S, Y.Hook()) == H::ERig::Front, "the hook at her front bumper takes the bridle there");
+		Y.Rig = H::MakeRig(*Ranger.Sim, S, H::ERig::Front, Y.Hook());
+		SIMTEST_CHECK(Y.Rig.Points.size() == 2 && Y.Rig.Legs.size() == 2 && Y.Rig.Legs[0] > 0.1 && Y.Rig.Legs[0] < 0.9, ("two legs, " + Num(Y.Rig.Legs[0]) + " m each").c_str());
+		H::Input Up;
+		Up.Lift = 1;
+		Y.Run(Up, 1.0);
+		SIMTEST_CHECK(Y.Tension < 0.05 * Weight || Y.WheelLoad(true) > 0.2 * Weight, "the slack comes out first");
+		double PeakSpeed = 0;
+		for (int i = 0; i < 60 * 9; i++)
+		{
+			Y.Tick(Up);
+			PeakSpeed = std::fmax(PeakSpeed, S.Vel.Length());
+		}
+		Y.Run(H::Input(), 3.0);
+		const V3 Now = Ranger.Sim->DesignToWorld(S, V3(0, Ranger.Spec.Body.RubY, std::fmin(Ranger.Spec.Body.RubEnds0, Ranger.Spec.Body.RubEnds1)));
+		SIMTEST_CHECK(Finite(S), "she stays in one piece");
+		SIMTEST_CHECK(Now.y - Bumper.y > 0.5, ("her front comes up (" + Num(Now.y - Bumper.y) + " m)").c_str());
+		SIMTEST_CHECK(Y.WheelLoad(true) < 0.01 * Weight, ("her front wheels are off the ground (" + Num(Y.WheelLoad(true)) + " N)").c_str());
+		SIMTEST_CHECK(Y.WheelLoad(false) > 0.3 * Weight, "her back wheels carry the rest");
+		SIMTEST_CHECK(Y.Tension > 0.25 * Weight && Y.Tension < 0.8 * Weight, ("the hook carries part of her (" + Num(Y.Tension / Weight) + " of her weight)").c_str());
+		SIMTEST_CHECK(S.Vel.Length() < 0.03, ("held, she hangs still (" + Num(S.Vel.Length(), 3) + " m/s)").c_str());
+		SIMTEST_CHECK(PeakSpeed < 0.6, ("lifted steadily, no jerk (" + Num(PeakSpeed) + " m/s at most)").c_str());
+		SIMTEST_CHECK(std::fabs(Y.Pitch()) > 0.08, ("she tips nose up (" + Num(Y.Pitch() * 57.3, 1) + " deg)").c_str());
+		SIMTEST_CHECK(std::fabs(Y.Roll()) < 0.03, "and doesn't roll");
+
+		H::Input Down;
+		Down.Lift = -1;
+		Y.Run(Down, 12.0);
+		Y.Run(H::Input(), 2.0);
+		SIMTEST_CHECK(Y.WheelLoad(true) > 0.3 * Weight, "let down, she stands on her front wheels again");
+		SIMTEST_CHECK(Y.Tension < 1.0, "and the legs hang slack");
+	}
+
+	SIMTEST_SECTION("A Ranger lifted whole on a four-leg sling");
+	{
+		Shed Y;
+		Y.K = &Ranger;
+		TruckState S = Ranger.Sim->NewTruck("ranger", 0, 0, 0, Y.Ground);
+		Y.S = &S;
+		Y.Run(H::Input(), 2.0);
+		Y.RailZ = S.Pos.z;
+		Y.St.Chain = 0.6;
+		Y.TrolleyTo(S.Pos.x);
+		Y.HookTo(Ranger.Spec.Body.Points.empty() ? 3.0 : 2.95);
+		const double Weight = Ranger.Spec.Mass * 9.81;
+		SIMTEST_CHECK(H::RigNear(*Ranger.Sim, S, Y.Hook()) == H::ERig::Whole, ("the hook over her middle, above her roof, takes the sling (" + Num(Y.Hook().y) + " m up)").c_str());
+		Y.Rig = H::MakeRig(*Ranger.Sim, S, H::ERig::Whole, Y.Hook());
+		SIMTEST_CHECK(Y.Rig.Points.size() == 4, "four legs");
+		const double Was = S.Pos.y;
+		H::Input Up;
+		Up.Lift = 1;
+		Y.Run(Up, 30.0);
+		Y.Run(H::Input(), 8.0);
+		SIMTEST_CHECK(Finite(S), "she stays in one piece");
+		SIMTEST_CHECK(Y.St.AtTop || Y.St.Chain <= Y.Sp.ChainMin + 1e-6, "the hook goes to its top limit");
+		SIMTEST_CHECK(Y.WheelLoad(true) + Y.WheelLoad(false) < 0.01 * Weight, ("all four wheels are off the ground (" + Num(Y.WheelLoad(true) + Y.WheelLoad(false)) + " N)").c_str());
+		SIMTEST_CHECK(S.Pos.y - Was > 0.15, ("she's up (" + Num(S.Pos.y - Was) + " m)").c_str());
+		SIMTEST_NEAR(Y.Tension / Weight, 1.0, 0.1, "the hook carries all of her");
+		SIMTEST_CHECK(!Y.St.Overloaded, "inside the hoist's 10 t");
+		SIMTEST_CHECK(std::fabs(Y.Pitch()) < 0.12 && std::fabs(Y.Roll()) < 0.03, ("she hangs near level (" + Num(Y.Pitch() * 57.3, 1) + " deg pitch)").c_str());
+		SIMTEST_CHECK(S.Vel.Length() < 0.03, ("and still (" + Num(S.Vel.Length(), 3) + " m/s, " + Num(S.AngVel.Length(), 3) + " rad/s)").c_str());
+		H::Input Down;
+		Down.Lift = -1;
+		Y.Run(Down, 40.0);
+		Y.Run(H::Input(), 2.0);
+		SIMTEST_CHECK(Y.WheelLoad(true) + Y.WheelLoad(false) > 0.9 * Weight, "let down, she stands on her wheels");
+	}
+
+	SIMTEST_SECTION("A Drover is too heavy to lift whole");
+	{
+		Shed Y;
+		Y.K = &Drover;
+		TruckState S = Drover.Sim->NewTruck("drover", 0, 0, 0, Y.Ground);
+		Y.S = &S;
+		Y.Run(H::Input(), 2.0);
+		Y.RailZ = S.Pos.z;
+		Y.St.Chain = 0.6;
+		Y.TrolleyTo(S.Pos.x);
+		Y.HookTo(3.45);
+		SIMTEST_CHECK(H::RigNear(*Drover.Sim, S, Y.Hook()) == H::ERig::Whole, "the sling goes on");
+		Y.Rig = H::MakeRig(*Drover.Sim, S, H::ERig::Whole, Y.Hook());
+		const double Weight = Drover.Spec.Mass * 9.81;
+		H::Input Up;
+		Up.Lift = 1;
+		bool Tripped = false;
+		for (int i = 0; i < 60 * 20; i++)
+		{
+			Y.Tick(Up);
+			Tripped = Tripped || Y.St.Overloaded;
+		}
+		SIMTEST_CHECK(Tripped, "the limiter trips");
+		SIMTEST_CHECK(Y.WheelLoad(true) + Y.WheelLoad(false) > 0.1 * Weight, "she stays on her wheels");
+		SIMTEST_CHECK(Y.Tension < Y.Sp.Overload * Y.Sp.RatingKg * 9.81 * 1.15, "the hook never carries much over its limit");
+		SIMTEST_CHECK(Finite(S), "she stays in one piece");
+	}
+	return SimTest::Finish("hoist_test");
+}

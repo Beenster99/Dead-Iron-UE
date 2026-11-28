@@ -2,7 +2,9 @@
 // every ADICharacter by UDIWorkshopSubsystem). The owner's machine looks where they look, says what
 // they're at and what's in the way (on screen, from the rules every machine has), and asks the host;
 // the host checks they're near enough and does it (UDITeardownComponent, ADILoosePart, ADIEngineCrane).
-// A spray or blast job runs on the owner's machine (FDISprayJob) and only its score goes to the host.
+// A spray or blast job runs on the owner's machine (FDISprayJob); how far it has got at each of the
+// part's points goes to the host a few times a second (ServerWork), which keeps it on the part's work
+// map for everyone (DIWorkMaps), and finishes the part as a whole when nine tenths of it is done.
 //
 // Keys (read straight from the player's keys, alongside the on-foot mapping). Which tool is in hand
 // is the player's kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack):
@@ -11,9 +13,10 @@
 //   Right mouse (hold)  the other way: turn a bolt in, let a jack down
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
-//   G                   put down what you carry
+//   G                   put down what you carry, where the square on the floor shows
 //   Z / X               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
-//   Mouse wheel         the crane's chain up or down, while you push it
+//   Mouse wheel         carrying: where it goes down further off or nearer; the crane's chain up
+//                       or down, while you push it
 #pragma once
 
 #include "CoreMinimal.h"
@@ -48,8 +51,17 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	EDIWorkTool Tool() const { return InHand; }
+	// For the rooms (Rooms/DIRoomsSubsystem): the jet going (0 nothing, 1 spraying, 2 blasting) and its
+	// colour, everyone's; the job on the owner's machine and where they're looking (false elsewhere).
+	uint8 FiringNow() const { return Firing; }
+	FColor JetColourNow() const { return JetColour; }
+	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
+	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
 	ADIEngineCrane* Pushing() const { return Crane; }
+	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
+	// let go of it without dropping it. Returns it, or null if nothing was carried.
+	ADILoosePart* HostHandOver();
 
 	// How far a hand or tool reaches (cm), and how near the host wants you to what you work (cm).
 	static constexpr float Reach = 220.f;
@@ -57,7 +69,15 @@ public:
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
 
+	// The spray or blast job in this player's hands now (their own machine), or null.
+	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
+	// Host: a job's result onto a part's finish as a whole (one of her parts, or a loose one): from the
+	// sprayer's "that'll do", or the part's work map filling up. Given once for the same job until other
+	// work is laid on it. False (OutText: why) if it won't go on.
+	static bool HostFinishJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, DeadIronWorkshop::Job& J, FString& OutText);
+
 private:
+	friend class ADIRecceTest;   // (Severity/DIRecceTest: the guest's hands, as its keys would)
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 
@@ -73,6 +93,9 @@ private:
 	uint8 Firing = 0;
 	UFUNCTION()
 	void OnRep_Firing();
+	// The jet's colour (the paint's, primer grey, the grit's), so everyone draws it right.
+	UPROPERTY(Replicated)
+	FColor JetColour = FColor(200, 180, 140);
 
 	// ---- the owner's machine ----
 	struct FAim
@@ -120,6 +143,17 @@ private:
 	FBoltLight Aimed;   // (Bolt -1: none)
 	void FindBoltLights(float Dt);
 	void DrawBoltLights(UCanvas* Canvas);
+	// Carrying a part, as Torque Shed (walker.gd carry_reach): where it goes down is shown as a square
+	// on the floor, arm's length plus CarryReach ahead (or where you look down at, near you), short of
+	// a wall; the mouse wheel (D-pad right / left) puts it further off or nearer. Orange: it'll go
+	// there; red: something's in the way (it's then put down in front of you).
+	float CarryReach = 0.f;
+	TWeakObjectPtr<ADILoosePart> CarryFor;
+	bool bCarryShown = false, bCarryOk = false;
+	FTransform CarryAt;           // where its bottom's middle goes, facing the way it's carried
+	FVector2D CarryHalf = FVector2D(30.0, 15.0);
+	void FindCarryDrop();
+	void DrawCarry(UCanvas* Canvas) const;
 	// Jack pumping asked for (sent on a change).
 	float PumpSent = 0.f;
 	// The spray job and what it's on.
@@ -130,6 +164,9 @@ private:
 	int32 Colour = 0, FinishIdx = 0, CoatIdx = -1;
 	DeadIronWorkshop::Job WantJob() const;
 	void SendJob();
+	// What the job has laid since last sent, to the host (a few times a second, and when it stops).
+	float WorkWait = 0.f;
+	void SendWork(bool bAll);
 	// What's on screen.
 	FString Prompt, Said;
 	double SaidUntil = 0;
@@ -154,6 +191,9 @@ private:
 	void ServerPickUp(ADILoosePart* L);
 	UFUNCTION(Server, Reliable)
 	void ServerDrop();
+	// Put down where the square shows: its bottom's middle at At, turned Yaw.
+	UFUNCTION(Server, Reliable)
+	void ServerPutDown(FVector_NetQuantize10 At, float Yaw);
 	UFUNCTION(Server, Reliable)
 	void ServerFit(UDITeardownComponent* T);
 	UFUNCTION(Server, Reliable)
@@ -179,7 +219,18 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerApplyJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, uint8 Act, int32 InColour, FName InFinish, float Quality, float Runs);
 	UFUNCTION(Server, Reliable)
+	void ServerWork(UDITeardownComponent* T, FName Part, ADILoosePart* L, uint8 Act, int32 InColour, FName InFinish, float Quality, float Runs,
+		const TArray<uint16>& Idx, const TArray<uint8>& Amt);
+	UFUNCTION(Server, Reliable)
 	void ServerSetFiring(uint8 F);
+	UFUNCTION(Server, Reliable)
+	void ServerSetJetColour(FColor C);
+	// The blast and paint rooms' hooks (Rooms/DIRoomsSubsystem): hang what you carry, turn a hung part.
+	UFUNCTION(Server, Reliable)
+	void ServerHang(int32 Room, int32 Hook);
+	UFUNCTION(Server, Reliable)
+	void ServerTurnHung(ADILoosePart* L, int32 By);
+	bool UseHooks(bool bUse);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 

@@ -3,10 +3,10 @@ id: recovery-jobs
 title: The recovery jobs
 section: Recovery
 order: 20
-keywords: jobs, job, task, mission, bogged, over the edge, dead on the hill, proving ground, rescue, list
+keywords: jobs, job, task, mission, bogged, over the edge, dead on the hill, rescue, list
 covers: Docs/Recovery.md
 ---
-Three trucks need getting back. The jobs are listed at the top left of the screen and ticked when done. Each job's truck stands with her handbrake on, out of gear and her engine off.
+Three trucks need getting back. On the estate each is a card on the shed's noticeboard: take it there and it pays when she is recovered ([[contracts]]). On the proving ground the jobs are listed at the top left of the screen and ticked when done. Each job's truck stands with her handbrake on, out of gear and her engine off.
 
 | Job | Where | Done when |
 |---|---|---|
@@ -16,4 +16,4 @@ Three trucks need getting back. The jobs are listed at the top left of the scree
 
 ![job-bogged] The bogged truck, nose away from the track.
 
-The same three jobs are also laid out on the **proving ground**, a 400 m test field. Tools: [[winch]], [[recovery-kit]]. The ground: [[ground]].
+Tools: [[winch]], [[recovery-kit]]. The ground: [[ground]].

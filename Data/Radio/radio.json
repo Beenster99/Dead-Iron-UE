@@ -1,0 +1,11 @@
+{
+  "_note": "The CB radio (Source/DeadIron/Sim/Radio, Docs/Director.md \"On the CB\"), after Dead Iron's CONFIG.rumours (skew, spread, far, depth). Degrees from north, clockwise; sim metres; seconds of play. A call-in is a wedge from the yard spread degrees each side and depth (a fraction of the distance) deep, the caller's words skew degrees and far (a fraction) off. Each call back narrows them by narrow, down to minSpread and minDepth, at most mostCallBacks times, each taking payCut of the pay, callBackWait seconds of play apart. A bearing taken from a cab's set is bearingSpread each side, skewed up to bearingSkew, reaching bearingReach; a new one must be bearingApart from the last. A caller names what they can see within landmarkReach. A set within fromYardNear of the yard hears from the yard; set and cab reach: a player within setReach cm of the shed's set, or in any seat.",
+  "radio": {
+    "skew": 12, "spread": 20, "far": 0.15, "depth": 0.35,
+    "narrow": 0.6, "minSpread": 4, "minDepth": 0.06, "mostCallBacks": 3, "payCut": 0.1, "callBackWait": 20,
+    "bearingSpread": 8, "bearingSkew": 5, "bearingReach": 5000, "bearingApart": 250,
+    "landmarkReach": 900, "fromYardNear": 300
+  },
+  "set": { "reach": 260, "fromBoard": [0, 140, -20] },
+  "map": { "pixels": 1024, "contour": 10 }
+}

@@ -30,3 +30,6 @@ node_modules
 Data/Tools/Previews/
 Data/Tools/Labels/
 Data/Crane/Previews/
+
+# Work lights: previews are remade by Tools/lights/blender_work_lights.py
+Data/Lights/Previews/

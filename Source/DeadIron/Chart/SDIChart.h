@@ -1,0 +1,78 @@
+// The paper map and the CB, on screen (Docs/Director.md "The paper map and compass"). Opened by the Map
+// key through UDIRadioHands. The game carries on behind it.
+//
+// Left: the estate's printed sheet (UDIDirectorSubsystem::SheetTexture, Sim/Chart), with the kilometre
+// grid, the yard and the named places, and pencilled on it: every CB wedge (each call back's narrower
+// one darker), every bearing taken from a cab, the places of the board's cards and of found trucks, the
+// team's pencil marks, and a red arrow where you are and which way you face. Wheel zooms, drag moves the
+// sheet, a click pencils a cross (or rubs one out) for the whole team.
+// Right: the compass (the way you face, in degrees), the CB (whether you're at a set) and the director's
+// live jobs: a CB call's words, Call back (another clue, a little less pay), Take a bearing (from a cab
+// away from the yard), Take it (answer and take the job); a board card's or chance job's place.
+// Keyboard and pad: Up/Down move between buttons, Enter or A presses, M, B or Esc closes.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Widgets/SCompoundWidget.h"
+#include "Widgets/SLeafWidget.h"
+
+class UDIRadioHands;
+class SVerticalBox;
+class STextBlock;
+
+// The sheet with everything pencilled on it.
+class SDIChartView : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDIChartView) {}
+	SLATE_ARGUMENT(TWeakObjectPtr<UDIRadioHands>, Hands)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(760.0, 760.0); }
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect, FSlateWindowElementList& OutDrawElements,
+		int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+
+	// Centre the view on a place (sim metres), at a zoom (1: the whole estate).
+	void LookAt(double X, double Z, double Zoom);
+	void ZoomBy(double Factor);
+
+private:
+	TWeakObjectPtr<UDIRadioHands> Hands;
+	// The view: the sheet's UV at the middle, and how much of the sheet shows across (1 = all of it).
+	double CU = 0.5, CV = 0.5, Span = 1.0;
+	bool bDown = false, bDragged = false;
+	FVector2D DownAt = FVector2D::ZeroVector, LastAt = FVector2D::ZeroVector;
+	mutable FSlateBrush Sheet;
+
+	FVector2D ToLocal(double X, double Z, const FVector2D& Size) const;
+	void ToSim(const FVector2D& Local, const FVector2D& Size, double& X, double& Z) const;
+	void Clamp();
+};
+
+class SDIChart : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDIChart) {}
+	SLATE_ARGUMENT(TWeakObjectPtr<UDIRadioHands>, Hands)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+
+private:
+	TWeakObjectPtr<UDIRadioHands> Hands;
+	TSharedPtr<SDIChartView> View;
+	TSharedPtr<SVerticalBox> List;
+	TSharedPtr<STextBlock> CompassText, SetText, SaidText;
+	int32 Shown = -1;
+	bool bWasAtSet = false, bWasAway = false;
+	void Rebuild();
+	FReply Close();
+};

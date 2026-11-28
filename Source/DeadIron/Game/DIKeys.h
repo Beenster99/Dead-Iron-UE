@@ -31,12 +31,13 @@ enum class EDIKey : uint8
 	Work, AltWork, Interact, Drop, Pack, Backpack,
 	Hot1, Hot2, Hot3, Hot4, Hot5, Hot6, Hot7, Hot8, Hot9, Hot10,
 	AdjustUp, AdjustDown, WinchIn, WinchOut, Hook, ColourPrev, ColourNext, Finish, Coat,
+	HoistUp, HoistDown, HoistLeft, HoistRight,
 	HotNext, HotPrev,
 	// Driving.
 	Throttle, Brake, SteerLeft, SteerRight, Handbrake, GearUp, GearDown, Range, FourWD, DiffLock,
 	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave, SeatWork, SeatWorkBack,
 	// Both.
-	Help, Menu, RightTruck,
+	Help, Menu, RightTruck, Map,
 	Count
 };
 

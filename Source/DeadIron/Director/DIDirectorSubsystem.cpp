@@ -1,0 +1,841 @@
+#include "Director/DIDirectorSubsystem.h"
+
+#include "Contracts/DIContractSubsystem.h"
+#include "DeadIron.h"
+#include "Director/DIDirectorTest.h"
+#include "Director/EstateDirectorGround.h"
+#include "EngineUtils.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "Fix/DIFixComponent.h"
+#include "Fix/DIFixSubsystem.h"
+#include "Game/DISaveGames.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Kit/DIKitComponent.h"
+#include "Map/DIEstate.h"
+#include "Map/DIFoliage.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Radio/DIRadioHands.h"
+#include "Radio/DIRadioState.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Sim/Contracts/Contracts.h"
+#include "Sim/Recovery/Recovery.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDIDirector, Log, All);
+
+namespace
+{
+FString Path(const TCHAR* Rel) { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel); }
+std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
+FString Un(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
+
+// How near a truck someone must come for her to be found (the core's "found" goal says the same).
+constexpr double FoundWithin = 35.0;
+// A finished job's truck is taken away once nobody is this near (m).
+constexpr double GoneWhenAway = 150.0;
+// Someone on foot this near a chance truck has stopped to help (m).
+constexpr double StoppedBy = 12.0;
+// The tag a deal's truck answers to in the contract's goals, and the offer's seed.
+FString TagOf(int32 N) { return FString::Printf(TEXT("dir-%d"), N); }
+FString SeedOf(int32 N) { return FString::Printf(TEXT("dir:%d"), N); }
+
+DeadIronContracts::Source ToContracts(DeadIronDirector::Source S)
+{
+	switch (S)
+	{
+	case DeadIronDirector::Source::CB: return DeadIronContracts::Source::CB;
+	case DeadIronDirector::Source::Chance: return DeadIronContracts::Source::Chance;
+	default: return DeadIronContracts::Source::Board;
+	}
+}
+
+DeadIronContracts::Wedge ToContracts(const DeadIronRadio::Wedge& W)
+{
+	DeadIronContracts::Wedge O;
+	O.FromX = W.FromX;
+	O.FromZ = W.FromZ;
+	O.BearingMin = W.BearingMin;
+	O.BearingMax = W.BearingMax;
+	O.DistMin = W.DistMin;
+	O.DistMax = W.DistMax;
+	return O;
+}
+
+// The contract's stage as the contracts' view has it; false if there is no such contract.
+bool StageOf(const UDIContractSubsystem* C, int32 Id, DeadIronContracts::Stage& Out)
+{
+	const FDIContractView* V = C && Id > 0 ? C->Find(Id) : nullptr;
+	if (!V) return false;
+	Out = DeadIronContracts::Stage(V->Stage);
+	return true;
+}
+
+bool IsOver(DeadIronContracts::Stage S)
+{
+	return S == DeadIronContracts::Stage::Done || S == DeadIronContracts::Stage::Lost || S == DeadIronContracts::Stage::Expired ||
+		S == DeadIronContracts::Stage::Withdrawn;
+}
+} // namespace
+
+UDIDirectorSubsystem* UDIDirectorSubsystem::Get(const UObject* WorldContext)
+{
+	UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UDIDirectorSubsystem>() : nullptr;
+}
+
+bool UDIDirectorSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+TStatId UDIDirectorSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIDirectorSubsystem, STATGROUP_Tickables); }
+
+void UDIDirectorSubsystem::RegisterSave()
+{
+	static bool bDone = false;
+	if (bDone) return;
+	bDone = true;
+	UDISaveGames::RegisterSection(TEXT("director"),
+		[](UWorld* W, TArray<uint8>& Out) {
+			if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(W)) D->SaveTo(Out);
+		},
+		[](UWorld* W, const TArray<uint8>& In) {
+			if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(W)) D->LoadFrom(In);
+		});
+}
+
+void UDIDirectorSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	RegisterSave();
+}
+
+void UDIDirectorSubsystem::Deinitialize()
+{
+	GroundView.Reset();
+	Super::Deinitialize();
+}
+
+double UDIDirectorSubsystem::Now() const
+{
+	// The contracts' clock: seconds of play, saved with the game.
+	if (const UDIContractSubsystem* C = UDIContractSubsystem::Get(this)) return C->Now();
+	const UWorld* World = GetWorld();
+	return World ? World->GetTimeSeconds() : 0.0;
+}
+
+FString UDIDirectorSubsystem::TestRole()
+{
+	FString R;
+	FParse::Value(FCommandLine::Get(), TEXT("DIDirectorTest="), R);
+	return R.ToLower();
+}
+
+void UDIDirectorSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	// (The check's guest gives up if the host's check never reaches it.)
+	if (const UWorld* GW = GetWorld(); GW && GW->GetNetMode() == NM_Client && TestRole() == TEXT("guest"))
+	{
+		GuestWaited += DeltaTime;
+		if (GuestWaited > 420.f && !TActorIterator<ADIDirectorTest>(GW))
+		{
+			GuestWaited = -1e9f;
+			UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED director:guest-joined: no director check from the host after 7 minutes"));
+			FPlatformMisc::RequestExit(false);
+		}
+	}
+	if (!bReady)
+	{
+		Waited += DeltaTime;
+		TryReady();
+		return;
+	}
+	UWorld* W = GetWorld();
+	if (!W || W->GetNetMode() == NM_Client) return;
+	if (!bHostBegun) HostBegin();
+	// Every player's paper map and CB: on their controller, so it's with them on foot and in a seat.
+	for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+		if (APlayerController* PC = It->Get())
+			if (!UDIRadioHands::Of(PC))
+			{
+				UDIRadioHands* H = NewObject<UDIRadioHands>(PC, TEXT("RadioHands"));
+				H->SetIsReplicated(true);
+				PC->AddInstanceComponent(H);
+				H->RegisterComponent();
+			}
+	StepClock += DeltaTime;
+	if (StepClock >= 2.f)
+	{
+		StepClock = 0.f;
+		HostStep();
+	}
+	// A truck fitting out in her condition: once her fixing has it, the next may be stood.
+	if (Fitting.IsValid())
+	{
+		if (const UDIFixComponent* F = Fitting->FindComponentByClass<UDIFixComponent>())
+		{
+			(void)F;
+			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->NextCondition = ConditionBefore;
+			Fitting = nullptr;
+		}
+	}
+	else if (!Queue.IsEmpty())
+	{
+		const FPending P = Queue[0];
+		Queue.RemoveAt(0);
+		Stand(P.D);
+	}
+}
+
+void UDIDirectorSubsystem::TryReady()
+{
+	const ADIEstate* Estate = ADIEstate::Find(this);
+	if (!Estate || !Estate->Ground()) return;
+	// The trees load a moment after the ground; a map without them goes on without (after 20 s).
+	const ADIFoliage* Foliage = ADIFoliage::Find(this);
+	const bool bTrees = Foliage && Foliage->Trees() && Foliage->Trees()->IsLoaded();
+	if (!bTrees && Waited < 20.f) return;
+	std::string Err;
+	if (!Feat.Load(Std(Path(TEXT("Data/Maps/Estate/features.json"))), Std(Path(TEXT("Data/Director/landmarks.json"))), &Err))
+	{
+		UE_LOG(LogDIDirector, Error, TEXT("The map's features did not load: %s. No director on this map."), *Un(Err));
+		bReady = true;
+		bHostBegun = true;
+		return;
+	}
+	GroundView = MakeUnique<DeadIronDirector::FEstateDirectorGround>(*Estate->Ground(), bTrees ? Foliage->Trees() : nullptr);
+	DeadIronDirector::FillHeights(*GroundView, Feat);
+
+	// The paper map, printed once on every machine.
+	DeadIronChart::PrintTuning PT;
+	DeadIronSim::Json RJ;
+	if (DeadIronSim::Json::ParseFile(Std(Path(TEXT("Data/Radio/radio.json"))), RJ))
+	{
+		if (const DeadIronSim::Json* M = RJ.Get("map")) PT.Read(*M);
+	}
+	const double Half = 5000.0;
+	DeadIronChart::Print(*GroundView, Feat, -Half, -Half, 2 * Half, PT, Printed);
+	SheetTex = UTexture2D::CreateTransient(Printed.Pixels, Printed.Pixels, PF_R8G8B8A8);
+	if (SheetTex)
+	{
+		SheetTex->SRGB = true;
+		SheetTex->Filter = TF_Trilinear;
+		void* Mip = SheetTex->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
+		FMemory::Memcpy(Mip, Printed.Rgba.data(), Printed.Rgba.size());
+		SheetTex->GetPlatformData()->Mips[0].BulkData.Unlock();
+		SheetTex->UpdateResource();
+	}
+
+	// The shed's set: beside the noticeboard, on the same wall (Data/Radio/radio.json "set").
+	if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
+		for (const TWeakObjectPtr<AActor>& B : Shed->Boards())
+			if (B.IsValid())
+			{
+				FVector Off(0.f, 140.f, -20.f);
+				if (const DeadIronSim::Json* S = RJ.Get("set"))
+					if (const DeadIronSim::Json* F = S->Get("fromBoard"))
+						if (F->Size() >= 3) Off = FVector(F->At(0), F->At(1), F->At(2));
+				ShedSet = B->GetActorTransform().TransformPosition(Off);
+				bHaveSet = true;
+				break;
+			}
+	bReady = true;
+	UE_LOG(LogDIDirector, Log, TEXT("The paper map is printed (%d px); %d landmarks; the shed's CB set %s."), Printed.Pixels, int32(Feat.Landmarks.size()),
+		bHaveSet ? *ShedSet.ToCompactString() : TEXT("not found (no noticeboard yet)"));
+}
+
+bool UDIDirectorSubsystem::SetAt(FVector& Out) const
+{
+	if (!bHaveSet) return false;
+	Out = ShedSet;
+	return true;
+}
+
+bool UDIDirectorSubsystem::AtSet(const APawn* Pawn) const
+{
+	if (!Pawn) return false;
+	if (Pawn->IsA<ADITruck>()) return true;
+	return bHaveSet && FVector::Dist(Pawn->GetActorLocation(), ShedSet) <= SetReach * 2.f;
+}
+
+bool UDIDirectorSubsystem::InCabAway(const APawn* Pawn) const
+{
+	if (!Pawn || !Pawn->IsA<ADITruck>()) return false;
+	const DeadIronDirector::Point P = ToSim(Pawn->GetActorLocation());
+	return DeadIronDirector::DistanceTo(P.X, P.Z, Feat.Yard.X, Feat.Yard.Z) > Radio.Tune().FromYardNear;
+}
+
+void UDIDirectorSubsystem::Players(std::vector<DeadIronDirector::Point>& Out) const
+{
+	Out.clear();
+	UWorld* W = GetWorld();
+	if (!W) return;
+	for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+		if (const APlayerController* PC = It->Get())
+			if (const APawn* P = PC->GetPawn()) Out.push_back(ToSim(P->GetActorLocation()));
+}
+
+APawn* UDIDirectorSubsystem::NearestOnFoot(const FVector& At, float Within) const
+{
+	UWorld* W = GetWorld();
+	APawn* Best = nullptr;
+	float BestD = Within;
+	if (!W) return nullptr;
+	for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+		if (APlayerController* PC = It->Get())
+			if (APawn* P = PC->GetPawn())
+			{
+				if (P->IsA<ADITruck>()) continue;
+				const float D = FVector::Dist2D(P->GetActorLocation(), At);
+				if (D < BestD)
+				{
+					BestD = D;
+					Best = P;
+				}
+			}
+	return Best;
+}
+
+void UDIDirectorSubsystem::HostBegin()
+{
+	bHostBegun = true;
+	std::string Err;
+	if (!Dir.Load(Std(Path(TEXT("Data/Director/director.json"))), &Err) || !Radio.Load(Std(Path(TEXT("Data/Radio/radio.json"))), Std(Path(TEXT("Data/Radio/lines.json"))), &Err))
+	{
+		UE_LOG(LogDIDirector, Error, TEXT("The director's data did not load: %s"), *Un(Err));
+		return;
+	}
+	std::vector<DeadIronDirector::Site> Pool = DeadIronDirector::FindSites(*GroundView, Feat, Dir.PlaceTuning());
+	// The game's seed: the save's, else -DISeed= (a run replayed), else new.
+	uint32 Seed = 0;
+	DeadIronSim::Json Saved;
+	const bool bSaved = bLoaded && DeadIronSim::Json::Parse(Std(SavedText), Saved) && Saved.IsObject();
+	if (bSaved) Seed = uint32(Saved.Num("seed"));
+	else
+	{
+		int32 S = 0;
+		Seed = FParse::Value(FCommandLine::Get(), TEXT("DISeed="), S) ? uint32(S) : uint32(FDateTime::Now().GetTicks() & 0x7fffffff);
+	}
+	const size_t NPool = Pool.size();
+	Dir.Begin(Seed, std::move(Pool), Feat.Yard);
+	if (UWorld* W = GetWorld())
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		State = W->SpawnActor<ADIRadioState>(ADIRadioState::StaticClass(), FTransform::Identity, P);
+		if (TestRole() == TEXT("host")) W->SpawnActor<ADIDirectorTest>(ADIDirectorTest::StaticClass(), FTransform::Identity, P);
+	}
+	if (bSaved && Dir.Restore(Std(SavedText)))
+	{
+		// A loaded game: its calls back on the radio, its live jobs' trucks stood again where they were dealt.
+		for (const FDIRadioCall& C : SavedCalls)
+			if (State.IsValid()) State->HostHear(C);
+		for (const DeadIronDirector::Deal& D : Dir.All())
+			if (!D.bEnded)
+			{
+				FLive& L = Lives.FindOrAdd(D.N);
+				for (const FDIRadioCall& C : SavedCalls)
+					if (C.Deal == D.N)
+					{
+						if (C.Clue > 0) L.CallBacks = FMath::Max(L.CallBacks, C.Clue);
+						if (C.Clue < 0) L.Bearings.Add({C.W.FromX, C.W.FromZ});
+					}
+				Queue.Add({D});
+			}
+	}
+	SavedCalls.Reset();
+	UE_LOG(LogDIDirector, Log, TEXT("The director begins: seed %u, %d places, %d deals%s."), Seed, int32(NPool), int32(Dir.All().size()), bSaved ? TEXT(" (a loaded game)") : TEXT(""));
+}
+
+FString UDIDirectorSubsystem::PlaceName(const DeadIronDirector::Site& S) const
+{
+	// The nearest named thing, and which way she is from it: "south-west of the quarry".
+	const DeadIronDirector::Landmark* Best = nullptr;
+	double BestD = 1e18;
+	for (const DeadIronDirector::Landmark& L : Feat.Landmarks)
+	{
+		if (L.Kind == TEXT("road") || L.Name.empty()) continue;
+		const double D = DeadIronDirector::DistanceTo(L.X, L.Z, S.X, S.Z);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = &L;
+		}
+	}
+	if (!Best) return TEXT("out on the estate");
+	if (BestD < 120) return FString::Printf(TEXT("by %s"), *Un(Best->Name));
+	return FString::Printf(TEXT("%s, %s of %s"), *Un(DeadIronRadio::Roughly(BestD)), *Un(DeadIronRadio::Compass(DeadIronDirector::BearingTo(Best->X, Best->Z, S.X, S.Z))),
+		*Un(Best->Name));
+}
+
+FDIRadioCall UDIDirectorSubsystem::ToRep(const DeadIronDirector::Deal& D, const DeadIronRadio::Call& C, int32 Contract) const
+{
+	FDIRadioCall R;
+	R.Deal = D.N;
+	R.Contract = Contract;
+	R.Caller = Un(C.Caller);
+	R.Text = Un(C.Text);
+	R.Title = Un(C.Title);
+	R.W.FromX = float(C.W.FromX);
+	R.W.FromZ = float(C.W.FromZ);
+	R.W.BearingMin = float(C.W.BearingMin);
+	R.W.BearingMax = float(C.W.BearingMax);
+	R.W.DistMin = float(C.W.DistMin);
+	R.W.DistMax = float(C.W.DistMax);
+	R.Clue = C.Clue;
+	R.Heard = float(Now() / 3600.0);
+	return R;
+}
+
+void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
+{
+	const DeadIronDirector::Site* S = Dir.SiteOf(D);
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this);
+	if (!S || !Trucks || !GroundView) return;
+	auto OnGround = [this](double X, double Z) { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView->Height(X, Z), Z)); };
+	// Her condition is dealt when she's fitted out (a tick after she's stood): the fixing reads it then.
+	if (Fix)
+	{
+		ConditionBefore = Fix->NextCondition;
+		Fix->NextCondition = D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition);
+	}
+	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), UDIRecoverySubsystem::UnrealYaw(S->Yaw));
+	if (!T)
+	{
+		if (Fix) Fix->NextCondition = ConditionBefore;
+		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s): her truck could not be stood at %.0f, %.0f."), D.N, *Un(D.Type), S->X, S->Z);
+		Dir.Ended(D.N, Now());
+		return;
+	}
+	Fitting = T;
+	if (!D.Job.empty())
+		if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		{
+			const DeadIronSim::EJob Job = D.Job == "edge" ? DeadIronSim::EJob::OverTheEdge : D.Job == "hill" ? DeadIronSim::EJob::DeadOnHill : DeadIronSim::EJob::Bogged;
+			R->MakeJob(T, Job, OnGround(S->GoalX, S->GoalZ), float(S->GoalR * 100.0), Un(Radio.CallerOf(D)));
+		}
+	if (UDIContractSubsystem* C = UDIContractSubsystem::Get(this)) C->HostTagTruck(T, TagOf(D.N));
+	FLive& L = Lives.FindOrAdd(D.N);
+	L.Truck = T;
+	UE_LOG(LogDIDirector, Log, TEXT("Deal %d: %s (%s) %s %s at %.0f, %.0f (%s), %.0f m from the yard."), D.N, *Un(D.Type), *Un(DeadIronDirector::SourceName(D.From)),
+		*Un(D.Kind), *Un(D.Condition.empty() ? D.Job : D.Condition), S->X, S->Z, *Un(DeadIronDirector::SpotName(S->Kind)), S->FromYard);
+	// A board card or call-in is posted now; a chance one when it's come upon. A loaded game's are posted already.
+	if (D.Contract == 0 && D.From != DeadIronDirector::Source::Chance) Post(D, T);
+}
+
+void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
+{
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	const DeadIronDirector::Site* S = Dir.SiteOf(D);
+	const DeadIronDirector::TypeRule* R = Dir.Rule(D.Type);
+	if (!C || !S || !R) return;
+	DeadIronContracts::Offer O;
+	if (const DeadIronContracts::TypeDef* TD = DeadIronContracts::FindType(C->Types(), D.Type)) O = DeadIronContracts::FromType(*TD, ToContracts(D.From));
+	else
+	{
+		O.Type = D.Type;
+		O.From = ToContracts(D.From);
+		O.Tier = R->Tier;
+	}
+	O.Caller = Radio.CallerOf(D);
+	O.X = S->X;
+	O.Z = S->Z;
+	O.Seed = Std(SeedOf(D.N));
+	const std::string Who = Std(TagOf(D.N));
+	if (D.From == DeadIronDirector::Source::CB) O.Goals.push_back({"found", Who, 0, 0, FoundWithin, ""});
+	for (const std::string& G : R->Goals)
+	{
+		DeadIronContracts::Goal Gl;
+		Gl.Kind = G;
+		Gl.Who = Who;
+		if (G == "at")
+		{
+			Gl.X = S->GoalX;
+			Gl.Z = S->GoalZ;
+			Gl.R = S->GoalR;
+		}
+		O.Goals.push_back(Gl);
+	}
+	const DeadIronContracts::Offer Base = O;
+	if (D.From == DeadIronDirector::Source::CB)
+	{
+		const DeadIronRadio::Call Call = Radio.First(D, *S, Feat, Feat.Yard, GroundView->Height(Feat.Yard.X, Feat.Yard.Z));
+		O.bHasWedge = true;
+		O.Where = ToContracts(Call.W);
+		O.Brief = Call.Text;
+		O.Title = (O.Title.empty() ? D.Type : O.Title) + ": " + Call.Title;
+		O.PlaceName.clear();
+	}
+	else
+	{
+		O.PlaceName = Std(PlaceName(*S));
+		O.Brief = "\"" + Radio.Clues(D, *S, Feat).front() + "\" " + O.Caller + ", " + O.PlaceName + ".";
+		if (D.From == DeadIronDirector::Source::Chance) O.Title = "Come upon: " + (O.Title.empty() ? D.Type : O.Title);
+	}
+	const int32 Id = C->HostPost(O);
+	if (Id <= 0)
+	{
+		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s) was refused by the contracts (its tier is shut?)."), D.N, *Un(D.Type));
+		Dir.Ended(D.N, Now());
+		return;
+	}
+	Dir.Posted(D.N, Id);
+	FLive& L = Lives.FindOrAdd(D.N);
+	L.BasePay = O.Pay;
+	if (D.From == DeadIronDirector::Source::CB) HearFirst(D);
+	(void)T;
+	(void)Base;
+}
+
+void UDIDirectorSubsystem::HearFirst(const DeadIronDirector::Deal& D)
+{
+	const DeadIronDirector::Site* S = Dir.SiteOf(D);
+	if (!S || !State.IsValid()) return;
+	const DeadIronDirector::Deal* Now_ = Dir.Find(D.N);
+	const DeadIronRadio::Call C = Radio.First(D, *S, Feat, Feat.Yard, GroundView->Height(Feat.Yard.X, Feat.Yard.Z));
+	State->HostHear(ToRep(D, C, Now_ ? Now_->Contract : 0));
+}
+
+void UDIDirectorSubsystem::HostStep()
+{
+	if (!GroundView || Dir.Pool().empty()) return;
+	const double T = Now();
+	std::vector<DeadIronDirector::Point> Ps;
+	Players(Ps);
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	const int32 Tier = C ? C->TierOpen() : 1;
+
+	// (The director's check deals its own, one at a time.)
+	if (TestRole().IsEmpty())
+		for (const DeadIronDirector::Deal& D : Dir.Step(T, Ps, Tier)) Queue.Add({D});
+
+	// Chance: come upon, then taken by whoever stops by her on foot.
+	for (const int32 N : Dir.ComeUpon(Ps))
+		if (const DeadIronDirector::Deal* D = Dir.Find(N))
+			if (FLive* L = Lives.Find(N))
+				if (L->Truck.IsValid())
+				{
+					Post(*D, L->Truck.Get());
+					UE_LOG(LogDIDirector, Log, TEXT("Deal %d come upon."), N);
+				}
+	for (const int32 N : Dir.Stale(T, Ps))
+	{
+		if (FLive* L = Lives.Find(N))
+			if (L->Truck.IsValid() && !L->Truck->GetController()) L->Truck->Destroy();
+		Lives.Remove(N);
+		Dir.Ended(N, T);
+	}
+
+	for (TPair<int32, FLive>& KV : Lives)
+	{
+		const DeadIronDirector::Deal* D = Dir.Find(KV.Key);
+		FLive& L = KV.Value;
+		if (!D) continue;
+		const FVector At = L.Truck.IsValid() ? L.Truck->GetActorLocation() : FVector::ZeroVector;
+		// Found: someone has come to her.
+		if (L.Truck.IsValid() && !L.bFound)
+			for (const DeadIronDirector::Point& P : Ps)
+				if (DeadIronDirector::DistanceTo(P.X, P.Z, At.X / 100.0, At.Y / 100.0) < FoundWithin) L.bFound = true;
+		// A chance one: whoever stops by her on foot takes it for the team.
+		DeadIronContracts::Stage St;
+		if (C && D->From == DeadIronDirector::Source::Chance && D->Contract > 0 && StageOf(C, D->Contract, St) && St == DeadIronContracts::Stage::Offered && L.Truck.IsValid())
+			if (APawn* By = NearestOnFoot(At, StoppedBy * 100.0))
+			{
+				FString Why;
+				if (C->HostTake(D->Contract, By, &Why))
+				{
+					if (UDIKitComponent* K = UDIKitComponent::Of(By)) K->Say(TEXT("You've stopped to help. It's on the team's list now."), 5.f);
+				}
+				else if (UDIKitComponent* K = UDIKitComponent::Of(By)) K->Say(Why, 5.f);
+			}
+		// Over: tell the director; her truck goes once nobody is near (her owner drives her off).
+		if (!L.bEnded && D->Contract > 0 && StageOf(C, D->Contract, St) && IsOver(St))
+		{
+			L.bEnded = true;
+			Dir.Ended(D->N, T);
+			UE_LOG(LogDIDirector, Log, TEXT("Deal %d's contract %d is over (%s)."), D->N, D->Contract, *Un(DeadIronContracts::Name(St)));
+		}
+	}
+	// Trucks of ended deals, once nobody is near and nobody is in her.
+	TArray<int32> Gone;
+	for (TPair<int32, FLive>& KV : Lives)
+	{
+		FLive& L = KV.Value;
+		if (!L.bEnded) continue;
+		if (!L.Truck.IsValid())
+		{
+			Gone.Add(KV.Key);
+			continue;
+		}
+		const DeadIronDirector::Point Her = ToSim(L.Truck->GetActorLocation());
+		bool bNear = L.Truck->GetController() != nullptr;
+		for (const DeadIronDirector::Point& P : Ps)
+			if (DeadIronDirector::DistanceTo(P.X, P.Z, Her.X, Her.Z) < GoneWhenAway) bNear = true;
+		if (bNear) continue;
+		L.Truck->Destroy();
+		Gone.Add(KV.Key);
+	}
+	for (const int32 N : Gone)
+	{
+		Lives.Remove(N);
+		if (State.IsValid()) State->HostForget(N);
+	}
+	Publish();
+}
+
+void UDIDirectorSubsystem::Publish()
+{
+	if (!State.IsValid()) return;
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	TArray<FDIRadioJob> Jobs;
+	for (const DeadIronDirector::Deal& D : Dir.All())
+	{
+		if (D.bEnded || D.Contract == 0) continue;
+		const DeadIronDirector::Site* S = Dir.SiteOf(D);
+		const FLive* L = Lives.Find(D.N);
+		if (!S) continue;
+		FDIRadioJob J;
+		J.Deal = D.N;
+		J.Contract = D.Contract;
+		J.Source = uint8(D.From);
+		J.Type = Un(D.Type);
+		J.Title = Un(Radio.CallerOf(D));
+		J.Place = D.From == DeadIronDirector::Source::CB ? FString() : PlaceName(*S);
+		J.bPlaceKnown = D.From != DeadIronDirector::Source::CB || (L && L->bFound);
+		if (J.bPlaceKnown)
+		{
+			J.X = float(S->X);
+			J.Z = float(S->Z);
+		}
+		DeadIronContracts::Stage St;
+		J.bTaken = StageOf(C, D.Contract, St) && St != DeadIronContracts::Stage::Offered;
+		J.CallBacks = L ? L->CallBacks : 0;
+		J.Bearings = L ? L->Bearings.Num() : 0;
+		J.Pay = L ? Radio.PayAfter(L->BasePay, L->CallBacks) : 0;
+		Jobs.Add(J);
+	}
+	State->HostSetJobs(Jobs);
+}
+
+bool UDIDirectorSubsystem::HostCallBack(APawn* By, int32 N, FString& Said)
+{
+	const DeadIronDirector::Deal* D = Dir.Find(N);
+	FLive* L = Lives.Find(N);
+	const DeadIronDirector::Site* S = D ? Dir.SiteOf(*D) : nullptr;
+	if (!D || !L || !S || D->bEnded || D->From != DeadIronDirector::Source::CB)
+	{
+		Said = TEXT("Nobody answers. They must have gone.");
+		return false;
+	}
+	if (!AtSet(By))
+	{
+		Said = TEXT("The CB is in the shed, and in every cab.");
+		return false;
+	}
+	if (L->CallBacks >= Radio.Tune().MostCallBacks)
+	{
+		Said = TEXT("They've told you all they can.");
+		return false;
+	}
+	const double T = Now();
+	if (T - L->LastCallBack < Radio.Tune().CallBackWait)
+	{
+		Said = TEXT("Give them a minute, they've only just told you.");
+		return false;
+	}
+	L->CallBacks++;
+	L->LastCallBack = T;
+	const DeadIronRadio::Call C = Radio.Back(*D, *S, Feat, Feat.Yard, L->CallBacks);
+	if (UDIContractSubsystem* Cs = UDIContractSubsystem::Get(this)) Cs->HostAmend(D->Contract, ToContracts(C.W), Radio.PayAfter(L->BasePay, L->CallBacks));
+	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
+	Publish();
+	Said = FString::Printf(TEXT("%s answers. The pay's down to %d pounds."), *Un(C.Caller), Radio.PayAfter(L->BasePay, L->CallBacks));
+	return true;
+}
+
+bool UDIDirectorSubsystem::HostBearing(APawn* By, int32 N, FString& Said)
+{
+	const DeadIronDirector::Deal* D = Dir.Find(N);
+	FLive* L = Lives.Find(N);
+	const DeadIronDirector::Site* S = D ? Dir.SiteOf(*D) : nullptr;
+	if (!D || !L || !S || D->bEnded || D->From != DeadIronDirector::Source::CB)
+	{
+		Said = TEXT("Nothing on that channel now.");
+		return false;
+	}
+	if (!InCabAway(By))
+	{
+		Said = TEXT("Take a bearing from a cab's set, out away from the yard.");
+		return false;
+	}
+	const DeadIronDirector::Point At = ToSim(By->GetActorLocation());
+	for (const DeadIronDirector::Point& P : L->Bearings)
+		if (DeadIronDirector::DistanceTo(P.X, P.Z, At.X, At.Z) < Radio.Tune().BearingApart)
+		{
+			Said = TEXT("You've a bearing from here already. Drive on a bit and take another.");
+			return false;
+		}
+	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num());
+	L->Bearings.Add(At);
+	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
+	Publish();
+	Said = Un(C.Text);
+	return true;
+}
+
+bool UDIDirectorSubsystem::HostTake(APawn* By, int32 N, FString& Said)
+{
+	const DeadIronDirector::Deal* D = Dir.Find(N);
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	if (!D || !C || D->Contract <= 0 || D->bEnded)
+	{
+		Said = TEXT("That job's gone.");
+		return false;
+	}
+	if (D->From == DeadIronDirector::Source::CB && !AtSet(By))
+	{
+		Said = TEXT("Answer them on a CB: in the shed, or in any cab.");
+		return false;
+	}
+	FString Why;
+	if (!C->HostTake(D->Contract, By, &Why))
+	{
+		Said = Why.IsEmpty() ? FString(TEXT("You can't take that one now.")) : Why;
+		return false;
+	}
+	Said = D->From == DeadIronDirector::Source::CB ? FString::Printf(TEXT("\"We're on our way.\" %s is waiting."), *Un(Radio.CallerOf(*D))) : FString(TEXT("Taken."));
+	Publish();
+	return true;
+}
+
+void UDIDirectorSubsystem::HostPencil(APawn* By, float X, float Z)
+{
+	if (State.IsValid() && By) State->HostPencil(X, Z, 60.f);
+}
+
+int32 UDIDirectorSubsystem::HostDealNow(DeadIronDirector::Source From, const FString& Type)
+{
+	// (Not while another truck is fitting out: her condition is read a tick after she's stood.)
+	if (Fitting.IsValid() || !GroundView) return 0;
+	std::vector<DeadIronDirector::Point> Ps;
+	Players(Ps);
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	DeadIronDirector::Deal D;
+	if (!Dir.DealNow(From, Now(), Ps, C ? FMath::Max(C->TierOpen(), 2) : 2, Std(Type), D)) return 0;
+	Stand(D);
+	return D.N;
+}
+
+FVector UDIDirectorSubsystem::GroundAt(double X, double Z) const
+{
+	return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView ? GroundView->Height(X, Z) : 0.0, Z));
+}
+
+bool UDIDirectorSubsystem::HostSaveRoundTrip(FString& Why) const
+{
+	const std::string Text = Dir.Save();
+	DeadIronDirector::Director Copy = Dir;
+	if (!Copy.Restore(Text))
+	{
+		Why = TEXT("the saved director would not load");
+		return false;
+	}
+	if (Copy.Save() != Text)
+	{
+		Why = TEXT("the loaded director saves differently");
+		return false;
+	}
+	if (Copy.All().size() != Dir.All().size())
+	{
+		Why = FString::Printf(TEXT("%d deals came back of %d"), int32(Copy.All().size()), int32(Dir.All().size()));
+		return false;
+	}
+	return true;
+}
+
+ADITruck* UDIDirectorSubsystem::TruckOf(int32 N) const
+{
+	const FLive* L = Lives.Find(N);
+	return L ? L->Truck.Get() : nullptr;
+}
+
+int32 UDIDirectorSubsystem::ContractOf(int32 N) const
+{
+	const DeadIronDirector::Deal* D = Dir.Find(N);
+	return D ? D->Contract : 0;
+}
+
+// ---- the save ----
+// Bytes: the director's JSON, then each call heard about a live job ("calls": [...]) in the same object.
+
+void UDIDirectorSubsystem::SaveTo(TArray<uint8>& Out) const
+{
+	if (!bHostBegun || Dir.Pool().empty()) return;
+	FString Text = Un(Dir.Save());
+	// (The calls go in as a second line: one JSON object each, tab-separated fields would break on words.)
+	FString Calls;
+	if (State.IsValid())
+		for (const FDIRadioCall& C : State->Calls())
+		{
+			const DeadIronDirector::Deal* D = Dir.Find(C.Deal);
+			if (!D || D->bEnded) continue;
+			Calls += FString::Printf(TEXT("%d\x1f%d\x1f%s\x1f%s\x1f%s\x1f%f\x1f%f\x1f%f\x1f%f\x1f%f\x1f%f\x1f%d\x1f%f\x1e"), C.Deal, C.Contract, *C.Caller, *C.Text, *C.Title, C.W.FromX,
+				C.W.FromZ, C.W.BearingMin, C.W.BearingMax, C.W.DistMin, C.W.DistMax, C.Clue, C.Heard);
+		}
+	Text += TEXT("\n") + Calls;
+	FTCHARToUTF8 U(*Text);
+	Out.Append(reinterpret_cast<const uint8*>(U.Get()), U.Length());
+}
+
+void UDIDirectorSubsystem::LoadFrom(const TArray<uint8>& In)
+{
+	const FString All = FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(In.GetData()), In.Num()));
+	FString Head, Rest;
+	if (!All.Split(TEXT("\n"), &Head, &Rest)) Head = All;
+	SavedText = Head;
+	SavedCalls.Reset();
+	TArray<FString> Rows;
+	Rest.ParseIntoArray(Rows, TEXT("\x1e"), true);
+	for (const FString& Row : Rows)
+	{
+		TArray<FString> F;
+		Row.ParseIntoArray(F, TEXT("\x1f"), false);
+		if (F.Num() < 13) continue;
+		FDIRadioCall C;
+		C.Deal = FCString::Atoi(*F[0]);
+		C.Contract = FCString::Atoi(*F[1]);
+		C.Caller = F[2];
+		C.Text = F[3];
+		C.Title = F[4];
+		C.W.FromX = FCString::Atof(*F[5]);
+		C.W.FromZ = FCString::Atof(*F[6]);
+		C.W.BearingMin = FCString::Atof(*F[7]);
+		C.W.BearingMax = FCString::Atof(*F[8]);
+		C.W.DistMin = FCString::Atof(*F[9]);
+		C.W.DistMax = FCString::Atof(*F[10]);
+		C.Clue = FCString::Atoi(*F[11]);
+		C.Heard = FCString::Atof(*F[12]);
+		SavedCalls.Add(C);
+	}
+	bLoaded = true;
+	// (Loaded after the host began: begin again from the save. Trucks already stood for new deals go.)
+	if (bHostBegun && bReady)
+	{
+		for (TPair<int32, FLive>& KV : Lives)
+			if (KV.Value.Truck.IsValid() && !KV.Value.Truck->GetController()) KV.Value.Truck->Destroy();
+		Lives.Reset();
+		Queue.Reset();
+		if (State.IsValid()) State->Destroy();
+		bHostBegun = false;
+	}
+}

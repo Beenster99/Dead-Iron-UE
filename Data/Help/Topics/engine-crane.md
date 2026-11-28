@@ -27,3 +27,5 @@ The folding hydraulic crane on castors lifts what is too heavy to carry (over 15
 | **E** or **1** | Let go of the crane |
 
 The crane is rated for a tonne with its boom out. Every engine in the game is lighter than that; anything heavier and the pump won't lift it.
+
+The overhead hoist over the truck bay lifts engines too, and whole trucks ([[overhead-hoist]]).

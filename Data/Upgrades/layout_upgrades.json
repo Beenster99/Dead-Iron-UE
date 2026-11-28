@@ -1,0 +1,306 @@
+{
+ "about": "The shed upgrades' props (Docs/Upgrades.md), merged into Data/Shed/layout.json's sheds by Tools/shed/make_layout.py (with_upgrades) and checked with them. 'tag': items already in the shed's layout that belong to an upgrade (they stand hidden until it is bought). 'items': each upgrade's own new props, and the spots (markers DIUpgradeTap_<id>) where its kit is laid to hand. The estate's shed is the yard's, so it takes the yard's entry. Frames as layout.json's (Unreal cm, the yard barn's frame).",
+ "sheds": {
+  "yard": {
+   "tag": {
+    "bench": "workbench",
+    "vice": "workbench",
+    "toolbox": "workbench",
+    "bench oil can": "workbench",
+    "bench oil tin": "workbench",
+    "bench spray": "workbench",
+    "bench paint": "workbench",
+    "drill press": "workbench",
+    "pegboard": "tool_board",
+    "west shelves": "shelving",
+    "west shelf box 1": "shelving",
+    "west shelf box 2": "shelving",
+    "west shelf crate": "shelving",
+    "west shelf jerry 1": "shelving",
+    "west shelf jerry 2": "shelving",
+    "west shelf tin 1": "shelving",
+    "west shelf tin 2": "shelving",
+    "west shelf cleaner": "shelving",
+    "west shelf crate 2": "shelving",
+    "west shelf box 3": "shelving",
+    "back shelves": "shelving",
+    "back shelf box 1": "shelving",
+    "back shelf box 2": "shelving",
+    "back shelf crate": "shelving",
+    "back shelf jerry": "shelving",
+    "back shelf can": "shelving",
+    "back shelf tin": "shelving",
+    "back shelf cement": "shelving",
+    "narrow shelves 1": "shelving",
+    "narrow shelves 2": "shelving",
+    "narrow shelf can 1": "shelving",
+    "narrow shelf can 2": "shelving",
+    "narrow shelf tins": "shelving",
+    "narrow shelf box": "shelving",
+    "east shelves 1": "shelving",
+    "east shelves 2": "shelving",
+    "east shelf jerry": "shelving",
+    "east shelf crate": "shelving",
+    "east shelf spray": "shelving",
+    "drum 1": "oil_drums",
+    "drum 2": "oil_drums",
+    "drum 3": "oil_drums",
+    "compressor": "compressor"
+   },
+   "items": [
+    {
+     "upgrade": "better_lamps",
+     "label": "fluorescent 1",
+     "prop": "mounted_fluorescent_lights",
+     "at": [
+      -240,
+      1000
+     ],
+     "zo": 603.5,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "fluorescent 2",
+     "prop": "mounted_fluorescent_lights",
+     "at": [
+      -240,
+      1600
+     ],
+     "zo": 603.5,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "fluorescent 3",
+     "prop": "mounted_fluorescent_lights",
+     "at": [
+      -960,
+      1300
+     ],
+     "zo": 603.5,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "fluorescent 4",
+     "prop": "mounted_fluorescent_lights",
+     "at": [
+      1000,
+      1300
+     ],
+     "zo": 603.5,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "floodlight",
+     "label": "floodlight west",
+     "prop": "security_light",
+     "at": [
+      -600,
+      699.5
+     ],
+     "yaw": 180,
+     "zo": 540,
+     "group": "structure",
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "floodlight",
+     "label": "floodlight east",
+     "prop": "security_light",
+     "at": [
+      600,
+      699.5
+     ],
+     "yaw": 180,
+     "zo": 540,
+     "group": "structure",
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "stove",
+     "label": "stove",
+     "prop": "barrel_stove",
+     "at": [
+      -980,
+      1330
+     ]
+    },
+    {
+     "upgrade": "stove",
+     "label": "kettle",
+     "prop": "vintage_electric_kettle",
+     "at": [
+      -980,
+      1318
+     ],
+     "on": "stove@0.855"
+    },
+    {
+     "upgrade": "stove",
+     "label": "stove flue",
+     "prop": "stove_flue",
+     "at": [
+      -980,
+      1348
+     ],
+     "origin": true,
+     "zo": 5,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "battery_charger",
+     "label": "battery charger",
+     "prop": "battery_charger",
+     "at": [
+      -648,
+      1770
+     ],
+     "yaw": 180,
+     "on": "bench@0.945"
+    },
+    {
+     "upgrade": "battery_charger",
+     "label": "charged batteries",
+     "marker": "DIUpgradeTap_battery_charger",
+     "at": [
+      -650,
+      1700
+     ],
+     "yaw": 90,
+     "size": [
+      40,
+      90
+     ],
+     "height": 30
+    },
+    {
+     "upgrade": "trolley_jack",
+     "label": "trolley jack",
+     "prop": "trolley_jack",
+     "at": [
+      -480,
+      1300
+     ],
+     "yaw": -90
+    },
+    {
+     "upgrade": "axle_stands",
+     "label": "axle stand 3",
+     "prop": "axle_stand",
+     "at": [
+      -865,
+      1295
+     ],
+     "yaw": 25
+    },
+    {
+     "upgrade": "axle_stands",
+     "label": "axle stand 4",
+     "prop": "axle_stand",
+     "at": [
+      -860,
+      1370
+     ],
+     "yaw": -5
+    },
+    {
+     "upgrade": "shelving",
+     "label": "kit off the shelf",
+     "marker": "DIUpgradeTap_shelving",
+     "at": [
+      -1050,
+      1480
+     ],
+     "size": [
+      50,
+      180
+     ],
+     "height": 40
+    },
+    {
+     "upgrade": "water_butt",
+     "label": "gutter and butt",
+     "prop": "gutter_and_butt",
+     "at": [
+      0,
+      1300
+     ],
+     "origin": true,
+     "zo": 5,
+     "group": "structure",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "complex"
+    },
+    {
+     "upgrade": "water_butt",
+     "label": "under the tap",
+     "marker": "DIUpgradeTap_water_butt",
+     "at": [
+      -1140,
+      600
+     ],
+     "size": [
+      30,
+      30
+     ],
+     "height": 35,
+     "group": "yard"
+    },
+    {
+     "upgrade": "fuel_tank",
+     "label": "fuel tank",
+     "prop": "fuel_tank",
+     "at": [
+      1118,
+      785
+     ],
+     "yaw": -90
+    },
+    {
+     "upgrade": "timber_stack",
+     "label": "timber stack",
+     "prop": "timber_stack",
+     "at": [
+      -295,
+      1330
+     ],
+     "yaw": -90
+    },
+    {
+     "upgrade": "weather_glass",
+     "label": "weather glass",
+     "prop": "weather_glass",
+     "at": [
+      -1167.8,
+      990
+     ],
+     "yaw": -90,
+     "z": 150,
+     "collide": "box"
+    },
+    {
+     "upgrade": "weather_glass",
+     "label": "wireless",
+     "prop": "shed_radio",
+     "at": [
+      -1152.5,
+      880
+     ],
+     "yaw": -90,
+     "z": 160,
+     "collide": "box"
+    }
+   ]
+  }
+ }
+}

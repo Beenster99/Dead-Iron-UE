@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""The shed upgrades' own models: the props no kit has (Docs/Upgrades.md). Built like the shed's own
+(Tools/shed/make_shed_models.py, its mesh kit Tools/shed/meshkit.py): real sizes, slots named by
+Data/Env/TorqueShed/Props/materials.json keys so Tools/shed/ue_shed.py gives them the same scanned
+surfaces (painted steel, galvanised, worn timber, rubber, brass) as every other shed prop. Nothing is
+an engine shape and nothing is a flat colour. Plain Python + numpy; writes Data/Upgrades/Models/<id>.glb
+(committed) and proves each has no two faces in one plane facing the same way (z-fighting).
+
+    python3 Tools/upgrades/make_upgrade_models.py          write them
+    python3 Tools/upgrades/make_upgrade_models.py --check  check that what's committed is what this makes (CI)
+
+Frame: torque-shed-ue's prop frame (metres, y up, its right +x, its front +z). Floor props have their
+origin on the floor at their middle; wall props at the middle of their bottom edge with their back on
+the wall (z 0). gutter_and_butt is laid out in the yard barn's own frame (as shed_frame_yard is: origin
+on the floor at the barn's middle, +x east, +z north), so it goes in at that point, yaw 0.
+"""
+import hashlib
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "Tools", "shed"))
+from meshkit import Mesh, check_coplanar  # noqa: E402
+
+OUT = os.path.join(ROOT, "Data", "Upgrades", "Models")
+
+
+def ring(m, slot, c, r, w, y0, y1, segs=28):
+    """A tube's wall (no caps) from y0 to y1 at (c x, c z): r outer radius, w wall: outer and inner faces."""
+    m.cylinder(slot, (c[0], y0, c[1]), (c[0], y1, c[1]), r, segs=segs, caps=False)
+
+
+def gutter_and_butt():
+    """A half-round grey gutter along the barn's open front, on brackets on the eaves beam's front face
+    (the beam's front at z -5.97, its top 5.97 m), falling to a downpipe at the west end, and a 210 litre
+    green water butt on a stand of three blocks outside the west wall's front corner, with a brass tap."""
+    m = Mesh()
+    front = -5.975                       # the eaves beam's front face, less half a centimetre
+    gx0, gx1 = -11.62, 11.62
+    # The gutter: a trough of three strips (back, bottom, front lip), 11 cm across, 2 cm fall to the west.
+    for k, x0 in enumerate(np.linspace(gx0, gx1, 9)[:-1]):
+        x1 = x0 + (gx1 - gx0) / 8 - 0.002
+        fall = 0.02 * (x0 - gx0) / (gx1 - gx0)
+        y = 5.80 + fall
+        m.box("plastic_grey", (x0, y, front - 0.012), (x1, y + 0.10, front - 0.004))          # back
+        m.box("plastic_grey", (x0, y - 0.009, front - 0.118), (x1, y - 0.001, front - 0.013))  # bottom
+        m.box("plastic_grey", (x0, y, front - 0.126), (x1, y + 0.085, front - 0.119))         # front lip
+    for x in np.linspace(gx0 + 0.3, gx1 - 0.3, 13):
+        m.box("steel_dark", (x - 0.012, 5.79, front - 0.003), (x + 0.012, 5.905, front - 0.0005))   # brackets
+    # End caps.
+    for x in (gx0 - 0.006, gx1 + 0.001):
+        m.box("plastic_grey", (x, 5.79, front - 0.127), (x + 0.005, 5.89, front - 0.003))
+    # The downpipe: from under the gutter's west end down to the butt's lid, then a short bend in.
+    px, pz = -11.40, front - 0.065
+    m.cylinder("plastic_grey", (px, 5.787, pz), (px, 1.32, pz), 0.034, segs=16)
+    for y in (4.6, 3.2, 1.8):
+        m.box("steel_dark", (px - 0.045, y, front - 0.002), (px + 0.045, y + 0.03, front - 0.0005))   # clips (on a post)
+    m.cylinder("steel_dark", (px, 1.5, front - 0.001), (px, 5.0, front - 0.001), 0.012, segs=8)    # its post (hidden behind)
+    # The butt: outside the corner, its middle 0.40 m in front of the eaves (to the south).
+    bx, bz = px, front - 0.40
+    for k, (x, z) in enumerate(((bx - 0.226, bz - 0.18), (bx + 0.226, bz - 0.18), (bx, bz + 0.20))):
+        m.box("concrete", (x - 0.22, 0.0, z - 0.10), (x + 0.22, 0.215 + 0.001 * k, z + 0.10))      # blocks
+    m.cylinder("paint_bin_green", (bx, 0.219, bz), (bx, 1.17, bz), 0.30, segs=40)
+    for y in (0.40, 0.70, 1.00):
+        m.cylinder("paint_bin_green", (bx, y, bz), (bx, y + 0.025, bz), 0.307, segs=40, caps=False)  # ribs
+    m.cylinder("plastic_black", (bx, 1.165, bz), (bx, 1.205, bz), 0.318, segs=40)                   # lid
+    m.cylinder("plastic_grey", (bx, 1.205, bz), (bx, 1.32, bz), 0.040, segs=16)                      # diverter in the lid
+    m.cylinder("plastic_grey", (px, 1.31, pz), (bx, 1.31, bz + 0.03), 0.030, segs=16)               # the bend to it
+    # The tap, low on the front (south) side, a can's height off the ground.
+    m.cylinder("brass", (bx, 0.33, bz - 0.29), (bx, 0.33, bz - 0.37), 0.016, segs=12)
+    m.cylinder("brass", (bx, 0.33, bz - 0.36), (bx, 0.29, bz - 0.36), 0.012, segs=12)
+    m.box("brass", (bx - 0.03, 0.355, bz - 0.352), (bx + 0.03, 0.366, bz - 0.338))
+    return m
+
+
+def fuel_tank():
+    """A 1,000 litre bunded diesel tank: a green steel box on two skids, a manhole and vent on top, a red
+    rotary hand pump on the fill boss with a delivery hose looped to its nozzle in a holster on the side.
+    Its front (+z) is the pump's side. 1.40 x 0.86 x 1.10 m."""
+    m = Mesh()
+    W, D, H = 0.70, 0.43, 1.10
+    for x in (-0.55, 0.55):
+        m.box("steel_dark", (x - 0.05, 0.0, -D + 0.02), (x + 0.05, 0.08, D - 0.02))               # skids
+    m.box("paint_green", (-W, 0.081, -D), (W, H, D))                                              # the bund
+    for x in (-0.36, 0.0, 0.36):
+        m.box("paint_green", (x - 0.02, 0.15, D), (x + 0.02, H - 0.08, D + 0.015))                # stiffeners
+    m.box("label_yellow", (-0.20, 0.70, D + 0.001), (0.12, 0.86, D + 0.006))                      # "DIESEL" plate
+    m.cylinder("paint_green", (-0.35, H, 0.0), (-0.35, H + 0.06, 0.0), 0.20, segs=32)             # manhole
+    m.cylinder("steel", (-0.35, H + 0.06, 0.0), (-0.35, H + 0.075, 0.0), 0.07, segs=16)
+    m.cylinder("steel", (0.50, H, -0.25), (0.50, H + 0.22, -0.25), 0.025, segs=12)                # vent
+    m.cylinder("steel", (0.50, H + 0.22, -0.25), (0.50, H + 0.235, -0.25), 0.045, segs=12)
+    # The pump on its boss at the front right.
+    px, pz = 0.35, 0.18
+    m.cylinder("steel", (px, H, pz), (px, H + 0.08, pz), 0.05, segs=16)
+    m.cylinder("paint_red", (px, H + 0.08, pz), (px, H + 0.33, pz), 0.09, segs=28)                # body
+    m.cylinder("paint_red", (px, H + 0.20, pz + 0.09), (px, H + 0.20, pz + 0.16), 0.03, segs=12)  # outlet
+    m.cylinder("steel", (px, H + 0.27, pz), (px + 0.28, H + 0.33, pz), 0.012, segs=10)            # handle
+    m.cylinder("plastic_black", (px + 0.28, H + 0.31, pz), (px + 0.28, H + 0.43, pz), 0.018, segs=10)
+    # The hose: from the outlet down the front in a loop to the nozzle, in short straight runs.
+    pts = [(px, H + 0.20, pz + 0.165), (px + 0.02, H - 0.05, D + 0.10), (px + 0.05, 0.55, D + 0.12),
+           (px + 0.12, 0.35, D + 0.09), (px + 0.22, 0.42, D + 0.06), (0.58, 0.72, D + 0.05)]
+    for a, b in zip(pts, pts[1:]):
+        m.cylinder("rubber", a, b, 0.016, segs=10)
+    m.box("steel_dark", (0.53, 0.66, D + 0.001), (0.65, 0.84, D + 0.035))                         # holster
+    m.cylinder("aluminium", (0.58, 0.74, D + 0.05), (0.58, 0.95, D + 0.05), 0.022, segs=12)       # nozzle
+    return m
+
+
+def battery_charger():
+    """An old garage battery charger: a red steel case with louvres, a meter and a dial on its sloping
+    front, a carrying handle, and its red and black leads coiled on top with their clamps.
+    0.34 x 0.26 x 0.24 m; stands on the bench."""
+    m = Mesh()
+    m.box("paint_red", (-0.17, 0.0, -0.12), (0.17, 0.22, 0.12))
+    m.box("steel_dark", (-0.16, 0.012, 0.12), (0.16, 0.20, 0.125))                                # front panel
+    m.box("display_green", (-0.12, 0.09, 0.126), (-0.02, 0.17, 0.13))                             # ammeter
+    m.box("glass", (-0.118, 0.092, 0.131), (-0.022, 0.168, 0.134))
+    m.cylinder("plastic_black", (0.07, 0.13, 0.126), (0.07, 0.13, 0.15), 0.025, segs=16)          # dial
+    m.cylinder("plastic_black", (0.07, 0.05, 0.126), (0.07, 0.05, 0.14), 0.012, segs=10)          # switch
+    for k in range(5):
+        y = 0.04 + 0.03 * k
+        for s in (-1, 1):
+            m.box("steel_dark", (s * 0.17 - (0.004 if s > 0 else 0.0) + (0 if s > 0 else -0.004), y, -0.08),
+                  (s * 0.17 + (0.004 if s > 0 else 0.0), y + 0.012, 0.08))                       # louvres
+    for x in (-0.10, 0.10):
+        m.cylinder("steel", (x, 0.22, 0.0), (x, 0.26, 0.0), 0.008, segs=8)
+    m.cylinder("plastic_black", (-0.105, 0.262, 0.0), (0.105, 0.262, 0.0), 0.013, segs=12)        # handle
+    for k, (slot, z) in enumerate((("plastic_red", -0.06), ("plastic_black", 0.06))):
+        m.torus(slot, (0.0, 0.232 + 0.012 * k, z), (1, 0, 0), (0, 0, 1), 0.09, 0.0055, segs=24, tube=6)  # coiled lead
+        m.box(slot, (0.12, 0.226 + 0.012 * k, z - 0.012), (0.19, 0.243 + 0.012 * k, z + 0.012))        # clamp
+    return m
+
+
+def trolley_jack():
+    """A 3 tonne long-chassis trolley jack: two red side plates, front wheels, rear swivel castors, the
+    lift arm and its saddle, the pump and the long handle laid back. Its front (+z) is the saddle's end.
+    0.36 x 0.95 m, 1.3 m with its handle."""
+    m = Mesh()
+    for s in (-1, 1):
+        m.box("paint_red", (s * 0.15 - 0.004, 0.05, -0.42), (s * 0.15 + 0.004, 0.20, 0.42))       # side plates
+        m.cylinder("rubber", (s * 0.165, 0.055, 0.36), (s * 0.20, 0.055, 0.36), 0.055, segs=20)  # front wheels
+        m.cylinder("steel", (s * 0.162, 0.055, 0.36), (s * 0.203, 0.055, 0.36), 0.02, segs=10)
+        m.box("steel_dark", (s * 0.13 - 0.03, 0.09, -0.40), (s * 0.13 + 0.03, 0.10, -0.34))       # castor plates
+        m.cylinder("steel_dark", (s * 0.13, 0.09, -0.37), (s * 0.13, 0.06, -0.37), 0.008, segs=8)
+        m.cylinder("rubber", (s * 0.13 - 0.02, 0.036, -0.37), (s * 0.13 + 0.02, 0.036, -0.37), 0.035, segs=16)
+    m.box("paint_red", (-0.146, 0.063, -0.42), (0.146, 0.073, -0.30))                             # rear crossmember
+    m.box("steel_dark", (-0.07, 0.07, -0.30), (0.07, 0.16, -0.12))                               # the pump unit
+    m.cylinder("steel", (0.0, 0.10, -0.12), (0.0, 0.10, 0.25), 0.035, segs=16)                    # ram
+    m.box("paint_red", (-0.10, 0.12, 0.05), (0.10, 0.17, 0.40))                                   # lift arm
+    m.cylinder("steel", (0.0, 0.17, 0.36), (0.0, 0.20, 0.36), 0.065, segs=24)                     # saddle
+    m.cylinder("rubber", (0.0, 0.2, 0.36), (0.0, 0.212, 0.36), 0.058, segs=24)
+    m.cylinder("steel", (0.0, 0.14, -0.36), (0.0, 0.80, -0.95), 0.016, segs=12)                   # handle
+    m.cylinder("plastic_black", (0.0, 0.80, -0.95), (0.0, 0.86, -1.00), 0.02, segs=12)
+    return m
+
+
+def timber_stack():
+    """Sawn planks (2.4 m x 225 x 50 mm) on two bearers, four wide and four high with a finger's gap
+    between, and a short stack of 100 mm cribbing blocks at the end. 2.6 x 1.0 x 0.38 m."""
+    m = Mesh()
+    for x in (-0.9, 0.9):
+        m.box("crate_wood_dark", (x - 0.05, 0.0, -0.50), (x + 0.05, 0.10, 0.50))                 # bearers
+    k = 0
+    for layer in range(4):
+        y0 = 0.101 + layer * 0.0505
+        for col in range(4):
+            z0 = -0.47 + col * 0.235 + (0.004 if layer % 2 else 0.0)
+            dx = 0.004 * ((layer * 4 + col) % 3)
+            m.box("crate_wood", (-1.20 + dx, y0, z0), (1.20 + dx, y0 + 0.05 - 0.0003 * k, z0 + 0.225))
+            k += 1
+    for layer in range(3):
+        y0 = 0.0 + layer * 0.1005
+        for j, z in enumerate((-0.25, 0.0, 0.25) if layer % 2 == 0 else (-0.13, 0.13)):
+            if layer % 2 == 0:
+                m.box("crate_wood", (1.30, y0, z - 0.05), (1.75, y0 + 0.10 - 0.0004 * j, z + 0.05))
+            else:
+                m.box("crate_wood", (1.35 + j * 0.2, y0, -0.25), (1.45 + j * 0.2, y0 + 0.10 - 0.0004 * j, 0.25))
+    return m
+
+
+def weather_glass():
+    """A banjo barometer: a mahogany back, a brass-bezelled dial with its hand and a set hand, and a
+    thermometer in the neck above. Hung on a wall: origin at the middle of its bottom, back on the wall."""
+    m = Mesh()
+    wood = "crate_wood_dark"
+    m.cylinder(wood, (0.0, 0.17, 0.0), (0.0, 0.17, 0.03), 0.17, segs=40)                        # the round
+    m.box(wood, (-0.055, 0.30, 0.001), (0.055, 0.86, 0.028))                                       # the neck
+    m.cylinder(wood, (0.0, 0.88, 0.002), (0.0, 0.88, 0.027), 0.07, segs=28)                        # the top
+    m.torus("brass", (0.0, 0.17, 0.034), (1, 0, 0), (0, 1, 0), 0.128, 0.008, segs=40, tube=8)  # bezel
+    m.cylinder("paint_cream", (0.0, 0.17, 0.030), (0.0, 0.17, 0.034), 0.124, segs=40)           # dial
+    m.box("ink_black", (-0.002, 0.17, 0.0345), (0.002, 0.27, 0.0365))                           # hand
+    m.box("brass", (-0.0015, 0.17, 0.0367), (0.0015, 0.25, 0.0385))                             # set hand
+    m.cylinder("brass", (0.0, 0.17, 0.0342), (0.0, 0.17, 0.041), 0.008, segs=12)
+    m.box("paint_cream", (-0.025, 0.42, 0.028), (0.025, 0.78, 0.031))                           # thermometer plate
+    m.cylinder("glass", (0.0, 0.45, 0.036), (0.0, 0.76, 0.036), 0.004, segs=8)
+    m.cylinder("paint_red", (0.0, 0.445, 0.036), (0.0, 0.55, 0.036), 0.0025, segs=8)
+    return m
+
+
+def stove_flue():
+    """The barrel stove's flue: a black steel pipe up from its top (0.856 m) with a damper, through a
+    flashing plate under the roof (the roof's underside 5.99 m above the floor). Origin at the stove's."""
+    m = Mesh()
+    m.cylinder("paint_black", (0.0, 0.857, 0.0), (0.0, 5.97, 0.0), 0.065, segs=24)
+    m.cylinder("paint_black", (0.0, 1.20, 0.0), (0.0, 1.23, 0.0), 0.072, segs=24, caps=False)     # collar
+    m.cylinder("steel", (-0.09, 1.45, 0.0), (0.09, 1.45, 0.0), 0.006, segs=8)                     # damper spindle
+    m.box("galvanised", (-0.25, 5.975, -0.25), (0.25, 5.985, 0.25))                              # flashing
+    for y in (2.6, 4.2):
+        m.cylinder("steel_dark", (0.0, y, 0.0), (0.0, y + 0.03, 0.0), 0.07, segs=24, caps=False)  # bands
+    return m
+
+
+MODELS = {
+    "gutter_and_butt": gutter_and_butt,
+    "fuel_tank": fuel_tank,
+    "battery_charger": battery_charger,
+    "trolley_jack": trolley_jack,
+    "timber_stack": timber_stack,
+    "weather_glass": weather_glass,
+    "stove_flue": stove_flue,
+}
+
+
+def main():
+    check = "--check" in sys.argv
+    os.makedirs(OUT, exist_ok=True)
+    bad = 0
+    for name, make in MODELS.items():
+        m = make()
+        tris = m.triangles()
+        z = check_coplanar(tris)
+        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+        path = os.path.join(OUT, name + ".glb")
+        if check:
+            tmp = path + ".check"
+            m.write_glb(tmp, name)
+            same = os.path.exists(path) and hashlib.sha1(open(path, "rb").read()).digest() == hashlib.sha1(open(tmp, "rb").read()).digest()
+            os.remove(tmp)
+            if not same:
+                print("%s: Data/Upgrades/Models/%s.glb isn't what make_upgrade_models.py makes: run it and commit" % (name, name))
+                bad += 1
+        else:
+            m.write_glb(path, name)
+        print("%-16s %6d triangles, %s to %s m, %d coplanar pairs" % (name, len(tris), np.round(lo, 2), np.round(hi, 2), z))
+        if z:
+            bad += 1
+    if bad:
+        print("make_upgrade_models: FAILED")
+        sys.exit(1)
+    print("make_upgrade_models: PASS")
+
+
+if __name__ == "__main__":
+    main()

@@ -3,27 +3,29 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, chain block, axle stands, lights, light switch, switch, lamps, dark, night
+keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
-You start in the shed by the yard, a lonely shed with nothing else about. Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
+You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
+walls, the noticeboard, the light switch, an engine stand and two axle stands. The rest of what's below
+is bought with the team's money as upgrades on the noticeboard ([[upgrades]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
 
 The shed is a working one: a steel frame under a tin roof, block walls with sheeting above, and lamps
 hanging from the purlins. It is lit day and night.
 
-## What's where
+## What's where, once bought
 
 | Where | What |
 |---|---|
 | **Back wall, left** | The long workbench with its pegboard of spanners, sockets, pliers and hammers, a vice, a toolbox and cans of oil and spray |
 | **Left wall** | Steel shelving with boxes, jerry cans and oil, the red tool chest, a ladder, a sledgehammer, a crowbar and a spade |
 | **Left of the floor** | An engine stand, a pillar drill and axle stands (blasting has its own room) |
-| **Over the truck bay** | A chain hoist on a beam, over her engine |
+| **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, a generator, the noticeboard, more shelves and the metal bin |
 
 On the estate you start in the same shed, standing alone on the levelled yard at Glen Saddell with its
-open front to the yard: everything in it is where it is on the Yard map.
+open front to the yard.
 
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench's things on the shed floor ([[bench]], [[hot-bar]]).

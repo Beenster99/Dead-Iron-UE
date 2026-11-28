@@ -4,10 +4,10 @@ title: Playing with a controller
 section: Getting started
 order: 7
 keys: A, B, X, Y, LB, RB, LT, RT, View, Menu, D-pad
-keywords: controller, gamepad, pad, xbox, joypad, joystick, buttons, bumper, trigger, stick, d-pad, modifier, combo, rumble, layout
+keywords: controller, gamepad, pad, xbox, playstation, ps5, ps4, dualsense, dualshock, cross, circle, square, triangle, options, joypad, joystick, buttons, bumper, trigger, stick, d-pad, modifier, combo, rumble, layout
 covers: Docs/Controller.md
 ---
-Plug in an Xbox controller (or any pad Windows sees as one) and play: the mouse and keys still work alongside it. The layout is Dead Iron's own, laid out as the driving games are: the triggers are the pedals, **Y** gets you in and out, and **A** works whatever you look at.
+Plug in an Xbox controller or a PlayStation one (DualSense or DualShock 4, on a cable or Bluetooth) and play: the mouse and keys still work alongside it. No Steam or other app is needed. On a PlayStation pad, **Cross** is A, **Circle** B, **Square** X, **Triangle** Y, **L1** / **R1** are LB / RB, **L2** / **R2** the triggers, **Create** is View and **Options** Menu. The layout is Dead Iron's own, laid out as the driving games are: the triggers are the pedals, **Y** gets you in and out, and **A** works whatever you look at.
 
 ## LB, the second set
 
@@ -28,7 +28,15 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
+| **D-pad down** | The paper map and the CB radio |
+| **RT** | Hoist remote in hand: hook up (held) |
+| **LT** | Hoist remote in hand: hook down (held) |
+| **LB + LT** | Hoist remote in hand: trolley to your left (held) |
+| **LB + RT** | Hoist remote in hand: trolley to your right (held) |
 | **Menu** | The menu |
+| **LB + A** | Put down what you carry, where the square shows |
+| **D-pad right** | What you carry put down further off; a tool's setting up |
+| **D-pad left** | What you carry put down nearer; a tool's setting down |
 
 ## In the seat
 
@@ -56,7 +64,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 
 ## Kept for what is still to come
 
-These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **D-pad down** on foot (the paper map), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
 
 ## Changing the buttons
 

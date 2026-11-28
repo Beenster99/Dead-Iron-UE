@@ -2,7 +2,7 @@
 #
 #  1. From the title: every Settings page, each of its rows stepped on and back (every setting's apply
 #     runs), a key rebound, the Gameplay page set (start date 8 September, 12:00, a one-hour day, fog),
-#     the help opened and shut, then Start Solo > New Game on the yard. In the game it checks the
+#     the help opened and shut, then Start Solo > New Game on the estate. In the game it checks the
 #     weather took all four, changes the weather from the Esc menu (thunderstorm), and saves.
 #  2. Start Solo > Load Game > Game 1: checks the weather, the clock's speed and the date came back
 #     from the save, returns to the title through the Esc menu and deletes the game.
@@ -13,7 +13,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\menu_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #
-# Needs the yard built (Tools/ue_build_yard.py) and, for the sky, Tools/ue_build_weather.py.
+# Needs the estate built (Tools/map/ue_build_estate.py) and, for the sky, Tools/ue_build_weather.py.
 
 param(
 	[string]$Game = "",
@@ -43,16 +43,16 @@ $Run1 = @(
 	"gameplay", "set:Start_date=+1", "set:Start_time=+4", "set:Day_length=+2", "set:Weather=+8", "back",
 	"back",
 	"help", "wait:3", "closehelp",
-	"solo", "map:Yard", "new", "wait:12",
+	"solo", "map:Estate", "new", "wait:30",
 	"expect:playing=yes", "expect:weather=fog", "expect:timescale=0.5", "expect:date=8_September_2026", "expect:clock=12",
 	"pause", "settings", "gameplay", "set:Weather=-1", "back", "back", "save", "expect:saves=1", "resume", "wait:3",
 	"expect:weather=heavy",
 	"quit") -join ","
 $Run2 = @(
 	"expect:saves=1",
-	"solo", "load:1", "wait:12",
+	"solo", "load:1", "wait:30",
 	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.5", "expect:date=8_September_2026",
-	"pause", "totitle", "wait:12",
+	"pause", "totitle", "wait:30",
 	"solo", "delete:1", "yes", "expect:saves=0",
 	"quit") -join ","
 
@@ -62,7 +62,7 @@ function RunOnce([string]$Name, [string]$Steps)
 	$Log = Join-Path $Logs "menu_$Name.log"
 	Remove-Item -ErrorAction SilentlyContinue $Log
 	Write-Host "Run $Name : $Steps"
-	$Args = $Pre + @("/Game/Maps/Yard", "-DITitleTest=$Steps", "-ABSLOG=`"$Log`"", "-WinX=40", "-WinY=40") + $Common
+	$Args = $Pre + @("/Game/Maps/Estate", "-DITitleTest=$Steps", "-ABSLOG=`"$Log`"", "-WinX=40", "-WinY=40") + $Common
 	$Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
 	$Deadline = (Get-Date).AddMinutes($TimeoutMin)
 	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }

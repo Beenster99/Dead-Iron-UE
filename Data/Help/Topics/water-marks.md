@@ -12,7 +12,7 @@ Water leaves its mark, and the water changes with the weather.
 
 - After a ford she is dark and wet up to where the water reached, a little higher if you went in fast. She dries over an hour or so of game time, quicker in sun and wind, slower in rain or fog.
 - A ford washes her: the fresh mud below the water comes off in seconds (faster in a running burn), then some of her old grime.
-- Spinning in soft ground throws mud up her sides, up to the wheel arches. Rain rinses a little off; a ford takes it off.
+- Spinning in soft ground throws mud up her sides, up to the wheel arches (more in [[mud]]). Rain rinses a little off; a ford takes it off.
 - Rain wets her all over. Park her under a roof to keep her dry.
 
 ## On the ground

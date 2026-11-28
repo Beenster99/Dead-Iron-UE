@@ -38,9 +38,31 @@ their buttons are kept free.
   both work and interact (E and the left click were one "use" there), and **View + Menu** (stuck) shares
   View with the cameras.
 
+## PlayStation pads
+
+Unreal on Windows reads only XInput (Xbox) pads, so a DualSense or DualShock 4 did nothing (owner, 28 Nov
+2026; their pad is a DualSense on USB, 054C:0CE6). `Pad/DIPlayStationPad` reads the first Sony pad it
+finds through Windows' HID API (shared, so Steam can have it open too), on USB or Bluetooth, and sends it
+on through the platform's message handler as an Xbox pad's sticks, triggers and buttons, the same calls
+XInput makes, so the bindings, the menus and the help need nothing of their own. Cross is A, Circle B,
+Square X, Triangle Y, L1 / R1 LB / RB, L2 / R2 the triggers, Create View, Options Menu. It looks again
+every two seconds while none is open. The report layouts are plain C++ in `Sim/Pad/PlayStationPad`
+(`sony_pad_test`). The player controller registers it at BeginPlay; the log says
+`pad: DualSense on USB (054C:0CE6), read as an Xbox pad` when it opens one.
+
+Not done: the DualSense's rumble, lights and adaptive triggers (they need output reports).
+
 ## Checks
 
 `SimTest/Pad` (`pad_test`, on every pull request): the shaping numbers against Dead Iron's, the layout
 has no clashes, spot checks of the layout against App.ts, and every ported row appears word for word as
 a table row in `controller.md` (so the F1 page can't drift from the layout), and the game's default pad
-bindings in `Game/DIKeys.cpp` match the layout (read from the source).
+bindings in `Game/DIKeys.cpp` match the layout (read from the source). `sony_pad_test`: a DualSense's and a
+DualShock 4's reports over USB and Bluetooth read as the right Xbox controls.
+
+**In the game** (`Tools/pad_test.ps1 -Game <exe>` or `-Editor <UnrealEditor.exe>`, `-DIPadTest`,
+`Pad/DIPadTest`): starts at the title and plays with a pad hands off, sending a pad's sticks and buttons
+through the platform's message handler as a real one's come in: A and B on the title, walk, run, look,
+jump, crouch, the Esc menu and the help, Y into the nearest truck, RT, B, LB tapped and RB, LB + A held,
+Y out, and a plugged-in Sony pad's reports being read. Ends `PAD TEST: PASS` or `FAILED`. It runs with the
+packaging (the stage-end run) on the PC.

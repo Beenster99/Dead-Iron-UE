@@ -41,7 +41,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Work"), TEXT("Work / use what's in your hands (hold)"), F, Hands, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("AltWork"), TEXT("Second work button (hold)"), F, Hands, {EKeys::RightMouseButton, FKey()}, {NO_, NO_}},
 	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part"), F, Hands, {EKeys::E, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
-	{TEXT("Drop"), TEXT("Drop what you're carrying"), F, Hands, {EKeys::G, FKey()}, {NO_, NO_}},
+	{TEXT("Drop"), TEXT("Put down what you're carrying (where the square shows)"), F, Hands, {EKeys::G, FKey()}, {LB_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Pack"), TEXT("Put what you're carrying in the backpack"), F, Hands, {EKeys::Q, FKey()}, {PAD_(Gamepad_FaceButton_Right), NO_}},
 	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::Tab, FKey()}, {NO_, NO_}},
 	{TEXT("Hot1"), TEXT("Hot bar 1"), F, HotBar, {EKeys::One, FKey()}, {NO_, NO_}},
@@ -54,8 +54,8 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Hot8"), TEXT("Hot bar 8"), F, HotBar, {EKeys::Eight, FKey()}, {NO_, NO_}},
 	{TEXT("Hot9"), TEXT("Hot bar 9"), F, HotBar, {EKeys::Nine, FKey()}, {NO_, NO_}},
 	{TEXT("Hot10"), TEXT("Hot bar 10"), F, HotBar, {EKeys::Zero, FKey()}, {NO_, NO_}},
-	{TEXT("AdjustUp"), TEXT("Tool setting up (the jack's handle, the strap's length...)"), F, Hands, {EKeys::MouseScrollUp, FKey()}, {NO_, NO_}},
-	{TEXT("AdjustDown"), TEXT("Tool setting down"), F, Hands, {EKeys::MouseScrollDown, FKey()}, {NO_, NO_}},
+	{TEXT("AdjustUp"), TEXT("Tool setting up (the jack's handle, the strap's length...), or what you carry put down further off"), F, Hands, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
+	{TEXT("AdjustDown"), TEXT("Tool setting down, or what you carry put down nearer"), F, Hands, {EKeys::MouseScrollDown, FKey()}, {PAD_(Gamepad_DPad_Left), NO_}},
 	{TEXT("WinchIn"), TEXT("Winch in (hold, at the control box)"), F, Workshop, {EKeys::U, FKey()}, {NO_, NO_}},
 	{TEXT("WinchOut"), TEXT("Winch out (hold, at the control box)"), F, Workshop, {EKeys::Y, FKey()}, {NO_, NO_}},
 	{TEXT("Hook"), TEXT("Take, hook on or hand over the winch hook; hook a part on the engine crane"), F, Workshop, {EKeys::H, FKey()}, {NO_, NO_}},
@@ -63,6 +63,10 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::X, FKey()}, {NO_, NO_}},
 	{TEXT("Finish"), TEXT("Spray gun: next finish"), F, Workshop, {EKeys::B, FKey()}, {NO_, NO_}},
 	{TEXT("Coat"), TEXT("Spray gun: next coat (primer, colour, lacquer)"), F, Workshop, {EKeys::N, FKey()}, {NO_, NO_}},
+	{TEXT("HoistUp"), TEXT("Hoist remote: hook up (hold)"), F, Workshop, {EKeys::Up, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
+	{TEXT("HoistDown"), TEXT("Hoist remote: hook down (hold)"), F, Workshop, {EKeys::Down, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
+	{TEXT("HoistLeft"), TEXT("Hoist remote: trolley to your left (hold)"), F, Workshop, {EKeys::Left, FKey()}, {LB_(Gamepad_LeftTrigger), NO_}},
+	{TEXT("HoistRight"), TEXT("Hoist remote: trolley to your right (hold)"), F, Workshop, {EKeys::Right, FKey()}, {LB_(Gamepad_RightTrigger), NO_}},
 	{TEXT("HotNext"), TEXT("Hot bar: next thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_RightShoulder), NO_}},
 	{TEXT("HotPrev"), TEXT("Hot bar: last thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
 	{TEXT("Throttle"), TEXT("Accelerator"), D, Driving, {EKeys::W, EKeys::Up}, {PAD_(Gamepad_RightTrigger), NO_}},
@@ -87,6 +91,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Help"), TEXT("Help (the in-game manual)"), FD, Anywhere, {EKeys::F1, FKey()}, {PAD_(Gamepad_DPad_Up), PAD_(Gamepad_Special_Right)}},
 	{TEXT("Menu"), TEXT("The Esc menu (Esc on the keyboard always opens it)"), FD, Anywhere, {FKey(), FKey()}, {PAD_(Gamepad_Special_Right), LB_(Gamepad_Special_Right)}},
 	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::L, FKey()}, {NO_, NO_}},
+	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

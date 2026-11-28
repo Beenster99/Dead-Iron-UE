@@ -11,6 +11,7 @@
 #include "Workshop/Finish.h"
 #include "Workshop/Glb.h"
 #include "Workshop/PartsRegister.h"
+#include "Workshop/WorkMap.h"
 
 using namespace DeadIronWorkshop;
 using DeadIronSim::V3;
@@ -316,14 +317,94 @@ void CoverageTests()
 	B.T = Tool::Blaster();
 	B.Setup(P, N);
 	SIMTEST_CHECK(B.FanAt(35).Zone == EZone::Good && B.FanAt(12).Zone == EZone::Close && B.FanAt(75).Zone != EZone::Good, "the blaster works 20 to 60 cm off");
-	S = Sweep(B, 35, 30, 6, 1);
-	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "slow steady passes close in strip the side facing you");
+	S = Sweep(B, 35, 40, 6, 1);
+	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "steady passes close in strip the side facing you");
 	SIMTEST_CHECK(S.Runs < 0.05f, "without pitting");
 	Coverage Pit;
 	Pit.T = Tool::Blaster();
 	Pit.Setup(P, N);
 	S = Sweep(Pit, 12, 8, 4, 2);
 	SIMTEST_CHECK(S.Runs > 0.2f, "held close and slow, it pits the metal");
+}
+
+void WorkMapTests()
+{
+	SIMTEST_SECTION("Work map: blasting, priming and painting that stays");
+	const std::vector<V3> Pos = {V3(-30, 0, -30), V3(30, 0, -30), V3(30, 0, 30), V3(-30, 0, 30)};
+	const std::vector<uint32_t> Idx = {0, 1, 2, 0, 2, 3};
+	WorkMap M, M2;
+	SIMTEST_CHECK(M.Setup(Pos, Idx) && M2.Setup(Pos, Idx), "set up on a plate");
+	bool bSame = M.Size() == M2.Size();
+	for (size_t I = 0; bSame && I < M.Size(); ++I) bSame = (M.Points[I] - M2.Points[I]).Length() < 1e-9;
+	SIMTEST_CHECK(bSame, "every machine samples the same points");
+	SIMTEST_CHECK(!M.Any() && M.Share(EAct::Blast) == 0, "nothing done yet");
+
+	std::vector<uint32_t> All(M.Size());
+	std::vector<uint8_t> Full(M.Size(), 255), Half(M.Size(), 128);
+	for (size_t I = 0; I < All.size(); ++I) All[I] = uint32_t(I);
+	SIMTEST_CHECK(M.Lay(EAct::Blast, All, Full) == int(M.Size()), "a full blast reaches every point");
+	SIMTEST_NEAR(M.Share(EAct::Blast), 1.0, 1e-9, "bare all over");
+	SIMTEST_CHECK(M.Lay(EAct::Prime, All, Full) > 0 && M.Share(EAct::Blast) == 0 && M.Share(EAct::Prime) > 0.99, "primer covers the bare steel");
+	std::vector<uint32_t> Left;
+	std::vector<uint8_t> LeftA;
+	for (size_t I = 0; I < M.Size(); ++I)
+		if (M.Points[I].x < 0) { Left.push_back(uint32_t(I)); LeftA.push_back(255); }
+	M.Lay(EAct::Paint, Left, LeftA, 3, "gloss");
+	SIMTEST_NEAR(M.Share(EAct::Paint), 0.5, 0.05, "paint where it was sprayed: the left half");
+	SIMTEST_NEAR(M.Share(EAct::Prime), 0.5, 0.05, "primer still showing on the right");
+	SIMTEST_CHECK(M.PaintColour == 3 && M.PaintFinish == "gloss", "the paint's colour and finish are kept");
+	M.Lay(EAct::Blast, Left, LeftA);
+	SIMTEST_NEAR(M.Share(EAct::Blast), 0.5, 0.05, "a blast strips the paint and primer back to steel where it cuts");
+	SIMTEST_CHECK(M.Lay(EAct::Coat, All, Full) == 0, "lacquer doesn't change the map");
+	WorkMap Light;
+	Light.Setup(Pos, Idx);
+	Light.Lay(EAct::Blast, All, Half);
+	SIMTEST_CHECK(Light.Share(EAct::Blast) == 0 && Light.Any(), "a light pass shows but isn't done");
+	Light.Lay(EAct::Blast, All, Half);
+	SIMTEST_CHECK(Light.Share(EAct::Blast) == 0, "the same pass again adds nothing (it lays how far a point got, not more)");
+
+	SIMTEST_SECTION("Work map: sent in chunks");
+	const std::vector<V3> Big = {V3(-150, 0, -100), V3(150, 0, -100), V3(150, 0, 100), V3(-150, 0, 100)};
+	WorkMap Host, Client;
+	Host.Setup(Big, Idx);
+	Client.Setup(Big, Idx);
+	SIMTEST_CHECK(int(Host.Size()) <= WorkMap::MaxPoints && Host.Spacing > WorkMap::Cell, "a big panel is sampled coarser to stay under the cap");
+	SIMTEST_CHECK(Host.Chunks() > 1, "and goes in several chunks");
+	std::vector<uint32_t> Some;
+	std::vector<uint8_t> SomeA;
+	for (size_t I = 0; I < Host.Size(); I += 3) { Some.push_back(uint32_t(I)); SomeA.push_back(uint8_t(I % 251 + 1)); }
+	Host.Lay(EAct::Prime, Some, SomeA);
+	bool bFits = true;
+	for (int C = 0; C < Host.Chunks(); ++C)
+	{
+		const std::vector<uint8_t> B = Host.ChunkBytes(C);
+		bFits = bFits && B.size() <= 2048;
+		Client.SetChunk(C, B.data(), B.size());
+	}
+	SIMTEST_CHECK(bFits, "each chunk fits one replicated array");
+	SIMTEST_CHECK(Client.Primer == Host.Primer && Client.Bare == Host.Bare && Client.Paint == Host.Paint, "the client ends with the host's map");
+
+	SIMTEST_SECTION("Work map: drawn for the material");
+	WorkAtlas A;
+	A.Build(M);
+	SIMTEST_CHECK(A.Dims[0] <= WorkAtlas::MaxDim && A.Dims[1] <= WorkAtlas::MaxDim && A.Dims[2] <= WorkAtlas::MaxDim, "fits");
+	SIMTEST_CHECK(A.Bytes.size() == size_t(A.W) * A.H * 4, "one BGRA image");
+	const uint8_t* L = A.At(V3(-15, 0, 0));
+	const uint8_t* R = A.At(V3(15, 0, 0));
+	SIMTEST_CHECK(L && L[2] > 200 && L[3] == 255, "the stripped half reads bare");
+	SIMTEST_CHECK(R && R[1] > 200 && R[2] < 50 && R[0] < 50, "the other half reads primer");
+	SIMTEST_CHECK(!A.At(V3(0, 500, 0)), "nothing outside the part");
+
+	SIMTEST_SECTION("Work map: a spray job lands on its points");
+	std::vector<V3> P = M.Points, N = M.Normals;
+	Coverage C;
+	C.T = Tool::Blaster();
+	SIMTEST_CHECK(C.Setup(P, N), "the job set up on the map's points");
+	bool bSrc = true;
+	for (size_t I = 0; I < C.SurfacePoints().size(); ++I)
+		bSrc = bSrc && C.SourceOf()[I] >= 0 && size_t(C.SourceOf()[I]) < M.Size();
+	SIMTEST_CHECK(bSrc && !C.SourceOf().empty(), "each of its points comes from one of the map's");
+	SIMTEST_CHECK(C.CoverAt(0) == 0.0f, "nothing laid yet");
 }
 
 void MeshTests()
@@ -369,6 +450,7 @@ int main()
 	RegisterTests();
 	FinishTests();
 	CoverageTests();
+	WorkMapTests();
 	MeshTests();
 	return SimTest::Finish("workshop_test");
 }

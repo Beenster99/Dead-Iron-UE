@@ -141,6 +141,14 @@ interface Tri {
   col: V3;
   surface: string;
   piece: number;
+  /**
+   * Where rust starts on it (Dead Iron view/geometry.ts `rustBoxes`, sim/rustField.ts `rustProne`):
+   * each corner's distances to its piece's edges along the piece's two largest ways, [lo A, hi A,
+   * lo B, hi B], m; a lying piece's lo B is written as -1 - lo B (Dead Iron adds 100, which Unreal's 16-bit UVs
+   * can't hold to the centimetre). All 0: unknown. Written as TEXCOORD_1 and TEXCOORD_2
+   * (Docs/Condition.md), read by the paint material's rust and by Sim/Condition.
+   */
+  box?: [number[], number[], number[]];
 }
 
 let pieceCount = 0;
@@ -150,6 +158,7 @@ function trisOf(g: THREE.BufferGeometry, m: THREE.Matrix4 | null, paints: readon
   if (!pos || !pos.count) return [];
   const col = g.attributes.color;
   const paint = g.attributes.paint;
+  const rb = g.attributes.rustBox;
   const idx = g.index;
   const n = idx ? idx.count : pos.count;
   const flip = m ? m.determinant() < 0 : false;
@@ -166,7 +175,11 @@ function trisOf(g: THREE.BufferGeometry, m: THREE.Matrix4 | null, paints: readon
     const pi = paint ? Math.round(paint.getX(k[0])) : 0;
     const area = new THREE.Vector3().crossVectors(p[1].clone().sub(p[0]), p[2].clone().sub(p[0])).length() / 2;
     if (area < 1e-9) continue;
-    out.push({ p, col: c, surface: surfaceOf(paints[pi - 1] ?? 'none', c, transparent), piece });
+    // (Dead Iron's lying piece, lo B + 100, as -1 - lo B: see Tri.box.)
+    const lo = (b: number): number => (b > 50 ? -1 - (b - 100) : b);
+    const box = rb ? (k.map((j) => [rb.getX(j), rb.getY(j), lo(rb.getZ(j)), rb.getW(j)]) as [number[], number[], number[]]) : undefined;
+    if (box && flip) [box[1], box[2]] = [box[2], box[1]];
+    out.push({ p, col: c, surface: surfaceOf(paints[pi - 1] ?? 'none', c, transparent), piece, box });
   }
   return out;
 }
@@ -380,8 +393,46 @@ function separate(tris: Tri[], list: Fight[], loose = false): void {
 const G = (v: THREE.Vector3): V3 => [-v.x, v.y, -v.z];
 const g3 = (v: V3): V3 => [-v[0], v[1], -v[2]];
 
+/**
+ * The rust box for triangles their drawing gave none (Dead Iron's `rustBoxes`, view/geometry.ts, worked
+ * out here the same way for each piece: its box in her design frame, its thinnest way the sheet's
+ * thickness, A up when up is one of the other two, a lying piece's lo B as -1 - lo B). Parts drawn outside
+ * `mergeParts` (her shell, wings, the engine...) otherwise have none, and only her height would count.
+ */
+function fillBoxes(tris: Tri[]): void {
+  const byPiece = new Map<number, Tri[]>();
+  for (const t of tris) {
+    if (t.box) continue;
+    const l = byPiece.get(t.piece);
+    if (l) l.push(t);
+    else byPiece.set(t.piece, [t]);
+  }
+  for (const list of byPiece.values()) {
+    const lo = [Infinity, Infinity, Infinity];
+    const hi = [-Infinity, -Infinity, -Infinity];
+    for (const t of list)
+      for (const v of t.p) {
+        const a = [v.x, v.y, v.z];
+        for (let c = 0; c < 3; c++) {
+          lo[c] = Math.min(lo[c], a[c]);
+          hi[c] = Math.max(hi[c], a[c]);
+        }
+      }
+    const size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+    const thin = size[0] <= size[1] && size[0] <= size[2] ? 0 : size[1] <= size[2] ? 1 : 2;
+    const lying = thin === 1;
+    const [A, B] = lying ? [0, 2] : [1, thin === 0 ? 2 : 0];
+    for (const t of list)
+      t.box = t.p.map((v) => {
+        const a = [v.x, v.y, v.z];
+        return [a[A] - lo[A], hi[A] - a[A], lying ? -1 - (a[B] - lo[B]) : a[B] - lo[B], hi[B] - a[B]];
+      }) as [number[], number[], number[]];
+  }
+}
+
 /** A part's triangles as one primitive per surface, about `pivot` (design frame), with smoothed normals and box UVs in metres. */
 function primsOf(tris: Tri[], pivot: THREE.Vector3): { prims: Prim[]; count: number } {
+  fillBoxes(tris);
   const bySurface = new Map<string, Tri[]>();
   for (const t of tris) {
     const l = bySurface.get(t.surface);
@@ -412,21 +463,25 @@ function primsOf(tris: Tri[], pivot: THREE.Vector3): { prims: Prim[]; count: num
     const pos: number[] = [];
     const nrm: number[] = [];
     const uv: number[] = [];
+    const uv1: number[] = [];
+    const uv2: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
     const weld = new Map<string, number>();
     P.forEach((tri, i) => {
       const fn = unit[i];
+      const box = list[i].box;
       // Box UVs: seen square on from the axis the face faces most, in metres.
       const ax = Math.abs(fn.x) >= Math.abs(fn.y) && Math.abs(fn.x) >= Math.abs(fn.z) ? 0 : Math.abs(fn.y) >= Math.abs(fn.z) ? 1 : 2;
-      tri.forEach((v) => {
+      tri.forEach((v, corner) => {
+        const b = box?.[corner] ?? [0, 0, 0, 0];
         const sum = new THREE.Vector3();
         for (const j of at.get(pk(v)) ?? []) if (unit[j].dot(fn) >= cos) sum.add(N[j]);
         if (sum.lengthSq() < 1e-20) sum.copy(fn);
         sum.normalize();
         const u = ax === 0 ? [v[2] * Math.sign(fn.x || 1), v[1]] : ax === 1 ? [v[0], v[2] * Math.sign(fn.y || 1)] : [-v[0] * Math.sign(fn.z || 1), v[1]];
         const c = list[i].col;
-        const key = `${pk(v)}|${sum.x.toFixed(3)},${sum.y.toFixed(3)},${sum.z.toFixed(3)}|${u[0].toFixed(4)},${u[1].toFixed(4)}|${c.map((x) => x.toFixed(3)).join(',')}`;
+        const key = `${pk(v)}|${sum.x.toFixed(3)},${sum.y.toFixed(3)},${sum.z.toFixed(3)}|${u[0].toFixed(4)},${u[1].toFixed(4)}|${c.map((x) => x.toFixed(3)).join(',')}|${b.map((x) => x.toFixed(4)).join(',')}`;
         let k = weld.get(key);
         if (k === undefined) {
           k = pos.length / 3;
@@ -434,13 +489,15 @@ function primsOf(tris: Tri[], pivot: THREE.Vector3): { prims: Prim[]; count: num
           pos.push(...v);
           nrm.push(sum.x, sum.y, sum.z);
           uv.push(u[0], -u[1]);
+          uv1.push(b[0], b[1]);
+          uv2.push(b[2], b[3]);
           col.push(...c);
         }
         idx.push(k);
       });
     });
     count += P.length;
-    prims.push({ material: surface, pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), col: new Float32Array(col), idx: new Uint32Array(idx) });
+    prims.push({ material: surface, pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), uv1: new Float32Array(uv1), uv2: new Float32Array(uv2), col: new Float32Array(col), idx: new Uint32Array(idx) });
   }
   return { prims, count };
 }

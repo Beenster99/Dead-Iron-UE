@@ -43,6 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(ROOT, "Data", "Shed")
 TS_DIR = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "Blender")
 OWN_DIR = os.path.join(DATA, "Models")
+UPGRADES_DIR = os.path.join(ROOT, "Data", "Upgrades", "Models")   # the shed upgrades' own models (Tools/upgrades)
 PH_DIR = os.path.join(ROOT, "build", "shed")
 
 FLOOR_LIFT = 0.2      # cm a floor prop stands proud of the floor
@@ -59,6 +60,10 @@ def props_index():
     for f in sorted(os.listdir(OWN_DIR)):
         if f.endswith(".glb"):
             out[f[:-4]] = {"set": "shed", "file": "Data/Shed/Models/" + f}
+    if os.path.isdir(UPGRADES_DIR):
+        for f in sorted(os.listdir(UPGRADES_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "upgrades", "file": "Data/Upgrades/Models/" + f}
     for pid, res in ph.items():
         out[pid] = {"set": "polyhaven", "file": "build/shed/%s/%s.gltf" % (pid, pid), "res": res}
     return out
@@ -118,12 +123,13 @@ def resolve(shed, index, meas, errors):
             # clear of everything else like a floor prop's, "height" how high (cm) what's laid there stands.
             label = it.get("label") or it["marker"]
             yaw = float(it.get("yaw", 0.0))
-            w, d = it["size"]
+            # "zo" lays it up off the floor at that height (cm), e.g. the hoist's runway ends under the beam.
+            w, d = it.get("size", [2, 2])
             m = {"min": [-w / 200.0, 0.0, -d / 200.0], "max": [w / 200.0, it.get("height", 50) / 100.0, d / 200.0]}
-            loc = [float(it["at"][0]), float(it["at"][1]), floor + FLOOR_LIFT]
+            loc = [float(it["at"][0]), float(it["at"][1]), float(it["zo"]) if "zo" in it else floor + FLOOR_LIFT]
             a = {"label": label, "prop": "", "marker": it["marker"], "set": "marker", "loc": [round(v, 2) for v in loc], "yaw": yaw,
                  "collide": "none", "cull": 0, "box": [round(v, 2) for v in footprint(m, yaw, loc)], "on": "",
-                 "overlap_ok": False, "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")), "tags": [it["marker"]]}
+                 "overlap_ok": bool(it.get("overlap_ok")), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")), "tags": [it["marker"]]}
             actors.append(a)
             by_label[label] = a
             continue
@@ -223,6 +229,55 @@ def check(name, shed, actors, errors):
                 errors.append("%s: %s and %s overlap by %s cm" % (name, a["label"], b["label"], [round(v) for v in ov]))
 
 
+def with_upgrades(name, shed, items_from=None):
+    """The shed upgrades (Data/Upgrades/layout_upgrades.json, Docs/Upgrades.md): each upgrade's props, which
+    stand hidden until the team buys it. "tag" names items already in the layout that belong to an
+    upgrade (they get the actor tag DIUpgrade_<id>); "items" are its new props and spots, tagged by their
+    own "upgrade". A shed with no entry of its own (the estate's) takes the one it has its items from."""
+    path = os.path.join(ROOT, "Data", "Upgrades", "layout_upgrades.json")
+    sheds = json.load(open(path))["sheds"] if os.path.exists(path) else {}
+    add = sheds.get(name) or (sheds.get(items_from) if items_from else None)
+    if not add:
+        return shed
+    shed = dict(shed)
+    tag = add.get("tag", {})
+    items = []
+    for it in shed.get("items", []):
+        if it.get("label") in tag:
+            it = dict(it, tags=list(it.get("tags", [])) + ["DIUpgrade_" + tag[it["label"]]])
+        items.append(it)
+    for it in add.get("items", []):
+        it = dict(it)
+        up = it.pop("upgrade")
+        if "marker" not in it:
+            it["tags"] = list(it.get("tags", [])) + ["DIUpgrade_" + up]
+        items.append(it)
+    shed["items"] = items
+    return shed
+
+
+def with_rooms(name, shed):
+    """The blast and paint rooms behind the barn's back wall (Tools/rooms/make_rooms.py writes
+    Data/Rooms/layout_rooms.json, Docs/Rooms.md): their items, lights and clear ways added to this shed,
+    their walls, floor and roof added to its shell, the shell's back wall swapped for the pieces round
+    their doors, the level builder's own back wall taken out."""
+    path = os.path.join(ROOT, "Data", "Rooms", "layout_rooms.json")
+    add = json.load(open(path))["sheds"].get(name) if os.path.exists(path) else None
+    if not add:
+        return shed
+    shed = dict(shed)
+    for k in ("items", "lights", "clear", "remove"):
+        if k in add:
+            shed[k] = list(shed.get(k, [])) + add[k]
+    shell = []
+    for b in shed.get("shell", []):
+        shell.extend(add.get("replace_shell", {}).get(b["label"], [b]))
+    shed["shell"] = shell + add.get("shell", [])
+    if "skins_drop" in add and "skins" in shed:
+        shed["skins"] = {k: v for k, v in shed["skins"].items() if k not in add["skins_drop"]}
+    return shed
+
+
 def main():
     index = props_index()
     if "--measure" in sys.argv:
@@ -240,6 +295,8 @@ def main():
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
             shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items") if k in base}, **shed)
+        shed = with_upgrades(name, shed, shed.get("items_from"))
+        shed = with_rooms(name, shed)
         for b in shed.get("shell", []):
             if b.get("skin") and b["skin"] not in skins:
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))

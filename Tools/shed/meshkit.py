@@ -118,6 +118,57 @@ class Mesh:
                     else:
                         i.extend([base, base + 2 + k, base + 1 + k])
 
+    def sweep(self, slot, points, radii, segs=16, caps=True, squash=1.0):
+        """A smooth tube along a polyline (a forged hook, a bent rod): rings at each point, turned with
+        the path (parallel transport, so it doesn't twist), radius radii[k] there; squash < 1 flattens
+        its section across the path's bend (a hook's sides are flatter than its back)."""
+        P = [np.asarray(q, float) for q in points]
+        n = len(P)
+        tang = []
+        for k in range(n):
+            a = P[max(k - 1, 0)]
+            b = P[min(k + 1, n - 1)]
+            t = b - a
+            tang.append(t / np.linalg.norm(t))
+        ref = np.cross(tang[0], [0, 0, 1] if abs(tang[0][2]) < 0.9 else [1, 0, 0])
+        ref /= np.linalg.norm(ref)
+        frames = []
+        u = ref
+        for k in range(n):
+            if k:
+                u = u - np.dot(u, tang[k]) * tang[k]
+                u /= np.linalg.norm(u)
+            v = np.cross(tang[k], u)
+            frames.append((u, v))
+        p, nn, i = self._slot(slot)
+        base = len(p)
+        for k in range(n):
+            u, v = frames[k]
+            for j in range(segs + 1):
+                a = 2 * math.pi * j / segs
+                d = math.cos(a) * u * squash + math.sin(a) * v
+                nd = math.cos(a) * u / max(squash, 1e-3) + math.sin(a) * v
+                p.append(P[k] + d * radii[k])
+                nn.append(nd / np.linalg.norm(nd))
+        for k in range(n - 1):
+            for j in range(segs):
+                q = base + k * (segs + 1) + j
+                q2 = q + segs + 1
+                i.extend([q, q + 1, q2, q + 1, q2 + 1, q2])
+        if caps:
+            for k, sign in ((0, -1.0), (n - 1, 1.0)):
+                c = len(p)
+                p.append(P[k])
+                nn.append(tang[k] * sign)
+                for j in range(segs + 1):
+                    p.append(p[base + k * (segs + 1) + j])
+                    nn.append(tang[k] * sign)
+                for j in range(segs):
+                    if sign > 0:
+                        i.extend([c, c + 1 + j, c + 2 + j])
+                    else:
+                        i.extend([c, c + 2 + j, c + 1 + j])
+
     def torus(self, slot, centre, axis_u, axis_v, R, r, stretch=0.0, segs=16, tube=8):
         """A ring (a chain link) in the plane of axis_u, axis_v: radius R, wire radius r, its straight
         sides stretch long along axis_u."""
