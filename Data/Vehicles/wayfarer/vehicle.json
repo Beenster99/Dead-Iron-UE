@@ -1,0 +1,3669 @@
+{
+ "kind": "wayfarer",
+ "name": "Kintail Wayfarer",
+ "source": "tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
+ "wheels": [
+  [
+   0.735,
+   0.5945,
+   1.365
+  ],
+  [
+   -0.735,
+   0.5945,
+   1.365
+  ],
+  [
+   0.735,
+   0.6021,
+   -1.365
+  ],
+  [
+   -0.735,
+   0.6021,
+   -1.365
+  ]
+ ],
+ "wheelRadius": 0.4,
+ "wheelWidth": 0.21,
+ "mass": 1950,
+ "triangles": 19726,
+ "zFighting": {
+  "found": 18,
+  "foundArea": 0.09465,
+  "afterFix": 0,
+  "afterFixArea": 0
+ },
+ "parts": [
+  {
+   "id": "bumper",
+   "group": "part",
+   "label": "Front bumper",
+   "file": "parts/bumper.glb",
+   "triangles": 48,
+   "pivot": [
+    0,
+    0.56,
+    2.12
+   ],
+   "pivotUE": [
+    212,
+    0,
+    56
+   ],
+   "bounds": {
+    "min": [
+     -0.92,
+     0.48,
+     1.83
+    ],
+    "max": [
+     0.92,
+     0.64,
+     2.138
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.6,
+     0.084,
+     -0.02
+    ],
+    [
+     -0.6,
+     0.084,
+     -0.02
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "doorL",
+   "group": "part",
+   "label": "Driver's door",
+   "file": "parts/doorL.glb",
+   "triangles": 220,
+   "pivot": [
+    0.912,
+    0,
+    0.464
+   ],
+   "pivotUE": [
+    46.4,
+    -91.2,
+    0
+   ],
+   "bounds": {
+    "min": [
+     0.8208,
+     0.63,
+     -0.425
+    ],
+    "max": [
+     0.925,
+     1.7,
+     0.492
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "canvas",
+     "finish": "cat_fabric",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0232,
+      0.0203
+     ],
+     "metallic": 0,
+     "roughness": 0.95
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 25,
+   "grip": [
+    0.018,
+    1.2,
+    -0.764
+   ],
+   "bolts": [
+    [
+     0,
+     0.81,
+     -0.024
+    ],
+    [
+     0,
+     0.81,
+     -0.064
+    ],
+    [
+     0,
+     1.09,
+     -0.024
+    ],
+    [
+     0,
+     1.09,
+     -0.064
+    ]
+   ],
+   "on": [
+    "sideL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "hinge": {
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "openDeg": -68
+   }
+  },
+  {
+   "id": "doorR",
+   "group": "part",
+   "label": "Passenger's door",
+   "file": "parts/doorR.glb",
+   "triangles": 220,
+   "pivot": [
+    -0.912,
+    0,
+    0.464
+   ],
+   "pivotUE": [
+    46.4,
+    91.2,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -0.925,
+     0.63,
+     -0.425
+    ],
+    "max": [
+     -0.8208,
+     1.7,
+     0.492
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "canvas",
+     "finish": "cat_fabric",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0232,
+      0.0203
+     ],
+     "metallic": 0,
+     "roughness": 0.95
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 25,
+   "grip": [
+    -0.018,
+    1.2,
+    -0.764
+   ],
+   "bolts": [
+    [
+     0,
+     0.81,
+     -0.024
+    ],
+    [
+     0,
+     0.81,
+     -0.064
+    ],
+    [
+     0,
+     1.09,
+     -0.024
+    ],
+    [
+     0,
+     1.09,
+     -0.064
+    ]
+   ],
+   "on": [
+    "sideR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "hinge": {
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "openDeg": 68
+   }
+  },
+  {
+   "id": "engine",
+   "group": "part",
+   "label": "Engine",
+   "file": "parts/engine.glb",
+   "triangles": 828,
+   "pivot": [
+    0,
+    0.75,
+    1.33
+   ],
+   "pivotUE": [
+    133,
+    0,
+    75
+   ],
+   "bounds": {
+    "min": [
+     -0.4082,
+     0.42,
+     0.86
+    ],
+    "max": [
+     0.4082,
+     1.125,
+     1.85
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1211,
+      0.1484,
+      0.1266
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1322,
+      0.1076,
+      0.0957
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 230,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.2,
+     -0.2,
+     0.23
+    ],
+    [
+     -0.2,
+     -0.2,
+     0.23
+    ],
+    [
+     0.2,
+     -0.2,
+     -0.26
+    ],
+    [
+     -0.2,
+     -0.2,
+     -0.26
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "eye": [
+    0,
+    0.3,
+    0.29
+   ],
+   "foot": 0.42
+  },
+  {
+   "id": "fixed",
+   "group": "fixed",
+   "label": "Frame and fixed fittings",
+   "file": "parts/fixed.glb",
+   "triangles": 2160,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -0.92,
+     0.26,
+     -2.68
+    ],
+    "max": [
+     0.9302,
+     1.7355,
+     2.215
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0276,
+      0.0234
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "canvas",
+     "finish": "cat_fabric",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0232,
+      0.0203
+     ],
+     "metallic": 0,
+     "roughness": 0.95
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.0242,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1052,
+      0.1436,
+      0.1239
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3141,
+      0.3115,
+      0.3008
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ]
+  },
+  {
+   "id": "fixtures",
+   "group": "fixtures",
+   "label": "Cab controls, dials and small fittings",
+   "file": "parts/fixtures.glb",
+   "triangles": 4054,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.097,
+     0.407,
+     -2.71
+    ],
+    "max": [
+     1.22,
+     1.943,
+     2.1568
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.025,
+      0.029,
+      0.0272
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.3663,
+      0.0273,
+      0.0176
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4422,
+      0.2569,
+      0.1021
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.4751,
+      0.4778,
+      0.4804
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "gearbox",
+   "group": "part",
+   "label": "Gearbox",
+   "file": "parts/gearbox.glb",
+   "triangles": 64,
+   "pivot": [
+    0,
+    0.65,
+    0.53
+   ],
+   "pivotUE": [
+    53,
+    0,
+    65
+   ],
+   "bounds": {
+    "min": [
+     -0.12,
+     0.52,
+     0.2
+    ],
+    "max": [
+     0.12,
+     0.8633,
+     0.86
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1221,
+      0.1683,
+      0.1441
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2542,
+      0.2664,
+      0.2747
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.12,
+     -0.03,
+     0.25
+    ],
+    [
+     -0.12,
+     -0.03,
+     0.25
+    ],
+    [
+     0.12,
+     -0.03,
+     -0.25
+    ],
+    [
+     -0.12,
+     -0.03,
+     -0.25
+    ]
+   ],
+   "on": [],
+   "under": [
+    "engine"
+   ],
+   "open": true,
+   "addon": false,
+   "eye": [
+    0,
+    0.18,
+    0
+   ],
+   "foot": 0.52
+  },
+  {
+   "id": "grille",
+   "group": "part",
+   "label": "Grille panel",
+   "file": "parts/grille.glb",
+   "triangles": 156,
+   "pivot": [
+    0,
+    0.9,
+    2.09
+   ],
+   "pivotUE": [
+    209,
+    0,
+    90
+   ],
+   "bounds": {
+    "min": [
+     -0.88,
+     0.62,
+     2.06
+    ],
+    "max": [
+     0.88,
+     1.118,
+     2.104
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.5816,
+      0.5923,
+      0.5633
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 10,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.85,
+     -0.24,
+     -0.01
+    ],
+    [
+     -0.85,
+     -0.24,
+     -0.01
+    ],
+    [
+     0.85,
+     0.18,
+     -0.01
+    ],
+    [
+     -0.85,
+     0.18,
+     -0.01
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "innerWingL",
+   "group": "part",
+   "label": "Left inner wing",
+   "file": "parts/innerWingL.glb",
+   "triangles": 36,
+   "pivot": [
+    0.8,
+    1,
+    1.3
+   ],
+   "pivotUE": [
+    130,
+    -80,
+    100
+   ],
+   "bounds": {
+    "min": [
+     0.78,
+     0.62,
+     0.517
+    ],
+    "max": [
+     0.8,
+     1.12,
+     2.078
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.05,
+     0.7
+    ],
+    [
+     0,
+     0.05,
+     -0.7
+    ],
+    [
+     0,
+     -0.35,
+     -0.7
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "innerWingR",
+   "group": "part",
+   "label": "Right inner wing",
+   "file": "parts/innerWingR.glb",
+   "triangles": 36,
+   "pivot": [
+    -0.8,
+    1,
+    1.3
+   ],
+   "pivotUE": [
+    130,
+    80,
+    100
+   ],
+   "bounds": {
+    "min": [
+     -0.8,
+     0.62,
+     0.517
+    ],
+    "max": [
+     -0.78,
+     1.12,
+     2.078
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.05,
+     0.7
+    ],
+    [
+     0,
+     0.05,
+     -0.7
+    ],
+    [
+     0,
+     -0.35,
+     -0.7
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "lampL",
+   "group": "part",
+   "label": "Left headlamp",
+   "file": "parts/lampL.glb",
+   "triangles": 112,
+   "pivot": [
+    0.62,
+    0.92,
+    2.1
+   ],
+   "pivotUE": [
+    210,
+    -62,
+    92
+   ],
+   "bounds": {
+    "min": [
+     0.5225,
+     0.82,
+     2.091
+    ],
+    "max": [
+     0.7175,
+     1.02,
+     2.109
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.09,
+     0
+    ],
+    [
+     0,
+     -0.09,
+     0
+    ]
+   ],
+   "on": [
+    "grille"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "lampR",
+   "group": "part",
+   "label": "Right headlamp",
+   "file": "parts/lampR.glb",
+   "triangles": 112,
+   "pivot": [
+    -0.62,
+    0.92,
+    2.1
+   ],
+   "pivotUE": [
+    210,
+    62,
+    92
+   ],
+   "bounds": {
+    "min": [
+     -0.7175,
+     0.82,
+     2.091
+    ],
+    "max": [
+     -0.5225,
+     1.02,
+     2.109
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.09,
+     0
+    ],
+    [
+     0,
+     -0.09,
+     0
+    ]
+   ],
+   "on": [
+    "grille"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "lid",
+   "group": "part",
+   "label": "Bonnet",
+   "file": "parts/lid.glb",
+   "triangles": 56,
+   "pivot": [
+    0,
+    1.13,
+    0.715
+   ],
+   "pivotUE": [
+    71.5,
+    0,
+    113
+   ],
+   "bounds": {
+    "min": [
+     -0.79,
+     1.05,
+     0.715
+    ],
+    "max": [
+     0.79,
+     1.146,
+     2.085
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "lid",
+   "mass": 18,
+   "grip": [
+    0,
+    0.01,
+    1.285
+   ],
+   "bolts": [
+    [
+     0.5,
+     0,
+     0.005
+    ],
+    [
+     -0.5,
+     0,
+     0.005
+    ]
+   ],
+   "on": [
+    "scuttle"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "openDeg": 63
+   }
+  },
+  {
+   "id": "mirrorL",
+   "group": "part",
+   "label": "Left mirror",
+   "file": "parts/mirrorL.glb",
+   "triangles": 40,
+   "pivot": [
+    0.9,
+    1.38,
+    1.13
+   ],
+   "pivotUE": [
+    113,
+    -90,
+    138
+   ],
+   "bounds": {
+    "min": [
+     0.84,
+     1.1182,
+     1.117
+    ],
+    "max": [
+     0.96,
+     1.43,
+     1.16
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2918,
+      0.3813,
+      0.4342
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 1,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     -0.25,
+     0.01
+    ],
+    [
+     0,
+     0.02,
+     0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "mirrorR",
+   "group": "part",
+   "label": "Right mirror",
+   "file": "parts/mirrorR.glb",
+   "triangles": 40,
+   "pivot": [
+    -0.9,
+    1.38,
+    1.13
+   ],
+   "pivotUE": [
+    113,
+    90,
+    138
+   ],
+   "bounds": {
+    "min": [
+     -0.96,
+     1.1182,
+     1.117
+    ],
+    "max": [
+     -0.84,
+     1.43,
+     1.16
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2918,
+      0.3813,
+      0.4342
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 1,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     -0.25,
+     0.01
+    ],
+    [
+     0,
+     0.02,
+     0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "radiator",
+   "group": "part",
+   "label": "Radiator",
+   "file": "parts/radiator.glb",
+   "triangles": 60,
+   "pivot": [
+    0,
+    1.08,
+    1.97
+   ],
+   "pivotUE": [
+    197,
+    0,
+    108
+   ],
+   "bounds": {
+    "min": [
+     -0.44,
+     0.56,
+     1.93
+    ],
+    "max": [
+     0.44,
+     1.11,
+     2.01
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.43,
+     -0.5,
+     0
+    ],
+    [
+     -0.43,
+     -0.5,
+     0
+    ],
+    [
+     0.43,
+     0,
+     0
+    ],
+    [
+     -0.43,
+     0,
+     0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "lid"
+   ],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "roof",
+   "group": "part",
+   "label": "Roof",
+   "file": "parts/roof.glb",
+   "triangles": 268,
+   "pivot": [
+    0,
+    1.82,
+    -1.1
+   ],
+   "pivotUE": [
+    -110,
+    0,
+    182
+   ],
+   "bounds": {
+    "min": [
+     -0.85,
+     1.7525,
+     -2.625
+    ],
+    "max": [
+     0.85,
+     1.8733,
+     0.355
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.848,
+     -0.051,
+     1.3
+    ],
+    [
+     0.848,
+     -0.051,
+     -1.4
+    ],
+    [
+     -0.848,
+     -0.051,
+     1.3
+    ],
+    [
+     -0.848,
+     -0.051,
+     -1.4
+    ]
+   ],
+   "on": [
+    "sideL",
+    "sideR",
+    "screenFrame",
+    "tailWindow"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "axle0",
+   "group": "running",
+   "label": "axle0",
+   "file": "parts/axle0.glb",
+   "triangles": 1036,
+   "pivot": [
+    0,
+    0.41,
+    1.3092
+   ],
+   "pivotUE": [
+    130.9187,
+    0,
+    41
+   ],
+   "bounds": {
+    "min": [
+     -0.615,
+     0.24,
+     1.085
+    ],
+    "max": [
+     0.615,
+     0.58,
+     1.5334
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0397,
+      0.0432,
+      0.0454
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2362,
+      0.2552,
+      0.2709
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "axle1",
+   "group": "running",
+   "label": "axle1",
+   "file": "parts/axle1.glb",
+   "triangles": 812,
+   "pivot": [
+    0,
+    0.41,
+    -1.3092
+   ],
+   "pivotUE": [
+    -130.9187,
+    0,
+    41
+   ],
+   "bounds": {
+    "min": [
+     -0.615,
+     0.24,
+     -1.5334
+    ],
+    "max": [
+     0.615,
+     0.58,
+     -1.085
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0397,
+      0.0432,
+      0.0454
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2241,
+      0.2422,
+      0.2571
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "fan",
+   "group": "running",
+   "label": "fan",
+   "file": "parts/fan.glb",
+   "triangles": 116,
+   "pivot": [
+    -0.0017,
+    0.9202,
+    1.8538
+   ],
+   "pivotUE": [
+    185.3778,
+    0.1687,
+    92.0207
+   ],
+   "bounds": {
+    "min": [
+     -0.2008,
+     0.7171,
+     1.83
+    ],
+    "max": [
+     0.1975,
+     1.1234,
+     1.8776
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1221,
+      0.1683,
+      0.1441
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "shaft0",
+   "group": "running",
+   "label": "shaft0",
+   "file": "parts/shaft0.glb",
+   "triangles": 112,
+   "pivot": [
+    -0.16,
+    0.4675,
+    0.7425
+   ],
+   "pivotUE": [
+    74.25,
+    16,
+    46.75
+   ],
+   "bounds": {
+    "min": [
+     -0.215,
+     0.3627,
+     0.397
+    ],
+    "max": [
+     -0.105,
+     0.5723,
+     1.088
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "shaft1",
+   "group": "running",
+   "label": "shaft1",
+   "file": "parts/shaft1.glb",
+   "triangles": 112,
+   "pivot": [
+    -0.16,
+    0.4675,
+    -0.6025
+   ],
+   "pivotUE": [
+    -60.25,
+    16,
+    46.75
+   ],
+   "bounds": {
+    "min": [
+     -0.215,
+     0.3624,
+     -1.0872
+    ],
+    "max": [
+     -0.105,
+     0.5726,
+     -0.1178
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring0",
+   "group": "running",
+   "label": "spring0",
+   "file": "parts/spring0.glb",
+   "triangles": 520,
+   "pivot": [
+    0.405,
+    0.5488,
+    1.365
+   ],
+   "pivotUE": [
+    136.5,
+    -40.5,
+    54.8809
+   ],
+   "bounds": {
+    "min": [
+     0.362,
+     0.476,
+     0.739
+    ],
+    "max": [
+     0.448,
+     0.6217,
+     1.991
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0277,
+      0.03,
+      0.0313
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring1",
+   "group": "running",
+   "label": "spring1",
+   "file": "parts/spring1.glb",
+   "triangles": 520,
+   "pivot": [
+    -0.405,
+    0.5488,
+    1.365
+   ],
+   "pivotUE": [
+    136.5,
+    40.5,
+    54.8809
+   ],
+   "bounds": {
+    "min": [
+     -0.448,
+     0.476,
+     0.739
+    ],
+    "max": [
+     -0.362,
+     0.6217,
+     1.991
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0277,
+      0.03,
+      0.0313
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring2",
+   "group": "running",
+   "label": "spring2",
+   "file": "parts/spring2.glb",
+   "triangles": 520,
+   "pivot": [
+    0.405,
+    0.5488,
+    -1.365
+   ],
+   "pivotUE": [
+    -136.5,
+    -40.5,
+    54.8809
+   ],
+   "bounds": {
+    "min": [
+     0.362,
+     0.476,
+     -1.991
+    ],
+    "max": [
+     0.448,
+     0.6217,
+     -0.739
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0277,
+      0.03,
+      0.0313
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring3",
+   "group": "running",
+   "label": "spring3",
+   "file": "parts/spring3.glb",
+   "triangles": 520,
+   "pivot": [
+    -0.405,
+    0.5488,
+    -1.365
+   ],
+   "pivotUE": [
+    -136.5,
+    40.5,
+    54.8809
+   ],
+   "bounds": {
+    "min": [
+     -0.448,
+     0.476,
+     -1.991
+    ],
+    "max": [
+     -0.362,
+     0.6217,
+     -0.739
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0277,
+      0.03,
+      0.0313
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "screen",
+   "group": "part",
+   "label": "Windscreen",
+   "file": "parts/screen.glb",
+   "triangles": 4,
+   "pivot": [
+    0,
+    1.48,
+    0.5
+   ],
+   "pivotUE": [
+    50,
+    0,
+    148
+   ],
+   "bounds": {
+    "min": [
+     -0.78,
+     1.27,
+     0.3577
+    ],
+    "max": [
+     0.78,
+     1.66,
+     0.6523
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 10,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.7,
+     -0.19,
+     0.141
+    ],
+    [
+     -0.7,
+     -0.19,
+     0.141
+    ]
+   ],
+   "on": [
+    "screenFrame"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "screenFrame",
+   "group": "part",
+   "label": "Windscreen frame",
+   "file": "parts/screenFrame.glb",
+   "triangles": 68,
+   "pivot": [
+    0,
+    1.7,
+    0.3
+   ],
+   "pivotUE": [
+    30,
+    0,
+    170
+   ],
+   "bounds": {
+    "min": [
+     -0.848,
+     1.209,
+     0.285
+    ],
+    "max": [
+     0.848,
+     1.76,
+     0.7108
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 12,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.8,
+     -0.395,
+     0.357
+    ],
+    [
+     -0.8,
+     -0.395,
+     0.357
+    ],
+    [
+     0.8,
+     0.02,
+     -0.015
+    ],
+    [
+     -0.8,
+     0.02,
+     -0.015
+    ]
+   ],
+   "on": [
+    "scuttle"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "scuttle",
+   "group": "part",
+   "label": "Scuttle",
+   "file": "parts/scuttle.glb",
+   "triangles": 24,
+   "pivot": [
+    0,
+    1.24,
+    0.6
+   ],
+   "pivotUE": [
+    60,
+    0,
+    124
+   ],
+   "bounds": {
+    "min": [
+     -0.88,
+     1.12,
+     0.517
+    ],
+    "max": [
+     0.88,
+     1.24,
+     0.715
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 8,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.8,
+     0,
+     0
+    ],
+    [
+     -0.8,
+     0,
+     0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "shell",
+   "group": "shell",
+   "label": "Shell (painted body that stays on)",
+   "file": "parts/shell.glb",
+   "triangles": 128,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -0.896,
+     0.7,
+     -1.805
+    ],
+    "max": [
+     0.896,
+     1.22,
+     0.535
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ]
+  },
+  {
+   "id": "sideL",
+   "group": "part",
+   "label": "Left body side",
+   "file": "parts/sideL.glb",
+   "triangles": 260,
+   "pivot": [
+    0.9,
+    1,
+    -1.6
+   ],
+   "pivotUE": [
+    -160,
+    -90,
+    100
+   ],
+   "bounds": {
+    "min": [
+     0.7,
+     0.55,
+     -2.636
+    ],
+    "max": [
+     0.935,
+     1.77,
+     0.765
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2625,
+      0.043,
+      0.0269
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     -0.3,
+     2.09
+    ],
+    [
+     0,
+     0.15,
+     2.09
+    ],
+    [
+     0,
+     -0.3,
+     -0.95
+    ],
+    [
+     -0.05,
+     0.7,
+     -0.95
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "sideR",
+   "group": "part",
+   "label": "Right body side",
+   "file": "parts/sideR.glb",
+   "triangles": 260,
+   "pivot": [
+    -0.9,
+    1,
+    -1.6
+   ],
+   "pivotUE": [
+    -160,
+    90,
+    100
+   ],
+   "bounds": {
+    "min": [
+     -0.935,
+     0.55,
+     -2.636
+    ],
+    "max": [
+     -0.7,
+     1.77,
+     0.765
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2625,
+      0.043,
+      0.0269
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     -0.3,
+     2.09
+    ],
+    [
+     0,
+     0.15,
+     2.09
+    ],
+    [
+     0,
+     -0.3,
+     -0.95
+    ],
+    [
+     0.05,
+     0.7,
+     -0.95
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "snorkel",
+   "group": "part",
+   "label": "Snorkel",
+   "file": "parts/snorkel.glb",
+   "triangles": 384,
+   "pivot": [
+    -0.96,
+    1.53,
+    0.66
+   ],
+   "pivotUE": [
+    66,
+    96,
+    153
+   ],
+   "bounds": {
+    "min": [
+     -1.0156,
+     1.0867,
+     0.475
+    ],
+    "max": [
+     -0.7879,
+     1.9385,
+     0.8852
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0164,
+      0.018,
+      0.0225
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 7,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.074,
+     -0.395,
+     0.16
+    ],
+    [
+     -0.026,
+     -0.03,
+     -0.16
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true
+  },
+  {
+   "id": "starter",
+   "group": "part",
+   "label": "Starter motor",
+   "file": "parts/starter.glb",
+   "triangles": 32,
+   "pivot": [
+    -0.24,
+    0.56,
+    0.92
+   ],
+   "pivotUE": [
+    92,
+    24,
+    56
+   ],
+   "bounds": {
+    "min": [
+     -0.3,
+     0.5,
+     0.8
+    ],
+    "max": [
+     -0.18,
+     0.62,
+     1.04
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 8,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0424,
+     0.0424,
+     -0.095
+    ],
+    [
+     -0.0424,
+     -0.0424,
+     -0.095
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": true,
+   "addon": false
+  },
+  {
+   "id": "tailWindow",
+   "group": "part",
+   "label": "Tail window",
+   "file": "parts/tailWindow.glb",
+   "triangles": 52,
+   "pivot": [
+    0,
+    1.5,
+    -2.62
+   ],
+   "pivotUE": [
+    -262,
+    0,
+    150
+   ],
+   "bounds": {
+    "min": [
+     -0.845,
+     1.22,
+     -2.62
+    ],
+    "max": [
+     0.845,
+     1.756,
+     -2.6
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.8,
+     -0.25,
+     0
+    ],
+    [
+     -0.8,
+     -0.25,
+     0
+    ],
+    [
+     0.8,
+     0.23,
+     0
+    ],
+    [
+     -0.8,
+     0.23,
+     0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "tailgate",
+   "group": "part",
+   "label": "Tail door",
+   "file": "parts/tailgate.glb",
+   "triangles": 24,
+   "pivot": [
+    0,
+    1.15,
+    -2.62
+   ],
+   "pivotUE": [
+    -262,
+    0,
+    115
+   ],
+   "bounds": {
+    "min": [
+     -0.894,
+     0.62,
+     -2.628
+    ],
+    "max": [
+     0.894,
+     1.218,
+     -2.6
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.7,
+     -0.51,
+     0
+    ],
+    [
+     -0.7,
+     -0.51,
+     0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "wheel0",
+   "group": "part",
+   "label": "Front left wheel",
+   "file": "parts/wheel0.glb",
+   "triangles": 1380,
+   "pivot": [
+    0.735,
+    0.2945,
+    1.365
+   ],
+   "pivotUE": [
+    136.5,
+    -73.5,
+    29.4528
+   ],
+   "bounds": {
+    "min": [
+     0.624,
+     -0.1047,
+     0.9657
+    ],
+    "max": [
+     0.846,
+     0.6938,
+     1.7643
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3228,
+      0.3343,
+      0.2971
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0156,
+      0.0164,
+      0.0172
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.065,
+     0.072,
+     0
+    ],
+    [
+     0.065,
+     0.0222,
+     0.0685
+    ],
+    [
+     0.065,
+     -0.0582,
+     0.0423
+    ],
+    [
+     0.065,
+     -0.0582,
+     -0.0423
+    ],
+    [
+     0.065,
+     0.0222,
+     -0.0685
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "wheel": 0
+  },
+  {
+   "id": "wheel1",
+   "group": "part",
+   "label": "Front right wheel",
+   "file": "parts/wheel1.glb",
+   "triangles": 1380,
+   "pivot": [
+    -0.735,
+    0.2945,
+    1.365
+   ],
+   "pivotUE": [
+    136.5,
+    73.5,
+    29.4528
+   ],
+   "bounds": {
+    "min": [
+     -0.846,
+     -0.1047,
+     0.9657
+    ],
+    "max": [
+     -0.624,
+     0.6938,
+     1.7643
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3228,
+      0.3343,
+      0.2971
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0156,
+      0.0164,
+      0.0172
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.065,
+     0.072,
+     0
+    ],
+    [
+     -0.065,
+     0.0222,
+     -0.0685
+    ],
+    [
+     -0.065,
+     -0.0582,
+     -0.0423
+    ],
+    [
+     -0.065,
+     -0.0582,
+     0.0423
+    ],
+    [
+     -0.065,
+     0.0222,
+     0.0685
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "wheel": 1
+  },
+  {
+   "id": "wheel2",
+   "group": "part",
+   "label": "Rear left wheel",
+   "file": "parts/wheel2.glb",
+   "triangles": 1380,
+   "pivot": [
+    0.735,
+    0.3021,
+    -1.365
+   ],
+   "pivotUE": [
+    -136.5,
+    -73.5,
+    30.2128
+   ],
+   "bounds": {
+    "min": [
+     0.624,
+     -0.0971,
+     -1.7643
+    ],
+    "max": [
+     0.846,
+     0.7014,
+     -0.9657
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3228,
+      0.3343,
+      0.2971
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0156,
+      0.0164,
+      0.0172
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.065,
+     0.072,
+     0
+    ],
+    [
+     0.065,
+     0.0222,
+     0.0685
+    ],
+    [
+     0.065,
+     -0.0582,
+     0.0423
+    ],
+    [
+     0.065,
+     -0.0582,
+     -0.0423
+    ],
+    [
+     0.065,
+     0.0222,
+     -0.0685
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "wheel": 2
+  },
+  {
+   "id": "wheel3",
+   "group": "part",
+   "label": "Rear right wheel",
+   "file": "parts/wheel3.glb",
+   "triangles": 1380,
+   "pivot": [
+    -0.735,
+    0.3021,
+    -1.365
+   ],
+   "pivotUE": [
+    -136.5,
+    73.5,
+    30.2128
+   ],
+   "bounds": {
+    "min": [
+     -0.846,
+     -0.0971,
+     -1.7643
+    ],
+    "max": [
+     -0.624,
+     0.7014,
+     -0.9657
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3228,
+      0.3343,
+      0.2971
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0156,
+      0.0164,
+      0.0172
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.065,
+     0.072,
+     0
+    ],
+    [
+     -0.065,
+     0.0222,
+     -0.0685
+    ],
+    [
+     -0.065,
+     -0.0582,
+     -0.0423
+    ],
+    [
+     -0.065,
+     -0.0582,
+     0.0423
+    ],
+    [
+     -0.065,
+     0.0222,
+     0.0685
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "wheel": 3
+  },
+  {
+   "id": "wingL",
+   "group": "part",
+   "label": "Left front wing",
+   "file": "parts/wingL.glb",
+   "triangles": 96,
+   "pivot": [
+    0.9,
+    1,
+    1.3
+   ],
+   "pivotUE": [
+    130,
+    -90,
+    100
+   ],
+   "bounds": {
+    "min": [
+     0.8,
+     0.62,
+     0.517
+    ],
+    "max": [
+     0.935,
+     1.12,
+     2.08
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 12,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     0.11,
+     0.7
+    ],
+    [
+     -0.03,
+     0.11,
+     -0.7
+    ],
+    [
+     0.004,
+     -0.3,
+     -0.75
+    ]
+   ],
+   "on": [
+    "innerWingL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "wingR",
+   "group": "part",
+   "label": "Right front wing",
+   "file": "parts/wingR.glb",
+   "triangles": 96,
+   "pivot": [
+    -0.9,
+    1,
+    1.3
+   ],
+   "pivotUE": [
+    130,
+    90,
+    100
+   ],
+   "bounds": {
+    "min": [
+     -0.935,
+     0.62,
+     0.517
+    ],
+    "max": [
+     -0.8,
+     1.12,
+     2.08
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2623,
+      0.0437,
+      0.0273
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1144,
+      0.0232,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 12,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.11,
+     0.7
+    ],
+    [
+     0.03,
+     0.11,
+     -0.7
+    ],
+    [
+     -0.004,
+     -0.3,
+     -0.75
+    ]
+   ],
+   "on": [
+    "innerWingR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  }
+ ]
+}
