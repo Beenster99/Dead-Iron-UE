@@ -114,6 +114,7 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("screwdriver")) { OutMesh = Cyl; OutSize = FVector(2.5f, 2.5f, 22.f); OutColour = FLinearColor(0.6f, 0.1f, 0.05f); }
 	else if (K == TEXT("jack")) { OutSize = FVector(30.f, 14.f, 20.f); OutColour = FLinearColor(0.6f, 0.05f, 0.03f); }
 	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
+	else if (K == TEXT("filler")) { OutMesh = Cyl; OutSize = FVector(11.f, 11.f, 9.f); OutColour = FLinearColor(0.8f, 0.78f, 0.7f); }
 }
 
 UStaticMesh* ADIKitItem::ModelOf(FName Kind)
@@ -147,6 +148,7 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 	if (K == TEXT("screwdriver")) return FTransform(FRotator(8.f, -12.f, 0.f), FVector(36.f, 16.f, -16.f));
 	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
 	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
+	if (K == TEXT("filler")) return FTransform(FRotator(-25.f, -10.f, 0.f), FVector(38.f, 16.f, -18.f));
 	// (The big ones carried in front, low and right, where you can see them: 0.2.0's hung 80 cm under the
 	// eye, out of sight. A 90 degree view shows down to about 30 degrees under its middle.)
 	if (K == TEXT("jack")) return FTransform(FRotator(-12.f, -18.f, 0.f), FVector(62.f, 24.f, -30.f));

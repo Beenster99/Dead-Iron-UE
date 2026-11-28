@@ -18,6 +18,7 @@ enum class EDIWorkTool : uint8
 	Blaster,      // 5: sandblaster, back to bare metal
 	Primer,       // 6: primer gun
 	SprayGun,     // 7: colour (Z X the colour, B the finish), or a coat (N: clear, satin, black or silver enamel)
+	Filler,       // body filler: hold at a panel rusted through, it fills the holes then sands them smooth
 	Other,        // something not the workshop's in hand (a multimeter, a jerry can): the workshop's hands do nothing
 	Count UMETA(Hidden)
 };
@@ -82,6 +83,9 @@ struct FDIPartFinish
 	// Its condition (Sim/Condition): rusted through (0..1), and its dents.
 	UPROPERTY() float Holes = 0.f;
 	UPROPERTY() TArray<FDIPartDent> Dents;
+	// Its holes filled with body filler and sanded (0..1 each; Sim/Condition/Filler.h).
+	UPROPERTY() float Filled = 0.f;
+	UPROPERTY() float Sanded = 0.f;
 
 	DeadIronWorkshop::PartFinish ToSim() const
 	{
@@ -100,6 +104,8 @@ struct FDIPartFinish
 		F.CoatQ = CoatQ;
 		F.Holes = Holes;
 		for (const FDIPartDent& D : Dents) F.Dents.push_back(D.ToSim());
+		F.Filled = Filled;
+		F.Sanded = Sanded;
 		return F;
 	}
 	static FDIPartFinish FromSim(FName InPart, const DeadIronWorkshop::PartFinish& F)
@@ -120,12 +126,14 @@ struct FDIPartFinish
 		R.CoatQ = float(F.CoatQ);
 		R.Holes = float(F.Holes);
 		for (const DeadIronCondition::PartDent& D : F.Dents) R.Dents.Add(FDIPartDent::FromSim(D));
+		R.Filled = float(F.Filled);
+		R.Sanded = float(F.Sanded);
 		return R;
 	}
 	bool SameLook(const FDIPartFinish& O) const
 	{
 		return Part == O.Part && FMath::IsNearlyEqual(Rust, O.Rust, 0.002f) && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ &&
-			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && SameDents(O);
+			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && Filled == O.Filled && Sanded == O.Sanded && SameDents(O);
 	}
 	bool SameDents(const FDIPartFinish& O) const
 	{

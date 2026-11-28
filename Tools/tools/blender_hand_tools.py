@@ -1,7 +1,8 @@
 """Dead Iron UE's hand tools, made in Blender from a script.
 
 The nine tools on the hot bar (Data/Kit/items.json): spanner, screwdriver, jack, multimeter, oilcan
-(penetrating oil), pump (foot pump), blaster (sandblaster), primerGun and sprayGun. Each is modelled
+(penetrating oil), pump (foot pump), blaster (sandblaster), primerGun and sprayGun; and the body
+filler (filler, for rust holes: in the backpack, put on a key with Tab). Each is modelled
 at its real size from turned, extruded and bevelled pieces, given procedural materials (worn paint,
 chrome, cast aluminium, rubber, printed labels), and baked to one PBR texture set (base colour,
 roughness/metallic, normal) so it draws as one mesh and one material. Two decimated LODs go with it.
@@ -692,6 +693,49 @@ def build_jack(M):
 # ---------------------------------------------------------------------------------------------
 # id: (builder, texture size, kg as items.json)
 
+# ---------------------------------------------------------------------------------------------
+# Body filler: an open 1 litre tin of two-part filler (grey paste), its lid off, and a flexible plastic spreader lying across the rim. For filling rust holes
+# (Docs/Condition.md). Held by the tin.
+
+def filler_label():
+    w, h = 2 * math.pi * 0.056, 0.07
+    cream, red, blk, grey = (0.90, 0.87, 0.78), (0.55, 0.06, 0.03), (0.03, 0.03, 0.03), (0.45, 0.46, 0.45)
+    items = [("rect", (0, 0, w, h), cream),
+             ("rect", (0, 0.046, w, 0.064), red),
+             ("text", "BODY FILLER", (w * 0.25, 0.051), 0.011, cream, True),
+             ("text", "BODY FILLER", (w * 0.75, 0.051), 0.011, cream, True),
+             ("text", "Two-part polyester. Mix with hardener, fill, sand smooth, prime.", (w * 0.25, 0.034), 0.0042, blk, False),
+             ("text", "Fills rust holes, dents and seams.  1 litre", (w * 0.25, 0.026), 0.0042, blk, False),
+             ("text", "Two-part polyester. Mix with hardener, fill, sand smooth, prime.", (w * 0.75, 0.034), 0.0042, blk, False),
+             ("text", "Fills rust holes, dents and seams.  1 litre", (w * 0.75, 0.026), 0.0042, blk, False),
+             ("rect", (0, 0.004, w, 0.012), grey)]
+    return K.label_image("filler_label", 2048, 410, w, h, cream, items, os.path.join(LABELS, "filler_label.png")), w, h
+
+
+def build_filler(M):
+    R = 0.056
+    img, lw, lh = filler_label()
+    mat_label = K.m_image("filler_label", img, "Label", rough=0.4, metal=0.0)
+    paste = K.m_plastic("paste", (0.50, 0.48, 0.42), 0.8, var=0.08, grime=0.15, texture=0.3, scale=300.0)
+    # The tin: rolled bottom bead, straight wall, the rim's double seam, open (the paste inside).
+    prof = [(0, -0.002), (R - 0.004, -0.002), (R - 0.001, 0.0), (R, 0.004), (R, 0.08), (R + 0.0015, 0.082),
+            (R + 0.0015, 0.086), (R - 0.0005, 0.087), (R - 0.0025, 0.085), (R - 0.0025, 0.004), (0, 0.004)]
+    tin = K.lathe("tin", prof, 96, M["satin"], smooth=30)
+    K.paint_faces(tin, mat_label, lambda c: 0.008 < c.z < 0.078 and math.hypot(c.x, c.y) > R - 0.0005)
+    K.uv_cylindrical(tin, "Label", 0.008, 0.008 + lh, lambda c: 0.008 < c.z < 0.078 and math.hypot(c.x, c.y) > R - 0.0005, a0=0.0)
+    # The paste, level in the tin.
+    fill_prof = [(0, 0.0045), (R - 0.0027, 0.0045), (R - 0.0027, 0.062), (0, 0.062)]
+    fill = K.lathe("paste", fill_prof, 64, paste, smooth=60)
+    # The spreader: a thin flexible plastic blade with a rounded back, lying across the rim, a smear on it.
+    blade = K.extrude_outline("spreader", K.rounded_rect(0.10, 0.065, 0.008), 0.0016, M["white"], plane="XY", bev=0.0004)
+    K.place(blade, loc=(0.012, 0.0, 0.0885), rot=(0, -6, 28))
+    smear = K.box("smear", (0.03, 0.02, 0.0012), at=(0.052, -0.004, 0.0908), mat=paste, bev=0.0004, rot=(0, -6, 28))
+    objs = [tin, fill, blade, smear]
+    for o in objs:
+        K.place(o, loc=(0, 0, -0.04))
+    return objs, {"name": "Body filler", "grip": "the tin", "lying": "upright", "upright": True, "zoom": 2.4}
+
+
 TOOLS = {
     "spanner": (build_spanner, 1024, 0.4),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -702,6 +746,7 @@ TOOLS = {
     "blaster": (build_blaster, 1024, 2.5),
     "primerGun": (build_primergun, 1024, 0.8),
     "sprayGun": (build_spraygun, 1024, 0.8),
+    "filler": (build_filler, 1024, 1.2),
 }
 
 
