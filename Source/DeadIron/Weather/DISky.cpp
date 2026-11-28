@@ -345,6 +345,11 @@ void ADISky::Normalise()
 		Fog->SetFogDensity(FogDensity);
 		Fog->SetFogHeightFalloff(0.15f);
 		Fog->SetVolumetricFog(true);
+		// Mostly round scattering, a little forward: with the estate's 0.7 the haze between you and the
+		// sun lit up about twenty times brighter than across it, a white veil over everything sunward.
+		Fog->SetVolumetricFogScatteringDistribution(FogForward);
+		Fog->SetVolumetricFogAlbedo(FLinearColor(FogAlbedo, FogAlbedo, FogAlbedo).ToFColor(true));
+		Fog->SetVolumetricFogExtinctionScale(1.0f);
 		Fog->SetFogInscatteringColor(FogInscatter);
 		Fog->SetDirectionalInscatteringColor(FogSunInscatter);
 	}
@@ -387,7 +392,7 @@ void ADISky::Normalise()
 		S.bOverride_AutoExposureBias = true;
 		S.bOverride_AutoExposureMinBrightness = true;
 		S.bOverride_AutoExposureMaxBrightness = true;
-		S.AutoExposureBias = ExposureBias;
+		S.AutoExposureBias = FMath::Min(ExposureBias, ExposureBiasMost);
 		S.AutoExposureMinBrightness = ExposureMin;
 		S.AutoExposureMaxBrightness = ExposureMax;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: exposure bias %.2f (trim %.2f), range %.1f to %.1f EV"), ExposureBias, Trim, ExposureMin, ExposureMax);
@@ -511,7 +516,9 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.bOverride_AutoExposureBias = true;
 		PS.bOverride_AutoExposureMinBrightness = true;
 		PS.bOverride_AutoExposureMaxBrightness = true;
-		PS.AutoExposureBias = ExposureBias + (float)S.ExposureStops;
+		// (capped: the level's bias and a dull sky's 1.6 to 1.9 stops together put an overcast day's
+		// mid-grey near white)
+		PS.AutoExposureBias = FMath::Min(ExposureBias + (float)S.ExposureStops, ExposureBiasMost);
 		// At night: under a roof, open up (the shed under its lights); out under the sky, held in a narrow
 		// band a little open, so the track shows in your lights but the night stays night.
 		const float Dull = (float)S.Dull;

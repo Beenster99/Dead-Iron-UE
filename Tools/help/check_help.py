@@ -170,7 +170,16 @@ def main():
         for p in t["pictures"]:
             if p not in shot_ids:
                 errors.append(f"{t['file']}: picture '{p}' has no shot in Data/Help/shots.json to take it")
-    for s in sorted(shot_ids - pictures):
+    # Check-only shots (the light test: "light" / "tint", Tools/help/help_shots.ps1) need no topic.
+    checks = {s["id"] for s in shots if s.get("check")}
+    for s in shots:
+        light, tint = s.get("light"), s.get("tint")
+        if light is not None and not all(isinstance(light.get(k), (int, float)) for k in ("mean_min", "mean_max", "clip_max")):
+            errors.append(f"shots.json: shot '{s.get('id')}': light needs mean_min, mean_max and clip_max")
+        if tint is not None and not (len(tint.get("box", [])) == 4 and len(tint.get("hue", [])) == 2
+                                     and isinstance(tint.get("sat_min"), (int, float)) and isinstance(tint.get("share_min"), (int, float))):
+            errors.append(f"shots.json: shot '{s.get('id')}': tint needs box [x0, y0, x1, y1], hue [lo, hi], sat_min and share_min")
+    for s in sorted(shot_ids - pictures - checks):
         warnings.append(f"shots.json: shot '{s}' isn't used by any topic")
     taken = 0
     for p in sorted(pictures):

@@ -872,7 +872,7 @@ def sky(mpc_present):
     fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Height fog", folder="Lighting")
     fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
     for k, v in (("fog_density", 0.002), ("fog_height_falloff", 0.12), ("enable_volumetric_fog", True),
-                 ("volumetric_fog_scattering_distribution", 0.7), ("volumetric_fog_extinction_scale", 0.6),
+                 ("volumetric_fog_scattering_distribution", 0.2), ("volumetric_fog_extinction_scale", 0.6),
                  ("volumetric_fog_distance", 8000.0), ("start_distance", 2000.0),
                  ("fog_inscattering_luminance", unreal.LinearColor(0.45, 0.47, 0.5, 1.0))):
         try_set(fc, k, v)
