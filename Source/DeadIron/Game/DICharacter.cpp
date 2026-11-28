@@ -1,6 +1,7 @@
 #include "Game/DICharacter.h"
 
 #include "Game/DIPlayerState.h"
+#include "Vehicle/DITruck.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -10,6 +11,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputAction.h"
@@ -157,6 +159,8 @@ void ADICharacter::MakeInput()
 	RunAction->ValueType = EInputActionValueType::Boolean;
 	CrouchAction = NewObject<UInputAction>(this, TEXT("DICrouch"));
 	CrouchAction->ValueType = EInputActionValueType::Boolean;
+	BoardAction = NewObject<UInputAction>(this, TEXT("DIBoard"));
+	BoardAction->ValueType = EInputActionValueType::Boolean;
 
 	// WASD into one 2D value: W is +Y, D is +X (S and A negated, W and S swizzled onto Y).
 	auto Swizzle = [this]() {
@@ -184,6 +188,8 @@ void ADICharacter::MakeInput()
 	Mapping->MapKey(CrouchAction, EKeys::LeftControl);
 	Mapping->MapKey(CrouchAction, EKeys::C);
 	Mapping->MapKey(CrouchAction, EKeys::Gamepad_FaceButton_Right);
+	Mapping->MapKey(BoardAction, EKeys::F);
+	Mapping->MapKey(BoardAction, EKeys::Gamepad_FaceButton_Top);
 }
 
 void ADICharacter::AddMapping()
@@ -215,6 +221,7 @@ void ADICharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	In->BindAction(RunAction, ETriggerEvent::Started, this, &ADICharacter::RunOn);
 	In->BindAction(RunAction, ETriggerEvent::Completed, this, &ADICharacter::RunOff);
 	In->BindAction(CrouchAction, ETriggerEvent::Started, this, &ADICharacter::ToggleCrouch);
+	In->BindAction(BoardAction, ETriggerEvent::Started, this, &ADICharacter::Board);
 	AddMapping();
 }
 
@@ -268,4 +275,27 @@ void ADICharacter::ToggleCrouch(const FInputActionValue&)
 {
 	if (bIsCrouched) UnCrouch();
 	else Crouch();
+}
+
+void ADICharacter::Board(const FInputActionValue&)
+{
+	ServerBoard();
+}
+
+void ADICharacter::ServerBoard_Implementation()
+{
+	// The truck whose driver's door is nearest, if you stand by one.
+	ADITruck* Best = nullptr;
+	double BestDist = TNumericLimits<double>::Max();
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+	{
+		if (!It->NearDoor(GetActorLocation())) continue;
+		const double D = FVector::DistSquared(It->GetActorLocation(), GetActorLocation());
+		if (D < BestDist)
+		{
+			Best = *It;
+			BestDist = D;
+		}
+	}
+	if (Best) Best->Board(this);
 }

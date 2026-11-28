@@ -1,4 +1,5 @@
 #include "Game/DIPlayerController.h"
+#include "Vehicle/DITruck.h"
 
 #include "Game/DIAutoTest.h"
 #include "Game/DITitlePawn.h"
@@ -110,4 +111,10 @@ void ADIPlayerController::TakeDown()
 	SetInputMode(FInputModeGameOnly());
 	ResetIgnoreMoveInput();
 	ResetIgnoreLookInput();
+}
+
+void ADIPlayerController::PawnLeavingGame()
+{
+	if (ADITruck* Truck = Cast<ADITruck>(GetPawn())) Truck->DriverLeavesGame();
+	Super::PawnLeavingGame();
 }

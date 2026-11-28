@@ -63,6 +63,9 @@ private:
 	TObjectPtr<UInputAction> RunAction;
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> CrouchAction;
+	// F: get into the driving seat of the truck whose door you stand by (Vehicle/DITruck; Dead Iron's "board").
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> BoardAction;
 	void MakeInput();
 	void AddMapping();
 
@@ -71,6 +74,9 @@ private:
 	void RunOn(const FInputActionValue& Value);
 	void RunOff(const FInputActionValue& Value);
 	void ToggleCrouch(const FInputActionValue& Value);
+	void Board(const FInputActionValue& Value);
+	UFUNCTION(Server, Reliable)
+	void ServerBoard();
 
 	UPROPERTY(ReplicatedUsing = OnRep_Running)
 	bool bRunning = false;
