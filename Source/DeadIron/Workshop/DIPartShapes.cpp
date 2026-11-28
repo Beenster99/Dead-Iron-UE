@@ -209,6 +209,7 @@ bool IsPaintTag(FName Tag) { return Tag.ToString().StartsWith(TEXT("paint")); }
 FString Label(FName Kind, FName Part)
 {
 	if (Part == FName(TEXT("shell"))) return TEXT("body");
+	if (Part == FName(TEXT("fixed"))) return TEXT("frame and bed");
 	const DeadIronWorkshop::Place* P = PlaceOf(Kind, Part);
 	return P ? FString(UTF8_TO_TCHAR(P->Label.c_str())).ToLower() : Part.ToString();
 }

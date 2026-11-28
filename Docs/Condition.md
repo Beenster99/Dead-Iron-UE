@@ -42,6 +42,14 @@ part finish, so the sandblaster, primer and paint work on the same numbers.
   off and bares the chips with it; primer and paint cover the chips. Neither closes a hole nor takes out
   a dent: holes wait for welding or a new panel, dents for a hammer and dolly (both still to come).
 
+## Her frame and load bed
+
+Her frame ("fixed": chassis, cab floor, load bed) is worked like her shell: it has a finish, rusts and
+can be blasted and painted in place (`Register::Shells`, `bFrame`; pointed at only when no part or panel
+is in the way). Its painted floors are sheet metal and rust through. Dead Iron drew the Ranger's bed floor,
+bed sides and tailgate as planks; the exporter makes them painted steel (the person, 28 Nov 2026: a bed
+floor rusts and holes when old). The load she carries stays wood.
+
 ## The Unreal side (Source/DeadIron/Condition)
 
 - `UDIConditionSubsystem` (host): deals each truck's condition as her teardown starts her finishes

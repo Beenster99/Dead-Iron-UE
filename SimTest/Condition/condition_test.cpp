@@ -236,6 +236,27 @@ int main()
 		SIMTEST_CHECK(HoleCut(HolesOfAge(0.4)) == -1, "a tired truck's has none");
 	}
 
+	SIMTEST_SECTION("The Ranger's load bed is steel: its floor rusts where water lies, and holes when she is old");
+	{
+		FPart Bed;
+		SIMTEST_CHECK(LoadPart("ranger", "fixed", V3(0, 0, 0), Bed), "reads her frame and bed");
+		std::vector<FSample> Floor;
+		for (const FSample& s : Samples(Bed))
+			if (s.Up > 0.9 && s.D.y > 1.2 && s.D.y < 1.5 && s.D.z > 0.3) Floor.push_back(s);
+		SIMTEST_CHECK(Floor.size() > 500, "her bed floor is painted steel (Dead Iron drew planks)");
+		const double Bloom = BloomCut(0.35), Hole = HoleCut(HolesOfAge(0.95));
+		int R = 0, H = 0;
+		for (const FSample& s : Floor)
+		{
+			const double f = At(s.D, Prone(s.B[0], s.B[1], s.B[2], s.B[3], s.D.y, s.Up));
+			R += f < Bloom, H += f < Hole;
+		}
+		std::printf("       bed floor at rust 0.35: %.2f rusty; age 0.95: %.1f %% rusted through\n", double(R) / Floor.size(), 100.0 * H / Floor.size());
+		SIMTEST_CHECK(double(R) / Floor.size() > 0.1, "water lies on it: far more of it rusts than a door's middle (0.01)");
+		SIMTEST_CHECK(H > 0, "an old one is holed");
+		SIMTEST_CHECK(Holey("fixed", "paint"), "and it rusts through (sheet metal, not her frame rails)");
+	}
+
 	SIMTEST_SECTION("Knocks: a drop onto her roof, a slow bump, soft ground, a tree");
 	{
 		SIMTEST_CHECK(!SkinOf("ranger").empty() && SkinOf("thane").empty(), "the Ranger has a damage skin, the tank none");

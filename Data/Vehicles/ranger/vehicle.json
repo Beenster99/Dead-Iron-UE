@@ -70,9 +70,9 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1001,
-      0.117,
-      0.0629
+      0.092,
+      0.1081,
+      0.0592
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -88,18 +88,6 @@
      ],
      "metallic": 0,
      "roughness": 0.7
-    },
-    {
-     "tag": "wood",
-     "finish": "wood",
-     "paintable": false,
-     "color": [
-      0.2747,
-      0.2542,
-      0.2016
-     ],
-     "metallic": 0,
-     "roughness": 0.85
     }
    ],
    "fixing": "bolts",
@@ -166,9 +154,9 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1001,
-      0.117,
-      0.0629
+      0.092,
+      0.1081,
+      0.0592
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -184,18 +172,6 @@
      ],
      "metallic": 0,
      "roughness": 0.7
-    },
-    {
-     "tag": "wood",
-     "finish": "wood",
-     "paintable": false,
-     "color": [
-      0.2747,
-      0.2542,
-      0.2016
-     ],
-     "metallic": 0,
-     "roughness": 0.85
     }
    ],
    "fixing": "bolts",
@@ -1429,18 +1405,6 @@
      ],
      "metallic": 0,
      "roughness": 0.9
-    },
-    {
-     "tag": "wood",
-     "finish": "wood",
-     "paintable": false,
-     "color": [
-      0.233,
-      0.2156,
-      0.171
-     ],
-     "metallic": 0,
-     "roughness": 0.85
     }
    ]
   },
@@ -3904,18 +3868,6 @@
      ],
      "metallic": 1,
      "roughness": 0.55
-    },
-    {
-     "tag": "wood",
-     "finish": "wood",
-     "paintable": false,
-     "color": [
-      0.2747,
-      0.2542,
-      0.2016
-     ],
-     "metallic": 0,
-     "roughness": 0.85
     }
    ],
    "fixing": "bolts",
