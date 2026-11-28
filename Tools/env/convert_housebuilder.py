@@ -38,6 +38,7 @@ import json
 import math
 import os
 import shutil
+import subprocess
 import struct
 import sys
 
@@ -454,6 +455,9 @@ def main():
                "props": dict(sorted(props.items()))}, open(props_path, "w"), indent=1)
     json.dump({"about": "Coplanar, same-facing, overlapping faces in different slots of one model (z-fighting). Empty is good.",
                "fights": dict(sorted(fights.items()))}, open(report_path, "w"), indent=1)
+    # Derived models (the estate's empty start barn) come from the full ones: rebuild them too.
+    subprocess.call([sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                  "shed", "make_empty_barn.py")])
     by = {}
     for p in props.values():
         by[p["physics"]] = by.get(p["physics"], 0) + 1
