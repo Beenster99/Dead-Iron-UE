@@ -13,6 +13,7 @@
 #include "Components/ActorComponent.h"
 #include "Sim/Vehicle/JackPlaces.h"
 #include "Sim/Workshop/PartsRegister.h"
+#include "Workshop/DIWorkMaps.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DITeardownComponent.generated.h"
 
@@ -83,6 +84,16 @@ public:
 	void HostPumpJack(int32 Place, float Rate, float Dt);
 	// A coat or blast job's result on one of her parts (or her shell).
 	bool HostApplyJob(FName Part, const DeadIronWorkshop::Job& J, FString& OutText);
+	// Where on her parts the work was done (every machine), and the host laying a sprayer's pass on it:
+	// false if that part takes no such work now (OutText: why).
+	const FDIWorkMaps& WorkMaps() const { return Maps; }
+	FDIWorkMaps& HostWorkMaps() { return Maps; }
+	double WorkShare(FName Part, DeadIronWorkshop::EAct Act) const { return Maps.Share(Part, Act); }
+	bool HostWork(FName Part, const DeadIronWorkshop::Job& J, const TArray<uint16>& Idx, const TArray<uint8>& Amt, FString& OutText);
+	// A part's (or her shell's) finish to change in place (Condition/: a knock's dent), then
+	// HostFinishChanged to send it. Null if she has none for it.
+	DeadIronWorkshop::PartFinish* HostFinishFor(FName Part) { return HostFinish.Find(Part); }
+	void HostFinishChanged() { HostPublish(true); }
 
 	// Her age, 0 sound .. 1 a wreck: her starting rust and how long her bolts take. Set before she starts.
 	UPROPERTY(EditAnywhere, Replicated, Category = "Workshop")
@@ -102,6 +113,16 @@ private:
 	TArray<FDIJackAt> Jacks;
 	UPROPERTY(ReplicatedUsing = OnRep_Finishes)
 	TArray<FDIPartFinish> Finishes;
+	// Her parts' work maps (only the pieces with work on them).
+	UPROPERTY(ReplicatedUsing = OnRep_Work)
+	TArray<FDIWorkChunk> Work;
+	UPROPERTY(ReplicatedUsing = OnRep_Work)
+	TArray<FDIWorkPaint> WorkPaint;
+	UFUNCTION()
+	void OnRep_Work();
+	FDIWorkMaps Maps;
+	bool bWorkWaiting = false;
+	void ShowWork(float Dt);
 	// Her wheels carrying next to nothing (bit i: wheel i), for every machine's rules.
 	UPROPERTY(ReplicatedUsing = OnRep_Gone)
 	int32 FreeWheels = 0;

@@ -7,6 +7,8 @@
 #include "Game/DIPlayerState.h"
 #include "Game/DISpawnTest.h"
 #include "Game/DIStartTest.h"
+#include "Hoist/DIHoistTest.h"
+#include "Pad/DIPadTest.h"
 #include "Game/DITitlePawn.h"
 #include "Net/DISession.h"
 #include "UI/DIHUD.h"
@@ -39,6 +41,9 @@ void ADIGameMode::BeginPlay()
 	ADIAutoTest::StartIfAsked(GetWorld());
 	ADISpawnTest::StartIfAsked(GetWorld(), ShowsTitle());
 	ADIStartTest::StartIfAsked(GetWorld(), ShowsTitle());
+	// The overhead hoist's check (Hoist/DIHoistTest.h) plays straight away.
+	ADIHoistTest::StartIfAsked(GetWorld());
+	ADIPadTest::StartIfAsked(GetWorld(), ShowsTitle());
 }
 
 bool ADIGameMode::ShowsTitle() const
@@ -50,6 +55,8 @@ bool ADIGameMode::ShowsTitle() const
 	if (FParse::Param(FCommandLine::Get(), TEXT("DISpawnTest"))) return true;
 	// So does the start-and-drive check (Game/DIStartTest.h).
 	if (FParse::Param(FCommandLine::Get(), TEXT("DIStartTest"))) return true;
+	// So does the controller check, which works the title with the pad (Pad/DIPadTest.h).
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIPadTest"))) return true;
 	// The menus' hands-off check (UI/DIMenus.h) starts at the title.
 	{
 		FString Steps;

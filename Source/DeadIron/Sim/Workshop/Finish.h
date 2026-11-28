@@ -17,6 +17,9 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
+
+#include "Condition/PartDent.h"
 
 namespace DeadIronWorkshop
 {
@@ -70,6 +73,10 @@ struct PartFinish
 	bool bPrimerTop = false;
 	std::string Coat;
 	double CoatQ = 0;
+	// Its condition (Sim/Condition, Docs/Condition.md): how far rusted through (0..1; holes stay open
+	// whatever is sprayed on them), and its dents with the paint chipped off round them.
+	double Holes = 0;
+	std::vector<DeadIronCondition::PartDent> Dents;
 
 	bool Repainted() const { return !Finish.empty() || bPrimerTop; }
 	bool operator==(const PartFinish& O) const;

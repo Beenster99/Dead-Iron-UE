@@ -1,0 +1,112 @@
+// Dead Iron's rust field and how its rust, scale and holes are drawn (Docs/Condition.md): pasted by
+// Tools/ue_build_workshop.py into the paint material's custom node (M_DIVehiclePaint), ahead of its own
+// code. The rules work out the SAME field in Source/DeadIron/Sim/Condition/RustField.cpp from the same
+// integer hash, and SimTest/Condition compiles this file as C++ and checks the two agree, so: scalar
+// arithmetic only (one-component swizzles), float literals with a decimal point, uint for the hash.
+//
+// From reference/dead-iron-64766a9: src/sim/rustField.ts (rustHash, rustNoise, rustField, rustProne,
+// rustStart) and src/view/pixelPaint.ts (surface rust where the field is under the bloom cut, thick
+// crusted scale under the thick cut, darker and eaten thin round a hole, the hole itself).
+//
+//   P       the point in her design frame (m: x right, y up from her ground line, forward -z)
+//   B0..B3  its rust box (TEXCOORD_1, TEXCOORD_2: distances to its piece's edges; a lying piece's lo B as -1 - lo B)
+//   Up      how far its face looks up (-1..1)
+struct FDIRust
+{
+    float RustHash(int i, int j, int k)
+    {
+        uint h = (uint(i + 4096) * 0x8da6b343u) ^ (uint(j + 4096) * 0xd8163841u) ^ (uint(k + 4096) * 0xcb1ab31fu);
+        h = (h ^ (h >> 13u)) * 0x2c1b3c6du;
+        h = h ^ (h >> 16u);
+        return float(h) / 4294967296.0;
+    }
+    float RustNoise(float x, float y, float z)
+    {
+        float fx = floor(x);
+        float fy = floor(y);
+        float fz = floor(z);
+        int i = int(fx);
+        int j = int(fy);
+        int k = int(fz);
+        float u = x - fx;
+        float v = y - fy;
+        float w = z - fz;
+        u = u * u * (3.0 - 2.0 * u);
+        v = v * v * (3.0 - 2.0 * v);
+        w = w * w * (3.0 - 2.0 * w);
+        float a = lerp(RustHash(i, j, k), RustHash(i + 1, j, k), u);
+        float b = lerp(RustHash(i, j + 1, k), RustHash(i + 1, j + 1, k), u);
+        float c = lerp(RustHash(i, j, k + 1), RustHash(i + 1, j, k + 1), u);
+        float d = lerp(RustHash(i, j + 1, k + 1), RustHash(i + 1, j + 1, k + 1), u);
+        return lerp(lerp(a, b, v), lerp(c, d, v), w);
+    }
+    float RustField(float3 p)
+    {
+        return 0.62 * RustNoise(p.x * 3.2, p.y * 3.2, p.z * 3.2) + 0.38 * RustNoise(p.x * 11.0 + 17.3, p.y * 11.0 + 5.1, p.z * 11.0 + 11.7);
+    }
+    float RustProne(float b0, float b1, float b2, float b3, float y, float up)
+    {
+        float p = (1.0 - smoothstep(0.45, 1.3, y)) * 0.35;
+        if (b0 + b1 > 0.0001)
+        {
+            float lying = b2 < -0.5 ? 1.0 : 0.0;
+            float loB = lying > 0.5 ? -1.0 - b2 : b2;
+            float e = min(min(b0, b1), min(loB, b3));
+            float edge = (1.0 - smoothstep(0.0, 0.07, e)) * 0.75;
+            float bottom = (1.0 - lying) * (1.0 - smoothstep(0.0, 0.16, b0));
+            float pool = (lying > 0.5 && up > 0.7) ? 0.15 + (1.0 - smoothstep(0.0, 0.14, e)) * 0.35 : 0.0;
+            p = p + max(max(edge, bottom), pool);
+        }
+        return min(1.0, p);
+    }
+    // The field where rust has started (Dead Iron rustStart).
+    float RustAt(float3 p, float b0, float b1, float b2, float b3, float up)
+    {
+        return RustField(p) + 0.3 * (0.42 - RustProne(b0, b1, b2, b3, p.y, up));
+    }
+    // As drawn: the fine edge broken up a little more (CONFIG.restore.field.ragged).
+    float RustDrawn(float3 p, float b0, float b1, float b2, float b3, float up)
+    {
+        return RustAt(p, b0, b1, b2, b3, up) + (RustHash(int(floor(p.x * 85.0)), int(floor(p.y * 85.0)), int(floor(p.z * 85.0))) - 0.5) * 0.03;
+    }
+    // Surface rust's share at a point (0..1): the paint gone where the field is under the bloom cut,
+    // its edge blistered by the fine grain.
+    float Bloom(float rf, float BloomCut, float grain)
+    {
+        if (BloomCut <= 0.0) return 0.0;
+        return smoothstep(BloomCut + 0.02, BloomCut - 0.02, rf + (grain - 0.5) * 0.1);
+    }
+    // Thick scale's share (0..1) and how dark (Dead Iron rustCrust): crusted, flecked, eaten thin round a hole.
+    float Thick(float rf, float ThickCut)
+    {
+        if (ThickCut <= 0.0) return 0.0;
+        return smoothstep(ThickCut, ThickCut - 0.025, rf);
+    }
+    float CrustShade(float3 p, float rf, float HoleCut)
+    {
+        float sc = RustHash(int(floor(p.x * 70.0)), int(floor(p.y * 70.0)), int(floor(p.z * 70.0)));
+        float flake = RustHash(int(floor(p.x * 26.0)) + 7, int(floor(p.y * 26.0)) + 3, int(floor(p.z * 26.0)) + 1);
+        float s = lerp(0.42, 1.18, sc * sc) * (flake > 0.8 ? 0.6 : 1.0);
+        float nearHole = HoleCut > 0.0 ? smoothstep(HoleCut, HoleCut + 0.05, rf) : 1.0;
+        return s * lerp(0.32, 1.0, nearHole);
+    }
+    // 0 where the metal has rusted right through (only sheet metal: Holey 1), else 1.
+    float Solid(float rf, float HoleCut, float Holey)
+    {
+        return (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? 0.0 : 1.0;
+    }
+    // A paint chip at a dent (Dent: centre and radius, part frame cm; Chip 0..1 how much came off):
+    // ragged flakes of bare metal round where it was hit, 0..1.
+    float ChipAt(float3 q, float4 Dent, float Chip, float grain)
+    {
+        if (Chip <= 0.0 || Dent.w <= 0.0) return 0.0;
+        float dx = q.x - Dent.x;
+        float dy = q.y - Dent.y;
+        float dz = q.z - Dent.z;
+        float d = sqrt(dx * dx + dy * dy + dz * dz) / Dent.w;
+        // (The paint cracks off where the metal bent most: round the middle, less to the edge.)
+        float spot = RustHash(int(floor(q.x * 0.45)), int(floor(q.y * 0.45)), int(floor(q.z * 0.45)));
+        float reach = 0.25 + 0.55 * Chip;
+        return smoothstep(reach, reach - 0.08, d + (grain - 0.5) * 0.35 + (spot - 0.5) * 0.25);
+    }
+};

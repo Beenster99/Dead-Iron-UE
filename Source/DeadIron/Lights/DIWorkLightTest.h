@@ -1,0 +1,58 @@
+// The work lights' hands-off check (Docs/Lights.md), for Tools/lights/worklight_test.ps1 on the PC: the game
+// alone on a map with a shed, -DIWorkLightTest. Each step logs "DI TEST PASS worklights:<step>" or
+// "DI TEST FAILED worklights:<step>: why"; it ends "DI TEST PASS worklights" and quits.
+//
+//   stood     three lights stood in the shed, each with its body, head and lens (real meshes, not
+//             missing), off, on the floor and upright
+//   switch    each switched on and off through the player's own hands (the Interact key's way): the lamp
+//             shows, the lens glows, and both stop again
+//   tilt      the mouse wheel tilts the tripod's head, and no further than its stop
+//   push      the player takes hold of the trolley and walks 3 m: it comes along in front of them, on the
+//             floor and upright, then lets go; their hands are free again
+//   under     beside the truck in the bay, the player pushes the under light at her side and slides it
+//             out with the wheel: it ends under her, on the floor, and lights when switched on
+//   fps       all three on, looking at her: the frame rate over 6 s (60 fps or better), against all three
+//             off (the cost is logged)
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DIWorkLightTest.generated.h"
+
+class ADICharacter;
+class ADITruck;
+class ADIWorkLight;
+class UDIWorkLightHands;
+
+UCLASS(NotPlaceable, Transient)
+class ADIWorkLightTest : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIWorkLightTest();
+	virtual void Tick(float DeltaSeconds) override;
+	static void StartIfAsked(UWorld* World);
+
+private:
+	int32 Step = 0;
+	double StepAge = 0.0;
+	bool bDone = false, bAll = true;
+	TArray<TWeakObjectPtr<ADIWorkLight>> Lights;
+	TWeakObjectPtr<ADITruck> Truck;
+	FVector From = FVector::ZeroVector;
+	float FloorZ = 0.f;
+	double FrameSum = 0.0, FrameWorst = 0.0;
+	int32 Frames = 0;
+	double OffMs = 0.0;
+
+	ADICharacter* Player() const;
+	UDIWorkLightHands* Hands() const;
+	ADIWorkLight* Light(FName Kind) const;
+	void Next();
+	void Pass(const FString& S);
+	void Fail(const FString& S, const FString& Why);
+	void Quit();
+	bool Upright(const ADIWorkLight* L, FString& Why) const;
+	void StandPlayer(const FVector& At, float Yaw);
+};

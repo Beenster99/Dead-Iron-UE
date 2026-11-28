@@ -1,0 +1,183 @@
+// THE WORLD'S OWN SOUND, played (Docs/Sound.md): the wind, the trees in it, the rain and the birds,
+// computed as Dead Iron computes them (Sim/Ambience/Nature.h), nothing recorded. Until this, standing in
+// the shed or on the estate made no sound at all (the 0.2.0 build): only a running engine, a tool or the
+// water spoke.
+//
+// One ADIAmbience per machine that plays sound (spawned by UDIAmbienceSubsystem, never replicated): it
+// follows the listener and reads the weather (ADIWeather: rain, cloud, fog, the hour, the daylight), the
+// trees round about (the estate's ADIFoliage within 25 m) and whether there is a roof over you (a trace
+// up: the shed, or a truck's cab when you are driving her).
+//   - the wind and the trees: one stereo voice round you, as hard as Dead Iron's windLevel;
+//   - the rain: in the same voice, Dead Iron's patter, duller and louder under a roof;
+//   - the birds by day, an owl at night: each call from a perch round you, at Dead Iron's rates.
+// All at the world's volume (Settings, Sound, World): their sounds are named "DIWeatherAmbience...", which
+// Game/DISettings.cpp puts in the world's group.
+//
+// The packaged game's sound check (-DISoundCheck, ADISoundCheck below) proves it all reaches the speakers.
+#pragma once
+
+#include <atomic>
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "HAL/CriticalSection.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Sim/Ambience/Nature.h"
+#include "DIAmbience.generated.h"
+
+class UAudioComponent;
+class FDISubmixMeter;
+
+// The wind, the trees and the rain, round you (stereo), on the audio thread. The game thread sets it.
+UCLASS()
+class UDIAmbienceVoice : public USoundWaveProcedural
+{
+	GENERATED_BODY()
+
+public:
+	UDIAmbienceVoice(const FObjectInitializer& ObjectInitializer);
+	static constexpr int32 Rate = 48000;
+
+	void SetWorld(float InWind, float InCover, float InNeedles, float InRain, bool bInRoofed, bool bInCab)
+	{
+		Wind.store(InWind);
+		Cover.store(InCover);
+		Needles.store(InNeedles);
+		Rain.store(InRain);
+		Roof.store(bInCab ? 2 : (bInRoofed ? 1 : 0));
+	}
+	// For the check: frames made so far, and their loudness (rms of the last block).
+	int64 FramesMade() const { return Frames.load(); }
+	float LastRms() const { return Rms.load(); }
+
+	virtual int32 OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSamples) override;
+
+private:
+	std::atomic<float> Wind{0.3f}, Cover{0.f}, Needles{0.5f}, Rain{0.f};
+	std::atomic<int32> Roof{0};
+	std::atomic<int64> Frames{0};
+	std::atomic<float> Rms{0.f};
+	DeadIronSim::FWindVoice WindV{double(Rate), 0x5EEDu};
+	DeadIronSim::FRainVoice RainV{double(Rate), 0xA11Eu};
+	TArray<float> Buf;
+	// Under a roof the wind is mostly shut out and loses its top (Dead Iron's cab: half, and a low pass at 1100 Hz).
+	float Gain = 1.f, Cut = 20000.f;
+	double Lp[2][4] = {};
+};
+
+// A bird's call (mono, placed), on the audio thread. One voice sings one call at a time.
+UCLASS()
+class UDIBirdVoice : public USoundWaveProcedural
+{
+	GENERATED_BODY()
+
+public:
+	UDIBirdVoice(const FObjectInitializer& ObjectInitializer);
+	static constexpr int32 Rate = 48000;
+
+	// Game thread: sing this now (replaces what it was singing).
+	void Call(DeadIronSim::EBird Kind, uint32 Seed, float Level);
+	bool Busy() const { return bBusy.load(); }
+
+	virtual int32 OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSamples) override;
+
+private:
+	FCriticalSection Lock;
+	bool bPending = false;
+	DeadIronSim::EBird PendingKind = DeadIronSim::EBird::Chaffinch;
+	uint32 PendingSeed = 1u;
+	float PendingLevel = 1.f;
+	std::atomic<bool> bBusy{false};
+	DeadIronSim::FBirdSong Song{double(Rate)};
+	TArray<float> Buf;
+};
+
+UCLASS(NotPlaceable, Transient)
+class ADIAmbience : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIAmbience();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	static ADIAmbience* Get(const UObject* WorldContext);
+
+	// What it is doing now (for the check, the log and the tests).
+	const DeadIronSim::FAmbientEnv& Env() const { return LastEnv; }
+	float WindNow() const { return LastWind; }
+	float BirdsPerMinute() const { return LastBirds; }
+	int32 Calls() const { return CallCount; }
+	bool Roofed() const { return bRoofed; }
+	bool InCab() const { return bInCab; }
+	const UDIAmbienceVoice* Voice() const { return WorldVoice; }
+	// Sings a bird now (the check uses it so a call is heard whatever the hour).
+	void CallNow(DeadIronSim::EBird Kind);
+
+private:
+	void Look(const FVector& Ear);
+	UPROPERTY(Transient)
+	TObjectPtr<UDIAmbienceVoice> WorldVoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> WorldComp;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UDIBirdVoice>> BirdVoices;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> BirdComps;
+
+	DeadIronSim::FAmbientEnv LastEnv;
+	DeadIronSim::FAmbNoise Dice;
+	float LastWind = 0.3f, LastBirds = 0.f;
+	double NextLook = 0.0, NextLog = 0.0, NextTrees = 0.0;
+	float NextBird = 6.f, NextOwl = 15.f;
+	bool bRoofed = false, bInCab = false;
+	int32 CallCount = 0;
+};
+
+// The packaged game's sound check (Docs/Sound.md "The sound check"):
+//
+//   DeadIron.exe /Game/Maps/Yard -DISoundCheck[=<seconds>]
+//
+// Listens to what the game actually sends to the speakers (the main submix), loads every recorded sound
+// the code plays by path (the engine's loops and clunks, the workshop's tools), plays the engine's idle
+// loop, a spanner's clink and a bird for a moment, and after the wait (default 12 s) logs one line
+//   DI TEST PASS sound:<map>: output rms ..., <n> sounds, world voice ...
+//   DI TEST FAILED sound:<map>: <what>
+// then quits. Fails when there is no audio device, any of those sounds is missing from the package, the
+// world's voice made nothing, or nothing at all reached the output. Tools/sound_test.ps1 runs it after
+// every package (Tools/release/package.ps1).
+UCLASS(NotPlaceable, Transient)
+class ADISoundCheck : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADISoundCheck();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	float WaitSeconds = 12.f;
+	static bool IsAsked();
+	// The recorded sounds the code loads by path, as "Folder/Name" under /Game/<Folder>/Sounds.
+	static const TArray<FString>& Required();
+
+private:
+	double Age = 0.0;
+	bool bPlayed = false, bDone = false;
+	TSharedPtr<FDISubmixMeter, ESPMode::ThreadSafe> Meter;
+	void Run();
+};
+
+UCLASS()
+class UDIAmbienceSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+};

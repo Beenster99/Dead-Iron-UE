@@ -377,10 +377,16 @@ V3 ADITruck::DoorDesign() const
 bool ADITruck::NearDoor(const FVector& At) const
 {
 	if (!SimPtr || IsTrailer()) return false;
+	const FVector DoorAt = DoorPoint();
+	return FVector::Dist2D(DoorAt, At) < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0;
+}
+
+FVector ADITruck::DoorPoint() const
+{
+	if (!SimPtr) return GetActorLocation();
 	// Her pose as drawn (both sides): the door's spot from her root.
 	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
-	const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Door.x, 0.0, Door.z)));
-	return FVector::Dist2D(DoorAt, At) < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0;
+	return GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Door.x, 0.0, Door.z)));
 }
 
 // ---- the host's tick ----
