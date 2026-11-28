@@ -29,3 +29,4 @@ node_modules
 # Hand tools: previews and label art are remade by Tools/tools/blender_hand_tools.py
 Data/Tools/Previews/
 Data/Tools/Labels/
+Data/Crane/Previews/

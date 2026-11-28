@@ -58,7 +58,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("AdjustDown"), TEXT("Tool setting down"), F, Hands, {EKeys::MouseScrollDown, FKey()}, {NO_, NO_}},
 	{TEXT("WinchIn"), TEXT("Winch in (hold, at the control box)"), F, Workshop, {EKeys::U, FKey()}, {NO_, NO_}},
 	{TEXT("WinchOut"), TEXT("Winch out (hold, at the control box)"), F, Workshop, {EKeys::Y, FKey()}, {NO_, NO_}},
-	{TEXT("Hook"), TEXT("Take, hook on or hand over the winch hook"), F, Workshop, {EKeys::H, FKey()}, {NO_, NO_}},
+	{TEXT("Hook"), TEXT("Take, hook on or hand over the winch hook; hook a part on the engine crane"), F, Workshop, {EKeys::H, FKey()}, {NO_, NO_}},
 	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Z, FKey()}, {NO_, NO_}},
 	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::X, FKey()}, {NO_, NO_}},
 	{TEXT("Finish"), TEXT("Spray gun: next finish"), F, Workshop, {EKeys::B, FKey()}, {NO_, NO_}},
