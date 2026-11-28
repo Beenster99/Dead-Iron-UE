@@ -180,8 +180,11 @@ int main()
 		SIMTEST_CHECK(bApart, "live deals are well apart");
 	}
 	SIMTEST_CHECK(D.Step(10, AtYard, 1).empty(), "nothing more while the board is full and no call is due");
-	std::vector<Deal> Cb = D.Step(D.Tuning().FirstCB + 1, AtYard, 1);
-	SIMTEST_CHECK(Cb.size() == 1 && Cb[0].From == Source::CB, "the first call-in comes a while into the game");
+	int Calls = 0;
+	for (const Deal& X : D.Step(D.Tuning().FirstCB - 60, AtYard, 1)) Calls += X.From == Source::CB;
+	SIMTEST_CHECK(Calls == 0, "no call-in straight away");
+	for (const Deal& X : D.Step(D.Tuning().FirstCB + 1, AtYard, 1)) Calls += X.From == Source::CB;
+	SIMTEST_CHECK(Calls == 1, "the first call-in comes a while into the game");
 	{
 		Director D2;
 		D2.Load("Data/Director/director.json");
@@ -207,7 +210,7 @@ int main()
 		std::set<std::string> Types;
 		bool bFar = true, bRule = true;
 		int Calls = 0;
-		for (double Now = 0; Now < 5 * 86400; Now += 30)
+		for (double Now = 0; Now < 30 * 86400; Now += 60)
 		{
 			for (const Deal& X : D3.Step(Now, AtYard, 2))
 			{
@@ -219,9 +222,9 @@ int main()
 			}
 			// (Each contract is over two game hours after it's dealt.)
 			for (const Deal& X : D3.All())
-				if (!X.bEnded && Now - X.Dealt > 7200) D3.Ended(X.N, Now);
+				if (!X.bEnded && Now - X.Dealt > 4 * 3600) D3.Ended(X.N, Now);
 		}
-		std::printf("       five game days: %zu types, %d call-ins\n", Types.size(), Calls);
+		std::printf("       thirty game days: %zu types, %d call-ins\n", Types.size(), Calls);
 		SIMTEST_CHECK(Types.size() >= 7, "over a few days every kind of job turns up");
 		SIMTEST_CHECK(Calls >= 20, "the CB keeps calling");
 		SIMTEST_CHECK(bRule, "each comes only by the ways its type may arrive");
@@ -236,7 +239,7 @@ int main()
 		D4.Begin(1234, Pool, Yard);
 		SIMTEST_CHECK(D4.Restore(Saved), "the save reads back");
 		SIMTEST_CHECK(D4.Save() == Saved, "and holds everything it did");
-		const double Now = 5 * 86400 + 100;
+		const double Now = 30 * 86400 + 100;
 		std::vector<Deal> A = D3.Step(Now, AtYard, 2), B = D4.Step(Now, AtYard, 2);
 		bool bSame = A.size() == B.size();
 		for (size_t I = 0; bSame && I < A.size(); ++I) bSame = A[I].Site == B[I].Site && A[I].N == B[I].N;
@@ -256,7 +259,7 @@ int main()
 		const Site& Out = Pool[Pool.size() / 3];
 		std::vector<Point> Them = {{Out.X, Out.Z}};
 		std::vector<Deal> Got;
-		for (double Now = 0; Now < 4000 && Got.empty(); Now += 30)
+		for (double Now = 0; Now < 40000 && Got.empty(); Now += 60)
 			for (const Deal& X : C.Step(Now, Them, 1))
 				if (X.From == Source::Chance) Got.push_back(X);
 		SIMTEST_CHECK(!Got.empty(), "something is dealt on the way for someone out on the estate");

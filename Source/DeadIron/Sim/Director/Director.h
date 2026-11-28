@@ -65,14 +65,14 @@ struct TypeRule
 struct DealTuning
 {
 	int Open[int(Source::Count)] = {3, 2, 2};       // at most this many of each live at once
-	double Every[int(Source::Count)] = {1800, 2700, 1500};   // game s between new ones (times 0.6..1.4)
-	double FirstCB = 600;           // the first call-in this long after the game starts
+	double Every[int(Source::Count)] = {14400, 23000, 11500};   // game s between new ones (times 0.6..1.4)
+	double FirstCB = 8600;          // the first call-in this long after the game starts
 	double Apart = 300;             // live deals at least this far apart
 	double PlayerClear = 250;       // board and CB deals not this near anyone
 	double ChanceNear[2] = {350, 900};   // chance deals this far from the player they are dealt for
 	double ComeUpon = 80;           // a chance deal is come upon this near
 	double ChanceGone = 1500;       // ... and goes, if nobody came, once everyone is this far
-	double ChanceLife = 3600;       // ... and it has stood this long
+	double ChanceLife = 28800;      // ... and it has stood this long
 	double TierFar[5] = {1800, 3000, 4500, 6500, 9000};   // the farthest from the yard, by tier
 	int Recent = 12;                // a place isn't dealt again until this many others have been
 };
