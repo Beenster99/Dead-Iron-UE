@@ -27,8 +27,8 @@ bUseEOS=True` in `Config/DefaultGame.ini`, put the product's EOS IDs in `Config/
 (never committed), and the host also gets a six-letter code friends join with from anywhere through
 Epic's relay. Until then LAN and join by address work alone.
 
-Only the same build can join the same game: the packaging step's `Data/build.json` goes into the
-network version (`Net/DINetVersion.h`).
+Only the same build can join the same game: the packaging step's `Data/build.json` (version and build
+number, Docs/Releases.md) goes into the network version (`Net/DINetVersion.h`).
 
 ## Menus
 

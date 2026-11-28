@@ -4,6 +4,7 @@
 
 #include "Help/DIHelpLibrary.h"
 #include "Game/DIPlayerController.h"
+#include "Net/DINetVersion.h"
 #include "Engine/Texture2D.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Styling/CoreStyle.h"
@@ -186,7 +187,8 @@ void SDIHelpScreen::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
 				[
 					SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
-					.Text(LOCTEXT("Foot", "Opening help only stops your own controls: in co-op the game carries on around you. F1 or Esc to go back to it."))
+					.Text(FText::Format(LOCTEXT("Foot", "{0}. Opening help only stops your own controls: in co-op the game carries on around you. F1 or Esc to go back to it."),
+						FText::FromString(DINetVersion::BuildName())))
 				]
 			]
 		]
