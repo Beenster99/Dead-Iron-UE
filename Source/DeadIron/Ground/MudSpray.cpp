@@ -65,12 +65,11 @@ void AMudSpray::Tick(float DeltaSeconds)
 
 	// Mud leaves a spinning tyre backward (forward from one spinning in reverse), from a little behind
 	// where it meets the ground (Dead Iron's App.markGround: 0.7 of a wheel's radius; ~0.35 m here).
-	TArray<FDIDrawnWheel> Wheels;
-	for (const ADITruck* Truck : Trucks->AllTrucks())
+	// (Slip is signed along her forward: a wheel skidding forward throws its mud ahead, as Dead Iron's.)
+	for (const TObjectPtr<ADITruck>& Truck : Trucks->AllTrucks())
 	{
-		if (!Truck) continue;
-		Truck->DrawnWheels(Wheels);
-		for (const FDIDrawnWheel& W : Wheels)
+		if (!IsValid(Truck)) continue;
+		for (const FDIDrawnWheel& W : Truck->Wheels())
 		{
 			if (!W.bContact || FMath::Abs(W.Slip) <= Throw.Config().SlipFrom) continue;
 			const FVector Back = (W.Forward * -FMath::Sign(W.Slip)).GetSafeNormal2D();
