@@ -394,6 +394,27 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK((J.Pos - At).Length() < 0.005, "and stays still on it");
 		}
 
+		SIMTEST_SECTION("A truck on her side is stood back on her wheels (Dead Iron UE's Right)");
+		{
+			TruckState R = Sim.NewTruck("r", -20, 60, 0.7, Ground);
+			// Rolled onto her right side, as she would lie after going over.
+			R.Rot = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), 0.7), Quat::FromAxisAngle(V3(0, 0, 1), -1.5707963));
+			R.Pos.y += 0.6;
+			for (int Tick = 0; Tick < 240; Tick++)
+				for (int k = 0; k < 4; k++) Sim.Step(R, 1.0 / 240, Ground);
+			SIMTEST_CHECK(TruckSim::Lean(R) > 1.0, "left alone she stays on her side");
+			const double Tank = R.Systems.Tank;
+			Sim.Right(R, Ground);
+			SIMTEST_CHECK(TruckSim::Lean(R) < 1e-6, "righted, she stands upright at once");
+			for (int Tick = 0; Tick < 240; Tick++)
+				for (int k = 0; k < 4; k++) Sim.Step(R, 1.0 / 240, Ground);
+			const V3 F = V3(0, 0, -1).Rotated(R.Rot);
+			if (Verbose) std::printf("  righted: lean %.3f rad, heading %.3f rad, speed %.3f m/s\n", TruckSim::Lean(R), std::atan2(-F.x, -F.z), R.Vel.Length());
+			SIMTEST_CHECK(TruckSim::Lean(R) < 0.1 && R.Vel.Length() < 0.05, "and settles on her wheels, still");
+			SIMTEST_CHECK(std::fabs(std::atan2(-F.x, -F.z) - 0.7) < 0.05, "facing the way she lay");
+			SIMTEST_CHECK(R.Systems.Tank == Tank, "with everything else as it was");
+		}
+
 		SIMTEST_SECTION("Two trucks meet as Dead Iron's do (her posts)");
 		{
 			// Standing, her posts are down her middle at the design z, 1 m up, about her centre of mass.
