@@ -2,6 +2,7 @@
 
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
+#include "Pad/DIPad.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -703,6 +704,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Brake"), EInputActionValueType::Axis1D);
 	Make(TEXT("Steer"), EInputActionValueType::Axis1D);
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
+	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
 			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave")})
 		Make(Name, B);
@@ -724,29 +726,21 @@ void ADITruck::MapKeys()
 	auto Keys = [this](const TCHAR* Name, EDIKey K) { FDIKeys::MapInto(Mapping, Action(Name), K); };
 	const FDISettings& S = FDISettings::Get();
 	Keys(TEXT("Throttle"), EDIKey::Throttle);
-	Map(Action(TEXT("Throttle")), EKeys::Gamepad_RightTriggerAxis);
 	Keys(TEXT("Brake"), EDIKey::Brake);
-	Map(Action(TEXT("Brake")), EKeys::Gamepad_LeftTriggerAxis);
 	Keys(TEXT("Steer"), EDIKey::SteerRight);
 	FDIKeys::MapInto(Mapping, Action(TEXT("Steer")), EDIKey::SteerLeft,
 		[this](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(NewObject<UInputModifierNegate>(this)); });
-	{
-		// The stick: Settings' dead zone, then its response.
-		FEnhancedActionKeyMapping* Stick = Map(Action(TEXT("Steer")), EKeys::Gamepad_LeftX);
-		UInputModifierDeadZone* Dz = NewObject<UInputModifierDeadZone>(this);
-		Dz->LowerThreshold = S.SteerDeadZone;
-		Stick->Modifiers.Add(Dz);
-		UInputModifierScalar* K = NewObject<UInputModifierScalar>(this);
-		K->Scalar = FVector(S.SteerResponse, 1.0, 1.0);
-		Stick->Modifiers.Add(K);
-	}
+	// The controller: the triggers are the pedals, the left stick is the wheel, as Dead Iron's (Pad/DIPad.h).
+	FDIPad::MapTrigger(this, Mapping, Action(TEXT("Throttle")), true);
+	FDIPad::MapTrigger(this, Mapping, Action(TEXT("Brake")), false);
+	FDIPad::MapSteer(this, Mapping, Action(TEXT("Steer")));
 	auto Scale = [this](const FVector& V) {
 		UInputModifierScalar* M = NewObject<UInputModifierScalar>(this);
 		M->Scalar = V;
 		return M;
 	};
 	Map(Action(TEXT("Look")), EKeys::Mouse2D)->Modifiers.Add(Scale(S.LookScale(false)));
-	Map(Action(TEXT("Look")), EKeys::Gamepad_Right2D)->Modifiers.Add(Scale(S.LookScale(true)));
+	Map(Action(TEXT("PadLook")), EKeys::Gamepad_Right2D);   // a rate, shaped in OnPadLook
 
 	Keys(TEXT("Handbrake"), EDIKey::Handbrake);
 	Map(Action(TEXT("Handbrake")), EKeys::Gamepad_FaceButton_Right);
@@ -815,6 +809,7 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("Steer")), ETriggerEvent::Triggered, this, &ADITruck::OnSteer);
 	In->BindAction(Action(TEXT("Steer")), ETriggerEvent::Completed, this, &ADITruck::OnSteerOff);
 	In->BindAction(Action(TEXT("Look")), ETriggerEvent::Triggered, this, &ADITruck::OnLook);
+	In->BindAction(Action(TEXT("PadLook")), ETriggerEvent::Triggered, this, &ADITruck::OnPadLook);
 	In->BindAction(Action(TEXT("Handbrake")), ETriggerEvent::Started, this, &ADITruck::OnHandbrake);
 	In->BindAction(Action(TEXT("GearUp")), ETriggerEvent::Started, this, &ADITruck::OnGearUp);
 	In->BindAction(Action(TEXT("GearDown")), ETriggerEvent::Started, this, &ADITruck::OnGearDown);
@@ -841,6 +836,8 @@ void ADITruck::OnLook(const FInputActionValue& V)
 	AddControllerYawInput(D.X);
 	AddControllerPitchInput(-D.Y);
 }
+
+void ADITruck::OnPadLook(const FInputActionValue& V) { FDIPad::Look(this, V.Get<FVector2D>()); }
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
 

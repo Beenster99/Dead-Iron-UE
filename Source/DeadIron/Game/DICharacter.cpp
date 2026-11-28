@@ -3,6 +3,7 @@
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerState.h"
 #include "Game/DISettings.h"
+#include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
@@ -157,6 +158,10 @@ void ADICharacter::MakeInput()
 	MoveAction->ValueType = EInputActionValueType::Axis2D;
 	LookAction = NewObject<UInputAction>(this, TEXT("DILook"));
 	LookAction->ValueType = EInputActionValueType::Axis2D;
+	PadMoveAction = NewObject<UInputAction>(this, TEXT("DIPadMove"));
+	PadMoveAction->ValueType = EInputActionValueType::Axis2D;
+	PadLookAction = NewObject<UInputAction>(this, TEXT("DIPadLook"));
+	PadLookAction->ValueType = EInputActionValueType::Axis2D;
 	JumpAction = NewObject<UInputAction>(this, TEXT("DIJump"));
 	JumpAction->ValueType = EInputActionValueType::Boolean;
 	RunAction = NewObject<UInputAction>(this, TEXT("DIRun"));
@@ -196,7 +201,9 @@ void ADICharacter::MapKeys()
 	});
 	FDIKeys::MapInto(Mapping, MoveAction, EDIKey::WalkRight);
 	FDIKeys::MapInto(Mapping, MoveAction, EDIKey::WalkLeft, [&](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(Negate()); });
-	Mapping->MapKey(MoveAction, EKeys::Gamepad_Left2D);
+	// The controller's sticks: raw here, shaped as Dead Iron's in PadMove / PadLook (Pad/DIPad.h).
+	Mapping->MapKey(PadMoveAction, EKeys::Gamepad_Left2D);
+	Mapping->MapKey(PadLookAction, EKeys::Gamepad_Right2D);
 	// Mouse: up is +Y, which looks up (pitch input is negated in Look). Settings' look speeds and invert.
 	const FDISettings& S = FDISettings::Get();
 	auto Scale = [this](const FVector& V) {
@@ -205,7 +212,6 @@ void ADICharacter::MapKeys()
 		return M;
 	};
 	Mapping->MapKey(LookAction, EKeys::Mouse2D).Modifiers.Add(Scale(S.LookScale(false)));
-	Mapping->MapKey(LookAction, EKeys::Gamepad_Right2D).Modifiers.Add(Scale(S.LookScale(true)));
 	FDIKeys::MapInto(Mapping, JumpAction, EDIKey::Jump);
 	Mapping->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);
 	FDIKeys::MapInto(Mapping, RunAction, EDIKey::Run);
@@ -240,6 +246,9 @@ void ADICharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	if (!In) return;
 	In->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ADICharacter::Move);
 	In->BindAction(LookAction, ETriggerEvent::Triggered, this, &ADICharacter::Look);
+	In->BindAction(PadMoveAction, ETriggerEvent::Triggered, this, &ADICharacter::PadMove);
+	In->BindAction(PadMoveAction, ETriggerEvent::Completed, this, &ADICharacter::PadMoveOff);
+	In->BindAction(PadLookAction, ETriggerEvent::Triggered, this, &ADICharacter::PadLook);
 	In->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 	In->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	In->BindAction(RunAction, ETriggerEvent::Started, this, &ADICharacter::RunOn);
@@ -265,18 +274,54 @@ void ADICharacter::Look(const FInputActionValue& Value)
 	AddControllerPitchInput(-V.Y);
 }
 
+void ADICharacter::PadMove(const FInputActionValue& Value)
+{
+	const FVector2D Raw = Value.Get<FVector2D>();
+	const FVector2D V = FDIPad::Walk(Raw);
+	if (Controller && !V.IsZero())
+	{
+		const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
+		AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X), V.Y);
+		AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), V.X);
+	}
+	// Dead Iron: the left stick pushed right over runs (its click is kept for the tag).
+	const bool bRun = FDIPad::Runs(Raw);
+	if (bRun != bPadRunning)
+	{
+		bPadRunning = bRun;
+		SetRunning(bRun);
+	}
+}
+
+void ADICharacter::PadMoveOff(const FInputActionValue&)
+{
+	if (!bPadRunning) return;
+	bPadRunning = false;
+	SetRunning(false);
+}
+
+void ADICharacter::PadLook(const FInputActionValue& Value)
+{
+	FDIPad::Look(this, Value.Get<FVector2D>());
+}
+
+void ADICharacter::SetRunning(bool bOn)
+{
+	if (bRunning == bOn) return;
+	bRunning = bOn;
+	ApplyRunning();
+	if (!HasAuthority()) ServerSetRunning(bOn);
+}
+
 void ADICharacter::RunOn(const FInputActionValue&)
 {
-	bRunning = true;
-	ApplyRunning();
-	if (!HasAuthority()) ServerSetRunning(true);
+	SetRunning(true);
 }
 
 void ADICharacter::RunOff(const FInputActionValue&)
 {
-	bRunning = false;
-	ApplyRunning();
-	if (!HasAuthority()) ServerSetRunning(false);
+	// (Still running while the stick is right over.)
+	SetRunning(bPadRunning);
 }
 
 void ADICharacter::ServerSetRunning_Implementation(bool bOn)

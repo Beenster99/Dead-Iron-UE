@@ -17,6 +17,6 @@ You are on foot most of the time: walking round a truck, carrying things from th
 | **Left Ctrl** or **C** | Crouch |
 | Mouse | Look |
 
-A pad works too: the left stick walks, the right stick looks, A jumps, B crouches, clicking the left stick runs.
+A controller works too: the left stick walks (pushed right over, it runs), the right stick looks, **X** jumps, the right stick's click crouches, **Y** gets in. All its buttons are in [[controller]].
 
 To get into a truck, walk to her driver's door and press **F** ([[driving]]). What your hands do is in [[hot-bar]].

@@ -64,6 +64,11 @@ private:
 	TObjectPtr<UInputAction> MoveAction;
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> LookAction;
+	// The controller's sticks, apart from the keys and mouse: shaped as Dead Iron's (Pad/DIPad.h).
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> PadMoveAction;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> PadLookAction;
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> JumpAction;
 	UPROPERTY(Transient)
@@ -79,6 +84,11 @@ private:
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+	void PadMove(const FInputActionValue& Value);
+	void PadMoveOff(const FInputActionValue& Value);
+	void PadLook(const FInputActionValue& Value);
+	void SetRunning(bool bOn);
+	bool bPadRunning = false;   // the left stick pushed right over (not the run key)
 	void RunOn(const FInputActionValue& Value);
 	void RunOff(const FInputActionValue& Value);
 	void ToggleCrouch(const FInputActionValue& Value);
