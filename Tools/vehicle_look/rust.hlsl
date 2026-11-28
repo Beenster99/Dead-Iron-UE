@@ -105,8 +105,11 @@ struct FDIRust
         float dz = q.z - Dent.z;
         float d = sqrt(dx * dx + dy * dy + dz * dz) / Dent.w;
         // (The paint cracks off where the metal bent most: round the middle, less to the edge.)
+        // Flakes, not a disc: a coarse and a fine break-up, so only some of the paint comes away.
         float spot = RustHash(int(floor(q.x * 0.45)), int(floor(q.y * 0.45)), int(floor(q.z * 0.45)));
-        float reach = 0.25 + 0.55 * Chip;
-        return smoothstep(reach, reach - 0.08, d + (grain - 0.5) * 0.35 + (spot - 0.5) * 0.25);
+        float flake = RustHash(int(floor(q.x * 1.6)) + 11, int(floor(q.y * 1.6)) + 5, int(floor(q.z * 1.6)) + 2);
+        float reach = 0.12 + 0.33 * Chip;
+        float c = smoothstep(reach, reach - 0.06, d + (grain - 0.5) * 0.4 + (spot - 0.5) * 0.3);
+        return c * smoothstep(0.35, 0.55, flake + (1.0 - d) * 0.35);
     }
 };
