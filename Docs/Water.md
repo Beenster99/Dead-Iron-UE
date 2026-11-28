@@ -127,6 +127,34 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
 - peat brown: the burns' absorption (1.6, 2.2, 3.2 per m) and scattering make shallow water amber over
   the gravel and deep pools near black, from the real depth behind the surface.
 
+## Spray, splash and drips (W3)
+
+### The spray: FWaterSpray
+
+`Sim/Water/Spray.h`, plain C++17, after Dead Iron's `view/waterSpray.ts` (the PC's look) and built the
+way thrown mud is: drawing only, nothing is felt, and every machine throws its own from what it already
+draws of each wheel and player, so nothing more goes over the network. A pool of 2,400 drops (2 to 7.5 cm)
+and 220 mist puffs (20 cm growing to 1.2 m):
+
+- `Wheel`: a tyre turning through water throws drops off its tread up and back, more and higher the
+  faster she goes and the deeper it runs, more again when it spins, with a fan of mist;
+- `Plunge`: a wheel or a body arriving in water faster than 1 m/s bursts a crown of drops and a cloud;
+- `Bow`: a bow wave over 12 cm breaks white, sheets of drops forward and out to each side;
+- `Drip`: water running off her for 20 s after she comes out, falling straight down from under her;
+- `Step`: drops fly under gravity and air drag; one falling back on water is gone with a ring on the
+  ripples (`OnLand`), one landing on the ground is just gone.
+
+### In Unreal: ADIWaterSpray
+
+`Water/DIWaterSpray.h`, one per machine that draws (spawned by `UDIWaterSubsystem`, never replicated).
+Each frame it asks the water (`IWater`) how deep every truck's wheels run and every player's legs stand,
+throws spray from that, takes the bow wave's height from the ripples just ahead of her front wheels, and
+draws two instanced meshes: drops as streaks (a cube stretched along 35 ms of its own flight) and mist
+as soft puffs (a sphere, its age in per-instance custom data). Two draw calls, none when nothing flies.
+Materials `/Game/Water/M_WaterDrop` and `M_WaterMist` are built by `Tools/water/ue_build_water.py`
+(run it in the editor; it ends "[DeadIron] water assets PASS"); without them the spray is drawn grey
+and the log says so.
+
 ## Tests
 
 `SimTest/Water` (`water_test`): the water loads; each of the six fords has 8 cm to 1.2 m of water
@@ -140,9 +168,14 @@ is round and dies away; rings run slower in 3 cm; a bank 1.5 m away sends the wa
 bigger at 4 m/s; the current carries a ring 2 m in 2 s at 1 m/s; moving the field keeps the ripples in
 place; a frame (eight wheels, a current, packed) under 4 ms.
 
+`SimTest/Water` (`spray_test`): nothing flies until something throws; a wheel at speed throws drops up
+and back, more when faster, deeper or spinning; a still wheel throws none; a plunge bursts a crown and a
+cloud, a slow arrival none; a small bow wave stays unbroken; drips fall straight down; drops fall back,
+ring the water and are gone; the pool never overflows.
+
 On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
 on the estate: a Ranger is started 18 m short of the yard's ford and driven through it in first, the
 player watching from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
-(1.5 cm or more) stood at her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
+(1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
 `water_ford_wake.png`; "DI TEST PASS water:perf" when 20 s at the ford average 59 fps or better at
 1440p; it ends "WATER TEST: PASS". It rides with the stage-end PC run.

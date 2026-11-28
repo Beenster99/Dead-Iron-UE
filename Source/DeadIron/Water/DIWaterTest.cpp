@@ -14,7 +14,9 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "EngineUtils.h"
 #include "Water/DIWaterRipples.h"
+#include "Water/DIWaterSpray.h"
 #include "Water/DIWaterSubsystem.h"
 
 ADIWaterTest::ADIWaterTest()
@@ -186,6 +188,13 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			if (MaxEnergy < 1e-3 || BestBow < 0.015f)
 				return Fail(TEXT("water:ripples"), FString::Printf(TEXT("energy %.5f, bow %.3f m (want 0.001 and 0.015 m)"), MaxEnergy, BestBow));
 			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m"), MaxEnergy, BestBow));
+			{
+				int32 MostDrops = -1;
+				for (TActorIterator<ADIWaterSpray> It(GetWorld()); It; ++It) MostDrops = FMath::Max(MostDrops, It->MostFlying());
+				if (MostDrops < 0) return Fail(TEXT("water:spray"), TEXT("no spray actor on the estate"));
+				if (MostDrops < 40) return Fail(TEXT("water:spray"), FString::Printf(TEXT("at most %d drops flew through the ford (want 40)"), MostDrops));
+				Pass(FString::Printf(TEXT("water:spray most %d drops in the air"), MostDrops));
+			}
 			C.Throttle = 0.f;
 			C.Brake = 1.f;
 			C.bHandbrake = true;
