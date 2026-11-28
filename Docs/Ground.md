@@ -40,9 +40,12 @@ sub-step, 0.19 ms a 60 Hz tick.
 ### The interface with the truck
 
 Agreed with the truck thread: `Sim/Vehicle/Ground.h` defines `IDig { DepthAt, HeightAt, Press }`, and
-`StepTruck` takes a nullable `IDig*`, exactly as Dead Iron's `stepTruck` takes `dig`. Survey height,
-normal and softness come from the terrain (`ITerrain`), not from here. Once that header is on `main`,
-`FDigMap` implements `IDig` (a one-line wrapper in `Sim/Ground/`).
+`TruckSim::Step` takes a nullable `IDig*`, exactly as Dead Iron's `stepTruck` takes `dig`. Survey
+height, normal and softness come from the terrain (`ITerrain`), not from here. `FDigMap` derives from
+`IDig`; on the host `UGroundMemorySubsystem` hands its map to `UDITruckSubsystem::SetDig`. The truck's
+"ruts" trace (SimTest/Vehicle, recorded from Dead Iron with its dig map) now runs with `FDigMap`: over
+40 s the truck follows Dead Iron's to 6e-14 m. The rut patch has no collision and is tagged
+`DINotGround`, so the trucks' traces never count ruts twice.
 
 ## 2. Over the wire: host authority (built, plain C++)
 
@@ -175,7 +178,7 @@ Splats land in the change texture's splat channel (1).
 
 1. Done: `FDigMap`, `DigWire`, `GroundSurvey`, `RutWindow` (texture window, patch placement), SimTest
    with golden data from Dead Iron.
-2. `IDig` wrapper once the truck's `Ground.h` lands.
+2. Done: `FDigMap` is the truck's `IDig`; the "ruts" trace passes.
 3. Written, not yet compiled: `UGroundMemorySubsystem`, `UGroundSyncComponent` (on
    `ADIPlayerController`), `ARutPatch` (textures, grid, MPC), `Tools/ue_build_ground.py` (MPC_Ground,
    MF_GroundPatchHole, M_GroundPatch). To do on the PC: compile, a two-player PIE test, the z-fighting

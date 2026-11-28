@@ -111,6 +111,8 @@ struct VehicleSpec
 	struct
 	{
 		double PerishedLeak = 0, Drum = 1, DrumGrip = 0;
+		// The jack under an axle end (Dead Iron truck.running.jack): how high it may lift, its foot's height, how stiff its prop.
+		struct { double Lift = 0, Lower = 0, Most = 0, Under = 0, Stiffness = 0, Damping = 0, Foot = 0; } Jack;
 	} Running;
 	struct
 	{

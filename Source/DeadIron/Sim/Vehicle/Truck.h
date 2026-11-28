@@ -18,7 +18,7 @@
 // (pressure, flats), mud, grass, the dig map's ruts, her body touching the ground, posts and trees,
 // and pulls from outside (winch cables, ropes) as forces. Not yet: tracks, the soft shell
 // (softBody.ts: her body points are the rigid ones), water and wading, the winch itself, trailers'
-// drawbars, transporter decks, planks and ramps, bridges, jacks, a petrol engine's ignition.
+// drawbars, transporter decks, planks and ramps, bridges, a petrol engine's ignition.
 //
 // Parts and faults are data (Dead Iron's catalogue): `Gone` lists the slots and places with
 // nothing in them; `Fit` holds the parts in her slots that differ from her own (their wear and
@@ -63,6 +63,10 @@ struct WheelState
 	double Soft = 0;     // the ground's softness under it
 	double Steer = 0;    // rad, + to her right
 	double Bx = 0, By = 0; // the tyre's brush (bristle stretch), along and across, m
+	// A jack under this wheel's axle end (Dead Iron TruckState.jacks): how far it is pumped up, m
+	// (0 .. Spec.Running.Jack.Most), or below 0 for none there. A wheel may come off once it carries
+	// next to nothing (its Load; Dead Iron wheelFree).
+	double Jack = -1;
 };
 
 struct EngineState

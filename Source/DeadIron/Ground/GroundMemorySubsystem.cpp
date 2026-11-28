@@ -2,6 +2,7 @@
 
 #include "Ground/GroundSyncComponent.h"
 #include "Ground/RutPatch.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
@@ -30,6 +31,7 @@ void UGroundMemorySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UGroundMemorySubsystem::Deinitialize()
 {
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Trucks->SetDig(nullptr);
 	Listeners.Reset();
 	Receiver.Reset();
 	Super::Deinitialize();
@@ -38,6 +40,9 @@ void UGroundMemorySubsystem::Deinitialize()
 void UGroundMemorySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	// The host's trucks press and read the real map; a client's copy is only drawn.
+	if (IsHost())
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Trucks->SetDig(&DigMap);
 	if (InWorld.GetNetMode() == NM_DedicatedServer) return;
 	FActorSpawnParameters Params;
 	Params.ObjectFlags |= RF_Transient;

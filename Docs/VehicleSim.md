@@ -75,7 +75,7 @@ follows Dead Iron to about 1e-13 m over 45 s (the tolerances allow 1e-4 m for ot
 standing, starting, lane D flat out and braking, circles on grass, the hill in low range, the soft section,
 the humps and split mud with the diff lock, the bog, reversing, the Scout (both diff locks), the Carrier
 (six wheels, turbo), a sick truck (cold, air in the line, weak starter, worn engine: she catches, stalls and
-misfires), and `ruts` (driven with the dig map: skipped until `Sim/Ground` has its `DigMap`).
+misfires), and `ruts` (driven with the dig map, the Ground thread's `FDigMap`, fresh from tick 0).
 
 ```
 cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release
@@ -92,7 +92,7 @@ To record again (after porting more of Dead Iron, or adding a drive): `Tools/veh
 | `DITruckFrame.h` | The one frame rule: UE = (sim.x, sim.z, sim.y) × 100 cm; a quaternion (x, y, z, w) is Unreal's (−x, −z, −y, w). Her nose (sim −z) is Unreal's −Y in her own frame. The Ground thread uses the same rule. |
 | `DITraceGround.h/.cpp` | `ITerrain` by line traces: object type **WorldStatic** only, from 50 m above her to 200 m below, on a 12.5 cm lattice read bilinearly (kept until 120,000 points). Tags on the hit component or actor: `DISoft=0.6` (softness 0..1), `DISurface=Grass/Gravel/Hard/Earth`; `DINotGround` is skipped (the rut mesh: the sim adds the dig map itself). Defaults: softness 0.1, grass. |
 | `DITruckSubsystem.h/.cpp` | A world subsystem. The host steps every truck in one fixed 60 Hz loop of 4 small steps (at most 8 ticks caught up in a frame), in the order they arrived, each meeting the others as posts (`TruckSim::AsPosts`, Dead Iron `truckAsPosts`). Loads each kind's JSON once (both sides). `SetDig(IDig*)` takes the Ground thread's dig map on the host. A level with no truck gets a Ranger beside its first player start. Console: `DI.SpawnTruck [kind]`. |
-| `DITruck.h/.cpp` | The truck, a replicated pawn. Host: her `TruckState`, drawn between her last two ticks. After each tick a snapshot (pose, velocity, springs, wheel spin and steer, rpm, speed, controls, running) replicates at 30 Hz; clients draw 6 ticks (100 ms) behind the newest, interpolating. The driver's client sends the whole control set unreliably on change and every 0.1 s. Engine and truck events go out as an unreliable multicast (for the sounds). Placeholder drawing: a box round her body points and a cylinder per wheel. |
+| `DITruck.h/.cpp` | The truck, a replicated pawn. Host: her `TruckState`, drawn between her last two ticks. After each tick a snapshot (pose, velocity, springs, wheel spin and steer, rpm, speed, controls, running) replicates at 30 Hz; clients draw 6 ticks (100 ms) behind the newest, interpolating. The driver's client sends the whole control set unreliably on change and every 0.1 s. Engine and truck events go out as an unreliable multicast (for the sounds). Drawn by the Vehicles thread's part meshes (`Data/Vehicles/<kind>/vehicle.json`, imported to `/Game/Vehicles/<Kind>/SM_<Kind>_<part>`): one component per part named by its id, turned yaw 180 and placed at `ToUnreal(pivot - Com)` (pivot from glTF: design = (-x, y, -z)); wheels spin, steer and ride their springs, beam axles follow their wheels, the fan turns with the revs; springs and prop shafts stay at rest; `leftOff` parts are not hung and `addon` ones start hidden. `PartMesh(Id)` and `ShowPart(Id, bShown)` are for the teardown. A kind not imported yet falls back to a box and cylinders. The box stays, hidden, as what people bump into. |
 
 Getting in and out: on foot, **F** by her driver's door (her left, beside the cab) gets into the seat
 (`ADICharacter::ServerBoard` finds the truck, `ADITruck::Board` possesses her); **F** in the seat gets
@@ -105,6 +105,5 @@ are the pedals, left stick steers, shoulders change gear, X starter, B handbrake
 of the screen shows speed, rpm, gear, range and switches (a debug message, until the HUD has a dial).
 
 Not yet in Unreal: posts and trees from the level (only other trucks are posts), client-side
-prediction for the driver (a client drives 100 ms behind), the trucks' models (the Vehicles thread's,
-by Dead Iron's part ids), sounds, and staging `Data/Sim/Vehicles` in a packaged build (the editor and
+prediction for the driver (a client drives 100 ms behind), doors and bonnets opening on the models, springs and shafts that move, sounds, and staging `Data/Sim/Vehicles` in a packaged build (the editor and
 PIE read it from the project folder).

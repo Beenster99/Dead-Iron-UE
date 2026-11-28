@@ -16,10 +16,12 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "simtest.h"
+#include "Ground/DigMap.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
@@ -137,12 +139,9 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	t.MassOff = Tr.Num("massOff");
 	t.OwnWear = Tr.Num("ownWear");
 	SIMTEST_CHECK(ApplySetup(t, Tr.Get("setup")), (Name + ": its setup is understood").c_str());
-	if (Tr.Bool("dig"))
-	{
-		// (Driven with Dead Iron's dig map: replayed once the Ground thread's DigMap is in Sim/Ground.)
-		std::printf("  %s: needs the dig map (Sim/Ground), skipped for now\n", Name.c_str());
-		return true;
-	}
+	// Driven with Dead Iron's dig map (CONFIG.dig as it was, the Ground thread's FDigMap defaults), fresh from tick 0.
+	std::unique_ptr<FDigMap> DigMap;
+	if (Tr.Bool("dig")) DigMap = std::make_unique<FDigMap>();
 
 	// She is made as Dead Iron makes her.
 	const Json& In = *Tr.Get("initial");
@@ -185,7 +184,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			ApplyControl(t, C.Str("control"), *C.Get("value"));
 		}
 		t.Events = 0;
-		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground);
+		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground, DigMap.get());
 		if (t.Events) Heard.push_back({Tick, t.Events});
 		if (NextSample < Samples.A.size() && int(Samples.A[NextSample].Num("tick")) == Tick + 1)
 		{
@@ -239,6 +238,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	for (size_t i = 0; SameEvents && i < Want.size(); i++) SameEvents = Want[i] == Heard[i];
 	if (!SameEvents) std::printf("       events: Dead Iron %zu, here %zu\n", Want.size(), Heard.size());
 	SIMTEST_CHECK(SameEvents, (P + "the same events at the same ticks").c_str());
+	if (DigMap) SIMTEST_CHECK(DigMap->Size() > 0 && DigMap->OpsIssued > 100, (P + "her wheels pressed ruts into the dig map").c_str());
 	return true;
 }
 } // namespace
@@ -320,6 +320,32 @@ int main(int argc, char** argv)
 		std::printf("  one small step of one truck: %.1f us (a 60 Hz tick of 4 for 8 trucks: %.2f ms)\n", Us, Us * 4 * 8 / 1000);
 		// A 60 fps frame has 16.7 ms; the trucks' sim should take a small corner of it on the host.
 		SIMTEST_CHECK(Us < 60, "a small step costs under 60 us");
+
+		SIMTEST_SECTION("A jack lifts a corner clear (Dead Iron wheelFree)");
+		{
+			TruckState J = Sim.NewTruck("j", 20, 60, 0, Ground);
+			for (int Tick = 0; Tick < 120; Tick++)
+				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+			const double Before = J.Wheels[0].Load;
+			// Under her front left, pumped up as a player would: a stroke's worth at a time to the top.
+			J.Wheels[0].Jack = 0;
+			for (int Tick = 0; Tick < 600; Tick++)
+			{
+				J.Wheels[0].Jack = std::min(Spec.Running.Jack.Most, J.Wheels[0].Jack + Spec.Running.Jack.Lift / 60.0);
+				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+			}
+			if (Verbose) std::printf("  front left load %.0f N standing; jacked %.0f %.0f %.0f %.0f N\n", Before, J.Wheels[0].Load, J.Wheels[1].Load, J.Wheels[2].Load, J.Wheels[3].Load);
+			SIMTEST_CHECK(Before > 3000 && J.Wheels[0].Load < 200, "jacked, her front left wheel carries next to nothing");
+			// (Dead Iron's own model, driven the same way at 64766a9: loads 0, 10469.836, 0, 28908.970 N, centre of
+			// mass at 20.179494416, 1.247031905, 60.053426627. Lifted that high she tips onto her front right and
+			// back right wheels, her back left hanging: a stiff frame on a corner jack.)
+			SIMTEST_CHECK(std::fabs(J.Wheels[1].Load - 10469.836) < 0.01 && J.Wheels[2].Load < 0.01 && std::fabs(J.Wheels[3].Load - 28908.970) < 0.01, "the other wheels carry what Dead Iron's do");
+			SIMTEST_CHECK((J.Pos - V3(20.179494416, 1.247031905, 60.053426627)).Length() < 1e-8, "and she stands where Dead Iron's does");
+			const V3 At = J.Pos;
+			for (int Tick = 0; Tick < 300; Tick++)
+				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+			SIMTEST_CHECK((J.Pos - At).Length() < 0.005, "and stays still on it");
+		}
 
 		SIMTEST_SECTION("Two trucks meet as Dead Iron's do (her posts)");
 		{
