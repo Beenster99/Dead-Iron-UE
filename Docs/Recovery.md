@@ -127,9 +127,34 @@ the job's truck; the host starts her engine and winds in until the job is done. 
 `recovery:all-three`, `recovery:host-done`; guest `recovery:guest-held-hook`,
 `recovery:guest-saw-pull`, `recovery:guest-done`.
 
-Placing jobs on another map (the estate): the map calls `UDIRecoverySubsystem::AddAnchor` for each post
-and tree, hands the trucks its ground (`UDITruckSubsystem::SetTerrain`), stands each job's truck and
-calls `MakeJob(Truck, Job, Goal, Radius, Name)` on the host. `ADIProvingGround` is the worked example.
+### On the estate
+
+`ADIEstateJobs` (`Source/DeadIron/Recovery/DIEstateJobs.h/.cpp`) puts the three jobs on the estate. It
+isn't placed in the level: the recovery subsystem stands one on every machine when the world has an
+`ADIEstate`. The spots were agreed with the map:
+
+| Job | Where (sim m, x east, z south) | Recovered |
+|---|---|---|
+| Bogged | In the peat 12 m off the ford track, about 316 m south-west of the yard: (2837, -2090), nose away from the track | On the track edge, within 5 m of (2847.5, -2099) |
+| Over the edge | 9 m below a hill track about 760 m north of the yard: (3098.2, -1120.7) | Back on her wheels, within 10 m of where she lies |
+| Dead on the hill | On the 27% slope below the high hill's top (424 m) to the south-west: (1410, -3650), nose uphill | On the top, within 8 m of (1385, -3675) |
+
+- `Data/Recovery/estate_jobs.json` holds the jobs (in the proving ground's format) and where to look for
+  trees.
+- `Data/Recovery/estate_posts.json` holds five winch posts. One is across the ford track, two are north
+  of the edge track, and two are on the hill's top, which has no trees.
+- The solid trees within 40 m of the bog and 30 m of the edge become anchors (`ADIFoliage`
+  `Trees()->AnchorsNear`), in the trees' own order, so every machine numbers them alike.
+- The posts are drawn and block players, but trucks drive through them: they are not in the estate
+  ground's obstacles.
+
+Placing jobs on any other map:
+
+1. On every machine, call `UDIRecoverySubsystem::AddAnchor` for each post and tree, or
+   `AddAnchorsFrom` with a file.
+2. Hand the trucks the map's ground with `UDITruckSubsystem::SetTerrain`.
+3. On the host, call `StandJobsFrom(JobsFile, GroundY)`, or stand each truck and call
+   `MakeJob(Truck, Job, Goal, Radius, Name)`.
 
 ## Not ported (yet)
 

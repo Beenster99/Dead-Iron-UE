@@ -1,19 +1,15 @@
 #include "Recovery/DIProvingGround.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
-#include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Ground/GroundMemorySubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
-#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Recovery/DIRecoverySubsystem.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
@@ -90,8 +86,7 @@ FVector ADIProvingGround::OnGround(double SimX, double SimZ, double Up) const
 
 float ADIProvingGround::UnrealYaw(double SimYaw)
 {
-	// Her forward in the sim is (-sin a, 0, -cos a): in Unreal (X, Y) that is (-sin a, -cos a).
-	return float(FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(SimYaw), -FMath::Sin(SimYaw))));
+	return UDIRecoverySubsystem::UnrealYaw(SimYaw);
 }
 
 void ADIProvingGround::Load()
@@ -123,18 +118,8 @@ void ADIProvingGround::PostInitializeComponents()
 	// The posts and trees a hook or strap goes round, in Dead Iron's order, on every machine alike.
 	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
 	{
-		FString Text;
-		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / DataDir / TEXT("anchors.json"));
-		TArray<TSharedPtr<FJsonValue>> List;
-		if (FFileHelper::LoadFileToString(Text, *Path) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), List))
-			for (const TSharedPtr<FJsonValue>& V : List)
-			{
-				const TSharedPtr<FJsonObject> O = V->AsObject();
-				if (!O) continue;
-				const double X = O->GetNumberField(TEXT("x")), Z = O->GetNumberField(TEXT("z"));
-				R->AddAnchor(FName(*O->GetStringField(TEXT("id"))), O->GetStringField(TEXT("kind")) == TEXT("tree"), X, Z, Grid->Height(X, Z));
-			}
-		else UE_LOG(LogDIProving, Error, TEXT("The proving ground's posts and trees did not load from %s"), *Path);
+		const DeadIronSim::GridTerrain* G = Grid.get();
+		R->AddAnchorsFrom(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / DataDir / TEXT("anchors.json")), [G](double X, double Z) { return G->Height(X, Z); });
 	}
 }
 
@@ -237,42 +222,10 @@ void ADIProvingGround::BeginPlay()
 
 void ADIProvingGround::StandJobs()
 {
-	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
-	if (!Trucks || !R) return;
-	FString Text;
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / DataDir / TEXT("jobs.json"));
-	TSharedPtr<FJsonObject> Root;
-	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root)
-	{
-		UE_LOG(LogDIProving, Error, TEXT("The proving ground's jobs did not load from %s"), *Path);
-		return;
-	}
-	auto Stand = [this, Trucks](const TSharedPtr<FJsonObject>& O) -> ADITruck* {
-		const double X = O->GetNumberField(TEXT("x")), Z = O->GetNumberField(TEXT("z"));
-		const double Yaw = O->HasField(TEXT("yaw")) ? O->GetNumberField(TEXT("yaw")) : 0.0;
-		const FString Kind = O->HasField(TEXT("kind")) ? O->GetStringField(TEXT("kind")) : FString(TEXT("ranger"));
-		return Trucks->Spawn(FName(*Kind), OnGround(X, Z, 0.0), UnrealYaw(Yaw));
-	};
-	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
-	if (Root->TryGetArrayField(TEXT("trucks"), List))
-		for (const TSharedPtr<FJsonValue>& V : *List)
-			if (const TSharedPtr<FJsonObject> O = V->AsObject()) Stand(O);
-	if (Root->TryGetArrayField(TEXT("jobs"), List))
-		for (const TSharedPtr<FJsonValue>& V : *List)
-		{
-			const TSharedPtr<FJsonObject> O = V->AsObject();
-			if (!O) continue;
-			ADITruck* T = Stand(O);
-			if (!T) continue;
-			const FString J = O->GetStringField(TEXT("job"));
-			const DeadIronSim::EJob Job = J == TEXT("edge") ? DeadIronSim::EJob::OverTheEdge : J == TEXT("hill") ? DeadIronSim::EJob::DeadOnHill : DeadIronSim::EJob::Bogged;
-			const TArray<TSharedPtr<FJsonValue>>* Goal = nullptr;
-			double Gx = O->GetNumberField(TEXT("x")), Gz = O->GetNumberField(TEXT("z"));
-			if (O->TryGetArrayField(TEXT("goal"), Goal) && Goal->Num() == 2) Gx = (*Goal)[0]->AsNumber(), Gz = (*Goal)[1]->AsNumber();
-			const double Radius = O->HasField(TEXT("radius")) ? O->GetNumberField(TEXT("radius")) : 10.0;
-			R->MakeJob(T, Job, OnGround(Gx, Gz), float(Radius * 100.0), O->GetStringField(TEXT("name")));
-		}
+	if (!R) return;
+	const DeadIronSim::GridTerrain* G = Grid.get();
+	R->StandJobsFrom(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / DataDir / TEXT("jobs.json")), [G](double X, double Z) { return G->Height(X, Z); });
 }
 
 void ADIProvingGround::EndPlay(const EEndPlayReason::Type Reason)

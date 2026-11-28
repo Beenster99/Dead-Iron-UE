@@ -10,12 +10,19 @@
 #include "HAL/IConsoleManager.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Map/DIEstate.h"
+#include "Recovery/DIEstateJobs.h"
+#include "Recovery/DIProvingGround.h"
 #include "Recovery/DIRecoveryHands.h"
 #include "Recovery/DIRecoveryPiece.h"
 #include "Recovery/DIRecoveryState.h"
 #include "Recovery/DIRecoveryTest.h"
 #include "Vehicle/DITruck.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Vehicle/DITruckFrame.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDIRecovery, Log, All);
@@ -117,6 +124,13 @@ void UDIRecoverySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	Ground.Trucks = UDITruckSubsystem::Get(this);
+	// The estate's jobs (on every machine: the posts and trees are everyone's; the host stands the trucks).
+	if (ADIEstate::Find(&InWorld) && !ADIProvingGround::Find(&InWorld))
+	{
+		FActorSpawnParameters JP;
+		JP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		InWorld.SpawnActor<ADIEstateJobs>(ADIEstateJobs::StaticClass(), FTransform::Identity, JP);
+	}
 	if (InWorld.GetNetMode() == NM_Client) return;
 	RWorld = MakeUnique<DeadIronSim::RecoveryWorld>(Kit, Ground);
 	// (Anchors added before play began are put into the world now.)
@@ -314,6 +328,75 @@ int32 UDIRecoverySubsystem::SlotOf(const ADITruck* T) const
 }
 
 ADITruck* UDIRecoverySubsystem::TruckAt(int32 Slot) const { return Slots.IsValidIndex(Slot) ? Slots[Slot].Get() : nullptr; }
+
+int32 UDIRecoverySubsystem::AddAnchorsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY)
+{
+	FString Text;
+	TArray<TSharedPtr<FJsonValue>> List;
+	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), List))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Recovery: the posts and trees did not load from %s"), *Path);
+		return -1;
+	}
+	int32 N = 0;
+	for (const TSharedPtr<FJsonValue>& V : List)
+	{
+		const TSharedPtr<FJsonObject> O = V.IsValid() ? V->AsObject() : nullptr;
+		if (!O) continue;
+		const double X = O->GetNumberField(TEXT("x")), Z = O->GetNumberField(TEXT("z"));
+		AddAnchor(FName(*O->GetStringField(TEXT("id"))), O->GetStringField(TEXT("kind")) == TEXT("tree"), X, Z, GroundY(X, Z));
+		N++;
+	}
+	return N;
+}
+
+float UDIRecoverySubsystem::UnrealYaw(double SimYaw)
+{
+	// Her forward in the sim is (-sin a, 0, -cos a): in Unreal (X, Y) that is (-sin a, -cos a).
+	return float(FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(SimYaw), -FMath::Sin(SimYaw))));
+}
+
+int32 UDIRecoverySubsystem::StandJobsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return 0;
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Recovery: the jobs did not load from %s"), *Path);
+		return 0;
+	}
+	auto OnGround = [&GroundY](double X, double Z) { return DITruckFrame::ToUnreal(V3(X, GroundY(X, Z), Z)); };
+	auto Stand = [Trucks, &OnGround](const TSharedPtr<FJsonObject>& O) -> ADITruck* {
+		const double X = O->GetNumberField(TEXT("x")), Z = O->GetNumberField(TEXT("z"));
+		const double Yaw = O->HasField(TEXT("yaw")) ? O->GetNumberField(TEXT("yaw")) : 0.0;
+		const FString Kind = O->HasField(TEXT("kind")) ? O->GetStringField(TEXT("kind")) : FString(TEXT("ranger"));
+		return Trucks->Spawn(FName(*Kind), OnGround(X, Z), UnrealYaw(Yaw));
+	};
+	int32 N = 0;
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	if (Root->TryGetArrayField(TEXT("trucks"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+			if (const TSharedPtr<FJsonObject> O = V->AsObject()) Stand(O);
+	if (Root->TryGetArrayField(TEXT("jobs"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject> O = V->AsObject();
+			if (!O) continue;
+			ADITruck* T = Stand(O);
+			if (!T) continue;
+			const FString J = O->GetStringField(TEXT("job"));
+			const DeadIronSim::EJob Job = J == TEXT("edge") ? DeadIronSim::EJob::OverTheEdge : J == TEXT("hill") ? DeadIronSim::EJob::DeadOnHill : DeadIronSim::EJob::Bogged;
+			const TArray<TSharedPtr<FJsonValue>>* Goal = nullptr;
+			double Gx = O->GetNumberField(TEXT("x")), Gz = O->GetNumberField(TEXT("z"));
+			if (O->TryGetArrayField(TEXT("goal"), Goal) && Goal->Num() == 2) Gx = (*Goal)[0]->AsNumber(), Gz = (*Goal)[1]->AsNumber();
+			const double Radius = O->HasField(TEXT("radius")) ? O->GetNumberField(TEXT("radius")) : 10.0;
+			MakeJob(T, Job, OnGround(Gx, Gz), float(Radius * 100.0), O->GetStringField(TEXT("name")));
+			N++;
+		}
+	return N;
+}
 
 void UDIRecoverySubsystem::MakeJob(ADITruck* T, DeadIronSim::EJob Job, const FVector& Goal, float Radius, const FString& Name)
 {
