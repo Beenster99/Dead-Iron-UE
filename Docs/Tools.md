@@ -50,8 +50,12 @@ On the PC, after the editor has the project open once:
     UnrealEditor-Cmd G:\Dev\Dead-Iron-UE\DeadIron.uproject -ExecutePythonScript="G:\Dev\Dead-Iron-UE\Tools\tools\ue_import_tools.py"
 
 It imports each tool to `/Game/Tools/SM_<Id>` (`SM_Spanner`, `SM_Screwdriver`, `SM_Jack`, `SM_Multimeter`,
-`SM_Oilcan`, `SM_Pump`, `SM_Blaster`, `SM_PrimerGun`, `SM_SprayGun`) with the glTF importer's material
-(the three baked textures), LOD1 and LOD2 (screen sizes 0.3 and 0.1), Nanite off, simple collision (a
+`SM_Oilcan`, `SM_Pump`, `SM_Blaster`, `SM_PrimerGun`, `SM_SprayGun`) wearing our own material on every
+slot of every LOD: `MI_<Id>`, a child of `/Game/Tools/M_DITool` (colour; roughness from the ORM map's G,
+metallic from its B; normal, green flipped for Unreal), with the three maps taken straight out of the
+.glb into `/Game/Tools/Textures/T_<Id>_Colour`, `_ORM` and `_Normal`. (In 0.2.0 the tools used the glTF
+importer's own materials and all came out white in the game.) It checks every slot wears `MI_<Id>` and
+logs `<id> wears MI_<Id> on N slots`, or fails. It also adds LOD1 and LOD2 (screen sizes 0.3 and 0.1), Nanite off, simple collision (a
 box for the small tools, convex hulls for the jack, pump and guns) and a `Grip` socket. It first
 imports `Data/Tools/axis_probe.glb` (1 x 2 x 3 cm) to measure how the importer lays glTF's axes, and
 sets the Grip socket's rotation from that, so the game never depends on the importer's frame. It ends
@@ -59,6 +63,11 @@ with `[DeadIron] tools PASS: 9 meshes`.
 
 `/Game/Tools` is in `DirectoriesToAlwaysCook` (`Config/DefaultGame.ini`), since the game loads the
 meshes by path.
+
+Checks: `Tools/tools/check_tool_textures.py` (CI, `.github/workflows/tools.yml`) makes sure every
+tool's .glb carries its three maps and the colour isn't blank (the meter yellow, the screwdriver red).
+On the PC the light test (`Tools/help/help_shots.ps1`, Docs/Weather.md "Light check") holds the
+multimeter and the screwdriver and checks their colour shows in the picture.
 
 ## In the game
 

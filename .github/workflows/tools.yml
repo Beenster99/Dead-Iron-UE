@@ -1,0 +1,15 @@
+name: Tools
+# The hand tools' baked looks (Docs/Tools.md): every tool's .glb carries its colour, ORM and normal
+# maps, and the colour isn't blank white.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  textures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow numpy
+      - name: Check the tool textures
+        run: python3 Tools/tools/check_tool_textures.py
