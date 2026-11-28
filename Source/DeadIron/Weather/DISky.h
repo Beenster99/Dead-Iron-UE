@@ -1,0 +1,214 @@
+// The sky over the estate (Docs/Weather.md), one per machine, spawned by ADIWeather: torque-shed-ue's
+// ATorqueSky (Source/TorqueShedProto/Weather/TorqueSky.h at commit 456b80e), moved to Dead Iron UE.
+//
+// ADIWeather keeps the weather and the clock; this actor turns them into the sky. It works out one sky
+// state (Sim/Weather/Torque/SkyModel.h) and sets the level's sun, sky light, atmosphere, height fog,
+// clouds and camera from it, every tuning figure from Data/Sky/sky_looks.json (no recompile to retune).
+// All the light is dynamic: Lumen for the bounce and the sky, virtual shadow maps for the sun's and the
+// moon's shadows, the volumetric clouds casting their own shadows on the land.
+//
+// What it changes from torque-shed-ue's:
+//  - the level needs only the usual pieces (sun, sky light, atmosphere, height fog, volumetric cloud, an
+//    unbound post-process volume). Whatever the level's builder set, this puts them to the look the sky
+//    model was tuned with (torque-shed-ue's levels': a sun of 4,700 lux, a sixteenth of the real one, and a
+//    camera exposed four stops brighter) and makes any piece the level lacks. The star dome, the cirrus
+//    sheet, the rainbow, the rain shafts and the lightning forks are its own components;
+//  - with no live weather there is no weather map from the real weather round about: under showers and
+//    storms it lays a ring of made-up showers round the estate (TorqueSky::ShowersAround, from the spell)
+//    so you can see them coming, their rain shafts and their lightning;
+//  - the ground's height and place come from the estate's frame (UE Z 0 is Ordnance Datum; X east, Y south).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Weather/Torque/NightSky.h"
+#include "Weather/Torque/SkyModel.h"
+#include "Weather/Torque/StormSky.h"
+#include "DISky.generated.h"
+
+class ADIWeather;
+class UAudioComponent;
+class UMaterialInstanceDynamic;
+class UMaterialParameterCollection;
+class UPointLightComponent;
+class USoundWaveProcedural;
+class UStaticMeshComponent;
+
+UCLASS(NotPlaceable, Transient)
+class ADISky : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADISky();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	// The sky for this weather, with the sun SunElevation degrees up, the viewer's haze (WeatherModel's
+	// HazeAt), the ground under the viewer and the viewer's eye (metres above Ordnance Datum), and how
+	// open to the sky the camera is (0 under a roof .. 1).
+	void Apply(const TorqueWeather::State& Weather, double SunElevation, double Haze, double GroundAsl, float Open, double ViewAsl);
+	// The night: the time the sky stands for (seconds since 1970, UTC) and the place. Then whether the moon
+	// gives the light now (the sun's gone and the moon is up), and where it stands.
+	void SetSkyClock(double UnixSeconds, double LatDeg, double LonDeg);
+	bool MoonLightsNow(double SunElevation, double& MoonElevation, double& MoonBearing) const;
+	const TorqueNight::Moon& GetMoon() const { return MoonNow; }
+	// The day's light (0 night .. 1 day) and where the light points (degrees above the horizon) for the
+	// sun at this height.
+	float DayLightAt(double SunElevation) const;
+	double LightElevationAt(double SunElevation) const;
+	const TorqueSky::Sky& Now() const { return Last; }
+	const TorqueSky::Looks& GetLooks() const { return Looks; }
+	// For the log.
+	FString Describe() const;
+
+	// A place in the level (cm) on the Earth, and back: the estate's frame (the field's middle at the
+	// origin, X east, Y south, Z metres above Ordnance Datum x 100).
+	static void GeoAt(const FVector& At, double& Lat, double& Lon, double& Asl);
+
+private:
+	TorqueSky::Looks Looks;
+	TorqueSky::Sky Last;
+	bool bApplied = false;
+	ADIWeather* Weather() const;
+
+	// The level's pieces (adopted, or made here), and the look the sky model was tuned with.
+	void Find();
+	void Normalise();
+	bool bFound = false;
+	TWeakObjectPtr<class UDirectionalLightComponent> SunPtr;
+	TWeakObjectPtr<class USkyLightComponent> SkyPtr;
+	TWeakObjectPtr<class UExponentialHeightFogComponent> FogPtr;
+	TWeakObjectPtr<class USkyAtmosphereComponent> AtmoPtr;
+	TWeakObjectPtr<class UVolumetricCloudComponent> CloudPtr;
+	TWeakObjectPtr<class APostProcessVolume> PpvPtr;
+	UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> SkyMpc;
+	UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> WeatherMpc;
+	float SunLux = 4700.f, SunAngle = 0.53f, SkyIntensity = 1.f, FogDensity = 0.0018f, Mie = 0.004f, Rayleigh = 0.045f;
+	FLinearColor FogInscatter = FLinearColor(0.45f, 0.46f, 0.47f), FogSunInscatter = FLinearColor(0.25f, 0.22f, 0.18f);
+	float ExposureBias = 0.9f, ExposureMin = 8.5f, ExposureMax = 11.5f;
+	FColor SunColour = FColor(255, 247, 235);
+	float AppliedShadowStrength = -1.0f, AppliedBottomKm = -1.0f, AppliedHeightKm = -1.0f;
+	float AppliedViewSamples = -1.0f, AppliedShadowSamples = -1.0f;
+	FString CloudsWhyLogged;
+	double CloudsCheckedAt = -100.0;
+	void TickCloudsCheck();
+	bool CloudsDrawn() const;
+	FString CloudsWhyNot() const;
+	double PlanetAsl() const;
+
+	// The camera, where it is on Earth.
+	bool CameraGeo(FVector& Cam, double& Lat, double& Lon) const;
+	double GroundAslNow = 0.0, ViewAslNow = 2.0;
+	TorqueWeather::State WeatherNow;
+	float OpenNow = 1.0f;
+
+	// The pieces drawn round the camera (each its own component, hidden until used).
+	UStaticMeshComponent* MakeProp(const TCHAR* Name, const TCHAR* Mesh, const TCHAR* Material, const FVector& Scale, int32 SortPriority);
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> StarDome = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HighSheet = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Rainbow = nullptr;
+	void TickStarDome();
+	void TickHighSheet();
+	float RainbowApplied = -1.0f;
+	void TickRainbow();
+
+	// Valley mist and fog with a top: a pool of the engine's Local Fog Volumes laid in the hollows.
+	TArray<TWeakObjectPtr<AActor>> MistPool;
+	FVector MistPlacedAt = FVector(1e12);
+	double MistPlacedTime = -1000.0, MistBaseRadius = 0.0;
+	float MistApplied = -1.0f;
+	void TickMist();
+
+	// Showers round about (a made-up ring under a showery or stormy sky): the grid the weather map, the
+	// rain shafts and the storm cells read.
+	TorqueWeather::Grid Ring;
+	double RingMadeFor = -1.0;   // the spell's start it was made for (game hours)
+	double RingDriftS = 0.0;     // real seconds since the spell began (it drifts on the wind since: the same on every machine)
+	double RainNear = 0.0;       // the wettest of it, mm/h (a shower you can see coming)
+	TorqueSky::MapGrids Grids() const;
+	void TickRing();
+
+	// The weather map on the clouds (from the ring).
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CloudMid;
+	UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapTex;
+	bool bMapTried = false;
+	double MapPaintedAt = -1000.0;
+	FVector MapCentre = FVector(1e12);
+	std::vector<unsigned char> MapFrom, MapTo, MapShown;
+	double MapHereFrom[2] = {0.0, 0.0}, MapHereTo[2] = {0.0, 0.0};
+	double MapBlendAt = -1000.0, MapUploadAt = -1000.0;
+	FVector MapCentreShown = FVector(1e12);
+	bool bMapCentrePending = false;
+	float MapOnApplied = -1.0f;
+	void TickWeatherMap();
+
+	// Rain shafts under the far showers.
+	struct FShaftSlot
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh = nullptr;
+		TObjectPtr<UMaterialInstanceDynamic> Mid = nullptr;
+		FVector At = FVector::ZeroVector, Scale = FVector::OneVector;
+		float Now = 0.0f, Want = 0.0f, White = 0.0f;
+		bool bSeen = false;
+	};
+	TArray<FShaftSlot> Shafts;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> ShaftMeshes;
+	double ShaftsFoundAt = -1000.0;
+	void TickRainShafts(float DeltaSeconds);
+	int32 ShaftsShown() const;
+
+	// The night.
+	bool bSkyClock = false;
+	double SkyUnix = 0.0, SkyLat = 55.53, SkyLon = -5.55;
+	TorqueNight::Moon MoonNow;
+
+	// Lightning and thunder.
+	std::vector<TorqueStorm::Cell> StormCellsNow;
+	double CellsFoundAt = -1000.0, StrikeClock = -1.0;
+	struct FFlash
+	{
+		TorqueStorm::Strike S;
+		FVector Where = FVector::ZeroVector;
+		double Dist = 0.0;
+	};
+	TArray<FFlash> Flashes;
+	struct FThunderDue
+	{
+		double At = 0.0, Dist = 0.0;
+		float Loud = 0.0f;
+		uint32 Seed = 0;
+	};
+	TArray<FThunderDue> ThunderDue;
+	struct FThunderOn
+	{
+		TWeakObjectPtr<UAudioComponent> Audio;
+		double StopAt = 0.0;
+	};
+	TArray<FThunderOn> ThunderOn;
+	UPROPERTY(Transient) TArray<TObjectPtr<USoundWaveProcedural>> ThunderWaves;
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> FlashLight;
+	struct FBoltSlot
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh = nullptr;
+		TObjectPtr<UMaterialInstanceDynamic> Mid = nullptr;
+		TorqueStorm::Strike S;
+		FVector Ground = FVector::ZeroVector, Top = FVector::ZeroVector;
+		bool bOn = false;
+	};
+	TArray<FBoltSlot> Bolts;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> BoltMeshes;
+	int32 FlashCount = 0, ThunderCount = 0;
+	double StormClock() const;
+	void TickLightning(float DeltaSeconds);
+	void PlayThunder(const FThunderDue& Due);
+	void TickMeteors();
+
+	// The clouds' drift at each layer (low, middle, high), metres east and north: the host's shared.
+	double DriftE[3] = {0.0, 0.0, 0.0}, DriftN[3] = {0.0, 0.0, 0.0};
+	double SentDriftAt = -100.0;
+	void TickDrift(float DeltaSeconds);
+
+	void SetSkyMpc(const TCHAR* Name, float Value) const;
+};

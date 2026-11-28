@@ -1,0 +1,16 @@
+# The weather (Source/DeadIron/Sim/Weather, Docs/Weather.md) [weather thread]:
+#   weather_test  torque-shed-ue's weather model (copied as it is, Sim/Weather/Torque)
+#   sky_test      torque-shed-ue's sky, night and storm models, against Data/Sky
+#   estate_weather_test  Dead Iron's spells, wet ground and spate (Sim/Weather/EstateWeather), the estate's
+#                 clock and sun, and the sky it gives
+set(DI_TORQUE ${DI_SIM}/Weather/Torque)
+di_sim_test(weather_test weather_test.cpp ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp)
+target_include_directories(weather_test PRIVATE ${DI_TORQUE})
+di_sim_test(sky_test sky_test.cpp ${DI_TORQUE}/SkyModel.cpp ${DI_TORQUE}/StormSky.cpp ${DI_TORQUE}/NightSky.cpp
+  ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp)
+target_include_directories(sky_test PRIVATE ${DI_TORQUE})
+target_compile_definitions(sky_test PRIVATE TORQUE_SKY_DATA="${DI_REPO}/Data/Sky")
+di_sim_test(estate_weather_test estate_weather_test.cpp ${DI_SIM}/Weather/EstateWeather.cpp
+  ${DI_TORQUE}/SkyModel.cpp ${DI_TORQUE}/StormSky.cpp ${DI_TORQUE}/NightSky.cpp ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp
+  ${DI_SIM}/Map/EstateGround.cpp ${DI_SIM}/Vehicle/SimJson.cpp ${DI_SIM}/Vehicle/VehicleSpec.cpp ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp ${DI_SIM}/Vehicle/Truck.cpp)

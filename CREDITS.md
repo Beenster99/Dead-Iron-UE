@@ -90,3 +90,14 @@ originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
   "Ratchet Wrench Fast Multiple" by Rudmer_Rotteveel (591529); "Squeaky metal screwed 01" by
   xkeril (742600); "Bolt drop.wav" by Kiyoshiakira (510180); "Foot Pump .wav" by sophiehall3535
   (248019).
+
+### Sky and weather (`Data/Sky`, `Source/DeadIron/Sim/Weather`)
+
+- Dead Iron's weather rules (`src/sim/weather.ts`) and torque-shed-ue's sky models, see
+  `Tools/weather/SOURCES.md`.
+- `Data/Sky/stars.png`: star positions, magnitudes and colours from the Yale Bright Star Catalogue, 5th
+  revised edition (D. Hoffleit and W. H. Warren Jr., 1991), via the NASA Astronomical Data Center /
+  Harvard-Smithsonian Center for Astrophysics. The Milky Way in it is drawn by a script, not a photograph.
+- The moon's place and phase (`NightSky.cpp`): Paul Schlyter's method, "How to compute planetary positions".
+- `Data/Sky/days/*.json`: recorded hours from Open-Meteo.com, CC BY 4.0.
+- Thunder is synthesised in code (`StormSky.cpp`); no recordings.

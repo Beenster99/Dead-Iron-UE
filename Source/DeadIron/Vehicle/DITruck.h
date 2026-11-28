@@ -130,6 +130,23 @@ public:
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
 
+	// What every machine has of her latest tick (the host's own; a client's newest snapshot): for the
+	// gauges, the sounds and the smoke (Fix/).
+	float ShownRpm() const { return Snap.Rpm; }
+	bool ShownRunning() const { return Snap.bRunning; }
+	bool ShownCranking() const { return Snap.bCranking; }
+	const FDITruckControls& ShownControls() const { return Snap.Controls; }
+	// Every machine: her engine's and her own events as they arrive (DeadIronSim::ETruckEvent bits).
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnTruckEvents, int32 /*Events*/);
+	FOnTruckEvents OnEvents;
+	// Hands-off tests (Fix/DIFixTest), on her driver's own machine: her switches and levers as the keys
+	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
+	FDITruckControls& TestControls() { return Want; }
+	void TestPedals(float Throttle, float Brake, float Steer) { ThrottleIn = Throttle; BrakeIn = Brake; SteerIn = Steer; }
+	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
+	FOnSimTicked OnSimTicked;
+
 	// For UDITruckSubsystem (host).
 	DeadIronSim::TruckState* SimState() { return State.Get(); }
 	const DeadIronSim::TruckSim* Sim() const { return SimPtr; }

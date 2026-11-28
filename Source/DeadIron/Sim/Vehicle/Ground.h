@@ -8,6 +8,8 @@
 //   IDig      what the ground remembers of the wheels: Dead Iron's dig map (src/sim/dig.ts), ported
 //             by the Ground thread as DeadIronSim::DigMap (Source/DeadIron/Sim/Ground/). Optional:
 //             the sim runs without one (no ruts), exactly as Dead Iron's stepTruck with dig null.
+//   IBoards   boards laid on the ground for the wheels to stand on: the recovery kit's planks (Dead
+//             Iron src/sim/kit.ts plankLines/plankTop, read in vehicle.ts underWheel). Optional.
 //
 // Frame: Dead Iron's, metres, +Y up, x and z across the ground.
 #pragma once
@@ -67,5 +69,22 @@ public:
 	virtual double HeightAt(double X, double Z) const = 0;
 	// A wheel pressing the ground `Depth` m down at (x, z) (dig.press).
 	virtual void Press(double X, double Z, double Depth) = 0;
+};
+
+class IBoards
+{
+public:
+	virtual ~IBoards() = default;
+	// Whether a board lies over (x, z) with its top higher than `Floor` (the ground less the wheel's
+	// sinkage). If so: the highest such board's top there, how far the ground is below its underside
+	// (a span), and which board it is. (Dead Iron underWheel: the boards in turn, each taken only if
+	// higher than the best so far.)
+	virtual bool Above(double X, double Z, double Floor, double& Top, double& Gap, int& Which) const = 0;
+	// A wheel standing on board `Which` this step, with this load (N), over this gap (m): Dead Iron
+	// keeps the most any one wheel put on it this tick, and whether that wheel was over a span.
+	virtual void Bear(int Which, double Load, double Gap) = 0;
+	// What a board's top is to a tyre: its softness and its grip (Dead Iron CONFIG.kit.plank soft, mu).
+	virtual double TopSoftness() const = 0;
+	virtual double TopGrip() const = 0;
 };
 } // namespace DeadIronSim
