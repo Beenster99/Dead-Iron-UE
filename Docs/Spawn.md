@@ -15,7 +15,7 @@ Owner: the spawn thread ("Fix truck and player spawn"). Files: `Source/DeadIron/
 - Exactly one truck, the Ranger, drawn from her imported model, on her wheels.
 - **L** near a truck on her side or roof (within 9 m), or in her seat, stands her back on her wheels
   (`ADITruck::RightHer`, host; `DeadIronSim::TruckSim::Right`). The prompt says so. Rebindable in
-  Settings > Controller > Keys. A truck that goes over in her first 3 to 10 s rights herself.
+  Settings > Controller > Keys. The start's truck (the bay's, or the one placed near the start) rights herself if she goes over in her first 3 to 10 s; other trucks, such as a recovery job's, are left as placed.
 
 ## A level's contract
 

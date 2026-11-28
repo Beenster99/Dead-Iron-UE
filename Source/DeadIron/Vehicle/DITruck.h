@@ -138,6 +138,9 @@ public:
 	// Lying on her side or her roof (leaning past OverLean from upright), as drawn. Both sides.
 	bool IsOver() const;
 	static constexpr float OverLean = 50.f;
+	// Host: rights herself if she goes over in her first seconds (the start's truck only: UDITruckSubsystem sets it;
+	// a recovery job's truck is meant to lie where it is put).
+	bool bRightIfPlacedOver = false;
 	// Host: stands her back on her wheels where she lies, facing the way she points (DeadIronSim::TruckSim::Right).
 	// Players do it with the Right-a-truck key (L) near her or in her seat (UDITruckRighting, OnRight).
 	void RightHer();

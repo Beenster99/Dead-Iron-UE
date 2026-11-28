@@ -611,7 +611,7 @@ void ADITruck::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!bBuilt) Build(); // (a client, once her kind has arrived)
-	if (HasAuthority() && !bSpawnChecked)
+	if (HasAuthority() && bRightIfPlacedOver && !bSpawnChecked)
 	{
 		// Stood on something as she was placed and tipped over in her first seconds: up she gets.
 		SpawnAge += DeltaSeconds;
