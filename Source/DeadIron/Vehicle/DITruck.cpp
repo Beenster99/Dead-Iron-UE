@@ -31,6 +31,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Sim/Vehicle/Cab.h"
 #include "Sim/VehicleLook/TyreSquash.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -60,6 +61,26 @@ V3 DesignOfGltf(const TArray<TSharedPtr<FJsonValue>>& P)
 {
 	return P.Num() >= 3 ? V3(-P[0]->AsNumber(), P[1]->AsNumber(), -P[2]->AsNumber()) : V3();
 }
+// Every kind's driving seat (Data/Vehicles/cabs.json, Sim/Vehicle/Cab.h), read once.
+const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
+{
+	static std::map<std::string, DeadIronSim::CabSeat> Seats;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/cabs.json"));
+		std::string Error;
+		if (!DeadIronSim::ReadCabsFile(TCHAR_TO_UTF8(*Path), Seats, &Error))
+			UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+	}
+	return Seats;
+}
+// The cab view: her nose is along her local -Y, and you sit looking a little down at the road.
+constexpr float NoseYaw = -90.f;
+constexpr float CabPitch = -8.f;
+// How far round and up or down you can turn your head in the seat (degrees).
+constexpr float CabYawMost = 160.f, CabPitchUp = 70.f, CabPitchDown = -75.f;
 // The meshes as imported face Unreal's +Y (DITruckFrame: her nose is along -Y), so each is turned
 // half round onto her.
 const FQuat HalfRound(FVector::UpVector, UE_PI);
@@ -465,6 +486,13 @@ void ADITruck::ShowHost(float Alpha)
 	Drawing = nullptr;
 }
 
+bool ADITruck::IsWheelMesh(const UPrimitiveComponent* C) const
+{
+	for (const TObjectPtr<UStaticMeshComponent>& W : WheelMeshes)
+		if (C && W.Get() == C) return true;
+	return false;
+}
+
 FTransform ADITruck::DesignFrame() const
 {
 	const DeadIronSim::V3 Com = SimPtr ? SimPtr->Kit().Com : DeadIronSim::V3();
@@ -512,6 +540,10 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		FDIDrawnWheel& D = Drawn[i];
 		D.Foot = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i] - V3(0.0, Radius - TyreFlat - TyreSag, 0.0)));
 		D.Forward = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(0, 0, -1).Rotated(Turn))).GetSafeNormal();
+		D.Hub = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i]));
+		D.Spin = i < Spin.Num() ? Spin[i] : 0.f;
+		D.Radius = float(Radius);
+		D.Width = float(HalfWidth * 2.0);
 		if (State && size_t(i) < State->Wheels.size())
 		{
 			D.Slip = float(State->Wheels[size_t(i)].Slip);
@@ -634,6 +666,10 @@ void ADITruck::Tick(float DeltaSeconds)
 		Want.Throttle = Toward(Want.Throttle, ThrottleIn, PedalUp, PedalDown);
 		Want.Brake = Toward(Want.Brake, BrakeIn, PedalUp, PedalDown);
 		PadControls();
+		// The view Settings ask for (Controller > Driving view, and V), once she can show it.
+		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
+		if (bWantCab != bCabView) ApplyView(bWantCab);
+		if (bCabView) CabFrame();
 		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
 		if (HasAuthority()) Applied = Want;
 		else
@@ -840,6 +876,7 @@ void ADITruck::PawnClientRestart()
 	Want.bStarter = false;
 	ThrottleIn = BrakeIn = SteerIn = 0.f;
 	AddMapping();
+	ApplyView(FDISettings::Get().DrivingView == 0);
 }
 
 void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -938,27 +975,142 @@ void ADITruck::OnHandThrottleDown() { Want.HandThrottle = FMath::Max(0.f, Want.H
 
 void ADITruck::OnView()
 {
-	bCabView = !bCabView;
-	if (!SimPtr) return;
+	// (Remembered, as Dead Iron keeps deadiron.view: the next time you get in, it is the same.)
+	FDISettings& S = FDISettings::Get();
+	S.DrivingView = bCabView ? 1 : 0;
+	S.Save();
+	ApplyView(S.DrivingView == 0);
+}
+
+const DeadIronSim::CabSeat* ADITruck::Seat() const
+{
+	const std::map<std::string, DeadIronSim::CabSeat>& All = Cabs();
+	const auto It = All.find(TCHAR_TO_UTF8(*Kind.ToString().ToLower()));
+	return It == All.end() ? nullptr : &It->second;
+}
+
+void ADITruck::ApplyView(bool bCab)
+{
+	const DeadIronSim::CabSeat* S = Seat();
+	bCabView = bCab && S && SimPtr;
+	AimedCab = nullptr;
+	AController* C = GetController();
 	if (bCabView)
 	{
-		// At her driver's eyes: behind the front axle, on the left, a seated head's height up.
-		const DeadIronSim::VehicleSpec& T = SimPtr->Spec();
-		const V3 Eye = V3(-T.Front.HalfTrack * 0.45, T.Wheel.Radius + 1.45, T.Front.Z + T.Wheel.Radius + 0.4) - SimPtr->Kit().Com;
-		Arm->SetRelativeLocation(DITruckFrame::ToUnreal(Eye));
+		// At her driver's eye (Dead Iron's driverEye), turning with her: the look is the controller's
+		// rotation taken as relative to her nose, so the cab stays round you as she pitches and turns.
+		Arm->SetRelativeLocation(DITruckFrame::ToUnreal(S->Eye - SimPtr->Kit().Com));
 		Arm->TargetArmLength = 0.f;
 		Arm->SocketOffset = FVector::ZeroVector;
 		Arm->bEnableCameraLag = false;
+		Arm->bEnableCameraRotationLag = false;
 		Arm->bDoCollisionTest = false;
+		Arm->bUsePawnControlRotation = false;
+		Arm->SetRelativeRotation(FRotator(CabPitch, NoseYaw, 0.f));
+		if (C) C->SetControlRotation(FRotator(CabPitch, 0.f, 0.f));
 	}
 	else
 	{
 		Arm->SetRelativeLocation(FVector::ZeroVector);
+		Arm->SetRelativeRotation(FRotator::ZeroRotator);
 		Arm->SocketOffset = FVector(0.f, 0.f, 150.f);
 		Arm->bEnableCameraLag = true;
 		Arm->bDoCollisionTest = true;
+		Arm->bUsePawnControlRotation = true;
 		Arm->TargetArmLength = ChaseLength;
+		// From behind her, looking the way she points.
+		if (C) C->SetControlRotation(FRotator(-10.f, (GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));
 	}
+	if (bCabStarterHeld)
+	{
+		bCabStarterHeld = false;
+		Want.bStarter = false;
+	}
+}
+
+void ADITruck::CabFrame()
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	const DeadIronSim::CabSeat* S = Seat();
+	if (!PC || !S || !SimPtr) return;
+	// The head turned in the seat (the mouse and the right stick move the controller's rotation).
+	const FRotator L = PC->GetControlRotation();
+	const float Pitch = FMath::Clamp(FRotator::NormalizeAxis(L.Pitch), CabPitchDown, CabPitchUp);
+	const float Yaw = FMath::Clamp(FRotator::NormalizeAxis(L.Yaw), -CabYawMost, CabYawMost);
+	if (!FMath::IsNearlyEqual(Pitch, FRotator::NormalizeAxis(L.Pitch)) || !FMath::IsNearlyEqual(Yaw, FRotator::NormalizeAxis(L.Yaw)) || L.Roll != 0.f)
+		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
+	Arm->SetRelativeRotation(FRotator(Pitch, NoseYaw + Yaw, 0.f));
+	Arm->UpdateComponentToWorld();
+
+	// The starter is held only while its button is.
+	const bool bDown = FDIKeys::Down(PC, EDIKey::SeatWork) || FDIKeys::PadDown(PC, EDIKey::SeatWork, true);
+	if (bCabStarterHeld && !bDown)
+	{
+		bCabStarterHeld = false;
+		Want.bStarter = FDIKeys::Down(PC, EDIKey::Starter) || FDIKeys::PadDown(PC, EDIKey::Starter, true);
+	}
+	if (bCabStarterHeld) Want.bStarter = true;
+
+	// What the dot is on: her controls, along the look, in her design frame (the same rule SimTest/Cab checks).
+	AimedCab = nullptr;
+	if (PC->bShowMouseCursor) return;   // (a menu or a panel is up)
+	const FTransform Frame = DesignFrame();
+	const FVector From = Frame.InverseTransformPosition(Camera->GetComponentLocation());
+	const FVector Dir = Frame.InverseTransformVectorNoScale(Camera->GetForwardVector());
+	AimedCab = DeadIronSim::PickCabControl(*S, DITruckFrame::FromUnreal(From), V3(Dir.X, Dir.Z, Dir.Y).Normalized());
+	if (!AimedCab) return;
+	const bool bPress = FDIKeys::Just(PC, EDIKey::SeatWork) || FDIKeys::PadJust(PC, EDIKey::SeatWork, true);
+	const bool bBack = FDIKeys::Just(PC, EDIKey::SeatWorkBack) || FDIKeys::PadJust(PC, EDIKey::SeatWorkBack, true);
+	if (bPress || bBack) PressCabControl(UTF8_TO_TCHAR(AimedCab->Id.c_str()), bBack && !bPress);
+	if (GEngine)
+	{
+		const FString Id = UTF8_TO_TCHAR(AimedCab->Id.c_str());
+		const bool bWorks = Id != TEXT("lamps") && Id != TEXT("workLights") && Id != TEXT("winch");
+		const bool bTwoWay = Id == TEXT("gear") || Id == TEXT("handThrottle") || Id == TEXT("ctis");
+		const FString Click = FDIKeys::Text(EDIKey::SeatWork), Back = FDIKeys::Text(EDIKey::SeatWorkBack);
+		const FString Line = !bWorks ? FString::Printf(TEXT("%s   (not working yet)"), UTF8_TO_TCHAR(AimedCab->Label.c_str()))
+			: bTwoWay ? FString::Printf(TEXT("%s   %s: up / more   %s: down / less"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click, *Back)
+					  : FString::Printf(TEXT("%s   %s"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click);
+		GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()) + 2, 0.f, FColor(255, 230, 160), Line);
+	}
+}
+
+bool ADITruck::PressCabControl(const FString& Id, bool bBack)
+{
+	// What a hand does to each of Dead Iron's cab controls, as its keys do (the switch thrown, the
+	// lever moved a notch); the starter is held while the button is (CabFrame lets go).
+	if (Id == TEXT("master")) OnMaster();
+	else if (Id == TEXT("stop")) OnStop();
+	else if (Id == TEXT("starter"))
+	{
+		Want.bStarter = true;
+		bCabStarterHeld = true;
+	}
+	else if (Id == TEXT("gear")) bBack ? OnGearDown() : OnGearUp();
+	else if (Id == TEXT("range")) OnRange();
+	else if (Id == TEXT("fourWD")) OnFourWD();
+	else if (Id == TEXT("diffLock")) OnDiffLock();
+	else if (Id == TEXT("handbrake")) OnHandbrake();
+	else if (Id == TEXT("handThrottle")) bBack ? OnHandThrottleDown() : OnHandThrottleUp();
+	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
+	else return false;   // (the headlamps, work lights and winch lever: not in the port yet)
+	return true;
+}
+
+bool ADITruck::CheckCabView(FString& Why) const
+{
+	const DeadIronSim::CabSeat* S = Seat();
+	if (!S || !SimPtr) { Why = TEXT("no seat for her kind in Data/Vehicles/cabs.json"); return false; }
+	if (!bCabView) { Why = TEXT("not in the cab view"); return false; }
+	// The camera, in her design frame, against her seat's eye.
+	const V3 At = DITruckFrame::FromUnreal(DesignFrame().InverseTransformPosition(Camera->GetComponentLocation()));
+	const double Off = (At - S->Eye).Length();
+	if (Off > 0.02)
+	{
+		Why = FString::Printf(TEXT("the camera is at (%.2f, %.2f, %.2f), %.0f cm from her driver's eye (%.2f, %.2f, %.2f)"), At.x, At.y, At.z, Off * 100.0, S->Eye.x, S->Eye.y, S->Eye.z);
+		return false;
+	}
+	return true;
 }
 
 void ADITruck::OnLeave()

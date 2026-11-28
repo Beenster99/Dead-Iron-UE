@@ -45,6 +45,16 @@ void ADIWaterTest::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
+// How far past the ford's middle she is, cm (- short of it): along the way into it on the near side,
+// along the way out of it on the far side (the way bends at the ford).
+double ADIWaterTest::PastFord(const FVector& At) const
+{
+	const FVector Out = (To - FordAt).GetSafeNormal2D(), Into = (FordAt - From).GetSafeNormal2D();
+	const FVector R = At - FordAt;
+	const double Beyond = FVector::DotProduct(FVector(R.X, R.Y, 0.0), Out);
+	return Beyond > 0.0 ? Beyond : FVector::DotProduct(FVector(R.X, R.Y, 0.0), Into);
+}
+
 bool ADIWaterTest::FindWay()
 {
 	// The yard's ford: the ford track's crossing of Saddell Water nearest the yard (features.json).
@@ -120,7 +130,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (Age > 120.0) return Fail(TEXT("water:setup"), TEXT("no estate water after 2 minutes (is this the Estate level?)"));
 		if (In < 5.0 || !Trucks || !Ripples || !FindWay() || !GetWorld()->GetFirstPlayerController() || !GetWorld()->GetFirstPlayerController()->GetPawn()) return;
 		{
-			const FVector D = To - From;
+			const FVector D = FordAt - From;   // (the way bends at the ford: she faces the ford)
 			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
 			Truck = Trucks->Spawn(TEXT("ranger"), From + FVector(0, 0, 60), Yaw);
 			// The worst place: heavy rain over the ford, and nothing capping the frame rate.
@@ -140,7 +150,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (In > 1.0 && !bFlipped && T->Wheels().Num() > 0)
 		{
 			bFlipped = true;
-			if (FVector::DotProduct(T->Wheels()[0].Forward, To - From) < 0)
+			if (FVector::DotProduct(T->Wheels()[0].Forward, FordAt - From) < 0)
 			{
 				const float Yaw = T->GetActorRotation().Yaw + 180.f;
 				T->Destroy();
@@ -177,15 +187,47 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		ADITruck* T = Truck.Get();
 		if (!T) return Fail(TEXT("water:drive"), TEXT("the ranger went"));
 		FDITruckControls C = T->AppliedControls();
+		const DeadIronSim::TruckState* S = T->SimState();
 		C.bMaster = true;
-		C.bStarter = false;
+		// (Stalled: cranked again, in neutral, as a driver would.)
+		const bool bStalled = S && !S->Engine.Running;
+		C.bStarter = bStalled;
 		C.bHandbrake = false;
-		C.Gear = 1;
-		C.Throttle = 0.45f;
+		C.Gear = bStalled ? 0 : 1;
+		C.Throttle = bStalled ? 0.f : (In > 20.0 ? 0.7f : 0.45f);   // (harder if she has been held up)
+		C.bFourWD = true;
+		C.bDiffLock = In > 20.0;
+		C.Range = In > 20.0 ? 0 : 1;   // (low range too)
 		C.Brake = 0.f;
+		{
+			// Steered along the way: to the ford, then on along the far side (the way bends at the ford).
+			const FVector Here = T->GetActorLocation();
+			const FVector On = (To - FordAt).GetSafeNormal2D();
+			const FVector Aim = PastFord(Here) < -300.0 ? FordAt : To + On * 2000.0;
+			const FVector Nose = (-T->GetActorQuat().GetAxisY()).GetSafeNormal2D();   // (her nose is her actor's -Y: Vehicle/DITruckFrame.h)
+			const FVector D = (Aim - Here).GetSafeNormal2D();
+			const double Turn = FMath::Atan2(Nose.X * D.Y - Nose.Y * D.X, FVector::DotProduct(Nose, D));   // rad, + to her right
+			C.Steer = (float)FMath::Clamp(Turn * 2.0, -1.0, 1.0);
+		}
+		if (In >= NextSay && S)
+		{
+			// What she is doing, every 5 s (so a run that stalls here says why).
+			NextSay = In + 5.0;
+			int32 Contact = 0;
+			float Sink = 0.f;
+			for (const FDIDrawnWheel& W : T->Wheels()) Contact += W.bContact ? 1 : 0, Sink = FMath::Max(Sink, W.Sink);
+			FHitResult Hit;
+			FCollisionQueryParams Q(TEXT("DIWaterTestAhead"), false, T);
+			const FVector Eye = T->GetActorLocation() + FVector(0, 0, 80);
+			const FVector Ahead = (-T->GetActorQuat().GetAxisY()).GetSafeNormal2D();
+			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Ahead * 600.0, ECC_Visibility, Q);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: %s at %.0f s: %s, %.0f rpm, gear %d range %d, %.2f m/s, %d of %d wheels down, sunk %.2f m, past the ford %.1f m, ahead: %s"),
+				*T->GetName(), In, S->Engine.Running ? TEXT("running") : TEXT("stopped"), S->Engine.Rpm, (int32)C.Gear, (int32)C.Range, S->Speed, Contact, T->Wheels().Num(), Sink,
+				PastFord(T->GetActorLocation()) / 100.0,
+				bHit && Hit.GetActor() ? *FString::Printf(TEXT("%s %.1f m"), *Hit.GetActor()->GetName(), Hit.Distance / 100.0) : TEXT("clear"));
+		}
 		T->HostSetControls(C);
-		const FVector Along = (To - From).GetSafeNormal2D();
-		const double Past = FVector::DotProduct(T->GetActorLocation() - FordAt, Along);   // cm, + beyond the ford
+		const double Past = PastFord(T->GetActorLocation());   // cm, + beyond the ford
 		if (Ripples->IsOn()) MaxEnergy = FMath::Max(MaxEnergy, Ripples->LastEnergy());
 		for (const FDIDrawnWheel& W : T->Wheels())
 			BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * 45.0));
@@ -202,10 +244,10 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			bShotWake = true;
 			FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_ford_wake.png"), false, false);
 		}
-		if (Past > 1200.0 || In > 60.0)
+		if (Past > 1200.0 || In > 90.0)
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("water test: drove %.1f m past the ford in %.0f s, most ripple energy %.4f, best bow wave %.3f m"), Past / 100.0, In, MaxEnergy, BestBow);
-			if (Past < 600.0) return Fail(TEXT("water:drive"), FString::Printf(TEXT("she only got %.1f m past the ford in 60 s"), Past / 100.0));
+			if (Past < 600.0) return Fail(TEXT("water:drive"), FString::Printf(TEXT("she only got %.1f m past the ford in 90 s"), Past / 100.0));
 			if (MaxEnergy < 1e-3 || BestBow < 0.015f)
 				return Fail(TEXT("water:ripples"), FString::Printf(TEXT("energy %.5f, bow %.3f m (want 0.001 and 0.015 m)"), MaxEnergy, BestBow));
 			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m"), MaxEnergy, BestBow));

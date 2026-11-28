@@ -38,6 +38,7 @@ FETCHED = os.path.join(ROOT, "build", "shed")
 DEST = "/Game/Shed/Props"
 MATS = "/Game/Shed/Materials"
 TAG = "DIShed"
+CUBE = "/Engine/BasicShapes/Cube"
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -98,10 +99,19 @@ def usage(m):
     try_set(m, "used_with_nanite", True)
 
 
+_LINEAR_WHITE = []
+
+
 def linear_white(white):
+    # Made once per run: both masters use it, and remaking it would leave the first one's sampler empty.
+    if _LINEAR_WHITE:
+        return _LINEAR_WHITE[0]
     path = MATS + "/T_PropLinearWhite"
     if eal.does_asset_exist(path):
-        eal.delete_asset(path)
+        tex = unreal.load_asset(path)
+        if tex:
+            _LINEAR_WHITE.append(tex)
+            return tex
     tex = eal.duplicate_asset("/Engine/EngineResources/WhiteSquareTexture", path)
     if not tex:
         warn("couldn't make %s" % path)
@@ -109,6 +119,7 @@ def linear_white(white):
     tex.set_editor_property("srgb", False)
     tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
     eal.save_loaded_asset(tex)
+    _LINEAR_WHITE.append(tex)
     return tex
 
 
@@ -349,8 +360,9 @@ float2 uv = (n.z >= n.x && n.z >= n.y) ? P.xy : ((n.x >= n.y) ? float2(P.y, -P.z
 return uv / max(Size, 1.0);
 """
 # The scan's tangent-space normal turned into world space for that face (the material takes world normals).
+# Tex comes from a Normal sampler (the scans are TC_NORMALMAP), already in -1..1.
 SURF_NORMAL = """
-float3 t = Tex * 2.0 - 1.0;
+float3 t = Tex;
 float3 n = abs(N);
 float3 w;
 if (n.z >= n.x && n.z >= n.y) w = float3(t.x, -t.y, t.z * sign(N.z));
@@ -395,7 +407,7 @@ def surface_master():
         rgh = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0 + 250, parameter_name=prefix + "Rough", texture=lin,
                    sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         nrm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0 + 500, parameter_name=prefix + "Normal", texture=flatn,
-                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         for t in (col, rgh, nrm):
             link(uvn, "", t, "UVs")
         tint = expr(m, unreal.MaterialExpressionVectorParameter, -1300, y0 - 150, parameter_name=prefix + "Tint", default_value=unreal.LinearColor(1, 1, 1, 1))
@@ -492,24 +504,56 @@ def unskinned(path):
     return out
 
 
+def static_only():
+    """Interchange's options for a glTF that it would bring in as a skeletal mesh even without a skin
+    (Poly Haven's rusted wheel rim does on UE 5.8): every mesh static, no animations."""
+    try:
+        p = unreal.InterchangeGenericAssetsPipeline()
+        mp = p.get_editor_property("mesh_pipeline")
+        mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        try:
+            p.get_editor_property("animation_pipeline").set_editor_property("import_animations", False)
+        except Exception:  # noqa: BLE001 - only the mesh type matters
+            pass
+        stack = unreal.InterchangePipelineStackOverride()
+        stack.add_pipeline(p)
+        return stack
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't make Interchange's static-only options: %s" % e)
+        return None
+
+
 def import_mesh(path, pid):
     dest = "%s/%s" % (DEST, pid)
     static = unskinned(path)
     if static != path and eal.does_directory_exist(dest):
         eal.delete_directory(dest)
-    t = unreal.AssetImportTask()
-    t.set_editor_property("filename", static)
-    t.set_editor_property("destination_path", dest)
-    t.set_editor_property("destination_name", "SM_" + pid)
-    t.set_editor_property("automated", True)
-    t.set_editor_property("replace_existing", True)
-    t.set_editor_property("save", True)
-    asset_tools.import_asset_tasks([t])
     mesh = None
-    for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
-        a = unreal.load_asset(p)
-        if isinstance(a, unreal.StaticMesh):
-            mesh = a
+    for attempt in ("default", "static only"):
+        options = None
+        if attempt == "static only":
+            options = static_only()
+            if options is None:
+                break
+            warn("%s came in without a static mesh: importing it again as static only" % pid)
+            if eal.does_directory_exist(dest):
+                eal.delete_directory(dest)
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", static)
+        t.set_editor_property("destination_path", dest)
+        t.set_editor_property("destination_name", "SM_" + pid)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", True)
+        if options is not None:
+            t.set_editor_property("options", options)
+        asset_tools.import_asset_tasks([t])
+        for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
+            a = unreal.load_asset(p)
+            if isinstance(a, unreal.StaticMesh):
+                mesh = a
+                break
+        if mesh is not None:
             break
     if mesh is None:
         raise RuntimeError("no static mesh imported from " + path)
@@ -608,6 +652,8 @@ def import_props(placed, force, mats):
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:
+            if not a["prop"]:
+                continue   # (a marker: no mesh)
             c = a["collide"]
             if collide.get(a["prop"]) != "complex":
                 collide[a["prop"]] = c if c != "none" else collide.get(a["prop"], "box")
@@ -709,6 +755,46 @@ def anchor_of(shed, level):
     return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
 
 
+def shell_skin(skin, shed_name, ground_z, skins):
+    """The skin for a shell block: skins.json's, or for one with a lower scan (the blockwork dado, below a
+    world height), MI_Skin_<skin>_<shed>: the same with its LowerTop raised to this shed's ground (the
+    yard's tops are over the Yard map's ground at z 0)."""
+    s = json.load(open(os.path.join(SHED, "skins.json")))["skins"].get(skin, {})
+    base = skins.get(skin)
+    if base is None or not s.get("lower") or abs(ground_z) < 0.5:
+        return base
+    mi = new_asset("MI_Skin_%s_%s" % (skin, shed_name), MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", base)
+    mel.set_material_instance_scalar_parameter_value(mi, "LowerTop", ground_z + float(s["lower"]["top"]))
+    eal.save_loaded_asset(mi)
+    return mi
+
+
+def build_shell(name, shed, world, ayaw, ground_z, skins):
+    """The shed's walls, roof and floor where no level builder made them (the estate's: the Yard map's
+    barn again): engine cubes at 'centre', 'size' (cm, the shed's frame), skinned as the Yard's blocks."""
+    cube = unreal.load_asset(CUBE)
+    n = 0
+    for b in shed.get("shell", []):
+        a = actors_sub.spawn_actor_from_class(unreal.StaticMeshActor, world(*b["centre"]), unreal.Rotator(0.0, 0.0, ayaw))
+        a.set_actor_label("Shed " + b["label"])
+        a.set_folder_path("Shed/Shell")
+        tag(a, TAG)
+        try_set(a, "is_spatially_loaded", False)
+        c = a.static_mesh_component
+        c.set_static_mesh(cube)
+        c.set_world_scale3d(unreal.Vector(*[v / 100.0 for v in b["size"]]))
+        mat = shell_skin(b.get("skin", ""), name, ground_z, skins)
+        if mat is None:
+            problem("%s: no skin %s for %s" % (name, b.get("skin"), b["label"]))
+        else:
+            c.set_material(0, mat)
+        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        c.set_collision_profile_name("BlockAll")
+        n += 1
+    return n
+
+
 def dress(name, shed, ready, frame, skins):
     if not eal.does_asset_exist(shed["map"]):
         problem("%s: no level %s (build it first)" % (name, shed["map"]))
@@ -745,8 +831,21 @@ def dress(name, shed, ready, frame, skins):
     def world(x, y, z):
         return unreal.Vector(origin.x + x * ca - y * sa, origin.y + x * sa + y * ca, origin.z + z)
 
+    built = build_shell(name, shed, world, ayaw, origin.z, skins)
+
     placed = 0
     for it in shed["actors"]:
+        if it.get("marker"):
+            # A spot the game lays things at (e.g. DIShedSupplies: the fix area's bench things), its +y along it.
+            a = actors_sub.spawn_actor_from_class(unreal.TargetPoint, world(*it["loc"]), unreal.Rotator(0.0, 0.0, it["yaw"] + ayaw))
+            a.set_actor_label("Shed " + it["label"])
+            a.set_folder_path("Shed/Spots")
+            tag(a, TAG)
+            for t in it.get("tags", []):
+                tag(a, t)
+            try_set(a, "is_spatially_loaded", False)
+            placed += 1
+            continue
         mesh = ready.get(it["prop"])
         if mesh is None:
             problem("%s: %s (%s) isn't imported" % (name, it["label"], it["prop"]))
@@ -758,6 +857,8 @@ def dress(name, shed, ready, frame, skins):
         a.set_folder_path("Shed/" + ("Yard" if it["group"] == "yard" else "Inside"))
         tag(a, TAG)
         tag(a, "Prop:" + it["prop"])
+        for t in it.get("tags", []):
+            tag(a, t)   # (what the game finds it by: DINoticeboard)
         try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
         c = a.get_component_by_class(unreal.StaticMeshComponent)
         c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
@@ -767,7 +868,6 @@ def dress(name, shed, ready, frame, skins):
             c.set_collision_profile_name("BlockAll")
         if it["cull"]:
             try_set(c, "ld_max_draw_distance", float(it["cull"]))
-            try_set(c, "cached_max_draw_distance", float(it["cull"]))
         placed += 1
     lit = 0
     for l in shed.get("lights", []):
@@ -776,11 +876,12 @@ def dress(name, shed, ready, frame, skins):
         a.set_actor_label("Shed light %d" % lit)
         a.set_folder_path("Shed/Lights")
         tag(a, TAG)
+        tag(a, "DIShedLamp")   # (the shed's light switch turns these on and off: Source/DeadIron/Shed/DIShedLights)
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
         try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l.get("lumens", 2600.0)))
+        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # a twin 5 ft LED batten (2600 left 0.2.0's shed dim)
         try_set(lc, "attenuation_radius", 1100.0)
         try_set(lc, "outer_cone_angle", 70.0)
         try_set(lc, "inner_cone_angle", 35.0)
@@ -792,7 +893,7 @@ def dress(name, shed, ready, frame, skins):
     levels.save_current_level()
     # A World Partition level (the estate) keeps each actor in its own package: save those too.
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-    log("%s: %d props, %d lights, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, skinned, removed, shed["map"]))
+    log("%s: %d props, %d lights, %d shell blocks built, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, built, skinned, removed, shed["map"]))
     return placed
 
 

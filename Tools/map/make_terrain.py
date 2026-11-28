@@ -48,6 +48,8 @@ TILE = 250            # cells per tile (500 m)
 SKIRT = 3.0           # m
 FAR_CELL = 50.0       # m
 FAR_HALF = 25000.0    # m
+FIELD_CELL = 10.0     # m: the whole field under the tiles (field_under)
+WEIGHT_PX = 4096      # the layer weight pictures' size (weight_maps)
 DECK_LIFT = 0.02      # m: decks over their ramps
 
 # Class -> layer (0 grass, 1 moor, 2 peat/mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 stones)
@@ -228,6 +230,53 @@ def far_ring(meta, H, far_dir):
                 "indices": remap[idx]}
         pieces.append((name, prim))
     return pieces
+
+
+def field_under(meta, H):
+    """The whole field at 10 m, always drawn under the streamed tiles: where a tile isn't loaded (far from
+    the players) the hills are still there and the trees stand on something. Each point is the lowest of
+    the survey within 10 m of it, sunk 0.3 m, so it never shows through a loaded tile."""
+    step = int(round(FIELD_CELL / meta["cell"]))
+    n = (H.shape[0] - 1) // step + 1
+    blocks = (H.shape[0] - 1) // step
+    # The lowest point of each 10 m block (edges shared), then of the four blocks round each corner.
+    B = np.full((blocks, blocks), np.inf)
+    for dj in range(step + 1):
+        for di in range(step + 1):
+            B = np.minimum(B, H[dj:dj + blocks * step:step, di:di + blocks * step:step])
+    P = np.pad(B, 1, mode="edge")
+    F = np.minimum(np.minimum(P[:-1, :-1], P[:-1, 1:]), np.minimum(P[1:, :-1], P[1:, 1:])) - 0.3
+    assert F.shape == (n, n)
+    N = normals(F, FIELD_CELL)
+    xs = meta["x0"] + np.arange(n) * FIELD_CELL
+    pieces = []
+    h = n // 2
+    quads = {"NW": (slice(0, h + 1), slice(0, h + 1)), "NE": (slice(0, h + 1), slice(h, n)),
+             "SW": (slice(h, n), slice(0, h + 1)), "SE": (slice(h, n), slice(h, n))}
+    for name, (rs, cs) in quads.items():
+        f = F[rs, cs]
+        rows, cols = f.shape
+        X, Z = np.meshgrid(xs[cs], xs[rs])
+        pos = np.stack([X, f, Z], -1).reshape(-1, 3).astype(np.float32)
+        prim = {"material": {"name": "FarGround", "rgb": [0.3, 0.3, 0.22]},
+                "attributes": {"POSITION": pos, "NORMAL": N[rs, cs].reshape(-1, 3),
+                               "TEXCOORD_0": np.stack([X, Z], -1).reshape(-1, 2).astype(np.float32) / 1000.0},
+                "indices": grid_indices(cols, rows)}
+        pieces.append((name, prim))
+    return pieces
+
+
+def weight_maps(out, W):
+    """The eight layer weights over the whole field as two pictures (Weights_A: layers 0-3, Weights_B: 4-7,
+    RGBA, row 0 north, 4096 px over 10 km). The ground's material reads its weights from these by world
+    position, so it doesn't hang on the tiles' vertex colours and UV channels surviving the import."""
+    for name, ks in (("Weights_A", (0, 1, 2, 3)), ("Weights_B", (4, 5, 6, 7))):
+        chans = []
+        for k in ks:
+            c = Image.fromarray(np.clip(W[k] * 255 + 0.5, 0, 255).astype(np.uint8), "L")
+            chans.append(c.resize((WEIGHT_PX, WEIGHT_PX), Image.BILINEAR))
+        Image.merge("RGBA", chans).save(os.path.join(out, name + ".png"))
+    print("weights: Weights_A.png, Weights_B.png (%d px over the field)" % WEIGHT_PX)
 
 
 def bridge_mesh(b, H, meta):
@@ -528,6 +577,8 @@ def main():
         for k in ("tiles", "far", "bridges", "water"):
             if k != a.only:
                 man[k] = prev.get(k, [])
+        if a.only != "tiles" and "weights" in prev:
+            man["weights"] = prev["weights"]
     nt = (meta["nx"] - 1) // TILE
     if a.only in ("", "tiles"):
         for tj in range(nt):
@@ -538,12 +589,21 @@ def main():
                 man["tiles"].append({"name": name, "file": name + ".glb", "at": [ox * 100, oz * 100, 0.0],
                                      "low": lo, "high": hi, "size": TILE * meta["cell"]})
         print("tiles: %d of %d x %d m" % (nt * nt, TILE * meta["cell"], TILE * meta["cell"]))
+        weight_maps(a.out, W)
+        man["weights"] = {"files": ["Weights_A.png", "Weights_B.png"], "x0": meta["x0"] * 100, "z0": meta["z0"] * 100,
+                          "size": meta["sizeX"] * 100}
     if a.only in ("", "far") and os.path.isdir(a.far):
         for name, prim in far_ring(meta, H, a.far):
             fn = "Far_%s" % name
             write_glb(os.path.join(a.out, fn + ".glb"), fn, [prim])
             man["far"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0]})
         print("far hills: 4 pieces, %d m cells out to %d km" % (FAR_CELL, FAR_HALF / 1000))
+    if a.only in ("", "far"):
+        for name, prim in field_under(meta, H):
+            fn = "Far_Field_%s" % name
+            write_glb(os.path.join(a.out, fn + ".glb"), fn, [prim])
+            man["far"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0]})
+        print("field under the tiles: 4 pieces, %d m cells, never above the survey" % FIELD_CELL)
     if a.only in ("", "bridges"):
         for k, b in enumerate(feats["bridges"]):
             fn = "Bridge_%02d" % k

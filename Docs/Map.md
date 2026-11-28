@@ -123,6 +123,8 @@ water read its `/Game/Weather/MPC_Weather`.)
 | --- | --- | --- |
 | `T_<i>_<j>.glb` (400) | the field in 500 m tiles, every 2 m point, split as the contract says, 3 m skirts; layer weights in COLOR_0 (grass, heather, peat, forest floor), TEXCOORD_1 (gravel, rock), TEXCOORD_2 (tarmac, stones) | Nanite, its fallback kept whole so the collision is the survey itself; streamed by World Partition, drawn beyond the streaming range by an instancing HLOD (the same meshes, no collision); tagged `DIEstateGround` |
 | `Far_<NW,NE,SW,SE>.glb` | the hills out to 25 km (Arran, Gigha, Kintyre) at 50 m, a hole for the field, its inner edge 0.5 m under the field's edge | Nanite, no collision, always loaded |
+| `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey within 10 m, sunk 0.3 m, so it never shows through a loaded tile (0.2.0 showed sky through the hills, and trees standing on nothing, where tiles weren't streamed in) | M_EstateFar, Nanite, no collision, always loaded |
+| `Weights_A.png`, `Weights_B.png` | the eight layer weights over the field (A: layers 0-3, B: 4-7, RGBA, 4096 px, row 0 north) | `T_EstateWeights_A/B`, linear BC7; the ground material reads its weights from these by world position (0.2.0's tiles lost their vertex colours on import and drew no layers) |
 | `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets | Nanite, collision |
 | `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
 
@@ -133,10 +135,13 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 `ue_build_estate.py` makes:
 
 - `M_EstateGround`: the eight scanned layers (`Tools/map/textures.json`, a Megascans surface from Fab
-  first where the project has it) blended by the vertex weights, on screen every frame, and also
+  first where the project has it) blended by the weight pictures (by world position; the tiles' vertex weights only without them), on screen every frame, and also
   written into `RVT_EstateGround`, a runtime virtual texture over the field, for the rut patch's
   `MF_GroundSurface`. (0.1.0 drew the screen from that texture, and on Si-Beast under UE 5.8 the ground
-  near the camera came out black, so the screen no longer depends on it.) It is darkened and glossed
+  near the camera came out black, so the screen no longer depends on it. 0.2.0 then drew it a flat
+  blue-grey: no scans had been fetched on that PC. The builder now fetches any missing scans itself,
+  logs "ground weights:" for the first tile (its vertex colours and UV channels, which carry the
+  weights), and a pixel with no weight at all draws the grass layer rather than black.) It is darkened and glossed
   by the weather's `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
   `ADIEstate` shares one instance of it among the tiles as World Partition streams them in, and hands
   it to `UGroundMemorySubsystem::AddGroundMaterial`.
@@ -147,9 +152,9 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 - The level `/Game/Maps/Estate` (World Partition): the tiles, the far hills, the bridges, the water, the
   sites (`ue_estate_sites.py`), `ADIEstate`, `ADIWeather` (when compiled), the trees and ground plants (`ue_foliage.py`, when there), a sun tagged `DISun`, sky
   atmosphere, sky light, clouds, height fog, an unbound post process, eight player starts on the floor
-  of the yard's open Dutch barn (context.farm.dutch_barn_empty, emptied of its bales; under its roof, facing the yard), a TargetPoint tagged `DITruckBay` 9 m
-  out from the barn where the Ranger stands, nose along the way out (Docs/Spawn.md), and the title's
-  camera over the yard.
+  of the yard's shed (the Yard map's barn, built there by Tools/shed: Docs/Shed.md), a TargetPoint tagged `DITruckBay`
+  inside it where what the noticeboard orders stands, nose out of its open front (Docs/Spawn.md); both
+  as on the Yard map, in the shed's frame. And the title's camera over the yard.
 
 ### The sites
 
@@ -159,10 +164,11 @@ circles for the truck sim (`obstacles_sites.json`; `FEstateGround` reads every `
 the trees' file sits beside it). The trucks drive on the sim's ground, not Unreal's collision: a wall
 that isn't an obstacle there is one they pass through.
 
-- The yard: a black barn across the back, an open Dutch barn and a tin shed and lean-to at the sides, a
-  feed bin; drums, an IBC, a diesel tank, bales, troughs, log piles, a tractor and a bale trailer, loose
-  (Chaos bodies at their real masses; the heavy ones asleep until hit). The start, the trucks' spawning
-  ground ahead of it (6 to 25 m, 13 m aside) and the way out are kept clear (SimTest checks it).
+- The yard: a lonely shed, as in Dead Iron (the person, 2026-11-28): only the Yard map's barn the players
+  start in (the person: "the shed which is used in the yard map is all we need in the estate map"). Here
+  it's only a spot (`shed.yard_barn`, set `Shed`; `ue_estate_sites.py` skips it) and its three walls as
+  obstacle circles; the shed area builds and fits it out (Docs/Shed.md). Nothing else stands on the
+  levelled yard; the way out stays clear.
 - The quarry: rock faces along its steepest ground, scree under them, gritstone blocks, boulders and
   stone heaps on its floor, a loader tractor.
 - The shieling: the broken dykes of a 7 x 4.5 m room, door to the south, stones fallen about it.

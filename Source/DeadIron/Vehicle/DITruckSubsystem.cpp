@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Water/DIWaterSubsystem.h"
@@ -79,6 +80,14 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// (not the title's camera), side on to it, on the first spot that is clear (a yard has things standing
 	// about: a block on a truck's bed or under her tail is ground to her, and she would stand on it tipped).
 	if (TActorIterator<ADITruck>(&InWorld)) return;
+	// A lonely shed (Docs/Shed.md): a level with a noticeboard starts with an empty yard, and the players
+	// order the vehicle they start in there (UDIShedSubsystem). Hands-off tests keep the start truck below,
+	// all but the spawn and start checks, which order theirs at the board.
+	if (UDIShedSubsystem::StartsEmpty(&InWorld))
+	{
+		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] No truck at the start: the yard is empty until someone orders one at the shed's noticeboard."));
+		return;
+	}
 	// A level with a truck bay (an actor tagged DITruckBay: the yard's barn) stands her there, her nose along
 	// its +X, on whatever is under it. One truck only, always.
 	static const FName Bay(TEXT("DITruckBay"));

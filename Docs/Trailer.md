@@ -75,9 +75,9 @@ and on again.
 - `UDITruckSubsystem` steps the hitches with the trucks on the host (`HitchTick`, `HitchForces`), so it
   works the same in co-op. A trailer has no seat (`ADITruck::Board` refuses).
 - `UDITrailerSubsystem` gives every trailer a `UDITrailerComponent` and every player a `UDITrailerHands`,
-  and stands one box trailer 1.5 m behind the first truck that arrives, for a car to back up to, or 4 m
-  beside it when a wall is behind it (not with `-DINoTrailer`, nor in a hands-off test). The log says where
-  (`[DeadIron] A boxtrailer stands behind|beside <truck>`) or `No room for a boxtrailer`. `DI.SpawnTrailer [kind]` stands another.
+  The box trailer is ordered at the shed's noticeboard (Docs/Shed.md "The noticeboard"): the yard starts
+  empty. `StandBehind` (1.5 m behind a truck, or 4 m beside it when a wall is behind it) is still there for
+  `DI.SpawnTrailer [kind]`, which stands one behind the truck you drive or look at.
 - `UDITrailerComponent` (replicated): which truck tows her, her jockey wheel drawn wound up, and her load.
 - **Her load**: things of the kit (jerry cans, the booster, the batteries, planks, the shovel...) carried
   to her open rear doors go in with **J**, each in the next free place on her floor from the front and her

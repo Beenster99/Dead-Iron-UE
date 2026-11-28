@@ -12,7 +12,7 @@ Safe to run again. Nothing it makes is tracked in Git (/Content is ignored); thi
         (hit-A for a knock, spray-B for air at the bleed screw), named with _ for -. UDIEngineAudio
         plays the loops at the engine model's revs and fuel (Dead Iron's engineVoice.ts).
   /Game/Fix/M_StackSmoke
-        the stack's puffs (UDIStackSmoke, one instanced mesh): translucent, lit by the volume, soft at
+        no longer used: the smoke is Exhaust/DIExhaustComponent's now (Tools/ue_build_exhaust.py). Was the stack's puffs (one instanced mesh): translucent, lit by the volume, soft at
         the edge; each puff's opacity and darkness from its instance's custom data 0 and 1.
 """
 

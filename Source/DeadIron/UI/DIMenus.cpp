@@ -130,7 +130,7 @@ struct FMenuTest
 		}
 		if (!Why.IsEmpty()) Fail(Step, Why);
 		else UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step);
-		Steps.RemoveAt(0);
+		if (!Steps.IsEmpty()) Steps.RemoveAt(0);   // (the quit step empties the list itself)
 		++Done;
 		Trying = 0.0;
 		Wait = 1.5;
@@ -351,16 +351,18 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 		];
 	Col->AddSlot().AutoHeight()
 		[
-			SNew(SBox).MaxDesiredHeight(660.f).MinDesiredWidth(760.f).MaxDesiredWidth(880.f)
+			SNew(SBox).MaxDesiredHeight(660.f).WidthOverride(PanelWidth)
 			[
 				SAssignNew(Scroll, SScrollBox)
 				+ SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]
 			]
 		];
-	// The picked row's hint, then any note or problem, then the keys.
+	// The picked row's hint, then any note or problem, then the keys. The hint changes as the mouse moves
+	// over the rows, so its box has a fixed size: the menu never moves on hover (wrapped text sized by
+	// its own width made the panel, centred on the screen, grow and shift).
 	Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
 		[
-			SNew(SBox).MaxDesiredWidth(880.f).MinDesiredHeight(44.f)
+			SNew(SBox).WidthOverride(PanelWidth).HeightOverride(64.f).Clipping(EWidgetClipping::ClipToBounds)
 			[
 				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Ink).AutoWrapText(true)
 				.Text_Lambda([this]() {
@@ -378,7 +380,7 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 		];
 	Col->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 		[
-			SNew(SBox).MaxDesiredWidth(880.f)
+			SNew(SBox).WidthOverride(PanelWidth)
 			[
 				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Warn).AutoWrapText(true)
 				.Text_Lambda([this]() {
@@ -406,7 +408,7 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 		[
 			SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
 			[
-				SNew(SBorder)
+				SAssignNew(PanelBox, SBorder)
 				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 				.BorderBackgroundColor(Panel)
 				.Padding(FMargin(32.f, 26.f))
@@ -1075,7 +1077,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			for (int32 I = 0; I < N; ++I)
 				if (S.StartFault == Keys[I]) At = I;
 			Setting(TEXT("How she's found"), Names[At],
-				TEXT("The state the truck is in when a game starts. Dead Iron's own is a fault you have to find; picking one tells you what it is, and Nothing wrong lets you just drive. From the next game or map"),
+				TEXT("The state the truck is in when a game starts. Nothing wrong (the default) lets you just drive. Won't start is Dead Iron's own: a hidden fault to find and fix (F1: Why won't she start?); picking a fault tells you what it is. From the next game or map"),
 				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
 			if (bClient) Disable(HostOnly);
 		}
@@ -1100,6 +1102,10 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Heading(TEXT("DRIVING"));
 		SettingF(TEXT("Steering dead zone"), Pct(S.SteerDeadZone), TEXT("How far the left stick moves before the wheel turns"), S.SteerDeadZone, 0.02f, 0.4f, 0.01f);
 		SettingF(TEXT("Steering response"), FString::Printf(TEXT("%.1fx"), S.SteerResponse), TEXT("How far the stick turns the wheel"), S.SteerResponse, 0.5f, 2.0f, 0.1f);
+		Setting(TEXT("Driving view"), S.DrivingView == 1 ? FString(TEXT("From behind")) : FString(TEXT("In the cab")),
+			FString::Printf(TEXT("Where you see from in a truck's seat: her driver's own eyes in the cab, where her switches and levers are clicked, or from behind her. %s (%s on a controller) switches it while driving"),
+				*FDIKeys::Text(EDIKey::View), *FDIKeys::PadText(EDIKey::View)),
+			[&S](int32 D) { S.DrivingView = Wrap(S.DrivingView + D, 2); });
 		Heading(TEXT("CONTROLS"));
 		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
 		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });
@@ -1608,6 +1614,33 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}};
 	if (const FString* Label = Labels.Find(Key)) return Choose(*Label);
 	if (Key == TEXT("back")) { Back(); return FString(); }
+	if (Key == TEXT("still"))
+	{
+		// The mouse over each row in turn (as OnMouseMove picks it): the panel's size must not change.
+		if (!PanelBox.IsValid()) return TEXT("no panel");
+		const float Scale = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetApplicationScale() : 1.f;
+		const int32 Was = Selected;
+		PanelBox->SlatePrepass(Scale);
+		const FVector2D First = PanelBox->GetDesiredSize();
+		FString Moved;
+		int32 Tried = 0;
+		for (int32 I = 0; I < Rows.Num() && Moved.IsEmpty(); ++I)
+		{
+			if (!Rows[I].Works()) continue;
+			Selected = I;
+			++Tried;
+			PanelBox->SlatePrepass(Scale);
+			const FVector2D D = PanelBox->GetDesiredSize();
+			if (!D.Equals(First, 0.5))
+				Moved = FString::Printf(TEXT("the menu changed size on "%s": %.0f x %.0f, was %.0f x %.0f"), *Rows[I].Label, D.X, D.Y, First.X, First.Y);
+		}
+		Selected = Was;
+		PanelBox->SlatePrepass(Scale);
+		UE_LOG(LogDeadIron, Display, TEXT("title: still on %s: %d rows hovered, %s"), *PageTitle(), Tried,
+			Moved.IsEmpty() ? *FString::Printf(TEXT("%.0f x %.0f throughout, ok"), First.X, First.Y) : *Moved);
+		if (!Moved.IsEmpty()) FMenuTest::Get().Fail(TEXT("still"), Moved);   // (recorded once, not retried)
+		return FString();
+	}
 	if (Key == TEXT("load") || Key == TEXT("delete"))
 	{
 		if (Page != EPage::Load && Page != EPage::Delete)

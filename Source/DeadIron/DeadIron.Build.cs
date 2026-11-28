@@ -22,7 +22,9 @@ public class DeadIron : ModuleRules
 			// Recovery/: the winch cable and the kinetic rope are drawn with the Cable component.
 			"CableComponent",
 			// Recovery/DIRecoverySound: its procedural sound's audio proxy (IAudioProxyDataFactory).
-			"AudioExtensions" });
+			"AudioExtensions",
+			// Weather/DICloudGuard and DIWeatherFx read GRHIGlobals.
+			"RHI" });
 		// Subfolders include each other as "Net/X.h", "Sim/Vehicle/X.h" from the module root.
 		PrivateIncludePaths.Add(ModuleDirectory);
 		PrivateIncludePaths.Add(Path.Combine(ModuleDirectory, "Sim"));

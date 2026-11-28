@@ -1,0 +1,77 @@
+// The shed's noticeboard in the world (Docs/Shed.md "The noticeboard"). A lonely shed, as in Dead Iron: the
+// players start in it with an empty yard, walk up to the noticeboard (a shed prop tagged DINoticeboard,
+// placed by Tools/shed/ue_shed.py) and order the vehicle they start in, the box trailer or the engine crane.
+//
+// The host gives every player on foot their hands at the board (UDINoticeboardHands: E, or the pad's A,
+// opens it; Shed/SDINoticeboard is its panel) and stands what's ordered: a vehicle at the level's truck bay
+// (the actor tagged DITruckBay) or, with that taken, on the first clear place beside, ahead of or behind it
+// (Sim/Shed/Orders.h SpotsRound), at most DeadIronShed::MostOrdered at once.
+//
+// A level with no noticeboard yet (its shed not dressed since this came in) keeps the old start: the
+// Ranger stands in the truck bay (UDITruckSubsystem). Hands-off test runs keep it too, except the spawn
+// and start checks (-DISpawnTest, -DIStartTest), which order their truck through HostOrder as a player would.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Sim/Shed/Orders.h"
+#include "DIShedSubsystem.generated.h"
+
+class ADITruck;
+class APawn;
+
+UCLASS()
+class UDIShedSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDIShedSubsystem* Get(const UObject* WorldContext);
+
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+	// The noticeboard's tag (Data/Shed/layout.json "tags").
+	static const FName BoardTag;
+	// Whether the level has a noticeboard.
+	static bool HasBoard(UWorld* World);
+	// Whether this level starts with an empty yard (no start truck): it has a noticeboard, and this isn't
+	// a hands-off test that wants the old start truck. UDITruckSubsystem asks at BeginPlay.
+	static bool StartsEmpty(UWorld* World);
+
+	// Every machine: the noticeboards in the level (looked for again while there are none).
+	const TArray<TWeakObjectPtr<AActor>>& Boards();
+	// Every machine: the shed's light switches (props tagged DILightSwitch; Shed/DIShedLights).
+	const TArray<TWeakObjectPtr<AActor>>& Switches();
+	// Every machine: what the board offers (Data/Vehicles/index.json, the kinds the truck sim drives).
+	const std::vector<DeadIronShed::Offer>& Offers();
+
+	// Host: stands a vehicle of a kind ordered at the board (the truck bay, or the first clear place round
+	// it), as the board's button does, and returns her; null if there's no such kind, no room or the yard
+	// is full (Why says which, in words for the player). For: who ordered (their name goes in the log).
+	static ADITruck* HostOrder(const UObject* WorldContext, FName Kind, APawn* For = nullptr, FString* Why = nullptr);
+	// Host: anything on the board, the engine crane too. Said: what the board tells the player.
+	bool HostOrderAny(FName Kind, APawn* For, FString& Said);
+
+private:
+	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList;
+	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0;
+	// The level's actors tagged Tag, looked for again every 2 s while there are none.
+	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
+	std::vector<DeadIronShed::Offer> OfferList;
+	bool bOffersRead = false;
+	TArray<TWeakObjectPtr<ADITruck>> Ordered;
+	TWeakObjectPtr<ADITruck> LastOrdered;
+	// Host: who arrived since the last tick (fitted out a tick later, once spawned).
+	TArray<TWeakObjectPtr<AActor>> Arrived;
+	FDelegateHandle SpawnedHandle;
+
+	// The bay (place, yaw); false if the level has none (then in front of For, or the first player start).
+	bool Bay(APawn* For, FVector& At, float& Yaw) const;
+	// A place's ground near a height (cm): traced down from 3 m over it, so a shed's roof isn't ground.
+	bool GroundNear(const FVector& At, FVector& Out) const;
+	const DeadIronShed::Offer* Find(FName Kind);
+};

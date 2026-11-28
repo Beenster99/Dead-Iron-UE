@@ -1,4 +1,8 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/StaticMeshSocket.h"
+#include "Kit/DIKitItem.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -127,6 +131,40 @@ float UDITeardownComponent::JackLift(int32 Wheel) const
 
 bool UDITeardownComponent::HasJack(int32 Wheel) const { return JackLift(Wheel) >= 0.f; }
 
+const std::vector<DeadIronSim::JackPlace>& UDITeardownComponent::JackPlaces() const
+{
+	const ADITruck* T = Truck();
+	if (Places.empty() && T && T->Sim()) Places = DeadIronSim::JackPlaces(T->Sim()->Spec(), T->Sim()->Kit());
+	return Places;
+}
+
+int32 UDITeardownComponent::JackPlaceCount() const { return int32(JackPlaces().size()); }
+
+const UStaticMeshComponent* UDITeardownComponent::JackMeshAt(int32 Place) const
+{
+	for (int32 i = 0; i < Jacks.Num() && i < JackMeshes.Num(); i++)
+		if (Jacks[i].Wheel == Place) return JackMeshes[i];
+	return nullptr;
+}
+
+FString UDITeardownComponent::JackPlaceName(int32 Place) const
+{
+	const auto& P = JackPlaces();
+	return Place >= 0 && Place < int32(P.size()) ? FString(UTF8_TO_TCHAR(P[size_t(Place)].Name.c_str())) : FString();
+}
+
+bool UDITeardownComponent::JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const
+{
+	const ADITruck* T = Truck();
+	const auto& P = JackPlaces();
+	if (!T || Place < 0 || Place >= int32(P.size())) return false;
+	const DeadIronSim::JackPlace& J = P[size_t(Place)];
+	const FTransform& X = T->GetActorTransform();
+	OutAt = X.TransformPosition(DITruckFrame::ToUnreal(J.P));
+	OutAlong = X.TransformVectorNoScale(DITruckFrame::ToUnreal(J.Along)).GetSafeNormal2D();
+	return true;
+}
+
 const FDIPartFinish* UDITeardownComponent::FinishOf(FName Part) const
 {
 	for (const FDIPartFinish& F : Finishes)
@@ -157,8 +195,13 @@ void UDITeardownComponent::MirrorRules()
 	Rules.Opened.clear();
 	for (FName O : Opened) Rules.Opened.insert(Std(O));
 	Rules.bCabUp = bCabUp;
+	// (A jack at an axle's middle or a sill lifts more than one wheel: each counts as jacked.)
 	Rules.Jacked.clear();
-	for (const FDIJackAt& J : Jacks) Rules.Jacked.insert(J.Wheel);
+	const auto& P = JackPlaces();
+	for (const FDIJackAt& J : Jacks)
+		if (J.Wheel >= 0 && J.Wheel < int32(P.size()))
+			for (int32 i = 0; i < 32; i++)
+				if (P[size_t(J.Wheel)].Lifts & (1u << unsigned(i))) Rules.Jacked.insert(i);
 	Rules.WheelLoad.assign(32, 1e9);
 	for (int32 i = 0; i < 32; i++)
 		if (FreeWheels & (1 << i)) Rules.WheelLoad[size_t(i)] = 0;
@@ -385,7 +428,7 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 {
 	ADITruck* T = Truck();
 	if (!bStarted || !T || !T->SimState()) return TEXT("Not ready");
-	if (Wheel < 0 || Wheel >= int32(T->SimState()->Wheels.size())) return TEXT("No wheel there");
+	if (Wheel < 0 || Wheel >= JackPlaceCount()) return TEXT("No jacking point there");
 	if (bOn)
 	{
 		if (HasJack(Wheel)) return TEXT("There's a jack under it already");
@@ -393,7 +436,6 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 		J.Wheel = int8(Wheel);
 		J.Lift = 0.f;
 		Jacks.Add(J);
-		Rules.Jacked.insert(Wheel);
 	}
 	else
 	{
@@ -401,9 +443,9 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 		if (Lift < 0.f) return TEXT("No jack there");
 		if (Lift > 0.01f) return TEXT("Let it down first");
 		Jacks.RemoveAll([Wheel](const FDIJackAt& J) { return J.Wheel == Wheel; });
-		Rules.Jacked.erase(Wheel);
-		T->SimState()->Wheels[size_t(Wheel)].Jack = -1;
+		if (Wheel < int32(T->SimState()->Wheels.size())) T->SimState()->Wheels[size_t(Wheel)].Jack = -1;
 	}
+	MirrorRules();
 	ShowJacks();
 	return FString();
 }
@@ -459,6 +501,16 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 				Rules.WheelLoad[i] = S->Wheels[i].Load;
 				if (S->Wheels[i].Load < Rules.Tune.WheelFree && i < 32) Free |= 1 << int32(i);
 				S->Wheels[i].Jack = JackLift(int32(i));
+			}
+			// The jacks under her frame (an axle's middle, a sill) into the sim, by place.
+			const auto& P = JackPlaces();
+			S->FrameJacks.resize(P.size());
+			for (size_t p = 0; p < P.size(); p++)
+			{
+				DeadIronSim::FrameJack& F = S->FrameJacks[p];
+				F.P = P[p].P;
+				F.Lift = P[p].Wheel >= 0 ? -1.0 : double(JackLift(int32(p)));
+				if (F.Lift < 0) F.Base = -1;
 			}
 			if (Free != FreeWheels) FreeWheels = Free;
 			// Old paint and fresh blasted steel in the weather.
@@ -558,32 +610,91 @@ void UDITeardownComponent::ShowJacks()
 {
 	ADITruck* T = Truck();
 	if (!T || !T->Sim()) return;
-	static UStaticMesh* Cube = nullptr;
-	if (!Cube) Cube = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
-	const DeadIronSim::TruckSim& Sim = *T->Sim();
-	const auto& K = Sim.Kit();
-	const auto& Spec = Sim.Spec();
-	// One prop per jack, drawn from the floor to her axle end's underside.
-	while (JackMeshes.Num() < Jacks.Num())
-	{
+	UWorld* W = GetWorld();
+	// The trolley jack's own model (Tools/tools, the one in the hand); a ram for the height it lifts.
+	UStaticMesh* Model = ADIKitItem::ModelOf(TEXT("jack"));
+	static UStaticMesh* Cyl = nullptr;
+	if (!Cyl) Cyl = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+	const auto& Spec = T->Sim()->Spec();
+	const auto& K = T->Sim()->Kit();
+	auto Make = [T](UStaticMesh* M) {
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(T);
-		C->SetStaticMesh(Cube);
+		C->SetStaticMesh(M);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetUsingAbsoluteLocation(true);
+		C->SetUsingAbsoluteRotation(true);
+		C->SetUsingAbsoluteScale(true);
 		C->SetupAttachment(T->GetRootComponent());
 		C->RegisterComponent();
-		JackMeshes.Add(C);
+		return C;
+	};
+	while (JackMeshes.Num() < Jacks.Num()) JackMeshes.Add(Make(Model ? Model : Cyl));
+	while (RamMeshes.Num() < Jacks.Num())
+	{
+		UStaticMeshComponent* R = Make(Cyl);
+		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+		{
+			UMaterialInstanceDynamic* MI = UMaterialInstanceDynamic::Create(Base, R);
+			MI->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.56f, 0.6f));
+			R->SetMaterial(0, MI);
+		}
+		RamMeshes.Add(R);
 	}
+	// The model in its Grip socket's frame (X its working end, Z up): its front, its bottom and its middle.
+	FTransform Grip = FTransform::Identity;
+	FBox InGrip(ForceInit);
+	if (Model)
+	{
+		if (const UStaticMeshSocket* So = Model->FindSocket(TEXT("Grip"))) Grip = FTransform(So->RelativeRotation, So->RelativeLocation, So->RelativeScale);
+		const FBox B = Model->GetBoundingBox();
+		for (int32 c = 0; c < 8; c++)
+			InGrip += Grip.InverseTransformPosition(FVector(c & 1 ? B.Max.X : B.Min.X, c & 2 ? B.Max.Y : B.Min.Y, c & 4 ? B.Max.Z : B.Min.Z));
+	}
+	// (Its saddle: 5 cm in from its front, 15 cm over the floor, as the model is made.)
+	const FVector Saddle = InGrip.IsValid ? FVector(InGrip.Max.X - 5.f, InGrip.GetCenter().Y, InGrip.Min.Z + 15.f) : FVector::ZeroVector;
 	for (int32 i = 0; i < JackMeshes.Num(); i++)
 	{
 		UStaticMeshComponent* C = JackMeshes[i];
-		const bool bUsed = i < Jacks.Num() && Jacks[i].Wheel >= 0 && Jacks[i].Wheel < int32(K.Mounts.size());
+		UStaticMeshComponent* R = RamMeshes[i];
+		FVector At, Along;
+		const bool bUsed = i < Jacks.Num() && JackPlaceAt(Jacks[i].Wheel, At, Along);
 		C->SetVisibility(bUsed);
+		R->SetVisibility(false);
 		if (!bUsed) continue;
-		const auto& M = K.Mounts[size_t(Jacks[i].Wheel)];
-		const double Head = M.P.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot;   // about her centre of mass
-		const double Tall = FMath::Max(0.05, M.P.y + K.Com.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot + Jacks[i].Lift);
-		const FVector Top = DITruckFrame::ToUnreal(V3(M.P.x, Head, M.P.z));
-		C->SetRelativeLocationAndRotation(Top - FVector(0, 0, Tall * 50.0), FQuat::Identity);
-		C->SetRelativeScale3D(FVector(0.16, 0.16, Tall));
+		// The floor under her there.
+		float Floor = float(At.Z) - 60.f;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIJackFloor), false, T);
+		if (W && W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 20), At - FVector(0, 0, 300), ECC_Visibility, Q)) Floor = float(Hit.ImpactPoint.Z);
+		// The ram's top: under an axle end, where the sim's prop stands (the axle's underside at full droop,
+		// from the floor, and the lift); under her frame, the point itself (it is set just touching).
+		float Top = float(At.Z);
+		const int32 Place = Jacks[i].Wheel;
+		if (Place < int32(K.Mounts.size()))
+		{
+			const auto& M = K.Mounts[size_t(Place)];
+			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
+		}
+		if (!Model)
+		{
+			// (No model imported: a plain post, as before.)
+			const float Tall = FMath::Max(5.f, Top - Floor);
+			C->SetWorldLocationAndRotation(FVector(At.X, At.Y, Floor + Tall * 0.5f), FQuat::Identity);
+			C->SetWorldScale3D(FVector(0.16f, 0.16f, Tall / 100.f));
+			continue;
+		}
+		// Its saddle under the point, on the floor, lying along Along (its working end toward her).
+		const FRotator Face = Along.Rotation();
+		const FVector SaddleAt(At.X, At.Y, Floor + (Saddle.Z - InGrip.Min.Z));
+		const FTransform Socket(Face, SaddleAt - Face.RotateVector(Saddle));
+		C->SetWorldTransform(Grip.Inverse() * Socket);
+		// The ram up from the saddle to her.
+		const float Rise = Top - float(SaddleAt.Z);
+		if (Rise > 1.f && Cyl)
+		{
+			R->SetVisibility(true);
+			R->SetWorldLocationAndRotation(FVector(At.X, At.Y, SaddleAt.Z + Rise * 0.5f), FQuat::Identity);
+			R->SetWorldScale3D(FVector(0.07f, 0.07f, Rise / 100.f));
+		}
 	}
 }

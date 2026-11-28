@@ -13,7 +13,7 @@ part on the bench or a wheel off her looks exactly as before:
   17-20  WetDirtLo  dirt in bands of 25 cm from her ground line up: below 0 washed cleaner than her
   21-24  WetDirtHi  own grime/dust, above 0 fresh mud caked on
 
-(0-9 are the tyre squash's, Docs/VehicleLook.md.)
+(0-9 are the tyre squash's, Docs/VehicleLook.md; 25-34 the mud coat's, Tools/mud/mud_nodes.py.)
 
 Usage, in a builder:
     import wet_nodes
@@ -24,8 +24,13 @@ Then connect `look` (rgb colour, a roughness) and `metal` where the material's o
 """
 
 import os
+import sys
 
 import unreal
+
+# The mud coat (Tools/mud/mud_nodes.py, Docs/Mud.md) is read here too: the APPLY node draws it with the band mud.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mud"))
+import mud_nodes  # noqa: E402
 
 mel = unreal.MaterialEditingLibrary
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -102,8 +107,13 @@ class Wet:
             return e
 
         def vec(name, i, dy):
-            return cpd(_expr(m, unreal.MaterialExpressionVectorParameter, x - 400, y + dy, parameter_name=name,
-                             default_value=unreal.LinearColor(0, 0, 0, 0)), i)
+            p = cpd(_expr(m, unreal.MaterialExpressionVectorParameter, x - 400, y + dy, parameter_name=name,
+                          default_value=unreal.LinearColor(0, 0, 0, 0)), i)
+            # UE 5.8: a VectorParameter's default output is RGB only; append its A for a float4.
+            four = _expr(m, unreal.MaterialExpressionAppendVector, x - 250, y + dy)
+            mel.connect_material_expressions(p, "", four, "A")
+            mel.connect_material_expressions(p, "A", four, "B")
+            return four
 
         def num(name, i, dy):
             return cpd(_expr(m, unreal.MaterialExpressionScalarParameter, x - 400, y + dy, parameter_name=name,
@@ -111,11 +121,17 @@ class Wet:
 
         self.pos = _expr(m, unreal.MaterialExpressionLocalPosition, x - 400, y - 100)
         self.nws = _expr(m, unreal.MaterialExpressionVertexNormalWS, x - 400, y - 200)
-        ins = [("P", self.pos), ("Nw", self.nws), ("Plane", vec("WetPlane", CPD_PLANE, 0)),
+        plane = vec("WetPlane", CPD_PLANE, 0)
+        ins = [("P", self.pos), ("Nw", self.nws), ("Plane", plane),
                ("Line", num("WetLine", CPD_LINE, 150)), ("Wet", num("WetAmount", CPD_WET, 250)),
                ("Rain", num("WetRain", CPD_RAIN, 350)), ("Lo", vec("WetDirtLo", CPD_LO, 450)),
                ("Hi", vec("WetDirtHi", CPD_HI, 600))]
         self.state = _custom(m, x, y, _section(self.code, "STATE"), ins, "Wet: state (wet, dirt, rain beads, height)")
+        # The mud flung onto her (its own coat); without the coat's atlas, none.
+        self.coat, self.coat_on = mud_nodes.coat(m, x, y + 900, self.pos, plane)
+        if self.coat is None:
+            self.coat = _expr(m, unreal.MaterialExpressionConstant4Vector, x, y + 900, constant=unreal.LinearColor(0, 0, 0, 0))
+            self.coat_on = _expr(m, unreal.MaterialExpressionConstant, x, y + 1000, r=0.0)
 
     def washed(self, amount):
         """A grime or dust amount less what the water has washed off (Dirt below 0)."""
@@ -130,5 +146,5 @@ class Wet:
             k = _expr(self.m, unreal.MaterialExpressionConstant, self.x + 200, self.y + 400 + mode * 80, r=float(mode))
             outs.append(_custom(self.m, self.x + 450, self.y + mode * 250, _section(self.code, "APPLY"),
                                 [("Look", look), ("Metal", metal), ("S", self.state), ("P", self.pos),
-                                 ("Porous", p), ("Mode", k)], "Wet: marks"))
+                                 ("Porous", p), ("Mode", k), ("Coat", self.coat), ("CoatOn", self.coat_on)], "Wet: marks"))
         return outs[0], _mask(self.m, self.x + 700, self.y + 250, outs[1], True, False, False, False)

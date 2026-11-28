@@ -1,0 +1,88 @@
+#include "Shed/Orders.h"
+
+#include "Vehicle/SimJson.h"
+
+#include <algorithm>
+
+namespace DeadIronShed
+{
+namespace
+{
+std::string Trim(const std::string& S)
+{
+	size_t A = 0, B = S.size();
+	while (A < B && (S[A] == ' ' || S[A] == '\t')) ++A;
+	while (B > A && (S[B - 1] == ' ' || S[B - 1] == '\t')) --B;
+	return S.substr(A, B - A);
+}
+} // namespace
+
+void SplitName(const std::string& Full, std::string& Name, std::string& About)
+{
+	std::string S = Trim(Full);
+	// A bracketed note at the end goes: "(the first truck)".
+	if (!S.empty() && S.back() == ')')
+	{
+		const size_t Open = S.rfind('(');
+		if (Open != std::string::npos) S = Trim(S.substr(0, Open));
+	}
+	const size_t Colon = S.find(':');
+	if (Colon == std::string::npos)
+	{
+		Name = S;
+		About.clear();
+		return;
+	}
+	Name = Trim(S.substr(0, Colon));
+	About = Trim(S.substr(Colon + 1));
+}
+
+std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::function<bool(const std::string&)>& Ported,
+	const std::function<bool(const std::string&)>& IsTrailer)
+{
+	std::vector<Offer> Trucks, Trailers;
+	const DeadIronSim::Json* Kinds = Index.Get("kinds");
+	if (Kinds && Kinds->IsObject())
+		for (const auto& KV : Kinds->O)
+		{
+			if (!Ported(KV.first)) continue;
+			Offer O;
+			O.Kind = KV.first;
+			SplitName(KV.second.Str("name", KV.first), O.Name, O.About);
+			if (O.Name.empty()) O.Name = KV.first;
+			O.bTrailer = IsTrailer(KV.first);
+			(O.bTrailer ? Trailers : Trucks).push_back(O);
+		}
+	// (The index is an object: its kinds come alphabetically. The Ranger, the first truck, goes first.)
+	std::stable_sort(Trucks.begin(), Trucks.end(), [](const Offer& A, const Offer& B) { return (A.Kind == "ranger") > (B.Kind == "ranger"); });
+	std::vector<Offer> Out = Trucks;
+	Out.insert(Out.end(), Trailers.begin(), Trailers.end());
+	Offer Crane;
+	Crane.Kind = CraneKind();
+	Crane.Name = "Engine crane";
+	Crane.About = "a folding crane to lift an engine out, stood in the shed";
+	Crane.bCrane = true;
+	Out.push_back(Crane);
+	return Out;
+}
+
+std::vector<Spot> SpotsRound(double Gap, double Row, int Beside, int Rows)
+{
+	std::vector<Spot> Out;
+	auto Line = [&](double Ahead) {
+		Out.push_back({Ahead, 0.0});
+		for (int K = 1; K <= Beside; ++K)
+		{
+			Out.push_back({Ahead, Gap * K});
+			Out.push_back({Ahead, -Gap * K});
+		}
+	};
+	Line(0.0);
+	for (int R = 1; R <= Rows; ++R)
+	{
+		Line(Row * R);
+		Line(-Row * R);
+	}
+	return Out;
+}
+} // namespace DeadIronShed

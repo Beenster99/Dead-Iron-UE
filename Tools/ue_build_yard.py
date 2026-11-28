@@ -32,6 +32,20 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
 
+def cloud_material(cloud_actor):
+    """Saves the weather's M_DICloud on the cloud (Tools/ue_build_weather.py, run first): a cloud saved with
+    None goes back to None whenever its construction runs again."""
+    path = "/Game/Weather/M_DICloud"
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.log_warning("[DeadIron] %s not built yet (Tools/ue_build_weather.py): the clouds keep the engine's" % path)
+        return
+    cc = cloud_actor.get_component_by_class(unreal.VolumetricCloudComponent)
+    try:
+        cc.set_editor_property("material", unreal.load_asset(path))
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] cloud material not set: %s" % e)
+
+
 def log(msg):
     unreal.log("[DeadIron] " + msg)
 
@@ -239,6 +253,7 @@ def lights():
     try:
         clouds = actors.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector(0, 0, 0))
         clouds.set_folder_path("Lighting")
+        cloud_material(clouds)
     except Exception as e:  # noqa: BLE001
         unreal.log_warning("[DeadIron] no volumetric clouds: %s" % e)
 

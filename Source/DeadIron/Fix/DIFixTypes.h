@@ -82,6 +82,8 @@ struct FDIFixView
 	// Smoke at the stack (0..1 each).
 	UPROPERTY() float SmokeWhite = 0.f;
 	UPROPERTY() float SmokeBlack = 0.f;
+	// Oil burnt in her cylinders (0..1: blue smoke; Sim/Exhaust OilBurn).
+	UPROPERTY() float SmokeOil = 0.f;
 	// What can be seen under the bonnet: oil on the dipstick (0..1), the water in the radiator (0..1).
 	UPROPERTY() float OilMark = 0.f;
 	UPROPERTY() float Water = 0.f;

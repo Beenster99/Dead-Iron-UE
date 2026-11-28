@@ -299,6 +299,8 @@ void ADISky::Find()
 		}
 	// (the guard puts our own cloud on before the first frame; a cloud made just now is looked at here)
 	DICloudGuard::Check(W);
+	bEngineCloud = FParse::Param(FCommandLine::Get(), TEXT("DIEngineCloud"));
+	if (!OurCloudMat) OurCloudMat = DICloudGuard::OurCloud();
 
 	if (!WeatherMpc) WeatherMpc = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Weather/MPC_Weather.MPC_Weather"));
 	// (without MPC_Sky, the assets not built yet, the clouds stay the engine's own)
@@ -343,6 +345,11 @@ void ADISky::Normalise()
 		Fog->SetFogDensity(FogDensity);
 		Fog->SetFogHeightFalloff(0.15f);
 		Fog->SetVolumetricFog(true);
+		// Mostly round scattering, a little forward: with the estate's 0.7 the haze between you and the
+		// sun lit up about twenty times brighter than across it, a white veil over everything sunward.
+		Fog->SetVolumetricFogScatteringDistribution(FogForward);
+		Fog->SetVolumetricFogAlbedo(FLinearColor(FogAlbedo, FogAlbedo, FogAlbedo).ToFColor(true));
+		Fog->SetVolumetricFogExtinctionScale(1.0f);
 		Fog->SetFogInscatteringColor(FogInscatter);
 		Fog->SetDirectionalInscatteringColor(FogSunInscatter);
 	}
@@ -385,7 +392,7 @@ void ADISky::Normalise()
 		S.bOverride_AutoExposureBias = true;
 		S.bOverride_AutoExposureMinBrightness = true;
 		S.bOverride_AutoExposureMaxBrightness = true;
-		S.AutoExposureBias = ExposureBias;
+		S.AutoExposureBias = FMath::Min(ExposureBias, ExposureBiasMost);
 		S.AutoExposureMinBrightness = ExposureMin;
 		S.AutoExposureMaxBrightness = ExposureMax;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: exposure bias %.2f (trim %.2f), range %.1f to %.1f EV"), ExposureBias, Trim, ExposureMin, ExposureMax);
@@ -509,14 +516,16 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.bOverride_AutoExposureBias = true;
 		PS.bOverride_AutoExposureMinBrightness = true;
 		PS.bOverride_AutoExposureMaxBrightness = true;
-		PS.AutoExposureBias = ExposureBias + (float)S.ExposureStops;
+		// (capped: the level's bias and a dull sky's 1.6 to 1.9 stops together put an overcast day's
+		// mid-grey near white)
+		PS.AutoExposureBias = FMath::Min(ExposureBias + (float)S.ExposureStops, ExposureBiasMost);
 		// At night: under a roof, open up (the shed under its lights); out under the sky, held in a narrow
 		// band a little open, so the track shows in your lights but the night stays night.
 		const float Dull = (float)S.Dull;
 		const float Night = 1.0f - DayLight;
 		const float Out = FMath::Clamp(Open, 0.0f, 1.0f);
 		const float ShadeOpen = (float)S.ExposureOpenStops * FMath::Lerp(0.4f, 1.0f, Out);
-		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen, ExposureMin - FMath::Lerp(5.0f, 3.0f, Out), Night);
+		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), ExposureMin - FMath::Lerp(5.0f, 3.0f, Out), Night);
 		const float Hi = FMath::Lerp(ExposureMax, ExposureMin - 2.0f, Night * Out);
 		PS.AutoExposureMinBrightness = Lo;
 		PS.AutoExposureMaxBrightness = FMath::Max(Hi, Lo + 0.5f);
@@ -653,6 +662,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 void ADISky::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	KeepCloudMaterial();
 	TickCloudsCheck();
 	TickRing();
 	TickDrift(DeltaSeconds);
@@ -666,6 +676,34 @@ void ADISky::Tick(float DeltaSeconds)
 	TickMeteors();
 }
 
+bool ADISky::KeepCloudMaterial()
+{
+	// Every frame (one property read): the cloud still there but no longer wearing our material. Seen on
+	// the PC in every co-op test map ("it wore None", host and guest alike): ours put back on it at once,
+	// the weather map's instance if it has one, before a frame is drawn without clouds. Our material is
+	// held here too, so nothing can let it go.
+	UWorld* W = GetWorld();
+	UVolumetricCloudComponent* Cloud = CloudPtr.Get();
+	if (!W || !Cloud || !SkyMpc || bEngineCloud) return false;
+	UMaterialInterface* Wears = Cast<UMaterialInterface>(ReadObjectProperty(Cloud, TEXT("Material")));
+	if (Wears && (Wears == CloudMid || Wears == OurCloudMat)) return false;
+	const UMaterial* Base = Wears ? Wears->GetMaterial() : nullptr;
+	if (Base && Base->GetName().Contains(TEXT("M_DICloud"))) return false;
+	if (!OurCloudMat) OurCloudMat = DICloudGuard::OurCloud();
+	UMaterialInterface* Own = CloudMid ? static_cast<UMaterialInterface*>(CloudMid.Get()) : OurCloudMat.Get();
+	FObjectPropertyBase* Prop = CastField<FObjectPropertyBase>(Cloud->GetClass()->FindPropertyByName(FName(TEXT("Material"))));
+	if (!Own || !Prop || !DICloudGuard::WhyNot(Own, W).IsEmpty()) return false;
+	++CloudLostCount;
+	if (CloudLostCount <= 3 || CloudLostCount % 100 == 0)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] sky: the cloud lost its material (it wore %s, cloud %s, %d times so far): %s put back"),
+			*GetNameSafe(Wears), *GetNameSafe(Cloud->GetOwner()), CloudLostCount, *GetNameSafe(Own));
+	}
+	Prop->SetObjectPropertyValue_InContainer(Cloud, Own);
+	Cloud->MarkRenderStateDirty();
+	return true;
+}
+
 void ADISky::TickCloudsCheck()
 {
 	// Once a second: whether our clouds are still drawn, and why not, logged when that changes.
@@ -675,25 +713,7 @@ void ADISky::TickCloudsCheck()
 	if (NowSec - CloudsCheckedAt < 1.0) return;
 	CloudsCheckedAt = NowSec;
 	FString Why = CloudsWhyNot();
-	// The cloud still there but no longer wearing our material (seen on the estate: "wears None" mid-run):
-	// ours put back on it, the weather map's instance if it has one.
-	if (UVolumetricCloudComponent* Cloud = CloudPtr.Get(); Cloud && SkyMpc && !FParse::Param(FCommandLine::Get(), TEXT("DIEngineCloud")))
-	{
-		UMaterialInterface* Wears = Cast<UMaterialInterface>(ReadObjectProperty(Cloud, TEXT("Material")));
-		const UMaterial* Base = Wears ? Wears->GetMaterial() : nullptr;
-		if (!(Base && Base->GetName().Contains(TEXT("M_DICloud"))))
-		{
-			UMaterialInterface* Own = CloudMid ? static_cast<UMaterialInterface*>(CloudMid.Get()) : DICloudGuard::OurCloud();
-			FObjectPropertyBase* Prop = CastField<FObjectPropertyBase>(Cloud->GetClass()->FindPropertyByName(FName(TEXT("Material"))));
-			if (Own && Prop && DICloudGuard::WhyNot(Own, W).IsEmpty())
-			{
-				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] sky: the cloud lost its material (it wore %s): %s put back"), *GetNameSafe(Wears), *GetNameSafe(Own));
-				Prop->SetObjectPropertyValue_InContainer(Cloud, Own);
-				Cloud->MarkRenderStateDirty();
-				Why = CloudsWhyNot();
-			}
-		}
-	}
+	if (KeepCloudMaterial()) Why = CloudsWhyNot();
 	if (!Why.IsEmpty() && (!CloudPtr.IsValid() || !SkyMpc))
 	{
 		CloudPtr.Reset();

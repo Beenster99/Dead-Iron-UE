@@ -29,6 +29,7 @@ private:
 	void Fail(const FString& Step, const FString& Why);
 	void Quit();
 	bool FindWay();
+	double PastFord(const FVector& At) const;
 	void Watch();
 	int32 Stage = 0;
 	double Age = 0, StageAt = 0;
@@ -36,7 +37,7 @@ private:
 	TWeakObjectPtr<ADITruck> Truck;
 	bool bFlipped = false, bHealed = false, bShotMid = false, bShotWake = false, bPassedRipples = false;
 	float BestBow = 0.f, MostBurn = 0.f;
-	double MaxEnergy = 0.0;
+	double MaxEnergy = 0.0, NextSay = 0.0;
 	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain
 	void Frame(float Dt) { FrameTimes.Add(Dt); }
 };

@@ -1,0 +1,86 @@
+// FLUNG MUD AND THE MUD ON THE TRUCKS (Docs/Mud.md). One per game world, on every machine that draws
+// (not a dedicated server); none of it is sent: each machine flings its own from what it draws.
+//
+// Each frame, after the trucks are drawn:
+//   - every wheel of every truck feeds FMudFling (Sim/Mud/MudFling.h): its hub, spin, the ground's
+//     softness and water at its foot; the fling picks mud up, slings it off, moves it on;
+//   - each truck is an FMudBody (Sim/Mud/MudBody.h): her shape from her part meshes' boxes (her wheels'
+//     room cut out, built again when a part comes off or goes on), her coat, the mud that struck her;
+//   - the coat washes where the wetness system's dirt bands drop (a ford, rain: Docs/Wet.md), and dries;
+//   - each truck's coat goes to her tile of /Game/Mud/RT_MudCoat (2048 square, 16 tiles of 512), only
+//     the cells that changed, and her part meshes get custom primitive data 25-34 telling their
+//     material where they are on her coat (Tools/mud/coat.hlsl):
+//         25-28  MudCoatX   her x (across) as a covector of the part's frame, 0..1 across her coat box
+//         29-32  MudCoatZ   her z (along) likewise
+//         33     MudCoatTile her tile, 1..16 (0: no coat)
+//         34     MudCoatH   her coat box's height, cm (heights come from the wet marks' WetPlane, 10-13,
+//                           which this sets too, so a dry clean truck's parts have it)
+//   - ADIFlungMud draws what is in the air.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Sim/Mud/MudFling.h"
+#include "DIMudSubsystem.generated.h"
+
+class ADIFlungMud;
+class ADITruck;
+class UStaticMeshComponent;
+class UTextureRenderTarget2D;
+
+UCLASS()
+class UDIMudSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDIMudSubsystem* Get(const UObject* WorldContext);
+
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+
+	/** Her coat (nullptr if she has none yet): for the help pictures' checks and the console. */
+	const DeadIronSim::FMudCoat* CoatOf(const ADITruck* Truck) const;
+	/** All the mud off her (a full wash, a new truck). */
+	void CleanTruck(const ADITruck* Truck);
+	const DeadIronSim::FMudFling& Fling() const { return MudFling; }
+
+	static constexpr int32 AtlasSize = 2048;
+	static constexpr int32 TileSize = 512;
+	static constexpr int32 Tiles = (AtlasSize / TileSize) * (AtlasSize / TileSize);
+
+private:
+	struct FTruckMud
+	{
+		TUniquePtr<DeadIronSim::FMudBody> Body;
+		int32 Tile = 0;       // 1..Tiles, 0 none
+		int32 PartsSeen = -1; // visible parts when her shape was built
+		double ShapeClock = 0;
+		bool bHasLast = false;
+		FVector LastOrigin = FVector::ZeroVector;
+		TArray<FVector> LastHubs;
+		TArray<double> LastDirt; // the wet bands as last seen
+		TMap<TWeakObjectPtr<UStaticMeshComponent>, FTransform> Placed;
+		bool bPlaceAll = true;
+	};
+
+	void Begin();
+	void BuildShape(ADITruck* Truck, FTruckMud& M);
+	void FrameOf(ADITruck* Truck, FTruckMud& M, float Dt);
+	void Wash(ADITruck* Truck, FTruckMud& M);
+	void Upload(FTruckMud& M);
+	void PlaceParts(ADITruck* Truck, FTruckMud& M);
+	int32 FreeTile() const;
+
+	UPROPERTY() TObjectPtr<ADIFlungMud> Drawn;
+	UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Atlas;
+
+	DeadIronSim::FMudFling MudFling;
+	TMap<TWeakObjectPtr<ADITruck>, FTruckMud> Trucks;
+	bool bBegun = false;
+	bool bSaidHello = false;
+	double Clock = 0, LogClock = 0;
+	DeadIronSim::FMudFlingStats Logged;
+};
