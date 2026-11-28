@@ -1,0 +1,18 @@
+{
+  "about": "Masses FredDibnah's manifest gets wrong, put right for Chaos. Keys are id prefixes (longest match wins). 'kg' sets the whole model's mass; 'kg_per_m3_of_box' sets it from the model's bounding box (for walls, whose manifest mass counts the stones' overlaps). Each piece keeps its share of the total. Tools/env/convert_housebuilder.py applies these and records the manifest's own figure as mass_manifest_kg.",
+  "overrides": {
+    "animal.bird.crow_":              {"kg": 0.5,   "why": "a carrion crow is about 0.5 kg, manifest has 4.2"},
+    "animal.farm.cow_":               {"kg": 600,   "why": "manifest has 17-23 kg (the hide only); a beef cow is 550-700 kg"},
+    "animal.farm.highland_":          {"kg": 500,   "why": "manifest has 25 kg; a Highland cow is 450-550 kg"},
+    "animal.farm.ewe_":               {"kg": 65,    "why": "manifest has 9-11 kg; a hill ewe is 55-75 kg"},
+    "animal.farm.lamb_":              {"kg": 35,    "why": "manifest has 10 kg; a spring lamb is 25-40 kg"},
+    "boundary.dry_stone.wall_":       {"kg_per_m3_of_box": 1050, "why": "manifest is ~5200 kg/m3 of box; a battered drystone wall fills ~55% of its box at ~1900 kg/m3"},
+    "boundary.dry_stone.end_":        {"kg_per_m3_of_box": 1050, "why": "as the wall lengths"},
+    "boundary.dry_stone.stoop_":      {"kg_per_m3_of_box": 2400, "why": "a solid gritstone gatepost, manifest is ~4500 kg/m3"},
+    "boundary.post.steel_1800":       {"kg": 6.5,   "why": "a 60 mm hollow steel post, manifest counts it solid"},
+    "boundary.post.steel_2400":       {"kg": 8.7,   "why": "as above"},
+    "boundary.post.steel_3000":       {"kg": 10.8,  "why": "as above"},
+    "industrial.process.drums":       {"kg": 825,   "why": "four full 205 l drums on a pallet, manifest has 4186"},
+    "structure.cladding.profiled":    {"kg": 7.5,   "why": "0.7 mm profiled sheet is ~7.5 kg per m2, manifest has 121"}
+  }
+}

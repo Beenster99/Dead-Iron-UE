@@ -1,0 +1,86 @@
+// A player on foot, first person. Moves with Unreal's character movement (the owning client predicts,
+// the host corrects), so walking round the yard in co-op feels local even over the internet.
+//
+// What the others see until there are proper bodies: an overall in the player's colour (a capsule),
+// a head that turns with where they look, and their name over them. The owner sees none of it, only
+// the view from the eyes.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "DICharacter.generated.h"
+
+class UCameraComponent;
+class UInputAction;
+class UInputMappingContext;
+class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
+class UTextRenderComponent;
+struct FInputActionValue;
+
+UCLASS()
+class ADICharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	ADICharacter();
+
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+	virtual void PawnClientRestart() override;
+	virtual void OnRep_PlayerState() override;
+	virtual void PossessedBy(AController* NewController) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	// Walking and running speeds, cm/s.
+	static constexpr float WalkSpeed = 450.f;
+	static constexpr float RunSpeed = 700.f;
+
+private:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UCameraComponent> Eyes;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Head;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UTextRenderComponent> NameTag;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
+
+	// Enhanced Input, made in code so no input assets have to be built in the editor.
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> Mapping;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> MoveAction;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> LookAction;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> JumpAction;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> RunAction;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> CrouchAction;
+	void MakeInput();
+	void AddMapping();
+
+	void Move(const FInputActionValue& Value);
+	void Look(const FInputActionValue& Value);
+	void RunOn(const FInputActionValue& Value);
+	void RunOff(const FInputActionValue& Value);
+	void ToggleCrouch(const FInputActionValue& Value);
+
+	UPROPERTY(ReplicatedUsing = OnRep_Running)
+	bool bRunning = false;
+	UFUNCTION()
+	void OnRep_Running();
+	UFUNCTION(Server, Reliable)
+	void ServerSetRunning(bool bOn);
+	void ApplyRunning();
+
+	// The colour and name from the player state, once it has arrived.
+	void RefreshLook();
+	FString ShownName;
+};

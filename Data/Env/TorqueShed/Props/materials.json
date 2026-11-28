@@ -1,0 +1,2848 @@
+{
+ "about": "The materials the shed props are made of. A Blender prop's material slots are named by these keys (Tools/props/make_props.py); Tools/ue_import_props.py makes one UE material instance per key from its base ('painted', 'metal', 'plastic', 'rubber', 'wood', 'fabric', 'glass', 'emissive', 'paper') with the tint, roughness and metalness here, and the base's scanned maps (Poly Haven CC0, the 'scans' block, fetched by Tools/fetch_props.py) tiled at 'tile' repeats a metre. Colours are linear, taken from Torque Shed's own (equipment_view.gd, workshop.gd) so the shed reads the same. A scan kept in Data/Props/Scans/<id>/ (drawn by a tool, as brushed_metal and painted_metal by Tools/props/make_metal_scans.py) is used from git instead of fetched. Optional per key, for the yard kit's realistic pass (Tools/props/make_yard.py): 'scan' names its own Poly Haven scan instead of the base's; 'true' 1 shows the scan's real colours (x tint) instead of the tint shaded by the scan's light and dark; 'detail' how much of the scan shows (default 0.6); 'macro' a large soft light/dark variation so a big surface doesn't show the scan repeating; 'grime' darkens the bottom 40 cm towards the ground; 'world_uv' 1 lays the scan by world position (the yard's painted marks).",
+ "scans": {
+  "painted": "painted_metal",
+  "metal": "metal_plate_02",
+  "wood": "wood_table_worn",
+  "plywood": "plywood",
+  "leather": "brown_leather",
+  "vinyl": "leather_red_02",
+  "fabric": "hessian_230",
+  "rubber": "rubber_tiles",
+  "concrete": "concrete_floor_worn_001",
+  "brushed": "brushed_metal"
+ },
+ "materials": {
+  "paint_red": {
+   "base": "painted",
+   "tint": [
+    0.62,
+    0.07,
+    0.05
+   ],
+   "rough": 0.42,
+   "metal": 0.15,
+   "tile": 4.0
+  },
+  "paint_blue": {
+   "base": "brushed",
+   "tint": [
+    0.1,
+    0.3,
+    0.65
+   ],
+   "rough": 0.35,
+   "metal": 0.6,
+   "tile": 1.0
+  },
+  "paint_navy": {
+   "base": "painted",
+   "tint": [
+    0.12,
+    0.35,
+    0.62
+   ],
+   "rough": 0.45,
+   "metal": 0.15,
+   "tile": 4.0
+  },
+  "paint_shelf": {
+   "base": "painted",
+   "tint": [
+    0.2,
+    0.32,
+    0.5
+   ],
+   "rough": 0.5,
+   "metal": 0.2,
+   "tile": 4.0
+  },
+  "paint_orange": {
+   "base": "painted",
+   "tint": [
+    0.9,
+    0.45,
+    0.05
+   ],
+   "rough": 0.45,
+   "metal": 0.15,
+   "tile": 4.0
+  },
+  "paint_green": {
+   "base": "painted",
+   "tint": [
+    0.15,
+    0.45,
+    0.25
+   ],
+   "rough": 0.45,
+   "metal": 0.15,
+   "tile": 4.0
+  },
+  "paint_bin_green": {
+   "base": "plastic",
+   "tint": [
+    0.06,
+    0.28,
+    0.1
+   ],
+   "rough": 0.6,
+   "tile": 2.0
+  },
+  "paint_bin_blue": {
+   "base": "plastic",
+   "tint": [
+    0.05,
+    0.16,
+    0.42
+   ],
+   "rough": 0.6,
+   "tile": 2.0
+  },
+  "paint_bin_black": {
+   "base": "plastic",
+   "tint": [
+    0.03,
+    0.03,
+    0.035
+   ],
+   "rough": 0.65,
+   "tile": 2.0
+  },
+  "paint_yellow": {
+   "base": "painted",
+   "tint": [
+    0.85,
+    0.62,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.1,
+   "tile": 4.0
+  },
+  "paint_black": {
+   "base": "painted",
+   "tint": [
+    0.025,
+    0.025,
+    0.028
+   ],
+   "rough": 0.5,
+   "metal": 0.2,
+   "tile": 4.0
+  },
+  "paint_grey": {
+   "base": "painted",
+   "tint": [
+    0.25,
+    0.28,
+    0.3
+   ],
+   "rough": 0.5,
+   "metal": 0.2,
+   "tile": 4.0
+  },
+  "paint_board": {
+   "base": "painted",
+   "tint": [
+    0.62,
+    0.6,
+    0.56
+   ],
+   "rough": 0.55,
+   "metal": 0.2,
+   "tile": 4.0
+  },
+  "paint_cream": {
+   "base": "painted",
+   "tint": [
+    0.8,
+    0.76,
+    0.64
+   ],
+   "rough": 0.5,
+   "metal": 0.05,
+   "tile": 4.0
+  },
+  "paint_white": {
+   "base": "painted",
+   "tint": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "rough": 0.45,
+   "metal": 0.05,
+   "tile": 4.0
+  },
+  "steel": {
+   "base": "metal",
+   "tint": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "rough": 0.38,
+   "metal": 1.0,
+   "tile": 2.0
+  },
+  "steel_dark": {
+   "base": "metal",
+   "tint": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "rough": 0.45,
+   "metal": 1.0,
+   "tile": 2.0
+  },
+  "cast_iron": {
+   "base": "metal",
+   "tint": [
+    0.22,
+    0.22,
+    0.22
+   ],
+   "rough": 0.6,
+   "metal": 0.9,
+   "tile": 3.0
+  },
+  "chrome": {
+   "base": "metal",
+   "tint": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "rough": 0.08,
+   "metal": 1.0,
+   "tile": 4.0
+  },
+  "aluminium": {
+   "base": "metal",
+   "tint": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "rough": 0.3,
+   "metal": 1.0,
+   "tile": 2.0
+  },
+  "brass": {
+   "base": "metal",
+   "tint": [
+    0.78,
+    0.58,
+    0.25
+   ],
+   "rough": 0.3,
+   "metal": 1.0,
+   "tile": 4.0
+  },
+  "rubber": {
+   "base": "rubber",
+   "tint": [
+    0.025,
+    0.025,
+    0.025
+   ],
+   "rough": 0.85,
+   "tile": 6.0
+  },
+  "plastic_black": {
+   "base": "plastic",
+   "tint": [
+    0.02,
+    0.02,
+    0.022
+   ],
+   "rough": 0.45,
+   "tile": 4.0
+  },
+  "plastic_grey": {
+   "base": "plastic",
+   "tint": [
+    0.3,
+    0.31,
+    0.32
+   ],
+   "rough": 0.5,
+   "tile": 4.0
+  },
+  "plastic_white": {
+   "base": "plastic",
+   "tint": [
+    0.78,
+    0.78,
+    0.76
+   ],
+   "rough": 0.4,
+   "tile": 4.0
+  },
+  "plastic_red": {
+   "base": "plastic",
+   "tint": [
+    0.6,
+    0.04,
+    0.03
+   ],
+   "rough": 0.4,
+   "tile": 4.0
+  },
+  "plastic_yellow": {
+   "base": "plastic",
+   "tint": [
+    0.85,
+    0.6,
+    0.03
+   ],
+   "rough": 0.4,
+   "tile": 4.0
+  },
+  "wood_top": {
+   "base": "wood",
+   "tint": [
+    0.55,
+    0.36,
+    0.2
+   ],
+   "rough": 0.55,
+   "tile": 0.8
+  },
+  "plywood": {
+   "base": "plywood",
+   "tint": [
+    0.72,
+    0.58,
+    0.4
+   ],
+   "rough": 0.7,
+   "tile": 0.8
+  },
+  "pegboard": {
+   "base": "plywood",
+   "tint": [
+    0.55,
+    0.42,
+    0.28
+   ],
+   "rough": 0.75,
+   "tile": 0.8
+  },
+  "vinyl_red": {
+   "base": "vinyl",
+   "tint": [
+    0.62,
+    0.06,
+    0.05
+   ],
+   "rough": 0.35,
+   "tile": 3.0
+  },
+  "leather_brown": {
+   "base": "leather",
+   "tint": [
+    0.3,
+    0.13,
+    0.06
+   ],
+   "rough": 0.5,
+   "tile": 2.0
+  },
+  "canvas_green": {
+   "base": "fabric",
+   "tint": [
+    0.13,
+    0.25,
+    0.13
+   ],
+   "rough": 0.85,
+   "tile": 3.0
+  },
+  "glass": {
+   "base": "glass",
+   "tint": [
+    0.85,
+    0.9,
+    0.9
+   ],
+   "rough": 0.03,
+   "opacity": 0.25
+  },
+  "screen": {
+   "base": "emissive",
+   "tint": [
+    0.01,
+    0.012,
+    0.015
+   ],
+   "rough": 0.08,
+   "emissive": 0.0
+  },
+  "tv_frame": {
+   "base": "metal",
+   "tint": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "rough": 0.32,
+   "metal": 1.0,
+   "tile": 2.0
+  },
+  "tv_back": {
+   "base": "plastic",
+   "tint": [
+    0.035,
+    0.035,
+    0.038
+   ],
+   "rough": 0.62,
+   "tile": 4.0
+  },
+  "tv_glass": {
+   "base": "glass",
+   "tint": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "rough": 0.05,
+   "opacity": 0.6
+  },
+  "display_green": {
+   "base": "emissive",
+   "tint": [
+    0.1,
+    0.8,
+    0.4
+   ],
+   "rough": 0.2,
+   "emissive": 3.0
+  },
+  "display_red": {
+   "base": "emissive",
+   "tint": [
+    0.9,
+    0.1,
+    0.05
+   ],
+   "rough": 0.2,
+   "emissive": 3.0
+  },
+  "led_white": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.96,
+    0.9
+   ],
+   "rough": 0.2,
+   "emissive": 8.0
+  },
+  "label_white": {
+   "base": "paper",
+   "tint": [
+    0.85,
+    0.84,
+    0.8
+   ],
+   "rough": 0.6,
+   "tile": 1.0
+  },
+  "label_yellow": {
+   "base": "paper",
+   "tint": [
+    0.9,
+    0.75,
+    0.12
+   ],
+   "rough": 0.6,
+   "tile": 1.0
+  },
+  "paper": {
+   "base": "paper",
+   "tint": [
+    0.92,
+    0.88,
+    0.78
+   ],
+   "rough": 0.8,
+   "tile": 1.0
+  },
+  "cardboard": {
+   "base": "paper",
+   "tint": [
+    0.5,
+    0.36,
+    0.2
+   ],
+   "rough": 0.85,
+   "tile": 1.0
+  },
+  "whiteboard": {
+   "base": "plastic",
+   "tint": [
+    0.9,
+    0.91,
+    0.91
+   ],
+   "rough": 0.12,
+   "tile": 1.0
+  },
+  "foam_black": {
+   "base": "rubber",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "rough": 0.95,
+   "tile": 4.0
+  },
+  "solvent": {
+   "base": "glass",
+   "tint": [
+    0.35,
+    0.3,
+    0.12
+   ],
+   "rough": 0.05,
+   "opacity": 0.7
+  },
+  "lava_glow": {
+   "base": "emissive",
+   "tint": [
+    0.9,
+    0.35,
+    0.05
+   ],
+   "rough": 0.1,
+   "emissive": 2.0
+  },
+  "lava_blob": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.55,
+    0.1
+   ],
+   "rough": 0.3,
+   "emissive": 4.0
+  },
+  "neon_pink": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.1,
+    0.55
+   ],
+   "rough": 0.2,
+   "emissive": 12.0
+  },
+  "rug_white": {
+   "base": "fabric",
+   "tint": [
+    0.75,
+    0.74,
+    0.7
+   ],
+   "rough": 0.95,
+   "tile": 4.0
+  },
+  "rug_black": {
+   "base": "fabric",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "rough": 0.95,
+   "tile": 4.0
+  },
+  "filter_media": {
+   "base": "fabric",
+   "tint": [
+    0.82,
+    0.8,
+    0.72
+   ],
+   "rough": 0.95,
+   "tile": 6.0
+  },
+  "cardboard_dark": {
+   "base": "paper",
+   "tint": [
+    0.22,
+    0.15,
+    0.08
+   ],
+   "rough": 0.9,
+   "tile": 1.0
+  },
+  "parcel_tape": {
+   "base": "plastic",
+   "tint": [
+    0.55,
+    0.4,
+    0.2
+   ],
+   "rough": 0.3,
+   "tile": 4.0
+  },
+  "ink_black": {
+   "base": "paper",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "rough": 0.8,
+   "tile": 1.0
+  },
+  "crate_wood": {
+   "base": "plywood",
+   "tint": [
+    0.7,
+    0.56,
+    0.36
+   ],
+   "rough": 0.8,
+   "tile": 1.2
+  },
+  "crate_wood_dark": {
+   "base": "plywood",
+   "tint": [
+    0.55,
+    0.42,
+    0.26
+   ],
+   "rough": 0.8,
+   "tile": 1.2
+  },
+  "courier_label": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/courier_labels.png",
+   "rows": 8,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.55,
+   "unit_uv": true
+  },
+  "sticky_note": {
+   "base": "paper",
+   "tint": [
+    0.98,
+    0.85,
+    0.2
+   ],
+   "rough": 0.8,
+   "tile": 1.0,
+   "unit_uv": true
+  },
+  "bin_label_general": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/bin_label_general.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.45,
+   "unit_uv": true
+  },
+  "bin_label_plastic": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/bin_label_plastic.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.45,
+   "unit_uv": true
+  },
+  "bin_label_metal": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/bin_label_metal.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.45,
+   "unit_uv": true
+  },
+  "dirt": {
+   "base": "concrete",
+   "tint": [
+    0.33,
+    0.24,
+    0.15
+   ],
+   "rough": 0.95,
+   "tile": 0.5
+  },
+  "dirt_dark": {
+   "base": "concrete",
+   "tint": [
+    0.22,
+    0.16,
+    0.1
+   ],
+   "rough": 0.97,
+   "tile": 0.5
+  },
+  "stone": {
+   "base": "concrete",
+   "tint": [
+    0.45,
+    0.43,
+    0.4
+   ],
+   "rough": 0.85,
+   "tile": 2.0
+  },
+  "drum_blue": {
+   "base": "painted",
+   "tint": [
+    0.08,
+    0.22,
+    0.5
+   ],
+   "rough": 0.5,
+   "metal": 0.3,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.35,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "drum_red": {
+   "base": "painted",
+   "tint": [
+    0.55,
+    0.07,
+    0.05
+   ],
+   "rough": 0.5,
+   "metal": 0.3,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.35,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "drum_green": {
+   "base": "painted",
+   "tint": [
+    0.1,
+    0.3,
+    0.14
+   ],
+   "rough": 0.5,
+   "metal": 0.3,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.35,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "rust": {
+   "base": "metal",
+   "tint": [
+    0.34,
+    0.15,
+    0.06
+   ],
+   "rough": 0.85,
+   "metal": 0.3,
+   "tile": 2.0
+  },
+  "bark": {
+   "base": "wood",
+   "tint": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "rough": 0.95,
+   "tile": 0.5,
+   "scan": "pine_bark",
+   "true": 1.0,
+   "detail": 1.0,
+   "grime": 0.4
+  },
+  "log_end": {
+   "base": "wood",
+   "tint": [
+    0.62,
+    0.46,
+    0.28
+   ],
+   "rough": 0.85,
+   "tile": 1.0
+  },
+  "hay": {
+   "base": "fabric",
+   "tint": [
+    0.72,
+    0.6,
+    0.3
+   ],
+   "rough": 0.95,
+   "tile": 2.0
+  },
+  "twine": {
+   "base": "fabric",
+   "tint": [
+    0.55,
+    0.4,
+    0.2
+   ],
+   "rough": 0.9,
+   "tile": 6.0
+  },
+  "car_paint": {
+   "base": "painted",
+   "tint": [
+    0.22,
+    0.38,
+    0.38
+   ],
+   "rough": 0.65,
+   "metal": 0.25,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "glass_dirty": {
+   "base": "glass",
+   "tint": [
+    0.55,
+    0.55,
+    0.5
+   ],
+   "rough": 0.4,
+   "opacity": 0.55
+  },
+  "lamp_lens": {
+   "base": "glass",
+   "tint": [
+    0.95,
+    0.95,
+    0.9
+   ],
+   "rough": 0.05,
+   "opacity": 0.6
+  },
+  "amber_lens": {
+   "base": "plastic",
+   "tint": [
+    0.9,
+    0.45,
+    0.05
+   ],
+   "rough": 0.2,
+   "tile": 4.0
+  },
+  "red_lens": {
+   "base": "plastic",
+   "tint": [
+    0.55,
+    0.03,
+    0.02
+   ],
+   "rough": 0.2,
+   "tile": 4.0
+  },
+  "bus_red": {
+   "base": "painted",
+   "tint": [
+    0.48,
+    0.06,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.2,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_green": {
+   "base": "painted",
+   "tint": [
+    0.07,
+    0.26,
+    0.12
+   ],
+   "rough": 0.45,
+   "metal": 0.2,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_blue": {
+   "base": "painted",
+   "tint": [
+    0.06,
+    0.14,
+    0.36
+   ],
+   "rough": 0.45,
+   "metal": 0.2,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_cream": {
+   "base": "painted",
+   "tint": [
+    0.8,
+    0.72,
+    0.55
+   ],
+   "rough": 0.45,
+   "metal": 0.1,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_maroon": {
+   "base": "painted",
+   "tint": [
+    0.3,
+    0.05,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.2,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_orange": {
+   "base": "painted",
+   "tint": [
+    0.62,
+    0.2,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.2,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_silver": {
+   "base": "painted",
+   "tint": [
+    0.7,
+    0.7,
+    0.68
+   ],
+   "rough": 0.4,
+   "metal": 0.4,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "bus_roof": {
+   "base": "painted",
+   "tint": [
+    0.5,
+    0.5,
+    0.48
+   ],
+   "rough": 0.7,
+   "metal": 0.2,
+   "tile": 0.33,
+   "scan": "concrete_floor_worn_001",
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "concrete": {
+   "base": "concrete",
+   "tint": [
+    0.62,
+    0.6,
+    0.56
+   ],
+   "rough": 0.85,
+   "tile": 1.0
+  },
+  "concrete_dark": {
+   "base": "concrete",
+   "tint": [
+    0.3,
+    0.29,
+    0.27
+   ],
+   "rough": 0.9,
+   "tile": 1.0
+  },
+  "reflect_red": {
+   "base": "plastic",
+   "tint": [
+    0.75,
+    0.05,
+    0.04
+   ],
+   "rough": 0.25,
+   "tile": 4.0
+  },
+  "reflect_white": {
+   "base": "plastic",
+   "tint": [
+    0.9,
+    0.9,
+    0.88
+   ],
+   "rough": 0.2,
+   "tile": 4.0
+  },
+  "mortar": {
+   "base": "concrete",
+   "tint": [
+    0.6,
+    0.58,
+    0.53
+   ],
+   "rough": 0.95,
+   "tile": 1.0
+  },
+  "brick": {
+   "base": "concrete",
+   "tint": [
+    0.5,
+    0.2,
+    0.12
+   ],
+   "rough": 0.85,
+   "tile": 2.0
+  },
+  "brick_dark": {
+   "base": "concrete",
+   "tint": [
+    0.36,
+    0.14,
+    0.09
+   ],
+   "rough": 0.85,
+   "tile": 2.0
+  },
+  "fence_wood": {
+   "base": "wood",
+   "tint": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "rough": 0.85,
+   "tile": 0.55,
+   "grime": 0.5,
+   "scan": "weathered_brown_planks",
+   "true": 1.0,
+   "detail": 1.0
+  },
+  "galvanised": {
+   "base": "metal",
+   "tint": [
+    0.6,
+    0.62,
+    0.62
+   ],
+   "rough": 0.45,
+   "metal": 1.0,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "cone_orange": {
+   "base": "plastic",
+   "tint": [
+    0.95,
+    0.3,
+    0.03
+   ],
+   "rough": 0.4,
+   "tile": 4.0,
+   "grime": 0.5
+  },
+  "rubber_hump": {
+   "base": "rubber",
+   "tint": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "rough": 0.85,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "cloth_red": {
+   "base": "fabric",
+   "tint": [
+    0.7,
+    0.05,
+    0.04
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "cloth_blue": {
+   "base": "fabric",
+   "tint": [
+    0.06,
+    0.18,
+    0.65
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "cloth_white": {
+   "base": "fabric",
+   "tint": [
+    0.85,
+    0.85,
+    0.82
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "cloth_black": {
+   "base": "fabric",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "cloth_yellow": {
+   "base": "fabric",
+   "tint": [
+    0.9,
+    0.7,
+    0.08
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "cloth_green": {
+   "base": "fabric",
+   "tint": [
+    0.1,
+    0.45,
+    0.18
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "cloth_orange": {
+   "base": "fabric",
+   "tint": [
+    0.9,
+    0.4,
+    0.05
+   ],
+   "rough": 0.85,
+   "tile": 4.0
+  },
+  "vice_steel": {
+   "base": "brushed",
+   "tint": [
+    0.5,
+    0.51,
+    0.52
+   ],
+   "rough": 0.34,
+   "metal": 1.0,
+   "tile": 3.0
+  },
+  "vice_steel_dark": {
+   "base": "plain",
+   "tint": [
+    0.16,
+    0.16,
+    0.17
+   ],
+   "rough": 0.5,
+   "metal": 1.0,
+   "tile": 1.0
+  },
+  "can_red": {
+   "base": "plain",
+   "tint": [
+    0.6,
+    0.04,
+    0.03
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_blue": {
+   "base": "plain",
+   "tint": [
+    0.03,
+    0.12,
+    0.5
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_yellow": {
+   "base": "plain",
+   "tint": [
+    0.85,
+    0.6,
+    0.02
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_green": {
+   "base": "plain",
+   "tint": [
+    0.04,
+    0.32,
+    0.08
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_black": {
+   "base": "plain",
+   "tint": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_white": {
+   "base": "plain",
+   "tint": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_orange": {
+   "base": "plain",
+   "tint": [
+    0.85,
+    0.22,
+    0.02
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_silver": {
+   "base": "plain",
+   "tint": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "rough": 0.3,
+   "metal": 0.6,
+   "tile": 1.0
+  },
+  "can_grey": {
+   "base": "plain",
+   "tint": [
+    0.22,
+    0.23,
+    0.24
+   ],
+   "rough": 0.3,
+   "metal": 0.25,
+   "tile": 1.0
+  },
+  "can_cap": {
+   "base": "plain",
+   "tint": [
+    0.75,
+    0.75,
+    0.75
+   ],
+   "rough": 0.4,
+   "metal": 0.0,
+   "tile": 1.0
+  },
+  "can_label": {
+   "base": "plain",
+   "tint": [
+    0.85,
+    0.84,
+    0.8
+   ],
+   "rough": 0.6,
+   "metal": 0.0,
+   "tile": 1.0
+  },
+  "pump_white": {
+   "base": "plain",
+   "tint": [
+    0.78,
+    0.79,
+    0.8
+   ],
+   "rough": 0.24,
+   "metal": 0.0,
+   "tile": 1.0
+  },
+  "pump_grey": {
+   "base": "plain",
+   "tint": [
+    0.09,
+    0.095,
+    0.1
+   ],
+   "rough": 0.38,
+   "metal": 0.2,
+   "tile": 1.0
+  },
+  "pump_green": {
+   "base": "plain",
+   "tint": [
+    0.02,
+    0.3,
+    0.09
+   ],
+   "rough": 0.28,
+   "metal": 0.0,
+   "tile": 1.0
+  },
+  "pump_steel": {
+   "base": "brushed",
+   "tint": [
+    0.64,
+    0.65,
+    0.66
+   ],
+   "rough": 0.3,
+   "metal": 1.0,
+   "tile": 2.0
+  },
+  "pump_chrome": {
+   "base": "plain",
+   "tint": [
+    0.85,
+    0.85,
+    0.86
+   ],
+   "rough": 0.1,
+   "metal": 1.0,
+   "tile": 1.0
+  },
+  "pump_lcd": {
+   "base": "emissive",
+   "tint": [
+    0.62,
+    0.7,
+    0.6
+   ],
+   "rough": 0.15,
+   "emissive": 0.8
+  },
+  "pump_header": {
+   "base": "emissive",
+   "tint": [
+    0.92,
+    0.94,
+    0.96
+   ],
+   "rough": 0.2,
+   "emissive": 1.6
+  },
+  "yard_ply": {
+   "base": "plywood",
+   "scan": "plywood",
+   "true": 1.0,
+   "tint": [
+    0.95,
+    0.9,
+    0.85
+   ],
+   "rough": 0.72,
+   "tile": 2.0,
+   "detail": 1.0,
+   "macro": 0.15,
+   "grime": 0.8
+  },
+  "yard_batten": {
+   "base": "plywood",
+   "scan": "plywood",
+   "true": 1.0,
+   "tint": [
+    0.55,
+    0.46,
+    0.38
+   ],
+   "rough": 0.8,
+   "tile": 2.0,
+   "detail": 1.0,
+   "macro": 0.1,
+   "grime": 0.8
+  },
+  "yard_tread": {
+   "base": "metal",
+   "scan": "metal_plate",
+   "true": 1.0,
+   "tint": [
+    1.15,
+    1.15,
+    1.15
+   ],
+   "rough": 0.75,
+   "metal": 0.85,
+   "tile": 2.0,
+   "detail": 1.0,
+   "macro": 0.12,
+   "grime": 0.5
+  },
+  "yard_steel_dark": {
+   "base": "metal",
+   "tint": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "rough": 0.5,
+   "metal": 0.9,
+   "tile": 1.0,
+   "detail": 0.6,
+   "macro": 0.1,
+   "grime": 0.7
+  },
+  "yard_dirt": {
+   "base": "concrete",
+   "scan": "dirt",
+   "true": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rough": 0.95,
+   "tile": 0.5,
+   "detail": 1.0,
+   "macro": 0.2
+  },
+  "yard_rut": {
+   "base": "concrete",
+   "scan": "brown_mud_02",
+   "true": 1.0,
+   "tint": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "rough": 0.95,
+   "tile": 0.77,
+   "detail": 1.0,
+   "macro": 0.15
+  },
+  "yard_rubber": {
+   "base": "rubber",
+   "scan": "rubberized_track",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "rough": 0.85,
+   "tile": 0.5,
+   "detail": 0.35,
+   "grime": 0.5
+  },
+  "yard_hay": {
+   "base": "fabric",
+   "scan": "thatch_roof_angled",
+   "tint": [
+    0.75,
+    0.62,
+    0.32
+   ],
+   "rough": 0.95,
+   "tile": 1.85,
+   "detail": 0.85,
+   "macro": 0.15,
+   "grime": 0.4
+  },
+  "yard_concrete": {
+   "base": "concrete",
+   "scan": "concrete_wall_008",
+   "true": 1.0,
+   "tint": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "rough": 0.85,
+   "tile": 0.37,
+   "detail": 1.0,
+   "macro": 0.12,
+   "grime": 0.8
+  },
+  "yard_concrete_dark": {
+   "base": "concrete",
+   "scan": "concrete_wall_008",
+   "true": 1.0,
+   "tint": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "rough": 0.9,
+   "tile": 0.37,
+   "detail": 1.0,
+   "grime": 0.8
+  },
+  "yard_brick": {
+   "base": "concrete",
+   "scan": "red_brick",
+   "true": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rough": 0.88,
+   "tile": 0.714,
+   "detail": 1.0,
+   "macro": 0.1,
+   "grime": 0.8
+  },
+  "yard_rust": {
+   "base": "metal",
+   "scan": "rust_coarse_01",
+   "true": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rough": 0.85,
+   "metal": 0.4,
+   "tile": 0.45,
+   "detail": 1.0
+  },
+  "yard_window": {
+   "base": "painted",
+   "tint": [
+    0.012,
+    0.014,
+    0.016
+   ],
+   "rough": 0.06,
+   "metal": 0.0,
+   "tile": 1.0,
+   "detail": 0.0
+  },
+  "yard_line": {
+   "base": "concrete",
+   "tint": [
+    0.9,
+    0.9,
+    0.88
+   ],
+   "rough": 0.65,
+   "tile": 0.33,
+   "detail": 0.75,
+   "macro": 0.15,
+   "world_uv": 1.0
+  },
+  "yard_paint_grey": {
+   "base": "painted",
+   "scan": "concrete_floor_worn_001",
+   "tint": [
+    0.25,
+    0.28,
+    0.3
+   ],
+   "rough": 0.5,
+   "metal": 0.2,
+   "tile": 0.33,
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.7
+  },
+  "yard_paint_red": {
+   "base": "painted",
+   "scan": "concrete_floor_worn_001",
+   "tint": [
+    0.62,
+    0.07,
+    0.05
+   ],
+   "rough": 0.42,
+   "metal": 0.15,
+   "tile": 0.33,
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.7
+  },
+  "yard_paint_blue": {
+   "base": "painted",
+   "scan": "concrete_floor_worn_001",
+   "tint": [
+    0.1,
+    0.3,
+    0.65
+   ],
+   "rough": 0.4,
+   "metal": 0.3,
+   "tile": 0.33,
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.7
+  },
+  "yard_paint_yellow": {
+   "base": "painted",
+   "scan": "concrete_floor_worn_001",
+   "tint": [
+    0.85,
+    0.62,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.1,
+   "tile": 0.33,
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.7
+  },
+  "yard_paint_black": {
+   "base": "painted",
+   "scan": "concrete_floor_worn_001",
+   "tint": [
+    0.025,
+    0.025,
+    0.028
+   ],
+   "rough": 0.5,
+   "metal": 0.2,
+   "tile": 0.33,
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.7
+  },
+  "yard_paint_white": {
+   "base": "painted",
+   "scan": "concrete_floor_worn_001",
+   "tint": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "rough": 0.45,
+   "metal": 0.05,
+   "tile": 0.33,
+   "detail": 0.25,
+   "macro": 0.12,
+   "grime": 0.5
+  },
+  "lift_grip": {
+   "base": "metal",
+   "scan": "metal_plate",
+   "true": 1.0,
+   "tint": [
+    0.95,
+    0.96,
+    0.98
+   ],
+   "rough": 0.62,
+   "metal": 0.9,
+   "tile": 2.0,
+   "detail": 1.0,
+   "macro": 0.1,
+   "grime": 0.35
+  },
+  "stand_steel": {
+   "base": "brushed",
+   "tint": [
+    0.52,
+    0.53,
+    0.55
+   ],
+   "rough": 0.34,
+   "metal": 1.0,
+   "tile": 1.0,
+   "detail": 0.8,
+   "macro": 0.08,
+   "grime": 0.4
+  },
+  "garage_brick": {
+   "base": "concrete",
+   "scan": "red_brick_03",
+   "true": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rough": 0.88,
+   "tile": 0.5,
+   "detail": 1.0,
+   "macro": 0.1,
+   "grime": 0.8
+  },
+  "garage_clad": {
+   "base": "metal",
+   "scan": "corrugated_iron_02",
+   "true": 1.0,
+   "tint": [
+    0.17,
+    0.19,
+    0.21
+   ],
+   "rough": 0.5,
+   "metal": 0.6,
+   "tile": 0.6,
+   "detail": 1.0,
+   "macro": 0.08
+  },
+  "garage_shutter": {
+   "base": "metal",
+   "scan": "painted_metal_shutter",
+   "true": 1.0,
+   "tint": [
+    0.8,
+    0.82,
+    0.84
+   ],
+   "rough": 0.5,
+   "metal": 0.3,
+   "tile": 0.45,
+   "detail": 1.0
+  },
+  "garage_floor": {
+   "base": "concrete",
+   "scan": "garage_floor",
+   "true": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rough": 0.6,
+   "tile": 0.35,
+   "detail": 1.0,
+   "macro": 0.1
+  },
+  "garage_wall": {
+   "base": "concrete",
+   "scan": "painted_brick",
+   "tint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "rough": 0.85,
+   "tile": 0.5,
+   "detail": 0.7
+  },
+  "ferry_hull": {
+   "base": "painted",
+   "tint": [
+    0.018,
+    0.035,
+    0.075
+   ],
+   "rough": 0.38,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.6
+  },
+  "ferry_antifoul": {
+   "base": "painted",
+   "tint": [
+    0.3,
+    0.045,
+    0.035
+   ],
+   "rough": 0.75,
+   "metal": 0.05,
+   "tile": 2.0,
+   "grime": 0.8
+  },
+  "ferry_white": {
+   "base": "painted",
+   "tint": [
+    0.8,
+    0.8,
+    0.77
+   ],
+   "rough": 0.42,
+   "metal": 0.1,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "ferry_teal": {
+   "base": "painted",
+   "tint": [
+    0.0,
+    0.3,
+    0.33
+   ],
+   "rough": 0.4,
+   "metal": 0.15,
+   "tile": 2.0,
+   "grime": 0.3
+  },
+  "ferry_deck": {
+   "base": "metal",
+   "scan": "metal_plate",
+   "tint": [
+    0.3,
+    0.37,
+    0.32
+   ],
+   "rough": 0.65,
+   "metal": 0.2,
+   "tile": 1.6,
+   "detail": 0.8,
+   "macro": 0.15,
+   "grime": 0.9
+  },
+  "ferry_ramp": {
+   "base": "metal",
+   "scan": "metal_plate",
+   "tint": [
+    0.52,
+    0.53,
+    0.52
+   ],
+   "rough": 0.55,
+   "metal": 0.6,
+   "tile": 1.6,
+   "detail": 0.8,
+   "macro": 0.15,
+   "grime": 0.9
+  },
+  "ferry_green_lens": {
+   "base": "plastic",
+   "tint": [
+    0.02,
+    0.45,
+    0.12
+   ],
+   "rough": 0.2,
+   "tile": 4.0
+  },
+  "ferry_fender": {
+   "base": "rubber",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "rough": 0.9,
+   "tile": 2.0
+  },
+  "slip_concrete": {
+   "base": "concrete",
+   "scan": "concrete_wall_008",
+   "true": 1.0,
+   "tint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "rough": 0.85,
+   "tile": 0.37,
+   "detail": 1.0,
+   "macro": 0.12,
+   "grime": 0.9
+  },
+  "slip_weed": {
+   "base": "concrete",
+   "tint": [
+    0.1,
+    0.14,
+    0.06
+   ],
+   "rough": 0.25,
+   "tile": 1.0,
+   "grime": 1.0
+  },
+  "ferry_sign_blue": {
+   "base": "painted",
+   "tint": [
+    0.02,
+    0.1,
+    0.35
+   ],
+   "rough": 0.4,
+   "metal": 0.1,
+   "tile": 4.0
+  },
+  "lx_board": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_board.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.7,
+   "unit_uv": true
+  },
+  "lx_keep_clear": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_keep_clear.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.4,
+   "unit_uv": true
+  },
+  "lx_contact": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_contact.png",
+   "rows": 16,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.4,
+   "unit_uv": true
+  },
+  "lx_danger": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_danger.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.4,
+   "unit_uv": true
+  },
+  "lx_give_way": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_give_way.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.35,
+   "unit_uv": true
+  },
+  "lx_loco": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_loco.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.4,
+   "unit_uv": true
+  },
+  "lx_user_worked": {
+   "base": "printed",
+   "texture": "Data/Props/Textures/lx_user_worked.png",
+   "rows": 1,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.4,
+   "unit_uv": true
+  },
+  "lx_lens_red": {
+   "base": "plastic",
+   "tint": [
+    0.16,
+    0.008,
+    0.006
+   ],
+   "rough": 0.12,
+   "tile": 4.0
+  },
+  "lx_lens_amber": {
+   "base": "plastic",
+   "tint": [
+    0.2,
+    0.07,
+    0.0
+   ],
+   "rough": 0.12,
+   "tile": 4.0
+  },
+  "lx_lens_green": {
+   "base": "plastic",
+   "tint": [
+    0.008,
+    0.09,
+    0.03
+   ],
+   "rough": 0.12,
+   "tile": 4.0
+  },
+  "lx_lit_red": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.02,
+    0.01
+   ],
+   "rough": 0.15,
+   "emissive": 40.0
+  },
+  "lx_lit_amber": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.33,
+    0.0
+   ],
+   "rough": 0.15,
+   "emissive": 40.0
+  },
+  "lx_lit_green": {
+   "base": "emissive",
+   "tint": [
+    0.05,
+    1.0,
+    0.35
+   ],
+   "rough": 0.15,
+   "emissive": 40.0
+  },
+  "lx_sign_red": {
+   "base": "painted",
+   "tint": [
+    0.6,
+    0.02,
+    0.02
+   ],
+   "rough": 0.35,
+   "metal": 0.05,
+   "tile": 4.0
+  },
+  "lx_sign_white": {
+   "base": "painted",
+   "tint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "rough": 0.35,
+   "metal": 0.05,
+   "tile": 4.0
+  },
+  "lx_reflect_red": {
+   "base": "painted",
+   "tint": [
+    0.62,
+    0.03,
+    0.025
+   ],
+   "rough": 0.32,
+   "metal": 0.05,
+   "tile": 4.0
+  },
+  "lx_reflect_white": {
+   "base": "painted",
+   "tint": [
+    0.84,
+    0.84,
+    0.82
+   ],
+   "rough": 0.32,
+   "metal": 0.05,
+   "tile": 4.0
+  },
+  "lx_picket_white": {
+   "base": "painted",
+   "tint": [
+    0.78,
+    0.78,
+    0.75
+   ],
+   "rough": 0.6,
+   "metal": 0.0,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "lx_palisade_white": {
+   "base": "painted",
+   "tint": [
+    0.8,
+    0.8,
+    0.79
+   ],
+   "rough": 0.45,
+   "metal": 0.2,
+   "tile": 2.0,
+   "grime": 0.4
+  },
+  "lx_case_grey": {
+   "base": "painted",
+   "tint": [
+    0.42,
+    0.44,
+    0.43
+   ],
+   "rough": 0.5,
+   "metal": 0.3,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "train_livery_a": {
+   "base": "painted",
+   "tint": [
+    0.55,
+    0.55,
+    0.55
+   ],
+   "rough": 0.4,
+   "metal": 0.2,
+   "tile": 2.0,
+   "grime": 0.35
+  },
+  "train_livery_b": {
+   "base": "painted",
+   "tint": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "rough": 0.4,
+   "metal": 0.2,
+   "tile": 2.0,
+   "grime": 0.35
+  },
+  "train_roof": {
+   "base": "painted",
+   "tint": [
+    0.12,
+    0.12,
+    0.13
+   ],
+   "rough": 0.6,
+   "metal": 0.3,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_roof_old": {
+   "base": "painted",
+   "tint": [
+    0.08,
+    0.08,
+    0.08
+   ],
+   "rough": 0.7,
+   "metal": 0.2,
+   "tile": 2.0,
+   "grime": 0.8
+  },
+  "train_bogie": {
+   "base": "metal",
+   "tint": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "rough": 0.7,
+   "metal": 0.6,
+   "tile": 2.0,
+   "grime": 0.9
+  },
+  "train_wheel": {
+   "base": "metal",
+   "tint": [
+    0.35,
+    0.33,
+    0.31
+   ],
+   "rough": 0.4,
+   "metal": 1.0,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_spring": {
+   "base": "metal",
+   "tint": [
+    0.15,
+    0.1,
+    0.07
+   ],
+   "rough": 0.7,
+   "metal": 0.8,
+   "tile": 2.0,
+   "grime": 0.8
+  },
+  "train_under": {
+   "base": "painted",
+   "tint": [
+    0.04,
+    0.04,
+    0.04
+   ],
+   "rough": 0.75,
+   "metal": 0.3,
+   "tile": 2.0,
+   "grime": 0.9
+  },
+  "train_grille": {
+   "base": "metal",
+   "tint": [
+    0.06,
+    0.06,
+    0.065
+   ],
+   "rough": 0.55,
+   "metal": 0.8,
+   "tile": 4.0,
+   "grime": 0.6
+  },
+  "train_window": {
+   "base": "plastic",
+   "tint": [
+    0.03,
+    0.036,
+    0.042
+   ],
+   "rough": 0.06,
+   "metal": 0.25
+  },
+  "train_window_lit": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.9,
+    0.7
+   ],
+   "rough": 0.1,
+   "emissive": 1.5
+  },
+  "train_cab_glass": {
+   "base": "plastic",
+   "tint": [
+    0.018,
+    0.022,
+    0.028
+   ],
+   "rough": 0.04,
+   "metal": 0.35
+  },
+  "train_warning": {
+   "base": "painted",
+   "tint": [
+    0.85,
+    0.62,
+    0.02
+   ],
+   "rough": 0.45,
+   "metal": 0.15,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "train_lamp_head": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.96,
+    0.88
+   ],
+   "rough": 0.15,
+   "emissive": 12.0
+  },
+  "train_lamp_tail": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.04,
+    0.02
+   ],
+   "rough": 0.15,
+   "emissive": 8.0
+  },
+  "train_lamp_off": {
+   "base": "plastic",
+   "tint": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "rough": 0.15
+  },
+  "train_lamp_red": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.05,
+    0.02
+   ],
+   "rough": 0.15,
+   "emissive": 10.0
+  },
+  "train_lamp_green": {
+   "base": "emissive",
+   "tint": [
+    0.1,
+    1.0,
+    0.35
+   ],
+   "rough": 0.15,
+   "emissive": 10.0
+  },
+  "train_mast": {
+   "base": "metal",
+   "tint": [
+    0.42,
+    0.43,
+    0.44
+   ],
+   "rough": 0.5,
+   "metal": 1.0,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "train_insulator": {
+   "base": "plastic",
+   "tint": [
+    0.45,
+    0.2,
+    0.08
+   ],
+   "rough": 0.25
+  },
+  "train_wagon_frame": {
+   "base": "painted",
+   "tint": [
+    0.06,
+    0.06,
+    0.06
+   ],
+   "rough": 0.7,
+   "metal": 0.4,
+   "tile": 2.0,
+   "grime": 0.9
+  },
+  "train_container_1": {
+   "base": "painted",
+   "tint": [
+    0.08,
+    0.22,
+    0.38
+   ],
+   "rough": 0.55,
+   "metal": 0.4,
+   "tile": 2.0,
+   "grime": 0.6
+  },
+  "train_container_2": {
+   "base": "painted",
+   "tint": [
+    0.45,
+    0.12,
+    0.06
+   ],
+   "rough": 0.55,
+   "metal": 0.4,
+   "tile": 2.0,
+   "grime": 0.6
+  },
+  "train_hopper": {
+   "base": "painted",
+   "tint": [
+    0.32,
+    0.3,
+    0.28
+   ],
+   "rough": 0.7,
+   "metal": 0.3,
+   "tile": 2.0,
+   "grime": 0.95
+  },
+  "train_tank": {
+   "base": "painted",
+   "tint": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "rough": 0.45,
+   "metal": 0.4,
+   "tile": 2.0,
+   "grime": 0.8
+  },
+  "train_brass": {
+   "base": "metal",
+   "tint": [
+    0.78,
+    0.58,
+    0.25
+   ],
+   "rough": 0.25,
+   "metal": 1.0,
+   "tile": 2.0
+  },
+  "train_buffer_red": {
+   "base": "painted",
+   "tint": [
+    0.5,
+    0.03,
+    0.02
+   ],
+   "rough": 0.45,
+   "metal": 0.15,
+   "tile": 2.0,
+   "grime": 0.6
+  },
+  "train_coal": {
+   "base": "rubber",
+   "tint": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "rough": 0.95,
+   "tile": 6.0
+  },
+  "train_rod": {
+   "base": "metal",
+   "tint": [
+    0.5,
+    0.5,
+    0.52
+   ],
+   "rough": 0.3,
+   "metal": 1.0,
+   "tile": 2.0,
+   "grime": 0.5
+  },
+  "train_liv_0_0_a": {
+   "base": "painted",
+   "tint": [
+    0.55,
+    0.08,
+    0.18
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_0_0_b": {
+   "base": "painted",
+   "tint": [
+    0.85,
+    0.85,
+    0.82
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_0_1_a": {
+   "base": "painted",
+   "tint": [
+    0.05,
+    0.3,
+    0.45
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_0_1_b": {
+   "base": "painted",
+   "tint": [
+    0.9,
+    0.75,
+    0.1
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_0_2_a": {
+   "base": "painted",
+   "tint": [
+    0.35,
+    0.45,
+    0.1
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_0_2_b": {
+   "base": "painted",
+   "tint": [
+    0.85,
+    0.85,
+    0.82
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_1_0_a": {
+   "base": "painted",
+   "tint": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_1_0_b": {
+   "base": "painted",
+   "tint": [
+    0.05,
+    0.2,
+    0.5
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_1_1_a": {
+   "base": "painted",
+   "tint": [
+    0.12,
+    0.12,
+    0.14
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_1_1_b": {
+   "base": "painted",
+   "tint": [
+    0.95,
+    0.45,
+    0.05
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_1_2_a": {
+   "base": "painted",
+   "tint": [
+    0.6,
+    0.65,
+    0.7
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_1_2_b": {
+   "base": "painted",
+   "tint": [
+    0.5,
+    0.05,
+    0.4
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_2_0_a": {
+   "base": "painted",
+   "tint": [
+    0.03,
+    0.07,
+    0.2
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_2_0_b": {
+   "base": "painted",
+   "tint": [
+    0.75,
+    0.6,
+    0.25
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_2_1_a": {
+   "base": "painted",
+   "tint": [
+    0.75,
+    0.75,
+    0.72
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_2_1_b": {
+   "base": "painted",
+   "tint": [
+    0.6,
+    0.04,
+    0.06
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_2_2_a": {
+   "base": "painted",
+   "tint": [
+    0.15,
+    0.17,
+    0.18
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_2_2_b": {
+   "base": "painted",
+   "tint": [
+    0.05,
+    0.5,
+    0.55
+   ],
+   "rough": 0.35,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.45
+  },
+  "train_liv_3_0_a": {
+   "base": "painted",
+   "tint": [
+    0.25,
+    0.27,
+    0.28
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_3_0_b": {
+   "base": "painted",
+   "tint": [
+    0.85,
+    0.55,
+    0.02
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_3_1_a": {
+   "base": "painted",
+   "tint": [
+    0.05,
+    0.25,
+    0.1
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_3_1_b": {
+   "base": "painted",
+   "tint": [
+    0.85,
+    0.85,
+    0.8
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_3_2_a": {
+   "base": "painted",
+   "tint": [
+    0.45,
+    0.12,
+    0.05
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_3_2_b": {
+   "base": "painted",
+   "tint": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_4_0_a": {
+   "base": "painted",
+   "tint": [
+    0.02,
+    0.2,
+    0.08
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_4_0_b": {
+   "base": "painted",
+   "tint": [
+    0.3,
+    0.05,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_4_1_a": {
+   "base": "painted",
+   "tint": [
+    0.25,
+    0.03,
+    0.04
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_4_1_b": {
+   "base": "painted",
+   "tint": [
+    0.55,
+    0.4,
+    0.2
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_4_2_a": {
+   "base": "painted",
+   "tint": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_liv_4_2_b": {
+   "base": "painted",
+   "tint": [
+    0.4,
+    0.1,
+    0.06
+   ],
+   "rough": 0.45,
+   "metal": 0.25,
+   "tile": 2.0,
+   "grime": 0.7
+  },
+  "train_dest": {
+   "base": "emissive",
+   "tint": [
+    1.0,
+    0.55,
+    0.08
+   ],
+   "rough": 0.3,
+   "emissive": 4.0
+  },
+  "train_headcode": {
+   "base": "emissive",
+   "tint": [
+    0.95,
+    0.95,
+    0.9
+   ],
+   "rough": 0.3,
+   "emissive": 1.5
+  }
+ }
+}
