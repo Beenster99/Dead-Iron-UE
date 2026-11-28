@@ -29,6 +29,9 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
 | **Menu** | The menu |
+| **LB + A** | Put down what you carry, where the square shows |
+| **D-pad right** | What you carry put down further off; a tool's setting up |
+| **D-pad left** | What you carry put down nearer; a tool's setting down |
 
 ## In the seat
 

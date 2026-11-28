@@ -11,12 +11,14 @@
 
 class UStaticMeshComponent;
 class UMaterialInterface;
+struct FDIWorkDraw;
 
 namespace DIWorkshopLook
 {
 UMaterialInterface* PaintMaterial();
-// The look of F on the mesh drawn by C (a part of Kind, Part: its surfaces' own colours from the register).
-void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F);
+// The look of F on the mesh drawn by C (a part of Kind, Part: its surfaces' own colours from the register),
+// and over it the work done where it was done (Work: its work map, DIWorkMaps; null if none).
+void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work = nullptr);
 // A starting finish for a part of an old truck: Rust and Grime of her age (0 .. 1).
 FDIPartFinish Starting(FName Part, float Age);
 }
