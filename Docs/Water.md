@@ -177,5 +177,6 @@ On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `W
 on the estate: a Ranger is started 18 m short of the yard's ford and driven through it in first, the
 player watching from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
-`water_ford_wake.png`; "DI TEST PASS water:perf" when 20 s at the ford average 59 fps or better at
-1440p; it ends "WATER TEST: PASS". It rides with the stage-end PC run.
+`water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from
+every frame within 10 m of the ford driving through plus 20 s watching it, in heavy rain, vsync and the
+frame cap off) is 60 fps or better at 1440p: the person's rule is 60 at the least in the worst place; it ends "WATER TEST: PASS". It rides with the stage-end PC run.

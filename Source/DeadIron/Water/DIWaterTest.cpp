@@ -2,6 +2,7 @@
 #include "Water/DIWaterTest.h"
 
 #include "DeadIron.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
@@ -120,6 +121,10 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			const FVector D = To - From;
 			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
 			Truck = Trucks->Spawn(TEXT("ranger"), From + FVector(0, 0, 60), Yaw);
+			// The worst place: heavy rain over the ford, and nothing capping the frame rate.
+			GEngine->Exec(GetWorld(), TEXT("di.Weather heavy 6"));
+			GEngine->Exec(GetWorld(), TEXT("r.VSync 0"));
+			GEngine->Exec(GetWorld(), TEXT("t.MaxFPS 0"));
 			if (!Truck.IsValid()) return Fail(TEXT("water:setup"), TEXT("couldn't spawn a ranger"));
 			UE_LOG(LogDeadIron, Display, TEXT("water test: ford at %s, ranger from %s to %s"), *FordAt.ToString(), *From.ToString(), *To.ToString());
 			Watch();
@@ -170,6 +175,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (Ripples->IsOn()) MaxEnergy = FMath::Max(MaxEnergy, Ripples->LastEnergy());
 		for (const FDIDrawnWheel& W : T->Wheels())
 			BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * 45.0));
+		if (FMath::Abs(Past) < 1000.0) Frame(DeltaSeconds);   // within 10 m of the ford's middle
 		if (!bShotMid && FMath::Abs(Past) < 150.0)
 		{
 			bShotMid = true;
@@ -204,20 +210,29 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		}
 		return;
 	}
-	case 3:   // 20 s watching the ford, ripples running (after 3 s settling)
+	case 3:   // 20 s watching the ford, ripples running, rain falling (after 3 s settling)
 		if (In < 3.0) return;
 		if (In < 23.0)
 		{
-			PerfSum += DeltaSeconds;
-			PerfWorst = FMath::Max<double>(PerfWorst, DeltaSeconds);
-			++PerfFrames;
+			Frame(DeltaSeconds);
 			return;
 		}
 		{
-			const double Fps = PerfFrames / FMath::Max(PerfSum, 1e-6);
-			UE_LOG(LogDeadIron, Display, TEXT("water test: %.1f fps average at the ford, worst frame %.1f ms, ripples %s"), Fps, PerfWorst * 1000.0, Ripples->IsOn() ? TEXT("on") : TEXT("off"));
-			if (Fps < 59.0) return Fail(TEXT("water:perf"), FString::Printf(TEXT("%.1f fps at the ford"), Fps));
-			Pass(FString::Printf(TEXT("water:perf %.1f fps, worst %.1f ms"), Fps, PerfWorst * 1000.0));
+			// The rule is 60 fps at the least, in the worst place: so the 1% low (the slowest 1% of frames,
+			// driving through and watching the ford) is held to 60, not just the average.
+			TArray<float> Sorted = FrameTimes;
+			Sorted.Sort();
+			double Sum = 0;
+			for (float F : Sorted) Sum += F;
+			const int32 N = Sorted.Num();
+			const double Avg = N / FMath::Max(Sum, 1e-6);
+			const double Low1 = N > 0 ? 1.0 / FMath::Max<double>(Sorted[FMath::Clamp(FMath::FloorToInt32(N * 0.99), 0, N - 1)], 1e-6) : 0.0;
+			const double Worst = N > 0 ? Sorted.Last() * 1000.0 : 0.0;
+			UE_LOG(LogDeadIron, Display, TEXT("water test: %d frames at the ford in heavy rain, %.1f fps average, 1%% low %.1f fps, worst frame %.1f ms, ripples %s"),
+				N, Avg, Low1, Worst, Ripples->IsOn() ? TEXT("on") : TEXT("off"));
+			if (N < 300) return Fail(TEXT("water:perf"), FString::Printf(TEXT("only %d frames measured"), N));
+			if (Low1 < 60.0) return Fail(TEXT("water:perf"), FString::Printf(TEXT("1%% low %.1f fps at the ford (want 60), average %.1f"), Low1, Avg));
+			Pass(FString::Printf(TEXT("water:perf 1%% low %.1f fps, average %.1f, worst %.1f ms"), Low1, Avg, Worst));
 			Quit();
 		}
 		return;

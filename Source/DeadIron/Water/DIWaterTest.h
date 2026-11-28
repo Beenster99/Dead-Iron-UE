@@ -37,6 +37,6 @@ private:
 	bool bFlipped = false, bShotMid = false, bShotWake = false, bPassedRipples = false;
 	float BestBow = 0.f;
 	double MaxEnergy = 0.0;
-	double PerfSum = 0, PerfWorst = 0;
-	int32 PerfFrames = 0;
+	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain
+	void Frame(float Dt) { FrameTimes.Add(Dt); }
 };
