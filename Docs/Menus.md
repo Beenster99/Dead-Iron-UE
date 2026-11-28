@@ -107,11 +107,16 @@ adds its own section; until then a loaded game has its date, time and weather ba
 
 ## Command line and checks
 
+**The menu never moves on hover**: hovering only changes colours. The panel and its hint box have fixed sizes
+(`PanelWidth`, the hint 64 px high), so a longer or wrapped hint can't grow it. Keep new widgets to the same rule.
+
+
 - `-DITitleTest=<steps>`: the menus' hands-off check (steps in `UI/DIMenus.h`). It starts at the title even
   though it is a `-DI` switch, never writes the player's settings, keys or games (its games are `DITest_<n>`),
   and leaves the window alone.
 - `Tools/menu_test.ps1 -Editor ...UnrealEditor.exe`: run 1 goes through every Settings page (each row
   stepped on and back), rebinds a key, sets the Gameplay page, opens and shuts help, starts a new game on the
   yard, checks the weather took the date, time, day length and fog, changes the weather from Esc and saves;
+  `still` hovers every row of the title, Settings, Graphics and Key bindings and fails if the panel changes size;
   run 2 loads it, checks the weather came back, returns to the title and deletes it. Ends "MENU TEST: PASS".
 - SimTest `front_test` (CI): the plain rules.
