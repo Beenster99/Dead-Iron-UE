@@ -486,6 +486,13 @@ void ADITruck::ShowHost(float Alpha)
 	Drawing = nullptr;
 }
 
+bool ADITruck::IsWheelMesh(const UPrimitiveComponent* C) const
+{
+	for (const TObjectPtr<UStaticMeshComponent>& W : WheelMeshes)
+		if (C && W.Get() == C) return true;
+	return false;
+}
+
 FTransform ADITruck::DesignFrame() const
 {
 	const DeadIronSim::V3 Com = SimPtr ? SimPtr->Kit().Com : DeadIronSim::V3();
@@ -533,6 +540,10 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		FDIDrawnWheel& D = Drawn[i];
 		D.Foot = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i] - V3(0.0, Radius - TyreFlat - TyreSag, 0.0)));
 		D.Forward = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(0, 0, -1).Rotated(Turn))).GetSafeNormal();
+		D.Hub = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i]));
+		D.Spin = i < Spin.Num() ? Spin[i] : 0.f;
+		D.Radius = float(Radius);
+		D.Width = float(HalfWidth * 2.0);
 		if (State && size_t(i) < State->Wheels.size())
 		{
 			D.Slip = float(State->Wheels[size_t(i)].Slip);
