@@ -1,0 +1,76 @@
+{
+ "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'tint' multiplies the scan's colour (heather's purple-brown on a grass scan, black peat). A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for.",
+ "roles": {
+  "grass": {
+   "id": "Grass004",
+   "tile_m": 2.5,
+   "layer": 0,
+   "ue": {
+    "color": "/Game/Fab/Megascans/Surfaces/Wet_Grass_Ground_sjzkdjba/Wet_Grass_Ground_sjzkdjba_2K_BaseColor",
+    "normal": "/Game/Fab/Megascans/Surfaces/Wet_Grass_Ground_sjzkdjba/Wet_Grass_Ground_sjzkdjba_2K_Normal",
+    "rough": "/Game/Fab/Megascans/Surfaces/Wet_Grass_Ground_sjzkdjba/Wet_Grass_Ground_sjzkdjba_2K_Roughness"
+   }
+  },
+  "moor": {
+   "id": "Grass003",
+   "tile_m": 4.0,
+   "layer": 1,
+   "tint": [
+    0.55,
+    0.42,
+    0.38
+   ]
+  },
+  "peat": {
+   "id": "Ground048",
+   "tile_m": 3.0,
+   "layer": 2,
+   "tint": [
+    0.45,
+    0.38,
+    0.32
+   ]
+  },
+  "forest": {
+   "id": "Ground078",
+   "tile_m": 3.0,
+   "layer": 3
+  },
+  "gravel": {
+   "id": "Gravel040",
+   "tile_m": 1.6,
+   "layer": 4,
+   "ue_find": "Ground_Gravel"
+  },
+  "rock": {
+   "id": "Rock051",
+   "tile_m": 6.0,
+   "layer": 5,
+   "ue": {
+    "color": "/Game/Fab/Megascans/Surfaces/Layered_Rock_vl0fdhdo/Layered_Rock_vl0fdhdo_2K_BaseColor",
+    "normal": "/Game/Fab/Megascans/Surfaces/Layered_Rock_vl0fdhdo/Layered_Rock_vl0fdhdo_2K_Normal",
+    "rough": "/Game/Fab/Megascans/Surfaces/Layered_Rock_vl0fdhdo/Layered_Rock_vl0fdhdo_2K_Roughness"
+   }
+  },
+  "asphalt": {
+   "id": "Asphalt015",
+   "tile_m": 2.5,
+   "layer": 6,
+   "ue": {
+    "color": "/Game/Fab/Megascans/Surfaces/Asphalt_Road_tigkfb3o/Asphalt_Road_tigkfb3o_2K_BaseColor",
+    "normal": "/Game/Fab/Megascans/Surfaces/Asphalt_Road_tigkfb3o/Asphalt_Road_tigkfb3o_2K_Normal",
+    "rough": "/Game/Fab/Megascans/Surfaces/Asphalt_Road_tigkfb3o/Asphalt_Road_tigkfb3o_2K_Roughness"
+   }
+  },
+  "stones": {
+   "id": "Gravel021",
+   "tile_m": 2.0,
+   "layer": 7
+  },
+  "far": {
+   "id": "Grass003",
+   "tile_m": 40.0,
+   "layer": -1
+  }
+ }
+}
