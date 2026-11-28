@@ -139,14 +139,9 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	t.MassOff = Tr.Num("massOff");
 	t.OwnWear = Tr.Num("ownWear");
 	SIMTEST_CHECK(ApplySetup(t, Tr.Get("setup")), (Name + ": its setup is understood").c_str());
-	// Driven with Dead Iron's dig map (Sim/Ground): a fresh one from tick 0, as it was recorded.
+	// Driven with Dead Iron's dig map (CONFIG.dig as it was, the Ground thread's FDigMap defaults), fresh from tick 0.
 	std::unique_ptr<FDigMap> DigMap;
-	if (Tr.Bool("dig"))
-	{
-		FDigConfig DigCfg;
-		DigCfg.Tread = World.Dig.Tread;
-		DigMap = std::make_unique<FDigMap>(DigCfg);
-	}
+	if (Tr.Bool("dig")) DigMap = std::make_unique<FDigMap>();
 
 	// She is made as Dead Iron makes her.
 	const Json& In = *Tr.Get("initial");
@@ -243,6 +238,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	for (size_t i = 0; SameEvents && i < Want.size(); i++) SameEvents = Want[i] == Heard[i];
 	if (!SameEvents) std::printf("       events: Dead Iron %zu, here %zu\n", Want.size(), Heard.size());
 	SIMTEST_CHECK(SameEvents, (P + "the same events at the same ticks").c_str());
+	if (DigMap) SIMTEST_CHECK(DigMap->Size() > 0 && DigMap->OpsIssued > 100, (P + "her wheels pressed ruts into the dig map").c_str());
 	return true;
 }
 } // namespace

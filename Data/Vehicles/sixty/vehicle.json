@@ -1,0 +1,722 @@
+{
+ "kind": "sixty",
+ "name": "Cromarty Sixty",
+ "source": "tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
+ "wheels": [
+  [
+   1.2,
+   0.6977,
+   3.6
+  ],
+  [
+   -1.2,
+   0.6977,
+   3.6
+  ],
+  [
+   1.2,
+   0.7047,
+   -2.9
+  ],
+  [
+   -1.2,
+   0.7047,
+   -2.9
+  ],
+  [
+   1.2,
+   0.7047,
+   -4.1
+  ],
+  [
+   -1.2,
+   0.7047,
+   -4.1
+  ]
+ ],
+ "wheelRadius": 0.5,
+ "wheelWidth": 0.8,
+ "mass": 14000,
+ "triangles": 8404,
+ "zFighting": {
+  "found": 293,
+  "foundArea": 0.10729,
+  "afterFix": 0,
+  "afterFixArea": 0
+ },
+ "parts": [
+  {
+   "id": "fixed",
+   "group": "fixed",
+   "label": "Frame and fixed fittings",
+   "file": "parts/fixed.glb",
+   "triangles": 648,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.735,
+     0.45,
+     -5.08
+    ],
+    "max": [
+     1.735,
+     1.73,
+     4.7
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ]
+  },
+  {
+   "id": "fixtures",
+   "group": "fixtures",
+   "label": "Cab controls, dials and small fittings",
+   "file": "parts/fixtures.glb",
+   "triangles": 692,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.675,
+     0.7009,
+     -5.6948
+    ],
+    "max": [
+     1.7558,
+     4.5011,
+     6.09
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.488,
+      0.489,
+      0.4899
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "axle0",
+   "group": "running",
+   "label": "axle0",
+   "file": "parts/axle0.glb",
+   "triangles": 1020,
+   "pivot": [
+    0,
+    0.5,
+    3.6
+   ],
+   "pivotUE": [
+    360,
+    0,
+    50
+   ],
+   "bounds": {
+    "min": [
+     -0.965,
+     0.2,
+     3.3
+    ],
+    "max": [
+     0.965,
+     0.8,
+     3.9
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0317,
+      0.0344,
+      0.036
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2468,
+      0.2667,
+      0.2831
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "axle1",
+   "group": "running",
+   "label": "axle1",
+   "file": "parts/axle1.glb",
+   "triangles": 796,
+   "pivot": [
+    0,
+    0.5,
+    -2.9
+   ],
+   "pivotUE": [
+    -290,
+    0,
+    50
+   ],
+   "bounds": {
+    "min": [
+     -0.965,
+     0.2,
+     -3.2
+    ],
+    "max": [
+     0.965,
+     0.8,
+     -2.6
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0317,
+      0.0344,
+      0.036
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2386,
+      0.2578,
+      0.2737
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "axle2",
+   "group": "running",
+   "label": "axle2",
+   "file": "parts/axle2.glb",
+   "triangles": 796,
+   "pivot": [
+    0,
+    0.5,
+    -4.1
+   ],
+   "pivotUE": [
+    -410,
+    0,
+    50
+   ],
+   "bounds": {
+    "min": [
+     -0.965,
+     0.2,
+     -4.4
+    ],
+    "max": [
+     0.965,
+     0.8,
+     -3.8
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0317,
+      0.0344,
+      0.036
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2386,
+      0.2578,
+      0.2737
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "spring0",
+   "group": "running",
+   "label": "spring0",
+   "file": "parts/spring0.glb",
+   "triangles": 736,
+   "pivot": [
+    0.9,
+    0.7453,
+    3.6
+   ],
+   "pivotUE": [
+    360,
+    -90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     0.857,
+     0.5916,
+     3.074
+    ],
+    "max": [
+     0.943,
+     0.899,
+     4.126
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring1",
+   "group": "running",
+   "label": "spring1",
+   "file": "parts/spring1.glb",
+   "triangles": 736,
+   "pivot": [
+    -0.9,
+    0.7453,
+    3.6
+   ],
+   "pivotUE": [
+    360,
+    90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     -0.943,
+     0.5916,
+     3.074
+    ],
+    "max": [
+     -0.857,
+     0.899,
+     4.126
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring2",
+   "group": "running",
+   "label": "spring2",
+   "file": "parts/spring2.glb",
+   "triangles": 736,
+   "pivot": [
+    0.9,
+    0.7453,
+    -2.9
+   ],
+   "pivotUE": [
+    -290,
+    -90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     0.857,
+     0.5916,
+     -3.426
+    ],
+    "max": [
+     0.943,
+     0.899,
+     -2.374
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring3",
+   "group": "running",
+   "label": "spring3",
+   "file": "parts/spring3.glb",
+   "triangles": 736,
+   "pivot": [
+    -0.9,
+    0.7453,
+    -2.9
+   ],
+   "pivotUE": [
+    -290,
+    90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     -0.943,
+     0.5916,
+     -3.426
+    ],
+    "max": [
+     -0.857,
+     0.899,
+     -2.374
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring4",
+   "group": "running",
+   "label": "spring4",
+   "file": "parts/spring4.glb",
+   "triangles": 736,
+   "pivot": [
+    0.9,
+    0.7453,
+    -4.1
+   ],
+   "pivotUE": [
+    -410,
+    -90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     0.857,
+     0.5916,
+     -4.626
+    ],
+    "max": [
+     0.943,
+     0.899,
+     -3.574
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0311,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring5",
+   "group": "running",
+   "label": "spring5",
+   "file": "parts/spring5.glb",
+   "triangles": 736,
+   "pivot": [
+    -0.9,
+    0.7453,
+    -4.1
+   ],
+   "pivotUE": [
+    -410,
+    90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     -0.943,
+     0.5916,
+     -4.626
+    ],
+    "max": [
+     -0.857,
+     0.899,
+     -3.574
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0311,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "shell",
+   "group": "shell",
+   "label": "Shell (painted body that stays on)",
+   "file": "parts/shell.glb",
+   "triangles": 36,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.7,
+     1.15,
+     -5
+    ],
+    "max": [
+     1.7,
+     1.85,
+     4.7
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.147,
+      0.1683,
+      0.0844
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ]
+  }
+ ]
+}

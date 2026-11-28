@@ -75,7 +75,7 @@ follows Dead Iron to about 1e-13 m over 45 s (the tolerances allow 1e-4 m for ot
 standing, starting, lane D flat out and braking, circles on grass, the hill in low range, the soft section,
 the humps and split mud with the diff lock, the bog, reversing, the Scout (both diff locks), the Carrier
 (six wheels, turbo), a sick truck (cold, air in the line, weak starter, worn engine: she catches, stalls and
-misfires), and `ruts` (driven with the dig map: skipped until `Sim/Ground` has its `DigMap`).
+misfires), and `ruts` (driven with the dig map, the Ground thread's `FDigMap`, fresh from tick 0).
 
 ```
 cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release

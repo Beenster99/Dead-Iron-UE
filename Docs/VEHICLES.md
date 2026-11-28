@@ -120,6 +120,11 @@ The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and
 UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/vehicles/ue_import_vehicles.py"
 ```
 
+Placing parts on the simulated truck (`ADITruck`, whose frame is UE = (x, z, y) * 100 of Dead Iron's design
+frame, nose along -Y, root at the centre of mass): an imported part sits at (-x, -z, y) * 100 of design, which
+is ADITruck's frame turned 180° about Z. So each part takes yaw 180 and location `ToUnreal(pivot_design - Com)`,
+where `pivot_design = (-px, py, -pz)` from the part's `pivot` in vehicle.json.
+
 Not yet run on the PC: the first run will show whether this UE 5.8 importer lays glTF as (x, z, y), which
 `pivotUE` assumes (the script checks and says). Sounds import as plain WAV (drag in, or an import task).
 

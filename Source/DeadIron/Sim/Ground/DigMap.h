@@ -66,8 +66,8 @@ struct FDigOp
 	}
 };
 
-/** The truck reads and presses it through IDig (Sim/Vehicle/Ground.h), as Dead Iron's stepTruck takes `dig`. */
-class FDigMap final : public IDig
+// What the truck sim reads and presses (Vehicle/Ground.h IDig).
+class FDigMap : public IDig
 {
 public:
 	explicit FDigMap(const FDigConfig& InConfig = FDigConfig());
