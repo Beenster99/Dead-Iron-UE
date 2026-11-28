@@ -1,0 +1,92 @@
+{
+  "_note": "What callers say on the CB (Source/DeadIron/Sim/Radio/CallIn.h, Docs/Director.md \"On the CB\"). Kintyre folk, plain words. trouble: by contract type (Data/Contracts/types.json), what they would know (not the fault: a caller may be wrong about it). setting: what is round her (trees, open). spot: the place she is in (Sim/Director/Sites.h). opening and again: how a call-in and a call back start. callers: who rings in.",
+  "opening": [
+    "Shed, shed, are you receiving?",
+    "Breaker for the yard at Glen Saddell.",
+    "Anybody at the yard, come in.",
+    "Hello the yard, are you there?"
+  ],
+  "again": [
+    "Aye, still here.",
+    "Still here, still stuck.",
+    "Hello again.",
+    "Aye, I'm here."
+  ],
+  "callers": [
+    { "name": "Donald", "from": "from the forestry" },
+    { "name": "Morag", "from": "at the hill farm" },
+    { "name": "Ewan", "from": "the shepherd" },
+    { "name": "Archie", "from": "from the estate office" },
+    { "name": "Kirsty", "from": "the vet" },
+    { "name": "Hamish", "from": "the keeper" },
+    { "name": "Fiona", "from": "the postie" },
+    { "name": "Calum", "from": "the fencer" },
+    { "name": "Ishbel", "from": "at the shieling" },
+    { "name": "Neil", "from": "the drainer" },
+    { "name": "a walker", "from": "" },
+    { "name": "Peter", "from": "the deer stalker" }
+  ],
+  "trouble": {
+    "jumpStart": [
+      "She'll not start. Turns over that slow you'd think she was asleep, then nothing.",
+      "Left the lights on last night and now there's not a click out of her.",
+      "Dead as a doornail. Not even the dash lights.",
+      "She was fine this morning. Now the key does nothing at all."
+    ],
+    "fuelDrop": [
+      "I've run her dry, I'm embarrassed to say. The gauge has been stuck for weeks.",
+      "She coughed and died on me. I think I'm out of diesel.",
+      "Spluttered to a stop on the climb. Gauge says a quarter, but I don't believe it."
+    ],
+    "pullOut": [
+      "I've gone in up to the axles. She's not coming out on her own.",
+      "Pulled over to let a tractor by and the verge just gave way. I'm stuck fast.",
+      "Tried to turn on the soft ground. Big mistake. She's sitting on her belly."
+    ],
+    "towHome": [
+      "She's done. Something went bang and she'll not turn over at all. Can you take her in?",
+      "Engine's seized, I think. She rolls, but that's all she'll do. I need her brought to the yard.",
+      "She's had it for today. Any chance of a tow back to yours?"
+    ],
+    "fixOnSite": [
+      "She cranks away fine but she'll not catch. I've no idea why.",
+      "She was running rough, then stopped. Now she'll not go at all.",
+      "I've tried everything I know. She just won't start. Probably the battery, if you ask me.",
+      "She sat a few days in the wet and now she won't go. Could be anything."
+    ],
+    "rightHer": [
+      "I've had her over. Went too close to the edge and she just rolled. I'm fine, she's not.",
+      "She's on her side below the track. Can't believe it. Need her stood up.",
+      "Took the bend too wide and over she went. She's lying on her side down the bank."
+    ],
+    "deadOnHill": [
+      "She died on me halfway up the brae and I can't get her going. I need her up on the top.",
+      "Stalled on the hill and she'll not restart. She needs pulling up to the flat.",
+      "I've been trying to get her up to the top all morning. She's dead now and sliding back."
+    ],
+    "fordRescue": [
+      "Went at the ford too quick. Water came over the bonnet and she stopped dead in the middle.",
+      "I'm sat in the burn. She drank a lot of water and now she's not going anywhere.",
+      "The ford was deeper than I thought. She's stalled in the water."
+    ]
+  },
+  "setting": {
+    "trees": [
+      "I'm in among the trees here.",
+      "There's plantation all round me.",
+      "It's all spruce trees round about."
+    ],
+    "open": [
+      "It's open ground, nothing much round me.",
+      "I'm out on the open hill.",
+      "There's not a tree in sight."
+    ]
+  },
+  "spot": {
+    "track": ["She's just off the side of the track."],
+    "soft": ["It's soft as anything just off the track here."],
+    "edge": ["She's down the bank below the track."],
+    "slope": ["It's a steep bit of hill, well off the track."],
+    "ford": ["I'm right in the middle of the ford."]
+  }
+}

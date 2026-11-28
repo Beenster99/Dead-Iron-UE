@@ -1,0 +1,394 @@
+// The job director and the CB radio (Source/DeadIron/Sim/Director, Sim/Radio; Docs/Director.md), on the
+// real estate (Data/Maps/Estate): the pool of places, that each is somewhere a truck can get to from the
+// yard and fits its job, the dealing from a seed (the same every time, different between games, kept by a
+// save), chance encounters, and the call-ins' wedges.
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <string>
+
+#include "Chart/PaperMap.h"
+#include "Director/Director.h"
+#include "Director/EstateDirectorGround.h"
+#include "Radio/CallIn.h"
+#include "Vehicle/SimJson.h"
+#include "simtest.h"
+
+using namespace DeadIronDirector;
+
+static std::string ReadText(const char* Path)
+{
+	std::ifstream F(Path, std::ios::binary);
+	std::stringstream S;
+	S << F.rdbuf();
+	return S.str();
+}
+
+int main()
+{
+	SIMTEST_SECTION("The estate and its features load");
+	DeadIronSim::FEstateGround Ground;
+	DeadIronSim::FEstateTrees Trees;
+	std::string Err;
+	const bool bGround = Ground.Load("Data/Maps/Estate", &Err);
+	SIMTEST_CHECK(bGround, ("the estate's ground loads " + Err).c_str());
+	if (!bGround) return SimTest::Finish("director_test");
+	const bool bTrees = Trees.Load("Data/Maps/Estate/Trees", &Err);
+	SIMTEST_CHECK(bTrees, ("the estate's trees load " + Err).c_str());
+	FEstateDirectorGround G(Ground, bTrees ? &Trees : nullptr);
+	Features F;
+	SIMTEST_CHECK(F.Load("Data/Maps/Estate/features.json", "Data/Director/landmarks.json", &Err), ("features.json loads " + Err).c_str());
+	FillHeights(G, F);
+	SIMTEST_CHECK(F.Ways.size() > 100, "the estate has its ways");
+	SIMTEST_NEAR(F.Yard.X, 3060, 1, "the yard is Glen Saddell's");
+	const std::vector<bool> Reach = Reachable(F, 10);
+	int NReach = 0;
+	for (const bool B : Reach) NReach += B;
+	std::printf("       %d of %zu ways reach the yard\n", NReach, F.Ways.size());
+	SIMTEST_CHECK(NReach > int(F.Ways.size()) / 2, "most of the estate's ways join the yard's");
+
+	SIMTEST_SECTION("The director's tuning and the contract types");
+	Director D;
+	SIMTEST_CHECK(D.Load("Data/Director/director.json", &Err), ("director.json loads " + Err).c_str());
+	SIMTEST_CHECK(Err.empty(), ("every spot and source in director.json is known " + Err).c_str());
+	SIMTEST_CHECK(D.Rules().size() >= 8, "it deals the eight ready contract types");
+	{
+		// Every condition is one the fixing knows (Sim/Fix/Faults.cpp's table); every job one recovery does.
+		const std::string Faults = ReadText("Source/DeadIron/Sim/Fix/Faults.cpp");
+		bool bConds = true, bJobs = true, bKinds = true;
+		for (const TypeRule& R : D.Rules())
+		{
+			for (const std::string& C : R.Conditions)
+				if (Faults.find("{\"" + C + "\", {") == std::string::npos)
+				{
+					bConds = false;
+					std::printf("       %s: no condition %s\n", R.Type.c_str(), C.c_str());
+				}
+			if (!R.Job.empty() && R.Job != "bogged" && R.Job != "edge" && R.Job != "hill") bJobs = false;
+			for (const std::string& K : R.Kinds)
+				if (!std::ifstream("Data/Sim/Vehicles/" + K + ".json")) bKinds = false;
+		}
+		SIMTEST_CHECK(bConds, "every condition dealt is one of Sim/Fix's");
+		SIMTEST_CHECK(bJobs, "every recovery job is bogged, edge or hill");
+		SIMTEST_CHECK(bKinds, "every caller's truck is a kind the truck sim drives");
+		// (Data/Contracts/types.json is the contract core's: once it is in, every type must be a row of it.)
+		DeadIronSim::Json Types;
+		if (DeadIronSim::Json::ParseFile("Data/Contracts/types.json", Types))
+		{
+			const std::string Text = ReadText("Data/Contracts/types.json");
+			bool bRows = true;
+			for (const TypeRule& R : D.Rules())
+				if (Text.find("\"" + R.Type + "\"") == std::string::npos)
+				{
+					bRows = false;
+					std::printf("       no row %s in Data/Contracts/types.json\n", R.Type.c_str());
+				}
+			SIMTEST_CHECK(bRows, "every type dealt is a row of Data/Contracts/types.json");
+		}
+		else std::printf("       (Data/Contracts/types.json not in yet: rows not checked)\n");
+	}
+
+	SIMTEST_SECTION("The pool of places");
+	const std::vector<Site> Pool = FindSites(G, F, D.PlaceTuning());
+	int Count[int(Spot::Count)] = {0};
+	for (const Site& S : Pool) Count[int(S.Kind)]++;
+	std::printf("       %zu places: track %d, soft %d, edge %d, slope %d, ford %d\n", Pool.size(), Count[0], Count[1], Count[2], Count[3], Count[4]);
+	SIMTEST_CHECK(Count[int(Spot::Track)] >= 200, "plenty of places just off a track");
+	SIMTEST_CHECK(Count[int(Spot::Soft)] >= 50, "plenty of soft ground beside a track");
+	SIMTEST_CHECK(Count[int(Spot::Edge)] >= 30, "places where the ground falls away below a track");
+	SIMTEST_CHECK(Count[int(Spot::Slope)] >= 10, "steep slopes with a top above them");
+	SIMTEST_CHECK(Count[int(Spot::Ford)] >= 1, "a ford a truck can reach");
+	{
+		const std::vector<Site> Again = FindSites(G, F, D.PlaceTuning());
+		bool bSame = Again.size() == Pool.size();
+		for (size_t I = 0; bSame && I < Pool.size(); ++I) bSame = Again[I].X == Pool[I].X && Again[I].Z == Pool[I].Z && Again[I].Kind == Pool[I].Kind;
+		SIMTEST_CHECK(bSame, "the same ground gives the same pool (every machine agrees)");
+	}
+	{
+		// Each place: on the map, off the yard, clear of the fixed jobs, by a way the yard reaches, standing
+		// on dry ground clear of trunks, and its goal fits its job.
+		bool bMap = true, bYard = true, bAvoid = true, bWay = true, bDry = true, bTrunks = true, bGoal = true;
+		const SiteTuning& T = D.PlaceTuning();
+		for (const Site& S : Pool)
+		{
+			if (std::fabs(S.X) > T.MapHalf - T.Margin || std::fabs(S.Z) > T.MapHalf - T.Margin) bMap = false;
+			if (S.FromYard < T.FromYard) bYard = false;
+			for (const SiteTuning::Avoid& A : T.Avoids)
+				if (DistanceTo(S.X, S.Z, A.X, A.Z) < A.R) bAvoid = false;
+			if (S.Way < 0 || !Reach[size_t(S.Way)]) bWay = false;
+			else
+			{
+				double Near = 1e9;
+				for (const Point& P : F.Ways[size_t(S.Way)].Pts) Near = std::min(Near, DistanceTo(P.X, P.Z, S.X, S.Z));
+				// (Points along a way are up to tens of metres apart: within its longest stretch.)
+				if (Near > 120) bWay = false;
+			}
+			if (S.Kind != Spot::Ford && (Ground.Height(S.X, S.Z) < F.SeaLevel + T.AboveSea || G.Class(S.X, S.Z) == 9 || G.Class(S.X, S.Z) == 11)) bDry = false;
+			if (S.Kind != Spot::Ford && G.TreesWithin(S.X, S.Z, T.Clear) > 0) bTrunks = false;
+			switch (S.Kind)
+			{
+			case Spot::Soft:
+				if (G.Softness(S.X, S.Z) < Ground.DrySoftness(S.GoalX, S.GoalZ)) bGoal = false;
+				break;
+			case Spot::Edge:
+				if (Ground.Height(S.X, S.Z) > Ground.Height(S.GoalX, S.GoalZ) + 0.01) bGoal = false;
+				break;
+			case Spot::Slope:
+				if (Ground.Height(S.GoalX, S.GoalZ) - Ground.Height(S.X, S.Z) < T.TopGain - 0.5) bGoal = false;
+				break;
+			case Spot::Ford:
+				if (DistanceTo(S.X, S.Z, S.GoalX, S.GoalZ) < 10) bGoal = false;
+				break;
+			default: break;
+			}
+		}
+		SIMTEST_CHECK(bMap, "every place is on the map, clear of its edge");
+		SIMTEST_CHECK(bYard, "none is in or by the yard");
+		SIMTEST_CHECK(bAvoid, "none is on the three fixed estate jobs");
+		SIMTEST_CHECK(bWay, "every place is by a way that joins the yard's (a truck can reach it)");
+		SIMTEST_CHECK(bDry, "every place but a ford is on dry ground above the sea");
+		SIMTEST_CHECK(bTrunks, "no tree trunk stands where her truck goes");
+		SIMTEST_CHECK(bGoal, "every goal fits its job (firmer, below the track, up on the top, over the ford)");
+	}
+
+	SIMTEST_SECTION("Dealing from a seed");
+	const Point Yard = F.Yard;
+	const std::vector<Point> AtYard = {{Yard.X, Yard.Z}, {Yard.X + 3, Yard.Z}};
+	D.Begin(42, Pool, Yard);
+	std::vector<Deal> First = D.Step(0, AtYard, 1);
+	SIMTEST_CHECK(First.size() == 3, "the board has its three cards when the game starts");
+	bool bTier = true, bBoard = true, bClear = true;
+	for (const Deal& X : First)
+	{
+		const TypeRule* R = D.Rule(X.Type);
+		if (!R || R->Tier > 1) bTier = false;
+		if (X.From != Source::Board) bBoard = false;
+		if (DistanceTo(D.SiteOf(X)->X, D.SiteOf(X)->Z, Yard.X, Yard.Z) < D.Tuning().PlayerClear) bClear = false;
+	}
+	SIMTEST_CHECK(bTier, "only tier 1 work while only tier 1 is open");
+	SIMTEST_CHECK(bBoard, "the first deals are board cards");
+	SIMTEST_CHECK(bClear, "none is dealt on top of the team");
+	{
+		bool bApart = true;
+		for (size_t I = 0; I < First.size(); ++I)
+			for (size_t J = I + 1; J < First.size(); ++J)
+				if (DistanceTo(D.SiteOf(First[I])->X, D.SiteOf(First[I])->Z, D.SiteOf(First[J])->X, D.SiteOf(First[J])->Z) < D.Tuning().Apart) bApart = false;
+		SIMTEST_CHECK(bApart, "live deals are well apart");
+	}
+	SIMTEST_CHECK(D.Step(10, AtYard, 1).empty(), "nothing more while the board is full and no call is due");
+	std::vector<Deal> Cb = D.Step(D.Tuning().FirstCB + 1, AtYard, 1);
+	SIMTEST_CHECK(Cb.size() == 1 && Cb[0].From == Source::CB, "the first call-in comes a while into the game");
+	{
+		Director D2;
+		D2.Load("Data/Director/director.json");
+		D2.Begin(42, Pool, Yard);
+		std::vector<Deal> Same = D2.Step(0, AtYard, 1);
+		bool bSame = Same.size() == First.size();
+		for (size_t I = 0; bSame && I < Same.size(); ++I) bSame = Same[I].Site == First[I].Site && Same[I].Type == First[I].Type && Same[I].Luck == First[I].Luck && Same[I].Condition == First[I].Condition;
+		SIMTEST_CHECK(bSame, "the same seed deals the same work");
+		std::set<int> Seen;
+		for (uint32_t Seed = 1; Seed <= 10; ++Seed)
+		{
+			D2.Begin(Seed * 7919, Pool, Yard);
+			for (const Deal& X : D2.Step(0, AtYard, 1)) Seen.insert(X.Site);
+		}
+		std::printf("       ten games' boards used %zu different places\n", Seen.size());
+		SIMTEST_CHECK(Seen.size() >= 20, "different games put the work in different places");
+	}
+	{
+		// A whole game day: the board refills after cards go, the CB keeps calling, every type turns up.
+		Director D3;
+		D3.Load("Data/Director/director.json");
+		D3.Begin(1234, Pool, Yard);
+		std::set<std::string> Types;
+		bool bFar = true, bRule = true;
+		int Calls = 0;
+		for (double Now = 0; Now < 5 * 86400; Now += 30)
+		{
+			for (const Deal& X : D3.Step(Now, AtYard, 2))
+			{
+				Types.insert(X.Type);
+				if (X.From == Source::CB) Calls++;
+				const TypeRule* R = D3.Rule(X.Type);
+				if (!R || !R->From[int(X.From)]) bRule = false;
+				if (R && D3.SiteOf(X)->FromYard > D3.Tuning().TierFar[R->Tier - 1]) bFar = false;
+			}
+			// (Each contract is over two game hours after it's dealt.)
+			for (const Deal& X : D3.All())
+				if (!X.bEnded && Now - X.Dealt > 7200) D3.Ended(X.N, Now);
+		}
+		std::printf("       five game days: %zu types, %d call-ins\n", Types.size(), Calls);
+		SIMTEST_CHECK(Types.size() >= 7, "over a few days every kind of job turns up");
+		SIMTEST_CHECK(Calls >= 20, "the CB keeps calling");
+		SIMTEST_CHECK(bRule, "each comes only by the ways its type may arrive");
+		SIMTEST_CHECK(bFar, "no tier reaches farther than it may");
+		for (const Source S : {Source::Board, Source::CB})
+			SIMTEST_CHECK(D3.Live(S) <= D3.Tuning().Open[int(S)], "never more live than its source may have");
+
+		SIMTEST_SECTION("A save keeps the director");
+		const std::string Saved = D3.Save();
+		Director D4;
+		D4.Load("Data/Director/director.json");
+		D4.Begin(1234, Pool, Yard);
+		SIMTEST_CHECK(D4.Restore(Saved), "the save reads back");
+		SIMTEST_CHECK(D4.Save() == Saved, "and holds everything it did");
+		const double Now = 5 * 86400 + 100;
+		std::vector<Deal> A = D3.Step(Now, AtYard, 2), B = D4.Step(Now, AtYard, 2);
+		bool bSame = A.size() == B.size();
+		for (size_t I = 0; bSame && I < A.size(); ++I) bSame = A[I].Site == B[I].Site && A[I].N == B[I].N;
+		SIMTEST_CHECK(bSame, "a loaded game deals on as the saved one would have");
+		Director D5;
+		D5.Load("Data/Director/director.json");
+		D5.Begin(99, Pool, Yard);
+		SIMTEST_CHECK(!D5.Restore(Saved), "a save from another game's seed is refused");
+	}
+
+	SIMTEST_SECTION("Chance encounters");
+	{
+		Director C;
+		C.Load("Data/Director/director.json");
+		C.Begin(77, Pool, Yard);
+		// Someone out on the estate, by a place, driving about.
+		const Site& Out = Pool[Pool.size() / 3];
+		std::vector<Point> Them = {{Out.X, Out.Z}};
+		std::vector<Deal> Got;
+		for (double Now = 0; Now < 4000 && Got.empty(); Now += 30)
+			for (const Deal& X : C.Step(Now, Them, 1))
+				if (X.From == Source::Chance) Got.push_back(X);
+		SIMTEST_CHECK(!Got.empty(), "something is dealt on the way for someone out on the estate");
+		if (!Got.empty())
+		{
+			const Site* S = C.SiteOf(Got[0]);
+			const double Dd = DistanceTo(S->X, S->Z, Out.X, Out.Z);
+			SIMTEST_CHECK(Dd >= C.Tuning().ChanceNear[0] && Dd <= C.Tuning().ChanceNear[1], "out ahead of them, not under their nose");
+			SIMTEST_CHECK(C.ComeUpon(Them).empty(), "not posted until someone comes upon it");
+			std::vector<Point> There = {{S->X + 30, S->Z}};
+			const std::vector<int> Up = C.ComeUpon(There);
+			SIMTEST_CHECK(Up.size() == 1 && Up[0] == Got[0].N, "come upon when someone gets near");
+			std::vector<Point> Far = {{S->X + 3000, S->Z}};
+			SIMTEST_CHECK(C.Stale(Got[0].Dealt + 60, Far).empty(), "it waits a while for someone to come by");
+			const std::vector<int> Gone = C.Stale(Got[0].Dealt + C.Tuning().ChanceLife + 1, Far);
+			SIMTEST_CHECK(std::find(Gone.begin(), Gone.end(), Got[0].N) != Gone.end(), "and goes if nobody does");
+			C.Posted(Got[0].N, 17);
+			SIMTEST_CHECK(C.FindByContract(17) && C.FindByContract(17)->N == Got[0].N, "once posted it is found by its contract");
+			SIMTEST_CHECK(C.Stale(Got[0].Dealt + C.Tuning().ChanceLife + 1, Far).empty() || C.Stale(Got[0].Dealt + C.Tuning().ChanceLife + 1, Far)[0] != Got[0].N,
+				"a posted one stays until its contract ends");
+		}
+	}
+
+	SIMTEST_SECTION("Call-ins on the CB");
+	DeadIronRadio::Radio R;
+	SIMTEST_CHECK(R.Load("Data/Radio/radio.json", "Data/Radio/lines.json", &Err), ("the radio's lines load " + Err).c_str());
+	{
+		bool bLines = true;
+		for (const TypeRule& T : D.Rules())
+			if (!R.Said().Trouble.count(T.Type) || R.Said().Trouble.at(T.Type).empty())
+			{
+				bLines = false;
+				std::printf("       no trouble lines for %s\n", T.Type.c_str());
+			}
+		SIMTEST_CHECK(bLines, "callers have words for every type the director deals");
+	}
+	SIMTEST_CHECK(DeadIronRadio::Compass(0) == "north" && DeadIronRadio::Compass(130) == "south-east" && DeadIronRadio::Compass(350) == "north", "bearings as people say them");
+	SIMTEST_CHECK(DeadIronRadio::Roughly(500) == "maybe 500 yards" && DeadIronRadio::Roughly(2400) == "a mile and a half" && DeadIronRadio::Roughly(3300) == "about two mile",
+		"distances as people say them");
+	{
+		const double YardY = Ground.Height(Yard.X, Yard.Z);
+		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true;
+		int N = 0;
+		for (size_t I = 0; I < Pool.size(); I += 7, ++N)
+		{
+			const Site& S = Pool[I];
+			Deal X;
+			X.N = N + 1;
+			X.Type = D.Rules()[size_t(N) % D.Rules().size()].Type;
+			X.Site = S.Id;
+			X.Luck = Mix(5, uint32_t(N));
+			const DeadIronRadio::Call C0 = R.First(X, S, F, Yard, YardY);
+			if (!DeadIronRadio::InWedge(C0.W, S.X, S.Z)) bHolds = false;
+			if (C0.Text.find(" of your yard") == std::string::npos || C0.Caller.empty()) bWords = false;
+			if (R.First(X, S, F, Yard, YardY).Text != C0.Text) bSame = false;
+			double Last = DeadIronRadio::Area(C0.W);
+			for (int K = 1; K <= R.Tune().MostCallBacks; ++K)
+			{
+				const DeadIronRadio::Call Ck = R.Back(X, S, F, Yard, K);
+				if (!DeadIronRadio::InWedge(Ck.W, S.X, S.Z)) bHolds = false;
+				const double A = DeadIronRadio::Area(Ck.W);
+				if (A >= Last) bNarrows = false;
+				Last = A;
+				if (Ck.Text.empty()) bWords = false;
+			}
+			// Two bearings from two cabs a kilometre apart: she is where they cross.
+			const Point Cab1 = {S.X + 1500, S.Z + 400}, Cab2 = {S.X - 600, S.Z + 1400};
+			const DeadIronRadio::Call B1 = R.Bearing(X, S, Cab1, 0), B2 = R.Bearing(X, S, Cab2, 1);
+			if (!DeadIronRadio::InWedge(B1.W, S.X, S.Z) || !DeadIronRadio::InWedge(B2.W, S.X, S.Z)) bBearing = false;
+			// (Their crossing is much smaller than the call-in's wedge.)
+			int In = 0, InBoth = 0;
+			for (double Gx = -800; Gx <= 800; Gx += 20)
+				for (double Gz = -800; Gz <= 800; Gz += 20)
+				{
+					if (DeadIronRadio::InWedge(C0.W, S.X + Gx, S.Z + Gz)) ++In;
+					if (DeadIronRadio::InWedge(B1.W, S.X + Gx, S.Z + Gz) && DeadIronRadio::InWedge(B2.W, S.X + Gx, S.Z + Gz)) ++InBoth;
+				}
+			if (S.FromYard > 2000 && InBoth >= In)
+			{
+				bCross = false;
+				std::printf("       cross %d >= wedge %d at %.0f m (%.0f..%.0f deg, %.0f..%.0f m)\n", InBoth, In, S.FromYard, C0.W.BearingMin, C0.W.BearingMax, C0.W.DistMin, C0.W.DistMax);
+			}
+		}
+		std::printf("       %d call-ins tried\n", N);
+		SIMTEST_CHECK(bHolds, "every wedge holds her (the caller is a little off, but never off the map's pencil)");
+		SIMTEST_CHECK(bNarrows, "each call back narrows it");
+		SIMTEST_CHECK(bBearing, "a cab's bearing points at her");
+		SIMTEST_CHECK(bCross, "two cabs' bearings cross in less than the call-in's wedge");
+		SIMTEST_CHECK(bWords, "every call says who, what and roughly where");
+		SIMTEST_CHECK(bSame, "the same deal says the same thing (every machine hears alike)");
+		SIMTEST_CHECK(R.PayAfter(200, 0) == 200 && R.PayAfter(200, 2) == 160, "each call back costs a little of the pay");
+		// One for the log, to read.
+		Deal X;
+		X.Type = "fixOnSite";
+		X.Site = Pool[40].Id;
+		X.Luck = 9;
+		std::printf("       e.g. \"%s\"\n", R.First(X, Pool[40], F, Yard, YardY).Text.c_str());
+		std::printf("       then \"%s\"\n", R.Back(X, Pool[40], F, Yard, 1).Text.c_str());
+		std::printf("       then \"%s\"\n", R.Back(X, Pool[40], F, Yard, 2).Text.c_str());
+	}
+
+	SIMTEST_SECTION("The paper map");
+	{
+		DeadIronChart::PrintTuning PT;
+		DeadIronSim::Json RJ;
+		if (DeadIronSim::Json::ParseFile("Data/Radio/radio.json", RJ) && RJ.Get("map")) PT.Read(*RJ.Get("map"));
+		DeadIronChart::Sheet Sh;
+		const auto T0 = std::chrono::steady_clock::now();
+		DeadIronChart::Print(G, F, -5000, -5000, 10000, PT, Sh);
+		const double Ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count();
+		std::printf("       printed %d px square in %.0f ms\n", Sh.Pixels, Ms);
+		SIMTEST_CHECK(Sh.Pixels == PT.Pixels && Sh.Rgba.size() == size_t(Sh.Pixels) * Sh.Pixels * 4, "the sheet is printed whole");
+		auto Px = [&Sh](double X, double Z) {
+			double U, V;
+			Sh.ToSheet(X, Z, U, V);
+			return Sh.At(std::clamp(int(U * Sh.Pixels), 0, Sh.Pixels - 1), std::clamp(int(V * Sh.Pixels), 0, Sh.Pixels - 1));
+		};
+		const uint8_t* Sea = Px(4900, 4300);
+		SIMTEST_CHECK(Sea[2] > Sea[0] + 20, "the sea in the south-east is blue");
+		const DeadIronDirector::Line& W = F.Ways[size_t(Pool[0].Way)];
+		const uint8_t* On = Px(W.Pts[W.Pts.size() / 2].X, W.Pts[W.Pts.size() / 2].Z);
+		SIMTEST_CHECK(On[0] < 120 || (On[0] > 150 && On[1] < 100), "a way is inked on it");
+		const uint8_t* Yd = Px(Yard.X + 60, Yard.Z + 60);
+		SIMTEST_CHECK(!(Yd[2] > Yd[0] + 20), "the yard is on dry land");
+		SIMTEST_CHECK(Ms < 5000, "it prints in a few seconds at most (once a game, on every machine)");
+		// (A copy to look at: build/simtest/paper_map.ppm.)
+		if (FILE* Out = std::fopen("build/simtest/paper_map.ppm", "wb"))
+		{
+			std::fprintf(Out, "P6 %d %d 255\n", Sh.Pixels, Sh.Pixels);
+			for (size_t I = 0; I < Sh.Rgba.size(); I += 4) std::fwrite(&Sh.Rgba[I], 1, 3, Out);
+			std::fclose(Out);
+		}
+	}
+	return SimTest::Finish("director_test");
+}
