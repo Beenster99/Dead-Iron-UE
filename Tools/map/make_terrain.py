@@ -356,7 +356,10 @@ def water_meshes(meta, H, K, feats):
         lpos.append(pos[used]); lidx.append(remap[idx] + base)
         wet[j0:j1, i0:i1] |= cells
     if lpos:
-        out.append(("Water_Lochs", _flat_prim("Loch", np.concatenate(lpos), np.concatenate(lidx), 0.1)))
+        lp = _flat_prim("Loch", np.concatenate(lpos), np.concatenate(lidx), 0.1)
+        # Class 3 in TEXCOORD_2.y: a loch rises with the mean of the burns' and river's spate.
+        lp["attributes"]["TEXCOORD_2"] = np.tile(np.array([[0.0, 3.0]]), (len(lp["attributes"]["POSITION"]), 1))
+        out.append(("Water_Lochs", lp))
     # -- the burns: ribbons on their water line, biggest first; each stops in the water before it --
     Q = 4
     pieces = {}
@@ -404,6 +407,8 @@ def water_meshes(meta, H, K, feats):
             along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
             pos, uv, uv1, uv2, tris = ford_water.ribbon_run(rows, along, half, speed[run], depths, dense[run],
                                                             lambda x, z: survey_at(meta, H, x, z))
+            # The water's class for its spate lift in TEXCOORD_2.y: 1 a burn, 2 the river (water_material.py).
+            uv2[:, 1] = 2.0 if s["kind"] == "river" else 1.0
             # Wound to face up (+y): the cross of two edges in x-z.
             p0, p1, p2 = pos[tris[:, 0]], pos[tris[:, 1]], pos[tris[:, 2]]
             up = (p1[:, 2] - p0[:, 2]) * (p2[:, 0] - p0[:, 0]) - (p1[:, 0] - p0[:, 0]) * (p2[:, 2] - p0[:, 2])

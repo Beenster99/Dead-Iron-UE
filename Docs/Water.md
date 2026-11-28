@@ -111,7 +111,8 @@ The burns' ribbons are baked by `Tools/map/make_terrain.py` through `Tools/water
 surface and nothing new can z-fight; vertices within 4 cm of the ground are sunk 5 cm under it; the
 check that no water triangle lies in the ground's plane still passes, 286,416 triangles). Every ribbon
 vertex also carries TEXCOORD_1 = (the burn's current there as designed, m/s; the water's depth, m) and
-TEXCOORD_2.x = 1 on a ford's dense stretch (0 at its end rows, so it meets the plain ribbon edge to edge).
+TEXCOORD_2.x = 1 on a ford's dense stretch (0 at its end rows, so it meets the plain ribbon edge to edge),
+and TEXCOORD_2.y its class for the spate (1 a burn, 2 the river; the lochs' mesh 3).
 
 ### The water's look: M_EstateWater
 
@@ -123,7 +124,11 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
 - foam on fast shallow water, along the banks, more in spate, and wherever the ripples churn it;
 - rain rings (`MPC_Weather` Rain) everywhere on the water;
 - the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
-  height lifts the surface (scaled down in the last 12 cm of depth); the spate's lift as before;
+  height lifts the surface (scaled down in the last 12 cm of depth);
+- the spate lifts each water by its own class (TEXCOORD_2.y, baked by `make_terrain.py`: 1 a burn, 2 the
+  river, 3 a loch, 0 the sea), from `MPC_Ground` Spate (the burns' and river's rise, written each frame by
+  the wetness thread's `UDIWetSubsystem`, Docs/Wet.md); a loch takes the mean of the two. Built before
+  MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which;
 - peat brown: the burns' absorption (1.6, 2.2, 3.2 per m) and scattering make shallow water amber over
   the gravel and deep pools near black, from the real depth behind the surface.
 
