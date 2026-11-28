@@ -19,6 +19,9 @@
     {"id": "light-shed", "map": "Yard", "check": true, "subject": "at:", "commands": ["di.Weather dry", "di.Clock 13"], "from": [0, 800, 170], "look": [-500, 1800, 60], "fov": 75, "wait": 12, "light": {"mean_min": 0.12, "mean_max": 0.68, "clip_max": 0.15}},
     {"id": "light-yard", "map": "Yard", "check": true, "subject": "view", "commands": ["di.Weather dry", "di.Clock 13"], "wait": 10, "light": {"mean_min": 0.04, "mean_max": 0.68, "clip_max": 0.10}},
     {"id": "tool-multimeter", "map": "Yard", "check": true, "subject": "view", "commands": ["DI.Give multimeter"], "wait": 3, "tint": {"name": "the meter's yellow holster", "box": [0.5, 0.6, 0.9, 1.0], "hue": [35, 70], "sat_min": 0.35, "share_min": 0.06}},
-    {"id": "tool-screwdriver", "map": "Yard", "check": true, "subject": "view", "commands": ["DI.Give screwdriver"], "wait": 3, "tint": {"name": "the screwdriver's red handle", "box": [0.45, 0.55, 0.95, 1.0], "hue": [340, 20], "sat_min": 0.35, "share_min": 0.02}}
+    {"id": "tool-screwdriver", "map": "Yard", "check": true, "subject": "view", "commands": ["DI.Give screwdriver"], "wait": 3, "tint": {"name": "the screwdriver's red handle", "box": [0.45, 0.55, 0.95, 1.0], "hue": [340, 20], "sat_min": 0.35, "share_min": 0.02}},
+    {"id": "rooms-doors", "map": "Yard", "subject": "at:", "commands": ["di.Weather dry", "di.Clock 13"], "from": [-620, 1250, 170], "look": [-620, 1880, 150], "fov": 75, "wait": 8},
+    {"id": "room-blast", "map": "Yard", "check": true, "subject": "at:", "commands": ["di.Weather dry", "di.Clock 13"], "from": [-1120, 1935, 190], "look": [-780, 2250, 170], "fov": 80, "wait": 10, "light": {"mean_min": 0.10, "mean_max": 0.68, "clip_max": 0.15}},
+    {"id": "room-paint", "map": "Yard", "check": true, "subject": "at:", "commands": ["di.Weather dry", "di.Clock 13"], "from": [-275, 1935, 190], "look": [0, 2250, 170], "fov": 80, "wait": 10, "light": {"mean_min": 0.12, "mean_max": 0.72, "clip_max": 0.18}}
   ]
 }

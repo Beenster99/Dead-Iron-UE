@@ -31,6 +31,9 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, PartFinish);
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
+	DOREPLIFETIME(ADILoosePart, HangRoom);
+	DOREPLIFETIME(ADILoosePart, HangHook);
+	DOREPLIFETIME(ADILoosePart, HangTurn);
 }
 
 void ADILoosePart::BeginPlay()
@@ -92,6 +95,7 @@ void ADILoosePart::HostHold(APawn* Who)
 {
 	if (!HasAuthority() || !Who) return;
 	OnHook = nullptr;
+	HangRoom = HangHook = -1;
 	HeldBy = Who;
 	SetLying(false);
 	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
@@ -105,6 +109,7 @@ void ADILoosePart::HostDrop()
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
+	HangRoom = HangHook = -1;
 	SetLying(true);
 }
 
@@ -114,6 +119,7 @@ void ADILoosePart::HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal)
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = Crane;
+	HangRoom = HangHook = -1;
 	SetLying(false);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	// Hung by its eye, as it sat: the eye at the hook.
@@ -122,9 +128,26 @@ void ADILoosePart::HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal)
 	AddActorWorldOffset(Crane->HookPoint()->GetComponentLocation() - EyeWorld);
 }
 
+void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransform& Where)
+{
+	if (!HasAuthority()) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	OnHook = nullptr;
+	HangRoom = int8(Room);
+	HangHook = int8(InHook);
+	HangTurn = uint8(Turn % 8);
+	SetLying(false);
+	// Still on its hook, but solid: you walk round it, it stops the jet's trace.
+	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SetActorTransform(Where, false, nullptr, ETeleportType::TeleportPhysics);
+	ForceNetUpdate();
+}
+
 void ADILoosePart::OnRep_Held()
 {
-	SetLying(!HeldBy && !OnHook);
+	SetLying(!HeldBy && !OnHook && !IsHung());
+	if (IsHung() && Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
 bool ADILoosePart::HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText)

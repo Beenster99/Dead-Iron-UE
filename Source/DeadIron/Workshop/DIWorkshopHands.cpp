@@ -21,6 +21,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "Rooms/DIRoomsSubsystem.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Workshop/Finish.h"
 #include "Sound/SoundBase.h"
@@ -130,6 +131,7 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(UDIWorkshopHands, Held);
 	DOREPLIFETIME(UDIWorkshopHands, Crane);
 	DOREPLIFETIME(UDIWorkshopHands, Firing);
+	DOREPLIFETIME(UDIWorkshopHands, JetColour);
 }
 
 APawn* UDIWorkshopHands::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -348,6 +350,10 @@ void UDIWorkshopHands::Local(float Dt)
 		UseCrane(bUse, bE, Wheel);
 		return;
 	}
+	// The mouse wheel at a part hung in the blast or paint room, with anything in hand: turn it on its hook.
+	if (Wheel != 0.f)
+		if (ADILoosePart* L = Aim.Loose.Get())
+			if (L->IsHung()) ServerTurnHung(L, Wheel > 0.f ? 1 : -1);
 	switch (InHand)
 	{
 	case EDIWorkTool::Hands: UseHands(bUse, bE); break;
@@ -364,6 +370,7 @@ void UDIWorkshopHands::Local(float Dt)
 void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 {
 	UDITeardownComponent* T = Aim.Truck.Get();
+	if (Held && UseHooks(bUse)) return;
 	if (Held)
 	{
 		// Carrying: offered up to its place on a truck near enough, or put down.
@@ -392,6 +399,11 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 	{
 		if (L->Hook())
 			Prompt = FString::Printf(TEXT("The %s, on the crane's hook"), *L->Label());
+		else if (L->IsHung())
+		{
+			Prompt = FString::Printf(TEXT("Left mouse: take the %s off its hook   Mouse wheel: turn it"), *L->Label());
+			if (bUse) ServerPickUp(L);
+		}
 		else if (L->Holder())
 			Prompt = FString::Printf(TEXT("The %s: someone has it"), *L->Label());
 		else if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
@@ -687,7 +699,14 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 			Lines.Add(T || L ? TEXT("Nothing on that takes paint") : TEXT("Point it at a part"));
 		else
 		{
-			const std::string Why = DeadIronWorkshop::Check(Now->ToSim(), Want);
+			std::string Why = DeadIronWorkshop::Check(Now->ToSim(), Want);
+			// (And whether it belongs in the room it's in: no grit in the paint room.)
+			if (Why.empty())
+				if (const UDIRoomsSubsystem* Rooms = UDIRoomsSubsystem::Get(this))
+				{
+					const UStaticMeshComponent* PM = L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr);
+					if (PM) Why = DeadIronRooms::Check(Rooms->KindAt(PM->Bounds.Origin), Want.Act);
+				}
 			if (!Why.empty()) Lines.Add(Un(Why.c_str()));
 			else
 			{
@@ -710,6 +729,24 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 	}
 	const bool bLive = Job && Job->Live() && JobEndIn < 0.f;
 	const uint8 WantFiring = bLive && bFire ? (Want.Act == DeadIronWorkshop::EAct::Blast ? 2 : 1) : 0;
+	if (WantFiring && WantFiring != Firing)
+	{
+		// The jet's colour, for everyone's drawing of it (Rooms/DIJetFx).
+		FColor C(200, 180, 140);
+		if (Want.Act == DeadIronWorkshop::EAct::Prime) C = FLinearColor(float(DeadIronWorkshop::Palette::Primer().R), float(DeadIronWorkshop::Palette::Primer().G), float(DeadIronWorkshop::Palette::Primer().B)).ToFColor(true);
+		else if (Want.Act == DeadIronWorkshop::EAct::Paint)
+		{
+			const DeadIronWorkshop::Rgb K = DeadIronWorkshop::Palette::Colour(Want.Colour);
+			C = FLinearColor(float(K.R), float(K.G), float(K.B)).ToFColor(true);
+		}
+		else if (Want.Act == DeadIronWorkshop::EAct::Coat) C = Want.Finish == "enamel_black" ? FColor(20, 20, 20) : (Want.Finish == "enamel_silver" ? FColor(170, 170, 172) : FColor(235, 235, 225));
+		if (C != JetColour)
+		{
+			JetColour = C;
+			if (GetOwnerRole() != ROLE_Authority) ServerSetJetColour(C);
+		}
+	}
+	if (L && L->IsHung() && !bLive) Lines.Add(TEXT("Mouse wheel: turn it on its hook"));
 	if (WantFiring != Firing)
 	{
 		Firing = WantFiring;
@@ -1052,14 +1089,80 @@ void UDIWorkshopHands::ServerApplyJob_Implementation(UDITeardownComponent* T, FN
 	J.Quality = FMath::Clamp(Quality, 0.f, 1.f);
 	J.Runs = FMath::Clamp(Runs, 0.f, 1.f);
 	FString Text;
+	// The room it's done in (Rooms/DIRoomsSubsystem): a booth's finish, grit in a coat sprayed in the
+	// dust, no blasting in the paint room.
+	FString RoomWhy, RoomNote;
+	if (const UDIRoomsSubsystem* Rooms = UDIRoomsSubsystem::Get(this))
+	{
+		const UStaticMeshComponent* PM = L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr);
+		if (PM && !Rooms->HostAdjustJob(PM->Bounds.Origin, J, RoomWhy, RoomNote))
+		{
+			ClientSay(RoomWhy);
+			return;
+		}
+	}
+	bool bDone = false;
 	if (L)
 	{
 		if (!HostNearTo(L->GetActorLocation())) return;
-		L->HostApplyJob(J, Text);
+		bDone = L->HostApplyJob(J, Text);
 	}
 	else if (T && HostNearTruck(T, Part))
-		T->HostApplyJob(Part, J, Text);
+		bDone = T->HostApplyJob(Part, J, Text);
+	if (bDone && !RoomNote.IsEmpty()) Text += FString::Printf(TEXT(" (%s)"), *RoomNote);
 	ClientSay(Text);
+}
+
+void UDIWorkshopHands::ServerSetJetColour_Implementation(FColor C) { JetColour = C; }
+
+bool UDIWorkshopHands::LocalAim(FVector& OutEye, FVector& OutDir) const
+{
+	if (!LocalPC()) return false;
+	OutEye = Aim.Eye;
+	OutDir = Aim.Dir;
+	return true;
+}
+
+bool UDIWorkshopHands::UseHooks(bool bUse)
+{
+	// Carrying a part, looking at a free hook in the blast or paint room: hang it there.
+	const UDIRoomsSubsystem* Rooms = UDIRoomsSubsystem::Get(this);
+	int32 R = -1, H = -1;
+	if (!Held || !Rooms || !Rooms->HookAlong(Aim.Eye, Aim.Dir, true, R, H)) return false;
+	const FString Why = Rooms->HangRefusal(Held, R, H);
+	FVector At, Out;
+	Rooms->HookWorld(R, H, At, Out);
+	const bool bWire = Rooms->RoomOf(R) && Rooms->RoomOf(R)->Room.Hooks[size_t(H)].Kind == DeadIronRooms::EHook::Wire;
+	if (Why.IsEmpty())
+	{
+		Prompt = FString::Printf(TEXT("Left mouse: hang the %s on the %s   G: put it down"), *Held->Label(), bWire ? TEXT("wire") : TEXT("wall hook"));
+		if (bUse) ServerHang(R, H);
+	}
+	else Prompt = FString::Printf(TEXT("Carrying the %s: %s"), *Held->Label(), *Why);
+	return true;
+}
+
+void UDIWorkshopHands::ServerHang_Implementation(int32 Room, int32 Hook)
+{
+	UDIRoomsSubsystem* Rooms = UDIRoomsSubsystem::Get(this);
+	FVector At, Out;
+	if (!Held || !Rooms || !Rooms->HookWorld(Room, Hook, At, Out) || !HostNearTo(At)) return;
+	FString Why;
+	ADILoosePart* L = Held;
+	if (!Rooms->HostHang(L, Room, Hook, Why))
+	{
+		ClientSay(Why);
+		return;
+	}
+	Held = nullptr;
+	HostSound(ESound::Hook, At);
+}
+
+void UDIWorkshopHands::ServerTurnHung_Implementation(ADILoosePart* L, int32 By)
+{
+	UDIRoomsSubsystem* Rooms = UDIRoomsSubsystem::Get(this);
+	if (!Rooms || !L || !L->IsHung() || !HostNearTo(L->GetActorLocation())) return;
+	Rooms->HostTurn(L, FMath::Clamp(By, -1, 1));
 }
 
 void UDIWorkshopHands::ServerSetFiring_Implementation(uint8 F)

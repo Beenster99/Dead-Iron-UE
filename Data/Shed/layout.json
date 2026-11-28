@@ -62,7 +62,7 @@
 
         {"label": "blast cabinet", "prop": "blaster_cabinet", "at": [-955, 1460], "yaw": -90},
         {"label": "engine stand", "prop": "engine_stand", "at": [-700, 1450], "yaw": -60},
-        {"label": "drill press", "prop": "old_drill_press", "at": [-1000, 1702], "yaw": 180},
+        {"label": "drill press", "prop": "old_drill_press", "at": [-905, 1702], "yaw": 180},
         {"label": "axle stand 1", "prop": "axle_stand", "at": [-790, 1290], "yaw": 10},
         {"label": "axle stand 2", "prop": "axle_stand", "at": [-720, 1300], "yaw": -15},
 

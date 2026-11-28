@@ -34,6 +34,9 @@ public:
 	void HostHold(APawn* Who);
 	void HostDrop();
 	void HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal);
+	// Host: hung on a hook in the blast or paint room (Rooms/DIRoomsSubsystem: Room, its Hook, turned
+	// Turn eighths of a turn), standing still at Where. Picked up again with HostHold.
+	void HostHang(int32 Room, int32 OnHook, uint8 Turn, const FTransform& Where);
 	// Host: a coat or blast job's result on it. False (and why) if it won't go on; OutText says what was done.
 	bool HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText);
 	void HostSetFinish(const FDIPartFinish& F);
@@ -43,6 +46,11 @@ public:
 	float Mass() const { return PartMass; }
 	APawn* Holder() const { return HeldBy; }
 	ADIEngineCrane* Hook() const { return OnHook; }
+	// On a room's hook: which room and hook (-1: not hung), and how far it's been turned (eighths).
+	bool IsHung() const { return HangRoom >= 0 && HangHook >= 0; }
+	int32 HungRoom() const { return HangRoom; }
+	int32 HungHook() const { return HangHook; }
+	uint8 HungTurn() const { return HangTurn; }
 	const FDIPartFinish& Finish() const { return PartFinish; }
 	UStaticMeshComponent* MeshComponent() const { return Mesh; }
 	FString Label() const;
@@ -68,6 +76,13 @@ private:
 	TObjectPtr<APawn> HeldBy;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<ADIEngineCrane> OnHook;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Held)
+	int8 HangRoom = -1;
+	UPROPERTY(ReplicatedUsing = OnRep_Held)
+	int8 HangHook = -1;
+	UPROPERTY(Replicated)
+	uint8 HangTurn = 0;
 
 	UFUNCTION()
 	void OnRep_Mesh();
