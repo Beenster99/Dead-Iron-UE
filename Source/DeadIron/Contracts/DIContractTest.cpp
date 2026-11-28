@@ -1,0 +1,259 @@
+#include "Contracts/DIContractTest.h"
+
+#include "Contracts/DIContractState.h"
+#include "Components/SceneComponent.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Net/UnrealNetwork.h"
+#include "Shed/DIBoardPages.h"
+#include "Shed/DINoticeboardHands.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Sim/Contracts/Contracts.h"
+#include "Vehicle/DITruck.h"
+
+namespace DIContractTestDetail
+{
+const FName ConTestFact(TEXT("contractTest"));
+constexpr int32 ConTestPay = 300;
+constexpr double ConStageTimeout = 90.0;
+} // namespace DIContractTestDetail
+using namespace DIContractTestDetail;
+
+ADIContractTest::ADIContractTest()
+{
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	PrimaryActorTick.bCanEverTick = true;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ADIContractTest::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIContractTest, Phase);
+	DOREPLIFETIME(ADIContractTest, Card);
+	DOREPLIFETIME(ADIContractTest, PurseAtEnd);
+}
+
+void ADIContractTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
+
+void ADIContractTest::Fail(const FString& S, const FString& Why)
+{
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *S, *Why);
+	bFailed = true;
+	Quit();
+}
+
+void ADIContractTest::Quit()
+{
+	UWorld* W = GetWorld();
+	UKismetSystemLibrary::QuitGame(this, W ? W->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIContractTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	StageAge += DeltaSeconds;
+	if (bFailed) return;
+	if (HasAuthority()) TickHost(DeltaSeconds);
+	else if (UDIContractSubsystem::TestRole() == TEXT("guest")) TickGuest();
+}
+
+void ADIContractTest::TickHost(float)
+{
+	UWorld* W = GetWorld();
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	DeadIronContracts::Book* Book = Con ? Con->HostBook() : nullptr;
+	if (!Con || !Shed || !Book) return Fail(TEXT("contract:setup"), TEXT("no contract or shed subsystem on the host"));
+	APlayerController* MyPC = W->GetFirstPlayerController();
+	APawn* Me = MyPC ? MyPC->GetPawn() : nullptr;
+	if (StageAge > ConStageTimeout && Stage < 9) return Fail(FString::Printf(TEXT("contract:stage-%d"), Stage), TEXT("nothing happened for a minute and a half"));
+
+	switch (Stage)
+	{
+	case 0: // The guest is in, with a body.
+	{
+		if (Age > 300.0) return Fail(TEXT("contract:joined"), TEXT("no guest after 5 minutes"));
+		StageAge = 0.0;
+		for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+			if (It->IsValid() && It->Get() != MyPC && It->Get()->GetPawn()) Guest = It->Get()->GetPawn();
+		if (!Me || !Guest.IsValid() || Shed->Boards().Num() == 0) return;
+		if (!Guest->FindComponentByClass<UDINoticeboardHands>()) return;
+		Pass(TEXT("contract:joined"));
+		bool bPage = false;
+		for (const FDIBoardPage& P : DIBoardPages::All())
+			if (P.Id == FName(TEXT("contracts"))) bPage = true;
+		if (!bPage) return Fail(TEXT("contract:board-page"), TEXT("the noticeboard has no Contracts page"));
+		Pass(TEXT("contract:board-page"));
+		Next();
+		return;
+	}
+	case 1: // Tiers, the free first truck, and an empty purse.
+	{
+		DeadIronContracts::Offer Hard;
+		Hard.Type = "recceFix";
+		Hard.Tier = 3;
+		Hard.Title = "A tier 3 card";
+		Hard.Pay = 400;
+		if (Con->HostPost(Hard) != 0) return Fail(TEXT("contract:tiers"), TEXT("a tier 3 card went up with tier 1 open"));
+		if (Con->TierOpen() != 1) return Fail(TEXT("contract:tiers"), FString::Printf(TEXT("tier %d open at the start"), Con->TierOpen()));
+		Pass(TEXT("contract:tiers"));
+		if (Con->PriceOf(TEXT("ranger"), true) != 0) return Fail(TEXT("contract:first-truck-free"), TEXT("the first truck has a price"));
+		FString Why;
+		if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:first-truck-free"), Why);
+		if (Con->Purse() != 0 || !Book->WasAwarded(DeadIronContracts::FreeTruckId())) return Fail(TEXT("contract:first-truck-free"), TEXT("the free truck wasn't marked, or it cost money"));
+		Pass(TEXT("contract:first-truck-free"));
+		if (Con->PriceOf(TEXT("ranger"), true) <= 0) return Fail(TEXT("contract:cant-afford"), TEXT("a second truck is free too"));
+		if (UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:cant-afford"), TEXT("a second truck was stood with an empty purse"));
+		if (!Why.Contains(TEXT("purse"))) return Fail(TEXT("contract:cant-afford"), FString::Printf(TEXT("refused, but it said: %s"), *Why));
+		Pass(TEXT("contract:cant-afford"));
+		Next();
+		return;
+	}
+	case 2: // A card on the board; the guest is stood at the board and asked to take it.
+	{
+		Con->SetCustomFacts(ConTestFact, [this](const DeadIronContracts::Contract&, const DeadIronContracts::Goal&) { return bTrue; });
+		DeadIronContracts::Offer O;
+		O.Type = "jumpStart";
+		O.Tier = 1;
+		O.Title = "The check's card";
+		O.Brief = "Taken by the guest, made true by the host.";
+		O.Caller = "The check";
+		O.PlaceName = "The yard";
+		O.Pay = ConTestPay;
+		O.WorkSeconds = 3600.0;
+		DeadIronContracts::Goal G;
+		G.Kind = "custom";
+		G.Arg = "contractTest";
+		O.Goals.push_back(G);
+		Card = Con->HostPost(O);
+		if (!Card) return Fail(TEXT("contract:posted"), TEXT("a tier 1 card was refused"));
+		Pass(TEXT("contract:posted"));
+		AActor* Board = Shed->Boards()[0].Get();
+		if (!Board || !Guest.IsValid()) return Fail(TEXT("contract:posted"), TEXT("the board or the guest went"));
+		// (Stood where the host is, if that's near the board, else a pace in front of it: both start in the shed.)
+		FVector At = Me->GetActorLocation();
+		if (FVector::Dist(At, Board->GetActorLocation()) > UDINoticeboardHands::HostNear * 0.8f) At = Board->GetActorLocation() + (Me->GetActorLocation() - Board->GetActorLocation()).GetSafeNormal2D() * 200.f;
+		Guest->TeleportTo(At + FVector(0.f, 0.f, 40.f), Guest->GetActorRotation(), false, true);
+		Phase = 1;
+		Next();
+		return;
+	}
+	case 3: // The guest took it, from its own machine.
+	{
+		const DeadIronContracts::Contract* C = Book->Find(Card);
+		if (!C) return Fail(TEXT("contract:guest-took"), TEXT("the card went"));
+		if (C->At != DeadIronContracts::Stage::Taken) return;
+		const FString GuestName = Guest.IsValid() && Guest->GetPlayerState() ? Guest->GetPlayerState()->GetPlayerName() : FString();
+		if (FString(UTF8_TO_TCHAR(C->TakenBy.c_str())) != GuestName) return Fail(TEXT("contract:guest-took"), FString::Printf(TEXT("taken by '%s', not the guest '%s'"), UTF8_TO_TCHAR(C->TakenBy.c_str()), *GuestName));
+		Pass(TEXT("contract:guest-took"));
+		PurseBefore = Con->Purse();
+		Next();
+		return;
+	}
+	case 4: // Paid, with the early bonus, into the one purse.
+	{
+		// (Left taken for two seconds first: nothing is paid for work not done.)
+		if (!bTrue)
+		{
+			if (Book->Purse() != PurseBefore) return Fail(TEXT("contract:paid"), TEXT("paid before the work was done"));
+			if (StageAge > 2.0) bTrue = true;
+			return;
+		}
+		const DeadIronContracts::Contract* C = Book->Find(Card);
+		if (!C || C->At == DeadIronContracts::Stage::Taken) return;
+		if (C->At != DeadIronContracts::Stage::Done) return Fail(TEXT("contract:paid"), FString::Printf(TEXT("it ended %s"), UTF8_TO_TCHAR(DeadIronContracts::Name(C->At))));
+		const int32 Most = ConTestPay + int32(ConTestPay * Book->GetTuning().EarlyBonus);
+		if (C->Paid < ConTestPay || C->Paid > Most) return Fail(TEXT("contract:paid"), FString::Printf(TEXT("paid %d, wanted %d to %d"), C->Paid, ConTestPay, Most));
+		if (Book->Purse() != PurseBefore + C->Paid) return Fail(TEXT("contract:paid"), FString::Printf(TEXT("the purse holds %d after %d was paid into %d"), Book->Purse(), C->Paid, PurseBefore));
+		if (Book->Reputation() < 1) return Fail(TEXT("contract:paid"), TEXT("no reputation for it"));
+		Pass(TEXT("contract:paid"));
+		Next();
+		return;
+	}
+	case 5: // The purse buys a trailer.
+	{
+		if (StageAge < 1.5) return;
+		const int32 Price = Con->PriceOf(TEXT("boxtrailer"), false);
+		const int32 Had = Book->Purse();
+		if (Price <= 0 || Price > Had) return Fail(TEXT("contract:bought"), FString::Printf(TEXT("the trailer costs %d with %d in the purse"), Price, Had));
+		FString Why;
+		if (!UDIShedSubsystem::HostOrder(this, TEXT("boxtrailer"), Me, &Why)) return Fail(TEXT("contract:bought"), Why);
+		if (Book->Purse() != Had - Price) return Fail(TEXT("contract:bought"), FString::Printf(TEXT("the purse holds %d after a %d trailer from %d"), Book->Purse(), Price, Had));
+		Pass(TEXT("contract:bought"));
+		// Saved and loaded the same.
+		DeadIronContracts::Book Copy(Book->GetTuning());
+		std::string Bad;
+		const std::string Text = Book->Save();
+		if (!Copy.Load(Text, &Bad) || Copy.Save() != Text || Copy.Purse() != Book->Purse()) return Fail(TEXT("contract:saved"), UTF8_TO_TCHAR(Bad.c_str()));
+		Pass(TEXT("contract:saved"));
+		PurseAtEnd = Book->Purse();
+		Next();
+		return;
+	}
+	case 6: // What every machine sees is written; then the guest checks its own.
+	{
+		const ADIContractState* S = ADIContractState::Find(this);
+		if (!S || S->Purse != PurseAtEnd) return;
+		if (StageAge < 3.0) return;
+		Phase = 9;
+		Stage = 9;
+		StageAge = 0.0;
+		Pass(TEXT("contract:host-done"));
+		return;
+	}
+	default:
+		if (StageAge > 12.0) Quit();
+		return;
+	}
+}
+
+void ADIContractTest::TickGuest()
+{
+	UWorld* W = GetWorld();
+	APlayerController* PC = W->GetFirstPlayerController();
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	if (!Me || !Con) return;
+	if (Phase == 1 && !bGuestAsked)
+	{
+		// (Once the card has reached this machine.)
+		const FDIContractView* V = Con->Find(Card);
+		if (!V) return;
+		UDINoticeboardHands* H = Me->FindComponentByClass<UDINoticeboardHands>();
+		if (!H) return Fail(TEXT("contract:guest-asked"), TEXT("no hands for the noticeboard on the guest"));
+		bGuestAsked = true;
+		H->TakeContract(Card);
+		Pass(TEXT("contract:guest-asked"));
+	}
+	if (Phase == 9 && !bGuestChecked)
+	{
+		const ADIContractState* S = ADIContractState::Find(this);
+		const FDIContractView* V = Con->Find(Card);
+		// (Given a few seconds to arrive.)
+		const bool bSees = S && V && V->Stage == uint8(DeadIronContracts::Stage::Done) && V->Paid >= ConTestPay && S->Purse == PurseAtEnd && PurseAtEnd > 0 && S->bFreeTruckUsed;
+		if (!bSees)
+		{
+			if (Age > 600.0) Fail(TEXT("contract:guest-saw-pay"), TEXT("the guest never saw the card done and the purse as the host has it"));
+			return;
+		}
+		bGuestChecked = true;
+		Pass(TEXT("contract:guest-saw-pay"));
+		if (S->LastLine.IsEmpty()) return Fail(TEXT("contract:guest-banner"), TEXT("no paid line reached the guest"));
+		Pass(TEXT("contract:guest-banner"));
+		const UDINoticeboardHands* H = Me->FindComponentByClass<UDINoticeboardHands>();
+		if (!H || !H->LastSaid().Contains(TEXT("Taken"))) return Fail(TEXT("contract:guest-told"), TEXT("the guest wasn't told its card was taken"));
+		Pass(TEXT("contract:guest-told"));
+		Pass(TEXT("contract:guest-done"));
+		StageAge = 0.0;
+		Stage = 99;
+	}
+	if (Stage == 99 && StageAge > 4.0) Quit();
+}

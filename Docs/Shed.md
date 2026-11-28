@@ -76,6 +76,11 @@ engine crane and no trailer in the yard.
 
 ## The noticeboard
 
+Since the contracts came in (Docs/Contracts.md) the board is tabbed: its own page, Vehicles, shows each
+vehicle's price from the team's purse (the first truck of a game is free), and other areas add pages through
+`Shed/DIBoardPages.h` (Contracts, then Upgrades and Parts). `UDINoticeboardHands::HostNearBoard()` is the
+check every page's server call makes.
+
 On a wall in each shed (`noticeboard`, our own model: a cork board in a dark timber frame with notices
 pinned to it, under a painted header; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)
 and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a panel

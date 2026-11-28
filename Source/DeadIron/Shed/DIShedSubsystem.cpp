@@ -1,5 +1,6 @@
 #include "Shed/DIShedSubsystem.h"
 
+#include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -45,7 +46,7 @@ bool UDIShedSubsystem::StartsEmpty(UWorld* World)
 	if (!UDISession::IsTestRun()) return true;
 	// (The checks that walk the player's own way order their truck at the board; the others want hers there.)
 	const TCHAR* Cmd = FCommandLine::Get();
-	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest"));
+	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest")) || !UDIContractSubsystem::TestRole().IsEmpty();
 }
 
 void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -208,6 +209,17 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
 		return false;
 	}
 	const FString Name = UTF8_TO_TCHAR(O->Name.c_str());
+	// What she costs from the team's purse (Contracts/DIContractSubsystem: the first truck of a game is
+	// free; hands-off test runs are charged nothing).
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	const bool bTruck = !O->bCrane && !O->bTrailer;
+	const int32 Price = Con ? Con->PriceOf(Kind, bTruck) : 0;
+	if (Con && Price > Con->Purse())
+	{
+		Said = FString::Printf(TEXT("The %s costs %s and the purse holds %s. Contracts fill the purse"), *Name, UTF8_TO_TCHAR(DeadIronContracts::Pounds(Price).c_str()),
+			UTF8_TO_TCHAR(DeadIronContracts::Pounds(Con->Purse()).c_str()));
+		return false;
+	}
 	const FString Who = For && For->GetPlayerState() ? For->GetPlayerState()->GetPlayerName() : FString(TEXT("the test"));
 	FVector BayAt;
 	float Yaw = 0.f;
@@ -245,6 +257,7 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
 			{
 				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered the engine crane: it stands at %s."), *Who, *Floor.ToString());
 				Said = TEXT("The engine crane stands out by the truck bay");
+				if (Con) Con->HostBought(Kind, bTruck, Name);
 				return true;
 			}
 		}
@@ -278,6 +291,7 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
 		LastOrdered = T;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), *At.ToString(), Yaw);
 		Said = FString::Printf(TEXT("The %s stands out in the yard%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
+		if (Con) Con->HostBought(Kind, bTruck, Name);
 		return true;
 	}
 	Said = FString::Printf(TEXT("No clear place in the yard for the %s: drive one of the others off first"), *Name);

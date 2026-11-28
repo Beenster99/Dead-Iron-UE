@@ -320,7 +320,8 @@ bool Book::Award(const std::string& Id, const std::string& Label, int Amount, do
 	if (WasAwarded(Id)) return false;
 	Got.push_back(Id);
 	Money += Amount;
-	Lines.push_back({Id, Label, Amount, Now});
+	// (A marker with no money, as the free first truck is, leaves no line.)
+	if (Amount != 0) Lines.push_back({Id, Label, Amount, Now});
 	++Changes;
 	return true;
 }

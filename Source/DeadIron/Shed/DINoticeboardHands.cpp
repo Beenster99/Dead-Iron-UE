@@ -1,5 +1,6 @@
 #include "Shed/DINoticeboardHands.h"
 
+#include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -59,7 +60,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		FString Keys = FDIKeys::Text(EDIKey::Interact);
 		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
 		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
-		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: order a vehicle to start in"), *Keys));
+		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: contracts, vehicles and the shed"), *Keys));
 		else
 		{
 			const ADIShedLights* L = ADIShedLights::Find(this);
@@ -105,12 +106,12 @@ void UDINoticeboardHands::ServerSwitch_Implementation()
 	L->HostSet(!L->IsOn());
 }
 
-void UDINoticeboardHands::OpenBoard()
+void UDINoticeboardHands::OpenBoard(FName Page)
 {
 	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!PC || !Shed || PC->IsMenuUp()) return;
-	TSharedRef<SDINoticeboard> Panel = SNew(SDINoticeboard).Hands(this).Offers(Shed->Offers());
+	TSharedRef<SDINoticeboard> Panel = SNew(SDINoticeboard).Hands(this).Offers(Shed->Offers()).Page(Page);
 	PC->OpenPanel(Panel, Panel->FirstButton());
 }
 
@@ -120,15 +121,43 @@ void UDINoticeboardHands::Order(FName Kind)
 	ServerOrder(Kind);
 }
 
+bool UDINoticeboardHands::HostNearBoard() const
+{
+	const APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!Who || !Shed) return false;
+	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
+		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
+	return false;
+}
+
+void UDINoticeboardHands::TakeContract(int32 Id) { ServerTakeContract(Id); }
+
+void UDINoticeboardHands::ServerTakeContract_Implementation(int32 Id)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	if (!Who || !Con) return;
+	const FDIContractView* V = Con->Find(Id);
+	// (A card on the board is taken at the board; the CB's and a chance encounter's have their own hands.)
+	if (V && V->Source == uint8(DeadIronContracts::Source::Board) && !HostNearBoard())
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] noticeboard: %s took contract %d from away from the board"), *Who->GetName(), Id);
+		return;
+	}
+	const FString Title = V ? V->Title : FString();
+	FString Why;
+	if (Con->HostTake(Id, Who, &Why)) ClientSay(FString::Printf(TEXT("Taken: %s. It's on the team's list now"), *Title));
+	else if (!Why.IsEmpty()) ClientSay(Why);
+}
+
 void UDINoticeboardHands::ServerOrder_Implementation(FName Kind)
 {
 	APawn* Who = Cast<APawn>(GetOwner());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!Who || !Shed) return;
 	// (Near a board: the host checks, as for every other hand.)
-	bool bNear = false;
-	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
-		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) bNear = true;
+	const bool bNear = HostNearBoard();
 	if (!bNear)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] noticeboard: %s ordered %s from away from the board"), *Who->GetName(), *Kind.ToString());
@@ -141,5 +170,6 @@ void UDINoticeboardHands::ServerOrder_Implementation(FName Kind)
 
 void UDINoticeboardHands::ClientSay_Implementation(const FString& S)
 {
+	Said = S;
 	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, 5.f);
 }
