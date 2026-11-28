@@ -107,7 +107,10 @@ void UDIWorkLightHands::Local()
 	if (!PC || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
 	const bool bInteractJust = FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact);
 	const bool bInteractDown = FDIKeys::Down(PC, EDIKey::Interact) || FDIKeys::PadDown(PC, EDIKey::Interact);
-	const int32 Wheel = (FDIKeys::Just(PC, EDIKey::AdjustUp) ? 1 : 0) - (FDIKeys::Just(PC, EDIKey::AdjustDown) ? 1 : 0);
+	// The wheel, or the pad's D-pad right/left (the AdjustUp/AdjustDown pad rows).
+	const bool bUp = FDIKeys::Just(PC, EDIKey::AdjustUp) || FDIKeys::PadJust(PC, EDIKey::AdjustUp);
+	const bool bDown = FDIKeys::Just(PC, EDIKey::AdjustDown) || FDIKeys::PadJust(PC, EDIKey::AdjustDown);
+	const int32 Wheel = (bUp ? 1 : 0) - (bDown ? 1 : 0);
 	// Pushing one: say how to let go and what the wheel does; nothing else is looked at.
 	if (ADIWorkLight* Held = Pushing())
 	{
@@ -116,10 +119,10 @@ void UDIWorkLightHands::Local()
 		{
 			K->ClaimAim(0.f, Claim);
 			K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s: let go   %s"), *Held->Label(), *Keys(EDIKey::Interact),
-				Held->Slides() ? *FString::Printf(TEXT("Mouse wheel: slide it further out or back (%.1f m)"), Held->ReachCm() / 100.f)
-							   : TEXT("Mouse wheel: tilt the lamp")));
+				Held->Slides() ? *FString::Printf(TEXT("Wheel / D-pad left-right: slide it further out or back (%.1f m)"), Held->ReachCm() / 100.f)
+							   : TEXT("Wheel / D-pad left-right: tilt the lamp")));
 		}
-		if (bInteractJust || FDIKeys::Just(PC, EDIKey::Drop)) LetGo();
+		if (bInteractJust || FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop)) LetGo();
 		else if (Wheel != 0) Adjust(Held, Wheel);
 		return;
 	}
@@ -151,7 +154,7 @@ void UDIWorkLightHands::Local()
 	Aim = L;
 	const bool bFree = !K || K->HandsEmpty();
 	if (K)
-		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Mouse wheel: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
+		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel / D-pad left-right: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
 			L->IsOn() ? TEXT("off") : TEXT("on"),
 			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIKeys::Text(EDIKey::Interact)) : TEXT("(empty your hands with 1 to push it)")));
 	if (bInteractJust)

@@ -19,8 +19,8 @@ Walk up to a light and look at it. The prompt above the hot bar says what you ca
 |---|---|
 | **E** tapped (controller **A**) | Switch it on or off |
 | **E** held (a third of a second) | Take hold of it and push it about; tap **E** again to let go |
-| **Mouse wheel** | Tilt its lamp up or down |
-| **Mouse wheel** while pushing the under light | Slide it further out or back |
+| **Mouse wheel** (pad: D-pad right or left) | Tilt its lamp up or down |
+| **Mouse wheel** (pad: D-pad right or left) while pushing the under light | Slide it further out or back |
 | **1** or **G** while pushing | Let go of it |
 
 You need empty hands to push one (press **1** to put a tool away). A light you push rolls along in front of you, turned your way, and stops against walls and benches; if it catches on something while you walk on, you let go of it where it is.

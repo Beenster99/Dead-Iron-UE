@@ -29,7 +29,7 @@ Look at a light (within 2.8 m) and the prompt above the hot bar says what you ca
 - **Interact** (E, or the pad's A) **tapped**: switch it on or off.
 - **Interact held** a third of a second: take hold of it and push it; tap Interact again (or G, or 1) to
   let go. Your hands must be empty (the kit counts them busy while you push: no tool can be taken).
-- **Mouse wheel**: tilt the lamp a notch (5 degrees; the under light 10). While pushing the under light,
+- **Mouse wheel** (the pad's D-pad right or left): tilt the lamp a notch (5 degrees; the under light 10). While pushing the under light,
   the wheel slides it further out or back instead (20 cm a notch, 0.5 to 2.6 m from you).
 
 A pushed light rolls to stay in front of you, turned your way, on the floor (traced each frame), and its
