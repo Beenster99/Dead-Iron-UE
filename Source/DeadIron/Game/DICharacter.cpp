@@ -1,0 +1,271 @@
+#include "Game/DICharacter.h"
+
+#include "Game/DIPlayerState.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "InputAction.h"
+#include "InputActionValue.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Net/UnrealNetwork.h"
+#include "UObject/ConstructorHelpers.h"
+
+ADICharacter::ADICharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	// A person 1.8 m tall: the capsule's half height includes its round ends.
+	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	bUseControllerRotationYaw = true;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
+
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	Move->MaxWalkSpeed = WalkSpeed;
+	Move->MaxWalkSpeedCrouched = 200.f;
+	Move->JumpZVelocity = 380.f;     // about 0.4 m: a step up onto a bumper, not a leap
+	Move->AirControl = 0.2f;
+	Move->BrakingDecelerationWalking = 1800.f;
+	Move->GetNavAgentPropertiesRef().bCanCrouch = true;
+	Move->bCanWalkOffLedgesWhenCrouching = true;
+	Move->SetWalkableFloorAngle(50.f);   // steep banks and ramps, not walls
+	Move->MaxStepHeight = 40.f;           // up onto a kerb, a pallet, a truck's step
+
+	// The view from the eyes, 1.65 m up (the capsule's middle is 0.9 m up).
+	Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
+	Eyes->SetupAttachment(GetCapsuleComponent());
+	Eyes->SetRelativeLocation(FVector(8.f, 0.f, 75.f));
+	Eyes->bUsePawnControlRotation = true;
+	Eyes->SetFieldOfView(90.f);
+	BaseEyeHeight = 75.f;
+	CrouchedEyeHeight = 35.f;
+
+	// Placeholder body for the others to see: engine basic shapes, coloured per player.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+	Body->SetupAttachment(GetCapsuleComponent());
+	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Body->SetOwnerNoSee(true);
+	Body->bCastHiddenShadow = true;   // the owner still sees their own shadow
+	if (Cylinder.Succeeded()) Body->SetStaticMesh(Cylinder.Object);
+	if (Shape.Succeeded()) Body->SetMaterial(0, Shape.Object);
+	// The cylinder is 1 m across and 1 m tall: a body 0.6 m across, 1.45 m from the feet up.
+	Body->SetRelativeScale3D(FVector(0.6f, 0.45f, 1.45f));
+	Body->SetRelativeLocation(FVector(0.f, 0.f, -90.f + 72.5f));
+
+	Head = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Head"));
+	Head->SetupAttachment(GetCapsuleComponent());
+	Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Head->SetOwnerNoSee(true);
+	Head->bCastHiddenShadow = true;
+	if (Sphere.Succeeded()) Head->SetStaticMesh(Sphere.Object);
+	if (Shape.Succeeded()) Head->SetMaterial(0, Shape.Object);
+	// Kept clear of the body (a 3 cm gap) so the two never share a surface.
+	Head->SetRelativeScale3D(FVector(0.24f, 0.22f, 0.27f));
+	Head->SetRelativeLocation(FVector(0.f, 0.f, -90.f + 145.f + 3.f + 13.5f));
+
+	NameTag = CreateDefaultSubobject<UTextRenderComponent>(TEXT("NameTag"));
+	NameTag->SetupAttachment(GetCapsuleComponent());
+	NameTag->SetRelativeLocation(FVector(0.f, 0.f, 112.f));
+	NameTag->SetHorizontalAlignment(EHTA_Center);
+	NameTag->SetVerticalAlignment(EVRTA_TextBottom);
+	NameTag->SetWorldSize(16.f);
+	NameTag->SetOwnerNoSee(true);
+	NameTag->SetCastShadow(false);
+}
+
+void ADICharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(ADICharacter, bRunning, COND_SkipOwner);
+}
+
+void ADICharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	if (Body && Body->GetMaterial(0)) BodyMaterial = Body->CreateDynamicMaterialInstance(0);
+	if (Head && BodyMaterial) Head->SetMaterial(0, BodyMaterial);
+	RefreshLook();
+}
+
+void ADICharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	RefreshLook();   // the host's own and its players' characters
+}
+
+void ADICharacter::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	RefreshLook();
+}
+
+void ADICharacter::RefreshLook()
+{
+	const ADIPlayerState* PS = GetPlayerState<ADIPlayerState>();
+	if (!PS) return;
+	if (BodyMaterial) BodyMaterial->SetVectorParameterValue(TEXT("Color"), PS->GetColour());
+	if (ShownName != PS->GetPlayerName())
+	{
+		ShownName = PS->GetPlayerName();
+		NameTag->SetText(FText::FromString(ShownName));
+		NameTag->SetTextRenderColor(PS->GetColour().ToFColor(true));
+	}
+}
+
+void ADICharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// Names change after the character arrives (InitNewPlayer, a rename): pick them up.
+	if (const APlayerState* PS = GetPlayerState())
+		if (PS->GetPlayerName() != ShownName) RefreshLook();
+	if (IsLocallyControlled()) return;
+	// The head nods with where they look (the pitch every pawn sends), the name turns to our camera.
+	const FRotator Aim = GetBaseAimRotation();
+	Head->SetWorldRotation(FRotator(Aim.Pitch, Aim.Yaw, 0.f));
+	if (const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+		if (PC->PlayerCameraManager)
+		{
+			const FVector ToCam = PC->PlayerCameraManager->GetCameraLocation() - NameTag->GetComponentLocation();
+			NameTag->SetWorldRotation(FRotator(0.f, ToCam.Rotation().Yaw, 0.f));
+		}
+}
+
+void ADICharacter::MakeInput()
+{
+	if (Mapping) return;
+	Mapping = NewObject<UInputMappingContext>(this, TEXT("DIOnFoot"));
+	MoveAction = NewObject<UInputAction>(this, TEXT("DIMove"));
+	MoveAction->ValueType = EInputActionValueType::Axis2D;
+	LookAction = NewObject<UInputAction>(this, TEXT("DILook"));
+	LookAction->ValueType = EInputActionValueType::Axis2D;
+	JumpAction = NewObject<UInputAction>(this, TEXT("DIJump"));
+	JumpAction->ValueType = EInputActionValueType::Boolean;
+	RunAction = NewObject<UInputAction>(this, TEXT("DIRun"));
+	RunAction->ValueType = EInputActionValueType::Boolean;
+	CrouchAction = NewObject<UInputAction>(this, TEXT("DICrouch"));
+	CrouchAction->ValueType = EInputActionValueType::Boolean;
+
+	// WASD into one 2D value: W is +Y, D is +X (S and A negated, W and S swizzled onto Y).
+	auto Swizzle = [this]() {
+		UInputModifierSwizzleAxis* M = NewObject<UInputModifierSwizzleAxis>(this);
+		M->Order = EInputAxisSwizzle::YXZ;
+		return M;
+	};
+	auto Negate = [this]() { return NewObject<UInputModifierNegate>(this); };
+	Mapping->MapKey(MoveAction, EKeys::W).Modifiers.Add(Swizzle());
+	{
+		FEnhancedActionKeyMapping& S = Mapping->MapKey(MoveAction, EKeys::S);
+		S.Modifiers.Add(Swizzle());
+		S.Modifiers.Add(Negate());
+	}
+	Mapping->MapKey(MoveAction, EKeys::D);
+	Mapping->MapKey(MoveAction, EKeys::A).Modifiers.Add(Negate());
+	Mapping->MapKey(MoveAction, EKeys::Gamepad_Left2D);
+	// Mouse: up is +Y, which looks up (pitch input is negated in Look).
+	Mapping->MapKey(LookAction, EKeys::Mouse2D);
+	Mapping->MapKey(LookAction, EKeys::Gamepad_Right2D);
+	Mapping->MapKey(JumpAction, EKeys::SpaceBar);
+	Mapping->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);
+	Mapping->MapKey(RunAction, EKeys::LeftShift);
+	Mapping->MapKey(RunAction, EKeys::Gamepad_LeftThumbstick);
+	Mapping->MapKey(CrouchAction, EKeys::LeftControl);
+	Mapping->MapKey(CrouchAction, EKeys::C);
+	Mapping->MapKey(CrouchAction, EKeys::Gamepad_FaceButton_Right);
+}
+
+void ADICharacter::AddMapping()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	const ULocalPlayer* LP = PC ? PC->GetLocalPlayer() : nullptr;
+	UEnhancedInputLocalPlayerSubsystem* Input = LP ? LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (!Input) return;
+	MakeInput();
+	if (!Input->HasMappingContext(Mapping)) Input->AddMappingContext(Mapping, 0);
+}
+
+void ADICharacter::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+	AddMapping();
+}
+
+void ADICharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	MakeInput();
+	UEnhancedInputComponent* In = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (!In) return;
+	In->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ADICharacter::Move);
+	In->BindAction(LookAction, ETriggerEvent::Triggered, this, &ADICharacter::Look);
+	In->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
+	In->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+	In->BindAction(RunAction, ETriggerEvent::Started, this, &ADICharacter::RunOn);
+	In->BindAction(RunAction, ETriggerEvent::Completed, this, &ADICharacter::RunOff);
+	In->BindAction(CrouchAction, ETriggerEvent::Started, this, &ADICharacter::ToggleCrouch);
+	AddMapping();
+}
+
+void ADICharacter::Move(const FInputActionValue& Value)
+{
+	const FVector2D V = Value.Get<FVector2D>();
+	if (!Controller) return;
+	const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
+	AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X), V.Y);
+	AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), V.X);
+}
+
+void ADICharacter::Look(const FInputActionValue& Value)
+{
+	const FVector2D V = Value.Get<FVector2D>();
+	AddControllerYawInput(V.X);
+	AddControllerPitchInput(-V.Y);
+}
+
+void ADICharacter::RunOn(const FInputActionValue&)
+{
+	bRunning = true;
+	ApplyRunning();
+	if (!HasAuthority()) ServerSetRunning(true);
+}
+
+void ADICharacter::RunOff(const FInputActionValue&)
+{
+	bRunning = false;
+	ApplyRunning();
+	if (!HasAuthority()) ServerSetRunning(false);
+}
+
+void ADICharacter::ServerSetRunning_Implementation(bool bOn)
+{
+	bRunning = bOn;
+	ApplyRunning();
+}
+
+void ADICharacter::OnRep_Running()
+{
+	ApplyRunning();
+}
+
+void ADICharacter::ApplyRunning()
+{
+	GetCharacterMovement()->MaxWalkSpeed = bRunning ? RunSpeed : WalkSpeed;
+}
+
+void ADICharacter::ToggleCrouch(const FInputActionValue&)
+{
+	if (bIsCrouched) UnCrouch();
+	else Crouch();
+}
