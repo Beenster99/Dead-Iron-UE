@@ -320,6 +320,38 @@ int main(int argc, char** argv)
 		std::printf("  one small step of one truck: %.1f us (a 60 Hz tick of 4 for 8 trucks: %.2f ms)\n", Us, Us * 4 * 8 / 1000);
 		// A 60 fps frame has 16.7 ms; the trucks' sim should take a small corner of it on the host.
 		SIMTEST_CHECK(Us < 60, "a small step costs under 60 us");
+
+		SIMTEST_SECTION("Two trucks meet as Dead Iron's do (her posts)");
+		{
+			// Standing, her posts are down her middle at the design z, 1 m up, about her centre of mass.
+			TruckState P = Sim.NewTruck("p", 10, 40, 0, Ground);
+			std::vector<Obstacle> Posts;
+			Sim.AsPosts(P, Posts);
+			bool Ok = Posts.size() == Spec.Body.Posts.size() && Spec.Body.PostRadius > 0;
+			for (size_t i = 0; Ok && i < Posts.size(); i++)
+				Ok = std::fabs(Posts[i].X - 10) < 1e-9 && std::fabs(Posts[i].Z - (40 + Spec.Body.Posts[i] - Spec.Com.z)) < 1e-9 && Posts[i].R == Spec.Body.PostRadius;
+			SIMTEST_CHECK(Ok, "her posts stand down her middle");
+			// One driven at another standing still stops against her, never through.
+			TruckState Mover = Sim.NewTruck("m", 0, 30, 0, Ground), Still = Sim.NewTruck("s", 0, 14, 0, Ground);
+			std::vector<Obstacle> Others;
+			for (int Tick = 0; Tick < 1800; Tick++)
+			{
+				Mover.Master = true;
+				Mover.Starter = !Mover.Engine.Running && Tick < 240;
+				if (Tick > 240) { Mover.Handbrake = false; Mover.Gear = 1; Mover.Range = 0; Mover.Throttle = 0.6; }
+				for (int k = 0; k < 4; k++)
+				{
+					Others.clear();
+					Sim.AsPosts(Still, Others);
+					Sim.Step(Mover, 1.0 / 240, Ground, nullptr, &Others);
+					Others.clear();
+					Sim.AsPosts(Mover, Others);
+					Sim.Step(Still, 1.0 / 240, Ground, nullptr, &Others);
+				}
+			}
+			if (Verbose) std::printf("  mover at z %.2f, still at z %.2f\n", Mover.Pos.z, Still.Pos.z);
+			SIMTEST_CHECK(Mover.Pos.z > Still.Pos.z + 3.0 && Mover.Pos.z < 30 - 3.0, "driven into another, she stops against her");
+		}
 	}
 	return SimTest::Finish("vehicle_test");
 }

@@ -223,6 +223,10 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 		Body.AxleEndInboard = Ae->Num("inboard");
 		Body.AxleEndTube = Ae->Num("tube");
 	}
+	Body.Posts.clear();
+	if (const Json* Po = Bo.Get("posts"))
+		for (const Json& X : Po->A) Body.Posts.push_back(X.N);
+	Body.PostRadius = Bo.Num("postRadius");
 	Drag = J.Num("drag");
 
 	const Json* Ct = J.Get("ctis");

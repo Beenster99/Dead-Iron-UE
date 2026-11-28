@@ -119,6 +119,9 @@ struct VehicleSpec
 		double Stiffness = 0, Damping = 0, Mu = 0, Grip = 0;
 		bool HasAxleEnd = false;
 		double AxleEndInboard = 0, AxleEndTube = 0;
+		// What she is to another truck: upright posts down her middle at these design z, each PostRadius m.
+		std::vector<double> Posts;
+		double PostRadius = 0;
 	} Body;
 	double Drag = 0;
 	struct

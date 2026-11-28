@@ -84,3 +84,27 @@ build/simtest/Vehicle/vehicle_test soft -v      # one trace, every sample
 ```
 
 To record again (after porting more of Dead Iron, or adding a drive): `Tools/vehicle_sim/README.md`.
+
+## In Unreal: `Source/DeadIron/Vehicle/`
+
+| File | What it is |
+|---|---|
+| `DITruckFrame.h` | The one frame rule: UE = (sim.x, sim.z, sim.y) × 100 cm; a quaternion (x, y, z, w) is Unreal's (−x, −z, −y, w). Her nose (sim −z) is Unreal's −Y in her own frame. The Ground thread uses the same rule. |
+| `DITraceGround.h/.cpp` | `ITerrain` by line traces: object type **WorldStatic** only, from 50 m above her to 200 m below, on a 12.5 cm lattice read bilinearly (kept until 120,000 points). Tags on the hit component or actor: `DISoft=0.6` (softness 0..1), `DISurface=Grass/Gravel/Hard/Earth`; `DINotGround` is skipped (the rut mesh: the sim adds the dig map itself). Defaults: softness 0.1, grass. |
+| `DITruckSubsystem.h/.cpp` | A world subsystem. The host steps every truck in one fixed 60 Hz loop of 4 small steps (at most 8 ticks caught up in a frame), in the order they arrived, each meeting the others as posts (`TruckSim::AsPosts`, Dead Iron `truckAsPosts`). Loads each kind's JSON once (both sides). `SetDig(IDig*)` takes the Ground thread's dig map on the host. A level with no truck gets a Ranger beside its first player start. Console: `DI.SpawnTruck [kind]`. |
+| `DITruck.h/.cpp` | The truck, a replicated pawn. Host: her `TruckState`, drawn between her last two ticks. After each tick a snapshot (pose, velocity, springs, wheel spin and steer, rpm, speed, controls, running) replicates at 30 Hz; clients draw 6 ticks (100 ms) behind the newest, interpolating. The driver's client sends the whole control set unreliably on change and every 0.1 s. Engine and truck events go out as an unreliable multicast (for the sounds). Placeholder drawing: a box round her body points and a cylinder per wheel. |
+
+Getting in and out: on foot, **F** by her driver's door (her left, beside the cab) gets into the seat
+(`ADICharacter::ServerBoard` finds the truck, `ADITruck::Board` possesses her); **F** in the seat gets
+out. A player who leaves the game from a seat is put back on foot first (`ADIPlayerController::PawnLeavingGame`), so the truck stays.
+
+Driving keys (Dead Iron's): **I** master switch, **E** starter (hold), **O** stop knob, **W** throttle,
+**S** brake, **A D** steer, **Space** handbrake, **Left Shift / C** gear up / down, **R** range,
+**T** four-wheel drive, **K** diff lock, **] [** hand throttle, **V** cab or chase view. A pad: triggers
+are the pedals, left stick steers, shoulders change gear, X starter, B handbrake, Y out. A line at the top
+of the screen shows speed, rpm, gear, range and switches (a debug message, until the HUD has a dial).
+
+Not yet in Unreal: posts and trees from the level (only other trucks are posts), client-side
+prediction for the driver (a client drives 100 ms behind), the trucks' models (the Vehicles thread's,
+by Dead Iron's part ids), sounds, and staging `Data/Sim/Vehicles` in a packaged build (the editor and
+PIE read it from the project folder).

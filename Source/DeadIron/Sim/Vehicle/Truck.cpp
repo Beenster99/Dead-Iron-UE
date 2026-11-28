@@ -16,6 +16,8 @@ namespace DeadIronSim
 // (Named, not anonymous: Unreal builds several .cpp files as one, and anonymous namespaces would meet.)
 namespace TruckDetail
 {
+// Dead Iron's Infinity, as a finite number: the game may be built with fast floating point, which may assume no infinities.
+constexpr double Unbounded = 1e300;
 constexpr double G = 9.81;
 // How long a tyre's patch on the ground is, as a share of its radius (for comparing bearings).
 constexpr double TyrePatch = 0.7;
@@ -196,6 +198,17 @@ double TruckSim::OverallRatio(int Gear, int Range) const
 
 double TruckSim::FullTorque(double Rpm) const { return FullTorqueOf(T, Rpm); }
 
+V3 TruckSim::DesignToWorld(const TruckState& S, const V3& P) const { return (P - K.Com).Rotated(S.Rot) + S.Pos; }
+
+void TruckSim::AsPosts(const TruckState& S, std::vector<Obstacle>& Out) const
+{
+	for (double Z : T.Body.Posts)
+	{
+		const V3 p = DesignToWorld(S, V3(0, 1, Z));
+		Out.push_back({p.x, p.z, T.Body.PostRadius});
+	}
+}
+
 TruckState TruckSim::NewTruck(const std::string& Id, double X, double Z, double Yaw, const ITerrain& Ground) const
 {
 	TruckState t;
@@ -291,7 +304,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const V3 Hp = m.P.Rotated(B.Rot) + B.Pos;
 		// The ray points along her own "down". On her side or roof the wheels touch nothing.
 		const double Down = -Up.y;
-		double Len = INFINITY;
+		double Len = Unbounded;
 		if (Down < -Su.Sideways)
 		{
 			// Where the ray meets the ground (lowered by how far this wheel has sunk): two rounds of
@@ -317,8 +330,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			w.Contact = false;
 			w.Load = 0;
 			// (What the ground remembers under it: a wheel hanging over its own hole has not climbed out of it.)
-			if (Dig && Len < INFINITY) w.Dug = Dig->DepthAt(c.Point.x, c.Point.z);
-			else if (Len == INFINITY) w.Dug = 0;
+			if (Dig && Len < Unbounded) w.Dug = Dig->DepthAt(c.Point.x, c.Point.z);
+			else if (Len == Unbounded) w.Dug = 0;
 			continue;
 		}
 		w.Length = std::fmax(Su.MinLength, Len);
@@ -435,14 +448,14 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// Four-wheel drive: the transfer box locks the front and rear prop shafts together.
 	if (t.FourWD)
 	{
-		Coupling* C = P.Add(0, 400000, INFINITY);
+		Coupling* C = P.Add(0, 400000, Unbounded);
 		C->A[1] = C->A[2] = 0.5;
 		for (int i = 2; i < N; i++) C->A[size_t(i + 1)] = -1.0 / NRear;
 	}
 	// A six-wheeler's two rear axles are geared together (no differential between them).
 	if (N == 6)
 	{
-		Coupling* C = P.Add(0, 400000, INFINITY);
+		Coupling* C = P.Add(0, 400000, Unbounded);
 		C->A[3] = 0.5, C->A[4] = 0.5, C->A[5] = -0.5, C->A[6] = -0.5;
 	}
 	// The differential lock: the two wheels of each rear axle turn together (and the front's, on a kind whose lock is both).
@@ -450,7 +463,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	{
 		for (int i = T.DiffLockFront ? 0 : 2; i < N; i += 2)
 		{
-			Coupling* C = P.Add(0, 400000, INFINITY);
+			Coupling* C = P.Add(0, 400000, Unbounded);
 			C->A[size_t(i + 1)] = 1;
 			C->A[size_t(i + 2)] = -1;
 		}

@@ -1,0 +1,204 @@
+// A truck in the world: Dead Iron's truck sim (Sim/Vehicle, plain C++) stepped by the host and drawn
+// everywhere.
+//
+// Host: her whole sim state lives here (TruckState); UDITruckSubsystem steps her with the others at
+// 60 Hz. After each tick she writes a small snapshot (place, turn, speeds, springs, wheel spin and
+// steer, revs, gear and switches) that is replicated about 30 times a second, and draws herself
+// between her last two ticks so she moves smoothly at any frame rate.
+// Clients: she draws the host's snapshots 100 ms behind the newest, between the two either side, as
+// Dead Iron's joiners do. Her driver's client sends her controls to the host (unreliable, the whole
+// set each time, so a lost one is followed by the next).
+//
+// Drawn for now as placeholders: a box for her body (her body points' bounds) and a cylinder per
+// wheel, until the Vehicles thread's models are hung on her (their part ids are Dead Iron's register's).
+//
+// Controls (Dead Iron's keys, core/keybindings.ts): W throttle, S brake, A D steer, Space handbrake,
+// Left Shift gear up, C gear down, R range, T four-wheel drive, K diff lock, I master switch,
+// E starter (hold), O stop knob, ] [ hand throttle, V cab or chase view, F get out.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "Sim/Vehicle/Truck.h"
+#include "DITruck.generated.h"
+
+class UCameraComponent;
+class UInputAction;
+class UInputMappingContext;
+class USpringArmComponent;
+class UStaticMeshComponent;
+struct FInputActionValue;
+
+// What her driver sets (Dead Iron TruckState's controls).
+USTRUCT()
+struct FDITruckControls
+{
+	GENERATED_BODY()
+
+	UPROPERTY() float Throttle = 0.f;
+	UPROPERTY() float Brake = 0.f;
+	UPROPERTY() float Steer = 0.f;
+	UPROPERTY() float HandThrottle = 0.f;
+	UPROPERTY() int8 Gear = 0;
+	UPROPERTY() uint8 Range = 1;
+	UPROPERTY() int8 Ctis = 0;
+	UPROPERTY() bool bHandbrake = true;
+	UPROPERTY() bool bFourWD = false;
+	UPROPERTY() bool bDiffLock = false;
+	UPROPERTY() bool bMaster = false;
+	UPROPERTY() bool bStarter = false;
+	UPROPERTY() bool bStop = false;
+
+	bool operator==(const FDITruckControls& O) const
+	{
+		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
+			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
+			   bStarter == O.bStarter && bStop == O.bStop;
+	}
+	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
+};
+
+// What the others see of her after a tick (Unreal's frame, cm).
+USTRUCT()
+struct FDITruckSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Tick = 0;
+	UPROPERTY() FVector Pos = FVector::ZeroVector;
+	UPROPERTY() FQuat Rot = FQuat::Identity;
+	UPROPERTY() FVector_NetQuantize10 Vel = FVector::ZeroVector;
+	// Per wheel: spring length (m), spin (rad/s), steer (rad, + to her right).
+	UPROPERTY() TArray<float> Spring;
+	UPROPERTY() TArray<float> Spin;
+	UPROPERTY() TArray<float> WheelSteer;
+	UPROPERTY() float Rpm = 0.f;
+	UPROPERTY() float Speed = 0.f; // along her forward, m/s
+	UPROPERTY() FDITruckControls Controls;
+	UPROPERTY() bool bRunning = false;
+	UPROPERTY() bool bCranking = false;
+};
+
+UCLASS()
+class ADITruck : public APawn
+{
+	GENERATED_BODY()
+
+public:
+	ADITruck();
+
+	// Which kind she is: Data/Sim/Vehicles/<Kind>.json (ranger, surveyor, carrier, drover, scout, wayfarer, colossus).
+	UPROPERTY(EditAnywhere, Replicated, Category = "Truck")
+	FName Kind = TEXT("ranger");
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+	virtual void PawnClientRestart() override;
+	virtual void UnPossessed() override;
+
+	// Host: someone on foot climbs into her driving seat (their controller now drives her). False if taken.
+	bool Board(APawn* Walker);
+	// Whether a point (Unreal's) is near enough her driver's door to get in.
+	bool NearDoor(const FVector& At) const;
+	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
+	void DriverLeavesGame() { Leave(); }
+
+	// For UDITruckSubsystem (host).
+	DeadIronSim::TruckState* SimState() { return State.Get(); }
+	const DeadIronSim::TruckSim* Sim() const { return SimPtr; }
+	void BeginSimTick();
+	void EndSimTick(int32 Tick);
+	void ShowHost(float Alpha);
+
+private:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USceneComponent> Root;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USpringArmComponent> Arm;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> WheelMeshes;
+
+	// Set up from her kind once it is known (both sides).
+	void Build();
+	const DeadIronSim::TruckSim* SimPtr = nullptr;
+	bool bBuilt = false;
+
+	// Host.
+	TUniquePtr<DeadIronSim::TruckState> State;
+	FVector PrevPos = FVector::ZeroVector, CurPos = FVector::ZeroVector;
+	FQuat PrevRot = FQuat::Identity, CurRot = FQuat::Identity;
+	TArray<float> SpinAngle;
+	UPROPERTY(Transient)
+	TObjectPtr<APawn> DriverOnFoot;
+	FDITruckControls Applied;
+
+	// Both: the snapshot replicated, and the client's buffer of them.
+	UPROPERTY(ReplicatedUsing = OnRep_Snap)
+	FDITruckSnap Snap;
+	UFUNCTION()
+	void OnRep_Snap();
+	TArray<FDITruckSnap> Buffer;
+	double RenderTick = -1;
+	double LastFrameTime = 0;
+	void ShowClient(float DeltaSeconds);
+	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
+	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Dt);
+	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
+	DeadIronSim::V3 DoorDesign() const;
+
+	// Driving (her driver's own machine).
+	FDITruckControls Want;
+	FDITruckControls Sent;
+	float SendWait = 0.f;
+	float ThrottleIn = 0.f, BrakeIn = 0.f, SteerIn = 0.f; // what the keys or the pads ask for
+	bool bCabView = false;
+	float ChaseLength = 900.f;
+	UFUNCTION(Server, Unreliable)
+	void ServerSetControls(const FDITruckControls& Controls);
+	UFUNCTION(Server, Reliable)
+	void ServerLeave();
+	void Leave();
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastEvents(int32 Events);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> Mapping;
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UInputAction>> Actions;
+	bool bMappingAdded = false;
+	TWeakObjectPtr<class ULocalPlayer> MappedFor;
+	void MakeInput();
+	void AddMapping();
+	void RemoveMapping();
+	UInputAction* Action(const TCHAR* Name) const;
+
+	void OnThrottle(const FInputActionValue& V);
+	void OnThrottleOff() { ThrottleIn = 0.f; }
+	void OnBrake(const FInputActionValue& V);
+	void OnBrakeOff() { BrakeIn = 0.f; }
+	void OnSteer(const FInputActionValue& V);
+	void OnSteerOff() { SteerIn = 0.f; }
+	void OnLook(const FInputActionValue& V);
+	void OnHandbrake();
+	void OnGearUp();
+	void OnGearDown();
+	void OnRange();
+	void OnFourWD();
+	void OnDiffLock();
+	void OnMaster();
+	void OnStarterOn() { Want.bStarter = true; }
+	void OnStarterOff() { Want.bStarter = false; }
+	void OnStop();
+	void OnHandThrottleUp();
+	void OnHandThrottleDown();
+	void OnView();
+	void OnLeave();
+	void ShowReadout() const;
+};

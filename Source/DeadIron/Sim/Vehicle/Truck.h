@@ -201,6 +201,10 @@ public:
 	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr) const;
 
 	// Helpers the game and the tests share.
+	// A point of her design frame (x right, y up from the ground, -z forward, origin between the axles) in the world now (Dead Iron designToWorld).
+	V3 DesignToWorld(const TruckState& S, const V3& P) const;
+	// What she is to another truck: her posts as circles on the ground (Dead Iron truckAsPosts), appended to Out.
+	void AsPosts(const TruckState& S, std::vector<Obstacle>& Out) const;
 	double OverallRatio(int Gear, int Range) const;
 	double FullTorque(double Rpm) const;
 	double RestLength(bool Front) const;
