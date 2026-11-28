@@ -36,7 +36,8 @@ const TCHAR* YardConditions[] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop")};
 bool UnderBonnet(EDIServicePoint P)
 {
 	return P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap || P == EDIServicePoint::Dipstick || P == EDIServicePoint::BleedScrew ||
-		   P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever;
+		   P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever || P == EDIServicePoint::Injectors || P == EDIServicePoint::DrainTap ||
+		   P == EDIServicePoint::Starter;
 }
 
 const char* CapName(EDIServicePoint P)
@@ -226,6 +227,14 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 		Out = Hub;
 		return true;
 	}
+	// (Her starter: on her own starter part where she has one drawn.)
+	if (P == EDIServicePoint::Starter)
+		if (const UStaticMeshComponent* M = T->PartMesh(TEXT("starter")))
+			if (M->IsVisible())
+			{
+				Out = M->Bounds.Origin;
+				return true;
+			}
 	const V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
 	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(D));
 	return true;
@@ -249,6 +258,7 @@ FString UDIFixComponent::Reachable(EDIServicePoint P) const
 		if (P == EDIServicePoint::RadCap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
 	}
 	if (P == EDIServicePoint::Terminals && !Seen.bLocker) return TEXT("Open the battery locker first");
+	if (P == EDIServicePoint::Starter && TD && TD->IsGone(TEXT("starter"))) return TEXT("Her starter is off");
 	const int32 W = WheelOf(P);
 	if (W >= 0 && TD && TD->IsGone(FName(*FString::Printf(TEXT("wheel%d"), W)))) return TEXT("That wheel is off");
 	return FString();
@@ -324,6 +334,12 @@ void UDIFixComponent::HostPublish()
 	V.SmokeBlack = FMath::RoundToFloat(float(Sm.Black) * 50.f) / 50.f;
 	V.OilMark = FMath::RoundToFloat(float(DeadIronFix::DipstickMark(*S)) * 100.f) / 100.f;
 	V.Water = FMath::RoundToFloat(float(DeadIronFix::CoolantLevel(*S)) * 100.f) / 100.f;
+	V.bCracked = S->Systems.Cracked;
+	V.bDrainOpen = S->Systems.DrainOpen;
+	V.DrainOut = EDIOutSeen(uint8(DeadIronFix::DrainOut(*S)));
+	V.Spit = EDIOutSeen(uint8(DeadIronFix::InjectorSpit(K->Spec, *S, S->Engine.Rpm)));
+	V.BowlWater = FMath::RoundToFloat(float(DeadIronFix::BowlWater(*S)) * 20.f) / 20.f;
+	V.StarterDamp = FMath::RoundToFloat(float(DeadIronFix::StarterDamp(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
 	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
 	OnRep_Seen();
@@ -463,6 +479,43 @@ FString UDIFixComponent::HostFitBatteries(ADIKitItem* Pair)
 	Pair->Destroy();
 	HostPublish();
 	return TEXT("The old pair out, the charged pair in, the leads on");
+}
+
+FString UDIFixComponent::HostSetInjectors(bool bOpen)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	const FDIKindFix* K = KindFix();
+	if (!S || !F || !K) return FString();
+	const FString Why = Reachable(EDIServicePoint::Injectors);
+	if (!Why.IsEmpty()) return Why;
+	if (K->Spec.Truck && K->Spec.Truck->Engine.Petrol) return TEXT("A petrol engine: no injectors");
+	if (!DeadIronFix::SetInjectors(K->Spec, *S, *F, bOpen)) return FString();
+	HostPublish();
+	return bOpen ? TEXT("Her injectors' pipe nuts cracked: turn her over to blow her through") : TEXT("Her injectors' pipe nuts done up");
+}
+
+FString UDIFixComponent::HostSetDrain(bool bOpen)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	if (!S || !F) return FString();
+	const FString Why = Reachable(EDIServicePoint::DrainTap);
+	if (!Why.IsEmpty()) return Why;
+	if (!DeadIronFix::SetDrain(*S, *F, bOpen)) return FString();
+	HostPublish();
+	return bOpen ? TEXT("The bowl's drain tap open") : TEXT("The drain tap shut: bleed her, the line has drawn air");
+}
+
+FString UDIFixComponent::HostDryStarter(float Seconds)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	const FDIKindFix* K = KindFix();
+	if (!S || !F || !K) return FString();
+	const FString Why = Reachable(EDIServicePoint::Starter);
+	if (!Why.IsEmpty()) return Why;
+	const bool bWas = DeadIronFix::StarterDamp(*S) > 0;
+	if (!DeadIronFix::DryStarter(K->Spec, *S, *F, FMath::Clamp(Seconds, 0.f, 0.5f))) return FString();
+	HostPublish();
+	return bWas && DeadIronFix::StarterDamp(*S) <= 0 ? TEXT("Her starter and dynamo dry") : FString();
 }
 
 FString UDIFixComponent::HostInflate(int32 Wheel, float Seconds)

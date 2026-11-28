@@ -45,6 +45,9 @@ void ReadWorks(const Json& K, FDIWorks& W)
 		P(EDIServicePoint::Primer) = V3Of(E->Get("primer"), P(EDIServicePoint::Primer));
 		P(EDIServicePoint::StopLever) = V3Of(E->Get("stop"), P(EDIServicePoint::StopLever));
 		P(EDIServicePoint::BleedScrew) = V3Of(E->Get("bleedScrew"), P(EDIServicePoint::BleedScrew));
+		P(EDIServicePoint::Injectors) = V3Of(E->Get("injectors"), P(EDIServicePoint::Injectors));
+		P(EDIServicePoint::DrainTap) = V3Of(E->Get("bowl"), P(EDIServicePoint::DrainTap));
+		P(EDIServicePoint::Starter) = V3Of(E->Get("starter"), P(EDIServicePoint::Starter));
 	}
 	P(EDIServicePoint::FuelCap) = V3Of(K.Get("filler"), P(EDIServicePoint::FuelCap));
 	if (const Json* L = K.Get("locker"))

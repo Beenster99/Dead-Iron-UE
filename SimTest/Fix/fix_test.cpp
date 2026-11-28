@@ -117,7 +117,7 @@ int main()
 
 	SIMTEST_SECTION("The fault list and the conditions");
 	{
-		SIMTEST_CHECK(Faults().size() == 28, "28 faults, as Dead Iron's list");
+		SIMTEST_CHECK(Faults().size() == 29, "29 faults: Dead Iron's 28 and the damp starter");
 		SIMTEST_CHECK(FaultById("seizedStop") && FaultById("seizedStop")->Needs == 1, "the seized stop lever is a quick fix");
 		SIMTEST_CHECK(ConditionFits("batteries", R.Spec) && ConditionFits("fuel", R.Spec) && ConditionFits("stop", R.Spec), "the yard's three conditions fit the Ranger");
 		SIMTEST_CHECK(!ConditionFits("coil", R.Spec), "a diesel has no coil");
@@ -267,6 +267,78 @@ int main()
 		SIMTEST_CHECK(!R.Has("flatTyre") && Secs > 5 && Secs < 15, "pumped up with the foot pump in about 9 s");
 		R.T.SetFault("wheel1", "noTyre", 1);
 		SIMTEST_CHECK(!Inflate(R.Fix, R.T, 1, 0.5), "no tyre: nothing to pump up");
+	}
+
+	SIMTEST_SECTION("After a ford: a drowned engine, water in the fuel, a damp starter");
+	{
+		R.New("forded");
+		SIMTEST_CHECK(R.Has("drownedEngine") && R.Has("waterInFilter") && R.Has("dampStarter"), "found drowned, with water in her fuel and her starter wet");
+		SIMTEST_CHECK(!R.TryStart(3), "she won't start");
+		SIMTEST_CHECK(R.MaxRpm < 30, "hydraulically locked: the starter can't turn her");
+		// The bonnet open: what can be seen.
+		R.F.bBonnetOpen = true;
+		SIMTEST_CHECK(StarterDamp(R.T) > 0.5, "beads of water on her starter and dynamo");
+		SIMTEST_CHECK(BowlWater(R.T) > 0.5, "a layer of water in the filter's glass bowl");
+		// Dry the starter with the dispersant.
+		SIMTEST_CHECK(DryStarter(R.Fix, R.T, R.F, 3), "dispersant on the starter");
+		SIMTEST_CHECK(StarterDamp(R.T) <= 0, "dried");
+		SIMTEST_CHECK(!R.Has("dampStarter"), "the damp starter is put right");
+		// Crack the injectors and turn her over: the water blows out.
+		SIMTEST_CHECK(SetInjectors(R.Fix, R.T, R.F, true), "the injectors' pipe nuts cracked with the spanner");
+		bool SawWater = false, SawAfter = false;
+		R.T.Master = true;
+		R.T.Stop = false;
+		R.T.Starter = true;
+		for (int k = 0; k < 12 * 60 && R.T.FaultIn("engine", "water") > 0; k++)
+		{
+			R.Run(1.0 / 60);
+			SawWater |= InjectorSpit(R.Fix, R.T, R.T.Engine.Rpm) == EOut::Water;
+		}
+		for (int k = 0; k < 30; k++)
+		{
+			R.Run(1.0 / 60);
+			const EOut O = InjectorSpit(R.Fix, R.T, R.T.Engine.Rpm);
+			SawAfter |= O == EOut::Fuel || O == EOut::Air;
+		}
+		SIMTEST_CHECK(!R.T.Engine.Running, "cracked, she turns but can't fire");
+		R.T.Starter = false;
+		R.Run(2);
+		SIMTEST_CHECK(SawWater, "turned over, water spurts from the cracked injectors");
+		SIMTEST_CHECK(R.T.FaultIn("engine", "water") <= 0 && SawAfter, "then it's gone: fuel and air come out instead");
+		SIMTEST_CHECK(SetInjectors(R.Fix, R.T, R.F, false), "the injectors done up");
+		// Drain the bowl: water first, then fuel.
+		SIMTEST_CHECK(DrainOut(R.T) == EOut::Nothing, "the tap shut: nothing runs out");
+		SIMTEST_CHECK(SetDrain(R.T, R.F, true), "the drain tap opened");
+		SIMTEST_CHECK(DrainOut(R.T) == EOut::Water, "water runs out first");
+		for (int k = 0; k < 30 * 60 && DrainOut(R.T) == EOut::Water; k++) R.Run(1.0 / 60);
+		SIMTEST_CHECK(DrainOut(R.T) == EOut::Fuel, "then fuel");
+		SIMTEST_CHECK(SetDrain(R.T, R.F, false), "the tap shut again");
+		SIMTEST_CHECK(BowlWater(R.T) <= 0 && !R.Has("waterInFilter"), "the bowl clear");
+		// The drain let air in: bleed her.
+		SetBleed(R.T, R.F, true);
+		EBleed Last = EBleed::Nothing;
+		for (int k = 0; k < 40 && Last != EBleed::Fuel; k++) Last = PrimerStroke(R.Fix, R.T, R.F);
+		SetBleed(R.T, R.F, false);
+		SIMTEST_CHECK(Last == EBleed::Fuel, "bled through to solid fuel");
+		SIMTEST_CHECK(R.TryStart(8), "she starts");
+		SIMTEST_CHECK(!R.Has("drownedEngine") && !R.Has("waterInFilter") && !R.Has("dampStarter"), "nothing of the ford left");
+		// A petrol engine has no injectors to crack; the bonnet shut, nothing can be reached.
+		R.F.bBonnetOpen = false;
+		SIMTEST_CHECK(!SetInjectors(R.Fix, R.T, R.F, true) && !SetDrain(R.T, R.F, true), "with the bonnet shut, neither the injectors nor the tap");
+	}
+
+	SIMTEST_SECTION("A damp starter on its own");
+	{
+		R.New("damp");
+		const double Charge = R.T.Systems.Charge;
+		SIMTEST_CHECK(Charge <= 0.7 + 1e-9, "the damp has leaked her batteries down");
+		R.TryStart(3);
+		const double Weak = R.MaxRpm;
+		R.New("damp");
+		R.F.bBonnetOpen = true;
+		DryStarter(R.Fix, R.T, R.F, 5);
+		R.TryStart(1.0);
+		SIMTEST_CHECK(R.MaxRpm > Weak * 1.2 || R.T.Engine.Running, "dried, she turns over faster");
 	}
 
 	SIMTEST_SECTION("The kit's things");

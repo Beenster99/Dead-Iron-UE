@@ -32,8 +32,24 @@ truck is also found low on coolant (45 %) and oil (55 %), cold, stopped by the k
 sender stuck at 30 %. Bodges carry into the drive: jump-started without swapping the batteries
 (`jumped`), bled in a hurry (`rushed`: she hunts), and the water never topped up (she overheats).
 
-All 28 of Dead Iron's faults and 34 conditions are in the list; the ones the truck sim can't play yet
+All 28 of Dead Iron's faults and 34 conditions are in the list, with one of ours (`dampStarter`) and two
+conditions (`damp`, `forded`); the ones the truck sim can't play yet
 (a petrol engine's ignition, tracks, the jammed selector) are marked `bModelled = false` and never dealt.
+
+## After a ford
+
+The water sim (Docs/VehicleSim.md "Water") leaves three marks a player finds and puts right:
+
+| Fault | Seen | Put right (Service.h) |
+|---|---|---|
+| `drownedEngine` (engine `water`) | The starter can't turn her (hydraulically locked); fast in, a bent rod (`bend`, permanent) | `SetInjectors` cracks her injectors' pipe nuts (spanner); turned over, `InjectorSpit` gives water, then fuel or air; `SetInjectors(false)` does them up. Cracked, she turns but never fires |
+| `waterInFilter` (fuelFilter `water`) | `BowlWater`: a layer of water in the filter's glass bowl | `SetDrain` opens the bowl's drain tap (hands): `DrainOut` gives water, then fuel; the tap draws air, so she is bled after |
+| `dampStarter` (starter `damp`, ours) | `StarterDamp`: beads of water on the starter and dynamo; a weak starter; it leaks her batteries (dealt at 0.7 or less) | `DryStarter` with the water dispersant (`dispersantRate` a second, `Data/Fix/fix.json`) |
+
+The places are in `Data/Fix/works.json` per kind (`injectors`, `bowl` for the drain tap, `starter`). In
+the game they are `EDIServicePoint::Injectors`, `DrainTap` and `Starter`, under the bonnet; the view
+carries `bCracked`, `bDrainOpen`, `DrainOut`, `Spit`, `BowlWater`, `StarterDamp`. The tool is the kit's
+`dispersant`. Help: `Data/Help/Topics/after-a-ford.md`. `DI.Fault forded` deals all three.
 
 ## Plain C++ (Source/DeadIron/Sim/Fix)
 
@@ -74,11 +90,14 @@ Assets: run `Tools/ue_build_fix.py` in the editor once (after `Tools/ue_build_wo
 the engine recordings to `/Game/Fix/Sounds` and makes the smoke's material `/Game/Fix/M_StackSmoke`.
 Without them the game runs silent with grey smoke.
 
-## The exit test: two players, three faults, drive out
+## The exit test: two players, four rounds, drive out
 
 `Tools/fix_test.ps1 -Editor <UnrealEditor.exe>` runs a host and a guest on one PC
 (`-DIFixTest=host|guest`). For each of the three conditions the host deals it, opens the bonnet, checks
 oil and water (and tops both up from the bench's cans the first time), shows she won't start; the guest
 then diagnoses through its own hands from what it can see (meter on the terminals, bleed screw and
-primer), fixes it with the bench's things and says so; the host starts her. On the last she is driven
-8 m out. Every step logs `DI TEST PASS` or `DI TEST FAILED`; the script checks both logs.
+primer), fixes it with the bench's things and says so; the host starts her. The fourth round is
+`forded`: the guest sees the wet starter or the bowl's water, dries the starter with the dispersant,
+drains the bowl until diesel runs, bleeds her, cracks the injectors and says so; the host turns her
+over until the water is blown out (water must be seen at the injectors), and hands her back; the guest
+does the injectors up. On the last she is driven 8 m out. Every step logs `DI TEST PASS` or `DI TEST FAILED`; the script checks both logs.

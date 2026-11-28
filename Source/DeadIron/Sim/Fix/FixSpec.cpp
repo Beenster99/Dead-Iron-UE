@@ -70,6 +70,7 @@ bool ToolSpec::FromJson(const Json& J)
 		StopWorkRate = D->Num("stopWorkRate", StopWorkRate);
 		BleedTurn = D->Num("bleedTurn", BleedTurn);
 		OilSquirt = D->Num("oilSquirt", OilSquirt);
+		DispersantRate = D->Num("dispersantRate", DispersantRate);
 	}
 	return true;
 }

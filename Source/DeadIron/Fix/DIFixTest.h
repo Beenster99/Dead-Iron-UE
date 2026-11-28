@@ -1,9 +1,9 @@
 // Stage 3's exit test, hands off, two players on one PC (Tools/fix_test.ps1): the host and a guest find,
-// fix and start a truck in each of the yard's three conditions, then drive her out. Each copy logs
+// fix and start a truck in each of the yard's three conditions and after a ford, then drive her out. Each copy logs
 // "DI TEST PASS <step>" or "DI TEST FAILED <step>: why" and quits at the end.
 //
 //   -DIFixTest=host    the host spawns this (replicated) when the yard begins. For each condition in turn
-//                      (batteries, fuel, stop) it deals the first truck that condition, puts both players
+//                      (batteries, fuel, stop, forded) it deals the first truck that condition, puts both players
 //                      by her, and on foot opens her bonnet, draws the dipstick and looks in the radiator
 //                      (oil and water are sound in all three); gets in and shows she won't start; then
 //                      hands her to the guest and waits. When the guest says she's fixed, it starts her,
@@ -12,7 +12,9 @@
 //                      own hands, as a player would (the multimeter on her terminals, the bleed screw
 //                      cracked and the primer pumped), says what it found, fixes it with the bench's
 //                      things (the booster pack; a jerry can and bleeding the line; penetrating oil on the
-//                      stop lever and working it free) and tells the host.
+//                      stop lever and working it free; after a ford the dispersant on her starter, the
+//                      bowl drained, bled, her injectors cracked for the host to turn her over, then done
+//                      up) and tells the host.
 //
 // Everything the guest does goes through its own hands' and kit's server calls, the same as its keys
 // send, so the host checks each as it would a player's.
@@ -45,15 +47,19 @@ public:
 	// Host: the guest says what it found and that she is fixed (UDIFixHands::ServerTestReport).
 	void HostReport(int32 InRound, const FString& Found);
 
-	static const TCHAR* const Conditions[3];
+	static const TCHAR* const Conditions[4];
+	static constexpr int32 Rounds = 4;
 
 private:
 	// ---- replicated ----
-	// The round (0..2: Conditions), 3 when all are done; and whether she is the guest's to work on now.
+	// The round (0..3: Conditions), 4 when all are done; and whether she is the guest's to work on now.
 	UPROPERTY(Replicated)
 	int32 Round = -1;
 	UPROPERTY(Replicated)
 	bool bGuestsTurn = false;
+	// The forded round's second leg: 1 once the host has turned her over with the injectors cracked.
+	UPROPERTY(Replicated)
+	int32 Leg = 0;
 
 	double Age = 0.0, PhaseAge = 0.0;
 	bool bFailed = false, bQuitting = false;
