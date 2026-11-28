@@ -17,7 +17,7 @@ You start alone in the shed with nothing in the yard. Your first vehicle comes f
 
 The tabs along the top are the board's pages: **Vehicles**, and **Contracts** for paid work ([[contracts]]). The team's purse shows at the top right.
 
-The first of the trucks you order is free. After that each vehicle has a price, paid from the purse that contracts fill. The board says if the purse can't cover it.
+The first one you order to drive is free. After that each vehicle has a price, paid from the purse that contracts fill. The board says if the purse can't cover it.
 
 What you pick stands out in the yard by the truck bay, in the state the Gameplay settings find her ([[settings]]). If the bay is taken she goes beside it, ahead or behind. Up to six ordered vehicles can stand about at once; drive one off to make room.
 
