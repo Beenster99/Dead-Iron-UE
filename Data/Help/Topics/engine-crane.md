@@ -7,7 +7,7 @@ keys: E, Mouse wheel, 1
 keywords: crane, hoist, lift, engine, gearbox, heavy, chain, hook, castors
 covers: Docs/Workshop.md
 ---
-The hand crane on castors lifts what is too heavy to carry (over 150 kg: the engine, the gearbox).
+The hand crane on castors lifts what is too heavy to carry (over 150 kg: the engine, the gearbox). Order it at the shed's noticeboard when you need it: it stands by the truck bay ([[noticeboard]]).
 
 ![engine-crane] The engine crane beside the Ranger.
 

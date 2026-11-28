@@ -1,0 +1,582 @@
+{
+ "_note": "Each kind's driving seat, from Dead Iron at 64766a9 (dumped by Tools/fix/dump_works.ts): eye is her driver's eye (CONFIG driverEye, the Thane's lifted 40 cm, out over her hull's top plate: EYE_LIFT; the passenger's is passengerEye), and controls are the cab's controls where they are clicked from the seat (src/view/truckView.ts places them from src/view/truck/works.ts): a dash switch at its face, a lever at its knob in the middle of its throw, each with a reach (m) round it. Design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles. A kind with no seat (a trailer) has none.",
+ "ranger": {
+  "eye": [-0.5, 2.33, -0.42],
+  "passengerEye": [0.5, 2.33, -0.42],
+  "steering": {
+   "centre": [-0.5, 1.98, -0.9],
+   "tilt": -0.96,
+   "radius": 0.24
+  },
+  "dash": {
+   "y": 1.86,
+   "z": -1.2,
+   "tilt": -0.35
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.98, 1.9326, -1.2052],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [-0.98, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [-0.02, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.09, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.12, 1.8, -0.78],
+    "reach": 0.2289
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.02, 1.64, -0.44],
+    "reach": 0.174
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.13, 1.64, -0.44],
+    "reach": 0.174
+   },
+   {"id": "diffLock",
+    "label": "Rear differential: forward open, back LOCKED",
+    "at": [0.24, 1.58, -0.44],
+    "reach": 0.1534
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [-0.2, 1.72, -0.45],
+    "reach": 0.2014
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [-0.16, 1.73, -1.06],
+    "reach": 0.0883
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.22, 1.75, -1.06],
+    "reach": 0.0952
+   }
+  ]
+ },
+ "surveyor": {
+  "eye": [-0.5, 2.33, -0.42],
+  "passengerEye": [0.5, 2.33, -0.42],
+  "steering": {
+   "centre": [-0.5, 1.98, -0.9],
+   "tilt": -0.96,
+   "radius": 0.24
+  },
+  "dash": {
+   "y": 1.86,
+   "z": -1.2,
+   "tilt": -0.35
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.98, 1.9326, -1.2052],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [-0.98, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [-0.02, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.09, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "workLights",
+    "label": "Work lights (over her deck)",
+    "at": [0.22, 1.7729, -1.1469],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.12, 1.8, -0.78],
+    "reach": 0.2289
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.02, 1.64, -0.44],
+    "reach": 0.174
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.13, 1.64, -0.44],
+    "reach": 0.174
+   },
+   {"id": "diffLock",
+    "label": "Rear differential: forward open, back LOCKED",
+    "at": [0.24, 1.58, -0.44],
+    "reach": 0.1534
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [-0.2, 1.72, -0.45],
+    "reach": 0.2014
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [-0.16, 1.73, -1.06],
+    "reach": 0.0883
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.22, 1.75, -1.06],
+    "reach": 0.0952
+   },
+   {"id": "ctis",
+    "label": "AIR (tyres): forward to let them DOWN, back to pump them UP (engine running), middle to hold",
+    "at": [0.2, 1.48, -0.8],
+    "reach": 0.1192
+   }
+  ]
+ },
+ "carrier": {
+  "eye": [-0.5, 2.33, -0.42],
+  "passengerEye": [0.5, 2.33, -0.42],
+  "steering": {
+   "centre": [-0.5, 1.98, -0.9],
+   "tilt": -0.96,
+   "radius": 0.24
+  },
+  "dash": {
+   "y": 1.86,
+   "z": -1.2,
+   "tilt": -0.35
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.98, 1.9326, -1.2052],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [-0.98, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [-0.02, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.09, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "workLights",
+    "label": "Work lights (over her deck)",
+    "at": [0.22, 1.7729, -1.1469],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.12, 1.8, -0.78],
+    "reach": 0.2289
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.02, 1.64, -0.44],
+    "reach": 0.174
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.13, 1.64, -0.44],
+    "reach": 0.174
+   },
+   {"id": "diffLock",
+    "label": "Rear differential: forward open, back LOCKED",
+    "at": [0.24, 1.58, -0.44],
+    "reach": 0.1534
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [-0.2, 1.72, -0.45],
+    "reach": 0.2014
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [-0.16, 1.73, -1.06],
+    "reach": 0.0883
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.22, 1.75, -1.06],
+    "reach": 0.0952
+   },
+   {"id": "ctis",
+    "label": "AIR (tyres): forward to let them DOWN, back to pump them UP (engine running), middle to hold",
+    "at": [0.2, 1.48, -0.8],
+    "reach": 0.1192
+   }
+  ]
+ },
+ "drover": {
+  "eye": [-0.55, 2.78, -2.25],
+  "passengerEye": [0.6, 2.78, -2.25],
+  "steering": {
+   "centre": [-0.55, 2.4, -2.72],
+   "tilt": -1.1,
+   "radius": 0.26
+  },
+  "dash": {
+   "y": 2.3,
+   "z": -3,
+   "tilt": -0.3
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-1.06, 2.3728, -3.0016],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [-1.06, 2.2295, -2.9573],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [-0.06, 2.2104, -2.9513],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.07, 2.2104, -2.9513],
+    "reach": 0.045
+   },
+   {"id": "workLights",
+    "label": "Work lights (over her deck)",
+    "at": [0.2, 2.2104, -2.9513],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.1, 2.3, -2.6],
+    "reach": 0.2357
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.05, 2.12, -2.25],
+    "reach": 0.174
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.16, 2.12, -2.25],
+    "reach": 0.174
+   },
+   {"id": "diffLock",
+    "label": "Rear differential: forward open, back LOCKED",
+    "at": [0.27, 2.06, -2.25],
+    "reach": 0.1534
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [-0.18, 2.2, -2.3],
+    "reach": 0.2014
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [-0.2, 2.17, -2.87],
+    "reach": 0.0883
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.2, 2.19, -2.87],
+    "reach": 0.0952
+   },
+   {"id": "ctis",
+    "label": "AIR (tyres): forward to let them DOWN, back to pump them UP (engine running), middle to hold",
+    "at": [0.22, 1.96, -2.62],
+    "reach": 0.1192
+   }
+  ]
+ },
+ "scout": {
+  "eye": [-0.38, 1.58, 0.3],
+  "passengerEye": [0.38, 1.58, 0.3],
+  "steering": {
+   "centre": [-0.38, 1.2, -0.1],
+   "tilt": -0.78,
+   "radius": 0.2
+  },
+  "dash": {
+   "y": 1.14,
+   "z": -0.4,
+   "tilt": -0.2
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.71, 1.2126, -0.3943],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [0.1, 1.0754, -0.3665],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [0, 1.0754, -0.3665],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.355, 1.0754, -0.3665],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.08, 1.02, -0.17],
+    "reach": 0.1329
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.07, 1, -0.02],
+    "reach": 0.126
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.17, 1, -0.02],
+    "reach": 0.126
+   },
+   {"id": "diffLock",
+    "label": "Differentials, front and rear: forward open, back LOCKED",
+    "at": [0.27, 0.96, -0.02],
+    "reach": 0.1123
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [0, 1.08, 0.46],
+    "reach": 0.126
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [0.22, 1.07, -0.34],
+    "reach": 0.0711
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.48, 1.08, -0.34],
+    "reach": 0.0746
+   }
+  ]
+ },
+ "wayfarer": {
+  "eye": [-0.42, 1.64, 0.34],
+  "passengerEye": [0.42, 1.64, 0.34],
+  "steering": {
+   "centre": [-0.42, 1.27, -0.12],
+   "tilt": -0.82,
+   "radius": 0.2
+  },
+  "dash": {
+   "y": 1.2,
+   "z": -0.42,
+   "tilt": -0.22
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.8, 1.2532, -0.4114],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [0.1, 1.1361, -0.3852],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [0, 1.1361, -0.3852],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [-0.8, 1.1361, -0.3852],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.08, 1.12, -0.16],
+    "reach": 0.1397
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.08, 1.1, -0.04],
+    "reach": 0.1329
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.18, 1.1, -0.04],
+    "reach": 0.1329
+   },
+   {"id": "diffLock",
+    "label": "Rear differential: forward open, back LOCKED",
+    "at": [0.28, 1.06, -0.04],
+    "reach": 0.1192
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [0, 1.1, 0.2],
+    "reach": 0.1329
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [0.22, 1.18, -0.35],
+    "reach": 0.0711
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.34, 1.19, -0.35],
+    "reach": 0.0746
+   }
+  ]
+ },
+ "colossus": {
+  "eye": [-0.5, 2.55, -0.32],
+  "passengerEye": [0.5, 2.55, -0.32],
+  "steering": {
+   "centre": [-0.5, 2.2, -0.8],
+   "tilt": -0.96,
+   "radius": 0.24
+  },
+  "dash": {
+   "y": 2.08,
+   "z": -1.1,
+   "tilt": -0.35
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.98, 2.1526, -1.1052],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [-0.98, 2.0117, -1.0538],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [-0.02, 2.0117, -1.0538],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.09, 2.0117, -1.0538],
+    "reach": 0.045
+   },
+   {"id": "workLights",
+    "label": "Work lights (over her deck)",
+    "at": [0.22, 1.9929, -1.0469],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [-0.12, 2.02, -0.68],
+    "reach": 0.2289
+   },
+   {"id": "range",
+    "label": "Range: forward HIGH, back LOW (in neutral or stopped)",
+    "at": [0.02, 1.86, -0.34],
+    "reach": 0.174
+   },
+   {"id": "fourWD",
+    "label": "Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE",
+    "at": [0.13, 1.86, -0.34],
+    "reach": 0.174
+   },
+   {"id": "diffLock",
+    "label": "Rear differential: forward open, back LOCKED",
+    "at": [0.24, 1.8, -0.34],
+    "reach": 0.1534
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [-0.2, 1.94, -0.35],
+    "reach": 0.2014
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [-0.16, 1.95, -0.96],
+    "reach": 0.0883
+   },
+   {"id": "winch",
+    "label": "Winch: back to WIND IN, forward to pay out (hold)",
+    "at": [0.22, 1.97, -0.96],
+    "reach": 0.0952
+   }
+  ]
+ },
+ "thane": {
+  "eye": [0, 2.38, -2.35],
+  "passengerEye": [0.55, 3.15, 0.35],
+  "steering": null,
+  "dash": {
+   "y": 1.63,
+   "z": -3,
+   "tilt": -0.5
+  },
+  "controls": [
+   {"id": "master",
+    "label": "Battery master switch",
+    "at": [-0.57, 1.6791, -3.004],
+    "reach": 0.045
+   },
+   {"id": "starter",
+    "label": "Starter (hold)",
+    "at": [-0.57, 1.5782, -2.9489],
+    "reach": 0.045
+   },
+   {"id": "stop",
+    "label": "Engine stop: pull to stop her, push back in to run",
+    "at": [-0.45, 1.5782, -2.9489],
+    "reach": 0.045
+   },
+   {"id": "lamps",
+    "label": "Headlamps",
+    "at": [0.585, 1.5738, -2.9465],
+    "reach": 0.045
+   },
+   {"id": "gear",
+    "label": "Gear stick",
+    "at": [0.31, 1.66, -2.52],
+    "reach": 0.1534
+   },
+   {"id": "handbrake",
+    "label": "Handbrake: back ON",
+    "at": [-0.33, 1.64, -2.42],
+    "reach": 0.1329
+   },
+   {"id": "handThrottle",
+    "label": "Hand throttle: back for more revs",
+    "at": [-0.34, 1.59, -2.8],
+    "reach": 0.0711
+   }
+  ]
+ }
+}

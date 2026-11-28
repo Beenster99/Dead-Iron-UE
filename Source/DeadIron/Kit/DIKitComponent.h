@@ -95,7 +95,11 @@ public:
 	FName ClaimedBy() const;
 	bool PanelOpen() const { return bPanel; }
 	// What the hands say this frame (another area's line, drawn with the kit's).
-	void SetPrompt(const FString& S) { OtherPrompt = S; }
+	// Another area's line for this frame (the fix, recovery and trailer hands, righting): straight to the
+	// one band of prompts above the hot bar (UI/DIPrompts.h), whichever ticks first.
+	void SetPrompt(const FString& S);
+	// What is drawn in their hand (the tests look at it).
+	const UStaticMeshComponent* InHandMesh() const { return Shown; }
 	void Say(const FString& S, float For = 3.f);
 
 	// How far a hand reaches to pick something up (cm), and how near the host wants you (cm).
@@ -139,7 +143,7 @@ private:
 	float ClaimDist = 1e9f;
 	FName ClaimBy;
 	uint64 ClaimFrame = 0;
-	FString Prompt, OtherPrompt, Said;
+	FString Prompt, Said;
 	double SaidUntil = 0;
 	// The panel.
 	bool bPanel = false;

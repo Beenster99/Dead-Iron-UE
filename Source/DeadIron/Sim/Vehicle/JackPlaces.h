@@ -1,0 +1,27 @@
+// Where a trolley jack goes under a truck (Dead Iron UE; the person, 0.2.1: "it should be possible to
+// jack the vehicle up from a number of mounting points, not just the front and rear axle"). Worked out
+// from her description, the same for every kind:
+//   each axle end, just inboard of the wheel (Dead Iron's own: the jack is WheelState::Jack, as before),
+//   each axle's middle (a beam axle: both its wheels come up),
+//   each sill, behind the front wheel and ahead of the back one (that side comes up).
+// The axle ends keep their wheel's number, so the workshop's places 0..wheels-1 are the wheels' own.
+#pragma once
+
+#include "Truck.h"
+
+#include <string>
+#include <vector>
+
+namespace DeadIronSim
+{
+struct JackPlace
+{
+	std::string Name;     // "her front axle's left end"
+	V3 P;                 // where the saddle meets her: her design frame about her centre of mass
+	int Wheel = -1;       // an axle end: its wheel (the jack is that WheelState's); else -1 (a FrameJack)
+	unsigned Lifts = 0;   // the wheels it can lift clear (bit i: wheel i), for the workshop's rule
+	V3 Along;             // the way its working end points, from its back to its saddle (level, her design frame)
+};
+
+std::vector<JackPlace> JackPlaces(const VehicleSpec& S, const TruckKit& K);
+} // namespace DeadIronSim

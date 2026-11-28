@@ -174,6 +174,19 @@ void ADIPlayerController::CloseHelp()
 	else if (IsPaused()) SetPause(false);
 }
 
+void ADIPlayerController::OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus)
+{
+	if (!IsLocalController() || Menu.IsValid()) return;
+	PutUp(Panel, false);
+	bPanel = true;
+	if (Focus.IsValid()) FSlateApplication::Get().SetAllUserFocus(Focus, EFocusCause::SetDirectly);
+}
+
+void ADIPlayerController::ClosePanel()
+{
+	if (IsPanelUp()) TakeDown();
+}
+
 void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 {
 	TakeDown();
@@ -205,6 +218,7 @@ void ADIPlayerController::TakeDown()
 	HelpScreen.Reset();
 	bTitle = false;
 	bHelp = false;
+	bPanel = false;
 	if (!bWasUp) return;
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());

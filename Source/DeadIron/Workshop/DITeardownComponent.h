@@ -11,6 +11,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Sim/Vehicle/JackPlaces.h"
 #include "Sim/Workshop/PartsRegister.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DITeardownComponent.generated.h"
@@ -41,8 +42,16 @@ public:
 	int32 BoltsOut(FName Part) const;
 	bool IsOpen(FName Part) const { return Opened.Contains(Part); }
 	bool CabUp() const { return bCabUp; }
-	float JackLift(int32 Wheel) const;
-	bool HasJack(int32 Wheel) const;
+	// Her jacking places (Sim/Vehicle/JackPlaces.h): 0 .. wheels-1 her axle ends (each its wheel's
+	// number), then each axle's middle and her sills. A jack is set at a place; Lift below 0: none there.
+	float JackLift(int32 Place) const;
+	bool HasJack(int32 Place) const;
+	int32 JackPlaceCount() const;
+	FString JackPlaceName(int32 Place) const;
+	// Where the jack's saddle meets her (world), and the way the jack lies there (world, level).
+	bool JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const;
+	// The jack drawn at a place (null if none there), and whether it is the real model (the tests).
+	const UStaticMeshComponent* JackMeshAt(int32 Place) const;
 	const FDIPartFinish* FinishOf(FName Part) const;
 	// Her part's mesh (or her shell's), as the truck draws it.
 	UStaticMeshComponent* MeshOf(FName Part) const;
@@ -51,6 +60,8 @@ public:
 	FName PartAt(const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist, FVector* OutNormal = nullptr) const;
 	// The bolt of Part nearest the line (within Within cm of it): -1 if none.
 	int32 BoltNear(FName Part, const FVector& Start, const FVector& Dir, double Within) const;
+	// Every bolt or screw on her that Tool can turn now, in or out (the spanner's highlights).
+	std::vector<DeadIronWorkshop::BoltMark> Workable(DeadIronWorkshop::ETool Tool) const { return Rules.Workable(Tool); }
 	// How long a bolt takes to turn on her (s).
 	float BoltTime() const;
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
@@ -67,9 +78,9 @@ public:
 	FString HostFit(ADILoosePart* Loose);
 	FString HostSetOpen(FName Part, bool bOpen);
 	FString HostSetCabUp(bool bUp);
-	// A jack set under a wheel (bOn), pumped (Rate > 0) or let down (Rate < 0) over Dt.
-	FString HostJack(int32 Wheel, bool bOn);
-	void HostPumpJack(int32 Wheel, float Rate, float Dt);
+	// A jack set at a jacking place (bOn), pumped (Rate > 0) or let down (Rate < 0) over Dt.
+	FString HostJack(int32 Place, bool bOn);
+	void HostPumpJack(int32 Place, float Rate, float Dt);
 	// A coat or blast job's result on one of her parts (or her shell).
 	bool HostApplyJob(FName Part, const DeadIronWorkshop::Job& J, FString& OutText);
 
@@ -81,7 +92,7 @@ private:
 	// Replicated.
 	UPROPERTY(ReplicatedUsing = OnRep_Gone)
 	TArray<FName> Gone;
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_Opened)
 	TArray<FDIBoltsOut> Bolts;
 	UPROPERTY(ReplicatedUsing = OnRep_Opened)
 	TArray<FName> Opened;
@@ -120,6 +131,11 @@ private:
 	TMap<FName, FDIPartFinish> LookShown;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> JackMeshes;
+	// Each jack's ram, from its saddle up to her where she is higher than the saddle goes.
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> RamMeshes;
+	mutable std::vector<DeadIronSim::JackPlace> Places;
+	const std::vector<DeadIronSim::JackPlace>& JackPlaces() const;
 	void ShowAll();
 	void ShowHinges(float Dt);
 	void ShowJacks();

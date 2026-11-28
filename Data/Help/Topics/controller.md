@@ -44,6 +44,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **D-pad left** | Four-wheel drive in / out |
 | **D-pad right** | Diff lock in / out |
 | **Y** | Get out |
+| **A** | Press the switch, or take the lever, you look at |
 | **View** | The camera: in the cab / outside |
 | **Menu** | Help (this manual), away again |
 | **LB + Menu** | The menu |
@@ -55,7 +56,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 
 ## Kept for what is still to come
 
-These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **D-pad down** on foot (the paper map), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **A** on a switch you look at, **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **D-pad down** on foot (the paper map), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
 
 ## Changing the buttons
 

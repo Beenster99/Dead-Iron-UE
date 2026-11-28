@@ -4,7 +4,7 @@ title: Settings
 section: Getting started
 order: 6
 keys: F1, Enter, Delete, Middle mouse
-keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, profile, name, colour
+keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, driving view, cab view, profile, name, colour
 covers: Docs/Menus.md
 ---
 **Settings** is on the title and on the **Esc** menu. Every change is kept and takes effect at once.
@@ -35,11 +35,13 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Day/night cycle** | Off: the sun stays where it is |
 | **Day length** | Real time for a whole day, 10 minutes to 24 hours (Dead Iron's is 30 minutes) |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
-| **How she's found** | The truck's state when a game starts: **Won't start: find out why** (Dead Iron's own), or one picked (flat batteries, out of fuel, stop lever stuck, drowned in a ford), or **Nothing wrong** to just drive. From the next game |
+| **How she's found** | The truck's state when a game starts: **Nothing wrong** (the default) to just drive, **Won't start: find out why** (Dead Iron's own hidden fault to find and fix), or one picked (flat batteries, out of fuel, stop lever stuck, drowned in a ford). From the next game |
 
 ## Controller
 
 Mouse and stick look speeds, **Invert look**, the steering stick's **dead zone** and **response**, and:
+
+- **Driving view**: in a truck's seat, see from the cab (the driver's own eyes, where you click her switches and levers) or from behind her. **V** switches it while driving ([[driving]]).
 
 - **Key bindings**: every action, its two keys and its **controller button** (Dead Iron's layout to start with; an action used both on foot and driving has a button for each). Choose a key's box (or pick it with Left / Right and press **Enter**), then press the new key or mouse button (left, right, **Middle mouse** or the wheel). **Esc** cancels, **Delete** clears it. A key two actions share in the same place (on foot, or driving) is marked. For a controller button, choose its box and press the button; hold **LB** first to make it an LB combo (LB held turns the other buttons into a second set, as in Dead Iron). **Reset to defaults** puts every key and button back.
 - **Controller check**: the pad's sticks, triggers and buttons as the game reads them.

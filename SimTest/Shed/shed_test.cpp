@@ -1,0 +1,75 @@
+// The noticeboard's list and the places an ordered vehicle may stand (Source/DeadIron/Sim/Shed/Orders).
+#include "simtest.h"
+
+#include "Shed/Orders.h"
+#include "Vehicle/SimJson.h"
+
+#include <cmath>
+#include <filesystem>
+#include <set>
+#include <string>
+
+using namespace DeadIronShed;
+
+int main()
+{
+	SIMTEST_SECTION("Names");
+	{
+		std::string N, A;
+		SplitName("Ranger: ex-army 4x4 cargo truck (the first truck)", N, A);
+		SIMTEST_CHECK(N == "Ranger" && A == "ex-army 4x4 cargo truck", "name and about, the bracket dropped");
+		SplitName("Kilbrannan box trailer", N, A);
+		SIMTEST_CHECK(N == "Kilbrannan box trailer" && A.empty(), "no colon: all name");
+		SplitName("  Lomond Carrier:  six-wheeled lorry  ", N, A);
+		SIMTEST_CHECK(N == "Lomond Carrier" && A == "six-wheeled lorry", "spaces trimmed");
+	}
+
+	SIMTEST_SECTION("The board's list from the real index");
+	{
+		DeadIronSim::Json Index;
+		std::string Err;
+		const bool bRead = DeadIronSim::Json::ParseFile("Data/Vehicles/index.json", Index, &Err);
+		SIMTEST_CHECK(bRead, "Data/Vehicles/index.json reads");
+		// Ported: what has the sim's tuning (Data/Sim/Vehicles/<kind>.json), as the game's SimOf needs.
+		auto Ported = [](const std::string& K) { return std::filesystem::exists("Data/Sim/Vehicles/" + K + ".json"); };
+		auto Trailer = [](const std::string& K) {
+			DeadIronSim::Json J;
+			return DeadIronSim::Json::ParseFile("Data/Sim/Vehicles/" + K + ".json", J) && J.Get("trailer") && J.Get("trailer")->IsObject();
+		};
+		const std::vector<Offer> O = ReadOffers(Index, Ported, Trailer);
+		SIMTEST_CHECK(O.size() >= 3, "a ranger, a trailer and the crane at least");
+		SIMTEST_CHECK(!O.empty() && O.front().Kind == "ranger" && O.front().Name == "Ranger", "the Ranger, the first truck, tops the board");
+		SIMTEST_CHECK(!O.empty() && O.back().bCrane && O.back().Kind == CraneKind(), "the engine crane comes last");
+		bool bTrailerSeen = false, bTruckAfterTrailer = false, bSixty = false, bBox = false;
+		std::set<std::string> Kinds;
+		for (const Offer& F : O)
+		{
+			if (F.bCrane) continue;
+			Kinds.insert(F.Kind);
+			if (F.bTrailer) bTrailerSeen = true;
+			else if (bTrailerSeen) bTruckAfterTrailer = true;
+			if (F.Kind == "sixty") bSixty = true;
+			if (F.Kind == "boxtrailer") bBox = F.bTrailer;
+			SIMTEST_CHECK(!F.Name.empty() && F.Name.find(':') == std::string::npos, ("a plain name for " + F.Kind).c_str());
+		}
+		SIMTEST_CHECK(!bTruckAfterTrailer, "trucks before trailers");
+		SIMTEST_CHECK(!bSixty, "a kind with no sim tuning (the tracked Sixty) isn't offered");
+		SIMTEST_CHECK(bBox, "the box trailer is offered, as a trailer");
+		SIMTEST_CHECK(Kinds.size() == O.size() - 1, "each kind once");
+	}
+
+	SIMTEST_SECTION("Where she stands");
+	{
+		const std::vector<Spot> S = SpotsRound();
+		SIMTEST_CHECK(!S.empty() && S[0].Ahead == 0.0 && S[0].Right == 0.0, "the bay itself first");
+		SIMTEST_CHECK(S.size() == 21, "the bay's row and a row ahead and behind, three either side");
+		bool bApart = true;
+		for (size_t I = 0; I < S.size(); ++I)
+			for (size_t J = I + 1; J < S.size(); ++J)
+				if (std::fabs(S[I].Ahead - S[J].Ahead) < 9.0 - 1e-9 && std::fabs(S[I].Right - S[J].Right) < 4.5 - 1e-9) bApart = false;
+		SIMTEST_CHECK(bApart, "no two places within a truck's length and width of each other");
+		SIMTEST_CHECK(std::fabs(S[1].Right) == 4.5 && S[1].Ahead == 0.0, "then side by side with the bay");
+	}
+	SIMTEST_CHECK(MostOrdered >= 2 && MostOrdered <= 8, "a sensible most at once");
+	return SimTest::Finish("shed_test");
+}
