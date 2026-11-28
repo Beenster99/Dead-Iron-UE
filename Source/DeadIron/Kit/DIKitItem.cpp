@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitTable.h"
@@ -115,10 +116,65 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
 }
 
+UStaticMesh* ADIKitItem::ModelOf(FName Kind)
+{
+	// (Looked up once a kind: a kind with no model is not looked for again.)
+	static TMap<FName, TWeakObjectPtr<UStaticMesh>> Found;
+	static TSet<FName> Missing;
+	if (Kind.IsNone() || Missing.Contains(Kind)) return nullptr;
+	if (const TWeakObjectPtr<UStaticMesh>* F = Found.Find(Kind))
+		if (F->IsValid()) return F->Get();
+	FString Id = Kind.ToString();
+	Id[0] = FChar::ToUpper(Id[0]);
+	const FString Path = FString::Printf(TEXT("/Game/Tools/SM_%s.SM_%s"), *Id, *Id);
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (M) Found.Add(Kind, M);
+	else Missing.Add(Kind);
+	return M;
+}
+
+FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
+{
+	// The models' frame: the Grip is where the hand closes, X its working end, Z its top. Seen from your
+	// own eyes a tool is held low and right, pointing ahead and a touch in; the big ones hang at your side.
+	const FString K = Kind.ToString();
+	if (!bFirstPerson)
+	{
+		if (K == TEXT("jack") || K == TEXT("pump")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
+		return FTransform(FRotator(-20.f, 0.f, 0.f), FVector(30.f, 30.f, 0.f));
+	}
+	if (K == TEXT("spanner")) return FTransform(FRotator(8.f, -12.f, 50.f), FVector(38.f, 17.f, -17.f));
+	if (K == TEXT("screwdriver")) return FTransform(FRotator(8.f, -12.f, 0.f), FVector(36.f, 16.f, -16.f));
+	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
+	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
+	if (K == TEXT("jack")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(20.f, 34.f, -80.f));
+	if (K == TEXT("pump")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -80.f));
+	if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) return FTransform(FRotator(0.f, -6.f, 0.f), FVector(34.f, 18.f, -22.f));
+	return FTransform(FRotator(-10.f, 0.f, 10.f), FVector(45.f, 20.f, -22.f));
+}
+
+FTransform ADIKitItem::GripAt(const UStaticMesh* Model, const FTransform& Target)
+{
+	FTransform Grip = FTransform::Identity;
+	if (const UStaticMeshSocket* S = Model ? Model->FindSocket(TEXT("Grip")) : nullptr)
+		Grip = FTransform(S->RelativeRotation, S->RelativeLocation, S->RelativeScale);
+	// Socket in the mesh, then the mesh in its parent: Grip * Result == Target.
+	return Grip.Inverse() * Target;
+}
+
 void ADIKitItem::BuildShape()
 {
 	if (!Mesh || KindId.IsNone() || BuiltFor == KindId) return;
 	BuiltFor = KindId;
+	if (UStaticMesh* Model = ModelOf(KindId))
+	{
+		// A real model: its own baked material, its real size, its own collision.
+		Mesh->SetStaticMesh(Model);
+		Mesh->EmptyOverrideMaterials();
+		Mesh->SetWorldScale3D(FVector::OneVector);
+		Look = nullptr;
+		return;
+	}
 	FString MeshPath;
 	FVector Size;
 	FLinearColor Colour;
