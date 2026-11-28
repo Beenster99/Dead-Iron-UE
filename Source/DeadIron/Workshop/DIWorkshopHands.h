@@ -115,7 +115,10 @@ private:
 	void UseHands(bool bUse, bool bE);
 	void UseBolts(float Dt, bool bOutHeld, bool bInHeld);
 	void UseJack(bool bUp, bool bDown, bool bE);
-	void UseCrane(bool bUse, bool bE, float Wheel);
+	void UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE);
+	// The crane's pump handle and release button as last sent to the host; its strokes as last heard.
+	bool CranePumpSent = false, CraneReleaseSent = false;
+	int32 CraneStrokesHeard = 0;
 	void UseSpray(float Dt, bool bFire, bool bE);
 	// The body filler (Sim/Condition/Filler.h): held at a holed panel, fills then sands; sent to the host
 	// a few times a second.
@@ -215,7 +218,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerLetGo();
 	UFUNCTION(Server, Reliable)
-	void ServerWinch(float Notches);
+	void ServerCraneControls(bool bPump, bool bRelease);
 	UFUNCTION(Server, Reliable)
 	void ServerHook(UDITeardownComponent* T, FName Part, ADILoosePart* L);
 	UFUNCTION(Server, Reliable)

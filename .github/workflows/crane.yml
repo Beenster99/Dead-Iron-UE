@@ -1,0 +1,15 @@
+name: Crane
+# The engine crane's baked model (Docs/Crane.md): every part's .glb carries its colour, ORM and normal
+# maps, the paint reads orange and the ram paler, the LODs get lighter.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow numpy
+      - name: Check the crane's model
+        run: python3 Tools/crane/check_crane.py
