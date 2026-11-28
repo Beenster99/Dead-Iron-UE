@@ -16,10 +16,12 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "simtest.h"
+#include "Ground/DigMap.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
@@ -137,12 +139,9 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	t.MassOff = Tr.Num("massOff");
 	t.OwnWear = Tr.Num("ownWear");
 	SIMTEST_CHECK(ApplySetup(t, Tr.Get("setup")), (Name + ": its setup is understood").c_str());
-	if (Tr.Bool("dig"))
-	{
-		// (Driven with Dead Iron's dig map: replayed once the Ground thread's DigMap is in Sim/Ground.)
-		std::printf("  %s: needs the dig map (Sim/Ground), skipped for now\n", Name.c_str());
-		return true;
-	}
+	// Driven with Dead Iron's dig map (CONFIG.dig as it was, the Ground thread's FDigMap defaults), fresh from tick 0.
+	std::unique_ptr<FDigMap> DigMap;
+	if (Tr.Bool("dig")) DigMap = std::make_unique<FDigMap>();
 
 	// She is made as Dead Iron makes her.
 	const Json& In = *Tr.Get("initial");
@@ -185,7 +184,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			ApplyControl(t, C.Str("control"), *C.Get("value"));
 		}
 		t.Events = 0;
-		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground);
+		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground, DigMap.get());
 		if (t.Events) Heard.push_back({Tick, t.Events});
 		if (NextSample < Samples.A.size() && int(Samples.A[NextSample].Num("tick")) == Tick + 1)
 		{
@@ -239,6 +238,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	for (size_t i = 0; SameEvents && i < Want.size(); i++) SameEvents = Want[i] == Heard[i];
 	if (!SameEvents) std::printf("       events: Dead Iron %zu, here %zu\n", Want.size(), Heard.size());
 	SIMTEST_CHECK(SameEvents, (P + "the same events at the same ticks").c_str());
+	if (DigMap) SIMTEST_CHECK(DigMap->Size() > 0 && DigMap->OpsIssued > 100, (P + "her wheels pressed ruts into the dig map").c_str());
 	return true;
 }
 } // namespace

@@ -6,5 +6,6 @@ set(DI_VEHICLE
   ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp
   ${DI_SIM}/Vehicle/Truck.cpp
-  ${DI_SIM}/Vehicle/GridTerrain.cpp)
+  ${DI_SIM}/Vehicle/GridTerrain.cpp
+  ${DI_SIM}/Ground/DigMap.cpp)
 di_sim_test(vehicle_test vehicle_test.cpp ${DI_VEHICLE})
