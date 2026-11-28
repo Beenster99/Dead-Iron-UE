@@ -30,6 +30,7 @@
 #pragma once
 
 #include "Ground/DigConfig.h"
+#include "Vehicle/Ground.h"
 
 #include <array>
 #include <cstdint>
@@ -65,7 +66,8 @@ struct FDigOp
 	}
 };
 
-class FDigMap
+// What the truck sim reads and presses (Vehicle/Ground.h IDig).
+class FDigMap : public IDig
 {
 public:
 	explicit FDigMap(const FDigConfig& InConfig = FDigConfig());
@@ -75,10 +77,10 @@ public:
 	// ---- Reading -------------------------------------------------------------------------------
 
 	/** How far the ground at (x, z) has been pressed down (m, >= 0), blended between the grid's points. What the wheels read. */
-	double DepthAt(double X, double Z) const;
+	double DepthAt(double X, double Z) const override;
 
 	/** How far the surface at (x, z) stands above the survey (m; negative in a rut, positive on a berm), blended. Chassis, feet, drawing. */
-	double HeightAt(double X, double Z) const;
+	double HeightAt(double X, double Z) const override;
 
 	/** The depth at grid point (i, j), in steps (0 where no wheel has been). */
 	int DepthSteps(int I, int J) const;
@@ -105,7 +107,7 @@ public:
 	 * that if it was higher (ground once pressed does not spring back), tapering off over one grid
 	 * step at the tread's edge, with a berm pushed up beside it. Recorded in `Outbox` if anything changed.
 	 */
-	void Press(double X, double Z, double Depth);
+	void Press(double X, double Z, double Depth) override;
 
 	/** A shovel's stroke at (x, z): `bFill` false takes a spadeful out (berm first), true drops one in (hollow first). */
 	void Spade(double X, double Z, bool bFill);
