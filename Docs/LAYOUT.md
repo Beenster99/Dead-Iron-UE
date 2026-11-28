@@ -18,7 +18,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Source/DeadIron/Ground/` | The Unreal side of the ground: the deforming mesh near the trucks | Ground |
 | `SimTest/` | Plain C++ tests (CMake, no Unreal). One folder per area, see below | Each area its own folder |
 | `Tools/ue_build_*.py` | Editor Python that builds the levels (`ue_build_yard.py`: the grey-box yard) | Foundations |
-| `Tools/env/`, `Data/Env/` | Environment generators and models (from torque-shed-ue and FredDibnah) | Environment assets |
+| `Tools/env/`, `Data/Env/` | Environment generators and models (from torque-shed-ue and FredDibnah): `Data/Env/FredDibnah`, `Data/Env/TorqueShed`, see `Docs/env.md` | Environment assets |
 | `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/` | Dead Iron's truck models and sounds | Vehicle models and sounds |
 | `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
 | `Docs/` | How things work; each owner keeps their own page | Each area its own page |

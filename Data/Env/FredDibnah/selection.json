@@ -1,0 +1,41 @@
+{
+  "about": "Which FredDibnah (Beenster99/HouseBuilder) models Dead Iron UE brings in, for a Scottish hill estate. An id is taken when it starts with an 'include' prefix and with no 'exclude' prefix. Tools/env/convert_housebuilder.py reads this. Workshop and yard props that HouseBuilder vendored from torque-shed-ue (industrial.workshop, industrial.yard) are left out here: Data/Env/TorqueShed/Props has the originals.",
+  "include": [
+    "animal.",
+    "boundary.dry_stone.", "boundary.stone_wall.", "boundary.gate.dales_field", "boundary.gate.field",
+    "boundary.gate.kissing_", "boundary.gate.stile_", "boundary.post.timber_", "boundary.post.concrete_",
+    "boundary.post.steel_", "boundary.post_rail.", "boundary.chainlink.", "boundary.mesh.", "boundary.yard.",
+    "bridge.",
+    "context.farm.", "context.dales.", "context.church.sco_", "context.church.dales_chapel",
+    "context.church.pennine_meeting", "context.church.se_tin", "context.bungalow", "context.type.holiday_lodge",
+    "context.industrial.workshop",
+    "demolition.",
+    "earthworks.culvert.", "earthworks.retaining.",
+    "energy.line.", "energy.telecom.", "energy.wind.", "energy.plant.turbine", "energy.plant.substation",
+    "energy.substation.kiosk_",
+    "farm.",
+    "industrial.handling.gantry_crane", "industrial.handling.jib_crane", "industrial.handling.weighbridge",
+    "industrial.handling.pallet_truck", "industrial.machine.lathe", "industrial.machine.pillar_drill",
+    "industrial.machine.saw_bench", "industrial.machine.workbench", "industrial.machine.press",
+    "industrial.machine.mill", "industrial.machine.dust_extractor", "industrial.process.",
+    "landscape.hedge.", "landscape.rock.", "landscape.shrub.", "landscape.tree.oak_", "landscape.tree.pine_",
+    "landscape.tree.lime_", "landscape.tree.winter_", "landscape.tree.sapling", "landscape.yard.",
+    "plant.earthmoving.", "plant.excavator.20t", "plant.excavator.midi", "plant.excavator.mini",
+    "plant.skip.", "plant.store.", "plant.small.", "plant.truck.low_loader", "plant.truck.tipper",
+    "plant.truck.tanker", "plant.cabin.",
+    "road.surface.gravel", "road.surface.single_lane", "road.surface.verge",
+    "street.furniture.finger_post_", "street.furniture.milestone_", "street.furniture.dales_",
+    "street.furniture.picnic_table_", "street.furniture.phone_box_a", "street.furniture.post_box_c",
+    "street.furniture.notice_board", "street.furniture.info_board",
+    "structure.frame.portal_", "structure.assembly.steel_bay_", "structure.cladding.profiled",
+    "structure.cladding.timber", "structure.roof.",
+    "vehicle.farm.", "vehicle.car.farm_4x4_", "vehicle.car.pickup", "vehicle.car.wreck", "vehicle.car.dales_",
+    "vehicle.bike.quad", "vehicle.lorry.flatbed", "vehicle.towed.caravan", "vehicle.towed.touring_",
+    "vehicle.towed.static_caravan_", "vehicle.towed.trailer", "vehicle.van.small", "vehicle.van.panel",
+    "vehicle.van.tipper",
+    "water.pipe.sewer_1200", "water.plant.manhole_chamber", "water.plant.pump_station"
+  ],
+  "exclude": [
+    "demolition.charge.", "bridge.span.arch_80", "energy.line.pylon_run_3"
+  ]
+}
