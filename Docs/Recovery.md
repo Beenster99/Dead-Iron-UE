@@ -82,6 +82,55 @@ ctest --test-dir build/simtest -C Release --output-on-failure -R recovery
 build/simtest/Recovery/recovery_test bogged -v
 ```
 
+## In Unreal
+
+| Path | What |
+|---|---|
+| `Source/DeadIron/Recovery/DIRecoverySubsystem.h/.cpp` | The host's `RecoveryWorld`, stepped inside the truck subsystem's own loop (`IDITruckStepHooks` on `UDITruckSubsystem`), so one truck's winch on another works in co-op. The posts and trees, the hands' rules on the host (each checks the player is within 4.5 m), the jobs (`MakeJob`) and when each is done. Console: `DI.Recovery.Job`. |
+| `Source/DeadIron/Recovery/DIRecoveryState.h/.cpp` | What every machine sees, replicated at 20 Hz: each winch's hook, cable, tension and lever, the ropes and straps, the kit stowed on each truck, the jobs. Draws the cables (Unreal's Cable component, taut or sagging with the slack), the hook, the straps and blocks; the winch's whine and the thumps and cracks. |
+| `Source/DeadIron/Recovery/DIRecoveryHands.h/.cpp` | A player's hands for recovery (on the player controller): the keys below and the prompt. |
+| `Source/DeadIron/Recovery/DIRecoveryPiece.h/.cpp` | A plank, the shovel, a strap or the kinetic rope off a truck: a kit item (the shared kit, `Kit/`) lying under Chaos, carried in the hands. A plank under a wheel is held still at the sim's pose; broken, it goes back to Chaos. |
+| `Source/DeadIron/Recovery/DIRecoverySound.h/.cpp` | The sounds, made as Dead Iron makes them (a filtered saw for the winch, noise bursts for the rest). |
+| `Source/DeadIron/Recovery/DIProvingGround.h/.cpp`, `Data/Maps/Proving/` | The proving ground: Dead Iron's 400 m test field (the same heights, softness and surfaces the sim tests drive on), its posts and trees (`anchors.json`) and the three jobs (`jobs.json`). |
+| `Source/DeadIron/Recovery/DIRecoveryTest.h/.cpp`, `Tools/recovery_coop_test.ps1` | The co-op test: the three jobs done by two players. |
+| `Tools/ue_build_proving.py` | Builds `/Game/Proving/M_ProvingGround` and the level `/Game/Maps/Proving` (run `Tools/ue_build_ground.py` first). |
+
+Keys (on foot, **H** does whatever fits what you look at; the prompt under the middle of the screen
+says what):
+
+- **H**, empty hands: take a truck's hook, take a piece of her kit from her tail (the mouse wheel
+  chooses plank, shovel, strap or rope), take a strap off a tree or a rope's end off a tow hook.
+- **H** with the hook: put it on the post, tree or tow point you look at, or through a rigged strap's
+  block; looking at nothing, put it back. **1** lets it go where you stand.
+- **H** with the strap: round the tree or post. With the rope: its ends on two tow hooks. With the
+  shovel: dig a spadeful, then throw it. With a plank: lay it where you look, along the way you face.
+  At a truck's tail: put the piece back on her.
+- **U / Y**, held, beside a truck's winch: the control box, wind in and pay out (let go and it
+  stops). In a driving seat, U / Y work her own winch.
+
+The jobs are listed at the top left of the screen, ticked when done. A job's truck stands with her
+handbrake on, out of gear and her engine off.
+
+### The proving ground and the co-op test
+
+```
+UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py -unattended
+UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_proving.py -unattended
+powershell -ExecutionPolicy Bypass -File Tools\recovery_coop_test.ps1 -Editor "<UnrealEditor.exe>"
+```
+
+The host opens `/Game/Maps/Proving` and a guest joins it. For each job the host stands a rescuer
+where Dead Iron's traces have her (behind the bogged truck, beside the one on her side, on the hill's
+top), the guest walks to her, takes her hook with its own hands' requests, carries it and puts it on
+the job's truck; the host starts her engine and winds in until the job is done. Passes: host
+`recovery:joined`, `recovery:bogged`, `recovery:over-the-edge`, `recovery:dead-on-hill`,
+`recovery:all-three`, `recovery:host-done`; guest `recovery:guest-held-hook`,
+`recovery:guest-saw-pull`, `recovery:guest-done`.
+
+Placing jobs on another map (the estate): the map calls `UDIRecoverySubsystem::AddAnchor` for each post
+and tree, hands the trucks its ground (`UDITruckSubsystem::SetTerrain`), stands each job's truck and
+calls `MakeJob(Truck, Job, Goal, Radius, Name)` on the host. `ADIProvingGround` is the worked example.
+
 ## Not ported (yet)
 
 A wrecker's crane hook and hung loads (`hoist.ts`, the Drover), drive-up ramps, the hand winch

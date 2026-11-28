@@ -1,0 +1,374 @@
+#include "Recovery/DIRecoveryState.h"
+
+#include "CableComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Net/UnrealNetwork.h"
+#include "Recovery/DIRecoverySound.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Sim/Recovery/Recovery.h"
+#include "Vehicle/DITruck.h"
+
+namespace DIRecoveryStateDetail
+{
+const TCHAR* CubeMesh = TEXT("/Engine/BasicShapes/Cube.Cube");
+const TCHAR* CylinderMesh = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+// Steel wire, a nylon rope's orange, a yellow tree strap, a black block.
+const FLinearColor Wire(0.06f, 0.06f, 0.065f);
+const FLinearColor RopeColour(0.8f, 0.32f, 0.05f);
+const FLinearColor StrapColour(0.85f, 0.7f, 0.05f);
+const FLinearColor BlockColour(0.12f, 0.12f, 0.12f);
+const FLinearColor HookColour(0.35f, 0.08f, 0.05f);
+} // namespace DIRecoveryStateDetail
+using namespace DIRecoveryStateDetail;
+
+ADIRecoveryState::ADIRecoveryState()
+{
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	SetNetUpdateFrequency(20.f);
+	PrimaryActorTick.bCanEverTick = true;
+	// (After the trucks have been drawn this frame, so the cable leaves her fairlead where she is shown.)
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+}
+
+void ADIRecoveryState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIRecoveryState, Winches);
+	DOREPLIFETIME(ADIRecoveryState, Ropes);
+	DOREPLIFETIME(ADIRecoveryState, Straps);
+	DOREPLIFETIME(ADIRecoveryState, Stowed);
+	DOREPLIFETIME(ADIRecoveryState, Jobs);
+}
+
+void ADIRecoveryState::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (FWinchDraw& D : WinchDraws)
+		if (D.Whine) D.Whine->Stop();
+	Super::EndPlay(Reason);
+}
+
+const FDIWinchSnap* ADIRecoveryState::WinchOf(const ADITruck* T) const
+{
+	for (const FDIWinchSnap& W : Winches)
+		if (W.Truck == T) return &W;
+	return nullptr;
+}
+
+int32 ADIRecoveryState::StowedOn(const ADITruck* T, int32 Kind) const
+{
+	for (const FDIStowSnap& S : Stowed)
+		if (S.Truck == T) return S.Count.IsValidIndex(Kind) ? int32(S.Count[Kind]) : 0;
+	return 0;
+}
+
+const FDIStrapSnap* ADIRecoveryState::StrapOn(int32 Anchor) const
+{
+	for (const FDIStrapSnap& S : Straps)
+		if (S.Anchor == Anchor) return &S;
+	return nullptr;
+}
+
+bool ADIRecoveryState::HookDrawnAt(const FDIWinchSnap& W, FVector& Out) const
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return false;
+	switch (DeadIronSim::EHook(W.Hook))
+	{
+	case DeadIronSim::EHook::Home:
+		return false;
+	case DeadIronSim::EHook::Held:
+		if (W.Holder)
+		{
+			Out = UDIRecoverySubsystem::HandOf(W.Holder);
+			return true;
+		}
+		Out = W.HookPos;
+		return true;
+	case DeadIronSim::EHook::Anchored:
+	{
+		FDIHookTarget T;
+		T.Anchor = W.OnAnchor;
+		T.Truck = W.OnTruck;
+		T.Point = W.OnPoint;
+		if (R->TargetAt(T, Out)) return true;
+		Out = W.HookPos;
+		return true;
+	}
+	default:
+		Out = W.HookPos;
+		return true;
+	}
+}
+
+// ---- drawing ----
+
+UMaterialInstanceDynamic* ADIRecoveryState::Look(const FLinearColor& Colour)
+{
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	if (!Base) return nullptr;
+	UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, this);
+	M->SetVectorParameterValue(TEXT("Color"), Colour);
+	Made.Add(M);
+	return M;
+}
+
+UCableComponent* ADIRecoveryState::NewCable(float WidthCm, const FLinearColor& Colour)
+{
+	UCableComponent* C = NewObject<UCableComponent>(this);
+	C->SetupAttachment(Root);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
+	C->bAttachStart = true;
+	C->bAttachEnd = true;
+	C->NumSegments = 24;
+	C->SolverIterations = 8;
+	C->bEnableStiffness = true;
+	C->bEnableCollision = false;
+	C->CableWidth = WidthCm;
+	C->NumSides = 6;
+	C->TileMaterial = 8.f;
+	C->CableGravityScale = 1.f;
+	C->SetCastShadow(true);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (UMaterialInstanceDynamic* M = Look(Colour)) C->SetMaterial(0, M);
+	C->RegisterComponent();
+	C->SetVisibility(false);
+	Made.Add(C);
+	return C;
+}
+
+UStaticMeshComponent* ADIRecoveryState::NewShape(const TCHAR* MeshPath, const FVector& SizeCm, const FLinearColor& Colour)
+{
+	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
+	S->SetupAttachment(Root);
+	S->SetUsingAbsoluteLocation(true);
+	S->SetUsingAbsoluteRotation(true);
+	S->SetUsingAbsoluteScale(true);
+	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, MeshPath)) S->SetStaticMesh(M);
+	S->SetWorldScale3D(SizeCm / 100.f);
+	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	S->SetCastShadow(true);
+	if (UMaterialInstanceDynamic* M = Look(Colour)) S->SetMaterial(0, M);
+	S->RegisterComponent();
+	S->SetVisibility(false);
+	Made.Add(S);
+	return S;
+}
+
+void ADIRecoveryState::Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm)
+{
+	C->SetWorldLocation(From);
+	C->EndLocation = To - From;
+	C->CableLength = float(FMath::Max(LengthCm, FVector::Dist(From, To)));
+	C->SetVisibility(true);
+}
+
+void ADIRecoveryState::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (GetNetMode() == NM_DedicatedServer) return;
+	DrawWinches(DeltaSeconds);
+	DrawRopes();
+	DrawStraps();
+}
+
+void ADIRecoveryState::DrawWinches(float Dt)
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return;
+	for (FWinchDraw& D : WinchDraws) D.bUsed = false;
+	for (const FDIWinchSnap& W : Winches)
+	{
+		ADITruck* T = W.Truck;
+		if (!IsValid(T)) continue;
+		FWinchDraw* D = WinchDraws.FindByPredicate([T](const FWinchDraw& X) { return X.Truck.Get() == T; });
+		if (!D)
+		{
+			FWinchDraw N;
+			N.Truck = T;
+			N.Cable = NewCable(1.1f, Wire);
+			N.Second = NewCable(1.1f, Wire);
+			// The hook: a stubby forged hook, near enough a block.
+			N.Hook = NewShape(CubeMesh, FVector(6.f, 4.f, 14.f), HookColour);
+			N.Voice = UDIRecoverySound::NewWinch(this);
+			Made.Add(N.Voice);
+			N.Whine = UGameplayStatics::SpawnSoundAttached(N.Voice, T->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, false);
+			if (N.Whine) Made.Add(N.Whine);
+			D = &WinchDraws.Add_GetRef(N);
+		}
+		D->bUsed = true;
+		FVector From;
+		const bool bFair = R->Fairlead(T, From);
+		FVector Hook;
+		const bool bOut = bFair && HookDrawnAt(W, Hook);
+		// The hook lying or dragged eases to where the host says it is; in a hand or on a point it is there.
+		if (bOut && DeadIronSim::EHook(W.Hook) == DeadIronSim::EHook::Ground && D->bHaveShown)
+			Hook = FMath::VInterpTo(D->Shown, Hook, Dt, 12.f);
+		D->Shown = Hook;
+		D->bHaveShown = bOut;
+		if (!bOut)
+		{
+			D->Cable->SetVisibility(false);
+			D->Second->SetVisibility(false);
+			D->Hook->SetVisibility(false);
+		}
+		else
+		{
+			const bool bTaut = W.Tension > 50.f;
+			const double Out = double(W.Cable) * 100.0;
+			FVector Block;
+			const bool bVia = W.Via >= 0 && R->Anchors().IsValidIndex(W.Via);
+			if (bVia) Block = R->Anchors()[W.Via].At;
+			if (bVia)
+			{
+				const double A = FVector::Dist(From, Block), B = FVector::Dist(Block, Hook);
+				// (The slack shared between the two lines by their lengths.)
+				const double Slack = bTaut ? 0.0 : FMath::Clamp(Out - A - B, 0.0, 0.15 * (A + B) + 50.0);
+				Lay(D->Cable, From, Block, A + Slack * A / FMath::Max(A + B, 1.0));
+				Lay(D->Second, Block, Hook, B + Slack * B / FMath::Max(A + B, 1.0));
+			}
+			else
+			{
+				const double A = FVector::Dist(From, Hook);
+				Lay(D->Cable, From, Hook, bTaut ? A : FMath::Min(FMath::Max(Out, A), A * 1.15 + 50.0));
+				D->Second->SetVisibility(false);
+			}
+			// The hook hangs from the line's end, turned along it.
+			const FVector Along = (Hook - (bVia ? Block : From)).GetSafeNormal();
+			D->Hook->SetWorldLocationAndRotation(Hook, FRotationMatrix::MakeFromZ(-Along).ToQuat());
+			D->Hook->SetVisibility(true);
+		}
+		// Her winch's whine: only while it works.
+		const bool bWorking = W.bRunning && W.Lever != 0 && DeadIronSim::EHook(W.Hook) != DeadIronSim::EHook::Home;
+		const float Strain = FMath::Clamp(W.Tension / FMath::Max(W.Pull, 1.f), 0.f, 1.5f);
+		if (D->Voice) D->Voice->SetWinch(70.f + W.Rpm * 0.07f - 25.f * Strain, bWorking ? 0.05f + 0.06f * Strain : 0.f);
+		if (D->Whine)
+		{
+			if (bFair) D->Whine->SetWorldLocation(From);
+			if (!D->Whine->IsPlaying()) D->Whine->Play();
+		}
+	}
+	for (int32 i = WinchDraws.Num() - 1; i >= 0; i--)
+	{
+		FWinchDraw& D = WinchDraws[i];
+		if (D.bUsed) continue;
+		if (D.Cable) D.Cable->DestroyComponent();
+		if (D.Second) D.Second->DestroyComponent();
+		if (D.Hook) D.Hook->DestroyComponent();
+		if (D.Whine) D.Whine->DestroyComponent();
+		WinchDraws.RemoveAt(i);
+	}
+}
+
+void ADIRecoveryState::DrawRopes()
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return;
+	const double Length = R->KitTuning().Rope.Length * 100.0;
+	for (FRopeDraw& D : RopeDraws) D.bUsed = false;
+	for (const FDIRopeSnap& S : Ropes)
+	{
+		FRopeDraw* D = RopeDraws.FindByPredicate([&S](const FRopeDraw& X) { return X.Piece == S.Piece; });
+		if (!D)
+		{
+			FRopeDraw N;
+			N.Piece = S.Piece;
+			N.Cable = NewCable(2.6f, RopeColour);
+			D = &RopeDraws.Add_GetRef(N);
+		}
+		D->bUsed = true;
+		FVector A, B;
+		bool bOk = IsValid(S.TruckA) && R->TowPoint(S.TruckA, S.PointA, A);
+		if (bOk && IsValid(S.TruckB)) bOk = R->TowPoint(S.TruckB, S.PointB, B);
+		else if (bOk && S.Holder) B = UDIRecoverySubsystem::HandOf(S.Holder);
+		else bOk = false;
+		if (!bOk)
+		{
+			D->Cable->SetVisibility(false);
+			continue;
+		}
+		// Slack it lies in a curve on the ground; stretched it runs straight.
+		Lay(D->Cable, A, B, Length);
+	}
+	for (int32 i = RopeDraws.Num() - 1; i >= 0; i--)
+		if (!RopeDraws[i].bUsed)
+		{
+			if (RopeDraws[i].Cable) RopeDraws[i].Cable->DestroyComponent();
+			RopeDraws.RemoveAt(i);
+		}
+}
+
+void ADIRecoveryState::DrawStraps()
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return;
+	for (FStrapDraw& D : StrapDraws) D.bUsed = false;
+	for (const FDIStrapSnap& S : Straps)
+	{
+		if (!R->Anchors().IsValidIndex(S.Anchor)) continue;
+		const FDIAnchor& A = R->Anchors()[S.Anchor];
+		FStrapDraw* D = StrapDraws.FindByPredicate([&S](const FStrapDraw& X) { return X.Piece == S.Piece; });
+		if (!D)
+		{
+			FStrapDraw N;
+			N.Piece = S.Piece;
+			// A band round the trunk (a little wider than it, so it never shares the bark's face) and its block.
+			const float Round = A.bTree ? 56.f : 30.f;
+			N.Band = NewShape(CylinderMesh, FVector(Round, Round, 7.f), StrapColour);
+			N.Block = NewShape(CubeMesh, FVector(9.f, 6.f, 16.f), BlockColour);
+			D = &StrapDraws.Add_GetRef(N);
+		}
+		D->bUsed = true;
+		D->Band->SetWorldLocationAndRotation(A.At, FQuat::Identity);
+		D->Band->SetVisibility(true);
+		// The block hangs off the band on the side its winch line comes from (or the trunk's front).
+		FVector Side(1, 0, 0);
+		for (const FDIWinchSnap& W : Winches)
+			if (W.Via == S.Anchor && IsValid(W.Truck))
+			{
+				FVector F;
+				if (R->Fairlead(W.Truck, F)) Side = FVector(F.X - A.At.X, F.Y - A.At.Y, 0.0).GetSafeNormal();
+			}
+		const float Out = A.bTree ? 36.f : 22.f;
+		D->Block->SetWorldLocationAndRotation(A.At + Side * Out, FRotationMatrix::MakeFromX(Side).ToQuat());
+		D->Block->SetVisibility(true);
+	}
+	for (int32 i = StrapDraws.Num() - 1; i >= 0; i--)
+		if (!StrapDraws[i].bUsed)
+		{
+			if (StrapDraws[i].Band) StrapDraws[i].Band->DestroyComponent();
+			if (StrapDraws[i].Block) StrapDraws[i].Block->DestroyComponent();
+			StrapDraws.RemoveAt(i);
+		}
+}
+
+void ADIRecoveryState::MulticastEvents_Implementation(const TArray<FDIRecoveryNetEvent>& Events)
+{
+	if (GetNetMode() == NM_DedicatedServer) return;
+	for (const FDIRecoveryNetEvent& E : Events)
+	{
+		const TArray<UDIRecoverySound::FThump> T = UDIRecoverySound::ThumpsFor(E.Kind, E.Strength);
+		float Seconds = 0.f;
+		UDIRecoverySound* S = UDIRecoverySound::NewBurst(this, T, Seconds);
+		if (UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, S, E.At, FRotator::ZeroRotator, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, true))
+		{
+			// (A computed sound has no end of its own: stopped when its thumps have died away.)
+			TWeakObjectPtr<UAudioComponent> Weak(C);
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [Weak]() {
+				if (Weak.IsValid()) Weak->Stop();
+			}), Seconds + 0.1f, false);
+		}
+	}
+}
