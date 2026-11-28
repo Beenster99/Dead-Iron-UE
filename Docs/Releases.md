@@ -15,7 +15,9 @@ Owner: the releases thread ("Releases"). Files: `VERSION`, `CHANGELOG.md`, `Tool
   into the co-op check, so only the very same build can join.
 
 The releases thread bumps `VERSION` and adds the `CHANGELOG.md` entry in a pull request before a
-build is packaged, then tags the commit that was built `v<version>` once it has packaged.
+build is packaged, then records the commit built, the exe's path and the known issues there once it
+has packaged. Git tags and GitHub releases can't be made from the cloud sessions, so `CHANGELOG.md`
+is the record; a `v<version>` tag on the commit it names can be added by hand at any time.
 
 ## Where it shows
 
@@ -45,6 +47,6 @@ name), writes a `README.txt`, launches it once with `-DIPerf=30` and ends with
 ## Each release
 
 Posted in the project's "Releases" thread: the version, where the files are on Si-Beast, what's new,
-what's known broken, and the controls if they changed. The tag gets a GitHub release with the same
-notes; the game itself isn't uploaded there (a packaged build is several GB, over GitHub's 2 GB a
+what's known broken, and the controls if they changed. The same notes go in `CHANGELOG.md`. The game
+itself isn't uploaded to GitHub (a packaged build is several GB, over GitHub's 2 GB a
 file), it stays on Si-Beast.
