@@ -108,3 +108,8 @@ geometry. The wet coat while spraying is an overlay material on the same mesh (T
 engine and wheel go by the rules above; **every kind strips to her frame and goes back together**; the
 finish rules; spraying and blasting a test plate (good passes cover, close and slow runs or pits, far
 lands dry); a real part's mesh (the Ranger's door) read from its .glb and set up for a spray job.
+
+## Rust, holes and dents
+
+A part's finish also carries how far it has rusted through (`Holes`) and its dents with their chipped paint;
+the rust is drawn by Dead Iron's rust field rather than a uniform patch. See [Condition.md](Condition.md).
