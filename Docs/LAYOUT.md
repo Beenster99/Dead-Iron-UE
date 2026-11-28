@@ -14,6 +14,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Source/DeadIron/World/` | Level actors that aren't one system's own | Foundations |
 | `Source/DeadIron/Sim/Vehicle/` | The truck sim, plain C++ (no Unreal types), ported from Dead Iron's `src/sim` | Truck sim |
 | `Source/DeadIron/Vehicle/` | The Unreal side of the truck: the actor that steps the sim and draws it | Truck sim |
+| `Data/Sim/Vehicles/`, `Tools/vehicle_sim/` | The truck sim's tuning as JSON, and the recorder that makes it and the traces from Dead Iron (Docs/VehicleSim.md) | Truck sim |
 | `Source/DeadIron/Sim/Ground/` | The dig map and ruts, plain C++ | Ground |
 | `Source/DeadIron/Ground/` | The Unreal side of the ground: the deforming mesh near the trucks | Ground |
 | `Tools/ue_build_ground.py` | Editor Python that makes the ground's rut materials (MPC_Ground, MF_GroundPatchHole, M_GroundPatch) | Ground |

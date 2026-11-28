@@ -8,6 +8,9 @@ game is listed here with its licence. Add a line in the same pull request that b
 - **Dead Iron** by tartanski-cpu (https://github.com/tartanski-cpu/Dead-Iron, private). Its design,
   simulation, tuning, vehicle models and sounds are ported here with the author's permission.
   All rights remain with the author. Pinned reference copy: commit 64766a9 (change set 303).
+  The truck sim (`Source/DeadIron/Sim/Vehicle`) is a line-by-line C++ port of its `src/sim/vehicle.ts`,
+  `driveline.ts`, `engine.ts`, `systems.ts` and `turbo.ts`; `Data/Sim/Vehicles` is its tuning, and
+  `SimTest/Vehicle/data` its proving ground and driving traces recorded from its own sim.
 
 ## Our own projects reused
 

@@ -1,0 +1,172 @@
+// A kind of vehicle as the truck sim sees her: Dead Iron's VehicleSpec (src/sim/specs.ts, from
+// src/config.ts), loaded from Data/Sim/Vehicles/<kind>.json. Only the numbers the ported model
+// reads are here; every one keeps Dead Iron's name so it can be looked up in config.ts, where each
+// is explained. Units: metres, kilograms, seconds, newtons, N m, rpm.
+#pragma once
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include "VecMath.h"
+
+namespace DeadIronSim
+{
+struct Json;
+
+struct SpringSpec
+{
+	double Stiffness = 0, Damping = 0;
+};
+
+struct AxleSpec
+{
+	double Z = 0, HalfTrack = 0;
+};
+
+struct VehicleSpec
+{
+	std::string Id, Name;
+	double Mass = 0;
+	V3 Com;
+	double InertiaPitch = 0, InertiaYaw = 0, InertiaRoll = 0;
+	AxleSpec Front, Rear, Rear2;
+	bool HasRear2 = false;
+	bool Tracked = false; // (Tracks are not ported yet: such a kind is refused by NewTruck.)
+	bool Trailer = false;
+
+	struct
+	{
+		double Radius = 0, Width = 0, Inertia = 0;
+	} Wheel;
+	struct
+	{
+		double Sideways = 0, MaxLength = 0, MinLength = 0;
+		SpringSpec Front, Rear;
+		double BumpStiffness = 0, BumpDamping = 0;
+	} Suspension;
+	struct
+	{
+		double MaxDeg = 0, Rate = 0;
+	} Steering;
+	struct
+	{
+		std::vector<std::array<double, 2>> TorqueCurve;
+		double IdleRpm = 0, MaxRpm = 0, DroopRpm = 0, StallRpm = 0, Inertia = 0, Friction = 0, FrictionPerRpm = 0;
+		double StoppedDrag = 0, SeizedDrag = 0;
+		int Cylinders = 6;
+		bool Petrol = false;
+		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; } Turbo;
+		struct { double Torque = 0, FreeRpm = 0, FireRpm = 0, FireTime = 0; } Starter;
+		struct { double WarmTime = 1, MissCold = 0, CoolTime = 1; } FirstStart;
+		struct { double DragLess = 0, FireRise = 0, Power = 0, MissCold = 0, OilUse = 0; } Worn;
+		struct { double Lag = 0.5; } OldSmoke;
+		struct { double FireRpm = 0, FireLess = 0, Torque = 0, Use = 0, Evaporate = 0, KnockAbove = 0, Wear = 0; } Ether;
+		struct { double Ingest = 0, LockAt = 1, BendRpm = 0, Bend = 0, Expel = 0; } Drown;
+	} Engine;
+	struct
+	{
+		double RestVolts0 = 0, RestVolts1 = 0, Internal = 0, InternalPower = 1, DropOutVolts = 0, ClickPeriod = 0;
+		double CrankDrain = 0, ChargeRate = 0, ChargeRpm = 0, ChargeVolts = 0;
+	} Electrics;
+	struct
+	{
+		double Start = 0, Line = 1, FireAt = 0, SolidAt = 1, SelfPurge = 0, DryDraw = 0, Bsfc = 0, IdleBurn = 0;
+		struct { double MissBase = 0, MissLoad = 0, Spell = 1; } Air;
+		struct { double Reach = 0, Drowned = 1, MissBase = 0, MissLoad = 0, Drain = 0, DrainFuel = 0, DrainAir = 0; } Water;
+	} FuelSystem;
+	struct
+	{
+		double Ambient = 0, Capacity = 1, SpeedUp = 1, ShaftToCoolant = 0, FrictionToCoolant = 0, IdleHeat = 0;
+		double DesignAmbient = 0, DesignTemp = 1, DesignRefKw = 1;
+		double AirRamFull = 1, AirPower = 1, LabourPower = 0, LabourMost = 1;
+		double Worn = 0, WornShare = 0, OilShare = 0, OldOilFriction = 0, Clogged = 0, StoppedUa = 0;
+		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
+		double SeizeAt = 0, RestartBelow = 0, LeakCold = 0, LeakHot = 0;
+	} Cooling;
+	struct
+	{
+		double ReliefBar = 0, BarAtIdle = 0, BuildTime = 1, HotThin = 0, LowLevel = 1, StarveBelow = 0, StarveHeat = 0, ScuffRate = 0, ScuffFriction = 0;
+		double LeakStanding = 0, LeakRunning = 0;
+	} Oil;
+	struct
+	{
+		double Capacity = 0, TakeUpTime = 1, BiteRpm = 0, BiteBand = 1, ReleaseAboveIdle = 0, ThrottleOn = 0, BrakeOut = 0;
+	} Clutch;
+	struct
+	{
+		std::vector<double> Gears; // R, N, then the forward gears
+		double LowRange = 1, Axle = 1;
+	} Gearbox;
+	bool DiffLockFront = false;
+	struct
+	{
+		double Front = 0, Rear = 0, Hand = 0, Seized = 0, FreeAfter = 1, Bite0 = 0, Bite1 = 1;
+	} Brakes;
+	struct
+	{
+		double Mu = 0, SlipPeak = 0, AnglePeak = 0, LowSpeed = 1, MinSide = 0, BristleStiffness = 0, BristleRelax = 1, Rolling = 0;
+		double FlatDrop = 0, FlatGripLoss = 0, FlatDrag = 0, Footprint = 0, Rim = 0;
+	} Tyre;
+	struct
+	{
+		double PerishedLeak = 0, Drum = 1, DrumGrip = 0;
+	} Running;
+	struct
+	{
+		std::vector<V3> Points; // design frame
+		double RubEnds0 = 0, RubEnds1 = 0, RubHalf = 0, RubSides = 0, RubLength = 0, RubMid = 0, RubY = 0;
+		double Stiffness = 0, Damping = 0, Mu = 0, Grip = 0;
+		bool HasAxleEnd = false;
+		double AxleEndInboard = 0, AxleEndTube = 0;
+		// What she is to another truck: upright posts down her middle at these design z, each PostRadius m.
+		std::vector<double> Posts;
+		double PostRadius = 0;
+	} Body;
+	double Drag = 0;
+	struct
+	{
+		bool On = false;
+		double Floor = 0, Deflate = 0, Inflate = 0, RatedRpm = 1;
+	} Ctis;
+	// Which catalogue slots she has (sim/catalogue.ts): a null slot is one she has not got.
+	std::vector<std::string> Slots;
+	bool HasSlot(const std::string& S) const;
+
+	// Worked out once from her engine (sim/systems.ts coolingOf, change set 260).
+	struct
+	{
+		double RatedRpm = 0, RatedPower = 0, Scale = 0, Ua = 0, StoppedUa = 0, Capacity = 1, IdleHeat = 0;
+	} Cool;
+
+	bool FromJson(const Json& J, std::string* Error = nullptr);
+	static bool LoadFile(const std::string& Path, VehicleSpec& Out, std::string* Error = nullptr);
+};
+
+// What the truck sim reads that is no one vehicle's (Data/Sim/Vehicles/_world.json).
+struct SimWorld
+{
+	struct
+	{
+		double MuLoss = 0, SlipPeakSoft = 0, AnglePeakSoft = 0, StaticSink = 0, MaxSink = 1, DigRate = 0, DigFrom = 0, RecoverLength = 1;
+		double DragSoft = 0, DragSink = 0, DragSpeed = 0, ChurnSoft = 0, ChurnSink = 0;
+		struct
+		{
+			double Press = 0, Tear = 0, Rate = 0;
+			double SoilRate0 = 0, SoilRate1 = 0, SpinFrom = 0, SpinMost = 0, Wet = 1, Mud0 = 0, Mud1 = 1, Deep0 = 0, Deep1 = 0, Wall = 0, WallMost = 0;
+		} Turf;
+	} Mud;
+	struct
+	{
+		double Ahead = 0, Tread = 0, ChurnFrom = 0, ChurnFull = 1, Compact = 0, CompactDepth = 1, Hold = 0, HoldMax = 0, From = 0, Slump = 0;
+	} Dig;
+	double BearingRefMass = 0, BearingRefWheelWidth = 1, BearingRefWheelRadius = 1;
+	double StarterWorn = 0;
+	double OilSludge = 0, OilClog = 0;
+	double OwnWear = 0;
+	int TickRate = 60, Substeps = 4;
+
+	bool FromJson(const Json& J, std::string* Error = nullptr);
+	static bool LoadFile(const std::string& Path, SimWorld& Out, std::string* Error = nullptr);
+};
+} // namespace DeadIronSim

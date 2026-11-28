@@ -1,0 +1,609 @@
+#include "Vehicle/DITruck.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "InputAction.h"
+#include "InputActionValue.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Materials/MaterialInterface.h"
+#include "Net/UnrealNetwork.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+using DeadIronSim::Quat;
+using DeadIronSim::V3;
+
+namespace DITruckDetail
+{
+// The client draws the host's states this many ticks behind the newest it has (100 ms at 60 Hz:
+// three snapshots at 30 a second, so one lost is not missed).
+constexpr double ShowBehind = 6.0;
+// The controls are sent when they change, and at least this often (s).
+constexpr float SendEvery = 0.1f;
+// How fast the keys move the pedals and the wheel (a share a second): a key is all or nothing, a foot is not.
+constexpr float PedalUp = 3.f, PedalDown = 6.f, SteerRate = 2.5f;
+// How near her door (m, from the door's spot) a player on foot may get in.
+constexpr double DoorReach = 2.0;
+constexpr int32 MostBuffered = 12;
+} // namespace DITruckDetail
+using namespace DITruckDetail;
+
+ADITruck::ADITruck()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	SetReplicatingMovement(false); // her pose comes in her snapshot, drawn between ticks
+	SetNetUpdateFrequency(30.f);
+	SetNetCullDistanceSquared(FMath::Square(250000.f)); // seen 2.5 km off
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root->SetMobility(EComponentMobility::Movable);
+	RootComponent = Root;
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+	Body->SetupAttachment(Root);
+	if (Cube.Succeeded()) Body->SetStaticMesh(Cube.Object);
+	if (Shape.Succeeded()) Body->SetMaterial(0, Shape.Object);
+	// Solid to people on foot and to other things' traces; not ground to any truck's wheels (WorldDynamic, FDITraceGround).
+	Body->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Body->SetCollisionObjectType(ECC_WorldDynamic);
+	Body->SetCollisionResponseToAllChannels(ECR_Block);
+	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
+	Arm->SetupAttachment(Root);
+	Arm->TargetArmLength = 900.f;
+	Arm->SocketOffset = FVector(0.f, 0.f, 150.f);
+	Arm->bUsePawnControlRotation = true;
+	Arm->bEnableCameraLag = true;
+	Arm->CameraLagSpeed = 8.f;
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(Arm);
+	Camera->SetFieldOfView(80.f);
+}
+
+void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(ADITruck, Kind, COND_InitialOnly);
+	DOREPLIFETIME(ADITruck, Snap);
+}
+
+void ADITruck::BeginPlay()
+{
+	Super::BeginPlay();
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return;
+	Build();
+	if (!HasAuthority() || !SimPtr) return;
+	// Stood on the ground where she was placed, facing the way the actor faces.
+	const V3 At = DITruckFrame::FromUnreal(GetActorLocation());
+	Trucks->Ground().SetAround(At.y);
+	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Trucks->Ground()));
+	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
+	if (Trucks->Ground().Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
+	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
+	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
+	Applied.bHandbrake = State->Handbrake;
+	Applied.Gear = int8(State->Gear);
+	Applied.Range = uint8(State->Range);
+	Want = Sent = Applied;
+	Trucks->Register(this);
+	EndSimTick(0);
+	ShowHost(0.f);
+}
+
+void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Trucks->Unregister(this);
+	RemoveMapping();
+	Super::EndPlay(Reason);
+}
+
+void ADITruck::Build()
+{
+	if (bBuilt) return;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	SimPtr = Trucks ? Trucks->SimOf(Kind) : nullptr;
+	if (!SimPtr) return;
+	bBuilt = true;
+	const DeadIronSim::VehicleSpec& T = SimPtr->Spec();
+	const DeadIronSim::TruckKit& K = SimPtr->Kit();
+
+	// Her body as a box round her body's touching points (design frame), about her centre of mass.
+	V3 Lo(-T.Front.HalfTrack, T.Wheel.Radius, T.Front.Z - T.Wheel.Radius), Hi(T.Front.HalfTrack, T.Wheel.Radius + 1.2, T.Rear.Z + T.Wheel.Radius);
+	if (!T.Body.Points.empty())
+	{
+		Lo = Hi = T.Body.Points[0];
+		for (const V3& P : T.Body.Points)
+		{
+			Lo = V3(FMath::Min(Lo.x, P.x), FMath::Min(Lo.y, P.y), FMath::Min(Lo.z, P.z));
+			Hi = V3(FMath::Max(Hi.x, P.x), FMath::Max(Hi.y, P.y), FMath::Max(Hi.z, P.z));
+		}
+		// (Her touching points are her underside's and corners': stand a cab's height on them.)
+		Hi.y = FMath::Max(Hi.y, Lo.y + 1.4);
+		Lo.y = FMath::Max(Lo.y, T.Wheel.Radius * 1.2);
+	}
+	const V3 Mid = (Lo + Hi) * 0.5 - K.Com;
+	const V3 Size = Hi - Lo;
+	Body->SetRelativeLocation(DITruckFrame::ToUnreal(Mid));
+	// (The cube is 1 m a side; Unreal's axes are the sim's x, z, y.)
+	Body->SetRelativeScale3D(FVector(Size.x, Size.z, Size.y));
+
+	static UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	UMaterialInterface* Mat = Body->GetMaterial(0);
+	for (UStaticMeshComponent* W : WheelMeshes)
+		if (W) W->DestroyComponent();
+	WheelMeshes.Reset();
+	for (size_t i = 0; i < K.Mounts.size(); i++)
+	{
+		UStaticMeshComponent* W = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Wheel%d"), int32(i)));
+		W->SetStaticMesh(Cylinder);
+		if (Mat) W->SetMaterial(0, Mat);
+		W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		W->SetupAttachment(Root);
+		W->RegisterComponent();
+		// (The cylinder is 1 m across and 1 m along its axis.)
+		W->SetRelativeScale3D(FVector(2 * T.Wheel.Radius, 2 * T.Wheel.Radius, T.Wheel.Width));
+		WheelMeshes.Add(W);
+	}
+	SpinAngle.Init(0.f, int32(K.Mounts.size()));
+
+	// The chase camera's reach by her size; the cab view at her driver's eyes.
+	ChaseLength = float(FMath::Max(700.0, (T.Rear.Z - T.Front.Z) * 200.0 + 400.0));
+	if (!bCabView) Arm->TargetArmLength = ChaseLength;
+}
+
+V3 ADITruck::DoorDesign() const
+{
+	if (!SimPtr) return V3();
+	const DeadIronSim::VehicleSpec& T = SimPtr->Spec();
+	return V3(-(T.Front.HalfTrack + T.Wheel.Width * 0.5 + 0.9), 0.0, T.Front.Z + T.Wheel.Radius + 0.5);
+}
+
+bool ADITruck::NearDoor(const FVector& At) const
+{
+	if (!SimPtr) return false;
+	// Her pose as drawn (both sides): the door's spot from her root.
+	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
+	const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Door.x, 0.0, Door.z)));
+	return FVector::Dist2D(DoorAt, At) < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0;
+}
+
+// ---- the host's tick ----
+
+void ADITruck::BeginSimTick()
+{
+	if (!State || !SimPtr) return;
+	DeadIronSim::TruckState& S = *State;
+	const int32 Top = int32(SimPtr->Spec().Gearbox.Gears.size()) - 2;
+	S.Throttle = FMath::Clamp(double(Applied.Throttle), 0.0, 1.0);
+	S.Brake = FMath::Clamp(double(Applied.Brake), 0.0, 1.0);
+	S.Steer = FMath::Clamp(double(Applied.Steer), -1.0, 1.0);
+	S.HandThrottle = FMath::Clamp(double(Applied.HandThrottle), 0.0, 1.0);
+	S.Gear = FMath::Clamp(int32(Applied.Gear), -1, FMath::Max(Top, 0));
+	S.Range = Applied.Range ? 1 : 0;
+	S.CtisLever = FMath::Clamp(int32(Applied.Ctis), -1, 1);
+	S.Handbrake = Applied.bHandbrake;
+	S.FourWD = Applied.bFourWD;
+	S.DiffLock = Applied.bDiffLock;
+	S.Master = Applied.bMaster;
+	S.Starter = Applied.bStarter;
+	S.Stop = Applied.bStop;
+}
+
+void ADITruck::EndSimTick(int32 Tick)
+{
+	if (!State) return;
+	const DeadIronSim::TruckState& S = *State;
+	PrevPos = CurPos;
+	PrevRot = CurRot;
+	CurPos = DITruckFrame::ToUnreal(S.Pos);
+	CurRot = DITruckFrame::ToUnreal(S.Rot);
+	if (S.Events)
+	{
+		MulticastEvents(int32(S.Events));
+		State->Events = 0;
+	}
+	Snap.Tick = Tick;
+	Snap.Pos = CurPos;
+	Snap.Rot = CurRot;
+	Snap.Vel = DITruckFrame::DirToUnreal(S.Vel) * 100.0;
+	const int32 N = int32(S.Wheels.size());
+	Snap.Spring.SetNum(N);
+	Snap.Spin.SetNum(N);
+	Snap.WheelSteer.SetNum(N);
+	for (int32 i = 0; i < N; i++)
+	{
+		Snap.Spring[i] = float(S.Wheels[size_t(i)].Length);
+		Snap.Spin[i] = float(S.Wheels[size_t(i)].Omega);
+		Snap.WheelSteer[i] = float(S.Wheels[size_t(i)].Steer);
+	}
+	Snap.Rpm = float(S.Engine.Rpm);
+	Snap.Speed = float(S.Speed);
+	Snap.Controls = Applied;
+	Snap.Controls.Gear = int8(S.Gear);
+	Snap.bRunning = S.Engine.Running;
+	Snap.bCranking = S.Engine.Cranking;
+}
+
+void ADITruck::ShowHost(float Alpha)
+{
+	if (!State) return;
+	const FVector Pos = FMath::Lerp(PrevPos, CurPos, double(Alpha));
+	const FQuat Rot = FQuat::Slerp(PrevRot, CurRot, Alpha);
+	const UWorld* W = GetWorld();
+	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, W ? W->GetDeltaSeconds() : 0.f);
+}
+
+void ADITruck::MulticastEvents_Implementation(int32 Events)
+{
+	// (The engine's and truck's sounds will hang on these: start, stall, stop, the solenoid's click, a clunk, a knock, boiling, the winch slipping.)
+	(void)Events;
+}
+
+// ---- drawing ----
+
+void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Dt)
+{
+	if (!SimPtr) return;
+	SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
+	const DeadIronSim::TruckKit& K = SimPtr->Kit();
+	// The cylinder's axis (its Z) along her axles (Unreal's X, the sim's x).
+	static const FQuat AlongAxle(FVector(0.f, 1.f, 0.f), UE_HALF_PI);
+	for (int32 i = 0; i < WheelMeshes.Num() && i < int32(K.Mounts.size()); i++)
+	{
+		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLength(K.Mounts[size_t(i)].Front));
+		const float St = i < Steer.Num() ? Steer[i] : 0.f;
+		if (i < Spin.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
+		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
+		// right is a turn the sim's way about -y) and rolling (forward is about -x).
+		const V3 Centre = K.Mounts[size_t(i)].P - V3(0.0, Len, 0.0);
+		const Quat Q = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), -St), Quat::FromAxisAngle(V3(1, 0, 0), -SpinAngle[i]));
+		WheelMeshes[i]->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centre), DITruckFrame::ToUnreal(Q) * AlongAxle);
+	}
+}
+
+void ADITruck::OnRep_Snap()
+{
+	// Kept in tick order; a late one older than the oldest kept is dropped.
+	int32 At = Buffer.Num();
+	while (At > 0 && Buffer[At - 1].Tick >= Snap.Tick) At--;
+	if (At < Buffer.Num() && Buffer[At].Tick == Snap.Tick) return;
+	Buffer.Insert(Snap, At);
+	while (Buffer.Num() > MostBuffered) Buffer.RemoveAt(0);
+}
+
+void ADITruck::ShowClient(float DeltaSeconds)
+{
+	if (Buffer.Num() == 0) return;
+	const UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	const double Rate = Trucks ? Trucks->TickRate() : 60.0;
+	const double Newest = Buffer.Last().Tick;
+	const double Aim = Newest - ShowBehind;
+	if (RenderTick < 0 || RenderTick < Newest - 4 * ShowBehind || RenderTick > Newest) RenderTick = Aim;
+	// Running a little fast or slow to stay the same way behind the newest (the host's ticks arrive unevenly).
+	else RenderTick += DeltaSeconds * Rate * FMath::Clamp(1.0 + 0.1 * (RenderTick < Aim ? 1.0 : -1.0) * FMath::Min(1.0, FMath::Abs(Aim - RenderTick) / ShowBehind), 0.9, 1.1);
+	RenderTick = FMath::Min(RenderTick, Newest);
+
+	int32 B = 0;
+	while (B < Buffer.Num() - 1 && Buffer[B].Tick < RenderTick) B++;
+	const FDITruckSnap& Sb = Buffer[B];
+	const FDITruckSnap& Sa = Buffer[FMath::Max(B - 1, 0)];
+	const double Span = double(Sb.Tick - Sa.Tick);
+	const float A = Span > 0 ? float(FMath::Clamp((RenderTick - Sa.Tick) / Span, 0.0, 1.0)) : 1.f;
+	TArray<float, TInlineAllocator<8>> Spring, Steer;
+	const int32 N = FMath::Min(Sa.Spring.Num(), Sb.Spring.Num());
+	Spring.SetNum(N);
+	Steer.SetNum(FMath::Min(N, FMath::Min(Sa.WheelSteer.Num(), Sb.WheelSteer.Num())));
+	for (int32 i = 0; i < N; i++) Spring[i] = FMath::Lerp(Sa.Spring[i], Sb.Spring[i], A);
+	for (int32 i = 0; i < Steer.Num(); i++) Steer[i] = FMath::Lerp(Sa.WheelSteer[i], Sb.WheelSteer[i], A);
+	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, DeltaSeconds);
+}
+
+void ADITruck::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bBuilt) Build(); // (a client, once her kind has arrived)
+	if (bMappingAdded && !IsLocallyControlled()) RemoveMapping();
+
+	if (IsLocallyControlled())
+	{
+		// The keys move the pedals and the wheel at a foot's and hands' pace.
+		auto Toward = [DeltaSeconds](float V, float To, float Up, float Down) {
+			return To > V ? FMath::Min(To, V + Up * DeltaSeconds) : FMath::Max(To, V - Down * DeltaSeconds);
+		};
+		Want.Throttle = Toward(Want.Throttle, ThrottleIn, PedalUp, PedalDown);
+		Want.Brake = Toward(Want.Brake, BrakeIn, PedalUp, PedalDown);
+		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
+		if (HasAuthority()) Applied = Want;
+		else
+		{
+			SendWait -= DeltaSeconds;
+			if (Want != Sent || SendWait <= 0.f)
+			{
+				ServerSetControls(Want);
+				Sent = Want;
+				SendWait = SendEvery;
+			}
+		}
+		ShowReadout();
+	}
+	if (!HasAuthority()) ShowClient(DeltaSeconds);
+}
+
+void ADITruck::ShowReadout() const
+{
+	if (!GEngine || !SimPtr) return;
+	const FDITruckSnap& S = Snap;
+	const int32 G = Want.Gear;
+	const FString Gear = G < 0 ? FString(TEXT("R")) : G == 0 ? FString(TEXT("N")) : FString::FromInt(G);
+	const FString Name(UTF8_TO_TCHAR(SimPtr->Spec().Name.c_str()));
+	const FString Line = FString::Printf(TEXT("%s   %.0f km/h   %.0f rpm   gear %s %s   %s%s%s%s%s"), *Name,
+		FMath::Abs(S.Speed) * 3.6f, S.Rpm, *Gear, Want.Range ? TEXT("high") : TEXT("low"), Want.bMaster ? TEXT("master on") : TEXT("master off"),
+		S.bRunning ? TEXT("   running") : S.bCranking ? TEXT("   cranking") : TEXT(""), Want.bHandbrake ? TEXT("   handbrake") : TEXT(""),
+		Want.bFourWD ? TEXT("   4WD") : TEXT(""), Want.bDiffLock ? TEXT("   diff lock") : TEXT(""));
+	GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()), 0.f, FColor::White, Line);
+}
+
+// ---- getting in and out (host) ----
+
+bool ADITruck::Board(APawn* Walker)
+{
+	if (!HasAuthority() || !Walker || DriverOnFoot || GetController() || !State) return false;
+	AController* C = Walker->GetController();
+	if (!C) return false;
+	DriverOnFoot = Walker;
+	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->DisableMovement();
+	Walker->SetActorEnableCollision(false);
+	Walker->SetActorHiddenInGame(true);
+	Walker->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
+	// Looking where she points.
+	C->SetControlRotation(FRotator(-10.f, (CurRot * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));
+	C->Possess(this);
+	return true;
+}
+
+void ADITruck::ServerLeave_Implementation()
+{
+	Leave();
+}
+
+void ADITruck::Leave()
+{
+	if (!HasAuthority()) return;
+	AController* C = GetController();
+	APawn* Walker = DriverOnFoot;
+	DriverOnFoot = nullptr;
+	// Her feet off the pedals and the starter; the rest stays as left (gear, handbrake, switches).
+	Applied.Throttle = Applied.Brake = Applied.Steer = 0.f;
+	Applied.bStarter = false;
+	if (!IsValid(Walker)) return;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
+	if (Trucks)
+	{
+		Trucks->Ground().SetAround(Door.y);
+		const double H = Trucks->Ground().Height(Door.x, Door.z);
+		if (H > FDITraceGround::NoGround) Door.y = H;
+	}
+	Walker->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	Walker->SetActorLocation(DITruckFrame::ToUnreal(Door) + FVector(0.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	Walker->SetActorHiddenInGame(false);
+	Walker->SetActorEnableCollision(true);
+	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	if (C) C->Possess(Walker);
+}
+
+void ADITruck::UnPossessed()
+{
+	Super::UnPossessed();
+	Applied.Throttle = Applied.Brake = Applied.Steer = 0.f;
+	Applied.bStarter = false;
+}
+
+void ADITruck::ServerSetControls_Implementation(const FDITruckControls& Controls)
+{
+	Applied = Controls;
+}
+
+// ---- input (Enhanced Input, made in code as the character's is) ----
+
+UInputAction* ADITruck::Action(const TCHAR* Name) const
+{
+	const TObjectPtr<UInputAction>* A = Actions.Find(FName(Name));
+	return A ? A->Get() : nullptr;
+}
+
+void ADITruck::MakeInput()
+{
+	if (Mapping) return;
+	Mapping = NewObject<UInputMappingContext>(this, TEXT("DIDriving"));
+	auto Make = [this](const TCHAR* Name, EInputActionValueType Type) {
+		UInputAction* A = NewObject<UInputAction>(this, FName(FString(TEXT("DI")) + Name));
+		A->ValueType = Type;
+		Actions.Add(FName(Name), A);
+		return A;
+	};
+	const auto B = EInputActionValueType::Boolean;
+	auto Map = [this](UInputAction* A, const FKey& Key) { return &Mapping->MapKey(A, Key); };
+
+	UInputAction* Throttle = Make(TEXT("Throttle"), EInputActionValueType::Axis1D);
+	Map(Throttle, EKeys::W);
+	Map(Throttle, EKeys::Up);
+	Map(Throttle, EKeys::Gamepad_RightTriggerAxis);
+	UInputAction* Brake = Make(TEXT("Brake"), EInputActionValueType::Axis1D);
+	Map(Brake, EKeys::S);
+	Map(Brake, EKeys::Down);
+	Map(Brake, EKeys::Gamepad_LeftTriggerAxis);
+	UInputAction* Steer = Make(TEXT("Steer"), EInputActionValueType::Axis1D);
+	Map(Steer, EKeys::D);
+	Map(Steer, EKeys::Right);
+	Map(Steer, EKeys::A)->Modifiers.Add(NewObject<UInputModifierNegate>(this));
+	Map(Steer, EKeys::Left)->Modifiers.Add(NewObject<UInputModifierNegate>(this));
+	Map(Steer, EKeys::Gamepad_LeftX)->Modifiers.Add(NewObject<UInputModifierDeadZone>(this));
+	UInputAction* Look = Make(TEXT("Look"), EInputActionValueType::Axis2D);
+	Map(Look, EKeys::Mouse2D);
+	Map(Look, EKeys::Gamepad_Right2D);
+
+	Map(Make(TEXT("Handbrake"), B), EKeys::SpaceBar);
+	Map(Action(TEXT("Handbrake")), EKeys::Gamepad_FaceButton_Right);
+	Map(Make(TEXT("GearUp"), B), EKeys::LeftShift);
+	Map(Action(TEXT("GearUp")), EKeys::Gamepad_RightShoulder);
+	Map(Make(TEXT("GearDown"), B), EKeys::C);
+	Map(Action(TEXT("GearDown")), EKeys::Gamepad_LeftShoulder);
+	Map(Make(TEXT("Range"), B), EKeys::R);
+	Map(Make(TEXT("FourWD"), B), EKeys::T);
+	Map(Make(TEXT("DiffLock"), B), EKeys::K);
+	Map(Make(TEXT("Master"), B), EKeys::I);
+	Map(Make(TEXT("Starter"), B), EKeys::E);
+	Map(Action(TEXT("Starter")), EKeys::Gamepad_FaceButton_Left);
+	Map(Make(TEXT("Stop"), B), EKeys::O);
+	Map(Make(TEXT("HandUp"), B), EKeys::RightBracket);
+	Map(Make(TEXT("HandDown"), B), EKeys::LeftBracket);
+	Map(Make(TEXT("View"), B), EKeys::V);
+	Map(Action(TEXT("View")), EKeys::Gamepad_Special_Left);
+	Map(Make(TEXT("Leave"), B), EKeys::F);
+	Map(Action(TEXT("Leave")), EKeys::Gamepad_FaceButton_Top);
+}
+
+void ADITruck::AddMapping()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	ULocalPlayer* LP = PC ? PC->GetLocalPlayer() : nullptr;
+	UEnhancedInputLocalPlayerSubsystem* Input = LP ? LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (!Input) return;
+	MakeInput();
+	// Above the on-foot keys (W, S, C, Space are both's), so the truck takes them while driven.
+	if (!Input->HasMappingContext(Mapping)) Input->AddMappingContext(Mapping, 10);
+	bMappingAdded = true;
+	MappedFor = LP;
+}
+
+void ADITruck::RemoveMapping()
+{
+	if (!bMappingAdded) return;
+	bMappingAdded = false;
+	if (ULocalPlayer* LP = MappedFor.Get())
+		if (UEnhancedInputLocalPlayerSubsystem* Input = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+			if (Mapping) Input->RemoveMappingContext(Mapping);
+}
+
+void ADITruck::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+	// Her controls as they stand (her gear, switches), so the first send changes nothing.
+	Want = Sent = Snap.Controls;
+	Want.Throttle = Want.Brake = Want.Steer = 0.f;
+	Want.bStarter = false;
+	ThrottleIn = BrakeIn = SteerIn = 0.f;
+	AddMapping();
+}
+
+void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	MakeInput();
+	UEnhancedInputComponent* In = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (!In) return;
+	In->BindAction(Action(TEXT("Throttle")), ETriggerEvent::Triggered, this, &ADITruck::OnThrottle);
+	In->BindAction(Action(TEXT("Throttle")), ETriggerEvent::Completed, this, &ADITruck::OnThrottleOff);
+	In->BindAction(Action(TEXT("Brake")), ETriggerEvent::Triggered, this, &ADITruck::OnBrake);
+	In->BindAction(Action(TEXT("Brake")), ETriggerEvent::Completed, this, &ADITruck::OnBrakeOff);
+	In->BindAction(Action(TEXT("Steer")), ETriggerEvent::Triggered, this, &ADITruck::OnSteer);
+	In->BindAction(Action(TEXT("Steer")), ETriggerEvent::Completed, this, &ADITruck::OnSteerOff);
+	In->BindAction(Action(TEXT("Look")), ETriggerEvent::Triggered, this, &ADITruck::OnLook);
+	In->BindAction(Action(TEXT("Handbrake")), ETriggerEvent::Started, this, &ADITruck::OnHandbrake);
+	In->BindAction(Action(TEXT("GearUp")), ETriggerEvent::Started, this, &ADITruck::OnGearUp);
+	In->BindAction(Action(TEXT("GearDown")), ETriggerEvent::Started, this, &ADITruck::OnGearDown);
+	In->BindAction(Action(TEXT("Range")), ETriggerEvent::Started, this, &ADITruck::OnRange);
+	In->BindAction(Action(TEXT("FourWD")), ETriggerEvent::Started, this, &ADITruck::OnFourWD);
+	In->BindAction(Action(TEXT("DiffLock")), ETriggerEvent::Started, this, &ADITruck::OnDiffLock);
+	In->BindAction(Action(TEXT("Master")), ETriggerEvent::Started, this, &ADITruck::OnMaster);
+	In->BindAction(Action(TEXT("Starter")), ETriggerEvent::Started, this, &ADITruck::OnStarterOn);
+	In->BindAction(Action(TEXT("Starter")), ETriggerEvent::Completed, this, &ADITruck::OnStarterOff);
+	In->BindAction(Action(TEXT("Stop")), ETriggerEvent::Started, this, &ADITruck::OnStop);
+	In->BindAction(Action(TEXT("HandUp")), ETriggerEvent::Started, this, &ADITruck::OnHandThrottleUp);
+	In->BindAction(Action(TEXT("HandDown")), ETriggerEvent::Started, this, &ADITruck::OnHandThrottleDown);
+	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADITruck::OnView);
+	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADITruck::OnLeave);
+}
+
+void ADITruck::OnThrottle(const FInputActionValue& V) { ThrottleIn = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
+void ADITruck::OnBrake(const FInputActionValue& V) { BrakeIn = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
+void ADITruck::OnSteer(const FInputActionValue& V) { SteerIn = FMath::Clamp(V.Get<float>(), -1.f, 1.f); }
+
+void ADITruck::OnLook(const FInputActionValue& V)
+{
+	const FVector2D D = V.Get<FVector2D>();
+	AddControllerYawInput(D.X);
+	AddControllerPitchInput(-D.Y);
+}
+
+void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
+
+void ADITruck::OnGearUp()
+{
+	const int32 Top = SimPtr ? int32(SimPtr->Spec().Gearbox.Gears.size()) - 2 : 4;
+	Want.Gear = int8(FMath::Min(int32(Want.Gear) + 1, Top));
+}
+
+void ADITruck::OnGearDown() { Want.Gear = int8(FMath::Max(int32(Want.Gear) - 1, -1)); }
+// (The sim decides whether the range will go in: in neutral or stopped, as Dead Iron's.)
+void ADITruck::OnRange() { Want.Range = Want.Range ? 0 : 1; }
+void ADITruck::OnFourWD() { Want.bFourWD = !Want.bFourWD; }
+void ADITruck::OnDiffLock() { Want.bDiffLock = !Want.bDiffLock; }
+void ADITruck::OnMaster() { Want.bMaster = !Want.bMaster; }
+void ADITruck::OnStop() { Want.bStop = !Want.bStop; }
+void ADITruck::OnHandThrottleUp() { Want.HandThrottle = FMath::Min(1.f, Want.HandThrottle + 0.1f); }
+void ADITruck::OnHandThrottleDown() { Want.HandThrottle = FMath::Max(0.f, Want.HandThrottle - 0.1f); }
+
+void ADITruck::OnView()
+{
+	bCabView = !bCabView;
+	if (!SimPtr) return;
+	if (bCabView)
+	{
+		// At her driver's eyes: behind the front axle, on the left, a seated head's height up.
+		const DeadIronSim::VehicleSpec& T = SimPtr->Spec();
+		const V3 Eye = V3(-T.Front.HalfTrack * 0.45, T.Wheel.Radius + 1.45, T.Front.Z + T.Wheel.Radius + 0.4) - SimPtr->Kit().Com;
+		Arm->SetRelativeLocation(DITruckFrame::ToUnreal(Eye));
+		Arm->TargetArmLength = 0.f;
+		Arm->SocketOffset = FVector::ZeroVector;
+		Arm->bEnableCameraLag = false;
+		Arm->bDoCollisionTest = false;
+	}
+	else
+	{
+		Arm->SetRelativeLocation(FVector::ZeroVector);
+		Arm->SocketOffset = FVector(0.f, 0.f, 150.f);
+		Arm->bEnableCameraLag = true;
+		Arm->bDoCollisionTest = true;
+		Arm->TargetArmLength = ChaseLength;
+	}
+}
+
+void ADITruck::OnLeave()
+{
+	if (HasAuthority()) Leave();
+	else ServerLeave();
+}

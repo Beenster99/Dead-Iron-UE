@@ -22,6 +22,8 @@ public:
 	virtual void SetupInputComponent() override;
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnRep_Pawn() override;
+	// Leaving from a truck's seat: back on foot first, so the truck stays in the world (Vehicle/DITruck).
+	virtual void PawnLeavingGame() override;
 
 	void ShowTitle();
 	void TogglePause();

@@ -1,0 +1,220 @@
+// The truck as a vehicle: Dead Iron's src/sim/vehicle.ts stepTruck, engine.ts, systems.ts and
+// turbo.ts, ported to plain C++ (no Unreal types). One rigid chassis on ray-cast wheels, with the
+// engine and driveline turning them and the ground (hard, soft or bog) pushing back. No physics
+// engine: everything she does is worked out here, in small fixed steps (Dead Iron: a 60 Hz tick of
+// 4 small steps; the host steps every truck in one such loop).
+//
+// Each small step (StepTruck):
+//   1. Suspension: a ray down from each spring's top in her own frame, a spring and damper.
+//   2. Driveline: engine, clutch, gearbox and range, transfer box, diffs and lock, brakes and the
+//      tyres' grip solved together (Driveline.h).
+//   3. Tyres sideways and the mud's drag; her body, axle ends and tyre faces on the ground; posts.
+//   4. Gravity, air drag and outside pulls move the chassis (Euler's equations for her turning).
+//   5. Wheels in soft ground settle, spinning ones dig in, rolling ones climb out (and press the dig map).
+//
+// What is ported (stage 1 of the plan): wheeled kinds of four or six wheels, the diesel engine with
+// its starter, batteries, fuel, oil, cooling and turbocharger, the automatic clutch, the gearbox,
+// range, four-wheel drive, the six-wheeler's bogie, the diff locks, brakes and handbrake, tyres
+// (pressure, flats), mud, grass, the dig map's ruts, her body touching the ground, posts and trees,
+// and pulls from outside (winch cables, ropes) as forces. Not yet: tracks, the soft shell
+// (softBody.ts: her body points are the rigid ones), water and wading, the winch itself, trailers'
+// drawbars, transporter decks, planks and ramps, bridges, jacks, a petrol engine's ignition.
+//
+// Parts and faults are data (Dead Iron's catalogue): `Gone` lists the slots and places with
+// nothing in them; `Fit` holds the parts in her slots that differ from her own (their wear and
+// faults). Take a part off or put one on by changing these: the step reads them each time.
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "Driveline.h"
+#include "Ground.h"
+#include "VecMath.h"
+#include "VehicleSpec.h"
+
+namespace DeadIronSim
+{
+// What the engine and the truck tell the world in a step (sounds, the hints): OR-ed into TruckState::Events.
+enum ETruckEvent : uint32_t
+{
+	EvStart = 1u << 0,
+	EvStall = 1u << 1,
+	EvStop = 1u << 2,
+	EvClick = 1u << 3,
+	EvClunk = 1u << 4,
+	EvKnock = 1u << 5,
+	EvOverheat = 1u << 6,
+	EvWinchSlip = 1u << 7,
+};
+
+struct WheelState
+{
+	double Pressure = 1; // tyre pressure, share of road pressure
+	double Seized = 0;   // a brake rusted on, 0..1
+	double Omega = 0;    // spin, rad/s
+	double Length = 0;   // spring length, m
+	bool Contact = true;
+	double Load = 0;     // N
+	double Slip = 0;     // tread speed less ground speed, m/s
+	double Sink = 0;     // how far down in the ground, m
+	double Dug = 0;      // the dig map's depth just ahead, m
+	double Soft = 0;     // the ground's softness under it
+	double Steer = 0;    // rad, + to her right
+	double Bx = 0, By = 0; // the tyre's brush (bristle stretch), along and across, m
+};
+
+struct EngineState
+{
+	double Rpm = 0;
+	bool Running = false, Cranking = false, Engaged = false;
+	double Catching = 0, Fuel = 0, Clutch = 1;
+	bool Locked = true;
+	double Torque = 0;
+	bool Injecting = false;
+	double Warm = 1, Phase = 0;
+	int64_t Firing = 0;
+	bool Hit = true;
+	double Rough = 0;
+	bool Seized = false; // nipped up hot (cools free)
+	double SolenoidWait = 0, Turbo = 0;
+	double Settled = 0;
+	bool HasSettled = false; // (Dead Iron: undefined until she first runs)
+};
+
+struct SystemsState
+{
+	double Charge = 1, Health = 1;
+	bool Boost = false; // a booster pack across her batteries
+	double Volts = 0, Tank = 0, Primed = 1;
+	bool BleedOpen = false;
+	double StopLever = 0;
+	bool StopSeized = false;
+	double OilLevel = 0.9, OilPressure = 0, Coolant = 1, Temp = 0;
+	double OilAge = 0, FilterAge = 0;
+	bool FilterOff = false;
+	double Ether = 0;
+	bool Cracked = false; // injectors cracked open (to blow water out)
+	bool DrainOpen = false; // the fuel filter bowl's drain tap
+};
+
+// A part in one of her slots that is not simply her own as she came (Dead Iron FittedPart).
+struct FittedPart
+{
+	struct Fault
+	{
+		std::string Name;
+		double Amount = 0;
+	};
+	std::string Slot;
+	double Wear = 0;
+	std::vector<Fault> Faults;
+};
+
+// A pull on her from outside the step (another truck's winch cable, a rope, a hand winch): world N at a world point.
+struct OutsideForce
+{
+	V3 F, At;
+};
+
+struct TruckState
+{
+	const VehicleSpec* Spec = nullptr;
+	std::string Id;
+
+	V3 Pos, Vel, AngVel;
+	Quat Rot;
+
+	// The controls (Dead Iron TruckState): steer -1..1 (+ right), pedals 0..1, gear (-1 R, 0 N, 1..),
+	// range (1 high, 0 low), and her switches.
+	double Steer = 0, SteerActual = 0, Throttle = 0, Brake = 0, HandThrottle = 0;
+	bool Handbrake = true;
+	double HandPull = -1; // a car's handbrake part way up, 0..1 (-1: a truck's lever, all or nothing)
+	int Gear = 0, Range = 1;
+	bool FourWD = false, DiffLock = false, Master = false, Starter = false, Stop = false;
+	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
+
+	EngineState Engine;
+	SystemsState Systems;
+	std::vector<WheelState> Wheels;
+	double Speed = 0; // along her forward, m/s
+	double Wading = 0;
+
+	// Parts (see the header): the slots and places with nothing in them, and the parts that differ from her own.
+	std::vector<std::string> Gone;
+	std::vector<FittedPart> Fit;
+	double OwnWear = 0;  // how worn her own parts are (Dead Iron ownWear: her age)
+	double MassOff = 0;  // her mass less the parts gone (Dead Iron goneMass), kg
+	double Cargo = 0;    // the parts on her load floor, kg, and where (design frame)
+	V3 CargoAt{0, 1, 0};
+	std::vector<OutsideForce> Pulls;
+
+	// Where each of her body's touching points grips the ground (Dead Iron t.scrape).
+	struct Spot
+	{
+		bool Set = false;
+		double X = 0, Z = 0;
+	};
+	std::vector<Spot> Scrape;
+
+	uint32_t Events = 0; // ETruckEvent, OR-ed in by each step; the caller clears it
+
+	bool IsGone(const char* Slot) const;
+	const FittedPart* FitIn(const char* Slot) const;
+	// A fault of the part in a slot (0: none, or no part there): Dead Iron faultIn.
+	double FaultIn(const char* Slot, const char* Fault) const;
+	void SetFault(const char* Slot, const char* Fault, double Amount);
+	double PartWear(const char* Slot) const;
+};
+
+// Worked out once per kind from her description (Dead Iron kitOf), in her own frame about the centre of mass.
+struct TruckKit
+{
+	struct Mount
+	{
+		V3 P;
+		bool Front = false;
+		double Stiffness = 0, Damping = 0;
+	};
+	double R = 0, Wheelbase = 0;
+	V3 Com;
+	double Quarter = 0, Bearing = 0;
+	std::vector<Mount> Mounts;
+	std::vector<V3> BodyPoints, BumperPoints;
+};
+
+class TruckSim
+{
+public:
+	// The kind's tuning and the world's numbers must outlive the sim.
+	TruckSim(const VehicleSpec& Spec, const SimWorld& World);
+
+	const VehicleSpec& Spec() const { return T; }
+	const SimWorld& World() const { return W; }
+	const TruckKit& Kit() const { return K; }
+
+	// A healthy truck standing at (x, z) on the ground, facing yaw (rad about +y; 0 faces -z), as Dead Iron's newTruck(..., 'healthy').
+	TruckState NewTruck(const std::string& Id, double X, double Z, double Yaw, const ITerrain& Ground) const;
+
+	// One small step of `Dt` s (a quarter of the 60 Hz tick). `Others`: other trucks' bodies as circles. `Dig` may be null.
+	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr) const;
+
+	// Helpers the game and the tests share.
+	// A point of her design frame (x right, y up from the ground, -z forward, origin between the axles) in the world now (Dead Iron designToWorld).
+	V3 DesignToWorld(const TruckState& S, const V3& P) const;
+	// What she is to another truck: her posts as circles on the ground (Dead Iron truckAsPosts), appended to Out.
+	void AsPosts(const TruckState& S, std::vector<Obstacle>& Out) const;
+	double OverallRatio(int Gear, int Range) const;
+	double FullTorque(double Rpm) const;
+	double RestLength(bool Front) const;
+
+private:
+	const VehicleSpec& T;
+	const SimWorld& W;
+	TruckKit K;
+};
+
+double RadPerSec(double Rpm);
+double ToRpm(double Omega);
+} // namespace DeadIronSim
