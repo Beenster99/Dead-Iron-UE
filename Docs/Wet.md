@@ -52,10 +52,10 @@ Numbers (`FBodyWetConfig`): dry in 1.2 game hours on an ordinary day; fresh mud 
 in still water and as much again per m/s of flow; grime at 0.012 a second likewise; the wheels cake
 0.06 a second per m/s of slip x softness; washed paint dulls back at 0.03 a game hour.
 
-Her ground line is her design frame's origin (`TruckSim::DesignToWorld(S, 0)`; her actor stands at
-her centre of mass). Until the truck sim sends its own wading numbers (W1: `TruckState.WaterLine`,
-`Bow`), the host reads the water at each wheel's foot from the water query and the puddles, and
-estimates the bow wave from her speed.
+Her ground line and up are the truck sim's design frame (`ADITruck::DesignFrame()`); the water up her
+body is the truck sim's own `WaterLine()` and `BowWave()` (Docs/VehicleSim.md "Water"), or a rut's puddle
+at a wheel's foot if that stands higher (the sim doesn't wade in puddles). Slip and softness come from
+her drawn wheels.
 
 **On the wire** `FBodyWetWire`, twelve bytes a truck (`ADIWetState::Bodies`, sent when a byte changes,
 4 times a second at most).

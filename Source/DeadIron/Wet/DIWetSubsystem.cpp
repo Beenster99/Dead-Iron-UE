@@ -38,14 +38,9 @@ constexpr double TyreWidth = 0.32;
 double SimX(const FVector& P) { return P.X / 100.0; }
 double SimZ(const FVector& P) { return P.Y / 100.0; }
 
-// Her ground line's origin in the world: her design frame's (0, 0, 0) (the truck sim's DesignToWorld;
-// her actor stands at her centre of mass).
-FVector GroundLine(const ADITruck* Truck)
-{
-	const TruckSim* Sim = Truck->Sim();
-	if (!Sim) return Truck->GetActorLocation();
-	return Truck->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(0, 0, 0) - Sim->Kit().Com));
-}
+// Her design frame (the truck sim's, Docs/VehicleSim.md "Water"): origin on her ground line, local Z her up.
+FVector GroundLine(const ADITruck* Truck) { return Truck->DesignFrame().GetLocation(); }
+FVector HerUp(const ADITruck* Truck) { return Truck->DesignFrame().GetRotation().GetUpVector(); }
 
 EWaterClass ClassOfStream(const FEstateWater& W, int32 Stream)
 {
@@ -284,13 +279,15 @@ void UDIWetSubsystem::HostTruck(ADITruck* Truck, FHostTruck& H, float Dt, double
 	const FVector Vel = H.bHasLast && Dt > 0 ? (At - H.LastAt) / Dt / 100.0 : FVector::ZeroVector;   // m/s
 	H.LastAt = At;
 	H.bHasLast = true;
-	const FVector Up = Truck->GetActorUpVector();
+	const FVector Up = HerUp(Truck);
 	const FVector Line = GroundLine(Truck);
 
 	FBodyWetIn In;
-	// The water over her ground line: the deepest at any wheel (a ford or a rut's puddle), measured
-	// along her up. (Her design frame's ground line is at her actor's origin, Vehicle/DITruck.)
+	// The water up her body: the truck sim's own water line (burns, lochs, the sea), or a rut's puddle
+	// at any wheel if that stands higher (the sim doesn't wade in puddles), measured along her up.
+	In.WaterNow = Truck->WaterLine();
 	FVector2D Current(0, 0);
+	double Deepest = 0.0;
 	for (const FDIDrawnWheel& W : Truck->Wheels())
 	{
 		FVector2D C(0, 0);
@@ -298,17 +295,18 @@ void UDIWetSubsystem::HostTruck(ADITruck* Truck, FHostTruck& H, float Dt, double
 		if (Deep <= 0.0) continue;
 		const double Surface = W.Foot.Z / 100.0 + Deep;
 		const double Over = (Surface - Line.Z / 100.0) * FMath::Max(0.5, Up.Z);
-		if (Over > In.WaterNow)
+		if (Over > Deepest)
 		{
-			In.WaterNow = Over;
-			Current = C;
+			Deepest = Over;
+			Current = C;   // (the stream's current where she is deepest)
 		}
 	}
+	In.WaterNow = FMath::Max(In.WaterNow, Deepest);
 	const double Speed = FVector2D(Vel.X, Vel.Y).Size();
 	if (In.WaterNow > 0.0)
 	{
-		// Her bow wave grows with her speed through it (the truck sim's own Bow, once it sends it).
-		In.Bow = FMath::Min(0.4, 0.035 * Speed * Speed) * FMath::Min(1.0, In.WaterNow / 0.3);
+		// Her bow wave (the truck sim's own).
+		In.Bow = Truck->BowWave();
 		In.Flow = (Current - FVector2D(Vel.X, Vel.Y)).Size();
 	}
 
@@ -327,14 +325,13 @@ void UDIWetSubsystem::HostTruck(ADITruck* Truck, FHostTruck& H, float Dt, double
 	}
 	In.bCovered = H.bCovered;
 
-	// Her wheels in soft ground (the host's own sim state: slip and softness under each).
-	if (const TruckState* S = Truck->SimState())
+	// Her wheels in soft ground: slip and softness under each.
 	{
 		double Soft = 0.0;
 		int32 On = 0;
-		for (const WheelState& W : S->Wheels)
+		for (const FDIDrawnWheel& W : Truck->Wheels())
 		{
-			if (!W.Contact) continue;
+			if (!W.bContact) continue;
 			In.Slip += FMath::Abs(W.Slip) * W.Soft;
 			Soft += W.Soft;
 			++On;
@@ -485,7 +482,7 @@ void UDIWetSubsystem::DrawMarks(ADITruck* Truck, FDrawnTruck& D, bool bForce)
 {
 	const FBodyWet B = UnpackBodyWet(D.Wire);
 	const FTransform& Her = Truck->GetActorTransform();
-	const FVector Up = Truck->GetActorUpVector();
+	const FVector Up = HerUp(Truck);
 	const FVector O = GroundLine(Truck);
 	TArray<UStaticMeshComponent*> Meshes;
 	Truck->GetComponents<UStaticMeshComponent>(Meshes);
@@ -549,7 +546,7 @@ void UDIWetSubsystem::Tracks(float Dt)
 			{
 				const FDIDrawnWheel& W = Wheels[I];
 				if (!W.bContact) continue;
-				WetTracks->Roll(D.Tyres[I], SimX(W.Foot), SimZ(W.Foot), TyreWidth, WaterAt(W.Foot), Now, Dry);
+				WetTracks->Roll(D.Tyres[I], SimX(W.Foot), SimZ(W.Foot), TyreWidth, FMath::Max((double)W.WaterDepth, WaterAt(W.Foot)), Now, Dry);
 			}
 		}
 	int32 X0, Y0, X1, Y1;
