@@ -9,6 +9,7 @@ The newest first. Each part of the game adds its own help as it lands.
 
 ## 28 November 2026
 
+- **Wet trucks, puddles and floods**: a wet line after a ford, fords washing the mud off, wet tyre tracks, ruts filling with rain, burns rising in spate ([[water-marks]]).
 - **The box trailer**: tow it behind a car, load the kit in it ([[trailer]]).
 - **This help**, on F1: contents, search, pictures.
 - **Recovery**: the winch, hook and cable, towing and righting, planks, shovel, strap and block, the kinetic rope, and three jobs on the estate and the proving ground ([[winch]], [[recovery-jobs]]).

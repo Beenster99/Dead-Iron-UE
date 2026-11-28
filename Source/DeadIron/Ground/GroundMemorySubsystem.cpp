@@ -79,6 +79,15 @@ void UGroundMemorySubsystem::AddGroundMaterial(UMaterialInstanceDynamic* Materia
 	GroundMaterials.RemoveAll([](const TWeakObjectPtr<UMaterialInstanceDynamic>& M) { return !M.IsValid(); });
 	GroundMaterials.AddUnique(Material);
 	if (UTexture* Tex = RutTex.Get()) Material->SetTextureParameterValue(TEXT("RutTex"), Tex);
+	if (UTexture* Tex = WetTex.Get()) Material->SetTextureParameterValue(TEXT("WetTex"), Tex);
+}
+
+void UGroundMemorySubsystem::SetWetTexture(UTexture* Tex)
+{
+	WetTex = Tex;
+	if (!Tex) return;
+	for (const TWeakObjectPtr<UMaterialInstanceDynamic>& M : GroundMaterials)
+		if (UMaterialInstanceDynamic* Mid = M.Get()) Mid->SetTextureParameterValue(TEXT("WetTex"), Tex);
 }
 
 void UGroundMemorySubsystem::SetRutTexture(UTexture* Tex)
