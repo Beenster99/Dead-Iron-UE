@@ -1,0 +1,296 @@
+{
+ "about": "The engine crane, made by Tools/crane/blender_engine_crane.py. Crane frame (Blender, m): x towards the boom's tip, z up, floor z = 0, origin under the mast. Each part's .glb has its origin on its pivot (below). The boom turns about y at boomPivot (+deg raises the tip); the ram's body about y at ramBase; the rod hangs from ramTopOnBoom; the pump handle rocks about x at its pivot on the ram body; the tackle hangs upright from tipOnBoom; castors swivel about z and their wheels turn about y. Source/DeadIron/Sim/Workshop/CraneRig.h holds the same numbers (SimTest/Crane checks).",
+ "boomPivot": [
+  0.07,
+  0.0,
+  1.46
+ ],
+ "ramBase": [
+  0.3,
+  0.0,
+  0.52
+ ],
+ "ramTopOnBoom": [
+  0.45,
+  0.0,
+  -0.09
+ ],
+ "tipOnBoom": [
+  1.73,
+  0.0,
+  -0.075
+ ],
+ "boomRangeDeg": [
+  -15.0,
+  60.0
+ ],
+ "ramRestLength": 0.878,
+ "bodyLength": 0.7,
+ "rodLength": 0.66,
+ "pumpPivot": [
+  0.3238,
+  0.075,
+  0.612
+ ],
+ "pumpRestDeg": 28.0,
+ "pumpStrokeDeg": 42.0,
+ "hookBelowTip": 0.7,
+ "castors": [
+  [
+   0.05,
+   0.36,
+   0.0975
+  ],
+  [
+   0.05,
+   -0.36,
+   0.0975
+  ],
+  [
+   1.45,
+   0.515,
+   0.0975
+  ],
+  [
+   1.45,
+   -0.515,
+   0.0975
+  ]
+ ],
+ "castorTrail": 0.035,
+ "wheelRadius": 0.0375,
+ "pushGrip": [
+  -0.27,
+  0.0,
+  1.02
+ ],
+ "massKg": 68.0,
+ "pivots": {
+  "frame": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "boom": [
+   0.07,
+   0.0,
+   1.46
+  ],
+  "ramBody": [
+   0.3,
+   0.0,
+   0.52
+  ],
+  "ramRod": [
+   0.52,
+   0.0,
+   1.37
+  ],
+  "pump": [
+   0.3238,
+   0.075,
+   0.612
+  ],
+  "tackle": [
+   1.8,
+   0.0,
+   1.385
+  ],
+  "castor": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wheel": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "parts": {
+  "frame": {
+   "lod0": "frame/crane_frame_LOD0.glb",
+   "lod1": "frame/crane_frame_LOD1.glb",
+   "lod2": "frame/crane_frame_LOD2.glb",
+   "texture": 2048,
+   "triangles": [
+    7440,
+    3720,
+    1488
+   ],
+   "bounds_m": {
+    "min": [
+     -0.291,
+     -0.5516,
+     0.0626
+    ],
+    "max": [
+     1.5081,
+     0.5516,
+     1.505
+    ]
+   }
+  },
+  "boom": {
+   "lod0": "boom/crane_boom_LOD0.glb",
+   "lod1": "boom/crane_boom_LOD1.glb",
+   "lod2": "boom/crane_boom_LOD2.glb",
+   "texture": 2048,
+   "triangles": [
+    3496,
+    1748,
+    698
+   ],
+   "bounds_m": {
+    "min": [
+     -0.06,
+     -0.0517,
+     -0.112
+    ],
+    "max": [
+     1.79,
+     0.0517,
+     0.3189
+    ]
+   }
+  },
+  "ramBody": {
+   "lod0": "ramBody/crane_ramBody_LOD0.glb",
+   "lod1": "ramBody/crane_ramBody_LOD1.glb",
+   "lod2": "ramBody/crane_ramBody_LOD2.glb",
+   "texture": 1024,
+   "triangles": [
+    2592,
+    1296,
+    518
+   ],
+   "bounds_m": {
+    "min": [
+     -0.0326,
+     -0.0465,
+     -0.0292
+    ],
+    "max": [
+     0.2107,
+     0.0861,
+     0.6871
+    ]
+   }
+  },
+  "ramRod": {
+   "lod0": "ramRod/crane_ramRod_LOD0.glb",
+   "lod1": "ramRod/crane_ramRod_LOD1.glb",
+   "lod2": "ramRod/crane_ramRod_LOD2.glb",
+   "texture": 512,
+   "triangles": [
+    768,
+    384,
+    152
+   ],
+   "bounds_m": {
+    "min": [
+     -0.1839,
+     -0.023,
+     -0.6614
+    ],
+    "max": [
+     0.0194,
+     0.023,
+     0.016
+    ]
+   }
+  },
+  "pump": {
+   "lod0": "pump/crane_pump_LOD0.glb",
+   "lod1": "pump/crane_pump_LOD1.glb",
+   "lod2": "pump/crane_pump_LOD2.glb",
+   "texture": 512,
+   "triangles": [
+    1532,
+    766,
+    306
+   ],
+   "bounds_m": {
+    "min": [
+     -0.02,
+     -0.013,
+     -0.013
+    ],
+    "max": [
+     0.02,
+     0.62,
+     0.3382
+    ]
+   }
+  },
+  "tackle": {
+   "lod0": "tackle/crane_tackle_LOD0.glb",
+   "lod1": "tackle/crane_tackle_LOD1.glb",
+   "lod2": "tackle/crane_tackle_LOD2.glb",
+   "texture": 1024,
+   "triangles": [
+    21024,
+    10512,
+    4204
+   ],
+   "bounds_m": {
+    "min": [
+     -0.32,
+     -0.041,
+     -0.6947
+    ],
+    "max": [
+     0.405,
+     0.041,
+     0.0209
+    ]
+   }
+  },
+  "castor": {
+   "lod0": "castor/crane_castor_LOD0.glb",
+   "lod1": "castor/crane_castor_LOD1.glb",
+   "lod2": "castor/crane_castor_LOD2.glb",
+   "texture": 512,
+   "triangles": [
+    1528,
+    764,
+    304
+   ],
+   "bounds_m": {
+    "min": [
+     -0.0508,
+     -0.032,
+     -0.0668
+    ],
+    "max": [
+     0.0375,
+     0.032,
+     -0.0005
+    ]
+   }
+  },
+  "wheel": {
+   "lod0": "wheel/crane_wheel_LOD0.glb",
+   "lod1": "wheel/crane_wheel_LOD1.glb",
+   "lod2": "wheel/crane_wheel_LOD2.glb",
+   "texture": 512,
+   "triangles": [
+    1152,
+    576,
+    230
+   ],
+   "bounds_m": {
+    "min": [
+     -0.0375,
+     -0.0155,
+     -0.0375
+    ],
+    "max": [
+     0.0375,
+     0.0155,
+     0.0375
+    ]
+   }
+  }
+ }
+}

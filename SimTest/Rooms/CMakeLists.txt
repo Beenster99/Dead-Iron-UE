@@ -7,4 +7,5 @@ di_sim_test(rooms_test rooms_test.cpp
   ${DI_SIM}/Rooms/Jet.cpp
   ${DI_SIM}/Condition/RustField.cpp
   ${DI_SIM}/Condition/Damage.cpp
-  ${DI_SIM}/Condition/Condition.cpp)
+  ${DI_SIM}/Condition/Condition.cpp
+  ${DI_SIM}/Condition/Filler.cpp)

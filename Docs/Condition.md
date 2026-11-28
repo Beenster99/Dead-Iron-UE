@@ -42,6 +42,14 @@ part finish, so the sandblaster, primer and paint work on the same numbers.
   off and bares the chips with it; primer and paint cover the chips. Neither closes a hole nor takes out
   a dent: holes wait for welding or a new panel, dents for a hammer and dolly (both still to come).
 
+## Her frame and load bed
+
+Her frame ("fixed": chassis, cab floor, load bed) is worked like her shell: it has a finish, rusts and
+can be blasted and painted in place (`Register::Shells`, `bFrame`; pointed at only when no part or panel
+is in the way). Its painted floors are sheet metal and rust through. Dead Iron drew the Ranger's bed floor,
+bed sides and tailgate as planks; the exporter makes them painted steel (the person, 28 Nov 2026: a bed
+floor rusts and holes when old). The load she carries stays wood.
+
 ## The Unreal side (Source/DeadIron/Condition)
 
 - `UDIConditionSubsystem` (host): deals each truck's condition as her teardown starts her finishes
@@ -57,6 +65,18 @@ part finish, so the sandblaster, primer and paint work on the same numbers.
 - The paint material (`Tools/ue_build_workshop.py`) has `Tools/vehicle_look/rust.hlsl` pasted ahead of
   its body, reads the rust boxes from UV1 and UV2, and is **Masked**: where a hole is, nothing is drawn.
   Rust and scale show only where the old paint is (the work map's `bareHere`/`primedHere`/`paintedHere`).
+
+## Filling rust holes (Sim/Condition/Filler.h)
+
+The person's way (28 Nov 2026): fill the hole with a mix, smooth it down, then prime with the rest of the
+panel. Kept simple and hard to get wrong: the **body filler** (a tool, `filler` in Data/Kit/items.json, kept
+in the backpack) held at a holed panel fills its holes (`PartFinish::Filled` 0..1, the holes closing from
+their edges as the material's `OpenCut` drops below `HoleCut`), then, still held, sands the filler smooth
+(`Sanded` 0..1). About 12 s and 8 s on an old wreck's worst panel. It needs clean metal (blast first) and
+holes to fill; primer and paint wait until it's sanded (`FillerBeforePrimer`), then go over it with the rest
+of the panel. Blasting leaves the filler in. The hands (`UDIWorkshopHands::UseFiller`) send what's held to the
+host five times a second (`ServerFill`), which steps it on her finish or the loose part's, so it replicates.
+The material draws the filler pale and lumpy, smooth once sanded, and hidden under primer and paint.
 
 ## Frames
 
@@ -79,5 +99,5 @@ truck a tick against the ground, well under a tenth of a millisecond.
 
 ## Still to come
 
-Welding a hole or a new panel (closing `Holes`); hammer and dolly to take dents out; the crunch sound of a
+Hammer and dolly to take dents out (thread "Build dent and bend repair"); the crunch sound of a
 knock (StepDamage already returns each hit's strength); stress cracks.

@@ -11,6 +11,7 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Damage.h"
+#include "Condition/Filler.h"
 #include "Condition/RustField.h"
 #include "Workshop/Finish.h"
 #include "Workshop/Glb.h"
@@ -236,6 +237,27 @@ int main()
 		SIMTEST_CHECK(HoleCut(HolesOfAge(0.4)) == -1, "a tired truck's has none");
 	}
 
+	SIMTEST_SECTION("The Ranger's load bed is steel: its floor rusts where water lies, and holes when she is old");
+	{
+		FPart Bed;
+		SIMTEST_CHECK(LoadPart("ranger", "fixed", V3(0, 0, 0), Bed), "reads her frame and bed");
+		std::vector<FSample> Floor;
+		for (const FSample& s : Samples(Bed))
+			if (s.Up > 0.9 && s.D.y > 1.2 && s.D.y < 1.5 && s.D.z > 0.3) Floor.push_back(s);
+		SIMTEST_CHECK(Floor.size() > 500, "her bed floor is painted steel (Dead Iron drew planks)");
+		const double Bloom = BloomCut(0.35), Hole = HoleCut(HolesOfAge(0.95));
+		int R = 0, H = 0;
+		for (const FSample& s : Floor)
+		{
+			const double f = At(s.D, Prone(s.B[0], s.B[1], s.B[2], s.B[3], s.D.y, s.Up));
+			R += f < Bloom, H += f < Hole;
+		}
+		std::printf("       bed floor at rust 0.35: %.2f rusty; age 0.95: %.1f %% rusted through\n", double(R) / Floor.size(), 100.0 * H / Floor.size());
+		SIMTEST_CHECK(double(R) / Floor.size() > 0.1, "water lies on it: far more of it rusts than a door's middle (0.01)");
+		SIMTEST_CHECK(H > 0, "an old one is holed");
+		SIMTEST_CHECK(Holey("fixed", "paint"), "and it rusts through (sheet metal, not her frame rails)");
+	}
+
 	SIMTEST_SECTION("Knocks: a drop onto her roof, a slow bump, soft ground, a tree");
 	{
 		SIMTEST_CHECK(!SkinOf("ranger").empty() && SkinOf("thane").empty(), "the Ranger has a damage skin, the tank none");
@@ -423,6 +445,50 @@ int main()
 		SIMTEST_CHECK(A.Holes > 0 || B.Holes > 0, "at age 0.8 rotten through somewhere");
 		SIMTEST_CHECK(Holey("doorL", "paint") && !Holey("doorL", "paint_frame") && !Holey("engine", "paint") && !Holey("wheel0", "paint"),
 			"only body sheet metal rusts through (her frame, engine and wheels pit)");
+	}
+	SIMTEST_SECTION("Filling rust holes: blast, fill, sand, then prime with the rest of the panel");
+	{
+		using DeadIronWorkshop::EAct;
+		using DeadIronWorkshop::Job;
+		DeadIronWorkshop::PartFinish F;
+		F.Rust = 0.6, F.Holes = HolesOfAge(0.95);
+		SIMTEST_CHECK(HasHoles("doorL", F) && !HasHoles("engine", F), "an old door has holes to fill; the engine pits instead");
+		SIMTEST_CHECK(!FillCheck("doorL", F).empty(), "filler won't go on rust: blast it first");
+		DeadIronWorkshop::PartFinish Sound;
+		SIMTEST_CHECK(FillCheck("doorL", Sound) == "No holes in it to fill.", "a sound door has nothing to fill");
+		Job Blast;
+		Blast.Act = EAct::Blast, Blast.Quality = 0.95;
+		DeadIronWorkshop::Apply(F, Blast, "door");
+		SIMTEST_CHECK(FillCheck("doorL", F).empty(), "blasted to bare metal, it can be filled");
+		const double Cut = HoleCut(F.Holes);
+		SIMTEST_CHECK(OpenCut(Cut, 0) == Cut && OpenCut(Cut, 0.5) < Cut && OpenCut(Cut, 1) == -1, "its holes close from the edge in as it fills, and are gone once full");
+		// Holding the button: fills, then sands, then done; letting go part way loses nothing.
+		double Held = 0;
+		while (FillStage(F) == EFillStage::Fill && Held < 120) StepFiller(F, 0.25), Held += 0.25;
+		std::printf("       filling took %.1f s held; ", Held);
+		SIMTEST_CHECK(Held > 4 && Held < 40, "filling an old door's holes takes a few seconds to half a minute");
+		Job Prime;
+		Prime.Act = EAct::Prime;
+		SIMTEST_CHECK(DeadIronWorkshop::Check(F, Prime) == "Sand the filler smooth first.", "primer waits until the filler is sanded");
+		const double Was = F.Sanded;
+		StepFiller(F, 1.0);
+		const double Part = F.Sanded;
+		DeadIronWorkshop::Weather(F, 600);
+		SIMTEST_CHECK(Part > Was && F.Sanded == Part, "sanding carries on where it stopped");
+		double Sand = 1;
+		while (FillStage(F) == EFillStage::Sand && Sand < 120) StepFiller(F, 0.25), Sand += 0.25;
+		std::printf("sanding %.1f s\n", Sand);
+		SIMTEST_CHECK(FillStage(F) == EFillStage::Done && Sand < 30, "then it's smooth");
+		SIMTEST_CHECK(FillCheck("doorL", F) == "Filled and sanded smooth. Prime it with the rest of the panel.", "the filler says what's next");
+		SIMTEST_CHECK(DeadIronWorkshop::Check(F, Prime).empty(), "primer goes on over the filler");
+		DeadIronWorkshop::Apply(F, Prime, "door");
+		SIMTEST_CHECK(F.Filled == 1 && F.bPrimerTop && OpenCut(HoleCut(F.Holes), F.Filled) == -1, "primed with the rest of the panel: no hole left open");
+		DeadIronWorkshop::Apply(F, Blast, "door");
+		SIMTEST_CHECK(F.Filled == 1 && F.Sanded == 1, "blasting doesn't dig the filler out");
+		DeadIronWorkshop::PartFinish Half;
+		Half.Holes = 0.4, Half.bBlasted = true;
+		StepFiller(Half, 2);
+		SIMTEST_CHECK(DeadIronWorkshop::Check(Half, Prime) == "Finish filling its holes first.", "half filled, primer waits too");
 	}
 	return SimTest::Finish("condition_test");
 }

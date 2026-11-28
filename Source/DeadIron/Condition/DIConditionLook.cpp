@@ -5,6 +5,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Sim/Condition/Damage.h"
+#include "Sim/Condition/Filler.h"
 #include "Sim/Condition/RustField.h"
 #include "Workshop/DIPartShapes.h"
 
@@ -192,6 +193,9 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetScalarParameterValue(TEXT("BloomCut"), float(Cut.Bloom));
 		M->SetScalarParameterValue(TEXT("ThickCut"), float(Cut.Thick));
 		M->SetScalarParameterValue(TEXT("HoleCut"), float(Cut.Hole));
+		// (Body filler: its holes closing as it's filled, smooth once sanded.)
+		M->SetScalarParameterValue(TEXT("OpenCut"), float(DeadIronCondition::OpenCut(Cut.Hole, F.Filled)));
+		M->SetScalarParameterValue(TEXT("Sanded"), F.Sanded);
 		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString())) ? 1.f : 0.f);
 		for (int32 I = 0; I < 4; ++I) M->SetVectorParameterValue(*FString::Printf(TEXT("Dent%d"), I), Dent[I]);
 		M->SetVectorParameterValue(TEXT("ChipA"), ChipA);

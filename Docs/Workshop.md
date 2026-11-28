@@ -43,7 +43,7 @@ redraws the part.
 | `DIWorkshopSubsystem` | The host gives every truck a `UDITeardownComponent` and every player on foot a `UDIWorkshopHands` as they arrive (both replicate), and stands the engine crane where the shed's noticeboard orders it (`SpawnCrane`; Docs/Shed.md "The noticeboard"). Console: `DI.Crane`, `DI.TruckAge <0..1>`. |
 | `DITeardownComponent` | One truck's teardown and paint: the rules (host), replicated as lists (parts gone, bolts out, panels open, cab up, jacks, finishes, wheels free); every machine rebuilds the rules from them to say why not. Hides parts that are off (`ADITruck::ShowPart`), swings hinged panels, draws jacks and every part's paint. Writes `TruckState.Gone`, `MassOff`, each wheel's `Jack` and the `FrameJacks` into her sim. Jacking places from `Sim/Vehicle/JackPlaces.h`: each axle end (inboard of the tyre, its wheel's number), each axle's middle, each sill behind the front wheel and ahead of the back one; a jack is drawn as the trolley jack's model with a ram up to her. |
 | `DILoosePart` | A part off a truck: carried, lying (Unreal physics on the host, replicated movement), or on the crane's hook. Keeps its own finish, so it can be worked off the truck. |
-| `DIEngineCrane` | The hand crane on castors: pushed by its handle, chain up and down, hooks a part's lifting eye. Drawn with engine shapes until a model is made. |
+| `DIEngineCrane` | The folding hydraulic engine crane on swivel castors (Docs/Crane.md): pushed by its handle, its boom pumped up a stroke at a time and let down by the release button, its tackle hooking a part's lifting eye. |
 | `DIWorkshopHands` | The tools in hand and what they do (keys below), the on-screen prompt, server calls the host checks for distance, sounds. |
 | `DISprayJob` | A spray or blast job on the sprayer's machine: `Coverage` on the part's paintable triangles, the coat drawn going on with `M_SprayCoat` as an overlay, the score sent to the host. |
 | `DIPartShapes` | Each kind's register and each part's triangles from its .glb (the truck's part meshes have no collision, so pointing is done against these). |
@@ -56,7 +56,7 @@ tips a cab, sets or takes away a jack, takes or lets go of the crane, and finish
 good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**
 colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
-back up (`Teardown::Workable`, tested in SimTest/Workshop). **Mouse wheel**: the crane's chain while you push it.
+back up (`Teardown::Workable`, tested in SimTest/Workshop). With the crane: **Left mouse** pumps it up, **Right mouse** lets it down, **H** hooks or unhooks (Docs/Crane.md).
 
 The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
 `/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the

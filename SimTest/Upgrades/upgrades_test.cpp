@@ -103,6 +103,12 @@ int main()
 
 	SIMTEST_SECTION("What they give");
 	{
+		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
+		for (const FUpgrade& U : C.All())
+			if (U.bBuilt)
+				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight, (U.Id + " does something").c_str());
+	}
+	{
 		FOwned O;
 		double Reach = 0;
 		SIMTEST_NEAR(O.Boost(C, "jack", &Reach), 1.0, 1e-9, "no boost with nothing owned");
@@ -112,12 +118,20 @@ int main()
 		SIMTEST_NEAR(O.Boost(C, "tyrePump", &Reach), 1.0, 1e-9, "nothing for the pump yet");
 		O.Add(C, "compressor");
 		SIMTEST_NEAR(O.Boost(C, "tyrePump", &Reach), 4.0, 1e-9, "the compressor: four times");
+		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 1.0, 1e-9, "bolts at their own pace without the tool board");
+		O.Add(C, "tool_board");
+		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 2.0, 1e-9, "the tool board: bolts twice as fast");
+		SIMTEST_NEAR(O.Boost(C, "stands", &Reach), 1.0, 1e-9, "two places held up without more stands");
+		O.Add(C, "axle_stands");
+		SIMTEST_NEAR(2.0 * O.Boost(C, "stands", &Reach), 4.0, 1e-9, "four with the extra axle stands");
+		O.Add(C, "workbench");
 		O.Add(C, "shelving");
 		O.Add(C, "fuel_tank");
 		auto T = O.Taps(C);
 		std::set<std::string> K;
 		for (auto& P : T) K.insert(P.first);
 		SIMTEST_CHECK(K.count("jerry") && K.count("shovel") && K.count("strap") && K.count("kineticRope"), "the fuel tank and the shelves keep their kit to hand");
+		SIMTEST_CHECK(K.count("booster"), "the workbench keeps a booster pack to hand");
 		SIMTEST_CHECK(!K.count("water"), "nothing from what isn't owned");
 		const FUpgrade* Lamps = C.Find("better_lamps");
 		SIMTEST_CHECK(Lamps && Lamps->bHasLight && Lamps->Light.Lumens > 1000 && Lamps->Light.bSwitched, "the better lamps light, on the switch");
