@@ -683,14 +683,30 @@ def has_tag(actor, name):
 
 
 def anchor_of(shed, level):
-    """(origin cm, yaw) of the shed's frame: the level's own, or the anchor actor's (the estate's barn)."""
+    """(origin cm, yaw) of the shed's frame: the level's own, or its anchor's (the estate's barn).
+    The anchor is where the map placed it (Data/Maps/Estate/sites.json, 'sites_id': sim x, z, y in metres
+    to Unreal cm, and its yaw), the frame make_sites.py lays the barn's own glb x and z in on Unreal x
+    and y. That works on a World Partition level whose barn isn't loaded in the editor; the actor's
+    rotation would also carry the importer's frame, which the shed's props bring with them. Without a
+    sites_id, the actor labelled 'label' is the anchor."""
     a = shed.get("anchor")
     if not a:
         return unreal.Vector(0, 0, 0), 0.0
-    for act in level:
-        if act.get_actor_label() == a["label"]:
-            return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
-    return None, None
+    act = next((x for x in level if x.get_actor_label() == a.get("label")), None)
+    sid = a.get("sites_id")
+    if sid:
+        path = os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Data", "Maps", "Estate", "sites.json")
+        hits = [i for i in json.load(open(path))["items"] if i["id"] == sid] if os.path.exists(path) else []
+        if not hits:
+            return None, None
+        it = hits[0]
+        origin = unreal.Vector(it["x"] * 100.0, it["z"] * 100.0, it["y"] * 100.0)
+        if act is not None and (act.get_actor_location() - origin).length() > 1.0:
+            warn("%s stands at %s, sites.json says %s: dressing it where sites.json says" % (a["label"], act.get_actor_location(), origin))
+        return origin, float(it["yaw"]) + float(a.get("yaw", 0.0))
+    if act is None:
+        return None, None
+    return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
 
 
 def dress(name, shed, ready, frame, skins):
@@ -706,7 +722,7 @@ def dress(name, shed, ready, frame, skins):
     level = actors_sub.get_all_level_actors()
     origin, ayaw = anchor_of(shed, level)
     if origin is None:
-        problem("%s: no actor labelled %s in %s" % (name, shed["anchor"]["label"], shed["map"]))
+        problem("%s: can't find its anchor %s in %s (or Data/Maps/Estate/sites.json)" % (name, shed["anchor"].get("sites_id") or shed["anchor"]["label"], shed["map"]))
         return 0
     removed = 0
     for a in list(level):
@@ -742,6 +758,7 @@ def dress(name, shed, ready, frame, skins):
         a.set_folder_path("Shed/" + ("Yard" if it["group"] == "yard" else "Inside"))
         tag(a, TAG)
         tag(a, "Prop:" + it["prop"])
+        try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
         c = a.get_component_by_class(unreal.StaticMeshComponent)
         c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
         if it["collide"] == "none":
@@ -759,6 +776,7 @@ def dress(name, shed, ready, frame, skins):
         a.set_actor_label("Shed light %d" % lit)
         a.set_folder_path("Shed/Lights")
         tag(a, TAG)
+        try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
         try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)

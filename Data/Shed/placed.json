@@ -326,6 +326,901 @@
   }
  },
  "sheds": {
+  "estate": {
+   "actors": [
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "lamp 1",
+     "loc": [
+      -960.0,
+      -482.0,
+      502
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "hanging_industrial_lamp",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "lamp 2",
+     "loc": [
+      -480.0,
+      -482.0,
+      502
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "hanging_industrial_lamp",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "lamp 3",
+     "loc": [
+      0.0,
+      -482.0,
+      502
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "hanging_industrial_lamp",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "lamp 4",
+     "loc": [
+      480.0,
+      -482.0,
+      502
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "hanging_industrial_lamp",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "lamp 5",
+     "loc": [
+      960.0,
+      -482.0,
+      502
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "hanging_industrial_lamp",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "bench",
+     "loc": [
+      -480.0,
+      -401.57,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "shed_workbench",
+     "set": "torqueshed",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "pegboard",
+     "loc": [
+      -480.0,
+      -401.57,
+      10.6
+     ],
+     "on": "bench",
+     "overlap_ok": true,
+     "prop": "pegboard_tools",
+     "set": "torqueshed",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "vice",
+     "loc": [
+      -659.99,
+      -354.67,
+      113.76
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "bench_vice_01",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "toolbox",
+     "loc": [
+      -549.55,
+      -378.9,
+      105.2
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "metal_toolbox",
+     "set": "polyhaven",
+     "yaw": -12.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "bench oil can",
+     "loc": [
+      -443.98,
+      -372.45,
+      105.2
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "small_oil_can_01",
+     "set": "polyhaven",
+     "yaw": 20.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "bench oil tin",
+     "loc": [
+      -384.06,
+      -418.88,
+      105.27
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "bench spray",
+     "loc": [
+      -359.88,
+      -371.0,
+      105.2
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "lubricant_spray",
+     "set": "polyhaven",
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "bench paint",
+     "loc": [
+      -325.0,
+      -415.98,
+      105.2
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "spray_paint_bottles",
+     "set": "polyhaven",
+     "yaw": 10.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "tool chest",
+     "loc": [
+      -147.33,
+      -425.62,
+      10.52
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "metal_tool_chest",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "drill press",
+     "loc": [
+      -20.46,
+      -402.73,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "old_drill_press",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "tool cart",
+     "loc": [
+      122.09,
+      -404.19,
+      10.96
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "tool_cart",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "cart spanner box",
+     "loc": [
+      90.37,
+      -402.89,
+      100.56
+     ],
+     "on": "tool cart",
+     "overlap_ok": false,
+     "prop": "metal_toolbox",
+     "set": "polyhaven",
+     "yaw": -10.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "shelves",
+     "loc": [
+      466.89,
+      -405.23,
+      10.62
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_03",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "shelf box 1",
+     "loc": [
+      549.9,
+      -411.29,
+      241.4
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "cardboard_box_01",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "shelf box 2",
+     "loc": [
+      489.44,
+      -408.24,
+      241.4
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "cardboard_box_01",
+     "set": "polyhaven",
+     "yaw": -8.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "shelf crate",
+     "loc": [
+      410.0,
+      -403.83,
+      241.51
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "wooden_crate_01",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "shelf jerry",
+     "loc": [
+      550.07,
+      -403.38,
+      119.23
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "plastic_jerrycan",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "shelf can",
+     "loc": [
+      499.5,
+      -410.73,
+      119.22
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "metal_jerrycan",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "shelf tin",
+     "loc": [
+      450.94,
+      -403.04,
+      119.29
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "yaw": -10.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "shelf cement",
+     "loc": [
+      509.76,
+      -405.16,
+      76.59
+     ],
+     "on": "shelves",
+     "overlap_ok": false,
+     "prop": "cement_bag",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "compressor",
+     "loc": [
+      458.12,
+      -387.8,
+      10.76
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "old_military_compressor",
+     "set": "polyhaven",
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "welder",
+     "loc": [
+      1070.36,
+      -409.02,
+      10.79
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "portable_welding_cart",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "gas bottle",
+     "loc": [
+      1150.0,
+      -430.0,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "propane_tank",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "generator",
+     "loc": [
+      1100.0,
+      -300.54,
+      10.59
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "portable_generator",
+     "set": "polyhaven",
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "tyres",
+     "loc": [
+      1140.01,
+      -150.02,
+      10.3
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "tyre_stack",
+     "set": "torqueshed",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "old tyre",
+     "loc": [
+      1149.97,
+      -60.0,
+      40.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "old_tyre",
+     "set": "polyhaven",
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "blast cabinet",
+     "loc": [
+      -1010.25,
+      -354.5,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "blaster_cabinet",
+     "set": "torqueshed",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "parts trolley",
+     "loc": [
+      -828.6,
+      -425.0,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "trolley_parts",
+     "set": "torqueshed",
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "drum 1",
+     "loc": [
+      -1160.0,
+      -150.0,
+      11.26
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "Barrel_01",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "drum 2",
+     "loc": [
+      -1095.0,
+      -150.0,
+      10.14
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "Barrel_02",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "drum 3",
+     "loc": [
+      -1150.0,
+      -80.0,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "barrel_03",
+     "set": "polyhaven",
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "bin",
+     "loc": [
+      -881.03,
+      -197.18,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "bin_metal",
+     "set": "torqueshed",
+     "yaw": 20.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "washer",
+     "loc": [
+      -778.74,
+      -201.72,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "pressure_washer",
+     "set": "torqueshed",
+     "yaw": 10.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "engine stand",
+     "loc": [
+      -250.0,
+      -230.0,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "engine_stand",
+     "set": "torqueshed",
+     "yaw": 30.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "creeper",
+     "loc": [
+      250.0,
+      -230.0,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "seat_creeper",
+     "set": "torqueshed",
+     "yaw": -20.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "axle stand 1",
+     "loc": [
+      620.0,
+      -240.0,
+      11.12
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "axle_stand",
+     "set": "shed",
+     "yaw": 10.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "axle stand 2",
+     "loc": [
+      700.0,
+      -250.0,
+      11.12
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "axle_stand",
+     "set": "shed",
+     "yaw": -15.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "jerry 1",
+     "loc": [
+      -639.22,
+      -239.93,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "metal_jerrycan_green",
+     "set": "polyhaven",
+     "yaw": 5.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "jerry 2",
+     "loc": [
+      -589.22,
+      -240.11,
+      10.6
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "metal_jerrycan_green",
+     "set": "polyhaven",
+     "yaw": -8.0
+    }
+   ],
+   "anchor": {
+    "label": "yard context.farm.dutch_barn_empty",
+    "sites_id": "context.farm.dutch_barn_empty"
+   },
+   "clear": [
+    {
+     "box": [
+      -1240,
+      0,
+      1240,
+      480
+     ],
+     "name": "yard side (starts, way to the truck bay)",
+     "top": 320
+    },
+    {
+     "box": [
+      -1235,
+      -515,
+      -1145,
+      -450
+     ],
+     "name": "post at -1190",
+     "top": 9999
+    },
+    {
+     "box": [
+      -1235,
+      450,
+      -1145,
+      515
+     ],
+     "name": "post at -1190",
+     "top": 9999
+    },
+    {
+     "box": [
+      -765,
+      -515,
+      -675,
+      -450
+     ],
+     "name": "post at -720",
+     "top": 9999
+    },
+    {
+     "box": [
+      -765,
+      450,
+      -675,
+      515
+     ],
+     "name": "post at -720",
+     "top": 9999
+    },
+    {
+     "box": [
+      -285,
+      -515,
+      -195,
+      -450
+     ],
+     "name": "post at -240",
+     "top": 9999
+    },
+    {
+     "box": [
+      -285,
+      450,
+      -195,
+      515
+     ],
+     "name": "post at -240",
+     "top": 9999
+    },
+    {
+     "box": [
+      195,
+      -515,
+      285,
+      -450
+     ],
+     "name": "post at 240",
+     "top": 9999
+    },
+    {
+     "box": [
+      195,
+      450,
+      285,
+      515
+     ],
+     "name": "post at 240",
+     "top": 9999
+    },
+    {
+     "box": [
+      675,
+      -515,
+      765,
+      -450
+     ],
+     "name": "post at 720",
+     "top": 9999
+    },
+    {
+     "box": [
+      675,
+      450,
+      765,
+      515
+     ],
+     "name": "post at 720",
+     "top": 9999
+    },
+    {
+     "box": [
+      1145,
+      -515,
+      1235,
+      -450
+     ],
+     "name": "post at 1190",
+     "top": 9999
+    },
+    {
+     "box": [
+      1145,
+      450,
+      1235,
+      515
+     ],
+     "name": "post at 1190",
+     "top": 9999
+    }
+   ],
+   "floor": 10.4,
+   "inside": [
+    -1195,
+    -510,
+    1195,
+    470,
+    505
+   ],
+   "lights": [
+    {
+     "at": [
+      -960,
+      -482,
+      375
+     ],
+     "kind": "lamp"
+    },
+    {
+     "at": [
+      -480,
+      -482,
+      375
+     ],
+     "kind": "lamp"
+    },
+    {
+     "at": [
+      0,
+      -482,
+      375
+     ],
+     "kind": "lamp"
+    },
+    {
+     "at": [
+      480,
+      -482,
+      375
+     ],
+     "kind": "lamp"
+    },
+    {
+     "at": [
+      960,
+      -482,
+      375
+     ],
+     "kind": "lamp"
+    }
+   ],
+   "map": "/Game/Maps/Estate"
+  },
   "yard": {
    "actors": [
     {

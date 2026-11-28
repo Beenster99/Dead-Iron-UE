@@ -3,7 +3,7 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, blast cabinet, compressor, welder, generator, hoist, chain block, axle stands, lights
+keywords: shed, barn, Dutch barn, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, blast cabinet, compressor, welder, generator, hoist, chain block, axle stands, lights
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, with your truck on its bay and the open side facing the yard.
@@ -21,6 +21,11 @@ hanging from the purlins. It is lit day and night.
 | **Over the truck bay** | A chain hoist on a beam, over her engine |
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, a generator, more shelves and the metal bin |
+
+On the estate you start in the farm's open Dutch barn instead. Its workshop is along the far side,
+under five lamps: the bench and pegboard, a tool chest, a pillar drill, a tool cart, shelving, the
+compressor, welder and generator, the blast cabinet and oil drums. The half by the yard is kept clear,
+and your truck waits outside on the yard.
 
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench by your truck ([[bench]], [[hot-bar]]).
