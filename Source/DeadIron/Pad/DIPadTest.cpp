@@ -149,8 +149,8 @@ void ADIPadTest::Finish()
 {
 	LetGoAll();
 	bDone = true;
-	if (bAnyFailed) UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED pad: see the steps above"));
-	else UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS pad"));
+	if (bAnyFailed) { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED pad: see the steps above")); }
+	else { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS pad")); }
 	SetActorTickEnabled(false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
@@ -507,7 +507,9 @@ void ADIPadTest::Tick(float DeltaSeconds)
 		// The real pad, if one is plugged in: its reports are being read.
 		const FDIPlayStationPad::FStatus S = FDIPlayStationPad::Status();
 		if (S.Name.IsEmpty())
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST skipped pad:playstation: no DualSense or DualShock 4 plugged in (an Xbox pad is read by Unreal itself)"));
+		}
 		else if (S.Reports > 10)
 			Pass(FString::Printf(TEXT("pad:playstation (%s on %s, %lld reports read)"), *S.Name, *S.Link, S.Reports));
 		else

@@ -7,6 +7,9 @@
 #include "GenericPlatform/GenericApplicationMessageHandler.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "IInputDevice.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsApplication.h"
+#endif
 #include "HAL/PlatformTime.h"
 
 #if PLATFORM_WINDOWS
@@ -30,7 +33,7 @@ public:
 	explicit FReader(const TSharedRef<FGenericApplicationMessageHandler>& InHandler) : Handler(InHandler)
 	{
 		FMemory::Memzero(Overlap);
-		Overlap.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+		Overlap.hEvent = CreateEventW(nullptr, 1, 0, nullptr);   // (TRUE / FALSE are hidden again after HideWindowsPlatformTypes)
 	}
 	virtual ~FReader() override
 	{
@@ -55,7 +58,7 @@ public:
 		{
 			if (!bReading && !StartRead()) break;
 			DWORD Len = 0;
-			if (!GetOverlappedResult(Device, &Overlap, &Len, FALSE))
+			if (!GetOverlappedResult(Device, &Overlap, &Len, 0))
 			{
 				if (GetLastError() == ERROR_IO_INCOMPLETE) break;
 				UE_LOG(LogDeadIron, Log, TEXT("pad: the %s went away"), *GStatus.Name);
@@ -247,7 +250,8 @@ void FDIPlayStationPad::Register()
 	TSharedPtr<GenericApplication> App = FSlateApplication::Get().GetPlatformApplication();
 	if (!App.IsValid()) return;
 	GRegistered = true;
-	App->AddExternalInputDevice(MakeShared<FReader>(App->GetMessageHandler()));
+	// (AddExternalInputDevice is FWindowsApplication's, not GenericApplication's, in UE 5.8.)
+	static_cast<FWindowsApplication*>(App.Get())->AddExternalInputDevice(MakeShared<FReader>(App->GetMessageHandler()));
 	UE_LOG(LogDeadIron, Log, TEXT("pad: looking for a PlayStation pad (DualSense, DualShock 4) alongside Xbox pads"));
 #endif
 }
