@@ -1,0 +1,153 @@
+// The Shed Shop's catalogue, plain C++17 with no Unreal types (Docs/Shop.md).
+//
+// One list of everything the team can buy, made from what the game already knows, so nothing is
+// written twice: every place on every kind of vehicle where a part comes off (the workshop's parts
+// register, Data/Vehicles/<kind>/vehicle.json), the running gear that has a model but does not come
+// off yet (listed, not sold, until it does), every tool and piece of kit (Data/Kit/items.json), and
+// the consumables (Data/Shop/shop.json). A part added to a vehicle is in the shop by itself.
+//
+// Prices are Data/Shop/prices.json: original Dead Iron's lists and rules (CONFIG.shop and
+// CONFIG.catalogue at 64766a9), scaled to what contracts pay. Money itself is the contract core's
+// purse (Sim/Contracts): this file works out what things cost, the shop's Unreal side charges it.
+//
+// The page is Torque Shed's parts computer (torque-shed-ue Shed/TorquePartsComputer): aisles, groups,
+// a list with filters and an order, and the one picked with what the catalogue knows of it.
+#pragma once
+
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace DeadIronSim
+{
+struct Json;
+}
+
+namespace DeadIronShop
+{
+enum class EAisle { Parts, Kit, Consumables };
+const char* AisleName(EAisle A);
+
+// The three ways a part comes (Dead Iron): new from the makers, reconditioned (sound, aged), or used
+// (cheap, worn, with something wrong). Only new is sold until the shop's stage S4.
+enum class EGrade { New, Recon, Used };
+const char* GradeName(EGrade G);
+
+struct Item
+{
+	std::string Sku;       // unique and stable: "ranger/doorL", "kit/spanner", "use/diesel"
+	std::string Number;    // the parts book's number: "RG-014", "K-003", "C-021"
+	EAisle Aisle = EAisle::Parts;
+	std::string Name;      // "Driver's door"
+	std::string Group;     // a shop.json group id ("doors"), a kit category ("tool"), or "" for consumables
+	double Kg = 0;
+	int Price = 0;         // new, whole pounds
+	bool bSold = true;     // false: shown but not for sale yet (Why says why)
+	std::string Why;
+
+	// A part.
+	std::string Kind;                  // the vehicle kind it is for
+	std::string KindName;              // "Ranger"
+	std::vector<std::string> Places;   // the places it goes: {"doorL"}, a wheel {"wheel0".."wheel3"}
+	std::string Model;                 // its mesh under Data/: "Vehicles/ranger/parts/doorL.glb"
+	std::string Family;                // "starter heavy" when it is priced as a family part, else ""
+	int Side = -1;                     // 0 her left, 1 her right
+	std::string Fixing;                // "bolts", "screws", "hand"
+	int Fixings = 0;                   // how many
+	std::vector<std::string> Under;    // what must come off first (labels)
+	std::vector<std::string> On;       // what it hangs on (labels)
+	bool bBonnet = false;              // only got at with her bonnet open
+	bool bJack = false;                // a road wheel: that corner jacked clear
+	bool bCrane = false;               // too heavy for hands
+	bool bTwoHands = false;
+	bool bAddon = false;               // not on her as she comes
+	std::vector<std::string> Paints;   // the surfaces that take paint ("paint", "paint_frame")
+	std::vector<std::string> Bare;     // the rest ("glass", "rubber")
+
+	// Kit: its Data/Kit/items.json id. A consumable: the kit thing it comes as ("" if none), the tool
+	// it feeds, what is in a pack, and its spray colour or coat.
+	std::string KitId, Tool, Pack, Unit, For, Coat;
+	double Amount = 0;
+	int Colour = -1;
+};
+
+struct Group
+{
+	std::string Id, Name;
+	int Count = 0;
+};
+
+// How a list is ordered (Torque Shed's 0 the shop's, 1 cheapest, 2 dearest, 3 lightest).
+enum class ESort { Shop, Cheapest, Dearest, Lightest };
+
+struct Filter
+{
+	EAisle Aisle = EAisle::Parts;
+	std::string Kind;      // parts: a vehicle kind, "" for all
+	std::string Group;     // "" for all
+	int Side = -1;         // -1 either
+	bool bSoldOnly = false;
+	std::string Search;    // words that must all be in its name, number, kind or group
+	ESort Sort = ESort::Shop;
+};
+
+// A basket's line, and what stops an order.
+struct Line
+{
+	std::string Sku;
+	int Count = 1;
+	EGrade Grade = EGrade::New;
+};
+enum class ERefusal { None, Empty, NoSuchItem, NotSold, BadCount, CantAfford };
+const char* RefusalText(ERefusal R);
+
+class Catalogue
+{
+public:
+	// Shop: Data/Shop/shop.json. Prices: Data/Shop/prices.json. Index: Data/Vehicles/index.json.
+	// Vehicle(kind, Out): that kind's vehicle.json. Kit: Data/Kit/items.json. HandMost and OneHand: the
+	// workshop's lifting limits (Sim/Workshop Tuning). False, and Error says why, if it does not hold together.
+	bool Build(const DeadIronSim::Json& Shop, const DeadIronSim::Json& Prices, const DeadIronSim::Json& Index,
+		const std::function<bool(const std::string&, DeadIronSim::Json&)>& Vehicle, const DeadIronSim::Json& Kit,
+		std::string* Error = nullptr, double HandMost = 150, double OneHand = 20);
+	// From the Data folder ("Data" from the repository root; the game passes its own).
+	bool BuildFromFiles(const std::string& DataDir, std::string* Error = nullptr);
+
+	const std::vector<Item>& All() const { return Items; }
+	const Item* Find(const std::string& Sku) const;
+	// The part sold for a kind's place ("ranger", "wheel2"), or null.
+	const Item* ForPlace(const std::string& Kind, const std::string& Place) const;
+	// The vehicle kinds with parts, in the index's order (the Ranger first), with their names.
+	const std::vector<std::pair<std::string, std::string>>& Kinds() const { return KindList; }
+	// The groups an aisle shows (parts: for Kind, "" all kinds), with how many are in each; empty ones left out.
+	std::vector<Group> Groups(EAisle Aisle, const std::string& Kind = std::string()) const;
+	// The list for a filter, in its order.
+	std::vector<const Item*> List(const Filter& F) const;
+
+	// What it costs in a grade (reconditioned and used are a share of new, never under a pound).
+	int Price(const Item& I, EGrade G = EGrade::New) const;
+	// What the catalogue knows of it, a "Label: value" line each, in plain words (Torque Shed's PartDetails).
+	std::vector<std::string> Details(const Item& I) const;
+
+	// A basket: its total, and why it cannot be ordered with Purse pounds (None: it can).
+	int Total(const std::vector<Line>& Basket) const;
+	ERefusal CanOrder(const std::vector<Line>& Basket, int Purse) const;
+	// What comes back for one put back unused (all of what was paid).
+	int RefundFor(const Line& L) const;
+
+	double Scale() const { return PriceScale; }
+
+private:
+	std::vector<Item> Items;
+	std::map<std::string, size_t> BySku;
+	std::vector<std::pair<std::string, std::string>> KindList;
+	std::vector<Group> PartGroups, KitGroups;
+	double PriceScale = 1, Recon = 0.45, Used = 0.25;
+};
+
+// "wheel12" -> "wheel"; "doorL" stays.
+std::string PlaceStem(const std::string& Place);
+// Does a shop.json pattern ("lamp*", "roof", "*") take this place id?
+bool Matches(const std::string& Pattern, const std::string& Place);
+} // namespace DeadIronShop
