@@ -1,0 +1,18 @@
+name: Shed
+# The sheds' layout keeps clear of the truck bay and the starts, inside the walls and off each other,
+# and our own models have no faces that z-fight (Docs/Shed.md).
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  shed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: numpy
+        run: python3 -m pip install --quiet numpy
+      - name: Our models are what the generator makes, with no coplanar faces
+        run: python3 Tools/shed/make_shed_models.py --check
+      - name: The layout
+        run: python3 Tools/shed/make_layout.py --check

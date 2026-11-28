@@ -1,0 +1,15 @@
+name: Help
+# The in-game help (F1) keeps up with the game: every key the code reads, every Docs page and every
+# console command has a help topic, and every topic parses (Docs/Help.md). SimTest/Help (in the
+# SimTest workflow) reads every topic with the game's own parser.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  help:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the help
+        run: python3 Tools/help/check_help.py

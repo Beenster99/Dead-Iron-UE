@@ -1,0 +1,34 @@
+---
+id: fix-at-her
+title: Working on her engine
+section: Find, fix and start
+order: 10
+keys: Left mouse, E
+keywords: bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
+covers: Docs/Fix.md
+---
+Open a bonnet side with empty hands and **E** first: the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
+
+## With empty hands
+
+- **Left mouse** at a cap or the battery locker's lid takes it off or puts it back. **E** does the same.
+- **Left mouse** at the dipstick pulls it out to read, or puts it back.
+- Hold **Left mouse** at the primer to pump it, or at the stop lever to work it.
+- At the batteries with the booster on, **Left mouse** takes its leads off.
+- **Left mouse** at the drain tap under the fuel filter's glass bowl opens or shuts it; the bowl shows how much is water.
+
+## With a tool in hand (hold Left mouse)
+
+- **Spanner** (2): crack the bleed screw open, or do it up; crack the injectors' pipe nuts, or do them up.
+- **Multimeter** (5): just look at the battery terminals; the reading shows.
+- **Penetrating oil** (6): oil on the stop lever.
+- **Foot pump** (7): pump a tyre up.
+- **Water dispersant**: spray a damp starter and dynamo dry.
+- **Torch**: on or off, anywhere.
+
+## With something carried (hold Left mouse)
+
+- A **can** at its own filler pours: diesel in the tank, water in the radiator, oil in the engine. Take the cap off first.
+- The **booster pack** at the terminals clamps on. The **charged pair** at the terminals fits them.
+
+After a ford: [[after-a-ford]]. Where these things come from: [[bench]]. Carrying: [[hot-bar]].

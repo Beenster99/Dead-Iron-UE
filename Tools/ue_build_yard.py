@@ -7,9 +7,9 @@ Safe to run again: it rebuilds the map from scratch. Nothing it makes is tracked
 ignored); this script is the level's source.
 
 The yard: a 200 m square of field around a 60 x 40 m concrete pad, an open-fronted barn on the pad's
-north side, a ramp and loading bank, a row of crates and drums, a truck-sized block to walk round, and
-eight player starts (plus one tagged "Title" for the title menu's camera). Sun, sky atmosphere, sky
-light, height fog and volumetric clouds, lit by Lumen (no baked lighting).
+north side, a ramp and loading bank, a row of crates and drums, a truck bay in the barn (the Ranger
+stands there) and eight player starts inside the barn (plus one tagged "Title" for the title menu's
+camera). Sun, sky atmosphere, sky light, height fog and volumetric clouds, lit by Lumen (no baked lighting).
 
 Z-fighting (Docs/LAYOUT.md): no two visible faces share a plane. The pad stands 5 cm proud of the
 field, every block sits on top of what's under it rather than in its face, and walls meet at their
@@ -30,6 +30,20 @@ asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+
+def cloud_material(cloud_actor):
+    """Saves the weather's M_DICloud on the cloud (Tools/ue_build_weather.py, run first): a cloud saved with
+    None goes back to None whenever its construction runs again."""
+    path = "/Game/Weather/M_DICloud"
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.log_warning("[DeadIron] %s not built yet (Tools/ue_build_weather.py): the clouds keep the engine's" % path)
+        return
+    cc = cloud_actor.get_component_by_class(unreal.VolumetricCloudComponent)
+    try:
+        cc.set_editor_property("material", unreal.load_asset(path))
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] cloud material not set: %s" % e)
 
 
 def log(msg):
@@ -112,9 +126,24 @@ def colour_instance(parent, name, rgb, roughness=0.8):
 # ---- Level -----------------------------------------------------------------------------------
 
 def new_map():
+    # The yard is the editor's startup map, so it is open: leave it for a blank map first, or UE 5.8 can't
+    # delete it ("An asset already exists at this location") and the new level has no file to save to.
+    try:
+        unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] no blank map first: %s" % e)
     if unreal.EditorAssetLibrary.does_asset_exist(MAP):
         unreal.EditorAssetLibrary.delete_asset(MAP)
-    levels.new_level(MAP)
+    if not levels.new_level(MAP):
+        unreal.log_warning("[DeadIron] new_level(%s) refused: building in a blank map, saved there at the end" % MAP)
+
+
+def save_map():
+    if levels.save_current_level():
+        return True
+    # (No file behind the level: save the open world to the yard's path.)
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    return bool(unreal.EditorLoadingAndSavingUtils.save_map(world, MAP))
 
 
 def block(label, centre, size, material, mesh_path=CUBE, yaw=0.0, folder="Yard"):
@@ -186,15 +215,8 @@ def build():
     # One crate stacked on another: it rests on the lower one's top, inset so the sides don't meet.
     block("Crate stacked", (-2600.0, -1500.0, on(PAD_TOP + 100.0, (1, 1, 60.0))), (60.0, 60.0, 60.0), mats["crate"], yaw=20.0, folder="Yard/Props")
 
-    # A truck-sized block (the Ranger is about 4.9 x 2.1 x 2.4 m) on four wheel blocks, to walk round.
-    tx, ty = -500.0, -600.0
-    wheel_d = 100.0
-    for wx in (-160.0, 160.0):
-        for wy in (-95.0, 95.0):
-            # The cylinder's axis is its z: 30 cm wide along z, then rolled 90 degrees onto the axle (y).
-            w = block("Truck wheel", (tx + wx, ty + wy, PAD_TOP + wheel_d / 2.0), (wheel_d, wheel_d, 30.0), mats["roof"], mesh_path=CYLINDER, folder="Yard/Truck")
-            w.set_actor_rotation(unreal.Rotator(90.0, 0.0, 0.0), False)
-    block("Truck body", (tx, ty, on(PAD_TOP + wheel_d - 20.0, (1, 1, 150.0))), (490.0, 210.0, 150.0), mats["truck"], folder="Yard/Truck")
+    # (Stage 0 stood a truck-sized block of boxes here to walk round. The real Ranger stands in the yard now
+    # (UDITruckSubsystem), and the block looked like a second, broken truck beside her: gone.)
 
     # Hi-vis posts at the pad's corners (to judge distance and scale from the title camera).
     for cx in (-3000.0, 3000.0):
@@ -206,7 +228,8 @@ def build():
     pp = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
     pp.set_actor_label("Post process")
     try_set(pp, "unbound", True)
-    levels.save_current_level()
+    if not save_map():
+        unreal.log_error("[DeadIron] the yard was built but NOT saved to %s" % MAP)
     log("yard built and saved to " + MAP)
 
 
@@ -230,16 +253,26 @@ def lights():
     try:
         clouds = actors.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector(0, 0, 0))
         clouds.set_folder_path("Lighting")
+        cloud_material(clouds)
     except Exception as e:  # noqa: BLE001
         unreal.log_warning("[DeadIron] no volumetric clouds: %s" % e)
 
 
 def starts():
-    # Eight starts in a row across the pad's south half, 2 m apart, facing the barn (north, yaw 90).
+    # Inside the barn (24 x 12 m at x 0, y 1300, open to the south): eight starts in two rows of four, 2 m
+    # apart, in its west half, standing on the pad (capsule half-height 90 cm, 2 cm spare), facing east to the
+    # Ranger. Shed fit-out keeps this floor clear (x -1100 to -350, y 820 to 1200).
     for i in range(8):
-        s = actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-700.0 + i * 200.0, -1500.0, 5.0 + 92.0), unreal.Rotator(0.0, 0.0, 90.0))
+        x, y = -1000.0 + (i % 4) * 200.0, 920.0 + (i // 4) * 200.0
+        s = actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(x, y, 5.0 + 92.0), unreal.Rotator(0.0, 0.0, 0.0))
         s.set_actor_label("Start %d" % (i + 1))
         s.set_folder_path("Starts")
+    # The truck bay: the Ranger stands here (UDITruckSubsystem, the actor tagged DITruckBay), in the barn's east
+    # half, her nose (the bay's +X) south out of its open front. Kept clear: x 0 to 1050, y 820 to 1780.
+    bay = actors.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(500.0, 1300.0, 5.0), unreal.Rotator(0.0, 0.0, -90.0))
+    bay.set_actor_label("Truck bay")
+    bay.set_folder_path("Starts")
+    bay.set_editor_property("tags", [unreal.Name("DITruckBay")])
     # The title's camera: high over the pad's south-west corner, looking across the yard.
     t = actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-3800.0, -3400.0, 900.0), unreal.Rotator(0.0, -12.0, 40.0))
     t.set_actor_label("Title camera")

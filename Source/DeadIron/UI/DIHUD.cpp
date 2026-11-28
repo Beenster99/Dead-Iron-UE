@@ -36,6 +36,15 @@ void ADIHUD::DrawHUD()
 	const float Cx = Canvas->ClipX * 0.5f, Cy = Canvas->ClipY * 0.5f;
 	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), Cx - 2.f, Cy - 2.f, 4.f, 4.f);
 
+	// Where the help is (Help/SDIHelpScreen.h), small in the bottom right corner.
+	if (!(PC && PC->IsMenuUp()))
+	{
+		const FString HelpHint = TEXT("F1  help");
+		float HW = 0.f, HH = 0.f;
+		GetTextSize(HelpHint, HW, HH, Small, 1.f);
+		DrawText(HelpHint, FLinearColor(1.f, 1.f, 1.f, 0.45f), Canvas->ClipX - HW - 12.f, Canvas->ClipY - HH - 10.f, Small, 1.f);
+	}
+
 	// Hosting: how friends join, for the first minute (after that, in the Esc menu).
 	const UDISession* S = UDISession::Get(this);
 	if (!S || !S->IsHosting() || (PC && PC->IsMenuUp())) return;

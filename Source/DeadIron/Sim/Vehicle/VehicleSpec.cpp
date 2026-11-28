@@ -232,6 +232,13 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 		for (const Json& X : Po->A) Body.Posts.push_back(X.N);
 	Body.PostRadius = Bo.Num("postRadius");
 	Drag = J.Num("drag");
+	const Json& Wa = Obj(J, "water");
+	Water = {Wa.Num("float"), Wa.Num("bottom"), Wa.Num("top"), Wa.Num("drag"), Wa.Num("bow"), Wa.Num("bowDepth", 1)};
+	Intake = Vec(J.Get("intake"));
+	HasIntake = J.Get("intake") && J.Get("intake")->IsArray();
+	const Json* Sn = J.Get("snorkel");
+	HasSnorkel = Sn && Sn->IsObject();
+	SnorkelHead = HasSnorkel ? Vec(Sn->Get("head")) : V3();
 
 	const Json* Ct = J.Get("ctis");
 	Ctis.On = Ct && Ct->IsObject();

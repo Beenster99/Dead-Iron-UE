@@ -1,286 +1,1664 @@
 #include "UI/DIMenus.h"
 
+#include "DeadIron.h"
+#include "Front/FrontRules.h"
+#include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
+#include "Game/DIPlayerState.h"
+#include "Game/DISaveGames.h"
+#include "Game/DISettings.h"
 #include "Net/DINetVersion.h"
 #include "Net/DISession.h"
+#include "Weather/DIWeather.h"
+
+#include "Containers/Ticker.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
-#define LOCTEXT_NAMESPACE "DeadIronMenus"
-
-namespace
+namespace DIMenusDetail
 {
+using EKind = SDIFrontMenu::FRow::EKind;
+using EPage = SDIFrontMenu::EPage;
+
 FSlateFontInfo Font(int32 Size, bool bBold = false)
 {
 	return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
 }
 
-const FLinearColor Panel(0.02f, 0.02f, 0.018f, 0.82f);
+const FLinearColor Panel(0.02f, 0.02f, 0.018f, 0.86f);
+const FLinearColor RowOn(0.95f, 0.62f, 0.18f, 0.22f);
+const FLinearColor RowOff(0.f, 0.f, 0.f, 0.f);
 const FLinearColor Ink(0.92f, 0.90f, 0.84f);
 const FLinearColor Dim(0.62f, 0.60f, 0.55f);
+const FLinearColor Off(0.40f, 0.39f, 0.36f);
 const FLinearColor Warn(1.0f, 0.62f, 0.25f);
 
-TSharedRef<SWidget> Button(const FText& Label, TFunction<void()> OnClick)
+FString Pct(float V) { return FString::Printf(TEXT("%d%%"), FMath::RoundToInt(V * 100.0f)); }
+FString OnOff(bool B) { return B ? TEXT("On") : TEXT("Off"); }
+int32 Wrap(int32 V, int32 N) { return N <= 0 ? 0 : ((V % N) + N) % N; }
+float StepF(float V, int32 Dir, float By, float Lo, float Hi) { return FMath::Clamp(FMath::RoundToFloat(V / By + Dir) * By, Lo, Hi); }
+const int32 FrameCaps[] = {0, 30, 60, 90, 120, 144, 165, 240};
+const float MouseSpeeds[] = {0.1f, 0.2f, 0.3f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f, 5.0f, 7.5f, 10.0f};
+FString Utf8(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
+
+// The menu up now, for the hands-off check.
+TWeakPtr<SDIFrontMenu>& Current()
 {
-	return SNew(SBox).MinDesiredWidth(420.f).Padding(FMargin(0.f, 4.f))
-		[
-			SNew(SButton)
-			.ContentPadding(FMargin(14.f, 8.f))
-			.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
-			[
-				SNew(STextBlock).Text(Label).Font(Font(18))
-			]
-		];
+	static TWeakPtr<SDIFrontMenu> C;
+	return C;
 }
 
-TSharedRef<SWidget> Heading(const FText& Text, int32 Size)
+// Whether this run is the menus' hands-off check (its settings and games are never the player's).
+bool IsMenuTest() { return FDISettings::IsMenuTest(); }
+
+ADIWeather* WeatherOf(UWorld* World) { return World ? ADIWeather::Get(World) : nullptr; }
+
+// ---- The hands-off check: a ticker that outlives the maps, each step done by the menu up then ----
+struct FMenuTest
 {
-	return SNew(STextBlock).Text(Text).Font(Font(Size, true)).ColorAndOpacity(Ink);
-}
+	TArray<FString> Steps;
+	double Wait = 3.0;        // the title up and settled first
+	double Trying = 0.0;      // how long the step now has waited for a menu
+	int32 Failures = 0, Done = 0;
+	bool bQuit = false;
+	FTSTicker::FDelegateHandle Handle;
 
-TSharedRef<SWidget> Framed(TSharedRef<SWidget> Content)
-{
-	return SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
-		[
-			SNew(SBorder)
-			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(Panel)
-			.Padding(FMargin(32.f, 28.f))
-			[
-				Content
-			]
-		];
-}
-} // namespace
+	static FMenuTest& Get()
+	{
+		static FMenuTest T;
+		return T;
+	}
+	static ADIPlayerController* PC()
+	{
+		if (!GEngine) return nullptr;
+		for (const FWorldContext& Ctx : GEngine->GetWorldContexts())
+			if (UWorld* W = Ctx.World())
+				if (W->IsGameWorld())
+					if (ADIPlayerController* P = Cast<ADIPlayerController>(W->GetFirstPlayerController())) return P;
+		return nullptr;
+	}
+	void Fail(const FString& Step, const FString& Why)
+	{
+		++Failures;
+		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title %s: %s"), *Step, *Why);
+	}
+	void Start()
+	{
+		FString Text;
+		if (!FParse::Value(FCommandLine::Get(), TEXT("DITitleTest="), Text, false) || Handle.IsValid()) return;
+		Text.ParseIntoArray(Steps, TEXT(","), true);
+		for (FString& S : Steps) S.TrimStartAndEndInline();
+		bQuit = Steps.Contains(TEXT("quit"));
+		UE_LOG(LogDeadIron, Display, TEXT("title: test steps: %s (games in slots %s_N)"), *FString::Join(Steps, TEXT(", ")), *UDISaveGames::SlotBase());
+		Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([this](float Dt) { return Tick(Dt); }));
+	}
+	bool Tick(float Dt)
+	{
+		Wait -= Dt;
+		if (Wait > 0.0) return true;
+		if (Steps.IsEmpty())
+		{
+			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
+			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
+			return false;
+		}
+		const FString Step = Steps[0];
+		const FString Why = Run(Step);
+		if (Why == TEXT("wait")) return true;   // (it set its own wait)
+		if (!Why.IsEmpty() && Trying < 15.0)
+		{
+			Trying += Dt;   // no menu yet (a map loading): again next frame
+			return true;
+		}
+		if (!Why.IsEmpty()) Fail(Step, Why);
+		else UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step);
+		if (!Steps.IsEmpty()) Steps.RemoveAt(0);   // (the quit step empties the list itself)
+		++Done;
+		Trying = 0.0;
+		Wait = 1.5;
+		return true;
+	}
+	FString Run(const FString& Step)
+	{
+		ADIPlayerController* P = PC();
+		UWorld* W = P ? P->GetWorld() : nullptr;
+		FString Key, Value;
+		if (!Step.Split(TEXT(":"), &Key, &Value)) Key = Step;
+		if (Key == TEXT("quit"))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("title: test done (%d failed), quitting"), Failures);
+			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
+			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
+			Steps.Reset();
+			FPlatformMisc::RequestExit(false, TEXT("DITitleTest"));
+			return FString();
+		}
+		if (Key == TEXT("wait"))
+		{
+			Steps[0] = TEXT("waited");
+			Wait = FCString::Atof(*Value);
+			return TEXT("wait");
+		}
+		if (Key == TEXT("waited")) return FString();
+		if (Key == TEXT("wipe"))
+		{
+			for (const UDISaveGames::FSaved& S : UDISaveGames::SavedGames()) UDISaveGames::Delete(S.Slot);
+			return FString();
+		}
+		if (Key == TEXT("pause"))
+		{
+			if (!P || P->IsTitleUp()) return TEXT("no game to pause");
+			if (!P->IsMenuUp()) P->TogglePause();
+			return P->IsMenuUp() ? FString() : FString(TEXT("the Esc menu didn't come up"));
+		}
+		if (Key == TEXT("resume"))
+		{
+			if (P && P->IsMenuUp() && !P->IsTitleUp()) P->ClosePause();
+			return FString();
+		}
+		if (Key == TEXT("closehelp"))
+		{
+			if (!P || !P->IsHelpUp()) return TEXT("help isn't up");
+			P->CloseHelp();
+			return FString();
+		}
+		if (Key == TEXT("bind"))
+		{
+			FString Id, KeyName;
+			if (!Value.Split(TEXT("="), &Id, &KeyName)) return TEXT("bind:<action>=<key>");
+			if (KeyName.StartsWith(TEXT("pad:")))
+			{
+				// bind:<action>=pad:[LB+]<Gamepad key>: its controller button (on foot, or its only place).
+				FString K = KeyName.RightChop(4);
+				FDIPadKey Pad;
+				Pad.bLB = K.RemoveFromStart(TEXT("LB+"));
+				Pad.Key = FKey(FName(*K));
+				for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+					if (Id == FDIKeys::Action((EDIKey)I).Id)
+					{
+						FDIKeys::SetPad((EDIKey)I, false, Pad);
+						UE_LOG(LogDeadIron, Display, TEXT("title: %s's controller button now %s%s"), *Id, *FDIKeys::PadText((EDIKey)I),
+							FDIKeys::Clash((EDIKey)I).IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" (shares a button with %s)"), *FDIKeys::Clash((EDIKey)I)));
+						return FDIKeys::GetPad((EDIKey)I) == Pad ? FString() : FString(TEXT("the button didn't take"));
+					}
+				return TEXT("no such action");
+			}
+			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+				if (Id == FDIKeys::Action((EDIKey)I).Id)
+				{
+					FDIKeys::Set((EDIKey)I, 0, FKey(FName(*KeyName)));
+					const FString Now = FDIKeys::Text((EDIKey)I);
+					UE_LOG(LogDeadIron, Display, TEXT("title: %s now %s%s"), *Id, *Now,
+						FDIKeys::Clash((EDIKey)I).IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" (shares a key with %s)"), *FDIKeys::Clash((EDIKey)I)));
+					return FDIKeys::Get((EDIKey)I, 0) == FKey(FName(*KeyName)) ? FString() : FString(TEXT("the key didn't take"));
+				}
+			return TEXT("no such action");
+		}
+		if (Key == TEXT("expect")) return Expect(W, Value);
+		TSharedPtr<SDIFrontMenu> M = Current().Pin();
+		if (!M.IsValid() || !P || !P->IsMenuUp()) return TEXT("no menu up");
+		return M->RunTestStep(Step);
+	}
+	FString Expect(UWorld* W, const FString& What)
+	{
+		FString Name, Want;
+		What.Split(TEXT("="), &Name, &Want);
+		ADIWeather* Wx = WeatherOf(W);
+		FString Have;
+		bool bOk = false;
+		if (Name == TEXT("saves"))
+		{
+			Have = FString::FromInt(UDISaveGames::SavedGames().Num());
+			bOk = Have == Want;
+		}
+		else if (Name == TEXT("weather"))
+		{
+			if (!Wx) return TEXT("no weather in this level");
+			Have = UTF8_TO_TCHAR(DeadIronSim::WeatherKey(Wx->GetNow().Kind));
+			bOk = Have == Want;
+		}
+		else if (Name == TEXT("timescale"))
+		{
+			if (!Wx) return TEXT("no weather in this level");
+			Have = FString::Printf(TEXT("%.3f"), Wx->GetTimeScale());
+			bOk = FMath::Abs(Wx->GetTimeScale() - FCString::Atof(*Want)) < 0.01f;
+		}
+		else if (Name == TEXT("clock"))
+		{
+			if (!Wx) return TEXT("no weather in this level");
+			Have = Utf8(DeadIronFront::ClockText(Wx->ClockHour()));
+			bOk = FMath::Abs(FMath::Fmod(Wx->ClockHour() - FCString::Atof(*Want) + 36.0, 24.0) - 12.0) < 0.5;
+		}
+		else if (Name == TEXT("date"))
+		{
+			if (!Wx) return TEXT("no weather in this level");
+			const DeadIronSim::FEstateCalendar& C = DeadIronSim::EstateCalendar();
+			const DeadIronSim::FEstateClock Clock = Wx->GetClock();
+			Have = Utf8(DeadIronFront::DateText(Clock.Year(C), Clock.DayOfYear(C)));
+			bOk = Have == Want.Replace(TEXT("_"), TEXT(" "));
+		}
+		else if (Name == TEXT("key"))
+		{
+			FString Id, KeyName;
+			Want.Split(TEXT("/"), &Id, &KeyName);
+			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::Get((EDIKey)I, 0).ToString();
+			bOk = Have == KeyName;
+		}
+		else if (Name == TEXT("pad"))
+		{
+			// expect:pad=<action>/<its button's name, _ for spaces> ("Starter/LB_+_X").
+			FString Id, Want2;
+			Want.Split(TEXT("/"), &Id, &Want2);
+			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::PadText((EDIKey)I);
+			bOk = Have == Want2.Replace(TEXT("_"), TEXT(" "));
+		}
+		else if (Name == TEXT("page"))
+		{
+			TSharedPtr<SDIFrontMenu> M = Current().Pin();
+			Have = M.IsValid() ? M->PageTitle() : FString(TEXT("(no menu)"));
+			bOk = Have.Equals(Want.Replace(TEXT("_"), TEXT(" ")), ESearchCase::IgnoreCase);
+		}
+		else if (Name == TEXT("playing"))
+		{
+			ADIPlayerController* P = PC();
+			Have = P && P->GetPawn() && !P->IsTitleUp() ? FString(TEXT("yes")) : FString(TEXT("no"));
+			bOk = Have == Want;
+		}
+		else return TEXT("unknown expectation");
+		UE_LOG(LogDeadIron, Display, TEXT("title: expect %s = %s: have %s, %s"), *Name, *Want, *Have, bOk ? TEXT("ok") : TEXT("WRONG"));
+		if (!bOk) Fail(TEXT("expect:") + What, FString::Printf(TEXT("have %s"), *Have));
+		return FString();
+	}
+};
+} // namespace DIMenusDetail
 
-// ---- Title ----
+using namespace DIMenusDetail;
 
-UDISession* SDITitleMenu::Session() const
+// ---- The widget ----
+
+UDISession* SDIFrontMenu::Session() const
 {
 	return Owner.IsValid() ? UDISession::Get(Owner.Get()) : nullptr;
 }
 
-void SDITitleMenu::SaveName()
+UWorld* SDIFrontMenu::World() const
 {
-	if (UDISession* S = Session())
-		if (NameBox.IsValid()) S->SetPlayerName(NameBox->GetText().ToString());
+	return Owner.IsValid() ? Owner->GetWorld() : nullptr;
 }
 
-void SDITitleMenu::Construct(const FArguments& InArgs)
+bool SDIFrontMenu::IsClient() const
+{
+	const UWorld* W = World();
+	return W && W->GetNetMode() == NM_Client;
+}
+
+bool SDIFrontMenu::IsHostOrSolo() const
+{
+	const UWorld* W = World();
+	return W && W->GetNetMode() != NM_Client && InGame();
+}
+
+void SDIFrontMenu::Construct(const FArguments& InArgs)
 {
 	Owner = InArgs._Owner;
-	UDISession* S = Session();
-	const bool bEos = S && S->HasEos();
+	bTitle = InArgs._Title;
+	Page = bTitle ? EPage::Main : EPage::Pause;
+	if (UDISession* S = Session())
+	{
+		Address = S->LastAddress;
+		if (bTitle)
+		{
+			S->LeaveSession();   // back from a game: we're not in it any more
+			S->StartMap.Reset();
+			if (UDISaveGames* Saves = UDISaveGames::Get(Owner.Get())) Saves->EndGame();
+		}
+	}
+	NameEdit = FDISettings::Get().Name;
+	if (bTitle) ReadGames();   // (for Continue)
+
 	TSharedRef<SVerticalBox> Col = SNew(SVerticalBox);
-	Col->AddSlot().AutoHeight()[Heading(LOCTEXT("Title", "DEAD IRON"), 44)];
-	Col->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 18.f)
-		[SNew(STextBlock).Text(FText::FromString(DINetVersion::BuildName())).Font(Font(12)).ColorAndOpacity(Dim)];
-
-	Col->AddSlot().AutoHeight()[SNew(STextBlock).Text(LOCTEXT("Name", "Your name")).Font(Font(14)).ColorAndOpacity(Dim)];
-	Col->AddSlot().AutoHeight().Padding(0.f, 2.f, 0.f, 12.f)
-		[
-			SAssignNew(NameBox, SEditableTextBox)
-			.Text(FText::FromString(S ? S->PlayerName() : FString()))
-			.Font(Font(18))
-			.OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type) { SaveName(); })
-		];
-
-	Col->AddSlot().AutoHeight()[Button(LOCTEXT("Solo", "Play solo"), [this]() {
-		SaveName();
-		if (UDISession* X = Session()) X->PlaySolo();
-	})];
-	Col->AddSlot().AutoHeight()[Button(LOCTEXT("Host", "Host a co-op game"), [this]() {
-		SaveName();
-		if (UDISession* X = Session()) X->Host();
-	})];
-
-	Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 2.f)
-		[SNew(STextBlock).Text(LOCTEXT("JoinHow", "Join a friend: their address (192.168.1.20, 81.2.3.4:7777 or a host name)")).Font(Font(14)).ColorAndOpacity(Dim)];
 	Col->AddSlot().AutoHeight()
 		[
-			SAssignNew(AddressBox, SEditableTextBox)
-			.Text(FText::FromString(S ? S->LastAddress : FString()))
-			.Font(Font(18))
-			.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type How) {
-				if (How != ETextCommit::OnEnter) return;
-				SaveName();
-				if (UDISession* X = Session()) X->JoinAddress(Text.ToString());
+			SNew(STextBlock).Font(Font(40, true)).ColorAndOpacity(Ink)
+			.Text_Lambda([this]() { return FText::FromString(Page == EPage::Main || Page == EPage::Pause ? FString(TEXT("DEAD IRON")) : PageTitle()); })
+		];
+	Col->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)
+		[
+			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
+			.Text_Lambda([this]() {
+				return FText::FromString(Page == EPage::Main || Page == EPage::Pause ? DINetVersion::BuildName() : FString(TEXT("DEAD IRON")));
 			})
 		];
-	Col->AddSlot().AutoHeight()[Button(LOCTEXT("Join", "Join"), [this]() {
-		SaveName();
-		if (UDISession* X = Session()) X->JoinAddress(AddressBox->GetText().ToString());
-	})];
-
-	if (bEos)
-	{
-		Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 2.f)
-			[SNew(STextBlock).Text(LOCTEXT("CodeHow", "Or their six-letter friend code")).Font(Font(14)).ColorAndOpacity(Dim)];
-		Col->AddSlot().AutoHeight()
-			[
-				SAssignNew(CodeBox, SEditableTextBox).Font(Font(18))
-				.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type How) {
-					if (How != ETextCommit::OnEnter) return;
-					SaveName();
-					if (UDISession* X = Session()) X->JoinByCode(Text.ToString());
-				})
-			];
-		Col->AddSlot().AutoHeight()[Button(LOCTEXT("JoinCode", "Join with the code"), [this]() {
-			SaveName();
-			if (UDISession* X = Session()) X->JoinByCode(CodeBox->GetText().ToString());
-		})];
-	}
-
-	Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 2.f)
-		[SNew(STextBlock).Text(LOCTEXT("Lan", "Co-op games on this network")).Font(Font(14)).ColorAndOpacity(Dim)];
-	Col->AddSlot().AutoHeight()[SAssignNew(LanList, SVerticalBox)];
-
-	Col->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 0.f)
+	Col->AddSlot().AutoHeight()
 		[
-			SNew(SCheckBox)
-			.IsChecked_Lambda([this]() { const UDISession* X = Session(); return X && X->bOpenRouter ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-			.OnCheckStateChanged_Lambda([this](ECheckBoxState State) { if (UDISession* X = Session()) X->SetOpenRouter(State == ECheckBoxState::Checked); })
+			SNew(SBox).MaxDesiredHeight(660.f).MinDesiredWidth(760.f).MaxDesiredWidth(880.f)
 			[
-				SNew(STextBlock).Text(LOCTEXT("Router", "Open my router for internet friends when I host")).Font(Font(14)).ColorAndOpacity(Ink)
+				SAssignNew(Scroll, SScrollBox)
+				+ SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]
 			]
 		];
-
+	// The picked row's hint, then any note or problem, then the keys.
+	Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
+		[
+			SNew(SBox).MaxDesiredWidth(880.f).MinDesiredHeight(44.f)
+			[
+				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Ink).AutoWrapText(true)
+				.Text_Lambda([this]() {
+					if (ListenAction >= 0)
+					{
+						if (ListenSlot >= FDIKeys::Slots)
+							return FText::FromString(FString::Printf(TEXT("Press the controller's new button for \"%s\"%s (hold LB first for an LB combo). Esc or Delete on the keyboard, or wait ten seconds, to stop."),
+								FDIKeys::Action((EDIKey)ListenAction).Label, FDIKeys::PadSlots((EDIKey)ListenAction) == 2 ? (ListenSlot == FDIKeys::Slots ? TEXT(" on foot") : TEXT(" driving")) : TEXT("")));
+						return FText::FromString(FString::Printf(TEXT("Press the new key or mouse button for \"%s\" (slot %d). Esc cancels, Delete clears it."),
+							FDIKeys::Action((EDIKey)ListenAction).Label, ListenSlot + 1));
+					}
+					return FText::FromString(Rows.IsValidIndex(Selected) ? Rows[Selected].Hint : FString());
+				})
+			]
+		];
+	Col->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+		[
+			SNew(SBox).MaxDesiredWidth(880.f)
+			[
+				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Warn).AutoWrapText(true)
+				.Text_Lambda([this]() {
+					TArray<FString> Lines;
+					if (!Busy.IsEmpty()) Lines.Add(Busy);
+					if (!Note.IsEmpty()) Lines.Add(Note);
+					if (const UDISession* S = Session())
+						if (!S->Status.IsEmpty()) Lines.Add(S->Status);
+					return FText::FromString(FString::Join(Lines, TEXT("\n")));
+				})
+			]
+		];
 	Col->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Warn).AutoWrapText(true)
-			.Text_Lambda([this]() { const UDISession* X = Session(); return FText::FromString(X ? X->Status : FString()); })
+			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
+			.Text_Lambda([this]() {
+				const FString Help = FDIKeys::Text(EDIKey::Help);
+				const bool bTop = Page == EPage::Main || Page == EPage::Pause;
+				return FText::FromString(FString::Printf(TEXT("Up / Down  pick     Left / Right  change     Enter  choose     Esc  %s     %s  help"),
+					bTop ? (bTitle ? TEXT("-") : TEXT("resume")) : TEXT("back"), *Help));
+			})
 		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)[Button(LOCTEXT("Exit", "Exit game"), [this]() {
-		UKismetSystemLibrary::QuitGame(Owner.Get(), Owner.Get(), EQuitPreference::Quit, false);
-	})];
 
-	ChildSlot[Framed(SNew(SBox).MaxDesiredWidth(560.f)[Col])];
-	RebuildLanList();
-}
-
-void SDITitleMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
-{
-	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
-	UDISession* S = Session();
-	if (!S) return;
-	// Look for games on the network every few seconds while the title is up.
-	if (InCurrentTime >= NextSearch && !S->IsSearching())
-	{
-		S->FindLanGames();
-		NextSearch = InCurrentTime + 4.0;
-	}
-	if (S->GetLanGames().Num() != ShownLanGames) RebuildLanList();
-}
-
-void SDITitleMenu::RebuildLanList()
-{
-	if (!LanList.IsValid()) return;
-	LanList->ClearChildren();
-	UDISession* S = Session();
-	const TArray<UDISession::FLanGame> Games = S ? S->GetLanGames() : TArray<UDISession::FLanGame>();
-	ShownLanGames = Games.Num();
-	if (Games.IsEmpty())
-	{
-		LanList->AddSlot().AutoHeight()[SNew(STextBlock).Text(LOCTEXT("NoLan", "(none found yet)")).Font(Font(14)).ColorAndOpacity(Dim)];
-		return;
-	}
-	for (int32 I = 0; I < Games.Num(); ++I)
-	{
-		const UDISession::FLanGame& G = Games[I];
-		const FText Label = FText::FromString(FString::Printf(TEXT("%s's game  (%d of %d, %d ms)"), *G.Host, G.Players, G.MaxPlayers, G.PingMs));
-		LanList->AddSlot().AutoHeight()[Button(Label, [this, I]() {
-			SaveName();
-			if (UDISession* X = Session()) X->JoinLan(I);
-		})];
-	}
-}
-
-// ---- Pause ----
-
-UDISession* SDIPauseMenu::Session() const
-{
-	return Owner.IsValid() ? UDISession::Get(Owner.Get()) : nullptr;
-}
-
-FText SDIPauseMenu::InfoText() const
-{
-	const ADIPlayerController* PC = Owner.Get();
-	const UDISession* S = Session();
-	const UWorld* World = PC ? PC->GetWorld() : nullptr;
-	if (!World || !S) return FText::GetEmpty();
-	TArray<FString> Lines;
-	switch (World->GetNetMode())
-	{
-	case NM_ListenServer:
-		Lines.Add(FString::Printf(TEXT("Hosting on port %d."), UDISession::GamePort()));
-		Lines.Append(S->JoinInstructions());
-		break;
-	case NM_Client:
-		Lines.Add(TEXT("Connected to a co-op game."));
-		break;
-	default:
-		Lines.Add(TEXT("Playing solo (the game is paused)."));
-		break;
-	}
-	if (const AGameStateBase* GS = World->GetGameState())
-	{
-		TArray<FString> Names;
-		for (const APlayerState* P : GS->PlayerArray)
-			if (P) Names.Add(P->GetPlayerName() + (P->GetPingInMilliseconds() > 0 ? FString::Printf(TEXT(" (%.0f ms)"), P->GetPingInMilliseconds()) : FString()));
-		if (Names.Num() > 1) Lines.Add(FString(TEXT("In the yard: ")) + FString::Join(Names, TEXT(", ")));
-	}
-	if (!S->Status.IsEmpty()) Lines.Add(S->Status);
-	return FText::FromString(FString::Join(Lines, TEXT("\n")));
-}
-
-void SDIPauseMenu::Construct(const FArguments& InArgs)
-{
-	Owner = InArgs._Owner;
-	const UWorld* World = Owner.IsValid() ? Owner->GetWorld() : nullptr;
-	const bool bHost = World && World->GetNetMode() == NM_ListenServer;
-	const bool bClient = World && World->GetNetMode() == NM_Client;
-	TSharedRef<SVerticalBox> Col = SNew(SVerticalBox);
-	Col->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Heading(LOCTEXT("Paused", "DEAD IRON"), 32)];
-	Col->AddSlot().AutoHeight()[Button(LOCTEXT("Continue", "Continue"), [this]() {
-		if (ADIPlayerController* PC = Owner.Get()) PC->ClosePause();
-	})];
-	Col->AddSlot().AutoHeight().Padding(0.f, 12.f)
+	ChildSlot
 		[
-			SNew(SBox).MaxDesiredWidth(760.f)
+			SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
 			[
-				SNew(STextBlock).Font(Font(15)).ColorAndOpacity(Ink).AutoWrapText(true)
-				.Text_Lambda([this]() { return InfoText(); })
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(Panel)
+				.Padding(FMargin(32.f, 26.f))
+				[
+					Col
+				]
 			]
 		];
-	const FText Leave = bHost ? LOCTEXT("EndCoop", "End the co-op game and return to title")
-		: bClient ? LOCTEXT("LeaveCoop", "Leave the game and return to title") : LOCTEXT("ToTitle", "Return to title");
-	Col->AddSlot().AutoHeight()[Button(Leave, [this]() {
-		if (UDISession* S = Session()) S->BackToTitle();
-	})];
-	Col->AddSlot().AutoHeight()[Button(LOCTEXT("ExitP", "Exit game"), [this]() {
-		UKismetSystemLibrary::QuitGame(Owner.Get(), Owner.Get(), EQuitPreference::Quit, false);
-	})];
-	ChildSlot[Framed(Col)];
+	Refresh();
+	LogPage();
+	if (IsMenuTest()) FMenuTest::Get().Start();
 }
 
-FReply SDIPauseMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+FString SDIFrontMenu::PageTitle() const
 {
-	if (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_Special_Right)
+	switch (Page)
 	{
-		if (ADIPlayerController* PC = Owner.Get()) PC->ClosePause();
+	case EPage::Main: return TEXT("DEAD IRON");
+	case EPage::Pause: return TEXT("PAUSED");
+	case EPage::Solo: return TEXT("START SOLO");
+	case EPage::Host: return TEXT("HOST GAME");
+	case EPage::Join: return TEXT("JOIN GAME");
+	case EPage::Load: return bHosting ? TEXT("HOST GAME  ·  LOAD GAME") : TEXT("START SOLO  ·  LOAD GAME");
+	case EPage::Delete: return TEXT("START SOLO  ·  DELETE GAME");
+	case EPage::Confirm: return Games.IsValidIndex(DeleteIndex) ? FString::Printf(TEXT("DELETE %s?"), *Games[DeleteIndex].Name.ToUpper()) : FString(TEXT("DELETE?"));
+	case EPage::Settings: return TEXT("SETTINGS");
+	case EPage::Graphics: return TEXT("SETTINGS  ·  GRAPHICS");
+	case EPage::Sound: return TEXT("SETTINGS  ·  SOUND");
+	case EPage::Gameplay: return TEXT("SETTINGS  ·  GAMEPLAY");
+	case EPage::Controller: return TEXT("SETTINGS  ·  CONTROLLER");
+	case EPage::Keys: return TEXT("KEY BINDINGS");
+	case EPage::PadCheck: return TEXT("CONTROLLER CHECK");
+	case EPage::Profile: return TEXT("SETTINGS  ·  PROFILE");
+	}
+	return FString();
+}
+
+void SDIFrontMenu::LogPage() const
+{
+	TArray<FString> Labels;
+	for (const FRow& R : Rows)
+		if (R.Kind != EKind::Note) Labels.Add(R.Value.IsEmpty() ? R.Label : FString::Printf(TEXT("%s [%s]"), *R.Label, *R.Value));
+	UE_LOG(LogDeadIron, Display, TEXT("title: page %s: %s"), *PageTitle(), *FString::Join(Labels, TEXT(" | ")));
+}
+
+void SDIFrontMenu::GoTo(EPage To)
+{
+	SelectedOn.Add((uint8)Page, Selected);
+	if (To != Page) Stack.Add(Page);
+	Page = To;
+	Note.Reset();
+	ListenAction = -1;
+	if (To == EPage::Load || To == EPage::Delete)
+	{
+		ReadGames();
+		if (Games.IsEmpty()) Note = TEXT("No saved games yet: start a New Game");
+		Selected = 0;
+	}
+	else if (To == EPage::Confirm) Selected = 1;   // on "Keep it"
+	else Selected = SelectedOn.FindRef((uint8)To);
+	if (UDISession* S = Session()) S->Status.Reset();
+	Refresh();
+	Move(0);
+	LogPage();
+}
+
+void SDIFrontMenu::Back()
+{
+	if (ListenAction >= 0)
+	{
+		ListenAction = -1;
+		Refresh();
+		return;
+	}
+	if (Page == EPage::Profile) Changed();   // leaving the name keeps it
+	if (Stack.IsEmpty())
+	{
+		if (!bTitle)
+			if (ADIPlayerController* PC = Owner.Get()) PC->ClosePause();
+		return;
+	}
+	const EPage To = Stack.Pop();
+	SelectedOn.Add((uint8)Page, Selected);
+	Page = To;
+	Note.Reset();
+	Selected = SelectedOn.FindRef((uint8)To);
+	if (To == EPage::Load || To == EPage::Delete) ReadGames();
+	Refresh();
+	Move(0);
+	LogPage();
+}
+
+void SDIFrontMenu::ReadGames()
+{
+	Games.Reset();
+	const FTimespan ToLocal = FDateTime::Now() - FDateTime::UtcNow();
+	const TArray<UDISession::FMapChoice> Maps = UDISession::Maps();
+	for (const UDISaveGames::FSaved& G : UDISaveGames::SavedGames())
+	{
+		FGame R;
+		R.Slot = G.Slot;
+		R.Name = FString::Printf(TEXT("Game %d"), G.Number);
+		R.When = (G.SavedUtc + ToLocal).ToString(TEXT("%d %b %Y, %H:%M"));
+		FString MapName = FPackageName::GetShortName(G.Map);
+		for (const UDISession::FMapChoice& M : Maps)
+			if (M.Path == G.Map) MapName = M.Name;
+		const int32 Minutes = FMath::RoundToInt(G.PlayedSeconds / 60.0);
+		R.Hint = G.bReadable ? FString::Printf(TEXT("%s: %s, %s in the game, played %dh %02dm"), *R.Name, *MapName, *G.InGameWhen, Minutes / 60, Minutes % 60)
+							 : FString::Printf(TEXT("%s couldn't be read"), *R.Name);
+		Games.Add(R);
+	}
+}
+
+void SDIFrontMenu::StartGame(const FString& Slot, bool bNew)
+{
+	UDISession* S = Session();
+	UDISaveGames* Saves = UDISaveGames::Get(Owner.Get());
+	if (!S || !Saves) return;
+	if (bNew) Saves->UseNewGame();
+	else Saves->UseSaved(Slot);
+	S->StartMap = S->ChosenMap();
+	if (!bNew)
+	{
+		const FString Map = Saves->MapOf(Slot);
+		for (const UDISession::FMapChoice& M : UDISession::Maps())
+			if (M.Path == Map) S->StartMap = Map;
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("title: %s %s game (slot %s) on %s"), bHosting ? TEXT("hosting") : TEXT("solo,"), bNew ? TEXT("a new") : TEXT("a loaded"),
+		*Saves->CurrentSlot(), *S->StartMap);
+	if (bHosting)
+	{
+		Busy = TEXT("Loading, then waiting for friends...");
+		S->Host();
+	}
+	else
+	{
+		Busy = TEXT("Loading...");
+		S->PlaySolo();
+	}
+}
+
+void SDIFrontMenu::OpenHelp(const TCHAR* Topic)
+{
+	// (Next frame: the help takes this menu down, so not from inside its own click.)
+	TWeakObjectPtr<ADIPlayerController> PC = Owner;
+	const FString T = Topic;
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([PC, T](float) {
+		if (ADIPlayerController* P = PC.Get()) P->OpenHelp(T);
+		return false;
+	}));
+}
+
+void SDIFrontMenu::Changed()
+{
+	FDISettings& S = FDISettings::Get();
+	if (Page == EPage::Profile)
+	{
+		S.Name = NameEdit.TrimStartAndEnd().Left(20);
+		if (UDISession* Sess = Session()) Sess->SetPlayerName(S.Name);
+	}
+	if (!IsMenuTest()) S.Save();
+	S.Apply(World());
+	// The look speeds, the steering and the field of view are in the controls' mappings: remade.
+	FDIKeys::OnChanged().Broadcast();
+	Refresh();
+}
+
+TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
+{
+	TArray<FRow> R;
+	FDISettings& S = FDISettings::Get();
+	UDISession* Sess = Session();
+	UWorld* W = World();
+	ADIWeather* Wx = InGame() ? WeatherOf(W) : nullptr;
+	const bool bClient = IsClient();
+
+	auto Add = [&R](EKind Kind, const FString& Label, const FString& Value, const FString& Hint) -> FRow& {
+		FRow Row;
+		Row.Kind = Kind;
+		Row.Label = Label;
+		Row.Value = Value;
+		Row.Hint = Hint;
+		return R.Add_GetRef(MoveTemp(Row));
+	};
+	auto Action = [&Add](const FString& Label, const FString& Hint, TFunction<void()> Choose) -> FRow& {
+		FRow& Row = Add(EKind::Action, Label, FString(), Hint);
+		Row.Choose = MoveTemp(Choose);
+		return Row;
+	};
+	auto Heading = [&Add](const FString& Words) { Add(EKind::Heading, Words, FString(), FString()); };
+	auto Info = [&Add](const FString& Words) { Add(EKind::Note, Words, FString(), FString()); };
+	// A choice of several: Left / Right (or Enter, or its arrows) steps it; then it's saved and put on the game.
+	auto Setting = [this, &Add](const FString& Label, const FString& Value, const FString& Hint, TFunction<void(int32)> Step) -> FRow& {
+		FRow& Row = Add(EKind::Choice, Label, Value, Hint);
+		Row.Step = [this, Step](int32 D) { Step(D); Changed(); };
+		Row.Choose = [this, Step]() { Step(1); Changed(); };
+		return Row;
+	};
+	auto Toggle = [this, &Add](const FString& Label, bool& V, const FString& Hint, TFunction<void()> Then = nullptr) -> FRow& {
+		bool* Ptr = &V;
+		FRow& Row = Add(EKind::Toggle, Label, OnOff(V), Hint);
+		Row.bOn = V;
+		Row.Choose = [this, Ptr, Then]() { *Ptr = !*Ptr; if (Then) Then(); Changed(); };
+		Row.Step = [this, Ptr, Then](int32) { *Ptr = !*Ptr; if (Then) Then(); Changed(); };
+		return Row;
+	};
+	// A slider: dragged (saved when let go), or stepped with Left / Right.
+	auto Slide = [this, &Add](const FString& Label, const FString& Value, const FString& Hint, float Frac, TFunction<void(int32)> StepBy,
+					 TFunction<void(float)> SetTo) -> FRow& {
+		FRow& Row = Add(EKind::Slider, Label, Value, Hint);
+		Row.Frac = FMath::Clamp(Frac, 0.0f, 1.0f);
+		Row.Step = [this, StepBy](int32 D) { StepBy(D); Changed(); };
+		Row.SetFrac = MoveTemp(SetTo);
+		return Row;
+	};
+	auto SettingF = [&Slide](const FString& Label, const FString& Value, const FString& Hint, float& V, float Lo, float Hi, float By) -> FRow& {
+		float* Ptr = &V;
+		return Slide(Label, Value, Hint, (V - Lo) / (Hi - Lo), [Ptr, Lo, Hi, By](int32 D) { *Ptr = StepF(*Ptr, D, By, Lo, Hi); },
+			[Ptr, Lo, Hi, By](float F) { *Ptr = FMath::Clamp(FMath::RoundToFloat(FMath::Lerp(Lo, Hi, F) / By) * By, Lo, Hi); });
+	};
+	auto Disable = [&R](const FString& Why) {
+		FRow& Last = R.Last();
+		Last.bDisabled = true;
+		Last.Choose = nullptr;
+		Last.Step = nullptr;
+		Last.SetFrac = nullptr;
+		for (FRow::FCell& C : Last.Cells) C.Step = nullptr;
+		if (!Why.IsEmpty()) Last.Hint += Why;
+	};
+	auto Back = [this, &Action]() { Action(TEXT("Back"), FString(), [this]() { this->Back(); }); };
+	auto MapRow = [this, &Setting, &Add, &Disable, Sess]() {
+		const TArray<UDISession::FMapChoice> Maps = UDISession::Maps();
+		if (!Sess || Maps.Num() == 0) return;
+		if (Maps.Num() < 2)
+		{
+			// (Shown even with one, so you can see where you'll be.)
+			Add(EKind::Choice, TEXT("Map"), Maps[0].Name, Maps[0].Hint + TEXT(". The other maps appear here once they're built into the game"));
+			Disable(FString());
+			return;
+		}
+		int32 At = 0;
+		for (int32 I = 0; I < Maps.Num(); ++I)
+			if (Maps[I].Path == Sess->ChosenMap()) At = I;
+		Setting(TEXT("Map"), Maps[At].Name, Maps[At].Hint + TEXT(". A loaded game goes back to its own map"), [Sess, Maps, At](int32 D) {
+			Sess->ChooseMap(Maps[Wrap(At + D, Maps.Num())].Path);
+		});
+	};
+
+	switch (Page)
+	{
+	case EPage::Main:
+		if (Games.Num() > 0)
+		{
+			// Straight back in: the newest saved game, alone.
+			FRow& Row = Action(TEXT("Continue"), FString::Printf(TEXT("Carry on with %s, on your own: %s"), *Games[0].Name, *Games[0].Hint), [this]() {
+				bHosting = false;
+				if (Games.Num() > 0) StartGame(Games[0].Slot, false);
+			});
+			Row.Side = Games[0].Name;
+		}
+		Action(TEXT("Start Solo"), TEXT("Out on your own: pick the map, then a new game, or carry on with a saved one"), [this]() { bHosting = false; GoTo(EPage::Solo); });
+		Action(TEXT("Host Game"), FString::Printf(TEXT("Open your game to friends: they join with your address%s or a friend code. The game asks your router to open the port itself, and Esc in the game shows what to tell them"),
+			Sess && !Sess->LocalAddress().IsEmpty() ? *FString::Printf(TEXT(" (%s at home)"), *Sess->LocalAddress()) : TEXT("")),
+			[this]() { bHosting = true; GoTo(EPage::Host); });
+		Action(TEXT("Join Game"), TEXT("Join a friend's game by their address, their friend code, or from the games on this network"), [this]() { GoTo(EPage::Join); });
+		Action(TEXT("Settings"), TEXT("Graphics, sound, gameplay (the date, time and weather), controller and key bindings, and your name and colour"), [this]() { GoTo(EPage::Settings); });
+		Action(TEXT("Help"), FString::Printf(TEXT("The game's manual: how to play, every key, the menus (%s anywhere)"), *FDIKeys::Text(EDIKey::Help)), [this]() { OpenHelp(TEXT("menus")); });
+		Action(TEXT("Exit"), FString(), [this]() { UKismetSystemLibrary::QuitGame(Owner.Get(), Owner.Get(), EQuitPreference::Quit, false); });
+		break;
+	case EPage::Solo:
+	case EPage::Host:
+	{
+		const bool bHost = Page == EPage::Host;
+		MapRow();
+		Action(TEXT("New Game"), bHost ? TEXT("A new game open to friends, starting on the date, at the time and in the weather Settings > Gameplay has")
+									   : TEXT("A new game, starting on the date, at the time and in the weather Settings > Gameplay has. Your other games are kept"),
+			[this]() { StartGame(FString(), true); });
+		Action(TEXT("Load Game"), bHost ? TEXT("Carry on with a saved game, open to friends") : TEXT("Carry on with a saved game"), [this]() { GoTo(EPage::Load); });
+		if (!bHost) Action(TEXT("Delete Game"), TEXT("Remove a saved game for good (it asks first)"), [this]() { GoTo(EPage::Delete); });
+		if (bHost && Sess)
+		{
+			FRow& Row = Add(EKind::Toggle, TEXT("Open my router"), OnOff(Sess->bOpenRouter),
+				TEXT("Asks your router to open the game's port (UPnP) so friends on the internet can join by your address. Not needed for friend codes or games on this network"));
+			Row.bOn = Sess->bOpenRouter;
+			Row.Choose = [this, Sess]() { if (!IsMenuTest()) Sess->SetOpenRouter(!Sess->bOpenRouter); Refresh(); };
+			Row.Step = [this, Sess](int32) { if (!IsMenuTest()) Sess->SetOpenRouter(!Sess->bOpenRouter); Refresh(); };
+		}
+		Back();
+		break;
+	}
+	case EPage::Join:
+	{
+		{
+			FRow& Row = Add(EKind::Text, TEXT("IP address"), FString(),
+				TEXT("The host's address: 192.168.1.20 at home, 81.2.3.4:7777, or a name like myyard.ddns.net. Enter joins"));
+			Row.Text = &Address;
+			Row.Commit = [this, Sess]() { if (Sess && !Address.TrimStartAndEnd().IsEmpty()) Sess->JoinAddress(Address); };
+		}
+		Action(TEXT("Join"), Address.TrimStartAndEnd().IsEmpty() ? FString(TEXT("Type the address first")) : FString::Printf(TEXT("Join %s"), *Address),
+			[this, Sess]() { if (Sess) Sess->JoinAddress(Address); });
+		if (Sess && Sess->HasEos())
+		{
+			FRow& Row = Add(EKind::Text, TEXT("Friend code"), FString(), TEXT("The six letters the host's Esc menu shows: works from anywhere, no router setup. Enter joins"));
+			Row.Text = &Code;
+			Row.MaxLen = 8;
+			Row.Commit = [this, Sess]() { if (Sess && !Code.TrimStartAndEnd().IsEmpty()) Sess->JoinByCode(Code); };
+			Action(TEXT("Join with the code"), Code.IsEmpty() ? FString(TEXT("Type the code first")) : FString::Printf(TEXT("Join the game with code %s"), *Code.ToUpper()),
+				[this, Sess]() { if (Sess) Sess->JoinByCode(Code); });
+		}
+		Heading(TEXT("GAMES ON THIS NETWORK"));
+		const TArray<UDISession::FLanGame> Lan = Sess ? Sess->GetLanGames() : TArray<UDISession::FLanGame>();
+		if (Lan.IsEmpty()) Info(Sess && Sess->IsSearching() ? TEXT("Looking...") : TEXT("None found yet (it looks every few seconds)"));
+		for (int32 I = 0; I < Lan.Num(); ++I)
+		{
+			FRow& Row = Action(FString::Printf(TEXT("%s's game"), *Lan[I].Host), FString::Printf(TEXT("Join %s's game on this network"), *Lan[I].Host),
+				[Sess, I]() { if (Sess) Sess->JoinLan(I); });
+			Row.Side = FString::Printf(TEXT("%d of %d, %d ms"), Lan[I].Players, Lan[I].MaxPlayers, Lan[I].PingMs);
+		}
+		Back();
+		break;
+	}
+	case EPage::Load:
+	case EPage::Delete:
+		for (int32 I = 0; I < Games.Num(); ++I)
+		{
+			const bool bDelete = Page == EPage::Delete;
+			FRow& Row = Action(Games[I].Name, Games[I].Hint + (bDelete ? TEXT(". Choose it to delete it (it asks first)") : TEXT("")), [this, I, bDelete]() {
+				if (!Games.IsValidIndex(I)) return;
+				if (bDelete)
+				{
+					DeleteIndex = I;
+					GoTo(EPage::Confirm);
+				}
+				else StartGame(Games[I].Slot, false);
+			});
+			Row.Side = Games[I].When;
+		}
+		Back();
+		break;
+	case EPage::Confirm:
+		Action(TEXT("Delete it"), TEXT("Gone for good: this can't be undone"), [this]() {
+			if (Games.IsValidIndex(DeleteIndex))
+			{
+				const FString Name = Games[DeleteIndex].Name;
+				UDISaveGames::Delete(Games[DeleteIndex].Slot);
+				this->Back();
+				ReadGames();
+				Note = Name + TEXT(" deleted");
+				Refresh();
+			}
+		});
+		Action(TEXT("Keep it"), FString(), [this]() { this->Back(); });
+		break;
+	case EPage::Pause:
+	{
+		Action(TEXT("Continue"), FString(), [this]() { if (ADIPlayerController* PC = Owner.Get()) PC->ClosePause(); });
+		UDISaveGames* Saves = UDISaveGames::Get(Owner.Get());
+		if (!bClient && Saves && !Saves->CurrentSlot().IsEmpty())
+		{
+			FRow& Row = Action(TEXT("Save game"), TEXT("Saves now (it saves by itself every five minutes and when you leave)"), [this, Saves]() {
+				Saves->SaveNow(TEXT("Esc > Save game"));
+				Note = Saves->LastSaveNote;
+				Refresh();
+			});
+			Row.Side = Saves->LastSaveNote;
+		}
+		Action(TEXT("Settings"), TEXT("Graphics, sound, gameplay, controller and key bindings, profile"), [this]() { GoTo(EPage::Settings); });
+		Action(TEXT("Help"), FString::Printf(TEXT("The game's manual (%s anywhere)"), *FDIKeys::Text(EDIKey::Help)), [this]() { OpenHelp(TEXT("")); });
+		// How friends join (hosting) or who's here.
+		if (W && Sess)
+		{
+			TArray<FString> Lines;
+			if (W->GetNetMode() == NM_ListenServer)
+			{
+				Lines.Add(FString::Printf(TEXT("Hosting on port %d."), UDISession::GamePort()));
+				Lines.Append(Sess->JoinInstructions());
+			}
+			else if (bClient) Lines.Add(TEXT("Connected to a co-op game."));
+			else Lines.Add(TEXT("Playing solo (the game is paused)."));
+			if (const AGameStateBase* GS = W->GetGameState())
+			{
+				TArray<FString> Names;
+				for (const APlayerState* P : GS->PlayerArray)
+					if (P) Names.Add(P->GetPlayerName() + (P->GetPingInMilliseconds() > 0 ? FString::Printf(TEXT(" (%.0f ms)"), P->GetPingInMilliseconds()) : FString()));
+				if (Names.Num() > 1) Lines.Add(FString(TEXT("Here: ")) + FString::Join(Names, TEXT(", ")));
+			}
+			if (Wx)
+			{
+				const DeadIronSim::FEstateCalendar& C = DeadIronSim::EstateCalendar();
+				const DeadIronSim::FEstateClock Clock = Wx->GetClock();
+				Lines.Add(FString::Printf(TEXT("%s, %s: %s."), *Utf8(DeadIronFront::DateText(Clock.Year(C), Clock.DayOfYear(C))),
+					*Utf8(DeadIronFront::ClockText(Clock.Clock(C))), UTF8_TO_TCHAR(DeadIronSim::WeatherLabel(Wx->GetNow().Kind))));
+			}
+			for (const FString& L : Lines) Info(L);
+		}
+		const FText Leave = W && W->GetNetMode() == NM_ListenServer ? FText::FromString(TEXT("End the co-op game and return to title"))
+						  : bClient ? FText::FromString(TEXT("Leave the game and return to title")) : FText::FromString(TEXT("Return to title"));
+		Action(Leave.ToString(), bClient ? FString(TEXT("The host keeps the game")) : FString(TEXT("Saves the game first")), [this, Sess, Saves]() {
+			if (Saves) Saves->SaveNow(TEXT("back to the title"));
+			if (Saves) Saves->EndGame();
+			if (Sess) Sess->BackToTitle();
+		});
+		Action(TEXT("Exit game"), bClient ? FString() : FString(TEXT("Saves the game first")), [this, Saves]() {
+			if (Saves) Saves->SaveNow(TEXT("exit"));
+			UKismetSystemLibrary::QuitGame(Owner.Get(), Owner.Get(), EQuitPreference::Quit, false);
+		});
+		break;
+	}
+	case EPage::Settings:
+		// Torque Shed's Settings tabs.
+		Action(TEXT("Graphics"), TEXT("Quality, screen, field of view, upscaling, holding 60 fps, anti-aliasing, shadows, lighting, fog, clouds, bloom"), [this]() { GoTo(EPage::Graphics); });
+		Action(TEXT("Sound"), TEXT("Everything, the engines, the tools and the world around"), [this]() { GoTo(EPage::Sound); });
+		Action(TEXT("Gameplay"), TEXT("The date and time of day, the day's length and the weather"), [this]() { GoTo(EPage::Gameplay); });
+		Action(TEXT("Controller"), TEXT("Look speeds, invert, the steering stick, key bindings and a controller check"), [this]() { GoTo(EPage::Controller); });
+		Action(TEXT("Profile"), TEXT("Your name and colour, as everyone in co-op sees them"), [this]() { GoTo(EPage::Profile); });
+		Action(TEXT("Help"), TEXT("What each setting does"), [this]() { OpenHelp(TEXT("settings")); });
+		Back();
+		break;
+	case EPage::Graphics:
+	{
+		static const TCHAR* Qualities[] = {TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic"), TEXT("Cinematic")};
+		static const TCHAR* Modes[] = {TEXT("Fullscreen"), TEXT("Borderless window"), TEXT("Window")};
+		static const TCHAR* Scales[] = {TEXT("Native (100%)"), TEXT("Quality (67%)"), TEXT("Balanced (58%)"), TEXT("Performance (50%)"), TEXT("Ultra performance (33%)")};
+		auto Level = [&Setting, &S](const FString& Label, int32& V, const FString& Hint) {
+			int32* Ptr = &V;
+			Setting(Label, V < 0 ? FString::Printf(TEXT("Preset (%s)"), Qualities[S.Quality]) : FString(Qualities[FMath::Clamp(V, 0, 4)]), Hint,
+				[Ptr](int32 D) { *Ptr = FMath::Clamp(*Ptr + D, -1, 4); });
+		};
+		auto Times = [](float V) { return V < 0.005f ? FString(TEXT("Off")) : Pct(V); };
+		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.Foliage >= 0 ||
+							 S.Fog >= 0 || S.Clouds >= 0 || S.PostProcess >= 0 || S.Shading >= 0 || S.Anisotropy >= 0 || !FMath::IsNearlyEqual(S.DrawDistance, 1.0f);
+		Heading(TEXT("DISPLAY"));
+		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Borderless (the default) switches away from the game quickest; fullscreen takes the screen to itself"),
+			[&S](int32 D) { S.WindowMode = Wrap(S.WindowMode + D, 3); });
+		if (Resolutions.IsEmpty())
+		{
+			TArray<FIntPoint> Found;
+			UKismetSystemLibrary::GetSupportedFullscreenResolutions(Found);
+			for (const FIntPoint& P : Found)
+				if (P.X >= 1280) Resolutions.AddUnique(P);
+		}
+		{
+			const int32 ResAt = Resolutions.IndexOfByKey(S.Resolution);
+			Setting(TEXT("Resolution"), ResAt < 0 ? FString(TEXT("Desktop")) : FString::Printf(TEXT("%d x %d"), S.Resolution.X, S.Resolution.Y),
+				TEXT("The screen's size in pixels. Desktop is your screen's own. To draw fewer pixels and keep the screen sharp, lower Render resolution instead"),
+				[this, &S, ResAt](int32 D) {
+					const int32 Next = Wrap(ResAt + 1 + D, Resolutions.Num() + 1) - 1;
+					S.Resolution = Next < 0 ? FIntPoint(0, 0) : Resolutions[Next];
+				});
+		}
+		{
+			const int32 Screens = FMath::Max(FDISettings::MonitorCount(), 1);
+			Setting(TEXT("Monitor"), FDISettings::MonitorName(S.Monitor), TEXT("Which screen the game is on"),
+				[&S, Screens](int32 D) { S.Monitor = Wrap(S.Monitor + 1 + D, Screens + 1) - 1; });
+		}
+		Toggle(TEXT("VSync"), S.bVSync, TEXT("No tearing, but each frame waits for the screen"));
+		{
+			int32 CapAt = 0;
+			for (int32 I = 0; I < (int32)UE_ARRAY_COUNT(FrameCaps); ++I)
+				if (FrameCaps[I] == S.FrameCap) CapAt = I;
+			Setting(TEXT("Frame rate limit"), S.FrameCap == 0 ? FString(TEXT("Unlimited")) : FString::Printf(TEXT("%d fps"), S.FrameCap),
+				TEXT("The most frames a second the game draws: lower keeps the card cooler and quieter. The game aims for 60 or more"),
+				[&S, CapAt](int32 D) { S.FrameCap = FrameCaps[Wrap(CapAt + D, (int32)UE_ARRAY_COUNT(FrameCaps))]; });
+		}
+		if (FDISettings::HdrAvailable()) Toggle(TEXT("HDR"), S.bHdr, TEXT("High dynamic range output, for an HDR screen with HDR turned on in Windows"));
+		else
+		{
+			Add(EKind::Choice, TEXT("HDR"), TEXT("Not available"), TEXT("This screen (or Windows) has no HDR"));
+			Disable(FString());
+		}
+		SettingF(TEXT("Brightness"), Pct(S.Brightness), TEXT("50% to 150%. Set it so the darkest corner of the workshop at night is only just visible"), S.Brightness, 0.5f, 1.5f, 0.05f);
+		SettingF(TEXT("Field of view"), FString::Printf(TEXT("%.0f degrees"), S.Fov), TEXT("How wide you see, on foot (60 to 120); the cab's view moves by as much"), S.Fov, 60.0f, 120.0f, 5.0f);
+		Toggle(TEXT("Show frame rate"), S.bFpsCounter, TEXT("Frames a second and the worst frame, at the top left"));
+
+		Heading(TEXT("UPSCALING AND ANTI-ALIASING"));
+		const bool bDlss = FDISettings::HasDlss();
+		Setting(TEXT("Upscaler"), S.Upscaler == 1 && bDlss ? FString(TEXT("NVIDIA DLSS")) : FString(TEXT("Unreal TSR")),
+			bDlss ? TEXT("DLSS on an RTX card: a sharper picture for the same frame rate. TSR works on every card")
+				  : TEXT("Unreal's Temporal Super Resolution. DLSS appears here once NVIDIA's DLSS plugin is in the build"),
+			[&S, bDlss](int32 D) { S.Upscaler = bDlss ? Wrap(S.Upscaler + D, 2) : 0; });
+		const bool bDlssOn = S.Upscaler == 1 && bDlss;
+		Setting(TEXT("Render resolution"), bDlssOn && S.UpscaleMode == 0 ? FString(TEXT("DLAA (100%)")) : FString(Scales[S.UpscaleMode]),
+			TEXT("How many pixels are drawn before upscaling to the screen: lower gives more frames, Native the sharpest picture"),
+			[&S](int32 D) { S.UpscaleMode = FMath::Clamp(S.UpscaleMode + D, 0, 4); });
+		Toggle(TEXT("Hold 60 fps"), S.bHold60, TEXT("Dynamic resolution: where the game would drop below 60 frames a second (deep forest, heavy rain), it draws fewer pixels for a moment rather than slow down"));
+		{
+			static const TCHAR* Aa[] = {TEXT("TSR"), TEXT("TAA"), TEXT("FXAA"), TEXT("Off")};
+			Setting(TEXT("Anti-aliasing"), bDlssOn ? FString(TEXT("DLSS")) : FString(Aa[FMath::Clamp(S.AntiAliasing, 0, 3)]),
+				TEXT("Smooths jagged edges. TSR looks best, TAA is lighter, FXAA is fastest. With DLSS on, DLSS does it"),
+				[&S](int32 D) { S.AntiAliasing = Wrap(S.AntiAliasing + D, 4); });
+		}
+		SettingF(TEXT("Sharpening"), Times(S.Sharpness), TEXT("Sharpens the picture after upscaling"), S.Sharpness, 0.0f, 1.0f, 0.05f);
+		if (FDISettings::HasFrameGen())
+			Toggle(TEXT("Frame generation"), S.bFrameGen, TEXT("NVIDIA DLSS frame generation on an RTX 40 or 50 card: about twice the frames on screen, with Reflex keeping the controls quick"));
+		else
+		{
+			Add(EKind::Choice, TEXT("Frame generation"), TEXT("Needs NVIDIA's DLSS plugin"), TEXT("NVIDIA's plugin isn't in this build"));
+			Disable(FString());
+		}
+		if (FDISettings::HasReflex()) Toggle(TEXT("NVIDIA Reflex"), S.bReflex, TEXT("Cuts the delay between the controls and the screen (always on with frame generation)"));
+
+		Heading(TEXT("QUALITY"));
+		Setting(TEXT("Quality preset"), bCustom ? FString(TEXT("Custom")) : S.bPerformance ? FString(TEXT("Performance")) : FString(Qualities[S.Quality]),
+			TEXT("Sets every quality option below at once. Performance is High without Lumen's lighting, for the most frames. Changing one of them afterwards makes it Custom"),
+			[&S](int32 D) {
+				const int32 At = FMath::Clamp((S.bPerformance ? 5 : S.Quality) + D, 0, 5);
+				S.bPerformance = At == 5;
+				S.Quality = At == 5 ? 2 : At;
+				S.Shadows = S.Textures = S.GlobalIllumination = S.Reflections = S.Effects = S.Foliage = S.Fog = S.Clouds = -1;
+				S.PostProcess = S.Shading = S.Anisotropy = -1;
+				S.DrawDistance = 1.0f;
+			});
+		Level(TEXT("Shadows"), S.Shadows, TEXT("Shadow detail, softness and how far away they're drawn"));
+		Level(TEXT("Textures"), S.Textures, TEXT("Texture detail. Lower it if the card runs short of memory"));
+		{
+			static const TCHAR* Filters[] = {TEXT("Bilinear"), TEXT("2x anisotropic"), TEXT("4x anisotropic"), TEXT("8x anisotropic"), TEXT("16x anisotropic")};
+			Setting(TEXT("Texture filtering"), S.Anisotropy < 0 ? FString(TEXT("Preset")) : FString(Filters[S.Anisotropy]),
+				TEXT("Keeps tracks and the yard's floor sharp at a slant"), [&S](int32 D) { S.Anisotropy = FMath::Clamp(S.Anisotropy + D, -1, 4); });
+		}
+		SettingF(TEXT("View distance"), Pct(S.DrawDistance), TEXT("50% to 200% of the preset's: how far away small things are still drawn"), S.DrawDistance, 0.5f, 2.0f, 0.05f);
+		Level(TEXT("Shading"), S.Shading, TEXT("How finely materials are lit: paint, rust, rubber, mud"));
+		Level(TEXT("Global illumination"), S.GlobalIllumination, TEXT("Lumen's bounce light, the light that fills the workshop and the forest"));
+		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));
+		Level(TEXT("Post-processing"), S.PostProcess, TEXT("Depth of field, bloom and motion blur quality"));
+		Level(TEXT("Effects"), S.Effects, TEXT("Rain, spray, mud, exhaust smoke and dust"));
+		Level(TEXT("Foliage"), S.Foliage, TEXT("How thick the grass, bracken and heather are, and how far away"));
+		{
+			static const TCHAR* Fogs[] = {TEXT("Off"), TEXT("Low"), TEXT("High")};
+			Setting(TEXT("Volumetric fog"), S.Fog < 0 ? FString(TEXT("Preset")) : FString(Fogs[S.Fog]), TEXT("Light shafts and the haze you can see"),
+				[&S](int32 D) { S.Fog = FMath::Clamp(S.Fog + D, -1, 2); });
+			static const TCHAR* CloudLevels[] = {TEXT("Off"), TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Ultra")};
+			Setting(TEXT("Volumetric clouds"), S.Clouds < 0 ? FString(TEXT("Preset")) : FString(CloudLevels[S.Clouds]), TEXT("The sky's clouds: off, or finer the higher"),
+				[&S](int32 D) { S.Clouds = FMath::Clamp(S.Clouds + D, -1, 4); });
+		}
+		Toggle(TEXT("Ambient occlusion"), S.bAmbientOcclusion, TEXT("Soft shade in corners and under things"));
+		Toggle(TEXT("Character shadows"), S.bCharacterShadows, TEXT("Players on foot cast shadows"));
+
+		Heading(TEXT("POST-PROCESSING"));
+		SettingF(TEXT("Bloom"), Times(S.Bloom), TEXT("The glow round bright lights: off, up to twice the usual"), S.Bloom, 0.0f, 2.0f, 0.1f);
+		Toggle(TEXT("Motion blur"), S.bMotionBlur, TEXT("Blurs fast movement, as a camera does"));
+		Toggle(TEXT("Depth of field"), S.bDepthOfField, TEXT("Things out of focus go soft"));
+		Toggle(TEXT("Lens flares"), S.bLensFlares, TEXT("Streaks and rings from the sun and bright lamps"));
+		Toggle(TEXT("Chromatic aberration"), S.bChromaticAberration, TEXT("Colour fringes towards the edges, as a real lens has"));
+		SettingF(TEXT("Film grain"), Times(S.FilmGrain), TEXT("A fine noise over the picture, as film has"), S.FilmGrain, 0.0f, 2.0f, 0.1f);
+		SettingF(TEXT("Vignette"), Times(S.Vignette), TEXT("Darkening towards the corners of the screen"), S.Vignette, 0.0f, 2.0f, 0.1f);
+
+		Heading(TEXT("ADVANCED"));
+		Add(EKind::Choice, TEXT("Graphics API"), TEXT("DirectX 12"), TEXT("Lumen and Nanite need DirectX 12"));
+		Disable(FString());
+		Back();
+		break;
+	}
+	case EPage::Sound:
+		Heading(TEXT("VOLUME"));
+		SettingF(TEXT("Master"), Pct(S.Master), TEXT("Everything"), S.Master, 0.0f, 1.0f, 0.05f);
+		SettingF(TEXT("Engines"), Pct(S.Engine), TEXT("Your truck's engine and everyone else's: the idle, the load, the starter"), S.Engine, 0.0f, 1.0f, 0.05f);
+		SettingF(TEXT("Sound effects"), Pct(S.Sfx), TEXT("Tools, knocks, the blaster and spray gun, the winch, doors and parts"), S.Sfx, 0.0f, 1.0f, 0.05f);
+		SettingF(TEXT("World"), Pct(S.Ambience), TEXT("The weather and the world round you: rain, wind, thunder"), S.Ambience, 0.0f, 1.0f, 0.05f);
+		Back();
+		break;
+	case EPage::Gameplay:
+	{
+		using namespace DeadIronFront;
+		const DeadIronSim::FEstateCalendar& C = DeadIronSim::EstateCalendar();
+		const FString HostOnly = TEXT(" (set by the host)");
+		Heading(TEXT("TIME AND WEATHER"));
+		if (!InGame()) Info(TEXT("For new games (a loaded game keeps its own). In a game, the host changes them as it goes, for everyone."));
+		// The date and hour: a running game's own, else the new game's.
+		int32 Year = S.StartYear > 0 ? S.StartYear : C.StartYear;
+		int32 Doy = S.StartYear > 0 && S.StartDay > 0 ? S.StartDay : C.StartDay;
+		double Hour = S.StartHour >= 0.0f ? S.StartHour : C.StartHour;
+		if (Wx)
+		{
+			const DeadIronSim::FEstateClock Clock = Wx->GetClock();
+			Year = Clock.Year(C);
+			Doy = Clock.DayOfYear(C);
+			Hour = Clock.Clock(C);
+		}
+		int32 Month = 1, Day = 1;
+		DateOf(Year, Doy, Month, Day);
+		// Puts a date and hour on: the settings (the next new game's), and the running game's weather.
+		auto SetWhen = [this, &S, Wx](int32 Y, int32 M, int32 D, double H) {
+			Y = FMath::Clamp(Y, 1950, 2100);
+			M = FMath::Clamp(M, 1, 12);
+			D = FMath::Clamp(D, 1, DaysInMonth(Y, M));
+			S.StartYear = Y;
+			S.StartDay = DeadIronFront::DayOfYear(Y, M, D);
+			S.StartHour = (float)H;
+			if (Wx) Wx->SetDateTime(Y, S.StartDay, H);
+		};
+		{
+			FRow& Row = Add(EKind::Date, InGame() ? TEXT("Date") : TEXT("Start date"), Utf8(DateText(Year, Doy)),
+				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to Dead Iron's own, 7 September 2026"));
+			static const TCHAR* Months[] = {TEXT("January"), TEXT("February"), TEXT("March"), TEXT("April"), TEXT("May"), TEXT("June"), TEXT("July"),
+				TEXT("August"), TEXT("September"), TEXT("October"), TEXT("November"), TEXT("December")};
+			Row.Cells.Add({FString::FromInt(Day), [this, SetWhen, Year, Month, Day, Hour](int32 Dir) {
+				int32 Y = Year, Doy2 = DeadIronFront::DayOfYear(Year, Month, Day) + Dir, M = 1, D = 1;
+				if (Doy2 < 1) { --Y; Doy2 += IsLeap(Y) ? 366 : 365; }
+				if (Doy2 > (IsLeap(Y) ? 366 : 365)) { Doy2 -= IsLeap(Y) ? 366 : 365; ++Y; }
+				DateOf(Y, Doy2, M, D);
+				SetWhen(Y, M, D, Hour);
+				Changed();
+			}});
+			Row.Cells.Add({Months[Month - 1], [this, SetWhen, Year, Month, Day, Hour](int32 Dir) { SetWhen(Year, Wrap(Month - 1 + Dir, 12) + 1, Day, Hour); Changed(); }});
+			Row.Cells.Add({FString::FromInt(Year), [this, SetWhen, Year, Month, Day, Hour](int32 Dir) { SetWhen(Year + Dir, Month, Day, Hour); Changed(); }});
+			Row.Step = Row.Cells[0].Step;
+			Row.Choose = [this, &S, Wx, &C]() {
+				S.StartYear = S.StartDay = 0;
+				S.StartHour = -1.0f;
+				if (Wx) Wx->SetDateTime(C.StartYear, C.StartDay, C.StartHour);
+				Changed();
+			};
+			if (bClient) Disable(HostOnly);
+		}
+		{
+			// A slider (Torque Shed's): dragged, the sun moves as you go; Left / Right half an hour.
+			Slide(InGame() ? TEXT("Time of day") : TEXT("Start time"), Utf8(ClockText(Hour)), TEXT("Drag for any hour; Left / Right, half an hour a step"), (float)(Hour / 24.0),
+				[SetWhen, Year, Month, Day, Hour](int32 D) { SetWhen(Year, Month, Day, FMath::Fmod(FMath::RoundToDouble(Hour * 2.0) / 2.0 + 0.5 * D + 24.0, 24.0)); },
+				[SetWhen, Year, Month, Day](float F) { SetWhen(Year, Month, Day, FMath::Clamp(FMath::RoundToDouble(F * 96.0), 0.0, 95.0) / 4.0); });
+			if (bClient) Disable(HostOnly);
+		}
+		Toggle(TEXT("Day/night cycle"), S.bDayNight, TEXT("The clock runs, the sun crosses the sky and night falls. Off: the sun stays where it is"),
+			[&S, Wx]() { if (Wx) S.ApplyGameplay(Wx, FDISettings::Clock); });
+		if (bClient) Disable(HostOnly);
+		{
+			const std::vector<int>& L = DayLengths();
+			int32 At = 0;
+			for (int32 I = 0; I < (int32)L.size(); ++I)
+				if (L[I] == S.DayLength) At = I;
+			const int32 M = L[At];
+			const FString Len = M < 60 ? FString::Printf(TEXT("%d minutes"), M) : M == 60 ? FString(TEXT("1 hour")) : M == 1440 ? FString(TEXT("24 hours (real time)"))
+							  : M % 60 == 0 ? FString::Printf(TEXT("%d hours"), M / 60) : FString::Printf(TEXT("%.1f hours"), M / 60.0);
+			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (Dead Iron's)") : Len,
+				TEXT("Real time for a whole game day, with the cycle on. Dead Iron's own is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
+				[&S, Wx, At](int32 D) {
+					const std::vector<int>& L2 = DayLengths();
+					S.DayLength = L2[FMath::Clamp(At + D, 0, (int32)L2.size() - 1)];
+					if (Wx) S.ApplyGameplay(Wx, FDISettings::Clock);
+				},
+				[&S, Wx](float F) {
+					const std::vector<int>& L2 = DayLengths();
+					S.DayLength = L2[FMath::Clamp(FMath::RoundToInt(F * float(L2.size() - 1)), 0, (int32)L2.size() - 1)];
+					if (Wx) S.ApplyGameplay(Wx, FDISettings::Clock);
+				});
+			if (bClient || !S.bDayNight) Disable(bClient ? HostOnly : FString(TEXT(" (off while the cycle is off)")));
+		}
+		{
+			const std::vector<FWeatherPreset>& P = WeatherPresets();
+			const int32 At = WeatherPresetIndex(TCHAR_TO_UTF8(*S.Weather));
+			const FString NowText = Wx ? FString::Printf(TEXT(" Now: %s. %s"), UTF8_TO_TCHAR(DeadIronSim::WeatherLabel(Wx->GetNow().Kind)), *Wx->ForecastText()) : FString();
+			Setting(TEXT("Weather"), UTF8_TO_TCHAR(P[At].Label), FString(UTF8_TO_TCHAR(P[At].Hint)) + NowText, [&S, Wx, At](int32 D) {
+				const std::vector<FWeatherPreset>& P2 = WeatherPresets();
+				S.Weather = UTF8_TO_TCHAR(P2[Wrap(At + D, (int32)P2.size())].Key);
+				if (Wx) S.ApplyGameplay(Wx, FDISettings::WeatherKind);
+			});
+			if (bClient) Disable(HostOnly);
+		}
+		Heading(TEXT("THE TRUCK"));
+		{
+			// The condition the yard's truck is found in (Dead Iron's ?fault=, here a menu item).
+			static const TCHAR* Keys[] = {TEXT("random"), TEXT("batteries"), TEXT("fuel"), TEXT("stop"), TEXT("forded"), TEXT("healthy")};
+			static const TCHAR* Names[] = {TEXT("Won't start: find out why"), TEXT("Flat batteries"), TEXT("Out of fuel"), TEXT("Stop lever stuck"),
+				TEXT("Drowned in a ford"), TEXT("Nothing wrong")};
+			const int32 N = (int32)UE_ARRAY_COUNT(Keys);
+			int32 At = 0;
+			for (int32 I = 0; I < N; ++I)
+				if (S.StartFault == Keys[I]) At = I;
+			Setting(TEXT("How she's found"), Names[At],
+				TEXT("The state the truck is in when a game starts. Dead Iron's own is a fault you have to find; picking one tells you what it is, and Nothing wrong lets you just drive. From the next game or map"),
+				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
+			if (bClient) Disable(HostOnly);
+		}
+		Back();
+		break;
+	}
+	case EPage::Controller:
+	{
+		Heading(TEXT("LOOKING"));
+		{
+			const int32 N = (int32)UE_ARRAY_COUNT(MouseSpeeds);
+			int32 Near = 0;
+			for (int32 I = 1; I < N; ++I)
+				if (FMath::Abs(MouseSpeeds[I] - S.MouseLook) < FMath::Abs(MouseSpeeds[Near] - S.MouseLook)) Near = I;
+			float* Ptr = &S.MouseLook;
+			Slide(TEXT("Mouse sensitivity"), FString::Printf(TEXT("%.2fx"), S.MouseLook), TEXT("0.1x to 10x the default, on foot and in the cab"), (float)Near / (N - 1),
+				[Ptr, Near, N](int32 D) { *Ptr = MouseSpeeds[FMath::Clamp(Near + D, 0, N - 1)]; },
+				[Ptr, N](float F) { *Ptr = MouseSpeeds[FMath::Clamp(FMath::RoundToInt(F * (N - 1)), 0, N - 1)]; });
+		}
+		SettingF(TEXT("Stick sensitivity"), FString::Printf(TEXT("%.2fx"), S.PadLook), TEXT("The right stick, on foot and in the cab"), S.PadLook, 0.25f, 3.0f, 0.25f);
+		Toggle(TEXT("Invert look"), S.bInvertLook, TEXT("Up on the mouse or stick looks down"));
+		Heading(TEXT("DRIVING"));
+		SettingF(TEXT("Steering dead zone"), Pct(S.SteerDeadZone), TEXT("How far the left stick moves before the wheel turns"), S.SteerDeadZone, 0.02f, 0.4f, 0.01f);
+		SettingF(TEXT("Steering response"), FString::Printf(TEXT("%.1fx"), S.SteerResponse), TEXT("How far the stick turns the wheel"), S.SteerResponse, 0.5f, 2.0f, 0.1f);
+		Heading(TEXT("CONTROLS"));
+		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
+		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });
+		Heading(TEXT("PAD"));
+		Info(FString::Printf(TEXT("On foot: left stick walks, right stick looks; %s works and opens, %s jumps, %s gets in at a driver's door, %s puts away, %s crouches."),
+			*FDIKeys::PadText(EDIKey::Work), *FDIKeys::PadText(EDIKey::Jump), *FDIKeys::PadText(EDIKey::Board), *FDIKeys::PadText(EDIKey::Pack), *FDIKeys::PadText(EDIKey::Crouch)));
+		Info(FString::Printf(TEXT("Driving: left stick steers, %s accelerates, %s brakes, %s handbrake, %s / %s gears, %s starter, %s gets out."),
+			*FDIKeys::PadText(EDIKey::Throttle), *FDIKeys::PadText(EDIKey::Brake), *FDIKeys::PadText(EDIKey::Handbrake), *FDIKeys::PadText(EDIKey::GearUp),
+			*FDIKeys::PadText(EDIKey::GearDown), *FDIKeys::PadText(EDIKey::Starter), *FDIKeys::PadText(EDIKey::Leave)));
+		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter), as in Dead Iron; a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
+		Back();
+		break;
+	}
+	case EPage::Keys:
+	{
+		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came (the controller's are Dead Iron's layout)"), [this]() {
+			FDIKeys::ResetAll();
+			ListenAction = -1;
+			Refresh();
+		});
+		FString Group;
+		for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
+		{
+			const FDIKeys::FAction& Act = FDIKeys::Action((EDIKey)I);
+			if (Group != Act.Group)
+			{
+				Group = Act.Group;
+				Heading(Group);
+			}
+			const EDIKey A = (EDIKey)I;
+			const int32 Pads = FDIKeys::PadSlots(A);
+			FRow& Row = Add(EKind::Keys, Act.Label, ListenAction == I ? FString(TEXT("Press a key...")) : FDIKeys::Text(A),
+				Pads == 2 ? TEXT("Two keyboard keys, then the controller's button on foot and its button driving. Pick one and press Enter (or click it), then press the new key or button; hold LB with a button for an LB combo. Esc cancels, Delete clears it")
+						  : TEXT("Two keyboard keys, then the controller's button. Pick one and press Enter (or click it), then press the new key or button; hold LB with a button for an LB combo. Esc cancels, Delete clears it"));
+			for (int32 Slot = 0; Slot < FDIKeys::Slots; ++Slot)
+			{
+				const FKey K = FDIKeys::Get(A, Slot);
+				Row.Caps.Add(ListenAction == I && ListenSlot == Slot ? FString(TEXT("...")) : K.IsValid() ? FDIKeys::KeyName(K) : FString(TEXT("-")));
+			}
+			for (int32 P = 0; P < Pads; ++P)
+			{
+				const FString Name = FDIKeys::PadText(A, P == 1);
+				const bool bHere = ListenAction == I && ListenSlot == FDIKeys::Slots + P;
+				const FString Place = Pads == 2 ? FString(P == 0 ? TEXT("Foot: ") : TEXT("Drive: ")) : FString();
+				Row.Caps.Add(bHere ? FString(ListenLB ? TEXT("LB + ...") : TEXT("...")) : Name.IsEmpty() ? Place + TEXT("-") : Place + Name);
+			}
+			Row.CapOn = FMath::Min(KeySlot, Row.Caps.Num() - 1);
+			const int32 CapCount = Row.Caps.Num();
+			Row.Choose = [this, I, CapCount]() {
+				ListenAction = I;
+				ListenSlot = FMath::Min(KeySlot, CapCount - 1);
+				ListenLB = false;
+				ListenSince = FPlatformTime::Seconds();
+				Refresh();
+			};
+			Row.Step = [this, CapCount](int32 D) { KeySlot = Wrap(FMath::Min(KeySlot, CapCount - 1) + D, CapCount); Refresh(); };
+			const FString Clash = FDIKeys::Clash((EDIKey)I);
+			if (!Clash.IsEmpty()) Row.Warning = FString::Printf(TEXT("Shares a key with \"%s\""), *Clash);
+		}
+		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set, as in Dead Iron. Esc on the keyboard is always the menu."));
+		Back();
+		break;
+	}
+	case EPage::PadCheck:
+	{
+		const APlayerController* PC = Owner.Get();
+		Info(TEXT("Move the sticks and press buttons: the numbers should follow. If a stick shows a value while you're not touching it, raise Steering dead zone."));
+		if (PC)
+		{
+			Info(FString::Printf(TEXT("Left stick %+.2f, %+.2f     right stick %+.2f, %+.2f     triggers %.2f, %.2f"),
+				PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY), PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),
+				PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY), PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis), PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)));
+			static const FKey Buttons[] = {EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top,
+				EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_Special_Left, EKeys::Gamepad_Special_Right, EKeys::Gamepad_LeftThumbstick,
+				EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right};
+			static const TCHAR* Names[] = {TEXT("A"), TEXT("B"), TEXT("X"), TEXT("Y"), TEXT("LB"), TEXT("RB"), TEXT("View"), TEXT("Menu"), TEXT("L3"), TEXT("R3"),
+				TEXT("Up"), TEXT("Down"), TEXT("Left"), TEXT("Right")};
+			TArray<FString> Held;
+			for (int32 B = 0; B < (int32)UE_ARRAY_COUNT(Buttons); ++B)
+				if (PC->IsInputKeyDown(Buttons[B])) Held.Add(Names[B]);
+			Info(TEXT("Buttons held: ") + (Held.IsEmpty() ? FString(TEXT("none")) : FString::Join(Held, TEXT(", "))));
+		}
+		Back();
+		break;
+	}
+	case EPage::Profile:
+	{
+		Heading(TEXT("YOU"));
+		{
+			FRow& Row = Add(EKind::Text, TEXT("Name"), FString(), NameEdit.IsEmpty()
+				? FString::Printf(TEXT("Type a name (empty: %s)"), Sess ? *Sess->PlayerName() : TEXT("your Windows name"))
+				: FString(TEXT("Shown over you in co-op; Enter keeps it")));
+			Row.Text = &NameEdit;
+			Row.MaxLen = 20;
+			Row.Commit = [this]() { Changed(); };
+		}
+		Setting(TEXT("Colour"), S.Colour < 0 ? FString(TEXT("The host's pick")) : FDISettings::ColourNames()[S.Colour],
+			TEXT("Your overalls, and your name over you, as everyone sees them (from your next game)"),
+			[&S](int32 D) { S.Colour = Wrap(S.Colour + 1 + D, FDISettings::ColourNames().Num() + 1) - 1; });
+		Back();
+		break;
+	}
+	}
+	return R;
+}
+
+void SDIFrontMenu::Refresh()
+{
+	Rows = BuildRows();
+	FString Shape = FString::FromInt((int32)Page) + TEXT(":");
+	for (const FRow& R : Rows) Shape += FString::Printf(TEXT("%d%s%d%d;"), (int32)R.Kind, *R.Label, R.Cells.Num(), R.Caps.Num());
+	if (Shape != BuiltShape)
+	{
+		BuiltShape = Shape;
+		MakeWidgets();
+	}
+	if (!Rows.IsValidIndex(Selected) || !Rows[Selected].Works()) Move(0);
+}
+
+void SDIFrontMenu::MakeWidgets()
+{
+	if (!List.IsValid()) return;
+	List->ClearChildren();
+	RowWidgets.Reset();
+	for (int32 I = 0; I < Rows.Num(); ++I)
+	{
+		TSharedRef<SWidget> Row = MakeRow(I);
+		RowWidgets.Add(Row);
+		List->AddSlot().AutoHeight()[Row];
+	}
+	if (Scroll.IsValid() && Selected == 0) Scroll->ScrollToStart();
+}
+
+TSharedRef<SWidget> SDIFrontMenu::MakeRow(int32 I)
+{
+	const FRow& Made = Rows[I];
+	auto RowOf = [this, I]() -> const FRow* { return Rows.IsValidIndex(I) ? &Rows[I] : nullptr; };
+	auto LabelColour = [RowOf]() {
+		const FRow* R = RowOf();
+		return FSlateColor(!R || R->bDisabled ? Off : Ink);
+	};
+	auto Arrow = [this, I](const TCHAR* Glyph, int32 Dir, int32 Cell) {
+		return SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
+			.OnClicked_Lambda([this, I, Dir, Cell]() {
+				Selected = I;
+				if (Rows.IsValidIndex(I))
+				{
+					if (Cell >= 0 && Rows[I].Cells.IsValidIndex(Cell) && Rows[I].Cells[Cell].Step) Rows[I].Cells[Cell].Step(Dir);
+					else StepRow(I, Dir);
+				}
+				return FReply::Handled();
+			})
+			[SNew(STextBlock).Text(FText::FromString(Glyph)).Font(Font(15, true))];
+	};
+	auto ValueText = [this, I](int32 Size) {
+		return SNew(STextBlock).Font(Font(Size)).ColorAndOpacity_Lambda([this, I]() { return FSlateColor(Rows.IsValidIndex(I) && Rows[I].bDisabled ? Off : Ink); })
+			.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Value : FString()); });
+	};
+
+	TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
+	switch (Made.Kind)
+	{
+	case EKind::Heading:
+		return SNew(SBox).Padding(FMargin(4.f, 14.f, 4.f, 4.f))[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(13, true)).ColorAndOpacity(Dim)];
+	case EKind::Note:
+		return SNew(SBox).Padding(FMargin(4.f, 3.f))
+			[
+				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Dim).AutoWrapText(true)
+				.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Label : FString()); })
+			];
+	case EKind::Action:
+		Line->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(SButton).ContentPadding(FMargin(12.f, 6.f))
+				.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && Rows[I].Works(); })
+				.OnClicked_Lambda([this, I]() { Selected = I; ChooseRow(I); return FReply::Handled(); })
+				[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(17))]
+			];
+		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 4.f, 0.f)
+			[
+				SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim)
+				.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Side : FString()); })
+			];
+		break;
+	default:
+	{
+		Line->AddSlot().FillWidth(0.45f).VAlign(VAlign_Center).Padding(8.f, 0.f)
+			[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(16)).ColorAndOpacity_Lambda(LabelColour)];
+		TSharedRef<SHorizontalBox> Right = SNew(SHorizontalBox);
+		switch (Made.Kind)
+		{
+		case EKind::Choice:
+			Right->AddSlot().AutoWidth()[Arrow(TEXT("<"), -1, -1)];
+			Right->AddSlot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(8.f, 0.f)[ValueText(16)];
+			Right->AddSlot().AutoWidth()[Arrow(TEXT(">"), 1, -1)];
+			break;
+		case EKind::Toggle:
+			Right->AddSlot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SCheckBox)
+					.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
+					.IsChecked_Lambda([this, I]() { return Rows.IsValidIndex(I) && Rows[I].bOn ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+					.OnCheckStateChanged_Lambda([this, I](ECheckBoxState) { Selected = I; ChooseRow(I); })
+				];
+			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center).Padding(10.f, 0.f)[ValueText(16)];
+			break;
+		case EKind::Slider:
+			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(SSlider)
+					.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
+					.Value_Lambda([this, I]() { return Rows.IsValidIndex(I) ? Rows[I].Frac : 0.f; })
+					.OnValueChanged_Lambda([this, I](float F) {
+						Selected = I;
+						if (Rows.IsValidIndex(I) && Rows[I].SetFrac)
+						{
+							Rows[I].SetFrac(F);
+							Rows = BuildRows();   // the words follow the drag; saved when it's let go
+						}
+					})
+					.OnMouseCaptureEnd_Lambda([this]() { Changed(); })
+				];
+			Right->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f)[SNew(SBox).MinDesiredWidth(150.f)[ValueText(15)]];
+			break;
+		case EKind::Keys:
+			for (int32 Slot = 0; Slot < Made.Caps.Num(); ++Slot)
+				Right->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
+					[
+						SNew(SBox).MinDesiredWidth(130.f)
+						[
+							SNew(SButton).ContentPadding(FMargin(8.f, 3.f)).HAlign(HAlign_Center)
+							.ButtonColorAndOpacity_Lambda([this, I, Slot]() {
+								return Selected == I && KeySlot == Slot ? FLinearColor(1.f, 0.75f, 0.4f) : FLinearColor::White;
+							})
+							.OnClicked_Lambda([this, I, Slot]() {
+								Selected = I;
+								KeySlot = Slot;
+								ChooseRow(I);
+								return FReply::Handled();
+							})
+							[
+								SNew(STextBlock).Font(Font(14))
+								.Text_Lambda([this, I, Slot]() { return FText::FromString(Rows.IsValidIndex(I) && Rows[I].Caps.IsValidIndex(Slot) ? Rows[I].Caps[Slot] : FString()); })
+							]
+						]
+					];
+			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center).Padding(6.f, 0.f)
+				[
+					SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Warn).AutoWrapText(true)
+					.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Warning : FString()); })
+				];
+			break;
+		case EKind::Text:
+		{
+			FString* Ptr = Made.Text;
+			const int32 Max = Made.MaxLen;
+			Right->AddSlot().FillWidth(1.f)
+				[
+					SNew(SEditableTextBox).Font(Font(16))
+					.Text_Lambda([Ptr]() { return FText::FromString(Ptr ? *Ptr : FString()); })
+					.OnTextChanged_Lambda([this, Ptr, Max](const FText& T) {
+						if (Ptr) *Ptr = T.ToString().Left(Max);
+						Rows = BuildRows();   // (the Join row's words follow; no new widgets while typing)
+					})
+					.OnTextCommitted_Lambda([this, I](const FText&, ETextCommit::Type How) {
+						if (Rows.IsValidIndex(I) && Rows[I].Commit && How != ETextCommit::OnCleared) Rows[I].Commit();
+					})
+				];
+			break;
+		}
+		case EKind::Date:
+			for (int32 Cell = 0; Cell < Made.Cells.Num(); ++Cell)
+			{
+				Right->AddSlot().AutoWidth()[Arrow(TEXT("<"), -1, Cell)];
+				Right->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f)
+					[
+						SNew(SBox).MinDesiredWidth(Cell == 1 ? 110.f : 50.f)
+						[
+							SNew(STextBlock).Font(Font(16)).Justification(ETextJustify::Center).ColorAndOpacity_Lambda(LabelColour)
+							.Text_Lambda([this, I, Cell]() { return FText::FromString(Rows.IsValidIndex(I) && Rows[I].Cells.IsValidIndex(Cell) ? Rows[I].Cells[Cell].Text : FString()); })
+						]
+					];
+				Right->AddSlot().AutoWidth().Padding(0.f, 0.f, 10.f, 0.f)[Arrow(TEXT(">"), 1, Cell)];
+			}
+			Right->AddSlot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
+					.OnClicked_Lambda([this, I]() { Selected = I; ChooseRow(I); return FReply::Handled(); })
+					[SNew(STextBlock).Text(FText::FromString(TEXT("Reset"))).Font(Font(13))]
+				];
+			break;
+		default: break;
+		}
+		Line->AddSlot().FillWidth(0.55f).VAlign(VAlign_Center)[Right];
+		break;
+	}
+	}
+	return SNew(SBorder)
+		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+		.BorderBackgroundColor_Lambda([this, I]() { return Selected == I ? RowOn : RowOff; })
+		.Padding(FMargin(4.f, 3.f))
+		.OnMouseMove_Lambda([this, I](const FGeometry&, const FPointerEvent&) {
+			if (Rows.IsValidIndex(I) && Rows[I].Works() && ListenAction < 0) Selected = I;
+			return FReply::Unhandled();
+		})
+		[Line];
+}
+
+void SDIFrontMenu::Move(int32 Dir)
+{
+	if (Rows.IsEmpty()) return;
+	const int32 N = Rows.Num();
+	int32 At = FMath::Clamp(Selected, 0, N - 1);
+	if (Dir == 0)
+	{
+		if (Rows[At].Works()) { Selected = At; return; }
+		Dir = 1;
+	}
+	for (int32 Tries = 0; Tries < N; ++Tries)
+	{
+		At = Wrap(At + Dir, N);
+		if (Rows[At].Works())
+		{
+			Selected = At;
+			if (Scroll.IsValid() && RowWidgets.IsValidIndex(At)) Scroll->ScrollDescendantIntoView(RowWidgets[At], true, EDescendantScrollDestination::IntoView);
+			return;
+		}
+	}
+}
+
+void SDIFrontMenu::StepRow(int32 Index, int32 Dir)
+{
+	if (!Rows.IsValidIndex(Index) || Rows[Index].bDisabled) return;
+	if (Rows[Index].Step) Rows[Index].Step(Dir);
+	Refresh();
+}
+
+void SDIFrontMenu::ChooseRow(int32 Index)
+{
+	if (!Rows.IsValidIndex(Index) || Rows[Index].bDisabled) return;
+	if (Rows[Index].Kind == EKind::Text)
+	{
+		if (Rows[Index].Commit) Rows[Index].Commit();
+		return;
+	}
+	// (copied: choosing can rebuild the rows)
+	TFunction<void()> Choose = Rows[Index].Choose;
+	if (Choose) Choose();
+	Refresh();
+}
+
+bool SDIFrontMenu::KeyToBind(const FKey& Key)
+{
+	if (ListenAction < 0) return false;
+	// (the click or Enter that started listening doesn't count)
+	if (FPlatformTime::Seconds() - ListenSince < 0.15) return true;
+	const EDIKey A = (EDIKey)ListenAction;
+	const bool bPad = ListenSlot >= FDIKeys::Slots;
+	const bool bDriving = ListenSlot == FDIKeys::Slots + 1;
+	auto Done = [this]() {
+		ListenAction = -1;
+		ListenLB = false;
+		Refresh();
+		return true;
+	};
+	if (Key == EKeys::Escape) return Done();
+	if (Key == EKeys::Delete || (!bPad && Key == EKeys::BackSpace))
+	{
+		if (bPad) FDIKeys::SetPad(A, bDriving, FDIPadKey());
+		else FDIKeys::Set(A, ListenSlot, FKey());
+		return Done();
+	}
+	if (bPad)
+	{
+		if (!FDIKeys::PadBindable(Key)) return true;   // a keyboard key: still listening for a button
+		// LB: held, it makes the next button a combo; let go alone, LB is the binding (OnKeyUp).
+		if (Key == EKeys::Gamepad_LeftShoulder)
+		{
+			ListenLB = true;
+			Refresh();
+			return true;
+		}
+		FDIPadKey P;
+		P.Key = Key;
+		P.bLB = ListenLB;
+		FDIKeys::SetPad(A, bDriving, P);
+		UE_LOG(LogDeadIron, Display, TEXT("title: %s's controller button now %s"), FDIKeys::Action(A).Id, *FDIKeys::PadText(A, bDriving));
+		return Done();
+	}
+	if (FDIKeys::Bindable(Key))
+	{
+		FDIKeys::Set(A, ListenSlot, Key);
+		UE_LOG(LogDeadIron, Display, TEXT("title: %s now %s"), FDIKeys::Action(A).Id, *FDIKeys::Text(A));
+		return Done();
+	}
+	return true;   // a pad button: still listening for a key
+}
+
+FReply SDIFrontMenu::OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	// LB let go with no button after it: LB itself is the binding.
+	if (ListenAction >= 0 && ListenLB && InKeyEvent.GetKey() == EKeys::Gamepad_LeftShoulder)
+	{
+		FDIPadKey P;
+		P.Key = EKeys::Gamepad_LeftShoulder;
+		FDIKeys::SetPad((EDIKey)ListenAction, ListenSlot == FDIKeys::Slots + 1, P);
+		ListenAction = -1;
+		ListenLB = false;
+		Refresh();
+		return FReply::Handled();
+	}
+	return SCompoundWidget::OnKeyUp(MyGeometry, InKeyEvent);
+}
+
+FReply SDIFrontMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FKey K = InKeyEvent.GetKey();
+	if (KeyToBind(K)) return FReply::Handled();
+	// Help is never the menu's: F1 (or its binding) goes on to the controller, which opens it.
+	if (K == FDIKeys::Get(EDIKey::Help, 0) || K == FDIKeys::Get(EDIKey::Help, 1))
+	{
+		OpenHelp(Page == EPage::Main || Page == EPage::Pause ? TEXT("menus") : TEXT("settings"));
+		return FReply::Handled();
+	}
+	if (K == EKeys::Up || K == EKeys::Gamepad_DPad_Up || K == EKeys::Gamepad_LeftStick_Up) { Move(-1); return FReply::Handled(); }
+	if (K == EKeys::Down || K == EKeys::Gamepad_DPad_Down || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Tab) { Move(1); return FReply::Handled(); }
+	if (K == EKeys::Left || K == EKeys::Gamepad_DPad_Left || K == EKeys::Gamepad_LeftStick_Left) { StepRow(Selected, -1); return FReply::Handled(); }
+	if (K == EKeys::Right || K == EKeys::Gamepad_DPad_Right || K == EKeys::Gamepad_LeftStick_Right) { StepRow(Selected, 1); return FReply::Handled(); }
+	if (K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom) { ChooseRow(Selected); return FReply::Handled(); }
+	if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_Special_Right || K == EKeys::BackSpace)
+	{
+		if (bTitle && Stack.IsEmpty()) return FReply::Handled();   // the title has no "back"
+		Back();
 		return FReply::Handled();
 	}
 	return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
 }
 
-#undef LOCTEXT_NAMESPACE
+FReply SDIFrontMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (ListenAction >= 0 && KeyToBind(MouseEvent.GetEffectingButton())) return FReply::Handled();
+	return FReply::Handled();   // (nothing under the menu takes a click)
+}
+
+FReply SDIFrontMenu::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (ListenAction >= 0) return KeyToBind(MouseEvent.GetWheelDelta() > 0.f ? EKeys::MouseScrollUp : EKeys::MouseScrollDown) ? FReply::Handled() : FReply::Unhandled();
+	return FReply::Unhandled();
+}
+
+void SDIFrontMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+{
+	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	Current() = SharedThis(this);
+	UDISession* S = Session();
+	// Waiting for a key: given up after ten seconds (a controller has no Esc).
+	if (ListenAction >= 0 && FPlatformTime::Seconds() - ListenSince > 10.0)
+	{
+		ListenAction = -1;
+		ListenLB = false;
+		Refresh();
+	}
+	// The Join page looks for games on the network every few seconds.
+	if (Page == EPage::Join && S && InCurrentTime >= NextLanSearch && !S->IsSearching())
+	{
+		S->FindLanGames();
+		NextLanSearch = InCurrentTime + 4.0;
+	}
+	// Pages that show live numbers (the pad, the network's games, the clock) read again a few times a second.
+	if (InCurrentTime >= NextRefresh && (Page == EPage::PadCheck || Page == EPage::Join || Page == EPage::Gameplay || Page == EPage::Pause))
+	{
+		NextRefresh = InCurrentTime + 0.25;
+		if (!FSlateApplication::Get().HasAnyMouseCaptor()) Refresh();
+	}
+}
+
+int32 SDIFrontMenu::FindRow(const FString& InLabel) const
+{
+	// (the test's labels have _ for spaces: a command line splits at spaces)
+	const FString Label = InLabel.Replace(TEXT("_"), TEXT(" "));
+	for (int32 I = 0; I < Rows.Num(); ++I)
+		if (Rows[I].Label.Equals(Label, ESearchCase::IgnoreCase)) return I;
+	for (int32 I = 0; I < Rows.Num(); ++I)
+		if (Rows[I].Label.StartsWith(Label, ESearchCase::IgnoreCase)) return I;
+	return INDEX_NONE;
+}
+
+FString SDIFrontMenu::RunTestStep(const FString& Step)
+{
+	FString Key, Value;
+	if (!Step.Split(TEXT(":"), &Key, &Value)) Key = Step;
+	Key = Key.ToLower();
+	auto Choose = [this](const FString& Label) -> FString {
+		const int32 I = FindRow(Label);
+		if (I == INDEX_NONE) return FString::Printf(TEXT("no \"%s\" on %s"), *Label, *PageTitle());
+		if (!Rows[I].Works()) return FString::Printf(TEXT("\"%s\" can't be chosen on %s"), *Label, *PageTitle());
+		Selected = I;
+		ChooseRow(I);
+		return FString();
+	};
+	static const TMap<FString, FString> Labels = {
+		{TEXT("solo"), TEXT("Start Solo")}, {TEXT("host"), TEXT("Host Game")}, {TEXT("join"), TEXT("Join Game")}, {TEXT("settings"), TEXT("Settings")},
+		{TEXT("graphics"), TEXT("Graphics")}, {TEXT("sound"), TEXT("Sound")}, {TEXT("gameplay"), TEXT("Gameplay")}, {TEXT("controller"), TEXT("Controller")},
+		{TEXT("keys"), TEXT("Key bindings")}, {TEXT("padcheck"), TEXT("Controller check")}, {TEXT("profile"), TEXT("Profile")}, {TEXT("help"), TEXT("Help")},
+		{TEXT("new"), TEXT("New Game")}, {TEXT("yes"), TEXT("Delete it")}, {TEXT("keep"), TEXT("Keep it")}, {TEXT("save"), TEXT("Save game")},
+		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}};
+	if (const FString* Label = Labels.Find(Key)) return Choose(*Label);
+	if (Key == TEXT("back")) { Back(); return FString(); }
+	if (Key == TEXT("load") || Key == TEXT("delete"))
+	{
+		if (Page != EPage::Load && Page != EPage::Delete)
+		{
+			const FString Why = Choose(Key == TEXT("load") ? TEXT("Load Game") : TEXT("Delete Game"));
+			if (!Why.IsEmpty()) return Why;
+		}
+		return Value.IsEmpty() ? FString() : Choose(TEXT("Game ") + Value);
+	}
+	if (Key == TEXT("map"))
+	{
+		for (const UDISession::FMapChoice& M : UDISession::Maps())
+			if (M.Name.Equals(Value, ESearchCase::IgnoreCase) || FPackageName::GetShortName(M.Path).Equals(Value, ESearchCase::IgnoreCase))
+			{
+				if (UDISession* S = Session()) S->ChooseMap(M.Path);
+				Refresh();
+				return FString();
+			}
+		return FString::Printf(TEXT("no map %s built"), *Value);
+	}
+	if (Key == TEXT("set"))
+	{
+		FString Label, By;
+		if (!Value.Split(TEXT("="), &Label, &By)) return TEXT("set:<row>=<+n|-n>");
+		const int32 I = FindRow(Label);
+		if (I == INDEX_NONE || !Rows[I].Step) return FString::Printf(TEXT("no row \"%s\" to change on %s"), *Label, *PageTitle());
+		const int32 N = FCString::Atoi(*By);
+		for (int32 K = 0; K < FMath::Abs(N); ++K) StepRow(I, N > 0 ? 1 : -1);
+		const int32 J = FindRow(Label);
+		UE_LOG(LogDeadIron, Display, TEXT("title: %s now %s"), *Label, J != INDEX_NONE ? *Rows[J].Value : TEXT("?"));
+		return FString();
+	}
+	if (Key == TEXT("sweep"))
+	{
+		// Every row that can change, one step on and one back (the window's own rows aside: they remake
+		// the window, which a test needn't), so every setting's apply runs once.
+		int32 Swept = 0;
+		static const TSet<FString> Skip = {TEXT("Window mode"), TEXT("Resolution"), TEXT("Monitor"), TEXT("HDR"), TEXT("VSync")};
+		for (int32 I = 0; I < Rows.Num(); ++I)
+		{
+			if (!Rows[I].Step || Rows[I].bDisabled || Rows[I].Kind == EKind::Action || Rows[I].Kind == EKind::Keys || Skip.Contains(Rows[I].Label)) continue;
+			const FString Label = Rows[I].Label, Was = Rows[I].Value;
+			StepRow(I, 1);
+			const int32 J = FindRow(Label);
+			if (J != INDEX_NONE) StepRow(J, -1);
+			const int32 K = FindRow(Label);
+			UE_LOG(LogDeadIron, Display, TEXT("title: swept %s: %s -> back to %s"), *Label, *Was, K != INDEX_NONE ? *Rows[K].Value : TEXT("?"));
+			++Swept;
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("title: swept %d rows on %s (settings applied %d times)"), Swept, *PageTitle(), FDISettings::Applied);
+		return FString();
+	}
+	return FString::Printf(TEXT("unknown step %s"), *Step);
+}

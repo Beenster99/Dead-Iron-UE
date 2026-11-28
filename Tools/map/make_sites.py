@@ -179,7 +179,7 @@ def yard(S, feats, est):
     # The steading (long sides tangent to the yard): the black barn across the back, the open Dutch barn
     # down the left, the tin shed and lean-to down the right.
     S.add("context.farm.black_barn", *at(-21.5, 0), fy + 90, "yard", mode="building")
-    S.add("context.farm.dutch_barn", *at(1, -22.5), fy, "yard", mode="building")
+    S.add("context.farm.dutch_barn_empty", *at(1, -22.5), fy, "yard", mode="building")   # (emptied of its bales: the players start in it)
     S.add("context.farm.tin_shed", *at(-6, 22), fy + 90, "yard", mode="building")
     S.add("context.farm.lean_to", *at(8, 23.5), fy, "yard", mode="building")
     S.add("farm.store.feed_bin_twin", *at(-14, 18), fy, "yard")

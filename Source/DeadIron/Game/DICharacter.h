@@ -11,6 +11,8 @@
 #include "DICharacter.generated.h"
 
 class UCameraComponent;
+class UDIWadeComponent;
+class UDITruckRighting;
 class UInputAction;
 class UInputMappingContext;
 class UMaterialInstanceDynamic;
@@ -37,6 +39,8 @@ public:
 	// Walking and running speeds, cm/s.
 	static constexpr float WalkSpeed = 450.f;
 	static constexpr float RunSpeed = 700.f;
+	// Wading (Wade/DIWadeComponent): their pace in water, times walking or running speed (1 on land).
+	void SetWaterPace(float Pace);
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -47,6 +51,13 @@ private:
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> NameTag;
+	// In water: slowed and pushed by it (Wade/DIWadeComponent).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDIWadeComponent> Wade;
+	// Righting a rolled truck near you (Vehicle/DITruckRighting).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDITruckRighting> Righting;
+	float WaterPace = 1.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
 
@@ -57,6 +68,11 @@ private:
 	TObjectPtr<UInputAction> MoveAction;
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> LookAction;
+	// The controller's sticks, apart from the keys and mouse: shaped as Dead Iron's (Pad/DIPad.h).
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> PadMoveAction;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> PadLookAction;
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> JumpAction;
 	UPROPERTY(Transient)
@@ -67,10 +83,17 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> BoardAction;
 	void MakeInput();
+	void MapKeys();   // the keys and look speeds from Settings (again whenever they change)
 	void AddMapping();
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+	void PadButtons();   // each frame on the owner's machine
+	void PadMove(const FInputActionValue& Value);
+	void PadMoveOff(const FInputActionValue& Value);
+	void PadLook(const FInputActionValue& Value);
+	void SetRunning(bool bOn);
+	bool bPadRunning = false;   // the left stick pushed right over (not the run key)
 	void RunOn(const FInputActionValue& Value);
 	void RunOff(const FInputActionValue& Value);
 	void ToggleCrouch(const FInputActionValue& Value);

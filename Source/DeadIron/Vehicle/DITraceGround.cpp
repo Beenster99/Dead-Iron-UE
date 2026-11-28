@@ -11,6 +11,8 @@ namespace DITraceGroundDetail
 constexpr int32 MostCells = 120000;
 // A trace runs from this far above her to this far below (m).
 constexpr double Above = 50.0, Below = 200.0;
+// Ground can rise this far (m) over her middle's height under her wheels (a bank, a steep rise); higher is overhead.
+constexpr double HighestStep = 3.0;
 
 uint64 Key(int32 I, int32 J) { return (uint64(uint32(I)) << 32) | uint64(uint32(J)); }
 
@@ -62,6 +64,9 @@ FDITraceGround::FPoint FDITraceGround::Trace(double X, double Z) const
 		const UPrimitiveComponent* C = Hit.GetComponent();
 		const AActor* A = Hit.GetActor();
 		if ((C && C->ComponentHasTag(NotGround)) || (A && A->ActorHasTag(NotGround))) continue;
+		// A roof, a bench top or a beam well over her is not her ground (a truck in a barn would stand on its
+		// roof): the first surface at most HighestStep above her height.
+		if (Hit.ImpactPoint.Z / 100.0 > AroundY + HighestStep) continue;
 		P.H = float(Hit.ImpactPoint.Z / 100.0);
 		if (!(C && ReadTags(C->ComponentTags, P.Soft, P.Surface)) && A) ReadTags(A->Tags, P.Soft, P.Surface);
 		break;

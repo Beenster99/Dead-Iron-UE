@@ -5,6 +5,7 @@
 #include "Game/DICharacter.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DIPlayerState.h"
+#include "Game/DISpawnTest.h"
 #include "Game/DITitlePawn.h"
 #include "Net/DISession.h"
 #include "UI/DIHUD.h"
@@ -35,6 +36,7 @@ void ADIGameMode::BeginPlay()
 	if (GetNetMode() == NM_ListenServer)
 		if (UDISession* Session = UDISession::Get(this)) Session->AdvertiseHostedGame();
 	ADIAutoTest::StartIfAsked(GetWorld());
+	ADISpawnTest::StartIfAsked(GetWorld(), ShowsTitle());
 }
 
 bool ADIGameMode::ShowsTitle() const
@@ -42,6 +44,13 @@ bool ADIGameMode::ShowsTitle() const
 	if (GetNetMode() != NM_Standalone) return false;
 	if (UGameplayStatics::HasOption(OptionsString, UDISession::PlayOption)) return false;
 	if (FParse::Param(FCommandLine::Get(), TEXT("DITitle"))) return true;
+	// The spawn check starts at the title too, and plays from it as a player does (Game/DISpawnTest.h).
+	if (FParse::Param(FCommandLine::Get(), TEXT("DISpawnTest"))) return true;
+	// The menus' hands-off check (UI/DIMenus.h) starts at the title.
+	{
+		FString Steps;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DITitleTest="), Steps)) return true;
+	}
 	// Play-in-editor goes straight to playing.
 	if (GetWorld() && GetWorld()->IsPlayInEditor()) return false;
 	// An automated run (-DIPerf and the like) goes straight to playing too.
@@ -60,6 +69,8 @@ FString ADIGameMode::InitNewPlayer(APlayerController* NewPlayerController, const
 	const FString Error = Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
 	const FString Name = UGameplayStatics::ParseOption(Options, TEXT("DIName"));
 	if (NewPlayerController && !Name.IsEmpty()) ChangeName(NewPlayerController, UniqueName(NewPlayerController, Name.Left(20)), false);
+	const FString Colour = UGameplayStatics::ParseOption(Options, TEXT("DIColour"));
+	if (NewPlayerController && !Colour.IsEmpty()) AskedColour.Add(NewPlayerController, FCString::Atoi(*Colour));
 	return Error;
 }
 
@@ -85,7 +96,11 @@ FString ADIGameMode::UniqueName(const AController* For, const FString& Want)
 void ADIGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	if (ADIPlayerState* PS = NewPlayer ? NewPlayer->GetPlayerState<ADIPlayerState>() : nullptr)
-		PS->SetColourIndex(NextColour++);
+	{
+		int32 Asked = -1;
+		AskedColour.RemoveAndCopyValue(NewPlayer, Asked);
+		PS->SetColourIndex(Asked >= 0 ? Asked : NextColour++);
+	}
 	Super::PostLogin(NewPlayer);
 	if (GetNetMode() == NM_Standalone) return;
 	const APlayerState* PS = NewPlayer ? NewPlayer->PlayerState : nullptr;
@@ -99,6 +114,15 @@ void ADIGameMode::Logout(AController* Exiting)
 	if (GetNetMode() != NM_Standalone)
 		UE_LOG(LogDeadIron, Log, TEXT("Net: %s left"), PS ? *PS->GetPlayerName() : TEXT("someone"));
 	Super::Logout(Exiting);
+}
+
+bool ADIGameMode::ShouldSpawnAtStartSpot(AController* Player)
+{
+	const APlayerStart* Spot = Player ? Cast<APlayerStart>(Player->StartSpot.Get()) : nullptr;
+	const bool bTitleSpot = Spot && Spot->PlayerStartTag == FName(TEXT("Title"));
+	const bool bTitle = ShowsTitle() && Player && Player->IsLocalController();
+	if (Spot && bTitleSpot != bTitle) return false;
+	return Super::ShouldSpawnAtStartSpot(Player);
 }
 
 AActor* ADIGameMode::ChoosePlayerStart_Implementation(AController* Player)

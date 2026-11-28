@@ -1,5 +1,7 @@
 #include "Fix/DIFixSubsystem.h"
 
+#include "Game/DISettings.h"
+
 #include <cmath>
 
 #include "Engine/World.h"
@@ -45,6 +47,9 @@ void ReadWorks(const Json& K, FDIWorks& W)
 		P(EDIServicePoint::Primer) = V3Of(E->Get("primer"), P(EDIServicePoint::Primer));
 		P(EDIServicePoint::StopLever) = V3Of(E->Get("stop"), P(EDIServicePoint::StopLever));
 		P(EDIServicePoint::BleedScrew) = V3Of(E->Get("bleedScrew"), P(EDIServicePoint::BleedScrew));
+		P(EDIServicePoint::Injectors) = V3Of(E->Get("injectors"), P(EDIServicePoint::Injectors));
+		P(EDIServicePoint::DrainTap) = V3Of(E->Get("bowl"), P(EDIServicePoint::DrainTap));
+		P(EDIServicePoint::Starter) = V3Of(E->Get("starter"), P(EDIServicePoint::Starter));
 	}
 	P(EDIServicePoint::FuelCap) = V3Of(K.Get("filler"), P(EDIServicePoint::FuelCap));
 	if (const Json* L = K.Get("locker"))
@@ -138,6 +143,8 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (!FParse::Value(FCommandLine::Get(), TEXT("DISeed="), Seed)) Seed = int32(FDateTime::Now().GetTicks() & 0x7fffffff);
 	Stream.Initialize(Seed);
 	FParse::Value(FCommandLine::Get(), TEXT("DIFault="), NextCondition);
+	// [front end] Settings > Gameplay > How she's found (the host's; test runs keep their own).
+	if (NextCondition.IsEmpty() && FDISettings::AppliesThisRun()) NextCondition = FDISettings::Get().StartFault;
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
@@ -193,7 +200,8 @@ void UDIFixSubsystem::FitOut(AActor* A)
 {
 	if (ADITruck* T = Cast<ADITruck>(A))
 	{
-		if (T->FindComponentByClass<UDIFixComponent>()) return;
+		// (A trailer has nothing to fix: no engine, no batteries. Trailer/.)
+		if (T->FindComponentByClass<UDIFixComponent>() || T->IsTrailer()) return;
 		UDIFixComponent* C = NewObject<UDIFixComponent>(T, TEXT("Fix"));
 		C->Condition = NextCondition;
 		T->AddInstanceComponent(C);

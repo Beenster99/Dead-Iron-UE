@@ -1,0 +1,72 @@
+# Hand tools
+
+The nine tools on the hot bar (`Data/Kit/items.json`) have real models: spanner, screwdriver, trolley
+jack, multimeter, penetrating oil, foot pump, sandblaster, primer gun and spray gun. They are made in
+Blender from a script, the way the box trailer is (`Docs/Trailer.md`), so they can be changed and made
+again without hand modelling.
+
+| Tool | Model | LOD0 triangles | Texture |
+|---|---|---|---|
+| `spanner` | 19 mm combination spanner, 240 mm, chrome vanadium, 12-point ring, I-beam shank | see `tools.json` | 1024 |
+| `screwdriver` | 6 mm flat blade, 150 mm shaft with a forged tip, fluted red handle with a black rubber grip | | 1024 |
+| `jack` | 2-tonne trolley jack: pressed side plates, lifting arm and saddle, pump and ram, steel wheels, swivel casters, carry handle, pump handle | | 2048 |
+| `multimeter` | Digital meter in a yellow rubber holster, "12.6" on its display, leads in COM and VΩ, probes clipped down its sides | | 1024 |
+| `oilcan` | 400 ml aerosol of penetrating oil with a printed label (an invented maker, "Kintyre"), red actuator and straw | | 1024 |
+| `pump` | Single-barrel foot pump: pressed base, ribbed rubber pedal, return springs, dial gauge (PSI), hose and brass chuck | | 2048 |
+| `blaster` | Gravity sandblast gun: blue cast body, ribbed grit hopper with a red cap, long steel nozzle with a ceramic tip | | 1024 |
+| `primerGun` | Suction-feed gun: bare cast aluminium body, a litre pot under it on a clamp yoke, primer run down its side | | 1024 |
+| `sprayGun` | HVLP gravity gun: chrome body, 600 ml cup on top, blue flow knob | | 1024 |
+
+## Making them
+
+`Tools/tools/blender_hand_tools.py` (with `Tools/tools/toolkit.py`) runs in Blender 4.2 or later, or with
+the `bpy` module from pip on Python 3.11 (Blender doesn't need installing; that is how the cloud makes them):
+
+    python3.11 -m venv .bpy && .bpy/bin/pip install bpy
+    .bpy/bin/python Tools/tools/blender_hand_tools.py [ids...] [--quick] [--no-render]
+
+Each tool is built at its real size in metres from turned (lathe), extruded and bevelled pieces, with
+procedural materials: worn paint (bare metal through on the edges, grime in the corners), chrome and
+satin steel, cast aluminium and iron, rubber, plastics, and printed labels (the oil can's label, the
+meter's face and the pump's gauge, drawn by rendering text in `label_image` into `Data/Tools/Labels/`).
+The pieces are joined, cleaned of slivers, triangulated and unwrapped, and every material is baked into
+one texture set (base colour; roughness in G and metallic in B; a tangent-space normal map that carries
+the bevels, cast pitting, knurls and orange peel). So a tool is one mesh and one material.
+
+It writes, per tool, `Data/Tools/<id>/<id>_LOD0.glb` (textures inside, JPEG), `<id>_LOD1.glb` (half the
+triangles) and `<id>_LOD2.glb` (a fifth), and `Data/Tools/tools.json` (sizes, triangles, kg). Previews
+go to `Data/Tools/Previews/<id>.png` (previews and label art are remade on every run, not kept in Git). `--quick` renders the procedural look without baking or writing.
+
+The frame: the origin is where a hand holds the tool (the grip), the working end points +x and the top
+is +z (Blender's frame). No z-fighting: before the pieces are joined, `z_fighting()` looks for faces of
+different pieces that share a plane and overlap, and the script stops if it finds one. Labels and
+digits stand proud by at least 0.15 mm, and pieces that meet overlap in volume rather than touching face
+to face.
+
+## Into Unreal
+
+On the PC, after the editor has the project open once:
+
+    UnrealEditor-Cmd G:\Dev\Dead-Iron-UE\DeadIron.uproject -ExecutePythonScript="G:\Dev\Dead-Iron-UE\Tools\tools\ue_import_tools.py"
+
+It imports each tool to `/Game/Tools/SM_<Id>` (`SM_Spanner`, `SM_Screwdriver`, `SM_Jack`, `SM_Multimeter`,
+`SM_Oilcan`, `SM_Pump`, `SM_Blaster`, `SM_PrimerGun`, `SM_SprayGun`) with the glTF importer's material
+(the three baked textures), LOD1 and LOD2 (screen sizes 0.3 and 0.1), Nanite off, simple collision (a
+box for the small tools, convex hulls for the jack, pump and guns) and a `Grip` socket. It first
+imports `Data/Tools/axis_probe.glb` (1 x 2 x 3 cm) to measure how the importer lays glTF's axes, and
+sets the Grip socket's rotation from that, so the game never depends on the importer's frame. It ends
+with `[DeadIron] tools PASS: 9 meshes`.
+
+`/Game/Tools` is in `DirectoriesToAlwaysCook` (`Config/DefaultGame.ini`), since the game loads the
+meshes by path.
+
+## In the game
+
+`ADIKitItem::ModelOf(kind)` (`Source/DeadIron/Kit/DIKitItem.cpp`) loads `/Game/Tools/SM_<Kind>`; a kind
+with no model keeps its placeholder shape (`ShapeOf`), so the jerry can, booster and the rest are
+unchanged until they get models. A tool in hand (`UDIKitComponent::ShowHands`) puts the model's Grip
+socket at `ADIKitItem::ViewOf(kind)`: low and right in your own view, pointing ahead (the jack and the
+pump hang at your side); the other players see it at your hip. A tool lying in the world uses the same
+mesh at its real size, with its collision, and falls and settles under physics on the host.
+
+The shed's props (`Tools/shed`) lay one of each on the bench and the pegboard as dressing.

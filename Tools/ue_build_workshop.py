@@ -34,6 +34,10 @@ import unreal
 MAT_DIR = "/Game/Workshop/Materials"
 SOUND_DIR = "/Game/Workshop/Sounds"
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+# Water's marks (wet line, washing, caked mud, rain) from the wetness thread's Tools/wet (Docs/Wet.md).
+import sys  # noqa: E402
+sys.path.insert(0, os.path.join(PROJECT, "Tools", "wet"))
+import wet_nodes  # noqa: E402
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -63,8 +67,14 @@ def enum(cls_name, *names):
 
 
 def new_material(name):
+    """The material at MAT_DIR/name, emptied for rebuilding in place (so the part meshes' paint instances,
+    Tools/ue_build_vehicle_materials.py, keep their parent), or new."""
     path = MAT_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
+        m = unreal.load_asset(path)
+        if isinstance(m, unreal.Material):
+            mel.delete_all_material_expressions(m)
+            return m
         unreal.EditorAssetLibrary.delete_asset(path)
     return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
 
@@ -368,6 +378,23 @@ struct FDIPaint
         }
         return s;
     }
+    // Value noise's gradient (per unit of x), for the surface's bent normal.
+    float3 G(float3 x)
+    {
+        float3 i = floor(x);
+        float3 f = frac(x);
+        float3 u = f * f * (3.0 - 2.0 * f);
+        float3 du = 6.0 * f * (1.0 - f);
+        float a = H(i), b = H(i + float3(1, 0, 0)), c = H(i + float3(0, 1, 0)), d = H(i + float3(1, 1, 0));
+        float e = H(i + float3(0, 0, 1)), f1 = H(i + float3(1, 0, 1)), g = H(i + float3(0, 1, 1)), h = H(i + float3(1, 1, 1));
+        float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f1;
+        float k7 = -a + b + c - d + e - f1 - g + h;
+        return du * float3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z,
+                           k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x,
+                           k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
+    }
+    // Detail finer than a couple of pixels fades out (no shimmer at a distance).
+    float Fade(float Px, float Freq) { return saturate(1.5 - Px * Freq * 3.0); }
 };
 FDIPaint F;
 float3 p = P;
@@ -398,7 +425,21 @@ rough = lerp(rough, 0.95, g * 0.7);
 // Blasted steel's tooth: a fine speckle.
 col *= lerp(1.0, 0.92 + 0.16 * fine, Bare);
 if (Mode < 0.5) return float4(col, rough);
-return float4(metal, 0, 0, 0);
+if (Mode < 1.5) return float4(metal, 0, 0, 0);
+// Mode 2: the surface's bent normal, in the part's frame (Docs/VehicleLook.md). Heights in cm: pressed
+// steel's long ripple, the paint's orange peel (less on primer, none on bare steel), blasted steel's
+// tooth, rust's pitted scale; grime fills the fine detail in. Only the normal: the colour and the
+// layers above are untouched, and it's one surface, so nothing to fight in depth.
+float px = max(length(fwidth(p)), 1e-4);
+float3 gr = 0.12 * 0.03 * F.G(p * 0.03) + 0.05 * 0.07 * F.G(p * 0.07 + 2.1);
+float peel = 0.004 * (1.0 - 0.6 * Primed) * (1.0 - Bare) * (1.0 - 0.5 * thin) * F.Fade(px, 1.2);
+gr += peel * 1.2 * F.G(p * 1.2 + 5.3);
+gr += 0.006 * Bare * 3.0 * F.G(p * 3.0 + 1.9) * F.Fade(px, 3.0);
+gr += 0.05 * r * 0.7 * F.G(p * 0.7 + 8.8) * F.Fade(px, 0.7) + 0.02 * r * 1.6 * F.G(p * 1.6 + 4.4) * F.Fade(px, 1.6);
+gr *= 1.0 - 0.6 * g;
+float3 n = normalize(Nl);
+float3 nb = normalize(n - (gr - n * dot(gr, n)));
+return float4(nb, 0);
 """
 
 
@@ -410,24 +451,46 @@ def paint_material():
     def num(name, x, y, v):
         return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
 
+    # (The normal's detail is worked out in the part's frame and sent to the world.)
+    try_set(m, "tangent_space_normal", False)
     pos = expr(m, unreal.MaterialExpressionLocalPosition, -1400, 0)
+    nloc = expr(m, unreal.MaterialExpressionTransform, -1400, -120)
+    src = enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_WORLD")
+    dst = enum("MaterialVectorCoordTransform", "TRANSFORM_LOCAL")
+    if src is not None:
+        try_set(nloc, "transform_source_type", src)
+    if dst is not None:
+        try_set(nloc, "transform_type", dst)
+    mel.connect_material_expressions(expr(m, unreal.MaterialExpressionVertexNormalWS, -1600, -120), "", nloc, "")
+    # The water's marks (Docs/Wet.md): grime washed off below the water, then the wet and mud over the look.
+    wet = wet_nodes.Wet(m, -2200, -1400)
     shared = [
-        ("P", pos, ""),
+        ("P", pos, ""), ("Nl", nloc, ""),
         ("Color", expr(m, unreal.MaterialExpressionVectorParameter, -1400, 120, parameter_name="Color",
                        default_value=unreal.LinearColor(0.3, 0.32, 0.25, 1)), ""),
         ("Metallic", num("Metallic", -1400, 240, 0.0), ""), ("Roughness", num("Roughness", -1400, 340, 0.7), ""),
-        ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", num("Grime", -1400, 540, 0.0), ""),
+        ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", mask(m, -1200, 540, wet.washed(num("Grime", -1400, 540, 0.0)), True, False, False, False), ""),
         ("Bare", num("Bare", -1400, 640, 0.0), ""), ("Patchy", num("Patchy", -1400, 740, 0.0), ""),
         ("Primed", num("Primed", -1400, 840, 0.0), ""),
     ]
     outs = []
-    for mode in range(2):
+    for mode in range(3):
         k = expr(m, unreal.MaterialExpressionConstant, -1000, 1000 + mode * 100, r=float(mode))
         outs.append(custom(m, -700, mode * 400, PAINT_HLSL, shared + [("Mode", k, "")]))
-    look, metal = outs
+    look, metal, bent = outs
+    look, metal = wet.apply(look, mask(m, -500, 400, metal, True, False, False, False), wet_nodes.POROUS["Paint"])
     mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
-    mel.connect_material_property(mask(m, -400, 400, metal, True, False, False, False), "", M.MP_METALLIC)
+    mel.connect_material_property(metal, "", M.MP_METALLIC)
+    nw = expr(m, unreal.MaterialExpressionTransform, -200, 800)
+    src = enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_LOCAL")
+    dst = enum("MaterialVectorCoordTransform", "TRANSFORM_WORLD")
+    if src is not None:
+        try_set(nw, "transform_source_type", src)
+    if dst is not None:
+        try_set(nw, "transform_type", dst)
+    mel.connect_material_expressions(mask(m, -400, 800, bent, True, True, True, False), "", nw, "")
+    mel.connect_material_property(nw, "", M.MP_NORMAL)
     return finish(m)
 
 

@@ -12,6 +12,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITraceGround.h"
 #include "DITruckSubsystem.generated.h"
@@ -46,8 +47,17 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 	// A kind's sim (its tuning loaded on first asking), or nullptr if it is not there or not ported
-	// (tracked kinds, trailers). Clients load it too, to draw her.
+	// (tracked kinds, and trailers with no coupling ported: Dead Iron's Sixty has no tuning here yet).
+	// Clients load it too, to draw her.
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
+	// A kind's hook and coupling (Sim/Vehicle/Hitch.h), loaded with her sim; null if she isn't loaded.
+	const DeadIronSim::HitchSpec* HitchOf(FName Kind);
+
+	// Host: a trailer's coupling by hand (Dead Iron's `hitch` intent): lets her go, or couples her to the
+	// nearest tow hook in reach. Whether anything happened.
+	bool ToggleHitch(ADITruck* Trailer);
+	// The truck towing a trailer (host: as the hitches have it), or null.
+	ADITruck* TugOf(const ADITruck* Trailer) const;
 
 	void Register(ADITruck* Truck);
 	// Every truck in the world, both sides (in the order they arrived; check IsValid).
@@ -88,15 +98,23 @@ public:
 private:
 	void StepAll();
 
+	// The hitches' view of every truck, in the stepping order (rebuilt each tick).
+	void HitchMembers();
+
 	struct FKind
 	{
 		DeadIronSim::VehicleSpec Spec;
+		DeadIronSim::HitchSpec Hitch;
 		TUniquePtr<DeadIronSim::TruckSim> Sim;
 	};
 	TMap<FName, TUniquePtr<FKind>> Kinds;
 	TSet<FName> Missing;
 	DeadIronSim::SimWorld Tuning;
 	bool bWorldLoaded = false;
+	// Dead Iron UE's water model for every kind (Data/Sim/Vehicles/_water.json, Sim/Vehicle/Wading.h).
+	DeadIronSim::WaterTuning WaterTune;
+	bool bWaterLoaded = false;
+	bool bSaidWater = false;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<ADITruck>> Trucks;
@@ -108,4 +126,6 @@ private:
 	double Accum = 0;
 	int64 TickCount = 0;
 	std::vector<DeadIronSim::Obstacle> Others;
+	std::vector<DeadIronSim::HitchMember> Members;
+	TArray<ADITruck*> MemberTrucks;
 };

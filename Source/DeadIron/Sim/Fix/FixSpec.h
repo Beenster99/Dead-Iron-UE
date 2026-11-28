@@ -36,6 +36,9 @@ struct ToolSpec
 	double BleedTurn = 0.6;
 	// Oiled with penetrating oil: how long a squirt takes (s).
 	double OilSquirt = 0.8;
+	// Water dispersant sprayed on a damp starter and dynamo: how much of the damp a second of spraying
+	// takes off (Dead Iron UE: Wading.h's damp electrics).
+	double DispersantRate = 0.4;
 
 	bool FromJson(const DeadIronSim::Json& J);
 };

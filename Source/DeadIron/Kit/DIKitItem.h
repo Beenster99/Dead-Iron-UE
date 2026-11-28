@@ -13,6 +13,7 @@
 
 class APawn;
 class UMaterialInstanceDynamic;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 namespace DeadIronKit
@@ -61,6 +62,14 @@ public:
 	static FVector CarryOffset(float Mass);
 	// The shape a kind is drawn with until models are made: a basic mesh, its size (cm) and colour.
 	static void ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinearColor& OutColour);
+	// A kind's real model, /Game/Tools/SM_<Kind> (the hand tools: Tools/tools/blender_hand_tools.py,
+	// imported by Tools/tools/ue_import_tools.py), or null where there's none yet (ShapeOf stands in).
+	static UStaticMesh* ModelOf(FName Kind);
+	// Where a held model's Grip socket goes: in the holder's own view (camera space, cm), or, seen by
+	// the others, from the holder's middle.
+	static FTransform ViewOf(FName Kind, bool bFirstPerson);
+	// The relative transform that puts Model's Grip socket (its origin if it has none) at Target.
+	static FTransform GripAt(const UStaticMesh* Model, const FTransform& Target);
 
 protected:
 	// Host hooks for subclasses (after the move is made).

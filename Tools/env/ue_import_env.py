@@ -354,7 +354,7 @@ def nanite(mesh, on):
         except Exception:
             mesh.set_editor_property("nanite_settings", ns)
             mesh.modify()
-            mesh.post_edit_change()
+            getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
     except Exception as e:
         warn("%s: couldn't set Nanite %s (%s)" % (mesh.get_name(), on, e))
 
@@ -382,7 +382,7 @@ def collision(mesh, physics, size_m):
         if bs and bs.get_editor_property("collision_trace_flag") != unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE:
             bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
             mesh.modify()
-            mesh.post_edit_change()
+            getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
         return
     # Chaos simulates convex hulls: a few for a small prop, more for a big awkward one (a tractor).
     if sms.get_convex_collision_count(mesh) == 0:

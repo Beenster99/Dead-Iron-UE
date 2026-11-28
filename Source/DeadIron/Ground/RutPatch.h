@@ -3,8 +3,9 @@
 // UGroundMemorySubsystem, following the local view. Never replicated: every machine draws its own map.
 //
 //   - ChangeTex (RGBA16F, 1024 square, 12.5 cm texels: 128 m; THE RUT PICTURE): R the dig map's change of
-//     height, berm less depth (m); G 1 where the base ground is drawn (IGroundSurvey::Drawn; the patch
-//     clips where 0); B the rut's shade and A standing water (Sim/Ground/RutShade.h), read by
+//     height, berm less depth (m); G 1 + how well the ground holds water where the base ground is drawn
+//     (IGroundSurvey::Drawn; the patch clips where 0); B the rut's shade (Sim/Ground/RutShade.h) and A
+//     the hollow, the deepest press within two texels (m), which puddles fill (Sim/Wet/Puddle.h), read by
 //     MF_GroundRuts on the patch and on the base ground (UGroundMemorySubsystem::AddGroundMaterial).
 //     On its own grid; toroidal, so only new rows and changes are uploaded (FRutWindow).
 //   - SurveyTex (R32F, same grid but texel (i, j) is the point (i, j) x 12.5 cm): the surveyed ground.

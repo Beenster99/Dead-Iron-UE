@@ -19,3 +19,7 @@ DEAD_IRON=$PWD DI_UE=/path/to/dead-iron-ue npx vitest run --config /path/to/dead
 Then rebuild and run `vehicle_test`. A new drive is one more `record(...)` call: a name, the kind, where
 she starts, how long, and a small driver that reads her state each tick and sets her controls; add its
 name to `Traces` in `SimTest/Vehicle/vehicle_test.cpp`.
+
+`record_wading.rec.ts` (run by the same command) lays a ford and a pond on the proving ground and records
+the wading traces (`SimTest/Vehicle/data/traces/wade_*.json`) and the water itself
+(`SimTest/Vehicle/data/wading_water.json`, with probes of Dead Iron's `waterAt`). Docs/VehicleSim.md, "Water".

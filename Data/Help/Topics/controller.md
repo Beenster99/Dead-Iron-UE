@@ -1,0 +1,66 @@
+---
+id: controller
+title: Playing with a controller
+section: Getting started
+order: 7
+keys: A, B, X, Y, LB, RB, LT, RT, View, Menu, D-pad
+keywords: controller, gamepad, pad, xbox, joypad, joystick, buttons, bumper, trigger, stick, d-pad, modifier, combo, rumble, layout
+covers: Docs/Controller.md
+---
+Plug in an Xbox controller (or any pad Windows sees as one) and play: the mouse and keys still work alongside it. The layout is Dead Iron's own, laid out as the driving games are: the triggers are the pedals, **Y** gets you in and out, and **A** works whatever you look at.
+
+## LB, the second set
+
+Hold **LB** and the other buttons become a second set (as Farming Simulator does it): **LB + A** is the starter, **LB + B** the master switch, and so on. A button pressed with LB held does only its LB job, never its own as well. **LB** tapped on its own (let go within a third of a second, nothing else pressed) keeps its own job: gear down in the seat, the last tool on foot. The triggers and sticks are never changed by LB.
+
+## On foot
+
+| Button | What |
+|---|---|
+| **Left stick** | Walk (push it right over: run) |
+| **Right stick** | Look |
+| **A** | Use what you look at, work with what you hold (held: keep working) |
+| **A** | Open, undo, pick up what you look at |
+| **B** | Put back what you carry |
+| **X** | Jump |
+| **Y** | Get in (by a door) |
+| **Right stick click** | Crouch, again to stand |
+| **RB** | Next tool on the hot bar |
+| **LB** | Last tool on the hot bar (LB tapped) |
+| **D-pad up** | Help (this manual), away again |
+| **Menu** | The menu |
+
+## In the seat
+
+| Button | What |
+|---|---|
+| **Left stick** | Steer (where you hold it is where the wheel is) |
+| **RT** / **LT** | Accelerator / foot brake |
+| **Right stick** | Look |
+| **B** | Handbrake on / off |
+| **RB** | Gear up |
+| **LB** | Gear down (LB tapped) |
+| **D-pad up** | High / low range |
+| **D-pad left** | Four-wheel drive in / out |
+| **D-pad right** | Diff lock in / out |
+| **Y** | Get out |
+| **View** | The camera: in the cab / outside |
+| **Menu** | Help (this manual), away again |
+| **LB + Menu** | The menu |
+| **LB + A** | Starter (held) |
+| **LB + B** | Battery master switch |
+| **LB + Y** | Engine stop |
+| **LB + D-pad up** | Hand throttle up |
+| **LB + D-pad down** | Hand throttle down |
+
+## Kept for what is still to come
+
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **D-pad down** on foot (the paper map), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **A** on a switch you look at, **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+
+## Changing the buttons
+
+**Settings > Controller > Key bindings** has a column for the controller beside the keyboard's. Choose a button's box and press the new button; hold **LB** as you press it to make an LB combo. The triggers can be moved too. The sticks, and **A** / **B** in the menus, stay as they are. **Controller check** on the same page shows the sticks, triggers and buttons as the game reads them. The look speed, **Invert look** and the steering stick's dead zone and response are there too ([[settings]]).
+
+In the menus and in this help: the **D-pad** or **left stick** moves, **A** chooses, **B** goes back.
+
+See also [[on-foot]] and [[driving]].

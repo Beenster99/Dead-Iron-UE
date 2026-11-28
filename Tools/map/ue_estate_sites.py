@@ -45,6 +45,19 @@ def asset_path(it):
     return "/Game/Env/%s/%s" % (it["set"], it["id"])
 
 
+def find_mesh(path):
+    """The mesh named like `path` anywhere under its folder (UE 5.8's Interchange may file it in a subfolder)."""
+    folder, name = path.rsplit("/", 1)
+    if not eal.does_directory_exist(folder):
+        return None
+    for p in eal.list_assets(folder, recursive=True):
+        if p.split("/")[-1].split(".")[0] == name:
+            a = unreal.load_asset(p)
+            if isinstance(a, unreal.StaticMesh):
+                return a
+    return None
+
+
 def place(feats, frame, mats=None):
     path = os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Data", "Maps", "Estate", "sites.json")
     if not os.path.exists(path):
@@ -56,7 +69,7 @@ def place(feats, frame, mats=None):
     for it in items:
         p = asset_path(it)
         if p not in meshes:
-            meshes[p] = unreal.load_asset(p) if eal.does_asset_exist(p) else None
+            meshes[p] = unreal.load_asset(p) if eal.does_asset_exist(p) else find_mesh(p)
         mesh = meshes[p]
         if mesh is None:
             missing.add(p)

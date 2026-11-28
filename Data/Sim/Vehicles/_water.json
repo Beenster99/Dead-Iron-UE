@@ -1,0 +1,100 @@
+{
+ "_comment": "Dead Iron UE's water model for the truck sim (Source/DeadIron/Sim/Vehicle/Wading.h, Docs/VehicleSim.md \"Water\"). Not Dead Iron's: the wading traces run without it. Per kind: bottom/top m up her design frame of the part of her that floats (Dead Iron's 0.45..1.95 where not given), sealed the share of that box that keeps water out (the heavy kinds' chosen to float as Dead Iron's do, 0.45 of her weight wholly under), floodRate/drainRate how fast her cab fills and empties (per s), filler her fuel filler (design frame, from Data/Fix/works.json), electrics her starter's height (0.55 of her intake's where not given).",
+ "rho": 1000,
+ "cd": {
+  "front": 0.9,
+  "side": 1.1,
+  "up": 1.2
+ },
+ "tyre": {
+  "cd": 0.9,
+  "flatAir": 0.2
+ },
+ "brakes": {
+  "from": 0.4,
+  "soak": 1.5,
+  "fade": 0.65,
+  "dryTime": 150,
+  "dryBrake": 0.25
+ },
+ "electrics": {
+  "soak": 0.25,
+  "full": 0.15,
+  "dryTime": 900,
+  "dryRunning": 240,
+  "leak": 0.0004
+ },
+ "fuel": {
+  "ingest": 0.02
+ },
+ "wadeShare": 0.8,
+ "kinds": {
+  "ranger": {
+   "sealed": 0.144,
+   "filler": [
+    -1.02,
+    1.1,
+    0.52
+   ]
+  },
+  "surveyor": {
+   "sealed": 0.183,
+   "filler": [
+    -1.02,
+    1.1,
+    0.52
+   ]
+  },
+  "carrier": {
+   "sealed": 0.122,
+   "filler": [
+    -1.02,
+    1.1,
+    0.52
+   ]
+  },
+  "drover": {
+   "sealed": 0.265,
+   "filler": [
+    -1.02,
+    0.72,
+    0.5
+   ]
+  },
+  "scout": {
+   "bottom": 0.35,
+   "top": 1.75,
+   "sealed": 0.2,
+   "floodRate": 0.03,
+   "filler": [
+    -0.86,
+    0.98,
+    0.62
+   ]
+  },
+  "wayfarer": {
+   "bottom": 0.3,
+   "top": 1.45,
+   "sealed": 0.3,
+   "floodRate": 0.012,
+   "drainRate": 0.05,
+   "filler": [
+    -0.93,
+    1.06,
+    1.85
+   ]
+  },
+  "colossus": {
+   "sealed": 0.285,
+   "filler": [
+    -0.95,
+    1.5,
+    -0.2
+   ]
+  },
+  "boxtrailer": {
+   "sealed": 0.06,
+   "floodRate": 0.1
+  }
+ }
+}

@@ -1,5 +1,7 @@
 #include "Net/DISession.h"
 
+#include "Game/DISettings.h"
+
 #include "DeadIron.h"
 #include "Net/DIRouter.h"
 #include "Net/DINetVersion.h"
@@ -43,6 +45,7 @@ void UDISession::Initialize(FSubsystemCollectionBase& Collection)
 		GConfig->GetString(ConfigSection, TEXT("LastAddress"), LastAddress, GGameUserSettingsIni);
 		GConfig->GetString(ConfigSection, TEXT("PlayerName"), SavedName, GGameUserSettingsIni);
 		GConfig->GetBool(ConfigSection, TEXT("bOpenRouter"), bOpenRouter, GGameUserSettingsIni);
+		GConfig->GetString(ConfigSection, TEXT("Map"), MapChoice, GGameUserSettingsIni);
 	}
 	if (GEngine)
 	{
@@ -101,7 +104,7 @@ FString UDISession::PlayerName() const
 void UDISession::SetPlayerName(const FString& Name)
 {
 	SavedName = Name.TrimStartAndEnd().Left(20);
-	if (GConfig)
+	if (GConfig && !FDISettings::IsMenuTest())
 	{
 		GConfig->SetString(ConfigSection, TEXT("PlayerName"), *SavedName, GGameUserSettingsIni);
 		GConfig->Flush(false, GGameUserSettingsIni);
@@ -121,8 +124,44 @@ void UDISession::SetOpenRouter(bool bOn)
 FString UDISession::NameOption() const
 {
 	// The game mode reads it (ADIGameMode::InitNewPlayer); Unreal's own Name= is replaced by the
-	// online subsystem's nickname.
-	return FString(TEXT("?DIName=")) + PlayerName();
+	// online subsystem's nickname. [front end] The colour from Settings > Profile with it.
+	FString Out = FString(TEXT("?DIName=")) + PlayerName();
+	const int32 Colour = FDISettings::Get().Colour;
+	if (Colour >= 0) Out += FString::Printf(TEXT("?DIColour=%d"), Colour);
+	return Out;
+}
+
+TArray<UDISession::FMapChoice> UDISession::Maps()
+{
+	// Each built on the PC by its own editor script (Docs/Map.md, Docs/Recovery.md, Tools/ue_build_yard.py).
+	static const FMapChoice All[] = {
+		{TEXT("/Game/Maps/Estate"), TEXT("Saddell estate"), TEXT("The big Kintyre estate: the farm yard at Glen Saddell, the forest tracks, the moor, the quarry and the jobs")},
+		{TEXT("/Game/Maps/Proving"), TEXT("Proving ground"), TEXT("The recovery proving ground: bogs, a slope and a drop to get trucks out of")},
+		{TEXT("/Game/Maps/Yard"), TEXT("Yard"), TEXT("The small grey yard: quick to load, for trying things")},
+	};
+	TArray<FMapChoice> Out;
+	for (const FMapChoice& M : All)
+		if (FPackageName::DoesPackageExist(M.Path)) Out.Add(M);
+	if (Out.IsEmpty()) Out.Add(All[2]);   // (nothing built yet: the yard, as before)
+	return Out;
+}
+
+FString UDISession::ChosenMap() const
+{
+	const TArray<FMapChoice> All = Maps();
+	for (const FMapChoice& M : All)
+		if (M.Path == MapChoice) return M.Path;
+	return All[0].Path;   // the estate when it's built
+}
+
+void UDISession::ChooseMap(const FString& Path)
+{
+	MapChoice = Path;
+	if (GConfig && !FDISettings::IsMenuTest())
+	{
+		GConfig->SetString(ConfigSection, TEXT("Map"), *MapChoice, GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
 }
 
 void UDISession::Travel(const FString& Url)
@@ -140,14 +179,16 @@ void UDISession::PlaySolo()
 	// The title is already drawn over the play map: rather than load it again, swap the title's
 	// camera for a character.
 	UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+	const FString Map = StartMap.IsEmpty() ? ChosenMap() : StartMap;
 	if (World && World->GetNetMode() == NM_Standalone &&
-		UWorld::RemovePIEPrefix(World->GetMapName()) == FPackageName::GetShortName(PlayMap))
+		UWorld::RemovePIEPrefix(World->GetMapName()) == FPackageName::GetShortName(Map))
 	{
 		AGameModeBase* Mode = World->GetAuthGameMode();
 		APlayerController* PC = World->GetFirstPlayerController();
 		if (Mode && PC)
 		{
 			Mode->OptionsString += FString(TEXT("?")) + PlayOption;   // the game mode stops choosing the title
+			PC->StartSpot = nullptr;   // (the title camera's, high over the yard: a player starts on the ground)
 			if (APawn* Old = PC->GetPawn())
 			{
 				PC->UnPossess();
@@ -157,7 +198,7 @@ void UDISession::PlaySolo()
 			return;
 		}
 	}
-	Travel(FString(PlayMap) + TEXT("?") + PlayOption + NameOption());
+	Travel(Map + TEXT("?") + PlayOption + NameOption());
 }
 
 void UDISession::Host()
@@ -165,7 +206,7 @@ void UDISession::Host()
 	Status.Reset();
 	LeaveSession();
 	// The game mode advertises the game once the map is up and listening (AdvertiseHostedGame).
-	const FString Url = FString(PlayMap) + TEXT("?listen?") + PlayOption + NameOption();
+	const FString Url = (StartMap.IsEmpty() ? ChosenMap() : StartMap) + TEXT("?listen?") + PlayOption + NameOption();
 	if (!HasEos())
 	{
 		Travel(Url);

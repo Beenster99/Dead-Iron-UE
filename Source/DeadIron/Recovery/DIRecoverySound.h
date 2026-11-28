@@ -39,10 +39,10 @@ public:
 	static TArray<FThump> ThumpsFor(uint8 Kind, float Strength);
 
 	// The winch (game thread): what it should sound like now.
-	void SetWinch(float Hz, float Level)
+	void SetWinch(float Hz, float InLevel)
 	{
 		WantHz.store(Hz);
-		WantLevel.store(Level);
+		WantLevel.store(InLevel);
 	}
 
 	// Heard out of doors: fades over 40 m (one shared setting).

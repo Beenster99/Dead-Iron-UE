@@ -299,6 +299,8 @@ void ADISky::Find()
 		}
 	// (the guard puts our own cloud on before the first frame; a cloud made just now is looked at here)
 	DICloudGuard::Check(W);
+	bEngineCloud = FParse::Param(FCommandLine::Get(), TEXT("DIEngineCloud"));
+	if (!OurCloudMat) OurCloudMat = DICloudGuard::OurCloud();
 
 	if (!WeatherMpc) WeatherMpc = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Weather/MPC_Weather.MPC_Weather"));
 	// (without MPC_Sky, the assets not built yet, the clouds stay the engine's own)
@@ -627,9 +629,13 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		SetSkyMpc(TEXT("Halo"), (float)S.Halo);
 		SetSkyMpc(TEXT("ShaftLight"), (float)Looks.ShaftLight);
 		// The night sky (the star dome's).
-		SetSkyMpc(TEXT("Stars"), (float)(S.Stars * Looks.StarGain));
-		SetSkyMpc(TEXT("MilkyWay"), (float)(S.MilkyWay * Looks.MilkyWayGain));
-		SetSkyMpc(TEXT("MoonDisc"), (float)(S.MoonDisc * SunLux));
+		// (the drawn clouds hide the stars themselves; under a deck all but closed they are put out too, as
+		// the far dome isn't always fogged by the cloud: the estate's 1 AM storm showed stars through it)
+		const float Seen = (float)(1.0 - FMath::SmoothStep(0.6, 0.95, FMath::Max(S.CoverShown, Mi.CoverShown)));
+		StarsSeen = Seen;
+		SetSkyMpc(TEXT("Stars"), (float)(S.Stars * Looks.StarGain) * Seen);
+		SetSkyMpc(TEXT("MilkyWay"), (float)(S.MilkyWay * Looks.MilkyWayGain) * Seen);
+		SetSkyMpc(TEXT("MoonDisc"), (float)(S.MoonDisc * SunLux) * Seen);
 		SetSkyMpc(TEXT("EarthShine"), (float)Looks.EarthShine);
 		SetSkyMpc(TEXT("SkyGlow"), (float)S.Glow);
 		// The storm's anvil; the rare skies.
@@ -649,6 +655,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 void ADISky::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	KeepCloudMaterial();
 	TickCloudsCheck();
 	TickRing();
 	TickDrift(DeltaSeconds);
@@ -662,6 +669,34 @@ void ADISky::Tick(float DeltaSeconds)
 	TickMeteors();
 }
 
+bool ADISky::KeepCloudMaterial()
+{
+	// Every frame (one property read): the cloud still there but no longer wearing our material. Seen on
+	// the PC in every co-op test map ("it wore None", host and guest alike): ours put back on it at once,
+	// the weather map's instance if it has one, before a frame is drawn without clouds. Our material is
+	// held here too, so nothing can let it go.
+	UWorld* W = GetWorld();
+	UVolumetricCloudComponent* Cloud = CloudPtr.Get();
+	if (!W || !Cloud || !SkyMpc || bEngineCloud) return false;
+	UMaterialInterface* Wears = Cast<UMaterialInterface>(ReadObjectProperty(Cloud, TEXT("Material")));
+	if (Wears && (Wears == CloudMid || Wears == OurCloudMat)) return false;
+	const UMaterial* Base = Wears ? Wears->GetMaterial() : nullptr;
+	if (Base && Base->GetName().Contains(TEXT("M_DICloud"))) return false;
+	if (!OurCloudMat) OurCloudMat = DICloudGuard::OurCloud();
+	UMaterialInterface* Own = CloudMid ? static_cast<UMaterialInterface*>(CloudMid.Get()) : OurCloudMat.Get();
+	FObjectPropertyBase* Prop = CastField<FObjectPropertyBase>(Cloud->GetClass()->FindPropertyByName(FName(TEXT("Material"))));
+	if (!Own || !Prop || !DICloudGuard::WhyNot(Own, W).IsEmpty()) return false;
+	++CloudLostCount;
+	if (CloudLostCount <= 3 || CloudLostCount % 100 == 0)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] sky: the cloud lost its material (it wore %s, cloud %s, %d times so far): %s put back"),
+			*GetNameSafe(Wears), *GetNameSafe(Cloud->GetOwner()), CloudLostCount, *GetNameSafe(Own));
+	}
+	Prop->SetObjectPropertyValue_InContainer(Cloud, Own);
+	Cloud->MarkRenderStateDirty();
+	return true;
+}
+
 void ADISky::TickCloudsCheck()
 {
 	// Once a second: whether our clouds are still drawn, and why not, logged when that changes.
@@ -671,6 +706,7 @@ void ADISky::TickCloudsCheck()
 	if (NowSec - CloudsCheckedAt < 1.0) return;
 	CloudsCheckedAt = NowSec;
 	FString Why = CloudsWhyNot();
+	if (KeepCloudMaterial()) Why = CloudsWhyNot();
 	if (!Why.IsEmpty() && (!CloudPtr.IsValid() || !SkyMpc))
 	{
 		CloudPtr.Reset();
@@ -802,7 +838,7 @@ void ADISky::TickWeatherMap()
 {
 	UWorld* W = GetWorld();
 	if (!W || !SkyMpc || !bApplied) return;
-	FVector Cam;
+	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	const TorqueSky::MapGrids G = Grids();
 	const bool bWant = CloudsDrawn() && G.Any() && Looks.MapGain > 0.0 && CameraGeo(Cam, Lat, Lon);
@@ -828,7 +864,8 @@ void ADISky::TickWeatherMap()
 		}
 		if (bHasMap)
 		{
-			CloudMid = UMaterialInstanceDynamic::Create(Mat, this);
+			// (its outer is the cloud itself: it lives as long as the cloud wears it, whatever becomes of this sky)
+			CloudMid = UMaterialInstanceDynamic::Create(Mat, Cloud);
 			const int32 Px = FMath::Clamp((int32)Looks.MapPx, 8, 256);
 			MapTex = UTexture2D::CreateTransient(Px, Px, PF_B8G8R8A8);
 			if (CloudMid && MapTex)
@@ -927,7 +964,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || Shafts.Num() == 0 || !bApplied) return;
-	FVector Cam;
+	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
 	const double Now = W->GetTimeSeconds();
@@ -1030,7 +1067,7 @@ void ADISky::TickStarDome()
 	UStaticMeshComponent* Dome = StarDome.Get();
 	if (!W || !Dome || !SkyMpc || !bApplied) return;
 	// Shown at night, and by day while the moon is up (its disc in the blue).
-	const bool bShow = bSkyClock && (Last.Stars > 0.001 || Last.Glow > 0.001 || (Last.MoonDisc > 0.0 && MoonNow.Elevation > -1.0)
+	const bool bShow = bSkyClock && StarsSeen > 0.001f && (Last.Stars > 0.001 || Last.Glow > 0.001 || (Last.MoonDisc > 0.0 && MoonNow.Elevation > -1.0)
 		|| Last.Aurora > 0.001 || Last.Noctilucent > 0.001);
 	if (Dome->IsVisible() != bShow) Dome->SetVisibility(bShow);
 	if (!bShow) return;
@@ -1198,7 +1235,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || !bApplied) return;
-	FVector Cam;
+	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
 	const double Clock = StormClock();

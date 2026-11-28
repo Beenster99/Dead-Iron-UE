@@ -76,20 +76,20 @@ public:
 	}
 	bool Above(double X, double Z, double Floor, double& OutTop, double& OutGap, int& Which) const override
 	{
-		double G = Floor;
+		double Best = Floor;
 		bool Found = false;
 		for (const Line& p : Lines)
 		{
 			double T, Gp;
-			if (Top(p, X, Z, T, Gp) && T > G)
+			if (Top(p, X, Z, T, Gp) && T > Best)
 			{
-				G = T;
+				Best = T;
 				OutGap = Gp;
 				Which = p.Piece;
 				Found = true;
 			}
 		}
-		if (Found) OutTop = G;
+		if (Found) OutTop = Best;
 		return Found;
 	}
 	void Bear(int Which, double Load, double Gap) override
