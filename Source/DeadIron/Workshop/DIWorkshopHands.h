@@ -51,6 +51,12 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	EDIWorkTool Tool() const { return InHand; }
+	// For the rooms (Rooms/DIRoomsSubsystem): the jet going (0 nothing, 1 spraying, 2 blasting) and its
+	// colour, everyone's; the job on the owner's machine and where they're looking (false elsewhere).
+	uint8 FiringNow() const { return Firing; }
+	FColor JetColourNow() const { return JetColour; }
+	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
+	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
 	ADIEngineCrane* Pushing() const { return Crane; }
 
@@ -83,6 +89,9 @@ private:
 	uint8 Firing = 0;
 	UFUNCTION()
 	void OnRep_Firing();
+	// The jet's colour (the paint's, primer grey, the grit's), so everyone draws it right.
+	UPROPERTY(Replicated)
+	FColor JetColour = FColor(200, 180, 140);
 
 	// ---- the owner's machine ----
 	struct FAim
@@ -207,6 +216,14 @@ private:
 		const TArray<uint16>& Idx, const TArray<uint8>& Amt);
 	UFUNCTION(Server, Reliable)
 	void ServerSetFiring(uint8 F);
+	UFUNCTION(Server, Reliable)
+	void ServerSetJetColour(FColor C);
+	// The blast and paint rooms' hooks (Rooms/DIRoomsSubsystem): hang what you carry, turn a hung part.
+	UFUNCTION(Server, Reliable)
+	void ServerHang(int32 Room, int32 Hook);
+	UFUNCTION(Server, Reliable)
+	void ServerTurnHung(ADILoosePart* L, int32 By);
+	bool UseHooks(bool bUse);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
