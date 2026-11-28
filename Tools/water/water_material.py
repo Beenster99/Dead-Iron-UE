@@ -98,8 +98,16 @@ return float4(nn.x, nn.y, foam, 0.0);
 NORMAL_Z = "return float3(N.x, N.y, sqrt(saturate(1.0 - N.x * N.x - N.y * N.y)));"
 
 # The surface's lift, cm: the spate on the burns, and the ripples' height on the fords' dense stretches.
+# The spate is per class of water (Add wetness, washing and floods, Docs/Wet.md): MPC_Ground Spate =
+# (the burns' rise m, the river's rise m, the burns' flood 0..1, the river's 0..1). Each vertex names its
+# class in TEXCOORD_2.y: 0 sea (never rises), 1 a burn, 2 the river, 3 a loch (the mean of the two, as
+# FEstateWater raises them). Without MPC_Ground Spate (HasSpate 0) the burns and river take the weather's
+# one FloodRise.
 LIFT = """
-float z = FloodRise * 100.0 * Burn;
+float cls = UV2.y;
+float2 rise = HasSpate > 0.5 ? Spate.xy : float2(FloodRise, FloodRise);
+float r = cls < 0.5 ? 0.0 : (cls < 1.5 ? rise.x : (cls < 2.5 ? rise.y : 0.5 * (rise.x + rise.y)));
+float z = r * 100.0;
 float2 ru = (WP.xy - RO.xy) / max(RO.z, 1.0);
 if (RO.w > 0.5 && UV2.x > 0.0 && all(ru > 0.0) && all(ru < 1.0))
 {
@@ -109,6 +117,23 @@ if (RO.w > 0.5 && UV2.x > 0.0 && all(ru > 0.0) && all(ru < 1.0))
 }
 return float3(0.0, 0.0, z);
 """
+
+
+GROUND_MPC = "/Game/Ground/MPC_Ground"
+
+
+def ground_spate(g, est):
+    """(node, found): MPC_Ground's Spate vector, or a zero constant if the ground's collection has none yet."""
+    try:
+        if est.eal.does_asset_exist(GROUND_MPC):
+            mpc = unreal.load_asset(GROUND_MPC)
+            names = [str(v.get_editor_property("parameter_name")) for v in mpc.get_editor_property("vector_parameters")]
+            if "Spate" in names:
+                return g.collection(mpc, "Spate"), True
+    except Exception as e:  # noqa: BLE001
+        est.warn("MPC_Ground Spate not read: %s" % e)
+    est.warn("no MPC_Ground Spate: the water's spate lift follows MPC_Weather FloodRise")
+    return g.const((0.0, 0.0, 0.0)), False
 
 
 def build(est, mpc, mpc_names):
@@ -181,8 +206,10 @@ def build(est, mpc, mpc_names):
         est.warn("single layer water output not set: %s" % e2)
 
     lcode = LIFT if tex is not None else LIFT.replace("Texture2DSampleLevel(Tex, TexSampler, ru, 0).x", "0.0")
-    lift = g.custom(lcode, ["WP", "UV1", "UV2", "FloodRise", "Burn", "RO"] + (["Tex"] if tex is not None else []), F3, "Lift")
-    for name, node in (("WP", wp), ("UV1", uv1), ("UV2", uv2), ("FloodRise", mpc_or("FloodRise", 0.0)), ("Burn", burn), ("RO", ro)):
+    spate, has_spate = ground_spate(g, est)
+    lift = g.custom(lcode, ["WP", "UV1", "UV2", "FloodRise", "Spate", "HasSpate", "RO"] + (["Tex"] if tex is not None else []), F3, "Lift")
+    for name, node in (("WP", wp), ("UV1", uv1), ("UV2", uv2), ("FloodRise", mpc_or("FloodRise", 0.0)), ("Spate", spate),
+                       ("HasSpate", g.const(1.0 if has_spate else 0.0)), ("RO", ro)):
         g.link(node, lift, name)
     if tex is not None:
         g.link(tex, lift, "Tex")
@@ -196,5 +223,6 @@ def build(est, mpc, mpc_names):
         mel.set_material_instance_scalar_parameter_value(mi, "Burn", b)
         eal.save_loaded_asset(mi)
         insts[name] = mi
-    est.log("water: M_EstateWater with the ripples%s, flow, foam and rain rings" % ("" if tex is not None else " (NOT: no default texture)"))
+    est.log("water: M_EstateWater with the ripples%s, flow, foam and rain rings, spate from %s" % (
+        "" if tex is not None else " (NOT: no default texture)", "MPC_Ground Spate" if has_spate else "MPC_Weather FloodRise"))
     return insts

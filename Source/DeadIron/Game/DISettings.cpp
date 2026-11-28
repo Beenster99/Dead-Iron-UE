@@ -376,7 +376,7 @@ void FDISettings::KeepSoundVolumes(UWorld* InWorld)
 			Path.StartsWith(TEXT("/Game/Fix/Sounds/low")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/mid")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/high")) ||
 			Path.StartsWith(TEXT("/Game/Fix/Sounds/load")) || Path.StartsWith(TEXT("/Game/Fix/Sounds/starter")) || Path.Contains(TEXT("DIEngineAudio")))
 			return (int32)SoundEngine;
-		if (Path.StartsWith(TEXT("/Game/Weather/")) || Path.Contains(TEXT("DISky")) || Path.Contains(TEXT("DIWeather")))
+		if (Path.StartsWith(TEXT("/Game/Weather/")) || Path.Contains(TEXT("DISky")) || Path.Contains(TEXT("DIWeather")) || Path.Contains(TEXT("DIWaterAmbience")))
 			return (int32)SoundWorld;
 		return (int32)SoundEffects;
 	};
