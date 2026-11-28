@@ -31,6 +31,15 @@ public:
 	virtual void EndTick(double TickDt) = 0;
 };
 
+// Another area's pulls on a truck from outside (the shed's overhead hoist: Source/DeadIron/Hoist), added
+// to her OutsideForce list before each of her small steps, after Recovery's hook has set its own.
+class IDITruckPulls
+{
+public:
+	virtual ~IDITruckPulls() = default;
+	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) = 0;
+};
+
 UCLASS()
 class UDITruckSubsystem : public UTickableWorldSubsystem
 {
@@ -68,6 +77,9 @@ public:
 
 	// Host: one other area's part of the tick (null: none). It must outlive its use (clear it before it goes).
 	void SetStepHooks(IDITruckStepHooks* InHooks) { Hooks = InHooks; }
+	// Host: more pulls on the trucks (any number; each must be removed before it goes).
+	void AddPulls(IDITruckPulls* P) { PullSources.AddUnique(P); }
+	void RemovePulls(IDITruckPulls* P) { PullSources.Remove(P); }
 
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
 	void SetDig(DeadIronSim::IDig* InDig) { Dig = InDig; }
@@ -123,6 +135,7 @@ private:
 	const DeadIronSim::ITerrain* Terrain = nullptr;
 	DeadIronSim::IDig* Dig = nullptr;
 	IDITruckStepHooks* Hooks = nullptr;
+	TArray<IDITruckPulls*> PullSources;
 	double Accum = 0;
 	int64 TickCount = 0;
 	std::vector<DeadIronSim::Obstacle> Others;

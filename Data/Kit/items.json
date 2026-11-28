@@ -22,6 +22,7 @@
     { "id": "plank",       "name": "Plank",              "category": "kit", "size": "large", "kg": 22, "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "shovel",      "name": "Shovel",             "category": "kit", "size": "large", "kg": 3,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "strap",       "name": "Tree strap and block","category": "kit", "size": "large", "kg": 12, "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
+    { "id": "hoistRemote", "name": "Hoist remote",       "category": "equipment", "size": "small", "kg": 0.6, "owner": "hoist", "actor": "/Script/DeadIron.DIHoistRemote" },
     { "id": "kineticRope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" }
   ]
 }

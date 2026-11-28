@@ -63,59 +63,222 @@ def shed_frame_yard():
         m.box(PURLIN, (-11.679, 5.955, z - 0.0035), (11.679, 5.963, z + 0.06))
         m.box(PURLIN, (-11.679, 5.822, z - 0.06), (11.679, 5.830, z + 0.0035))
     # The hoist's runway: a beam along x over the truck's engine, hung under two rafters by plates.
+    # (Rated for the 10 t hoist, Docs/Hoist.md: its underside 5.35 m up; end stops with rubber buffers
+    # keep the trolley on it, which Data/Shed/layout.json's DIHoistWest and DIHoistEast spots mark.)
     rz = -1.3
-    m.ibeam(FRAME, "x", -3.0, 7.0, (0, 5.61, rz), depth=0.20, width=0.10, up="y")
+    m.ibeam(FRAME, "x", -3.0, 7.0, (0, 5.71 - RUNWAY_DEPTH / 2.0, rz), depth=RUNWAY_DEPTH, width=RUNWAY_WIDTH, flange=RUNWAY_FLANGE, web=0.011, up="y")
     for x in (-3.0, 4.5):
-        m.box(FRAME, (x - 0.08, 5.703, rz - 0.083), (x + 0.08, 5.745, rz + 0.083))
+        m.box(FRAME, (x - 0.08, 5.703, rz - 0.093), (x + 0.08, 5.745, rz + 0.093))
+    under = 5.71 - RUNWAY_DEPTH
+    for x0, x1, b0, b1 in ((-2.99, -2.97, -2.97, -2.91), (6.97, 6.99, 6.91, 6.97)):
+        m.box(FRAME, (x0, under - 0.06, rz - 0.13), (x1, under - 0.001, rz + 0.13))   # end stop plate
+        for s in (-1, 1):
+            m.cylinder("rubber", (b0, under - 0.035, rz + s * 0.107), (b1, under - 0.035, rz + s * 0.107), 0.022, segs=16)
     return m
 
 
-def chain_hoist():
-    """A 2 t chain block on a push trolley, hanging from the runway's bottom flange (the model's origin,
-    y 0, is the flange's underside; the hook ends 2.3 m below). Yellow cast body, steel chain, a hand
-    chain loop down one side."""
+# --- The overhead hoist (Source/DeadIron/Hoist; Docs/Hoist.md) ----------------------------------------
+# A 10 t electric chain hoist on a motorised trolley, the person's yellow one, worked by a radio remote
+# from its wall cradle. The game draws it in four pieces that move: the trolley with the hoist's body
+# (along the runway), the hook block (up and down), and the load chain's links (one link, drawn as many),
+# and the remote. Frames: the runway along x; the trolley's origin on the beam's underside in its middle
+# (the chain's two falls leave the body at x -/+ HOIST_FALL, y -HOIST_DROP); the hook block's at its top,
+# where the falls end; its bowl HOOK_BELOW under that. Source/DeadIron/Sim/Hoist/Hoist.h has the same.
+RUNWAY_DEPTH, RUNWAY_WIDTH, RUNWAY_FLANGE = 0.36, 0.17, 0.018
+HOIST_DROP = 0.62
+HOIST_FALL = 0.06
+HOOK_BELOW = 0.47
+LINK_PITCH = 0.034
+PANEL = "paint_grey"
+BLACK = "plastic_black"
+RUBBER = "rubber"
+
+
+def bolt_ring(m, slot, centre, axis, radius, n, r=0.008, length=0.008, segs=6):
+    """Hex bolt heads round a circle on a face: axis is the face's outward unit axis ('+x', '-x'...)."""
+    k = "xyz".index(axis[1])
+    sign = 1.0 if axis[0] == "+" else -1.0
+    others = [j for j in range(3) if j != k]
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        p = list(centre)
+        p[others[0]] += radius * math.cos(a)
+        p[others[1]] += radius * math.sin(a)
+        q = list(p)
+        q[k] += sign * length
+        m.cylinder(slot, p, q, r, segs=segs)
+
+
+def hoist_trolley():
+    """The motorised trolley on the runway's bottom flange and the electric chain hoist hung under it.
+    Origin: the beam's underside, in the trolley's middle; the runway along x."""
     m = Mesh()
-    # Trolley: side plates either side of the 10 cm flange, four wheels on its top, a cross bar below.
+    fl = RUNWAY_FLANGE
+    # Trolley: two side plates outside the flange, stiffened at the top edge, joined under it by two
+    # suspension shafts; four flanged wheels on the flange's top on stub axles; a geared drive motor on
+    # the north plate, the gear cover on the south; rubber buffers at both ends.
     for s in (-1, 1):
-        m.box(HOIST, (-0.12, -0.10, s * 0.075 - 0.006), (0.12, 0.05, s * 0.075 + 0.006))
-        for x in (-0.07, 0.07):
-            m.cylinder(DARK, (x, 0.025, s * 0.055), (x, 0.025, s * 0.068), 0.028, segs=20)
-    m.box(DARK, (-0.03, -0.14, -0.069), (0.03, -0.10, 0.069))
-    # Upper hook into the trolley's bar, then the body.
-    m.torus(CHAIN, (0, -0.17, 0), (0, 1, 0), (1, 0, 0), 0.03, 0.009, segs=14, tube=8)
-    top = -0.21
-    m.box(HOIST, (-0.11, top - 0.30, -0.075), (0.11, top - 0.02, 0.075))     # the gear casing
-    m.cylinder(HOIST, (0, top - 0.16, -0.10), (0, top - 0.16, 0.10), 0.135, segs=32)  # the drum casing
-    m.cylinder(DARK, (0, top - 0.16, 0.10), (0, top - 0.16, 0.13), 0.12, segs=32)    # the hand wheel
-    # Load chain: links down to the bottom hook block, alternating planes.
-    y = top - 0.31
-    k = 0
-    while y > -1.95:
-        if k % 2 == 0:
-            m.torus(CHAIN, (0.0, y, 0.0), (0, 1, 0), (1, 0, 0), 0.012, 0.0045, stretch=0.014, segs=12, tube=6)
-        else:
-            m.torus(CHAIN, (0.0, y, 0.0), (0, 1, 0), (0, 0, 1), 0.012, 0.0045, stretch=0.014, segs=12, tube=6)
-        y -= 0.026
-        k += 1
-    # Hand chain loop: two strands down the wheel's side, to 1.6 m below the body.
-    for x in (-0.11, 0.11):
-        yy = top - 0.16
-        j = 0
-        while yy > top - 1.75:
-            ax = (0, 0, 1) if j % 2 else (1, 0, 0)
-            m.torus(CHAIN, (x, yy, 0.12), (0, 1, 0), ax, 0.008, 0.003, stretch=0.01, segs=10, tube=5)
-            yy -= 0.018
-            j += 1
-    # Bottom block and hook.
-    m.box(HOIST, (-0.05, -2.05, -0.035), (0.05, -1.95, 0.035))
-    m.cylinder(DARK, (0, -2.05, 0), (0, -2.12, 0), 0.02, segs=16)
-    for k in range(10):
-        a0 = math.pi * (0.1 + 1.3 * k / 10)
-        a1 = math.pi * (0.1 + 1.3 * (k + 1) / 10)
-        c = np.array([0.0, -2.20, 0.0])
-        p0 = c + 0.07 * np.array([math.sin(a0), math.cos(a0), 0])
-        p1 = c + 0.07 * np.array([math.sin(a1), math.cos(a1), 0])
-        m.cylinder(DARK, p0, p1, 0.016 - 0.0006 * k, segs=12, caps=(k in (0, 9)))
+        m.box(HOIST, (-0.30, -0.14, s * 0.100), (0.30, 0.165, s * 0.114) if s > 0 else (0.30, 0.165, -0.100))
+        lo, hi = sorted((s * 0.114, s * 0.126))
+        m.box(HOIST, (-0.29, 0.152, lo), (0.29, 0.172, hi))                      # top stiffener
+        m.box(HOIST, (-0.29, -0.152, lo), (0.29, -0.138, hi))                    # bottom stiffener
+        for x in (-0.20, 0.20):
+            c = (x, fl + 0.065, 0.0)
+            z0, z1 = sorted((s * 0.022, s * 0.072))
+            m.cylinder(DARK, (x, c[1], z0), (x, c[1], z1), 0.065, segs=28)                     # tread
+            f0, f1 = sorted((s * 0.013, s * 0.021))
+            m.cylinder(DARK, (x, c[1], f0), (x, c[1], f1), 0.077, segs=28)                     # flange
+            a0, a1 = sorted((s * 0.072, s * 0.131))
+            m.cylinder("steel", (x, c[1], a0), (x, c[1], a1), 0.022, segs=16)                  # stub axle
+            n0, n1 = sorted((s * 0.127, s * 0.141))
+            m.cylinder("steel", (x, c[1], n0), (x, c[1], n1), 0.032, segs=6)                   # axle nut
+        for x in (-0.31, 0.31):
+            e0, e1 = sorted((x, x + (0.035 if x > 0 else -0.035)))
+            m.cylinder(RUBBER, (e0, 0.0, s * 0.107), (e1, 0.0, s * 0.107), 0.022, segs=16)    # buffer
+        # Bolts through the plates for the shafts.
+        for x in (-0.15, 0.15):
+            n0, n1 = sorted((s * 0.127, s * 0.140))
+            m.cylinder("steel", (x, -0.105, n0), (x, -0.105, n1), 0.03, segs=6)
+    for x in (-0.15, 0.15):
+        m.cylinder("steel", (x, -0.105, -0.127), (x, -0.105, 0.127), 0.024, segs=16)          # suspension shafts
+    # The travel drive: motor on the north plate (+z), its fins, its brake cap and terminal box.
+    m.cylinder(HOIST, (0.0, 0.03, 0.126), (0.0, 0.03, 0.31), 0.072, segs=28)
+    for k in range(9):
+        z = 0.145 + k * 0.018
+        m.cylinder(HOIST, (0.0, 0.03, z), (0.0, 0.03, z + 0.005), 0.082, segs=28, caps=True)
+    m.cylinder(DARK, (0.0, 0.03, 0.31), (0.0, 0.03, 0.335), 0.06, segs=24)
+    m.box(HOIST, (-0.045, 0.104, 0.16), (0.045, 0.142, 0.25))                              # terminal box
+    m.cylinder(BLACK, (0.0, 0.142, 0.205), (0.0, 0.16, 0.205), 0.012, segs=12)            # cable gland
+    m.box(HOIST, (-0.11, -0.09, -0.158), (0.11, 0.12, -0.1285))                            # gear cover, south
+    bolt_ring(m, "steel", (0.0, 0.015, -0.158), "-z", 0.09, 6, r=0.007, length=0.007)
+
+    # The hoist's body, hung from the shafts by two lugs: the chain housing in the middle, the lifting
+    # motor east (+x) with its cooling fins and brake cover, the gearbox west, the contactor panel and the
+    # radio receiver on the south face, the rating plate on the north, the chain guide underneath.
+    for x in (-0.15, 0.15):
+        m.box(HOIST, (x - 0.035, -0.18, -0.02), (x + 0.035, -0.08, 0.02))                   # lugs
+    top, bot = -0.17, -HOIST_DROP + 0.04
+    m.box(HOIST, (-0.14, bot, -0.135), (0.14, top, 0.135))                                  # chain housing
+    for x in (-0.141, 0.139):
+        m.box(HOIST, (x, bot + 0.02, -0.142), (x + 0.002, top - 0.02, 0.142))                # cast ribs
+    mid = (bot + top) / 2.0
+    m.cylinder(HOIST, (0.14, mid, 0.0), (0.47, mid, 0.0), 0.15, segs=36)                    # lifting motor
+    for k in range(13):
+        x = 0.165 + k * 0.022
+        m.cylinder(HOIST, (x, mid, 0.0), (x + 0.007, mid, 0.0), 0.165, segs=36)              # fins
+    m.cylinder(HOIST, (0.47, mid, 0.0), (0.53, mid, 0.0), 0.125, segs=36)                  # brake cover
+    m.cylinder(DARK, (0.53, mid, 0.0), (0.545, mid, 0.0), 0.06, segs=24)                   # fan cowl boss
+    bolt_ring(m, "steel", (0.53, mid, 0.0), "+x", 0.095, 8)
+    m.cylinder(HOIST, (-0.14, mid, 0.0), (-0.36, mid, 0.0), 0.16, segs=36)                 # gearbox
+    m.cylinder(HOIST, (-0.36, mid, 0.0), (-0.40, mid, 0.0), 0.145, segs=36)                # its end cover
+    bolt_ring(m, "steel", (-0.40, mid, 0.0), "-x", 0.115, 10)
+    m.cylinder("steel", (-0.40, mid - 0.09, 0.0), (-0.41, mid - 0.09, 0.0), 0.018, segs=6)  # oil plug
+    # Contactor panel and receiver (south, -z), its door's hinge, the receiver's aerial pointing down.
+    m.box(PANEL, (-0.12, -0.53, -0.205), (0.12, -0.22, -0.136))
+    m.box(PANEL, (-0.115, -0.525, -0.211), (0.115, -0.225, -0.205))                        # door
+    m.cylinder("steel", (0.118, -0.50, -0.208), (0.118, -0.25, -0.208), 0.005, segs=8)    # hinge
+    m.box(BLACK, (-0.10, -0.30, -0.216), (-0.06, -0.26, -0.211))                            # door catch
+    m.box(BLACK, (0.02, -0.20, -0.19), (0.13, -0.175, -0.136))                              # receiver
+    m.box("lamp_lens", (0.03, -0.197, -0.192), (0.05, -0.183, -0.19))                       # its lamp
+    m.cylinder(BLACK, (0.135, -0.19, -0.172), (0.135, -0.40, -0.172), 0.007, segs=10)       # aerial, down
+    m.cylinder(BLACK, (-0.09, -0.53, -0.17), (-0.09, -0.56, -0.17), 0.012, segs=12)         # cable gland
+    # Rating plate: SWL 10 t, yellow and black.
+    m.box("label_yellow", (-0.10, -0.43, 0.135), (0.10, -0.31, 0.139))
+    m.box("ink_black", (-0.085, -0.415, 0.139), (0.085, -0.385, 0.1405))
+    m.box("ink_black", (-0.085, -0.36, 0.139), (0.02, -0.33, 0.1405))
+    # Chain guide underneath, where the two falls leave.
+    m.box(DARK, (-0.11, -HOIST_DROP, -0.06), (0.11, bot - 0.001, 0.06))
+    # The chain bag west of the guide: a black bag on a steel ring hung from two rods, the slack end in it.
+    bx = -0.27
+    for x in (bx - 0.09, bx + 0.09):
+        m.cylinder("steel", (x, bot + 0.02, 0.0), (x, -0.70, 0.0), 0.006, segs=8)
+    m.torus("steel", (bx, -0.70, 0.0), (1, 0, 0), (0, 0, 1), 0.11, 0.007, segs=28, tube=8)
+    m.cylinder("cloth_black", (bx, -0.705, 0.0), (bx, -1.02, 0.0), 0.105, segs=28)
+    m.cylinder("cloth_black", (bx, -1.02, 0.0), (bx, -1.06, 0.0), 0.085, segs=28)
+    return m
+
+
+def hoist_hook():
+    """The bottom hook block: a sheave between two yellow plates (the chain's two falls go round it), a
+    crosshead, a swivel and a forged hook with its safety catch. Origin at its top, where the falls end;
+    the hook's bowl HOOK_BELOW under it."""
+    m = Mesh()
+    for s in (-1, 1):
+        z0, z1 = sorted((s * 0.045, s * 0.06))
+        m.box(HOIST, (-0.11, -0.27, z0), (0.11, -0.005, z1))                                    # side plates
+        m.cylinder("steel", (0.0, -0.075, s * 0.06), (0.0, -0.075, s * 0.072), 0.03, segs=6)   # pin nuts
+        m.cylinder("steel", (-0.08, -0.22, s * 0.06), (-0.08, -0.22, s * 0.068), 0.012, segs=6)
+        m.cylinder("steel", (0.08, -0.22, s * 0.06), (0.08, -0.22, s * 0.068), 0.012, segs=6)
+    m.box("label_yellow", (-0.07, -0.20, 0.068), (0.07, -0.13, 0.071))                         # SWL 10 t
+    m.box("ink_black", (-0.055, -0.19, 0.071), (0.055, -0.165, 0.0725))
+    m.cylinder(DARK, (0.0, -0.075, -0.035), (0.0, -0.075, 0.035), HOIST_FALL + 0.012, segs=32)  # sheave
+    m.cylinder(DARK, (0.0, -0.075, -0.044), (0.0, -0.075, -0.035), HOIST_FALL - 0.01, segs=32)  # its hub
+    m.cylinder(DARK, (0.0, -0.075, 0.035), (0.0, -0.075, 0.044), HOIST_FALL - 0.01, segs=32)
+    m.cylinder("steel", (0.0, -0.075, -0.066), (0.0, -0.075, 0.066), 0.016, segs=16)             # pin
+    m.box(HOIST, (-0.10, -0.31, -0.066), (0.10, -0.255, 0.066))                                # crosshead
+    m.cylinder(DARK, (0.0, -0.31, 0.0), (0.0, -0.335, 0.0), 0.045, segs=24)                    # thrust bearing
+    m.cylinder("steel", (0.0, -0.335, 0.0), (0.0, -0.37, 0.0), 0.03, segs=6)                   # swivel nut
+    # The hook: a forged shank down from the swivel, the bowl round under it (its seat on the hook's axis,
+    # HOOK_BELOW under the block's top), up the far side to the tip, thinning; its sides a little flat.
+    pts = [(0.0, -0.355, 0.0), (0.0, -0.372, 0.0), (-0.006, -0.39, 0.0), (-0.016, -0.407, 0.0), (-0.024, -0.425, 0.0)]
+    rs = [0.026] * len(pts)
+    cx, cy, R = 0.03, -0.445, 0.058      # the bowl; its seat (inside, at the bottom) 0.47 under the top
+    for k in range(1, 29):
+        a = math.radians(200.0 + 220.0 * k / 28.0)
+        pts.append((cx + R * math.cos(a), cy + R * math.sin(a), 0.0))
+        rs.append(0.026 - 0.0135 * (k / 28.0) ** 1.3)
+    m.sweep(DARK, pts, rs, segs=18, squash=0.8)
+    tip = pts[-1]
+    # The safety catch: a spring latch from the shank across the throat to the tip.
+    m.box("steel", (0.022, -0.392, -0.012), (0.034, -0.376, 0.012))
+    m.cylinder("steel", (0.028, -0.384, 0.0), (tip[0] - 0.006, tip[1] - 0.004, 0.0), 0.0035, segs=8)
+    return m
+
+
+def hoist_link():
+    """One link of the load chain (13 mm, grade 80): its pitch LINK_PITCH, long along y, origin at its middle."""
+    m = Mesh()
+    m.torus("steel_dark", (0, 0, 0), (0, 1, 0), (1, 0, 0), 0.0115, 0.0055, stretch=LINK_PITCH + 0.011 - 0.023, segs=14, tube=8)
+    return m
+
+
+def hoist_remote():
+    """The hoist's radio remote: a yellow pendant with rubber ends, a red stop button on top, four arrow
+    buttons (hook up and down, trolley east and west), a green start and a key, an aerial stub and a
+    lanyard ring. Origin in the middle of its grip; long along y, the buttons facing +z."""
+    m = Mesh()
+    m.box("plastic_yellow", (-0.038, -0.11, -0.028), (0.038, 0.095, 0.028))
+    m.box(RUBBER, (-0.042, 0.095, -0.032), (0.042, 0.125, 0.032))
+    m.box(RUBBER, (-0.042, -0.14, -0.032), (0.042, -0.11, 0.032))
+    m.cylinder("plastic_yellow", (0.0, 0.125, 0.0), (0.0, 0.135, 0.0), 0.024, segs=24)         # stop collar
+    m.cylinder("plastic_red", (0.0, 0.135, 0.0), (0.0, 0.16, 0.0), 0.019, segs=24)             # stop button
+    m.cylinder(BLACK, (0.028, 0.125, -0.012), (0.028, 0.17, -0.012), 0.006, segs=10)           # aerial stub
+    m.box("label_white", (-0.032, -0.07, 0.028), (0.032, 0.085, 0.0288))                       # face label
+    for (x, y) in ((0.0, 0.058), (0.0, -0.002), (-0.021, 0.028), (0.021, 0.028)):
+        m.cylinder(BLACK, (x, y, 0.0288), (x, y, 0.037), 0.0085, segs=16)                      # arrows
+    m.cylinder("display_green", (-0.016, -0.045, 0.0288), (-0.016, -0.045, 0.035), 0.008, segs=16)  # start
+    m.cylinder("steel", (0.017, -0.045, 0.0288), (0.017, -0.045, 0.034), 0.008, segs=16)            # key
+    m.box(BLACK, (0.0155, -0.0505, 0.034), (0.0185, -0.0395, 0.039))
+    m.torus("steel", (0.0, -0.152, 0.0), (0, 1, 0), (0, 0, 1), 0.012, 0.0025, segs=16, tube=6)  # lanyard ring
+    return m
+
+
+def hoist_cradle():
+    """The remote's cradle on the wall: a grey back plate screwed on, a cup the remote stands in, and a
+    yellow HOIST sign above. Hung on a wall: origin at the middle of its bottom edge, its back on the wall
+    (z 0), its front +z. The remote stands in it with its middle at (0, 0.201, 0.042), upright, facing out."""
+    m = Mesh()
+    m.box(PANEL, (-0.08, 0.0, 0.0), (0.08, 0.49, 0.008))
+    for x in (-0.06, 0.06):
+        for y in (0.02, 0.38):
+            m.cylinder("steel", (x, y, 0.008), (x, y, 0.012), 0.007, segs=6)
+    m.box(PANEL, (-0.052, 0.035, 0.009), (0.052, 0.05, 0.082))                                  # cup bottom
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 0.046, s * 0.052))
+        m.box(PANEL, (x0, 0.05, 0.009), (x1, 0.17, 0.082))                                       # cup sides
+    m.box(PANEL, (-0.046, 0.05, 0.076), (0.046, 0.11, 0.082))                                    # front lip
+    m.box("label_yellow", (-0.075, 0.41, 0.008), (0.075, 0.475, 0.012))                          # HOIST sign
+    m.box("ink_black", (-0.06, 0.425, 0.012), (0.06, 0.46, 0.0128))
     return m
 
 
@@ -180,7 +343,11 @@ def light_switch():
 
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
-    "chain_hoist": chain_hoist,
+    "hoist_trolley": hoist_trolley,
+    "hoist_hook": hoist_hook,
+    "hoist_link": hoist_link,
+    "hoist_remote": hoist_remote,
+    "hoist_cradle": hoist_cradle,
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
     "light_switch": light_switch,

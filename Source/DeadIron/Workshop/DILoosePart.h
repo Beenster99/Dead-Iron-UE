@@ -1,6 +1,6 @@
 // A part off a truck, a thing of its own in the world (Dead Iron's LoosePart): carried in someone's hands,
 // lying where it was put down (Unreal's physics: it falls, tips and rests as its mesh and mass say),
-// or hung on the engine crane's hook. It keeps which kind and place it came from (it goes back on only
+// or hung on a hook (the engine crane's, or the shed's overhead hoist's). It keeps which kind and place it came from (it goes back on only
 // there, Sim/Workshop's rules) and its own paint and rust, so it can be blasted, primed and painted off
 // the truck and goes back on as it was left.
 //
@@ -14,7 +14,7 @@
 #include "DILoosePart.generated.h"
 
 class APawn;
-class ADIEngineCrane;
+class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -31,12 +31,13 @@ public:
 
 	// Host: set up as Part of Kind, drawn with Mesh, weighing Mass kg, with its finish.
 	void HostInit(FName InKind, FName InPart, UStaticMesh* InMesh, float InMass, const FDIPartFinish& InFinish);
-	// Host: into someone's hands, put down, onto a crane's hook (its lifting eye at the hook).
+	// Host: into someone's hands, put down, onto a hook (its lifting eye at HookPoint): By is what the hook
+	// is on (the engine crane, the overhead hoist).
 	void HostHold(APawn* Who);
 	void HostDrop();
 	// Host: put down with its bottom's middle at Where (its rotation the way it faces).
 	void HostPutDown(const FTransform& Where);
-	void HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal);
+	void HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal);
 	// Host: hung on a hook in the blast or paint room (Rooms/DIRoomsSubsystem: Room, its Hook, turned
 	// Turn eighths of a turn), standing still at Where. Picked up again with HostHold.
 	void HostHang(int32 Room, int32 OnHook, uint8 Turn, const FTransform& Where);
@@ -59,7 +60,7 @@ public:
 	FName Part() const { return PartId; }
 	float Mass() const { return PartMass; }
 	APawn* Holder() const { return HeldBy; }
-	ADIEngineCrane* Hook() const { return OnHook; }
+	AActor* Hook() const { return OnHook; }
 	// On a truck's or trailer's load floor (Cargo/DICargoComponent), or null.
 	AActor* StowedOn() const { return OnLoad; }
 	// On a room's hook: which room and hook (-1: not hung), and how far it's been turned (eighths).
@@ -99,7 +100,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<APawn> HeldBy;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
-	TObjectPtr<ADIEngineCrane> OnHook;
+	TObjectPtr<AActor> OnHook;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<AActor> OnLoad;
 

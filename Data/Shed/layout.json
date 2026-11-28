@@ -28,7 +28,8 @@
       ],
       "items": [
         {"label": "frame", "prop": "shed_frame_yard", "at": [0, 1300], "origin": true, "zo": 5, "overlap_ok": true, "clear_ok": true, "collide": "complex"},
-        {"label": "hoist", "prop": "chain_hoist", "at": [520, 1170], "origin": true, "zo": 556, "overlap_ok": true, "collide": "none"},
+        {"label": "hoist runway west", "marker": "DIHoistWest", "at": [-256.5, 1170], "zo": 540, "overlap_ok": true, "clear_ok": true},
+        {"label": "hoist runway east", "marker": "DIHoistEast", "at": [656.5, 1170], "zo": 540, "overlap_ok": true, "clear_ok": true},
         {"label": "lamp 1", "prop": "hanging_industrial_lamp", "at": [-730, 1000], "origin": true, "zo": 585.5, "overlap_ok": true, "collide": "none"},
         {"label": "lamp 2", "prop": "hanging_industrial_lamp", "at": [-730, 1600], "origin": true, "zo": 585.5, "overlap_ok": true, "collide": "none"},
         {"label": "lamp 3", "prop": "hanging_industrial_lamp", "at": [250, 1000], "origin": true, "zo": 585.5, "overlap_ok": true, "collide": "none"},
@@ -106,6 +107,7 @@
         {"label": "sledgehammer", "prop": "sledgehammer_01", "at": [-1158, 1215], "yaw": -90, "z": 5.2},
         {"label": "crowbar", "prop": "crowbar_01", "at": [-1160, 1355], "yaw": -90, "z": 5.2},
         {"label": "spade", "prop": "rusted_spade_01", "at": [-1160, 1170], "yaw": -90, "z": 5.2},
+        {"label": "hoist remote cradle", "prop": "hoist_cradle", "at": [1165, 1240], "yaw": 90, "z": 115, "collide": "none", "tags": ["DIHoistCradle"]},
         {"label": "noticeboard", "prop": "noticeboard", "at": [1167.5, 1360], "yaw": 90, "zc": 205, "collide": "box", "tags": ["DINoticeboard"]},
         {"label": "light switch", "prop": "light_switch", "at": [-1166.5, 790], "yaw": -90, "z": 125, "collide": "box", "tags": ["DILightSwitch"]},
         {"label": "supplies", "marker": "DIShedSupplies", "at": [-200, 1475], "yaw": 0, "size": [60, 450]}

@@ -99,6 +99,13 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { Fail "no sound in the package ($(($Sound | Select-Object -Last 1)))" }
 }
 if (-not $NoLaunch) {
+    # The shed's overhead hoist works from its remote: the remote taken, the Ranger's back lifted by her
+    # bumper and let down, the remote hung back (Tools/hoist_test.ps1, Hoist/DIHoistTest.h).
+    $Hoist = & (Join-Path $Repo "Tools\hoist_test.ps1") -Game $Exe -Maps @("Estate")
+    $Hoist | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Fail "the overhead hoist doesn't work in the package ($(($Hoist | Select-Object -Last 1)))" }
+}
+if (-not $NoLaunch) {
     # The controller plays the game (Tools/pad_test.ps1, Pad/DIPadTest.h): the title, walking, the menus,
     # a truck's pedals and buttons, and a plugged-in DualSense or DualShock 4 read. 0.2.0 shipped with a
     # DualSense doing nothing.

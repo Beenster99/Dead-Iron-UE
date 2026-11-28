@@ -424,7 +424,7 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 	if (ADILoosePart* L = Aim.Loose.Get())
 	{
 		if (L->Hook())
-			Prompt = FString::Printf(TEXT("The %s, on the crane's hook"), *L->Label());
+			Prompt = FString::Printf(TEXT("The %s, on the hook"), *L->Label());
 		else if (L->IsHung())
 		{
 			Prompt = FString::Printf(TEXT("Left mouse: take the %s off its hook   Mouse wheel: turn it"), *L->Label());
@@ -1197,7 +1197,7 @@ void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName 
 			ClientSay(Why);
 			return;
 		}
-		Out->HostHook(C, DIPartShapes::ToMesh(T->Kind(), P->Eye));
+		Out->HostHook(C, C->HookPoint(), DIPartShapes::ToMesh(T->Kind(), P->Eye));
 		C->HostSetLoad(Out);
 		HostSound(ESound::Hook, Hook);
 		return;
@@ -1207,7 +1207,7 @@ void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName 
 		const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(L->Kind(), L->Part());
 		FVector Eye;
 		if (!P || !EyeOf(L->Kind(), L->Part(), L->GetActorTransform(), Eye) || FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach * 1.2f) return;
-		L->HostHook(C, DIPartShapes::ToMesh(L->Kind(), P->Eye));
+		L->HostHook(C, C->HookPoint(), DIPartShapes::ToMesh(L->Kind(), P->Eye));
 		C->HostSetLoad(L);
 		HostSound(ESound::Hook, Hook);
 	}
