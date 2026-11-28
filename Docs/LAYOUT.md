@@ -22,6 +22,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Tools/ue_build_*.py` | Editor Python that builds the levels (`ue_build_yard.py`: the grey-box yard) | Foundations |
 | `Tools/env/`, `Data/Env/` | Environment generators and models (from torque-shed-ue and FredDibnah): `Data/Env/FredDibnah`, `Data/Env/TorqueShed`, see `Docs/env.md` | Environment assets |
 | `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/` | Dead Iron's truck models and sounds | Vehicle models and sounds |
+| `Tools/map/`, `Data/Maps/`, `Source/DeadIron/Sim/Map/`, `SimTest/Map/` | The estate map: LiDAR ground, tracks, burns, sites, the map's level builder (Docs/Map.md) | Map |
 | `Source/DeadIron/Sim/Workshop/` | Taking trucks apart (Dead Iron's parts register rules), and blasting, priming and painting parts (Torque Shed's paint job and spray coverage), plain C++ | Teardown and paint |
 | `Source/DeadIron/Workshop/`, `Tools/ue_build_workshop.py`, `Data/Sounds/Workshop/` | The Unreal side of the workshop: teardown on each truck, loose parts, the tools, spray and blast jobs, their materials and sounds (Docs/Workshop.md) | Teardown and paint |
 | `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
