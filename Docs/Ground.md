@@ -183,10 +183,15 @@ Dead Iron's rut shading, ported. For each point of the rut picture the CPU works
   deep; turf torn deeper than 25 mm shows bare earth; on soft ground a wheel's passing shows more.
   The ground's softness comes from `IGroundSurvey::Softness` (0 by default; the map's survey gives
   its own) and is asked only where a wheel has pressed.
-- **Puddle** (A, 0..1): water standing in deep ruts on bog (softness above 0.6).
+- **Hollow** (A, m) and **holding** (G, 1 + 0..1 where drawn): the deepest press within two texels and how
+  well the ground keeps water in it. The weather fills the hollows to one flat level; the patch lifts its
+  vertices under the water to that level and the base ground shades it (`Sim/Wet/Puddle.h`, `Docs/Wet.md`,
+  the wetness thread's). `RutShade::Puddle` (Dead Iron's fixed puddles on bog) is kept for its tests but
+  no longer drawn.
 
 `MF_GroundRuts` (made by `Tools/ue_build_ground.py`) lays them over any ground's colour and roughness:
-torn turf toward earth, darker by up to 60 %, wet mud glossier, standing water dark and mirror smooth.
+torn turf toward earth, darker by up to 60 %, wet mud glossier, standing water dark and mirror smooth,
+and the wet tyre tracks (`WetTex`, `Docs/Wet.md`).
 Its picture fades out between 0.42 and 0.48 of its 128 m span from its middle (`MPC_Ground.RutWindow`).
 
 - **The base ground** (the map's terrain material) puts its own BaseColor and Roughness through
