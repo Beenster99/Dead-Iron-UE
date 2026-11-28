@@ -166,9 +166,10 @@ def collision(mesh, tool_id):
 
 
 def grip_socket(mesh, frame):
-    for s in list(mesh.get_editor_property("sockets") or []):
-        if str(s.get_editor_property("socket_name")) == "Grip":
-            mesh.remove_socket(s)
+    # UE 5.8: StaticMesh.sockets is protected; find the old one by name.
+    old = mesh.find_socket("Grip")
+    if old:
+        mesh.remove_socket(old)
     s = unreal.StaticMeshSocket(mesh)
     s.set_editor_property("socket_name", "Grip")
     s.set_editor_property("relative_location", unreal.Vector(0.0, 0.0, 0.0))

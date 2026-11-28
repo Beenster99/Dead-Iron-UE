@@ -102,8 +102,13 @@ class Wet:
             return e
 
         def vec(name, i, dy):
-            return cpd(_expr(m, unreal.MaterialExpressionVectorParameter, x - 400, y + dy, parameter_name=name,
-                             default_value=unreal.LinearColor(0, 0, 0, 0)), i)
+            p = cpd(_expr(m, unreal.MaterialExpressionVectorParameter, x - 400, y + dy, parameter_name=name,
+                          default_value=unreal.LinearColor(0, 0, 0, 0)), i)
+            # UE 5.8: a VectorParameter's default output is RGB only; append its A for a float4.
+            four = _expr(m, unreal.MaterialExpressionAppendVector, x - 250, y + dy)
+            mel.connect_material_expressions(p, "", four, "A")
+            mel.connect_material_expressions(p, "A", four, "B")
+            return four
 
         def num(name, i, dy):
             return cpd(_expr(m, unreal.MaterialExpressionScalarParameter, x - 400, y + dy, parameter_name=name,

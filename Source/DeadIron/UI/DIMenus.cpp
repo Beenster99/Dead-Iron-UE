@@ -130,7 +130,7 @@ struct FMenuTest
 		}
 		if (!Why.IsEmpty()) Fail(Step, Why);
 		else UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step);
-		Steps.RemoveAt(0);
+		if (!Steps.IsEmpty()) Steps.RemoveAt(0);   // (the quit step empties the list itself)
 		++Done;
 		Trying = 0.0;
 		Wait = 1.5;

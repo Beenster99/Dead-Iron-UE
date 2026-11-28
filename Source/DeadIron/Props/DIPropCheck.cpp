@@ -66,7 +66,8 @@ bool IsKindOf(const UObject* O, const FString& ClassName)
 // A grey-box material: the basic shapes' own, any engine material, or the Stage 0 yard's M_GreyBox.
 bool IsGreyBox(const UMaterialInterface* M)
 {
-	const UMaterial* Base = M ? M->GetBaseMaterial() : nullptr;
+	// GetBaseMaterial isn't const in UE 5.8.
+	const UMaterial* Base = M ? const_cast<UMaterialInterface*>(M)->GetBaseMaterial() : nullptr;
 	if (!Base) return true;
 	const FString P = Base->GetPathName();
 	return P.StartsWith(TEXT("/Engine/")) || P.StartsWith(TEXT("/Game/Yard/Materials/M_GreyBox"));
@@ -91,7 +92,7 @@ FString ADIPropCheck::Verdict(const UStaticMeshComponent* C)
 	for (int32 i = 0; i < N; i++)
 	{
 		const UMaterialInterface* M = C->GetMaterial(i);
-		if (!M || M->GetBaseMaterial() == Checker) return FString::Printf(TEXT("slot %d draws the checker"), i);
+		if (!M || const_cast<UMaterialInterface*>(M)->GetBaseMaterial() == Checker) return FString::Printf(TEXT("slot %d draws the checker"), i);
 		bAllGrey &= IsGreyBox(M);
 	}
 	if (Mesh->GetPathName().StartsWith(TEXT("/Engine/BasicShapes/")) && bAllGrey)
