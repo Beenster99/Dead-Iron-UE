@@ -1,0 +1,22 @@
+{
+  "_note": "Every thing a player can hold, pack or carry (Dead Iron src/sim/items.ts and CONFIG.inventory at 64766a9; Docs/Kit.md). category: tool (always to hand, in the backpack's own place), supply (used up; carried and packed), equipment (heavy, kept on a truck or the bench, never packed), part (goes on a truck), kit (recovery kit). size: small and medium go in the pack, large only in the hands. kg empty; density kg a litre of what it holds; capacity litres (or uses) when full. actor: the class that stands for it in the world (default /Script/DeadIron.DIKitItem). owner: the area whose code uses it (Docs/LAYOUT.md).",
+  "packKg": 15,
+  "hotbar": ["", "spanner", "screwdriver", "jack", "multimeter", "oilcan", "pump", "blaster", "primerGun", "sprayGun"],
+  "items": [
+    { "id": "spanner",     "name": "Spanner",            "category": "tool", "size": "small",  "kg": 0.4, "owner": "workshop" },
+    { "id": "screwdriver", "name": "Screwdriver",        "category": "tool", "size": "small",  "kg": 0.2, "owner": "workshop" },
+    { "id": "jack",        "name": "Jack",               "category": "tool", "size": "large",  "kg": 12,  "owner": "workshop" },
+    { "id": "blaster",     "name": "Sandblaster",        "category": "tool", "size": "medium", "kg": 2.5, "owner": "workshop" },
+    { "id": "primerGun",   "name": "Primer gun",         "category": "tool", "size": "small",  "kg": 0.8, "owner": "workshop" },
+    { "id": "sprayGun",    "name": "Spray gun",          "category": "tool", "size": "small",  "kg": 0.8, "owner": "workshop" },
+    { "id": "multimeter",  "name": "Multimeter",         "category": "tool", "size": "small",  "kg": 0.5, "owner": "fix" },
+    { "id": "oilcan",      "name": "Penetrating oil",    "category": "tool", "size": "small",  "kg": 0.5, "owner": "fix" },
+    { "id": "pump",        "name": "Foot pump",          "category": "tool", "size": "medium", "kg": 2.2, "owner": "fix" },
+    { "id": "torch",       "name": "Torch",              "category": "tool", "size": "small",  "kg": 0.3, "owner": "fix" },
+    { "id": "jerry",       "name": "Jerry can of diesel","category": "supply", "size": "large",  "kg": 4,   "density": 0.84, "capacity": 20, "owner": "fix" },
+    { "id": "water",       "name": "Can of water",       "category": "supply", "size": "large",  "kg": 1.5, "density": 1.0,  "capacity": 10, "owner": "fix" },
+    { "id": "engineOil",   "name": "Can of engine oil",  "category": "supply", "size": "medium", "kg": 0.5, "density": 0.9,  "capacity": 5,  "owner": "fix" },
+    { "id": "booster",     "name": "Booster pack",       "category": "equipment", "size": "large", "kg": 9,  "owner": "fix" },
+    { "id": "batteries",   "name": "Charged batteries",  "category": "part", "size": "large",  "kg": 50,  "owner": "fix" }
+  ]
+}

@@ -1,0 +1,230 @@
+#include "Fix/Service.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "Vehicle/EngineModel.h"
+
+namespace DeadIronFix
+{
+namespace ServiceDetail
+{
+double Clamp01(double X) { return std::clamp(X, 0.0, 1.0); }
+double ClampTo(double X, double Lo, double Hi) { return std::clamp(X, Lo, Hi); }
+bool HasRadiator(const TruckState& T) { return !T.IsGone("radiator"); }
+} // namespace ServiceDetail
+
+EBleed PrimerStroke(const FixSpec& S, TruckState& T, FixState& F, double Amount)
+{
+	const auto& Fs = S.Truck->FuelSystem;
+	DeadIronSim::SystemsState& s = T.Systems;
+	const double Moved = std::min(s.Tank, S.Stroke * ServiceDetail::Clamp01(Amount));
+	if (s.BleedOpen) F.BleedStrokes++;
+	if (Moved <= 0)
+	{
+		if (s.BleedOpen) F.BleedFlow = 0;
+		return EBleed::Nothing;
+	}
+	if (s.BleedOpen)
+	{
+		// Fuel from the tank pushes the air out at the screw: air, through spitting froth, to solid fuel.
+		s.Primed = std::min(1.0, s.Primed + Moved / Fs.Line);
+		s.Tank -= Moved;
+		F.BleedFlow = s.Primed;
+		if (s.Primed >= Fs.SolidAt) return EBleed::Fuel;
+		return s.Primed >= Fs.FireAt ? EBleed::Froth : EBleed::Air;
+	}
+	// Screw shut: the air has nowhere to go and the primer goes hard after a few strokes.
+	if (s.Primed < S.ShutLimit)
+	{
+		const double Gain = std::min(S.ShutLimit - s.Primed, (Moved / Fs.Line) * 0.3);
+		s.Primed += Gain;
+		s.Tank -= Gain * Fs.Line;
+	}
+	return EBleed::Hard;
+}
+
+bool SetBleed(TruckState& T, FixState& F, bool bOpen)
+{
+	if (!F.bBonnetOpen || T.Systems.BleedOpen == bOpen) return false;
+	T.Systems.BleedOpen = bOpen;
+	if (bOpen)
+	{
+		F.BleedStrokes = 0;
+		F.BleedFlow = 0;
+	}
+	return true;
+}
+
+bool OilStopLever(FixState& F)
+{
+	if (!F.bBonnetOpen) return false;
+	F.bStopOiled = true;
+	return true;
+}
+
+bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount)
+{
+	DeadIronSim::SystemsState& s = T.Systems;
+	if (!F.bBonnetOpen || !s.StopSeized) return false;
+	F.StopFree = std::min(1.0, F.StopFree + std::fabs(Amount) * (F.bStopOiled ? S.StopWorkOiled : S.StopWorkDry));
+	if (F.StopFree < 1) return false;
+	s.StopSeized = false;
+	return true;
+}
+
+double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind)
+{
+	const DeadIronSim::SystemsState& s = T.Systems;
+	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, S.Capacity - s.Tank);
+	if (Kind == "water" && F.bRadCap && ServiceDetail::HasRadiator(T)) return std::max(0.0, (1 - s.Coolant) * S.Tools.Radiator);
+	if (Kind == "engineOil" && F.bOilCap && !T.IsGone("engine")) return std::max(0.0, (1 - s.OilLevel) * S.Tools.Sump);
+	return 0;
+}
+
+double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kind, double Litres)
+{
+	const double Poured = std::clamp(Litres, 0.0, RoomFor(S, T, F, Kind));
+	if (Poured <= 0) return 0;
+	DeadIronSim::SystemsState& s = T.Systems;
+	if (Kind == "jerry") s.Tank += Poured;
+	else if (Kind == "water") s.Coolant = std::min(1.0, s.Coolant + Poured / S.Tools.Radiator);
+	else
+	{
+		// Fresh oil mixed with what is left in her: her oil is as worn as the mix.
+		const double Add = Poured / S.Tools.Sump;
+		const double Left = std::max(0.0, s.OilLevel);
+		s.OilAge = Left + Add > 0 ? (s.OilAge * Left) / (Left + Add) : 0;
+		s.OilLevel = std::min(1.0, s.OilLevel + Add);
+	}
+	return Poured;
+}
+
+bool SetBooster(TruckState& T, FixState& F, bool bOn)
+{
+	if (bOn && !F.bLocker) return false;
+	if (F.bBooster == bOn) return false;
+	F.bBooster = bOn;
+	T.Systems.Boost = bOn;
+	return true;
+}
+
+bool FitBatteries(TruckState& T, FixState& F)
+{
+	if (!F.bLocker) return false;
+	T.Systems.Health = 1;
+	T.Systems.Charge = 1;
+	if (!T.Engine.Running) T.Systems.Volts = DeadIronSim::RestVolts(*T.Spec, T.Systems);
+	return true;
+}
+
+bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds)
+{
+	if (Wheel < 0 || Wheel >= int(T.Wheels.size())) return false;
+	const std::string Slot = "wheel" + std::to_string(Wheel);
+	if (T.IsGone(Slot.c_str()) || T.FaultIn(Slot.c_str(), "noTyre") >= 0.5 || T.FaultIn(Slot.c_str(), "broken") >= 0.5) return false;
+	auto& W = T.Wheels[Wheel];
+	if (W.Pressure >= 1) return false;
+	W.Pressure = ServiceDetail::Clamp01(W.Pressure + S.Tools.PumpPerSecond * ServiceDetail::ClampTo(Seconds, 0, 0.5));
+	return true;
+}
+
+bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen)
+{
+	bool* Cap = Which == "fuelCap" ? &F.bFuelCap : Which == "radCap" ? &F.bRadCap : Which == "oilCap" ? &F.bOilCap : Which == "locker" ? &F.bLocker
+		: Which == "dipstick" ? &F.bDipstick : nullptr;
+	if (!Cap || *Cap == bOpen) return false;
+	// (Under the bonnet: the radiator's cap, the oil filler and the dipstick.)
+	if (bOpen && (Which == "radCap" || Which == "oilCap" || Which == "dipstick") && !F.bBonnetOpen) return false;
+	if (Which == "radCap" && !ServiceDetail::HasRadiator(T)) return false;
+	*Cap = bOpen;
+	// (The booster's leads come off with the lid shut on them? No: Dead Iron leaves them on; the lid shuts over the leads.)
+	return true;
+}
+
+bool StepFix(const FixSpec& S, TruckState& T, FixState& F)
+{
+	bool bPulled = false;
+	if (F.bBooster && std::fabs(T.Speed) > S.Tools.BoosterSlipSpeed)
+	{
+		F.bBooster = false;
+		bPulled = true;
+	}
+	T.Systems.Boost = F.bBooster;
+	return bPulled;
+}
+
+double MultimeterVolts(const TruckState& T)
+{
+	// (Charging, the dynamo holds her system up; otherwise what the batteries give, with any load on them now.)
+	return T.Systems.Volts;
+}
+
+Gauges GaugeReadings(const FixSpec& S, const TruckState& T, const FixState& F)
+{
+	Gauges G;
+	const auto& s = T.Systems;
+	G.Rpm = std::fabs(T.Engine.Rpm);
+	G.Oil = s.OilPressure;
+	if (!T.Master) return G;
+	G.Coolant = std::max(40.0, s.Temp);
+	G.Volts = s.Volts;
+	G.Fuel = F.FuelSender >= 0 ? F.FuelSender : s.Tank / S.Capacity;
+	G.LampOil = s.OilPressure < S.Tools.OilWarn;
+	G.LampTemp = s.Temp >= S.Tools.TempWarn;
+	G.LampCharge = !T.Engine.Running;
+	return G;
+}
+
+double DipstickMark(const TruckState& T) { return T.IsGone("engine") ? 0 : ServiceDetail::Clamp01(T.Systems.OilLevel); }
+
+double CoolantLevel(const TruckState& T) { return ServiceDetail::HasRadiator(T) ? ServiceDetail::Clamp01(T.Systems.Coolant) : 0; }
+
+Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
+{
+	const auto& K = *S.Truck;
+	const auto& e = T.Engine;
+	const double Rpm = std::fabs(e.Rpm);
+	const bool bPetrol = K.Engine.Petrol;
+	// Cranking: unburnt fuel as a white cloud if fuel is arriving, none if it isn't.
+	if (!e.Running) return {e.Injecting ? std::clamp(Rpm / 140, 0.25, 0.9) * (bPetrol ? 0.2 : 1) : 0, 0};
+	const auto& O = S.OldSmoke;
+	// A worn engine smokes grey, oil burnt past her rings: some of each.
+	const double Worn = T.FaultIn("engine", "compression") * S.WornSmoke * (0.4 + e.Fuel);
+	// An old engine, by how worn the engine in her now is.
+	const double Old = std::clamp((T.PartWear("engine") - O.Clean) / (1 - O.Clean), 0.0, 1.0);
+	const double Haze = Old * O.Haze * (0.55 + 0.45 * (1 - e.Fuel)) * (0.7 + 0.3 * ServiceDetail::Clamp01(Rpm / K.Engine.MaxRpm));
+	const double Settled = e.HasSettled ? e.Settled : e.Fuel;
+	const double Puff = Old * O.Puff * (bPetrol ? O.Petrol : 1) * ServiceDetail::Clamp01((e.Fuel - Settled) / O.Step);
+	const double Kind = bPetrol ? O.Petrol : 1;
+	// Cold, in her first seconds: unburnt fuel as white mist.
+	const double Cold = (1 - e.Warm) * 0.9 * (O.ColdSound + (1 - O.ColdSound) * Old) * Kind;
+	const double White = ServiceDetail::Clamp01(Cold + e.Rough * 0.6 + Worn + Haze);
+	const double Lug = std::clamp(1.25 - Rpm / 1400, 0.35, 1.0);
+	// Fuel beyond what the air can burn (a turbocharger still catching up) goes out unburnt.
+	double Air = 1;
+	if (K.Engine.Turbo.Gain > 0)
+	{
+		const auto& B = K.Engine.Turbo;
+		const double x = ServiceDetail::Clamp01((Rpm - B.SpoolRpm) / (B.FullRpm - B.SpoolRpm));
+		const double Steady = x * x * (3 - 2 * x);
+		Air = std::min(1.0, (1 + B.Gain * e.Turbo * e.Turbo) / (1 + B.Gain * Steady));
+	}
+	const double Unburnt = std::max(0.0, e.Fuel - Air);
+	const double From = 0.8 - O.Early * Old;
+	const double Black = std::max({ServiceDetail::Clamp01((e.Fuel - From) / 0.2) * Lug * (O.Sound + (1 - O.Sound) * Old) * Kind,
+		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff});
+	return {White, Black};
+}
+
+double CompressionAt(const FixSpec& S, const TruckState& T, int Cylinder, double Rpm)
+{
+	// A cylinder's own share of her wear, 0.5 .. 1, fixed by her id (Dead Iron wearShare, FNV-1a).
+	uint32_t h = 2166136261u;
+	const std::string Key = T.Id + ":" + std::to_string(Cylinder);
+	for (unsigned char c : Key) h = (h ^ c) * 16777619u;
+	const double Share = 0.5 + 0.5 * double(h % 1000) / 999.0;
+	const double Worn = T.FaultIn("engine", "compression") * Share;
+	return S.CompressionSound * (1 - Worn) * ServiceDetail::Clamp01((std::fabs(Rpm) - 20) / (S.CompressionFullAt - 20));
+}
+} // namespace DeadIronFix
