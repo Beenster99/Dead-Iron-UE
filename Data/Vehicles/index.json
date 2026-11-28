@@ -1,0 +1,223 @@
+{
+ "source": "tartanski-cpu/Dead-Iron @ 64766a9",
+ "kinds": {
+  "carrier": {
+   "name": "Lomond Carrier: six-wheeled lorry with a deck and ramps",
+   "manifest": "carrier/vehicle.json",
+   "assembled": "carrier/carrier_assembled.glb",
+   "parts": 54,
+   "triangles": 34178,
+   "zFighting": {
+    "found": 14,
+    "foundArea": 0.09019,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "colossus": {
+   "name": "Strathmore Colossus: ballast tractor",
+   "manifest": "colossus/vehicle.json",
+   "assembled": "colossus/colossus_assembled.glb",
+   "parts": 42,
+   "triangles": 23894,
+   "zFighting": {
+    "found": 35,
+    "foundArea": 0.12185,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "drover": {
+   "name": "Wetherby Drover: six-wheeled forward-control wrecker with a crane",
+   "manifest": "drover/vehicle.json",
+   "assembled": "drover/drover_assembled.glb",
+   "parts": 48,
+   "triangles": 30634,
+   "zFighting": {
+    "found": 40,
+    "foundArea": 0.18847,
+    "afterFix": 2,
+    "afterFixArea": 0.00056
+   }
+  },
+  "ranger": {
+   "name": "Ranger: ex-army 4x4 cargo truck (the first truck)",
+   "manifest": "ranger/vehicle.json",
+   "assembled": "ranger/ranger_assembled.glb",
+   "parts": 52,
+   "triangles": 31538,
+   "zFighting": {
+    "found": 24,
+    "foundArea": 0.17845,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "scout": {
+   "name": "Lochaber Scout: short-wheelbase utility 4x4",
+   "manifest": "scout/vehicle.json",
+   "assembled": "scout/scout_assembled.glb",
+   "parts": 41,
+   "triangles": 20550,
+   "zFighting": {
+    "found": 21,
+    "foundArea": 0.1439,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "sixty": {
+   "name": "Cromarty Sixty: drawbar low trailer",
+   "manifest": "sixty/vehicle.json",
+   "assembled": "sixty/sixty_assembled.glb",
+   "parts": 12,
+   "triangles": 8404,
+   "zFighting": {
+    "found": 293,
+    "foundArea": 0.10729,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "surveyor": {
+   "name": "Surveyor: six-wheeled Ranger with a jib",
+   "manifest": "surveyor/vehicle.json",
+   "assembled": "surveyor/surveyor_assembled.glb",
+   "parts": 52,
+   "triangles": 33110,
+   "zFighting": {
+    "found": 22,
+    "foundArea": 0.16273,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "thane": {
+   "name": "Torridon Thane: tank (tracks as instanced road wheels and plates)",
+   "manifest": "thane/vehicle.json",
+   "assembled": "thane/thane_assembled.glb",
+   "parts": 17,
+   "triangles": 5606,
+   "zFighting": {
+    "found": 0,
+    "foundArea": 0,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
+  "wayfarer": {
+   "name": "Kintail Wayfarer: four-door wagon, V8 diesel",
+   "manifest": "wayfarer/vehicle.json",
+   "assembled": "wayfarer/wayfarer_assembled.glb",
+   "parts": 42,
+   "triangles": 19726,
+   "zFighting": {
+    "found": 18,
+    "foundArea": 0.09465,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  }
+ },
+ "surfaces": {
+  "paint": {
+   "tag": "paint",
+   "finish": "paint",
+   "paintable": true,
+   "metallic": 0,
+   "roughness": 0.75
+  },
+  "paint_frame": {
+   "tag": "paint_frame",
+   "finish": "paint",
+   "paintable": true,
+   "metallic": 0,
+   "roughness": 0.7
+  },
+  "paint_engine": {
+   "tag": "paint_engine",
+   "finish": "paint",
+   "paintable": true,
+   "metallic": 0,
+   "roughness": 0.6
+  },
+  "paint_trim": {
+   "tag": "paint_trim",
+   "finish": "paint",
+   "paintable": true,
+   "metallic": 0,
+   "roughness": 0.6
+  },
+  "raw_steel": {
+   "tag": "raw_steel",
+   "finish": "cat_raw_steel",
+   "paintable": false,
+   "metallic": 1,
+   "roughness": 0.55
+  },
+  "black_metal": {
+   "tag": "black_metal",
+   "finish": "cat_black_metal",
+   "paintable": false,
+   "metallic": 0.6,
+   "roughness": 0.6
+  },
+  "brass": {
+   "tag": "brass",
+   "finish": "brass",
+   "paintable": false,
+   "metallic": 1,
+   "roughness": 0.4
+  },
+  "rubber": {
+   "tag": "rubber",
+   "finish": "cat_rubber",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.9
+  },
+  "canvas": {
+   "tag": "canvas",
+   "finish": "cat_fabric",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.95
+  },
+  "wood": {
+   "tag": "wood",
+   "finish": "wood",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.85
+  },
+  "glass": {
+   "tag": "glass",
+   "finish": "glass",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.05,
+   "alpha": 0.35
+  },
+  "lamp_lens": {
+   "tag": "lamp_lens",
+   "finish": "lens",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.1
+  },
+  "lamp_red": {
+   "tag": "lamp_red",
+   "finish": "lens_red",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.1
+  },
+  "lamp_amber": {
+   "tag": "lamp_amber",
+   "finish": "lens_amber",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.1
+  }
+ }
+}
