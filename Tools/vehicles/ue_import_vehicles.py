@@ -131,6 +131,15 @@ def has_rust_uvs(mesh):
         return True
 
 
+def same_slots(mesh, part):
+    """Whether the mesh has a slot for each of the part's surfaces and no others."""
+    try:
+        have = set(str(m.get_editor_property("material_slot_name")) for m in mesh.get_editor_property("static_materials"))
+        return have == set(s["tag"] for s in part.get("surfaces", []))
+    except Exception:
+        return True
+
+
 def give_materials(mesh):
     """Each slot the paint system's instance for its tag, where there is one."""
     changed = False
@@ -188,9 +197,12 @@ def import_kind(kind, force):
     n = 0
     for part in manifest["parts"]:
         path = mesh_path(kind, part["id"])
-        # (A mesh imported before the parts carried their rust boxes is imported again: Docs/Condition.md.)
-        if not force and eal.does_asset_exist(path) and has_rust_uvs(unreal.load_asset(path)):
-            continue
+        # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
+        # (the Ranger's bed is steel now), is imported again: Docs/Condition.md.)
+        if not force and eal.does_asset_exist(path):
+            old = unreal.load_asset(path)
+            if has_rust_uvs(old) and same_slots(old, part):
+                continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
         no_nanite(mesh)
         rust_uvs(mesh)

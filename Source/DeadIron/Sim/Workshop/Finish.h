@@ -74,9 +74,12 @@ struct PartFinish
 	std::string Coat;
 	double CoatQ = 0;
 	// Its condition (Sim/Condition, Docs/Condition.md): how far rusted through (0..1; holes stay open
-	// whatever is sprayed on them), and its dents with the paint chipped off round them.
+	// whatever is sprayed on them, until filled), and its dents with the paint chipped off round them.
 	double Holes = 0;
 	std::vector<DeadIronCondition::PartDent> Dents;
+	// Its holes filled with body filler (0..1 of the way), and the filler sanded smooth (0..1): Sim/
+	// Condition/Filler.h. Primer and paint then go over the filler with the rest of the panel.
+	double Filled = 0, Sanded = 0;
 
 	bool Repainted() const { return !Finish.empty() || bPrimerTop; }
 	bool operator==(const PartFinish& O) const;

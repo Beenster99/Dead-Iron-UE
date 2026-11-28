@@ -28,6 +28,34 @@
    "grip": "the handle",
    "zFighting": 0
   },
+  "filler": {
+   "id": "filler",
+   "name": "Body filler",
+   "kg": 1.2,
+   "texture": 1024,
+   "lod0": "filler/filler_LOD0.glb",
+   "lod1": "filler/filler_LOD1.glb",
+   "lod2": "filler/filler_LOD2.glb",
+   "triangles": [
+    2424,
+    1212,
+    484
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0575,
+     -0.0575,
+     -0.042
+    ],
+    "max": [
+     0.0697,
+     0.0575,
+     0.0545
+    ]
+   },
+   "grip": "the tin",
+   "zFighting": 0
+  },
   "jack": {
    "id": "jack",
    "name": "Jack",

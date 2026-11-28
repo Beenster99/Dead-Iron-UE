@@ -4,7 +4,7 @@ title: Tools, the hot bar and carrying
 section: On foot
 order: 10
 keys: 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, Tab, Left mouse, G, Q, Esc
-keywords: inventory, backpack, pack, tool, carry, pick up, drop, put down, hands, spanner, screwdriver, jack, multimeter, oil, pump, sandblaster, primer, spray, jerry can, weight
+keywords: inventory, backpack, pack, tool, body filler, filler, carry, pick up, drop, put down, hands, spanner, screwdriver, jack, multimeter, oil, pump, sandblaster, primer, spray, jerry can, weight
 covers: Docs/Kit.md
 ---
 Your hands hold one thing at a time: a tool, something you carry (a jerry can, the booster pack), or nothing. Every player has their own set of tools, always to hand.

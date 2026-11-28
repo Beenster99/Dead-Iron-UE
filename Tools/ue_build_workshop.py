@@ -494,7 +494,15 @@ metal = lerp(metal, 0.0, r);
 rough = lerp(rough, 0.45, chip * (1.0 - chipRust));
 metal = lerp(metal, 1.0, chip * (1.0 - chipRust));
 // Rusted through: no metal left (only sheet metal; Holey is 0 on her frame, engine and wheels, which pit).
-float solid = R.Solid(rf, HoleCut, Holey);
+// (Filled holes close from their edge in: OpenCut is HoleCut lowered by how far it's filled, -1 when full.)
+float solid = R.Solid(rf, OpenCut, Holey);
+// Body filler where it had rusted through (Sim/Condition/Filler.h): pale and lumpy, smooth once sanded,
+// gone under primer and paint with the rest of the panel.
+float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
+putty *= saturate(1.0 - primedHere - paintedHere);
+col = lerp(col, float3(0.42, 0.40, 0.34) * (0.92 + 0.16 * fine), putty);
+rough = lerp(rough, lerp(0.95, 0.7, Sanded), putty);
+metal = lerp(metal, 0.0, putty);
 // Grime: darker, duller, more of it in the noise's high places.
 float g = saturate(Grime * (0.5 + grimeN)) * 0.55 * (1.0 - worked);
 col = lerp(col, col * 0.45 + float3(0.035, 0.03, 0.025), g);
@@ -514,6 +522,7 @@ float peel = 0.004 * (1.0 - 0.6 * Primed) * (1.0 - Bare) * (1.0 - 0.5 * thin) * 
 gr += peel * 1.2 * F.G(p * 1.2 + 5.3);
 gr += 0.006 * Bare * 3.0 * F.G(p * 3.0 + 1.9) * F.Fade(px, 3.0);
 gr += 0.05 * r * 0.7 * F.G(p * 0.7 + 8.8) * F.Fade(px, 0.7) + 0.02 * r * 1.6 * F.G(p * 1.6 + 4.4) * F.Fade(px, 1.6);
+gr += 0.06 * putty * (1.0 - Sanded) * 0.9 * F.G(p * 0.9 + 3.7) * F.Fade(px, 0.9);
 gr *= 1.0 - 0.6 * g;
 float3 n = normalize(Nl);
 float3 nb = normalize(n - (gr - n * dot(gr, n)));
@@ -544,6 +553,7 @@ def condition_inputs(m, num):
         ("Pivot", vec("Pivot", 1200, (0, 0, 0, 0)), ""), ("GltfMap", num("GltfMap", -1600, 1300, 0.0), ""),
         ("BloomCut", num("BloomCut", -1600, 1400, -1.0), ""), ("ThickCut", num("ThickCut", -1600, 1500, -1.0), ""),
         ("HoleCut", num("HoleCut", -1600, 1600, -1.0), ""), ("Holey", num("Holey", -1600, 1700, 0.0), ""),
+        ("OpenCut", num("OpenCut", -1800, 1600, -1.0), ""), ("Sanded", num("Sanded", -1800, 1700, 0.0), ""),
         ("Dent0", vec("Dent0", 1800, (0, 0, 0, 0)), "RGBA"), ("Dent1", vec("Dent1", 1900, (0, 0, 0, 0)), "RGBA"),
         ("Dent2", vec("Dent2", 2000, (0, 0, 0, 0)), "RGBA"), ("Dent3", vec("Dent3", 2100, (0, 0, 0, 0)), "RGBA"),
         ("ChipA", vec("ChipA", 2200, (0, 0, 0, 0)), "RGBA"), ("ChipRustA", vec("ChipRustA", 2300, (0, 0, 0, 0)), "RGBA"),

@@ -9,6 +9,7 @@
     { "id": "blaster",     "name": "Sandblaster",        "category": "tool", "size": "medium", "kg": 2.5, "owner": "workshop" },
     { "id": "primerGun",   "name": "Primer gun",         "category": "tool", "size": "small",  "kg": 0.8, "owner": "workshop" },
     { "id": "sprayGun",    "name": "Spray gun",          "category": "tool", "size": "small",  "kg": 0.8, "owner": "workshop" },
+    { "id": "filler",      "name": "Body filler",        "category": "tool", "size": "small",  "kg": 1.2, "owner": "workshop" },
     { "id": "multimeter",  "name": "Multimeter",         "category": "tool", "size": "small",  "kg": 0.5, "owner": "fix" },
     { "id": "oilcan",      "name": "Penetrating oil",    "category": "tool", "size": "small",  "kg": 0.5, "owner": "fix" },
     { "id": "pump",        "name": "Foot pump",          "category": "tool", "size": "medium", "kg": 2.2, "owner": "fix" },

@@ -30,6 +30,7 @@
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DILoosePart.h"
+#include "Sim/Condition/Filler.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopSubsystem.h"
@@ -52,6 +53,7 @@ const TCHAR* ToolName(EDIWorkTool T)
 	case EDIWorkTool::Blaster: return TEXT("Sandblaster");
 	case EDIWorkTool::Primer: return TEXT("Primer gun");
 	case EDIWorkTool::SprayGun: return TEXT("Spray gun");
+	case EDIWorkTool::Filler: return TEXT("Body filler");
 	default: return TEXT("");
 	}
 }
@@ -71,6 +73,7 @@ EDIWorkTool ToolFromKit(const UDIKitComponent* K)
 	if (T == TEXT("blaster")) return EDIWorkTool::Blaster;
 	if (T == TEXT("primerGun")) return EDIWorkTool::Primer;
 	if (T == TEXT("sprayGun")) return EDIWorkTool::SprayGun;
+	if (T == TEXT("filler")) return EDIWorkTool::Filler;
 	return EDIWorkTool::Other;
 }
 
@@ -388,11 +391,48 @@ void UDIWorkshopHands::Local(float Dt)
 	case EDIWorkTool::Spanner:
 	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUseHeld, bAltHeld); break;
 	case EDIWorkTool::Jack: UseJack(bUseHeld, bAltHeld, bE); break;
+	case EDIWorkTool::Filler: UseFiller(Dt, bUseHeld); break;
 	case EDIWorkTool::Other: break;
 	default: UseSpray(Dt, bUseHeld, bE); break;
 	}
 	// E at the crane with any tool: take its handle.
 	if (bE && Aim.AtCrane.IsValid() && InHand != EDIWorkTool::Jack && !IsSprayTool(InHand)) ServerPush(Aim.AtCrane.Get());
+}
+
+void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
+{
+	// The panel looked at, on her or loose, and where its holes have got to.
+	UDITeardownComponent* T = Aim.Truck.Get();
+	ADILoosePart* L = Aim.Loose.Get();
+	const FName Part = L ? L->Part() : Aim.Part;
+	const FName Kind = L ? L->Kind() : (T ? T->Kind() : NAME_None);
+	const FDIPartFinish* F = L ? &L->Finish() : (T && !Part.IsNone() ? T->FinishOf(Part) : nullptr);
+	if (!F)
+	{
+		Prompt = TEXT("Body filler: look at a panel that has rusted through, close up");
+		FillHeld = 0.f;
+		return;
+	}
+	const DeadIronWorkshop::PartFinish S = F->ToSim();
+	const FString What = DIPartShapes::Label(Kind, Part);
+	const std::string Why = DeadIronCondition::FillCheck(Std(Part), S);
+	if (!Why.empty())
+	{
+		Prompt = FString::Printf(TEXT("The %s: %s"), *What, UTF8_TO_TCHAR(Why.c_str()));
+		FillHeld = 0.f;
+		return;
+	}
+	const bool bFill = DeadIronCondition::FillStage(S) == DeadIronCondition::EFillStage::Fill;
+	const float Done = float(bFill ? S.Filled : S.Sanded);
+	Prompt = FString::Printf(TEXT("The %s: %s %.0f %%   Hold Left mouse"), *What, bFill ? TEXT("filling its holes") : TEXT("sanding the filler smooth"), Done * 100.f);
+	if (!bHeld) return;
+	// (What's held goes to the host a few times a second; the host's finish comes back to everyone.)
+	FillHeld += Dt;
+	if (FillHeld >= 0.2f)
+	{
+		ServerFill(L ? nullptr : T, Part, L, FillHeld);
+		FillHeld = 0.f;
+	}
 }
 
 void UDIWorkshopHands::UseHands(bool bUse, bool bE)
@@ -1159,6 +1199,34 @@ void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 
 	PumpWheel = Wheel;
 	PumpRate = InHand == EDIWorkTool::Jack ? FMath::Clamp(Rate, -1.f, 1.f) : 0.f;
 	PumpClock = 0.f;
+}
+
+void UDIWorkshopHands::ServerFill_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, float Held)
+{
+	if (InHand != EDIWorkTool::Filler) return;
+	const double Dt = FMath::Clamp(double(Held), 0.0, 0.5);
+	DeadIronWorkshop::PartFinish Was;
+	DeadIronWorkshop::PartFinish* F = nullptr;
+	DeadIronWorkshop::PartFinish LooseF;
+	if (L)
+	{
+		if (!HostNearTo(L->GetActorLocation())) return;
+		LooseF = L->Finish().ToSim();
+		F = &LooseF;
+		Part = L->Part();
+	}
+	else if (T && HostNearTruck(T, Part))
+		F = T->HostFinishFor(Part);
+	if (!F || !DeadIronCondition::FillCheck(Std(Part), *F).empty()) return;
+	const DeadIronCondition::EFillStage Before = DeadIronCondition::FillStage(*F);
+	DeadIronCondition::StepFiller(*F, Dt);
+	const DeadIronCondition::EFillStage After = DeadIronCondition::FillStage(*F);
+	if (L) L->HostSetFinish(FDIPartFinish::FromSim(Part, *F));
+	else T->HostFinishChanged();
+	const FString What = DIPartShapes::Label(L ? L->Kind() : T->Kind(), Part);
+	if (Before != After)
+		ClientSay(After == DeadIronCondition::EFillStage::Sand ? FString::Printf(TEXT("The %s's holes are filled. Keep going: sand it smooth."), *What)
+															   : FString::Printf(TEXT("The %s is filled and sanded smooth. Prime it with the rest of the panel."), *What));
 }
 
 void UDIWorkshopHands::ServerPush_Implementation(ADIEngineCrane* C)

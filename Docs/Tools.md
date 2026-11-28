@@ -1,7 +1,8 @@
 # Hand tools
 
 The nine tools on the hot bar (`Data/Kit/items.json`) have real models: spanner, screwdriver, trolley
-jack, multimeter, penetrating oil, foot pump, sandblaster, primer gun and spray gun. They are made in
+jack, multimeter, penetrating oil, foot pump, sandblaster, primer gun and spray gun; so does the body
+filler, kept in the backpack (filling rust holes: `Docs/Condition.md`). They are made in
 Blender from a script, the way the box trailer is (`Docs/Trailer.md`), so they can be changed and made
 again without hand modelling.
 
@@ -16,6 +17,7 @@ again without hand modelling.
 | `blaster` | Gravity sandblast gun: blue cast body, ribbed grit hopper with a red cap, long steel nozzle with a ceramic tip | | 1024 |
 | `primerGun` | Suction-feed gun: bare cast aluminium body, a litre pot under it on a clamp yoke, primer run down its side | | 1024 |
 | `sprayGun` | HVLP gravity gun: chrome body, 600 ml cup on top, blue flow knob | | 1024 |
+| `filler` | 1 litre tin of two-part body filler, open, the paste level inside, a white plastic spreader across the rim; printed label | see `tools.json` | 1024 |
 
 ## Making them
 

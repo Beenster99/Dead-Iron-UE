@@ -265,7 +265,12 @@ FName UDITeardownComponent::PartAt(const FVector& Start, const FVector& Dir, dou
 	};
 	for (const DeadIronWorkshop::Place& P : R->Places)
 		if (!P.bLeftOff) Try(P.Id);
-	for (const DeadIronWorkshop::Fixed& F : R->Shells) Try(F.Id);
+	for (const DeadIronWorkshop::Fixed& F : R->Shells)
+		if (!F.bFrame) Try(F.Id);
+	// (Her frame, cab floor and bed only when no part or panel is in the way: it runs under everything.)
+	if (Best.IsNone())
+		for (const DeadIronWorkshop::Fixed& F : R->Shells)
+			if (F.bFrame) Try(F.Id);
 	return Best;
 }
 
