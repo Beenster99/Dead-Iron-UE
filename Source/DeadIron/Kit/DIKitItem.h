@@ -1,0 +1,96 @@
+// A thing of the kit in the world (Dead Iron's ItemState with a place): a jerry can, the booster pack,
+// the charged pair, a plank. Carried in someone's hands, lying where it was put down (Unreal's physics
+// on the host, replicated movement), or fitted somewhere (the booster on a truck's batteries, a plank
+// laid under a wheel). Its kind is a row of Data/Kit/items.json; a can keeps how much is in it.
+//
+// The host owns it. Other areas subclass it for a thing that needs more (Recovery's plank): the row's
+// `actor` column names the class, and the hooks below are called on the host.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DIKitItem.generated.h"
+
+class APawn;
+class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
+
+namespace DeadIronKit
+{
+struct ItemKind;
+}
+
+UCLASS()
+class ADIKitItem : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIKitItem();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
+
+	// Host: a thing of this kind (its row's `actor` class, or this one) at a place, holding Amount
+	// (below 0: full). Null if the kind is unknown.
+	static ADIKitItem* SpawnKind(UWorld* World, FName Kind, const FTransform& At, float Amount = -1.f);
+
+	// Host.
+	void HostInit(FName InKind, float InAmount);
+	void HostHold(APawn* Who);
+	// Put down where it is now (it falls and settles), or laid at a place.
+	void HostDrop();
+	void HostLay(const FTransform& At);
+	// Fitted to a thing (a truck) at one of its places, shown at World; held there until taken.
+	void HostFit(AActor* To, FName Spot, const FTransform& World);
+	void HostSetAmount(float A);
+
+	FName Kind() const { return KindId; }
+	float Amount() const { return ItemAmount; }
+	APawn* Holder() const { return HeldBy; }
+	AActor* FittedTo() const { return FitTo; }
+	FName FittedSpot() const { return FitSpot; }
+	const DeadIronKit::ItemKind* Info() const;
+	// What it weighs now (kg), its contents too.
+	float Mass() const;
+	// "Jerry can of diesel (14 l)".
+	FString Label() const;
+	UStaticMeshComponent* MeshComponent() const { return Mesh; }
+
+	// Where a carried thing is held, from the holder's middle (cm).
+	static FVector CarryOffset(float Mass);
+	// The shape a kind is drawn with until models are made: a basic mesh, its size (cm) and colour.
+	static void ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinearColor& OutColour);
+
+protected:
+	// Host hooks for subclasses (after the move is made).
+	virtual void OnTaken(APawn* Who) {}
+	virtual void OnLaid(const FTransform& At) {}
+	virtual void OnFitted(AActor* To, FName Spot) {}
+	// Sets its mesh and look from its kind (both sides). A subclass with a model of its own overrides it.
+	virtual void BuildShape();
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mesh;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Look;
+
+private:
+	UPROPERTY(ReplicatedUsing = OnRep_Kind)
+	FName KindId;
+	UPROPERTY(Replicated)
+	float ItemAmount = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Place)
+	TObjectPtr<APawn> HeldBy;
+	UPROPERTY(ReplicatedUsing = OnRep_Place)
+	TObjectPtr<AActor> FitTo;
+	UPROPERTY(Replicated)
+	FName FitSpot;
+	FName BuiltFor;
+
+	UFUNCTION()
+	void OnRep_Kind();
+	UFUNCTION()
+	void OnRep_Place();
+	void SetLying(bool bLying);
+};
