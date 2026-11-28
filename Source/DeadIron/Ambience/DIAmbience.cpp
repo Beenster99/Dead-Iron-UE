@@ -1,0 +1,478 @@
+// The world's own sound, played, and the packaged game's sound check (DIAmbience.h, Docs/Sound.md).
+#include "Ambience/DIAmbience.h"
+
+#include "AudioDevice.h"
+#include "Components/AudioComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DISettings.h"
+#include "GameFramework/PlayerController.h"
+#include "ISubmixBufferListener.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Map/DIFoliage.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
+#include "Sound/SoundBase.h"
+#include "Sound/SoundSubmix.h"
+#include "Vehicle/DITruck.h"
+#include "Weather/DIWeather.h"
+
+namespace DIAmbienceDetail
+{
+// How loud Dead Iron's mixer levels come out here (its gains are into a master of about 0.25), as the
+// water's and the recovery's sounds (Water/DIWaterSound.cpp).
+constexpr float Loudness = 2.5f;
+// Dead Iron's CONFIG.audio.ambience: wind.cab, cab.gain and cab.cut, birds.gain.
+constexpr float CabWind = 0.5f, CabGain = 0.5f, CabCut = 1100.f, BirdGain = 0.09f;
+// Under the shed's roof (not in Dead Iron, which has no sheds to stand in): the wind through the door.
+constexpr float RoofGain = 0.55f, RoofCut = 2600.f;
+constexpr float TreesWithin = 2500.f;   // cm: the trees that count as "round you"
+constexpr float TreesFull = 40.f;       // trees within that for full cover
+constexpr int32 BirdVoices = 3;
+
+// One RBJ low pass for the voice's roof.
+void LowPass(double* C, double Hz, double Rate)
+{
+	const double W0 = 2.0 * UE_DOUBLE_PI * FMath::Clamp(Hz, 10.0, Rate * 0.45) / Rate, Cs = FMath::Cos(W0), Al = FMath::Sin(W0) / (2.0 * 0.7071);
+	const double A0 = 1.0 + Al;
+	C[0] = (1.0 - Cs) / 2.0 / A0;
+	C[1] = (1.0 - Cs) / A0;
+	C[2] = C[0];
+	C[3] = -2.0 * Cs / A0;
+	C[4] = (1.0 - Al) / A0;
+}
+} // namespace DIAmbienceDetail
+using namespace DIAmbienceDetail;
+
+// ---------------------------------------------------------------- the world's voice
+
+UDIAmbienceVoice::UDIAmbienceVoice(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
+{
+	SetSampleRate(Rate);
+	NumChannels = 2;
+	SoundGroup = SOUNDGROUP_Default;
+	Duration = INDEFINITELY_LOOPING_DURATION;
+	bLooping = true;
+}
+
+int32 UDIAmbienceVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSamples)
+{
+	const int32 FramesN = NumSamples / 2;
+	OutAudio.SetNumUninitialized(FramesN * 2 * int32(sizeof(int16)));
+	int16* Out = reinterpret_cast<int16*>(OutAudio.GetData());
+	Buf.SetNumUninitialized(FramesN * 2);
+	const int32 Under = Roof.load();
+	WindV.Set(Wind.load(), Cover.load(), Needles.load());
+	WindV.Render(Buf.GetData(), FramesN);
+	// The wind under a roof or in a cab: less of it and no top.
+	const float WantGain = Under == 2 ? CabWind * CabGain : (Under == 1 ? RoofGain : 1.f);
+	const float WantCut = Under == 2 ? CabCut : (Under == 1 ? RoofCut : 20000.f);
+	Cut += (WantCut - Cut) * FMath::Min(1.f, float(FramesN) / (0.2f * Rate));
+	double C[5];
+	LowPass(C, Cut, Rate);
+	const float GEase = 1.f - FMath::Exp(-1.f / (0.25f * Rate));
+	for (int32 i = 0; i < FramesN; i++)
+	{
+		Gain += (WantGain - Gain) * GEase;
+		for (int32 c = 0; c < 2; c++)
+		{
+			double* S = Lp[c];
+			const double X = Buf[2 * i + c];
+			const double Y = Cut > 19000.f ? X : C[0] * X + C[1] * S[0] + C[2] * S[1] - C[3] * S[2] - C[4] * S[3];
+			S[1] = S[0];
+			S[0] = X;
+			S[3] = S[2];
+			S[2] = Y;
+			Buf[2 * i + c] = float(Y) * Gain;
+		}
+	}
+	// The rain (its own roof: duller and louder on a cab's or the shed's).
+	RainV.Set(Rain.load(), Under != 0);
+	RainV.Render(Buf.GetData(), FramesN);
+	double Sum = 0;
+	for (int32 i = 0; i < FramesN * 2; i++)
+	{
+		const float V = FMath::Clamp(Buf[i] * Loudness, -1.f, 1.f);
+		Sum += double(V) * V;
+		Out[i] = int16(V * 32767.f);
+	}
+	Rms.store(FramesN ? float(FMath::Sqrt(Sum / (FramesN * 2))) : 0.f);
+	Frames.fetch_add(FramesN);
+	return FramesN * 2;
+}
+
+// ---------------------------------------------------------------- a bird
+
+UDIBirdVoice::UDIBirdVoice(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
+{
+	SetSampleRate(Rate);
+	NumChannels = 1;
+	SoundGroup = SOUNDGROUP_Default;
+	Duration = INDEFINITELY_LOOPING_DURATION;
+	bLooping = true;
+}
+
+void UDIBirdVoice::Call(DeadIronSim::EBird Kind, uint32 Seed, float Level)
+{
+	FScopeLock L(&Lock);
+	bPending = true;
+	PendingKind = Kind;
+	PendingSeed = Seed;
+	PendingLevel = Level;
+	bBusy.store(true);
+}
+
+int32 UDIBirdVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSamples)
+{
+	{
+		FScopeLock L(&Lock);
+		if (bPending)
+		{
+			bPending = false;
+			Song.Start(PendingKind, PendingSeed, PendingLevel);
+		}
+	}
+	OutAudio.SetNumUninitialized(NumSamples * int32(sizeof(int16)));
+	int16* Out = reinterpret_cast<int16*>(OutAudio.GetData());
+	Buf.Init(0.f, NumSamples);
+	const bool bOn = Song.Render(Buf.GetData(), NumSamples);
+	for (int32 i = 0; i < NumSamples; i++) Out[i] = int16(FMath::Clamp(Buf[i], -1.f, 1.f) * 32767.f);
+	if (!bOn)
+	{
+		FScopeLock L(&Lock);
+		if (!bPending) bBusy.store(false);
+	}
+	return NumSamples;
+}
+
+// ---------------------------------------------------------------- the actor
+
+ADIAmbience::ADIAmbience()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	bReplicates = false;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Dice.Seed = 0xB1D5u;
+}
+
+ADIAmbience* ADIAmbience::Get(const UObject* WorldContext)
+{
+	UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	if (!W) return nullptr;
+	for (TActorIterator<ADIAmbience> It(W); It; ++It) return *It;
+	return nullptr;
+}
+
+void ADIAmbience::BeginPlay()
+{
+	Super::BeginPlay();
+	Dice.Seed = uint32(FPlatformTime::Cycles()) | 1u;
+	// (Named for the settings: "DIWeather..." plays at the world's volume, Game/DISettings.cpp.)
+	WorldVoice = NewObject<UDIAmbienceVoice>(this, MakeUniqueObjectName(this, UDIAmbienceVoice::StaticClass(), TEXT("DIWeatherAmbienceWind")));
+	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);
+	if (WorldComp) WorldComp->Play();
+	for (int32 I = 0; I < BirdVoices; ++I)
+	{
+		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
+		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);
+		if (C)
+		{
+			// Placed, but its level by distance is set by hand (Dead Iron's inverse fall), as the burn's.
+			C->bAllowSpatialization = true;
+			C->bOverrideAttenuation = true;
+			C->AttenuationOverrides.bSpatialize = true;
+			C->AttenuationOverrides.bAttenuate = false;
+			C->SetLowPassFilterEnabled(true);
+		}
+		BirdVoices.Add(V);
+		BirdComps.Add(C);
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] ambience: wind, trees, rain and %d bird voices playing (%s)"), BirdVoices.Num(), WorldComp ? TEXT("world voice on") : TEXT("NO world voice"));
+}
+
+void ADIAmbience::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (WorldComp) WorldComp->Stop();
+	for (UAudioComponent* C : BirdComps)
+		if (C) C->Stop();
+	Super::EndPlay(Reason);
+}
+
+void ADIAmbience::Look(const FVector& Ear)
+{
+	UWorld* W = GetWorld();
+	APlayerController* PC = W->GetFirstPlayerController();
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	bInCab = Me && Me->IsA<ADITruck>();
+	// A roof over you: anything solid within 12 m straight up.
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAmbienceRoof), false);
+	if (Me) Q.AddIgnoredActor(Me);
+	bRoofed = W->LineTraceSingleByChannel(Hit, Ear + FVector(0, 0, 20), Ear + FVector(0, 0, 1200), ECC_Visibility, Q);
+	// The trees round you (once a second): the most of any one of the estate's tree meshes within 25 m.
+	const double Now = W->GetTimeSeconds();
+	if (Now < NextTrees) return;
+	NextTrees = Now + 1.0;
+	int32 Trees = 0;
+	for (TActorIterator<ADIFoliage> It(W); It; ++It)
+	{
+		TInlineComponentArray<UInstancedStaticMeshComponent*> Comps(*It);
+		for (UInstancedStaticMeshComponent* C : Comps)
+			if (C && C->GetInstanceCount() > 0) Trees = FMath::Max(Trees, C->GetInstancesOverlappingSphere(Ear, TreesWithin, true).Num());
+	}
+	LastEnv.Cover = FMath::Clamp(Trees / TreesFull, 0.f, 1.f);
+	LastEnv.Biome = LastEnv.Cover < 0.2 ? "moor" : "forest";
+}
+
+void ADIAmbience::CallNow(DeadIronSim::EBird Kind)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC) return;
+	FVector Ear, Front, Right;
+	PC->GetAudioListenerPosition(Ear, Front, Right);
+	int32 Free = INDEX_NONE;
+	for (int32 I = 0; I < BirdVoices.Num(); ++I)
+		if (BirdVoices[I] && BirdComps[I] && !BirdVoices[I]->Busy())
+		{
+			Free = I;
+			break;
+		}
+	if (Free == INDEX_NONE) return;   // (three singing at once is plenty)
+	double Near, Far, High;
+	DeadIronSim::FBirdSong::PerchFor(Kind, Near, Far, High);
+	const double D = Near + (Far - Near) * FMath::Pow(Dice.Rnd(), 0.7);
+	const double A = Dice.Rnd() * 2.0 * UE_DOUBLE_PI;
+	const FVector At = Ear + FVector(FMath::Cos(A) * D * 100.0, FMath::Sin(A) * D * 100.0, High * (0.5 + Dice.Rnd()) * 100.0);
+	UAudioComponent* C = BirdComps[Free];
+	C->SetWorldLocation(At);
+	// Dead Iron's panner (inverse, 10 m, rolloff 0.8) and the air taking the top off with distance; a cab's or a roof's too.
+	const float Fall = float(10.0 / (10.0 + 0.8 * FMath::Max(0.0, D - 10.0)));
+	const float Shut = bInCab ? CabGain : (bRoofed ? RoofGain : 1.f);
+	C->SetVolumeMultiplier(FMath::Max(0.001f, Fall * Shut));
+	C->SetLowPassFilterFrequency(FMath::Min(float(14000.0 / (1.0 + D / 120.0)), bInCab ? CabCut : (bRoofed ? RoofCut : 20000.f)));
+	BirdVoices[Free]->Call(Kind, uint32(Dice.Rnd() * 4294967295.0) | 1u, BirdGain * Loudness);
+	++CallCount;
+	UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] ambience: a %s %.0f m off"), UTF8_TO_TCHAR(DeadIronSim::BirdName(Kind)), D);
+}
+
+void ADIAmbience::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	if (!PC || !WorldVoice) return;
+	FVector Ear, Front, Right;
+	PC->GetAudioListenerPosition(Ear, Front, Right);
+	SetActorLocation(Ear);
+	const double Now = W->GetTimeSeconds();
+	if (Now >= NextLook)
+	{
+		NextLook = Now + 0.25;
+		Look(Ear);
+	}
+	if (const ADIWeather* Wx = ADIWeather::Get(this))
+	{
+		const DeadIronSim::FWeatherNow Wn = Wx->GetNow();
+		LastEnv.Rain = Wn.Rain;
+		LastEnv.Cloud = Wn.Cloud;
+		LastEnv.Fog = Wn.Fog;
+		LastEnv.Hour = Wx->ClockHour();
+		LastEnv.Daylight = Wx->GetDayLight();
+	}
+	LastWind = float(DeadIronSim::WindLevel(LastEnv));
+	WorldVoice->SetWorld(LastWind, float(LastEnv.Cover), 0.5f, float(LastEnv.Rain), bRoofed, bInCab);
+
+	// Birds, and at night an owl: calls at their rate, each from somewhere round you.
+	const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 0.25f);
+	LastBirds = float(DeadIronSim::BirdRate(LastEnv));
+	const float Owl = float(DeadIronSim::OwlRate(LastEnv));
+	NextBird -= Dt;
+	NextOwl -= Dt;
+	if (NextBird <= 0.f)
+	{
+		NextBird = LastBirds > 0.01f ? float(DeadIronSim::NextCallIn(LastBirds, Dice.Rnd(), 1.5)) : 5.f;
+		if (LastBirds > 0.01f) CallNow(DeadIronSim::PickBird(LastEnv, Dice.Rnd()));
+	}
+	if (NextOwl <= 0.f)
+	{
+		NextOwl = Owl > 0.01f ? float(DeadIronSim::NextCallIn(Owl, Dice.Rnd(), 6.0)) : 8.f;
+		if (Owl > 0.01f) CallNow(DeadIronSim::EBird::Owl);
+	}
+	if (Now >= NextLog)
+	{
+		NextLog = Now + 60.0;
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] ambience: wind %.2f, trees %.2f (%s), rain %.2f, %s, birds %.1f a minute, owl %.1f, %d calls so far, out rms %.4f"),
+			LastWind, LastEnv.Cover, UTF8_TO_TCHAR(LastEnv.Biome.c_str()), LastEnv.Rain, bInCab ? TEXT("in a cab") : (bRoofed ? TEXT("under a roof") : TEXT("in the open")),
+			LastBirds, Owl, CallCount, WorldVoice->LastRms());
+	}
+}
+
+// ---------------------------------------------------------------- the sound check
+
+// What the game sends to the speakers: the main submix's loudness, summed on the audio thread.
+class FDISubmixMeter : public ISubmixBufferListener
+{
+public:
+	virtual void OnNewSubmixBuffer(const USoundSubmix* OwningSubmix, float* AudioData, int32 NumSamples, int32 NumChannels, const int32 SampleRate, double AudioClock) override
+	{
+		double S = 0;
+		float P = 0;
+		for (int32 i = 0; i < NumSamples; i++)
+		{
+			S += double(AudioData[i]) * AudioData[i];
+			P = FMath::Max(P, FMath::Abs(AudioData[i]));
+		}
+		FScopeLock L(&Lock);
+		Sum += S;
+		Count += NumSamples;
+		Peak = FMath::Max(Peak, P);
+		++Buffers;
+	}
+	void Read(double& OutRms, float& OutPeak, int64& OutBuffers)
+	{
+		FScopeLock L(&Lock);
+		OutRms = Count ? FMath::Sqrt(Sum / double(Count)) : 0.0;
+		OutPeak = Peak;
+		OutBuffers = Buffers;
+	}
+
+private:
+	FCriticalSection Lock;
+	double Sum = 0;
+	int64 Count = 0, Buffers = 0;
+	float Peak = 0;
+};
+
+ADISoundCheck::ADISoundCheck()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = false;
+}
+
+bool ADISoundCheck::IsAsked()
+{
+	return FParse::Param(FCommandLine::Get(), TEXT("DISoundCheck")) || FCString::Strifind(FCommandLine::Get(), TEXT("-DISoundCheck=")) != nullptr;
+}
+
+const TArray<FString>& ADISoundCheck::Required()
+{
+	static TArray<FString> R;
+	if (R.Num()) return R;
+	// The engine (Fix/DIEngineAudio.cpp): her loops, the starter, the gear lever, a knock, the primer.
+	for (const TCHAR* N : {TEXT("idle"), TEXT("low"), TEXT("mid"), TEXT("high"), TEXT("load"), TEXT("starter"), TEXT("starterOff"), TEXT("gear1"), TEXT("gear2"),
+			 TEXT("gear3"), TEXT("gear4"), TEXT("spray_B")})
+		R.Add(FString::Printf(TEXT("Fix/%s"), N));
+	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
+	// The workshop's tools (Workshop/DIWorkshopHands.cpp) and the solenoid's click and the lift pump.
+	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
+	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/ratchet_A_%02d"), I));
+	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/pump_C_%02d"), I));
+	for (int32 I = 0; I <= 7; ++I) R.Add(FString::Printf(TEXT("Workshop/clink_A_%02d"), I));
+	for (int32 I = 0; I <= 4; ++I) R.Add(FString::Printf(TEXT("Workshop/hit_D_%02d"), I));
+	return R;
+}
+
+void ADISoundCheck::BeginPlay()
+{
+	Super::BeginPlay();
+	FAudioDeviceHandle Dev = GetWorld()->GetAudioDevice();
+	if (Dev.IsValid())
+	{
+		Meter = MakeShared<FDISubmixMeter, ESPMode::ThreadSafe>();
+		Dev->RegisterSubmixBufferListener(Meter.ToSharedRef(), Dev->GetMainSubmixObject());
+	}
+}
+
+void ADISoundCheck::EndPlay(const EEndPlayReason::Type Reason)
+{
+	FAudioDeviceHandle Dev = GetWorld() ? GetWorld()->GetAudioDevice() : FAudioDeviceHandle();
+	if (Dev.IsValid() && Meter.IsValid()) Dev->UnregisterSubmixBufferListener(Meter.ToSharedRef(), Dev->GetMainSubmixObject());
+	Super::EndPlay(Reason);
+}
+
+void ADISoundCheck::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (!bPlayed && Age >= 3.0)
+	{
+		// A moment of the recorded sounds and a bird, whatever the hour and the weather.
+		bPlayed = true;
+		if (USoundBase* Idle = UDIEngineAudio::SoundOf(TEXT("Fix"), TEXT("idle")))
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);
+		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);
+		if (ADIAmbience* Amb = ADIAmbience::Get(this)) Amb->CallNow(DeadIronSim::EBird::Blackbird);
+	}
+	if (!bDone && Age >= WaitSeconds)
+	{
+		bDone = true;
+		Run();
+		UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+	}
+}
+
+void ADISoundCheck::Run()
+{
+	UWorld* World = GetWorld();
+	const FString Map = FPackageName::GetShortName(World->GetPackage()->GetName()).Replace(TEXT("UEDPIE_0_"), TEXT(""));
+	TArray<FString> Bad;
+	FAudioDeviceHandle Dev = World->GetAudioDevice();
+	if (!Dev.IsValid()) Bad.Add(TEXT("no audio device (started with -nosound, or no sound card)"));
+	int32 Loaded = 0;
+	TArray<FString> Missing;
+	for (const FString& R : Required())
+	{
+		FString Folder, Name;
+		R.Split(TEXT("/"), &Folder, &Name);
+		if (UDIEngineAudio::SoundOf(*Folder, Name)) ++Loaded;
+		else Missing.Add(R);
+	}
+	if (Missing.Num())
+	{
+		TArray<FString> First(Missing.GetData(), FMath::Min(Missing.Num(), 10));
+		Bad.Add(FString::Printf(TEXT("%d of %d recorded sounds not in the package (%s%s)"), Missing.Num(), Required().Num(), *FString::Join(First, TEXT(", ")),
+			Missing.Num() > First.Num() ? TEXT(", ...") : TEXT("")));
+	}
+	const ADIAmbience* Amb = ADIAmbience::Get(this);
+	const UDIAmbienceVoice* V = Amb ? Amb->Voice() : nullptr;
+	if (!Amb) Bad.Add(TEXT("no ambience in the level"));
+	else if (!V || V->FramesMade() <= 0) Bad.Add(TEXT("the wind and rain voice made nothing (the procedural sound never ran)"));
+	double Rms = 0;
+	float Peak = 0;
+	int64 Buffers = 0;
+	if (Meter.IsValid()) Meter->Read(Rms, Peak, Buffers);
+	if (Dev.IsValid() && Buffers == 0) Bad.Add(TEXT("the main submix never ran (no audio rendered)"));
+	else if (Dev.IsValid() && Rms < 1e-4) Bad.Add(FString::Printf(TEXT("nothing reached the speakers (output rms %.6f, peak %.4f)"), Rms, Peak));
+	const FDISettings& S = FDISettings::Get();
+	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
+	if (S.Master <= 0.f) UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)"));
+	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls; %s"),
+		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, *Volumes);
+	if (Bad.Num() == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail);
+	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: %s; %s"), *Map, *FString::Join(Bad, TEXT("; ")), *Detail);
+}
+
+// ---------------------------------------------------------------- the subsystem
+
+void UDIAmbienceSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (InWorld.GetNetMode() == NM_DedicatedServer) return;
+	FActorSpawnParameters Params;
+	Params.ObjectFlags |= RF_Transient;
+	InWorld.SpawnActor<ADIAmbience>(ADIAmbience::StaticClass(), FTransform::Identity, Params);
+	if (ADISoundCheck::IsAsked() && InWorld.GetNetMode() != NM_Client)
+		if (ADISoundCheck* T = InWorld.SpawnActor<ADISoundCheck>(ADISoundCheck::StaticClass(), FTransform::Identity, Params))
+		{
+			float Wait = 12.f;
+			FParse::Value(FCommandLine::Get(), TEXT("DISoundCheck="), Wait);
+			T->WaitSeconds = FMath::Max(5.f, Wait);
+			UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: sound in %.0f s"), T->WaitSeconds);
+		}
+}
