@@ -81,7 +81,7 @@ const std::vector<FBinding>& Layout()
 		{"AdjustDown", Foot, B::Left, false, false, true, "What you carry put down nearer; a tool's setting down"},
 		{"FootView", Foot, B::View, false, false, false, "The view from behind, on and off"},
 		{"Tag", Foot, B::LS, false, false, false, "Tag what you look at, for everyone to see"},
-		{"Map", Foot, B::Down, false, false, false, "The paper map"},
+		{"Map", Foot, B::Down, false, false, true, "The paper map and the CB radio"},
 		{"Hint", Foot, B::B, true, false, false, "Ask the old mechanic"},
 		{"Lie", Foot, B::RS, true, false, false, "Lie down on your back, again to get up"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
