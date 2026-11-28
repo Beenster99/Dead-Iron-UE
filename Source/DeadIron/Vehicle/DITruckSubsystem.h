@@ -38,6 +38,8 @@ public:
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
 
 	void Register(ADITruck* Truck);
+	// Every truck in the world, both sides (in the order they arrived; check IsValid).
+	const TArray<TObjectPtr<ADITruck>>& AllTrucks() const { return Trucks; }
 	void Unregister(ADITruck* Truck);
 
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
