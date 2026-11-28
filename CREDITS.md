@@ -43,3 +43,30 @@ their authors and licences, any Fab or Megascans assets used, which stay out of 
   - Ground colour: Copernicus Sentinel-2 data, ESA, free and open (`fetch_satellite.py`).
   - Scanned textures: ambientCG, CC0 (`fetch_textures.py`); scanned props and materials: Poly Haven,
     CC0 (`fetch_props.py`).
+
+### Vehicle models (`Data/Vehicles/`)
+
+- Dead Iron's vehicles (Ranger, Surveyor, Lomond Carrier, Wetherby Drover, Lochaber Scout, Kintail
+  Wayfarer, Strathmore Colossus, Cromarty Sixty, Torridon Thane), drawn in code in Dead Iron's
+  `src/view/truck/` by tartanski-cpu and exported as part meshes by `Tools/vehicles/`. Used with the
+  author's permission; all rights remain with the author.
+
+### Sounds (`Data/Sounds/DeadIron/`)
+
+Cut by Dead Iron from these recordings, all dedicated to the public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (no credit required; listed so the
+originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
+
+- **USC Optical Sound Effects Library** (Gold, Red and Sunset Editorial libraries), USC School of
+  Cinematic Arts' Hugh M. Hefner Moving Image Archive, on the Internet Archive
+  (https://archive.org/details/usc-sound-effect-archive): the engine loops, starter, gear lever,
+  spring and metal squeaks, girder groans, hammer on a barrel.
+- **Freesound** (CC0 only): "SFX Metal Shed Door - Hits, Clangs, Rattle" by EpicWizard (264889);
+  "Impact: Metal 1" by Sheyvan (475221); "Truck Rattle FF657" by martinimeniscus (199455); "Scrap
+  metal dropping / crashing" by SamsterBirdies (587443); "Angle grinder" by Mehdiikazemi (412255);
+  "9in Angle Grinder" by jameswrowles (516593); "Welding_3_continious" by ivolipa (385995);
+  "Cleaning Charcoal Grill with Brass Brush" by loganzsound (872972); "spray can" by richwise
+  (476839); "Repair_metal" by zbig77 (244985); "Spanners clanging together" by DariusOW (766417);
+  "Ratchet Wrench Fast Multiple" by Rudmer_Rotteveel (591529); "Squeaky metal screwed 01" by
+  xkeril (742600); "Bolt drop.wav" by Kiyoshiakira (510180); "Foot Pump .wav" by sophiehall3535
+  (248019).
