@@ -85,6 +85,9 @@ and on again.
   doors. Their weight is on her where they lie (`TruckState.Cargo`, `CargoAt`), so a laden trailer is
   heavier to pull, stop and turn. She takes 1200 kg. Her doors open as any truck's panels do (the
   workshop's hands).
+- **Workshop parts** (a wheel, a door, a starter off a truck) go in with **J** at her open doors too, laid
+  where they fit and stacked once her floor is full (Docs/Cargo.md); taken out by picking them up. Kit and
+  parts share her floor and her 1200 kg.
 
 ## Into Unreal (on the PC)
 
@@ -93,6 +96,5 @@ With the other kinds: `ue_import_vehicles.py boxtrailer` imports her parts to `/
 
 ## Not done yet
 
-- Workshop loose parts (a door, a wheel off a truck) don't ride in her yet: only things of the kit.
 - Her lamps don't light, and there is no electrics plug to the towing truck.
 - No sounds of her own yet (the coupling's clunk is the sim's `EvClunk`, for the sound thread to use).

@@ -33,6 +33,7 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, WorkPaint);
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
+	DOREPLIFETIME(ADILoosePart, OnLoad);
 	DOREPLIFETIME(ADILoosePart, HangRoom);
 	DOREPLIFETIME(ADILoosePart, HangHook);
 	DOREPLIFETIME(ADILoosePart, HangTurn);
@@ -135,6 +136,7 @@ void ADILoosePart::HostHold(APawn* Who)
 {
 	if (!HasAuthority() || !Who) return;
 	OnHook = nullptr;
+	OnLoad = nullptr;
 	HangRoom = HangHook = -1;
 	HeldBy = Who;
 	SetLying(false);
@@ -149,6 +151,7 @@ void ADILoosePart::HostDrop()
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
+	OnLoad = nullptr;
 	HangRoom = HangHook = -1;
 	SetLying(true);
 }
@@ -159,6 +162,7 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
+	OnLoad = nullptr;
 	// Its mesh's box: the bottom's middle onto the spot (a centimetre up, to settle).
 	const FBox Box = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox() : FBox(FVector::ZeroVector, FVector::ZeroVector);
 	const FVector Foot(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
@@ -173,6 +177,7 @@ void ADILoosePart::HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal)
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = Crane;
+	OnLoad = nullptr;
 	HangRoom = HangHook = -1;
 	SetLying(false);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
@@ -188,6 +193,7 @@ void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransfo
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
+	OnLoad = nullptr;
 	HangRoom = int8(Room);
 	HangHook = int8(InHook);
 	HangTurn = uint8(Turn % 8);
@@ -198,9 +204,23 @@ void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransfo
 	ForceNetUpdate();
 }
 
+void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
+{
+	if (!HasAuthority() || !Truck) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	OnHook = nullptr;
+	HangRoom = HangHook = -1;
+	OnLoad = Truck;
+	SetLying(false);
+	SetActorTransform(World, false, nullptr, ETeleportType::TeleportPhysics);
+	AttachToActor(Truck, FAttachmentTransformRules::KeepWorldTransform);
+	ForceNetUpdate();
+}
+
 void ADILoosePart::OnRep_Held()
 {
-	SetLying(!HeldBy && !OnHook && !IsHung());
+	SetLying(!HeldBy && !OnHook && !IsHung() && !OnLoad);
 	if (IsHung() && Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 

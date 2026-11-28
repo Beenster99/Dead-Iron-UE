@@ -1,5 +1,6 @@
 #include "Trailer/DITrailerComponent.h"
 
+#include "Cargo/DICargoComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -11,6 +12,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 
 
@@ -34,7 +36,7 @@ struct FFoot
 	}
 };
 
-FFoot FootOf(const AActor* Trailer, const ADIKitItem* Item)
+FFoot FootOf(const AActor* Trailer, const AActor* Item)
 {
 	// (Its own box, turned into her frame: things lie square to her, so a turn of 0 or 90.)
 	const FBox B = Item->CalculateComponentsBoundingBoxInLocalSpace(true);
@@ -106,6 +108,8 @@ void UDITrailerComponent::HostTick()
 		Kg += M;
 		Moment = Moment + P * M;
 	}
+	// (And the workshop parts on her floor: Cargo/DICargoComponent.)
+	if (const UDICargoComponent* C = UDICargoComponent::Of(T)) C->Weigh(Kg, Moment);
 	S->Cargo = Kg;
 	if (Kg > 0) S->CargoAt = Moment * (1.0 / Kg);
 }
@@ -218,6 +222,10 @@ bool UDITrailerComponent::FreePlace(const FVector& SizeCm, FVector& OutWorld) co
 	TArray<DITrailerComponentDetail::FFoot> Taken;
 	for (const ADIKitItem* I : Loaded)
 		if (IsValid(I)) Taken.Add(DITrailerComponentDetail::FootOf(T, I));
+	// (And the workshop parts on her floor: Cargo/DICargoComponent.)
+	if (const UDICargoComponent* C = UDICargoComponent::Of(T))
+		for (const ADILoosePart* L : C->Parts())
+			if (IsValid(L)) Taken.Add(DITrailerComponentDetail::FootOf(T, L));
 	const FVector2D Half(SizeCm.X * 0.5, SizeCm.Y * 0.5);
 	// Front first, and across from her middle out, so the weight sits ahead of her axles and evenly.
 	const double Mid = (X0 + X1) * 0.5;
@@ -267,7 +275,8 @@ FString UDITrailerComponent::HostLoadFrom(APawn* Who)
 	ADIKitItem* I = K ? K->Carrying() : nullptr;
 	if (GetOwnerRole() != ROLE_Authority || !T || !I) return TEXT("Nothing in your hands to load");
 	if (!DoorsOpen()) return TEXT("Her rear doors are shut");
-	if (LoadKg() + I->Mass() > MostKg) return FString::Printf(TEXT("She is full: %.0f kg in her already"), LoadKg());
+	const float Parts = UDICargoComponent::Of(T) ? UDICargoComponent::Of(T)->PartsKg() : 0.f;
+	if (LoadKg() + Parts + I->Mass() > MostKg) return FString::Printf(TEXT("She is full: %.0f kg in her already"), LoadKg() + Parts);
 	// Laid square to her, its long side along her.
 	const FBox B = I->CalculateComponentsBoundingBoxInLocalSpace(true);
 	FVector Size = B.GetSize();
