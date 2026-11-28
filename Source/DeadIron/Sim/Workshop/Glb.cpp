@@ -11,7 +11,7 @@ namespace DeadIronWorkshop
 using DeadIronSim::Json;
 using DeadIronSim::V3;
 
-namespace
+namespace GlbDetail
 {
 uint32_t U32(const uint8_t* P) { return uint32_t(P[0]) | (uint32_t(P[1]) << 8) | (uint32_t(P[2]) << 16) | (uint32_t(P[3]) << 24); }
 
@@ -43,7 +43,8 @@ bool View(const Json& Doc, const std::vector<uint8_t>& Bin, size_t Bin0, size_t 
 	Out = Bin.data() + Bin0 + Off;
 	return true;
 }
-} // namespace
+} // namespace GlbDetail
+using namespace GlbDetail;
 
 bool ParseGlb(const std::vector<uint8_t>& B, std::vector<GlbPrimitive>& Out, std::string* Error)
 {
