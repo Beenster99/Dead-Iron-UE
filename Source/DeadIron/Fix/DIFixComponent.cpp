@@ -1,4 +1,6 @@
 #include "Fix/DIFixComponent.h"
+#include "UI/DIPrompts.h"
+#include "Game/DIKeys.h"
 
 #include <cmath>
 #include <string>
@@ -593,6 +595,52 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustAt(), Seen.SmokeWhite, Seen.SmokeBlack, Rpm, float(K->Spec.ExhaustSize), T->GetVelocity(), DeltaTime);
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
+	// Her driver's own machine: what the start hint goes by.
+	const bool bDriven = T->IsLocallyControlled();
+	if (bDriven && !bWasDriven)
+	{
+		bRanSinceBoarded = false;
+		CrankedFor = 0.f;
+		DrivenCm = 0.f;
+		LastAt = T->GetActorLocation();
+	}
+	bWasDriven = bDriven;
+	if (bDriven)
+	{
+		if (T->ShownRunning())
+		{
+			bRanSinceBoarded = true;
+			CrankedFor = 0.f;
+			DrivenCm += float(FVector::Dist2D(T->GetActorLocation(), LastAt));
+		}
+		else if (T->ShownCranking()) CrankedFor += DeltaTime;
+		LastAt = T->GetActorLocation();
+	}
+}
+
+FString UDIFixComponent::StartHint() const
+{
+	const ADITruck* T = Truck();
+	if (!T) return FString();
+	const FDITruckControls& C = T->ShownControls();
+	auto Key = [](EDIKey K) { return FDIKeys::Text(K); };
+	if (!T->ShownRunning())
+	{
+		if (CrankedFor > 6.f)
+			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: Why won't she start?)"),
+				*Key(EDIKey::Leave), *Key(EDIKey::Help));
+		if (!C.bMaster) return FString::Printf(TEXT("To start her: %s turns the master switch on"), *Key(EDIKey::Master));
+		if (C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));
+		if (T->ShownCranking()) return FString::Printf(TEXT("Keep holding %s until she fires"), *Key(EDIKey::Starter));
+		if (bRanSinceBoarded) return FString::Printf(TEXT("She has stopped. Hold %s to start her again"), *Key(EDIKey::Starter));
+		return FString::Printf(TEXT("Hold %s (the starter) until she fires"), *Key(EDIKey::Starter));
+	}
+	// Running: until she has gone a few metres, how to drive off.
+	if (DrivenCm > 2000.f) return FString();
+	if (C.Gear == 0)
+		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *(Key(EDIKey::SteerLeft) + TEXT(" ") + Key(EDIKey::SteerRight)));
+	if (C.bHandbrake) return FString::Printf(TEXT("%s lets the handbrake off"), *Key(EDIKey::Handbrake));
+	return FString::Printf(TEXT("%s: throttle   %s: brake   %s / %s: gears   F1: all the controls"), *Key(EDIKey::Throttle), *Key(EDIKey::Brake), *Key(EDIKey::GearUp), *Key(EDIKey::GearDown));
 }
 
 void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
@@ -617,6 +665,11 @@ void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
 	Lamp(Canvas, FVector2D(Base.X + 4.6f * R, Ly), bMaster && (V.Lamps & 4), FLinearColor(1.f, 0.1f, 0.05f));
 	const FDITruckControls& C = T->ShownControls();
 	Canvas->SetDrawColor(FColor(220, 220, 210));
-	Canvas->DrawText(Small, FString::Printf(TEXT("MASTER %s (I)    STOP %s (O)    START: hold E"), C.bMaster ? TEXT("ON") : TEXT("off"), C.bStop ? TEXT("pulled") : TEXT("in")),
+	Canvas->DrawText(Small, FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
+		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIKeys::Text(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIKeys::Text(EDIKey::Stop), *FDIKeys::Text(EDIKey::Starter),
+		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIKeys::Text(EDIKey::Handbrake)),
 		Base.X - R, Base.Y + R + 22.f);
+	// The next step, big and plain, in the band above the hot bar.
+	const FString Hint = StartHint();
+	if (!Hint.IsEmpty()) FDIPrompts::Add(Hint, FColor(255, 240, 190));
 }

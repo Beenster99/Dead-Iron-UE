@@ -147,8 +147,10 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 	if (K == TEXT("screwdriver")) return FTransform(FRotator(8.f, -12.f, 0.f), FVector(36.f, 16.f, -16.f));
 	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
 	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
-	if (K == TEXT("jack")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(20.f, 34.f, -80.f));
-	if (K == TEXT("pump")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -80.f));
+	// (The big ones carried in front, low and right, where you can see them: 0.2.0's hung 80 cm under the
+	// eye, out of sight. A 90 degree view shows down to about 30 degrees under its middle.)
+	if (K == TEXT("jack")) return FTransform(FRotator(-12.f, -18.f, 0.f), FVector(62.f, 24.f, -30.f));
+	if (K == TEXT("pump")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(48.f, 20.f, -24.f));
 	if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) return FTransform(FRotator(0.f, -6.f, 0.f), FVector(34.f, 18.f, -22.f));
 	return FTransform(FRotator(-10.f, 0.f, 10.f), FVector(45.f, 20.f, -22.f));
 }

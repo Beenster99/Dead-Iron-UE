@@ -3,11 +3,23 @@ id: driving
 title: Driving a truck
 section: Driving
 order: 1
-keys: F, I, E, O, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V
-keywords: drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad
-covers: Docs/VehicleSim.md, Docs/VEHICLES.md
+keys: F, I, E, O, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button
+keywords: drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever
+covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
+
+## In the cab
+
+You sit in the driving seat and see through the driver's own eyes, as in Dead Iron. The mouse (or the right stick) turns your head round the cab; the view turns and tips with her. **V** (the controller's **View**) puts the camera behind her and back again, and the game remembers which you like: it is also **Settings > Controller > Driving view**.
+
+Her switches and levers work by hand. Put the dot on one and its name shows at the top of the screen:
+
+- **Left click** (the controller's **A**) throws a switch, pulls the stop knob, moves a lever to its other notch, or (held) works the starter.
+- On the gear stick and the hand throttle, **left click** is up or more and **right click** down or less.
+- The headlamps, work lights and winch lever are drawn but don't work yet.
+
+Every one also has its key, below, so you can drive without looking for them.
 
 ![yard-ranger] The Ranger in the yard. Her driver's door is on her left, beside the cab.
 
@@ -32,7 +44,7 @@ If she clicks, groans or cranks without firing, see [[wont-start]].
 | **T** | Four-wheel drive |
 | **K** | Diff lock |
 | **]** / **[** | Hand throttle up / down (holds the revs, for the winch) |
-| **V** | Cab or chase view |
+| **V** | In the cab or from behind |
 | **O** | Stop knob: stops the engine |
 | **U** / **Y** | Her own winch in and out ([[winch]]) |
 

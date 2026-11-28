@@ -88,7 +88,14 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> WeatherMpc;
 	float SunLux = 4700.f, SunAngle = 0.53f, SkyIntensity = 1.f, FogDensity = 0.0018f, Mie = 0.004f, Rayleigh = 0.045f;
 	FLinearColor FogInscatter = FLinearColor(0.45f, 0.46f, 0.47f), FogSunInscatter = FLinearColor(0.25f, 0.22f, 0.18f);
-	float ExposureBias = 0.9f, ExposureMin = 8.5f, ExposureMax = 11.5f;
+	// ExposureMax was 11.5 (torque-shed's) until 0.2.0's white-out: looking into a bright haze the camera
+	// couldn't stop down far enough. ExposureBiasMost caps the level's bias plus the weather's opening.
+	float ExposureBias = 0.9f, ExposureMin = 8.5f, ExposureMax = 13.5f, ExposureBiasMost = 1.5f;
+	// The volumetric fog's look (0.2.0's estate builder saved 0.7: a near-white veil toward the sun).
+	float FogForward = 0.2f, FogAlbedo = 0.85f;
+	// By day under a roof (the shed), how many stops below the level's lowest the camera may open: 0.2.0's
+	// shed stayed near black at 8.5 EV, lit only by the doorway and its lamps.
+	float RoofOpenStops = 3.0f;
 	FColor SunColour = FColor(255, 247, 235);
 	float AppliedShadowStrength = -1.0f, AppliedBottomKm = -1.0f, AppliedHeightKm = -1.0f;
 	float AppliedViewSamples = -1.0f, AppliedShadowSamples = -1.0f;

@@ -4,6 +4,7 @@
 #include "Sim/Ground/RutShade.h"
 #include "Sim/Wet/Puddle.h"
 #include "Engine/Texture2D.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetMaterialLibrary.h"
@@ -14,6 +15,11 @@
 
 namespace
 {
+// For checks (DIGroundLookTest) and by hand: 1 as designed; 0 the patch hidden and the base ground's
+// hole shut; 2 the patch hidden and the hole open (the base ground's drop shows by itself).
+TAutoConsoleVariable<int32> CVarPatch(TEXT("di.Ground.Patch"), 1,
+	TEXT("Rut patch: 1 as designed, 0 hidden (hole shut), 2 hidden with the base ground's hole open"));
+
 const TCHAR* PatchMaterialPath = TEXT("/Game/Ground/M_GroundPatch.M_GroundPatch");
 const TCHAR* CollectionPath = TEXT("/Game/Ground/MPC_Ground.MPC_Ground");
 
@@ -46,6 +52,7 @@ ARutPatch::ARutPatch()
 	PrimaryActorTick.bCanEverTick = true;
 	// After the trucks have pressed this frame's ruts.
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	PrimaryActorTick.bTickEvenWhenPaused = true; // (the look check pauses the world to hold the wind still)
 	bReplicates = false;
 	Mesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Patch"));
 	RootComponent = Mesh;
@@ -213,10 +220,12 @@ void ARutPatch::Tick(float DeltaSeconds)
 	// material drops out of its way (MF_GroundPatchHole), never on the default flat pad (a plain
 	// mesh in the same plane: z-fighting, the first PC run); and only where a wheel has pressed, so
 	// the base ground is whole wherever there are no ruts. While hidden, the hole is shut (-1).
-	const bool bShown = Material && Ground->HasLevelSurvey() &&
+	const bool bWanted = Material && Ground->HasLevelSurvey() &&
 		Ground->Map().AnyIn(Place.CentreX - Place.Half, Place.CentreZ - Place.Half, Place.CentreX + Place.Half, Place.CentreZ + Place.Half);
+	const int32 Mode = CVarPatch.GetValueOnGameThread();
+	const bool bShown = bWanted && Mode == 1;
 	if (bShown != Mesh->IsVisible()) Mesh->SetVisibility(bShown);
-	SetCollection(Place, bShown);
+	SetCollection(Place, bShown || (bWanted && Mode == 2));
 	if (Material)
 	{
 		// The texture window's corner in grid points, for the shader to wrap world positions to texels.

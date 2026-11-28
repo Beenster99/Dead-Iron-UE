@@ -181,7 +181,8 @@ private:
 	void ClientSay(const FString& S);
 
 	// ---- sounds (every machine) ----
-	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff };
+	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower };
+	int32 JackStrokes = 0;
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastSound(uint8 Which, FVector_NetQuantize At);
 	void HostSound(ESound S, const FVector& At);

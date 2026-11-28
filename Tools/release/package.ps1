@@ -84,4 +84,11 @@ if (-not $NoLaunch) {
     $Props | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Fail "placeholders in the package ($(($Props | Select-Object -Last 1)))" }
 }
+if (-not $NoLaunch) {
+    # A new player can get her going: Start Solo, to her door, the real keys to get in, start and drive
+    # (Tools/start_test.ps1, Game/DIStartTest.h). 0.2.0 shipped a truck nobody could start.
+    $Start = & (Join-Path $Repo "Tools\start_test.ps1") -Game $Exe -Maps @("Yard")
+    $Start | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Fail "the truck can't be started and driven in the package ($(($Start | Select-Object -Last 1)))" }
+}
 Write-Output "DI RELEASE PASS: $Exe $GB GB"
