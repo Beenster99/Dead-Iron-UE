@@ -1,0 +1,47 @@
+# Builds the game and publishes it to GitHub Pages, giving a real HTTPS URL the Quest browser
+# can open directly: https://tartanski-cpu.github.io/Dead-Iron/
+# Every push to the dev branch rebuilds it. The tests are not run here (owner, 28 Nov 2026):
+# every session runs them before landing, and a quicker build stops new landings cancelling it.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [claude/find-fix-drive-vr-9cxrsw]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,106 @@
+{
+  "id": "alpine",
+  "name": "The Alpine Loop, San Juan Mountains",
+  "about": "The first overlanding place (docs/REAL_PLACES_PLAN.md stage R5; the owner left the choice to the session, 27 Nov 2026): the Engineer Pass road of Colorado's Alpine Loop, from Animas Forks (the old mining town at 3,410 m) up the North Fork of the Animas to Engineer Pass (3,930 m), with Mineral Point's old mine tracks, the Engineer Mountain trail, the start of the Cinnamon Pass and California Gulch roads and the top of the road down toward Lake City. A corridor 4.1 km wide and 6.3 km long, set along the route, from 3,300 m to 4,150 m. Every mapped track is graded in; most of it is above the tree line.",
+  "grid": "UTM zone 13 north (NAD83), metres",
+  "field": {
+    "utm": 13,
+    "e0": 271500,
+    "e1": 275596,
+    "n0": 4200760,
+    "n1": 4207032,
+    "cell": 4,
+    "softCell": 4,
+    "survey": 1,
+    "quantum": 0.03
+  },
+  "survey": {
+    "about": "The USGS 3DEP 1 m bare-earth model (tools/terrain/usgs.py). Four surveys cover this ground in patches; the first is trusted most, each later one only fills what the ones before it lack.",
+    "spacing": 1,
+    "zone": 13,
+    "pad": 8,
+    "feather": 6,
+    "projects": ["UT_COUTAML_D24", "CO_SanLuisJuanMiguel_2020_D20", "CO_Southwest_NRCS_2018_D18", ["CO_SanJuan_NF_2017", "USGS_one_meter_x{x}y{y}_{project}.tif"]],
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF/{name}",
+    "name": "USGS_1M_{zone}_x{x}y{y}_{project}.tif"
+  },
+  "route": {
+    "osmWays": ["383852195", "17141667", "1459073318", "17141677", "383809437"],
+    "about": "The Engineer Pass road (County Road 2, then 18) from below Animas Forks, through the old town and past its junction with the Cinnamon Pass road, to the pass. Distances are metres along the mapped way from the field's south edge.",
+    "from": 450,
+    "to": 7900
+  },
+  "layout": {
+    "about": "Metres along the route from its start. No soft stretch or bog is put on it: the mountain is what it is.",
+    "yard": { "at": 14, "radius": 15, "blend": 35 },
+    "truck": 14,
+    "bench": { "at": 8, "side": -8.5 },
+    "gate": 46,
+    "farGate": 7440
+  },
+  "track": { "width": 4.2, "shoulder": 3.5, "smooth": 18, "softness": 0.03, "softSpread": 2.5 },
+  "road": { "width": 5.5, "shoulder": 3.0, "smooth": 14, "kinds": ["tertiary", "unclassified", "residential", "service"] },
+  "lineSnap": {
+    "about": "The mapped lines moved onto the real tracks before the benches are cut (tools/terrain/build.py 2a): 'across' m the span the ground's fall across the line is read over; out to 'reach' m each side; 'slope' the weight of that fall (rise over run), 'rough' of unevenness (m), 'perMetre' the price of each metre moved, 'bend' of each metre's change of offset squared; averaged over 'smooth' m.",
+    "across": 4,
+    "reach": 8,
+    "slope": 1.0,
+    "rough": 3.0,
+    "perMetre": 0.01,
+    "bend": 0.4,
+    "smooth": 8
+  },
+  "ground": {
+    "about": "Mountain ground: firm and stony on the slopes, wetter on the flats and in the hollows (the willow flats by the river), as Saddell's rule reads the lie of the land.",
+    "firm": 0.2,
+    "patch": 0.06,
+    "flat": 0.1,
+    "flatSlope": 0.12,
+    "dip": 0.45,
+    "dipDepth": 2.0,
+    "dipAcross": 80,
+    "verge": 0.18,
+    "shore": 0.25
+  },
+  "anchors": { "every": 46, "off": 6.4 },
+  "trees": {
+    "about": "Spruce only below the tree line ('below' m above the sea, thinning over the last 'thin' m); above it a winching point is an old post.",
+    "spacing": 12,
+    "within": 120,
+    "clear": 9,
+    "yardClear": 24,
+    "below": 3560,
+    "thin": 120
+  },
+  "barn": {
+    "about": "As Saddell's (tools/terrain/fine.py).",
+    "width": 26,
+    "depth": 15,
+    "gap": 4.6,
+    "margin": 8,
+    "from": 30,
+    "within": 700
+  },
+  "fine": {
+    "about": "As Saddell's, on the US survey's own 1 m points in squares of 16 grid cells (64 m). The grid here is 4 m: coarse wherever the ground is plain, and the rough ground held fine.",
+    "cell": 1,
+    "tile": 16,
+    "wayRough": 0.08,
+    "openRough": 0.22,
+    "steep": 0.6,
+    "most": 1500,
+    "wayFirst": 1.5,
+    "blend": 6,
+    "quantum": 0.03
+  },
+  "snap": {
+    "about": "As Saddell's, but only the last metres: build.py has already moved the lines onto the real tracks.",
+    "reach": 3,
+    "slope": 1.0,
+    "rough": 4.0,
+    "perMetre": 0.012,
+    "smooth": 15,
+    "ease": 15
+  },
+  "credits": "Ground: U.S. Geological Survey, 3D Elevation Program 1 m digital elevation model (public domain). Tracks and roads: OpenStreetMap contributors, ODbL."
+}

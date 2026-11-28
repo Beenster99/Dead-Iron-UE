@@ -1,0 +1,116 @@
+{
+  "id": "saddell",
+  "name": "Saddell forest, Kintyre",
+  "about": "The owner's choice (10 Nov 2026): the forest above Saddell on the east side of Kintyre, then 'the wider Kintyre'. This is the whole 3 km x 3 km block of hill behind Saddell as one piece of ground: the shore and the Kilbrannan Sound in its south-east corner, the plantations, and the tops toward A' Chruach (343 m). Every mapped track in it is graded in. The slice (yard, soft stretch, bog, far gate) is still the first kilometre used of the main forest road.",
+  "grid": "British National Grid (OSGB36), metres",
+  "field": {
+    "e0": 176000,
+    "e1": 179000,
+    "n0": 630000,
+    "n1": 633000,
+    "cell": 2.5,
+    "softCell": 2.5
+  },
+  "route": {
+    "osmWay": "1169119596",
+    "about": "Distances are metres along the mapped way from its foot at the B842. The slice starts 540 m up and its far gate is 955 m on.",
+    "from": 540,
+    "to": 1525
+  },
+  "layout": {
+    "about": "Metres along the slice's route from its start.",
+    "yard": {
+      "at": 14,
+      "radius": 15
+    },
+    "truck": 14,
+    "bench": {
+      "at": 8,
+      "side": -8.5
+    },
+    "gate": 46,
+    "soft": {
+      "from": 330,
+      "to": 420,
+      "softness": 0.58
+    },
+    "bog": {
+      "from": 690,
+      "to": 728,
+      "softness": 0.9,
+      "shoulder": 22,
+      "shoulderSoftness": 0.6
+    },
+    "farGate": 955
+  },
+  "track": {
+    "width": 4.2,
+    "shoulder": 3.5,
+    "smooth": 18,
+    "softness": 0.04,
+    "softSpread": 2.5
+  },
+  "road": {
+    "width": 6.0,
+    "shoulder": 3.0,
+    "smooth": 12,
+    "kinds": [
+      "secondary",
+      "unclassified",
+      "residential",
+      "service"
+    ]
+  },
+  "ground": {
+    "about": "The open hill's softness, from the lie of the land: 'firm' on a draining slope, plus 'flat' where it is level (slopes under 'flatSlope', rise over run), plus up to 'dip' where it lies in a hollow ('dipDepth' m below the mean of the ground within a square 'dipAcross' m wide). 'patch' is random unevenness. No bogs are put on the tracks beyond the slice's own (owner, 10 Nov 2026).",
+    "firm": 0.3,
+    "patch": 0.07,
+    "flat": 0.1,
+    "flatSlope": 0.14,
+    "dip": 0.55,
+    "dipDepth": 1.6,
+    "dipAcross": 70,
+    "verge": 0.22,
+    "shore": 0.25
+  },
+  "anchors": {
+    "every": 46,
+    "off": 6.4
+  },
+  "trees": {
+    "spacing": 11,
+    "within": 95,
+    "clear": 9,
+    "yardClear": 24
+  },
+  "barn": {
+    "about": "The home base (tools/terrain/fine.py): the game's barn (CONFIG.made.barn: 'width' m along the road, 'depth' m back, its front 'gap' m from the road's middle) on a pad levelled with the road and blended into the hill over 'margin' m, at the place between 'from' and 'within' m along the main route where the ground is nearest level already.",
+    "width": 26,
+    "depth": 15,
+    "gap": 4.6,
+    "margin": 8,
+    "from": 20,
+    "within": 320
+  },
+  "fine": {
+    "about": "Fine ground only where it is rough (tools/terrain/fine.py; the owner, 27 Nov 2026). Squares of 'tile' grid cells; a square is held every 'cell' m, on the survey's own points, when the grid loses more than 'wayRough' m (root mean square) of the true ground in it and a way crosses it, or more than 'openRough' m on open ground no steeper than 'steep' (rise over run); at most 'most' squares, the roughest first, a way's counted 'wayFirst' times as rough. Eased into the grid's ground over 'blend' m where a fine square meets one that is not. Heights are kept in steps of 'quantum' m.",
+    "cell": 0.5,
+    "tile": 16,
+    "wayRough": 0.11,
+    "openRough": 0.17,
+    "steep": 0.6,
+    "most": 500,
+    "wayFirst": 1.5,
+    "blend": 5,
+    "quantum": 0.02
+  },
+  "snap": {
+    "about": "In the fine squares the ways' paint, the route, the gates and the winch trees are moved onto the real tracks (tools/terrain/fine.py 2b): each way point to the place within 'reach' m that is most level ('slope': the weight of rise over run over 4.5 m) and smoothest ('rough': the weight of the survey's unevenness in metres), 'perMetre' the price of each metre moved; averaged over 'smooth' m; coming in over 'ease' m from a fine square's edge.",
+    "reach": 9,
+    "slope": 1.0,
+    "rough": 4.0,
+    "perMetre": 0.012,
+    "smooth": 15,
+    "ease": 15
+  }
+}
