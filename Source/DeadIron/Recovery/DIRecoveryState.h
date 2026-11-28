@@ -1,0 +1,179 @@
+// What every machine sees of recovery (one per world, made by the host's UDIRecoverySubsystem and
+// replicated to all): each truck's winch (where her hook is, how much cable is out, how hard it pulls),
+// the ropes between trucks, the straps round trees, what kit each truck still carries, and the jobs.
+// The host writes it 20 times a second.
+//
+// It draws them all, on every machine, between the trucks as they are drawn this frame:
+//   - the winch cable, with Unreal's cable component (a verlet rope: slack it sags, wound in taut it
+//     runs straight), from her fairlead to the hook, or by way of the snatch block;
+//   - the hook (in a player's hand, lying, or on a post, tree or tow point);
+//   - the kinetic rope between two tow hooks (or one and a player's hand);
+//   - a rigged strap round its tree and the block on it.
+// And plays the winch's whine (Dead Iron's, computed: its pitch the engine's revs) and the thumps.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DIRecoveryState.generated.h"
+
+class ADITruck;
+class APawn;
+class UAudioComponent;
+class UCableComponent;
+class UDIRecoverySound;
+class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
+
+USTRUCT()
+struct FDIWinchSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<ADITruck> Truck = nullptr;
+	UPROPERTY() uint8 Hook = 0; // DeadIronSim::EHook
+	UPROPERTY() FVector_NetQuantize10 HookPos = FVector::ZeroVector; // lying (Unreal's)
+	UPROPERTY() TObjectPtr<APawn> Holder = nullptr;
+	// On: an anchor, or a truck's tow point (drawn where that truck is drawn).
+	UPROPERTY() int16 OnAnchor = -1;
+	UPROPERTY() TObjectPtr<ADITruck> OnTruck = nullptr;
+	UPROPERTY() int8 OnPoint = -1;
+	UPROPERTY() int16 Via = -1; // through the block of this anchor's strap
+	UPROPERTY() float Cable = 0.f;   // m out
+	UPROPERTY() float Tension = 0.f; // N
+	UPROPERTY() float Pull = 1.f;    // her winch's rated pull, N
+	UPROPERTY() bool bSlipping = false;
+	UPROPERTY() int8 Lever = 0;
+	UPROPERTY() float Rpm = 0.f;
+	UPROPERTY() bool bRunning = false;
+};
+
+USTRUCT()
+struct FDIRopeSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Piece = -1;
+	UPROPERTY() TObjectPtr<ADITruck> TruckA = nullptr;
+	UPROPERTY() int8 PointA = -1;
+	UPROPERTY() TObjectPtr<ADITruck> TruckB = nullptr; // null: the other end is in Holder's hand
+	UPROPERTY() int8 PointB = -1;
+	UPROPERTY() TObjectPtr<APawn> Holder = nullptr;
+	UPROPERTY() float Health = 1.f;
+};
+
+USTRUCT()
+struct FDIStrapSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Piece = -1;
+	UPROPERTY() int16 Anchor = -1;
+	UPROPERTY() float Health = 1.f;
+	UPROPERTY() float Load = 0.f; // what its block carries, N
+};
+
+// The kit still on a truck, by kind (plank, shovel, strap, rope).
+USTRUCT()
+struct FDIStowSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<ADITruck> Truck = nullptr;
+	UPROPERTY() TArray<uint8> Count;
+};
+
+USTRUCT()
+struct FDIJobSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<ADITruck> Truck = nullptr;
+	UPROPERTY() FString Name;
+	UPROPERTY() bool bDone = false;
+};
+
+USTRUCT()
+struct FDIRecoveryNetEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY() uint8 Kind = 0; // DeadIronSim::ERecoveryEvent, or 4 for a winch's clutch slipping
+	UPROPERTY() FVector_NetQuantize10 At = FVector::ZeroVector;
+	UPROPERTY() float Strength = 1.f;
+};
+
+UCLASS(NotPlaceable)
+class ADIRecoveryState : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIRecoveryState();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	UPROPERTY(Replicated) TArray<FDIWinchSnap> Winches;
+	UPROPERTY(Replicated) TArray<FDIRopeSnap> Ropes;
+	UPROPERTY(Replicated) TArray<FDIStrapSnap> Straps;
+	UPROPERTY(Replicated) TArray<FDIStowSnap> Stowed;
+	UPROPERTY(Replicated) TArray<FDIJobSnap> Jobs;
+
+	const FDIWinchSnap* WinchOf(const ADITruck* T) const;
+	// Where her hook is drawn now (Unreal's), false at home.
+	bool HookDrawnAt(const FDIWinchSnap& W, FVector& Out) const;
+	// The kit a truck still carries of a kind (0 plank, 1 shovel, 2 strap, 3 rope).
+	int32 StowedOn(const ADITruck* T, int32 Kind) const;
+	// A rigged strap on an anchor (its snap), or null.
+	const FDIStrapSnap* StrapOn(int32 Anchor) const;
+
+	// Host: thumps and cracks heard by all (sent unreliably, as they happen).
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastEvents(const TArray<FDIRecoveryNetEvent>& Events);
+
+private:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USceneComponent> Root;
+
+	// One drawing per winch, rope and strap, made as they appear (both sides).
+	struct FWinchDraw
+	{
+		TWeakObjectPtr<ADITruck> Truck;
+		UCableComponent* Cable = nullptr; // fairlead to hook (or to the block)
+		UCableComponent* Second = nullptr; // block to hook
+		UStaticMeshComponent* Hook = nullptr;
+		UAudioComponent* Whine = nullptr;
+		UDIRecoverySound* Voice = nullptr;
+		FVector Shown = FVector::ZeroVector; // the hook, eased toward where it was sent
+		bool bHaveShown = false;
+		bool bUsed = false;
+	};
+	TArray<FWinchDraw> WinchDraws;
+	struct FRopeDraw
+	{
+		int32 Piece = -1;
+		UCableComponent* Cable = nullptr;
+		bool bUsed = false;
+	};
+	TArray<FRopeDraw> RopeDraws;
+	struct FStrapDraw
+	{
+		int32 Piece = -1;
+		UStaticMeshComponent* Band = nullptr;
+		UStaticMeshComponent* Block = nullptr;
+		bool bUsed = false;
+	};
+	TArray<FStrapDraw> StrapDraws;
+	// (Kept alive here: every component above is one of these.)
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UObject>> Made;
+
+	UCableComponent* NewCable(float WidthCm, const FLinearColor& Colour);
+	UStaticMeshComponent* NewShape(const TCHAR* Mesh, const FVector& SizeCm, const FLinearColor& Colour);
+	UMaterialInstanceDynamic* Look(const FLinearColor& Colour);
+	static void Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm);
+	void DrawWinches(float Dt);
+	void DrawRopes();
+	void DrawStraps();
+};
