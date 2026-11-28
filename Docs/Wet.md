@@ -52,10 +52,10 @@ Numbers (`FBodyWetConfig`): dry in 1.2 game hours on an ordinary day; fresh mud 
 in still water and as much again per m/s of flow; grime at 0.012 a second likewise; the wheels cake
 0.06 a second per m/s of slip x softness; washed paint dulls back at 0.03 a game hour.
 
-Her ground line is her design frame's origin (`TruckSim::DesignToWorld(S, 0)`; her actor stands at
-her centre of mass). Until the truck sim sends its own wading numbers (W1: `TruckState.WaterLine`,
-`Bow`), the host reads the water at each wheel's foot from the water query and the puddles, and
-estimates the bow wave from her speed.
+Her ground line and up are the truck sim's design frame (`ADITruck::DesignFrame()`); the water up her
+body is the truck sim's own `WaterLine()` and `BowWave()` (Docs/VehicleSim.md "Water"), or a rut's puddle
+at a wheel's foot if that stands higher (the sim doesn't wade in puddles). Slip and softness come from
+her drawn wheels.
 
 **On the wire** `FBodyWetWire`, twelve bytes a truck (`ADIWetState::Bodies`, sent when a byte changes,
 4 times a second at most).
@@ -114,7 +114,8 @@ The weather's single `Flood` rises everywhere at once. Here each class of waterc
 The host steps it in game hours; the two floods (0..1) go out as two 16-bit numbers. On every machine
 `UDIWetSubsystem` turns off the water query's own flood-from-weather and calls
 `FEstateWater::SetStreamFlood(stream, flood, most)` for each burn, so the truck sim, the drawn water and
-the fords agree. (The weather's own `Flood` still drives its report and `MPC_Weather.FloodRise`.)
+the fords agree. `MPC_Ground.Spate` carries (burn rise m, river rise m, burn flood, river flood) for the
+drawn water's lift. (The weather's own `Flood` still drives its report and `MPC_Weather.FloodRise`.)
 
 ### Ford danger (`Sim/Wet/FordDanger.h`)
 
