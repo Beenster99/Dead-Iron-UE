@@ -23,7 +23,7 @@ hanging from the purlins. It is lit day and night.
 | **Right wall** | The compressor, the welder and gas, a generator, the noticeboard, more shelves and the metal bin |
 
 On the estate you start in the same shed, standing alone on the levelled yard at Glen Saddell with its
-open front to the yard: everything in it is where it is on the Yard map.
+open front to the yard.
 
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench's things on the shed floor ([[bench]], [[hot-bar]]).
