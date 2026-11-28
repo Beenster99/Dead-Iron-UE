@@ -1,0 +1,332 @@
+#include "Fix/Faults.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "Vehicle/EngineModel.h"
+
+namespace DeadIronFix
+{
+namespace FaultsDetail
+{
+double Between(const std::array<double, 2>& R, double X) { return R[0] + (R[1] - R[0]) * X; }
+double Max0(double X) { return X > 0 ? X : 0; }
+// Which of a tracked vehicle's tracks a fault is dealt onto.
+const char* TrackSide(const Random& R) { return R() < 0.5 ? "trackL" : "trackR"; }
+double PressureOf(const TruckState& T, size_t I) { return I < T.Wheels.size() ? T.Wheels[I].Pressure : 1; }
+// Old oil: Dead Iron CONFIG.oilChange.age.start.
+constexpr double OilAgeStuck = 0.35, OilAgeOther = 0.8;
+
+std::vector<FaultDef> MakeFaults()
+{
+	using T_ = TruckState;
+	using F_ = FixState;
+	using S_ = FixSpec;
+	std::vector<FaultDef> L;
+	// ---- electrical ----
+	L.push_back({"flatBatteries", ESystem::Electrical, "battery", 1,
+		"A worn-out pair of batteries, nearly flat: the starter clicks or groans, the volts collapse.", true, true,
+		[](T_& T, F_&, const S_& S, const Random& R) {
+			T.Systems.Health = S.FlatHealth;
+			T.Systems.Charge = Between(S.FlatCharge, R());
+		},
+		[](const T_& T, const F_&, const S_&) { return T.Systems.Health < 0.5 || T.Systems.Charge < 0.45 ? 1.0 : 0.0; }});
+	L.push_back({"seizedStarter", ESystem::Electrical, "starter", 2, "The starter motor has seized: one clunk, the volts sag and hold, nothing turns.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("starter", "seized", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("starter", "seized"); }});
+	L.push_back({"weakStarter", ESystem::Electrical, "starter", 2,
+		"The starter motor's brushes are worn out: she turns too slowly to fire, the volts hardly dip.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("starter", "weak", 0.82 + 0.18 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("starter", "weak"); }});
+	// ---- fuel ----
+	L.push_back({"emptyTank", ESystem::Fuel, nullptr, 1, "The tank is dry.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.Systems.Tank = 0; },
+		[](const T_& T, const F_&, const S_&) { return T.Systems.Tank <= 0.5 ? 1.0 : 0.0; }});
+	L.push_back({"airInLine", ESystem::Fuel, "fuelFilter", 1, "The fuel line, filter and pump are full of air: she cranks with no smoke (bleed and prime).", true, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.Systems.Primed = 0; },
+		[](const T_& T, const F_&, const S_& S) { return Max0(S.Truck->FuelSystem.SolidAt - T.Systems.Primed); }});
+	L.push_back({"waterInFilter", ESystem::Fuel, "fuelFilter", 1,
+		"Water in the fuel filter's bowl: she cranks with white smoke and will not fire, or runs rough and dies.", true, true,
+		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("fuelFilter", "water", Between(S.WaterDealt, R())); },
+		[](const T_& T, const F_&, const S_& S) { return Max0(T.FaultIn("fuelFilter", "water") - S.Truck->FuelSystem.Water.Reach); }});
+	L.push_back({"seizedStop", ESystem::Fuel, "injection", 1,
+		"The injection pump's stop lever has rusted solid at stop: she cranks with no smoke though fuel reaches the pump.", true, true,
+		[](T_& T, F_& F, const S_&, const Random&) {
+			T.Systems.StopSeized = true;
+			F.StopFree = 0;
+			F.bStopOiled = false;
+		},
+		[](const T_& T, const F_&, const S_&) { return T.Systems.StopSeized ? 1.0 : 0.0; }});
+	// ---- the engine itself ----
+	L.push_back({"lowCompression", ESystem::Engine, "engine", 3,
+		"A worn engine, low on compression: she spins over freely but will not fire cold (starting spray gets her going); weak and smoky when she runs.", true, true,
+		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("engine", "compression", Between(S.WornDealt, R())); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("engine", "compression"); }});
+	L.push_back({"seizedEngine", ESystem::Engine, "engine", 3,
+		"The engine has seized: the starter clunks in and strains, nothing turns, and in gear her wheels will not roll.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("engine", "seized", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("engine", "seized"); }});
+	L.push_back({"drownedEngine", ESystem::Engine, "engine", 1,
+		"Water in the cylinders, drawn in through the air intake in deep water: hydraulically locked, she will not turn at all.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("engine", "water", 0.6); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("engine", "water"); }});
+	// ---- a petrol engine's ignition (not ported to the truck sim yet: never dealt) ----
+	L.push_back({"deadCoil", ESystem::Ignition, "coil", 2, "A petrol engine's ignition coil has failed: no spark at any plug.", true, false,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("coil", "dead", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("coil", "dead"); }});
+	L.push_back({"dirtyPoints", ESystem::Ignition, "distributor", 1, "The distributor's contact points are dirty and burnt: little or no spark.", true, false,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("distributor", "points", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("distributor", "points"); }});
+	L.push_back({"crackedCap", ESystem::Ignition, "distributor", 2, "The distributor's cap is cracked: the spark tracks to earth.", true, false,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("distributor", "cap", 0.55 + 0.3 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("distributor", "cap"); }});
+	L.push_back({"fouledPlugs", ESystem::Ignition, "plugs", 2, "Her spark plugs are fouled with oil and soot.", true, false,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("plugs", "fouled", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("plugs", "fouled"); }});
+	L.push_back({"gummedCarb", ESystem::Fuel, "carburettor", 2, "The carburettor has gummed up: old fuel gone to varnish in its jets.", true, false,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("carburettor", "gummed", 0.7 + 0.3 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("carburettor", "gummed"); }});
+	// ---- drivetrain ----
+	L.push_back({"jammedSelector", ESystem::Drivetrain, "gearbox", 1,
+		"The gear selector has rusted solid: the lever will not go into any gear. Penetrating oil on the selector, under her, and work the lever.", true, false,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("gearbox", "jammed", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("gearbox", "jammed"); }});
+	// (A tracked vehicle's tracks: the Thane's, not ported yet.)
+	L.push_back({"thrownTrack", ESystem::Drivetrain, "trackL", 1, "A track has ridden off its sprocket: that side drives nothing.", true, false,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(TrackSide(R), "thrown", 1); },
+		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "thrown"), T.FaultIn("trackR", "thrown")); }});
+	L.push_back({"brokenTrack", ESystem::Drivetrain, "trackL", 2, "A track has parted at a link and lies off her.", true, false,
+		[](T_& T, F_&, const S_&, const Random& R) {
+			const char* Side = TrackSide(R);
+			T.SetFault(Side, "broken", 1);
+			T.SetFault(Side, "thrown", 1);
+		},
+		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "broken"), T.FaultIn("trackR", "broken")); }});
+	L.push_back({"seizedRoadWheel", ESystem::Drivetrain, "trackL", 1, "A road wheel's bearing has rusted solid.", true, false,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(TrackSide(R), "seized", 1); },
+		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "seized"), T.FaultIn("trackR", "seized")); }});
+	L.push_back({"strippedGearbox", ESystem::Drivetrain, "gearbox", 4,
+		"The gearbox's teeth are stripped: the lever goes into gear, the engine revs, and nothing drives. A workshop job.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("gearbox", "stripped", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("gearbox", "stripped"); }});
+	// ---- brakes ----
+	L.push_back({"stuckBrakes", ESystem::Brakes, "axleRear", 1, "Her rear brakes have rusted on: the wheels drag, the engine labours. Driven gently to and fro, they wear free.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) {
+			for (size_t i = 2; i < T.Wheels.size(); i++) T.Wheels[i].Seized = 1;
+		},
+		[](const T_& T, const F_&, const S_&) {
+			double M = 0;
+			for (const auto& W : T.Wheels) M = std::max(M, W.Seized);
+			return M;
+		}});
+	L.push_back({"slackHandbrake", ESystem::Brakes, "axleRear", 1, "Her handbrake does not hold: the lever comes right up and she rolls away on a slope.", false, true,
+		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("axleRear", "slack", Between(S.SlackDealt, R())); },
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("axleRear", "slack"); }});
+	// ---- tyres and wheels ----
+	L.push_back({"flatTyre", ESystem::Tyres, "wheel2", 1, "A tyre down flat: she sits low on that corner, drags and steers heavily. The foot pump.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) {
+			if (T.Wheels.size() > 2) T.Wheels[2].Pressure = 0;
+		},
+		[](const T_& T, const F_&, const S_&) { return T.Wheels.size() > 2 && PressureOf(T, 2) < 0.5 ? 1.0 : 0.0; }});
+	L.push_back({"perishedTyre", ESystem::Tyres, "wheel3", 2, "A perished tyre: it leaks down again after it is pumped up.", true, true,
+		[](T_& T, F_&, const S_& S, const Random& R) {
+			T.SetFault("wheel3", "perished", Between(S.PerishedDealt, R()));
+			if (T.Wheels.size() > 3) T.Wheels[3].Pressure = 0.3;
+		},
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("wheel3", "perished"); }});
+	L.push_back({"missingTyre", ESystem::Tyres, "wheel1", 2, "A wheel with no tyre on it: she is on the bare rim. The jack and the spare wheel.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) {
+			T.SetFault("wheel1", "noTyre", 1);
+			if (T.Wheels.size() > 1) T.Wheels[1].Pressure = 0;
+		},
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("wheel1", "noTyre"); }});
+	L.push_back({"brokenWheel", ESystem::Tyres, "wheel0", 2, "A broken wheel: its rim is cracked and buckled and holds no air.", true, true,
+		[](T_& T, F_&, const S_&, const Random&) {
+			T.SetFault("wheel0", "broken", 1);
+			if (!T.Wheels.empty()) T.Wheels[0].Pressure = 0;
+		},
+		[](const T_& T, const F_&, const S_&) { return T.FaultIn("wheel0", "broken"); }});
+	// ---- lubrication and cooling ----
+	L.push_back({"oilLeak", ESystem::Lubrication, "engine", 1, "The sump plug weeps: oil drips from under her and the level falls, faster running.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("engine", "leak", 0.5 + 0.5 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("engine") ? 0.0 : T.FaultIn("engine", "leak"); }});
+	L.push_back({"radiatorLeak", ESystem::Cooling, "radiator", 2, "The radiator leaks: water drips from under her nose and the level falls, fast once she is hot.", true, true,
+		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("radiator", "leak", Between(S.LeakDealt, R())); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("radiator") ? 0.0 : T.FaultIn("radiator", "leak"); }});
+	return L;
+}
+
+struct CondFaults
+{
+	const char* Condition;
+	std::vector<std::string> Faults;
+};
+const std::vector<CondFaults>& CondTable()
+{
+	static const std::vector<CondFaults> C = {
+		{"healthy", {}},
+		{"neglected", {}},
+		{"batteries", {"flatBatteries"}},
+		{"fuel", {"emptyTank", "airInLine"}},
+		{"stop", {"seizedStop"}},
+		{"jumped", {}},
+		{"rushed", {}},
+		{"abandoned", {"seizedStop", "airInLine"}},
+		{"stuck", {}},
+		{"rolled", {"airInLine"}},
+		{"starter", {"seizedStarter"}},
+		{"weakStarter", {"weakStarter"}},
+		{"leak", {"radiatorLeak"}},
+		{"oilLeak", {"oilLeak"}},
+		{"water", {"waterInFilter"}},
+		{"worn", {"lowCompression"}},
+		{"seized", {"seizedEngine"}},
+		{"coil", {"deadCoil"}},
+		{"points", {"dirtyPoints"}},
+		{"cap", {"crackedCap"}},
+		{"plugs", {"fouledPlugs"}},
+		{"selector", {"jammedSelector"}},
+		{"brakes", {"stuckBrakes"}},
+		{"tyre", {"flatTyre"}},
+		{"perished", {"perishedTyre"}},
+		{"noTyre", {"missingTyre"}},
+		{"broken", {"brokenWheel"}},
+		{"stripped", {"strippedGearbox"}},
+		{"thrown", {"thrownTrack"}},
+		{"link", {"brokenTrack"}},
+		{"roadWheel", {"seizedRoadWheel"}},
+		{"gummed", {"gummedCarb"}},
+		{"drowned", {"drownedEngine"}},
+		{"handbrake", {"slackHandbrake"}},
+	};
+	return C;
+}
+
+// A fault a kind cannot have, and what she has instead (Dead Iron INSTEAD): a petrol engine has no stop lever, so her points are dirty.
+const char* InsteadOf(const std::string& Id) { return Id == "seizedStop" ? "dirtyPoints" : nullptr; }
+
+const FaultDef* ForKind(const std::string& Id, const VehicleSpec& Kind)
+{
+	const FaultDef* F = FaultById(Id);
+	if (F && FaultApplies(*F, Kind)) return F;
+	const char* G = InsteadOf(Id);
+	const FaultDef* GF = G ? FaultById(G) : nullptr;
+	return GF && FaultApplies(*GF, Kind) ? GF : nullptr;
+}
+} // namespace FaultsDetail
+
+const std::vector<FaultDef>& Faults()
+{
+	static const std::vector<FaultDef> L = FaultsDetail::MakeFaults();
+	return L;
+}
+
+const FaultDef* FaultById(const std::string& Id)
+{
+	for (const FaultDef& F : Faults())
+		if (Id == F.Id) return &F;
+	return nullptr;
+}
+
+const std::vector<std::string>& Conditions()
+{
+	static const std::vector<std::string> L = [] {
+		std::vector<std::string> R;
+		for (const auto& C : FaultsDetail::CondTable()) R.push_back(C.Condition);
+		return R;
+	}();
+	return L;
+}
+
+std::vector<std::string> ConditionFaults(const std::string& Condition)
+{
+	for (const auto& C : FaultsDetail::CondTable())
+		if (Condition == C.Condition) return C.Faults;
+	return {};
+}
+
+bool FaultApplies(const FaultDef& F, const VehicleSpec& Kind)
+{
+	if (!F.Slot) return true;
+	// (Her road wheels are one slot in the kind's list, "wheel", made one slot a wheel: wheel0, wheel1...)
+	const std::string Slot = F.Slot;
+	if (Slot.rfind("wheel", 0) == 0 && Slot.size() > 5)
+		return Kind.HasSlot("wheel") && std::stoi(Slot.substr(5)) < (Kind.HasRear2 ? 6 : 4);
+	return Kind.HasSlot(Slot);
+}
+
+bool ConditionFits(const std::string& Condition, const VehicleSpec& Kind)
+{
+	bool bKnown = false;
+	for (const auto& C : FaultsDetail::CondTable())
+		if (Condition == C.Condition) bKnown = true;
+	if (!bKnown) return false;
+	for (const std::string& Id : ConditionFaults(Condition))
+	{
+		const FaultDef* F = FaultsDetail::ForKind(Id, Kind);
+		if (!F || !F->bModelled) return false;
+	}
+	return true;
+}
+
+bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::string& Condition, const Random& R)
+{
+	bool bKnown = false;
+	for (const auto& C : FaultsDetail::CondTable())
+		if (Condition == C.Condition) bKnown = true;
+	if (!bKnown || !S.Truck) return false;
+	const VehicleSpec& K = *S.Truck;
+	F = FixState();
+	DeadIronSim::SystemsState& s = T.Systems;
+	if (Condition == "healthy") return true;
+	// Not healthy: she has stood. Cold, and (unless jump-started and left running) stopped by the knob.
+	const bool bJumped = Condition == "jumped";
+	T.Engine.Warm = bJumped ? 1 : 0;
+	T.Stop = !bJumped;
+	if (Condition == "stuck" || Condition == "rolled")
+	{
+		// (The recovery jobs' trucks were working until they got where they are: in good order, cold, stopped by the knob.)
+		s.StopLever = 1;
+		if (Condition == "rolled") s.OilLevel = 0.7;
+		s.OilAge = s.FilterAge = FaultsDetail::OilAgeStuck;
+	}
+	else
+	{
+		// She has stood for years: low on coolant and oil, stopped by the stop, her fuel gauge's sender stuck.
+		s.Coolant = S.CoolantStart;
+		s.OilLevel = S.OilStart;
+		s.OilAge = s.FilterAge = FaultsDetail::OilAgeOther;
+		s.StopLever = 1;
+		F.FuelSender = S.StuckSender;
+		if (bJumped)
+		{
+			// Jump-started and left running on batteries that are still dead.
+			s.Health = S.FlatHealth;
+			s.Charge = S.FlatHealth * 0.5;
+			s.StopLever = 0;
+			T.Master = true;
+			T.Engine.Running = true;
+			T.Engine.Rpm = K.Engine.IdleRpm;
+		}
+		if (Condition == "abandoned")
+		{
+			s.Tank = S.AbandonedTank;
+			s.Charge = 0.8;
+		}
+		if (Condition == "rushed") s.Primed = 0.74;
+	}
+	for (const std::string& Id : ConditionFaults(Condition))
+		if (const FaultDef* D = FaultsDetail::ForKind(Id, K))
+			if (D->bModelled) D->Deal(T, F, S, R);
+	if (!T.Engine.Running) s.Volts = DeadIronSim::RestVolts(K, s);
+	return true;
+}
+
+std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const FixSpec& S)
+{
+	std::vector<std::string> Out;
+	for (const FaultDef& D : Faults())
+		if (D.Present(T, F, S) > 0) Out.push_back(D.Id);
+	return Out;
+}
+} // namespace DeadIronFix

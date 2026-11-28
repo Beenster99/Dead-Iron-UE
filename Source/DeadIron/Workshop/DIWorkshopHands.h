@@ -4,8 +4,9 @@
 // the host checks they're near enough and does it (UDITeardownComponent, ADILoosePart, ADIEngineCrane).
 // A spray or blast job runs on the owner's machine (FDISprayJob) and only its score goes to the host.
 //
-// Keys (read straight from the player's keys, alongside the on-foot mapping):
-//   1 hands  2 spanner  3 screwdriver  4 jack  5 sandblaster  6 primer gun  7 spray gun
+// Keys (read straight from the player's keys, alongside the on-foot mapping). Which tool is in hand
+// is the player's kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack):
+//   hands, spanner, screwdriver, jack, sandblaster, primer gun, spray gun
 //   Left mouse (hold)   use: take off / pick up / put on, turn a bolt out, pump a jack up, spray
 //   Right mouse (hold)  the other way: turn a bolt in, let a jack down
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
@@ -122,6 +123,7 @@ private:
 	int32 PumpWheel = -1;
 	float PumpRate = 0.f;
 	float PumpClock = 0.f;
+	bool bKitBound = false; // (listening for the kit's key 1)
 	bool HostNearTo(const FVector& At) const;
 	bool HostNearTruck(UDITeardownComponent* T, FName Part) const;
 
