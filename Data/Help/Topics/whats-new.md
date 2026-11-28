@@ -10,7 +10,7 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.2.0 (build 2)". Friends need the same build to join you.
 
-## 0.2.0
+## 0.2.0, 28 November 2026
 
 - **After a ford**: crack the injectors and turn her over to clear a drowned engine, drain the water from the fuel filter's bowl, and dry a damp starter with water dispersant ([[after-a-ford]]).
 - **Wading**: trucks feel the water. It drags and lifts them, the current pushes them, light cars float off in spate, engines drown through their air intake, brakes get wet, electrics damp, and water gets into the fuel. On foot, water slows you and can sweep you away ([[wading]]).
