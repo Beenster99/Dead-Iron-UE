@@ -503,24 +503,56 @@ def unskinned(path):
     return out
 
 
+def static_only():
+    """Interchange's options for a glTF that it would bring in as a skeletal mesh even without a skin
+    (Poly Haven's rusted wheel rim does on UE 5.8): every mesh static, no animations."""
+    try:
+        p = unreal.InterchangeGenericAssetsPipeline()
+        mp = p.get_editor_property("mesh_pipeline")
+        mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        try:
+            p.get_editor_property("animation_pipeline").set_editor_property("import_animations", False)
+        except Exception:  # noqa: BLE001 - only the mesh type matters
+            pass
+        stack = unreal.InterchangePipelineStackOverride()
+        stack.add_pipeline(p)
+        return stack
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't make Interchange's static-only options: %s" % e)
+        return None
+
+
 def import_mesh(path, pid):
     dest = "%s/%s" % (DEST, pid)
     static = unskinned(path)
     if static != path and eal.does_directory_exist(dest):
         eal.delete_directory(dest)
-    t = unreal.AssetImportTask()
-    t.set_editor_property("filename", static)
-    t.set_editor_property("destination_path", dest)
-    t.set_editor_property("destination_name", "SM_" + pid)
-    t.set_editor_property("automated", True)
-    t.set_editor_property("replace_existing", True)
-    t.set_editor_property("save", True)
-    asset_tools.import_asset_tasks([t])
     mesh = None
-    for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
-        a = unreal.load_asset(p)
-        if isinstance(a, unreal.StaticMesh):
-            mesh = a
+    for attempt in ("default", "static only"):
+        options = None
+        if attempt == "static only":
+            options = static_only()
+            if options is None:
+                break
+            warn("%s came in without a static mesh: importing it again as static only" % pid)
+            if eal.does_directory_exist(dest):
+                eal.delete_directory(dest)
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", static)
+        t.set_editor_property("destination_path", dest)
+        t.set_editor_property("destination_name", "SM_" + pid)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", True)
+        if options is not None:
+            t.set_editor_property("options", options)
+        asset_tools.import_asset_tasks([t])
+        for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
+            a = unreal.load_asset(p)
+            if isinstance(a, unreal.StaticMesh):
+                mesh = a
+                break
+        if mesh is not None:
             break
     if mesh is None:
         raise RuntimeError("no static mesh imported from " + path)
@@ -778,7 +810,6 @@ def dress(name, shed, ready, frame, skins):
             c.set_collision_profile_name("BlockAll")
         if it["cull"]:
             try_set(c, "ld_max_draw_distance", float(it["cull"]))
-            try_set(c, "cached_max_draw_distance", float(it["cull"]))
         placed += 1
     lit = 0
     for l in shed.get("lights", []):
