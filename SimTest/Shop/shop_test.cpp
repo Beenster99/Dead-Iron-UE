@@ -204,6 +204,25 @@ int main()
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NoSuchItem, "nor what isn't in the book");
 		B.back() = {"ranger/roof", 0, EGrade::New};
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::BadCount, "nor none of a thing");
+		// A road wheel is one line for four places: the order says which.
+		std::vector<Line> W = {{"ranger/wheel", 1, EGrade::New, "wheel2"}};
+		SIMTEST_CHECK(C.CanOrder(W, 100000) == ERefusal::None && C.PlaceOf(W[0]) == "wheel2", "a wheel is ordered for the corner it goes on");
+		W[0].Place = "";
+		SIMTEST_CHECK(C.PlaceOf(W[0]) == "wheel0", "with none said, its first");
+		W[0].Place = "doorL";
+		SIMTEST_CHECK(C.CanOrder(W, 100000) == ERefusal::NoSuchPlace, "and not for a place it doesn't go");
+		// What nothing uses up yet is shown, with why, and not sold.
+		const Item* Grit = C.Find("use/grit");
+		const Item* Red = C.Find("use/paint0");
+		SIMTEST_CHECK(Grit && !Grit->bSold && !Grit->Why.empty() && Red && !Red->bSold && !Red->Why.empty(), "grit and paint wait for tools that run out (S3)");
+		int Sold = 0;
+		for (const Item& I : C.All()) Sold += (I.Aisle == EAisle::Consumables && I.bSold) ? 1 : 0;
+		SIMTEST_CHECK(Sold == 4, "diesel, water, engine oil and charged batteries are sold: each comes as a thing to carry");
+		const Item* Spanner = C.Find("kit/spanner");
+		const Item* Plank = C.Find("kit/plank");
+		SIMTEST_CHECK(Spanner && !Spanner->bSold && Plank && Plank->bSold, "a tool every player carries isn't sold; a plank is");
+		for (const Item& I : C.All())
+			if (I.Aisle == EAisle::Consumables && I.bSold && I.KitId.empty()) SIMTEST_CHECK(false, "a sold consumable comes as a thing of the kit");
 	}
 
 	SIMTEST_SECTION("Prices sit with what contracts pay");

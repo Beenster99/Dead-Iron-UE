@@ -10,7 +10,8 @@ checks it. Plain Python + numpy; CI runs the check on every pull request (.githu
 
 Every prop is measured once into Data/Shed/measured.json (its bounds and the heights of its flat tops,
 from the model itself), so the check needs no downloads. The check fails when:
-  * a prop isn't known (not a torque-shed-ue prop, one of ours in Data/Shed/Models, or in polyhaven.json)
+  * a prop isn't known (not a torque-shed-ue prop, one of ours in Data/Shed/Models, Data/Upgrades/Models or
+    Data/Shop/Models, or in polyhaven.json)
   * anything stands in a clear box (the truck bay, the player starts, the way out: the spawn thread's)
   * anything inside the shed pokes through its walls or roof
   * two props overlap by more than 1 cm, unless one stands on the other or they're marked as meant to
@@ -44,6 +45,7 @@ DATA = os.path.join(ROOT, "Data", "Shed")
 TS_DIR = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "Blender")
 OWN_DIR = os.path.join(DATA, "Models")
 UPGRADES_DIR = os.path.join(ROOT, "Data", "Upgrades", "Models")   # the shed upgrades' own models (Tools/upgrades)
+SHOP_DIR = os.path.join(ROOT, "Data", "Shop", "Models")           # the Shed Shop's own models (Tools/shop)
 PH_DIR = os.path.join(ROOT, "build", "shed")
 
 FLOOR_LIFT = 0.2      # cm a floor prop stands proud of the floor
@@ -64,6 +66,10 @@ def props_index():
         for f in sorted(os.listdir(UPGRADES_DIR)):
             if f.endswith(".glb"):
                 out[f[:-4]] = {"set": "upgrades", "file": "Data/Upgrades/Models/" + f}
+    if os.path.isdir(SHOP_DIR):
+        for f in sorted(os.listdir(SHOP_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "shop", "file": "Data/Shop/Models/" + f}
     for pid, res in ph.items():
         out[pid] = {"set": "polyhaven", "file": "build/shed/%s/%s.gltf" % (pid, pid), "res": res}
     return out

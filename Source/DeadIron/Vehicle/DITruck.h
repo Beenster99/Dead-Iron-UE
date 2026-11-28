@@ -134,6 +134,9 @@ class ADITruck : public APawn
 	GENERATED_BODY()
 
 public:
+	// A kind's part mesh as imported (Title: the kind with a capital, "Ranger"; Id: the part's id in her
+	// vehicle.json), or null: for showing a part that isn't on a truck (the Shed Shop's parts book).
+	static UStaticMesh* PartMeshOf(const FString& Title, const FString& Id) { return PartMeshAsset(Title, Id); }
 	ADITruck();
 
 	// Which kind she is: Data/Sim/Vehicles/<Kind>.json (ranger, surveyor, carrier, drover, scout, wayfarer, colossus).
