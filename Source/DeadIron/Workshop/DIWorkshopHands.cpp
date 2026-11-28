@@ -564,7 +564,7 @@ void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 	}
 }
 
-void UDIWorkshopHands::UseCrane(bool bUse, bool bPumpHeld, bool bReleaseHeld, bool bE)
+void UDIWorkshopHands::UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE)
 {
 	ADIEngineCrane* C = Crane;
 	if (bE)
@@ -606,7 +606,7 @@ void UDIWorkshopHands::UseCrane(bool bUse, bool bPumpHeld, bool bReleaseHeld, bo
 			}
 		if (FitTo) Lines.Add(FString::Printf(TEXT("H: unhook the %s into her"), *L->Label()));
 		else Lines.Add(FString::Printf(TEXT("H: unhook the %s and set it down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
-		if (bUse) ServerUnhook(FitTo);
+		if (bHook) ServerUnhook(FitTo);
 	}
 	else
 	{
@@ -646,7 +646,7 @@ void UDIWorkshopHands::UseCrane(bool bUse, bool bPumpHeld, bool bReleaseHeld, bo
 		else if (OnL) Lines.Add(FString::Printf(TEXT("H: hook the %s on"), *OnL->Label()));
 		else if (!Why.IsEmpty()) Lines.Add(Why);
 		else Lines.Add(TEXT("Bring the hook to an engine's or gearbox's lifting eye (pump it up or let it down to its height)"));
-		if (bUse && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
+		if (bHook && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
