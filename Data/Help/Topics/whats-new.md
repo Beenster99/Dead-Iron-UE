@@ -3,11 +3,17 @@ id: whats-new
 title: What's new
 section: Getting started
 order: 50
-keywords: new, changes, update, latest, version, recent
+keywords: new, changes, update, latest, version, recent, release, build
+covers: Docs/Releases.md
 ---
 The newest first. Each part of the game adds its own help as it lands.
 
-## 28 November 2026
+The version you are playing is at the foot of this screen and on the title, for example "Version 0.1.0 (build 1)". Friends need the same build to join you.
+
+## 0.1.0, 28 November 2026
+
+The first playable build.
+
 
 - **This help**, on F1: contents, search, pictures.
 - **Recovery**: the winch, hook and cable, towing and righting, planks, shovel, strap and block, the kinetic rope, and three jobs on the estate and the proving ground ([[winch]], [[recovery-jobs]]).

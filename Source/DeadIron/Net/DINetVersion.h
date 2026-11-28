@@ -15,8 +15,11 @@ namespace DINetVersion
 {
 // From the game module's start-up, before any connection is made.
 void Install();
-// "Build 169", or "a dev build" when Data/build.json isn't there.
+// "Version 0.1.0 (build 1)" for a packaged release, "Version 0.1.0, a dev build" in the editor
+// (Docs/Releases.md). Shown on the title menu and in the F1 help.
 FString BuildName();
+// "0.1.0": the release's version from Data/build.json, else the repository's VERSION file ("" if neither).
+FString Version();
 // The round in Data/build.json (0 for a dev build).
 int32 Round();
 }
