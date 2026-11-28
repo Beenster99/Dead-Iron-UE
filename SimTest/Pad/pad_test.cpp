@@ -3,6 +3,8 @@
 #include "Pad/PadLayout.h"
 
 #include <fstream>
+#include <map>
+#include <regex>
 #include <sstream>
 #include <string>
 
@@ -69,6 +71,46 @@ int main()
 	const FBinding* HelpSeat = Find("Help", Seat);
 	const FBinding* HelpFoot = Find("Help", Foot);
 	SIMTEST_CHECK(HelpSeat && HelpSeat->Button == EButton::Menu && HelpFoot && HelpFoot->Button == EButton::Up, "help is Menu in the seat, D-pad up on foot");
+
+	SIMTEST_SECTION("The game's default pad bindings (Game/DIKeys.cpp) are Dead Iron's");
+	{
+		const std::string Keys = ReadFile("Source/DeadIron/Game/DIKeys.cpp");
+		SIMTEST_CHECK(!Keys.empty(), "Source/DeadIron/Game/DIKeys.cpp is there");
+		const std::map<std::string, EButton> Names = {
+			{"Gamepad_FaceButton_Bottom", EButton::A}, {"Gamepad_FaceButton_Right", EButton::B}, {"Gamepad_FaceButton_Left", EButton::X},
+			{"Gamepad_FaceButton_Top", EButton::Y}, {"Gamepad_LeftShoulder", EButton::LB}, {"Gamepad_RightShoulder", EButton::RB},
+			{"Gamepad_LeftTrigger", EButton::LT}, {"Gamepad_RightTrigger", EButton::RT}, {"Gamepad_Special_Left", EButton::View},
+			{"Gamepad_Special_Right", EButton::Menu}, {"Gamepad_LeftThumbstick", EButton::LS}, {"Gamepad_RightThumbstick", EButton::RS},
+			{"Gamepad_DPad_Up", EButton::Up}, {"Gamepad_DPad_Down", EButton::Down}, {"Gamepad_DPad_Left", EButton::Left},
+			{"Gamepad_DPad_Right", EButton::Right}};
+		// {TEXT("Id"), ..., {keys}, {pad on foot (or its only place), pad driving}},
+		const std::regex Row("\\{TEXT\\(\"(\\w+)\"\\)[^\\n]*\\{(PAD_\\((\\w+)\\)|LB_\\((\\w+)\\)|NO_), (PAD_\\((\\w+)\\)|LB_\\((\\w+)\\)|NO_)\\}\\},");
+		struct FPad { EButton B = EButton::None; bool bLB = false; };
+		std::map<std::string, FPad[2]> Game;
+		for (std::sregex_iterator It(Keys.begin(), Keys.end(), Row), End; It != End; ++It)
+		{
+			const std::smatch& M = *It;
+			FPad* P = Game[M[1].str()];
+			for (int S = 0; S < 2; ++S)
+			{
+				const std::string Plain = M[3 + S * 3].str(), Lb = M[4 + S * 3].str();
+				const std::string Name = !Plain.empty() ? Plain : Lb;
+				P[S].bLB = !Lb.empty();
+				P[S].B = Names.count(Name) ? Names.at(Name) : EButton::None;
+			}
+		}
+		SIMTEST_CHECK(Game.size() > 40, "read the game's action list");
+		for (const FBinding& B : L)
+		{
+			if (!B.bPorted || !Game.count(B.Id)) continue;
+			// A both-places action keeps the driving button in its second pad slot.
+			const bool bTwo = Game[B.Id][1].B != EButton::None;
+			const FPad& Have = Game[B.Id][bTwo && B.Where == Seat ? 1 : 0];
+			const bool bSame = Have.B == B.Button && Have.bLB == B.bWithLB;
+			if (!bSame) std::printf("    %s: the game has %s%s, Dead Iron %s%s\n", B.Id, Have.bLB ? "LB + " : "", ButtonName(Have.B), B.bWithLB ? "LB + " : "", ButtonName(B.Button));
+			SIMTEST_CHECK(bSame, B.Id);
+		}
+	}
 
 	SIMTEST_SECTION("The F1 topic shows every button the game has");
 	const std::string Topic = ReadFile("Data/Help/Topics/controller.md");

@@ -42,4 +42,5 @@ their buttons are kept free.
 
 `SimTest/Pad` (`pad_test`, on every pull request): the shaping numbers against Dead Iron's, the layout
 has no clashes, spot checks of the layout against App.ts, and every ported row appears word for word as
-a table row in `controller.md` (so the F1 page can't drift from the layout).
+a table row in `controller.md` (so the F1 page can't drift from the layout), and the game's default pad
+bindings in `Game/DIKeys.cpp` match the layout (read from the source).
