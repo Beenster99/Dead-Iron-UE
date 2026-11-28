@@ -135,59 +135,6 @@ def axle_stand():
     return m
 
 
-# The estate barn's roof (context.farm.dutch_barn_empty, its own frame: metres, x along, y up, z across,
-# +z the yard side): the underside of its curved sheeting at each z across it (the same all along x).
-# Read off the model's clad slot; the roof is symmetric about z = 0.
-BARN_ROOF = ((0.0, 7.580), (0.45, 7.565), (0.89, 7.521), (1.34, 7.447), (1.78, 7.341), (2.23, 7.203),
-             (2.67, 7.030), (3.12, 6.819), (3.57, 6.566), (4.01, 6.266), (4.46, 5.909), (4.90, 5.482),
-             (5.35, 4.966))
-BLOCK = "concrete_dark"     # a blockwork dado
-CLAD = "garage_clad"        # box-profile sheeting above it
-
-
-def barn_roof_under(z):
-    z = abs(z)
-    for (z0, y0), (z1, y1) in zip(BARN_ROOF, BARN_ROOF[1:]):
-        if z <= z1:
-            return y0 + (y1 - y0) * (z - z0) / (z1 - z0)
-    return BARN_ROOF[-1][1]
-
-
-def gable(m, slot, x0, x1, za, zb, y0, gap):
-    """A wall across the barn's end, x0..x1 thick, from za to zb across, from y0 up to the roof's
-    underside less gap: vertical strips between the roof's sample points, so its top follows the curve."""
-    zs = sorted({za, zb} | {s * z for z, _ in BARN_ROOF for s in (-1, 1) if za < s * z < zb})
-    top = [barn_roof_under(z) - gap for z in zs]
-    for k in range(len(zs) - 1):
-        a, b, ya, yb = zs[k], zs[k + 1], top[k], top[k + 1]
-        m.quad(slot, (x1, y0, b), (x1, y0, a), (x1, ya, a), (x1, yb, b))      # outside face (+x)
-        m.quad(slot, (x0, y0, a), (x0, y0, b), (x0, yb, b), (x0, ya, a))      # inside face (-x)
-        m.quad(slot, (x0, ya, a), (x0, yb, b), (x1, yb, b), (x1, ya, a))      # its top, under the roof
-    m.quad(slot, (x0, y0, za), (x0, top[0], za), (x1, top[0], za), (x1, y0, za))        # the back edge
-    m.quad(slot, (x1, y0, zb), (x1, top[-1], zb), (x0, top[-1], zb), (x0, y0, zb))      # the open front's edge
-
-
-def shed_walls_estate():
-    """Three walls for the estate's start barn (the person, 2026-11-28: "put three walls in our garage"),
-    like Dead Iron's own shed: the back (the far side, -z) and both ends closed, the yard side open.
-    In the barn's own frame (its origin; the floor, the levelled yard, is 0.104 m up): a blockwork dado to
-    1.2 m, box-profile sheeting above it to just under the curved roof. The walls stand just outside the
-    barn's stanchions (their outer faces at x +-12.13, z +-4.98) and run 0.3 m down into the ground.
-    Every face stands in its own plane (no z-fighting): the dados and sheets differ by whole centimetres."""
-    m = Mesh()
-    # The back wall, along x at the far side.
-    m.box(BLOCK, (-12.32, -0.30, -5.28), (12.32, 1.20, -5.14))
-    back_top = barn_roof_under(5.25) - 0.03
-    m.box(CLAD, (-12.27, 1.19, -5.25), (12.27, back_top, -5.19))
-    # Each end, from the back wall to the open front's line (z +5.06, just outside the front stanchions).
-    for s in (-1, 1):
-        xa, xb = (12.15, 12.29) if s > 0 else (-12.29, -12.15)
-        m.box(BLOCK, (xa, -0.31, -5.20), (xb, 1.21, 5.06))
-        ca, cb = (12.20, 12.26) if s > 0 else (-12.26, -12.20)
-        gable(m, CLAD, ca, cb, -5.22, 5.05, 1.20, 0.03)
-    return m
-
-
 def noticeboard():
     """The shed's noticeboard (where the players order a vehicle to start in, Source/DeadIron/Shed): a
     cork board in a dark timber frame, 1.2 x 0.9 m, with notices and photos pinned to it and a painted
@@ -222,7 +169,6 @@ MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "chain_hoist": chain_hoist,
     "axle_stand": axle_stand,
-    "shed_walls_estate": shed_walls_estate,
     "noticeboard": noticeboard,
 }
 

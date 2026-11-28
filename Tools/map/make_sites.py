@@ -8,8 +8,9 @@ sites.json in the level.
 The models are the environment set's (Data/Env/FredDibnah/env_props.json; Tools/env/ue_import_env.py
 imports them to /Game/Env/FredDibnah/<category>/SM_<id>) and torque-shed-ue's ford gravel.
 
-  the yard     a lonely shed on the levelled yard at Glen Saddell: the Dutch barn the players start in (its
-               three walls and fit-out are the shed area's: Tools/shed), and nothing else. The way out
+  the yard     a lonely shed on the levelled yard at Glen Saddell: the Yard map's barn the players start in
+               (built and fitted out by the shed area, Tools/shed: here only its spot, "shed.yard_barn",
+               set "Shed", and its three walls as circles), and nothing else. The way out
                (features.json start) and the trucks' spawning ground in front of the start are kept clear.
   the quarry   rock faces along the steepest ground, scree, boulders and gritstone blocks on its floor,
                stone heaps and a loader tractor left to rot
@@ -17,7 +18,7 @@ imports them to /Game/Env/FredDibnah/<category>/SM_<id>) and torque-shed-ue's fo
                fallen stones about it
   the fords    torque-shed-ue's stream gravel across each ford's bed
 
-Each entry: {"id", "set": "FredDibnah"|"TorqueShed/Ford", "x", "z" (sim metres: where the model's origin
+Each entry: {"id", "set": "FredDibnah"|"TorqueShed/Ford"|"Shed" (a spot Tools/shed builds at; not placed here), "x", "z" (sim metres: where the model's origin
 goes), "y" (metres OD), "yaw" (degrees, Unreal's sense: +x towards +y, i.e. east towards south), "physics":
 "static"|"dynamic"|"heavy", "mass_kg", "site"}. The models' frames are the glb's (y up), as the terrain's.
 
@@ -33,6 +34,7 @@ sys.path.insert(0, HERE)
 from glb import read_glb, accessor  # noqa: E402
 from make_terrain import load_field, survey_at  # noqa: E402
 
+SHED_UV = (1.0, -22.0)   # (u, v) of the estate shed's middle from the yard's: u along the way out, v to its right
 FLOOR_LIFT = 0.05   # m: a building's floor over the ground
 LOOSE_LIFT = 0.01   # m: a loose thing's foot over the ground
 
@@ -176,9 +178,30 @@ def yard(S, feats, est):
         p = C + f * u + r * v
         return float(p[0]), float(p[1])
     # A lonely shed, as in Dead Iron (the person, 2026-11-28: "remove all other buildings and objects from
-    # the yard - this is a lonely shed we work at"): only the Dutch barn the players start in, down the left
-    # of the way out. Its three walls and everything inside are the shed's (Tools/shed, Data/Shed/layout.json).
-    S.add("context.farm.dutch_barn_empty", *at(1, -22.5), fy, "yard", mode="building")   # (emptied of its bales: the players start in it)
+    # the yard - this is a lonely shed we work at"; then "the shed which is used in the yard map is all we
+    # need in the estate map"): the Yard map's barn, down the left of the way out, its open front to the
+    # yard. Tools/shed builds it (its walls, roof and floor as blocks, its frame and fit-out: layout.json's
+    # estate shed). Here it's only the anchor ue_shed.py dresses it at, and its walls for the trucks.
+    #   The Yard's barn frame (Unreal cm; Tools/ue_build_yard.py): x -1200..1200, y 700..1900 (+y the back
+    #   wall, -y the open front), the ground at z 0, the floor 5 cm up. Here local +x runs along -f and
+    #   local +y along -r (the back away from the way out), the barn's middle (0, 1300) at (u, v) = SHED_UV.
+    def local(lx, ly):
+        return at(SHED_UV[0] - lx / 100.0, SHED_UV[1] + 13.0 - ly / 100.0)
+    ox, oz = local(0, 0)
+    lo = min(S.ground(*local(lx, ly)) for lx in (-1240, 0, 1240) for ly in (650, 1300, 1940))
+    hi = max(S.ground(*local(lx, ly)) for lx in (-1240, 0, 1240) for ly in (650, 1300, 1940))
+    if hi - lo > 0.02:
+        print("  (the yard isn't level under the shed: %.2f m)" % (hi - lo))
+    S.out.append({"id": "shed.yard_barn", "set": "Shed", "category": "shed", "asset": "",
+                  "x": round(ox, 3), "z": round(oz, 3), "y": round(lo, 3), "yaw": round(math.degrees(math.atan2(-f[1], -f[0])), 2),
+                  "physics": "static", "mass_kg": 0, "site": "yard"})
+    walls = (((-1215, 1885), (1215, 1885)), ((-1185, 700), (-1185, 1885)), ((1185, 700), (1185, 1885)))
+    for (ax, ay), (bx, by) in walls:   # (the back and both ends; the front is open)
+        L = math.hypot(bx - ax, by - ay) / 100.0
+        for t in np.linspace(0, 1, max(2, int(L / 1.2) + 1)):
+            px, pz = local(ax + (bx - ax) * t, ay + (by - ay) * t)
+            S.obst.append([round(px, 2), round(pz, 2), 0.7])
+    S.boxes.append([local(-1240, 650), local(1240, 650), local(-1240, 1940), local(1240, 1940)])
     S.boxes.remove(clear)
 
 

@@ -32,7 +32,7 @@ Owner: the spawn thread ("Fix truck and player spawn"); the empty start and the 
   is one, stands there too; with no bay, on the first clear spot 6 to 25 m ahead of the first start.
 - **The noticeboard**: a shed prop tagged `DINoticeboard`, placed by `Tools/shed/ue_shed.py` from
   `Data/Shed/layout.json`.
-- The yard (`Tools/ue_build_yard.py`): starts in two rows of four at x -1000 to -400, y 920 and 1120;
+- The yard (`Tools/ue_build_yard.py`), and the estate's shed, which is the same barn (`Tools/map/ue_build_estate.py`, in the shed's frame): starts in two rows of four at x -1000 to -400, y 920 and 1120;
   the bay at (500, 1300, 5) facing -Y (south, out of the barn's open front). Keep clear: truck bay
   x 0 to 1050, y 820 to 1780; starts x -1100 to -350, y 820 to 1200; and the open south side.
 - The truck's traced ground ignores anything more than 3 m above her middle (a roof, a beam), so she can

@@ -25,6 +25,11 @@ spot rather than a prop (an actor tagged with its name, e.g. DIShedSupplies: see
 "inside" (the default) is checked against the shed's inside; "yard" stands outside it; "structure" (the
 shed's own walls and frame) is neither.
 
+A shed with "items_from" is another shed again (the estate's is the yard's): it takes that one's items,
+lights, inside, clear boxes and floor, in the same frame, at its own anchor. "shell" lists blocks
+(engine cubes: "centre", "size" in cm, a "skin" from skins.json) that ue_shed.py builds as the shed's
+walls, roof and floor where no level builder made them.
+
 Frames: Unreal centimetres, x east, y north, z up. A prop's own frame is torque-shed-ue's (metres, y up,
 its right +x, its front +z); yaw 0 faces its front to +y, -90 to +x, 90 to -x, 180 to -y.
 """
@@ -224,11 +229,20 @@ def main():
         measure(index, [a for a in sys.argv[2:] if not a.startswith("--")] or None)
     layout = json.load(open(os.path.join(DATA, "layout.json")))
     meas = json.load(open(os.path.join(DATA, "measured.json")))["props"]
+    skins = json.load(open(os.path.join(DATA, "skins.json")))["skins"]
     errors = []
     out = {"about": "Written by Tools/shed/make_layout.py from layout.json: don't edit. Each actor's 'loc' is where its prop's own origin goes (Unreal cm, the level's frame for the yard, the anchor's frame on the estate) at 'yaw'; Tools/shed/ue_shed.py spawns them.",
            "props": {}, "sheds": {}}
     used = set()
     for name, shed in layout["sheds"].items():
+        if "items_from" in shed:
+            # The same shed again on another map (the estate's is the yard's): its fit-out, lights, inside,
+            # clear boxes and floor, in the same frame, at this shed's anchor.
+            base = layout["sheds"][shed["items_from"]]
+            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items") if k in base}, **shed)
+        for b in shed.get("shell", []):
+            if b.get("skin") and b["skin"] not in skins:
+                errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
         for a in actors:

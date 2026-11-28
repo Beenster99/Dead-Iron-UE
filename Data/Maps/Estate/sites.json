@@ -2,16 +2,16 @@
 "about":"The sites' models, made by Tools/map/make_sites.py; placed by Tools/map/ue_estate_sites.py. Sim metres (x east, z south, y OD); yaw in Unreal's sense (degrees, east towards south).",
 "items":[
 {
-"id":"context.farm.dutch_barn_empty",
-"set":"FredDibnah",
-"category":"context",
-"asset":"SM_context_farm_dutch_barn_empty",
-"x":3080.803,
-"z":-1861.371,
-"y":39.31,
-"yaw":109.98,
+"id":"shed.yard_barn",
+"set":"Shed",
+"category":"shed",
+"asset":"",
+"x":3068.116,
+"z":-1865.984,
+"y":39.41,
+"yaw":-70.02,
 "physics":"static",
-"mass_kg":24642.44,
+"mass_kg":0,
 "site":"yard"
 },
 {

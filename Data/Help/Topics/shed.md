@@ -3,7 +3,7 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, walls, lonely, noticeboard, Dutch barn, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, blast cabinet, compressor, welder, generator, hoist, chain block, axle stands, lights
+keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, blast cabinet, compressor, welder, generator, hoist, chain block, axle stands, lights
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
@@ -22,10 +22,8 @@ hanging from the purlins. It is lit day and night.
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, a generator, the noticeboard, more shelves and the metal bin |
 
-On the estate you start in a Dutch barn standing alone on the levelled yard, closed on three sides (block walls with sheeting above, up to its curved roof) and open to the yard. Its workshop is along the far side,
-under five lamps: the bench and pegboard, a tool chest, a pillar drill, shelving, the
-compressor, welder and generator, the blast cabinet and oil drums. The half by the yard is kept clear;
-the noticeboard hangs on the end wall there.
+On the estate you start in the same shed, standing alone on the levelled yard at Glen Saddell with its
+open front to the yard: everything in it is where it is on the Yard map.
 
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench's things on the shed floor ([[bench]], [[hot-bar]]).

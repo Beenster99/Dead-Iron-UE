@@ -3,7 +3,7 @@
 Owner: the shed thread ("Fit out the shed interior"). Folders: `Tools/shed/`, `Data/Shed/`,
 `Source/DeadIron/Props/`, `.github/workflows/shed.yml`. Player side: help topic `shed`.
 
-The players start in a shed (the Yard map's barn; on the estate, the yard's open Dutch barn). Stage 0 built
+The players start in a shed: the Yard map's barn, on both maps (the estate's is the same barn, built again). Stage 0 built
 it as grey boxes and build 0.1.0 shipped it bare. This area fills it with real, detailed models and
 gives its walls, roof, floor and the yard real surfaces, and checks the packaged game for anything
 still a placeholder.
@@ -14,7 +14,7 @@ still a placeholder.
 |---|---|---|
 | torque-shed-ue's props | The workbench and its pegboard of hand tools, the blast cabinet, engine stand, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
 | Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
-| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the estate barn's three walls; the noticeboard | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the noticeboard | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,
@@ -43,14 +43,16 @@ The Yard barn's clear boxes (Unreal cm): truck bay x 0..1050, y 820..1780 (below
 lamps hang above it); starts x -1100..-350, y 820..1200 (below 3 m); the way out x 0..1050 south of
 y 820. The bench stays centred near x -600 on the back wall.
 
-The estate's start barn (`estate` in `layout.json`) is FredDibnah's Dutch barn without its bales
-(`context.farm.dutch_barn_empty`, written by `Tools/shed/make_empty_barn.py`, which
-`Tools/env/convert_housebuilder.py` reruns). It's laid out in the barn's own frame (cm: x along it,
-y across, +y the yard side; z up from its origin, the levelled yard 10.4 cm up) and placed at the
-barn's spot and yaw in `Data/Maps/Estate/sites.json`, so it works whether or not World Partition has
-the barn loaded. The workshop keeps to the far half: the bench, tool chest, drill, shelves, compressor,
-welder and blast cabinet along the far side, five lamps under its eaves beam. The yard half, where the
-map's starts are and the way to the truck bay goes, is a clear box, and so is every post's pad. The
+The estate's start shed (`estate` in `layout.json`) is the Yard map's barn again (the person,
+2026-11-28: "the shed which is used in the yard map is all we need in the estate map"). `items_from:
+"yard"` gives it the Yard shed's fit-out, lights, inside, clear boxes and floor, in the same frame; its
+walls, roof and floor slab, which `Tools/ue_build_yard.py` makes as blocks on the Yard map, are built by
+`ue_shed.py` from its `shell` (the same engine cubes, the same skins; the dado's height follows the
+estate's ground, `MI_Skin_shed_wall_estate`). It's placed at the spot `Tools/map/make_sites.py` writes
+(`shed.yard_barn` in `Data/Maps/Estate/sites.json`, set `Shed`, which `ue_estate_sites.py` skips): on the
+levelled yard down the left of the way out, the barn's middle at (u, v) = (1, -22) m from the yard's
+middle, its open front to the yard. So it works whether or not World Partition has anything loaded. The
+starts and the truck bay are the Yard's, in that frame (`Tools/map/ue_build_estate.py` `starts()`). The
 shed's actors are always loaded (not spatially), so a rerun finds and replaces them.
 
 ## A lonely shed
@@ -59,29 +61,22 @@ The person's ask (2026-11-28): "this is a lonely shed we work at (just like Dead
 players start in the shed with nothing else about: no other buildings, no loose things, no truck, no
 engine crane and no trailer in the yard.
 
-- **The estate**: `Tools/map/make_sites.py` stands only the Dutch barn on the yard (the black barn, tin
-  shed, lean-to, feed bin, drums, IBC, diesel tank, tractor, bales, logs, troughs and stones are gone;
-  `sites.json` and `obstacles_sites.json` remade). The level builder rebuilds the level from scratch, so
-  the next estate build has them gone.
+- **The estate**: `Tools/map/make_sites.py` stands nothing on the yard but the shed's spot (the black
+  barn, tin shed, lean-to, feed bin, drums, IBC, diesel tank, tractor, bales, logs, troughs and stones are
+  gone, and so is the Dutch barn: the shed is the Yard's barn). Its three walls are the truck sim's
+  obstacle circles (`obstacles_sites.json`); the open front isn't. The level builder rebuilds the level
+  from scratch, so the next estate build has them gone.
 - **The Yard map**: the props outside its barn (`"group": "yard"` in `layout.json`: bins, crates, cement,
   drums, jerry cans, a tyre, barriers and posts) are gone from the layout; `ue_shed.py` takes out what it
   placed last time, so a rerun clears them.
-- **Three walls** on the estate's barn (`shed_walls_estate`, `make_shed_models.py`): the far side and both
-  ends closed, the yard side open, like Dead Iron's shed. A blockwork dado to 1.2 m and box-profile
-  sheeting above it, the ends' sheeting cut to the curved roof (3 cm under it); just outside the
-  stanchions, 30 cm into the ground, complex collision. Placed as the `walls` item (group `structure`,
-  in the barn's own frame at its origin). Its faces share no plane with each other or the barn's
-  (checked against the barn's own model). The truck sim already keeps trucks out of the barn (its
-  footprint's ring of obstacle circles, `make_sites.py`), so trucks stay on the yard and the players walk
-  in. The Yard map's barn already had three walls.
+- **Three walls**: the barn's back and both ends, open to the south (the yard), on both maps.
 - No trolleys or stools (the person, 2026-11-28): the tool cart, parts trolley, creeper and sack truck are out of both sheds.
 - The truck bay stays where the spawn thread put it: what's ordered stands there.
 
 ## The noticeboard
 
 On a wall in each shed (`noticeboard`, our own model: a cork board in a dark timber frame with notices
-pinned to it, under a painted header; tagged `DINoticeboard`): the Yard barn's east wall, the estate
-barn's west end, in the clear yard half, flat on the wall. A player walks up and looks at it (within 2.6 m)
+pinned to it, under a painted header; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)
 and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a panel
 (`Shed/SDINoticeboard`) lists everything that can be ordered, mouse, keyboard or pad.
 
