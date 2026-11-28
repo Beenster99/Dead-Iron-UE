@@ -37,7 +37,7 @@ $Run1 = @(
 	"graphics", "sweep", "back",
 	"sound", "sweep", "back",
 	"controller", "sweep",
-	"keys", "bind:Drop=J", "expect:key=Drop/J", "back",
+	"keys", "bind:Drop=J", "expect:key=Drop/J", "bind:Jump=pad:LB+Gamepad_FaceButton_Top", "expect:pad=Jump/LB_+_Y", "expect:pad=Starter/LB_+_A", "back",
 	"padcheck", "back", "back",
 	"profile", "back",
 	"gameplay", "set:Start_date=+1", "set:Start_time=+4", "set:Day_length=+2", "set:Weather=+8", "back",

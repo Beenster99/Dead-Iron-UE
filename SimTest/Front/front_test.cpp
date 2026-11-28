@@ -95,5 +95,23 @@ int main()
 	SIMTEST_CHECK(Clash(B, 6, {"Starter|Leave"}).empty(), "an allowed pair doesn't");
 	SIMTEST_CHECK(Clash(B, 99).empty(), "no action, no clash");
 
+	// Controller buttons go in as "padF:" (on foot) / "padD:" (driving) keys (Game/DIKeys.cpp), so
+	// Help's on-foot D-pad up doesn't clash with Range's driving one, and LB combos are their own.
+	{
+		std::vector<FBinding> P = {
+			{"Range", Drive, {"R", "", "padD:Gamepad_DPad_Up"}},
+			{"Help", Both, {"F1", "", "padF:Gamepad_DPad_Up", "padD:Gamepad_Special_Right"}},
+			{"HandUp", Drive, {"]", "", "padD:LB+Gamepad_DPad_Up"}},
+			{"Work", Foot, {"LeftMouseButton", "", "padF:Gamepad_FaceButton_Bottom"}},
+			{"Interact", Foot, {"E", "", "padF:Gamepad_FaceButton_Bottom"}},
+		};
+		SIMTEST_CHECK(Clash(P, 0).empty(), "a driving D-pad up and Help's on-foot one don't clash");
+		SIMTEST_CHECK(Clash(P, 2).empty(), "LB + D-pad up is not D-pad up");
+		SIMTEST_CHECK(Clash(P, 3) == "Interact", "two on-foot actions on A clash");
+		SIMTEST_CHECK(Clash(P, 3, {"Work|Interact"}).empty(), "Dead Iron's Work and Interact may share A");
+		P[2].Keys[2] = "padD:Gamepad_Special_Right";
+		SIMTEST_CHECK(Clash(P, 2) == "Help", "a driving button on Help's driving one clashes");
+	}
+
 	return SimTest::Finish("front_test");
 }

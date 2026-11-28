@@ -1,5 +1,7 @@
 #include "Fix/DIFixSubsystem.h"
 
+#include "Game/DISettings.h"
+
 #include <cmath>
 
 #include "Engine/World.h"
@@ -141,6 +143,8 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (!FParse::Value(FCommandLine::Get(), TEXT("DISeed="), Seed)) Seed = int32(FDateTime::Now().GetTicks() & 0x7fffffff);
 	Stream.Initialize(Seed);
 	FParse::Value(FCommandLine::Get(), TEXT("DIFault="), NextCondition);
+	// [front end] Settings > Gameplay > How she's found (the host's; test runs keep their own).
+	if (NextCondition.IsEmpty() && FDISettings::AppliesThisRun()) NextCondition = FDISettings::Get().StartFault;
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));

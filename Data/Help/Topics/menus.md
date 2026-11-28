@@ -13,6 +13,7 @@ Pick a row with **Up** / **Down** or the mouse, change it with **Left** / **Righ
 
 ## The title
 
+- **Continue** (once you have a saved game): straight back into your newest one.
 - **Start Solo**: on your own.
   - **Map**: where to play: the **Saddell estate**, the **proving ground** or the small **yard** (only the ones built on this PC are listed).
   - **New Game**: a new game, starting on the date, at the time and in the weather that [[settings|Settings > Gameplay]] has. Your other games are kept.

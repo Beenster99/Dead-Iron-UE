@@ -24,6 +24,12 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
 - **Esc** in a game: Continue, Save game (host or solo), Settings, Help, how friends join / who's here and
   the date, time and weather, Return to title (saves first), Exit game (saves first).
 - **Settings**: Graphics, Sound, Gameplay, Controller, Profile, Help.
+- **Continue** (on the title once there is a saved game): the newest one, solo, on its own map.
+
+**Everything the person plays is reached from these menus**, never from a command-line switch or the
+console (the person's rule, 28 Nov 2026). The `-DI...` switches are for the automated checks only; a
+feature a player should reach gets a menu row (the map on Start Solo / Host Game, the truck's starting
+state in Gameplay, the controller's buttons in Key bindings).
 
 Every page is rows: Up / Down or the mouse picks, Left / Right or the row's arrows change, Enter chooses, Esc
 goes back (a pad's D-pad, A and B too). A change is saved and put on the game at once. **Help is never the
@@ -50,9 +56,12 @@ where Torque Shed's layout has room for one.
   (changeable, settled, wet) or a sky held (dry, showers, steady rain, heavy rain, thunderstorm, fog). On the
   title they are the next new game's; in a game the host's change the weather at once (`ADIWeather::SetDateTime`,
   `SetTimeScale`, `SetWeatherNow` for a year, `SetDifficulty`), and it replicates to everyone as before.
+  **How she's found** (THE TRUCK): Dead Iron's dealt fault (`random`, you find out what), or one named
+  (flat batteries, out of fuel, stop lever stuck, drowned in a ford) or nothing wrong; Fix's condition for
+  the trucks of the next map loaded (`UDIFixSubsystem`, after any `-DIFault=` a test gives).
 - **Controller**: mouse and stick sensitivity, invert look, steering dead zone and response, **Key bindings**
-  (every action, two keys each, clashes shown; Reset to defaults), **Controller check** (the pad's sticks,
-  triggers and buttons live).
+  (every action, two keys and its controller button each, clashes shown; Reset to defaults), **Controller
+  check** (the pad's sticks, triggers and buttons live).
 - **Profile**: name (shown over you in co-op) and colour (the overalls; sent as `?DIColour=` and given by the
   host's game mode, or the host's next free one).
 
@@ -62,7 +71,23 @@ where Torque Shed's layout has room for one.
 code) map with `FDIKeys::MapInto` and remap when `FDIKeys::OnChanged` fires; the hands' tools (kit, fix,
 workshop, recovery) read with `DI_PRESSED(Action)` / `DI_DOWN(Action)`. A new key in any area: add a row to
 `EDIKey` and the table in `DIKeys.cpp` and read it through `FDIKeys` (and list it in a help topic's `keys:`).
-Esc and the pads' buttons are fixed.
+Esc on the keyboard is fixed (always the menu).
+
+**The controller** (the person, 28 Nov 2026: "use the controller mappings as used in Dead Iron original"):
+each action has a pad button too, the defaults Dead Iron's (`App.ts` `PAD_SEAT` and its LB combos, the
+README's "Xbox controller"): on foot A works and opens (the one pair allowed to share), X jumps, Y gets in,
+B puts away, right stick click crouches, RB / LB tap the next / last thing on the hot bar, D-pad up help,
+Menu the menu; driving RT / LT the pedals, B handbrake, RB / LB tap gears, D-pad up range, left 4WD, right
+diff lock, View the camera, Y out, Menu help, and LB held + B master, + A starter (hold), + Y stop, + D-pad
+up / down hand throttle, + Menu the menu. **LB is Dead Iron's modifier**: held, the other buttons are a
+second set and a combo never also does its plain button's job; LB alone counts as a tap (0.35 s, nothing
+pressed meanwhile). Help and Menu are both places' and have one button for each (`FDIKeys::PadSlots`).
+Read with `FDIKeys::PadDown` / `PadJust` / `PadValue(PC, Action, bDriving)`, which keep those rules;
+`PadAxisKey` gives a trigger's analog key for Enhanced Input. The sticks are not bindings. Saved after the
+two keys in the same `[DeadIron.Keys]` line (`J,,Gamepad_FaceButton_Left,` and `LB+` for a combo); a
+line from before keeps the pad's defaults. On the page: choose the controller box, then press the button
+(hold LB first for a combo; LB let go alone binds LB); Esc or Delete on the keyboard, or ten seconds,
+stop it. The controller's behaviour (sticks, triggers, prompts) is the controller thread's, on this layer.
 
 ## Saved games
 

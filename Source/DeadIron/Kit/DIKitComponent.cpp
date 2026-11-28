@@ -300,6 +300,25 @@ void UDIKitComponent::Local(float Dt)
 	}
 	for (int32 k = 0; k < 10; k++)
 		if (FDIKeys::Any((EDIKey)((int32)EDIKey::Hot1 + k), [this](const FKey& InKey) { return Pressed(InKey); })) UseKey(k);
+	// A controller's RB / LB tap: the next / last thing on the hot bar (empty hands counted), as Dead Iron's.
+	{
+		const int32 Dir = FDIKeys::PadJust(PC, EDIKey::HotNext) ? 1 : FDIKeys::PadJust(PC, EDIKey::HotPrev) ? -1 : 0;
+		if (Dir != 0 && HotBar.Num() > 0)
+		{
+			int32 At = 0;
+			for (int32 k = 1; k < HotBar.Num(); k++)
+				if (!Tool.IsNone() && HotBar[k] == Tool) At = k;
+			for (int32 Tries = 1; Tries <= HotBar.Num(); Tries++)
+			{
+				const int32 k = ((At + Dir * Tries) % HotBar.Num() + HotBar.Num()) % HotBar.Num();
+				if (k == 0 || !HotBar[k].IsNone())
+				{
+					UseKey(k);
+					break;
+				}
+			}
+		}
+	}
 	if (DI_PRESSED(Drop) && Carried) ServerDrop();
 	if (DI_PRESSED(Pack) && Carried) ServerPackCarried();
 	LookAlong();

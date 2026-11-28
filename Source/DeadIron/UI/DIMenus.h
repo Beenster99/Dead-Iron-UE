@@ -40,6 +40,7 @@ public:
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual FReply OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 
@@ -99,7 +100,8 @@ private:
 	int32 DeleteIndex = -1;
 	TArray<FIntPoint> Resolutions;
 	// Key bindings: the slot picked, and the action waiting for a key.
-	int32 KeySlot = 0, ListenAction = -1, ListenSlot = 0;
+	int32 KeySlot = 0, ListenAction = -1, ListenSlot = 0;   // slots: 0, 1 the keyboard's, 2 (3) the controller's
+	bool ListenLB = false;   // LB held while waiting for a controller button: a combo
 	double ListenSince = 0.0;
 	double NextLanSearch = 0.0, NextRefresh = 0.0;
 	FString Busy;

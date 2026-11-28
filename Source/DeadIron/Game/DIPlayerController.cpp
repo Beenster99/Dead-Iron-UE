@@ -47,7 +47,7 @@ void ADIPlayerController::SetupInputComponent()
 	// Esc (or a pad's Start): the pause menu. Bound on the controller, so it works whatever the pawn.
 	// It works while paused too (alone, the pause menu pauses the game).
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ADIPlayerController::TogglePause).bExecuteWhenPaused = true;
-	InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ADIPlayerController::TogglePause).bExecuteWhenPaused = true;
+	// (A controller's Menu button is a binding, Settings > Controller > Key bindings: read in PlayerTick.)
 	// Help (F1 unless rebound: Settings > Controller > Key bindings) is read in PlayerTick, so a new key
 	// takes at once. (The engine's own F1 wireframe is cleared in Config/DefaultInput.ini.)
 }
@@ -57,7 +57,13 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 	if (!IsLocalController()) return;
 	// (A menu or the help screen with the keyboard takes its own Help key; this is for play.)
-	if (!Menu.IsValid() && FDIKeys::Just(this, EDIKey::Help)) ToggleHelp();
+	if (!Menu.IsValid())
+	{
+		// The pad's Help and Menu are each place's own (Dead Iron's: in the seat Menu is help, LB + Menu the menu).
+		const bool bDriving = Cast<ADITruck>(GetPawn()) != nullptr;
+		if (FDIKeys::Just(this, EDIKey::Help) || FDIKeys::PadJust(this, EDIKey::Help, bDriving)) ToggleHelp();
+		else if (FDIKeys::Just(this, EDIKey::Menu) || FDIKeys::PadJust(this, EDIKey::Menu, bDriving)) TogglePause();
+	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
 	SoundVolumesIn -= DeltaTime;
 	if (SoundVolumesIn <= 0.f)
