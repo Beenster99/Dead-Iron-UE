@@ -1,7 +1,7 @@
 """Build the proving ground, /Game/Maps/Proving, in the Unreal editor (Docs/Recovery.md, "In Unreal").
 
 In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
-  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_proving.py -unattended
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_proving.py" -unattended
 
 Run Tools/ue_build_ground.py first (this material uses its MF_GroundRuts and MF_GroundPatchHole). Safe
 to run again: it makes the assets afresh. Nothing it makes is tracked in Git (/Content is ignored).

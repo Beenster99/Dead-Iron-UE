@@ -72,6 +72,9 @@ public:
 	// A post or tree. Call it in the same order on every machine (the index is what is sent).
 	int32 AddAnchor(FName Id, bool bTree, double SimX, double SimZ, double GroundY);
 	const TArray<FDIAnchor>& Anchors() const { return AnchorList; }
+	// A map's posts and trees file (as Data/Maps/Proving/anchors.json: id, kind post|tree, x, z), in its
+	// order. Returns how many were read, or -1 if it did not load.
+	int32 AddAnchorsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY);
 	int32 FindAnchor(FName Id) const;
 	ADIRecoveryState* State() const { return StateActor.Get(); }
 
@@ -99,6 +102,11 @@ public:
 	// A truck that has just been stood (Spawn) made into a job: set up when her sim is first stepped.
 	// Recovered when on her wheels and stopped within Radius (cm) of Goal (Unreal's).
 	void MakeJob(ADITruck* T, DeadIronSim::EJob Job, const FVector& Goal, float Radius, const FString& Name);
+	// A map's jobs file (as Data/Maps/Proving/jobs.json: "trucks" to stand, "jobs" to stand and make
+	// into jobs), each stood on the ground GroundY gives (sim metres, at sim x, z). Returns how many jobs.
+	int32 StandJobsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY);
+	// The yaw Unreal's spawn takes (degrees, her nose along +X) for a sim heading (rad, 0 faces -z).
+	static float UnrealYaw(double SimYaw);
 
 	// The hands (each checks the player is near enough and returns whether it was done; Why says why not).
 	bool HostTakeHook(APawn* P, ADITruck* T, FString* Why = nullptr);

@@ -1,7 +1,7 @@
 """Build the ground's rut materials in the Unreal editor (Docs/Ground.md, "Drawing the ruts").
 
 In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
-  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py -unattended
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_ground.py" -unattended
 
 Safe to run again: it makes the assets afresh. Nothing it makes is tracked in Git (/Content is
 ignored); this script is their source.
