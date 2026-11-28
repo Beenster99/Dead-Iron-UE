@@ -32,7 +32,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 The first playable build.
 
 - **This help**, on F1: contents, search, pictures.
-- **Recovery**: the winch, hook and cable, towing and righting, planks, shovel, strap and block, the kinetic rope, and three jobs on the estate and the proving ground ([[winch]], [[recovery-jobs]]).
+- **Recovery**: the winch, hook and cable, towing and righting, planks, shovel, strap and block, the kinetic rope, and three jobs on the estate ([[winch]], [[recovery-jobs]]).
 - **Find, fix and start**: three starting faults to find and fix, the bench, the hot bar and backpack ([[wont-start]], [[hot-bar]]).
 - **The workshop**: taking trucks apart, the engine crane, sandblasting, priming and painting ([[teardown]], [[blast-and-paint]]).
 - **Day, night and weather** on the estate ([[weather]]).
