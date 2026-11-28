@@ -41,6 +41,9 @@ public:
 	// Host: hung on a hook in the blast or paint room (Rooms/DIRoomsSubsystem: Room, its Hook, turned
 	// Turn eighths of a turn), standing still at Where. Picked up again with HostHold.
 	void HostHang(int32 Room, int32 OnHook, uint8 Turn, const FTransform& Where);
+	// Host: laid on a truck's or trailer's load floor (Cargo/DICargoComponent): fitted to her at World, still
+	// and riding with her, until someone picks it up again (HostHold).
+	void HostStow(AActor* Truck, const FTransform& World);
 	// Host: a coat or blast job's result on it. False (and why) if it won't go on; OutText says what was done.
 	bool HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText);
 	void HostSetFinish(const FDIPartFinish& F);
@@ -58,6 +61,8 @@ public:
 	float Mass() const { return PartMass; }
 	APawn* Holder() const { return HeldBy; }
 	AActor* Hook() const { return OnHook; }
+	// On a truck's or trailer's load floor (Cargo/DICargoComponent), or null.
+	AActor* StowedOn() const { return OnLoad; }
 	// On a room's hook: which room and hook (-1: not hung), and how far it's been turned (eighths).
 	bool IsHung() const { return HangRoom >= 0 && HangHook >= 0; }
 	int32 HungRoom() const { return HangRoom; }
@@ -96,6 +101,8 @@ private:
 	TObjectPtr<APawn> HeldBy;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<AActor> OnHook;
+	UPROPERTY(ReplicatedUsing = OnRep_Held)
+	TObjectPtr<AActor> OnLoad;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	int8 HangRoom = -1;

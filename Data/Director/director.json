@@ -1,0 +1,39 @@
+{
+  "_note": "The job director (Source/DeadIron/Sim/Director, Docs/Director.md): where work is dealt and how often. Sim metres (x east, z south), seconds of play (the contracts' own clock, UDIContractSubsystem::Now). sites: how the pool of places is found along the ways a truck can reach from the yard (Sites.h SiteTuning); avoid keeps the three fixed estate jobs (Data/Recovery/estate_jobs.json) to themselves. deal: how many of each source may be live at once (open), the seconds of play between new ones (every, times 0.6..1.4), how far from the yard each tier reaches (tierFar), chance encounters dealt chanceNear m from a player, posted when someone comes within comeUpon, gone after chanceLife if everyone is chanceGone away. types: each contract type the director deals (its row in Data/Contracts/types.json), the spots it goes to, the sources it arrives by, how her truck is found (a Sim/Fix condition, a recovery job), her kinds, and her goals.",
+  "sites": {
+    "along": 60, "fromYard": 350, "margin": 120, "mapHalf": 5000, "aboveSea": 2,
+    "slope": 0.14, "clear": 4.5, "wood": 6,
+    "trackOff": [7, 13], "softOff": [7, 16], "softMin": 0.5,
+    "edgeOff": [10, 20], "edgeDrop": 4, "edgeSlopeMost": 0.9,
+    "slopeOff": [25, 60], "slopeRange": [0.2, 0.45], "topGain": 8, "topReach": 90, "topFlat": 0.1,
+    "joinWays": 10, "apart": 40,
+    "avoid": [
+      { "x": 2837, "z": -2090, "r": 150 },
+      { "x": 3098.2, "z": -1120.7, "r": 150 },
+      { "x": 1410, "z": -3650, "r": 150 }
+    ]
+  },
+  "deal": {
+    "open": { "board": 3, "cb": 2, "chance": 2 },
+    "every": { "board": 300, "cb": 480, "chance": 240 },
+    "firstCB": 180,
+    "apart": 300,
+    "playerClear": 250,
+    "chanceNear": [350, 900],
+    "comeUpon": 80,
+    "chanceGone": 1500,
+    "chanceLife": 600,
+    "tierFar": [1800, 3500, 4500, 6500, 9000],
+    "recent": 12
+  },
+  "types": [
+    { "type": "jumpStart", "tier": 1, "weight": 3, "spots": ["track"], "from": ["board", "cb", "chance"], "conditions": ["batteries"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
+    { "type": "fuelDrop", "tier": 1, "weight": 2, "spots": ["track"], "from": ["board", "cb", "chance"], "conditions": ["fuel"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
+    { "type": "pullOut", "tier": 1, "weight": 3, "spots": ["soft"], "from": ["board", "cb", "chance"], "job": "bogged", "kinds": ["ranger", "scout"], "goals": ["upright", "at", "stopped"] },
+    { "type": "towHome", "tier": 1, "weight": 1, "spots": ["track"], "from": ["board", "cb"], "conditions": ["seized"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["home"] },
+    { "type": "fixOnSite", "tier": 2, "weight": 3, "spots": ["track"], "from": ["board", "cb"], "conditions": ["stop", "water", "starter", "weakStarter", "damp"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
+    { "type": "rightHer", "tier": 2, "weight": 2, "spots": ["edge"], "from": ["board", "cb", "chance"], "job": "edge", "kinds": ["ranger", "scout"], "goals": ["upright", "stopped"] },
+    { "type": "deadOnHill", "tier": 2, "weight": 1, "spots": ["slope"], "from": ["board", "cb"], "job": "hill", "kinds": ["ranger"], "goals": ["upright", "at", "stopped"] },
+    { "type": "fordRescue", "tier": 2, "weight": 1, "spots": ["ford"], "from": ["cb", "chance"], "conditions": ["forded"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running", "at"] }
+  ]
+}

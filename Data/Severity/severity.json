@@ -1,0 +1,13 @@
+{
+  "_doc": "How bad a wreck is (Docs/Severity.md; Dead Iron CONFIG.severity at 64766a9). classes: the four classes of job, what the board says each needs; estate: which classes a set of trucks in trouble may be dealt (empty: none); lockFrom: a report stands once she has been moved this far (m) from where she was found; handMost: kg over which a missing part is a crane job; scouted: what a good report pays (pounds), once per truck.",
+  "classes": [
+    { "name": "Quick fixes", "short": "Mended with what a truck carries", "bring": "The tools in your backpack and her kit: fuel, water, oil, starting spray, the pump." },
+    { "name": "Carried parts", "short": "A part or two carried out to her", "bring": "The part she needs, from the board or off a truck of her size, and the spanner." },
+    { "name": "A crane job", "short": "A major part lifted in by a crane", "bring": "The Drover and her crane, the new part on a truck that can carry it, and two of you." },
+    { "name": "Low loader or tow", "short": "Not mended out there: carry or tow her", "bring": "Not mended out there: the Carrier to winch her onto its deck, or a tow home." }
+  ],
+  "estate": [1, 2, 3, 4],
+  "lockFrom": 25,
+  "handMost": 150,
+  "scouted": 60
+}

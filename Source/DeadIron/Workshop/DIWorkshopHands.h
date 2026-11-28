@@ -59,6 +59,9 @@ public:
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
 	ADIEngineCrane* Pushing() const { return Crane; }
+	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
+	// let go of it without dropping it. Returns it, or null if nothing was carried.
+	ADILoosePart* HostHandOver();
 
 	// How far a hand or tool reaches (cm), and how near the host wants you to what you work (cm).
 	static constexpr float Reach = 220.f;
@@ -74,6 +77,7 @@ public:
 	static bool HostFinishJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, DeadIronWorkshop::Job& J, FString& OutText);
 
 private:
+	friend class ADIRecceTest;   // (Severity/DIRecceTest: the guest's hands, as its keys would)
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 

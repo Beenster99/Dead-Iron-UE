@@ -1089,6 +1089,13 @@ void UDIWorkshopHands::ServerPutDown_Implementation(FVector_NetQuantize10 At, fl
 	Held = nullptr;
 }
 
+ADILoosePart* UDIWorkshopHands::HostHandOver()
+{
+	ADILoosePart* L = Held;
+	Held = nullptr;
+	return L;
+}
+
 void UDIWorkshopHands::ServerDrop_Implementation()
 {
 	if (!Held) return;
