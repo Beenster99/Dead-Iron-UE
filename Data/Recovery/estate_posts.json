@@ -1,0 +1,7 @@
+[
+  { "id": "estatePostFord", "kind": "post", "x": 2858, "z": -2104 },
+  { "id": "estatePostEdgeW", "kind": "post", "x": 3090, "z": -1098 },
+  { "id": "estatePostEdgeE", "kind": "post", "x": 3102, "z": -1094 },
+  { "id": "estatePostHillN", "kind": "post", "x": 1378, "z": -3684 },
+  { "id": "estatePostHillW", "kind": "post", "x": 1372, "z": -3676 }
+]

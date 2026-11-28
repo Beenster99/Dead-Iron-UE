@@ -146,6 +146,10 @@ public:
 	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
 	FOnSimTicked OnSimTicked;
+	// Host: her controls set as if her driver had sent them (a scripted test, a job left as found).
+	// Her driver's next send replaces them.
+	void HostSetControls(const FDITruckControls& C) { Applied = C; }
+	const FDITruckControls& AppliedControls() const { return Applied; }
 
 	// For UDITruckSubsystem (host).
 	DeadIronSim::TruckState* SimState() { return State.Get(); }

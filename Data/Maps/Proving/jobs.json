@@ -1,0 +1,11 @@
+{
+  "_note": "The proving ground's recovery jobs (Source/DeadIron/Recovery/DIProvingGround.h, Docs/Recovery.md). Sim frame: metres, x east, z south (Unreal's Y), yaw 0 faces north (-z). trucks: stood for the players besides the yard's own Ranger. jobs: job bogged | edge | hill (Dead Iron's stuck, rolled, abandoned), where she is left, and where she counts as recovered (on her wheels, stopped, within radius m of goal).",
+  "trucks": [
+    { "kind": "ranger", "x": 8, "z": 64, "yaw": 0 }
+  ],
+  "jobs": [
+    { "job": "bogged", "name": "Bogged in the bog, lane A: get her out onto the firm track", "kind": "ranger", "x": 0, "z": -98, "yaw": 0, "goal": [0, -80], "radius": 8 },
+    { "job": "edge", "name": "On her side west of the yard: get her back on her wheels", "kind": "ranger", "x": -30, "z": 70, "yaw": 0, "goal": [-30, 70], "radius": 10 },
+    { "job": "hill", "name": "Dead on the hill, lane B: get her up onto the top", "kind": "ranger", "x": 40, "z": -12, "yaw": 0, "goal": [40, -36], "radius": 8 }
+  ]
+}

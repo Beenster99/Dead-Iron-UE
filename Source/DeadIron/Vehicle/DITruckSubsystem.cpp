@@ -62,6 +62,7 @@ void UDITruckSubsystem::Deinitialize()
 	Kinds.Reset();
 	Dig = nullptr;
 	Terrain = nullptr;
+	Hooks = nullptr;
 	Super::Deinitialize();
 }
 
@@ -206,6 +207,7 @@ void UDITruckSubsystem::StepAll()
 	const double Dt = 1.0 / (double(TickRate()) * N);
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->BeginSimTick();
+	if (Hooks) Hooks->BeginTick(1.0 / double(TickRate()), Dig);
 	// Dead Iron's Simulation.step: each truck in turn takes her four small steps, meeting the others
 	// as they stand just then (those before her in the list have taken this tick's already).
 	for (ADITruck* T : Trucks)
@@ -217,8 +219,15 @@ void UDITruckSubsystem::StepAll()
 		for (ADITruck* O : Trucks)
 			if (O != T && IsValid(O) && O->SimState() && O->Sim()) O->Sim()->AsPosts(*O->SimState(), Others);
 		const DeadIronSim::ITerrain& Ground = GroundAround(S->Pos.y);
-		for (int32 k = 0; k < N; k++) Sim->Step(*S, Dt, Ground, Dig, Others.empty() ? nullptr : &Others);
+		for (int32 k = 0; k < N; k++)
+		{
+			DeadIronSim::IBoards* Boards = nullptr;
+			DeadIronSim::IWinch* Winch = nullptr;
+			if (Hooks) Hooks->BeforeStep(T, Boards, Winch);
+			Sim->Step(*S, Dt, Ground, Dig, Others.empty() ? nullptr : &Others, Boards, Winch);
+		}
 	}
+	if (Hooks) Hooks->EndTick(1.0 / double(TickRate()));
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->EndSimTick(int32(TickCount));
 }

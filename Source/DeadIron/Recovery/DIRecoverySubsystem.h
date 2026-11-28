@@ -1,0 +1,204 @@
+// Recovery in the world (Docs/Recovery.md): the host's RecoveryWorld (Sim/Recovery, plain C++), stepped
+// inside the trucks' own tick (UDITruckSubsystem's step hooks), so a winch between two trucks, a rope
+// between them, a plank under a wheel are solved in the one loop on the host and work the same in co-op.
+//
+// Every machine keeps:
+//   - each kind's winch and tow points (RecoverySpec, from Data/Sim/Vehicles/<kind>.json) and the kit's
+//     tuning (Data/Sim/Recovery/kit.json), to draw the cable from her fairlead and to aim at her points;
+//   - the posts and trees a hook or a strap goes round (AddAnchor, called the same way on every machine
+//     by whatever places them: the proving ground, the estate).
+// The host also keeps the RecoveryWorld itself, what the players' hands do to it (the Host* calls,
+// checked for reach), the jobs (MakeJob), and publishes what the others draw to ADIRecoveryState.
+//
+// Console (host):
+//   DI.Recovery.Job <bogged|edge|hill>   makes the truck you look at (or the nearest) into that job.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Sim/Recovery/Recovery.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "DIRecoverySubsystem.generated.h"
+
+class ADIKitItem;
+class ADIRecoveryPiece;
+class ADIRecoveryState;
+class ADITruck;
+class APawn;
+class UDIKitComponent;
+
+// A post or a tree, as every machine has it.
+struct FDIAnchor
+{
+	FName Id;
+	bool bTree = false;
+	double X = 0, Z = 0; // sim, m
+	FVector At = FVector::ZeroVector; // where a hook or strap goes (Unreal's, cm)
+	FVector Foot = FVector::ZeroVector;
+};
+
+// What a hook goes on: an anchor (by index), or a truck's tow point (her spec's index).
+USTRUCT()
+struct FDIHookTarget
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Anchor = -1;
+	UPROPERTY() TObjectPtr<ADITruck> Truck = nullptr;
+	UPROPERTY() int32 Point = -1;
+
+	bool IsSet() const { return Anchor >= 0 || (Truck && Point >= 0); }
+};
+
+UCLASS()
+class UDIRecoverySubsystem : public UTickableWorldSubsystem, public IDITruckStepHooks
+{
+	GENERATED_BODY()
+
+public:
+	static UDIRecoverySubsystem* Get(const UObject* WorldContext);
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+	// ---- both sides ----
+	// A kind's winch and tow points (loaded on first asking), or null.
+	const DeadIronSim::RecoverySpec* SpecOf(FName Kind);
+	const DeadIronSim::KitTuning& KitTuning() const { return Kit; }
+	// A post or tree. Call it in the same order on every machine (the index is what is sent).
+	int32 AddAnchor(FName Id, bool bTree, double SimX, double SimZ, double GroundY);
+	const TArray<FDIAnchor>& Anchors() const { return AnchorList; }
+	// A map's posts and trees file (as Data/Maps/Proving/anchors.json: id, kind post|tree, x, z), in its
+	// order. Returns how many were read, or -1 if it did not load.
+	int32 AddAnchorsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY);
+	int32 FindAnchor(FName Id) const;
+	ADIRecoveryState* State() const { return StateActor.Get(); }
+
+	// Where a point of a truck's design frame is drawn now (Unreal's, cm): her fairlead, a tow point.
+	static FVector DesignPoint(const ADITruck* T, const DeadIronSim::V3& P);
+	bool Fairlead(const ADITruck* T, FVector& Out);
+	bool HookRest(const ADITruck* T, FVector& Out);
+	bool TowPoint(const ADITruck* T, int32 Point, FVector& Out);
+	// Where her kit is taken from and put back (her tail, at waist height).
+	bool KitBox(const ADITruck* T, FVector& Out);
+	// Where a target is (Unreal's), false if gone.
+	bool TargetAt(const FDIHookTarget& T, FVector& Out);
+	FString TargetName(const FDIHookTarget& T);
+
+	// Where something carried is held, from a player (Unreal's, cm).
+	static FVector HandOf(const APawn* P);
+	// The id a player goes by in the sim ("p<PlayerId>").
+	static std::string Who(const APawn* P);
+
+	// ---- host ----
+	DeadIronSim::RecoveryWorld* World() { return RWorld.Get(); }
+	int32 SlotOf(const ADITruck* T) const;
+	ADITruck* TruckAt(int32 Slot) const;
+
+	// A truck that has just been stood (Spawn) made into a job: set up when her sim is first stepped.
+	// Recovered when on her wheels and stopped within Radius (cm) of Goal (Unreal's).
+	void MakeJob(ADITruck* T, DeadIronSim::EJob Job, const FVector& Goal, float Radius, const FString& Name);
+	// A map's jobs file (as Data/Maps/Proving/jobs.json: "trucks" to stand, "jobs" to stand and make
+	// into jobs), each stood on the ground GroundY gives (sim metres, at sim x, z). Returns how many jobs.
+	int32 StandJobsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY);
+	// The yaw Unreal's spawn takes (degrees, her nose along +X) for a sim heading (rad, 0 faces -z).
+	static float UnrealYaw(double SimYaw);
+
+	// The hands (each checks the player is near enough and returns whether it was done; Why says why not).
+	bool HostTakeHook(APawn* P, ADITruck* T, FString* Why = nullptr);
+	bool HostAttachHook(APawn* P, const FDIHookTarget& To, FString* Why = nullptr);
+	bool HostDropHook(APawn* P);
+	bool HostReeve(APawn* P, int32 Strap, FString* Why = nullptr);
+	// The control box (+1 wind in, -1 pay out, 0 let go): from her seat, or beside her fairlead.
+	bool HostLever(APawn* P, ADITruck* T, int32 Dir);
+	bool HostTakeKit(APawn* P, ADITruck* T, DeadIronSim::EKit Kind, FString* Why = nullptr);
+	bool HostStowKit(APawn* P, ADITruck* T, FString* Why = nullptr);
+	bool HostRigStrap(APawn* P, int32 Anchor, FString* Why = nullptr);
+	bool HostTakeStrap(APawn* P, int32 Piece, FString* Why = nullptr);
+	bool HostHookRope(APawn* P, ADITruck* T, int32 Point, FString* Why = nullptr);
+	bool HostTakeRopeEnd(APawn* P, int32 Piece, int32 End, FString* Why = nullptr);
+	bool HostShovel(APawn* P, const FVector& At, FString* Why = nullptr);
+	bool HostLayPlank(APawn* P, const FVector& At, float YawDeg, FString* Why = nullptr);
+	// Which truck's hook a player holds (null: none).
+	ADITruck* HookHeldBy(const APawn* P) const;
+
+	// From ADIRecoveryPiece (host): picked up by a player (false: it may not be), put down at a place.
+	bool OnPieceTaken(ADIRecoveryPiece* Piece, APawn* By);
+	void OnPieceLaid(ADIRecoveryPiece* Piece, APawn* By, const FTransform& At);
+
+	// The item row of a kind of kit (Data/Kit/items.json), and back.
+	static FName ItemOf(DeadIronSim::EKit Kind);
+	static bool KindOfItem(FName Item, DeadIronSim::EKit& Out);
+	static FString KitName(DeadIronSim::EKit Kind);
+
+	// For the jobs' HUD and the test.
+	struct FJob
+	{
+		TWeakObjectPtr<ADITruck> Truck;
+		DeadIronSim::EJob Job = DeadIronSim::EJob::Bogged;
+		FVector Goal = FVector::ZeroVector;
+		float Radius = 0.f;
+		FString Name;
+		bool bSetUp = false, bDone = false;
+	};
+	const TArray<FJob>& Jobs() const { return JobList; }
+
+	// IDITruckStepHooks (host).
+	virtual void BeginTick(double TickDt, DeadIronSim::IDig* Dig) override;
+	virtual void BeforeStep(ADITruck* Truck, DeadIronSim::IBoards*& Boards, DeadIronSim::IWinch*& Winch) override;
+	virtual void EndTick(double TickDt) override;
+
+private:
+	// The ground as the recovery world reads it: whatever the trucks read, round a height.
+	class FGround : public DeadIronSim::ITerrain
+	{
+	public:
+		UDITruckSubsystem* Trucks = nullptr;
+		mutable double Around = 0;
+		virtual double Height(double X, double Z) const override;
+		virtual double Softness(double X, double Z) const override;
+		virtual int Surface(double X, double Z) const override;
+	};
+	FGround Ground;
+	DeadIronSim::KitTuning Kit;
+	bool bKitLoaded = false;
+	TMap<FName, TUniquePtr<DeadIronSim::RecoverySpec>> Specs;
+	TSet<FName> Missing;
+	TArray<FDIAnchor> AnchorList;
+	TWeakObjectPtr<ADIRecoveryState> StateActor;
+
+	// Host.
+	TUniquePtr<DeadIronSim::RecoveryWorld> RWorld;
+	TArray<TWeakObjectPtr<ADITruck>> Slots; // by slot
+	TMap<int32, TWeakObjectPtr<ADIRecoveryPiece>> Pieces; // kit index to its actor while in the world
+	TMap<FString, TWeakObjectPtr<APawn>> Players;         // sim id to pawn
+	TSet<TWeakObjectPtr<UDIKitComponent>> Bound;          // kits whose BusyLetGo drops the hook
+	struct FLever
+	{
+		TWeakObjectPtr<APawn> By;
+		int32 Dir = 0;
+	};
+	TMap<int32, FLever> Levers; // by slot
+	TArray<FJob> JobList;
+	TMap<int32, int64> LastSlip; // slot to the tick it last slipped (one thump a slip)
+	int64 Ticks = 0;
+	bool bHooked = false;
+	float GuestWait = 0.f;
+
+	void Sync();
+	void SetUpJob(FJob& J);
+	void CarryHooks();
+	void Publish();
+	void CheckJobs();
+	void PieceSettled(int32 Piece);
+	bool Near(const APawn* P, const FVector& At, float Cm = 400.f) const;
+	UDIKitComponent* KitOf(const APawn* P) const;
+	void BindLetGo(APawn* P);
+	ADIRecoveryPiece* SpawnPiece(int32 Piece, const FTransform& At);
+	void ClearHands(APawn* P);
+	int32 StrapOn(int32 Anchor) const;
+};

@@ -37,6 +37,8 @@ class UDIFixComponent : public UActorComponent
 
 public:
 	UDIFixComponent();
+	// (Defined where FixState is whole, for the TUniquePtr: the generated vtable helper uses this one.)
+	UDIFixComponent(FVTableHelper& Helper);
 	~UDIFixComponent();
 
 	virtual void BeginPlay() override;

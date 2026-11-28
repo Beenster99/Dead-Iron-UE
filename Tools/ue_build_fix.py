@@ -1,7 +1,7 @@
 """Find, fix and start's sounds and smoke (Source/DeadIron/Fix, Docs/Fix.md), built in the Unreal editor.
 
 In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
-  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_fix.py -unattended
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_fix.py" -unattended
 Run it after Tools/ue_build_workshop.py (the primer's strokes and the solenoid's click use its tool sounds).
 
 Safe to run again. Nothing it makes is tracked in Git (/Content is ignored); this script is their source.
