@@ -158,13 +158,13 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	}
 }
 
-void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place)
+void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place, bool bShown)
 {
 	if (!Collection) return;
 	UWorld* World = GetWorld();
 	// PatchBox: middle (cm), half width (cm), the hole's half width (cm). PatchGrid: cell (cm), texels, fade (cm), drop (cm).
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchBox"),
-		FLinearColor(Place.CentreX * 100.0, Place.CentreZ * 100.0, Place.Half * 100.0, Place.HoleHalf * 100.0));
+		FLinearColor(Place.CentreX * 100.0, Place.CentreZ * 100.0, Place.Half * 100.0, bShown ? Place.HoleHalf * 100.0 : -1.0));
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchGrid"),
 		FLinearColor(12.5f, static_cast<float>(TexSize), FadeM * 100.0, DropM * 100.0));
 	// RutWindow: the rut picture's middle (cm) and where its fade out starts and ends (cm from the
@@ -196,9 +196,15 @@ void ARutPatch::Tick(float DeltaSeconds)
 		const double Base = Ground->Survey().Height(Place.CentreX, Place.CentreZ);
 		SetActorLocation(DIGround::ToUnreal(Place.CentreX, Base, Place.CentreZ));
 		if (Material) Material->SetScalarParameterValue(TEXT("PatchBaseZ"), static_cast<float>(Base * 100.0));
-		Mesh->SetVisibility(Material != nullptr);
 	}
-	SetCollection(Place);
+	// Drawn only where it can be told apart from the base ground: on a level's own terrain, whose
+	// material drops out of its way (MF_GroundPatchHole), never on the default flat pad (a plain
+	// mesh in the same plane: z-fighting, the first PC run); and only where a wheel has pressed, so
+	// the base ground is whole wherever there are no ruts. While hidden, the hole is shut (-1).
+	const bool bShown = Material && Ground->HasLevelSurvey() &&
+		Ground->Map().AnyIn(Place.CentreX - Place.Half, Place.CentreZ - Place.Half, Place.CentreX + Place.Half, Place.CentreZ + Place.Half);
+	if (bShown != Mesh->IsVisible()) Mesh->SetVisibility(bShown);
+	SetCollection(Place, bShown);
 	if (Material)
 	{
 		// The texture window's corner in grid points, for the shader to wrap world positions to texels.

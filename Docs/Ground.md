@@ -94,6 +94,12 @@ Whoever builds it must meet this, because the rut patch's rim has to land exactl
 4. **`MF_GroundPatchHole` added to its material's World Position Offset** (made by
    `Tools/ue_build_ground.py`). If the base ground is ever a Landscape, the same function goes in the
    landscape material; nothing else changes.
+When the patch is drawn: only once a level has set its own survey (`SetSurvey`; its terrain carries
+`MF_GroundPatchHole`) and only while a wheel has pressed somewhere inside it. Otherwise it is hidden
+and the hole is shut (`PatchBox.w` = -1). The default flat survey is the yard's grey-box pad, a plain
+mesh with no hole: drawing the patch there put it in the pad's own plane, and the first PC run
+showed it z-fighting across its whole square.
+
 5. **Gaps** (optional): where the base mesh leaves whole cells out for something else to draw (a
    bridge's deck), `IGroundSurvey::Drawn(x, z)` returns false there. The patch then draws nothing in
    those cells (its material is masked: the change texture's G is 1 where drawn, read per quad) and no

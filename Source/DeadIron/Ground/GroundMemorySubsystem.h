@@ -44,6 +44,8 @@ public:
 	/** The surveyed ground the rut patch stands on. Flat (the yard's pad) until the map's terrain sets its own. */
 	const DeadIronSim::IGroundSurvey& Survey() const { return *SurveyPtr; }
 	void SetSurvey(TSharedPtr<DeadIronSim::IGroundSurvey> InSurvey);
+	/** Whether a level has set its own survey (its terrain then carries MF_GroundPatchHole). Until then the rut patch is not drawn. */
+	bool HasLevelSurvey() const { return bLevelSurvey; }
 
 	/** Whether this machine holds the real map (alone or hosting). */
 	bool IsHost() const;
@@ -75,6 +77,7 @@ private:
 	DeadIronSim::FDigMap DigMap;
 	TUniquePtr<DeadIronSim::FDigReceiver> Receiver;
 	TSharedPtr<DeadIronSim::IGroundSurvey> SurveyPtr;
+	bool bLevelSurvey = false;
 	TArray<TWeakObjectPtr<UGroundSyncComponent>> Listeners;
 	double SendClock = 0.0;
 	TWeakObjectPtr<UTexture> RutTex;
