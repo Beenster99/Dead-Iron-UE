@@ -144,6 +144,11 @@ replaced, with the thread that owns each (the hand tools, the engine crane, the 
 co-op body). Those are counted and named in the PASS line, not failed. Take a class out as soon as
 its real model lands. The trucks, the shed and the yard are never on it.
 
+Nothing floats: every shed prop stood on the floor or on another prop is tagged `DIStands` by
+`make_layout.py` (props hung by `zc`/`zo`, the structure, and repeats are not). The check traces down
+from the middle of each one's bottom and fails it when what is under it is more than 3 cm below
+(`Prop:<id> at <x,y,z> floats N cm over what's under it`).
+
 `Tools/shed/props_test.ps1 -Exe <exe>` opens each cooked map (Yard, Estate, Proving) in the packaged
 game with the check and ends `PROPS TEST: PASS` or `PROPS TEST: FAILED: <maps>`;
 `Tools/release/package.ps1` runs it after every package and fails the release on a placeholder.

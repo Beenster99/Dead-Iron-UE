@@ -165,6 +165,16 @@ def resolve(shed, index, meas, errors):
                 z = floor + FLOOR_LIFT - 100.0 * m["min"][1]
             loc = [x, y, z]
         box = footprint(m, yaw, loc)
+        # What holds it up: the floor or a top (the game checks these stand on something, -DIPropCheck),
+        # or a wall, a hook or the frame (left alone).
+        if "same_as" in it or it.get("group") == "structure" or any(k in it for k in ("zc", "zo")):
+            stands = ""
+        elif "on" in it:
+            stands = "top"
+        elif "z" in it:
+            stands = "floor" if abs(it["z"] - floor) < 2.0 else ""
+        else:
+            stands = "floor"
         if "on" in it and "same_as" not in it:
             sb = support["box"]
             if box[0] < sb[0] - 1 or box[1] < sb[1] - 1 or box[3] > sb[3] + 1 or box[4] > sb[4] + 1:
@@ -176,7 +186,7 @@ def resolve(shed, index, meas, errors):
              "collide": collide, "cull": it.get("cull", 3000 if big < 0.5 else 8000 if big < 1.5 else 0),
              "box": [round(v, 2) for v in box], "on": it.get("on", "").split("@")[0] if "on" in it else "",
              "overlap_ok": bool(it.get("overlap_ok") or "same_as" in it), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")),
-             "tags": list(it.get("tags", []))}
+             "tags": list(it.get("tags", [])) + (["DIStands"] if stands else [])}
         if "same_as" in it:
             a["on"] = it["same_as"]
         actors.append(a)
