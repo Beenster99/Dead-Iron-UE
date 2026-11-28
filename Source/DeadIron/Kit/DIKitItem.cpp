@@ -1,0 +1,208 @@
+#include "Kit/DIKitItem.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "Kit/DIKitTable.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Net/UnrealNetwork.h"
+#include "UObject/ConstructorHelpers.h"
+
+ADIKitItem::ADIKitItem()
+{
+	bReplicates = true;
+	SetReplicatingMovement(true);
+	PrimaryActorTick.bCanEverTick = false;
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	SetRootComponent(Mesh);
+	Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
+	Mesh->SetSimulatePhysics(false);
+	Mesh->BodyInstance.bUseCCD = true;
+	Mesh->SetCastShadow(true);
+}
+
+void ADIKitItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIKitItem, KindId);
+	DOREPLIFETIME(ADIKitItem, ItemAmount);
+	DOREPLIFETIME(ADIKitItem, HeldBy);
+	DOREPLIFETIME(ADIKitItem, FitTo);
+	DOREPLIFETIME(ADIKitItem, FitSpot);
+}
+
+void ADIKitItem::BeginPlay()
+{
+	Super::BeginPlay();
+	OnRep_Kind();
+	OnRep_Place();
+}
+
+ADIKitItem* ADIKitItem::SpawnKind(UWorld* World, FName Kind, const FTransform& At, float Amount)
+{
+	const DeadIronKit::ItemKind* K = DIKit::Kind(Kind);
+	if (!World || !K) return nullptr;
+	UClass* Class = ADIKitItem::StaticClass();
+	if (!K->Actor.empty())
+		if (UClass* C = LoadClass<ADIKitItem>(nullptr, UTF8_TO_TCHAR(K->Actor.c_str()))) Class = C;
+	FActorSpawnParameters SP;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	ADIKitItem* I = World->SpawnActor<ADIKitItem>(Class, At, SP);
+	if (I) I->HostInit(Kind, Amount < 0.f ? float(K->Capacity) : Amount);
+	return I;
+}
+
+const DeadIronKit::ItemKind* ADIKitItem::Info() const { return DIKit::Kind(KindId); }
+
+float ADIKitItem::Mass() const
+{
+	const DeadIronKit::ItemKind* K = Info();
+	return K ? float(DIKit::Table().MassOf(*K, ItemAmount)) : 1.f;
+}
+
+FString ADIKitItem::Label() const
+{
+	const DeadIronKit::ItemKind* K = Info();
+	FString S = DIKit::Name(KindId);
+	if (K && K->Capacity > 0) S += FString::Printf(TEXT(" (%.0f l)"), FMath::Max(0.f, ItemAmount));
+	return S;
+}
+
+void ADIKitItem::HostInit(FName InKind, float InAmount)
+{
+	KindId = InKind;
+	ItemAmount = InAmount;
+	OnRep_Kind();
+	SetLying(true);
+}
+
+void ADIKitItem::HostSetAmount(float A)
+{
+	ItemAmount = FMath::Max(0.f, A);
+	if (Mesh && Mesh->IsSimulatingPhysics()) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(0.5f, Mass()), true);
+}
+
+FVector ADIKitItem::CarryOffset(float InMass)
+{
+	// Light things held up in front, heavy ones low at your side.
+	return InMass > 15.f ? FVector(45.f, 32.f, -55.f) : FVector(55.f, 24.f, 5.f);
+}
+
+void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinearColor& OutColour)
+{
+	static const TCHAR* Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
+	static const TCHAR* Cyl = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+	OutMesh = Cube;
+	OutSize = FVector(20.f, 20.f, 20.f);
+	OutColour = FLinearColor(0.3f, 0.3f, 0.3f);
+	const FString K = Kind.ToString();
+	// (Sizes are the real things', near enough; the colours as they'd be in a yard.)
+	if (K == TEXT("jerry")) { OutSize = FVector(46.f, 16.f, 34.f); OutColour = FLinearColor(0.08f, 0.12f, 0.05f); }
+	else if (K == TEXT("water")) { OutMesh = Cyl; OutSize = FVector(24.f, 24.f, 36.f); OutColour = FLinearColor(0.25f, 0.35f, 0.45f); }
+	else if (K == TEXT("engineOil")) { OutSize = FVector(20.f, 11.f, 28.f); OutColour = FLinearColor(0.75f, 0.6f, 0.08f); }
+	else if (K == TEXT("booster")) { OutSize = FVector(32.f, 22.f, 30.f); OutColour = FLinearColor(0.85f, 0.65f, 0.05f); }
+	else if (K == TEXT("batteries")) { OutSize = FVector(52.f, 50.f, 24.f); OutColour = FLinearColor(0.03f, 0.03f, 0.03f); }
+	else if (K == TEXT("multimeter")) { OutSize = FVector(8.f, 4.f, 15.f); OutColour = FLinearColor(0.9f, 0.7f, 0.05f); }
+	else if (K == TEXT("oilcan")) { OutMesh = Cyl; OutSize = FVector(7.f, 7.f, 20.f); OutColour = FLinearColor(0.6f, 0.08f, 0.05f); }
+	else if (K == TEXT("pump")) { OutSize = FVector(28.f, 14.f, 9.f); OutColour = FLinearColor(0.05f, 0.05f, 0.05f); }
+	else if (K == TEXT("torch")) { OutMesh = Cyl; OutSize = FVector(4.f, 4.f, 20.f); OutColour = FLinearColor(0.2f, 0.2f, 0.22f); }
+	else if (K == TEXT("spanner")) { OutSize = FVector(3.f, 1.f, 24.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
+	else if (K == TEXT("screwdriver")) { OutMesh = Cyl; OutSize = FVector(2.5f, 2.5f, 22.f); OutColour = FLinearColor(0.6f, 0.1f, 0.05f); }
+	else if (K == TEXT("jack")) { OutSize = FVector(30.f, 14.f, 20.f); OutColour = FLinearColor(0.6f, 0.05f, 0.03f); }
+	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
+}
+
+void ADIKitItem::BuildShape()
+{
+	if (!Mesh || KindId.IsNone() || BuiltFor == KindId) return;
+	BuiltFor = KindId;
+	FString MeshPath;
+	FVector Size;
+	FLinearColor Colour;
+	ShapeOf(KindId, MeshPath, Size, Colour);
+	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *MeshPath)) Mesh->SetStaticMesh(M);
+	// (The basic shapes are 100 cm across.)
+	Mesh->SetWorldScale3D(Size / 100.f);
+	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+	{
+		Look = UMaterialInstanceDynamic::Create(Base, this);
+		Look->SetVectorParameterValue(TEXT("Color"), Colour);
+		Mesh->SetMaterial(0, Look);
+	}
+}
+
+void ADIKitItem::OnRep_Kind() { BuildShape(); }
+
+void ADIKitItem::SetLying(bool bLying)
+{
+	if (!Mesh) return;
+	if (bLying)
+	{
+		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+		// (Only the host simulates; the others are moved by its replicated movement.)
+		Mesh->SetSimulatePhysics(HasAuthority());
+		if (HasAuthority()) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(0.5f, Mass()), true);
+	}
+	else
+	{
+		Mesh->SetSimulatePhysics(false);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
+}
+
+void ADIKitItem::OnRep_Place() { SetLying(!HeldBy && !FitTo); }
+
+void ADIKitItem::HostHold(APawn* Who)
+{
+	if (!HasAuthority() || !Who) return;
+	FitTo = nullptr;
+	FitSpot = NAME_None;
+	HeldBy = Who;
+	SetLying(false);
+	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
+	SetActorRelativeLocation(CarryOffset(Mass()));
+	SetActorRelativeRotation(FRotator::ZeroRotator);
+	OnTaken(Who);
+}
+
+void ADIKitItem::HostDrop()
+{
+	if (!HasAuthority()) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	FitTo = nullptr;
+	FitSpot = NAME_None;
+	SetLying(true);
+	OnLaid(GetActorTransform());
+}
+
+void ADIKitItem::HostLay(const FTransform& At)
+{
+	if (!HasAuthority()) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	FitTo = nullptr;
+	FitSpot = NAME_None;
+	SetActorTransform(At, false, nullptr, ETeleportType::TeleportPhysics);
+	SetLying(true);
+	OnLaid(At);
+}
+
+void ADIKitItem::HostFit(AActor* To, FName Spot, const FTransform& World)
+{
+	if (!HasAuthority() || !To) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	FitTo = To;
+	FitSpot = Spot;
+	SetLying(false);
+	// (Fitted, it is solid to people again but moves with what it is on.)
+	if (Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SetActorTransform(World, false, nullptr, ETeleportType::TeleportPhysics);
+	AttachToActor(To, FAttachmentTransformRules::KeepWorldTransform);
+	OnFitted(To, Spot);
+}
