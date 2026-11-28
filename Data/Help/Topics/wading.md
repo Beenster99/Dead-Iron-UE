@@ -30,10 +30,10 @@ A **snorkel** bolted on takes her air from its head, up by her roof: she can for
 
 ## What water does to her
 
-- **Drowned engine**: she knocks and stops dead, and the starter will not turn her. Crack her injectors, turn her over to blow the water out, do them up again and start her. Drowned at speed, a rod bends too and she is down on compression for good ([[wont-start]]).
+- **Drowned engine**: she knocks and stops dead, and the starter will not turn her. Crack her injectors, turn her over to blow the water out, do them up again and start her. Drowned at speed, a rod bends too and she is down on compression for good ([[after-a-ford]]).
 - **Wet brakes**: just out of a ford she takes far longer to stop. Dab the brakes as you drive on to dry them.
 - **Damp electrics**: water over her starter makes it weak and slowly runs her batteries down. It dries out over some minutes, faster with her engine running warm.
-- **Water in the fuel**: her filler under water lets water into her fuel. She misfires, and with enough she will not run until the filter bowl is drained.
+- **Water in the fuel**: her filler under water lets water into her fuel. She misfires, and with enough she will not run until the filter bowl is drained ([[after-a-ford]]).
 
 ## On foot
 

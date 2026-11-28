@@ -129,6 +129,29 @@ bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds)
 	return true;
 }
 
+bool SetInjectors(const FixSpec& S, TruckState& T, FixState& F, bool bOpen)
+{
+	if (!S.Truck || S.Truck->Engine.Petrol || !F.bBonnetOpen || T.IsGone("engine") || T.Systems.Cracked == bOpen) return false;
+	T.Systems.Cracked = bOpen;
+	return true;
+}
+
+bool SetDrain(TruckState& T, FixState& F, bool bOpen)
+{
+	if (!F.bBonnetOpen || T.IsGone("fuelFilter") || T.Systems.DrainOpen == bOpen) return false;
+	T.Systems.DrainOpen = bOpen;
+	return true;
+}
+
+bool DryStarter(const FixSpec& S, TruckState& T, FixState& F, double Seconds)
+{
+	if (!F.bBonnetOpen || T.IsGone("starter")) return false;
+	const double Damp = T.FaultIn("starter", "damp");
+	if (Damp <= 0) return false;
+	T.SetFault("starter", "damp", std::max(0.0, Damp - S.Tools.DispersantRate * std::max(0.0, Seconds)));
+	return true;
+}
+
 bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen)
 {
 	bool* Cap = Which == "fuelCap" ? &F.bFuelCap : Which == "radCap" ? &F.bRadCap : Which == "oilCap" ? &F.bOilCap : Which == "locker" ? &F.bLocker
@@ -216,6 +239,24 @@ Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
 		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff});
 	return {White, Black};
 }
+
+EOut DrainOut(const TruckState& T)
+{
+	if (!T.Systems.DrainOpen || T.IsGone("fuelFilter")) return EOut::Nothing;
+	if (T.FaultIn("fuelFilter", "water") > 0) return EOut::Water;
+	return T.Systems.Tank > 0 ? EOut::Fuel : EOut::Nothing;
+}
+
+double BowlWater(const TruckState& T) { return T.IsGone("fuelFilter") ? 0 : ServiceDetail::Clamp01(T.FaultIn("fuelFilter", "water")); }
+
+EOut InjectorSpit(const FixSpec& S, const TruckState& T, double Rpm)
+{
+	if (!T.Systems.Cracked || std::fabs(Rpm) < 40 || T.IsGone("engine")) return EOut::Nothing;
+	if (T.FaultIn("engine", "water") > 0) return EOut::Water;
+	return S.Truck && DeadIronSim::FuelArrives(*S.Truck, T.Systems) ? EOut::Fuel : EOut::Air;
+}
+
+double StarterDamp(const TruckState& T) { return T.IsGone("starter") ? 0 : ServiceDetail::Clamp01(T.FaultIn("starter", "damp")); }
 
 double CompressionAt(const FixSpec& S, const TruckState& T, int Cylinder, double Rpm)
 {

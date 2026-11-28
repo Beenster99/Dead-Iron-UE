@@ -106,6 +106,7 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("batteries")) { OutSize = FVector(52.f, 50.f, 24.f); OutColour = FLinearColor(0.03f, 0.03f, 0.03f); }
 	else if (K == TEXT("multimeter")) { OutSize = FVector(8.f, 4.f, 15.f); OutColour = FLinearColor(0.9f, 0.7f, 0.05f); }
 	else if (K == TEXT("oilcan")) { OutMesh = Cyl; OutSize = FVector(7.f, 7.f, 20.f); OutColour = FLinearColor(0.6f, 0.08f, 0.05f); }
+	else if (K == TEXT("dispersant")) { OutMesh = Cyl; OutSize = FVector(6.5f, 6.5f, 21.f); OutColour = FLinearColor(0.1f, 0.3f, 0.6f); }
 	else if (K == TEXT("pump")) { OutSize = FVector(28.f, 14.f, 9.f); OutColour = FLinearColor(0.05f, 0.05f, 0.05f); }
 	else if (K == TEXT("torch")) { OutMesh = Cyl; OutSize = FVector(4.f, 4.f, 20.f); OutColour = FLinearColor(0.2f, 0.2f, 0.22f); }
 	else if (K == TEXT("spanner")) { OutSize = FVector(3.f, 1.f, 24.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }

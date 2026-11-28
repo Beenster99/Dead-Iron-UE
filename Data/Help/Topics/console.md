@@ -12,7 +12,7 @@ Press the console key (left of **1**, under Esc) and type a command. Most only w
 | `DI.Give <kind> [amount]` | Puts a thing in your hands, or a tool in hand |
 | `DI.SpawnTruck [kind]` | Stands a truck (a Ranger unless you name one) 8 m in front of you |
 | `DI.SpawnTrailer [kind]` | Stands a box trailer behind the truck you drive or look at (or 8 m in front of you) |
-| `DI.Fault <condition>` | Deals the nearest truck that condition afresh: `batteries`, `fuel`, `stop` or `healthy` |
+| `DI.Fault <condition>` | Deals the nearest truck that condition afresh: `batteries`, `fuel`, `stop`, `forded` (after a ford: drowned, water in the fuel, a damp starter) or `healthy` |
 | `DI.Faults` | Logs what is wrong with every truck |
 | `DI.Bench` | Lays out another set of the bench's things in front of you |
 | `DI.Crane` | Stands an engine crane in front of you |

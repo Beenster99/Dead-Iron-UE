@@ -101,6 +101,12 @@ private:
 	void ServerBleed(UDIFixComponent* F, bool bOpen);
 	UFUNCTION(Server, Reliable)
 	void ServerOilStop(UDIFixComponent* F);
+	UFUNCTION(Server, Reliable)
+	void ServerInjectors(UDIFixComponent* F, bool bOpen);
+	UFUNCTION(Server, Reliable)
+	void ServerDrain(UDIFixComponent* F, bool bOpen);
+	UFUNCTION(Server, Unreliable)
+	void ServerDry(UDIFixComponent* F, float Seconds);
 	UFUNCTION(Server, Unreliable)
 	void ServerWorkStop(UDIFixComponent* F, float Amount);
 	UFUNCTION(Server, Unreliable)

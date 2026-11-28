@@ -19,6 +19,9 @@ enum class EDIServicePoint : uint8
 	BleedScrew, // on the fuel filter's head (under the bonnet): the spanner
 	Primer,     // the lift pump's hand primer (under the bonnet)
 	StopLever,  // the injection pump's stop lever (under the bonnet): oil and hands
+	Injectors,  // her injectors' pipe nuts (under the bonnet): the spanner cracks them, to blow a drowned engine clear
+	DrainTap,   // the drain tap under the fuel filter's glass bowl (under the bonnet): hands
+	Starter,    // her starter motor and dynamo (under the bonnet): water dispersant on them when damp
 	Tyre0, Tyre1, Tyre2, Tyre3, Tyre4, Tyre5, // her tyres' valves: the foot pump
 	Count UMETA(Hidden)
 };
@@ -32,6 +35,16 @@ enum class EDIBleedSeen : uint8
 	Air,
 	Froth,
 	Fuel,
+};
+
+// What runs out of the bowl's drain tap, or spurts from cracked injectors (Sim/Fix EOut), as seen.
+UENUM()
+enum class EDIOutSeen : uint8
+{
+	Nothing,
+	Water,
+	Fuel,
+	Air,
 };
 
 USTRUCT()
@@ -78,4 +91,12 @@ struct FDIFixView
 	// new one is a stroke to show and hear).
 	UPROPERTY() EDIBleedSeen Bleed = EDIBleedSeen::Hard;
 	UPROPERTY() uint16 Strokes = 0;
+	// After a ford: her injectors cracked, the bowl's drain tap open, what runs out of each, how much of
+	// the glass bowl is water (0..1), how wet her starter and dynamo look (0..1).
+	UPROPERTY() bool bCracked = false;
+	UPROPERTY() bool bDrainOpen = false;
+	UPROPERTY() EDIOutSeen DrainOut = EDIOutSeen::Nothing;
+	UPROPERTY() EDIOutSeen Spit = EDIOutSeen::Nothing;
+	UPROPERTY() float BowlWater = 0.f;
+	UPROPERTY() float StarterDamp = 0.f;
 };

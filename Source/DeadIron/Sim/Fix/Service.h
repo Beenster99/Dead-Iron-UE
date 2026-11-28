@@ -71,6 +71,18 @@ double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const s
 bool SetBooster(TruckState& T, FixState& F, bool bOn);
 // The charged pair from the bench fitted in place of hers (the locker open). Dead Iron dropItem.
 bool FitBatteries(TruckState& T, FixState& F);
+// ---- after a ford (Dead Iron W2 and Dead Iron UE's water model: Sim/Vehicle/Wading.h) ----
+// A diesel's injector pipe nuts cracked open with the spanner, or done up (her bonnet open): cracked,
+// nothing holds compression and nothing fires, and each turn of the engine blows the water out of a
+// drowned one (Engine.cpp). False if refused (a petrol engine, the bonnet shut) or no change.
+bool SetInjectors(const FixSpec& S, TruckState& T, FixState& F, bool bOpen);
+// The drain tap under the fuel filter's glass bowl opened or shut by hand (her bonnet open): the
+// water runs out first, then fuel, and air gets into the line (bleed her after). False if no change.
+bool SetDrain(TruckState& T, FixState& F, bool bOpen);
+// Water dispersant sprayed over her starter and dynamo for `Seconds` (bonnet open): dries their damp.
+// True if there was damp to dry.
+bool DryStarter(const FixSpec& S, TruckState& T, FixState& F, double Seconds);
+
 // The foot pump on a tyre for `Seconds`: its pressure rises (nothing on a wheel with no tyre, a
 // broken one, or one taken off).
 bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds);
@@ -115,6 +127,24 @@ struct Smoke
 	double White = 0, Black = 0;
 };
 Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T);
+
+// What runs out somewhere (the bowl's open drain tap, her cracked injectors as she turns).
+enum class EOut : uint8_t
+{
+	Nothing,
+	Water,
+	Fuel,
+	Air,
+};
+// The bowl's drain tap, open: water while there is any in the bowl, then fuel; nothing once the tank is dry.
+EOut DrainOut(const TruckState& T);
+// How much of the filter's glass bowl is water, as seen through it (0..1).
+double BowlWater(const TruckState& T);
+// Her cracked injectors as she turns over at Rpm: water spurting while her cylinders have it, then
+// fuel if it reaches the pump, else air; nothing if she isn't turning or they're done up.
+EOut InjectorSpit(const FixSpec& S, const TruckState& T, double Rpm);
+// How wet her starter and dynamo are (0..1: beads of water on them, as seen with the bonnet open).
+double StarterDamp(const TruckState& T);
 
 // What a cylinder squeezes to with her turning at Rpm (bar), for a compression gauge.
 double CompressionAt(const FixSpec& S, const TruckState& T, int Cylinder, double Rpm);
