@@ -10,7 +10,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Config/` | Engine, game, input and packaging settings | Foundations |
 | `Source/DeadIron/Net/` | Sessions, host and join, UPnP, EOS friend codes, build version check | Foundations |
 | `Source/DeadIron/Game/` | Game mode, player controller, first-person character, player state | Foundations |
-| `Source/DeadIron/UI/` | Title menu, pause menu, HUD | Foundations |
+| `Source/DeadIron/UI/` | Title menu, pause menu, HUD; `DIPrompts` is the one band of hints and prompts above the hot bar that every area adds its lines to | Foundations |
 | `Source/DeadIron/World/` | Level actors that aren't one system's own | Foundations |
 | `Source/DeadIron/Sim/Vehicle/` | The truck sim, plain C++ (no Unreal types), ported from Dead Iron's `src/sim`, wading included (`Wading.h`) | Truck sim |
 | `Source/DeadIron/Sim/Wade/`, `Source/DeadIron/Wade/` | People on foot in water: slowed, pushed by the current, swept off (Docs/VehicleSim.md "Water") | Truck sim |
@@ -44,7 +44,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Source/DeadIron/Sim/Pad/`, `Source/DeadIron/Pad/`, `SimTest/Pad/` | The controller: Dead Iron's button layout as a table, its stick and trigger shaping, the sticks and triggers in play (Docs/Controller.md). The buttons' bindings are the front end's `FDIKeys` | Controller |
 | `Source/DeadIron/UI/DIMenus.*`, `Source/DeadIron/Game/DIKeys.*`, `DISettings.*`, `DISaveGames.*`, `Source/DeadIron/Sim/Front/`, `SimTest/Front/`, `Tools/menu_test.ps1` | The front end, after Torque Shed UE's: the title and Esc menus, Settings (graphics, sound, gameplay time and weather, controller and key bindings, profile), saved games (Docs/Menus.md). Other areas read keys through `FDIKeys` and add to a save through `UDISaveGames::RegisterSection` | Front end |
 | `Source/DeadIron/Sim/VehicleLook/`, `SimTest/VehicleLook/`, `Tools/vehicle_look/`, `Tools/ue_build_vehicle_materials.py` | The trucks' looks: the bare surfaces' procedural materials (steel, brass, rubber, canvas, wood, glass, lenses) and the tyre squash from pressure and load (Docs/VehicleLook.md). ADITruck draws the squash | Vehicle looks |
-| `Source/DeadIron/Game/DISpawnTest.*`, `Source/DeadIron/Vehicle/DITruckRighting.*`, `Tools/spawn_test.ps1`, `Docs/Spawn.md` | Where the player and the truck start (the truck bay, the starts in the shed), righting a rolled truck, and the spawn check (Docs/Spawn.md) | Spawn |
+| `Source/DeadIron/Game/DISpawnTest.*`, `Source/DeadIron/Vehicle/DITruckRighting.*`, `Tools/spawn_test.ps1`, `Source/DeadIron/Game/DIStartTest.*`, `Tools/start_test.ps1`, `Docs/Spawn.md` | Where the player and the truck start (the truck bay, the starts in the shed), righting a rolled truck, the spawn check and the start-and-drive check (Docs/Spawn.md) | Spawn |
 | `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
 | `Docs/` | How things work; each owner keeps their own page | Each area its own page |
 | `CREDITS.md` | Every third-party source and its licence | Everyone adds their own lines |

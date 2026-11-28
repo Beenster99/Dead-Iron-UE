@@ -53,6 +53,17 @@ enum ETruckEvent : uint32_t
 	EvWinchSlip = 1u << 7,
 };
 
+// A jack under her frame rather than under an axle end (Dead Iron UE: the workshop's other jacking
+// points, Sim/Vehicle/JackPlaces.h): the point in her design frame about her centre of mass, how far it
+// is pumped (m, 0 .. Spec.Running.Jack.Most; below 0 for none there), and the head's height over the
+// ground when it was set (m; below 0: taken from where she stands, so it starts just touching).
+struct FrameJack
+{
+	V3 P;
+	double Lift = -1;
+	double Base = -1;
+};
+
 struct WheelState
 {
 	double Pressure = 1; // tyre pressure, share of road pressure
@@ -150,6 +161,7 @@ struct TruckState
 	EngineState Engine;
 	SystemsState Systems;
 	std::vector<WheelState> Wheels;
+	std::vector<FrameJack> FrameJacks;   // (the jacks under her frame; her axle ends' are WheelState::Jack)
 	double Speed = 0; // along her forward, m/s
 	// (W2) Water: how far her engine's air intake (or snorkel's head) is under the water or her bow
 	// wave (m; > 0 she is drinking it), her water line this step (the highest the water stands up her

@@ -1077,7 +1077,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			for (int32 I = 0; I < N; ++I)
 				if (S.StartFault == Keys[I]) At = I;
 			Setting(TEXT("How she's found"), Names[At],
-				TEXT("The state the truck is in when a game starts. Dead Iron's own is a fault you have to find; picking one tells you what it is, and Nothing wrong lets you just drive. From the next game or map"),
+				TEXT("The state the truck is in when a game starts. Nothing wrong (the default) lets you just drive. Won't start is Dead Iron's own: a hidden fault to find and fix (F1: Why won't she start?); picking a fault tells you what it is. From the next game or map"),
 				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
 			if (bClient) Disable(HostOnly);
 		}

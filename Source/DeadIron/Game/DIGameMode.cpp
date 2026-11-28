@@ -6,6 +6,7 @@
 #include "Game/DIPlayerController.h"
 #include "Game/DIPlayerState.h"
 #include "Game/DISpawnTest.h"
+#include "Game/DIStartTest.h"
 #include "Game/DITitlePawn.h"
 #include "Net/DISession.h"
 #include "UI/DIHUD.h"
@@ -37,6 +38,7 @@ void ADIGameMode::BeginPlay()
 		if (UDISession* Session = UDISession::Get(this)) Session->AdvertiseHostedGame();
 	ADIAutoTest::StartIfAsked(GetWorld());
 	ADISpawnTest::StartIfAsked(GetWorld(), ShowsTitle());
+	ADIStartTest::StartIfAsked(GetWorld(), ShowsTitle());
 }
 
 bool ADIGameMode::ShowsTitle() const
@@ -46,6 +48,8 @@ bool ADIGameMode::ShowsTitle() const
 	if (FParse::Param(FCommandLine::Get(), TEXT("DITitle"))) return true;
 	// The spawn check starts at the title too, and plays from it as a player does (Game/DISpawnTest.h).
 	if (FParse::Param(FCommandLine::Get(), TEXT("DISpawnTest"))) return true;
+	// So does the start-and-drive check (Game/DIStartTest.h).
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIStartTest"))) return true;
 	// The menus' hands-off check (UI/DIMenus.h) starts at the title.
 	{
 		FString Steps;
