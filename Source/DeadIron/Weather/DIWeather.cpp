@@ -1,5 +1,7 @@
 #include "Weather/DIWeather.h"
 
+#include "Front/FrontRules.h"
+
 #include "DeadIron.h"
 #include "Weather/DISky.h"
 #include "Weather/DIWeatherFx.h"
@@ -268,6 +270,39 @@ void ADIWeather::SetTimeScale(float Scale)
 	TimeScale = FMath::Clamp(Scale, 0.0f, 1000.0f);
 	ToRep();
 	ForceNetUpdate();
+}
+
+void ADIWeather::SetDateTime(int32 Year, int32 DayOfYear, double Hour)
+{
+	if (!HasAuthority()) return;
+	// [front end] Every hour in the state moves by the same amount: the spells, and so the weather, stay
+	// as they are, only the calendar under them changes.
+	const double Delta = DeadIronFront::HoursAt(EstateCalendar(), Year, DayOfYear, FMath::Fmod(FMath::Fmod(Hour, 24.0) + 24.0, 24.0)) - W.Hours;
+	W.Hours += Delta;
+	for (FSpell& S : W.Spells)
+	{
+		S.From += Delta;
+		S.To += Delta;
+	}
+	GroundAtHours = -1.0;
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: clock set to %s %s"), UTF8_TO_TCHAR(DeadIronFront::DateText(Year, DayOfYear).c_str()),
+		UTF8_TO_TCHAR(DeadIronFront::ClockText(Hour).c_str()));
+}
+
+void ADIWeather::RestoreState(const FWeatherState& State, float Scale)
+{
+	if (!HasAuthority()) return;
+	W = State;
+	TimeScale = FMath::Clamp(Scale, 0.0f, 1000.0f);
+	bHaveState = true;
+	GroundAtHours = -1.0;
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: restored from a saved game, clock %.2f, time x%.2f, %s"), ClockHour(), TimeScale, *ForecastText());
 }
 
 void ADIWeather::SetDifficulty(EWeatherDifficulty D)

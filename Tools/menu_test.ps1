@@ -1,0 +1,79 @@
+# The front end's hands-off check (UI/DIMenus.h, Docs/Menus.md), on one PC, in two runs of the game:
+#
+#  1. From the title: every Settings page, each of its rows stepped on and back (every setting's apply
+#     runs), a key rebound, the Gameplay page set (start date 8 September, 12:00, a one-hour day, fog),
+#     the help opened and shut, then Start Solo > New Game on the yard. In the game it checks the
+#     weather took all four, changes the weather from the Esc menu (thunderstorm), and saves.
+#  2. Start Solo > Load Game > Game 1: checks the weather, the clock's speed and the date came back
+#     from the save, returns to the title through the Esc menu and deletes the game.
+#
+# The check's settings and keys are never written over the player's, and its games are its own slots
+# (DITest_<n>). Each run logs "title: ..." lines and "DI TEST PASS title" / "DI TEST FAILED title ...".
+# Exit code 0 only if both runs passed.
+#
+#   powershell -ExecutionPolicy Bypass -File Tools\menu_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+#
+# Needs the yard built (Tools/ue_build_yard.py) and, for the sky, Tools/ue_build_weather.py.
+
+param(
+	[string]$Game = "",
+	[string]$Editor = "",
+	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
+	[int]$TimeoutMin = 8
+)
+
+$ErrorActionPreference = "Stop"
+if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
+$Exe = if ($Game -ne "") { $Game } else { $Editor }
+if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
+$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
+$Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
+New-Item -ItemType Directory -Force -Path $Logs | Out-Null
+$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash")
+
+$Run1 = @(
+	"wipe",
+	"settings", "expect:page=SETTINGS",
+	"graphics", "sweep", "back",
+	"sound", "sweep", "back",
+	"controller", "sweep",
+	"keys", "bind:Drop=J", "expect:key=Drop/J", "back",
+	"padcheck", "back", "back",
+	"profile", "back",
+	"gameplay", "set:Start_date=+1", "set:Start_time=+4", "set:Day_length=+2", "set:Weather=+8", "back",
+	"back",
+	"help", "wait:3", "closehelp",
+	"solo", "map:Yard", "new", "wait:12",
+	"expect:playing=yes", "expect:weather=fog", "expect:timescale=0.5", "expect:date=8_September_2026", "expect:clock=12",
+	"pause", "settings", "gameplay", "set:Weather=-1", "back", "back", "save", "expect:saves=1", "resume", "wait:3",
+	"expect:weather=heavy",
+	"quit") -join ","
+$Run2 = @(
+	"expect:saves=1",
+	"solo", "load:1", "wait:12",
+	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.5", "expect:date=8_September_2026",
+	"pause", "totitle", "wait:12",
+	"solo", "delete:1", "yes", "expect:saves=0",
+	"quit") -join ","
+
+$Ok = $true
+function RunOnce([string]$Name, [string]$Steps)
+{
+	$Log = Join-Path $Logs "menu_$Name.log"
+	Remove-Item -ErrorAction SilentlyContinue $Log
+	Write-Host "Run $Name : $Steps"
+	$Args = $Pre + @("/Game/Maps/Yard", "-DITitleTest=$Steps", "-ABSLOG=`"$Log`"", "-WinX=40", "-WinY=40") + $Common
+	$Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
+	$Deadline = (Get-Date).AddMinutes($TimeoutMin)
+	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+	if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
+	if (-not (Test-Path $Log)) { Write-Host "$Name : NO LOG ($Log)"; $script:Ok = $false; return }
+	$Lines = Select-String -Path $Log -Pattern "DI TEST|title: (page|expect|step|swept|test)|\[DeadIron\] (saves|settings: gameplay|weather: (clock|restored|now))" | ForEach-Object { $_.Line }
+	Write-Host "== $Name ($Log)"
+	$Lines | ForEach-Object { Write-Host "  $_" }
+	if (-not ($Lines | Where-Object { $_ -match "DI TEST PASS title" })) { Write-Host "  MISSING: DI TEST PASS title"; $script:Ok = $false }
+	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
+}
+RunOnce "1" $Run1
+RunOnce "2" $Run2
+if ($Ok) { Write-Host "MENU TEST: PASS"; exit 0 } else { Write-Host "MENU TEST: FAILED"; exit 1 }

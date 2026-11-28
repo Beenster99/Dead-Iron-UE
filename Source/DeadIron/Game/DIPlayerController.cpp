@@ -2,10 +2,14 @@
 #include "Vehicle/DITruck.h"
 
 #include "Game/DIAutoTest.h"
+#include "Game/DICharacter.h"
+#include "Game/DIKeys.h"
+#include "Game/DISettings.h"
 #include "Game/DITitlePawn.h"
 #include "Ground/GroundSyncComponent.h"
 #include "Help/SDIHelpScreen.h"
 #include "UI/DIMenus.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -20,12 +24,19 @@ ADIPlayerController::ADIPlayerController()
 void ADIPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	// [front end] The player's settings on this level (graphics, sound), and the view once possessed.
+	if (IsLocalController())
+	{
+		FDISettings::Get().Apply(GetWorld());
+		KeysChanged = FDIKeys::OnChanged().AddUObject(this, &ADIPlayerController::ApplyView);
+	}
 	ChooseMenu();
 	if (IsLocalController()) ADIAutoTest::StartIfAsked(GetWorld());   // a guest's test runs on its own machine
 }
 
 void ADIPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	FDIKeys::OnChanged().Remove(KeysChanged);
 	TakeDown();
 	Super::EndPlay(Reason);
 }
@@ -37,8 +48,36 @@ void ADIPlayerController::SetupInputComponent()
 	// It works while paused too (alone, the pause menu pauses the game).
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ADIPlayerController::TogglePause).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ADIPlayerController::TogglePause).bExecuteWhenPaused = true;
-	// F1: the help (the engine's own F1 wireframe is cleared in Config/DefaultInput.ini).
-	InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &ADIPlayerController::ToggleHelp).bExecuteWhenPaused = true;
+	// Help (F1 unless rebound: Settings > Controller > Key bindings) is read in PlayerTick, so a new key
+	// takes at once. (The engine's own F1 wireframe is cleared in Config/DefaultInput.ini.)
+}
+
+void ADIPlayerController::PlayerTick(float DeltaTime)
+{
+	Super::PlayerTick(DeltaTime);
+	if (!IsLocalController()) return;
+	// (A menu or the help screen with the keyboard takes its own Help key; this is for play.)
+	if (!Menu.IsValid() && FDIKeys::Just(this, EDIKey::Help)) ToggleHelp();
+	// The sound settings onto every sound loaded, twice a second (DISettings.h).
+	SoundVolumesIn -= DeltaTime;
+	if (SoundVolumesIn <= 0.f)
+	{
+		SoundVolumesIn = 0.5f;
+		FDISettings::KeepSoundVolumes(GetWorld());
+	}
+}
+
+void ADIPlayerController::ApplyView()
+{
+	// Settings > Graphics > Field of view, on the camera of whatever you are (the walker's 90, the cab's 80).
+	if (!IsLocalController() || !FDISettings::AppliesThisRun()) return;
+	APawn* P = GetPawn();
+	if (!P) return;
+	const float Base = Cast<ADICharacter>(P) ? 90.f : Cast<ADITruck>(P) ? 80.f : 0.f;
+	if (Base <= 0.f) return;
+	TArray<UCameraComponent*> Cameras;
+	P->GetComponents<UCameraComponent>(Cameras);
+	for (UCameraComponent* C : Cameras) C->SetFieldOfView(FDISettings::Get().FovFor(Base));
 }
 
 void ADIPlayerController::OnPossess(APawn* InPawn)
@@ -56,6 +95,7 @@ void ADIPlayerController::OnRep_Pawn()
 void ADIPlayerController::ChooseMenu()
 {
 	if (!IsLocalController()) return;
+	ApplyView();
 	if (Cast<ADITitlePawn>(GetPawn())) ShowTitle();
 	else if (bTitle) TakeDown();   // the title's "Play solo" swapped the camera for a character
 }
@@ -63,7 +103,7 @@ void ADIPlayerController::ChooseMenu()
 void ADIPlayerController::ShowTitle()
 {
 	if (IsTitleUp()) return;
-	PutUp(SNew(SDITitleMenu).Owner(this), true);
+	PutUp(SNew(SDIFrontMenu).Owner(this).Title(true), true);
 }
 
 void ADIPlayerController::TogglePause()
@@ -79,7 +119,7 @@ void ADIPlayerController::TogglePause()
 		ClosePause();
 		return;
 	}
-	PutUp(SNew(SDIPauseMenu).Owner(this), false);
+	PutUp(SNew(SDIFrontMenu).Owner(this).Title(false), false);
 	// Alone the world stops; in co-op it carries on.
 	if (GetWorld() && GetWorld()->GetNetMode() == NM_Standalone) SetPause(true);
 }
@@ -124,7 +164,7 @@ void ADIPlayerController::CloseHelp()
 	HelpReturn = EHelpReturn::None;
 	TakeDown();
 	if (Back == EHelpReturn::Title) ShowTitle();
-	else if (Back == EHelpReturn::Pause) PutUp(SNew(SDIPauseMenu).Owner(this), false);   // still paused if it was
+	else if (Back == EHelpReturn::Pause) PutUp(SNew(SDIFrontMenu).Owner(this).Title(false), false);   // still paused if it was
 	else if (IsPaused()) SetPause(false);
 }
 

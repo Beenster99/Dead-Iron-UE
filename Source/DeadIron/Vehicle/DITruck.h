@@ -239,6 +239,7 @@ private:
 	bool bMappingAdded = false;
 	TWeakObjectPtr<class ULocalPlayer> MappedFor;
 	void MakeInput();
+	void MapKeys();   // [front end] the keys, look speeds and stick from Settings (again whenever they change)
 	void AddMapping();
 	void RemoveMapping();
 	UInputAction* Action(const TCHAR* Name) const;
