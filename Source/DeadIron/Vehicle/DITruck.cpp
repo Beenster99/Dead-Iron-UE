@@ -297,7 +297,7 @@ bool ADITruck::BuildModel()
 			*Kind.ToString(), Missing.Num(), *Title);
 		return false;
 	}
-	if (Missing.IsEmpty()) UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num());
+	if (Missing.IsEmpty()) { UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num()); }
 	else
 		UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
 			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", ")));

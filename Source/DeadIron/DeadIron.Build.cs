@@ -20,7 +20,9 @@ public class DeadIron : ModuleRules
 			// World/ and Sim/Ground: the deforming ground near the trucks.
 			"ProceduralMeshComponent",
 			// Recovery/: the winch cable and the kinetic rope are drawn with the Cable component.
-			"CableComponent" });
+			"CableComponent",
+			// Recovery/DIRecoverySound: its procedural sound's audio proxy (IAudioProxyDataFactory).
+			"AudioExtensions" });
 		// Subfolders include each other as "Net/X.h", "Sim/Vehicle/X.h" from the module root.
 		PrivateIncludePaths.Add(ModuleDirectory);
 		PrivateIncludePaths.Add(Path.Combine(ModuleDirectory, "Sim"));

@@ -133,10 +133,11 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 `ue_build_estate.py` makes:
 
 - `M_EstateGround`: the eight scanned layers (`Tools/map/textures.json`, a Megascans surface from Fab
-  first where the project has it) blended by the vertex weights into `RVT_EstateGround`, a runtime
-  virtual texture over the field (so the blend is paid once per page, not every frame). On screen it
-  draws the virtual texture through `MF_GroundSurface`, darkened and glossed by the weather's
-  `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
+  first where the project has it) blended by the vertex weights, on screen every frame, and also
+  written into `RVT_EstateGround`, a runtime virtual texture over the field, for the rut patch's
+  `MF_GroundSurface`. (0.1.0 drew the screen from that texture, and on Si-Beast under UE 5.8 the ground
+  near the camera came out black, so the screen no longer depends on it.) It is darkened and glossed
+  by the weather's `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
   `ADIEstate` shares one instance of it among the tiles as World Partition streams them in, and hands
   it to `UGroundMemorySubsystem::AddGroundMaterial`.
 - `MF_GroundSurface`: the ground's BaseColor and Roughness at any world point, from the virtual

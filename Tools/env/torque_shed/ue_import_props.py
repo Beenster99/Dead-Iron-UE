@@ -517,7 +517,7 @@ def no_nanite(mesh, pid):
                 ns.set_editor_property("enabled", False)
                 mesh.set_editor_property("nanite_settings", ns)
                 mesh.modify()
-                mesh.post_edit_change()
+                getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
             except Exception as e:
                 warn("%s: couldn't turn Nanite off (%s)" % (pid, e))
         if _nanite_on(mesh):
@@ -553,7 +553,7 @@ def complex_collision(mesh, pid):
         if bs and bs.get_editor_property("collision_trace_flag") != unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE:
             bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
             mesh.modify()
-            mesh.post_edit_change()
+            getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
             eal.save_loaded_asset(mesh)
             log("%s: collides by its own shape" % pid)
     except Exception as e:

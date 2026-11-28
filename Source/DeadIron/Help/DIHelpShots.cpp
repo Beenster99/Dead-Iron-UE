@@ -191,7 +191,7 @@ bool ADIHelpShots::Check()
 	for (const TCHAR* Q : {TEXT("winch"), TEXT("bleed screw"), TEXT("host"), TEXT("paint")})
 	{
 		const size_t N = Lib.Search(FDIHelpLibrary::ToS(Q)).size();
-		if (N) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS help:search \"%s\" finds %d"), Q, (int32)N);
+		if (N) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS help:search \"%s\" finds %d"), Q, (int32)N); }
 		else UE_LOG(LogDeadIron, Warning, TEXT("help:search \"%s\" finds nothing"), Q);
 	}
 	ADIPlayerController* PC = Cast<ADIPlayerController>(GetWorld()->GetFirstPlayerController());
@@ -216,7 +216,7 @@ bool ADIHelpShots::Check()
 	Screen->SetQuery(TEXT("winch"));
 	PC->CloseHelp();
 	const bool bClosed = !PC->IsHelpUp();
-	if (Shown == (int32)Lib.Topics().size() && bClosed) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS help:screen opened, showed all %d topics, closed"), Shown);
+	if (Shown == (int32)Lib.Topics().size() && bClosed) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS help:screen opened, showed all %d topics, closed"), Shown); }
 	else
 	{
 		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED help:screen: showed %d of %d topics%s"), Shown, (int32)Lib.Topics().size(), bClosed ? TEXT("") : TEXT(", wouldn't close"));

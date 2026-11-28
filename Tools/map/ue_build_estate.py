@@ -415,7 +415,7 @@ F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 # they sum to 1 already; the division only guards their compression).
 BLEND = """
 float w[8] = {W0.x, W0.y, W0.z, W0.w, W1.x, W1.y, W2.x, W2.y};
-float3 v[8] = {L0, L1, L2, L3, L4, L5, L6, L7};
+float3 v[8] = {(float3)L0, (float3)L1, (float3)L2, (float3)L3, (float3)L4, (float3)L5, (float3)L6, (float3)L7};   // (roughness layers are scalars)
 float3 s = 0; float t = 0;
 [unroll] for (int k = 0; k < 8; ++k) { s += v[k] * w[k]; t += w[k]; }
 return s / max(t, 1e-4);
@@ -475,11 +475,15 @@ def blend(g, layers, which, w):
 def ground_rvt():
     """RVT_EstateGround: base colour, normal and roughness, over the field (10 km)."""
     try:
-        rvt = fresh("RVT_EstateGround", DEST, unreal.RuntimeVirtualTexture, unreal.RuntimeVirtualTextureFactory())
+        path = DEST + "/RVT_EstateGround"
+        # (Reused when there: the level and the patch's materials refer to it, and UE 5.8 won't delete a
+        # referenced asset to make it afresh.)
+        rvt = unreal.load_asset(path) if eal.does_asset_exist(path) else \
+            asset_tools.create_asset("RVT_EstateGround", DEST, unreal.RuntimeVirtualTexture, unreal.RuntimeVirtualTextureFactory())
         kind = enum("RuntimeVirtualTextureMaterialType.BASE_COLOR_NORMAL_ROUGHNESS") or \
             enum("RuntimeVirtualTextureMaterialType.BASE_COLOR_NORMAL_SPECULAR")
         try_set(rvt, "material_type", kind)
-        try_set(rvt, "tile_count", 11)          # 2^11 tiles of 256 px over 10 km: about 2 cm a texel near
+        try_set(rvt, "tile_count", 10)          # 2^10 tiles of 256 px over 10 km: about 4 cm a texel (the patch's base under its ruts)
         try_set(rvt, "tile_size", 2)
         try_set(rvt, "adaptive", True)
         try_set(rvt, "compress_textures", True)
@@ -521,7 +525,7 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
     uv2 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=2)
     # The vertex colour as one float4 (R grass, G moor, B peat, A forest floor).
     vc4 = g.node(unreal.MaterialExpressionAppendVector)
-    g.link(vc, vc4, "A", "RGB")
+    g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
     g.link(vc, vc4, "B", "A")
     w = [(vc4, ""), (uv1, ""), (uv2, "")]
     colour = blend(g, layers, 0, w)
@@ -541,15 +545,12 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
         g.link(rough1, out, "Roughness")
         g.link(to_world, out, "Normal")
         g.link(g.const(0.5), out, "Specular")
-        # On screen: what the virtual texture holds (MF_GroundSurface, as the rut patch sees it), and its normal.
-        m.set_editor_property("tangent_space_normal", False)
-        s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -800, virtual_texture=rvt, material_type=kind)
-        call = g.node(unreal.MaterialExpressionMaterialFunctionCall, -700, material_function=surface)
-        base, base_out, r_, r_out = call, "BaseColor", call, "Roughness"
-        nrm, nrm_out = s, "Normal"
-    else:
-        base, base_out, r_, r_out = colour, "", rough1, ""
-        nrm, nrm_out = normal_ts, ""
+    # On screen: the layers blended here, every frame. (It drew what the virtual texture held until 0.1.0:
+    # on Si-Beast under UE 5.8 the ground near the camera came out black, its pages not written or not
+    # kept, so the picture no longer hangs on it. The texture is still written for the rut patch, whose
+    # MF_GroundSurface reads it under its ruts.)
+    base, base_out, r_, r_out = colour, "", rough1, ""
+    nrm, nrm_out = normal_ts, ""
     # The weather's wetness (MPC_Weather Wetness), after the virtual texture so a shower needs no redraw.
     if mpc is not None and "Wetness" in mpc_names:
         wet = g.collection(mpc, "Wetness")

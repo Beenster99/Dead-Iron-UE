@@ -45,7 +45,7 @@ public:
 	UFUNCTION(Server, Reliable) void ServerAttachHook(const FDIHookTarget& To);
 	UFUNCTION(Server, Reliable) void ServerDropHook();
 	UFUNCTION(Server, Reliable) void ServerReeve(int32 Strap);
-	UFUNCTION(Server, Reliable) void ServerLever(ADITruck* Truck, int8 Dir);
+	UFUNCTION(Server, Reliable) void ServerLever(ADITruck* Truck, int8 InDir);
 	UFUNCTION(Server, Reliable) void ServerTakeKit(ADITruck* Truck, uint8 Kind);
 	UFUNCTION(Server, Reliable) void ServerStow(ADITruck* Truck);
 	UFUNCTION(Server, Reliable) void ServerRigStrap(int32 Anchor);
@@ -68,7 +68,7 @@ private:
 	void Local(float Dt);
 	void Seat(ADITruck* T);
 	void Foot(APawn* P, float Dt);
-	void SetLever(ADITruck* T, int32 Dir);
+	void SetLever(ADITruck* T, int32 InDir);
 	void Tell(const FString* Why);
 
 	// What the hands point at this frame.
