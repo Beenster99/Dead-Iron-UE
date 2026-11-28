@@ -67,6 +67,11 @@ public:
 	// Anything a page shows changed (every machine: polled from the replicated components).
 	int32 Revision() const { return Rev; }
 
+	// The save's "severity" section (Game/DISaveGames): the jobs, where and what they were found, the
+	// reports. Loaded back onto the trucks by name, or the one nearest where each was found.
+	void SaveTo(TArray<uint8>& Out) const;
+	void LoadFrom(const TArray<uint8>& In);
+
 private:
 	DeadIronSeverity::Tuning Tu;
 	DeadIronSeverity::Reports Book;

@@ -6,6 +6,9 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Game/DICharacter.h"
+#include "Game/DISaveGames.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
 #include "Misc/Paths.h"
@@ -49,6 +52,15 @@ void UDISeveritySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	std::string Err;
 	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Severity/severity.json"));
 	if (!Tu.LoadFile(TCHAR_TO_UTF8(*Path), &Err)) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] severity: %s"), UTF8_TO_TCHAR(Err.c_str()));
+	// The jobs and their reports, in the host's save (section "severity").
+	static bool bSection = false;
+	if (!bSection)
+	{
+		bSection = true;
+		UDISaveGames::RegisterSection(TEXT("severity"),
+			[](UWorld* W, TArray<uint8>& Out) { if (UDISeveritySubsystem* S = Get(W)) S->SaveTo(Out); },
+			[](UWorld* W, const TArray<uint8>& In) { if (UDISeveritySubsystem* S = Get(W)) S->LoadFrom(In); });
+	}
 #if DI_SEVERITY_PAGE
 	// The board's Reports page (after the contracts, before the upgrades: Docs/Severity.md).
 	static bool bPage = false;
@@ -258,4 +270,85 @@ void UDISeveritySubsystem::Tick(float DeltaTime)
 		Seen = H;
 		Rev++;
 	}
+}
+
+void UDISeveritySubsystem::SaveTo(TArray<uint8>& Out) const
+{
+	FMemoryWriter Ar(Out);
+	int32 Version = 1;
+	Ar << Version;
+	TArray<ADITruck*> List = Jobs();
+	int32 N = List.Num();
+	Ar << N;
+	for (ADITruck* T : List)
+	{
+		const UDISeverityComponent* C = UDISeverityComponent::Of(T);
+		FString Truck = T->GetName(), Name = C->Name(), By = C->ReportedBy();
+		double X = C->At.X, Z = C->At.Z;
+		int32 Cls = C->At.Cls, Rep = C->Reported();
+		bool bPaid = C->ReportPaid();
+		Ar << Truck << Name << X << Z << Cls << Rep << By << bPaid;
+	}
+}
+
+void UDISeveritySubsystem::LoadFrom(const TArray<uint8>& In)
+{
+	UWorld* W = GetWorld();
+	if (!W || W->GetNetMode() == NM_Client || In.Num() == 0) return;
+	FMemoryReader Ar(In);
+	int32 Version = 0, N = 0;
+	Ar << Version << N;
+	if (Version != 1) return;
+	for (int32 i = 0; i < N && !Ar.IsError(); i++)
+	{
+		FString Truck, Name, By;
+		double X = 0, Z = 0;
+		int32 Cls = 0, Rep = 0;
+		bool bPaid = false;
+		Ar << Truck << Name << X << Z << Cls << Rep << By << bPaid;
+		// Her by name, else the truck nearest where she was found (within 40 m).
+		ADITruck* Best = nullptr;
+		double BestD = 40.0;
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+		{
+			const DeadIronSim::TruckState* St = It->SimState();
+			if (!St || It->IsTrailer()) continue;
+			if (It->GetName() == Truck)
+			{
+				Best = *It;
+				break;
+			}
+			const double D = FMath::Sqrt(FMath::Square(St->Pos.x - X) + FMath::Square(St->Pos.z - Z));
+			if (D < BestD)
+			{
+				BestD = D;
+				Best = *It;
+			}
+		}
+		if (!Best) continue;
+		FitOut(Best);
+		UDISeverityComponent* C = UDISeverityComponent::Of(Best);
+		if (!C) continue;
+		DeadIronSeverity::Found At;
+		At.bSet = true;
+		At.X = X;
+		At.Z = Z;
+		At.Cls = Cls;
+		C->HostSetJob(Name, At);
+		Order.Remove(Best);
+		Order.Add(Best);
+		Book.Forget(KeyOf(Best));
+		if (Rep > 0)
+		{
+			// (Put back as it was, even where she has since been moved.)
+			DeadIronSim::TruckState Here;
+			Here.Pos.x = X;
+			Here.Pos.z = Z;
+			Book.Report(KeyOf(Best), Here, At, Rep, TCHAR_TO_UTF8(*By), Tu);
+			C->HostSetReport(Rep, By);
+		}
+		if (bPaid) C->HostSetPaid();
+	}
+	Rev++;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] severity: %d job(s) back from the save"), Order.Num());
 }

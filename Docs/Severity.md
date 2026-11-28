@@ -53,6 +53,9 @@ jobs, one of each class for four trucks, only faults her kind can have), and the
 - `SDIReportsPage`: the noticeboard's **Reports** page (order 25, after Contracts), registered through
   `DIBoardPages::Register` once the contract core's board pages are in the build (`__has_include`).
 
+Saved with the game: section `"severity"` of `UDISaveGames` (the jobs, where and what each was found, the
+reports and whether paid), put back on the trucks by name or on the one nearest where each was found.
+
 `UDIFixComponent` gained `HostReady`, `HostFixState` and `HostRepublish` for this.
 
 ## The check
@@ -64,6 +67,5 @@ guest-sees-it-in-her-bed, guest-sees-it-in-the-trailer, guest-done. It covers ca
 
 ## Not done yet
 
-- The report is not saved with the game (the contract core's `UDISaveGames` section `"severity"` once it exists).
 - No CB radio report yet (the radio thread can call `UDISeverityHands::ServerReport`).
 - Rumoured wrecks and parts on order (shop thread) are later C3 pieces.
