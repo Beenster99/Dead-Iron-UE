@@ -67,6 +67,12 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
 | Let down for mud (40%) | 90 mm | 20 mm | 35 mm | about 60 cm |
 | Flat on the rim | 150 mm | 31 mm | 57 mm | about 74 cm |
 
+- **The paint's surface.** `M_DIVehiclePaint` (the workshop's, `Tools/ue_build_workshop.py`) now also bends its
+  normal (world space, from a third run of its custom node): pressed steel's long ripple (about 30 cm waves, a
+  millimetre deep), the paint's orange peel (less on primer, none on bare steel), blasted steel's tooth, and
+  rust's pitted scale where it has rusted; grime fills the fine detail in. Only the normal changes: the paint's
+  colours, rust, primer and the spray coat over it are as before, still one surface.
+
 ## Building it (on the PC)
 
 After `Tools/vehicles/ue_import_vehicles.py` (and after any re-import), in the editor or with
@@ -92,7 +98,7 @@ swizzles and the intrinsics the shim has) and runs them:
 
 ## Still to check on the PC
 
-- The eight materials compile in UE 5.8 (custom nodes, the world-space normal, the custom primitive data).
+- The eight materials and the paint compile in UE 5.8 (custom nodes, the world-space normal, the custom primitive data).
 - The tyres flatten at the bottom on the ground, not sideways: if they squash the wrong way, the down or axle
   vectors are off (they are set in `ADITruck::Draw` from her rotation and the steer).
 - Frame rate stays at 60 or better with a few trucks in view.
