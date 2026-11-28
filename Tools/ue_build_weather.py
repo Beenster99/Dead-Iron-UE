@@ -1,7 +1,7 @@
 """Editor Python: the weather's and the sky's assets (Docs/Weather.md). Run it once on the PC before the
 level builders, and again after changing anything here:
 
-    UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/ue_build_weather.py"
+    UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_weather.py"
 
 It makes, in /Game/Weather:
   MPC_Weather    what the ground, foliage and water materials read (ADIWeather sets it every frame):
