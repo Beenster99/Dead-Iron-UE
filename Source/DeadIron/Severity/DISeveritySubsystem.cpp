@@ -61,15 +61,6 @@ void UDISeveritySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 			[](UWorld* W, TArray<uint8>& Out) { if (UDISeveritySubsystem* S = Get(W)) S->SaveTo(Out); },
 			[](UWorld* W, const TArray<uint8>& In) { if (UDISeveritySubsystem* S = Get(W)) S->LoadFrom(In); });
 	}
-#if DI_SEVERITY_PAGE
-	// The board's Reports page (after the contracts, before the upgrades: Docs/Severity.md).
-	static bool bPage = false;
-	if (!bPage)
-	{
-		bPage = true;
-		DIBoardPages::Register({TEXT("reports"), FText::FromString(TEXT("Reports")), 25, [](UDINoticeboardHands* Hands) { return SDIReportsPage::Make(Hands); }});
-	}
-#endif
 }
 
 void UDISeveritySubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -78,6 +69,10 @@ void UDISeveritySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 	ADIRecceTest::StartIfAsked(&InWorld);
+#if DI_SEVERITY_PAGE
+	// The board's Reports page (after the contracts, before the upgrades: Docs/Severity.md), on every machine.
+	DIBoardPages::Register({TEXT("reports"), FText::FromString(TEXT("Reports")), 25, [](UDINoticeboardHands* Hands) { return SDIReportsPage::Make(Hands); }});
+#endif
 }
 
 void UDISeveritySubsystem::Deinitialize()
