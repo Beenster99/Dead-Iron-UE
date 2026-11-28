@@ -54,3 +54,31 @@ the booster pulled off by driving away; the foot pump; the kit's table.
 cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release
 ctest --test-dir build/simtest -C Release --output-on-failure -R fix
 ```
+
+## In the game (Source/DeadIron/Fix)
+
+| File | What |
+|---|---|
+| `DIFixTypes.h` | `EDIServicePoint` (her worked places), `FDIFixView` (what every machine sees of her: caps, gauges, the meter's volts, smoke, the dipstick, the neck, the bleed screw's last stroke; never which fault) |
+| `DIFixSubsystem` | Each kind's fixing numbers and her places (`Data/Fix/works.json`, from Dead Iron's `works.ts` by `Tools/fix/dump_works.ts`); gives every truck a `UDIFixComponent` and every character a `UDIFixHands`; lays out the bench by the first truck (booster pack, charged pair, two jerry cans, water, engine oil). Console: `DI.Fault <condition>`, `DI.Faults`, `DI.Bench` |
+| `DIFixComponent` | One truck's fixing. Host: deals her condition (`-DIFault=`, else one of the three at random, `-DISeed=` to replay), runs the rules after each sim tick and when hands ask. Every machine: where her places are, the cab's dials when you drive her, her smoke and her engine's sound |
+| `DIFixHands` | A player's hands at her (mouse and keyboard; the keys are in its header). Aims at her places, shows what is there and what the tool in hand reads (meter, tyre gauge, dipstick, the neck, the bleed screw), asks the host. The kit and the workshop yield to it when its place is nearer than what they are looking at (`UDIKitComponent::ClaimAim`) |
+| `DIStackSmoke` | Puffs at her stack, one instanced mesh (one draw); white and black from the model |
+| `DIEngineAudio` | Her engine heard: Dead Iron's recordings crossfaded and pitched by the engine model's revs and fuel, the starter loop at the model's cranking speed, missed beats when she runs rough. A MetaSound source at `/Game/Fix/Sounds/MS_Engine` takes over if one is made (parameters `Rpm`, `Rack`, `Cranking`, `Running`, `Rough`, `Temp`, `IdleRpm`); none is built yet |
+| `DIFixTest` | The exit test (below) |
+
+The bonnet is the workshop's: open a bonnet side with empty hands and E (Docs/Workshop.md). The places
+under it can only be aimed at with it open, so the workshop's panel is never fought over.
+
+Assets: run `Tools/ue_build_fix.py` in the editor once (after `Tools/ue_build_workshop.py`): it imports
+the engine recordings to `/Game/Fix/Sounds` and makes the smoke's material `/Game/Fix/M_StackSmoke`.
+Without them the game runs silent with grey smoke.
+
+## The exit test: two players, three faults, drive out
+
+`Tools/fix_test.ps1 -Editor <UnrealEditor.exe>` runs a host and a guest on one PC
+(`-DIFixTest=host|guest`). For each of the three conditions the host deals it, opens the bonnet, checks
+oil and water (and tops both up from the bench's cans the first time), shows she won't start; the guest
+then diagnoses through its own hands from what it can see (meter on the terminals, bleed screw and
+primer), fixes it with the bench's things and says so; the host starts her. On the last she is driven
+8 m out. Every step logs `DI TEST PASS` or `DI TEST FAILED`; the script checks both logs.

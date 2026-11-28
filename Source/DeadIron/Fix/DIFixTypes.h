@@ -1,0 +1,81 @@
+// What every machine sees of a truck's batteries, fuel, oil and water (Fix/UDIFixComponent replicates it):
+// only what can be seen, heard or read off her, never which fault she has. See Docs/Fix.md.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "DIFixTypes.generated.h"
+
+// The places on her that hands and tools work at (Data/Fix/works.json, Dead Iron's works.ts).
+UENUM()
+enum class EDIServicePoint : uint8
+{
+	None,
+	Locker,     // the battery locker's lid
+	Terminals,  // her battery terminals (the multimeter's probes, the booster's clamps, the charged pair), in the open locker
+	FuelCap,    // the tank's filler cap
+	RadCap,     // the radiator's cap (under the bonnet)
+	OilCap,     // the engine's oil filler cap (under the bonnet)
+	Dipstick,   // (under the bonnet)
+	BleedScrew, // on the fuel filter's head (under the bonnet): the spanner
+	Primer,     // the lift pump's hand primer (under the bonnet)
+	StopLever,  // the injection pump's stop lever (under the bonnet): oil and hands
+	Tyre0, Tyre1, Tyre2, Tyre3, Tyre4, Tyre5, // her tyres' valves: the foot pump
+	Count UMETA(Hidden)
+};
+
+// What came out at the bleed screw on the last stroke (Sim/Fix EBleed), as seen.
+UENUM()
+enum class EDIBleedSeen : uint8
+{
+	Hard,
+	Nothing,
+	Air,
+	Froth,
+	Fuel,
+};
+
+USTRUCT()
+struct FDIFixView
+{
+	GENERATED_BODY()
+
+	// Caps and lids open, things on her (as seen).
+	UPROPERTY() bool bFuelCap = false;
+	UPROPERTY() bool bRadCap = false;
+	UPROPERTY() bool bOilCap = false;
+	UPROPERTY() bool bLocker = false;
+	UPROPERTY() bool bDipstick = false;
+	UPROPERTY() bool bBooster = false;
+	UPROPERTY() bool bBleedOpen = false;
+	UPROPERTY() bool bStopWet = false;
+	UPROPERTY() bool bBonnetOpen = false;
+	// The stop lever on the pump: 0 at run .. 1 at stop.
+	UPROPERTY() float StopLever = 0.f;
+	// What the multimeter would read across her batteries (V).
+	UPROPERTY() float Volts = 0.f;
+	// The dials (as the cab shows them: Sim/Fix GaugeReadings).
+	UPROPERTY() float GaugeOil = 0.f;
+	UPROPERTY() float GaugeWater = 40.f;
+	UPROPERTY() float GaugeVolts = 0.f;
+	UPROPERTY() float GaugeFuel = 0.f;
+	UPROPERTY() uint8 Lamps = 0; // 1 oil, 2 water, 4 charge
+	// The engine, for her sound and smoke: revs, the rack (0..1), turning over, firing.
+	UPROPERTY() float Rpm = 0.f;
+	UPROPERTY() float Rack = 0.f;
+	UPROPERTY() bool bRunning = false;
+	UPROPERTY() bool bCranking = false;
+	UPROPERTY() float Rough = 0.f;
+	UPROPERTY() float Temp = 12.f;
+	// Smoke at the stack (0..1 each).
+	UPROPERTY() float SmokeWhite = 0.f;
+	UPROPERTY() float SmokeBlack = 0.f;
+	// What can be seen under the bonnet: oil on the dipstick (0..1), the water in the radiator (0..1).
+	UPROPERTY() float OilMark = 0.f;
+	UPROPERTY() float Water = 0.f;
+	// Her tyres' pressures (0 flat .. 1 right).
+	UPROPERTY() TArray<float> Tyres;
+	// The bleed screw: what came out on the last stroke of the primer, and a count of strokes (each
+	// new one is a stroke to show and hear).
+	UPROPERTY() EDIBleedSeen Bleed = EDIBleedSeen::Hard;
+	UPROPERTY() uint16 Strokes = 0;
+};

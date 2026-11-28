@@ -342,6 +342,8 @@ void ADITruck::EndSimTick(int32 Tick)
 	PrevRot = CurRot;
 	CurPos = DITruckFrame::ToUnreal(S.Pos);
 	CurRot = DITruckFrame::ToUnreal(S.Rot);
+	// (Others' work on her that is stepped with her: Fix/'s booster leads and gauges.)
+	OnSimTicked.Broadcast(this);
 	if (S.Events)
 	{
 		MulticastEvents(int32(S.Events));
@@ -380,8 +382,8 @@ void ADITruck::ShowHost(float Alpha)
 
 void ADITruck::MulticastEvents_Implementation(int32 Events)
 {
-	// (The engine's and truck's sounds will hang on these: start, stall, stop, the solenoid's click, a clunk, a knock, boiling, the winch slipping.)
-	(void)Events;
+	// (The engine's and truck's sounds hang on these: start, stall, stop, the solenoid's click, a clunk, a knock, boiling, the winch slipping: Fix/DIEngineAudio.)
+	OnEvents.Broadcast(Events);
 }
 
 // ---- drawing ----

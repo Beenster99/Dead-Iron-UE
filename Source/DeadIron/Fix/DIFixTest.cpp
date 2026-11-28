@@ -1,0 +1,578 @@
+#include "Fix/DIFixTest.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
+#include "Fix/DIFixHands.h"
+#include "Fix/DIFixSubsystem.h"
+#include "Game/DICharacter.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Net/UnrealNetwork.h"
+#include "Vehicle/DITruck.h"
+#include "Workshop/DITeardownComponent.h"
+
+namespace DIFixTestDetail
+{
+FString FixRole()
+{
+	FString R;
+	FParse::Value(FCommandLine::Get(), TEXT("DIFixTest="), R);
+	return R;
+}
+// How long the guest may take over a round's work, and the host to see her start (s).
+constexpr float GuestTimeout = 240.f;
+} // namespace DIFixTestDetail
+
+using namespace DIFixTestDetail;
+
+const TCHAR* const ADIFixTest::Conditions[3] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop")};
+
+ADIFixTest::ADIFixTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ADIFixTest::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIFixTest, Round);
+	DOREPLIFETIME(ADIFixTest, bGuestsTurn);
+}
+
+void ADIFixTest::StartIfAsked(UWorld* World)
+{
+	if (!World || World->IsPlayInEditor() || World->GetNetMode() != NM_ListenServer || FixRole() != TEXT("host")) return;
+	for (TActorIterator<ADIFixTest> It(World); It; ++It) return;
+	if (World->SpawnActor<ADIFixTest>()) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: fix host"));
+}
+
+void ADIFixTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
+
+void ADIFixTest::Fail(const FString& Step, const FString& Why)
+{
+	bFailed = true;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *Step, *Why);
+	Quit();
+}
+
+void ADIFixTest::Quit()
+{
+	if (bQuitting) return;
+	bQuitting = true;
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+// ---- steps ----
+
+void ADIFixTest::Add(const FString& Name, TFunction<bool(float)> Do, float Timeout) { Steps.Add(FStep{Name, MoveTemp(Do), Timeout}); }
+
+void ADIFixTest::Wait(float Seconds)
+{
+	TSharedRef<float> Left = MakeShared<float>(Seconds);
+	Add(TEXT("wait"), [Left](float Dt) { return (*Left -= Dt) <= 0.f; }, Seconds + 5.f);
+}
+
+void ADIFixTest::Call(const FString& Name, TFunction<void()> Do)
+{
+	Add(Name, [Do](float) { Do(); return true; });
+}
+
+void ADIFixTest::RunSteps(float Dt)
+{
+	if (Steps.Num() == 0) return;
+	StepAge += Dt;
+	if (StepAge > Steps[0].Timeout)
+	{
+		Fail(Steps[0].Name, FString::Printf(TEXT("not done in %.0f s"), Steps[0].Timeout));
+		return;
+	}
+	// (A step may add more behind it.)
+	TFunction<bool(float)> Do = Steps[0].Do;
+	if (Do(Dt))
+	{
+		if (Steps.Num()) Steps.RemoveAt(0);
+		StepAge = 0.f;
+	}
+}
+
+// ---- finding things ----
+
+ADITruck* ADIFixTest::TheTruck() const
+{
+	UDIFixComponent* F = Fix();
+	return F ? F->Truck() : nullptr;
+}
+
+UDIFixComponent* ADIFixTest::Fix() const
+{
+	const UDIFixSubsystem* S = UDIFixSubsystem::Get(this);
+	if (!S) return nullptr;
+	for (const TWeakObjectPtr<UDIFixComponent>& F : S->All())
+		if (F.IsValid() && F->KindFix()) return F.Get();
+	return nullptr;
+}
+
+APawn* ADIFixTest::Me() const
+{
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	return PC ? PC->GetPawn() : nullptr;
+}
+
+UDIFixHands* ADIFixTest::Hands() const
+{
+	APawn* P = Me();
+	return P ? P->FindComponentByClass<UDIFixHands>() : nullptr;
+}
+
+UDIKitComponent* ADIFixTest::Kit() const { return UDIKitComponent::Of(Me()); }
+
+ADIKitItem* ADIFixTest::Nearest(FName Kind) const
+{
+	const APawn* P = Me();
+	if (!P) return nullptr;
+	ADIKitItem* Best = nullptr;
+	double BestD = 1e18;
+	for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+	{
+		if (It->Kind() != Kind || It->Holder() || It->FittedTo()) continue;
+		if (It->Info() && Kind != TEXT("booster") && Kind != TEXT("batteries") && It->Amount() < 1.f) continue;
+		const double D = FVector::DistSquared(It->GetActorLocation(), P->GetActorLocation());
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = *It;
+		}
+	}
+	return Best;
+}
+
+APawn* ADIFixTest::HostPawn() const
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	APawn* P = PC ? PC->GetPawn() : nullptr;
+	// (In her seat, the host's own character is the one she carries.)
+	if (const ADITruck* T = Cast<ADITruck>(P))
+		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
+			if (It->GetAttachParentActor() == T) return *It;
+	return P;
+}
+
+APawn* ADIFixTest::GuestPawn() const
+{
+	const APlayerController* Mine = GetWorld()->GetFirstPlayerController();
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* PC = It->Get();
+		if (PC && PC != Mine && Cast<ADICharacter>(PC->GetPawn())) return PC->GetPawn();
+	}
+	return nullptr;
+}
+
+// ---- tick ----
+
+void ADIFixTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (bFailed || bQuitting) return;
+	if (HasAuthority()) TickHost();
+	else if (FixRole() == TEXT("guest")) TickGuest();
+	RunSteps(DeltaSeconds);
+}
+
+// ---- host ----
+
+void ADIFixTest::TickHost()
+{
+	if (Round < 0)
+	{
+		if (Age > 300.0)
+		{
+			Fail(TEXT("fix:joined"), TEXT("no guest with fixing hands, or no truck, in 300 s"));
+			return;
+		}
+		APawn* G = GuestPawn();
+		if (!G || !G->FindComponentByClass<UDIFixHands>() || !UDIKitComponent::Of(G) || !Fix() || !TheTruck()->SimState()) return;
+		if (Age < 20.0) return; // (the guest's world settled: its truck, its bench)
+		Pass(TEXT("fix:joined"));
+		HostRound(0);
+		return;
+	}
+	if (Round >= 3 && Steps.Num() == 0)
+	{
+		// Done: stays until the guest has gone (it quits on seeing round 3), or a minute.
+		PhaseAge += GetWorld()->GetDeltaSeconds();
+		if (!GuestPawn() || PhaseAge > 60.0)
+		{
+			Pass(TEXT("fix:host-done"));
+			Quit();
+		}
+	}
+}
+
+void ADIFixTest::HostPlace()
+{
+	// Both players by her: the host at her left front, the guest at her right (her nose is her actor's
+	// -Y, her right +X), on the ground.
+	ADITruck* T = TheTruck();
+	if (!T) return;
+	auto Put = [this, T](APawn* P, const FVector& Local) {
+		if (!P) return;
+		FVector At = T->GetActorTransform().TransformPosition(Local);
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestPlace), false);
+		Q.AddIgnoredActor(T);
+		Q.AddIgnoredActor(P);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 100);
+		const FRotator Face = (T->GetActorLocation() - At).GetSafeNormal2D().Rotation();
+		P->TeleportTo(At, Face);
+		if (AController* C = P->GetController()) C->SetControlRotation(Face);
+	};
+	Put(HostPawn(), FVector(-210.f, -120.f, 0.f));
+	Put(GuestPawn(), FVector(210.f, -60.f, 0.f));
+}
+
+void ADIFixTest::HostRound(int32 R)
+{
+	Round = R;
+	bGuestsTurn = false;
+	Reported = -1;
+	const FString C = Conditions[R];
+	const FString Tag = TEXT("fix:") + C;
+	Call(Tag + TEXT(":deal"), [this, C, Tag]() {
+		UDIFixComponent* F = Fix();
+		const FString Said = F->HostDeal(C);
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s %s"), *Tag, *Said);
+		if (!F->HostFaults().Num()) Fail(Tag + TEXT(":deal"), TEXT("nothing wrong with her: ") + Said);
+		HostPlace();
+	});
+	Wait(1.5f);
+	// On foot: her bonnet open, the dipstick out and the radiator's cap off (oil and water sound).
+	Call(Tag + TEXT(":bonnet"), [this]() {
+		UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>();
+		if (!TD) return;
+		for (const TCHAR* P : {TEXT("bonnetR"), TEXT("bonnetL"), TEXT("bonnetTop"), TEXT("lid")})
+			if (!TD->IsGone(P) && !TD->IsOpen(P)) TD->HostSetOpen(P, true);
+	});
+	Add(Tag + TEXT(":bonnet"), [this](float) { return Fix()->View().bBonnetOpen; }, 5.f);
+	Call(Tag + TEXT(":dipstick"), [this]() {
+		UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
+		H->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, true);
+		H->ServerCap_Implementation(Fix(), EDIServicePoint::RadCap, true);
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":oil-water"), [this, Tag]() {
+		const FDIFixView& V = Fix()->View();
+		if (!V.bDipstick || !V.bRadCap) Fail(Tag + TEXT(":oil-water"), TEXT("the dipstick or the radiator's cap didn't come out for the host's hands"));
+		else Pass(FString::Printf(TEXT("%s:oil-water (oil at %.2f of the stick, water %.2f)"), *Tag, V.OilMark, V.Water));
+		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, false);
+	});
+	if (R == 0)
+	{
+		// Found low on both, as every old truck is: the host tops her up from the bench's cans.
+		auto TopUp = [this, Tag](FName Kind, EDIServicePoint At) {
+			Call(Tag + TEXT(":top-up ") + Kind.ToString(), [this, Kind, At]() {
+				UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
+				H->ServerCap_Implementation(Fix(), At, true);
+				ADIKitItem* Can = nullptr;
+				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+					if (It->Kind() == Kind && !It->Holder() && !It->FittedTo() && It->Amount() > 0.5f) Can = *It;
+				// (Carried over from the bench.)
+				if (Can) UDIKitComponent::Of(HostPawn())->HostTake(Can);
+			});
+			// Poured until the can is empty or she takes no more (nothing has gone in for a second).
+			TSharedRef<float> Idle = MakeShared<float>(0.f), Was = MakeShared<float>(-1.f);
+			Add(Tag + TEXT(":top-up ") + Kind.ToString(), [this, At, Idle, Was](float Dt) {
+				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+				ADIKitItem* Can = K ? K->Carrying() : nullptr;
+				if (!Can) return true;
+				Clock += Dt;
+				if (Clock >= 0.2f)
+				{
+					HostPawn()->FindComponentByClass<UDIFixHands>()->ServerPour_Implementation(Fix(), At, Clock);
+					Clock = 0.f;
+				}
+				*Idle = Can->Amount() == *Was ? *Idle + Dt : 0.f;
+				*Was = Can->Amount();
+				return Can->Amount() < 0.1f || *Idle > 1.f;
+			}, 30.f);
+			Call(Tag + TEXT(":top-up ") + Kind.ToString(), [this, At]() {
+				if (UDIKitComponent* K = UDIKitComponent::Of(HostPawn())) K->HostDropCarried();
+				HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), At, false);
+			});
+		};
+		TopUp(TEXT("water"), EDIServicePoint::RadCap);
+		TopUp(TEXT("engineOil"), EDIServicePoint::OilCap);
+		Call(Tag + TEXT(":topped-up"), [this, Tag]() {
+			const FDIFixView& V = Fix()->View();
+			if (V.Water < 0.85f || V.OilMark < 0.6f) Fail(Tag + TEXT(":topped-up"), FString::Printf(TEXT("oil %.2f, water %.2f"), V.OilMark, V.Water));
+			else Pass(FString::Printf(TEXT("%s:topped-up (oil %.2f, water %.2f)"), *Tag, V.OilMark, V.Water));
+		});
+	}
+	else Call(Tag + TEXT(":rad-cap"), [this]() { HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::RadCap, false); });
+	// In her seat: master on, and she won't start.
+	Call(Tag + TEXT(":board"), [this, Tag]() {
+		if (!TheTruck()->Board(HostPawn())) Fail(Tag + TEXT(":board"), TEXT("couldn't get in"));
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":crank"), [this]() {
+		FDITruckControls& W = TheTruck()->TestControls();
+		W.bMaster = true;
+		W.bStop = false;
+		W.bHandbrake = true;
+		W.Gear = 0;
+		W.bStarter = true;
+	});
+	Wait(4.f);
+	Call(Tag + TEXT(":wont-start"), [this, Tag]() {
+		ADITruck* T = TheTruck();
+		T->TestControls().bStarter = false;
+		if (T->ShownRunning()) Fail(Tag + TEXT(":wont-start"), TEXT("she started as found"));
+		else Pass(Tag + TEXT(":wont-start"));
+		T->TestControls().bMaster = false;
+		T->DriverLeavesGame();
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":guests-turn"), [this]() {
+		HostPlace();
+		bGuestsTurn = true;
+	});
+	Add(Tag + TEXT(":guest-fixed"), [this, R](float) { return Reported == R; }, GuestTimeout);
+	Call(Tag + TEXT(":found"), [this, Tag, C]() {
+		bGuestsTurn = false;
+		if (GuestFound == C) Pass(Tag + TEXT(":guest-found-it"));
+		else Fail(Tag + TEXT(":guest-found-it"), TEXT("the guest found ") + GuestFound);
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s left: %s"), *Tag, *Fix()->HostFaultsText());
+		if (!TheTruck()->Board(HostPawn())) Fail(Tag + TEXT(":board"), TEXT("couldn't get in"));
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":start"), [this]() {
+		FDITruckControls& W = TheTruck()->TestControls();
+		W.bMaster = true;
+		W.bStop = false;
+		W.bStarter = true;
+	});
+	Add(Tag + TEXT(":starts"), [this](float) { return TheTruck()->ShownRunning(); }, 12.f);
+	Call(Tag + TEXT(":started"), [this, Tag]() {
+		TheTruck()->TestControls().bStarter = false;
+		Pass(Tag + TEXT(":started"));
+	});
+	Wait(3.f);
+	Call(Tag + TEXT(":runs"), [this, Tag]() {
+		if (!TheTruck()->ShownRunning()) Fail(Tag + TEXT(":runs"), TEXT("she stalled"));
+		else Pass(Tag + TEXT(":runs"));
+	});
+	if (R == 2)
+	{
+		// Drive her out: first gear, the handbrake off, a steady foot.
+		Call(TEXT("fix:drive-out"), [this]() {
+			ADITruck* T = TheTruck();
+			if (Fix()->Booster())
+				if (ADIKitItem* B = Fix()->HostBoosterOff()) B->HostDrop();
+			DriveFrom = T->GetActorLocation();
+			FDITruckControls& W = T->TestControls();
+			W.bHandbrake = false;
+			W.Range = 0;
+			W.Gear = 1;
+			T->TestPedals(0.6f, 0.f, 0.f);
+		});
+		Add(TEXT("fix:drive-out"), [this](float) { return FVector::Dist(TheTruck()->GetActorLocation(), DriveFrom) >= 800.f; }, 25.f);
+		Call(TEXT("fix:drove-out"), [this]() {
+			ADITruck* T = TheTruck();
+			T->TestPedals(0.f, 1.f, 0.f);
+			Pass(FString::Printf(TEXT("fix:drove-out %.1f m"), FVector::Dist(T->GetActorLocation(), DriveFrom) / 100.f));
+		});
+		Wait(3.f);
+	}
+	// Stopped and left.
+	Call(Tag + TEXT(":stop"), [this]() {
+		FDITruckControls& W = TheTruck()->TestControls();
+		W.Gear = 0;
+		W.bHandbrake = true;
+		W.bStop = true;
+		TheTruck()->TestPedals(0.f, 0.f, 0.f);
+	});
+	Add(Tag + TEXT(":stops"), [this](float) { return !TheTruck()->ShownRunning(); }, 10.f);
+	Call(Tag + TEXT(":leave"), [this]() {
+		FDITruckControls& W = TheTruck()->TestControls();
+		W.bStop = false;
+		W.bMaster = false;
+		TheTruck()->DriverLeavesGame();
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":next"), [this, R]() {
+		if (R < 2) HostRound(R + 1);
+		else
+		{
+			Round = 3;
+			PhaseAge = 0.0;
+		}
+	});
+}
+
+void ADIFixTest::HostReport(int32 InRound, const FString& Found)
+{
+	if (InRound != Round || !bGuestsTurn) return;
+	GuestFound = Found;
+	Reported = InRound;
+	Pass(FString::Printf(TEXT("fix:%s:guest-says-fixed"), Conditions[FMath::Clamp(InRound, 0, 2)]));
+}
+
+// ---- guest ----
+
+void ADIFixTest::TickGuest()
+{
+	if (Round >= 3 && Started >= 2 && Steps.Num() == 0)
+	{
+		Pass(TEXT("fix:guest-done"));
+		Quit();
+		return;
+	}
+	if (Round >= 0 && Round < 3 && bGuestsTurn && Started < Round && Steps.Num() == 0 && Fix() && Hands() && Kit())
+	{
+		Started = Round;
+		GuestRound(Round);
+	}
+	if (Age > 1200.0) Fail(TEXT("fix:guest"), TEXT("the host never finished"));
+}
+
+void ADIFixTest::GuestRound(int32 R)
+{
+	const FString Tag = FString(TEXT("fix:")) + Conditions[R];
+	UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s: the guest's turn"), *Tag);
+	// What anyone would do: the meter on her batteries, then the fuel at the bleed screw.
+	Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });
+	Wait(0.5f);
+	Call(Tag + TEXT(":locker"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::Locker, true); });
+	Add(Tag + TEXT(":locker"), [this](float) { return Fix()->View().bLocker; }, 5.f);
+	Call(Tag + TEXT(":meter"), [this]() { Kit()->ServerSetTool(TEXT("multimeter")); });
+	Wait(1.5f);
+	Call(Tag + TEXT(":meter"), [this, Tag]() {
+		GuestVolts = Fix()->View().Volts;
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s: the multimeter reads %.1f V"), *Tag, GuestVolts);
+		Kit()->ServerSetTool(TEXT("spanner"));
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":bleed"), [this]() { Hands()->ServerBleed(Fix(), true); });
+	Add(Tag + TEXT(":bleed"), [this](float) { return Fix()->View().bBleedOpen; }, 5.f);
+	Call(Tag + TEXT(":hands"), [this]() {
+		Kit()->ServerEmptyHands();
+		LastStrokes = Fix()->View().Strokes;
+	});
+	Wait(0.6f);
+	for (int32 i = 0; i < 3; i++)
+	{
+		Call(Tag + TEXT(":prime"), [this]() { Hands()->ServerPrime(Fix()); });
+		Wait(0.85f);
+	}
+	Add(Tag + TEXT(":prime"), [this](float) { return Fix()->View().Strokes >= uint16(LastStrokes + 3); }, 5.f);
+	Call(Tag + TEXT(":diagnose"), [this, R, Tag]() {
+		GuestBleed = Fix()->View().Bleed;
+		const FString Found = GuestVolts < 24.f ? TEXT("batteries") : (GuestBleed == EDIBleedSeen::Nothing || GuestBleed == EDIBleedSeen::Air) ? TEXT("fuel") : TEXT("stop");
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST %s: %.1f V, the bleed screw gives %d: the guest says %s"), *Tag, GuestVolts, int32(GuestBleed), *Found);
+		Pass(Tag + TEXT(":diagnosed ") + Found);
+		GuestFix(R, Found);
+	});
+}
+
+void ADIFixTest::GuestFix(int32 R, const FString& Found)
+{
+	const FString Tag = FString(TEXT("fix:")) + Conditions[R];
+	auto Spanner = [this, Tag](bool bOpen) {
+		Call(Tag + TEXT(":spanner"), [this]() { Kit()->ServerSetTool(TEXT("spanner")); });
+		Wait(0.6f);
+		Call(Tag + TEXT(":bleed"), [this, bOpen]() { Hands()->ServerBleed(Fix(), bOpen); });
+		Add(Tag + TEXT(":bleed"), [this, bOpen](float) { return Fix()->View().bBleedOpen == bOpen; }, 5.f);
+		Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });
+		Wait(0.6f);
+	};
+	auto Take = [this, Tag](FName Kind) {
+		Call(Tag + TEXT(":take ") + Kind.ToString(), [this, Tag, Kind]() {
+			ADIKitItem* I = Nearest(Kind);
+			if (!I) Fail(Tag + TEXT(":take ") + Kind.ToString(), TEXT("none on the bench"));
+			else Kit()->ServerTake(I);
+		});
+		Add(Tag + TEXT(":take ") + Kind.ToString(), [this, Kind](float) { return Kit()->Carrying() && Kit()->Carrying()->Kind() == Kind; }, 5.f);
+	};
+	if (Found == TEXT("batteries"))
+	{
+		Spanner(false);
+		Take(TEXT("booster"));
+		Call(Tag + TEXT(":booster"), [this]() { Hands()->ServerTerminals(Fix()); });
+		Add(Tag + TEXT(":booster"), [this](float) { return Fix()->View().bBooster; }, 5.f);
+	}
+	else if (Found == TEXT("fuel"))
+	{
+		// Fill her: the cap off, a jerry can poured in, put down.
+		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, true); });
+		Add(Tag + TEXT(":fuel-cap"), [this](float) { return Fix()->View().bFuelCap; }, 5.f);
+		Take(TEXT("jerry"));
+		Clock = 0.f;
+		Add(Tag + TEXT(":pour"), [this](float Dt) {
+			Clock += Dt;
+			if (Clock >= 0.2f)
+			{
+				Hands()->ServerPour(Fix(), EDIServicePoint::FuelCap, Clock);
+				Clock = 0.f;
+			}
+			const ADIKitItem* Can = Kit()->Carrying();
+			return !Can || Can->Amount() < 0.5f;
+		}, 20.f);
+		Call(Tag + TEXT(":put down"), [this]() { Kit()->ServerDrop(); });
+		Wait(0.8f);
+		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, false); });
+		Wait(0.5f);
+		// Bleed her: pump the primer with the screw cracked until it gives solid fuel.
+		Clock = 0.f;
+		Add(Tag + TEXT(":bleed-through"), [this](float Dt) {
+			Clock -= Dt;
+			const FDIFixView& V = Fix()->View();
+			if (V.Strokes != LastStrokes)
+			{
+				LastStrokes = V.Strokes;
+				if (V.Bleed == EDIBleedSeen::Fuel) return true;
+			}
+			if (Clock <= 0.f)
+			{
+				Hands()->ServerPrime(Fix());
+				Clock = 0.85f;
+			}
+			return false;
+		}, 60.f);
+		Call(Tag + TEXT(":bled"), [this, Tag]() { Pass(FString::Printf(TEXT("%s:bled"), *Tag)); });
+		Spanner(false);
+	}
+	else
+	{
+		// Her stop lever: penetrating oil, a minute to soak in, then worked by hand until it gives.
+		Spanner(false);
+		Call(Tag + TEXT(":oilcan"), [this]() { Kit()->ServerSetTool(TEXT("oilcan")); });
+		Wait(0.6f);
+		Call(Tag + TEXT(":oil"), [this]() { Hands()->ServerOilStop(Fix()); });
+		Add(Tag + TEXT(":oil"), [this](float) { return Fix()->View().bStopWet; }, 5.f);
+		Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });
+		Wait(0.6f);
+		Clock = 0.f;
+		TSharedRef<float> Worked = MakeShared<float>(0.f);
+		Add(Tag + TEXT(":work"), [this, Worked](float Dt) {
+			Clock += Dt;
+			*Worked += Dt;
+			if (Clock >= 0.25f)
+			{
+				Hands()->ServerWorkStop(Fix(), 0.4f);
+				Clock = 0.f;
+			}
+			return *Worked >= 10.f;
+		}, 15.f);
+	}
+	Call(Tag + TEXT(":report"), [this, R, Found]() { Hands()->ServerTestReport(R, Found); });
+}

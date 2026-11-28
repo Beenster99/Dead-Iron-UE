@@ -309,7 +309,8 @@ void UDIKitComponent::Local(float Dt)
 		if (HandsEmpty())
 		{
 			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *I->Label().ToLower(), I->Mass());
-			if (Pressed(EKeys::LeftMouseButton)) ServerTake(I);
+			// (Not when a place on a truck nearer than it has the look: Fix/UDIFixHands ticks first.)
+			if (Pressed(EKeys::LeftMouseButton) && ClaimedBy() == TEXT("kit")) ServerTake(I);
 		}
 		else Prompt = FString::Printf(TEXT("The %s: 1 empties your hands"), *I->Label().ToLower());
 	}
