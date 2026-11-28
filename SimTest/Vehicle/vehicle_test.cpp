@@ -16,10 +16,12 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "simtest.h"
+#include "Ground/DigMap.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
@@ -137,11 +139,13 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	t.MassOff = Tr.Num("massOff");
 	t.OwnWear = Tr.Num("ownWear");
 	SIMTEST_CHECK(ApplySetup(t, Tr.Get("setup")), (Name + ": its setup is understood").c_str());
+	// Driven with Dead Iron's dig map (Sim/Ground): a fresh one from tick 0, as it was recorded.
+	std::unique_ptr<FDigMap> DigMap;
 	if (Tr.Bool("dig"))
 	{
-		// (Driven with Dead Iron's dig map: replayed once the Ground thread's DigMap is in Sim/Ground.)
-		std::printf("  %s: needs the dig map (Sim/Ground), skipped for now\n", Name.c_str());
-		return true;
+		FDigConfig DigCfg;
+		DigCfg.Tread = World.Dig.Tread;
+		DigMap = std::make_unique<FDigMap>(DigCfg);
 	}
 
 	// She is made as Dead Iron makes her.
@@ -185,7 +189,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			ApplyControl(t, C.Str("control"), *C.Get("value"));
 		}
 		t.Events = 0;
-		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground);
+		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground, DigMap.get());
 		if (t.Events) Heard.push_back({Tick, t.Events});
 		if (NextSample < Samples.A.size() && int(Samples.A[NextSample].Num("tick")) == Tick + 1)
 		{
