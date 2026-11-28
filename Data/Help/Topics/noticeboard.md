@@ -4,7 +4,7 @@ title: The noticeboard: getting a vehicle
 section: Getting started
 order: 3
 keys: E
-keywords: noticeboard, notice board, board, order, spawn, vehicle, truck, car, start, get a truck, new truck, trailer, crane, yard, empty, lonely shed
+keywords: price, cost, free, purse, tabs, contracts, noticeboard, notice board, board, order, spawn, vehicle, truck, car, start, get a truck, new truck, trailer, crane, yard, empty, lonely shed
 covers: Docs/Spawn.md
 ---
 You start alone in the shed with nothing in the yard. Your first vehicle comes from the **noticeboard** on the shed's end wall.
@@ -13,7 +13,11 @@ You start alone in the shed with nothing in the yard. Your first vehicle comes f
 
 1. Walk up to the board and look at it. The prompt says so.
 2. Press **E** (on a controller, **A**) to read it.
-3. Pick a vehicle with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** puts the board back.
+3. The board opens at **Vehicles**. Pick one with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** puts the board back.
+
+The tabs along the top are the board's pages: **Vehicles**, and **Contracts** for paid work ([[contracts]]). The team's purse shows at the top right.
+
+The first one you order to drive is free. After that each vehicle has a price, paid from the purse that contracts fill. The board says if the purse can't cover it.
 
 What you pick stands out in the yard by the truck bay, in the state the Gameplay settings find her ([[settings]]). If the bay is taken she goes beside it, ahead or behind. Up to six ordered vehicles can stand about at once; drive one off to make room.
 
