@@ -47,6 +47,18 @@ their authors and licences, any Fab or Megascans assets used, which stay out of 
   - Scanned textures: ambientCG, CC0 (`fetch_textures.py`); scanned props and materials: Poly Haven,
     CC0 (`fetch_props.py`).
 
+### The estate map (`Data/Maps/Estate`, `Tools/map`)
+
+- Ground heights: Scottish Government, LiDAR for Scotland national programme, 50 cm digital terrain
+  model (Scottish Remote Sensing Portal, https://remotesensingdata.gov.scot), Open Government Licence
+  v3.0. Contains public sector information licensed under the Open Government Licence v3.0. Reduced
+  to the 2 m grid in `Data/Maps/Estate/Ground`; the survey tiles themselves are not committed.
+- Tracks, roads, burns, rivers, woods, quarries and ruins: (c) OpenStreetMap contributors, Open Database
+  Licence 1.0 (https://www.openstreetmap.org/copyright). Drawn onto the grid and into
+  `Data/Maps/Estate/features.json`; the raw map data is not committed.
+- `Tools/map/build_ground.py` and `geo.py` grow Dead Iron's `tools/terrain/build.py` and `geo.py`
+  (with the author's permission).
+
 ### Vehicle models (`Data/Vehicles/`)
 
 - Dead Iron's vehicles (Ranger, Surveyor, Lomond Carrier, Wetherby Drover, Lochaber Scout, Kintail

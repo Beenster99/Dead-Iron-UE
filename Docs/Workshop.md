@@ -49,8 +49,8 @@ redraws the part.
 | `DIPartShapes` | Each kind's register and each part's triangles from its .glb (the truck's part meshes have no collision, so pointing is done against these). |
 | `DIWorkshopLook` | Each paint slot gets an instance of `M_DIVehiclePaint` with the part's look. |
 
-Keys on foot: **1** hands, **2** spanner, **3** screwdriver, **4** jack, **5** sandblaster, **6** primer
-gun, **7** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, undo a bolt, pump a jack
+Keys on foot (the tool in hand is the kit's hot bar, Docs/Kit.md): **1** hands, **2** spanner, **3** screwdriver, **4** jack, **8** sandblaster, **9** primer
+gun, **0** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, undo a bolt, pump a jack
 up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
 good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**

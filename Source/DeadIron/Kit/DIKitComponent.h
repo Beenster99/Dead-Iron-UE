@@ -1,0 +1,173 @@
+// A player's kit on foot (Dead Iron's backpack, pack and hot bar: src/app/inventory.ts, src/sim/items.ts):
+// added to every ADICharacter by UDIKitSubsystem, and replicated (the host owns it).
+//
+// What they have:
+//   - their tools, always to hand: every row of Data/Kit/items.json with category "tool" (each player
+//     has a set of their own, as in Dead Iron);
+//   - their pack: small and medium things put away, up to the table's packKg (15 kg);
+//   - what is in their hands: one tool (InHand), or one thing of the world carried (Carried, an
+//     ADIKitItem), or nothing. Other areas can mark the hands busy with something that is not an item
+//     (the workshop's loose part, Recovery's winch hook): SetHandsBusy.
+//
+// Keys on foot (read straight from the player's keys, alongside the on-foot mapping):
+//   1           empty your hands (a thing carried is put down; a tool goes back in the backpack)
+//   2 ... 9, 0  the hot bar: takes its tool or packed thing in hand, or puts it away if already there
+//   Tab         the backpack panel: every tool and packed thing; click one to take it in hand, or point
+//               at one and press a hot bar key to put it on that key; Tab or Esc shuts it
+//   Left mouse  with empty hands, pick up the thing you look at
+//   G           put down what you carry;  Q: put it in your pack (if it goes)
+// The hot bar's keys are kept on this machine (GameUserSettings.ini, [DeadIron.HotBar]).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DIKitComponent.generated.h"
+
+class ADIKitItem;
+class AHUD;
+class APawn;
+class APlayerController;
+class UCanvas;
+class UStaticMeshComponent;
+
+// A thing in a player's pack.
+USTRUCT()
+struct FDIPacked
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Kind;
+	UPROPERTY() float Amount = 0.f;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FDIBusyLetGo, FName /*By*/);
+
+UCLASS(ClassGroup = (DeadIron))
+class UDIKitComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDIKitComponent();
+
+	static UDIKitComponent* Of(const AActor* Owner);
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	// ---- both sides ----
+	// The tool in hand (a row id: "spanner", "multimeter"...), or None.
+	FName InHand() const { return Tool; }
+	// The thing of the world carried in the hands, or null.
+	ADIKitItem* Carrying() const { return Carried; }
+	// Nothing in the hands: no tool, nothing carried, not busy.
+	bool HandsEmpty() const { return Tool.IsNone() && !Carried && BusyBy.IsNone(); }
+	// Who has the hands busy with something that is not an item (None: nobody).
+	FName HandsBusyWith() const { return BusyBy; }
+	const TArray<FDIPacked>& Pack() const { return Packed; }
+	float PackKg() const;
+
+	// ---- host ----
+	// Another area's thing in the hands (a loose part, the winch hook): no tool and nothing can be
+	// taken while it is set, and key 1 calls BusyLetGo so that area can let go of it.
+	void SetHandsBusy(FName By);
+	void ClearHandsBusy(FName By);
+	FDIBusyLetGo BusyLetGo;
+	// A thing of the world into this player's hands (what they had is put away or down first). False if refused.
+	bool HostTake(ADIKitItem* Item);
+	// What they carry put down at their feet; returned (null if nothing).
+	ADIKitItem* HostDropCarried();
+	// What they carry let go of without being put down (it has been fitted, poured empty and left...): the hands are free.
+	void HostReleaseCarried();
+	// A tool into the hands (None: empty them).
+	void HostSetTool(FName Kind);
+	// A packed thing into the hands, or the carried thing into the pack.
+	bool HostUnpack(int32 Index);
+	bool HostPackCarried(FString* Why = nullptr);
+
+	// ---- the owner's machine ----
+	// How near (cm) the nearest thing another area's hands are pointing at this frame is; the
+	// workshop yields to anything nearer (set each frame before the workshop looks: see Docs/Kit.md).
+	void ClaimAim(float Dist, FName By);
+	float ClaimedAim() const;
+	FName ClaimedBy() const;
+	bool PanelOpen() const { return bPanel; }
+	// What the hands say this frame (another area's line, drawn with the kit's).
+	void SetPrompt(const FString& S) { OtherPrompt = S; }
+	void Say(const FString& S, float For = 3.f);
+
+	// How far a hand reaches to pick something up (cm), and how near the host wants you (cm).
+	static constexpr float Reach = 220.f;
+	static constexpr float HostNear = 400.f;
+
+private:
+	APawn* Pawn() const;
+	APlayerController* LocalPC() const;
+
+	// ---- replicated ----
+	UPROPERTY(ReplicatedUsing = OnRep_Hands)
+	FName Tool;
+	UPROPERTY(ReplicatedUsing = OnRep_Hands)
+	TObjectPtr<ADIKitItem> Carried;
+	UPROPERTY(Replicated)
+	FName BusyBy;
+	UPROPERTY(ReplicatedUsing = OnRep_Hands)
+	TArray<FDIPacked> Packed;
+	UFUNCTION()
+	void OnRep_Hands();
+
+	// The tool in hand drawn: in front of the eyes for its owner, at the hip for the others.
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Shown;
+	FName ShownKind;
+	void ShowHands();
+
+	// ---- the owner's machine ----
+	TArray<FName> HotBar;
+	void LoadHotBar();
+	void SaveHotBar() const;
+	void Local(float Dt);
+	void UseKey(int32 Key);
+	bool Pressed(const FKey& K) const;
+	TWeakObjectPtr<ADIKitItem> AimItem;
+	float AimDist = 0.f;
+	void LookAlong();
+	float ClaimDist = 1e9f;
+	FName ClaimBy;
+	uint64 ClaimFrame = 0;
+	FString Prompt, OtherPrompt, Said;
+	double SaidUntil = 0;
+	// The panel.
+	bool bPanel = false;
+	void OpenPanel(bool bOpen);
+	struct FTile
+	{
+		FName Kind;      // a tool's kind, or a packed thing's
+		int32 Pack = -1; // its place in the pack, or -1 for a tool
+		FBox2D Box;
+	};
+	TArray<FTile> Tiles;
+	int32 HoverTile = -1;
+	FDelegateHandle HudHandle;
+	void DrawHud(AHUD* Hud, UCanvas* Canvas);
+	void DrawPanel(UCanvas* Canvas);
+
+	// ---- host ----
+	bool HostNearTo(const FVector& At) const;
+	UFUNCTION(Server, Reliable)
+	void ServerSetTool(FName Kind);
+	UFUNCTION(Server, Reliable)
+	void ServerTake(ADIKitItem* Item);
+	UFUNCTION(Server, Reliable)
+	void ServerDrop();
+	UFUNCTION(Server, Reliable)
+	void ServerUnpack(int32 Index);
+	UFUNCTION(Server, Reliable)
+	void ServerPackCarried();
+	UFUNCTION(Server, Reliable)
+	void ServerEmptyHands();
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
+};
