@@ -323,11 +323,14 @@ void UDITruckSubsystem::StepAll()
 			{
 				DeadIronSim::IBoards* B = nullptr;
 				DeadIronSim::IWinch* Wn = nullptr;
-				// (Recovery's hook sets her pulls for this small step: the hitch's are added after.)
+				// (Each small step her pulls start afresh. Recovery's hook sets its own for this small step,
+				// then the other sources (the shed's hoist) add theirs; the hitch's are added after.)
+				DeadIronSim::TruckState* S = St.T->SimState();
+				S->Pulls.clear();
 				if (Hooks) Hooks->BeforeStep(St.T, B, Wn);
+				for (IDITruckPulls* P : PullSources) P->AddPulls(St.T, *S, S->Pulls);
 				Boards.Add(B);
 				Winches.Add(Wn);
-				DeadIronSim::TruckState* S = St.T->SimState();
 				if (Members[St.M].Spec) DeadIronSim::HitchForces(Members, St.M, GroundAround(S->Pos.y), S->Pulls);
 			}
 			for (int32 g = 0; g < Group.Num(); g++)

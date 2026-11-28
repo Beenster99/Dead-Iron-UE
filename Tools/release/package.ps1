@@ -98,4 +98,11 @@ if (-not $NoLaunch) {
     $Sound | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Fail "no sound in the package ($(($Sound | Select-Object -Last 1)))" }
 }
+if (-not $NoLaunch) {
+    # The shed's overhead hoist works from its remote: the remote taken, the Ranger's back lifted by her
+    # bumper and let down, the remote hung back (Tools/hoist_test.ps1, Hoist/DIHoistTest.h).
+    $Hoist = & (Join-Path $Repo "Tools\hoist_test.ps1") -Game $Exe -Maps @("Estate")
+    $Hoist | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Fail "the overhead hoist doesn't work in the package ($(($Hoist | Select-Object -Last 1)))" }
+}
 Write-Output "DI RELEASE PASS: $Exe $GB GB"

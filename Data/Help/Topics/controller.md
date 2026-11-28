@@ -28,6 +28,10 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
+| **RT** | Hoist remote in hand: hook up (held) |
+| **LT** | Hoist remote in hand: hook down (held) |
+| **LB + LT** | Hoist remote in hand: trolley to your left (held) |
+| **LB + RT** | Hoist remote in hand: trolley to your right (held) |
 | **Menu** | The menu |
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |

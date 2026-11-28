@@ -47,11 +47,6 @@
    "set": "polyhaven",
    "tris": 844
   },
-  "chain_hoist": {
-   "file": "Data/Shed/Models/chain_hoist.glb",
-   "set": "shed",
-   "tris": 26932
-  },
   "crowbar_01": {
    "file": "build/shed/crowbar_01/crowbar_01.gltf",
    "res": "1k",
@@ -74,6 +69,11 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 9530
+  },
+  "hoist_cradle": {
+   "file": "Data/Shed/Models/hoist_cradle.glb",
+   "set": "shed",
+   "tris": 180
   },
   "ladder_sectioned_01": {
    "file": "build/shed/ladder_sectioned_01/ladder_sectioned_01.gltf",
@@ -303,17 +303,40 @@
      "collide": "none",
      "cull": 0,
      "group": "inside",
-     "label": "hoist",
+     "label": "hoist runway west",
      "loc": [
-      520.0,
+      -256.5,
       1170.0,
-      556
+      540.0
      ],
+     "marker": "DIHoistWest",
      "on": "",
      "overlap_ok": true,
-     "prop": "chain_hoist",
-     "set": "shed",
-     "tags": [],
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistWest"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist runway east",
+     "loc": [
+      656.5,
+      1170.0,
+      540.0
+     ],
+     "marker": "DIHoistEast",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistEast"
+     ],
      "yaw": 0.0
     },
     {
@@ -1644,6 +1667,25 @@
       "DIStands"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "hoist remote cradle",
+     "loc": [
+      1169.1,
+      1240.0,
+      115.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "hoist_cradle",
+     "set": "shed",
+     "tags": [
+      "DIHoistCradle"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1896,17 +1938,40 @@
      "collide": "none",
      "cull": 0,
      "group": "inside",
-     "label": "hoist",
+     "label": "hoist runway west",
      "loc": [
-      520.0,
+      -256.5,
       1170.0,
-      556
+      540.0
      ],
+     "marker": "DIHoistWest",
      "on": "",
      "overlap_ok": true,
-     "prop": "chain_hoist",
-     "set": "shed",
-     "tags": [],
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistWest"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist runway east",
+     "loc": [
+      656.5,
+      1170.0,
+      540.0
+     ],
+     "marker": "DIHoistEast",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistEast"
+     ],
      "yaw": 0.0
     },
     {
@@ -3237,6 +3302,25 @@
       "DIStands"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "hoist remote cradle",
+     "loc": [
+      1169.1,
+      1240.0,
+      115.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "hoist_cradle",
+     "set": "shed",
+     "tags": [
+      "DIHoistCradle"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",

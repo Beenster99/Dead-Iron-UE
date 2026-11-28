@@ -5,7 +5,7 @@
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Workshop/Finish.h"
-#include "Workshop/DIEngineCrane.h"
+#include "Components/SceneComponent.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DIWorkshopLook.h"
 
@@ -162,18 +162,18 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	SetLying(true);
 }
 
-void ADILoosePart::HostHook(ADIEngineCrane* Crane, const FVector& EyeLocal)
+void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal)
 {
-	if (!HasAuthority() || !Crane) return;
+	if (!HasAuthority() || !By || !HookPoint) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
-	OnHook = Crane;
+	OnHook = By;
 	SetLying(false);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	// Hung by its eye, as it sat: the eye at the hook.
 	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
-	AttachToComponent(Crane->HookPoint(), FAttachmentTransformRules::KeepWorldTransform);
-	AddActorWorldOffset(Crane->HookPoint()->GetComponentLocation() - EyeWorld);
+	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
+	AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
 }
 
 void ADILoosePart::OnRep_Held()
