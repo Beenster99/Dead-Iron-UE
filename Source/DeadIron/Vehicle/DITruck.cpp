@@ -17,8 +17,13 @@
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Dom/JsonObject.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -38,6 +43,16 @@ constexpr float PedalUp = 3.f, PedalDown = 6.f, SteerRate = 2.5f;
 // How near her door (m, from the door's spot) a player on foot may get in.
 constexpr double DoorReach = 2.0;
 constexpr int32 MostBuffered = 12;
+
+// A part's place in vehicle.json is glTF's (x left, y up, z forward); Dead Iron's design frame is x
+// right, y up, z back.
+V3 DesignOfGltf(const TArray<TSharedPtr<FJsonValue>>& P)
+{
+	return P.Num() >= 3 ? V3(-P[0]->AsNumber(), P[1]->AsNumber(), -P[2]->AsNumber()) : V3();
+}
+// The meshes as imported face Unreal's +Y (DITruckFrame: her nose is along -Y), so each is turned
+// half round onto her.
+const FQuat HalfRound(FVector::UpVector, UE_PI);
 } // namespace DITruckDetail
 using namespace DITruckDetail;
 
@@ -149,28 +164,135 @@ void ADITruck::Build()
 	// (The cube is 1 m a side; Unreal's axes are the sim's x, z, y.)
 	Body->SetRelativeScale3D(FVector(Size.x, Size.z, Size.y));
 
-	static UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	UMaterialInterface* Mat = Body->GetMaterial(0);
 	for (UStaticMeshComponent* W : WheelMeshes)
 		if (W) W->DestroyComponent();
 	WheelMeshes.Reset();
-	for (size_t i = 0; i < K.Mounts.size(); i++)
+	WheelBase.Reset();
+	if (BuildModel()) Body->SetVisibility(false);
+	else
 	{
-		UStaticMeshComponent* W = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Wheel%d"), int32(i)));
-		W->SetStaticMesh(Cylinder);
-		if (Mat) W->SetMaterial(0, Mat);
-		W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		W->SetupAttachment(Root);
-		W->RegisterComponent();
-		// (The cylinder is 1 m across and 1 m along its axis.)
-		W->SetRelativeScale3D(FVector(2 * T.Wheel.Radius, 2 * T.Wheel.Radius, T.Wheel.Width));
-		WheelMeshes.Add(W);
+		static UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		UMaterialInterface* Mat = Body->GetMaterial(0);
+		// The cylinder's axis (its Z) along her axles (Unreal's X, the sim's x).
+		const FQuat AlongAxle(FVector(0.f, 1.f, 0.f), UE_HALF_PI);
+		for (size_t i = 0; i < K.Mounts.size(); i++)
+		{
+			UStaticMeshComponent* W = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Wheel%d"), int32(i)));
+			W->SetStaticMesh(Cylinder);
+			if (Mat) W->SetMaterial(0, Mat);
+			W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			W->SetupAttachment(Root);
+			W->RegisterComponent();
+			// (The cylinder is 1 m across and 1 m along its axis.)
+			W->SetRelativeScale3D(FVector(2 * T.Wheel.Radius, 2 * T.Wheel.Radius, T.Wheel.Width));
+			WheelMeshes.Add(W);
+			WheelBase.Add(AlongAxle);
+		}
 	}
 	SpinAngle.Init(0.f, int32(K.Mounts.size()));
 
 	// The chase camera's reach by her size; the cab view at her driver's eyes.
 	ChaseLength = float(FMath::Max(700.0, (T.Rear.Z - T.Front.Z) * 200.0 + 400.0));
 	if (!bCabView) Arm->TargetArmLength = ChaseLength;
+}
+
+bool ADITruck::BuildModel()
+{
+	const FString Path = FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("vehicle.json");
+	FString Text;
+	TSharedPtr<FJsonObject> J;
+	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J) || !J) return false;
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	if (!J->TryGetArrayField(TEXT("parts"), List)) return false;
+	FString Title = Kind.ToString();
+	if (Title.Len() > 0) Title[0] = FChar::ToUpper(Title[0]);
+	const DeadIronSim::TruckKit& K = SimPtr->Kit();
+	const int32 NW = int32(K.Mounts.size());
+	TArray<UStaticMeshComponent*> WheelModels;
+	WheelModels.Init(nullptr, NW);
+	WheelRest.Init(V3(), NW);
+	struct FAxleSeen { UStaticMeshComponent* Mesh; V3 At; };
+	TArray<FAxleSeen> AxlesSeen;
+	bool bAny = false;
+	for (const TSharedPtr<FJsonValue>& V : *List)
+	{
+		const TSharedPtr<FJsonObject> P = V->AsObject();
+		if (!P) continue;
+		const FString Id = P->GetStringField(TEXT("id"));
+		bool bLeftOff = false, bAddon = false;
+		P->TryGetBoolField(TEXT("leftOff"), bLeftOff); // (the Ranger's canopy hoops and old load: off every truck in Dead Iron)
+		P->TryGetBoolField(TEXT("addon"), bAddon);     // (the snorkel: put on later)
+		// (Her springs and prop shafts are drawn at rest for now: the axles move under them a little.)
+		if (bLeftOff) continue;
+		const FString Asset = FString::Printf(TEXT("/Game/Vehicles/%s/SM_%s_%s.SM_%s_%s"), *Title, *Title, *Id, *Title, *Id);
+		UStaticMesh* Mesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *Asset, nullptr, LOAD_NoWarn | LOAD_Quiet));
+		if (!Mesh) continue;
+		const TArray<TSharedPtr<FJsonValue>>* Pivot = nullptr;
+		const V3 At = P->TryGetArrayField(TEXT("pivot"), Pivot) ? DesignOfGltf(*Pivot) - K.Com : -K.Com;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, FName(*Id));
+		C->SetStaticMesh(Mesh);
+		// (What people bump into is her body's box; the wheels stand on the sim's ground, not these.)
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetupAttachment(Root);
+		C->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(At), HalfRound);
+		C->RegisterComponent();
+		if (bAddon) C->SetVisibility(false);
+		Parts.Add(FName(*Id), C);
+		bAny = true;
+		int32 Wheel = -1;
+		if (P->TryGetNumberField(TEXT("wheel"), Wheel) && Wheel >= 0 && Wheel < NW)
+		{
+			WheelModels[Wheel] = C;
+			WheelRest[Wheel] = At;
+		}
+		else if (Id.StartsWith(TEXT("axle"))) AxlesSeen.Add({C, At});
+		else if (Id == TEXT("fan"))
+		{
+			Fan = C;
+			FanRest = DITruckFrame::ToUnreal(At);
+		}
+	}
+	if (!bAny) return false;
+	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
+	for (int32 i = 0; i < NW; i++)
+	{
+		WheelMeshes.Add(WheelModels[i]);
+		WheelBase.Add(HalfRound);
+		if (!WheelModels[i]) WheelRest[i] = K.Mounts[size_t(i)].P - V3(0.0, SimPtr->RestLength(K.Mounts[size_t(i)].Front), 0.0);
+	}
+	// A beam axle rides between the two wheels nearest its ends (its own place along her).
+	for (const FAxleSeen& A : AxlesSeen)
+	{
+		FAxleDraw D;
+		D.Mesh = A.Mesh;
+		D.Rest = DITruckFrame::ToUnreal(A.At);
+		double BestL = 1e9, BestR = 1e9;
+		for (int32 i = 0; i < NW; i++)
+		{
+			const double Dz = FMath::Abs(K.Mounts[size_t(i)].P.z - A.At.z);
+			if (Dz > 0.5) continue;
+			const bool bLeft = K.Mounts[size_t(i)].P.x < 0; // (her left is the design frame's -x)
+			double& Best = bLeft ? BestL : BestR;
+			if (Dz < Best)
+			{
+				Best = Dz;
+				(bLeft ? D.L : D.R) = i;
+			}
+		}
+		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
+	}
+	return true;
+}
+
+UStaticMeshComponent* ADITruck::PartMesh(FName Id) const
+{
+	const TObjectPtr<UStaticMeshComponent>* C = Parts.Find(Id);
+	return C ? C->Get() : nullptr;
+}
+
+void ADITruck::ShowPart(FName Id, bool bShown)
+{
+	if (UStaticMeshComponent* C = PartMesh(Id)) C->SetVisibility(bShown, true);
 }
 
 V3 ADITruck::DoorDesign() const
@@ -252,7 +374,7 @@ void ADITruck::ShowHost(float Alpha)
 	const FVector Pos = FMath::Lerp(PrevPos, CurPos, double(Alpha));
 	const FQuat Rot = FQuat::Slerp(PrevRot, CurRot, Alpha);
 	const UWorld* W = GetWorld();
-	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, W ? W->GetDeltaSeconds() : 0.f);
+	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, W ? W->GetDeltaSeconds() : 0.f);
 }
 
 void ADITruck::MulticastEvents_Implementation(int32 Events)
@@ -263,23 +385,39 @@ void ADITruck::MulticastEvents_Implementation(int32 Events)
 
 // ---- drawing ----
 
-void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Dt)
+void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Dt)
 {
 	if (!SimPtr) return;
 	SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
 	const DeadIronSim::TruckKit& K = SimPtr->Kit();
-	// The cylinder's axis (its Z) along her axles (Unreal's X, the sim's x).
-	static const FQuat AlongAxle(FVector(0.f, 1.f, 0.f), UE_HALF_PI);
-	for (int32 i = 0; i < WheelMeshes.Num() && i < int32(K.Mounts.size()); i++)
+	const int32 NW = FMath::Min(WheelMeshes.Num(), int32(K.Mounts.size()));
+	TArray<V3, TInlineAllocator<12>> Centres;
+	Centres.SetNum(NW);
+	for (int32 i = 0; i < NW; i++)
 	{
 		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLength(K.Mounts[size_t(i)].Front));
 		const float St = i < Steer.Num() ? Steer[i] : 0.f;
-		if (i < Spin.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
+		if (i < Spin.Num() && i < SpinAngle.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
 		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
 		// right is a turn the sim's way about -y) and rolling (forward is about -x).
-		const V3 Centre = K.Mounts[size_t(i)].P - V3(0.0, Len, 0.0);
-		const Quat Q = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), -St), Quat::FromAxisAngle(V3(1, 0, 0), -SpinAngle[i]));
-		WheelMeshes[i]->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centre), DITruckFrame::ToUnreal(Q) * AlongAxle);
+		Centres[i] = K.Mounts[size_t(i)].P - V3(0.0, Len, 0.0);
+		if (!WheelMeshes[i]) continue;
+		const Quat Q = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), -St), Quat::FromAxisAngle(V3(1, 0, 0), i < SpinAngle.Num() ? -SpinAngle[i] : 0.f));
+		WheelMeshes[i]->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centres[i]), DITruckFrame::ToUnreal(Q) * WheelBase[i]);
+	}
+	// A beam axle: up and down by its wheels' mean rise from rest, rolled by the difference (about her length).
+	for (const FAxleDraw& A : Axles)
+	{
+		if (A.L >= NW || A.R >= NW || !WheelRest.IsValidIndex(A.L) || !WheelRest.IsValidIndex(A.R)) continue;
+		const double UpL = Centres[A.L].y - WheelRest[A.L].y, UpR = Centres[A.R].y - WheelRest[A.R].y;
+		const double Roll = FMath::Atan2(UpR - UpL, FMath::Max(0.1, Centres[A.R].x - Centres[A.L].x));
+		A.Mesh->SetRelativeLocationAndRotation(A.Rest + FVector(0.0, 0.0, 50.0 * (UpL + UpR)), DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(0, 0, 1), Roll)) * HalfRound);
+	}
+	// Her fan on her crank's speed (about her length).
+	if (Fan)
+	{
+		FanAngle = FMath::Fmod(FanAngle + Rpm * (float(UE_TWO_PI) / 60.f) * Dt, float(UE_TWO_PI));
+		Fan->SetRelativeRotation(DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(0, 0, 1), FanAngle)) * HalfRound);
 	}
 }
 
@@ -317,7 +455,7 @@ void ADITruck::ShowClient(float DeltaSeconds)
 	Steer.SetNum(FMath::Min(N, FMath::Min(Sa.WheelSteer.Num(), Sb.WheelSteer.Num())));
 	for (int32 i = 0; i < N; i++) Spring[i] = FMath::Lerp(Sa.Spring[i], Sb.Spring[i], A);
 	for (int32 i = 0; i < Steer.Num(); i++) Steer[i] = FMath::Lerp(Sa.WheelSteer[i], Sb.WheelSteer[i], A);
-	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, DeltaSeconds);
+	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), DeltaSeconds);
 }
 
 void ADITruck::Tick(float DeltaSeconds)
