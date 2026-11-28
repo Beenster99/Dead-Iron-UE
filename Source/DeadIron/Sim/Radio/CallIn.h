@@ -55,7 +55,7 @@ struct Tuning
 	double MinDepth = 0.06;
 	int MostCallBacks = 3;
 	double PayCut = 0.1;     // each call back takes this fraction of the pay
-	double CallBackWait = 120;   // game s between call backs to one caller
+	double CallBackWait = 20;    // seconds of play between call backs to one caller
 	double BearingSpread = 8;    // a cab's bearing: half width, degrees
 	double BearingSkew = 5;
 	double BearingReach = 5000;  // ... and how far it reaches

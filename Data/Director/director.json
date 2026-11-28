@@ -1,5 +1,5 @@
 {
-  "_note": "The job director (Source/DeadIron/Sim/Director, Docs/Director.md): where work is dealt and how often. Sim metres (x east, z south), game seconds on the weather clock (Dead Iron's 30-minute day at TimeScale 1: a game hour is 75 real seconds, so a call-in every 23000 game s is about every 8 real minutes). sites: how the pool of places is found along the ways a truck can reach from the yard (Sites.h SiteTuning); avoid keeps the three fixed estate jobs (Data/Recovery/estate_jobs.json) to themselves. deal: how many of each source may be live at once (open), the game seconds between new ones (every, times 0.6..1.4), how far from the yard each tier reaches (tierFar), chance encounters dealt chanceNear m from a player, posted when someone comes within comeUpon, gone after chanceLife if everyone is chanceGone away. types: each contract type the director deals (its row in Data/Contracts/types.json), the spots it goes to, the sources it arrives by, how her truck is found (a Sim/Fix condition, a recovery job), her kinds, and her goals.",
+  "_note": "The job director (Source/DeadIron/Sim/Director, Docs/Director.md): where work is dealt and how often. Sim metres (x east, z south), seconds of play (the contracts' own clock, UDIContractSubsystem::Now). sites: how the pool of places is found along the ways a truck can reach from the yard (Sites.h SiteTuning); avoid keeps the three fixed estate jobs (Data/Recovery/estate_jobs.json) to themselves. deal: how many of each source may be live at once (open), the seconds of play between new ones (every, times 0.6..1.4), how far from the yard each tier reaches (tierFar), chance encounters dealt chanceNear m from a player, posted when someone comes within comeUpon, gone after chanceLife if everyone is chanceGone away. types: each contract type the director deals (its row in Data/Contracts/types.json), the spots it goes to, the sources it arrives by, how her truck is found (a Sim/Fix condition, a recovery job), her kinds, and her goals.",
   "sites": {
     "along": 60, "fromYard": 350, "margin": 120, "mapHalf": 5000, "aboveSea": 2,
     "slope": 0.14, "clear": 4.5, "wood": 6,
@@ -15,14 +15,14 @@
   },
   "deal": {
     "open": { "board": 3, "cb": 2, "chance": 2 },
-    "every": { "board": 14400, "cb": 23000, "chance": 11500 },
-    "firstCB": 8600,
+    "every": { "board": 300, "cb": 480, "chance": 240 },
+    "firstCB": 180,
     "apart": 300,
     "playerClear": 250,
     "chanceNear": [350, 900],
     "comeUpon": 80,
     "chanceGone": 1500,
-    "chanceLife": 28800,
+    "chanceLife": 600,
     "tierFar": [1800, 3500, 4500, 6500, 9000],
     "recent": 12
   },

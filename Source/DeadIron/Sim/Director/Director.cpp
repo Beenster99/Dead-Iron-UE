@@ -276,7 +276,7 @@ std::vector<Deal> Director::Step(double Now, const std::vector<Point>& Players, 
 			if (!bOk)
 			{
 				// (Nothing fits now: look again in a while.)
-				Next[I] = Now + std::min(Gap, 120.0);
+				Next[I] = Now + std::min(Gap, 30.0);
 				break;
 			}
 			Out.push_back(D);
@@ -339,8 +339,8 @@ void Director::Ended(int N, double Now)
 
 void Director::Prune(double Now)
 {
-	// (Ended deals are kept a game day, so their trucks can be cleared and the save stays small.)
-	Deals.erase(std::remove_if(Deals.begin(), Deals.end(), [Now](const Deal& D) { return D.bEnded && Now - D.EndedAt > 86400.0; }), Deals.end());
+	// (Ended deals are kept an hour of play, so their trucks can be cleared, then dropped to keep the save small.)
+	Deals.erase(std::remove_if(Deals.begin(), Deals.end(), [Now](const Deal& D) { return D.bEnded && Now - D.EndedAt > 3600.0; }), Deals.end());
 }
 
 namespace

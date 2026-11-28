@@ -12,7 +12,7 @@
 // its call-in's words and skew come from). The Unreal side (Source/DeadIron/Director) stands her truck,
 // posts the offer through UDIContractSubsystem::HostPost, and tells the director when it ends.
 //
-// Times are game seconds on the weather clock (as the contracts'); places are sim metres.
+// Times are seconds of play on the contracts' clock (UDIContractSubsystem::Now); places are sim metres.
 #pragma once
 
 #include <cstdint>
@@ -65,14 +65,14 @@ struct TypeRule
 struct DealTuning
 {
 	int Open[int(Source::Count)] = {3, 2, 2};       // at most this many of each live at once
-	double Every[int(Source::Count)] = {14400, 23000, 11500};   // game s between new ones (times 0.6..1.4)
-	double FirstCB = 8600;          // the first call-in this long after the game starts
+	double Every[int(Source::Count)] = {300, 480, 240};   // seconds of play between new ones (times 0.6..1.4)
+	double FirstCB = 180;           // the first call-in this long after the game starts
 	double Apart = 300;             // live deals at least this far apart
 	double PlayerClear = 250;       // board and CB deals not this near anyone
 	double ChanceNear[2] = {350, 900};   // chance deals this far from the player they are dealt for
 	double ComeUpon = 80;           // a chance deal is come upon this near
 	double ChanceGone = 1500;       // ... and goes, if nobody came, once everyone is this far
-	double ChanceLife = 28800;      // ... and it has stood this long
+	double ChanceLife = 600;        // ... and it has stood this long
 	double TierFar[5] = {1800, 3000, 4500, 6500, 9000};   // the farthest from the yard, by tier
 	int Recent = 12;                // a place isn't dealt again until this many others have been
 };
@@ -84,7 +84,7 @@ struct Deal
 	Source From = Source::Board;
 	int Site = -1;           // into the pool
 	std::string Kind, Condition, Job;
-	double Dealt = 0;        // game s
+	double Dealt = 0;        // seconds of play
 	uint32_t Luck = 0;       // its own stream's seed
 	int Contract = 0;        // the contract's id once posted (a chance deal waits to be come upon)
 	bool bEnded = false;

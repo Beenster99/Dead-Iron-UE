@@ -210,7 +210,7 @@ int main()
 		std::set<std::string> Types;
 		bool bFar = true, bRule = true;
 		int Calls = 0;
-		for (double Now = 0; Now < 30 * 86400; Now += 60)
+		for (double Now = 0; Now < 8 * 3600; Now += 5)
 		{
 			for (const Deal& X : D3.Step(Now, AtYard, 2))
 			{
@@ -222,9 +222,9 @@ int main()
 			}
 			// (Each contract is over two game hours after it's dealt.)
 			for (const Deal& X : D3.All())
-				if (!X.bEnded && Now - X.Dealt > 4 * 3600) D3.Ended(X.N, Now);
+				if (!X.bEnded && Now - X.Dealt > 900) D3.Ended(X.N, Now);
 		}
-		std::printf("       thirty game days: %zu types, %d call-ins\n", Types.size(), Calls);
+		std::printf("       eight hours of play: %zu types, %d call-ins\n", Types.size(), Calls);
 		SIMTEST_CHECK(Types.size() >= 7, "over a few days every kind of job turns up");
 		SIMTEST_CHECK(Calls >= 20, "the CB keeps calling");
 		SIMTEST_CHECK(bRule, "each comes only by the ways its type may arrive");
@@ -239,7 +239,7 @@ int main()
 		D4.Begin(1234, Pool, Yard);
 		SIMTEST_CHECK(D4.Restore(Saved), "the save reads back");
 		SIMTEST_CHECK(D4.Save() == Saved, "and holds everything it did");
-		const double Now = 30 * 86400 + 100;
+		const double Now = 8 * 3600 + 100;
 		std::vector<Deal> A = D3.Step(Now, AtYard, 2), B = D4.Step(Now, AtYard, 2);
 		bool bSame = A.size() == B.size();
 		for (size_t I = 0; bSame && I < A.size(); ++I) bSame = A[I].Site == B[I].Site && A[I].N == B[I].N;
@@ -259,7 +259,7 @@ int main()
 		const Site& Out = Pool[Pool.size() / 3];
 		std::vector<Point> Them = {{Out.X, Out.Z}};
 		std::vector<Deal> Got;
-		for (double Now = 0; Now < 40000 && Got.empty(); Now += 60)
+		for (double Now = 0; Now < 2000 && Got.empty(); Now += 5)
 			for (const Deal& X : C.Step(Now, Them, 1))
 				if (X.From == Source::Chance) Got.push_back(X);
 		SIMTEST_CHECK(!Got.empty(), "something is dealt on the way for someone out on the estate");
