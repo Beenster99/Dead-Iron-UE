@@ -57,6 +57,7 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
     wheel) has no data set, so it doesn't move. It costs a few dozen instructions on the tyre's vertices only,
     and nothing per pixel.
 
+  (Custom primitive data 10-24 on every part mesh are the wetness thread's: the wet line, washing and mud, `Docs/Wet.md`.)
   The custom primitive data, per wheel mesh: 0-3 `TyreDown` (xyz her down, w radius cm), 4-7 `TyreAxle` (xyz the
   axle, w half width cm), 8 `TyreDefl` (cm), 9 `TyreBulge` (cm).
 

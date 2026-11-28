@@ -1,0 +1,147 @@
+# Water's marks and water that changes
+
+Owner: the wetness thread ("Add wetness, washing and floods"), stages W4 and W5 of the water plan
+(`Docs/Water.md` has W0, W2 and W3; the truck sim has W1, wading). Folders: `Source/DeadIron/Sim/Wet/`
+(plain C++), `Source/DeadIron/Wet/` (Unreal), `SimTest/Wet/`, `Tools/wet/` (the trucks' material nodes).
+It also has small, marked parts in other areas' files, agreed with their owners: the rut picture's
+puddle channels and the wet tracks in `Tools/ue_build_ground.py`, `Ground/RutPatch.cpp` and
+`Ground/GroundMemorySubsystem.*` (ground), and the wet nodes' calls in `Tools/ue_build_vehicle_materials.py`
+(vehicle looks) and `Tools/ue_build_workshop.py` (paint).
+
+Everything here is one surface: nothing is laid over the paint or the ground, no decals, no water
+planes, so there is nothing to z-fight.
+
+## What the player sees
+
+- **A wet line on the truck.** After a ford the paint, steel, canvas, wood and tyres are dark and glossy
+  up to where the water reached, a little higher at speed (the bow wave). The edge is ragged; as she
+  dries over a game hour or so the wet draws down from the top, lingering in runs where water drains.
+  Rain wets her all over and beads on what faces the sky. Under a roof (the workshop, a shed, a bridge)
+  the rain doesn't reach her.
+- **Fords wash her.** Below the water the fresh mud comes off in seconds, faster in a running burn,
+  and then some of her old grime and dust (up to 70 %, never all). Above the water it stays.
+- **Mud caked on.** Spinning in soft ground throws mud up her sides, thickest at the sills, up to the
+  wheel arches and tailing off above. Pale and matt when dry, dark when wet. Rain rinses some off;
+  a ford takes it off.
+- **Wet tyre tracks.** Out of a ford or a puddle, her tyres print dark wet tracks on the bank, fading
+  as the tyres dry (a third as dark after 30 m) and as the prints dry in the air (sun and wind fast,
+  fog and rain slow). On ground already wet with rain they barely show.
+- **Puddles in the ruts.** Rain fills the ruts you dig, to one flat level across each hollow. A third
+  full on ordinary ground (bog's deep ruts always held water), brim full when the ground is
+  waterlogged or in a downpour, empty in a dry spell. Peat and bog hold it; a firm stony track lets
+  most drain away. Rain rings spread on them. Tyres that go through come out wet.
+- **Floods.** Rain raises the burns hour by hour. A hill burn comes up within the hour of a downpour
+  and is down again by morning; Saddell Water gathers the whole glen, rises two or three hours behind
+  the rain, higher (to 1.2 m), and stays up into the evening. The yard ford is easy in the morning,
+  impassable by mid afternoon in a day of heavy rain, and easy again the next morning (tested).
+- **Ford danger.** Each ford is easy, risky or impassable, from its depth against what a truck can
+  wade and from depth x speed (the current's push). `di.Fords` lists them; jobs and the radio can ask.
+
+## How it works
+
+### The marks on a truck (`Sim/Wet/BodyWet.h`)
+
+The host steps one `FBodyWet` per truck ten times a second: `WetLine` (m above her ground line, the
+highest the water and her bow wave reached since she was dry), `Wet` (0..1 below it), `RainWet`, and
+`Dirt`, eight bands of 25 cm from her ground line up (below 0 washed cleaner than her own grime, down
+to -0.7; above 0 fresh mud, up to 1). Inputs (`FBodyWetIn`): the water over her ground line now, her
+bow wave, the flow past her, the rain, a roof, how fast things dry, and her wheels' slip and speed in
+soft ground. Real seconds drive the water's and the wheels' work; game hours drive drying and rain.
+
+Numbers (`FBodyWetConfig`): dry in 1.2 game hours on an ordinary day; fresh mud off at 0.35 a second
+in still water and as much again per m/s of flow; grime at 0.012 a second likewise; the wheels cake
+0.06 a second per m/s of slip x softness; washed paint dulls back at 0.03 a game hour.
+
+Her ground line is her design frame's origin (`TruckSim::DesignToWorld(S, 0)`; her actor stands at
+her centre of mass). Until the truck sim sends its own wading numbers (W1: `TruckState.WaterLine`,
+`Bow`), the host reads the water at each wheel's foot from the water query and the puddles, and
+estimates the bow wave from her speed.
+
+**On the wire** `FBodyWetWire`, twelve bytes a truck (`ADIWetState::Bodies`, sent when a byte changes,
+4 times a second at most).
+
+**In the materials** (`Tools/wet/wet.hlsl`, `Tools/wet/wet_nodes.py`): `UDIWetSubsystem` sets each part
+mesh's custom primitive data 10-24 on every machine:
+
+| Index | Name | What |
+|---|---|---|
+| 10-13 | `WetPlane` | her up in the part's own frame, and her ground line's offset along it (cm) |
+| 14 | `WetLine` | cm above her ground line the water reached |
+| 15 | `WetAmount` | how wet below it |
+| 16 | `WetRain` | wet all over from rain |
+| 17-24 | `WetDirtLo`, `WetDirtHi` | the eight dirt bands |
+
+(0-9 are the tyre squash's, `Docs/VehicleLook.md`.) The plane is worked out per part, so the line is
+level with her body whatever the part's own transform; only parts that move on her (wheels, axles) are
+set again each frame, the rest when the marks change. A dry, clean truck costs nothing. A loose part or
+one on the bench has no data and looks exactly as before. Washing lowers the paint's `Grime` and a bare
+surface's `Dust` before their own look is worked out; the wet, mud and beads go over the look after.
+
+### Wet tyre tracks (`Sim/Wet/WetTracks.h`)
+
+A look only, so each machine keeps its own from the wheels it draws. 512 x 512 cells of 25 cm (128 m)
+round the viewer, toroidal like the rut picture (cells coming in are wiped). Each cell holds how dark the
+print was laid and the game clock then (RG16F texture), and the ground's material fades it by the clock
+itself, so nothing ticks over the grid. A tyre is soaked by 2 cm of water over its foot (a ford or a
+puddle) and keeps `exp(-d / 30 m)` of it.
+
+The ground's `MF_GroundRuts` reads it through texture parameter `WetTex` (set on every ground MID by
+`UGroundMemorySubsystem::SetWetTexture`, the rut patch's included) and `MPC_Ground` `WetWindow`
+(middle cm, half width cm, clock) and `WetDry` (drying rate, fade hours, cell cm, cells).
+
+### Puddles (`Sim/Wet/Puddle.h`)
+
+The rut picture (`Docs/Ground.md`, "The mud look") carries in A the **hollow**, the deepest press within
+two texels (m), and in G 1 + how well the ground **holds** water (0.2 firm .. 1 bog, from its softness).
+The weather gives the **fill**, `(WetOpen - 0.15) / 0.6 + 0.3 x Rain`, in `MPC_Ground.Puddles.x`. The
+water stands at `-hollow x (1 - fill x holding)` from the untouched ground; a point is under it by that
+less its own change (R). The rut patch's vertices under the water rise to its level (its WPO), so the
+puddle is a flat face of the same mesh, its normal the water's own with rain rings; beyond the patch
+the base ground shades it (dark peat water, mirror smooth). `UDIWetSubsystem::PuddleDepth(x, z)` answers
+the same sum for splashes and tyres.
+
+### Floods (`Sim/Wet/Spate.h`)
+
+The weather's single `Flood` rises everywhere at once. Here each class of watercourse is a Nash cascade
+(a short chain of linear stores: the hydrologists' unit hydrograph), fed by the rain running off
+(25 % of it on bone dry ground, all of it waterlogged):
+
+| Class | features.json | Stores x lag | Most rise | Current |
+|---|---|---|---|---|
+| Burn | `stream` | 2 x 0.35 h | 0.6 m | the water query's |
+| River | `river` (Saddell Water) | 4 x 0.9 h | 1.2 m | the water query's |
+
+The host steps it in game hours; the two floods (0..1) go out as two 16-bit numbers. On every machine
+`UDIWetSubsystem` turns off the water query's own flood-from-weather and calls
+`FEstateWater::SetStreamFlood(stream, flood, most)` for each burn, so the truck sim, the drawn water and
+the fords agree. (The weather's own `Flood` still drives its report and `MPC_Weather.FloodRise`.)
+
+### Ford danger (`Sim/Wet/FordDanger.h`)
+
+`Level(depth, speed, wader)`: impassable over her wading depth or over her push (depth x speed, m²/s);
+risky over half her wading depth or 0.45 of her push; else easy. The radio's and jobs' standard is a
+light estate truck (0.6 m, 1.0 m²/s). Every machine works the levels out each second from the water
+query at each ford, logs `DI WET: <ford> is <level>` when one changes and fires
+`UDIWetSubsystem::OnFordChanged`. `FordReport()` gives one line for a radio or job sheet,
+`FordLevelFor(ford, wader)` the level for a given truck.
+
+## Console
+
+- `di.Fords`: each ford's depth, current and danger, and how full the ruts are.
+- `di.Spate <burn 0..1> [river 0..1]` (host): put the burns and the river in spate now; they fall back
+  with the weather.
+
+## Tests
+
+`SimTest/Wet` (`wet_test`, 78 checks): the wet line and bow wave, drying in sun and rain, a roof; caking
+in a bog, washing by height in running and still water, rain rinsing, washed paint dulling back; the
+wire; wet tracks laid, fading along the ground and with time, the window wiping, no print across a
+jump; puddle fill, holding, a flat level across the hollow; the spate's timing for burn and river;
+the danger rule; and a day of the estate's own weather (dry morning, heavy rain from 10:00, steady to
+17:00) taking the yard ford from easy to impassable (about 12:30) and back to easy (about 23:00).
+
+On the PC (the stage-end run): compile `Wet/`, `Ground/` and the materials (`ue_build_ground.py`,
+`ue_build_workshop.py`, `ue_build_vehicle_materials.py` with no shader errors in `MF_GroundRuts`,
+`M_GroundPatch`, `M_DIVehiclePaint`, `M_DIVehicle_*`); the estate log's `DI WET:` lines (six fords
+easy); after `di.Spate 1 1` they read impassable; a fly-round of a puddled rut and a wet truck for
+z-fighting.

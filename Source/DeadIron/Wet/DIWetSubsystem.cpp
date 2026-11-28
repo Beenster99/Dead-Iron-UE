@@ -1,0 +1,594 @@
+#include "Wet/DIWetSubsystem.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "Ground/GroundMemorySubsystem.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Sim/Ground/DigMap.h"
+#include "Sim/Ground/GroundSurvey.h"
+#include "Sim/Water/EstateWater.h"
+#include "Sim/Wet/Puddle.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Water/DIWaterSubsystem.h"
+#include "Weather/DIWeather.h"
+#include "Wet/DIWetState.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDIWet, Log, All);
+
+using namespace DeadIronSim;
+
+namespace
+{
+const TCHAR* CollectionPath = TEXT("/Game/Ground/MPC_Ground.MPC_Ground");
+
+// The truck sim's game hours run at Dead Iron's 30 minute day when there is no weather to say.
+constexpr double HoursPerSecond = 24.0 / 1800.0;
+// How often the host works out the trucks' marks (s).
+constexpr double BodyStep = 0.1;
+// A tyre's width for its print (m): Dead Iron's trucks' are 0.25 .. 0.4.
+constexpr double TyreWidth = 0.32;
+
+double SimX(const FVector& P) { return P.X / 100.0; }
+double SimZ(const FVector& P) { return P.Y / 100.0; }
+
+// Her ground line's origin in the world: her design frame's (0, 0, 0) (the truck sim's DesignToWorld;
+// her actor stands at her centre of mass).
+FVector GroundLine(const ADITruck* Truck)
+{
+	const TruckSim* Sim = Truck->Sim();
+	if (!Sim) return Truck->GetActorLocation();
+	return Truck->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(0, 0, 0) - Sim->Kit().Com));
+}
+
+EWaterClass ClassOfStream(const FEstateWater& W, int32 Stream)
+{
+	return Stream >= 0 && Stream < (int32)W.Streams.size() ? WaterClassOf(W.Streams[Stream].Kind.c_str()) : EWaterClass::Burn;
+}
+
+// The water's state for the console: di.Fords, di.Spate.
+FAutoConsoleCommandWithWorld FordsCommand(TEXT("di.Fords"), TEXT("Each ford's water and danger for a light truck now (Docs/Wet.md)"),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World) {
+		if (UDIWetSubsystem* S = UDIWetSubsystem::Get(World))
+		{
+			UE_LOG(LogDIWet, Display, TEXT("burns %.2f, river %.2f of full spate; ruts %.0f%% full"), S->Flood01(EWaterClass::Burn),
+				S->Flood01(EWaterClass::River), S->PuddleFill() * 100.0);
+			UE_LOG(LogDIWet, Display, TEXT("%s"), *S->FordReport());
+		}
+	}));
+
+FAutoConsoleCommandWithWorldAndArgs SpateCommand(TEXT("di.Spate"),
+	TEXT("Host: put the burns and the river in spate now: di.Spate <burn 0..1> [river 0..1] (they fall back with the weather)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
+		UDIWetSubsystem* S = UDIWetSubsystem::Get(World);
+		if (!S || Args.Num() < 1 || (World && World->GetNetMode() == NM_Client)) return;
+		const double B = FMath::Clamp(FCString::Atod(*Args[0]), 0.0, 0.999);
+		const double R = Args.Num() > 1 ? FMath::Clamp(FCString::Atod(*Args[1]), 0.0, 0.999) : B;
+		// Fills each class's stores to the steady state that holds that rise.
+		const FSpateConfig& C = SpateConfig();
+		const double Want[2] = {B, R};
+		for (int32 K = 0; K < 2; ++K)
+		{
+			const FSpateClass& P = C.Classes[K];
+			const double Q = -FMath::Loge(1.0 - Want[K]) * P.Ease / 1.1;   // RiseMetres' inverse
+			for (double& V : S->Spate().Store[K]) V = Q * P.Lag;
+		}
+	}));
+} // namespace
+
+UDIWetSubsystem* UDIWetSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UDIWetSubsystem>() : nullptr;
+}
+
+bool UDIWetSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+void UDIWetSubsystem::Deinitialize()
+{
+	WetTracks.Reset();
+	Hosted.Empty();
+	Drawn.Empty();
+	Super::Deinitialize();
+}
+
+TStatId UDIWetSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UDIWetSubsystem, STATGROUP_Tickables);
+}
+
+bool UDIWetSubsystem::IsHost() const
+{
+	const UWorld* World = GetWorld();
+	return World && World->GetNetMode() != NM_Client;
+}
+
+double UDIWetSubsystem::ClockHour() const
+{
+	if (const ADIWeather* Wx = ADIWeather::Get(this)) return Wx->ClockHour();
+	const UWorld* World = GetWorld();
+	return World ? FMath::Fmod(10.0 + World->GetTimeSeconds() * HoursPerSecond, 24.0) : 10.0;
+}
+
+double UDIWetSubsystem::DryRate() const
+{
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	if (!Wx) return 1.0;
+	const auto& Sky = Wx->GetSkyWeather();
+	const FWeatherNow N = Wx->GetNow();
+	// Wind and sun dry things; fog, cold and a soaked world don't (1 on an ordinary breezy day).
+	const double Wind = 0.55 + 0.45 * FMath::Clamp(Sky.Wind / 5.5, 0.0, 2.5);
+	const double Sun = 0.6 + 0.5 * FMath::Clamp((double)Wx->GetDayLight(), 0.0, 1.0);
+	const double Air = FMath::Clamp(0.6 + Sky.Air / 35.0, 0.4, 1.6);
+	return FMath::Clamp(Wind * Sun * Air * (1.0 - 0.6 * N.Fog) * (1.0 - 0.5 * N.Rain), 0.15, 3.0);
+}
+
+double UDIWetSubsystem::WaterAt(const FVector& Foot, FVector2D* Current) const
+{
+	const double X = SimX(Foot), Z = SimZ(Foot);
+	double Deep = PuddleDepth(X, Z);
+	if (const IWater* W = UDIWaterSubsystem::WaterOf(this))
+	{
+		WaterHere H;
+		if (W->At(X, Z, H))
+		{
+			// The water over where the tyre meets the ground (in a rut that is below the survey).
+			const double Over = H.Surface - Foot.Z / 100.0;
+			if (Over > Deep)
+			{
+				Deep = Over;
+				if (Current) *Current = FVector2D(H.CurrentX, H.CurrentZ);
+			}
+		}
+	}
+	return FMath::Max(0.0, Deep);
+}
+
+double UDIWetSubsystem::PuddleDepth(double X, double Z) const
+{
+	const UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	if (!Ground) return 0.0;
+	const FDigMap& Map = const_cast<UGroundMemorySubsystem*>(Ground)->Map();   // (only read)
+	const double Cell = Map.Config().Cell;
+	const int32 I = Map.GridOf(X), J = Map.GridOf(Z);
+	if (!Map.AnyIn(X - 1.0, Z - 1.0, X + 1.0, Z + 1.0)) return 0.0;
+	const int32 R = Puddle::Reach;
+	float Change[(2 * Puddle::Reach + 1) * (2 * Puddle::Reach + 1)];
+	Map.SampleChange(I - R, J - R, 2 * R + 1, 2 * R + 1, Change);
+	float Hollow = 0.0f;
+	for (float C : Change) Hollow = FMath::Max(Hollow, -C);
+	const double Here = Change[R * (2 * R + 1) + R];
+	const double Soft = Ground->Survey().Softness((I + 0.5) * Cell, (J + 0.5) * Cell);
+	return Puddle::Depth(Here, Hollow, Puddle::Holding(Soft), Fill);
+}
+
+void UDIWetSubsystem::Tick(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	if (!World || DeltaTime <= 0.f) return;
+	const float Dt = FMath::Min(DeltaTime, 0.25f);
+
+	if (!State)
+	{
+		for (TActorIterator<ADIWetState> It(World); It; ++It)
+		{
+			State = *It;
+			break;
+		}
+		if (!State && IsHost())
+		{
+			FActorSpawnParameters P;
+			P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			P.ObjectFlags |= RF_Transient;
+			State = World->SpawnActor<ADIWetState>(ADIWetState::StaticClass(), FTransform::Identity, P);
+		}
+	}
+	if (!bSaidHello && State)
+	{
+		bSaidHello = true;
+		UE_LOG(LogDIWet, Log, TEXT("DI WET: water's marks and floods running (%s)"), IsHost() ? TEXT("host") : TEXT("client"));
+	}
+
+	if (const ADIWeather* Wx = ADIWeather::Get(this))
+	{
+		const FWeatherNow N = Wx->GetNow();
+		Fill = Puddle::Fill(N.Open, N.Rain);
+	}
+
+	if (IsHost()) HostStep(Dt);
+	if (State)
+	{
+		Floods[(int32)EWaterClass::Burn] = State->FloodBurn / 65535.0;
+		Floods[(int32)EWaterClass::River] = State->FloodRiver / 65535.0;
+	}
+	ApplyFloods();
+	FordClock -= Dt;
+	if (FordClock <= 0.0)
+	{
+		FordClock = 1.0;
+		UpdateFords();
+	}
+	if (World->GetNetMode() != NM_DedicatedServer)
+	{
+		DrawTrucks(Dt);
+		Tracks(Dt);
+		SetCollection();
+	}
+}
+
+// ---- Host ---------------------------------------------------------------------------------------
+
+void UDIWetSubsystem::HostStep(float Dt)
+{
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	double Dh = Dt * HoursPerSecond;
+	FWeatherNow N;
+	if (Wx)
+	{
+		N = Wx->GetNow();
+		const double Hours = Wx->GetClock().Hours;
+		Dh = LastGameHours < 0.0 ? 0.0 : FMath::Clamp(Hours - LastGameHours, 0.0, 1.0);
+		LastGameHours = Hours;
+	}
+	StepSpate(SpateState, N.Rain, N.Open, Dh);
+	if (State)
+	{
+		const uint16 B = (uint16)FMath::RoundToInt(FMath::Clamp(DeadIronSim::Flood01(SpateState, EWaterClass::Burn), 0.0, 1.0) * 65535.0);
+		const uint16 R = (uint16)FMath::RoundToInt(FMath::Clamp(DeadIronSim::Flood01(SpateState, EWaterClass::River), 0.0, 1.0) * 65535.0);
+		// (Sent when they move by a centimetre's worth or so, not every frame.)
+		if (FMath::Abs(int32(B) - int32(State->FloodBurn)) > 64 || (B == 0) != (State->FloodBurn == 0)) State->FloodBurn = B;
+		if (FMath::Abs(int32(R) - int32(State->FloodRiver)) > 64 || (R == 0) != (State->FloodRiver == 0)) State->FloodRiver = R;
+	}
+
+	BodyClock += Dt;
+	BodyHours += Dh;
+	if (BodyClock < BodyStep) return;
+	const double Step = BodyClock, StepHours = BodyHours;
+	BodyClock = 0.0;
+	BodyHours = 0.0;
+
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	TArray<FDIWetBodyNet> Bodies;
+	if (Trucks)
+		for (ADITruck* Truck : Trucks->AllTrucks())
+		{
+			if (!IsValid(Truck)) continue;
+			FHostTruck& H = Hosted.FindOrAdd(Truck);
+			HostTruck(Truck, H, Step, StepHours);
+			FDIWetBodyNet Net;
+			Net.Truck = Truck;
+			Net.SetWire(PackBodyWet(H.Body));
+			Bodies.Add(Net);
+		}
+	for (auto It = Hosted.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+	if (!State) return;
+	bool bSame = Bodies.Num() == State->Bodies.Num();
+	for (int32 I = 0; bSame && I < Bodies.Num(); ++I)
+		bSame = Bodies[I].Truck == State->Bodies[I].Truck && Bodies[I].Wire() == State->Bodies[I].Wire();
+	if (!bSame) State->Bodies = MoveTemp(Bodies);
+}
+
+void UDIWetSubsystem::HostTruck(ADITruck* Truck, FHostTruck& H, float Dt, double Dh)
+{
+	const FVector At = Truck->GetActorLocation();
+	const FVector Vel = H.bHasLast && Dt > 0 ? (At - H.LastAt) / Dt / 100.0 : FVector::ZeroVector;   // m/s
+	H.LastAt = At;
+	H.bHasLast = true;
+	const FVector Up = Truck->GetActorUpVector();
+	const FVector Line = GroundLine(Truck);
+
+	FBodyWetIn In;
+	// The water over her ground line: the deepest at any wheel (a ford or a rut's puddle), measured
+	// along her up. (Her design frame's ground line is at her actor's origin, Vehicle/DITruck.)
+	FVector2D Current(0, 0);
+	for (const FDIDrawnWheel& W : Truck->Wheels())
+	{
+		FVector2D C(0, 0);
+		const double Deep = WaterAt(W.Foot, &C);
+		if (Deep <= 0.0) continue;
+		const double Surface = W.Foot.Z / 100.0 + Deep;
+		const double Over = (Surface - Line.Z / 100.0) * FMath::Max(0.5, Up.Z);
+		if (Over > In.WaterNow)
+		{
+			In.WaterNow = Over;
+			Current = C;
+		}
+	}
+	const double Speed = FVector2D(Vel.X, Vel.Y).Size();
+	if (In.WaterNow > 0.0)
+	{
+		// Her bow wave grows with her speed through it (the truck sim's own Bow, once it sends it).
+		In.Bow = FMath::Min(0.4, 0.035 * Speed * Speed) * FMath::Min(1.0, In.WaterNow / 0.3);
+		In.Flow = (Current - FVector2D(Vel.X, Vel.Y)).Size();
+	}
+
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	In.Rain = Wx ? Wx->GetNow().Rain : 0.0;
+	In.DryRate = DryRate();
+	// A roof over her (the workshop, a shed, a bridge): looked for every two seconds.
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Now - H.CoverClock > 2.0)
+	{
+		H.CoverClock = Now;
+		FHitResult Hit;
+		FCollisionQueryParams Q(TEXT("DIWetCover"), false, Truck);
+		const FVector From = At + FVector(0, 0, 350.0);
+		H.bCovered = GetWorld()->LineTraceSingleByChannel(Hit, From, From + FVector(0, 0, 3000.0), ECC_WorldStatic, Q);
+	}
+	In.bCovered = H.bCovered;
+
+	// Her wheels in soft ground (the host's own sim state: slip and softness under each).
+	if (const TruckState* S = Truck->SimState())
+	{
+		double Soft = 0.0;
+		int32 On = 0;
+		for (const WheelState& W : S->Wheels)
+		{
+			if (!W.Contact) continue;
+			In.Slip += FMath::Abs(W.Slip) * W.Soft;
+			Soft += W.Soft;
+			++On;
+		}
+		In.SoftSpeed = On ? Speed * Soft / On : 0.0;
+	}
+	StepBodyWet(H.Body, In, Dt, Dh);
+}
+
+// ---- Floods and fords (every machine) ------------------------------------------------------------
+
+void UDIWetSubsystem::ApplyFloods()
+{
+	UDIWaterSubsystem* WaterSys = UDIWaterSubsystem::Get(this);
+	FEstateWater* W = WaterSys ? WaterSys->Estate() : nullptr;
+	if (!W) return;
+	if (!bFloodsSet) WaterSys->SetFloodFromWeather(false);
+	const FSpateConfig& C = SpateConfig();
+	for (int32 I = 0; I < (int32)W->Streams.size(); ++I)
+	{
+		const EWaterClass K = ClassOfStream(*W, I);
+		const double F = Floods[(int32)K];
+		if (!bFloodsSet || FMath::Abs(W->StreamFlood(I) - F) > 1e-4) W->SetStreamFlood(I, F, C.Classes[(int32)K].Most);
+	}
+	bFloodsSet = true;
+}
+
+bool UDIWetSubsystem::FordWater(int32 Ford, double& Depth, double& Current) const
+{
+	const UDIWaterSubsystem* WaterSys = UDIWaterSubsystem::Get(this);
+	const FEstateWater* W = WaterSys ? WaterSys->Estate() : nullptr;
+	if (!W || Ford < 0 || Ford >= (int32)W->Fords.size()) return false;
+	const FWaterFord& F = W->Fords[Ford];
+	WaterHere H;
+	if (!W->At(F.X, F.Z, H))
+	{
+		Depth = 0.0;
+		Current = 0.0;
+		return true;
+	}
+	// The deepest of the crossing is the burn's middle, where the query stands.
+	Depth = H.Depth;
+	Current = FMath::Sqrt(H.CurrentX * H.CurrentX + H.CurrentZ * H.CurrentZ);
+	return true;
+}
+
+EFordLevel UDIWetSubsystem::FordLevelFor(int32 Ford, const FWader& Wader) const
+{
+	double D = 0, C = 0;
+	return FordWater(Ford, D, C) ? FordDanger::Level(D, C, Wader) : EFordLevel::Easy;
+}
+
+FString UDIWetSubsystem::FordName(int32 Ford) const
+{
+	const UDIWaterSubsystem* WaterSys = UDIWaterSubsystem::Get(this);
+	const FEstateWater* W = WaterSys ? WaterSys->Estate() : nullptr;
+	if (!W || Ford < 0 || Ford >= (int32)W->Fords.size()) return TEXT("a ford");
+	const FWaterFord& F = W->Fords[Ford];
+	const FString Stream = UTF8_TO_TCHAR(F.Stream.c_str());
+	if (Stream.IsEmpty() || Stream == TEXT("stream")) return FString::Printf(TEXT("the burn ford %d"), Ford + 1);
+	return FString::Printf(TEXT("the ford on %s"), *Stream);
+}
+
+FString UDIWetSubsystem::FordReport() const
+{
+	if (FordLevels.Num() == 0) return TEXT("No fords here.");
+	TArray<int32> Order;
+	for (int32 I = 0; I < FordLevels.Num(); ++I) Order.Add(I);
+	Order.StableSort([this](int32 A, int32 B) { return FordLevels[A] > FordLevels[B]; });
+	FString Out;
+	for (int32 I : Order)
+	{
+		double D = 0, C = 0;
+		FordWater(I, D, C);
+		Out += FString::Printf(TEXT("%s%s: %s (%.0f cm, %.1f m/s)"), Out.IsEmpty() ? TEXT("") : TEXT("; "), *FordName(I),
+			UTF8_TO_TCHAR(FordDanger::Words(FordLevels[I])), D * 100.0, C);
+	}
+	return Out;
+}
+
+void UDIWetSubsystem::UpdateFords()
+{
+	const UDIWaterSubsystem* WaterSys = UDIWaterSubsystem::Get(this);
+	const FEstateWater* W = WaterSys ? WaterSys->Estate() : nullptr;
+	if (!W) return;
+	const int32 N = (int32)W->Fords.size();
+	const bool bFirst = FordLevels.Num() != N;
+	if (bFirst) FordLevels.Init(EFordLevel::Easy, N);
+	for (int32 I = 0; I < N; ++I)
+	{
+		const EFordLevel Now = FordLevelFor(I, FordDanger::Standard());
+		const EFordLevel Was = FordLevels[I];
+		FordLevels[I] = Now;
+		if (Now != Was || bFirst)
+		{
+			double D = 0, C = 0;
+			FordWater(I, D, C);
+			UE_LOG(LogDIWet, Log, TEXT("DI WET: %s is %s (%.0f cm deep, %.1f m/s)"), *FordName(I), UTF8_TO_TCHAR(FordDanger::Words(Now)), D * 100.0, C);
+			if (!bFirst) OnFordChanged.Broadcast(I, Was, Now);
+		}
+	}
+}
+
+// ---- Drawing (every machine that draws) ----------------------------------------------------------
+
+bool UDIWetSubsystem::BodyOf(const ADITruck* Truck, FBodyWet& Out) const
+{
+	if (!State || !Truck) return false;
+	for (const FDIWetBodyNet& B : State->Bodies)
+		if (B.Truck == Truck)
+		{
+			Out = UnpackBodyWet(B.Wire());
+			return true;
+		}
+	return false;
+}
+
+void UDIWetSubsystem::DrawTrucks(float Dt)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return;
+	for (ADITruck* Truck : Trucks->AllTrucks())
+	{
+		if (!IsValid(Truck)) continue;
+		FDrawnTruck& D = Drawn.FindOrAdd(Truck);
+		FBodyWetWire Wire;
+		if (State)
+			for (const FDIWetBodyNet& B : State->Bodies)
+				if (B.Truck == Truck)
+				{
+					Wire = B.Wire();
+					break;
+				}
+		const bool bBlank = Wire == FBodyWetWire();
+		// Nothing on her and nothing drawn: nothing to do (a dry clean truck costs nothing).
+		if (bBlank && D.bBlank && D.bApplied) continue;
+		const bool bChanged = !D.bApplied || Wire != D.Wire;
+		D.Wire = Wire;
+		DrawMarks(Truck, D, bChanged);
+		D.bApplied = true;
+		D.bBlank = bBlank;
+	}
+	for (auto It = Drawn.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+}
+
+void UDIWetSubsystem::DrawMarks(ADITruck* Truck, FDrawnTruck& D, bool bForce)
+{
+	const FBodyWet B = UnpackBodyWet(D.Wire);
+	const FTransform& Her = Truck->GetActorTransform();
+	const FVector Up = Truck->GetActorUpVector();
+	const FVector O = GroundLine(Truck);
+	TArray<UStaticMeshComponent*> Meshes;
+	Truck->GetComponents<UStaticMeshComponent>(Meshes);
+	for (UStaticMeshComponent* C : Meshes)
+	{
+		if (!C || !C->IsVisible()) continue;
+		// Only parts that moved on her (wheels, axles, a door) need their plane again, unless the marks changed.
+		const FTransform Rel = C->GetComponentTransform().GetRelativeTransform(Her);
+		FTransform* Was = D.Placed.Find(C);
+		if (!bForce && Was && Was->Equals(Rel, 0.01)) continue;
+		D.Placed.Add(C, Rel);
+		const FQuat R = C->GetComponentQuat();
+		const FVector S = C->GetComponentScale();
+		const FVector N = S * R.UnrotateVector(Up);
+		const double W = FVector::DotProduct(Up, O - C->GetComponentLocation());
+		C->SetCustomPrimitiveDataVector4(10, FVector4(N.X, N.Y, N.Z, W));
+		C->SetCustomPrimitiveDataFloat(14, float(B.WetLine * 100.0));
+		C->SetCustomPrimitiveDataFloat(15, float(B.Wet));
+		C->SetCustomPrimitiveDataFloat(16, float(B.RainWet));
+		C->SetCustomPrimitiveDataVector4(17, FVector4(B.Dirt[0], B.Dirt[1], B.Dirt[2], B.Dirt[3]));
+		C->SetCustomPrimitiveDataVector4(21, FVector4(B.Dirt[4], B.Dirt[5], B.Dirt[6], B.Dirt[7]));
+	}
+}
+
+void UDIWetSubsystem::Tracks(float Dt)
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World->GetFirstPlayerController();
+	if (!PC || !PC->IsLocalController()) return;
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	if (!WetTracks)
+	{
+		WetTracks = MakeUnique<FWetTracks>();
+		const int32 N = WetTracks->Size();
+		TrackTex = UTexture2D::CreateTransient(N, N, PF_G16R16F, TEXT("WetTracks"));
+		TrackTex->AddressX = TA_Wrap;
+		TrackTex->AddressY = TA_Wrap;
+		TrackTex->Filter = TF_Bilinear;
+		TrackTex->SRGB = false;
+		TrackTex->NeverStream = true;
+		TrackTex->UpdateResource();
+	}
+	if (!bTexRegistered)
+		if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this))
+		{
+			Ground->SetWetTexture(TrackTex);
+			bTexRegistered = true;
+		}
+	WetTracks->Follow(SimX(Eye), SimZ(Eye));
+	const double Now = ClockHour(), Dry = DryRate();
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		for (ADITruck* Truck : Trucks->AllTrucks())
+		{
+			if (!IsValid(Truck)) continue;
+			FDrawnTruck& D = Drawn.FindOrAdd(Truck);
+			const TArray<FDIDrawnWheel>& Wheels = Truck->Wheels();
+			D.Tyres.SetNum(Wheels.Num());
+			for (int32 I = 0; I < Wheels.Num(); ++I)
+			{
+				const FDIDrawnWheel& W = Wheels[I];
+				if (!W.bContact) continue;
+				WetTracks->Roll(D.Tyres[I], SimX(W.Foot), SimZ(W.Foot), TyreWidth, WaterAt(W.Foot), Now, Dry);
+			}
+		}
+	int32 X0, Y0, X1, Y1;
+	if (!WetTracks->TakeDirty(X0, Y0, X1, Y1)) return;
+	const int32 W = X1 - X0 + 1, H = Y1 - Y0 + 1;
+	FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(W * H * 2 * sizeof(FFloat16)));
+	for (int32 Y = 0; Y < H; ++Y)
+		for (int32 X = 0; X < W; ++X)
+		{
+			// PF_G16R16F: the first half is R (how dark), the second G (when, the game clock).
+			Half[2 * (Y * W + X)] = FFloat16(WetTracks->AmountAt(X0 + X, Y0 + Y));
+			Half[2 * (Y * W + X) + 1] = FFloat16(WetTracks->LaidAt(X0 + X, Y0 + Y));
+		}
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(X0, Y0, 0, 0, W, H);
+	TrackTex->UpdateTextureRegions(0, 1, Region, W * 2 * sizeof(FFloat16), 2 * sizeof(FFloat16), reinterpret_cast<uint8*>(Half),
+		[](uint8* Data, const FUpdateTextureRegion2D* Regions) {
+			FMemory::Free(Data);
+			delete Regions;
+		});
+}
+
+void UDIWetSubsystem::SetCollection()
+{
+	if (!Collection) Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
+	if (!Collection) return;
+	UWorld* World = GetWorld();
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	const FWeatherNow N = Wx ? Wx->GetNow() : FWeatherNow();
+	const double Look = WetLookOf(N.Open);
+	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("Puddles"),
+		FLinearColor(float(Fill), float(N.Rain), float(FMath::Fmod(World->GetTimeSeconds(), 600.0)), float(Look)));
+	if (WetTracks)
+	{
+		const FWetTracksConfig& C = WetTracks->Config();
+		const double CellCm = C.Cell * 100.0;
+		const double Half = 0.5 * C.Size * CellCm;
+		UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("WetWindow"),
+			FLinearColor(float(WetTracks->OriginI() * CellCm + Half), float(WetTracks->OriginJ() * CellCm + Half), float(Half), float(ClockHour())));
+		UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("WetDry"),
+			FLinearColor(float(DryRate()), float(C.FadeHours), float(CellCm), float(C.Size)));
+	}
+}

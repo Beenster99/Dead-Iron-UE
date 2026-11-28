@@ -1,0 +1,134 @@
+"""Water's marks on a truck's surfaces, as material nodes (Docs/Wet.md). Not run on its own: the truck
+materials' builders call it (Tools/ue_build_vehicle_materials.py for the bare surfaces, Tools/ue_build_workshop.py
+for M_DIVehiclePaint), so the nodes are rebuilt with the material each time (nothing separate to go stale).
+
+Each part mesh of a truck gets its marks through custom primitive data, set by UDIWetSubsystem from the
+host's FBodyWet (Source/DeadIron/Sim/Wet/BodyWet.h). With nothing set it all reads 0, so a loose part, a
+part on the bench or a wheel off her looks exactly as before:
+
+  10-13  WetPlane   her up in the part's own frame (unit), and her ground line's offset along it (cm)
+  14     WetLine    cm above her ground line the water reached
+  15     WetAmount  how wet below the line (1 just out of the water .. 0 dry)
+  16     WetRain    wet all over from rain
+  17-20  WetDirtLo  dirt in bands of 25 cm from her ground line up: below 0 washed cleaner than her
+  21-24  WetDirtHi  own grime/dust, above 0 fresh mud caked on
+
+(0-9 are the tyre squash's, Docs/VehicleLook.md.)
+
+Usage, in a builder:
+    import wet_nodes
+    w = wet_nodes.Wet(m, x, y)                 # the inputs and the state (one custom node)
+    grime = w.washed(grime_param)              # a grime or dust amount, less what the water took off
+    look, metal = w.apply(look_float4, metal_scalar, porous)   # after the material's own look
+Then connect `look` (rgb colour, a roughness) and `metal` where the material's own went.
+"""
+
+import os
+
+import unreal
+
+mel = unreal.MaterialEditingLibrary
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+CPD_PLANE, CPD_LINE, CPD_WET, CPD_RAIN, CPD_LO, CPD_HI = 10, 14, 15, 16, 17, 21
+
+# How much water darkens each kind of surface (the more porous or rough, the darker it goes wet).
+POROUS = {"Steel": 0.5, "BlackMetal": 0.4, "Brass": 0.2, "Rubber": 0.6, "Canvas": 1.0, "Wood": 1.0,
+          "Glass": 0.0, "Lens": 0.0, "Paint": 0.35}
+
+
+def _read(name):
+    with open(os.path.join(HERE, name), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def _section(text, name):
+    """The part of wet.hlsl between '//== name' and the next '//==' line."""
+    out, on = [], False
+    for line in text.splitlines():
+        if line.startswith("//=="):
+            on = line[4:].strip() == name
+            continue
+        if on:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def _set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+    except Exception as e:  # noqa: BLE001 - engine versions differ
+        unreal.log_warning("[DeadIron] wet: %s.%s: %s" % (obj.get_name(), prop, e))
+
+
+def _expr(m, cls, x, y, **props):
+    e = mel.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        _set(e, k, v)
+    return e
+
+
+def _custom(m, x, y, code, inputs, desc):
+    c = _expr(m, unreal.MaterialExpressionCustom, x, y)
+    _set(c, "code", code)
+    _set(c, "description", desc)
+    _set(c, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    ins = []
+    for n, _ in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    _set(c, "inputs", ins)
+    for n, e in inputs:
+        if not mel.connect_material_expressions(e, "", c, n):
+            unreal.log_warning("[DeadIron] wet: %s: couldn't wire %s" % (m.get_name(), n))
+    return c
+
+
+def _mask(m, x, y, src, r, g, b, a):
+    e = _expr(m, unreal.MaterialExpressionComponentMask, x, y, r=r, g=g, b=b, a=a)
+    mel.connect_material_expressions(src, "", e, "")
+    return e
+
+
+class Wet:
+    def __init__(self, m, x, y):
+        self.m, self.x, self.y = m, x, y
+        self.code = _read("wet.hlsl")
+
+        def cpd(e, index):
+            _set(e, "use_custom_primitive_data", True)
+            _set(e, "primitive_data_index", index)
+            return e
+
+        def vec(name, i, dy):
+            return cpd(_expr(m, unreal.MaterialExpressionVectorParameter, x - 400, y + dy, parameter_name=name,
+                             default_value=unreal.LinearColor(0, 0, 0, 0)), i)
+
+        def num(name, i, dy):
+            return cpd(_expr(m, unreal.MaterialExpressionScalarParameter, x - 400, y + dy, parameter_name=name,
+                             default_value=0.0), i)
+
+        self.pos = _expr(m, unreal.MaterialExpressionLocalPosition, x - 400, y - 100)
+        self.nws = _expr(m, unreal.MaterialExpressionVertexNormalWS, x - 400, y - 200)
+        ins = [("P", self.pos), ("Nw", self.nws), ("Plane", vec("WetPlane", CPD_PLANE, 0)),
+               ("Line", num("WetLine", CPD_LINE, 150)), ("Wet", num("WetAmount", CPD_WET, 250)),
+               ("Rain", num("WetRain", CPD_RAIN, 350)), ("Lo", vec("WetDirtLo", CPD_LO, 450)),
+               ("Hi", vec("WetDirtHi", CPD_HI, 600))]
+        self.state = _custom(m, x, y, _section(self.code, "STATE"), ins, "Wet: state (wet, dirt, rain beads, height)")
+
+    def washed(self, amount):
+        """A grime or dust amount less what the water has washed off (Dirt below 0)."""
+        return _custom(self.m, self.x + 250, self.y - 300, _section(self.code, "WASHED"),
+                       [("Amount", amount), ("S", self.state)], "Wet: washed grime")
+
+    def apply(self, look, metal, porous):
+        """The marks over a look (rgb colour, a roughness) and its metalness: (look, metal) out."""
+        p = _expr(self.m, unreal.MaterialExpressionConstant, self.x + 200, self.y + 300, r=float(porous))
+        outs = []
+        for mode in range(2):
+            k = _expr(self.m, unreal.MaterialExpressionConstant, self.x + 200, self.y + 400 + mode * 80, r=float(mode))
+            outs.append(_custom(self.m, self.x + 450, self.y + mode * 250, _section(self.code, "APPLY"),
+                                [("Look", look), ("Metal", metal), ("S", self.state), ("P", self.pos),
+                                 ("Porous", p), ("Mode", k)], "Wet: marks"))
+        return outs[0], _mask(self.m, self.x + 700, self.y + 250, outs[1], True, False, False, False)

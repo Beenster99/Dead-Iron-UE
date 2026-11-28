@@ -68,6 +68,8 @@ public:
 	/** The rut picture (ARutPatch's change texture), or null before it is made or on a dedicated server. */
 	UTexture* RutTexture() const { return RutTex.Get(); }
 	void SetRutTexture(UTexture* Tex);
+	/** The wet tyre tracks' picture (UDIWetSubsystem, Docs/Wet.md): set as "WetTex" on the same materials. */
+	void SetWetTexture(UTexture* Tex);
 
 	// Client: what arrives from the host. Return false when the copy needs the whole map again.
 	bool ReceiveSnapshot(const TArray<uint8>& Bytes);
@@ -81,5 +83,6 @@ private:
 	TArray<TWeakObjectPtr<UGroundSyncComponent>> Listeners;
 	double SendClock = 0.0;
 	TWeakObjectPtr<UTexture> RutTex;
+	TWeakObjectPtr<UTexture> WetTex;
 	TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> GroundMaterials;
 };

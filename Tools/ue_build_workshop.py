@@ -34,6 +34,10 @@ import unreal
 MAT_DIR = "/Game/Workshop/Materials"
 SOUND_DIR = "/Game/Workshop/Sounds"
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+# Water's marks (wet line, washing, caked mud, rain) from the wetness thread's Tools/wet (Docs/Wet.md).
+import sys  # noqa: E402
+sys.path.insert(0, os.path.join(PROJECT, "Tools", "wet"))
+import wet_nodes  # noqa: E402
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -452,12 +456,14 @@ def paint_material():
     if dst is not None:
         try_set(nloc, "transform_type", dst)
     mel.connect_material_expressions(expr(m, unreal.MaterialExpressionVertexNormalWS, -1600, -120), "", nloc, "")
+    # The water's marks (Docs/Wet.md): grime washed off below the water, then the wet and mud over the look.
+    wet = wet_nodes.Wet(m, -2200, -1400)
     shared = [
         ("P", pos, ""), ("Nl", nloc, ""),
         ("Color", expr(m, unreal.MaterialExpressionVectorParameter, -1400, 120, parameter_name="Color",
                        default_value=unreal.LinearColor(0.3, 0.32, 0.25, 1)), ""),
         ("Metallic", num("Metallic", -1400, 240, 0.0), ""), ("Roughness", num("Roughness", -1400, 340, 0.7), ""),
-        ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", num("Grime", -1400, 540, 0.0), ""),
+        ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", mask(m, -1200, 540, wet.washed(num("Grime", -1400, 540, 0.0)), True, False, False, False), ""),
         ("Bare", num("Bare", -1400, 640, 0.0), ""), ("Patchy", num("Patchy", -1400, 740, 0.0), ""),
         ("Primed", num("Primed", -1400, 840, 0.0), ""),
     ]
@@ -466,9 +472,10 @@ def paint_material():
         k = expr(m, unreal.MaterialExpressionConstant, -1000, 1000 + mode * 100, r=float(mode))
         outs.append(custom(m, -700, mode * 400, PAINT_HLSL, shared + [("Mode", k, "")]))
     look, metal, bent = outs
+    look, metal = wet.apply(look, mask(m, -500, 400, metal, True, False, False, False), wet_nodes.POROUS["Paint"])
     mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
-    mel.connect_material_property(mask(m, -400, 400, metal, True, False, False, False), "", M.MP_METALLIC)
+    mel.connect_material_property(metal, "", M.MP_METALLIC)
     nw = expr(m, unreal.MaterialExpressionTransform, -200, 800)
     src = enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_LOCAL")
     dst = enum("MaterialVectorCoordTransform", "TRANSFORM_WORLD")

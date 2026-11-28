@@ -3,7 +3,7 @@ id: console
 title: Console commands
 section: Advanced
 order: 10
-keywords: console, cheat, debug, command, tilde, spawn, give, fault, weather, clock
+keywords: console, cheat, debug, command, tilde, spawn, give, fault, weather, clock, ford, flood, spate
 ---
 Press the console key (left of **1**, under Esc) and type a command. Most only work for the host.
 
@@ -22,3 +22,5 @@ Press the console key (left of **1**, under Esc) and type a command. Most only w
 | `di.Clock <hour>` | Sets the clock, 0 to 24 |
 | `di.TimeScale <x>` | The clock's speed (1 is a 30 minute day) |
 | `di.Forecast` | The forecast and the sky's numbers, to the log |
+| `di.Fords` | Each ford's depth, current and danger (easy, risky, impassable), to the log |
+| `di.Spate <burn 0..1> [river 0..1]` | Puts the burns and the river in spate now; they fall back with the weather |

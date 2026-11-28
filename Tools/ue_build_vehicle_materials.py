@@ -30,6 +30,10 @@ import unreal
 
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 HERE = os.path.join(PROJECT, "Tools", "vehicle_look")
+# Water's marks (wet line, washing, caked mud, rain) from the wetness thread's Tools/wet (Docs/Wet.md).
+import sys  # noqa: E402
+sys.path.insert(0, os.path.join(PROJECT, "Tools", "wet"))
+import wet_nodes  # noqa: E402
 DATA = os.path.join(PROJECT, "Data", "Vehicles")
 MAT_DIR = "/Game/Vehicles/Materials"
 INST_DIR = MAT_DIR + "/Bare"
@@ -197,10 +201,12 @@ def bare_material(kind):
     nws = expr(m, unreal.MaterialExpressionVertexNormalWS, -2400, 120)
     nloc = transform(m, -2200, 120, nws, "WORLD", "LOCAL")
     colour = mask(m, -2000, 240, vec(m, "Color", -2200, 240, (0.1, 0.1, 0.1, 1)), True, True, True, False)
+    wet = wet_nodes.Wet(m, -2600, -1400)   # (Docs/Wet.md: the water washes dust off as it does grime)
+    dust = wet.washed(num(m, "Dust", -2200, 560, DUST.get(kind, 0.3)))
     shared = [
         ("P", pos), ("N", nloc), ("Nw", nws), ("Color", colour),
         ("Metal", num(m, "Metallic", -2200, 360, 0.0)), ("Rough", num(m, "Roughness", -2200, 460, 0.7)),
-        ("Dust", num(m, "Dust", -2200, 560, DUST.get(kind, 0.3))), ("Lit", num(m, "Lit", -2200, 660, 0.0)),
+        ("Dust", mask(m, -2000, 560, dust, True, False, False, False)), ("Lit", num(m, "Lit", -2200, 660, 0.0)),
         ("Alpha", num(m, "Opacity", -2200, 760, 0.25)),
         ("Kind", expr(m, unreal.MaterialExpressionConstant, -2200, 860, r=float(k))),
     ]
@@ -210,11 +216,13 @@ def bare_material(kind):
         mk = expr(m, unreal.MaterialExpressionConstant, -1600, 1000 + mode * 100, r=float(mode))
         outs.append(custom(m, -1300, mode * 450, code, shared + [("Mode", mk)], unreal.CustomMaterialOutputType.CMOT_FLOAT4))
     look, bent, glow = outs
+    # The water's marks over the look (wet line, rain, caked mud), before it goes to the pins.
+    look, metal = wet.apply(look, mask(m, -1000, 550, bent, False, False, False, True), wet_nodes.POROUS.get(kind, 0.5))
     mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -900, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
     n = transform(m, -700, 450, mask(m, -900, 450, bent, True, True, True, False), "LOCAL", "WORLD")
     mel.connect_material_property(n, "", M.MP_NORMAL)
-    mel.connect_material_property(mask(m, -900, 550, bent, False, False, False, True), "", M.MP_METALLIC)
+    mel.connect_material_property(metal, "", M.MP_METALLIC)
     if kind in ("Lens", "Glass"):
         mel.connect_material_property(mask(m, -900, 900, glow, True, True, True, False), "", M.MP_EMISSIVE_COLOR)
     if glass:
