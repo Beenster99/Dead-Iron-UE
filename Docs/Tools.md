@@ -67,7 +67,10 @@ meshes by path.
 Checks: `Tools/tools/check_tool_textures.py` (CI, `.github/workflows/tools.yml`) makes sure every
 tool's .glb carries its three maps and the colour isn't blank (the meter yellow, the screwdriver red).
 On the PC the light test (`Tools/help/help_shots.ps1`, Docs/Weather.md "Light check") holds the
-multimeter and the screwdriver and checks their colour shows in the picture.
+tools in turn and checks each one's paint shows in the picture: the sandblaster and spray gun blue,
+the jack, oil can, primer gun and screwdriver red, the meter yellow (the spanner and the foot pump are
+bare metal and black, so only the import's check covers them). In 0.2.0 only the spray gun, the last
+one imported, drew properly; the import now also fails if two tools share a material or colour map.
 
 ## In the game
 
