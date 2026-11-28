@@ -207,6 +207,12 @@ void ADIFixTest::TickHost()
 		HostRound(0);
 		return;
 	}
+	if (Round >= 0 && Round < 3 && !GuestPawn())
+	{
+		// (The guest quits on a failure of its own: its log says what.)
+		Fail(TEXT("fix:guest-left"), TEXT("the guest left before the rounds were done"));
+		return;
+	}
 	if (Round >= 3 && Steps.Num() == 0)
 	{
 		// Done: stays until the guest has gone (it quits on seeing round 3), or a minute.
@@ -222,20 +228,31 @@ void ADIFixTest::TickHost()
 void ADIFixTest::HostPlace()
 {
 	// Both players by her: the host at her left front, the guest at her right (her nose is her actor's
-	// -Y, her right +X), on the ground.
+	// -Y, her right +X), on the ground. (Placed by her heading alone, as the bench is laid.)
 	ADITruck* T = TheTruck();
 	if (!T) return;
-	auto Put = [this, T](APawn* P, const FVector& Local) {
+	const FRotator Her = T->GetActorRotation();
+	UE_LOG(LogDeadIron, Log, TEXT("DI TEST she is at %s, turned %s"), *T->GetActorLocation().ToString(), *Her.ToString());
+	if (FMath::Abs(Her.Pitch) > 30.f || FMath::Abs(Her.Roll) > 30.f)
+	{
+		Fail(TEXT("fix:upright"), FString::Printf(TEXT("she isn't on her wheels (pitch %.0f, roll %.0f)"), Her.Pitch, Her.Roll));
+		return;
+	}
+	const FTransform Frame(FRotator(0.f, Her.Yaw, 0.f), T->GetActorLocation());
+	auto Put = [this, T, &Frame](APawn* P, const FVector& Local) {
 		if (!P) return;
-		FVector At = T->GetActorTransform().TransformPosition(Local);
+		FVector At = Frame.TransformPosition(Local);
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestPlace), false);
 		Q.AddIgnoredActor(T);
 		Q.AddIgnoredActor(P);
 		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 100);
 		const FRotator Face = (T->GetActorLocation() - At).GetSafeNormal2D().Rotation();
-		P->TeleportTo(At, Face);
+		// (Blocked where it would stand, it is put there anyway: the test must have them by her.)
+		const bool bMoved = P->TeleportTo(At, Face) || P->TeleportTo(At, Face, false, true);
 		if (AController* C = P->GetController()) C->SetControlRotation(Face);
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST place %s: %s, %.0f cm from her (wanted %s)"), *P->GetName(), bMoved ? TEXT("moved") : TEXT("NOT moved"),
+			FVector::Dist(P->GetActorLocation(), T->GetActorLocation()), *At.ToString());
 	};
 	Put(HostPawn(), FVector(-210.f, -120.f, 0.f));
 	Put(GuestPawn(), FVector(210.f, -60.f, 0.f));
