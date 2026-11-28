@@ -88,7 +88,7 @@ bool PartFinish::operator==(const PartFinish& O) const
 {
 	return Rust == O.Rust && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ && Colour == O.Colour && Finish == O.Finish &&
 		   PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && CoatQ == O.CoatQ && Holes == O.Holes &&
-		   Dents == O.Dents && Filled == O.Filled && Sanded == O.Sanded;
+		   Dents == O.Dents && Filled == O.Filled && Sanded == O.Sanded && Bend == O.Bend;
 }
 
 std::string JobWord(double Q, double Overdone)

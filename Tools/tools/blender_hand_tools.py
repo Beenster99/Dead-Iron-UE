@@ -72,6 +72,9 @@ def materials():
     M["glass"] = K.m_flat("glass", (0.02, 0.02, 0.02), 0.05)
     M["oxide"] = K.m_metal("oxide", (0.10, 0.10, 0.11), 0.5, var=0.1, grime=0.3)
     M["primer"] = K.m_paint("primer", (0.28, 0.08, 0.05), 0.7, wear=0.3, grime=0.3)
+    M["hickory"] = K.m_plastic("hickory", (0.46, 0.29, 0.13), 0.62, var=0.22, grime=0.45, texture=0.35, scale=160.0)
+    M["polished"] = K.m_metal("polished", (0.80, 0.80, 0.81), 0.16, var=0.05, grime=0.2, scratches=0.8, bump=0.03)
+    M["orange"] = K.m_paint("orange", (0.70, 0.22, 0.03), 0.45, wear=0.55)
     return M
 
 
@@ -691,6 +694,94 @@ def build_jack(M):
 
 
 # ---------------------------------------------------------------------------------------------
+# Body hammer: a panel beater's planishing hammer, a 1 lb forged head with a round, slightly crowned
+# face (it beats a dent out without marking the metal) and a long finishing pick, on a hickory shaft.
+# The dolly that goes with it is in the other hand (not drawn).
+
+def build_hammer(M):
+    parts = []
+    # The shaft along +x: the grip at the origin, the head at x 0.215. Oval, thicker at the butt.
+    L0, L1 = -0.11, 0.225
+    def oval(t, h, r):
+        u = (h - L0) / (L1 - L0)
+        w = 0.0142 - 0.0036 * u + 0.0018 * max(0.0, 1 - u * 6) ** 2
+        return w * (1.0 - 0.22 * math.sin(t) ** 2)
+    shaft = K.lathe("shaft", [(0, L0), (0.010, L0), (0.0125, L0 + 0.004), (0.013, L0 + 0.02), (0.013, L1 - 0.01), (0.012, L1), (0, L1)], 64,
+                    M["hickory"], axis="X", rfunc=oval, smooth=50)
+    parts.append(shaft)
+    # The head: a block through which the shaft's eye goes, a round neck to the face (below, -z) and a
+    # tapered pick (up, +z), all along z through x 0.215.
+    hx = 0.215
+    eye = K.box("eye", (0.026, 0.022, 0.034), at=(hx, 0, 0), mat=M["blacksteel"], bev=0.003, segs=3)
+    neck = K.lathe("neck", [(0, -0.013), (0.0125, -0.013), (0.0145, -0.032), (0.0175, -0.046), (0.0182, -0.050), (0, -0.050)], 64, M["blacksteel"])
+    K.place(neck, loc=(hx, 0, 0))
+    # (The face: polished, a hair crowned, its edge rolled.)
+    face = K.lathe("face", [(0, -0.0565), (0.0105, -0.0561), (0.0165, -0.0549), (0.0181, -0.0532), (0.0183, -0.0495), (0, -0.0495)], 64, M["polished"], smooth=60)
+    K.place(face, loc=(hx, 0, 0))
+    pick = K.lathe("pick", [(0, 0.016), (0.012, 0.016), (0.0105, 0.04), (0.0075, 0.068), (0.0042, 0.088), (0.0022, 0.095), (0, 0.0965)], 48, M["blacksteel"], smooth=50)
+    K.place(pick, loc=(hx, 0, 0))
+    tip = K.lathe("tip", [(0, 0.094), (0.0026, 0.0942), (0.0012, 0.0985), (0, 0.0992)], 32, M["polished"], smooth=60)
+    K.place(tip, loc=(hx, 0, 0))
+    # A steel wedge across the top of the eye, a little proud of the shaft's end.
+    wedge = K.box("wedge", (0.004, 0.019, 0.0012), at=(hx, 0, 0.0177), mat=M["steel"], bev=0.0003)
+    parts += [eye, neck, face, pick, tip, wedge]
+    # A black rubber sleeve where the hand goes.
+    sleeve = K.lathe("sleeve", [(0, -0.108), (0.0137, -0.108), (0.0146, -0.104), (0.0146, 0.03), (0.0136, 0.036), (0, 0.036)], 64, M["rubber"], axis="X",
+                     rfunc=lambda t, h, r: oval(t, h, r) / 0.0130 * r * (1.0 - 0.035 * (0.5 + 0.5 * math.cos(h * 700.0))), smooth=50)
+    parts.append(sleeve)
+    return parts, {"name": "Body hammer", "grip": "the rubber sleeve", "lying": "on its side", "zoom": 1.5}
+
+
+# ---------------------------------------------------------------------------------------------
+# Portable ram: a body shop's hydraulic ram kit ("porta-power"): a hand pump with its lever and
+# reservoir, a short armoured hose, and a 10-tonne ram with a serrated saddle and a flat base. For
+# pushing a bent part straight out on a job.
+
+def build_ram(M):
+    parts = []
+    # The pump: a reservoir along +x, a cast pump block at its front end, the lever over it.
+    res = K.lathe("reservoir", [(0, -0.12), (0.024, -0.12), (0.027, -0.116), (0.027, 0.07), (0.024, 0.074), (0, 0.074)], 64, M["orange"], axis="X")
+    cap = K.lathe("fillcap", [(0, -0.128), (0.012, -0.128), (0.013, -0.124), (0.013, -0.1205), (0, -0.1205)], 32, M["black"], axis="X",
+                  rfunc=lambda t, h, r: r * (1 - 0.06 * (0.5 + 0.5 * math.cos(18 * t))))
+    block = K.box("pumpblock", (0.05, 0.05, 0.062), at=(0.098, 0, 0.004), mat=M["castiron"], bev=0.004, segs=3)
+    plunger = K.cyl("plunger", 0.0075, 0.05, 32, M["chrome"], at=(0.098, 0, 0.055))
+    parts += [res, cap, block, plunger]
+    for s in (1, -1):
+        parts.append(K.box("clevis", (0.022, 0.005, 0.03), at=(0.112, s * 0.012, 0.045), mat=M["castiron"], bev=0.0015))
+    parts.append(K.cyl("pivot", 0.004, 0.034, 16, M["steel"], axis="Y", at=(0.118, 0, 0.052)))
+    lever = K.cyl("lever", 0.0085, 0.27, 32, M["chrome"], axis="X", at=(-0.02, 0, 0.068), chamfer=0.001)
+    K.place(lever, rot=(0, -6, 0))
+    grip = K.lathe("lgrip", [(0, -0.165), (0.0105, -0.165), (0.0118, -0.16), (0.0118, -0.07), (0.0105, -0.066), (0, -0.066)], 48, M["redplastic"], axis="X",
+                   rfunc=lambda t, h, r: r * (1 - 0.05 * (0.5 + 0.5 * math.cos(h * 800.0))))
+    K.place(grip, rot=(0, -6, 0))
+    K.place(grip, loc=(0, 0, 0.074))
+    release = K.lathe("release", [(0, 0), (0.007, 0), (0.007, 0.014), (0.005, 0.016), (0, 0.016)], 32, M["black"], axis="Y",
+                      rfunc=lambda t, h, r: r * (1 - 0.08 * (0.5 + 0.5 * math.cos(14 * t))))
+    K.place(release, loc=(0.09, 0.022, -0.012))
+    parts += [lever, grip, release]
+    # The hose out of the block's front, round and down to the ram lying beside the pump.
+    hose = K.pipe("hose", [(0.123, 0, -0.008), (0.16, 0, -0.012), (0.20, 0.02, -0.025), (0.215, 0.06, -0.035), (0.19, 0.10, -0.04),
+                           (0.14, 0.115, -0.042), (0.10, 0.115, -0.043)], 0.0062, M["black"], res=14)
+    parts.append(hose)
+    for (x, y, z) in ((0.126, 0, -0.008),):
+        parts.append(K.cyl("ferrule", 0.0085, 0.016, 24, M["brass"], axis="X", at=(x + 0.004, y, z)))
+    # The ram: a cylinder lying along -x beside the pump, its coupler where the hose comes in.
+    ry, rz = 0.115, -0.043
+    body = K.lathe("ram", [(0, -0.09), (0.026, -0.09), (0.029, -0.086), (0.029, 0.06), (0.026, 0.064), (0, 0.064)], 64, M["orange"], axis="X")
+    K.place(body, loc=(-0.005, ry, rz))
+    coupler = K.cyl("coupler", 0.009, 0.022, 32, M["brass"], axis="X", at=(0.075, ry, rz))
+    rod = K.cyl("rod", 0.017, 0.05, 48, M["chrome"], axis="X", at=(-0.115, ry, rz))
+    def serr(t, h, r):
+        return r * (1 - 0.04 * (0.5 + 0.5 * math.cos(40 * t))) if h < -0.01 else r
+    saddle = K.lathe("saddle", [(0, 0.0), (0.016, 0.0), (0.022, -0.006), (0.024, -0.016), (0.02, -0.02), (0, -0.02)], 64, M["blacksteel"], axis="X", rfunc=serr)
+    K.place(saddle, loc=(-0.139, ry, rz))
+    base = K.lathe("base", [(0, 0.0), (0.03, 0.0), (0.031, 0.004), (0.031, 0.01), (0.028, 0.012), (0, 0.012)], 64, M["blacksteel"], axis="X")
+    K.place(base, loc=(0.056, ry, rz))
+    parts += [body, coupler, rod, saddle, base]
+    return parts, {"name": "Portable ram", "grip": "the pump's reservoir", "lying": "on its side", "zoom": 1.5}
+
+
+# ---------------------------------------------------------------------------------------------
 # id: (builder, texture size, kg as items.json)
 
 # ---------------------------------------------------------------------------------------------
@@ -747,6 +838,8 @@ TOOLS = {
     "primerGun": (build_primergun, 1024, 0.8),
     "sprayGun": (build_spraygun, 1024, 0.8),
     "filler": (build_filler, 1024, 1.2),
+    "hammer": (build_hammer, 1024, 0.6),
+    "ram": (build_ram, 2048, 6.0),
 }
 
 

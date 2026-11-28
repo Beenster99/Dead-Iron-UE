@@ -51,6 +51,11 @@
    "set": "shed",
    "tris": 2020
   },
+  "body_press": {
+   "file": "Data/Shed/Models/body_press.glb",
+   "set": "shed",
+   "tris": 1716
+  },
   "cardboard_box_01": {
    "file": "build/shed/cardboard_box_01/cardboard_box_01.gltf",
    "res": "1k",
@@ -700,6 +705,26 @@
      "set": "polyhaven",
      "tags": [],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "body press",
+     "loc": [
+      -480.0,
+      1569.29,
+      5.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "body_press",
+     "set": "shed",
+     "tags": [
+      "DIBodyPress",
+      "DIStands"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3149,6 +3174,26 @@
      "set": "polyhaven",
      "tags": [],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "body press",
+     "loc": [
+      -480.0,
+      1569.29,
+      5.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "body_press",
+     "set": "shed",
+     "tags": [
+      "DIBodyPress",
+      "DIStands"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",

@@ -80,6 +80,9 @@ struct PartFinish
 	// Its holes filled with body filler (0..1 of the way), and the filler sanded smooth (0..1): Sim/
 	// Condition/Filler.h. Primer and paint then go over the filler with the rest of the panel.
 	double Filled = 0, Sanded = 0;
+	// How bent it is (Sim/Repair, Docs/Repair.md): 0 straight .. 1 badly bent. Only ever taken back
+	// toward 0 by the repair tools (the winch, the jack, the bench press, the portable ram).
+	double Bend = 0;
 
 	bool Repainted() const { return !Finish.empty() || bPrimerTop; }
 	bool operator==(const PartFinish& O) const;

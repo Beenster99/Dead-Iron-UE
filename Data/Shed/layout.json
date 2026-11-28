@@ -46,6 +46,7 @@
         {"label": "bench spray", "prop": "lubricant_spray", "at": [-770, 1790], "on": "bench@0.945"},
         {"label": "bench paint", "prop": "spray_paint_bottles", "at": [-805, 1835], "yaw": 190, "on": "bench@0.945"},
         {"label": "clock", "prop": "wall_clock", "at": [-650, 1866], "yaw": 180, "zc": 260},
+        {"label": "body press", "prop": "body_press", "at": [-480, 1600], "yaw": 90, "collide": "box", "tags": ["DIBodyPress"]},
 
         {"label": "west shelves", "prop": "steel_frame_shelves_03", "at": [-1132, 1480], "yaw": -90},
         {"label": "west shelf box 1", "prop": "cardboard_box_01", "at": [-1130, 1400], "yaw": -90, "on": "west shelves@2.3"},
