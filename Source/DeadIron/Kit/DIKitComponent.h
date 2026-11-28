@@ -103,6 +103,8 @@ public:
 	static constexpr float HostNear = 400.f;
 
 private:
+	// (The hands-off test sends what a player's keys would: Fix/DIFixTest.)
+	friend class ADIFixTest;
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 
