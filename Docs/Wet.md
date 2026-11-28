@@ -114,7 +114,8 @@ The weather's single `Flood` rises everywhere at once. Here each class of waterc
 The host steps it in game hours; the two floods (0..1) go out as two 16-bit numbers. On every machine
 `UDIWetSubsystem` turns off the water query's own flood-from-weather and calls
 `FEstateWater::SetStreamFlood(stream, flood, most)` for each burn, so the truck sim, the drawn water and
-the fords agree. (The weather's own `Flood` still drives its report and `MPC_Weather.FloodRise`.)
+the fords agree. `MPC_Ground.Spate` carries (burn rise m, river rise m, burn flood, river flood) for the
+drawn water's lift. (The weather's own `Flood` still drives its report and `MPC_Weather.FloodRise`.)
 
 ### Ford danger (`Sim/Wet/FordDanger.h`)
 

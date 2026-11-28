@@ -106,6 +106,8 @@ mpc.set_editor_property("vector_parameters", [
     make(unreal.CollectionVectorParameter, parameter_name="Puddles", default_value=unreal.LinearColor(0.33, 0, 0, 0)),
     make(unreal.CollectionVectorParameter, parameter_name="WetWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
     make(unreal.CollectionVectorParameter, parameter_name="WetDry", default_value=unreal.LinearColor(1, 0.4, 25, 512)),
+    # The burns' spate (Sim/Wet/Spate.h): metres a burn and the river stand above usual, and their floods 0..1.
+    make(unreal.CollectionVectorParameter, parameter_name="Spate", default_value=unreal.LinearColor(0, 0, 0, 0)),
 ])
 assets.save_loaded_asset(mpc)
 

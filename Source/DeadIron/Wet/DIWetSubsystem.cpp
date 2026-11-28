@@ -578,6 +578,12 @@ void UDIWetSubsystem::SetCollection()
 	const double Look = WetLookOf(N.Open);
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("Puddles"),
 		FLinearColor(float(Fill), float(N.Rain), float(FMath::Fmod(World->GetTimeSeconds(), 600.0)), float(Look)));
+	{
+		const FSpateConfig& Sc = SpateConfig();
+		const double B = Floods[(int32)EWaterClass::Burn], R = Floods[(int32)EWaterClass::River];
+		UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("Spate"),
+			FLinearColor(float(B * Sc.Classes[0].Most), float(R * Sc.Classes[1].Most), float(B), float(R)));
+	}
 	if (WetTracks)
 	{
 		const FWetTracksConfig& C = WetTracks->Config();
