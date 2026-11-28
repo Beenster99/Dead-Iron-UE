@@ -1,0 +1,187 @@
+// Taking a truck apart and putting her back together: Dead Iron's parts register and its rules
+// (src/sim/parts.ts at 64766a9), in plain C++17 with no Unreal types.
+//
+// The register is the Vehicles thread's export of Dead Iron's own (Data/Vehicles/<kind>/vehicle.json,
+// group "part"): every place on a kind where a part comes off, what holds it (bolts for the spanner,
+// screws for the screwdriver, or nothing but its weight: by hand), where the fixings are, its mass,
+// what is over it in its way (`under`), what it hangs on (`on`), whether her bonnet must be open, and
+// for a road wheel which wheel it is (it comes off only with that corner jacked clear).
+//
+// A truck's teardown state is TruckState.Gone (the places with nothing in them: the truck sim reads
+// it, so a wheel gone puts her corner on its drum, the engine gone drives nothing) plus what this file
+// keeps: which bolts of each place are out (a bitmask, Dead Iron `unbolted`), which hinged panels are
+// open, and which wheels are jacked. The host is the only one that changes it; the Unreal side
+// (Workshop/DITeardownComponent) replicates it and writes Gone and MassOff into the truck sim.
+#pragma once
+
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "Vehicle/VecMath.h"
+
+namespace DeadIronSim
+{
+struct Json;
+}
+
+namespace DeadIronWorkshop
+{
+using DeadIronSim::V3;
+
+enum class EFixing : uint8_t { Bolts, Screws, Hand };
+enum class EDrawn : uint8_t { Body, Door, Bonnet, Lid, Wheel };
+enum class ETool : uint8_t { None, Spanner, Screwdriver };
+
+// One paintable or bare surface of a part (a material slot of its mesh).
+struct Surface
+{
+	std::string Tag;        // paint, paint_frame, paint_engine, paint_trim, raw_steel, glass...
+	bool bPaintable = false;
+	double Colour[3] = {0.5, 0.5, 0.5};   // linear RGB as Dead Iron drew it
+	double Metallic = 0, Roughness = 0.7;
+};
+
+// A place on a kind where a part comes off (Dead Iron PartPlace), as vehicle.json has it.
+struct Place
+{
+	std::string Id, Label;
+	EFixing Fixing = EFixing::Bolts;
+	EDrawn Drawn = EDrawn::Body;
+	int Side = -1;                 // a door or bonnet panel: 0 her left, 1 her right
+	std::vector<V3> Bolts;         // in the part's own frame (glTF, m, from its pivot)
+	V3 Grip;                       // where it is held, same frame
+	V3 Pivot;                      // the pivot on the vehicle (glTF frame of the whole vehicle, m)
+	std::vector<std::string> Under;   // parts over it, in its way
+	std::vector<std::string> On;      // what it hangs on
+	bool bOpen = false;            // only got at with her bonnet open
+	bool bCab = false;             // on a cab that tips (not worked while tipped)
+	double Mass = 0;               // kg
+	int Wheel = -1;                // a road wheel: which
+	bool bEye = false;             // lifted by a crane's hook at its eye (the engine, the gearbox)
+	V3 Eye;
+	bool bAddon = false;           // not on her as she comes (the snorkel): her mass is without it
+	bool bLeftOff = false;         // only for show, left off every truck (Dead Iron parts.leftOff)
+	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
+	std::string File;              // parts/<id>.glb
+	std::vector<Surface> Surfaces;
+	bool Paintable() const;
+};
+
+// A piece of her that never come off but are worked as a part (her shell: the painted body).
+// Blasted and painted in place.
+struct Fixed
+{
+	std::string Id, File;
+	std::vector<Surface> Surfaces;
+};
+
+class Register
+{
+public:
+	std::string Kind;
+	std::vector<Place> Places;
+	std::vector<Fixed> Shells;     // "shell" (and nothing else for now)
+
+	// From Data/Vehicles/<kind>/vehicle.json. False (and Error says why) if it doesn't read.
+	bool Load(const DeadIronSim::Json& J, std::string* Error = nullptr);
+	bool LoadFile(const std::string& Path, std::string* Error = nullptr);
+
+	const Place* Find(const std::string& Id) const;
+	int IndexOf(const std::string& Id) const;
+	// The places empty as she comes, wreck or new: her add-ons and what is only for show (Dead Iron
+	// goneAtStart without a decay record).
+	std::vector<std::string> GoneAtStart() const;
+	// kg of parts gone from her (Dead Iron goneMass): her mass is less by it. Her add-ons and what is
+	// left off are not in her own mass, so one put on makes her heavier by its own.
+	double GoneMass(const std::vector<std::string>& Gone) const;
+};
+
+// Dead Iron CONFIG.parts.
+struct Tuning
+{
+	double BoltTime[2] = {1.5, 2.0};   // seconds a bolt takes to turn, a sound truck's .. a wreck's
+	double HandMost = 150;             // kg above which no hands lift a part: it goes on a crane's hook
+	double OneHand = 20;               // kg above which it is carried in both hands
+	double WheelFree = 200;            // N: a jacked wheel carrying less than this is clear to come off
+};
+
+// Why a part won't come off or go on now, for the hands' prompt (never a fault: what is in the way).
+enum class ERefusal : uint8_t
+{
+	None,
+	NoSuchPart,
+	AlreadyOff,
+	NotOff,          // fitting: something is in its place already
+	InTheWay,        // parts over it still on (Blocking lists them)
+	BonnetShut,      // only got at with her bonnet open
+	CabTipped,       // a tipping cab's part while it's up
+	BoltsIn,         // bolts or screws still in
+	NotJacked,       // a wheel carrying her weight
+	TooHeavy,        // over HandMost: a crane's job
+	MountsGone,      // fitting: what it hangs on is off her (Blocking lists them)
+	WrongKind,       // fitting: not this kind's part for this place
+	NoBolt,          // turning: no such bolt, or a part with no fixings
+	WrongTool,
+};
+
+const char* RefusalText(ERefusal R);
+ETool ToolFor(const Place& P);
+
+// One truck's teardown, host side. Gone is the same list as TruckState.Gone (the Unreal side copies it
+// across after each change).
+class Teardown
+{
+public:
+	const Register* Reg = nullptr;
+	Tuning Tune;
+	double Age = 0;                                 // 0 a sound truck .. 1 a wreck (her rust: bolts take longer)
+	std::vector<std::string> Gone;
+	std::map<std::string, uint32_t> Unbolted;       // by place: bit i set while bolt i is out
+	std::set<std::string> Opened;                   // hinged parts swung open
+	std::set<int> Jacked;                           // wheels with a jack under them
+	std::vector<double> WheelLoad;                  // N, per wheel, from the sim's last step
+	// A kind with no bonnet panel or lid gets at her engine another way (the Drover's cab tips forward,
+	// Dead Iron cabTilt): this is that, up.
+	bool bCabUp = false;
+
+	void Start(const Register& R, double InAge = 0);
+	bool IsGone(const std::string& Id) const;
+	uint32_t BoltsOut(const std::string& Id) const;
+	static uint32_t AllOut(const Place& P) { return P.Bolts.empty() ? 0u : (P.Bolts.size() >= 32 ? 0xFFFFFFFFu : ((1u << P.Bolts.size()) - 1u)); }
+	// Free to lift off: by hand, or every bolt out.
+	bool Loose(const Place& P) const;
+	// Her bonnet open (a side panel or a one-piece lid open or gone; with neither, her cab tipped up).
+	bool BonnetOpen() const;
+	bool IsOpen(const std::string& Id) const { return Opened.count(Id) > 0 || IsGone(Id); }
+	// What is in a part's way now: the parts over it still on, and what hangs on it still on.
+	std::vector<std::string> InTheWay(const Place& P) const;
+	// What it hangs on that is off her now (it can't go on until they are).
+	std::vector<std::string> MountsGone(const Place& P) const;
+	// Got at: nothing over it, her bonnet open if it needs that, a tipping cab down.
+	ERefusal Reach(const Place& P, std::vector<std::string>* Blocking = nullptr) const;
+	bool WheelFree(const Place& P) const;
+	double BoltTime() const;
+
+	// A bolt (I) turned out (bOut) or back in, with Tool in hand. Not on a part that's off her or can't
+	// be got at.
+	ERefusal TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool);
+	// Whether the part can come off now: by hand (bCrane false: no more than HandMost) or by a crane's
+	// hook (an engine or gearbox).
+	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;
+	// Takes it off: her place empty, its bolts' record gone. None if it came off.
+	ERefusal TakeOff(const std::string& Id, bool bCrane = false);
+	// Whether a loose part of FromKind for place Id goes on her now (her place empty, reachable, what it
+	// hangs on there, a wheel's corner jacked).
+	ERefusal CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking = nullptr) const;
+	// Puts it on, loose: every bolt out, to be turned in.
+	ERefusal Fit(const std::string& FromKind, const std::string& Id);
+	// A hinged part swung open or shut (doors, bonnet panels, lid, tailgate).
+	bool SetOpen(const std::string& Id, bool bOpen);
+	// Whether any part on her has bolts out (rattles; the drive is hers).
+	bool AnyLoose() const;
+	double MassOff() const { return Reg ? Reg->GoneMass(Gone) : 0; }
+};
+} // namespace DeadIronWorkshop

@@ -1,0 +1,332 @@
+// The workshop's plain C++: Dead Iron's parts register rules on the real export (Data/Vehicles), the
+// paint and blast finish (Torque Shed's paint job plus blasting), and the spray/blast coverage (Torque
+// Shed's spray job) on a test plate and on a real part's mesh.
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+#include "simtest.h"
+#include "Workshop/Coverage.h"
+#include "Workshop/Finish.h"
+#include "Workshop/Glb.h"
+#include "Workshop/PartsRegister.h"
+
+using namespace DeadIronWorkshop;
+using DeadIronSim::V3;
+
+namespace
+{
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"};
+
+bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
+
+// Everything that can come off her, off, by any means (all bolts out, bonnets open, every corner jacked
+// and clear, a crane for the heavy ones), repeated until nothing more comes off. Returns the order.
+std::vector<std::string> StripAll(Teardown& T)
+{
+	std::vector<std::string> Order;
+	T.WheelLoad.assign(16, 0.0);
+	T.bCabUp = true;
+	for (int W = 0; W < 16; ++W) T.Jacked.insert(W);
+	for (bool bAny = true; bAny;)
+	{
+		bAny = false;
+		for (const Place& P : T.Reg->Places)
+		{
+			if (T.IsGone(P.Id)) continue;
+			if (P.bHinged) T.SetOpen(P.Id, true);
+			for (size_t I = 0; I < P.Bolts.size(); ++I) T.TurnBolt(P.Id, int(I), true, ToolFor(P));
+			if (T.TakeOff(P.Id, true) == ERefusal::None)
+			{
+				Order.push_back(P.Id);
+				bAny = true;
+			}
+		}
+	}
+	return Order;
+}
+
+void RegisterTests()
+{
+	SIMTEST_SECTION("Parts register: every kind reads");
+	for (const char* K : Kinds)
+	{
+		Register R;
+		std::string Err;
+		const bool bOk = R.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json", &Err);
+		SIMTEST_CHECK(bOk, (std::string(K) + " vehicle.json reads " + Err).c_str());
+		SIMTEST_CHECK(R.Kind == K, "its kind");
+		SIMTEST_CHECK(!R.Shells.empty(), "it has a shell to paint");
+		for (const Place& P : R.Places)
+			for (const std::string& U : P.Under)
+				if (!R.Find(U)) SIMTEST_CHECK(false, (std::string(K) + "." + P.Id + " under names a place it has").c_str());
+	}
+
+	Register R;
+	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
+	SIMTEST_SECTION("Ranger: what she comes without");
+	SIMTEST_CHECK(R.Places.size() == 40, "40 places that come off");
+	const std::vector<std::string> Start = R.GoneAtStart();
+	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3, "snorkel (add-on), hoops and load (left off)");
+	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
+	std::vector<std::string> WithSnorkel = {"hoops", "load"};
+	SIMTEST_NEAR(R.GoneMass(WithSnorkel), -9.0, 1e-9, "a snorkel put on makes her 9 kg heavier");
+
+	SIMTEST_SECTION("Ranger: a door");
+	Teardown T;
+	T.Start(R, 0.5);
+	SIMTEST_NEAR(T.BoltTime(), 1.75, 1e-9, "a bolt takes 1.75 s on a half-worn truck");
+	SIMTEST_CHECK(T.CanTakeOff("cabSideL") == ERefusal::InTheWay, "her cab side won't come off with the door hung on it");
+	SIMTEST_CHECK(T.CanTakeOff("doorL") == ERefusal::BoltsIn, "the door is bolted on");
+	SIMTEST_CHECK(T.TurnBolt("doorL", 0, true, ETool::Screwdriver) == ERefusal::WrongTool, "not with the screwdriver");
+	for (int I = 0; I < 3; ++I) SIMTEST_CHECK(T.TurnBolt("doorL", I, true, ETool::Spanner) == ERefusal::None, "a hinge bolt out");
+	SIMTEST_CHECK(T.AnyLoose(), "a part on her has bolts out");
+	SIMTEST_CHECK(T.CanTakeOff("doorL") == ERefusal::BoltsIn, "three of four out isn't enough");
+	SIMTEST_CHECK(T.TurnBolt("doorL", 3, true, ETool::Spanner) == ERefusal::None, "the last bolt out");
+	SIMTEST_CHECK(T.TakeOff("doorL") == ERefusal::None, "the door comes off");
+	SIMTEST_NEAR(T.MassOff(), 28.0, 1e-9, "she is 28 kg lighter");
+	std::vector<std::string> Way;
+	SIMTEST_CHECK(T.CanTakeOff("cabSideL", false, &Way) == ERefusal::InTheWay && Has(Way, "mirrorL") && Has(Way, "roof") && !Has(Way, "doorL"),
+		"her cab side still carries her mirror and roof");
+	SIMTEST_CHECK(T.Fit("ranger", "doorL") == ERefusal::None, "the door goes back on");
+	SIMTEST_CHECK(T.BoltsOut("doorL") == Teardown::AllOut(*R.Find("doorL")), "it goes on loose, every bolt out");
+	for (int I = 0; I < 4; ++I) T.TurnBolt("doorL", I, false, ETool::Spanner);
+	for (const char* W : {"wingL", "innerWingL"})
+	{
+		for (int I = 0; I < 3; ++I) T.TurnBolt(W, I, true, ETool::Spanner);
+		SIMTEST_CHECK(T.TakeOff(W) == ERefusal::None, "a wing off, then the inner wing it hangs on");
+	}
+	SIMTEST_CHECK(T.CanFit("ranger", "wingL") == ERefusal::MountsGone, "the wing can't go back with nothing to hang on");
+	SIMTEST_CHECK(T.Fit("scout", "innerWingL") == ERefusal::WrongKind, "a Scout's panel doesn't go on a Ranger");
+	SIMTEST_CHECK(T.Fit("ranger", "innerWingL") == ERefusal::None, "inner wing back");
+	for (int I = 0; I < 3; ++I) T.TurnBolt("innerWingL", I, false, ETool::Spanner);
+	SIMTEST_CHECK(T.Fit("ranger", "wingL") == ERefusal::None, "then the wing on it");
+	SIMTEST_CHECK(T.TurnBolt("innerWingL", 0, true, ETool::Spanner) == ERefusal::InTheWay, "the inner wing's bolts can't be got at under the wing");
+	for (int I = 0; I < 3; ++I) T.TurnBolt("wingL", I, false, ETool::Spanner);
+	SIMTEST_CHECK(!T.AnyLoose(), "all bolted up again");
+	SIMTEST_NEAR(T.MassOff(), 0.0, 1e-9, "her own mass again");
+
+	SIMTEST_SECTION("Ranger: engine and wheel");
+	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::InTheWay, "the bonnet top is over the engine");
+	for (int I = 0; I < 4; ++I) T.TurnBolt("bonnetTop", I, true, ETool::Spanner);
+	// (Her bonnet top hangs on her grille and scuttle: neither is in its way.)
+	SIMTEST_CHECK(T.TakeOff("bonnetTop") == ERefusal::None, "bonnet top off");
+	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BonnetShut, "the engine wants her bonnet open");
+	SIMTEST_CHECK(T.SetOpen("bonnetL", true), "the left side panel swung up");
+	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BoltsIn, "the engine mounts are still in");
+	for (int I = 0; I < 4; ++I) T.TurnBolt("engine", I, true, ETool::Spanner);
+	SIMTEST_CHECK(T.CanTakeOff("engine", false) == ERefusal::TooHeavy, "560 kg: not by hand");
+	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::None, "on the crane's hook it comes out");
+	for (int I = 0; I < 4; ++I) T.TurnBolt("wheel0", I, true, ETool::Spanner);
+	SIMTEST_CHECK(T.CanTakeOff("wheel0") == ERefusal::NotJacked, "a wheel on the ground stays on");
+	T.Jacked.insert(0);
+	T.WheelLoad = {5000, 5000, 5000, 5000};
+	SIMTEST_CHECK(T.CanTakeOff("wheel0") == ERefusal::NotJacked, "jacked but still carrying her");
+	T.WheelLoad[0] = 50;
+	SIMTEST_CHECK(T.TakeOff("wheel0") == ERefusal::None, "jacked clear, it comes off");
+
+	SIMTEST_SECTION("Every kind strips to her frame and goes back together");
+	for (const char* K : Kinds)
+	{
+		Register Rk;
+		Rk.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json");
+		Teardown Tk;
+		Tk.Start(Rk);
+		const std::vector<std::string> Order = StripAll(Tk);
+		size_t Left = 0;
+		for (const Place& P : Rk.Places) Left += Tk.IsGone(P.Id) ? 0 : 1;
+		SIMTEST_CHECK(Left == 0, (std::string(K) + ": every part comes off").c_str());
+		// Back on in the reverse order, bolts in.
+		size_t Back = 0;
+		for (auto It = Order.rbegin(); It != Order.rend(); ++It)
+			if (Tk.Fit(K, *It) == ERefusal::None)
+			{
+				++Back;
+				const Place* P = Rk.Find(*It);
+				for (size_t I = 0; I < P->Bolts.size(); ++I) Tk.TurnBolt(*It, int(I), false, ToolFor(*P));
+			}
+		SIMTEST_CHECK(Back == Order.size(), (std::string(K) + ": and all of it goes back on").c_str());
+		SIMTEST_CHECK(!Tk.AnyLoose(), "every bolt back in");
+	}
+}
+
+void FinishTests()
+{
+	SIMTEST_SECTION("Finish: blast, prime, paint, lacquer");
+	PartFinish F;
+	F.Rust = 0.6;
+	F.Grime = 0.4;
+	Job Prime{EAct::Prime, 0, "", 0, 0, false};
+	SIMTEST_CHECK(!Check(F, Prime).empty(), "too rusty to prime");
+	Job Paint{EAct::Paint, 0, "gloss"};
+	SIMTEST_CHECK(Check(F, Paint).find("Blast") != std::string::npos, "too rusty to paint: blast it first");
+	Job Blast{EAct::Blast, 0, "", 0.95, 0.0, true};
+	SIMTEST_CHECK(Check(F, Blast).empty(), "it can be blasted");
+	const std::string Said = Apply(F, Blast, "door");
+	SIMTEST_CHECK(Said.find("Blasted the door") == 0, "says what it did");
+	SIMTEST_NEAR(F.Rust, 0.0, 1e-9, "a good blast takes all the rust");
+	SIMTEST_CHECK(F.bBlasted && F.Grime == 0, "bare and clean");
+	Look L = LookOf(F, Factory());
+	SIMTEST_NEAR(L.Bare, 1.0, 1e-9, "drawn as bare steel");
+	SIMTEST_NEAR(L.Metallic, 1.0, 1e-9, "metal");
+	PartFinish Flash = F;
+	Weather(Flash, 3600, FinishTuning());
+	SIMTEST_CHECK(Flash.Rust > 0.0 && Flash.Rust < 0.05, "left bare an hour it starts to flash-rust");
+	Weather(F, 60, FinishTuning());
+	SIMTEST_NEAR(F.Rust, 0.0, 1e-12, "but not in a minute");
+	SIMTEST_CHECK(Check(F, Prime).empty(), "now it primes");
+	Apply(F, Job{EAct::Prime, 0, "", 0.8}, "door");
+	SIMTEST_NEAR(F.Primer, 0.8 + 0.1 * 1.0, 1e-9, "primer over a good blast keys better");
+	SIMTEST_CHECK(F.bPrimerTop && !F.bBlasted, "in primer");
+	SIMTEST_CHECK(!Check(F, Prime).empty(), "already in primer");
+	SIMTEST_CHECK(!Check(F, Job{EAct::Coat, 0, "clear"}).empty(), "no lacquer straight on primer");
+	Apply(F, Job{EAct::Paint, 0, "gloss", 0.85}, "door");
+	SIMTEST_NEAR(F.PaintQ, 0.85 + 0.08 * 0.9, 1e-9, "the colour over primer comes out better");
+	SIMTEST_CHECK(F.Colour == 0 && F.Finish == "gloss" && !F.bPrimerTop, "gloss red");
+	SIMTEST_CHECK(!Check(F, Job{EAct::Paint, 0, "gloss"}).empty(), "already gloss red");
+	L = LookOf(F, Factory());
+	SIMTEST_NEAR(L.Colour.R, 0.78, 1e-9, "drawn red");
+	SIMTEST_NEAR(L.Roughness, 0.12, 1e-9, "glossy");
+	const double Before = F.PaintQ;
+	Apply(F, Job{EAct::Coat, 0, "clear", 1.0}, "door");
+	SIMTEST_NEAR(F.PaintQ, std::min(1.0, Before + 0.06), 1e-9, "lacquer lifts it");
+	Apply(F, Job{EAct::Coat, 0, "clear", 1.0}, "door");
+	SIMTEST_NEAR(F.PaintQ, std::min(1.0, Before + 0.06), 1e-9, "but only once");
+	Apply(F, Job{EAct::Paint, 2, "matte", 0.9}, "door");
+	L = LookOf(F, Factory());
+	SIMTEST_NEAR(L.Roughness, 0.9, 1e-9, "matte orange soaks up the light");
+	SIMTEST_CHECK(F.Coat.empty(), "fresh colour covers the lacquer");
+	Apply(F, Job{EAct::Blast, 0, "", 0.5}, "door");
+	SIMTEST_CHECK(F.bBlasted && F.Finish.empty() && F.PaintQ < 0, "blasting takes the paint back off");
+	PartFinish Old;
+	Old.Rust = 0.5;
+	Apply(Old, Job{EAct::Blast, 0, "", 0.45}, "wing");
+	SIMTEST_NEAR(Old.Rust, 0.25, 1e-9, "a poor blast leaves rust in the pits");
+	SIMTEST_CHECK(!Check(Old, Paint).empty(), "too much to paint over: blast it again");
+	Factory Army;
+	Army.Colour = {0.1, 0.117, 0.063};
+	L = LookOf(PartFinish(), Army);
+	SIMTEST_NEAR(L.Colour.G, 0.117, 1e-9, "as she came she wears her own paint");
+	SIMTEST_CHECK(JobWord(0.97) == "a perfect coat" && JobWord(0.6, 0.2) == "patchy, with runs", "Torque Shed's words");
+}
+
+// A flat steel plate in the part frame: 60 x 60 cm in x, z at y = 0, both faces.
+void Plate(std::vector<V3>& P, std::vector<V3>& N)
+{
+	const std::vector<V3> Pos = {V3(-30, 0, -30), V3(30, 0, -30), V3(30, 0, 30), V3(-30, 0, 30)};
+	const std::vector<uint32_t> Idx = {0, 1, 2, 0, 2, 3};
+	SampleTriangles(Pos, Idx, Spray::Cell, P, &N);
+}
+
+// Passes back and forth across the plate from Dist above it, at Speed cm/s, Rows apart, for Passes.
+Stats Sweep(Coverage& C, double Dist, double Speed, double Rows, int Passes)
+{
+	const double Dt = 1.0 / 60.0;
+	for (int Pass = 0; Pass < Passes; ++Pass)
+		for (double Z = -30; Z <= 30; Z += Rows)
+		{
+			const double Dir = (int(std::lround((Z + 30) / Rows)) + Pass) % 2 ? -1 : 1;
+			for (double X = -40; X <= 40; X += Speed * Dt)
+			{
+				const V3 At(X * Dir, 0, Z);
+				const V3 Eye(At.x, Dist, At.z);
+				C.Step(Dt, Eye, At - Eye, std::fabs(X) <= 31, At, true);
+			}
+		}
+	return C.Measure();
+}
+
+void CoverageTests()
+{
+	SIMTEST_SECTION("Coverage: spraying a plate");
+	std::vector<V3> P, N;
+	Plate(P, N);
+	SIMTEST_CHECK(P.size() > 300 && P.size() < 500, "about one point per 9 cm2");
+	Coverage C;
+	C.T = Tool::Gun();
+	SIMTEST_CHECK(C.Setup(P, N), "set up");
+	SIMTEST_CHECK(C.Measure().Seen == int(P.size()) * 2, "both faces of a sheet open both sides");
+	SIMTEST_CHECK(C.FanAt(80).Zone == EZone::Good && C.FanAt(30).Zone == EZone::Close && C.FanAt(160).Zone == EZone::Far && C.FanAt(300).Zone == EZone::Out,
+		"the gun's zones: close under 50, good to 130, then dry, then out of reach");
+	V3 At, Nn;
+	double Tt;
+	SIMTEST_CHECK(C.SurfaceHit(V3(0, 80, 0), V3(0, -1, 0), C.HitWidth(), At, Nn, Tt) && std::fabs(Tt - 80) < 1 && Nn.y > 0.9, "aimed down, it meets the top face");
+	Stats S = Sweep(C, 80, 90, 10, 1);
+	// (Only the top face can be reached from above: half the points.)
+	SIMTEST_NEAR(S.Covered, 0.5, 0.06, "steady half-overlapping passes at 80 cm cover the side facing you");
+	SIMTEST_CHECK(S.Runs < 0.02f && S.Dry < 0.02f, "no runs, no dry spray");
+	Coverage Close;
+	Close.T = Tool::Gun();
+	Close.Setup(P, N);
+	S = Sweep(Close, 25, 25, 6, 2);
+	SIMTEST_CHECK(S.Runs > 0.2f, "close and slow, it runs");
+	Coverage Far;
+	Far.T = Tool::Gun();
+	Far.Setup(P, N);
+	S = Sweep(Far, 175, 60, 8, 2);
+	SIMTEST_CHECK(S.Dry > 0.2f, "too far off, it lands dry");
+	SIMTEST_CHECK(Coverage::Quality(Far.Measure()) < Coverage::Quality(C.Measure()) || C.Measure().Covered < 0.6f, "dry spray scores worse");
+	SIMTEST_CHECK(C.BytesA.size() == size_t(C.AtlasW) * C.AtlasH * 4 && C.DirtyHi >= C.DirtyLo, "the mask atlas is written for the GPU");
+
+	SIMTEST_SECTION("Coverage: blasting a plate");
+	Coverage B;
+	B.T = Tool::Blaster();
+	B.Setup(P, N);
+	SIMTEST_CHECK(B.FanAt(35).Zone == EZone::Good && B.FanAt(12).Zone == EZone::Close && B.FanAt(75).Zone != EZone::Good, "the blaster works 20 to 60 cm off");
+	S = Sweep(B, 35, 30, 6, 1);
+	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "slow steady passes close in strip the side facing you");
+	SIMTEST_CHECK(S.Runs < 0.05f, "without pitting");
+	Coverage Pit;
+	Pit.T = Tool::Blaster();
+	Pit.Setup(P, N);
+	S = Sweep(Pit, 12, 8, 4, 2);
+	SIMTEST_CHECK(S.Runs > 0.2f, "held close and slow, it pits the metal");
+}
+
+void MeshTests()
+{
+	SIMTEST_SECTION("A real part: the Ranger's driver's door");
+	std::vector<GlbPrimitive> Prims;
+	std::string Err;
+	SIMTEST_CHECK(ReadGlb("Data/Vehicles/ranger/parts/doorL.glb", Prims, &Err), ("reads " + Err).c_str());
+	Register R;
+	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
+	const Place* Door = R.Find("doorL");
+	bool bPaint = false;
+	V3 Lo(1e9, 1e9, 1e9), Hi(-1e9, -1e9, -1e9);
+	std::vector<V3> Pts, Ns;
+	for (const GlbPrimitive& G : Prims)
+	{
+		for (const V3& Q : G.Pos)
+		{
+			Lo = V3(std::fmin(Lo.x, Q.x), std::fmin(Lo.y, Q.y), std::fmin(Lo.z, Q.z));
+			Hi = V3(std::fmax(Hi.x, Q.x), std::fmax(Hi.y, Q.y), std::fmax(Hi.z, Q.z));
+		}
+		if (G.Material.rfind("paint", 0) == 0)
+		{
+			bPaint = true;
+			std::vector<V3> Cm(G.Pos.size());
+			for (size_t I = 0; I < Cm.size(); ++I) Cm[I] = G.Pos[I] * 100.0;
+			SampleTriangles(Cm, G.Idx, Spray::Cell, Pts, &Ns);
+		}
+	}
+	SIMTEST_CHECK(bPaint, "it has painted surfaces named by tag");
+	SIMTEST_NEAR(Lo.y + Door->Pivot.y, 1.13, 0.02, "its mesh sits on its pivot (bottom)");
+	SIMTEST_NEAR(Hi.y + Door->Pivot.y, 2.56, 0.02, "its mesh sits on its pivot (top)");
+	Coverage C;
+	C.T = Tool::Gun();
+	SIMTEST_CHECK(C.Setup(Pts, Ns), "its paint takes a spray job");
+	SIMTEST_CHECK(C.Measure().Seen > 200, "with a few hundred points a spray can get to");
+	SIMTEST_CHECK(C.Dims[0] <= Spray::MaxDim && C.Dims[1] <= Spray::MaxDim && C.Dims[2] <= Spray::MaxDim, "and a mask that fits");
+}
+} // namespace
+
+int main()
+{
+	RegisterTests();
+	FinishTests();
+	CoverageTests();
+	MeshTests();
+	return SimTest::Finish("workshop_test");
+}
