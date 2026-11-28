@@ -1,0 +1,82 @@
+// The recovery kit's numbers, plain C++ (no Unreal types): each kind's winch and tow points (from her
+// own Data/Sim/Vehicles/<kind>.json, Dead Iron CONFIG.truck.winch and towPoints), and the kit's
+// (Data/Sim/Recovery/kit.json, Dead Iron CONFIG.kit: planks, the strap and block, the kinetic rope,
+// the shovel, what each kind carries, how high a post's or a tree's hook sits). Names are Dead Iron's:
+// look a number up in its config.ts for what it means.
+#pragma once
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "Vehicle/VecMath.h"
+
+namespace DeadIronSim
+{
+struct Json;
+
+// Her winch (Dead Iron CONFIG.truck.winch), in her design frame (x right, y up from the ground, -z forward).
+struct WinchSpec
+{
+	bool Has = false;      // a kind with no winch (the tank) has no hook
+	V3 Fairlead;           // where the cable leaves her bumper
+	V3 HookRest;           // where the hook hangs at home
+	double MaxCable = 45, MinCable = 0.8; // m
+	double Speed = 0.22;   // m/s of line at SpeedRpm
+	double SpeedRpm = 1000;
+	double Pull = 80000;   // N: the safety clutch slips over this
+	double Stiffness = 500000, Damping = 60000; // the cable as a spring that only pulls (N/m, N s/m)
+	double HookReach = 0.9; // m: how near a hand puts it on
+	double Efficiency = 0.6; // the drum's gearing: what reaches the line of what it takes off the crank
+};
+
+struct TowPointSpec
+{
+	std::string Name; // Dead Iron's: front, frontLeft, rear, left, right, roofLeft, roofRight
+	V3 At;            // design frame
+};
+
+// What a kind brings to recovery: her winch and her tow points.
+struct RecoverySpec
+{
+	std::string Kind;
+	WinchSpec Winch;
+	std::vector<TowPointSpec> TowPoints;
+	int Point(const std::string& Name) const; // index, or -1
+	// From a kind's vehicle JSON (the same file the truck sim loads).
+	bool FromJson(const Json& J, std::string* Error = nullptr);
+	static bool LoadFile(const std::string& Path, RecoverySpec& Out, std::string* Error = nullptr);
+};
+
+struct KitTuning
+{
+	struct Plank
+	{
+		double Mass = 22, Length = 2.4, Width = 0.32, Thick = 0.06, Mu = 0.62, Soft = 0.02;
+		double Spread = 0.2, Creep = 0.012, MaxSink = 0.3, GroundLoad = 70000, BridgeLoad = 26000, Gap = 0.05;
+		double CrackRate = 2.5, FatigueFrom = 0.7, Fatigue = 0.03;
+	} Plank;
+	struct Strap
+	{
+		double Mass = 12, Rating = 170000, Worn = 0.5, FatigueFrom = 0.8, Fray = 0.05, ReeveReach = 1.2, RigReach = 1.0;
+	} Strap;
+	struct Rope
+	{
+		double Mass = 9, Length = 9, Stiffness = 28000, Damping = 5000, Strength = 75000, Worn = 0.5, FrayFrom = 0.6, Fray = 0.25, HookReach = 0.6;
+	} Rope;
+	struct Shovel
+	{
+		double Mass = 3, Depth = 0.08, Radius = 0.38, Stroke = 0.6, DigReach = 2.9, ThrowReach = 4.5;
+	} Shovel;
+	// How many of each piece a kind carries (Dead Iron CONFIG.kit.loadout.<kind>.kit, else perTruck).
+	std::map<std::string, int> PerTruck;
+	std::map<std::string, std::map<std::string, int>> Loadout;
+	const std::map<std::string, int>& KitOf(const std::string& Kind) const;
+	// How high a hook sits on a post or a tree above the ground at its foot (Dead Iron ANCHOR_HEIGHT).
+	double PostHeight = 0.75, TreeHeight = 0.6;
+	double StaticSink = 0.15; // the mud's settling (CONFIG.truck.mud.staticSink): a plank settles as a spread tyre would
+
+	bool FromJson(const Json& J, std::string* Error = nullptr);
+	static bool LoadFile(const std::string& Path, KitTuning& Out, std::string* Error = nullptr);
+};
+} // namespace DeadIronSim

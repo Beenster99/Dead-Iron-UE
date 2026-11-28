@@ -52,8 +52,9 @@ sinkage and digging in; the dig map's ruts through `IDig`; her body, axle ends a
 ground; posts and trees; air drag; central tyre inflation.
 
 Not yet: tracks (the Thane), the soft shell (`softBody.ts`: her rigid body points are used, as Dead Iron
-does while it sleeps), water and wading, the winch, trailers' drawbars, transporter decks, planks and
-ramps, bridges, jacks, a petrol engine's ignition. Where `stepTruck` does one of these, `Truck.cpp`
+does while it sleeps), water and wading, trailers' drawbars, transporter decks, drive-up
+ramps, bridges, a petrol engine's ignition. The winch and planks are stepped through `Step`'s `IWinch` and
+`IBoards` (Sim/Recovery, Docs/Recovery.md). Where `stepTruck` does one of these, `Truck.cpp`
 says "(Not ported: ...)" at that place.
 
 ## The tests: traces from Dead Iron
