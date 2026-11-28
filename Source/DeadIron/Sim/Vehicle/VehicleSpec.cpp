@@ -1,0 +1,311 @@
+#include "VehicleSpec.h"
+
+#include <algorithm>
+
+#include "SimJson.h"
+
+namespace DeadIronSim
+{
+// (Named, not anonymous: Unreal builds several .cpp files as one, and anonymous namespaces would meet.)
+namespace SpecDetail
+{
+V3 Vec(const Json* J)
+{
+	return J && J->IsArray() ? V3(J->At(0), J->At(1), J->At(2)) : V3();
+}
+const Json& Obj(const Json& J, const char* Key)
+{
+	static const Json Empty;
+	const Json* C = J.Get(Key);
+	return C ? *C : Empty;
+}
+
+// The full-fuel curve between its points (sim/systems.ts curveAt: no fall-off past the end).
+double CurveAt(const std::vector<std::array<double, 2>>& C, double Rpm)
+{
+	if (Rpm <= C[0][0]) return C[0][1];
+	for (size_t i = 1; i < C.size(); i++)
+		if (Rpm <= C[i][0]) return C[i - 1][1] + ((C[i][1] - C[i - 1][1]) * (Rpm - C[i - 1][0])) / (C[i][0] - C[i - 1][0]);
+	return C.back()[1];
+}
+} // namespace SpecDetail
+using namespace SpecDetail;
+
+bool VehicleSpec::HasSlot(const std::string& S) const
+{
+	return std::find(Slots.begin(), Slots.end(), S) != Slots.end();
+}
+
+bool VehicleSpec::FromJson(const Json& J, std::string* Error)
+{
+	auto Fail = [&](const char* What) {
+		if (Error) *Error = What;
+		return false;
+	};
+	if (!J.IsObject()) return Fail("not an object");
+	Id = J.Str("id");
+	Name = J.Str("name");
+	Mass = J.Num("mass");
+	Com = Vec(J.Get("com"));
+	const Json& In = Obj(J, "inertia");
+	InertiaPitch = In.Num("pitch");
+	InertiaYaw = In.Num("yaw");
+	InertiaRoll = In.Num("roll");
+	const Json& Ax = Obj(J, "axles");
+	Front = {Obj(Ax, "front").Num("z"), Obj(Ax, "front").Num("halfTrack")};
+	Rear = {Obj(Ax, "rear").Num("z"), Obj(Ax, "rear").Num("halfTrack")};
+	const Json* R2 = Ax.Get("rear2");
+	HasRear2 = R2 && R2->IsObject();
+	if (HasRear2) Rear2 = {R2->Num("z"), R2->Num("halfTrack")};
+	Tracked = J.Get("track") && J.Get("track")->IsObject();
+	Trailer = J.Get("trailer") && J.Get("trailer")->IsObject();
+
+	const Json& Wh = Obj(J, "wheel");
+	Wheel.Radius = Wh.Num("radius");
+	Wheel.Width = Wh.Num("width");
+	Wheel.Inertia = Wh.Num("inertia");
+
+	const Json& Su = Obj(J, "suspension");
+	Suspension.Sideways = Su.Num("sideways");
+	Suspension.MaxLength = Su.Num("maxLength");
+	Suspension.MinLength = Su.Num("minLength");
+	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping")};
+	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping")};
+	Suspension.BumpStiffness = Su.Num("bumpStiffness");
+	Suspension.BumpDamping = Su.Num("bumpDamping");
+
+	Steering.MaxDeg = Obj(J, "steering").Num("maxDeg");
+	Steering.Rate = Obj(J, "steering").Num("rate");
+
+	const Json& E = Obj(J, "engine");
+	Engine.TorqueCurve.clear();
+	if (const Json* C = E.Get("torqueCurve"))
+		for (const Json& P : C->A) Engine.TorqueCurve.push_back({P.At(0), P.At(1)});
+	if (Engine.TorqueCurve.empty()) return Fail("engine.torqueCurve missing");
+	Engine.IdleRpm = E.Num("idleRpm");
+	Engine.MaxRpm = E.Num("maxRpm");
+	Engine.DroopRpm = E.Num("droopRpm");
+	Engine.StallRpm = E.Num("stallRpm");
+	Engine.Inertia = E.Num("inertia");
+	Engine.Friction = E.Num("friction");
+	Engine.FrictionPerRpm = E.Num("frictionPerRpm");
+	Engine.StoppedDrag = E.Num("stoppedDrag");
+	Engine.SeizedDrag = E.Num("seizedDrag");
+	Engine.Cylinders = int(E.Num("cylinders", 6));
+	Engine.Petrol = E.Str("fuel") == "petrol";
+	const Json& Tu = Obj(E, "turbo");
+	Engine.Turbo = {Tu.Num("gain"), Tu.Num("spoolRpm"), Tu.Num("fullRpm", 1), Tu.Num("rise", 1), Tu.Num("fall", 1)};
+	const Json& St = Obj(E, "starter");
+	Engine.Starter = {St.Num("torque"), St.Num("freeRpm"), St.Num("fireRpm"), St.Num("fireTime")};
+	const Json& Fs = Obj(E, "firstStart");
+	Engine.FirstStart = {Fs.Num("warmTime", 1), Fs.Num("missCold"), Fs.Num("coolTime", 1)};
+	const Json& Wo = Obj(E, "worn");
+	Engine.Worn = {Wo.Num("dragLess"), Wo.Num("fireRise"), Wo.Num("power"), Wo.Num("missCold"), Wo.Num("oilUse")};
+	Engine.OldSmoke.Lag = Obj(E, "oldSmoke").Num("lag", 0.5);
+	const Json& Et = Obj(E, "ether");
+	Engine.Ether = {Et.Num("fireRpm"), Et.Num("fireLess"), Et.Num("torque"), Et.Num("use"), Et.Num("evaporate"), Et.Num("knockAbove"), Et.Num("wear")};
+	const Json& Dr = Obj(E, "drown");
+	Engine.Drown = {Dr.Num("ingest"), Dr.Num("lockAt", 1), Dr.Num("bendRpm"), Dr.Num("bend"), Dr.Num("expel")};
+
+	const Json& El = Obj(J, "electrics");
+	Electrics.RestVolts0 = Obj(El, "restVolts").At(0);
+	Electrics.RestVolts1 = Obj(El, "restVolts").At(1);
+	Electrics.Internal = El.Num("internal");
+	Electrics.InternalPower = El.Num("internalPower", 1);
+	Electrics.DropOutVolts = El.Num("dropOutVolts");
+	Electrics.ClickPeriod = El.Num("clickPeriod");
+	Electrics.CrankDrain = El.Num("crankDrain");
+	Electrics.ChargeRate = El.Num("chargeRate");
+	Electrics.ChargeRpm = El.Num("chargeRpm");
+	Electrics.ChargeVolts = El.Num("chargeVolts");
+
+	const Json& Fu = Obj(J, "fuelSystem");
+	FuelSystem.Start = Fu.Num("start");
+	FuelSystem.Line = Fu.Num("line", 1);
+	FuelSystem.FireAt = Fu.Num("fireAt");
+	FuelSystem.SolidAt = Fu.Num("solidAt", 1);
+	FuelSystem.SelfPurge = Fu.Num("selfPurge");
+	FuelSystem.DryDraw = Fu.Num("dryDraw");
+	FuelSystem.Bsfc = Fu.Num("bsfc");
+	FuelSystem.IdleBurn = Fu.Num("idleBurn");
+	const Json& Fa = Obj(Fu, "air");
+	FuelSystem.Air = {Fa.Num("missBase"), Fa.Num("missLoad"), Fa.Num("spell", 1)};
+	const Json& Fw = Obj(Fu, "water");
+	FuelSystem.Water = {Fw.Num("reach"), Fw.Num("drowned", 1), Fw.Num("missBase"), Fw.Num("missLoad"), Fw.Num("drain"), Fw.Num("drainFuel"), Fw.Num("drainAir")};
+
+	const Json& K = Obj(J, "cooling");
+	Cooling.Ambient = K.Num("ambient");
+	Cooling.Capacity = K.Num("capacity", 1);
+	Cooling.SpeedUp = K.Num("speedUp", 1);
+	Cooling.ShaftToCoolant = K.Num("shaftToCoolant");
+	Cooling.FrictionToCoolant = K.Num("frictionToCoolant");
+	Cooling.IdleHeat = K.Num("idleHeat");
+	Cooling.DesignAmbient = Obj(K, "design").Num("ambient");
+	Cooling.DesignTemp = Obj(K, "design").Num("temp", 1);
+	Cooling.DesignRefKw = Obj(K, "design").Num("refKw", 1);
+	Cooling.AirRamFull = Obj(K, "air").Num("ramFull", 1);
+	Cooling.AirPower = Obj(K, "air").Num("power", 1);
+	Cooling.LabourPower = Obj(K, "labour").Num("power");
+	Cooling.LabourMost = Obj(K, "labour").Num("most", 1);
+	Cooling.Worn = K.Num("worn");
+	Cooling.WornShare = K.Num("wornShare");
+	Cooling.OilShare = K.Num("oilShare");
+	Cooling.OldOilFriction = K.Num("oldOilFriction");
+	Cooling.Clogged = K.Num("clogged");
+	Cooling.StoppedUa = K.Num("stoppedUa");
+	Cooling.Thermostat0 = Obj(K, "thermostat").At(0);
+	Cooling.Thermostat1 = Obj(K, "thermostat").At(1);
+	Cooling.LevelPower = K.Num("levelPower", 1);
+	Cooling.BoilAt = K.Num("boilAt");
+	Cooling.BoilOff = K.Num("boilOff");
+	Cooling.Derate0 = Obj(K, "derate").At(0);
+	Cooling.Derate1 = Obj(K, "derate").At(1, 1);
+	Cooling.DerateTo = K.Num("derateTo", 1);
+	Cooling.SeizeAt = K.Num("seizeAt");
+	Cooling.RestartBelow = K.Num("restartBelow");
+	Cooling.LeakCold = Obj(K, "leak").Num("cold");
+	Cooling.LeakHot = Obj(K, "leak").Num("hot");
+
+	const Json& O = Obj(J, "oil");
+	Oil.ReliefBar = O.Num("reliefBar");
+	Oil.BarAtIdle = O.Num("barAtIdle");
+	Oil.BuildTime = O.Num("buildTime", 1);
+	Oil.HotThin = O.Num("hotThin");
+	Oil.LowLevel = O.Num("lowLevel", 1);
+	Oil.StarveBelow = O.Num("starveBelow");
+	Oil.StarveHeat = O.Num("starveHeat");
+	Oil.ScuffRate = O.Num("scuffRate");
+	Oil.ScuffFriction = O.Num("scuffFriction");
+	Oil.LeakStanding = Obj(O, "leak").Num("standing");
+	Oil.LeakRunning = Obj(O, "leak").Num("running");
+
+	const Json& Cl = Obj(J, "clutch");
+	Clutch = {Cl.Num("capacity"), Cl.Num("takeUpTime", 1), Cl.Num("biteRpm"), Cl.Num("biteBand", 1), Cl.Num("releaseAboveIdle"), Cl.Num("throttleOn"), Cl.Num("brakeOut")};
+
+	const Json& Gb = Obj(J, "gearbox");
+	Gearbox.Gears.clear();
+	if (const Json* G = Gb.Get("gears"))
+		for (const Json& X : G->A) Gearbox.Gears.push_back(X.N);
+	Gearbox.LowRange = Gb.Num("lowRange", 1);
+	Gearbox.Axle = Gb.Num("axle", 1);
+	DiffLockFront = Obj(J, "diffLock").Bool("front");
+
+	const Json& Br = Obj(J, "brakes");
+	Brakes = {Br.Num("front"), Br.Num("rear"), Br.Num("hand"), Br.Num("seized"), Br.Num("freeAfter", 1), Obj(Br, "bite").At(0), Obj(Br, "bite").At(1, 1)};
+
+	const Json& Ty = Obj(J, "tyre");
+	Tyre = {Ty.Num("mu"), Ty.Num("slipPeak"), Ty.Num("anglePeak"), Ty.Num("lowSpeed", 1), Ty.Num("minSide"), Ty.Num("bristleStiffness"), Ty.Num("bristleRelax", 1), Ty.Num("rolling"),
+			Ty.Num("flatDrop"), Ty.Num("flatGripLoss"), Ty.Num("flatDrag"), Ty.Num("footprint"), Ty.Num("rim")};
+
+	const Json& Ru = Obj(J, "running");
+	Running = {Ru.Num("perishedLeak"), Ru.Num("drum", 1), Ru.Num("drumGrip")};
+
+	const Json& Bo = Obj(J, "body");
+	Body.Points.clear();
+	if (const Json* P = Bo.Get("points"))
+		for (const Json& X : P->A) Body.Points.push_back(V3(X.At(0), X.At(1), X.At(2)));
+	const Json& Rub = Obj(Bo, "rub");
+	Body.RubEnds0 = Obj(Rub, "ends").At(0);
+	Body.RubEnds1 = Obj(Rub, "ends").At(1);
+	Body.RubHalf = Rub.Num("half");
+	Body.RubSides = Rub.Num("sides");
+	Body.RubLength = Rub.Num("length");
+	Body.RubMid = Rub.Num("mid");
+	Body.RubY = Rub.Num("y");
+	Body.Stiffness = Bo.Num("stiffness");
+	Body.Damping = Bo.Num("damping");
+	Body.Mu = Bo.Num("mu");
+	Body.Grip = Bo.Num("grip");
+	const Json* Ae = Bo.Get("axleEnd");
+	Body.HasAxleEnd = Ae && Ae->IsObject();
+	if (Body.HasAxleEnd)
+	{
+		Body.AxleEndInboard = Ae->Num("inboard");
+		Body.AxleEndTube = Ae->Num("tube");
+	}
+	Drag = J.Num("drag");
+
+	const Json* Ct = J.Get("ctis");
+	Ctis.On = Ct && Ct->IsObject();
+	if (Ctis.On) Ctis = {true, Ct->Num("floor"), Ct->Num("deflate"), Ct->Num("inflate"), Ct->Num("ratedRpm", 1)};
+
+	Slots.clear();
+	if (const Json* Sl = J.Get("slots"))
+		for (const auto& KV : Sl->O)
+			if (!KV.second.IsNull()) Slots.push_back(KV.first);
+
+	// Her cooling, sized for her own engine (sim/systems.ts coolingOf).
+	{
+		double RatedPower = 0, RatedRpm = Engine.MaxRpm;
+		for (double Rpm = Engine.IdleRpm; Rpm <= Engine.MaxRpm; Rpm += 10)
+		{
+			const double P = CurveAt(Engine.TorqueCurve, Rpm) * Rpm * (Pi / 30);
+			if (P > RatedPower)
+			{
+				RatedPower = P;
+				RatedRpm = Rpm;
+			}
+		}
+		const double Scale = RatedPower / (Cooling.DesignRefKw * 1000);
+		const double IdleHeat = Cooling.IdleHeat * Scale;
+		const double Friction = (Engine.Friction + Engine.FrictionPerRpm * RatedRpm) * RatedRpm * (Pi / 30);
+		const double Heat = Cooling.ShaftToCoolant * RatedPower + Cooling.FrictionToCoolant * Friction + (IdleHeat * RatedRpm) / Engine.IdleRpm;
+		Cool = {RatedRpm, RatedPower, Scale, Heat / (Cooling.DesignTemp - Cooling.DesignAmbient), Cooling.StoppedUa * Scale, Cooling.Capacity * Scale, IdleHeat};
+	}
+	return true;
+}
+
+bool VehicleSpec::LoadFile(const std::string& Path, VehicleSpec& Out, std::string* Error)
+{
+	Json J;
+	if (!Json::ParseFile(Path, J, Error)) return false;
+	return Out.FromJson(J, Error);
+}
+
+bool SimWorld::FromJson(const Json& J, std::string* Error)
+{
+	if (!J.IsObject())
+	{
+		if (Error) *Error = "not an object";
+		return false;
+	}
+	const Json& M = Obj(J, "mud");
+	Mud.MuLoss = M.Num("muLoss");
+	Mud.SlipPeakSoft = M.Num("slipPeakSoft");
+	Mud.AnglePeakSoft = M.Num("anglePeakSoft");
+	Mud.StaticSink = M.Num("staticSink");
+	Mud.MaxSink = M.Num("maxSink", 1);
+	Mud.DigRate = M.Num("digRate");
+	Mud.DigFrom = M.Num("digFrom");
+	Mud.RecoverLength = M.Num("recoverLength", 1);
+	Mud.DragSoft = M.Num("dragSoft");
+	Mud.DragSink = M.Num("dragSink");
+	Mud.DragSpeed = M.Num("dragSpeed");
+	Mud.ChurnSoft = M.Num("churnSoft");
+	Mud.ChurnSink = M.Num("churnSink");
+	const Json& Tf = Obj(M, "turf");
+	const Json& So = Obj(Tf, "soil");
+	Mud.Turf = {Tf.Num("press"), Tf.Num("tear"), Tf.Num("rate"), Obj(So, "rate").At(0), Obj(So, "rate").At(1), So.Num("spinFrom"), So.Num("spinMost"), So.Num("wet", 1),
+				Obj(So, "mud").At(0), Obj(So, "mud").At(1, 1), Obj(So, "deep").At(0), Obj(So, "deep").At(1), So.Num("wall"), So.Num("wallMost")};
+	const Json& D = Obj(J, "dig");
+	Dig = {D.Num("ahead"), D.Num("tread"), D.Num("churnFrom"), D.Num("churnFull", 1), D.Num("compact"), D.Num("compactDepth", 1), D.Num("hold"), D.Num("holdMax"), D.Num("from"), D.Num("slump")};
+	const Json& B = Obj(J, "bearingRef");
+	BearingRefMass = B.Num("mass");
+	BearingRefWheelWidth = B.Num("wheelWidth", 1);
+	BearingRefWheelRadius = B.Num("wheelRadius", 1);
+	StarterWorn = J.Num("starterWorn");
+	OilSludge = Obj(J, "oilAge").Num("sludge");
+	OilClog = Obj(J, "oilAge").Num("clog");
+	OwnWear = J.Num("ownWear");
+	TickRate = int(Obj(J, "tick").Num("rate", 60));
+	Substeps = int(Obj(J, "tick").Num("substeps", 4));
+	return true;
+}
+
+bool SimWorld::LoadFile(const std::string& Path, SimWorld& Out, std::string* Error)
+{
+	Json J;
+	if (!Json::ParseFile(Path, J, Error)) return false;
+	return Out.FromJson(J, Error);
+}
+} // namespace DeadIronSim

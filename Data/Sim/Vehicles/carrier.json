@@ -1,0 +1,634 @@
+{
+ "id": "carrier",
+ "name": "Lomond Carrier",
+ "mass": 9500,
+ "com": [
+  0,
+  1.15,
+  1.5
+ ],
+ "inertia": {
+  "pitch": 82000,
+  "yaw": 84000,
+  "roll": 9000
+ },
+ "axles": {
+  "front": {
+   "z": -1.95,
+   "halfTrack": 0.95
+  },
+  "rear": {
+   "z": 4.5,
+   "halfTrack": 0.95
+  },
+  "rear2": {
+   "z": 5.8,
+   "halfTrack": 0.95
+  }
+ },
+ "track": null,
+ "trailer": null,
+ "wheel": {
+  "radius": 0.61,
+  "width": 0.36,
+  "inertia": 20
+ },
+ "suspension": {
+  "sideways": 0.25,
+  "maxLength": 0.45,
+  "minLength": 0.1,
+  "front": {
+   "stiffness": 205000,
+   "damping": 11500
+  },
+  "rear": {
+   "stiffness": 250000,
+   "damping": 12500
+  },
+  "bumpStiffness": 900000,
+  "bumpDamping": 20000
+ },
+ "steering": {
+  "maxDeg": 40,
+  "rate": 1.1,
+  "turns": 2.5
+ },
+ "engine": {
+  "torqueCurve": [
+   [
+    0,
+    0
+   ],
+   [
+    150,
+    170
+   ],
+   [
+    300,
+    330
+   ],
+   [
+    600,
+    500
+   ],
+   [
+    900,
+    640
+   ],
+   [
+    1300,
+    880
+   ],
+   [
+    1800,
+    840
+   ],
+   [
+    2300,
+    700
+   ],
+   [
+    2700,
+    520
+   ]
+  ],
+  "idleRpm": 560,
+  "maxRpm": 2400,
+  "droopRpm": 130,
+  "stallRpm": 90,
+  "inertia": 2.6,
+  "friction": 42,
+  "frictionPerRpm": 0.062,
+  "turbo": {
+   "gain": 0.55,
+   "spoolRpm": 800,
+   "fullRpm": 1300,
+   "rise": 0.7,
+   "fall": 1.5
+  },
+  "stoppedDrag": 70,
+  "starter": {
+   "torque": 330,
+   "freeRpm": 260,
+   "fireRpm": 120,
+   "fireTime": 0.7
+  },
+  "cylinders": 6,
+  "firstStart": {
+   "warmTime": 6,
+   "missCold": 0.42,
+   "coolTime": 600
+  },
+  "worn": {
+   "dragLess": 0.5,
+   "fireRise": 1.6,
+   "power": 0.4,
+   "missCold": 0.5,
+   "oilUse": 0.00006,
+   "smoke": 0.45,
+   "dealt": [
+    0.55,
+    0.8
+   ]
+  },
+  "oldSmoke": {
+   "clean": 0.15,
+   "haze": 0.14,
+   "puff": 0.85,
+   "step": 0.3,
+   "lag": 0.5,
+   "early": 0.2,
+   "sound": 0.3,
+   "coldSound": 0.3,
+   "petrol": 0.25,
+   "size": [
+    0.5,
+    1.7
+   ]
+  },
+  "seizedDrag": 60000,
+  "ether": {
+   "fireRpm": 50,
+   "fireLess": 0.6,
+   "torque": 0.35,
+   "use": 0.06,
+   "evaporate": 0.25,
+   "knockAbove": 2.5,
+   "wear": 0.002,
+   "can": 40
+  },
+  "drown": {
+   "ingest": 0.5,
+   "lockAt": 0.12,
+   "bendRpm": 1100,
+   "bend": 0.3,
+   "expel": 0.06
+  },
+  "compressionBar": {
+   "sound": 30,
+   "fullAt": 150
+  },
+  "fuel": "diesel",
+  "ignition": {
+   "spark": {
+    "lowVolts": 20,
+    "noVolts": 15,
+    "fires": 0.35
+   },
+   "choke": {
+    "coldBelow": 0.5,
+    "coldFire": 2.4,
+    "richSmoke": 0.5,
+    "richMiss": 0.25,
+    "coldEven": 0.3,
+    "coldThin": 1.5
+   },
+   "carb": {
+    "refill": 0.3,
+    "gumFill": 0.25,
+    "gumMiss": 0.55,
+    "gumClears": 1800
+   },
+   "points": {
+    "clean": 0.3
+   },
+   "dealt": {
+    "points": [
+     0.85,
+     1
+    ],
+    "cap": [
+     0.55,
+     0.85
+    ],
+    "fouled": [
+     1,
+     1
+    ],
+    "gummed": [
+     0.7,
+     1
+    ]
+   }
+  }
+ },
+ "electrics": {
+  "restVolts": [
+   21,
+   25.4
+  ],
+  "internal": 0.15,
+  "internalPower": 1.5,
+  "dropOutVolts": 9,
+  "clickPeriod": 0.42,
+  "crankDrain": 0.004,
+  "chargeRate": 0.004,
+  "chargeRpm": 650,
+  "chargeVolts": 27.6,
+  "flat": {
+   "health": 0.22,
+   "charge": [
+    0.06,
+    0.3
+   ]
+  }
+ },
+ "fuelSystem": {
+  "capacity": 120,
+  "start": 60,
+  "abandonedTank": 22,
+  "stuckSender": 0.3,
+  "line": 0.4,
+  "stroke": 0.03,
+  "shutLimit": 0.4,
+  "fireAt": 0.5,
+  "solidAt": 0.95,
+  "selfPurge": 0.02,
+  "air": {
+   "missBase": 0.8,
+   "missLoad": 3.5,
+   "spell": 40
+  },
+  "dryDraw": 0.08,
+  "bsfc": 0.25,
+  "idleBurn": 1.2,
+  "stopWork": {
+   "oiled": 0.13,
+   "dry": 0.004
+  },
+  "water": {
+   "reach": 0.45,
+   "drowned": 0.85,
+   "missBase": 1.2,
+   "missLoad": 4,
+   "drain": 0.12,
+   "drainFuel": 0.03,
+   "drainAir": 0.012,
+   "dealt": [
+    0.72,
+    1
+   ]
+  }
+ },
+ "cooling": {
+  "ambient": 12,
+  "capacity": 380000,
+  "speedUp": 4,
+  "shaftToCoolant": 0.77,
+  "frictionToCoolant": 0.33,
+  "idleHeat": 2500,
+  "design": {
+   "ambient": 30,
+   "temp": 100,
+   "refKw": 110
+  },
+  "air": {
+   "ramFull": 14,
+   "power": 0.7
+  },
+  "labour": {
+   "power": 0.6,
+   "most": 2
+  },
+  "worn": 0.35,
+  "wornShare": 0.15,
+  "oilShare": 0.15,
+  "oldOilFriction": 0.25,
+  "clogged": 0.22,
+  "stoppedUa": 60,
+  "thermostat": [
+   78,
+   88
+  ],
+  "levelPower": 1.5,
+  "boilAt": 106,
+  "boilOff": 0.004,
+  "derate": [
+   108,
+   122
+  ],
+  "derateTo": 0.4,
+  "seizeAt": 122,
+  "restartBelow": 100,
+  "start": 0.45,
+  "leak": {
+   "cold": 0.0005,
+   "hot": 0.0025,
+   "dealt": [
+    0.5,
+    1
+   ]
+  }
+ },
+ "oil": {
+  "reliefBar": 4.5,
+  "barAtIdle": 2.2,
+  "buildTime": 1.8,
+  "hotThin": 0.3,
+  "lowLevel": 0.3,
+  "start": 0.55,
+  "starveBelow": 0.35,
+  "starveHeat": 70000,
+  "scuffRate": 0.011,
+  "scuffFriction": 1.5,
+  "leak": {
+   "standing": 0.0003,
+   "running": 0.004
+  }
+ },
+ "clutch": {
+  "capacity": 1450,
+  "takeUpTime": 0.8,
+  "biteRpm": 420,
+  "biteBand": 260,
+  "releaseAboveIdle": 130,
+  "throttleOn": 0.05,
+  "brakeOut": 0.25
+ },
+ "gearbox": {
+  "gears": [
+   -9.2,
+   0,
+   9.04,
+   5.82,
+   3.75,
+   2.41,
+   1.55,
+   1
+  ],
+  "lowRange": 2.95,
+  "axle": 6.9
+ },
+ "diffLock": {
+  "front": false
+ },
+ "brakes": {
+  "front": 9800,
+  "rear": 6000,
+  "hand": 8500,
+  "seized": 3400,
+  "freeAfter": 14,
+  "slack": [
+   0.85,
+   1
+  ],
+  "adjust": 0.25,
+  "bite": [
+   0.2,
+   0.7
+  ]
+ },
+ "tyre": {
+  "mu": 0.8,
+  "slipPeak": 0.12,
+  "anglePeak": 0.14,
+  "lowSpeed": 1,
+  "minSide": 0.3,
+  "bristleStiffness": 700000,
+  "bristleRelax": 0.06,
+  "rolling": 0.015,
+  "flatDrop": 0.15,
+  "flatGripLoss": 0.4,
+  "flatDrag": 6,
+  "footprint": 1.1,
+  "rim": 0.2
+ },
+ "running": {
+  "perishedLeak": 0.006,
+  "drum": 0.42,
+  "drumGrip": 0.5,
+  "jam": {
+   "oiled": 0.22,
+   "dry": 0.02
+  },
+  "jack": {
+   "lift": 0.08,
+   "lower": 0.12,
+   "most": 0.32,
+   "under": 0.2,
+   "stiffness": 120,
+   "damping": 12,
+   "foot": 0.06,
+   "perMetre": 0.6,
+   "pullOut": 0.3
+  },
+  "dealt": {
+   "perished": [
+    0.6,
+    1
+   ]
+  }
+ },
+ "body": {
+  "rub": {
+   "ends": [
+    -3.3,
+    7.3
+   ],
+   "half": 1.1,
+   "sides": 1.2,
+   "length": 5.3,
+   "mid": 2,
+   "y": 0.85
+  },
+  "posts": [
+   -2.3,
+   0.2,
+   2.6,
+   4.9,
+   6.6
+  ],
+  "postRadius": 1.25,
+  "footVR": [
+   0.25,
+   1.4,
+   2.55,
+   3.7,
+   4.85,
+   6
+  ],
+  "footEngine": {
+   "z": [
+    -2.55,
+    -2.05,
+    -1.6
+   ],
+   "r": 0.42
+  },
+  "footRadius": 1,
+  "points": [
+   [
+    -1.1,
+    0.75,
+    -3.3
+   ],
+   [
+    1.1,
+    0.75,
+    -3.3
+   ],
+   [
+    -1.2,
+    0.8,
+    7.3
+   ],
+   [
+    1.2,
+    0.8,
+    7.3
+   ],
+   [
+    -1.05,
+    2.65,
+    -1.3
+   ],
+   [
+    1.05,
+    2.65,
+    -1.3
+   ],
+   [
+    -1.05,
+    2.65,
+    0.1
+   ],
+   [
+    1.05,
+    2.65,
+    0.1
+   ],
+   [
+    -1.2,
+    1.4,
+    6
+   ],
+   [
+    1.2,
+    1.4,
+    6
+   ],
+   [
+    -1,
+    1.75,
+    -3
+   ],
+   [
+    1,
+    1.75,
+    -3
+   ],
+   [
+    0,
+    0.38,
+    -1.95
+   ],
+   [
+    0,
+    0.38,
+    4.5
+   ],
+   [
+    0,
+    0.38,
+    5.8
+   ]
+  ],
+  "stiffness": 500000,
+  "damping": 50000,
+  "mu": 0.5,
+  "grip": 150,
+  "axleEnd": {
+   "inboard": 0.35,
+   "tube": 0.08
+  }
+ },
+ "water": {
+  "float": 0.45,
+  "bottom": 0.45,
+  "top": 1.95,
+  "drag": 2600,
+  "bow": 0.04,
+  "bowDepth": 1
+ },
+ "drag": 3.2,
+ "slots": {
+  "engine": "engine diesel heavy",
+  "starter": "starter heavy",
+  "charging": "charging alternator",
+  "battery": "battery heavy",
+  "radiator": "radiator heavy",
+  "fuelPump": "fuelPump diesel",
+  "fuelFilter": "fuelFilter diesel",
+  "injection": "injection diesel heavy",
+  "gearbox": "gearbox heavy",
+  "axleFront": "axle heavy",
+  "axleRear": "axle heavy",
+  "axleRear2": "axle heavy",
+  "wheel": "wheel heavy"
+ },
+ "ctis": {
+  "inflate": 0.035,
+  "deflate": 0.05,
+  "floor": 0.3,
+  "ratedRpm": 1800
+ },
+ "deckGrip": 0.85,
+ "winch": {
+  "fairlead": [
+   0,
+   1.72,
+   0.85
+  ],
+  "hookRest": [
+   0,
+   1.25,
+   7.05
+  ],
+  "maxCable": 30,
+  "minCable": 0.8,
+  "speed": 0.2,
+  "speedRpm": 1000,
+  "pull": 100000,
+  "stiffness": 500000,
+  "damping": 60000,
+  "hookReach": 0.9,
+  "efficiency": 0.6
+ },
+ "towPoints": {
+  "front": [
+   0.84,
+   0.8,
+   -3.44
+  ],
+  "frontLeft": [
+   -0.84,
+   0.8,
+   -3.44
+  ],
+  "rear": [
+   0,
+   0.8,
+   7.32
+  ],
+  "left": [
+   -1.14,
+   1.15,
+   0.6
+  ],
+  "right": [
+   1.14,
+   1.15,
+   0.6
+  ],
+  "roofLeft": [
+   -1.08,
+   2.62,
+   -0.6
+  ],
+  "roofRight": [
+   1.08,
+   2.62,
+   -0.6
+  ]
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "_comment": "Numbers the truck sim reads that are not any one vehicle's: the mud (Dead Iron CONFIG.truck.mud), what the dig map does to a wheel (CONFIG.dig), the bearing reference (the Ranger's weight and tyre), the worn starter (CONFIG.catalogue.starter.worn), the old oil (CONFIG.oilChange.age), the wear of a truck that is no wreck (CONFIG.decay.own), and the tick (CONFIG.tick).",
+ "mud": {
+  "muLoss": 0.52,
+  "slipPeakSoft": 0.45,
+  "anglePeakSoft": 0.35,
+  "staticSink": 0.15,
+  "maxSink": 0.42,
+  "digRate": 0.03,
+  "digFrom": 0.15,
+  "recoverLength": 1.6,
+  "dragSoft": 0.1,
+  "dragSink": 0.45,
+  "dragSpeed": 0.15,
+  "churnSoft": 0.1,
+  "churnSink": 0.15,
+  "turf": {
+   "press": 0.012,
+   "tear": 0.07,
+   "rate": 0.012,
+   "soil": {
+    "rate": [
+     0.006,
+     0.022
+    ],
+    "spinFrom": 0.15,
+    "spinMost": 3,
+    "wet": 0.5,
+    "mud": [
+     0.5,
+     0.65
+    ],
+    "deep": [
+     0.88,
+     1
+    ],
+    "wall": 0.5,
+    "wallMost": 2.5
+   }
+  }
+ },
+ "dig": {
+  "ahead": 0.55,
+  "tread": 0.18,
+  "churnFrom": 0.6,
+  "churnFull": 0.85,
+  "compact": 0.3,
+  "compactDepth": 0.08,
+  "hold": 0.6,
+  "holdMax": 0.22,
+  "from": 0.008,
+  "slump": 0.6
+ },
+ "bearingRef": {
+  "mass": 7000,
+  "wheelWidth": 0.36,
+  "wheelRadius": 0.61
+ },
+ "starterWorn": 1,
+ "oilAge": {
+  "sludge": 0.3,
+  "clog": 0.25
+ },
+ "ownWear": 0.8,
+ "tick": {
+  "rate": 60,
+  "maxTicksPerFrame": 4,
+  "substeps": 4,
+  "sleepAfter": 4,
+  "frameSnap": 0.15
+ }
+}

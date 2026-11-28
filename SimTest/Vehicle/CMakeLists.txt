@@ -1,0 +1,10 @@
+# The truck sim (Source/DeadIron/Sim/Vehicle) against driving traces recorded from Dead Iron's own
+# TypeScript sim (data/traces, Tools/vehicle_sim). See Docs/VehicleSim.md.
+set(DI_VEHICLE
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/GridTerrain.cpp)
+di_sim_test(vehicle_test vehicle_test.cpp ${DI_VEHICLE})

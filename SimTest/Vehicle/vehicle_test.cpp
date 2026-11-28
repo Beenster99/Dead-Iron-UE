@@ -1,0 +1,325 @@
+// The truck sim (Source/DeadIron/Sim/Vehicle) against Dead Iron's own TypeScript sim.
+//
+// SimTest/Vehicle/data/traces/*.json were recorded from Dead Iron at commit 64766a9 by
+// Tools/vehicle_sim/record_traces.rec.ts, on Dead Iron's proving ground (data/proving.*). Each
+// holds the truck as she was made, every control change at the tick it was made, and her state
+// every few ticks. This test makes the same truck on the same ground, replays the controls through
+// the same fixed loop (60 Hz ticks of 4 small steps) and checks she does the same, within
+// tolerance; then that every kind's tuning loads, the ground reads as Dead Iron's, the sim is
+// deterministic, and what a step costs.
+//
+//   cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release
+//   ctest --test-dir build/simtest -C Release --output-on-failure -R vehicle
+//   (or build/simtest/Vehicle/vehicle_test [trace-name] -v   for one trace, with every sample's error)
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "simtest.h"
+#include "Vehicle/GridTerrain.h"
+#include "Vehicle/SimJson.h"
+#include "Vehicle/Truck.h"
+
+using namespace DeadIronSim;
+
+namespace
+{
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
+const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts"};
+
+// How close she must stay to Dead Iron's own truck (the worst over the whole trace).
+struct Tolerance
+{
+	// (Here, on GCC, she follows to about 1e-13 m over 45 s. The margin is for other compilers'
+	// sin and cos, which may differ in the last bit.)
+	double Pos = 1e-4;      // m
+	double Vel = 1e-4;      // m/s
+	double Rot = 1e-5;      // quaternion components
+	double Rpm = 0.05;      // rpm
+	double Omega = 1e-3;    // rad/s, a wheel's spin
+	double Length = 1e-5;   // m, a spring
+	double Load = 1;        // N, a wheel's load
+	double Sink = 1e-5;     // m
+	double Temp = 1e-4;     // degrees
+};
+
+void ApplyControl(TruckState& t, const std::string& C, const Json& V)
+{
+	const double X = V.T == Json::Type::Bool ? (V.B ? 1 : 0) : V.N;
+	const bool On = X != 0;
+	if (C == "steer") t.Steer = X;
+	else if (C == "throttle") t.Throttle = X;
+	else if (C == "brake") t.Brake = X;
+	else if (C == "handThrottle") t.HandThrottle = X;
+	else if (C == "handbrake") t.Handbrake = On;
+	else if (C == "gear") t.Gear = int(X);
+	else if (C == "range") t.Range = int(X);
+	else if (C == "fourWD") t.FourWD = On;
+	else if (C == "diffLock") t.DiffLock = On;
+	else if (C == "master") t.Master = On;
+	else if (C == "starter") t.Starter = On;
+	else if (C == "stop") t.Stop = On;
+	else std::printf("  (unknown control %s)\n", C.c_str());
+}
+
+// A trace's setup: what it changed on the new truck before driving her (systems, engine, faults on her parts).
+bool ApplySetup(TruckState& t, const Json* Setup)
+{
+	if (!Setup) return true;
+	bool Known = true;
+	if (const Json* Sy = Setup->Get("systems"))
+		for (const auto& KV : Sy->O)
+		{
+			const double V = KV.second.T == Json::Type::Bool ? (KV.second.B ? 1 : 0) : KV.second.N;
+			if (KV.first == "primed") t.Systems.Primed = V;
+			else if (KV.first == "charge") t.Systems.Charge = V;
+			else if (KV.first == "tank") t.Systems.Tank = V;
+			else if (KV.first == "temp") t.Systems.Temp = V;
+			else if (KV.first == "coolant") t.Systems.Coolant = V;
+			else if (KV.first == "oilLevel") t.Systems.OilLevel = V;
+			else Known = false;
+		}
+	if (const Json* En = Setup->Get("engine"))
+		for (const auto& KV : En->O)
+		{
+			if (KV.first == "warm") t.Engine.Warm = KV.second.N;
+			else Known = false;
+		}
+	if (const Json* Fa = Setup->Get("faults"))
+		for (const Json& F : Fa->A) t.SetFault(F.A[0].S.c_str(), F.A[1].S.c_str(), F.A[2].N);
+	return Known;
+}
+
+V3 Vec(const Json* J) { return J ? V3(J->At(0), J->At(1), J->At(2)) : V3(); }
+
+struct Worst
+{
+	double V = 0;
+	int Tick = 0;
+	void Take(double E, int T)
+	{
+		if (E > V || std::isnan(E))
+		{
+			V = std::isnan(E) ? INFINITY : E;
+			Tick = T;
+		}
+	}
+};
+
+uint32_t EventBit(const std::string& K)
+{
+	if (K == "start") return EvStart;
+	if (K == "stall") return EvStall;
+	if (K == "stop") return EvStop;
+	if (K == "click") return EvClick;
+	if (K == "clunk") return EvClunk;
+	if (K == "knock") return EvKnock;
+	if (K == "overheat") return EvOverheat;
+	if (K == "winchSlip") return EvWinchSlip;
+	return 0;
+}
+
+bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain& Ground, bool Verbose)
+{
+	std::string Err;
+	Json Tr;
+	if (!SIMTEST_CHECK(Json::ParseFile("SimTest/Vehicle/data/traces/" + Name + ".json", Tr, &Err), ("trace " + Name + " loads " + Err).c_str())) return false;
+	const std::string Kind = Tr.Str("kind");
+	VehicleSpec Spec;
+	if (!SIMTEST_CHECK(VehicleSpec::LoadFile("Data/Sim/Vehicles/" + Kind + ".json", Spec, &Err), ("spec loads " + Err).c_str())) return false;
+	TruckSim Sim(Spec, World);
+	const Json& St = *Tr.Get("start");
+	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);
+	t.MassOff = Tr.Num("massOff");
+	t.OwnWear = Tr.Num("ownWear");
+	SIMTEST_CHECK(ApplySetup(t, Tr.Get("setup")), (Name + ": its setup is understood").c_str());
+	if (Tr.Bool("dig"))
+	{
+		// (Driven with Dead Iron's dig map: replayed once the Ground thread's DigMap is in Sim/Ground.)
+		std::printf("  %s: needs the dig map (Sim/Ground), skipped for now\n", Name.c_str());
+		return true;
+	}
+
+	// She is made as Dead Iron makes her.
+	const Json& In = *Tr.Get("initial");
+	{
+		double E = (t.Pos - Vec(In.Get("pos"))).Length();
+		const Json& Q = *In.Get("quat");
+		E = std::max(E, std::fabs(t.Rot.x - Q.At(0)) + std::fabs(t.Rot.y - Q.At(1)) + std::fabs(t.Rot.z - Q.At(2)) + std::fabs(t.Rot.w - Q.At(3)));
+		const Json& Ws = *In.Get("wheels");
+		bool Same = Ws.Size() == t.Wheels.size();
+		for (size_t i = 0; Same && i < t.Wheels.size(); i++)
+		{
+			E = std::max(E, std::fabs(t.Wheels[i].Length - Ws.A[i].Num("length")));
+			E = std::max(E, std::fabs(t.Wheels[i].Load - Ws.A[i].Num("load")));
+		}
+		const Json& Sy = *In.Get("systems");
+		E = std::max(E, std::fabs(t.Systems.Volts - Sy.Num("volts")) + std::fabs(t.Systems.Tank - Sy.Num("tank")) + std::fabs(t.Systems.Temp - Sy.Num("temp")));
+		// The cooling sized for her engine, as Dead Iron sizes it.
+		const Json& Co = *Tr.Get("cooling");
+		E = std::max(E, std::fabs(Spec.Cool.Ua - Co.Num("ua")) / Co.Num("ua") + std::fabs(Spec.Cool.RatedRpm - Co.Num("ratedRpm")));
+		SIMTEST_CHECK(Same && E < 1e-9, (Name + ": made as Dead Iron makes her").c_str());
+	}
+
+	const int Sub = int(Tr.Num("substeps", 4));
+	const double Dt = Tr.Num("dt");
+	const Json& Controls = *Tr.Get("controls");
+	const Json& Samples = *Tr.Get("samples");
+	const Json& Events = *Tr.Get("events");
+	int LastTick = 0;
+	for (const Json& S : Samples.A) LastTick = std::max(LastTick, int(S.Num("tick")));
+
+	Tolerance Tol;
+	Worst Pos, Vel, Rot, Rpm, Omega, Length, Load, Sink, Temp, Running;
+	size_t NextControl = 0, NextSample = 1;
+	std::vector<std::pair<int, uint32_t>> Heard;
+	for (int Tick = 0; Tick < LastTick; Tick++)
+	{
+		while (NextControl < Controls.A.size() && int(Controls.A[NextControl].Num("tick")) == Tick)
+		{
+			const Json& C = Controls.A[NextControl++];
+			ApplyControl(t, C.Str("control"), *C.Get("value"));
+		}
+		t.Events = 0;
+		for (int k = 0; k < Sub; k++) Sim.Step(t, Dt / Sub, Ground);
+		if (t.Events) Heard.push_back({Tick, t.Events});
+		if (NextSample < Samples.A.size() && int(Samples.A[NextSample].Num("tick")) == Tick + 1)
+		{
+			const Json& S = Samples.A[NextSample++];
+			const int At = Tick + 1;
+			Pos.Take((t.Pos - Vec(S.Get("pos"))).Length(), At);
+			Vel.Take((t.Vel - Vec(S.Get("vel"))).Length(), At);
+			const Json& Q = *S.Get("quat");
+			Rot.Take(std::max(std::max(std::fabs(t.Rot.x - Q.At(0)), std::fabs(t.Rot.y - Q.At(1))), std::max(std::fabs(t.Rot.z - Q.At(2)), std::fabs(t.Rot.w - Q.At(3)))), At);
+			const Json& Eg = *S.Get("engine");
+			Rpm.Take(std::fabs(t.Engine.Rpm - Eg.Num("rpm")), At);
+			Running.Take(t.Engine.Running != Eg.Bool("running") ? 1 : 0, At);
+			Temp.Take(std::fabs(t.Systems.Temp - S.Get("systems")->Num("temp")), At);
+			const Json& Ws = *S.Get("wheels");
+			for (size_t i = 0; i < t.Wheels.size() && i < Ws.A.size(); i++)
+			{
+				Omega.Take(std::fabs(t.Wheels[i].Omega - Ws.A[i].Num("omega")), At);
+				Length.Take(std::fabs(t.Wheels[i].Length - Ws.A[i].Num("length")), At);
+				Load.Take(std::fabs(t.Wheels[i].Load - Ws.A[i].Num("load")), At);
+				Sink.Take(std::fabs(t.Wheels[i].Sink - Ws.A[i].Num("sink")), At);
+			}
+			if (Verbose)
+				std::printf("    t %6.2f  pos err %.2e  rpm %7.1f (%7.1f)  speed %6.2f  gear %d\n", At * Dt, (t.Pos - Vec(S.Get("pos"))).Length(), t.Engine.Rpm, Eg.Num("rpm"), t.Speed, t.Gear);
+		}
+	}
+
+	std::printf("  %s (%s, %.0f s): worst pos %.2e m @%d, vel %.2e @%d, rot %.2e, rpm %.2e @%d, omega %.2e, spring %.2e, load %.2e, sink %.2e, temp %.2e\n", Name.c_str(), Kind.c_str(), LastTick * Dt,
+				Pos.V, Pos.Tick, Vel.V, Vel.Tick, Rot.V, Rpm.V, Rpm.Tick, Omega.V, Length.V, Load.V, Sink.V, Temp.V);
+	const std::string P = Name + ": ";
+	SIMTEST_CHECK(Pos.V <= Tol.Pos, (P + "position follows Dead Iron's").c_str());
+	SIMTEST_CHECK(Vel.V <= Tol.Vel, (P + "velocity follows").c_str());
+	SIMTEST_CHECK(Rot.V <= Tol.Rot, (P + "attitude follows").c_str());
+	SIMTEST_CHECK(Rpm.V <= Tol.Rpm, (P + "engine revs follow").c_str());
+	SIMTEST_CHECK(Running.V == 0, (P + "engine runs when Dead Iron's runs").c_str());
+	SIMTEST_CHECK(Omega.V <= Tol.Omega, (P + "wheel spins follow").c_str());
+	SIMTEST_CHECK(Length.V <= Tol.Length, (P + "springs follow").c_str());
+	SIMTEST_CHECK(Load.V <= Tol.Load, (P + "wheel loads follow").c_str());
+	SIMTEST_CHECK(Sink.V <= Tol.Sink, (P + "sinkage follows").c_str());
+	SIMTEST_CHECK(Temp.V <= Tol.Temp, (P + "coolant temperature follows").c_str());
+
+	// The same sounds at the same ticks (start, stall, the starter's clunk...).
+	std::vector<std::pair<int, uint32_t>> Want;
+	for (const Json& E : Events.A)
+	{
+		const int Tk = int(E.Num("tick"));
+		const uint32_t Bit = EventBit(E.Str("kind"));
+		if (!Want.empty() && Want.back().first == Tk) Want.back().second |= Bit;
+		else Want.push_back({Tk, Bit});
+	}
+	bool SameEvents = Want.size() == Heard.size();
+	for (size_t i = 0; SameEvents && i < Want.size(); i++) SameEvents = Want[i] == Heard[i];
+	if (!SameEvents) std::printf("       events: Dead Iron %zu, here %zu\n", Want.size(), Heard.size());
+	SIMTEST_CHECK(SameEvents, (P + "the same events at the same ticks").c_str());
+	return true;
+}
+} // namespace
+
+int main(int argc, char** argv)
+{
+	std::string Only;
+	bool Verbose = false;
+	for (int i = 1; i < argc; i++)
+	{
+		if (!std::strcmp(argv[i], "-v")) Verbose = true;
+		else Only = argv[i];
+	}
+	std::string Err;
+
+	SIMTEST_SECTION("Tuning (Data/Sim/Vehicles)");
+	SimWorld World;
+	SIMTEST_CHECK(SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World, &Err), ("the world's numbers load " + Err).c_str());
+	for (const char* K : Kinds)
+	{
+		VehicleSpec S;
+		const bool Ok = VehicleSpec::LoadFile(std::string("Data/Sim/Vehicles/") + K + ".json", S, &Err);
+		SIMTEST_CHECK(Ok && S.Id == K && S.Mass > 0 && S.Gearbox.Gears.size() >= 6 && S.Engine.TorqueCurve.size() > 3, (std::string(K) + " loads").c_str());
+	}
+
+	SIMTEST_SECTION("The proving ground reads as Dead Iron's");
+	GridTerrain Ground;
+	SIMTEST_CHECK(Ground.Load("SimTest/Vehicle/data/proving", &Err), ("proving ground loads " + Err).c_str());
+	{
+		Json Probes;
+		Json::ParseFile("SimTest/Vehicle/data/proving_probes.json", Probes, &Err);
+		double EH = 0, ES = 0;
+		int ESurf = 0;
+		for (const Json& P : Probes.A)
+		{
+			const double X = P.At(0), Z = P.At(1);
+			EH = std::max(EH, std::fabs(Ground.Height(X, Z) - P.At(2)));
+			ES = std::max(ES, std::fabs(Ground.Softness(X, Z) - P.At(5)));
+			ESurf += Ground.Surface(X, Z) != int(P.At(6));
+		}
+		SIMTEST_CHECK(Probes.Size() == 400 && EH < 1e-12, "heights the same at 400 points");
+		SIMTEST_CHECK(ES < 1e-12, "softness the same");
+		SIMTEST_CHECK(ESurf == 0, "surfaces the same");
+	}
+
+	SIMTEST_SECTION("Driving traces from Dead Iron's TypeScript sim");
+	for (const char* Name : Traces)
+		if (Only.empty() || Only == Name) RunTrace(Name, World, Ground, Verbose);
+
+	if (Only.empty())
+	{
+		SIMTEST_SECTION("Deterministic, and cheap");
+		VehicleSpec Spec;
+		VehicleSpec::LoadFile("Data/Sim/Vehicles/ranger.json", Spec, &Err);
+		TruckSim Sim(Spec, World);
+		auto Drive = [&](TruckState& t, int Ticks) {
+			for (int Tick = 0; Tick < Ticks; Tick++)
+			{
+				t.Master = true;
+				t.Starter = !t.Engine.Running && Tick < 240;
+				if (Tick > 200)
+				{
+					t.Handbrake = false;
+					t.Gear = 2;
+					t.Throttle = 1;
+					t.Steer = std::sin(Tick * 0.01);
+				}
+				for (int k = 0; k < 4; k++) Sim.Step(t, 1.0 / 240, Ground);
+			}
+		};
+		TruckState A = Sim.NewTruck("a", 0, 60, 0, Ground), B2 = Sim.NewTruck("b", 0, 60, 0, Ground);
+		Drive(A, 1200);
+		Drive(B2, 1200);
+		SIMTEST_CHECK(A.Pos.x == B2.Pos.x && A.Pos.z == B2.Pos.z && A.Engine.Rpm == B2.Engine.Rpm && A.Rot.w == B2.Rot.w, "two runs of the same inputs end bit for bit the same");
+		TruckState C = Sim.NewTruck("c", 0, 60, 0, Ground);
+		const auto T0 = std::chrono::steady_clock::now();
+		Drive(C, 3600);
+		const double Us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - T0).count() / (3600 * 4);
+		std::printf("  one small step of one truck: %.1f us (a 60 Hz tick of 4 for 8 trucks: %.2f ms)\n", Us, Us * 4 * 8 / 1000);
+		// A 60 fps frame has 16.7 ms; the trucks' sim should take a small corner of it on the host.
+		SIMTEST_CHECK(Us < 60, "a small step costs under 60 us");
+	}
+	return SimTest::Finish("vehicle_test");
+}

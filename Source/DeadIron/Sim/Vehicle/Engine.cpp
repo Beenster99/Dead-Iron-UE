@@ -1,0 +1,497 @@
+// The engine and what she runs on: Dead Iron src/sim/engine.ts (stepEngine, stepClutch),
+// systems.ts (the batteries and starter, the fuel, the stop lever, oil, cooling) and turbo.ts.
+// A small simulation, not a script: the click of flat batteries, the dead crank of air in the line,
+// the hunting, the overheating all come from these few quantities. Comments keep Dead Iron's.
+//
+// Not ported here: a petrol engine's ignition and carburettor (sim/ignition.ts): every kind is a
+// diesel; a petrol design is refused for now (spark is always there).
+#include "EngineModel.h"
+
+#include <cmath>
+
+namespace DeadIronSim
+{
+// (Named, not anonymous: Unreal builds several .cpp files as one, and anonymous namespaces would meet.)
+namespace EngineDetail
+{
+constexpr double RPM = 30 / Pi;
+
+// A repeatable "random" number 0..1 for the nth of something (the state stays plain numbers).
+double Chance(double n)
+{
+	const double x = std::sin(n * 12.9898 + 78.233) * 43758.5453;
+	return x - std::floor(x);
+}
+
+// A slowly wandering 0..1, changing over about `span` counts of n.
+double Wander(double n, double span)
+{
+	const double i = std::floor(n / span);
+	const double f = n / span - i;
+	const double u = f * f * (3 - 2 * f);
+	return Chance(i + 1000) * (1 - u) + Chance(i + 1001) * u;
+}
+
+// ---- electrical ----
+double Supply(const SystemsState& s) { return s.Boost ? 1 : Clamp(s.Charge, 0.01, 1); }
+
+double Internal(const VehicleSpec& T, const SystemsState& s) { return T.Electrics.Internal / std::pow(Supply(s), T.Electrics.InternalPower); }
+
+// ---- turbo ----
+double SteadyBoost(const VehicleSpec& T, double rpm, double burnt)
+{
+	const auto& B = T.Engine.Turbo;
+	if (!(B.Gain > 0)) return 0;
+	const double x = Clamp((std::fmax(0.0, rpm) * Clamp(burnt, 0, 1) - B.SpoolRpm) / (B.FullRpm - B.SpoolRpm), 0, 1);
+	return x * x * (3 - 2 * x);
+}
+double BoostOf(const EngineState& e) { return e.Turbo * e.Turbo; }
+double AirLimit(const VehicleSpec& T, double rpm, double boost)
+{
+	const double g = T.Engine.Turbo.Gain;
+	if (!(g > 0)) return 1;
+	return std::fmin(1.0, (1 + g * boost) / (1 + g * SteadyBoost(T, rpm, 1)));
+}
+void StepTurbo(const VehicleSpec& T, EngineState& e, double rpm, double burnt, double dt)
+{
+	const auto& B = T.Engine.Turbo;
+	if (!(B.Gain > 0))
+	{
+		e.Turbo = 0;
+		return;
+	}
+	const double target = std::sqrt(SteadyBoost(T, rpm, burnt));
+	const double s = e.Turbo;
+	e.Turbo = s + (target - s) * std::fmin(1.0, dt / (target > s ? B.Rise : B.Fall));
+}
+} // namespace EngineDetail
+using namespace EngineDetail;
+
+double RadPerSec(double Rpm) { return Rpm / RPM; }
+double ToRpm(double Omega) { return Omega * RPM; }
+
+double RestVolts(const VehicleSpec& T, const SystemsState& s)
+{
+	const auto& EL = T.Electrics;
+	return EL.RestVolts0 + (EL.RestVolts1 - EL.RestVolts0) * Supply(s);
+}
+
+StarterOut StarterOn(const VehicleSpec& T, const SimWorld& W, const SystemsState& s, double rpm, const StarterPart& st)
+{
+	const auto& EL = T.Electrics;
+	const double v0 = RestVolts(T, s);
+	const double full = EL.RestVolts1;
+	const double rb = Internal(T, s);
+	const double rw = W.StarterWorn * st.Weak;
+	const double free = T.Engine.Starter.FreeRpm * (v0 / full);
+	const double slip = st.Seized ? 1 : st.Loose ? 0.05 : Clamp(1 - std::fmax(0.0, rpm) / free, 0, 1);
+	const double current = ((v0 / full) * slip * (1 + EL.Internal)) / (1 + rb + rw);
+	return {st.Seized || st.Loose ? 0 : T.Engine.Starter.Torque * current, v0 * (1 - (rb / (1 + rb + rw)) * slip), current};
+}
+
+bool StarterOf(const VehicleSpec& T, const TruckState& t, StarterPart& Out)
+{
+	if (t.IsGone("starter") || (!t.FitIn("starter") && !T.HasSlot("starter"))) return false;
+	Out.Weak = Clamp(t.FaultIn("starter", "weak"), 0, 1);
+	Out.Seized = t.FaultIn("starter", "seized") > 0.5;
+	// (Dead Iron: put on with its bolts not yet in. Here the parts system says so as the fault `loose`.)
+	Out.Loose = t.FaultIn("starter", "loose") > 0.5;
+	return true;
+}
+
+bool FuelArrives(const VehicleSpec& T, const SystemsState& s) { return (T.Engine.Petrol || s.StopLever < 0.5) && s.Primed >= T.FuelSystem.FireAt; }
+
+double WaterInFuel(const VehicleSpec& T, const TruckState& t)
+{
+	const auto& Wa = T.FuelSystem.Water;
+	return Clamp((t.FaultIn("fuelFilter", "water") - Wa.Reach) / (Wa.Drowned - Wa.Reach), 0, 1);
+}
+
+double AirInLine(const VehicleSpec& T, const SystemsState& s)
+{
+	if (T.Engine.Petrol) return 0;
+	return s.Primed >= T.FuelSystem.SolidAt ? 0 : 1 - s.Primed;
+}
+
+double HeatDerate(const VehicleSpec& T, const SystemsState& s)
+{
+	const auto& Kc = T.Cooling;
+	return 1 - (1 - Kc.DerateTo) * Clamp((s.Temp - Kc.Derate0) / (Kc.Derate1 - Kc.Derate0), 0, 1);
+}
+
+double FullTorqueOf(const VehicleSpec& T, double rpm)
+{
+	const auto& c = T.Engine.TorqueCurve;
+	if (rpm <= c[0][0]) return c[0][1];
+	for (size_t i = 1; i < c.size(); i++)
+	{
+		if (rpm <= c[i][0])
+		{
+			const double t = (rpm - c[i - 1][0]) / (c[i][0] - c[i - 1][0]);
+			return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * t;
+		}
+	}
+	// Past the end of the curve it falls away quickly (the injection pump runs out).
+	const auto& last = c.back();
+	return std::fmax(0.0, last[1] * (1 - (rpm - last[0]) / 400));
+}
+
+double GovernedRpm(const VehicleSpec& T, const TruckState& t)
+{
+	const double throttle = std::fmax(t.Throttle, t.HandThrottle);
+	return T.Engine.IdleRpm + (T.Engine.MaxRpm - T.Engine.IdleRpm) * Clamp(throttle, 0, 1);
+}
+
+void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double dt, double shaftPower, double starterCurrent, const double* starterVolts)
+{
+	const auto& EL = T.Electrics;
+	const auto& F = T.FuelSystem;
+	const auto& Kc = T.Cooling;
+	const auto& O = T.Oil;
+	SystemsState& s = t.Systems;
+	const EngineState& e = t.Engine;
+	const double rpm = std::fabs(e.Rpm);
+	// CENTRAL TYRE INFLATION (a big truck's), as the AIR lever is set: air out through the wheels'
+	// valves down to the system's floor; air in from the engine's compressor up to road pressure.
+	if (T.Ctis.On && t.CtisLever)
+	{
+		for (WheelState& w : t.Wheels)
+		{
+			if (t.CtisLever < 0 && w.Pressure > T.Ctis.Floor) w.Pressure = std::fmax(T.Ctis.Floor, w.Pressure - T.Ctis.Deflate * dt);
+			else if (t.CtisLever > 0 && e.Running) w.Pressure = std::fmin(1.0, w.Pressure + T.Ctis.Inflate * Clamp(rpm / T.Ctis.RatedRpm, 0, 1) * dt);
+		}
+	}
+
+	// The stop lever follows the cab's knob through its cable, unless it is seized.
+	if (!s.StopSeized) s.StopLever += Clamp((t.Stop ? 1 : 0) - s.StopLever, -dt * 6, dt * 6);
+
+	// Batteries: the starter drains them; the dynamo charges them once she is running fast
+	// enough, but only up to what a worn pair can still hold.
+	s.Charge = std::fmax(0.0, s.Charge - starterCurrent * EL.CrankDrain * dt);
+	const bool charging = e.Running && rpm > EL.ChargeRpm;
+	if (charging) s.Charge = std::fmin(s.Health, s.Charge + EL.ChargeRate * dt);
+	s.Volts = charging ? EL.ChargeVolts : (starterVolts ? *starterVolts : RestVolts(T, s));
+
+	// Fuel burnt: by the work done, plus a little just to turn over. From the tank; with the
+	// tank dry, from the line, which then fills with air and she dies.
+	if (e.Running)
+	{
+		const double burn = (((shaftPower / 1000) * F.Bsfc) / 0.84 / 3600 + ((F.IdleBurn / 3600) * rpm) / T.Engine.IdleRpm) * dt;
+		if (s.Tank > 0) s.Tank = std::fmax(0.0, s.Tank - burn);
+		else s.Primed = std::fmax(0.0, s.Primed - burn / F.Line);
+	}
+	// Tank dry and the engine turning: the lift pump is pumping air into the line.
+	if (s.Tank <= 0 && rpm > 40) s.Primed = std::fmax(0.0, s.Primed - F.DryDraw * dt);
+	if (e.Running)
+	{
+		if (s.BleedOpen) s.Primed = std::fmax(0.0, s.Primed - dt * 0.15); // drawing air in at the open screw
+		else if (s.Primed >= F.SolidAt && s.Tank > 0) s.Primed = std::fmin(1.0, s.Primed + F.SelfPurge * dt);
+	}
+	// The DRAIN TAP under the filter's glass bowl, open: the water runs out first, then fuel; air comes in.
+	if (s.DrainOpen && !t.IsGone("fuelFilter") && (t.FitIn("fuelFilter") || T.HasSlot("fuelFilter")))
+	{
+		const double water = t.FaultIn("fuelFilter", "water");
+		if (water > 0) t.SetFault("fuelFilter", "water", std::fmax(0.0, water - F.Water.Drain * dt));
+		else s.Tank = std::fmax(0.0, s.Tank - F.Water.DrainFuel * dt);
+		s.Primed = std::fmax(0.0, s.Primed - F.Water.DrainAir * dt);
+	}
+
+	// Starting spray in the intake blows away on its own.
+	if (s.Ether) s.Ether = std::fmax(0.0, s.Ether - T.Engine.Ether.Evaporate * dt);
+	// A worn engine burns oil that gets past her rings, more the faster she turns.
+	const double worn = t.FaultIn("engine", "compression");
+	if (worn > 0 && e.Running) s.OilLevel = std::fmax(0.0, s.OilLevel - worn * T.Engine.Worn.OilUse * (rpm / T.Engine.IdleRpm) * dt);
+
+	// Oil pressure: the pump is driven by the engine.
+	double bar = std::fmin(O.ReliefBar, (rpm / T.Engine.IdleRpm) * O.BarAtIdle);
+	bar *= Clamp(s.OilLevel / O.LowLevel, 0, 1);
+	bar *= 1 - O.HotThin * Clamp((s.Temp - 90) / 30, 0, 1);
+	// Worn oil and a clogged filter thin it; with the filter off the pump pushes it out there.
+	bar *= Clamp(1 - Wd.OilSludge * std::pow(s.OilAge, 2) - Wd.OilClog * std::pow(s.FilterAge, 2), 0, 1);
+	if (s.FilterOff) bar *= 0.1;
+	s.OilPressure += (bar - s.OilPressure) * std::fmin(1.0, dt / O.BuildTime);
+	// AN OIL LEAK (the engine's fault `leak`): the level falls, faster running.
+	const double oilLeak = t.IsGone("engine") ? 0 : t.FaultIn("engine", "leak");
+	if (oilLeak > 0 && s.OilLevel > 0)
+		s.OilLevel = std::fmax(0.0, s.OilLevel - oilLeak * (O.LeakStanding + (e.Running ? (O.LeakRunning - O.LeakStanding) * Clamp(rpm / T.Engine.IdleRpm, 0.5, 2) : 0)) * dt);
+	// OIL STARVATION: running with her oil pressure far down: she heats, her bearings scuff.
+	const double starved = e.Running ? Clamp(1 - s.OilPressure / (O.BarAtIdle * O.StarveBelow), 0, 1) : 0;
+	if (starved > 0 && !t.IsGone("engine"))
+		t.SetFault("engine", "scuff", std::fmin(1.0, t.FaultIn("engine", "scuff") + starved * O.ScuffRate * Clamp(rpm / T.Engine.IdleRpm, 0.3, 3) * dt));
+
+	// COOLING (change set 260): heat into her water from the work, out through her radiator once
+	// the thermostat opens. Her radiator is sized for HER engine (VehicleSpec::Cool).
+	const auto& KC = T.Cool;
+	const double ra = Clamp(rpm / KC.RatedRpm, 0, 1.3);
+	const double sludge = 1 + Kc.OldOilFriction * std::fmax(s.OilAge, s.FilterAge);
+	const double frictionPower = (T.Engine.Friction + T.Engine.FrictionPerRpm * rpm) * (1 + O.ScuffFriction * t.FaultIn("engine", "scuff")) * sludge * (rpm * Pi / 30);
+	const double labour = std::fmin(Kc.LabourMost, std::pow(1 / std::fmax(ra, 0.2), Kc.LabourPower));
+	const double wearHeat = std::fmax(worn, t.PartWear("engine") * Kc.WornShare);
+	const double oilShort = Kc.OilShare * Clamp(1 - s.OilLevel, 0, 1);
+	const double heatIn = e.Running ? (Kc.ShaftToCoolant * std::fmax(0.0, shaftPower) * labour + Kc.FrictionToCoolant * frictionPower) * (1 + Kc.Worn * wearHeat + oilShort) +
+										  (KC.IdleHeat * rpm) / T.Engine.IdleRpm + (O.StarveHeat * KC.Scale * starved * rpm) / T.Engine.IdleRpm
+									: 0;
+	const double open = Clamp((s.Temp - Kc.Thermostat0) / (Kc.Thermostat1 - Kc.Thermostat0), 0, 1);
+	// Air through her core: the engine's fan (with her revs) and the road's (with her speed).
+	const double ram = std::fabs(t.Speed) / Kc.AirRamFull;
+	const double air = std::pow(std::sqrt(ra * ra + ram * ram), Kc.AirPower);
+	const double core = 1 - Kc.Clogged * t.PartWear("radiator");
+	const double ua = e.Running ? KC.Ua * air * core * open * std::pow(Clamp(s.Coolant, 0, 1), Kc.LevelPower) + KC.StoppedUa * 0.5 : KC.StoppedUa;
+	s.Temp += ((heatIn - ua * (s.Temp - Kc.Ambient)) / KC.Capacity) * Kc.SpeedUp * dt;
+	if (s.Temp > Kc.BoilAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.BoilAt)) / 10) * dt);
+	// A LEAKING RADIATOR: it weeps standing cold, and runs once the water is hot and under pressure.
+	const double leak = t.FaultIn("radiator", "leak");
+	if (leak > 0 && s.Coolant > 0)
+	{
+		const double hot = e.Running ? Clamp((s.Temp - Kc.Thermostat0) / (Kc.BoilAt - Kc.Thermostat0), 0, 1) : 0;
+		s.Coolant = std::fmax(0.0, s.Coolant - leak * (Kc.LeakCold + (Kc.LeakHot - Kc.LeakCold) * hot) * dt);
+	}
+}
+
+EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double dt, double extraDrag)
+{
+	const auto& E = T.Engine;
+	EngineState& e = t.Engine;
+	SystemsState& s = t.Systems;
+	const double rpm = e.Rpm;
+	double drive = 0;
+
+	// A trailer has no engine.
+	if (T.Trailer) return {0, 0};
+	// No engine in her (lifted out by crane): nothing turns, nothing fires.
+	if (t.IsGone("engine"))
+	{
+		e.Rpm = 0;
+		e.Running = e.Cranking = e.Engaged = false;
+		e.Catching = e.Fuel = e.Torque = 0;
+		e.Injecting = false;
+		e.Firing = 0;
+		e.Turbo = 0;
+		StepSystems(T, Wd, t, dt, 0, 0, nullptr);
+		return {0, 0};
+	}
+
+	// The starter: needs the master switch, and batteries that can hold their volts up under its
+	// load. If they can't, the solenoid pulls in, the volts collapse, it drops out again: a click.
+	double starterCurrent = 0;
+	double starterVoltsV = 0;
+	bool haveStarterVolts = false;
+	StarterPart motor;
+	const bool hasMotor = StarterOf(T, t, motor);
+	const bool was = e.Engaged;
+	e.Cranking = false;
+	e.Engaged = false;
+	e.SolenoidWait = std::fmax(0.0, e.SolenoidWait - dt);
+	if (hasMotor && t.Master && t.Starter && !e.Running && rpm < E.Starter.FreeRpm * 1.5 && e.SolenoidWait <= 0)
+	{
+		const StarterOut st = StarterOn(T, Wd, s, rpm, motor);
+		if (st.Volts < T.Electrics.DropOutVolts)
+		{
+			e.SolenoidWait = T.Electrics.ClickPeriod;
+			starterVoltsV = st.Volts;
+			haveStarterVolts = true;
+			t.Events |= EvClick;
+		}
+		else
+		{
+			e.Engaged = true;
+			if (!was) t.Events |= EvClunk;
+			e.Cranking = !motor.Seized;
+			drive += st.Torque;
+			starterCurrent = st.Current;
+			starterVoltsV = st.Volts;
+			haveStarterVolts = true;
+		}
+	}
+	else if (hasMotor && e.SolenoidWait > 0 && t.Master && t.Starter)
+	{
+		starterVoltsV = StarterOn(T, Wd, s, 0, motor).Volts;
+		haveStarterVolts = true;
+	}
+
+	// (A diesel needs no spark.)
+	const double spark = 1;
+
+	// Fuel reaches the cylinders only with the pump's stop lever at run and fuel, not air, in the line.
+	const bool fuelOn = FuelArrives(T, s) && !e.Seized;
+	e.Injecting = fuelOn && rpm > 40;
+
+	// Catching: turned fast enough for long enough, with fuel, she fires (the starter, or a bump start).
+	const double water = WaterInFuel(T, t);
+	const auto& Wn = E.Worn;
+	const double comp = t.FaultIn("engine", "compression");
+	const auto& ET = E.Ether;
+	const double ether = s.Ether;
+	const bool etherFires = ether > 0.02 && rpm > ET.FireRpm;
+	// WATER IN HER CYLINDERS (W2): drawn in while she turns with her intake under water; locked
+	// solid past `lockAt`; opened up (injectors cracked), each turn blows it out.
+	const auto& DR = E.Drown;
+	const bool open = s.Cracked;
+	double drowned = t.FaultIn("engine", "water");
+	if (t.Wading > 0 && std::fabs(rpm) > 20)
+	{
+		const double wasD = drowned;
+		drowned = std::fmin(1.0, drowned + DR.Ingest * (std::fabs(rpm) / 1000) * (0.4 + 8 * t.Wading) * dt);
+		if (wasD < DR.LockAt && drowned >= DR.LockAt && !open)
+		{
+			t.Events |= EvKnock;
+			if (std::fabs(rpm) > DR.BendRpm) t.SetFault("engine", "compression", std::fmin(1.0, t.FaultIn("engine", "compression") + DR.Bend * std::fmin(2.0, std::fabs(rpm) / DR.BendRpm)));
+			if (e.Running)
+			{
+				e.Running = false;
+				e.Catching = 0;
+			}
+		}
+		t.SetFault("engine", "water", drowned);
+	}
+	if (drowned > 0 && open && std::fabs(rpm) > 5)
+	{
+		drowned = std::fmax(0.0, drowned - DR.Expel * (std::fabs(rpm) / 60) * dt);
+		t.SetFault("engine", "water", drowned);
+	}
+	const bool locked = drowned >= DR.LockAt && !open;
+	// How fast she must turn to fire: worn, faster (less so warm); with the spray, slower.
+	const double fireRpm = E.Starter.FireRpm * (1 + Wn.FireRise * comp * (1 - 0.6 * e.Warm)) * (etherFires ? 1 - ET.FireLess : 1);
+	if (!e.Running)
+	{
+		if (rpm > fireRpm && spark > 0 && !open && !locked && ((fuelOn && water < 1) || etherFires)) e.Catching += dt;
+		else e.Catching = std::fmax(0.0, e.Catching - dt * 2);
+		if (e.Catching >= E.Starter.FireTime)
+		{
+			e.Running = true;
+			e.Catching = 0;
+			t.Events |= EvStart;
+		}
+	}
+	else if (rpm < E.StallRpm)
+	{
+		// Too slow to keep firing: she dies. Stopped on purpose (the knob) or stalled by the load.
+		e.Running = false;
+		e.Catching = 0;
+		t.Events |= (T.Engine.Petrol ? !t.Master : t.Stop) ? EvStop : EvStall;
+	}
+	else if (t.FaultIn("engine", "scuff") >= 1)
+	{
+		// Her bearings gone from running without oil: she locks solid, for good.
+		e.Running = false;
+		e.Catching = 0;
+		t.SetFault("engine", "seized", 1);
+		t.Events |= EvKnock;
+	}
+	else if (s.Temp >= T.Cooling.SeizeAt)
+	{
+		// Boiled dry and far too hot: the pistons nip up and she stops.
+		e.Running = false;
+		e.Seized = true;
+		e.Catching = 0;
+		t.Events |= EvOverheat;
+	}
+	if (e.Seized && s.Temp < T.Cooling.RestartBelow) e.Seized = false;
+
+	// From cold her firing is uneven until she has run a few seconds; stopped, she forgets it slowly.
+	const auto& FS = E.FirstStart;
+	e.Warm = Clamp(e.Warm + (e.Running ? dt / FS.WarmTime : -dt / FS.CoolTime), 0, 1);
+
+	// Each cylinder as it comes round either fires or misses (cold; air slugs in the line; water).
+	e.Phase += (std::fmax(0.0, rpm) / 60) * (E.Cylinders / 2.0) * dt;
+	while (e.Phase >= 1)
+	{
+		e.Phase -= 1;
+		e.Firing++;
+		const auto& A = T.FuelSystem.Air;
+		const double air = AirInLine(T, s);
+		const double spell = Wander(double(e.Firing), A.Spell);
+		const double flow = (e.Fuel * std::fmax(0.0, rpm)) / 1000;
+		const auto& WA = T.FuelSystem.Water;
+		const double wet = water >= 1 ? 1 : Clamp(water * (WA.MissBase + WA.MissLoad * flow) * spell * 2, 0, 0.97);
+		const double coldMiss = FS.MissCold;
+		const double miss = std::fmax((1 - e.Warm) * (coldMiss + Wn.MissCold * comp) + Clamp(air * (A.MissBase + A.MissLoad * flow) * spell * 2, 0, 0.97), wet);
+		e.Hit = (Chance(double(e.Firing)) >= miss || etherFires) && !open && !locked;
+		// Each intake stroke draws some of the spray in. Too much and it goes off all at once: a knock.
+		if (etherFires)
+		{
+			if (s.Ether > ET.KnockAbove)
+			{
+				t.Events |= EvKnock;
+				t.SetFault("engine", "compression", std::fmin(1.0, t.FaultIn("engine", "compression") + ET.Wear));
+			}
+			s.Ether = std::fmax(0.0, s.Ether - ET.Use);
+		}
+	}
+	e.Rough += ((e.Running && !e.Hit ? 1 : 0) - e.Rough) * std::fmin(1.0, dt / 0.35);
+
+	// The governor: full fuel `droopRpm` below the revs asked for, none at or above them; the rack follows with a short lag.
+	double want = 0;
+	if (e.Running && fuelOn) want = Clamp((GovernedRpm(T, t) - rpm) / E.DroopRpm, 0, 1);
+	e.Fuel += (want - e.Fuel) * std::fmin(1.0, dt / 0.06);
+	if (!e.Running) e.Fuel = 0;
+	// What her burning has caught up with (a worn engine's puff of smoke reads it).
+	if (e.Running)
+	{
+		const double from = e.HasSettled ? e.Settled : e.Fuel;
+		e.Settled = from + (e.Fuel - from) * std::fmin(1.0, dt / E.OldSmoke.Lag);
+	}
+	else e.Settled = 0;
+	e.HasSettled = true;
+	// What burns: the governor's fuel, as far as the air in her cylinders will burn it. The fuel first
+	// makes up her own friction, so at full fuel what is left at the flywheel is her curve.
+	const double burnt = std::fmin(e.Fuel, AirLimit(T, rpm, BoostOf(e)));
+	const double friction = (E.Friction + E.FrictionPerRpm * std::fabs(rpm)) * (1 + T.Oil.ScuffFriction * t.FaultIn("engine", "scuff"));
+	const double derate = HeatDerate(T, s);
+	const double combustion = e.Hit ? (burnt * (1 - Wn.Power * comp) + (etherFires ? ET.Torque : 0)) * (FullTorqueOf(T, rpm) + friction) * derate : 0;
+	drive += combustion;
+	StepTurbo(T, e, rpm, e.Running ? burnt : 0, dt);
+
+	// The cooling is handed the work at the flywheel: what the fuel gives less what her own friction takes.
+	const double atFlywheel = std::fmax(0.0, combustion - friction);
+	StepSystems(T, Wd, t, dt, atFlywheel * RadPerSec(std::fmax(0.0, rpm)), starterCurrent, haveStarterVolts ? &starterVoltsV : nullptr);
+
+	// Stopped, she is harder to turn (compression); nipped up hot, much harder; seized or locked with water, solid.
+	const bool seizedSolid = t.FaultIn("engine", "seized") > 0.5 || locked;
+	const double drag = seizedSolid ? E.SeizedDrag : friction + (e.Running ? 0 : E.StoppedDrag * (open ? 0.2 : 1) * (1 - Wn.DragLess * comp) * (e.Seized ? 4 : 1)) + extraDrag;
+	return {drive, drag};
+}
+
+double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt)
+{
+	const auto& C = T.Clutch;
+	EngineState& e = t.Engine;
+	if (t.Gear == 0)
+	{
+		// Neutral: nothing to carry; it sits ready, fully in.
+		e.Clutch = 1;
+		e.Locked = false;
+		return 0;
+	}
+	if (!e.Running)
+	{
+		// Engine stopped: in, so she's held in gear and can be bump-started.
+		e.Clutch = std::fmin(1.0, e.Clutch + dt / C.TakeUpTime);
+		e.Locked = true;
+		return e.Clutch * C.Capacity;
+	}
+	const double throttle = std::fmax(t.Throttle, t.HandThrottle);
+	const double idle = T.Engine.IdleRpm;
+	double target;
+	if (throttle > C.ThrottleOn)
+	{
+		target = 1;
+		// Still taking up the drive: ease off if the revs are being dragged down.
+		if (!e.Locked) target = Clamp((e.Rpm - C.BiteRpm) / C.BiteBand, 0, 1);
+	}
+	else
+	{
+		// Foot off: stay in for engine braking, let go as the revs come down to idle (judged by the
+		// faster of the engine and what the wheels turn the gearbox at); a firm brake lets it go.
+		const double wheelRpm = e.Rpm - slipRpm;
+		target = std::fmax(e.Rpm, wheelRpm) > idle + C.ReleaseAboveIdle && t.Brake < C.BrakeOut ? 1 : 0;
+		if (target == 0) e.Locked = false;
+	}
+	const double rate = dt / C.TakeUpTime;
+	e.Clutch += Clamp(target - e.Clutch, -rate * 4, rate);
+	// Locked up: fully in and no longer slipping.
+	if (e.Clutch > 0.98 && std::fabs(slipRpm) < 15) e.Locked = true;
+	if (e.Clutch < 0.5) e.Locked = false;
+	return e.Clutch * C.Capacity;
+}
+} // namespace DeadIronSim
