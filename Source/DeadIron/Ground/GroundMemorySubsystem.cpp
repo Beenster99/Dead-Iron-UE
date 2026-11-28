@@ -65,7 +65,11 @@ TStatId UGroundMemorySubsystem::GetStatId() const
 
 void UGroundMemorySubsystem::SetSurvey(TSharedPtr<DeadIronSim::IGroundSurvey> InSurvey)
 {
-	if (InSurvey) SurveyPtr = MoveTemp(InSurvey);
+	if (InSurvey)
+	{
+		SurveyPtr = MoveTemp(InSurvey);
+		bLevelSurvey = true;
+	}
 	DigMap.bWiped = true; // the drawing reads its window again
 }
 

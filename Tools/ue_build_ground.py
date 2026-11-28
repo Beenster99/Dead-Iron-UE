@@ -38,6 +38,15 @@ mel = unreal.MaterialEditingLibrary
 assets = unreal.EditorAssetLibrary
 
 
+def make(cls, **props):
+    """An engine struct with its properties set one by one (UE 5.8's Python takes no keywords when
+    making one: CollectionVectorParameter(parameter_name=...) raises "takes at most 0 arguments")."""
+    value = cls()
+    for key, v in props.items():
+        value.set_editor_property(key, v)
+    return value
+
+
 def log(msg):
     unreal.log("[DeadIron] " + msg)
 
@@ -58,7 +67,7 @@ def custom(owner, code, inputs, out_type, x, y, in_function=False, desc=""):
     node.set_editor_property("code", code)
     node.set_editor_property("description", desc)
     node.set_editor_property("output_type", out_type)
-    node.set_editor_property("inputs", [unreal.CustomInput(input_name=n) for n in inputs])
+    node.set_editor_property("inputs", [make(unreal.CustomInput, input_name=n) for n in inputs])
     return node
 
 
@@ -85,10 +94,10 @@ def world_pos(owner, x, y, in_function=False):
 
 mpc = fresh("MPC_Ground", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
 mpc.set_editor_property("vector_parameters", [
-    unreal.CollectionVectorParameter(parameter_name="PatchBox", default_value=unreal.LinearColor(0, 0, 0, -1)),
-    unreal.CollectionVectorParameter(parameter_name="PatchGrid", default_value=unreal.LinearColor(12.5, 1024, 300, 150)),
+    make(unreal.CollectionVectorParameter, parameter_name="PatchBox", default_value=unreal.LinearColor(0, 0, 0, -1)),
+    make(unreal.CollectionVectorParameter, parameter_name="PatchGrid", default_value=unreal.LinearColor(12.5, 1024, 300, 150)),
     # The rut picture's middle (cm) and where it fades out (cm from the middle); 0 0 0 0: nothing yet.
-    unreal.CollectionVectorParameter(parameter_name="RutWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
+    make(unreal.CollectionVectorParameter, parameter_name="RutWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
 ])
 assets.save_loaded_asset(mpc)
 
