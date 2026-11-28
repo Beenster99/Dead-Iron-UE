@@ -127,9 +127,15 @@ def import_glbs(entries, dest):
     folder = terrain_dir()
     again = os.environ.get("DI_ESTATE_REIMPORT", "") == "1"
     meshes, tasks = {}, []
+    # (UE 5.8's Interchange may put each mesh under its file's own StaticMeshes folder: look for it by name.)
+    have = {}
+    if not again and eal.does_directory_exist(dest):
+        for p in eal.list_assets(dest, recursive=True):
+            nm = p.split("/")[-1].split(".")[0]
+            have.setdefault(nm, p)
     for e in entries:
-        path = dest + "/" + e["name"]
-        if not again and eal.does_asset_exist(path):
+        path = have.get(e["name"])
+        if path:
             a = unreal.load_asset(path)
             if isinstance(a, unreal.StaticMesh):
                 meshes[e["name"]] = a
