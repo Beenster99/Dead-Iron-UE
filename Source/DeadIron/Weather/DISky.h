@@ -93,6 +93,9 @@ private:
 	float ExposureBias = 0.9f, ExposureMin = 8.5f, ExposureMax = 13.5f, ExposureBiasMost = 1.5f;
 	// The volumetric fog's look (0.2.0's estate builder saved 0.7: a near-white veil toward the sun).
 	float FogForward = 0.2f, FogAlbedo = 0.85f;
+	// By day under a roof (the shed), how many stops below the level's lowest the camera may open: 0.2.0's
+	// shed stayed near black at 8.5 EV, lit only by the doorway and its lamps.
+	float RoofOpenStops = 3.0f;
 	FColor SunColour = FColor(255, 247, 235);
 	float AppliedShadowStrength = -1.0f, AppliedBottomKm = -1.0f, AppliedHeightKm = -1.0f;
 	float AppliedViewSamples = -1.0f, AppliedShadowSamples = -1.0f;
