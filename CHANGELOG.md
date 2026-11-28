@@ -5,7 +5,7 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.2.0 (next build)
+## 0.2.0 (28 November 2026)
 
 - Water: trucks feel fords, burns and floods and the water feels them (ripples, bow wave, wake), with
   spray, splashes and the water's sounds; drowned engines, water in the fuel and damp starters to fix.
@@ -19,6 +19,15 @@ can still be told apart. The player's side of this list is the F1 help's "What's
   oil, foot pump, sandblaster, primer gun, spray gun) modelled in Blender with baked PBR materials and
   LODs, in your hand and lying in the world.
 - The PC's fixes from packaging 0.1.0.
+
+Build 2: commit 735bb25 plus the PC's local compile fixes, packaged on Si-Beast 28 November 2026 to
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.2.0\Windows\DeadIronUE-0.2.0.exe` (4.14 GB, cook 0 errors;
+149 fps average, worst frame 8.9 ms in the launch check). Title: "Version 0.2.0 (build 2)".
+
+Known issues:
+- The box trailer is a grey box with cylinder wheels: its model wasn't imported on the PC, so the
+  release's placeholder check failed on it (PROPS TEST: FAILED in Yard, Estate, Proving). Nothing else
+  was a placeholder.
 
 ## 0.1.0 (28 November 2026)
 
