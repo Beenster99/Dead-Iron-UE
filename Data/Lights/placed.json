@@ -1,0 +1,63 @@
+{
+ "about": "Written by Tools/lights/make_spots.py from spots.json: don't edit. Each level's work lights in its own frame: 'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading.",
+ "maps": {
+  "/Game/Maps/Estate": [
+   {
+    "at": [
+     308190.6,
+     -185650.1,
+     3946.0
+    ],
+    "kind": "tripod",
+    "yaw": -70.02
+   },
+   {
+    "at": [
+     307946.2,
+     -185739.0,
+     3946.0
+    ],
+    "kind": "trolley",
+    "yaw": -70.02
+   },
+   {
+    "at": [
+     308089.8,
+     -185782.6,
+     3946.0
+    ],
+    "kind": "under",
+    "yaw": -70.02
+   }
+  ],
+  "/Game/Maps/Yard": [
+   {
+    "at": [
+     -420.0,
+     1620.0,
+     5.0
+    ],
+    "kind": "tripod",
+    "yaw": 0.0
+   },
+   {
+    "at": [
+     -420.0,
+     1360.0,
+     5.0
+    ],
+    "kind": "trolley",
+    "yaw": 0.0
+   },
+   {
+    "at": [
+     -330.0,
+     1480.0,
+     5.0
+    ],
+    "kind": "under",
+    "yaw": 0.0
+   }
+  ]
+ }
+}

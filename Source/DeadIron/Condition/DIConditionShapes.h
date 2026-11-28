@@ -1,0 +1,25 @@
+// Each part's shape for its condition (Docs/Condition.md): read once from its .glb (Data/Vehicles/<kind>/
+// parts/<part>.glb), in the part's own frame (glTF axes, m), with its pivot on her from the parts
+// register; for putting knocks on it (Sim/Condition DentOn), dealing an old wreck's dents, and drawing it
+// dented (every corner: position, normal, UVs, rust box, colour, by surface).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Sim/Condition/Condition.h"
+#include "Sim/Workshop/Glb.h"
+
+struct FDIConditionShape
+{
+	DeadIronCondition::PartGeom Geom;
+	std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
+	bool bValid = false;
+};
+
+namespace DIConditionShapes
+{
+// The part's shape (null if it has no .glb).
+const FDIConditionShape* ShapeOf(FName Kind, FName Part);
+// The importer's axis swap for the kind's meshes, as the workshop found it (0: glTF (x, y, z) laid on
+// Unreal's (x, z, y); Workshop/DIPartShapes.h), for the paint material's rust field.
+int32 AxisSwap(FName Kind);
+}

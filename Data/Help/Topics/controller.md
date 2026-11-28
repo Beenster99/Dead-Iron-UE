@@ -4,10 +4,10 @@ title: Playing with a controller
 section: Getting started
 order: 7
 keys: A, B, X, Y, LB, RB, LT, RT, View, Menu, D-pad
-keywords: controller, gamepad, pad, xbox, joypad, joystick, buttons, bumper, trigger, stick, d-pad, modifier, combo, rumble, layout
+keywords: controller, gamepad, pad, xbox, playstation, ps5, ps4, dualsense, dualshock, cross, circle, square, triangle, options, joypad, joystick, buttons, bumper, trigger, stick, d-pad, modifier, combo, rumble, layout
 covers: Docs/Controller.md
 ---
-Plug in an Xbox controller (or any pad Windows sees as one) and play: the mouse and keys still work alongside it. The layout is Dead Iron's own, laid out as the driving games are: the triggers are the pedals, **Y** gets you in and out, and **A** works whatever you look at.
+Plug in an Xbox controller or a PlayStation one (DualSense or DualShock 4, on a cable or Bluetooth) and play: the mouse and keys still work alongside it. No Steam or other app is needed. On a PlayStation pad, **Cross** is A, **Circle** B, **Square** X, **Triangle** Y, **L1** / **R1** are LB / RB, **L2** / **R2** the triggers, **Create** is View and **Options** Menu. The layout is Dead Iron's own, laid out as the driving games are: the triggers are the pedals, **Y** gets you in and out, and **A** works whatever you look at.
 
 ## LB, the second set
 

@@ -1,0 +1,180 @@
+"""Dead Iron UE's work lights in Unreal (Docs/Lights.md): imports every light in Data/Lights/models.json (made
+by Tools/lights/blender_work_lights.py) to /Game/Lights. Run in the editor on the PC, after the hand tools'
+import (it shares their material, /Game/Tools/M_DITool, and their glTF axis probe):
+
+    UnrealEditor-Cmd <full path>/DeadIron.uproject -ExecutePythonScript="<full path>/Tools/lights/ue_import_lights.py"
+
+Per light <Id> (Tripod, Trolley, Under) it makes:
+  * SM_<Id>Body: the part that stands on the floor, MI_<Id>Body (its baked maps), LODs 1 and 2, convex
+    hulls for collision (what a push sweeps), and a "Pivot" socket where the head turns: its X along the
+    beam at tilt 0, its Z up (Lights/DIWorkLight.cpp builds the light on it);
+  * SM_<Id>Head: the part that tilts, MI_<Id>Head, LODs, a box to be looked at, and a "Beam" socket
+    where the lamp shines from, its X along the beam;
+  * SM_<Id>Lens: the glowing faces, wearing /Game/Lights/M_DIWorkLens (Glow and Colour parameters: the
+    game sets them when the light is switched on).
+The head and lens meshes keep their origin on the pivot, so the game turns them about it.
+
+It checks every slot wears its own material and ends "[DeadIron] lights PASS: N lights" or
+"[DeadIron] lights FAILED: why". Config/DefaultGame.ini cooks /Game/Lights (the game loads by path).
+"""
+import json
+import os
+import struct
+import sys
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import ue_import_tools as T  # noqa: E402  (the hand tools' importer: same pipeline)
+
+T.struct = struct   # (its glb reader needs struct; older copies of it didn't import it)
+
+ROOT = T.ROOT
+DATA = os.path.join(ROOT, "Data", "Lights")
+DEST = "/Game/Lights"
+TEMP = DEST + "/_Import"
+LENS = DEST + "/M_DIWorkLens"
+HULLS = {"tripod": 8, "trolley": 8, "under": 4}
+
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+sme = T.sme
+
+
+def log(msg):
+    unreal.log("[DeadIron] lights: " + msg)
+
+
+def warn(msg):
+    unreal.log_warning("[DeadIron] lights: " + msg)
+
+
+def cap(s):
+    return s[:1].upper() + s[1:]
+
+
+def lens_master():
+    """M_DIWorkLens: a pale LED panel (seen through the glass) that glows Colour x Glow when on."""
+    if eal.does_asset_exist(LENS):
+        m = unreal.load_asset(LENS)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = T.asset_tools.create_asset("M_DIWorkLens", DEST, unreal.Material, unreal.MaterialFactoryNew())
+    base = T.expr(m, unreal.MaterialExpressionConstant3Vector, -500, -200, constant=unreal.LinearColor(0.80, 0.78, 0.62, 1.0))
+    rough = T.expr(m, unreal.MaterialExpressionConstant, -500, 0, r=0.22)
+    col = T.expr(m, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="Colour", default_value=unreal.LinearColor(1.0, 0.95, 0.88, 1.0))
+    glow = T.expr(m, unreal.MaterialExpressionScalarParameter, -700, 400, parameter_name="Glow", default_value=0.0)
+    mul = T.expr(m, unreal.MaterialExpressionMultiply, -400, 300)
+    T.link(col, "", mul, "A")
+    T.link(glow, "", mul, "B")
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def add_lods(mesh, piece_rec, name):
+    for i, key in ((1, "lod1"), (2, "lod2")):
+        src = T.import_mesh(os.path.join(DATA, piece_rec[key]), TEMP, "%s_LOD%d" % (name, i))
+        got = sme.set_lod_from_static_mesh(mesh, i, src, 0, True)
+        if got != i:
+            warn("%s: LOD%d not set (%s)" % (name, i, got))
+    try:
+        mesh.set_editor_property("auto_compute_lod_screen_size", False)
+        sme.set_lod_screen_sizes(mesh, [1.0, 0.3, 0.1])
+    except Exception as e:  # noqa: BLE001
+        warn("%s: LOD screen sizes left automatic (%s)" % (name, e))
+
+
+def socket(mesh, name, at_m, frame):
+    """A socket at a Blender point (m), its X along Blender +x (the beam at tilt 0) and Z along +z."""
+    old = mesh.find_socket(name)
+    if old:
+        mesh.remove_socket(old)
+    s = unreal.StaticMeshSocket(mesh)
+    s.set_editor_property("socket_name", name)
+    s.set_editor_property("relative_location", T.to_ue(frame, [100.0 * v for v in at_m]))
+    s.set_editor_property("relative_rotation", unreal.MathLibrary.make_rot_from_xz(T.to_ue(frame, (1.0, 0.0, 0.0)), T.to_ue(frame, (0.0, 0.0, 1.0))))
+    mesh.add_socket(s)
+
+
+def collide(mesh, how, hulls=0):
+    try:
+        sme.remove_collisions(mesh)
+    except Exception:
+        pass
+    try:
+        if how == "hulls":
+            sme.set_convex_decomposition_collisions(mesh, hulls, 16, 100000)
+        else:
+            sme.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+    except Exception as e:  # noqa: BLE001
+        warn("%s: %s collision failed (%s); a box instead" % (mesh.get_name(), how, e))
+        sme.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+    return sme.get_simple_collision_count(mesh)
+
+
+def main(argv):
+    index = json.load(open(os.path.join(DATA, "models.json")))["lights"]
+    ids = [a for a in argv if a in index] or list(index)
+    frame = T.measure_frame()
+    T.master()   # /Game/Tools/M_DITool, the baked maps' parent (made in /Game/Tools)
+    parent = unreal.load_asset(T.MASTER)
+    lens_mat = lens_master()
+    # The baked textures and instances go in /Game/Lights (the tools' importer writes where DEST says).
+    T.DEST, T.TEX = DEST, DEST + "/Textures"
+    done = []
+    for lid in ids:
+        rec = index[lid]
+        pivot = rec["pivot_m"]
+        for piece in ("body", "head"):
+            pr = rec["pieces"][piece]
+            name = "SM_%s%s" % (cap(lid), cap(piece))
+            mesh = T.import_mesh(os.path.join(DATA, pr["lod0"]), DEST, name)
+            T.no_nanite(mesh)
+            add_lods(mesh, pr, name)
+            if piece == "body":
+                n = collide(mesh, "hulls", HULLS.get(lid, 6))
+                socket(mesh, "Pivot", pivot, frame)
+            else:
+                n = collide(mesh, "box")
+                socket(mesh, "Beam", rec["beam_m"], frame)
+            # Its own maps: the generator names its images light<Id><Piece>_colour etc.
+            mi, colour = T.tool_material(pr["images"], os.path.join(DATA, pr["lod0"]), parent)
+            T.wear(mesh, pr["images"], mi, colour)
+            eal.save_loaded_asset(mesh)
+            log("%s: %d LODs, %d collision shapes" % (name, sme.get_lod_count(mesh), n))
+        lens = T.import_mesh(os.path.join(DATA, rec["pieces"]["lens"]["lod0"]), DEST, "SM_%sLens" % cap(lid))
+        T.no_nanite(lens)
+        try:
+            sme.remove_collisions(lens)
+        except Exception:
+            pass
+        for i in range(len(lens.get_editor_property("static_materials"))):
+            lens.set_material(i, lens_mat)
+        bad = [i for i, s in enumerate(lens.get_editor_property("static_materials")) if s.get_editor_property("material_interface") != lens_mat]
+        if bad:
+            raise RuntimeError("%s lens: slots %s don't wear M_DIWorkLens" % (lid, bad))
+        eal.save_loaded_asset(lens)
+        done.append(lid)
+    if eal.does_directory_exist(TEMP):
+        eal.delete_directory(TEMP)
+    if eal.does_directory_exist(T.TEMP):
+        eal.delete_directory(T.TEMP)
+    eal.save_directory(DEST, only_if_is_dirty=True, recursive=True)
+    missing = [i for i in ids if i not in done]
+    if missing:
+        unreal.log_error("[DeadIron] lights FAILED: not imported: %s" % ", ".join(missing))
+    else:
+        unreal.log("[DeadIron] lights PASS: %d lights (%s)" % (len(done), ", ".join(done)))
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Exception as e:
+        unreal.log_error("[DeadIron] lights FAILED: %s" % e)
+        raise

@@ -109,6 +109,28 @@ def no_nanite(mesh):
         warn("%s: couldn't turn Nanite off (%s)" % (mesh.get_name(), e))
 
 
+def rust_uvs(mesh):
+    """Where rust starts (Docs/Condition.md) rides in UV channels 1 and 2 (the exporter's TEXCOORD_1 and
+    TEXCOORD_2): kept at full precision (a 16-bit UV can't hold a box's centimetres far from 0), and the
+    lightmap's UVs, if made, go after them, never over them."""
+    try:
+        bs = sme.get_lod_build_settings(mesh, 0)
+        bs.set_editor_property("use_full_precision_u_vs", True)
+        if bs.get_editor_property("generate_lightmap_u_vs"):
+            bs.set_editor_property("src_lightmap_index", 0)
+            bs.set_editor_property("dst_lightmap_index", max(3, bs.get_editor_property("dst_lightmap_index")))
+        sme.set_lod_build_settings(mesh, 0, bs)
+    except Exception as e:
+        warn("%s: couldn't set full-precision UVs (%s)" % (mesh.get_name(), e))
+
+
+def has_rust_uvs(mesh):
+    try:
+        return sme.get_num_uv_channels(mesh, 0) >= 3
+    except Exception:
+        return True
+
+
 def give_materials(mesh):
     """Each slot the paint system's instance for its tag, where there is one."""
     changed = False
@@ -166,10 +188,12 @@ def import_kind(kind, force):
     n = 0
     for part in manifest["parts"]:
         path = mesh_path(kind, part["id"])
-        if not force and eal.does_asset_exist(path):
+        # (A mesh imported before the parts carried their rust boxes is imported again: Docs/Condition.md.)
+        if not force and eal.does_asset_exist(path) and has_rust_uvs(unreal.load_asset(path)):
             continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
         no_nanite(mesh)
+        rust_uvs(mesh)
         give_materials(mesh)
         add_sockets(mesh, part)
         if part["group"] in ("part", "running"):
