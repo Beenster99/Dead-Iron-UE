@@ -3,8 +3,8 @@ id: teardown
 title: Taking a truck apart
 section: The workshop
 order: 1
-keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G
-keywords: highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
+keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
+keywords: carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -21,7 +21,11 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 | **4** | Jack | Pump her corner up | Let it down |
 
 - **E** opens or shuts a panel (bonnet, doors), tips a cab forward (the Drover), and sets a jack under her or takes it away.
-- **G** puts down the part you carry.
+- **G** puts down the part you carry (**LB + A** on a controller).
+
+## Carrying a part
+
+While you carry a part, an **orange square** on the floor shows where it will go down: its size, with a notch on the side that will face away from you. Roll the **mouse wheel** up to put it further off, down to bring it nearer (**D-pad right / left** on a controller). Look down at the floor near you and the square goes where you look. It stops short of walls. If the square turns **red**, something is in the way there (the truck, another part, someone): **G** then puts it down in front of you instead.
 
 ## Which bolts you can turn
 
