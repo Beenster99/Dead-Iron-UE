@@ -839,7 +839,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.Foliage >= 0 ||
 							 S.Fog >= 0 || S.Clouds >= 0 || S.PostProcess >= 0 || S.Shading >= 0 || S.Anisotropy >= 0 || !FMath::IsNearlyEqual(S.DrawDistance, 1.0f);
 		Heading(TEXT("DISPLAY"));
-		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Fullscreen gives the most frames; borderless switches away from the game quickest"),
+		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Borderless (the default) switches away from the game quickest; fullscreen takes the screen to itself"),
 			[&S](int32 D) { S.WindowMode = Wrap(S.WindowMode + D, 3); });
 		if (Resolutions.IsEmpty())
 		{

@@ -282,7 +282,7 @@ void FDISettings::Apply(UWorld* InWorld) const
 	// Holding 60: Unreal's dynamic resolution, between half the screen and the chosen render resolution,
 	// aiming at a frame in 16.6 ms (it needs a temporal upscaler: TSR or DLSS).
 	SetCVar(TEXT("r.DynamicRes.OperationMode"), bHold60 ? 2 : 0, ECVF_SetByCode);
-	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 16.0f, ECVF_SetByCode);
+	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 14.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
 	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);

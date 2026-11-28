@@ -38,9 +38,9 @@ where Torque Shed's layout has room for one.
 
 ## Settings
 
-- **Graphics** (Torque Shed's whole tab): window mode, resolution, monitor, VSync, frame rate limit, HDR,
+- **Graphics** (Torque Shed's whole tab): window mode (borderless by default), resolution, monitor, VSync, frame rate limit, HDR,
   brightness, field of view, the frame rate counter; upscaler (TSR, or DLSS with NVIDIA's plugin), render
-  resolution, **Hold 60 fps** (dynamic resolution, 16 ms budget, never below half the screen), anti-aliasing,
+  resolution, **Hold 60 fps** (dynamic resolution, 14 ms budget, for headroom under 16.6 ms, never below half the screen), anti-aliasing,
   sharpening, frame generation and Reflex (with the plugin); the quality preset (Low to Cinematic, and
   Performance: High without Lumen) and each scalability group on its own, texture filtering, view distance,
   volumetric fog and clouds, ambient occlusion, character shadows; bloom, motion blur, depth of field, lens
