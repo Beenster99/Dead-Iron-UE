@@ -1,0 +1,343 @@
+"""The trucks' bare surfaces and tyre squash (Docs/VehicleLook.md), built in the Unreal editor.
+
+In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_vehicle_materials.py" -unattended
+Run it after Tools/vehicles/ue_import_vehicles.py (it puts its materials on the imported part meshes), and
+again after any re-import. Safe to run again: each material's graph is rebuilt in place (so the meshes and
+instances that use it keep pointing at it). Nothing it makes is tracked in Git; this script is their source.
+
+  /Game/Vehicles/Materials/M_DIVehicle_<Kind>
+        Steel, BlackMetal, Brass, Rubber, Canvas, Wood, Glass, Lens: one procedural material for each
+        kind of bare surface Dead Iron's trucks have (Tools/vehicle_look/bare.hlsl: no textures, laid in
+        the part's own frame so the trucks' simple box UVs don't matter), with a bent normal for its
+        detail. Rubber also squashes a tyre on a truck (Tools/vehicle_look/tyre_squash.hlsl on its World
+        Position Offset, driven per wheel by ADITruck through custom primitive data 0-9).
+  /Game/Vehicles/Materials/Bare/MI_DIBare_<tag>_<hash>
+        an instance for each colour a surface has on some part (Dead Iron gives each part its own shade
+        of steel, canvas or lens): Color, Metallic and Roughness from the part's .glb, Opacity for glass.
+  Every /Game/Vehicles/<Title>/SM_<Title>_<part> mesh: its bare slots (raw_steel, black_metal, brass,
+        rubber, canvas, wood, glass, lamp_*) given those instances. The paint slots are left alone (the
+        workshop's M_DIVehiclePaint draws them, Tools/ue_build_workshop.py).
+
+Its log lines start "[DeadIron] vehicle look:"; the last says how many materials and slots it did.
+"""
+
+import json
+import os
+import struct
+
+import unreal
+
+PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+HERE = os.path.join(PROJECT, "Tools", "vehicle_look")
+DATA = os.path.join(PROJECT, "Data", "Vehicles")
+MAT_DIR = "/Game/Vehicles/Materials"
+INST_DIR = MAT_DIR + "/Bare"
+
+# The bare kinds, in bare.hlsl's order.
+KINDS = ["Steel", "BlackMetal", "Brass", "Rubber", "Canvas", "Wood", "Glass", "Lens"]
+TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass", "rubber": "Rubber",
+            "canvas": "Canvas", "wood": "Wood", "glass": "Glass"}
+# Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency.
+GLASS_ALPHA = 0.7
+DUST = {"Rubber": 0.45, "Glass": 0.2, "Lens": 0.2}
+
+# The tyre's custom primitive data (ADITruck sets it per wheel; Docs/VehicleLook.md):
+#   0-3 TyreDown (her down in the world, unit; w the radius, cm)   4-7 TyreAxle (the axle; w half the width)
+#   8 Defl (cm)   9 Bulge (cm)
+CPD_DOWN, CPD_AXLE, CPD_DEFL, CPD_BULGE = 0, 4, 8, 9
+
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+M = unreal.MaterialProperty
+
+
+def log(msg):
+    unreal.log("[DeadIron] vehicle look: " + msg)
+
+
+def warn(msg):
+    unreal.log_warning("[DeadIron] vehicle look: " + msg)
+
+
+def try_set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:
+        warn("couldn't set %s: %s" % (prop, e))
+        return False
+
+
+def enum(cls_name, *names):
+    """The first of names that the enum has (they're spelt differently across engine versions)."""
+    cls = getattr(unreal, cls_name, None)
+    for n in names:
+        if cls is not None and hasattr(cls, n):
+            return getattr(cls, n)
+    return None
+
+
+def read(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def material(name):
+    """The material at MAT_DIR/name, emptied for rebuilding (or new)."""
+    path = MAT_DIR + "/" + name
+    if eal.does_asset_exist(path):
+        m = unreal.load_asset(path)
+        if isinstance(m, unreal.Material):
+            mel.delete_all_material_expressions(m)
+            return m
+        eal.delete_asset(path)
+    return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def expr(m, cls, x, y, **props):
+    e = mel.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        try_set(e, k, v)
+    return e
+
+
+def custom(m, x, y, code, inputs, out):
+    """A custom HLSL node; inputs is [(name, expression)]."""
+    c = expr(m, unreal.MaterialExpressionCustom, x, y)
+    try_set(c, "code", code)
+    try_set(c, "output_type", out)
+    ins = []
+    for n, _ in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    try_set(c, "inputs", ins)
+    for n, e in inputs:
+        if not mel.connect_material_expressions(e, "", c, n):
+            warn("%s: couldn't wire %s" % (m.get_name(), n))
+    return c
+
+
+def mask(m, x, y, src, r, g, b, a):
+    e = expr(m, unreal.MaterialExpressionComponentMask, x, y, r=r, g=g, b=b, a=a)
+    mel.connect_material_expressions(src, "", e, "")
+    return e
+
+
+def transform(m, x, y, src, frm, to):
+    """A vector from one space to another (directions and normals, not positions)."""
+    t = expr(m, unreal.MaterialExpressionTransform, x, y)
+    s = enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_" + frm)
+    d = enum("MaterialVectorCoordTransform", "TRANSFORM_" + to)
+    if s is not None:
+        try_set(t, "transform_source_type", s)
+    if d is not None:
+        try_set(t, "transform_type", d)
+    mel.connect_material_expressions(src, "", t, "")
+    return t
+
+
+def num(m, name, x, y, v):
+    return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
+
+
+def vec(m, name, x, y, rgba):
+    return expr(m, unreal.MaterialExpressionVectorParameter, x, y, parameter_name=name,
+                default_value=unreal.LinearColor(*rgba))
+
+
+def tyre_squash(m):
+    """Rubber's World Position Offset: tyre_squash.hlsl in the mesh's own frame (the wheel's hub is its
+    pivot, so LocalPosition is the vertex less the hub), its down and axle brought in from the world and
+    the offset sent back out."""
+    def cpd(e, index):
+        try_set(e, "use_custom_primitive_data", True)
+        try_set(e, "primitive_data_index", index)
+        return e
+
+    down = cpd(vec(m, "TyreDown", -2200, 1800, (0, 0, 0, 0)), CPD_DOWN)
+    axle = cpd(vec(m, "TyreAxle", -2200, 1950, (0, 0, 0, 0)), CPD_AXLE)
+    defl = cpd(num(m, "TyreDefl", -2200, 2100, 0.0), CPD_DEFL)
+    bulge = cpd(num(m, "TyreBulge", -2200, 2200, 0.0), CPD_BULGE)
+
+    def local4(src, y):
+        d = transform(m, -1900, y, mask(m, -2050, y, src, True, True, True, False), "WORLD", "LOCAL")
+        ap = expr(m, unreal.MaterialExpressionAppendVector, -1700, y)
+        mel.connect_material_expressions(d, "", ap, "A")
+        mel.connect_material_expressions(mask(m, -1900, y + 70, src, False, False, False, True), "", ap, "B")
+        return ap
+
+    pos = expr(m, unreal.MaterialExpressionLocalPosition, -1700, 1700)
+    c = custom(m, -1400, 1800, read("tyre_squash.hlsl"),
+               [("Rel", pos), ("TyreDown", local4(down, 1800)), ("TyreAxle", local4(axle, 1950)),
+                ("Defl", defl), ("Bulge", bulge)],
+               unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    mel.connect_material_property(transform(m, -1100, 1800, c, "LOCAL", "WORLD"), "", M.MP_WORLD_POSITION_OFFSET)
+
+
+def bare_material(kind):
+    k = KINDS.index(kind)
+    m = material("M_DIVehicle_" + kind)
+    glass = kind == "Glass"
+    if glass:
+        try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        mode = enum("TranslucencyLightingMode", "TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE")
+        if mode is not None:
+            try_set(m, "translucency_lighting_mode", mode)
+        try_set(m, "two_sided", True)
+    else:
+        try_set(m, "blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    # (The detail's normal is worked out in the part's frame and sent to the world.)
+    try_set(m, "tangent_space_normal", False)
+    try_set(m, "used_with_static_lighting", True)
+
+    pos = expr(m, unreal.MaterialExpressionLocalPosition, -2200, 0)
+    nws = expr(m, unreal.MaterialExpressionVertexNormalWS, -2400, 120)
+    nloc = transform(m, -2200, 120, nws, "WORLD", "LOCAL")
+    colour = mask(m, -2000, 240, vec(m, "Color", -2200, 240, (0.1, 0.1, 0.1, 1)), True, True, True, False)
+    shared = [
+        ("P", pos), ("N", nloc), ("Nw", nws), ("Color", colour),
+        ("Metal", num(m, "Metallic", -2200, 360, 0.0)), ("Rough", num(m, "Roughness", -2200, 460, 0.7)),
+        ("Dust", num(m, "Dust", -2200, 560, DUST.get(kind, 0.3))), ("Lit", num(m, "Lit", -2200, 660, 0.0)),
+        ("Alpha", num(m, "Opacity", -2200, 760, 0.25)),
+        ("Kind", expr(m, unreal.MaterialExpressionConstant, -2200, 860, r=float(k))),
+    ]
+    code = read("bare.hlsl")
+    outs = []
+    for mode in range(3):
+        mk = expr(m, unreal.MaterialExpressionConstant, -1600, 1000 + mode * 100, r=float(mode))
+        outs.append(custom(m, -1300, mode * 450, code, shared + [("Mode", mk)], unreal.CustomMaterialOutputType.CMOT_FLOAT4))
+    look, bent, glow = outs
+    mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
+    mel.connect_material_property(mask(m, -900, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
+    n = transform(m, -700, 450, mask(m, -900, 450, bent, True, True, True, False), "LOCAL", "WORLD")
+    mel.connect_material_property(n, "", M.MP_NORMAL)
+    mel.connect_material_property(mask(m, -900, 550, bent, False, False, False, True), "", M.MP_METALLIC)
+    if kind in ("Lens", "Glass"):
+        mel.connect_material_property(mask(m, -900, 900, glow, True, True, True, False), "", M.MP_EMISSIVE_COLOR)
+    if glass:
+        mel.connect_material_property(mask(m, -900, 1000, glow, False, False, False, True), "", M.MP_OPACITY)
+    if kind == "Rubber":
+        tyre_squash(m)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+# --- the part meshes ------------------------------------------------------------------------------
+
+def glb_materials(path):
+    """A .glb's materials by name: (base colour RGBA, metallic, roughness)."""
+    with open(path, "rb") as f:
+        head = f.read(20)
+        n = struct.unpack("<I", head[12:16])[0]
+        doc = json.loads(f.read(n))
+    out = {}
+    for mat in doc.get("materials", []):
+        pb = mat.get("pbrMetallicRoughness", {})
+        out[mat.get("name", "")] = (tuple(pb.get("baseColorFactor", [1, 1, 1, 1])),
+                                    float(pb.get("metallicFactor", 1.0)), float(pb.get("roughnessFactor", 1.0)))
+    return out
+
+
+def kind_of(tag):
+    return "Lens" if tag.startswith("lamp_") else TAG_KIND.get(tag)
+
+
+_instances = {}
+
+
+def instance(tag, look, parents):
+    """The instance of tag's material in this colour, metal and roughness (made once)."""
+    rgba, metal, rough = look
+    key = (tag, tuple(round(c, 3) for c in rgba), round(metal, 3), round(rough, 3))
+    if key in _instances:
+        return _instances[key]
+    # (Named from the numbers themselves, to a thousandth, so a run again finds the same ones.)
+    h = "".join("%03x" % int(round(v * 1000)) for v in (key[1][0], key[1][1], key[1][2], key[2], key[3]))
+    name = "MI_DIBare_%s_%s" % (tag, h)
+    path = INST_DIR + "/" + name
+    mi = unreal.load_asset(path) if eal.does_asset_exist(path) else None
+    if not isinstance(mi, unreal.MaterialInstanceConstant):
+        mi = asset_tools.create_asset(name, INST_DIR, unreal.MaterialInstanceConstant,
+                                      unreal.MaterialInstanceConstantFactoryNew())
+    kind = kind_of(tag)
+    mel.set_material_instance_parent(mi, parents[kind])
+    mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(rgba[0], rgba[1], rgba[2], 1.0))
+    mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metal)
+    mel.set_material_instance_scalar_parameter_value(mi, "Roughness", rough)
+    if kind == "Glass":
+        mel.set_material_instance_scalar_parameter_value(mi, "Opacity", max(0.08, min(1.0, rgba[3] * GLASS_ALPHA)))
+    mel.update_material_instance(mi)
+    eal.save_loaded_asset(mi)
+    _instances[key] = mi
+    return mi
+
+
+def title(s):
+    return s[:1].upper() + s[1:]
+
+
+def dress(mesh_path, glb, parents):
+    """Gives a part mesh's bare slots their instances; the number of slots it set."""
+    mesh = unreal.load_asset(mesh_path) if eal.does_asset_exist(mesh_path) else None
+    if not isinstance(mesh, unreal.StaticMesh):
+        return 0
+    looks = glb_materials(glb)
+    done = 0
+    for i, s in enumerate(mesh.get_editor_property("static_materials")):
+        tag = str(s.get_editor_property("material_slot_name"))
+        if not kind_of(tag) or tag not in looks:
+            continue
+        mi = instance(tag, looks[tag], parents)
+        if mesh.get_material(i) != mi:
+            mesh.set_material(i, mi)
+        done += 1
+    if done:
+        eal.save_loaded_asset(mesh)
+    return done
+
+
+def dress_all(parents):
+    index = json.load(open(os.path.join(DATA, "index.json")))
+    slots = meshes = 0
+    for kind in sorted(index["kinds"]):
+        folder = os.path.join(DATA, kind)
+        manifest = json.load(open(os.path.join(folder, "vehicle.json")))
+        base = "/Game/Vehicles/%s/SM_%s_" % (title(kind), title(kind))
+        jobs = [(base + p["id"], os.path.join(folder, p["file"])) for p in manifest["parts"]]
+        jobs.append((base + "Assembled", os.path.join(folder, "%s_assembled.glb" % kind)))
+        for path, glb in jobs:
+            if not os.path.exists(glb):
+                continue
+            try:
+                n = dress(path, glb, parents)
+            except Exception as e:
+                warn("%s: %s" % (path, e))
+                continue
+            slots += n
+            meshes += 1 if n else 0
+    return meshes, slots
+
+
+def build():
+    parents = {}
+    for kind in KINDS:
+        try:
+            parents[kind] = bare_material(kind)
+            log("M_DIVehicle_%s built" % kind)
+        except Exception as e:
+            unreal.log_error("[DeadIron] vehicle look: M_DIVehicle_%s failed: %s" % (kind, e))
+    if len(parents) < len(KINDS):
+        unreal.log_error("[DeadIron] vehicle look: not every material built; the meshes are left as they were")
+        return
+    meshes, slots = dress_all(parents)
+    log("DI LOOK DONE: %d materials, %d instances, %d slots on %d part meshes" % (len(parents), len(_instances), slots, meshes))
+    if not slots:
+        warn("no part meshes found: run Tools/vehicles/ue_import_vehicles.py first, then this again")
+
+
+if __name__ == "__main__":
+    build()

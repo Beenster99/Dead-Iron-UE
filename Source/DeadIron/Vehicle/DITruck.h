@@ -76,6 +76,10 @@ struct FDITruckSnap
 	UPROPERTY() TArray<float> Spring;
 	UPROPERTY() TArray<float> Spin;
 	UPROPERTY() TArray<float> WheelSteer;
+	// Per wheel, how her tyre is squashed (Docs/VehicleLook.md), whole mm: Flat (the sim's drop for low
+	// pressure, already in her spring length) and Sag (the give under load, drawn by lowering the hub).
+	UPROPERTY() TArray<uint8> TyreFlat;
+	UPROPERTY() TArray<uint8> TyreSag;
 	UPROPERTY() float Rpm = 0.f;
 	UPROPERTY() float Speed = 0.f; // along her forward, m/s
 	UPROPERTY() FDITruckControls Controls;
@@ -213,7 +217,11 @@ private:
 	double LastFrameTime = 0;
 	void ShowClient(float DeltaSeconds);
 	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
-	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt);
+	// Flat and Sag are her tyres' squash (m, per wheel; empty: round).
+	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt,
+			  TArrayView<const float> Flat = {}, TArrayView<const float> Sag = {});
+	// Which wheel meshes are her models (their rubber squashes); a fallback cylinder doesn't.
+	TArray<bool> WheelSquashes;
 	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
 	DeadIronSim::V3 DoorDesign() const;
 
