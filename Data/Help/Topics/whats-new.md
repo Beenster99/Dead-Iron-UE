@@ -17,6 +17,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Wet trucks, puddles and floods**: a wet line after a ford, fords washing the mud off, wet tyre tracks, ruts filling with rain, burns rising in spate ([[water-marks]]).
 - **The box trailer**: tow it behind a car, load the kit in it ([[trailer]]).
 - **Menus and settings**: title and Esc menus, graphics, sound, gameplay, key bindings and saved games, all usable with a controller ([[menus]], [[settings]]).
+- **Real tools**: the spanner, screwdriver, jack, multimeter, penetrating oil, foot pump, sandblaster, primer gun and spray gun are proper models now, in your hand and on the ground ([[tools]]).
 - **A proper start**: you begin in the barn with an upright Ranger outside, and **L** rights a rolled truck ([[right-a-truck]]).
 
 ## 0.1.0, 28 November 2026

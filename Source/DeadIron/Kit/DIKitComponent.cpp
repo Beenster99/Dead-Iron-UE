@@ -354,6 +354,20 @@ void UDIKitComponent::ShowHands()
 		Shown->SetVisibility(false);
 		return;
 	}
+	// Its owner sees it low and to the right of the view; the others at the player's right hip.
+	USceneComponent* Parent = GetOwner()->GetRootComponent();
+	UCameraComponent* Cam = nullptr;
+	if (const APawn* P = Pawn(); P && P->IsLocallyControlled()) Cam = GetOwner()->FindComponentByClass<UCameraComponent>();
+	if (UStaticMesh* Model = ADIKitItem::ModelOf(K))
+	{
+		// The real tool (Tools/tools): its Grip socket in the hand, at its real size.
+		Shown->SetStaticMesh(Model);
+		Shown->EmptyOverrideMaterials();
+		Shown->AttachToComponent(Cam ? (USceneComponent*)Cam : Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		Shown->SetRelativeTransform(ADIKitItem::GripAt(Model, ADIKitItem::ViewOf(K, Cam != nullptr)));
+		Shown->SetVisibility(true);
+		return;
+	}
 	FString MeshPath;
 	FVector Size;
 	FLinearColor Colour;
@@ -365,15 +379,12 @@ void UDIKitComponent::ShowHands()
 		MI->SetVectorParameterValue(TEXT("Color"), Colour);
 		Shown->SetMaterial(0, MI);
 	}
-	// Its owner sees it low and to the right of the view; the others at the player's right hip.
-	USceneComponent* Parent = GetOwner()->GetRootComponent();
 	FVector At(30.f, 40.f, 0.f);
-	if (const APawn* P = Pawn(); P && P->IsLocallyControlled())
-		if (UCameraComponent* Cam = GetOwner()->FindComponentByClass<UCameraComponent>())
-		{
-			Parent = Cam;
-			At = FVector(45.f, 20.f, -22.f);
-		}
+	if (Cam)
+	{
+		Parent = Cam;
+		At = FVector(45.f, 20.f, -22.f);
+	}
 	Shown->AttachToComponent(Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Shown->SetRelativeLocation(At);
 	Shown->SetRelativeRotation(FRotator(-10.f, 0.f, 10.f));
