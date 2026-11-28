@@ -25,6 +25,9 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Tools/map/`, `Data/Maps/`, `Source/DeadIron/Sim/Map/`, `Source/DeadIron/Map/` (except `DIFoliage*`), `SimTest/Map/` | The estate map: LiDAR ground, tracks, burns, sites, the map's level builder (Docs/Map.md) | Map |
 | `Source/DeadIron/Sim/Workshop/` | Taking trucks apart (Dead Iron's parts register rules), and blasting, priming and painting parts (Torque Shed's paint job and spray coverage), plain C++ | Teardown and paint |
 | `Source/DeadIron/Workshop/`, `Tools/ue_build_workshop.py`, `Data/Sounds/Workshop/` | The Unreal side of the workshop: teardown on each truck, loose parts, the tools, spray and blast jobs, their materials and sounds (Docs/Workshop.md) | Teardown and paint |
+| `Source/DeadIron/Sim/Fix/`, `Data/Fix/` | Find, fix and start: Dead Iron's fault list and starting conditions, what hands and tools do to her batteries, fuel, oil and water, and what can be read off her (dials, meter, dipstick, smoke), plain C++ (Docs/Fix.md) | Find, fix and start |
+| `Source/DeadIron/Fix/`, `Tools/ue_build_fix.py` | The Unreal side of fixing: her service points, the diagnostic tools, the bench's things, the cab's dials, the stack's smoke and the engine's sound | Find, fix and start |
+| `Source/DeadIron/Sim/Kit/`, `Source/DeadIron/Kit/`, `Data/Kit/` | What a player holds, packs and carries: the hot bar, the backpack, things in the hands and lying about (Docs/Kit.md). Other areas add their own rows to `Data/Kit/items.json` | Find, fix and start |
 | `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
 | `Docs/` | How things work; each owner keeps their own page | Each area its own page |
 | `CREDITS.md` | Every third-party source and its licence | Everyone adds their own lines |

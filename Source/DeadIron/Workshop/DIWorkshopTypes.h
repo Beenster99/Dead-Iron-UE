@@ -6,7 +6,7 @@
 #include "Sim/Workshop/Finish.h"
 #include "DIWorkshopTypes.generated.h"
 
-// The tools on foot (keys 1 to 8).
+// The workshop's tools on foot. Which is in hand comes from the player's kit (Kit/UDIKitComponent: the hot bar).
 UENUM()
 enum class EDIWorkTool : uint8
 {
@@ -17,6 +17,7 @@ enum class EDIWorkTool : uint8
 	Blaster,      // 5: sandblaster, back to bare metal
 	Primer,       // 6: primer gun
 	SprayGun,     // 7: colour (Z X the colour, B the finish), or a coat (N: clear, satin, black or silver enamel)
+	Other,        // something not the workshop's in hand (a multimeter, a jerry can): the workshop's hands do nothing
 	Count UMETA(Hidden)
 };
 

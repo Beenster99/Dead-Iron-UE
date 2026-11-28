@@ -11,6 +11,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Kit/DIKitComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
@@ -44,6 +45,24 @@ const TCHAR* ToolName(EDIWorkTool T)
 	case EDIWorkTool::SprayGun: return TEXT("Spray gun");
 	default: return TEXT("");
 	}
+}
+
+// The tool the player's kit has in hand, as the workshop's (Kit/DIKitComponent: the hot bar).
+const FName WorkshopBusy(TEXT("workshop"));
+EDIWorkTool ToolFromKit(const UDIKitComponent* K)
+{
+	if (!K) return EDIWorkTool::Hands;
+	if (K->Carrying()) return EDIWorkTool::Other;
+	if (!K->HandsBusyWith().IsNone()) return K->HandsBusyWith() == WorkshopBusy ? EDIWorkTool::Hands : EDIWorkTool::Other;
+	const FName T = K->InHand();
+	if (T.IsNone()) return EDIWorkTool::Hands;
+	if (T == TEXT("spanner")) return EDIWorkTool::Spanner;
+	if (T == TEXT("screwdriver")) return EDIWorkTool::Screwdriver;
+	if (T == TEXT("jack")) return EDIWorkTool::Jack;
+	if (T == TEXT("blaster")) return EDIWorkTool::Blaster;
+	if (T == TEXT("primerGun")) return EDIWorkTool::Primer;
+	if (T == TEXT("sprayGun")) return EDIWorkTool::SprayGun;
+	return EDIWorkTool::Other;
 }
 
 bool IsSprayTool(EDIWorkTool T) { return T == EDIWorkTool::Blaster || T == EDIWorkTool::Primer || T == EDIWorkTool::SprayGun; }
@@ -158,6 +177,25 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		// What they held is gone (fitted by someone else, or destroyed).
 		if (Held && Held->Holder() != Pawn()) Held = nullptr;
 		if (Crane && Crane->Pusher() != Pawn()) Crane = nullptr;
+		// A part or the crane in the hands: the kit's hands are busy with it.
+		if (UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner()))
+		{
+			// (Key 1 on the kit's hot bar while a part or the crane is in your hands: let go of it.)
+			if (!bKitBound)
+			{
+				bKitBound = true;
+				Kit->BusyLetGo.AddWeakLambda(this, [this](FName By) {
+					if (By != WorkshopBusy) return;
+					if (Held) Held->HostDrop();
+					if (Crane) Crane->HostLetGo();
+					Held = nullptr;
+					Crane = nullptr;
+				});
+			}
+			const bool bBusy = Held || Crane;
+			if (bBusy && Kit->HandsBusyWith() != WorkshopBusy) Kit->SetHandsBusy(WorkshopBusy);
+			else if (!bBusy && Kit->HandsBusyWith() == WorkshopBusy) Kit->ClearHandsBusy(WorkshopBusy);
+		}
 	}
 	if (LocalPC()) Local(DeltaTime);
 }
@@ -270,10 +308,12 @@ void UDIWorkshopHands::Local(float Dt)
 		if (JobEndIn < 0.f && Job) Job->End();
 	}
 	if (PC->bShowMouseCursor) return;   // (a menu is up)
-	const FKey Keys[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven};
-	for (int32 i = 0; i < 7; i++)
-		if (Pressed(Keys[i])) SetTool(EDIWorkTool(i));
+	UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
+	SetTool(ToolFromKit(Kit));
 	LookAlong();
+	// Something nearer that another area's hands are at (a thing of the kit, a service point on her
+	// engine): theirs, not the workshop's.
+	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist) return;
 	const bool bUse = Pressed(EKeys::LeftMouseButton);
 	const bool bUseHeld = Down(EKeys::LeftMouseButton);
 	const bool bAltHeld = Down(EKeys::RightMouseButton);
@@ -291,6 +331,7 @@ void UDIWorkshopHands::Local(float Dt)
 	case EDIWorkTool::Spanner:
 	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUseHeld, bAltHeld); break;
 	case EDIWorkTool::Jack: UseJack(bUseHeld, bAltHeld, bE); break;
+	case EDIWorkTool::Other: break;
 	default: UseSpray(Dt, bUseHeld, bE); break;
 	}
 	// E at the crane with any tool: take its handle.
@@ -675,20 +716,8 @@ void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
 	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
-	if (!Font || !Small) return;
-	// The tools along the bottom, the one in hand bright.
-	float X = 20.f;
-	const float Y = Canvas->ClipY - 34.f;
-	for (int32 i = 0; i < int32(EDIWorkTool::Count); i++)
-	{
-		const FString S = FString::Printf(TEXT("%d %s"), i + 1, ToolName(EDIWorkTool(i)));
-		float W = 0, H = 0;
-		Canvas->StrLen(Small, S, W, H);
-		Canvas->SetDrawColor(EDIWorkTool(i) == InHand ? FColor(255, 220, 120) : FColor(150, 150, 150));
-		Canvas->DrawText(Small, S, X, Y);
-		X += W + 22.f;
-	}
+	if (!Font) return;
+	// (The tools along the bottom are the kit's hot bar: Kit/DIKitComponent.)
 	// What you're at, under the middle.
 	TArray<FString> Lines;
 	Prompt.ParseIntoArray(Lines, TEXT("\n"));

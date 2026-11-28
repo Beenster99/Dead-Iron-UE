@@ -109,6 +109,8 @@ void ADITruck::BeginPlay()
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks) return;
 	Build();
+	// (Listed on both sides, so whatever follows the trucks finds them; only the host steps them.)
+	Trucks->Register(this);
 	if (!HasAuthority() || !SimPtr) return;
 	// Stood on the ground where she was placed, facing the way the actor faces.
 	const V3 At = DITruckFrame::FromUnreal(GetActorLocation());
@@ -122,7 +124,6 @@ void ADITruck::BeginPlay()
 	Applied.Gear = int8(State->Gear);
 	Applied.Range = uint8(State->Range);
 	Want = Sent = Applied;
-	Trucks->Register(this);
 	EndSimTick(0);
 	ShowHost(0.f);
 }
@@ -374,7 +375,7 @@ void ADITruck::ShowHost(float Alpha)
 	const FVector Pos = FMath::Lerp(PrevPos, CurPos, double(Alpha));
 	const FQuat Rot = FQuat::Slerp(PrevRot, CurRot, Alpha);
 	const UWorld* W = GetWorld();
-	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, W ? W->GetDeltaSeconds() : 0.f);
+	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, Snap.Speed, W ? W->GetDeltaSeconds() : 0.f);
 }
 
 void ADITruck::MulticastEvents_Implementation(int32 Events)
@@ -385,7 +386,7 @@ void ADITruck::MulticastEvents_Implementation(int32 Events)
 
 // ---- drawing ----
 
-void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Dt)
+void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt)
 {
 	if (!SimPtr) return;
 	SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
@@ -393,6 +394,9 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	const int32 NW = FMath::Min(WheelMeshes.Num(), int32(K.Mounts.size()));
 	TArray<V3, TInlineAllocator<12>> Centres;
 	Centres.SetNum(NW);
+	Drawn.SetNum(NW);
+	const double Radius = SimPtr->Spec().Wheel.Radius;
+	const float MaxLen = float(SimPtr->Spec().Suspension.MaxLength);
 	for (int32 i = 0; i < NW; i++)
 	{
 		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLength(K.Mounts[size_t(i)].Front));
@@ -401,8 +405,23 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
 		// right is a turn the sim's way about -y) and rolling (forward is about -x).
 		Centres[i] = K.Mounts[size_t(i)].P - V3(0.0, Len, 0.0);
+		const Quat Turn = Quat::FromAxisAngle(V3(0, 1, 0), -St);
+		// What the mud and the marks read: her foot under the hub, her heading there, the tread's slip.
+		FDIDrawnWheel& D = Drawn[i];
+		D.Foot = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i] - V3(0.0, Radius, 0.0)));
+		D.Forward = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(0, 0, -1).Rotated(Turn))).GetSafeNormal();
+		if (State && size_t(i) < State->Wheels.size())
+		{
+			D.Slip = float(State->Wheels[size_t(i)].Slip);
+			D.bContact = State->Wheels[size_t(i)].Contact;
+		}
+		else
+		{
+			D.Slip = (i < Spin.Num() ? Spin[i] : 0.f) * float(Radius) - Speed;
+			D.bContact = Len < MaxLen - 0.005f;
+		}
 		if (!WheelMeshes[i]) continue;
-		const Quat Q = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), -St), Quat::FromAxisAngle(V3(1, 0, 0), i < SpinAngle.Num() ? -SpinAngle[i] : 0.f));
+		const Quat Q = Quat::Mul(Turn, Quat::FromAxisAngle(V3(1, 0, 0), i < SpinAngle.Num() ? -SpinAngle[i] : 0.f));
 		WheelMeshes[i]->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centres[i]), DITruckFrame::ToUnreal(Q) * WheelBase[i]);
 	}
 	// A beam axle: up and down by its wheels' mean rise from rest, rolled by the difference (about her length).
@@ -455,7 +474,7 @@ void ADITruck::ShowClient(float DeltaSeconds)
 	Steer.SetNum(FMath::Min(N, FMath::Min(Sa.WheelSteer.Num(), Sb.WheelSteer.Num())));
 	for (int32 i = 0; i < N; i++) Spring[i] = FMath::Lerp(Sa.Spring[i], Sb.Spring[i], A);
 	for (int32 i = 0; i < Steer.Num(); i++) Steer[i] = FMath::Lerp(Sa.WheelSteer[i], Sb.WheelSteer[i], A);
-	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), DeltaSeconds);
+	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), FMath::Lerp(Sa.Speed, Sb.Speed, A), DeltaSeconds);
 }
 
 void ADITruck::Tick(float DeltaSeconds)
