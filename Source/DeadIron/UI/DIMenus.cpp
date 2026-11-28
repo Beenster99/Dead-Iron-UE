@@ -1100,6 +1100,10 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Heading(TEXT("DRIVING"));
 		SettingF(TEXT("Steering dead zone"), Pct(S.SteerDeadZone), TEXT("How far the left stick moves before the wheel turns"), S.SteerDeadZone, 0.02f, 0.4f, 0.01f);
 		SettingF(TEXT("Steering response"), FString::Printf(TEXT("%.1fx"), S.SteerResponse), TEXT("How far the stick turns the wheel"), S.SteerResponse, 0.5f, 2.0f, 0.1f);
+		Setting(TEXT("Driving view"), S.DrivingView == 1 ? FString(TEXT("From behind")) : FString(TEXT("In the cab")),
+			FString::Printf(TEXT("Where you see from in a truck's seat: her driver's own eyes in the cab, where her switches and levers are clicked, or from behind her. %s (%s on a controller) switches it while driving"),
+				*FDIKeys::Text(EDIKey::View), *FDIKeys::PadText(EDIKey::View)),
+			[&S](int32 D) { S.DrivingView = Wrap(S.DrivingView + D, 2); });
 		Heading(TEXT("CONTROLS"));
 		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
 		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });

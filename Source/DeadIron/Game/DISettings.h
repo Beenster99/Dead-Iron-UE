@@ -68,6 +68,7 @@ struct FDISettings
 	bool bInvertLook = false;
 	float SteerDeadZone = 0.15f;   // (Dead Iron's) the left stick's dead zone when driving (0.02 .. 0.4)
 	float SteerResponse = 1.0f;    // how far the stick turns the wheel, times the default (0.5 .. 2)
+	int32 DrivingView = 0;         // in a truck's seat: 0 in the cab (her driver's eyes, Dead Iron's start), 1 from behind; V switches it
 
 	// --- Profile ---
 	FString Name;               // empty: the Windows account name

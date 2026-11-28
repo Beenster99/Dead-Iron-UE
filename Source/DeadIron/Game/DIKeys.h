@@ -34,7 +34,7 @@ enum class EDIKey : uint8
 	HotNext, HotPrev,
 	// Driving.
 	Throttle, Brake, SteerLeft, SteerRight, Handbrake, GearUp, GearDown, Range, FourWD, DiffLock,
-	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave,
+	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave, SeatWork, SeatWorkBack,
 	// Both.
 	Help, Menu, RightTruck,
 	Count

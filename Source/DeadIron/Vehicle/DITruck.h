@@ -19,6 +19,12 @@
 // Controls (Dead Iron's keys, core/keybindings.ts): W throttle, S brake, A D steer, Space handbrake,
 // Left Shift gear up, C gear down, R range, T four-wheel drive, K diff lock, I master switch,
 // E starter (hold), O stop knob, ] [ hand throttle, V cab or chase view, F get out.
+//
+// The cab view (Docs/CabView.md): the camera at her driver's eye (Data/Vehicles/cabs.json, Dead Iron's
+// driverEye per kind, Sim/Vehicle/Cab), turning with her, the mouse looking round the cab. Her cab's
+// switches and levers are clicked where they are: look at one (the dot) and the left mouse button or
+// the pad's A works it (the right button moves a lever the other way). Dead Iron starts you in the cab;
+// V (the pad's View) goes outside and back, remembered in Settings (Controller > Driving view).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -28,6 +34,11 @@
 #include "DITruck.generated.h"
 
 class UCameraComponent;
+namespace DeadIronSim
+{
+struct CabSeat;
+struct CabControl;
+}
 class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
@@ -193,6 +204,17 @@ public:
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
 	const FDITruckControls& AppliedControls() const { return Applied; }
 
+	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none).
+	const DeadIronSim::CabSeat* Seat() const;
+	bool InCabView() const { return bCabView; }
+	// The control looked at now in the cab (null for none), and what a click on it does (bBack: the right
+	// button, a lever the other way; bHeld: the button is still down, for the starter). Hands-off tests
+	// press it through here, as a click does.
+	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
+	bool PressCabControl(const FString& Id, bool bBack = false);
+	// Hands-off tests: whether the camera is at her seat's eye now (Why says what is wrong).
+	bool CheckCabView(FString& Why) const;
+
 	// A trailer (the box trailer): no seat, no engine; towed on another's hook (Sim/Vehicle/Hitch.h).
 	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
 	// How many of her model's part meshes are drawn (0: she is drawn as boxes, her meshes not found).
@@ -286,6 +308,12 @@ private:
 	float ThrottleIn = 0.f, BrakeIn = 0.f, SteerIn = 0.f; // what the keys or the pads ask for
 	bool bCabView = false;
 	float ChaseLength = 900.f;
+	// Puts the camera in the cab (at her seat's eye, turning with her) or behind her.
+	void ApplyView(bool bCab);
+	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
+	void CabFrame();
+	const DeadIronSim::CabControl* AimedCab = nullptr;
+	bool bCabStarterHeld = false;
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);
 	UFUNCTION(Server, Reliable)
