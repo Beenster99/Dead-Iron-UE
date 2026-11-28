@@ -19,7 +19,7 @@ ignored); this script is their source.
                                    its vertices inside the patch's hole out of the way, so the patch
                                    and the base never share a plane (no z-fighting). Add its output to
                                    the base material's World Position Offset.
-  /Game/Ground/M_MudClod          the thrown mud's clods (AMudSpray, an instanced mesh).
+  /Game/Ground/M_MudClod          the flung mud's fallback material (Docs/Mud.md; Tools/ue_build_mud.py makes its own).
   /Game/Ground/M_GroundPatch       the patch: heights from the survey and change textures by World
                                    Position Offset, the change faded out toward the rim, world-space
                                    normals from the textures (sharp rut walls), the map's
@@ -398,7 +398,7 @@ mel.connect_material_property(call, "Roughness", unreal.MaterialProperty.MP_ROUG
 mel.recompile_material(mat)
 assets.save_loaded_asset(mat)
 # ---- Thrown mud --------------------------------------------------------------------------------
-# The clods AMudSpray draws (Source/DeadIron/Ground/MudSpray.cpp): Dead Iron's spray colour 0x3a2f22
+# The flung mud's fallback (Mud/DIFlungMud.cpp, until ue_build_mud.py has run): Dead Iron's spray colour 0x3a2f22
 # (linear), wet enough to catch a little light.
 clod = fresh("M_MudClod", unreal.Material, unreal.MaterialFactoryNew())
 clod.set_editor_property("used_with_instanced_static_meshes", True)

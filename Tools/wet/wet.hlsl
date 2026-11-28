@@ -56,6 +56,19 @@ float3 mudC = lerp(float3(0.16, 0.125, 0.09), float3(0.05, 0.038, 0.026), wet);
 col = lerp(col, mudC, mud);
 rough = lerp(rough, lerp(0.93, 0.42, wet), mud);
 metal = lerp(metal, 0.0, mud);
+// Mud flung onto her where it struck (Tools/mud, Docs/Mud.md): Coat is her coat's texel (R thick, G wet,
+// B lumpy). Ragged, clumpy edges where globs landed, fine freckles where spray did; a pale film where thin,
+// dark and caked where thick, slick and darker still while wet.
+float ct = Coat.x * CoatOn;
+float grain = W.N(P * 0.55 + 7.1) * 0.6 + W.N(P * 1.9 + 2.3) * 0.4;
+float cov = smoothstep(0.05, 0.16, ct + (grain - 0.5) * (0.08 + 0.22 * Coat.z));
+float caked = saturate((ct - 0.15) * 1.6);
+float3 coatC = lerp(float3(0.27, 0.22, 0.16), float3(0.15, 0.115, 0.08), caked) * (0.8 + 0.4 * grain);
+coatC = lerp(coatC, coatC * 0.35, Coat.y);
+col = lerp(col, coatC, cov);
+rough = lerp(rough, lerp(0.95, 0.35, Coat.y) - 0.1 * grain * Coat.z, cov);
+metal = lerp(metal, 0.0, cov);
+mud = max(mud, cov);
 // Water on it: darker (rough and porous surfaces most, bare metal least), and glossy; rain beads.
 float por = saturate(Porous + mud * 0.6) * saturate(rough * 1.3);
 col *= 1.0 - wet * (0.12 + 0.45 * por) * (1.0 - 0.6 * metal);
