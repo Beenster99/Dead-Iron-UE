@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
+keywords: upgrades, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -21,11 +21,11 @@ the battery charger go on the workbench). Others are listed as coming later, wit
 | **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
 | **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
 | **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, **E** waits for morning |
-| **Workbench and vice** | £250 | The bench, a vice, a toolbox and a pillar drill |
-| **Tool board** | £120 | Every hand tool hung over the bench (needs the workbench) |
+| **Workbench and vice** | £250 | The bench, a vice, a toolbox and a pillar drill, and a booster pack always to hand by it |
+| **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
 | **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
-| **More axle stands** | £150 | Two more axle stands |
+| **More axle stands** | £150 | Two more axle stands. Without them a truck in the shed can be held up at only two places at once; with them, four |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
 | **Shelving** | £160 | A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |

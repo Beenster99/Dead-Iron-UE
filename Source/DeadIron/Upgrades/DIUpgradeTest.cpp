@@ -188,6 +188,12 @@ void ADIUpgradeTest::TickHost()
 		const float J = UDIUpgradeSubsystem::Boost(this, TEXT("jack"), JAt), P = UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), CAt);
 		const float JFar = UDIUpgradeSubsystem::Boost(this, TEXT("jack"), JAt + FVector(10000, 0, 0));
 		if (J < 1.99f || P < 3.99f || JFar > 1.01f) { Fail(TEXT("boost"), FString::Printf(TEXT("jack x%.2f, pump x%.2f, jack 100 m off x%.2f"), J, P, JFar)); return; }
+		// The tool board's bolts and the axle stands' four places.
+		TArray<AActor*> Board = Sub->PropsOf(TEXT("tool_board")), Stands = Sub->PropsOf(TEXT("axle_stands"));
+		if (Board.Num() == 0 || Stands.Num() == 0) { Fail(TEXT("boost"), TEXT("no tool board or axle stands")); return; }
+		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -500, 0));
+		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
+		if (B < 1.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f, stands x%.2f"), B, St)); return; }
 		Pass(TEXT("faster by their props"));
 		Next();
 		return;

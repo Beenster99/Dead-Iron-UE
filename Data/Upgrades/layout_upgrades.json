@@ -183,6 +183,21 @@
      "height": 30
     },
     {
+     "upgrade": "workbench",
+     "label": "booster pack",
+     "marker": "DIUpgradeTap_workbench",
+     "at": [
+      -450,
+      1700
+     ],
+     "yaw": 90,
+     "size": [
+      40,
+      50
+     ],
+     "height": 30
+    },
+    {
      "upgrade": "trolley_jack",
      "label": "trolley jack",
      "prop": "trolley_jack",
