@@ -5,6 +5,18 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
+## 0.2.0 (next build)
+
+- Water: trucks feel fords, burns and floods and the water feels them (ripples, bow wave, wake), with
+  spray, splashes and the water's sounds; drowned engines, water in the fuel and damp starters to fix.
+- Wet trucks, washing off mud, wet tyre tracks, puddles filling ruts, burns in spate.
+- The box trailer: tow it and load kit in it.
+- Front end: title and Esc menus, Settings, rebindable keys, saved games, Dead Iron's pad layout.
+- A proper start: in the barn with an upright Ranger outside; L rights a rolled truck. The yard and
+  estate barns fitted out with real models; a release fails if it ships a placeholder.
+- Everything the code loads by path is cooked (the real truck, sky, ground, water and sounds).
+- The PC's fixes from packaging 0.1.0.
+
 ## 0.1.0 (28 November 2026)
 
 The first playable build: the end of Stages 0 to 3, with recovery, the estate and the workshop
