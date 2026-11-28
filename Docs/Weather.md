@@ -80,7 +80,7 @@ Set every frame by `ADIWeather`. Builders that make the collection first keep th
 
 ## Building the assets
 
-Once on the PC, before the level builders: `UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/ue_build_weather.py"`. It logs
+Once on the PC, before the level builders: `UnrealEditor-Cmd <repo>\DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_weather.py"` (the script path must be absolute: a relative one is looked for in the engine's Binaries folder). It logs
 `[DeadIron] weather assets PASS` when everything in `/Game/Weather` is made. Run it again after a change
 to the script or to `Data/Sky` textures; `sky_looks.json` needs no rebuild.
 
