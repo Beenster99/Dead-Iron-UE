@@ -54,7 +54,9 @@ gun, **0** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, 
 up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
 good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**
-colour, **B** finish, **N** a coat instead. **Mouse wheel**: the crane's chain while you push it.
+colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
+within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
+back up (`Teardown::Workable`, tested in SimTest/Workshop). **Mouse wheel**: the crane's chain while you push it.
 
 The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
 `/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the

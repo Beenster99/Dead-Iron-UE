@@ -132,6 +132,14 @@ enum class ERefusal : uint8_t
 const char* RefusalText(ERefusal R);
 ETool ToolFor(const Place& P);
 
+// A bolt (or screw) that can be turned now with the tool in hand: for the hands' highlights.
+struct BoltMark
+{
+	std::string Place;
+	int Bolt = -1;
+	bool bOut = false;   // out now: it can be done back up; else it can be undone
+};
+
 // One truck's teardown, host side. Gone is the same list as TruckState.Gone (the Unreal side copies it
 // across after each change).
 class Teardown
@@ -170,6 +178,10 @@ public:
 	// A bolt (I) turned out (bOut) or back in, with Tool in hand. Not on a part that's off her or can't
 	// be got at.
 	ERefusal TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool);
+	// Whether Tool can turn any of a part's fixings now (on her, the right tool, got at).
+	ERefusal CanTurn(const std::string& Id, ETool Tool) const;
+	// Every bolt or screw on her that Tool can turn now, in or out (what the spanner lights up).
+	std::vector<BoltMark> Workable(ETool Tool) const;
 	// Whether the part can come off now: by hand (bCrane false: no more than HandMost) or by a crane's
 	// hook (an engine or gearbox).
 	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;

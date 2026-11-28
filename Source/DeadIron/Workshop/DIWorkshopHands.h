@@ -53,6 +53,8 @@ public:
 
 	// How far a hand or tool reaches (cm), and how near the host wants you to what you work (cm).
 	static constexpr float Reach = 220.f;
+	// How far off the spanner's highlights show bolts (cm).
+	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
 
 private:
@@ -101,6 +103,20 @@ private:
 	int32 BoltI = -1;
 	bool bBoltOut = true;
 	float BoltHeld = 0.f;
+	// The bolts the spanner or screwdriver can turn now, near you and in sight: lit on screen
+	// (green to undo, amber to do back up), the one you point at bigger.
+	struct FBoltLight
+	{
+		TWeakObjectPtr<UDITeardownComponent> Truck;
+		FName Part;
+		int32 Bolt = -1;
+		bool bOut = false;
+	};
+	TArray<FBoltLight> Lights;
+	float LightsWait = 0.f;
+	FBoltLight Aimed;   // (Bolt -1: none)
+	void FindBoltLights(float Dt);
+	void DrawBoltLights(UCanvas* Canvas);
 	// Jack pumping asked for (sent on a change).
 	float PumpSent = 0.f;
 	// The spray job and what it's on.
