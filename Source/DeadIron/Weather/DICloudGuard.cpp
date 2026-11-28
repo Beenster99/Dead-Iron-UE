@@ -18,13 +18,13 @@ namespace
 template <typename T>
 bool CompileFailed(T* Mat, UWorld* World)
 {
-	if constexpr (requires(T* X, ERHIFeatureLevel::Type F) { X->IsCompilingOrHadCompileError(F); })
-	{
-		return Mat->IsCompilingOrHadCompileError(World->GetFeatureLevel());
-	}
-	else if constexpr (requires(T* X, EShaderPlatform P) { X->IsCompilingOrHadCompileError(P); })
+	if constexpr (requires(T* X, EShaderPlatform P) { X->IsCompilingOrHadCompileError(P); })
 	{
 		return Mat->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[World->GetFeatureLevel()]);
+	}
+	else if constexpr (requires(T* X, ERHIFeatureLevel::Type F) { X->IsCompilingOrHadCompileError(F); })
+	{
+		return Mat->IsCompilingOrHadCompileError(World->GetFeatureLevel());
 	}
 	else
 	{

@@ -16,6 +16,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "RHI.h"
 
 namespace DIWeatherFxImpl
 {
@@ -57,7 +58,7 @@ void ADIWeatherFx::Make()
 	UMaterialInterface* Mat = FPackageName::DoesPackageExist(TEXT("/Game/Weather/M_DIRainSprite"))
 		? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Weather/M_DIRainSprite.M_DIRainSprite")) : nullptr;
 	if (Mat && GetWorld())
-		if (UMaterial* Base = Mat->GetMaterial(); Base && Base->IsCompilingOrHadCompileError(GetWorld()->GetFeatureLevel()))
+		if (UMaterial* Base = Mat->GetMaterial(); Base && Base->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[GetWorld()->GetFeatureLevel()]))
 		{
 			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: M_DIRainSprite didn't compile: no rain drawn"));
 			Mat = nullptr;
