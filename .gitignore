@@ -24,3 +24,4 @@ Plugins/Streamline*/
 /Data/build.json
 # Secrets: EOS product IDs and the like
 Config/*.local.ini
+node_modules

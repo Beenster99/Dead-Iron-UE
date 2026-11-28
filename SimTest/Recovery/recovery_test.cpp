@@ -1,0 +1,413 @@
+// Recovery (Source/DeadIron/Sim/Recovery) against Dead Iron's own TypeScript sim.
+//
+// SimTest/Recovery/data/traces/*.json were recorded from Dead Iron at commit 64766a9 by
+// Tools/recovery_sim/record_recovery.rec.ts, on Dead Iron's proving ground (SimTest/Vehicle/data/
+// proving.*, its posts and trees in data/proving_anchors.json). Each holds the trucks as they were
+// made, every control change and every hand's action (the hook taken, carried, put on; kit laid,
+// rigged; a shovel stroke) at the tick it was made, and the trucks' and kit's state every few ticks.
+// This test makes the same trucks on the same ground, replays the controls and actions through the
+// same loop (each 60 Hz tick: the ropes, each truck's four small steps with her winch and the
+// planks, then the kit) and checks they do the same, within tolerance. Then a few rules by
+// themselves (the hook's reach, the cable's length, the strap's one anchor).
+//
+//   cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release
+//   ctest --test-dir build/simtest -C Release --output-on-failure -R recovery
+//   (or build/simtest/Recovery/recovery_test [trace-name] -v   for one trace, every sample's error)
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "simtest.h"
+#include "Ground/DigMap.h"
+#include "Recovery/Recovery.h"
+#include "Vehicle/GridTerrain.h"
+#include "Vehicle/SimJson.h"
+#include "Vehicle/Truck.h"
+
+using namespace DeadIronSim;
+
+namespace
+{
+const char* const Traces[] = {"winch_post", "winch_slip", "winch_out", "tow", "right", "bogged", "block", "rope", "planks", "dead_hill"};
+
+struct Tolerance
+{
+	double Pos = 1e-4, Vel = 1e-4, Rot = 1e-5, Rpm = 0.05, Load = 1, Sink = 1e-5;
+	double Cable = 1e-5, Tension = 1, Hook = 1e-4, Health = 1e-6;
+};
+
+V3 Vec(const Json* J) { return J && J->IsArray() ? V3(J->At(0), J->At(1), J->At(2)) : V3(); }
+
+struct Worst
+{
+	double V = 0;
+	int Tick = 0;
+	void Take(double E, int T)
+	{
+		if (E > V || std::isnan(E))
+		{
+			V = std::isnan(E) ? INFINITY : E;
+			Tick = T;
+		}
+	}
+};
+
+void ApplyControl(TruckState& t, WinchState& w, const std::string& C, const Json& V)
+{
+	const double X = V.T == Json::Type::Bool ? (V.B ? 1 : 0) : V.N;
+	const bool On = X != 0;
+	if (C == "steer") t.Steer = X;
+	else if (C == "throttle") t.Throttle = X;
+	else if (C == "brake") t.Brake = X;
+	else if (C == "handThrottle") t.HandThrottle = X;
+	else if (C == "handbrake") t.Handbrake = On;
+	else if (C == "gear") t.Gear = int(X);
+	else if (C == "range") t.Range = int(X);
+	else if (C == "fourWD") t.FourWD = On;
+	else if (C == "diffLock") t.DiffLock = On;
+	else if (C == "master") t.Master = On;
+	else if (C == "starter") t.Starter = On;
+	else if (C == "stop") t.Stop = On;
+	else if (C == "winchLever") w.Lever = int(X);
+	else std::printf("  (unknown control %s)\n", C.c_str());
+}
+
+const char* HookName(EHook H)
+{
+	switch (H)
+	{
+	case EHook::Home: return "home";
+	case EHook::Held: return "held";
+	case EHook::Ground: return "ground";
+	case EHook::Anchored: return "anchored";
+	}
+	return "?";
+}
+const char* PlaceName(EKitPlace P)
+{
+	switch (P)
+	{
+	case EKitPlace::Stowed: return "stowed";
+	case EKitPlace::Held: return "held";
+	case EKitPlace::Laid: return "laid";
+	case EKitPlace::Rigged: return "rigged";
+	}
+	return "?";
+}
+
+struct Kinds
+{
+	std::map<std::string, std::unique_ptr<VehicleSpec>> Specs;
+	std::map<std::string, std::unique_ptr<TruckSim>> Sims;
+	std::map<std::string, std::unique_ptr<RecoverySpec>> Rec;
+	const SimWorld* World = nullptr;
+	bool Load(const std::string& Kind)
+	{
+		if (Sims.count(Kind)) return true;
+		std::string Err;
+		auto S = std::make_unique<VehicleSpec>();
+		auto R = std::make_unique<RecoverySpec>();
+		const std::string Path = "Data/Sim/Vehicles/" + Kind + ".json";
+		if (!VehicleSpec::LoadFile(Path, *S, &Err) || !RecoverySpec::LoadFile(Path, *R, &Err)) return false;
+		Sims[Kind] = std::make_unique<TruckSim>(*S, *World);
+		Specs[Kind] = std::move(S);
+		Rec[Kind] = std::move(R);
+		return true;
+	}
+};
+
+void AddAnchors(RecoveryWorld& W, const Json& Anchors)
+{
+	for (const Json& A : Anchors.A) W.AddAnchor(A.Str("id"), A.Str("kind") == "tree", A.Num("x"), A.Num("z"));
+}
+
+bool RunTrace(const std::string& Name, Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Json& AnchorList, bool Verbose)
+{
+	std::string Err;
+	Json Tr;
+	if (!SIMTEST_CHECK(Json::ParseFile("SimTest/Recovery/data/traces/" + Name + ".json", Tr, &Err), ("trace " + Name + " loads " + Err).c_str())) return false;
+	const std::string P = Name + ": ";
+	RecoveryWorld World(Kit, Ground);
+	AddAnchors(World, AnchorList);
+	std::unique_ptr<FDigMap> Dig;
+	if (Tr.Bool("dig")) Dig = std::make_unique<FDigMap>();
+
+	// The trucks, as Dead Iron made them (her pose from the trace: one found on her side was laid there by hand).
+	struct One
+	{
+		std::string Id;
+		const TruckSim* Sim;
+		TruckState S;
+		int Slot;
+	};
+	std::vector<std::unique_ptr<One>> Ts;
+	const Json& Init = *Tr.Get("initial");
+	for (const Json& D : Tr.Get("trucks")->A)
+	{
+		const std::string Kind = D.Str("kind");
+		if (!SIMTEST_CHECK(Ks.Load(Kind), (P + "kind " + Kind + " loads").c_str())) return false;
+		auto O = std::make_unique<One>();
+		O->Id = D.Str("id");
+		O->Sim = Ks.Sims[Kind].get();
+		O->S = O->Sim->NewTruck(O->Id, D.Num("x"), D.Num("z"), D.Num("yaw"), Ground);
+		const Json& In = *Init.Get(O->Id);
+		O->S.Pos = Vec(In.Get("pos"));
+		const Json& Q = *In.Get("quat");
+		O->S.Rot = Quat{Q.At(0), Q.At(1), Q.At(2), Q.At(3)};
+		if (const Json* Setup = D.Get("setup"))
+		{
+			if (const Json* Sy = Setup->Get("systems"))
+				for (const auto& KV : Sy->O)
+				{
+					const double V = KV.second.T == Json::Type::Bool ? (KV.second.B ? 1 : 0) : KV.second.N;
+					if (KV.first == "primed") O->S.Systems.Primed = V;
+					else if (KV.first == "stopSeized") O->S.Systems.StopSeized = V != 0;
+				}
+			if (const Json* En = Setup->Get("engine"))
+				if (const Json* Wm = En->Get("warm")) O->S.Engine.Warm = Wm->N;
+		}
+		Ts.push_back(std::move(O));
+	}
+	// (Added after all are made: their states must not move in memory once the world points at them.)
+	for (auto& O : Ts)
+	{
+		const bool Players = O->Id.rfind("truck-", 0) == 0 && O->Id.find_first_not_of("0123456789", 6) == std::string::npos;
+		O->Slot = World.AddTruck(&O->S, O->Sim, Ks.Rec[O->S.Spec->Id].get(), Players);
+	}
+	auto Slot = [&](const std::string& Id) {
+		for (auto& O : Ts)
+			if (O->Id == Id) return O->Slot;
+		return -1;
+	};
+	// Her kit as Dead Iron dealt it (the pieces this port has: no drive-up ramps yet).
+	{
+		int Want = 0, Have = 0;
+		for (const auto& KV : Tr.Get("initialKit")->O)
+		{
+			if (KV.second.Str("kind") == "ramp") continue;
+			Want++;
+			Have += World.FindKit(KV.first) >= 0;
+		}
+		SIMTEST_CHECK(Want == Have && Have == int(World.Kit.size()), (P + "her kit is Dead Iron's").c_str());
+	}
+
+	const double Dt = Tr.Num("dt");
+	const int Sub = int(Tr.Num("substeps", 4));
+	const Json& Controls = *Tr.Get("controls");
+	const Json& Actions = *Tr.Get("actions");
+	const Json& Samples = *Tr.Get("samples");
+	int LastTick = 0;
+	for (const Json& S : Samples.A) LastTick = std::max(LastTick, int(S.Num("tick")));
+
+	Tolerance Tol;
+	Worst Pos, Vel, Rot, Rpm, Load, Sink, Cable, Tension, Hook, HookState, Health, KitSink, KitPlace;
+	size_t NextC = 0, NextA = 0, NextS = 1;
+	int ActionsMissed = 0;
+	std::vector<Obstacle> Others;
+	std::vector<std::pair<int, std::string>> Slips;
+	for (int Tick = 0; Tick < LastTick; Tick++)
+	{
+		while (NextC < Controls.A.size() && int(Controls.A[NextC].Num("tick")) == Tick)
+		{
+			const Json& C = Controls.A[NextC++];
+			const int S = Slot(C.Str("truck"));
+			ApplyControl(*World.State(S), *World.Winch(S), C.Str("control"), *C.Get("value"));
+		}
+		while (NextA < Actions.A.size() && int(Actions.A[NextA].Num("tick")) == Tick)
+		{
+			const Json& A = Actions.A[NextA++];
+			const std::string Act = A.Str("act");
+			const int S = A.Get("truck") ? Slot(A.Str("truck")) : -1;
+			const std::string Ref = A.Str("ref");
+			const Json* Args = A.Get("args");
+			const V3 At = Vec(Args);
+			const std::string Pl = "p1";
+			bool Done = true;
+			if (Act == "hookTake") Done = World.TakeHook(S, Pl, Args ? &At : nullptr);
+			else if (Act == "hookAt") World.CarryHook(S, Pl, At); // (refused when out of cable: it drops, as Dead Iron's)
+			else if (Act == "hookAttach") World.AttachHook(S, Pl, World.Find(Ref)); // (may be refused, as in Dead Iron: the sample says)
+			else if (Act == "hookDrop") Done = World.DropHook(S, Pl);
+			else if (Act == "reeve") Done = World.Reeve(S, Pl, World.FindKit(Ref));
+			else if (Act == "lay") Done = World.TakeKit(World.FindKit(Ref), Pl) && World.LayKit(World.FindKit(Ref), Pl, Args->At(0), Args->At(1), Args->At(2));
+			else if (Act == "strap") Done = World.TakeKit(World.FindKit(Ref), Pl) && World.RigStrap(World.FindKit(Ref), Pl, World.FindAnchor(A.Str("anchor")));
+			else if (Act == "take") Done = World.TakeKit(World.FindKit(Ref), Pl);
+			else if (Act == "stow") Done = World.StowKit(World.FindKit(Ref), Pl, S);
+			else if (Act == "ropeEnd")
+			{
+				const size_t Bar = Ref.find('|');
+				Done = World.HookRope(World.FindKit(Ref.substr(0, Bar)), Pl, World.Find(Ref.substr(Bar + 1)));
+			}
+			else if (Act == "shovel") World.Shovel(World.FindKit(Ref), Pl, Args->At(0), Args->At(1), Dig.get());
+			else
+			{
+				std::printf("  (unknown action %s)\n", Act.c_str());
+				Done = false;
+			}
+			if (!Done) ActionsMissed++;
+		}
+		// Dead Iron Simulation.step's truck part.
+		World.BeginTick(Dt, Dig.get());
+		for (auto& O : Ts)
+		{
+			Others.clear();
+			for (auto& B : Ts)
+				if (B != O) B->Sim->AsPosts(B->S, Others);
+			O->S.Events = 0;
+			for (int k = 0; k < Sub; k++)
+			{
+				World.BeforeStep(O->Slot);
+				O->Sim->Step(O->S, Dt / Sub, Ground, Dig.get(), Others.empty() ? nullptr : &Others, World.Boards(), World.WinchOf(O->Slot));
+			}
+			if (O->S.Events & EvWinchSlip) Slips.push_back({Tick, O->Id});
+		}
+		World.EndTick(Dt);
+
+		if (NextS < Samples.A.size() && int(Samples.A[NextS].Num("tick")) == Tick + 1)
+		{
+			const Json& Sm = Samples.A[NextS++];
+			const int At = Tick + 1;
+			double WorstPos = 0;
+			for (auto& O : Ts)
+			{
+				const Json& J = *Sm.Get("trucks")->Get(O->Id);
+				const TruckState& t = O->S;
+				const double E = (t.Pos - Vec(J.Get("pos"))).Length();
+				WorstPos = std::max(WorstPos, E);
+				Pos.Take(E, At);
+				Vel.Take((t.Vel - Vec(J.Get("vel"))).Length(), At);
+				const Json& Q = *J.Get("quat");
+				Rot.Take(std::max(std::max(std::fabs(t.Rot.x - Q.At(0)), std::fabs(t.Rot.y - Q.At(1))), std::max(std::fabs(t.Rot.z - Q.At(2)), std::fabs(t.Rot.w - Q.At(3)))), At);
+				Rpm.Take(std::fabs(t.Engine.Rpm - J.Num("rpm")), At);
+				const Json& Ws = *J.Get("wheels");
+				for (size_t i = 0; i < t.Wheels.size() && i < Ws.A.size(); i++)
+				{
+					Load.Take(std::fabs(t.Wheels[i].Load - Ws.A[i].Num("load")), At);
+					Sink.Take(std::fabs(t.Wheels[i].Sink - Ws.A[i].Num("sink")), At);
+				}
+				const WinchState& w = *World.Winch(O->Slot);
+				const Json& Wj = *J.Get("winch");
+				Cable.Take(std::fabs(w.Cable - Wj.Num("cable")), At);
+				Tension.Take(std::fabs(w.Tension - Wj.Num("tension")), At);
+				HookState.Take(Wj.Str("hook") != HookName(w.Hook) || (Wj.Get("via")->IsNull() == (w.Via >= 0)) || bool(Wj.Bool("slipping")) != w.Slipping ? 1 : 0, At);
+				if (const Json* Hp = Wj.Get("hookPos"))
+					if (Hp->IsArray() && w.HasPos) Hook.Take((w.HookPos - Vec(Hp)).Length(), At);
+			}
+			for (const auto& KV : Sm.Get("kit")->O)
+			{
+				const int K = World.FindKit(KV.first);
+				if (K < 0) continue;
+				const KitPiece& k = World.Kit[size_t(K)];
+				Health.Take(std::fabs(k.Health - KV.second.Num("health")), At);
+				KitSink.Take(std::fabs(k.Sink - KV.second.Num("sink")), At);
+				KitPlace.Take(KV.second.Str("place") != PlaceName(k.Place) ? 1 : 0, At);
+			}
+			if (Verbose) std::printf("    t %6.2f  worst pos err %.2e\n", At * Dt, WorstPos);
+		}
+	}
+	std::printf("  %s (%zu trucks, %.0f s): pos %.2e m @%d, vel %.2e, rot %.2e, rpm %.2e, load %.2e, sink %.2e; cable %.2e m, tension %.2e N, hook %.2e m; kit health %.2e, sink %.2e\n", Name.c_str(), Ts.size(), LastTick * Dt,
+				Pos.V, Pos.Tick, Vel.V, Rot.V, Rpm.V, Load.V, Sink.V, Cable.V, Tension.V, Hook.V, Health.V, KitSink.V);
+	SIMTEST_CHECK(ActionsMissed == 0, (P + "every hand's action that was done in Dead Iron is done here").c_str());
+	SIMTEST_CHECK(Pos.V <= Tol.Pos, (P + "positions follow Dead Iron's").c_str());
+	SIMTEST_CHECK(Vel.V <= Tol.Vel, (P + "velocities follow").c_str());
+	SIMTEST_CHECK(Rot.V <= Tol.Rot, (P + "attitudes follow").c_str());
+	SIMTEST_CHECK(Rpm.V <= Tol.Rpm, (P + "engine revs follow (the winch's drag on them)").c_str());
+	SIMTEST_CHECK(Load.V <= Tol.Load, (P + "wheel loads follow").c_str());
+	SIMTEST_CHECK(Sink.V <= Tol.Sink, (P + "sinkage follows").c_str());
+	SIMTEST_CHECK(Cable.V <= Tol.Cable, (P + "the cable paid out follows").c_str());
+	SIMTEST_CHECK(Tension.V <= Tol.Tension, (P + "the cable's tension follows").c_str());
+	SIMTEST_CHECK(Hook.V <= Tol.Hook, (P + "the hook is where Dead Iron's is").c_str());
+	SIMTEST_CHECK(HookState.V == 0, (P + "the hook's state, its block and the clutch's slipping are Dead Iron's").c_str());
+	SIMTEST_CHECK(Health.V <= Tol.Health && KitSink.V <= Tol.Sink && KitPlace.V == 0, (P + "the kit wears, settles and lies as Dead Iron's").c_str());
+	// The winch's clutch slipping, heard at the same ticks (once a tick, however many of its small steps it began in).
+	std::vector<std::pair<int, std::string>> Want;
+	for (const Json& E : Tr.Get("events")->A)
+		if (E.Str("kind") == "winchSlip" && (Want.empty() || Want.back() != std::make_pair(int(E.Num("tick")), E.Str("truck")))) Want.push_back({int(E.Num("tick")), E.Str("truck")});
+	SIMTEST_CHECK(Want == Slips, (P + "the clutch slips at the same ticks").c_str());
+	return true;
+}
+
+// The rules by themselves, without Dead Iron.
+void Rules(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Json& AnchorList)
+{
+	Ks.Load("ranger");
+	const TruckSim& Sim = *Ks.Sims["ranger"];
+	const RecoverySpec& Rec = *Ks.Rec["ranger"];
+	SIMTEST_CHECK(Rec.Winch.Has && Rec.Winch.Pull == 80000 && Rec.Point("rear") >= 0 && Rec.Point("roofLeft") >= 0, "the Ranger's winch and tow points load");
+	RecoveryWorld W(Kit, Ground);
+	AddAnchors(W, AnchorList);
+	TruckState A = Sim.NewTruck("truck-1", 0, 70, 0, Ground);
+	TruckState B = Sim.NewTruck("truck-2", 0, 58, 0, Ground);
+	const int a = W.AddTruck(&A, &Sim, &Rec, true);
+	const int b = W.AddTruck(&B, &Sim, &Rec, true);
+	SIMTEST_CHECK(W.Kit.size() == 14, "each Ranger carries 4 planks, a shovel, a strap and a rope");
+	// The hook: taken, too far from what it is put on, then on; never on her own tow hook.
+	SIMTEST_CHECK(W.TakeHook(a, "p1"), "the hook is taken off her bumper");
+	SIMTEST_CHECK(!W.TakeHook(a, "p2"), "and not by a second hand");
+	SIMTEST_CHECK(!W.AttachHook(a, "p1", W.Find("truck-2/rear")), "it does not go on from 9 m away");
+	V3 P, Vel;
+	W.TowPoint(W.Find("truck-1/rear"), P, Vel);
+	W.CarryHook(a, "p1", P);
+	SIMTEST_CHECK(!W.AttachHook(a, "p1", W.Find("truck-1/rear")), "nor on her own tow hook");
+	W.TowPoint(W.Find("truck-2/rear"), P, Vel);
+	SIMTEST_CHECK(W.CarryHook(a, "p1", P) && W.AttachHook(a, "p1", W.Find("truck-2/rear")), "carried to the other truck's rear hook, it goes on");
+	SIMTEST_CHECK(W.Winch(a)->Hook == EHook::Anchored && W.Name(W.Winch(a)->On) == "truck-2/rear", "and is on it");
+	// Carried beyond the cable's length, it is pulled from the hand.
+	SIMTEST_CHECK(W.TakeHook(a, "p1"), "taken off again");
+	SIMTEST_CHECK(!W.CarryHook(a, "p1", V3(0, 1, 0)) && W.Winch(a)->Hook == EHook::Ground, "walked 70 m off, the cable pulls it from your hand");
+	// One strap to a tree; the strap can't be taken while the cable runs through its block.
+	const int s1 = W.FindKit("strap-1@truck-1"), s2 = W.FindKit("strap-1@truck-2");
+	const int tree = W.FindAnchor("tree-1");
+	SIMTEST_CHECK(W.TakeKit(s1, "p1") && W.RigStrap(s1, "p1", tree), "the strap goes round a tree");
+	SIMTEST_CHECK(W.TakeKit(s2, "p2") && !W.RigStrap(s2, "p2", tree), "and a second strap not round the same one");
+	// Holding a second piece in the same hand puts the first back on her truck.
+	const int p1 = W.FindKit("plank-1@truck-1"), p2 = W.FindKit("plank-2@truck-1");
+	W.TakeKit(p1, "p3");
+	W.TakeKit(p2, "p3");
+	SIMTEST_CHECK(W.Kit[size_t(p1)].Place == EKitPlace::Stowed && W.Kit[size_t(p2)].Place == EKitPlace::Held, "taking a second plank puts the first back on her");
+	// A truck that goes: the hook on her drops; a rope on her comes off.
+	W.TakeHook(b, "p4");
+	W.TowPoint(W.Find("truck-1/front"), P, Vel);
+	W.CarryHook(b, "p4", P);
+	SIMTEST_CHECK(W.AttachHook(b, "p4", W.Find("truck-1/front")), "truck-2's hook on truck-1's front");
+	W.RemoveTruck(a);
+	SIMTEST_CHECK(W.Winch(b)->Hook == EHook::Ground, "truck-1 gone, truck-2's hook falls to the ground");
+	// The jobs' trucks.
+	TruckState R = Sim.NewTruck("truck-rolled", 10, 70, 0, Ground);
+	SetUpJob(R, Sim, EJob::OverTheEdge);
+	SIMTEST_CHECK(std::fabs(Upright(R)) < 0.05 && R.Systems.Primed == 0, "the job truck over the edge lies on her side with air in her line");
+	TruckState D = Sim.NewTruck("truck-lost", 10, 70, 0, Ground);
+	SetUpJob(D, Sim, EJob::DeadOnHill);
+	SIMTEST_CHECK(D.Systems.StopSeized && D.Stop, "the job truck dead on the hill has her stop lever seized");
+}
+} // namespace
+
+int main(int argc, char** argv)
+{
+	std::string Only;
+	bool Verbose = false;
+	for (int i = 1; i < argc; i++)
+	{
+		if (!std::strcmp(argv[i], "-v")) Verbose = true;
+		else Only = argv[i];
+	}
+	std::string Err;
+	SimWorld World;
+	SIMTEST_CHECK(SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World, &Err), ("the world's numbers load " + Err).c_str());
+	KitTuning Kit;
+	SIMTEST_CHECK(KitTuning::LoadFile("Data/Sim/Recovery/kit.json", Kit, &Err), ("the kit's numbers load " + Err).c_str());
+	GridTerrain Ground;
+	SIMTEST_CHECK(Ground.Load("SimTest/Vehicle/data/proving", &Err), ("the proving ground loads " + Err).c_str());
+	Json Anchors;
+	SIMTEST_CHECK(Json::ParseFile("SimTest/Recovery/data/proving_anchors.json", Anchors, &Err), ("its posts and trees load " + Err).c_str());
+	Kinds Ks;
+	Ks.World = &World;
+	for (const char* T : Traces)
+		if (Only.empty() || Only == T) RunTrace(T, Ks, Kit, Ground, Anchors, Verbose);
+	if (Only.empty()) Rules(Ks, Kit, Ground, Anchors);
+	return SimTest::Finish("recovery_test");
+}

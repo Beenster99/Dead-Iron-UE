@@ -24,6 +24,8 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/` | Dead Iron's truck models and sounds | Vehicle models and sounds |
 | `Source/DeadIron/Sim/Workshop/` | Taking trucks apart (Dead Iron's parts register rules), and blasting, priming and painting parts (Torque Shed's paint job and spray coverage), plain C++ | Teardown and paint |
 | `Source/DeadIron/Workshop/`, `Tools/ue_build_workshop.py`, `Data/Sounds/Workshop/` | The Unreal side of the workshop: teardown on each truck, loose parts, the tools, spray and blast jobs, their materials and sounds (Docs/Workshop.md) | Teardown and paint |
+| `Source/DeadIron/Sim/Recovery/`, `Data/Sim/Recovery/`, `Tools/recovery_sim/` | Recovery, plain C++: the winch, hook and cable, towing, the kinetic rope, the strap and block, planks and the shovel, the three recovery jobs' trucks (Docs/Recovery.md). The truck sim's `IBoards` and `IWinch` hooks (`Sim/Vehicle/Ground.h`, `Truck.h`) are shared with the truck sim | Recovery |
+| `Source/DeadIron/Recovery/`, `Tools/ue_build_proving.py`, `Data/Sounds/Recovery/` | The Unreal side of recovery: the cable, the hook in hand, the control box, the kit in the world (Chaos), the proving ground and the jobs | Recovery |
 | `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
 | `Docs/` | How things work; each owner keeps their own page | Each area its own page |
 | `CREDITS.md` | Every third-party source and its licence | Everyone adds their own lines |
