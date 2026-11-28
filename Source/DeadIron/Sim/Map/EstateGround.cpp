@@ -101,6 +101,22 @@ bool FEstateGround::Load(const std::string& Dir, std::string* Error)
 				}
 			}
 		}
+	// Bridges' decks: features.json.
+	Decks.clear();
+	{
+		Json Fe;
+		if (Json::ParseFile(Dir + "/features.json", Fe, nullptr))
+			if (const Json* Bs = Fe.Get("bridges"))
+				for (const Json& Bj : Bs->A)
+				{
+					FBridgeDeck D;
+					D.X = Bj.Num("x"), D.Z = Bj.Num("z"), D.Span = Bj.Num("span"), D.Width = Bj.Num("width");
+					D.Top0 = D.Top1 = Bj.Num("deck");
+					if (const Json* E = Bj.Get("ends")) D.Top0 = E->At(0), D.Top1 = E->At(1);
+					if (const Json* Dv = Bj.Get("dir")) D.DirX = Dv->At(0), D.DirZ = Dv->At(1);
+					Decks.push_back(D);
+				}
+	}
 	// Obstacles (winch trees, posts): Data/Maps/Estate/obstacles.json, [[x, z, r], ...], when there.
 	Squares.clear();
 	Json O;
@@ -122,7 +138,22 @@ double FEstateGround::At(int I, int J) const { return BaseHeight + Heights[Index
 
 EGroundClass FEstateGround::ClassAtPoint(int I, int J) const { return EGroundClass(Class[Index(I, J)]); }
 
+const FBridgeDeck* FEstateGround::DeckAt(double X, double Z) const
+{
+	for (const FBridgeDeck& D : Decks)
+		if (D.Covers(X, Z)) return &D;
+	return nullptr;
+}
+
 double FEstateGround::Height(double X, double Z) const
+{
+	if (X < X0 - 1.0 || Z < Z0 - 1.0 || X > X0 + (Nx - 1) * CellSize + 1.0 || Z > Z0 + (Nz - 1) * CellSize + 1.0) return NoGround;
+	const double H = SurveyHeight(X, Z);
+	if (const FBridgeDeck* D = DeckAt(X, Z)) return std::max(H, D->TopAt(X, Z));
+	return H;
+}
+
+double FEstateGround::SurveyHeight(double X, double Z) const
 {
 	// Exactly FGridSurvey's: the diagonal from (1, 0) to (0, 1) of each cell.
 	const double Fx = (X - X0) / CellSize;
@@ -155,7 +186,7 @@ EGroundClass FEstateGround::ClassAt(double X, double Z) const
 
 bool FEstateGround::IsForest(double X, double Z) const { return ClassForest[ClassAt(X, Z)]; }
 
-int FEstateGround::Surface(double X, double Z) const { return ClassSurface[ClassAt(X, Z)]; }
+int FEstateGround::Surface(double X, double Z) const { return DeckAt(X, Z) ? int(SurfaceHard) : ClassSurface[ClassAt(X, Z)]; }
 
 double FEstateGround::WetSoftness(double S0, double WetNow, int Surf)
 {
@@ -175,6 +206,7 @@ double FEstateGround::WetSoftness(double S0, double WetNow, int Surf)
 double FEstateGround::Softness(double X, double Z) const
 {
 	const double S0 = DrySoftness(X, Z);
+	if (DeckAt(X, Z)) return 0.0;
 	if (Wet.Open == NormalWet && Wet.Forest == NormalWet) return S0;
 	return WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z));
 }

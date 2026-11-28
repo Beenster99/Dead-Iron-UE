@@ -46,9 +46,11 @@ What `build_ground.py` does, in order (it is Dead Iron's `tools/terrain/build.py
    track the survey shows (Dead Iron's line snap: up to 8 m, 1.5 m typical), smoothed along their
    length and levelled across, blended into the hill over their shoulders. Over a burn a track is an
    embankment with a culvert under it, unless:
-   - a bridge is mapped there, or a road crosses a river: a **bridge** (the deck kept at least 1.2 m
-     over the water, its cells marked `bridge`: the terrain mesh leaves them out and the bridge's own
-     mesh draws the deck and the channel under it);
+   - a bridge is mapped there, or a road crosses a river: a **bridge**. The terrain stays whole: the
+     burn's channel runs on under the bridge, the way's ramps rise to the deck at each end (aimed
+     1.2 m over the water), and the deck is its own mesh. The deck (in `features.json`: middle,
+     direction, span, width, the heights at its two ends) is what trucks drive on there. The
+     terrain cells under it are marked `bridge`;
    - a track crosses a river or a burn over 1.5 km long: a **ford** (the burn cut through the track,
      its banks eased to 9 m each side).
 5. Sites: the yard levelled, the shieling's floor eased into its hillside.
@@ -85,11 +87,13 @@ Unreal: (100 x, 100 z, 100 y) cm, so Unreal +X is east and +Y is south.
 
 ## The ground contract
 
-`DeadIronSim::FEstateGround` (`Sim/Map/EstateGround.h`) is both the truck sim's `ITerrain` and the rut
-patch's `IGroundSurvey`. Its `Height` is exactly `FGridSurvey`'s: the 2 m grid, each cell split from its
-(+x, -z) corner to its (-x, +z) corner, linear on each triangle (SimTest checks it at 20,000 points).
-The terrain meshes are built from the same points with the same split, so what is drawn, what the
-trucks drive on and what the ruts are cut from are one surface.
+`DeadIronSim::FEstateGround` (`Sim/Map/EstateGround.h`) is the truck sim's `ITerrain`; the rut patch's
+`IGroundSurvey` is `FEstateSurvey`, a view of it. The survey's height is exactly `FGridSurvey`'s: the
+2 m grid, each cell split from its (+x, -z) corner to its (-x, +z) corner, linear on each triangle
+(SimTest checks it at 20,000 points). The terrain meshes are built from the same points with the same
+split, so what is drawn and what the ruts are cut from are one surface. The trucks read the same,
+plus the bridges' decks (hard, softness 0, so no ruts on them). More than a metre off the field the
+height is `NoGround` (-10001), the truck actor's "nothing here".
 
 `Softness` is the map's softness with the weather on it: `SetWetness({open, forest})` and Dead Iron's
 `wetSoftness` (rain softens grass and earth, half as much on gravel, not tarmac; dry weather firms).

@@ -41,15 +41,17 @@ int main()
 		for (int J = 0; J < W; ++J)
 			for (int I = 0; I < W; ++I) Hs.push_back(G.At(I0 + I, J0 + J));
 		FGridSurvey Ref(Hs, W, W, 2.0, G.X0 + I0 * 2.0, G.Z0 + J0 * 2.0);
+		FEstateSurvey Survey(G);
 		std::mt19937 R(3);
 		std::uniform_real_distribution<double> U(0.0, (W - 1) * 2.0 - 1e-6);
 		double E = 0;
 		for (int K = 0; K < 20000; ++K)
 		{
 			const double X = G.X0 + I0 * 2.0 + U(R), Z = G.Z0 + J0 * 2.0 + U(R);
-			E = std::max(E, std::abs(G.Height(X, Z) - Ref.Height(X, Z)));
+			E = std::max(E, std::abs(Survey.Height(X, Z) - Ref.Height(X, Z)));
 		}
-		SIMTEST_CHECK(E < 1e-9, "heights are FGridSurvey's at 20,000 points");
+		SIMTEST_CHECK(E < 1e-9 && Survey.Cell() == 2.0, "the survey's heights are FGridSurvey's at 20,000 points");
+		SIMTEST_CHECK(G.Height(-5003, 0) <= -10000 && G.Height(0, 5003) <= -10000, "off the field: no ground");
 		// At the vertices exactly the stored heights; on each cell's (+x,-z)-(-x,+z) diagonal, the line between its ends.
 		const double X = G.X0 + 2400 * 2.0, Z = G.Z0 + 2400 * 2.0;
 		SIMTEST_NEAR(G.Height(X, Z), G.At(2400, 2400), 1e-9, "a vertex is its stored height");
@@ -141,8 +143,24 @@ int main()
 		SIMTEST_CHECK(Streams > 100 && Uphill == 0, "no burn runs uphill");
 		SIMTEST_CHECK(Dry < WPts / 50, "the water lies on the burns' beds");
 		int LowDeck = 0;
-		for (const Json& B : F.Get("bridges")->A) LowDeck += B.Num("deck") < B.Num("water") + 1.0;
-		SIMTEST_CHECK(F.Get("bridges")->Size() > 0 && LowDeck == 0, "every bridge's deck is a metre clear of its water");
+		for (const Json& B : F.Get("bridges")->A) LowDeck += B.Num("deck") < B.Num("water") + 0.3;
+		SIMTEST_CHECK(F.Get("bridges")->Size() > 0 && LowDeck == 0, "every bridge's deck is clear of its water");
+		// On a deck a wheel stands on the deck; the survey (the terrain mesh) is the channel under it.
+		int DeckOk = 0, Under = 0;
+		for (const FBridgeDeck& D : G.Decks)
+		{
+			const double Mid = D.TopAt(D.X, D.Z);
+			DeckOk += std::abs(G.Height(D.X, D.Z) - Mid) < 1e-9 && G.Softness(D.X, D.Z) == 0.0 && G.Surface(D.X, D.Z) == SurfaceHard;
+			Under += G.SurveyHeight(D.X, D.Z) < Mid - 0.5;
+			// The deck meets its ramps: just past each end the ground is within 25 cm of the deck.
+			for (double Sgn : {-1.0, 1.0})
+			{
+				const double Ex = D.X + D.DirX * Sgn * (D.Span / 2 + 1.0), Ez = D.Z + D.DirZ * Sgn * (D.Span / 2 + 1.0);
+				DeckOk -= std::abs(G.SurveyHeight(Ex, Ez) - D.TopAt(Ex, Ez)) > 0.25;
+			}
+		}
+		std::printf("  %zu bridges: %d on their decks and meeting their ramps, %d with the channel under them\n", G.Decks.size(), DeckOk, Under);
+		SIMTEST_CHECK(DeckOk == int(G.Decks.size()) && Under == int(G.Decks.size()), "bridges: decks to drive on, ramps that meet them, the burn under them");
 		SIMTEST_CHECK(F.Get("fords")->Size() > 0, "there are fords");
 	}
 

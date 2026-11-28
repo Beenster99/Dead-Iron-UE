@@ -522,6 +522,7 @@ def main():
         else:
             c["kind"] = "culvert"
     deck_mask = np.zeros((nz, nx), bool)
+    ramp_keep = np.zeros((nz, nx), bool)
     fords, bridges, culverts = [], [], []
     for c in crossings:
         w, s = ways[c["way"]], streams[c["stream"]]
@@ -535,27 +536,34 @@ def main():
                "bed": round(float(s["bed"][k]), 3), "stream": s["name"] or s["kind"], "streamKind": s["kind"],
                "way": w["id"], "wayKind": w["kind"]}
         if c["kind"] == "bridge":
+            # A bridge: the burn's channel stays cut under it (the terrain is continuous, the river
+            # runs under), the way's ramps rise to the deck at each end (abutments), and the deck is
+            # its own mesh. The trucks read the deck from features.json (FEstateGround's decks).
             deck = float(w["profile"][a_w])
             span = WA[s["kind"]]["width"] + 2 * WA[s["kind"]]["bank"] + 2
             width = (T if w["track"] else RD)["width"] + 0.8
-            # Lift the deck clear of the water where the graded way runs too low.
-            deck = max(deck, float(s["water"][k]) + WA["bridgeClear"])
-            rec.update({"deck": round(deck, 3), "span": round(span, 2), "width": width})
-            lo = max(0, a_w - int(span)); seg = line[lo:min(len(line), a_w + int(span) + 1)]
-            rs, cs, dist, along = near_line(f, seg, width)
+            deck = max(deck, float(s["water"][k]) + WA["bridgeClear"])   # clear of the water
+            dl = line[min(len(line) - 1, a_w + 2)] - line[max(0, a_w - 2)]
+            dl = dl / max(1e-9, float(np.hypot(*dl)))
+            rec.update({"deck": round(deck, 3), "span": round(span, 2), "width": width,
+                        "dir": [round(float(dl[0]), 5), round(float(dl[1]), 5)]})
+            lo = max(0, a_w - int(span) - 14)
+            seg = line[lo:min(len(line), a_w + int(span) + 15)]
+            rs, cs, dist, along = near_line(f, seg, width + 4)
             if dist.size:
                 along_m = np.abs(along + lo - a_w)
-                under = (dist < width / 2 + 1.0) & (along_m <= span / 2 + 1)
-                dm = deck_mask[rs, cs]; dm |= under; deck_mask[rs, cs] = dm
-                # The deck: level at `deck` across the span, ramped into the way's profile over 12 m.
-                ramp = np.clip(1 - (along_m - span / 2) / 12.0, 0, 1)
                 way_h = w["profile"][np.clip(along + lo, 0, len(w["profile"]) - 1)]
+                # The ramps: from the way's own grade 12 m out to the deck's height at the span's ends.
+                ramp = np.clip(1 - (along_m - span / 2) / 12.0, 0, 1)
                 tgt = way_h + (deck - way_h) * ramp
+                bl = np.clip(1 - (dist - width / 2) / 3.0, 0, 1)
+                outside = along_m >= span / 2
                 hh = H[rs, cs]
-                sel = dist < width / 2 + 3
-                hh[sel] = np.maximum(hh[sel], tgt[sel]) if deck > float(w["profile"][a_w]) else hh[sel]
-                hh[under] = tgt[under]
+                sel = outside & (bl > 0)
+                hh[sel] = hh[sel] * (1 - bl[sel]) + tgt[sel] * bl[sel]
                 H[rs, cs] = hh
+                dm = deck_mask[rs, cs]; dm |= (dist < width / 2 + 0.5) & ~outside; deck_mask[rs, cs] = dm
+                kp = ramp_keep[rs, cs]; kp |= sel & (bl > 0.5); ramp_keep[rs, cs] = kp
             bridges.append(rec)
         elif c["kind"] == "ford":
             rec.update({"depth": WA["fordDepth"], "width": (T if w["track"] else RD)["width"] + 3})
@@ -579,8 +587,8 @@ def main():
                 ease = np.maximum(ease, np.clip(1 - np.abs(kk - c["at_stream"]) / 16.0, 0, 1))
         culv = [c for c in crossings if c["stream"] == si and c["kind"] == "culvert"]
         if cuts:
-            # (Not through its culverts: the track's embankment stays over the pipe.)
-            keep = deck_mask.copy()
+            # (Not through its culverts: the track's embankment stays over the pipe; nor a bridge's ramps.)
+            keep = ramp_keep.copy()
             for c in culv:
                 w = ways[c["way"]]
                 rs, cs, dist, _ = near_line(f, w["line"][max(0, int(c["at_way"]) - 12):int(c["at_way"]) + 13], 6)
@@ -595,6 +603,15 @@ def main():
     bed_mask &= ~((surface_cls == C["track"]) | (surface_cls == C["road"]))
     surface_cls[bed_mask & ~sea] = C["bed"]
     surface_cls[deck_mask] = C["bridge"]
+    # Each deck runs straight between its ramps' ends as they now are: (end -dir, end +dir).
+    for b in bridges:
+        ends = []
+        for sg in (-1, 1):
+            ex = b["x"] + b["dir"][0] * sg * (b["span"] / 2 + 0.5)
+            ez = b["z"] + b["dir"][1] * sg * (b["span"] / 2 + 0.5)
+            ends.append(round(float(height_at(H, f, ex, ez)), 3))
+        b["ends"] = ends
+        b["deck"] = round(min(ends), 3)
     log("%d burns and rivers cut in; %d crossings: %d fords, %d bridges, %d culverts" % (
         len(streams), len(crossings), len(fords), len(bridges), len(culverts)))
     # ---- 5. the sites: the yard's pad, the shieling's floor, the quarry ----
@@ -664,7 +681,6 @@ def main():
     soft[bed_mask] = 0.45
     soft[sea] = G["shore"]
     soft[in_yard] = 0.03
-    soft[deck_mask] = 0.0
     # Fords: the track through them softer (gravel under water), the approaches muddy.
     for fd in fords:
         i, j = f.ij(fd["x"], fd["z"])
