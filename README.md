@@ -15,7 +15,9 @@ Plan: https://claude.ai/artifact/WEeuZUfPk4zqZHfKne6nKR. Folder layout, owners a
 2. Build the yard: *Tools > Execute Python Script...* and pick `Tools/ue_build_yard.py`, or without
    the editor open:
    `"G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" G:\Dev\Dead-Iron-UE\DeadIron.uproject -ExecutePythonScript=Tools/ue_build_yard.py -unattended`
-3. Play. Co-op: [Docs/coop.md](Docs/coop.md).
+3. Build the ground materials the same way with `Tools/ue_build_ground.py` (only touches /Game/Ground).
+4. Play. Co-op: [Docs/coop.md](Docs/coop.md). Hands-off co-op and frame-rate check on one PC:
+   `powershell -ExecutionPolicy Bypass -File Tools\coop_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" -Perf 30`
 
 ## Tests without Unreal
 

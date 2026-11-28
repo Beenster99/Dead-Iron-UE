@@ -1,0 +1,50 @@
+// The workshop's look-ups, shared by everything in Workshop/: each kind's parts register (Sim/Workshop's
+// Register, from Data/Vehicles/<kind>/vehicle.json) and each part's shape read from its .glb, in the
+// imported mesh's own frame (cm), so the hands can find what you're pointing at, where its bolts are,
+// and the spray and blast jobs can cover it. The truck's part meshes have no collision (her body's box is
+// what people bump into), so pointing is done against these triangles, not by line traces.
+//
+// Frames: Unreal's glTF importer lays glTF's (x, y, z) on its (x, z, y) (Tools/vehicles/ue_import_vehicles.py
+// check_frame), in cm. The first time a mesh is seen its bounds are checked against the .glb's, and
+// another of the four likely axis swaps is used (with a warning) if that fits better.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Sim/Workshop/PartsRegister.h"
+
+class UStaticMeshComponent;
+class UStaticMesh;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogDIWorkshop, Log, All);
+
+struct FDIPartShape
+{
+	TArray<FVector> Pos;          // mesh frame, cm
+	TArray<int32> Tris;           // every three a triangle
+	TArray<FName> TriTag;         // each triangle's surface (paint, raw_steel...), by triangle
+	FBox Box = FBox(ForceInit);
+	bool bValid = false;
+	// The paintable triangles only (paint, paint_frame, paint_engine, paint_trim), for spray and blast.
+	TArray<FVector> PaintPos;
+	TArray<int32> PaintTris;
+};
+
+namespace DIPartShapes
+{
+// The kind's register, loaded once (nullptr if her vehicle.json is missing).
+const DeadIronWorkshop::Register* RegisterOf(FName Kind);
+const DeadIronWorkshop::Place* PlaceOf(FName Kind, FName Part);
+// A part's shape (its .glb), matched to the mesh it's drawn with (for the axis check; may be null).
+const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
+// A point or direction in a part's glTF frame (m) in its mesh's frame (cm).
+FVector ToMesh(FName Kind, const DeadIronSim::V3& Gltf);
+FVector DirToMesh(FName Kind, const DeadIronSim::V3& Gltf);
+// Where the line from Start along Dir first meets the shape drawn by C (world). False if it doesn't
+// within MaxDist. OutTag: the surface it met.
+bool Trace(const FDIPartShape& S, const UStaticMeshComponent* C, const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist,
+	FVector* OutNormal = nullptr, FName* OutTag = nullptr);
+// A bolt's place in the world on a part drawn by C.
+FVector BoltWorld(FName Kind, const DeadIronWorkshop::Place& P, int32 Bolt, const UStaticMeshComponent* C);
+bool IsPaintTag(FName Tag);
+FString Label(FName Kind, FName Part);
+}

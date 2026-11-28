@@ -7,6 +7,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDITruck, Log, All);
 
@@ -60,6 +61,7 @@ void UDITruckSubsystem::Deinitialize()
 	Trucks.Reset();
 	Kinds.Reset();
 	Dig = nullptr;
+	Terrain = nullptr;
 	Super::Deinitialize();
 }
 
@@ -68,12 +70,56 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	Trace.SetWorld(&InWorld);
 	if (InWorld.GetNetMode() == NM_Client) return;
-	// Until the first map places its own: a level with none gets a Ranger beside the first player start.
+	// Until the first map places its own: a level with none gets a Ranger near the first player start
+	// (not the title's camera), side on to it, on the first spot that is clear (a yard has things standing
+	// about: a block on a truck's bed or under her tail is ground to her, and she would stand on it tipped).
 	if (TActorIterator<ADITruck>(&InWorld)) return;
-	TActorIterator<APlayerStart> Start(&InWorld);
+	const APlayerStart* Start = nullptr;
+	for (TActorIterator<APlayerStart> It(&InWorld); It; ++It)
+		if (!Start || Start->PlayerStartTag == TEXT("Title")) Start = *It;
 	if (!Start) return;
 	const FRotator Yaw(0.f, Start->GetActorRotation().Yaw, 0.f);
-	Spawn(TEXT("ranger"), Start->GetActorLocation() + Yaw.Vector() * 1000.f + FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y) * 300.f, Yaw.Yaw + 90.f);
+	const FVector Ahead = Yaw.Vector(), Right = FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y);
+	const float Facing = Yaw.Yaw + 90.f;
+	static const double Aheads[] = {10.0, 15.0, 6.0, 20.0, 25.0}, Sides[] = {3.0, -3.0, 8.0, -8.0, 0.0, 13.0, -13.0};
+	for (const double A : Aheads)
+		for (const double Sd : Sides)
+		{
+			const FVector At = Start->GetActorLocation() + Ahead * (A * 100.0) + Right * (Sd * 100.0);
+			if (!ClearFor(TEXT("ranger"), At, Facing)) continue;
+			Spawn(TEXT("ranger"), At, Facing);
+			return;
+		}
+	UE_LOG(LogDITruck, Warning, TEXT("No clear place for the yard's Ranger near the player start: none placed (DI.SpawnTruck stands one in front of you)."));
+}
+
+bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw)
+{
+	UWorld* W = GetWorld();
+	const DeadIronSim::TruckSim* Sim = SimOf(Kind);
+	if (!W || !Sim) return false;
+	const DeadIronSim::VehicleSpec& T = Sim->Spec();
+	// Her footprint (design frame: x right, z back) from her body's points and wheels.
+	double X0 = -T.Front.HalfTrack - T.Wheel.Width, X1 = -X0, Z0 = T.Front.Z - T.Wheel.Radius, Z1 = T.Rear.Z + T.Wheel.Radius, Top = 2.5;
+	for (const DeadIronSim::V3& P : T.Body.Points)
+	{
+		X0 = FMath::Min(X0, P.x), X1 = FMath::Max(X1, P.x);
+		Z0 = FMath::Min(Z0, P.z), Z1 = FMath::Max(Z1, P.z);
+		Top = FMath::Max(Top, P.y);
+	}
+	// The ground there, so the box starts just above it whatever its height.
+	const DeadIronSim::V3 S = DITruckFrame::FromUnreal(At);
+	const double H = GroundAround(S.y).Height(S.x, S.z);
+	const double Base = (H > FDITraceGround::NoGround ? H : S.y) + 0.15;
+	const FRotator R(0.f, Yaw, 0.f);
+	// Her nose (design -z) is along the actor's +X at Yaw, her right (design +x) along its +Y.
+	const FVector Mid = At + R.RotateVector(FVector(-(Z0 + Z1) * 50.0, (X0 + X1) * 50.0, 0.0));
+	const FVector Half((Z1 - Z0) * 50.0 + 30.0, (X1 - X0) * 50.0 + 30.0, (Top + 0.2 - 0.15) * 50.0);
+	FCollisionObjectQueryParams Objects;
+	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+	Objects.AddObjectTypesToQuery(ECC_Pawn);
+	return !W->OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Base * 100.0 + Half.Z), R.Quaternion(), Objects, FCollisionShape::MakeBox(Half));
 }
 
 const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
@@ -170,8 +216,8 @@ void UDITruckSubsystem::StepAll()
 		Others.clear();
 		for (ADITruck* O : Trucks)
 			if (O != T && IsValid(O) && O->SimState() && O->Sim()) O->Sim()->AsPosts(*O->SimState(), Others);
-		Trace.SetAround(S->Pos.y);
-		for (int32 k = 0; k < N; k++) Sim->Step(*S, Dt, Trace, Dig, Others.empty() ? nullptr : &Others);
+		const DeadIronSim::ITerrain& Ground = GroundAround(S->Pos.y);
+		for (int32 k = 0; k < N; k++) Sim->Step(*S, Dt, Ground, Dig, Others.empty() ? nullptr : &Others);
 	}
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->EndSimTick(int32(TickCount));

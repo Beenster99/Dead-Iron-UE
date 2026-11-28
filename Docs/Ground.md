@@ -94,10 +94,14 @@ Whoever builds it must meet this, because the rut patch's rim has to land exactl
 4. **`MF_GroundPatchHole` added to its material's World Position Offset** (made by
    `Tools/ue_build_ground.py`). If the base ground is ever a Landscape, the same function goes in the
    landscape material; nothing else changes.
+5. **Gaps** (optional): where the base mesh leaves whole cells out for something else to draw (a
+   bridge's deck), `IGroundSurvey::Drawn(x, z)` returns false there. The patch then draws nothing in
+   those cells (its material is masked: the change texture's G is 1 where drawn, read per quad) and no
+   ruts show there. The default is drawn everywhere.
 
 ### Two layers, one texture
 
-- **The change texture**: a 1024 x 1024 `R16F` texture (2 MB) of `HeightAt`'s change (berm less
+- **The change texture**: a 1024 x 1024 `RGBA16F` texture (8 MB; G the gap mask, B and A the mud look, below) of `HeightAt`'s change (berm less
   depth, metres) on the dig grid, covering 128 m round the local player's view. It never shifts: a
   point on the ground always uses the same texel (its grid index wrapped), as Dead Iron's `RutMap`.
   Rows and columns that come into the window are filled from the map (`FDigMap::SampleChange`, tile by
@@ -163,6 +167,41 @@ from the wheel's state (contact point, slip speed, softness, wetness, sinkage; c
 the truck snapshot). GPU particles: lit mesh clods thrown off the tread, mist and droplets when wet,
 collisions against the depth buffer. Budget: at most 2,000 particles a truck, 0.5 ms GPU for all.
 Splats land in the change texture's splat channel (1).
+
+### The mud look
+
+Dead Iron's rut shading, ported. For each point of the rut picture the CPU works out (in
+`Sim/Ground/RutShade.h`, tested against Dead Iron's `markShade` and `RutMap.shade`):
+
+- **Shade** (B, 0..1): how dark the mark is. A pressed track through grass is 0.32 dark once 12 mm
+  deep; turf torn deeper than 25 mm shows bare earth; on soft ground a wheel's passing shows more.
+  The ground's softness comes from `IGroundSurvey::Softness` (0 by default; the map's survey gives
+  its own) and is asked only where a wheel has pressed.
+- **Puddle** (A, 0..1): water standing in deep ruts on bog (softness above 0.6).
+
+`MF_GroundRuts` (made by `Tools/ue_build_ground.py`) lays them over any ground's colour and roughness:
+torn turf toward earth, darker by up to 60 %, wet mud glossier, standing water dark and mirror smooth.
+Its picture fades out between 0.42 and 0.48 of its 128 m span from its middle (`MPC_Ground.RutWindow`).
+
+- **The base ground** (the map's terrain material) puts its own BaseColor and Roughness through
+  `MF_GroundRuts` with a texture parameter `RutTex` and Painted 1 (the flat ground's rut walls are
+  painted lit and shaded, as Dead Iron does). Each dynamic instance of it is handed to
+  `UGroundMemorySubsystem::AddGroundMaterial`, which sets `RutTex`.
+- **The patch** does the same over the map's `/Game/Map/MF_GroundSurface` (the terrain's own look as a
+  function, so the two match at the rim), with Painted 0: its walls are really there.
+
+### Thrown mud
+
+`Sim/Ground/MudThrow.h` (`FMudThrow`) is Dead Iron's PC clods (`view/mudClods.ts`): a wheel slipping
+faster than 0.4 m/s on ground softer than 0.1 throws (slip, at most 6) x (softness - 0.1) x 70 clods a
+second back along its tread, mostly fine specks (2 to 11 cm, the square of a random number), each
+falling under gravity with air drag until it meets the ground; a pool of 900. Drawing only, thrown by
+every machine from what it draws of each wheel, never replicated. 900 clods cost 0.01 ms a frame.
+Dead Iron's splats are left out: a blot lying on the ground would be a second surface on the
+ground's plane (z-fighting); the ruts' shading stands for them.
+
+The Unreal side is one actor per drawing machine with one instanced mesh of clods (one draw call),
+fed each frame from the trucks' drawn wheels (`ADITruck`'s wheels as drawn: foot, forward, slip).
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 

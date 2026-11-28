@@ -5,6 +5,8 @@
 #include "Vehicle/DITruckSubsystem.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Engine/Texture.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 namespace
 {
@@ -63,6 +65,22 @@ void UGroundMemorySubsystem::SetSurvey(TSharedPtr<DeadIronSim::IGroundSurvey> In
 {
 	if (InSurvey) SurveyPtr = MoveTemp(InSurvey);
 	DigMap.bWiped = true; // the drawing reads its window again
+}
+
+void UGroundMemorySubsystem::AddGroundMaterial(UMaterialInstanceDynamic* Material)
+{
+	if (!Material) return;
+	GroundMaterials.RemoveAll([](const TWeakObjectPtr<UMaterialInstanceDynamic>& M) { return !M.IsValid(); });
+	GroundMaterials.AddUnique(Material);
+	if (UTexture* Tex = RutTex.Get()) Material->SetTextureParameterValue(TEXT("RutTex"), Tex);
+}
+
+void UGroundMemorySubsystem::SetRutTexture(UTexture* Tex)
+{
+	RutTex = Tex;
+	if (!Tex) return;
+	for (const TWeakObjectPtr<UMaterialInstanceDynamic>& M : GroundMaterials)
+		if (UMaterialInstanceDynamic* Mid = M.Get()) Mid->SetTextureParameterValue(TEXT("RutTex"), Tex);
 }
 
 bool UGroundMemorySubsystem::IsHost() const

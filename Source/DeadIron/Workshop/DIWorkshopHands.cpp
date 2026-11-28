@@ -1,0 +1,983 @@
+#include "Workshop/DIWorkshopHands.h"
+
+#include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+#include "Sim/Vehicle/Truck.h"
+#include "Sim/Workshop/Finish.h"
+#include "Sound/SoundBase.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Workshop/DIEngineCrane.h"
+#include "Workshop/DILoosePart.h"
+#include "Workshop/DIPartShapes.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkshopSubsystem.h"
+
+namespace DIWorkshopHandsDetail
+{
+using namespace DeadIronWorkshop;
+
+std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+FString Un(const char* S) { return UTF8_TO_TCHAR(S); }
+
+const TCHAR* ToolName(EDIWorkTool T)
+{
+	switch (T)
+	{
+	case EDIWorkTool::Hands: return TEXT("Hands");
+	case EDIWorkTool::Spanner: return TEXT("Spanner");
+	case EDIWorkTool::Screwdriver: return TEXT("Screwdriver");
+	case EDIWorkTool::Jack: return TEXT("Jack");
+	case EDIWorkTool::Blaster: return TEXT("Sandblaster");
+	case EDIWorkTool::Primer: return TEXT("Primer gun");
+	case EDIWorkTool::SprayGun: return TEXT("Spray gun");
+	default: return TEXT("");
+	}
+}
+
+bool IsSprayTool(EDIWorkTool T) { return T == EDIWorkTool::Blaster || T == EDIWorkTool::Primer || T == EDIWorkTool::SprayGun; }
+
+const TCHAR* ZoneWord(EZone Z)
+{
+	switch (Z)
+	{
+	case EZone::Close: return TEXT("too close");
+	case EZone::Good: return TEXT("good distance");
+	case EZone::Far: return TEXT("too far off");
+	default: return TEXT("out of reach");
+	}
+}
+
+const TCHAR* PaceWord(EPace P)
+{
+	switch (P)
+	{
+	case EPace::Slow: return TEXT("slow: it'll pile on");
+	case EPace::Fast: return TEXT("too quick");
+	default: return TEXT("good pace");
+	}
+}
+
+// A point's distance from a line (Start along unit Dir), and how far along it is.
+double OffLine(const FVector& P, const FVector& Start, const FVector& Dir, double& OutAlong)
+{
+	OutAlong = FVector::DotProduct(P - Start, Dir);
+	return FVector::Dist(P, Start + Dir * OutAlong);
+}
+
+// A part's lifting eye in the world, on her (drawn by C) or loose (its own transform).
+bool EyeOf(FName Kind, FName Part, const FTransform& T, FVector& Out)
+{
+	const Place* P = DIPartShapes::PlaceOf(Kind, Part);
+	if (!P || !P->bEye) return false;
+	Out = T.TransformPosition(DIPartShapes::ToMesh(Kind, P->Eye));
+	return true;
+}
+
+FString TruckLabel(const UDITeardownComponent* T, FName Part) { return T ? DIPartShapes::Label(T->Kind(), Part) : Part.ToString(); }
+} // namespace DIWorkshopHandsDetail
+using namespace DIWorkshopHandsDetail;
+
+UDIWorkshopHands::UDIWorkshopHands()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	SetIsReplicatedByDefault(true);
+}
+
+UDIWorkshopHands::~UDIWorkshopHands() = default;
+
+void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(UDIWorkshopHands, InHand);
+	DOREPLIFETIME(UDIWorkshopHands, Held);
+	DOREPLIFETIME(UDIWorkshopHands, Crane);
+	DOREPLIFETIME(UDIWorkshopHands, Firing);
+}
+
+APawn* UDIWorkshopHands::Pawn() const { return Cast<APawn>(GetOwner()); }
+
+APlayerController* UDIWorkshopHands::LocalPC() const
+{
+	const APawn* P = Pawn();
+	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+	return PC && PC->IsLocalController() ? PC : nullptr;
+}
+
+void UDIWorkshopHands::BeginPlay()
+{
+	Super::BeginPlay();
+	HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIWorkshopHands::DrawHud);
+	Loop = NewObject<UAudioComponent>(GetOwner());
+	Loop->bAutoActivate = false;
+	Loop->SetupAttachment(GetOwner()->GetRootComponent());
+	Loop->RegisterComponent();
+}
+
+void UDIWorkshopHands::EndPlay(const EEndPlayReason::Type Reason)
+{
+	AHUD::OnHUDPostRender.Remove(HudHandle);
+	if (Job) Job->End();
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		// Leaving: what they carried is put down, the crane let go.
+		if (Held) Held->HostDrop();
+		if (Crane) Crane->HostLetGo();
+	}
+	Super::EndPlay(Reason);
+}
+
+void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		// A jack being pumped or let down.
+		UDITeardownComponent* T = PumpOn.Get();
+		if (T && PumpRate != 0.f && HostNearTruck(T, NAME_None))
+		{
+			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime);
+			PumpClock += DeltaTime;
+			if (PumpClock > 0.7f)
+			{
+				PumpClock = 0.f;
+				HostSound(ESound::Pump, GetOwner()->GetActorLocation());
+			}
+		}
+		// What they held is gone (fitted by someone else, or destroyed).
+		if (Held && Held->Holder() != Pawn()) Held = nullptr;
+		if (Crane && Crane->Pusher() != Pawn()) Crane = nullptr;
+	}
+	if (LocalPC()) Local(DeltaTime);
+}
+
+// ---- the owner's machine ----
+
+bool UDIWorkshopHands::Pressed(const FKey& K) const
+{
+	const APlayerController* PC = LocalPC();
+	return PC && PC->WasInputKeyJustPressed(K);
+}
+
+bool UDIWorkshopHands::Down(const FKey& K) const
+{
+	const APlayerController* PC = LocalPC();
+	return PC && PC->IsInputKeyDown(K);
+}
+
+void UDIWorkshopHands::Say(const FString& S, float For)
+{
+	Said = S;
+	const UWorld* W = GetWorld();
+	SaidUntil = (W ? W->GetTimeSeconds() : 0.0) + For;
+}
+
+void UDIWorkshopHands::ClientSay_Implementation(const FString& S)
+{
+	if (!S.IsEmpty()) Say(S);
+}
+
+void UDIWorkshopHands::SetTool(EDIWorkTool T)
+{
+	if (T == InHand) return;
+	if (Job && Job->Live())
+	{
+		Say(TEXT("Put the gun down: that coat's not finished"));
+		Job->End();
+	}
+	BoltHeld = 0.f;
+	InHand = T;
+	if (GetOwnerRole() != ROLE_Authority) ServerSetTool(T);
+}
+
+void UDIWorkshopHands::LookAlong()
+{
+	APlayerController* PC = LocalPC();
+	Aim = FAim();
+	if (!PC) return;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Aim.Eye, Rot);
+	Aim.Dir = Rot.Vector();
+	Aim.Dist = Reach;
+	// Her parts (picked against their own triangles: the truck's meshes have no collision).
+	TArray<const AActor*> Trucks;
+	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		{
+			UDITeardownComponent* T = WT.Get();
+			if (!T || !T->GetOwner()) continue;
+			Trucks.Add(T->GetOwner());
+			if (FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(1500.0)) continue;
+			double D = 0;
+			const FName P = T->PartAt(Aim.Eye, Aim.Dir, Aim.Dist, D);
+			if (!P.IsNone() && D < Aim.Dist)
+			{
+				Aim.Dist = D;
+				Aim.Truck = T;
+				Aim.Part = P;
+			}
+		}
+	// Loose parts and the crane: the world's own collision.
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHandsAim), false);
+	Q.AddIgnoredActor(GetOwner());
+	if (Held) Q.AddIgnoredActor(Held);
+	Q.AddIgnoredActors(Trucks);
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Aim.Eye, Aim.Eye + Aim.Dir * Aim.Dist, ECC_Visibility, Q))
+	{
+		if (ADILoosePart* L = Cast<ADILoosePart>(Hit.GetActor()))
+		{
+			Aim = FAim{Aim.Eye, Aim.Dir};
+			Aim.Loose = L;
+			Aim.Dist = Hit.Distance;
+		}
+		else if (ADIEngineCrane* C = Cast<ADIEngineCrane>(Hit.GetActor()))
+		{
+			Aim = FAim{Aim.Eye, Aim.Dir};
+			Aim.AtCrane = C;
+			Aim.Dist = Hit.Distance;
+		}
+		else if (Hit.Distance < Aim.Dist)
+		{
+			// (A wall or the floor in front of her part.)
+			Aim.Truck = nullptr;
+			Aim.Part = NAME_None;
+			Aim.Dist = Hit.Distance;
+		}
+	}
+}
+
+void UDIWorkshopHands::Local(float Dt)
+{
+	APlayerController* PC = LocalPC();
+	if (!PC) return;
+	Prompt.Reset();
+	if (JobEndIn >= 0.f)
+	{
+		// (The sent coat stays shown until the host's finish has had time to come back.)
+		JobEndIn -= Dt;
+		if (JobEndIn < 0.f && Job) Job->End();
+	}
+	if (PC->bShowMouseCursor) return;   // (a menu is up)
+	const FKey Keys[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven};
+	for (int32 i = 0; i < 7; i++)
+		if (Pressed(Keys[i])) SetTool(EDIWorkTool(i));
+	LookAlong();
+	const bool bUse = Pressed(EKeys::LeftMouseButton);
+	const bool bUseHeld = Down(EKeys::LeftMouseButton);
+	const bool bAltHeld = Down(EKeys::RightMouseButton);
+	const bool bE = Pressed(EKeys::E);
+	const float Wheel = (Pressed(EKeys::MouseScrollUp) ? -1.f : 0.f) + (Pressed(EKeys::MouseScrollDown) ? 1.f : 0.f);
+	if (Pressed(EKeys::G) && Held) ServerDrop();
+	if (Crane)
+	{
+		UseCrane(bUse, bE, Wheel);
+		return;
+	}
+	switch (InHand)
+	{
+	case EDIWorkTool::Hands: UseHands(bUse, bE); break;
+	case EDIWorkTool::Spanner:
+	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUseHeld, bAltHeld); break;
+	case EDIWorkTool::Jack: UseJack(bUseHeld, bAltHeld, bE); break;
+	default: UseSpray(Dt, bUseHeld, bE); break;
+	}
+	// E at the crane with any tool: take its handle.
+	if (bE && Aim.AtCrane.IsValid() && InHand != EDIWorkTool::Jack && !IsSprayTool(InHand)) ServerPush(Aim.AtCrane.Get());
+}
+
+void UDIWorkshopHands::UseHands(bool bUse, bool bE)
+{
+	UDITeardownComponent* T = Aim.Truck.Get();
+	if (Held)
+	{
+		// Carrying: offered up to its place on a truck near enough, or put down.
+		UDITeardownComponent* Best = nullptr;
+		FString Why;
+		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+			{
+				UDITeardownComponent* C = WT.Get();
+				if (!C || !DIPartShapes::PlaceOf(C->Kind(), Held->Part())) continue;
+				if (FVector::Dist(C->PlaceTransform(Held->Part()).GetLocation(), GetOwner()->GetActorLocation()) > 300.0) continue;
+				const FString R = C->FitRefusal(Held->Kind(), Held->Part());
+				if (R.IsEmpty() && (!Best || C == T)) Best = C;
+				else if (!R.IsEmpty() && Why.IsEmpty()) Why = R;
+			}
+		if (Best)
+		{
+			Prompt = FString::Printf(TEXT("Left mouse: put the %s on   G: put it down"), *Held->Label());
+			if (bUse) ServerFit(Best);
+		}
+		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   G: put it down"), *Held->Label(), Held->Mass(),
+			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
+		return;
+	}
+	if (ADILoosePart* L = Aim.Loose.Get())
+	{
+		if (L->Hook())
+			Prompt = FString::Printf(TEXT("The %s, on the crane's hook"), *L->Label());
+		else if (L->Holder())
+			Prompt = FString::Printf(TEXT("The %s: someone has it"), *L->Label());
+		else if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
+			Prompt = FString::Printf(TEXT("The %s (%.0f kg): too heavy to lift, a crane's job"), *L->Label(), L->Mass());
+		else
+		{
+			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *L->Label(), L->Mass());
+			if (bUse) ServerPickUp(L);
+		}
+		return;
+	}
+	if (Aim.AtCrane.IsValid())
+	{
+		Prompt = TEXT("E: push the engine crane");
+		return;
+	}
+	if (!T || Aim.Part.IsNone()) return;
+	const FName P = Aim.Part;
+	const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), P);
+	const FString Label = TruckLabel(T, P);
+	TArray<FString> Lines;
+	if (Pl && Pl->bHinged)
+	{
+		Lines.Add(FString::Printf(TEXT("E: %s the %s"), T->IsOpen(P) ? TEXT("shut") : TEXT("open"), *Label));
+		if (bE) ServerSetOpen(T, P, !T->IsOpen(P));
+	}
+	else if (!Pl)
+	{
+		// Her shell: a kind with no bonnet tips her cab for the engine.
+		bool bBonnet = false;
+		if (const DeadIronWorkshop::Register* R = T->Reg())
+			for (const DeadIronWorkshop::Place& Q : R->Places)
+				bBonnet |= Q.Drawn == DeadIronWorkshop::EDrawn::Bonnet || Q.Drawn == DeadIronWorkshop::EDrawn::Lid;
+		if (!bBonnet)
+		{
+			Lines.Add(FString::Printf(TEXT("E: tip her cab %s"), T->CabUp() ? TEXT("down") : TEXT("up")));
+			if (bE) ServerSetCabUp(T, !T->CabUp());
+		}
+		else Lines.Add(FString::Printf(TEXT("Her %s"), *Label));
+	}
+	if (Pl)
+	{
+		const FString Why = T->TakeOffRefusal(P, false);
+		if (Why.IsEmpty())
+		{
+			Lines.Add(FString::Printf(TEXT("Left mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass));
+			if (bUse) ServerTakeOff(T, P);
+		}
+		else Lines.Add(FString::Printf(TEXT("The %s: %s"), *Label, *Why));
+	}
+	Prompt = FString::Join(Lines, TEXT("\n"));
+}
+
+void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
+{
+	UDITeardownComponent* T = Aim.Truck.Get();
+	const DeadIronWorkshop::Place* Pl = T ? DIPartShapes::PlaceOf(T->Kind(), Aim.Part) : nullptr;
+	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
+	if (!Pl || Pl->Bolts.empty())
+	{
+		BoltHeld = 0.f;
+		if (T && !Aim.Part.IsNone()) Prompt = FString::Printf(TEXT("The %s: nothing to undo there"), *TruckLabel(T, Aim.Part));
+		return;
+	}
+	const FString Label = TruckLabel(T, Aim.Part);
+	const int32 All = int32(Pl->Bolts.size());
+	const int32 Mask = T->BoltsOut(Aim.Part);
+	const int32 Out = FMath::CountBits(uint64(uint32(Mask)));
+	const TCHAR* What = Pl->Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screws") : TEXT("bolts");
+	if (DeadIronWorkshop::ToolFor(*Pl) != Have)
+	{
+		BoltHeld = 0.f;
+		Prompt = FString::Printf(TEXT("The %s: %s (%s)"), *Label, *Un(DeadIronWorkshop::RefusalText(DeadIronWorkshop::ERefusal::WrongTool)),
+			Pl->Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screws: the screwdriver") : TEXT("bolts: the spanner"));
+		return;
+	}
+	const int32 Bolt = T->BoltNear(Aim.Part, Aim.Eye, Aim.Dir, 8.0);
+	Prompt = FString::Printf(TEXT("The %s: %d of %d %s out"), *Label, Out, All, What);
+	if (Bolt < 0)
+	{
+		BoltHeld = 0.f;
+		Prompt += TEXT("   (point at one)");
+		return;
+	}
+	const bool bIsOut = (Mask >> Bolt) & 1;
+	Prompt += bIsOut ? TEXT("   Right mouse: turn this one in") : TEXT("   Left mouse: undo this one");
+	const bool bWant = bIsOut ? bInHeld : bOutHeld;
+	if (!bWant || BoltOn.Get() != T || BoltPart != Aim.Part || BoltI != Bolt)
+	{
+		BoltHeld = 0.f;
+		BoltOn = T;
+		BoltPart = Aim.Part;
+		BoltI = Bolt;
+		if (!bWant) return;
+	}
+	bBoltOut = !bIsOut;
+	BoltHeld += Dt;
+	const float Need = T->BoltTime();
+	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
+	if (BoltHeld >= Need)
+	{
+		BoltHeld = 0.f;
+		ServerTurnBolt(T, Aim.Part, Bolt, bBoltOut);
+	}
+}
+
+void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
+{
+	// The wheel end nearest where you point, on a truck near enough.
+	UDITeardownComponent* Best = nullptr;
+	int32 BestW = -1;
+	double BestOff = 90.0;
+	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		{
+			UDITeardownComponent* T = WT.Get();
+			const ADITruck* Tr = T ? T->Truck() : nullptr;
+			if (!Tr || !Tr->Sim()) continue;
+			const auto& Mounts = Tr->Sim()->Kit().Mounts;
+			for (int32 i = 0; i < int32(Mounts.size()); i++)
+			{
+				const FVector At = Tr->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Mounts[size_t(i)].P));
+				double Along = 0;
+				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Along);
+				if (Along > 0 && Along < Reach + 60.0 && Off < BestOff)
+				{
+					BestOff = Off;
+					Best = T;
+					BestW = i;
+				}
+			}
+		}
+	float Rate = 0.f;
+	if (Best)
+	{
+		const float Lift = Best->JackLift(BestW);
+		if (Lift < 0.f)
+		{
+			Prompt = FString::Printf(TEXT("Wheel %d: E to set the jack under her axle end"), BestW + 1);
+			if (bE) ServerJack(Best, BestW, true);
+		}
+		else
+		{
+			Prompt = FString::Printf(TEXT("Wheel %d: jack up %.0f cm   Left mouse: pump it up   Right mouse: let it down%s"), BestW + 1, Lift * 100.f,
+				Lift <= 0.01f ? TEXT("   E: take it away") : TEXT(""));
+			if (bE && Lift <= 0.01f) ServerJack(Best, BestW, false);
+			Rate = bUp ? 1.f : (bDown ? -1.f : 0.f);
+		}
+	}
+	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != Best || PumpWheel != BestW)))
+	{
+		PumpSent = Rate;
+		PumpOn = Best;
+		PumpWheel = BestW;
+		ServerPump(Best, BestW, Rate);
+	}
+}
+
+void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
+{
+	ADIEngineCrane* C = Crane;
+	if (bE)
+	{
+		ServerLetGo();
+		return;
+	}
+	if (Wheel != 0.f) ServerWinch(Wheel);
+	const FVector Hook = C->HookPoint()->GetComponentLocation();
+	TArray<FString> Lines;
+	Lines.Add(TEXT("Pushing the engine crane   E: let go   Mouse wheel: chain up or down"));
+	if (ADILoosePart* L = C->Load())
+	{
+		// On the hook: lowered onto its place on a truck, or let down where it is.
+		UDITeardownComponent* FitTo = nullptr;
+		FString Why;
+		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+			{
+				UDITeardownComponent* T = WT.Get();
+				FVector Eye;
+				if (!T || !EyeOf(L->Kind(), L->Part(), T->PlaceTransform(L->Part()), Eye)) continue;
+				if (FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach * 1.5f) continue;
+				const FString R = T->FitRefusal(L->Kind(), L->Part());
+				if (R.IsEmpty()) FitTo = T;
+				else Why = R;
+			}
+		if (FitTo) Lines.Add(FString::Printf(TEXT("Left mouse: lower the %s into her"), *L->Label()));
+		else Lines.Add(FString::Printf(TEXT("Left mouse: let the %s down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
+		if (bUse) ServerUnhook(FitTo);
+	}
+	else
+	{
+		// What's under the hook: an engine or gearbox in a truck, or loose on the floor.
+		UDITeardownComponent* OnT = nullptr;
+		FName OnP;
+		ADILoosePart* OnL = nullptr;
+		FString Why;
+		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+			{
+				UDITeardownComponent* T = WT.Get();
+				const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+				if (!R) continue;
+				for (const DeadIronWorkshop::Place& P : R->Places)
+				{
+					const FName N(UTF8_TO_TCHAR(P.Id.c_str()));
+					UStaticMeshComponent* M = P.bEye && !T->IsGone(N) ? T->MeshOf(N) : nullptr;
+					FVector Eye;
+					if (!M || !EyeOf(T->Kind(), N, M->GetComponentTransform(), Eye) || FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach) continue;
+					const FString Refusal = T->TakeOffRefusal(N, true);
+					if (Refusal.IsEmpty())
+					{
+						OnT = T;
+						OnP = N;
+					}
+					else Why = FString::Printf(TEXT("The %s: %s"), *TruckLabel(T, N), *Refusal);
+				}
+			}
+		for (TActorIterator<ADILoosePart> It(GetWorld()); It && !OnT && !OnL; ++It)
+		{
+			FVector Eye;
+			if (!It->Holder() && !It->Hook() && EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach)
+				OnL = *It;
+		}
+		if (OnT) Lines.Add(FString::Printf(TEXT("Left mouse: hook the %s and lift it out"), *TruckLabel(OnT, OnP)));
+		else if (OnL) Lines.Add(FString::Printf(TEXT("Left mouse: hook the %s"), *OnL->Label()));
+		else if (!Why.IsEmpty()) Lines.Add(Why);
+		else Lines.Add(TEXT("Bring the hook to an engine's or gearbox's lifting eye"));
+		if (bUse && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
+	}
+	Prompt = FString::Join(Lines, TEXT("\n"));
+}
+
+DeadIronWorkshop::Job UDIWorkshopHands::WantJob() const
+{
+	DeadIronWorkshop::Job J;
+	switch (InHand)
+	{
+	case EDIWorkTool::Blaster: J.Act = DeadIronWorkshop::EAct::Blast; break;
+	case EDIWorkTool::Primer: J.Act = DeadIronWorkshop::EAct::Prime; break;
+	default:
+		if (CoatIdx >= 0)
+		{
+			J.Act = DeadIronWorkshop::EAct::Coat;
+			J.Finish = DeadIronWorkshop::Palette::Coat(CoatIdx);
+		}
+		else
+		{
+			J.Act = DeadIronWorkshop::EAct::Paint;
+			J.Colour = Colour;
+			J.Finish = DeadIronWorkshop::Palette::Finish(FinishIdx);
+		}
+		break;
+	}
+	return J;
+}
+
+void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
+{
+	if (InHand == EDIWorkTool::SprayGun)
+	{
+		if (Pressed(EKeys::Z)) Colour = (Colour + DeadIronWorkshop::Palette::Count - 1) % DeadIronWorkshop::Palette::Count;
+		if (Pressed(EKeys::X)) Colour = (Colour + 1) % DeadIronWorkshop::Palette::Count;
+		if (Pressed(EKeys::B)) FinishIdx = (FinishIdx + 1) % DeadIronWorkshop::Palette::FinishCount;
+		if (Pressed(EKeys::N)) CoatIdx = CoatIdx + 1 >= DeadIronWorkshop::Palette::CoatCount ? -1 : CoatIdx + 1;
+	}
+	const DeadIronWorkshop::Job Want = WantJob();
+	// What it's pointed at, and that thing's paint now.
+	UDITeardownComponent* T = Aim.Truck.Get();
+	ADILoosePart* L = Aim.Loose.Get();
+	if (L && (L->Holder() == Pawn())) L = nullptr;
+	FName Part = L ? L->Part() : Aim.Part;
+	const FDIPartFinish* Now = L ? &L->Finish() : (T && !Part.IsNone() ? T->FinishOf(Part) : nullptr);
+	const bool bSameTarget = Job && Job->Live() && ((L && JobLoose.Get() == L) || (!L && T && JobTruck.Get() == T && Job->Part() == Part));
+	FString ToolText = ToolName(InHand);
+	if (InHand == EDIWorkTool::SprayGun)
+		ToolText = CoatIdx >= 0 ? Un(DeadIronWorkshop::Palette::CoatName(Want.Finish))
+							: FString::Printf(TEXT("%s %s"), *Un(DeadIronWorkshop::Palette::Name(Colour)), *Un(DeadIronWorkshop::Palette::FinishName(Want.Finish)));
+	TArray<FString> Lines;
+	Lines.Add(InHand == EDIWorkTool::SprayGun ? FString::Printf(TEXT("%s   Z X: colour   B: finish   N: coat"), *ToolText) : ToolText);
+	if (bFire && !bSameTarget && JobEndIn < 0.f)
+	{
+		if (!Now)
+			Lines.Add(T || L ? TEXT("Nothing on that takes paint") : TEXT("Point it at a part"));
+		else
+		{
+			const std::string Why = DeadIronWorkshop::Check(Now->ToSim(), Want);
+			if (!Why.empty()) Lines.Add(Un(Why.c_str()));
+			else
+			{
+				if (Job && Job->Live()) Say(TEXT("Left that coat half done"));
+				if (!Job) Job = MakeUnique<FDISprayJob>();
+				TArray<const AActor*> Ignore;
+				Ignore.Add(GetOwner());
+				if (T && T->GetOwner()) Ignore.Add(T->GetOwner());
+				if (L) Ignore.Add(L);
+				UStaticMeshComponent* M = L ? L->MeshComponent() : T->MeshOf(Part);
+				const FName Kind = L ? L->Kind() : T->Kind();
+				if (Job->Begin(GetWorld(), M, Kind, Part, Want, Ignore))
+				{
+					JobTruck = L ? nullptr : T;
+					JobLoose = L;
+				}
+				else Lines.Add(TEXT("Nothing on that a spray can get at"));
+			}
+		}
+	}
+	const bool bLive = Job && Job->Live() && JobEndIn < 0.f;
+	const uint8 WantFiring = bLive && bFire ? (Want.Act == DeadIronWorkshop::EAct::Blast ? 2 : 1) : 0;
+	if (WantFiring != Firing)
+	{
+		Firing = WantFiring;
+		OnRep_Firing();
+		ServerSetFiring(WantFiring);
+	}
+	if (bLive)
+	{
+		Job->Step(Dt, Aim.Eye, Aim.Dir, bFire);
+		const FString On = JobLoose.IsValid() ? JobLoose->Label() : TruckLabel(JobTruck.Get(), Job->Part());
+		const TCHAR* Doing = Want.Act == DeadIronWorkshop::EAct::Blast ? TEXT("Blasting") : (Want.Act == DeadIronWorkshop::EAct::Prime ? TEXT("Priming") : TEXT("Spraying"));
+		Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% covered   %s, %s"), Doing, *On, Job->Covered() * 100.f, ZoneWord(Job->Zone()), PaceWord(Job->Pace())));
+		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
+		if (Job->Complete() || (bE && Job->Ready())) SendJob();
+	}
+	Prompt = FString::Join(Lines, TEXT("\n"));
+}
+
+void UDIWorkshopHands::SendJob()
+{
+	if (!Job || !Job->Live()) return;
+	const DeadIronWorkshop::Job R = Job->Result();
+	const FName Fin = R.Finish.empty() ? NAME_None : FName(UTF8_TO_TCHAR(R.Finish.c_str()));
+	ServerApplyJob(JobTruck.Get(), Job->Part(), JobLoose.Get(), uint8(R.Act), R.Colour, Fin, float(R.Quality), float(R.Runs));
+	JobEndIn = 0.6f;
+	if (Firing)
+	{
+		Firing = 0;
+		OnRep_Firing();
+		ServerSetFiring(0);
+	}
+}
+
+void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
+{
+	const APawn* P = Pawn();
+	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	if (!Font || !Small) return;
+	// The tools along the bottom, the one in hand bright.
+	float X = 20.f;
+	const float Y = Canvas->ClipY - 34.f;
+	for (int32 i = 0; i < int32(EDIWorkTool::Count); i++)
+	{
+		const FString S = FString::Printf(TEXT("%d %s"), i + 1, ToolName(EDIWorkTool(i)));
+		float W = 0, H = 0;
+		Canvas->StrLen(Small, S, W, H);
+		Canvas->SetDrawColor(EDIWorkTool(i) == InHand ? FColor(255, 220, 120) : FColor(150, 150, 150));
+		Canvas->DrawText(Small, S, X, Y);
+		X += W + 22.f;
+	}
+	// What you're at, under the middle.
+	TArray<FString> Lines;
+	Prompt.ParseIntoArray(Lines, TEXT("\n"));
+	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) Lines.Add(Said);
+	float Ly = Canvas->ClipY * 0.5f + 40.f;
+	for (const FString& L : Lines)
+	{
+		float W = 0, H = 0;
+		Canvas->StrLen(Font, L, W, H);
+		const float Lx = (Canvas->ClipX - W) * 0.5f;
+		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
+		Canvas->DrawText(Font, L, Lx + 1.f, Ly + 1.f);
+		Canvas->SetDrawColor(FColor::White);
+		Canvas->DrawText(Font, L, Lx, Ly);
+		Ly += H + 4.f;
+	}
+}
+
+// ---- host ----
+
+bool UDIWorkshopHands::HostNearTo(const FVector& At) const
+{
+	const AActor* O = GetOwner();
+	return O && FVector::DistSquared(O->GetActorLocation(), At) <= FMath::Square(HostNear);
+}
+
+bool UDIWorkshopHands::HostNearTruck(UDITeardownComponent* T, FName Part) const
+{
+	if (!T || !T->GetOwner()) return false;
+	if (!Part.IsNone())
+		if (const UStaticMeshComponent* M = T->MeshOf(Part)) return HostNearTo(M->Bounds.Origin) || HostNearTo(M->GetComponentLocation());
+	// (Her middle: a long truck's ends are further.)
+	const AActor* O = GetOwner();
+	return O && FVector::Dist(O->GetActorLocation(), T->GetOwner()->GetActorLocation()) <= HostNear + 500.f;
+}
+
+void UDIWorkshopHands::HostSound(ESound S, const FVector& At) { MulticastSound(uint8(S), At); }
+
+void UDIWorkshopHands::ServerSetTool_Implementation(EDIWorkTool T)
+{
+	if (T < EDIWorkTool::Count) InHand = T;
+	if (InHand != EDIWorkTool::Jack) PumpRate = 0.f;
+}
+
+void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FName Part)
+{
+	if (Held || Crane || !HostNearTruck(T, Part)) return;
+	ADILoosePart* L = nullptr;
+	const FString Why = T->HostTakeOff(Part, false, L);
+	if (!Why.IsEmpty() || !L)
+	{
+		ClientSay(Why);
+		return;
+	}
+	L->HostHold(Pawn());
+	Held = L;
+	HostSound(ESound::Clink, L->GetActorLocation());
+}
+
+void UDIWorkshopHands::ServerPickUp_Implementation(ADILoosePart* L)
+{
+	if (Held || Crane || !L || L->Holder() || L->Hook() || !HostNearTo(L->GetActorLocation())) return;
+	if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
+	{
+		ClientSay(TEXT("Too heavy to lift: a crane's job"));
+		return;
+	}
+	L->HostHold(Pawn());
+	Held = L;
+}
+
+void UDIWorkshopHands::ServerDrop_Implementation()
+{
+	if (!Held) return;
+	Held->HostDrop();
+	HostSound(ESound::Drop, Held->GetActorLocation());
+	Held = nullptr;
+}
+
+void UDIWorkshopHands::ServerFit_Implementation(UDITeardownComponent* T)
+{
+	if (!Held || !T || !HostNearTo(T->PlaceTransform(Held->Part()).GetLocation())) return;
+	const FVector At = Held->GetActorLocation();
+	ADILoosePart* L = Held;
+	const FString Why = T->HostFit(L);
+	if (!Why.IsEmpty())
+	{
+		ClientSay(Why);
+		return;
+	}
+	Held = nullptr;
+	HostSound(ESound::Clink, At);
+	ClientSay(TEXT("On, loose: its bolts to go in"));
+}
+
+void UDIWorkshopHands::ServerSetOpen_Implementation(UDITeardownComponent* T, FName Part, bool bOpen)
+{
+	if (!HostNearTruck(T, Part)) return;
+	ClientSay(T->HostSetOpen(Part, bOpen));
+}
+
+void UDIWorkshopHands::ServerSetCabUp_Implementation(UDITeardownComponent* T, bool bUp)
+{
+	if (!HostNearTruck(T, NAME_None)) return;
+	ClientSay(T->HostSetCabUp(bUp));
+}
+
+void UDIWorkshopHands::ServerTurnBolt_Implementation(UDITeardownComponent* T, FName Part, int32 Bolt, bool bOut)
+{
+	if (!HostNearTruck(T, Part)) return;
+	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner
+									   : (InHand == EDIWorkTool::Screwdriver ? DeadIronWorkshop::ETool::Screwdriver : DeadIronWorkshop::ETool::None);
+	const FString Why = T->HostTurnBolt(Part, Bolt, bOut, Have);
+	if (!Why.IsEmpty())
+	{
+		ClientSay(Why);
+		return;
+	}
+	const UStaticMeshComponent* M = T->MeshOf(Part);
+	HostSound(ESound::Ratchet, M ? M->Bounds.Origin : GetOwner()->GetActorLocation());
+}
+
+void UDIWorkshopHands::ServerJack_Implementation(UDITeardownComponent* T, int32 Wheel, bool bOn)
+{
+	if (!HostNearTruck(T, NAME_None) || InHand != EDIWorkTool::Jack) return;
+	ClientSay(T->HostJack(Wheel, bOn));
+}
+
+void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 Wheel, float Rate)
+{
+	PumpOn = T;
+	PumpWheel = Wheel;
+	PumpRate = InHand == EDIWorkTool::Jack ? FMath::Clamp(Rate, -1.f, 1.f) : 0.f;
+	PumpClock = 0.f;
+}
+
+void UDIWorkshopHands::ServerPush_Implementation(ADIEngineCrane* C)
+{
+	if (!C || Crane || Held || C->Pusher() || !HostNearTo(C->GetActorLocation())) return;
+	C->HostPush(Pawn());
+	Crane = C;
+}
+
+void UDIWorkshopHands::ServerLetGo_Implementation()
+{
+	if (!Crane) return;
+	Crane->HostLetGo();
+	Crane = nullptr;
+}
+
+void UDIWorkshopHands::ServerWinch_Implementation(float Notches)
+{
+	// Each notch of the wheel: 10 cm of chain.
+	if (Crane) Crane->HostWinch(FMath::Clamp(Notches, -3.f, 3.f) * ADIEngineCrane::WinchSpeed, 0.4f);
+}
+
+void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L)
+{
+	ADIEngineCrane* C = Crane;
+	if (!C || C->Load()) return;
+	const FVector Hook = C->HookPoint()->GetComponentLocation();
+	if (T && !Part.IsNone())
+	{
+		const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(T->Kind(), Part);
+		const UStaticMeshComponent* M = T->MeshOf(Part);
+		FVector Eye;
+		if (!P || !M || !EyeOf(T->Kind(), Part, M->GetComponentTransform(), Eye) || FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach * 1.2f) return;
+		ADILoosePart* Out = nullptr;
+		const FString Why = T->HostTakeOff(Part, true, Out);
+		if (!Why.IsEmpty() || !Out)
+		{
+			ClientSay(Why);
+			return;
+		}
+		Out->HostHook(C, DIPartShapes::ToMesh(T->Kind(), P->Eye));
+		C->HostSetLoad(Out);
+		HostSound(ESound::Hook, Hook);
+		return;
+	}
+	if (L && !L->Holder() && !L->Hook())
+	{
+		const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(L->Kind(), L->Part());
+		FVector Eye;
+		if (!P || !EyeOf(L->Kind(), L->Part(), L->GetActorTransform(), Eye) || FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach * 1.2f) return;
+		L->HostHook(C, DIPartShapes::ToMesh(L->Kind(), P->Eye));
+		C->HostSetLoad(L);
+		HostSound(ESound::Hook, Hook);
+	}
+}
+
+void UDIWorkshopHands::ServerUnhook_Implementation(UDITeardownComponent* FitTo)
+{
+	ADIEngineCrane* C = Crane;
+	ADILoosePart* L = C ? C->Load() : nullptr;
+	if (!L) return;
+	const FVector Hook = C->HookPoint()->GetComponentLocation();
+	FVector Eye;
+	if (FitTo && EyeOf(L->Kind(), L->Part(), FitTo->PlaceTransform(L->Part()), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach * 1.8f)
+	{
+		const FString Why = FitTo->HostFit(L);
+		if (Why.IsEmpty())
+		{
+			C->HostSetLoad(nullptr);
+			HostSound(ESound::Clink, Hook);
+			ClientSay(TEXT("In her, loose: its bolts to go in"));
+		}
+		else ClientSay(Why);
+		return;
+	}
+	L->HostDrop();
+	C->HostSetLoad(nullptr);
+	HostSound(ESound::Drop, Hook);
+}
+
+void UDIWorkshopHands::ServerApplyJob_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, uint8 Act, int32 InColour, FName InFinish, float Quality, float Runs)
+{
+	if (Act > uint8(DeadIronWorkshop::EAct::Coat)) return;
+	DeadIronWorkshop::Job J;
+	J.Act = DeadIronWorkshop::EAct(Act);
+	J.Colour = FMath::Clamp(InColour, 0, DeadIronWorkshop::Palette::Count - 1);
+	J.Finish = InFinish.IsNone() ? std::string() : Std(InFinish);
+	J.Quality = FMath::Clamp(Quality, 0.f, 1.f);
+	J.Runs = FMath::Clamp(Runs, 0.f, 1.f);
+	FString Text;
+	if (L)
+	{
+		if (!HostNearTo(L->GetActorLocation())) return;
+		L->HostApplyJob(J, Text);
+	}
+	else if (T && HostNearTruck(T, Part))
+		T->HostApplyJob(Part, J, Text);
+	ClientSay(Text);
+}
+
+void UDIWorkshopHands::ServerSetFiring_Implementation(uint8 F)
+{
+	Firing = FMath::Min<uint8>(F, 2);
+	OnRep_Firing();
+}
+
+// ---- sounds ----
+
+USoundBase* UDIWorkshopHands::SoundOf(const TCHAR* Name)
+{
+	// /Game/Workshop/Sounds (Tools/ue_build_workshop.py): Dead Iron's tool sounds and Torque Shed's spray and blast.
+	static TMap<FString, TWeakObjectPtr<USoundBase>> Cache;
+	if (const TWeakObjectPtr<USoundBase>* Found = Cache.Find(Name)) return Found->Get();
+	const FString Path = FString::Printf(TEXT("/Game/Workshop/Sounds/%s.%s"), Name, Name);
+	USoundBase* S = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	if (S) S->AddToRoot();
+	Cache.Add(Name, S);
+	return S;
+}
+
+void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQuantize At)
+{
+	FString Name;
+	switch (ESound(Which))
+	{
+	case ESound::Ratchet: Name = FString::Printf(TEXT("ratchet_A_%02d"), FMath::RandRange(0, 9)); break;
+	case ESound::Clink: Name = FString::Printf(TEXT("clink_A_%02d"), FMath::RandRange(0, 7)); break;
+	case ESound::Drop: Name = TEXT("drop_C"); break;
+	case ESound::Pump: Name = FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9)); break;
+	case ESound::Hook: Name = FString::Printf(TEXT("hit_D_%02d"), FMath::RandRange(0, 4)); break;
+	case ESound::BlastOn: Name = TEXT("blast_on_0"); break;
+	case ESound::BlastOff: Name = TEXT("blast_off_0"); break;
+	}
+	if (USoundBase* S = SoundOf(*Name)) UGameplayStatics::PlaySoundAtLocation(this, S, At);
+}
+
+void UDIWorkshopHands::OnRep_Firing()
+{
+	if (!Loop) return;
+	USoundBase* Want = Firing == 2 ? SoundOf(TEXT("blast_0")) : (Firing == 1 ? SoundOf(TEXT("spray_gun_0")) : nullptr);
+	if (!Want)
+	{
+		if (Loop->IsPlaying())
+		{
+			if (Loop->Sound == SoundOf(TEXT("blast_0")))
+				if (USoundBase* Off = SoundOf(TEXT("blast_off_0"))) UGameplayStatics::PlaySoundAtLocation(this, Off, GetOwner()->GetActorLocation());
+			Loop->FadeOut(0.12f, 0.f);
+		}
+		return;
+	}
+	if (Loop->Sound != Want || !Loop->IsPlaying())
+	{
+		if (Firing == 2)
+			if (USoundBase* On = SoundOf(TEXT("blast_on_0"))) UGameplayStatics::PlaySoundAtLocation(this, On, GetOwner()->GetActorLocation());
+		Loop->SetSound(Want);
+		Loop->FadeIn(0.08f);
+	}
+}

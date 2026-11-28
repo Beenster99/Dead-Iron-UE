@@ -6,17 +6,23 @@ In the editor: Tools > Execute Python Script... and pick this file. Or without t
 Safe to run again: it makes the assets afresh. Nothing it makes is tracked in Git (/Content is
 ignored); this script is their source.
 
-  /Game/Ground/MPC_Ground          PatchBox (middle x, y; half width; hole's half width, all cm) and
-                                   PatchGrid (cell cm, texels, fade cm, drop cm), set each frame by
+  /Game/Ground/MPC_Ground          PatchBox (middle x, y; half width; hole's half width, all cm),
+                                   PatchGrid (cell cm, texels, fade cm, drop cm) and RutWindow (the
+                                   rut picture's middle x, y; fade from, to, cm), set each frame by
                                    ARutPatch (Source/DeadIron/Ground/RutPatch.cpp)
+  /Game/Ground/MF_GroundRuts       the mud look, for the BASE ground's material and the patch's: takes
+                                   the ground's BaseColor and Roughness, a RutTex texture object (on the
+                                   base ground a texture parameter named "RutTex", set through
+                                   UGroundMemorySubsystem::AddGroundMaterial) and Painted (1 on the base
+                                   ground); gives them back with ruts darkened, turf torn, water standing.
   /Game/Ground/MF_GroundPatchHole  for the BASE ground's material: a World Position Offset that drops
                                    its vertices inside the patch's hole out of the way, so the patch
                                    and the base never share a plane (no z-fighting). Add its output to
                                    the base material's World Position Offset.
   /Game/Ground/M_GroundPatch       the patch: heights from the survey and change textures by World
                                    Position Offset, the change faded out toward the rim, world-space
-                                   normals from the textures (sharp rut walls), mud darker and wetter
-                                   in the ruts. Textures ChangeTex and SurveyTex are set by ARutPatch.
+                                   normals from the textures (sharp rut walls), the map's
+                                   MF_GroundSurface (if made) under MF_GroundRuts. Textures ChangeTex and SurveyTex are set by ARutPatch.
 
 Units: centimetres; the textures hold metres. Sim grid: 12.5 cm; texel (i, j) of the survey is the
 point (i, j) x 12.5 cm, of the change the point (i + 0.5, j + 0.5) x 12.5 cm (the dig map's own).
@@ -80,6 +86,8 @@ mpc = fresh("MPC_Ground", unreal.MaterialParameterCollection, unreal.MaterialPar
 mpc.set_editor_property("vector_parameters", [
     unreal.CollectionVectorParameter(parameter_name="PatchBox", default_value=unreal.LinearColor(0, 0, 0, -1)),
     unreal.CollectionVectorParameter(parameter_name="PatchGrid", default_value=unreal.LinearColor(12.5, 1024, 300, 150)),
+    # The rut picture's middle (cm) and where it fades out (cm from the middle); 0 0 0 0: nothing yet.
+    unreal.CollectionVectorParameter(parameter_name="RutWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
 ])
 assets.save_loaded_asset(mpc)
 
@@ -102,6 +110,93 @@ out.set_editor_property("output_name", "WorldPositionOffset")
 mel.connect_material_expressions(hole, "", out, "")
 mel.update_material_function(mf)
 assets.save_loaded_asset(mf)
+
+# ---- The mud look: ruts on any ground material -----------------------------------------------------
+#
+# Dead Iron's rut shading (view/terrainView.ts), from the rut picture's B (shade) and A (puddle), worked
+# out on the CPU by Sim/Ground/RutShade.h. Inputs: the ground's own BaseColor and Roughness, the rut
+# picture as a texture object (on the base ground a "RutTex" texture parameter that
+# UGroundMemorySubsystem::AddGroundMaterial sets; on the patch its ChangeTex) and Painted (1 on the
+# flat base ground: its rut walls are painted lit and shaded; 0 on the patch, whose walls are real).
+
+RUT_COMMON = """
+float n = PatchGrid.y;
+float2 off = abs(WorldPos.xy - RutWindow.xy);
+float fade = RutWindow.w > 0 ? 1.0 - smoothstep(RutWindow.z, RutWindow.w, max(off.x, off.y)) : 0.0;
+float2 uv = WorldPos.xy / (PatchGrid.x * n);
+float t = 1.0 / n;
+float4 c = fade > 0.002 ? RutTex.SampleLevel(RutTexSampler, uv, 0) : float4(0, 1, 0, 0);
+float rut = c.b * fade;
+float puddle = c.a * fade;
+"""
+
+RUT_COLOUR = RUT_COMMON + """
+float3 col = BaseColor;
+if (fade > 0.002)
+{
+    float rx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).b - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).b) * fade;
+    float ry = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).b - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).b) * fade;
+    // Torn turf: bare earth (Dead Iron's ruts.earth 0x5a4632, linear), then darker in the rut.
+    col = lerp(col, float3(0.102, 0.061, 0.032), smoothstep(0.34, 0.66, rut) * 0.75);
+    col *= 1.0 - 0.6 * rut;
+    col *= lerp(1.0, clamp(1.0 + 0.9 * (rx * 0.55 - ry * 0.3), 0.55, 1.5), Painted);
+    // Water standing in a bog's deep ruts: dark and smooth, the sky in it by reflection.
+    col = lerp(col, float3(0.03, 0.03, 0.025), puddle * 0.9);
+}
+return col;
+"""
+
+RUT_ROUGH = RUT_COMMON + """
+// Mud pressed wet is glossier; standing water is a mirror.
+float r = Roughness * (1.0 - 0.4 * saturate(rut));
+return lerp(r, 0.03, puddle);
+"""
+
+
+def fn_input(owner, name, kind, x, y, sort):
+    node = mel.create_material_expression_in_function(owner, unreal.MaterialExpressionFunctionInput, x, y)
+    node.set_editor_property("input_name", name)
+    node.set_editor_property("input_type", kind)
+    node.set_editor_property("sort_priority", sort)
+    return node
+
+
+FI = unreal.FunctionInputType
+rf = fresh("MF_GroundRuts", unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+rf.set_editor_property("description", "The mud look: ruts darken, tear the turf and hold water (Docs/Ground.md). Base ground and patch.")
+rf.set_editor_property("expose_to_library", True)
+in_colour = fn_input(rf, "BaseColor", FI.FUNCTION_INPUT_VECTOR3, -900, -200, 0)
+in_rough = fn_input(rf, "Roughness", FI.FUNCTION_INPUT_SCALAR, -900, -100, 1)
+in_tex = fn_input(rf, "RutTex", FI.FUNCTION_INPUT_TEXTURE2D, -900, 0, 2)
+preview = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionTextureObject, -1200, 0)
+preview.set_editor_property("texture", unreal.load_asset(BLACK))
+mel.connect_material_expressions(preview, "", in_tex, "Preview")
+in_painted = fn_input(rf, "Painted", FI.FUNCTION_INPUT_SCALAR, -900, 100, 3)
+r_wp = world_pos(rf, -900, 200, True)
+r_win = collection_param(rf, mpc, "RutWindow", -900, 300, True)
+r_grid = collection_param(rf, mpc, "PatchGrid", -900, 400, True)
+F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+r_col = custom(rf, RUT_COLOUR, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "BaseColor", "Painted"], F3, -400, -100, True, "Ruts: colour")
+r_rgh = custom(rf, RUT_ROUGH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "Roughness"], F1, -400, 150, True, "Ruts: roughness")
+for node in (r_col, r_rgh):
+    mel.connect_material_expressions(r_wp, "", node, "WorldPos")
+    mel.connect_material_expressions(in_tex, "", node, "RutTex")
+    mel.connect_material_expressions(r_win, "", node, "RutWindow")
+    mel.connect_material_expressions(r_grid, "", node, "PatchGrid")
+mel.connect_material_expressions(in_colour, "", r_col, "BaseColor")
+mel.connect_material_expressions(in_painted, "", r_col, "Painted")
+mel.connect_material_expressions(in_rough, "", r_rgh, "Roughness")
+o_col = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionFunctionOutput, 0, -100)
+o_col.set_editor_property("output_name", "BaseColor")
+o_col.set_editor_property("sort_priority", 0)
+mel.connect_material_expressions(r_col, "", o_col, "")
+o_rgh = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionFunctionOutput, 0, 150)
+o_rgh.set_editor_property("output_name", "Roughness")
+o_rgh.set_editor_property("sort_priority", 1)
+mel.connect_material_expressions(r_rgh, "", o_rgh, "")
+mel.update_material_function(rf)
+assets.save_loaded_asset(rf)
 
 # ---- The patch ---------------------------------------------------------------------------------
 
@@ -136,15 +231,18 @@ float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
 return normalize(float3(-dx, -dy, 1));
 """
 
-# How dug the ground is here (0 none .. 1 very), for the colour: deep ruts dark and wet.
-DUG = """
+# Whether the base ground is drawn under this pixel (ChangeTex.g; 0 under a bridge's deck). Texel (i, j)
+# is the middle of the patch's quad (i, j), so the gap's edge falls exactly on the base cell's edge.
+MASK = """
 float n = PatchGrid.y;
-float c = ChangeTex.SampleLevel(ChangeTexSampler, WorldPos.xy / (PatchGrid.x * n), 0).r;
-return saturate(-c / 0.25);
+int2 idx = int2(floor(WorldPos.xy / PatchGrid.x));
+int2 t = int2(fmod(fmod((float2)idx, n) + n, n));
+return ChangeTex.Load(int3(t, 0)).g;
 """
 
 mat = fresh("M_GroundPatch", unreal.Material, unreal.MaterialFactoryNew())
 mat.set_editor_property("tangent_space_normal", False)
+mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
 
 
 def tex_param(name, x, y):
@@ -164,42 +262,46 @@ box = collection_param(mat, mpc, "PatchBox", -1200, 200)
 grid = collection_param(mat, mpc, "PatchGrid", -1200, 300)
 wp = world_pos(mat, -1200, 400)
 
-F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
-F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 wpo = custom(mat, WPO, ["WorldPos", "ChangeTex", "SurveyTex", "PatchBox", "PatchGrid"], F3, -600, 300, desc="Patch height")
 nrm = custom(mat, NORMAL, ["WorldPos", "ChangeTex", "SurveyTex", "PatchBox", "PatchGrid"], F3, -600, 0, desc="Patch normal")
-dug = custom(mat, DUG, ["WorldPos", "ChangeTex", "PatchGrid"], F1, -600, -300, desc="How dug")
 for node in (wpo, nrm):
     mel.connect_material_expressions(wp, "", node, "WorldPos")
     mel.connect_material_expressions(change_tex, "", node, "ChangeTex")
     mel.connect_material_expressions(survey_tex, "", node, "SurveyTex")
     mel.connect_material_expressions(box, "", node, "PatchBox")
     mel.connect_material_expressions(grid, "", node, "PatchGrid")
-mel.connect_material_expressions(wp, "", dug, "WorldPos")
-mel.connect_material_expressions(change_tex, "", dug, "ChangeTex")
-mel.connect_material_expressions(grid, "", dug, "PatchGrid")
+mask = custom(mat, MASK, ["WorldPos", "ChangeTex", "PatchGrid"], F1, -600, -150, desc="Ground drawn")
+for name, src in (("WorldPos", wp), ("ChangeTex", change_tex), ("PatchGrid", grid)):
+    mel.connect_material_expressions(src, "", mask, name)
+mel.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
 mel.connect_material_property(wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 mel.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
 
-# Mud: a dry earth brown, darker and glossier where pressed. (The full M_Ground layers come later.)
-dry = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -600, -600)
-dry.set_editor_property("constant", unreal.LinearColor(0.20, 0.15, 0.10, 1))
-wet = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -600, -500)
-wet.set_editor_property("constant", unreal.LinearColor(0.07, 0.05, 0.035, 1))
-colour = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -300, -550)
-mel.connect_material_expressions(dry, "", colour, "A")
-mel.connect_material_expressions(wet, "", colour, "B")
-mel.connect_material_expressions(dug, "", colour, "Alpha")
-mel.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
-rough_dry = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -600, -400)
-rough_dry.set_editor_property("r", 0.95)
-rough_wet = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -600, -350)
-rough_wet.set_editor_property("r", 0.45)
-rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -300, -400)
-mel.connect_material_expressions(rough_dry, "", rough, "A")
-mel.connect_material_expressions(rough_wet, "", rough, "B")
-mel.connect_material_expressions(dug, "", rough, "Alpha")
-mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+# The ground's own look under the ruts: the map's MF_GroundSurface where it has made one (the same
+# function its terrain material uses, so the patch and the base ground match at the rim), else a
+# plain earth. Then the mud look over it, as on the base ground but with real rut walls (Painted 0).
+SURFACE = "/Game/Map/MF_GroundSurface"
+call = mel.create_material_expression(mat, unreal.MaterialExpressionMaterialFunctionCall, -300, -500)
+call.set_editor_property("material_function", rf)
+painted = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -600, -300)
+painted.set_editor_property("r", 0.0)
+mel.connect_material_expressions(change_tex, "", call, "RutTex")
+mel.connect_material_expressions(painted, "", call, "Painted")
+if assets.does_asset_exist(SURFACE):
+    surface = mel.create_material_expression(mat, unreal.MaterialExpressionMaterialFunctionCall, -600, -500)
+    surface.set_editor_property("material_function", unreal.load_asset(SURFACE))
+    mel.connect_material_expressions(surface, "BaseColor", call, "BaseColor")
+    mel.connect_material_expressions(surface, "Roughness", call, "Roughness")
+else:
+    log(SURFACE + " not made yet: the patch uses plain earth under its ruts")
+    earth = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -600, -600)
+    earth.set_editor_property("constant", unreal.LinearColor(0.20, 0.15, 0.10, 1))
+    rough0 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -600, -400)
+    rough0.set_editor_property("r", 0.9)
+    mel.connect_material_expressions(earth, "", call, "BaseColor")
+    mel.connect_material_expressions(rough0, "", call, "Roughness")
+mel.connect_material_property(call, "BaseColor", unreal.MaterialProperty.MP_BASE_COLOR)
+mel.connect_material_property(call, "Roughness", unreal.MaterialProperty.MP_ROUGHNESS)
 
 mel.recompile_material(mat)
 assets.save_loaded_asset(mat)

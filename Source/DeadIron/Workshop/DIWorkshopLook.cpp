@@ -1,0 +1,79 @@
+#include "Workshop/DIWorkshopLook.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Workshop/DIPartShapes.h"
+
+namespace DIWorkshopLook
+{
+UMaterialInterface* PaintMaterial()
+{
+	static TWeakObjectPtr<UMaterialInterface> Mat;
+	static bool bLooked = false;
+	if (!bLooked)
+	{
+		bLooked = true;
+		UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Workshop/Materials/M_DIVehiclePaint.M_DIVehiclePaint"));
+		if (M) M->AddToRoot();
+		else UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no M_DIVehiclePaint (run Tools/ue_build_workshop.py): paint, primer and rust won't show"));
+		Mat = M;
+	}
+	return Mat.Get();
+}
+
+FDIPartFinish Starting(FName Part, float Age)
+{
+	FDIPartFinish F;
+	F.Part = Part;
+	F.Rust = FMath::Clamp(Age * 0.6f, 0.f, 1.f);
+	F.Grime = FMath::Clamp(0.15f + Age * 0.5f, 0.f, 1.f);
+	return F;
+}
+
+void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F)
+{
+	UMaterialInterface* Base = PaintMaterial();
+	if (!C || !Base) return;
+	// Her surfaces as Dead Iron drew them, by tag.
+	const DeadIronWorkshop::Register* Reg = DIPartShapes::RegisterOf(Kind);
+	const std::vector<DeadIronWorkshop::Surface>* Surfaces = nullptr;
+	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) Surfaces = &P->Surfaces;
+	else if (Reg)
+		for (const DeadIronWorkshop::Fixed& S : Reg->Shells)
+			if (FName(UTF8_TO_TCHAR(S.Id.c_str())) == Part) Surfaces = &S.Surfaces;
+	const DeadIronWorkshop::PartFinish Sim = F.ToSim();
+	const TArray<FName> Slots = C->GetMaterialSlotNames();
+	for (const FName& Slot : Slots)
+	{
+		if (!DIPartShapes::IsPaintTag(Slot)) continue;
+		const int32 I = C->GetMaterialIndex(Slot);
+		if (I == INDEX_NONE) continue;
+		DeadIronWorkshop::Factory Own;
+		if (Surfaces)
+			for (const DeadIronWorkshop::Surface& S : *Surfaces)
+				if (FName(UTF8_TO_TCHAR(S.Tag.c_str())) == Slot)
+				{
+					Own.Colour = {S.Colour[0], S.Colour[1], S.Colour[2]};
+					Own.Metallic = S.Metallic;
+					Own.Roughness = S.Roughness;
+				}
+		const DeadIronWorkshop::Look L = DeadIronWorkshop::LookOf(Sim, Own);
+		UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(I));
+		if (!M || M->Parent != Base)
+		{
+			M = UMaterialInstanceDynamic::Create(Base, C);
+			C->SetMaterial(I, M);
+		}
+		M->SetVectorParameterValue(TEXT("Color"), FLinearColor(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B), 1.f));
+		M->SetScalarParameterValue(TEXT("Metallic"), float(L.Metallic));
+		M->SetScalarParameterValue(TEXT("Roughness"), float(L.Roughness));
+		M->SetScalarParameterValue(TEXT("Rust"), float(L.Rust));
+		M->SetScalarParameterValue(TEXT("Grime"), float(L.Grime));
+		M->SetScalarParameterValue(TEXT("Bare"), float(L.Bare));
+		M->SetScalarParameterValue(TEXT("Patchy"), float(FMath::Clamp(L.Patchy, 0.0, 1.0)));
+		// (Primer reads as flat grey: the material dulls its sheen when Primed is set.)
+		M->SetScalarParameterValue(TEXT("Primed"), F.bPrimerTop ? 1.f : 0.f);
+	}
+}
+}

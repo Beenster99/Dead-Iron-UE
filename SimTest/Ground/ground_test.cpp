@@ -3,6 +3,8 @@
 #include "Ground/DigMap.h"
 #include "Ground/DigWire.h"
 #include "Ground/GroundSurvey.h"
+#include "Ground/MudThrow.h"
+#include "Ground/RutShade.h"
 #include "Ground/RutWindow.h"
 
 #include "simtest.h"
@@ -387,6 +389,7 @@ void Survey()
 	SIMTEST_NEAR(G.Height(-5, 2), 0, 1e-12, "beyond the edge, the edge");
 	FFlatSurvey F(0.05);
 	SIMTEST_CHECK(F.Height(123, -4) == 0.05 && F.Cell() == 2.0, "the yard's flat pad");
+	SIMTEST_CHECK(F.Drawn(1, 1) && G.Drawn(-5, 2), "drawn everywhere unless a survey says there is a gap");
 }
 
 void Window()
@@ -439,6 +442,69 @@ void Window()
 }
 } // namespace
 
+void Shade()
+{
+	SIMTEST_SECTION("The rut shade: Dead Iron's markShade and RutMap.shade");
+	using namespace RutShade;
+	SIMTEST_NEAR(Shade(0, 1), 0, 0, "no mark, no shade");
+	SIMTEST_NEAR(Shade(0.01, 0), 0.32 * 0.01 / 0.012, 1e-12, "a shallow mark on firm ground: the mark's own shade");
+	SIMTEST_NEAR(Shade(0.04, 0.5), 0.32 + 0.34 * 0.015 / 0.035, 1e-12, "torn turf outweighs the wet");
+	SIMTEST_NEAR(Shade(0.3, 0.9), 0.55 * 0.78 / 0.88 + 0.45 * 0.3 / 0.42, 1e-12, "a deep rut in bog: the wet and the depth");
+	SIMTEST_NEAR(Puddle(Shade(0.3, 0.9), 0.9), 1, 1e-12, "water stands in it");
+	SIMTEST_NEAR(Puddle(Shade(0.3, 0.3), 0.3), 0, 1e-12, "not on firm ground");
+	SIMTEST_NEAR(Earth(Shade(0.01, 0)), 0, 1e-12, "a pressed track keeps its grass");
+	SIMTEST_NEAR(Earth(Shade(0.07, 0)), 1, 1e-12, "turf torn deep is bare earth");
+	FFlatSurvey F;
+	SIMTEST_CHECK(F.Softness(3, 4) == 0, "a survey with no softness is firm");
+}
+
+void Mud()
+{
+	SIMTEST_SECTION("Thrown mud: a spinning wheel on soft ground throws clods that fall");
+	const V3 At(0, 0, 0), Back(0, 0, 1), Side(1, 0, 0);
+	auto Flat = [](double, double) { return 0.0; };
+	{
+		FMudThrow M;
+		for (int K = 0; K < 60; ++K) M.Emit(At, Back, Side, 0.3, 0.8, 1.0 / 60);
+		SIMTEST_CHECK(M.Flying() == 0, "a wheel barely slipping throws nothing");
+		for (int K = 0; K < 60; ++K) M.Emit(At, Back, Side, 4, 0.1, 1.0 / 60);
+		SIMTEST_CHECK(M.Flying() == 0, "nor does one spinning on firm ground");
+	}
+	FMudThrow M;
+	// One second of a wheel spinning 4 m/s in mud of softness 0.6: 4 x 0.5 x 70 = 140 clods.
+	for (int K = 0; K < 60; ++K) M.Emit(At, Back, Side, 4, 0.6, 1.0 / 60);
+	SIMTEST_CHECK(std::abs(M.Flying() - 140) <= 1, "the rate is Dead Iron's: slip x (softness - 0.1) x 70 a second");
+	double MinSize = 1, MaxSize = 0, Back0 = 0, LeastUp = 99;
+	for (const FMudClod& C : M.Clods())
+		if (C.Life > 0)
+		{
+			MinSize = std::min(MinSize, C.Size);
+			MaxSize = std::max(MaxSize, C.Size);
+			Back0 += C.Vel.z;
+			LeastUp = std::min(LeastUp, C.Vel.y);
+		}
+	SIMTEST_CHECK(LeastUp > 1.19, "each is thrown up");
+	SIMTEST_CHECK(MinSize >= 0.02 && MaxSize <= 0.11, "sizes between a speck and a clod");
+	SIMTEST_CHECK(Back0 > 0, "thrown back, the way the tread goes");
+	double Furthest = 0;
+	for (int K = 0; K < 240 && M.Flying() > 0; ++K)
+	{
+		for (const FMudClod& C : M.Clods())
+			if (C.Life > 0) Furthest = std::max(Furthest, C.Pos.z);
+		M.Step(1.0 / 60, Flat);
+	}
+	SIMTEST_CHECK(M.Flying() == 0, "all of it comes down within its life");
+	SIMTEST_CHECK(Furthest > 1.5 && Furthest < 8, "thrown a few metres behind the wheel");
+	FMudThrow Full;
+	for (int K = 0; K < 600; ++K) Full.Emit(At, Back, Side, 6, 1, 1.0 / 60);
+	SIMTEST_CHECK(Full.Flying() == 900, "never more than the pool");
+	const auto T0 = std::chrono::steady_clock::now();
+	for (int K = 0; K < 100; ++K) Full.Step(1e-4, Flat);
+	const double Ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count() / 100;
+	std::printf("       %.3f ms a frame for 900 clods\n", Ms);
+	SIMTEST_CHECK(Ms < 0.5, "cheap: well under half a millisecond a frame");
+}
+
 int main()
 {
 	GoldenAgainstDeadIron();
@@ -450,6 +516,8 @@ int main()
 	Wire();
 	Survey();
 	Window();
+	Shade();
+	Mud();
 	Speed();
 	return SimTest::Finish("ground_test");
 }

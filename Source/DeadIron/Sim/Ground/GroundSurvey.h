@@ -28,6 +28,18 @@ public:
 	virtual double Height(double X, double Z) const = 0;
 	/** The base ground's grid spacing (m): the patch snaps in whole cells of it. */
 	virtual double Cell() const = 0;
+	/**
+	 * Whether the base ground is drawn at (x, z): false where its mesh leaves a gap for something else
+	 * to draw (a bridge's deck). The rut patch draws nothing there and shows no ruts there. Asked at the
+	 * patch's 12.5 cm points, so a gap should follow whole base cells.
+	 */
+	virtual bool Drawn(double /*X*/, double /*Z*/) const { return true; }
+	/**
+	 * How soft the ground is at (x, z), 0 hard to 1 bog: how much a rut shows there, and where water
+	 * stands in it (Sim/Ground/RutShade.h). The same name and meaning as ITerrain::Softness, so a ground
+	 * that is both overrides both at once. Asked only where a wheel has pressed.
+	 */
+	virtual double Softness(double /*X*/, double /*Z*/) const { return 0.0; }
 };
 
 /** Level ground (the grey-box yard until the map's terrain arrives). */

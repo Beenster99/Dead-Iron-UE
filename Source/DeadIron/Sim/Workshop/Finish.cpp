@@ -5,7 +5,7 @@
 
 namespace DeadIronWorkshop
 {
-namespace
+namespace FinishDetail
 {
 double Clamp01(double V) { return std::min(1.0, std::max(0.0, V)); }
 const char* const kFinishes[] = {"gloss", "matte", "metallic", "chrome", "patina"};
@@ -47,7 +47,8 @@ Rgb FromHsv(double H, double S, double V)
 }
 Rgb Mix(const Rgb& A, const Rgb& B, double T) { return {A.R + (B.R - A.R) * T, A.G + (B.G - A.G) * T, A.B + (B.B - A.B) * T}; }
 Rgb Scale(const Rgb& A, double K) { return {A.R * K, A.G * K, A.B * K}; }
-} // namespace
+} // namespace FinishDetail
+using namespace FinishDetail;
 
 namespace Palette
 {
@@ -94,7 +95,7 @@ std::string JobWord(double Q, double Overdone)
 	return W;
 }
 
-namespace
+namespace FinishDetail2
 {
 std::string BlastWord(double Q, double Over)
 {
@@ -109,7 +110,8 @@ double Score(const Job& J, const FinishTuning& T)
 	const double Hand = J.Quality > 0 ? Clamp01(J.Quality) : T.HandCoat;
 	return Clamp01(Hand + (J.bBooth ? T.BoothFinish : 0.0));
 }
-} // namespace
+} // namespace FinishDetail2
+using namespace FinishDetail2;
 
 std::string Check(const PartFinish& F, const Job& J, const FinishTuning& T)
 {

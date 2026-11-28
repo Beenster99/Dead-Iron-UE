@@ -65,6 +65,8 @@ struct Place
 	bool bAddon = false;           // not on her as she comes (the snorkel): her mass is without it
 	bool bLeftOff = false;         // only for show, left off every truck (Dead Iron parts.leftOff)
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
+	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
+	double OpenDeg = 0;
 	std::string File;              // parts/<id>.glb
 	std::vector<Surface> Surfaces;
 	bool Paintable() const;
