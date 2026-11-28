@@ -9,8 +9,12 @@
 // Dead Iron's joiners do. Her driver's client sends her controls to the host (unreliable, the whole
 // set each time, so a lost one is followed by the next).
 //
-// Drawn for now as placeholders: a box for her body (her body points' bounds) and a cylinder per
-// wheel, until the Vehicles thread's models are hung on her (their part ids are Dead Iron's register's).
+// Drawn by the Vehicles thread's models (Data/Vehicles/<kind>/vehicle.json, imported on the PC to
+// /Game/Vehicles/<Kind>/SM_<Kind>_<part>): one mesh component per part, named by its part id (Dead
+// Iron's parts register), so the teardown can hide one that is off (ShowPart) and find one (PartMesh).
+// Her wheels turn and ride their springs, her axles follow them, her fan turns with the revs. Where a
+// kind's meshes are not imported yet she is a box for her body and a cylinder a wheel, as before.
+// (The box stays, hidden, as what people on foot bump into.)
 //
 // Controls (Dead Iron's keys, core/keybindings.ts): W throttle, S brake, A D steer, Space handbrake,
 // Left Shift gear up, C gear down, R range, T four-wheel drive, K diff lock, I master switch,
@@ -103,6 +107,12 @@ public:
 	bool Board(APawn* Walker);
 	// Whether a point (Unreal's) is near enough her driver's door to get in.
 	bool NearDoor(const FVector& At) const;
+	// Her drawn part by its id (vehicle.json, Dead Iron's register: doorL, wheel0, engine...), or null if
+	// she has no such part or its mesh is not imported. Both sides.
+	UStaticMeshComponent* PartMesh(FName Id) const;
+	// Shows or hides a part (the teardown: off, it is hidden here and drawn loose elsewhere). Both sides.
+	void ShowPart(FName Id, bool bShown);
+
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
 
@@ -124,6 +134,24 @@ private:
 	TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> WheelMeshes;
+	// Each wheel mesh's own turn into her frame (a cylinder's axis along the axle, a model's yaw 180).
+	TArray<FQuat> WheelBase;
+	// Her part meshes by id, and the running gear that moves.
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
+	struct FAxleDraw
+	{
+		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)
+		FVector Rest = FVector::ZeroVector; // relative location at rest (cm)
+		int32 L = -1, R = -1;               // her wheels at its ends
+	};
+	TArray<FAxleDraw> Axles;
+	TArray<DeadIronSim::V3> WheelRest; // each wheel's hub at rest (design frame about her centre, m)
+	UStaticMeshComponent* Fan = nullptr; // (kept alive by Parts)
+	FVector FanRest = FVector::ZeroVector;
+	float FanAngle = 0.f;
+	// Hangs her models (false if her kind's meshes are not imported).
+	bool BuildModel();
 
 	// Set up from her kind once it is known (both sides).
 	void Build();
@@ -149,7 +177,7 @@ private:
 	double LastFrameTime = 0;
 	void ShowClient(float DeltaSeconds);
 	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
-	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Dt);
+	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Dt);
 	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
 	DeadIronSim::V3 DoorDesign() const;
 
