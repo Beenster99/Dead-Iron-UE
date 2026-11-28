@@ -35,7 +35,7 @@ Owner: the spawn thread ("Fix truck and player spawn"). Files: `Source/DeadIron/
 `-DISpawnTest` (packaged game or editor): starts at the title, presses Start Solo, follows travel to the
 chosen map, watches 12 s, then logs `DI TEST PASS`/`FAILED` for `spawn:play`, `spawn:grounded` (started
 within 30 cm of the floor, still on the ground), `spawn:in-shed` (a roof over the player),
-`spawn:one-truck`, `spawn:real-truck` (her model's parts drawn, not boxes), `spawn:upright` (never over),
+`spawn:one-truck` (within 100 m of the player: the estate's recovery jobs stand their own trucks far off), `spawn:real-truck` (her model's parts drawn, not boxes), `spawn:upright` (never over),
 and `DI TEST PASS spawn` when all pass. Then it quits.
 
 ```

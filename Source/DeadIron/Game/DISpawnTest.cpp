@@ -46,6 +46,12 @@ void ADISpawnTest::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
+bool ADISpawnTest::Near(const ADITruck* T, const AActor* Me)
+{
+	// Trucks at the start only: the estate's recovery jobs stand theirs (one on its side) hundreds of metres off.
+	return T && Me && !T->IsTrailer() && FVector::Dist2D(T->GetActorLocation(), Me->GetActorLocation()) < StartReach;
+}
+
 float ADISpawnTest::GapUnder(const ACharacter* C) const
 {
 	const UCapsuleComponent* Cap = C->GetCapsuleComponent();
@@ -112,7 +118,7 @@ void ADISpawnTest::Tick(float DeltaSeconds)
 	PlayerAge += DeltaSeconds;
 	// Her, every frame: never over.
 	for (TActorIterator<ADITruck> It(W); It; ++It)
-		if (!It->IsTrailer() && It->IsOver() && OverWhy.IsEmpty())
+		if (Near(*It, Me) && It->IsOver() && OverWhy.IsEmpty())
 		{
 			const FRotator R = It->GetActorRotation();
 			OverWhy = FString::Printf(TEXT("%s went over %.1f s in (pitch %.0f, roll %.0f)"), *It->GetName(), PlayerAge, R.Pitch, R.Roll);
@@ -144,11 +150,11 @@ void ADISpawnTest::Finish(ACharacter* Me)
 	// The trucks.
 	TArray<ADITruck*> Trucks;
 	for (TActorIterator<ADITruck> It(W); It; ++It)
-		if (!It->IsTrailer()) Trucks.Add(*It);
+		if (Near(*It, Me)) Trucks.Add(*It);
 	if (Trucks.Num() == 1) Pass(TEXT("spawn:one-truck"));
 	else
 	{
-		Fail(TEXT("spawn:one-truck"), FString::Printf(TEXT("%d trucks in the level"), Trucks.Num()));
+		Fail(TEXT("spawn:one-truck"), FString::Printf(TEXT("%d trucks within %.0f m of the start"), Trucks.Num(), StartReach / 100.f));
 		bAll = false;
 	}
 	for (ADITruck* T : Trucks)
