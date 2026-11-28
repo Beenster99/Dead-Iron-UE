@@ -1,14 +1,17 @@
 """Dead Iron's vehicles in Unreal: imports every part mesh in Data/Vehicles (made by
 Tools/vehicles/export_vehicles.py) as a static mesh. Run in the editor on the PC:
 
-    UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/vehicles/ue_import_vehicles.py"
-    UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/vehicles/ue_import_vehicles.py all"
-    UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/vehicles/ue_import_vehicles.py ranger scout"
+    UnrealEditor-Cmd <full path>/DeadIron.uproject -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py"
+    ... -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py all"
+    ... -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py ranger scout"
 
+Give both paths in full: the editor resolves relative ones against its own folder, not the project's.
 With no words, only parts not yet in the project; 'all' re-imports everything; kinds re-import those.
+The look-at <kind>_assembled.glb is not imported: Interchange splits it into a mesh per node, and the
+game doesn't use it (open it in any glTF viewer instead).
 
-Each part lands at /Game/Vehicles/<Kind>/SM_<Kind>_<part> (the assembled look-at mesh at
-/Game/Vehicles/<Kind>/SM_<Kind>_Assembled), with:
+Each part lands at /Game/Vehicles/<Kind>/SM_<Kind>_<part> (UE 5.8's Interchange puts it in a
+<Kind>/<file>/StaticMeshes/ folder of its own; import_mesh moves it to that path), with:
   * Nanite off: a part is a few hundred triangles, a whole truck about 30 thousand, and several have
     glass, which Nanite can't draw.
   * Its material slots as exported, named by surface tag (paint, paint_frame, paint_engine,
@@ -33,7 +36,8 @@ import sys
 
 import unreal
 
-ROOT = os.path.abspath(unreal.Paths.project_dir())
+# project_dir() is relative to the engine's binaries folder: make it whole first.
+ROOT = os.path.normpath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 DATA = os.path.join(ROOT, "Data", "Vehicles")
 DEST = "/Game/Vehicles"
 MATS = DEST + "/Materials"
@@ -72,14 +76,26 @@ def import_mesh(src, kind, name):
     path = dest + "/" + name
     mesh = unreal.load_asset(path)
     if not isinstance(mesh, unreal.StaticMesh):
-        # (An importer that makes a folder of assets for a glb: the mesh is the one static mesh in it.)
-        for p in eal.list_assets(dest, recursive=True, include_folder=False):
-            a = unreal.load_asset(p)
-            if isinstance(a, unreal.StaticMesh) and a.get_name().endswith(name.split("_", 1)[-1]):
-                mesh = a
-                break
+        # Interchange (UE 5.8) makes a folder of assets for a glb, <dest>/<file>/StaticMeshes/...:
+        # the mesh is the one static mesh in it (else, the one named after the part).
+        stem = os.path.splitext(os.path.basename(src))[0]
+        found = [a for a in (unreal.load_asset(p) for p in eal.list_assets(dest + "/" + stem, recursive=True, include_folder=False))
+                 if isinstance(a, unreal.StaticMesh)]
+        if len(found) != 1:
+            found = [a for a in found if a.get_name().endswith(name.split("_", 2)[-1])]
+        if len(found) == 1:
+            mesh = found[0]
     if not isinstance(mesh, unreal.StaticMesh):
         raise RuntimeError("no static mesh from " + src)
+    at = mesh.get_path_name().split(".")[0]
+    if at != path:
+        # Move it where the game loads it from (DITruck loads /Game/Vehicles/<Kind>/SM_<Kind>_<part>).
+        if eal.does_asset_exist(path):
+            eal.delete_asset(path)
+        if eal.rename_asset(at, path):
+            mesh = unreal.load_asset(path)
+        else:
+            warn("couldn't move %s to %s" % (at, path))
     return mesh
 
 
@@ -160,26 +176,27 @@ def import_kind(kind, force):
             collision(mesh, part)
         eal.save_loaded_asset(mesh)
         n += 1
-    whole = mesh_path(kind, "Assembled")
-    if force or not eal.does_asset_exist(whole):
-        mesh = import_mesh(os.path.join(folder, "%s_assembled.glb" % kind), kind, "SM_%s_Assembled" % title(kind))
-        no_nanite(mesh)
-        give_materials(mesh)
-        eal.save_loaded_asset(mesh)
     log("%s: %d parts imported (%d in the manifest)" % (kind, n, len(manifest["parts"])))
 
 
 def check_frame():
-    """The Ranger's bumper is all ahead of her: imported, her assembled mesh must reach furthest along +Y."""
-    m = unreal.load_asset(mesh_path("ranger", "Assembled"))
+    """The Ranger's bumper is wide across her (glTF x) and short fore and aft (glTF z): imported, its box
+    must be what vehicle.json's bounds (less its pivot) give under glTF (x, y, z) -> UE (x, z, y)."""
+    m = unreal.load_asset(mesh_path("ranger", "bumper"))
     if not m:
         return
+    part = [p for p in json.load(open(os.path.join(DATA, "ranger", "vehicle.json")))["parts"] if p["id"] == "bumper"][0]
+    lo = [a - b for a, b in zip(part["bounds"]["min"], part["pivot"])]
+    hi = [a - b for a, b in zip(part["bounds"]["max"], part["pivot"])]
+    want_lo, want_hi = to_ue(lo), to_ue(hi)
     b = m.get_bounding_box()
-    lo, hi = b.min, b.max
-    if abs(hi.y - lo.y) < abs(hi.x - lo.x):
-        warn("the importer laid the Ranger along X, not Y: pivotUE in vehicle.json assumes glTF (x, y, z) -> UE (x, z, y)")
+    got = [(b.min.x, b.max.x), (b.min.y, b.max.y), (b.min.z, b.max.z)]
+    want = [(want_lo.x, want_hi.x), (want_lo.y, want_hi.y), (want_lo.z, want_hi.z)]
+    if all(abs(g0 - w0) < 2 and abs(g1 - w1) < 2 for (g0, g1), (w0, w1) in zip(got, want)):
+        log("frame as expected: glTF (x, y, z) -> UE (x, z, y); vehicles face +Y as imported (yaw -90 to face +X)")
     else:
-        log("frame as expected: vehicles face +Y as imported (turn them yaw -90 to face +X)")
+        warn("frame not as expected: the Ranger's bumper box is %s, expected %s under glTF (x, y, z) -> UE (x, z, y). "
+             "pivotUE, the sockets and DITruck's placing all assume that mapping" % (got, want))
 
 
 def main(args):

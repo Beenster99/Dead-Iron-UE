@@ -117,16 +117,21 @@ The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and
 ## Into Unreal (on the PC)
 
 ```
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/vehicles/ue_import_vehicles.py"
+UnrealEditor-Cmd G:/Dev/<project>/DeadIron.uproject -ExecutePythonScript="G:/Dev/<project>/Tools/vehicles/ue_import_vehicles.py"
 ```
+
+Give both paths in full: the editor resolves relative ones against its own folder. UE 5.8's Interchange
+puts each glb's mesh in a `<file>/StaticMeshes/` folder of its own; the script moves it to
+`/Game/Vehicles/<Kind>/SM_<Kind>_<part>`, where `DITruck` loads it. The `<kind>_assembled.glb` files are
+not imported (Interchange splits them into a mesh per node, and the game doesn't use them).
 
 Placing parts on the simulated truck (`ADITruck`, whose frame is UE = (x, z, y) * 100 of Dead Iron's design
 frame, nose along -Y, root at the centre of mass): an imported part sits at (-x, -z, y) * 100 of design, which
 is ADITruck's frame turned 180° about Z. So each part takes yaw 180 and location `ToUnreal(pivot_design - Com)`,
 where `pivot_design = (-px, py, -pz)` from the part's `pivot` in vehicle.json.
 
-Not yet run on the PC: the first run will show whether this UE 5.8 importer lays glTF as (x, z, y), which
-`pivotUE` assumes (the script checks and says). Sounds import as plain WAV (drag in, or an import task).
+First run on Si-Beast 28 Nov 2026 (the Ranger's 52 parts in place). `check_frame()` measures the Ranger's
+bumper and says whether the importer lays glTF as (x, z, y), which `pivotUE` assumes. Sounds import as plain WAV (drag in, or an import task).
 
 ## Not done yet
 
