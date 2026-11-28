@@ -28,6 +28,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Sim/VehicleLook/TyreSquash.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 
@@ -172,6 +173,7 @@ void ADITruck::Build()
 		if (W) W->DestroyComponent();
 	WheelMeshes.Reset();
 	WheelBase.Reset();
+	WheelSquashes.Reset();
 	if (BuildModel()) Body->SetVisibility(false);
 	else
 	{
@@ -191,6 +193,7 @@ void ADITruck::Build()
 			W->SetRelativeScale3D(FVector(2 * T.Wheel.Radius, 2 * T.Wheel.Radius, T.Wheel.Width));
 			WheelMeshes.Add(W);
 			WheelBase.Add(AlongAxle);
+			WheelSquashes.Add(false);
 		}
 	}
 	SpinAngle.Init(0.f, int32(K.Mounts.size()));
@@ -262,6 +265,9 @@ bool ADITruck::BuildModel()
 	{
 		WheelMeshes.Add(WheelModels[i]);
 		WheelBase.Add(HalfRound);
+		WheelSquashes.Add(WheelModels[i] != nullptr);
+		// (A flat tyre's walls bulge a few cm past the mesh's own box: keep it from being culled early.)
+		if (WheelModels[i]) WheelModels[i]->SetBoundsScale(1.4f);
 		if (!WheelModels[i]) WheelRest[i] = K.Mounts[size_t(i)].P - V3(0.0, SimPtr->RestLength(K.Mounts[size_t(i)].Front), 0.0);
 	}
 	// A beam axle rides between the two wheels nearest its ends (its own place along her).
@@ -360,11 +366,26 @@ void ADITruck::EndSimTick(int32 Tick)
 	Snap.Spring.SetNum(N);
 	Snap.Spin.SetNum(N);
 	Snap.WheelSteer.SetNum(N);
+	Snap.TyreFlat.SetNum(N);
+	Snap.TyreSag.SetNum(N);
+	const DeadIronSim::VehicleSpec& Spec = SimPtr->Spec();
+	DeadIronLook::FTyreIn Tyre;
+	Tyre.Radius = Spec.Wheel.Radius;
+	Tyre.Width = Spec.Wheel.Width;
+	Tyre.FlatDrop = Spec.Tyre.FlatDrop;
+	Tyre.StaticLoad = Spec.Mass * 9.81 / FMath::Max(N, 1);
 	for (int32 i = 0; i < N; i++)
 	{
-		Snap.Spring[i] = float(S.Wheels[size_t(i)].Length);
-		Snap.Spin[i] = float(S.Wheels[size_t(i)].Omega);
-		Snap.WheelSteer[i] = float(S.Wheels[size_t(i)].Steer);
+		const DeadIronSim::WheelState& Wh = S.Wheels[size_t(i)];
+		Snap.Spring[i] = float(Wh.Length);
+		Snap.Spin[i] = float(Wh.Omega);
+		Snap.WheelSteer[i] = float(Wh.Steer);
+		Tyre.Pressure = Wh.Pressure;
+		Tyre.Load = Wh.Load;
+		Tyre.Contact = Wh.Contact;
+		const DeadIronLook::FTyreSquash Sq = DeadIronLook::Squash(Tyre);
+		Snap.TyreFlat[i] = DeadIronLook::ToMm(Sq.Flat);
+		Snap.TyreSag[i] = DeadIronLook::ToMm(Sq.Sag);
 	}
 	Snap.Rpm = float(S.Engine.Rpm);
 	Snap.Speed = float(S.Speed);
@@ -380,7 +401,14 @@ void ADITruck::ShowHost(float Alpha)
 	const FVector Pos = FMath::Lerp(PrevPos, CurPos, double(Alpha));
 	const FQuat Rot = FQuat::Slerp(PrevRot, CurRot, Alpha);
 	const UWorld* W = GetWorld();
-	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, Snap.Speed, W ? W->GetDeltaSeconds() : 0.f);
+	// (Her tyres as everyone else sees them: the snapshot's millimetres.)
+	TArray<float, TInlineAllocator<12>> Flat, Sag;
+	for (int32 i = 0; i < Snap.TyreFlat.Num() && i < Snap.TyreSag.Num(); i++)
+	{
+		Flat.Add(float(DeadIronLook::FromMm(Snap.TyreFlat[i])));
+		Sag.Add(float(DeadIronLook::FromMm(Snap.TyreSag[i])));
+	}
+	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, Snap.Speed, W ? W->GetDeltaSeconds() : 0.f, Flat, Sag);
 }
 
 void ADITruck::MulticastEvents_Implementation(int32 Events)
@@ -391,7 +419,8 @@ void ADITruck::MulticastEvents_Implementation(int32 Events)
 
 // ---- drawing ----
 
-void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt)
+void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt,
+				   TArrayView<const float> Flat, TArrayView<const float> Sag)
 {
 	if (!SimPtr) return;
 	SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
@@ -401,7 +430,9 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	Centres.SetNum(NW);
 	Drawn.SetNum(NW);
 	const double Radius = SimPtr->Spec().Wheel.Radius;
+	const double HalfWidth = SimPtr->Spec().Wheel.Width * 0.5;
 	const float MaxLen = float(SimPtr->Spec().Suspension.MaxLength);
+	const FVector Down = -Rot.GetUpVector();
 	for (int32 i = 0; i < NW; i++)
 	{
 		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLength(K.Mounts[size_t(i)].Front));
@@ -409,11 +440,16 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		if (i < Spin.Num() && i < SpinAngle.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
 		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
 		// right is a turn the sim's way about -y) and rolling (forward is about -x).
-		Centres[i] = K.Mounts[size_t(i)].P - V3(0.0, Len, 0.0);
+		// Her tyre's squash (Docs/VehicleLook.md): the hub drawn lower by its give under load (the sim's
+		// drop for low pressure is in her spring already), the tread flattened by both onto the ground.
+		const double TyreFlat = i < Flat.Num() ? double(Flat[i]) : 0.0;
+		const double TyreSag = i < Sag.Num() ? double(Sag[i]) : 0.0;
+		Centres[i] = K.Mounts[size_t(i)].P - V3(0.0, Len + TyreSag, 0.0);
 		const Quat Turn = Quat::FromAxisAngle(V3(0, 1, 0), -St);
-		// What the mud and the marks read: her foot under the hub, her heading there, the tread's slip.
+		// What the mud and the marks read: her foot under the hub (where the squashed tread meets the
+		// ground), her heading there, the tread's slip.
 		FDIDrawnWheel& D = Drawn[i];
-		D.Foot = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i] - V3(0.0, Radius, 0.0)));
+		D.Foot = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Centres[i] - V3(0.0, Radius - TyreFlat - TyreSag, 0.0)));
 		D.Forward = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(0, 0, -1).Rotated(Turn))).GetSafeNormal();
 		if (State && size_t(i) < State->Wheels.size())
 		{
@@ -428,6 +464,18 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		if (!WheelMeshes[i]) continue;
 		const Quat Q = Quat::Mul(Turn, Quat::FromAxisAngle(V3(1, 0, 0), i < SpinAngle.Num() ? -SpinAngle[i] : 0.f));
 		WheelMeshes[i]->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centres[i]), DITruckFrame::ToUnreal(Q) * WheelBase[i]);
+		if (WheelSquashes.IsValidIndex(i) && WheelSquashes[i])
+		{
+			// The rubber's shader reads these (custom primitive data 0-9, Tools/ue_build_vehicle_materials.py).
+			const double Defl = TyreFlat + TyreSag;
+			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0);
+			const FVector Axle = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(1, 0, 0).Rotated(Turn))).GetSafeNormal();
+			UStaticMeshComponent* Wm = WheelMeshes[i];
+			Wm->SetCustomPrimitiveDataVector4(0, FVector4(Down.X, Down.Y, Down.Z, Radius * 100.0));
+			Wm->SetCustomPrimitiveDataVector4(4, FVector4(Axle.X, Axle.Y, Axle.Z, HalfWidth * 100.0));
+			Wm->SetCustomPrimitiveDataFloat(8, float(Defl * 100.0));
+			Wm->SetCustomPrimitiveDataFloat(9, float(Bulge * 100.0));
+		}
 	}
 	// A beam axle: up and down by its wheels' mean rise from rest, rolled by the difference (about her length).
 	for (const FAxleDraw& A : Axles)
@@ -479,7 +527,14 @@ void ADITruck::ShowClient(float DeltaSeconds)
 	Steer.SetNum(FMath::Min(N, FMath::Min(Sa.WheelSteer.Num(), Sb.WheelSteer.Num())));
 	for (int32 i = 0; i < N; i++) Spring[i] = FMath::Lerp(Sa.Spring[i], Sb.Spring[i], A);
 	for (int32 i = 0; i < Steer.Num(); i++) Steer[i] = FMath::Lerp(Sa.WheelSteer[i], Sb.WheelSteer[i], A);
-	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), FMath::Lerp(Sa.Speed, Sb.Speed, A), DeltaSeconds);
+	TArray<float, TInlineAllocator<12>> Flat, Sag;
+	const int32 NT = FMath::Min(FMath::Min(Sa.TyreFlat.Num(), Sb.TyreFlat.Num()), FMath::Min(Sa.TyreSag.Num(), Sb.TyreSag.Num()));
+	for (int32 i = 0; i < NT; i++)
+	{
+		Flat.Add(FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreFlat[i])), float(DeadIronLook::FromMm(Sb.TyreFlat[i])), A));
+		Sag.Add(FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreSag[i])), float(DeadIronLook::FromMm(Sb.TyreSag[i])), A));
+	}
+	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), FMath::Lerp(Sa.Speed, Sb.Speed, A), DeltaSeconds, Flat, Sag);
 }
 
 void ADITruck::Tick(float DeltaSeconds)
