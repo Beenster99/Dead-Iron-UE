@@ -1,0 +1,6 @@
+{
+  "_doc": "Carrying parts on a load floor (Docs/Cargo.md; Dead Iron CONFIG.parts.cargo at 64766a9). Metres. overhang: over the floor's edge; tail: over an open bed's tail; gap: between parts; step: the search's step; turnCost: a quarter turn counts this far; high: a stack's top above the floor at most; held: share of a stacked part's footprint over what holds it; even: within this of the highest counts as holding; liftCost, squareCost: what a higher or leaning place costs; nest: how much of a nested shell's height it adds; edge: overlap that is still beside, not on; nests: places (less L or R) that nest in one another.",
+  "overhang": 0.06, "tail": 0.6, "gap": 0.01, "step": 0.08, "turnCost": 0.3, "high": 1.2, "held": 0.5, "even": 0.08,
+  "liftCost": 1.5, "squareCost": 2, "nest": 0.3, "edge": 0.06,
+  "nests": ["wing", "bonnet", "door"]
+}

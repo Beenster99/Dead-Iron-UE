@@ -93,6 +93,11 @@ public:
 	// What is wrong with her, by Dead Iron's fault ids (the tests and DI.Faults only).
 	FString HostFaultsText() const;
 	TArray<FString> HostFaults() const;
+	// For the job classes (Severity/DISeveritySubsystem): whether she has been dealt how she was found (her
+	// first host tick), what the fixing keeps of her, and her view sent again after a fault is dealt on top.
+	bool HostReady() const { return bDealt && F.IsValid(); }
+	DeadIronFix::FixState* HostFixState() const { return F.Get(); }
+	void HostRepublish() { HostPublish(); }
 
 private:
 	// ---- replicated ----

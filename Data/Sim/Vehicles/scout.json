@@ -617,5 +617,6 @@
    -0.66
   ],
   "mass": 6
- }
+ },
+  "loadFloor": {"x": 0.66, "z": [0.5, 1.7], "y": 0.66, "word": "the floor behind her seats"}
 }

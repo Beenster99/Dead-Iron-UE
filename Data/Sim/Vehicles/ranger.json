@@ -624,5 +624,6 @@
    -1.47
   ],
   "mass": 9
- }
+ },
+  "loadFloor": {"x": 1.08, "z": [0.4, 3.2], "y": 1.47, "fixed": [{"x": [-1.0, 1.0], "z": [0.37, 0.99], "what": "her tool chest against the headboard"}], "word": "her bed"}
 }
