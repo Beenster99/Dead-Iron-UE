@@ -1,0 +1,19 @@
+---
+id: whats-new
+title: What's new
+section: Getting started
+order: 50
+keywords: new, changes, update, latest, version, recent
+---
+The newest first. Each part of the game adds its own help as it lands.
+
+## 28 November 2026
+
+- **This help**, on F1: contents, search, pictures.
+- **Recovery**: the winch, hook and cable, towing and righting, planks, shovel, strap and block, the kinetic rope, and three jobs on the estate and the proving ground ([[winch]], [[recovery-jobs]]).
+- **Find, fix and start**: three starting faults to find and fix, the bench, the hot bar and backpack ([[wont-start]], [[hot-bar]]).
+- **The workshop**: taking trucks apart, the engine crane, sandblasting, priming and painting ([[teardown]], [[blast-and-paint]]).
+- **Day, night and weather** on the estate ([[weather]]).
+- **The estate**: Saddell, Kintyre, with its tracks, fords, bog and forests ([[estate]]).
+- **Mud and ruts** that remember ([[ground]]).
+- **Driving** the Ranger, and **co-op** from the start ([[driving]], [[coop]]).
