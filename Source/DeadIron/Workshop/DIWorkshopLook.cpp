@@ -5,6 +5,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Workshop/DIPartShapes.h"
+#include "Workshop/DIWorkMaps.h"
 
 namespace DIWorkshopLook
 {
@@ -32,7 +33,7 @@ FDIPartFinish Starting(FName Part, float Age)
 	return F;
 }
 
-void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F)
+void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work)
 {
 	UMaterialInterface* Base = PaintMaterial();
 	if (!C || !Base) return;
@@ -75,6 +76,22 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetScalarParameterValue(TEXT("Patchy"), float(FMath::Clamp(L.Patchy, 0.0, 1.0)));
 		// (Primer reads as flat grey: the material dulls its sheen when Primed is set.)
 		M->SetScalarParameterValue(TEXT("Primed"), F.bPrimerTop ? 1.f : 0.f);
+		// Where it was blasted, primed and painted (its work map, in the mesh's own frame, cm).
+		M->SetScalarParameterValue(TEXT("WorkOn"), Work && Work->Tex ? 1.f : 0.f);
+		if (Work && Work->Tex)
+		{
+			M->SetTextureParameterValue(TEXT("WorkMask"), Work->Tex);
+			M->SetVectorParameterValue(TEXT("WorkOrigin"), FLinearColor(float(Work->Origin.X), float(Work->Origin.Y), float(Work->Origin.Z), 0.f));
+			M->SetVectorParameterValue(TEXT("WorkDims"), FLinearColor(float(Work->Dims.X), float(Work->Dims.Y), float(Work->Dims.Z), float(Work->Grid)));
+			M->SetVectorParameterValue(TEXT("WorkAtlas"), FLinearColor(float(Work->Size.X), float(Work->Size.Y), 0.f, 0.f));
+			M->SetScalarParameterValue(TEXT("WorkVoxel"), Work->Voxel);
+			M->SetVectorParameterValue(TEXT("PaintColor"), Work->PaintColor);
+			M->SetScalarParameterValue(TEXT("PaintRough"), Work->PaintRough);
+			M->SetScalarParameterValue(TEXT("PaintMetal"), Work->PaintMetal);
+			const DeadIronWorkshop::Rgb B = DeadIronWorkshop::Palette::BareSteel(), Pr = DeadIronWorkshop::Palette::Primer();
+			M->SetVectorParameterValue(TEXT("BareColor"), FLinearColor(float(B.R), float(B.G), float(B.B)));
+			M->SetVectorParameterValue(TEXT("PrimerColor"), FLinearColor(float(Pr.R), float(Pr.G), float(Pr.B)));
+		}
 	}
 	// Its rust field, rust-through, chips and dents (Docs/Condition.md).
 	DIConditionLook::Apply(C, Kind, Part, F);

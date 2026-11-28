@@ -15,8 +15,8 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
 
 ## The menu tree (Torque Shed UE's, with Dead Iron's online)
 
-- **Title** (over the yard): Start Solo, Host Game, Join Game, Settings, Help, Exit, and the build's version.
-  - **Start Solo**: Map (the maps built on this PC: Saddell estate, proving ground, yard; the estate first),
+- **Title** (over the estate): Start Solo, Host Game, Join Game, Settings, Help, Exit, and the build's version.
+  - **Start Solo**: Map (only the finished, baked maps: the Saddell estate for now. The yard and the proving ground are test maps, never offered),
     New Game, Load Game, Delete Game (asks first), Back.
   - **Host Game**: Map, New Game, Load Game, Open my router (UPnP), Back. Friends join by address, friend
     code (with EOS) or from the network's list.
@@ -116,7 +116,7 @@ adds its own section; until then a loaded game has its date, time and weather ba
   and leaves the window alone.
 - `Tools/menu_test.ps1 -Editor ...UnrealEditor.exe`: run 1 goes through every Settings page (each row
   stepped on and back), rebinds a key, sets the Gameplay page, opens and shuts help, starts a new game on the
-  yard, checks the weather took the date, time, day length and fog, changes the weather from Esc and saves;
+  estate, checks the weather took the date, time, day length and fog, changes the weather from Esc and saves;
   `still` hovers every row of the title, Settings, Graphics and Key bindings and fails if the panel changes size;
   run 2 loads it, checks the weather came back, returns to the title and deletes it. Ends "MENU TEST: PASS".
 - SimTest `front_test` (CI): the plain rules.

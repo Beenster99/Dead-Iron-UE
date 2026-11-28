@@ -5,6 +5,7 @@ set(DI_WORKSHOP
   ${DI_SIM}/Workshop/PartsRegister.cpp
   ${DI_SIM}/Workshop/Finish.cpp
   ${DI_SIM}/Workshop/Coverage.cpp
+  ${DI_SIM}/Workshop/WorkMap.cpp
   ${DI_SIM}/Workshop/Glb.cpp
   ${DI_SIM}/Condition/RustField.cpp
   ${DI_SIM}/Condition/Damage.cpp

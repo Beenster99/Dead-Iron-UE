@@ -397,6 +397,15 @@ struct FDIPaint
     }
     // Detail finer than a couple of pixels fades out (no shimmer at a distance).
     float Fade(float Px, float Freq) { return saturate(1.5 - Px * Freq * 3.0); }
+    // One z slice of the work map's cubes (laid side by side in the atlas, as M_SprayCoat's masks).
+    float4 WTap(Texture2D T, SamplerState S, float4 D, float2 At, float2 xy, float z)
+    {
+        if (z < 0.0 || z > D.z - 1.0) return float4(0, 0, 0, 0);
+        float gr = max(D.w, 1.0);
+        float tx = fmod(z, gr), ty = floor(z / gr);
+        float2 q = float2(tx * D.x, ty * D.y) + clamp(xy, 0.5, D.xy - 0.5);
+        return T.SampleLevel(S, q / max(At, float2(1, 1)), 0);
+    }
 };
 FDIPaint F;
 float3 p = P;
@@ -414,13 +423,38 @@ rough = lerp(rough, 0.8, thin);
 // Primer: flat, no metal.
 rough = lerp(rough, max(rough, 0.7), Primed);
 metal = lerp(metal, 0.0, Primed);
-// Where the part has been worked, per pixel (the teardown thread's work mask sets these three just
-// above; until it does, the part's own Bare and Primed stand for all of it).
-#ifndef DI_WORK_MASK
-float bareHere = Bare;
-float primedHere = Primed;
-float paintedHere = 0.0;
-#endif
+// The work done where it was done (Sim/Workshop/WorkMap, set by DIWorkshopLook): how bare (blasted),
+// primed and freshly painted this pixel is, 0 .. 1, read from the part's work map in its own frame.
+// The rust drawing (Tools/vehicle_look/rust.hlsl) reads bareHere, primedHere and paintedHere.
+#define DI_WORK_MASK 1
+float bareHere = 0.0, primedHere = 0.0, paintedHere = 0.0;
+if (WorkOn > 0.5)
+{
+    float3 wv = (p - WorkOrigin.xyz) / max(WorkVoxel, 0.01);
+    float wz = wv.z - 0.5;
+    float wz0 = floor(wz);
+    float4 w = lerp(F.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0),
+                    F.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0 + 1.0), wz - wz0);
+    // (Divided by how much surface the cubes hold, so the edge of the part doesn't fade; a ragged edge
+    // where the work stops.)
+    float3 lay = w.rgb / max(w.a, 0.05) + (fine - 0.5) * 0.25;
+    bareHere = smoothstep(0.35, 0.75, lay.r) * step(0.02, w.a);
+    primedHere = smoothstep(0.35, 0.75, lay.g) * step(0.02, w.a);
+    paintedHere = smoothstep(0.35, 0.75, lay.b) * step(0.02, w.a);
+    col = lerp(col, BareColor.rgb * (0.92 + 0.16 * fine), bareHere);
+    rough = lerp(rough, 0.45, bareHere);
+    metal = lerp(metal, 1.0, bareHere);
+    col = lerp(col, PrimerColor.rgb, primedHere);
+    rough = lerp(rough, 0.78, primedHere);
+    metal = lerp(metal, 0.0, primedHere);
+    col = lerp(col, PaintColor.rgb, paintedHere);
+    rough = lerp(rough, PaintRough, paintedHere);
+    metal = lerp(metal, PaintMetal, paintedHere);
+}
+float worked = max(bareHere, max(primedHere, paintedHere));
+// The part's finish as a whole counts too (a part blasted or primed all over before its map).
+bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
+primedHere = max(primedHere, Primed * (1.0 - paintedHere));
 // Rust, scale, holes and chips (Docs/Condition.md): Dead Iron's rust field (FDIRust, Tools/vehicle_look/
 // rust.hlsl, the same as the rules' Sim/Condition/RustField), in her design frame: lowest at panel
 // edges and seams, the lower lips of upright panels, floors that hold water and low on her, so surface
@@ -462,7 +496,7 @@ metal = lerp(metal, 1.0, chip * (1.0 - chipRust));
 // Rusted through: no metal left (only sheet metal; Holey is 0 on her frame, engine and wheels, which pit).
 float solid = R.Solid(rf, HoleCut, Holey);
 // Grime: darker, duller, more of it in the noise's high places.
-float g = saturate(Grime * (0.5 + grimeN)) * 0.55;
+float g = saturate(Grime * (0.5 + grimeN)) * 0.55 * (1.0 - worked);
 col = lerp(col, col * 0.45 + float3(0.035, 0.03, 0.025), g);
 rough = lerp(rough, 0.95, g * 0.7);
 // Blasted steel's tooth: a fine speckle.
@@ -524,6 +558,21 @@ def paint_material():
     def num(name, x, y, v):
         return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
 
+    def vec(name, x, y, rgba):
+        return expr(m, unreal.MaterialExpressionVectorParameter, x, y, parameter_name=name,
+                    default_value=unreal.LinearColor(*rgba))
+
+    none = mask_default_texture()
+
+    def tex(name, x, y):
+        t = expr(m, unreal.MaterialExpressionTextureObjectParameter, x, y, parameter_name=name)
+        if none:
+            try_set(t, "texture", none)
+        st = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+        if st is not None:
+            try_set(t, "sampler_type", st)
+        return t
+
     # (The normal's detail is worked out in the part's frame and sent to the world.)
     try_set(m, "tangent_space_normal", False)
     pos = expr(m, unreal.MaterialExpressionLocalPosition, -1400, 0)
@@ -545,6 +594,13 @@ def paint_material():
         ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", mask(m, -1200, 540, wet.washed(num("Grime", -1400, 540, 0.0)), True, False, False, False), ""),
         ("Bare", num("Bare", -1400, 640, 0.0), ""), ("Patchy", num("Patchy", -1400, 740, 0.0), ""),
         ("Primed", num("Primed", -1400, 840, 0.0), ""),
+        # The work map (DIWorkshopLook): where it was blasted, primed and painted, and the new paint's look.
+        ("WorkMask", tex("WorkMask", -1700, 940), ""), ("WorkOrigin", vec("WorkOrigin", -1700, 1090, (0, 0, 0, 0)), ""),
+        ("WorkDims", vec("WorkDims", -1700, 1190, (1, 1, 1, 1)), "RGBA"), ("WorkAtlas", vec("WorkAtlas", -1700, 1290, (1, 1, 0, 0)), ""),
+        ("WorkVoxel", num("WorkVoxel", -1700, 1390, 3.0), ""), ("WorkOn", num("WorkOn", -1700, 1490, 0.0), ""),
+        ("PaintColor", vec("PaintColor", -1700, 1590, (0.6, 0.1, 0.1, 1)), ""), ("PaintRough", num("PaintRough", -1700, 1690, 0.2), ""),
+        ("PaintMetal", num("PaintMetal", -1700, 1790, 0.0), ""), ("BareColor", vec("BareColor", -1700, 1890, (0.55, 0.55, 0.56, 1)), ""),
+        ("PrimerColor", vec("PrimerColor", -1700, 1990, (0.45, 0.46, 0.45, 1)), ""),
     ] + condition_inputs(m, num)
     outs = []
     for mode in range(4):

@@ -91,4 +91,11 @@ if (-not $NoLaunch) {
     $Start | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Fail "the truck can't be started and driven in the package ($(($Start | Select-Object -Last 1)))" }
 }
+if (-not $NoLaunch) {
+    # The game makes sound: every recorded sound the code plays is in the package, the world's wind, rain
+    # and birds run, and something actually reaches the speakers (Tools/sound_test.ps1, Docs/Sound.md).
+    $Sound = & (Join-Path $Repo "Tools\sound_test.ps1") -Exe $Exe
+    $Sound | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Fail "no sound in the package ($(($Sound | Select-Object -Last 1)))" }
+}
 Write-Output "DI RELEASE PASS: $Exe $GB GB"

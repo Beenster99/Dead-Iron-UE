@@ -91,6 +91,8 @@ void UDITeardownComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 	DOREPLIFETIME(UDITeardownComponent, bCabUp);
 	DOREPLIFETIME(UDITeardownComponent, Jacks);
 	DOREPLIFETIME(UDITeardownComponent, Finishes);
+	DOREPLIFETIME(UDITeardownComponent, Work);
+	DOREPLIFETIME(UDITeardownComponent, WorkPaint);
 	DOREPLIFETIME(UDITeardownComponent, FreeWheels);
 }
 
@@ -379,6 +381,9 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	if (const DeadIronWorkshop::PartFinish* Had = HostFinish.Find(Part)) F = *Had;
 	HostFinish.Remove(Part);
 	L->HostInit(Kind(), Part, C->GetStaticMesh(), float(P->Mass), FDIPartFinish::FromSim(NAME_None, F));
+	// Its work map goes with it.
+	L->HostTakeWork(Part, Work, WorkPaint);
+	Maps.Remove(Part);
 	if (!bCrane) L->HostDrop();
 	OutLoose = L;
 	HostPublish(true);
@@ -396,6 +401,18 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose)
 	Rules.Fit(Std(Loose->Kind()), Std(Part));
 	const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part));
 	if (P && P->Paintable()) HostFinish.Add(Part, Loose->Finish().ToSim());
+	// Its work map back on her (another kind's points wouldn't match hers).
+	Maps.Remove(Part);
+	if (Loose->Kind() == Kind() && P && P->Paintable())
+	{
+		Loose->HostGiveWork(Work, WorkPaint);
+		Maps.FromRep(Kind(), Work, WorkPaint);   // (the host lays her arrays into its maps like anyone)
+	}
+	else
+	{
+		Work.RemoveAll([&](const FDIWorkChunk& W) { return W.Part == Part; });
+		WorkPaint.RemoveAll([&](const FDIWorkPaint& W) { return W.Part == Part; });
+	}
 	Loose->Destroy();
 	HostPublish(true);
 	HostToSim();
@@ -485,6 +502,47 @@ bool UDITeardownComponent::HostApplyJob(FName Part, const DeadIronWorkshop::Job&
 	return true;
 }
 
+bool UDITeardownComponent::HostWork(FName Part, const DeadIronWorkshop::Job& J, const TArray<uint16>& Idx, const TArray<uint8>& Amt, FString& OutText)
+{
+	const DeadIronWorkshop::PartFinish* F = HostFinish.Find(Part);
+	if (!F)
+	{
+		OutText = TEXT("Nothing on it takes paint");
+		return false;
+	}
+	const std::string Bad = DeadIronWorkshop::Check(*F, J);
+	// (A part already clean steel can still be gone over: it changes nothing.)
+	if (!Bad.empty() && J.Act != DeadIronWorkshop::EAct::Blast)
+	{
+		OutText = UTF8_TO_TCHAR(Bad.c_str());
+		return false;
+	}
+	Maps.HostLay(Kind(), Part, J, Idx, Amt, Work, WorkPaint);
+	return true;
+}
+
+void UDITeardownComponent::OnRep_Work()
+{
+	// (Her kind can come after her work: laid in once it's known.)
+	bWorkWaiting = Kind().IsNone();
+	if (!bWorkWaiting) Maps.FromRep(Kind(), Work, WorkPaint);
+}
+
+void UDITeardownComponent::ShowWork(float Dt)
+{
+	TArray<FName> Parts;
+	ADITruck* T = Truck();
+	if (!T || !Maps.TakeChanged(Dt, Parts)) return;
+	for (const FName& P : Parts)
+	{
+		UStaticMeshComponent* C = T->PartMesh(P);
+		const FDIPartFinish* F = FinishOf(P);
+		if (!C || !F) continue;
+		DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P));
+		LookShown.Add(P, *F);
+	}
+}
+
 void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
@@ -525,7 +583,11 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 				{
 					const FDIPartFinish Was = FDIPartFinish::FromSim(KV.Key, KV.Value);
 					DeadIronWorkshop::Weather(KV.Value, WeatherWait);
-					if (!Was.SameLook(FDIPartFinish::FromSim(KV.Key, KV.Value))) bChanged = true;
+					if (!Was.SameLook(FDIPartFinish::FromSim(KV.Key, KV.Value)))
+					{
+						bChanged = true;
+						Maps.HostClearDone(KV.Key);   // (rusting again: a blast over it finishes it again)
+					}
 				}
 				WeatherWait = 0;
 				if (bChanged) HostPublish(true);
@@ -533,6 +595,8 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		}
 	}
 	else if (!bShownOnce) ShowAll();
+	if (bWorkWaiting) OnRep_Work();
+	ShowWork(DeltaTime);
 	ShowHinges(DeltaTime);
 	ShowJacks();
 }
@@ -575,7 +639,7 @@ void UDITeardownComponent::ShowAll()
 		if (!C) continue;
 		const FDIPartFinish* Was = LookShown.Find(F.Part);
 		if (Was && Was->SameLook(F)) continue;
-		DIWorkshopLook::Apply(C, Kind(), F.Part, F);
+		DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part));
 		LookShown.Add(F.Part, F);
 	}
 	// (Her model is built when her kind arrives: until then there is nothing to show on.)

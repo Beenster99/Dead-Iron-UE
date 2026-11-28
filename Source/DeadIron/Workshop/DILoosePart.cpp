@@ -29,6 +29,8 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, PartMass);
 	DOREPLIFETIME(ADILoosePart, MeshAsset);
 	DOREPLIFETIME(ADILoosePart, PartFinish);
+	DOREPLIFETIME(ADILoosePart, Work);
+	DOREPLIFETIME(ADILoosePart, WorkPaint);
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
 }
@@ -60,7 +62,45 @@ void ADILoosePart::OnRep_Mesh()
 
 void ADILoosePart::OnRep_Finish()
 {
-	DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish);
+	DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish, Maps.Draw(PartId));
+}
+
+void ADILoosePart::OnRep_Work()
+{
+	Maps.FromRep(PartKind, Work, WorkPaint);
+	ShowWork();
+}
+
+void ADILoosePart::ShowWork()
+{
+	TArray<FName> Parts;
+	// (Drawn straight away: a loose part's map changes only while someone works on it.)
+	if (Maps.TakeChanged(1.f, Parts)) OnRep_Finish();
+}
+
+bool ADILoosePart::HostWork(const DeadIronWorkshop::Job& J, const TArray<uint16>& Idx, const TArray<uint8>& Amt, FString& OutText)
+{
+	const std::string Bad = DeadIronWorkshop::Check(PartFinish.ToSim(), J);
+	if (!Bad.empty() && J.Act != DeadIronWorkshop::EAct::Blast)
+	{
+		OutText = UTF8_TO_TCHAR(Bad.c_str());
+		return false;
+	}
+	if (Maps.HostLay(PartKind, PartId, J, Idx, Amt, Work, WorkPaint)) ShowWork();
+	return true;
+}
+
+void ADILoosePart::HostTakeWork(FName FromPart, TArray<FDIWorkChunk>& FromC, TArray<FDIWorkPaint>& FromP)
+{
+	FDIWorkMaps::Move(FromPart, FromC, FromP, Work, WorkPaint, PartId);
+	Maps.FromRep(PartKind, Work, WorkPaint);
+	ShowWork();
+}
+
+void ADILoosePart::HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>& ToP)
+{
+	FDIWorkMaps::Move(PartId, Work, WorkPaint, ToC, ToP, PartId);
+	Maps.FromRep(PartKind, Work, WorkPaint);
 }
 
 FString ADILoosePart::Label() const { return DIPartShapes::Label(PartKind, PartId); }
@@ -105,6 +145,20 @@ void ADILoosePart::HostDrop()
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
+	SetLying(true);
+}
+
+void ADILoosePart::HostPutDown(const FTransform& Where)
+{
+	if (!HasAuthority()) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	OnHook = nullptr;
+	// Its mesh's box: the bottom's middle onto the spot (a centimetre up, to settle).
+	const FBox Box = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox() : FBox(FVector::ZeroVector, FVector::ZeroVector);
+	const FVector Foot(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
+	const FQuat Q = Where.GetRotation();
+	SetActorLocationAndRotation(Where.GetLocation() - Q.RotateVector(Foot) + FVector(0.0, 0.0, 1.0), Q, false, nullptr, ETeleportType::TeleportPhysics);
 	SetLying(true);
 }
 
