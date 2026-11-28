@@ -1,0 +1,17 @@
+{
+  "_note": "What the shed's noticeboard charges for a vehicle (Docs/Contracts.md \"The purse\"), in pounds, by kind (Data/Vehicles/index.json). The first truck ordered in a game is free, whatever she is. A kind not listed costs `other`. `crane`: the engine crane.",
+  "firstFree": true,
+  "other": 400,
+  "kinds": {
+    "ranger": 250,
+    "scout": 200,
+    "wayfarer": 300,
+    "boxtrailer": 120,
+    "surveyor": 600,
+    "carrier": 700,
+    "drover": 900,
+    "colossus": 1200,
+    "thane": 1500,
+    "crane": 80
+  }
+}

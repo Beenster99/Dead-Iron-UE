@@ -5,6 +5,7 @@
 // (UDIShedSubsystem::HostOrderAny) and says back what happened.
 // The same hands work the shed's light switch (Shed/DIShedLights): at the switch, looking at it, Interact
 // asks the host to flip the lamps on or off.
+// The board's other pages (Shed/DIBoardPages.h) send their own picks to the host; taking a contract goes through here.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -31,8 +32,15 @@ public:
 	AActor* At() const { return Board.Get(); }
 	// The owner's machine: order a kind on the board (the panel's buttons).
 	void Order(FName Kind);
-	// The owner's machine: open the board's panel (as Interact does at the board).
-	void OpenBoard();
+	// The owner's machine: open the board's panel (as Interact does at the board), at a page of it
+	// (Shed/DIBoardPages.h; none: its vehicles).
+	void OpenBoard(FName Page = NAME_None);
+	// The owner's machine: take a contract on the board's Contracts page (Contracts/SDIContractsPage).
+	void TakeContract(int32 Id);
+	// The host: whether this player stands near a noticeboard (every page's server call checks it).
+	bool HostNearBoard() const;
+	// What the host said back last (the tests read it).
+	const FString& LastSaid() const { return Said; }
 	// The owner's machine: the light switch you stand at, looking at it (null: none); flip it (as Interact does).
 	AActor* AtSwitch() const { return Switch.Get(); }
 	void FlipLights();
@@ -47,6 +55,9 @@ private:
 	void ServerOrder(FName Kind);
 	UFUNCTION(Server, Reliable)
 	void ServerSwitch();
+	UFUNCTION(Server, Reliable)
+	void ServerTakeContract(int32 Id);
+	FString Said;
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 };

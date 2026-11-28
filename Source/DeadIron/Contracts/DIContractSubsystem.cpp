@@ -1,0 +1,548 @@
+#include "Contracts/DIContractSubsystem.h"
+
+#include "Contracts/DIContractTest.h"
+#include "Contracts/SDIContractsPage.h"
+#include "DeadIron.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DIPlayerController.h"
+#include "Game/DISaveGames.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Map/DIEstate.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Net/DISession.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Shed/DIBoardPages.h"
+#include "Shed/DINoticeboardHands.h"
+#include "Sim/Recovery/Recovery.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Sim/Vehicle/Truck.h"
+#include "UI/DIPrompts.h"
+#include "Vehicle/DITruck.h"
+
+namespace DIContractDetail
+{
+// How often the host checks the contracts, and how often it writes the clock to everyone (s).
+constexpr float ConStepEvery = 0.5f;
+constexpr float ConWriteEvery = 2.f;
+// How near the truck bay counts as home (m), and how near a player finds a truck when a goal gives none.
+constexpr double ConHomeRadius = 30.0;
+constexpr double ConFoundRadius = 35.0;
+// The banner stays this long (s).
+constexpr double ConBannerFor = 6.0;
+
+FString ConStr(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
+std::string ConStd(const FString& S) { return TCHAR_TO_UTF8(*S); }
+
+bool ConReadJson(const TCHAR* Rel, DeadIronSim::Json& Out)
+{
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel);
+	std::string Err;
+	if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), Out, &Err)) return true;
+	UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: %s did not read: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	return false;
+}
+
+// The recovery job's key in Data/Recovery/estate_jobs.json for a job.
+const char* ConJobKey(DeadIronSim::EJob J)
+{
+	switch (J)
+	{
+	case DeadIronSim::EJob::Bogged: return "bogged";
+	case DeadIronSim::EJob::OverTheEdge: return "edge";
+	default: return "hill";
+	}
+}
+} // namespace DIContractDetail
+using namespace DIContractDetail;
+
+// The world's answers to the book's goals.
+struct FDIContractFacts : DeadIronContracts::IFacts
+{
+	UDIContractSubsystem* Sub = nullptr;
+	virtual bool Holds(const DeadIronContracts::Contract& C, const DeadIronContracts::Goal& G) const override { return Sub && Sub->Holds(C, G); }
+};
+
+UDIContractSubsystem* UDIContractSubsystem::Get(const UObject* WorldContext)
+{
+	UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UDIContractSubsystem>() : nullptr;
+}
+
+bool UDIContractSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+TStatId UDIContractSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIContractSubsystem, STATGROUP_Tickables); }
+
+FString UDIContractSubsystem::TestRole()
+{
+	FString R;
+	FParse::Value(FCommandLine::Get(), TEXT("DIContractTest="), R);
+	return R.ToLower();
+}
+
+void UDIContractSubsystem::ReadData()
+{
+	if (bDataRead) return;
+	bDataRead = true;
+	DeadIronSim::Json J;
+	if (ConReadJson(TEXT("Data/Contracts/types.json"), J)) TypeList = DeadIronContracts::ReadTypes(J);
+	if (ConReadJson(TEXT("Data/Contracts/prices.json"), J)) PriceList = DeadIronContracts::Prices::Read(J);
+}
+
+const std::vector<DeadIronContracts::TypeDef>& UDIContractSubsystem::Types()
+{
+	ReadData();
+	return TypeList;
+}
+
+void UDIContractSubsystem::RegisterSave()
+{
+	static bool bDone = false;
+	if (bDone) return;
+	bDone = true;
+	UDISaveGames::RegisterSection(
+		TEXT("contracts"),
+		[](UWorld* W, TArray<uint8>& Out) {
+			UDIContractSubsystem* S = UDIContractSubsystem::Get(W);
+			if (!S || !S->Book) return;
+			const std::string Text = S->Book->Save();
+			Out.Append(reinterpret_cast<const uint8*>(Text.data()), int32(Text.size()));
+		},
+		[](UWorld* W, const TArray<uint8>& In) {
+			UDIContractSubsystem* S = UDIContractSubsystem::Get(W);
+			if (!S) return;
+			// (Kept until the book is made, if the save comes first.)
+			S->PendingLoad = In;
+			S->bHasPendingLoad = true;
+		});
+}
+
+void UDIContractSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	RegisterSave();
+	// The noticeboard's Contracts page, on every machine (Shed/DIBoardPages.h).
+	DIBoardPages::Register({TEXT("contracts"), FText::FromString(TEXT("Contracts")), 20,
+		[](UDINoticeboardHands* Hands) -> TSharedRef<SWidget> { return SNew(SDIContractsPage).Hands(Hands); }});
+	if (InWorld.GetNetMode() != NM_DedicatedServer) HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIContractSubsystem::DrawHud);
+	if (InWorld.GetNetMode() == NM_Client) return;
+	ReadData();
+	DeadIronSim::Json J;
+	DeadIronContracts::Tuning T;
+	if (ConReadJson(TEXT("Data/Contracts/tuning.json"), J)) T = DeadIronContracts::Tuning::Read(J);
+	Book = MakeUnique<DeadIronContracts::Book>(T);
+	// Hands-off checks order what they like for nothing, except the contracts' own check.
+	bCharging = !UDISession::IsTestRun() || !TestRole().IsEmpty();
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	State = InWorld.SpawnActor<ADIContractState>(ADIContractState::StaticClass(), FTransform::Identity, P);
+	if (TestRole() == TEXT("host")) InWorld.SpawnActor<ADIContractTest>(ADIContractTest::StaticClass(), FTransform::Identity, P);
+	Write();
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] contracts: %d kinds of contract; the purse starts at %d; the board %s."), int32(TypeList.size()), Book->Purse(),
+		bCharging ? TEXT("charges for vehicles after the first truck") : TEXT("charges nothing (a test run)"));
+}
+
+void UDIContractSubsystem::Deinitialize()
+{
+	AHUD::OnHUDPostRender.Remove(HudHandle);
+	Super::Deinitialize();
+}
+
+ADIContractState* UDIContractSubsystem::FindState() const
+{
+	if (State) return State;
+	return ADIContractState::Find(this);
+}
+
+double UDIContractSubsystem::Now() const
+{
+	const UWorld* W = GetWorld();
+	if (W && W->GetNetMode() != NM_Client)
+	{
+		// The book's own clock: seconds of play, whatever the day length (a job is as long to do at any
+		// time scale), carried in the save.
+		return Book ? Book->Clock() : 0.0;
+	}
+	const ADIContractState* S = FindState();
+	return S ? S->Now : 0.0;
+}
+
+void UDIContractSubsystem::Tick(float DeltaTime)
+{
+	UWorld* W = GetWorld();
+	if (!W) return;
+	// (The check's guest gives up if the host's check never reaches it.)
+	if (W->GetNetMode() == NM_Client && TestRole() == TEXT("guest"))
+	{
+		FixedWaited += DeltaTime;
+		if (FixedWaited > 300.f && !TActorIterator<ADIContractTest>(W))
+		{
+			FixedWaited = -1e9f;
+			UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED contract:guest-joined: no contract check from the host after 5 minutes"));
+			FPlatformMisc::RequestExit(false);
+		}
+	}
+	if (W->GetNetMode() == NM_Client || !Book) return;
+	if (bHasPendingLoad)
+	{
+		bHasPendingLoad = false;
+		std::string Why;
+		const std::string Text(reinterpret_cast<const char*>(PendingLoad.GetData()), size_t(PendingLoad.Num()));
+		if (!Text.empty() && !Book->Load(Text, &Why)) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: the saved contracts did not load: %s"), UTF8_TO_TCHAR(Why.c_str()));
+		else if (!Text.empty()) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: loaded %d contracts, the purse at %d."), int32(Book->All().size()), Book->Purse());
+		PendingLoad.Reset();
+	}
+	Book->Advance(DeltaTime);
+	PostFixed(DeltaTime);
+	SinceStep += DeltaTime;
+	SinceWrite += DeltaTime;
+	if (SinceStep < ConStepEvery) return;
+	SinceStep = 0.f;
+	const size_t LinesBefore = Book->Ledger().size();
+	FDIContractFacts Facts;
+	Facts.Sub = this;
+	Book->Step(Now(), Facts);
+	// What was paid just now goes to everyone as a banner.
+	for (size_t I = LinesBefore; I < Book->Ledger().size(); ++I)
+	{
+		const DeadIronContracts::LedgerLine& L = Book->Ledger()[I];
+		if (State) State->MulticastPaid(ConStr(L.Label), L.Amount, Book->Purse());
+	}
+	Book->Forget();
+	if (Book->Version() != WrittenVersion || SinceWrite >= ConWriteEvery) Write();
+}
+
+void UDIContractSubsystem::Write()
+{
+	if (!State || !Book) return;
+	SinceWrite = 0.f;
+	const bool bChanged = Book->Version() != WrittenVersion;
+	WrittenVersion = Book->Version();
+	State->Now = Now();
+	State->Purse = Book->Purse();
+	State->Reputation = Book->Reputation();
+	State->TierOpen = Book->TierOpen();
+	State->NextTierAt = Book->NextTierAt();
+	State->bFreeTruckUsed = Book->WasAwarded(DeadIronContracts::FreeTruckId());
+	State->bCharging = bCharging;
+	if (!bChanged) return;
+	TArray<FDIContractView> Out;
+	for (const DeadIronContracts::Contract& C : Book->All())
+	{
+		if (C.At == DeadIronContracts::Stage::Withdrawn) continue;
+		const DeadIronContracts::Offer& O = C.What;
+		FDIContractView V;
+		V.Id = C.Id;
+		V.Type = ConStr(O.Type);
+		V.Source = uint8(O.From);
+		V.Stage = uint8(C.At);
+		V.Tier = uint8(O.Tier);
+		V.Title = ConStr(O.Title);
+		V.Brief = ConStr(O.Brief);
+		V.Caller = ConStr(O.Caller);
+		V.Place = ConStr(O.PlaceName);
+		V.bHasWedge = O.bHasWedge;
+		// (A CB call's true place stays with the host: finding her is the job.)
+		if (!O.bHasWedge)
+		{
+			V.X = float(O.X);
+			V.Z = float(O.Z);
+		}
+		V.WedgeFromX = float(O.Where.FromX);
+		V.WedgeFromZ = float(O.Where.FromZ);
+		V.BearingMin = float(O.Where.BearingMin);
+		V.BearingMax = float(O.Where.BearingMax);
+		V.DistMin = float(O.Where.DistMin);
+		V.DistMax = float(O.Where.DistMax);
+		V.Pay = O.Pay;
+		V.Paid = C.Paid;
+		V.Posted = C.Posted;
+		V.Taken = C.Taken;
+		V.BoardSeconds = O.BoardSeconds;
+		V.WorkSeconds = O.WorkSeconds;
+		V.TakenBy = ConStr(C.TakenBy);
+		V.Seed = ConStr(O.Seed);
+		Out.Add(MoveTemp(V));
+	}
+	State->Contracts = MoveTemp(Out);
+	++State->Seen;
+	State->ForceNetUpdate();
+	OnChanged.Broadcast();
+}
+
+// The map's own cards go on the board once its recovery jobs' trucks stand (they are what the cards are about).
+void UDIContractSubsystem::PostFixed(float Dt)
+{
+	if (bFixedPosted || !Book) return;
+	// (The contracts' own check posts its own card and wants no others.)
+	if (!TestRole().IsEmpty() || !ADIEstate::Find(this))
+	{
+		bFixedPosted = true;
+		return;
+	}
+	FixedWaited += Dt;
+	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if ((!R || R->Jobs().Num() == 0) && FixedWaited < 120.f) return;
+	bFixedPosted = true;
+	DeadIronSim::Json J;
+	if (!ConReadJson(TEXT("Data/Contracts/estate_board.json"), J)) return;
+	std::vector<std::string> Skipped;
+	int32 N = 0;
+	for (const DeadIronContracts::FixedCard& C : DeadIronContracts::ReadFixed(J, Types(), &Skipped))
+	{
+		// (Once a game: a loaded game that has had the card doesn't get it again.)
+		if (!Book->Award("posted:" + C.What.Seed, "", 0, Now())) continue;
+		bool bStands = false;
+		if (R)
+			for (const UDIRecoverySubsystem::FJob& Job : R->Jobs())
+				if (C.Job == ConJobKey(Job.Job)) bStands = true;
+		if (!bStands)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: no recovery job '%s' stands here: its card is left off the board."), UTF8_TO_TCHAR(C.Job.c_str()));
+			continue;
+		}
+		// (The map's own cards are up whatever the team's reputation: they are the first work there is.)
+		if (HostPost(C.What, true)) ++N;
+	}
+	for (const std::string& S : Skipped) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: estate_board.json names a type that isn't in types.json: %s"), UTF8_TO_TCHAR(S.c_str()));
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: %d card(s) put on the estate's noticeboard."), N);
+}
+
+bool UDIContractSubsystem::Holds(const DeadIronContracts::Contract& C, const DeadIronContracts::Goal& G)
+{
+	const FName Kind(UTF8_TO_TCHAR(G.Kind.c_str()));
+	static const FName NCustom(TEXT("custom")), NFixed(TEXT("fixed")), NDelivered(TEXT("delivered"));
+	if (Kind == NCustom || Kind == NFixed || Kind == NDelivered)
+	{
+		const FName Key = Kind == NCustom ? FName(UTF8_TO_TCHAR(G.Arg.c_str())) : Kind;
+		if (const auto* Fn = Custom.Find(Key)) return (*Fn)(C, G);
+		// The map's own cards: the recovery job is done (Recovery's own check).
+		if (Kind == NCustom && G.Arg == DeadIronContracts::RecoveryJobKey())
+		{
+			if (const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+				for (const UDIRecoverySubsystem::FJob& Job : R->Jobs())
+					if (G.Who == ConJobKey(Job.Job)) return Job.bDone;
+		}
+		return false;
+	}
+	const ADITruck* T = HostTruckOf(ConStr(G.Who));
+	const DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
+	if (!T || !S) return false;
+	// Sim metres: x east, z south (Unreal's X and Y, in cm).
+	const FVector At = T->GetActorLocation();
+	const double X = At.X / 100.0, Z = At.Y / 100.0;
+	const bool bUpright = DeadIronSim::Upright(*S) > 0.9;
+	const bool bStopped = S->Vel.Length() < 0.3;
+	if (G.Kind == "running") return T->ShownRunning();
+	if (G.Kind == "upright") return bUpright;
+	if (G.Kind == "stopped") return bStopped;
+	if (G.Kind == "at") return bUpright && bStopped && FMath::Square(X - G.X) + FMath::Square(Z - G.Z) <= FMath::Square(G.R);
+	if (G.Kind == "home")
+	{
+		static const FName Bay(TEXT("DITruckBay"));
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+			if (It->ActorHasTag(Bay))
+			{
+				const double R = G.R > 0.0 ? G.R : ConHomeRadius;
+				return bUpright && bStopped && !T->ShownRunning() && FVector::Dist2D(It->GetActorLocation(), At) <= R * 100.0;
+			}
+		return false;
+	}
+	if (G.Kind == "found")
+	{
+		const FString Key = FString::Printf(TEXT("%d:%s"), C.Id, UTF8_TO_TCHAR(G.Who.c_str()));
+		if (FoundOnce.Contains(Key)) return true;
+		const double R = (G.R > 0.0 ? G.R : ConFoundRadius) * 100.0;
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+			if (const APawn* P = It->IsValid() ? It->Get()->GetPawn() : nullptr)
+				if (FVector::Dist(P->GetActorLocation(), At) <= R)
+				{
+					FoundOnce.Add(Key);
+					return true;
+				}
+		return false;
+	}
+	return false;
+}
+
+int32 UDIContractSubsystem::HostPost(const DeadIronContracts::Offer& O, bool bEvenIfLocked)
+{
+	if (!Book) return 0;
+	const int32 Id = Book->Post(O, Now(), bEvenIfLocked);
+	if (Id) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: posted %d '%s' (%s, tier %d, pays %d)."), Id, UTF8_TO_TCHAR(O.Title.c_str()),
+		UTF8_TO_TCHAR(DeadIronContracts::Name(O.From)), O.Tier, O.Pay);
+	return Id;
+}
+
+bool UDIContractSubsystem::HostTake(int32 Id, APawn* By, FString* Why)
+{
+	if (!Book) return false;
+	const FString Who = By && By->GetPlayerState() ? By->GetPlayerState()->GetPlayerName() : FString(TEXT("the team"));
+	std::string W;
+	const bool bOk = Book->Take(Id, ConStd(Who), Now(), &W);
+	if (Why) *Why = ConStr(W);
+	if (bOk)
+	{
+		const DeadIronContracts::Contract* C = Book->Find(Id);
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: %s took %d '%s'."), *Who, Id, C ? UTF8_TO_TCHAR(C->What.Title.c_str()) : TEXT(""));
+		Write();
+	}
+	return bOk;
+}
+
+bool UDIContractSubsystem::HostWithdraw(int32 Id) { return Book && Book->Withdraw(Id, Now()); }
+bool UDIContractSubsystem::HostGiveUp(int32 Id) { return Book && Book->GiveUp(Id, Now()); }
+bool UDIContractSubsystem::HostAmend(int32 Id, const DeadIronContracts::Wedge& Where, int32 NewPay) { return Book && Book->Amend(Id, Where, NewPay); }
+
+bool UDIContractSubsystem::HostCharge(const FString& Label, int32 Amount, FString* Why)
+{
+	if (!Book) return false;
+	std::string W;
+	const bool bOk = Book->Charge(ConStd(Label), Amount, Now(), &W);
+	if (Why) *Why = ConStr(W);
+	if (bOk && Amount > 0 && State) State->MulticastPaid(Label, -Amount, Book->Purse());
+	if (bOk) Write();
+	return bOk;
+}
+
+void UDIContractSubsystem::HostRefund(const FString& Label, int32 Amount)
+{
+	if (!Book || Amount <= 0) return;
+	Book->Refund(ConStd(Label), Amount, Now());
+	if (State) State->MulticastPaid(Label, Amount, Book->Purse());
+	Write();
+}
+
+bool UDIContractSubsystem::HostAward(const FString& Id, const FString& Label, int32 Amount)
+{
+	if (!Book || !Book->Award(ConStd(Id), ConStd(Label), Amount, Now())) return false;
+	if (Amount != 0 && State) State->MulticastPaid(Label, Amount, Book->Purse());
+	Write();
+	return true;
+}
+
+void UDIContractSubsystem::HostTagTruck(ADITruck* T, const FString& Tag)
+{
+	if (T && !Tag.IsEmpty()) Tagged.Add(Tag, T);
+}
+
+ADITruck* UDIContractSubsystem::HostTruckOf(const FString& Tag) const
+{
+	const TWeakObjectPtr<ADITruck>* T = Tagged.Find(Tag);
+	return T ? T->Get() : nullptr;
+}
+
+void UDIContractSubsystem::SetCustomFacts(FName Key, TFunction<bool(const DeadIronContracts::Contract&, const DeadIronContracts::Goal&)> Fn)
+{
+	Custom.Add(Key, MoveTemp(Fn));
+}
+
+int32 UDIContractSubsystem::PriceOf(FName Kind, bool bTruck) const
+{
+	const ADIContractState* S = FindState();
+	if (!S || !S->bCharging) return 0;
+	const_cast<UDIContractSubsystem*>(this)->ReadData();
+	return DeadIronContracts::PriceNow(PriceList, ConStd(Kind.ToString()), bTruck, S->bFreeTruckUsed);
+}
+
+void UDIContractSubsystem::HostBought(FName Kind, bool bTruck, const FString& Name)
+{
+	if (!Book) return;
+	const int32 Price = PriceOf(Kind, bTruck);
+	if (bTruck && bCharging) Book->Award(DeadIronContracts::FreeTruckId(), "", 0, Now());
+	if (Price > 0) HostCharge(Name, Price);
+	Write();
+}
+
+int32 UDIContractSubsystem::Purse() const
+{
+	const ADIContractState* S = FindState();
+	return S ? S->Purse : 0;
+}
+int32 UDIContractSubsystem::Reputation() const
+{
+	const ADIContractState* S = FindState();
+	return S ? S->Reputation : 0;
+}
+int32 UDIContractSubsystem::TierOpen() const
+{
+	const ADIContractState* S = FindState();
+	return S ? S->TierOpen : 1;
+}
+const TArray<FDIContractView>& UDIContractSubsystem::Contracts() const
+{
+	static const TArray<FDIContractView> None;
+	const ADIContractState* S = FindState();
+	return S ? S->Contracts : None;
+}
+const FDIContractView* UDIContractSubsystem::Find(int32 Id) const
+{
+	for (const FDIContractView& V : Contracts())
+		if (V.Id == Id) return &V;
+	return nullptr;
+}
+
+// The top left of the screen: the purse and what the team has on, each with its time left. What was just
+// paid goes in the band of prompts above the hot bar (UI/DIPrompts.h), as everything said to the player does.
+void UDIContractSubsystem::DrawHud(AHUD* Hud, UCanvas* Canvas)
+{
+	UWorld* W = GetWorld();
+	if (!Hud || !Canvas || !W || Hud->GetWorld() != W) return;
+	const ADIPlayerController* PC = Cast<ADIPlayerController>(Hud->GetOwningPlayerController());
+	if (!PC || PC->IsTitleUp() || PC->IsMenuUp()) return;
+	const ADIContractState* S = FindState();
+	if (!S) return;
+	if (W->GetTimeSeconds() - S->LastLineAt < ConBannerFor && !S->LastLine.IsEmpty()) FDIPrompts::Said(S->LastLine);
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	if (!Font) return;
+	int32 Taken = 0, Offered = 0;
+	for (const FDIContractView& V : S->Contracts)
+	{
+		if (V.Stage == uint8(DeadIronContracts::Stage::Taken)) ++Taken;
+		if (V.Stage == uint8(DeadIronContracts::Stage::Offered)) ++Offered;
+	}
+	// (Nothing to say before the team has earned, spent or been offered anything.)
+	if (Taken == 0 && Offered == 0 && S->Purse == 0) return;
+	auto Line = [Canvas, Font](const FString& L, float X, float Y, const FColor& C) {
+		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
+		Canvas->DrawText(Font, L, X + 1.f, Y + 1.f);
+		Canvas->SetDrawColor(C);
+		Canvas->DrawText(Font, L, X, Y);
+	};
+	// (Under the frame counter's line.)
+	float Y = 30.f;
+	Line(FString::Printf(TEXT("Contracts   purse %s"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(S->Purse).c_str())), 20.f, Y, FColor(255, 220, 120));
+	Y += 22.f;
+	if (Taken == 0)
+	{
+		if (Offered > 0) Line(FString::Printf(TEXT("%d on offer: see the noticeboard in the shed"), Offered), 20.f, Y, FColor(210, 210, 210));
+		return;
+	}
+	for (const FDIContractView& V : S->Contracts)
+	{
+		if (V.Stage != uint8(DeadIronContracts::Stage::Taken)) continue;
+		const double Left = V.WorkLeft(S->Now);
+		FString Clock;
+		FColor Colour = FColor::White;
+		if (V.WorkSeconds <= 0.0) Clock = TEXT("no hurry");
+		else if (Left >= 0.0) Clock = FString(UTF8_TO_TCHAR(DeadIronContracts::TimeLeft(Left).c_str())) + TEXT(" left");
+		else
+		{
+			Clock = TEXT("LATE: pays less by the minute");
+			Colour = FColor(255, 170, 90);
+		}
+		Line(FString::Printf(TEXT("%s   %s"), *V.Title, *Clock), 20.f, Y, Colour);
+		Y += 20.f;
+	}
+}
