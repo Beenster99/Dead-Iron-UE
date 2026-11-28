@@ -1,0 +1,80 @@
+// Where a pixel of a truck's part reads her mud coat (Docs/Mud.md). One custom-node body, made into a
+// node by Tools/mud/mud_nodes.py; SimTest/Mud compiles it as C++ and checks it against
+// Source/DeadIron/Sim/Mud/MudBody.h's MudCoatLayout (keep the two the same).
+//
+// In:  P      the pixel's place in the part's own frame (cm, LocalPosition)
+//      Nl     its normal in the part's own frame
+//      Cx, Cy her x (across) and z (along) as covectors of the part's frame, giving 0..1 across her
+//             coat box: a = dot(C.xyz, P) - C.w (custom primitive data 25-28 and 29-32, UDIMudSubsystem)
+//      Plane  her up and ground line (the wet marks' WetPlane, 10-13): height above it in cm
+//      Tile   her tile of the atlas, 1..16 (33); 0: no coat
+//      H      her coat box's height (cm, 34)
+// Out: x, y the texel in the atlas (0..1), z 1 where she has a coat, w the face (0..5).
+// (One-component swizzles only, so the test's shim can run it.)
+//== COAT
+float3 cx = float3(Cx.x, Cx.y, Cx.z);
+float3 cy = float3(Cy.x, Cy.y, Cy.z);
+float3 up = float3(Plane.x, Plane.y, Plane.z);
+if (Tile < 0.5 || dot(cx, cx) < 1e-14 || dot(cy, cy) < 1e-14 || dot(up, up) < 0.25) return float4(0, 0, 0, 0);
+float ax = dot(cx, P) - Cx.w;
+float az = dot(cy, P) - Cy.w;
+float ay = (dot(up, P) - Plane.w) / max(H, 1.0);
+float nx = dot(normalize(cx), Nl);
+float ny = dot(normalize(up), Nl);
+float nz = dot(normalize(cy), Nl);
+float face = 0;
+float layer = 0;
+float a = 0;
+float b = 0;
+if (abs(nx) >= abs(ny) && abs(nx) >= abs(nz))
+{
+	face = nx < 0 ? 0 : 1;
+	layer = (nx < 0 ? ax < 0.125 : ax > 0.875) ? 0 : 1;
+	a = az;
+	b = ay;
+}
+else if (abs(nz) >= abs(ny))
+{
+	face = nz < 0 ? 2 : 3;
+	layer = clamp(floor(3 * az), 0, 2);
+	a = ax;
+	b = ay;
+}
+else
+{
+	face = ny > 0 ? 4 : 5;
+	layer = ay > 0.55 ? 1 : 0;
+	a = ax;
+	b = az;
+}
+float x0 = 0;
+float y0 = 0;
+float w = 128;
+float h = 96;
+if (face < 1.5)
+{
+	x0 = face * 256;
+	y0 = layer * 104;
+	w = 256;
+	h = 104;
+}
+else if (face < 3.5)
+{
+	x0 = layer * 170;
+	y0 = 208 + (face - 2) * 104;
+	w = 170;
+	h = 104;
+}
+else
+{
+	x0 = ((face - 4) * 2 + layer) * 128;
+	y0 = 416;
+}
+a = clamp(a, 0.5 / w, 1 - 0.5 / w);
+b = clamp(b, 0.5 / h, 1 - 0.5 / h);
+float u = (x0 + a * w) / 512;
+float v = (y0 + b * h) / 512;
+float t = Tile - 1;
+float row = floor(t / 4);
+float col = t - 4 * row;
+return float4((col + u) / 4, (row + v) / 4, 1, face);

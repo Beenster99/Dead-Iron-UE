@@ -96,7 +96,7 @@ const std::vector<FBinding>& Layout()
 		{"Stop", Seat, B::Y, true, false, true, "Engine stop"},
 		{"HandThrottleUp", Seat, B::Up, true, false, true, "Hand throttle up"},
 		{"HandThrottleDown", Seat, B::Down, true, false, true, "Hand throttle down"},
-		{"SeatWork", Seat, B::A, false, true, false, "Press the switch, or take the lever, you look at"},
+		{"SeatWork", Seat, B::A, false, true, true, "Press the switch, or take the lever, you look at"},
 		{"WinchIn", Seat, B::X, false, true, false, "Winch in (held)"},
 		{"WinchOut", Seat, B::Down, false, true, false, "Winch out (held)"},
 		{"Lights", Seat, B::X, true, false, false, "Headlamps on / off"},

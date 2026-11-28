@@ -1,6 +1,7 @@
 // The workshop in the world (Stages 4 and 5: teardown and paint). The host gives every truck her
 // teardown (UDITeardownComponent) and every player on foot their hands (UDIWorkshopHands), as they
-// arrive; both replicate, so every machine has them. It stands one engine crane by the first truck.
+// arrive; both replicate, so every machine has them. The engine crane is ordered at the shed's noticeboard
+// (Shed/DIShedSubsystem, which calls SpawnCrane).
 // Every machine keeps the list of trucks' teardowns, for the hands to look along.
 //
 // Console (host):

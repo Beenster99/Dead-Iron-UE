@@ -1,5 +1,7 @@
 #include "UI/DIHUD.h"
 
+#include "UI/DIPrompts.h"
+
 #include "Game/DIPlayerController.h"
 #include "Net/DISession.h"
 #include "Engine/Canvas.h"
@@ -14,7 +16,11 @@ void ADIHUD::DrawHUD()
 	Super::DrawHUD();
 	if (!Canvas) return;
 	const ADIPlayerController* PC = Cast<ADIPlayerController>(GetOwningPlayerController());
-	if (PC && PC->IsTitleUp()) return;
+	if (PC && PC->IsTitleUp())
+	{
+		FDIPrompts::Draw(nullptr);   // (forgotten under the title)
+		return;
+	}
 
 	// Frame time, smoothed, and the worst frame of the last two seconds.
 	const double Ms = FApp::GetDeltaTime() * 1000.0;
@@ -35,6 +41,10 @@ void ADIHUD::DrawHUD()
 	// The dot.
 	const float Cx = Canvas->ClipX * 0.5f, Cy = Canvas->ClipY * 0.5f;
 	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), Cx - 2.f, Cy - 2.f, 4.f, 4.f);
+
+	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu.
+	if (PC && PC->IsMenuUp()) FDIPrompts::Draw(nullptr);
+	else FDIPrompts::Draw(Canvas);
 
 	// Where the help is (Help/SDIHelpScreen.h), small in the bottom right corner.
 	if (!(PC && PC->IsMenuUp()))

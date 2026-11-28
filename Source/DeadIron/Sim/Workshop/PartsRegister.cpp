@@ -266,15 +266,35 @@ double Teardown::BoltTime() const
 	return Tune.BoltTime[0] + (Tune.BoltTime[1] - Tune.BoltTime[0]) * DeadIronSim::Clamp(Age, 0.0, 1.0);
 }
 
-ERefusal Teardown::TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool)
+ERefusal Teardown::CanTurn(const std::string& Id, ETool Tool) const
 {
 	const Place* P = Reg ? Reg->Find(Id) : nullptr;
 	if (!P) return ERefusal::NoSuchPart;
 	if (IsGone(Id)) return ERefusal::AlreadyOff;
-	if (ToolFor(*P) == ETool::None || I < 0 || size_t(I) >= P->Bolts.size()) return ERefusal::NoBolt;
+	if (ToolFor(*P) == ETool::None || P->Bolts.empty()) return ERefusal::NoBolt;
 	if (Tool != ToolFor(*P)) return ERefusal::WrongTool;
-	const ERefusal R = Reach(*P);
+	return Reach(*P);
+}
+
+std::vector<BoltMark> Teardown::Workable(ETool Tool) const
+{
+	std::vector<BoltMark> Out;
+	if (!Reg || Tool == ETool::None) return Out;
+	for (const Place& P : Reg->Places)
+	{
+		if (CanTurn(P.Id, Tool) != ERefusal::None) continue;
+		const uint32_t Mask = BoltsOut(P.Id);
+		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I) Out.push_back({P.Id, I, ((Mask >> I) & 1u) != 0});
+	}
+	return Out;
+}
+
+ERefusal Teardown::TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool)
+{
+	const ERefusal R = CanTurn(Id, Tool);
 	if (R != ERefusal::None) return R;
+	const Place* P = Reg->Find(Id);
+	if (I < 0 || size_t(I) >= P->Bolts.size()) return ERefusal::NoBolt;
 	const uint32_t Was = BoltsOut(Id);
 	const uint32_t Now = bOut ? (Was | (1u << I)) : (Was & ~(1u << I));
 	if (Now == Was) return ERefusal::NoBolt;

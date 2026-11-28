@@ -73,6 +73,48 @@ void RegisterTests()
 	std::vector<std::string> WithSnorkel = {"hoops", "load"};
 	SIMTEST_NEAR(R.GoneMass(WithSnorkel), -9.0, 1e-9, "a snorkel put on makes her 9 kg heavier");
 
+	SIMTEST_SECTION("Ranger: the bolts a spanner lights up");
+	{
+		Teardown L;
+		L.Start(R, 0.5);
+		auto Marks = [&](ETool Tool, const char* Id, bool* AnyOut = nullptr)
+		{
+			int N = 0;
+			for (const BoltMark& M : L.Workable(Tool))
+				if (M.Place == Id)
+				{
+					++N;
+					if (AnyOut && M.bOut) *AnyOut = true;
+				}
+			return N;
+		};
+		SIMTEST_CHECK(Marks(ETool::Spanner, "doorL") == 4, "all four of the door's bolts light up for the spanner");
+		SIMTEST_CHECK(Marks(ETool::Screwdriver, "doorL") == 0, "none for the screwdriver");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "engine") == 0, "the engine's mounts don't: the bonnet top is over them");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "radiator") == 0, "nor the radiator's");
+		SIMTEST_CHECK(L.CanTurn("engine", ETool::Spanner) == ERefusal::InTheWay, "the engine can't be got at yet");
+		for (int I = 0; I < 4; ++I) L.TurnBolt("bonnetTop", I, true, ETool::Spanner);
+		bool bOut = false;
+		SIMTEST_CHECK(Marks(ETool::Spanner, "bonnetTop", &bOut) == 4 && bOut, "the bonnet top's bolts, out, still light up: to go back in");
+		L.TakeOff("bonnetTop");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "bonnetTop") == 0, "nothing lit on a part that's off her");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "radiator") == 4, "the radiator's bolts with the bonnet top off");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "engine") == 0, "the engine's still not: her bonnet's shut");
+		L.SetOpen("bonnetL", true);
+		bOut = false;
+		SIMTEST_CHECK(Marks(ETool::Spanner, "engine", &bOut) == 4 && !bOut, "bonnet open: the engine's four mounts light up, all in");
+		int Screws = 0;
+		bool bAllScrews = true;
+		for (const BoltMark& M : L.Workable(ETool::Screwdriver))
+		{
+			++Screws;
+			bAllScrews = bAllScrews && R.Find(M.Place)->Fixing == EFixing::Screws;
+		}
+		SIMTEST_CHECK(bAllScrews, "the screwdriver lights up only screws");
+		SIMTEST_CHECK(L.Workable(ETool::None).empty(), "empty hands light nothing");
+		(void)Screws;
+	}
+
 	SIMTEST_SECTION("Ranger: a door");
 	Teardown T;
 	T.Start(R, 0.5);

@@ -1,4 +1,6 @@
 #include "Fix/DIFixComponent.h"
+#include "UI/DIPrompts.h"
+#include "Game/DIKeys.h"
 
 #include <cmath>
 #include <string>
@@ -11,15 +13,17 @@
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
 #include "Fix/DIFixSubsystem.h"
-#include "Fix/DIStackSmoke.h"
+#include "Exhaust/DIExhaustComponent.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitItem.h"
 #include "Net/UnrealNetwork.h"
+#include "Sim/Exhaust/Exhaust.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Sim/Vehicle/VehicleSpec.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DITeardownComponent.h"
@@ -173,7 +177,7 @@ void UDIFixComponent::BeginPlay()
 	EventsHandle = T->OnEvents.AddUObject(this, &UDIFixComponent::OnEvents);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
-		Smoke = NewObject<UDIStackSmoke>(T, TEXT("StackSmoke"));
+		Smoke = NewObject<UDIExhaustComponent>(T, TEXT("Exhaust"));
 		Smoke->RegisterComponent();
 		Audio = NewObject<UDIEngineAudio>(T, TEXT("EngineAudio"));
 		Audio->SetupAttachment(T->GetRootComponent());
@@ -246,6 +250,43 @@ FVector UDIFixComponent::ExhaustAt() const
 	const FDIKindFix* K = KindFix();
 	if (!T || !K || !T->Sim()) return GetOwner() ? GetOwner()->GetActorLocation() : FVector::ZeroVector;
 	return T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(K->Works.Exhaust - T->Sim()->Kit().Com));
+}
+
+FDIExhaustFeed UDIFixComponent::ExhaustFeed(float Rpm) const
+{
+	// What her exhaust, steam and haze are drawn from (Docs/Exhaust.md): the host's engine model as replicated.
+	FDIExhaustFeed E;
+	const ADITruck* T = Truck();
+	const FDIKindFix* K = KindFix();
+	if (!T || !K) return E;
+	E.Stack = ExhaustAt();
+	E.Out = T->GetActorUpVector();
+	E.Velocity = T->GetVelocity();
+	const UDITeardownComponent* TD = Teardown();
+	E.bRadiator = PointAt(EDIServicePoint::RadCap, E.Radiator) && !(TD && TD->IsGone(TEXT("radiator")));
+	DeadIronExhaust::ExhaustIn& I = E.In;
+	I.White = Seen.SmokeWhite;
+	I.Black = Seen.SmokeBlack;
+	I.Oil = Seen.SmokeOil;
+	I.Rpm = Rpm;
+	I.Rack = Seen.Rack;
+	I.Running = T->ShownRunning();
+	I.Cranking = T->ShownCranking();
+	I.Coolant = Seen.Temp;
+	I.Size = K->Spec.ExhaustSize;
+	if (const DeadIronSim::VehicleSpec* V = K->Spec.Truck)
+	{
+		I.IdleRpm = V->Engine.IdleRpm;
+		I.MaxRpm = V->Engine.MaxRpm;
+		I.Mass = V->Mass;
+		I.Air = V->Cooling.Ambient;
+		I.Thermostat = V->Cooling.Thermostat1;
+		I.BoilAt = V->Cooling.BoilAt;
+	}
+	const DeadIronExhaust::KindLook Kl = UDIExhaustComponent::Spec().Kind(TCHAR_TO_UTF8(*T->Kind.ToString()));
+	I.Year = Kl.Year;
+	I.SootTrim = Kl.Soot;
+	return E;
 }
 
 FString UDIFixComponent::Reachable(EDIServicePoint P) const
@@ -332,6 +373,7 @@ void UDIFixComponent::HostPublish()
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
 	V.SmokeBlack = FMath::RoundToFloat(float(Sm.Black) * 50.f) / 50.f;
+	if (K->Spec.Truck) V.SmokeOil = FMath::RoundToFloat(float(DeadIronExhaust::OilBurn(*K->Spec.Truck, *S)) * 50.f) / 50.f;
 	V.OilMark = FMath::RoundToFloat(float(DeadIronFix::DipstickMark(*S)) * 100.f) / 100.f;
 	V.Water = FMath::RoundToFloat(float(DeadIronFix::CoolantLevel(*S)) * 100.f) / 100.f;
 	V.bCracked = S->Systems.Cracked;
@@ -591,8 +633,54 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	if (!T || !K) return;
 	// (The revs as the truck draws her: the host's own, a client's newest snapshot, 30 a second.)
 	const float Rpm = FMath::Abs(T->ShownRpm());
-	if (Smoke) Smoke->Feed(ExhaustAt(), Seen.SmokeWhite, Seen.SmokeBlack, Rpm, float(K->Spec.ExhaustSize), T->GetVelocity(), DeltaTime);
+	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
+	// Her driver's own machine: what the start hint goes by.
+	const bool bDriven = T->IsLocallyControlled();
+	if (bDriven && !bWasDriven)
+	{
+		bRanSinceBoarded = false;
+		CrankedFor = 0.f;
+		DrivenCm = 0.f;
+		LastAt = T->GetActorLocation();
+	}
+	bWasDriven = bDriven;
+	if (bDriven)
+	{
+		if (T->ShownRunning())
+		{
+			bRanSinceBoarded = true;
+			CrankedFor = 0.f;
+			DrivenCm += float(FVector::Dist2D(T->GetActorLocation(), LastAt));
+		}
+		else if (T->ShownCranking()) CrankedFor += DeltaTime;
+		LastAt = T->GetActorLocation();
+	}
+}
+
+FString UDIFixComponent::StartHint() const
+{
+	const ADITruck* T = Truck();
+	if (!T) return FString();
+	const FDITruckControls& C = T->ShownControls();
+	auto Key = [](EDIKey K) { return FDIKeys::Text(K); };
+	if (!T->ShownRunning())
+	{
+		if (CrankedFor > 6.f)
+			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: Why won't she start?)"),
+				*Key(EDIKey::Leave), *Key(EDIKey::Help));
+		if (!C.bMaster) return FString::Printf(TEXT("To start her: %s turns the master switch on"), *Key(EDIKey::Master));
+		if (C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));
+		if (T->ShownCranking()) return FString::Printf(TEXT("Keep holding %s until she fires"), *Key(EDIKey::Starter));
+		if (bRanSinceBoarded) return FString::Printf(TEXT("She has stopped. Hold %s to start her again"), *Key(EDIKey::Starter));
+		return FString::Printf(TEXT("Hold %s (the starter) until she fires"), *Key(EDIKey::Starter));
+	}
+	// Running: until she has gone a few metres, how to drive off.
+	if (DrivenCm > 2000.f) return FString();
+	if (C.Gear == 0)
+		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *(Key(EDIKey::SteerLeft) + TEXT(" ") + Key(EDIKey::SteerRight)));
+	if (C.bHandbrake) return FString::Printf(TEXT("%s lets the handbrake off"), *Key(EDIKey::Handbrake));
+	return FString::Printf(TEXT("%s: throttle   %s: brake   %s / %s: gears   F1: all the controls"), *Key(EDIKey::Throttle), *Key(EDIKey::Brake), *Key(EDIKey::GearUp), *Key(EDIKey::GearDown));
 }
 
 void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
@@ -617,6 +705,11 @@ void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
 	Lamp(Canvas, FVector2D(Base.X + 4.6f * R, Ly), bMaster && (V.Lamps & 4), FLinearColor(1.f, 0.1f, 0.05f));
 	const FDITruckControls& C = T->ShownControls();
 	Canvas->SetDrawColor(FColor(220, 220, 210));
-	Canvas->DrawText(Small, FString::Printf(TEXT("MASTER %s (I)    STOP %s (O)    START: hold E"), C.bMaster ? TEXT("ON") : TEXT("off"), C.bStop ? TEXT("pulled") : TEXT("in")),
+	Canvas->DrawText(Small, FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
+		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIKeys::Text(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIKeys::Text(EDIKey::Stop), *FDIKeys::Text(EDIKey::Starter),
+		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIKeys::Text(EDIKey::Handbrake)),
 		Base.X - R, Base.Y + R + 22.f);
+	// The next step, big and plain, in the band above the hot bar.
+	const FString Hint = StartHint();
+	if (!Hint.IsEmpty()) FDIPrompts::Add(Hint, FColor(255, 240, 190));
 }

@@ -9,7 +9,13 @@ Data/Audio/TS/synth: that project's own synthesised sounds).
 | blast_on_0.wav | the sandblaster's trigger pulled |
 | blast_off_0.wav | let go |
 | spray_gun_0.wav | the spray gun and primer gun (loops) |
+| jack_stroke_0..3.wav | a stroke of the trolley jack's handle |
+| jack_creak_0..1.wav | her weight groaning onto the jack |
+| jack_lower_0.wav | the jack's release valve letting her down |
 
 The workshop's tool sounds (ratchet, pump, clink, drop, hit) are Dead Iron's own, already in
 Data/Sounds/DeadIron/Tools (CC0: see that folder's CREDITS.md). Tools/ue_build_workshop.py imports
 both into /Game/Workshop/Sounds.
+
+The jack's sounds are made from Dead Iron's CC0 recordings (pump-C, ratchet-A, squeal-A, spray-B) by
+Tools/workshop/make_jack_sounds.py: slowed, filtered and laid together.

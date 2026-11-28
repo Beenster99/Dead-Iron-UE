@@ -7,7 +7,7 @@ keys: J
 keywords: trailer, box trailer, tow, towing, hitch, couple, coupling, ball, tow ball, tow hook, jockey wheel, drawbar, load, unload, carry, cargo, equipment, kit, doors, kilbrannan
 covers: Docs/Trailer.md
 ---
-A small steel box trailer for the cars, to take the kit across the estate: jerry cans, the booster, batteries, planks, the shovel. Back a car up to her and she couples herself.
+A small steel box trailer for the cars, to take the kit across the estate: jerry cans, the booster, batteries, planks, the shovel. Order her at the shed's noticeboard ([[noticeboard]]). Back a car up to her and she couples herself.
 
 ## Coupling her
 

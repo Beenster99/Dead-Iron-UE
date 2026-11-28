@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "UI/DIPrompts.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -173,11 +174,21 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		if (T && PumpRate != 0.f && HostNearTruck(T, NAME_None))
 		{
 			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime);
+			// At the jack: a stroke of its handle going up (her weight groaning onto it now and then), the
+			// release valve's hiss coming down (Tools/workshop/make_jack_sounds.py).
+			FVector At = GetOwner()->GetActorLocation(), Along;
+			if (T->JackPlaceAt(PumpWheel, At, Along)) At.Z -= 30.0;
 			PumpClock += DeltaTime;
-			if (PumpClock > 0.7f)
+			if (PumpRate > 0.f && PumpClock > 0.7f)
 			{
 				PumpClock = 0.f;
-				HostSound(ESound::Pump, GetOwner()->GetActorLocation());
+				HostSound(ESound::JackStroke, At);
+				if (++JackStrokes % 4 == 2 && T->JackLift(PumpWheel) > 0.03f) HostSound(ESound::JackCreak, At);
+			}
+			else if (PumpRate < 0.f && PumpClock > 1.2f)
+			{
+				PumpClock = 0.f;
+				if (T->JackLift(PumpWheel) > 0.f) HostSound(ESound::JackLower, At);
 			}
 		}
 		// What they held is gone (fitted by someone else, or destroyed).
@@ -313,10 +324,16 @@ void UDIWorkshopHands::Local(float Dt)
 		JobEndIn -= Dt;
 		if (JobEndIn < 0.f && Job) Job->End();
 	}
-	if (PC->bShowMouseCursor) return;   // (a menu is up)
+	Aimed = FBoltLight();
+	if (PC->bShowMouseCursor)   // (a menu is up)
+	{
+		Lights.Reset();
+		return;
+	}
 	UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
 	SetTool(ToolFromKit(Kit));
 	LookAlong();
+	FindBoltLights(Dt);
 	// Something nearer that another area's hands are at (a thing of the kit, a service point on her
 	// engine): theirs, not the workshop's.
 	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist) return;
@@ -460,6 +477,10 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		return;
 	}
 	const bool bIsOut = (Mask >> Bolt) & 1;
+	Aimed.Truck = T;
+	Aimed.Part = Aim.Part;
+	Aimed.Bolt = Bolt;
+	Aimed.bOut = bIsOut;
 	Prompt += bIsOut ? TEXT("   Right mouse: turn this one in") : TEXT("   Left mouse: undo this one");
 	const bool bWant = bIsOut ? bInHeld : bOutHeld;
 	if (!bWant || BoltOn.Get() != T || BoltPart != Aim.Part || BoltI != Bolt)
@@ -483,23 +504,25 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 
 void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 {
-	// The wheel end nearest where you point, on a truck near enough.
+	// The jacking point nearest where you point (an axle end, an axle's middle, a sill), on a truck near enough.
 	UDITeardownComponent* Best = nullptr;
 	int32 BestW = -1;
-	double BestOff = 90.0;
+	double BestOff = 70.0;
+	bool bTruckNear = false;
 	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		{
 			UDITeardownComponent* T = WT.Get();
 			const ADITruck* Tr = T ? T->Truck() : nullptr;
 			if (!Tr || !Tr->Sim()) continue;
-			const auto& Mounts = Tr->Sim()->Kit().Mounts;
-			for (int32 i = 0; i < int32(Mounts.size()); i++)
+			if (FVector::Dist(Tr->GetActorLocation(), Aim.Eye) < 800.0) bTruckNear = true;
+			for (int32 i = 0; i < T->JackPlaceCount(); i++)
 			{
-				const FVector At = Tr->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Mounts[size_t(i)].P));
-				double Along = 0;
-				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Along);
-				if (Along > 0 && Along < Reach + 60.0 && Off < BestOff)
+				FVector At, Along;
+				if (!T->JackPlaceAt(i, At, Along)) continue;
+				double Ahead = 0;
+				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff)
 				{
 					BestOff = Off;
 					Best = T;
@@ -511,19 +534,22 @@ void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 	if (Best)
 	{
 		const float Lift = Best->JackLift(BestW);
+		const FString Where = Best->JackPlaceName(BestW);
 		if (Lift < 0.f)
 		{
-			Prompt = FString::Printf(TEXT("Wheel %d: E to set the jack under her axle end"), BestW + 1);
+			Prompt = FString::Printf(TEXT("Under %s   E: set the jack there"), *Where);
 			if (bE) ServerJack(Best, BestW, true);
 		}
 		else
 		{
-			Prompt = FString::Printf(TEXT("Wheel %d: jack up %.0f cm   Left mouse: pump it up   Right mouse: let it down%s"), BestW + 1, Lift * 100.f,
+			Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
 				Lift <= 0.01f ? TEXT("   E: take it away") : TEXT(""));
 			if (bE && Lift <= 0.01f) ServerJack(Best, BestW, false);
 			Rate = bUp ? 1.f : (bDown ? -1.f : 0.f);
 		}
 	}
+	else if (bTruckNear)
+		Prompt = TEXT("The jack: look under her at an axle end (inside a wheel), an axle's middle or a sill, behind a front wheel or ahead of a back one");
 	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != Best || PumpWheel != BestW)))
 	{
 		PumpSent = Rate;
@@ -717,29 +743,107 @@ void UDIWorkshopHands::SendJob()
 	}
 }
 
+void UDIWorkshopHands::FindBoltLights(float Dt)
+{
+	const bool bBolts = InHand == EDIWorkTool::Spanner || InHand == EDIWorkTool::Screwdriver;
+	if (!bBolts || Crane || Held)
+	{
+		Lights.Reset();
+		LightsWait = 0.f;
+		return;
+	}
+	// (Looked for a few times a second: which ones can be turned only changes as people work.)
+	LightsWait -= Dt;
+	if (LightsWait > 0.f) return;
+	LightsWait = 0.12f;
+	Lights.Reset();
+	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
+	const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this);
+	if (!W) return;
+	TArray<const AActor*> Trucks;
+	for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		if (const UDITeardownComponent* T = WT.Get()) Trucks.Add(T->GetOwner());
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBoltLights), false);
+	Q.AddIgnoredActor(GetOwner());
+	Q.AddIgnoredActors(Trucks);
+	for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+	{
+		UDITeardownComponent* T = WT.Get();
+		if (!T || !T->GetOwner() || FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(LightReach + 800.0)) continue;
+		for (const DeadIronWorkshop::BoltMark& M : T->Workable(Have))
+		{
+			const FName Part(UTF8_TO_TCHAR(M.Place.c_str()));
+			const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Part);
+			const UStaticMeshComponent* C = T->MeshOf(Part);
+			if (!Pl || !C || !C->IsVisible()) continue;
+			const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, M.Bolt, C);
+			const FVector To = At - Aim.Eye;
+			const double D = To.Size();
+			if (D > LightReach || D < 1.0 || FVector::DotProduct(To / D, Aim.Dir) < 0.2) continue;
+			// In sight: no other part of hers in front of it (its own surface it sits on is allowed), no wall.
+			double HitD = 0;
+			const FName First = T->PartAt(Aim.Eye, To / D, D, HitD);
+			if (!First.IsNone() && HitD < D - (First == Part ? 8.0 : 4.0)) continue;
+			if (GetWorld()->LineTraceTestByChannel(Aim.Eye, At, ECC_Visibility, Q)) continue;
+			FBoltLight L;
+			L.Truck = T;
+			L.Part = Part;
+			L.Bolt = M.Bolt;
+			L.bOut = M.bOut;
+			Lights.Add(L);
+		}
+	}
+}
+
+void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
+{
+	if (Lights.Num() == 0) return;
+	const FLinearColor Undo(0.35f, 0.9f, 0.45f, 0.9f), DoUp(1.f, 0.7f, 0.15f, 0.9f);
+	auto Ring = [Canvas](const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
+	{
+		const int32 Steps = 20;
+		const int32 Upto = FMath::Clamp(FMath::CeilToInt(Steps * Share), 0, Steps);
+		for (int32 i = 0; i < Upto; i++)
+		{
+			const float A0 = -UE_HALF_PI + UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + UE_TWO_PI * (i + 1) / Steps;
+			Canvas->K2_DrawLine(Mid + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), Mid + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1)), Thick, Col);
+		}
+	};
+	for (const FBoltLight& L : Lights)
+	{
+		UDITeardownComponent* T = L.Truck.Get();
+		const DeadIronWorkshop::Place* Pl = T ? DIPartShapes::PlaceOf(T->Kind(), L.Part) : nullptr;
+		const UStaticMeshComponent* C = T ? T->MeshOf(L.Part) : nullptr;
+		if (!Pl || !C) continue;
+		const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, L.Bolt, C);
+		const double D = FVector::Dist(At, Aim.Eye);
+		if (D < 1.0 || FVector::DotProduct((At - Aim.Eye) / D, Aim.Dir) < 0.1) continue;   // (behind the eye)
+		const FVector S = Canvas->Project(At);
+		const float R = FMath::Clamp(float(2200.0 / FMath::Max(D, 1.0)), 5.f, 16.f);
+		const bool bAimed = Aimed.Bolt == L.Bolt && Aimed.Part == L.Part && Aimed.Truck.Get() == T;
+		const FLinearColor Col = L.bOut ? DoUp : Undo;
+		const FVector2D Mid(S.X, S.Y);
+		if (bAimed)
+		{
+			Ring(Mid, R * 1.6f, 3.f, Col, 1.f);
+			// How far through turning it you are.
+			const float Need = T->BoltTime();
+			if (BoltHeld > 0.f && Need > 0.f) Ring(Mid, R * 1.6f + 4.f, 3.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
+		}
+		else Ring(Mid, R, 2.f, Col, 1.f);
+	}
+}
+
 void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	if (!Font) return;
 	// (The tools along the bottom are the kit's hot bar: Kit/DIKitComponent.)
-	// What you're at, under the middle.
-	TArray<FString> Lines;
-	Prompt.ParseIntoArray(Lines, TEXT("\n"));
-	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) Lines.Add(Said);
-	float Ly = Canvas->ClipY * 0.5f + 40.f;
-	for (const FString& L : Lines)
-	{
-		float W = 0, H = 0;
-		Canvas->StrLen(Font, L, W, H);
-		const float Lx = (Canvas->ClipX - W) * 0.5f;
-		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
-		Canvas->DrawText(Font, L, Lx + 1.f, Ly + 1.f);
-		Canvas->SetDrawColor(FColor::White);
-		Canvas->DrawText(Font, L, Lx, Ly);
-		Ly += H + 4.f;
-	}
+	DrawBoltLights(Canvas);
+	// What you're at, and what was said back: the band just above the hot bar (UI/DIPrompts.h).
+	FDIPrompts::Add(Prompt);
+	if (Lights.Num() > 0) FDIPrompts::Add(TEXT("Green: undo it (left mouse)   Amber: do it back up (right mouse)"));
+	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) FDIPrompts::Said(Said);
 }
 
 // ---- host ----
@@ -990,7 +1094,12 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 	case ESound::Hook: Name = FString::Printf(TEXT("hit_D_%02d"), FMath::RandRange(0, 4)); break;
 	case ESound::BlastOn: Name = TEXT("blast_on_0"); break;
 	case ESound::BlastOff: Name = TEXT("blast_off_0"); break;
+	case ESound::JackStroke: Name = FString::Printf(TEXT("jack_stroke_%d"), FMath::RandRange(0, 3)); break;
+	case ESound::JackCreak: Name = FString::Printf(TEXT("jack_creak_%d"), FMath::RandRange(0, 1)); break;
+	case ESound::JackLower: Name = TEXT("jack_lower_0"); break;
 	}
+	// (Made before the jack had its own: the hand primer's pump, as 0.2.0 had it.)
+	if (ESound(Which) == ESound::JackStroke && !SoundOf(*Name)) Name = FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9));
 	if (USoundBase* S = SoundOf(*Name)) UGameplayStatics::PlaySoundAtLocation(this, S, At);
 }
 

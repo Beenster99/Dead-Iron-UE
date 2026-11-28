@@ -81,9 +81,9 @@ void UDITrailerSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (InWorld.GetNetMode() == NM_Client) return;
-	// (Not with -DINoTrailer, nor in a hands-off test: they place their trucks as they need them.)
-	const FString Line = FCommandLine::Get();
-	bStood = FParse::Param(*Line, TEXT("DINoTrailer")) || Line.Contains(TEXT("DIFixTest=")) || Line.Contains(TEXT("DIRecoveryTest=")) || Line.Contains(TEXT("DICoopTest="));
+	// (No box trailer stood behind the first truck any more: the yard starts empty, a lonely shed, and the
+	// trailer is ordered at the shed's noticeboard, Shed/DIShedSubsystem. DI.SpawnTrailer still stands one.)
+	bStood = true;
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }
