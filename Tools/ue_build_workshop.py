@@ -1,0 +1,514 @@
+"""The workshop's materials and sounds (Source/DeadIron/Workshop, Docs/Workshop.md), built in the Unreal editor.
+
+In the editor: Tools > Execute Python Script... and pick this file. Or without the editor open:
+  UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_workshop.py -unattended
+Run it after Tools/vehicles/ue_import_vehicles.py (it gives the imported part meshes their collision).
+
+Safe to run again: each material is rebuilt from scratch. Nothing it makes is tracked in Git (/Content is
+ignored); this script is their source.
+
+  /Game/Workshop/Materials/M_DIVehiclePaint
+        every paintable slot of a truck's part (DIWorkshopLook.cpp sets one instance a slot): Color,
+        Metallic, Roughness as the part's paint is now (Dead Iron's own colour, bare blasted steel,
+        primer, or a Torque Shed colour in its finish), and over it, in the same material on the same
+        surface (no second layer, so no z-fighting): Rust (patches grown from noise in the part's own
+        frame), Grime, Bare (blasted steel's fine tooth), Patchy (a poor coat breaking up) and Primed
+        (dulls the sheen to primer's flat).
+  /Game/Workshop/Materials/M_SprayCoat
+        Torque Shed's own (torque-shed-ue Tools/ue_build_spray.py, copied unchanged): the coat going on
+        as you spray or blast, an overlay on the part, read from the job's two atlases (DISprayJob.cpp).
+  Collision on /Game/Vehicles/<Title>/SM_<Title>_<id>
+        each part mesh with no simple collision gets one (a box; convex hulls for the big lumps), so a
+        part taken off falls and rests as its shape says. The trucks themselves don't use it (their
+        part meshes are drawn with no collision).
+  /Game/Workshop/Sounds
+        Data/Sounds/Workshop (Torque Shed's sandblaster and spray gun) and Dead Iron's tool sounds from
+        Data/Sounds/DeadIron/Tools (ratchet, pump, clink, drop, hit), named with _ for -.
+"""
+
+import glob
+import os
+
+import unreal
+
+MAT_DIR = "/Game/Workshop/Materials"
+SOUND_DIR = "/Game/Workshop/Sounds"
+PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+M = unreal.MaterialProperty
+
+
+def log(msg):
+    unreal.log("[DeadIron] workshop: " + msg)
+
+
+def try_set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:
+        unreal.log_warning("[DeadIron] workshop: couldn't set %s: %s" % (prop, e))
+        return False
+
+
+def enum(cls_name, *names):
+    """The first of names that the enum has (they're spelt differently across engine versions)."""
+    cls = getattr(unreal, cls_name, None)
+    for n in names:
+        if cls is not None and hasattr(cls, n):
+            return getattr(cls, n)
+    return None
+
+
+def new_material(name):
+    path = MAT_DIR + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def expr(m, cls, x, y, **props):
+    e = mel.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        try_set(e, k, v)
+    return e
+
+
+def finish(m):
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    return m
+
+
+def custom(m, x, y, code, inputs, out=None):
+    """A custom HLSL node; inputs is [(name, expression, output pin)]."""
+    c = expr(m, unreal.MaterialExpressionCustom, x, y)
+    try_set(c, "code", code)
+    try_set(c, "output_type", out or unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    ins = []
+    for n, _, _ in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    try_set(c, "inputs", ins)
+    for n, e, pin in inputs:
+        if pin == "RGBA" and not mel.connect_material_expressions(e, "RGBA", c, n):
+            # No RGBA pin on this engine: rebuild the four channels as RGB appended with A.
+            ap = expr(m, unreal.MaterialExpressionAppendVector, x - 150, y)
+            mel.connect_material_expressions(e, "", ap, "A")
+            mel.connect_material_expressions(e, "A", ap, "B")
+            mel.connect_material_expressions(ap, "", c, n)
+            continue
+        mel.connect_material_expressions(e, pin, c, n)
+    return c
+
+
+def mask(m, x, y, src, r, g, b, a):
+    e = expr(m, unreal.MaterialExpressionComponentMask, x, y, r=r, g=g, b=b, a=a)
+    mel.connect_material_expressions(src, "", e, "")
+    return e
+
+
+def translucent(m, lighting):
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mode = None
+    if lighting == "surface":
+        mode = enum("TranslucencyLightingMode", "TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE")
+    elif lighting == "volume":
+        mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_NON_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_NON_DIRECTIONAL")
+    if mode is not None:
+        try_set(m, "translucency_lighting_mode", mode)
+
+
+def mask_default_texture():
+    """A black, linear (not sRGB) texture for MaskA/MaskB to default to: the game's atlases are linear
+    BGRA, so the parameters must sample as linear colour, and unset they show no coat."""
+    path = MAT_DIR + "/T_SprayMaskNone"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    for src in ("/Engine/EngineResources/Black", "/Engine/EngineResources/BlackSquareTexture",
+                "/Engine/EngineMaterials/BlackSquareTexture", "/Engine/EngineResources/WhiteSquareTexture"):
+        if not unreal.EditorAssetLibrary.does_asset_exist(src):
+            continue
+        t = unreal.EditorAssetLibrary.duplicate_asset(src, path)
+        if t:
+            try_set(t, "srgb", False)
+            unreal.EditorAssetLibrary.save_loaded_asset(t)
+            log("mask default from %s" % src)
+            return t
+    log("no default texture for the coat's masks")
+    return None
+
+
+
+# --- M_SprayCoat (Torque Shed's, unchanged) ------------------------------------------------------
+
+# Shared by the coat's three custom nodes (Mode 0: base colour and opacity; 1: glow and roughness;
+# 2: metal). Functions live in a struct: a custom node's code is the body of one function.
+COAT_HLSL = """
+struct FSprayCoat
+{
+    float3 Dims; float Grid; float2 Atlas;
+
+    float4 Tap(Texture2D T, SamplerState S, float2 xy, float z)
+    {
+        if (z < 0.0 || z > Dims.z - 1.0) return float4(0, 0, 0, 0);
+        float tx = fmod(z, Grid), ty = floor(z / Grid);
+        float2 p = float2(tx * Dims.x, ty * Dims.y) + clamp(xy, 0.5, Dims.xy - 0.5);
+        return T.SampleLevel(S, p / Atlas, 0);
+    }
+    float4 Tri(Texture2D T, SamplerState S, float3 v)
+    {
+        float zc = v.z - 0.5;
+        float z0 = floor(zc);
+        return lerp(Tap(T, S, v.xy, z0), Tap(T, S, v.xy, z0 + 1.0), zc - z0);
+    }
+    float Hash(float3 p)
+    {
+        p = frac(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float Noise(float3 p)
+    {
+        float3 i = floor(p), f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(lerp(Hash(i), Hash(i + float3(1, 0, 0)), f.x), lerp(Hash(i + float3(0, 1, 0)), Hash(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x), lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    }
+};
+
+FSprayCoat F;
+F.Dims = Dims.xyz; F.Grid = max(Dims.w, 1.0); F.Atlas = max(AtlasSize.xy, float2(1, 1));
+
+// Where this pixel is in the part's frame, which way it faces there, and the cubes round it.
+float3 m = float3(dot(R0.xyz, P), dot(R1.xyz, P), dot(R2.xyz, P)) + Off.xyz;
+float3 n = float3(dot(R0.xyz, N), dot(R1.xyz, N), dot(R2.xyz, N));
+n = n / max(length(n), 1e-4);
+float3 v = (m - Origin.xyz) / max(Voxel, 0.01);
+float4 A = F.Tri(MaskA, MaskASampler, v);
+float4 B = F.Tri(MaskB, MaskBSampler, v);
+
+// Coats facing this way (each side's count weighted by how square on it faces), averaged over the
+// cubes that have any (so a bare neighbour off the surface doesn't thin it), its edge softened.
+float w = max(B.a, 1e-3);
+float3 n2 = n * n;
+float c = (n2.x * (n.x > 0 ? A.r : A.g) + n2.y * (n.y > 0 ? A.b : A.a) + n2.z * (n.z > 0 ? B.r : B.g)) / w * 8.0;
+float dry = saturate(B.b / w);
+float edge = saturate(B.a * 2.5);
+c *= edge;
+
+// A thin coat goes on in specks before it flows into a film; a full one (0.8 coats) hides what's under.
+// Each droplet lands as a dot: a light pass leaves a scatter of them over the old surface, more
+// passes fill in between, and only near a full film (0.8 coats) does it close up solid.
+float thin = saturate(c / 0.8);
+float speck = F.Noise(m * 4.0) * 0.6 + F.Noise(m * 11.0) * 0.4;
+float cover = smoothstep(speck * 0.9, speck * 0.9 + 0.12, thin * 1.1);
+cover = max(cover, smoothstep(0.85, 1.0, thin));
+cover *= smoothstep(0.0, 0.04, thin);
+
+// Too much: it sags in curtains down the part, heavier at each curtain's lip.
+float3 up = UpInModel.xyz / max(length(UpInModel.xyz), 1e-4);
+float3 side = normalize(cross(up, abs(up.z) < 0.9 ? float3(0, 0, 1) : float3(1, 0, 0)));
+float3 side2 = cross(up, side);
+float across = dot(m, side) + dot(m, side2) * 0.7;
+float h = dot(m, up);
+float col = F.Hash(float3(floor(across / 0.9), 3.1, 7.7));
+float sag = frac(h / (2.2 + col * 2.0) + col * 5.0);
+float lip = smoothstep(0.65, 0.95, sag) * (1.0 - smoothstep(0.95, 1.0, sag));
+float run = saturate((c - RunLevel) / max(RunLevel * 0.45, 0.1)) * smoothstep(0.25, 0.6, col + 0.2);
+
+// The coat as it shows: wet and deep, dulled and dusty where it went on dry.
+float wet = saturate(Wet);
+float3 albedo = CoatColor.rgb;
+albedo = lerp(albedo, albedo * 0.82, wet * 0.5);
+albedo = lerp(albedo, albedo * 0.7, run * (0.35 + 0.65 * lip));
+float3 dusty = albedo * 0.72 + 0.16;
+albedo = lerp(albedo, dusty, dry * 0.75);
+float rough = lerp(CoatRough, 0.03, wet * (1.0 - dry));
+rough = lerp(rough, 0.04, run * 0.8);
+rough = lerp(rough, max(CoatRough, 0.85), dry);
+float opacity = cover;
+if (ClearLayer > 0.5)
+{
+    // Lacquer: a glassy film over the colour, barely there where it's kept (stripes, effects).
+    opacity = cover * (KeepUnder > 0.5 ? 0.18 : 0.6) + run * 0.25 + dry * cover * 0.35;
+}
+else opacity = saturate(cover + run * 0.3);
+
+// What the missed bits show: the old surface flatted back for it, once the coat's begun.
+float under = Begun > 0.5 ? UnderColor.a : 0.0;
+float shown = saturate(opacity + under * (1.0 - opacity));
+float3 base = lerp(UnderColor.rgb, albedo, saturate(opacity / max(shown, 1e-3)));
+float r2 = lerp(UnderRough, rough, saturate(opacity / max(shown, 1e-3)));
+
+// The scan: how it went, swept up the part in a band.
+float3 glow = float3(0, 0, 0);
+if (Scan > 0.001)
+{
+    float3 sc = float3(0.9, 0.08, 0.05);                                  // missed
+    if (c > 0.15) sc = float3(1.0, 0.6, 0.05);                            // thin
+    if (c > 0.72) sc = float3(0.1, 0.85, 0.2);                            // good
+    if (dry > 0.45 && c > 0.15) sc = float3(0.1, 0.45, 1.0);              // dry
+    if (c >= RunLevel) sc = float3(0.75, 0.15, 0.95);                     // runs
+    float band = frac(h / 60.0 - ScanT * 0.6);
+    float sweep = 0.55 + 0.45 * smoothstep(0.85, 1.0, band);
+    glow = sc * sweep * Scan * 1.6;
+    base = lerp(base, sc * 0.4, Scan * 0.6);
+    shown = lerp(shown, 0.85, Scan);
+}
+// The flash as the coat's done.
+glow += CoatColor.rgb * Flash * cover * 0.8 + Flash * cover * 0.15;
+
+if (Mode < 0.5) return float4(base, shown);
+if (Mode < 1.5) return float4(glow, saturate(r2));
+float metal = lerp(CoatMetal * (1.0 - dry * 0.6), 0.0, ClearLayer);
+return float4(metal * saturate(opacity / max(shown, 1e-3)), 0, 0, 0);
+"""
+
+
+def coat_material():
+    m = new_material("M_SprayCoat")
+    translucent(m, "surface")
+    try_set(m, "two_sided", False)
+    try_set(m, "used_with_static_lighting", True)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_nanite", True)
+
+    def vec(name, x, y, rgba):
+        return expr(m, unreal.MaterialExpressionVectorParameter, x, y, parameter_name=name,
+                    default_value=unreal.LinearColor(*rgba))
+
+    def num(name, x, y, v):
+        return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
+
+    none = mask_default_texture()
+
+    def tex(name, x, y):
+        t = expr(m, unreal.MaterialExpressionTextureObjectParameter, x, y, parameter_name=name)
+        if none:
+            try_set(t, "texture", none)
+        st = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+        if st is not None:
+            try_set(t, "sampler_type", st)
+        return t
+
+    pos = expr(m, unreal.MaterialExpressionLocalPosition, -1800, 0)
+    nws = expr(m, unreal.MaterialExpressionVertexNormalWS, -2000, 100)
+    nloc = expr(m, unreal.MaterialExpressionTransform, -1800, 100)
+    src = enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_WORLD")
+    dst = enum("MaterialVectorCoordTransform", "TRANSFORM_LOCAL")
+    if src is not None:
+        try_set(nloc, "transform_source_type", src)
+    if dst is not None:
+        try_set(nloc, "transform_type", dst)
+    mel.connect_material_expressions(nws, "", nloc, "")
+    shared = [
+        ("P", pos, ""), ("N", nloc, ""),
+        ("R0", vec("Row0", -1800, 250, (1, 0, 0, 0)), ""), ("R1", vec("Row1", -1800, 350, (0, 1, 0, 0)), ""),
+        ("R2", vec("Row2", -1800, 450, (0, 0, 1, 0)), ""), ("Off", vec("RowOffset", -1800, 550, (0, 0, 0, 0)), ""),
+        ("MaskA", tex("MaskA", -1800, 650), ""), ("MaskB", tex("MaskB", -1800, 800), ""),
+        ("Origin", vec("MaskOrigin", -1800, 950, (0, 0, 0, 0)), ""), ("Dims", vec("MaskDims", -1800, 1050, (1, 1, 1, 1)), "RGBA"),
+        ("AtlasSize", vec("AtlasSize", -1800, 1150, (1, 1, 0, 0)), ""), ("Voxel", num("Voxel", -1800, 1250, 2.0), ""),
+        ("RunLevel", num("RunLevel", -1800, 1350, 4.0), ""), ("CoatColor", vec("CoatColor", -1800, 1450, (0.8, 0.1, 0.1, 1)), ""),
+        ("CoatRough", num("CoatRough", -1800, 1550, 0.15), ""), ("CoatMetal", num("CoatMetal", -1800, 1650, 0.0), ""),
+        ("ClearLayer", num("ClearLayer", -1800, 1750, 0.0), ""), ("KeepUnder", num("KeepUnder", -1800, 1850, 0.0), ""),
+        ("UnderColor", vec("UnderColor", -1800, 1950, (0.5, 0.5, 0.5, 0)), "RGBA"), ("UnderRough", num("UnderRough", -1800, 2050, 0.85), ""),
+        ("UpInModel", vec("UpInModel", -1800, 2150, (0, 0, 1, 0)), ""), ("Wet", num("Wet", -1800, 2250, 1.0), ""),
+        ("Scan", num("Scan", -1800, 2350, 0.0), ""), ("ScanT", num("ScanT", -1800, 2450, 0.0), ""),
+        ("Flash", num("Flash", -1800, 2550, 0.0), ""), ("Begun", num("Begun", -1800, 2650, 0.0), ""),
+    ]
+    outs = []
+    for mode in range(3):
+        k = expr(m, unreal.MaterialExpressionConstant, -1200, 2800 + mode * 100, r=float(mode))
+        outs.append(custom(m, -900, mode * 400, COAT_HLSL, shared + [("Mode", k, "")]))
+    look, glow, metal = outs
+    mel.connect_material_property(mask(m, -500, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
+    mel.connect_material_property(mask(m, -500, 100, look, False, False, False, True), "", M.MP_OPACITY)
+    mel.connect_material_property(mask(m, -500, 400, glow, True, True, True, False), "", M.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(mask(m, -500, 500, glow, False, False, False, True), "", M.MP_ROUGHNESS)
+    mel.connect_material_property(mask(m, -500, 800, metal, True, False, False, False), "", M.MP_METALLIC)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 900, r=0.5), "", M.MP_SPECULAR)
+    return finish(m)
+
+
+
+# --- M_DIVehiclePaint -----------------------------------------------------------------------------
+
+# One custom node, twice (Mode 0: base colour and roughness; 1: metal). Everything is laid in the part's
+# own frame (LocalPosition, cm), so the rust stays put on a part that moves and a part loose and on the
+# truck rusts in the same places.
+PAINT_HLSL = """
+struct FDIPaint
+{
+    float H(float3 p)
+    {
+        p = frac(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float N(float3 x)
+    {
+        float3 i = floor(x);
+        float3 f = frac(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(lerp(H(i), H(i + float3(1, 0, 0)), f.x), lerp(H(i + float3(0, 1, 0)), H(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(H(i + float3(0, 0, 1)), H(i + float3(1, 0, 1)), f.x), lerp(H(i + float3(0, 1, 1)), H(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    }
+    float Fbm(float3 p)
+    {
+        float a = 0.5, s = 0.0;
+        for (int k = 0; k < 4; k++)
+        {
+            s += a * N(p);
+            p = p * 2.03 + 1.7;
+            a *= 0.5;
+        }
+        return s;
+    }
+};
+FDIPaint F;
+float3 p = P;
+float rustN = F.Fbm(p * 0.035);
+float fine = F.N(p * 0.6);
+float grimeN = F.Fbm(p * 0.02 + 7.1);
+float patchN = F.Fbm(p * 0.05 + 3.3);
+float3 col = Color.rgb;
+float rough = Roughness;
+float metal = Metallic;
+// A poor coat: thin in places, what's under showing dull through it.
+float thin = saturate((Patchy * 1.2 - patchN) * 4.0);
+col = lerp(col, col * 0.75 + 0.08, thin * 0.6);
+rough = lerp(rough, 0.8, thin);
+// Primer: flat, no metal.
+rough = lerp(rough, max(rough, 0.7), Primed);
+metal = lerp(metal, 0.0, Primed);
+// Rust: patches that grow from the noise's low places as Rust rises, ragged at the edge.
+float r = saturate((Rust * 1.15 - (1.0 - rustN)) * 5.0 + (fine - 0.5) * 0.3 * Rust);
+float3 rustC = lerp(float3(0.20, 0.075, 0.03), float3(0.42, 0.17, 0.06), fine);
+col = lerp(col, rustC, r);
+rough = lerp(rough, 0.92, r);
+metal = lerp(metal, 0.0, r);
+// Grime: darker, duller, more of it in the noise's high places.
+float g = saturate(Grime * (0.5 + grimeN)) * 0.55;
+col = lerp(col, col * 0.45 + float3(0.035, 0.03, 0.025), g);
+rough = lerp(rough, 0.95, g * 0.7);
+// Blasted steel's tooth: a fine speckle.
+col *= lerp(1.0, 0.92 + 0.16 * fine, Bare);
+if (Mode < 0.5) return float4(col, rough);
+return float4(metal, 0, 0, 0);
+"""
+
+
+def paint_material():
+    m = new_material("M_DIVehiclePaint")
+    try_set(m, "used_with_static_lighting", True)
+    try_set(m, "used_with_nanite", True)
+
+    def num(name, x, y, v):
+        return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
+
+    pos = expr(m, unreal.MaterialExpressionLocalPosition, -1400, 0)
+    shared = [
+        ("P", pos, ""),
+        ("Color", expr(m, unreal.MaterialExpressionVectorParameter, -1400, 120, parameter_name="Color",
+                       default_value=unreal.LinearColor(0.3, 0.32, 0.25, 1)), ""),
+        ("Metallic", num("Metallic", -1400, 240, 0.0), ""), ("Roughness", num("Roughness", -1400, 340, 0.7), ""),
+        ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", num("Grime", -1400, 540, 0.0), ""),
+        ("Bare", num("Bare", -1400, 640, 0.0), ""), ("Patchy", num("Patchy", -1400, 740, 0.0), ""),
+        ("Primed", num("Primed", -1400, 840, 0.0), ""),
+    ]
+    outs = []
+    for mode in range(2):
+        k = expr(m, unreal.MaterialExpressionConstant, -1000, 1000 + mode * 100, r=float(mode))
+        outs.append(custom(m, -700, mode * 400, PAINT_HLSL, shared + [("Mode", k, "")]))
+    look, metal = outs
+    mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
+    mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
+    mel.connect_material_property(mask(m, -400, 400, metal, True, False, False, False), "", M.MP_METALLIC)
+    return finish(m)
+
+
+# --- part collision -------------------------------------------------------------------------------
+
+def part_collision():
+    """A simple collision for each truck part mesh that has none: a box for a panel, convex hulls for
+    a lump (an engine, a gearbox, an axle) so it sits on the floor as it would."""
+    sub = None
+    try:
+        sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    except Exception:
+        sub = None
+    lib = sub or unreal.EditorStaticMeshLibrary
+    done = 0
+    for path in unreal.EditorAssetLibrary.list_assets("/Game/Vehicles", recursive=True, include_folder=False):
+        name = path.split("/")[-1].split(".")[0]
+        if not name.startswith("SM_"):
+            continue
+        mesh = unreal.load_asset(path)
+        if not isinstance(mesh, unreal.StaticMesh):
+            continue
+        try:
+            if lib.get_simple_collision_count(mesh) > 0:
+                continue
+        except Exception:
+            pass
+        box = mesh.get_bounding_box()
+        size = box.max - box.min
+        dims = sorted([abs(size.x), abs(size.y), abs(size.z)])
+        thin = dims[0] < 0.2 * dims[2]
+        ok = False
+        if not thin and dims[0] > 25:
+            try:
+                ok = lib.set_convex_decomposition_collisions(mesh, 6, 16, 100000)
+            except Exception:
+                ok = False
+        if not ok:
+            lib.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        done += 1
+    log("collision added to %d part meshes" % done)
+
+
+# --- sounds ---------------------------------------------------------------------------------------
+
+LOOPS = ("blast_0", "spray_gun_0")
+DEAD_IRON_TOOLS = ("ratchet-A_*", "clink-A_*", "pump-C_*", "hit-D_*", "drop-C")
+
+
+def sounds():
+    files = sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "Workshop", "*.wav")))
+    for pat in DEAD_IRON_TOOLS:
+        files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "DeadIron", "Tools", pat + ".wav")))
+    tasks = []
+    for f in files:
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", f)
+        t.set_editor_property("destination_path", SOUND_DIR)
+        t.set_editor_property("destination_name", os.path.splitext(os.path.basename(f))[0].replace("-", "_"))
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("save", True)
+        tasks.append(t)
+    asset_tools.import_asset_tasks(tasks)
+    for name in LOOPS:
+        s = unreal.load_asset(SOUND_DIR + "/" + name)
+        if s:
+            try_set(s, "looping", True)
+            unreal.EditorAssetLibrary.save_loaded_asset(s)
+    log("%d sounds imported to %s" % (len(tasks), SOUND_DIR))
+
+
+def build():
+    for name, fn in (("paint", paint_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds)):
+        try:
+            fn()
+            log("%s done" % name)
+        except Exception as e:
+            unreal.log_error("[DeadIron] workshop: %s failed: %s" % (name, e))
+
+
+if __name__ == "__main__":
+    build()

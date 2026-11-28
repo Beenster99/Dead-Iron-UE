@@ -36,6 +36,31 @@ replicates the result. A spray or blast job runs on the sprayer's own machine (a
 there as it goes; when it's done the score goes to the host, which applies the coat and every machine
 redraws the part.
 
+## The Unreal side (Source/DeadIron/Workshop)
+
+| File | What it is |
+|---|---|
+| `DIWorkshopSubsystem` | The host gives every truck a `UDITeardownComponent` and every player on foot a `UDIWorkshopHands` as they arrive (both replicate), and stands one engine crane by the first truck. Console: `DI.Crane`, `DI.TruckAge <0..1>`. |
+| `DITeardownComponent` | One truck's teardown and paint: the rules (host), replicated as lists (parts gone, bolts out, panels open, cab up, jacks, finishes, wheels free); every machine rebuilds the rules from them to say why not. Hides parts that are off (`ADITruck::ShowPart`), swings hinged panels, draws jacks and every part's paint. Writes `TruckState.Gone`, `MassOff` and each wheel's `Jack` into her sim. |
+| `DILoosePart` | A part off a truck: carried, lying (Unreal physics on the host, replicated movement), or on the crane's hook. Keeps its own finish, so it can be worked off the truck. |
+| `DIEngineCrane` | The hand crane on castors: pushed by its handle, chain up and down, hooks a part's lifting eye. Drawn with engine shapes until a model is made. |
+| `DIWorkshopHands` | The tools in hand and what they do (keys below), the on-screen prompt, server calls the host checks for distance, sounds. |
+| `DISprayJob` | A spray or blast job on the sprayer's machine: `Coverage` on the part's paintable triangles, the coat drawn going on with `M_SprayCoat` as an overlay, the score sent to the host. |
+| `DIPartShapes` | Each kind's register and each part's triangles from its .glb (the truck's part meshes have no collision, so pointing is done against these). |
+| `DIWorkshopLook` | Each paint slot gets an instance of `M_DIVehiclePaint` with the part's look. |
+
+Keys on foot: **1** hands, **2** spanner, **3** screwdriver, **4** jack, **5** sandblaster, **6** primer
+gun, **7** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, undo a bolt, pump a jack
+up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
+tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
+good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**
+colour, **B** finish, **N** a coat instead. **Mouse wheel**: the crane's chain while you push it.
+
+The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
+`/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the
+vehicles' import), and imports the sounds into `/Game/Workshop/Sounds`. Without it the game runs but
+parts show as imported, the coat doesn't show going on, and loose parts have no collision of their own to land on.
+
 ## Z-fighting
 
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of
