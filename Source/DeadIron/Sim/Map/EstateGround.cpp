@@ -1,0 +1,202 @@
+#include "EstateGround.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+
+#include "Vehicle/SimJson.h"
+
+namespace DeadIronSim
+{
+// (Named, not anonymous: Unreal builds several .cpp files as one.)
+namespace EstateDetail
+{
+constexpr double Square = 8.0; // Dead Iron terrain.ts GRID: obstacles filed by 8 m square
+long long KeyOf(long long SX, long long SZ) { return (SZ + 1048576) * 2097152 + (SX + 1048576); }
+
+bool ReadFile(const std::string& Path, std::vector<uint8_t>& Out)
+{
+	std::ifstream F(Path, std::ios::binary | std::ios::ate);
+	if (!F) return false;
+	const std::streamsize N = F.tellg();
+	F.seekg(0);
+	Out.resize(static_cast<size_t>(N));
+	return N == 0 || static_cast<bool>(F.read(reinterpret_cast<char*>(Out.data()), N));
+}
+} // namespace EstateDetail
+using namespace EstateDetail;
+
+bool FEstateGround::Load(const std::string& Dir, std::string* Error)
+{
+	auto Fail = [&](const std::string& Why) {
+		if (Error) *Error = Why;
+		Nx = Nz = 0;
+		return false;
+	};
+	Json J;
+	if (!Json::ParseFile(Dir + "/estate_ground.json", J, Error)) return Fail(Error ? *Error : "estate_ground.json");
+	Nx = int(J.Num("nx"));
+	Nz = int(J.Num("nz"));
+	CellSize = J.Num("cell", 2.0);
+	X0 = J.Num("x0");
+	Z0 = J.Num("z0");
+	BaseHeight = J.Num("baseHeight");
+	Quantum = J.Num("heightQuantum", 0.01);
+	const Json* Sea = J.Get("seaLevel");
+	bHasSea = Sea && Sea->IsNumber();
+	SeaLevel = bHasSea ? Sea->N : -1000.0;
+	const int CH = int(J.Num("chunkCells", 500));
+	const int CX = int(J.Num("chunksX")), CZ = int(J.Num("chunksZ"));
+	if (Nx <= 1 || Nz <= 1 || CH <= 0 || CX * CH + 1 != Nx || CZ * CH + 1 != Nz) return Fail("estate_ground.json: sizes don't add up");
+	for (int K = 0; K < ClassCount; ++K) ClassSurface[K] = SurfaceGrass, ClassForest[K] = false;
+	if (const Json* Cl = J.Get("classes"))
+		for (const Json& C : Cl->A)
+		{
+			const int Id = int(C.Num("id", -1));
+			if (Id < 0 || Id >= ClassCount) continue;
+			ClassSurface[Id] = int(C.Num("surface"));
+			ClassForest[Id] = C.Num("forest") > 0.5;
+		}
+
+	const size_t N = size_t(Nx) * size_t(Nz);
+	Heights.assign(N, 0);
+	Soft.assign(N, 0);
+	Class.assign(N, 0);
+	std::vector<uint8_t> B;
+	const int Side = CH + 1;
+	const size_t Per = size_t(Side) * size_t(Side);
+	for (int Cj = 0; Cj < CZ; ++Cj)
+		for (int Ci = 0; Ci < CX; ++Ci)
+		{
+			char Name[64];
+			std::snprintf(Name, sizeof(Name), "/Ground/g_%d_%d.bin", Ci, Cj);
+			if (!ReadFile(Dir + Name, B)) return Fail(std::string("cannot read ") + Dir + Name);
+			if (B.size() != 8 + Per * 4 || B[0] != 'D' || B[1] != 'I' || B[2] != 'G' || B[3] != '2') return Fail(std::string("bad chunk ") + Name);
+			const int Cols = B[4] | (B[5] << 8), Rows = B[6] | (B[7] << 8);
+			if (Cols != Side || Rows != Side) return Fail(std::string("chunk size ") + Name);
+			// DIG2 (Docs/Map.md): heights as differences from the plane through the three points before.
+			const uint8_t* Lo = B.data() + 8;
+			const uint8_t* Hi = Lo + Per;
+			const uint8_t* S = Hi + Per;
+			const uint8_t* K = S + Per;
+			std::vector<uint16_t> Hc(Per);
+			for (int R = 0; R < Side; ++R)
+			{
+				uint8_t Sv = 0;
+				for (int C = 0; C < Side; ++C)
+				{
+					const size_t Src = size_t(R) * Side + C;
+					const uint32_t Res = uint32_t(Lo[Src] | (Hi[Src] << 8));
+					uint32_t Guess = 0;   // (all mod 2^16, as written)
+					if (R > 0 && C > 0) Guess = Hc[Src - 1] + Hc[Src - Side] - Hc[Src - Side - 1];
+					else if (C > 0) Guess = Hc[Src - 1];
+					else if (R > 0) Guess = Hc[Src - Side];
+					Hc[Src] = uint16_t(Guess + Res);
+					Sv = uint8_t(Sv + S[Src]);
+					const size_t Dst = Index(Ci * CH + C, Cj * CH + R);
+					Heights[Dst] = Hc[Src];
+					Soft[Dst] = Sv;
+					Class[Dst] = K[Src] < ClassCount ? K[Src] : uint8_t(ClassGrass);
+				}
+			}
+		}
+	// Obstacles (winch trees, posts): Data/Maps/Estate/obstacles.json, [[x, z, r], ...], when there.
+	Squares.clear();
+	Json O;
+	std::ifstream Probe(Dir + "/obstacles.json");
+	if (Probe.good() && Json::ParseFile(Dir + "/obstacles.json", O, nullptr))
+		if (const Json* L = O.Get("obstacles"))
+			for (const Json& X : L->A) AddObstacle({X.At(0), X.At(1), X.At(2)});
+	return true;
+}
+
+size_t FEstateGround::Index(int I, int J) const
+{
+	I = I < 0 ? 0 : (I >= Nx ? Nx - 1 : I);
+	J = J < 0 ? 0 : (J >= Nz ? Nz - 1 : J);
+	return size_t(J) * size_t(Nx) + size_t(I);
+}
+
+double FEstateGround::At(int I, int J) const { return BaseHeight + Heights[Index(I, J)] * Quantum; }
+
+EGroundClass FEstateGround::ClassAtPoint(int I, int J) const { return EGroundClass(Class[Index(I, J)]); }
+
+double FEstateGround::Height(double X, double Z) const
+{
+	// Exactly FGridSurvey's: the diagonal from (1, 0) to (0, 1) of each cell.
+	const double Fx = (X - X0) / CellSize;
+	const double Fz = (Z - Z0) / CellSize;
+	const int I = int(std::floor(Fx));
+	const int J = int(std::floor(Fz));
+	const double U = Fx - I;
+	const double V = Fz - J;
+	const double H00 = At(I, J), H10 = At(I + 1, J), H01 = At(I, J + 1), H11 = At(I + 1, J + 1);
+	if (U + V <= 1.0) return H00 + U * (H10 - H00) + V * (H01 - H00);
+	return H11 + (1.0 - U) * (H01 - H11) + (1.0 - V) * (H10 - H11);
+}
+
+double FEstateGround::DrySoftness(double X, double Z) const
+{
+	const double Fx = (X - X0) / CellSize;
+	const double Fz = (Z - Z0) / CellSize;
+	const int I = int(std::floor(Fx));
+	const int J = int(std::floor(Fz));
+	const double U = std::clamp(Fx - I, 0.0, 1.0);
+	const double V = std::clamp(Fz - J, 0.0, 1.0);
+	auto S = [&](int A, int B) { return Soft[Index(A, B)] / 255.0; };
+	return (S(I, J) * (1 - U) + S(I + 1, J) * U) * (1 - V) + (S(I, J + 1) * (1 - U) + S(I + 1, J + 1) * U) * V;
+}
+
+EGroundClass FEstateGround::ClassAt(double X, double Z) const
+{
+	return ClassAtPoint(int(std::lround((X - X0) / CellSize)), int(std::lround((Z - Z0) / CellSize)));
+}
+
+bool FEstateGround::IsForest(double X, double Z) const { return ClassForest[ClassAt(X, Z)]; }
+
+int FEstateGround::Surface(double X, double Z) const { return ClassSurface[ClassAt(X, Z)]; }
+
+double FEstateGround::WetSoftness(double S0, double WetNow, int Surf)
+{
+	// Dead Iron weather.ts wetSoftness with CONFIG.weather.soften { rise 0.85, softFirst 0.6, firm 0.9, surface [1, 0.5, 0, 1] }.
+	static const double Take[4] = {1.0, 0.5, 0.0, 1.0};
+	const double Rise = 0.85, SoftFirst = 0.6, Firm = 0.9;
+	const double T = (Surf >= 0 && Surf < 4) ? Take[Surf] : 1.0;
+	const double E = WetNow - NormalWet;
+	if (E >= 0)
+	{
+		const double Span = 1.0 - NormalWet;
+		return S0 + (1.0 - S0) * Rise * (E / Span) * T * (1.0 - SoftFirst + SoftFirst * S0);
+	}
+	return S0 * std::max(0.0, 1.0 + Firm * E * T);
+}
+
+double FEstateGround::Softness(double X, double Z) const
+{
+	const double S0 = DrySoftness(X, Z);
+	if (Wet.Open == NormalWet && Wet.Forest == NormalWet) return S0;
+	return WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z));
+}
+
+void FEstateGround::AddObstacle(const Obstacle& O)
+{
+	const long long SX = (long long)std::floor(O.X / Square), SZ = (long long)std::floor(O.Z / Square);
+	Squares[KeyOf(SX, SZ)].push_back(O);
+}
+
+void FEstateGround::ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const
+{
+	// Dead Iron's order (as GridTerrain): squares by z, then x, both rising.
+	Out.clear();
+	if (!std::isfinite(X + Z + R) || R > 1000) return;
+	const long long X0s = (long long)std::floor((X - R) / Square), X1s = (long long)std::floor((X + R) / Square);
+	const long long Z0s = (long long)std::floor((Z - R) / Square), Z1s = (long long)std::floor((Z + R) / Square);
+	for (long long SZ = Z0s; SZ <= Z1s; ++SZ)
+		for (long long SX = X0s; SX <= X1s; ++SX)
+		{
+			auto It = Squares.find(KeyOf(SX, SZ));
+			if (It != Squares.end()) Out.insert(Out.end(), It->second.begin(), It->second.end());
+		}
+}
+} // namespace DeadIronSim
