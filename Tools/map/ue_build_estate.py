@@ -946,6 +946,16 @@ def build():
         ue_estate_sites = None
     if ue_estate_sites is not None:
         ue_estate_sites.place(feats, frame, {"stone": stone})
+    # The trees and the ground plants (the foliage's Tools/map/ue_foliage.py, when it's there): they take
+    # their colour at the root from the ground's virtual texture. DI_TREES=off leaves the trees out.
+    try:
+        import ue_foliage
+    except ImportError:
+        ue_foliage = None
+    if ue_foliage is not None:
+        ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)
+    else:
+        warn("no Tools/map/ue_foliage.py: the estate is bare of trees and plants")
     if not levels.save_current_level():
         raise RuntimeError("couldn't save " + MAP)
     log("estate built: %d tiles, %d far pieces, %d bridges, %d water pieces; %s" % (
