@@ -5,6 +5,8 @@
 #include "Map/DIEstate.h"
 #include "Sim/Map/EstateGround.h"
 #include "Sim/Weather/EstateWeather.h"
+#include "Water/DIWaterRipples.h"
+#include "Water/DIWaterTest.h"
 #include "Weather/DIWeather.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDIWater, Log, All);
@@ -35,6 +37,17 @@ void UDIWaterSubsystem::Deinitialize()
 	EstateWater.Reset();
 	Terrain.Reset();
 	Super::Deinitialize();
+}
+
+void UDIWaterSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (InWorld.GetNetMode() == NM_DedicatedServer) return;
+	FActorSpawnParameters Params;
+	Params.ObjectFlags |= RF_Transient;
+	InWorld.SpawnActor<ADIWaterRipples>(ADIWaterRipples::StaticClass(), FTransform::Identity, Params);
+	// The water's hands-off check (-DIWaterTest), alone on the estate.
+	if (ADIWaterTest::IsAsked() && InWorld.GetNetMode() != NM_Client) InWorld.SpawnActor<ADIWaterTest>(ADIWaterTest::StaticClass(), FTransform::Identity, Params);
 }
 
 bool UDIWaterSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const

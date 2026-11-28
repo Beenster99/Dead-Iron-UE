@@ -65,9 +65,84 @@ called `SetFloodFromWeather(false)` and sets them itself (the wetness and floods
 `UDIWaterSubsystem::WaterOf(this)` is the `IWater*` to ask, null on levels with no water (the yard,
 the proving ground). Log category `LogDIWater`: "The estate's water: N burns, N lochs, 6 fords".
 
+## The water feels the truck (W2)
+
+### The ripples: FRippleField
+
+`Sim/Water/RippleField.h`, plain C++: a 256 x 256 height field, 12.5 cm cells (32 m square), on the
+water round the action. Each wet cell has the ripple's height and vertical speed, stepped by the
+shallow-water wave equation (celerity sqrt(g depth), held between 0.35 and 1.6 m/s, so rings slow in
+the shallows and bend round them), substepped for stability. Then:
+
+- **banks**: dry cells mirror their wet neighbour, so waves reflect from them upright, losing 10% a time;
+- **the current** carries everything downstream (semi-Lagrangian, bilinear): a wake trails down the burn;
+- a **sponge** 12 cells deep round the edge soaks up what leaves, and the water settles back to its
+  level (0.3/s) so what a drop or a bow wave heaps up drains away;
+- **foam**: churned by fast vertical motion and at a mover's bow, carried by the current, fading 0.45/s.
+
+What disturbs it: `Mover(x, z, vx, vz, radius, depth)`, a moving dipole (up ahead, down behind, pressed
+a little), from which the bow wave and the V wake come of themselves (7 cm at 2 m/s in half a metre,
+12 cm at 4 m/s); `Drop(x, z, radius, height)` a ring. `Place` moves the field in whole cells keeping its
+ripples where they are in the world (only the newly uncovered cells are asked of the water). `Pack`
+gives 4 floats a cell: height, slope x, slope z, foam.
+
+### In Unreal: ADIWaterRipples
+
+`Source/DeadIron/Water/DIWaterRipples.h`, one per machine that draws (spawned by `UDIWaterSubsystem`),
+never replicated: every machine ripples its own water from each truck's drawn wheels (`ADITruck::Wheels`,
+replicated already) and each character's feet, so it costs the network nothing. Each frame:
+
+- the field goes on the wading wheel or player nearest the camera (within 120 m), else on the ford
+  nearest the camera (within 80 m), else it is off and costs nothing; it follows in whole metres once the
+  focus is 6 m from its middle;
+- each wheel with 3 cm or more of water over its foot is a mover (radius 0.3 m, its speed from where
+  it was last frame), each character's feet one of 0.25 m; rain drops land on it (260 a second at full rain);
+- the step runs on a worker (`UE::Tasks`) while the frame draws (3 ms in CI with eight wheels; a PC is
+  faster), and the next frame uploads it to a 256 x 256 RGBA16F texture;
+- the water's meshes (materials `MI_Burn`, `MI_Sea`) get one dynamic instance each with `Ripples`,
+  `RippleX0`, `RippleY0`, `RippleSize` and `RippleOn`. Log: `LogDIRipples` "ripples: N water meshes share
+  2 dynamic materials".
+- `AddDrop(at, radius, height)` for anything else that falls in (the spray, W3).
+
+### The fords' dense water
+
+The burns' ribbons are baked by `Tools/map/make_terrain.py` through `Tools/water/ford_water.py`: within
+18 m of each ford the ribbon is cut into 25 cm squares (bilinear inside its own quads, so it is the same
+surface and nothing new can z-fight; vertices within 4 cm of the ground are sunk 5 cm under it; the
+check that no water triangle lies in the ground's plane still passes, 286,416 triangles). Every ribbon
+vertex also carries TEXCOORD_1 = (the burn's current there as designed, m/s; the water's depth, m) and
+TEXCOORD_2.x = 1 on a ford's dense stretch (0 at its end rows, so it meets the plain ribbon edge to edge).
+
+### The water's look: M_EstateWater
+
+Built by `Tools/water/water_material.py`, called from the estate builder (`ue_build_estate.py`
+`water_material`; it falls back to the map's plain water if this fails). Single Layer Water:
+
+- burns' waves run downstream at each burn's own current (two phases cross-faded every 6 s, so a
+  changing speed never tears the pattern): quick and broken in the narrows and steep runs, slow in pools;
+- foam on fast shallow water, along the banks, more in spate, and wherever the ripples churn it;
+- rain rings (`MPC_Weather` Rain) everywhere on the water;
+- the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
+  height lifts the surface (scaled down in the last 12 cm of depth); the spate's lift as before;
+- peat brown: the burns' absorption (1.6, 2.2, 3.2 per m) and scattering make shallow water amber over
+  the gravel and deep pools near black, from the real depth behind the surface.
+
 ## Tests
 
 `SimTest/Water` (`water_test`): the water loads; each of the six fords has 8 cm to 1.2 m of water
 running 0.1 to 1.6 m/s, half a metre deeper and much faster in spate; the current runs downhill; one
 burn in flood leaves the others alone; the yard and quarry are dry, the sea and lochs are water; a
 question takes well under 5 us (0.2 us in CI).
+
+`SimTest/Water` (`ripple_test`): still water stays still; a drop's ring runs at the water's celerity,
+is round and dies away; rings run slower in 3 cm; a bank 1.5 m away sends the wave back; a wheel at
+2 m/s throws a 3 to 15 cm bow wave, a wake behind (5 times the water beside her) and foam at the bow,
+bigger at 4 m/s; the current carries a ring 2 m in 2 s at 1 m/s; moving the field keeps the ripples in
+place; a frame (eight wheels, a current, packed) under 4 ms.
+
+On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
+on the estate: a Ranger is started 18 m short of the yard's ford and driven through it in first, the
+player watching from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
+(1.5 cm or more) stood at her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
+`water_ford_wake.png`; "DI TEST PASS water:perf" when 20 s at the ford average 59 fps or better at
+1440p; it ends "WATER TEST: PASS". It rides with the stage-end PC run.

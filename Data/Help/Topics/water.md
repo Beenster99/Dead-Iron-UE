@@ -14,6 +14,12 @@ The estate's burns and rivers run downhill with real depth and current. Six ford
 - Steep burns run fast and shallow; the river runs slower but deeper.
 - Take a ford steadily: the water pushes against the truck, and more so the faster you go.
 
+## The water moves
+
+- Drive in and the water piles up ahead of the truck and spreads behind her in a wake; the waves run back off the banks.
+- Wading on foot leaves ripples too, and rain rings the water.
+- Fast water over stones and the shallows by the banks foam white; deep pools look dark as peat.
+
 ## Floods
 
 - After heavy rain the burns rise. In full spate a ford stands half a metre deeper and runs two to three times as fast, and the water spreads over low banks.
