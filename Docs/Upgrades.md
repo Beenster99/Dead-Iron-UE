@@ -25,11 +25,11 @@ On sale now (stage C0), with what each does in the game:
 | Better lamps | £180 | | Four fluorescent fittings under the roof with their own light, on the shed's switch |
 | Yard floodlight | £150 | | Two floodlights over the open front lighting the yard, on the shed's switch |
 | Stove and kettle | £220 | | A barrel stove's glow; with every player at the stove at night, Interact waits for 7 in the morning |
-| Workbench and vice | £250 | | The bench, vice, toolbox and pillar drill (the charger and tool board go on it) |
-| Tool board | £120 | Workbench | The pegboard of hand tools over the bench |
+| Workbench and vice | £250 | | The bench, vice, toolbox and pillar drill (the charger and tool board go on it); a booster pack always to hand by it |
+| Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charged pair of batteries always ready by the bench |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
-| More axle stands | £150 | | Two more axle stands |
+| More axle stands | £150 | | Two more axle stands: a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
 | Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
 | Shelving | £160 | | The shelves and what's on them; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
@@ -76,7 +76,8 @@ no two faces z-fight, and CI checks the committed models are what it makes.
 
 Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands` multiplies the jack's
 pumping by `Boost("jack", where the player stands)`, `Fix/DIFixHands` the tyre pump's by
-`Boost("tyrePump", where the truck is)`.
+`Boost("tyrePump", where the truck is)`, the bolt's hold time by `Boost("bolt", where the player stands)`;
+`Workshop/DITeardownComponent::HostJack` lets a truck be held up at `2 x Boost("stands", where she is)` places.
 
 ## Co-op
 

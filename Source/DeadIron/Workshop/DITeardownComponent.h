@@ -82,6 +82,8 @@ public:
 	// A jack set at a jacking place (bOn), pumped (Rate > 0) or let down (Rate < 0) over Dt.
 	FString HostJack(int32 Place, bool bOn);
 	void HostPumpJack(int32 Place, float Rate, float Dt);
+	// How many places she can be held up at at once here: 2, or 4 with the shed's extra axle stands near.
+	int32 StandsHere() const;
 	// A coat or blast job's result on one of her parts (or her shell).
 	bool HostApplyJob(FName Part, const DeadIronWorkshop::Job& J, FString& OutText);
 	// Where on her parts the work was done (every machine), and the host laying a sprayer's pass on it:

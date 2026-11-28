@@ -532,7 +532,8 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		if (!bWant) return;
 	}
 	bBoltOut = !bIsOut;
-	BoltHeld += Dt;
+	// (The shed's tool board: bolts twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+	BoltHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
 	if (BoltHeld >= Need)
