@@ -16,9 +16,10 @@
 // its starter, batteries, fuel, oil, cooling and turbocharger, the automatic clutch, the gearbox,
 // range, four-wheel drive, the six-wheeler's bogie, the diff locks, brakes and handbrake, tyres
 // (pressure, flats), mud, grass, the dig map's ruts, her body touching the ground, posts and trees,
-// and pulls from outside (winch cables, ropes) as forces. Not yet: tracks, the soft shell
-// (softBody.ts: her body points are the rigid ones), water and wading, the winch itself, trailers'
-// drawbars, transporter decks, planks and ramps, bridges, a petrol engine's ignition.
+// planks under her wheels (IBoards), and pulls from outside (winch cables, ropes) as forces, with
+// her winch's drag on her engine (Sim/Recovery steps the winch itself). Not yet: tracks, the soft
+// shell (softBody.ts: her body points are the rigid ones), water and wading, trailers' drawbars,
+// transporter decks, drive-up ramps, bridges, a petrol engine's ignition.
 //
 // Parts and faults are data (Dead Iron's catalogue): `Gone` lists the slots and places with
 // nothing in them; `Fit` holds the parts in her slots that differ from her own (their wear and
@@ -172,6 +173,20 @@ struct TruckState
 	double PartWear(const char* Slot) const;
 };
 
+// Her winch, stepped inside her own step at the place Dead Iron's stepTruck steps it (Sim/Recovery's
+// world implements it: the cable, the hook, what it is on). Within the step, before her engine: how
+// much its drum takes off her crank (Dead Iron winchEngineDrag, from its last tension). After her
+// tyres, her body on the ground and the air: the cable's pulls on her (world N at world points),
+// given where she is and how fast at the start of this step (her chassis has not moved yet), her
+// engine as it is after this step's turn of it. It may set her Events (EvWinchSlip).
+class IWinch
+{
+public:
+	virtual ~IWinch() = default;
+	virtual double EngineDrag(const TruckState& S) const = 0;
+	virtual void Pull(TruckState& S, double Dt, const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel, std::vector<OutsideForce>& Out) = 0;
+};
+
 // Worked out once per kind from her description (Dead Iron kitOf), in her own frame about the centre of mass.
 struct TruckKit
 {
@@ -202,7 +217,8 @@ public:
 	TruckState NewTruck(const std::string& Id, double X, double Z, double Yaw, const ITerrain& Ground) const;
 
 	// One small step of `Dt` s (a quarter of the 60 Hz tick). `Others`: other trucks' bodies as circles. `Dig` may be null.
-	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr) const;
+	// `Boards`: planks lying on the ground, which her wheels stand on (may be null). `Winch`: her winch (may be null).
+	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr, IBoards* Boards = nullptr, IWinch* Winch = nullptr) const;
 
 	// Helpers the game and the tests share.
 	// A point of her design frame (x right, y up from the ground, -z forward, origin between the axles) in the world now (Dead Iron designToWorld).

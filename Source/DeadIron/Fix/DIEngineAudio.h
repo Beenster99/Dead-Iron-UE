@@ -1,0 +1,77 @@
+// A truck's engine as it is heard (Dead Iron's src/audio/engineVoice.ts), on every machine that draws her.
+//
+// From recordings of real diesels (Data/Sounds/DeadIron/Engine, imported to /Game/Fix/Sounds by
+// Tools/ue_build_fix.py), driven every frame by the engine model, never a canned sequence:
+//   - each loop's speed follows her revs (a loop recorded at 920 rpm played 10 % faster is her at
+//     1,012), and the two recorded nearest her revs are heard, crossfaded at equal power;
+//   - the "working hard" layer comes in with the rack (the fuel the governor gives her);
+//   - while she isn't firing but turning (cranked, running down) what is heard is quieter, fading with her speed;
+//   - the starter's loop turns as fast as the model turns her, and clunks off when let go;
+//   - a rough engine (air in the fuel, cold) drops beats: her voice dips as the model misses.
+// So starting, catching, running up, lugging and stalling all come out of the model.
+//
+// If a MetaSound source is at /Game/Fix/Sounds/MS_Engine (the editor script builds one where the
+// engine's MetaSound builder is available), it plays instead, given the same model numbers as
+// parameters each frame: Rpm, Rack, Cranking, Running, Rough, Temp, IdleRpm (floats).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/SceneComponent.h"
+#include "Fix/DIFixTypes.h"
+#include "DIEngineAudio.generated.h"
+
+class UAudioComponent;
+class USoundBase;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDIEngineAudio : public USceneComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDIEngineAudio();
+
+	virtual void OnRegister() override;
+	virtual void OnUnregister() override;
+
+	// Every frame, from the engine model as this machine draws her.
+	void Feed(float Rpm, float Rack, bool bCranking, bool bRunning, float Rough, float Temp, float IdleRpm, float Dt);
+	// A stroke of the lift pump's primer at a place, and what came out at the bleed screw.
+	void PlayPrime(const FVector& At, EDIBleedSeen Out);
+	// Her engine's events (DeadIronSim::ETruckEvent bits): the solenoid's click, a gear's clunk, a knock.
+	void OnTruckEvents(int32 Events);
+
+	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
+	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
+
+private:
+	struct FLoop
+	{
+		const TCHAR* Name;
+		float Rpm;  // the speed it was recorded at
+		float Gain;
+	};
+	static const FLoop Loops[4];
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Load;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Starter;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Meta;
+
+	// Each voice's volume and rate as heard now (eased toward what the model says, as Dead Iron's setTargetAtTime).
+	float Vol[6] = {0, 0, 0, 0, 0, 0};
+	float Rate[6] = {1, 1, 1, 1, 1, 1};
+	bool bWasCranking = false;
+	bool bBuilt = false;
+	// A missed beat: how long her voice is dipped for.
+	float MissFor = 0.f;
+	float MissClock = 0.f;
+
+	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
+	void Build();
+	void PlayShot(const FString& Folder, const FString& Name, float Volume, float Pitch = 1.f, const FVector* At = nullptr);
+};

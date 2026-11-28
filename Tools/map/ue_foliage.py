@@ -1,0 +1,680 @@
+"""The estate's trees and ground plants, in the Unreal editor (Docs/Foliage.md).
+
+Called by Tools/map/ue_build_estate.py once the level is made:
+
+    import ue_foliage
+    ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)
+
+or on its own, on the estate level as it is (it opens /Game/Maps/Estate, replaces its trees and plants,
+and saves it):
+
+    UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/map/ue_foliage.py -unattended
+
+Before it, once on the PC (Python 3 with numpy; not the editor's Python):
+    python Tools/map/make_trees.py --models-only   # the tree meshes into build/map/trees (about 3 minutes,
+                                                   # 0.5 GB; this script runs it itself if they're missing)
+The trees' and plants' placement (Data/Maps/Estate/Trees, Data/Maps/Estate/Foliage) is in the repository.
+
+What it makes:
+  /Game/Map/Trees/SM_Tree_<sp>_<n>, SM_TreeFar_<sp>_<n>, SM_Tree_<sp>_<n>_bare   Nanite, no collision
+  /Game/Map/Foliage/<plant>         the ground plants (torque-shed-ue's moor plants and the estate's new
+                                    cotton grass, fern and brash), Nanite, no collision
+  /Game/Map/Foliage/M_Tree          the trees (torque-shed-ue's M_Tree): vertex colour, two-sided foliage
+                                    shading, wind (MPC_Weather Wind, WindX, WindY), the seasons (LeafFresh,
+                                    LeafTurn, LeafDrop), leaf glow under the sky (LeafGlow), wet bark (WetForest)
+  /Game/Map/Foliage/M_Foliage*      the plants: vertex colour, the ground's colour at their roots from the
+                                    estate's virtual texture (RVT_EstateGround), wind, wet (Wetness)
+  in the level: "Trees" (ADIFoliage) and "GroundPlants" (ADIFoliageCover), always loaded; they plant
+                everything at Play and keep it near the camera themselves.
+
+Z-fighting: none of this lies flat on anything. Plants and trees are standing geometry; mats and moss
+cushions are sunk 2 cm into the ground and drawn as blades and domes, never as a plane on the terrain.
+"""
+import json
+import math
+import os
+import struct
+import subprocess
+import sys
+
+import unreal
+
+MAP = "/Game/Maps/Estate"
+TREE_DEST = "/Game/Map/Trees"
+FOLIAGE_DEST = "/Game/Map/Foliage"
+WEATHER_MPC = "/Game/Weather/MPC_Weather"
+# The weather's scalars these materials read, and their defaults (a dry late-summer day, the usual breeze),
+# made if the weather's builder hasn't made them (it keeps them and their ids: Docs/Weather.md).
+WEATHER_PARAMS = (("Wind", 1.0), ("WindX", 0.78), ("WindY", -0.62), ("Wetness", 0.0), ("WetForest", 0.35),
+                  ("Snow", 0.0), ("LeafGlow", 1.0), ("LeafFresh", 0.0), ("LeafTurn", 0.0), ("LeafDrop", 0.0))
+
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+eal = unreal.EditorAssetLibrary
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+
+def log(msg):
+    unreal.log("[DeadIron] foliage: " + msg)
+
+
+def warn(msg):
+    unreal.log_warning("[DeadIron] foliage: " + msg)
+
+
+def try_set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't set %s: %s" % (prop, e))
+        return False
+
+
+def project():
+    return os.path.abspath(unreal.Paths.project_dir())
+
+
+def fresh(name, folder, cls, factory):
+    path = folder + "/" + name
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    return asset_tools.create_asset(name, folder, cls, factory)
+
+
+# ---- Meshes --------------------------------------------------------------------------------------
+
+def glb_bounds(path):
+    with open(path, "rb") as f:
+        head = f.read(20)
+        js = json.loads(f.read(struct.unpack("<I", head[12:16])[0]))
+    acc = js["accessors"][js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    return acc["min"], acc["max"]
+
+
+def import_glbs(files, dest, again=False):
+    """{name: StaticMesh} for (name, path) pairs, importing those not yet in `dest` (all with `again`)."""
+    meshes, tasks = {}, []
+    for name, path in files:
+        if not again and eal.does_asset_exist(dest + "/" + name):
+            a = unreal.load_asset(dest + "/" + name)
+            if isinstance(a, unreal.StaticMesh):
+                meshes[name] = a
+                continue
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", path)
+        t.set_editor_property("destination_path", dest)
+        t.set_editor_property("destination_name", name)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", True)
+        tasks.append((name, t))
+    if tasks:
+        log("importing %d meshes into %s..." % (len(tasks), dest))
+        for k in range(0, len(tasks), 10):
+            asset_tools.import_asset_tasks([t for _, t in tasks[k:k + 10]])
+            log("  %d of %d" % (min(k + 10, len(tasks)), len(tasks)))
+    for name, t in tasks:
+        for p in t.get_editor_property("imported_object_paths") or []:
+            a = unreal.load_asset(p)
+            if isinstance(a, unreal.StaticMesh):
+                meshes[name] = a
+                break
+        if name not in meshes:
+            want = dest + "/" + name
+            for p in eal.list_assets(dest, recursive=True):
+                a = unreal.load_asset(p)
+                if isinstance(a, unreal.StaticMesh) and name in a.get_name():
+                    if a.get_path_name().split(".")[0] != want:
+                        eal.rename_asset(a.get_path_name().split(".")[0], want)
+                        a = unreal.load_asset(want)
+                    meshes[name] = a
+                    break
+        if name not in meshes:
+            warn("no static mesh imported from " + name)
+    # The importer makes materials and textures of its own beside the meshes: ours replace them.
+    for p in eal.list_assets(dest, recursive=True):
+        a = unreal.load_asset(p)
+        if isinstance(a, (unreal.MaterialInterface, unreal.Texture)) and not a.get_name().startswith("M_"):
+            eal.delete_asset(p.split(".")[0])
+    return meshes, set(n for n, _ in tasks)
+
+
+def plant_nanite(mesh, tree=False, material=None):
+    """Nanite on, keeping the blades' and leaves' coverage as they simplify with distance (preserve area),
+    a cap on how far simplified edges grow (so a crown's shadow stays leafy, not shards), Nanite's voxel
+    foliage where this engine has it (DI_TREE_VOXEL=on), our material on every slot, no collision."""
+    sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    try:
+        ns = mesh.get_editor_property("nanite_settings")
+        ns.set_editor_property("enabled", True)
+        shape = getattr(unreal, "NaniteShapePreservation", None)
+        if not (shape and try_set(ns, "shape_preservation", shape.PRESERVE_AREA)):
+            try_set(ns, "preserve_area", True)
+        if tree:
+            if os.environ.get("DI_TREE_VOXEL", "off").lower() == "on" and shape and hasattr(shape, "VOXELIZE"):
+                try_set(ns, "shape_preservation", shape.VOXELIZE)
+            try_set(ns, "max_edge_length_factor", 2.0)
+        try:
+            sme.set_nanite_settings(mesh, ns, True)
+        except Exception:  # noqa: BLE001
+            mesh.set_editor_property("nanite_settings", ns)
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't set Nanite on %s: %s" % (mesh.get_name(), e))
+    try:
+        sme.remove_collisions(mesh)
+    except Exception:  # noqa: BLE001
+        pass
+    if material is not None:
+        for k in range(max(1, len(mesh.get_editor_property("static_materials") or []))):
+            try:
+                mesh.set_material(k, material)
+            except Exception as e:  # noqa: BLE001
+                warn("couldn't set %s's material: %s" % (mesh.get_name(), e))
+    eal.save_loaded_asset(mesh)
+
+
+def transform_box(bmin, bmax, yaw_deg, mirror_y, scale):
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    pts = []
+    for x in (bmin[0], bmax[0]):
+        for y in (bmin[1], bmax[1]):
+            for z in (bmin[2], bmax[2]):
+                x1, y1, z1 = x * scale, y * scale * mirror_y, z * scale
+                pts.append((x1 * c - y1 * s, x1 * s + y1 * c, z1))
+    return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+
+
+def find_frame(mesh, glb_path):
+    """(yaw, mirror, scale) that turn the imported mesh into Unreal's (100 x, 100 z, 100 y) of the glb."""
+    box = mesh.get_bounding_box()
+    imin, imax = [box.min.x, box.min.y, box.min.z], [box.max.x, box.max.y, box.max.z]
+    gmin, gmax = glb_bounds(glb_path)
+    emin, emax = [gmin[0] * 100, gmin[2] * 100, gmin[1] * 100], [gmax[0] * 100, gmax[2] * 100, gmax[1] * 100]
+    best = None
+    for scale in (1.0, 100.0, 0.01):
+        for yaw in (0, 90, 180, 270):
+            for mirror in (1, -1):
+                tmin, tmax = transform_box(imin, imax, yaw, mirror, scale)
+                err = sum(abs(a - b) for a, b in zip(tmin + tmax, emin + emax))
+                if best is None or err < best[0]:
+                    best = (err, yaw, mirror, scale)
+    err, yaw, mirror, scale = best
+    log("importer frame: yaw %d, mirror y %d, scale %g (fit error %.1f cm)" % (yaw, mirror, scale, err))
+    return yaw, mirror, scale
+
+
+# ---- Materials (torque-shed-ue's Tools/ue_build_level.py: foliage_material, tree_material) ----------
+
+class Graph:
+    def __init__(self, mat):
+        self.m = mat
+        self.y = -2000
+
+    def node(self, cls, x=-1200, **props):
+        e = mel.create_material_expression(self.m, cls, x, self.y)
+        self.y += 140
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def link(self, a, b, pin="", out=""):
+        if mel.connect_material_expressions(a, out, b, pin):
+            return
+        if out == "" and mel.connect_material_expressions(a, "RGB", b, pin):
+            return
+        warn("couldn't link %s.%s to %s.%s" % (a.get_name(), out, b.get_name(), pin))
+
+    def op(self, cls, a, b=None, a_out="", b_out="", **props):
+        e = self.node(cls, -600, **props)
+        one_input = tuple(getattr(unreal, n) for n in (
+            "MaterialExpressionSaturate", "MaterialExpressionOneMinus", "MaterialExpressionFrac",
+            "MaterialExpressionFloor", "MaterialExpressionAbs", "MaterialExpressionSine",
+            "MaterialExpressionCosine", "MaterialExpressionSquareRoot") if hasattr(unreal, n))
+        self.link(a, e, "A" if b is not None or cls not in one_input else "", a_out)
+        if b is not None:
+            self.link(b, e, "B", b_out)
+        return e
+
+    def const(self, v):
+        if isinstance(v, (tuple, list)):
+            return self.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(v[0], v[1], v[2], 1.0))
+        return self.node(unreal.MaterialExpressionConstant, r=float(v))
+
+    def lerp(self, a, b, alpha, a_out="", b_out="", alpha_out=""):
+        e = self.node(unreal.MaterialExpressionLinearInterpolate, -400)
+        self.link(a, e, "A", a_out)
+        self.link(b, e, "B", b_out)
+        self.link(alpha, e, "Alpha", alpha_out)
+        return e
+
+    def mul(self, a, b, a_out="", b_out=""):
+        return self.op(unreal.MaterialExpressionMultiply, a, b, a_out, b_out)
+
+    def add(self, a, b, a_out="", b_out=""):
+        return self.op(unreal.MaterialExpressionAdd, a, b, a_out, b_out)
+
+    def k(self, a, v, cls=None):
+        return self.op(cls or unreal.MaterialExpressionMultiply, a, const_b=v)
+
+    def mask(self, a, r=False, g=False, b=False, al=False):
+        e = self.node(unreal.MaterialExpressionComponentMask, r=r, g=g, b=b, a=al)
+        self.link(a, e)
+        return e
+
+    def sine(self, a):
+        s = self.node(unreal.MaterialExpressionSine, period=1.0)
+        self.link(a, s)
+        return s
+
+    def custom(self, code, names, out_type):
+        e = self.node(unreal.MaterialExpressionCustom, -400)
+        try_set(e, "code", code)
+        try_set(e, "output_type", out_type)
+        ins = []
+        for n in names:
+            ci = unreal.CustomInput()
+            ci.set_editor_property("input_name", n)
+            ins.append(ci)
+        try_set(e, "inputs", ins)
+        return e
+
+
+_mpc = None
+
+
+def weather_mpc():
+    """/Game/Weather/MPC_Weather with the scalars this needs (added, with their defaults, if missing; the
+    ones there are kept, ids and all, so materials built against them keep working)."""
+    global _mpc
+    if _mpc is not None:
+        return _mpc or None
+    try:
+        if eal.does_asset_exist(WEATHER_MPC):
+            mpc = unreal.load_asset(WEATHER_MPC)
+        else:
+            folder, name = WEATHER_MPC.rsplit("/", 1)
+            mpc = asset_tools.create_asset(name, folder, unreal.MaterialParameterCollection,
+                                           unreal.MaterialParameterCollectionFactoryNew())
+            warn("no %s yet (the weather's Tools/ue_build_weather.py): made it with the plants' scalars" % WEATHER_MPC)
+        params = list(mpc.get_editor_property("scalar_parameters") or [])
+        have = set(str(p.get_editor_property("parameter_name")) for p in params)
+        added = []
+        for name, default in WEATHER_PARAMS:
+            if name not in have:
+                p = unreal.CollectionScalarParameter()
+                p.set_editor_property("parameter_name", name)
+                p.set_editor_property("default_value", default)
+                params.append(p)
+                added.append(name)
+        if added:
+            mpc.set_editor_property("scalar_parameters", params)
+            eal.save_loaded_asset(mpc)
+            log("added %s to %s" % (", ".join(added), WEATHER_MPC))
+        _mpc = mpc
+    except Exception as e:  # noqa: BLE001
+        warn("no weather collection (%s): the plants are built still and dry" % e)
+        _mpc = False
+    return _mpc or None
+
+
+def wp(g, name):
+    mpc = weather_mpc()
+    if mpc is None:
+        return g.const(dict(WEATHER_PARAMS)[name])
+    return g.node(unreal.MaterialExpressionCollectionParameter, collection=mpc, parameter_name=name)
+
+
+def wind_dir(g, dip):
+    xy = g.op(unreal.MaterialExpressionAppendVector, wp(g, "WindX"), wp(g, "WindY"))
+    return g.op(unreal.MaterialExpressionAppendVector, xy, g.const(dip))
+
+
+def foliage_flags(m):
+    m.set_editor_property("two_sided", True)
+    try_set(m, "shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_nanite", True)
+
+
+def foliage_wind(g, h, pir):
+    """A plant's sway (cm): h is how far up the plant a vertex is (m). Two waves and slow gusts rolling
+    across the hill with the weather's wind."""
+    amp = g.k(g.mul(h, h), 20.0)
+    wpos = g.node(unreal.MaterialExpressionWorldPosition)
+    along = g.op(unreal.MaterialExpressionDotProduct, wpos, g.const((0.0035, 0.0028, 0.0)))
+    t = g.node(unreal.MaterialExpressionTime)
+    s1 = g.sine(g.op(unreal.MaterialExpressionSubtract, g.k(t, 0.9), along))
+    s2 = g.sine(g.add(g.op(unreal.MaterialExpressionSubtract, g.k(t, 2.3), g.k(along, 2.1)), pir))
+    sway = g.k(g.add(g.k(s1, 0.6), g.k(s2, 0.25)), 0.55, unreal.MaterialExpressionAdd)
+    gs = g.sine(g.op(unreal.MaterialExpressionSubtract, g.k(t, 0.12), g.k(along, 0.08)))
+    gust = g.k(g.k(gs, 0.4), 0.75, unreal.MaterialExpressionAdd)
+    mag = g.mul(g.mul(g.mul(amp, sway), gust), wp(g, "Wind"))
+    return g.mul(wind_dir(g, -0.08), mag)
+
+
+def wet_darken(g, base, which):
+    """Wet plants and bark: darker (and a little glossier: the caller's roughness)."""
+    w = wp(g, which)
+    return g.lerp(base, g.k(base, 0.62), g.k(w, 0.8))
+
+
+def grade_green(g, base):
+    """Grass blades, as torque-shed graded them against the person's drone footage: darker, a little
+    richer, blue at most 0.4 of green."""
+    base = g.k(base, 0.65)
+    grey = g.node(unreal.MaterialExpressionDesaturation, -600)
+    g.link(base, grey)
+    g.link(g.const(1.0), grey, "Fraction")
+    base = g.lerp(grey, base, g.const(1.25))
+    rg = g.mask(base, r=True, g=True)
+    cap = g.op(unreal.MaterialExpressionMin, g.mask(base, b=True), g.k(g.mask(base, g=True), 0.4))
+    return g.op(unreal.MaterialExpressionAppendVector, rg, cap)
+
+
+def foliage_material(rvt, rvt_kind, blend, name):
+    """The plants: vertex colour (a little varied per plant), the ground's colour at the roots from the
+    estate's virtual texture, two-sided foliage shading, occlusion from the vertex alpha, wind (UV y is how
+    far each vertex may move), darker and glossier in the wet."""
+    m = fresh(name, FOLIAGE_DEST, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(m)
+    foliage_flags(m)
+    vc = g.node(unreal.MaterialExpressionVertexColor)
+    pir = g.node(unreal.MaterialExpressionPerInstanceRandom)
+    base = g.mul(vc, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
+    h = g.mask(g.node(unreal.MaterialExpressionTextureCoordinate), g=True)
+    base = grade_green(g, base)
+    if rvt is not None and blend > 0:
+        try:
+            s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -900, virtual_texture=rvt, material_type=rvt_kind)
+            f = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.35))
+            base = g.lerp(base, s, g.lerp(g.const(0.75 * blend), g.const(0.22 * blend), f), b_out="BaseColor")
+        except Exception as e:  # noqa: BLE001
+            warn("no ground colour at the plants' roots (%s)" % e)
+    base = wet_darken(g, base, "Wetness")
+    sss = g.mul(base, g.const((0.75, 0.9, 0.35)))
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(sss, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    mel.connect_material_property(vc, "A", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    rough = g.lerp(g.const(0.92), g.const(0.55), wp(g, "Wetness"))
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(g.const(0.1), "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.connect_material_property(foliage_wind(g, h, pir), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def tree_wind(g, w, leaf):
+    """A tree's sway: limbs downwind in gusts (w: UV y, 0 at the trunk, 1 at the twigs), and a quick
+    flutter of the leaves."""
+    wpos = g.node(unreal.MaterialExpressionWorldPosition)
+    along = g.op(unreal.MaterialExpressionDotProduct, wpos, g.const((0.0011, 0.0009, 0.0)))
+    t = g.node(unreal.MaterialExpressionTime)
+    s1 = g.sine(g.op(unreal.MaterialExpressionSubtract, g.k(t, 0.45), along))
+    gs = g.sine(g.op(unreal.MaterialExpressionSubtract, g.k(t, 0.09), g.k(along, 0.3)))
+    gust = g.k(g.k(gs, 0.35), 0.65, unreal.MaterialExpressionAdd)
+    sway = g.k(g.k(s1, 0.5), 0.6, unreal.MaterialExpressionAdd)
+    amp = g.k(g.mul(w, w), 22.0)
+    wind = wp(g, "Wind")
+    limb = g.mul(wind_dir(g, -0.05), g.mul(g.mul(g.mul(amp, sway), gust), wind))
+    fs = g.sine(g.add(g.k(t, 3.1), g.op(unreal.MaterialExpressionDotProduct, wpos, g.const((0.031, 0.027, 0.043)))))
+    fl = g.mul(g.mul(fs, leaf), g.mul(g.k(gust, 1.6), wind))
+    flutter = g.mul(g.node(unreal.MaterialExpressionVertexNormalWS), fl)
+    return g.add(limb, flutter)
+
+
+# The seasons on the broadleaves (torque-shed-ue's tree_season): spring's fresh green, autumn colour by
+# species (UV3 x), the leaves dropping in turn (UV2 y) into a speck at their middle; evergreens unchanged.
+TREE_SEASON_COLOUR_HLSL = """float dec = saturate(Kind) * (1.0 - saturate(Kind - 1.0));
+float l = dot(Base, float3(0.3, 0.59, 0.11));
+float3 c = lerp(Base, l * float3(1.5, 2.1, 0.55), saturate(Fresh * dec) * 0.55);
+float t = saturate(Hue) * 3.0;
+float3 a0 = float3(0.62, 0.48, 0.06), a1 = float3(0.55, 0.30, 0.05), a2 = float3(0.55, 0.12, 0.03), a3 = float3(0.30, 0.17, 0.04);
+float3 a = t < 1.0 ? lerp(a0, a1, t) : (t < 2.0 ? lerp(a1, a2, t - 1.0) : lerp(a2, a3, t - 2.0));
+float al = max(dot(a, float3(0.3, 0.59, 0.11)), 0.01);
+float h = frac(sin(dot(floor(Pos / 40.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+c = lerp(c, a * (l / al) * 1.15, saturate(Turn * dec * (0.75 + 0.5 * h)));
+float gone = (Rank > 0.0 && Rank <= min(Drop, 1.0 - Keep) * dec) ? 1.0 : 0.0;
+float3 twig = lerp(float3(0.06, 0.05, 0.045), lerp(c, float3(0.075, 0.062, 0.058), 0.85), saturate((Depth - 18000.0) / 3000.0));
+c = lerp(c, twig, gone);
+float far = Rank < 0.0 ? 1.0 : 0.0;
+return lerp(c, float3(0.075, 0.062, 0.058), saturate(Drop * dec * far * (1.0 - Keep)) * 0.85);
+"""
+TREE_SEASON_OFFSET_HLSL = """float dec = saturate(Kind) * (1.0 - saturate(Kind - 1.0));
+float gone = (Rank > 0.0 && Rank <= min(Drop, 1.0 - Keep) * dec) ? 0.88 : 0.0;
+float3 o = Off * gone;
+return float3(dot(float3(%s), o), dot(float3(%s), o), dot(float3(%s), o));
+"""
+
+
+def tree_local_matrix(frame):
+    """glTF metres (x east, y up, z south) to the imported mesh's own frame (the importer's undone)."""
+    yaw, mirror, scale = frame
+    c, s_ = math.cos(math.radians(-yaw)), math.sin(math.radians(-yaw))
+    R = [[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]]
+    P = [[100.0, 0.0, 0.0], [0.0, 0.0, 100.0], [0.0, 100.0, 0.0]]
+    D = [[1.0, 0.0, 0.0], [0.0, float(mirror), 0.0], [0.0, 0.0, 1.0]]
+    mul = lambda A, B: [[sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    M = mul(D, mul(R, P))
+    return [[v / float(scale) for v in row] for row in M]
+
+
+def tree_material(frame):
+    """The trees (torque-shed-ue's M_Tree): vertex colour, a little different per tree, two-sided foliage
+    shading so the sun glows through the leaves, occlusion from the vertex alpha, the seasons, the wind;
+    a wood goes darker and greyer with distance; the leaves' glow follows the sky; wet bark darkens."""
+    m = fresh("M_Tree", FOLIAGE_DEST, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(m)
+    foliage_flags(m)
+    try_set(m, "max_world_position_offset_displacement", 60.0)
+    vc = g.node(unreal.MaterialExpressionVertexColor)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate)
+    kind = g.mask(uv, r=True)
+    leaf = g.op(unreal.MaterialExpressionSaturate, kind)
+    w = g.mask(uv, g=True)
+    pir = g.node(unreal.MaterialExpressionPerInstanceRandom)
+    tint = g.lerp(g.const((0.84, 0.9, 0.86)), g.const((1.14, 1.08, 0.86)), pir)
+    tint = g.lerp(g.const((0.95, 0.95, 0.95)), tint, g.k(g.k(leaf, 0.8), 0.2, unreal.MaterialExpressionAdd))
+    base = g.mul(vc, tint)
+    # The seasons.
+    def uvset(i, r, gg):
+        return g.mask(g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=i), r=r, g=gg)
+    uv1 = uvset(1, True, True); off_z = uvset(2, True, False); rank = uvset(2, False, True)
+    hue = uvset(3, True, False); keep = uvset(3, False, True)
+    O = unreal.CustomMaterialOutputType
+    c = g.custom(TREE_SEASON_COLOUR_HLSL, ("Base", "Kind", "Hue", "Keep", "Rank", "Fresh", "Turn", "Drop", "Pos", "Depth"), O.CMOT_FLOAT3)
+    for src, pin in ((base, "Base"), (kind, "Kind"), (hue, "Hue"), (keep, "Keep"), (rank, "Rank"), (wp(g, "LeafFresh"), "Fresh"),
+                     (wp(g, "LeafTurn"), "Turn"), (wp(g, "LeafDrop"), "Drop"), (g.node(unreal.MaterialExpressionWorldPosition), "Pos"),
+                     (g.node(unreal.MaterialExpressionPixelDepth), "Depth")):
+        g.link(src, c, pin)
+    base = c
+    off = g.node(unreal.MaterialExpressionAppendVector)
+    g.link(uv1, off, "A")
+    g.link(off_z, off, "B")
+    rows = tuple(", ".join("%.6g" % v for v in row) for row in tree_local_matrix(frame))
+    o = g.custom(TREE_SEASON_OFFSET_HLSL % rows, ("Off", "Kind", "Rank", "Keep", "Drop"), O.CMOT_FLOAT3)
+    for src, pin in ((off, "Off"), (kind, "Kind"), (rank, "Rank"), (keep, "Keep"), (wp(g, "LeafDrop"), "Drop")):
+        g.link(src, o, pin)
+    season_wpo = g.node(unreal.MaterialExpressionTransform)
+    try_set(season_wpo, "transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+    try_set(season_wpo, "transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    g.link(o, season_wpo)
+    # Wet bark (and leaves) under the trees: the forest floor's wetness.
+    bark = g.op(unreal.MaterialExpressionOneMinus, leaf)
+    base = g.lerp(base, wet_darken(g, base, "WetForest"), g.k(g.k(bark, 0.7), 0.3, unreal.MaterialExpressionAdd))
+    # With distance a wood goes darker and greyer, from about 200 m to 1.7 km, so far plantations sit in
+    # the haze instead of glowing green.
+    depth = g.node(unreal.MaterialExpressionPixelDepth)
+    far = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide,
+               g.op(unreal.MaterialExpressionSubtract, depth, const_b=20000.0), const_b=150000.0))
+    grey = g.node(unreal.MaterialExpressionDesaturation, -600)
+    g.link(base, grey)
+    g.link(g.const(0.65), grey, "Fraction")
+    base = g.lerp(base, g.k(grey, 0.52), far)
+    near = g.op(unreal.MaterialExpressionOneMinus, far)
+    sss = g.mul(g.mul(g.mul(base, g.const((0.7, 0.85, 0.3))), leaf), near)
+    sss = g.mul(sss, wp(g, "LeafGlow"))
+    rough = g.lerp(g.lerp(g.const(0.88), g.const(0.58), leaf), g.const(0.95), far)
+    spec = g.lerp(g.const(0.32), g.const(0.12), far)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(sss, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    mel.connect_material_property(vc, "A", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.connect_material_property(g.add(tree_wind(g, w, leaf), season_wpo), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+# ---- The trees and plants --------------------------------------------------------------------------
+
+def tree_models():
+    """The tree meshes' folder (build/map/trees), made with the PC's own Python if it isn't there."""
+    folder = os.path.join(project(), "build", "map", "trees")
+    spec = json.load(open(os.path.join(project(), "Data", "Maps", "Estate", "Trees", "trees.json")))
+    missing = [m["name"] for m in spec["models"] if not os.path.exists(os.path.join(folder, m["name"] + ".glb"))]
+    if missing:
+        log("%d tree models missing: making them (python Tools/map/make_trees.py --models-only, a few minutes)" % len(missing))
+        script = os.path.join(project(), "Tools", "map", "make_trees.py")
+        for exe in (["py", "-3"], ["python"], ["python3"]):
+            try:
+                r = subprocess.run(exe + ["-I", script, "--models-only"], cwd=project(), capture_output=True, text=True, timeout=3600)
+                if r.returncode == 0:
+                    log("tree models made")
+                    break
+                warn("%s: %s" % (" ".join(exe), (r.stderr or r.stdout)[-600:]))
+            except Exception as e:  # noqa: BLE001
+                warn("%s: %s" % (" ".join(exe), e))
+    return folder, spec
+
+
+def place_trees(frame, again):
+    folder, spec = tree_models()
+    files = []
+    for m in spec["models"]:
+        for nm in (m["name"], m["name"].replace("SM_Tree_", "SM_TreeFar_"), m["name"] + "_bare"):
+            p = os.path.join(folder, nm + ".glb")
+            if os.path.exists(p):
+                files.append((nm, p))
+    if not files:
+        warn("no tree models in %s: python Tools/map/make_trees.py --models-only" % folder)
+        return None
+    meshes, new = import_glbs(files, TREE_DEST, again)
+    if frame is None:
+        first = spec["models"][0]["name"]
+        frame = find_frame(meshes[first], os.path.join(folder, first + ".glb"))
+    mat = tree_material(frame)
+    for nm, mesh in meshes.items():
+        plant_nanite(mesh, tree=not nm.startswith("SM_TreeFar"), material=mat)
+    cls = unreal.load_class(None, "/Script/DeadIron.DIFoliage")
+    if cls is None:
+        warn("no ADIFoliage class: compile the C++ first, then run this again")
+        return frame
+    models = []
+    for m in spec["models"]:
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", m["name"])
+        e.set_editor_property("near", meshes.get(m["name"]))
+        e.set_editor_property("far", meshes.get(m["name"].replace("SM_Tree_", "SM_TreeFar_")))
+        e.set_editor_property("bare", meshes.get(m["name"] + "_bare"))
+        models.append(e)
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("Trees")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("models", models)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+    if cyl:
+        a.set_editor_property("trunk_collider", cyl)
+    if weather_mpc():
+        a.set_editor_property("weather", weather_mpc())
+    log("trees: %d models, %s trees (planted at Play)" % (len(models), spec.get("counts", {}).get("total")))
+    return frame
+
+
+def place_plants(frame, rvt, rvt_kind, again):
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Foliage", "foliage.json")
+    spec = json.load(open(spec_path))
+    files = [(s["name"], os.path.join(project(), s["mesh"])) for s in spec["species"]]
+    files = [(n, p) for n, p in files if os.path.exists(p) or warn("no plant mesh " + p)]
+    meshes, new = import_glbs(files, FOLIAGE_DEST, again)
+    if frame is None and meshes:
+        n0, p0 = files[0]
+        frame = find_frame(meshes[n0], p0)
+    mats = {}
+    species = []
+    for s in spec["species"]:
+        gb = round(float(s.get("ground_blend", 1.0)), 2)
+        if gb not in mats:
+            mats[gb] = foliage_material(rvt, rvt_kind, gb, "M_Foliage" if gb == 1.0 else "M_Foliage_Blend%02d" % round(gb * 100))
+        mesh = meshes.get(s["name"])
+        if mesh is not None:
+            plant_nanite(mesh, material=mats[gb])
+        e = unreal.DICoverSpecies()
+        e.set_editor_property("name", s["name"])
+        e.set_editor_property("mesh", mesh)
+        e.set_editor_property("material", mats[gb])
+        species.append(e)
+    cls = unreal.load_class(None, "/Script/DeadIron.DIFoliageCover")
+    if cls is None:
+        warn("no ADIFoliageCover class: compile the C++ first, then run this again")
+        return frame
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("GroundPlants")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("species", species)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    log("ground plants: %d species in %d communities (scattered near the camera at Play)" % (len(species), len(spec["communities"])))
+    return frame
+
+
+def clear_old():
+    n = 0
+    for a in actors.get_all_level_actors():
+        cn = a.get_class().get_name()
+        if cn in ("DIFoliage", "DIFoliageCover"):
+            actors.destroy_actor(a)
+            n += 1
+    if n:
+        log("removed %d old foliage actors" % n)
+
+
+def place(frame=None, rvt=None, rvt_kind=None):
+    """Into the level open now: imports the meshes (those not yet imported, or all with DI_FOLIAGE_REIMPORT=1),
+    makes the materials and adds the Trees and GroundPlants actors (removing old ones). `frame` is the
+    importer's (yaw, mirror, scale) as the level builder found it (worked out here when None); `rvt` the
+    estate's ground virtual texture, for the plants' colour at their roots. Returns the frame used."""
+    again = os.environ.get("DI_FOLIAGE_REIMPORT", "") == "1"
+    clear_old()
+    weather_mpc()
+    if rvt is None and eal.does_asset_exist("/Game/Map/RVT_EstateGround"):
+        rvt = unreal.load_asset("/Game/Map/RVT_EstateGround")
+        rvt_kind = rvt.get_editor_property("material_type") if rvt else None
+    if os.environ.get("DI_TREES", "on").lower() != "off":
+        frame = place_trees(frame, again) or frame
+    frame = place_plants(frame, rvt, rvt_kind, again) or frame
+    return frame
+
+
+def main():
+    """On its own: the estate level as it is, its foliage replaced, saved."""
+    if not eal.does_asset_exist(MAP):
+        raise RuntimeError("no %s: build the estate first (Tools/map/ue_build_estate.py)" % MAP)
+    unreal.EditorLoadingAndSavingUtils.load_map(MAP)
+    place()
+    if not levels.save_current_level():
+        raise RuntimeError("couldn't save " + MAP)
+    log("done")
+
+
+if __name__ == "__main__":
+    main()

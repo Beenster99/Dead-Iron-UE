@@ -1,0 +1,92 @@
+# Day, night and weather
+
+The estate's clock, sun and moon, its weather (rain, fog, wet ground, the burns in spate) and the sky that
+shows it. Dead Iron's weather rules (`src/sim/weather.ts` at 64766a9) decide what the weather *is*;
+torque-shed-ue's sky models (456b80e) decide what it *looks like*.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `Source/DeadIron/Sim/Weather/EstateWeather.*` | Dead Iron's weather in plain C++: spells dealt ahead from a seed (Mulberry32, bit-exact), the ground's two wetnesses (open, under forest), the burns' flood, the forecast card; the estate's calendar and clock, the sun, and each spell's full sky weather for the torque models; the broadleaves' season |
+| `Source/DeadIron/Sim/Weather/Torque/` | torque-shed-ue's `SkyModel`, `WeatherModel`, `NightSky`, `StormSky`, `FitJson`, copied verbatim |
+| `SimTest/Weather/` | `estate_weather_test` (golden traces from the original `weather.ts`), torque's `sky_test` and `weather_test` |
+| `Source/DeadIron/Weather/DIWeather.*` | `ADIWeather`: the replicated weather and clock, the sun, the ground, `MPC_Weather` |
+| `Source/DeadIron/Weather/DISky.*` | `ADISky`: the sky (sun light, sky light, atmosphere, fog, clouds, stars, moon, rainbow, valley mist, rain shafts, lightning and thunder) |
+| `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain round the camera and its splashes |
+| `Source/DeadIron/Weather/DICloudGuard.*` | Puts `M_DICloud` on the level's volumetric cloud before the first frame (or the engine's cloud if ours won't do) |
+| `Tools/ue_build_weather.py` | Editor Python: makes everything in `/Game/Weather` |
+| `Tools/weather/` | The golden-trace maker for the tests; `SOURCES.md` |
+| `Data/Sky/` | The sky's tuning (`sky_looks.json`, read at run time: retune without a rebuild), cloud and star textures |
+
+## How it runs
+
+- The host owns the weather. `ADIWeather` sends its whole state (spells, wetness, flood, clock, clock
+  speed, the clouds' drift) to everyone twice a second; every machine steps its own copy between, so all
+  players see the same weather, sun, clouds and lightning (lightning comes from the server's clock).
+- Every machine (not a dedicated server) spawns its own `ADISky` and `ADIWeatherFx`. Nothing of them is sent.
+- A level needs only a directional light (tag it `DISun`), and should have a sky light, sky atmosphere,
+  exponential height fog, volumetric cloud and an unbound post-process volume. `ADISky` adopts them,
+  makes any that are missing, and sets them to the look the sky model was tuned with (sun 4,700 lux, sky
+  light 1, fog 0.0018 with volumetric fog, histogram exposure 8.5 to 11.5 EV with bias 0.9, Lumen GI and
+  reflections, the atmosphere's planet top 15 m under Ordnance Datum, clouds casting shadows). Whatever
+  the level's builder set is overwritten at run time, so nobody else needs to tune those.
+- A level without an `ADIWeather` gets one spawned on the host (`UDIWeatherSpawner`) if it has a sun.
+- All light is dynamic: Lumen for the bounce and the sky, virtual shadow maps for the sun's and the moon's
+  shadows (the same directional light turns to the moon once the sun's light has gone and the moon is up).
+- Under showers and heavy rain `ADISky` lays a made-up ring of showers round the estate (from the spell's
+  start, the same on every machine) so showers can be seen coming, with their rain shafts and, in a
+  thunderstorm (about a third of heavy spells), their lightning and thunder.
+- Every game minute the estate's ground takes the weather's wetness:
+  `ADIEstate::Find(World)->MutableGround()->SetWetness({Open, Forest})` on every machine.
+
+## Frames and clock
+
+- UE Z 0 is Ordnance Datum, Z = metres x 100. X is east, Y is south. The field's middle is UE (0, 0), at
+  55.53 N, 5.55 W (BNG 174000, 632000). `ADISky::GeoAt` turns a level place into latitude, longitude and height.
+- The game starts on 7 September 2026 at 10:00 BST. A day lasts 30 real minutes (Dead Iron's). The clock
+  is local time (BST from the last Sunday in March to the last Sunday in October).
+
+## MPC_Weather (`/Game/Weather/MPC_Weather`)
+
+Set every frame by `ADIWeather`. Builders that make the collection first keep these names and ids
+(`make_mpc` in `ue_build_weather.py` and the foliage builder both keep the other's parameters).
+
+| Name | Meaning |
+|---|---|
+| `WetOpen`, `WetForest` | Dead Iron's ground wetness in the open and under trees, 0..1 |
+| `Wetness` | How wet the open ground looks, 0..1 (`(WetOpen - 0.08) / 0.77`) |
+| `Puddles` | Puddles standing, 0..1 (`(WetOpen - 0.5) / 0.4`) |
+| `Rain` | Rain falling now, 0..1 |
+| `Flood`, `FloodRise` | The burns' spate 0..1, and how many metres they stand above their usual level |
+| `Wind`, `WindX`, `WindY` | Sway strength, and the way the wind blows (unit vector, X east, Y south) |
+| `Night`, `DayLight` | 1 - day light, and the day light 0 night .. 1 day |
+| `Fog` | Dead Iron's fog, 0..1 |
+| `CloudShadow` | The old noise cloud shadows' amount (0 where the drawn clouds cast their own) |
+| `LeafGlow` | Light through the leaves (dimmer under a dull sky) |
+| `LeafFresh`, `LeafTurn`, `LeafDrop` | The broadleaves' season: spring green, autumn colour, bare |
+| `Snow` | Always 0 for now |
+| `Time` | Server seconds, wrapped at an hour (for materials that move) |
+
+`MPC_Sky` is torque-shed-ue's, for the sky's own materials only.
+
+## Controls
+
+- Command line (host): `-DIWeather=dry|showers|steady|heavy|fog|storm` (that spell now, for six game
+  hours), `-DIClock=<hour>`, `-DITimeScale=<x>` (1 = Dead Iron's 30 minute day),
+  `-DIDifficulty=settled|changeable|wet`, `-DIWeatherSeed=<n>`.
+  Any machine: `-DIExposure=<stops>` (trim), `-DIRainDrops=<n>` (streaks, default 2000), `-DIEngineCloud`.
+- Console (host): `di.Weather <kind> [hours]`, `di.Clock <hour>`, `di.TimeScale <x>`, `di.Forecast`.
+
+## Building the assets
+
+Once on the PC, before the level builders: `UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="Tools/ue_build_weather.py"`. It logs
+`[DeadIron] weather assets PASS` when everything in `/Game/Weather` is made. Run it again after a change
+to the script or to `Data/Sky` textures; `sky_looks.json` needs no rebuild.
+
+## Tests
+
+`SimTest/Weather`: `estate_weather_test` compares the C++ weather with traces of the original
+`weather.ts` for three seeds (kinds, random numbers and spells exactly, numbers to 1e-9, the forecast
+card's words), and checks the clock, sun, leaf season and sky per weather. To make the traces again:
+`Tools/weather/make_weather_gold.sh` (Node 22).

@@ -1,0 +1,138 @@
+# Recovery: the winch, towing and the kit
+
+Dead Iron's recovery (src/sim/winch.ts, rope.ts, kit.ts, the hook's rules in simulation.ts, and the
+winch's part of vehicle.ts stepTruck, at commit 64766a9), ported to plain C++17 with no Unreal types,
+and the Unreal side that draws it and puts it in players' hands. Owner: the recovery thread
+(Docs/LAYOUT.md). Plan stage 6.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `Source/DeadIron/Sim/Recovery/Recovery.h/.cpp` | `RecoveryWorld`: each truck's winch (hook, cable, control lever), one truck's winch on another (towing, righting), the kinetic rope, the kit pieces (planks, shovel, strap and snatch block), the posts and trees; the hands' actions; the three jobs' trucks (`SetUpJob`). |
+| `Source/DeadIron/Sim/Recovery/RecoveryTuning.h/.cpp` | Each kind's winch and tow points (read from her own `Data/Sim/Vehicles/<kind>.json`), and the kit's numbers. |
+| `Data/Sim/Recovery/kit.json` | The kit's tuning (Dead Iron `CONFIG.kit`: plank, strap, rope, shovel, what each kind carries; the anchors' heights). Names are Dead Iron's. |
+| `SimTest/Recovery/` | The tests, the traces they replay and the proving ground's posts and trees (`data/`). |
+| `Tools/recovery_sim/` | The recorder that makes the traces and the kit's JSON from Dead Iron's TypeScript. |
+
+The truck sim (`Sim/Vehicle`, the truck thread's) took two small hooks for this, both optional
+arguments of `TruckSim::Step`:
+
+- `IBoards` (`Vehicle/Ground.h`): planks lying on the ground. A wheel's ray stands on a plank's top
+  where it is higher than the ground under the wheel; on it the tyre has the plank's grip and
+  softness, does not dig or plough, and the plank feels its load (Dead Iron underWheel, plankTop).
+- `IWinch` (`Vehicle/Truck.h`): her winch, stepped inside her step at exactly the place Dead Iron
+  steps it (after her tyres, her body and the air, before her chassis moves), and its drum's drag
+  on her crank asked before her engine turns. So the winch sees her engine's revs of this step, and
+  the two agree with Dead Iron to the last bits.
+
+## Using it
+
+```cpp
+KitTuning Kit;   KitTuning::LoadFile("Data/Sim/Recovery/kit.json", Kit);
+RecoverySpec R;  RecoverySpec::LoadFile("Data/Sim/Vehicles/ranger.json", R);   // her winch and tow points
+RecoveryWorld World(Kit, Ground);
+World.AddAnchor("post-7", /*tree*/ false, 6, 46);
+const int a = World.AddTruck(&TruckA, &RangerSim, &R, /*her kit*/ true);
+// each 60 Hz tick, host only (Dead Iron Simulation.step's truck part):
+World.BeginTick(Dt, Dig);                                 // the ropes, the planks as the wheels see them
+for (each truck i in order) for (k = 0; k < 4; k++) {
+    World.BeforeStep(i);                                  // her Pulls: another's cable on her, a rope
+    Sim.Step(S, Dt / 4, Ground, Dig, &Others, World.Boards(), World.WinchOf(i));
+}
+World.EndTick(Dt);                                        // planks settle and crack, a strap's block is weighed
+```
+
+The hands (host, between ticks; each returns whether it was done, by Dead Iron's rules):
+`TakeHook`, `CarryHook` (carried past the cable's length it is pulled out of the hand and drops),
+`AttachHook` (a post, a tree, or a tow point on another truck, within `hookReach + 0.6` m of the
+hand; through a snatch block, back on her own), `DropHook` (on its rest if near it, else on the
+ground), `Reeve` (the cable through a rigged strap's block), `TakeKit`, `LayKit`, `StowKit`,
+`RigStrap`, `HookRope`, `Shovel` (a spadeful out of the dig map, or thrown in), `LetGo`.
+`WinchState::Lever` is the control box: +1 wind in, -1 pay out.
+
+What is modelled, in Dead Iron's words: the cable is a spring that only pulls. Hooked on and wound
+in, the pull builds; at the winch's limit (`pull`, 80 kN on the Ranger) its safety clutch slips and
+cable creeps back out, so the winch alone cannot always shift her: the wheels must help. Winding is
+done by the engine, faster with more revs, and loads it. On another truck the same cable pulls her
+as hard the other way: towing, and pulling a truck on her side back onto her wheels by her uppermost
+rail. Through a snatch block on a strapped tree the fairlead and the hook are both pulled toward the
+block; hooked back on her own front hook that is two lines, twice the pull at half the speed, and
+the block's load is weighed against the strap. The kinetic rope between two tow hooks stretches and
+snatches; pulled too hard it frays, then parts. A plank spans a hollow, gives grip, settles into
+soft ground and cracks over its strength. The shovel takes spadefuls out of the dig map and throws
+them aside. Nothing here decides that a truck comes free: the truck model does.
+
+## The tests: traces from Dead Iron
+
+`SimTest/Recovery/data/traces/*.json`, recorded on Dead Iron's proving ground: `winch_post` (she
+winches herself to a post), `winch_slip` (against her brakes), `winch_out` (the hook carried out,
+dropped and dragged home), `tow` (one truck winds in another), `right` (a truck on her side pulled
+onto her wheels), `bogged` (a truck left in the bog's core winched out backwards, the clutch
+slipping), `block` (the strap round a tree, a double line back to her own hook), `rope` (a kinetic
+rope snatch out of the bog's edge), `planks` (dug in, the shovel ahead of the wheels, planks under
+all four, out over them), `dead_hill` (Dead Iron's abandoned truck on the hill, held and winched up
+from the top). `recovery_test` replays every control and action and checks both trucks, the winch
+and the kit against every sample: on GCC they follow Dead Iron to about 1e-13 m over 50 s
+(tolerances 1e-4 m, as the truck sim's). Then the rules by themselves.
+
+```
+cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release
+ctest --test-dir build/simtest -C Release --output-on-failure -R recovery
+build/simtest/Recovery/recovery_test bogged -v
+```
+
+## In Unreal
+
+| Path | What |
+|---|---|
+| `Source/DeadIron/Recovery/DIRecoverySubsystem.h/.cpp` | The host's `RecoveryWorld`, stepped inside the truck subsystem's own loop (`IDITruckStepHooks` on `UDITruckSubsystem`), so one truck's winch on another works in co-op. The posts and trees, the hands' rules on the host (each checks the player is within 4.5 m), the jobs (`MakeJob`) and when each is done. Console: `DI.Recovery.Job`. |
+| `Source/DeadIron/Recovery/DIRecoveryState.h/.cpp` | What every machine sees, replicated at 20 Hz: each winch's hook, cable, tension and lever, the ropes and straps, the kit stowed on each truck, the jobs. Draws the cables (Unreal's Cable component, taut or sagging with the slack), the hook, the straps and blocks; the winch's whine and the thumps and cracks. |
+| `Source/DeadIron/Recovery/DIRecoveryHands.h/.cpp` | A player's hands for recovery (on the player controller): the keys below and the prompt. |
+| `Source/DeadIron/Recovery/DIRecoveryPiece.h/.cpp` | A plank, the shovel, a strap or the kinetic rope off a truck: a kit item (the shared kit, `Kit/`) lying under Chaos, carried in the hands. A plank under a wheel is held still at the sim's pose; broken, it goes back to Chaos. |
+| `Source/DeadIron/Recovery/DIRecoverySound.h/.cpp` | The sounds, made as Dead Iron makes them (a filtered saw for the winch, noise bursts for the rest). |
+| `Source/DeadIron/Recovery/DIProvingGround.h/.cpp`, `Data/Maps/Proving/` | The proving ground: Dead Iron's 400 m test field (the same heights, softness and surfaces the sim tests drive on), its posts and trees (`anchors.json`) and the three jobs (`jobs.json`). |
+| `Source/DeadIron/Recovery/DIRecoveryTest.h/.cpp`, `Tools/recovery_coop_test.ps1` | The co-op test: the three jobs done by two players. |
+| `Tools/ue_build_proving.py` | Builds `/Game/Proving/M_ProvingGround` and the level `/Game/Maps/Proving` (run `Tools/ue_build_ground.py` first). |
+
+Keys (on foot, **H** does whatever fits what you look at; the prompt under the middle of the screen
+says what):
+
+- **H**, empty hands: take a truck's hook, take a piece of her kit from her tail (the mouse wheel
+  chooses plank, shovel, strap or rope), take a strap off a tree or a rope's end off a tow hook.
+- **H** with the hook: put it on the post, tree or tow point you look at, or through a rigged strap's
+  block; looking at nothing, put it back. **1** lets it go where you stand.
+- **H** with the strap: round the tree or post. With the rope: its ends on two tow hooks. With the
+  shovel: dig a spadeful, then throw it. With a plank: lay it where you look, along the way you face.
+  At a truck's tail: put the piece back on her.
+- **U / Y**, held, beside a truck's winch: the control box, wind in and pay out (let go and it
+  stops). In a driving seat, U / Y work her own winch.
+
+The jobs are listed at the top left of the screen, ticked when done. A job's truck stands with her
+handbrake on, out of gear and her engine off.
+
+### The proving ground and the co-op test
+
+```
+UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py -unattended
+UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/ue_build_proving.py -unattended
+powershell -ExecutionPolicy Bypass -File Tools\recovery_coop_test.ps1 -Editor "<UnrealEditor.exe>"
+```
+
+The host opens `/Game/Maps/Proving` and a guest joins it. For each job the host stands a rescuer
+where Dead Iron's traces have her (behind the bogged truck, beside the one on her side, on the hill's
+top), the guest walks to her, takes her hook with its own hands' requests, carries it and puts it on
+the job's truck; the host starts her engine and winds in until the job is done. Passes: host
+`recovery:joined`, `recovery:bogged`, `recovery:over-the-edge`, `recovery:dead-on-hill`,
+`recovery:all-three`, `recovery:host-done`; guest `recovery:guest-held-hook`,
+`recovery:guest-saw-pull`, `recovery:guest-done`.
+
+Placing jobs on another map (the estate): the map calls `UDIRecoverySubsystem::AddAnchor` for each post
+and tree, hands the trucks its ground (`UDITruckSubsystem::SetTerrain`), stands each job's truck and
+calls `MakeJob(Truck, Job, Goal, Radius, Name)` on the host. `ADIProvingGround` is the worked example.
+
+## Not ported (yet)
+
+A wrecker's crane hook and hung loads (`hoist.ts`, the Drover), drive-up ramps, the hand winch
+(`handWinch.ts`), the lifting bag, wheel straps on a deck, the transporter's winch-on (`deck.ts`), and
+pack-up from the menu. The jack is the workshop's (`Sim/Vehicle` `WheelState::Jack`).

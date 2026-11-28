@@ -36,6 +36,8 @@ struct Contact
 	double Vx = 0, Vy = 0, Load = 0, Mu = 0, SlipPeak = 0, AnglePeak = 0;
 	Coupling* Tyre = nullptr;
 	double Rut = 0, Plough = 0, Pit = 0, Soft = 0;
+	int Board = -1; // the plank this wheel stands on (IBoards), or -1
+	double Gap = 0; // and how far the ground is below that plank's underside there
 };
 
 // The road wheels' angles for a steering position (-1..1): the inner wheel turns more, so both roll round one centre.
@@ -243,7 +245,7 @@ TruckState TruckSim::NewTruck(const std::string& Id, double X, double Z, double 
 
 // ---- one small step (stepTruck) ----
 
-void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others) const
+void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch) const
 {
 	const double R = K.R;
 	const V3& COM = K.Com;
@@ -305,22 +307,42 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// The ray points along her own "down". On her side or roof the wheels touch nothing.
 		const double Down = -Up.y;
 		double Len = Unbounded;
+		c.Board = -1;
 		if (Down < -Su.Sideways)
 		{
+			// What is under the wheel at (x, z): the ground less the wheel's own sinkage, or a plank's
+			// top if one lies there higher (Dead Iron underWheel; the last reading says which plank).
+			int OnBoard = -1;
+			double BoardGap = 0;
+			auto Under = [&](double X, double Z) {
+				double G = Ground.Height(X, Z) - w.Sink;
+				OnBoard = -1;
+				double Top, Gap;
+				int Which;
+				if (Boards && Boards->Above(X, Z, G, Top, Gap, Which))
+				{
+					G = Top;
+					OnBoard = Which;
+					BoardGap = Gap;
+				}
+				return G;
+			};
 			// Where the ray meets the ground (lowered by how far this wheel has sunk): two rounds of
 			// "how far down is the ground under where I think I land" are plenty on ground this gentle.
-			double Ray = (Hp.y - (Ground.Height(Hp.x, Hp.z) - w.Sink)) / -Down;
+			double Ray = (Hp.y - Under(Hp.x, Hp.z)) / -Down;
 			for (int k = 0; k < 2; k++)
 			{
 				c.Point = Hp;
 				c.Point.AddScaled(Up, -Ray);
-				Ray += (c.Point.y - (Ground.Height(c.Point.x, c.Point.z) - w.Sink)) / -Down;
+				Ray += (c.Point.y - Under(c.Point.x, c.Point.z)) / -Down;
 			}
 			c.Point = Hp;
 			c.Point.AddScaled(Up, -Ray);
+			c.Board = OnBoard;
+			c.Gap = BoardGap;
 			// (A tyre down on pressure stands that much lower on its rim; a wheel off her, on its drum.)
 			const double RWheel = Off ? R * RG.Drum : R - TY.FlatDrop * (1 - w.Pressure);
-			// (Not ported: planks and drive-up ramps, bridges' decks, a transporter's ramps.)
+			// (Not ported: drive-up ramps' edges, bridges' decks, a transporter's ramps.)
 			Len = Ray - RWheel;
 		}
 		if (Len >= Su.MaxLength)
@@ -400,6 +422,19 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			const double Base = std::fmax(std::fmax(w.Dug * Kept, M.Turf.Tear), std::fmax((M.MaxSink * Digs) / std::sqrt(Spread), M.StaticSink * w.Soft * 1.5));
 			c.Pit = std::fmax(0.0, std::fmin(R * 0.98, w.Sink - Base));
 		}
+		if (c.Board >= 0)
+		{
+			// On a plank: firm wood under the tyre, nothing to plough, no rut's walls; and the plank
+			// feels the wheel's load (the most any wheel puts on it this tick; across a gap or not).
+			w.Soft = c.Soft = Boards->TopSoftness();
+			c.Rut = 0;
+			c.Plough = 0;
+			c.Pit = 0;
+			c.Mu = std::fmin(TY.Mu, Boards->TopGrip()) * OnRim;
+			c.SlipPeak = TY.SlipPeak;
+			c.AnglePeak = TY.AnglePeak;
+			Boards->Bear(c.Board, Load, c.Gap);
+		}
 		// The ground holds the wheel up.
 		B.Push(c.N * Load, c.Point);
 	}
@@ -434,8 +469,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const double EngineOmega = RadPerSec(e.Rpm);
 	// (Nothing to the wheels with her gearbox stripped, or her engine or her gearbox out of her.)
 	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") ? 0 : OverallRatio(t.Gear, t.Range);
-	// (Not ported: the winch's drag on the engine.)
-	const EngineTorques Torques = StepEngine(T, W, t, dt, 0);
+	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
+	const EngineTorques Torques = StepEngine(T, W, t, dt, Winch ? Winch->EngineDrag(t) : 0);
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
@@ -685,7 +720,16 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// Air drag (small at her speeds).
 	const double Speed = B.Vel.Length();
 	if (Speed > 0.1) B.Force.AddScaled(B.Vel, -T.Drag * Speed);
-	// (Not ported: the winch cable. Its pull on another truck reaches her as one of `Pulls`.)
+	// The winch cable (IWinch, Sim/Recovery: Dead Iron stepWinch): its pull on her where it leaves
+	// her, and where its hook is on her own tow hook. (Its pull on another truck reaches her as one of
+	// her `Pulls` in her own step.)
+	if (Winch)
+	{
+		thread_local std::vector<OutsideForce> WinchOut;
+		WinchOut.clear();
+		Winch->Pull(t, dt, B.Pos, B.Rot, B.Vel, B.AngVel, WinchOut);
+		for (const OutsideForce& Wp : WinchOut) B.Push(Wp.F, Wp.At);
+	}
 
 	// ---- 4. move the chassis ----
 	B.Vel.AddScaled(B.Force, dt / Laden);
@@ -718,6 +762,12 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		{
 			// In the air: it comes free, but no higher than the bottom of the hole it hangs over.
 			w.Sink = std::fmax(std::fmax(std::fmin(w.Sink, w.Dug), w.Sink - 0.5 * dt), 0.0);
+			continue;
+		}
+		if (c.Board >= 0)
+		{
+			// On a plank it neither digs nor marks the ground; rolling, its old sinkage is left behind.
+			w.Sink += (w.Dug - w.Sink) * std::fmin(1.0, (std::fabs(c.Vx) * dt) / M.RecoverLength);
 			continue;
 		}
 		const double Digs = Clamp((c.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);

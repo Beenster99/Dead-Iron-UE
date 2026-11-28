@@ -1,0 +1,119 @@
+// A player's hands at a truck's batteries, fuel, oil and water, on foot (Stage 3; Docs/Fix.md): added to
+// every ADICharacter by UDIFixSubsystem. The owner's machine looks where they look (the places on her of
+// Data/Fix/works.json, as UDIFixComponent::PointAt puts them in the world), says what is there and what
+// they can do with what is in their hands (the kit's tool, or the thing they carry), and asks the host;
+// the host checks they are near and runs the rule (UDIFixComponent's Host* functions).
+//
+// What is in the hands is the kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack).
+// The kit and the workshop yield to a place on her that is nearer than what they are looking at
+// (UDIKitComponent::ClaimAim; this ticks before both).
+//
+// Keys (mouse and keyboard):
+//   Left mouse, empty hands   a cap or the locker's lid off or on; the dipstick out or in; hold at the
+//                             primer to pump it (a stroke every FixSpec PrimeBeat); hold at the stop
+//                             lever to work it; at the terminals with the booster on, its leads off
+//   E                         the same as a left click at a cap, lid or dipstick
+//   Left mouse (hold), tools  spanner: crack the bleed screw open or do it up; oil can: penetrating oil
+//                             on the stop lever; foot pump: pump the tyre up; multimeter: just look at
+//                             the terminals (the reading shows); torch: on or off, anywhere
+//   Left mouse, carried       a can at its own filler (hold): pour; the booster pack at the terminals:
+//                             clamp it on; the charged pair at the terminals: fit them
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Fix/DIFixTypes.h"
+#include "DIFixHands.generated.h"
+
+class AHUD;
+class APawn;
+class APlayerController;
+class UCanvas;
+class UDIFixComponent;
+class UDIKitComponent;
+class USpotLightComponent;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDIFixHands : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDIFixHands();
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	// How far a hand reaches (cm); how near the host wants you to the place (cm).
+	static constexpr float Reach = 200.f;
+	static constexpr float HostNear = 400.f;
+
+	// The owner's machine: the place on a truck being looked at now (None: nothing).
+	EDIServicePoint Aimed() const { return AimPoint; }
+	UDIFixComponent* AimedTruck() const { return AimFix.Get(); }
+
+private:
+	// (The hands-off test sends what a player's keys would.)
+	friend class ADIFixTest;
+	APawn* Pawn() const;
+	APlayerController* LocalPC() const;
+	UDIKitComponent* Kit() const;
+
+	// ---- replicated ----
+	UPROPERTY(ReplicatedUsing = OnRep_Torch)
+	bool bTorch = false;
+	UFUNCTION()
+	void OnRep_Torch();
+	UPROPERTY(Transient)
+	TObjectPtr<USpotLightComponent> Torch;
+
+	// ---- the owner's machine ----
+	TWeakObjectPtr<UDIFixComponent> AimFix;
+	EDIServicePoint AimPoint = EDIServicePoint::None;
+	float AimDist = 1e9f;
+	// A held use: what at, how long, and what has been sent of it.
+	EDIServicePoint HoldOn = EDIServicePoint::None;
+	float HoldFor = 0.f, SendClock = 0.f, Owed = 0.f;
+	bool bHoldDone = false;
+	bool bOrdered = false;
+	TArray<FString> Inset;
+	FString InsetTitle;
+	FDelegateHandle HudHandle;
+	void Local(float Dt);
+	void LookAlong();
+	void Use(float Dt);
+	void Describe();
+	bool Pressed(const FKey& K) const;
+	bool Down(const FKey& K) const;
+	void DrawHud(AHUD* Hud, UCanvas* Canvas);
+
+	// ---- host ----
+	bool HostNearTo(UDIFixComponent* F, EDIServicePoint P) const;
+	void HostSay(const FString& S);
+	double LastPrime = -10.0, LastSaid = -10.0;
+	UFUNCTION(Server, Reliable)
+	void ServerCap(UDIFixComponent* F, EDIServicePoint P, bool bOpen);
+	UFUNCTION(Server, Reliable)
+	void ServerPrime(UDIFixComponent* F);
+	UFUNCTION(Server, Reliable)
+	void ServerBleed(UDIFixComponent* F, bool bOpen);
+	UFUNCTION(Server, Reliable)
+	void ServerOilStop(UDIFixComponent* F);
+	UFUNCTION(Server, Unreliable)
+	void ServerWorkStop(UDIFixComponent* F, float Amount);
+	UFUNCTION(Server, Unreliable)
+	void ServerPour(UDIFixComponent* F, EDIServicePoint P, float Seconds);
+	UFUNCTION(Server, Reliable)
+	void ServerTerminals(UDIFixComponent* F);
+	UFUNCTION(Server, Unreliable)
+	void ServerInflate(UDIFixComponent* F, int32 Wheel, float Seconds);
+	UFUNCTION(Server, Reliable)
+	void ServerTorch(bool bOn);
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
+	// The hands-off test: the guest's word to the host (Fix/DIFixTest).
+	UFUNCTION(Server, Reliable)
+	void ServerTestReport(int32 Round, const FString& Found);
+};

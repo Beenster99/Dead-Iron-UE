@@ -18,6 +18,18 @@
 
 class ADITruck;
 
+// Another area's part of the host's tick (Recovery: the winches, ropes and planks), called by StepAll
+// in Dead Iron's order: BeginTick once a tick before any truck moves, BeforeStep before each of a
+// truck's small steps (it may hand her step planks to stand on and her winch), EndTick after them all.
+class IDITruckStepHooks
+{
+public:
+	virtual ~IDITruckStepHooks() = default;
+	virtual void BeginTick(double TickDt, DeadIronSim::IDig* Dig) = 0;
+	virtual void BeforeStep(ADITruck* Truck, DeadIronSim::IBoards*& Boards, DeadIronSim::IWinch*& Winch) = 0;
+	virtual void EndTick(double TickDt) = 0;
+};
+
 UCLASS()
 class UDITruckSubsystem : public UTickableWorldSubsystem
 {
@@ -41,6 +53,11 @@ public:
 	// Every truck in the world, both sides (in the order they arrived; check IsValid).
 	const TArray<TObjectPtr<ADITruck>>& AllTrucks() const { return Trucks; }
 	void Unregister(ADITruck* Truck);
+	// Every truck, in the order they are stepped (both sides; clients have them as they arrive).
+	const TArray<TObjectPtr<ADITruck>>& All() const { return Trucks; }
+
+	// Host: one other area's part of the tick (null: none). It must outlive its use (clear it before it goes).
+	void SetStepHooks(IDITruckStepHooks* InHooks) { Hooks = InHooks; }
 
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
 	void SetDig(DeadIronSim::IDig* InDig) { Dig = InDig; }
@@ -87,6 +104,7 @@ private:
 	FDITraceGround Trace;
 	const DeadIronSim::ITerrain* Terrain = nullptr;
 	DeadIronSim::IDig* Dig = nullptr;
+	IDITruckStepHooks* Hooks = nullptr;
 	double Accum = 0;
 	int64 TickCount = 0;
 	std::vector<DeadIronSim::Obstacle> Others;

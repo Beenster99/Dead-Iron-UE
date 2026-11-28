@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+"""The estate's ground plants: what grows on every 2 m of the hill, for the game to plant around the
+camera as it goes (Source/DeadIron/Map/DIFoliageCover, from Source/DeadIron/Sim/Foliage/GroundCover).
+
+    python3 -I Tools/map/make_foliage.py               the cover map and the new plant meshes (about a minute)
+    python3 -I Tools/map/make_foliage.py --meshes-only just the meshes
+
+Torque-shed-ue planted its moor once, along one road, into a file of every plant (Tools/make_foliage.py,
+copied to Tools/env/torque_shed/make_foliage.py). A 10 km open estate would need hundreds of millions,
+so here the plan is split: this tool decides WHAT grows WHERE (a plant community and a density for each
+point of the 2 m grid, from the ground's class, softness, slope, height, the burns, the ways, the
+canopy over it and big soft noise patches), and the game scatters the plants themselves near the
+camera on fixed lattices with stable hashes, so every player sees the same plant in the same place
+and nothing is stored per plant. The communities, layers and species are in foliage.json.
+
+The meshes: torque-shed-ue's moor plants (Data/Env/TorqueShed/Foliage, made by its make_foliage.py:
+sward carpets, bent and fescue tufts, purple moor grass tussocks, mat grass, soft rush, ling, sphagnum,
+bracken) and three new ones made here for a Kintyre hill estate, into Data/Maps/Estate/Foliage/Meshes:
+
+    cottongrass  hare's-tail cotton grass on the bog: a tussock of fine leaves and white heads
+    fern         lady and male fern in the woods, by the burns and along the forest rides
+    brash        the felled plantations' brash: dead spruce branches lying in rows, rust-brown needles
+
+Writes Data/Maps/Estate/Foliage/:
+    foliage.json          layers, species, communities (the game reads it; see GroundCover.h)
+    c_<i>_<j>.bin         1 km chunk (i, j) of the cover map, format DIC1:
+                              "DIC1", u16 cols, u16 rows (501 x 501, edges shared, as Ground/g_<i>_<j>.bin),
+                              then two planes, each u32 byte length + runs of (u8 count - 1, u8 value),
+                              row by row from the north-west: the community, then the density (0..255)
+    Meshes/<name>.glb     the new meshes (metres, y up, base at the origin; vertex colour and UVs as
+                          torque-shed's plants, which M_Foliage reads)
+    build/map/preview/cover.png
+
+Numpy only (Pillow for the picture). Deterministic.
+"""
+import argparse, json, math, os, struct, sys, time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(REPO, "Tools", "env", "torque_shed"))
+import foliage_land as FL   # noqa: E402
+
+OUT = os.path.join(FL.ESTATE, "Foliage")
+MESHES = os.path.join(OUT, "Meshes")
+TS_FOLIAGE = "Data/Env/TorqueShed/Foliage"
+PREVIEW = os.path.join(REPO, "build", "map", "preview")
+
+
+# --- New plants ------------------------------------------------------------------------------------
+
+_TSF = None
+
+
+def _ts():
+    """torque-shed-ue's make_foliage (Tools/env/torque_shed/make_foliage.py: its builders), loaded by path
+    (this file has the same name)."""
+    global _TSF
+    if _TSF is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "ts_make_foliage", os.path.join(REPO, "Tools", "env", "torque_shed", "make_foliage.py"))
+        _TSF = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_TSF)
+    return _TSF
+
+
+def cottongrass(seed):
+    """Hare's-tail cotton grass: a dense tussock of fine, wiry, dark leaves, and stalks with white
+    fluffy heads standing out of it (late summer: some heads gone brown)."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    n = 140
+    base, a, rr = T.disk(rng, n, 0.09)
+    lean = (rr / 0.09) * rng.uniform(0.3, 0.9, n) + 0.05
+    cb = T.mixcol(rng, n, [(58, 74, 34), (70, 80, 40), (96, 88, 56)], [3, 2, 1])
+    ct = T.mixcol(rng, n, [(110, 104, 62), (140, 120, 80)], [2, 1])
+    T.ribbons(M, base, a + rng.normal(0, 0.4, n), rng.uniform(0.14, 0.32, n), rng.uniform(0.0015, 0.003, n), lean,
+              rng.uniform(0.3, 1.1, n), cb * 0.8, ct, np.full(n, 0.25) + 0.3 * rr / 0.09, 4, rng=rng, twist=rng.normal(0, 0.4, n))
+    heads = int(rng.integers(9, 16))
+    hb, _, _ = T.disk(rng, heads, 0.07)
+    hgt = rng.uniform(0.28, 0.48, heads)
+    k = 5
+    t = np.linspace(0, 1, k)
+    bend = rng.normal(0, 0.06, (heads, 2))
+    pts = np.stack([hb[:, None, 0] + bend[:, None, 0] * t[None] ** 2 * hgt[:, None], hgt[:, None] * t[None],
+                    hb[:, None, 2] + bend[:, None, 1] * t[None] ** 2 * hgt[:, None]], -1)
+    T.tubes(M, pts, np.full((heads, k), 0.0011), np.broadcast_to(T.lin((84, 92, 50)), (heads, k, 3)),
+            np.linspace(0.4, 0.9, k)[None].repeat(heads, 0), sides=3, rng=rng)
+    for h_ in range(heads):
+        top = pts[h_, -1]
+        m = 46
+        d = T.normalize(rng.normal(0, 1, (m, 3)) + np.array([0, 0.3, 0]))
+        cen = top + d * rng.uniform(0.004, 0.014, (m, 1)) + np.array([0, 0.012, 0])
+        brown = rng.uniform() < 0.25
+        col = T.lin((196, 178, 140) if brown else (236, 234, 226)) * rng.uniform(0.9, 1.05, (m, 1))
+        T.leaves(M, cen, d, np.full(m, rng.uniform(0.016, 0.024)), np.full(m, 0.004), col, np.full(m, 1.0),
+                 np.full(m, hgt[h_]), rng)
+    return M
+
+
+def fern(seed, autumn=0.0):
+    """Lady and male fern: a shuttlecock of fronds from one crown, each a stalk rising then arching
+    out, its blade of paired pinnae, longest in the middle."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    nf = int(rng.integers(6, 11))
+    for f in range(nf):
+        a = 2 * math.pi * f / nf + rng.normal(0, 0.25)
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        L = rng.uniform(0.45, 0.85)
+        turn = rng.uniform() < autumn
+        colf = T.lin((132, 96, 46)) if turn else T.lin((72, 104, 40)) * rng.uniform(0.85, 1.12)
+        k = 8
+        t = np.linspace(0, 1, k)
+        ang = rng.uniform(0.35, 0.6) + 1.05 * t ** 1.8     # from upright, out and over
+        seg = L / (k - 1)
+        horiz = np.concatenate([[0], np.cumsum(np.sin(ang[1:]) * seg)]); vert = np.concatenate([[0], np.cumsum(np.cos(ang[1:]) * seg)])
+        rach = d[None] * (0.02 + horiz[:, None]) + np.array([0, 1.0, 0]) * vert[:, None]
+        T.tubes(M, rach[None], np.linspace(0.003, 0.001, k)[None], np.broadcast_to(colf * 0.6, (1, k, 3)),
+                np.linspace(0.3, 0.9, k)[None], sides=3, rng=rng)
+        npin = 16
+        for j in range(npin):
+            u = 0.18 + 0.8 * j / (npin - 1)
+            p = np.array([np.interp(u, t, rach[:, q]) for q in range(3)])
+            tang = T.normalize(np.array([np.interp(min(u + 0.02, 1), t, rach[:, q]) for q in range(3)]) - p)
+            side = T.normalize(np.cross(tang, np.array([0, 1.0, 0])))
+            length = (0.13 * math.sin(math.pi * min(1.0, (u - 0.1) / 0.95)) + 0.015) * L / 0.65
+            for sgn in (-1, 1):
+                sd = side * sgn + tang * 0.35
+                T.ribbons(M, p[None], np.array([math.atan2(sd[2], sd[0])]), np.array([length]),
+                          np.array([length * 0.32]), np.array([1.3]), np.array([0.25]),
+                          (colf * 0.8)[None], (colf * 1.05)[None], np.array([0.55]), 3, taper=0.5,
+                          up_normal=1.0, round_=0.0, rng=rng)
+    return M
+
+
+def brash(seed):
+    """Brash from a felled spruce plantation: dead branches and tops lying across each other in a
+    low, untidy heap a couple of metres long, grey wood and a few clumps of rust-brown dead needles."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    nb = int(rng.integers(14, 22))
+    k = 6
+    for b in range(nb):
+        a = rng.normal(0, 0.35) + (math.pi / 2 if rng.uniform() < 0.25 else 0)   # mostly along the row
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        L = rng.uniform(0.8, 2.2)
+        c = np.array([rng.normal(0, 0.5), 0, rng.normal(0, 0.25)])
+        t = np.linspace(-0.5, 0.5, k)
+        lift = rng.uniform(0.02, 0.28) * (1 - (2 * t) ** 2) + rng.uniform(0.0, 0.12)
+        pts = c[None] + d[None] * (t[:, None] * L) + np.array([0, 1.0, 0]) * lift[:, None]
+        pts[:, [0, 2]] += rng.normal(0, 0.03, (k, 2))
+        r = np.linspace(rng.uniform(0.012, 0.035), 0.004, k)
+        wood = T.lin((112, 104, 92)) * rng.uniform(0.75, 1.1)
+        T.tubes(M, pts[None], r[None], np.broadcast_to(wood, (1, k, 3)), np.full((1, k), 0.45), sides=4,
+                flex=np.zeros(1), rng=rng)
+        # Side twigs, some with dead needles.
+        for s in range(int(rng.integers(3, 7))):
+            u = rng.uniform(0.1, 0.9)
+            p = np.array([np.interp(u, np.linspace(0, 1, k), pts[:, q]) for q in range(3)])
+            sd = T.normalize(np.cross(d, np.array([0, 1.0, 0])) * rng.choice([-1, 1]) + d * rng.normal(0, 0.4) + np.array([0, rng.uniform(-0.2, 0.5), 0]))
+            q = np.stack([p, p + sd * 0.12, p + sd * rng.uniform(0.2, 0.35)])
+            T.tubes(M, q[None], np.array([[0.006, 0.004, 0.002]]), np.broadcast_to(wood, (1, 3, 3)), np.full((1, 3), 0.5),
+                    sides=3, flex=np.zeros(1), rng=rng)
+            if rng.uniform() < 0.45:
+                m = 60
+                cen = q[1] + rng.normal(0, 0.05, (m, 3)) * np.array([1, 0.5, 1])
+                dd = T.normalize(rng.normal(0, 1, (m, 3)))
+                col = T.lin((136, 82, 44)) * rng.uniform(0.75, 1.1, (m, 1))
+                T.leaves(M, cen, dd, np.full(m, 0.022), np.full(m, 0.003), col, np.full(m, 0.6), np.zeros(m), rng)
+    return M
+
+
+NEW_SPECIES = {   # name: builder (made here; the rest are torque-shed's, in Data/Env/TorqueShed/Foliage)
+    "cottongrass_a": lambda: cottongrass(201),
+    "cottongrass_b": lambda: cottongrass(202),
+    "fern_a": lambda: fern(211),
+    "fern_b": lambda: fern(212, autumn=0.15),
+    "brash_a": lambda: brash(221),
+    "brash_b": lambda: brash(222),
+}
+
+
+# --- The layers, species and communities -------------------------------------------------------------
+#
+# A LAYER is one lattice the game scatters on: `spacing` m apart (hexagonal), out to `reach` m from
+# the camera, each point kept with the community's share for that layer, then given one of the
+# layer's species by the community's weights. Each species has its draw distance (cull_m, thinning
+# out to cull_m x cull_spread), shadows, its size range, how far it is sunk, and whether it lies
+# tilted to the slope (align).
+
+LAYERS = [
+    # name,     spacing, reach, min_draw (the far mats: drawn only beyond, where the fine ones end)
+    ("mat", 1.45, 48.0, 0.0),
+    ("farmat", 3.0, 140.0, 30.0),
+    ("clump", 0.62, 58.0, 0.0),
+    ("farclump", 2.1, 140.0, 0.0),
+    ("rush", 1.4, 95.0, 0.0),
+    ("heather", 0.85, 75.0, 0.0),
+    ("twig", 1.3, 34.0, 0.0),
+    ("moss", 1.5, 30.0, 0.0),
+    ("fern", 1.1, 105.0, 0.0),
+    ("brash", 2.6, 90.0, 0.0),
+]
+
+SPECIES = {
+    # name: (mesh folder, cull m, cull spread, shadow, scale lo, hi, sink m, align, ground blend)
+    "carpet_green": (TS_FOLIAGE, 36, 1.4, False, 0.9, 1.15, 0.02, True, 0.7),
+    "carpet_moor": (TS_FOLIAGE, 36, 1.4, False, 0.9, 1.15, 0.02, True, 0.7),
+    "carpet_far_green": (TS_FOLIAGE, 130, 1.0, False, 0.9, 1.15, 0.02, True, 0.7),
+    "carpet_far_moor": (TS_FOLIAGE, 130, 1.0, False, 0.9, 1.15, 0.02, True, 0.7),
+    "tuft_a": (TS_FOLIAGE, 40, 1.6, False, 0.75, 1.3, 0.03, False, 1.0),
+    "tuft_b": (TS_FOLIAGE, 40, 1.6, False, 0.75, 1.3, 0.03, False, 1.0),
+    "tussock_a": (TS_FOLIAGE, 55, 1.6, True, 0.75, 1.3, 0.03, False, 1.0),
+    "tussock_b": (TS_FOLIAGE, 55, 1.6, True, 0.75, 1.3, 0.03, False, 1.0),
+    "matgrass": (TS_FOLIAGE, 40, 1.6, False, 0.75, 1.3, 0.03, False, 1.0),
+    "cottongrass_a": ("Data/Maps/Estate/Foliage/Meshes", 45, 1.5, False, 0.8, 1.2, 0.03, False, 0.6),
+    "cottongrass_b": ("Data/Maps/Estate/Foliage/Meshes", 45, 1.5, False, 0.8, 1.2, 0.03, False, 0.6),
+    "far_a": (TS_FOLIAGE, 150, 1.0, False, 0.8, 1.3, 0.03, False, 1.0),
+    "far_b": (TS_FOLIAGE, 150, 1.0, False, 0.8, 1.3, 0.03, False, 1.0),
+    "rush_a": (TS_FOLIAGE, 80, 1.3, True, 0.75, 1.25, 0.05, False, 1.0),
+    "rush_b": (TS_FOLIAGE, 80, 1.3, True, 0.75, 1.25, 0.05, False, 1.0),
+    "heather_a": (TS_FOLIAGE, 70, 1.4, False, 0.75, 1.3, 0.04, False, 0.15),
+    "heather_b": (TS_FOLIAGE, 70, 1.4, False, 0.75, 1.3, 0.04, False, 0.15),
+    "heather_twig_a": (TS_FOLIAGE, 34, 1.3, True, 0.75, 1.3, 0.04, False, 0.15),
+    "heather_twig_b": (TS_FOLIAGE, 34, 1.3, True, 0.75, 1.3, 0.04, False, 0.15),
+    "moss": (TS_FOLIAGE, 25, 1.4, False, 0.7, 1.4, 0.02, True, 1.0),
+    "bracken": (TS_FOLIAGE, 90, 1.3, True, 0.8, 1.25, 0.03, False, 1.0),
+    "fern_a": ("Data/Maps/Estate/Foliage/Meshes", 60, 1.4, True, 0.75, 1.25, 0.03, False, 0.5),
+    "fern_b": ("Data/Maps/Estate/Foliage/Meshes", 60, 1.4, True, 0.75, 1.25, 0.03, False, 0.5),
+    "brash_a": ("Data/Maps/Estate/Foliage/Meshes", 90, 1.2, True, 0.8, 1.3, 0.05, True, 0.3),
+    "brash_b": ("Data/Maps/Estate/Foliage/Meshes", 90, 1.2, True, 0.8, 1.3, 0.05, True, 0.3),
+}
+
+G = ("carpet_green",); MO = ("carpet_moor",); FG = ("carpet_far_green",); FM = ("carpet_far_moor",)
+
+
+def L(p, **w):
+    """A community's use of one layer: share of lattice points kept, and its species' weights."""
+    return {"p": p, "species": w}
+
+
+# Each community: what each layer grows there (layers it leaves out grow nothing).
+COMMUNITIES = [
+    ("none", {}),
+    ("pasture", {"mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
+                 "clump": L(0.35, tuft_a=1, tuft_b=1), "farclump": L(0.5, far_a=1, far_b=1), "rush": L(0.04, rush_a=1, rush_b=1)}),
+    ("verge", {"mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
+               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3), "farclump": L(0.6, far_a=1, far_b=1)}),
+    ("moor_grass", {"mat": L(0.9, carpet_moor=1), "farmat": L(0.9, carpet_far_moor=1),
+                    "clump": L(0.7, tussock_a=1, tussock_b=1, tuft_a=0.25, matgrass=0.15), "farclump": L(0.85, far_a=1, far_b=1),
+                    "rush": L(0.05, rush_a=1, rush_b=1), "heather": L(0.04, heather_a=1, heather_b=1)}),
+    ("moor_heath", {"mat": L(0.85, carpet_moor=1), "farmat": L(0.85, carpet_far_moor=1),
+                    "clump": L(0.3, matgrass=1, tuft_b=0.5, tussock_a=0.3), "farclump": L(0.55, far_a=1, far_b=1),
+                    "heather": L(0.65, heather_a=1.2, heather_b=1), "twig": L(0.45, heather_twig_a=1, heather_twig_b=1)}),
+    ("moor_dry", {"mat": L(0.9, carpet_moor=1, carpet_green=0.3), "farmat": L(0.9, carpet_far_moor=1),
+                  "clump": L(0.55, matgrass=1, tuft_a=0.6, tuft_b=0.6), "farclump": L(0.75, far_a=1, far_b=1),
+                  "heather": L(0.12, heather_a=1, heather_b=1), "twig": L(0.06, heather_twig_a=1, heather_twig_b=1)}),
+    ("bog", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.7, carpet_far_moor=1),
+             "clump": L(0.3, cottongrass_a=1, cottongrass_b=1, tussock_b=0.4), "farclump": L(0.4, far_a=1, far_b=1),
+             "rush": L(0.08, rush_a=1, rush_b=1), "heather": L(0.18, heather_a=1, heather_b=1), "moss": L(0.65, moss=1)}),
+    ("rush", {"mat": L(0.85, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
+              "clump": L(0.25, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
+              "rush": L(0.7, rush_a=1, rush_b=1), "moss": L(0.3, moss=1)}),
+    ("bracken", {"mat": L(0.85, carpet_green=1, carpet_moor=0.4), "farmat": L(0.8, carpet_far_green=1),
+                 "clump": L(0.2, tuft_a=1, tuft_b=1), "farclump": L(0.4, far_a=1, far_b=1), "fern": L(0.8, bracken=1)}),
+    ("forest_floor", {"moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1)}),
+    ("forest_edge", {"mat": L(0.75, carpet_moor=1, carpet_green=0.5), "farmat": L(0.7, carpet_far_moor=1),
+                     "clump": L(0.55, tussock_a=1, tussock_b=1, tuft_a=0.4), "farclump": L(0.6, far_a=1, far_b=1),
+                     "rush": L(0.12, rush_a=1, rush_b=1), "fern": L(0.2, fern_a=1, fern_b=1, bracken=0.5)}),
+    ("clearfell", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.6, carpet_far_moor=1),
+                   "clump": L(0.4, tussock_a=1, tussock_b=1), "farclump": L(0.5, far_a=1, far_b=1),
+                   "rush": L(0.1, rush_a=1, rush_b=1), "fern": L(0.06, fern_a=1, bracken=0.5), "brash": L(0.4, brash_a=1, brash_b=1)}),
+    ("wood_floor", {"mat": L(0.6, carpet_green=1), "farmat": L(0.5, carpet_far_green=1), "clump": L(0.12, tuft_a=1, tuft_b=1),
+                    "moss": L(0.4, moss=1), "fern": L(0.45, fern_a=1, fern_b=1, bracken=0.4)}),
+    ("burnside", {"mat": L(0.85, carpet_green=1), "farmat": L(0.8, carpet_far_green=1),
+                  "clump": L(0.45, tussock_a=1, tuft_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
+                  "rush": L(0.35, rush_a=1, rush_b=1), "moss": L(0.3, moss=1), "fern": L(0.25, fern_a=1, fern_b=1)}),
+    ("crag", {"clump": L(0.12, matgrass=1, tuft_b=1), "farclump": L(0.2, far_a=1, far_b=1), "moss": L(0.2, moss=1),
+              "heather": L(0.1, heather_a=1, heather_b=1)}),
+]
+CID = {name: k for k, (name, _) in enumerate(COMMUNITIES)}
+
+
+# --- What grows where --------------------------------------------------------------------------------
+
+def smooth_patches(noise, X, Z):
+    """Thicker and thinner patches tens of metres across, 0..1."""
+    return np.clip((noise.fbm(X, Z, 26.0, 30) - 0.3) / 0.4, 0, 1)
+
+
+def plan(est, C):
+    """(community u8, density u8), each [j, i] on the estate's grid."""
+    t0 = time.time()
+    K, H, S = est.K, est.H, est.S
+    slope, gx, gz = est.slope()
+    X, Z = np.meshgrid(est.xs(), est.zs())
+    noise = FL.Noise(5)
+    molinia = noise.fbm(X, Z, 55.0, 0)
+    heath = noise.fbm(X, Z, 38.0, 10)
+    dry = noise.fbm(X, Z, 70.0, 20)
+    fern_n = noise.fbm(X, Z, 40.0, 50)
+    # Wet: soft ground on the flat and in hollows (the map's softness already knows: peat 0.82, rush,
+    # dips), plus a little noise.
+    hollow = FL.box_mean(H, 20) - FL.box_mean(H, 3)
+    wet = np.clip(0.9 * (S - 0.3) / 0.5 + 0.25 * np.clip(hollow / 1.5, -1, 1) + (noise.fbm(X, Z, 22.0, 40) - 0.5) * 0.5, 0, 1)
+    print("  fields (%.0f s)" % (time.time() - t0), flush=True)
+    ways = np.isin(K, (FL.TRACK, FL.ROAD, FL.YARD, FL.MUD, FL.BRIDGE))
+    way_d = FL.distance(ways, 4, est.cell)
+    burns = FL.rasterise_lines(est, [np.asarray(s["line"]) for s in est.features.get("streams", [])]) | (K == FL.BED)
+    burn_d = FL.distance(burns, 4, est.cell)
+    canopy = C >= 3
+    under = FL.box_mean(canopy.astype(np.float32), 2) > 0.5          # under a closed canopy
+    edge = FL.dilate(canopy, 4) & ~under
+    plantation = (K == FL.FOREST) | (FL.box_mean(canopy.astype(np.float32), 20) > 0.55)
+    print("  distances (%.0f s)" % (time.time() - t0), flush=True)
+
+    com = np.zeros(K.shape, np.uint8)
+    open_ = np.isin(K, (FL.GRASS, FL.MOOR, FL.PEAT, FL.RUSH, FL.ROCK, FL.FOREST, FL.WOOD))
+    # Open hill: grass, heath or dry by the patches, bracken on the steep dry lower slopes.
+    hill = np.isin(K, (FL.MOOR,))
+    m_grass = hill & (molinia + 0.25 * wet > 0.52)
+    m_heath = hill & ~m_grass & (heath > 0.5)
+    com[hill] = CID["moor_dry"]
+    com[m_grass] = CID["moor_grass"]
+    com[m_heath] = CID["moor_heath"]
+    com[(K == FL.GRASS)] = CID["pasture"]
+    com[(K == FL.PEAT)] = CID["bog"]
+    com[hill & (wet > 0.75)] = CID["bog"]
+    com[(K == FL.RUSH) | (np.isin(K, (FL.GRASS, FL.MOOR)) & (wet > 0.62) & (wet <= 0.75))] = CID["rush"]
+    brk = np.isin(K, (FL.GRASS, FL.MOOR)) & (H < 220) & (slope > 0.25) & (wet < 0.45) & (fern_n > 0.52)
+    com[brk] = CID["bracken"]
+    com[(K == FL.ROCK) | (open_ & (slope > 1.0))] = CID["crag"]
+    # Burnsides.
+    bs = open_ & (burn_d <= 4) & ~burns & ~np.isin(K, (FL.ROCK,))
+    com[bs] = CID["burnside"]
+    # Woods and plantations: the floor under closed canopy, its edges and rides, the felled ground.
+    fo = (K == FL.FOREST) | (plantation & open_)
+    com[fo & under] = CID["forest_floor"]
+    com[fo & edge] = CID["forest_edge"]
+    # Felled ground: brash where it was felled lately (patches, and wherever restock is coming up),
+    # purple moor grass and rush where it has lain longer.
+    felled = (K == FL.FOREST) & ~canopy & ~edge
+    recent = noise.fbm(X, Z, 150.0, 60) < 0.5
+    com[felled] = CID["moor_grass"]
+    com[felled & (recent | (C >= 1))] = CID["clearfell"]
+    com[felled & (wet > 0.62)] = CID["rush"]
+    com[(K == FL.WOOD)] = CID["wood_floor"]
+    com[(K == FL.WOOD) & ~under] = CID["forest_edge"]
+    # Verges, then nothing on the ways, the yard, burn beds, the shore, the sea, under bridges.
+    vg = open_ & (way_d > 0) & (way_d <= 4) & ~under
+    com[vg & ~np.isin(com, (CID["bog"], CID["rush"]))] = CID["verge"]
+    bare = np.isin(K, FL.BARE) | burns | (H < est.sea + 0.3)
+    com[bare] = CID["none"]
+    # Density: patchy at a few metres, thin at the very edge of a way, thinner on steep ground.
+    # (In 16 steps, so the runs stay long: the game adds its own small-scale scatter.)
+    dens = (0.75 + 0.25 * smooth_patches(noise, X, Z)) * np.clip(1.1 - np.maximum(slope - 0.6, 0) * 0.8, 0.3, 1.0)
+    dens = np.where(way_d <= 2, dens * 0.6, dens)
+    dens8 = (np.clip(np.round(dens * 15), 1, 15) * 17).astype(np.uint8)
+    dens8[com == 0] = 0
+    print("  communities (%.0f s): %s" % (time.time() - t0, {n: round(float((com == k).mean() * 100), 1) for n, k in CID.items()}), flush=True)
+    return com, dens8
+
+
+def write_chunks(est, com, dens):
+    os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        if f.startswith("c_") and f.endswith(".bin"):
+            os.remove(os.path.join(OUT, f))
+    ch = est.chunk_cells
+    total = 0
+    for cj in range(est.meta["chunksZ"]):
+        for ci in range(est.meta["chunksX"]):
+            c = com[cj * ch:cj * ch + ch + 1, ci * ch:ci * ch + ch + 1]
+            d = dens[cj * ch:cj * ch + ch + 1, ci * ch:ci * ch + ch + 1]
+            pa, pb = FL.rle(c), FL.rle(d)
+            data = (b"DIC1" + struct.pack("<HH", c.shape[1], c.shape[0]) + struct.pack("<I", len(pa)) + pa
+                    + struct.pack("<I", len(pb)) + pb)
+            with open(os.path.join(OUT, "c_%d_%d.bin" % (ci, cj)), "wb") as f:
+                f.write(data)
+            total += len(data)
+    return total
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--meshes-only", action="store_true")
+    args = ap.parse_args()
+    t0 = time.time()
+    os.makedirs(MESHES, exist_ok=True)
+    tris = {}
+    for name, build in NEW_SPECIES.items():
+        tris[name] = build().write(os.path.join(MESHES, name + ".glb"), name)
+        print("%-14s %6d triangles" % (name, tris[name]), flush=True)
+    ts_spec = {s["name"]: s for s in json.load(open(os.path.join(REPO, TS_FOLIAGE, "foliage.json")))["species"]}
+    if args.meshes_only:
+        return
+    est = FL.Estate()
+    cache = os.path.join(REPO, "build", "map", "canopy_2m.npy")
+    if not os.path.exists(cache):
+        import make_trees
+        C = make_trees.sample_canopy(est, os.path.join(REPO, "build", "canopy"))
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        np.save(cache, C)
+    C = np.load(cache)
+    com, dens = plan(est, C)
+    nbytes = write_chunks(est, com, dens)
+    layer_index = {n: k for k, (n, *_r) in enumerate(LAYERS)}
+    species_names = list(SPECIES)
+    spec = {
+        "about": "The estate's ground plants, made by Tools/map/make_foliage.py (see its docstring for the DIC1 cover "
+                 "chunks c_<i>_<j>.bin). The game scatters the plants near the camera: for each layer a hexagonal "
+                 "lattice 'spacing' m apart out to 'reach' m; a lattice point is kept with its community's share 'p' "
+                 "for that layer times the point's density (0..255) times the game's density setting, and takes one "
+                 "of the layer's species by the community's weights. Source/DeadIron/Sim/Foliage/GroundCover.h.",
+        "format": "DIC1",
+        "chunkSize": est.chunk_cells * est.cell,
+        "layers": [{"name": n, "spacing": sp, "reach": r, "min_draw_m": md} for n, sp, r, md in LAYERS],
+        "species": [],
+        "communities": [],
+        "credits": ["Moor plants: torque-shed-ue Tools/make_foliage.py (our own, no scans)."],
+    }
+    for n in species_names:
+        folder, cull, spread, shadow, lo, hi, sink, align, blend = SPECIES[n]
+        spec["species"].append({"name": n, "mesh": folder + "/" + n + ".glb", "cull_m": cull, "cull_spread": spread,
+                                "shadow": shadow, "scale": [lo, hi], "sink_m": sink, "align": align, "ground_blend": blend,
+                                "triangles": tris.get(n, ts_spec.get(n, {}).get("triangles", 0))})
+    for name, layers in COMMUNITIES:
+        e = {"name": name, "share": round(float((com == CID[name]).mean()), 4), "layers": []}
+        for ln, v in layers.items():
+            e["layers"].append({"layer": layer_index[ln], "p": v["p"],
+                                "species": [[species_names.index(s), w] for s, w in v["species"].items()]})
+        spec["communities"].append(e)
+    json.dump(spec, open(os.path.join(OUT, "foliage.json"), "w"), indent=1)
+    print("cover map %.1f MB in %s (%.0f s)" % (nbytes / 1e6, OUT, time.time() - t0))
+    # A picture of the communities.
+    pal = np.array([(90, 80, 70), (120, 160, 70), (150, 170, 90), (170, 160, 90), (110, 70, 90), (180, 170, 120),
+                    (80, 70, 50), (70, 110, 60), (140, 110, 50), (30, 60, 35), (60, 120, 60), (150, 120, 90),
+                    (50, 100, 40), (60, 140, 140), (130, 130, 130)], np.uint8)
+    FL.preview(os.path.join(PREVIEW, "cover.png"), pal[np.minimum(com, len(pal) - 1)])
+
+
+if __name__ == "__main__":
+    main()

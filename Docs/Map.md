@@ -98,9 +98,80 @@ height is `NoGround` (-10001), the truck actor's "nothing here".
 `Softness` is the map's softness with the weather on it: `SetWetness({open, forest})` and Dead Iron's
 `wetSoftness` (rain softens grass and earth, half as much on gravel, not tarmac; dry weather firms).
 
+## The level
+
+The meshes and the level are made from `Data/Maps/Estate` (nothing under `/Content` is committed):
+
+```
+python3 -I Tools/map/fetch_far.py        # once: the far hills' heights (Copernicus GLO-30, 11 MB)
+python3 -I Tools/map/fetch_textures.py   # once: the ground's scans (ambientCG, CC0) into build/map/textures
+python3 -I Tools/map/make_terrain.py     # about a minute: build/map/terrain (1.6 GB of glb)
+python3 -I Tools/map/make_sites.py       # (committed output) Data/Maps/Estate/sites.json, obstacles_sites.json
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/env/ue_import_env.py
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/map/ue_build_estate.py
+UnrealEditor-Cmd DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript=Tools/ue_build_ground.py   # again: the rut patch now uses MF_GroundSurface
+```
+
+(The weather's `Tools/ue_build_weather.py`, when there, goes before `ue_build_estate.py`: the ground and
+water read its `/Game/Weather/MPC_Weather`.)
+
+`make_terrain.py` writes:
+
+| File | What | In the level |
+| --- | --- | --- |
+| `T_<i>_<j>.glb` (400) | the field in 500 m tiles, every 2 m point, split as the contract says, 3 m skirts; layer weights in COLOR_0 (grass, heather, peat, forest floor), TEXCOORD_1 (gravel, rock), TEXCOORD_2 (tarmac, stones) | Nanite, its fallback kept whole so the collision is the survey itself; streamed by World Partition, drawn beyond the streaming range by an instancing HLOD (the same meshes, no collision); tagged `DIEstateGround` |
+| `Far_<NW,NE,SW,SE>.glb` | the hills out to 25 km (Arran, Gigha, Kintyre) at 50 m, a hole for the field, its inner edge 0.5 m under the field's edge | Nanite, no collision, always loaded |
+| `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets | Nanite, collision |
+| `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
+
+The water's edges are sunk 5 cm under the lowest ground beside them, so the banks cut across the water
+rather than lying in its plane; a burn stops 2 points into the water it joins, 3 cm under it.
+`check_water()` asserts no water triangle lies within 2 cm of the ground at its corners and middle.
+
+`ue_build_estate.py` makes:
+
+- `M_EstateGround`: the eight scanned layers (`Tools/map/textures.json`, a Megascans surface from Fab
+  first where the project has it) blended by the vertex weights into `RVT_EstateGround`, a runtime
+  virtual texture over the field (so the blend is paid once per page, not every frame). On screen it
+  draws the virtual texture through `MF_GroundSurface`, darkened and glossed by the weather's
+  `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
+  `ADIEstate` shares one instance of it among the tiles as World Partition streams them in, and hands
+  it to `UGroundMemorySubsystem::AddGroundMaterial`.
+- `MF_GroundSurface`: the ground's BaseColor and Roughness at any world point, from the virtual
+  texture. The rut patch's material draws it under its ruts, so patch and ground match at the rim.
+- `M_EstateWater` (`MI_Burn`, `MI_Sea`): single layer water with travelling waves, peat-brown in the
+  burns; the burns rise with the weather's `FloodRise`.
+- The level `/Game/Maps/Estate` (World Partition): the tiles, the far hills, the bridges, the water, the
+  sites (`ue_estate_sites.py`), `ADIEstate`, `ADIWeather` (when compiled), the trees and ground plants (`ue_foliage.py`, when there), a sun tagged `DISun`, sky
+  atmosphere, sky light, clouds, height fog, an unbound post process, eight player starts at the yard
+  facing the way out and the title's camera over it.
+
+### The sites
+
+`make_sites.py` dresses the yard, the quarry, the shieling and the fords with the environment set's
+models (`Data/Env`, `Docs/env.md`) and writes where each goes (`sites.json`) and the solid parts as
+circles for the truck sim (`obstacles_sites.json`; `FEstateGround` reads every `obstacles*.json`, so
+the trees' file sits beside it). The trucks drive on the sim's ground, not Unreal's collision: a wall
+that isn't an obstacle there is one they pass through.
+
+- The yard: a black barn across the back, an open Dutch barn and a tin shed and lean-to at the sides, a
+  feed bin; drums, an IBC, a diesel tank, bales, troughs, log piles, a tractor and a bale trailer, loose
+  (Chaos bodies at their real masses; the heavy ones asleep until hit). The start, the trucks' spawning
+  ground ahead of it (6 to 25 m, 13 m aside) and the way out are kept clear (SimTest checks it).
+- The quarry: rock faces along its steepest ground, scree under them, gritstone blocks, boulders and
+  stone heaps on its floor, a loader tractor.
+- The shieling: the broken dykes of a 7 x 4.5 m room, door to the south, stones fallen about it.
+- The fords: stream gravel across each ford's bed.
+
+Buildings stand with their floor 5 cm over the levelled yard and their walls running down into it;
+loose things stand 1 cm proud and settle.
+
 ## Licences
 
 Ground: Scottish Government LiDAR for Scotland (national programme, 50 cm DTM), Open Government
-Licence v3.0. Tracks, roads, burns, woods: (c) OpenStreetMap contributors, ODbL 1.0. Neither the
+Licence v3.0. The far hills: Copernicus DEM GLO-30 (ESA), free to use with credit. Ground textures:
+ambientCG, CC0. Tracks, roads, burns, woods: (c) OpenStreetMap contributors, ODbL 1.0. Neither the
 survey nor the map data is committed; what is committed is our own grid made from them, credited in
 `CREDITS.md` and in `estate_ground.json`.

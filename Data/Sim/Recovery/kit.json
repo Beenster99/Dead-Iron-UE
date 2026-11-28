@@ -1,0 +1,129 @@
+{
+ "_comment": "The recovery kit as the sim reads it: Dead Iron CONFIG.kit (plank, strap, rope, shovel, perTruck, loadout kit counts) and the anchors' heights (world/region.ts ANCHOR_HEIGHT). Names are Dead Iron's.",
+ "plank": {
+  "mass": 22,
+  "length": 2.4,
+  "width": 0.32,
+  "thick": 0.06,
+  "mu": 0.62,
+  "soft": 0.02,
+  "spread": 0.2,
+  "creep": 0.012,
+  "maxSink": 0.3,
+  "groundLoad": 70000,
+  "bridgeLoad": 26000,
+  "gap": 0.05,
+  "crackRate": 2.5,
+  "fatigueFrom": 0.7,
+  "fatigue": 0.03,
+  "snap": 1.3,
+  "tuck": 0.2
+ },
+ "strap": {
+  "mass": 12,
+  "rating": 170000,
+  "worn": 0.5,
+  "fatigueFrom": 0.8,
+  "fray": 0.05,
+  "reeveReach": 1.2,
+  "rigReach": 1
+ },
+ "rope": {
+  "mass": 9,
+  "length": 9,
+  "stiffness": 28000,
+  "damping": 5000,
+  "strength": 75000,
+  "worn": 0.5,
+  "frayFrom": 0.6,
+  "fray": 0.25,
+  "hookReach": 0.6
+ },
+ "shovel": {
+  "mass": 3,
+  "depth": 0.08,
+  "radius": 0.38,
+  "stroke": 0.6,
+  "digReach": 2.9,
+  "throwReach": 4.5,
+  "blade": 0.95
+ },
+ "perTruck": {
+  "plank": 4,
+  "shovel": 1,
+  "strap": 1,
+  "rope": 1
+ },
+ "loadout": {
+  "ranger": {
+   "plank": 4,
+   "shovel": 1,
+   "strap": 1,
+   "rope": 1,
+   "ramp": 2
+  },
+  "surveyor": {
+   "plank": 2,
+   "shovel": 1,
+   "strap": 1,
+   "rope": 0
+  },
+  "carrier": {
+   "plank": 2,
+   "shovel": 0,
+   "strap": 1,
+   "rope": 1,
+   "lash": 6
+  },
+  "drover": {
+   "plank": 0,
+   "shovel": 0,
+   "strap": 1,
+   "rope": 0
+  },
+  "scout": {
+   "plank": 2,
+   "shovel": 1,
+   "strap": 0,
+   "rope": 1,
+   "puller": 1,
+   "bag": 1
+  },
+  "wayfarer": {
+   "plank": 0,
+   "shovel": 1,
+   "strap": 1,
+   "rope": 1
+  },
+  "thane": {
+   "plank": 0,
+   "shovel": 1,
+   "strap": 0,
+   "rope": 1
+  },
+  "sixty": {
+   "plank": 0,
+   "shovel": 0,
+   "strap": 0,
+   "rope": 0,
+   "lash": 6
+  },
+  "kelso": {
+   "plank": 0,
+   "shovel": 0,
+   "strap": 0,
+   "rope": 0
+  },
+  "colossus": {
+   "plank": 2,
+   "shovel": 1,
+   "strap": 1,
+   "rope": 1
+  }
+ },
+ "anchorHeight": {
+  "post": 0.75,
+  "tree": 0.6
+ },
+ "staticSink": 0.15
+}

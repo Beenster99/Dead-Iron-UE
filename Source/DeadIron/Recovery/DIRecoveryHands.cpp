@@ -1,0 +1,522 @@
+#include "Recovery/DIRecoveryHands.h"
+
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/World.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Kit/DIKitComponent.h"
+#include "Recovery/DIRecoveryPiece.h"
+#include "Recovery/DIRecoveryState.h"
+#include "Vehicle/DITruck.h"
+
+using DeadIronSim::EHook;
+using DeadIronSim::EKit;
+
+namespace DIRecoveryHandsDetail
+{
+const FName By(TEXT("recovery"));
+// How far along the look a hand reaches for a point (cm), and how wide a point is to the look.
+constexpr float LookReach = 380.f;
+constexpr float LookWidth = 28.f;
+const EKit Kinds[] = {EKit::Plank, EKit::Shovel, EKit::Strap, EKit::Rope};
+} // namespace DIRecoveryHandsDetail
+using namespace DIRecoveryHandsDetail;
+
+UDIRecoveryHands::UDIRecoveryHands()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	// (Before the workshop looks this frame: Docs/Kit.md, ClaimAim.)
+	PrimaryComponentTick.TickGroup = TG_PrePhysics;
+	SetIsReplicatedByDefault(true);
+}
+
+void UDIRecoveryHands::BeginPlay()
+{
+	Super::BeginPlay();
+	HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIRecoveryHands::DrawHud);
+}
+
+void UDIRecoveryHands::EndPlay(const EEndPlayReason::Type Reason)
+{
+	AHUD::OnHUDPostRender.Remove(HudHandle);
+	Super::EndPlay(Reason);
+}
+
+APlayerController* UDIRecoveryHands::PC() const { return Cast<APlayerController>(GetOwner()); }
+
+APlayerController* UDIRecoveryHands::LocalPC() const
+{
+	APlayerController* P = PC();
+	return P && P->IsLocalController() ? P : nullptr;
+}
+
+APawn* UDIRecoveryHands::HostPawn() const
+{
+	const APlayerController* P = PC();
+	return P ? P->GetPawn() : nullptr;
+}
+
+bool UDIRecoveryHands::Pressed(const FKey& K) const
+{
+	const APlayerController* P = LocalPC();
+	return P && P->WasInputKeyJustPressed(K);
+}
+
+bool UDIRecoveryHands::Down(const FKey& K) const
+{
+	const APlayerController* P = LocalPC();
+	return P && P->IsInputKeyDown(K);
+}
+
+void UDIRecoveryHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (LocalPC()) Local(DeltaTime);
+}
+
+void UDIRecoveryHands::SetLever(ADITruck* T, int32 InDir)
+{
+	if (LeverTruck.Get() == T && LeverSent == InDir) return;
+	// Let go of the box you were at before taking another.
+	if (LeverTruck.IsValid() && LeverTruck.Get() != T && LeverSent != 0) ServerLever(LeverTruck.Get(), 0);
+	LeverTruck = T;
+	LeverSent = InDir;
+	if (T) ServerLever(T, int8(InDir));
+}
+
+void UDIRecoveryHands::Local(float Dt)
+{
+	Prompt.Reset();
+	APlayerController* P = LocalPC();
+	APawn* Pawn = P ? P->GetPawn() : nullptr;
+	if (!Pawn || !UDIRecoverySubsystem::Get(this)) return;
+	if (ADITruck* T = Cast<ADITruck>(Pawn)) Seat(T);
+	else Foot(Pawn, Dt);
+}
+
+void UDIRecoveryHands::Seat(ADITruck* T)
+{
+	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	const ADIRecoveryState* S = R ? R->State() : nullptr;
+	const FDIWinchSnap* W = S ? S->WinchOf(T) : nullptr;
+	if (!W)
+	{
+		SetLever(nullptr, 0);
+		return;
+	}
+	const int32 Want = Down(EKeys::U) ? 1 : (Down(EKeys::Y) ? -1 : 0);
+	SetLever(T, Want);
+	if (EHook(W->Hook) != EHook::Home)
+	{
+		Prompt = TEXT("U: wind in   ·   Y: pay out");
+		if (W->bSlipping) Prompt += TEXT("   (the winch is slipping)");
+	}
+}
+
+void UDIRecoveryHands::Offer(FAim& Best, EAim What, const FVector& At) const
+{
+	const FVector To = At - Eye;
+	const float Along = float(FVector::DotProduct(To, Dir));
+	if (Along < 0.f || Along > LookReach) return;
+	const float Off = float((To - Dir * Along).Size());
+	// (Further off, a point may be a little further from the look.)
+	const float Width = LookWidth + Along * 0.05f;
+	if (Off > Width) return;
+	const float Score = Off / Width + Along / LookReach * 0.3f;
+	if (Score >= Best.Score) return;
+	Best.What = What;
+	Best.At = At;
+	Best.Dist = Along;
+	Best.Score = Score;
+}
+
+bool UDIRecoveryHands::GroundAt(APawn* P, FVector& Out) const
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRecoveryGround), false);
+	Q.AddIgnoredActor(P);
+	if (const UDIKitComponent* K = UDIKitComponent::Of(P))
+		if (K->Carrying()) Q.AddIgnoredActor(K->Carrying());
+	FHitResult Hit;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Dir * 450.f, ECC_Visibility, Q)) return false;
+	Out = Hit.ImpactPoint;
+	return Hit.ImpactNormal.Z > 0.5f;
+}
+
+UDIRecoveryHands::FAim UDIRecoveryHands::LookFor(APawn* P, bool bHook, int32 Carry)
+{
+	FAim Best;
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	const ADIRecoveryState* S = R ? R->State() : nullptr;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!R || !S || !Trucks) return Best;
+	const bool bEmpty = !bHook && Carry < 0;
+	auto Mark = [&Best](EAim What, ADITruck* T, int32 Piece, int32 End, int32 Anchor, int32 Point, const FAim& Was) {
+		if (Best.What != What || Best.Score == Was.Score) return;
+		Best.Truck = T;
+		Best.Piece = Piece;
+		Best.End = End;
+		Best.Target.Anchor = Anchor;
+		Best.Target.Truck = Anchor >= 0 ? nullptr : T;
+		Best.Target.Point = Point;
+	};
+	// Posts and trees: for the hook, the strap; a strap rigged on one, to take off; its block, to reeve.
+	const TArray<FDIAnchor>& Anchors = R->Anchors();
+	for (int32 a = 0; a < Anchors.Num(); a++)
+	{
+		const FDIStrapSnap* Strap = S->StrapOn(a);
+		const FAim Was = Best;
+		if (bHook && Strap)
+		{
+			Offer(Best, EAim::Block, Anchors[a].At);
+			Mark(EAim::Block, nullptr, Strap->Piece, 0, a, -1, Was);
+		}
+		const FAim Was2 = Best;
+		if (bHook || (Carry == int32(EKit::Strap) && !Strap))
+		{
+			Offer(Best, EAim::Point, Anchors[a].At + FVector(0, 0, bHook && Strap ? -15.f : 0.f));
+			Mark(EAim::Point, nullptr, -1, 0, a, -1, Was2);
+		}
+		const FAim Was3 = Best;
+		if (bEmpty && Strap)
+		{
+			Offer(Best, EAim::Strap, Anchors[a].At);
+			Mark(EAim::Strap, nullptr, Strap->Piece, 0, a, -1, Was3);
+		}
+	}
+	for (ADITruck* T : Trucks->All())
+	{
+		if (!IsValid(T)) continue;
+		const DeadIronSim::RecoverySpec* Spec = R->SpecOf(T->Kind);
+		if (!Spec) continue;
+		// Her hook: on its rest, lying, or on something (to take it off).
+		if (bEmpty)
+			if (const FDIWinchSnap* W = S->WinchOf(T))
+			{
+				FVector H;
+				const bool bAt = EHook(W->Hook) == EHook::Home ? R->HookRest(T, H) : (EHook(W->Hook) != EHook::Held && S->HookDrawnAt(*W, H));
+				const FAim Was = Best;
+				if (bAt) Offer(Best, EAim::Hook, H);
+				Mark(EAim::Hook, T, -1, 0, -1, -1, Was);
+			}
+		// Her tow points: for the hook or a rope's end.
+		if (bHook || Carry == int32(EKit::Rope))
+			for (int32 p = 0; p < int32(Spec->TowPoints.size()); p++)
+			{
+				FVector At;
+				if (!R->TowPoint(T, p, At)) continue;
+				const FAim Was = Best;
+				Offer(Best, EAim::Point, At);
+				Mark(EAim::Point, T, -1, 0, -1, p, Was);
+			}
+		// Her kit at her tail: to take a piece, or put one back.
+		if (bEmpty || Carry >= 0)
+		{
+			FVector Box;
+			if (R->KitBox(T, Box))
+			{
+				const FAim Was = Best;
+				Offer(Best, EAim::KitBox, Box);
+				Mark(EAim::KitBox, T, -1, 0, -1, -1, Was);
+			}
+		}
+	}
+	// A rope's end on a tow hook, to take off.
+	if (bEmpty)
+		for (const FDIRopeSnap& Rp : S->Ropes)
+		{
+			if (!IsValid(Rp.TruckB)) continue;
+			for (int32 e = 0; e < 2; e++)
+			{
+				FVector At;
+				if (!R->TowPoint(e ? Rp.TruckB : Rp.TruckA, e ? Rp.PointB : Rp.PointA, At)) continue;
+				const FAim Was = Best;
+				Offer(Best, EAim::RopeEnd, At);
+				Mark(EAim::RopeEnd, e ? Rp.TruckB.Get() : Rp.TruckA.Get(), Rp.Piece, e, -1, -1, Was);
+			}
+		}
+	// The ground, for the shovel and a plank (only if nothing nearer is pointed at).
+	if (Best.What == EAim::None && (Carry == int32(EKit::Shovel) || Carry == int32(EKit::Plank)))
+	{
+		FVector G;
+		if (GroundAt(P, G))
+		{
+			Best.What = EAim::Ground;
+			Best.At = G;
+			Best.Dist = float(FVector::Dist(Eye, G));
+		}
+	}
+	return Best;
+}
+
+void UDIRecoveryHands::Foot(APawn* P, float Dt)
+{
+	(void)Dt;
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	const ADIRecoveryState* S = R ? R->State() : nullptr;
+	UDIKitComponent* K = UDIKitComponent::Of(P);
+	if (!S || !K || K->PanelOpen())
+	{
+		SetLever(nullptr, 0);
+		return;
+	}
+	// After the kit's own look this frame (it clears the line other areas write to).
+	if (TickAfter.Get() != K)
+	{
+		AddTickPrerequisiteComponent(K);
+		TickAfter = K;
+	}
+	FRotator Rot;
+	LocalPC()->GetPlayerViewPoint(Eye, Rot);
+	Dir = Rot.Vector();
+	// What is in the hands.
+	const FDIWinchSnap* Held = nullptr;
+	for (const FDIWinchSnap& W : S->Winches)
+		if (EHook(W.Hook) == EHook::Held && W.Holder == P) Held = &W;
+	const ADIRecoveryPiece* Piece = Cast<ADIRecoveryPiece>(K->Carrying());
+	EKit CarryKind = EKit::Plank;
+	const int32 Carry = Piece && UDIRecoverySubsystem::KindOfItem(Piece->Kind(), CarryKind) ? int32(CarryKind) : -1;
+	const bool bOther = !Held && Carry < 0 && !K->HandsEmpty(); // a tool or another thing: nothing here for them
+	Aim = bOther ? FAim() : LookFor(P, Held != nullptr, Carry);
+
+	// The control box: beside any truck's fairlead.
+	ADITruck* Box = nullptr;
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+	{
+		float BestD = 450.f;
+		for (ADITruck* T : Trucks->All())
+		{
+			FVector F;
+			if (!IsValid(T) || !S->WinchOf(T) || !R->Fairlead(T, F)) continue;
+			const float D = float(FVector::Dist(P->GetActorLocation(), F));
+			if (D < BestD) BestD = D, Box = T;
+		}
+	}
+	SetLever(Box, Box ? (Down(EKeys::U) ? 1 : (Down(EKeys::Y) ? -1 : 0)) : 0);
+
+	TArray<FString> Lines;
+	const bool bH = Pressed(EKeys::H);
+	FString Why;
+	switch (Aim.What)
+	{
+	case EAim::Hook:
+		Lines.Add(TEXT("H: take her hook"));
+		if (bH) ServerTakeHook(Aim.Truck);
+		break;
+	case EAim::Point:
+		if (Held)
+		{
+			Lines.Add(FString::Printf(TEXT("H: put the hook on %s"), *R->TargetName(Aim.Target)));
+			if (bH) ServerAttachHook(Aim.Target);
+		}
+		else if (Carry == int32(EKit::Strap))
+		{
+			Lines.Add(FString::Printf(TEXT("H: the strap round %s"), *R->TargetName(Aim.Target)));
+			if (bH) ServerRigStrap(Aim.Target.Anchor);
+		}
+		else if (Carry == int32(EKit::Rope))
+		{
+			Lines.Add(FString::Printf(TEXT("H: the rope's end on %s"), *R->TargetName(Aim.Target)));
+			if (bH) ServerHookRope(Aim.Truck, Aim.Target.Point);
+		}
+		break;
+	case EAim::Block:
+		Lines.Add(TEXT("H: run the cable through the block"));
+		if (bH) ServerReeve(Aim.Piece);
+		break;
+	case EAim::Strap:
+		Lines.Add(TEXT("H: take the strap off"));
+		if (bH) ServerTakeStrap(Aim.Piece);
+		break;
+	case EAim::RopeEnd:
+		Lines.Add(TEXT("H: take the rope's end off"));
+		if (bH) ServerTakeRopeEnd(Aim.Piece, Aim.End);
+		break;
+	case EAim::KitBox:
+		if (Carry >= 0)
+		{
+			Lines.Add(TEXT("H: put it back on her"));
+			if (bH) ServerStow(Aim.Truck);
+		}
+		else
+		{
+			// What she carries: the wheel chooses among what is left on her.
+			int32 Have[4];
+			int32 Total = 0;
+			for (int32 k = 0; k < 4; k++) Total += (Have[k] = S->StowedOn(Aim.Truck, k));
+			if (Total == 0)
+			{
+				Lines.Add(TEXT("Her kit's all out"));
+				break;
+			}
+			const int32 Step = Pressed(EKeys::MouseScrollUp) ? -1 : (Pressed(EKeys::MouseScrollDown) ? 1 : 0);
+			for (int32 n = 0; n < 4 && (Have[Choice] == 0 || (Step != 0 && n == 0)); n++) Choice = (Choice + (Step < 0 ? 3 : 1)) % 4;
+			for (int32 n = 0; n < 4 && Have[Choice] == 0; n++) Choice = (Choice + 1) % 4;
+			Lines.Add(FString::Printf(TEXT("H: take the %s (%d on her)   ·   wheel: choose"), *UDIRecoverySubsystem::KitName(Kinds[Choice]).ToLower(), Have[Choice]));
+			if (bH) ServerTakeKit(Aim.Truck, uint8(Choice));
+		}
+		break;
+	case EAim::Ground:
+		if (Carry == int32(EKit::Shovel))
+		{
+			Lines.Add(TEXT("H: dig here, then H again where it's to be thrown"));
+			if (bH) ServerShovel(Aim.At);
+		}
+		else
+		{
+			Lines.Add(TEXT("H: lay the plank here, along the way you face"));
+			if (bH) ServerLayPlank(Aim.At, float(Rot.Yaw));
+		}
+		break;
+	default:
+		if (Held)
+		{
+			FVector Rest;
+			const bool bHome = IsValid(Held->Truck) && R->HookRest(Held->Truck, Rest) && FVector::Dist(UDIRecoverySubsystem::HandOf(P), Rest) < 120.f;
+			Lines.Add(bHome ? TEXT("H: hook back on its rest") : TEXT("H: put the hook down   ·   1: let go"));
+			if (bH) ServerDropHook();
+		}
+		break;
+	}
+	if (Box && S->WinchOf(Box) && EHook(S->WinchOf(Box)->Hook) != EHook::Home) Lines.Add(TEXT("U: wind in   ·   Y: pay out"));
+	Prompt = FString::Join(Lines, TEXT("\n"));
+	if (Aim.What != EAim::None) K->ClaimAim(Aim.Dist, By);
+	if (!Prompt.IsEmpty()) K->SetPrompt(Prompt);
+}
+
+// ---- the HUD: the seat's prompt, and the jobs ----
+
+void UDIRecoveryHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
+{
+	APlayerController* P = LocalPC();
+	if (!Hud || !Canvas || !P || Hud->GetOwningPlayerController() != P) return;
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	if (!Font) return;
+	auto Line = [Canvas, Font](const FString& L, float X, float Y, const FColor& C) {
+		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
+		Canvas->DrawText(Font, L, X + 1.f, Y + 1.f);
+		Canvas->SetDrawColor(C);
+		Canvas->DrawText(Font, L, X, Y);
+	};
+	// In a seat the kit's line is not drawn: the winch's own, low in the middle.
+	if (Cast<ADITruck>(P->GetPawn()) && !Prompt.IsEmpty())
+	{
+		float W = 0, H = 0;
+		Canvas->StrLen(Font, Prompt, W, H);
+		Line(Prompt, (Canvas->ClipX - W) * 0.5f, Canvas->ClipY * 0.78f, FColor::White);
+	}
+	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	const ADIRecoveryState* S = R ? R->State() : nullptr;
+	if (!S || S->Jobs.Num() == 0) return;
+	float Y = 20.f;
+	Line(TEXT("Recovery jobs"), 20.f, Y, FColor(255, 220, 120));
+	Y += 22.f;
+	for (const FDIJobSnap& J : S->Jobs)
+	{
+		Line(FString::Printf(TEXT("%s  %s"), J.bDone ? TEXT("[done]") : TEXT("[    ]"), *J.Name), 20.f, Y, J.bDone ? FColor(150, 255, 150) : FColor::White);
+		Y += 20.f;
+	}
+}
+
+// ---- host ----
+
+void UDIRecoveryHands::Tell(const FString* Why)
+{
+	if (Why && !Why->IsEmpty()) ClientSay(*Why);
+}
+
+void UDIRecoveryHands::ClientSay_Implementation(const FString& S)
+{
+	const APlayerController* P = PC();
+	if (UDIKitComponent* K = P ? UDIKitComponent::Of(P->GetPawn()) : nullptr) K->Say(S);
+}
+
+void UDIRecoveryHands::ServerTakeHook_Implementation(ADITruck* Truck)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostTakeHook(HostPawn(), Truck, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerAttachHook_Implementation(const FDIHookTarget& To)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostAttachHook(HostPawn(), To, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerDropHook_Implementation()
+{
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this)) R->HostDropHook(HostPawn());
+}
+
+void UDIRecoveryHands::ServerReeve_Implementation(int32 Strap)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostReeve(HostPawn(), Strap, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerLever_Implementation(ADITruck* Truck, int8 InDir)
+{
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this)) R->HostLever(HostPawn(), Truck, InDir);
+}
+
+void UDIRecoveryHands::ServerTakeKit_Implementation(ADITruck* Truck, uint8 Kind)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostTakeKit(HostPawn(), Truck, Kinds[FMath::Min<uint8>(Kind, 3)], &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerStow_Implementation(ADITruck* Truck)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostStowKit(HostPawn(), Truck, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerRigStrap_Implementation(int32 Anchor)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostRigStrap(HostPawn(), Anchor, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerTakeStrap_Implementation(int32 Piece)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostTakeStrap(HostPawn(), Piece, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerHookRope_Implementation(ADITruck* Truck, int32 Point)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostHookRope(HostPawn(), Truck, Point, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerTakeRopeEnd_Implementation(int32 Piece, int32 End)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostTakeRopeEnd(HostPawn(), Piece, End, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerShovel_Implementation(FVector_NetQuantize10 At)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostShovel(HostPawn(), At, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerLayPlank_Implementation(FVector_NetQuantize10 At, float YawDeg)
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostLayPlank(HostPawn(), At, YawDeg, &Why)) Tell(&Why);
+}

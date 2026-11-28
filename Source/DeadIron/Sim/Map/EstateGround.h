@@ -73,6 +73,15 @@ struct FBridgeDeck
 	}
 };
 
+// More solid things the ground hands the trucks, kept by another part of the map (the trees:
+// Sim/Foliage's FEstateTrees). ObstaclesNear APPENDS the circles within R of (X, Z) to Out.
+class IObstacleSource
+{
+public:
+	virtual ~IObstacleSource() = default;
+	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const = 0;
+};
+
 class FEstateGround final : public ITerrain
 {
 public:
@@ -111,8 +120,12 @@ public:
 	static double WetSoftness(double S0, double Wet, int Surface);
 	static constexpr double NormalWet = 0.35;
 
-	// Solid uprights (winch trees, posts) as circles; filed into 8 m squares (Dead Iron's GRID).
+	// Solid uprights (walls, posts) as circles; filed into 8 m squares (Dead Iron's GRID). Load reads
+	// every obstacles.json and obstacles_<what>.json in the map's folder.
 	void AddObstacle(const Obstacle& O);
+	// Another source of obstacles, asked after the ground's own (it must outlive its use here; null to take it away).
+	void AddObstacleSource(const IObstacleSource* S) { if (S) ObstacleSources.push_back(S); }
+	void RemoveObstacleSource(const IObstacleSource* S) { ObstacleSources.erase(std::remove(ObstacleSources.begin(), ObstacleSources.end(), S), ObstacleSources.end()); }
 
 	// The field: points Nx by Nz, from (X0, Z0), CellSize apart.
 	int Nx = 0, Nz = 0;
@@ -134,6 +147,7 @@ private:
 	size_t Index(int I, int J) const;
 	FGroundWetness Wet;
 	std::unordered_map<long long, std::vector<Obstacle>> Squares;
+	std::vector<const IObstacleSource*> ObstacleSources;
 };
 /** The estate's terrain as the rut patch's survey: FEstateGround::SurveyHeight. The ground must outlive it. */
 class FEstateSurvey final : public IGroundSurvey
@@ -142,6 +156,10 @@ public:
 	explicit FEstateSurvey(const FEstateGround& InGround) : Ground(InGround) {}
 	double Height(double X, double Z) const override { return Ground.SurveyHeight(X, Z); }
 	double Cell() const override { return Ground.Cell(); }
+	// The terrain is whole everywhere (bridges are drawn over it), so the patch may draw anywhere.
+	bool Drawn(double, double) const override { return true; }
+	// Softness as the trucks feel it (weather included), off the bridges' decks: the ruts' look follows it.
+	double Softness(double X, double Z) const override { return Ground.Softness(X, Z); }
 
 private:
 	const FEstateGround& Ground;

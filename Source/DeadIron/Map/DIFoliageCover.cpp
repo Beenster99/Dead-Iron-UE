@@ -1,0 +1,305 @@
+#include "Map/DIFoliageCover.h"
+
+#include "Async/Async.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Map/DIEstate.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Sim/Foliage/GroundCover.h"
+#include "Sim/Map/EstateGround.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDIFoliageCover, Log, All);
+
+static TAutoConsoleVariable<float> CVarFoliageDensity(
+	TEXT("di.FoliageDensity"), 1.0f,
+	TEXT("Share of the ground plants kept (0..1), times the actor's Density. Takes effect as squares are rebuilt."));
+static TAutoConsoleVariable<float> CVarFoliageCull(
+	TEXT("di.FoliageCull"), 1.0f,
+	TEXT("Multiplies every ground plant's draw distance (0.7 draws them 30% less far). Read when the level starts."));
+
+namespace
+{
+constexpr int32 NumBands = 3;
+}
+
+ADIFoliageCover::ADIFoliageCover()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+	bReplicates = false;
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root->SetMobility(EComponentMobility::Static);
+	RootComponent = Root;
+}
+
+void ADIFoliageCover::BeginPlay()
+{
+	Super::BeginPlay();
+	InFlight = MakeShared<int32, ESPMode::ThreadSafe>(0);
+	KeepDensity = Density * CVarFoliageDensity.GetValueOnGameThread();
+	float Cmd = 1.0f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DIFoliage="), Cmd)) KeepDensity *= Cmd;
+	KeepDensity = FMath::Clamp(KeepDensity, 0.0f, 1.0f);
+	CullMul = FMath::Clamp(CullScale * CVarFoliageCull.GetValueOnGameThread(), 0.1f, 4.0f);
+	bOff = GetNetMode() == NM_DedicatedServer || KeepDensity <= 0.0f;
+	if (bOff) return;
+	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), FoliageDir));
+	TWeakObjectPtr<ADIFoliageCover> Self(this);
+	const double T0 = FPlatformTime::Seconds();
+	Async(EAsyncExecution::ThreadPool, [Self, Dir, T0]()
+	{
+		TSharedPtr<DeadIronSim::FGroundCover> C = MakeShared<DeadIronSim::FGroundCover>();
+		std::string Err;
+		if (!C->Load(TCHAR_TO_UTF8(*Dir), &Err))
+		{
+			UE_LOG(LogDIFoliageCover, Warning, TEXT("[DeadIron] no ground plants: %s (python Tools/map/make_foliage.py)"), UTF8_TO_TCHAR(Err.c_str()));
+			return;
+		}
+		const double Secs = FPlatformTime::Seconds() - T0;
+		AsyncTask(ENamedThreads::GameThread, [Self, C, Secs]()
+		{
+			if (ADIFoliageCover* A = Self.Get()) A->Loaded(C, Secs);
+		});
+	});
+}
+
+void ADIFoliageCover::Loaded(TSharedPtr<DeadIronSim::FGroundCover> InCover, double Seconds)
+{
+	Cover = InCover;
+	LayerReachM.Reset();
+	for (const DeadIronSim::FCoverLayer& L : Cover->Layers) LayerReachM.Add(float(L.Reach) * CullMul);
+	if (Species.Num() != int32(Cover->Species.size()))
+		UE_LOG(LogDIFoliageCover, Warning, TEXT("[DeadIron] foliage.json lists %d species, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
+			int32(Cover->Species.size()), Species.Num());
+	UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: %d layers, %d species, %d communities, loaded in %.2f s (density %.2f, cull x%.2f)"),
+		int32(Cover->Layers.size()), int32(Cover->Species.size()), int32(Cover->Communities.size()), Seconds, KeepDensity, CullMul);
+}
+
+void ADIFoliageCover::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (auto& KV : Cells) Drop(KV.Value);
+	Cells.Reset();
+	{
+		FScopeLock Lock(&DoneLock);
+		Done.Reset();
+	}
+	// (Workers still running hold their own reference to the cover and drop their result.)
+	Cover.Reset();
+	Super::EndPlay(Reason);
+}
+
+bool ADIFoliageCover::ViewPoint(FVector& Out) const
+{
+	UWorld* World = GetWorld();
+	if (!World) return false;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* PC = It->Get();
+		if (PC && PC->IsLocalController() && PC->PlayerCameraManager)
+		{
+			Out = PC->PlayerCameraManager->GetCameraLocation();
+			return true;
+		}
+	}
+	return false;
+}
+
+int32 ADIFoliageCover::LayersFor(float DistM) const
+{
+	int32 Bits = 0;
+	for (int32 L = 0; L < LayerReachM.Num() && L < 31; ++L)
+		if (DistM <= LayerReachM[L]) Bits |= 1 << L;
+	return Bits;
+}
+
+void ADIFoliageCover::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bOff || !Cover) return;
+	Update();
+}
+
+void ADIFoliageCover::Update()
+{
+	// Finished squares first: a few a frame.
+	TArray<TSharedPtr<FResult, ESPMode::ThreadSafe>> Ready;
+	{
+		FScopeLock Lock(&DoneLock);
+		const int32 N = FMath::Min(Done.Num(), MaxInFlight);
+		for (int32 K = 0; K < N; ++K) Ready.Add(Done[K]);
+		Done.RemoveAt(0, N);
+	}
+	for (auto& R : Ready) Build(*R);
+
+	FVector View;
+	if (!ViewPoint(View)) return;
+	const double Vx = View.X / 100.0, Vz = View.Y / 100.0;   // the sim's x east, z south
+	float MaxReach = 0.0f;
+	for (float R : LayerReachM) MaxReach = FMath::Max(MaxReach, R);
+	const double Cell = CellSize;
+	// Drop squares beyond every reach (with a margin, so walking to and fro doesn't rebuild them).
+	for (auto It = Cells.CreateIterator(); It; ++It)
+	{
+		const FIntPoint K = It.Key();
+		const double Cx = FMath::Clamp(Vx, K.X * Cell, (K.X + 1) * Cell), Cz = FMath::Clamp(Vz, K.Y * Cell, (K.Y + 1) * Cell);
+		const float D = float(FMath::Sqrt((Cx - Vx) * (Cx - Vx) + (Cz - Vz) * (Cz - Vz)));
+		if (D > MaxReach + Cell * 0.5 && !It.Value().bPending)
+		{
+			Drop(It.Value());
+			It.RemoveCurrent();
+		}
+	}
+	// Squares wanting more layers than they hold, nearest first.
+	struct FWant { FIntPoint Key; int32 Layers; float D; };
+	TArray<FWant, TInlineAllocator<256>> Want;
+	const int32 R0x = FMath::FloorToInt32((Vx - MaxReach) / Cell), R1x = FMath::FloorToInt32((Vx + MaxReach) / Cell);
+	const int32 R0z = FMath::FloorToInt32((Vz - MaxReach) / Cell), R1z = FMath::FloorToInt32((Vz + MaxReach) / Cell);
+	for (int32 Z = R0z; Z <= R1z; ++Z)
+		for (int32 X = R0x; X <= R1x; ++X)
+		{
+			const double Cx = FMath::Clamp(Vx, X * Cell, (X + 1) * Cell), Cz = FMath::Clamp(Vz, Z * Cell, (Z + 1) * Cell);
+			const float D = float(FMath::Sqrt((Cx - Vx) * (Cx - Vx) + (Cz - Vz) * (Cz - Vz)));
+			const int32 Need = LayersFor(D);
+			if (!Need) continue;
+			const FCell* C = Cells.Find(FIntPoint(X, Z));
+			if (C && (C->bPending || (C->Layers & Need) == Need)) continue;
+			Want.Add({FIntPoint(X, Z), Need | (C ? C->Layers : 0), D});
+		}
+	Want.Sort([](const FWant& A, const FWant& B) { return A.D < B.D; });
+	for (const FWant& W : Want)
+	{
+		if (*InFlight >= MaxInFlight) break;
+		FCell& C = Cells.FindOrAdd(W.Key);
+		C.bPending = true;
+		++(*InFlight);
+		TSharedPtr<DeadIronSim::FGroundCover> Cv = Cover;
+		TSharedPtr<int32, ESPMode::ThreadSafe> Flight = InFlight;
+		TWeakObjectPtr<ADIFoliageCover> Self(this);
+		const double X0 = W.Key.X * Cell, Z0 = W.Key.Y * Cell;
+		const float Keep = KeepDensity;
+		const int32 Layers = W.Layers;
+		const FIntPoint Key = W.Key;
+		Async(EAsyncExecution::ThreadPool, [Cv, Flight, Self, X0, Z0, Cell, Keep, Layers, Key]()
+		{
+			TSharedPtr<FResult, ESPMode::ThreadSafe> R = MakeShared<FResult, ESPMode::ThreadSafe>();
+			R->Key = Key;
+			R->Layers = Layers;
+			std::vector<DeadIronSim::FPlant> Out;
+			for (int32 L = 0; L < int32(Cv->Layers.size()); ++L)
+				if (Layers & (1 << L)) Cv->Scatter(L, X0, Z0, Cell, nullptr, Keep, Out);
+			R->Plants.Append(Out.data(), int32(Out.size()));
+			AsyncTask(ENamedThreads::GameThread, [Self, R, Flight]()
+			{
+				--(*Flight);
+				if (ADIFoliageCover* A = Self.Get())
+				{
+					FScopeLock Lock(&A->DoneLock);
+					A->Done.Add(R);
+				}
+			});
+		});
+	}
+	const double Now = FPlatformTime::Seconds();
+	if (Now - LastLog > 30.0)
+	{
+		LastLog = Now;
+		UE_LOG(LogDIFoliageCover, Verbose, TEXT("[DeadIron] ground plants: %d in %d components, %d squares"), Plants, Parts, Cells.Num());
+	}
+}
+
+void ADIFoliageCover::Drop(FCell& C)
+{
+	for (UInstancedStaticMeshComponent* P : C.Comps)
+		if (P)
+		{
+			AllComps.Remove(P);
+			P->DestroyComponent();
+		}
+	Parts -= C.Comps.Num();
+	Plants -= C.NumPlants;
+	C.Comps.Reset();
+	C.NumPlants = 0;
+	C.Layers = 0;
+}
+
+void ADIFoliageCover::Build(FResult& R)
+{
+	FCell* C = Cells.Find(R.Key);
+	if (!C || !Cover) return;   // (dropped while it was being scattered)
+	ADIEstate* Estate = ADIEstate::Find(this);
+	const DeadIronSim::FEstateGround* Ground = Estate ? Estate->Ground() : nullptr;
+	if (!Ground)
+	{
+		C->bPending = false;   // the ground isn't loaded yet: ask again
+		return;
+	}
+	Drop(*C);
+	C->bPending = false;
+	C->Layers = R.Layers;
+	const DeadIronSim::FGroundCover& Cv = *Cover;
+	auto Height = [Ground](double X, double Z) { return Ground->SurveyHeight(X, Z); };
+	// Per species and distance band.
+	const int32 NS = int32(Cv.Species.size());
+	TArray<TArray<FTransform>> Xf;
+	Xf.SetNum(NS * NumBands);
+	for (DeadIronSim::FPlant& P : R.Plants)
+	{
+		if (P.Species >= NS) continue;
+		Cv.Settle(P, Height);
+		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
+		const int32 Band = S.CullSpread > 1.01 ? (P.Band < 0.5f ? 0 : P.Band < 0.8f ? 1 : 2) : 0;
+		FQuat Rot(FVector::UpVector, FMath::DegreesToRadians(FrameYaw + P.Yaw));
+		if (P.Nx != 0.0f || P.Nz != 0.0f)
+		{
+			// The ground's normal in Unreal's frame: sim (x, y, z) is Unreal (x, z, y).
+			const FVector N(P.Nx, P.Nz, FMath::Sqrt(FMath::Max(0.0f, 1.0f - P.Nx * P.Nx - P.Nz * P.Nz)));
+			Rot = FQuat::FindBetweenNormals(FVector::UpVector, N.GetSafeNormal()) * Rot;
+		}
+		const float Sc = P.Scale * FrameScale;
+		Xf[P.Species * NumBands + Band].Add(FTransform(Rot, FVector(P.X * 100.0, P.Z * 100.0, P.Y * 100.0), FVector(Sc, Sc * FrameMirror, Sc)));
+	}
+	for (int32 V = 0; V < Xf.Num(); ++V)
+	{
+		if (!Xf[V].Num()) continue;
+		const int32 Si = V / NumBands, Band = V % NumBands;
+		if (!Species.IsValidIndex(Si) || !Species[Si].Mesh) continue;
+		const DeadIronSim::FCoverSpecies& S = Cv.Species[Si];
+		const float Spread = float(S.CullSpread);
+		const float BandCull[NumBands] = {1.0f, 0.5f * (1.0f + Spread), Spread};
+		const float Cull = float(S.Cull) * 100.0f * CullMul * BandCull[Band];
+		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+		Ism->SetMobility(EComponentMobility::Static);
+		Ism->SetupAttachment(RootComponent);
+		Ism->SetStaticMesh(Species[Si].Mesh);
+		if (Species[Si].Material) Ism->SetMaterial(0, Species[Si].Material);
+		Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Ism->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+		Ism->SetCanEverAffectNavigation(false);
+		Ism->SetGenerateOverlapEvents(false);
+		Ism->SetCastShadow(S.bShadow);
+		Ism->bCastContactShadow = S.bShadow;
+		Ism->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
+		Ism->bReceivesDecals = false;
+		Ism->bAffectDistanceFieldLighting = false;
+		Ism->bAffectDynamicIndirectLighting = false;
+		Ism->bVisibleInRayTracing = false;
+		Ism->WorldPositionOffsetDisableDistance = WpoDisableDistance;
+		Ism->SetCullDistances(int32(Cull * 0.85f), int32(Cull));
+		Ism->LDMaxDrawDistance = Cull * 1.05f;
+		Ism->RegisterComponent();
+		Ism->AddInstances(Xf[V], false, true);
+		AddInstanceComponent(Ism);
+		C->Comps.Add(Ism);
+		AllComps.Add(Ism);
+		C->NumPlants += Xf[V].Num();
+	}
+	Parts += C->Comps.Num();
+	Plants += C->NumPlants;
+}

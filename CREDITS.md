@@ -56,6 +56,16 @@ their authors and licences, any Fab or Megascans assets used, which stay out of 
 - Tracks, roads, burns, rivers, woods, quarries and ruins: (c) OpenStreetMap contributors, Open Database
   Licence 1.0 (https://www.openstreetmap.org/copyright). Drawn onto the grid and into
   `Data/Maps/Estate/features.json`; the raw map data is not committed.
+- The far hills beyond the field (made on the PC, not committed): Copernicus DEM GLO-30, (c) DLR e.V.
+  2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+  Union and ESA; all rights reserved. Free to use with this credit.
+- The ground's scanned textures (downloaded on the PC, not committed): ambientCG (ambientcg.com),
+  CC0 1.0.
+- Trees (`Data/Maps/Estate/Trees`, `Tools/map/make_trees.py`): where they stand comes from Meta and World
+  Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0
+  (https://registry.opendata.aws/dataforgood-fb-forests/), read with the OpenStreetMap woods above. The
+  canopy tiles themselves are not committed. The tree and plant models and the generators are grown from
+  torque-shed-ue's `make_trees.py`, `tree_models.py` and `make_foliage.py` (the person's own).
 - `Tools/map/build_ground.py` and `geo.py` grow Dead Iron's `tools/terrain/build.py` and `geo.py`
   (with the author's permission).
 
@@ -85,3 +95,14 @@ originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
   "Ratchet Wrench Fast Multiple" by Rudmer_Rotteveel (591529); "Squeaky metal screwed 01" by
   xkeril (742600); "Bolt drop.wav" by Kiyoshiakira (510180); "Foot Pump .wav" by sophiehall3535
   (248019).
+
+### Sky and weather (`Data/Sky`, `Source/DeadIron/Sim/Weather`)
+
+- Dead Iron's weather rules (`src/sim/weather.ts`) and torque-shed-ue's sky models, see
+  `Tools/weather/SOURCES.md`.
+- `Data/Sky/stars.png`: star positions, magnitudes and colours from the Yale Bright Star Catalogue, 5th
+  revised edition (D. Hoffleit and W. H. Warren Jr., 1991), via the NASA Astronomical Data Center /
+  Harvard-Smithsonian Center for Astrophysics. The Milky Way in it is drawn by a script, not a photograph.
+- The moon's place and phase (`NightSky.cpp`): Paul Schlyter's method, "How to compute planetary positions".
+- `Data/Sky/days/*.json`: recorded hours from Open-Meteo.com, CC BY 4.0.
+- Thunder is synthesised in code (`StormSky.cpp`); no recordings.
