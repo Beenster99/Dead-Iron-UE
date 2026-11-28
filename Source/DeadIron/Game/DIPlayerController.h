@@ -33,6 +33,7 @@ public:
 	void ClosePause();
 	bool IsMenuUp() const { return Menu.IsValid(); }
 	bool IsTitleUp() const { return bTitle && Menu.IsValid(); }
+	TSharedPtr<SWidget> GetMenu() const { return Menu; }   // what is up (a menu or the help), for the hands-off checks
 
 	// F1: the help, over whatever is up (shutting it goes back to the title or the pause menu if one was).
 	// Topic empty: the topic for what you're doing (in a seat, driving), else the last one read.

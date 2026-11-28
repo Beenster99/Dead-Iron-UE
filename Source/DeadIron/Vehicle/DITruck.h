@@ -135,6 +135,7 @@ public:
 	bool Board(APawn* Walker);
 	// Whether a point (Unreal's) is near enough her driver's door to get in.
 	bool NearDoor(const FVector& At) const;
+	FVector DoorPoint() const;   // her driver's door on the ground, where NearDoor measures from
 	// Lying on her side or her roof (leaning past OverLean from upright), as drawn. Both sides.
 	bool IsOver() const;
 	static constexpr float OverLean = 50.f;
