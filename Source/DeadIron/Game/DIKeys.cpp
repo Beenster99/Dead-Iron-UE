@@ -208,8 +208,8 @@ void FDIKeys::Save()
 
 FSimpleMulticastDelegate& FDIKeys::OnChanged()
 {
-	static FSimpleMulticastDelegate D;
-	return D;
+	static FSimpleMulticastDelegate Changed;
+	return Changed;
 }
 
 bool FDIKeys::Down(const APlayerController* PC, EDIKey A)

@@ -116,7 +116,7 @@ struct FMenuTest
 		if (Wait > 0.0) return true;
 		if (Steps.IsEmpty())
 		{
-			if (Failures == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done);
+			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
 			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
 			return false;
 		}
@@ -145,7 +145,7 @@ struct FMenuTest
 		if (Key == TEXT("quit"))
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("title: test done (%d failed), quitting"), Failures);
-			if (Failures == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done);
+			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
 			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
 			Steps.Reset();
 			FPlatformMisc::RequestExit(false, TEXT("DITitleTest"));

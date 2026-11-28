@@ -199,6 +199,7 @@ public:
 
 	// For UDITruckSubsystem (host).
 	DeadIronSim::TruckState* SimState() { return State.Get(); }
+	const DeadIronSim::TruckState* SimState() const { return State.Get(); }
 	const DeadIronSim::TruckSim* Sim() const { return SimPtr; }
 	void BeginSimTick();
 	void EndSimTick(int32 Tick);

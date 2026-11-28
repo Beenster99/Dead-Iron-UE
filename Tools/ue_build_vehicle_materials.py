@@ -170,7 +170,8 @@ def tyre_squash(m):
         d = transform(m, -1900, y, mask(m, -2050, y, src, True, True, True, False), "WORLD", "LOCAL")
         ap = expr(m, unreal.MaterialExpressionAppendVector, -1700, y)
         mel.connect_material_expressions(d, "", ap, "A")
-        mel.connect_material_expressions(mask(m, -1900, y + 70, src, False, False, False, True), "", ap, "B")
+        # (Its alpha by the parameter's own A pin: in UE 5.8 its default output is RGB only, so a mask of it has no A.)
+        mel.connect_material_expressions(src, "A", ap, "B")
         return ap
 
     pos = expr(m, unreal.MaterialExpressionLocalPosition, -1700, 1700)

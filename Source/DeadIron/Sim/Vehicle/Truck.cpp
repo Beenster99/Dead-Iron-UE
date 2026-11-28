@@ -358,17 +358,17 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			int OnBoard = -1;
 			double BoardGap = 0;
 			auto Under = [&](double X, double Z) {
-				double G = Ground.Height(X, Z) - w.Sink;
+				double H = Ground.Height(X, Z) - w.Sink;
 				OnBoard = -1;
 				double Top, Gap;
 				int Which;
-				if (Boards && Boards->Above(X, Z, G, Top, Gap, Which))
+				if (Boards && Boards->Above(X, Z, H, Top, Gap, Which))
 				{
-					G = Top;
+					H = Top;
 					OnBoard = Which;
 					BoardGap = Gap;
 				}
-				return G;
+				return H;
 			};
 			// Where the ray meets the ground (lowered by how far this wheel has sunk): two rounds of
 			// "how far down is the ground under where I think I land" are plenty on ground this gentle.

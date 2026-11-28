@@ -529,7 +529,7 @@ def nanite(mesh, pid, on):
             except Exception:
                 mesh.set_editor_property("nanite_settings", ns)
                 mesh.modify()
-                mesh.post_edit_change()
+                getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
     except Exception as e:  # noqa: BLE001
         warn("%s: couldn't set Nanite %s (%s)" % (pid, on, e))
     if on:
@@ -569,7 +569,7 @@ def collision(mesh, pid, how):
     if bs and bs.get_editor_property("collision_trace_flag") != want:
         bs.set_editor_property("collision_trace_flag", want)
         mesh.modify()
-        mesh.post_edit_change()
+        getattr(mesh, "post_edit_change", lambda: None)()  # (UE 5.8: no longer on StaticMesh)
 
 
 def give_materials(mesh, mats):

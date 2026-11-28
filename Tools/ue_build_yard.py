@@ -112,9 +112,24 @@ def colour_instance(parent, name, rgb, roughness=0.8):
 # ---- Level -----------------------------------------------------------------------------------
 
 def new_map():
+    # The yard is the editor's startup map, so it is open: leave it for a blank map first, or UE 5.8 can't
+    # delete it ("An asset already exists at this location") and the new level has no file to save to.
+    try:
+        unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] no blank map first: %s" % e)
     if unreal.EditorAssetLibrary.does_asset_exist(MAP):
         unreal.EditorAssetLibrary.delete_asset(MAP)
-    levels.new_level(MAP)
+    if not levels.new_level(MAP):
+        unreal.log_warning("[DeadIron] new_level(%s) refused: building in a blank map, saved there at the end" % MAP)
+
+
+def save_map():
+    if levels.save_current_level():
+        return True
+    # (No file behind the level: save the open world to the yard's path.)
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    return bool(unreal.EditorLoadingAndSavingUtils.save_map(world, MAP))
 
 
 def block(label, centre, size, material, mesh_path=CUBE, yaw=0.0, folder="Yard"):
@@ -199,7 +214,8 @@ def build():
     pp = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
     pp.set_actor_label("Post process")
     try_set(pp, "unbound", True)
-    levels.save_current_level()
+    if not save_map():
+        unreal.log_error("[DeadIron] the yard was built but NOT saved to %s" % MAP)
     log("yard built and saved to " + MAP)
 
 
