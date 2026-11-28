@@ -4,6 +4,7 @@
 #include "Game/DIPlayerState.h"
 #include "Game/DISettings.h"
 #include "Vehicle/DITruck.h"
+#include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -58,6 +59,7 @@ ADICharacter::ADICharacter()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(GetCapsuleComponent());
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -290,7 +292,13 @@ void ADICharacter::OnRep_Running()
 
 void ADICharacter::ApplyRunning()
 {
-	GetCharacterMovement()->MaxWalkSpeed = bRunning ? RunSpeed : WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = (bRunning ? RunSpeed : WalkSpeed) * WaterPace;
+}
+
+void ADICharacter::SetWaterPace(float Pace)
+{
+	WaterPace = FMath::Clamp(Pace, 0.05f, 1.f);
+	ApplyRunning();
 }
 
 void ADICharacter::ToggleCrouch(const FInputActionValue&)

@@ -11,6 +11,7 @@
 #include "DICharacter.generated.h"
 
 class UCameraComponent;
+class UDIWadeComponent;
 class UInputAction;
 class UInputMappingContext;
 class UMaterialInstanceDynamic;
@@ -37,6 +38,8 @@ public:
 	// Walking and running speeds, cm/s.
 	static constexpr float WalkSpeed = 450.f;
 	static constexpr float RunSpeed = 700.f;
+	// Wading (Wade/DIWadeComponent): their pace in water, times walking or running speed (1 on land).
+	void SetWaterPace(float Pace);
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -47,6 +50,10 @@ private:
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> NameTag;
+	// In water: slowed and pushed by it (Wade/DIWadeComponent).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDIWadeComponent> Wade;
+	float WaterPace = 1.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
 

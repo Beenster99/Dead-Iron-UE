@@ -125,6 +125,19 @@ struct VehicleSpec
 		std::vector<double> Posts;
 		double PostRadius = 0;
 	} Body;
+	// (W2) In water (Dead Iron CONFIG.truck.water): her body's buoyancy wholly under as a share of
+	// her weight, the slab of her body that floats (bottom..top, m up her design frame), the water's
+	// drag on it, and her bow wave (bow: m per (m/s)^2, at most bowDepth times the water's depth).
+	struct
+	{
+		double Float = 0, Bottom = 0, Top = 0, Drag = 0, Bow = 0, BowDepth = 1;
+	} Water;
+	// (W2) Where her engine takes its air (design frame; Dead Iron view/truck/works.ts engine.intake),
+	// and her snorkel's head where one is made for her (an add-on part, slot "snorkel").
+	V3 Intake;
+	bool HasIntake = false; // (a trailer has none)
+	bool HasSnorkel = false;
+	V3 SnorkelHead;
 	double Drag = 0;
 	struct
 	{

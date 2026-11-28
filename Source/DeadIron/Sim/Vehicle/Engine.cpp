@@ -92,7 +92,9 @@ StarterOut StarterOn(const VehicleSpec& T, const SimWorld& W, const SystemsState
 bool StarterOf(const VehicleSpec& T, const TruckState& t, StarterPart& Out)
 {
 	if (t.IsGone("starter") || (!t.FitIn("starter") && !T.HasSlot("starter"))) return false;
-	Out.Weak = Clamp(t.FaultIn("starter", "weak"), 0, 1);
+	// (W2, Dead Iron UE: damp from wading, Wading.h, makes her starter weak until it dries.)
+	const double Damp = t.FaultIn("starter", "damp");
+	Out.Weak = Clamp(t.FaultIn("starter", "weak") + (Damp > 0 ? 0.8 * Damp : 0), 0, 1);
 	Out.Seized = t.FaultIn("starter", "seized") > 0.5;
 	// (Dead Iron: put on with its bolts not yet in. Here the parts system says so as the fault `loose`.)
 	Out.Loose = t.FaultIn("starter", "loose") > 0.5;
