@@ -179,6 +179,50 @@ int main()
 		SIMTEST_CHECK(After >= Before, "rain softens the estate");
 	}
 
+	SIMTEST_SECTION("The sites: the steading's walls stop a truck, the way out of the yard is open");
+	{
+		const Json* Start = F.Get("start");
+		std::vector<Obstacle> Near;
+		int Blocked = 0, Walls = 0;
+		if (Start)
+		{
+			const double X = Start->Num("x"), Z = Start->Num("z"), A = Start->Num("yaw");
+			const double Fx = -std::sin(A), Fz = -std::cos(A);
+			// Where the trucks are spawned (6 to 25 m ahead, 13 m aside) and the way out: no wall there.
+			for (double U = 4; U <= 30; U += 2)
+				for (double V = -12; V <= 12; V += 2)
+				{
+					Near.clear();
+					G.ObstaclesNear(X + Fx * U - Fz * V, Z + Fz * U + Fx * V, 1.5, Near);
+					for (const Obstacle& O : Near)
+						Blocked += std::hypot(O.X - (X + Fx * U - Fz * V), O.Z - (Z + Fz * U + Fx * V)) < O.R + 1.0;
+				}
+			// Behind the start, the black barn's front wall.
+			Near.clear();
+			G.ObstaclesNear(X - Fx * 20, Z - Fz * 20, 12, Near);
+			Walls = int(Near.size());
+		}
+		std::printf("  %d wall circles behind the start; %d in the way out\n", Walls, Blocked);
+		SIMTEST_CHECK(Walls > 10, "the yard's buildings are solid to the trucks");
+		SIMTEST_CHECK(Blocked == 0, "the way out of the yard is clear");
+		// Another source's obstacles come after the ground's own.
+		struct FOne final : IObstacleSource
+		{
+			void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const override
+			{
+				if (std::hypot(X - 100.0, Z - 100.0) < R + 0.5) Out.push_back({100.0, 100.0, 0.5});
+			}
+		} One;
+		Near.clear();
+		G.AddObstacleSource(&One);
+		G.ObstaclesNear(100.0, 100.0, 3.0, Near);
+		const bool Seen = !Near.empty() && Near.back().X == 100.0;
+		G.RemoveObstacleSource(&One);
+		Near.clear();
+		G.ObstaclesNear(100.0, 100.0, 3.0, Near);
+		SIMTEST_CHECK(Seen && Near.empty(), "a second source of obstacles (the trees) is asked too, and can be taken away");
+	}
+
 	SIMTEST_SECTION("A truck drives out of the yard along the ford track");
 	{
 		SimWorld World;

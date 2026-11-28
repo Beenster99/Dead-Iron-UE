@@ -1,0 +1,956 @@
+"""Build the estate level, /Game/Maps/Estate, in the Unreal editor (Docs/Map.md, "Building the level").
+
+Before it, once on the PC (Python 3 with numpy and Pillow; not the editor's Python):
+    python Tools/map/fetch_far.py          # the far hills' heights (Copernicus, 11 MB)
+    python Tools/map/fetch_textures.py     # the ground's scanned textures (ambientCG, CC0)
+    python Tools/map/make_terrain.py       # build/map/terrain: tiles, far hills, bridges, water (about a minute)
+and the editor builders it uses, if they are there: Tools/ue_build_ground.py (the ruts' MF_GroundRuts and
+MF_GroundPatchHole) and the weather's Tools/ue_build_weather.py (/Game/Weather/MPC_Weather).
+
+Then:
+    UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript=Tools/map/ue_build_estate.py -unattended
+and the far view (World Partition's HLODs, the same Nanite tiles drawn without collision beyond the
+streaming range):
+    UnrealEditor-Cmd.exe DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering -unattended
+Then run Tools/ue_build_ground.py again: its rut patch then uses this map's MF_GroundSurface under the ruts.
+
+Safe to run again. Meshes already imported are kept (set DI_ESTATE_REIMPORT=1 to import them afresh);
+materials and the level are made afresh. Nothing it makes is tracked in Git (/Content is ignored).
+
+What it makes:
+  /Game/Map/Terrain/T_<i>_<j>   the field's 400 tiles (500 m, every 2 m point): Nanite, with a full-detail
+                                fallback so the collision is the ground itself; tagged DIEstateGround
+  /Game/Map/Far, Bridges, Water  the far hills (Nanite, no collision), the bridges, the water's surfaces
+  /Game/Map/RVT_EstateGround    a runtime virtual texture of the ground's look over the field: the eight
+                                scanned layers are blended into it once per page, not every frame
+  /Game/Map/MF_GroundSurface    the ground's look (BaseColor, Roughness) at any world point, from that
+                                texture: the rut patch's material draws it under its ruts, so the patch
+                                and the base ground match at its rim
+  /Game/Map/M_EstateGround      the terrain: the layers into the virtual texture; on screen the virtual
+                                texture, wet with the weather (MPC_Weather Wetness), through the ruts'
+                                MF_GroundRuts (a "RutTex" texture parameter, Painted 1; ADIEstate hands
+                                its instance to UGroundMemorySubsystem::AddGroundMaterial), with
+                                MF_GroundPatchHole's drop where the rut patch lies
+  /Game/Map/M_EstateWater       single layer water: the burns (MI_Burn: raised by MPC_Weather FloodRise)
+                                and the sea and lochs (MI_Sea)
+  /Game/Maps/Estate             World Partition: the tiles stream with the players; the far hills, the
+                                water, the estate actor (ADIEstate), the weather (ADIWeather), sun, sky,
+                                clouds and fog always there; eight player starts at the yard
+
+Frames: the sim's metres (x east, y up, z south) are Unreal's (100 x, 100 z, 100 y) cm. The importer's
+own turn of the glb frame is worked out from one tile's bounds (find_frame), as torque-shed-ue does.
+
+Z-fighting: the terrain is one surface; the water lies across its banks, never in their plane
+(make_terrain.py check_water); bridge decks stand 2 cm proud of the ramps; the far hills sink 0.5 m
+under the field's edge.
+"""
+import json
+import math
+import os
+import struct
+import sys
+
+import unreal
+
+MAP = "/Game/Maps/Estate"
+DEST = "/Game/Map"
+TEX_DEST = DEST + "/Textures"
+MAT_DIR = DEST
+WEATHER_MPC = "/Game/Weather/MPC_Weather"
+GROUND_RUTS = "/Game/Ground/MF_GroundRuts"
+GROUND_HOLE = "/Game/Ground/MF_GroundPatchHole"
+BLACK = "/Engine/EngineResources/Black.Black"
+TERRAIN_TAG = "DIEstateGround"
+
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+eal = unreal.EditorAssetLibrary
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+
+def log(msg):
+    unreal.log("[DeadIron] " + msg)
+
+
+def warn(msg):
+    unreal.log_warning("[DeadIron] " + msg)
+
+
+def try_set(obj, prop, value):
+    """Set an editor property if this engine version has it; log (don't fail) when it doesn't."""
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:  # noqa: BLE001 - an engine version without it
+        warn("couldn't set %s: %s" % (prop, e))
+        return False
+
+
+def enum(path):
+    v = unreal
+    try:
+        for part in path.split("."):
+            v = getattr(v, part)
+        return v
+    except AttributeError:
+        return None
+
+
+def project():
+    return os.path.abspath(unreal.Paths.project_dir())
+
+
+def terrain_dir():
+    return os.path.join(project(), "build", "map", "terrain")
+
+
+def fresh(name, folder, cls, factory):
+    path = folder + "/" + name
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    return asset_tools.create_asset(name, folder, cls, factory)
+
+
+# ---- Meshes --------------------------------------------------------------------------------------
+
+def glb_bounds(path):
+    with open(path, "rb") as f:
+        head = f.read(20)
+        js = json.loads(f.read(struct.unpack("<I", head[12:16])[0]))
+    acc = js["accessors"][js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    return acc["min"], acc["max"]
+
+
+def import_glbs(entries, dest):
+    """{name: StaticMesh} for terrain.json entries, importing those not yet in `dest`."""
+    folder = terrain_dir()
+    again = os.environ.get("DI_ESTATE_REIMPORT", "") == "1"
+    meshes, tasks = {}, []
+    for e in entries:
+        path = dest + "/" + e["name"]
+        if not again and eal.does_asset_exist(path):
+            a = unreal.load_asset(path)
+            if isinstance(a, unreal.StaticMesh):
+                meshes[e["name"]] = a
+                continue
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", os.path.join(folder, e["file"]))
+        t.set_editor_property("destination_path", dest)
+        t.set_editor_property("destination_name", e["name"])
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", True)
+        tasks.append((e["name"], t))
+    if tasks:
+        log("importing %d meshes into %s..." % (len(tasks), dest))
+        # In batches, so a long import shows progress and a failure names its batch.
+        for k in range(0, len(tasks), 20):
+            asset_tools.import_asset_tasks([t for _, t in tasks[k:k + 20]])
+            log("  %d of %d" % (min(k + 20, len(tasks)), len(tasks)))
+    for name, t in tasks:
+        for p in t.get_editor_property("imported_object_paths") or []:
+            a = unreal.load_asset(p)
+            if isinstance(a, unreal.StaticMesh):
+                meshes[name] = a
+                break
+        if name not in meshes:
+            for p in eal.list_assets(dest, recursive=True):
+                a = unreal.load_asset(p)
+                if isinstance(a, unreal.StaticMesh) and a.get_name() == name:
+                    meshes[name] = a
+                    break
+        if name not in meshes:
+            warn("no static mesh imported from %s" % name)
+    return meshes, set(n for n, _ in tasks)
+
+
+def set_nanite(mesh, on, full_fallback=False):
+    """Nanite on or off. With full_fallback the fallback mesh (what collision and the HLOD's far copy are
+    built from) keeps every triangle: the ground the characters stand on is the survey itself."""
+    try:
+        ns = mesh.get_editor_property("nanite_settings")
+        ns.set_editor_property("enabled", on)
+        if on:
+            try_set(ns, "keep_percent_triangles", 1.0)
+            try_set(ns, "preserve_area", False)
+            try_set(ns, "position_precision", -3)     # 1/8 cm: the rut patch meets the tiles exactly
+            if full_fallback:
+                tgt = enum("NaniteFallbackTarget.PERCENT_TRIANGLES")
+                if tgt is not None:
+                    try_set(ns, "fallback_target", tgt)
+                try_set(ns, "fallback_percent_triangles", 1.0)
+                try_set(ns, "fallback_relative_error", 0.0)
+        try:
+            unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, ns, True)
+        except Exception:  # noqa: BLE001
+            mesh.set_editor_property("nanite_settings", ns)
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't set Nanite on %s: %s" % (mesh.get_name(), e))
+
+
+def setup_mesh(mesh, nanite, collision, full_fallback=False):
+    set_nanite(mesh, nanite, full_fallback)
+    sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    try:
+        s = sme.get_lod_build_settings(mesh, 0)
+        s.set_editor_property("recompute_normals", False)
+        s.set_editor_property("recompute_tangents", True)
+        s.set_editor_property("generate_lightmap_u_vs", False)
+        s.set_editor_property("use_full_precision_u_vs", True)
+        sme.set_lod_build_settings(mesh, 0, s)
+    except Exception as e:  # noqa: BLE001
+        warn("build settings not changed for %s: %s" % (mesh.get_name(), e))
+    body = mesh.get_editor_property("body_setup")
+    if collision:
+        if body:
+            body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    else:
+        try:
+            sme.remove_collisions(mesh)
+        except Exception:  # noqa: BLE001
+            pass
+        if body:
+            try_set(body, "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
+    eal.save_loaded_asset(mesh)
+
+
+def transform_box(bmin, bmax, yaw_deg, mirror_y, scale):
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    pts = []
+    for x in (bmin[0], bmax[0]):
+        for y in (bmin[1], bmax[1]):
+            for z in (bmin[2], bmax[2]):
+                x1, y1, z1 = x * scale, y * scale * mirror_y, z * scale
+                pts.append((x1 * c - y1 * s, x1 * s + y1 * c, z1))
+    return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+
+
+def find_frame(mesh, glb_path):
+    """(yaw, mirror, scale) that turn the imported mesh into Unreal's (100 x, 100 z, 100 y) of the glb."""
+    box = mesh.get_bounding_box()
+    imin, imax = [box.min.x, box.min.y, box.min.z], [box.max.x, box.max.y, box.max.z]
+    gmin, gmax = glb_bounds(glb_path)
+    emin, emax = [gmin[0] * 100, gmin[2] * 100, gmin[1] * 100], [gmax[0] * 100, gmax[2] * 100, gmax[1] * 100]
+    best = None
+    for scale in (1.0, 100.0, 0.01):
+        for yaw in (0, 90, 180, 270):
+            for mirror in (1, -1):
+                tmin, tmax = transform_box(imin, imax, yaw, mirror, scale)
+                err = sum(abs(a - b) for a, b in zip(tmin + tmax, emin + emax))
+                if best is None or err < best[0]:
+                    best = (err, yaw, mirror, scale)
+    err, yaw, mirror, scale = best
+    log("importer frame: yaw %d, mirror y %d, scale %g (fit error %.1f cm)" % (yaw, mirror, scale, err))
+    if err > 100:
+        warn("the imported tile doesn't match its expected bounds; the level may be off")
+    return yaw, mirror, scale
+
+
+# ---- Textures --------------------------------------------------------------------------------------
+
+def import_textures():
+    """{role: {"color", "normal", "rough", "ao": Texture2D}} and the roles' spec (Tools/map/textures.json)."""
+    spec = json.load(open(os.path.join(project(), "Tools", "map", "textures.json")))["roles"]
+    root = os.path.join(project(), "build", "map", "textures")
+    out = {}
+    ar = unreal.AssetRegistryHelpers.get_asset_registry()
+    for role, r in spec.items():
+        if "ue_find" in r and "ue" not in r:
+            found = {}
+            for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True):
+                path = str(a.package_name)
+                folder = path.split("/")[-2] if path.count("/") >= 2 else ""
+                if not folder.lower().startswith(r["ue_find"].lower() + "_"):
+                    continue
+                for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO")):
+                    if path.endswith(suffix) and key not in found:
+                        found[key] = path
+            if "color" in found:
+                r["ue"] = found
+        if "ue" in r:
+            maps = {}
+            for k, v in r["ue"].items():
+                if eal.does_asset_exist(v):
+                    t = unreal.load_asset(v)
+                    if isinstance(t, unreal.Texture):
+                        maps[k] = t
+            if "color" in maps:
+                out[role] = maps
+                log("%s: Megascans %s" % (role, r["ue"]["color"]))
+                continue
+        folder = os.path.join(root, r["id"])
+        if not os.path.exists(os.path.join(folder, "color.jpg")):
+            warn("texture %s for %s not downloaded (python Tools/map/fetch_textures.py)" % (r["id"], role))
+            continue
+        maps = {}
+        dest = TEX_DEST + "/" + r["id"]
+        for name in ("color", "normal", "rough", "ao"):
+            f = os.path.join(folder, name + ".jpg")
+            if not os.path.exists(f):
+                continue
+            path = dest + "/T_%s_%s" % (r["id"], name)
+            if not eal.does_asset_exist(path):
+                t = unreal.AssetImportTask()
+                t.set_editor_property("filename", f)
+                t.set_editor_property("destination_path", dest)
+                t.set_editor_property("destination_name", "T_%s_%s" % (r["id"], name))
+                t.set_editor_property("automated", True)
+                t.set_editor_property("replace_existing", True)
+                t.set_editor_property("save", False)
+                asset_tools.import_asset_tasks([t])
+                tex = unreal.load_asset(path)
+                if not tex:
+                    warn("couldn't import " + f)
+                    continue
+                if name != "color":
+                    tex.set_editor_property("srgb", False)
+                if name == "normal":
+                    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                    try_set(tex, "flip_green_channel", True)   # ambientCG's are OpenGL's (y up)
+                eal.save_loaded_asset(tex)
+            maps[name] = unreal.load_asset(path)
+        if "color" in maps:
+            out[role] = maps
+    log("textures: " + ", ".join(sorted(out)))
+    return out, spec
+
+
+# ---- Material graphs ----------------------------------------------------------------------------------
+
+class Graph:
+    """Material graph building from Python, nodes laid out in columns (torque-shed-ue's, grown)."""
+
+    def __init__(self, owner, function=False):
+        self.m = owner
+        self.f = function
+        self.y = -2400
+
+    def node(self, cls, x=-1400, **props):
+        make = mel.create_material_expression_in_function if self.f else mel.create_material_expression
+        e = make(self.m, cls, x, self.y)
+        self.y += 130
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def link(self, a, b, pin="", out=""):
+        if mel.connect_material_expressions(a, out, b, pin):
+            return True
+        if out == "" and mel.connect_material_expressions(a, "RGB", b, pin):
+            return True
+        warn("couldn't link %s.%s to %s.%s" % (a.get_name(), out, b.get_name(), pin))
+        return False
+
+    def const(self, v):
+        if isinstance(v, (tuple, list)):
+            return self.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(v[0], v[1], v[2], 1.0))
+        return self.node(unreal.MaterialExpressionConstant, r=float(v))
+
+    def op(self, cls, a, b=None, a_out="", b_out="", **props):
+        e = self.node(cls, -700, **props)
+        self.link(a, e, "A", a_out)
+        if b is not None:
+            self.link(b, e, "B", b_out)
+        return e
+
+    def mul(self, a, b, a_out="", b_out=""):
+        return self.op(unreal.MaterialExpressionMultiply, a, b, a_out, b_out)
+
+    def lerp(self, a, b, alpha, a_out="", b_out="", alpha_out=""):
+        e = self.node(unreal.MaterialExpressionLinearInterpolate, -500)
+        self.link(a, e, "A", a_out)
+        self.link(b, e, "B", b_out)
+        self.link(alpha, e, "Alpha", alpha_out)
+        return e
+
+    def world_xy(self):
+        if not hasattr(self, "_wp"):
+            wp = self.node(unreal.MaterialExpressionWorldPosition)
+            self._wp = self.node(unreal.MaterialExpressionComponentMask, r=True, g=True, b=False, a=False)
+            self.link(wp, self._wp)
+        return self._wp
+
+    def world_uv(self, metres):
+        return self.op(unreal.MaterialExpressionDivide, self.world_xy(), const_b=metres * 100.0)
+
+    def sample(self, tex, uv, kind):
+        st = {"color": unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
+              "normal": unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL}.get(kind, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        e = self.node(unreal.MaterialExpressionTextureSample, -1000, texture=tex, sampler_type=st,
+                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+        self.link(uv, e, "UVs")
+        return e
+
+    def custom(self, code, inputs, out_type, desc=""):
+        e = self.node(unreal.MaterialExpressionCustom, -600)
+        e.set_editor_property("code", code)
+        e.set_editor_property("description", desc)
+        e.set_editor_property("output_type", out_type)
+        e.set_editor_property("inputs", [unreal.CustomInput(input_name=n) for n in inputs])
+        return e
+
+    def scalar_param(self, name, v):
+        return self.node(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=float(v))
+
+    def collection(self, mpc, name):
+        return self.node(unreal.MaterialExpressionCollectionParameter, collection=mpc, parameter_name=name)
+
+
+F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+
+# The eight layers' blend: each weight over the sum (the vertex weights are a 3 x 3 box of the classes, so
+# they sum to 1 already; the division only guards their compression).
+BLEND = """
+float w[8] = {W0.x, W0.y, W0.z, W0.w, W1.x, W1.y, W2.x, W2.y};
+float3 v[8] = {L0, L1, L2, L3, L4, L5, L6, L7};
+float3 s = 0; float t = 0;
+[unroll] for (int k = 0; k < 8; ++k) { s += v[k] * w[k]; t += w[k]; }
+return s / max(t, 1e-4);
+"""
+
+
+def weather_mpc():
+    if eal.does_asset_exist(WEATHER_MPC):
+        m = unreal.load_asset(WEATHER_MPC)
+        names = [str(p.get_editor_property("parameter_name")) for p in m.get_editor_property("scalar_parameters")]
+        log("weather: %s (%s)" % (WEATHER_MPC, ", ".join(names)))
+        return m, names
+    warn("no %s yet (the weather's Tools/ue_build_weather.py): the ground and water are built dry and still" % WEATHER_MPC)
+    return None, []
+
+
+def ground_layers(g, tex, spec):
+    """(colour, normal, roughness) nodes of the eight layers, in layer order (a plain colour where a role is missing)."""
+    plain = {0: (0.16, 0.19, 0.08), 1: (0.13, 0.10, 0.08), 2: (0.07, 0.05, 0.04), 3: (0.10, 0.08, 0.05),
+             4: (0.30, 0.28, 0.25), 5: (0.32, 0.31, 0.29), 6: (0.08, 0.08, 0.08), 7: (0.25, 0.24, 0.22)}
+    out = {}
+    for role, r in spec.items():
+        k = r.get("layer", -1)
+        if k < 0 or role not in tex:
+            continue
+        maps = tex[role]
+        uv = g.world_uv(r["tile_m"])
+        col = g.sample(maps["color"], uv, "color")
+        # The repeat hidden from afar: a second, larger sample of the same colour.
+        far = g.sample(maps["color"], g.world_uv(r["tile_m"] * 5.3), "color")
+        col = g.lerp(col, far, g.const(0.35))
+        if "ao" in maps:
+            col = g.mul(col, g.sample(maps["ao"], uv, "ao"), b_out="R")
+        if r.get("tint"):
+            col = g.mul(col, g.const(tuple(r["tint"])))
+        nrm = g.sample(maps["normal"], uv, "normal") if "normal" in maps else g.const((0.0, 0.0, 1.0))
+        rough = g.sample(maps["rough"], uv, "rough") if "rough" in maps else g.const(0.85)
+        out[k] = (col, nrm, rough, "R" if "rough" in maps else "")
+    layers = []
+    for k in range(8):
+        if k in out:
+            layers.append(out[k])
+        else:
+            layers.append((g.const(plain[k]), g.const((0.0, 0.0, 1.0)), g.const(0.85), ""))
+    return layers
+
+
+def blend(g, layers, which, w):
+    e = g.custom(BLEND, ["W0", "W1", "W2"] + ["L%d" % k for k in range(8)], F3, "Layers: " + ("colour", "normal", "roughness")[which])
+    for i, src in enumerate(w):
+        g.link(src[0], e, "W%d" % i, src[1])
+    for k, L in enumerate(layers):
+        g.link(L[which], e, "L%d" % k, L[3] if which == 2 else "")
+    return e
+
+
+def ground_rvt():
+    """RVT_EstateGround: base colour, normal and roughness, over the field (10 km)."""
+    try:
+        rvt = fresh("RVT_EstateGround", DEST, unreal.RuntimeVirtualTexture, unreal.RuntimeVirtualTextureFactory())
+        kind = enum("RuntimeVirtualTextureMaterialType.BASE_COLOR_NORMAL_ROUGHNESS") or \
+            enum("RuntimeVirtualTextureMaterialType.BASE_COLOR_NORMAL_SPECULAR")
+        try_set(rvt, "material_type", kind)
+        try_set(rvt, "tile_count", 11)          # 2^11 tiles of 256 px over 10 km: about 2 cm a texel near
+        try_set(rvt, "tile_size", 2)
+        try_set(rvt, "adaptive", True)
+        try_set(rvt, "compress_textures", True)
+        eal.save_loaded_asset(rvt)
+        return rvt, kind
+    except Exception as e:  # noqa: BLE001
+        warn("no runtime virtual texture (%s): the terrain blends its layers every frame" % e)
+        return None, None
+
+
+def surface_function(rvt, kind):
+    """/Game/Map/MF_GroundSurface: the ground's BaseColor and Roughness at the pixel's world point (no inputs),
+    from the virtual texture; plain earth without it."""
+    mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    mf.set_editor_property("description", "The estate ground's look at this world point, from RVT_EstateGround (Docs/Map.md). The rut patch draws it under its ruts.")
+    g = Graph(mf, True)
+    if rvt is not None:
+        s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -800, virtual_texture=rvt, material_type=kind)
+        col, col_out, rough, rough_out = s, "BaseColor", s, "Roughness"
+    else:
+        col, col_out, rough, rough_out = g.const((0.16, 0.14, 0.09)), "", g.const(0.9), ""
+    o1 = g.node(unreal.MaterialExpressionFunctionOutput, 0, output_name="BaseColor", sort_priority=0)
+    o2 = g.node(unreal.MaterialExpressionFunctionOutput, 0, output_name="Roughness", sort_priority=1)
+    g.link(col, o1, "", col_out)
+    g.link(rough, o2, "", rough_out)
+    mel.update_material_function(mf)
+    eal.save_loaded_asset(mf)
+    return mf
+
+
+def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
+    m = fresh("M_EstateGround", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_static_lighting", False)
+    g = Graph(m)
+    layers = ground_layers(g, tex, spec)
+    vc = g.node(unreal.MaterialExpressionVertexColor)
+    uv1 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
+    uv2 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=2)
+    # The vertex colour as one float4 (R grass, G moor, B peat, A forest floor).
+    vc4 = g.node(unreal.MaterialExpressionAppendVector)
+    g.link(vc, vc4, "A", "RGB")
+    g.link(vc, vc4, "B", "A")
+    w = [(vc4, ""), (uv1, ""), (uv2, "")]
+    colour = blend(g, layers, 0, w)
+    normal_ts = blend(g, layers, 1, w)
+    rough = blend(g, layers, 2, w)
+    rough1 = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
+    g.link(rough, rough1)
+    if rvt is not None:
+        # Into the virtual texture: colour, roughness, and the normal in world space (the tile's own normal
+        # bent by the layers' detail).
+        to_world = g.node(unreal.MaterialExpressionTransform, -400,
+                          transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT,
+                          transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        g.link(normal_ts, to_world)
+        out = g.node(unreal.MaterialExpressionRuntimeVirtualTextureOutput, -200)
+        g.link(colour, out, "BaseColor")
+        g.link(rough1, out, "Roughness")
+        g.link(to_world, out, "Normal")
+        g.link(g.const(0.5), out, "Specular")
+        # On screen: what the virtual texture holds (MF_GroundSurface, as the rut patch sees it), and its normal.
+        m.set_editor_property("tangent_space_normal", False)
+        s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -800, virtual_texture=rvt, material_type=kind)
+        call = g.node(unreal.MaterialExpressionMaterialFunctionCall, -700, material_function=surface)
+        base, base_out, r_, r_out = call, "BaseColor", call, "Roughness"
+        nrm, nrm_out = s, "Normal"
+    else:
+        base, base_out, r_, r_out = colour, "", rough1, ""
+        nrm, nrm_out = normal_ts, ""
+    # The weather's wetness (MPC_Weather Wetness), after the virtual texture so a shower needs no redraw.
+    if mpc is not None and "Wetness" in mpc_names:
+        wet = g.collection(mpc, "Wetness")
+        dark = g.lerp(g.const(1.0), g.const(0.62), wet)
+        base = g.mul(base, dark, a_out=base_out); base_out = ""
+        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet, a_out=r_out); r_out = ""
+    # The ruts (Tools/ue_build_ground.py): MF_GroundRuts with the RutTex parameter that ADIEstate's instance
+    # gets from UGroundMemorySubsystem::AddGroundMaterial; Painted 1 (the base ground's walls are painted).
+    if eal.does_asset_exist(GROUND_RUTS):
+        ruts = g.node(unreal.MaterialExpressionMaterialFunctionCall, -300, material_function=unreal.load_asset(GROUND_RUTS))
+        rut_tex = g.node(unreal.MaterialExpressionTextureObjectParameter, -600, parameter_name="RutTex",
+                         texture=unreal.load_asset(BLACK))
+        try_set(rut_tex, "sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        g.link(base, ruts, "BaseColor", base_out)
+        g.link(r_, ruts, "Roughness", r_out)
+        g.link(rut_tex, ruts, "RutTex")
+        g.link(g.const(1.0), ruts, "Painted")
+        base, base_out, r_, r_out = ruts, "BaseColor", ruts, "Roughness"
+    else:
+        warn(GROUND_RUTS + " not made (Tools/ue_build_ground.py): no ruts drawn on the estate's ground")
+    if eal.does_asset_exist(GROUND_HOLE):
+        hole = g.node(unreal.MaterialExpressionMaterialFunctionCall, -300, material_function=unreal.load_asset(GROUND_HOLE))
+        mel.connect_material_property(hole, "WorldPositionOffset", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    mel.connect_material_property(base, base_out, unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(r_, r_out, unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(nrm, nrm_out, unreal.MaterialProperty.MP_NORMAL)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def far_material(tex, spec):
+    """M_EstateFar: the far hills, cheap: one grass scan at 40 m, heather on the tops, rock on the steeps, sand at the shore."""
+    m = fresh("M_EstateFar", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_nanite", True)
+    g = Graph(m)
+    if "far" in tex:
+        col = g.sample(tex["far"]["color"], g.world_uv(spec["far"]["tile_m"]), "color")
+        col = g.mul(col, g.const((0.75, 0.8, 0.6)))
+    else:
+        col = g.const((0.12, 0.14, 0.07))
+    wp = g.node(unreal.MaterialExpressionWorldPosition)
+    nz = g.node(unreal.MaterialExpressionVertexNormalWS)
+    code = """
+float h = WP.z / 100.0;                  // metres above OD
+float steep = saturate((0.85 - N.z) * 4.0);
+float heather = saturate((h - 120.0) / 120.0);
+float shore = saturate((4.0 - h) / 3.0);
+float3 c = lerp(Grass, Grass * float3(0.9, 0.62, 0.6), heather);
+c = lerp(c, float3(0.28, 0.27, 0.25), steep);
+return lerp(c, float3(0.45, 0.42, 0.35), shore);
+"""
+    e = g.custom(code, ["WP", "N", "Grass"], F3, "Far hills")
+    g.link(wp, e, "WP")
+    g.link(nz, e, "N")
+    g.link(col, e, "Grass")
+    mel.connect_material_property(e, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(g.const(0.92), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def stone_material(tex):
+    m = fresh("M_EstateStone", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_nanite", True)
+    g = Graph(m)
+    role = "rock" if "rock" in tex else None
+    if role:
+        uv = g.world_uv(2.0)
+        mel.connect_material_property(g.mul(g.sample(tex[role]["color"], uv, "color"), g.const((0.95, 0.92, 0.86))), "", unreal.MaterialProperty.MP_BASE_COLOR)
+        if "normal" in tex[role]:
+            mel.connect_material_property(g.sample(tex[role]["normal"], uv, "normal"), "", unreal.MaterialProperty.MP_NORMAL)
+        if "rough" in tex[role]:
+            mel.connect_material_property(g.sample(tex[role]["rough"], uv, "rough"), "R", unreal.MaterialProperty.MP_ROUGHNESS)
+    else:
+        mel.connect_material_property(g.const((0.36, 0.34, 0.31)), "", unreal.MaterialProperty.MP_BASE_COLOR)
+        mel.connect_material_property(g.const(0.85), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+# The water's surface: a few travelling waves (world space, cm), choppier with the wind; on the burns
+# they run downstream (UV0.x is metres along the burn).
+WAVES = """
+float2 p = WP.xy / 100.0;
+float2 wind = normalize(float2(WindX, WindY) + 1e-4);
+float2 dirs[4] = {wind, float2(wind.y, -wind.x) * 0.7 + wind * 0.7, float2(-wind.y, wind.x) * 0.6 + wind * 0.8, float2(0.8, 0.6)};
+float lens[4] = {4.0, 2.3, 1.3, 0.7};
+float2 grad = 0;
+[unroll] for (int k = 0; k < 4; ++k)
+{
+    float L = lens[k] * lerp(1.0, 0.25, Burn);
+    float kk = 6.2831853 / L;
+    float c = sqrt(9.81 / kk);
+    float2 d = normalize(dirs[k]);
+    float ph = Burn > 0.5 ? (UV.x - Time * 0.8) * kk + UV.y * kk * 0.3 * (k - 1.5) : dot(d, p) * kk - Time * c * kk;
+    float a = 0.012 * L * (0.5 + 0.5 * Wind) * lerp(1.0, 0.6, Burn);
+    float dd = a * kk * cos(ph);
+    grad += (Burn > 0.5 ? float2(dd, dd * 0.3) : d * dd);
+}
+return normalize(float3(-grad.x, -grad.y, 1.0));
+"""
+
+
+def water_material(mpc, mpc_names):
+    m = fresh("M_EstateWater", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    water = enum("MaterialShadingModel.MSM_SINGLE_LAYER_WATER")
+    if water is not None:
+        try_set(m, "shading_model", water)
+    m.set_editor_property("tangent_space_normal", False)
+    g = Graph(m)
+    burn = g.scalar_param("Burn", 0.0)
+    wind = g.collection(mpc, "Wind") if mpc is not None and "Wind" in mpc_names else g.const(1.0)
+    wx = g.collection(mpc, "WindX") if mpc is not None and "WindX" in mpc_names else g.const(0.78)
+    wy = g.collection(mpc, "WindY") if mpc is not None and "WindY" in mpc_names else g.const(-0.62)
+    e = g.custom(WAVES, ["WP", "UV", "Time", "Wind", "WindX", "WindY", "Burn"], F3, "Waves")
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), e, "WP")
+    g.link(g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0), e, "UV")
+    g.link(g.node(unreal.MaterialExpressionTime), e, "Time")
+    g.link(wind, e, "Wind")
+    g.link(wx, e, "WindX")
+    g.link(wy, e, "WindY")
+    g.link(burn, e, "Burn")
+    mel.connect_material_property(e, "", unreal.MaterialProperty.MP_NORMAL)
+    # Peaty brown in the burns, the sea's grey-green; the single layer water's own scattering does the rest.
+    colour = g.lerp(g.const((0.02, 0.05, 0.05)), g.const((0.06, 0.035, 0.015)), burn)
+    mel.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(g.const(0.06), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_METALLIC)
+    try:
+        so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
+        g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")
+        g.link(g.lerp(g.const((0.35, 0.12, 0.07)), g.const((1.6, 2.2, 3.2)), burn), so, "AbsorptionCoefficients")
+    except Exception as e2:  # noqa: BLE001
+        warn("single layer water output not set: %s" % e2)
+    # A spate raises the burns (MPC_Weather FloodRise, metres).
+    if mpc is not None and "FloodRise" in mpc_names:
+        lift = g.mul(g.collection(mpc, "FloodRise"), g.mul(burn, g.const(100.0)))
+        up = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(g.const(0.0), up, "A")
+        xy0 = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(g.const(0.0), xy0, "A")
+        g.link(lift, xy0, "B")
+        g.link(xy0, up, "B")
+        mel.connect_material_property(up, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    insts = {}
+    for name, b in (("MI_Burn", 1.0), ("MI_Sea", 0.0)):
+        mi = fresh(name, MAT_DIR, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mi.set_editor_property("parent", m)
+        mel.set_material_instance_scalar_parameter_value(mi, "Burn", b)
+        eal.save_loaded_asset(mi)
+        insts[name] = mi
+    return insts
+
+
+# ---- The level -------------------------------------------------------------------------------------
+
+def umap_file(map_path):
+    return os.path.abspath(os.path.join(unreal.Paths.project_content_dir(), map_path[len("/Game/"):] + ".umap"))
+
+
+def new_level():
+    """A new World Partition level at MAP (made afresh). Returns whether it is partitioned."""
+    if eal.does_asset_exist(MAP):
+        unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+        unreal.SystemLibrary.collect_garbage()
+        eal.delete_asset(MAP)
+    try:
+        if levels.new_level(MAP, True):
+            log("new World Partition level " + MAP)
+            return True
+    except Exception as e:  # noqa: BLE001
+        warn("no World Partition level (%s): every tile stays loaded" % e)
+    if not levels.new_level(MAP):
+        raise RuntimeError("couldn't make " + MAP)
+    return False
+
+
+def spawn(cls, loc=(0, 0, 0), rot=(0, 0, 0), label=None, folder=None):
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(*loc), unreal.Rotator(*rot))
+    if label:
+        a.set_actor_label(label)
+    if folder:
+        a.set_folder_path(folder)
+    return a
+
+
+def always_loaded(a):
+    try_set(a, "is_spatially_loaded", False)
+
+
+def hlod_layer():
+    """HLOD_Instanced: far away, the same Nanite tiles drawn as instances (no collision, no streaming)."""
+    try:
+        factory = unreal.HLODLayerFactory() if hasattr(unreal, "HLODLayerFactory") else None
+        layer = fresh("HLOD_Instanced", DEST, unreal.HLODLayer, factory)
+        kind = enum("HLODLayerType.INSTANCING") or enum("WorldPartitionHLODLayerType.INSTANCING")
+        if kind is not None:
+            try_set(layer, "layer_type", kind)
+        try_set(layer, "is_spatially_loaded", False)
+        eal.save_loaded_asset(layer)
+        return layer
+    except Exception as e:  # noqa: BLE001
+        warn("no HLOD layer (%s): beyond the streaming range the field is not drawn" % e)
+        return None
+
+
+def place_meshes(entries, meshes, frame, folder, material, tag=None, collision=True, streamed=True,
+                 hlod=None, rvt=None, shadows=True):
+    yaw, mirror, scale = frame
+    rot = unreal.Rotator(0.0, 0.0, float(yaw))
+    n = 0
+    for e in entries:
+        mesh = meshes.get(e["name"])
+        if mesh is None:
+            continue
+        a = actors.spawn_actor_from_object(mesh, unreal.Vector(*e["at"]), rot)
+        a.set_actor_scale3d(unreal.Vector(scale, scale * mirror, scale))
+        a.set_actor_label(e["name"])
+        a.set_folder_path(folder)
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        if material is not None:
+            for k in range(max(1, c.get_num_materials())):
+                c.set_material(k, material if not isinstance(material, dict) else material.get(k, material.get(0)))
+        if tag:
+            c.set_editor_property("component_tags", [unreal.Name(tag)])
+        if not collision:
+            c.set_collision_profile_name("NoCollision")
+            c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+            try_set(c, "can_ever_affect_navigation", False)
+        if not shadows:
+            try_set(c, "cast_shadow", False)
+        if rvt is not None:
+            try_set(c, "runtime_virtual_textures", [rvt])
+        if not streamed:
+            always_loaded(a)
+        elif hlod is not None:
+            try_set(a, "hlod_layer", hlod)
+        n += 1
+    log("%s: %d placed" % (folder, n))
+
+
+def sky(mpc_present):
+    """Sun, sky, air, clouds, fog and the camera's grade: a west-coast afternoon. The weather (ADIWeather)
+    adopts them and moves the sun through the day."""
+    sun = spawn(unreal.DirectionalLight, (0, 0, 60000), (0, -35, -40), "Sun", "Lighting")
+    sun.set_editor_property("tags", [unreal.Name("DISun")])
+    sc = sun.get_component_by_class(unreal.DirectionalLightComponent)
+    sc.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+    for k, v in (("atmosphere_sun_light", True), ("intensity", 4700.0), ("light_source_angle", 0.53),
+                 ("cast_cloud_shadows", True), ("cast_shadows_on_clouds", True), ("cast_shadows_on_atmosphere", True),
+                 ("dynamic_shadow_distance_movable_light", 40000.0),
+                 ("light_color", unreal.Color(255, 246, 232, 255))):
+        try_set(sc, k, v)
+    atm = spawn(unreal.SkyAtmosphere, (0, 0, -2000), label="Sky atmosphere", folder="Lighting")
+    ac = atm.get_component_by_class(unreal.SkyAtmosphereComponent)
+    mode = enum("SkyAtmosphereTransformMode.PLANET_TOP_AT_COMPONENT_TRANSFORM")
+    if mode is not None:
+        try_set(ac, "transform_mode", mode)
+    # West Highland air: wetter than the default, so Arran goes blue-grey.
+    for k, v in (("mie_scattering_scale", 0.005), ("rayleigh_scattering_scale", 0.045),
+                 ("aerial_pespective_view_distance_scale", 0.7), ("height_fog_contribution", 1.0)):
+        try_set(ac, k, v)
+    skl = spawn(unreal.SkyLight, (0, 0, 30000), label="Sky light", folder="Lighting")
+    skc = skl.get_component_by_class(unreal.SkyLightComponent)
+    skc.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+    skc.set_editor_property("real_time_capture", True)
+    fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Height fog", folder="Lighting")
+    fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
+    for k, v in (("fog_density", 0.002), ("fog_height_falloff", 0.12), ("enable_volumetric_fog", True),
+                 ("volumetric_fog_scattering_distribution", 0.7), ("volumetric_fog_extinction_scale", 0.6),
+                 ("volumetric_fog_distance", 8000.0), ("start_distance", 2000.0),
+                 ("fog_inscattering_luminance", unreal.LinearColor(0.45, 0.47, 0.5, 1.0))):
+        try_set(fc, k, v)
+    try:
+        cl = spawn(unreal.VolumetricCloud, label="Clouds", folder="Lighting")
+        cc = cl.get_component_by_class(unreal.VolumetricCloudComponent)
+        for k, v in (("layer_bottom_altitude", 0.9), ("layer_height", 4.0), ("tracing_max_distance", 60.0),
+                     ("shadow_tracing_distance", 12.0)):
+            try_set(cc, k, v)
+    except Exception as e:  # noqa: BLE001
+        warn("no volumetric clouds: %s" % e)
+    ppv = spawn(unreal.PostProcessVolume, label="Post process", folder="Lighting")
+    ppv.set_editor_property("unbound", True)
+    pp = ppv.get_editor_property("settings")
+    for k, v in (("auto_exposure_method", enum("AutoExposureMethod.AEM_HISTOGRAM")),
+                 ("auto_exposure_min_brightness", 8.5), ("auto_exposure_max_brightness", 11.5),
+                 ("auto_exposure_bias", 0.9), ("bloom_intensity", 0.35), ("vignette_intensity", 0.3),
+                 ("white_temp", 6400.0), ("color_saturation", unreal.Vector4(1.08, 1.08, 1.08, 1.0)),
+                 ("lumen_final_gather_quality", 1.5), ("lumen_scene_lighting_quality", 1.0),
+                 ("lumen_scene_detail", 1.0), ("lumen_scene_view_distance", 40000.0),
+                 ("lumen_max_trace_distance", 40000.0)):
+        if v is not None and try_set(pp, k, v):
+            try_set(pp, "override_" + k, True)
+    ppv.set_editor_property("settings", pp)
+    always_loaded(ppv)
+    for a in (sun, atm, skl, fog):
+        always_loaded(a)
+    cls = unreal.load_class(None, "/Script/DeadIron.DIWeather")
+    if cls:
+        always_loaded(spawn(cls, (0, 0, 0), label="Weather", folder="Lighting"))
+        log("weather: ADIWeather placed")
+    else:
+        warn("no ADIWeather class yet: the level keeps this afternoon (the weather spawns itself on the host when it exists)")
+
+
+def starts(feats):
+    """Eight player starts in a row across the yard, facing the way out (features.json start), and the
+    title's camera up over the yard. Sim yaw (about +y, 0 faces -z) to Unreal yaw (0 faces +x)."""
+    st, yard = feats["start"], feats["sites"]["yard"]
+    a = st["yaw"]
+    fwd = (-math.sin(a), -math.cos(a))                 # sim x, z
+    yaw = math.degrees(math.atan2(fwd[1], fwd[0]))     # Unreal: x = sim x, y = sim z
+    right = (-fwd[1], fwd[0])
+    z = yard["y"] * 100.0 + 120.0
+    for i in range(8):
+        o = (i - 3.5) * 2.0
+        x, y = (st["x"] + right[0] * o - fwd[0] * 4.0) * 100.0, (st["z"] + right[1] * o - fwd[1] * 4.0) * 100.0
+        s = spawn(unreal.PlayerStart, (x, y, z), (0.0, 0.0, yaw), "Start %d" % (i + 1), "Starts")
+        always_loaded(s)
+    back = (yard["x"] - fwd[0] * 60.0) * 100.0, (yard["z"] - fwd[1] * 60.0) * 100.0
+    t = spawn(unreal.PlayerStart, (back[0], back[1], yard["y"] * 100.0 + 2500.0), (0.0, -14.0, yaw), "Title camera", "Starts")
+    t.set_editor_property("player_start_tag", "Title")
+    always_loaded(t)
+
+
+def rvt_volume(rvt, meta):
+    if rvt is None:
+        return
+    half = meta["sizeX"] * 50.0
+    lo, hi = (meta.get("baseHeight", -10) - 50) * 100.0, 60000.0
+    vol = spawn(unreal.RuntimeVirtualTextureVolume, (-half, -half, lo), label="Ground virtual texture", folder="Terrain")
+    vol.set_actor_scale3d(unreal.Vector(2 * half, 2 * half, hi - lo))
+    vol.get_component_by_class(unreal.RuntimeVirtualTextureComponent).set_editor_property("virtual_texture", rvt)
+    always_loaded(vol)
+
+
+def build():
+    man_path = os.path.join(terrain_dir(), "terrain.json")
+    if not os.path.exists(man_path):
+        raise RuntimeError("no %s: run python Tools/map/make_terrain.py first (Docs/Map.md)" % man_path)
+    man = json.load(open(man_path))
+    data = os.path.join(project(), "Data", "Maps", "Estate")
+    meta = json.load(open(os.path.join(data, "estate_ground.json")))
+    feats = json.load(open(os.path.join(data, "features.json")))
+
+    tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain")
+    far, new_far = import_glbs(man["far"], DEST + "/Far")
+    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges")
+    water, new_water = import_glbs(man.get("water", []), DEST + "/Water")
+    if not tiles:
+        raise RuntimeError("no terrain tiles imported; see the Output Log")
+    for name, mesh in tiles.items():
+        if name in new_tiles:
+            setup_mesh(mesh, nanite=True, collision=True, full_fallback=True)
+    for name, mesh in far.items():
+        if name in new_far:
+            setup_mesh(mesh, nanite=True, collision=False)
+    for name, mesh in bridges.items():
+        if name in new_bridges:
+            setup_mesh(mesh, nanite=True, collision=True, full_fallback=True)
+    for name, mesh in water.items():
+        if name in new_water:
+            setup_mesh(mesh, nanite=False, collision=False)
+    first = sorted(tiles)[0]
+    frame = find_frame(tiles[first], os.path.join(terrain_dir(), first + ".glb"))
+
+    tex, spec = import_textures()
+    mpc, mpc_names = weather_mpc()
+    rvt, kind = ground_rvt()
+    surface = surface_function(rvt, kind)
+    ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names)
+    farm = far_material(tex, spec)
+    stone = stone_material(tex)
+    waters = water_material(mpc, mpc_names)
+    hlod = hlod_layer()
+
+    partitioned = new_level()
+    place_meshes(man["tiles"], tiles, frame, "Terrain", ground, tag=TERRAIN_TAG, collision=True,
+                 streamed=partitioned, hlod=hlod, rvt=rvt)
+    place_meshes(man["far"], far, frame, "Far", farm, collision=False, streamed=False)
+    place_meshes(man["bridges"], bridges, frame, "Bridges", stone, collision=True, streamed=partitioned, hlod=hlod)
+    for kind_ in ("burn", "sea", "loch"):
+        ents = [e for e in man.get("water", []) if e.get("kind") == kind_]
+        place_meshes(ents, water, frame, "Water", waters["MI_Burn" if kind_ == "burn" else "MI_Sea"],
+                     collision=False, streamed=False, shadows=False)
+    rvt_volume(rvt, meta)
+    est = unreal.load_class(None, "/Script/DeadIron.DIEstate")
+    if est:
+        always_loaded(spawn(est, (0, 0, 0), label="Estate", folder="Estate"))
+    else:
+        warn("no ADIEstate class: compile the C++ first (the trucks will drive on traces of the tiles)")
+    sky(mpc is not None)
+    starts(feats)
+    # The sites (the yard, the quarry, the shieling, the ford): Tools/map/ue_estate_sites.py, when it's there.
+    sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+    try:
+        import ue_estate_sites
+    except ImportError:
+        ue_estate_sites = None
+    if ue_estate_sites is not None:
+        ue_estate_sites.place(feats, frame, {"stone": stone})
+    if not levels.save_current_level():
+        raise RuntimeError("couldn't save " + MAP)
+    log("estate built: %d tiles, %d far pieces, %d bridges, %d water pieces; %s" % (
+        len(tiles), len(far), len(bridges), len(water),
+        "now build its HLODs (the WorldPartitionHLODsBuilder line in this file's notes)" if partitioned else "not partitioned"))
+
+
+build()

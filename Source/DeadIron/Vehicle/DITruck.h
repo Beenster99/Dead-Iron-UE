@@ -83,6 +83,15 @@ struct FDITruckSnap
 	UPROPERTY() bool bCranking = false;
 };
 
+// One of her wheels as drawn this frame (for the thrown mud and anything else that follows the tyres).
+struct FDIDrawnWheel
+{
+	FVector Foot = FVector::ZeroVector;    // where the tyre meets the ground, Unreal cm
+	FVector Forward = FVector::ForwardVector; // her forward along the ground at that wheel, steer included (unit)
+	float Slip = 0.f;                      // tread speed less ground speed, m/s (+ spinning, - skidding)
+	bool bContact = false;                 // on the ground
+};
+
 UCLASS()
 class ADITruck : public APawn
 {
@@ -112,6 +121,11 @@ public:
 	UStaticMeshComponent* PartMesh(FName Id) const;
 	// Shows or hides a part (the teardown: off, it is hidden here and drawn loose elsewhere). Both sides.
 	void ShowPart(FName Id, bool bShown);
+
+	// Her wheels as drawn this frame, both sides (on a client from the host's snapshots: Slip is her
+	// spin times radius less her speed, contact a spring not at full stretch).
+	void DrawnWheels(TArray<FDIDrawnWheel>& Out) const { Out = Drawn; }
+	const TArray<FDIDrawnWheel>& Wheels() const { return Drawn; }
 
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
@@ -153,6 +167,7 @@ private:
 	TArray<TObjectPtr<UStaticMeshComponent>> WheelMeshes;
 	// Each wheel mesh's own turn into her frame (a cylinder's axis along the axle, a model's yaw 180).
 	TArray<FQuat> WheelBase;
+	TArray<FDIDrawnWheel> Drawn;
 	// Her part meshes by id, and the running gear that moves.
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
@@ -194,7 +209,7 @@ private:
 	double LastFrameTime = 0;
 	void ShowClient(float DeltaSeconds);
 	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
-	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Dt);
+	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt);
 	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
 	DeadIronSim::V3 DoorDesign() const;
 

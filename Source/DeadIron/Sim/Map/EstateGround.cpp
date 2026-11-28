@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 
 #include "Vehicle/SimJson.h"
@@ -117,13 +118,25 @@ bool FEstateGround::Load(const std::string& Dir, std::string* Error)
 					Decks.push_back(D);
 				}
 	}
-	// Obstacles (winch trees, posts): Data/Maps/Estate/obstacles.json, [[x, z, r], ...], when there.
+	// Obstacles (buildings' walls, winch trees, posts): Data/Maps/Estate/obstacles.json and obstacles_<what>.json
+	// ({"obstacles": [[x, z, r], ...]}: the sites' from Tools/map/make_sites.py, the trees' from theirs).
 	Squares.clear();
-	Json O;
-	std::ifstream Probe(Dir + "/obstacles.json");
-	if (Probe.good() && Json::ParseFile(Dir + "/obstacles.json", O, nullptr))
-		if (const Json* L = O.Get("obstacles"))
-			for (const Json& X : L->A) AddObstacle({X.At(0), X.At(1), X.At(2)});
+	std::vector<std::string> Files;
+	std::error_code Ec;
+	for (const auto& E : std::filesystem::directory_iterator(Dir, Ec))
+	{
+		const std::string Name = E.path().filename().string();
+		if (Name == "obstacles.json" || (Name.rfind("obstacles_", 0) == 0 && Name.size() > 15 && Name.substr(Name.size() - 5) == ".json"))
+			Files.push_back(E.path().string());
+	}
+	std::sort(Files.begin(), Files.end());   // (the same order on every machine)
+	for (const std::string& F : Files)
+	{
+		Json O;
+		if (Json::ParseFile(F, O, nullptr))
+			if (const Json* L = O.Get("obstacles"))
+				for (const Json& X : L->A) AddObstacle({X.At(0), X.At(1), X.At(2)});
+	}
 	return true;
 }
 
@@ -230,5 +243,8 @@ void FEstateGround::ObstaclesNear(double X, double Z, double R, std::vector<Obst
 			auto It = Squares.find(KeyOf(SX, SZ));
 			if (It != Squares.end()) Out.insert(Out.end(), It->second.begin(), It->second.end());
 		}
+	// Then the others' (the trees), appended.
+	for (const IObstacleSource* S : ObstacleSources)
+		if (S) S->ObstaclesNear(X, Z, R, Out);
 }
 } // namespace DeadIronSim

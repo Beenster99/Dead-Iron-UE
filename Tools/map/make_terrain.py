@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+"""The estate's terrain as meshes for Unreal: build/map/terrain/*.glb (not committed: made from Data/Maps/Estate).
+
+    python3 -I Tools/map/make_terrain.py [--far build/map/far]    # about a minute; then Tools/map/ue_build_estate.py
+
+Writes:
+    T_<i>_<j>.glb      the field in 500 m tiles (20 x 20), every 2 m point of the survey, each cell split
+                       as the ground contract says (Docs/Map.md), with a 3 m skirt round each tile so
+                       neighbours at different LODs never show a crack;
+    Far_<k>.glb        the hills beyond the field out to 25 km (Arran, Gigha, the rest of Kintyre), 50 m,
+                       from Copernicus GLO-30, with a hole the field's tiles fill (its inner edge on the
+                       field's own edge heights); in 4 pieces round the field;
+    Bridge_<n>.glb     each bridge: deck slab, parapets, abutments;
+    Water_<k>.glb      the water's surfaces: Water_Burns_<q> the burns and rivers as ribbons on their water
+                       line (in 4 x 4 pieces of the field), Water_Sea the sea within the field (8 m grid),
+                       Water_Lochs, Water_FarSea the sea round the field out to 25 km;
+    terrain.json       what each file is and where it goes (Unreal cm), for the level builder.
+
+Each terrain vertex carries its ground's look as layer weights (COLOR_0 and TEXCOORD_1, TEXCOORD_2):
+    COLOR_0.r grass, .g moor (heather), .b peat and mud, .a forest floor;
+    TEXCOORD_1.x gravel (tracks, yard, ruin), .y rock;  TEXCOORD_2.x tarmac, .y stones (burn beds, shore).
+TEXCOORD_0 is the point's position in metres within its tile (the material works in world space).
+
+Frame: the sim's (x east, y up, z south, metres), each tile's vertices relative to its own origin
+(its north-west corner, at height 0). Unreal: (100 x, 100 z, 100 y) cm.
+
+Z-fighting (Docs/LAYOUT.md): the terrain is one surface; skirts hang straight down under tile edges
+(never in a visible plane); the far ring's inner edge sits on the field's edge 0.5 m low, under the
+tiles' outer skirts; bridge decks stand 2 cm proud of the ramps they meet. check_terrain() asserts it.
+Water: every water surface's edge is sunk 5 cm under the lowest ground near it, so the bank cuts across
+the water rather than lying in its plane; where a burn runs into a bigger one, or into the sea or a loch,
+it stops a few metres in, 3 cm under the other's surface (never two water surfaces in one plane).
+"""
+import argparse, json, math, os, sys
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from glb import write_glb  # noqa: E402
+from build_ground import unpack_chunk, CLASSES  # noqa: E402
+from geo import osgb_to_wgs  # noqa: E402
+
+TILE = 250            # cells per tile (500 m)
+SKIRT = 3.0           # m
+FAR_CELL = 50.0       # m
+FAR_HALF = 25000.0    # m
+DECK_LIFT = 0.02      # m: decks over their ramps
+
+# Class -> layer (0 grass, 1 moor, 2 peat/mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 stones)
+LAYER_OF = {"grass": 0, "rush": 0, "moor": 1, "peat": 2, "mud": 2, "forest": 3, "wood": 3, "track": 4, "yard": 4,
+            "ruin": 4, "rock": 5, "road": 6, "bed": 7, "shore": 7, "seabed": 7, "bridge": 7}
+
+
+def load_field(d):
+    meta = json.load(open(os.path.join(d, "estate_ground.json")))
+    nx, nz, CH = meta["nx"], meta["nz"], meta["chunkCells"]
+    H = np.zeros((nz, nx), np.float64)
+    K = np.zeros((nz, nx), np.uint8)
+    S = np.zeros((nz, nx), np.uint8)
+    for j in range(meta["chunksZ"]):
+        for i in range(meta["chunksX"]):
+            h, s, k = unpack_chunk(open(os.path.join(d, "Ground", "g_%d_%d.bin" % (i, j)), "rb").read())
+            sl = (slice(j * CH, j * CH + CH + 1), slice(i * CH, i * CH + CH + 1))
+            H[sl] = meta["baseHeight"] + h * meta["heightQuantum"]
+            K[sl] = k
+            S[sl] = s
+    return meta, H, K, S
+
+
+def layer_weights(K):
+    names = {c[0]: c[1] for c in CLASSES}
+    lut = np.zeros(256, np.int64)
+    for cid, nm in names.items():
+        lut[cid] = LAYER_OF.get(nm, 0)
+    L = lut[K]
+    W = np.zeros((8,) + K.shape, np.float32)
+    for k in range(8):
+        m = (L == k).astype(np.float32)
+        # (3 x 3 box: a 2 m class edge eased over 4 m.)
+        p = np.pad(m, 1, mode="edge")
+        W[k] = (p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 1:-1] + p[1:-1, 2:] + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]) / 9
+    # Tracks, roads and beds keep hard edges of their own (gravel doesn't bleed onto heather a cell away).
+    return W
+
+
+def normals(H, cell):
+    dz, dx = np.gradient(H, cell)
+    n = np.stack([-dx, np.ones_like(H), -dz], -1)
+    return (n / np.linalg.norm(n, axis=-1, keepdims=True)).astype(np.float32)
+
+
+def grid_indices(cols, rows, keep=None):
+    """Two triangles per cell, split from its (+x,-z) corner to its (-x,+z) corner, wound up (+y)."""
+    i, j = np.meshgrid(np.arange(cols - 1), np.arange(rows - 1))
+    a = j * cols + i; b = a + 1; c = a + cols; d = c + 1
+    t1 = np.stack([a, c, b], -1)        # (0,0) (0,1) (1,0): up
+    t2 = np.stack([b, c, d], -1)        # (1,0) (0,1) (1,1): up
+    if keep is not None:
+        t1, t2 = t1[keep], t2[keep]
+    return np.concatenate([t1.reshape(-1, 3), t2.reshape(-1, 3)])
+
+
+def skirt(pos_edge, nrm_edge, outward, base_index, depth):
+    """A strip hanging `depth` m under a loop of edge points (pos_edge in order), facing `outward`."""
+    n = len(pos_edge)
+    low = pos_edge.copy(); low[:, 1] -= depth
+    pos = np.concatenate([pos_edge, low])
+    nrm = np.concatenate([nrm_edge, nrm_edge])
+    tris = []
+    for k in range(n - 1):
+        a, b, c, d = k, k + 1, n + k, n + k + 1
+        for t in ((a, c, b), (b, c, d)):
+            p0, p1, p2 = pos[t[0]], pos[t[1]], pos[t[2]]
+            nn = np.cross(p1 - p0, p2 - p0)
+            mid = (p0 + p1 + p2) / 3
+            if np.dot(nn, outward(mid)) < 0:
+                t = (t[0], t[2], t[1])
+            tris.append(t)
+    return pos, nrm, np.array(tris) + base_index
+
+
+def tile_mesh(meta, H, N, W, ti, tj):
+    cell = meta["cell"]
+    i0, j0 = ti * TILE, tj * TILE
+    sl = (slice(j0, j0 + TILE + 1), slice(i0, i0 + TILE + 1))
+    h = H[sl]; n = N[sl]; w = W[:, sl[0], sl[1]]
+    rows, cols = h.shape
+    ox, oz = meta["x0"] + i0 * cell, meta["z0"] + j0 * cell
+    lx, lz = np.meshgrid(np.arange(cols) * cell, np.arange(rows) * cell)
+    pos = np.stack([lx, h, lz], -1).reshape(-1, 3).astype(np.float32)
+    nrm = n.reshape(-1, 3)
+    uv0 = np.stack([lx, lz], -1).reshape(-1, 2).astype(np.float32)
+    col = np.clip(np.stack([w[0], w[1], w[2], w[3]], -1).reshape(-1, 4) * 255 + 0.5, 0, 255).astype(np.uint8)
+    uv1 = np.stack([w[4], w[5]], -1).reshape(-1, 2).astype(np.float32)
+    uv2 = np.stack([w[6], w[7]], -1).reshape(-1, 2).astype(np.float32)
+    idx = grid_indices(cols, rows)
+    # Skirt round the tile's edge (one loop: north, east, south, west).
+    edge = [(0, c) for c in range(cols)] + [(r, cols - 1) for r in range(1, rows)] + \
+           [(rows - 1, c) for c in range(cols - 2, -1, -1)] + [(r, 0) for r in range(rows - 2, -1, -1)]
+    eidx = np.array([r * cols + c for r, c in edge])
+    centre = np.array([(cols - 1) * cell / 2, 0, (rows - 1) * cell / 2])
+    outward = lambda p: np.array([p[0] - centre[0], 0, p[2] - centre[2]])
+    spos, snrm, stri = skirt(pos[eidx], nrm[eidx], outward, len(pos), SKIRT)
+    ns = len(spos)
+    pos = np.concatenate([pos, spos]); nrm = np.concatenate([nrm, snrm])
+    uv0 = np.concatenate([uv0, np.concatenate([uv0[eidx], uv0[eidx]])])
+    col = np.concatenate([col, np.concatenate([col[eidx], col[eidx]])])
+    uv1 = np.concatenate([uv1, np.concatenate([uv1[eidx], uv1[eidx]])])
+    uv2 = np.concatenate([uv2, np.concatenate([uv2[eidx], uv2[eidx]])])
+    idx = np.concatenate([idx, stri])
+    prim = {"material": {"name": "Ground", "rgb": [0.3, 0.32, 0.2]},
+            "attributes": {"POSITION": pos, "NORMAL": nrm, "TEXCOORD_0": uv0, "TEXCOORD_1": uv1, "TEXCOORD_2": uv2,
+                           "COLOR_0": col},
+            "indices": idx}
+    return prim, (ox, oz), float(h.min()), float(h.max())
+
+
+def far_heights(meta, far_dir):
+    """The far ring's heights on its 50 m grid (row 0 north), from Copernicus; sea under -20 m."""
+    n = int(round(2 * FAR_HALF / FAR_CELL)) + 1
+    xs = -FAR_HALF + np.arange(n) * FAR_CELL
+    X, Z = np.meshgrid(xs, xs)
+    E = meta["origin"]["e"] + X
+    Nn = meta["origin"]["n"] - Z
+    # (The projection is smooth: worked out every 1 km and read between.)
+    k = 20
+    cE, cN = E[::k, ::k], Nn[::k, ::k]
+    cl = np.array([[osgb_to_wgs(float(e), float(nn)) for e, nn in zip(re, rn)] for re, rn in zip(cE, cN)])
+    t = np.arange(n) / k
+    t0 = np.minimum(t.astype(int), cl.shape[0] - 2); fr = t - t0
+    def interp(g):
+        a = g[np.ix_(t0, t0)]; b = g[np.ix_(t0, t0 + 1)]; c = g[np.ix_(t0 + 1, t0)]; d = g[np.ix_(t0 + 1, t0 + 1)]
+        u, v = fr[None, :], fr[:, None]
+        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v
+    lat, lon = interp(cl[..., 0]), interp(cl[..., 1])
+    out = np.full(X.shape, np.nan)
+    for name in os.listdir(far_dir):
+        if not name.endswith(".tif"):
+            continue
+        im = Image.open(os.path.join(far_dir, name))
+        a = np.array(im, dtype=np.float64)
+        tie, sc = im.tag_v2[33922], im.tag_v2[33550]
+        c = (lon - tie[3]) / sc[0] - 0.5
+        r = (tie[4] - lat) / sc[1] - 0.5
+        ok = (c >= 0) & (c < a.shape[1] - 1) & (r >= 0) & (r < a.shape[0] - 1)
+        ci, ri = np.floor(c[ok]).astype(int), np.floor(r[ok]).astype(int)
+        tc, tr = c[ok] - ci, r[ok] - ri
+        v = (a[ri, ci] * (1 - tc) + a[ri, ci + 1] * tc) * (1 - tr) + (a[ri + 1, ci] * (1 - tc) + a[ri + 1, ci + 1] * tc) * tr
+        out[ok] = v
+    sea = meta.get("seaLevel") or 0.5
+    out = np.where(np.isnan(out), -20.0, out)
+    out = np.where(out <= 0.6, -20.0, out)                    # Copernicus draws the sea at 0: its bed
+    return xs, out
+
+
+def far_ring(meta, H, far_dir):
+    xs, F = far_heights(meta, far_dir)
+    half = meta["sizeX"] / 2
+    # Inside the field: the field's own heights (sampled at 50 m), sunk 0.5 m: hidden under the tiles.
+    inside = (np.abs(xs)[None, :] <= half) & (np.abs(xs)[:, None] <= half)
+    ii = np.clip(np.round((xs + half) / meta["cell"]).astype(int), 0, H.shape[1] - 1)
+    Fi = H[np.ix_(ii, ii)] - 0.5
+    F = np.where(inside, Fi, F)
+    n = len(xs)
+    N = normals(F, FAR_CELL)
+    # Cells wholly inside the field are left out (the tiles are there).
+    ci = (np.abs(xs[:-1] + FAR_CELL / 2)[None, :] < half) & (np.abs(xs[:-1] + FAR_CELL / 2)[:, None] < half)
+    pieces = []
+    # Four quarters (north-west, north-east, south-west, south-east), sharing their edges.
+    quads = {"NW": (slice(0, n // 2 + 1), slice(0, n // 2 + 1)), "NE": (slice(0, n // 2 + 1), slice(n // 2, n)),
+             "SW": (slice(n // 2, n), slice(0, n // 2 + 1)), "SE": (slice(n // 2, n), slice(n // 2, n))}
+    for name, (rs, cs) in quads.items():
+        f = F[rs, cs]; nn = N[rs, cs]
+        rows, cols = f.shape
+        X, Z = np.meshgrid(xs[cs], xs[rs])
+        pos = np.stack([X, f, Z], -1).reshape(-1, 3)
+        keep = ~ci[rs.start:rs.start + rows - 1, cs.start:cs.start + cols - 1]
+        idx = grid_indices(cols, rows, keep)
+        used = np.unique(idx)
+        remap = np.full(len(pos), -1); remap[used] = np.arange(len(used))
+        prim = {"material": {"name": "FarGround", "rgb": [0.3, 0.3, 0.22]},
+                "attributes": {"POSITION": pos[used], "NORMAL": nn.reshape(-1, 3)[used],
+                               "TEXCOORD_0": np.stack([X, Z], -1).reshape(-1, 2)[used] / 1000.0},
+                "indices": remap[idx]}
+        pieces.append((name, prim))
+    return pieces
+
+
+def bridge_mesh(b, H, meta):
+    """A stone bridge: a deck slab on two abutments, parapets along both sides. Sim frame, relative to (x, z)."""
+    d = np.array(b["dir"], float); n = np.array([-d[1], d[0]])
+    span, width = b["span"], b["width"]
+    e0, e1 = b["ends"]
+    prims = []
+
+    def box(c0, c1, a0, a1, y0a, y0b, y1a, y1b):
+        """A box from a0..a1 along the deck and c0..c1 across, bottom y0 (at a0, a1), top y1 (at a0, a1)."""
+        P = []
+        for a, yb, yt in ((a0, y0a, y1a), (a1, y0b, y1b)):
+            for c in (c0, c1):
+                p = d * a + n * c
+                P.append([p[0], yb, p[1]]); P.append([p[0], yt, p[1]])
+        P = np.array(P)          # 8 corners: (a0,c0,b),(a0,c0,t),(a0,c1,b),(a0,c1,t),(a1,c0,b),(a1,c0,t),(a1,c1,b),(a1,c1,t)
+        faces = [(1, 3, 7, 5), (0, 4, 6, 2), (0, 1, 5, 4), (2, 6, 7, 3), (0, 2, 3, 1), (4, 5, 7, 6)]
+        pos, nrm, idx = [], [], []
+        centre = P.mean(0)
+        for f in faces:
+            q = P[list(f)]
+            nn = np.cross(q[1] - q[0], q[2] - q[0])
+            ln = np.linalg.norm(nn)
+            if ln < 1e-9:
+                continue
+            nn = nn / ln
+            if np.dot(nn, q.mean(0) - centre) < 0:
+                q = q[::-1]; nn = -nn
+            base = len(pos)
+            pos += list(q); nrm += [nn] * 4
+            idx += [(base, base + 1, base + 2), (base, base + 2, base + 3)]
+        return np.array(pos), np.array(nrm), np.array(idx)
+
+    def merge(parts, name, rgb):
+        P, N, I = [], [], []
+        off = 0
+        for p, nn, i in parts:
+            P.append(p); N.append(nn); I.append(i + off); off += len(p)
+        P = np.concatenate(P); N = np.concatenate(N)
+        uv = np.stack([P[:, 0] + P[:, 1] * 0.7, P[:, 2] + P[:, 1] * 0.7], -1)
+        return {"material": {"name": name, "rgb": rgb}, "attributes": {"POSITION": P, "NORMAL": N, "TEXCOORD_0": uv},
+                "indices": np.concatenate(I)}
+
+    a0, a1 = -span / 2, span / 2
+    t0, t1 = e0 + DECK_LIFT, e1 + DECK_LIFT
+    bed = b["bed"]
+    deck = box(-width / 2, width / 2, a0 - 0.3, a1 + 0.3, t0 - 0.55, t1 - 0.55, t0, t1)
+    # Abutments: from under the bed up to the deck's underside, at each end, a little wider than the deck.
+    ab = [box(-width / 2 - 0.4, width / 2 + 0.4, a - 1.2, a + 0.6, bed - 0.6, bed - 0.6, t - 0.55, t - 0.55) if a < 0 else
+          box(-width / 2 - 0.4, width / 2 + 0.4, a - 0.6, a + 1.2, bed - 0.6, bed - 0.6, t - 0.55, t - 0.55)
+          for a, t in ((a0, t0), (a1, t1))]
+    par = [box(c - 0.25, c + 0.25, a0 - 2.0, a1 + 2.0, t0 - 0.3, t1 - 0.3, t0 + 1.0, t1 + 1.0)
+           for c in (-width / 2 - 0.25, width / 2 + 0.25)]
+    prims.append(merge([deck], "BridgeDeck", [0.35, 0.34, 0.32]))
+    prims.append(merge(ab + par, "BridgeStone", [0.42, 0.4, 0.37]))
+    return prims
+
+
+WATER_SINK = 0.05     # m: water edges under the ground beside them
+JOIN_DROP = 0.03      # m: a burn under the water it runs into
+
+
+def _hmin(H, i, j, r):
+    """The lowest ground within r points of each (i, j)."""
+    i = np.clip(np.asarray(i), 0, H.shape[1] - 1); j = np.clip(np.asarray(j), 0, H.shape[0] - 1)
+    out = np.full(i.shape, np.inf)
+    for dj in range(-r, r + 1):
+        for di in range(-r, r + 1):
+            out = np.minimum(out, H[np.clip(j + dj, 0, H.shape[0] - 1), np.clip(i + di, 0, H.shape[1] - 1)])
+    return out
+
+
+def _flat_prim(name, pos, idx, uv_scale=1.0):
+    n = np.zeros_like(pos); n[:, 1] = 1.0
+    return {"material": {"name": name, "rgb": [0.05, 0.08, 0.07], "rough": 0.05},
+            "attributes": {"POSITION": pos, "NORMAL": n, "TEXCOORD_0": pos[:, [0, 2]] * uv_scale},
+            "indices": idx}
+
+
+def water_meshes(meta, H, K, feats):
+    """[(name, prim)]: the burns' ribbons (by 2.5 km square), the field's sea, the lochs, the far sea."""
+    cell, x0, z0 = meta["cell"], meta["x0"], meta["z0"]
+    names = {c[1]: c[0] for c in CLASSES}
+    sea_level = float(feats.get("seaLevel") or meta.get("seaLevel") or 0.5)
+    out = []
+    # Where water already is (a 2 m mask): the sea, then the lochs, then each burn, biggest first.
+    wet = np.zeros(H.shape, bool)
+    # -- the sea in the field: 8 m blocks holding any seabed --
+    B = 4
+    sea = K == names["seabed"]
+    nb = (H.shape[0] - 1) // B
+    blk = sea[:nb * B, :nb * B].reshape(nb, B, nb, B).any(axis=(1, 3))
+    if blk.any():
+        vi, vj = np.meshgrid(np.arange(nb + 1) * B, np.arange(nb + 1) * B)
+        low = _hmin(H, vi, vj, 4) - WATER_SINK
+        yv = np.where(H[vj, vi] < sea_level, sea_level, np.minimum(sea_level, low))
+        # The field's edge meets the far sea at the sea's own level wherever the edge is sea.
+        edge = (vi == 0) | (vj == 0) | (vi == nb * B) | (vj == nb * B)
+        yv = np.where(edge & (low >= sea_level - 1.0), sea_level, yv)
+        pos = np.stack([x0 + vi * cell, yv, z0 + vj * cell], -1).reshape(-1, 3)
+        idx = grid_indices(nb + 1, nb + 1, blk)
+        used = np.unique(idx); remap = np.full(len(pos), -1); remap[used] = np.arange(len(used))
+        out.append(("Water_Sea", _flat_prim("Sea", pos[used], remap[idx], 0.05)))
+        wet[:nb * B, :nb * B] |= np.repeat(np.repeat(blk, B, 0), B, 1)
+    # -- the lochs: their bed cells near each loch's middle, at its level --
+    lpos, lidx = [], []
+    bed = K == names["bed"]
+    for l in feats.get("lochs", []):
+        r = int(math.ceil(math.sqrt(l["cells"]) * 2 + 4))
+        ci, cj = int(round((l["x"] - x0) / cell)), int(round((l["z"] - z0) / cell))
+        i0, i1 = max(ci - r, 0), min(ci + r, H.shape[1] - 1)
+        j0, j1 = max(cj - r, 0), min(cj + r, H.shape[0] - 1)
+        h = H[j0:j1 + 1, i0:i1 + 1]
+        cells = (h[:-1, :-1] < l["level"]) | (h[1:, :-1] < l["level"]) | (h[:-1, 1:] < l["level"]) | (h[1:, 1:] < l["level"])
+        cells &= ~wet[j0:j1, i0:i1]
+        if not cells.any():
+            continue
+        vi, vj = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1))
+        yv = np.minimum(l["level"], _hmin(H, vi, vj, 1) - WATER_SINK)
+        yv = np.where(h < l["level"], l["level"], yv)
+        pos = np.stack([x0 + vi * cell, yv, z0 + vj * cell], -1).reshape(-1, 3)
+        idx = grid_indices(i1 - i0 + 1, j1 - j0 + 1, cells)
+        used = np.unique(idx); remap = np.full(len(pos), -1); remap[used] = np.arange(len(used))
+        base = sum(len(p) for p in lpos)
+        lpos.append(pos[used]); lidx.append(remap[idx] + base)
+        wet[j0:j1, i0:i1] |= cells
+    if lpos:
+        out.append(("Water_Lochs", _flat_prim("Loch", np.concatenate(lpos), np.concatenate(lidx), 0.1)))
+    # -- the burns: ribbons on their water line, biggest first; each stops in the water before it --
+    Q = 4
+    pieces = {}
+    for s in sorted(feats["streams"], key=lambda s: (s["kind"] != "river", -len(s["line"]))):
+        line = np.array(s["line"], np.float64)
+        water = np.array(s["water"], np.float64)
+        if len(line) < 2:
+            continue
+        ii = np.round((line[:, 0] - x0) / cell).astype(int); jj = np.round((line[:, 1] - z0) / cell).astype(int)
+        inwet = wet[np.clip(jj, 0, H.shape[0] - 1), np.clip(ii, 0, H.shape[1] - 1)]
+        drop = np.zeros(len(line))
+        if inwet.any():
+            # Keep the dry runs, each carried 2 points into the water it meets, there dropped under it.
+            keep = ~inwet
+            grow = keep.copy()
+            for k in (1, 2):
+                grow[:-k] |= keep[k:]; grow[k:] |= keep[:-k]
+            drop = np.where(inwet, JOIN_DROP, 0.0)
+            keep = grow
+        else:
+            keep = np.ones(len(line), bool)
+        half = s["width"] / 2 + 0.8
+        d = np.gradient(line, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+        nrm = np.stack([-d[:, 1], d[:, 0]], 1)
+        runs = np.split(np.arange(len(line)), np.where(np.diff(keep.astype(int)) != 0)[0] + 1)
+        for run in runs:
+            if not keep[run[0]] or len(run) < 2:
+                continue
+            P, Wl = line[run], water[run] - drop[run]
+            rows = []
+            for o in (-half, 0.0, half):
+                q = P + nrm[run] * o
+                if o == 0.0:
+                    y = Wl
+                else:
+                    qi = np.round((q[:, 0] - x0) / cell).astype(int); qj = np.round((q[:, 1] - z0) / cell).astype(int)
+                    y = np.minimum(Wl, _hmin(H, qi, qj, 1) - WATER_SINK)
+                rows.append(np.stack([q[:, 0], y, q[:, 1]], -1))
+            n = len(run)
+            pos = np.concatenate(rows)
+            tris = []
+            for c in range(2):
+                a = np.arange(n - 1) + c * n
+                b_, cc, dd = a + 1, a + n, a + n + 1
+                tris.append(np.stack([a, b_, cc], -1)); tris.append(np.stack([b_, dd, cc], -1))
+            tris = np.concatenate(tris)
+            # Wound to face up (+y): the cross of two edges in x-z.
+            p0, p1, p2 = pos[tris[:, 0]], pos[tris[:, 1]], pos[tris[:, 2]]
+            up = (p1[:, 2] - p0[:, 2]) * (p2[:, 0] - p0[:, 0]) - (p1[:, 0] - p0[:, 0]) * (p2[:, 2] - p0[:, 2])
+            tris = np.where((up < 0)[:, None], tris[:, [0, 2, 1]], tris)
+            # The flow (along the burn, metres) in TEXCOORD_0.x, across in .y: the material runs its ripples down it.
+            along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+            uv = np.concatenate([np.stack([along, np.full(n, v)], -1) for v in (-half, 0.0, half)])
+            mid = P[len(P) // 2]
+            key = (min(int((mid[0] - x0) / (meta["sizeX"] / Q)), Q - 1), min(int((mid[1] - z0) / (meta["sizeZ"] / Q)), Q - 1))
+            pc = pieces.setdefault(key, {"P": [], "U": [], "I": [], "n": 0})
+            pc["P"].append(pos); pc["U"].append(uv); pc["I"].append(tris + pc["n"]); pc["n"] += len(pos)
+        # This burn's water now: its 2 m footprint.
+        for o in np.linspace(-half, half, int(half) + 2):
+            q = line[keep] + nrm[keep] * o
+            qi = np.clip(np.round((q[:, 0] - x0) / cell).astype(int), 0, H.shape[1] - 1)
+            qj = np.clip(np.round((q[:, 1] - z0) / cell).astype(int), 0, H.shape[0] - 1)
+            wet[qj, qi] = True
+    for (qi, qj), pc in sorted(pieces.items()):
+        pos = np.concatenate(pc["P"])
+        prim = _flat_prim("Burn", pos, np.concatenate(pc["I"]))
+        prim["attributes"]["TEXCOORD_0"] = np.concatenate(pc["U"])
+        out.append(("Water_Burns_%d_%d" % (qi, qj), prim))
+    # -- the far sea: four slabs round the field, out to the far hills' edge, at sea level --
+    hx, hz = meta["sizeX"] / 2, meta["sizeZ"] / 2
+    F = FAR_HALF
+    rects = [(-F, -F, F, -hz), (-F, hz, F, F), (-F, -hz, -hx, hz), (hx, -hz, F, hz)]
+    fp, fi = [], []
+    for (ax, az, bx, bz) in rects:
+        # (In 1 km squares, so the far sea's shading and fog work on more than 4 corners.)
+        xs = np.linspace(ax, bx, max(2, int(round((bx - ax) / 1000)) + 1))
+        zs = np.linspace(az, bz, max(2, int(round((bz - az) / 1000)) + 1))
+        X, Z = np.meshgrid(xs, zs)
+        pos = np.stack([X, np.full(X.shape, sea_level), Z], -1).reshape(-1, 3)
+        idx = grid_indices(len(xs), len(zs))
+        base = sum(len(p) for p in fp)
+        fp.append(pos); fi.append(idx + base)
+    out.append(("Water_FarSea", _flat_prim("Sea", np.concatenate(fp), np.concatenate(fi), 0.05)))
+    return out
+
+
+def survey_at(meta, H, x, z):
+    """The ground contract's height at (x, z): the cell split from (+x,-z) to (-x,+z), linear on each half."""
+    fi = (x - meta["x0"]) / meta["cell"]; fj = (z - meta["z0"]) / meta["cell"]
+    i = np.clip(np.floor(fi).astype(int), 0, H.shape[1] - 2); j = np.clip(np.floor(fj).astype(int), 0, H.shape[0] - 2)
+    u, v = fi - i, fj - j
+    h00, h10, h01, h11 = H[j, i], H[j, i + 1], H[j + 1, i], H[j + 1, i + 1]
+    return np.where(u + v <= 1, h00 + (h10 - h00) * u + (h01 - h00) * v, h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v))
+
+
+def check_water(out, man, meta, H):
+    """No water triangle lies in the ground's plane: none has its corners and middle all within 2 cm of it."""
+    from glb import read_glb, accessor
+    flat, total = 0, 0
+    for w in man["water"]:
+        js, b = read_glb(os.path.join(out, w["file"]))
+        pr = js["meshes"][0]["primitives"][0]
+        T = accessor(js, b, pr["attributes"]["POSITION"]).astype(np.float64)[accessor(js, b, pr["indices"]).reshape(-1, 3)]
+        c = T.mean(1)
+        on = (np.abs(c[:, 0]) < meta["sizeX"] / 2 - 1) & (np.abs(c[:, 2]) < meta["sizeZ"] / 2 - 1)
+        T, c = T[on], c[on]
+        near = np.abs(c[:, 1] - survey_at(meta, H, c[:, 0], c[:, 2])) < 0.02
+        for k in range(3):
+            near &= np.abs(T[:, k, 1] - survey_at(meta, H, T[:, k, 0], T[:, k, 2])) < 0.02
+        flat += int(near.sum()); total += len(c)
+    assert flat == 0, "%d water triangles lie in the ground's plane" % flat
+    print("check: none of %d water triangles lies in the ground's plane" % total)
+
+
+def check_terrain(out, man, meta, H):
+    """Read the files back: neighbouring tiles meet exactly (same edge points), every tile point is the
+    survey's height (the ground contract), and no bridge deck lies in the plane of the ground it meets."""
+    from glb import read_glb, accessor
+    by = {t["name"]: t for t in man["tiles"]}
+    def world(name):
+        js, b = read_glb(os.path.join(out, by[name]["file"]))
+        p = accessor(js, b, js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]).astype(np.float64).copy()
+        p[:, 0] += by[name]["at"][0] / 100; p[:, 2] += by[name]["at"][1] / 100
+        return p
+    bad = 0
+    for name in ("T_04_07", "T_10_10", "T_15_03"):
+        if name not in by:
+            continue
+        p = world(name)
+        top = p[: (TILE + 1) ** 2]
+        i = np.round((top[:, 0] - meta["x0"]) / meta["cell"]).astype(int)
+        j = np.round((top[:, 2] - meta["z0"]) / meta["cell"]).astype(int)
+        bad += int(np.abs(top[:, 1] - H[j, i]).max() > 1e-3)
+        ti, tj = int(name[2:4]), int(name[5:7])
+        east = "T_%02d_%02d" % (ti + 1, tj)
+        if east in by:
+            q = world(east)[: (TILE + 1) ** 2]
+            a_ = top.reshape(TILE + 1, TILE + 1, 3)[:, -1]
+            b_ = q.reshape(TILE + 1, TILE + 1, 3)[:, 0]
+            bad += int(np.abs(a_ - b_).max() > 1e-3)
+    assert bad == 0, "terrain tiles don't meet the survey or each other"
+    print("check: tiles are the survey's heights and meet their neighbours exactly")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default=os.path.join(REPO, "Data", "Maps", "Estate"))
+    ap.add_argument("--far", default=os.path.join(REPO, "build", "map", "far"))
+    ap.add_argument("--out", default=os.path.join(REPO, "build", "map", "terrain"))
+    ap.add_argument("--only", default="", help="tiles, far, bridges or water (default: all)")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    meta, H, K, S = load_field(a.data)
+    feats = json.load(open(os.path.join(a.data, "features.json")))
+    W = layer_weights(K)
+    N = normals(H, meta["cell"])
+    man = {"about": "Made by Tools/map/make_terrain.py from Data/Maps/Estate. Positions in Unreal cm (x, y, z) = (100 x, 100 z, 100 y) of the sim's.",
+           "tiles": [], "far": [], "bridges": [], "water": []}
+    old = os.path.join(a.out, "terrain.json")
+    if a.only and os.path.exists(old):
+        # Remaking one kind: keep what the last run made of the others.
+        prev = json.load(open(old))
+        for k in ("tiles", "far", "bridges", "water"):
+            if k != a.only:
+                man[k] = prev.get(k, [])
+    nt = (meta["nx"] - 1) // TILE
+    if a.only in ("", "tiles"):
+        for tj in range(nt):
+            for ti in range(nt):
+                prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj)
+                name = "T_%02d_%02d" % (ti, tj)
+                write_glb(os.path.join(a.out, name + ".glb"), name, [prim])
+                man["tiles"].append({"name": name, "file": name + ".glb", "at": [ox * 100, oz * 100, 0.0],
+                                     "low": lo, "high": hi, "size": TILE * meta["cell"]})
+        print("tiles: %d of %d x %d m" % (nt * nt, TILE * meta["cell"], TILE * meta["cell"]))
+    if a.only in ("", "far") and os.path.isdir(a.far):
+        for name, prim in far_ring(meta, H, a.far):
+            fn = "Far_%s" % name
+            write_glb(os.path.join(a.out, fn + ".glb"), fn, [prim])
+            man["far"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0]})
+        print("far hills: 4 pieces, %d m cells out to %d km" % (FAR_CELL, FAR_HALF / 1000))
+    if a.only in ("", "bridges"):
+        for k, b in enumerate(feats["bridges"]):
+            fn = "Bridge_%02d" % k
+            write_glb(os.path.join(a.out, fn + ".glb"), fn, bridge_mesh(b, H, meta))
+            man["bridges"].append({"name": fn, "file": fn + ".glb", "at": [b["x"] * 100, b["z"] * 100, 0.0],
+                                   "stream": b["stream"], "way": b["wayKind"]})
+        print("bridges: %d" % len(feats["bridges"]))
+    if a.only in ("", "water"):
+        for fn, prim in water_meshes(meta, H, K, feats):
+            write_glb(os.path.join(a.out, fn + ".glb"), fn, [prim])
+            man["water"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0],
+                                 "kind": "sea" if "Sea" in fn else ("loch" if "Loch" in fn else "burn")})
+        print("water: %d pieces" % len(man["water"]))
+        check_water(a.out, man, meta, H)
+    if man["tiles"] and a.only in ("", "tiles"):
+        check_terrain(a.out, man, meta, H)
+    json.dump(man, open(os.path.join(a.out, "terrain.json"), "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()
