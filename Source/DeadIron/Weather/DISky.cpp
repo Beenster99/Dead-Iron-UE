@@ -525,7 +525,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const float Night = 1.0f - DayLight;
 		const float Out = FMath::Clamp(Open, 0.0f, 1.0f);
 		const float ShadeOpen = (float)S.ExposureOpenStops * FMath::Lerp(0.4f, 1.0f, Out);
-		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen, ExposureMin - FMath::Lerp(5.0f, 3.0f, Out), Night);
+		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), ExposureMin - FMath::Lerp(5.0f, 3.0f, Out), Night);
 		const float Hi = FMath::Lerp(ExposureMax, ExposureMin - 2.0f, Night * Out);
 		PS.AutoExposureMinBrightness = Lo;
 		PS.AutoExposureMaxBrightness = FMath::Max(Hi, Lo + 0.5f);
