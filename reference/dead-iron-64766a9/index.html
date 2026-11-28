@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Dead Iron</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #14160f; font-family: system-ui, sans-serif; color: #e8e4d8; }
+      canvas { display: block; }
+      /* Desktop aiming reticle: a small ring in the middle of the view. */
+      #reticle { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -6px 0 0 -6px; border: 2px solid rgba(255,255,255,0.75); border-radius: 50%; pointer-events: none; display: none; }
+      /* The status lines at the bottom and the help in the corner (desktop). */
+      #hud { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); font: 15px/1.5 system-ui; color: #f2eee4; text-shadow: 0 1px 2px #000; pointer-events: none; white-space: pre; text-align: center; }
+      #help { position: fixed; left: 14px; top: 12px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #e4e4dc; text-shadow: 0 1px 2px #000; pointer-events: none; opacity: 0.92; white-space: pre; }
+      /* The landing card. */
+      /* (Owner, 21 Nov 2026: "No scroll bar appears on the home page on Quest": the card was taller than the
+         window and its ends were cut off. It scrolls now, centred only when it fits, with a wide bar the
+         headset's pointer can take hold of.) */
+      #menu { position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: center; overflow-y: scroll; overscroll-behavior: contain; padding: 20px 0; box-sizing: border-box; background: radial-gradient(ellipse at 50% 40%, #3a3f2c 0%, #14160f 75%); scrollbar-color: #8a925f #1a1d14; scrollbar-width: auto; }
+      #menu > .card { margin: auto 0; flex: none; }
+      #menu::-webkit-scrollbar { width: 22px; }
+      #menu::-webkit-scrollbar-track { background: #1a1d14; }
+      #menu::-webkit-scrollbar-thumb { background: #8a925f; border-radius: 11px; border: 4px solid #1a1d14; min-height: 60px; }
+      #menu::-webkit-scrollbar-thumb:hover { background: #a7b07a; }
+      #menu .card { background: rgba(16, 18, 12, 0.88); border: 1px solid #5d6447; border-radius: 10px; padding: 26px 30px; width: 380px; max-width: calc(100vw - 40px); box-shadow: 0 10px 40px #000a; }
+      #menu h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: 1px; color: #e3c98a; }
+      #menu .sub { margin: 0 0 18px; color: #b9bfa4; font-size: 14px; }
+      #menu label { display: block; font-size: 13px; color: #b9bfa4; margin: 10px 0 4px; }
+      #menu input { width: 100%; box-sizing: border-box; padding: 8px 10px; font: 16px system-ui; background: #1a1d14; color: #f2eee4; border: 1px solid #5d6447; border-radius: 6px; }
+      #menu button { width: 100%; margin-top: 12px; padding: 11px; font: 16px system-ui; background: #6a7340; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+      #menu button:hover { background: #7d8850; }
+      #menu .note { font-size: 13px; color: #e6c37a; margin-top: 12px; min-height: 1.2em; }
+      #menu .small { font-size: 12.5px; color: #9aa089; margin-top: 14px; line-height: 1.45; }
+      #menu .build { font-size: 11px; color: #6f755f; margin-top: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="menu">
+      <div class="card">
+        <h1>Dead Iron</h1>
+        <p class="sub">Find it. Fix it. Drive it. VR (Meta Quest) and desktop.</p>
+        <label for="name">Your name</label>
+        <input id="name" maxlength="16" autocomplete="off" />
+        <label for="biome">Country</label>
+        <select id="biome" style="width:100%;margin-bottom:8px;padding:8px;font:inherit;background:#161812;color:inherit;border:1px solid #5d6a45;border-radius:6px"></select>
+        <label for="weather">Weather</label>
+        <select id="weather" style="width:100%;margin-bottom:8px;padding:8px;font:inherit;background:#161812;color:inherit;border:1px solid #5d6a45;border-radius:6px"></select>
+        <label for="seed">Estate number (1 to 99999; leave empty for a new one)</label>
+        <input id="seed" maxlength="5" inputmode="numeric" autocomplete="off" placeholder="a new estate" />
+        <button id="solo">Start on your own</button>
+        <div class="row" style="display:flex;gap:8px;margin-top:8px">
+          <button id="host" style="flex:1 1 auto;white-space:nowrap">Host a game</button>
+          <input id="code" maxlength="5" inputmode="numeric" placeholder="Room code" autocomplete="off" style="width:7em" />
+          <button id="join" style="flex:0 0 5.5em;width:auto">Join</button>
+        </div>
+        <label for="voice" style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
+          <input id="voice" type="checkbox" style="width:auto;margin:0" />
+          <span>Voice chat when playing together (uses your microphone)</span>
+        </label>
+        <label for="truck" style="display:block;margin-top:10px">Start with a truck</label>
+        <select id="truck" style="width:100%;padding:8px;font:inherit;background:#161812;color:inherit;border:1px solid #5d6a45;border-radius:6px">
+          <option value="">None: start on foot in the barn, and buy what you need there</option>
+          <option value="ranger">Tarbert Ranger: the 4x4</option>
+          <option value="surveyor">Carrick Surveyor: the heavy six-wheeled recovery tractor</option>
+          <option value="scout">Lochaber Scout: a small quick 4x4, light on soft ground</option>
+          <option value="wayfarer">Kintail Wayfarer: a big four-door wagon with a V8, quick on the road and roomy</option>
+          <option value="drover">Wetherby Drover: the six-wheeled wrecker, with a crane that lifts</option>
+          <option value="carrier">Lomond Carrier: the long lorry that carries a wreck home on her deck</option>
+        </select>
+        <label for="time" style="display:block;margin-top:10px">Time of day</label>
+        <select id="time" style="width:100%;padding:8px;font:inherit;background:#161812;color:inherit;border:1px solid #5d6a45;border-radius:6px">
+          <option value="cycle">Day and night (half an hour round, from mid-morning)</option>
+          <option value="day">Always day</option>
+          <option value="night">Always night</option>
+        </select>
+        <label for="tier" style="display:block;margin-top:10px">Picture quality (only how much is drawn: everyone plays the same game)</label>
+        <select id="tier" style="width:100%;padding:8px;font:inherit;background:#161812;color:inherit;border:1px solid #5d6a45;border-radius:6px"></select>
+        <label for="cel" style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
+          <input id="cel" type="checkbox" style="width:auto;margin:0" />
+          <span>Cel-shaded look (flat colours and ink lines; untick for the plain look)</span>
+        </label>
+        <label for="soft" style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
+          <input id="soft" type="checkbox" style="width:auto;margin:0" />
+          <span>Bendable bodywork (soft-body trucks: panels crumple in a crash; untick to compare the frame rate. Also in the menu's Debug page; the host's counts)</span>
+        </label>
+        <label for="working" style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
+          <input id="working" type="checkbox" style="width:auto;margin:0" />
+          <span>For testing: a truck with nothing wrong with her</span>
+        </label>
+        <label for="rich" style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
+          <input id="rich" type="checkbox" style="width:auto;margin:0" />
+          <span>For testing: plenty of money to spend</span>
+        </label>
+        <div class="note" id="note"></div>
+        <div class="small">Work in progress. A truck that won't start, for one of three reasons, in a yard on a hill estate made from its number: three kilometres of country, a different one for every number. Find the fault, fix it with the tools in your backpack and on the bench, start her and drive the hill track: a climb, a soft stretch, a bog, and trees to winch from. In a shared game the room's code is the estate.</div>
+        <div class="small">Engine sounds cut from the USC Optical Sound Effects Library (public domain, CC0), via the Internet Archive.</div>
+        <div class="build" id="build"></div>
+      </div>
+    </div>
+    <div id="reticle"></div>
+    <div id="hud"></div>
+    <div id="help"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

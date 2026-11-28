@@ -1,0 +1,140 @@
+{
+ "id": "yungas",
+ "name": "The Yungas Road, Bolivia",
+ "about": "The old North Yungas road, 'the death road': its upper 11 km from Chuspipata, where it leaves the new road at 3,200 m, down the cliffs of the Coroico valley into the cloud forest. A ledge three to four metres wide, cut into rock walls with drops of hundreds of metres. There is no metre survey of Bolivia: the ground is the Copernicus 30 m surface model.",
+ "grid": "UTM zone 19 south (WGS84), metres",
+ "field": {
+  "utm": 19,
+  "south": true,
+  "e0": 624600,
+  "e1": 630200,
+  "n0": 8197250,
+  "n1": 8201300,
+  "cell": 2.5,
+  "softCell": 2.5,
+  "survey": 2.5,
+  "quantum": 0.05
+ },
+ "survey": {
+  "about": "The Copernicus GLO-30 surface model (tools/terrain/copernicus.py): about 30 m, laid onto the 2.5 m grid by a smooth curve. A surface model: under the cloud forest it is the top of the trees. The grid is fine (2.5 m) so that the road's narrow ledge can be cut into the valley wall at all.",
+  "spacing": 2.5,
+  "pad": 10,
+  "url": "https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
+ },
+ "route": {
+  "osmWays": [
+   "77489189",
+   "172993899",
+   "77489165",
+   "279253232",
+   "40695296"
+  ],
+  "about": "The old road (Camino Nor Yungas, 'Camino de la Muerte') from its junction with the new road (RN3) at Chuspipata, down to below San Juan. Distances are metres along the mapped way from its start.",
+  "from": 0,
+  "to": 11300,
+  "kind": "track"
+ },
+ "layout": {
+  "about": "Metres along the route from its start. No soft stretch or bog is put on it: the mountain is what it is.",
+  "yard": {
+   "at": 14,
+   "radius": 15,
+   "blend": 35
+  },
+  "truck": 14,
+  "bench": {
+   "at": 8,
+   "side": -8.5
+  },
+  "gate": 46,
+  "farGate": 10900
+ },
+ "track": {
+  "width": 6.0,
+  "shoulder": 2.5,
+  "smooth": 14,
+  "softness": 0.1,
+  "softSpread": 2.5,
+  "about": "The old road is three to five metres wide. The ground between the 2.5 m grid's points is drawn and driven as a slope between them, so a ledge cut 6 m wide on the grid gives about four metres of level road, the rest its broken edge."
+ },
+ "road": {
+  "width": 6.5,
+  "shoulder": 3,
+  "smooth": 14,
+  "kinds": [
+   "trunk",
+   "primary",
+   "tertiary",
+   "unclassified",
+   "residential",
+   "service"
+  ],
+  "about": "The new road (RN3, asphalt) and the villages' lanes. The old road is mapped 'tertiary' too, but is graded as a track (`route.kind`), 3.6 m wide as it is."
+ },
+ "lineSnap": {
+  "about": "As the Alpine Loop's, but only 2 m each way: a 30 m survey shows no track to move the mapped line onto, so the map's own line is trusted. The mapped lines moved onto the real tracks before the benches are cut (tools/terrain/build.py 2a): 'across' m the span the ground's fall across the line is read over; out to 'reach' m each side; 'slope' the weight of that fall (rise over run), 'rough' of unevenness (m), 'perMetre' the price of each metre moved, 'bend' of each metre's change of offset squared; averaged over 'smooth' m.",
+  "across": 4,
+  "reach": 2,
+  "slope": 1.0,
+  "rough": 3.0,
+  "perMetre": 0.01,
+  "bend": 0.4,
+  "smooth": 8
+ },
+ "ground": {
+  "about": "Cloud forest ground: wet, with the road's own mud in it; firmer on the rock walls.",
+  "firm": 0.3,
+  "patch": 0.1,
+  "flat": 0.2,
+  "flatSlope": 0.12,
+  "dip": 0.45,
+  "dipDepth": 2.0,
+  "dipAcross": 80,
+  "verge": 0.3,
+  "shore": 0.25
+ },
+ "anchors": {
+  "every": 46,
+  "off": 6.4
+ },
+ "trees": {
+  "about": "The cloud forest closes in below 'below' m above the sea, thinning over the last 'thin' m; above it the puna's grass, and a winching point is an old post.",
+  "spacing": 9,
+  "within": 280,
+  "clear": 6,
+  "yardClear": 24,
+  "below": 3150,
+  "thin": 220
+ },
+ "barn": {
+  "about": "As Saddell's (tools/terrain/fine.py).",
+  "width": 26,
+  "depth": 15,
+  "gap": 4.6,
+  "margin": 8,
+  "from": 30,
+  "within": 700
+ },
+ "fine": {
+  "about": "No finer survey to hold: no fine squares, only the barn (tools/terrain/fine.py).",
+  "cell": 2.5,
+  "tile": 16,
+  "wayRough": 0.08,
+  "openRough": 0.22,
+  "steep": 0.6,
+  "most": 0,
+  "wayFirst": 1.5,
+  "blend": 6,
+  "quantum": 0.05
+ },
+ "snap": {
+  "about": "As Saddell's, but only the last metres: build.py has already moved the lines onto the real tracks.",
+  "reach": 1,
+  "slope": 1.0,
+  "rough": 4.0,
+  "perMetre": 0.012,
+  "smooth": 15,
+  "ease": 15
+ },
+ "credits": "Ground: Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Roads: OpenStreetMap contributors, ODbL."
+}

@@ -1,0 +1,27 @@
+{
+  "name": "dead-iron",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser VR game: find a dead truck, work out why it won't start, fix it by hand and drive it through mud (WebXR + Three.js)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate:long": "vitest run --config tools/longmap/vitest.config.ts validate",
+    "drive:long": "vitest run --config tools/longmap/vitest.config.ts drive --disable-console-intercept"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.4",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-basic-ssl": "2.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.1",
+    "vitest": "5.0.2"
+  }
+}
