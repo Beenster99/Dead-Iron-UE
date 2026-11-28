@@ -1,0 +1,350 @@
+#include "Workshop/PartsRegister.h"
+
+#include <algorithm>
+
+#include "Vehicle/SimJson.h"
+
+namespace DeadIronWorkshop
+{
+using DeadIronSim::Json;
+
+namespace
+{
+V3 Vec(const Json* J)
+{
+	if (!J || !J->IsArray() || J->Size() < 3) return V3();
+	return V3(J->At(0), J->At(1), J->At(2));
+}
+
+std::vector<std::string> Strings(const Json* J)
+{
+	std::vector<std::string> Out;
+	if (!J || !J->IsArray()) return Out;
+	for (const Json& E : J->A)
+		if (E.T == Json::Type::String) Out.push_back(E.S);
+	return Out;
+}
+
+std::vector<Surface> Surfaces(const Json* J)
+{
+	std::vector<Surface> Out;
+	if (!J || !J->IsArray()) return Out;
+	for (const Json& E : J->A)
+	{
+		Surface S;
+		S.Tag = E.Str("tag");
+		S.bPaintable = E.Bool("paintable");
+		if (const Json* C = E.Get("color"))
+			for (size_t I = 0; I < 3; ++I) S.Colour[I] = C->At(I, 0.5);
+		S.Metallic = E.Num("metallic");
+		S.Roughness = E.Num("roughness", 0.7);
+		Out.push_back(S);
+	}
+	return Out;
+}
+
+bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
+} // namespace
+
+bool Place::Paintable() const
+{
+	for (const Surface& S : Surfaces)
+		if (S.bPaintable) return true;
+	return false;
+}
+
+const char* RefusalText(ERefusal R)
+{
+	switch (R)
+	{
+	case ERefusal::None: return "";
+	case ERefusal::NoSuchPart: return "That doesn't come off.";
+	case ERefusal::AlreadyOff: return "It's already off.";
+	case ERefusal::NotOff: return "There's one on there already.";
+	case ERefusal::InTheWay: return "Something's in the way: take that off first.";
+	case ERefusal::BonnetShut: return "Open the bonnet to get at it.";
+	case ERefusal::CabTipped: return "Lower the cab to get at it.";
+	case ERefusal::BoltsIn: return "It's still bolted on.";
+	case ERefusal::NotJacked: return "Jack that corner up first.";
+	case ERefusal::TooHeavy: return "Too heavy to lift by hand: it needs the crane.";
+	case ERefusal::MountsGone: return "What it hangs on is off her: put that back first.";
+	case ERefusal::WrongKind: return "That doesn't go there.";
+	case ERefusal::NoBolt: return "Nothing to turn there.";
+	case ERefusal::WrongTool: return "Wrong tool for that.";
+	}
+	return "";
+}
+
+ETool ToolFor(const Place& P)
+{
+	return P.Fixing == EFixing::Bolts ? ETool::Spanner : (P.Fixing == EFixing::Screws ? ETool::Screwdriver : ETool::None);
+}
+
+bool Register::Load(const Json& J, std::string* Error)
+{
+	Places.clear();
+	Shells.clear();
+	Kind = J.Str("kind");
+	const Json* Parts = J.Get("parts");
+	if (!Parts || !Parts->IsArray())
+	{
+		if (Error) *Error = "no parts";
+		return false;
+	}
+	for (const Json& E : Parts->A)
+	{
+		const std::string Group = E.Str("group");
+		if (Group == "shell")
+		{
+			Fixed F;
+			F.Id = E.Str("id");
+			F.File = E.Str("file");
+			F.Surfaces = Surfaces(E.Get("surfaces"));
+			Shells.push_back(F);
+			continue;
+		}
+		if (Group != "part") continue;
+		Place P;
+		P.Id = E.Str("id");
+		P.Label = E.Str("label", P.Id);
+		const std::string Fix = E.Str("fixing", "bolts");
+		P.Fixing = Fix == "screws" ? EFixing::Screws : (Fix == "hand" ? EFixing::Hand : EFixing::Bolts);
+		const std::string Drawn = E.Str("drawn", "body");
+		P.Drawn = Drawn == "door" ? EDrawn::Door : Drawn == "bonnet" ? EDrawn::Bonnet : Drawn == "lid" ? EDrawn::Lid : Drawn == "wheel" ? EDrawn::Wheel : EDrawn::Body;
+		const std::string Side = E.Str("side");
+		P.Side = Side == "left" ? 0 : (Side == "right" ? 1 : -1);
+		if (const Json* B = E.Get("bolts"))
+			if (B->IsArray())
+				for (const Json& V : B->A) P.Bolts.push_back(V3(V.At(0), V.At(1), V.At(2)));
+		P.Grip = Vec(E.Get("grip"));
+		P.Pivot = Vec(E.Get("pivot"));
+		P.Under = Strings(E.Get("under"));
+		P.On = Strings(E.Get("on"));
+		P.bOpen = E.Bool("open");
+		P.bCab = E.Bool("cab");
+		P.Mass = E.Num("mass");
+		P.Wheel = E.Get("wheel") && E.Get("wheel")->IsNumber() ? int(E.Num("wheel")) : -1;
+		P.bEye = E.Get("eye") && E.Get("eye")->IsArray();
+		P.Eye = Vec(E.Get("eye"));
+		P.bAddon = E.Bool("addon");
+		P.bLeftOff = E.Bool("leftOff");
+		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
+		P.File = E.Str("file");
+		P.Surfaces = Surfaces(E.Get("surfaces"));
+		Places.push_back(P);
+	}
+	return true;
+}
+
+bool Register::LoadFile(const std::string& Path, std::string* Error)
+{
+	Json J;
+	if (!Json::ParseFile(Path, J, Error)) return false;
+	return Load(J, Error);
+}
+
+const Place* Register::Find(const std::string& Id) const
+{
+	for (const Place& P : Places)
+		if (P.Id == Id) return &P;
+	return nullptr;
+}
+
+int Register::IndexOf(const std::string& Id) const
+{
+	for (size_t I = 0; I < Places.size(); ++I)
+		if (Places[I].Id == Id) return int(I);
+	return -1;
+}
+
+std::vector<std::string> Register::GoneAtStart() const
+{
+	std::vector<std::string> Out;
+	for (const Place& P : Places)
+		if (P.bAddon || P.bLeftOff) Out.push_back(P.Id);
+	return Out;
+}
+
+double Register::GoneMass(const std::vector<std::string>& Gone) const
+{
+	double M = 0;
+	for (const std::string& Id : Gone)
+		if (const Place* P = Find(Id))
+			if (!P->bAddon && !P->bLeftOff) M += P->Mass;
+	for (const Place& P : Places)
+		if ((P.bAddon || P.bLeftOff) && !Has(Gone, P.Id)) M -= P.Mass;
+	return M;
+}
+
+void Teardown::Start(const Register& R, double InAge)
+{
+	Reg = &R;
+	Age = InAge;
+	Gone = R.GoneAtStart();
+	Unbolted.clear();
+	Opened.clear();
+	Jacked.clear();
+	WheelLoad.clear();
+	bCabUp = false;
+}
+
+bool Teardown::IsGone(const std::string& Id) const { return Has(Gone, Id); }
+
+uint32_t Teardown::BoltsOut(const std::string& Id) const
+{
+	const auto It = Unbolted.find(Id);
+	return It == Unbolted.end() ? 0u : It->second;
+}
+
+bool Teardown::Loose(const Place& P) const
+{
+	return P.Fixing == EFixing::Hand || (!P.Bolts.empty() && BoltsOut(P.Id) == AllOut(P));
+}
+
+bool Teardown::BonnetOpen() const
+{
+	if (!Reg) return false;
+	bool bHasBonnet = false;
+	for (const Place& P : Reg->Places)
+		if (P.Drawn == EDrawn::Bonnet || P.Drawn == EDrawn::Lid)
+		{
+			bHasBonnet = true;
+			if (IsOpen(P.Id)) return true;
+		}
+	return !bHasBonnet && bCabUp;
+}
+
+std::vector<std::string> Teardown::InTheWay(const Place& P) const
+{
+	std::vector<std::string> Out;
+	for (const std::string& Id : P.Under)
+		if (!IsGone(Id) && Reg && Reg->Find(Id)) Out.push_back(Id);
+	if (Reg)
+		for (const Place& Q : Reg->Places)
+			if (Has(Q.On, P.Id) && !IsGone(Q.Id) && !Has(Out, Q.Id)) Out.push_back(Q.Id);
+	return Out;
+}
+
+std::vector<std::string> Teardown::MountsGone(const Place& P) const
+{
+	std::vector<std::string> Out;
+	for (const std::string& Id : P.On)
+		if (IsGone(Id) && Reg && Reg->Find(Id)) Out.push_back(Id);
+	return Out;
+}
+
+ERefusal Teardown::Reach(const Place& P, std::vector<std::string>* Blocking) const
+{
+	// (Dead Iron: a tipping cab is both bonnet sides open; the Drover's cab parts are not worked while up.
+	// No kind here tips yet: bCab is never set in the export.)
+	if (P.bCab && bCabUp) return ERefusal::CabTipped;
+	const std::vector<std::string> Way = InTheWay(P);
+	if (!Way.empty())
+	{
+		if (Blocking) *Blocking = Way;
+		return ERefusal::InTheWay;
+	}
+	if (P.bOpen && !BonnetOpen()) return ERefusal::BonnetShut;
+	return ERefusal::None;
+}
+
+bool Teardown::WheelFree(const Place& P) const
+{
+	if (P.Wheel < 0) return true;
+	if (!Jacked.count(P.Wheel)) return false;
+	return size_t(P.Wheel) >= WheelLoad.size() || WheelLoad[size_t(P.Wheel)] < Tune.WheelFree;
+}
+
+double Teardown::BoltTime() const
+{
+	return Tune.BoltTime[0] + (Tune.BoltTime[1] - Tune.BoltTime[0]) * DeadIronSim::Clamp(Age, 0.0, 1.0);
+}
+
+ERefusal Teardown::TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool)
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P) return ERefusal::NoSuchPart;
+	if (IsGone(Id)) return ERefusal::AlreadyOff;
+	if (ToolFor(*P) == ETool::None || I < 0 || size_t(I) >= P->Bolts.size()) return ERefusal::NoBolt;
+	if (Tool != ToolFor(*P)) return ERefusal::WrongTool;
+	const ERefusal R = Reach(*P);
+	if (R != ERefusal::None) return R;
+	const uint32_t Was = BoltsOut(Id);
+	const uint32_t Now = bOut ? (Was | (1u << I)) : (Was & ~(1u << I));
+	if (Now == Was) return ERefusal::NoBolt;
+	if (Now) Unbolted[Id] = Now;
+	else Unbolted.erase(Id);
+	return ERefusal::None;
+}
+
+ERefusal Teardown::CanTakeOff(const std::string& Id, bool bCrane, std::vector<std::string>* Blocking) const
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P) return ERefusal::NoSuchPart;
+	if (IsGone(Id)) return ERefusal::AlreadyOff;
+	const ERefusal R = Reach(*P, Blocking);
+	if (R != ERefusal::None) return R;
+	if (!Loose(*P)) return ERefusal::BoltsIn;
+	if (!WheelFree(*P)) return ERefusal::NotJacked;
+	if (!bCrane && P->Mass > Tune.HandMost) return ERefusal::TooHeavy;
+	return ERefusal::None;
+}
+
+ERefusal Teardown::TakeOff(const std::string& Id, bool bCrane)
+{
+	const ERefusal R = CanTakeOff(Id, bCrane);
+	if (R != ERefusal::None) return R;
+	Gone.push_back(Id);
+	Unbolted.erase(Id);
+	Opened.erase(Id);
+	return ERefusal::None;
+}
+
+ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking) const
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P) return ERefusal::NoSuchPart;
+	// (A body part goes back only on her own kind's place. Catalogue parts that fit across kinds by
+	// their tags, Dead Iron sim/catalogue.ts, are not ported yet.)
+	if (FromKind != Reg->Kind) return ERefusal::WrongKind;
+	if (!IsGone(Id)) return ERefusal::NotOff;
+	const ERefusal R = Reach(*P, Blocking);
+	if (R != ERefusal::None) return R;
+	if (P->Wheel >= 0 && !Jacked.count(P->Wheel)) return ERefusal::NotJacked;
+	const std::vector<std::string> Missing = MountsGone(*P);
+	if (!Missing.empty())
+	{
+		if (Blocking) *Blocking = Missing;
+		return ERefusal::MountsGone;
+	}
+	return ERefusal::None;
+}
+
+ERefusal Teardown::Fit(const std::string& FromKind, const std::string& Id)
+{
+	const ERefusal R = CanFit(FromKind, Id);
+	if (R != ERefusal::None) return R;
+	Gone.erase(std::remove(Gone.begin(), Gone.end(), Id), Gone.end());
+	const Place* P = Reg->Find(Id);
+	if (P->Fixing != EFixing::Hand && !P->Bolts.empty()) Unbolted[Id] = AllOut(*P);
+	return ERefusal::None;
+}
+
+bool Teardown::SetOpen(const std::string& Id, bool bOpen)
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P || !P->bHinged || IsGone(Id)) return false;
+	const bool bWas = Opened.count(Id) > 0;
+	if (bWas == bOpen) return false;
+	if (bOpen) Opened.insert(Id);
+	else Opened.erase(Id);
+	return true;
+}
+
+bool Teardown::AnyLoose() const
+{
+	for (const auto& KV : Unbolted)
+		if (KV.second && !IsGone(KV.first)) return true;
+	return false;
+}
+} // namespace DeadIronWorkshop

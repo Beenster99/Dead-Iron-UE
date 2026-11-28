@@ -1,0 +1,9 @@
+# Taking trucks apart, and blasting, priming and painting their parts (Source/DeadIron/Sim/Workshop).
+# Reads the real register and part meshes from Data/Vehicles. See Docs/Workshop.md.
+set(DI_WORKSHOP
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Workshop/PartsRegister.cpp
+  ${DI_SIM}/Workshop/Finish.cpp
+  ${DI_SIM}/Workshop/Coverage.cpp
+  ${DI_SIM}/Workshop/Glb.cpp)
+di_sim_test(workshop_test workshop_test.cpp ${DI_WORKSHOP})
