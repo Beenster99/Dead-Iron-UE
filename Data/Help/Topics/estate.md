@@ -12,7 +12,7 @@ The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Sco
 
 | Place | What |
 |---|---|
-| **The yard** | Glen Saddell's farm by Saddell Water, on the glen road. Where you start. |
+| **The yard** | Glen Saddell's farm by Saddell Water, on the glen road. Where you start: in the open-sided barn, with the Ranger parked outside. |
 | **The bridge** | The glen road's bridge over Saddell Water, 260 m west of the yard |
 | **The ford** | Out of the yard, south through Saddell Water into the forest |
 | **The quarry** | On Sgreadan Hill's flank |

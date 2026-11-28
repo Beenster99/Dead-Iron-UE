@@ -36,7 +36,7 @@ enum class EDIKey : uint8
 	Throttle, Brake, SteerLeft, SteerRight, Handbrake, GearUp, GearDown, Range, FourWD, DiffLock,
 	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave,
 	// Both.
-	Help, Menu,
+	Help, Menu, RightTruck,
 	Count
 };
 

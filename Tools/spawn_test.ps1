@@ -1,0 +1,54 @@
+# The spawn check (Docs/Spawn.md): the packaged game (or the editor as a game) started at the title on
+# each built map, Start Solo pressed, then one real truck on her wheels and the player standing in the
+# shed. Each run logs "DI TEST PASS/FAILED spawn:..." lines. Exit code 0 only if every map passed.
+#
+#   powershell -ExecutionPolicy Bypass -File Tools\spawn_test.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.1.1\Windows\DeadIronUE-0.1.1.exe"
+#   powershell -ExecutionPolicy Bypass -File Tools\spawn_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+#
+# Leave the window alone while it runs (about a minute a map).
+
+param(
+	[string]$Game = "",
+	[string]$Editor = "",
+	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
+	[string[]]$Maps = @("Yard", "Estate"),
+	[int]$TimeoutMin = 4
+)
+
+$ErrorActionPreference = "Stop"
+if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIronUE-x.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
+$Exe = if ($Game -ne "") { $Game } else { $Editor }
+if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
+$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
+$Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
+New-Item -ItemType Directory -Force -Path $Logs | Out-Null
+$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-WinX=40", "-WinY=40")
+# Which maps are built: in the editor, a .umap under Content; a packaged game has whatever was cooked.
+$Content = Join-Path (Split-Path $Project -Parent) "Content\Maps"
+
+$Ok = $true
+$Ran = 0
+foreach ($Map in $Maps)
+{
+	if ($Game -eq "" -and -not (Test-Path (Join-Path $Content "$Map.umap")) -and -not (Test-Path (Join-Path $Content $Map))) { Write-Host "$Map : not built, skipped"; continue }
+	$Log = Join-Path $Logs "spawn_$Map.log"
+	Remove-Item -ErrorAction SilentlyContinue $Log
+	# The title over this map; the check plays this same map.
+	$Args = $Pre + @("/Game/Maps/$Map", "-DISpawnTest", "-ABSLOG=`"$Log`"") + $Common
+	Write-Host "Spawn check on $Map"
+	$Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
+	$Deadline = (Get-Date).AddMinutes($TimeoutMin)
+	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+	if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
+	if (-not (Test-Path $Log)) { Write-Host "$Map : NO LOG ($Log)"; $Ok = $false; continue }
+	$Lines = Select-String -Path $Log -Pattern "DI TEST|spawn: |LogDITruckModel|truck bay|LogDITruck: Warning" | ForEach-Object { $_.Line }
+	if ($Game -ne "" -and ($Lines | Where-Object { $_ -match "Failed to load map|couldn't find" })) { Write-Host "$Map : not in this build, skipped"; continue }
+	$Ran++
+	Write-Host "== $Map ($Log)"
+	$Lines | ForEach-Object { Write-Host "  $_" }
+	if (-not ($Lines | Where-Object { $_ -match "DI TEST PASS spawn$" })) { Write-Host "  MISSING: DI TEST PASS spawn"; $Ok = $false }
+	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $Ok = $false }
+}
+if ($Ran -eq 0) { Write-Host "SPAWN TEST: FAILED (no map ran)"; exit 1 }
+if ($Ok) { Write-Host "SPAWN TEST: PASS"; exit 0 } else { Write-Host "SPAWN TEST: FAILED" }
+exit 1
