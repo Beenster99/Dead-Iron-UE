@@ -1,0 +1,74 @@
+# Folder layout and who owns what
+
+Dead Iron UE is built by several Claude threads working at once, each on its own branch from `main`.
+Each area below has one owner; change someone else's area only through a small, separate pull request
+that says why. Everything merges to `main` through a pull request once it builds and its own checks pass.
+
+| Path | What it is | Owner |
+|---|---|---|
+| `DeadIron.uproject`, `Source/*.Target.cs`, `Source/DeadIron/DeadIron.Build.cs`, `Source/DeadIron/DeadIron.*` | Project, targets, module rules | Foundations |
+| `Config/` | Engine, game, input and packaging settings | Foundations |
+| `Source/DeadIron/Net/` | Sessions, host and join, UPnP, EOS friend codes, build version check | Foundations |
+| `Source/DeadIron/Game/` | Game mode, player controller, first-person character, player state | Foundations |
+| `Source/DeadIron/UI/` | Title menu, pause menu, HUD | Foundations |
+| `Source/DeadIron/World/` | Level actors that aren't one system's own | Foundations |
+| `Source/DeadIron/Sim/Vehicle/` | The truck sim, plain C++ (no Unreal types), ported from Dead Iron's `src/sim` | Truck sim |
+| `Source/DeadIron/Vehicle/` | The Unreal side of the truck: the actor that steps the sim and draws it | Truck sim |
+| `Source/DeadIron/Sim/Ground/` | The dig map and ruts, plain C++ | Ground |
+| `Source/DeadIron/Ground/` | The Unreal side of the ground: the deforming mesh near the trucks | Ground |
+| `SimTest/` | Plain C++ tests (CMake, no Unreal). One folder per area, see below | Each area its own folder |
+| `Tools/ue_build_*.py` | Editor Python that builds the levels (`ue_build_yard.py`: the grey-box yard) | Foundations |
+| `Tools/env/`, `Data/Env/` | Environment generators and models (from torque-shed-ue and FredDibnah) | Environment assets |
+| `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/` | Dead Iron's truck models and sounds | Vehicle models and sounds |
+| `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
+| `Docs/` | How things work; each owner keeps their own page | Each area its own page |
+| `CREDITS.md` | Every third-party source and its licence | Everyone adds their own lines |
+
+Subfolders not listed belong to whoever adds them; add a row here in the same pull request.
+
+## Plain C++ and SimTest
+
+Anything under `Source/DeadIron/Sim/` is plain C++17 with no Unreal headers, so it builds in SimTest on
+any machine (and in CI) as well as in the game. Each area adds its tests in its own folder,
+`SimTest/<Area>/CMakeLists.txt`, which the top `SimTest/CMakeLists.txt` picks up by itself: nobody
+needs to edit the top file. In an area's CMakeLists use the shared helper:
+
+```cmake
+di_sim_test(vehicle_test vehicle_test.cpp ${DI_SIM}/Vehicle/Truck.cpp)
+```
+
+It sets the warnings, the include paths (`SimTest/Harness`, `Source/DeadIron/Sim`, `Source/DeadIron`)
+and registers the test with ctest, run from the repository root. `SimTest/Harness/simtest.h` has
+`SIMTEST_CHECK`, `SIMTEST_NEAR` and `SimTest::Finish`. Test data goes in `SimTest/<Area>/data/`.
+
+```
+cmake -S SimTest -B build/simtest
+cmake --build build/simtest --config Release
+ctest --test-dir build/simtest -C Release --output-on-failure
+```
+
+## Branches and merging
+
+- Branch from the latest `main`, named `<area>/<what>` (for example `net/upnp`, `vehicle/ranger-engine`).
+- Small pull requests, merged as soon as they build: other threads build on `main`.
+- Before merging: SimTest builds and passes (CI runs it on every pull request), and for Unreal code,
+  the editor target compiles on the PC (Si-Beast) once it is available. Squash-merge.
+- Never push to, branch from, or comment on the friend's `tartanski-cpu/Dead-Iron`. Copy only, into
+  `reference/`, from the pinned commit.
+
+## Unreal content
+
+Nothing under `/Content` is tracked. Levels and assets are built on the PC by editor Python scripts in
+`Tools/` from source data in `Data/` (as torque-shed-ue does), so the repository stays text and source
+meshes. Bought (Fab) assets are imported locally and never committed.
+
+## Targets every area keeps to
+
+- **60 fps or better in gameplay** on the PC (RTX 4090 class), host and client.
+- **No z-fighting.** No two surfaces coplanar where both can be seen: lift decals, road ribbons, puddles
+  and ground patches at least 1 cm (more far from the camera) off what they sit on, or cut the surface
+  under them; never stack two meshes' faces in one plane. The camera's near plane stays at 10 cm.
+- **Multiplayer from the ground up.** A listen server: the host simulates every truck in one
+  fixed-step loop; clients send what they do and draw the result. Players on foot use the
+  character movement's own prediction.
+- PC flat screen only (no VR).

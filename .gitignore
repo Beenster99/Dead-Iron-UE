@@ -1,0 +1,26 @@
+# Unreal
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.VC.db
+*.opensdf
+*.sdf
+*.suo
+# Local builds
+build/
+__pycache__/
+*.pyc
+# Unreal content is built on the PC by the Tools scripts (or imported from Fab); none of it is tracked.
+/Content/
+# NVIDIA DLSS / Streamline plugins: installed locally, not committed
+Plugins/DLSS*/
+Plugins/Streamline*/
+# Written by the PC packaging step; not tracked
+/Data/build.json
+# Secrets: EOS product IDs and the like
+Config/*.local.ini

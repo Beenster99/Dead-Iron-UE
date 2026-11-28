@@ -1,0 +1,29 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Dead Iron on Unreal Engine 5: find a dead truck, fix it, recover it through the mud, in co-op",
+	"Modules": [
+		{
+			"Name": "DeadIron",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "OnlineSubsystem", "Enabled": true },
+		{ "Name": "OnlineSubsystemNull", "Enabled": true },
+		{ "Name": "OnlineSubsystemUtils", "Enabled": true },
+		{ "Name": "OnlineSubsystemEOS", "Enabled": true, "Optional": true },
+		{ "Name": "EOSShared", "Enabled": true, "Optional": true },
+		{ "Name": "ProceduralMeshComponent", "Enabled": true },
+		{ "Name": "GeometryScripting", "Enabled": true, "TargetAllowList": [ "Editor" ] },
+		{ "Name": "DLSS", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineCore", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineReflex", "Enabled": true, "Optional": true },
+		{ "Name": "AndroidFileServer", "Enabled": false }
+	]
+}

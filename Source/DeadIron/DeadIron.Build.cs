@@ -1,0 +1,26 @@
+using System.IO;
+using UnrealBuildTool;
+
+// The one game module. Folder layout and who owns what: Docs/LAYOUT.md.
+public class DeadIron : ModuleRules
+{
+	public DeadIron(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		// Sim/ is plain C++ shared with the standalone SimTest build: keep its files apart (no unity
+		// build), so a missing include shows up here as it would in SimTest.
+		bUseUnity = false;
+		PublicDependencyModuleNames.AddRange(new string[] {
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json",
+			// Net/: sessions through the online subsystem (Null for LAN, EOS for friend codes), this
+			// PC's addresses, and asking the router to open the port (UPnP over HTTP).
+			"OnlineSubsystem", "OnlineSubsystemUtils", "Sockets", "Networking", "HTTP",
+			// UI/: the title and pause menus are Slate.
+			"Slate", "SlateCore", "ApplicationCore",
+			// World/ and Sim/Ground: the deforming ground near the trucks.
+			"ProceduralMeshComponent" });
+		// Subfolders include each other as "Net/X.h", "Sim/Vehicle/X.h" from the module root.
+		PrivateIncludePaths.Add(ModuleDirectory);
+		PrivateIncludePaths.Add(Path.Combine(ModuleDirectory, "Sim"));
+	}
+}
