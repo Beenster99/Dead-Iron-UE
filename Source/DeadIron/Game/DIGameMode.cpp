@@ -7,6 +7,7 @@
 #include "Game/DIPlayerState.h"
 #include "Game/DISpawnTest.h"
 #include "Game/DIStartTest.h"
+#include "Hoist/DIHoistTest.h"
 #include "Pad/DIPadTest.h"
 #include "Game/DITitlePawn.h"
 #include "Net/DISession.h"
@@ -40,6 +41,8 @@ void ADIGameMode::BeginPlay()
 	ADIAutoTest::StartIfAsked(GetWorld());
 	ADISpawnTest::StartIfAsked(GetWorld(), ShowsTitle());
 	ADIStartTest::StartIfAsked(GetWorld(), ShowsTitle());
+	// The overhead hoist's check (Hoist/DIHoistTest.h) plays straight away.
+	ADIHoistTest::StartIfAsked(GetWorld());
 	ADIPadTest::StartIfAsked(GetWorld(), ShowsTitle());
 }
 

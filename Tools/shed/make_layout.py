@@ -118,12 +118,13 @@ def resolve(shed, index, meas, errors):
             # clear of everything else like a floor prop's, "height" how high (cm) what's laid there stands.
             label = it.get("label") or it["marker"]
             yaw = float(it.get("yaw", 0.0))
-            w, d = it["size"]
+            # "zo" lays it up off the floor at that height (cm), e.g. the hoist's runway ends under the beam.
+            w, d = it.get("size", [2, 2])
             m = {"min": [-w / 200.0, 0.0, -d / 200.0], "max": [w / 200.0, it.get("height", 50) / 100.0, d / 200.0]}
-            loc = [float(it["at"][0]), float(it["at"][1]), floor + FLOOR_LIFT]
+            loc = [float(it["at"][0]), float(it["at"][1]), float(it["zo"]) if "zo" in it else floor + FLOOR_LIFT]
             a = {"label": label, "prop": "", "marker": it["marker"], "set": "marker", "loc": [round(v, 2) for v in loc], "yaw": yaw,
                  "collide": "none", "cull": 0, "box": [round(v, 2) for v in footprint(m, yaw, loc)], "on": "",
-                 "overlap_ok": False, "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")), "tags": [it["marker"]]}
+                 "overlap_ok": bool(it.get("overlap_ok")), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")), "tags": [it["marker"]]}
             actors.append(a)
             by_label[label] = a
             continue

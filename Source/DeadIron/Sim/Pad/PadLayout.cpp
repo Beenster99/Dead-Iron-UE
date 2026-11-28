@@ -70,6 +70,10 @@ const std::vector<FBinding>& Layout()
 		{"HotNext", Foot, B::RB, false, false, true, "Next tool on the hot bar"},
 		{"HotPrev", Foot, B::LB, false, false, true, "Last tool on the hot bar (LB tapped)"},
 		{"Help", Foot, B::Up, false, false, true, "Help (this manual), away again"},
+		{"HoistUp", Foot, B::RT, false, true, true, "Hoist remote in hand: hook up (held)"},
+		{"HoistDown", Foot, B::LT, false, true, true, "Hoist remote in hand: hook down (held)"},
+		{"HoistLeft", Foot, B::LT, true, true, true, "Hoist remote in hand: trolley to your left (held)"},
+		{"HoistRight", Foot, B::RT, true, true, true, "Hoist remote in hand: trolley to your right (held)"},
 		{"Menu", Foot, B::Menu, false, false, true, "The menu"},
 		// (Not Dead Iron's: this port's carrying, as Torque Shed, on buttons Dead Iron left free on foot.)
 		{"Drop", Foot, B::A, true, false, true, "Put down what you carry, where the square shows"},
