@@ -44,6 +44,8 @@ public:
 
 	// Every machine: the noticeboards in the level (looked for again while there are none).
 	const TArray<TWeakObjectPtr<AActor>>& Boards();
+	// Every machine: the shed's light switches (props tagged DILightSwitch; Shed/DIShedLights).
+	const TArray<TWeakObjectPtr<AActor>>& Switches();
 	// Every machine: what the board offers (Data/Vehicles/index.json, the kinds the truck sim drives).
 	const std::vector<DeadIronShed::Offer>& Offers();
 
@@ -55,8 +57,10 @@ public:
 	bool HostOrderAny(FName Kind, APawn* For, FString& Said);
 
 private:
-	TArray<TWeakObjectPtr<AActor>> BoardList;
-	double BoardsLookedAt = -1.0;
+	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList;
+	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0;
+	// The level's actors tagged Tag, looked for again every 2 s while there are none.
+	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	std::vector<DeadIronShed::Offer> OfferList;
 	bool bOffersRead = false;
 	TArray<TWeakObjectPtr<ADITruck>> Ordered;

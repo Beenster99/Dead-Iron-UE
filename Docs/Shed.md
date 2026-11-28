@@ -14,7 +14,7 @@ still a placeholder.
 |---|---|---|
 | torque-shed-ue's props | The workbench and its pegboard of hand tools, the blast cabinet, engine stand, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
 | Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
-| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the noticeboard | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the noticeboard; the light switch | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,
@@ -97,6 +97,21 @@ A level whose shed hasn't been dressed since (no board) keeps the old start: the
 Hands-off test runs keep her too (they were written for her), all but `-DISpawnTest` and `-DIStartTest`,
 which order theirs at the board through `HostOrder`. The spawn check checks the yard starts empty and the
 board is within 30 m of the start (Docs/Spawn.md).
+
+## The light switch
+
+The person's ask (2026-11-28): "the shed needs a light switch for when its dark". `light_switch` (our own
+model: a galvanised surface box, a grey plate and black rocker, its conduit up the wall; tagged
+`DILightSwitch`) is on the west wall just inside the open front (x -1166.5, y 790, 1.25 m up), by the
+starts; the estate's shed has it too. The lamps are the spot lights `ue_shed.py` hangs under the hanging
+lamps, tagged `DIShedLamp`.
+
+| Code | What |
+|---|---|
+| `Shed/ADIShedLights` | One per level with a switch, spawned by the host's `UDIShedSubsystem`: replicates whether the lamps are on (they start on), and every machine shows or hides each `DIShedLamp`'s lights to match |
+| `Shed/UDINoticeboardHands` | Also the switch's hands: looking at it within 2.6 m the prompt says **E** / **A**: the shed's lights off (or on); Interact asks the host (`ServerSwitch`, checked within 6 m), which flips them |
+
+The lamps' brightness is the lighting thread's (`lights` in `layout.json`, lumens).
 
 ## On the PC
 

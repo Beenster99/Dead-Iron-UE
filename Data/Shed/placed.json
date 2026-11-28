@@ -86,6 +86,11 @@
    "set": "polyhaven",
    "tris": 29140
   },
+  "light_switch": {
+   "file": "Data/Shed/Models/light_switch.glb",
+   "set": "shed",
+   "tris": 96
+  },
   "lubricant_spray": {
    "file": "build/shed/lubricant_spray/lubricant_spray.gltf",
    "res": "1k",
@@ -1684,6 +1689,25 @@
      "yaw": 90.0
     },
     {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "light switch",
+     "loc": [
+      -1169.7,
+      790.0,
+      125.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "light_switch",
+     "set": "shed",
+     "tags": [
+      "DILightSwitch"
+     ],
+     "yaw": -90.0
+    },
+    {
      "collide": "none",
      "cull": 0,
      "group": "inside",
@@ -3275,6 +3299,25 @@
       "DINoticeboard"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "light switch",
+     "loc": [
+      -1169.7,
+      790.0,
+      125.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "light_switch",
+     "set": "shed",
+     "tags": [
+      "DILightSwitch"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "none",

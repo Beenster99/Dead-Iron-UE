@@ -108,6 +108,7 @@
         {"label": "crowbar", "prop": "crowbar_01", "at": [-1160, 1355], "yaw": -90, "z": 5.2},
         {"label": "spade", "prop": "rusted_spade_01", "at": [-1160, 1170], "yaw": -90, "z": 5.2},
         {"label": "noticeboard", "prop": "noticeboard", "at": [1167.5, 1360], "yaw": 90, "zc": 205, "collide": "box", "tags": ["DINoticeboard"]},
+        {"label": "light switch", "prop": "light_switch", "at": [-1166.5, 790], "yaw": -90, "z": 125, "collide": "box", "tags": ["DILightSwitch"]},
         {"label": "supplies", "marker": "DIShedSupplies", "at": [-200, 1475], "yaw": 0, "size": [60, 450]}
       ]
     },

@@ -876,6 +876,7 @@ def dress(name, shed, ready, frame, skins):
         a.set_actor_label("Shed light %d" % lit)
         a.set_folder_path("Shed/Lights")
         tag(a, TAG)
+        tag(a, "DIShedLamp")   # (the shed's light switch turns these on and off: Source/DeadIron/Shed/DIShedLights)
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)

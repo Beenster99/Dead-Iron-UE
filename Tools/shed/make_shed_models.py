@@ -165,11 +165,25 @@ def noticeboard():
     return m
 
 
+def light_switch():
+    """The shed's light switch (Source/DeadIron/Shed: the lamps on and off): a galvanised surface box with
+    a grey plate and a black rocker, its conduit running 0.6 m up the wall, and a label under the rocker.
+    Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0), its front +z."""
+    m = Mesh()
+    m.box("galvanised", (-0.06, 0.0, 0.0), (0.06, 0.12, 0.045))                          # the box
+    m.box("plastic_grey", (-0.055, 0.005, 0.045), (0.055, 0.115, 0.052))                 # the plate on it
+    m.box("plastic_black", (-0.018, 0.052, 0.052), (0.018, 0.098, 0.064))                # the rocker, up (on)
+    m.box("label_white", (-0.03, 0.018, 0.052), (0.03, 0.038, 0.0528))                   # LIGHTS
+    m.cylinder("galvanised", (0.0, 0.119, 0.022), (0.0, 0.72, 0.022), 0.011, segs=12)    # the conduit up the wall
+    return m
+
+
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "chain_hoist": chain_hoist,
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
+    "light_switch": light_switch,
 }
 
 

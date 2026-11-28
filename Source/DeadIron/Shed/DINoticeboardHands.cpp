@@ -7,12 +7,14 @@
 #include "Game/DIPlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitComponent.h"
+#include "Shed/DIShedLights.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Shed/SDINoticeboard.h"
 
 namespace
 {
 const FName BoardClaim(TEXT("noticeboard"));
+const FName SwitchClaim(TEXT("lightswitch"));
 }
 
 UDINoticeboardHands::UDINoticeboardHands()
@@ -34,6 +36,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	Board = nullptr;
+	Switch = nullptr;
 	APlayerController* PC = LocalPC();
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
@@ -43,9 +46,37 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
 	const FVector Dir = Look.Vector();
-	// The nearest board in reach that you're looking at (its middle within about 35 degrees of your view).
-	float Best = Reach;
-	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
+	float BoardD = Reach, SwitchD = Reach;
+	Board = LookedAt(Shed->Boards(), Eye, Dir, BoardD);
+	Switch = LookedAt(Shed->Switches(), Eye, Dir, SwitchD);
+	if (Board.IsValid() && Switch.IsValid()) (BoardD <= SwitchD ? Switch : Board) = nullptr;
+	if (!Board.IsValid() && !Switch.IsValid()) return;
+	if (K)
+	{
+		const FName Claim = Board.IsValid() ? BoardClaim : SwitchClaim;
+		K->ClaimAim(Board.IsValid() ? BoardD : SwitchD, Claim);
+		if (K->ClaimedBy() != Claim) return;
+		FString Keys = FDIKeys::Text(EDIKey::Interact);
+		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
+		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: order a vehicle to start in"), *Keys));
+		else
+		{
+			const ADIShedLights* L = ADIShedLights::Find(this);
+			K->SetPrompt(FString::Printf(TEXT("%s: the shed's lights %s"), *Keys, L && L->IsOn() ? TEXT("off") : TEXT("on")));
+		}
+	}
+	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+	{
+		if (Board.IsValid()) OpenBoard();
+		else FlipLights();
+	}
+}
+
+AActor* UDINoticeboardHands::LookedAt(const TArray<TWeakObjectPtr<AActor>>& Of, const FVector& Eye, const FVector& Dir, float& Best)
+{
+	AActor* Out = nullptr;
+	for (const TWeakObjectPtr<AActor>& A : Of)
 	{
 		if (!A.IsValid()) continue;
 		FVector Mid, Half;
@@ -54,19 +85,24 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		const float D = float(To.Size());
 		if (D >= Best || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.82f) continue;
 		Best = D;
-		Board = A.Get();
+		Out = A.Get();
 	}
-	if (!Board.IsValid()) return;
-	if (K)
-	{
-		K->ClaimAim(Best, BoardClaim);
-		if (K->ClaimedBy() != BoardClaim) return;
-		FString Keys = FDIKeys::Text(EDIKey::Interact);
-		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
-		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
-		K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: order a vehicle to start in"), *Keys));
-	}
-	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBoard();
+	return Out;
+}
+
+void UDINoticeboardHands::FlipLights() { ServerSwitch(); }
+
+void UDINoticeboardHands::ServerSwitch_Implementation()
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	ADIShedLights* L = ADIShedLights::Find(this);
+	if (!Who || !Shed || !L) return;
+	bool bNear = false;
+	for (const TWeakObjectPtr<AActor>& A : Shed->Switches())
+		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) bNear = true;
+	if (!bNear) return;
+	L->HostSet(!L->IsOn());
 }
 
 void UDINoticeboardHands::OpenBoard()

@@ -11,6 +11,7 @@
 #include "Misc/Paths.h"
 #include "Net/DISession.h"
 #include "Shed/DINoticeboardHands.h"
+#include "Shed/DIShedLights.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
@@ -53,7 +54,14 @@ void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: %d noticeboard(s); the yard starts %s."), Boards().Num(),
+	// The lamps' switch: one replicated actor says whether they're on (they start on).
+	if (Switches().Num() > 0 && !ADIShedLights::Find(&InWorld))
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		InWorld.SpawnActor<ADIShedLights>(ADIShedLights::StaticClass(), FTransform::Identity, P);
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: %d noticeboard(s), %d light switch(es); the yard starts %s."), Boards().Num(), Switches().Num(),
 		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle at the board)") : TEXT("with the Ranger in the truck bay"));
 }
 
@@ -79,18 +87,29 @@ void UDIShedSubsystem::Tick(float)
 	}
 }
 
-const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Boards()
+void UDIShedSubsystem::Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt)
 {
 	UWorld* W = GetWorld();
-	BoardList.RemoveAll([](const TWeakObjectPtr<AActor>& A) { return !A.IsValid(); });
+	List.RemoveAll([](const TWeakObjectPtr<AActor>& A) { return !A.IsValid(); });
 	// (Looked for again every 2 s while there are none: a client's level may still be arriving.)
-	if (W && BoardList.Num() == 0 && (BoardsLookedAt < 0.0 || W->GetTimeSeconds() - BoardsLookedAt > 2.0))
+	if (W && List.Num() == 0 && (LookedAt < 0.0 || W->GetTimeSeconds() - LookedAt > 2.0))
 	{
-		BoardsLookedAt = W->GetTimeSeconds();
+		LookedAt = W->GetTimeSeconds();
 		for (TActorIterator<AActor> It(W); It; ++It)
-			if (It->ActorHasTag(BoardTag)) BoardList.Add(*It);
+			if (It->ActorHasTag(Tag)) List.Add(*It);
 	}
+}
+
+const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Boards()
+{
+	Tagged(BoardTag, BoardList, BoardsLookedAt);
 	return BoardList;
+}
+
+const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Switches()
+{
+	Tagged(ADIShedLights::SwitchTag, SwitchList, SwitchesLookedAt);
+	return SwitchList;
 }
 
 const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()

@@ -3,6 +3,8 @@
 // prompt line and opens the board's panel (Shed/SDINoticeboard) on Interact (E, or the pad's A: rebindable
 // in Settings > Controller > Key bindings). A choice there goes to the host, which stands it
 // (UDIShedSubsystem::HostOrderAny) and says back what happened.
+// The same hands work the shed's light switch (Shed/DIShedLights): at the switch, looking at it, Interact
+// asks the host to flip the lamps on or off.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -31,13 +33,20 @@ public:
 	void Order(FName Kind);
 	// The owner's machine: open the board's panel (as Interact does at the board).
 	void OpenBoard();
+	// The owner's machine: the light switch you stand at, looking at it (null: none); flip it (as Interact does).
+	AActor* AtSwitch() const { return Switch.Get(); }
+	void FlipLights();
 
 private:
 	APlayerController* LocalPC() const;
-	TWeakObjectPtr<AActor> Board;
+	TWeakObjectPtr<AActor> Board, Switch;
+	// The nearest of these within Reach that the eyes are on (its middle within about 35 degrees); D: how far.
+	static AActor* LookedAt(const TArray<TWeakObjectPtr<AActor>>& Of, const FVector& Eye, const FVector& Dir, float& D);
 
 	UFUNCTION(Server, Reliable)
 	void ServerOrder(FName Kind);
+	UFUNCTION(Server, Reliable)
+	void ServerSwitch();
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 };
