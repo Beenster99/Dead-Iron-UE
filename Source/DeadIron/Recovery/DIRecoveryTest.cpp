@@ -272,12 +272,18 @@ void ADIRecoveryTest::TickHost(float Dt)
 		const DeadIronSim::TruckState* BS = By->SimState();
 		FDITruckControls C = By->AppliedControls();
 		C.bMaster = true;
-		C.bStarter = BS && !BS->Engine.Running && PhaseAge < 6.0;
+		C.bStarter = BS && !BS->Engine.Running && PhaseAge < 18.0 && FMath::Fmod(PhaseAge, 6.0) < 4.0; // (cranked in bursts, as a driver would)
 		C.Brake = J.bBrake ? 1.f : 0.f;
 		C.HandThrottle = BS && BS->Engine.Running ? 0.75f : 0.f;
 		By->HostSetControls(C);
 		const double Off = FVector::Dist2D(Her->GetActorLocation(), Job.Goal);
 		if (Stage == 3 && BS && BS->Engine.Running) R->HostLever(By, By, 1);
+		if (Stage == 3 && PhaseAge > 20.0 && !(BS && BS->Engine.Running))
+		{
+			// (The winch is driven by her engine: a fault dealt to her stops the job before it starts.)
+			Failed(TEXT("her rescuer's engine never started (run with -DIFault=healthy)"));
+			return;
+		}
 		if (Stage == 3 && Off < Job.Radius * 0.8)
 		{
 			// Where she's wanted: the winch held, her handbrake on.
@@ -298,7 +304,10 @@ void ADIRecoveryTest::TickHost(float Dt)
 		if ((Stage == 3 && PhaseAge > 150.0) || (Stage == 4 && PhaseAge > 30.0))
 		{
 			const DeadIronSim::TruckState* HS = Her->SimState();
-			Failed(FString::Printf(TEXT("not out: %.1f m from where she's wanted, upright %.2f, speed %.2f m/s"), Off / 100.0, HS ? DeadIronSim::Upright(*HS) : 0.0, HS ? HS->Vel.Length() : 0.0));
+			const FDIWinchSnap* WS = R->State() ? R->State()->WinchOf(By) : nullptr;
+			Failed(FString::Printf(TEXT("not out: %.1f m from where she's wanted, upright %.2f, speed %.2f m/s; her rescuer's engine %s at %.0f rpm, winch lever %d, cable %.1f m, tension %.0f N"),
+				Off / 100.0, HS ? DeadIronSim::Upright(*HS) : 0.0, HS ? HS->Vel.Length() : 0.0, BS && BS->Engine.Running ? TEXT("running") : TEXT("stopped"), BS ? BS->Engine.Rpm : 0.0,
+				WS ? int32(WS->Lever) : -9, WS ? WS->Cable : -1.0, WS ? WS->Tension : -1.0));
 			return;
 		}
 		break;
