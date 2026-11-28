@@ -1,7 +1,7 @@
 {
   "about": "Actor classes whose engine-shape placeholders are known and being replaced by the thread named. The packaged game's placeholder check (Source/DeadIron/Props/DIPropCheck, -DIPropCheck) counts and names these instead of failing; anything else that ships as a grey box, with no mesh, or with the checker material fails the release. Take a class out the moment its real model lands. Never add the trucks or the shed and yard here.",
   "allowed": [
-    {"class": "DIKitItem", "owner": "Model hand tools in Blender", "why": "the hot bar's tools and supplies lying about are coloured engine boxes until the Blender tools land"},
+    {"class": "DIKitItem", "owner": "Model hand tools in Blender", "why": "the nine hot bar tools have real models (/Game/Tools); the supplies and equipment still lying about as coloured engine boxes are the jerry can, can of water, engine oil, water dispersant, torch, booster pack and charged batteries"},
     {"class": "DIEngineCrane", "owner": "Build vehicle teardown and paint", "why": "the engine crane is engine boxes and a cylinder"},
     {"class": "DIRecoveryPiece", "owner": "Build recovery and winch", "why": "planks, shovel, strap and rope are engine shapes"},
     {"class": "DIRecoveryState", "owner": "Build recovery and winch", "why": "the recovery jobs' markers are engine shapes"},
