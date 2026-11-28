@@ -20,6 +20,16 @@ from the model itself), so the check needs no downloads. The check fails when:
   * a prop is laid exactly in the floor's or another's plane (z-fighting): every floor prop stands
     2 mm proud, everything on a top 1 mm proud
 
+An item may carry "tags" (actor tags the game finds it by, e.g. DINoticeboard), and a "marker" item is a
+spot rather than a prop (an actor tagged with its name, e.g. DIShedSupplies: see resolve()). Group
+"inside" (the default) is checked against the shed's inside; "yard" stands outside it; "structure" (the
+shed's own walls and frame) is neither.
+
+A shed with "items_from" is another shed again (the estate's is the yard's): it takes that one's items,
+lights, inside, clear boxes and floor, in the same frame, at its own anchor. "shell" lists blocks
+(engine cubes: "centre", "size" in cm, a "skin" from skins.json) that ue_shed.py builds as the shed's
+walls, roof and floor where no level builder made them.
+
 Frames: Unreal centimetres, x east, y north, z up. A prop's own frame is torque-shed-ue's (metres, y up,
 its right +x, its front +z); yaw 0 faces its front to +y, -90 to +x, 90 to -x, 180 to -y.
 """
@@ -101,6 +111,22 @@ def resolve(shed, index, meas, errors):
     actors, by_label = [], {}
     floor = shed["floor"]
     for n, it in enumerate(shed["items"]):
+        if "marker" in it:
+            # A spot, not a prop: an actor tagged with the marker's name (Unreal's TargetPoint) where the
+            # game lays something at run time, e.g. DIShedSupplies, where the fix area lays the bench's
+            # things. "size" is its footprint [across, along] in cm (along is its own +y at yaw 0), kept
+            # clear of everything else like a floor prop's, "height" how high (cm) what's laid there stands.
+            label = it.get("label") or it["marker"]
+            yaw = float(it.get("yaw", 0.0))
+            w, d = it["size"]
+            m = {"min": [-w / 200.0, 0.0, -d / 200.0], "max": [w / 200.0, it.get("height", 50) / 100.0, d / 200.0]}
+            loc = [float(it["at"][0]), float(it["at"][1]), floor + FLOOR_LIFT]
+            a = {"label": label, "prop": "", "marker": it["marker"], "set": "marker", "loc": [round(v, 2) for v in loc], "yaw": yaw,
+                 "collide": "none", "cull": 0, "box": [round(v, 2) for v in footprint(m, yaw, loc)], "on": "",
+                 "overlap_ok": False, "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")), "tags": [it["marker"]]}
+            actors.append(a)
+            by_label[label] = a
+            continue
         label = it.get("label") or "%s_%d" % (it["prop"], n)
         pid = it["prop"]
         if pid not in index:
@@ -144,6 +170,16 @@ def resolve(shed, index, meas, errors):
                 z = floor + FLOOR_LIFT - 100.0 * m["min"][1]
             loc = [x, y, z]
         box = footprint(m, yaw, loc)
+        # What holds it up: the floor or a top (the game checks these stand on something, -DIPropCheck),
+        # or a wall, a hook or the frame (left alone).
+        if "same_as" in it or it.get("group") == "structure" or any(k in it for k in ("zc", "zo")):
+            stands = ""
+        elif "on" in it:
+            stands = "top"
+        elif "z" in it:
+            stands = "floor" if abs(it["z"] - floor) < 2.0 else ""
+        else:
+            stands = "floor"
         if "on" in it and "same_as" not in it:
             sb = support["box"]
             if box[0] < sb[0] - 1 or box[1] < sb[1] - 1 or box[3] > sb[3] + 1 or box[4] > sb[4] + 1:
@@ -154,7 +190,8 @@ def resolve(shed, index, meas, errors):
         a = {"label": label, "prop": pid, "set": index[pid]["set"], "loc": [round(v, 2) for v in loc], "yaw": yaw,
              "collide": collide, "cull": it.get("cull", 3000 if big < 0.5 else 8000 if big < 1.5 else 0),
              "box": [round(v, 2) for v in box], "on": it.get("on", "").split("@")[0] if "on" in it else "",
-             "overlap_ok": bool(it.get("overlap_ok") or "same_as" in it), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok"))}
+             "overlap_ok": bool(it.get("overlap_ok") or "same_as" in it), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")),
+             "tags": list(it.get("tags", [])) + (["DIStands"] if stands else [])}
         if "same_as" in it:
             a["on"] = it["same_as"]
         actors.append(a)
@@ -192,15 +229,25 @@ def main():
         measure(index, [a for a in sys.argv[2:] if not a.startswith("--")] or None)
     layout = json.load(open(os.path.join(DATA, "layout.json")))
     meas = json.load(open(os.path.join(DATA, "measured.json")))["props"]
+    skins = json.load(open(os.path.join(DATA, "skins.json")))["skins"]
     errors = []
     out = {"about": "Written by Tools/shed/make_layout.py from layout.json: don't edit. Each actor's 'loc' is where its prop's own origin goes (Unreal cm, the level's frame for the yard, the anchor's frame on the estate) at 'yaw'; Tools/shed/ue_shed.py spawns them.",
            "props": {}, "sheds": {}}
     used = set()
     for name, shed in layout["sheds"].items():
+        if "items_from" in shed:
+            # The same shed again on another map (the estate's is the yard's): its fit-out, lights, inside,
+            # clear boxes and floor, in the same frame, at this shed's anchor.
+            base = layout["sheds"][shed["items_from"]]
+            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items") if k in base}, **shed)
+        for b in shed.get("shell", []):
+            if b.get("skin") and b["skin"] not in skins:
+                errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
         for a in actors:
-            used.add(a["prop"])
+            if a["prop"]:
+                used.add(a["prop"])
             del a["box"]
             del a["clear_ok"]
         s = {k: v for k, v in shed.items() if k not in ("items", "about")}

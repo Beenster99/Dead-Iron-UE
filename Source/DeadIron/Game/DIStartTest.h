@@ -45,7 +45,7 @@ public:
 private:
 	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done };
 	EStep Step = EStep::Title;
-	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false;
+	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
 	double Age = 0.0, StepAge = 0.0;
 	TWeakObjectPtr<ADITruck> Her;
 	FVector DriveFrom = FVector::ZeroVector;
@@ -65,6 +65,8 @@ private:
 	FString Hints() const;
 	// The truck the player is to drive: the one standing by the start, or (with the shed's noticeboard)
 	// the one ordered there.
+	// The truck to drive: ordered once at the shed's noticeboard (UDIShedSubsystem::HostOrder, as its button
+	// does), else the nearest within 100 m (a level without a board).
 	ADITruck* OrderTruck(APawn* Me);
 	bool StandAtDoor(APawn* Me, ADITruck* T);
 	int32 JackPlace = -1;

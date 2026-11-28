@@ -12,6 +12,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Net/DISession.h"
+#include "Shed/DIShedSubsystem.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Kit/DIKitComponent.h"
@@ -103,7 +104,14 @@ bool ADIStartTest::HintSays(const FString& Part) const
 
 ADITruck* ADIStartTest::OrderTruck(APawn* Me)
 {
-	// [shed] Once the shed's noticeboard is in, the truck is ordered there as a player does.
+	// The shed's noticeboard orders her, as a player does (once; then she's the nearest truck).
+	if (!bOrdered && UDIShedSubsystem::HasBoard(GetWorld()))
+	{
+		bOrdered = true;
+		FString Why;
+		if (ADITruck* T = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return T;
+		UE_LOG(LogDeadIron, Warning, TEXT("start: the noticeboard couldn't order the Ranger: %s"), *Why);
+	}
 	ADITruck* Best = nullptr;
 	double BestD = FMath::Square(10000.0);
 	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)

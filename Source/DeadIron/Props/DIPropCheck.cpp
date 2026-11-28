@@ -142,6 +142,28 @@ void ADIPropCheck::Run()
 			Bad.Add(FString::Printf(TEXT("%s.%s (%s): %s"), *A->GetName(), *C->GetName(), *A->GetClass()->GetName(), *Why));
 		}
 	}
+	// Nothing the shed stands on a floor or a top floats (Data/Shed/layout.json's floor and "on" props,
+	// tagged DIStands by Tools/shed/ue_shed.py): what's under the middle of its bottom is within 3 cm.
+	static const FName Stands(TEXT("DIStands"));
+	int32 Standing = 0;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* A = *It;
+		if (!A || A->IsHidden() || !A->ActorHasTag(Stands)) continue;
+		++Standing;
+		FVector Mid, Half;
+		A->GetActorBounds(false, Mid, Half);
+		const FVector Foot(Mid.X, Mid.Y, Mid.Z - Half.Z);
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPropStands), true, A);
+		const bool bHit = World->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 10), Foot - FVector(0, 0, 200), ECC_Visibility, Q);
+		const float Gap = bHit ? float(Hit.Distance) - 10.f : 200.f;
+		if (Gap <= 3.f) continue;
+		FString Prop = A->GetName();
+		for (const FName& T : A->Tags)
+			if (T.ToString().StartsWith(TEXT("Prop:"))) Prop = T.ToString();
+		Bad.Add(FString::Printf(TEXT("%s at %s floats %.0f cm over what's under it"), *Prop, *Foot.ToString(), Gap));
+	}
 	TArray<FString> Known;
 	for (const FAllowed& X : Allowed)
 		if (X.Seen) Known.Add(FString::Printf(TEXT("%d %s [%s]"), X.Seen, *X.Class, *X.Owner));
@@ -153,12 +175,12 @@ void ADIPropCheck::Run()
 	}
 	if (Bad.Num() == 0)
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS props:%s: %d meshes, no placeholders%s"), *Map, Meshes, *KnownText);
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS props:%s: %d meshes, no placeholders, %d standing props on what's under them%s"), *Map, Meshes, Standing, *KnownText);
 		return;
 	}
 	for (const FString& B : Bad) UE_LOG(LogDeadIron, Warning, TEXT("props: placeholder %s"), *B);
 	TArray<FString> First(Bad.GetData(), FMath::Min(Bad.Num(), 12));
-	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED props:%s: %d placeholders in %d meshes: %s%s%s"), *Map, Bad.Num(), Meshes,
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED props:%s: %d placeholders or floating props in %d meshes: %s%s%s"), *Map, Bad.Num(), Meshes,
 		*FString::Join(First, TEXT("; ")), Bad.Num() > First.Num() ? TEXT("; ...") : TEXT(""), *KnownText);
 }
 

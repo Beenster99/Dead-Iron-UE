@@ -11,6 +11,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Net/DISession.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Vehicle/DITruck.h"
 
 ADISpawnTest::ADISpawnTest()
@@ -114,6 +115,40 @@ void ADISpawnTest::Tick(float DeltaSeconds)
 		UE_LOG(LogDeadIron, Log, TEXT("spawn: player at %s, %.0f cm over the floor"), *Me->GetActorLocation().ToString(), Gap);
 		if (Gap > 30.f) Fail(TEXT("spawn:grounded"), FString::Printf(TEXT("started %.0f cm above the floor (dropped from the sky)"), Gap));
 		if (bDone) return Quit();
+		// A lonely shed: nothing in the yard, and a noticeboard to walk up to in the shed.
+		int32 AtStart = 0;
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+			if (Near(*It, Me)) ++AtStart;
+		if (AtStart == 0) Pass(TEXT("spawn:empty-yard"));
+		else Fail(TEXT("spawn:empty-yard"), FString::Printf(TEXT("%d trucks stand near the start before anyone ordered one"), AtStart));
+		float BoardAway = 1e9f;
+		if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
+			for (const TWeakObjectPtr<AActor>& B : Shed->Boards())
+				if (B.IsValid()) BoardAway = FMath::Min(BoardAway, float(FVector::Dist(B->GetActorLocation(), Me->GetActorLocation())));
+		if (BoardAway < BoardReach) Pass(TEXT("spawn:noticeboard"));
+		else Fail(TEXT("spawn:noticeboard"), BoardAway > 1e8f ? FString(TEXT("no noticeboard in the level (Tools/shed/ue_shed.py run since?)"))
+			: FString::Printf(TEXT("the nearest noticeboard is %.0f m from the start"), BoardAway / 100.f));
+		if (bDone) return Quit();
+	}
+	if (!bOrdered)
+	{
+		// Walk up to the board and order the Ranger, as a player does (the board's button: HostOrder).
+		if (PlayerAge + DeltaSeconds < 2.0)
+		{
+			PlayerAge += DeltaSeconds;
+			return;
+		}
+		bOrdered = true;
+		FString Why;
+		ADITruck* T = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why);
+		if (T) Pass(TEXT("spawn:order"));
+		else
+		{
+			Fail(TEXT("spawn:order"), FString::Printf(TEXT("the noticeboard stood no Ranger: %s"), *Why));
+			return Quit();
+		}
+		UE_LOG(LogDeadIron, Log, TEXT("spawn: ordered at the noticeboard: %s"), *Why);
+		PlayerAge = 0.0;
 	}
 	PlayerAge += DeltaSeconds;
 	// Her, every frame: never over.

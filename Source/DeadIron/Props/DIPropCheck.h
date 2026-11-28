@@ -10,7 +10,9 @@
 // the engine's default), or when it is an engine basic shape (/Engine/BasicShapes) still in grey-box
 // clothes (the basic shape material, an engine material, or the Stage 0 M_GreyBox). Basic shapes with a
 // real material (rain shafts, spray, the star dome) are fine. Things only others see (your own body,
-// owner-no-see) and hidden things are skipped. Data/Shed/placeholder_allow.json lists the actor classes
+// owner-no-see) and hidden things are skipped. Every shed prop tagged DIStands (stood on the floor or on a
+// top, by Tools/shed/ue_shed.py) must have something within 3 cm under the middle of its bottom, or it
+// fails as floating. Data/Shed/placeholder_allow.json lists the actor classes
 // whose placeholders are known and being replaced, with the thread that owns each: those are counted
 // and named, not failed. Tools/shed/props_test.ps1 runs it on every cooked map after packaging.
 //

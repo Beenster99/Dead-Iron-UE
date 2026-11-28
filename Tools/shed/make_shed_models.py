@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The shed's own models, the ones no kit has: the yard barn's steel frame, its hoist and axle stands.
+"""The shed's own models, the ones no kit has: the yard barn's steel frame, its hoist and axle stands, the
+estate barn's three walls and the noticeboard.
 Plain Python + numpy; writes Data/Shed/Models/<id>.glb (committed) and checks each for faces that
 would z-fight.
 
@@ -134,10 +135,55 @@ def axle_stand():
     return m
 
 
+def noticeboard():
+    """The shed's noticeboard (where the players order a vehicle to start in, Source/DeadIron/Shed): a
+    cork board in a dark timber frame, 1.2 x 0.9 m, with notices and photos pinned to it and a painted
+    header board. Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0),
+    its front +z."""
+    m = Mesh()
+    W, H = 0.60, 0.90
+    wood = "crate_wood_dark"
+    # The frame: top and bottom rails full width, stiles between them, 4.5 cm proud of the wall.
+    m.box(wood, (-W, 0.0, 0.0), (W, 0.05, 0.045))
+    m.box(wood, (-W, H - 0.05, 0.0), (W, H, 0.045))
+    for x0 in (-W, W - 0.05):
+        m.box(wood, (x0 + 0.001, 0.05, 0.001), (x0 + 0.049, H - 0.05, 0.044))
+    # The cork, set back in the frame.
+    m.box("cardboard_dark", (-W + 0.049, 0.049, 0.003), (W - 0.049, H - 0.049, 0.022))
+    # The header: a painted board over the frame, on two cleats.
+    m.box("paint_cream", (-0.45, H + 0.03, 0.006), (0.45, H + 0.19, 0.026))
+    for x in (-0.35, 0.35):
+        m.box(wood, (x - 0.02, H - 0.002, 0.001), (x + 0.02, H + 0.031, 0.020))
+    # Notices: sheets and cards, each a hair proud of the last so none share a plane.
+    sheets = (("paper", -0.47, 0.42, 0.21, 0.297), ("paper", -0.22, 0.47, 0.21, 0.297), ("label_white", 0.05, 0.50, 0.30, 0.21),
+              ("paper", 0.33, 0.40, 0.21, 0.297), ("sticky_note", -0.40, 0.16, 0.076, 0.076), ("courier_label", -0.15, 0.12, 0.15, 0.10),
+              ("paper", 0.10, 0.10, 0.297, 0.21), ("sticky_note", 0.45, 0.20, 0.076, 0.076), ("label_yellow", -0.50, 0.72, 0.14, 0.09))
+    for k, (slot, x, y, w, h) in enumerate(sheets):
+        z0 = 0.0225 + 0.0013 * k
+        m.box(slot, (x, y, z0), (x + w, y + h, z0 + 0.0008))
+        m.cylinder("plastic_red", (x + w / 2, y + h - 0.02, z0 + 0.0008), (x + w / 2, y + h - 0.02, z0 + 0.012), 0.005, segs=10)
+    return m
+
+
+def light_switch():
+    """The shed's light switch (Source/DeadIron/Shed: the lamps on and off): a galvanised surface box with
+    a grey plate and a black rocker, its conduit running 0.6 m up the wall, and a label under the rocker.
+    Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0), its front +z."""
+    m = Mesh()
+    m.box("galvanised", (-0.06, 0.0, 0.0), (0.06, 0.12, 0.045))                          # the box
+    m.box("plastic_grey", (-0.055, 0.005, 0.045), (0.055, 0.115, 0.052))                 # the plate on it
+    m.box("plastic_black", (-0.018, 0.052, 0.052), (0.018, 0.098, 0.064))                # the rocker, up (on)
+    m.box("label_white", (-0.03, 0.018, 0.052), (0.03, 0.038, 0.0528))                   # LIGHTS
+    m.cylinder("galvanised", (0.0, 0.119, 0.022), (0.0, 0.72, 0.022), 0.011, segs=12)    # the conduit up the wall
+    return m
+
+
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "chain_hoist": chain_hoist,
     "axle_stand": axle_stand,
+    "noticeboard": noticeboard,
+    "light_switch": light_switch,
 }
 
 

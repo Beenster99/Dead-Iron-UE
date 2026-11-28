@@ -20,7 +20,7 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | **Cromarty Sixty** | Drawbar low trailer |
 | **Torridon Thane** | A tank |
 
-The Ranger is the one in the yard now; the others come as the game grows. How to take one apart is in [[teardown]].
+Order any of them at the shed's noticeboard ([[noticeboard]]); the Ranger tops the list. How to take one apart is in [[teardown]].
 
 ## What she's made of
 

@@ -179,11 +179,11 @@ int main()
 		SIMTEST_CHECK(After >= Before, "rain softens the estate");
 	}
 
-	SIMTEST_SECTION("The sites: the steading's walls stop a truck, the way out of the yard is open");
+	SIMTEST_SECTION("The sites: the shed's walls stop a truck, the way out of the yard is open");
 	{
 		const Json* Start = F.Get("start");
 		std::vector<Obstacle> Near;
-		int Blocked = 0, Walls = 0;
+		int Blocked = 0, Walls = 0, BayBlocked = 0;
 		if (Start)
 		{
 			const double X = Start->Num("x"), Z = Start->Num("z"), A = Start->Num("yaw");
@@ -197,14 +197,24 @@ int main()
 					for (const Obstacle& O : Near)
 						Blocked += std::hypot(O.X - (X + Fx * U - Fz * V), O.Z - (Z + Fz * U + Fx * V)) < O.R + 1.0;
 				}
-			// Behind the start, the black barn's front wall.
+			// The lonely shed: the Yard map's barn down the left of the way out (its middle at u 1, v -22 from
+			// the yard's middle, which is 4 m ahead of the start), its three walls' circles.
 			Near.clear();
-			G.ObstaclesNear(X - Fx * 20, Z - Fz * 20, 12, Near);
+			G.ObstaclesNear(X + Fx * 5 - Fz * -22, Z + Fz * 5 + Fx * -22, 14, Near);
 			Walls = int(Near.size());
+			// Its truck bay (u -4 from the yard's middle) and the way out of its open front, towards the yard: clear.
+			for (double V = -22; V <= -8; V += 1)
+			{
+				Near.clear();
+				G.ObstaclesNear(X - Fz * V, Z + Fx * V, 1.5, Near);
+				for (const Obstacle& O : Near)
+					BayBlocked += std::hypot(O.X - (X - Fz * V), O.Z - (Z + Fx * V)) < O.R + 1.2;
+			}
 		}
-		std::printf("  %d wall circles behind the start; %d in the way out\n", Walls, Blocked);
-		SIMTEST_CHECK(Walls > 10, "the yard's buildings are solid to the trucks");
+		std::printf("  %d wall circles round the shed; %d in the way out\n", Walls, Blocked);
+		SIMTEST_CHECK(Walls > 10, "the yard's shed is solid to the trucks");
 		SIMTEST_CHECK(Blocked == 0, "the way out of the yard is clear");
+		SIMTEST_CHECK(BayBlocked == 0, "the shed's truck bay and its open front are clear");
 		// Another source's obstacles come after the ground's own.
 		struct FOne final : IObstacleSource
 		{

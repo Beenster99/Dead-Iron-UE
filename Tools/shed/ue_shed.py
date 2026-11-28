@@ -38,6 +38,7 @@ FETCHED = os.path.join(ROOT, "build", "shed")
 DEST = "/Game/Shed/Props"
 MATS = "/Game/Shed/Materials"
 TAG = "DIShed"
+CUBE = "/Engine/BasicShapes/Cube"
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -651,6 +652,8 @@ def import_props(placed, force, mats):
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:
+            if not a["prop"]:
+                continue   # (a marker: no mesh)
             c = a["collide"]
             if collide.get(a["prop"]) != "complex":
                 collide[a["prop"]] = c if c != "none" else collide.get(a["prop"], "box")
@@ -752,6 +755,46 @@ def anchor_of(shed, level):
     return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
 
 
+def shell_skin(skin, shed_name, ground_z, skins):
+    """The skin for a shell block: skins.json's, or for one with a lower scan (the blockwork dado, below a
+    world height), MI_Skin_<skin>_<shed>: the same with its LowerTop raised to this shed's ground (the
+    yard's tops are over the Yard map's ground at z 0)."""
+    s = json.load(open(os.path.join(SHED, "skins.json")))["skins"].get(skin, {})
+    base = skins.get(skin)
+    if base is None or not s.get("lower") or abs(ground_z) < 0.5:
+        return base
+    mi = new_asset("MI_Skin_%s_%s" % (skin, shed_name), MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", base)
+    mel.set_material_instance_scalar_parameter_value(mi, "LowerTop", ground_z + float(s["lower"]["top"]))
+    eal.save_loaded_asset(mi)
+    return mi
+
+
+def build_shell(name, shed, world, ayaw, ground_z, skins):
+    """The shed's walls, roof and floor where no level builder made them (the estate's: the Yard map's
+    barn again): engine cubes at 'centre', 'size' (cm, the shed's frame), skinned as the Yard's blocks."""
+    cube = unreal.load_asset(CUBE)
+    n = 0
+    for b in shed.get("shell", []):
+        a = actors_sub.spawn_actor_from_class(unreal.StaticMeshActor, world(*b["centre"]), unreal.Rotator(0.0, 0.0, ayaw))
+        a.set_actor_label("Shed " + b["label"])
+        a.set_folder_path("Shed/Shell")
+        tag(a, TAG)
+        try_set(a, "is_spatially_loaded", False)
+        c = a.static_mesh_component
+        c.set_static_mesh(cube)
+        c.set_world_scale3d(unreal.Vector(*[v / 100.0 for v in b["size"]]))
+        mat = shell_skin(b.get("skin", ""), name, ground_z, skins)
+        if mat is None:
+            problem("%s: no skin %s for %s" % (name, b.get("skin"), b["label"]))
+        else:
+            c.set_material(0, mat)
+        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        c.set_collision_profile_name("BlockAll")
+        n += 1
+    return n
+
+
 def dress(name, shed, ready, frame, skins):
     if not eal.does_asset_exist(shed["map"]):
         problem("%s: no level %s (build it first)" % (name, shed["map"]))
@@ -788,8 +831,21 @@ def dress(name, shed, ready, frame, skins):
     def world(x, y, z):
         return unreal.Vector(origin.x + x * ca - y * sa, origin.y + x * sa + y * ca, origin.z + z)
 
+    built = build_shell(name, shed, world, ayaw, origin.z, skins)
+
     placed = 0
     for it in shed["actors"]:
+        if it.get("marker"):
+            # A spot the game lays things at (e.g. DIShedSupplies: the fix area's bench things), its +y along it.
+            a = actors_sub.spawn_actor_from_class(unreal.TargetPoint, world(*it["loc"]), unreal.Rotator(0.0, 0.0, it["yaw"] + ayaw))
+            a.set_actor_label("Shed " + it["label"])
+            a.set_folder_path("Shed/Spots")
+            tag(a, TAG)
+            for t in it.get("tags", []):
+                tag(a, t)
+            try_set(a, "is_spatially_loaded", False)
+            placed += 1
+            continue
         mesh = ready.get(it["prop"])
         if mesh is None:
             problem("%s: %s (%s) isn't imported" % (name, it["label"], it["prop"]))
@@ -801,6 +857,8 @@ def dress(name, shed, ready, frame, skins):
         a.set_folder_path("Shed/" + ("Yard" if it["group"] == "yard" else "Inside"))
         tag(a, TAG)
         tag(a, "Prop:" + it["prop"])
+        for t in it.get("tags", []):
+            tag(a, t)   # (what the game finds it by: DINoticeboard)
         try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
         c = a.get_component_by_class(unreal.StaticMeshComponent)
         c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
@@ -818,6 +876,7 @@ def dress(name, shed, ready, frame, skins):
         a.set_actor_label("Shed light %d" % lit)
         a.set_folder_path("Shed/Lights")
         tag(a, TAG)
+        tag(a, "DIShedLamp")   # (the shed's light switch turns these on and off: Source/DeadIron/Shed/DIShedLights)
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
@@ -834,7 +893,7 @@ def dress(name, shed, ready, frame, skins):
     levels.save_current_level()
     # A World Partition level (the estate) keeps each actor in its own package: save those too.
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-    log("%s: %d props, %d lights, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, skinned, removed, shed["map"]))
+    log("%s: %d props, %d lights, %d shell blocks built, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, built, skinned, removed, shed["map"]))
     return placed
 
 
