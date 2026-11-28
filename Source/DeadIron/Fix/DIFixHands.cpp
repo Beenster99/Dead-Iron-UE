@@ -1,5 +1,7 @@
 #include "Fix/DIFixHands.h"
 
+#include "DeadIron.h"
+
 #include "CanvasItem.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/Canvas.h"
@@ -525,9 +527,13 @@ void UDIFixHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 
 bool UDIFixHands::HostNearTo(UDIFixComponent* F, EDIServicePoint P) const
 {
-	FVector At;
+	FVector At = FVector::ZeroVector;
 	const AActor* O = GetOwner();
-	return F && O && F->PointAt(P, At) && FVector::DistSquared(O->GetActorLocation(), At) <= FMath::Square(HostNear);
+	if (F && O && F->PointAt(P, At) && FVector::DistSquared(O->GetActorLocation(), At) <= FMath::Square(HostNear)) return true;
+	// (Refused: said in the log, for the tests.)
+	UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] fix hands: %s too far from place %d (%.0f cm; hands at %s, place at %s)"), O ? *O->GetName() : TEXT("-"), int32(P),
+		O && F ? FVector::Dist(O->GetActorLocation(), At) : -1.0, O ? *O->GetActorLocation().ToString() : TEXT("-"), *At.ToString());
+	return false;
 }
 
 void UDIFixHands::HostSay(const FString& S)
