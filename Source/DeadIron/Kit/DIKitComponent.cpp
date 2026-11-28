@@ -1,0 +1,597 @@
+#include "Kit/DIKitComponent.h"
+
+#include "Camera/CameraComponent.h"
+#include "CanvasItem.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kit/DIKitItem.h"
+#include "Kit/DIKitTable.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Net/UnrealNetwork.h"
+
+namespace DIKitComponentDetail
+{
+const TCHAR* HotBarSection = TEXT("DeadIron.HotBar");
+// The hot bar's keys in order: 1 2 ... 9 0.
+const FKey& KeyAt(int32 I)
+{
+	static const FKey Keys[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero};
+	return Keys[FMath::Clamp(I, 0, 9)];
+}
+FString KeyLabel(int32 I) { return I == 9 ? TEXT("0") : FString::FromInt(I + 1); }
+
+void Shadowed(UCanvas* C, UFont* F, const FString& S, float X, float Y, const FColor& Col)
+{
+	C->SetDrawColor(FColor(0, 0, 0, 200));
+	C->DrawText(F, S, X + 1.f, Y + 1.f);
+	C->SetDrawColor(Col);
+	C->DrawText(F, S, X, Y);
+}
+} // namespace DIKitComponentDetail
+using namespace DIKitComponentDetail;
+
+UDIKitComponent::UDIKitComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.TickGroup = TG_PrePhysics;
+	SetIsReplicatedByDefault(true);
+}
+
+UDIKitComponent* UDIKitComponent::Of(const AActor* Owner) { return Owner ? Owner->FindComponentByClass<UDIKitComponent>() : nullptr; }
+
+void UDIKitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(UDIKitComponent, Tool);
+	DOREPLIFETIME(UDIKitComponent, Carried);
+	DOREPLIFETIME(UDIKitComponent, BusyBy);
+	DOREPLIFETIME_CONDITION(UDIKitComponent, Packed, COND_OwnerOnly);
+}
+
+APawn* UDIKitComponent::Pawn() const { return Cast<APawn>(GetOwner()); }
+
+APlayerController* UDIKitComponent::LocalPC() const
+{
+	const APawn* P = Pawn();
+	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+	return PC && PC->IsLocalController() ? PC : nullptr;
+}
+
+void UDIKitComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIKitComponent::DrawHud);
+	LoadHotBar();
+	Shown = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("KitInHand"));
+	Shown->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Shown->SetCastShadow(false);
+	Shown->SetupAttachment(GetOwner()->GetRootComponent());
+	Shown->RegisterComponent();
+	Shown->SetVisibility(false);
+	ShowHands();
+}
+
+void UDIKitComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	AHUD::OnHUDPostRender.Remove(HudHandle);
+	if (bPanel) OpenPanel(false);
+	// Leaving: what they carried is put down.
+	if (GetOwnerRole() == ROLE_Authority && Carried) HostDropCarried();
+	Super::EndPlay(Reason);
+}
+
+float UDIKitComponent::PackKg() const
+{
+	float Kg = 0.f;
+	for (const FDIPacked& P : Packed)
+		if (const DeadIronKit::ItemKind* K = DIKit::Kind(P.Kind)) Kg += float(DIKit::Table().MassOf(*K, P.Amount));
+	return Kg;
+}
+
+void UDIKitComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		// What they carried is no longer theirs (fitted by someone else, destroyed).
+		if (Carried && Carried->Holder() != Pawn())
+		{
+			Carried = nullptr;
+			OnRep_Hands();
+		}
+	}
+	if (LocalPC()) Local(DeltaTime);
+}
+
+// ---- the owner's machine ----
+
+bool UDIKitComponent::Pressed(const FKey& K) const
+{
+	const APlayerController* PC = LocalPC();
+	return PC && PC->WasInputKeyJustPressed(K);
+}
+
+void UDIKitComponent::Say(const FString& S, float For)
+{
+	Said = S;
+	const UWorld* W = GetWorld();
+	SaidUntil = (W ? W->GetTimeSeconds() : 0.0) + For;
+}
+
+void UDIKitComponent::ClientSay_Implementation(const FString& S)
+{
+	if (!S.IsEmpty()) Say(S);
+}
+
+void UDIKitComponent::ClaimAim(float Dist, FName By)
+{
+	if (ClaimFrame != GFrameCounter)
+	{
+		ClaimFrame = GFrameCounter;
+		ClaimDist = 1e9f;
+		ClaimBy = NAME_None;
+	}
+	if (Dist < ClaimDist)
+	{
+		ClaimDist = Dist;
+		ClaimBy = By;
+	}
+}
+
+float UDIKitComponent::ClaimedAim() const { return GFrameCounter - ClaimFrame <= 1 ? ClaimDist : 1e9f; }
+FName UDIKitComponent::ClaimedBy() const { return GFrameCounter - ClaimFrame <= 1 ? ClaimBy : NAME_None; }
+
+void UDIKitComponent::LoadHotBar()
+{
+	HotBar.Init(NAME_None, 10);
+	const std::vector<std::string>& Def = DIKit::Table().DefaultHotBar();
+	for (int32 i = 0; i < 10 && i < int32(Def.size()); i++) HotBar[i] = DIKit::ToName(Def[size_t(i)]);
+	if (!GConfig) return;
+	TArray<FString> Saved;
+	if (GConfig->GetArray(HotBarSection, TEXT("Keys"), Saved, GGameUserSettingsIni) == 10)
+		for (int32 i = 1; i < 10; i++) HotBar[i] = Saved[i].IsEmpty() ? NAME_None : FName(*Saved[i]);
+}
+
+void UDIKitComponent::SaveHotBar() const
+{
+	if (!GConfig) return;
+	TArray<FString> S;
+	for (const FName& N : HotBar) S.Add(N.IsNone() ? FString() : N.ToString());
+	GConfig->SetArray(HotBarSection, TEXT("Keys"), S, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+void UDIKitComponent::LookAlong()
+{
+	AimItem = nullptr;
+	AimDist = Reach;
+	APlayerController* PC = LocalPC();
+	if (!PC) return;
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIKitAim), false);
+	Q.AddIgnoredActor(GetOwner());
+	if (Carried) Q.AddIgnoredActor(Carried);
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Rot.Vector() * Reach, ECC_Visibility, Q))
+		if (ADIKitItem* I = Cast<ADIKitItem>(Hit.GetActor()))
+			if (!I->Holder())
+			{
+				AimItem = I;
+				AimDist = Hit.Distance;
+			}
+}
+
+void UDIKitComponent::UseKey(int32 Key)
+{
+	if (Key == 0)
+	{
+		ServerEmptyHands();
+		return;
+	}
+	const FName Want = HotBar.IsValidIndex(Key) ? HotBar[Key] : NAME_None;
+	if (Want.IsNone())
+	{
+		Say(FString::Printf(TEXT("Nothing on key %s: put something there from your backpack (Tab)"), *KeyLabel(Key)));
+		return;
+	}
+	if (!BusyBy.IsNone())
+	{
+		Say(TEXT("Your hands are full: 1 lets go"));
+		return;
+	}
+	if (DIKit::IsTool(Want))
+	{
+		ServerSetTool(Tool == Want ? NAME_None : Want);
+		return;
+	}
+	// A packed thing: take the first of its kind out; again, and it goes back in.
+	if (Carried && Carried->Kind() == Want)
+	{
+		ServerPackCarried();
+		return;
+	}
+	for (int32 i = 0; i < Packed.Num(); i++)
+		if (Packed[i].Kind == Want)
+		{
+			ServerUnpack(i);
+			return;
+		}
+	Say(FString::Printf(TEXT("No %s in your pack"), *DIKit::Name(Want).ToLower()));
+}
+
+void UDIKitComponent::OpenPanel(bool bOpen)
+{
+	APlayerController* PC = LocalPC();
+	if (bOpen == bPanel || !PC) return;
+	bPanel = bOpen;
+	HoverTile = -1;
+	PC->bShowMouseCursor = bOpen;
+	if (bOpen)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways);
+		Mode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(Mode);
+		PC->SetIgnoreLookInput(true);
+	}
+	else
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->ResetIgnoreLookInput();
+	}
+}
+
+void UDIKitComponent::Local(float Dt)
+{
+	APlayerController* PC = LocalPC();
+	if (!PC) return;
+	Prompt.Reset();
+	OtherPrompt.Reset();
+	// (A menu is up.)
+	if (PC->bShowMouseCursor && !bPanel) return;
+	if (bPanel)
+	{
+		if (Pressed(EKeys::Tab) || Pressed(EKeys::Escape))
+		{
+			OpenPanel(false);
+			return;
+		}
+		float Mx = 0, My = 0;
+		HoverTile = -1;
+		if (PC->GetMousePosition(Mx, My))
+			for (int32 i = 0; i < Tiles.Num(); i++)
+				if (Tiles[i].Box.IsInside(FVector2D(Mx, My))) HoverTile = i;
+		if (Tiles.IsValidIndex(HoverTile))
+		{
+			const FTile& T = Tiles[HoverTile];
+			for (int32 k = 1; k < 10; k++)
+				if (Pressed(KeyAt(k)))
+				{
+					for (FName& N : HotBar)
+						if (N == T.Kind) N = NAME_None;
+					HotBar[k] = T.Kind;
+					SaveHotBar();
+				}
+			if (Pressed(EKeys::LeftMouseButton))
+			{
+				if (T.Pack >= 0) ServerUnpack(T.Pack);
+				else ServerSetTool(T.Kind);
+				OpenPanel(false);
+			}
+		}
+		return;
+	}
+	if (Pressed(EKeys::Tab))
+	{
+		OpenPanel(true);
+		return;
+	}
+	for (int32 k = 0; k < 10; k++)
+		if (Pressed(KeyAt(k))) UseKey(k);
+	if (Pressed(EKeys::G) && Carried) ServerDrop();
+	if (Pressed(EKeys::Q) && Carried) ServerPackCarried();
+	LookAlong();
+	if (ADIKitItem* I = AimItem.Get())
+	{
+		ClaimAim(AimDist, TEXT("kit"));
+		if (HandsEmpty())
+		{
+			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *I->Label().ToLower(), I->Mass());
+			if (Pressed(EKeys::LeftMouseButton)) ServerTake(I);
+		}
+		else Prompt = FString::Printf(TEXT("The %s: 1 empties your hands"), *I->Label().ToLower());
+	}
+	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix"))
+		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   G: put it down%s"), *Carried->Label().ToLower(), Carried->Mass(),
+			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
+}
+
+// ---- drawing ----
+
+void UDIKitComponent::OnRep_Hands() { ShowHands(); }
+
+void UDIKitComponent::ShowHands()
+{
+	if (!Shown) return;
+	const FName K = Tool;
+	if (K == ShownKind) return;
+	ShownKind = K;
+	if (K.IsNone())
+	{
+		Shown->SetVisibility(false);
+		return;
+	}
+	FString MeshPath;
+	FVector Size;
+	FLinearColor Colour;
+	ADIKitItem::ShapeOf(K, MeshPath, Size, Colour);
+	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *MeshPath)) Shown->SetStaticMesh(M);
+	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+	{
+		UMaterialInstanceDynamic* MI = UMaterialInstanceDynamic::Create(Base, Shown);
+		MI->SetVectorParameterValue(TEXT("Color"), Colour);
+		Shown->SetMaterial(0, MI);
+	}
+	// Its owner sees it low and to the right of the view; the others at the player's right hip.
+	USceneComponent* Parent = GetOwner()->GetRootComponent();
+	FVector At(30.f, 40.f, 0.f);
+	if (const APawn* P = Pawn(); P && P->IsLocallyControlled())
+		if (UCameraComponent* Cam = GetOwner()->FindComponentByClass<UCameraComponent>())
+		{
+			Parent = Cam;
+			At = FVector(45.f, 20.f, -22.f);
+		}
+	Shown->AttachToComponent(Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	Shown->SetRelativeLocation(At);
+	Shown->SetRelativeRotation(FRotator(-10.f, 0.f, 10.f));
+	Shown->SetWorldScale3D(Size / 100.f);
+	Shown->SetVisibility(true);
+}
+
+void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
+{
+	const APawn* P = Pawn();
+	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	if (!Font || !Small) return;
+	// The hot bar along the bottom: ten keys, what's on each, the one in hand bright.
+	const float Cell = 96.f, Gap = 6.f;
+	const float X0 = (Canvas->ClipX - (Cell + Gap) * 10.f) * 0.5f, Y0 = Canvas->ClipY - 58.f;
+	const FName Holding = Carried ? Carried->Kind() : Tool;
+	for (int32 i = 0; i < 10; i++)
+	{
+		const float X = X0 + i * (Cell + Gap);
+		const FName K = HotBar.IsValidIndex(i) ? HotBar[i] : NAME_None;
+		const bool bOn = i == 0 ? HandsEmpty() : (!K.IsNone() && K == Holding);
+		FCanvasTileItem Back(FVector2D(X, Y0), FVector2D(Cell, 44.f), bOn ? FLinearColor(0.9f, 0.7f, 0.3f, 0.55f) : FLinearColor(0.f, 0.f, 0.f, 0.4f));
+		Back.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Back);
+		FString Name = i == 0 ? TEXT("Hands") : K.IsNone() ? TEXT("") : DIKit::Name(K);
+		if (Name.Len() > 13) Name = Name.Left(12) + TEXT(".");
+		int32 Count = 0;
+		if (!K.IsNone() && !DIKit::IsTool(K))
+			for (const FDIPacked& Pk : Packed) Count += Pk.Kind == K ? 1 : 0;
+		Shadowed(Canvas, Small, KeyLabel(i), X + 4.f, Y0 + 2.f, FColor(200, 200, 200));
+		Shadowed(Canvas, Small, Name, X + 4.f, Y0 + 22.f, bOn ? FColor(255, 230, 160) : FColor(220, 220, 220));
+		if (Count > 1) Shadowed(Canvas, Small, FString::Printf(TEXT("x%d"), Count), X + Cell - 22.f, Y0 + 2.f, FColor(220, 220, 220));
+	}
+	Shadowed(Canvas, Small, FString::Printf(TEXT("Pack %.1f / %.0f kg   Tab: backpack"), PackKg(), DIKit::Table().PackKg()), X0, Y0 - 18.f, FColor(200, 200, 200));
+	// What you're at, under the middle (the other areas' lines are drawn by themselves).
+	TArray<FString> Lines;
+	if (!Prompt.IsEmpty()) Lines.Add(Prompt);
+	if (!OtherPrompt.IsEmpty()) OtherPrompt.ParseIntoArray(Lines, TEXT("\n"), true);
+	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) Lines.Add(Said);
+	float Ly = Canvas->ClipY * 0.5f + 80.f;
+	for (const FString& L : Lines)
+	{
+		float W = 0, H = 0;
+		Canvas->StrLen(Font, L, W, H);
+		Shadowed(Canvas, Font, L, (Canvas->ClipX - W) * 0.5f, Ly, FColor::White);
+		Ly += H + 4.f;
+	}
+	if (bPanel) DrawPanel(Canvas);
+}
+
+void UDIKitComponent::DrawPanel(UCanvas* Canvas)
+{
+	UFont* Font = GEngine->GetMediumFont();
+	UFont* Small = GEngine->GetSmallFont();
+	Tiles.Reset();
+	const float W = FMath::Min(900.f, Canvas->ClipX - 40.f), H = FMath::Min(520.f, Canvas->ClipY - 140.f);
+	const float X0 = (Canvas->ClipX - W) * 0.5f, Y0 = (Canvas->ClipY - H) * 0.5f - 30.f;
+	FCanvasTileItem Back(FVector2D(X0, Y0), FVector2D(W, H), FLinearColor(0.02f, 0.02f, 0.02f, 0.82f));
+	Back.BlendMode = SE_BLEND_Translucent;
+	Canvas->DrawItem(Back);
+	Shadowed(Canvas, Font, TEXT("Backpack"), X0 + 16.f, Y0 + 10.f, FColor(255, 230, 160));
+	Shadowed(Canvas, Small, TEXT("Click to take in hand.  Point and press 2-9 or 0 to put it on that key.  Tab: shut"), X0 + 140.f, Y0 + 16.f, FColor(200, 200, 200));
+	const float Cell = 130.f, CellH = 56.f, Gap = 8.f;
+	const int32 Per = FMath::Max(1, int32((W - 32.f + Gap) / (Cell + Gap)));
+	auto Row = [&](const FString& Head, float& Y, const TArray<FTile>& Add) {
+		Shadowed(Canvas, Small, Head, X0 + 16.f, Y, FColor(170, 200, 140));
+		Y += 20.f;
+		for (int32 i = 0; i < Add.Num(); i++)
+		{
+			FTile T = Add[i];
+			const float X = X0 + 16.f + (i % Per) * (Cell + Gap), Ty = Y + (i / Per) * (CellH + Gap);
+			T.Box = FBox2D(FVector2D(X, Ty), FVector2D(X + Cell, Ty + CellH));
+			const int32 Me = Tiles.Add(T);
+			const bool bHover = Me == HoverTile;
+			FCanvasTileItem Tile(FVector2D(X, Ty), FVector2D(Cell, CellH), bHover ? FLinearColor(0.9f, 0.7f, 0.3f, 0.6f) : FLinearColor(0.2f, 0.2f, 0.2f, 0.7f));
+			Tile.BlendMode = SE_BLEND_Translucent;
+			Canvas->DrawItem(Tile);
+			Shadowed(Canvas, Small, DIKit::Name(T.Kind), X + 6.f, Ty + 6.f, FColor::White);
+			FString Sub;
+			const int32 Key = HotBar.IndexOfByKey(T.Kind);
+			if (Key > 0) Sub = FString::Printf(TEXT("key %s"), *KeyLabel(Key));
+			if (T.Pack >= 0)
+			{
+				const FDIPacked& Pk = Packed[T.Pack];
+				const DeadIronKit::ItemKind* K = DIKit::Kind(Pk.Kind);
+				if (K && K->Capacity > 0) Sub += FString::Printf(TEXT("  %.0f l"), Pk.Amount);
+			}
+			if (T.Kind == Tool) Sub += TEXT("  in hand");
+			Shadowed(Canvas, Small, Sub, X + 6.f, Ty + 30.f, FColor(190, 190, 190));
+		}
+		Y += FMath::DivideAndRoundUp(Add.Num(), Per) * (CellH + Gap) + 10.f;
+	};
+	float Y = Y0 + 46.f;
+	TArray<FTile> ToolTiles, PackTiles;
+	for (const DeadIronKit::ItemKind& K : DIKit::Table().All())
+		if (K.bBackpack) ToolTiles.Add({DIKit::ToName(K.Id), -1, FBox2D()});
+	for (int32 i = 0; i < Packed.Num(); i++) PackTiles.Add({Packed[i].Kind, i, FBox2D()});
+	Row(TEXT("Tools"), Y, ToolTiles);
+	Row(FString::Printf(TEXT("Pack  %.1f / %.0f kg"), PackKg(), DIKit::Table().PackKg()), Y, PackTiles);
+	if (Carried) Shadowed(Canvas, Small, FString::Printf(TEXT("In your hands: %s   (G puts it down, Q packs it)"), *Carried->Label()), X0 + 16.f, Y, FColor(220, 220, 220));
+}
+
+// ---- host ----
+
+bool UDIKitComponent::HostNearTo(const FVector& At) const
+{
+	const AActor* O = GetOwner();
+	return O && FVector::DistSquared(O->GetActorLocation(), At) <= FMath::Square(HostNear);
+}
+
+void UDIKitComponent::SetHandsBusy(FName By)
+{
+	if (GetOwnerRole() != ROLE_Authority || By.IsNone()) return;
+	if (Carried) HostDropCarried();
+	Tool = NAME_None;
+	BusyBy = By;
+	OnRep_Hands();
+}
+
+void UDIKitComponent::ClearHandsBusy(FName By)
+{
+	if (GetOwnerRole() != ROLE_Authority || BusyBy != By) return;
+	BusyBy = NAME_None;
+}
+
+void UDIKitComponent::HostSetTool(FName Kind)
+{
+	if (GetOwnerRole() != ROLE_Authority || !BusyBy.IsNone()) return;
+	if (!Kind.IsNone() && !DIKit::IsTool(Kind)) return;
+	if (!Kind.IsNone() && Carried && !HostPackCarried())
+	{
+		// (Too big for the pack: it is put down at your feet.)
+		HostDropCarried();
+	}
+	Tool = Kind;
+	OnRep_Hands();
+}
+
+bool UDIKitComponent::HostTake(ADIKitItem* Item)
+{
+	if (GetOwnerRole() != ROLE_Authority || !Item || !BusyBy.IsNone()) return false;
+	if (Item->Holder() && Item->Holder() != Pawn()) return false;
+	if (Carried == Item) return true;
+	if (Carried && !HostPackCarried()) HostDropCarried();
+	Tool = NAME_None;
+	Item->HostHold(Pawn());
+	Carried = Item;
+	OnRep_Hands();
+	return true;
+}
+
+ADIKitItem* UDIKitComponent::HostDropCarried()
+{
+	if (GetOwnerRole() != ROLE_Authority || !Carried) return nullptr;
+	ADIKitItem* I = Carried;
+	Carried = nullptr;
+	// Put down at your feet, in front of you.
+	const AActor* O = GetOwner();
+	const FRotator Yaw(0.f, O->GetActorRotation().Yaw, 0.f);
+	FVector At = O->GetActorLocation() + Yaw.Vector() * 60.f;
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIKitDrop), false);
+	Q.AddIgnoredActor(O);
+	Q.AddIgnoredActor(I);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 50), At - FVector(0, 0, 300), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 25);
+	I->HostLay(FTransform(Yaw, At));
+	OnRep_Hands();
+	return I;
+}
+
+void UDIKitComponent::HostReleaseCarried()
+{
+	if (GetOwnerRole() != ROLE_Authority) return;
+	Carried = nullptr;
+	OnRep_Hands();
+}
+
+bool UDIKitComponent::HostPackCarried(FString* Why)
+{
+	if (GetOwnerRole() != ROLE_Authority || !Carried) return false;
+	const DeadIronKit::ItemKind* K = Carried->Info();
+	if (!K) return false;
+	const DeadIronKit::ERefusal R = DIKit::Table().PackRefusal(*K, Carried->Amount(), PackKg());
+	if (R != DeadIronKit::ERefusal::None)
+	{
+		if (Why) *Why = UTF8_TO_TCHAR(DeadIronKit::RefusalWords(R));
+		return false;
+	}
+	Packed.Add({Carried->Kind(), Carried->Amount()});
+	ADIKitItem* I = Carried;
+	Carried = nullptr;
+	I->Destroy();
+	OnRep_Hands();
+	return true;
+}
+
+bool UDIKitComponent::HostUnpack(int32 Index)
+{
+	if (GetOwnerRole() != ROLE_Authority || !Packed.IsValidIndex(Index) || !BusyBy.IsNone()) return false;
+	const FDIPacked P = Packed[Index];
+	Packed.RemoveAt(Index);
+	if (Carried && !HostPackCarried()) HostDropCarried();
+	Tool = NAME_None;
+	ADIKitItem* I = ADIKitItem::SpawnKind(GetWorld(), P.Kind, GetOwner()->GetActorTransform(), P.Amount);
+	if (!I) return false;
+	I->HostHold(Pawn());
+	Carried = I;
+	OnRep_Hands();
+	return true;
+}
+
+void UDIKitComponent::ServerSetTool_Implementation(FName Kind) { HostSetTool(Kind); }
+
+void UDIKitComponent::ServerTake_Implementation(ADIKitItem* Item)
+{
+	if (!Item || !HostNearTo(Item->GetActorLocation())) return;
+	if (!HostTake(Item)) ClientSay(TEXT("Your hands are full"));
+}
+
+void UDIKitComponent::ServerDrop_Implementation() { HostDropCarried(); }
+
+void UDIKitComponent::ServerUnpack_Implementation(int32 Index) { HostUnpack(Index); }
+
+void UDIKitComponent::ServerPackCarried_Implementation()
+{
+	FString Why;
+	if (!HostPackCarried(&Why) && !Why.IsEmpty()) ClientSay(Why);
+}
+
+void UDIKitComponent::ServerEmptyHands_Implementation()
+{
+	if (!BusyBy.IsNone())
+	{
+		BusyLetGo.Broadcast(BusyBy);
+		return;
+	}
+	if (Carried) HostDropCarried();
+	Tool = NAME_None;
+	OnRep_Hands();
+}
