@@ -1,0 +1,66 @@
+// A player's hands on the overhead hoist's remote (Docs/Hoist.md), on their character, added by the
+// host's UDIHoistSubsystem. Keys from Settings > Controller > Key bindings (Game/DIKeys), either slot or
+// the pad's button:
+//   Up / Down arrows (RT / LT)          held: the hook up / down
+//   Left / Right arrows (LB + LT / RT)   held: the trolley along the beam, to your left / right as you
+//                                        look (it runs the way along the beam nearest that)
+//   Left mouse (A)                       what the hook can do where it is: hook an engine's lifting eye
+//                                        (in a truck it lifts out once unbolted), a bumper, or sling a truck
+//                                        whole from over her middle; let it down, lower a part into her,
+//                                        unhook her (once she's let down)
+//   E (A), looking at the cradle         hang the remote back in its cradle
+// Taking it from the cradle and putting it down are the kit's (Left mouse with empty hands, G).
+// The prompt goes in the band above the hot bar, with what the hook carries against its 10 t.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DIHoistHands.generated.h"
+
+class ADIHoistRemote;
+class ADIOverheadHoist;
+class APlayerController;
+class APawn;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDIHoistHands : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDIHoistHands();
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	// The remote's buttons, held (-1, 0, +1): resent while held, so a dropped remote stops the hoist.
+	UFUNCTION(Server, Unreliable)
+	void ServerControl(ADIOverheadHoist* Hoist, int8 Travel, int8 Lift);
+	// Its Use button: what the hoist offers now.
+	UFUNCTION(Server, Reliable)
+	void ServerUse(ADIOverheadHoist* Hoist);
+	// Hang the remote you hold back in its cradle.
+	UFUNCTION(Server, Reliable)
+	void ServerStow(ADIHoistRemote* Remote);
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
+
+	// The owner's machine: the remote in hand (or null), the prompt it shows (the in-game test reads them).
+	ADIHoistRemote* RemoteInHand() const;
+	FString PromptNow() const { return Prompt; }
+	FString LastSaid() const { return Said; }
+
+	// How near the hook a player must be to use it (cm): you can see what you're hooking.
+	static constexpr float UseReach = 900.f;
+	static constexpr float CradleReach = 220.f;
+
+private:
+	APawn* Pawn() const;
+	APlayerController* LocalPC() const;
+	bool Pressed(const FKey& K) const;
+	bool Down(const FKey& K) const;
+	void Local(float Dt);
+
+	FString Prompt, Said;
+	double SaidAge = 0.0, SendAge = 0.0;
+	int8 SentTravel = 0, SentLift = 0;
+};

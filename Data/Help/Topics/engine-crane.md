@@ -15,3 +15,5 @@ The hand crane on castors lifts what is too heavy to carry (over 150 kg: the eng
 - **Mouse wheel** runs the chain up and down while you push it.
 - Bring the hook to a part's lifting eye to hook it. Undo the part's bolts ([[teardown]]) and lift it clear.
 - **E** again (or **1**) lets go of the crane.
+
+The overhead hoist over the truck bay lifts engines too, and whole trucks ([[overhead-hoist]]).

@@ -202,6 +202,15 @@ def yard(S, feats, est):
             px, pz = local(ax + (bx - ax) * t, ay + (by - ay) * t)
             S.obst.append([round(px, 2), round(pz, 2), 0.7])
     S.boxes.append([local(-1240, 650), local(1240, 650), local(-1240, 1940), local(1240, 1940)])
+    # The blast and paint rooms behind the back wall (Tools/rooms/make_rooms.py ROOMS, Docs/Rooms.md):
+    # their side and back walls are walls to a truck, and nothing grows on their floors.
+    for x0, x1 in ((-1190, -690), (-450, 50)):
+        for (ax, ay), (bx, by) in (((x0, 1900), (x0, 2400)), ((x1, 1900), (x1, 2400)), ((x0, 2400), (x1, 2400))):
+            L = math.hypot(bx - ax, by - ay) / 100.0
+            for t in np.linspace(0, 1, max(2, int(L / 1.2) + 1)):
+                px, pz = local(ax + (bx - ax) * t, ay + (by - ay) * t)
+                S.obst.append([round(px, 2), round(pz, 2), 0.7])
+        S.boxes.append([local(x0 - 40, 1900), local(x1 + 40, 1900), local(x0 - 40, 2440), local(x1 + 40, 2440)])
     S.boxes.remove(clear)
 
 

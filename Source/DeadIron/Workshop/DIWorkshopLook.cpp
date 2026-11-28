@@ -1,6 +1,7 @@
 #include "Workshop/DIWorkshopLook.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Condition/DIConditionLook.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Workshop/DIPartShapes.h"
@@ -92,5 +93,7 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 			M->SetVectorParameterValue(TEXT("PrimerColor"), FLinearColor(float(Pr.R), float(Pr.G), float(Pr.B)));
 		}
 	}
+	// Its rust field, rust-through, chips and dents (Docs/Condition.md).
+	DIConditionLook::Apply(C, Kind, Part, F);
 }
 }

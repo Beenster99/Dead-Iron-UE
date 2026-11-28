@@ -14,7 +14,7 @@ still a placeholder.
 |---|---|---|
 | torque-shed-ue's props | The workbench and its pegboard of hand tools, engine stand, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
 | Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
-| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the noticeboard; the light switch | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| Ours | The barn's steel portal frame, purlins and the hoist's runway beam with its end stops; the overhead hoist's trolley, hook, chain links, remote and wall cradle (Docs/Hoist.md); axle stands; the noticeboard; the light switch | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,

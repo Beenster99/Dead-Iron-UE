@@ -1,0 +1,18 @@
+name: Lights
+# The portable work lights (Docs/Lights.md): their models carry their baked maps and stand on the floor,
+# their start spots stay clear of the shed's props and clear boxes (the shed's layout is checked too, so a
+# shed change that crowds them shows here), and placed.json is up to date.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  lights:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow numpy
+      - name: The models
+        run: python3 Tools/lights/check_lights.py
+      - name: Where they start
+        run: python3 Tools/lights/make_spots.py --check

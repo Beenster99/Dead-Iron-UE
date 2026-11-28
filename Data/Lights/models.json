@@ -1,0 +1,296 @@
+{
+ "lights": {
+  "tripod": {
+   "id": "tripod",
+   "name": "Tripod work light",
+   "about": "twin 30 W LED floods on a telescopic tripod",
+   "kg": 7.5,
+   "pivot_m": [
+    0.0,
+    0.0,
+    1.92
+   ],
+   "beam_m": [
+    0.06,
+    0.0,
+    0.2
+   ],
+   "pieces": {
+    "body": {
+     "lod0": "tripod/tripod_body_LOD0.glb",
+     "lod1": "tripod/tripod_body_LOD1.glb",
+     "lod2": "tripod/tripod_body_LOD2.glb",
+     "material": "MI_lightTripodBody",
+     "texture": 2048,
+     "images": "lightTripodBody",
+     "triangles": [
+      6032,
+      3016,
+      1206
+     ],
+     "bounds_m": {
+      "min": [
+       -0.8847,
+       -0.513,
+       0.0
+      ],
+      "max": [
+       0.308,
+       0.513,
+       1.935
+      ]
+     }
+    },
+    "head": {
+     "lod0": "tripod/tripod_head_LOD0.glb",
+     "lod1": "tripod/tripod_head_LOD1.glb",
+     "lod2": "tripod/tripod_head_LOD2.glb",
+     "material": "MI_lightTripodHead",
+     "texture": 1024,
+     "images": "lightTripodHead",
+     "triangles": [
+      6304,
+      3152,
+      1260
+     ],
+     "bounds_m": {
+      "min": [
+       -0.017,
+       -0.36,
+       -0.017
+      ],
+      "max": [
+       0.053,
+       0.36,
+       0.3011
+      ]
+     }
+    },
+    "lens": {
+     "lod0": "tripod/tripod_lens.glb",
+     "triangles": [
+      24
+     ],
+     "bounds_m": {
+      "min": [
+       0.044,
+       -0.3155,
+       0.1145
+      ],
+      "max": [
+       0.047,
+       0.3155,
+       0.2855
+      ]
+     }
+    }
+   },
+   "footprint_m": {
+    "min": [
+     -0.885,
+     -0.513
+    ],
+    "max": [
+     0.308,
+     0.513
+    ]
+   },
+   "zFighting": 0
+  },
+  "trolley": {
+   "id": "trolley",
+   "name": "Wheeled flood light",
+   "about": "a 100 W LED flood on a two-wheeled stand with a cable reel",
+   "kg": 16.0,
+   "pivot_m": [
+    0.0,
+    0.0,
+    1.66
+   ],
+   "beam_m": [
+    0.05,
+    0.0,
+    0.0
+   ],
+   "pieces": {
+    "body": {
+     "lod0": "trolley/trolley_body_LOD0.glb",
+     "lod1": "trolley/trolley_body_LOD1.glb",
+     "lod2": "trolley/trolley_body_LOD2.glb",
+     "material": "MI_lightTrolleyBody",
+     "texture": 2048,
+     "images": "lightTrolleyBody",
+     "triangles": [
+      30828,
+      15414,
+      6164
+     ],
+     "bounds_m": {
+      "min": [
+       -0.3185,
+       -0.31,
+       0.0
+      ],
+      "max": [
+       0.216,
+       0.31,
+       1.682
+      ]
+     }
+    },
+    "head": {
+     "lod0": "trolley/trolley_head_LOD0.glb",
+     "lod1": "trolley/trolley_head_LOD1.glb",
+     "lod2": "trolley/trolley_head_LOD2.glb",
+     "material": "MI_lightTrolleyHead",
+     "texture": 1024,
+     "images": "lightTrolleyHead",
+     "triangles": [
+      2640,
+      1320,
+      528
+     ],
+     "bounds_m": {
+      "min": [
+       -0.0355,
+       -0.221,
+       -0.167
+      ],
+      "max": [
+       0.048,
+       0.221,
+       0.1511
+      ]
+     }
+    },
+    "lens": {
+     "lod0": "trolley/trolley_lens.glb",
+     "triangles": [
+      12
+     ],
+     "bounds_m": {
+      "min": [
+       0.039,
+       -0.1855,
+       -0.1355
+      ],
+      "max": [
+       0.042,
+       0.1855,
+       0.1355
+      ]
+     }
+    }
+   },
+   "footprint_m": {
+    "min": [
+     -0.319,
+     -0.31
+    ],
+    "max": [
+     0.216,
+     0.31
+    ]
+   },
+   "zFighting": 0
+  },
+  "under": {
+   "id": "under",
+   "name": "Under-vehicle light",
+   "about": "a 1 m LED bar on a low wheeled tray, for under a truck",
+   "kg": 4.0,
+   "pivot_m": [
+    0.0,
+    0.0,
+    0.088
+   ],
+   "beam_m": [
+    0.02,
+    0.0,
+    0.0
+   ],
+   "pieces": {
+    "body": {
+     "lod0": "under/under_body_LOD0.glb",
+     "lod1": "under/under_body_LOD1.glb",
+     "lod2": "under/under_body_LOD2.glb",
+     "material": "MI_lightUnderBody",
+     "texture": 1024,
+     "images": "lightUnderBody",
+     "triangles": [
+      6916,
+      3458,
+      1382
+     ],
+     "bounds_m": {
+      "min": [
+       -0.1932,
+       -0.9869,
+       0.0
+      ],
+      "max": [
+       0.11,
+       0.49,
+       0.1266
+      ]
+     }
+    },
+    "head": {
+     "lod0": "under/under_head_LOD0.glb",
+     "lod1": "under/under_head_LOD1.glb",
+     "lod2": "under/under_head_LOD2.glb",
+     "material": "MI_lightUnderHead",
+     "texture": 1024,
+     "images": "lightUnderHead",
+     "triangles": [
+      656,
+      328,
+      130
+     ],
+     "bounds_m": {
+      "min": [
+       -0.023,
+       -0.469,
+       -0.0238
+      ],
+      "max": [
+       0.0194,
+       0.469,
+       0.0238
+      ]
+     }
+    },
+    "lens": {
+     "lod0": "under/under_lens.glb",
+     "triangles": [
+      12
+     ],
+     "bounds_m": {
+      "min": [
+       0.017,
+       -0.448,
+       -0.015
+      ],
+      "max": [
+       0.02,
+       0.448,
+       0.015
+      ]
+     }
+    }
+   },
+   "footprint_m": {
+    "min": [
+     -0.193,
+     -0.987
+    ],
+    "max": [
+     0.11,
+     0.49
+    ]
+   },
+   "zFighting": 0
+  }
+ },
+ "about": "Work lights made by Tools/lights/blender_work_lights.py. Blender frame (m): z up, the floor at 0, the beam along +x at tilt 0. The head and lens meshes have their origin on the tilt pivot (pivot_m in the body's frame); the light shines from beam_m (forward, across, up from the pivot, turned with the head). glTF files are y up. Tools/lights/ue_import_lights.py imports them to /Game/Lights."
+}
