@@ -321,6 +321,32 @@ int main(int argc, char** argv)
 		// A 60 fps frame has 16.7 ms; the trucks' sim should take a small corner of it on the host.
 		SIMTEST_CHECK(Us < 60, "a small step costs under 60 us");
 
+		SIMTEST_SECTION("A jack lifts a corner clear (Dead Iron wheelFree)");
+		{
+			TruckState J = Sim.NewTruck("j", 20, 60, 0, Ground);
+			for (int Tick = 0; Tick < 120; Tick++)
+				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+			const double Before = J.Wheels[0].Load;
+			// Under her front left, pumped up as a player would: a stroke's worth at a time to the top.
+			J.Wheels[0].Jack = 0;
+			for (int Tick = 0; Tick < 600; Tick++)
+			{
+				J.Wheels[0].Jack = std::min(Spec.Running.Jack.Most, J.Wheels[0].Jack + Spec.Running.Jack.Lift / 60.0);
+				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+			}
+			if (Verbose) std::printf("  front left load %.0f N standing; jacked %.0f %.0f %.0f %.0f N\n", Before, J.Wheels[0].Load, J.Wheels[1].Load, J.Wheels[2].Load, J.Wheels[3].Load);
+			SIMTEST_CHECK(Before > 3000 && J.Wheels[0].Load < 200, "jacked, her front left wheel carries next to nothing");
+			// (Dead Iron's own model, driven the same way at 64766a9: loads 0, 10469.836, 0, 28908.970 N, centre of
+			// mass at 20.179494416, 1.247031905, 60.053426627. Lifted that high she tips onto her front right and
+			// back right wheels, her back left hanging: a stiff frame on a corner jack.)
+			SIMTEST_CHECK(std::fabs(J.Wheels[1].Load - 10469.836) < 0.01 && J.Wheels[2].Load < 0.01 && std::fabs(J.Wheels[3].Load - 28908.970) < 0.01, "the other wheels carry what Dead Iron's do");
+			SIMTEST_CHECK((J.Pos - V3(20.179494416, 1.247031905, 60.053426627)).Length() < 1e-8, "and she stands where Dead Iron's does");
+			const V3 At = J.Pos;
+			for (int Tick = 0; Tick < 300; Tick++)
+				for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+			SIMTEST_CHECK((J.Pos - At).Length() < 0.005, "and stays still on it");
+		}
+
 		SIMTEST_SECTION("Two trucks meet as Dead Iron's do (her posts)");
 		{
 			// Standing, her posts are down her middle at the design z, 1 m up, about her centre of mass.

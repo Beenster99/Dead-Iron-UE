@@ -198,7 +198,11 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 			Ty.Num("flatDrop"), Ty.Num("flatGripLoss"), Ty.Num("flatDrag"), Ty.Num("footprint"), Ty.Num("rim")};
 
 	const Json& Ru = Obj(J, "running");
-	Running = {Ru.Num("perishedLeak"), Ru.Num("drum", 1), Ru.Num("drumGrip")};
+	Running.PerishedLeak = Ru.Num("perishedLeak");
+	Running.Drum = Ru.Num("drum", 1);
+	Running.DrumGrip = Ru.Num("drumGrip");
+	const Json& Jk = Obj(Ru, "jack");
+	Running.Jack = {Jk.Num("lift"), Jk.Num("lower"), Jk.Num("most"), Jk.Num("under"), Jk.Num("stiffness"), Jk.Num("damping"), Jk.Num("foot")};
 
 	const Json& Bo = Obj(J, "body");
 	Body.Points.clear();

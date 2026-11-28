@@ -403,7 +403,31 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// The ground holds the wheel up.
 		B.Push(c.N * Load, c.Point);
 	}
-	// (Not ported: jacks under her axle ends.)
+	// JACKS under her axle ends (Dead Iron run 2, P5; WheelState::Jack, truck.running.jack): each a
+	// stiff prop from the ground to the axle's underside, which sits at its spring's full droop
+	// below her (a wheel jacked clear hangs there). Pumped up, it lifts her corner until the wheel
+	// carries nothing and can come off; its foot holds her from sliding off it.
+	for (int i = 0; i < N; i++)
+	{
+		const double Lift = t.Wheels[size_t(i)].Jack;
+		if (Lift < 0) continue;
+		const auto& J = RG.Jack;
+		const TruckKit::Mount& m = K.Mounts[size_t(i)];
+		// (The axle's underside at full droop, her design frame relative to her centre of mass.)
+		const V3 Hp = V3(m.P.x, m.P.y - Su.MaxLength - J.Foot, m.P.z).Rotated(B.Rot) + B.Pos;
+		// Its head stands where that point is when she rests on her wheels, and `Lift` higher.
+		const double Head = Ground.Height(Hp.x, Hp.z) + (m.P.y + COM.y - Su.MaxLength - J.Foot) + Lift;
+		const double d = Head - Hp.y;
+		if (d <= 0) continue;
+		const V3 VPoint = B.PointVelocity(Hp);
+		const double Up0 = std::fmax(0.0, J.Stiffness * Own * G * d - J.Damping * Own * VPoint.y);
+		B.Push(V3(0, Up0, 0), Hp);
+		// Its foot's grip: no sliding off it sideways or along.
+		V3 Grip = V3(-VPoint.x, 0, -VPoint.z) * (J.Damping * Own);
+		const double Most = 0.8 * Up0;
+		if (Grip.Length() > Most) Grip = Grip.Normalized() * Most;
+		B.Push(Grip, Hp);
+	}
 
 	// ---- 2. the driveline: engine, clutch, gears, differentials, brakes and the tyres' drive ----
 	EngineState& e = t.Engine;
