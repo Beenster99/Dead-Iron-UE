@@ -29,6 +29,7 @@
 class ADIWeather;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UMaterialParameterCollection;
 class UPointLightComponent;
 class USoundWaveProcedural;
@@ -94,6 +95,10 @@ private:
 	FString CloudsWhyLogged;
 	double CloudsCheckedAt = -100.0;
 	void TickCloudsCheck();
+	bool KeepCloudMaterial();
+	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> OurCloudMat = nullptr;
+	int32 CloudLostCount = 0;
+	bool bEngineCloud = false;
 	bool CloudsDrawn() const;
 	FString CloudsWhyNot() const;
 	double PlanetAsl() const;
