@@ -28,3 +28,8 @@ What you pick stands out in the yard by the truck bay, in the state the Gameplay
 | **The engine crane** | The crane for lifting an engine out, by the bay ([[engine-crane]]) |
 
 In co-op anyone can use the board. The bench's things (booster, batteries, cans) are in the shed, laid on the floor by the workshop ([[bench]]).
+
+## The Upgrades page
+
+The board's **Upgrades** page is where the team's money goes: lamps, a stove, a workbench, shelves, a fuel
+tank and more for the shed. Pick one and press **Buy**; it appears in the shed for everyone ([[upgrades]]).

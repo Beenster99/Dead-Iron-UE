@@ -1,0 +1,129 @@
+#include "Upgrades/DIUpgradeHands.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "Game/DIKeys.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Kit/DIKitComponent.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
+#include "Weather/DIWeather.h"
+
+namespace
+{
+const FName UseClaim(TEXT("upgrade"));
+}
+
+UDIUpgradeHands::UDIUpgradeHands()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;   // (after the kit clears its prompt)
+	SetIsReplicatedByDefault(true);
+}
+
+UDIUpgradeHands* UDIUpgradeHands::Of(const AActor* Owner) { return Owner ? Owner->FindComponentByClass<UDIUpgradeHands>() : nullptr; }
+
+APlayerController* UDIUpgradeHands::LocalPC() const
+{
+	const APawn* P = Cast<APawn>(GetOwner());
+	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+	return PC && PC->IsLocalController() ? PC : nullptr;
+}
+
+void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	Looking.Reset();
+	APlayerController* PC = LocalPC();
+	UDIUpgradeSubsystem* Sub = UDIUpgradeSubsystem::Get(this);
+	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	if (!PC || !Sub || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
+	if (K && (!K->HandsBusyWith().IsNone() || K->Carrying())) return;
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const FVector Dir = Look.Vector();
+	float Best = Reach;
+	FString BestId, BestUse;
+	for (const DeadIronUpgrades::FUpgrade& U : UDIUpgradeSubsystem::Catalogue().All())
+	{
+		const FString Id = UTF8_TO_TCHAR(U.Id.c_str());
+		if (U.Use.empty() || !Sub->Owns(Id)) continue;
+		for (AActor* A : Sub->PropsOf(Id))
+		{
+			FVector Mid, Half;
+			A->GetActorBounds(true, Mid, Half);
+			const FVector To = Mid - Eye;
+			const float D = float(To.Size());
+			if (D >= Best || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.8f) continue;
+			Best = D;
+			BestId = Id;
+			BestUse = UTF8_TO_TCHAR(U.Use.c_str());
+		}
+	}
+	if (BestId.IsEmpty()) return;
+	if (K)
+	{
+		K->ClaimAim(Best, UseClaim);
+		if (K->ClaimedBy() != UseClaim) return;
+		FString Keys = FDIKeys::Text(EDIKey::Interact);
+		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
+		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
+		else
+		{
+			const ADIWeather* Wx = ADIWeather::Get(this);
+			const double H = Wx ? Wx->ClockHour() : 12.0;
+			K->SetPrompt(H >= 6.0 && H < 17.0 ? FString(TEXT("The stove: warm"))
+			                                   : FString::Printf(TEXT("%s: the stove: wait here for morning (everyone at the stove)"), *Keys));
+		}
+	}
+	Looking = BestId;
+	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) Use(BestId);
+}
+
+void UDIUpgradeHands::Buy(const FString& Id) { ServerBuy(Id); }
+void UDIUpgradeHands::Use(const FString& Id) { ServerUse(Id); }
+
+bool UDIUpgradeHands::NearBoard() const
+{
+	const APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!Who || !Shed) return false;
+	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
+		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
+	return false;
+}
+
+void UDIUpgradeHands::ServerBuy_Implementation(const FString& Id)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIUpgradeSubsystem* Sub = UDIUpgradeSubsystem::Get(this);
+	if (!Who || !Sub) return;
+	if (!NearBoard())
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] upgrades: %s asked to buy %s from away from the board"), *Who->GetName(), *Id);
+		return;
+	}
+	FString Say;
+	Sub->HostBuy(Id, Who, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIUpgradeHands::ServerUse_Implementation(const FString& Id)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIUpgradeSubsystem* Sub = UDIUpgradeSubsystem::Get(this);
+	if (!Who || !Sub) return;
+	FString Say;
+	Sub->HostUse(Id, Who, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIUpgradeHands::ClientSay_Implementation(const FString& S)
+{
+	LastSaid = S;
+	if (const UWorld* W = GetWorld()) LastSaidAt = W->GetTimeSeconds();
+	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, 6.f);
+}

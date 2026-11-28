@@ -6,6 +6,7 @@
 #define DI_DOWN(A) (FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); }) || FDIKeys::PadDown(LocalPC(), EDIKey::A))
 
 
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "DeadIron.h"
 
 #include "CanvasItem.h"
@@ -746,7 +747,8 @@ void UDIFixHands::ServerInflate_Implementation(UDIFixComponent* F, int32 Wheel, 
 	const UDIKitComponent* K = Kit();
 	const EDIServicePoint P = EDIServicePoint(int32(EDIServicePoint::Tyre0) + FMath::Clamp(Wheel, 0, 5));
 	if (!K || K->InHand() != TEXT("pump") || !HostNearTo(F, P)) return;
-	F->HostInflate(Wheel, FMath::Clamp(Seconds, 0.f, 0.4f));
+	// (The compressor's air line: four times as fast near it. Upgrades/, Docs/Upgrades.md.)
+	F->HostInflate(Wheel, FMath::Clamp(Seconds, 0.f, 0.4f) * UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), F->GetOwner()->GetActorLocation()));
 }
 
 void UDIFixHands::ServerTestReport_Implementation(int32 Round, const FString& Found)

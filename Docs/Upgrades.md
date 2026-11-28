@@ -68,9 +68,43 @@ no two faces z-fight, and CI checks the committed models are what it makes.
 | Code | What |
 |---|---|
 | `Sim/Upgrades/Upgrades` (plain C++, `SimTest/Upgrades`) | The catalogue (reads and checks `upgrades.json`: ids, prices, needs, stages, no circles), the team's owned set, `CanBuy` with the reason in words, boosts, taps, the save's bytes |
+| `Upgrades/UDIUpgradeSubsystem` | Every machine: the catalogue, the props by upgrade (actors tagged `DIUpgrade_<id>`), shows the owned ones' props and hides the rest (no collision), lights them (`light`: fluorescents and floodlights on the shed's switch, the stove's flickering glow), `Boost(World, What, At)`. Host: `HostBuy` (the rules, then the contract core's `HostCharge`, label "Shed: <name>"), `HostGrant` (the shop's later Shed aisle, or a test), `HostUse` (the stove, the wireless), keeps the kit to hand, gives every character its `UDIUpgradeHands`; registers the board's page and the save's `upgrades` section |
+| `Upgrades/ADIUpgradeState` | One per level, spawned by the host: replicates the owned ids; every machine's subsystem applies them |
+| `Upgrades/UDIUpgradeHands` | A player's hands: the page's Buy goes to the host (`ServerBuy`, checked within 6 m of a board) and the host's answer comes back on the prompt line and the page; looking at the stove or the wireless, the prompt says what **E** / **A** does there (`ServerUse`) |
+| `Upgrades/SDIUpgradesPage` | The noticeboard's **Upgrades** page (`Shed/DIBoardPages`, order 30): on sale first by group, each with what it gives and **Buy £n** (greyed with the reason when the team can't afford it), "In the shed" when owned, "needs the X first", then what's coming later and when. Built again when the owned list or the purse changes |
+| `Upgrades/ADIUpgradeTest` | The hands-off check (below) |
+
+Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands` multiplies the jack's
+pumping by `Boost("jack", where the player stands)`, `Fix/DIFixHands` the tyre pump's by
+`Boost("tyrePump", where the truck is)`.
+
+## Co-op
+
+The host owns the list. A guest's Buy is a server call that the host checks (near a board, the rules,
+the purse) and charges; everyone's shed changes together through `ADIUpgradeState`. Interact at the stove
+and the wireless is asked of the host too. The stove's wait for morning moves the one clock everyone
+shares, so it needs every player at the stove.
+
+## Save
+
+The save's `upgrades` section: the owned ids, one a line. An id a later build no longer has is dropped.
 
 ## Checks
 
 - `SimTest/Upgrades`: the real catalogue holds together, every upgrade on sale stands in the shed, the
   kit it keeps to hand is real kit, buying follows the rules, the save round-trips.
 - The **Shed** workflow: `make_upgrade_models.py --check` and the merged layout's check.
+- `-DIUpgradeTest[=host|guest]`, `Tools/upgrades_test.ps1` (two copies on one PC, about 3 minutes): the
+  props are there and hidden; the page lists all 40 with a Buy for each one on sale that needs nothing;
+  the host is paid and buys every upgrade on sale, the purse going down by their prices, a second buy
+  and a later stage's refused; their props show with collision; the lamps, floodlights and stove light
+  and the switch puts the lamps out; the jack is twice and the pump four times as fast by their props
+  and not 100 m off; every kit kept to hand is laid, and laid again 5 s after it's taken; the wireless
+  gives the forecast; at 22:00 the stove refuses with the guest away and waits to 7:00 with everyone
+  there; the save's text loads back the same; the guest sees every one in its own shed. Lines
+  `DI TEST PASS upgrades:<step>`; ends `UPGRADES TEST: PASS`.
+
+## On the PC
+
+After `Tools/shed/ue_shed.py` (which places the upgrades' props with the shed's, tagged), nothing more:
+the game hides and shows them. `Tools/upgrades_test.ps1 -Editor ...` or `-Game <exe>`.
