@@ -21,5 +21,11 @@ arriving early.
   and three recovery jobs.
 - In-game help on F1.
 
-Known broken or missing: listed with the release in the project once the first package has been
-played (see the GitHub release for this tag).
+Build 1: commit 094afe6 plus the PC's local compile and cook fixes (landing in the repo), packaged
+on Si-Beast 28 November 2026 to `G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.1.0\Windows\DeadIronUE-0.1.0.exe`
+(3.74 GB, 3,888 packages cooked, 0 errors; 186 fps average in the yard at 1080p).
+
+Known issues:
+- The engine's running sound (`/Game/Fix/Sounds/MS_Engine`) was never built, so she may run quietly.
+- The F1 help's pictures haven't been taken yet ("picture to come").
+- The title says "Build 1": "Version 0.1.0 (build 1)" arrives with the next build (PR #43 landed after it was compiled).
