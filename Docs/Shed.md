@@ -3,7 +3,7 @@
 Owner: the shed thread ("Fit out the shed interior"). Folders: `Tools/shed/`, `Data/Shed/`,
 `Source/DeadIron/Props/`, `.github/workflows/shed.yml`. Player side: help topic `shed`.
 
-The players start in a shed (the Yard map's barn; on the estate, the yard's Dutch barn). Stage 0 built
+The players start in a shed (the Yard map's barn; on the estate, the yard's open Dutch barn). Stage 0 built
 it as grey boxes and build 0.1.0 shipped it bare. This area fills it with real, detailed models and
 gives its walls, roof, floor and the yard real surfaces, and checks the packaged game for anything
 still a placeholder.
@@ -42,6 +42,16 @@ shares the floor's plane. Each prop's bounds and flat tops are measured once int
 The Yard barn's clear boxes (Unreal cm): truck bay x 0..1050, y 820..1780 (below 3.2 m: the hoist and
 lamps hang above it); starts x -1100..-350, y 820..1200 (below 3 m); the way out x 0..1050 south of
 y 820. The bench stays centred near x -600 on the back wall.
+
+The estate's start barn (`estate` in `layout.json`) is FredDibnah's Dutch barn without its bales
+(`context.farm.dutch_barn_empty`, written by `Tools/shed/make_empty_barn.py`, which
+`Tools/env/convert_housebuilder.py` reruns). It's laid out in the barn's own frame (cm: x along it,
+y across, +y the yard side; z up from its origin, the levelled yard 10.4 cm up) and placed at the
+barn's spot and yaw in `Data/Maps/Estate/sites.json`, so it works whether or not World Partition has
+the barn loaded. The workshop keeps to the far half: the bench, tool chest, drill, shelves, compressor,
+welder and blast cabinet along the far side, five lamps under its eaves beam. The yard half, where the
+map's starts are and the way to the truck bay goes, is a clear box, and so is every post's pad. The
+shed's actors are always loaded (not spatially), so a rerun finds and replaces them.
 
 ## On the PC
 
