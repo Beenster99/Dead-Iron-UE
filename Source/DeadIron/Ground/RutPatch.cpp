@@ -2,6 +2,7 @@
 
 #include "Ground/GroundMemorySubsystem.h"
 #include "Sim/Ground/RutShade.h"
+#include "Sim/Wet/Puddle.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -59,7 +60,7 @@ ARutPatch::ARutPatch()
 void ARutPatch::BeginPlay()
 {
 	Super::BeginPlay();
-	ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, TEXT("RutChange")); // R change, G drawn, B shade, A puddle (RutPatch.h)
+	ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, TEXT("RutChange")); // R change, G drawn (1 + holding), B shade, A hollow (RutPatch.h)
 	SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, TEXT("RutSurvey")); // (the vertices Load exact texels; the normals blend)
 	if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->SetRutTexture(ChangeTex);
 	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
@@ -68,6 +69,8 @@ void ARutPatch::BeginPlay()
 		Material = UMaterialInstanceDynamic::Create(Base, this);
 		Material->SetTextureParameterValue(TEXT("ChangeTex"), ChangeTex);
 		Material->SetTextureParameterValue(TEXT("SurveyTex"), SurveyTex);
+		// (Registered like the base ground's, so it gets the wet tracks' "WetTex" too.)
+		if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->AddGroundMaterial(Material);
 	}
 	else
 	{
@@ -124,12 +127,19 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	const DeadIronSim::IGroundSurvey& Survey = Ground->Survey();
 	const double Cell = Map.Config().Cell;
 	const double Unit = Map.Config().Unit;
-	TArray<float> Change;
+	TArray<float> Change, Padded, Hollow;
 	for (const DeadIronSim::FRutRegion& R : Regions)
 	{
 		const int32 Count = R.W * R.H;
 		Change.SetNumUninitialized(Count);
 		Map.SampleChange(R.I0, R.J0, R.W, R.H, Change.GetData());
+		// Puddles (Sim/Wet/Puddle.h, wetness thread): the hollow round each point, from the change a
+		// little way beyond the region.
+		const int32 Reach = DeadIronSim::Puddle::Reach;
+		Padded.SetNumUninitialized((R.W + 2 * Reach) * (R.H + 2 * Reach));
+		Map.SampleChange(R.I0 - Reach, R.J0 - Reach, R.W + 2 * Reach, R.H + 2 * Reach, Padded.GetData());
+		Hollow.SetNumUninitialized(Count);
+		DeadIronSim::Puddle::Hollows(Padded.GetData(), R.W, R.H, Hollow.GetData());
 		// Texel (i, j) is the point ((i + 0.5) x cell, (j + 0.5) x cell): also the middle of the patch's
 		// quad (i, j), so G says whether that quad is drawn (no ground under a bridge's deck: no ruts there).
 		FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(Count * 4 * sizeof(FFloat16)));
@@ -141,12 +151,14 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				const bool bDrawn = Survey.Drawn(Px, Pz);
 				// The mud look (Sim/Ground/RutShade.h): softness is asked only where a wheel has pressed.
 				const double Depth = bDrawn ? Map.DepthSteps(R.I0 + I, R.J0 + J) * Unit : 0.0;
-				const double Soft = Depth > 0 ? Survey.Softness(Px, Pz) : 0.0;
+				const float HollowM = bDrawn ? Hollow[K] : 0.0f;
+				const double Soft = (Depth > 0 || HollowM > 0) ? Survey.Softness(Px, Pz) : 0.0;
 				const double Shade = DeadIronSim::RutShade::Shade(Depth, Soft);
 				Half[4 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
-				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f : 0.0f);
+				// G: 1 + how well the ground holds water where drawn (so still above the mask's cut), 0 where not.
+				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f + static_cast<float>(HollowM > 0 ? DeadIronSim::Puddle::Holding(Soft) : 0.0) : 0.0f);
 				Half[4 * K + 2] = FFloat16(static_cast<float>(Shade));
-				Half[4 * K + 3] = FFloat16(static_cast<float>(DeadIronSim::RutShade::Puddle(Shade, Soft)));
+				Half[4 * K + 3] = FFloat16(HollowM);
 			}
 		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 4 * sizeof(FFloat16));
 		// The survey at the grid's corners (i x cell): where the patch's vertices stand.
