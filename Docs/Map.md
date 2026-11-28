@@ -162,10 +162,9 @@ circles for the truck sim (`obstacles_sites.json`; `FEstateGround` reads every `
 the trees' file sits beside it). The trucks drive on the sim's ground, not Unreal's collision: a wall
 that isn't an obstacle there is one they pass through.
 
-- The yard: a black barn across the back, an open Dutch barn and a tin shed and lean-to at the sides, a
-  feed bin; drums, an IBC, a diesel tank, bales, troughs, log piles, a tractor and a bale trailer, loose
-  (Chaos bodies at their real masses; the heavy ones asleep until hit). The start, the trucks' spawning
-  ground ahead of it (6 to 25 m, 13 m aside) and the way out are kept clear (SimTest checks it).
+- The yard: a lonely shed, as in Dead Iron (the person, 2026-11-28): only the Dutch barn the players start
+  in, which the shed area gives three walls and fits out (Docs/Shed.md "A lonely shed"). Nothing else stands
+  on the levelled yard; the way out and the trucks' spawning ground stay clear.
 - The quarry: rock faces along its steepest ground, scree under them, gritstone blocks, boulders and
   stone heaps on its floor, a loader tractor.
 - The shieling: the broken dykes of a 7 x 4.5 m room, door to the south, stones fallen about it.

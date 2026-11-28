@@ -9,7 +9,8 @@
     {"id": "ranger-winch", "map": "Yard", "subject": "class:DITruck", "from": [-150, -650, 150], "look": [0, -250, 80], "fov": 55},
     {"id": "ranger-tail", "map": "Yard", "subject": "class:DITruck", "from": [120, 520, 320], "look": [0, 200, 110], "fov": 55},
     {"id": "bench", "map": "Yard", "subject": "class:DIKitItem", "from": [-120, 90, 260], "look": [0, 0, 0], "fov": 60},
-    {"id": "engine-crane", "map": "Yard", "subject": "class:DIEngineCrane", "from": [-300, -300, 200], "look": [0, 0, 100], "fov": 60},
+    {"id": "engine-crane", "map": "Yard", "subject": "class:DIEngineCrane", "commands": ["DI.Crane"], "from": [-300, -300, 200], "look": [0, 0, 100], "fov": 60},
+    {"id": "noticeboard", "map": "Yard", "subject": "at:", "from": [720, 1360, 190], "look": [1167, 1360, 200], "fov": 60},
     {"id": "estate-yard", "map": "Estate", "subject": "near:DITruck:306000,-187000", "from": [-2500, -2500, 1200], "look": [0, 0, 0], "fov": 70, "wait": 4},
     {"id": "job-bogged", "map": "Estate", "subject": "near:DITruck:283700,-209000", "from": [-700, 900, 1400], "look": [0, 0, 0], "fov": 55, "wait": 4},
     {"id": "weather-showers", "map": "Estate", "subject": "near:DITruck:306000,-187000", "commands": ["di.Weather showers", "di.Clock 14"], "from": [0, 3000, 3000], "look": [-30000, -20000, 2000], "fov": 75, "wait": 8}

@@ -1,0 +1,43 @@
+// A player's hands at the shed's noticeboard (Docs/Shed.md "The noticeboard"): added to every ADICharacter
+// by UDIShedSubsystem. The owner's machine sees when they stand at a board looking at it, says so on the
+// prompt line and opens the board's panel (Shed/SDINoticeboard) on Interact (E, or the pad's A: rebindable
+// in Settings > Controller > Key bindings). A choice there goes to the host, which stands it
+// (UDIShedSubsystem::HostOrderAny) and says back what happened.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DINoticeboardHands.generated.h"
+
+class APlayerController;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDINoticeboardHands : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDINoticeboardHands();
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	// How near (cm) your eyes are to the board to read it, and how near the host wants you to order.
+	static constexpr float Reach = 260.f;
+	static constexpr float HostNear = 600.f;
+
+	// The owner's machine: the board you stand at, looking at it (null: none).
+	AActor* At() const { return Board.Get(); }
+	// The owner's machine: order a kind on the board (the panel's buttons).
+	void Order(FName Kind);
+	// The owner's machine: open the board's panel (as Interact does at the board).
+	void OpenBoard();
+
+private:
+	APlayerController* LocalPC() const;
+	TWeakObjectPtr<AActor> Board;
+
+	UFUNCTION(Server, Reliable)
+	void ServerOrder(FName Kind);
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
+};

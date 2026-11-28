@@ -8,9 +8,8 @@ sites.json in the level.
 The models are the environment set's (Data/Env/FredDibnah/env_props.json; Tools/env/ue_import_env.py
 imports them to /Game/Env/FredDibnah/<category>/SM_<id>) and torque-shed-ue's ford gravel.
 
-  the yard     Glen Saddell's steading round the levelled yard: a black barn at the back, an open Dutch
-               barn and a tin shed and lean-to at the sides; drums, an IBC, a diesel tank, bales, troughs,
-               log piles and a parked tractor (loose: Chaos bodies with their real masses). The way out
+  the yard     a lonely shed on the levelled yard at Glen Saddell: the Dutch barn the players start in (its
+               three walls and fit-out are the shed area's: Tools/shed), and nothing else. The way out
                (features.json start) and the trucks' spawning ground in front of the start are kept clear.
   the quarry   rock faces along the steepest ground, scree, boulders and gritstone blocks on its floor,
                stone heaps and a loader tractor left to rot
@@ -176,29 +175,10 @@ def yard(S, feats, est):
     def at(u, v):
         p = C + f * u + r * v
         return float(p[0]), float(p[1])
-    # The steading (long sides tangent to the yard): the black barn across the back, the open Dutch barn
-    # down the left, the tin shed and lean-to down the right.
-    S.add("context.farm.black_barn", *at(-21.5, 0), fy + 90, "yard", mode="building")
+    # A lonely shed, as in Dead Iron (the person, 2026-11-28: "remove all other buildings and objects from
+    # the yard - this is a lonely shed we work at"): only the Dutch barn the players start in, down the left
+    # of the way out. Its three walls and everything inside are the shed's (Tools/shed, Data/Shed/layout.json).
     S.add("context.farm.dutch_barn_empty", *at(1, -22.5), fy, "yard", mode="building")   # (emptied of its bales: the players start in it)
-    S.add("context.farm.tin_shed", *at(-6, 22), fy + 90, "yard", mode="building")
-    S.add("context.farm.lean_to", *at(8, 23.5), fy, "yard", mode="building")
-    S.add("farm.store.feed_bin_twin", *at(-14, 18), fy, "yard")
-    # Loose things, Chaos bodies: in front of the barn (behind the start), and round the sides.
-    for k, (u, v) in enumerate(((-12.5, -6.6), (-12.5, -5.0), (-12.5, -3.4), (-11.0, -5.8))):
-        S.add("industrial.process.drums", *at(u, v), fy + 17 * k, "yard", pad=0.05)
-    S.add("industrial.process.ibc", *at(-12.5, 4.0), fy + 5, "yard", pad=0.1)
-    S.add("farm.yard.diesel_tank", *at(-12.3, 7.0), fy, "yard", pad=0.1)
-    S.add("vehicle.farm.tractor_red", *at(-12.8, 11.8), fy, "yard", pad=0.1)
-    for k in range(5):
-        S.add(["farm.bale.round_black", "farm.bale.round_green", "farm.bale.round_straw"][k % 3],
-              *at(15 + k * 1.6, -18.5), fy + 90, "yard", pad=0.05)
-    S.add("farm.bale.stack_wrapped", *at(20, -25), fy, "yard")
-    for k in range(3):
-        S.add("landscape.yard.log_pile_%d" % k, *at(19.5 + k * 0.7, 19.5), fy + 90 + 3 * k, "yard", pad=0.02)
-    S.add("farm.yard.trough_steel", *at(3.0, 17.6), fy + 90, "yard")
-    S.add("farm.yard.trough_concrete", *at(0.5, 17.6), fy + 92, "yard")
-    S.add("vehicle.farm.trailer_bale", *at(4, -30), fy + 90, "yard")
-    S.add("farm.yard.heap_stones", *at(-25, 18), fy + 30, "yard")
     S.boxes.remove(clear)
 
 

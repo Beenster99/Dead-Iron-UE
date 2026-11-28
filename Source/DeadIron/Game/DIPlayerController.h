@@ -42,6 +42,12 @@ public:
 	bool IsHelpUp() const { return bHelp && Menu.IsValid(); }
 	TSharedPtr<SDIHelpScreen> GetHelpScreen() const { return IsHelpUp() ? HelpScreen : TSharedPtr<SDIHelpScreen>(); }
 
+	// Another area's panel over play (the shed's noticeboard: Shed/SDINoticeboard), with the mouse, Focus
+	// given the keyboard and pad. The game carries on (it doesn't pause); Esc closes it, as ClosePanel does.
+	void OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus = nullptr);
+	void ClosePanel();
+	bool IsPanelUp() const { return bPanel && Menu.IsValid(); }
+
 private:
 	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
 	UPROPERTY()
@@ -51,6 +57,7 @@ private:
 	TSharedPtr<SWidget> MenuHolder;
 	bool bTitle = false;
 	bool bHelp = false;
+	bool bPanel = false;
 	enum class EHelpReturn : uint8 { None, Title, Pause } HelpReturn = EHelpReturn::None;
 	TSharedPtr<SDIHelpScreen> HelpScreen;
 	void PutUp(TSharedRef<SWidget> Widget, bool bIsTitle);

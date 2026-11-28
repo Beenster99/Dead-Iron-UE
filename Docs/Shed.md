@@ -14,7 +14,7 @@ still a placeholder.
 |---|---|---|
 | torque-shed-ue's props | The workbench and its pegboard of hand tools, the blast cabinet, engine stand, parts trolley, creeper, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
 | Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, tool cart, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, sack truck, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
-| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| Ours | The barn's steel portal frame, purlins and the hoist's runway beam; a chain hoist; axle stands; the estate barn's three walls; the noticeboard | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,
@@ -52,6 +52,55 @@ the barn loaded. The workshop keeps to the far half: the bench, tool chest, dril
 welder and blast cabinet along the far side, five lamps under its eaves beam. The yard half, where the
 map's starts are and the way to the truck bay goes, is a clear box, and so is every post's pad. The
 shed's actors are always loaded (not spatially), so a rerun finds and replaces them.
+
+## A lonely shed
+
+The person's ask (2026-11-28): "this is a lonely shed we work at (just like Dead Iron original)". The
+players start in the shed with nothing else about: no other buildings, no loose things, no truck, no
+engine crane and no trailer in the yard.
+
+- **The estate**: `Tools/map/make_sites.py` stands only the Dutch barn on the yard (the black barn, tin
+  shed, lean-to, feed bin, drums, IBC, diesel tank, tractor, bales, logs, troughs and stones are gone;
+  `sites.json` and `obstacles_sites.json` remade). The level builder rebuilds the level from scratch, so
+  the next estate build has them gone.
+- **The Yard map**: the props outside its barn (`"group": "yard"` in `layout.json`: bins, crates, cement,
+  drums, jerry cans, a tyre, barriers and posts) are gone from the layout; `ue_shed.py` takes out what it
+  placed last time, so a rerun clears them.
+- **Three walls** on the estate's barn (`shed_walls_estate`, `make_shed_models.py`): the far side and both
+  ends closed, the yard side open, like Dead Iron's shed. A blockwork dado to 1.2 m and box-profile
+  sheeting above it, the ends' sheeting cut to the curved roof (3 cm under it); just outside the
+  stanchions, 30 cm into the ground, complex collision. Placed as the `walls` item (group `structure`,
+  in the barn's own frame at its origin). Its faces share no plane with each other or the barn's
+  (checked against the barn's own model). The truck sim already keeps trucks out of the barn (its
+  footprint's ring of obstacle circles, `make_sites.py`), so trucks stay on the yard and the players walk
+  in. The Yard map's barn already had three walls.
+- The truck bay stays where the spawn thread put it: what's ordered stands there.
+
+## The noticeboard
+
+On a wall in each shed (`noticeboard`, our own model: a cork board in a dark timber frame with notices
+pinned to it, under a painted header; tagged `DINoticeboard`): the Yard barn's east wall, the estate
+barn's west end, in the clear yard half, flat on the wall. A player walks up and looks at it (within 2.6 m)
+and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a panel
+(`Shed/SDINoticeboard`) lists everything that can be ordered, mouse, keyboard or pad.
+
+| Code | What |
+|---|---|
+| `Sim/Shed/Orders` (plain C++, `SimTest/Shed`) | The board's list from `Data/Vehicles/index.json` (every kind the truck sim drives: trucks first, the Ranger at the top, then trailers, then the engine crane); the places an ordered vehicle may stand round the bay; at most six ordered at once |
+| `Shed/UDIShedSubsystem` | Every machine: the boards, the list. Host: gives every character their `UDINoticeboardHands`; `HostOrder(World, Kind, For, &Why)` / `HostOrderAny` stand what's ordered: a vehicle at the truck bay or the first clear place beside, ahead of or behind it (`ClearFor`), righting herself if she lands over; the crane beside the bay. `StartsEmpty(World)`: a level with a board starts with no truck (`UDITruckSubsystem` asks) |
+| `Shed/UDINoticeboardHands` | The owner's machine: the board you look at (`ClaimAim`, "noticeboard"), the prompt, Interact opens the panel; the order goes to the host (`ServerOrder`, checked within 6 m of a board), which says back what happened |
+| `Shed/SDINoticeboard` | The panel: a button per line, Close; B or Esc closes. Put up by `ADIPlayerController::OpenPanel` (the game carries on) |
+
+Vehicles come in the state the Gameplay settings' "How she's found" deals (`UDIFixSubsystem` fits them
+out as they arrive). The bench's things (booster, charged pair, jerry cans, water, oil) are laid in a row
+on the shed floor at the `supplies` marker (`"marker": "DIShedSupplies"` in `layout.json`, a TargetPoint
+`ue_shed.py` places; its footprint kept clear like a floor prop's) by `UDIFixSubsystem` once the floor
+there is loaded.
+
+A level whose shed hasn't been dressed since (no board) keeps the old start: the Ranger in the bay.
+Hands-off test runs keep her too (they were written for her), all but `-DISpawnTest` and `-DIStartTest`,
+which order theirs at the board through `HostOrder`. The spawn check checks the yard starts empty and the
+board is within 30 m of the start (Docs/Spawn.md).
 
 ## On the PC
 

@@ -1,0 +1,266 @@
+#include "Shed/DIShedSubsystem.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DICharacter.h"
+#include "GameFramework/PlayerStart.h"
+#include "GameFramework/PlayerState.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Net/DISession.h"
+#include "Shed/DINoticeboardHands.h"
+#include "Sim/Vehicle/Hitch.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DIEngineCrane.h"
+#include "Workshop/DIWorkshopSubsystem.h"
+
+const FName UDIShedSubsystem::BoardTag(TEXT("DINoticeboard"));
+
+UDIShedSubsystem* UDIShedSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UDIShedSubsystem>() : nullptr;
+}
+
+bool UDIShedSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
+
+TStatId UDIShedSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIShedSubsystem, STATGROUP_Tickables); }
+
+bool UDIShedSubsystem::HasBoard(UWorld* World)
+{
+	if (!World) return false;
+	for (TActorIterator<AActor> It(World); It; ++It)
+		if (It->ActorHasTag(BoardTag)) return true;
+	return false;
+}
+
+bool UDIShedSubsystem::StartsEmpty(UWorld* World)
+{
+	if (!HasBoard(World)) return false;
+	if (!UDISession::IsTestRun()) return true;
+	// (The checks that walk the player's own way order their truck at the board; the others want hers there.)
+	const TCHAR* Cmd = FCommandLine::Get();
+	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest"));
+}
+
+void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (InWorld.GetNetMode() == NM_Client) return;
+	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
+	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: %d noticeboard(s); the yard starts %s."), Boards().Num(),
+		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle at the board)") : TEXT("with the Ranger in the truck bay"));
+}
+
+void UDIShedSubsystem::Deinitialize()
+{
+	if (UWorld* W = GetWorld())
+		if (SpawnedHandle.IsValid()) W->RemoveOnActorSpawnedHandler(SpawnedHandle);
+	Super::Deinitialize();
+}
+
+void UDIShedSubsystem::Tick(float)
+{
+	if (Arrived.Num() == 0) return;
+	TArray<TWeakObjectPtr<AActor>> Now = MoveTemp(Arrived);
+	Arrived.Reset();
+	for (const TWeakObjectPtr<AActor>& A : Now)
+	{
+		ADICharacter* P = Cast<ADICharacter>(A.Get());
+		if (!P || P->FindComponentByClass<UDINoticeboardHands>()) continue;
+		UDINoticeboardHands* H = NewObject<UDINoticeboardHands>(P, TEXT("NoticeboardHands"));
+		P->AddInstanceComponent(H);
+		H->RegisterComponent();
+	}
+}
+
+const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Boards()
+{
+	UWorld* W = GetWorld();
+	BoardList.RemoveAll([](const TWeakObjectPtr<AActor>& A) { return !A.IsValid(); });
+	// (Looked for again every 2 s while there are none: a client's level may still be arriving.)
+	if (W && BoardList.Num() == 0 && (BoardsLookedAt < 0.0 || W->GetTimeSeconds() - BoardsLookedAt > 2.0))
+	{
+		BoardsLookedAt = W->GetTimeSeconds();
+		for (TActorIterator<AActor> It(W); It; ++It)
+			if (It->ActorHasTag(BoardTag)) BoardList.Add(*It);
+	}
+	return BoardList;
+}
+
+const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()
+{
+	if (bOffersRead) return OfferList;
+	bOffersRead = true;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/index.json"));
+	DeadIronSim::Json Index;
+	std::string Err;
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), Index, &Err))
+		UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shed: the noticeboard can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	auto Ported = [Trucks](const std::string& K) { return Trucks && Trucks->SimOf(FName(UTF8_TO_TCHAR(K.c_str()))) != nullptr; };
+	auto Trailer = [Trucks](const std::string& K) {
+		const DeadIronSim::HitchSpec* H = Trucks ? Trucks->HitchOf(FName(UTF8_TO_TCHAR(K.c_str()))) : nullptr;
+		return H && H->IsTrailer;
+	};
+	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer);
+	return OfferList;
+}
+
+const DeadIronShed::Offer* UDIShedSubsystem::Find(FName Kind)
+{
+	const std::string K = TCHAR_TO_UTF8(*Kind.ToString());
+	for (const DeadIronShed::Offer& O : Offers())
+		if (O.Kind == K) return &O;
+	return nullptr;
+}
+
+bool UDIShedSubsystem::Bay(APawn* For, FVector& At, float& Yaw) const
+{
+	UWorld* W = GetWorld();
+	if (!W) return false;
+	static const FName BayTag(TEXT("DITruckBay"));
+	for (TActorIterator<AActor> It(W); It; ++It)
+		if (It->ActorHasTag(BayTag))
+		{
+			At = It->GetActorLocation();
+			Yaw = float(It->GetActorRotation().Yaw);
+			return true;
+		}
+	// No bay: 10 m in front of whoever ordered (or the first player start), side on to them.
+	const AActor* From = For;
+	if (!From)
+		for (TActorIterator<APlayerStart> It(W); It; ++It)
+			if (It->PlayerStartTag != TEXT("Title"))
+			{
+				From = *It;
+				break;
+			}
+	if (!From) return false;
+	const FRotator R(0.f, From->GetActorRotation().Yaw, 0.f);
+	At = From->GetActorLocation() + R.Vector() * 1000.f;
+	Yaw = R.Yaw + 90.f;
+	return true;
+}
+
+bool UDIShedSubsystem::GroundNear(const FVector& At, FVector& Out) const
+{
+	UWorld* W = GetWorld();
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIShedGround), false);
+	if (!W || !W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1500), ECC_WorldStatic, Q)) return false;
+	Out = Hit.ImpactPoint + FVector(0, 0, 5);
+	return true;
+}
+
+ADITruck* UDIShedSubsystem::HostOrder(const UObject* WorldContext, FName Kind, APawn* For, FString* Why)
+{
+	UDIShedSubsystem* S = Get(WorldContext);
+	if (!S)
+	{
+		if (Why) *Why = TEXT("No shed in this world");
+		return nullptr;
+	}
+	FString Said;
+	const bool bOk = S->HostOrderAny(Kind, For, Said);
+	if (Why) *Why = Said;
+	return bOk ? S->LastOrdered.Get() : nullptr;
+}
+
+bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
+{
+	UWorld* W = GetWorld();
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	LastOrdered.Reset();
+	if (!W || W->GetNetMode() == NM_Client || !Trucks)
+	{
+		Said = TEXT("Only the host stands vehicles");
+		return false;
+	}
+	const DeadIronShed::Offer* O = Find(Kind);
+	if (!O)
+	{
+		Said = FString::Printf(TEXT("The board has no %s on it"), *Kind.ToString());
+		return false;
+	}
+	const FString Name = UTF8_TO_TCHAR(O->Name.c_str());
+	const FString Who = For && For->GetPlayerState() ? For->GetPlayerState()->GetPlayerName() : FString(TEXT("the test"));
+	FVector BayAt;
+	float Yaw = 0.f;
+	if (!Bay(For, BayAt, Yaw))
+	{
+		Said = TEXT("Nowhere in this yard to stand her");
+		return false;
+	}
+	const FRotator R(0.f, Yaw, 0.f);
+	const FVector Ahead = R.Vector(), Right = FRotationMatrix(R).GetUnitAxis(EAxis::Y);
+	const std::vector<DeadIronShed::Spot> Spots = DeadIronShed::SpotsRound();
+
+	if (O->bCrane)
+	{
+		if (TActorIterator<ADIEngineCrane>(W))
+		{
+			Said = TEXT("There's an engine crane in the yard already");
+			return false;
+		}
+		UDIWorkshopSubsystem* Shop = UDIWorkshopSubsystem::Get(this);
+		if (!Shop) return false;
+		// Beside the bay (not on it: a truck goes there), on clear ground.
+		for (size_t I = 1; I < Spots.size(); ++I)
+		{
+			FVector At = BayAt + Ahead * (Spots[I].Ahead * 100.0) + Right * (Spots[I].Right * 100.0), Floor;
+			if (!GroundNear(At, Floor)) continue;
+			FCollisionObjectQueryParams Objects;
+			Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+			Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+			Objects.AddObjectTypesToQuery(ECC_Pawn);
+			Objects.AddObjectTypesToQuery(ECC_PhysicsBody);
+			const FVector Half(130.f, 130.f, 110.f);
+			if (W->OverlapAnyTestByObjectType(Floor + FVector(0, 0, Half.Z + 10.f), FQuat::Identity, Objects, FCollisionShape::MakeBox(Half))) continue;
+			if (Shop->SpawnCrane(Floor, Yaw))
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered the engine crane: it stands at %s."), *Who, *Floor.ToString());
+				Said = TEXT("The engine crane stands out by the truck bay");
+				return true;
+			}
+		}
+		Said = TEXT("No clear place by the truck bay for the crane");
+		return false;
+	}
+
+	Ordered.RemoveAll([](const TWeakObjectPtr<ADITruck>& T) { return !T.IsValid(); });
+	if (Ordered.Num() >= DeadIronShed::MostOrdered)
+	{
+		Said = FString::Printf(TEXT("The yard's full: %d vehicles stand about already"), Ordered.Num());
+		return false;
+	}
+	for (const DeadIronShed::Spot& Sp : Spots)
+	{
+		FVector At = BayAt + Ahead * (Sp.Ahead * 100.0) + Right * (Sp.Right * 100.0);
+		if (&Sp != &Spots[0])
+		{
+			FVector Floor;
+			if (!GroundNear(At, Floor)) continue;
+			// (The bay's own height, unless the ground there is more than a step off it.)
+			if (FMath::Abs(Floor.Z - BayAt.Z) < 150.f) At.Z = Floor.Z;
+			else continue;
+		}
+		if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+		ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
+		if (!T) break;
+		// (Rights herself if she lands over in her first seconds, as the start's truck does.)
+		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
+		Ordered.Add(T);
+		LastOrdered = T;
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), *At.ToString(), Yaw);
+		Said = FString::Printf(TEXT("The %s stands out in the yard%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
+		return true;
+	}
+	Said = FString::Printf(TEXT("No clear place in the yard for the %s: drive one of the others off first"), *Name);
+	return false;
+}

@@ -651,6 +651,8 @@ def import_props(placed, force, mats):
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:
+            if not a["prop"]:
+                continue   # (a marker: no mesh)
             c = a["collide"]
             if collide.get(a["prop"]) != "complex":
                 collide[a["prop"]] = c if c != "none" else collide.get(a["prop"], "box")
@@ -790,6 +792,17 @@ def dress(name, shed, ready, frame, skins):
 
     placed = 0
     for it in shed["actors"]:
+        if it.get("marker"):
+            # A spot the game lays things at (e.g. DIShedSupplies: the fix area's bench things), its +y along it.
+            a = actors_sub.spawn_actor_from_class(unreal.TargetPoint, world(*it["loc"]), unreal.Rotator(0.0, 0.0, it["yaw"] + ayaw))
+            a.set_actor_label("Shed " + it["label"])
+            a.set_folder_path("Shed/Spots")
+            tag(a, TAG)
+            for t in it.get("tags", []):
+                tag(a, t)
+            try_set(a, "is_spatially_loaded", False)
+            placed += 1
+            continue
         mesh = ready.get(it["prop"])
         if mesh is None:
             problem("%s: %s (%s) isn't imported" % (name, it["label"], it["prop"]))
@@ -801,6 +814,8 @@ def dress(name, shed, ready, frame, skins):
         a.set_folder_path("Shed/" + ("Yard" if it["group"] == "yard" else "Inside"))
         tag(a, TAG)
         tag(a, "Prop:" + it["prop"])
+        for t in it.get("tags", []):
+            tag(a, t)   # (what the game finds it by: DINoticeboard)
         try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
         c = a.get_component_by_class(unreal.StaticMeshComponent)
         c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)

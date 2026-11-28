@@ -1,8 +1,8 @@
 {
-  "about": "Where each shed prop goes, by hand. Tools/shed/make_layout.py checks this and writes placed.json, which Tools/shed/ue_shed.py spawns (Docs/Shed.md). Unreal cm, x east, y north, z up; an item's 'at' is the middle of its footprint (or, with 'origin', where its own origin goes). Height: on the floor by default; 'on': '<label>@<height m of that prop's flat top>'; 'z' its bottom, 'zc' its middle or 'zo' its origin, in cm. 'yaw': 0 faces its front north (+y, the back wall), 180 south (out of the door), -90 east, 90 west. 'overlap_ok' for things that are meant to pass through others (the frame, things hanging from it), 'clear_ok' for one whose box spans a clear area but whose pieces don't (the frame: none of its columns stand in the truck bay). 'group': 'yard' for things outside the shed.",
+  "about": "Where each shed prop goes, by hand. Tools/shed/make_layout.py checks this and writes placed.json, which Tools/shed/ue_shed.py spawns (Docs/Shed.md). Unreal cm, x east, y north, z up; an item's 'at' is the middle of its footprint (or, with 'origin', where its own origin goes). Height: on the floor by default; 'on': '<label>@<height m of that prop's flat top>'; 'z' its bottom, 'zc' its middle or 'zo' its origin, in cm. 'yaw': 0 faces its front north (+y, the back wall), 180 south (out of the door), -90 east, 90 west. 'overlap_ok' for things that are meant to pass through others (the frame, things hanging from it), 'clear_ok' for one whose box spans a clear area but whose pieces don't (the frame: none of its columns stand in the truck bay). 'group': 'yard' for things outside the shed, 'structure' for the shed's own walls (checked against neither). 'tags': actor tags the game finds a prop by (DINoticeboard). A 'marker' item is a spot, not a prop: an actor tagged with its name, 'size' [across, along] cm kept clear like a floor prop's (DIShedSupplies, where the fix area lays the bench's things).",
   "sheds": {
     "yard": {
-      "about": "The Yard map's barn (Tools/ue_build_yard.py): 24 x 12 m inside, open to the south, the floor (the pad's top) at z 5, the roof's underside at z 604. The spawn thread's clear boxes: the truck bay (the Ranger at x 500, y 1300, nose south), the player starts, and the way out to the south.",
+      "about": "The Yard map's barn (Tools/ue_build_yard.py): 24 x 12 m inside, open to the south, the floor (the pad's top) at z 5, the roof's underside at z 604. The spawn thread's clear boxes: the truck bay (the Ranger at x 500, y 1300, nose south), the player starts, and the way out to the south. A lonely shed (the person, 2026-11-28): nothing stands in the yard outside it. The noticeboard on the east wall (tag DINoticeboard) is where a player orders a vehicle to start in; the fix area lays the bench's things at the supplies spot (a marker, tag DIShedSupplies).",
       "map": "/Game/Maps/Yard",
       "floor": 5.0,
       "inside": [-1170, 700, 1170, 1870, 604],
@@ -112,35 +112,16 @@
         {"label": "sledgehammer", "prop": "sledgehammer_01", "at": [-1158, 1215], "yaw": -90, "z": 5.2},
         {"label": "crowbar", "prop": "crowbar_01", "at": [-1160, 1355], "yaw": -90, "z": 5.2},
         {"label": "spade", "prop": "rusted_spade_01", "at": [-1160, 1170], "yaw": -90, "z": 5.2},
-
-        {"label": "yard bins", "prop": "metal_trash_can", "at": [-1340, 1000], "yaw": -90, "group": "yard"},
-        {"label": "yard crate 1", "prop": "wooden_military_crate", "at": [-2600, -1500], "yaw": 5, "group": "yard"},
-        {"label": "yard crate 2", "prop": "wooden_military_crate", "at": [-2600, -1500], "yaw": -3, "on": "yard crate 1@0.465", "group": "yard"},
-        {"label": "yard crate 3", "prop": "wooden_crate_02", "at": [-2600, -1250], "yaw": 85, "group": "yard"},
-        {"label": "yard crate 4", "prop": "wooden_crate_01", "at": [-2590, -1050], "yaw": 12, "group": "yard"},
-        {"label": "yard cement 1", "prop": "cement_bag", "at": [-2600, -900], "yaw": 90, "group": "yard"},
-        {"label": "yard cement 2", "prop": "cement_bag", "at": [-2515, -900], "yaw": 95, "group": "yard"},
-        {"label": "yard drum 1", "prop": "Barrel_01", "at": [-2210, -1510], "group": "yard"},
-        {"label": "yard drum 2", "prop": "barrel_03", "at": [-2130, -1510], "group": "yard"},
-        {"label": "yard drum 3", "prop": "Barrel_02", "at": [-2210, -1430], "group": "yard"},
-        {"label": "yard drum 4", "prop": "Barrel_01", "at": [-2135, -1430], "group": "yard"},
-        {"label": "yard jerry 1", "prop": "metal_jerrycan_green", "at": [-2300, -1500], "yaw": 90, "group": "yard"},
-        {"label": "yard jerry 2", "prop": "metal_jerrycan_green", "at": [-2300, -1460], "yaw": 95, "group": "yard"},
-        {"label": "yard tyre", "prop": "old_tyre", "at": [-2350, -1300], "yaw": 60, "group": "yard"},
-        {"label": "barrier 1", "prop": "concrete_road_barrier", "at": [1700, -1500], "yaw": 90, "group": "yard"},
-        {"label": "barrier 2", "prop": "concrete_road_barrier", "at": [1700, -1330], "yaw": 90, "group": "yard"},
-        {"label": "post 1", "prop": "post", "at": [-3000, -2000], "group": "yard"},
-        {"label": "post 2", "prop": "post", "at": [3000, -2000], "group": "yard"},
-        {"label": "post 3", "prop": "post", "at": [-3000, 2000], "group": "yard"},
-        {"label": "post 4", "prop": "post", "at": [3000, 2000], "group": "yard"}
+        {"label": "noticeboard", "prop": "noticeboard", "at": [1167.5, 1360], "yaw": 90, "zc": 205, "collide": "box", "tags": ["DINoticeboard"]},
+        {"label": "supplies", "marker": "DIShedSupplies", "at": [-200, 1475], "yaw": 0, "size": [60, 450]}
       ]
     },
     "estate": {
-      "about": "The estate's start barn: FredDibnah's Dutch barn, emptied (context.farm.dutch_barn_empty), open down both long sides. In the barn's own frame (Unreal cm): x along it, y across (the glb's z; +y is the yard side, where the map thread's starts and the way to the truck bay are), z up from its origin. The floor is the levelled yard, 10.4 cm above the origin; the posts stand at x 0, \u00b1240, \u00b1720, \u00b11190 on both sides, their pads 15 cm proud. The workshop keeps to the far half; the yard half is kept clear.",
+      "about": "The estate's start barn: FredDibnah's Dutch barn, emptied (context.farm.dutch_barn_empty), given three walls of our own (shed_walls_estate: the far side, -y, and both ends; the yard side open, like Dead Iron's shed). In the barn's own frame (Unreal cm): x along it, y across (the glb's z; +y is the yard side, where the map thread's starts and the way to the truck bay are), z up from its origin. The floor is the levelled yard, 10.4 cm above the origin; the posts stand at x 0, \u00b1240, \u00b1720, \u00b11190 on both sides, their pads 15 cm proud. The workshop keeps to the far half; the yard half is kept clear. The inside reaches the walls' inner faces (the ends' sheeting at x -1220 above their dado). The noticeboard (tag DINoticeboard) hangs flat on the west end wall in the yard half; the fix area lays the bench's things at the supplies spot (DIShedSupplies).",
       "map": "/Game/Maps/Estate",
       "anchor": {"label": "yard context.farm.dutch_barn_empty", "sites_id": "context.farm.dutch_barn_empty"},
       "floor": 10.4,
-      "inside": [-1195, -510, 1195, 470, 505],
+      "inside": [-1220, -514, 1215, 470, 505],
       "clear": [
         {"name": "yard side (starts, way to the truck bay)", "box": [-1240, 0, 1240, 480], "top": 320},
         {"name": "post at -1190", "box": [-1235, -515, -1145, -450], "top": 9999},
@@ -164,6 +145,7 @@
         {"at": [960, -482, 375], "kind": "lamp"}
       ],
       "items": [
+        {"label": "walls", "prop": "shed_walls_estate", "at": [0, 0], "origin": true, "zo": 0, "overlap_ok": true, "clear_ok": true, "collide": "complex", "group": "structure"},
         {"label": "lamp 1", "prop": "hanging_industrial_lamp", "at": [-960, -482], "origin": true, "zo": 502, "overlap_ok": true, "collide": "none"},
         {"label": "lamp 2", "prop": "hanging_industrial_lamp", "at": [-480, -482], "origin": true, "zo": 502, "overlap_ok": true, "collide": "none"},
         {"label": "lamp 3", "prop": "hanging_industrial_lamp", "at": [0, -482], "origin": true, "zo": 502, "overlap_ok": true, "collide": "none"},
@@ -207,7 +189,9 @@
         {"label": "axle stand 1", "prop": "axle_stand", "at": [620, -240], "yaw": 10},
         {"label": "axle stand 2", "prop": "axle_stand", "at": [700, -250], "yaw": -15},
         {"label": "jerry 1", "prop": "metal_jerrycan_green", "at": [-640, -240], "yaw": 5},
-        {"label": "jerry 2", "prop": "metal_jerrycan_green", "at": [-590, -240], "yaw": -8}
+        {"label": "jerry 2", "prop": "metal_jerrycan_green", "at": [-590, -240], "yaw": -8},
+        {"label": "noticeboard", "prop": "noticeboard", "at": [-1217, 250], "yaw": -90, "zc": 190.4, "collide": "box", "clear_ok": true, "tags": ["DINoticeboard"]},
+        {"label": "supplies", "marker": "DIShedSupplies", "at": [0, -100], "yaw": 90, "size": [60, 450]}
       ]
     }
   }

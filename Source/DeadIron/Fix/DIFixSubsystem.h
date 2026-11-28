@@ -74,6 +74,10 @@ private:
 	TArray<TWeakObjectPtr<AActor>> Arrived;
 	FDelegateHandle SpawnedHandle;
 	bool bBenchLaid = false;
+	// The shed's supplies spot (an actor tagged DIShedSupplies, Data/Shed/layout.json): the bench's things
+	// are laid there once the floor under it is loaded, instead of by the first truck.
+	TWeakObjectPtr<AActor> SuppliesSpot;
+	double SuppliesWait = 0.0;
 	FRandomStream Stream;
 	void FitOut(AActor* A);
 };

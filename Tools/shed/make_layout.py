@@ -20,6 +20,11 @@ from the model itself), so the check needs no downloads. The check fails when:
   * a prop is laid exactly in the floor's or another's plane (z-fighting): every floor prop stands
     2 mm proud, everything on a top 1 mm proud
 
+An item may carry "tags" (actor tags the game finds it by, e.g. DINoticeboard), and a "marker" item is a
+spot rather than a prop (an actor tagged with its name, e.g. DIShedSupplies: see resolve()). Group
+"inside" (the default) is checked against the shed's inside; "yard" stands outside it; "structure" (the
+shed's own walls and frame) is neither.
+
 Frames: Unreal centimetres, x east, y north, z up. A prop's own frame is torque-shed-ue's (metres, y up,
 its right +x, its front +z); yaw 0 faces its front to +y, -90 to +x, 90 to -x, 180 to -y.
 """
@@ -101,6 +106,22 @@ def resolve(shed, index, meas, errors):
     actors, by_label = [], {}
     floor = shed["floor"]
     for n, it in enumerate(shed["items"]):
+        if "marker" in it:
+            # A spot, not a prop: an actor tagged with the marker's name (Unreal's TargetPoint) where the
+            # game lays something at run time, e.g. DIShedSupplies, where the fix area lays the bench's
+            # things. "size" is its footprint [across, along] in cm (along is its own +y at yaw 0), kept
+            # clear of everything else like a floor prop's, "height" how high (cm) what's laid there stands.
+            label = it.get("label") or it["marker"]
+            yaw = float(it.get("yaw", 0.0))
+            w, d = it["size"]
+            m = {"min": [-w / 200.0, 0.0, -d / 200.0], "max": [w / 200.0, it.get("height", 50) / 100.0, d / 200.0]}
+            loc = [float(it["at"][0]), float(it["at"][1]), floor + FLOOR_LIFT]
+            a = {"label": label, "prop": "", "marker": it["marker"], "set": "marker", "loc": [round(v, 2) for v in loc], "yaw": yaw,
+                 "collide": "none", "cull": 0, "box": [round(v, 2) for v in footprint(m, yaw, loc)], "on": "",
+                 "overlap_ok": False, "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")), "tags": [it["marker"]]}
+            actors.append(a)
+            by_label[label] = a
+            continue
         label = it.get("label") or "%s_%d" % (it["prop"], n)
         pid = it["prop"]
         if pid not in index:
@@ -154,7 +175,8 @@ def resolve(shed, index, meas, errors):
         a = {"label": label, "prop": pid, "set": index[pid]["set"], "loc": [round(v, 2) for v in loc], "yaw": yaw,
              "collide": collide, "cull": it.get("cull", 3000 if big < 0.5 else 8000 if big < 1.5 else 0),
              "box": [round(v, 2) for v in box], "on": it.get("on", "").split("@")[0] if "on" in it else "",
-             "overlap_ok": bool(it.get("overlap_ok") or "same_as" in it), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok"))}
+             "overlap_ok": bool(it.get("overlap_ok") or "same_as" in it), "group": it.get("group", "inside"), "clear_ok": bool(it.get("clear_ok")),
+             "tags": list(it.get("tags", []))}
         if "same_as" in it:
             a["on"] = it["same_as"]
         actors.append(a)
@@ -200,7 +222,8 @@ def main():
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
         for a in actors:
-            used.add(a["prop"])
+            if a["prop"]:
+                used.add(a["prop"])
             del a["box"]
             del a["clear_ok"]
         s = {k: v for k, v in shed.items() if k not in ("items", "about")}

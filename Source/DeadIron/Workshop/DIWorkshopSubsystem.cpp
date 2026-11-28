@@ -77,13 +77,8 @@ void UDIWorkshopSubsystem::FitOut(AActor* A)
 		C->Age = NewTruckAge;
 		T->AddInstanceComponent(C);
 		C->RegisterComponent();
-		if (!bCraneStood)
-		{
-			// One crane in the yard, beside the first truck: on her left, square to her.
-			bCraneStood = true;
-			const FRotator Yaw(0.f, T->GetActorRotation().Yaw, 0.f);
-			SpawnCrane(T->GetActorLocation() - Yaw.RotateVector(FVector::RightVector) * 450.f + Yaw.Vector() * 150.f, Yaw.Yaw + 90.f);
-		}
+		// (No crane stood by the first truck any more: the yard starts empty, and the crane is ordered at
+		// the shed's noticeboard when it's wanted, Shed/DIShedSubsystem. DI.Crane still stands one.)
 	}
 	else if (ADICharacter* P = Cast<ADICharacter>(A))
 	{
