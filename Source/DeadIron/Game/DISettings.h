@@ -15,10 +15,12 @@ struct FDISettings
 {
 	// --- Graphics (Torque Shed's Graphics tab) ---
 	// The defaults hold 60 fps on the PC (RTX 4090 class) at 1440p and 4K on the estate: Epic, TSR at
-	// Quality (67%), with dynamic resolution keeping the frame time under 16.6 ms in the worst places.
+	// Quality (67%), with dynamic resolution aiming at 14 ms so the worst frames stay under 16.6 ms (the PC's
+	// estate run, 2026-11-28: 72.8 fps average but a 20.5 ms worst frame on a 16 ms budget).
 	int32 Quality = 3;          // Unreal's scalability: 0 low, 1 medium, 2 high, 3 epic, 4 cinematic
 	bool bPerformance = false;  // Torque Shed's Performance preset: High without Lumen (Quality 2 with it)
-	int32 WindowMode = 0;       // 0 fullscreen, 1 borderless window, 2 window
+	int32 WindowMode = 1;       // 0 fullscreen, 1 borderless window (the default: exclusive fullscreen can fail to
+	                            // take the screen, DXGI 0x887a0002), 2 window
 	FIntPoint Resolution = FIntPoint(0, 0);   // 0 x 0: the desktop's
 	int32 Monitor = -1;         // the screen the game is on, -1 wherever it opens
 	int32 Upscaler = 0;         // 0 TSR (Unreal's), 1 DLSS (TSR when NVIDIA's plugin is missing)
