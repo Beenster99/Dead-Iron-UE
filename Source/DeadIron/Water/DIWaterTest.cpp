@@ -1,0 +1,218 @@
+// The water's hands-off check (DIWaterTest.h).
+#include "Water/DIWaterTest.h"
+
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Map/DIEstate.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Water/DIWaterRipples.h"
+#include "Water/DIWaterSubsystem.h"
+
+ADIWaterTest::ADIWaterTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+	bReplicates = false;
+}
+
+bool ADIWaterTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIWaterTest")); }
+
+void ADIWaterTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
+
+void ADIWaterTest::Fail(const FString& Step, const FString& Why)
+{
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *Step, *Why);
+	Quit();
+}
+
+void ADIWaterTest::Quit()
+{
+	SetActorTickEnabled(false);
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+bool ADIWaterTest::FindWay()
+{
+	// The yard's ford: the ford track's crossing of Saddell Water nearest the yard (features.json).
+	const UDIWaterSubsystem* S = UDIWaterSubsystem::Get(this);
+	const DeadIronSim::FEstateWater* W = S ? S->Estate() : nullptr;
+	const ADIEstate* Estate = ADIEstate::Find(this);
+	if (!W || !Estate || W->Fords.empty()) return false;
+	const double Yx = 3060.0, Yz = -1870.0;   // the yard (Docs/Map.md)
+	const DeadIronSim::FWaterFord* F = nullptr;
+	for (const DeadIronSim::FWaterFord& Fo : W->Fords)
+		if (!F || FMath::Square(Fo.X - Yx) + FMath::Square(Fo.Z - Yz) < FMath::Square(F->X - Yx) + FMath::Square(F->Z - Yz)) F = &Fo;
+	DeadIronSim::Json J;
+	std::string Err;
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Estate->GroundDir / TEXT("features.json"));
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) return false;
+	const DeadIronSim::Json* Ways = J.Get("ways");
+	if (!Ways || !Ways->IsArray()) return false;
+	// Along that way's line: the point nearest the ford, then 18 m back and 22 m on.
+	for (const DeadIronSim::Json& Way : Ways->A)
+	{
+		if (Way.Str("id") != F->Way) continue;
+		const DeadIronSim::Json* L = Way.Get("line");
+		if (!L || L->Size() < 2) continue;
+		TArray<FVector2D> P;
+		for (const DeadIronSim::Json& Q : L->A) P.Add(FVector2D(Q.At(0), Q.At(1)));
+		int32 K = 0;
+		for (int32 I = 1; I < P.Num(); ++I)
+			if (FVector2D::DistSquared(P[I], FVector2D(F->X, F->Z)) < FVector2D::DistSquared(P[K], FVector2D(F->X, F->Z))) K = I;
+		auto Walk = [&](int32 Dir, double Metres) {
+			int32 I = K;
+			double Gone = 0;
+			while (I + Dir >= 0 && I + Dir < P.Num() && Gone < Metres) Gone += FVector2D::Distance(P[I], P[I + Dir]), I += Dir;
+			return P[I];
+		};
+		// Whichever end is the yard's side is where she starts.
+		FVector2D A = Walk(-1, 18.0), B = Walk(+1, 22.0);
+		if (FVector2D::DistSquared(B, FVector2D(Yx, Yz)) < FVector2D::DistSquared(A, FVector2D(Yx, Yz))) A = Walk(+1, 18.0), B = Walk(-1, 22.0);
+		auto Up = [&](const FVector2D& Q) { return FVector(Q.X * 100.0, Q.Y * 100.0, Estate->GroundZ(FVector(Q.X * 100.0, Q.Y * 100.0, 0.0))); };
+		From = Up(A);
+		To = Up(B);
+		FordAt = FVector(F->X * 100.0, F->Z * 100.0, F->Water * 100.0);
+		return true;
+	}
+	return false;
+}
+
+void ADIWaterTest::Watch()
+{
+	// The player on the bank, 9 m to the side of the ford and a little back, looking at it.
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	ACharacter* Me = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+	const ADIEstate* Estate = ADIEstate::Find(this);
+	if (!PC || !Me || !Estate) return;
+	const FVector Along = (To - From).GetSafeNormal2D();
+	const FVector Side(-Along.Y, Along.X, 0.0);
+	FVector Stand = FordAt + Side * 900.0 - Along * 300.0;
+	Stand.Z = Estate->GroundZ(Stand) + 100.0;
+	Me->SetActorLocation(Stand, false, nullptr, ETeleportType::TeleportPhysics);
+	PC->SetControlRotation((FordAt - (Stand + FVector(0, 0, 70))).Rotation());
+}
+
+void ADIWaterTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	const double In = Age - StageAt;
+	auto Next = [&](int32 S) { Stage = S, StageAt = Age; };
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	ADIWaterRipples* Ripples = ADIWaterRipples::Find(this);
+	switch (Stage)
+	{
+	case 0:   // the estate, its water and a player
+		if (Age > 120.0) return Fail(TEXT("water:setup"), TEXT("no estate water after 2 minutes (is this the Estate level?)"));
+		if (In < 5.0 || !Trucks || !Ripples || !FindWay() || !GetWorld()->GetFirstPlayerController() || !GetWorld()->GetFirstPlayerController()->GetPawn()) return;
+		{
+			const FVector D = To - From;
+			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
+			Truck = Trucks->Spawn(TEXT("ranger"), From + FVector(0, 0, 60), Yaw);
+			if (!Truck.IsValid()) return Fail(TEXT("water:setup"), TEXT("couldn't spawn a ranger"));
+			UE_LOG(LogDeadIron, Display, TEXT("water test: ford at %s, ranger from %s to %s"), *FordAt.ToString(), *From.ToString(), *To.ToString());
+			Watch();
+			Next(1);
+		}
+		return;
+	case 1:   // facing the ford (the yaw's sense is checked on her wheels, turned once if wrong), started
+	{
+		ADITruck* T = Truck.Get();
+		if (!T) return Fail(TEXT("water:drive"), TEXT("the ranger went"));
+		if (In > 1.0 && !bFlipped && T->Wheels().Num() > 0)
+		{
+			bFlipped = true;
+			if (FVector::DotProduct(T->Wheels()[0].Forward, To - From) < 0)
+			{
+				const float Yaw = T->GetActorRotation().Yaw + 180.f;
+				T->Destroy();
+				Truck = Trucks->Spawn(TEXT("ranger"), From + FVector(0, 0, 60), Yaw);
+				StageAt = Age;
+				return;
+			}
+		}
+		const DeadIronSim::TruckState* S = T->SimState();
+		FDITruckControls C = T->AppliedControls();
+		C.bMaster = true;
+		C.bStarter = S && !S->Engine.Running && In > 1.5;
+		C.bHandbrake = true;
+		C.Gear = 0;
+		T->HostSetControls(C);
+		if (S && S->Engine.Running && In > 4.0) Next(2);
+		else if (In > 25.0) return Fail(TEXT("water:drive"), TEXT("the ranger wouldn't start"));
+		return;
+	}
+	case 2:   // through the ford in first
+	{
+		ADITruck* T = Truck.Get();
+		if (!T) return Fail(TEXT("water:drive"), TEXT("the ranger went"));
+		FDITruckControls C = T->AppliedControls();
+		C.bMaster = true;
+		C.bStarter = false;
+		C.bHandbrake = false;
+		C.Gear = 1;
+		C.Throttle = 0.45f;
+		C.Brake = 0.f;
+		T->HostSetControls(C);
+		const FVector Along = (To - From).GetSafeNormal2D();
+		const double Past = FVector::DotProduct(T->GetActorLocation() - FordAt, Along);   // cm, + beyond the ford
+		if (Ripples->IsOn()) MaxEnergy = FMath::Max(MaxEnergy, Ripples->LastEnergy());
+		for (const FDIDrawnWheel& W : T->Wheels())
+			BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * 45.0));
+		if (!bShotMid && FMath::Abs(Past) < 150.0)
+		{
+			bShotMid = true;
+			FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_ford_mid.png"), false, false);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford, ripples %s, energy %.4f, bow %.3f m"), Ripples->IsOn() ? TEXT("on") : TEXT("off"), Ripples->LastEnergy(), BestBow);
+		}
+		if (!bShotWake && Past > 700.0)
+		{
+			bShotWake = true;
+			FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_ford_wake.png"), false, false);
+		}
+		if (Past > 1200.0 || In > 60.0)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("water test: drove %.1f m past the ford in %.0f s, most ripple energy %.4f, best bow wave %.3f m"), Past / 100.0, In, MaxEnergy, BestBow);
+			if (Past < 600.0) return Fail(TEXT("water:drive"), FString::Printf(TEXT("she only got %.1f m past the ford in 60 s"), Past / 100.0));
+			if (MaxEnergy < 1e-3 || BestBow < 0.015f)
+				return Fail(TEXT("water:ripples"), FString::Printf(TEXT("energy %.5f, bow %.3f m (want 0.001 and 0.015 m)"), MaxEnergy, BestBow));
+			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m"), MaxEnergy, BestBow));
+			C.Throttle = 0.f;
+			C.Brake = 1.f;
+			C.bHandbrake = true;
+			C.Gear = 0;
+			T->HostSetControls(C);
+			Next(3);
+		}
+		return;
+	}
+	case 3:   // 20 s watching the ford, ripples running (after 3 s settling)
+		if (In < 3.0) return;
+		if (In < 23.0)
+		{
+			PerfSum += DeltaSeconds;
+			PerfWorst = FMath::Max<double>(PerfWorst, DeltaSeconds);
+			++PerfFrames;
+			return;
+		}
+		{
+			const double Fps = PerfFrames / FMath::Max(PerfSum, 1e-6);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: %.1f fps average at the ford, worst frame %.1f ms, ripples %s"), Fps, PerfWorst * 1000.0, Ripples->IsOn() ? TEXT("on") : TEXT("off"));
+			if (Fps < 59.0) return Fail(TEXT("water:perf"), FString::Printf(TEXT("%.1f fps at the ford"), Fps));
+			Pass(FString::Printf(TEXT("water:perf %.1f fps, worst %.1f ms"), Fps, PerfWorst * 1000.0));
+			Quit();
+		}
+		return;
+	default:
+		return;
+	}
+}

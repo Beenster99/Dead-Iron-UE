@@ -19,6 +19,8 @@ public:
 	static const DeadIronSim::IWater* WaterOf(const UObject* WorldContext);
 
 	virtual void Deinitialize() override;
+	/** Puts the ripples (ADIWaterRipples) in a world that is drawn (not a dedicated server's). */
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;

@@ -41,6 +41,8 @@ sys.path.insert(0, HERE)
 from glb import write_glb  # noqa: E402
 from build_ground import unpack_chunk, CLASSES  # noqa: E402
 from geo import osgb_to_wgs  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "Tools", "water"))
+import ford_water  # noqa: E402  (the water's own: Docs/Water.md)
 
 TILE = 250            # cells per tile (500 m)
 SKIRT = 3.0           # m
@@ -377,6 +379,8 @@ def water_meshes(meta, H, K, feats):
         else:
             keep = np.ones(len(line), bool)
         half = s["width"] / 2 + 0.8
+        speed = ford_water.design_current(line, water, np.array(s.get("bed", list(water - 0.22)), np.float64))
+        dense = ford_water.ford_mask(line, feats.get("fords", []))
         d = np.gradient(line, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
         nrm = np.stack([-d[:, 1], d[:, 0]], 1)
         runs = np.split(np.arange(len(line)), np.where(np.diff(keep.astype(int)) != 0)[0] + 1)
@@ -384,7 +388,7 @@ def water_meshes(meta, H, K, feats):
             if not keep[run[0]] or len(run) < 2:
                 continue
             P, Wl = line[run], water[run] - drop[run]
-            rows = []
+            rows, depths = [], []
             for o in (-half, 0.0, half):
                 q = P + nrm[run] * o
                 if o == 0.0:
@@ -393,25 +397,22 @@ def water_meshes(meta, H, K, feats):
                     qi = np.round((q[:, 0] - x0) / cell).astype(int); qj = np.round((q[:, 1] - z0) / cell).astype(int)
                     y = np.minimum(Wl, _hmin(H, qi, qj, 1) - WATER_SINK)
                 rows.append(np.stack([q[:, 0], y, q[:, 1]], -1))
-            n = len(run)
-            pos = np.concatenate(rows)
-            tris = []
-            for c in range(2):
-                a = np.arange(n - 1) + c * n
-                b_, cc, dd = a + 1, a + n, a + n + 1
-                tris.append(np.stack([a, b_, cc], -1)); tris.append(np.stack([b_, dd, cc], -1))
-            tris = np.concatenate(tris)
+                depths.append(np.maximum(0.0, y - survey_at(meta, H, q[:, 0], q[:, 1])))
+            # The flow (along the burn, metres) in TEXCOORD_0.x, across in .y: the material runs its ripples
+            # down it; the current and depth in TEXCOORD_1; the fords' stretches cut dense (TEXCOORD_2.x).
+            # Tools/water/ford_water.py (Docs/Water.md).
+            along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+            pos, uv, uv1, uv2, tris = ford_water.ribbon_run(rows, along, half, speed[run], depths, dense[run],
+                                                            lambda x, z: survey_at(meta, H, x, z))
             # Wound to face up (+y): the cross of two edges in x-z.
             p0, p1, p2 = pos[tris[:, 0]], pos[tris[:, 1]], pos[tris[:, 2]]
             up = (p1[:, 2] - p0[:, 2]) * (p2[:, 0] - p0[:, 0]) - (p1[:, 0] - p0[:, 0]) * (p2[:, 2] - p0[:, 2])
             tris = np.where((up < 0)[:, None], tris[:, [0, 2, 1]], tris)
-            # The flow (along the burn, metres) in TEXCOORD_0.x, across in .y: the material runs its ripples down it.
-            along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
-            uv = np.concatenate([np.stack([along, np.full(n, v)], -1) for v in (-half, 0.0, half)])
             mid = P[len(P) // 2]
             key = (min(int((mid[0] - x0) / (meta["sizeX"] / Q)), Q - 1), min(int((mid[1] - z0) / (meta["sizeZ"] / Q)), Q - 1))
-            pc = pieces.setdefault(key, {"P": [], "U": [], "I": [], "n": 0})
-            pc["P"].append(pos); pc["U"].append(uv); pc["I"].append(tris + pc["n"]); pc["n"] += len(pos)
+            pc = pieces.setdefault(key, {"P": [], "U": [], "U1": [], "U2": [], "I": [], "n": 0})
+            pc["P"].append(pos); pc["U"].append(uv); pc["U1"].append(uv1); pc["U2"].append(uv2)
+            pc["I"].append(tris + pc["n"]); pc["n"] += len(pos)
         # This burn's water now: its 2 m footprint.
         for o in np.linspace(-half, half, int(half) + 2):
             q = line[keep] + nrm[keep] * o
@@ -422,6 +423,8 @@ def water_meshes(meta, H, K, feats):
         pos = np.concatenate(pc["P"])
         prim = _flat_prim("Burn", pos, np.concatenate(pc["I"]))
         prim["attributes"]["TEXCOORD_0"] = np.concatenate(pc["U"])
+        prim["attributes"]["TEXCOORD_1"] = np.concatenate(pc["U1"])
+        prim["attributes"]["TEXCOORD_2"] = np.concatenate(pc["U2"])
         out.append(("Water_Burns_%d_%d" % (qi, qj), prim))
     # -- the far sea: four slabs round the field, out to the far hills' edge, at sea level --
     hx, hz = meta["sizeX"] / 2, meta["sizeZ"] / 2

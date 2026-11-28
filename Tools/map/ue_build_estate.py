@@ -657,6 +657,13 @@ return normalize(float3(-grad.x, -grad.y, 1.0));
 
 
 def water_material(mpc, mpc_names):
+    # The water thread's material (Tools/water/water_material.py, Docs/Water.md): ripples, flow, foam, rain.
+    try:
+        sys.path.insert(0, os.path.join(project(), "Tools", "water"))
+        import water_material as wm
+        return wm.build(sys.modules[__name__], mpc, mpc_names)
+    except Exception as e:  # noqa: BLE001
+        warn("the water's own material failed (%s); building the plain one" % e)
     m = fresh("M_EstateWater", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     water = enum("MaterialShadingModel.MSM_SINGLE_LAYER_WATER")
     if water is not None:
