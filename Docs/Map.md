@@ -146,7 +146,7 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 - The level `/Game/Maps/Estate` (World Partition): the tiles, the far hills, the bridges, the water, the
   sites (`ue_estate_sites.py`), `ADIEstate`, `ADIWeather` (when compiled), the trees and ground plants (`ue_foliage.py`, when there), a sun tagged `DISun`, sky
   atmosphere, sky light, clouds, height fog, an unbound post process, eight player starts on the floor
-  of the yard's open Dutch barn (under its roof, facing the yard), a TargetPoint tagged `DITruckBay` 9 m
+  of the yard's open Dutch barn (context.farm.dutch_barn_empty, emptied of its bales; under its roof, facing the yard), a TargetPoint tagged `DITruckBay` 9 m
   out from the barn where the Ranger stands, nose along the way out (Docs/Spawn.md), and the title's
   camera over the yard.
 
