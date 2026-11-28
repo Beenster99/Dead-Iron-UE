@@ -1,0 +1,156 @@
+#include "Lights/WorkLights.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "Vehicle/SimJson.h"
+
+namespace DeadIronLights
+{
+namespace
+{
+constexpr double Pi = 3.14159265358979323846;
+
+double Wrap(double Deg)
+{
+	Deg = std::fmod(Deg + 180.0, 360.0);
+	if (Deg < 0) Deg += 360.0;
+	return Deg - 180.0;
+}
+} // namespace
+
+const Kind* Table::Find(const std::string& Id) const
+{
+	for (const Kind& K : Kinds)
+		if (K.Id == Id) return &K;
+	return nullptr;
+}
+
+bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why)
+{
+	Out.Kinds.clear();
+	const DeadIronSim::Json* Kinds = J.Get("kinds");
+	if (!Kinds || !Kinds->IsObject() || Kinds->Size() == 0)
+	{
+		if (Why) *Why = "no \"kinds\"";
+		return false;
+	}
+	for (const auto& It : Kinds->O)
+	{
+		const DeadIronSim::Json& R = It.second;
+		Kind K;
+		K.Id = It.first;
+		K.Name = R.Str("name", It.first);
+		K.About = R.Str("about");
+		K.Lumens = R.Num("lumens");
+		K.TemperatureK = R.Num("temperatureK", 5000);
+		K.InnerCone = R.Num("innerCone", 30);
+		K.OuterCone = R.Num("outerCone", 55);
+		K.RadiusCm = R.Num("radiusCm", 1000);
+		K.SourceRadiusCm = R.Num("sourceRadiusCm", 5);
+		K.SourceLengthCm = R.Num("sourceLengthCm", 0);
+		K.bShadows = R.Bool("shadows", true);
+		K.TiltMin = R.Num("tiltMin", -60);
+		K.TiltMax = R.Num("tiltMax", 30);
+		K.TiltStart = R.Num("tiltStart", 0);
+		K.TiltStep = R.Num("tiltStep", 5);
+		K.HoldCm = R.Num("holdCm", 90);
+		K.SlideMinCm = R.Num("slideMinCm", K.HoldCm);
+		K.SlideMaxCm = R.Num("slideMaxCm", K.HoldCm);
+		K.bUnderTrucks = R.Bool("underTrucks", false);
+		K.HeightCm = R.Num("heightCm", 0);
+		std::string Bad;
+		if (K.Lumens <= 0) Bad = "no lumens";
+		else if (!(K.InnerCone > 0 && K.InnerCone < K.OuterCone && K.OuterCone <= 89)) Bad = "cones out of order (0 < inner < outer <= 89)";
+		else if (!(K.TiltMin <= K.TiltStart && K.TiltStart <= K.TiltMax)) Bad = "tiltStart outside tiltMin..tiltMax";
+		else if (K.TiltStep <= 0) Bad = "tiltStep not above 0";
+		else if (!(K.SlideMinCm <= K.HoldCm && K.HoldCm <= K.SlideMaxCm)) Bad = "holdCm outside slideMinCm..slideMaxCm";
+		else if (K.HeightCm <= 0) Bad = "no heightCm";
+		else if (K.TemperatureK < 1700 || K.TemperatureK > 12000) Bad = "temperatureK out of range";
+		if (!Bad.empty())
+		{
+			if (Why) *Why = K.Id + ": " + Bad;
+			return false;
+		}
+		Out.Kinds.push_back(K);
+	}
+	return true;
+}
+
+std::vector<std::string> Budget(const Table& T)
+{
+	std::vector<std::string> Out;
+	int Shadowed = 0;
+	for (const Kind& K : T.Kinds)
+	{
+		if (K.bShadows) ++Shadowed;
+		if (K.RadiusCm > MostRadiusCm) Out.push_back(K.Id + " reaches " + std::to_string(int(K.RadiusCm)) + " cm (most " + std::to_string(int(MostRadiusCm)) + ")");
+		if (K.Lumens > MostLumens) Out.push_back(K.Id + " is " + std::to_string(int(K.Lumens)) + " lm (most " + std::to_string(int(MostLumens)) + ")");
+		if (K.RadiusCm < 100) Out.push_back(K.Id + " reaches under a metre");
+	}
+	if (Shadowed > MostShadowed) Out.push_back(std::to_string(Shadowed) + " lights cast shadows (most " + std::to_string(MostShadowed) + ")");
+	return Out;
+}
+
+Pose HeldAt(const Pose& Pusher, double Reach)
+{
+	const double A = Pusher.Yaw * Pi / 180.0;
+	return Pose{Pusher.X + Reach * std::cos(A), Pusher.Y + Reach * std::sin(A), Wrap(Pusher.Yaw)};
+}
+
+Pose Follow(const Pose& Now, const Pose& Want, double Dt)
+{
+	const double K = std::clamp(Dt * 8.0, 0.0, 1.0);
+	const double R = std::clamp(Dt * 6.0, 0.0, 1.0);
+	return Pose{Now.X + (Want.X - Now.X) * K, Now.Y + (Want.Y - Now.Y) * K, Wrap(Now.Yaw + Wrap(Want.Yaw - Now.Yaw) * R)};
+}
+
+double Tilt(const Kind& K, double Now, int Notches) { return std::clamp(Now + Notches * K.TiltStep, K.TiltMin, K.TiltMax); }
+
+double Slide(const Kind& K, double Now, int Notches) { return std::clamp(Now + Notches * SlideStepCm, K.SlideMinCm, K.SlideMaxCm); }
+
+bool FitsUnder(const Kind& K, double ClearanceCm) { return K.bUnderTrucks && K.HeightCm + 2.0 <= ClearanceCm; }
+
+const std::vector<Spot>* Placed::Of(const std::string& Map) const
+{
+	auto It = Maps.find(Map);
+	return It == Maps.end() ? nullptr : &It->second;
+}
+
+bool ReadPlaced(const DeadIronSim::Json& J, Placed& Out, std::string* Why)
+{
+	Out.Maps.clear();
+	const DeadIronSim::Json* Maps = J.Get("maps");
+	if (!Maps || !Maps->IsObject())
+	{
+		if (Why) *Why = "no \"maps\"";
+		return false;
+	}
+	for (const auto& It : Maps->O)
+	{
+		if (!It.second.IsArray())
+		{
+			if (Why) *Why = It.first + " isn't a list";
+			return false;
+		}
+		std::vector<Spot>& L = Out.Maps[It.first];
+		for (const DeadIronSim::Json& S : It.second.A)
+		{
+			Spot P;
+			P.Kind = S.Str("kind");
+			const DeadIronSim::Json* At = S.Get("at");
+			if (P.Kind.empty() || !At || !At->IsArray() || At->Size() != 3)
+			{
+				if (Why) *Why = It.first + ": a spot needs \"kind\" and \"at\" [x, y, z]";
+				return false;
+			}
+			P.X = At->At(0);
+			P.Y = At->At(1);
+			P.Z = At->At(2);
+			P.Yaw = S.Num("yaw");
+			L.push_back(P);
+		}
+	}
+	return true;
+}
+} // namespace DeadIronLights

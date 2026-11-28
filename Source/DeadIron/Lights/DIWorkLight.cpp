@@ -1,0 +1,330 @@
+#include "Lights/DIWorkLight.h"
+
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
+#include "Engine/World.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
+#include "Kit/DIKitComponent.h"
+#include "Lights/WorkLights.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/Paths.h"
+#include "Net/UnrealNetwork.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/SimJson.h"
+
+namespace DIWorkLightDetail
+{
+// How far a pushed light may lag its place before it counts as stuck (cm), and for how long (s).
+constexpr float StuckCm = 160.f;
+constexpr float StuckSeconds = 1.2f;
+
+FString Cap(FName Kind)
+{
+	FString S = Kind.ToString();
+	if (S.Len() > 0) S[0] = FChar::ToUpper(S[0]);
+	return S;
+}
+} // namespace DIWorkLightDetail
+using namespace DIWorkLightDetail;
+
+const FName ADIWorkLight::BusyName(TEXT("worklight"));
+
+ADIWorkLight::ADIWorkLight()
+{
+	bReplicates = true;
+	SetReplicatingMovement(true);
+	bAlwaysRelevant = true;   // (a few small actors; everyone in the shed should see them lit)
+	PrimaryActorTick.bCanEverTick = true;
+	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+	SetRootComponent(Body);
+	Body->SetMobility(EComponentMobility::Movable);
+	Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+	Body->SetSimulatePhysics(false);
+	Pivot = CreateDefaultSubobject<USceneComponent>(TEXT("Pivot"));
+	Pivot->SetupAttachment(Body);
+	Tilter = CreateDefaultSubobject<USceneComponent>(TEXT("Tilter"));
+	Tilter->SetupAttachment(Pivot);
+	Head = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Head"));
+	Head->SetupAttachment(Tilter);
+	// (Looked at, never bumped into: the head is above everyone's knees and turns.)
+	Head->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Head->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Head->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	Lens = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Lens"));
+	Lens->SetupAttachment(Tilter);
+	Lens->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Lens->SetCastShadow(false);
+	Spot = CreateDefaultSubobject<USpotLightComponent>(TEXT("Lamp"));
+	Spot->SetupAttachment(Tilter);
+	Spot->SetMobility(EComponentMobility::Movable);
+	Spot->SetVisibility(false);
+}
+
+void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIWorkLight, KindId);
+	DOREPLIFETIME(ADIWorkLight, bOn);
+	DOREPLIFETIME(ADIWorkLight, Tilt);
+	DOREPLIFETIME(ADIWorkLight, PushedBy);
+	DOREPLIFETIME(ADIWorkLight, Reach);
+}
+
+const DeadIronLights::Table& ADIWorkLight::Kinds()
+{
+	static DeadIronLights::Table T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Lights/lights.json"));
+		DeadIronSim::Json J;
+		std::string Err;
+		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadTable(J, T, &Err))
+			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	}
+	return T;
+}
+
+UStaticMesh* ADIWorkLight::MeshOf(FName Kind, const TCHAR* Piece)
+{
+	const FString Name = FString::Printf(TEXT("SM_%s%s"), *Cap(Kind), Piece);
+	return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Lights/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+}
+
+const DeadIronLights::Kind* ADIWorkLight::Info() const { return Kinds().Find(TCHAR_TO_UTF8(*KindId.ToString())); }
+
+FString ADIWorkLight::Label() const
+{
+	const DeadIronLights::Kind* K = Info();
+	return K ? FString(UTF8_TO_TCHAR(K->Name.c_str())).ToLower() : KindId.ToString();
+}
+
+bool ADIWorkLight::Slides() const
+{
+	const DeadIronLights::Kind* K = Info();
+	return K && K->Slides();
+}
+
+bool ADIWorkLight::IsPart(const UPrimitiveComponent* C) const { return C && (C == Body || C == Head || C == Lens); }
+
+ADIWorkLight* ADIWorkLight::SpawnKind(UWorld* World, FName Kind, const FVector& At, float Yaw, bool bStartOn)
+{
+	if (!World || World->GetNetMode() == NM_Client) return nullptr;
+	const DeadIronLights::Kind* K = Kinds().Find(TCHAR_TO_UTF8(*Kind.ToString()));
+	if (!K)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: no kind %s in Data/Lights/lights.json"), *Kind.ToString());
+		return nullptr;
+	}
+	const FTransform T(FRotator(0.f, Yaw, 0.f), At);
+	ADIWorkLight* L = World->SpawnActorDeferred<ADIWorkLight>(ADIWorkLight::StaticClass(), T, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!L) return nullptr;
+	L->KindId = Kind;
+	L->Tilt = float(K->TiltStart);
+	L->Reach = float(K->HoldCm);
+	L->bOn = bStartOn;
+	L->FinishSpawning(T);
+	return L;
+}
+
+void ADIWorkLight::BeginPlay()
+{
+	Super::BeginPlay();
+	Build();
+}
+
+void ADIWorkLight::OnRep_Kind() { Build(); }
+
+void ADIWorkLight::OnRep_Look() { ApplyLook(); }
+
+void ADIWorkLight::Build()
+{
+	if (KindId.IsNone() || BuiltFor == KindId) return;
+	const DeadIronLights::Kind* K = Info();
+	if (!K) return;
+	BuiltFor = KindId;
+	UStaticMesh* BodyM = MeshOf(KindId, TEXT("Body"));
+	UStaticMesh* HeadM = MeshOf(KindId, TEXT("Head"));
+	UStaticMesh* LensM = MeshOf(KindId, TEXT("Lens"));
+	if (!BodyM || !HeadM || !LensM)
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's meshes aren't imported (run Tools/lights/ue_import_lights.py): body %s, head %s, lens %s"),
+			*KindId.ToString(), BodyM ? TEXT("ok") : TEXT("missing"), HeadM ? TEXT("ok") : TEXT("missing"), LensM ? TEXT("ok") : TEXT("missing"));
+	Body->SetStaticMesh(BodyM);
+	Head->SetStaticMesh(HeadM);
+	Lens->SetStaticMesh(LensM);
+	// The head's pivot: the body's Pivot socket (its X the beam at tilt 0, its Z up). The head and lens
+	// meshes have their origin on the pivot in the body's own frame, so they're turned back by the
+	// socket's rotation: at tilt 0 they sit exactly as modelled, and Tilter pitches them about the
+	// socket's Y (beam up positive).
+	FTransform PivotT = FTransform::Identity;
+	if (const UStaticMeshSocket* S = BodyM ? BodyM->FindSocket(TEXT("Pivot")) : nullptr)
+		PivotT = FTransform(S->RelativeRotation, S->RelativeLocation);
+	else if (BodyM)
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no Pivot socket"), *BodyM->GetName());
+	Pivot->SetRelativeTransform(PivotT);
+	const FQuat Back = PivotT.GetRotation().Inverse();
+	Head->SetRelativeLocationAndRotation(FVector::ZeroVector, Back);
+	Lens->SetRelativeLocationAndRotation(FVector::ZeroVector, Back);
+	// Where it shines from (the Beam socket on the head, its X the beam), else the pivot.
+	FTransform BeamT = FTransform::Identity;
+	if (const UStaticMeshSocket* S = HeadM ? HeadM->FindSocket(TEXT("Beam")) : nullptr)
+		BeamT = FTransform(S->RelativeRotation, S->RelativeLocation) * FTransform(Back);
+	Spot->SetRelativeTransform(BeamT);
+	// The lamp: lumens, colour, cones, reach and shadows from the kind; kept cheap (Sim/Lights budget).
+	Spot->SetIntensityUnits(ELightUnits::Lumens);
+	Spot->SetIntensity(float(K->Lumens));
+	Spot->SetUseTemperature(true);
+	Spot->SetTemperature(float(K->TemperatureK));
+	Spot->SetInnerConeAngle(float(K->InnerCone));
+	Spot->SetOuterConeAngle(float(K->OuterCone));
+	Spot->SetAttenuationRadius(float(K->RadiusCm));
+	Spot->SetSourceRadius(float(K->SourceRadiusCm));
+	Spot->SetSourceLength(float(K->SourceLengthCm));
+	Spot->SetCastShadows(K->bShadows);
+	Spot->SetVolumetricScatteringIntensity(0.25f);
+	Spot->bCastVolumetricShadow = false;
+	Spot->MaxDrawDistance = 6000.f;
+	Spot->MaxDistanceFadeRange = 1500.f;
+	Spot->bAffectTranslucentLighting = false;
+	Spot->MarkRenderStateDirty();
+	// The lens: the game's own glowing material (Tools/lights/ue_import_lights.py makes it).
+	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DIWorkLens.M_DIWorkLens"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		LensLook = UMaterialInstanceDynamic::Create(M, this);
+		for (int32 i = 0; i < Lens->GetNumMaterials(); i++) Lens->SetMaterial(i, LensLook);
+	}
+	// The under light rolls over feet and under trucks: players aren't stopped by it.
+	if (K->bUnderTrucks) Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	ApplyLook();
+}
+
+float ADIWorkLight::LensGlow() const
+{
+	float G = 0.f;
+	if (LensLook) LensLook->GetScalarParameterValue(TEXT("Glow"), G);
+	return G;
+}
+
+void ADIWorkLight::ApplyLook()
+{
+	Tilter->SetRelativeRotation(FRotator(Tilt, 0.f, 0.f));
+	Spot->SetVisibility(bOn);
+	if (LensLook)
+	{
+		LensLook->SetScalarParameterValue(TEXT("Glow"), bOn ? GlowOn : 0.f);
+		if (const DeadIronLights::Kind* K = Info())
+		{
+			// The glow's colour from the lamp's temperature (Unreal's own sum).
+			const FLinearColor C = FLinearColor::MakeFromColorTemperature(float(K->TemperatureK));
+			LensLook->SetVectorParameterValue(TEXT("Colour"), C);
+		}
+	}
+}
+
+void ADIWorkLight::HostSwitch(bool bNewOn)
+{
+	if (!HasAuthority()) return;
+	bOn = bNewOn;
+	ApplyLook();
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), bOn ? TEXT("on") : TEXT("off"));
+}
+
+void ADIWorkLight::HostAdjust(int32 Notches)
+{
+	if (!HasAuthority() || Notches == 0) return;
+	const DeadIronLights::Kind* K = Info();
+	if (!K) return;
+	if (PushedBy && K->Slides()) Reach = float(DeadIronLights::Slide(*K, Reach, Notches));
+	else Tilt = float(DeadIronLights::Tilt(*K, Tilt, Notches));
+	ApplyLook();
+}
+
+void ADIWorkLight::IgnoreWhileMoving(AActor* Other, bool bIgnore)
+{
+	if (!Other) return;
+	Body->IgnoreActorWhenMoving(Other, bIgnore);
+	if (UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Other->GetRootComponent())) P->IgnoreActorWhenMoving(this, bIgnore);
+}
+
+bool ADIWorkLight::HostPush(APawn* Who)
+{
+	if (!HasAuthority() || !Who || PushedBy) return false;
+	const DeadIronLights::Kind* K = Info();
+	PushedBy = Who;
+	Reach = K ? float(K->HoldCm) : 90.f;
+	StuckFor = 0.f;
+	IgnoreWhileMoving(Who, true);
+	// (Their hands are on it: no tool can be taken till they let go, and key 1 lets go: Lights/DIWorkLightHands.)
+	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->SetHandsBusy(BusyName);
+	if (K && K->bUnderTrucks)
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			for (ADITruck* T : Trucks->All())
+				if (IsValid(T)) Body->IgnoreActorWhenMoving(T, true);
+	return true;
+}
+
+void ADIWorkLight::HostLetGo()
+{
+	if (!HasAuthority() || !PushedBy) return;
+	IgnoreWhileMoving(PushedBy, false);
+	if (UDIKitComponent* Kit = UDIKitComponent::Of(PushedBy)) Kit->ClearHandsBusy(BusyName);
+	PushedBy = nullptr;
+	if (const DeadIronLights::Kind* K = Info()) Reach = float(K->HoldCm);
+}
+
+void ADIWorkLight::HostLay(const FVector& At, float Yaw)
+{
+	if (!HasAuthority()) return;
+	const float Z = FloorAt(At, float(At.Z));
+	SetActorLocationAndRotation(FVector(At.X, At.Y, Z), FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+float ADIWorkLight::FloorAt(const FVector& At, float Fallback) const
+{
+	UWorld* W = GetWorld();
+	if (!W) return Fallback;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightFloor), false, this);
+	if (PushedBy) Q.AddIgnoredActor(PushedBy);
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		for (ADITruck* T : Trucks->All())
+			if (IsValid(T)) Q.AddIgnoredActor(T);
+	FHitResult Hit;
+	// From a little above the light's own feet (not from 3 m: under a truck, that's her).
+	const FVector From(At.X, At.Y, Fallback + 40.f);
+	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 120.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
+	return Fallback;
+}
+
+void ADIWorkLight::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!HasAuthority() || !PushedBy) return;
+	// Let go when its pusher has gone, sits in a truck (no longer their own pawn), or it's stuck.
+	const AController* C = IsValid(PushedBy) ? PushedBy->GetController() : nullptr;
+	if (!C || C->GetPawn() != PushedBy)
+	{
+		HostLetGo();
+		return;
+	}
+	const FVector Me = PushedBy->GetActorLocation();
+	const FVector Now = GetActorLocation();
+	const DeadIronLights::Pose Want = DeadIronLights::HeldAt({Me.X, Me.Y, PushedBy->GetActorRotation().Yaw}, Reach);
+	const DeadIronLights::Pose Next = DeadIronLights::Follow({Now.X, Now.Y, GetActorRotation().Yaw}, Want, DeltaSeconds);
+	const float Z = FloorAt(FVector(Next.X, Next.Y, Now.Z), float(Now.Z));
+	SetActorLocationAndRotation(FVector(Next.X, Next.Y, Z), FRotator(0.f, float(Next.Yaw), 0.f), true);
+	// Up against a wall or a wheel with its pusher walking on: let go, where it is.
+	const float Lag = float(FVector::Dist2D(GetActorLocation(), FVector(Want.X, Want.Y, 0.0)));
+	StuckFor = Lag > StuckCm ? StuckFor + DeltaSeconds : 0.f;
+	if (StuckFor > StuckSeconds)
+	{
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s caught on something, let go"), *GetName());
+		HostLetGo();
+	}
+}
