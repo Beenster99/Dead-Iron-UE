@@ -84,6 +84,10 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Leave"), TEXT("Get out"), D, Cab, {EKeys::F, FKey()}, {PAD_(Gamepad_FaceButton_Top), NO_}},
 	{TEXT("Help"), TEXT("Help (the in-game manual)"), FD, Anywhere, {EKeys::F1, FKey()}, {PAD_(Gamepad_DPad_Up), PAD_(Gamepad_Special_Right)}},
 	{TEXT("Menu"), TEXT("The Esc menu (Esc on the keyboard always opens it)"), FD, Anywhere, {FKey(), FKey()}, {PAD_(Gamepad_Special_Right), LB_(Gamepad_Special_Right)}},
+<<<<<<< HEAD
+=======
+	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::L, FKey()}, {NO_, NO_}},
+>>>>>>> origin/main
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

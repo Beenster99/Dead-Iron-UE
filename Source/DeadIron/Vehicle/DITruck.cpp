@@ -4,6 +4,8 @@
 #include "Game/DISettings.h"
 #include "Pad/DIPad.h"
 
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
@@ -32,6 +34,9 @@
 #include "Sim/VehicleLook/TyreSquash.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+
+// (Her own: LogDITruck is the subsystem's, file-static, and unity builds join the two files.)
+DEFINE_LOG_CATEGORY_STATIC(LogDITruckModel, Log, All);
 
 using DeadIronSim::Quat;
 using DeadIronSim::V3;
@@ -204,6 +209,28 @@ void ADITruck::Build()
 	if (!bCabView) Arm->TargetArmLength = ChaseLength;
 }
 
+UStaticMesh* ADITruck::PartMeshAsset(const FString& Title, const FString& Id)
+{
+	// Where the importer puts it (Tools/vehicles/ue_import_vehicles.py)...
+	const FString Name = FString::Printf(TEXT("SM_%s_%s"), *Title, *Id);
+	const FString Asset = FString::Printf(TEXT("/Game/Vehicles/%s/%s.%s"), *Title, *Name, *Name);
+	if (UStaticMesh* Mesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *Asset, nullptr, LOAD_NoWarn | LOAD_Quiet))) return Mesh;
+	// ...or wherever under her folder it was filed (UE 5.8's Interchange makes a subfolder per file, and
+	// meshes imported by hand keep theirs): by its name, from the asset registry (cooked with the game).
+	static TMap<FString, TMap<FString, FSoftObjectPath>> Found;
+	TMap<FString, FSoftObjectPath>* Kind = Found.Find(Title);
+	if (!Kind)
+	{
+		Kind = &Found.Add(Title);
+		TArray<FAssetData> List;
+		if (IAssetRegistry* Registry = IAssetRegistry::Get()) Registry->GetAssetsByPath(FName(*(TEXT("/Game/Vehicles/") + Title)), List, true);
+		for (const FAssetData& A : List)
+			if (A.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) Kind->Add(A.AssetName.ToString(), A.GetSoftObjectPath());
+	}
+	const FSoftObjectPath* At = Kind->Find(Name);
+	return At ? Cast<UStaticMesh>(At->TryLoad()) : nullptr;
+}
+
 bool ADITruck::BuildModel()
 {
 	const FString Path = FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("vehicle.json");
@@ -222,6 +249,7 @@ bool ADITruck::BuildModel()
 	struct FAxleSeen { UStaticMeshComponent* Mesh; V3 At; };
 	TArray<FAxleSeen> AxlesSeen;
 	bool bAny = false;
+	TArray<FString> Missing;
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -232,9 +260,12 @@ bool ADITruck::BuildModel()
 		P->TryGetBoolField(TEXT("addon"), bAddon);     // (the snorkel: put on later)
 		// (Her springs and prop shafts are drawn at rest for now: the axles move under them a little.)
 		if (bLeftOff) continue;
-		const FString Asset = FString::Printf(TEXT("/Game/Vehicles/%s/SM_%s_%s.SM_%s_%s"), *Title, *Title, *Id, *Title, *Id);
-		UStaticMesh* Mesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *Asset, nullptr, LOAD_NoWarn | LOAD_Quiet));
-		if (!Mesh) continue;
+		UStaticMesh* Mesh = PartMeshAsset(Title, Id);
+		if (!Mesh)
+		{
+			Missing.Add(Id);
+			continue;
+		}
 		const TArray<TSharedPtr<FJsonValue>>* Pivot = nullptr;
 		const V3 At = P->TryGetArrayField(TEXT("pivot"), Pivot) ? DesignOfGltf(*Pivot) - K.Com : -K.Com;
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, FName(*Id));
@@ -260,7 +291,16 @@ bool ADITruck::BuildModel()
 			FanRest = DITruckFrame::ToUnreal(At);
 		}
 	}
-	if (!bAny) return false;
+	if (!bAny)
+	{
+		UE_LOG(LogDITruckModel, Warning, TEXT("%s: none of her %d part meshes found under /Game/Vehicles/%s (imported? cooked?): drawn as a box"),
+			*Kind.ToString(), Missing.Num(), *Title);
+		return false;
+	}
+	if (Missing.IsEmpty()) UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num());
+	else
+		UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
+			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", ")));
 	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -571,6 +611,18 @@ void ADITruck::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!bBuilt) Build(); // (a client, once her kind has arrived)
+	if (HasAuthority() && !bSpawnChecked)
+	{
+		// Stood on something as she was placed and tipped over in her first seconds: up she gets.
+		SpawnAge += DeltaSeconds;
+		if (SpawnAge > 3.f && IsOver())
+		{
+			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted"), *GetName());
+			RightHer();
+			bSpawnChecked = true;
+		}
+		else if (SpawnAge > 10.f) bSpawnChecked = true;
+	}
 	if (bMappingAdded && !IsLocallyControlled()) RemoveMapping();
 
 	if (IsLocallyControlled())
@@ -707,7 +759,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
-			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave")})
+			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right")})
 		Make(Name, B);
 	MapKeys();
 	// [front end] Settings > Controller (key bindings, look speeds, the steering stick): mapped again at once.
@@ -754,6 +806,7 @@ void ADITruck::MapKeys()
 	Keys(TEXT("HandDown"), EDIKey::HandThrottleDown);
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
+	Keys(TEXT("Right"), EDIKey::RightTruck);
 }
 
 void ADITruck::AddMapping()
@@ -817,6 +870,7 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("HandDown")), ETriggerEvent::Started, this, &ADITruck::OnHandThrottleDown);
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADITruck::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADITruck::OnLeave);
+	In->BindAction(Action(TEXT("Right")), ETriggerEvent::Started, this, &ADITruck::OnRight);
 }
 
 void ADITruck::OnThrottle(const FInputActionValue& V) { ThrottleIn = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
@@ -853,6 +907,7 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::HandThrottleUp)) OnHandThrottleUp();
 	if (Just(EDIKey::HandThrottleDown)) OnHandThrottleDown();
 	if (Just(EDIKey::View)) OnView();
+	if (Just(EDIKey::RightTruck)) OnRight();   // (no button by default: Dead Iron has none)
 	// The starter, held (LB + A): let go, it is the keys' again.
 	const bool bPadStarter = FDIKeys::PadDown(PC, EDIKey::Starter, true);
 	if (bPadStarter) Want.bStarter = true;
@@ -911,3 +966,30 @@ void ADITruck::OnLeave()
 	if (HasAuthority()) Leave();
 	else ServerLeave();
 }
+
+bool ADITruck::IsOver() const
+{
+	return GetActorUpVector().Z < FMath::Cos(FMath::DegreesToRadians(OverLean));
+}
+
+void ADITruck::RightHer()
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!HasAuthority() || !State || !SimPtr || !Trucks) return;
+	SimPtr->Right(*State, Trucks->GroundAround(State->Pos.y));
+	// (Drawn there at once: no sliding over from where she lay.)
+	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
+	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
+	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels"), *GetName());
+}
+
+void ADITruck::OnRight()
+{
+	if (IsOver()) ServerRight();
+}
+
+void ADITruck::ServerRight_Implementation()
+{
+	if (IsOver()) RightHer();
+}
+

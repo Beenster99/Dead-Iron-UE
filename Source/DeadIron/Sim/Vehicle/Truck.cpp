@@ -261,6 +261,31 @@ TruckState TruckSim::NewTruck(const std::string& Id, double X, double Z, double 
 	return t;
 }
 
+void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
+{
+	// Her heading from her nose (design -z), or from her right side when she stands on her nose or tail.
+	const V3 F = V3(0, 0, -1).Rotated(t.Rot), Rt = V3(1, 0, 0).Rotated(t.Rot);
+	const double Yaw = (F.x * F.x + F.z * F.z > 0.04) ? std::atan2(-F.x, -F.z) : std::atan2(-Rt.z, Rt.x);
+	t.Rot = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	t.Pos.y = Ground.Height(t.Pos.x, t.Pos.z) + K.Com.y + 0.1;
+	t.Vel = V3();
+	t.AngVel = V3();
+	t.Speed = 0;
+	t.SteerActual = 0;
+	for (size_t i = 0; i < t.Wheels.size() && i < K.Mounts.size(); i++)
+	{
+		t.Wheels[i].Length = RestLength(K.Mounts[i].Front);
+		t.Wheels[i].Omega = 0;
+	}
+	for (TruckState::Spot& Sp : t.Scrape) Sp.Set = false;
+}
+
+double TruckSim::Lean(const TruckState& t)
+{
+	const double Up = V3(0, 1, 0).Rotated(t.Rot).y;
+	return std::acos(std::max(-1.0, std::min(1.0, Up)));
+}
+
 // ---- one small step (stepTruck) ----
 
 void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch, const IWater* Water) const

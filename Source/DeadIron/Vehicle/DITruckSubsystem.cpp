@@ -79,6 +79,19 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// (not the title's camera), side on to it, on the first spot that is clear (a yard has things standing
 	// about: a block on a truck's bed or under her tail is ground to her, and she would stand on it tipped).
 	if (TActorIterator<ADITruck>(&InWorld)) return;
+	// A level with a truck bay (an actor tagged DITruckBay: the yard's barn) stands her there, her nose along
+	// its +X, on whatever is under it. One truck only, always.
+	static const FName Bay(TEXT("DITruckBay"));
+	for (TActorIterator<AActor> It(&InWorld); It; ++It)
+	{
+		if (!It->ActorHasTag(Bay)) continue;
+		const FVector At = It->GetActorLocation();
+		const float Facing = float(It->GetActorRotation().Yaw);
+		if (!ClearFor(TEXT("ranger"), At, Facing))
+			UE_LOG(LogDITruck, Warning, TEXT("Something stands in the truck bay %s: the Ranger is placed there all the same."), *It->GetName());
+		if (Spawn(TEXT("ranger"), At, Facing)) UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString());
+		return;
+	}
 	const APlayerStart* Start = nullptr;
 	for (TActorIterator<APlayerStart> It(&InWorld); It; ++It)
 		if (!Start || Start->PlayerStartTag == TEXT("Title")) Start = *It;

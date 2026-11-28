@@ -5,6 +5,7 @@
 #include "Game/DISettings.h"
 #include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckRighting.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -61,6 +62,7 @@ ADICharacter::ADICharacter()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
+	Righting = CreateDefaultSubobject<UDITruckRighting>(TEXT("Righting"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(GetCapsuleComponent());
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
