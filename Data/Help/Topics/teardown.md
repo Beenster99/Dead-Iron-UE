@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G
-keywords: strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
+keywords: highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -22,6 +22,16 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 
 - **E** opens or shuts a panel (bonnet, doors), tips a cab forward (the Drover), and sets a jack under her or takes it away.
 - **G** puts down the part you carry.
+
+## Which bolts you can turn
+
+With the **spanner** or **screwdriver** in your hand, every bolt or screw near you that it can turn right now is ringed:
+
+- **Green**: it's in. Undo it with **Left mouse**.
+- **Amber**: it's out. Do it back up with **Right mouse**.
+- The one you're pointing at gets a bigger ring, and a white ring fills round it as you turn it.
+
+A bolt without a ring is either the other tool's job, or under something still on her (or behind her shut bonnet). Clear what's in its way first.
 
 ## Where the jack goes
 

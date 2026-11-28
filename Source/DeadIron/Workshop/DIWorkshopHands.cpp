@@ -324,10 +324,16 @@ void UDIWorkshopHands::Local(float Dt)
 		JobEndIn -= Dt;
 		if (JobEndIn < 0.f && Job) Job->End();
 	}
-	if (PC->bShowMouseCursor) return;   // (a menu is up)
+	Aimed = FBoltLight();
+	if (PC->bShowMouseCursor)   // (a menu is up)
+	{
+		Lights.Reset();
+		return;
+	}
 	UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
 	SetTool(ToolFromKit(Kit));
 	LookAlong();
+	FindBoltLights(Dt);
 	// Something nearer that another area's hands are at (a thing of the kit, a service point on her
 	// engine): theirs, not the workshop's.
 	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist) return;
@@ -471,6 +477,10 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		return;
 	}
 	const bool bIsOut = (Mask >> Bolt) & 1;
+	Aimed.Truck = T;
+	Aimed.Part = Aim.Part;
+	Aimed.Bolt = Bolt;
+	Aimed.bOut = bIsOut;
 	Prompt += bIsOut ? TEXT("   Right mouse: turn this one in") : TEXT("   Left mouse: undo this one");
 	const bool bWant = bIsOut ? bInHeld : bOutHeld;
 	if (!bWant || BoltOn.Get() != T || BoltPart != Aim.Part || BoltI != Bolt)
@@ -733,13 +743,106 @@ void UDIWorkshopHands::SendJob()
 	}
 }
 
+void UDIWorkshopHands::FindBoltLights(float Dt)
+{
+	const bool bBolts = InHand == EDIWorkTool::Spanner || InHand == EDIWorkTool::Screwdriver;
+	if (!bBolts || Crane || Held)
+	{
+		Lights.Reset();
+		LightsWait = 0.f;
+		return;
+	}
+	// (Looked for a few times a second: which ones can be turned only changes as people work.)
+	LightsWait -= Dt;
+	if (LightsWait > 0.f) return;
+	LightsWait = 0.12f;
+	Lights.Reset();
+	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
+	const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this);
+	if (!W) return;
+	TArray<const AActor*> Trucks;
+	for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		if (const UDITeardownComponent* T = WT.Get()) Trucks.Add(T->GetOwner());
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBoltLights), false);
+	Q.AddIgnoredActor(GetOwner());
+	Q.AddIgnoredActors(Trucks);
+	for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+	{
+		UDITeardownComponent* T = WT.Get();
+		if (!T || !T->GetOwner() || FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(LightReach + 800.0)) continue;
+		for (const DeadIronWorkshop::BoltMark& M : T->Workable(Have))
+		{
+			const FName Part(UTF8_TO_TCHAR(M.Place.c_str()));
+			const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Part);
+			const UStaticMeshComponent* C = T->MeshOf(Part);
+			if (!Pl || !C || !C->IsVisible()) continue;
+			const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, M.Bolt, C);
+			const FVector To = At - Aim.Eye;
+			const double D = To.Size();
+			if (D > LightReach || D < 1.0 || FVector::DotProduct(To / D, Aim.Dir) < 0.2) continue;
+			// In sight: no other part of hers in front of it (its own surface it sits on is allowed), no wall.
+			double HitD = 0;
+			const FName First = T->PartAt(Aim.Eye, To / D, D, HitD);
+			if (!First.IsNone() && HitD < D - (First == Part ? 8.0 : 4.0)) continue;
+			if (GetWorld()->LineTraceTestByChannel(Aim.Eye, At, ECC_Visibility, Q)) continue;
+			FBoltLight L;
+			L.Truck = T;
+			L.Part = Part;
+			L.Bolt = M.Bolt;
+			L.bOut = M.bOut;
+			Lights.Add(L);
+		}
+	}
+}
+
+void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
+{
+	if (Lights.Num() == 0) return;
+	const FLinearColor Undo(0.35f, 0.9f, 0.45f, 0.9f), DoUp(1.f, 0.7f, 0.15f, 0.9f);
+	auto Ring = [Canvas](const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
+	{
+		const int32 Steps = 20;
+		const int32 Upto = FMath::Clamp(FMath::CeilToInt(Steps * Share), 0, Steps);
+		for (int32 i = 0; i < Upto; i++)
+		{
+			const float A0 = -UE_HALF_PI + UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + UE_TWO_PI * (i + 1) / Steps;
+			Canvas->K2_DrawLine(Mid + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), Mid + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1)), Thick, Col);
+		}
+	};
+	for (const FBoltLight& L : Lights)
+	{
+		UDITeardownComponent* T = L.Truck.Get();
+		const DeadIronWorkshop::Place* Pl = T ? DIPartShapes::PlaceOf(T->Kind(), L.Part) : nullptr;
+		const UStaticMeshComponent* C = T ? T->MeshOf(L.Part) : nullptr;
+		if (!Pl || !C) continue;
+		const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, L.Bolt, C);
+		const double D = FVector::Dist(At, Aim.Eye);
+		if (D < 1.0 || FVector::DotProduct((At - Aim.Eye) / D, Aim.Dir) < 0.1) continue;   // (behind the eye)
+		const FVector S = Canvas->Project(At);
+		const float R = FMath::Clamp(float(2200.0 / FMath::Max(D, 1.0)), 5.f, 16.f);
+		const bool bAimed = Aimed.Bolt == L.Bolt && Aimed.Part == L.Part && Aimed.Truck.Get() == T;
+		const FLinearColor Col = L.bOut ? DoUp : Undo;
+		const FVector2D Mid(S.X, S.Y);
+		if (bAimed)
+		{
+			Ring(Mid, R * 1.6f, 3.f, Col, 1.f);
+			// How far through turning it you are.
+			const float Need = T->BoltTime();
+			if (BoltHeld > 0.f && Need > 0.f) Ring(Mid, R * 1.6f + 4.f, 3.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
+		}
+		else Ring(Mid, R, 2.f, Col, 1.f);
+	}
+}
+
 void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
 	// (The tools along the bottom are the kit's hot bar: Kit/DIKitComponent.)
+	DrawBoltLights(Canvas);
 	// What you're at, and what was said back: the band just above the hot bar (UI/DIPrompts.h).
 	FDIPrompts::Add(Prompt);
+	if (Lights.Num() > 0) FDIPrompts::Add(TEXT("Green: undo it (left mouse)   Amber: do it back up (right mouse)"));
 	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) FDIPrompts::Said(Said);
 }
 

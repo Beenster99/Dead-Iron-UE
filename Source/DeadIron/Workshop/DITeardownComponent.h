@@ -60,6 +60,8 @@ public:
 	FName PartAt(const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist, FVector* OutNormal = nullptr) const;
 	// The bolt of Part nearest the line (within Within cm of it): -1 if none.
 	int32 BoltNear(FName Part, const FVector& Start, const FVector& Dir, double Within) const;
+	// Every bolt or screw on her that Tool can turn now, in or out (the spanner's highlights).
+	std::vector<DeadIronWorkshop::BoltMark> Workable(DeadIronWorkshop::ETool Tool) const { return Rules.Workable(Tool); }
 	// How long a bolt takes to turn on her (s).
 	float BoltTime() const;
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
@@ -90,7 +92,7 @@ private:
 	// Replicated.
 	UPROPERTY(ReplicatedUsing = OnRep_Gone)
 	TArray<FName> Gone;
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_Opened)
 	TArray<FDIBoltsOut> Bolts;
 	UPROPERTY(ReplicatedUsing = OnRep_Opened)
 	TArray<FName> Opened;
