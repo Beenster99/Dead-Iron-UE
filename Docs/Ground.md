@@ -1,0 +1,184 @@
+# The ground that remembers: ruts, mud and how they are drawn and shared
+
+Owner: the Ground thread (`Source/DeadIron/Sim/Ground/`, `Source/DeadIron/Ground/`, `SimTest/Ground/`).
+Stage 2 of the plan ("Ruts and mud"). Exit test: **60 fps or better at 4K with ruts**, host and client,
+and **no z-fighting** anywhere on the ground.
+
+## 1. What is built: the dig map (plain C++)
+
+`Sim/Ground/DigMap.h` is Dead Iron's `src/sim/dig.ts` (commit 64766a9) in C++17, rule for rule:
+
+- A fine grid (12.5 cm) of how far the ground has been **pressed down** (steps of 2 mm, up to 51 cm)
+  and how far mud has been **pushed up** beside it (the berm), kept only where wheels have been, in
+  8 m tiles of 8 KB. At most 1000 tiles (8 MB, about 8 km of ruts); the tile untouched longest weathers
+  away.
+- `Press(x, z, depth)`: a tyre presses the ground to its sinkage (it never springs back) with a berm
+  either side. `Spade(x, z, fill)`: the shovel. `DepthAt` is what the wheels read (pressed ground
+  only), `HeightAt` what the chassis, feet and drawing read (berm counted).
+- Sim frame: metres, x and z across the ground, y up (Dead Iron's). The Unreal side converts:
+  `UE.X = sim.x * 100`, `UE.Y = sim.z * 100`, `UE.Z = sim.y * 100` (`DIGround::ToUnreal`). Swapping
+  y and z is what turns Dead Iron's right-handed frame into Unreal's left-handed one without a mirror,
+  so Unreal's +Y is Dead Iron's +z, which is south (Dead Iron's north is -z).
+- `SimTest/Ground` checks it against **Dead Iron's own dig.ts**: `make_golden.mjs` runs the original on a
+  made-up day's work (960 presses along curving ruts across tile edges and zero, 40 spadefuls) and the
+  C++ must give the same ops and the same depth and height at 4000 points to 1e-12 m. It does.
+  The other checks are Dead Iron's own tests of the map (ruts hold, berms, weathering, the shovel).
+
+Three deliberate differences from Dead Iron, each marked `Port:` in the code:
+
+1. A tile pressed continuously now counts as freshly used. In Dead Iron the one-tile lookup cache
+   skipped the "last pressed" stamp, so the tile under a truck working in one spot could weather away
+   while she was in it.
+2. A forgotten tile is an op in the same ordered stream as the presses. Dead Iron sent forgotten tiles
+   in a list after the presses, so a tile forgotten and pressed again in one snapshot vanished on the
+   clients.
+3. The shovel's strokes count toward the tile limit (Dead Iron's never weathered anything).
+
+Cost (`ground_test`, this container, Release): eight six-wheeled trucks pressing and reading every
+sub-step, 0.19 ms a 60 Hz tick.
+
+### The interface with the truck
+
+Agreed with the truck thread: `Sim/Vehicle/Ground.h` defines `IDig { DepthAt, HeightAt, Press }`, and
+`StepTruck` takes a nullable `IDig*`, exactly as Dead Iron's `stepTruck` takes `dig`. Survey height,
+normal and softness come from the terrain (`ITerrain`), not from here. Once that header is on `main`,
+`FDigMap` implements `IDig` (a one-line wrapper in `Sim/Ground/`).
+
+## 2. Over the wire: host authority (built, plain C++)
+
+The host owns the only real map. Clients keep a copy that is **point for point the host's**, because
+they replay the host's exact integer ops (`Sim/Ground/DigWire.h`):
+
+- **Delta**, every net update: the ops since the last, numbered in one stream that never restarts.
+  Positions go as centimetre differences in variable-length integers: about 5 bytes a press along a
+  rut (Dead Iron sent ~20 as JSON). A busy truck is a few KB/s at most.
+- **Snapshot**, once to a joiner: every tile with its zero runs squeezed out (a rutted tile is about
+  0.75 KB of its 8 KB), split into chunks of 32 KB. It carries the op number it is up to; the receiver
+  skips older ops and holds back deltas that arrive while its chunks are still coming.
+- **Epoch**: a new game wipes every copy. **Gaps**: a delta that skips op numbers flags
+  `NeedsMap()`; the client asks for the map again. Malformed bytes are refused, never read past.
+
+### On Unreal (written; compiles on the PC at the end of the stage)
+
+- `UGroundMemorySubsystem` (`Ground/GroundMemorySubsystem.h`): a world subsystem on every machine,
+  holding the `FDigMap` (the host's real one, a client's copy) and the survey; the host's truck
+  stepping presses into it. Not replicated as a property (far too big). It sends the deltas, and
+  spawns the local `ARutPatch` in any world that is drawn.
+- `UGroundSyncComponent` on each `APlayerController`. The host sends **both** the snapshot chunks and
+  the deltas to each client through this component's *client reliable* RPCs, so they arrive on one
+  channel, in order, and nothing is lost to a multicast fired before the client's actor channel opened.
+  `ServerRequestGroundMap()` answers `NeedsMap()`. Snapshot chunks go a few per tick so joining doesn't
+  stall everyone else's updates.
+- Deltas are sent at the net update rate (20 to 30 Hz), not every tick: one `TakeDelta` per send,
+  the same bytes to every connection.
+- A listen-server host draws from the real map; a client from its copy. Same drawing code.
+
+## 3. Drawing the ruts (design; to build on the PC)
+
+### What the base ground must be (the contract)
+
+The yard is a flat grey-box pad for now (top 5 cm up); the map's terrain comes with the map stage.
+Whoever builds it must meet this, because the rut patch's rim has to land exactly on it
+(`Sim/Ground/GroundSurvey.h`, checked in SimTest):
+
+1. **Heights on a square grid, 2 m cells by default**, its vertices at whole multiples of the cell.
+   (Any cell that is a whole number of 12.5 cm steps works; 2.5 m, Dead Iron's, too.)
+2. **Each cell split along the diagonal from its (+x, -z) corner to its (-x, +z) corner** (in
+   Unreal, (+X, -Y) to (-X, +Y)), height linear on each triangle. No smoothing and no LOD morphing
+   within 30 m of the view (the patch's reach plus a margin).
+3. **A plain-C++ `IGroundSurvey`** giving that same height (`FGridSurvey` is the reference), handed to
+   `UGroundMemorySubsystem::SetSurvey` when the level loads. The patch draws from it.
+4. **`MF_GroundPatchHole` added to its material's World Position Offset** (made by
+   `Tools/ue_build_ground.py`). If the base ground is ever a Landscape, the same function goes in the
+   landscape material; nothing else changes.
+
+### Two layers, one texture
+
+- **The change texture**: a 1024 x 1024 `R16F` texture (2 MB) of `HeightAt`'s change (berm less
+  depth, metres) on the dig grid, covering 128 m round the local player's view. It never shifts: a
+  point on the ground always uses the same texel (its grid index wrapped), as Dead Iron's `RutMap`.
+  Rows and columns that come into the window are filled from the map (`FDigMap::SampleChange`, tile by
+  tile); wherever `Touched` says the map changed, a small region is refilled; `bWiped` refills it all.
+  Uploads go through `UpdateTextureRegions`: a few hundred bytes a frame while driving.
+- **Far ruts (beyond the patch, out to 64 m)** are colour and normal only: the base ground's material
+  reads the change texture to darken, wet and shade the ruts (normal from the texture's differences).
+  No mesh, no decal, so nothing to fight with.
+- **Near ruts (the patch)**: real geometry, 48 m square round the view, so rut walls catch Lumen's
+  light and cast VSM shadows, and wheels visibly sit in ruts.
+
+### The patch
+
+- One flat grid mesh, 12.5 cm cells (384 x 384: 147k vertices, 295k triangles, one draw), built
+  once (`ARutPatch`, a procedural mesh with no collision). It is moved, never rebuilt: it snaps in
+  whole base-ground cells (`FPatchPlacer`), its middle on a base vertex, a whole even number of base
+  cells wide, so its rim is on base vertices. Its cells are split the base ground's way.
+- Its material's **World Position Offset** sets each vertex's height: the survey's height from a second
+  toroidal texture (`R32F`, same grid, filled from `ITerrain` as rows come into the window), plus the
+  change texture's value, the change faded to nothing over the last 3 m to the patch's rim.
+- Normals in the pixel shader from the two textures' differences (rut walls stay sharp; a 12.5 cm
+  grid faceted with vertex normals makes saw-teeth, as Dead Iron found).
+- If the PC shows the grid's cost is too high, the outer half goes to 25 cm cells (a second ring
+  mesh); first measure.
+- Alternative to try on the PC: Nanite tessellation with displacement from the same textures on the
+  base ground itself, which needs no second mesh at all. Only if it holds 60 fps at 4K.
+
+### No z-fighting (the person's ask)
+
+The rule (Docs/LAYOUT.md): never two visible surfaces in one plane. For the ground:
+
+1. **The base ground under the patch is moved out of the way, not covered.** The base material
+   includes `MF_GroundPatchHole`: inside the patch's box (from a material parameter collection,
+   `MPC_Ground`), shrunk by one base cell, its vertices drop 1.5 m (more than the deepest rut plus
+   berm). Its triangles in the outer ring slope down under the patch. The base and the patch then
+   share no faces, only the rim's line.
+2. **The rim meets the base exactly.** The patch's rim vertices sit on base-ground vertices (it snaps
+   in whole base cells and is a whole number of them wide), the change there is faded to zero, and its
+   survey height is the base's own interpolation, so along the rim the two are the same line, not two
+   surfaces.
+3. **Collision is untouched.** WPO moves only what is drawn: the base's collision (used by players on
+   foot) stays the surveyed surface. Trucks read the sim (`ITerrain` + `FDigMap`), not collision.
+4. **No decals or puddle planes on the ground.** Rut colour, wet mud and standing water in ruts are
+   worked out in the ground's and patch's own materials from the change texture and softness (Dead
+   Iron's `waterFrom` / `waterFull`), so nothing is laid on top. Mud splats from Niagara are written
+   into a small "splat" channel of the same texture, not drawn as decals.
+5. Checks on the PC: a debug view that draws the patch rim and the hidden box; a fly-round with the
+   camera's near plane at 10 cm and screenshots at grazing angles; a SimTest check that the patch's
+   snap step divides the base cell and its width is a whole number of base cells.
+
+### Mud materials
+
+`M_Ground` layers (grass, earth, gravel, mud) blended by the terrain's surface kind and softness,
+then by the change texture: pressed ground darker and smoother, torn turf shows earth (Dead Iron's
+`markShade`), wet ruts glossier, deep ruts in soft ground hold standing water. The same function in
+`M_GroundPatch` so the patch and base agree at the rim to the pixel. Materials are built by an editor
+Python script (`Tools/ue_build_ground.py`), as the layout asks; nothing under `/Content` is committed.
+
+### Clods and spray (Niagara)
+
+`NS_WheelMud`: one system per truck, one emitter set per wheel, driven each frame by user parameters
+from the wheel's state (contact point, slip speed, softness, wetness, sinkage; clients have these from
+the truck snapshot). GPU particles: lit mesh clods thrown off the tread, mist and droplets when wet,
+collisions against the depth buffer. Budget: at most 2,000 particles a truck, 0.5 ms GPU for all.
+Splats land in the change texture's splat channel (1).
+
+## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
+
+| Item | Budget |
+|---|---|
+| Dig map, host, 8 trucks | 0.2 ms CPU a tick (measured 0.19 in SimTest) |
+| Texture uploads | under 0.2 ms CPU, under 64 KB a frame |
+| Patch draw (base pass + VSM + Lumen) | under 1.5 ms GPU |
+| Niagara mud | under 0.5 ms GPU |
+| Net | a few KB/s a busy truck; a joiner's map under 1 MB |
+
+## 5. Order of work
+
+1. Done: `FDigMap`, `DigWire`, `GroundSurvey`, `RutWindow` (texture window, patch placement), SimTest
+   with golden data from Dead Iron.
+2. `IDig` wrapper once the truck's `Ground.h` lands.
+3. Written, not yet compiled: `UGroundMemorySubsystem`, `UGroundSyncComponent` (on
+   `ADIPlayerController`), `ARutPatch` (textures, grid, MPC), `Tools/ue_build_ground.py` (MPC_Ground,
+   MF_GroundPatchHole, M_GroundPatch). To do on the PC: compile, a two-player PIE test, the z-fighting
+   fly-round.
+5. `M_Ground` mud layers; `NS_WheelMud`.
+6. Measure at 4K on the PC; adjust the patch size and cells.

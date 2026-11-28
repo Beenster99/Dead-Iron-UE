@@ -2,12 +2,18 @@
 
 #include "Game/DIAutoTest.h"
 #include "Game/DITitlePawn.h"
+#include "Ground/GroundSyncComponent.h"
 #include "UI/DIMenus.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameModeBase.h"
 #include "Widgets/SWeakWidget.h"
+
+ADIPlayerController::ADIPlayerController()
+{
+	GroundSync = CreateDefaultSubobject<UGroundSyncComponent>(TEXT("GroundSync"));
+}
 
 void ADIPlayerController::BeginPlay()
 {

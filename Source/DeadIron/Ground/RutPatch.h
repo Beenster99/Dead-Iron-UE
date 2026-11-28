@@ -1,0 +1,65 @@
+// THE RUT PATCH: ruts as real shapes round where you are, and the rut picture that shades them beyond
+// (Docs/Ground.md, "Drawing the ruts"). One per machine that draws (not a dedicated server), spawned by
+// UGroundMemorySubsystem, following the local view. Never replicated: every machine draws its own map.
+//
+//   - ChangeTex (R16F, 1024 square, 12.5 cm texels: 128 m): the dig map's change of height, berm less
+//     depth (m), on its own grid; toroidal, so only new rows and changes are uploaded (FRutWindow).
+//   - SurveyTex (R32F, same grid but texel (i, j) is the point (i, j) x 12.5 cm): the surveyed ground.
+//   - The mesh: one flat grid, 12.5 cm cells, built once and moved in whole base-ground cells
+//     (FPatchPlacer); its material's World Position Offset lifts each vertex to survey + change, the
+//     change faded out toward the rim. The base ground's vertices inside the hole drop 1.5 m
+//     (MF_GroundPatchHole, from MPC_Ground), so the two never share a plane (no z-fighting).
+//
+// Materials (/Game/Ground/...) are made by Tools/ue_build_ground.py.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Sim/Ground/RutWindow.h"
+#include "RutPatch.generated.h"
+
+class UMaterialInstanceDynamic;
+class UMaterialParameterCollection;
+class UProceduralMeshComponent;
+class UTexture2D;
+
+UCLASS(NotPlaceable, Transient)
+class ARutPatch : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ARutPatch();
+
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** The patch's width (m) and the depth the base ground under it drops (m): more than any rut and berm. */
+	static constexpr double SpanM = 48.0;
+	static constexpr double DropM = 1.5;
+	/** The change is faded to nothing over this far in from the rim (m), so the rim is the survey's own line. */
+	static constexpr double FadeM = 3.0;
+	/** Texels a side of the two textures. */
+	static constexpr int32 TexSize = 1024;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UProceduralMeshComponent> Mesh;
+	UPROPERTY()
+	TObjectPtr<UTexture2D> ChangeTex;
+	UPROPERTY()
+	TObjectPtr<UTexture2D> SurveyTex;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> Material;
+	UPROPERTY()
+	TObjectPtr<UMaterialParameterCollection> Collection;
+
+	DeadIronSim::FRutWindow Window{TexSize};
+	TUniquePtr<DeadIronSim::FPatchPlacer> Placer;
+	double PlacerCell = 0.0;
+
+	bool ViewPoint(FVector& Out) const;
+	void BuildGrid();
+	void Upload(const TArray<DeadIronSim::FRutRegion>& Regions);
+	void SetCollection(const DeadIronSim::FPatchPlace& Place);
+};

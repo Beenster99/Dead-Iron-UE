@@ -1,0 +1,183 @@
+#include "Ground/RutPatch.h"
+
+#include "Ground/GroundMemorySubsystem.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+const TCHAR* PatchMaterialPath = TEXT("/Game/Ground/M_GroundPatch.M_GroundPatch");
+const TCHAR* CollectionPath = TEXT("/Game/Ground/MPC_Ground.MPC_Ground");
+
+UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, const TCHAR* Name)
+{
+	UTexture2D* T = UTexture2D::CreateTransient(ARutPatch::TexSize, ARutPatch::TexSize, Format, FName(Name));
+	T->AddressX = TA_Wrap;
+	T->AddressY = TA_Wrap;
+	T->Filter = Filter;
+	T->SRGB = false;
+	T->NeverStream = true;
+	T->UpdateResource();
+	return T;
+}
+
+/** Sends a rectangle of texels to the GPU; the bytes are freed once the render thread has them. */
+void UpdateRegion(UTexture2D* Tex, const DeadIronSim::FRutRegion& R, uint8* Bytes, uint32 BytesPerTexel)
+{
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(R.Tx, R.Ty, 0, 0, R.W, R.H);
+	Tex->UpdateTextureRegions(0, 1, Region, R.W * BytesPerTexel, BytesPerTexel, Bytes,
+		[](uint8* Data, const FUpdateTextureRegion2D* Regions) {
+			FMemory::Free(Data);
+			delete Regions;
+		});
+}
+} // namespace
+
+ARutPatch::ARutPatch()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	// After the trucks have pressed this frame's ruts.
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	bReplicates = false;
+	Mesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Patch"));
+	RootComponent = Mesh;
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); // players walk on the base ground's collision
+	// The trucks read ruts from the dig map itself, never from this mesh (their traces skip this tag too).
+	Tags.Add(TEXT("DINotGround"));
+	Mesh->ComponentTags.Add(TEXT("DINotGround"));
+	Mesh->bUseAsyncCooking = true;
+	Mesh->SetCastShadow(true);
+}
+
+void ARutPatch::BeginPlay()
+{
+	Super::BeginPlay();
+	ChangeTex = MakeTexture(PF_R16F, TF_Bilinear, TEXT("RutChange"));
+	SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, TEXT("RutSurvey")); // (the vertices Load exact texels; the normals blend)
+	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
+	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, PatchMaterialPath))
+	{
+		Material = UMaterialInstanceDynamic::Create(Base, this);
+		Material->SetTextureParameterValue(TEXT("ChangeTex"), ChangeTex);
+		Material->SetTextureParameterValue(TEXT("SurveyTex"), SurveyTex);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_ground.py. Ruts are not drawn."), PatchMaterialPath);
+	}
+	BuildGrid();
+	Mesh->SetVisibility(false);
+}
+
+void ARutPatch::BuildGrid()
+{
+	// A flat square of SpanM at the dig map's 12.5 cm, centred on the actor; heights come from the material.
+	const double Cell = 0.125;
+	const int32 N = FMath::RoundToInt(SpanM / Cell);
+	const int32 Side = N + 1;
+	TArray<FVector> Verts;
+	Verts.Reserve(Side * Side + 2);
+	for (int32 J = 0; J < Side; ++J)
+		for (int32 I = 0; I < Side; ++I) Verts.Add(FVector((I - N / 2) * Cell * 100.0, (J - N / 2) * Cell * 100.0, 0.0));
+	// Two vertices no triangle uses, 200 m above and below, so the bounds take in what the material lifts
+	// (the actor stands at the survey's height in the middle; no ground rises 200 m inside 24 m).
+	Verts.Add(FVector(0, 0, 20000.0));
+	Verts.Add(FVector(0, 0, -20000.0));
+	TArray<int32> Index;
+	Index.Reserve(N * N * 6);
+	for (int32 J = 0; J < N; ++J)
+		for (int32 I = 0; I < N; ++I)
+		{
+			const int32 P = J * Side + I;
+			// Split from (+x, -y) to (-x, +y), as the base ground's cells (Sim/Ground/GroundSurvey.h).
+			// (Wound as Unreal's procedural meshes face up: 0, 2, 1 for corners 0 (x0, y0), 1 (+x), 2 (+y).)
+			Index.Append({P, P + Side, P + 1, P + 1, P + Side, P + Side + 1});
+		}
+	TArray<FVector> Normals;
+	Normals.Init(FVector::UpVector, Verts.Num());
+	Mesh->CreateMeshSection(0, Verts, Index, Normals, TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+	if (Material) Mesh->SetMaterial(0, Material);
+}
+
+bool ARutPatch::ViewPoint(FVector& Out) const
+{
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (!PC || !PC->IsLocalController()) return false;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Out, Rot);
+	return true;
+}
+
+void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
+{
+	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	if (!Ground) return;
+	DeadIronSim::FDigMap& Map = Ground->Map();
+	const DeadIronSim::IGroundSurvey& Survey = Ground->Survey();
+	const double Cell = Map.Config().Cell;
+	TArray<float> Change;
+	for (const DeadIronSim::FRutRegion& R : Regions)
+	{
+		const int32 Count = R.W * R.H;
+		Change.SetNumUninitialized(Count);
+		Map.SampleChange(R.I0, R.J0, R.W, R.H, Change.GetData());
+		FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(Count * sizeof(FFloat16)));
+		for (int32 K = 0; K < Count; ++K) Half[K] = FFloat16(Change[K]);
+		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), sizeof(FFloat16));
+		// The survey at the grid's corners (i x cell): where the patch's vertices stand.
+		float* Heights = static_cast<float*>(FMemory::Malloc(Count * sizeof(float)));
+		for (int32 J = 0; J < R.H; ++J)
+			for (int32 I = 0; I < R.W; ++I)
+				Heights[J * R.W + I] = static_cast<float>(Survey.Height((R.I0 + I) * Cell, (R.J0 + J) * Cell));
+		UpdateRegion(SurveyTex, R, reinterpret_cast<uint8*>(Heights), sizeof(float));
+	}
+}
+
+void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place)
+{
+	if (!Collection) return;
+	UWorld* World = GetWorld();
+	// PatchBox: middle (cm), half width (cm), the hole's half width (cm). PatchGrid: cell (cm), texels, fade (cm), drop (cm).
+	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchBox"),
+		FLinearColor(Place.CentreX * 100.0, Place.CentreZ * 100.0, Place.Half * 100.0, Place.HoleHalf * 100.0));
+	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchGrid"),
+		FLinearColor(12.5f, static_cast<float>(TexSize), FadeM * 100.0, DropM * 100.0));
+}
+
+void ARutPatch::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	FVector Eye;
+	if (!Ground || !ViewPoint(Eye)) return;
+	const double X = DIGround::SimX(Eye), Z = DIGround::SimZ(Eye);
+	const double BaseCell = Ground->Survey().Cell();
+	if (!Placer || PlacerCell != BaseCell)
+	{
+		Placer = MakeUnique<DeadIronSim::FPatchPlacer>(BaseCell, SpanM, 4.0);
+		PlacerCell = BaseCell;
+		Ground->Map().bWiped = true;
+	}
+	const std::vector<DeadIronSim::FRutRegion> Regions = Window.Follow(X, Z, Ground->Map());
+	if (!Regions.empty()) Upload(TArray<DeadIronSim::FRutRegion>(Regions.data(), static_cast<int32>(Regions.size())));
+	const DeadIronSim::FPatchPlace& Place = Placer->Follow(X, Z);
+	if (Place.bMoved)
+	{
+		const double Base = Ground->Survey().Height(Place.CentreX, Place.CentreZ);
+		SetActorLocation(DIGround::ToUnreal(Place.CentreX, Base, Place.CentreZ));
+		if (Material) Material->SetScalarParameterValue(TEXT("PatchBaseZ"), static_cast<float>(Base * 100.0));
+		Mesh->SetVisibility(Material != nullptr);
+	}
+	SetCollection(Place);
+	if (Material)
+	{
+		// The texture window's corner in grid points, for the shader to wrap world positions to texels.
+		Material->SetVectorParameterValue(TEXT("WindowOrigin"), FLinearColor(Window.OriginI(), Window.OriginJ(), 0, 0));
+	}
+}
