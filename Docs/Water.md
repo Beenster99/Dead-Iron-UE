@@ -202,8 +202,9 @@ louder and brighter the harder she goes through it; a plunge thumps, a gentle on
 a burn in spate and four trucks' wash take under 60 ms of the audio thread a second (12 ms in CI).
 
 On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
-on the estate: a Ranger is started 18 m short of the yard's ford and driven through it in first, the
-player watching from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
+on the estate: a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
+first, steered along the way (it bends at the ford; held up 20 s, she takes low range, 4WD and the diff
+lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
 `water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from
 every frame within 10 m of the ford driving through plus 20 s watching it, in heavy rain, vsync and the
