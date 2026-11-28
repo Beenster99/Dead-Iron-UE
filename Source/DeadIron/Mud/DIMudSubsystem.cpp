@@ -1,0 +1,350 @@
+// Flung mud and the mud on the trucks (DIMudSubsystem.h).
+#include "Mud/DIMudSubsystem.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Engine/World.h"
+#include "Ground/GroundMemorySubsystem.h"
+#include "Mud/DIFlungMud.h"
+#include "RHICommandList.h"
+#include "RenderingThread.h"
+#include "Sim/Ground/DigMap.h"
+#include "Sim/Ground/GroundSurvey.h"
+#include "Sim/Wet/BodyWet.h"
+#include "TextureResource.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Wet/DIWetSubsystem.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDIMud, Log, All);
+
+using namespace DeadIronSim;
+
+namespace
+{
+const TCHAR* AtlasPath = TEXT("/Game/Mud/RT_MudCoat.RT_MudCoat"); // Tools/ue_build_mud.py
+
+V3 DirFromUnreal(const FVector& D) { return V3(D.X, D.Z, D.Y); }
+
+// Custom primitive data (Tools/mud/mud_nodes.py reads the same numbers).
+constexpr int32 CpdWetPlane = 10, CpdCoatX = 25, CpdCoatZ = 29, CpdTile = 33, CpdHeight = 34;
+
+// Each truck's wheels have ids of their own in the fling: her object's id and the wheel's number.
+int64 WheelId(const ADITruck* Truck, int32 I) { return (int64(Truck->GetUniqueID()) << 8) | int64(I); }
+} // namespace
+
+UDIMudSubsystem* UDIMudSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UDIMudSubsystem>() : nullptr;
+}
+
+bool UDIMudSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+void UDIMudSubsystem::Deinitialize()
+{
+	Trucks.Empty();
+	Super::Deinitialize();
+}
+
+TStatId UDIMudSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UDIMudSubsystem, STATGROUP_Tickables);
+}
+
+const FMudCoat* UDIMudSubsystem::CoatOf(const ADITruck* Truck) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body) return &It.Value.Body->Coat;
+	return nullptr;
+}
+
+void UDIMudSubsystem::CleanTruck(const ADITruck* Truck)
+{
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body) It.Value.Body->Coat.Clear();
+}
+
+void UDIMudSubsystem::Begin()
+{
+	bBegun = true;
+	UWorld* World = GetWorld();
+	FActorSpawnParameters Params;
+	Params.ObjectFlags |= RF_Transient;
+	Drawn = World->SpawnActor<ADIFlungMud>(ADIFlungMud::StaticClass(), FTransform::Identity, Params);
+	Atlas = LoadObject<UTextureRenderTarget2D>(nullptr, AtlasPath);
+	if (!Atlas)
+		UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Mud is flung but doesn't stick to the trucks."), AtlasPath);
+	else if (Atlas->SizeX != AtlasSize || Atlas->SizeY != AtlasSize || Atlas->RenderTargetFormat != RTF_RGBA8)
+	{
+		UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s is %dx%d, not %d square RGBA8: run Tools/ue_build_mud.py again. No mud coat."), AtlasPath,
+			Atlas->SizeX, Atlas->SizeY, AtlasSize);
+		Atlas = nullptr;
+	}
+	else
+		Atlas->UpdateResourceImmediate(true); // clean: the last game's mud is not this one's
+}
+
+int32 UDIMudSubsystem::FreeTile() const
+{
+	if (!Atlas) return 0;
+	for (int32 T = 1; T <= Tiles; ++T)
+	{
+		bool bTaken = false;
+		for (const auto& It : Trucks) bTaken |= It.Value.Tile == T;
+		if (!bTaken) return T;
+	}
+	return 0; // more trucks than tiles: she gets flung mud but no coat
+}
+
+void UDIMudSubsystem::FrameOf(ADITruck* Truck, FTruckMud& M, float Dt)
+{
+	FMudBody& B = *M.Body;
+	const FTransform F = Truck->DesignFrame();
+	B.Origin = DITruckFrame::FromUnreal(F.GetLocation());
+	// Her frame in the sim's axes: her x across (Unreal's X), y up (Z), z along (Y).
+	B.Ax = DirFromUnreal(F.GetUnitAxis(EAxis::X));
+	B.Ay = DirFromUnreal(F.GetUnitAxis(EAxis::Z));
+	B.Az = DirFromUnreal(F.GetUnitAxis(EAxis::Y));
+	B.Vel = M.bHasLast && Dt > 0 ? DITruckFrame::FromUnreal(F.GetLocation() - M.LastOrigin) * (1.0 / Dt) : V3();
+	// (A truck put somewhere new is not moving at 100 m/s.)
+	if (B.Vel.LengthSq() > 60.0 * 60.0) B.Vel = V3();
+	M.LastOrigin = F.GetLocation();
+	M.bHasLast = true;
+	if (!B.Shape.Empty()) B.UpdateReach();
+}
+
+void UDIMudSubsystem::BuildShape(ADITruck* Truck, FTruckMud& M)
+{
+	FMudBody& B = *M.Body;
+	const FTransform Design = Truck->DesignFrame();
+	TArray<UStaticMeshComponent*> Meshes;
+	Truck->GetComponents<UStaticMeshComponent>(Meshes);
+	TArray<FBox> Boxes;
+	FBox All(ForceInit);
+	for (UStaticMeshComponent* C : Meshes)
+	{
+		if (!C || !C->IsVisible() || C->bHiddenInGame || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
+		// Her part's box in her design frame (Unreal axes, cm) and then the sim's (m).
+		const FBox U = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(Design)).GetBox();
+		if (!U.IsValid || U.GetSize().GetMax() > 1500.0) continue;
+		const FBox S(FVector(U.Min.X, U.Min.Z, U.Min.Y) / 100.0, FVector(U.Max.X, U.Max.Z, U.Max.Y) / 100.0);
+		Boxes.Add(S);
+		All += S;
+	}
+	M.PartsSeen = Boxes.Num();
+	if (!All.IsValid) return;
+	const FVector Lo = All.Min - FVector(0.1), Hi = All.Max + FVector(0.1);
+	const V3 WasLo = B.Shape.Lo, WasHi = B.Shape.Hi;
+	const bool bWasEmpty = B.Shape.Empty();
+	B.Shape.Reset(V3(Lo.X, FMath::Max(0.0, Lo.Y), Lo.Z), V3(Hi.X, Hi.Y, Hi.Z));
+	for (const FBox& S : Boxes) B.Shape.AddBox(V3(S.Min.X, S.Min.Y, S.Min.Z), V3(S.Max.X, S.Max.Y, S.Max.Z));
+	for (const FDIDrawnWheel& W : Truck->Wheels())
+		if (W.Radius > 0) B.Shape.CarveWheel(B.ToLocal(DITruckFrame::FromUnreal(W.Hub)), W.Radius, W.Width);
+	// Her coat stays on her when a part comes off, unless her bounds changed (then it starts again).
+	if (bWasEmpty || (B.Shape.Lo - WasLo).Length() > 0.05 || (B.Shape.Hi - WasHi).Length() > 0.05)
+	{
+		B.FitCoat();
+		M.bPlaceAll = true;
+	}
+	B.UpdateReach();
+	if (!bSaidHello)
+	{
+		bSaidHello = true;
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %s shape %d parts, %dx%dx%d cells, coat tile %d"), *Truck->GetName(), Boxes.Num(), B.Shape.Nx, B.Shape.Ny,
+			B.Shape.Nz, M.Tile);
+	}
+}
+
+void UDIMudSubsystem::Wash(ADITruck* Truck, FTruckMud& M)
+{
+	// The wetness system washes her by height bands (a ford, rain; Docs/Wet.md): where a band's dirt drops,
+	// the coat in that band drops with it.
+	UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
+	FBodyWet Now;
+	if (!Wet || !Wet->BodyOf(Truck, Now)) return;
+	const FBodyWetConfig& C = BodyWetConfig();
+	if (M.LastDirt.Num() != WetBands)
+	{
+		M.LastDirt.SetNum(WetBands);
+		for (int32 I = 0; I < WetBands; ++I) M.LastDirt[I] = Now.Dirt[size_t(I)];
+		return;
+	}
+	for (int32 I = 0; I < WetBands; ++I)
+	{
+		const double Was = M.LastDirt[I], Is = Now.Dirt[size_t(I)];
+		M.LastDirt[I] = Is;
+		const double Drop = Was - Is;
+		if (Drop <= 0.002) continue;
+		const double Keep = FMath::Clamp(1.0 - Drop / FMath::Max(Was, 0.15), 0.0, 1.0);
+		const double From = I * C.Band, To = I == WetBands - 1 ? 100.0 : (I + 1) * C.Band;
+		M.Body->Coat.Wash(I == 0 ? -100.0 : From, To, Keep);
+	}
+}
+
+void UDIMudSubsystem::Upload(FTruckMud& M)
+{
+	int32 X0, Y0, W, H;
+	if (!Atlas || M.Tile <= 0 || !M.Body->Coat.TakeDirty(X0, Y0, W, H)) return;
+	std::vector<uint8_t> Px;
+	M.Body->Coat.PackBGRA(X0, Y0, W, H, Px);
+	const int32 PerRow = AtlasSize / TileSize;
+	const int32 Tx = ((M.Tile - 1) % PerRow) * TileSize + X0, Ty = ((M.Tile - 1) / PerRow) * TileSize + Y0;
+	TArray<uint8> Bytes;
+	Bytes.Append(Px.data(), int32(Px.size()));
+	FTextureRenderTargetResource* Res = Atlas->GameThread_GetRenderTargetResource();
+	if (!Res) return;
+	ENQUEUE_RENDER_COMMAND(DIMudCoat)([Res, Tx, Ty, W, H, Bytes = MoveTemp(Bytes)](FRHICommandListImmediate& RHICmdList) {
+		FRHITexture* Tex = Res->GetTextureRHI();
+		if (!Tex) return;
+		const FUpdateTextureRegion2D Region(Tx, Ty, 0, 0, W, H);
+		RHICmdList.UpdateTexture2D(Tex, 0, Region, W * 4, Bytes.GetData());
+	});
+}
+
+void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
+{
+	const FMudBody& B = *M.Body;
+	const FMudCoat& C = B.Coat;
+	const FTransform Design = Truck->DesignFrame();
+	const FTransform& Her = Truck->GetActorTransform();
+	const FVector O = Design.GetLocation();
+	const FVector Ax = Design.GetUnitAxis(EAxis::X), Az = Design.GetUnitAxis(EAxis::Y), Up = Design.GetUnitAxis(EAxis::Z);
+	const double Lx = FMath::Max(1e-3, C.BoxHi().x - C.BoxLo().x), Lz = FMath::Max(1e-3, C.BoxHi().z - C.BoxLo().z);
+	TArray<UStaticMeshComponent*> Meshes;
+	Truck->GetComponents<UStaticMeshComponent>(Meshes);
+	for (UStaticMeshComponent* P : Meshes)
+	{
+		if (!P || !P->IsVisible() || Truck->IsWheelMesh(P)) continue;
+		// Only parts that moved on her (an axle, a door) need it again, or all when her coat box changed.
+		const FTransform Rel = P->GetComponentTransform().GetRelativeTransform(Her);
+		const FTransform* Was = M.Placed.Find(P);
+		if (!M.bPlaceAll && Was && Was->Equals(Rel, 0.01)) continue;
+		M.Placed.Add(P, Rel);
+		// A covector of the part's own frame for a direction D of hers: S R^-1 D (the wet marks' sum).
+		const FQuat R = P->GetComponentQuat();
+		const FVector S = P->GetComponentScale();
+		const FVector T = P->GetComponentLocation();
+		const FVector Cx = S * R.UnrotateVector(Ax) / (100.0 * Lx);
+		const FVector Cz = S * R.UnrotateVector(Az) / (100.0 * Lz);
+		const double Wx = (C.BoxLo().x - FVector::DotProduct(Ax, T - O) / 100.0) / Lx;
+		const double Wz = (C.BoxLo().z - FVector::DotProduct(Az, T - O) / 100.0) / Lz;
+		const FVector N = S * R.UnrotateVector(Up);
+		P->SetCustomPrimitiveDataVector4(CpdWetPlane, FVector4(N.X, N.Y, N.Z, FVector::DotProduct(Up, O - T)));
+		P->SetCustomPrimitiveDataVector4(CpdCoatX, FVector4(Cx.X, Cx.Y, Cx.Z, Wx));
+		P->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(Cz.X, Cz.Y, Cz.Z, Wz));
+		P->SetCustomPrimitiveDataFloat(CpdTile, float(M.Tile));
+		P->SetCustomPrimitiveDataFloat(CpdHeight, float(C.BoxHi().y * 100.0));
+	}
+	M.bPlaceAll = false;
+}
+
+void UDIMudSubsystem::Tick(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer || !World->HasBegunPlay()) return;
+	if (!bBegun) Begin();
+	UDITruckSubsystem* TruckSys = UDITruckSubsystem::Get(this);
+	if (!TruckSys) return;
+	const double Dt = FMath::Min<double>(DeltaTime, 0.05);
+	if (Dt <= 0) return;
+	Clock += Dt;
+
+	std::vector<FMudBody*> Bodies;
+	TArray<ADITruck*, TInlineAllocator<16>> Seen;
+	for (const TObjectPtr<ADITruck>& TruckPtr : TruckSys->AllTrucks())
+	{
+		ADITruck* Truck = TruckPtr.Get();
+		if (!IsValid(Truck) || Truck->Wheels().Num() == 0) continue;
+		FTruckMud& M = Trucks.FindOrAdd(Truck);
+		if (!M.Body)
+		{
+			M.Body = MakeUnique<FMudBody>();
+			M.Tile = FreeTile();
+		}
+		FrameOf(Truck, M, float(Dt));
+		// Her shape again when a part has come off or gone on (looked at once a second).
+		if (M.PartsSeen < 0 || Clock - M.ShapeClock > 1.0)
+		{
+			M.ShapeClock = Clock;
+			int32 Visible = 0;
+			TArray<UStaticMeshComponent*> Meshes;
+			Truck->GetComponents<UStaticMeshComponent>(Meshes);
+			for (UStaticMeshComponent* C : Meshes) Visible += C && C->IsVisible() && !Truck->IsWheelMesh(C) ? 1 : 0;
+			if (Visible != M.PartsSeen) BuildShape(Truck, M);
+		}
+		const int32 Index = int32(Bodies.size());
+		Bodies.push_back(M.Body.Get());
+		Seen.Add(Truck);
+
+		// Her wheels: hubs, spin, the ground's softness and the water at their feet.
+		const TArray<FDIDrawnWheel>& Wheels = Truck->Wheels();
+		M.LastHubs.SetNum(Wheels.Num());
+		const V3 Up = M.Body->Ay;
+		for (int32 I = 0; I < Wheels.Num(); ++I)
+		{
+			const FDIDrawnWheel& W = Wheels[I];
+			FMudWheelIn In;
+			In.Id = WheelId(Truck, I);
+			In.Hub = DITruckFrame::FromUnreal(W.Hub);
+			In.Up = Up;
+			In.Forward = DirFromUnreal(W.Forward);
+			In.HubVel = M.LastHubs[I].IsZero() ? M.Body->Vel : DITruckFrame::FromUnreal(W.Hub - M.LastHubs[I]) * (1.0 / Dt);
+			if (In.HubVel.LengthSq() > 60.0 * 60.0) In.HubVel = M.Body->Vel;
+			M.LastHubs[I] = W.Hub;
+			In.Radius = W.Radius > 0 ? W.Radius : 0.4;
+			In.Width = W.Width > 0 ? W.Width : 0.25;
+			In.Spin = W.Spin;
+			In.bContact = W.bContact;
+			In.Soft = W.Soft;
+			In.Water = W.WaterDepth;
+			MudFling.Wheel(In, Dt, Index);
+		}
+	}
+	MudFling.ForgetUnseen();
+
+	// The flying mud on: what strikes a truck sticks to her coat; the rest falls to the ground (as drawn: the survey and the ruts).
+	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	if (Ground)
+	{
+		const IGroundSurvey& Survey = Ground->Survey();
+		FDigMap& Map = Ground->Map();
+		MudFling.Step(Dt, [&Survey, &Map](double X, double Z) { return Survey.Height(X, Z) + Map.HeightAt(X, Z); }, Bodies);
+	}
+	else
+		MudFling.Step(Dt, [](double, double) { return -1000.0; }, Bodies);
+
+	for (ADITruck* Truck : Seen)
+	{
+		FTruckMud& M = Trucks.FindChecked(Truck);
+		if (M.Body->Shape.Empty()) continue;
+		Wash(Truck, M);
+		M.Body->Coat.Dry(Dt);
+		Upload(M);
+		if (M.Tile > 0) PlaceParts(Truck, M);
+	}
+	for (auto It = Trucks.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+
+	if (Drawn) Drawn->Show(MudFling, World->GetTimeSeconds());
+
+	// Now and then, while mud is flying, a line for the log (the stage-end run reads it).
+	const FMudFlingStats S = MudFling.TakeStats();
+	Logged.Thrown += S.Thrown;
+	Logged.Struck += S.Struck;
+	Logged.Landed += S.Landed;
+	if (Clock - LogClock > 30.0 && Logged.Thrown > 0)
+	{
+		LogClock = Clock;
+		double Litres = 0;
+		for (const auto& It : Trucks)
+			if (It.Value.Body) Litres += It.Value.Body->Coat.Volume() * 1000.0;
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %d bits flung, %d struck a truck, %d fell; %d globs and %d flecks in the air; %.1f litres on %d trucks"),
+			Logged.Thrown, Logged.Struck, Logged.Landed, MudFling.GlobsFlying(), MudFling.SpecksFlying(), Litres, Trucks.Num());
+		Logged = FMudFlingStats();
+	}
+}
