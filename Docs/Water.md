@@ -160,6 +160,24 @@ Materials `/Game/Water/M_WaterDrop` and `M_WaterMist` are built by `Tools/water/
 (run it in the editor; it ends "[DeadIron] water assets PASS"); without them the spray is drawn grey
 and the log says so.
 
+### The water's sounds: WaterVoice and ADIWaterSound
+
+Computed as Dead Iron computes them (`Sim/Water/WaterVoice.h`, after its `audio/natureProcessor.js`
+burn and `audio/truckAudio.ts` water and plunge): no recordings.
+
+- the burn: bubbles, each ringing at a note set by its size and dying in hundredths of a second (a
+  third of them rising as they come up), dozens a second and more the swifter; in spate bigger ones and
+  the bed's low roar; past 45 m only their wash. One voice per machine, placed at the nearest burn's
+  edge to the listener (looked for 4 times a second), as loud as Dead Iron's `burnLevel` (gone at 140 m),
+  at the world's volume (Settings, Sound, Ambience: its name has `DIWaterAmbience`);
+- a truck in water: a band of noise round her wheels, louder and brighter with Dead Iron's swash (the
+  sum over her wheels of depth x speed); a wheel running in faster than 1 m/s plunges (a 240 Hz thump
+  and a 1500 Hz crash of spray);
+- a player wading: the same, quieter, from their legs; a plunge jumping in.
+
+`Water/DIWaterSound.h`: one per machine, spawned by `UDIWaterSubsystem`, never replicated; each truck's
+or player's voice starts as they go in and stops 2 s after they come out.
+
 ## Tests
 
 `SimTest/Water` (`water_test`): the water loads; each of the six fords has 8 cm to 1.2 m of water
@@ -178,10 +196,15 @@ and back, more when faster, deeper or spinning; a still wheel throws none; a plu
 cloud, a slow arrival none; a small bow wave stays unbroken; drips fall straight down; drops fall back,
 ring the water and are gone; the pool never overflows.
 
+`SimTest/Water` (`water_voice_test`): a burn is silent when off, louder the swifter and louder and deeper
+in spate, its single bubbles lost from far off; the wash round her wheels is silent out of the water and
+louder and brighter the harder she goes through it; a plunge thumps, a gentle one quieter, gone in 0.6 s;
+a burn in spate and four trucks' wash take under 60 ms of the audio thread a second (12 ms in CI).
+
 On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
 on the estate: a Ranger is started 18 m short of the yard's ford and driven through it in first, the
 player watching from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
-(1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
+(1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
 `water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from
 every frame within 10 m of the ford driving through plus 20 s watching it, in heavy rain, vsync and the
 frame cap off) is 60 fps or better at 1440p: the person's rule is 60 at the least in the worst place; it ends "WATER TEST: PASS". It rides with the stage-end PC run.

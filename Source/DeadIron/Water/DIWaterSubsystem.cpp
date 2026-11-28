@@ -6,6 +6,7 @@
 #include "Sim/Map/EstateGround.h"
 #include "Sim/Weather/EstateWeather.h"
 #include "Water/DIWaterRipples.h"
+#include "Water/DIWaterSound.h"
 #include "Water/DIWaterSpray.h"
 #include "Water/DIWaterTest.h"
 #include "Weather/DIWeather.h"
@@ -48,6 +49,7 @@ void UDIWaterSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Params.ObjectFlags |= RF_Transient;
 	InWorld.SpawnActor<ADIWaterRipples>(ADIWaterRipples::StaticClass(), FTransform::Identity, Params);
 	InWorld.SpawnActor<ADIWaterSpray>(ADIWaterSpray::StaticClass(), FTransform::Identity, Params);
+	InWorld.SpawnActor<ADIWaterSound>(ADIWaterSound::StaticClass(), FTransform::Identity, Params);
 	// The water's hands-off check (-DIWaterTest), alone on the estate.
 	if (ADIWaterTest::IsAsked() && InWorld.GetNetMode() != NM_Client) InWorld.SpawnActor<ADIWaterTest>(ADIWaterTest::StaticClass(), FTransform::Identity, Params);
 }

@@ -3,7 +3,7 @@ id: water
 title: Burns, fords and floods
 section: The estate
 order: 25
-keywords: water, burn, river, ford, wade, wading, deep, current, flood, spate, loch, sea, splash, spray, drips, crossing, depth
+keywords: water, burn, river, ford, wade, wading, deep, current, flood, spate, loch, sea, splash, spray, drips, sound, crossing, depth
 covers: Docs/Water.md
 ---
 The estate's burns and rivers run downhill with real depth and current. Six fords take the tracks across them; the yard's own ford crosses Saddell Water just south of the yard.
@@ -20,6 +20,7 @@ The estate's burns and rivers run downhill with real depth and current. Six ford
 - Wading on foot leaves ripples too, and rain rings the water.
 - Wheels throw spray, more the faster you go and the deeper the water; spinning wheels throw sheets of it. Drive in fast and the water bursts up round her; a big bow wave breaks white over her front.
 - She drips for a while after she climbs out, and you splash as you wade or jump in.
+- You hear a burn before you see it: louder and busier the faster it runs, a deep roar in spate. The water sloshes round her wheels as she goes through, and thumps as she drives in fast. Its volume is Ambience in Settings, Sound.
 - Fast water over stones and the shallows by the banks foam white; deep pools look dark as peat.
 
 ## Floods

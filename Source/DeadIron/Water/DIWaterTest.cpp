@@ -17,6 +17,7 @@
 #include "Vehicle/DITruckSubsystem.h"
 #include "EngineUtils.h"
 #include "Water/DIWaterRipples.h"
+#include "Water/DIWaterSound.h"
 #include "Water/DIWaterSpray.h"
 #include "Water/DIWaterSubsystem.h"
 
@@ -176,6 +177,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		for (const FDIDrawnWheel& W : T->Wheels())
 			BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * 45.0));
 		if (FMath::Abs(Past) < 1000.0) Frame(DeltaSeconds);   // within 10 m of the ford's middle
+		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
 		if (!bShotMid && FMath::Abs(Past) < 150.0)
 		{
 			bShotMid = true;
@@ -200,6 +202,15 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 				if (MostDrops < 0) return Fail(TEXT("water:spray"), TEXT("no spray actor on the estate"));
 				if (MostDrops < 40) return Fail(TEXT("water:spray"), FString::Printf(TEXT("at most %d drops flew through the ford (want 40)"), MostDrops));
 				Pass(FString::Printf(TEXT("water:spray most %d drops in the air"), MostDrops));
+			}
+			{
+				const ADIWaterSound* Snd = nullptr;
+				for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) Snd = *It;
+				if (!Snd) return Fail(TEXT("water:sound"), TEXT("no water sound actor on the estate"));
+				UE_LOG(LogDeadIron, Display, TEXT("water test: sound: most burn level %.3f, most wash (depth x speed) %.2f, %d plunges"), MostBurn, Snd->MostWash(), Snd->Plunges());
+				if (MostBurn < 0.01f) return Fail(TEXT("water:sound"), FString::Printf(TEXT("the burn at the ford was not heard (level %.4f)"), MostBurn));
+				if (Snd->MostWash() < 0.05f) return Fail(TEXT("water:sound"), FString::Printf(TEXT("no wash round her wheels (swash %.3f)"), Snd->MostWash()));
+				Pass(FString::Printf(TEXT("water:sound burn %.3f wash %.2f plunges %d"), MostBurn, Snd->MostWash(), Snd->Plunges()));
 			}
 			C.Throttle = 0.f;
 			C.Brake = 1.f;

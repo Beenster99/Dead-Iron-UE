@@ -35,7 +35,7 @@ private:
 	FVector FordAt = FVector::ZeroVector, From = FVector::ZeroVector, To = FVector::ZeroVector;
 	TWeakObjectPtr<ADITruck> Truck;
 	bool bFlipped = false, bShotMid = false, bShotWake = false, bPassedRipples = false;
-	float BestBow = 0.f;
+	float BestBow = 0.f, MostBurn = 0.f;
 	double MaxEnergy = 0.0;
 	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain
 	void Frame(float Dt) { FrameTimes.Add(Dt); }
