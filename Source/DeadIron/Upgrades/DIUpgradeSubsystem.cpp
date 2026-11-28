@@ -1,0 +1,473 @@
+#include "Upgrades/DIUpgradeSubsystem.h"
+
+#include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "DeadIron.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DICharacter.h"
+#include "Game/DISaveGames.h"
+#include "GameFramework/Pawn.h"
+#include "Kit/DIKitItem.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Shed/DIBoardPages.h"
+#include "Shed/DIShedLights.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Upgrades/DIUpgradeHands.h"
+#include "Upgrades/DIUpgradeState.h"
+#include "Upgrades/DIUpgradeTest.h"
+#include "Upgrades/SDIUpgradesPage.h"
+#include "Weather/DIWeather.h"
+
+namespace
+{
+const TCHAR* PropTag = TEXT("DIUpgrade_");
+const TCHAR* TapTag = TEXT("DIUpgradeTap_");
+
+FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
+std::string U8(const FString& In) { return TCHAR_TO_UTF8(*In); }
+
+// The prop's model id: SM_<id> -> <id>.
+FString ModelOf(const AActor* A)
+{
+	TArray<UStaticMeshComponent*> Meshes;
+	A->GetComponents<UStaticMeshComponent>(Meshes);
+	for (const UStaticMeshComponent* M : Meshes)
+		if (M && M->GetStaticMesh())
+		{
+			FString N = M->GetStaticMesh()->GetName();
+			N.RemoveFromStart(TEXT("SM_"));
+			return N;
+		}
+	return FString();
+}
+} // namespace
+
+UDIUpgradeSubsystem* UDIUpgradeSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UDIUpgradeSubsystem>() : nullptr;
+}
+
+const DeadIronUpgrades::FCatalogue& UDIUpgradeSubsystem::Catalogue()
+{
+	static DeadIronUpgrades::FCatalogue C;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Upgrades/upgrades.json"));
+		FString Text;
+		std::string Err;
+		if (!FFileHelper::LoadFileToString(Text, *Path)) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] upgrades: no %s"), *Path);
+		else if (!C.ReadText(U8(Text), &Err)) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] upgrades: %s: %s"), *Path, *S(Err));
+		else UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d in the catalogue"), int32(C.All().size()));
+	}
+	return C;
+}
+
+bool UDIUpgradeSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
+
+TStatId UDIUpgradeSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIUpgradeSubsystem, STATGROUP_Tickables); }
+
+bool UDIUpgradeSubsystem::IsHost() const
+{
+	const UWorld* W = GetWorld();
+	return W && W->GetNetMode() != NM_Client;
+}
+
+void UDIUpgradeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	Catalogue();
+	static bool bOnce = false;
+	if (bOnce) return;
+	bOnce = true;
+	// The save: the owned ids, one a line.
+	UDISaveGames::RegisterSection(TEXT("upgrades"),
+		[](UWorld* W, TArray<uint8>& Bytes) {
+			if (UDIUpgradeSubsystem* Sub = Get(W))
+			{
+				const FTCHARToUTF8 T(*Sub->SaveText());
+				Bytes.Append(reinterpret_cast<const uint8*>(T.Get()), T.Length());
+			}
+		},
+		[](UWorld* W, const TArray<uint8>& Bytes) {
+			if (UDIUpgradeSubsystem* Sub = Get(W))
+			{
+				const FUTF8ToTCHAR T(reinterpret_cast<const ANSICHAR*>(Bytes.GetData()), Bytes.Num());
+				Sub->HostLoad(FString(T.Length(), T.Get()));
+			}
+		});
+}
+
+void UDIUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	// The noticeboard's Upgrades page (vehicles 10, contracts 20, recce 25, upgrades 30), on every machine.
+	FDIBoardPage Page;
+	Page.Id = TEXT("upgrades");
+	Page.Title = NSLOCTEXT("DeadIron", "UpgradesPage", "Upgrades");
+	Page.Order = 30;
+	Page.Make = [](UDINoticeboardHands* Hands) -> TSharedRef<SWidget> { return SNew(SDIUpgradesPage).Hands(Hands); };
+	DIBoardPages::Register(Page);
+	FindProps();
+	if (IsHost() && !ADIUpgradeState::Find(&InWorld))
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		InWorld.SpawnActor<ADIUpgradeState>(ADIUpgradeState::StaticClass(), FTransform::Identity, P);
+		Push();
+	}
+	Apply();
+	ADIUpgradeTest::StartIfAsked(&InWorld);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d props of %d upgrades in this level"), PropCount(), Props.Num());
+}
+
+void UDIUpgradeSubsystem::Deinitialize()
+{
+	Lights.Reset();
+	Super::Deinitialize();
+}
+
+void UDIUpgradeSubsystem::FindProps()
+{
+	UWorld* W = GetWorld();
+	if (!W) return;
+	PropsLookedAt = W->GetTimeSeconds();
+	++Looks;
+	Props.Reset();
+	TapSpots.Reset();
+	for (TActorIterator<AActor> It(W); It; ++It)
+		for (const FName& T : It->Tags)
+		{
+			const FString Tag = T.ToString();
+			if (Tag.StartsWith(TapTag)) TapSpots.Add(Tag.RightChop(FCString::Strlen(TapTag)), *It);
+			else if (Tag.StartsWith(PropTag)) Props.FindOrAdd(Tag.RightChop(FCString::Strlen(PropTag))).Add(*It);
+		}
+}
+
+TArray<AActor*> UDIUpgradeSubsystem::PropsOf(const FString& Id)
+{
+	TArray<AActor*> Out;
+	if (const TArray<TWeakObjectPtr<AActor>>* L = Props.Find(Id))
+		for (const TWeakObjectPtr<AActor>& A : *L)
+			if (A.IsValid()) Out.Add(A.Get());
+	return Out;
+}
+
+int32 UDIUpgradeSubsystem::PropCount()
+{
+	int32 N = 0;
+	for (const auto& KV : Props) N += KV.Value.Num();
+	return N;
+}
+
+int32 UDIUpgradeSubsystem::Purse() const
+{
+	const UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	return C ? C->Purse() : 0;
+}
+
+DeadIronUpgrades::EWhy UDIUpgradeSubsystem::CanBuy(const FString& Id, FString* Say) const
+{
+	std::string Why;
+	const DeadIronUpgrades::EWhy W = Mine.CanBuy(Catalogue(), U8(Id), Purse(), &Why);
+	if (Say) *Say = S(Why);
+	return W;
+}
+
+void UDIUpgradeSubsystem::Push()
+{
+	TArray<FString> Ids;
+	for (const std::string& Id : Mine.Ids()) Ids.Add(S(Id));
+	if (ADIUpgradeState* St = ADIUpgradeState::Find(this)) St->HostSet(Ids);
+	Apply();
+}
+
+void UDIUpgradeSubsystem::FromHost(const TArray<FString>& Ids)
+{
+	if (IsHost()) return;
+	Mine.Clear();
+	for (const FString& Id : Ids) Mine.Add(Catalogue(), U8(Id));
+	Apply();
+}
+
+bool UDIUpgradeSubsystem::HostBuy(const FString& Id, APawn* By, FString& Say)
+{
+	if (!IsHost()) return false;
+	const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(U8(Id));
+	if (CanBuy(Id, &Say) != DeadIronUpgrades::EWhy::Ok) return false;
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	FString Why;
+	if (!C || !C->HostCharge(FString::Printf(TEXT("Shed: %s"), *S(U->Name)), U->Price, &Why))
+	{
+		Say = Why.IsEmpty() ? TEXT("The team's money isn't here.") : Why;
+		return false;
+	}
+	Mine.Add(Catalogue(), U8(Id));
+	Push();
+	Say = FString::Printf(TEXT("Bought: the %s, %s. It's in the shed."), *S(U->Name), *S(DeadIronUpgrades::Money(U->Price)));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %s bought the %s for %d"), By ? *By->GetName() : TEXT("someone"), *Id, U->Price);
+	return true;
+}
+
+bool UDIUpgradeSubsystem::HostGrant(const FString& Id, FString& Say)
+{
+	if (!IsHost()) return false;
+	const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(U8(Id));
+	if (!U) { Say = TEXT("There's no such upgrade."); return false; }
+	if (!Mine.Add(Catalogue(), U8(Id))) { Say = FString::Printf(TEXT("The shed has the %s already."), *S(U->Name)); return false; }
+	Push();
+	Say = FString::Printf(TEXT("The %s is in the shed."), *S(U->Name));
+	return true;
+}
+
+FString UDIUpgradeSubsystem::SaveText() const { return S(Mine.Save()); }
+
+void UDIUpgradeSubsystem::HostLoad(const FString& Text)
+{
+	if (!IsHost()) return;
+	const int32 N = Mine.Load(Catalogue(), U8(Text));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d from the saved game"), N);
+	Push();
+}
+
+void UDIUpgradeSubsystem::Apply()
+{
+	++Changes;
+	// Every prop: shown with its collision when owned, hidden without when not.
+	for (auto& KV : Props)
+	{
+		const bool bShow = Owns(KV.Key);
+		const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(U8(KV.Key));
+		for (const TWeakObjectPtr<AActor>& W : KV.Value)
+		{
+			AActor* A = W.Get();
+			if (!A) continue;
+			A->SetActorHiddenInGame(!bShow);
+			A->SetActorEnableCollision(bShow);
+			if (bShow && U && U->bHasLight) LightUp(KV.Key, A, *U);
+		}
+	}
+	for (FLit& L : Lights)
+		if (ULightComponent* C = L.Light.Get()) C->SetVisibility(Owns(L.Upgrade) && (!L.bSwitched || bSwitchOn));
+	if (IsHost()) MakeTaps();
+	OnChanged.Broadcast();
+}
+
+void UDIUpgradeSubsystem::LightUp(const FString& Id, AActor* A, const DeadIronUpgrades::FUpgrade& U)
+{
+	const DeadIronUpgrades::FLight& D = U.Light;
+	if (ModelOf(A) != S(D.On)) return;
+	for (const FLit& L : Lights)
+		if (L.Light.IsValid() && L.Light->GetOwner() == A) return;
+	FVector Mid, Half;
+	A->GetActorBounds(true, Mid, Half);
+	// Its front: the way its body stands out from where it's hung (a floodlight's lamp from its bracket),
+	// level; its own forward if it's centred.
+	FVector Front = Mid - A->GetActorLocation();
+	Front.Z = 0.0;
+	Front = Front.Size() > 2.0 ? Front.GetSafeNormal() : A->GetActorForwardVector().GetSafeNormal2D();
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Front);
+	const FVector At = Mid + Right * D.Offset[0] + Front * D.Offset[1] + FVector::UpVector * D.Offset[2];
+	ULightComponent* L = nullptr;
+	if (D.Cone >= 180.0)
+	{
+		UPointLightComponent* P = NewObject<UPointLightComponent>(A);
+		P->SetAttenuationRadius(900.f);
+		L = P;
+	}
+	else
+	{
+		USpotLightComponent* P = NewObject<USpotLightComponent>(A);
+		P->SetOuterConeAngle(float(D.Cone) * 0.5f);
+		P->SetInnerConeAngle(float(D.Cone) * 0.3f);
+		P->SetAttenuationRadius(D.Lumens > 6000 ? 3500.f : 1400.f);
+		L = P;
+	}
+	L->SetMobility(EComponentMobility::Movable);
+	L->SetupAttachment(A->GetRootComponent());
+	L->RegisterComponent();
+	A->AddInstanceComponent(L);
+	L->SetWorldLocation(At);
+	FRotator R = Front.Rotation();
+	R.Pitch = float(D.Pitch);
+	L->SetWorldRotation(R);
+	if (ULocalLightComponent* LL = Cast<ULocalLightComponent>(L))
+	{
+		LL->SetIntensityUnits(ELightUnits::Lumens);
+		LL->SetIntensity(float(D.Lumens));
+	}
+	L->SetLightColor(FLinearColor(float(D.Colour[0]), float(D.Colour[1]), float(D.Colour[2])));
+	// Shadows only from the floodlights (60 fps: the shed's own six lamps already cast them).
+	L->SetCastShadows(D.Lumens > 6000);
+	Lights.Add({L, Id, D.bSwitched, D.bFlicker, float(D.Lumens)});
+}
+
+void UDIUpgradeSubsystem::MakeTaps()
+{
+	TArray<FTap> Old = MoveTemp(TapList);
+	TapList.Reset();
+	for (const auto& P : Mine.Taps(Catalogue()))
+	{
+		const FString Id = S(P.second);
+		int32 Nth = 0;
+		for (const FTap& T : TapList) Nth += T.Upgrade == Id ? 1 : 0;
+		FTap T;
+		T.Upgrade = Id;
+		T.Kind = FName(S(P.first));
+		if (const TWeakObjectPtr<AActor>* Spot = TapSpots.Find(Id); Spot && Spot->IsValid())
+		{
+			// A spot: things laid along its +y, 60 cm apart, centred.
+			const AActor* A = Spot->Get();
+			int32 Count = 0;
+			for (const auto& Q : Mine.Taps(Catalogue())) Count += S(Q.second) == Id ? 1 : 0;
+			T.Rot = FRotator(0.f, A->GetActorRotation().Yaw, 0.f);
+			T.At = A->GetActorLocation() + T.Rot.RotateVector(FVector(0.f, 1.f, 0.f)) * ((Nth - (Count - 1) * 0.5f) * 60.f) + FVector(0, 0, 40);
+		}
+		else
+		{
+			// No spot: on top of its first prop.
+			TArray<AActor*> L = PropsOf(Id);
+			if (L.Num() == 0) continue;
+			FVector Mid, Half;
+			L[0]->GetActorBounds(true, Mid, Half);
+			T.At = Mid + FVector(0, 0, Half.Z + 25.0);
+			T.Rot = FRotator(0.f, L[0]->GetActorRotation().Yaw, 0.f);
+		}
+		for (const FTap& O : Old)
+			if (O.Upgrade == T.Upgrade && O.Kind == T.Kind) T.Missing = O.Missing;
+		TapList.Add(T);
+	}
+}
+
+void UDIUpgradeSubsystem::TickTaps(float Dt)
+{
+	TapClock += Dt;
+	if (TapClock < 1.0) return;
+	const double Step = TapClock;
+	TapClock = 0.0;
+	UWorld* W = GetWorld();
+	for (FTap& T : TapList)
+	{
+		bool bThere = false;
+		for (TActorIterator<ADIKitItem> It(W); It && !bThere; ++It)
+			bThere = It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0;
+		if (bThere) { T.Missing = 0.0; continue; }
+		// The first time at once; after that, 5 s after it was taken away.
+		T.Missing += Step;
+		if (T.bPlaced && T.Missing < 5.0) continue;
+		if (ADIKitItem::SpawnKind(W, T.Kind, FTransform(T.Rot, T.At)))
+		{
+			T.bPlaced = true;
+			T.Missing = 0.0;
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: laid a %s to hand (%s)"), *T.Kind.ToString(), *T.Upgrade);
+		}
+	}
+}
+
+float UDIUpgradeSubsystem::Boost(const UObject* WorldContext, const FString& What, const FVector& At)
+{
+	UDIUpgradeSubsystem* Sub = Get(WorldContext);
+	if (!Sub) return 1.f;
+	double Reach = 0.0;
+	std::string By;
+	const double X = Sub->Mine.Boost(Catalogue(), U8(What), &Reach, &By);
+	if (X <= 1.0) return 1.f;
+	for (AActor* A : Sub->PropsOf(S(By)))
+		if (FVector::Dist(A->GetActorLocation(), At) <= Reach) return float(X);
+	return 1.f;
+}
+
+bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
+{
+	const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(U8(Id));
+	if (!IsHost() || !U || !Owns(Id) || !By) return false;
+	TArray<AActor*> L = PropsOf(Id);
+	bool bNear = false;
+	for (AActor* A : L) bNear = bNear || FVector::Dist(A->GetActorLocation(), By->GetActorLocation()) < 600.0;
+	if (!bNear) return false;
+	ADIWeather* Wx = ADIWeather::Get(this);
+	if (U->Use == "forecast")
+	{
+		Say = Wx ? Wx->ForecastText() : TEXT("The wireless hisses: no forecast today.");
+		return true;
+	}
+	if (U->Use == "morning")
+	{
+		if (!Wx) { Say = TEXT("There's no clock to wait on here."); return false; }
+		const double H = Wx->ClockHour();
+		if (H >= 6.0 && H < 17.0)
+		{
+			Say = TEXT("It's day: no need to wait for morning. The stove's warm, though.");
+			return false;
+		}
+		// Everyone at the stove: nobody is left out on the estate while the night goes by.
+		int32 Away = 0;
+		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
+		{
+			if (!It->GetController()) continue;
+			bool bHere = false;
+			for (AActor* A : L) bHere = bHere || FVector::Dist(A->GetActorLocation(), It->GetActorLocation()) < 800.0;
+			Away += bHere ? 0 : 1;
+		}
+		if (Away > 0)
+		{
+			Say = FString::Printf(TEXT("Everyone needs to be at the stove to wait for morning (%d not here)."), Away);
+			return false;
+		}
+		Wx->SetClockHour(7.0);
+		Say = TEXT("You sit by the stove with a brew until morning. It's 7 o'clock.");
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: waited by the stove from %.2f to 7:00"), H);
+		return true;
+	}
+	return false;
+}
+
+void UDIUpgradeSubsystem::Tick(float DeltaTime)
+{
+	UWorld* W = GetWorld();
+	if (!W) return;
+	Clock += DeltaTime;
+	// (A client's level, or the shed's dressing, may still be arriving: look again a few times.)
+	if ((PropCount() == 0 || Looks < 4) && W->GetTimeSeconds() - PropsLookedAt > 2.0)
+	{
+		const int32 Before = PropCount();
+		FindProps();
+		if (PropCount() != Before) Apply();
+	}
+	// The shed's switch: the lights that are on it follow it.
+	const ADIShedLights* Sw = ADIShedLights::Find(this);
+	const bool bOn = !Sw || Sw->IsOn();
+	if (bOn != bSwitchOn)
+	{
+		bSwitchOn = bOn;
+		for (FLit& L : Lights)
+			if (ULightComponent* C = L.Light.Get()) C->SetVisibility(Owns(L.Upgrade) && (!L.bSwitched || bSwitchOn));
+	}
+	// A fire's flicker.
+	for (FLit& L : Lights)
+		if (L.bFlicker)
+			if (ULightComponent* C = L.Light.Get())
+				C->SetIntensity(L.Base * (0.82f + 0.12f * FMath::Sin(float(Clock) * 7.3f) + 0.06f * FMath::Sin(float(Clock) * 17.9f + 1.3f)));
+	if (!IsHost()) return;
+	TickTaps(DeltaTime);
+	// Every player on foot gets their hands for the upgrades (the page's Buy, Interact at the stove and the wireless).
+	HandsClock += DeltaTime;
+	if (HandsClock > 1.0)
+	{
+		HandsClock = 0.0;
+		for (TActorIterator<ADICharacter> It(W); It; ++It)
+			if (!It->FindComponentByClass<UDIUpgradeHands>())
+			{
+				UDIUpgradeHands* H = NewObject<UDIUpgradeHands>(*It, TEXT("UpgradeHands"));
+				It->AddInstanceComponent(H);
+				H->RegisterComponent();
+			}
+	}
+}

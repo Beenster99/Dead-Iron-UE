@@ -125,3 +125,11 @@ originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
   The material, import and placement code in `Tools/shed/ue_shed.py` follows torque-shed-ue's
   `Tools/ue_import_props.py` (commit 456b80e).
 - The steel frame, chain hoist and axle stands: made for this project by `Tools/shed/make_shed_models.py`.
+
+### Shed upgrades (`Data/Upgrades`, `Tools/upgrades`)
+
+- The fluorescent fittings, floodlights, barrel stove and kettle: Poly Haven (polyhaven.com), CC0
+  (`mounted_fluorescent_lights`, `security_light`, `barrel_stove`, `vintage_electric_kettle`, listed in
+  `Data/Shed/polyhaven.json`). The wireless: torque-shed-ue's `shed_radio`.
+- The gutter and water butt, fuel tank and pump, battery charger, trolley jack, timber stack, weather
+  glass and stove flue: made for this project by `Tools/upgrades/make_upgrade_models.py`.

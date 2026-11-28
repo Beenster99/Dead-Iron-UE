@@ -6,12 +6,14 @@ order: 5
 keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
-You start in the shed by the yard, a lonely shed with nothing else about. Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
+You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
+walls, the noticeboard, the light switch, an engine stand and two axle stands. The rest of what's below
+is bought with the team's money as upgrades on the noticeboard ([[upgrades]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
 
 The shed is a working one: a steel frame under a tin roof, block walls with sheeting above, and lamps
 hanging from the purlins. It is lit day and night.
 
-## What's where
+## What's where, once bought
 
 | Where | What |
 |---|---|

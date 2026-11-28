@@ -44,6 +44,10 @@
     "sledgehammer_01": "1k",
     "rusted_spade_01": "1k",
     "pipe_wrench": "1k",
-    "crowbar_01": "1k"
+    "crowbar_01": "1k",
+    "mounted_fluorescent_lights": "1k",
+    "security_light": "1k",
+    "barrel_stove": "2k",
+    "vintage_electric_kettle": "1k"
   }
 }

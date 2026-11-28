@@ -1,0 +1,311 @@
+#include "Upgrades/DIUpgradeTest.h"
+
+#include "Components/LightComponent.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DICharacter.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kit/DIKitItem.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Shed/DIShedLights.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
+#include "Upgrades/SDIUpgradesPage.h"
+#include "Weather/DIWeather.h"
+
+namespace
+{
+FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
+
+bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
+{
+	TArray<AActor*> L = Sub->PropsOf(Id);
+	for (AActor* A : L)
+		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
+	return L.Num() > 0;
+}
+} // namespace
+
+ADIUpgradeTest::ADIUpgradeTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	SetReplicates(false);
+}
+
+void ADIUpgradeTest::StartIfAsked(UWorld* World)
+{
+	FString R;
+	const TCHAR* Cmd = FCommandLine::Get();
+	if (!FParse::Value(Cmd, TEXT("DIUpgradeTest="), R))
+	{
+		if (!FParse::Param(Cmd, TEXT("DIUpgradeTest"))) return;
+		R = TEXT("solo");
+	}
+	if (!World || TActorIterator<ADIUpgradeTest>(World)) return;
+	const bool bClient = World->GetNetMode() == NM_Client;
+	if ((R == TEXT("guest")) != bClient) return;
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (ADIUpgradeTest* T = World->SpawnActor<ADIUpgradeTest>(ADIUpgradeTest::StaticClass(), FTransform::Identity, P)) T->Role = R;
+}
+
+void ADIUpgradeTest::Pass(const FString& What) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS upgrades:%s"), *What); }
+
+void ADIUpgradeTest::Fail(const FString& What, const FString& Why)
+{
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED upgrades:%s: %s"), *What, *Why);
+	bFailed = true;
+	Quit();
+}
+
+void ADIUpgradeTest::Quit()
+{
+	Step = 1000;
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIUpgradeTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (Step >= 1000) return;
+	if (Age > 600.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 10 minutes"), Step)); return; }
+	if (Role == TEXT("guest")) TickGuest();
+	else TickHost();
+}
+
+void ADIUpgradeTest::TickHost()
+{
+	UDIUpgradeSubsystem* Sub = UDIUpgradeSubsystem::Get(this);
+	UDIContractSubsystem* Money = UDIContractSubsystem::Get(this);
+	const DeadIronUpgrades::FCatalogue& C = UDIUpgradeSubsystem::Catalogue();
+	const double In = Age - StepAt;
+	if (!Sub) { Fail(TEXT("subsystem"), TEXT("no upgrades subsystem")); return; }
+	switch (Step)
+	{
+	case 0:
+		// Settled; a guest has joined if hosting.
+		if (In < 10.0) return;
+		if (Role == TEXT("host"))
+		{
+			int32 Players = 0;
+			for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It) Players += It->GetController() ? 1 : 0;
+			if (Players < 2) { if (In > 120.0) Fail(TEXT("joined"), TEXT("no guest after 2 minutes")); return; }
+			Pass(TEXT("joined"));
+		}
+		Next();
+		return;
+	case 1:
+	{
+		if (C.All().size() != 40) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 40"), int32(C.All().size()))); return; }
+		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
+		for (const DeadIronUpgrades::FUpgrade& U : C.All())
+			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }
+		Pass(FString::Printf(TEXT("hidden %d props"), Sub->PropCount()));
+		Next();
+		return;
+	}
+	case 2:
+	{
+		if (!Money) { Fail(TEXT("purse"), TEXT("no contract subsystem (the purse)")); return; }
+		Cost = 0;
+		for (const DeadIronUpgrades::FUpgrade& U : C.All()) Cost += U.bBuilt ? U.Price : 0;
+		Money->HostAward(TEXT("upgrades-test"), TEXT("Upgrades check"), Cost);
+		PurseBefore = Money->Purse();
+		if (PurseBefore < Cost) { Fail(TEXT("purse"), FString::Printf(TEXT("paid %d but the purse is %d"), Cost, PurseBefore)); return; }
+		{
+			// The board's page, built as the board builds it: all 40, and every one on sale needing nothing yet has its Buy.
+			TSharedRef<SDIUpgradesPage> Page = SNew(SDIUpgradesPage).Hands(nullptr).Context(this);
+			int32 Free = 0;
+			for (const DeadIronUpgrades::FUpgrade& U : C.All()) Free += (U.bBuilt && U.Needs.empty()) ? 1 : 0;
+			if (Page->Rows() != 40 || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (40), %d to buy (%d)"), Page->Rows(), Page->Buyable(), Free)); return; }
+			Pass(FString::Printf(TEXT("page %d rows, %d to buy"), Page->Rows(), Page->Buyable()));
+		}
+		APawn* By = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		for (const DeadIronUpgrades::FUpgrade& U : C.All())
+		{
+			if (!U.bBuilt) continue;
+			FString Say;
+			if (!Sub->HostBuy(S(U.Id), By, Say)) { Fail(TEXT("buy"), S(U.Id) + TEXT(": ") + Say); return; }
+			++Bought;
+		}
+		FString Say;
+		if (Sub->HostBuy(TEXT("workbench"), By, Say)) { Fail(TEXT("buy-twice"), TEXT("the workbench was bought twice")); return; }
+		if (Sub->HostBuy(TEXT("base_cb"), By, Say)) { Fail(TEXT("not-yet"), TEXT("a later stage's upgrade was sold")); return; }
+		if (PurseBefore - Money->Purse() != Cost) { Fail(TEXT("charged"), FString::Printf(TEXT("the purse went down by %d, not %d"), PurseBefore - Money->Purse(), Cost)); return; }
+		Pass(FString::Printf(TEXT("bought %d for %d"), Bought, Cost));
+		Next();
+		return;
+	}
+	case 3:
+	{
+		if (In < 2.0) return;
+		for (const DeadIronUpgrades::FUpgrade& U : C.All())
+			if (U.bBuilt && !AllShown(Sub, S(U.Id), true)) { Fail(TEXT("shown"), S(U.Id) + TEXT(": its props aren't all shown with collision")); return; }
+		// The lamps light, and go off with the switch.
+		auto LitOf = [&](const FString& Id) {
+			int32 N = 0;
+			for (AActor* A : Sub->PropsOf(Id))
+			{
+				TArray<ULightComponent*> L;
+				A->GetComponents<ULightComponent>(L);
+				for (ULightComponent* Lc : L) N += Lc->IsVisible() ? 1 : 0;
+			}
+			return N;
+		};
+		if (LitOf(TEXT("better_lamps")) < 4 || LitOf(TEXT("floodlight")) < 2 || LitOf(TEXT("stove")) < 1)
+		{
+			Fail(TEXT("lit"), FString::Printf(TEXT("lamps %d, floodlights %d, stove %d lit"), LitOf(TEXT("better_lamps")), LitOf(TEXT("floodlight")), LitOf(TEXT("stove"))));
+			return;
+		}
+		if (ADIShedLights* Sw = ADIShedLights::Find(this)) Sw->HostSet(false);
+		Pass(TEXT("shown and lit"));
+		Next();
+		return;
+	}
+	case 4:
+	{
+		if (In < 1.0) return;
+		if (ADIShedLights::Find(this))
+		{
+			int32 On = 0;
+			for (AActor* A : Sub->PropsOf(TEXT("better_lamps")))
+			{
+				TArray<ULightComponent*> L;
+				A->GetComponents<ULightComponent>(L);
+				for (ULightComponent* Lc : L) On += Lc->IsVisible() ? 1 : 0;
+			}
+			if (On > 0) { Fail(TEXT("switch"), TEXT("the better lamps stayed on with the switch off")); return; }
+			ADIShedLights::Find(this)->HostSet(true);
+			Pass(TEXT("on the switch"));
+		}
+		// Faster by their props, not far off.
+		TArray<AActor*> Jack = Sub->PropsOf(TEXT("trolley_jack")), Comp = Sub->PropsOf(TEXT("compressor"));
+		if (Jack.Num() == 0 || Comp.Num() == 0) { Fail(TEXT("boost"), TEXT("no trolley jack or compressor")); return; }
+		const FVector JAt = Jack[0]->GetActorLocation() + FVector(300, 0, 0), CAt = Comp[0]->GetActorLocation() + FVector(0, -400, 0);
+		const float J = UDIUpgradeSubsystem::Boost(this, TEXT("jack"), JAt), P = UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), CAt);
+		const float JFar = UDIUpgradeSubsystem::Boost(this, TEXT("jack"), JAt + FVector(10000, 0, 0));
+		if (J < 1.99f || P < 3.99f || JFar > 1.01f) { Fail(TEXT("boost"), FString::Printf(TEXT("jack x%.2f, pump x%.2f, jack 100 m off x%.2f"), J, P, JFar)); return; }
+		Pass(TEXT("faster by their props"));
+		Next();
+		return;
+	}
+	case 5:
+	{
+		// Every kit kept to hand is there.
+		int32 Missing = 0;
+		FString Which;
+		for (const UDIUpgradeSubsystem::FTap& T : Sub->Taps())
+		{
+			bool bThere = false;
+			for (TActorIterator<ADIKitItem> It(GetWorld()); It && !bThere; ++It)
+				bThere = It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0;
+			if (!bThere) { ++Missing; Which += T.Kind.ToString() + TEXT(" "); }
+		}
+		if (Missing > 0) { if (In > 25.0) Fail(TEXT("to-hand"), TEXT("not laid: ") + Which); return; }
+		if (Sub->Taps().Num() < 8) { Fail(TEXT("to-hand"), FString::Printf(TEXT("only %d spots"), Sub->Taps().Num())); return; }
+		// Take the jerry can away (as a player carrying it off would).
+		for (const UDIUpgradeSubsystem::FTap& T : Sub->Taps())
+			if (T.Kind == FName(TEXT("jerry")))
+				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+					if (It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0) It->Destroy();
+		TakenKind = FName(TEXT("jerry"));
+		Pass(FString::Printf(TEXT("to-hand %d"), Sub->Taps().Num()));
+		Next();
+		return;
+	}
+	case 6:
+	{
+		for (const UDIUpgradeSubsystem::FTap& T : Sub->Taps())
+			if (T.Kind == TakenKind)
+				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+					if (It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0)
+					{
+						if (In < 4.0) { Fail(TEXT("laid-again"), TEXT("laid again before 5 s")); return; }
+						Pass(TEXT("laid-again"));
+						Next();
+						return;
+					}
+		if (In > 15.0) Fail(TEXT("laid-again"), TEXT("the jerry can wasn't laid again"));
+		return;
+	}
+	case 7:
+	{
+		APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		TArray<AActor*> Radio = Sub->PropsOf(TEXT("weather_glass")), Stove = Sub->PropsOf(TEXT("stove"));
+		ADIWeather* Wx = ADIWeather::Get(this);
+		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, wireless, stove or weather")); return; }
+		FString Say;
+		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
+		if (!Sub->HostUse(TEXT("weather_glass"), Me, Say) || Say.IsEmpty()) { Fail(TEXT("forecast"), TEXT("no forecast: ") + Say); return; }
+		Pass(TEXT("forecast: ") + Say.Left(80));
+		Wx->SetClockHour(22.0);
+		const FVector At = Stove[0]->GetActorLocation();
+		int32 K = 0;
+		if (Role == TEXT("host"))
+		{
+			// The guest away out in the yard: refused.
+			for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
+				if (*It != Me && It->GetController()) It->SetActorLocation(At + FVector(0, -3000, 100), false, nullptr, ETeleportType::TeleportPhysics);
+			Me->SetActorLocation(At + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
+			if (Sub->HostUse(TEXT("stove"), Me, Say)) { Fail(TEXT("morning"), TEXT("waited for morning with the guest away")); return; }
+			Pass(TEXT("stove refuses with someone away"));
+		}
+		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
+			if (It->GetController()) It->SetActorLocation(At + FVector(150, -120 + 120 * (K++), 60), false, nullptr, ETeleportType::TeleportPhysics);
+		Next();
+		return;
+	}
+	case 8:
+	{
+		if (In < 1.0) return;
+		APawn* Me = GetWorld()->GetFirstPlayerController()->GetPawn();
+		ADIWeather* Wx = ADIWeather::Get(this);
+		FString Say;
+		if (!Sub->HostUse(TEXT("stove"), Me, Say)) { Fail(TEXT("morning"), TEXT("refused: ") + Say); return; }
+		if (FMath::Abs(Wx->ClockHour() - 7.0) > 0.1) { Fail(TEXT("morning"), FString::Printf(TEXT("the clock is %.2f, not 7"), Wx->ClockHour())); return; }
+		Pass(TEXT("morning"));
+		// The save.
+		const FString Text = Sub->SaveText();
+		DeadIronUpgrades::FOwned Back;
+		Back.Load(UDIUpgradeSubsystem::Catalogue(), TCHAR_TO_UTF8(*Text));
+		if (Back.Ids() != Sub->Owned().Ids()) { Fail(TEXT("save"), TEXT("the save's text loads back different")); return; }
+		Pass(FString::Printf(TEXT("save %d"), int32(Back.Ids().size())));
+		Next();
+		return;
+	}
+	case 9:
+		// Give the guest time to see it all, then done.
+		if (Role == TEXT("host") && In < 30.0) return;
+		Pass(TEXT("host-done"));
+		Quit();
+		return;
+	default:
+		return;
+	}
+}
+
+void ADIUpgradeTest::TickGuest()
+{
+	UDIUpgradeSubsystem* Sub = UDIUpgradeSubsystem::Get(this);
+	if (!Sub) return;
+	const DeadIronUpgrades::FCatalogue& C = UDIUpgradeSubsystem::Catalogue();
+	int32 Built = 0, Seen = 0;
+	FString NotYet;
+	for (const DeadIronUpgrades::FUpgrade& U : C.All())
+	{
+		if (!U.bBuilt) continue;
+		++Built;
+		if (Sub->Owns(S(U.Id)) && AllShown(Sub, S(U.Id), true)) ++Seen;
+		else NotYet += S(U.Id) + TEXT(" ");
+	}
+	if (Seen == Built && Built > 0)
+	{
+		Pass(FString::Printf(TEXT("guest-sees %d"), Seen));
+		Pass(TEXT("guest-done"));
+		Quit();
+	}
+	else if (Age > 300.0) Fail(TEXT("guest-sees"), TEXT("not shown here: ") + NotYet);
+}

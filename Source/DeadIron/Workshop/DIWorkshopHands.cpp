@@ -1,5 +1,6 @@
 #include "Workshop/DIWorkshopHands.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -180,7 +181,8 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		UDITeardownComponent* T = PumpOn.Get();
 		if (T && PumpRate != 0.f && HostNearTruck(T, NAME_None))
 		{
-			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime);
+			// (A trolley jack in the shed: twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime * UDIUpgradeSubsystem::Boost(this, TEXT("jack"), GetOwner()->GetActorLocation()));
 			// At the jack: a stroke of its handle going up (her weight groaning onto it now and then), the
 			// release valve's hiss coming down (Tools/workshop/make_jack_sounds.py).
 			FVector At = GetOwner()->GetActorLocation(), Along;

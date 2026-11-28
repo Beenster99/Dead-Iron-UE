@@ -1,0 +1,39 @@
+---
+id: upgrades
+title: Shed upgrades
+section: The workshop
+order: 6
+keywords: upgrades, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
+covers: Docs/Upgrades.md
+---
+The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
+noticeboard, the light switch, an engine stand and two axle stands. Everything else is an upgrade you
+buy on the noticeboard's **Upgrades** page ([[noticeboard]]).
+
+Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
+the shed at once, and it is kept when the game is saved. Some need another first (the tool board and
+the battery charger go on the workbench). Others are listed as coming later, with when.
+
+## On sale now
+
+| Upgrade | Price | What it gives you |
+|---|---|---|
+| **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
+| **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
+| **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, **E** waits for morning |
+| **Workbench and vice** | £250 | The bench, a vice, a toolbox and a pillar drill |
+| **Tool board** | £120 | Every hand tool hung over the bench (needs the workbench) |
+| **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
+| **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
+| **More axle stands** | £150 | Two more axle stands |
+| **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
+| **Shelving** | £160 | A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
+| **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
+| **Roof gutters and water butt** | £120 | A can of water always under the butt's tap, outside the front corner |
+| **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
+| **Timber stack** | £100 | A plank always to hand on the stack |
+| **Weather glass and wireless** | £180 | Look at the wireless and press **E** for the forecast |
+
+"Always to hand": take it away and another is put there a few seconds later, free.
+
+> The cheap ones cost about one small job each, so the first evening's work already changes the shed.

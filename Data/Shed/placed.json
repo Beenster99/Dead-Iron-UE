@@ -24,6 +24,17 @@
    "set": "polyhaven",
    "tris": 1473
   },
+  "barrel_stove": {
+   "file": "build/shed/barrel_stove/barrel_stove.gltf",
+   "res": "2k",
+   "set": "polyhaven",
+   "tris": 9216
+  },
+  "battery_charger": {
+   "file": "Data/Upgrades/Models/battery_charger.glb",
+   "set": "upgrades",
+   "tris": 984
+  },
   "bench_vice_01": {
    "file": "build/shed/bench_vice_01/bench_vice_01.gltf",
    "res": "2k",
@@ -63,11 +74,21 @@
    "set": "torqueshed",
    "tris": 8132
   },
+  "fuel_tank": {
+   "file": "Data/Upgrades/Models/fuel_tank.glb",
+   "set": "upgrades",
+   "tris": 936
+  },
   "garden_hose_wall_mounted_01": {
    "file": "build/shed/garden_hose_wall_mounted_01/garden_hose_wall_mounted_01.gltf",
    "res": "1k",
    "set": "polyhaven",
    "tris": 11684
+  },
+  "gutter_and_butt": {
+   "file": "Data/Upgrades/Models/gutter_and_butt.glb",
+   "set": "upgrades",
+   "tris": 1432
   },
   "hanging_industrial_lamp": {
    "file": "build/shed/hanging_industrial_lamp/hanging_industrial_lamp.gltf",
@@ -120,6 +141,12 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 14228
+  },
+  "mounted_fluorescent_lights": {
+   "file": "build/shed/mounted_fluorescent_lights/mounted_fluorescent_lights.gltf",
+   "res": "1k",
+   "set": "polyhaven",
+   "tris": 17820
   },
   "multi_cleaner_5_litre": {
    "file": "build/shed/multi_cleaner_5_litre/multi_cleaner_5_litre.gltf",
@@ -241,10 +268,21 @@
    "set": "polyhaven",
    "tris": 16440
   },
+  "security_light": {
+   "file": "build/shed/security_light/security_light.gltf",
+   "res": "1k",
+   "set": "polyhaven",
+   "tris": 4668
+  },
   "shed_frame_yard": {
    "file": "Data/Shed/Models/shed_frame_yard.glb",
    "set": "shed",
    "tris": 744
+  },
+  "shed_radio": {
+   "file": "Data/Env/TorqueShed/Props/Blender/shed_radio.glb",
+   "set": "torqueshed",
+   "tris": 2240
   },
   "shed_workbench": {
    "file": "Data/Env/TorqueShed/Props/Blender/shed_workbench.glb",
@@ -281,16 +319,42 @@
    "set": "polyhaven",
    "tris": 8396
   },
+  "stove_flue": {
+   "file": "Data/Upgrades/Models/stove_flue.glb",
+   "set": "upgrades",
+   "tris": 284
+  },
+  "timber_stack": {
+   "file": "Data/Upgrades/Models/timber_stack.glb",
+   "set": "upgrades",
+   "tris": 312
+  },
+  "trolley_jack": {
+   "file": "Data/Upgrades/Models/trolley_jack.glb",
+   "set": "upgrades",
+   "tris": 868
+  },
   "tyre_stack": {
    "file": "Data/Env/TorqueShed/Props/Blender/tyre_stack.glb",
    "set": "torqueshed",
    "tris": 17500
+  },
+  "vintage_electric_kettle": {
+   "file": "build/shed/vintage_electric_kettle/vintage_electric_kettle.gltf",
+   "res": "1k",
+   "set": "polyhaven",
+   "tris": 14838
   },
   "wall_clock": {
    "file": "build/shed/wall_clock/wall_clock.gltf",
    "res": "1k",
    "set": "polyhaven",
    "tris": 3658
+  },
+  "weather_glass": {
+   "file": "Data/Upgrades/Models/weather_glass.glb",
+   "set": "upgrades",
+   "tris": 1232
   },
   "wooden_crate_01": {
    "file": "build/shed/wooden_crate_01/wooden_crate_01.gltf",
@@ -476,6 +540,7 @@
      "prop": "shed_workbench",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -494,7 +559,9 @@
      "overlap_ok": true,
      "prop": "pegboard_tools",
      "set": "torqueshed",
-     "tags": [],
+     "tags": [
+      "DIUpgrade_tool_board"
+     ],
      "yaw": 180.0
     },
     {
@@ -512,6 +579,7 @@
      "prop": "bench_vice_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -531,6 +599,7 @@
      "prop": "metal_toolbox",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 168.0
@@ -550,6 +619,7 @@
      "prop": "small_oil_can_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 200.0
@@ -569,6 +639,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -588,6 +659,7 @@
      "prop": "lubricant_spray",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 0.0
@@ -607,6 +679,7 @@
      "prop": "spray_paint_bottles",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 190.0
@@ -643,6 +716,7 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -662,6 +736,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -681,6 +756,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -84.0
@@ -700,6 +776,7 @@
      "prop": "plastic_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -719,6 +796,7 @@
      "prop": "metal_jerrycan_green",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -738,6 +816,7 @@
      "prop": "metal_jerrycan_green",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -757,6 +836,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -100.0
@@ -776,6 +856,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -80.0
@@ -795,6 +876,7 @@
      "prop": "multi_cleaner_5_litre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -814,6 +896,7 @@
      "prop": "plastic_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -833,6 +916,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -95.0
@@ -909,6 +993,7 @@
      "prop": "old_drill_press",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -966,6 +1051,7 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -985,6 +1071,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1004,6 +1091,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 172.0
@@ -1023,6 +1111,7 @@
      "prop": "wooden_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1042,6 +1131,7 @@
      "prop": "plastic_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1061,6 +1151,7 @@
      "prop": "metal_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1080,6 +1171,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 170.0
@@ -1099,6 +1191,7 @@
      "prop": "cement_bag",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1137,6 +1230,7 @@
      "prop": "Barrel_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_oil_drums",
       "DIStands"
      ],
      "yaw": 0.0
@@ -1175,6 +1269,7 @@
      "prop": "Barrel_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_oil_drums",
       "DIStands"
      ],
      "yaw": 0.0
@@ -1194,6 +1289,7 @@
      "prop": "barrel_03",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_oil_drums",
       "DIStands"
      ],
      "yaw": 0.0
@@ -1230,6 +1326,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1249,6 +1346,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1268,6 +1366,7 @@
      "prop": "metal_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1287,6 +1386,7 @@
      "prop": "plastic_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 170.0
@@ -1306,6 +1406,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1325,6 +1426,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1418,6 +1520,7 @@
      "prop": "old_military_compressor",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_compressor",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1494,6 +1597,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1513,6 +1617,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1532,6 +1637,7 @@
      "prop": "metal_jerrycan_green",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1551,6 +1657,7 @@
      "prop": "plastic_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1570,6 +1677,7 @@
      "prop": "spray_paint_bottles",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 95.0
@@ -1764,6 +1872,416 @@
       "DIShedSupplies"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 1",
+     "loc": [
+      -240.0,
+      1000.26,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 2",
+     "loc": [
+      -240.0,
+      1600.27,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 3",
+     "loc": [
+      -960.0,
+      1300.27,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 4",
+     "loc": [
+      1000.0,
+      1300.27,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "structure",
+     "label": "floodlight west",
+     "loc": [
+      -600.04,
+      717.24,
+      540
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "security_light",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_floodlight"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "structure",
+     "label": "floodlight east",
+     "loc": [
+      599.96,
+      717.24,
+      540
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "security_light",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_floodlight"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "stove",
+     "loc": [
+      -980.0,
+      1330.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "barrel_stove",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_stove",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "kettle",
+     "loc": [
+      -979.55,
+      1318.0,
+      90.8
+     ],
+     "on": "stove",
+     "overlap_ok": false,
+     "prop": "vintage_electric_kettle",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_stove",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "stove flue",
+     "loc": [
+      -980.0,
+      1348.0,
+      5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "stove_flue",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_stove"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "battery charger",
+     "loc": [
+      -647.2,
+      1770.0,
+      99.8
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "battery_charger",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_battery_charger",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "charged batteries",
+     "loc": [
+      -650.0,
+      1700.0,
+      5.2
+     ],
+     "marker": "DIUpgradeTap_battery_charger",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_battery_charger"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "trolley jack",
+     "loc": [
+      -450.48,
+      1300.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "trolley_jack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_trolley_jack",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "axle stand 3",
+     "loc": [
+      -865.0,
+      1295.0,
+      5.72
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "axle_stand",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_axle_stands",
+      "DIStands"
+     ],
+     "yaw": 25.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "axle stand 4",
+     "loc": [
+      -860.0,
+      1370.0,
+      5.72
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "axle_stand",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_axle_stands",
+      "DIStands"
+     ],
+     "yaw": -5.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "kit off the shelf",
+     "loc": [
+      -1050.0,
+      1480.0,
+      5.2
+     ],
+     "marker": "DIUpgradeTap_shelving",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_shelving"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "structure",
+     "label": "gutter and butt",
+     "loc": [
+      0.0,
+      1300.0,
+      5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "gutter_and_butt",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_water_butt"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "under the tap",
+     "loc": [
+      -1140.0,
+      600.0,
+      5.2
+     ],
+     "marker": "DIUpgradeTap_water_butt",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_water_butt"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "fuel tank",
+     "loc": [
+      1111.2,
+      785.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "fuel_tank",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_fuel_tank",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "timber stack",
+     "loc": [
+      -295.0,
+      1357.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "timber_stack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_timber_stack",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "weather glass",
+     "loc": [
+      -1169.9,
+      990.0,
+      150.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "weather_glass",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_weather_glass"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wireless",
+     "loc": [
+      -1152.5,
+      880.0,
+      178.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "shed_radio",
+     "set": "torqueshed",
+     "tags": [
+      "DIUpgrade_weather_glass"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "none",
@@ -2471,6 +2989,7 @@
      "prop": "shed_workbench",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2489,7 +3008,9 @@
      "overlap_ok": true,
      "prop": "pegboard_tools",
      "set": "torqueshed",
-     "tags": [],
+     "tags": [
+      "DIUpgrade_tool_board"
+     ],
      "yaw": 180.0
     },
     {
@@ -2507,6 +3028,7 @@
      "prop": "bench_vice_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2526,6 +3048,7 @@
      "prop": "metal_toolbox",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 168.0
@@ -2545,6 +3068,7 @@
      "prop": "small_oil_can_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 200.0
@@ -2564,6 +3088,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2583,6 +3108,7 @@
      "prop": "lubricant_spray",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 0.0
@@ -2602,6 +3128,7 @@
      "prop": "spray_paint_bottles",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 190.0
@@ -2638,6 +3165,7 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2657,6 +3185,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2676,6 +3205,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -84.0
@@ -2695,6 +3225,7 @@
      "prop": "plastic_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2714,6 +3245,7 @@
      "prop": "metal_jerrycan_green",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2733,6 +3265,7 @@
      "prop": "metal_jerrycan_green",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2752,6 +3285,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -100.0
@@ -2771,6 +3305,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -80.0
@@ -2790,6 +3325,7 @@
      "prop": "multi_cleaner_5_litre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2809,6 +3345,7 @@
      "prop": "plastic_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
@@ -2828,6 +3365,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -95.0
@@ -2904,6 +3442,7 @@
      "prop": "old_drill_press",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_workbench",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2961,6 +3500,7 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2980,6 +3520,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2999,6 +3540,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 172.0
@@ -3018,6 +3560,7 @@
      "prop": "wooden_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3037,6 +3580,7 @@
      "prop": "plastic_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3056,6 +3600,7 @@
      "prop": "metal_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3075,6 +3620,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 170.0
@@ -3094,6 +3640,7 @@
      "prop": "cement_bag",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3132,6 +3679,7 @@
      "prop": "Barrel_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_oil_drums",
       "DIStands"
      ],
      "yaw": 0.0
@@ -3170,6 +3718,7 @@
      "prop": "Barrel_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_oil_drums",
       "DIStands"
      ],
      "yaw": 0.0
@@ -3189,6 +3738,7 @@
      "prop": "barrel_03",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_oil_drums",
       "DIStands"
      ],
      "yaw": 0.0
@@ -3225,6 +3775,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3244,6 +3795,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3263,6 +3815,7 @@
      "prop": "metal_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3282,6 +3835,7 @@
      "prop": "plastic_jerrycan",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 170.0
@@ -3301,6 +3855,7 @@
      "prop": "oil_tin",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3320,6 +3875,7 @@
      "prop": "cardboard_box_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3413,6 +3969,7 @@
      "prop": "old_military_compressor",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_compressor",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3489,6 +4046,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3508,6 +4066,7 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3527,6 +4086,7 @@
      "prop": "metal_jerrycan_green",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3546,6 +4106,7 @@
      "prop": "plastic_crate_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3565,6 +4126,7 @@
      "prop": "spray_paint_bottles",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 95.0
@@ -3759,6 +4321,416 @@
       "DIShedSupplies"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 1",
+     "loc": [
+      -240.0,
+      1000.26,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 2",
+     "loc": [
+      -240.0,
+      1600.27,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 3",
+     "loc": [
+      -960.0,
+      1300.27,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "inside",
+     "label": "fluorescent 4",
+     "loc": [
+      1000.0,
+      1300.27,
+      603.5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "mounted_fluorescent_lights",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "structure",
+     "label": "floodlight west",
+     "loc": [
+      -600.04,
+      717.24,
+      540
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "security_light",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_floodlight"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 8000,
+     "group": "structure",
+     "label": "floodlight east",
+     "loc": [
+      599.96,
+      717.24,
+      540
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "security_light",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_floodlight"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "stove",
+     "loc": [
+      -980.0,
+      1330.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "barrel_stove",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_stove",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 3000,
+     "group": "inside",
+     "label": "kettle",
+     "loc": [
+      -979.55,
+      1318.0,
+      90.8
+     ],
+     "on": "stove",
+     "overlap_ok": false,
+     "prop": "vintage_electric_kettle",
+     "set": "polyhaven",
+     "tags": [
+      "DIUpgrade_stove",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "stove flue",
+     "loc": [
+      -980.0,
+      1348.0,
+      5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "stove_flue",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_stove"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "battery charger",
+     "loc": [
+      -647.2,
+      1770.0,
+      99.8
+     ],
+     "on": "bench",
+     "overlap_ok": false,
+     "prop": "battery_charger",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_battery_charger",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "charged batteries",
+     "loc": [
+      -650.0,
+      1700.0,
+      5.2
+     ],
+     "marker": "DIUpgradeTap_battery_charger",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_battery_charger"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "trolley jack",
+     "loc": [
+      -450.48,
+      1300.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "trolley_jack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_trolley_jack",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "axle stand 3",
+     "loc": [
+      -865.0,
+      1295.0,
+      5.72
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "axle_stand",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_axle_stands",
+      "DIStands"
+     ],
+     "yaw": 25.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "axle stand 4",
+     "loc": [
+      -860.0,
+      1370.0,
+      5.72
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "axle_stand",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_axle_stands",
+      "DIStands"
+     ],
+     "yaw": -5.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "kit off the shelf",
+     "loc": [
+      -1050.0,
+      1480.0,
+      5.2
+     ],
+     "marker": "DIUpgradeTap_shelving",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_shelving"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "structure",
+     "label": "gutter and butt",
+     "loc": [
+      0.0,
+      1300.0,
+      5
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "gutter_and_butt",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_water_butt"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "under the tap",
+     "loc": [
+      -1140.0,
+      600.0,
+      5.2
+     ],
+     "marker": "DIUpgradeTap_water_butt",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_water_butt"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "fuel tank",
+     "loc": [
+      1111.2,
+      785.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "fuel_tank",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_fuel_tank",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "timber stack",
+     "loc": [
+      -295.0,
+      1357.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "timber_stack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_timber_stack",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "weather glass",
+     "loc": [
+      -1169.9,
+      990.0,
+      150.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "weather_glass",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_weather_glass"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wireless",
+     "loc": [
+      -1152.5,
+      880.0,
+      178.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "shed_radio",
+     "set": "torqueshed",
+     "tags": [
+      "DIUpgrade_weather_glass"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "none",

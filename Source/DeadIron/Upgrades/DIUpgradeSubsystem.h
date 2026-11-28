@@ -1,0 +1,109 @@
+// The shed's upgrades in the game (Docs/Upgrades.md). The person's ask (2026-11-28): "add upgrades for our
+// shed which is why we are earning money. There can be a lot of simple upgrades for us."
+//
+// Every machine: reads the catalogue (Data/Upgrades/upgrades.json, Sim/Upgrades), finds each upgrade's
+// props in the level (actors tagged DIUpgrade_<id> by Tools/shed/ue_shed.py from
+// Data/Upgrades/layout_upgrades.json), and shows the owned ones' props (hiding the rest, with no
+// collision) and their lights (on the shed's light switch where they say so). The owned list comes from
+// the host through ADIUpgradeState.
+//
+// Host: buys (HostBuy: the rules, then the contract core's purse through HostCharge) or grants
+// (HostGrant: the shop, or a test), keeps the owned upgrades' kit laid to hand at their spots, does what
+// Interact at an upgrade does (HostUse: the stove's wait for morning, the wireless's forecast), and saves
+// the owned list in the save's "upgrades" section. Other areas ask Boost(): how much faster a job goes at
+// a place (the jack, the tyre pump).
+//
+// The noticeboard's Upgrades page (SDIUpgradesPage) is registered with the board's pages (Shed/DIBoardPages).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Sim/Upgrades/Upgrades.h"
+#include "DIUpgradeSubsystem.generated.h"
+
+class APawn;
+class ULightComponent;
+
+UCLASS()
+class UDIUpgradeSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDIUpgradeSubsystem* Get(const UObject* WorldContext);
+	// Data/Upgrades/upgrades.json, read once.
+	static const DeadIronUpgrades::FCatalogue& Catalogue();
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+	// Every machine.
+	const DeadIronUpgrades::FOwned& Owned() const { return Mine; }
+	bool Owns(const FString& Id) const { return Mine.Has(TCHAR_TO_UTF8(*Id)); }
+	// The team's money (the contract core's purse; 0 without one).
+	int32 Purse() const;
+	// Whether it can be bought now, and why not, in words.
+	DeadIronUpgrades::EWhy CanBuy(const FString& Id, FString* Say = nullptr) const;
+	// Anything owned changed (and the props have been shown or hidden).
+	FSimpleMulticastDelegate OnChanged;
+	int32 Version() const { return Changes; }
+	// An upgrade's props in the level (looked for again every 2 s while there are none).
+	TArray<AActor*> PropsOf(const FString& Id);
+	int32 PropCount();
+	// How many times faster a job goes at a place: the best owned upgrade boosting What ("jack",
+	// "tyrePump") whose props are within its reach of At; 1 when none.
+	static float Boost(const UObject* WorldContext, const FString& What, const FVector& At);
+
+	// Host.
+	bool HostBuy(const FString& Id, APawn* By, FString& Say);
+	bool HostGrant(const FString& Id, FString& Say);
+	// Interact at an upgrade's prop (the stove, the wireless): false and Say why not.
+	bool HostUse(const FString& Id, APawn* By, FString& Say);
+	FString SaveText() const;
+	void HostLoad(const FString& Text);
+	// Every kit spot the host keeps: (upgrade, kind, where).
+	struct FTap
+	{
+		FString Upgrade;
+		FName Kind;
+		FVector At = FVector::ZeroVector;
+		FRotator Rot = FRotator::ZeroRotator;
+		double Missing = 0.0;
+		bool bPlaced = false;
+	};
+	const TArray<FTap>& Taps() const { return TapList; }
+
+	// ADIUpgradeState, on a client: the host's list.
+	void FromHost(const TArray<FString>& Ids);
+
+private:
+	DeadIronUpgrades::FOwned Mine;
+	int32 Changes = 0;
+	TMap<FString, TArray<TWeakObjectPtr<AActor>>> Props;
+	TMap<FString, TWeakObjectPtr<AActor>> TapSpots;
+	double PropsLookedAt = -1.0;
+	int32 Looks = 0;
+	struct FLit
+	{
+		TWeakObjectPtr<ULightComponent> Light;
+		FString Upgrade;
+		bool bSwitched = true, bFlicker = false;
+		float Base = 0.f;
+	};
+	TArray<FLit> Lights;
+	bool bSwitchOn = true;
+	double TapClock = 0.0, Clock = 0.0, HandsClock = 0.0;
+	TArray<FTap> TapList;
+
+	void FindProps();
+	void Apply();
+	void Push();
+	void LightUp(const FString& Id, AActor* A, const DeadIronUpgrades::FUpgrade& U);
+	void TickTaps(float Dt);
+	void MakeTaps();
+	bool IsHost() const;
+};
