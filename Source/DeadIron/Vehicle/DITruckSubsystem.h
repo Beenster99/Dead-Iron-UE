@@ -43,9 +43,23 @@ public:
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
 	void SetDig(DeadIronSim::IDig* InDig) { Dig = InDig; }
 
-	FDITraceGround& Ground() { return Trace; }
+	// The ground her wheels read: a level's own (SetTerrain) if it has one, else traces onto the level.
+	// SimY is the height (sim's m) of the truck about to read it (the traces start and end round it).
+	const DeadIronSim::ITerrain& GroundAround(double SimY)
+	{
+		Trace.SetAround(SimY);
+		return Terrain ? *Terrain : static_cast<const DeadIronSim::ITerrain&>(Trace);
+	}
+	// A level that knows its ground exactly (the estate's FEstateGround) hands it over on the host at
+	// BeginPlay; null goes back to traces. It must outlive its use (clear it before it goes).
+	void SetTerrain(const DeadIronSim::ITerrain* InTerrain) { Terrain = InTerrain; }
+	FDITraceGround& Traces() { return Trace; }
 	// Stands a new truck of a kind at a place (host). Yaw in Unreal's degrees, her nose along +X.
 	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw);
+	// Whether a truck of a kind standing there (as Spawn takes it) would be clear of everything solid
+	// but the ground under her wheels: a box her length and width, from a hand's breadth over the
+	// ground to her roof.
+	bool ClearFor(FName Kind, const FVector& At, float Yaw);
 
 	// The fixed tick (Dead Iron CONFIG.tick: 60 Hz, 4 small steps each).
 	int32 TickRate() const { return Tuning.TickRate > 0 ? Tuning.TickRate : 60; }
@@ -69,6 +83,7 @@ private:
 	TArray<TObjectPtr<ADITruck>> Trucks;
 
 	FDITraceGround Trace;
+	const DeadIronSim::ITerrain* Terrain = nullptr;
 	DeadIronSim::IDig* Dig = nullptr;
 	double Accum = 0;
 	int64 TickCount = 0;
