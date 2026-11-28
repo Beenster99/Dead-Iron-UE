@@ -26,8 +26,14 @@ Build 2: commit 735bb25 plus the PC's local compile fixes, packaged on Si-Beast 
 
 Known issues:
 - The box trailer is a grey box with cylinder wheels: its model wasn't imported on the PC, so the
-  release's placeholder check failed on it (PROPS TEST: FAILED in Yard, Estate, Proving). Nothing else
-  was a placeholder.
+  release's placeholder check failed on it (PROPS TEST: FAILED, 5 placeholders in each of Yard, Estate,
+  Proving, all the trailer).
+- The estate's ground is untextured blue-grey.
+- One shed prop (the rusted wheel rim) is missing; the distant ferry hut and a tabletop prop have no
+  materials.
+- Automated tests: the water test fails (the Ranger drives backwards) and the recovery co-op test
+  times out after the guest leaves. Spawn, fix and help-picture tests pass; the estate ran at 87.8 fps
+  (worst frame 14.6 ms) at 1440p.
 
 ## 0.1.0 (28 November 2026)
 
