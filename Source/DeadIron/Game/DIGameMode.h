@@ -21,6 +21,9 @@ public:
 	virtual void PostLogin(APlayerController* NewPlayer) override;
 	virtual void Logout(AController* Exiting) override;
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+	// Never back to the title's camera once playing: Start Solo restarts the title's controller, whose
+	// start spot was the camera's high in the air (it fell from the sky).
+	virtual bool ShouldSpawnAtStartSpot(AController* Player) override;
 
 	// Whether this game shows the title menu (alone, and the URL hasn't asked to play).
 	bool ShowsTitle() const;

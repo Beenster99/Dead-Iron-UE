@@ -75,6 +75,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("View"), TEXT("Camera: in the cab / outside"), D, Cab, {EKeys::V, FKey()}},
 	{TEXT("Leave"), TEXT("Get out"), D, Cab, {EKeys::F, FKey()}},
 	{TEXT("Help"), TEXT("Help (the in-game manual)"), FD, Anywhere, {EKeys::F1, FKey()}},
+	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::L, FKey()}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

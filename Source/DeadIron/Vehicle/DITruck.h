@@ -31,6 +31,7 @@ class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
+class UStaticMesh;
 class UStaticMeshComponent;
 struct FInputActionValue;
 
@@ -134,6 +135,12 @@ public:
 	bool Board(APawn* Walker);
 	// Whether a point (Unreal's) is near enough her driver's door to get in.
 	bool NearDoor(const FVector& At) const;
+	// Lying on her side or her roof (leaning past OverLean from upright), as drawn. Both sides.
+	bool IsOver() const;
+	static constexpr float OverLean = 50.f;
+	// Host: stands her back on her wheels where she lies, facing the way she points (DeadIronSim::TruckSim::Right).
+	// Players do it with the Right-a-truck key (L) near her or in her seat (UDITruckRighting, OnRight).
+	void RightHer();
 	// Her drawn part by its id (vehicle.json, Dead Iron's register: doorL, wheel0, engine...), or null if
 	// she has no such part or its mesh is not imported. Both sides.
 	UStaticMeshComponent* PartMesh(FName Id) const;
@@ -185,6 +192,8 @@ public:
 
 	// A trailer (the box trailer): no seat, no engine; towed on another's hook (Sim/Vehicle/Hitch.h).
 	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
+	// How many of her model's part meshes are drawn (0: she is drawn as boxes, her meshes not found).
+	int32 ModelParts() const { return Parts.Num(); }
 	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
 	DeadIronSim::HitchState Hitch;
 
@@ -225,6 +234,8 @@ private:
 	float FanAngle = 0.f;
 	// Hangs her models (false if her kind's meshes are not imported).
 	bool BuildModel();
+	// A part's mesh, SM_<Title>_<id>, at /Game/Vehicles/<Title>/ or anywhere under it; null if not there.
+	static UStaticMesh* PartMeshAsset(const FString& Title, const FString& Id);
 
 	// Set up from her kind once it is known (both sides).
 	void Build();
@@ -312,5 +323,11 @@ private:
 	void OnHandThrottleDown();
 	void OnView();
 	void OnLeave();
+	void OnRight();
+	UFUNCTION(Server, Reliable)
+	void ServerRight();
+	// (A truck that lands on her side in her first seconds was stood on something: she rights herself.)
+	float SpawnAge = 0.f;
+	bool bSpawnChecked = false;
 	void ShowReadout() const;
 };

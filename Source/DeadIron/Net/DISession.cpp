@@ -188,6 +188,7 @@ void UDISession::PlaySolo()
 		if (Mode && PC)
 		{
 			Mode->OptionsString += FString(TEXT("?")) + PlayOption;   // the game mode stops choosing the title
+			PC->StartSpot = nullptr;   // (the title camera's, high over the yard: a player starts on the ground)
 			if (APawn* Old = PC->GetPawn())
 			{
 				PC->UnPossess();

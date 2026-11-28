@@ -12,6 +12,7 @@
 
 class UCameraComponent;
 class UDIWadeComponent;
+class UDITruckRighting;
 class UInputAction;
 class UInputMappingContext;
 class UMaterialInstanceDynamic;
@@ -53,6 +54,9 @@ private:
 	// In water: slowed and pushed by it (Wade/DIWadeComponent).
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDIWadeComponent> Wade;
+	// Righting a rolled truck near you (Vehicle/DITruckRighting).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDITruckRighting> Righting;
 	float WaterPace = 1.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
