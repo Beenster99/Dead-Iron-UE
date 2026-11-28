@@ -214,6 +214,16 @@ ground's plane (z-fighting); the ruts' shading stands for them.
 The Unreal side is one actor per drawing machine with one instanced mesh of clods (one draw call),
 fed each frame from the trucks' drawn wheels (`ADITruck`'s wheels as drawn: foot, forward, slip).
 
+### The look check
+
+`Tools/ground_test.ps1` (`ADIGroundLookTest`, `-DIGroundTest`) plays each map straight in, presses two
+ruts in front of a fixed camera, pauses the world and compares pictures of the same view: two still
+frames must match (no flicker or z-fighting); with the patch drawn and then hidden (`di.Ground.Patch`
+0), the picture away from the ruts must not change (the patch lies on the base ground); at the ruts
+it must. It also logs whether opening the base ground's hole (`di.Ground.Patch` 2) changes anything,
+i.e. whether the terrain's material really drops out of the patch's way. Pictures go to
+`Saved/GroundTest/`.
+
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
 | Item | Budget |
