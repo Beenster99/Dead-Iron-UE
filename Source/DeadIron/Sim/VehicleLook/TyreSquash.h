@@ -45,6 +45,8 @@ constexpr double MostDeflection = 0.3; // share of the radius, all told
 constexpr double MostBulge = 0.2;     // share of the width
 
 FTyreSquash Squash(const FTyreIn& In);
+// The sidewalls' bulge for a deflection (m) on a tyre this wide (m).
+double BulgeOf(double Deflection, double Width);
 
 // For the snapshot: metres to whole millimetres in a byte, and back.
 uint8_t ToMm(double Metres);
