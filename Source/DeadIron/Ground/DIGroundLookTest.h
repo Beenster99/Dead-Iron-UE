@@ -1,0 +1,69 @@
+// THE GROUND LOOK CHECK, hands off (-DIGroundTest; Tools/ground_test.ps1): does the rut patch sit in the
+// ground as it should? Played straight into a map ("<map>?play"), it looks down at the ground a few
+// metres in front of the player from a fixed camera, with the world paused (wind and clouds held still),
+// and compares pictures of the same view:
+//
+//   ground:still    two frames of the same view, nothing changed: they match (no flicker, no z-fighting)
+//   ground:patch    with ruts pressed into the dig map in view, the patch drawn and then hidden: away from
+//                   the ruts the two pictures match (the patch is the base ground there, not blotches or
+//                   a second surface showing through)
+//   ground:ruts     and at the ruts they differ (the patch draws them at all)
+//   ground:hole     (logged) with the patch hidden, opening the base ground's hole changes the picture
+//                   inside the patch's square: whether MF_GroundPatchHole drops the terrain at all
+//
+// Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", with numbers; "DI TEST PASS ground"
+// at the end, then it quits. On a map with no terrain of its own (the yard) it passes as skipped. The
+// pictures are saved to Saved/GroundTest/*.png for a look by eye. Host or solo only (it presses the map).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DIGroundLookTest.generated.h"
+
+class ACameraActor;
+
+UCLASS(NotPlaceable, Transient)
+class ADIGroundLookTest : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIGroundLookTest();
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** Spawns one if -DIGroundTest is on the command line and this machine holds the map. */
+	static void StartIfAsked(UWorld* World);
+
+private:
+	struct FShot
+	{
+		TArray<FColor> Px;
+		int32 W = 0, H = 0;
+	};
+	struct FStep
+	{
+		FString Name;
+		TFunction<bool(float)> Do;
+	};
+	TArray<FStep> Steps;
+	double Age = 0.0, StepAge = 0.0;
+	bool bDone = false, bFailed = false;
+
+	UPROPERTY()
+	TObjectPtr<ACameraActor> Camera;
+	FVector Spot = FVector::ZeroVector;      // the middle of the view on the ground (cm)
+	FVector Along = FVector::ForwardVector;  // the ruts' way (unit, level)
+	TMap<FString, FShot> Shots;
+
+	void Plan();
+	void Add(const FString& Name, TFunction<bool(float)> Do) { Steps.Add({Name, MoveTemp(Do)}); }
+	void Wait(float Seconds);
+	void Capture(const FString& Name);
+	bool Take(const FString& Name);
+	/** Ruts' screen mask: true where a pixel is within `Margin` cm of a pressed rut (ground plane at the spot). */
+	TArray<bool> RutMask(int32 W, int32 H, float Margin) const;
+	void Compare();
+	void Pass(const FString& Step);
+	void Fail(const FString& Step, const FString& Why);
+	void Finish();
+};

@@ -1,6 +1,7 @@
 #include "Ground/GroundMemorySubsystem.h"
 
 #include "Ground/GroundSyncComponent.h"
+#include "Ground/DIGroundLookTest.h"
 #include "Ground/RutPatch.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Engine/World.h"
@@ -50,6 +51,7 @@ void UGroundMemorySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Params.ObjectFlags |= RF_Transient;
 	InWorld.SpawnActor<ARutPatch>(ARutPatch::StaticClass(), FTransform::Identity, Params);
 	// (The mud a wheel flings is Mud/DIMudSubsystem's: Docs/Mud.md.)
+	ADIGroundLookTest::StartIfAsked(&InWorld);
 }
 
 bool UGroundMemorySubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const

@@ -40,8 +40,8 @@ redraws the part.
 
 | File | What it is |
 |---|---|
-| `DIWorkshopSubsystem` | The host gives every truck a `UDITeardownComponent` and every player on foot a `UDIWorkshopHands` as they arrive (both replicate), and stands one engine crane by the first truck. Console: `DI.Crane`, `DI.TruckAge <0..1>`. |
-| `DITeardownComponent` | One truck's teardown and paint: the rules (host), replicated as lists (parts gone, bolts out, panels open, cab up, jacks, finishes, wheels free); every machine rebuilds the rules from them to say why not. Hides parts that are off (`ADITruck::ShowPart`), swings hinged panels, draws jacks and every part's paint. Writes `TruckState.Gone`, `MassOff` and each wheel's `Jack` into her sim. |
+| `DIWorkshopSubsystem` | The host gives every truck a `UDITeardownComponent` and every player on foot a `UDIWorkshopHands` as they arrive (both replicate), and stands the engine crane where the shed's noticeboard orders it (`SpawnCrane`; Docs/Shed.md "The noticeboard"). Console: `DI.Crane`, `DI.TruckAge <0..1>`. |
+| `DITeardownComponent` | One truck's teardown and paint: the rules (host), replicated as lists (parts gone, bolts out, panels open, cab up, jacks, finishes, wheels free); every machine rebuilds the rules from them to say why not. Hides parts that are off (`ADITruck::ShowPart`), swings hinged panels, draws jacks and every part's paint. Writes `TruckState.Gone`, `MassOff`, each wheel's `Jack` and the `FrameJacks` into her sim. Jacking places from `Sim/Vehicle/JackPlaces.h`: each axle end (inboard of the tyre, its wheel's number), each axle's middle, each sill behind the front wheel and ahead of the back one; a jack is drawn as the trolley jack's model with a ram up to her. |
 | `DILoosePart` | A part off a truck: carried, lying (Unreal physics on the host, replicated movement), or on the crane's hook. Keeps its own finish, so it can be worked off the truck. |
 | `DIEngineCrane` | The hand crane on castors: pushed by its handle, chain up and down, hooks a part's lifting eye. Drawn with engine shapes until a model is made. |
 | `DIWorkshopHands` | The tools in hand and what they do (keys below), the on-screen prompt, server calls the host checks for distance, sounds. |
@@ -54,7 +54,9 @@ gun, **0** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, 
 up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
 good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**
-colour, **B** finish, **N** a coat instead. **Mouse wheel**: the crane's chain while you push it.
+colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
+within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
+back up (`Teardown::Workable`, tested in SimTest/Workshop). **Mouse wheel**: the crane's chain while you push it.
 
 The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
 `/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the

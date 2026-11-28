@@ -291,6 +291,41 @@ def fetch_missing(spec, root):
         warn("textures not fetched (%s): run python Tools/map/fetch_textures.py" % e)
 
 
+def import_weights(man):
+    """(Weights_A, Weights_B, the field's corner and size in cm) from make_terrain.py's pictures, or None
+    (an older terrain.json: the weights come from the tiles' vertex colours and UV channels)."""
+    info = man.get("weights")
+    if not info:
+        warn("terrain.json has no weight pictures (make_terrain.py before PR 'estate ground weights'): "
+             "the ground reads the tiles' vertex colours")
+        return None
+    out = []
+    for f in info["files"]:
+        name = "T_Estate" + os.path.splitext(f)[0]
+        path = DEST + "/" + name
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", os.path.join(terrain_dir(), f))
+        t.set_editor_property("destination_path", DEST)
+        t.set_editor_property("destination_name", name)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", False)
+        asset_tools.import_asset_tasks([t])
+        tex = unreal.load_asset(path)
+        if not isinstance(tex, unreal.Texture2D):
+            warn("couldn't import the ground weights %s" % f)
+            return None
+        try_set(tex, "srgb", False)
+        try_set(tex, "compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+        try_set(tex, "address_x", unreal.TextureAddress.TA_CLAMP)
+        try_set(tex, "address_y", unreal.TextureAddress.TA_CLAMP)
+        try_set(tex, "lod_group", unreal.TextureGroup.TEXTUREGROUP_TERRAIN_WEIGHTMAP)
+        eal.save_loaded_asset(tex)
+        out.append(tex)
+    log("ground weights: %s from the pictures (%d cm over the field)" % (", ".join(t.get_name() for t in out), info["size"]))
+    return out[0], out[1], info
+
+
 def import_textures():
     """{role: {"color", "normal", "rough", "ao": Texture2D}} and the roles' spec (Tools/map/textures.json)."""
     spec = json.load(open(os.path.join(project(), "Tools", "map", "textures.json")))["roles"]
@@ -553,7 +588,7 @@ def surface_function(rvt, kind):
     return mf
 
 
-def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
+def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None):
     m = fresh("M_EstateGround", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
@@ -567,6 +602,27 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names):
     g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
     g.link(vc, vc4, "B", "A")
     w = [(vc4, ""), (uv1, ""), (uv2, "")]
+    if weights:
+        # The weights from the two pictures over the field, by world position (0.2.0's ground drew no layers:
+        # the tiles' vertex colours and UV channels didn't survive UE 5.8's import).
+        wa, wb, info = weights
+        uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(),
+                  g.node(unreal.MaterialExpressionConstant2Vector, r=float(info["x0"]), g=float(info["z0"])))
+        uv = g.op(unreal.MaterialExpressionDivide, uv, const_b=float(info["size"]))
+
+        def rgba(t):
+            s = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=t,
+                       sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                       sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+            g.link(uv, s, "UVs")
+            four = g.node(unreal.MaterialExpressionAppendVector)
+            g.link(s, four, "A")
+            g.link(s, four, "B", "A")
+            return four
+        a4, b4 = rgba(wa), rgba(wb)
+        b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
+        g.link(b4, b_hi)
+        w = [(a4, ""), (b4, ""), (b_hi, "")]
     colour = blend(g, layers, 0, w)
     normal_ts = blend(g, layers, 1, w)
     rough = blend(g, layers, 2, w)
@@ -872,7 +928,7 @@ def sky(mpc_present):
     fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Height fog", folder="Lighting")
     fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
     for k, v in (("fog_density", 0.002), ("fog_height_falloff", 0.12), ("enable_volumetric_fog", True),
-                 ("volumetric_fog_scattering_distribution", 0.7), ("volumetric_fog_extinction_scale", 0.6),
+                 ("volumetric_fog_scattering_distribution", 0.2), ("volumetric_fog_extinction_scale", 0.6),
                  ("volumetric_fog_distance", 8000.0), ("start_distance", 2000.0),
                  ("fog_inscattering_luminance", unreal.LinearColor(0.45, 0.47, 0.5, 1.0))):
         try_set(fc, k, v)
@@ -915,37 +971,42 @@ def sky(mpc_present):
 
 
 def starts(feats):
-    """The players start standing inside the yard's open Dutch barn, on its floor, facing the yard; the
-    Ranger stands on the truck bay just outside it, nose along the way out (Docs/Spawn.md: player starts
-    in the shed, an actor tagged DITruckBay where the truck stands). The title's camera up over the yard.
+    """The players start standing inside the yard's shed, on its floor; the noticeboard there orders the
+    truck they start in, which stands on the truck bay inside the shed, nose out of its open front
+    (Docs/Spawn.md: player starts in the shed, an actor tagged DITruckBay where the truck stands). The
+    title's camera up over the yard.
 
-    The barn (context.farm.dutch_barn_empty: the Dutch barn without its stack of bales) is placed by make_sites.py at (u, v) = (1, -22.5) from the yard's middle, u along the way out
-    (features.json start yaw), v to its right, its length along u: 24.7 x 10.7 m, open down both long
-    sides, roof 7.7 m up. Inside it, v runs from -27.85 to -17.15 (posts on those lines): two rows of
-    four at v -19.5 and -21.5. Its floor is the levelled yard, yard y (the barn's own floor slab sits under it).
+    The shed is the Yard map's barn (Tools/ue_build_yard.py), built here by Tools/shed/ue_shed.py at the
+    spot make_sites.py writes ("shed.yard_barn"): its middle at (u, v) = SHED_UV from the yard's middle,
+    u along the way out (features.json start yaw), v to its right; the barn's own +x along -u, its back
+    (+y) along -v, its open front facing +v, the yard. The starts and the bay are the Yard map's, in that
+    frame: starts in two rows of four at x -1000..-400, y 920 and 1120, facing +x; the bay at (500, 1300),
+    facing -y. The floor is the levelled yard, yard y, plus the shed's 5 cm slab.
     Sim yaw (about +y, 0 faces -z) to Unreal yaw (0 faces +x)."""
     st, yard = feats["start"], feats["sites"]["yard"]
     a = st["yaw"]
     f = (-math.sin(a), -math.cos(a))                   # the way out, sim x, z
     r = (-f[1], f[0])                                  # to its right
     yaw_out = math.degrees(math.atan2(f[1], f[0]))     # Unreal: x = sim x, y = sim z
-    yaw_yard = math.degrees(math.atan2(r[1], r[0]))    # from the barn (left of the way out, -v) towards the yard (+v)
+    yaw_shed = math.degrees(math.atan2(-f[1], -f[0]))  # the shed's own +x (along -u)
+    SHED_UV = (1.0, -22.0)                             # (as Tools/map/make_sites.py)
 
     def at(u, v):
         return ((yard["x"] + f[0] * u + r[0] * v) * 100.0, (yard["z"] + f[1] * u + r[1] * v) * 100.0)
 
-    floor = yard["y"] * 100.0
+    def local(lx, ly):
+        return at(SHED_UV[0] - lx / 100.0, SHED_UV[1] + 13.0 - ly / 100.0)
+
+    floor = yard["y"] * 100.0 + 5.0
     k = 0
-    for v in (-19.5, -21.5):
-        for u in (-5.0, -3.0, -1.0, 1.0):
+    for ly in (920.0, 1120.0):
+        for lx in (-1000.0, -800.0, -600.0, -400.0):
             k += 1
-            x, y = at(u, v)
-            s = spawn(unreal.PlayerStart, (x, y, floor + 92.0), (0.0, 0.0, yaw_yard), "Start %d" % k, "Starts")
+            x, y = local(lx, ly)
+            s = spawn(unreal.PlayerStart, (x, y, floor + 92.0), (0.0, 0.0, yaw_shed), "Start %d" % k, "Starts")
             always_loaded(s)
-    # The truck bay: in the yard's clear ground (make_sites.py keeps u -6..40, v -16..16 free), 9 m out
-    # from the barn's open side, her length along the way out.
-    x, y = at(4.0, -8.0)
-    bay = spawn(unreal.TargetPoint, (x, y, floor + 5.0), (0.0, 0.0, yaw_out), "Truck bay", "Starts")
+    x, y = local(500.0, 1300.0)
+    bay = spawn(unreal.TargetPoint, (x, y, floor), (0.0, 0.0, yaw_shed - 90.0), "Truck bay", "Starts")
     bay.set_editor_property("tags", [unreal.Name("DITruckBay")])
     always_loaded(bay)
     back = at(-60.0, 0.0)
@@ -997,10 +1058,11 @@ def build():
     frame = find_frame(tiles[first], os.path.join(terrain_dir(), first + ".glb"))
 
     tex, spec = import_textures()
+    weights = import_weights(man)
     mpc, mpc_names = weather_mpc()
     rvt, kind = ground_rvt()
     surface = surface_function(rvt, kind)
-    ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names)
+    ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights)
     farm = far_material(tex, spec)
     stone = stone_material(tex)
     waters = water_material(mpc, mpc_names)

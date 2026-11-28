@@ -1,0 +1,269 @@
+// The ground look check (DIGroundLookTest.h).
+#include "Ground/DIGroundLookTest.h"
+
+#include "DeadIron.h"
+#include "Ground/GroundMemorySubsystem.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformFileManager.h"
+#include "ImageUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "RenderingThread.h"
+#include "UnrealClient.h"
+
+namespace
+{
+// The two ruts pressed in view: a truck's track, 10 m long, 1.8 m apart, 12 cm deep.
+constexpr double RutLength = 1000.0, RutGauge = 180.0, RutDepth = 0.12;
+
+void SetPatchMode(int32 Mode)
+{
+	if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("di.Ground.Patch"))) V->Set(Mode, ECVF_SetByCode);
+}
+} // namespace
+
+ADIGroundLookTest::ADIGroundLookTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+	bReplicates = false;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ADIGroundLookTest::StartIfAsked(UWorld* World)
+{
+	if (!World || !FParse::Param(FCommandLine::Get(), TEXT("DIGroundTest"))) return;
+	if (World->GetNetMode() == NM_DedicatedServer || World->GetNetMode() == NM_Client) return;
+	for (TActorIterator<ADIGroundLookTest> It(World); It; ++It) return;
+	if (ADIGroundLookTest* T = World->SpawnActor<ADIGroundLookTest>())
+	{
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: ground look on %s"), *World->GetMapName());
+		T->Plan();
+	}
+}
+
+void ADIGroundLookTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
+
+void ADIGroundLookTest::Fail(const FString& Step, const FString& Why)
+{
+	bFailed = true;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *Step, *Why);
+}
+
+void ADIGroundLookTest::Finish()
+{
+	if (bDone) return;
+	bDone = true;
+	SetPatchMode(1);
+	if (!bFailed) Pass(TEXT("ground"));
+	UGameplayStatics::SetGamePaused(this, false);
+	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+}
+
+void ADIGroundLookTest::Wait(float Seconds)
+{
+	TSharedRef<float> Left = MakeShared<float>(Seconds);
+	Add(TEXT("wait"), [Left](float Dt) { return (*Left -= Dt) <= 0.f; });
+}
+
+void ADIGroundLookTest::Capture(const FString& Name)
+{
+	// Settle (temporal upscaling converges on a still view), then read the frame back.
+	Wait(1.5f);
+	Add(TEXT("capture ") + Name, [this, Name](float) { return Take(Name); });
+}
+
+bool ADIGroundLookTest::Take(const FString& Name)
+{
+	UGameViewportClient* VC = GEngine ? GEngine->GameViewport : nullptr;
+	FViewport* Vp = VC ? VC->Viewport : nullptr;
+	if (!Vp) return false;
+	FShot S;
+	FlushRenderingCommands();
+	if (!Vp->ReadPixels(S.Px) || S.Px.Num() == 0) return false;
+	S.W = Vp->GetSizeXY().X;
+	S.H = Vp->GetSizeXY().Y;
+	for (FColor& C : S.Px) C.A = 255;
+	TArray64<uint8> Png;
+	FImageUtils::PNGCompressImageArray(S.W, S.H, TArrayView64<const FColor>(S.Px.GetData(), S.Px.Num()), Png);
+	const FString Dir = FPaths::ProjectSavedDir() / TEXT("GroundTest");
+	FFileHelper::SaveArrayToFile(Png, *(Dir / Name + TEXT(".png")));
+	Shots.Add(Name, MoveTemp(S));
+	return true;
+}
+
+void ADIGroundLookTest::Plan()
+{
+	// 1. A player standing on the map's own terrain.
+	Add(TEXT("player"), [this](float) {
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		APawn* Me = PC ? PC->GetPawn() : nullptr;
+		if (!Me || Age < 4.0) return false;
+		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+		if (!Ground || !Ground->HasLevelSurvey())
+		{
+			Pass(TEXT("ground:skipped (no terrain of this map's own: the patch is never drawn here)"));
+			Steps.Reset();
+			Finish();
+			return false;
+		}
+		// The spot: 12 m out from the player, off the yard's buildings if he stands in the barn.
+		Along = Me->GetActorForwardVector().GetSafeNormal2D();
+		FVector At = Me->GetActorLocation() + Along * 1200.0;
+		const double Sx = DIGround::SimX(At), Sz = DIGround::SimZ(At);
+		Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
+		// A fixed camera 7 m behind and 5 m above the spot, looking down at it.
+		const FVector Eye = Spot - Along * 700.0 + FVector(0, 0, 500.0);
+		Camera = GetWorld()->SpawnActor<ACameraActor>(Eye, (Spot - Eye).Rotation());
+		if (!Camera) return false;
+		Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		PC->SetViewTarget(Camera);
+		PC->SetIgnoreMoveInput(true);
+		PC->SetIgnoreLookInput(true);
+		UE_LOG(LogDeadIron, Log, TEXT("ground: looking at (%.0f, %.0f, %.0f) cm"), Spot.X, Spot.Y, Spot.Z);
+		return true;
+	});
+	Wait(3.f); // streaming, the camera cut settling
+	// 2. Ruts pressed in view, then the world paused so nothing but the patch changes between pictures.
+	Add(TEXT("press"), [this](float) {
+		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+		const FVector Side(-Along.Y, Along.X, 0.0);
+		for (const double Off : {-RutGauge / 2, RutGauge / 2})
+			for (double T = -RutLength / 2; T <= RutLength / 2; T += 5.0)
+			{
+				const FVector P = Spot + Along * T + Side * Off;
+				Ground->Map().Press(DIGround::SimX(P), DIGround::SimZ(P), RutDepth);
+			}
+		return true;
+	});
+	Wait(1.f);
+	Add(TEXT("pause"), [this](float) { UGameplayStatics::SetGamePaused(this, true); return true; });
+	Capture(TEXT("shown_a"));
+	Add(TEXT("again"), [this](float) { return Take(TEXT("shown_b")); });
+	Add(TEXT("hide"), [](float) { SetPatchMode(0); return true; });
+	Capture(TEXT("hidden"));
+	Add(TEXT("hole"), [](float) { SetPatchMode(2); return true; });
+	Capture(TEXT("hole_open"));
+	Add(TEXT("compare"), [this](float) { Compare(); Finish(); return true; });
+}
+
+TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
+{
+	TArray<bool> M;
+	M.Init(false, W * H);
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC) return M;
+	const FVector Side(-Along.Y, Along.X, 0.0);
+	// Points over each rut's strip, out to the margin, projected to the screen; each marks a block of pixels.
+	for (const double Off : {-RutGauge / 2, RutGauge / 2})
+		for (double T = -RutLength / 2 - Margin; T <= RutLength / 2 + Margin; T += 10.0)
+			for (double U = -Margin; U <= Margin; U += 10.0)
+			{
+				FVector2D Px;
+				const FVector P = Spot + Along * T + Side * (Off + U);
+				if (!PC->ProjectWorldToScreen(P, Px, false)) continue;
+				const int32 Cx = FMath::RoundToInt(Px.X); // (viewport pixels, as the picture read back)
+				const int32 Cy = FMath::RoundToInt(Px.Y);
+				for (int32 Y = Cy - 6; Y <= Cy + 6; ++Y)
+					for (int32 X = Cx - 6; X <= Cx + 6; ++X)
+						if (X >= 0 && Y >= 0 && X < W && Y < H) M[Y * W + X] = true;
+			}
+	return M;
+}
+
+void ADIGroundLookTest::Compare()
+{
+	const FShot* A = Shots.Find(TEXT("shown_a"));
+	const FShot* B = Shots.Find(TEXT("shown_b"));
+	const FShot* Hid = Shots.Find(TEXT("hidden"));
+	const FShot* Hole = Shots.Find(TEXT("hole_open"));
+	if (!A || !B || !Hid || !Hole || A->Px.Num() != Hid->Px.Num() || A->Px.Num() != B->Px.Num() || A->Px.Num() != Hole->Px.Num())
+	{
+		Fail(TEXT("ground:capture"), TEXT("pictures missing or of different sizes"));
+		return;
+	}
+	const int32 W = A->W, H = A->H, N = W * H;
+	// Pixels near the ruts (1.2 m) are expected to change; everything else is the base ground's own look.
+	const TArray<bool> Near = RutMask(W, H, 120.f);
+	auto Diff = [](const FColor& P, const FColor& Q) {
+		return (FMath::Abs(P.R - Q.R) + FMath::Abs(P.G - Q.G) + FMath::Abs(P.B - Q.B)) / 3;
+	};
+	// Only the lower two thirds: the ground near the spot (the sky and far hills are not the patch's).
+	const int32 Y0 = H / 3;
+	int64 StillBig = 0, AwayBig = 0, AwayN = 0, NearBig = 0, NearN = 0, HoleBig = 0, All = 0;
+	double StillSum = 0;
+	for (int32 Y = Y0; Y < H; ++Y)
+		for (int32 X = 0; X < W; ++X)
+		{
+			const int32 K = Y * W + X;
+			++All;
+			const int32 Ds = Diff(A->Px[K], B->Px[K]);
+			StillSum += Ds;
+			StillBig += Ds > 40;
+			HoleBig += Diff(Hid->Px[K], Hole->Px[K]) > 40;
+			const int32 Dp = Diff(A->Px[K], Hid->Px[K]);
+			if (Near[K])
+			{
+				++NearN;
+				NearBig += Dp > 24;
+			}
+			else
+			{
+				++AwayN;
+				AwayBig += Dp > 40;
+			}
+		}
+	const double StillMean = StillSum / FMath::Max<int64>(1, All);
+	const double StillShare = double(StillBig) / FMath::Max<int64>(1, All);
+	const double AwayShare = double(AwayBig) / FMath::Max<int64>(1, AwayN);
+	const double NearShare = double(NearBig) / FMath::Max<int64>(1, NearN);
+	const double HoleShare = double(HoleBig) / FMath::Max<int64>(1, All);
+	UE_LOG(LogDeadIron, Log, TEXT("ground: still mean %.2f, still >40 %.3f%%; away from ruts patch vs hidden >40 %.3f%% of %lld px; near ruts >24 %.1f%% of %lld px; hole open vs shut >40 %.1f%%"),
+		StillMean, 100 * StillShare, 100 * AwayShare, AwayN, 100 * NearShare, NearN, 100 * HoleShare);
+	if (StillMean < 2.0 && StillShare < 0.002)
+		Pass(TEXT("ground:still"));
+	else
+		Fail(TEXT("ground:still"), FString::Printf(TEXT("two frames of a still view differ (mean %.2f, %.3f%% of pixels by more than 40): flicker or z-fighting"), StillMean, 100 * StillShare));
+	if (AwayShare < 0.01)
+		Pass(TEXT("ground:patch"));
+	else
+		Fail(TEXT("ground:patch"), FString::Printf(TEXT("away from the ruts the patch changes the picture (%.2f%% of pixels by more than 40): it is not lying on the base ground"), 100 * AwayShare));
+	if (NearShare > 0.02)
+		Pass(TEXT("ground:ruts"));
+	else
+		Fail(TEXT("ground:ruts"), FString::Printf(TEXT("the ruts hardly show (%.2f%% of the pixels round them changed)"), 100 * NearShare));
+	UE_LOG(LogDeadIron, Log, TEXT("ground:hole %s"), HoleShare > 0.02 ? TEXT("the base ground drops when the hole is open") : TEXT("opening the hole changes nothing: the terrain's material does not drop out of the patch's way"));
+}
+
+void ADIGroundLookTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bDone) return;
+	Age += DeltaSeconds;
+	StepAge += DeltaSeconds;
+	if (Age > 240.0)
+	{
+		Fail(TEXT("ground"), FString::Printf(TEXT("not done in 240 s (at %s)"), Steps.Num() ? *Steps[0].Name : TEXT("the end")));
+		Finish();
+		return;
+	}
+	if (Steps.Num() == 0) return;
+	TFunction<bool(float)> Do = Steps[0].Do;
+	if (Do(DeltaSeconds) && Steps.Num())
+	{
+		Steps.RemoveAt(0);
+		StepAge = 0.0;
+	}
+}

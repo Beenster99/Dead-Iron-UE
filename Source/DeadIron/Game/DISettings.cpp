@@ -32,6 +32,8 @@
 namespace DISettingsDetail
 {
 const TCHAR* Section = TEXT("DeadIron.Settings");
+// The settings file's format: 2 from 0.2.1 (the truck found healthy by default).
+constexpr int32 FormatVersion = 2;
 
 void SetCVar(const TCHAR* Name, float Value, EConsoleVariableFlags By = ECVF_SetByGameSetting)
 {
@@ -98,7 +100,7 @@ bool FDISettings::IsMenuTest()
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) \
 	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, StartFault) \
-	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) \
+	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
 	X(String, Name) X(Int, Colour)
 
 void FDISettings::Load()
@@ -112,6 +114,11 @@ void FDISettings::Load()
 #undef DI_LOAD
 	GConfig->GetInt(Section, TEXT("ResX"), Resolution.X, Ini);
 	GConfig->GetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
+	// Settings saved before 0.2.1 kept Dead Iron's hidden fault ("random"), the old default, whether or not
+	// it was picked: a new player couldn't start her. Those become "healthy" once; picked again, it stays.
+	int32 Version = 0;
+	GConfig->GetInt(Section, TEXT("Version"), Version, Ini);
+	if (Version < FormatVersion && StartFault == TEXT("random")) StartFault = TEXT("healthy");
 	// The name the title's box kept before Settings > Profile had it.
 	if (Name.IsEmpty()) GConfig->GetString(TEXT("DeadIronCoop"), TEXT("PlayerName"), Name, Ini);
 	Clamp(Quality, 0, 4);
@@ -160,6 +167,7 @@ void FDISettings::Save()
 #undef DI_SAVE
 	GConfig->SetInt(Section, TEXT("ResX"), Resolution.X, Ini);
 	GConfig->SetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
+	GConfig->SetInt(Section, TEXT("Version"), FormatVersion, Ini);
 	GConfig->Flush(false, Ini);
 }
 

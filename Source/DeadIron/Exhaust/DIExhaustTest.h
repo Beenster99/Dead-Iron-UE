@@ -1,0 +1,75 @@
+// The exhaust's hands-off check (Docs/Exhaust.md "Tests"; Tools/exhaust_test.ps1), in the yard, alone:
+//   -DIExhaustTest   a camera stood beside the first truck's stack, then her smoke shown as each of the
+//                    looks in turn (her exhaust component's preview), five seconds each:
+//                      exhaust:black      a big old truck pulling hard: dark, thick
+//                      exhaust:grey       a newer one just started from cold: pale grey, not blue
+//                      exhaust:blue       burning oil: bluish
+//                      exhaust:hot        boiling: steam off her radiator and heat haze
+//                    each passes when its puffs are out, its colour is right and its fog volumes are lit
+//                    in; a screenshot of each (Saved/Screenshots/exhaust_<look>.png). Then
+//                      exhaust:perf       the frame time with her smoking black against none at all
+//                                         (uncapped), at 60 fps or better and costing under 2 ms.
+// Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why"; "DI TEST PASS exhaust" at the end. Then it quits.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Sim/Exhaust/Exhaust.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "DIExhaustTest.generated.h"
+
+class ADITruck;
+class ACameraActor;
+class UDIExhaustComponent;
+
+UCLASS(NotPlaceable, Transient)
+class ADIExhaustTest : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIExhaustTest();
+	virtual void Tick(float DeltaSeconds) override;
+	static bool IsAsked();
+
+	static constexpr double Settle = 1.5, Each = 5.0, Timeout = 120.0;
+
+private:
+	struct FCase
+	{
+		FString Name;
+		DeadIronExhaust::ExhaustIn In;
+	};
+	TArray<FCase> Cases;
+	int32 Case = -1;
+	double Age = 0, CaseAt = 0;
+	bool bShot = false, bAllOk = true, bDone = false;
+	int32 MostPuffs = 0, MostFog = 0;
+	float MostHaze = 0.f;
+	TArray<float> Times;
+	double OffMs = 0, OnMs = 0, OnWorst = 0;
+	int32 PerfStage = 0;
+	TWeakObjectPtr<ADITruck> Truck;
+	TWeakObjectPtr<UDIExhaustComponent> Exhaust;
+	UPROPERTY(Transient)
+	TObjectPtr<ACameraActor> Camera;
+
+	void Pass(const FString& Step);
+	void Fail(const FString& Step, const FString& Why);
+	void Quit();
+	bool FindTruck();
+	void Judge(const FCase& C);
+	static double Mean(const TArray<float>& T);
+	static double Worst(TArray<float> T);
+};
+
+// Spawns the check when the command line asks for it.
+UCLASS()
+class UDIExhaustSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+};

@@ -144,9 +144,20 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Stream.Initialize(Seed);
 	FParse::Value(FCommandLine::Get(), TEXT("DIFault="), NextCondition);
 	// [front end] Settings > Gameplay > How she's found (the host's; test runs keep their own).
-	if (NextCondition.IsEmpty() && FDISettings::AppliesThisRun()) NextCondition = FDISettings::Get().StartFault;
+	// (A test run keeps the game's own default, as a new player has it: "healthy". The fix test deals its own.)
+	if (NextCondition.IsEmpty()) NextCondition = FDISettings::AppliesThisRun() ? FDISettings::Get().StartFault : FDISettings().StartFault;
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
+	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out
+	// in the yard; Docs/Shed.md). Laid from Tick once the floor there is loaded.
+	static const FName SuppliesTag(TEXT("DIShedSupplies"));
+	for (TActorIterator<AActor> It(&InWorld); It; ++It)
+		if (It->ActorHasTag(SuppliesTag))
+		{
+			SuppliesSpot = *It;
+			bBenchLaid = true;
+			break;
+		}
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }
@@ -187,8 +198,22 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 	return K->bLoaded ? K.Get() : nullptr;
 }
 
-void UDIFixSubsystem::Tick(float)
+void UDIFixSubsystem::Tick(float DeltaTime)
 {
+	if (AActor* Spot = SuppliesSpot.Get())
+	{
+		// (Waits for the floor under the spot: World Partition may still be loading it. After 20 s, laid anyway.)
+		SuppliesWait += DeltaTime;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIShedSupplies), false);
+		const FVector At = Spot->GetActorLocation();
+		if (SuppliesWait > 20.0 || GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 300), ECC_WorldStatic, Q))
+		{
+			SuppliesSpot.Reset();
+			LayBench(At, float(Spot->GetActorRotation().Yaw));
+			UE_LOG(LogDIFix, Log, TEXT("[DeadIron] fix: the bench's things laid at the shed's supplies spot %s"), *At.ToString());
+		}
+	}
 	if (Arrived.Num() == 0) return;
 	TArray<TWeakObjectPtr<AActor>> Now = MoveTemp(Arrived);
 	Arrived.Reset();
@@ -208,7 +233,7 @@ void UDIFixSubsystem::FitOut(AActor* A)
 		C->RegisterComponent();
 		if (!bBenchLaid)
 		{
-			// The bench's things by the first truck: on her right, a few metres off, in a row along her.
+			// The bench's things by the first truck (when the shed has no supplies spot): on her right, a few metres off, in a row along her.
 			bBenchLaid = true;
 			const FRotator Yaw(0.f, T->GetActorRotation().Yaw, 0.f);
 			// (Her nose is her actor's -Y, her right its +X: Vehicle/DITruckFrame.h.)

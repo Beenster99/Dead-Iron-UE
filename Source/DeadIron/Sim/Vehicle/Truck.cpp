@@ -506,6 +506,25 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		if (Grip.Length() > Most) Grip = Grip.Normalized() * Most;
 		B.Push(Grip, Hp);
 	}
+	// JACKS under her frame (Dead Iron UE: a sill, an axle's middle): the same stiff prop, from the ground
+	// to the point, its head set where the point stood when it went under her.
+	for (FrameJack& fj : t.FrameJacks)
+	{
+		if (fj.Lift < 0) continue;
+		const auto& J = RG.Jack;
+		const V3 Hp = fj.P.Rotated(B.Rot) + B.Pos;
+		const double Floor = Ground.Height(Hp.x, Hp.z);
+		if (fj.Base < 0) fj.Base = std::fmax(0.0, Hp.y - Floor);
+		const double d = Floor + fj.Base + fj.Lift - Hp.y;
+		if (d <= 0) continue;
+		const V3 VPoint = B.PointVelocity(Hp);
+		const double Up0 = std::fmax(0.0, J.Stiffness * Own * G * d - J.Damping * Own * VPoint.y);
+		B.Push(V3(0, Up0, 0), Hp);
+		V3 Grip = V3(-VPoint.x, 0, -VPoint.z) * (J.Damping * Own);
+		const double Most = 0.8 * Up0;
+		if (Grip.Length() > Most) Grip = Grip.Normalized() * Most;
+		B.Push(Grip, Hp);
+	}
 
 	// ---- 2. the driveline: engine, clutch, gears, differentials, brakes and the tyres' drive ----
 	EngineState& e = t.Engine;

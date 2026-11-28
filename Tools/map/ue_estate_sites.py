@@ -1,5 +1,5 @@
 """The estate's sites in the level (Data/Maps/Estate/sites.json, made by Tools/map/make_sites.py): the
-yard's steading and its loose things, the quarry, the shieling's ruin, the fords' gravel.
+yard's shed spot (skipped: Tools/shed builds it), the quarry, the shieling's ruin, the fords' gravel.
 
 Called by Tools/map/ue_build_estate.py once its level is made (not run on its own). The models must be
 imported first (Tools/env/ue_import_env.py: /Game/Env/FredDibnah/<category>/SM_<id>,
@@ -67,6 +67,8 @@ def place(feats, frame, mats=None):
     yaw0, mirror, scale = frame
     meshes, missing, n = {}, set(), {}
     for it in items:
+        if it.get("set") == "Shed":
+            continue   # (the shed's spot: Tools/shed/ue_shed.py builds the shed there)
         p = asset_path(it)
         if p not in meshes:
             meshes[p] = unreal.load_asset(p) if eal.does_asset_exist(p) else find_mesh(p)

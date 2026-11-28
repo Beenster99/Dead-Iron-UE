@@ -8,7 +8,7 @@
 // her tyres' pressures), so every symptom is the sim's.
 // Every machine: what can be seen of her (FDIFixView, replicated), where her worked places are in
 // the world, her cab's dials (drawn for whoever drives her), the smoke at her stack and her engine's
-// sound (DIStackSmoke, DIEngineAudio).
+// sound (Exhaust/DIExhaustComponent, DIEngineAudio).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -21,7 +21,8 @@ class ADITruck;
 class AHUD;
 class UCanvas;
 class UDIEngineAudio;
-class UDIStackSmoke;
+class UDIExhaustComponent;
+struct FDIExhaustFeed;
 class UDITeardownComponent;
 struct FDIKindFix;
 
@@ -64,6 +65,8 @@ public:
 	static int32 WheelOf(EDIServicePoint P);
 	// The stack's mouth (world, cm).
 	FVector ExhaustAt() const;
+	// What her exhaust smoke, radiator steam and heat haze are drawn from now (Exhaust/DIExhaustComponent).
+	FDIExhaustFeed ExhaustFeed(float Rpm) const;
 
 	// ---- host: the hands' work (each says what happened, in words, or "" for nothing) ----
 	FString HostSetCap(EDIServicePoint P, bool bOpen);
@@ -111,11 +114,23 @@ private:
 
 	// ---- every machine ----
 	UPROPERTY(Transient)
-	TObjectPtr<UDIStackSmoke> Smoke;
+	TObjectPtr<UDIExhaustComponent> Smoke;
 	UPROPERTY(Transient)
 	TObjectPtr<UDIEngineAudio> Audio;
 	FDelegateHandle EventsHandle, HudHandle;
 	uint16 StrokesHeard = 0;
 	void OnEvents(int32 Events);
 	void DrawDials(AHUD* Hud, UCanvas* Canvas);
+	// The driver's own machine: how long she has been cranked since she last ran (s), whether she has run
+	// since they got in, and how far she has been driven (cm): what the start hint says next.
+	float CrankedFor = 0.f;
+	bool bRanSinceBoarded = false;
+	float DrivenCm = 0.f;
+	bool bWasDriven = false;
+	FVector LastAt = FVector::ZeroVector;
+
+public:
+	// The cab's hint for her driver, step by step (master, stop, starter, then the gears); empty once
+	// she is under way. Drawn in the band above the hot bar (UI/DIPrompts.h); the start test reads it.
+	FString StartHint() const;
 };

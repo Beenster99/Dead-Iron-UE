@@ -1,0 +1,93 @@
+#include "JackPlaces.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace DeadIronSim
+{
+namespace JackPlacesDetail
+{
+const char* SideName(double X) { return X < 0 ? "left" : "right"; }
+} // namespace JackPlacesDetail
+
+std::vector<JackPlace> JackPlaces(const VehicleSpec& S, const TruckKit& K)
+{
+	using namespace JackPlacesDetail;
+	std::vector<JackPlace> Out;
+	const int N = int(K.Mounts.size());
+	const double Down = S.Suspension.MaxLength + S.Running.Jack.Foot;
+	// (Just inboard of the wheel, under the axle tube: her own axle end where she has one described.)
+	// (And far enough in that the jack's plates and casters stand clear of the tyre's inside wall.)
+	const double Inboard = std::fmax(S.Body.HasAxleEnd && S.Body.AxleEndInboard > 0 ? S.Body.AxleEndInboard : 0.0, S.Wheel.Width * 0.5 + 0.22);
+	// Her axle ends: the wheels' own places, as Dead Iron's.
+	for (int i = 0; i < N; i++)
+	{
+		const TruckKit::Mount& m = K.Mounts[size_t(i)];
+		const double Sgn = m.P.x < 0 ? -1.0 : 1.0;
+		JackPlace J;
+		J.Name = std::string("her ") + (m.Front ? "front" : "back") + " axle's " + SideName(m.P.x) + " end";
+		J.P = V3(Sgn * std::fmax(0.0, std::fabs(m.P.x) - Inboard), m.P.y - Down, m.P.z);
+		J.Wheel = i;
+		J.Lifts = 1u << unsigned(i);
+		// (Slid in along her, from her middle: clear of the tyre.)
+		J.Along = V3(0, 0, m.P.z + K.Com.z < 0 ? -1.0 : 1.0);
+		Out.push_back(J);
+	}
+	// Each axle's middle: the pairs of wheels at the same z.
+	std::vector<int> Done;
+	for (int i = 0; i < N; i++)
+	{
+		if (std::find(Done.begin(), Done.end(), i) != Done.end()) continue;
+		JackPlace J;
+		J.Lifts = 1u << unsigned(i);
+		const TruckKit::Mount& m = K.Mounts[size_t(i)];
+		for (int k = i + 1; k < N; k++)
+			if (std::fabs(K.Mounts[size_t(k)].P.z - m.P.z) < 0.05)
+			{
+				J.Lifts |= 1u << unsigned(k);
+				Done.push_back(k);
+			}
+		if (J.Lifts == (1u << unsigned(i))) continue;
+		J.Name = std::string("the middle of her ") + (m.Front ? "front" : (i >= 4 ? "rearmost" : "back")) + " axle";
+		J.P = V3(0, m.P.y - Down, m.P.z);
+		J.Along = V3(0, 0, m.P.z + K.Com.z < 0 ? -1.0 : 1.0);
+		Out.push_back(J);
+	}
+	// Her sills: under the chassis rail on each side, behind the front wheels and ahead of the back ones.
+	if (!S.Trailer && N >= 4)
+	{
+		double Rail = 1e9;
+		for (const V3& P : S.Body.Points)
+			if (P.y > S.Wheel.Radius * 0.8) Rail = std::fmin(Rail, P.y);
+		if (Rail > 1e8) Rail = S.Wheel.Radius + 0.15;
+		double FrontZ = 1e9, BackZ = -1e9;
+		for (const TruckKit::Mount& m : K.Mounts)
+		{
+			const double Z = m.P.z + K.Com.z;
+			FrontZ = std::fmin(FrontZ, Z);
+			BackZ = std::fmax(BackZ, Z);
+		}
+		const double Za = FrontZ + S.Wheel.Radius + 0.3, Zb = BackZ - S.Wheel.Radius - 0.3;
+		const double X = std::fmax(0.3, S.Front.HalfTrack - 0.25);
+		for (double Sgn : {-1.0, 1.0})
+		{
+			unsigned Side = 0;
+			for (int i = 0; i < N; i++)
+				if ((K.Mounts[size_t(i)].P.x < 0) == (Sgn < 0)) Side |= 1u << unsigned(i);
+			const double Zs[2] = {Za, Zb};
+			const char* Where[2] = {"behind her front wheel", "ahead of her back wheel"};
+			for (int k = 0; k < (Zb - Za > 0.3 ? 2 : (Zb > Za ? 1 : 0)); k++)
+			{
+				JackPlace J;
+				J.Name = std::string("her ") + SideName(Sgn) + " sill, " + Where[k];
+				J.P = V3(Sgn * X, Rail, Zs[k]) - K.Com;
+				J.Lifts = Side;
+				// (Slid in from her side, square to her: its handle out where you stand.)
+				J.Along = V3(-Sgn, 0, 0);
+				Out.push_back(J);
+			}
+		}
+	}
+	return Out;
+}
+} // namespace DeadIronSim

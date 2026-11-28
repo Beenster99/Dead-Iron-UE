@@ -1,8 +1,8 @@
 // The box trailer in the world (Docs/Trailer.md). The host gives every trailer (a truck whose kind is
 // one: Data/Sim/Vehicles/boxtrailer.json) her trailer's side (UDITrailerComponent: her coupling shown,
 // her load) and every player on foot their hands at a trailer (UDITrailerHands: the J key), as they
-// arrive, and stands one box trailer behind the first truck that comes, on her jockey wheel, for a car
-// to back up to (not with -DINoTrailer, nor in a hands-off test). Her coupling is stepped with the trucks (UDITruckSubsystem,
+// arrive. The box trailer is ordered at the shed's noticeboard (Shed/DIShedSubsystem); she stands on her
+// jockey wheel for a truck to back up to. Her coupling is stepped with the trucks (UDITruckSubsystem,
 // Sim/Vehicle/Hitch.h).
 //
 // Every machine keeps each trailer kind's load floor (`loadFloor` in her JSON), where her load goes.

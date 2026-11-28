@@ -21,4 +21,4 @@ Every player carries the same nine tools. Take one in hand with its hot bar key;
 | **9** | Primer gun | A gun with a pot of primer under it | Priming bare metal ([[blast-and-paint]]) |
 | **0** | Spray gun | A gun with a cup of paint on top | Painting the colour ([[blast-and-paint]]) |
 
-The jack and the foot pump are carried low at your side; the rest are held in front of you. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).
+The jack and the foot pump are carried low in front of you, on your right; the rest are held up in front of you. Where the jack goes under her: [[teardown]]. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).
