@@ -28,7 +28,8 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 - A level needs only a directional light (tag it `DISun`), and should have a sky light, sky atmosphere,
   exponential height fog, volumetric cloud and an unbound post-process volume. `ADISky` adopts them,
   makes any that are missing, and sets them to the look the sky model was tuned with (sun 4,700 lux, sky
-  light 1, fog 0.0018 with volumetric fog, histogram exposure 8.5 to 11.5 EV with bias 0.9, Lumen GI and
+  light 1, fog 0.0018 with volumetric fog scattering mostly round (0.2 forward, albedo 0.85), histogram
+  exposure 8.5 to 13.5 EV with bias 0.9 (the weather's opening on top, at most +1.5 in all), Lumen GI and
   reflections, the atmosphere's planet top 15 m under Ordnance Datum, clouds casting shadows). Whatever
   the level's builder set is overwritten at run time, so nobody else needs to tune those.
 - A level without an `ADIWeather` gets one spawned on the host (`UDIWeatherSpawner`) if it has a sun.
@@ -83,6 +84,17 @@ Set every frame by `ADIWeather`. Builders that make the collection first keep th
 Once on the PC, before the level builders: `UnrealEditor-Cmd <repo>\DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_weather.py"` (the script path must be absolute: a relative one is looked for in the engine's Binaries folder). It logs
 `[DeadIron] weather assets PASS` when everything in `/Game/Weather` is made. Run it again after a change
 to the script or to `Data/Sky` textures; `sky_looks.json` needs no rebuild.
+
+## Light check
+
+0.2.0 came out white in the estate looking sunward: the estate builder saved its volumetric fog with
+0.7 forward scattering (a veil about twenty times brighter toward the sun), and the camera's exposure
+stopped at 11.5 EV, too low to stop down for it. `ADISky` now sets the fog's scattering itself and lets
+the exposure go to 13.5 EV, and caps the bias at +1.5. The light test checks this on the PC every run:
+`Tools/help/help_shots.ps1` takes the shots in `Data/Help/shots.json` that carry `"light"` (a sunward view
+from the estate yard at 13:00 in dry weather, an overcast one, the yard from the player's eyes) and fails
+if a picture's mean brightness is over 0.68 or more than a tenth of it is burnt out (`LIGHT PASS`/`LIGHT
+FAILED` lines). The tool shots (`"tint"`) check a tool in hand shows its paint (Docs/Tools.md).
 
 ## Tests
 
