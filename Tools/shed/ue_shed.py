@@ -98,10 +98,19 @@ def usage(m):
     try_set(m, "used_with_nanite", True)
 
 
+_LINEAR_WHITE = []
+
+
 def linear_white(white):
+    # Made once per run: both masters use it, and remaking it would leave the first one's sampler empty.
+    if _LINEAR_WHITE:
+        return _LINEAR_WHITE[0]
     path = MATS + "/T_PropLinearWhite"
     if eal.does_asset_exist(path):
-        eal.delete_asset(path)
+        tex = unreal.load_asset(path)
+        if tex:
+            _LINEAR_WHITE.append(tex)
+            return tex
     tex = eal.duplicate_asset("/Engine/EngineResources/WhiteSquareTexture", path)
     if not tex:
         warn("couldn't make %s" % path)
@@ -109,6 +118,7 @@ def linear_white(white):
     tex.set_editor_property("srgb", False)
     tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
     eal.save_loaded_asset(tex)
+    _LINEAR_WHITE.append(tex)
     return tex
 
 
@@ -349,8 +359,9 @@ float2 uv = (n.z >= n.x && n.z >= n.y) ? P.xy : ((n.x >= n.y) ? float2(P.y, -P.z
 return uv / max(Size, 1.0);
 """
 # The scan's tangent-space normal turned into world space for that face (the material takes world normals).
+# Tex comes from a Normal sampler (the scans are TC_NORMALMAP), already in -1..1.
 SURF_NORMAL = """
-float3 t = Tex * 2.0 - 1.0;
+float3 t = Tex;
 float3 n = abs(N);
 float3 w;
 if (n.z >= n.x && n.z >= n.y) w = float3(t.x, -t.y, t.z * sign(N.z));
@@ -395,7 +406,7 @@ def surface_master():
         rgh = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0 + 250, parameter_name=prefix + "Rough", texture=lin,
                    sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         nrm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, y0 + 500, parameter_name=prefix + "Normal", texture=flatn,
-                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         for t in (col, rgh, nrm):
             link(uvn, "", t, "UVs")
         tint = expr(m, unreal.MaterialExpressionVectorParameter, -1300, y0 - 150, parameter_name=prefix + "Tint", default_value=unreal.LinearColor(1, 1, 1, 1))

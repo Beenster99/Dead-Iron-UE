@@ -53,6 +53,9 @@ def log(msg):
 
 def fresh(name, cls, factory):
     path = DIR + "/" + name
+    if cls is unreal.MaterialParameterCollection and assets.does_asset_exist(path):
+        # Materials elsewhere reference the collection, so it can't be deleted and made again: reuse it.
+        return unreal.load_asset(path)
     if assets.does_asset_exist(path):
         assets.delete_asset(path)
     return asset_tools.create_asset(name, DIR, cls, factory)

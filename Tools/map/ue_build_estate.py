@@ -171,6 +171,23 @@ def import_glbs(entries, dest):
     return meshes, set(n for n, _ in tasks)
 
 
+def check_weights(tiles):
+    """The ground's layer weights ride in the tiles' vertex colours and UV channels 1 and 2: say if they're lost."""
+    sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    for name in sorted(tiles)[:1]:
+        m = tiles[name]
+        try:
+            vc = sme.has_vertex_colors(m)
+            uvs = sme.get_num_uv_channels(m, 0)
+        except Exception as e:  # noqa: BLE001
+            warn("ground weights not checked on %s: %s" % (name, e))
+            return
+        log("ground weights: %s has vertex colours %s, %d UV channels" % (name, vc, uvs))
+        if not vc or uvs < 3:
+            warn("the tiles lost their layer weights on import (vertex colours %s, %d of 3 UV channels): "
+                 "the ground draws one layer" % (vc, uvs))
+
+
 def set_nanite(mesh, on, full_fallback=False):
     """Nanite on or off. With full_fallback the fallback mesh (what collision and the HLOD's far copy are
     built from) keeps every triangle: the ground the characters stand on is the survey itself."""
@@ -255,11 +272,31 @@ def find_frame(mesh, glb_path):
 
 # ---- Textures --------------------------------------------------------------------------------------
 
+def fetch_missing(spec, root):
+    """Downloads the scans not yet in build/map/textures (Tools/map/fetch_textures.py), so a fresh PC doesn't
+    build a ground of plain colours."""
+    missing = sorted({r["id"] for r in spec.values() if not os.path.exists(os.path.join(root, r["id"], "color.jpg"))})
+    if not missing:
+        return
+    log("textures: fetching %d scans from ambientCG: %s" % (len(missing), ", ".join(missing)))
+    try:
+        sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+        import fetch_textures
+        for asset in missing:
+            try:
+                fetch_textures.fetch(asset, "2K", root)
+            except Exception as e:  # noqa: BLE001
+                warn("texture %s not fetched: %s" % (asset, e))
+    except Exception as e:  # noqa: BLE001
+        warn("textures not fetched (%s): run python Tools/map/fetch_textures.py" % e)
+
+
 def import_textures():
     """{role: {"color", "normal", "rough", "ao": Texture2D}} and the roles' spec (Tools/map/textures.json)."""
     spec = json.load(open(os.path.join(project(), "Tools", "map", "textures.json")))["roles"]
     root = os.path.join(project(), "build", "map", "textures")
     out = {}
+    fetch_missing(spec, root)
     ar = unreal.AssetRegistryHelpers.get_asset_registry()
     for role, r in spec.items():
         if "ue_find" in r and "ue" not in r:
@@ -418,7 +455,9 @@ float w[8] = {W0.x, W0.y, W0.z, W0.w, W1.x, W1.y, W2.x, W2.y};
 float3 v[8] = {(float3)L0, (float3)L1, (float3)L2, (float3)L3, (float3)L4, (float3)L5, (float3)L6, (float3)L7};   // (roughness layers are scalars)
 float3 s = 0; float t = 0;
 [unroll] for (int k = 0; k < 8; ++k) { s += v[k] * w[k]; t += w[k]; }
-return s / max(t, 1e-4);
+// No weights at all (a mesh imported without its vertex colours or UVs): the first layer, grass, not black.
+if (t < 1e-3) return (float3)L0;
+return s / t;
 """
 
 
@@ -840,6 +879,12 @@ def sky(mpc_present):
     try:
         cl = spawn(unreal.VolumetricCloud, label="Clouds", folder="Lighting")
         cc = cl.get_component_by_class(unreal.VolumetricCloudComponent)
+        # The weather's cloud material saved on her (a cloud saved with None goes back to None whenever
+        # her construction runs again: "sky: the cloud lost its material (it wore None)").
+        if eal.does_asset_exist("/Game/Weather/M_DICloud"):
+            try_set(cc, "material", unreal.load_asset("/Game/Weather/M_DICloud"))
+        else:
+            warn("/Game/Weather/M_DICloud not built yet (Tools/ue_build_weather.py): the clouds keep the engine's")
         for k, v in (("layer_bottom_altitude", 0.9), ("layer_height", 4.0), ("tracing_max_distance", 60.0),
                      ("shadow_tracing_distance", 12.0)):
             try_set(cc, k, v)
@@ -930,6 +975,7 @@ def build():
     feats = json.load(open(os.path.join(data, "features.json")))
 
     tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain")
+    check_weights(tiles)
     far, new_far = import_glbs(man["far"], DEST + "/Far")
     bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges")
     water, new_water = import_glbs(man.get("water", []), DEST + "/Water")
