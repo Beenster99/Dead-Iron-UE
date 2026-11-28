@@ -7,7 +7,8 @@
 // finish once it's taken (WorkSeconds). Done early pays a bonus; past the clock it is late and pays
 // less the later it gets; far past it is lost. Tiers 1 to 5 open as the team's reputation grows.
 //
-// Times are game seconds on the weather's clock, so the host's day length scales them. Places are sim
+// Times are seconds of play on the book's own clock (Book::Clock: it runs while the game runs, whatever
+// the day length, and is saved). Places are sim
 // metres (x east, z south). Money is whole pounds. Everything here is the host's state: the Unreal side
 // (Source/DeadIron/Contracts) steps it, replicates what players see and saves it.
 #pragma once
@@ -111,11 +112,11 @@ struct TypeDef
 	std::string Id, Name, About;
 	int Tier = 1;
 	int Pay = 0;
-	double BoardHours = 0.0, WorkHours = 0.0;
+	double BoardMinutes = 0.0, WorkMinutes = 0.0; // minutes of play
 };
 std::vector<TypeDef> ReadTypes(const DeadIronSim::Json& J);
 const TypeDef* FindType(const std::vector<TypeDef>& Types, const std::string& Id);
-// An offer started from a type: its tier, pay and both clocks (hours to seconds), the type's name as title.
+// An offer started from a type: its tier, pay and both clocks (minutes to seconds), the type's name as title.
 Offer FromType(const TypeDef& T, Source From);
 
 // What a contract pays if it is done `Worked` seconds after it was taken (0 when lost).
@@ -145,6 +146,10 @@ public:
 	bool GiveUp(int Id, double Now);
 	// Offers run out, taken contracts go late or are lost, done ones are paid. Returns how many changed.
 	int Step(double Now, const IFacts& Facts);
+
+	// The book's clock: seconds of play since the game began. The host adds each frame's time.
+	double Clock() const { return Time; }
+	void Advance(double Seconds) { if (Seconds > 0.0) Time += Seconds; }
 
 	int Purse() const { return Money; }
 	bool CanAfford(int Amount) const { return Amount <= Money; }
@@ -181,6 +186,7 @@ private:
 	std::vector<LedgerLine> Lines;
 	std::vector<std::string> Got;
 	int Money = 0, Rep = 0, NextId = 1, Changes = 0;
+	double Time = 0.0;
 	Contract* Mutable(int Id);
 	void End(Contract& C, Stage S, double Now);
 };

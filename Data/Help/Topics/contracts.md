@@ -28,7 +28,7 @@ The job is then the whole team's. You can hold four at once.
 - Past its time the job is **late** and pays less by the minute, down to half.
 - Far past its time the work is **lost**: nothing paid, and it costs reputation.
 
-Times run on the game's own clock, so the host's day length setting stretches or shortens them ([[settings]]).
+The times are minutes of play. They are the same whatever the day length is set to.
 
 ## Getting paid
 

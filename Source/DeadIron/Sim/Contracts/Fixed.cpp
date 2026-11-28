@@ -30,8 +30,8 @@ std::vector<FixedCard> ReadFixed(const DeadIronSim::Json& J, const std::vector<T
 		C.What.X = R.Num("x");
 		C.What.Z = R.Num("z");
 		if (R.Get("pay")) C.What.Pay = static_cast<int>(std::lround(R.Num("pay")));
-		if (R.Get("boardHours")) C.What.BoardSeconds = R.Num("boardHours") * 3600.0;
-		if (R.Get("workHours")) C.What.WorkSeconds = R.Num("workHours") * 3600.0;
+		if (R.Get("boardMinutes")) C.What.BoardSeconds = R.Num("boardMinutes") * 60.0;
+		if (R.Get("workMinutes")) C.What.WorkSeconds = R.Num("workMinutes") * 60.0;
 		C.What.Seed = "fixed:" + C.Job;
 		Goal G;
 		G.Kind = "custom";

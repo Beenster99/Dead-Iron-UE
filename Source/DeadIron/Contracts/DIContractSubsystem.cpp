@@ -27,7 +27,6 @@
 #include "Sim/Vehicle/Truck.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
-#include "Weather/DIWeather.h"
 
 namespace DIContractDetail
 {
@@ -171,10 +170,9 @@ double UDIContractSubsystem::Now() const
 	const UWorld* W = GetWorld();
 	if (W && W->GetNetMode() != NM_Client)
 	{
-		// The weather's own clock, so the host's day length scales every duration; a level with no weather
-		// (the yard, the proving ground) runs on the world's seconds.
-		if (const ADIWeather* Wx = ADIWeather::Get(this)) return Wx->GetState().Hours * 3600.0;
-		return W->GetTimeSeconds();
+		// The book's own clock: seconds of play, whatever the day length (a job is as long to do at any
+		// time scale), carried in the save.
+		return Book ? Book->Clock() : 0.0;
 	}
 	const ADIContractState* S = FindState();
 	return S ? S->Now : 0.0;
@@ -205,6 +203,7 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 		else if (!Text.empty()) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: loaded %d contracts, the purse at %d."), int32(Book->All().size()), Book->Purse());
 		PendingLoad.Reset();
 	}
+	Book->Advance(DeltaTime);
 	PostFixed(DeltaTime);
 	SinceStep += DeltaTime;
 	SinceWrite += DeltaTime;
@@ -273,6 +272,7 @@ void UDIContractSubsystem::Write()
 		V.BoardSeconds = O.BoardSeconds;
 		V.WorkSeconds = O.WorkSeconds;
 		V.TakenBy = ConStr(C.TakenBy);
+		V.Seed = ConStr(O.Seed);
 		Out.Add(MoveTemp(V));
 	}
 	State->Contracts = MoveTemp(Out);

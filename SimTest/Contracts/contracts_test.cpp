@@ -235,6 +235,7 @@ int main()
 		B.Step(9.0, F);
 		B.Award("freeTruck", "The first truck", 0, 10.0);
 		B.Charge("Scout", 20, 11.0);
+		B.Advance(1234.5);
 		const std::string Text = B.Save();
 		Book C(T);
 		std::string Why;
@@ -245,6 +246,7 @@ int main()
 		SIMTEST_CHECK(L && L->At == Stage::Taken && L->TakenBy == "Simon" && L->What.From == Source::CB && L->What.Title == O.Title, "a taken CB contract comes back as it was");
 		SIMTEST_CHECK(L && L->What.bHasWedge && L->What.Where.DistMax == 2500 && L->What.Goals.size() == 1 && L->What.Goals[0].R == 5 && L->What.X == 2837.5, "its wedge, goal and place");
 		SIMTEST_CHECK(C.WasAwarded("freeTruck"), "what was awarded is remembered");
+		SIMTEST_CHECK(C.Clock() == 1234.5, "and the clock carries on from where it was");
 		SIMTEST_CHECK(C.Post(Job("c"), 20.0) == 3, "new ids carry on after the loaded ones");
 		Book Bad(T);
 		Bad.Award("keep", "keep", 5, 0.0);
@@ -300,18 +302,20 @@ int main()
 		{
 			Ids.insert(Ty.Id);
 			++PerTier[Ty.Tier];
-			if (Ty.Pay <= 0 || Ty.Name.empty() || Ty.About.empty() || Ty.BoardHours < 0 || Ty.WorkHours < 0) bSane = false;
+			if (Ty.Pay <= 0 || Ty.Name.empty() || Ty.About.empty() || Ty.BoardMinutes < 0 || Ty.WorkMinutes < 0) bSane = false;
+			// (Time to drive out and do it: no job with a clock gives less than 20 minutes of play.)
+			if (Ty.WorkMinutes > 0 && Ty.WorkMinutes < 20) bSane = false;
 			Least[Ty.Tier] = std::min(Least[Ty.Tier], Ty.Pay);
 			Most[Ty.Tier] = std::max(Most[Ty.Tier], Ty.Pay);
 		}
-		SIMTEST_CHECK(Ids.size() == Types.size() && bSane, "each once, each with a name, words and pay");
+		SIMTEST_CHECK(Ids.size() == Types.size() && bSane, "each once, each with a name, words, pay and time enough to do it");
 		SIMTEST_CHECK(PerTier[1] == 5 && PerTier[2] == 6 && PerTier[3] == 5 && PerTier[4] == 4 && PerTier[5] == 3, "5, 6, 5, 4 and 3 by tier");
 		bool bDearer = true;
 		for (int I = 2; I <= 5; ++I)
 			if (Least[I] < Least[I - 1] || Most[I] <= Most[I - 1]) bDearer = false;
 		SIMTEST_CHECK(bDearer, "higher tiers pay more");
 		const TypeDef* Pull = FindType(Types, "pullOut");
-		SIMTEST_CHECK(Pull && FromType(*Pull, Source::CB).WorkSeconds == Pull->WorkHours * 3600.0 && FromType(*Pull, Source::CB).From == Source::CB, "an offer from a type, hours to seconds");
+		SIMTEST_CHECK(Pull && FromType(*Pull, Source::CB).WorkSeconds == Pull->WorkMinutes * 60.0 && FromType(*Pull, Source::CB).From == Source::CB, "an offer from a type, minutes to seconds");
 
 		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Contracts/estate_board.json", J, &Err), "estate_board.json reads");
 		std::vector<std::string> Skipped;

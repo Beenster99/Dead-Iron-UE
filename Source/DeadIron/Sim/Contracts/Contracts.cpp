@@ -105,8 +105,8 @@ std::vector<TypeDef> ReadTypes(const DeadIronSim::Json& J)
 		T.About = R.Str("about");
 		T.Tier = std::clamp(static_cast<int>(std::lround(R.Num("tier", 1))), 1, 5);
 		T.Pay = static_cast<int>(std::lround(R.Num("pay", 0)));
-		T.BoardHours = R.Num("boardHours", 0.0);
-		T.WorkHours = R.Num("workHours", 0.0);
+		T.BoardMinutes = R.Num("boardMinutes", 0.0);
+		T.WorkMinutes = R.Num("workMinutes", 0.0);
 		Out.push_back(T);
 	}
 	return Out;
@@ -128,8 +128,8 @@ Offer FromType(const TypeDef& T, Source From)
 	O.Title = T.Name;
 	O.Brief = T.About;
 	O.Pay = T.Pay;
-	O.BoardSeconds = T.BoardHours * 3600.0;
-	O.WorkSeconds = T.WorkHours * 3600.0;
+	O.BoardSeconds = T.BoardMinutes * 60.0;
+	O.WorkSeconds = T.WorkMinutes * 60.0;
 	return O;
 }
 
@@ -342,7 +342,7 @@ void Book::Forget(int KeepEnded)
 std::string Book::Save() const
 {
 	std::string S = "{" + Key("version") + "1," + Key("purse") + std::to_string(Money) + "," + Key("reputation") + std::to_string(Rep) + "," +
-		Key("nextId") + std::to_string(NextId) + "," + Key("got") + "[";
+		Key("nextId") + std::to_string(NextId) + "," + Key("clock") + Num(Time) + "," + Key("got") + "[";
 	for (size_t I = 0; I < Got.size(); ++I) S += (I ? "," : "") + Quote(Got[I]);
 	S += "]," + Key("ledger") + "[";
 	for (size_t I = 0; I < Lines.size(); ++I)
@@ -390,6 +390,7 @@ bool Book::Load(const std::string& Text, std::string* Why)
 	B.Money = static_cast<int>(std::lround(J.Num("purse", 0)));
 	B.Rep = std::max(0, static_cast<int>(std::lround(J.Num("reputation", 0))));
 	B.NextId = std::max(1, static_cast<int>(std::lround(J.Num("nextId", 1))));
+	B.Time = std::max(0.0, J.Num("clock", 0.0));
 	if (const DeadIronSim::Json* G = J.Get("got"); G && G->IsArray())
 		for (const DeadIronSim::Json& E : G->A) B.Got.push_back(E.S);
 	if (const DeadIronSim::Json* L = J.Get("ledger"); L && L->IsArray())

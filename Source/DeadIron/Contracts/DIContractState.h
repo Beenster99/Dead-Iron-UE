@@ -33,12 +33,14 @@ struct FDIContractView
 	UPROPERTY() float DistMax = 0.f;
 	UPROPERTY() int32 Pay = 0;
 	UPROPERTY() int32 Paid = 0;
-	// Game seconds (ADIContractState::Now is the same clock).
+	// Seconds of play on the book's clock (ADIContractState::Now is the same clock).
 	UPROPERTY() double Posted = 0.0;
 	UPROPERTY() double Taken = 0.0;
 	UPROPERTY() double BoardSeconds = 0.0;
 	UPROPERTY() double WorkSeconds = 0.0;
 	UPROPERTY() FString TakenBy;
+	// The poster's own key (the director finds its deals by it).
+	UPROPERTY() FString Seed;
 
 	// Seconds a card has left on the board (a big number when it has no board clock).
 	double BoardLeft(double Now) const { return BoardSeconds > 0.0 ? Posted + BoardSeconds - Now : 1e12; }
@@ -65,7 +67,7 @@ public:
 	UPROPERTY(Replicated) bool bFreeTruckUsed = false;
 	// Whether the board charges at all (not in most hands-off test runs).
 	UPROPERTY(Replicated) bool bCharging = true;
-	// The game clock the contracts' times are on (game seconds), as of the last write.
+	// The clock the contracts' times are on (seconds of play), as of the last write.
 	UPROPERTY(Replicated) double Now = 0.0;
 	UPROPERTY(ReplicatedUsing = OnRep_Contracts) TArray<FDIContractView> Contracts;
 

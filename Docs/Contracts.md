@@ -33,7 +33,9 @@ the purse. The CB, the job director and encounters are other threads' stages.
 | `Contracts.h/.cpp` | `Offer` (type, source, tier, words, place or `Wedge`, pay, `BoardSeconds`, `WorkSeconds`, `Goals`), `Contract`, `Book` (the host's whole state: `Post`, `Take`, `Withdraw`, `GiveUp`, `Amend`, `Step`, `Charge`, `Refund`, `Award`, reputation and `TierOpen`, `Save`/`Load` as JSON text), `PayFor`, `Tuning`, `TypeDef`, and the words (`TimeLeft`, `Pounds`, `Compass`, `Roughly`, `Describe`, `BearingTo`, `Inside`) |
 | `Fixed.h/.cpp` | A map's own cards (`ReadFixed`) and the board's prices (`Prices`, `PriceNow`) |
 
-Times are game seconds on the weather's clock, so the host's day length scales every duration. Places
+Times are seconds of play on the book's own clock (`Book::Clock`, advanced by the host each frame and
+saved), not the weather's clock: a job takes as long to do whatever the day length, and the default
+30 minute day would make a three hour job under four minutes. Places
 are sim metres (x east, z south). Money is whole pounds.
 
 A contract is done when **all its goals hold together**, checked by the world through `IFacts`:
@@ -51,7 +53,7 @@ A contract is done when **all its goals hold together**, checked by the world th
 
 | File | What |
 |---|---|
-| `types.json` | The 23 kinds of contract in five tiers: name, words, pay, `boardHours`, `workHours`. A poster starts an offer from a row with `FromType` |
+| `types.json` | The 23 kinds of contract in five tiers: name, words, pay, `boardMinutes`, `workMinutes` (minutes of play). A poster starts an offer from a row with `FromType` |
 | `tuning.json` | Early bonus, late floor, when work is lost, reputation per tier, the reputation each tier opens at, how many the team may hold (4), the starting purse |
 | `prices.json` | What the board charges for each kind of vehicle and the crane; `firstFree` |
 | `estate_board.json` | The estate's own three cards: the recovery jobs of `Data/Recovery/estate_jobs.json` (bogged by the ford track, over the edge, dead below the high top), up whatever the reputation and until taken |

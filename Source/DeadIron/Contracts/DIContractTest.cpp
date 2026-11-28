@@ -128,7 +128,7 @@ void ADIContractTest::TickHost(float)
 		O.Caller = "The check";
 		O.PlaceName = "The yard";
 		O.Pay = ConTestPay;
-		O.WorkSeconds = 3600.0;
+		O.WorkSeconds = 600.0;
 		DeadIronContracts::Goal G;
 		G.Kind = "custom";
 		G.Arg = "contractTest";

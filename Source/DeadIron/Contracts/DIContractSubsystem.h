@@ -69,7 +69,7 @@ public:
 	int32 TierOpen() const;
 	const TArray<FDIContractView>& Contracts() const;
 	const FDIContractView* Find(int32 Id) const;
-	// The game clock the contracts' times are on (game seconds).
+	// The clock the contracts' times are on: seconds of play (not the weather's clock).
 	double Now() const;
 	// What ordering a kind at the board costs now (0: the free first truck, or a test run).
 	int32 PriceOf(FName Kind, bool bTruck) const;
