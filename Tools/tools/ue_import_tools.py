@@ -25,6 +25,7 @@ cooks /Game/Tools. It ends with "[DeadIron] tools PASS: N meshes" or "[DeadIron]
 """
 import json
 import os
+import struct
 import sys
 
 import unreal
