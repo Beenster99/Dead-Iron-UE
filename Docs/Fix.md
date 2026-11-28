@@ -79,7 +79,7 @@ ctest --test-dir build/simtest -C Release --output-on-failure -R fix
 | `DIFixSubsystem` | Each kind's fixing numbers and her places (`Data/Fix/works.json`, from Dead Iron's `works.ts` by `Tools/fix/dump_works.ts`); gives every truck a `UDIFixComponent` and every character a `UDIFixHands`; lays out the bench's things (booster pack, charged pair, two jerry cans, water, engine oil) in a row at the shed's supplies spot (an actor tagged `DIShedSupplies`, Docs/Shed.md) once the floor there is loaded, or by the first truck on a level whose shed has none. Console: `DI.Fault <condition>`, `DI.Faults`, `DI.Bench` |
 | `DIFixComponent` | One truck's fixing. Host: deals her condition (`-DIFault=`, else one of the three at random, `-DISeed=` to replay), runs the rules after each sim tick and when hands ask. Every machine: where her places are, the cab's dials when you drive her, her smoke and her engine's sound |
 | `DIFixHands` | A player's hands at her (mouse and keyboard; the keys are in its header). Aims at her places, shows what is there and what the tool in hand reads (meter, tyre gauge, dipstick, the neck, the bleed screw), asks the host. The kit and the workshop yield to it when its place is nearer than what they are looking at (`UDIKitComponent::ClaimAim`) |
-| `DIStackSmoke` | Puffs at her stack, one instanced mesh (one draw); white and black from the model |
+| (exhaust) | Her smoke, steam and heat haze are drawn by `Exhaust/DIExhaustComponent` (Docs/Exhaust.md), fed from `FDIFixView` (white, black, oil, temperature) by `UDIFixComponent::ExhaustFeed` |
 | `DIEngineAudio` | Her engine heard: Dead Iron's recordings crossfaded and pitched by the engine model's revs and fuel, the starter loop at the model's cranking speed, missed beats when she runs rough. A MetaSound source at `/Game/Fix/Sounds/MS_Engine` takes over if one is made (parameters `Rpm`, `Rack`, `Cranking`, `Running`, `Rough`, `Temp`, `IdleRpm`); none is built yet |
 | `DIFixTest` | The exit test (below) |
 
@@ -87,8 +87,8 @@ The bonnet is the workshop's: open a bonnet side with empty hands and E (Docs/Wo
 under it can only be aimed at with it open, so the workshop's panel is never fought over.
 
 Assets: run `Tools/ue_build_fix.py` in the editor once (after `Tools/ue_build_workshop.py`): it imports
-the engine recordings to `/Game/Fix/Sounds` and makes the smoke's material `/Game/Fix/M_StackSmoke`.
-Without them the game runs silent with grey smoke.
+the engine recordings to `/Game/Fix/Sounds` (and the old, now unused, `/Game/Fix/M_StackSmoke`; the smoke is Docs/Exhaust.md).
+Without them the game runs silent.
 
 ## The exit test: two players, four rounds, drive out
 
