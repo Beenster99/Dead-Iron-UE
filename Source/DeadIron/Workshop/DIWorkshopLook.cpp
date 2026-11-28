@@ -1,6 +1,7 @@
 #include "Workshop/DIWorkshopLook.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Condition/DIConditionLook.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Workshop/DIPartShapes.h"
@@ -75,5 +76,7 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		// (Primer reads as flat grey: the material dulls its sheen when Primed is set.)
 		M->SetScalarParameterValue(TEXT("Primed"), F.bPrimerTop ? 1.f : 0.f);
 	}
+	// Its rust field, rust-through, chips and dents (Docs/Condition.md).
+	DIConditionLook::Apply(C, Kind, Part, F);
 }
 }

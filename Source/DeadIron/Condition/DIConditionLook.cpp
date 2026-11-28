@@ -1,0 +1,249 @@
+#include "Condition/DIConditionLook.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Condition/DIConditionShapes.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
+#include "Sim/Condition/Damage.h"
+#include "Sim/Condition/RustField.h"
+#include "Workshop/DIPartShapes.h"
+
+namespace DIConditionLookDetail
+{
+struct FTwin
+{
+	TWeakObjectPtr<UStaticMeshComponent> Part;
+	TWeakObjectPtr<UProceduralMeshComponent> Mesh;
+	TArray<FDIPartDent> Dents;   // as last pressed
+	TArray<FName> Slots;         // each section's material slot on the part
+};
+TArray<FTwin>& Twins()
+{
+	static TArray<FTwin> T;
+	return T;
+}
+FTwin* Find(const UStaticMeshComponent* C)
+{
+	for (FTwin& T : Twins())
+		if (T.Part.Get() == C) return &T;
+	return nullptr;
+}
+bool SameShape(const TArray<FDIPartDent>& A, const TArray<FDIPartDent>& B)
+{
+	if (A.Num() != B.Num()) return false;
+	for (int32 I = 0; I < A.Num(); ++I)
+		if (A[I].At != B[I].At || A[I].Into != B[I].Into || A[I].R != B[I].R || A[I].Depth != B[I].Depth || A[I].Seed != B[I].Seed) return false;
+	return true;
+}
+
+void Drop(UStaticMeshComponent* C)
+{
+	TArray<FTwin>& L = Twins();
+	for (int32 I = L.Num() - 1; I >= 0; --I)
+		if (L[I].Part.Get() == C)
+		{
+			if (UProceduralMeshComponent* M = L[I].Mesh.Get()) M->DestroyComponent();
+			L.RemoveAt(I);
+		}
+	C->SetHiddenInGame(false);
+}
+
+// The part drawn dented: its .glb's corners in its mesh's frame (cm), every surface a section,
+// cut finer and pressed where its dents are (Sim/Condition Press), on a procedural mesh hung under it.
+void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents)
+{
+	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part);
+	if (!S) return;
+	// (The workshop's axis check against the imported mesh, once a kind.)
+	DIPartShapes::ShapeOf(Kind, Part, C->GetStaticMesh());
+	std::vector<DeadIronCondition::PartDent> Sim;
+	for (const FDIPartDent& D : Dents) Sim.push_back(D.ToSim());
+	std::vector<DeadIronCondition::Dent> Drawn = DeadIronCondition::DrawnDents(Sim);
+	// (The dents in the mesh's frame: metres along its axes.)
+	for (DeadIronCondition::Dent& D : Drawn)
+	{
+		const FVector At = DIPartShapes::ToMesh(Kind, D.At) / 100.0;
+		const FVector In = DIPartShapes::DirToMesh(Kind, D.Into);
+		D.At = DeadIronSim::V3(At.X, At.Y, At.Z);
+		D.Into = DeadIronSim::V3(In.X, In.Y, In.Z);
+	}
+	FTwin* T = Find(C);
+	if (!T)
+	{
+		FTwin New;
+		New.Part = C;
+		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(C->GetOwner(), MakeUniqueObjectName(C->GetOwner(), UProceduralMeshComponent::StaticClass(), FName(*(TEXT("Dented_") + Part.ToString()))));
+		M->SetupAttachment(C);
+		M->SetRelativeTransform(FTransform::Identity);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetCastShadow(C->CastShadow);
+		M->bUseAsyncCooking = true;
+		M->RegisterComponent();
+		New.Mesh = M;
+		Twins().Add(New);
+		T = &Twins().Last();
+	}
+	UProceduralMeshComponent* M = T->Mesh.Get();
+	if (!M) return;
+	M->ClearAllMeshSections();
+	T->Slots.Reset();
+	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3).
+	constexpr int32 Stride = 15;
+	int32 Section = 0;
+	for (const DeadIronWorkshop::GlbPrimitive& P : S->Prims)
+	{
+		DeadIronCondition::Mesh Mesh;
+		Mesh.Stride = Stride, Mesh.Pos = 0, Mesh.Nrm = 3;
+		Mesh.V.reserve(P.Idx.size() * Stride);
+		for (uint32_t I : P.Idx)
+		{
+			const FVector V = DIPartShapes::ToMesh(Kind, P.Pos[I]);
+			const FVector N = I < P.Nrm.size() ? DIPartShapes::DirToMesh(Kind, P.Nrm[I]) : FVector::UpVector;
+			const float* Uv = P.Uv.size() >= (I + 1) * 2 ? &P.Uv[I * 2] : nullptr;
+			const float* B = P.Box.size() >= (I + 1) * 4 ? &P.Box[I * 4] : nullptr;
+			const float* Co = P.Col.size() >= (I + 1) * 3 ? &P.Col[I * 3] : nullptr;
+			const float Corner[Stride] = {float(V.X), float(V.Y), float(V.Z), float(N.X), float(N.Y), float(N.Z), Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f,
+				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f};
+			Mesh.V.insert(Mesh.V.end(), Corner, Corner + Stride);
+		}
+		DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
+		const int32 N = int32(Mesh.Corners());
+		TArray<FVector> Pos;
+		TArray<int32> Tri;
+		TArray<FVector> Nrm;
+		TArray<FVector2D> Uv0, Uv1, Uv2, Uv3;
+		TArray<FLinearColor> Col;
+		TArray<FProcMeshTangent> Tan;
+		Pos.SetNumUninitialized(N), Tri.SetNumUninitialized(N), Nrm.SetNumUninitialized(N);
+		Uv0.SetNumUninitialized(N), Uv1.SetNumUninitialized(N), Uv2.SetNumUninitialized(N), Col.SetNumUninitialized(N);
+		for (int32 I = 0; I < N; ++I)
+		{
+			const float* V = &Mesh.V[size_t(I) * Stride];
+			Pos[I] = FVector(V[0], V[1], V[2]);
+			Nrm[I] = FVector(V[3], V[4], V[5]);
+			Uv0[I] = FVector2D(V[6], V[7]);
+			Uv1[I] = FVector2D(V[8], V[9]);
+			Uv2[I] = FVector2D(V[10], V[11]);
+			Col[I] = FLinearColor(V[12], V[13], V[14], 1.f);
+			Tri[I] = I;
+		}
+		// (The importer turns a glTF triangle's winding with its axes: keep the faces out.)
+		for (int32 I = 0; I + 2 < N; I += 3)
+		{
+			const FVector F = FVector::CrossProduct(Pos[I + 2] - Pos[I], Pos[I + 1] - Pos[I]);
+			if (FVector::DotProduct(F, Nrm[I] + Nrm[I + 1] + Nrm[I + 2]) < 0) Swap(Tri[I + 1], Tri[I + 2]);
+		}
+		M->CreateMeshSection_LinearColor(Section, Pos, Tri, Nrm, Uv0, Uv1, Uv2, Uv3, Col, Tan, false);
+		const FName Slot(UTF8_TO_TCHAR(P.Material.c_str()));
+		T->Slots.Add(Slot);
+		const int32 Mi = C->GetMaterialIndex(Slot);
+		M->SetMaterial(Section, C->GetMaterial(Mi == INDEX_NONE ? 0 : Mi));
+		Section++;
+	}
+	T->Dents = Dents;
+	M->SetVisibility(C->IsVisible());
+	C->SetHiddenInGame(true);
+}
+} // namespace DIConditionLookDetail
+
+namespace DIConditionLook
+{
+using namespace DIConditionLookDetail;
+
+UProceduralMeshComponent* TwinOf(const UStaticMeshComponent* C)
+{
+	FTwin* T = Find(C);
+	return T ? T->Mesh.Get() : nullptr;
+}
+
+void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F)
+{
+	if (!C) return;
+	const std::string Id = TCHAR_TO_UTF8(*Part.ToString());
+	DeadIronSim::V3 Pivot;
+	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) Pivot = P->Pivot;
+	// The look's rust (its rust as drawn: Sim/Workshop LookOf) and rust-through as the field's cuts.
+	const DeadIronWorkshop::PartFinish Sim = F.ToSim();
+	DeadIronWorkshop::Factory Own;
+	const DeadIronWorkshop::Look L = DeadIronWorkshop::LookOf(Sim, Own);
+	const DeadIronCondition::Cuts Cut = DeadIronCondition::CutsOf(L.Rust, F.Holes);
+	// Its worst four dents' chips (centre and radius in the mesh frame, cm).
+	TArray<FDIPartDent> Chips = F.Dents;
+	Chips.Sort([](const FDIPartDent& A, const FDIPartDent& B) { return A.Chip * A.R > B.Chip * B.R; });
+	FLinearColor ChipA(0, 0, 0, 0), ChipRustA(0, 0, 0, 0);
+	FLinearColor Dent[4] = {FLinearColor(0, 0, 0, 0), FLinearColor(0, 0, 0, 0), FLinearColor(0, 0, 0, 0), FLinearColor(0, 0, 0, 0)};
+	for (int32 I = 0; I < FMath::Min(4, Chips.Num()); ++I)
+	{
+		const FDIPartDent& D = Chips[I];
+		const FVector At = DIPartShapes::ToMesh(Kind, DeadIronSim::V3(D.At.X, D.At.Y, D.At.Z));
+		Dent[I] = FLinearColor(float(At.X), float(At.Y), float(At.Z), D.R * 100.f);
+		ChipA.Component(I) = D.Chip;
+		ChipRustA.Component(I) = float(DeadIronCondition::ChipRust(D.ToSim()));
+	}
+	const float Map = float(DIConditionShapes::AxisSwap(Kind));
+	const TArray<FName> Slots = C->GetMaterialSlotNames();
+	for (const FName& Slot : Slots)
+	{
+		if (!DIPartShapes::IsPaintTag(Slot)) continue;
+		UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(C->GetMaterialIndex(Slot)));
+		if (!M) continue;
+		M->SetVectorParameterValue(TEXT("Pivot"), FLinearColor(float(Pivot.x), float(Pivot.y), float(Pivot.z), 0.f));
+		M->SetScalarParameterValue(TEXT("GltfMap"), Map);
+		M->SetScalarParameterValue(TEXT("BloomCut"), float(Cut.Bloom));
+		M->SetScalarParameterValue(TEXT("ThickCut"), float(Cut.Thick));
+		M->SetScalarParameterValue(TEXT("HoleCut"), float(Cut.Hole));
+		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString())) ? 1.f : 0.f);
+		for (int32 I = 0; I < 4; ++I) M->SetVectorParameterValue(*FString::Printf(TEXT("Dent%d"), I), Dent[I]);
+		M->SetVectorParameterValue(TEXT("ChipA"), ChipA);
+		M->SetVectorParameterValue(TEXT("ChipRustA"), ChipRustA);
+	}
+	// Its dents: pressed into a twin, made again only when they change shape.
+	FTwin* T = Find(C);
+	if (F.Dents.Num() == 0)
+	{
+		if (T) Drop(C);
+		return;
+	}
+	if (T && SameShape(T->Dents, F.Dents))
+	{
+		// (The same dents: the materials, in case the look made new ones.)
+		if (UProceduralMeshComponent* M = T->Mesh.Get())
+			for (int32 S = 0; S < T->Slots.Num(); ++S)
+			{
+				const int32 Mi = C->GetMaterialIndex(T->Slots[S]);
+				M->SetMaterial(S, C->GetMaterial(Mi == INDEX_NONE ? 0 : Mi));
+			}
+		return;
+	}
+	Press(C, Kind, Part, F.Dents);
+}
+
+void SyncTwins()
+{
+	TArray<FTwin>& L = Twins();
+	for (int32 I = L.Num() - 1; I >= 0; --I)
+	{
+		UStaticMeshComponent* C = L[I].Part.Get();
+		UProceduralMeshComponent* M = L[I].Mesh.Get();
+		if (!C || !M)
+		{
+			if (M) M->DestroyComponent();
+			L.RemoveAt(I);
+			continue;
+		}
+		// (Shown when the part is: ShowPart sets the visibility of both.)
+		if (M->IsVisible() != C->IsVisible()) M->SetVisibility(C->IsVisible());
+		for (int32 S = 0; S < L[I].Slots.Num(); ++S)
+		{
+			const int32 Mi = C->GetMaterialIndex(L[I].Slots[S]);
+			UMaterialInterface* Want = C->GetMaterial(Mi == INDEX_NONE ? 0 : Mi);
+			if (M->GetMaterial(S) != Want) M->SetMaterial(S, Want);
+		}
+		// (The spray job's mist over the part it is coating.)
+		if (M->GetOverlayMaterial() != C->GetOverlayMaterial()) M->SetOverlayMaterial(C->GetOverlayMaterial());
+		const TArray<float>& Want = C->GetCustomPrimitiveData().Data;
+		if (M->GetCustomPrimitiveData().Data != Want)
+			for (int32 K = 0; K < Want.Num(); ++K) M->SetCustomPrimitiveDataFloat(K, Want[K]);
+	}
+}
+}

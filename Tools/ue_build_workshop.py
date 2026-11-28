@@ -11,9 +11,11 @@ ignored); this script is their source.
         every paintable slot of a truck's part (DIWorkshopLook.cpp sets one instance a slot): Color,
         Metallic, Roughness as the part's paint is now (Dead Iron's own colour, bare blasted steel,
         primer, or a Torque Shed colour in its finish), and over it, in the same material on the same
-        surface (no second layer, so no z-fighting): Rust (patches grown from noise in the part's own
-        frame), Grime, Bare (blasted steel's fine tooth), Patchy (a poor coat breaking up) and Primed
-        (dulls the sheen to primer's flat).
+        surface (no second layer, so no z-fighting): Grime, Bare (blasted steel's fine tooth), Patchy (a
+        poor coat breaking up) and Primed (dulls the sheen to primer's flat); and the part's condition
+        (Docs/Condition.md): Dead Iron's rust field (Tools/vehicle_look/rust.hlsl) with its cuts for
+        surface rust, thick scale and holes (blend mode Masked: a hole is not drawn), and the paint
+        chipped off round up to four dents.
   /Game/Workshop/Materials/M_SprayCoat
         Torque Shed's own (torque-shed-ue Tools/ue_build_spray.py, copied unchanged): the coat going on
         as you spray or blast, an overlay on the part, read from the job's two atlases (DISprayJob.cpp).
@@ -412,12 +414,53 @@ rough = lerp(rough, 0.8, thin);
 // Primer: flat, no metal.
 rough = lerp(rough, max(rough, 0.7), Primed);
 metal = lerp(metal, 0.0, Primed);
-// Rust: patches that grow from the noise's low places as Rust rises, ragged at the edge.
-float r = saturate((Rust * 1.15 - (1.0 - rustN)) * 5.0 + (fine - 0.5) * 0.3 * Rust);
+// Where the part has been worked, per pixel (the teardown thread's work mask sets these three just
+// above; until it does, the part's own Bare and Primed stand for all of it).
+#ifndef DI_WORK_MASK
+float bareHere = Bare;
+float primedHere = Primed;
+float paintedHere = 0.0;
+#endif
+// Rust, scale, holes and chips (Docs/Condition.md): Dead Iron's rust field (FDIRust, Tools/vehicle_look/
+// rust.hlsl, the same as the rules' Sim/Condition/RustField), in her design frame: lowest at panel
+// edges and seams, the lower lips of upright panels, floors that hold water and low on her, so surface
+// rust (under BloomCut), thick scale (ThickCut) and holes (HoleCut) start there and spread inward.
+FDIRust R;
+float3 U = P * 0.01;
+// (The mesh's frame back to its glTF one: Workshop/DIPartShapes.cpp Swap, undone.)
+float3 G = float3(U.x, U.z, U.y);
+if (GltfMap > 0.5 && GltfMap < 1.5) G = float3(U.x, U.z, -U.y);
+if (GltfMap > 1.5 && GltfMap < 2.5) G = float3(-U.x, U.z, U.y);
+if (GltfMap > 2.5) G = float3(-U.x, U.z, -U.y);
+float3 D = float3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z));
+float upN = normalize(Nl).z;
+float rf = R.RustDrawn(D, Box01.x, Box01.y, Box23.x, Box23.y, upN);
+// (Old paint and its rust where nothing has been done; bare steel shows only its flash rust.)
+float oldHere = saturate(1.0 - bareHere - primedHere - paintedHere);
+float bloom = R.Bloom(rf, BloomCut, fine) * saturate(oldHere + bareHere);
+float thick = R.Thick(rf, ThickCut) * oldHere;
 float3 rustC = lerp(float3(0.20, 0.075, 0.03), float3(0.42, 0.17, 0.06), fine);
-col = lerp(col, rustC, r);
+// (Rust takes a little of what it grew on.)
+col = lerp(col, lerp(rustC, col, 0.3), bloom);
+col = lerp(col, rustC * R.CrustShade(D, rf, HoleCut), thick);
+// Paint chipped off round a dent: bright steel, rusting the longer it has stood (ChipRust).
+float chip = 0.0;
+float chipRust = 0.0;
+float c0 = R.ChipAt(P, Dent0, ChipA.x, fine);
+float c1 = R.ChipAt(P, Dent1, ChipA.y, fine);
+float c2 = R.ChipAt(P, Dent2, ChipA.z, fine);
+float c3 = R.ChipAt(P, Dent3, ChipA.w, fine);
+chip = max(max(c0, c1), max(c2, c3));
+chipRust = saturate((c0 * ChipRustA.x + c1 * ChipRustA.y + c2 * ChipRustA.z + c3 * ChipRustA.w) / max(c0 + c1 + c2 + c3, 0.001));
+float3 chipC = lerp(float3(0.56, 0.56, 0.55) * (0.9 + 0.2 * fine), rustC, chipRust);
+col = lerp(col, chipC, chip);
+float r = saturate(max(bloom, thick) + chip * chipRust);
 rough = lerp(rough, 0.92, r);
 metal = lerp(metal, 0.0, r);
+rough = lerp(rough, 0.45, chip * (1.0 - chipRust));
+metal = lerp(metal, 1.0, chip * (1.0 - chipRust));
+// Rusted through: no metal left (only sheet metal; Holey is 0 on her frame, engine and wheels, which pit).
+float solid = R.Solid(rf, HoleCut, Holey);
 // Grime: darker, duller, more of it in the noise's high places.
 float g = saturate(Grime * (0.5 + grimeN)) * 0.55;
 col = lerp(col, col * 0.45 + float3(0.035, 0.03, 0.025), g);
@@ -426,6 +469,7 @@ rough = lerp(rough, 0.95, g * 0.7);
 col *= lerp(1.0, 0.92 + 0.16 * fine, Bare);
 if (Mode < 0.5) return float4(col, rough);
 if (Mode < 1.5) return float4(metal, 0, 0, 0);
+if (Mode > 2.5) return float4(solid, 0, 0, 0);
 // Mode 2: the surface's bent normal, in the part's frame (Docs/VehicleLook.md). Heights in cm: pressed
 // steel's long ripple, the paint's orange peel (less on primer, none on bare steel), blasted steel's
 // tooth, rust's pitted scale; grime fills the fine detail in. Only the normal: the colour and the
@@ -441,6 +485,35 @@ float3 n = normalize(Nl);
 float3 nb = normalize(n - (gr - n * dot(gr, n)));
 return float4(nb, 0);
 """
+
+
+# Dead Iron's rust field (Docs/Condition.md), the same as the rules' (Source/DeadIron/Sim/Condition):
+# pasted ahead of PAINT_HLSL in the paint material's custom node.
+RUST_HLSL = open(os.path.join(PROJECT, "Tools", "vehicle_look", "rust.hlsl")).read() + "\n"
+
+
+def condition_inputs(m, num):
+    """The paint material's inputs for a part's condition (Source/DeadIron/Condition/DIConditionLook.cpp
+    sets them): its rust boxes (UV1, UV2: where rust starts), its pivot on her and the importer's axis
+    swap (so the field is in her design frame), the rust field's cuts, whether this surface rusts
+    through, and up to four dents' chips (centre and radius in the mesh frame, cm; how much paint came
+    off; how rusty the bare metal has gone)."""
+    def vec(name, y, rgba):
+        return expr(m, unreal.MaterialExpressionVectorParameter, -1600, y, parameter_name=name,
+                    default_value=unreal.LinearColor(*rgba))
+
+    def uv(i, y):
+        return expr(m, unreal.MaterialExpressionTextureCoordinate, -1600, y, coordinate_index=i)
+
+    return [
+        ("Box01", uv(1, 1000), ""), ("Box23", uv(2, 1100), ""),
+        ("Pivot", vec("Pivot", 1200, (0, 0, 0, 0)), ""), ("GltfMap", num("GltfMap", -1600, 1300, 0.0), ""),
+        ("BloomCut", num("BloomCut", -1600, 1400, -1.0), ""), ("ThickCut", num("ThickCut", -1600, 1500, -1.0), ""),
+        ("HoleCut", num("HoleCut", -1600, 1600, -1.0), ""), ("Holey", num("Holey", -1600, 1700, 0.0), ""),
+        ("Dent0", vec("Dent0", 1800, (0, 0, 0, 0)), "RGBA"), ("Dent1", vec("Dent1", 1900, (0, 0, 0, 0)), "RGBA"),
+        ("Dent2", vec("Dent2", 2000, (0, 0, 0, 0)), "RGBA"), ("Dent3", vec("Dent3", 2100, (0, 0, 0, 0)), "RGBA"),
+        ("ChipA", vec("ChipA", 2200, (0, 0, 0, 0)), "RGBA"), ("ChipRustA", vec("ChipRustA", 2300, (0, 0, 0, 0)), "RGBA"),
+    ]
 
 
 def paint_material():
@@ -472,12 +545,16 @@ def paint_material():
         ("Rust", num("Rust", -1400, 440, 0.0), ""), ("Grime", mask(m, -1200, 540, wet.washed(num("Grime", -1400, 540, 0.0)), True, False, False, False), ""),
         ("Bare", num("Bare", -1400, 640, 0.0), ""), ("Patchy", num("Patchy", -1400, 740, 0.0), ""),
         ("Primed", num("Primed", -1400, 840, 0.0), ""),
-    ]
+    ] + condition_inputs(m, num)
     outs = []
-    for mode in range(3):
+    for mode in range(4):
         k = expr(m, unreal.MaterialExpressionConstant, -1000, 1000 + mode * 100, r=float(mode))
-        outs.append(custom(m, -700, mode * 400, PAINT_HLSL, shared + [("Mode", k, "")]))
-    look, metal, bent = outs
+        outs.append(custom(m, -700, mode * 400, RUST_HLSL + PAINT_HLSL, shared + [("Mode", k, "")]))
+    look, metal, bent, solid = outs
+    # Holes (Docs/Condition.md): where sheet metal has rusted through, nothing is drawn.
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+    try_set(m, "opacity_mask_clip_value", 0.5)
+    mel.connect_material_property(mask(m, -400, 1200, solid, True, False, False, False), "", M.MP_OPACITY_MASK)
     look, metal = wet.apply(look, mask(m, -500, 400, metal, True, False, False, False), wet_nodes.POROUS["Paint"])
     mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)

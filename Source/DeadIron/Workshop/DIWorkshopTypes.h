@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Sim/Condition/Condition.h"
 #include "Sim/Workshop/Finish.h"
 #include "DIWorkshopTypes.generated.h"
 
@@ -19,6 +20,44 @@ enum class EDIWorkTool : uint8
 	SprayGun,     // 7: colour (Z X the colour, B the finish), or a coat (N: clear, satin, black or silver enamel)
 	Other,        // something not the workshop's in hand (a multimeter, a jerry can): the workshop's hands do nothing
 	Count UMETA(Hidden)
+};
+
+// A dent in a part as replicated (Sim/Condition/PartDent.h: its own frame, glTF axes, m).
+USTRUCT()
+struct FDIPartDent
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FVector3f At = FVector3f::ZeroVector;
+	UPROPERTY() FVector3f Into = FVector3f::ZeroVector;
+	UPROPERTY() float R = 0.f;
+	UPROPERTY() float Depth = 0.f;
+	UPROPERTY() int32 Seed = 0;
+	UPROPERTY() float Chip = 0.f;
+	UPROPERTY() float Since = 0.f;
+
+	DeadIronCondition::PartDent ToSim() const
+	{
+		DeadIronCondition::PartDent D;
+		D.At = DeadIronSim::V3(At.X, At.Y, At.Z);
+		D.Into = DeadIronSim::V3(Into.X, Into.Y, Into.Z);
+		D.R = R, D.Depth = Depth, D.Seed = Seed, D.Chip = Chip, D.Since = Since;
+		return D;
+	}
+	static FDIPartDent FromSim(const DeadIronCondition::PartDent& D)
+	{
+		FDIPartDent O;
+		O.At = FVector3f(float(D.At.x), float(D.At.y), float(D.At.z));
+		O.Into = FVector3f(float(D.Into.x), float(D.Into.y), float(D.Into.z));
+		O.R = float(D.R), O.Depth = float(D.Depth), O.Seed = D.Seed, O.Chip = float(D.Chip), O.Since = float(D.Since);
+		return O;
+	}
+	// The same as drawn: its shape, and its chips' rust to a twentieth.
+	bool SameLook(const FDIPartDent& O) const
+	{
+		const auto Rusty = [](const FDIPartDent& D) { return FMath::RoundToInt(20.0 * DeadIronCondition::ChipRust(D.ToSim())); };
+		return At == O.At && Into == O.Into && R == O.R && Depth == O.Depth && Seed == O.Seed && Chip == O.Chip && Rusty(*this) == Rusty(O);
+	}
 };
 
 // PartFinish as replicated.
@@ -40,6 +79,9 @@ struct FDIPartFinish
 	UPROPERTY() bool bPrimerTop = false;
 	UPROPERTY() FName Coat;
 	UPROPERTY() float CoatQ = 0.f;
+	// Its condition (Sim/Condition): rusted through (0..1), and its dents.
+	UPROPERTY() float Holes = 0.f;
+	UPROPERTY() TArray<FDIPartDent> Dents;
 
 	DeadIronWorkshop::PartFinish ToSim() const
 	{
@@ -56,6 +98,8 @@ struct FDIPartFinish
 		F.bPrimerTop = bPrimerTop;
 		F.Coat = Coat.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*Coat.ToString()));
 		F.CoatQ = CoatQ;
+		F.Holes = Holes;
+		for (const FDIPartDent& D : Dents) F.Dents.push_back(D.ToSim());
 		return F;
 	}
 	static FDIPartFinish FromSim(FName InPart, const DeadIronWorkshop::PartFinish& F)
@@ -74,12 +118,21 @@ struct FDIPartFinish
 		R.bPrimerTop = F.bPrimerTop;
 		R.Coat = F.Coat.empty() ? NAME_None : FName(UTF8_TO_TCHAR(F.Coat.c_str()));
 		R.CoatQ = float(F.CoatQ);
+		R.Holes = float(F.Holes);
+		for (const DeadIronCondition::PartDent& D : F.Dents) R.Dents.Add(FDIPartDent::FromSim(D));
 		return R;
 	}
 	bool SameLook(const FDIPartFinish& O) const
 	{
 		return Part == O.Part && FMath::IsNearlyEqual(Rust, O.Rust, 0.002f) && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ &&
-			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat;
+			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && SameDents(O);
+	}
+	bool SameDents(const FDIPartFinish& O) const
+	{
+		if (Dents.Num() != O.Dents.Num()) return false;
+		for (int32 I = 0; I < Dents.Num(); ++I)
+			if (!Dents[I].SameLook(O.Dents[I])) return false;
+		return true;
 	}
 };
 

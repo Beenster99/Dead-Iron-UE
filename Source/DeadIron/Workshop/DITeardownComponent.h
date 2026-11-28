@@ -83,6 +83,10 @@ public:
 	void HostPumpJack(int32 Place, float Rate, float Dt);
 	// A coat or blast job's result on one of her parts (or her shell).
 	bool HostApplyJob(FName Part, const DeadIronWorkshop::Job& J, FString& OutText);
+	// A part's (or her shell's) finish to change in place (Condition/: a knock's dent), then
+	// HostFinishChanged to send it. Null if she has none for it.
+	DeadIronWorkshop::PartFinish* HostFinishFor(FName Part) { return HostFinish.Find(Part); }
+	void HostFinishChanged() { HostPublish(true); }
 
 	// Her age, 0 sound .. 1 a wreck: her starting rust and how long her bolts take. Set before she starts.
 	UPROPERTY(EditAnywhere, Replicated, Category = "Workshop")
