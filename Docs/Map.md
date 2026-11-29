@@ -177,6 +177,26 @@ that isn't an obstacle there is one they pass through.
 Buildings stand with their floor 5 cm over the levelled yard and their walls running down into it;
 loose things stand 1 cm proud and settle.
 
+## Map packs
+
+Every map is a **pack**: one folder holding everything the map is, with a `map.json` saying what it is
+(`Source/DeadIron/Sim/Map/MapPack.h` lists its fields). The estate's is `Data/Maps/Estate` (id `estate`,
+drawn in `/Game/Maps/Estate`). Maps players bake in the game (the map baker, built in stages M0 to M5 by
+the "map baker" thread) are packs in `Saved/Maps/<id>`, all drawn in the one level `/Game/Maps/Baked`
+from the pack at load.
+
+Nothing in the game names a map's folder any more: `FDIMaps` (`Source/DeadIron/Map/DIMaps.h`) finds the
+packs and says which is the current world's, and the ground (`ADIEstate::DataDir`), the water, the trees
+(`TreesDir` "Trees"), the ground plants (`FoliageDir` "Foliage") and the job director read from it. Files a
+map uses that live elsewhere in the project are named in `map.json` "extra": the estate's `landmarks`
+(Data/Director/landmarks.json), and its winch `posts` and recovery `jobs` (Data/Recovery/estate_*.json).
+A map without them has none. The Host game list is the packs with `"offered": true`.
+
+What a pack must hold (`MapPack::Check`): `estate_ground.json`, `Ground/g_*.bin`, `features.json`. Trees
+(`Trees/`) and plants (`Foliage/`) are optional. `MapPack::Fingerprint` is 16 hex digits over every file
+but `map.json`: two machines with the same fingerprint have the same map (the hosting checks a map sent to
+a joining player by it). SimTest `map_pack_test` reads every pack under `Data/Maps`.
+
 ## Licences
 
 Ground: Scottish Government LiDAR for Scotland (national programme, 50 cm DTM), Open Government

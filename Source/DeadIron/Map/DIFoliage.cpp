@@ -1,4 +1,5 @@
 #include "Map/DIFoliage.h"
+#include "Map/DIMaps.h"
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
@@ -61,7 +62,8 @@ void ADIFoliage::BeginPlay()
 	Super::BeginPlay();
 	int32 Cmd = 1;
 	bDraw = GetNetMode() != NM_DedicatedServer && !(FParse::Value(FCommandLine::Get(), TEXT("DITrees="), Cmd) && Cmd == 0);
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TreesDir));
+	// "Trees": in the current map's pack (Docs/Map.md "Map packs"); "Data/...": project-relative, as before.
+	const FString Dir = TreesDir.StartsWith(TEXT("Data/")) ? FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TreesDir)) : FDIMaps::DataFile(this, TreesDir);
 	TWeakObjectPtr<ADIFoliage> Self(this);
 	const double T0 = FPlatformTime::Seconds();
 	Async(EAsyncExecution::ThreadPool, [Self, Dir, T0]()

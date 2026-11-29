@@ -32,9 +32,13 @@ class ADIEstate : public AActor
 public:
 	ADIEstate();
 
-	/** The ground's folder, from the project's (Data/Maps/Estate). */
+	/** The ground's folder, project-relative. Empty (the default): the current map's pack (FDIMaps::DataDir),
+	 *  Data/Maps/Estate on the estate, Saved/Maps/<id> on a baked map. */
 	UPROPERTY(EditAnywhere, Category = "Estate")
-	FString GroundDir = TEXT("Data/Maps/Estate");
+	FString GroundDir;
+
+	/** The folder the ground (and the water, which reads the same pack) loads from, absolute. */
+	FString DataDir() const;
 
 	/** Components carrying this tag are the terrain: they get the shared ground material instance. */
 	UPROPERTY(EditAnywhere, Category = "Estate")

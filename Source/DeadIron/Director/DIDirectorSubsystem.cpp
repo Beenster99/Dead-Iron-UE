@@ -1,4 +1,5 @@
 #include "Director/DIDirectorSubsystem.h"
+#include "Map/DIMaps.h"
 
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -216,7 +217,8 @@ void UDIDirectorSubsystem::TryReady()
 	const bool bTrees = Foliage && Foliage->Trees() && Foliage->Trees()->IsLoaded();
 	if (!bTrees && Waited < 20.f) return;
 	std::string Err;
-	if (!Feat.Load(Std(Path(TEXT("Data/Maps/Estate/features.json"))), Std(Path(TEXT("Data/Director/landmarks.json"))), &Err))
+	// The current map's pack (Docs/Map.md "Map packs"): its features, and its named landmarks if it has any.
+	if (!Feat.Load(Std(FDIMaps::DataFile(this, TEXT("features.json"))), Std(FDIMaps::ExtraFile(this, TEXT("landmarks"))), &Err))
 	{
 		UE_LOG(LogDIDirector, Error, TEXT("The map's features did not load: %s. No director on this map."), *Un(Err));
 		bReady = true;

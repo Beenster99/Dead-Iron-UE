@@ -24,9 +24,8 @@ public:
 	ADIEstateJobs();
 	virtual void Tick(float DeltaSeconds) override;
 
-	// Under the project's folder.
-	static constexpr const TCHAR* JobsFile = TEXT("Data/Recovery/estate_jobs.json");
-	static constexpr const TCHAR* PostsFile = TEXT("Data/Recovery/estate_posts.json");
+	// The files come from the current map's map.json "extra" (posts, jobs): the estate's are
+	// Data/Recovery/estate_posts.json and estate_jobs.json (FDIMaps::ExtraFile).
 
 private:
 	UPROPERTY(VisibleAnywhere)

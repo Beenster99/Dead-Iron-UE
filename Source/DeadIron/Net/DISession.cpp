@@ -1,4 +1,5 @@
 #include "Net/DISession.h"
+#include "Map/DIMaps.h"
 
 #include "Game/DISettings.h"
 
@@ -134,14 +135,13 @@ FString UDISession::NameOption() const
 TArray<UDISession::FMapChoice> UDISession::Maps()
 {
 	// Only the finished, baked maps are the player's (person, 2026-11-28). The yard and the proving ground
-	// are test maps: never offered, only loaded by name by the PC's checks (Docs/Menus.md).
-	static const FMapChoice All[] = {
-		{TEXT("/Game/Maps/Estate"), TEXT("Saddell estate"), TEXT("The big Kintyre estate: the farm yard at Glen Saddell, the forest tracks, the moor, the quarry and the jobs")},
-	};
+	// are test maps: never offered, only loaded by name by the PC's checks (Docs/Menus.md). The list is the
+	// map packs whose map.json says "offered" (Docs/Map.md "Map packs"), the estate's first. Maps made by
+	// the map baker join it once their level and the hosting are in (map baker M1, M4).
 	TArray<FMapChoice> Out;
-	for (const FMapChoice& M : All)
-		if (FPackageName::DoesPackageExist(M.Path)) Out.Add(M);
-	if (Out.IsEmpty()) Out.Add(All[0]);
+	for (const FDIMapInfo& M : FDIMaps::All())
+		if (M.bOffered && !M.bBaked && FPackageName::DoesPackageExist(M.Level)) Out.Add({M.Level, M.Name, M.About});
+	if (Out.IsEmpty()) Out.Add({TEXT("/Game/Maps/Estate"), TEXT("Saddell estate"), TEXT("The big Kintyre estate: the farm yard at Glen Saddell, the forest tracks, the moor, the quarry and the jobs")});
 	return Out;
 }
 
