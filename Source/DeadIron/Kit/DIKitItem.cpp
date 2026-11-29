@@ -115,6 +115,8 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("jack")) { OutSize = FVector(30.f, 14.f, 20.f); OutColour = FLinearColor(0.6f, 0.05f, 0.03f); }
 	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
 	else if (K == TEXT("filler")) { OutMesh = Cyl; OutSize = FVector(11.f, 11.f, 9.f); OutColour = FLinearColor(0.8f, 0.78f, 0.7f); }
+	else if (K == TEXT("hammer")) { OutSize = FVector(4.f, 13.f, 32.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
+	else if (K == TEXT("ram")) { OutSize = FVector(40.f, 20.f, 18.f); OutColour = FLinearColor(0.85f, 0.35f, 0.05f); }
 }
 
 UStaticMesh* ADIKitItem::ModelOf(FName Kind)
@@ -141,7 +143,7 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 	const FString K = Kind.ToString();
 	if (!bFirstPerson)
 	{
-		if (K == TEXT("jack") || K == TEXT("pump")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
+		if (K == TEXT("jack") || K == TEXT("pump") || K == TEXT("ram")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
 		return FTransform(FRotator(-20.f, 0.f, 0.f), FVector(30.f, 30.f, 0.f));
 	}
 	if (K == TEXT("spanner")) return FTransform(FRotator(8.f, -12.f, 50.f), FVector(38.f, 17.f, -17.f));
@@ -149,6 +151,9 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
 	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
 	if (K == TEXT("filler")) return FTransform(FRotator(-25.f, -10.f, 0.f), FVector(38.f, 16.f, -18.f));
+	// (The body hammer up and ready, its face ahead; the ram carried like the pump.)
+	if (K == TEXT("hammer")) return FTransform(FRotator(15.f, -14.f, 0.f), FVector(38.f, 18.f, -16.f));
+	if (K == TEXT("ram")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(50.f, 22.f, -26.f));
 	// (The big ones carried in front, low and right, where you can see them: 0.2.0's hung 80 cm under the
 	// eye, out of sight. A 90 degree view shows down to about 30 degrees under its middle.)
 	if (K == TEXT("jack")) return FTransform(FRotator(-12.f, -18.f, 0.f), FVector(62.f, 24.f, -30.f));

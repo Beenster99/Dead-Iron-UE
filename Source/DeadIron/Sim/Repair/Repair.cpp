@@ -196,6 +196,7 @@ std::vector<double> DealBends(const std::vector<std::string>& Parts, double Age,
 {
 	std::vector<double> Out(Parts.size(), 0.0);
 	const double A = Clamp01(Age);
+	if (A < Tune().WreckFrom) return Out;
 	for (size_t i = 0; i < Parts.size(); i++)
 	{
 		if (!Bendable(Parts[i])) continue;
@@ -279,6 +280,7 @@ double DealRod(double Age, int Seed)
 {
 	DeadIronCondition::Stream r(double((uint32_t(Seed) * 2654435761u + 99u) % 2147483646u));
 	r();
+	if (Clamp01(Age) < Tune().WreckFrom) return 0.0;
 	return r() < Tune().RodWreck * Clamp01(Age) ? 0.4 + 0.6 * r() : 0.0;
 }
 

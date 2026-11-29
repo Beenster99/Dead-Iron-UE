@@ -241,6 +241,8 @@ int main()
 		{
 			const std::vector<double> New = DealBends(Ids, 0, Seed);
 			for (double B : New) Wrong += B != 0 ? 1 : 0;
+			// (A truck of the workshop's usual age, 0.5, a starter or a game's healthy one: none either.)
+			for (double B : DealBends(Ids, 0.5, Seed)) Wrong += B != 0 ? 1 : 0;
 			const std::vector<double> Old = DealBends(Ids, 1, Seed);
 			for (size_t i = 0; i < Ids.size(); i++)
 			{
@@ -328,7 +330,7 @@ int main()
 		K.At = V3(0.3, 0.4, 2.0);
 		SIMTEST_CHECK(RodFromKnock(K, -1.4) == 0, "one at her back doesn't");
 		int Rods = 0;
-		for (int Seed = 1; Seed <= 100; Seed++) Rods += DealRod(1, Seed) > 0 ? 1 : 0, Rods += DealRod(0, Seed) > 0 ? 1000 : 0;
+		for (int Seed = 1; Seed <= 100; Seed++) Rods += DealRod(1, Seed) > 0 ? 1 : 0, Rods += DealRod(0, Seed) > 0 ? 1000 : 0, Rods += DealRod(0.5, Seed) > 0 ? 1000 : 0;
 		SIMTEST_CHECK(Rods >= 30 && Rods <= 70, "about half of old wrecks have a bent rod; new trucks none");
 	}
 

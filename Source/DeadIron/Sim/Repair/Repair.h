@@ -63,6 +63,7 @@ struct RepairTuning
 	double BendLeast = 0.02;     // less bent than this is straight
 	// Bends dealt: an old wreck's (each bendable part's chance at age 1, by its weight) and a knock's.
 	double WreckChance = 0.35;
+	double WreckFrom = 0.6;      // a truck younger than this (Age 0..1) comes with nothing bent
 	double KnockBendFrom = 0.06; // a dent deeper than this (m) on a bendable part bends it ...
 	double KnockBendFull = 0.10; // ... by this much more for a full bend
 	double BendBow = 0.09;       // a full bend drawn this far (m) at its worst end

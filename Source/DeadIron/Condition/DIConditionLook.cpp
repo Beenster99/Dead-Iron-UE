@@ -7,6 +7,7 @@
 #include "Sim/Condition/Damage.h"
 #include "Sim/Condition/Filler.h"
 #include "Sim/Condition/RustField.h"
+#include "Sim/Repair/Repair.h"
 #include "Workshop/DIPartShapes.h"
 
 namespace DIConditionLookDetail
@@ -16,6 +17,7 @@ struct FTwin
 	TWeakObjectPtr<UStaticMeshComponent> Part;
 	TWeakObjectPtr<UProceduralMeshComponent> Mesh;
 	TArray<FDIPartDent> Dents;   // as last pressed
+	int32 Bend = 0;              // its bend as last pressed, in fiftieths (Sim/Repair)
 	TArray<FName> Slots;         // each section's material slot on the part
 };
 TArray<FTwin>& Twins()
@@ -51,7 +53,17 @@ void Drop(UStaticMeshComponent* C)
 
 // The part drawn dented: its .glb's corners in its mesh's frame (cm), every surface a section,
 // cut finer and pressed where its dents are (Sim/Condition Press), on a procedural mesh hung under it.
-void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents)
+// Its dents still in it (one tapped out stays on, flat, for the paint knocked off round it) and its bend.
+TArray<FDIPartDent> Standing(const TArray<FDIPartDent>& Dents)
+{
+	TArray<FDIPartDent> Out;
+	for (const FDIPartDent& D : Dents)
+		if (D.Depth > 0) Out.Add(D);
+	return Out;
+}
+int32 BendStep(float Bend) { return FMath::Clamp(FMath::RoundToInt(Bend * 50.f), 0, 50); }
+
+void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
 {
 	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part);
 	if (!S) return;
@@ -60,6 +72,8 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 	std::vector<DeadIronCondition::PartDent> Sim;
 	for (const FDIPartDent& D : Dents) Sim.push_back(D.ToSim());
 	std::vector<DeadIronCondition::Dent> Drawn = DeadIronCondition::DrawnDents(Sim);
+	// (A bend: a wide push in at one end of it, Sim/Repair.)
+	for (const DeadIronCondition::Dent& D : DeadIronRepair::BendDents(S->Geom, Bend / 50.0, int32(FCrc::StrCrc32(*Part.ToString()) & 0xffff))) Drawn.push_back(D);
 	// (The dents in the mesh's frame: metres along its axes.)
 	for (DeadIronCondition::Dent& D : Drawn)
 	{
@@ -142,6 +156,7 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 		Section++;
 	}
 	T->Dents = Dents;
+	T->Bend = Bend;
 	M->SetVisibility(C->IsVisible());
 	C->SetHiddenInGame(true);
 }
@@ -203,12 +218,14 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	}
 	// Its dents: pressed into a twin, made again only when they change shape.
 	FTwin* T = Find(C);
-	if (F.Dents.Num() == 0)
+	const TArray<FDIPartDent> In = Standing(F.Dents);
+	const int32 Bend = BendStep(F.Bend);
+	if (In.Num() == 0 && Bend == 0)
 	{
 		if (T) Drop(C);
 		return;
 	}
-	if (T && SameShape(T->Dents, F.Dents))
+	if (T && T->Bend == Bend && SameShape(T->Dents, In))
 	{
 		// (The same dents: the materials, in case the look made new ones.)
 		if (UProceduralMeshComponent* M = T->Mesh.Get())
@@ -219,7 +236,7 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 			}
 		return;
 	}
-	Press(C, Kind, Part, F.Dents);
+	Press(C, Kind, Part, In, Bend);
 }
 
 void SyncTwins()
