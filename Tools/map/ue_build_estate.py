@@ -12,7 +12,7 @@ Then:
 and the far view (World Partition's HLODs, the same Nanite tiles drawn without collision beyond the
 streaming range):
     UnrealEditor-Cmd.exe DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering -unattended
-Then run Tools/ue_build_ground.py again: its rut patch then uses this map's MF_GroundSurface under the ruts.
+It then runs Tools/ue_build_ground.py again itself, so its rut patch uses this map's MF_GroundSurface under the ruts.
 
 Safe to run again. Meshes already imported are kept (set DI_ESTATE_REIMPORT=1 to import them afresh);
 materials and the level are made afresh. Nothing it makes is tracked in Git (/Content is ignored).
@@ -574,15 +574,7 @@ def surface_function(tex, spec, weights, mpc, mpc_names):
     so the rut patch and the ground beside it match at the rim; plain earth without the weight pictures.
     (Until 0.3.0 it read RVT_EstateGround. In the packaged game that texture's pages came back unwritten,
     black and glossy, and the patch round a truck showed as black and mirror-like polygons.)"""
-    # Emptied and filled again, never deleted: M_GroundPatch (Tools/ue_build_ground.py) calls it, and a call to
-    # a function made afresh loses its link, leaving the patch's MF_GroundRuts inputs unwired ("Missing
-    # function input 'BaseColor'" on Si-Beast, 0.3.0) until the ground builder runs again.
-    path = DEST + "/MF_GroundSurface"
-    if eal.does_asset_exist(path):
-        mf = unreal.load_asset(path)
-        mel.delete_all_material_expressions_in_function(mf)
-    else:
-        mf = asset_tools.create_asset("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
     g = Graph(mf, True)
     if weights:
@@ -1170,6 +1162,14 @@ def build():
     log("estate built: %d tiles, %d far pieces, %d bridges, %d water pieces; %s" % (
         len(tiles), len(far), len(bridges), len(water),
         "now build its HLODs (the WorldPartitionHLODsBuilder line in this file's notes)" if partitioned else "not partitioned"))
+    # The rut patch's material calls MF_GroundSurface, which was just made afresh: a call to the old one comes
+    # out unwired ("(Function MF_GroundRuts) Missing function input 'BaseColor'" on M_GroundPatch, Si-Beast
+    # 0.3.0). So the ground builder is run again here, rather than hanging on someone remembering to.
+    ground = os.path.join(project(), "Tools", "ue_build_ground.py")
+    if os.path.exists(ground):
+        log("running Tools/ue_build_ground.py again, so the rut patch takes this MF_GroundSurface")
+        import runpy
+        runpy.run_path(ground, run_name="__main__")
 
 
 build()

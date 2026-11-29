@@ -111,7 +111,7 @@ UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\env\ue_imp
 UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"
 UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\map\ue_build_estate.py"
 UnrealEditor-Cmd DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"   # again: the rut patch now uses MF_GroundSurface
+UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"   # again (ue_build_estate.py now does this itself at its end; harmless to repeat)
 ```
 
 (The weather's `Tools/ue_build_weather.py`, when there, goes before `ue_build_estate.py`: the ground and
