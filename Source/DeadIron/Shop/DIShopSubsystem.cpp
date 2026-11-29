@@ -15,6 +15,10 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
 #include "Shop/DIShopHands.h"
+#include "Shop/DIShopRadio.h"
+#include "Shop/SDIShopRadioPage.h"
+#include "Radio/DIRadioPages.h"
+#include "GameFramework/PlayerController.h"
 #include "Shop/DIShopTest.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Sim/Vehicle/SimJson.h"
@@ -350,6 +354,13 @@ void UDIShopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Page.Order = 40;
 	Page.Make = [](UDINoticeboardHands* Hands) -> TSharedRef<SWidget> { return SNew(SDIShopBoardPage).Hands(Hands); };
 	DIBoardPages::Register(Page);
+	// The CB's "Parts order" page (Radio/DIRadioPages), on every machine.
+	FDIRadioPage Radio;
+	Radio.Id = TEXT("parts");
+	Radio.Title = NSLOCTEXT("DeadIron", "PartsRadioPage", "Parts order");
+	Radio.Order = 20;
+	Radio.Make = [](UDIRadioHands* Hands) -> TSharedRef<SWidget> { return SNew(SDIShopRadioPage).Hands(Hands); };
+	DIRadioPages::Register(Radio);
 	Books();
 	// (A game that is loaded lays its own shelf over this in HostLoad.)
 	if (OnShelf.All().empty()) StartShelf();
@@ -461,9 +472,57 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 	return ADIKitItem::SpawnKind(W, FName(*S(I.KitId)), FTransform(At.GetRotation(), At.GetLocation() + FVector(0.0, 0.0, bSettle ? 20.0 : 0.0)), -1.f);
 }
 
-bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FString& Say)
+int32 UDIShopSubsystem::HostDeliverDue(double Now)
+{
+	if (!IsHost()) return 0;
+	const DeadIronShop::Catalogue& C = Catalogue();
+	int32 Brought = 0, Back = 0;
+	for (int32 K = 0; K < Due.Num(); ++K)
+	{
+		const FDue D = Due[K];
+		if (D.At > Now) continue;
+		Due.RemoveAt(K--);
+		const DeadIronShop::Item* I = C.Find(U8(D.Sku));
+		if (!I) { Back += D.Paid; continue; }
+		if (I->bShelf)
+		{
+			OnShelf.Add(I->Shelf, I->Amount);
+			++ShelfCount;
+			++Brought;
+			continue;
+		}
+		const DeadIronShop::EGrade Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(D.Grade, 0, 2));
+		AActor* A = HostMake(*I, D.Place, NextPlace(nullptr), true, FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(*I, Grade, D.Day)));
+		if (!A) { Back += D.Paid; continue; }
+		FGoods G;
+		G.Thing = A;
+		G.Sku = D.Sku;
+		G.Place = D.Place;
+		G.Paid = D.Paid;
+		if (const ADIKitItem* Kit = Cast<ADIKitItem>(A)) G.Amount = Kit->Amount();
+		if (const ADILoosePart* L = Cast<ADILoosePart>(A)) G.Was = L->Finish();
+		Goods.Add(G);
+		++Brought;
+	}
+	if (Back > 0)
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostRefund(TEXT("Parts by radio: not delivered"), Back);
+	if (Brought > 0)
+	{
+		// Everyone hears the van has been.
+		const FString Said = FString::Printf(TEXT("The parts van has been: %d thing%s ordered by radio %s in the shed."), Brought, Brought == 1 ? TEXT("") : TEXT("s"), Brought == 1 ? TEXT("is") : TEXT("are"));
+		if (UWorld* W = GetWorld())
+			for (TActorIterator<ADICharacter> It(W); It; ++It)
+				if (UDIShopHands* H = It->FindComponentByClass<UDIShopHands>()) H->HostTell(Said);
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: the van brought %d thing(s) ordered by radio (%d given back)"), Brought, Back);
+	}
+	return Brought;
+}
+
+bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FString& Say, bool bByRadio)
 {
 	if (!IsHost()) return false;
+	FTransform RadioSpot;
+	if (bByRadio && !DeliverySpot(RadioSpot)) { Say = TEXT("There's no shed here for the van to deliver to."); return false; }
 	const DeadIronShop::Catalogue& C = Catalogue();
 	std::vector<DeadIronShop::Line> Basket;
 	int32 Things = 0;
@@ -529,6 +588,28 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		const FString Place = S(C.PlaceOf(B));
 		const int32 Each = C.Price(I, B.Grade);
 		const FDIPartFinish Finish = FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(I, B.Grade, Today));
+		// By radio: paid for now, on the van, at the shed after its wait.
+		if (bByRadio)
+		{
+			for (int32 N = 0; N < B.Count; ++N)
+			{
+				FDue D;
+				D.Sku = S(I.Sku);
+				D.Place = Place;
+				D.Grade = uint8(B.Grade);
+				D.Paid = Each;
+				D.Day = Today;
+				D.At = Con->Now() + TradeRules().RadioWait;
+				Due.Add(D);
+				if (B.Grade != DeadIronShop::EGrade::New)
+				{
+					++Bought.FindOrAdd(BoughtKey(I.Sku, B.Grade));
+					++ShelfCount;
+				}
+			}
+			Made += B.Count;
+			continue;
+		}
 		// Grit, primer, paint and top coats go straight on the shelf of supplies.
 		if (I.bShelf)
 		{
@@ -563,7 +644,8 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	++OrderCount;
 	FTransform Spot;
 	Say = FString::Printf(TEXT("Ordered: %s, %s. %s"), *What, *Money(Total - Back),
-		Shelved == Made ? TEXT("On the shelf of supplies in the shed now.")
+		bByRadio ? *FString::Printf(TEXT("The van will have it on the shed's delivery spot in about %d minutes."), FMath::RoundToInt(float(TradeRules().RadioWait / 60.0)))
+		: Shelved == Made ? TEXT("On the shelf of supplies in the shed now.")
 		: Shelved > 0 ? TEXT("The supplies are on the shelf, the rest on the delivery spot in the shed.")
 		: DeliverySpot(Spot) ? TEXT("On the delivery spot in the shed now.") : TEXT("Laid in front of you."));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s ordered %s for %d (%d made, %d given back)"), By ? *By->GetName() : TEXT("someone"), *What, Total, Made, Back);
@@ -622,6 +704,8 @@ FString UDIShopSubsystem::SaveText()
 		Out += FString::Printf(TEXT("%s|%s|%d|%.2f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.3f|%.3f|%.3f|%.3f\n"), *G.Sku, *G.Place, G.Paid, Amount, P.X, P.Y, P.Z, R.Pitch, R.Yaw, R.Roll,
 			Fin.Rust, Fin.Grime, Fin.Holes, Fin.Bend);
 	}
+	// due|sku|place|grade|paid|day|at: ordered by radio, on its way.
+	for (const FDue& D : Due) Out += FString::Printf(TEXT("due|%s|%s|%d|%d|%d|%.1f\n"), *D.Sku, *D.Place, int32(D.Grade), D.Paid, D.Day, D.At);
 	// bought|day|sku|grade|count: what has come off today's second-hand stock.
 	for (const TPair<FString, int32>& KV : Bought) Out += FString::Printf(TEXT("bought|%d|%s|%d\n"), BoughtDay, *KV.Key, KV.Value);
 	// supply|name|amount for everything on the shelf of supplies (an empty one too: it was used up).
@@ -641,6 +725,7 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 	// The shelf: as saved, or (a game saved before there was one) as a new game's.
 	StartShelf();
 	Bought.Reset();
+	Due.Reset();
 	BoughtDay = Day();
 	bool bShelfSaved = false;
 	for (const FString& Line : Lines)
@@ -652,6 +737,18 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 			if (!bShelfSaved) OnShelf.Clear();
 			bShelfSaved = true;
 			OnShelf.Set(U8(F[1]), FCString::Atod(*F[2]));
+			continue;
+		}
+		if (F.Num() == 7 && F[0] == TEXT("due"))
+		{
+			FDue D;
+			D.Sku = F[1];
+			D.Place = F[2];
+			D.Grade = uint8(FCString::Atoi(*F[3]));
+			D.Paid = FCString::Atoi(*F[4]);
+			D.Day = FCString::Atoi(*F[5]);
+			D.At = FCString::Atod(*F[6]);
+			Due.Add(D);
 			continue;
 		}
 		if (F.Num() == 5 && F[0] == TEXT("bought"))
@@ -694,6 +791,18 @@ void UDIShopSubsystem::Tick(float DeltaTime)
 	HandsClock += DeltaTime;
 	if (HandsClock < 1.0) return;
 	HandsClock = 0.0;
+	// The van's round: what was ordered by radio and is due.
+	if (Due.Num() > 0)
+		if (const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) HostDeliverDue(Con->Now());
+	// Every player's controller gets its radio orders (with them in a seat as on foot).
+	for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+		if (APlayerController* PC = It->Get())
+			if (!PC->FindComponentByClass<UDIShopRadio>())
+			{
+				UDIShopRadio* R = NewObject<UDIShopRadio>(PC, TEXT("ShopRadio"));
+				PC->AddInstanceComponent(R);
+				R->RegisterComponent();
+			}
 	// A new day: yesterday's purchases no longer count against the stock.
 	if (Day() != BoughtDay)
 	{

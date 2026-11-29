@@ -32,13 +32,21 @@ struct TradeTuning
 	double ReconIn = 0.5;       // the chance there is a reconditioned one on a day
 	double UsedIn = 0.65;       // and a used one
 	int Most = 3;               // the most second-hand ones of a part on a day
-	double Sell = 0.06;         // what a good part sells for, as a share of new
+	double Sell = 0.045;        // what a good part sells for, as a share of new
 	double ScrapPerKg = 0.01;   // pounds a kilo for one past saving
 	double RustLoss = 0.6;      // a wholly rusty part loses this share of its value
 	double HoleLoss = 0.7;      // and one rusted right through this
-	// From prices.json's "trade" (missing values keep the defaults above).
+	// A second-hand vehicle on the noticeboard (stage S5): its share of what the board charges, the age
+	// she comes at (0 sound .. 1 a wreck), and how long an order made by CB radio takes to reach the shed
+	// (seconds of the contract book's clock).
+	double VehicleUsed = 0.55, VehicleUsedAge = 0.85, RadioWait = 600;
+	// From prices.json's "trade" and "vehicles" (missing values keep the defaults above).
 	void Read(const DeadIronSim::Json& Prices);
 };
+
+// What a second-hand one costs when the board charges BoardPrice for her now. 0: none offered (she is
+// the free first truck, or the board charges nothing).
+int SecondHandVehicle(int BoardPrice, const TradeTuning& T = TradeTuning());
 
 constexpr int Plenty = 99;      // new from the makers, in stock
 

@@ -38,6 +38,9 @@ public:
 	ADIEngineCrane* SpawnCrane(const FVector& At, float Yaw);
 
 	float NewTruckAge = 0.5f;
+	// Host: fits a just-stood truck out now at that age (0 sound .. 1 a wreck), not NewTruckAge: the
+	// noticeboard's second-hand vehicles (Shed/DIShedSubsystem, Docs/Shop.md).
+	void HostFitOutAged(AActor* A, float Age);
 
 private:
 	TArray<TWeakObjectPtr<UDITeardownComponent>> Teardowns;

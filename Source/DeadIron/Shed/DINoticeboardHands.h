@@ -31,7 +31,7 @@ public:
 	// The owner's machine: the board you stand at, looking at it (null: none).
 	AActor* At() const { return Board.Get(); }
 	// The owner's machine: order a kind on the board (the panel's buttons).
-	void Order(FName Kind);
+	void Order(FName Kind, bool bSecondHand = false);
 	// The owner's machine: open the board's panel (as Interact does at the board), at a page of it
 	// (Shed/DIBoardPages.h; none: its vehicles).
 	void OpenBoard(FName Page = NAME_None);
@@ -52,7 +52,7 @@ private:
 	static AActor* LookedAt(const TArray<TWeakObjectPtr<AActor>>& Of, const FVector& Eye, const FVector& Dir, float& D);
 
 	UFUNCTION(Server, Reliable)
-	void ServerOrder(FName Kind);
+	void ServerOrder(FName Kind, bool bSecondHand);
 	UFUNCTION(Server, Reliable)
 	void ServerSwitch();
 	UFUNCTION(Server, Reliable)

@@ -6,6 +6,7 @@
 #include "InputCoreTypes.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -128,6 +129,35 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(About)).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Faint).AutoWrapText(true)]
 			]
 		];
+		// A truck the board charges for can be had second-hand from Mr Hughes's yard (Docs/Shop.md, S5).
+		UDIShedSubsystem* Shed = Hands.IsValid() ? UDIShedSubsystem::Get(Hands.Get()) : nullptr;
+		const int32 Used = Shed ? Shed->UsedPriceOf(Kind) : 0;
+		if (Used > 0)
+		{
+			const bool bCanUsed = Used <= Purse;
+			List->AddSlot().AutoHeight().Padding(28.f, 0.f, 0.f, 6.f)
+			[
+				SNew(SButton)
+				.ButtonColorAndOpacity(DIBoardPages::Paper)
+				.ContentPadding(FMargin(14.f, 5.f))
+				.OnClicked(this, &SDINoticeboard::ChooseUsed, Kind)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(FString::Printf(TEXT("%s, second-hand from Mr Hughes: older and rustier, with something wrong to find"), *Title)))
+						.Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Ink).AutoWrapText(true)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(FString::Printf(TEXT("%s%s"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(Used).c_str()), bCanUsed ? TEXT("") : TEXT(" (not enough in the purse)"))))
+						.Font(DIBoardPages::Font(12, true)).ColorAndOpacity(bCanUsed ? DIBoardPages::Good : DIBoardPages::Bad)
+					]
+				]
+			];
+		}
 	}
 	return SNew(SScrollBox) + SScrollBox::Slot()[List];
 }
@@ -151,6 +181,12 @@ FReply SDINoticeboard::Show(FName Page)
 FReply SDINoticeboard::Choose(FName Kind)
 {
 	if (UDINoticeboardHands* H = Hands.Get()) H->Order(Kind);
+	return FReply::Handled();
+}
+
+FReply SDINoticeboard::ChooseUsed(FName Kind)
+{
+	if (UDINoticeboardHands* H = Hands.Get()) H->Order(Kind, true);
 	return FReply::Handled();
 }
 

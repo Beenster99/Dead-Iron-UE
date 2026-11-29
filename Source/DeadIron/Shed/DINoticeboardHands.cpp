@@ -115,10 +115,10 @@ void UDINoticeboardHands::OpenBoard(FName Page)
 	PC->OpenPanel(Panel, Panel->FirstButton());
 }
 
-void UDINoticeboardHands::Order(FName Kind)
+void UDINoticeboardHands::Order(FName Kind, bool bSecondHand)
 {
 	if (ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC())) PC->ClosePanel();
-	ServerOrder(Kind);
+	ServerOrder(Kind, bSecondHand);
 }
 
 bool UDINoticeboardHands::HostNearBoard() const
@@ -151,7 +151,7 @@ void UDINoticeboardHands::ServerTakeContract_Implementation(int32 Id)
 	else if (!Why.IsEmpty()) ClientSay(Why);
 }
 
-void UDINoticeboardHands::ServerOrder_Implementation(FName Kind)
+void UDINoticeboardHands::ServerOrder_Implementation(FName Kind, bool bSecondHand)
 {
 	APawn* Who = Cast<APawn>(GetOwner());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
@@ -164,7 +164,7 @@ void UDINoticeboardHands::ServerOrder_Implementation(FName Kind)
 		return;
 	}
 	FString Said;
-	Shed->HostOrderAny(Kind, Who, Said);
+	Shed->HostOrderAny(Kind, Who, Said, bSecondHand);
 	if (!Said.IsEmpty()) ClientSay(Said);
 }
 

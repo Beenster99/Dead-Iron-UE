@@ -344,7 +344,7 @@ int main()
 		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Contracts/prices.json", Fleet), "the fleet's prices read");
 		TradeTuning T;
 		T.Read(PricesJson);
-		SIMTEST_CHECK(T.DaySeconds == 1800 && T.Sell == 0.06, "the trade's rules are prices.json's");
+		SIMTEST_CHECK(T.DaySeconds == 1800 && T.Sell == 0.045 && T.VehicleUsed == 0.55 && T.RadioWait == 600, "the trade's rules are prices.json's");
 		SIMTEST_CHECK(DayOf(0, T) == 0 && DayOf(1799, T) == 0 && DayOf(1800, T) == 1 && DayOf(-5, T) == 0, "a shop day is Dead Iron's half hour of play");
 		const Item* Door = C.Find("ranger/doorL");
 		const Item* Starter = C.Find("ranger/starter");
@@ -452,9 +452,12 @@ int main()
 			const int Costs = static_cast<int>(Kinds ? Kinds->Num(K.first, Fleet.Num("other", 400)) : 0);
 			std::printf("    %-10s costs %5d, her parts sell for %4d\n", K.first.c_str(), Costs, Sum);
 			++Priced;
-			Pays += Sum >= Costs * 0.8 ? 1 : 0;
+			// (Bought second-hand she is cheaper still, and her parts must not fetch that either.)
+			const int Used = SecondHandVehicle(Costs, T);
+			Pays += (Sum >= Costs * 0.8 || Sum >= Used * 0.9 || Used >= Costs || Used < 1) ? 1 : 0;
 		}
-		SIMTEST_CHECK(Priced >= 9 && Pays == 0, "every vehicle's parts sell for under four fifths of what she costs");
+		SIMTEST_CHECK(Priced >= 9 && Pays == 0, "every vehicle's parts, sold as good as new, fetch less than she costs second-hand");
+		SIMTEST_CHECK(SecondHandVehicle(0, T) == 0 && SecondHandVehicle(250, T) == 138, "no second-hand one of a free truck; a Ranger at 250 is 138 second-hand");
 	}
 
 	SIMTEST_SECTION("Prices sit with what contracts pay");

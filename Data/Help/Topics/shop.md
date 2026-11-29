@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 covers: Docs/Shop.md
 ---
 The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
@@ -108,6 +108,16 @@ Mr Hughes buys parts you do not want, for scrap-yard money.
 A good part fetches a little; rust, holes, dents and bends fetch less; a wreck goes for its weight in
 scrap, and a very cheap part for nothing. A whole vehicle's parts never fetch what she cost. Something
 you had delivered and have not touched is not sold: send it back for all its money instead.
+
+## Ordering by radio
+
+Out on the estate and short of a part? Any CB set will do: in a truck's seat, or the set in the shed.
+
+1. Open the CB and press **Parts order**
+2. Pick an aisle and a vehicle, or type in the search box
+3. Press **Order** beside what you want. It is paid for from the purse at once
+
+The parts van takes about ten minutes. Everyone is told when it has been, and the goods are waiting on the delivery spot in the shed (supplies go straight on the shelf). Only new parts come by radio; for second-hand ones, and for the picture, use the parts book ([[cb-radio]]).
 
 ## Playing together
 

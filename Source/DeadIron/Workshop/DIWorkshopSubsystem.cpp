@@ -70,6 +70,14 @@ void UDIWorkshopSubsystem::Tick(float)
 		if (A.IsValid()) FitOut(A.Get());
 }
 
+void UDIWorkshopSubsystem::HostFitOutAged(AActor* A, float Age)
+{
+	const float Was = NewTruckAge;
+	NewTruckAge = Age;
+	FitOut(A);
+	NewTruckAge = Was;
+}
+
 void UDIWorkshopSubsystem::FitOut(AActor* A)
 {
 	if (ADITruck* T = Cast<ADITruck>(A))

@@ -221,6 +221,14 @@ void UDIFixSubsystem::Tick(float DeltaTime)
 		if (A.IsValid()) FitOut(A.Get());
 }
 
+void UDIFixSubsystem::HostFitOutAs(AActor* A, const FString& Condition)
+{
+	const FString Was = NextCondition;
+	NextCondition = Condition;
+	FitOut(A);
+	NextCondition = Was;
+}
+
 void UDIFixSubsystem::FitOut(AActor* A)
 {
 	if (ADITruck* T = Cast<ADITruck>(A))

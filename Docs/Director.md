@@ -74,7 +74,8 @@ OnWorldBeginPlay on every machine. While the player is at a set, the map and CB 
 above the jobs; pressing it opens the page in the jobs' place, with "Back to the CB" over it. Leaving the set closes
 it. What the page picks goes to the host through the area's own server call, which checks
 `UDIDirectorSubsystem::AtSet(Pawn)` there (in any truck's seat, or by the shed's set). The Shed Shop's parts order
-by radio is one.
+by radio is one (Docs/Shop.md "Second-hand vehicles and ordering by radio"): paid for at once, and at the
+shed's delivery spot ten minutes of the contract book's clock later.
 
 ## The sets
 

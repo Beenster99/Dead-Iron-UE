@@ -48,6 +48,8 @@ public:
 	int32 Taken = 0;
 	// Host: the shelf of supplies as this player's machine was last sent it (UDIShopSubsystem::ShelfSerial).
 	int32 ShelfSent = -1;
+	// Host: says something to this player on their prompt line (the van has been).
+	void HostTell(const FString& S) { ClientSay(S, false); }
 	UFUNCTION(Client, Reliable)
 	void ClientShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
 	UFUNCTION(Client, Reliable)
