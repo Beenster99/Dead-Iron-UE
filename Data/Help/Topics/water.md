@@ -21,6 +21,7 @@ The estate's burns and rivers run downhill with real depth and current. Six ford
 - Wheels throw spray, more the faster you go and the deeper the water; spinning wheels throw sheets of it. Drive in fast and the water bursts up round her; a big bow wave breaks white over her front.
 - She drips for a while after she climbs out, and you splash as you wade or jump in.
 - You hear a burn before you see it: louder and busier the faster it runs, a deep roar in spate. The water sloshes round her wheels as she goes through, and thumps as she drives in fast. Its volume is Ambience in Settings, Sound.
+- Burns are clear: you see the stones of the bed through the shallows, tinted amber by the peat, darker where it is deeper.
 - Fast water over stones and the shallows by the banks foam white; deep pools look dark as peat.
 
 ## Floods

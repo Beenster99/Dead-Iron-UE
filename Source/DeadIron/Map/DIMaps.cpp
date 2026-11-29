@@ -3,6 +3,8 @@
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "Map/MapPack.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDIMaps, Log, All);
@@ -109,6 +111,10 @@ const FDIMapInfo* FDIMaps::ForWorld(const UObject* WorldContext)
 	const FString Level = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
 	if (Level == UTF8_TO_TCHAR(DeadIronSim::MapPack::BakedLevel))
 	{
+		// The PC's check of the baked level (Tools/mapbaker/baked_test.ps1): -DIBakedTest=<id> draws any pack
+		// there, the estate's included, so the run-time ground can be held up against the cooked one.
+		FString Test;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DIBakedTest="), Test)) return Find(Test);
 		const FDIMapInfo* M = Find(BakedMap());
 		return M && M->bBaked ? M : nullptr;
 	}

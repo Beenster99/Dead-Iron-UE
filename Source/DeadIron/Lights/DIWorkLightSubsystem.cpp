@@ -12,6 +12,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Net/DISession.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/SimJson.h"
 
 UDIWorkLightSubsystem* UDIWorkLightSubsystem::Get(const UObject* WorldContext)
@@ -61,10 +62,17 @@ void UDIWorkLightSubsystem::Tick(float)
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client) return;
 	// (On the first tick, once the level's floors are all there.)
+	// In a game they are the shed's "Work lights" upgrade (Data/Upgrades/upgrades.json): stood once the team
+	// owns it, a saved game's too. A hands-off test run has them from the start, as its checks expect.
 	if (!bStood)
 	{
-		bStood = true;
-		if (Wanted()) StandLights(*W);
+		const UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this);
+		if (!Wanted()) bStood = true;
+		else if (UDISession::IsTestRun() || (Up && Up->Owns(TEXT("work_lights"))))
+		{
+			bStood = true;
+			StandLights(*W);
+		}
 	}
 	if (Arrived.Num() == 0) return;
 	TArray<TWeakObjectPtr<AActor>> Now = MoveTemp(Arrived);

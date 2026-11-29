@@ -1,5 +1,5 @@
 {
- "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'tint' multiplies the scan's colour (heather's purple-brown on a grass scan, black peat). A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for.",
+ "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'tint' multiplies the scan's colour (the moor's olive-khaki and the bog's brown-olive, both on the dry-grass scan: 0.3.0's purple-grey moor and bare black peat read as concrete and slag). A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for.",
  "roles": {
   "grass": {
    "id": "Grass004",
@@ -16,19 +16,19 @@
    "tile_m": 4.0,
    "layer": 1,
    "tint": [
-    0.55,
-    0.42,
-    0.38
+    0.9,
+    0.8,
+    0.55
    ]
   },
   "peat": {
-   "id": "Ground048",
-   "tile_m": 3.0,
+   "id": "Grass003",
+   "tile_m": 3.5,
    "layer": 2,
    "tint": [
-    0.45,
-    0.38,
-    0.32
+    0.62,
+    0.5,
+    0.34
    ]
   },
   "forest": {

@@ -20,7 +20,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 40, "forty upgrades, as the plan has");
+		SIMTEST_CHECK(C.All().size() == 42, "forty upgrades, as the plan has, and the press and the work lights that stood in the shed");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -73,7 +73,8 @@ int main()
 		SIMTEST_CHECK(bKnown, "every upgrade the layout names is in the catalogue");
 		bool bAll = true;
 		for (const FUpgrade& U : C.All())
-			if (U.bBuilt && !WithProps.count(U.Id))
+			// (The work lights are stood by Lights/DIWorkLightSubsystem when bought, not laid out as props.)
+			if (U.bBuilt && U.Id != "work_lights" && !WithProps.count(U.Id))
 			{
 				std::printf("    %s is on sale but has nothing in the shed\n", U.Id.c_str());
 				bAll = false;
@@ -105,7 +106,8 @@ int main()
 	{
 		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
 		for (const FUpgrade& U : C.All())
-			if (U.bBuilt)
+			// (The press is Repair's own machine and the work lights are Lights' own: they work there.)
+			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights")
 				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight, (U.Id + " does something").c_str());
 	}
 	{

@@ -960,7 +960,12 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
 }
 
-void ADITruck::OnPadLook(const FInputActionValue& V) { FDIPad::Look(this, V.Get<FVector2D>()); }
+void ADITruck::OnPadLook(const FInputActionValue& V)
+{
+	// Round her from outside, up on the stick lifts the camera over her and looks down on her, as Dead
+	// Iron's orbit does (and as the player expects of a chase camera). In the cab it is the head: up looks up.
+	FDIPad::Look(this, V.Get<FVector2D>(), !bCabView);
+}
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
 

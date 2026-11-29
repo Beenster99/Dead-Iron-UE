@@ -7,7 +7,7 @@ keys: E, Mouse wheel, 1, G
 keywords: work light, worklight, lights, lamp, flood, floodlight, tripod, trolley, wheeled, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
 covers: Docs/Lights.md
 ---
-Three portable work lights stand in the shed, switched off, for working late: a **tripod light** with two LED floods, a **wheeled flood light** on a stand with a cable reel, and a low **under-vehicle light** you can slide under a truck. Push them where you need them and switch them on.
+The shed's **Work lights** upgrade, bought on the noticeboard ([[upgrades]]), stands three portable work lights in the shed, switched off, for working late: a **tripod light** with two LED floods, a **wheeled flood light** on a stand with a cable reel, and a low **under-vehicle light** you can slide under a truck. Push them where you need them and switch them on.
 
 ![work-lights] The work lights in the shed at night, switched on.
 

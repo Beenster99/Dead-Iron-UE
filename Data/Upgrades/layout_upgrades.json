@@ -3,7 +3,7 @@
  "sheds": {
   "yard": {
    "tag": {
-    "bench": "workbench",
+    "body press": "body_press", "engine stand": "axle_stands", "axle stand 1": "axle_stands", "axle stand 2": "axle_stands", "tool chest": "workbench", "ladder": "shelving", "crowbar": "shelving", "bench": "workbench",
     "vice": "workbench",
     "toolbox": "workbench",
     "bench oil can": "workbench",
