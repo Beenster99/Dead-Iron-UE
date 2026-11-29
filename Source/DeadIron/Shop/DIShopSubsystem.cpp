@@ -193,6 +193,118 @@ void UDIShopSubsystem::GuestSetShelf(const TArray<FString>& Keys, const TArray<f
 	++ShelfCount;
 }
 
+const DeadIronShop::TradeTuning& UDIShopSubsystem::TradeRules()
+{
+	static DeadIronShop::TradeTuning T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json Prices;
+		FString Why;
+		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) T.Read(Prices);
+	}
+	return T;
+}
+
+int32 UDIShopSubsystem::Day() const
+{
+	const UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	return C ? DeadIronShop::DayOf(C->Now(), TradeRules()) : 0;
+}
+
+FString UDIShopSubsystem::BoughtKey(const std::string& Sku, DeadIronShop::EGrade G) { return FString::Printf(TEXT("%s|%d"), *S(Sku), int32(G)); }
+
+int32 UDIShopSubsystem::StockNow(const DeadIronShop::Item& I, DeadIronShop::EGrade G) const
+{
+	const int32 Today = Day();
+	const int32 Has = DeadIronShop::Stock(I, G, Today, TradeRules());
+	if (Has >= DeadIronShop::Plenty || Today != BoughtDay) return Has;
+	const int32* Gone = Bought.Find(BoughtKey(I.Sku, G));
+	return FMath::Max(0, Has - (Gone ? *Gone : 0));
+}
+
+void UDIShopSubsystem::GuestSetBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts)
+{
+	if (IsHost() || Keys.Num() != Counts.Num()) return;
+	Bought.Reset();
+	BoughtDay = OnDay;
+	for (int32 K = 0; K < Keys.Num(); ++K) Bought.Add(Keys[K], Counts[K]);
+	++ShelfCount;
+}
+
+void UDIShopSubsystem::Sellable(APawn* By, TArray<ADILoosePart*>& Out)
+{
+	UWorld* W = GetWorld();
+	if (!W) return;
+	FTransform Spot;
+	const FVector Near = DeliverySpot(Spot) ? Spot.GetLocation() : (By ? By->GetActorLocation() : FVector::ZeroVector);
+	const DeadIronShop::Catalogue& C = Catalogue();
+	for (TActorIterator<ADILoosePart> It(W); It; ++It)
+	{
+		ADILoosePart* L = *It;
+		if (!Lying(L) || FVector::Dist2D(L->GetComponentsBoundingBox().GetCenter(), Near) > 400.0) continue;
+		if (!C.ForPlace(U8(L->Kind().ToString()), U8(L->Part().ToString()))) continue;
+		// (An unused delivery goes back for all it cost: "Send back what's unused".)
+		const FGoods* G = Goods.FindByPredicate([L](const FGoods& X) { return X.Thing.Get() == L; });
+		if (G && L->Finish().SameLook(G->Was)) continue;
+		Out.Add(L);
+	}
+}
+
+int32 UDIShopSubsystem::HostOffer(APawn* By, int32& OutCount, FString& Say)
+{
+	OutCount = 0;
+	if (!IsHost()) return 0;
+	TArray<ADILoosePart*> Parts;
+	Sellable(By, Parts);
+	const DeadIronShop::Catalogue& C = Catalogue();
+	int32 Pounds = 0;
+	FString List;
+	for (const ADILoosePart* L : Parts)
+	{
+		const DeadIronShop::Item* I = C.ForPlace(U8(L->Kind().ToString()), U8(L->Part().ToString()));
+		const int32 Each = DeadIronShop::SellPrice(C, *I, L->Finish().ToSim(), TradeRules());
+		Pounds += Each;
+		if (OutCount < 6) List += FString::Printf(TEXT("%s%s %s"), OutCount ? TEXT(", ") : TEXT(""), *S(I->Name), *Money(Each));
+		++OutCount;
+	}
+	if (OutCount == 0)
+	{
+		Say = TEXT("Nothing to sell is lying by the delivery spot. Put the parts you don't want there. A delivery nobody has used goes back for all it cost instead.");
+		return 0;
+	}
+	if (OutCount > 6) List += FString::Printf(TEXT(" and %d more"), OutCount - 6);
+	Say = FString::Printf(TEXT("Mr Hughes offers %s for %d part%s by the delivery spot: %s. Press Sell again to take it."), *Money(Pounds), OutCount, OutCount == 1 ? TEXT("") : TEXT("s"), *List);
+	return Pounds;
+}
+
+int32 UDIShopSubsystem::HostSell(APawn* By, FString& Say)
+{
+	if (!IsHost()) return 0;
+	TArray<ADILoosePart*> Parts;
+	Sellable(By, Parts);
+	const DeadIronShop::Catalogue& C = Catalogue();
+	int32 Pounds = 0;
+	for (ADILoosePart* L : Parts)
+	{
+		const DeadIronShop::Item* I = C.ForPlace(U8(L->Kind().ToString()), U8(L->Part().ToString()));
+		Pounds += DeadIronShop::SellPrice(C, *I, L->Finish().ToSim(), TradeRules());
+		Goods.RemoveAll([L](const FGoods& G) { return G.Thing.Get() == L; });
+		L->Destroy();
+	}
+	if (Parts.Num() == 0)
+	{
+		Say = TEXT("Nothing to sell is lying by the delivery spot.");
+		return 0;
+	}
+	if (Pounds > 0)
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostRefund(TEXT("Parts book: sold to Mr Hughes"), Pounds);
+	Say = FString::Printf(TEXT("Sold: %d part%s to Mr Hughes, %s in the purse."), Parts.Num(), Parts.Num() == 1 ? TEXT("") : TEXT("s"), *Money(Pounds));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d part(s) sold for %d"), Parts.Num(), Pounds);
+	return Pounds;
+}
+
 bool UDIShopSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
 
 TStatId UDIShopSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIShopSubsystem, STATGROUP_Tickables); }
@@ -326,7 +438,7 @@ FTransform UDIShopSubsystem::NextPlace(APawn* By)
 	return FTransform(Spot.GetRotation(), Spot.GetLocation() + Spot.GetRotation().RotateVector(Off));
 }
 
-AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle)
+AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish)
 {
 	UWorld* W = GetWorld();
 	if (!W) return nullptr;
@@ -338,8 +450,8 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		ADILoosePart* L = W->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), At, SP);
 		if (!L) return nullptr;
-		// New from the makers: clean, in her own colours, no rust (a default finish).
-		L->HostInit(FName(*S(I.Kind)), FName(*Place), Mesh, float(I.Kg), FDIPartFinish());
+		// New from the makers: clean, in her own colours, no rust (a default finish). Second-hand: as the page said.
+		L->HostInit(FName(*S(I.Kind)), FName(*Place), Mesh, float(I.Kg), Finish);
 		if (bSettle) L->HostPutDown(At);
 		else L->HostDrop();
 		return L;
@@ -361,6 +473,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		B.Sku = U8(L.Sku);
 		B.Count = L.Count;
 		B.Place = U8(L.Place);
+		B.Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(L.Grade, 0, 2));
 		Basket.push_back(B);
 		Things += FMath::Max(0, L.Count);
 	}
@@ -372,6 +485,29 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		return false;
 	}
 	if (Things > 40) { Say = TEXT("That's more than the van brings at once: 40 things an order."); return false; }
+	// What there is today: the makers are out of the odd part, and Mr Hughes has only so many second-hand.
+	const int32 Today = Day();
+	if (Today != BoughtDay)
+	{
+		Bought.Reset();
+		BoughtDay = Today;
+		++ShelfCount;
+	}
+	{
+		TMap<FString, int32> Asked;
+		for (const DeadIronShop::Line& B : Basket)
+		{
+			const DeadIronShop::Item& I = *C.Find(B.Sku);
+			if (B.Grade != DeadIronShop::EGrade::New && I.Aisle != DeadIronShop::EAisle::Parts) { Say = S(I.Name) + TEXT(" only comes new."); return false; }
+			const int32 Want = (Asked.FindOrAdd(BoughtKey(I.Sku, B.Grade)) += B.Count);
+			const int32 Has = StockNow(I, B.Grade);
+			if (Want <= Has) continue;
+			if (B.Grade == DeadIronShop::EGrade::New) Say = FString::Printf(TEXT("The makers are out of the %s today. Tomorrow they'll have it."), *S(I.Name).ToLower());
+			else if (Has == 0) Say = FString::Printf(TEXT("Mr Hughes has no %s %s today."), B.Grade == DeadIronShop::EGrade::Recon ? TEXT("reconditioned") : TEXT("used"), *S(I.Name).ToLower());
+			else Say = FString::Printf(TEXT("Mr Hughes has only %d %s %s today."), Has, B.Grade == DeadIronShop::EGrade::Recon ? TEXT("reconditioned") : TEXT("used"), *S(I.Name).ToLower());
+			return false;
+		}
+	}
 	for (const DeadIronShop::Line& B : Basket)
 	{
 		FString Why;
@@ -391,7 +527,8 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	{
 		const DeadIronShop::Item& I = *C.Find(B.Sku);
 		const FString Place = S(C.PlaceOf(B));
-		const int32 Each = C.Price(I);
+		const int32 Each = C.Price(I, B.Grade);
+		const FDIPartFinish Finish = FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(I, B.Grade, Today));
 		// Grit, primer, paint and top coats go straight on the shelf of supplies.
 		if (I.bShelf)
 		{
@@ -403,8 +540,13 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		}
 		for (int32 N = 0; N < B.Count; ++N)
 		{
-			AActor* A = HostMake(I, Place, NextPlace(By), true);
+			AActor* A = HostMake(I, Place, NextPlace(By), true, Finish);
 			if (!A) { Back += Each; continue; }
+			if (B.Grade != DeadIronShop::EGrade::New)
+			{
+				++Bought.FindOrAdd(BoughtKey(I.Sku, B.Grade));
+				++ShelfCount;
+			}
 			FGoods G;
 			G.Thing = A;
 			G.Sku = S(I.Sku);
@@ -464,7 +606,8 @@ int32 UDIShopSubsystem::HostSendBack(APawn* By, FString& Say)
 
 FString UDIShopSubsystem::SaveText()
 {
-	// sku|place|paid|amount|x|y|z|pitch|yaw|roll for each delivered thing lying loose.
+	// sku|place|paid|amount|x|y|z|pitch|yaw|roll|rust|grime|holes|bend for each delivered thing lying
+	// loose (the last four: a second-hand part's condition as it lies).
 	FString Out;
 	for (const FGoods& G : Delivered())
 	{
@@ -474,8 +617,13 @@ FString UDIShopSubsystem::SaveText()
 		const FRotator R = A->GetActorRotation();
 		float Amount = G.Amount;
 		if (const ADIKitItem* K = Cast<ADIKitItem>(A)) Amount = K->Amount();
-		Out += FString::Printf(TEXT("%s|%s|%d|%.2f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f\n"), *G.Sku, *G.Place, G.Paid, Amount, P.X, P.Y, P.Z, R.Pitch, R.Yaw, R.Roll);
+		FDIPartFinish Fin;
+		if (const ADILoosePart* L = Cast<ADILoosePart>(A)) Fin = L->Finish();
+		Out += FString::Printf(TEXT("%s|%s|%d|%.2f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.3f|%.3f|%.3f|%.3f\n"), *G.Sku, *G.Place, G.Paid, Amount, P.X, P.Y, P.Z, R.Pitch, R.Yaw, R.Roll,
+			Fin.Rust, Fin.Grime, Fin.Holes, Fin.Bend);
 	}
+	// bought|day|sku|grade|count: what has come off today's second-hand stock.
+	for (const TPair<FString, int32>& KV : Bought) Out += FString::Printf(TEXT("bought|%d|%s|%d\n"), BoughtDay, *KV.Key, KV.Value);
 	// supply|name|amount for everything on the shelf of supplies (an empty one too: it was used up).
 	for (const auto& KV : OnShelf.All()) Out += FString::Printf(TEXT("supply|%s|%.3f\n"), *S(KV.first), KV.second);
 	return Out;
@@ -492,6 +640,8 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 	const DeadIronShop::Catalogue& C = Catalogue();
 	// The shelf: as saved, or (a game saved before there was one) as a new game's.
 	StartShelf();
+	Bought.Reset();
+	BoughtDay = Day();
 	bool bShelfSaved = false;
 	for (const FString& Line : Lines)
 	{
@@ -504,10 +654,23 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 			OnShelf.Set(U8(F[1]), FCString::Atod(*F[2]));
 			continue;
 		}
+		if (F.Num() == 5 && F[0] == TEXT("bought"))
+		{
+			if (FCString::Atoi(*F[1]) == BoughtDay) Bought.Add(F[2] + TEXT("|") + F[3], FCString::Atoi(*F[4]));
+			continue;
+		}
 		const DeadIronShop::Item* I = F.Num() >= 10 ? C.Find(U8(F[0])) : nullptr;
 		if (!I) continue;
 		const FTransform At(FRotator(FCString::Atod(*F[7]), FCString::Atod(*F[8]), FCString::Atod(*F[9])), FVector(FCString::Atod(*F[4]), FCString::Atod(*F[5]), FCString::Atod(*F[6])));
-		AActor* A = HostMake(*I, F[1], At, false);
+		FDIPartFinish Fin;
+		if (F.Num() >= 14)
+		{
+			Fin.Rust = FCString::Atof(*F[10]);
+			Fin.Grime = FCString::Atof(*F[11]);
+			Fin.Holes = FCString::Atof(*F[12]);
+			Fin.Bend = FCString::Atof(*F[13]);
+		}
+		AActor* A = HostMake(*I, F[1], At, false, Fin);
 		if (!A) continue;
 		FGoods G;
 		G.Thing = A;
@@ -531,6 +694,13 @@ void UDIShopSubsystem::Tick(float DeltaTime)
 	HandsClock += DeltaTime;
 	if (HandsClock < 1.0) return;
 	HandsClock = 0.0;
+	// A new day: yesterday's purchases no longer count against the stock.
+	if (Day() != BoughtDay)
+	{
+		Bought.Reset();
+		BoughtDay = Day();
+		++ShelfCount;
+	}
 	for (TActorIterator<ADICharacter> It(W); It; ++It)
 	{
 		UDIShopHands* H = It->FindComponentByClass<UDIShopHands>();
@@ -553,6 +723,14 @@ void UDIShopSubsystem::Tick(float DeltaTime)
 				Amounts.Add(float(KV.second));
 			}
 			H->ClientShelf(Keys, Amounts);
+			TArray<FString> BoughtKeys;
+			TArray<int32> BoughtCounts;
+			for (const TPair<FString, int32>& KV : Bought)
+			{
+				BoughtKeys.Add(KV.Key);
+				BoughtCounts.Add(KV.Value);
+			}
+			H->ClientBought(BoughtDay, BoughtKeys, BoughtCounts);
 		}
 	}
 }

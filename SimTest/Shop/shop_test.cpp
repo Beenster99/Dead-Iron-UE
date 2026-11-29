@@ -3,6 +3,7 @@
 
 #include "Shop/Catalogue.h"
 #include "Shop/Supplies.h"
+#include "Shop/Trade.h"
 #include "Vehicle/SimJson.h"
 #include "Workshop/Finish.h"
 #include "Workshop/PartsRegister.h"
@@ -333,6 +334,127 @@ int main()
 		SIMTEST_CHECK(Doors == 4, "a 2.5 litre tin does four doors, both faces");
 		SIMTEST_CHECK(SupplyAmount("grit", 12.52) == "12.5 kg" && SupplyAmount("primer", 1.0) == "1.0 litre" && SupplyAmount("paint3", 0.25) == "0.2 litres" && SupplyName("coat_enamel_black") == "black engine enamel",
 			"amounts and names in plain words");
+	}
+
+	SIMTEST_SECTION("Second-hand parts, stock and selling (S4)");
+	{
+		using namespace DeadIronWorkshop;
+		DeadIronSim::Json PricesJson, Fleet;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Shop/prices.json", PricesJson), "prices.json reads");
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Contracts/prices.json", Fleet), "the fleet's prices read");
+		TradeTuning T;
+		T.Read(PricesJson);
+		SIMTEST_CHECK(T.DaySeconds == 1800 && T.Sell == 0.06, "the trade's rules are prices.json's");
+		SIMTEST_CHECK(DayOf(0, T) == 0 && DayOf(1799, T) == 0 && DayOf(1800, T) == 1 && DayOf(-5, T) == 0, "a shop day is Dead Iron's half hour of play");
+		const Item* Door = C.Find("ranger/doorL");
+		const Item* Starter = C.Find("ranger/starter");
+		const Item* Plank = C.Find("kit/plank");
+		const Item* Track = C.Find("thane/trackPlate");
+		SIMTEST_CHECK(Door && Starter && Plank && Track, "a door, a starter, a plank and a track plate");
+		SIMTEST_CHECK(C.Price(*Door, EGrade::Recon) < C.Price(*Door) && C.Price(*Door, EGrade::Used) < C.Price(*Door, EGrade::Recon), "used is cheaper than reconditioned, and that than new");
+		SIMTEST_CHECK(Stock(*Plank, EGrade::New, 3, T) == Plenty && Stock(*Plank, EGrade::Used, 3, T) == 0, "kit comes new only");
+		SIMTEST_CHECK(Stock(*Track, EGrade::New, 3, T) == 0, "what isn't sold is never in stock");
+		// Over a hundred days and every part: the same day reads the same; new is out now and then but never two
+		// days running; second-hand comes and goes, never more than the most.
+		int Days = 0, NewOut = 0, Twice = 0, ReconIn = 0, UsedIn = 0, Over = 0, Differ = 0, PartsSold = 0;
+		for (const Item& I : C.All())
+		{
+			if (I.Aisle != EAisle::Parts || !I.bSold) continue;
+			++PartsSold;
+			for (int D = 0; D < 100; ++D)
+			{
+				++Days;
+				const int N = Stock(I, EGrade::New, D, T), R = Stock(I, EGrade::Recon, D, T), U = Stock(I, EGrade::Used, D, T);
+				NewOut += N == 0 ? 1 : 0;
+				Twice += (N == 0 && Stock(I, EGrade::New, D + 1, T) == 0) ? 1 : 0;
+				ReconIn += R > 0 ? 1 : 0;
+				UsedIn += U > 0 ? 1 : 0;
+				Over += (R > T.Most || U > T.Most || R < 0 || U < 0) ? 1 : 0;
+				Differ += (Stock(I, EGrade::Used, D, T) != U || !(Condition(I, EGrade::Used, D) == Condition(I, EGrade::Used, D))) ? 1 : 0;
+			}
+		}
+		std::printf("    %d parts over 100 days: new out %.1f %%, reconditioned in %.1f %%, used in %.1f %%\n", PartsSold, 100.0 * NewOut / Days, 100.0 * ReconIn / Days, 100.0 * UsedIn / Days);
+		// (The hands-off run on the PC orders these on a game's first days: Tools/shop_test.ps1.)
+		int FirstDays = 0;
+		for (const char* Sku : {"ranger/doorL", "ranger/wheel", "ranger/engine"})
+			for (int D = 0; D < 2; ++D) FirstDays += Stock(*C.Find(Sku), EGrade::New, D, T) == Plenty ? 0 : 1;
+		SIMTEST_CHECK(FirstDays == 0, "a Ranger's door, wheel and engine are in new on a game's first two days");
+		int UsedDay = -1;
+		for (int D = 0; D < 2 && UsedDay < 0; ++D)
+			if (Stock(*C.Find("ranger/bumper"), EGrade::Used, D, T) > 0 && Stock(*C.Find("ranger/bumper"), EGrade::Used, D + 1, T) > 0) UsedDay = D;
+		std::printf("    a used Ranger bumper: %d on day 0, %d on day 1: %s\n", Stock(*C.Find("ranger/bumper"), EGrade::Used, 0, T), Stock(*C.Find("ranger/bumper"), EGrade::Used, 1, T), Note(Condition(*C.Find("ranger/bumper"), EGrade::Used, 0)).c_str());
+		SIMTEST_CHECK(UsedDay == 0 && !Wrong(Condition(*C.Find("ranger/bumper"), EGrade::Used, 0)).empty(), "and Mr Hughes has a used Ranger bumper, with something wrong, on both");
+		SIMTEST_CHECK(Differ == 0, "the same day gives every player the same stock and the same used part");
+		SIMTEST_CHECK(NewOut > 0 && NewOut < Days * 0.1, "the makers are short now and then");
+		SIMTEST_CHECK(Twice == 0, "never two days running");
+		SIMTEST_NEAR(double(ReconIn) / Days, T.ReconIn, 0.03, "a reconditioned one is in about half the days");
+		SIMTEST_NEAR(double(UsedIn) / Days, T.UsedIn, 0.03, "a used one about two days in three");
+		SIMTEST_CHECK(Over == 0, "never more than the most");
+
+		// What they arrive like. New: the makers' finish. Reconditioned: sound. Used: rusty, and every thing
+		// wrong with one has something in the shed that puts it right.
+		SIMTEST_CHECK(Condition(*Door, EGrade::New, 5) == PartFinish() && Note(PartFinish()) == "as new", "new is as the makers send it");
+		int Unsound = 0, NotRusty = 0, NoCure = 0, Holed = 0, Bent = 0, StarterBent = 0, UsedSeen = 0;
+		for (const Item& I : C.All())
+		{
+			if (I.Aisle != EAisle::Parts || !I.bSold) continue;
+			for (int D = 0; D < 30; ++D)
+			{
+				const PartFinish R = Condition(I, EGrade::Recon, D), U = Condition(I, EGrade::Used, D);
+				Unsound += (!Wrong(R).empty() || !Check(R, Job()).empty() || R.Rust <= 0) ? 1 : 0;
+				++UsedSeen;
+				const std::vector<std::string> W = Wrong(U);
+				NotRusty += (W.empty() || W[0] != "rusty") ? 1 : 0;
+				for (const std::string& One : W) NoCure += Mends(One).empty() ? 1 : 0;
+				Holed += U.Holes > 0 ? 1 : 0;
+				Bent += U.Bend > 0 ? 1 : 0;
+				StarterBent += (I.Paints.empty() && (U.Holes > 0 || U.Bend > 0)) ? 1 : 0;
+			}
+		}
+		SIMTEST_CHECK(Unsound == 0, "a reconditioned part is sound: a little aged, and paint goes straight on");
+		SIMTEST_CHECK(NotRusty == 0, "a used part is rusty: it wants blasting before paint");
+		SIMTEST_CHECK(NoCure == 0, "everything wrong with a used part can be put right in the shed");
+		SIMTEST_CHECK(Holed > UsedSeen / 10 && Holed < UsedSeen / 2 && Bent > UsedSeen / 20 && Bent < UsedSeen / 3, "some used panels are rusted through, some bent");
+		SIMTEST_CHECK(StarterBent == 0, "only a panel is holed or bent");
+		PartFinish Bad;
+		Bad.Rust = 0.5; Bad.Holes = 0.2; Bad.Bend = 0.3;
+		SIMTEST_CHECK(Note(Bad) == "rusty, rusted through in places, bent", "the note says what is wrong");
+		PartFinish Aged; Aged.Rust = 0.08;
+		SIMTEST_CHECK(Note(Aged) == "sound, a little aged", "or that it is sound");
+
+		// Selling: a good one for a small share of new, less for what is wrong, never under scrap.
+		const Item* Engine = C.Find("ranger/engine");
+		SIMTEST_CHECK(Engine != nullptr, "the Ranger's engine");
+		const int Good = SellPrice(C, *Engine, PartFinish(), T);
+		SIMTEST_CHECK(Good >= 10 && Good < C.Price(*Engine, EGrade::Used), "a good engine sells for something, and less than a used one costs");
+		SIMTEST_CHECK(SellPrice(C, *Engine, Bad, T) < Good && SellPrice(C, *Engine, Bad, T) >= 1, "a rusty, holed, bent one for less");
+		SIMTEST_CHECK(SellPrice(C, *Door, PartFinish(), T) < C.Price(*Door, EGrade::Used), "a door for less than a used door costs");
+		PartFinish Wreck; Wreck.Rust = 1; Wreck.Holes = 1; Wreck.Bend = 1;
+		SIMTEST_CHECK(Engine && SellPrice(C, *Engine, Wreck, T) == static_cast<int>(Engine->Kg * T.ScrapPerKg) && SellPrice(C, *Engine, Wreck, T) >= 1, "one past saving goes for its weight in scrap");
+		SIMTEST_CHECK(SellPrice(C, *Plank, PartFinish(), T) == 0, "only parts are bought back");
+		int Pumps = 0;
+		for (const Item& I : C.All())
+		{
+			if (I.Aisle != EAisle::Parts || !I.bSold) continue;
+			for (int D = 0; D < 10; ++D)
+				for (EGrade G : {EGrade::New, EGrade::Recon, EGrade::Used})
+					if (SellPrice(C, I, Condition(I, G, D), T) >= C.Price(I, G)) { ++Pumps; if (Pumps < 5) std::printf("    %s sells for %d and costs %d\n", I.Sku.c_str(), SellPrice(C, I, Condition(I, G, D), T), C.Price(I, G)); }
+		}
+		SIMTEST_CHECK(Pumps == 0, "nothing sells for as much as it costs");
+		// Stripping a vehicle the board sells never pays: all her parts, good as new, come to less than she costs.
+		const DeadIronSim::Json* Kinds = Fleet.Get("kinds");
+		int Pays = 0, Priced = 0;
+		for (const auto& K : C.Kinds())
+		{
+			int Sum = 0;
+			for (const Item& I : C.All())
+				if (I.Aisle == EAisle::Parts && I.Kind == K.first) Sum += SellPrice(C, I, PartFinish(), T) * static_cast<int>(std::max<size_t>(1, I.Places.size()));
+			const int Costs = static_cast<int>(Kinds ? Kinds->Num(K.first, Fleet.Num("other", 400)) : 0);
+			std::printf("    %-10s costs %5d, her parts sell for %4d\n", K.first.c_str(), Costs, Sum);
+			++Priced;
+			Pays += Sum >= Costs * 0.8 ? 1 : 0;
+		}
+		SIMTEST_CHECK(Priced >= 9 && Pays == 0, "every vehicle's parts sell for under four fifths of what she costs");
 	}
 
 	SIMTEST_SECTION("Prices sit with what contracts pay");

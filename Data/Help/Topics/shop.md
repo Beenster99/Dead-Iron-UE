@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 covers: Docs/Shop.md
 ---
 The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
@@ -47,6 +47,21 @@ Pick a line and the part turns on a turntable on the right-hand page.
 A starter motor, a radiator, a wheel and tyre, a gearbox and an engine each have their own price,
 lighter for the small vehicles and dearer for the heavy ones. Body panels are priced by weight.
 
+## New, reconditioned or used
+
+Every part comes three ways. Pick one under **Comes** on its page.
+
+| | Price | How it arrives |
+|---|---|---|
+| **New** | Full price | From the makers, clean and painted |
+| **Reconditioned** | Under half | Sound and a little aged. Paint goes straight on |
+| **Used** | A quarter | From Mr Hughes's yard: rusty, and a panel may be rusted through or bent |
+
+- The page says what is wrong with a used part **before** you buy it, and what puts each thing right: blasting and paint ([[blast-and-paint]]), body filler ([[rust-and-dents]]), the press or the ram ([[dent-and-bend-repair]])
+- Second-hand parts come and go. Each button says how many there are **today**, or **none today**. A day is half an hour of play
+- Now and then the makers are out of a new part for a day. It is back the next day
+- Kit and supplies only come new
+
 A road wheel is one line for every corner. Pick which place it is for (1 is her first wheel); **On her**
 shows which.
 
@@ -81,6 +96,18 @@ short and will not start: order more here.
 **Send back what's unused** returns anything you had delivered that still lies by the delivery spot as it
 came: a part nobody has blasted or painted, a can nobody has poured from. All of its money goes back in
 the purse.
+
+## Selling parts
+
+Mr Hughes buys parts you do not want, for scrap-yard money.
+
+1. Lay the parts on the floor by the delivery spot
+2. Press **Sell parts on the delivery spot**. He makes an offer, part by part
+3. Press it again within half a minute to take the offer. The money goes in the purse and the parts go
+
+A good part fetches a little; rust, holes, dents and bends fetch less; a wreck goes for its weight in
+scrap, and a very cheap part for nothing. A whole vehicle's parts never fetch what she cost. Something
+you had delivered and have not touched is not sold: send it back for all its money instead.
 
 ## Playing together
 

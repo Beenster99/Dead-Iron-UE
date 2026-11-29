@@ -83,6 +83,14 @@ void UDIShopHands::OpenBook()
 
 void UDIShopHands::Order(const TArray<FDIShopLine>& Lines) { ServerOrder(Lines); }
 void UDIShopHands::SendBack() { ServerSendBack(); }
+void UDIShopHands::AskOffer() { ServerSell(false); }
+void UDIShopHands::TakeOffer() { ServerSell(true); }
+
+bool UDIShopHands::OfferStands() const
+{
+	const UWorld* W = GetWorld();
+	return W && OfferCount > 0 && W->GetTimeSeconds() - OfferAt < OfferLasts;
+}
 
 bool UDIShopHands::HostNearBook() const
 {
@@ -125,6 +133,39 @@ void UDIShopHands::ServerSendBack_Implementation()
 	ClientSay(Say, false);
 }
 
+void UDIShopHands::ServerSell_Implementation(bool bTake)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this);
+	if (!Who || !Shop || !HostNearBook()) return;
+	FString Say;
+	if (bTake)
+	{
+		Shop->HostSell(Who, Say);
+		ClientOffer(0, 0);
+	}
+	else
+	{
+		int32 Count = 0;
+		const int32 Pounds = Shop->HostOffer(Who, Count, Say);
+		ClientOffer(Pounds, Count);
+	}
+	ClientSay(Say, false);
+}
+
+void UDIShopHands::ClientOffer_Implementation(int32 Pounds, int32 Count)
+{
+	OfferPounds = Pounds;
+	OfferCount = Count;
+	++Offers;
+	if (const UWorld* W = GetWorld()) OfferAt = W->GetTimeSeconds();
+}
+
+void UDIShopHands::ClientBought_Implementation(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts)
+{
+	if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->GuestSetBought(OnDay, Keys, Counts);
+}
+
 void UDIShopHands::ClientShelf_Implementation(const TArray<FString>& Keys, const TArray<float>& Amounts)
 {
 	// (The host's own player has the shelf itself.)
@@ -136,5 +177,6 @@ void UDIShopHands::ClientSay_Implementation(const FString& S, bool bTaken)
 	LastSaid = S;
 	if (const UWorld* W = GetWorld()) LastSaidAt = W->GetTimeSeconds();
 	if (bTaken) ++Taken;
-	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, 6.f);
+	// (An offer's words stay up as long as the offer stands.)
+	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, S.StartsWith(TEXT("Mr Hughes offers")) ? 12.f : 6.f);
 }

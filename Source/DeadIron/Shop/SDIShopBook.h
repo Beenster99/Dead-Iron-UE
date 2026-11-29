@@ -68,6 +68,9 @@ public:
 	bool Pick(const FString& Sku);
 	void SetPlace(const FString& Place);
 	void SetOnHer(bool bOn);
+	void SetGrade(DeadIronShop::EGrade G);     // parts: new, reconditioned or used
+	DeadIronShop::EGrade Grade() const { return PickedGrade; }
+	void Sell();                                // asks Mr Hughes's offer; pressed again while it stands, takes it
 	bool AddPicked();                           // false: it isn't sold, or can't be delivered
 	void RemoveLine(int32 Index);
 	void SendOrder();
@@ -90,6 +93,9 @@ private:
 	DeadIronShop::Filter Filter;
 	FString PickedSku, PickedPlace;
 	bool bOnHer = false;
+	DeadIronShop::EGrade PickedGrade = DeadIronShop::EGrade::New;
+	int32 SeenOffers = 0, SeenDay = -1;
+	bool bOfferUp = false;
 	TArray<FDIShopLine> Lines;
 	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0, SeenShelf = -1;
 
@@ -120,6 +126,8 @@ private:
 	FReply OnRemove(int32 Index);
 	FReply OnOrder();
 	FReply OnSendBack();
+	FReply OnGrade(DeadIronShop::EGrade G);
+	FReply OnSell();
 	FReply OnClose();
 	void OnSearch(const FText& T);
 };
