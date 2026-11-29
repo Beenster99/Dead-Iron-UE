@@ -129,6 +129,10 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
   river, 3 a loch, 0 the sea), from `MPC_Ground` Spate (the burns' and river's rise, written each frame by
   the wetness thread's `UDIWetSubsystem`, Docs/Wet.md); a loch takes the mean of the two. Built before
   MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which;
+- clear: only the foam is a lit surface (Single Layer Water's Opacity pin is the foam; unwired it is 1,
+  which drew the burns as an opaque painted ribbon in 0.3.0-b5); the rest is the water itself, so the
+  stony bed shows through; no foam line along the banks, and the glint fades where the depth
+  (TEXCOORD_1.y) runs out at the edges, so the banks are soft;
 - peat brown: the burns' absorption (1.6, 2.2, 3.2 per m) and scattering make shallow water amber over
   the gravel and deep pools near black, from the real depth behind the surface.
 
@@ -202,7 +206,10 @@ louder and brighter the harder she goes through it; a plunge thumps, a gentle on
 a burn in spate and four trucks' wash take under 60 ms of the audio thread a second (12 ms in CI).
 
 On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
-on the estate: a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
+on the estate: first "DI TEST PASS water:clear": a plain burn near the yard, 15 to 60 cm deep, seen
+from 2.5 m above at a dry midday with its water hidden and then shown (`water_burn_bed.png`,
+`water_burn_clear.png`); it passes when the bed's pattern shows through the water (their brightness
+correlates 0.45 or more) and the water tints it. Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
 first, steered along the way (it bends at the ford; held up 20 s, she takes low range, 4WD and the diff
 lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
