@@ -48,7 +48,7 @@ void ADIRepairTest::StartIfAsked(UWorld* World)
 {
 	if (!World || !FParse::Param(FCommandLine::Get(), TEXT("DIRepairTest"))) return;
 	for (TActorIterator<ADIRepairTest> It(World); It; ++It) return;
-	if (World->SpawnActor<ADIRepairTest>()) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: dent and bend repair on %s"), *World->GetMapName());
+	if (World->SpawnActor<ADIRepairTest>()) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: dent and bend repair on %s"), *World->GetMapName()); }
 }
 
 void ADIRepairTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
@@ -66,7 +66,7 @@ void ADIRepairTest::Quit()
 	bDone = true;
 	LetGoAll();
 	if (bAll) Pass(TEXT("repair"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED repair: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED repair: see the lines above")); }
 	UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
 }
 

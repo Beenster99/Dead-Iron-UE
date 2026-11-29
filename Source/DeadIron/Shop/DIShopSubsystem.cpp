@@ -112,16 +112,16 @@ const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
 		std::string Err;
 		if (!ReadJson(TEXT("Shop/shop.json"), Shop, Why) || !ReadJson(TEXT("Shop/prices.json"), Prices, Why) ||
 			!ReadJson(TEXT("Vehicles/index.json"), Index, Why) || !ReadJson(TEXT("Kit/items.json"), Kit, Why))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: %s"), *Why);
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: %s"), *Why); }
 		else if (!C.Build(Shop, Prices, Index,
 					 [](const std::string& Kind, DeadIronSim::Json& Out) {
 						 FString W;
 						 return ReadJson(TEXT("Vehicles/") + S(Kind) + TEXT("/vehicle.json"), Out, W);
 					 },
 					 Kit, &Err))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: the catalogue doesn't hold together: %s"), *S(Err));
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: the catalogue doesn't hold together: %s"), *S(Err)); }
 		else
-			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size()));
+			{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size())); }
 	}
 	return C;
 }

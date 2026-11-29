@@ -51,7 +51,7 @@ void UDISeveritySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	std::string Err;
 	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Severity/severity.json"));
-	if (!Tu.LoadFile(TCHAR_TO_UTF8(*Path), &Err)) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] severity: %s"), UTF8_TO_TCHAR(Err.c_str()));
+	if (!Tu.LoadFile(TCHAR_TO_UTF8(*Path), &Err)) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] severity: %s"), UTF8_TO_TCHAR(Err.c_str())); }
 	// The jobs and their reports, in the host's save (section "severity").
 	static bool bSection = false;
 	if (!bSection)

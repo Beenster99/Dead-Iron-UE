@@ -120,7 +120,7 @@ UMaterialInterface* FDISprayJob::CoatMaterial()
 		bLooked = true;
 		UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Workshop/Materials/M_SprayCoat.M_SprayCoat"));
 		if (M) M->AddToRoot();
-		else UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no M_SprayCoat (run Tools/ue_build_workshop.py): the coat won't show going on"));
+		else { UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no M_SprayCoat (run Tools/ue_build_workshop.py): the coat won't show going on")); }
 		Mat = M;
 	}
 	return Mat.Get();

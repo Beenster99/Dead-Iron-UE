@@ -43,7 +43,7 @@ const UDICargoSubsystem::FKindFloor& UDICargoSubsystem::Kind(FName K)
 		bTuned = true;
 		std::string Err;
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Cargo/cargo.json"));
-		if (!Tu.LoadFile(TCHAR_TO_UTF8(*Path), &Err)) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: %s (the packing's own numbers used)"), UTF8_TO_TCHAR(Err.c_str()));
+		if (!Tu.LoadFile(TCHAR_TO_UTF8(*Path), &Err)) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: %s (the packing's own numbers used)"), UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / FString::Printf(TEXT("Data/Sim/Vehicles/%s.json"), *K.ToString()));
 	DeadIronSim::Json J;

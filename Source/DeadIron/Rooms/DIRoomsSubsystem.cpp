@@ -48,7 +48,7 @@ const TArray<Room>& Table()
 		}
 		std::string Err;
 		for (const Room& R : ReadRooms(std::string(TCHAR_TO_UTF8(*Text)), &Err)) Rs.Add(R);
-		if (Rs.Num() == 0) UE_LOG(LogDIRooms, Warning, TEXT("[DeadIron] rooms: %s didn't read: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		if (Rs.Num() == 0) { UE_LOG(LogDIRooms, Warning, TEXT("[DeadIron] rooms: %s didn't read: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return Rs;
 }

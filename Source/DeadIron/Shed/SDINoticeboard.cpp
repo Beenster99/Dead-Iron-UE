@@ -110,7 +110,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 		const bool bCan = Price <= Purse;
 		const FString What = O.bCrane ? TEXT("for the shed") : O.bTrailer ? TEXT("trailer") : TEXT("truck");
 		const FString Cost = Price <= 0 ? FString(TEXT("free")) : FString(UTF8_TO_TCHAR(DeadIronContracts::Pounds(Price).c_str()));
-		const FString Tag = bCan ? FString::Printf(TEXT("%s   %s"), *What, *Cost) : FString::Printf(TEXT("%s   %s (not enough in the purse)"), *What, *Cost);
+		const FString PriceTag = bCan ? FString::Printf(TEXT("%s   %s"), *What, *Cost) : FString::Printf(TEXT("%s   %s (not enough in the purse)"), *What, *Cost);
 		List->AddSlot().AutoHeight().Padding(0.f, 4.f)
 		[
 			SNew(SButton)
@@ -123,7 +123,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Text(FText::FromString(Title)).Font(DIBoardPages::Font(16, true)).ColorAndOpacity(DIBoardPages::Ink)]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(Tag)).Font(DIBoardPages::Font(12, true)).ColorAndOpacity(bCan ? DIBoardPages::Good : DIBoardPages::Bad)]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(PriceTag)).Font(DIBoardPages::Font(12, true)).ColorAndOpacity(bCan ? DIBoardPages::Good : DIBoardPages::Bad)]
 				]
 				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(About)).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Faint).AutoWrapText(true)]
 			]

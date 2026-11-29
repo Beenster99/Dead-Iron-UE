@@ -104,7 +104,7 @@ FAutoConsoleCommandWithWorldAndArgs FaultCommand(TEXT("DI.Fault"),
 		if (!World || World->GetNetMode() == NM_Client || Args.Num() < 1) return;
 		const APawn* P = HostPawn(World);
 		if (UDIFixComponent* C = NearestFix(World, P ? P->GetActorLocation() : FVector::ZeroVector))
-			UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s"), *C->HostDeal(Args[0]));
+			{ UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s"), *C->HostDeal(Args[0])); }
 	}));
 
 FAutoConsoleCommandWithWorldAndArgs FaultsCommand(TEXT("DI.Faults"), TEXT("DI.Faults: logs what is wrong with every truck (the game never says). Host only."),
@@ -112,7 +112,7 @@ FAutoConsoleCommandWithWorldAndArgs FaultsCommand(TEXT("DI.Faults"), TEXT("DI.Fa
 		if (!World || World->GetNetMode() == NM_Client) return;
 		if (UDIFixSubsystem* S = UDIFixSubsystem::Get(World))
 			for (const TWeakObjectPtr<UDIFixComponent>& W : S->All())
-				if (UDIFixComponent* C = W.Get()) UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s: %s"), *C->GetOwner()->GetName(), *C->HostFaultsText());
+				if (UDIFixComponent* C = W.Get()) { UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s: %s"), *C->GetOwner()->GetName(), *C->HostFaultsText()); }
 	}));
 
 FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("DI.Bench"), TEXT("DI.Bench: lays out another set of the bench's things in front of you. Host only."),
@@ -184,7 +184,7 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 	std::string Err;
 	K->bLoaded = DeadIronFix::FixSpec::LoadFiles(TCHAR_TO_UTF8(*KindPath), TCHAR_TO_UTF8(*ToolsPath), Truck->Sim()->Spec(), K->Spec,
 		Ranger ? &Ranger->Spec() : nullptr, &Err);
-	if (!K->bLoaded) UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *KindPath, UTF8_TO_TCHAR(Err.c_str()));
+	if (!K->bLoaded) { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *KindPath, UTF8_TO_TCHAR(Err.c_str())); }
 	// Her worked places (the Ranger's for a kind that has none listed).
 	DeadIronSim::Json Works;
 	const FString WorksPath = DIFixSubsystemDetail::DataPath(TEXT("Data/Fix/works.json"));
@@ -194,7 +194,7 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 		if (!Own) Own = Works.Get("ranger");
 		if (Own) DIFixSubsystemDetail::ReadWorks(*Own, K->Works);
 	}
-	else UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *WorksPath, UTF8_TO_TCHAR(Err.c_str()));
+	else { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *WorksPath, UTF8_TO_TCHAR(Err.c_str())); }
 	return K->bLoaded ? K.Get() : nullptr;
 }
 

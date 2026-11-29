@@ -89,8 +89,8 @@ void ADIFoliage::Loaded(TSharedPtr<DeadIronSim::FEstateTrees> InTrees, double Se
 		int32(TreesPtr->Trees.size()), int32(TreesPtr->NumSolid()), int32(TreesPtr->Models.size()), Seconds,
 		bDraw ? TEXT("") : TEXT(" (not drawn)"));
 	if (Models.Num() != int32(TreesPtr->Models.size()))
-		UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] trees.json lists %d models, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
-			int32(TreesPtr->Models.size()), Models.Num());
+		{ UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] trees.json lists %d models, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
+			int32(TreesPtr->Models.size()), Models.Num()); }
 	HookObstacles();
 	UpdateClock = 1.0f;
 }

@@ -63,9 +63,9 @@ const DeadIronUpgrades::FCatalogue& UDIUpgradeSubsystem::Catalogue()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Upgrades/upgrades.json"));
 		FString Text;
 		std::string Err;
-		if (!FFileHelper::LoadFileToString(Text, *Path)) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] upgrades: no %s"), *Path);
-		else if (!C.ReadText(U8(Text), &Err)) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] upgrades: %s: %s"), *Path, *S(Err));
-		else UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d in the catalogue"), int32(C.All().size()));
+		if (!FFileHelper::LoadFileToString(Text, *Path)) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] upgrades: no %s"), *Path); }
+		else if (!C.ReadText(U8(Text), &Err)) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] upgrades: %s: %s"), *Path, *S(Err)); }
+		else { UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d in the catalogue"), int32(C.All().size())); }
 	}
 	return C;
 }

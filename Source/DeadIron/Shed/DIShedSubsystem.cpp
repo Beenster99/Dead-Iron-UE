@@ -122,7 +122,7 @@ const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()
 	DeadIronSim::Json Index;
 	std::string Err;
 	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), Index, &Err))
-		UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shed: the noticeboard can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shed: the noticeboard can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	auto Ported = [Trucks](const std::string& K) { return Trucks && Trucks->SimOf(FName(UTF8_TO_TCHAR(K.c_str()))) != nullptr; };
 	auto Trailer = [Trucks](const std::string& K) {
 		const DeadIronSim::HitchSpec* H = Trucks ? Trucks->HitchOf(FName(UTF8_TO_TCHAR(K.c_str()))) : nullptr;
