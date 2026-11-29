@@ -19,7 +19,7 @@ The tabs along the top are the board's pages: **Vehicles**, and **Contracts** fo
 
 The first one you order to drive is free. After that each vehicle has a price, paid from the purse that contracts fill. The board says if the purse can't cover it.
 
-Under each truck is a cheaper button: the same truck **second-hand from Mr Hughes**, for a little over half the money. She comes old, rusty and grimy, with something wrong that you have to find before she will run right ([[wont-start]], [[rust-and-dents]]). Your free first truck is always a sound one.
+Under each one is a cheaper button: the same vehicle **second-hand from Mr Hughes**, for a little over half the money. She comes old, rusty and grimy, with something wrong that you have to find before she will run right ([[rust-and-dents]]). The free first one is always sound.
 
 What you pick stands out in the yard by the truck bay, in the state the Gameplay settings find her ([[settings]]). If the bay is taken she goes beside it, ahead or behind. Up to six ordered vehicles can stand about at once; drive one off to make room.
 
