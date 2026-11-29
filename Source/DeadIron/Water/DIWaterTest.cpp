@@ -68,7 +68,7 @@ bool ADIWaterTest::FindWay()
 		if (!F || FMath::Square(Fo.X - Yx) + FMath::Square(Fo.Z - Yz) < FMath::Square(F->X - Yx) + FMath::Square(F->Z - Yz)) F = &Fo;
 	DeadIronSim::Json J;
 	std::string Err;
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Estate->GroundDir / TEXT("features.json"));
+	const FString Path = Estate->DataDir() / TEXT("features.json");
 	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) return false;
 	const DeadIronSim::Json* Ways = J.Get("ways");
 	if (!Ways || !Ways->IsArray()) return false;

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "estate",
+  "name": "Saddell estate",
+  "about": "The big Kintyre estate: the farm yard at Glen Saddell, the forest tracks, the moor, the quarry and the jobs",
+  "level": "/Game/Maps/Estate",
+  "offered": true,
+  "baked": false,
+  "seed": 0,
+  "shorten": 1,
+  "extra": {
+    "landmarks": "Data/Director/landmarks.json",
+    "posts": "Data/Recovery/estate_posts.json",
+    "jobs": "Data/Recovery/estate_jobs.json"
+  },
+  "credits": [
+    "Ground: Scottish Government LiDAR for Scotland (50 cm DTM), Open Government Licence v3.0",
+    "Far hills: Copernicus DEM GLO-30 (ESA)",
+    "Tracks, roads, burns, woods: (c) OpenStreetMap contributors, ODbL 1.0",
+    "Trees: Meta and World Resources Institute canopy height map, CC BY 4.0",
+    "Ground textures: ambientCG, CC0"
+  ]
+}

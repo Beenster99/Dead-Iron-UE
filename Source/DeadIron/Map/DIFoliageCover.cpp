@@ -1,4 +1,5 @@
 #include "Map/DIFoliageCover.h"
+#include "Map/DIMaps.h"
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
@@ -50,7 +51,8 @@ void ADIFoliageCover::BeginPlay()
 	CullMul = FMath::Clamp(CullScale * CVarFoliageCull.GetValueOnGameThread(), 0.1f, 4.0f);
 	bOff = GetNetMode() == NM_DedicatedServer || KeepDensity <= 0.0f;
 	if (bOff) return;
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), FoliageDir));
+	// "Foliage": in the current map's pack (Docs/Map.md "Map packs"); "Data/...": project-relative, as before.
+	const FString Dir = FoliageDir.StartsWith(TEXT("Data/")) ? FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), FoliageDir)) : FDIMaps::DataFile(this, FoliageDir);
 	TWeakObjectPtr<ADIFoliageCover> Self(this);
 	const double T0 = FPlatformTime::Seconds();
 	Async(EAsyncExecution::ThreadPool, [Self, Dir, T0]()

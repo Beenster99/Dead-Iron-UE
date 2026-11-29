@@ -53,9 +53,9 @@ class ADIFoliage : public AActor
 public:
 	ADIFoliage();
 
-	/** From the project's folder. */
+	/** In the current map's pack (FDIMaps), or project-relative if it starts "Data/". */
 	UPROPERTY(EditAnywhere, Category = "Trees")
-	FString TreesDir = TEXT("Data/Maps/Estate/Trees");
+	FString TreesDir = TEXT("Trees");
 
 	UPROPERTY(EditAnywhere, Category = "Trees")
 	TArray<FDITreeModel> Models;
