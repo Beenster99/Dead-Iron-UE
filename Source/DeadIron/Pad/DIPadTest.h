@@ -43,7 +43,8 @@ private:
 	int32 Phase = 0;
 	double Age = 0.0, T = 0.0;        // since start, since this phase began
 	FString TitlePage;
-	float Yaw0 = 0.f, MaxSpeed = 0.f;
+	float Yaw0 = 0.f, Pitch0 = 0.f, MaxSpeed = 0.f;
+	bool bCab0 = false;
 	int32 Gear0 = 0;
 	bool bHand0 = false, bSawStarter = false;
 	TWeakObjectPtr<class ADITruck> Truck;
