@@ -588,10 +588,26 @@ def surface_function(rvt, kind):
     return mf
 
 
-def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None):
-    m = fresh("M_EstateGround", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+# Bare layers (gravel, rock, tarmac, stones) shine when wet; grass, heather, the bog and the forest floor
+# only darken a little. The weights' share of bare ground, 0..1.
+BARE = """
+float t = W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y;
+return t > 1e-3 ? (W1.x + W1.y + W2.x + W2.y) / t : 0.0;
+"""
+# M_EstateFieldFar draws only beyond this (cm) from the camera: nearer, the streamed tiles are always there
+# (World Partition's default 768 m loading range), and the field's coarse copy mustn't show through them.
+FIELD_FAR_FROM = 60000.0
+
+
+def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None, far=False):
+    """M_EstateGround (the tiles), or with far=True M_EstateFieldFar: the same look on the field's coarse copy
+    (Far_Field_*), masked out near the camera, without the virtual texture, ruts or hole."""
+    m = fresh("M_EstateFieldFar" if far else "M_EstateGround", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
+    if far:
+        try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+        rvt = None
     g = Graph(m)
     layers = ground_layers(g, tex, spec)
     vc = g.node(unreal.MaterialExpressionVertexColor)
@@ -649,9 +665,27 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None)
     # The weather's wetness (MPC_Weather Wetness), after the virtual texture so a shower needs no redraw.
     if mpc is not None and "Wetness" in mpc_names:
         wet = g.collection(mpc, "Wetness")
-        dark = g.lerp(g.const(1.0), g.const(0.62), wet)
+        bare = g.custom(BARE, ["W0", "W1", "W2"], F1, "Bare ground share")
+        for i, src in enumerate(w):
+            g.link(src[0], bare, "W%d" % i, src[1])
+        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete.)
+        wet_bare = g.mul(wet, bare)
+        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.35), g.const(1.0), bare)))
         base = g.mul(base, dark, a_out=base_out); base_out = ""
-        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet, a_out=r_out); r_out = ""
+        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet_bare, a_out=r_out); r_out = ""
+    if far:
+        wp = g.node(unreal.MaterialExpressionWorldPosition)
+        cam = g.node(unreal.MaterialExpressionCameraPositionWS)
+        mask = g.custom("return distance(WP, Cam) > R ? 1.0 : 0.0;", ["WP", "Cam", "R"], F1, "Beyond the tiles")
+        g.link(wp, mask, "WP")
+        g.link(cam, mask, "Cam")
+        g.link(g.const(FIELD_FAR_FROM), mask, "R")
+        mel.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+        mel.connect_material_property(base, base_out, unreal.MaterialProperty.MP_BASE_COLOR)
+        mel.connect_material_property(r_, r_out, unreal.MaterialProperty.MP_ROUGHNESS)
+        mel.recompile_material(m)
+        eal.save_loaded_asset(m)
+        return m
     # The ruts (Tools/ue_build_ground.py): MF_GroundRuts with the RutTex parameter that ADIEstate's instance
     # gets from UGroundMemorySubsystem::AddGroundMaterial; Painted 1 (the base ground's walls are painted).
     if eal.does_asset_exist(GROUND_RUTS):
@@ -694,7 +728,7 @@ float h = WP.z / 100.0;                  // metres above OD
 float steep = saturate((0.85 - N.z) * 4.0);
 float heather = saturate((h - 120.0) / 120.0);
 float shore = saturate((4.0 - h) / 3.0);
-float3 c = lerp(Grass, Grass * float3(0.9, 0.62, 0.6), heather);
+float3 c = lerp(Grass, Grass * float3(1.0, 0.88, 0.62), heather);   // (the moor's olive-khaki, as M_EstateGround's)
 c = lerp(c, float3(0.28, 0.27, 0.25), steep);
 return lerp(c, float3(0.45, 0.42, 0.35), shore);
 """
@@ -1064,6 +1098,7 @@ def build():
     surface = surface_function(rvt, kind)
     ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights)
     farm = far_material(tex, spec)
+    field_far = ground_material(tex, spec, None, None, None, mpc, mpc_names, weights, far=True) if weights else farm
     stone = stone_material(tex)
     waters = water_material(mpc, mpc_names)
     hlod = hlod_layer()
@@ -1071,7 +1106,10 @@ def build():
     partitioned = new_level()
     place_meshes(man["tiles"], tiles, frame, "Terrain", ground, tag=TERRAIN_TAG, collision=True,
                  streamed=partitioned, hlod=hlod, rvt=rvt)
-    place_meshes(man["far"], far, frame, "Far", farm, collision=False, streamed=False)
+    ring = [e for e in man["far"] if not e["name"].startswith("Far_Field")]
+    field = [e for e in man["far"] if e["name"].startswith("Far_Field")]
+    place_meshes(ring, far, frame, "Far", farm, collision=False, streamed=False)
+    place_meshes(field, far, frame, "Far", field_far, collision=False, streamed=False)
     place_meshes(man["bridges"], bridges, frame, "Bridges", stone, collision=True, streamed=partitioned, hlod=hlod)
     for kind_ in ("burn", "sea", "loch"):
         ents = [e for e in man.get("water", []) if e.get("kind") == kind_]
