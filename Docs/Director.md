@@ -66,6 +66,16 @@ lit from the north-west, contours every 10 m (every fifth heavier), plantations,
 road. `Chart/SDIChart` draws it with the kilometre grid, named places, the wedges, bearings, found trucks, board
 places, pencil marks and the players over it. The compass (the way you face in degrees) is in the panel's side.
 
+## Other channels
+
+Other areas put a page of their own on the CB through `Radio/DIRadioPages.h` (as the noticeboard's pages go through
+`Shed/DIBoardPages.h`): `DIRadioPages::Register({Id, Title, Order, Make})` from a world subsystem's
+OnWorldBeginPlay on every machine. While the player is at a set, the map and CB panel shows a button for each page
+above the jobs; pressing it opens the page in the jobs' place, with "Back to the CB" over it. Leaving the set closes
+it. What the page picks goes to the host through the area's own server call, which checks
+`UDIDirectorSubsystem::AtSet(Pawn)` there (in any truck's seat, or by the shed's set). The Shed Shop's parts order
+by radio is one.
+
 ## The sets
 
 Both are real models, made in Blender by `Tools/radio/blender_cb_sets.py` (with the hand tools' toolkit: real size,

@@ -8,6 +8,7 @@
 #include "InputCoreTypes.h"
 #include "Radio/CallIn.h"
 #include "Radio/DIRadioHands.h"
+#include "Radio/DIRadioPages.h"
 #include "Radio/DIRadioState.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -370,6 +371,16 @@ void SDIChart::Tick(const FGeometry& AllottedGeometry, const double InCurrentTim
 	if (SaidText) SaidText->SetText(FText::FromString(H->LastSaid()));
 	const ADIRadioState* S = ADIRadioState::Find(H);
 	const bool bAt = H->AtSet(), bAway = H->InCabAway();
+	// (An open page keeps its own state: it is rebuilt only when the player leaves the set.)
+	if (!OpenPage.IsNone())
+	{
+		if (!bAt)
+		{
+			OpenPage = NAME_None;
+			Rebuild();
+		}
+		return;
+	}
 	if ((S && S->Version() != Shown) || bAt != bWasAtSet || bAway != bWasAway) Rebuild();
 }
 
@@ -385,6 +396,46 @@ void SDIChart::Rebuild()
 			TEXT("No CB here. The set is in the shed by the noticeboard, and in every cab.")));
 	if (!List) return;
 	List->ClearChildren();
+	// Another area's page, open in place of the jobs.
+	if (const FDIRadioPage* Open = OpenPage.IsNone() ? nullptr : DIRadioPages::Find(OpenPage))
+	{
+		UDIRadioHands* Hn = Hands.Get();
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(SButton)
+			.ButtonColorAndOpacity(Paper)
+			.ContentPadding(FMargin(8.f, 3.f))
+			.OnClicked_Lambda([this]() {
+				OpenPage = NAME_None;
+				Rebuild();
+				return FReply::Handled();
+			})[SNew(STextBlock).Text(FText::FromString(TEXT("Back to the CB"))).Font(Font(11, true)).ColorAndOpacity(Ink)]
+		];
+		if (Hn && Open->Make) List->AddSlot().AutoHeight()[Open->Make(Hn)];
+		return;
+	}
+	OpenPage = NAME_None;
+	// The other channels (Radio/DIRadioPages.h): a button each, while at a set.
+	if (bWasAtSet && DIRadioPages::All().Num() > 0)
+	{
+		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+		for (const FDIRadioPage& P : DIRadioPages::All())
+		{
+			const FName Id = P.Id;
+			Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				SNew(SButton)
+				.ButtonColorAndOpacity(Paper)
+				.ContentPadding(FMargin(8.f, 3.f))
+				.OnClicked_Lambda([this, Id]() {
+					OpenPage = Id;
+					Rebuild();
+					return FReply::Handled();
+				})[SNew(STextBlock).Text(P.Title).Font(Font(11, true)).ColorAndOpacity(Ink)]
+			];
+		}
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Row];
+	}
 	if (!S || S->Jobs().Num() == 0)
 	{
 		List->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Nothing on the radio just now."))).Font(Font(12)).ColorAndOpacity(Paper)];
