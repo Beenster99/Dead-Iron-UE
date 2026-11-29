@@ -16,5 +16,7 @@ jobs:
         run: python3 Tools/shed/make_shed_models.py --check
       - name: The shed upgrades' models are what their generator makes, with no coplanar faces
         run: python3 Tools/upgrades/make_upgrade_models.py --check
+      - name: The Shed Shop's models are what their generator makes, with no coplanar faces
+        run: python3 Tools/shop/make_shop_models.py --check
       - name: The layout
         run: python3 Tools/shed/make_layout.py --check

@@ -112,6 +112,7 @@ const char* RefusalText(ERefusal R)
 	case ERefusal::NoSuchItem: return "That isn't in the catalogue.";
 	case ERefusal::NotSold: return "That can't be ordered yet.";
 	case ERefusal::BadCount: return "How many?";
+	case ERefusal::NoSuchPlace: return "It doesn't go there.";
 	default: return "The team can't afford that yet.";
 	}
 }
@@ -280,13 +281,14 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 	if (!KitItems || !KitItems->IsArray()) return Fail(Error, "items.json: no items");
 	const Json* KitPrices = Prices.Get("kit");
 	const int KitOther = static_cast<int>(Prices.Num("kitOther", 5));
-	std::set<std::string> KitIds;
+	std::set<std::string> KitIds, ToolIds;
 	int Number = 0;
 	for (const Json& E : KitItems->A)
 	{
 		const std::string Id = E.Str("id");
 		const std::string Cat = E.Str("category");
 		KitIds.insert(Id);
+		if (Cat == "tool") ToolIds.insert(Id);
 		// Supplies and the batteries are sold full, on the Consumables aisle.
 		if (Cat == "supply" || Cat == "part") continue;
 		Item I;
@@ -299,6 +301,12 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		I.Kg = E.Num("kg", 1.0);
 		I.Price = std::max(1, static_cast<int>(KitPrices ? KitPrices->Num(Id, KitOther) : KitOther));
 		I.bTwoHands = E.Str("size") == "large";
+		// A tool is in every player's pack from the start (Sim/Kit: the backpack): shown, with nothing to buy.
+		if (Cat == "tool")
+		{
+			I.bSold = false;
+			I.Why = "Every player carries one already.";
+		}
 		Items.push_back(I);
 	}
 
@@ -324,10 +332,17 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		I.For = E.Str("for");
 		I.Coat = E.Str("coat");
 		I.Colour = static_cast<int>(E.Num("colour", -1));
+		// Not for sale yet: "later": true, with "laterWhy" saying why in the page's words.
 		if (E.Bool("later"))
 		{
 			I.bSold = false;
-			I.Why = "Nothing uses it yet.";
+			I.Why = E.Str("laterWhy", "Nothing uses it yet.");
+		}
+		// What comes in a tool every player carries (the oil can, the dispersant) isn't used up yet either.
+		if (I.bSold && ToolIds.count(I.KitId))
+		{
+			I.bSold = false;
+			I.Why = "The one every player carries doesn't run out yet, so there's none to buy.";
 		}
 		if (Id.empty() || I.Price <= 0 || I.Amount <= 0 || I.Kg <= 0) return Fail(Error, "shop.json: the consumable " + Id + " needs a price, an amount and a weight");
 		if (!I.KitId.empty() && !KitIds.count(I.KitId)) return Fail(Error, "shop.json: " + Id + " comes as " + I.KitId + ", which isn't in items.json");
@@ -483,8 +498,16 @@ ERefusal Catalogue::CanOrder(const std::vector<Line>& Basket, int Purse) const
 		if (!I) return ERefusal::NoSuchItem;
 		if (!I->bSold) return ERefusal::NotSold;
 		if (L.Count < 1 || L.Count > 99) return ERefusal::BadCount;
+		if (!L.Place.empty() && std::find(I->Places.begin(), I->Places.end(), L.Place) == I->Places.end()) return ERefusal::NoSuchPlace;
 	}
 	return Total(Basket) > Purse ? ERefusal::CantAfford : ERefusal::None;
+}
+
+std::string Catalogue::PlaceOf(const Line& L) const
+{
+	const Item* I = Find(L.Sku);
+	if (!I || I->Places.empty()) return std::string();
+	return !L.Place.empty() && std::find(I->Places.begin(), I->Places.end(), L.Place) != I->Places.end() ? L.Place : I->Places.front();
 }
 
 int Catalogue::RefundFor(const Line& L) const

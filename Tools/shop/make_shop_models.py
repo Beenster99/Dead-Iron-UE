@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""The Shed Shop's own models (Docs/Shop.md): the parts book and its telephone. Built like the shed's own
+(Tools/shed/make_shed_models.py, its mesh kit Tools/shed/meshkit.py): real sizes, slots named by
+Data/Env/TorqueShed/Props/materials.json keys so Tools/shed/ue_shed.py gives them the same scanned
+surfaces as every other shed prop. Nothing is an engine shape and nothing is a flat colour. Plain
+Python + numpy; writes Data/Shop/Models/<id>.glb (committed) and proves each has no two faces in one
+plane facing the same way (z-fighting).
+
+    python3 Tools/shop/make_shop_models.py          write them
+    python3 Tools/shop/make_shop_models.py --check  check that what's committed is what this makes (CI)
+
+Frame: torque-shed-ue's prop frame (metres, y up, its right +x, its front +z). A wall prop has its
+origin at the middle of its bottom edge with its back on the wall (z 0).
+"""
+import hashlib
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "Tools", "shed"))
+from meshkit import Mesh, check_coplanar  # noqa: E402
+
+OUT = os.path.join(ROOT, "Data", "Shop", "Models")
+
+
+def parts_book():
+    """The parts book (where the team orders parts, kit and consumables, Source/DeadIron/Shop): a plywood
+    backboard 44 cm wide with a timber shelf on two steel brackets, the fat parts book lying open on it
+    with an order pad and a pencil, a second catalogue stood behind, and a black wall telephone above
+    with its handset on the cradle. Hung on a wall: origin at the middle of its bottom edge, its back on
+    the wall (z 0), its front +z."""
+    m = Mesh()
+    W = 0.22
+    # The backboard.
+    m.box("plywood", (-W, 0.0, 0.0), (W, 0.66, 0.018))
+    # The shelf, on two brackets (an upright on the board and an arm under the shelf).
+    sy0, sy1, sz = 0.14, 0.165, 0.27
+    m.box("crate_wood_dark", (-W + 0.001, sy0, 0.0185), (W - 0.001, sy1, sz))
+    for x in (-0.15, 0.15):
+        m.box("steel_dark", (x - 0.012, 0.012, 0.0185), (x + 0.012, sy0 - 0.001, 0.0235))
+        m.box("steel_dark", (x - 0.011, sy0 - 0.006, 0.024), (x + 0.011, sy0 - 0.0005, sz - 0.02))
+    # The parts book, open: its cover flat on the shelf, a block of pages each side of the spine, the
+    # left block thicker (it lies open near the back).
+    bx0, bx1, bz0, bz1 = -0.20, 0.10, 0.045, 0.255
+    m.box("leather_brown", (bx0, sy1 + 0.0005, bz0), (bx1, sy1 + 0.005, bz1))
+    mid = (bx0 + bx1) / 2
+    m.box("paper", (bx0 + 0.006, sy1 + 0.0055, bz0 + 0.006), (mid - 0.002, sy1 + 0.040, bz1 - 0.006))
+    m.box("paper", (mid + 0.002, sy1 + 0.0055, bz0 + 0.006), (bx1 - 0.006, sy1 + 0.026, bz1 - 0.006))
+    # A marker ribbon down the right page, and a picture and a column of numbers printed on each.
+    m.box("cloth_red", (mid + 0.012, sy1 + 0.0262, bz0 + 0.002), (mid + 0.020, sy1 + 0.0268, bz1 - 0.02))
+    m.box("ink_black", (bx0 + 0.02, sy1 + 0.0402, bz0 + 0.10), (mid - 0.02, sy1 + 0.0406, bz1 - 0.02))
+    for k in range(5):
+        z = bz0 + 0.02 + 0.014 * k
+        m.box("ink_black", (bx0 + 0.02, sy1 + 0.0402, z), (mid - 0.02, sy1 + 0.0406, z + 0.005))
+        m.box("ink_black", (mid + 0.03, sy1 + 0.0271, z + 0.07), (bx1 - 0.02, sy1 + 0.0275, z + 0.075))
+    # The order pad and a pencil, right of the book.
+    m.box("label_yellow", (0.115, sy1 + 0.0005, 0.12), (0.205, sy1 + 0.012, 0.25))
+    m.cylinder("plastic_yellow", (0.125, sy1 + 0.0165, 0.14), (0.195, sy1 + 0.0165, 0.235), 0.0038, segs=8)
+    # Last year's catalogue stood against the board behind the pad.
+    m.box("cardboard_dark", (0.118, sy1 + 0.0005, 0.020), (0.208, sy1 + 0.215, 0.050))
+    m.box("label_white", (0.130, sy1 + 0.13, 0.0502), (0.196, sy1 + 0.185, 0.0508))
+    # A card pinned over the book.
+    m.box("label_white", (-0.19, 0.50, 0.0185), (-0.03, 0.61, 0.0195))
+    for k in range(3):
+        m.box("ink_black", (-0.175, 0.575 - 0.03 * k, 0.0197), (-0.045, 0.588 - 0.03 * k, 0.0201))
+    m.cylinder("plastic_red", (-0.11, 0.60, 0.0195), (-0.11, 0.60, 0.030), 0.005, segs=10)
+    # The telephone: a black wall set, its dial on the front, the handset across its cradle on top.
+    tx0, tx1, ty0, ty1 = 0.03, 0.17, 0.40, 0.58
+    m.box("plastic_black", (tx0, ty0, 0.0185), (tx1, ty1, 0.075))
+    tcx = (tx0 + tx1) / 2
+    m.cylinder("chrome", (tcx, ty0 + 0.075, 0.0752), (tcx, ty0 + 0.075, 0.081), 0.048, segs=28)
+    m.cylinder("plastic_white", (tcx, ty0 + 0.075, 0.0812), (tcx, ty0 + 0.075, 0.084), 0.022, segs=20)
+    for x in (tx0 + 0.02, tx1 - 0.02):   # the cradle's two forks
+        m.box("plastic_black", (x - 0.008, ty1 + 0.0005, 0.035), (x + 0.008, ty1 + 0.022, 0.060))
+    hy = ty1 + 0.040
+    m.cylinder("plastic_black", (tx0 - 0.012, hy, 0.0475), (tx1 + 0.012, hy, 0.0475), 0.014, segs=14)
+    for x in (tx0 - 0.014, tx1 + 0.014):   # the ear and mouth pieces
+        m.cylinder("plastic_black", (x, hy - 0.004, 0.022), (x, hy - 0.004, 0.066), 0.026, segs=16)
+    # Its cord: down from the mouthpiece in a loop and back up into the set.
+    m.sweep("rubber", [(tx1 + 0.014, hy - 0.03, 0.045), (tx1 + 0.03, 0.36, 0.05), (tx1 + 0.012, 0.25, 0.055), (tcx + 0.02, 0.30, 0.05),
+                       (tcx, ty0 - 0.0005, 0.045)], [0.004] * 5, segs=8)
+    return m
+
+
+MODELS = {"parts_book": parts_book}
+
+
+def main():
+    check = "--check" in sys.argv
+    os.makedirs(OUT, exist_ok=True)
+    bad = 0
+    for name, make in MODELS.items():
+        m = make()
+        tris = m.triangles()
+        z = check_coplanar(tris)
+        lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
+        path = os.path.join(OUT, name + ".glb")
+        if check:
+            tmp = path + ".check"
+            m.write_glb(tmp, name)
+            same = os.path.exists(path) and hashlib.sha1(open(path, "rb").read()).digest() == hashlib.sha1(open(tmp, "rb").read()).digest()
+            os.remove(tmp)
+            if not same:
+                print("%s: Data/Shop/Models/%s.glb isn't what make_shop_models.py makes: run it and commit" % (name, name))
+                bad += 1
+        else:
+            m.write_glb(path, name)
+        print("%-16s %6d triangles, %s to %s m, %d coplanar pairs" % (name, len(tris), np.round(lo, 2), np.round(hi, 2), z))
+        if z:
+            bad += 1
+    if bad:
+        print("make_shop_models: FAILED")
+        sys.exit(1)
+    print("make_shop_models: PASS")
+
+
+if __name__ == "__main__":
+    main()
