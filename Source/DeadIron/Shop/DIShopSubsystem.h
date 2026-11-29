@@ -1,0 +1,156 @@
+// The Shed Shop in the game (Docs/Shop.md). The person's ask (2026-11-28): "a shop of products and goods
+// that we can buy for our work. All parts from all vehicles should be available and we should be able to
+// view the part in 3D and understand its attributes as well as prices... We need to be able to buy
+// consumables too."
+//
+// Every machine: reads the catalogue (Sim/Shop/Catalogue: every part of every vehicle, the kit and the
+// consumables, with Data/Shop/prices.json), finds the parts book in the level (the shed prop tagged
+// DIShopBook: the book on its shelf with the telephone over it, Tools/shop/make_shop_models.py) and the
+// delivery spot (the marker tagged DIShopDelivery), and adds a Parts tab to the noticeboard that opens
+// the book too. The book's page is Shop/SDIShopBook; its picture Shop/DIShopPreview.
+//
+// Host: gives every player on foot their hands at the book (UDIShopHands), takes an order (HostOrder:
+// the catalogue's rules, then the contract core's purse through HostCharge), lays what was ordered on the
+// delivery spot at once (a part as an ADILoosePart that fits her like one taken off; kit and consumables
+// as ADIKitItems), takes back what is still lying there unused for all of its money (HostSendBack), and
+// keeps what was delivered and not yet fitted in the save's "shop" section.
+//
+// The shelf of supplies (stage S3, Sim/Shop/Supplies.h): blast grit, primer, colours and top coats
+// ordered in the book go on one shelf the team shares, and the workshop's blaster and sprayers use it up
+// (UDIWorkshopHands asks SupplyCheck before a job starts and HostTakeSupply when one is done). The host
+// keeps it, saves it, and sends every guest a copy through their UDIShopHands when it changes.
+//
+// Second-hand parts, stock and selling (stage S4, Sim/Shop/Trade.h): a part can be ordered reconditioned
+// or used when there is one that day (the contract book's clock in half hours of play), and arrives in
+// the finish the page described. What has been bought today comes off the day's stock. Loose parts
+// lying by the delivery spot that are not unused deliveries can be sold to Mr Hughes: the host makes an
+// offer (HostOffer) and, when it is taken, pays the purse and takes the parts away (HostSell).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Sim/Shop/Catalogue.h"
+#include "Sim/Shop/Supplies.h"
+#include "Sim/Shop/Trade.h"
+#include "Workshop/DIWorkshopTypes.h"
+#include "DIShopSubsystem.generated.h"
+
+class APawn;
+class UStaticMeshComponent;
+
+// A line of an order as it goes to the host.
+USTRUCT()
+struct FDIShopLine
+{
+	GENERATED_BODY()
+	UPROPERTY() FString Sku;
+	UPROPERTY() FString Place;   // a part for several places (a road wheel): which ("": its first)
+	UPROPERTY() int32 Count = 1;
+	UPROPERTY() uint8 Grade = 0; // DeadIronShop::EGrade: 0 new, 1 reconditioned, 2 used (parts only)
+};
+
+UCLASS()
+class UDIShopSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDIShopSubsystem* Get(const UObject* WorldContext);
+	// The catalogue, read once from Data/ (empty, and an error logged, if it doesn't hold together).
+	static const DeadIronShop::Catalogue& Catalogue();
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+	static const FName BookTag, DeliveryTag;
+	// Every machine: the parts books in the level (looked for again while there are none), the delivery
+	// spot (false: the level has none), and the team's money (the contract core's purse; 0 without one).
+	const TArray<TWeakObjectPtr<AActor>>& Books();
+	bool DeliverySpot(FTransform& Out);
+	int32 Purse() const;
+	// Whether a thing of the catalogue can be laid in the shed when bought (a part's mesh is imported, a
+	// thing of the kit is known), and why not, in words.
+	static bool CanDeliver(const DeadIronShop::Item& I, FString* Why = nullptr);
+
+	// Host: an order. False and Say why if it can't be had (nothing is charged); else the purse pays and
+	// everything is laid on the delivery spot (or, in a level with none, in front of By).
+	bool HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FString& Say);
+	// Host: sends back what was delivered and still lies unused by the delivery spot, for all that was
+	// paid for it. The pounds that came back (0: nothing to send, Say says so).
+	int32 HostSendBack(APawn* By, FString& Say);
+	// Host: what was delivered and is still its own thing in the world (not yet fitted or used up).
+	struct FGoods
+	{
+		TWeakObjectPtr<AActor> Thing;
+		FString Sku, Place;
+		int32 Paid = 0;
+		float Amount = -1.f;      // kit: how much was in it as it came
+		FDIPartFinish Was;        // a part: its finish as it came
+	};
+	const TArray<FGoods>& Delivered();
+	int32 Orders() const { return OrderCount; }
+	FString SaveText();
+	void HostLoad(const FString& Text);
+
+	// ---- the shelf of supplies ----
+	// How much a square metre takes and what a new game starts with (shop.json "supplies"), read once.
+	static const DeadIronShop::SupplyTuning& SupplyRules();
+	// Every machine: what is on the shelf (the host's own; a guest's is the copy the host last sent),
+	// and a number that goes up whenever it changes here.
+	const DeadIronShop::Shelf& Supplies() const { return OnShelf; }
+	int32 ShelfSerial() const { return ShelfCount; }
+	// A part's size for this (m2), from its mesh's own box.
+	static double AreaOf(const UStaticMeshComponent* Part);
+	// Every machine: "" if the shelf has enough for this job on that part, else what to say on the
+	// prompt line (what is short and that the parts book sells it). "" too where there is no shop.
+	static FString SupplyCheck(const UObject* WorldContext, const UStaticMeshComponent* Part, const DeadIronWorkshop::Job& J);
+	// Host: a job on that part was done; what it used comes off the shelf. Words for it ("" if nothing
+	// to say), e.g. "That's the last of the red paint."
+	static FString HostTakeSupply(const UObject* WorldContext, const UStaticMeshComponent* Part, const DeadIronWorkshop::Job& J);
+	// Host: puts an amount on the shelf (an order does this; a test may).
+	void HostSetSupply(const FString& Key, double Amount);
+	// A guest's machine: the host's shelf, as sent.
+	void GuestSetShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
+
+	// ---- second-hand parts, stock and selling ----
+	static const DeadIronShop::TradeTuning& TradeRules();
+	// Every machine: the shop's day (the contract book's clock; 0 without one).
+	int32 Day() const;
+	// Every machine: how many of it there are in a grade now (DeadIronShop::Plenty: new, in stock):
+	// the day's stock less what the team has bought today.
+	int32 StockNow(const DeadIronShop::Item& I, DeadIronShop::EGrade G) const;
+	// Host: what Mr Hughes would give for the loose parts lying by the delivery spot (not unused
+	// deliveries: those go back for all they cost). Pounds, how many parts, and the words for it.
+	int32 HostOffer(APawn* By, int32& OutCount, FString& Say);
+	// Host: takes that offer: the purse is paid and the parts go. The pounds paid.
+	int32 HostSell(APawn* By, FString& Say);
+	// A guest's machine: what the team has bought today, as the host sent it.
+	void GuestSetBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts);
+
+private:
+	TArray<TWeakObjectPtr<AActor>> BookList, SpotList;
+	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0;
+	TArray<FGoods> Goods;
+	int32 OrderCount = 0, NextSlot = 0;
+	DeadIronShop::Shelf OnShelf;
+	int32 ShelfCount = 0;
+	void StartShelf();
+
+	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
+	bool IsHost() const;
+	// Lays one of an item at a place (a part in that finish); null if it couldn't be made.
+	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish());
+	// What the team has bought today, by "sku|grade", and which day that is.
+	TMap<FString, int32> Bought;
+	int32 BoughtDay = 0;
+	static FString BoughtKey(const std::string& Sku, DeadIronShop::EGrade G);
+	// The loose parts Mr Hughes would take, lying by the delivery spot (or by By where there is none).
+	void Sellable(APawn* By, TArray<class ADILoosePart*>& Out);
+	// Where the next delivered thing goes.
+	FTransform NextPlace(APawn* By);
+	// Whether a delivered thing is lying loose (not in hands, on a hook, on a load floor or fitted).
+	static bool Lying(const AActor* A);
+};

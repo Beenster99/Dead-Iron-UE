@@ -9,6 +9,7 @@
 #include "Game/DIStartTest.h"
 #include "Hoist/DIHoistTest.h"
 #include "Pad/DIPadTest.h"
+#include "Repair/DIRepairTest.h"
 #include "Game/DITitlePawn.h"
 #include "Net/DISession.h"
 #include "UI/DIHUD.h"
@@ -43,6 +44,8 @@ void ADIGameMode::BeginPlay()
 	ADIStartTest::StartIfAsked(GetWorld(), ShowsTitle());
 	// The overhead hoist's check (Hoist/DIHoistTest.h) plays straight away.
 	ADIHoistTest::StartIfAsked(GetWorld());
+	// Dent and bend repair's check (Repair/DIRepairTest.h).
+	ADIRepairTest::StartIfAsked(GetWorld());
 	ADIPadTest::StartIfAsked(GetWorld(), ShowsTitle());
 }
 

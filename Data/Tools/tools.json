@@ -28,6 +28,62 @@
    "grip": "the handle",
    "zFighting": 0
   },
+  "filler": {
+   "id": "filler",
+   "name": "Body filler",
+   "kg": 1.2,
+   "texture": 1024,
+   "lod0": "filler/filler_LOD0.glb",
+   "lod1": "filler/filler_LOD1.glb",
+   "lod2": "filler/filler_LOD2.glb",
+   "triangles": [
+    2424,
+    1212,
+    484
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0575,
+     -0.0575,
+     -0.042
+    ],
+    "max": [
+     0.0697,
+     0.0575,
+     0.0545
+    ]
+   },
+   "grip": "the tin",
+   "zFighting": 0
+  },
+  "hammer": {
+   "id": "hammer",
+   "name": "Body hammer",
+   "kg": 0.6,
+   "texture": 1024,
+   "lod0": "hammer/hammer_LOD0.glb",
+   "lod1": "hammer/hammer_LOD1.glb",
+   "lod2": "hammer/hammer_LOD2.glb",
+   "triangles": [
+    3080,
+    1540,
+    616
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.11,
+     -0.0183,
+     -0.0565
+    ],
+    "max": [
+     0.2333,
+     0.0183,
+     0.0992
+    ]
+   },
+   "grip": "the rubber sleeve",
+   "zFighting": 0
+  },
   "jack": {
    "id": "jack",
    "name": "Jack",
@@ -166,6 +222,34 @@
     ]
    },
    "grip": "the pedal",
+   "zFighting": 0
+  },
+  "ram": {
+   "id": "ram",
+   "name": "Portable ram",
+   "kg": 6.0,
+   "texture": 2048,
+   "lod0": "ram/ram_LOD0.glb",
+   "lod1": "ram/ram_LOD1.glb",
+   "lod2": "ram/ram_LOD2.glb",
+   "triangles": [
+    5060,
+    2530,
+    1012
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1651,
+     -0.027,
+     -0.074
+    ],
+    "max": [
+     0.2213,
+     0.146,
+     0.088
+    ]
+   },
+   "grip": "the pump's reservoir",
    "zFighting": 0
   },
   "screwdriver": {

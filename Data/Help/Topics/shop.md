@@ -1,0 +1,115 @@
+---
+id: shop
+title: The parts book
+section: The workshop
+order: 7
+keywords: used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+covers: Docs/Shop.md
+---
+The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
+and supplies. Shed upgrades are bought separately, on the noticeboard ([[upgrades]]).
+
+## Where it is
+
+On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
+over it. Look at it and press **E** (the pad's **A**). The noticeboard's **Parts** tab opens it too
+([[noticeboard]]).
+
+## Finding something
+
+| Section | What is in it |
+|---|---|
+| **Parts** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
+| **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
+| **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
+
+For parts, pick the vehicle under **Fits**, then a group (doors, lamps, wheels...) and her left or right
+side if you like. The look-up box searches the whole book by name or part number. The list can run in
+the book's order, cheapest, dearest or lightest first.
+
+## The picture
+
+Pick a line and the part turns on a turntable on the right-hand page.
+
+- **Drag** turns it and tips it. The **mouse wheel** zooms. **Right-click** stops or starts the turning
+- **On her** shows the whole vehicle in grey with the part in its own colours, so you can see where it goes
+- **By itself** goes back to the part alone
+
+## What it tells you about a part
+
+- Which vehicle it fits, and which side
+- What it weighs, and whether it is carried in one hand, both hands, or wants the crane or hoist
+- How it is held on: how many bolts or screws, and which tool undoes them ([[teardown]])
+- What has to come off first, whether her bonnet must be open, whether that corner must be jacked
+- Which of its surfaces take paint ([[blast-and-paint]])
+- Its price, in pounds
+
+A starter motor, a radiator, a wheel and tyre, a gearbox and an engine each have their own price,
+lighter for the small vehicles and dearer for the heavy ones. Body panels are priced by weight.
+
+## New, reconditioned or used
+
+Every part comes three ways. Pick one under **Comes** on its page.
+
+| | Price | How it arrives |
+|---|---|---|
+| **New** | Full price | From the makers, clean and painted |
+| **Reconditioned** | Under half | Sound and a little aged. Paint goes straight on |
+| **Used** | A quarter | From Mr Hughes's yard: rusty, and a panel may be rusted through or bent |
+
+- The page says what is wrong with a used part **before** you buy it, and what puts each thing right: blasting and paint ([[blast-and-paint]]), body filler ([[rust-and-dents]]), the press or the ram ([[dent-and-bend-repair]])
+- Second-hand parts come and go. Each button says how many there are **today**, or **none today**. A day is half an hour of play
+- Now and then the makers are out of a new part for a day. It is back the next day
+- Kit and supplies only come new
+
+A road wheel is one line for every corner. Pick which place it is for (1 is her first wheel); **On her**
+shows which.
+
+## Ordering
+
+1. **Add to the order** puts the picked thing on the order slip at the bottom. Press it again for another
+2. **One fewer** takes one off the slip
+3. **Telephone the order** sends it. The team's purse pays, and everything is laid on the delivery spot at once
+
+The delivery spot is on the shed floor, west of the truck bay. A new part fits her exactly as the old
+one did ([[teardown]]): carry it over, or lift a heavy one with the crane or hoist ([[carrying-parts]]).
+Diesel comes as a full jerry can, batteries as a charged pair.
+
+If the purse cannot cover the slip, the book says how much it comes to and how much the purse has.
+
+## Grit, primer and paint
+
+The sandblaster, the primer gun and the spray gun use up what is on the shed's shelf of supplies
+([[blast-and-paint]]). The whole team shares it.
+
+- A **25 kg bag of grit** blasts about three doors. A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
+- A tin of a colour does any finish of that colour: gloss, matte, metallic, chrome or patina
+- What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
+- The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
+- A new game starts with a part bag of grit and a litre of primer. Paint you buy
+
+A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
+short and will not start: order more here.
+
+## Sending things back
+
+**Send back what's unused** returns anything you had delivered that still lies by the delivery spot as it
+came: a part nobody has blasted or painted, a can nobody has poured from. All of its money goes back in
+the purse.
+
+## Selling parts
+
+Mr Hughes buys parts you do not want, for scrap-yard money.
+
+1. Lay the parts on the floor by the delivery spot
+2. Press **Sell parts on the delivery spot**. He makes an offer, part by part
+3. Press it again within half a minute to take the offer. The money goes in the purse and the parts go
+
+A good part fetches a little; rust, holes, dents and bends fetch less; a wreck goes for its weight in
+scrap, and a very cheap part for nothing. A whole vehicle's parts never fetch what she cost. Something
+you had delivered and have not touched is not sold: send it back for all its money instead.
+
+## Playing together
+
+The purse is the whole team's. Anyone can order, and everyone sees the delivery arrive. What has been
+delivered is kept when the game is saved.

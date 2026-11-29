@@ -721,6 +721,14 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     else pivot = new THREE.Vector3();
     const id = owner.replace('running:', '');
     const file = `parts/${id}.glb`;
+    // A load bed is steel, so it rusts and rusts through like the rest of her (the person, 28 Nov 2026;
+    // Docs/Condition.md): Dead Iron drew the Ranger's bed floor, bearers, bed sides and tailgate as
+    // planks. They become painted body sheet, in the part's own body colour (the load she carries stays wood).
+    if (/^(fixed|bedSide|tailgate)/.test(owner)) {
+      const painted = tris.filter((t) => t.surface === 'paint');
+      const col: V3 = painted.length ? [0, 1, 2].map((i) => painted.reduce((a, t) => a + t.col[i], 0) / painted.length) as V3 : [0.08, 0.093, 0.053];
+      for (const t of tris) if (t.surface === 'wood') (t.surface = 'paint'), (t.col = [...col] as V3);
+    }
     const { prims, count } = primsOf(tris, pivot);
     triangles += count;
     const mats = materialsOf(tris);

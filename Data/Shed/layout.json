@@ -46,6 +46,7 @@
         {"label": "bench spray", "prop": "lubricant_spray", "at": [-770, 1790], "on": "bench@0.945"},
         {"label": "bench paint", "prop": "spray_paint_bottles", "at": [-805, 1835], "yaw": 190, "on": "bench@0.945"},
         {"label": "clock", "prop": "wall_clock", "at": [-650, 1866], "yaw": 180, "zc": 260},
+        {"label": "body press", "prop": "body_press", "at": [-560, 1500], "yaw": 90, "collide": "box", "tags": ["DIBodyPress"]},
 
         {"label": "west shelves", "prop": "steel_frame_shelves_03", "at": [-1132, 1480], "yaw": -90},
         {"label": "west shelf box 1", "prop": "cardboard_box_01", "at": [-1130, 1400], "yaw": -90, "on": "west shelves@2.3"},
@@ -110,6 +111,8 @@
         {"label": "hoist remote cradle", "prop": "hoist_cradle", "at": [1165, 1240], "yaw": 90, "z": 115, "collide": "none", "tags": ["DIHoistCradle"]},
         {"label": "noticeboard", "prop": "noticeboard", "at": [1167.5, 1360], "yaw": 90, "zc": 205, "collide": "box", "tags": ["DINoticeboard"]},
         {"label": "light switch", "prop": "light_switch", "at": [-1166.5, 790], "yaw": -90, "z": 125, "collide": "box", "tags": ["DILightSwitch"]},
+        {"label": "parts book", "prop": "parts_book", "at": [1156.5, 1450], "yaw": 90, "z": 100, "collide": "box", "tags": ["DIShopBook"]},
+        {"label": "shop delivery", "marker": "DIShopDelivery", "at": [-200, 1050], "yaw": 0, "size": [160, 160]},
         {"label": "supplies", "marker": "DIShedSupplies", "at": [-200, 1475], "yaw": 0, "size": [60, 450]}
       ]
     },

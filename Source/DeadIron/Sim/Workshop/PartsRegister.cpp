@@ -95,9 +95,10 @@ bool Register::Load(const Json& J, std::string* Error)
 	for (const Json& E : Parts->A)
 	{
 		const std::string Group = E.Str("group");
-		if (Group == "shell")
+		if (Group == "shell" || Group == "fixed")
 		{
 			Fixed F;
+			F.bFrame = Group == "fixed";
 			F.Id = E.Str("id");
 			F.File = E.Str("file");
 			F.Surfaces = Surfaces(E.Get("surfaces"));

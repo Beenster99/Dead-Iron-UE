@@ -33,3 +33,10 @@ In co-op anyone can use the board. The bench's things (booster, batteries, cans)
 
 The board's **Upgrades** page is where the team's money goes: lamps, a stove, a workbench, shelves, a fuel
 tank and more for the shed. Pick one and press **Buy**; it appears in the shed for everyone ([[upgrades]]).
+
+## The Parts page
+
+The board's **Parts** page opens the parts book that hangs beside the board: every part of every
+vehicle with its picture and price, kit and supplies, ordered from the team's money and laid in the shed
+at once ([[shop]]).
+

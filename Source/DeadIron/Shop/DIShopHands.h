@@ -1,0 +1,71 @@
+// A player's hands at the Shed Shop's parts book (Docs/Shop.md): added to every ADICharacter by the
+// host's UDIShopSubsystem. The owner's machine sees when they stand at the book looking at it, says so on
+// the prompt line and opens the book (Shop/SDIShopBook) on Interact (E, or the pad's A: rebindable in
+// Settings > Controller > Key bindings). An order made there goes to the host, which checks it, charges
+// the team's purse, lays the goods on the delivery spot and says back what happened.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Shop/DIShopSubsystem.h"
+#include "DIShopHands.generated.h"
+
+class APlayerController;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDIShopHands : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDIShopHands();
+	static UDIShopHands* Of(const AActor* Owner);
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	// How near (cm) your eyes are to the book to read it, and how near the host wants you to order.
+	static constexpr float Reach = 260.f;
+	static constexpr float HostNear = 600.f;
+
+	// The owner's machine: the book you stand at, looking at it (null: none); open it (as Interact does).
+	AActor* At() const { return Book.Get(); }
+	void OpenBook();
+	// The owner's machine: order a basket; send back what's unused on the delivery spot.
+	void Order(const TArray<FDIShopLine>& Lines);
+	void SendBack();
+	// The owner's machine: ask what Mr Hughes would give for the parts lying by the delivery spot; and,
+	// while his offer stands (OfferStands), take it.
+	void AskOffer();
+	void TakeOffer();
+	bool OfferStands() const;
+	int32 OfferPounds = 0, OfferCount = 0, Offers = 0;
+	double OfferAt = -100.0;
+	static constexpr double OfferLasts = 30.0;   // seconds an offer stands
+	// What the host said back last and when, and how many orders of this player's it has taken (the page
+	// empties its basket when this goes up).
+	FString LastSaid;
+	double LastSaidAt = -100.0;
+	int32 Taken = 0;
+	// Host: the shelf of supplies as this player's machine was last sent it (UDIShopSubsystem::ShelfSerial).
+	int32 ShelfSent = -1;
+	UFUNCTION(Client, Reliable)
+	void ClientShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
+	UFUNCTION(Client, Reliable)
+	void ClientBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts);
+
+private:
+	APlayerController* LocalPC() const;
+	TWeakObjectPtr<AActor> Book;
+	bool HostNearBook() const;
+
+	UFUNCTION(Server, Reliable)
+	void ServerOrder(const TArray<FDIShopLine>& Lines);
+	UFUNCTION(Server, Reliable)
+	void ServerSendBack();
+	UFUNCTION(Server, Reliable)
+	void ServerSell(bool bTake);
+	UFUNCTION(Client, Reliable)
+	void ClientOffer(int32 Pounds, int32 Count);
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S, bool bTaken);
+};

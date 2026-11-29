@@ -1,0 +1,422 @@
+{
+ "_note": "Every price in the Shed Shop (Docs/Shop.md), in whole pounds. A part's price: if its place (trailing digits dropped: wheel0 is wheel) is one of its kind's `slots`, the family variant's `price` times `scale`; otherwise its weight times `perKg`, never less than `least`. Reconditioned and used cost `recon` and `used` of new. `trade` (Sim/Shop/Trade.h): the shop's day in seconds of the contract book's clock, how often the makers are short (`newShort`) and a reconditioned or used one is in (`reconIn`, `usedIn`, at most `most`), and what Mr Hughes gives for a part: `sell` of new for a good one, less `rustLoss` for rust and `holeLoss` for holes, never under `scrapPerKg` a kilo. Family prices and weights are original Dead Iron's (CONFIG.catalogue at 64766a9); `scale` brings them into line with what contracts pay (Data/Contracts/types.json: 60 to 3,000 pounds). `kit` is what a piece of kit or a tool costs (Data/Kit/items.json ids). Consumables carry their own price in shop.json. Running gear's `kg` is used where vehicle.json gives a piece no weight.",
+ "scale": 0.25,
+ "perKg": 0.5,
+ "least": 2,
+ "recon": 0.45,
+ "used": 0.25,
+ "trade": {
+  "daySeconds": 1800,
+  "newShort": 0.06,
+  "reconIn": 0.5,
+  "usedIn": 0.65,
+  "most": 3,
+  "sell": 0.06,
+  "scrapPerKg": 0.01,
+  "rustLoss": 0.6,
+  "holeLoss": 0.7
+ },
+ "families": {
+  "engine": {
+   "name": "Engine",
+   "variants": {
+    "diesel-light": {
+     "kg": 230,
+     "price": 1400
+    },
+    "diesel-heavy": {
+     "kg": 560,
+     "price": 2600
+    },
+    "petrol-light": {
+     "kg": 170,
+     "price": 900
+    },
+    "diesel-tank": {
+     "kg": 2100,
+     "price": 9500
+    }
+   }
+  },
+  "starter": {
+   "name": "Starter motor",
+   "variants": {
+    "light": {
+     "kg": 8,
+     "price": 70
+    },
+    "heavy": {
+     "kg": 19,
+     "price": 150
+    },
+    "tank": {
+     "kg": 42,
+     "price": 420
+    }
+   }
+  },
+  "radiator": {
+   "name": "Radiator",
+   "variants": {
+    "light": {
+     "kg": 14,
+     "price": 60
+    },
+    "heavy": {
+     "kg": 34,
+     "price": 120
+    }
+   }
+  },
+  "gearbox": {
+   "name": "Gearbox",
+   "variants": {
+    "light": {
+     "kg": 45,
+     "price": 400
+    },
+    "heavy": {
+     "kg": 160,
+     "price": 900
+    },
+    "tank": {
+     "kg": 900,
+     "price": 4200
+    }
+   }
+  },
+  "wheel": {
+   "name": "Wheel and tyre",
+   "variants": {
+    "light": {
+     "kg": 25,
+     "price": 60
+    },
+    "heavy": {
+     "kg": 95,
+     "price": 160
+    }
+   }
+  },
+  "axle": {
+   "name": "Axle",
+   "variants": {
+    "light": {
+     "kg": 70,
+     "price": 350
+    },
+    "heavy": {
+     "kg": 280,
+     "price": 800
+    },
+    "trailer": {
+     "kg": 120,
+     "price": 300
+    }
+   }
+  },
+  "spring": {
+   "name": "Leaf spring",
+   "variants": {
+    "light": {
+     "kg": 12,
+     "price": 40
+    },
+    "heavy": {
+     "kg": 45,
+     "price": 90
+    },
+    "trailer": {
+     "kg": 30,
+     "price": 60
+    }
+   }
+  },
+  "shaft": {
+   "name": "Propeller shaft",
+   "variants": {
+    "light": {
+     "kg": 9,
+     "price": 55
+    },
+    "heavy": {
+     "kg": 30,
+     "price": 120
+    }
+   }
+  },
+  "fan": {
+   "name": "Cooling fan",
+   "variants": {
+    "light": {
+     "kg": 2,
+     "price": 15
+    },
+    "heavy": {
+     "kg": 5,
+     "price": 28
+    },
+    "tank": {
+     "kg": 9,
+     "price": 60
+    }
+   }
+  },
+  "roadWheel": {
+   "name": "Road wheel",
+   "variants": {
+    "tank": {
+     "kg": 180,
+     "price": 260
+    }
+   }
+  },
+  "trackPlate": {
+   "name": "Track link",
+   "variants": {
+    "tank": {
+     "kg": 28,
+     "price": 30
+    }
+   }
+  },
+  "charging": {
+   "name": "Charging",
+   "variants": {
+    "dynamo": {
+     "kg": 12,
+     "price": 60
+    },
+    "alternator": {
+     "kg": 7,
+     "price": 80
+    }
+   }
+  },
+  "fuelPump": {
+   "name": "Fuel lift pump",
+   "variants": {
+    "diesel": {
+     "kg": 2.5,
+     "price": 35
+    }
+   }
+  },
+  "fuelFilter": {
+   "name": "Fuel filter",
+   "variants": {
+    "diesel": {
+     "kg": 1.5,
+     "price": 12
+    }
+   }
+  },
+  "injection": {
+   "name": "Injection pump",
+   "variants": {
+    "diesel-light": {
+     "kg": 14,
+     "price": 380
+    },
+    "diesel-heavy": {
+     "kg": 28,
+     "price": 560
+    }
+   }
+  }
+ },
+ "kinds": {
+  "ranger": {
+   "code": "RG",
+   "class": "heavy",
+   "slots": {
+    "engine": "engine diesel-heavy",
+    "starter": "starter heavy",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox heavy",
+    "shaft": "shaft heavy",
+    "fan": "fan heavy",
+    "wheel": "wheel heavy",
+    "axle": "axle heavy",
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
+   }
+  },
+  "surveyor": {
+   "code": "SV",
+   "class": "heavy",
+   "slots": {
+    "engine": "engine diesel-heavy",
+    "starter": "starter heavy",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox heavy",
+    "shaft": "shaft heavy",
+    "fan": "fan heavy",
+    "wheel": "wheel heavy",
+    "axle": "axle heavy",
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
+   }
+  },
+  "carrier": {
+   "code": "CR",
+   "class": "heavy",
+   "slots": {
+    "engine": "engine diesel-heavy",
+    "starter": "starter heavy",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox heavy",
+    "shaft": "shaft heavy",
+    "fan": "fan heavy",
+    "wheel": "wheel heavy",
+    "axle": "axle heavy",
+    "spring": "spring heavy",
+    "charging": "charging alternator",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
+   }
+  },
+  "drover": {
+   "code": "DR",
+   "class": "heavy",
+   "slots": {
+    "engine": "engine diesel-heavy",
+    "starter": "starter heavy",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox heavy",
+    "shaft": "shaft heavy",
+    "fan": "fan heavy",
+    "wheel": "wheel heavy",
+    "axle": "axle heavy",
+    "spring": "spring heavy",
+    "charging": "charging alternator",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
+   }
+  },
+  "colossus": {
+   "code": "CL",
+   "class": "heavy",
+   "slots": {
+    "engine": "engine diesel-heavy",
+    "starter": "starter heavy",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox heavy",
+    "shaft": "shaft heavy",
+    "fan": "fan heavy",
+    "wheel": "wheel heavy",
+    "axle": "axle heavy",
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
+   }
+  },
+  "scout": {
+   "code": "SC",
+   "class": "light",
+   "slots": {
+    "engine": "engine diesel-light",
+    "starter": "starter light",
+    "radiator": "radiator light",
+    "gearbox": "gearbox light",
+    "shaft": "shaft light",
+    "fan": "fan light",
+    "wheel": "wheel light",
+    "axle": "axle light",
+    "spring": "spring light",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-light"
+   }
+  },
+  "wayfarer": {
+   "code": "WF",
+   "class": "light",
+   "slots": {
+    "engine": "engine diesel-light",
+    "starter": "starter light",
+    "radiator": "radiator light",
+    "gearbox": "gearbox light",
+    "shaft": "shaft light",
+    "fan": "fan light",
+    "wheel": "wheel light",
+    "axle": "axle light",
+    "spring": "spring light",
+    "charging": "charging alternator",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-light"
+   }
+  },
+  "thane": {
+   "code": "TH",
+   "class": "tank",
+   "slots": {
+    "engine": "engine diesel-tank",
+    "starter": "starter tank",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox tank",
+    "shaft": "shaft heavy",
+    "fan": "fan tank",
+    "roadWheel": "roadWheel tank",
+    "trackPlate": "trackPlate tank",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
+   }
+  },
+  "sixty": {
+   "code": "SX",
+   "class": "heavy",
+   "slots": {
+    "wheel": "wheel heavy",
+    "axle": "axle trailer",
+    "spring": "spring trailer"
+   }
+  },
+  "boxtrailer": {
+   "code": "BT",
+   "class": "light",
+   "slots": {
+    "wheel": "wheel light",
+    "axle": "axle trailer",
+    "spring": "spring trailer"
+   }
+  }
+ },
+ "kit": {
+  "spanner": 3,
+  "screwdriver": 2,
+  "jack": 10,
+  "blaster": 45,
+  "primerGun": 18,
+  "sprayGun": 22,
+  "multimeter": 12,
+  "oilcan": 2,
+  "pump": 6,
+  "dispersant": 2,
+  "torch": 3,
+  "jerry": 5,
+  "water": 2,
+  "engineOil": 4,
+  "booster": 22,
+  "batteries": 28,
+  "plank": 4,
+  "shovel": 5,
+  "strap": 11,
+  "kineticRope": 18
+ },
+ "kitOther": 5
+}

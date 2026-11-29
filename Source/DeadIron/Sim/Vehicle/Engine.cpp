@@ -170,7 +170,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// Batteries: the starter drains them; the dynamo charges them once she is running fast
 	// enough, but only up to what a worn pair can still hold.
 	s.Charge = std::fmax(0.0, s.Charge - starterCurrent * EL.CrankDrain * dt);
-	const bool charging = e.Running && rpm > EL.ChargeRpm;
+	// (Her dynamo or alternator off her: nothing charges.)
+	const bool charging = e.Running && rpm > EL.ChargeRpm && !t.IsGone("charging");
 	if (charging) s.Charge = std::fmin(s.Health, s.Charge + EL.ChargeRate * dt);
 	s.Volts = charging ? EL.ChargeVolts : (starterVolts ? *starterVolts : RestVolts(T, s));
 
@@ -182,6 +183,9 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 		if (s.Tank > 0) s.Tank = std::fmax(0.0, s.Tank - burn);
 		else s.Primed = std::fmax(0.0, s.Primed - burn / F.Line);
 	}
+	// Her lift pump, fuel filter or injection pump off her (Workshop: the engine's fittings come off): the line is
+	// open to the air, and she gets no fuel. Put back, the line is bled and primed as after running dry.
+	if (t.IsGone("fuelPump") || t.IsGone("fuelFilter") || t.IsGone("injection")) s.Primed = 0;
 	// Tank dry and the engine turning: the lift pump is pumping air into the line.
 	if (s.Tank <= 0 && rpm > 40) s.Primed = std::fmax(0.0, s.Primed - F.DryDraw * dt);
 	if (e.Running)
@@ -224,7 +228,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// COOLING (change set 260): heat into her water from the work, out through her radiator once
 	// the thermostat opens. Her radiator is sized for HER engine (VehicleSpec::Cool).
 	const auto& KC = T.Cool;
-	const double ra = Clamp(rpm / KC.RatedRpm, 0, 1.3);
+	// (Her fan off her: only the road's air goes through her core.)
+	const double ra = t.IsGone("fan") ? 0 : Clamp(rpm / KC.RatedRpm, 0, 1.3);
 	const double sludge = 1 + Kc.OldOilFriction * std::fmax(s.OilAge, s.FilterAge);
 	const double frictionPower = (T.Engine.Friction + T.Engine.FrictionPerRpm * rpm) * (1 + O.ScuffFriction * t.FaultIn("engine", "scuff")) * sludge * (rpm * Pi / 30);
 	const double labour = std::fmin(Kc.LabourMost, std::pow(1 / std::fmax(ra, 0.2), Kc.LabourPower));

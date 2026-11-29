@@ -1,0 +1,62 @@
+// The Shed Shop's trade in second-hand parts (stage S4, Docs/Shop.md), plain C++17 with no Unreal types.
+//
+// Original Dead Iron sold a part three ways (CONFIG.shop at 64766a9): new from the makers, whose stock
+// runs short by the day; reconditioned; and used from Mr Hughes's yard, cheap, with a note on what is
+// wrong. Here:
+//
+//   - A DAY is the contract book's clock in days (Dead Iron's 30 minute day), so it is saved with the
+//     game and the same on every machine.
+//   - STOCK: what there is of a part in a grade on a day, worked out from the part and the day alone,
+//     so every player reads the same list. New is nearly always there (the makers are out of the odd
+//     part for a day, never two days running). Reconditioned and used come and go.
+//   - CONDITION: a reconditioned part is sound and a little aged. A used one is rusty and grimy, and a
+//     panel may be rusted through or bent. The note says which, and each can be put right in the shed:
+//     blast and paint (grit and tins from this shop), body filler, the press or the ram (Docs/Repair.md).
+//   - SELLING: a part you don't need goes to Mr Hughes for scrap-yard money: a small share of new for a
+//     good one, less for rust, holes, dents and bends (DeadIronRepair::Worth), never under its scrap
+//     weight. All of a vehicle's parts sold come to less than she costs, so stripping one never pays.
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "Shop/Catalogue.h"
+#include "Workshop/Finish.h"
+
+namespace DeadIronShop
+{
+struct TradeTuning
+{
+	double DaySeconds = 1800;   // the contract book's seconds in a shop day
+	double NewShort = 0.06;     // the chance the makers are out of a part on a day
+	double ReconIn = 0.5;       // the chance there is a reconditioned one on a day
+	double UsedIn = 0.65;       // and a used one
+	int Most = 3;               // the most second-hand ones of a part on a day
+	double Sell = 0.06;         // what a good part sells for, as a share of new
+	double ScrapPerKg = 0.01;   // pounds a kilo for one past saving
+	double RustLoss = 0.6;      // a wholly rusty part loses this share of its value
+	double HoleLoss = 0.7;      // and one rusted right through this
+	// From prices.json's "trade" (missing values keep the defaults above).
+	void Read(const DeadIronSim::Json& Prices);
+};
+
+constexpr int Plenty = 99;      // new from the makers, in stock
+
+// The shop's day for the contract book's clock (seconds).
+int DayOf(double BookSeconds, const TradeTuning& T = TradeTuning());
+// How many of it there are in a grade on a day (Plenty for new in stock; 0 for none). Only parts come
+// reconditioned or used.
+int Stock(const Item& I, EGrade G, int Day, const TradeTuning& T = TradeTuning());
+// The finish it arrives in. New: as the makers send it. The same part, grade and day: the same finish.
+DeadIronWorkshop::PartFinish Condition(const Item& I, EGrade G, int Day);
+// What is wrong with a part in that finish, a few words each ("rusty", "rusted through in places",
+// "bent"); empty for a sound one. And, for each, what puts it right.
+std::vector<std::string> Wrong(const DeadIronWorkshop::PartFinish& F);
+std::string Mends(const std::string& WrongNote);
+// "sound, a little aged" / "rusty, rusted through in places": the note on the page.
+std::string Note(const DeadIronWorkshop::PartFinish& F);
+
+// What Mr Hughes gives for a part in that finish, whole pounds: always under what a used one costs,
+// and nothing for a part worth only a pound or two new.
+int SellPrice(const Catalogue& C, const Item& I, const DeadIronWorkshop::PartFinish& F, const TradeTuning& T = TradeTuning());
+} // namespace DeadIronShop

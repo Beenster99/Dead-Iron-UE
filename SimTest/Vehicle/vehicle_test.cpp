@@ -369,6 +369,63 @@ int main(int argc, char** argv)
 		// A 60 fps frame has 16.7 ms; the trucks' sim should take a small corner of it on the host.
 		SIMTEST_CHECK(Us < 60, "a small step costs under 60 us");
 
+		SIMTEST_SECTION("A propeller shaft off her drives nothing at its end (Dead Iron UE: Workshop running gear)");
+		{
+			// Started, then first gear and full throttle for five seconds: how far she gets.
+			auto Went = [&](const std::vector<std::string>& Gone, bool FourWD) {
+				TruckState t = Sim.NewTruck("s", 0, 60, 0, Ground);
+				t.Gone = Gone;
+				for (int Tick = 0; Tick < 540; Tick++)
+				{
+					t.Master = true;
+					t.Starter = !t.Engine.Running && Tick < 240;
+					t.FourWD = FourWD;
+					if (Tick > 240)
+					{
+						t.Handbrake = false;
+						t.Gear = 1;
+						t.Throttle = 1;
+					}
+					for (int k = 0; k < 4; k++) Sim.Step(t, 1.0 / 240, Ground);
+				}
+				return (t.Pos - V3(0, t.Pos.y, 60)).Length();
+			};
+			const double Whole = Went({}, false), NoRear = Went({"shaft1"}, false), FrontOnly = Went({"shaft1"}, true), NoFront = Went({"shaft0"}, true), Neither = Went({"shaft0", "shaft1"}, true);
+			if (Verbose) std::printf("  5 s in first: whole %.2f m, rear shaft off %.2f m, and in four-wheel drive %.2f m, front shaft off %.2f m, both off %.2f m\n", Whole, NoRear, FrontOnly, NoFront, Neither);
+			SIMTEST_CHECK(Whole > 3, "whole, she drives off");
+			SIMTEST_CHECK(NoRear < 0.2, "her rear shaft off, in rear drive she goes nowhere");
+			SIMTEST_CHECK(FrontOnly > 2, "but her front axle engaged takes her away on the front wheels");
+			SIMTEST_CHECK(NoFront > 3, "her front shaft off, she drives on her rear wheels as ever");
+			SIMTEST_CHECK(Neither < 0.2, "both off, the engine turns nothing");
+		}
+
+		SIMTEST_SECTION("Her engine's fittings off her (Dead Iron UE: Tools/vehicles/ancillaries.py)");
+		{
+			// Started and idling for some seconds, then (if any) a fitting taken off her and ten seconds more.
+			auto Idle = [&](const char* Off, TruckState& t, int Ticks = 1200, double Throttle = 0, int OffAt = 600) {
+				t = Sim.NewTruck("f", 0, 60, 0, Ground);
+				for (int Tick = 0; Tick < Ticks; Tick++)
+				{
+					t.Master = true;
+					t.Starter = !t.Engine.Running && Tick < 240;
+					if (Tick > 300) t.Throttle = Throttle;
+					if (Off && Tick == OffAt) t.Gone.push_back(Off);
+					for (int k = 0; k < 4; k++) Sim.Step(t, 1.0 / 240, Ground);
+				}
+			};
+			TruckState Whole, NoPump, NoLift, NoFilter, NoDynamo, NoFan;
+			Idle(nullptr, Whole), Idle("injection", NoPump), Idle("fuelPump", NoLift), Idle("fuelFilter", NoFilter);
+			// (Revved out of gear for ten minutes: fast enough to charge, long enough to warm through.)
+			TruckState Revved;
+			Idle(nullptr, Revved, 36000, 0.5), Idle("charging", NoDynamo, 36000, 0.5, 0), Idle("fan", NoFan, 36000, 0.5);
+			if (Verbose) std::printf("  10 min revved: whole %s charge %.4f temp %.2f; no dynamo charge %.4f; no fan temp %.2f\n", Revved.Engine.Running ? "running" : "stopped", Revved.Systems.Charge, Revved.Systems.Temp, NoDynamo.Systems.Charge, NoFan.Systems.Temp);
+			SIMTEST_CHECK(Whole.Engine.Running, "whole, she idles on");
+			SIMTEST_CHECK(!NoPump.Engine.Running && !NoLift.Engine.Running && !NoFilter.Engine.Running, "her injection pump, lift pump or fuel filter off: no fuel, she stops");
+			SIMTEST_CHECK(NoPump.Systems.Primed == 0, "and her fuel line is full of air: bleed and prime it when the part is back");
+			SIMTEST_CHECK(NoDynamo.Engine.Running && NoDynamo.Systems.Charge < Revved.Systems.Charge, "her dynamo off: she runs, and her batteries get nothing back");
+			SIMTEST_CHECK(NoFan.Engine.Running && NoFan.Systems.Temp > Revved.Systems.Temp + 5, "her fan off: she runs hotter standing");
+		}
+
 		SIMTEST_SECTION("A jack lifts a corner clear (Dead Iron wheelFree)");
 		{
 			TruckState J = Sim.NewTruck("j", 20, 60, 0, Ground);

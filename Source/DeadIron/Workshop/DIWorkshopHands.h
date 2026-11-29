@@ -8,8 +8,9 @@
 //
 // Keys (read straight from the player's keys, alongside the on-foot mapping). Which tool is in hand
 // is the player's kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack):
-//   hands, spanner, screwdriver, jack, sandblaster, primer gun, spray gun
-//   Left mouse (hold)   use: take off / pick up / put on, turn a bolt out, pump a jack up, spray
+//   hands, spanner, screwdriver, jack, sandblaster, primer gun, spray gun, body filler
+//   Left mouse (hold)   use: take off / pick up / put on, turn a bolt out, pump a jack up, spray,
+//                       fill a panel's rust holes and sand the filler smooth
 //   Right mouse (hold)  the other way: turn a bolt in, let a jack down
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
@@ -114,8 +115,15 @@ private:
 	void UseHands(bool bUse, bool bE);
 	void UseBolts(float Dt, bool bOutHeld, bool bInHeld);
 	void UseJack(bool bUp, bool bDown, bool bE);
-	void UseCrane(bool bUse, bool bE, float Wheel);
+	void UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE);
+	// The crane's pump handle and release button as last sent to the host; its strokes as last heard.
+	bool CranePumpSent = false, CraneReleaseSent = false;
+	int32 CraneStrokesHeard = 0;
 	void UseSpray(float Dt, bool bFire, bool bE);
+	// The body filler (Sim/Condition/Filler.h): held at a holed panel, fills then sands; sent to the host
+	// a few times a second.
+	void UseFiller(float Dt, bool bHeld);
+	float FillHeld = 0.f;
 	void SetTool(EDIWorkTool T);
 	bool Pressed(const FKey& K) const;
 	bool Down(const FKey& K) const;
@@ -204,11 +212,13 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPump(UDITeardownComponent* T, int32 Wheel, float Rate);
 	UFUNCTION(Server, Reliable)
+	void ServerFill(UDITeardownComponent* T, FName Part, ADILoosePart* L, float Held);
+	UFUNCTION(Server, Reliable)
 	void ServerPush(ADIEngineCrane* C);
 	UFUNCTION(Server, Reliable)
 	void ServerLetGo();
 	UFUNCTION(Server, Reliable)
-	void ServerWinch(float Notches);
+	void ServerCraneControls(bool bPump, bool bRelease);
 	UFUNCTION(Server, Reliable)
 	void ServerHook(UDITeardownComponent* T, FName Part, ADILoosePart* L);
 	UFUNCTION(Server, Reliable)
