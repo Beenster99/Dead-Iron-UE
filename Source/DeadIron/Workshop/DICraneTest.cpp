@@ -30,7 +30,7 @@ void ADICraneTest::StartIfAsked(UWorld* World)
 	if (!World || World->GetNetMode() == NM_Client || !FParse::Param(FCommandLine::Get(), TEXT("DICraneTest"))) return;
 	for (TActorIterator<ADICraneTest> It(World); It; ++It) return;
 	if (World->SpawnActor<ADICraneTest>())
-		UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: crane on %s"), *World->GetMapName());
+		{ UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: crane on %s"), *World->GetMapName()); }
 }
 
 void ADICraneTest::Pass(const FString& Name) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Name); }

@@ -53,7 +53,7 @@ void ADIFixTest::StartIfAsked(UWorld* World)
 {
 	if (!World || World->IsPlayInEditor() || World->GetNetMode() != NM_ListenServer || FixRole() != TEXT("host")) return;
 	for (TActorIterator<ADIFixTest> It(World); It; ++It) return;
-	if (World->SpawnActor<ADIFixTest>()) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: fix host"));
+	if (World->SpawnActor<ADIFixTest>()) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: fix host")); }
 }
 
 void ADIFixTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }

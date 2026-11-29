@@ -108,7 +108,7 @@ void UDIRecoverySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	std::string Err;
 	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sim/Recovery/kit.json"));
 	bKitLoaded = DeadIronSim::KitTuning::LoadFile(TCHAR_TO_UTF8(*Path), Kit, &Err);
-	if (!bKitLoaded) UE_LOG(LogDIRecovery, Error, TEXT("The recovery kit's numbers did not load from %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	if (!bKitLoaded) { UE_LOG(LogDIRecovery, Error, TEXT("The recovery kit's numbers did not load from %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 }
 
 void UDIRecoverySubsystem::Deinitialize()

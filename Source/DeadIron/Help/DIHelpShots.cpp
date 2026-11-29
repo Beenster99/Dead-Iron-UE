@@ -107,7 +107,7 @@ void UDIHelpSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			if ((Want == TEXT("all") && S.Map == Map) || Ids.Contains(S.Id)) H->Shots.Add(S);
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: help shots, %d on %s"), H->Shots.Num(), *Map);
 	}
-	else UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: help check"));
+	else { UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: help check")); }
 }
 
 TArray<ADIHelpShots::FShot> ADIHelpShots::LoadShots(TArray<FString>& OutErrors)
@@ -192,7 +192,7 @@ bool ADIHelpShots::Check()
 	{
 		const size_t N = Lib.Search(FDIHelpLibrary::ToS(Q)).size();
 		if (N) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS help:search \"%s\" finds %d"), Q, (int32)N); }
-		else UE_LOG(LogDeadIron, Warning, TEXT("help:search \"%s\" finds nothing"), Q);
+		else { UE_LOG(LogDeadIron, Warning, TEXT("help:search \"%s\" finds nothing"), Q); }
 	}
 	ADIPlayerController* PC = Cast<ADIPlayerController>(GetWorld()->GetFirstPlayerController());
 	if (!PC)

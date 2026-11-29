@@ -56,7 +56,7 @@ void ADIWaterSpray::BeginPlay()
 	UMaterialInterface* MM = LoadObject<UMaterialInterface>(nullptr, MistMat);
 	if (DM) Drops->SetMaterial(0, DM);
 	if (MM) MistMesh->SetMaterial(0, MM);
-	if (!DM || !MM) UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s or %s missing: run Tools/water/ue_build_water.py. Spray is drawn grey."), DropMat, MistMat);
+	if (!DM || !MM) { UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s or %s missing: run Tools/water/ue_build_water.py. Spray is drawn grey."), DropMat, MistMat); }
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	Shown.Init(Hidden, (int32)Spray.Drops().size());
 	MistShown.Init(Hidden, (int32)Spray.Mist().size());

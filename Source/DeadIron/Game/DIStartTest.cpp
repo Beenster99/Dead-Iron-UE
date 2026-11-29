@@ -59,7 +59,7 @@ void ADIStartTest::Quit()
 	Key(EDIKey::Work, false);
 	Key(EDIKey::AltWork, false);
 	if (bAll) Pass(TEXT("start"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED start: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED start: see the lines above")); }
 	UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
 }
 
