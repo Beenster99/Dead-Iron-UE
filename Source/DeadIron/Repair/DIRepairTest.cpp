@@ -21,6 +21,7 @@
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Repair/Repair.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DILoosePart.h"
@@ -419,12 +420,25 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 	case EStep::Press:
 	{
 		UDIRepairSubsystem* Sub = UDIRepairSubsystem::Get(this);
+		// The press is the shed's "Bench press" upgrade: given here, as a team that bought it has it.
+		if (UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this))
+			if (!Up->Owns(TEXT("body_press")))
+			{
+				FString Said;
+				Up->HostGrant(TEXT("body_press"), Said);
+			}
 		const TArray<TWeakObjectPtr<AActor>>& Presses = Sub ? Sub->Presses() : TArray<TWeakObjectPtr<AActor>>();
 		AActor* Press = Presses.Num() > 0 ? Presses[0].Get() : nullptr;
 		if (!Press)
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST SKIP repair:press (no bench press in this level)"));
 			Go(EStep::Done);
+			return;
+		}
+		// (Shown a moment after the upgrade is given, once its props are found.)
+		if (Press->IsHidden())
+		{
+			if (StepAge > 15.0) return Fail(TEXT("repair:press"), TEXT("the bench press stayed hidden after its upgrade was given"));
 			return;
 		}
 		ADILoosePart* L = Pressed.Get();

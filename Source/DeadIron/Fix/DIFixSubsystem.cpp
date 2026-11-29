@@ -150,14 +150,19 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	ADIFixTest::StartIfAsked(&InWorld);
 	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out
 	// in the yard; Docs/Shed.md). Laid from Tick once the floor there is loaded.
+	// In a game nothing is laid at all (the person, 2026-11-29: the shed starts empty; the booster, charged
+	// batteries, diesel, water and oil are bought from the parts book, Docs/Shop.md). A hands-off test run
+	// still gets them, as its checks expect.
 	static const FName SuppliesTag(TEXT("DIShedSupplies"));
-	for (TActorIterator<AActor> It(&InWorld); It; ++It)
-		if (It->ActorHasTag(SuppliesTag))
-		{
-			SuppliesSpot = *It;
-			bBenchLaid = true;
-			break;
-		}
+	if (FDISettings::AppliesThisRun()) bBenchLaid = true;
+	else
+		for (TActorIterator<AActor> It(&InWorld); It; ++It)
+			if (It->ActorHasTag(SuppliesTag))
+			{
+				SuppliesSpot = *It;
+				bBenchLaid = true;
+				break;
+			}
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }

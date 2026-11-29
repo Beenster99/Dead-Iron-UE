@@ -12,7 +12,7 @@ and is saved with the game.
 
 ## The catalogue
 
-`Data/Upgrades/upgrades.json`: 40 upgrades in seven groups (comfort and light, tools and bench,
+`Data/Upgrades/upgrades.json`: 42 upgrades in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
 The ones not built yet are listed on the page as coming, with when. Further vehicles aren't upgrades:
@@ -25,13 +25,15 @@ On sale now (stage C0), with what each does in the game:
 | Better lamps | £180 | | Four fluorescent fittings under the roof with their own light, on the shed's switch |
 | Yard floodlight | £150 | | Two floodlights over the open front lighting the yard, on the shed's switch |
 | Stove and kettle | £220 | | A barrel stove's glow; with every player at the stove at night, Interact waits for 7 in the morning |
-| Workbench and vice | £250 | | The bench, vice, toolbox and pillar drill (the charger and tool board go on it); a booster pack always to hand by it |
+| Workbench and vice | £250 | | The bench, vice, toolbox, tool chest and pillar drill (the charger and tool board go on it); a booster pack always to hand by it |
 | Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charged pair of batteries always ready by the bench |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
-| More axle stands | £150 | | Two more axle stands: a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
+| Axle stands and engine stand | £150 | | All four axle stands and the engine stand (none stand in a new shed): a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
+| Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
+| Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
-| Shelving | £160 | | The shelves and what's on them; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
+| Shelving | £160 | | The shelves and what's on them, the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
 | Roof gutters and water butt | £120 | | A gutter along the front, a downpipe and a butt at the corner; a can of water always under its tap |
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |
@@ -96,7 +98,7 @@ The save's `upgrades` section: the owned ids, one a line. An id a later build no
   kit it keeps to hand is real kit, buying follows the rules, the save round-trips.
 - The **Shed** workflow: `make_upgrade_models.py --check` and the merged layout's check.
 - `-DIUpgradeTest[=host|guest]`, `Tools/upgrades_test.ps1` (two copies on one PC, about 3 minutes): the
-  props are there and hidden; the page lists all 40 with a Buy for each one on sale that needs nothing;
+  props are there and hidden; the page lists all 42 with a Buy for each one on sale that needs nothing;
   the host is paid and buys every upgrade on sale, the purse going down by their prices, a second buy
   and a later stage's refused; their props show with collision; the lamps, floodlights and stove light
   and the switch puts the lamps out; the jack is twice and the pump four times as fast by their props
