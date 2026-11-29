@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.3.0 (build 3)". Friends need the same build to join you.
 
+## Next build
+
+- **An empty shed to start**: no cans, booster, work lights, press, stands or tool chest standing about. Cans, batteries and the booster come from the parts book ([[shop]]); the bench press, the stands and the work lights are upgrades on the noticeboard ([[upgrades]]).
+
 ## 0.3.0
 
 - **Second-hand trucks, and parts by radio**: the noticeboard sells each truck second-hand for about half the money, rusty and with something wrong to find ([[noticeboard]]), and the CB has a Parts order page whose goods reach the shed ten minutes later ([[shop]], [[cb-radio]]).

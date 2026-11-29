@@ -95,7 +95,9 @@ and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a
 | `Shed/SDINoticeboard` | The panel: a button per line, Close; B or Esc closes. Put up by `ADIPlayerController::OpenPanel` (the game carries on) |
 
 Vehicles come in the state the Gameplay settings' "How she's found" deals (`UDIFixSubsystem` fits them
-out as they arrive). The bench's things (booster, charged pair, jerry cans, water, oil) are laid in a row
+out as they arrive). In a game nothing else is laid: the shed starts empty (the person, 2026-11-29) and the booster, charged
+pair, cans of diesel, water and oil are bought from the parts book (Docs/Shop.md). In a hands-off test
+run only, the bench's things are still laid in a row
 on the shed floor at the `supplies` marker (`"marker": "DIShedSupplies"` in `layout.json`, a TargetPoint
 `ue_shed.py` places; its footprint kept clear like a floor prop's) by `UDIFixSubsystem` once the floor
 there is loaded.

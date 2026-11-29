@@ -21,6 +21,8 @@ FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 
 bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
 {
+	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them.)
+	if (Id == TEXT("work_lights")) return true;
 	TArray<AActor*> L = Sub->PropsOf(Id);
 	for (AActor* A : L)
 		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
@@ -116,11 +118,11 @@ void ADIUpgradeTest::TickHost()
 		PurseBefore = Money->Purse();
 		if (PurseBefore < Cost) { Fail(TEXT("purse"), FString::Printf(TEXT("paid %d but the purse is %d"), Cost, PurseBefore)); return; }
 		{
-			// The board's page, built as the board builds it: all 40, and every one on sale needing nothing yet has its Buy.
+			// The board's page, built as the board builds it: all 42, and every one on sale needing nothing yet has its Buy.
 			TSharedRef<SDIUpgradesPage> Page = SNew(SDIUpgradesPage).Hands(nullptr).Context(this);
 			int32 Free = 0;
 			for (const DeadIronUpgrades::FUpgrade& U : C.All()) Free += (U.bBuilt && U.Needs.empty()) ? 1 : 0;
-			if (Page->Rows() != 40 || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (40), %d to buy (%d)"), Page->Rows(), Page->Buyable(), Free)); return; }
+			if (Page->Rows() != 42 || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (42), %d to buy (%d)"), Page->Rows(), Page->Buyable(), Free)); return; }
 			Pass(FString::Printf(TEXT("page %d rows, %d to buy"), Page->Rows(), Page->Buyable()));
 		}
 		APawn* By = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
