@@ -324,7 +324,10 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const double SteerStep = T.Steering.Rate * dt;
 	t.SteerActual += Clamp(t.Steer - t.SteerActual, -SteerStep, SteerStep);
 	double SteerL, SteerR;
-	SteerAngles(T, K.Wheelbase, t.SteerActual, SteerL, SteerR);
+	// (A bent track rod pulls her road wheels off where the steering wheel has them: Sim/Repair
+	// SteerPull, Docs/Repair.md. 0.12 of full lock to her left at a fully bent rod; none on a straight one.)
+	const double RodPull = -0.12 * std::min(1.0, std::max(0.0, t.FaultIn("trackRod", "bent")));
+	SteerAngles(T, K.Wheelbase, Clamp(t.SteerActual + RodPull, -1.0, 1.0), SteerL, SteerR);
 
 	// ---- 1. suspension: each wheel's ray, spring and load ----
 	std::array<Contact, MaxWheels> Cs;

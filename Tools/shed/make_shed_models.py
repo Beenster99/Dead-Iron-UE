@@ -341,6 +341,71 @@ def light_switch():
     return m
 
 
+def body_press():
+    """The panel beater's 30 t shop press (Source/DeadIron/Repair: a bent loose part laid on its bed comes
+    straight with a few pumps of its handle, Docs/Repair.md): an H-frame of red channel uprights on splayed
+    feet, a top beam carrying a hand-pumped bottle ram with a chrome rod and a saddle, the bed of two
+    channels on pins through the uprights at a working height, two V-blocks on it, the pump with its long
+    handle on the right upright and a pressure gauge. Origin on the floor at its middle; its front (+z)
+    faces the room. A part goes in lying flat, its long way front to back. Nothing shares a plane: every piece stands a few mm into or clear of its neighbour."""
+    m = Mesh()
+    R, S, D = "paint_red", "steel", "steel_dark"
+    ux, uw, ud = 0.62, 0.10, 0.10        # uprights: centres at x +-ux, 10 x 10 cm channel (1.14 m between them: a door goes in)
+    top = 1.72
+    for sx in (-1, 1):
+        x0 = sx * ux - uw / 2
+        # The channel: a web on the inside and two flanges front and back (the web a hair longer and
+        # wider than the flanges, so no face of one lies on a face of the other).
+        m.box(R, (x0 + 0.002, 0.06, -ud / 2), (x0 + uw - 0.002, top, -ud / 2 + 0.012))
+        m.box(R, (x0 + 0.002, 0.06, ud / 2 - 0.012), (x0 + uw - 0.002, top, ud / 2))
+        web_x = x0 + (uw - 0.012 if sx < 0 else 0.0)
+        m.box(R, (web_x, 0.063, -ud / 2 + 0.011), (web_x + 0.012, top - 0.003, ud / 2 - 0.011))
+        # Its foot: a length of angle across, front to back, under the upright.
+        m.box(D, (x0 - 0.03, 0.002, -0.32), (x0 + uw + 0.03, 0.012, 0.32))
+        m.box(D, (x0 + uw / 2 - 0.006, 0.011, -0.318), (x0 + uw / 2 + 0.006, 0.061, 0.318))
+        # Pin holes up the upright: steel pins at the bed's height and two spare ones.
+        for y in (0.55, 0.78, 1.01):
+            m.cylinder(S, (sx * ux, y, -ud / 2 - 0.025), (sx * ux, y, ud / 2 + 0.025), 0.014, segs=12)
+    # The top beam: two channels across, front and back, the ram hung between them.
+    for sz in (-1, 1):
+        z0, z1 = (ud / 2 + 0.002, ud / 2 + 0.062) if sz > 0 else (-ud / 2 - 0.062, -ud / 2 - 0.002)
+        m.box(R, (-ux - uw / 2 - 0.004 - 0.001 * sz, top - 0.16 - 0.001 * sz, z0), (ux + uw / 2 + 0.004 + 0.001 * sz, top + 0.004 + 0.001 * sz, z1))
+    m.box(R, (-0.11, top - 0.012, -ud / 2 + 0.003), (0.11, top + 0.002, ud / 2 - 0.003))
+    # The bed: two channels on the 0.78 m pins, a gap between them for the ram's push to go through.
+    bed = 0.78
+    for sz in (-1, 1):
+        z0, z1 = (0.03, 0.16) if sz > 0 else (-0.16, -0.03)
+        m.box(R, (-ux - uw / 2 - 0.012, bed + 0.015, z0), (ux + uw / 2 + 0.012, bed + 0.135, z1))
+    # Two V-blocks on the bed, a part lies across them.
+    for sx in (-1, 1):
+        cx = sx * 0.32
+        m.box(D, (cx - 0.07, bed + 0.137, -0.12), (cx + 0.07, bed + 0.187, 0.12))
+        m.box(S, (cx - 0.05, bed + 0.186, -0.1), (cx - 0.012, bed + 0.226, 0.1))
+        m.box(S, (cx + 0.012, bed + 0.186, -0.1), (cx + 0.05, bed + 0.226, 0.1))
+    # The bottle ram, upside down from the top beam: body, chrome rod, serrated saddle.
+    m.cylinder(R, (0, top - 0.011, 0), (0, top - 0.30, 0), 0.055, segs=32)
+    m.cylinder(D, (0, top - 0.299, 0), (0, top - 0.33, 0), 0.06, segs=32)
+    m.cylinder("chrome", (0, top - 0.32, 0), (0, top - 0.47, 0), 0.032, segs=32)
+    m.cylinder(D, (0, top - 0.465, 0), (0, top - 0.50, 0), 0.05, segs=32)
+    # Return springs either side of the ram, top beam to saddle.
+    for sx in (-1, 1):
+        m.cylinder(S, (sx * 0.085, top - 0.16, 0), (sx * 0.085, top - 0.48, 0), 0.007, segs=8)
+        m.box(S, (min(sx * 0.085, sx * 0.045) - 0.004, top - 0.488, -0.006), (max(sx * 0.085, sx * 0.045) + 0.004, top - 0.478, 0.006))
+    # The pump on the right upright: its body, the hose to the ram, the handle in its socket, the gauge.
+    px = ux + uw / 2 + 0.002
+    m.box(D, (px, 1.06, -0.05), (px + 0.09, 1.2, 0.05))
+    m.cylinder(R, (px + 0.045, 1.2, 0), (px + 0.045, 1.36, 0), 0.032, segs=20)
+    m.cylinder("chrome", (px + 0.045, 1.359, 0), (px + 0.045, 1.42, 0), 0.012, segs=12)
+    m.sweep("rubber", [(px + 0.045, 1.13, 0.06), (px + 0.03, 1.3, 0.14), (0.4, 1.55, 0.14), (0.07, top - 0.2, 0.09)], [0.009] * 4, segs=10)
+    m.box(D, (px + 0.025, 1.415, -0.015), (px + 0.065, 1.455, 0.015))
+    m.cylinder(S, (px + 0.045, 1.44, 0.0), (px + 0.62, 1.52, 0.0), 0.011, segs=12)
+    m.cylinder("rubber", (px + 0.5, 1.5033, 0.0), (px + 0.64, 1.5228, 0.0), 0.016, segs=14)
+    m.cylinder(D, (px + 0.09, 1.13, 0.0), (px + 0.13, 1.13, 0.0), 0.012, segs=12)
+    m.cylinder("chrome", (px + 0.129, 1.13, 0.0), (px + 0.15, 1.13, 0.0), 0.04, segs=24)
+    m.cylinder("plastic_white", (px + 0.1495, 1.13, 0.0), (px + 0.152, 1.13, 0.0), 0.034, segs=24)
+    return m
+
+
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "hoist_trolley": hoist_trolley,
@@ -351,6 +416,7 @@ MODELS = {
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
     "light_switch": light_switch,
+    "body_press": body_press,
 }
 
 

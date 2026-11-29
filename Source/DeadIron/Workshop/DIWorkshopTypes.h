@@ -86,6 +86,8 @@ struct FDIPartFinish
 	// Its holes filled with body filler and sanded (0..1 each; Sim/Condition/Filler.h).
 	UPROPERTY() float Filled = 0.f;
 	UPROPERTY() float Sanded = 0.f;
+	// How bent it is (0 straight .. 1; Sim/Repair): straightened by the winch, jack, press or ram.
+	UPROPERTY() float Bend = 0.f;
 
 	DeadIronWorkshop::PartFinish ToSim() const
 	{
@@ -106,6 +108,7 @@ struct FDIPartFinish
 		for (const FDIPartDent& D : Dents) F.Dents.push_back(D.ToSim());
 		F.Filled = Filled;
 		F.Sanded = Sanded;
+		F.Bend = Bend;
 		return F;
 	}
 	static FDIPartFinish FromSim(FName InPart, const DeadIronWorkshop::PartFinish& F)
@@ -128,12 +131,13 @@ struct FDIPartFinish
 		for (const DeadIronCondition::PartDent& D : F.Dents) R.Dents.Add(FDIPartDent::FromSim(D));
 		R.Filled = float(F.Filled);
 		R.Sanded = float(F.Sanded);
+		R.Bend = float(F.Bend);
 		return R;
 	}
 	bool SameLook(const FDIPartFinish& O) const
 	{
 		return Part == O.Part && FMath::IsNearlyEqual(Rust, O.Rust, 0.002f) && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ &&
-			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && Filled == O.Filled && Sanded == O.Sanded && SameDents(O);
+			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && Filled == O.Filled && Sanded == O.Sanded && Bend == O.Bend && SameDents(O);
 	}
 	bool SameDents(const FDIPartFinish& O) const
 	{
