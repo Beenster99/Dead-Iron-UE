@@ -9,7 +9,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 
-void FDIPad::Look(APawn* Pawn, const FVector2D& Raw)
+void FDIPad::Look(APawn* Pawn, const FVector2D& Raw, bool bOrbit)
 {
 	APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
 	UWorld* World = Pawn ? Pawn->GetWorld() : nullptr;
@@ -19,7 +19,7 @@ void FDIPad::Look(APawn* Pawn, const FVector2D& Raw)
 	const FVector Scale = FDISettings::Get().LookScale(true);   // the speed, and -Y when Invert look is on
 	const float Rate = DeadIronPad::LookRateDegrees() * World->GetDeltaSeconds();
 	PC->RotationInput.Yaw += DeadIronPad::Shape(float(Raw.X)) * Rate * float(Scale.X);
-	PC->RotationInput.Pitch += DeadIronPad::Shape(float(Raw.Y)) * Rate * float(Scale.Y);
+	PC->RotationInput.Pitch += DeadIronPad::Shape(float(Raw.Y)) * Rate * float(Scale.Y) * (bOrbit ? -1.f : 1.f);
 }
 
 FVector2D FDIPad::Walk(const FVector2D& Raw)

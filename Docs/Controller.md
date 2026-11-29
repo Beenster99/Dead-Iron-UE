@@ -24,7 +24,9 @@ their buttons are kept free.
 - **Sticks** (`FTuning`): a 0.15 dead zone on each axis, remapped so just past it is just above nothing.
   The right stick is a rate: 2.2 rad/s (126 degrees a second) at full push, times Settings' stick look
   speed, frame-rate independent (`FDIPad::Look` adds to the control rotation's input directly, so the
-  engine's legacy mouse scales don't touch it). The left stick walks; pushed right over (0.9 past the
+  engine's legacy mouse scales don't touch it). Up looks up on foot and in the cab; round a truck from
+  outside (the chase camera) up lifts the camera and looks down (`bOrbit`), as 0.3.0-b5's player expected.
+  The in-game check tests both (`pad:look-up`, `pad:chase-look`). The left stick walks; pushed right over (0.9 past the
   dead zone) it runs, because its click is the tag.
 - **Steering**: the left stick's x through Settings' dead zone, then raised to Dead Iron's 1.7 (Enhanced
   Input's exponential response curve), then Settings' response.
