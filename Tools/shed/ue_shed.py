@@ -31,6 +31,7 @@ ROOT = os.path.abspath(unreal.Paths.project_dir())
 HERE = os.path.join(ROOT, "Tools", "shed")
 sys.path.insert(0, HERE)
 import fetch_shed  # noqa: E402
+import gltf_flatten  # noqa: E402
 
 TS = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props")
 SHED = os.path.join(ROOT, "Data", "Shed")
@@ -523,9 +524,14 @@ def static_only():
         return None
 
 
+# Bumped when the way a prop is imported changes, so the next run imports the scans again by itself.
+# flat1: a model of several nodes comes in as one mesh (gltf_flatten.py), not just its first piece.
+IMPORT_VERSION = "flat1"
+
+
 def import_mesh(path, pid):
     dest = "%s/%s" % (DEST, pid)
-    static = unskinned(path)
+    static = gltf_flatten.flatten(unskinned(path))   # one node, one mesh: one static mesh, not one per node
     if static != path and eal.does_directory_exist(dest):
         eal.delete_directory(dest)
     mesh = None
@@ -548,11 +554,15 @@ def import_mesh(path, pid):
         if options is not None:
             t.set_editor_property("options", options)
         asset_tools.import_asset_tasks([t])
+        # The biggest static mesh it made, should a model still come in as several.
+        best = 0.0
         for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
             a = unreal.load_asset(p)
             if isinstance(a, unreal.StaticMesh):
-                mesh = a
-                break
+                b = a.get_bounding_box()
+                size = (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z)
+                if mesh is None or size > best:
+                    mesh, best = a, size
         if mesh is not None:
             break
     if mesh is None:
@@ -664,7 +674,9 @@ def import_props(placed, force, mats):
     for pid, p in sorted(wanted.items()):
         src = os.path.join(ROOT, p["file"])
         try:
-            if force or not eal.does_asset_exist(mesh_path(pid)):
+            stale = eal.does_asset_exist(mesh_path(pid)) and p["set"] == "polyhaven" and \
+                eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Import") != IMPORT_VERSION
+            if force or stale or not eal.does_asset_exist(mesh_path(pid)):
                 if not os.path.exists(src):
                     problem("%s: %s isn't here%s" % (pid, p["file"], " (the Poly Haven fetch failed?)" if p["set"] == "polyhaven" else ""))
                     continue
@@ -678,6 +690,7 @@ def import_props(placed, force, mats):
             nanite(mesh, pid, not translucent(mesh))
             collision(mesh, pid, collide.get(pid, "box"))
             eal.set_metadata_tag(mesh, "DeadIron.Id", pid)
+            eal.set_metadata_tag(mesh, "DeadIron.Import", IMPORT_VERSION)
             eal.save_loaded_asset(mesh)
             if slots_ok(mesh, pid):
                 ready[pid] = mesh
