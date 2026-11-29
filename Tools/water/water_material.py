@@ -47,8 +47,8 @@ if (Burn > 0.5)
     float n = frac(sin(dot(floor(q), float2(12.9898, 78.233))) * 43758.5453);
     float n2 = frac(sin(dot(floor(q * 2.1 + 0.5), float2(39.346, 11.135))) * 24634.6345);
     float fast = saturate((spd - 0.5) * 0.9) * saturate(1.0 - UV1.y / 0.45);
-    float bank = saturate(1.0 - UV1.y / 0.07);
-    foam = saturate((fast * 0.8 + bank * 0.5) * (0.35 + 0.65 * n * n2) + Flood * 0.25 * n);
+    // (No foam line along the banks: the water just thins out to nothing over the stones there.)
+    foam = saturate(fast * 0.8 * (0.35 + 0.65 * n * n2) + Flood * 0.25 * n);
 }
 else
 {
@@ -198,6 +198,19 @@ def build(est, mpc, mpc_names):
     mel.connect_material_property(g.lerp(colour, g.const((0.75, 0.72, 0.66)), foam), "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(g.lerp(g.const(0.06), g.const(0.55), foam), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_METALLIC)
+    # CLEAR WATER (0.3.0-b5: the burns drew as an opaque brown ribbon). In Single Layer Water the
+    # Opacity pin is how much of the base colour's own lit surface covers the water; left unwired it is
+    # 1, a solid painted surface. Only the foam is surface: the rest is the water itself, its colour from
+    # absorbing and scattering the light through its real depth, so the stony bed shows through, amber
+    # in the shallows, dark in the pools.
+    mel.connect_material_property(g.mul(foam, g.const(0.85)), "", unreal.MaterialProperty.MP_OPACITY)
+    # Soft banks: the burn's depth (TEXCOORD_1.y) runs out at its edges; there its glint fades too, so
+    # the ground's own shapes never show as a hard shining line (the sea keeps its full glint).
+    edge = g.custom("return lerp(0.5, 0.5 * smoothstep(0.0, 0.08, UV1.y), Burn);", ["UV1", "Burn"],
+                    unreal.CustomMaterialOutputType.CMOT_FLOAT1, "EdgeGlint")
+    g.link(uv1, edge, "UV1")
+    g.link(burn, edge, "Burn")
+    mel.connect_material_property(edge, "", unreal.MaterialProperty.MP_SPECULAR)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
         g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")

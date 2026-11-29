@@ -5,6 +5,9 @@
 //                     front wheels; takes Saved/Screenshots/water_ford_mid.png as she is mid-ford (and
 //                     water_ford_wake.png after); then "water:perf <fps>" when 20 s watching the ford with
 //                     the ripples running average 60 fps or better (worst frame logged). Then quits.
+//   First, "water:clear": a plain burn near the yard seen from 2.5 m above at midday, its water hidden
+//   and then shown (screenshots water_burn_bed.png, water_burn_clear.png): passes when the bed's pattern
+//   shows through the water (their brightness correlates 0.45 or more) and the water tints it.
 // Spawned by UDIWaterSubsystem when the command line asks. Tools/water_test.ps1 runs it and prints the lines.
 #pragma once
 
@@ -30,6 +33,14 @@ private:
 	void Quit();
 	bool FindWay();
 	double PastFord(const FVector& At) const;
+	// The clear water check ("water:clear"): a plain burn seen from above, bare and then with its water.
+	bool PickBurn(FVector& OutAt, FVector& OutAlong) const;
+	void ReadView(TArray<FColor>& Out);
+	bool Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const;
+	bool bClearDone = false;
+	TArray<FColor> BedShot;
+	FIntPoint ViewSize = FIntPoint::ZeroValue;
+	TWeakObjectPtr<AActor> ClearCam;
 	void Watch();
 	int32 Stage = 0;
 	double Age = 0, StageAt = 0;

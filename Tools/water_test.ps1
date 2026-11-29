@@ -1,7 +1,7 @@
 # The water's hands-off check (Docs/Water.md "Tests"; Source/DeadIron/Water/DIWaterTest.h): alone on the
 # estate, a Ranger driven through the yard's ford with the player watching from the bank. Prints the
 # DI TEST lines, the "water test:" and ripples lines and where the screenshots are. Exit 0 only if
-# "water:ripples", "water:spray", "water:sound" and "water:perf" all passed.
+# "water:clear", "water:ripples", "water:spray", "water:sound" and "water:perf" all passed.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\water_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #   powershell -ExecutionPolicy Bypass -File Tools\water_test.ps1 -Game <packaged exe>
@@ -41,5 +41,5 @@ $Lines = Select-String -Path $Log -Pattern "DI TEST|water test:|LogDIWater|LogDI
 $Lines | ForEach-Object { Write-Host "  $_" }
 $Shots = Get-ChildItem -Recurse -ErrorAction SilentlyContinue -Path (Join-Path $Root "Saved\Screenshots") -Filter "water_ford_*.png" | ForEach-Object { $_.FullName }
 $Shots | ForEach-Object { Write-Host "  screenshot: $_" }
-$Ok = ($Lines | Where-Object { $_ -match "DI TEST PASS water:ripples" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:spray" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:sound" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:perf" }) -and -not ($Lines | Where-Object { $_ -match "DI TEST FAILED" })
+$Ok = ($Lines | Where-Object { $_ -match "DI TEST PASS water:clear" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:ripples" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:spray" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:sound" }) -and ($Lines | Where-Object { $_ -match "DI TEST PASS water:perf" }) -and -not ($Lines | Where-Object { $_ -match "DI TEST FAILED" })
 if ($Ok) { Write-Host "WATER TEST: PASS"; exit 0 } else { Write-Host "WATER TEST: FAILED"; exit 1 }
