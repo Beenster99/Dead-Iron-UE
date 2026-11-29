@@ -235,7 +235,8 @@ def far_ring(meta, H, far_dir):
 def field_under(meta, H):
     """The whole field at 10 m, always drawn under the streamed tiles: where a tile isn't loaded (far from
     the players) the hills are still there and the trees stand on something. Each point is the lowest of
-    the survey within 10 m of it, sunk 0.3 m, so it never shows through a loaded tile."""
+    the survey within 10 m of it, but no more than 2 m under the survey there, sunk 0.3 m. M_EstateFieldFar
+    draws it only beyond 600 m of the camera, so where it isn't quite under a tile it isn't seen."""
     step = int(round(FIELD_CELL / meta["cell"]))
     n = (H.shape[0] - 1) // step + 1
     blocks = (H.shape[0] - 1) // step
@@ -245,7 +246,10 @@ def field_under(meta, H):
         for di in range(step + 1):
             B = np.minimum(B, H[dj:dj + blocks * step:step, di:di + blocks * step:step])
     P = np.pad(B, 1, mode="edge")
-    F = np.minimum(np.minimum(P[:-1, :-1], P[:-1, 1:]), np.minimum(P[1:, :-1], P[1:, 1:])) - 0.3
+    lo = np.minimum(np.minimum(P[:-1, :-1], P[:-1, 1:]), np.minimum(P[1:, :-1], P[1:, 1:]))
+    # Not much lower than the survey itself, though (0.3.0's pure minimum made terraces that shaded in
+    # blotches): within 2 m of it, which the far material's distance mask keeps out of sight near the tiles.
+    F = np.maximum(lo, H[::step, ::step] - 2.0) - 0.3
     assert F.shape == (n, n)
     N = normals(F, FIELD_CELL)
     xs = meta["x0"] + np.arange(n) * FIELD_CELL
