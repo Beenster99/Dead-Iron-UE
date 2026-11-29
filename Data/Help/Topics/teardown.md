@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
+keywords: injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -61,6 +61,22 @@ Her running gear comes off too, with the spanner, in this order:
 They go back in the reverse order: springs, axle, shaft, wheels. A truck with a propeller shaft off still drives on her other axle: with the rear shaft off, engage four-wheel drive and she pulls herself along on her front wheels.
 
 New axles, springs and shafts are in the parts book ([[shop]]).
+
+## The engine's fittings
+
+Under her bonnet, bolted to her engine, are parts of their own. Each comes off with the spanner and lifts away in your hands:
+
+| Part | What happens without it |
+|---|---|
+| **Injection pump** | No fuel: she stops, and won't start |
+| **Fuel lift pump** | No fuel |
+| **Fuel filter** | No fuel |
+| **Dynamo** or **alternator** | She runs, but her batteries are not charged |
+| **Cooling fan** | She runs hotter standing still |
+
+After putting a fuel part back, the line is full of air: bleed and prime it as after running dry ([[wont-start]]).
+
+All of them come off before her engine does: its mounts cannot be got at, nor the crane lift it, until they are off. They go back on once the engine is in. New ones are in the parts book ([[shop]]).
 
 ## The rules
 

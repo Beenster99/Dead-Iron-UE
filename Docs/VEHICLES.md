@@ -66,6 +66,13 @@ Besides the parts, each kind has:
   hangs on: wheels on their axle, the axle on its two springs, a shaft on the axle it drives (`drives`:
   which wheels turn by it). A heavy axle has an `eye` for the crane. The fan, the Sixty's axles and the
   Thane's road wheels and track plates stay `running`.
+- her engine's fittings: `injection`, `fuelPump`, `fuelFilter`, `charging` (a dynamo or an alternator) and
+  `fan`. Dead Iron draws the first four inside the `engine` and `fixed` meshes;
+  `Tools/vehicles/ancillaries.py` (run by the export before running_gear.py, and checked in CI) finds each
+  one's connected pieces by where Dead Iron's drawing puts it, writes them as `parts/<slot>.glb`, writes
+  `engine.glb` and `fixed.glb` again without them, and gives each a part's entry (`on: ["engine"]`,
+  `open: true`, weight from the shop's families). `--islands <kind>` lists a kind's engine bay pieces, to
+  write a new kind's boxes from.
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and

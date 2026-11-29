@@ -250,8 +250,8 @@ void ADIRoomsTest::Tick(float DeltaSeconds)
 		for (const DeadIronWorkshop::Place& Pl : T->Reg()->Places)
 		{
 			UStaticMeshComponent* C = T->MeshOf(FName(UTF8_TO_TCHAR(Pl.Id.c_str())));
-			// (A panel: not her running gear, which is under her and hangs on her axles.)
-			if (Pl.Id.rfind("shaft", 0) == 0 || Pl.Id.rfind("spring", 0) == 0 || Pl.Id.rfind("axle", 0) == 0) continue;
+			// (A panel: not her running gear, which is under her and hangs on her axles, nor a fitting under her bonnet.)
+			if (Pl.bOpen || Pl.Id.rfind("shaft", 0) == 0 || Pl.Id.rfind("spring", 0) == 0 || Pl.Id.rfind("axle", 0) == 0) continue;
 			if (!Pl.Paintable() || Pl.Mass > 30 || Pl.Mass < 4 || Pl.Wheel >= 0 || !C || !C->GetStaticMesh()) continue;
 			if (!Best || Pl.Mass > Best->Mass) Best = &Pl;
 		}

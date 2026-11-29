@@ -18,7 +18,7 @@
    "name": "Lomond Carrier: six-wheeled lorry with a deck and ramps",
    "manifest": "carrier/vehicle.json",
    "assembled": "carrier/carrier_assembled.glb",
-   "parts": 54,
+   "parts": 58,
    "triangles": 34178,
    "zFighting": {
     "found": 14,
@@ -31,7 +31,7 @@
    "name": "Strathmore Colossus: ballast tractor",
    "manifest": "colossus/vehicle.json",
    "assembled": "colossus/colossus_assembled.glb",
-   "parts": 42,
+   "parts": 44,
    "triangles": 23894,
    "zFighting": {
     "found": 35,
@@ -44,7 +44,7 @@
    "name": "Wetherby Drover: six-wheeled forward-control wrecker with a crane",
    "manifest": "drover/vehicle.json",
    "assembled": "drover/drover_assembled.glb",
-   "parts": 48,
+   "parts": 52,
    "triangles": 30634,
    "zFighting": {
     "found": 40,
@@ -57,7 +57,7 @@
    "name": "Ranger: ex-army 4x4 cargo truck (the first truck)",
    "manifest": "ranger/vehicle.json",
    "assembled": "ranger/ranger_assembled.glb",
-   "parts": 52,
+   "parts": 56,
    "triangles": 31538,
    "zFighting": {
     "found": 24,
@@ -70,7 +70,7 @@
    "name": "Lochaber Scout: short-wheelbase utility 4x4",
    "manifest": "scout/vehicle.json",
    "assembled": "scout/scout_assembled.glb",
-   "parts": 41,
+   "parts": 45,
    "triangles": 20550,
    "zFighting": {
     "found": 21,
@@ -96,7 +96,7 @@
    "name": "Surveyor: six-wheeled Ranger with a jib",
    "manifest": "surveyor/vehicle.json",
    "assembled": "surveyor/surveyor_assembled.glb",
-   "parts": 52,
+   "parts": 56,
    "triangles": 33110,
    "zFighting": {
     "found": 22,
@@ -122,7 +122,7 @@
    "name": "Kintail Wayfarer: four-door wagon, V8 diesel",
    "manifest": "wayfarer/vehicle.json",
    "assembled": "wayfarer/wayfarer_assembled.glb",
-   "parts": 42,
+   "parts": 46,
    "triangles": 19726,
    "zFighting": {
     "found": 18,

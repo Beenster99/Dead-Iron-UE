@@ -53,6 +53,23 @@ whether or not its axle is still under her. Her fan, the Sixty's axles and the T
 parts yet. Checks: SimTest/Workshop "Ranger: her running gear", SimTest/Vehicle "A propeller shaft off
 her drives nothing at its end".
 
+## The engine's fittings (Dead Iron UE's own: Shed Shop stages SP2 and SP3)
+
+Dead Iron draws an injection pump, a lift pump, a fuel filter and a dynamo or alternator on each engine, and
+its catalogue has a slot for each, but they are pieces of two big meshes (the `engine` part and her `fixed`
+frame). `Tools/vehicles/ancillaries.py` cuts each out as a part of its own, named by its slot: `injection`,
+`fuelPump`, `fuelFilter`, `charging`, and makes her `fan` a part (Docs/VEHICLES.md). Each hangs `on` her
+engine and is under her bonnet, so by the rules there already are: they come off first (the engine's mounts
+are not got at, nor is it lifted, with any still on) and go back once it is in. The Colossus has no lift pump
+or dynamo drawn, so none to take off; the Thane's engine is not a part.
+
+The truck sim reads them (`Sim/Vehicle/Engine.cpp`): `injection`, `fuelPump` or `fuelFilter` gone, her fuel
+line is open and empty (`Primed` 0): she stops, and is bled and primed when the part is back; `charging`
+gone, nothing charges her batteries; `fan` gone, only the road's air cools her. The fix prompts say which
+part is off (`DIFixComponent::Reachable`). Weights and prices are Dead Iron's catalogue's
+(`Data/Shop/prices.json`). Checks: SimTest/Workshop (her fittings in the engine's way; every part's model of
+every kind reads), SimTest/Vehicle "Her engine's fittings off her", SimTest/Shop.
+
 ## The Unreal side (Source/DeadIron/Workshop)
 
 | File | What it is |
