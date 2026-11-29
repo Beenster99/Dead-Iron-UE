@@ -24,6 +24,9 @@ DEFINE_LOG_CATEGORY_STATIC(LogDIFoliage, Log, All);
 static TAutoConsoleVariable<float> CVarTreeNear(
 	TEXT("di.TreeNear"), -1.0f,
 	TEXT("cm: chunks of trees nearer the camera than this draw the full models (-1: the actor's NearDistance)."));
+static TAutoConsoleVariable<float> CVarTreeNearScale(
+	TEXT("di.TreeNearScale"), 1.0f,
+	TEXT("Times the full models' distance (Settings > Graphics > Draw distance sets it). Live."));
 static TAutoConsoleVariable<float> CVarTreeFarKeep(
 	TEXT("di.TreeFarKeep"), -1.0f,
 	TEXT("Share of the far chunks' trees drawn, 0..1 (-1: the actor's FarKeep). Takes effect as chunks are rebuilt."));
@@ -160,7 +163,7 @@ void ADIFoliage::Update()
 	FVector View;
 	const bool bView = bDraw && ViewPoint(View);
 	const float NearCvar = CVarTreeNear.GetValueOnGameThread();
-	const float Near = NearCvar >= 0.0f ? NearCvar : NearDistance;
+	const float Near = (NearCvar >= 0.0f ? NearCvar : NearDistance) * FMath::Clamp(CVarTreeNearScale.GetValueOnGameThread(), 0.25f, 2.0f);
 	// The pawns, for the colliders (every pawn this machine knows: on the host, everyone's).
 	TArray<FVector, TInlineAllocator<16>> Pawns;
 	if (CollisionReach > 0.0f && TrunkCollider)
