@@ -4,12 +4,13 @@ Where the team spends what contracts pay: parts for every vehicle, kit and tools
 that get used up. The plan and its stages (S0 to S5, and Stage SP that makes every part a real part) are
 at https://claude.ai/artifact/LdgFMcK8dqnu481eu4hyFB.
 
-**Where it stands:** S0 to S2, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
+**Where it stands:** S0 to S3, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
 injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, go back on and are sold:
 Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
 delivery spot at once; what is unused can be sent back; what was delivered is kept in the save.
-Consumables that get used up come with S3, so grit, primer and paint are listed but not sold yet.
+Blast grit, primer, the sixteen colours and the four top coats are sold, go on the shed's shelf of
+supplies and are used up by the blaster and the sprayers (S3, "The shelf of supplies" below).
 
 ## The book in the shed (`Source/DeadIron/Shop/`)
 
@@ -54,8 +55,36 @@ Consumables that get used up come with S3, so grit, primer and paint are listed 
 
 Not sold, and why the page says so: the Sixty's axles and springs and the Thane's fan, road wheels and
 track plates (neither has parts that come off yet); the hand tools
-(every player carries them); grit, primer, paint, top coats, penetrating oil and dispersant (their tools
-do not run out until S3: `"later"` and `"laterWhy"` in `Data/Shop/shop.json`).
+(every player carries them); penetrating oil and dispersant (the cans every player carries do not run
+out yet); the drum of diesel and body filler (nothing uses them up yet: `"later"` and `"laterWhy"` in
+`Data/Shop/shop.json`).
+
+## The shelf of supplies (S3: `Source/DeadIron/Sim/Shop/Supplies.*`)
+
+What the blast and paint tools use up is kept in one place for the whole team: the shed's shelf.
+
+- **What is on it.** Blast grit (kg), primer, each of the 16 colours and each of the 4 top coats (litres).
+  A tin of a colour does any finish of that colour. Its names are the ids of the consumables that fill
+  it (`grit`, `primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
+- **Buying.** A bag or a tin ordered in the book goes straight on the shelf: nothing is laid on the
+  delivery spot, and it cannot be sent back. The book's page says how much is on the shelf now.
+- **Using.** A blast or a coat on a part takes what the part's size needs: its area (both faces of the
+  largest side of its mesh's box, `UDIShopSubsystem::AreaOf`) times a rate. `shop.json` `supplies`:
+  4 kg of grit, 0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A bag of grit
+  blasts about three doors; a tin of paint sprays four.
+- **Running out.** With too little on the shelf for the part in front of it, the tool will not start
+  and its prompt says what is short and to order it in the parts book. The tool's prompt always shows
+  what the shelf has of what it uses. What is on the shelf comes off when the part is finished; the
+  last of a tin still goes on (two players racing for it both finish).
+- **A new game** starts with 10 kg of grit and a litre of primer (`supplies.start`), enough to blast
+  and prime a door before the first pay. No paint.
+- **Where it hooks in.** Agreed with the paint rooms thread (2026-11-29): the rooms keep no amounts.
+  `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck` after the room's own check (the
+  room's refusal comes first), and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
+  job has gone on, adding what is left to the words said.
+- **Co-op and the save.** The host keeps the shelf and sends each player's machine a copy when it
+  changes (`UDIShopHands::ClientShelf`). It is in the save's `shop` section as `supply|name|amount`
+  lines; a game saved before there was a shelf loads with a new game's.
 
 ## The catalogue (`Source/DeadIron/Sim/Shop/Catalogue.*`)
 
@@ -102,6 +131,8 @@ cost, whether the purse covers it, and what comes back for something put back.
 register has a part for sale with a model on disk, a weight and a price; ids and part numbers are
 unique; paint tins match the workshop's palette; lists filter, sort and search; a basket adds up to the
 pound; a wheel is ordered for a corner; what nothing uses yet is not sold; prices sit with contract pay.
+The shelf: every job the tools can ask for has a pack sold that fills it in the job's unit; a part's
+area and what it takes; the words when the shelf is short; the last of a bag still goes on.
 
 `Tools/shop/make_shop_models.py --check` (CI, the Shed workflow): the parts book's model is what its
 generator makes and has no faces that z-fight. `Tools/shed/make_layout.py --check` places it.
@@ -111,4 +142,6 @@ and the book are in the level; the page lists what the catalogue lists; the pict
 the backdrop at its grey and the turntable turning, then the whole Ranger on her; orders are refused
 when unsold, unaffordable or for a wrong place, with nothing charged; an order is charged to the pound
 and lies by the delivery spot; sent back, all the money returns; the save's text loads back; and the
-guest orders from its own machine at the book.
+guest orders from its own machine at the book. The shelf: a bag of grit and a tin of red go on it and
+not on the floor, the workshop's own blast of the door takes its grit, an empty shelf says what to
+order, the save gives the shelf back, and the guest's machine has the host's tin of red.

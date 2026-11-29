@@ -3,7 +3,7 @@
 // One list of everything the team can buy, made from what the game already knows, so nothing is
 // written twice: every place on every kind of vehicle where a part comes off (the workshop's parts
 // register, Data/Vehicles/<kind>/vehicle.json), what has a model but does not come off on its own
-// yet (her fan, a tank's road wheels: listed, not sold, until it does), every tool and piece of kit (Data/Kit/items.json), and
+// yet (a tank's road wheels: listed, not sold, until it does), every tool and piece of kit (Data/Kit/items.json), and
 // the consumables (Data/Shop/shop.json). A part added to a vehicle is in the shop by itself.
 //
 // Prices are Data/Shop/prices.json: original Dead Iron's lists and rules (CONFIG.shop and
@@ -70,6 +70,10 @@ struct Item
 	std::string KitId, Tool, Pack, Unit, For, Coat;
 	double Amount = 0;
 	int Colour = -1;
+	// A consumable that goes on the shed's shelf of supplies (Shop/Supplies.h) and not into the hands:
+	// blast grit, primer, a colour, a top coat. Shelf is its name there ("grit", "paint7").
+	bool bShelf = false;
+	std::string Shelf;
 };
 
 struct Group

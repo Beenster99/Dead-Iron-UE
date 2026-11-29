@@ -4,7 +4,7 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, Left mouse, E, Z, X, B, N
-keywords: paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
+keywords: grit, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
 covers: Docs/Workshop.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Work on it on the truck or off it.
@@ -18,6 +18,15 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 | **0** | Spray gun | Sprays the colour. **Z** and **X** change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
 Hold **Left mouse** and sweep across the part. When it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
+
+## Grit, primer and paint run out
+
+Each gun uses up what is on the shed's shelf of supplies: blast grit, primer, a tin of the colour you
+picked, or the lacquer or enamel. The line under the tool's name shows how much is left. A bigger part
+takes more, and it comes off the shelf when the part is finished.
+
+If there is too little for the part you point at, the gun says what is short and will not start. Order
+a bag or a tin in the parts book ([[shop]]). A new game starts with enough grit and primer for a door.
 
 ## The work stays where you did it
 

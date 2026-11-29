@@ -1,5 +1,5 @@
 {
- "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: how a vehicle's parts are sorted on the Parts aisle, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `later`: listed but not yet used by anything.",
+ "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: how a vehicle's parts are sorted on the Parts aisle, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the blast and paint tools use it up (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
  "groups": [
   {
    "id": "engine",
@@ -101,6 +101,17 @@
    "name": "Recovery kit"
   }
  ],
+ "supplies": {
+  "gritKgPerM2": 4,
+  "primerLitresPerM2": 0.25,
+  "paintLitresPerM2": 0.3,
+  "coatLitresPerM2": 0.15,
+  "leastM2": 0.05,
+  "start": {
+   "grit": 10,
+   "primer": 1
+  }
+ },
  "consumables": [
   {
    "id": "diesel",
@@ -190,8 +201,7 @@
    "price": 6,
    "tool": "blaster",
    "for": "The sandblaster",
-   "later": true,
-   "laterWhy": "The sandblaster doesn't run out of grit yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "primer",
@@ -203,8 +213,7 @@
    "price": 5,
    "tool": "primerGun",
    "for": "The primer gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint0",
@@ -217,8 +226,7 @@
    "tool": "sprayGun",
    "colour": 0,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint1",
@@ -231,8 +239,7 @@
    "tool": "sprayGun",
    "colour": 1,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint2",
@@ -245,8 +252,7 @@
    "tool": "sprayGun",
    "colour": 2,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint3",
@@ -259,8 +265,7 @@
    "tool": "sprayGun",
    "colour": 3,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint4",
@@ -273,8 +278,7 @@
    "tool": "sprayGun",
    "colour": 4,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint5",
@@ -287,8 +291,7 @@
    "tool": "sprayGun",
    "colour": 5,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint6",
@@ -301,8 +304,7 @@
    "tool": "sprayGun",
    "colour": 6,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint7",
@@ -315,8 +317,7 @@
    "tool": "sprayGun",
    "colour": 7,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint8",
@@ -329,8 +330,7 @@
    "tool": "sprayGun",
    "colour": 8,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint9",
@@ -343,8 +343,7 @@
    "tool": "sprayGun",
    "colour": 9,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint10",
@@ -357,8 +356,7 @@
    "tool": "sprayGun",
    "colour": 10,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint11",
@@ -371,8 +369,7 @@
    "tool": "sprayGun",
    "colour": 11,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint12",
@@ -385,8 +382,7 @@
    "tool": "sprayGun",
    "colour": 12,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint13",
@@ -399,8 +395,7 @@
    "tool": "sprayGun",
    "colour": 13,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint14",
@@ -413,8 +408,7 @@
    "tool": "sprayGun",
    "colour": 14,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "paint15",
@@ -427,8 +421,7 @@
    "tool": "sprayGun",
    "colour": 15,
    "for": "The spray gun",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "coat_clear",
@@ -441,8 +434,7 @@
    "tool": "sprayGun",
    "coat": "clear",
    "for": "The spray gun, over the colour",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "coat_satin_clear",
@@ -455,8 +447,7 @@
    "tool": "sprayGun",
    "coat": "satin_clear",
    "for": "The spray gun, over the colour",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "coat_enamel_black",
@@ -469,8 +460,7 @@
    "tool": "sprayGun",
    "coat": "enamel_black",
    "for": "The spray gun, over the colour",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "coat_enamel_silver",
@@ -483,8 +473,7 @@
    "tool": "sprayGun",
    "coat": "enamel_silver",
    "for": "The spray gun, over the colour",
-   "later": true,
-   "laterWhy": "The sprayers don't run out yet, so there's none to buy."
+   "shelf": true
   },
   {
    "id": "filler",

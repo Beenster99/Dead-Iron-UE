@@ -91,7 +91,7 @@ private:
 	FString PickedSku, PickedPlace;
 	bool bOnHer = false;
 	TArray<FDIShopLine> Lines;
-	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0;
+	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0, SeenShelf = -1;
 
 	TSharedPtr<SWidget> First;
 	TSharedPtr<SVerticalBox> FilterBox, ListBox, DetailBox, SlipBox;

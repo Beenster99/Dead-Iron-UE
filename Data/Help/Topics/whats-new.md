@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build (0.2.1)
 
+- **Grit, primer and paint run out**: the blaster and the sprayers use up the shed's shelf of supplies, and the parts book sells bags and tins to fill it ([[shop]], [[blast-and-paint]]).
 - **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault is one setting away (Settings > Gameplay > How she's found) ([[wont-start]]).
 - **What to do next**, on screen: at her door which key gets in, and in her seat each step to start her and drive off.
 - **Hints in one place**: every prompt and hint sits on a dark band just above the hot bar ([[on-screen]]).

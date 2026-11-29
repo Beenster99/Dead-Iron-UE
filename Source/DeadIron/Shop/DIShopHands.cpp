@@ -125,6 +125,12 @@ void UDIShopHands::ServerSendBack_Implementation()
 	ClientSay(Say, false);
 }
 
+void UDIShopHands::ClientShelf_Implementation(const TArray<FString>& Keys, const TArray<float>& Amounts)
+{
+	// (The host's own player has the shelf itself.)
+	if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->GuestSetShelf(Keys, Amounts);
+}
+
 void UDIShopHands::ClientSay_Implementation(const FString& S, bool bTaken)
 {
 	LastSaid = S;

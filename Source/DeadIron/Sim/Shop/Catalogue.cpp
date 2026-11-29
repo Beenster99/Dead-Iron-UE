@@ -332,6 +332,9 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		I.For = E.Str("for");
 		I.Coat = E.Str("coat");
 		I.Colour = static_cast<int>(E.Num("colour", -1));
+		// What the blast and paint tools use up goes on the shed's shelf (Shop/Supplies.h), under its own id.
+		I.bShelf = E.Bool("shelf");
+		if (I.bShelf) I.Shelf = Id;
 		// Not for sale yet: "later": true, with "laterWhy" saying why in the page's words.
 		if (E.Bool("later"))
 		{
@@ -346,6 +349,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		}
 		if (Id.empty() || I.Price <= 0 || I.Amount <= 0 || I.Kg <= 0) return Fail(Error, "shop.json: the consumable " + Id + " needs a price, an amount and a weight");
 		if (!I.KitId.empty() && !KitIds.count(I.KitId)) return Fail(Error, "shop.json: " + Id + " comes as " + I.KitId + ", which isn't in items.json");
+		if (I.bShelf && (!I.KitId.empty() || I.Tool.empty() || E.Bool("later"))) return Fail(Error, "shop.json: " + Id + " is for the shelf, so it feeds a tool, comes as nothing of the kit and is sold");
 		if (!I.Tool.empty() && !KitIds.count(I.Tool)) return Fail(Error, "shop.json: " + Id + " feeds " + I.Tool + ", which isn't in items.json");
 		Items.push_back(I);
 	}
@@ -475,7 +479,7 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		D.push_back("Holds: " + Trim1(I.Amount) + " " + I.Unit + (I.Amount == 1 ? "" : "s"));
 		D.push_back("Weight: " + Trim1(I.Kg) + " kg full");
 		if (!I.For.empty()) D.push_back("For: " + I.For);
-		D.push_back("Arrives: on the shelves");
+		D.push_back(I.bShelf ? "Arrives: on the shed's shelf of supplies, for the whole team" : "Arrives: on the shelves");
 	}
 	if (!I.bSold) D.push_back("Not for sale: " + I.Why);
 	return D;
