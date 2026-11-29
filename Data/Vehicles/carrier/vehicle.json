@@ -971,7 +971,7 @@
    "group": "part",
    "label": "Engine",
    "file": "parts/engine.glb",
-   "triangles": 1856,
+   "triangles": 1504,
    "pivot": [
     0,
     1.3,
@@ -984,12 +984,12 @@
    ],
    "bounds": {
     "min": [
-     -0.365,
+     -0.338,
      0.8,
      1.47
     ],
     "max": [
-     0.3865,
+     0.316,
      1.7633,
      2.79
     ]
@@ -1030,18 +1030,6 @@
      ],
      "metallic": 0,
      "roughness": 0.6
-    },
-    {
-     "tag": "paint_frame",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0252,
-      0.0273,
-      0.0284
-     ],
-     "metallic": 0,
-     "roughness": 0.7
     },
     {
      "tag": "raw_steel",
@@ -1112,11 +1100,340 @@
    "foot": 0.8
   },
   {
+   "id": "injection",
+   "group": "part",
+   "label": "Injection pump",
+   "file": "parts/injection.glb",
+   "triangles": 272,
+   "pivot": [
+    0.2823,
+    1.2662,
+    2.2975
+   ],
+   "pivotUE": [
+    229.75,
+    -28.23,
+    126.62
+   ],
+   "bounds": {
+    "min": [
+     0.178,
+     1.16,
+     2.035
+    ],
+    "max": [
+     0.3865,
+     1.3725,
+     2.56
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1206,
+      0.1661,
+      0.1423
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 28,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0938,
+     -0.0531,
+     -0.1837
+    ],
+    [
+     -0.0938,
+     -0.0531,
+     0.0
+    ],
+    [
+     -0.0938,
+     -0.0531,
+     0.1837
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
+  },
+  {
+   "id": "fuelPump",
+   "group": "part",
+   "label": "Fuel lift pump",
+   "file": "parts/fuelPump.glb",
+   "triangles": 112,
+   "pivot": [
+    0.24,
+    1.11,
+    2.02
+   ],
+   "pivotUE": [
+    202.0,
+    -24.0,
+    111.0
+   ],
+   "bounds": {
+    "min": [
+     0.186,
+     1.04,
+     1.96
+    ],
+    "max": [
+     0.294,
+     1.18,
+     2.08
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0817,
+      0.1014,
+      0.0952
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1468,
+      0.1415,
+      0.1414
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0486,
+     -0.049,
+     0.0
+    ],
+    [
+     -0.0486,
+     0.049,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
+  },
+  {
+   "id": "fuelFilter",
+   "group": "part",
+   "label": "Fuel filter",
+   "file": "parts/fuelFilter.glb",
+   "triangles": 72,
+   "pivot": [
+    0.36,
+    1.51,
+    1.7
+   ],
+   "pivotUE": [
+    170.0,
+    -36.0,
+    151.0
+   ],
+   "bounds": {
+    "min": [
+     0.29,
+     1.4,
+     1.63
+    ],
+    "max": [
+     0.43,
+     1.62,
+     1.77
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0817,
+      0.1014,
+      0.0952
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1468,
+      0.1415,
+      0.1414
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.063,
+     -0.077,
+     0.0
+    ],
+    [
+     -0.063,
+     0.077,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
+  },
+  {
+   "id": "charging",
+   "group": "part",
+   "label": "Alternator",
+   "file": "parts/charging.glb",
+   "triangles": 80,
+   "pivot": [
+    -0.2701,
+    1.3041,
+    2.5975
+   ],
+   "pivotUE": [
+    259.75,
+    27.01,
+    130.41
+   ],
+   "bounds": {
+    "min": [
+     -0.365,
+     1.235,
+     2.45
+    ],
+    "max": [
+     -0.1751,
+     1.3731,
+     2.745
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1206,
+      0.1661,
+      0.1423
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 7,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0854,
+     -0.0345,
+     -0.1032
+    ],
+    [
+     0.0854,
+     -0.0345,
+     0.1032
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
+  },
+  {
    "id": "fixed",
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 5628,
+   "triangles": 5444,
    "pivot": [
     0,
     0,
@@ -3059,8 +3376,8 @@
   },
   {
    "id": "fan",
-   "group": "running",
-   "label": "fan",
+   "group": "part",
+   "label": "Cooling fan",
    "file": "parts/fan.glb",
    "triangles": 80,
    "pivot": [
@@ -3110,7 +3427,43 @@
      "metallic": 0,
      "roughness": 0.7
     }
-   ]
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.04,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.04,
+     0.0
+    ],
+    [
+     -0.04,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.04,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
   },
   {
    "id": "shaft0",

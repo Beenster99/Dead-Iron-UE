@@ -4,8 +4,9 @@ Where the team spends what contracts pay: parts for every vehicle, kit and tools
 that get used up. The plan and its stages (S0 to S5, and Stage SP that makes every part a real part) are
 at https://claude.ai/artifact/LdgFMcK8dqnu481eu4hyFB.
 
-**Where it stands:** S0 to S2, and SP1 (axles, springs and propeller shafts come off, go back on and
-are sold: Docs/Workshop.md "Running gear"). The catalogue and its prices are plain C++ with checks; the parts book
+**Where it stands:** S0 to S2, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
+injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, go back on and are sold:
+Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
 delivery spot at once; what is unused can be sent back; what was delivered is kept in the save.
 Consumables that get used up come with S3, so grit, primer and paint are listed but not sold yet.
@@ -51,8 +52,8 @@ Consumables that get used up come with S3, so grit, primer and paint are listed 
 - **Co-op.** The host owns the purse, the order and the goods; guests order from their own machine and see
   the goods arrive. The page and the picture are only on the reader's machine.
 
-Not sold, and why the page says so: her fan, and the Thane's road wheels and track plates (they do not
-come off on their own yet: Stage SP3); the hand tools
+Not sold, and why the page says so: the Sixty's axles and springs and the Thane's fan, road wheels and
+track plates (neither has parts that come off yet); the hand tools
 (every player carries them); grit, primer, paint, top coats, penetrating oil and dispersant (their tools
 do not run out until S3: `"later"` and `"laterWhy"` in `Data/Shop/shop.json`).
 
@@ -64,7 +65,7 @@ game already has, so nothing is written twice:
 | Aisle | From | Notes |
 |---|---|---|
 | Parts | `Data/Vehicles/<kind>/vehicle.json`, group `part` | One line for each place a part comes off (the workshop's parts register). A kind's road wheels of one weight are one line with several places. |
-| Parts, not sold yet | the same file, group `running` | Fans, the Sixty's axles and springs, the Thane's road wheels and track plates: they have models, so they are shown, and are sold once they come off (Stage SP). Axles, springs and propeller shafts are parts now (SP1, `Tools/vehicles/running_gear.py`) and are sold. |
+| Parts, not sold yet | the same file, group `running` | The Sixty's axles and springs, the Thane's fan, road wheels and track plates: they have models, so they are shown. Every other kind's axles, springs and propeller shafts (SP1, `Tools/vehicles/running_gear.py`) and her engine's fittings and fan (SP2 and SP3, `Tools/vehicles/ancillaries.py`) are parts and are sold. |
 | Kit and tools | `Data/Kit/items.json`, categories `tool`, `equipment`, `kit` | |
 | Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, grit, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
 

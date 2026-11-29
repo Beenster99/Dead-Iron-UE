@@ -140,6 +140,16 @@ def same_slots(mesh, part):
         return True
 
 
+def same_size(mesh, part):
+    """Whether the mesh has as many triangles as the part has now (her engine and her frame lost their fittings
+    when those became parts of their own, Tools/vehicles/ancillaries.py: imported before, they are imported again)."""
+    try:
+        want = part.get("triangles")
+        return not want or mesh.get_num_triangles(0) == want
+    except Exception:
+        return True
+
+
 def give_materials(mesh):
     """Each slot the paint system's instance for its tag, where there is one."""
     changed = False
@@ -204,7 +214,7 @@ def import_kind(kind, force):
         # (the Ranger's bed is steel now), is imported again: Docs/Condition.md.)
         if not force and eal.does_asset_exist(path):
             old = unreal.load_asset(path)
-            if has_rust_uvs(old) and same_slots(old, part):
+            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
                 if add_sockets(old, part):
                     eal.save_loaded_asset(old)

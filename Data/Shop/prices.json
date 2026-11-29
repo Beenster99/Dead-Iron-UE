@@ -168,6 +168,50 @@
      "price": 30
     }
    }
+  },
+  "charging": {
+   "name": "Charging",
+   "variants": {
+    "dynamo": {
+     "kg": 12,
+     "price": 60
+    },
+    "alternator": {
+     "kg": 7,
+     "price": 80
+    }
+   }
+  },
+  "fuelPump": {
+   "name": "Fuel lift pump",
+   "variants": {
+    "diesel": {
+     "kg": 2.5,
+     "price": 35
+    }
+   }
+  },
+  "fuelFilter": {
+   "name": "Fuel filter",
+   "variants": {
+    "diesel": {
+     "kg": 1.5,
+     "price": 12
+    }
+   }
+  },
+  "injection": {
+   "name": "Injection pump",
+   "variants": {
+    "diesel-light": {
+     "kg": 14,
+     "price": 380
+    },
+    "diesel-heavy": {
+     "kg": 28,
+     "price": 560
+    }
+   }
   }
  },
  "kinds": {
@@ -183,7 +227,11 @@
     "fan": "fan heavy",
     "wheel": "wheel heavy",
     "axle": "axle heavy",
-    "spring": "spring heavy"
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
    }
   },
   "surveyor": {
@@ -198,7 +246,11 @@
     "fan": "fan heavy",
     "wheel": "wheel heavy",
     "axle": "axle heavy",
-    "spring": "spring heavy"
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
    }
   },
   "carrier": {
@@ -213,7 +265,11 @@
     "fan": "fan heavy",
     "wheel": "wheel heavy",
     "axle": "axle heavy",
-    "spring": "spring heavy"
+    "spring": "spring heavy",
+    "charging": "charging alternator",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
    }
   },
   "drover": {
@@ -228,7 +284,11 @@
     "fan": "fan heavy",
     "wheel": "wheel heavy",
     "axle": "axle heavy",
-    "spring": "spring heavy"
+    "spring": "spring heavy",
+    "charging": "charging alternator",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
    }
   },
   "colossus": {
@@ -243,7 +303,11 @@
     "fan": "fan heavy",
     "wheel": "wheel heavy",
     "axle": "axle heavy",
-    "spring": "spring heavy"
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
    }
   },
   "scout": {
@@ -258,7 +322,11 @@
     "fan": "fan light",
     "wheel": "wheel light",
     "axle": "axle light",
-    "spring": "spring light"
+    "spring": "spring light",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-light"
    }
   },
   "wayfarer": {
@@ -273,7 +341,11 @@
     "fan": "fan light",
     "wheel": "wheel light",
     "axle": "axle light",
-    "spring": "spring light"
+    "spring": "spring light",
+    "charging": "charging alternator",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-light"
    }
   },
   "thane": {
@@ -287,7 +359,11 @@
     "shaft": "shaft heavy",
     "fan": "fan tank",
     "roadWheel": "roadWheel tank",
-    "trackPlate": "trackPlate tank"
+    "trackPlate": "trackPlate tank",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy"
    }
   },
   "sixty": {

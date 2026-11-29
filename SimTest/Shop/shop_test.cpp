@@ -127,7 +127,17 @@ int main()
 		const Item* OnAxle = C.Find("ranger/wheel");
 		SIMTEST_CHECK(OnAxle && OnAxle->On.size() == 1 && OnAxle->On[0] == "Front axle", "a wheel hangs on its axle");
 		const Item* Fan = C.Find("ranger/fan");
-		SIMTEST_CHECK(Fan && !Fan->bSold && Fan->Name == "Cooling fan" && Fan->Kg == 5, "her fan is shown, weighed by its family, not sold yet");
+		SIMTEST_CHECK(Fan && Fan->bSold && Fan->Name == "Cooling fan" && Fan->Kg == 5 && Fan->bBonnet, "her fan is sold, weighed by its family, fitted with her bonnet open");
+		const Item* Pump = C.Find("ranger/injection");
+		const Item* Light = C.Find("scout/injection");
+		SIMTEST_CHECK(Pump && Pump->bSold && Pump->Name == "Injection pump" && Pump->Kg == 28 && Pump->Price == 140 && Pump->On.size() == 1 && Pump->On[0] == "Engine", "an injection pump: Dead Iron's weight and a quarter of its price, bolted to her engine");
+		SIMTEST_CHECK(Light && Light->Price < Pump->Price, "a light engine's pump costs less");
+		const Item* Dynamo = C.Find("ranger/charging");
+		const Item* Alternator = C.Find("drover/charging");
+		SIMTEST_CHECK(Dynamo && Dynamo->Name == "Dynamo" && Alternator && Alternator->Name == "Alternator" && Alternator->Kg == 7, "a dynamo on one kind, an alternator on another");
+		SIMTEST_CHECK(C.Find("ranger/fuelPump") && C.Find("ranger/fuelFilter") && C.Find("ranger/fuelFilter")->Price == 3, "her lift pump and her fuel filter (three pounds)");
+		const Item* Track = C.Find("thane/trackPlate");
+		SIMTEST_CHECK(Track && !Track->bSold, "a tank's track plate is shown, not sold yet");
 		SIMTEST_CHECK(Heavy && C.Price(*Heavy, EGrade::Recon) < Heavy->Price && C.Price(*Heavy, EGrade::Used) < C.Price(*Heavy, EGrade::Recon), "reconditioned costs less than new, used less again");
 	}
 
@@ -206,7 +216,7 @@ int main()
 		SIMTEST_CHECK(C.Total(B) == 2 * 14 + 3 * 5, "two doors and three cans of diesel add up");
 		SIMTEST_CHECK(C.CanOrder(B, 43) == ERefusal::None && C.CanOrder(B, 42) == ERefusal::CantAfford, "to the pound: 43 buys it, 42 doesn't");
 		SIMTEST_CHECK(C.RefundFor(B[0]) + C.RefundFor(B[1]) == C.Total(B), "put back, all of it comes back");
-		B.push_back({"ranger/fan", 1, EGrade::New});
+		B.push_back({"thane/trackPlate", 1, EGrade::New});
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NotSold, "what isn't sold yet can't be ordered");
 		B.back() = {"ranger/nothing", 1, EGrade::New};
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NoSuchItem, "nor what isn't in the book");
