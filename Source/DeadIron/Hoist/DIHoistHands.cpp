@@ -105,7 +105,8 @@ void UDIHoistHands::Local(float Dt)
 		SendAge = 0.0;
 	}
 
-	// Its cradle, if you look at it near enough: E hangs it back.
+	// Its cradle, if you look at it near enough: left mouse hangs it back (the person, 2026-11-29: "I
+	// should be able to put it back in its housing with a left click").
 	AActor* Cradle = R->Cradle();
 	bool bAtCradle = false;
 	if (Cradle)
@@ -113,8 +114,10 @@ void UDIHoistHands::Local(float Dt)
 		const FVector To = Cradle->GetActorLocation() - Eye;
 		bAtCradle = To.Size() < CradleReach && FVector::DotProduct(To.GetSafeNormal(), View.Vector()) > 0.8;
 	}
-	if (bAtCradle && DI_PRESSED(Interact))
+	UDIKitComponent* Kit = UDIKitComponent::Of(P);
+	if (bAtCradle && (DI_PRESSED(Work) || DI_PRESSED(Interact)))
 	{
+		if (Kit) Kit->TakeWorkPress(By);
 		ServerStow(R);
 		return;
 	}
@@ -122,7 +125,11 @@ void UDIHoistHands::Local(float Dt)
 	const FDIHoistOffer O = H->Offer();
 	const bool bNear = FVector::Dist(H->HookWorld(), P->GetActorLocation()) <= UseReach;
 	const bool bCan = O.What != FDIHoistOffer::EWhat::Nothing && bNear;
-	if (bCan && DI_PRESSED(Work)) ServerUse(H);
+	if (bCan && DI_PRESSED(Work))
+	{
+		if (Kit) Kit->TakeWorkPress(By);
+		ServerUse(H);
+	}
 
 	TArray<FString> Lines;
 	Lines.Add(FString::Printf(TEXT("Hoist remote   %s / %s: hook up / down   %s / %s: trolley left / right"), *FDIKeys::Text(EDIKey::HoistUp),
@@ -135,7 +142,8 @@ void UDIHoistHands::Local(float Dt)
 	if (!bNear) Lines.Add(TEXT("Walk over to the hook to hook or unhook"));
 	else if (bCan) Lines.Add(FString::Printf(TEXT("%s: %s"), *FDIKeys::Text(EDIKey::Work), *O.Text));
 	else if (!O.Text.IsEmpty()) Lines.Add(FString::Printf(TEXT("The hook: %s"), *O.Text));
-	if (bAtCradle) Lines.Add(FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIKeys::Text(EDIKey::Interact)));
+	if (bAtCradle) Lines.Add(FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIKeys::Text(EDIKey::Work)));
+	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or G: put the remote down at the square   Wheel: further / nearer"), *FDIKeys::Text(EDIKey::Work)));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	FDIPrompts::Add(Prompt);
 	if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);

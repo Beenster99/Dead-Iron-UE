@@ -18,4 +18,4 @@ The bench's things lie in a row on the shed floor, by the workshop (on a level w
 
 ![bench] The bench's things.
 
-Pick a thing up with empty hands and **Left mouse**, carry it to her, and use it with **Left mouse** at the right place ([[fix-at-her]]). **G** puts it down. Cans are used up as you pour.
+Pick a thing up with empty hands and **Left mouse**, carry it to her, and use it with **Left mouse** at the right place ([[fix-at-her]]). **Left mouse** anywhere else, or **G**, puts it down where the orange square shows ([[carrying]]). Cans are used up as you pour.

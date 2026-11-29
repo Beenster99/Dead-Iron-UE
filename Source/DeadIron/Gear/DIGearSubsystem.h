@@ -1,0 +1,100 @@
+// The shed's equipment that players carry or push about (Docs/Gear.md; the person, 2026-11-29: "when I
+// press E on these items they rotate but do not move with me. This should be hold left mouse").
+//
+// Which props are equipment is Data/Gear/gear.json (by the shed prop's name: its actor is tagged
+// Prop:<prop> by Tools/shed/ue_shed.py; or any level actor tagged DIGearKind_<kind>). Every
+// machine finds them when the level starts and makes them movable; a prop that is hidden (an upgrade or a
+// shop item the team doesn't own) can't be moved. The host keeps what has been moved in ADIGearState
+// (replicated), and every machine puts the props where it says: a carried thing in front of whoever has
+// it, low down; a pushed one where the host rolled it; the rest where they were put down. Saved with the
+// game (section "gear").
+//
+// The keys are Gear/DICarryHands' (on every character): left mouse picks up or pushes, left mouse or G
+// puts down at the square, the wheel moves it nearer or further.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "DIGearSubsystem.generated.h"
+
+class ADIGearState;
+class APawn;
+struct FDIGearSpot;
+
+namespace DeadIronGear
+{
+struct Kind;
+struct Table;
+}
+
+UCLASS()
+class UDIGearSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDIGearSubsystem* Get(const UObject* WorldContext);
+	static const DeadIronGear::Table& Kinds();
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+	// What kind of equipment an actor is (null: it isn't, or it's hidden now).
+	const DeadIronGear::Kind* KindOf(const AActor* A) const;
+	FString Label(const AActor* A) const;
+	bool IsPushed(const AActor* A) const;
+	// The equipment a player carries or pushes (null: none).
+	AActor* HeldBy(const APawn* Who, bool* bPush = nullptr) const;
+	APawn* HolderOf(const AActor* A) const;
+	// Every piece found (the tests).
+	TArray<AActor*> All() const;
+	// Its bounds in its own frame, unscaled (as found).
+	FBox BoxOf(const AActor* A) const;
+	float KeepYawOf(const AActor* A) const;
+
+	// Host.
+	// Take hold: picked up (carry) or taken by the handle (push). False and why if not.
+	bool HostTake(APawn* Who, AActor* A, FString& Why);
+	// Put what Who carries down with its actor at Loc, turned Yaw. False and why if not (it stays held).
+	bool HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FString& Why);
+	// Let go: a pushed thing stays where it is; a carried thing is set down on the floor under it.
+	void HostLetGo(APawn* Who);
+	void HostPushReach(APawn* Who, int32 Notches);
+
+	// What the kit is told has the hands busy.
+	static const FName BusyName;
+
+private:
+	friend class ADIGearTest;
+	struct FPiece
+	{
+		TWeakObjectPtr<AActor> Actor;
+		const DeadIronGear::Kind* Kind = nullptr;
+		FBox Box;
+		FVector Scale = FVector::OneVector;
+		uint8 Look = 0;   // 0 lying, 1 carried, 2 pushed: its collision set for that (every machine)
+		float StuckFor = 0.f;
+	};
+	TMap<FName, FPiece> Pieces;
+	TWeakObjectPtr<ADIGearState> State;
+	TArray<TWeakObjectPtr<AActor>> Arrived;
+	FDelegateHandle SpawnedHandle;
+	bool bFound = false;
+	FString PendingLoad;
+
+	void FindPieces(UWorld& World);
+	void Add(AActor* A, const DeadIronGear::Kind* K);
+	ADIGearState* StateNow();
+	const FPiece* PieceOf(const AActor* A) const;
+	// Every machine: puts each piece where the state says.
+	void Apply(float Dt);
+	void HostPush(FPiece& P, FDIGearSpot& S, float Dt);
+	void ShowHeld(FPiece& P, bool bHeld, bool bPush);
+	float FloorUnder(const AActor* A, const FVector& At, float From) const;
+	FString SaveText() const;
+	void HostLoad(const FString& Text);
+};

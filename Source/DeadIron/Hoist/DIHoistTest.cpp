@@ -472,15 +472,15 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge > 0.5 && !HintSays(TEXT("cradle")))
 		{
-			Fail(TEXT("hoist:stow"), TEXT("looking at the cradle, the prompt doesn't say E hangs the remote back"));
+			Fail(TEXT("hoist:stow"), TEXT("looking at the cradle, the prompt doesn't say left mouse hangs the remote back"));
 			return;
 		}
 		if (StepAge > 0.6 && !bTapped)
 		{
 			bTapped = true;
-			Tap(EDIKey::Interact);
+			Tap(EDIKey::Work);
 		}
-		if (StepAge > 5.0) Fail(TEXT("hoist:stow"), TEXT("E looking at the cradle didn't hang the remote back"));
+		if (StepAge > 5.0) Fail(TEXT("hoist:stow"), TEXT("left mouse looking at the cradle didn't hang the remote back"));
 		return;
 	case EStep::Done:
 		Quit();

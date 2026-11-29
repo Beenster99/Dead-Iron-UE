@@ -61,7 +61,7 @@ const std::vector<FBinding>& Layout()
 	using B = EButton;
 	static const std::vector<FBinding> L = {
 		// On foot (promptBar.ts PAD_FOOT, App.ts).
-		{"Work", Foot, B::A, false, true, true, "Use what you look at, work with what you hold (held: keep working)"},
+		{"Work", Foot, B::A, false, true, true, "Use or pick up what you look at (held: keep working, push); carrying: put it down at the square"},
 		{"Interact", Foot, B::A, false, false, true, "Open, undo, pick up what you look at"},
 		{"Pack", Foot, B::B, false, false, true, "Put back what you carry"},
 		{"Jump", Foot, B::X, false, false, true, "Jump"},
