@@ -193,6 +193,11 @@
    "set": "shed",
    "tris": 224
   },
+  "parts_book": {
+   "file": "Data/Shop/Models/parts_book.glb",
+   "set": "shop",
+   "tris": 900
+  },
   "pegboard_tools": {
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
    "set": "torqueshed",
@@ -282,7 +287,7 @@
   "shed_frame_yard": {
    "file": "Data/Shed/Models/shed_frame_yard.glb",
    "set": "shed",
-   "tris": 744
+   "tris": 1024
   },
   "shed_radio": {
    "file": "Data/Env/TorqueShed/Props/Blender/shed_radio.glb",
@@ -1877,6 +1882,45 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "parts book",
+     "loc": [
+      1170.0,
+      1450.0,
+      100.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_book",
+     "set": "shop",
+     "tags": [
+      "DIShopBook"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "shop delivery",
+     "loc": [
+      -200.0,
+      1050.0,
+      5.2
+     ],
+     "marker": "DIShopDelivery",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIShopDelivery"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "none",
@@ -4366,6 +4410,45 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "parts book",
+     "loc": [
+      1170.0,
+      1450.0,
+      100.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_book",
+     "set": "shop",
+     "tags": [
+      "DIShopBook"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "shop delivery",
+     "loc": [
+      -200.0,
+      1050.0,
+      5.2
+     ],
+     "marker": "DIShopDelivery",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIShopDelivery"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "none",

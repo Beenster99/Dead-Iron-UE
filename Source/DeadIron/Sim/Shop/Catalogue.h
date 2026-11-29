@@ -98,8 +98,9 @@ struct Line
 	std::string Sku;
 	int Count = 1;
 	EGrade Grade = EGrade::New;
+	std::string Place;     // a part sold for several places (a road wheel): which one it is for ("": its first)
 };
-enum class ERefusal { None, Empty, NoSuchItem, NotSold, BadCount, CantAfford };
+enum class ERefusal { None, Empty, NoSuchItem, NotSold, BadCount, CantAfford, NoSuchPlace };
 const char* RefusalText(ERefusal R);
 
 class Catalogue
@@ -133,6 +134,8 @@ public:
 	// A basket: its total, and why it cannot be ordered with Purse pounds (None: it can).
 	int Total(const std::vector<Line>& Basket) const;
 	ERefusal CanOrder(const std::vector<Line>& Basket, int Purse) const;
+	// The place a line's part is for: its own, or the item's first ("" for kit and consumables).
+	std::string PlaceOf(const Line& L) const;
 	// What comes back for one put back unused (all of what was paid).
 	int RefundFor(const Line& L) const;
 
