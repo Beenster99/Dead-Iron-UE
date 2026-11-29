@@ -151,12 +151,16 @@ void ADIDirectorTest::TickHost()
 		if (!DeadIronRadio::InWedge(WedgeOf(*V), Her.X, Her.Z))
 			return Fail(TEXT("director:cb-dealt"), FString::Printf(TEXT("she is at %.0f, %.0f, outside her own wedge"), Her.X, Her.Z));
 		if (S->Job(Deal)->bPlaceKnown) return Fail(TEXT("director:cb-dealt"), TEXT("her place is on everyone's map before she's found"));
+		// The sets themselves: the shed's on its shelf, and one hung under her dash.
+		FString NoSets;
+		if (!D->HasSets(T, NoSets)) return Fail(TEXT("director:cb-sets"), NoSets);
+		Pass(TEXT("director:cb-sets"));
 		FirstPay = V->Pay;
 		FirstArea = float(DeadIronRadio::Area(WedgeOf(*V)));
 		Pass(TEXT("director:cb-dealt"));
 		FVector Set;
 		D->SetAt(Set);
-		if (Guest.IsValid()) Guest->TeleportTo(Set + FVector(0.f, -120.f, 40.f), Guest->GetActorRotation(), false, true);
+		if (Guest.IsValid()) Guest->TeleportTo(Set + FVector(0.f, 0.f, 40.f), Guest->GetActorRotation(), false, true);
 		Phase = 1;
 		Next();
 		return;

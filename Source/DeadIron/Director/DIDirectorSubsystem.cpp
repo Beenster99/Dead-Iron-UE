@@ -5,6 +5,10 @@
 #include "Director/DIDirectorTest.h"
 #include "Director/EstateDirectorGround.h"
 #include "EngineUtils.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
+#include "Engine/CollisionProfile.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Fix/DIFixComponent.h"
@@ -159,6 +163,13 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 		TryReady();
 		return;
 	}
+	// Every machine: a CB set in each truck's cab as she comes.
+	CabSetClock += DeltaTime;
+	if (CabSetClock >= 1.f)
+	{
+		CabSetClock = 0.f;
+		HangCabSets();
+	}
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client) return;
 	if (!bHostBegun) HostBegin();
@@ -235,22 +246,12 @@ void UDIDirectorSubsystem::TryReady()
 		SheetTex->UpdateResource();
 	}
 
-	// The shed's set: beside the noticeboard, on the same wall (Data/Radio/radio.json "set").
-	if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
-		for (const TWeakObjectPtr<AActor>& B : Shed->Boards())
-			if (B.IsValid())
-			{
-				FVector Off(0.f, 140.f, -20.f);
-				if (const DeadIronSim::Json* S = RJ.Get("set"))
-					if (const DeadIronSim::Json* F = S->Get("fromBoard"))
-						if (F->Size() >= 3) Off = FVector(F->At(0), F->At(1), F->At(2));
-				ShedSet = B->GetActorTransform().TransformPosition(Off);
-				bHaveSet = true;
-				break;
-			}
+	// The shed's set: on its shelf beside the noticeboard, on the same wall (Data/Radio/radio.json "set").
+	PlaceShedSet(RJ);
 	bReady = true;
 	UE_LOG(LogDIDirector, Log, TEXT("The paper map is printed (%d px); %d landmarks; the shed's CB set %s."), Printed.Pixels, int32(Feat.Landmarks.size()),
 		bHaveSet ? *ShedSet.ToCompactString() : TEXT("not found (no noticeboard yet)"));
+	ReadCabSets();
 }
 
 bool UDIDirectorSubsystem::SetAt(FVector& Out) const
@@ -272,6 +273,168 @@ bool UDIDirectorSubsystem::InCabAway(const APawn* Pawn) const
 	if (!Pawn || !Pawn->IsA<ADITruck>()) return false;
 	const DeadIronDirector::Point P = ToSim(Pawn->GetActorLocation());
 	return DeadIronDirector::DistanceTo(P.X, P.Z, Feat.Yard.X, Feat.Yard.Z) > Radio.Tune().FromYardNear;
+}
+
+// ---- the sets themselves (Docs/Director.md "The sets"): models from Tools/radio, on every machine ----
+
+namespace
+{
+UStaticMesh* SetMesh(const TCHAR* Name)
+{
+	return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Radio/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+}
+
+// Where a mesh's "Mount" socket sits in it (the set's origin, X its front, Z up).
+FTransform MountOf(const UStaticMesh* M)
+{
+	const UStaticMeshSocket* S = M ? M->FindSocket(TEXT("Mount")) : nullptr;
+	return S ? FTransform(S->RelativeRotation, S->RelativeLocation, S->RelativeScale) : FTransform::Identity;
+}
+} // namespace
+
+void UDIDirectorSubsystem::PlaceShedSet(const DeadIronSim::Json& RadioJson)
+{
+	UWorld* W = GetWorld();
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!W || !Shed) return;
+	double Along = 0.90, Down = 0.70;
+	if (const DeadIronSim::Json* S = RadioJson.Get("set"))
+	{
+		Along = S->Num("along", Along);
+		Down = S->Num("down", Down);
+	}
+	for (const TWeakObjectPtr<AActor>& B : Shed->Boards())
+	{
+		if (!B.IsValid()) continue;
+		const UStaticMeshComponent* Board = B->FindComponentByClass<UStaticMeshComponent>();
+		if (!Board || !Board->GetStaticMesh()) continue;
+		// The board's thin way (out of the wall), and which side of it the wall is: a short look each way.
+		const FBox LB = Board->GetStaticMesh()->GetBoundingBox();
+		const FTransform& BT = Board->GetComponentTransform();
+		const FVector Ext = LB.GetExtent() * BT.GetScale3D().GetAbs();
+		const FVector LocalN = Ext.X < Ext.Y ? (Ext.X < Ext.Z ? FVector::XAxisVector : FVector::ZAxisVector) : (Ext.Y < Ext.Z ? FVector::YAxisVector : FVector::ZAxisVector);
+		FVector N = BT.TransformVectorNoScale(LocalN);
+		N.Z = 0.f;
+		if (!N.Normalize()) continue;
+		const FVector Mid = BT.TransformPosition(LB.GetCenter());
+		FCollisionQueryParams Q(TEXT("DICBSetWall"), false, B.Get());
+		auto WallBehind = [&](const FVector& Dir, FHitResult& Hit) { return W->LineTraceSingleByChannel(Hit, Mid, Mid + Dir * 25.f, ECC_Visibility, Q); };
+		FHitResult HitA, HitB;
+		const bool bA = WallBehind(N, HitA), bB = WallBehind(-N, HitB);
+		FVector Front = N;
+		FVector Wall = Mid - N * 2.5f;
+		if (bA && (!bB || HitA.Distance < HitB.Distance))
+		{
+			Front = -N;
+			Wall = HitA.ImpactPoint;
+		}
+		else if (bB)
+			Wall = HitB.ImpactPoint;
+		const FVector Up = FVector::UpVector;
+		const FVector Side = FVector::CrossProduct(Front, Up);
+		const FVector Mount = FVector(Wall.X, Wall.Y, Mid.Z) + Side * float(Along * 100.0) - Up * float(Down * 100.0);
+		const FTransform MountT(FRotationMatrix::MakeFromXZ(Front, Up).ToQuat(), Mount);
+		// Where a player stands to use it: in front of it, about chest high.
+		ShedSet = Mount + Front * 90.f - Up * 35.f;
+		ShedFront = Front;
+		bHaveSet = true;
+		UStaticMesh* M = SetMesh(TEXT("SM_CBShed"));
+		if (!M)
+		{
+			UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBShed is missing (Tools/radio/ue_import_radio.py): no set on the shed's wall."));
+			return;
+		}
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		P.ObjectFlags |= RF_Transient;
+		AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
+		if (!A) return;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("CBSet"));
+		C->SetStaticMesh(M);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+		A->SetRootComponent(C);
+		A->AddInstanceComponent(C);
+		C->RegisterComponent();
+		A->SetActorTransform(MountOf(M).Inverse() * MountT);
+		A->Tags.Add(TEXT("DICBSet"));
+		ShedSetActor = A;
+		return;
+	}
+}
+
+void UDIDirectorSubsystem::ReadCabSets()
+{
+	CabSets.Reset();
+	DeadIronSim::Json J;
+	if (!DeadIronSim::Json::ParseFile(Std(Path(TEXT("Data/Radio/cab_sets.json"))), J)) return;
+	if (const DeadIronSim::Json* K = J.Get("kinds"))
+		for (const auto& KV : K->O)
+		{
+			const DeadIronSim::Json* At = KV.second.Get("mount");
+			if (!At || At->Size() < 3) continue;
+			FCabSet S;
+			S.Mount = DeadIronSim::V3(At->At(0), At->At(1), At->At(2));
+			S.Yaw = KV.second.Num("yaw", 0.0);
+			CabSets.Add(FName(Un(KV.first)), S);
+		}
+}
+
+void UDIDirectorSubsystem::HangCabSets()
+{
+	UWorld* W = GetWorld();
+	if (!W || CabSets.IsEmpty()) return;
+	UStaticMesh* M = nullptr;
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+	{
+		ADITruck* T = *It;
+		if (!T || !T->Sim() || !T->Seat() || !T->GetRootComponent()) continue;
+		if (T->GetComponentsByTag(UStaticMeshComponent::StaticClass(), TEXT("DICBSet")).Num() > 0) continue;
+		const FCabSet* S = CabSets.Find(FName(*T->Kind.ToString().ToLower()));
+		if (!S) continue;
+		if (!M) M = SetMesh(TEXT("SM_CBCab"));
+		if (!M)
+		{
+			if (!bWarnedCabSet) UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBCab is missing (Tools/radio/ue_import_radio.py): no sets in the cabs."));
+			bWarnedCabSet = true;
+			return;
+		}
+		// Her design frame about her centre of mass is her root's (as her driver's eye is: ADITruck::ApplyView).
+		const double A = FMath::DegreesToRadians(S->Yaw);
+		const FVector Front = DITruckFrame::DirToUnreal(DeadIronSim::V3(-FMath::Sin(A), 0.0, FMath::Cos(A)));
+		const FTransform MountT(FRotationMatrix::MakeFromXZ(Front, FVector::UpVector).ToQuat(), DITruckFrame::ToUnreal(S->Mount - T->Sim()->Kit().Com));
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(T, TEXT("CBSet"));
+		C->SetStaticMesh(M);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetCanEverAffectNavigation(false);
+		C->ComponentTags.Add(TEXT("DICBSet"));
+		C->SetupAttachment(T->GetRootComponent());
+		C->SetRelativeTransform(MountOf(M).Inverse() * MountT);
+		T->AddInstanceComponent(C);
+		C->RegisterComponent();
+	}
+}
+
+bool UDIDirectorSubsystem::HasSets(const ADITruck* T, FString& Why) const
+{
+	const AActor* A = ShedSetActor.Get();
+	const UStaticMeshComponent* C = A ? A->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+	if (!C || !C->GetStaticMesh())
+	{
+		Why = TEXT("no CB set on the shed's wall (is /Game/Radio/SM_CBShed imported?)");
+		return false;
+	}
+	if (T)
+	{
+		TArray<UActorComponent*> In = T->GetComponentsByTag(UStaticMeshComponent::StaticClass(), TEXT("DICBSet"));
+		const UStaticMeshComponent* CC = In.Num() ? Cast<UStaticMeshComponent>(In[0]) : nullptr;
+		if (!CC || !CC->GetStaticMesh())
+		{
+			Why = FString::Printf(TEXT("no CB set under the %s's dash (is /Game/Radio/SM_CBCab imported, and her kind in Data/Radio/cab_sets.json?)"), *T->Kind.ToString());
+			return false;
+		}
+	}
+	return true;
 }
 
 void UDIDirectorSubsystem::Players(std::vector<DeadIronDirector::Point>& Out) const

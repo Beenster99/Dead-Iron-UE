@@ -26,7 +26,7 @@ The compass is at the top of the right-hand side: the way you face in degrees an
 
 ## The CB
 
-There is a CB set in the shed by the noticeboard, and one in every cab. When a call comes in and you're at a set, it shows on the prompt band. Open the map to see it.
+There is a CB set in the shed, on its shelf beside the noticeboard (stand in front of it), and one hung under the dash of every cab, its microphone in a clip beside it. When a call comes in and you're at a set, it shows on the prompt band. Open the map to see it.
 
 A caller says what's wrong (in their words: they may be wrong about it) and roughly where they are: "about a mile north-west of your yard", and something they can see, such as a ford, a burn, the quarry, the road or the trees round them. The map pencils that in as a **wedge**, a slice of bearing and distance out from the yard. She is somewhere inside it. Working out where is part of the job.
 

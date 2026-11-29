@@ -55,6 +55,6 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-Check "Host" $HostLog @("director:joined", "director:paper-map", "director:cb-dealt", "director:called-back", "director:guest-took", "director:found", "director:pencil", "director:chance", "director:saved", "director:host-done")
+Check "Host" $HostLog @("director:joined", "director:paper-map", "director:cb-dealt", "director:cb-sets", "director:called-back", "director:guest-took", "director:found", "director:pencil", "director:chance", "director:saved", "director:host-done")
 Check "Guest" $GuestLog @("director:guest-heard", "director:guest-heard-back", "director:guest-saw-found", "director:guest-done")
 if ($Ok) { Write-Host "DIRECTOR TEST: PASS"; exit 0 } else { Write-Host "DIRECTOR TEST: FAILED"; exit 1 }

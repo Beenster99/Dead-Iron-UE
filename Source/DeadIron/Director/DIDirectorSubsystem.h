@@ -28,6 +28,7 @@
 #include "Director/Sites.h"
 #include "Radio/CallIn.h"
 #include "Chart/PaperMap.h"
+#include "Sim/Vehicle/VecMath.h"
 #include "DIDirectorSubsystem.generated.h"
 
 class ADITruck;
@@ -39,6 +40,10 @@ struct FDIRadioCall;
 namespace DeadIronDirector
 {
 class FEstateDirectorGround;
+}
+namespace DeadIronSim
+{
+struct Json;
 }
 
 UCLASS()
@@ -65,7 +70,10 @@ public:
 
 	// The shed's CB set: where it stands (Unreal, cm), and whether a pawn can use a set: in any truck's
 	// seat (every cab has one), or standing by the shed's.
+	// (Out: where a player stands to use it, in front of the shelf.)
 	bool SetAt(FVector& Out) const;
+	// Whether the shed's set and (given) a truck's cab set are up, with their models; Why if not.
+	bool HasSets(const class ADITruck* T, FString& Why) const;
 	bool AtSet(const APawn* Pawn) const;
 	// Whether a pawn is in a cab out on the estate, away from the yard (a bearing can be taken there).
 	bool InCabAway(const APawn* Pawn) const;
@@ -104,8 +112,20 @@ private:
 	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
 	DeadIronDirector::Director Dir;
 	DeadIronRadio::Radio Radio;
-	FVector ShedSet = FVector::ZeroVector;
-	bool bHaveSet = false;
+	FVector ShedSet = FVector::ZeroVector, ShedFront = FVector::ForwardVector;
+	bool bHaveSet = false, bWarnedCabSet = false;
+	TWeakObjectPtr<AActor> ShedSetActor;
+	// Each kind's cab set (Data/Radio/cab_sets.json, Tools/radio/place_cab_sets.py): in her design frame.
+	struct FCabSet
+	{
+		DeadIronSim::V3 Mount;
+		double Yaw = 0.0;
+	};
+	TMap<FName, FCabSet> CabSets;
+	float CabSetClock = 0.f;
+	void PlaceShedSet(const DeadIronSim::Json& RadioJson);
+	void ReadCabSets();
+	void HangCabSets();
 	TWeakObjectPtr<ADIRadioState> State;
 
 	// Host: each live deal's truck and what the CB has said of it.

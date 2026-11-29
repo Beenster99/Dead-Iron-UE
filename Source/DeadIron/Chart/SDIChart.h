@@ -72,6 +72,8 @@ private:
 	TSharedPtr<SVerticalBox> List;
 	TSharedPtr<STextBlock> CompassText, SetText, SaidText;
 	int32 Shown = -1;
+	// Another area's page open in place of the jobs (Radio/DIRadioPages.h), or none.
+	FName OpenPage;
 	bool bWasAtSet = false, bWasAway = false;
 	void Rebuild();
 	FReply Close();
