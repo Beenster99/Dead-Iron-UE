@@ -66,6 +66,28 @@ lit from the north-west, contours every 10 m (every fifth heavier), plantations,
 road. `Chart/SDIChart` draws it with the kilometre grid, named places, the wedges, bearings, found trucks, board
 places, pencil marks and the players over it. The compass (the way you face in degrees) is in the panel's side.
 
+## The sets
+
+Both are real models, made in Blender by `Tools/radio/blender_cb_sets.py` (with the hand tools' toolkit: real size,
+baked to one texture set each, LODs at a half and a fifth, a z-fighting check) and imported to `/Game/Radio` by
+`Tools/radio/ue_import_radio.py` (SM_CBShed, SM_CBCab, each with a "Mount" socket at its origin):
+
+- **The shed's set**: a 40-channel base station in a woodgrain case, its 13.8 V power supply and a desk microphone, on
+  a painted shelf on two steel brackets, the coax clipped up the wall. It hangs on the noticeboard's wall,
+  `set.along` m to the right of the board as you face it and `set.down` m below its middle (`Data/Radio/radio.json`);
+  the director finds the wall with a short look either side of the board, so it follows the board wherever the shed
+  is. You use it standing in front of it.
+- **A cab's set**: a mobile set on a zinc U-bracket screwed up under the dash, its palm mic in a clip beside it on a
+  curly cord, the power lead and coax up behind the dash. `Tools/radio/place_cab_sets.py` finds where it hangs in each
+  kind's real model (`Data/Radio/cab_sets.json`): touching none of her, something of hers over the bracket to screw it
+  to, clear of every cab control's reach and of the driver's view of them, on the passenger's side of the wheel and
+  turned toward the driver. The Scout and the Wayfarer have no room under their dashes (their controls run all along
+  them), so theirs hangs overhead from the screen's top rail, out of the driver's view ahead. Every machine hangs one
+  in each truck as she comes.
+
+If a model is missing the game says so in its log ("[DeadIron] radio: ... is missing") and puts up nothing in its
+place (nothing ships as a placeholder); the director's check fails at `director:cb-sets`.
+
 ## Checks
 
 - `SimTest/Director` on the real estate: the pool (reachable, dry, clear, goals that fit), dealing (same seed, same
@@ -73,7 +95,7 @@ places, pencil marks and the players over it. The compass (the way you face in d
   backs narrowing, cab bearings crossing, the printed map.
 - `-DIDirectorTest=host|guest` (`Tools/director_test.ps1`, `Director/DIDirectorTest.h`), on the estate: the
   paper map is printed and the shed has its set; a CB jump start is dealt, her truck stood inside her own wedge and
-  her place kept off the map; the guest, stood by the shed's set, hears it, calls back from its own machine (the
+  her place kept off the map; the shed's set and her cab's set are up with their models; the guest, stood by the shed's set, hears it, calls back from its own machine (the
   wedge narrows and still holds her, the pay drops) and takes it over the air; the host walks out to her and she is
   found (her place goes on everyone's map); the guest pencils a cross and the host has it; a chance encounter is
   dealt, come upon and taken by stopping by her on foot; the director saves and loads the same. The director deals
