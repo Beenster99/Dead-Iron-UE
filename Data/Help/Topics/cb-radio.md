@@ -4,7 +4,7 @@ title: The CB radio, the paper map and the compass
 section: The estate
 order: 5
 keys: M
-keywords: cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, find, where, lost, chance, encounter, come upon, stopped to help, director
+keywords: parts order, order parts, parts van, cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, find, where, lost, chance, encounter, come upon, stopped to help, director
 covers: Docs/Director.md
 ---
 Work comes to the team three ways: cards on the shed's **noticeboard** ([[contracts]]), **call-ins on the CB**, and trouble you **come upon** out on the estate. Every game puts it somewhere new.
@@ -37,6 +37,10 @@ A caller says what's wrong (in their words: they may be wrong about it) and roug
 | **We'll come (take it)** | Answer them and take the job for the team |
 
 Once anyone on the team comes within about 35 m of her, she's **found**, and the map marks her with a red ring.
+
+## Ordering parts
+
+At a set, the CB has a **Parts order** button above the jobs. It opens a short list of the shop's parts, kit and supplies. What you order is paid for at once and is at the shed about ten minutes later ([[shop]]).
 
 ## Come upon
 

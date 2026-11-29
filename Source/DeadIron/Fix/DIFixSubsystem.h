@@ -63,6 +63,9 @@ public:
 
 	// Host: the condition the next truck is found in ("" for one of the yard's three at random).
 	FString NextCondition;
+	// Host: fits a just-stood truck out now, found in that condition and not NextCondition ("random": one
+	// of the yard's three): the noticeboard's second-hand vehicles (Shed/DIShedSubsystem, Docs/Shop.md).
+	void HostFitOutAs(AActor* A, const FString& Condition);
 	// Host: lays out the bench's things at a place, facing Yaw.
 	void LayBench(const FVector& At, float Yaw);
 	// Host: a random number (a stream seeded once a game, so a run can be replayed with -DISeed=).

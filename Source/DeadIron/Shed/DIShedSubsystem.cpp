@@ -19,6 +19,9 @@
 #include "Vehicle/DITruckSubsystem.h"
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DIWorkshopSubsystem.h"
+#include "Fix/DIFixSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
+#include "Sim/Shop/Trade.h"
 
 const FName UDIShedSubsystem::BoardTag(TEXT("DINoticeboard"));
 
@@ -192,7 +195,21 @@ ADITruck* UDIShedSubsystem::HostOrder(const UObject* WorldContext, FName Kind, A
 	return bOk ? S->LastOrdered.Get() : nullptr;
 }
 
-bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
+ADITruck* UDIShedSubsystem::LastStood(const UObject* WorldContext)
+{
+	const UDIShedSubsystem* S = Get(WorldContext);
+	return S ? S->LastOrdered.Get() : nullptr;
+}
+
+int32 UDIShedSubsystem::UsedPriceOf(FName Kind)
+{
+	const DeadIronShed::Offer* O = Find(Kind);
+	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	if (!O || O->bCrane || O->bTrailer || !Con) return 0;
+	return DeadIronShop::SecondHandVehicle(Con->PriceOf(Kind, true), UDIShopSubsystem::TradeRules());
+}
+
+bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said, bool bSecondHand)
 {
 	UWorld* W = GetWorld();
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
@@ -213,7 +230,13 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
 	// free; hands-off test runs are charged nothing).
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	const bool bTruck = !O->bCrane && !O->bTrailer;
-	const int32 Price = Con ? Con->PriceOf(Kind, bTruck) : 0;
+	const int32 UsedPrice = bSecondHand ? UsedPriceOf(Kind) : 0;
+	if (bSecondHand && UsedPrice <= 0)
+	{
+		Said = !bTruck ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Your first truck comes free and sound: there's no second-hand one of her yet"));
+		return false;
+	}
+	const int32 Price = bSecondHand ? UsedPrice : (Con ? Con->PriceOf(Kind, bTruck) : 0);
 	if (Con && Price > Con->Purse())
 	{
 		Said = FString::Printf(TEXT("The %s costs %s and the purse holds %s. Contracts fill the purse"), *Name, UTF8_TO_TCHAR(DeadIronContracts::Pounds(Price).c_str()),
@@ -285,6 +308,26 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said)
 		if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
 		ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
 		if (!T) break;
+		if (bSecondHand)
+		{
+			// From Mr Hughes's yard: paid for at his price (through the purse's own HostCharge, so the
+			// ledger and the save hold it), old and rusty, and with something wrong to find.
+			FString Why;
+			if (Con && !Con->HostCharge(Name + TEXT(", second-hand"), UsedPrice, &Why))
+			{
+				T->Destroy();
+				Said = Why.IsEmpty() ? FString(TEXT("The purse can't pay for her")) : Why;
+				return false;
+			}
+			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(UDIShopSubsystem::TradeRules().VehicleUsedAge));
+			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->HostFitOutAs(T, TEXT("random"));
+			T->bRightIfPlacedOver = true;
+			Ordered.Add(T);
+			LastOrdered = T;
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a second-hand %s for %d: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), UsedPrice, *At.ToString(), Yaw);
+			Said = FString::Printf(TEXT("The second-hand %s stands out in the yard%s. She's as Mr Hughes had her: find what's wrong"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
+			return true;
+		}
 		// (Rights herself if she lands over in her first seconds, as the start's truck does.)
 		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
 		Ordered.Add(T);

@@ -42,6 +42,7 @@ private:
 	TSharedRef<SWidget> Vehicles();
 	FReply Show(FName Page);
 	FReply Choose(FName Kind);
+	FReply ChooseUsed(FName Kind);
 	FReply Close();
 	FText PurseText() const;
 };

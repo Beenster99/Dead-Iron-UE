@@ -15,6 +15,8 @@
 #include "Shed/DIShedSubsystem.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Vehicle/DITruck.h"
+#include "Fix/DIFixComponent.h"
+#include "Workshop/DITeardownComponent.h"
 
 namespace DIContractTestDetail
 {
@@ -106,6 +108,12 @@ void ADIContractTest::TickHost(float)
 		if (Con->TierOpen() != 1) return Fail(TEXT("contract:tiers"), FString::Printf(TEXT("tier %d open at the start"), Con->TierOpen()));
 		Pass(TEXT("contract:tiers"));
 		if (Con->PriceOf(TEXT("ranger"), true) != 0) return Fail(TEXT("contract:first-truck-free"), TEXT("the first truck has a price"));
+		if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
+		{
+			// (And no second-hand one of the free truck: she comes sound. Shed Shop stage S5.)
+			FString No;
+			if (Shed->UsedPriceOf(TEXT("ranger")) != 0 || Shed->HostOrderAny(TEXT("ranger"), Me, No, true)) return Fail(TEXT("contract:first-truck-free"), TEXT("a second-hand truck was offered before the free one was taken"));
+		}
 		FString Why;
 		if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:first-truck-free"), Why);
 		if (Con->Purse() != 0 || !Book->WasAwarded(DeadIronContracts::FreeTruckId())) return Fail(TEXT("contract:first-truck-free"), TEXT("the free truck wasn't marked, or it cost money"));
@@ -188,6 +196,25 @@ void ADIContractTest::TickHost(float)
 		if (!UDIShedSubsystem::HostOrder(this, TEXT("boxtrailer"), Me, &Why)) return Fail(TEXT("contract:bought"), Why);
 		if (Book->Purse() != Had - Price) return Fail(TEXT("contract:bought"), FString::Printf(TEXT("the purse holds %d after a %d trailer from %d"), Book->Purse(), Price, Had));
 		Pass(TEXT("contract:bought"));
+		{
+			// A second-hand Ranger from Mr Hughes (Shed Shop stage S5, Docs/Shop.md): a share of the board's
+			// price through the purse, and she comes old and with a fault to find whatever the settings say.
+			UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+			const int32 Full = Con->PriceOf(TEXT("ranger"), true);
+			const int32 Used = Shed ? Shed->UsedPriceOf(TEXT("ranger")) : 0;
+			if (Used <= 0 || Used >= Full) return Fail(TEXT("contract:second-hand"), FString::Printf(TEXT("a second-hand Ranger costs %d, a new one %d"), Used, Full));
+			Con->HostAward(TEXT("test-second-hand"), TEXT("Second-hand check"), Used);
+			const int32 Before = Book->Purse();
+			FString Told;
+			if (!Shed->HostOrderAny(TEXT("ranger"), Me, Told, true)) return Fail(TEXT("contract:second-hand"), Told);
+			if (Book->Purse() != Before - Used) return Fail(TEXT("contract:second-hand"), FString::Printf(TEXT("the purse holds %d after a %d second-hand Ranger from %d"), Book->Purse(), Used, Before));
+			ADITruck* Her = UDIShedSubsystem::LastStood(this);
+			const UDITeardownComponent* TD = Her ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr;
+			const UDIFixComponent* Fix = Her ? Her->FindComponentByClass<UDIFixComponent>() : nullptr;
+			if (!TD || !Fix || TD->Age < 0.7f || Fix->Condition == TEXT("healthy"))
+				return Fail(TEXT("contract:second-hand"), FString::Printf(TEXT("she came at age %.2f (wanted over 0.7), found '%s' (wanted one of the yard's faults)"), TD ? TD->Age : -1.f, Fix ? *Fix->Condition : TEXT("no fix component")));
+			Pass(FString::Printf(TEXT("contract:second-hand %d of %d: %s"), Used, Full, *Told));
+		}
 		// Saved and loaded the same.
 		DeadIronContracts::Book Copy(Book->GetTuning());
 		std::string Bad;

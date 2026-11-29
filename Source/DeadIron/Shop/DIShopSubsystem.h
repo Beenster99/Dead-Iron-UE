@@ -77,7 +77,13 @@ public:
 
 	// Host: an order. False and Say why if it can't be had (nothing is charged); else the purse pays and
 	// everything is laid on the delivery spot (or, in a level with none, in front of By).
-	bool HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FString& Say);
+	// bByRadio (stage S5: the CB's "Parts order" page, Shop/DIShopRadio): charged the same, but the van
+	// brings it to the delivery spot after TradeRules().RadioWait seconds of the contract book's clock.
+	bool HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FString& Say, bool bByRadio = false);
+	// Host: what has been ordered by radio and is not here yet; and the van's round: lays everything due
+	// by Now (the contract book's clock; Tick passes its own) on the delivery spot. How many it brought.
+	int32 OnOrder() const { return Due.Num(); }
+	int32 HostDeliverDue(double Now);
 	// Host: sends back what was delivered and still lies unused by the delivery spot, for all that was
 	// paid for it. The pounds that came back (0: nothing to send, Say says so).
 	int32 HostSendBack(APawn* By, FString& Say);
@@ -144,6 +150,15 @@ private:
 	// Lays one of an item at a place (a part in that finish); null if it couldn't be made.
 	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish());
 	// What the team has bought today, by "sku|grade", and which day that is.
+	// Ordered by radio, on its way.
+	struct FDue
+	{
+		FString Sku, Place;
+		uint8 Grade = 0;
+		int32 Paid = 0, Day = 0;
+		double At = 0.0;
+	};
+	TArray<FDue> Due;
 	TMap<FString, int32> Bought;
 	int32 BoughtDay = 0;
 	static FString BoughtKey(const std::string& Sku, DeadIronShop::EGrade G);

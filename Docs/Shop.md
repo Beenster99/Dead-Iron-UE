@@ -4,7 +4,7 @@ Where the team spends what contracts pay: parts for every vehicle, kit and tools
 that get used up. The plan and its stages (S0 to S5, and Stage SP that makes every part a real part) are
 at https://claude.ai/artifact/LdgFMcK8dqnu481eu4hyFB.
 
-**Where it stands:** S0 to S4, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
+**Where it stands:** S0 to S5, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
 injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, go back on and are sold:
 Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
@@ -106,13 +106,36 @@ the day and its used parts from Mr Hughes's yard.
 - **Selling.** Loose parts lying within 4 m of the delivery spot can be sold to Mr Hughes, except a
   delivery nobody has touched (that goes back for all it cost). The book's Sell button asks the host
   for his offer (`HostOffer`), shown part by part; pressed again within 30 s it takes it (`HostSell`).
-  `SellPrice`: 6 % of new for a good one, less for rust and holes and for dents and bends
+  `SellPrice`: 4.5 % of new for a good one, less for rust and holes and for dents and bends
   (`DeadIronRepair::Worth`), never under a penny a kilo of scrap, and always under what a used one
   costs. SimTest holds every vehicle's parts, sold as new, under four fifths of what the noticeboard
   charges for her, so stripping one never pays.
 - **Not in S4.** A mechanical part's faults (a worn starter, a blocked filter) do not travel with the
   loose part yet, so second-hand parts differ in bodywork only, and there are no rebuild kits. The
   page's picture shows the part as new whatever grade is picked.
+
+## Second-hand vehicles and ordering by radio (S5)
+
+Tuned by `"vehicles"` in `Data/Shop/prices.json` (read into `TradeTuning`).
+
+- **Second-hand vehicles.** Under each truck on the noticeboard's Vehicles page is a second button,
+  "second-hand from Mr Hughes", at `used` (55 %) of what the board charges for her new
+  (`DeadIronShop::SecondHandVehicle`, `UDIShedSubsystem::UsedPriceOf`). Vehicle prices stay in
+  `Data/Contracts/prices.json`; only the share is here. `HostOrderAny(Kind, For, Said, bSecondHand)`
+  charges through `HostCharge`, then fits her out old (`UDIWorkshopSubsystem::HostFitOutAged` at
+  `usedAge`, 0.85: rust, grime, holes) with something wrong to find (`UDIFixSubsystem::HostFitOutAs`
+  "random"), whatever the Gameplay setting says. Nothing free is offered second-hand: not the first
+  truck, the trailer or the crane. SimTest holds each vehicle's parts, sold as new, under nine tenths
+  of her second-hand price.
+- **Parts by radio.** The CB has a "Parts order" page (`SDIShopRadioPage`, registered through
+  `Radio/DIRadioPages.h`): aisles, a vehicle, a search box and up to forty rows, new parts only. The
+  order goes to the host through `UDIShopRadio` on the player's controller, which checks the player is
+  at a set (`UDIDirectorSubsystem::AtSet`) and calls `HostOrder(..., bByRadio = true)`. That is paid
+  for at once and joins the `Due` list; `HostDeliverDue` lays it on the delivery spot (supplies go on
+  the shelf) `radioWait` seconds later (600, ten minutes of the contract book's clock) and tells
+  everyone the van has been. What cannot be laid down is refunded. What is on order is kept in the
+  save (`due|...`).
+- **Not in S5.** Vehicles come in their own colour; choosing one is the spray room's job.
 
 ## The catalogue (`Source/DeadIron/Sim/Shop/Catalogue.*`)
 
@@ -163,7 +186,7 @@ The shelf: every job the tools can ask for has a pack sold that fills it in the 
 area and what it takes; the words when the shelf is short; the last of a bag still goes on.
 The trade: the same day gives the same stock and the same used part; the makers are never out two days
 running; a reconditioned part is sound and everything wrong with a used one has a cure; nothing sells
-for as much as it costs; no vehicle's parts sell for what she costs.
+for as much as it costs; no vehicle's parts sell for what she costs, new or second-hand.
 
 `Tools/shop/make_shop_models.py --check` (CI, the Shed workflow): the parts book's model is what its
 generator makes and has no faces that z-fight. `Tools/shed/make_layout.py --check` places it.

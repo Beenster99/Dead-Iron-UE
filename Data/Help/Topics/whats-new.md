@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## 0.3.0
 
+- **Second-hand trucks, and parts by radio**: the noticeboard sells each truck second-hand for about half the money, rusty and with something wrong to find ([[noticeboard]]), and the CB has a Parts order page whose goods reach the shed ten minutes later ([[shop]], [[cb-radio]]).
 - **Used and reconditioned parts, and selling**: every part can be had cheaper second-hand when Mr Hughes has one that day, with a note on what is wrong with it, and he buys the parts you don't want ([[shop]]).
 - **Grit, primer and paint run out**: the blaster and the sprayers use up the shed's shelf of supplies, and the parts book sells bags and tins to fill it ([[shop]], [[blast-and-paint]]).
 - **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault is one setting away (Settings > Gameplay > How she's found) ([[wont-start]]).

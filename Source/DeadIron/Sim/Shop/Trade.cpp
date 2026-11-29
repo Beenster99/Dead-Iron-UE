@@ -42,6 +42,12 @@ double Lerp(double A, double B, double T) { return A + (B - A) * T; }
 
 void TradeTuning::Read(const DeadIronSim::Json& Prices)
 {
+	if (const DeadIronSim::Json* V = Prices.Get("vehicles"))
+	{
+		VehicleUsed = V->Num("used", VehicleUsed);
+		VehicleUsedAge = V->Num("usedAge", VehicleUsedAge);
+		RadioWait = V->Num("radioWait", RadioWait);
+	}
 	const DeadIronSim::Json* J = Prices.Get("trade");
 	if (!J) return;
 	DaySeconds = std::max(60.0, J->Num("daySeconds", DaySeconds));
@@ -53,6 +59,12 @@ void TradeTuning::Read(const DeadIronSim::Json& Prices)
 	ScrapPerKg = J->Num("scrapPerKg", ScrapPerKg);
 	RustLoss = J->Num("rustLoss", RustLoss);
 	HoleLoss = J->Num("holeLoss", HoleLoss);
+}
+
+int SecondHandVehicle(int BoardPrice, const TradeTuning& T)
+{
+	if (BoardPrice <= 0) return 0;
+	return std::max(1, static_cast<int>(std::lround(BoardPrice * T.VehicleUsed)));
 }
 
 int DayOf(double BookSeconds, const TradeTuning& T) { return static_cast<int>(std::floor(std::max(0.0, BookSeconds) / T.DaySeconds)); }

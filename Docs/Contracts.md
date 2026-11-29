@@ -75,7 +75,9 @@ host through `UDINoticeboardHands::TakeContract` (checked within 6 m of a board 
 
 Ordering a vehicle (`UDIShedSubsystem::HostOrderAny`) asks `PriceOf` first and refuses, in words, when
 the purse can't cover it; `HostBought` takes the money or uses up the free truck. Hands-off test runs
-are charged nothing, except the contracts' own check.
+are charged nothing, except the contracts' own check. A truck can also be ordered second-hand
+(`HostOrderAny(..., bSecondHand)`, `UsedPriceOf`: a share of `PriceOf` set in `Data/Shop/prices.json`,
+Docs/Shop.md), charged through `HostCharge`; the free first truck is never second-hand.
 
 Where the jobs are contracts (the estate) the contracts' list stands in for recovery's own "Recovery
 jobs" list; the proving ground keeps recovery's.

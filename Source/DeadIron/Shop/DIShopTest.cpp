@@ -391,6 +391,22 @@ void ADIShopTest::TickHost()
 			const int32 Paid = Shop->HostSell(Me, Said);
 			if (Paid != Worth || Money->Purse() != Before + Worth || Shop->Delivered().Num() != 1) { Fail(TEXT("sell"), FString::Printf(TEXT("sold for %d of %d, the purse went up %d, %d deliveries left (the door)"), Paid, Worth, Money->Purse() - Before, Shop->Delivered().Num())); return; }
 			Pass(TEXT("sold: ") + Said);
+			// By radio (S5): paid for at once, on order through a save, and at the shed after the wait.
+			const int32 Lying = Shop->Delivered().Num();
+			const int32 HadNow = Money->Purse();
+			const int32 Plank = C.Price(*C.Find("kit/plank"));
+			if (!Shop->HostOrder({Line(TEXT("kit/plank"), 1)}, Me, Said, true) || Money->Purse() != HadNow - Plank || Shop->Delivered().Num() != Lying || Shop->OnOrder() != 1)
+			{
+				Fail(TEXT("radio"), FString::Printf(TEXT("a plank by radio: %d paid of %d, %d on order, %d things lying about (%d before): '%s'"), HadNow - Money->Purse(), Plank, Shop->OnOrder(), Shop->Delivered().Num(), Lying, *Said));
+				return;
+			}
+			if (Shop->HostDeliverDue(Money->Now() + Trade.RadioWait * 0.5) != 0) { Fail(TEXT("radio"), TEXT("the plank came at half the wait")); return; }
+			const FString OnItsWay = Shop->SaveText();
+			Shop->HostLoad(OnItsWay);
+			if (Shop->OnOrder() != 1) { Fail(TEXT("radio"), FString::Printf(TEXT("the save gave back %d things on order, 1 saved"), Shop->OnOrder())); return; }
+			const int32 Came = Shop->HostDeliverDue(Money->Now() + Trade.RadioWait + 1.0);
+			if (Came != 1 || Shop->OnOrder() != 0 || Shop->Delivered().Num() != Lying + 1) { Fail(TEXT("radio"), FString::Printf(TEXT("after the wait %d came, %d still on order, %d things lying about (%d before)"), Came, Shop->OnOrder(), Shop->Delivered().Num(), Lying)); return; }
+			Pass(TEXT("radio order came after the wait: ") + Said);
 		}
 		OrdersBefore = Shop->Orders();
 		if (Role == TEXT("host"))

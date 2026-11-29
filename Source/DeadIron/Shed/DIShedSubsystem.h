@@ -54,7 +54,14 @@ public:
 	// is full (Why says which, in words for the player). For: who ordered (their name goes in the log).
 	static ADITruck* HostOrder(const UObject* WorldContext, FName Kind, APawn* For = nullptr, FString* Why = nullptr);
 	// Host: anything on the board, the engine crane too. Said: what the board tells the player.
-	bool HostOrderAny(FName Kind, APawn* For, FString& Said);
+	// bSecondHand (Shed Shop stage S5, Docs/Shop.md): a truck from Mr Hughes's yard for a share of the
+	// board's price (UsedPriceOf): older and rustier, and found with one of the yard's faults whatever the
+	// Gameplay setting. Never the free first truck, a trailer or the crane.
+	bool HostOrderAny(FName Kind, APawn* For, FString& Said, bool bSecondHand = false);
+	// Host: the vehicle the board stood last (null: none, or she is gone).
+	static ADITruck* LastStood(const UObject* WorldContext);
+	// Every machine: what a second-hand one of a kind costs now (0: none offered).
+	int32 UsedPriceOf(FName Kind);
 
 private:
 	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList;
