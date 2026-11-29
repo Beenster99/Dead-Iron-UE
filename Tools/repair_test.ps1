@@ -3,7 +3,7 @@
 # noticeboard; the body hammer clicked in time at her dented left door until every dent is out; the
 # portable ram pumped under her front axle until her track rod is straight and her steering's pull gone;
 # her winch hooked on a post and wound in until her bent bumper is straight; a bent grille pumped straight
-# in the shed's bench press; 55 fps or better while tapping. Each run logs "DI TEST PASS/FAILED repair:..."
+# in the shed's bench press; 60 fps or better while tapping. Each run logs "DI TEST PASS/FAILED repair:..."
 # lines, with what the on-screen prompts said. Exit code 0 only if every map passed.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\repair_test.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.3.0\Windows\DeadIronUE-0.3.0.exe"

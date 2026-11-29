@@ -80,5 +80,5 @@ hears the host's.
 Ranger ordered at the noticeboard; the hammer clicked in time at her dented left door until every dent
 is out (none ever grows, the chips stay); the ram pumped at her bent track rod until straight (her
 steering's pull gone); her winch hooked on a post ten metres ahead and wound in with her brakes on until
-her bent bumper is straight; a bent grille pumped straight in the bench press; 55 fps or better while
+her bent bumper is straight; a bent grille pumped straight in the bench press; 60 fps or better while
 tapping. It is part of the stage-end run (/mnt/project-files/map/stage-end-run.md).

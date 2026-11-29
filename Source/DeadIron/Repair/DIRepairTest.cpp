@@ -244,7 +244,7 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			UE_LOG(LogDeadIron, Log, TEXT("repair: every dent out in %d clicks, %.0f s%s"), Clicks, StepAge, bDinged ? TEXT(", dents dinging out as they went") : TEXT(""));
 			Pass(TEXT("repair:hammer"));
 			const double Fps = Frames > 0 ? Frames / FMath::Max(FrameSum, 1e-3) : 0.0;
-			if (Fps < 55.0) Fail(TEXT("repair:fps"), FString::Printf(TEXT("%.1f fps tapping out dents (worst frame %.1f ms)"), Fps, FrameWorst * 1000.0));
+			if (Fps < 60.0) Fail(TEXT("repair:fps"), FString::Printf(TEXT("%.1f fps tapping out dents (worst frame %.1f ms)"), Fps, FrameWorst * 1000.0));
 			else Pass(FString::Printf(TEXT("repair:fps %.1f tapping out dents, worst frame %.1f ms"), Fps, FrameWorst * 1000.0));
 			if (bDone) return;
 			// Her track rod bent, the ram in hand.

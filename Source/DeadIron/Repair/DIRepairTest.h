@@ -12,7 +12,7 @@
 //   repair:press     a bent grille laid in the shed's bench press; Left mouse at the press pumps it
 //                    straight (skipped if the level has no press).
 //   repair:value     a straightened, tapped-out part is worth more than it was.
-//   repair:fps       the frames over the hammer's work: 55 fps or better on average.
+//   repair:fps       the frames over the hammer's work: 60 fps or better on average.
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", then "DI TEST PASS repair" if all
 // passed. It quits. Started by ADIGameMode::BeginPlay.
 #pragma once
