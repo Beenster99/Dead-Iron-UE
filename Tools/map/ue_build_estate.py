@@ -574,7 +574,15 @@ def surface_function(tex, spec, weights, mpc, mpc_names):
     so the rut patch and the ground beside it match at the rim; plain earth without the weight pictures.
     (Until 0.3.0 it read RVT_EstateGround. In the packaged game that texture's pages came back unwritten,
     black and glossy, and the patch round a truck showed as black and mirror-like polygons.)"""
-    mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    # Emptied and filled again, never deleted: M_GroundPatch (Tools/ue_build_ground.py) calls it, and a call to
+    # a function made afresh loses its link, leaving the patch's MF_GroundRuts inputs unwired ("Missing
+    # function input 'BaseColor'" on Si-Beast, 0.3.0) until the ground builder runs again.
+    path = DEST + "/MF_GroundSurface"
+    if eal.does_asset_exist(path):
+        mf = unreal.load_asset(path)
+        mel.delete_all_material_expressions_in_function(mf)
+    else:
+        mf = asset_tools.create_asset("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
     g = Graph(mf, True)
     if weights:
