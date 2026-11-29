@@ -8,9 +8,9 @@ covers: Docs/Releases.md
 ---
 The newest first. Each part of the game adds its own help as it lands.
 
-The version you are playing is at the foot of this screen and on the title, for example "Version 0.2.0 (build 2)". Friends need the same build to join you.
+The version you are playing is at the foot of this screen and on the title, for example "Version 0.3.0 (build 3)". Friends need the same build to join you.
 
-## Next build (0.2.1)
+## 0.3.0
 
 - **Used and reconditioned parts, and selling**: every part can be had cheaper second-hand when Mr Hughes has one that day, with a note on what is wrong with it, and he buys the parts you don't want ([[shop]]).
 - **Grit, primer and paint run out**: the blaster and the sprayers use up the shed's shelf of supplies, and the parts book sells bags and tins to fill it ([[shop]], [[blast-and-paint]]).
