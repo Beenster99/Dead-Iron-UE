@@ -2,10 +2,12 @@
 #include "simtest.h"
 
 #include "Shop/Catalogue.h"
+#include "Shop/Supplies.h"
 #include "Vehicle/SimJson.h"
 #include "Workshop/Finish.h"
 #include "Workshop/PartsRegister.h"
 
+#include <cctype>
 #include <cstdio>
 #include <set>
 #include <string>
@@ -229,18 +231,108 @@ int main()
 		SIMTEST_CHECK(C.PlaceOf(W[0]) == "wheel0", "with none said, its first");
 		W[0].Place = "doorL";
 		SIMTEST_CHECK(C.CanOrder(W, 100000) == ERefusal::NoSuchPlace, "and not for a place it doesn't go");
-		// What nothing uses up yet is shown, with why, and not sold.
+		// What the blast and paint tools use up is sold for the shed's shelf; what nothing uses up yet is shown, with why.
 		const Item* Grit = C.Find("use/grit");
 		const Item* Red = C.Find("use/paint0");
-		SIMTEST_CHECK(Grit && !Grit->bSold && !Grit->Why.empty() && Red && !Red->bSold && !Red->Why.empty(), "grit and paint wait for tools that run out (S3)");
-		int Sold = 0;
-		for (const Item& I : C.All()) Sold += (I.Aisle == EAisle::Consumables && I.bSold) ? 1 : 0;
+		const Item* Drum = C.Find("use/dieselDrum");
+		SIMTEST_CHECK(Grit && Grit->bSold && Grit->bShelf && Grit->Shelf == "grit" && Red && Red->bSold && Red->bShelf, "grit and paint are sold, for the shelf");
+		SIMTEST_CHECK(Drum && !Drum->bSold && !Drum->Why.empty(), "a drum of diesel waits for something that fills from it");
+		int Sold = 0, OnShelf = 0;
+		for (const Item& I : C.All())
+		{
+			Sold += (I.Aisle == EAisle::Consumables && I.bSold && !I.bShelf) ? 1 : 0;
+			OnShelf += I.bShelf ? 1 : 0;
+		}
 		SIMTEST_CHECK(Sold == 4, "diesel, water, engine oil and charged batteries are sold: each comes as a thing to carry");
+		SIMTEST_CHECK(OnShelf == 22, "grit, primer, sixteen colours and four top coats go on the shelf");
 		const Item* Spanner = C.Find("kit/spanner");
 		const Item* Plank = C.Find("kit/plank");
 		SIMTEST_CHECK(Spanner && !Spanner->bSold && Plank && Plank->bSold, "a tool every player carries isn't sold; a plank is");
 		for (const Item& I : C.All())
-			if (I.Aisle == EAisle::Consumables && I.bSold && I.KitId.empty()) SIMTEST_CHECK(false, "a sold consumable comes as a thing of the kit");
+			if (I.Aisle == EAisle::Consumables && I.bSold && I.KitId.empty() && !I.bShelf) SIMTEST_CHECK(false, "a sold consumable comes as a thing of the kit, or goes on the shelf");
+	}
+
+	SIMTEST_SECTION("The shelf of supplies (S3)");
+	{
+		using namespace DeadIronWorkshop;
+		DeadIronSim::Json ShopJson;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Shop/shop.json", ShopJson), "shop.json reads");
+		SupplyTuning T;
+		T.Read(ShopJson);
+		SIMTEST_CHECK(T.GritKg == 4 && T.PrimerL == 0.25 && T.PaintL == 0.3 && T.CoatL == 0.15, "the rates are shop.json's");
+		SIMTEST_CHECK(T.Start.size() == 2 && T.Start["grit"] == 10 && T.Start["primer"] == 1, "a new game starts with part of a bag of grit and some primer");
+		// Every job the tools can ask for has something sold that fills it, and nothing sold for the shelf is for no job.
+		std::set<std::string> Keys;
+		Job J;
+		J.Act = EAct::Blast; Keys.insert(SupplyFor(J));
+		J.Act = EAct::Prime; Keys.insert(SupplyFor(J));
+		for (int N = 0; N < Palette::Count; ++N) { J.Act = EAct::Paint; J.Colour = N; J.Finish = Palette::Finish(N % Palette::FinishCount); Keys.insert(SupplyFor(J)); }
+		for (int N = 0; N < Palette::CoatCount; ++N) { J.Act = EAct::Coat; J.Finish = Palette::Coat(N); Keys.insert(SupplyFor(J)); }
+		SIMTEST_CHECK(Keys.size() == 22, "22 things the tools use");
+		int Missing = 0, Stray = 0;
+		for (const std::string& K : Keys)
+		{
+			const Item* I = C.Find("use/" + K);
+			if (!I || !I->bSold || !I->bShelf || I->Amount <= 0 || std::string(SupplyUnit(K)) != I->Unit)
+			{
+				++Missing;
+				std::printf("    nothing sold fills %s\n", K.c_str());
+			}
+		}
+		for (const Item& I : C.All())
+			if (I.bShelf && !Keys.count(I.Shelf)) ++Stray;
+		for (const auto& KV : T.Start)
+			if (!Keys.count(KV.first)) ++Stray;
+		SIMTEST_CHECK(Missing == 0, "every job has a pack sold that fills it, in the job's own unit");
+		SIMTEST_CHECK(Stray == 0, "and nothing for the shelf is for no job");
+		// A tin of a colour's name is the palette's.
+		for (int N = 0; N < Palette::Count; ++N)
+		{
+			const Item* I = C.Find("use/paint" + std::to_string(N));
+			std::string Want = std::string("Paint, ") + Palette::Name(N);
+			for (size_t K = 7; K < Want.size(); ++K) Want[K] = static_cast<char>(std::tolower(static_cast<unsigned char>(Want[K])));
+			if (!I || I->Name != Want || I->Colour != N) { SIMTEST_CHECK(false, "a tin's colour is the palette's"); std::printf("    paint%d is %s, the palette says %s\n", N, I ? I->Name.c_str() : "missing", Want.c_str()); }
+		}
+
+		// A door a metre square: both faces. A thin thing is its largest side; a speck still counts.
+		SIMTEST_NEAR(SupplyArea(1.0, 1.0, 0.05, T), 2.0, 1e-9, "a door a metre square is two square metres");
+		SIMTEST_NEAR(SupplyArea(0.05, 1.2, 0.8, T), 1.92, 1e-9, "whichever way round its box is");
+		SIMTEST_NEAR(SupplyArea(0.01, 0.01, 0.01, T), 0.05, 1e-9, "a speck still takes a little");
+		Job Blast; Blast.Act = EAct::Blast;
+		Job Prime; Prime.Act = EAct::Prime;
+		Job Paint; Paint.Act = EAct::Paint; Paint.Colour = 0; Paint.Finish = "gloss";
+		Job Coat; Coat.Act = EAct::Coat; Coat.Finish = "clear";
+		SIMTEST_NEAR(SupplyNeed(Blast, 2.0, T), 8.0, 1e-9, "blasting it takes 8 kg of grit");
+		SIMTEST_NEAR(SupplyNeed(Prime, 2.0, T), 0.5, 1e-9, "priming it half a litre");
+		SIMTEST_NEAR(SupplyNeed(Paint, 2.0, T), 0.6, 1e-9, "a colour 0.6 of a litre");
+		SIMTEST_NEAR(SupplyNeed(Coat, 2.0, T), 0.3, 1e-9, "lacquer 0.3");
+		Job Matte = Paint; Matte.Finish = "matte";
+		SIMTEST_CHECK(SupplyFor(Matte) == SupplyFor(Paint), "a tin of a colour does any finish of it");
+
+		Shelf S;
+		for (const auto& KV : T.Start) S.Set(KV.first, KV.second);
+		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "what a new game starts with blasts and primes a door");
+		const std::string NoRed = S.Check(Paint, 2.0, T);
+		SIMTEST_CHECK(NoRed == "No red paint on the shelf: order a tin in the parts book.", "with no red on the shelf the gun says so, and what to do");
+		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 8.0, 1e-9, "the blast takes its grit");
+		SIMTEST_NEAR(S.Have("grit"), 2.0, 1e-9, "2 kg left");
+		const std::string Short = S.Check(Blast, 2.0, T);
+		SIMTEST_CHECK(Short == "Not enough blast grit on the shelf for that: it needs 8.0 kg and there's 2.0 kg. Order a bag in the parts book.", "too little for the next door: how much it needs and how much there is");
+		SIMTEST_CHECK(S.Check(Blast, 0.4, T).empty(), "but enough for a small part");
+		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 2.0, 1e-9, "the last of a bag still goes on");
+		SIMTEST_NEAR(S.Have("grit"), 0.0, 1e-9, "and the shelf never goes below nothing");
+		// A bag from the book: the pack's amount.
+		const Item* Bag = C.Find("use/grit");
+		const Item* Tin = C.Find("use/paint0");
+		S.Add(Bag->Shelf, Bag->Amount);
+		S.Add(Tin->Shelf, Tin->Amount);
+		SIMTEST_NEAR(S.Have("grit"), 25.0, 1e-9, "a bag is 25 kg");
+		SIMTEST_CHECK(S.Check(Paint, 2.0, T).empty(), "a tin of red on the shelf: the gun sprays");
+		int Doors = 0;
+		while (S.Check(Paint, 2.0, T).empty() && Doors < 100) { S.Take(Paint, 2.0, T); ++Doors; }
+		SIMTEST_CHECK(Doors == 4, "a 2.5 litre tin does four doors, both faces");
+		SIMTEST_CHECK(SupplyAmount("grit", 12.52) == "12.5 kg" && SupplyAmount("primer", 1.0) == "1.0 litre" && SupplyAmount("paint3", 0.25) == "0.2 litres" && SupplyName("coat_enamel_black") == "black engine enamel",
+			"amounts and names in plain words");
 	}
 
 	SIMTEST_SECTION("Prices sit with what contracts pay");

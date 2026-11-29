@@ -14,15 +14,22 @@
 // delivery spot at once (a part as an ADILoosePart that fits her like one taken off; kit and consumables
 // as ADIKitItems), takes back what is still lying there unused for all of its money (HostSendBack), and
 // keeps what was delivered and not yet fitted in the save's "shop" section.
+//
+// The shelf of supplies (stage S3, Sim/Shop/Supplies.h): blast grit, primer, colours and top coats
+// ordered in the book go on one shelf the team shares, and the workshop's blaster and sprayers use it up
+// (UDIWorkshopHands asks SupplyCheck before a job starts and HostTakeSupply when one is done). The host
+// keeps it, saves it, and sends every guest a copy through their UDIShopHands when it changes.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Sim/Shop/Catalogue.h"
+#include "Sim/Shop/Supplies.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DIShopSubsystem.generated.h"
 
 class APawn;
+class UStaticMeshComponent;
 
 // A line of an order as it goes to the host.
 USTRUCT()
@@ -80,11 +87,34 @@ public:
 	FString SaveText();
 	void HostLoad(const FString& Text);
 
+	// ---- the shelf of supplies ----
+	// How much a square metre takes and what a new game starts with (shop.json "supplies"), read once.
+	static const DeadIronShop::SupplyTuning& SupplyRules();
+	// Every machine: what is on the shelf (the host's own; a guest's is the copy the host last sent),
+	// and a number that goes up whenever it changes here.
+	const DeadIronShop::Shelf& Supplies() const { return OnShelf; }
+	int32 ShelfSerial() const { return ShelfCount; }
+	// A part's size for this (m2), from its mesh's own box.
+	static double AreaOf(const UStaticMeshComponent* Part);
+	// Every machine: "" if the shelf has enough for this job on that part, else what to say on the
+	// prompt line (what is short and that the parts book sells it). "" too where there is no shop.
+	static FString SupplyCheck(const UObject* WorldContext, const UStaticMeshComponent* Part, const DeadIronWorkshop::Job& J);
+	// Host: a job on that part was done; what it used comes off the shelf. Words for it ("" if nothing
+	// to say), e.g. "That's the last of the red paint."
+	static FString HostTakeSupply(const UObject* WorldContext, const UStaticMeshComponent* Part, const DeadIronWorkshop::Job& J);
+	// Host: puts an amount on the shelf (an order does this; a test may).
+	void HostSetSupply(const FString& Key, double Amount);
+	// A guest's machine: the host's shelf, as sent.
+	void GuestSetShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
+
 private:
 	TArray<TWeakObjectPtr<AActor>> BookList, SpotList;
 	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0;
 	TArray<FGoods> Goods;
 	int32 OrderCount = 0, NextSlot = 0;
+	DeadIronShop::Shelf OnShelf;
+	int32 ShelfCount = 0;
+	void StartShelf();
 
 	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	bool IsHost() const;

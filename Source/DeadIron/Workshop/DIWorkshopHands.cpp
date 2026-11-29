@@ -23,6 +23,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Rooms/DIRoomsSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Workshop/Finish.h"
 #include "Sound/SoundBase.h"
@@ -780,6 +781,12 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 							: FString::Printf(TEXT("%s %s"), *Un(DeadIronWorkshop::Palette::Name(Colour)), *Un(DeadIronWorkshop::Palette::FinishName(Want.Finish)));
 	TArray<FString> Lines;
 	Lines.Add(InHand == EDIWorkTool::SprayGun ? FString::Printf(TEXT("%s   Z X: colour   B: finish   N: coat"), *ToolText) : ToolText);
+	// What the shed's shelf has of what this uses (Shop/DIShopSubsystem: bought in the parts book).
+	if (const UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
+	{
+		const std::string Uses = DeadIronShop::SupplyFor(Want);
+		Lines.Add(FString::Printf(TEXT("On the shelf: %s of %s"), *Un(DeadIronShop::SupplyAmount(Uses, Shop->Supplies().Have(Uses)).c_str()), *Un(DeadIronShop::SupplyName(Uses).c_str())));
+	}
 	if (bFire && !bSameTarget && JobEndIn < 0.f)
 	{
 		if (!Now)
@@ -794,6 +801,12 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 					const UStaticMeshComponent* PM = L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr);
 					if (PM) Why = DeadIronRooms::Check(Rooms->KindAt(PM->Bounds.Origin), Want.Act);
 				}
+			// (And whether the shed's shelf has the grit or paint for a part this size: Shop/DIShopSubsystem.)
+			if (Why.empty())
+			{
+				const FString Short = UDIShopSubsystem::SupplyCheck(this, L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr), Want);
+				if (!Short.IsEmpty()) Why = TCHAR_TO_UTF8(*Short);
+			}
 			if (!Why.empty()) Lines.Add(Un(Why.c_str()));
 			else
 			{
@@ -1370,6 +1383,12 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
 	if (bDone) Maps->HostSetDone(Key, J);
 	if (bDone && !RoomNote.IsEmpty()) OutText += FString::Printf(TEXT(" (%s)"), *RoomNote);
+	// What it used comes off the shed's shelf of supplies (Shop/DIShopSubsystem, Docs/Shop.md).
+	if (bDone)
+	{
+		const FString Used = UDIShopSubsystem::HostTakeSupply(Ctx, L ? L->MeshComponent() : T->MeshOf(Part), J);
+		if (!Used.IsEmpty()) OutText += TEXT(" ") + Used;
+	}
 	return bDone;
 }
 

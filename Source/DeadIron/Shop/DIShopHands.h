@@ -38,6 +38,10 @@ public:
 	FString LastSaid;
 	double LastSaidAt = -100.0;
 	int32 Taken = 0;
+	// Host: the shelf of supplies as this player's machine was last sent it (UDIShopSubsystem::ShelfSerial).
+	int32 ShelfSent = -1;
+	UFUNCTION(Client, Reliable)
+	void ClientShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
 
 private:
 	APlayerController* LocalPC() const;

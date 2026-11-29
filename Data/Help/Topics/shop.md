@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, diesel, oil, water, batteries, grit, primer, paint, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 covers: Docs/Shop.md
 ---
 The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
@@ -21,7 +21,7 @@ over it. Look at it and press **E** (the pad's **A**). The noticeboard's **Parts
 |---|---|
 | **Parts** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
-| **Consumables** | Diesel, water, engine oil and charged batteries. Grit, primer, paint and top coats are listed and go on sale when the sprayers start to run out |
+| **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
 
 For parts, pick the vehicle under **Fits**, then a group (doors, lamps, wheels...) and her left or right
 side if you like. The look-up box searches the whole book by name or part number. The list can run in
@@ -61,6 +61,20 @@ one did ([[teardown]]): carry it over, or lift a heavy one with the crane or hoi
 Diesel comes as a full jerry can, batteries as a charged pair.
 
 If the purse cannot cover the slip, the book says how much it comes to and how much the purse has.
+
+## Grit, primer and paint
+
+The sandblaster, the primer gun and the spray gun use up what is on the shed's shelf of supplies
+([[blast-and-paint]]). The whole team shares it.
+
+- A **25 kg bag of grit** blasts about three doors. A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
+- A tin of a colour does any finish of that colour: gloss, matte, metallic, chrome or patina
+- What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
+- The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
+- A new game starts with a part bag of grit and a litre of primer. Paint you buy
+
+A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
+short and will not start: order more here.
 
 ## Sending things back
 

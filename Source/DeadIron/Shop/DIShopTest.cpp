@@ -14,7 +14,10 @@
 #include "Shop/DIShopPreview.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Shop/SDIShopBook.h"
+#include "Components/StaticMeshComponent.h"
+#include "Sim/Shop/Supplies.h"
 #include "Workshop/DILoosePart.h"
+#include "Workshop/DIWorkshopHands.h"
 
 namespace
 {
@@ -270,6 +273,61 @@ void ADIShopTest::TickHost()
 			return;
 		}
 		Pass(TEXT("save 1"));
+		{
+			// The shelf of supplies (S3): a bag of grit and a tin of red go on it, the workshop's own blast of
+			// the door takes its grit off, an empty shelf says what to order, and the save keeps what is left.
+			ADILoosePart* Door = DoorHere(GetWorld());
+			const UStaticMeshComponent* DoorMesh = Door ? Door->MeshComponent() : nullptr;
+			if (!DoorMesh) { Fail(TEXT("shelf"), TEXT("no door to work on")); return; }
+			const DeadIronShop::SupplyTuning& Rules = UDIShopSubsystem::SupplyRules();
+			DeadIronWorkshop::Job Red, Blast;
+			Red.Act = DeadIronWorkshop::EAct::Paint;
+			Red.Colour = 0;
+			Red.Finish = "gloss";
+			Blast.Act = DeadIronWorkshop::EAct::Blast;
+			Blast.Quality = 0.8;
+			const double Grit0 = Shop->Supplies().Have("grit");
+			if (Rules.Start.empty() || Grit0 <= 0.0) { Fail(TEXT("shelf"), TEXT("a new game's shelf has no grit on it (shop.json supplies.start)")); return; }
+			const FString NoRed = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red);
+			if (!NoRed.Contains(TEXT("parts book"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with no red paint on the shelf the gun said '%s'"), *NoRed)); return; }
+			Money->HostAward(TEXT("shop-test-shelf"), TEXT("Shop check"), 100);
+			const int32 Had = Money->Purse();
+			const int32 Bill = C.Price(*C.Find("use/grit")) + C.Price(*C.Find("use/paint0"));
+			FString Said;
+			if (!Shop->HostOrder({Line(TEXT("use/grit"), 1), Line(TEXT("use/paint0"), 1)}, Me, Said)) { Fail(TEXT("shelf"), Said); return; }
+			if (Had - Money->Purse() != Bill || Shop->Delivered().Num() != 1 || !FMath::IsNearlyEqual(Shop->Supplies().Have("grit"), Grit0 + 25.0, 0.01) ||
+				!FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01))
+			{
+				Fail(TEXT("shelf"), FString::Printf(TEXT("a bag and a tin: %d paid of %d, %.1f kg of grit (was %.1f), %.1f litres of red, %d things lying about"), Had - Money->Purse(), Bill,
+					Shop->Supplies().Have("grit"), Grit0, Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
+				return;
+			}
+			if (!UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red).IsEmpty()) { Fail(TEXT("shelf"), TEXT("a tin of red on the shelf and the gun still won't spray a door")); return; }
+			const double Area = UDIShopSubsystem::AreaOf(DoorMesh);
+			const double Need = DeadIronShop::SupplyNeed(Blast, Area, Rules);
+			if (Area < 0.3 || Area > 6.0) { Fail(TEXT("shelf"), FString::Printf(TEXT("a Ranger's door comes out at %.2f square metres"), Area)); return; }
+			FString Did;
+			if (!UDIWorkshopHands::HostFinishJob(nullptr, NAME_None, Door, Blast, Did)) { Fail(TEXT("shelf"), TEXT("the door wouldn't blast: ") + Did); return; }
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("grit"), Grit0 + 25.0 - Need, 0.01))
+			{
+				Fail(TEXT("shelf"), FString::Printf(TEXT("blasting the door (%.2f m2) should take %.1f kg of grit: %.1f left of %.1f"), Area, Need, Shop->Supplies().Have("grit"), Grit0 + 25.0));
+				return;
+			}
+			Pass(FString::Printf(TEXT("shelf a bag and a tin for %d, a %.2f m2 door took %.1f kg of grit: %s"), Bill, Area, Need, *Did));
+			Shop->HostSetSupply(TEXT("grit"), 0.0);
+			const FString NoGrit = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Blast);
+			if (!NoGrit.StartsWith(TEXT("No blast grit"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with the grit gone the blaster said '%s'"), *NoGrit)); return; }
+			Shop->HostSetSupply(TEXT("grit"), 7.5);
+			const FString Kept = Shop->SaveText();
+			Shop->HostSetSupply(TEXT("grit"), 99.0);
+			Shop->HostLoad(Kept);
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("grit"), 7.5, 0.01) || !FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01) || Shop->Delivered().Num() != 1)
+			{
+				Fail(TEXT("shelf"), FString::Printf(TEXT("the save gave back %.1f kg of grit (7.5 saved), %.1f litres of red (2.5), %d things"), Shop->Supplies().Have("grit"), Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
+				return;
+			}
+			Pass(TEXT("shelf saved and loaded: ") + NoGrit);
+		}
 		OrdersBefore = Shop->Orders();
 		if (Role == TEXT("host"))
 		{
@@ -344,6 +402,8 @@ void ADIShopTest::TickGuest()
 	case 3:
 		// The purse, down on this machine too.
 		if (Shop->Purse() >= PurseBefore) { if (In > 20.0) Fail(TEXT("guest-purse"), TEXT("the purse didn't go down here")); return; }
+		// And the host's shelf of supplies, as sent to this machine: its tin of red.
+		if (Shop->Supplies().Have("paint0") < 2.4) { if (In > 20.0) Fail(TEXT("guest-shelf"), FString::Printf(TEXT("%.1f litres of red on the shelf here, the host has 2.5"), Shop->Supplies().Have("paint0"))); return; }
 		Pass(TEXT("guest-done"));
 		Quit();
 		return;

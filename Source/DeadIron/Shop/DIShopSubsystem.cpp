@@ -24,6 +24,7 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Workshop/DILoosePart.h"
+#include "Components/StaticMeshComponent.h"
 
 const FName UDIShopSubsystem::BookTag(TEXT("DIShopBook"));
 const FName UDIShopSubsystem::DeliveryTag(TEXT("DIShopDelivery"));
@@ -125,6 +126,73 @@ const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
 	return C;
 }
 
+const DeadIronShop::SupplyTuning& UDIShopSubsystem::SupplyRules()
+{
+	static DeadIronShop::SupplyTuning T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json Shop;
+		FString Why;
+		if (ReadJson(TEXT("Shop/shop.json"), Shop, Why)) T.Read(Shop);
+	}
+	return T;
+}
+
+void UDIShopSubsystem::StartShelf()
+{
+	OnShelf.Clear();
+	for (const auto& KV : SupplyRules().Start) OnShelf.Set(KV.first, KV.second);
+	++ShelfCount;
+}
+
+double UDIShopSubsystem::AreaOf(const UStaticMeshComponent* Part)
+{
+	const UStaticMesh* M = Part ? Part->GetStaticMesh() : nullptr;
+	if (!M) return SupplyRules().MinArea;
+	// (Its own box, not the world's: a part on a truck parked askew is no bigger.)
+	const FVector Size = M->GetBounds().BoxExtent * 2.0 * Part->GetComponentScale().GetAbs() / 100.0;
+	return DeadIronShop::SupplyArea(Size.X, Size.Y, Size.Z, SupplyRules());
+}
+
+FString UDIShopSubsystem::SupplyCheck(const UObject* WorldContext, const UStaticMeshComponent* Part, const DeadIronWorkshop::Job& J)
+{
+	const UDIShopSubsystem* Shop = Get(WorldContext);
+	if (!Shop) return FString();
+	return S(Shop->OnShelf.Check(J, AreaOf(Part), SupplyRules()));
+}
+
+FString UDIShopSubsystem::HostTakeSupply(const UObject* WorldContext, const UStaticMeshComponent* Part, const DeadIronWorkshop::Job& J)
+{
+	UDIShopSubsystem* Shop = Get(WorldContext);
+	if (!Shop || !Shop->IsHost()) return FString();
+	const std::string Key = DeadIronShop::SupplyFor(J);
+	const double Had = Shop->OnShelf.Have(Key);
+	const double Took = Shop->OnShelf.Take(J, AreaOf(Part), SupplyRules());
+	if (Took <= 0.0) return FString();
+	++Shop->ShelfCount;
+	const double Left = Had - Took;
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s used off the shelf, %s left"), *S(DeadIronShop::SupplyAmount(Key, Took) + " of " + DeadIronShop::SupplyName(Key)), *S(DeadIronShop::SupplyAmount(Key, Left)));
+	if (Left < 0.05) return FString::Printf(TEXT("That's the last of the %s."), *S(DeadIronShop::SupplyName(Key)));
+	return FString::Printf(TEXT("%s of %s left on the shelf."), *S(DeadIronShop::SupplyAmount(Key, Left)), *S(DeadIronShop::SupplyName(Key)));
+}
+
+void UDIShopSubsystem::HostSetSupply(const FString& Key, double Amount)
+{
+	if (!IsHost()) return;
+	OnShelf.Set(U8(Key), Amount);
+	++ShelfCount;
+}
+
+void UDIShopSubsystem::GuestSetShelf(const TArray<FString>& Keys, const TArray<float>& Amounts)
+{
+	if (IsHost() || Keys.Num() != Amounts.Num()) return;
+	OnShelf.Clear();
+	for (int32 K = 0; K < Keys.Num(); ++K) OnShelf.Set(U8(Keys[K]), Amounts[K]);
+	++ShelfCount;
+}
+
 bool UDIShopSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
 
 TStatId UDIShopSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIShopSubsystem, STATGROUP_Tickables); }
@@ -171,6 +239,8 @@ void UDIShopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Page.Make = [](UDINoticeboardHands* Hands) -> TSharedRef<SWidget> { return SNew(SDIShopBoardPage).Hands(Hands); };
 	DIBoardPages::Register(Page);
 	Books();
+	// (A game that is loaded lays its own shelf over this in HostLoad.)
+	if (OnShelf.All().empty()) StartShelf();
 	FTransform Spot;
 	const bool bSpot = DeliverySpot(Spot);
 	ADIShopTest::StartIfAsked(&InWorld);
@@ -217,6 +287,8 @@ bool UDIShopSubsystem::CanDeliver(const DeadIronShop::Item& I, FString* Why)
 		if (Why) *Why = TEXT("Her model for that part isn't in this build yet.");
 		return false;
 	}
+	// (What goes on the shelf of supplies needs nothing to come in.)
+	if (I.bShelf) return true;
 	if (!I.KitId.empty() && DIKit::Kind(FName(*S(I.KitId)))) return true;
 	if (Why) *Why = TEXT("There's nothing to carry it home in yet.");
 	return false;
@@ -314,12 +386,21 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		Say = Why.IsEmpty() ? TEXT("The team's money isn't here.") : Why;
 		return false;
 	}
-	int32 Made = 0, Back = 0;
+	int32 Made = 0, Back = 0, Shelved = 0;
 	for (const DeadIronShop::Line& B : Basket)
 	{
 		const DeadIronShop::Item& I = *C.Find(B.Sku);
 		const FString Place = S(C.PlaceOf(B));
 		const int32 Each = C.Price(I);
+		// Grit, primer, paint and top coats go straight on the shelf of supplies.
+		if (I.bShelf)
+		{
+			OnShelf.Add(I.Shelf, I.Amount * B.Count);
+			++ShelfCount;
+			Made += B.Count;
+			Shelved += B.Count;
+			continue;
+		}
 		for (int32 N = 0; N < B.Count; ++N)
 		{
 			AActor* A = HostMake(I, Place, NextPlace(By), true);
@@ -340,7 +421,9 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	++OrderCount;
 	FTransform Spot;
 	Say = FString::Printf(TEXT("Ordered: %s, %s. %s"), *What, *Money(Total - Back),
-		DeliverySpot(Spot) ? TEXT("On the delivery spot in the shed now.") : TEXT("Laid in front of you."));
+		Shelved == Made ? TEXT("On the shelf of supplies in the shed now.")
+		: Shelved > 0 ? TEXT("The supplies are on the shelf, the rest on the delivery spot in the shed.")
+		: DeliverySpot(Spot) ? TEXT("On the delivery spot in the shed now.") : TEXT("Laid in front of you."));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s ordered %s for %d (%d made, %d given back)"), By ? *By->GetName() : TEXT("someone"), *What, Total, Made, Back);
 	return Made > 0;
 }
@@ -393,6 +476,8 @@ FString UDIShopSubsystem::SaveText()
 		if (const ADIKitItem* K = Cast<ADIKitItem>(A)) Amount = K->Amount();
 		Out += FString::Printf(TEXT("%s|%s|%d|%.2f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f\n"), *G.Sku, *G.Place, G.Paid, Amount, P.X, P.Y, P.Z, R.Pitch, R.Yaw, R.Roll);
 	}
+	// supply|name|amount for everything on the shelf of supplies (an empty one too: it was used up).
+	for (const auto& KV : OnShelf.All()) Out += FString::Printf(TEXT("supply|%s|%.3f\n"), *S(KV.first), KV.second);
 	return Out;
 }
 
@@ -405,10 +490,20 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 	TArray<FString> Lines;
 	Text.ParseIntoArrayLines(Lines);
 	const DeadIronShop::Catalogue& C = Catalogue();
+	// The shelf: as saved, or (a game saved before there was one) as a new game's.
+	StartShelf();
+	bool bShelfSaved = false;
 	for (const FString& Line : Lines)
 	{
 		TArray<FString> F;
 		Line.ParseIntoArray(F, TEXT("|"), false);
+		if (F.Num() == 3 && F[0] == TEXT("supply"))
+		{
+			if (!bShelfSaved) OnShelf.Clear();
+			bShelfSaved = true;
+			OnShelf.Set(U8(F[1]), FCString::Atod(*F[2]));
+			continue;
+		}
 		const DeadIronShop::Item* I = F.Num() >= 10 ? C.Find(U8(F[0])) : nullptr;
 		if (!I) continue;
 		const FTransform At(FRotator(FCString::Atod(*F[7]), FCString::Atod(*F[8]), FCString::Atod(*F[9])), FVector(FCString::Atod(*F[4]), FCString::Atod(*F[5]), FCString::Atod(*F[6])));
@@ -437,10 +532,27 @@ void UDIShopSubsystem::Tick(float DeltaTime)
 	if (HandsClock < 1.0) return;
 	HandsClock = 0.0;
 	for (TActorIterator<ADICharacter> It(W); It; ++It)
-		if (!It->FindComponentByClass<UDIShopHands>())
+	{
+		UDIShopHands* H = It->FindComponentByClass<UDIShopHands>();
+		if (!H)
 		{
-			UDIShopHands* H = NewObject<UDIShopHands>(*It, TEXT("ShopHands"));
+			H = NewObject<UDIShopHands>(*It, TEXT("ShopHands"));
 			It->AddInstanceComponent(H);
 			H->RegisterComponent();
+			continue;   // (its copy of the shelf goes next time round, once it is on the guest's machine)
 		}
+		// Each player's machine is sent the shelf of supplies when it has changed since it last was.
+		if (H->ShelfSent != ShelfCount)
+		{
+			H->ShelfSent = ShelfCount;
+			TArray<FString> Keys;
+			TArray<float> Amounts;
+			for (const auto& KV : OnShelf.All())
+			{
+				Keys.Add(S(KV.first));
+				Amounts.Add(float(KV.second));
+			}
+			H->ClientShelf(Keys, Amounts);
+		}
+	}
 }

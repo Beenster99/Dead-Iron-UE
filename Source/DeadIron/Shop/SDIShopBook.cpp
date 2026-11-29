@@ -298,9 +298,10 @@ void SDIShopBook::Tick(const FGeometry& AllottedGeometry, const double InCurrent
 	if (Picture.IsValid()) Picture->Preview = P;
 	if (P) P->Show(Picked(), PickedPlace, bOnHer);
 	const UDIShopSubsystem* Shop = Sub();
-	if (Shop && Shop->Purse() != SeenPurse)
+	if (Shop && (Shop->Purse() != SeenPurse || Shop->ShelfSerial() != SeenShelf))
 	{
 		SeenPurse = Shop->Purse();
+		SeenShelf = Shop->ShelfSerial();
 		RebuildDetail();
 		RebuildSlip();
 	}
@@ -631,7 +632,10 @@ void SDIShopBook::RebuildDetail()
 		[SNew(STextBlock).Text(FText::FromString(!I->bSold ? S(I->Why) : CantWhy)).Font(Font(12, true)).ColorAndOpacity(DIBoardPages::Bad).AutoWrapText(true)];
 
 	// Everything the book knows of it: a ruled line each, its label then its words.
-	for (const std::string& Line : C.Details(*I))
+	std::vector<std::string> Known = C.Details(*I);
+	// What goes on the shelf of supplies: how much of it is there now.
+	if (I->bShelf && Shop) Known.insert(Known.begin() + 1, "On the shelf now: " + DeadIronShop::SupplyAmount(I->Shelf, Shop->Supplies().Have(I->Shelf)));
+	for (const std::string& Line : Known)
 	{
 		FString L = S(Line), Head, Tail;
 		if (!L.Split(TEXT(": "), &Head, &Tail)) { Head = FString(); Tail = L; }
