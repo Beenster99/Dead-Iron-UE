@@ -599,10 +599,14 @@ return t > 1e-3 ? (W1.x + W1.y + W2.x + W2.y) / t : 0.0;
 FIELD_FAR_FROM = 60000.0
 
 
-def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None, far=False):
+def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None, far=False, name=None):
     """M_EstateGround (the tiles), or with far=True M_EstateFieldFar: the same look on the field's coarse copy
-    (Far_Field_*), masked out near the camera, without the virtual texture, ruts or hole."""
-    m = fresh("M_EstateFieldFar" if far else "M_EstateGround", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    (Far_Field_*), masked out near the camera, without the virtual texture, ruts or hole.
+    weights: (Weights_A, Weights_B, info) from import_weights, None (the tiles' vertex weights), or "params":
+    the pictures and the field's corner and size as parameters WeightsA, WeightsB, FieldX0, FieldZ0, FieldSize,
+    set at run time (a baked map's ground, Tools/mapbaker/ue_build_baked.py, Source/DeadIron/MapBaker);
+    name: the material's own name instead (M_BakedGround)."""
+    m = fresh(name or ("M_EstateFieldFar" if far else "M_EstateGround"), MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
     if far:
@@ -621,15 +625,31 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
     if weights:
         # The weights from the two pictures over the field, by world position (0.2.0's ground drew no layers:
         # the tiles' vertex colours and UV channels didn't survive UE 5.8's import).
-        wa, wb, info = weights
-        uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(),
-                  g.node(unreal.MaterialExpressionConstant2Vector, r=float(info["x0"]), g=float(info["z0"])))
-        uv = g.op(unreal.MaterialExpressionDivide, uv, const_b=float(info["size"]))
+        if weights == "params":
+            black = unreal.load_asset(BLACK)
+            wa, wb = black, black
+            corner = g.node(unreal.MaterialExpressionAppendVector)
+            g.link(g.scalar_param("FieldX0", 0.0), corner, "A")
+            g.link(g.scalar_param("FieldZ0", 0.0), corner, "B")
+            size = g.scalar_param("FieldSize", 1000000.0)
+            uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(), corner)
+            uv = g.op(unreal.MaterialExpressionDivide, uv, size)
+        else:
+            wa, wb, info = weights
+            uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(),
+                      g.node(unreal.MaterialExpressionConstant2Vector, r=float(info["x0"]), g=float(info["z0"])))
+            uv = g.op(unreal.MaterialExpressionDivide, uv, const_b=float(info["size"]))
+        names = iter(("WeightsA", "WeightsB"))
 
         def rgba(t):
-            s = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=t,
-                       sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
-                       sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+            if weights == "params":
+                s = g.node(unreal.MaterialExpressionTextureSampleParameter2D, -1000, texture=t, parameter_name=next(names),
+                           sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                           sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+            else:
+                s = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=t,
+                           sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                           sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
             g.link(uv, s, "UVs")
             four = g.node(unreal.MaterialExpressionAppendVector)
             g.link(s, four, "A")
@@ -1148,4 +1168,6 @@ def build():
         "now build its HLODs (the WorldPartitionHLODsBuilder line in this file's notes)" if partitioned else "not partitioned"))
 
 
-build()
+# (Tools/mapbaker/ue_build_baked.py borrows this file's makers with DI_ESTATE_LIBRARY=1: no estate built then.)
+if os.environ.get("DI_ESTATE_LIBRARY") != "1":
+    build()

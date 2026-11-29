@@ -13,3 +13,10 @@ di_sim_test(map_test map_test.cpp
 di_sim_test(map_pack_test map_pack_test.cpp
   ${DI_SIM}/Map/MapPack.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# The ground as meshes built in the game (Sim/Map/GroundMesher, map baker M1): at full detail exactly the
+# ground contract, coarser chunks on the same points, skirts, the layer weights.
+di_sim_test(ground_mesher_test ground_mesher_test.cpp
+  ${DI_SIM}/Map/GroundMesher.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)
