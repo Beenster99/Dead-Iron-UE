@@ -1,0 +1,112 @@
+// The ground built as meshes in the game (Source/DeadIron/Sim/Map/GroundMesher, map baker M1), on the
+// estate's own pack. Run from the repository root (ctest does).
+#include <cmath>
+#include <random>
+#include <string>
+
+#include "Map/EstateGround.h"
+#include "Map/GroundMesher.h"
+#include "simtest.h"
+
+using namespace DeadIronSim;
+
+// The mesh's height at (x, z): the triangle of its grid the point is in, as the chunk splits its cells.
+static double MeshHeight(const GroundChunkMesh& M, int Cols, double X0, double Z0, double Cell, double X, double Z)
+{
+	const double U = (X - X0) / Cell, V = (Z - Z0) / Cell;
+	const int Q = int(std::floor(U)), R = int(std::floor(V));
+	const double Fu = U - Q, Fv = V - R;
+	auto H = [&](int q, int r) { return double(M.Pos[(size_t(r) * Cols + q) * 3 + 1]); };
+	const double A = H(Q, R), B = H(Q + 1, R), C = H(Q, R + 1), D = H(Q + 1, R + 1);
+	// Split from b (+x,-z) to c (-x,+z): triangle a, c, b where Fu + Fv <= 1, else b, c, d.
+	if (Fu + Fv <= 1.0) return A + (B - A) * Fu + (C - A) * Fv;
+	return D + (C - D) * (1.0 - Fu) + (B - D) * (1.0 - Fv);
+}
+
+int main()
+{
+	std::string Err;
+	FEstateGround G;
+	SIMTEST_CHECK(G.Load("Data/Maps/Estate", &Err), ("the estate's ground loads " + Err).c_str());
+	if (!G.IsLoaded()) return SimTest::Finish("ground_mesher_test");
+
+	SIMTEST_SECTION("Full detail is the ground contract");
+	// A chunk round the yard (sim 3060, -1870), no skirt so the grid is all there is.
+	const int I0 = int((3060 - 125 - G.X0) / G.CellSize), J0 = int((-1870 - 125 - G.Z0) / G.CellSize);
+	GroundChunkSpec S;
+	S.I0 = I0;
+	S.J0 = J0;
+	S.Cells = 125;
+	S.Step = 1;
+	S.Skirt = 0;
+	GroundChunkMesh M;
+	BuildGroundChunk(G, S, M);
+	SIMTEST_CHECK(M.Vertices() == 126 * 126, "126 x 126 points");
+	SIMTEST_CHECK(M.Triangles() > 125 * 125 * 2 - 400 && M.Triangles() <= 125 * 125 * 2, "two triangles a cell (less any bridge cells)");
+	std::mt19937 Rng(7);
+	std::uniform_real_distribution<double> Uu(0.0, 125.0 * G.CellSize - 1e-6);
+	double Worst = 0;
+	for (int K = 0; K < 20000; ++K)
+	{
+		const double X = G.X0 + I0 * G.CellSize + Uu(Rng), Z = G.Z0 + J0 * G.CellSize + Uu(Rng);
+		Worst = std::max(Worst, std::abs(MeshHeight(M, 126, G.X0 + I0 * G.CellSize, G.Z0 + J0 * G.CellSize, G.CellSize, X, Z) - G.SurveyHeight(X, Z)));
+	}
+	SIMTEST_CHECK(Worst < 0.002, ("drawn = survey at 20,000 points (worst " + std::to_string(Worst) + " m)").c_str());
+	bool Up = true;
+	for (size_t V = 0; V < M.Nrm.size(); V += 3) Up = Up && M.Nrm[V + 1] > 0.2f && std::abs(M.Nrm[V] * M.Nrm[V] + M.Nrm[V + 1] * M.Nrm[V + 1] + M.Nrm[V + 2] * M.Nrm[V + 2] - 1.0f) < 1e-3f;
+	SIMTEST_CHECK(Up, "normals are unit and face up");
+	// Winding: the game's ground meshes' (a, c, b): in sim (x, y, z) the cross (c - a) x (b - a) points up.
+	{
+		const float* P = M.Pos.data();
+		const int32_t A = M.Tri[0], C = M.Tri[1], B = M.Tri[2];
+		const double Ax = P[A * 3], Az = P[A * 3 + 2], Cx = P[C * 3] - Ax, Cz = P[C * 3 + 2] - Az, Bx = P[B * 3] - Ax, Bz = P[B * 3 + 2] - Az;
+		SIMTEST_CHECK(Cx == 0 && Cz > 0 && Bx > 0 && Bz == 0, "the first triangle is a, c, b: a, then south, then east");
+	}
+
+	SIMTEST_SECTION("Coarser chunks");
+	S.Step = 4;
+	BuildGroundChunk(G, S, M);
+	SIMTEST_CHECK(M.Vertices() == 33 * 33, "every 4th point: 33 x 33 (the last edge kept)");
+	bool OnPoints = true;
+	for (int R = 0; R < 33; ++R)
+		for (int Q = 0; Q < 33; ++Q)
+		{
+			const int I = std::min(I0 + Q * 4, I0 + 125), J = std::min(J0 + R * 4, J0 + 125);
+			OnPoints = OnPoints && std::abs(M.Pos[(size_t(R) * 33 + Q) * 3 + 1] - G.At(I, J)) < 1e-3;
+		}
+	SIMTEST_CHECK(OnPoints, "its points are the survey's own points");
+	S.Skirt = 3;
+	BuildGroundChunk(G, S, M);
+	SIMTEST_CHECK(M.Vertices() == 33 * 33 + 4 * 33, "a skirt under each of four edges");
+	SIMTEST_CHECK(std::abs(M.Pos[size_t(33 * 33) * 3 + 1] - (M.Pos[1] - 3.0f)) < 1e-3, "the skirt hangs 3 m under its edge");
+	S.I0 = G.Nx - 10;
+	S.Step = 2;
+	S.Skirt = 0;
+	BuildGroundChunk(G, S, M);
+	// (9 cells left: points Nx-10, -8, -6, -4, -2 and the edge's -1; 125 cells down at 2: 63 rows and the last.)
+	SIMTEST_CHECK(M.Vertices() == 6 * 64, "a chunk at the field's edge stops at the edge");
+	S.I0 = G.Nx + 5;
+	BuildGroundChunk(G, S, M);
+	SIMTEST_CHECK(M.Vertices() == 0, "a chunk off the field is empty");
+
+	SIMTEST_SECTION("Detail by distance");
+	SIMTEST_CHECK(GroundStepFor(0) == 1 && GroundStepFor(399) == 1, "full detail within 400 m");
+	SIMTEST_CHECK(GroundStepFor(500) == 2 && GroundStepFor(1000) == 4 && GroundStepFor(2000) == 8, "halved as the distance doubles");
+	SIMTEST_CHECK(GroundStepFor(100000) == 16, "never coarser than every 16th point (32 m)");
+
+	SIMTEST_SECTION("Layer weights");
+	std::vector<uint8_t> A, B;
+	BuildGroundWeights(G, 256, A, B);
+	SIMTEST_CHECK(A.size() == 256u * 256u * 4u && B.size() == A.size(), "two RGBA pictures");
+	bool Sum = true;
+	for (size_t P = 0; P < A.size(); P += 4)
+	{
+		int T = 0;
+		for (int K = 0; K < 4; ++K) T += A[P + K] + B[P + K];
+		Sum = Sum && std::abs(T - 255) <= 4;
+	}
+	SIMTEST_CHECK(Sum, "the eight weights add to one everywhere");
+	SIMTEST_CHECK(GroundLayerOf(ClassTrack) == 4 && GroundLayerOf(ClassRoad) == 6 && GroundLayerOf(ClassPeat) == 2, "classes go to make_terrain's layers");
+
+	return SimTest::Finish("ground_mesher_test");
+}
