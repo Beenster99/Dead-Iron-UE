@@ -19,12 +19,19 @@
 // ordered in the book go on one shelf the team shares, and the workshop's blaster and sprayers use it up
 // (UDIWorkshopHands asks SupplyCheck before a job starts and HostTakeSupply when one is done). The host
 // keeps it, saves it, and sends every guest a copy through their UDIShopHands when it changes.
+//
+// Second-hand parts, stock and selling (stage S4, Sim/Shop/Trade.h): a part can be ordered reconditioned
+// or used when there is one that day (the contract book's clock in half hours of play), and arrives in
+// the finish the page described. What has been bought today comes off the day's stock. Loose parts
+// lying by the delivery spot that are not unused deliveries can be sold to Mr Hughes: the host makes an
+// offer (HostOffer) and, when it is taken, pays the purse and takes the parts away (HostSell).
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Sim/Shop/Catalogue.h"
 #include "Sim/Shop/Supplies.h"
+#include "Sim/Shop/Trade.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DIShopSubsystem.generated.h"
 
@@ -39,6 +46,7 @@ struct FDIShopLine
 	UPROPERTY() FString Sku;
 	UPROPERTY() FString Place;   // a part for several places (a road wheel): which ("": its first)
 	UPROPERTY() int32 Count = 1;
+	UPROPERTY() uint8 Grade = 0; // DeadIronShop::EGrade: 0 new, 1 reconditioned, 2 used (parts only)
 };
 
 UCLASS()
@@ -107,6 +115,21 @@ public:
 	// A guest's machine: the host's shelf, as sent.
 	void GuestSetShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
 
+	// ---- second-hand parts, stock and selling ----
+	static const DeadIronShop::TradeTuning& TradeRules();
+	// Every machine: the shop's day (the contract book's clock; 0 without one).
+	int32 Day() const;
+	// Every machine: how many of it there are in a grade now (DeadIronShop::Plenty: new, in stock):
+	// the day's stock less what the team has bought today.
+	int32 StockNow(const DeadIronShop::Item& I, DeadIronShop::EGrade G) const;
+	// Host: what Mr Hughes would give for the loose parts lying by the delivery spot (not unused
+	// deliveries: those go back for all they cost). Pounds, how many parts, and the words for it.
+	int32 HostOffer(APawn* By, int32& OutCount, FString& Say);
+	// Host: takes that offer: the purse is paid and the parts go. The pounds paid.
+	int32 HostSell(APawn* By, FString& Say);
+	// A guest's machine: what the team has bought today, as the host sent it.
+	void GuestSetBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts);
+
 private:
 	TArray<TWeakObjectPtr<AActor>> BookList, SpotList;
 	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0;
@@ -118,8 +141,14 @@ private:
 
 	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	bool IsHost() const;
-	// Lays one of an item at a place; null if it couldn't be made.
-	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle);
+	// Lays one of an item at a place (a part in that finish); null if it couldn't be made.
+	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish());
+	// What the team has bought today, by "sku|grade", and which day that is.
+	TMap<FString, int32> Bought;
+	int32 BoughtDay = 0;
+	static FString BoughtKey(const std::string& Sku, DeadIronShop::EGrade G);
+	// The loose parts Mr Hughes would take, lying by the delivery spot (or by By where there is none).
+	void Sellable(APawn* By, TArray<class ADILoosePart*>& Out);
 	// Where the next delivered thing goes.
 	FTransform NextPlace(APawn* By);
 	// Whether a delivered thing is lying loose (not in hands, on a hook, on a load floor or fitted).

@@ -1,10 +1,21 @@
 {
- "_note": "Every price in the Shed Shop (Docs/Shop.md), in whole pounds. A part's price: if its place (trailing digits dropped: wheel0 is wheel) is one of its kind's `slots`, the family variant's `price` times `scale`; otherwise its weight times `perKg`, never less than `least`. Reconditioned and used cost `recon` and `used` of new. Family prices and weights are original Dead Iron's (CONFIG.catalogue at 64766a9); `scale` brings them into line with what contracts pay (Data/Contracts/types.json: 60 to 3,000 pounds). `kit` is what a piece of kit or a tool costs (Data/Kit/items.json ids). Consumables carry their own price in shop.json. Running gear's `kg` is used where vehicle.json gives a piece no weight.",
+ "_note": "Every price in the Shed Shop (Docs/Shop.md), in whole pounds. A part's price: if its place (trailing digits dropped: wheel0 is wheel) is one of its kind's `slots`, the family variant's `price` times `scale`; otherwise its weight times `perKg`, never less than `least`. Reconditioned and used cost `recon` and `used` of new. `trade` (Sim/Shop/Trade.h): the shop's day in seconds of the contract book's clock, how often the makers are short (`newShort`) and a reconditioned or used one is in (`reconIn`, `usedIn`, at most `most`), and what Mr Hughes gives for a part: `sell` of new for a good one, less `rustLoss` for rust and `holeLoss` for holes, never under `scrapPerKg` a kilo. Family prices and weights are original Dead Iron's (CONFIG.catalogue at 64766a9); `scale` brings them into line with what contracts pay (Data/Contracts/types.json: 60 to 3,000 pounds). `kit` is what a piece of kit or a tool costs (Data/Kit/items.json ids). Consumables carry their own price in shop.json. Running gear's `kg` is used where vehicle.json gives a piece no weight.",
  "scale": 0.25,
  "perKg": 0.5,
  "least": 2,
  "recon": 0.45,
  "used": 0.25,
+ "trade": {
+  "daySeconds": 1800,
+  "newShort": 0.06,
+  "reconIn": 0.5,
+  "usedIn": 0.65,
+  "most": 3,
+  "sell": 0.06,
+  "scrapPerKg": 0.01,
+  "rustLoss": 0.6,
+  "holeLoss": 0.7
+ },
  "families": {
   "engine": {
    "name": "Engine",

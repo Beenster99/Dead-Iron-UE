@@ -141,7 +141,7 @@ int32 SDIShopBook::BasketTotal() const
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	int32 Total = 0;
 	for (const FDIShopLine& L : Lines)
-		if (const DeadIronShop::Item* I = C.Find(U8(L.Sku))) Total += C.Price(*I) * L.Count;
+		if (const DeadIronShop::Item* I = C.Find(U8(L.Sku))) Total += C.Price(*I, DeadIronShop::EGrade(L.Grade)) * L.Count;
 	return Total;
 }
 
@@ -298,15 +298,23 @@ void SDIShopBook::Tick(const FGeometry& AllottedGeometry, const double InCurrent
 	if (Picture.IsValid()) Picture->Preview = P;
 	if (P) P->Show(Picked(), PickedPlace, bOnHer);
 	const UDIShopSubsystem* Shop = Sub();
-	if (Shop && (Shop->Purse() != SeenPurse || Shop->ShelfSerial() != SeenShelf))
+	if (Shop && (Shop->Purse() != SeenPurse || Shop->ShelfSerial() != SeenShelf || Shop->Day() != SeenDay))
 	{
 		SeenPurse = Shop->Purse();
 		SeenShelf = Shop->ShelfSerial();
+		SeenDay = Shop->Day();
 		RebuildDetail();
 		RebuildSlip();
 	}
 	if (const UDIShopHands* H = Hands.Get())
 	{
+		// Mr Hughes's offer came, was taken, or ran out: the Sell button says which press this is.
+		if (H->Offers != SeenOffers || H->OfferStands() != bOfferUp)
+		{
+			SeenOffers = H->Offers;
+			bOfferUp = H->OfferStands();
+			RebuildSlip();
+		}
 		// The host took the order: the slip is torn off.
 		if (H->Taken != SeenTaken)
 		{
@@ -382,6 +390,7 @@ bool SDIShopBook::Pick(const FString& Sku)
 	if (!I) return false;
 	PickedSku = Sku;
 	PickedPlace = I->Places.empty() ? FString() : S(I->Places.front());
+	PickedGrade = DeadIronShop::EGrade::New;
 	if (I->Aisle != DeadIronShop::EAisle::Parts) bOnHer = false;
 	RebuildDetail();
 	return true;
@@ -399,12 +408,34 @@ void SDIShopBook::SetOnHer(bool bOn)
 	RebuildDetail();
 }
 
+void SDIShopBook::SetGrade(DeadIronShop::EGrade G)
+{
+	const DeadIronShop::Item* I = Picked();
+	PickedGrade = I && I->Aisle == DeadIronShop::EAisle::Parts ? G : DeadIronShop::EGrade::New;
+	RebuildDetail();
+}
+
+void SDIShopBook::Sell()
+{
+	UDIShopHands* H = Hands.Get();
+	if (!H) return;
+	if (H->OfferStands()) H->TakeOffer();
+	else H->AskOffer();
+}
+
 bool SDIShopBook::AddPicked()
 {
 	const DeadIronShop::Item* I = Picked();
 	if (!I || !I->bSold || !UDIShopSubsystem::CanDeliver(*I)) return false;
+	// No more on the slip than there are today (the makers out of it, Mr Hughes's one or two).
+	const UDIShopSubsystem* Stock = Sub();
+	const int32 Has = Stock ? Stock->StockNow(*I, PickedGrade) : DeadIronShop::Plenty;
+	int32 OnSlip = 0;
+	for (const FDIShopLine& L : Lines)
+		if (L.Sku == PickedSku && L.Grade == uint8(PickedGrade)) OnSlip += L.Count;
+	if (OnSlip >= Has) return false;
 	for (FDIShopLine& L : Lines)
-		if (L.Sku == PickedSku && L.Place == PickedPlace)
+		if (L.Sku == PickedSku && L.Place == PickedPlace && L.Grade == uint8(PickedGrade))
 		{
 			L.Count = FMath::Min(L.Count + 1, 99);
 			RebuildSlip();
@@ -413,6 +444,7 @@ bool SDIShopBook::AddPicked()
 	FDIShopLine L;
 	L.Sku = PickedSku;
 	L.Place = PickedPlace;
+	L.Grade = uint8(PickedGrade);
 	L.Count = 1;
 	Lines.Add(L);
 	RebuildSlip();
@@ -467,6 +499,8 @@ FReply SDIShopBook::OnAdd() { AddPicked(); return FReply::Handled(); }
 FReply SDIShopBook::OnRemove(int32 Index) { RemoveLine(Index); return FReply::Handled(); }
 FReply SDIShopBook::OnOrder() { SendOrder(); return FReply::Handled(); }
 FReply SDIShopBook::OnSendBack() { SendBack(); return FReply::Handled(); }
+FReply SDIShopBook::OnGrade(DeadIronShop::EGrade G) { SetGrade(G); return FReply::Handled(); }
+FReply SDIShopBook::OnSell() { Sell(); return FReply::Handled(); }
 FReply SDIShopBook::OnClose()
 {
 	if (ADIPlayerController* P = PC()) P->ClosePanel();
@@ -574,7 +608,11 @@ void SDIShopBook::RebuildDetail()
 	}
 	const UDIShopSubsystem* Shop = Sub();
 	const int32 Purse = Shop ? Shop->Purse() : 0;
-	const int32 Price = C.Price(*I);
+	const bool bPart = I->Aisle == DeadIronShop::EAisle::Parts;
+	if (!bPart) PickedGrade = DeadIronShop::EGrade::New;
+	const int32 Price = C.Price(*I, PickedGrade);
+	const int32 Has = Shop ? Shop->StockNow(*I, PickedGrade) : DeadIronShop::Plenty;
+	const int32 Today = Shop ? Shop->Day() : 0;
 	FString CantWhy;
 	const bool bDeliver = UDIShopSubsystem::CanDeliver(*I, &CantWhy);
 
@@ -613,7 +651,28 @@ void SDIShopBook::RebuildDetail()
 			Places->AddSlot()[Chip(FString::FromInt(++N), PickedPlace == S(Pl), FOnClicked::CreateSP(this, &SDIShopBook::OnPlace, S(Pl)))];
 		DetailBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[Places];
 	}
-	if (I->bSold && bDeliver)
+	if (bPart && I->bSold)
+	{
+		// New from the makers, reconditioned, or used from Mr Hughes's yard: each with its price and
+		// whether there is one today.
+		TSharedRef<SWrapBox> Grades = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
+		Grades->AddSlot().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(TEXT("Comes  "))).Font(Font(11, true)).ColorAndOpacity(Faint)];
+		for (const DeadIronShop::EGrade G : {DeadIronShop::EGrade::New, DeadIronShop::EGrade::Recon, DeadIronShop::EGrade::Used})
+		{
+			const int32 N = Shop ? Shop->StockNow(*I, G) : (G == DeadIronShop::EGrade::New ? DeadIronShop::Plenty : 0);
+			const FString In = N >= DeadIronShop::Plenty ? FString() : N == 0 ? FString(TEXT(", none today")) : FString::Printf(TEXT(", %d today"), N);
+			Grades->AddSlot()[Chip(FString::Printf(TEXT("%s %s%s"), *S(DeadIronShop::GradeName(G)), *Money(C.Price(*I, G)), *In), PickedGrade == G, FOnClicked::CreateSP(this, &SDIShopBook::OnGrade, G))];
+		}
+		DetailBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[Grades];
+	}
+	if (I->bSold && bDeliver && Has <= 0)
+		DetailBox->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(PickedGrade == DeadIronShop::EGrade::New ? TEXT("The makers are out of these today. They'll have them tomorrow.") : TEXT("Mr Hughes has none of these today. His yard changes every day.")))
+			.Font(Font(12, true)).ColorAndOpacity(DIBoardPages::Bad).AutoWrapText(true)
+		];
+	else if (I->bSold && bDeliver)
 	{
 		DetailBox->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f).HAlign(HAlign_Left)
 		[
@@ -635,6 +694,23 @@ void SDIShopBook::RebuildDetail()
 	std::vector<std::string> Known = C.Details(*I);
 	// What goes on the shelf of supplies: how much of it is there now.
 	if (I->bShelf && Shop) Known.insert(Known.begin() + 1, "On the shelf now: " + DeadIronShop::SupplyAmount(I->Shelf, Shop->Supplies().Have(I->Shelf)));
+	// A part: how the picked grade arrives, what is wrong with a used one and what puts it right, and
+	// what Mr Hughes gives for a good one.
+	if (bPart && I->bSold)
+	{
+		for (std::string& Line : Known)
+			if (Line == "Comes: new") Line = std::string("Comes: ") + (PickedGrade == DeadIronShop::EGrade::New ? "new from the makers" : PickedGrade == DeadIronShop::EGrade::Recon ? "reconditioned" : "used, from Mr Hughes's yard");
+		std::vector<std::string> More;
+		if (PickedGrade != DeadIronShop::EGrade::New && Has > 0)
+		{
+			const DeadIronWorkshop::PartFinish F = DeadIronShop::Condition(*I, PickedGrade, Today);
+			More.push_back("Condition: " + DeadIronShop::Note(F));
+			for (const std::string& W : DeadIronShop::Wrong(F)) More.push_back("To put right: " + W + ": " + DeadIronShop::Mends(W));
+		}
+		const int32 Sells = DeadIronShop::SellPrice(C, *I, DeadIronWorkshop::PartFinish(), UDIShopSubsystem::TradeRules());
+		More.push_back(Sells > 0 ? "Sells for: up to " + DeadIronContracts::Pounds(Sells) + " to Mr Hughes, less for rust, holes, dents and bends" : "Sells for: nothing, Mr Hughes takes it away");
+		Known.insert(Known.begin() + 1, More.begin(), More.end());
+	}
 	for (const std::string& Line : Known)
 	{
 		FString L = S(Line), Head, Tail;
@@ -670,6 +746,7 @@ void SDIShopBook::RebuildSlip()
 		if (!I) continue;
 		FString Name = S(I->Name);
 		if (!I->KindName.empty()) Name += TEXT(", ") + S(I->KindName);
+		if (L.Grade != 0) Name += L.Grade == 1 ? TEXT(", reconditioned") : TEXT(", used");
 		if (I->Places.size() > 1)
 			for (int32 N = 0; N < int32(I->Places.size()); ++N)
 				if (S(I->Places[N]) == L.Place) Name += FString::Printf(TEXT(", place %d"), N + 1);
@@ -679,7 +756,7 @@ void SDIShopBook::RebuildSlip()
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(40.f)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d x"), L.Count))).Font(Font(12, true)).ColorAndOpacity(Ink)]]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(70.f)[SNew(STextBlock).Text(FText::FromString(S(I->Number))).Font(Font(10)).ColorAndOpacity(Faint)]]
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(Name)).Font(Font(12)).ColorAndOpacity(Ink)]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)[SNew(STextBlock).Text(FText::FromString(Money(C.Price(*I) * L.Count))).Font(Font(12, true)).ColorAndOpacity(Ink)]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)[SNew(STextBlock).Text(FText::FromString(Money(C.Price(*I, DeadIronShop::EGrade(L.Grade)) * L.Count))).Font(Font(12, true)).ColorAndOpacity(Ink)]
 			+ SHorizontalBox::Slot().AutoWidth()[Chip(TEXT("One fewer"), false, FOnClicked::CreateSP(this, &SDIShopBook::OnRemove, K), 10)]
 		];
 	}
@@ -708,6 +785,19 @@ void SDIShopBook::RebuildSlip()
 			.ToolTipText(FText::FromString(TEXT("Anything delivered that still lies by the delivery spot as it came goes back, for all it cost.")))
 			.OnClicked(this, &SDIShopBook::OnSendBack)
 			[SNew(STextBlock).Text(FText::FromString(TEXT("Send back what's unused"))).Font(Font(13, true)).ColorAndOpacity(Ink)]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SButton)
+			.ButtonColorAndOpacity(Tab)
+			.ContentPadding(FMargin(14.f, 6.f))
+			.ToolTipText(FText::FromString(TEXT("Mr Hughes buys the loose parts lying by the delivery spot. The first press gets his offer, the second takes it.")))
+			.OnClicked(this, &SDIShopBook::OnSell)
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(Hands.IsValid() && Hands->OfferStands() ? FString::Printf(TEXT("Sell: take %s for %d"), *Money(Hands->OfferPounds), Hands->OfferCount) : FString(TEXT("Sell parts on the delivery spot"))))
+				.Font(Font(13, true)).ColorAndOpacity(Ink)
+			]
 		]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
 		[

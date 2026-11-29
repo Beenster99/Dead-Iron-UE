@@ -4,7 +4,7 @@ Where the team spends what contracts pay: parts for every vehicle, kit and tools
 that get used up. The plan and its stages (S0 to S5, and Stage SP that makes every part a real part) are
 at https://claude.ai/artifact/LdgFMcK8dqnu481eu4hyFB.
 
-**Where it stands:** S0 to S3, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
+**Where it stands:** S0 to S4, and SP1 to SP3 (axles, springs, propeller shafts, and the engine's
 injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, go back on and are sold:
 Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
@@ -86,6 +86,34 @@ What the blast and paint tools use up is kept in one place for the whole team: t
   changes (`UDIShopHands::ClientShelf`). It is in the save's `shop` section as `supply|name|amount`
   lines; a game saved before there was a shelf loads with a new game's.
 
+## Second-hand parts, stock and selling (S4: `Source/DeadIron/Sim/Shop/Trade.*`)
+
+Original Dead Iron's three grades (CONFIG.shop at 64766a9), with its makers' stock that runs short by
+the day and its used parts from Mr Hughes's yard.
+
+- **The day.** The contract book's clock in half hours of play (`trade.daySeconds`), so it is in the
+  save and the same on every machine (`UDIShopSubsystem::Day`).
+- **Stock.** `Stock(item, grade, day)` is worked out from the part and the day alone. New is in unless
+  the makers are out (about 6 days in 100, never two running). A reconditioned one is in about half the
+  days, a used one two days in three, one to three of each. What the team buys comes off the day's
+  count (`StockNow`; the host sends guests the day's purchases with the shelf). Kit and consumables
+  come new only and are always in.
+- **How it arrives.** `Condition(item, grade, day)` is the finish it is delivered in, and the page
+  shows it before you buy. Reconditioned: sound, a little rust and grime, paint goes straight on. Used:
+  rusty and grimy (it wants blasting), and a panel may be rusted through or bent. `Note` says which and
+  `Mends` what puts each right: blasting and paint, body filler, the press or ram.
+- **Prices.** Reconditioned 45 % and used 25 % of new (`recon`, `used`).
+- **Selling.** Loose parts lying within 4 m of the delivery spot can be sold to Mr Hughes, except a
+  delivery nobody has touched (that goes back for all it cost). The book's Sell button asks the host
+  for his offer (`HostOffer`), shown part by part; pressed again within 30 s it takes it (`HostSell`).
+  `SellPrice`: 6 % of new for a good one, less for rust and holes and for dents and bends
+  (`DeadIronRepair::Worth`), never under a penny a kilo of scrap, and always under what a used one
+  costs. SimTest holds every vehicle's parts, sold as new, under four fifths of what the noticeboard
+  charges for her, so stripping one never pays.
+- **Not in S4.** A mechanical part's faults (a worn starter, a blocked filter) do not travel with the
+  loose part yet, so second-hand parts differ in bodywork only, and there are no rebuild kits. The
+  page's picture shows the part as new whatever grade is picked.
+
 ## The catalogue (`Source/DeadIron/Sim/Shop/Catalogue.*`)
 
 `DeadIronShop::Catalogue::BuildFromFiles("Data")` makes one list of everything for sale from data the
@@ -133,6 +161,9 @@ unique; paint tins match the workshop's palette; lists filter, sort and search; 
 pound; a wheel is ordered for a corner; what nothing uses yet is not sold; prices sit with contract pay.
 The shelf: every job the tools can ask for has a pack sold that fills it in the job's unit; a part's
 area and what it takes; the words when the shelf is short; the last of a bag still goes on.
+The trade: the same day gives the same stock and the same used part; the makers are never out two days
+running; a reconditioned part is sound and everything wrong with a used one has a cure; nothing sells
+for as much as it costs; no vehicle's parts sell for what she costs.
 
 `Tools/shop/make_shop_models.py --check` (CI, the Shed workflow): the parts book's model is what its
 generator makes and has no faces that z-fight. `Tools/shed/make_layout.py --check` places it.
@@ -144,4 +175,7 @@ when unsold, unaffordable or for a wrong place, with nothing charged; an order i
 and lies by the delivery spot; sent back, all the money returns; the save's text loads back; and the
 guest orders from its own machine at the book. The shelf: a bag of grit and a tin of red go on it and
 not on the floor, the workshop's own blast of the door takes its grit, an empty shelf says what to
-order, the save gives the shelf back, and the guest's machine has the host's tin of red.
+order, the save gives the shelf back, and the guest's machine has the host's tin of red. The trade:
+the page puts a used bumper on the slip at the used price; more than Mr Hughes has is refused; a used
+bumper arrives as rusty as the page said; an untouched delivery is not offered for; once blasted, his
+offer is the catalogue's and the purse is paid it.

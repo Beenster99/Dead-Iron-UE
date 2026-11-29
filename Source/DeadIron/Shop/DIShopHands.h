@@ -33,6 +33,14 @@ public:
 	// The owner's machine: order a basket; send back what's unused on the delivery spot.
 	void Order(const TArray<FDIShopLine>& Lines);
 	void SendBack();
+	// The owner's machine: ask what Mr Hughes would give for the parts lying by the delivery spot; and,
+	// while his offer stands (OfferStands), take it.
+	void AskOffer();
+	void TakeOffer();
+	bool OfferStands() const;
+	int32 OfferPounds = 0, OfferCount = 0, Offers = 0;
+	double OfferAt = -100.0;
+	static constexpr double OfferLasts = 30.0;   // seconds an offer stands
 	// What the host said back last and when, and how many orders of this player's it has taken (the page
 	// empties its basket when this goes up).
 	FString LastSaid;
@@ -42,6 +50,8 @@ public:
 	int32 ShelfSent = -1;
 	UFUNCTION(Client, Reliable)
 	void ClientShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
+	UFUNCTION(Client, Reliable)
+	void ClientBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts);
 
 private:
 	APlayerController* LocalPC() const;
@@ -52,6 +62,10 @@ private:
 	void ServerOrder(const TArray<FDIShopLine>& Lines);
 	UFUNCTION(Server, Reliable)
 	void ServerSendBack();
+	UFUNCTION(Server, Reliable)
+	void ServerSell(bool bTake);
+	UFUNCTION(Client, Reliable)
+	void ClientOffer(int32 Pounds, int32 Count);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S, bool bTaken);
 };

@@ -16,6 +16,7 @@
 #include "Shop/SDIShopBook.h"
 #include "Components/StaticMeshComponent.h"
 #include "Sim/Shop/Supplies.h"
+#include "Sim/Shop/Trade.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIWorkshopHands.h"
 
@@ -164,6 +165,20 @@ void ADIShopTest::TickHost()
 		Page->RemoveLine(0);
 		if (Page->Basket().Num() != 0) { Fail(TEXT("page"), TEXT("the slip didn't empty")); return; }
 		if (!Page->Pick(TEXT("thane/trackPlate")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("a track plate, not sold yet, went on the slip")); return; }
+		// A used bumper on the slip at the used price; kit only comes new.
+		const int32 UsedBumper = C.Price(*C.Find("ranger/bumper"), DeadIronShop::EGrade::Used);
+		if (!Page->Pick(TEXT("ranger/bumper"))) { Fail(TEXT("page"), TEXT("no Ranger bumper to pick")); return; }
+		const int32 NewLines = Page->DetailLines();
+		Page->SetGrade(DeadIronShop::EGrade::Used);
+		if (Page->Grade() != DeadIronShop::EGrade::Used || Page->DetailLines() <= NewLines || !Page->AddPicked() || Page->BasketTotal() != UsedBumper)
+		{
+			Fail(TEXT("page"), FString::Printf(TEXT("a used bumper: %d lines of detail (new %d), the slip comes to %d, used costs %d"), Page->DetailLines(), NewLines, Page->BasketTotal(), UsedBumper));
+			return;
+		}
+		Page->RemoveLine(0);
+		Page->Pick(TEXT("kit/plank"));
+		Page->SetGrade(DeadIronShop::EGrade::Used);
+		if (Page->Grade() != DeadIronShop::EGrade::New) { Fail(TEXT("page"), TEXT("a plank was picked used")); return; }
 		Page->SetAisle(DeadIronShop::EAisle::Kit);
 		const int32 Kit = Page->Rows();
 		Page->SetAisle(DeadIronShop::EAisle::Consumables);
@@ -327,6 +342,55 @@ void ADIShopTest::TickHost()
 				return;
 			}
 			Pass(TEXT("shelf saved and loaded: ") + NoGrit);
+		}
+		{
+			// Second-hand, stock and selling (S4): a used bumper from Mr Hughes arrives rusty as the page said,
+			// more than he has is refused, an unused delivery is not for sale, and once it has been worked on
+			// his offer is the catalogue's and the purse is paid it.
+			const DeadIronShop::Item* Bumper = C.Find("ranger/bumper");
+			const DeadIronShop::TradeTuning& Trade = UDIShopSubsystem::TradeRules();
+			if (!Bumper) { Fail(TEXT("used"), TEXT("the Ranger has no bumper in the catalogue")); return; }
+			const int32 Has = Shop->StockNow(*Bumper, DeadIronShop::EGrade::Used);
+			if (Has < 1 || Has >= DeadIronShop::Plenty) { Fail(TEXT("used"), FString::Printf(TEXT("Mr Hughes has %d used Ranger bumpers on day %d (SimTest says at least one on a game's first days)"), Has, Shop->Day())); return; }
+			Money->HostAward(TEXT("shop-test-used"), TEXT("Shop check"), 200);
+			const int32 Had = Money->Purse();
+			FDIShopLine Used = Line(TEXT("ranger/bumper"), 1);
+			Used.Grade = uint8(DeadIronShop::EGrade::Used);
+			FDIShopLine TooMany = Used;
+			TooMany.Count = Has + 1;
+			FString Said;
+			if (Shop->HostOrder({TooMany}, Me, Said) || Money->Purse() != Had || !Said.Contains(TEXT("Mr Hughes"))) { Fail(TEXT("used"), FString::Printf(TEXT("%d used bumpers were ordered of his %d: '%s'"), Has + 1, Has, *Said)); return; }
+			FDIShopLine UsedPlank = Line(TEXT("kit/plank"), 1);
+			UsedPlank.Grade = uint8(DeadIronShop::EGrade::Used);
+			if (Shop->HostOrder({UsedPlank}, Me, Said) || Money->Purse() != Had) { Fail(TEXT("used"), TEXT("a used plank was ordered: kit only comes new")); return; }
+			const DeadIronWorkshop::PartFinish Told = DeadIronShop::Condition(*Bumper, DeadIronShop::EGrade::Used, Shop->Day());
+			if (!Shop->HostOrder({Used}, Me, Said)) { Fail(TEXT("used"), Said); return; }
+			ADILoosePart* Got = nullptr;
+			for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
+				if (It->Kind() == FName(TEXT("ranger")) && It->Part() == FName(TEXT("bumper"))) Got = *It;
+			const int32 UsedPrice = C.Price(*Bumper, DeadIronShop::EGrade::Used);
+			if (!Got || Had - Money->Purse() != UsedPrice || UsedPrice >= C.Price(*Bumper) || Shop->StockNow(*Bumper, DeadIronShop::EGrade::Used) != Has - 1 ||
+				!FMath::IsNearlyEqual(Got->Finish().Rust, float(Told.Rust), 0.01f) || Told.Rust < 0.25)
+			{
+				Fail(TEXT("used"), FString::Printf(TEXT("a used bumper: %s, %d paid (used %d, new %d), %d left of %d, rust %.2f (the page said %.2f)"), Got ? TEXT("delivered") : TEXT("not delivered"),
+					Had - Money->Purse(), UsedPrice, C.Price(*Bumper), Shop->StockNow(*Bumper, DeadIronShop::EGrade::Used), Has, Got ? Got->Finish().Rust : -1.f, Told.Rust));
+				return;
+			}
+			Pass(FString::Printf(TEXT("used bumper for %d (new %d), %s: %s"), UsedPrice, C.Price(*Bumper), *S(DeadIronShop::Note(Told)), *Said));
+			int32 Count = 0;
+			if (Shop->HostOffer(Me, Count, Said) != 0 || Count != 0) { Fail(TEXT("sell"), FString::Printf(TEXT("unused deliveries were offered for: '%s'"), *Said)); return; }
+			DeadIronWorkshop::Job Blast;
+			Blast.Act = DeadIronWorkshop::EAct::Blast;
+			Blast.Quality = 0.8;
+			FString Did;
+			if (!UDIWorkshopHands::HostFinishJob(nullptr, NAME_None, Got, Blast, Did)) { Fail(TEXT("sell"), TEXT("the used bumper wouldn't blast: ") + Did); return; }
+			const int32 Worth = DeadIronShop::SellPrice(C, *Bumper, Got->Finish().ToSim(), Trade);
+			const int32 Offer = Shop->HostOffer(Me, Count, Said);
+			if (Count != 1 || Offer != Worth || Worth >= UsedPrice) { Fail(TEXT("sell"), FString::Printf(TEXT("%d parts offered for at %d: the blasted bumper is worth %d (a used one costs %d): '%s'"), Count, Offer, Worth, UsedPrice, *Said)); return; }
+			const int32 Before = Money->Purse();
+			const int32 Paid = Shop->HostSell(Me, Said);
+			if (Paid != Worth || Money->Purse() != Before + Worth || Shop->Delivered().Num() != 1) { Fail(TEXT("sell"), FString::Printf(TEXT("sold for %d of %d, the purse went up %d, %d deliveries left (the door)"), Paid, Worth, Money->Purse() - Before, Shop->Delivered().Num())); return; }
+			Pass(TEXT("sold: ") + Said);
 		}
 		OrdersBefore = Shop->Orders();
 		if (Role == TEXT("host"))

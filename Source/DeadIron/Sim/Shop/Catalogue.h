@@ -30,7 +30,8 @@ enum class EAisle { Parts, Kit, Consumables };
 const char* AisleName(EAisle A);
 
 // The three ways a part comes (Dead Iron): new from the makers, reconditioned (sound, aged), or used
-// (cheap, worn, with something wrong). Only new is sold until the shop's stage S4.
+// (cheap, worn, with something wrong). What there is of each on a day, how a second-hand one arrives
+// and what a part sells for: Shop/Trade.h.
 enum class EGrade { New, Recon, Used };
 const char* GradeName(EGrade G);
 
