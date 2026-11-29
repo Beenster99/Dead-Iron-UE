@@ -125,17 +125,17 @@ void UDIHoistHands::Local(float Dt)
 	if (bCan && DI_PRESSED(Work)) ServerUse(H);
 
 	TArray<FString> Lines;
-	Lines.Add(FString::Printf(TEXT("Hoist remote   %s / %s: hook up / down   %s / %s: trolley left / right"), *FDIKeys::Text(EDIKey::HoistUp),
-		*FDIKeys::Text(EDIKey::HoistDown), *FDIKeys::Text(EDIKey::HoistLeft), *FDIKeys::Text(EDIKey::HoistRight)));
+	Lines.Add(FString::Printf(TEXT("Hoist remote   %s / %s: hook up / down   %s / %s: trolley left / right"), *FDIPrompts::Key(EDIKey::HoistUp),
+		*FDIPrompts::Key(EDIKey::HoistDown), *FDIPrompts::Key(EDIKey::HoistLeft), *FDIPrompts::Key(EDIKey::HoistRight)));
 	const float Kg = H->LoadKg();
 	FString Load = Kg >= 1000.f ? FString::Printf(TEXT("On the hook: %.1f t of its %.0f t"), Kg / 1000.f, H->RatingKg() / 1000.f)
 								: (Kg > 1.f ? FString::Printf(TEXT("On the hook: %.0f kg"), Kg) : FString());
 	if (H->Overloaded()) Load = FString::Printf(TEXT("OVERLOAD: %.1f t is over its %.0f t, it won't lift (it will let down)"), Kg / 1000.f, H->RatingKg() / 1000.f);
 	if (!Load.IsEmpty()) Lines.Add(Load);
 	if (!bNear) Lines.Add(TEXT("Walk over to the hook to hook or unhook"));
-	else if (bCan) Lines.Add(FString::Printf(TEXT("%s: %s"), *FDIKeys::Text(EDIKey::Work), *O.Text));
+	else if (bCan) Lines.Add(FString::Printf(TEXT("%s: %s"), *FDIPrompts::Key(EDIKey::Work), *O.Text));
 	else if (!O.Text.IsEmpty()) Lines.Add(FString::Printf(TEXT("The hook: %s"), *O.Text));
-	if (bAtCradle) Lines.Add(FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIKeys::Text(EDIKey::Interact)));
+	if (bAtCradle) Lines.Add(FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Interact)));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	FDIPrompts::Add(Prompt);
 	if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);

@@ -667,7 +667,7 @@ FString UDIFixComponent::StartHint() const
 	const ADITruck* T = Truck();
 	if (!T) return FString();
 	const FDITruckControls& C = T->ShownControls();
-	auto Key = [](EDIKey K) { return FDIKeys::Text(K); };
+	auto Key = [](EDIKey K) { return FDIPrompts::Key(K); };   // (its key or pad button, as used: UI/DIPrompts)
 	if (!T->ShownRunning())
 	{
 		if (CrankedFor > 6.f)
@@ -682,9 +682,9 @@ FString UDIFixComponent::StartHint() const
 	// Running: until she has gone a few metres, how to drive off.
 	if (DrivenCm > 2000.f) return FString();
 	if (C.Gear == 0)
-		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *(Key(EDIKey::SteerLeft) + TEXT(" ") + Key(EDIKey::SteerRight)));
+		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *FString(TEXT("{Steer}")));
 	if (C.bHandbrake) return FString::Printf(TEXT("%s lets the handbrake off"), *Key(EDIKey::Handbrake));
-	return FString::Printf(TEXT("%s: throttle   %s: brake   %s / %s: gears   F1: all the controls"), *Key(EDIKey::Throttle), *Key(EDIKey::Brake), *Key(EDIKey::GearUp), *Key(EDIKey::GearDown));
+	return FString::Printf(TEXT("%s: throttle   %s: brake   %s / %s: gears   %s: all the controls"), *Key(EDIKey::Throttle), *Key(EDIKey::Brake), *Key(EDIKey::GearUp), *Key(EDIKey::GearDown), *Key(EDIKey::Help));
 }
 
 void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
@@ -709,9 +709,9 @@ void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
 	Lamp(Canvas, FVector2D(Base.X + 4.6f * R, Ly), bMaster && (V.Lamps & 4), FLinearColor(1.f, 0.1f, 0.05f));
 	const FDITruckControls& C = T->ShownControls();
 	Canvas->SetDrawColor(FColor(220, 220, 210));
-	Canvas->DrawText(Small, FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
-		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIKeys::Text(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIKeys::Text(EDIKey::Stop), *FDIKeys::Text(EDIKey::Starter),
-		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIKeys::Text(EDIKey::Handbrake)),
+	Canvas->DrawText(Small, FDIPrompts::Resolve(FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
+		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIPrompts::Key(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIPrompts::Key(EDIKey::Stop), *FDIPrompts::Key(EDIKey::Starter),
+		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIPrompts::Key(EDIKey::Handbrake))),
 		Base.X - R, Base.Y + R + 22.f);
 	// The next step, big and plain, in the band above the hot bar.
 	const FString Hint = StartHint();

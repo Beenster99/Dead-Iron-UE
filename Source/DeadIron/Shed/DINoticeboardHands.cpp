@@ -1,4 +1,5 @@
 #include "Shed/DINoticeboardHands.h"
+#include "UI/DIPrompts.h"
 
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -57,9 +58,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		const FName Claim = Board.IsValid() ? BoardClaim : SwitchClaim;
 		K->ClaimAim(Board.IsValid() ? BoardD : SwitchD, Claim);
 		if (K->ClaimedBy() != Claim) return;
-		FString Keys = FDIKeys::Text(EDIKey::Interact);
-		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
-		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
 		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: contracts, vehicles and the shed"), *Keys));
 		else
 		{

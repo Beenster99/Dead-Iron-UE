@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "UI/DIPrompts.h"
 
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
@@ -1068,16 +1069,16 @@ void ADITruck::CabFrame()
 	const bool bPress = FDIKeys::Just(PC, EDIKey::SeatWork) || FDIKeys::PadJust(PC, EDIKey::SeatWork, true);
 	const bool bBack = FDIKeys::Just(PC, EDIKey::SeatWorkBack) || FDIKeys::PadJust(PC, EDIKey::SeatWorkBack, true);
 	if (bPress || bBack) PressCabControl(UTF8_TO_TCHAR(AimedCab->Id.c_str()), bBack && !bPress);
-	if (GEngine)
+	// What it is and how to work it, in the band of prompts (keys or pad buttons as used: UI/DIPrompts).
 	{
 		const FString Id = UTF8_TO_TCHAR(AimedCab->Id.c_str());
 		const bool bWorks = Id != TEXT("lamps") && Id != TEXT("workLights") && Id != TEXT("winch");
 		const bool bTwoWay = Id == TEXT("gear") || Id == TEXT("handThrottle") || Id == TEXT("ctis");
-		const FString Click = FDIKeys::Text(EDIKey::SeatWork), Back = FDIKeys::Text(EDIKey::SeatWorkBack);
+		const FString Click = FDIPrompts::Key(EDIKey::SeatWork), Back = FDIPrompts::Key(EDIKey::SeatWorkBack);
 		const FString Line = !bWorks ? FString::Printf(TEXT("%s   (not working yet)"), UTF8_TO_TCHAR(AimedCab->Label.c_str()))
 			: bTwoWay ? FString::Printf(TEXT("%s   %s: up / more   %s: down / less"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click, *Back)
 					  : FString::Printf(TEXT("%s   %s"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click);
-		GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()) + 2, 0.f, FColor(255, 230, 160), Line);
+		FDIPrompts::Add(Line, FColor(255, 230, 160));
 	}
 }
 
