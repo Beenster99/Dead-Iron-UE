@@ -36,6 +36,23 @@ replicates the result. A spray or blast job runs on the sprayer's own machine (a
 there as it goes; when it's done the score goes to the host, which applies the coat and every machine
 redraws the part.
 
+## Running gear (Dead Iron UE's own: Shed Shop stage SP1)
+
+Dead Iron's axles, springs and propeller shafts never come off. Here they do, by the same rules as any
+part, from what `Tools/vehicles/running_gear.py` writes into each kind's `vehicle.json` (Docs/VEHICLES.md):
+
+- a **wheel** hangs `on` its axle, so both wheels come off before the axle and go back after it;
+- a **propeller shaft** (eight flange bolts) hangs `on` the axle it drives;
+- an **axle** (eight U-bolt nuts) hangs `on` its two springs; one over 150 kg has an `eye` for the crane;
+- a **spring** (a pin at each eye) comes off once its axle is off it.
+
+The truck sim reads the shafts (`Sim/Vehicle/Truck.cpp`): `shaft0` gone, her front axle is never driven;
+`shaft1` gone, her rear wheels are not, and she drives on her front axle alone if it is engaged; both
+gone, the engine turns nothing. A corner with its wheel off stands as before (on its drum, or the jack)
+whether or not its axle is still under her. Her fan, the Sixty's axles and the Thane's tracks are not
+parts yet. Checks: SimTest/Workshop "Ranger: her running gear", SimTest/Vehicle "A propeller shaft off
+her drives nothing at its end".
+
 ## The Unreal side (Source/DeadIron/Workshop)
 
 | File | What it is |

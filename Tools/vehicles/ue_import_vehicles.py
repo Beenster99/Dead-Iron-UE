@@ -168,9 +168,11 @@ def add_sockets(mesh, part):
         want.append(("Eye", part["eye"]))
     if "hinge" in part:
         want.append(("Hinge", [0.0, 0.0, 0.0]))
+    added = 0
     for name, at in want:
         if mesh.find_socket(name):
             continue
+        added += 1
         s = unreal.StaticMeshSocket(mesh)
         s.set_editor_property("socket_name", name)
         s.set_editor_property("relative_location", to_ue(at))
@@ -178,6 +180,7 @@ def add_sockets(mesh, part):
             ax = to_ue(part["hinge"]["axis"])
             s.set_editor_property("relative_rotation", unreal.MathLibrary.make_rot_from_x(ax))
         mesh.add_socket(s)
+    return added
 
 
 def collision(mesh, part):
@@ -202,6 +205,9 @@ def import_kind(kind, force):
         if not force and eal.does_asset_exist(path):
             old = unreal.load_asset(path)
             if has_rust_uvs(old) and same_slots(old, part):
+                # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
+                if add_sockets(old, part):
+                    eal.save_loaded_asset(old)
                 continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
         no_nanite(mesh)

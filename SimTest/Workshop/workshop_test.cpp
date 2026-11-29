@@ -67,7 +67,7 @@ void RegisterTests()
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
 	SIMTEST_SECTION("Ranger: what she comes without");
-	SIMTEST_CHECK(R.Places.size() == 40, "40 places that come off");
+	SIMTEST_CHECK(R.Places.size() == 48, "48 places that come off (her two axles, four springs and two propeller shafts among them)");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3, "snorkel (add-on), hoops and load (left off)");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
@@ -168,6 +168,49 @@ void RegisterTests()
 	SIMTEST_CHECK(T.CanTakeOff("wheel0") == ERefusal::NotJacked, "jacked but still carrying her");
 	T.WheelLoad[0] = 50;
 	SIMTEST_CHECK(T.TakeOff("wheel0") == ERefusal::None, "jacked clear, it comes off");
+
+	SIMTEST_SECTION("Ranger: her running gear (Dead Iron UE: Tools/vehicles/running_gear.py)");
+	{
+		Teardown G;
+		G.Start(R);
+		G.WheelLoad.assign(4, 0.0);
+		for (int W = 0; W < 4; ++W) G.Jacked.insert(W);
+		auto Undo = [&](const char* Id) {
+			const Place* P = R.Find(Id);
+			for (size_t I = 0; I < P->Bolts.size(); ++I) G.TurnBolt(Id, int(I), true, ETool::Spanner);
+		};
+		auto DoUp = [&](const char* Id) {
+			const Place* P = R.Find(Id);
+			for (size_t I = 0; I < P->Bolts.size(); ++I) G.TurnBolt(Id, int(I), false, ETool::Spanner);
+		};
+		const Place* Axle = R.Find("axle1");
+		SIMTEST_CHECK(Axle && Axle->Bolts.size() == 8 && Axle->bEye && Axle->Mass == 280, "her rear axle: eight U-bolt nuts, an eye for the hook, 280 kg");
+		std::vector<std::string> Way;
+		SIMTEST_CHECK(G.CanTurn("axle1", ETool::Spanner) == ERefusal::InTheWay, "her axle's nuts can't be got at with her wheels and shaft on it");
+		SIMTEST_CHECK(G.CanTakeOff("axle1", true, &Way) == ERefusal::InTheWay && Way.size() == 3 && Has(Way, "wheel2") && Has(Way, "wheel3") && Has(Way, "shaft1"), "her wheels and her propeller shaft hang on her axle");
+		SIMTEST_CHECK(G.CanTakeOff("spring2") == ERefusal::InTheWay, "and her axle hangs on her springs");
+		Undo("wheel2"), Undo("wheel3"), Undo("shaft1");
+		SIMTEST_CHECK(G.TakeOff("wheel2") == ERefusal::None && G.TakeOff("wheel3") == ERefusal::None, "her rear wheels off");
+		SIMTEST_CHECK(G.TakeOff("shaft1") == ERefusal::None, "her rear propeller shaft off by hand (30 kg)");
+		Undo("axle1");
+		SIMTEST_CHECK(G.CanTakeOff("axle1", false) == ERefusal::TooHeavy, "her axle is not for hands");
+		SIMTEST_CHECK(G.TakeOff("axle1", true) == ERefusal::None, "on the hook it comes out");
+		Undo("spring2");
+		SIMTEST_CHECK(G.TakeOff("spring2") == ERefusal::None, "then a spring, its two pins out");
+		SIMTEST_NEAR(G.MassOff(), 95 * 2 + 30 + 280 + 45, 1e-9, "she is lighter by all of it");
+		SIMTEST_CHECK(G.CanFit("ranger", "axle1", &Way) == ERefusal::MountsGone && Way.size() == 1 && Way[0] == "spring2", "her axle can't go back with a spring missing");
+		SIMTEST_CHECK(G.CanFit("ranger", "wheel2") == ERefusal::MountsGone, "nor a wheel with no axle");
+		SIMTEST_CHECK(G.CanFit("ranger", "shaft1") == ERefusal::MountsGone, "nor her shaft");
+		SIMTEST_CHECK(G.Fit("ranger", "spring2") == ERefusal::None, "the spring back");
+		DoUp("spring2");
+		SIMTEST_CHECK(G.Fit("ranger", "axle0") == ERefusal::NotOff && G.Fit("ranger", "axle1") == ERefusal::None, "the axle back in its own place");
+		DoUp("axle1");
+		SIMTEST_CHECK(G.Fit("ranger", "shaft1") == ERefusal::None && G.Fit("ranger", "wheel2") == ERefusal::None && G.Fit("ranger", "wheel3") == ERefusal::None, "then her shaft and wheels");
+		DoUp("shaft1"), DoUp("wheel2"), DoUp("wheel3");
+		SIMTEST_CHECK(!G.AnyLoose() && G.MassOff() == 0, "all done up, her own weight again");
+		// What still only turns: her fan goes with her engine's own fittings (stage SP3).
+		SIMTEST_CHECK(!R.Find("fan"), "her fan is not a part of its own yet");
+	}
 
 	SIMTEST_SECTION("Every kind strips to her frame and goes back together");
 	for (const char* K : Kinds)

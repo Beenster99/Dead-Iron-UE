@@ -119,7 +119,15 @@ int main()
 		const Item* Heavy = C.Find("ranger/starter");
 		SIMTEST_CHECK(Starter && Heavy && Starter->Price < Heavy->Price, "a light starter costs less than a heavy one");
 		const Item* Axle = C.Find("ranger/axle0");
-		SIMTEST_CHECK(Axle && !Axle->bSold && Axle->Name == "Axle 1" && Axle->Kg == 280, "an axle is shown, weighed by its family, not sold yet");
+		SIMTEST_CHECK(Axle && Axle->bSold && Axle->Name == "Front axle" && Axle->Kg == 280 && Axle->bCrane && Axle->Fixings == 8, "an axle is sold: its family's weight, eight nuts, the crane's job");
+		const Item* Spring = C.Find("ranger/spring0");
+		const Item* Shaft = C.Find("ranger/shaft1");
+		SIMTEST_CHECK(Spring && Spring->bSold && Spring->bTwoHands && Spring->Side == 0, "a spring is sold, a two-handed lift, for her left");
+		SIMTEST_CHECK(Shaft && Shaft->bSold && Shaft->Name == "Rear propeller shaft" && Shaft->On.size() == 1 && Shaft->On[0] == "Rear axle", "a propeller shaft is sold, and hangs on its axle");
+		const Item* OnAxle = C.Find("ranger/wheel");
+		SIMTEST_CHECK(OnAxle && OnAxle->On.size() == 1 && OnAxle->On[0] == "Front axle", "a wheel hangs on its axle");
+		const Item* Fan = C.Find("ranger/fan");
+		SIMTEST_CHECK(Fan && !Fan->bSold && Fan->Name == "Cooling fan" && Fan->Kg == 5, "her fan is shown, weighed by its family, not sold yet");
 		SIMTEST_CHECK(Heavy && C.Price(*Heavy, EGrade::Recon) < Heavy->Price && C.Price(*Heavy, EGrade::Used) < C.Price(*Heavy, EGrade::Recon), "reconditioned costs less than new, used less again");
 	}
 
@@ -198,7 +206,7 @@ int main()
 		SIMTEST_CHECK(C.Total(B) == 2 * 14 + 3 * 5, "two doors and three cans of diesel add up");
 		SIMTEST_CHECK(C.CanOrder(B, 43) == ERefusal::None && C.CanOrder(B, 42) == ERefusal::CantAfford, "to the pound: 43 buys it, 42 doesn't");
 		SIMTEST_CHECK(C.RefundFor(B[0]) + C.RefundFor(B[1]) == C.Total(B), "put back, all of it comes back");
-		B.push_back({"ranger/axle0", 1, EGrade::New});
+		B.push_back({"ranger/fan", 1, EGrade::New});
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NotSold, "what isn't sold yet can't be ordered");
 		B.back() = {"ranger/nothing", 1, EGrade::New};
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NoSuchItem, "nor what isn't in the book");

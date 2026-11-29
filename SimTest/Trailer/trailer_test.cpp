@@ -276,7 +276,7 @@ void TeardownTests()
 	SIMTEST_SECTION("Her parts: stripped to the frame and put back");
 	Register Reg;
 	SIMTEST_CHECK(Reg.LoadFile("Data/Vehicles/boxtrailer/vehicle.json"), "her register reads");
-	SIMTEST_CHECK(Reg.Places.size() == 18, ("18 parts come off (" + std::to_string(Reg.Places.size()) + ")").c_str());
+	SIMTEST_CHECK(Reg.Places.size() == 24, ("24 parts come off, her two axles and four springs among them (" + std::to_string(Reg.Places.size()) + ")").c_str());
 	bool Paintable = false;
 	for (const Place& P : Reg.Places)
 		for (const auto& S : P.Surfaces) Paintable = Paintable || (S.bPaintable && S.Tag == "paint");
