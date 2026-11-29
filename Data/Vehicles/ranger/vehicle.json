@@ -2833,8 +2833,8 @@
   },
   {
    "id": "axle0",
-   "group": "running",
-   "label": "axle0",
+   "group": "part",
+   "label": "Front axle",
    "file": "parts/axle0.glb",
    "triangles": 1036,
    "pivot": [
@@ -2896,12 +2896,75 @@
      "metallic": 1,
      "roughness": 0.55
     }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 280,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.485,
+     -0.085,
+     -0.06
+    ],
+    [
+     0.485,
+     -0.085,
+     0.06
+    ],
+    [
+     0.555,
+     -0.085,
+     -0.06
+    ],
+    [
+     0.555,
+     -0.085,
+     0.06
+    ],
+    [
+     -0.555,
+     -0.085,
+     -0.06
+    ],
+    [
+     -0.555,
+     -0.085,
+     0.06
+    ],
+    [
+     -0.485,
+     -0.085,
+     -0.06
+    ],
+    [
+     -0.485,
+     -0.085,
+     0.06
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [
+    "spring0",
+    "spring1"
+   ],
+   "axle": 0,
+   "eye": [
+    0.0,
+    0.15,
+    0.0
    ]
   },
   {
    "id": "axle1",
-   "group": "running",
-   "label": "axle1",
+   "group": "part",
+   "label": "Rear axle",
    "file": "parts/axle1.glb",
    "triangles": 812,
    "pivot": [
@@ -2963,6 +3026,69 @@
      "metallic": 1,
      "roughness": 0.55
     }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 280,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.485,
+     -0.085,
+     -0.06
+    ],
+    [
+     0.485,
+     -0.085,
+     0.06
+    ],
+    [
+     0.555,
+     -0.085,
+     -0.06
+    ],
+    [
+     0.555,
+     -0.085,
+     0.06
+    ],
+    [
+     -0.555,
+     -0.085,
+     -0.06
+    ],
+    [
+     -0.555,
+     -0.085,
+     0.06
+    ],
+    [
+     -0.485,
+     -0.085,
+     -0.06
+    ],
+    [
+     -0.485,
+     -0.085,
+     0.06
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [
+    "spring2",
+    "spring3"
+   ],
+   "axle": 1,
+   "eye": [
+    0.0,
+    0.15,
+    0.0
    ]
   },
   {
@@ -3022,8 +3148,8 @@
   },
   {
    "id": "shaft0",
-   "group": "running",
-   "label": "shaft0",
+   "group": "part",
+   "label": "Front propeller shaft",
    "file": "parts/shaft0.glb",
    "triangles": 112,
    "pivot": [
@@ -3073,12 +3199,72 @@
      "metallic": 0,
      "roughness": 0.7
     }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.04,
+     -0.1215,
+     0.6782
+    ],
+    [
+     0.0,
+     -0.0815,
+     0.6782
+    ],
+    [
+     -0.04,
+     -0.1215,
+     0.6782
+    ],
+    [
+     0.0,
+     -0.1615,
+     0.6782
+    ],
+    [
+     0.04,
+     0.1215,
+     -0.6782
+    ],
+    [
+     0.0,
+     0.1615,
+     -0.6782
+    ],
+    [
+     -0.04,
+     0.1215,
+     -0.6782
+    ],
+    [
+     0.0,
+     0.0815,
+     -0.6782
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [
+    "axle0"
+   ],
+   "drives": [
+    0,
+    1
    ]
   },
   {
    "id": "shaft1",
-   "group": "running",
-   "label": "shaft1",
+   "group": "part",
+   "label": "Rear propeller shaft",
    "file": "parts/shaft1.glb",
    "triangles": 112,
    "pivot": [
@@ -3128,12 +3314,72 @@
      "metallic": 0,
      "roughness": 0.7
     }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.04,
+     -0.1215,
+     -0.5291
+    ],
+    [
+     0.0,
+     -0.0815,
+     -0.5291
+    ],
+    [
+     -0.04,
+     -0.1215,
+     -0.5291
+    ],
+    [
+     0.0,
+     -0.1615,
+     -0.5291
+    ],
+    [
+     0.04,
+     0.1215,
+     0.5291
+    ],
+    [
+     0.0,
+     0.1615,
+     0.5291
+    ],
+    [
+     -0.04,
+     0.1215,
+     0.5291
+    ],
+    [
+     0.0,
+     0.0815,
+     0.5291
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [
+    "axle1"
+   ],
+   "drives": [
+    2,
+    3
    ]
   },
   {
    "id": "spring0",
-   "group": "running",
-   "label": "spring0",
+   "group": "part",
+   "label": "Front spring, left",
    "file": "parts/spring0.glb",
    "triangles": 520,
    "pivot": [
@@ -3171,12 +3417,37 @@
      "metallic": 0,
      "roughness": 0.7
     }
-   ]
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0758,
+     0.616
+    ],
+    [
+     0.0,
+     0.0758,
+     -0.616
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [],
+   "side": "left"
   },
   {
    "id": "spring1",
-   "group": "running",
-   "label": "spring1",
+   "group": "part",
+   "label": "Front spring, right",
    "file": "parts/spring1.glb",
    "triangles": 520,
    "pivot": [
@@ -3214,12 +3485,37 @@
      "metallic": 0,
      "roughness": 0.7
     }
-   ]
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0758,
+     0.616
+    ],
+    [
+     0.0,
+     0.0758,
+     -0.616
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [],
+   "side": "right"
   },
   {
    "id": "spring2",
-   "group": "running",
-   "label": "spring2",
+   "group": "part",
+   "label": "Rear spring, left",
    "file": "parts/spring2.glb",
    "triangles": 520,
    "pivot": [
@@ -3257,12 +3553,37 @@
      "metallic": 0,
      "roughness": 0.7
     }
-   ]
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0758,
+     0.616
+    ],
+    [
+     0.0,
+     0.0758,
+     -0.616
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [],
+   "side": "left"
   },
   {
    "id": "spring3",
-   "group": "running",
-   "label": "spring3",
+   "group": "part",
+   "label": "Rear spring, right",
    "file": "parts/spring3.glb",
    "triangles": 520,
    "pivot": [
@@ -3300,7 +3621,32 @@
      "metallic": 0,
      "roughness": 0.7
     }
-   ]
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0758,
+     0.616
+    ],
+    [
+     0.0,
+     0.0758,
+     -0.616
+    ]
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "on": [],
+   "side": "right"
   },
   {
    "id": "screenFrame",
@@ -4023,7 +4369,9 @@
      -0.141
     ]
    ],
-   "on": [],
+   "on": [
+    "axle0"
+   ],
    "under": [],
    "open": false,
    "addon": false,
@@ -4150,7 +4498,9 @@
      0.141
     ]
    ],
-   "on": [],
+   "on": [
+    "axle0"
+   ],
    "under": [],
    "open": false,
    "addon": false,
@@ -4277,7 +4627,9 @@
      -0.141
     ]
    ],
-   "on": [],
+   "on": [
+    "axle1"
+   ],
    "under": [],
    "open": false,
    "addon": false,
@@ -4404,7 +4756,9 @@
      0.141
     ]
    ],
-   "on": [],
+   "on": [
+    "axle1"
+   ],
    "under": [],
    "open": false,
    "addon": false,

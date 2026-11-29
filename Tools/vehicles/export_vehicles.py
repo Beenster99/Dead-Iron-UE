@@ -13,6 +13,8 @@ vitest, which builds each vehicle exactly as the game does and writes:
     Data/Vehicles/<kind>/parts/<part>.glb    one mesh per part, pivot at its hinge, hub or grip
     Data/Vehicles/<kind>/<kind>_assembled.glb every part in place, to look at
     Data/Vehicles/<kind>/vehicle.json        where each part goes and how it comes off
+                                             (then Tools/vehicles/running_gear.py works her axles, springs
+                                             and propeller shafts into it as parts: Dead Iron's stay on)
     Data/Vehicles/index.json                 the kinds, and every surface tag's finish
     Data/Sounds/DeadIron/dead_iron_audio_config.json   Dead Iron's CONFIG.audio, for the MetaSounds
 
@@ -77,6 +79,8 @@ def main():
         sys.stdout.write(r.stdout[-4000:])
         sys.stderr.write(r.stderr[-4000:])
         sys.exit('export failed')
+    # Her axles, springs and propeller shafts as parts that come off (Dead Iron never takes them off).
+    subprocess.run([sys.executable, os.path.join(HERE, 'running_gear.py'), '--out', out], check=True)
     # The index: every kind there is now (not only those just made), and the surface tags.
     SURFACES = json.load(open(os.path.join(out, 'surfaces.json')))
     os.remove(os.path.join(out, 'surfaces.json'))

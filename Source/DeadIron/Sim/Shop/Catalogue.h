@@ -2,8 +2,8 @@
 //
 // One list of everything the team can buy, made from what the game already knows, so nothing is
 // written twice: every place on every kind of vehicle where a part comes off (the workshop's parts
-// register, Data/Vehicles/<kind>/vehicle.json), the running gear that has a model but does not come
-// off yet (listed, not sold, until it does), every tool and piece of kit (Data/Kit/items.json), and
+// register, Data/Vehicles/<kind>/vehicle.json), what has a model but does not come off on its own
+// yet (her fan, a tank's road wheels: listed, not sold, until it does), every tool and piece of kit (Data/Kit/items.json), and
 // the consumables (Data/Shop/shop.json). A part added to a vehicle is in the shop by itself.
 //
 // Prices are Data/Shop/prices.json: original Dead Iron's lists and rules (CONFIG.shop and

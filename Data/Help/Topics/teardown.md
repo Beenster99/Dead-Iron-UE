@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
+keywords: axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -49,12 +49,25 @@ With the jack in hand (**4**), look under her at a jacking point; the prompt nam
 
 She can be held up at two places at once. With the shed's **More axle stands** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
 
+## Axles, springs and propeller shafts
+
+Her running gear comes off too, with the spanner, in this order:
+
+1. **Wheels**: jack her up and take off both wheels of the axle.
+2. **Propeller shaft**: four bolts in the flange at each end. It weighs little: lift it away by hand.
+3. **Axle**: eight nuts underneath, four at each spring. A light truck's or a trailer's axle lifts off by hand; a heavy one has an eye in its middle for the [[engine-crane]]'s hook.
+4. **Springs**: a pin at each end, once the axle is off them.
+
+They go back in the reverse order: springs, axle, shaft, wheels. A truck with a propeller shaft off still drives on her other axle: with the rear shaft off, engage four-wheel drive and she pulls herself along on her front wheels.
+
+New axles, springs and shafts are in the parts book ([[shop]]).
+
 ## The rules
 
 - A part comes off once every bolt or screw holding it is out, and nothing it sits **under** is still on.
 - Some parts are only reached with her bonnet open.
 - A road wheel comes off only when a jack under her has lifted it clear of the ground.
-- Nothing over 150 kg comes off by hand: the engine and gearbox go on the [[engine-crane]].
+- Nothing over 150 kg comes off by hand: the engine, the gearbox and a heavy truck's axles go on the [[engine-crane]].
 - A part goes back on loose: turn every bolt back in with **Right mouse**.
 - Bolts take about 1.5 s each on a sound truck, 2 s on a rusty one.
 

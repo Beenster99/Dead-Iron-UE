@@ -60,6 +60,12 @@ Besides the parts, each kind has:
 - `fixtures`: the cab's controls, dials, seats and small fittings, in one mesh (they are rebuilt as
   working controls in Unreal; this is their look).
 - running gear: `axle0..`, `spring0..`, `shaft0..`, `fan` (pivots at their middles, for the sim to move).
+  Dead Iron never takes these off, so its export gives them a mesh and a pivot only. Here the axles, springs
+  and propeller shafts come off: `Tools/vehicles/running_gear.py` (run by the export, and checked in CI)
+  makes each a `part` with a label, its weight (the shop's, `Data/Shop/prices.json`), bolts, and what it
+  hangs on: wheels on their axle, the axle on its two springs, a shaft on the axle it drives (`drives`:
+  which wheels turn by it). A heavy axle has an `eye` for the crane. The fan, the Sixty's axles and the
+  Thane's road wheels and track plates stay `running`.
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and

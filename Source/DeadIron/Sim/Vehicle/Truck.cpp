@@ -533,14 +533,18 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	EngineState& e = t.Engine;
 	const double EngineOmega = RadPerSec(e.Rpm);
 	// (Nothing to the wheels with her gearbox stripped, or her engine or her gearbox out of her.)
-	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") ? 0 : OverallRatio(t.Gear, t.Range);
+	// A propeller shaft off her (Workshop: shaft0 to her front axle, shaft1 to her rear) drives nothing at its end.
+	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = !t.IsGone("shaft1");
+	const bool FrontDrive = t.FourWD && FrontShaft;
+	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, t.Range);
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
 	const EngineTorques Torques = StepEngine(T, W, t, dt, Winch ? Winch->EngineDrag(t) : 0);
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
-	if (t.FourWD) Driven[size_t(ND++)] = 0, Driven[size_t(ND++)] = 1;
-	for (int i = 2; i < N; i++) Driven[size_t(ND++)] = i;
+	if (FrontDrive) Driven[size_t(ND++)] = 0, Driven[size_t(ND++)] = 1;
+	if (RearShaft)
+		for (int i = 2; i < N; i++) Driven[size_t(ND++)] = i;
 	const int NRear = N - 2;
 	double Shaft = 0;
 	for (int k = 0; k < ND; k++) Shaft += t.Wheels[size_t(Driven[size_t(k)])].Omega / ND;
@@ -570,7 +574,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		for (int k = 0; k < ND; k++) Clutch->A[size_t(Driven[size_t(k)] + 1)] -= Ratio / ND;
 	}
 	// Four-wheel drive: the transfer box locks the front and rear prop shafts together.
-	if (t.FourWD)
+	if (FrontDrive && RearShaft)
 	{
 		Coupling* C = P.Add(0, 400000, Unbounded);
 		C->A[1] = C->A[2] = 0.5;

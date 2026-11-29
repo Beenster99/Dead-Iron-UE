@@ -160,7 +160,7 @@ void ADIShopTest::TickHost()
 		Page->RemoveLine(0);
 		Page->RemoveLine(0);
 		if (Page->Basket().Num() != 0) { Fail(TEXT("page"), TEXT("the slip didn't empty")); return; }
-		if (!Page->Pick(TEXT("ranger/axle0")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("an axle, not sold yet, went on the slip")); return; }
+		if (!Page->Pick(TEXT("ranger/fan")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("her fan, not sold yet, went on the slip")); return; }
 		Page->SetAisle(DeadIronShop::EAisle::Kit);
 		const int32 Kit = Page->Rows();
 		Page->SetAisle(DeadIronShop::EAisle::Consumables);
@@ -204,7 +204,7 @@ void ADIShopTest::TickHost()
 		PurseBefore = Money->Purse();
 		FString Say;
 		// Refused, with nothing charged: what isn't sold yet, and what the purse can't pay.
-		if (Shop->HostOrder({Line(TEXT("ranger/axle0"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("an axle, not sold yet, was ordered")); return; }
+		if (Shop->HostOrder({Line(TEXT("ranger/fan"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("her fan, not sold yet, was ordered")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/engine"), 30)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("thirty engines were ordered on this purse")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/wheel"), 1, TEXT("doorL"))}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a wheel was ordered for a door's place")); return; }
 		Pass(TEXT("refused unsold, unaffordable, wrong place"));

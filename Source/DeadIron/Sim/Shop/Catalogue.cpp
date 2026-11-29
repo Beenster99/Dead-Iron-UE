@@ -268,7 +268,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 				if (bRunning)
 				{
 					I.bSold = false;
-					I.Why = "Not yet fitted by hand: it can be looked at, and is sold once it comes off her.";
+					I.Why = "It doesn't come off her on its own yet: it can be looked at, and is sold once it does.";
 				}
 				if (I.Kg <= 0) return Fail(Error, Kind + "'s " + Id + " has no weight (vehicle.json mass, or a family in prices.json)");
 				Items.push_back(I);
