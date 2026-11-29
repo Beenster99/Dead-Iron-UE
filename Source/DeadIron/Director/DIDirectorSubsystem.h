@@ -29,6 +29,8 @@
 #include "Radio/CallIn.h"
 #include "Chart/PaperMap.h"
 #include "Sim/Vehicle/VecMath.h"
+// (Whole: the generated code deletes GroundView, so its type must be complete here.)
+#include "Sim/Director/EstateDirectorGround.h"
 #include "DIDirectorSubsystem.generated.h"
 
 class ADITruck;
@@ -56,6 +58,8 @@ public:
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
+	// (Out of line: GroundView's type is only declared here.)
+	virtual ~UDIDirectorSubsystem() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;

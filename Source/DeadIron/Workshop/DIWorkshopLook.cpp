@@ -18,7 +18,7 @@ UMaterialInterface* PaintMaterial()
 		bLooked = true;
 		UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Workshop/Materials/M_DIVehiclePaint.M_DIVehiclePaint"));
 		if (M) M->AddToRoot();
-		else UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no M_DIVehiclePaint (run Tools/ue_build_workshop.py): paint, primer and rust won't show"));
+		else { UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no M_DIVehiclePaint (run Tools/ue_build_workshop.py): paint, primer and rust won't show")); }
 		Mat = M;
 	}
 	return Mat.Get();

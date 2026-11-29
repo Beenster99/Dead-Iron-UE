@@ -117,7 +117,7 @@ struct FMenuTest
 		if (Steps.IsEmpty())
 		{
 			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
-			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
+			else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done); }
 			return false;
 		}
 		const FString Step = Steps[0];
@@ -129,7 +129,7 @@ struct FMenuTest
 			return true;
 		}
 		if (!Why.IsEmpty()) Fail(Step, Why);
-		else UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step);
+		else { UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step); }
 		if (!Steps.IsEmpty()) Steps.RemoveAt(0);   // (the quit step empties the list itself)
 		++Done;
 		Trying = 0.0;
@@ -146,7 +146,7 @@ struct FMenuTest
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("title: test done (%d failed), quitting"), Failures);
 			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
-			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
+			else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done); }
 			Steps.Reset();
 			FPlatformMisc::RequestExit(false, TEXT("DITitleTest"));
 			return FString();
@@ -1632,7 +1632,7 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 			PanelBox->SlatePrepass(Scale);
 			const FVector2D D = PanelBox->GetDesiredSize();
 			if (!D.Equals(First, 0.5))
-				Moved = FString::Printf(TEXT("the menu changed size on "%s": %.0f x %.0f, was %.0f x %.0f"), *Rows[I].Label, D.X, D.Y, First.X, First.Y);
+				Moved = FString::Printf(TEXT("the menu changed size on \"%s\": %.0f x %.0f, was %.0f x %.0f"), *Rows[I].Label, D.X, D.Y, First.X, First.Y);
 		}
 		Selected = Was;
 		PanelBox->SlatePrepass(Scale);

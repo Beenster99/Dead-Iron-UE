@@ -114,3 +114,6 @@ ADIEngineCrane* UDIWorkshopSubsystem::SpawnCrane(const FVector& At, float Yaw)
 	bCraneStood = true;
 	return W->SpawnActor<ADIEngineCrane>(ADIEngineCrane::StaticClass(), Floor + FVector(0, 0, 1), FRotator(0.f, Yaw, 0.f), SP);
 }
+
+void UDIWorkshopSubsystem::Register(UDITeardownComponent* T) { Teardowns.AddUnique(T); }
+void UDIWorkshopSubsystem::Unregister(UDITeardownComponent* T) { Teardowns.Remove(T); }

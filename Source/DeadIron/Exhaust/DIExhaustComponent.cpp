@@ -71,9 +71,9 @@ const DeadIronExhaust::LookSpec& UDIExhaustComponent::Spec()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Exhaust/exhaust.json"));
 		std::string Error;
 		if (DeadIronExhaust::LookSpec::LoadFile(TCHAR_TO_UTF8(*Path), S, &Error))
-			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: look from %s (%d kinds)"), *Path, int32(S.Kinds.size()));
+			{ UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: look from %s (%d kinds)"), *Path, int32(S.Kinds.size())); }
 		else
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: couldn't read %s (%s): the built-in look"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: couldn't read %s (%s): the built-in look"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
 	}
 	return S;
 }

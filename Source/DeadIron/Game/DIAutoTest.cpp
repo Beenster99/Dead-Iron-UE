@@ -155,5 +155,5 @@ void ADIAutoTest::TickPerf(float DeltaSeconds)
 	if (Fps >= 59.5) Pass(TEXT("perf:60fps"));
 	else if (Role.IsEmpty()) Fail(TEXT("perf:60fps"), FString::Printf(TEXT("%.1f fps average"), Fps));
 	// In a co-op run a slow frame rate is logged but doesn't quit: the guest may not have joined yet.
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED perf:60fps: %.1f fps average"), Fps);
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED perf:60fps: %.1f fps average"), Fps); }
 }

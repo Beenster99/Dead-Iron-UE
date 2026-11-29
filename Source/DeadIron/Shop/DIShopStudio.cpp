@@ -189,8 +189,8 @@ void DIShopStudio::FMeter::Tick(float DeltaSeconds, bool bOn, bool bMayRead, USc
 			if (bClose || Reads >= 8)
 			{
 				if (!bSettled)
-					UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: the studio's backdrop reads %.3f (wants %.3f) after %d reads: exposure %+.2f stops (trim %+.2f)"),
-						Read, BackdropTarget, Reads, Base + Trim, Trim);
+					{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: the studio's backdrop reads %.3f (wants %.3f) after %d reads: exposure %+.2f stops (trim %+.2f)"),
+						Read, BackdropTarget, Reads, Base + Trim, Trim); }
 				bSettled = true;
 				Reads = 0;
 				Next = 15.f;   // and a look now and then while it's up
