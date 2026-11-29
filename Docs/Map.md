@@ -136,8 +136,7 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
 
 - `M_EstateGround`: the eight scanned layers (`Tools/map/textures.json`, a Megascans surface from Fab
   first where the project has it) blended by the weight pictures (by world position; the tiles' vertex weights only without them), on screen every frame, and also
-  written into `RVT_EstateGround`, a runtime virtual texture over the field, for the rut patch's
-  `MF_GroundSurface`. (0.1.0 drew the screen from that texture, and on Si-Beast under UE 5.8 the ground
+  written into `RVT_EstateGround`, a runtime virtual texture over the field, which nothing reads now. (0.1.0 drew the screen from that texture, and on Si-Beast under UE 5.8 the ground
   near the camera came out black, so the screen no longer depends on it. 0.2.0 then drew it a flat
   blue-grey: no scans had been fetched on that PC. The builder now fetches any missing scans itself,
   logs "ground weights:" for the first tile (its vertex colours and UV channels, which carry the
@@ -145,8 +144,11 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
   by the weather's `Wetness` (only the bare layers, gravel, rock, tarmac and stones, go glossy; grass, moor, bog and forest floor just darken), through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
   `ADIEstate` shares one instance of it among the tiles as World Partition streams them in, and hands
   it to `UGroundMemorySubsystem::AddGroundMaterial`.
-- `MF_GroundSurface`: the ground's BaseColor and Roughness at any world point, from the virtual
-  texture. The rut patch's material draws it under its ruts, so patch and ground match at the rim.
+- `MF_GroundSurface`: the ground's BaseColor and Roughness at any world point, worked out as
+  `M_EstateGround` works them (the same layers, weight pictures and wetness: `ground_look()`). The rut
+  patch's material draws it under its ruts, so patch and ground match at the rim. (Until 0.3.0 it read
+  the virtual texture, whose pages came back unwritten in the packaged game: the patch round a truck
+  drew black and mirror-like polygons.)
 - `M_EstateWater` (`MI_Burn`, `MI_Sea`): single layer water with travelling waves, peat-brown in the
   burns; the burns rise with the weather's `FloodRise`.
 - The level `/Game/Maps/Estate` (World Partition): the tiles, the far hills, the bridges, the water, the

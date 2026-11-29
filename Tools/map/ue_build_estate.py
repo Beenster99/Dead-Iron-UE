@@ -23,9 +23,9 @@ What it makes:
   /Game/Map/Far, Bridges, Water  the far hills (Nanite, no collision), the bridges, the water's surfaces
   /Game/Map/RVT_EstateGround    a runtime virtual texture of the ground's look over the field: the eight
                                 scanned layers are blended into it once per page, not every frame
-  /Game/Map/MF_GroundSurface    the ground's look (BaseColor, Roughness) at any world point, from that
-                                texture: the rut patch's material draws it under its ruts, so the patch
-                                and the base ground match at its rim
+  /Game/Map/MF_GroundSurface    the ground's look (BaseColor, Roughness) at any world point, worked out
+                                as M_EstateGround works it (ground_look): the rut patch's material draws
+                                it under its ruts, so the patch and the base ground match at its rim
   /Game/Map/M_EstateGround      the terrain: the layers into the virtual texture; on screen the virtual
                                 texture, wet with the weather (MPC_Weather Wetness), through the ruts'
                                 MF_GroundRuts (a "RutTex" texture parameter, Painted 1; ADIEstate hands
@@ -568,15 +568,18 @@ def ground_rvt():
         return None, None
 
 
-def surface_function(rvt, kind):
+def surface_function(tex, spec, weights, mpc, mpc_names):
     """/Game/Map/MF_GroundSurface: the ground's BaseColor and Roughness at the pixel's world point (no inputs),
-    from the virtual texture; plain earth without it."""
+    worked out as M_EstateGround works them (the layers by the weight pictures, and the weather's wetness),
+    so the rut patch and the ground beside it match at the rim; plain earth without the weight pictures.
+    (Until 0.3.0 it read RVT_EstateGround. In the packaged game that texture's pages came back unwritten,
+    black and glossy, and the patch round a truck showed as black and mirror-like polygons.)"""
     mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
-    mf.set_editor_property("description", "The estate ground's look at this world point, from RVT_EstateGround (Docs/Map.md). The rut patch draws it under its ruts.")
+    mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
     g = Graph(mf, True)
-    if rvt is not None:
-        s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -800, virtual_texture=rvt, material_type=kind)
-        col, col_out, rough, rough_out = s, "BaseColor", s, "Roughness"
+    if weights:
+        look = ground_look(g, tex, spec, weights_by_position(g, weights), mpc, mpc_names)
+        col, col_out, rough, rough_out = look[0], look[1], look[2], look[3]
     else:
         col, col_out, rough, rough_out = g.const((0.16, 0.14, 0.09)), "", g.const(0.9), ""
     o1 = g.node(unreal.MaterialExpressionFunctionOutput, 0, output_name="BaseColor", sort_priority=0)
@@ -586,6 +589,52 @@ def surface_function(rvt, kind):
     mel.update_material_function(mf)
     eal.save_loaded_asset(mf)
     return mf
+
+
+def weights_by_position(g, weights):
+    """The eight layers' weights from the two pictures over the field, by world position, as [(node, out)] x 3."""
+    wa, wb, info = weights
+    uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(),
+              g.node(unreal.MaterialExpressionConstant2Vector, r=float(info["x0"]), g=float(info["z0"])))
+    uv = g.op(unreal.MaterialExpressionDivide, uv, const_b=float(info["size"]))
+
+    def rgba(t):
+        s = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=t,
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                   sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+        g.link(uv, s, "UVs")
+        four = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(s, four, "A")
+        g.link(s, four, "B", "A")
+        return four
+    a4, b4 = rgba(wa), rgba(wb)
+    b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
+    g.link(b4, b_hi)
+    return [(a4, ""), (b4, ""), (b_hi, "")]
+
+
+def ground_look(g, tex, spec, w, mpc, mpc_names):
+    """The ground's look from the weights w: (base, base_out, rough, rough_out, normal_ts, colour, rough1),
+    base and rough with the weather's wetness laid on. Shared by M_EstateGround and MF_GroundSurface."""
+    layers = ground_layers(g, tex, spec)
+    colour = blend(g, layers, 0, w)
+    normal_ts = blend(g, layers, 1, w)
+    rough = blend(g, layers, 2, w)
+    rough1 = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
+    g.link(rough, rough1)
+    base, base_out, r_, r_out = colour, "", rough1, ""
+    # The weather's wetness (MPC_Weather Wetness), after the virtual texture so a shower needs no redraw.
+    if mpc is not None and "Wetness" in mpc_names:
+        wet = g.collection(mpc, "Wetness")
+        bare = g.custom(BARE, ["W0", "W1", "W2"], F1, "Bare ground share")
+        for i, src in enumerate(w):
+            g.link(src[0], bare, "W%d" % i, src[1])
+        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete.)
+        wet_bare = g.mul(wet, bare)
+        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.35), g.const(1.0), bare)))
+        base = g.mul(base, dark, a_out=base_out); base_out = ""
+        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet_bare, a_out=r_out); r_out = ""
+    return base, base_out, r_, r_out, normal_ts, colour, rough1
 
 
 # Bare layers (gravel, rock, tarmac, stones) shine when wet; grass, heather, the bog and the forest floor
@@ -609,44 +658,24 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
         try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
         rvt = None
     g = Graph(m)
-    layers = ground_layers(g, tex, spec)
-    vc = g.node(unreal.MaterialExpressionVertexColor)
-    uv1 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
-    uv2 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=2)
-    # The vertex colour as one float4 (R grass, G moor, B peat, A forest floor).
-    vc4 = g.node(unreal.MaterialExpressionAppendVector)
-    g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
-    g.link(vc, vc4, "B", "A")
-    w = [(vc4, ""), (uv1, ""), (uv2, "")]
     if weights:
         # The weights from the two pictures over the field, by world position (0.2.0's ground drew no layers:
         # the tiles' vertex colours and UV channels didn't survive UE 5.8's import).
-        wa, wb, info = weights
-        uv = g.op(unreal.MaterialExpressionSubtract, g.world_xy(),
-                  g.node(unreal.MaterialExpressionConstant2Vector, r=float(info["x0"]), g=float(info["z0"])))
-        uv = g.op(unreal.MaterialExpressionDivide, uv, const_b=float(info["size"]))
-
-        def rgba(t):
-            s = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=t,
-                       sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
-                       sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
-            g.link(uv, s, "UVs")
-            four = g.node(unreal.MaterialExpressionAppendVector)
-            g.link(s, four, "A")
-            g.link(s, four, "B", "A")
-            return four
-        a4, b4 = rgba(wa), rgba(wb)
-        b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
-        g.link(b4, b_hi)
-        w = [(a4, ""), (b4, ""), (b_hi, "")]
-    colour = blend(g, layers, 0, w)
-    normal_ts = blend(g, layers, 1, w)
-    rough = blend(g, layers, 2, w)
-    rough1 = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
-    g.link(rough, rough1)
+        w = weights_by_position(g, weights)
+    else:
+        vc = g.node(unreal.MaterialExpressionVertexColor)
+        uv1 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
+        uv2 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=2)
+        # The vertex colour as one float4 (R grass, G moor, B peat, A forest floor).
+        vc4 = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
+        g.link(vc, vc4, "B", "A")
+        w = [(vc4, ""), (uv1, ""), (uv2, "")]
+    base, base_out, r_, r_out, normal_ts, colour, rough1 = ground_look(g, tex, spec, w, mpc, mpc_names)
     if rvt is not None:
         # Into the virtual texture: colour, roughness, and the normal in world space (the tile's own normal
-        # bent by the layers' detail).
+        # bent by the layers' detail). Nothing reads it now (MF_GroundSurface works the look itself since
+        # 0.3.0); it is still written for anything that may want it.
         to_world = g.node(unreal.MaterialExpressionTransform, -400,
                           transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT,
                           transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
@@ -658,21 +687,8 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
         g.link(g.const(0.5), out, "Specular")
     # On screen: the layers blended here, every frame. (It drew what the virtual texture held until 0.1.0:
     # on Si-Beast under UE 5.8 the ground near the camera came out black, its pages not written or not
-    # kept, so the picture no longer hangs on it. The texture is still written for the rut patch, whose
-    # MF_GroundSurface reads it under its ruts.)
-    base, base_out, r_, r_out = colour, "", rough1, ""
+    # kept, so the picture no longer hangs on it.)
     nrm, nrm_out = normal_ts, ""
-    # The weather's wetness (MPC_Weather Wetness), after the virtual texture so a shower needs no redraw.
-    if mpc is not None and "Wetness" in mpc_names:
-        wet = g.collection(mpc, "Wetness")
-        bare = g.custom(BARE, ["W0", "W1", "W2"], F1, "Bare ground share")
-        for i, src in enumerate(w):
-            g.link(src[0], bare, "W%d" % i, src[1])
-        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete.)
-        wet_bare = g.mul(wet, bare)
-        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.35), g.const(1.0), bare)))
-        base = g.mul(base, dark, a_out=base_out); base_out = ""
-        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet_bare, a_out=r_out); r_out = ""
     if far:
         wp = g.node(unreal.MaterialExpressionWorldPosition)
         cam = g.node(unreal.MaterialExpressionCameraPositionWS)
@@ -1095,7 +1111,7 @@ def build():
     weights = import_weights(man)
     mpc, mpc_names = weather_mpc()
     rvt, kind = ground_rvt()
-    surface = surface_function(rvt, kind)
+    surface = surface_function(tex, spec, weights, mpc, mpc_names)
     ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights)
     farm = far_material(tex, spec)
     field_far = ground_material(tex, spec, None, None, None, mpc, mpc_names, weights, far=True) if weights else farm
