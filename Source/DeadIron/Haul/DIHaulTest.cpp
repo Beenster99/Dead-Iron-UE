@@ -1,0 +1,283 @@
+#include "Haul/DIHaulTest.h"
+
+#include "Camera/CameraActor.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Haul/DIHaulSubsystem.h"
+#include "Haul/DITruckRamps.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Sim/Recovery/Recovery.h"
+#include "UnrealClient.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DITeardownComponent.h"
+
+namespace DIHaulTestDetail
+{
+const FName Ramps(TEXT("upg_hydraulicRamps"));
+// How far behind the ramps' foot the Ranger's nose stands (m: the rails take her within 1.6 m).
+constexpr double Gap = 0.8;
+} // namespace DIHaulTestDetail
+
+using namespace DIHaulTestDetail;
+
+ADIHaulTest::ADIHaulTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	SetReplicates(false);
+}
+
+void ADIHaulTest::StartIfAsked(UWorld* World)
+{
+	if (!FParse::Param(FCommandLine::Get(), TEXT("DIHaulTest"))) return;
+	if (!World || World->GetNetMode() == NM_Client || TActorIterator<ADIHaulTest>(World)) return;
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	World->SpawnActor<ADIHaulTest>(ADIHaulTest::StaticClass(), FTransform::Identity, P);
+}
+
+void ADIHaulTest::Pass(const FString& What) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS haul:%s"), *What); }
+
+void ADIHaulTest::Fail(const FString& What, const FString& Why)
+{
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED haul:%s: %s"), *What, *Why);
+	Quit();
+}
+
+void ADIHaulTest::Quit()
+{
+	Step = 1000;
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+bool ADIHaulTest::StandLorry(const FVector& Around)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return false;
+	for (; Tried < 72; ++Tried)
+	{
+		const int32 R = Tried / 12, I = Tried % 12;
+		const float Yaw = I * 30.f;
+		const FVector At = Around + FRotator(0.f, Yaw + 90.f, 0.f).Vector() * (1500.f + R * 800.f);
+		if (!Trucks->ClearFor(TEXT("carrier"), At, Yaw)) continue;
+		Lorry = Trucks->Spawn(TEXT("carrier"), At + FVector(0, 0, 50.f), Yaw);
+		if (Lorry.IsValid())
+		{
+			++Tried;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool ADIHaulTest::StandDead()
+{
+	// The Ranger square behind her, her front axle Gap m behind the foot of the (hydraulic) ramps.
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
+	ADITruck* L = Lorry.Get();
+	const DeadIronSim::TruckSim* D = Trucks ? Trucks->SimOf(TEXT("ranger")) : nullptr;
+	const DeadIronSim::HaulSpec* H = Haul && L ? Haul->KindHaul(L->Kind) : nullptr;
+	if (!L || !D || !H) return false;
+	DeadIronSim::DeckSpec Deck = H->Deck;
+	Deck.RampLength += 1.2; // (the hydraulic ramps' row: deck.rampLength add 1.2)
+	const double Z = Deck.FootZ() + Gap - (D->Spec().Front.Z - D->Kit().Com.z);
+	const FVector At = L->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronSim::V3(0, 0, Z)));
+	const float Yaw = L->GetActorRotation().Yaw;
+	if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) return false;
+	Dead = Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw);
+	if (!Dead.IsValid()) return false;
+	UE_LOG(LogDeadIron, Display, TEXT("haul test: a Carrier at %s, a Ranger behind her at %s"), *L->GetActorLocation().ToString(), *At.ToString());
+	return true;
+}
+
+void ADIHaulTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (Step >= 1000) return;
+	if (Age > 600.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 10 minutes"), Step)); return; }
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	const double In = Age - StepAt;
+	ADITruck* L = Lorry.Get();
+	ADITruck* D = Dead.Get();
+	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
+	UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+	if (Step > 1 && (!L || !D)) { Fail(TEXT("trucks"), TEXT("a truck went")); return; }
+	switch (Step)
+	{
+	case 0:
+		if (In < 10.0 || !Me || !Haul || !Rec) return;
+		if (!StandLorry(Me->GetActorLocation())) { Fail(TEXT("stand"), TEXT("nowhere clear for a Carrier with a Ranger behind her")); return; }
+		Next();
+		return;
+	case 1:
+		// (Her sim placed her: her frame says where behind her is.)
+		if (!L) { Fail(TEXT("stand"), TEXT("the Carrier went")); return; }
+		if (In < 2.0 || !L->SimState()) return;
+		if (!StandDead())
+		{
+			L->Destroy();
+			Step = 0;
+			StepAt = Age - 10.0;
+			return;
+		}
+		Next();
+		return;
+	case 2:
+	{
+		UDITeardownComponent* Tear = L->FindComponentByClass<UDITeardownComponent>();
+		if (In < 3.0 || !L->SimState() || !D->SimState() || !Tear || !Tear->HasStarted())
+		{
+			if (In > 30.0) Fail(TEXT("stand"), TEXT("the trucks weren't ready after 30 s"));
+			return;
+		}
+		if (!UDITruckRamps::Of(L)) { Fail(TEXT("ramps"), TEXT("the Carrier has no ramps")); return; }
+		if (UDITruckRamps::Of(D)) { Fail(TEXT("ramps"), TEXT("the Ranger has ramps")); return; }
+		Pass(TEXT("ramps"));
+		Tear->HostPutOn(Ramps);
+		// The Ranger dead: her handbrake off, out of gear, her engine never started.
+		// (No one sits in either: their controls are set as the host would apply a driver's.)
+		FDITruckControls DC;
+		DC.bHandbrake = false;
+		DC.Gear = 0;
+		D->HostSetControls(DC);
+		LorryControls = FDITruckControls();
+		LorryControls.bMaster = true;
+		LorryControls.bStarter = true;
+		L->HostSetControls(LorryControls);
+		Next();
+		return;
+	}
+	case 3:
+	{
+		const DeadIronSim::HaulSpec* H = Haul->HaulFor(L);
+		if (!L->SimState()->Engine.Running || !H || !H->Deck.Powered)
+		{
+			if (In > 30.0) Fail(TEXT("start"), FString::Printf(TEXT("after 30 s: engine %s, hydraulic ramps %s"), L->SimState()->Engine.Running ? TEXT("running") : TEXT("not running"), H && H->Deck.Powered ? TEXT("on") : TEXT("not on her deck")));
+			return;
+		}
+		Pass(FString::Printf(TEXT("start ramps %.2f m"), H->Deck.RampLength));
+		LorryControls.bStarter = false;
+		LorryControls.HandThrottle = 0.6f;
+		L->HostSetControls(LorryControls);
+		const FString Why = Haul->HostToggleRamps(L);
+		if (!Why.IsEmpty()) { Fail(TEXT("ramps-down"), Why); return; }
+		Next();
+		return;
+	}
+	case 4:
+		if (Haul->RampsOpen(L) < 1.0)
+		{
+			if (In > 8.0) Fail(TEXT("ramps-down"), FString::Printf(TEXT("hydraulic ramps %.0f %% down after 8 s"), Haul->RampsOpen(L) * 100.0));
+			return;
+		}
+		Pass(FString::Printf(TEXT("ramps-down in %.1f s"), In));
+		Next();
+		return;
+	case 5:
+	{
+		// Her winch hook taken from its rest and put on the Ranger's front tow point.
+		if (!Me) return;
+		FVector Rest, Tow;
+		const DeadIronSim::RecoverySpec* S = Rec->SpecFor(D);
+		const int32 Point = S ? S->Point("front") : -1;
+		if (!Rec->HookRest(L, Rest) || Point < 0 || !Rec->TowPoint(D, Point, Tow)) { Fail(TEXT("hook"), TEXT("no hook rest or tow point")); return; }
+		Me->TeleportTo(Rest + FVector(0, 0, 60.f), Me->GetActorRotation());
+		FString Why;
+		if (!Rec->HostTakeHook(Me, L, &Why)) { Fail(TEXT("hook"), TEXT("couldn't take her hook: ") + Why); return; }
+		Me->TeleportTo(Tow + FVector(0, 0, 60.f) + (Tow - L->GetActorLocation()).GetSafeNormal2D() * 120.f, Me->GetActorRotation());
+		FDIHookTarget To;
+		To.Truck = D;
+		To.Point = Point;
+		if (!Rec->HostAttachHook(Me, To, &Why)) { Fail(TEXT("hook"), TEXT("couldn't hook the Ranger: ") + Why); return; }
+		Pass(TEXT("hook"));
+		Next();
+		return;
+	}
+	case 6:
+	{
+		// Wound in (the lever held in, as at her control box).
+		DeadIronSim::RecoveryWorld* RW = Rec->World();
+		const int32 Slot = Rec->SlotOf(L);
+		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
+		if (!Wn) { Fail(TEXT("wind"), TEXT("no winch")); return; }
+		Wn->Lever = 1;
+		if (!Haul->CarriedOn(D))
+		{
+			if (In > 30.0) Fail(TEXT("taken"), TEXT("the rails didn't take the Ranger in 30 s of winding"));
+			return;
+		}
+		if (Haul->CarriedOn(D) != L) { Fail(TEXT("taken"), TEXT("taken by another truck")); return; }
+		Pass(FString::Printf(TEXT("taken after %.1f s"), In));
+		Next();
+		return;
+	}
+	case 7:
+	{
+		DeadIronSim::RecoveryWorld* RW = Rec->World();
+		const int32 Slot = Rec->SlotOf(L);
+		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
+		if (Wn) Wn->Lever = 1;
+		if (!Haul->CarriedOn(D)) { Fail(TEXT("home"), TEXT("let go on the way up")); return; }
+		if (!Haul->IsHome(D))
+		{
+			if (In > 120.0) Fail(TEXT("home"), TEXT("not home after 2 minutes of winding"));
+			return;
+		}
+		if (Wn) Wn->Lever = 0;
+		// On her deck: her wheels well above the ground the Carrier stands on.
+		const double Up = (D->GetActorLocation().Z - L->GetActorLocation().Z) / 100.0;
+		Pass(FString::Printf(TEXT("home after %.1f s, her middle %.2f m above the Carrier's"), In, Up));
+		if (Up < 0.3) { Fail(TEXT("on-deck"), FString::Printf(TEXT("her middle only %.2f m above the Carrier's"), Up)); return; }
+		Pass(TEXT("on-deck"));
+		const FString Why = Haul->HostToggleRamps(L);
+		if (!Why.IsEmpty()) { Fail(TEXT("ramps-up"), Why); return; }
+		Next();
+		return;
+	}
+	case 8:
+		if (Haul->RampsOpen(L) > 0.0)
+		{
+			if (In > 8.0) Fail(TEXT("ramps-up"), TEXT("the ramps didn't fold up"));
+			return;
+		}
+		if (!Haul->IsHome(D)) { Fail(TEXT("ramps-up"), TEXT("she left the deck as the ramps folded")); return; }
+		Pass(TEXT("ramps-up"));
+		{
+			// A picture from beside her tail, looking along her deck.
+			const FVector Side = L->GetActorQuat().RotateVector(FVector(1, 0, 0));
+			const FVector Tail = L->GetActorQuat().RotateVector(FVector(0, 1, 0));
+			const FVector From = L->GetActorLocation() + Side * 900.f + Tail * 700.f + FVector(0, 0, 350.f);
+			if (!Cam) Cam = W->SpawnActor<ACameraActor>(From, (L->GetActorLocation() - From).Rotation());
+			if (PC && Cam) PC->SetViewTargetWithBlend(Cam, 0.f);
+		}
+		Next();
+		return;
+	case 9:
+		if (In < 2.0) return;
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_home.png"), false, false);
+		Next();
+		return;
+	case 10:
+		if (In < 2.0) return;
+		Pass(TEXT("done"));
+		Next();
+		return;
+	case 11:
+		if (In > 1.0) Quit();
+		return;
+	default:
+		return;
+	}
+}

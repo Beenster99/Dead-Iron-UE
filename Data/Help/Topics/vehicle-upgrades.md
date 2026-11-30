@@ -63,7 +63,8 @@ A truck ordered new never has one. Fewer than one in four of the others arrives 
 already on her.
 
 Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
-[[recovery-gear]].
+[[recovery-gear]]. The Carrier's hauling kits (deck winch, hydraulic ramps, tilt bed, deck extensions,
+lashing points) are on [[carrier-deck]].
 
 ## On sale now
 
@@ -156,4 +157,5 @@ wedge on your map is about a third as wide.
 The **kit locker** and **roof rack** carry extra recovery kit: it is with her kit wherever she goes
 ([[recovery-kit]]).
 
-The big role kits like cranes and dozer blades come next.
+The big role kits like cranes and dozer blades come next. The Carrier's hauling kits are already in:
+[[carrier-deck]].

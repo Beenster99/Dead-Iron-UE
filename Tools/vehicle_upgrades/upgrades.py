@@ -636,6 +636,10 @@ MODELS.update(running.MODELS)
 CAB_MODELS = cab_models.models(Model)
 MODELS.update(CAB_MODELS)
 
+# V5 part B, hauling and towing kits (Tools/vehicle_upgrades/haul_models.py).
+from haul_models import models as haul_models  # noqa: E402
+MODELS.update(haul_models(Model, At))
+
 
 def surface_of(m, tag):
     """Her own parts' surface of this tag (its colour, finish, whether it takes paint), for an upgrade's."""

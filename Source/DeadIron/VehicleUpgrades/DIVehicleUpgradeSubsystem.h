@@ -17,6 +17,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Haul/Deck.h"
 #include "Sim/Recovery/RecoveryTuning.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
@@ -64,6 +65,10 @@ public:
 	// (her kind's, UDIRecoverySubsystem::SpecOf). Kept alive a while after she is retuned again, so
 	// whoever still holds it this frame never reads a freed one.
 	const DeadIronSim::RecoverySpec* RecoveryOf(const ADITruck* Truck) const;
+	// (V5) Every machine: her own deck numbers (the hauling kits: longer powered ramps, a tilt bed, deck
+	// extensions, lashing points), made with her own tuning; null if she has no upgrades on (her kind's,
+	// UDIHaulSubsystem). Kept alive as RecoveryOf's is.
+	const DeadIronSim::HaulSpec* HaulOf(const ADITruck* Truck) const;
 	// Host: a knock At her (design frame), pushed Into her, Depth deep: the share of it a guard on her
 	// takes (0 none: Sim/VehicleUpgrades/RecoveryGear), the guard bent by it. Guard: that guard's place.
 	double HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard);
@@ -79,6 +84,7 @@ private:
 		std::string Signature;
 		DeadIronSim::RecoverySpec Recovery;
 		bool bRecovery = false;
+		DeadIronSim::HaulSpec Haul;
 	};
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
 	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
