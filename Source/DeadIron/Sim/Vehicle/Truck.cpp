@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "EngineModel.h"
+#include "RunningGear.h"
 
 namespace DeadIronSim
 {
@@ -477,7 +478,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// (A bent track rod pulls her road wheels off where the steering wheel has them: Sim/Repair
 	// SteerPull, Docs/Repair.md. 0.12 of full lock to her left at a fully bent rod; none on a straight one.)
 	const double RodPull = -0.12 * std::min(1.0, std::max(0.0, t.FaultIn("trackRod", "bent")));
-	SteerAngles(T, K.Wheelbase, Clamp(t.SteerActual + RodPull, -1.0, 1.0), SteerL, SteerR);
+	// (D4, RunningGear.h: worn track rod ends or steering box: the road wheels follow through the free play.)
+	SteerAngles(T, K.Wheelbase, Clamp((Tracked ? t.SteerActual : RunningGear::SteerThroughPlay(t, dt)) + RodPull, -1.0, 1.0), SteerL, SteerR);
 
 	// ---- 1. suspension: each wheel's ray, spring and load ----
 	std::array<Contact, MaxWheels> Cs;
@@ -557,7 +559,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		w.Length = std::fmax(Su.MinLength, Len);
 		// How fast the mounting point is coming down the ray (the spring closing).
 		const double Closing = -B.PointVelocity(Hp).Dot(Up);
-		double Load = m.Stiffness * (Su.MaxLength - w.Length) + m.Damping * Closing;
+		// (D4, RunningGear.h: a broken leaf, a damper that has lost its oil.)
+		double Load = m.Stiffness * RunningGear::SpringShare(t, i) * (Su.MaxLength - w.Length) + m.Damping * RunningGear::DamperShare(t, i) * Closing;
 		// Past the bump stop: the tyre and the rubber, much stiffer.
 		if (Len < Su.MinLength) Load += Su.BumpStiffness * (Su.MinLength - Len) + Su.BumpDamping * std::fmax(0.0, Closing);
 		Load = std::fmax(0.0, Load);
@@ -710,7 +713,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	if (Tracked)
 		for (int i = 0; i < N; i++) Driven[size_t(ND++)] = i;
 	else if (RearShaft)
-		for (int i = 2; i < N; i++) Driven[size_t(ND++)] = i;
+		for (int i = 2; i < N; i++)
+			if (RunningGear::WheelDriven(t, i)) Driven[size_t(ND++)] = i;   // (D4: a broken half shaft)
 	const int NRear = N - 2;
 	double Shaft = 0;
 	for (int k = 0; k < ND; k++) Shaft += t.Wheels[size_t(Driven[size_t(k)])].Omega / ND;
@@ -747,7 +751,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// Engine friction (and compression when she isn't firing): the crank against standing still.
 	P.Add(0, 5000, Torques.Drag)->A[0] = 1;
 	Coupling* Clutch = nullptr;
-	if (Ratio != 0 && ClutchCapacity > 0)
+	if (Ratio != 0 && ClutchCapacity > 0 && ND > 0)
 	{
 		// The clutch: the crank against the gearbox input. Its torque reaches the driven wheels
 		// multiplied by the gearing and shared equally (open differentials).
@@ -841,12 +845,15 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// wheel too, and wears free as the wheel is dragged round.
 		if (w.Seized > 0) w.Seized = std::fmax(0.0, w.Seized - (std::fabs(w.Omega) * R * dt) / T.Brakes.FreeAfter);
 		// (A wheel off her: her corner is on its brake drum, which does not turn.)
-		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized;
+		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low.)
+		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
 		// (W2, Dead Iron UE) A wet drum loses most of its bite until it dries (Wading.h).
 		if (WT && w.BrakeWet > 0 && Brake < 1e7) Brake *= 1 - WT->Brakes.Fade * w.BrakeWet;
 		// (Very stiff: a brake that can hold the wheel holds it still, it doesn't let it creep.)
 		// (On tracks her brakes are the tracks', above.)
 		if (Brake > 0 && !Tracked) P.Add(0, 1e8, Brake)->A[size_t(i + 1)] = 1;
+		// (D4) A worn hub bearing drags on its wheel.
+		if (const double Bd = Tracked ? 0.0 : RunningGear::BearingDrag(T, t, i)) P.Add(0, Bd / 0.3, Bd)->A[SpinOf(i)] = 1;
 		if (!c.On) continue;
 		// Rolling resistance, and the work of turning a wheel in mud. (A track presses the ground far less
 		// hard than a tyre, so soft ground costs it less to cross: by the root of its spread. A road wheel
@@ -1149,8 +1156,13 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	t.AngVel = B.AngVel;
 	t.Rot = B.Rot;
 	t.Speed = B.Vel.Dot(V3(0, 0, -1).Rotated(B.Rot));
+	// (D4) Her running gear's faults between steps: heat, leaks, a synchro, a stuck clutch, a joint's clunk.
+	RunningGear::Step(T, t, t.Engine.Torque, dt);
 }
 } // namespace DeadIronSim
 
 // (W2) A truck in water: Dead Iron's wading and Dead Iron UE's fuller model.
 #include "Wading.inl"
+
+// (D4) Her running gear's faults: charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
+#include "RunningGear.inl"

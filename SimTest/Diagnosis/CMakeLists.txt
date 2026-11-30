@@ -1,0 +1,21 @@
+# The fault-finding board (Source/DeadIron/Sim/Diagnosis): the charts in Data/Diagnosis, a job card's
+# logic, the test bench and its observers, and the solver that must find every fault on every kind.
+# Docs/Diagnosis.md "The fault-finding board". Each fault area keeps its observers in its own file below.
+set(DI_DIAG
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Fix/FixSpec.cpp
+  ${DI_SIM}/Fix/Faults.cpp
+  ${DI_SIM}/Fix/Service.cpp
+  ${DI_SIM}/Fix/Diagnosis.cpp
+  ${DI_SIM}/Diagnosis/Chart.cpp
+  ${DI_SIM}/Diagnosis/Bench.cpp
+  ${DI_SIM}/Diagnosis/ObserveCore.cpp
+  ${DI_SIM}/Diagnosis/ObserveLeaks.cpp
+  ${DI_SIM}/Diagnosis/ObserveEngine.cpp
+  ${DI_SIM}/Diagnosis/ObserveRunning.cpp
+  ${DI_SIM}/Diagnosis/ObserveMachines.cpp)
+di_sim_test(solver_test solver_test.cpp ${DI_DIAG})

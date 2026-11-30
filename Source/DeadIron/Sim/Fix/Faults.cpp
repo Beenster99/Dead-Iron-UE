@@ -8,6 +8,13 @@
 
 namespace DeadIronFix
 {
+// (D4: the running gear's faults and conditions, GearFaults.inl at the end of this file.)
+namespace GearFaultsDetail
+{
+void AddGearFaults(std::vector<FaultDef>& L);
+std::vector<std::pair<const char*, std::vector<std::string>>> GearConditions();
+} // namespace GearFaultsDetail
+
 namespace FaultsDetail
 {
 double Between(const std::array<double, 2>& R, double X) { return R[0] + (R[1] - R[0]) * X; }
@@ -190,6 +197,9 @@ std::vector<FaultDef> MakeFaults()
 	L.push_back({"radiatorLeak", ESystem::Cooling, "radiator", 2, "The radiator leaks: water drips from under her nose and the level falls, fast once she is hot.", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("radiator", "leak", Between(S.LeakDealt, R())); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("radiator") ? 0.0 : T.FaultIn("radiator", "leak"); }});
+	// (D4) Charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
+	GearFaultsDetail::AddGearFaults(L);
+	// (D5) Special machines: tracks, winch and PTO, cranes and legs, trailers, fitted kit (MachineFaults.inl).
 	AddMachineFaults(L);
 	return L;
 }
@@ -244,6 +254,9 @@ const std::vector<CondFaults>& CondTable()
 		{"forded", {"drownedEngine", "waterInFilter", "dampStarter"}},
 		{"handbrake", {"slackHandbrake"}},
 	};
+	// (D4) One condition per running gear fault: GearFaults.inl.
+	for (const auto& G : GearFaultsDetail::GearConditions()) C.push_back({G.first, G.second});
+	// (D5) One per special machine fault: MachineFaults.inl.
 	AddMachineConditions(C);
 	return C;
 	}();
@@ -381,3 +394,6 @@ std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const 
 	return Out;
 }
 } // namespace DeadIronFix
+
+// (D4) The running gear's faults (Docs/RunningGear.md).
+#include "Fix/GearFaults.inl"
