@@ -37,7 +37,9 @@ const DeadIronVehicleUpgrades::Book& UDIVehicleUpgradeSubsystem::Upgrades()
 		bRead = true;
 		std::string Err;
 		if (!B.LoadFile(U8(Full(TEXT("VehicleUpgrades/upgrades.json"))), &Err))
+		{
 			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] vehicle upgrades: can't read Data/VehicleUpgrades/upgrades.json: %s"), *S(Err));
+		}
 	}
 	return B;
 }
@@ -179,9 +181,13 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	DeadIronSim::Json J = *B;
 	std::string Err;
 	for (const auto& E : F)
-		if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first))
-			if (!DeadIronVehicleUpgrades::ApplyEdits(J, *U, E.second, &Err))
-				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] vehicle upgrades: %s on %s: %s"), *S(E.first), *Truck->GetName(), *S(Err));
+	{
+		const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first);
+		if (U && !DeadIronVehicleUpgrades::ApplyEdits(J, *U, E.second, &Err))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] vehicle upgrades: %s on %s: %s"), *S(E.first), *Truck->GetName(), *S(Err));
+		}
+	}
 	TUniquePtr<FOwnSim> New = MakeUnique<FOwnSim>();
 	if (!New->Spec.FromJson(J, &Err))
 	{
