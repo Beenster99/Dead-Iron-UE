@@ -37,7 +37,7 @@ You need empty hands to push one (press **1** to put a tool away). Every piece o
 
 ## Power: plugging a light in
 
-A light only switches on or off when it has **power**. Each one has a 25 m orange lead with a **3-pin plug** on the end, lying coiled by its foot. Plug it into a **wall socket** in the shed (there are double sockets on the back and side walls) for mains power, or into the **generator** out in the field.
+A light only switches on or off when it has **power**. Each one has a 25 m orange lead with a **3-pin plug** on the end, lying on the floor just behind the light. Plug it into a **wall socket** in the shed (there are double sockets on the back and side walls) for mains power, or into the **generator** out in the field.
 
 | Key | What |
 |---|---|

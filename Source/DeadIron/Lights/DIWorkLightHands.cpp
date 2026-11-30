@@ -130,19 +130,17 @@ ADIWorkLight* UDIWorkLightHands::LookedAtPlug(const FVector& Eye, const FVector&
 	if (!W) return nullptr;
 	ADIWorkLight* Best = nullptr;
 	float BestD = Reach;
-	const FVector End = Eye + Dir * Reach;
 	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
 	{
 		if (It->PlugAt() == uint8(DeadIronLights::EPlugAt::Hand) || It->RidesOn()) continue;
 		FVector At;
 		FRotator Rot;
 		It->PlugPlace(At, Rot);
-		// The plug, a few cm grown (it's small; lying on the floor, it's looked down at).
-		FBox Box = FBox::BuildAABB(At, FVector(5.0));
-		if (const UStaticMeshComponent* C = It->PlugMesh())
-			if (C->GetStaticMesh()) Box = C->Bounds.GetBox();
-		Box = Box.ExpandBy(6.0);
-		if (!FMath::LineBoxIntersection(Box, Eye, End, End - Eye)) continue;
+		// The plug is small and lies on the floor: anywhere within PlugGrab of it counts (0.6.0's few cm were hard
+		// to hit), the nearest along the look.
+		const float Along = float(FVector::DotProduct(At - Eye, Dir));
+		if (Along <= 0.f || Along > Reach) continue;
+		if (FVector::Dist(Eye + Dir * Along, At) > PlugGrab) continue;
 		const float D = float(FVector::Dist(Eye, At));
 		if (D >= BestD) continue;
 		BestD = D;
@@ -333,7 +331,7 @@ void UDIWorkLightHands::Local()
 	// A light's plug (by its foot, or in a socket or the generator), if it is nearer than either.
 	float PlugDist = Reach;
 	ADIWorkLight* PlugOf = LookedAtPlug(Eye, Look.Vector(), PlugDist);
-	if (PlugOf && (!L || PlugDist < Dist + 5.f) && (!Gen || PlugDist < GenDist + 15.f))
+	if (PlugOf && (!L || PlugDist < Dist + 40.f) && (!Gen || PlugDist < GenDist + 15.f))
 	{
 		if (K)
 		{
