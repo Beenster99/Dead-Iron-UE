@@ -12,10 +12,10 @@ and is saved with the game.
 
 ## The catalogue
 
-`Data/Upgrades/upgrades.json`: 43 upgrades in seven groups (comfort and light, tools and bench,
+`Data/Upgrades/upgrades.json`: 39 upgrades, all on sale, in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
-The ones not built yet are not listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
+Every row of the plan is built now. Any not built (`built` false) would not be listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
 the core's Vehicles page sells them.
 
 On sale now (stage C0), with what each does in the game:
@@ -41,6 +41,32 @@ On sale now (stage C0), with what each does in the game:
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |
 | Timber stack | £100 | | Planks and blocks; a plank always to hand on the stack |
 | Weather glass and wireless | £180 | | A barometer and a wireless on the left wall; Interact at the wireless reads the forecast |
+| Panel beating kit | £250 | Tool board | Hammers and dollies on a board by the bench (`panel_kit`): every body hammer tap within 15 m takes twice as much (`boost` "dent", `Repair/DIRepairHands::ServerTap`) |
+| Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): bolts turn four times as fast within 18 m (`boost` "bolt"; the best owned boost wins) |
+| Welder | £700 | Workbench | The welding cart (the shed's own, tagged): rust holes fill twice as fast within 15 m (`boost` "fill", `Workshop/DIWorkshopHands::UseFiller`) |
+| Parts washer | £350 | Workbench | A solvent tub on a drum (`parts_washer`): `use` "wash" takes the grime off every loose part within 2.5 m (the parts book's trade reads grime) |
+| Parts racking | £400 | Shelving | Pallet racking by the front (`parts_racking`), `holds`: tagged `DIShelf`, `DIShopShelf` with complex collision, so carried parts and deliveries go on its decks |
+| Tyre rack | £600 | Compressor | The shed's tyres, old tyres and wheel rim, tagged: a road wheel's nuts turn three times as fast within 15 m (`boost` "wheelNut") |
+| Fourth wall and doors | £1500 | | Clad piers and a header across the open front, two roller doors rolled up under it (`fourth_wall`, a barn-frame model): bare steel within 15 m flash-rusts four times slower (`boost` "dry", `Workshop/DITeardownComponent`'s weathering wait) |
+| Lean-to | £2500 | | A timber lean-to on posts against the east wall (`lean_to`): `boost` "dry" x4 within 4.5 m |
+| Hardstanding | £1800 | | A concrete slab in the yard (`hardstanding`), `firm`: the estate's ground has no softness under it in any weather (`FEstateGround::SetFirm`, laid by `UDIUpgradeSubsystem::FirmGround` on every machine) |
+| Overhead hoist | £2500 | | The hoist and its remote, already in the shed, now an upgrade (`unlocks` "hoist"): `ADIOverheadHoist` and `ADIHoistRemote` adopt themselves (`Adopt`), and `UDIHoistHands` refuses the remote until it's bought |
+| Inspection pit | £3000 | | The pit (`unlocks` "pit"): until it's bought, chequer plate covers it (`pit_cover`, `instead_of`) |
+| Blasting room | £4000 | | The blast room (`unlocks` "rooms"): its fittings and blast pot tagged; until it's bought its doorway is boarded (`door_boards`, `instead_of`) |
+| Paint room | £4000 | Blasting room | The paint room likewise: its fittings and extractor tagged, its doorway boarded until then |
+| Base CB with a tall aerial | £500 | | `cb_aerial` up the back wall outside: the director's CB deals reach 1.4 times a tier's reach (`DealExtras::CBFar`) and the call-ins' wedges are 0.8 as wide (`Radio::SetClear`) |
+| Direction-finding loop | £800 | Base CB | `df_loop` on its shelf over the shed's set: wedges and the cabs' bearings half as wide |
+| Wall map | £150 | | `wall_map` on the west wall: the chart (`Chart/SDIChart`) plots each job not yet found in green, a ring where its latest call-in and every bearing on it agree (`DeadIronRadio::Plot`), on every machine |
+| Job blackboard | £400 | | `job_blackboard` on the west wall: two more board cards live at once (`DealExtras::Open`; the cork has room for 15 notes) |
+| Telephone line and bell | £600 | | `phone_bell` over the parts book: board cards come twice as often (`DealExtras::EveryTimes`) |
+| CB set for each truck | £300 | Base CB | The cabs' sets (`UDIDirectorSubsystem::ShowCabSets`) shown, and `AtSet`/`InCabAway` true in a cab, only once it's bought (with no upgrades in a world, as before). No shed prop |
+| Wash-down bay | £2500 | | The pressure washer and hose, tagged: `use` "hose" soaks the nearest truck within 8 m and takes off all her mud (`UDIWetSubsystem::HostHoseDown`: every dirt band to its cleanest; the mud coat follows the bands on every machine) |
+
+Dropped from the contract plan's forty (the person, 2026-11-30, "please work through the whole plan for the
+upgrades"; told in the thread): the engine crane (the parts book sells it), the winch cable and winch motor
+(each truck buys them as vehicle upgrades, Docs/VehicleUpgrades.md), the concrete floor (the shed's floor is
+concrete already) and the second bay (the shed has three painted bays). The second tool set became the panel
+beating kit (two players could always spanner at once).
 
 "Always to hand" (`taps`): the host keeps one of that kit laid at the upgrade's spot; when it's taken
 away (more than 1.5 m), another is laid 5 s later. Nothing piles up: a spot with one already there is
@@ -54,7 +80,9 @@ left alone.
 - `tag`: props already in the shed that belong to an upgrade (the bench and its things, the shelves and
   what's on them, the drums, the compressor). They get the actor tag `DIUpgrade_<id>`.
 - `items`: each upgrade's new props, tagged the same, and its spots (`DIUpgradeTap_<id>` markers) where
-  its kit is laid.
+  its kit is laid. An item with `instead_of` stands in an upgrade's place until it's bought (the pit's cover
+  plates, the rooms' boarded doorways): tagged `DIUpgradeNot_<id>`, shown with collision only while the
+  team doesn't own it. `with_upgrades` runs after the rooms are merged, so it can tag their fittings.
 
 The estate's shed is the yard's, so it takes the same. Every prop of an upgrade the team doesn't own is
 hidden with no collision; buying it shows them on every machine.
@@ -82,6 +110,8 @@ Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands`
 pumping by `Boost("jack", where the player stands)`, `Fix/DIFixHands` the tyre pump's by
 `Boost("tyrePump", where the truck is)`, the bolt's hold time by `Boost("bolt", where the player stands)`;
 `Workshop/DITeardownComponent::HostJack` lets a truck be held up at `2 x Boost("stands", where she is)` places.
+The radio and board upgrades work through `Director/UDIDirectorSubsystem::ApplyUpgrades` (host, each step, when
+the owned list changes): `Director::SetExtras` over director.json's numbers and `Radio::SetClear`.
 
 ## Co-op
 
@@ -100,12 +130,12 @@ The save's `upgrades` section: the owned ids, one a line. An id a later build no
   kit it keeps to hand is real kit, buying follows the rules, the save round-trips.
 - The **Shed** workflow: `make_upgrade_models.py --check` and the merged layout's check.
 - `-DIUpgradeTest[=host|guest]`, `Tools/upgrades_test.ps1` (two copies on one PC, about 3 minutes): the
-  props are there and hidden; the page lists all 43 with a Buy for each one on sale that needs nothing;
+  props are there and hidden; (the cover plates and boarded doorways standing); the page lists every one on sale with a Buy for each that needs nothing;
   the host is paid and buys every upgrade on sale, the purse going down by their prices, a second buy
   and a later stage's refused; their props show with collision; the lamps, floodlights and stove light
   and the switch puts the lamps out; the jack is twice and the pump four times as fast by their props
-  and not 100 m off; every kit kept to hand is laid, and laid again 5 s after it's taken; the wireless
-  gives the forecast; at 22:00 the stove refuses with the guest away and waits to 7:00 with everyone
+  and not 100 m off, and the shed tools' and the dry places' boosts hold; every kit kept to hand is laid, and laid again 5 s after it's taken; the wireless
+  gives the forecast, the parts washer cleans a part and the wash bay hoses down a truck; at 22:00 the stove refuses with the guest away and waits to 7:00 with everyone
   there; the save's text loads back the same; the guest sees every one in its own shed. Lines
   `DI TEST PASS upgrades:<step>`; ends `UPGRADES TEST: PASS`.
 

@@ -104,6 +104,14 @@ struct CraneSpec
 struct LegsSpec
 {
 	double Share = 0, Out = 0, Drop = 0;
+// (V4) A gauge an upgrade carries ("tilt", "oilTemp", "wade"): its face's middle on the part (vehicle.json's
+// frame, m from the upgrade's own pivot; the tool writes it on her) and its face's radius. Its face looks
+// back at her driver (Sim/Dash GaugeSpot).
+struct UpgradeGauge
+{
+	std::string Dial;
+	V3 At;
+	double Radius = 0.022;
 };
 
 struct Upgrade
@@ -131,6 +139,7 @@ struct Upgrade
 	std::string Requires;
 	std::vector<Beam> Beams;
 	std::vector<UpgradeControl> Controls;
+	std::vector<UpgradeGauge> Gauges;
 	// Recovery gear (V3, RecoveryGear.h): a guard takes the knocks in its zone ("front", "under",
 	// "sills") instead of her panels, GuardShare of each; kit her mounts carry over her kind's loadout.
 	std::string GuardZone;

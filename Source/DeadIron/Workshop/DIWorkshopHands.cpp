@@ -488,7 +488,8 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	Prompt = FString::Printf(TEXT("The %s: %s %.0f %%   Hold Left mouse"), *What, bFill ? TEXT("filling its holes") : TEXT("sanding the filler smooth"), Done * 100.f);
 	if (!bHeld) return;
 	// (What's held goes to the host a few times a second; the host's finish comes back to everyone.)
-	FillHeld += Dt;
+	// (The shed's welder: rust holes close twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+	FillHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("fill"), GetOwner()->GetActorLocation());
 	if (FillHeld >= 0.2f)
 	{
 		ServerFill(L ? nullptr : T, Part, L, FillHeld);
@@ -745,8 +746,12 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		}
 	}
 	bBoltOut = !bIsOut;
-	// (The shed's tool board: bolts twice as fast near it. Upgrades/, Docs/Upgrades.md.)
-	BoltHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
+	// (The shed's upgrades, Upgrades/, Docs/Upgrades.md: the tool board and the impact wrench turn every bolt
+	// faster near them, the tyre rack a road wheel's nuts.)
+	float Faster = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
+	if (Pl->Wheel >= 0)
+		Faster = FMath::Max(Faster, UDIUpgradeSubsystem::Boost(this, TEXT("wheelNut"), GetOwner()->GetActorLocation()));
+	BoltHeld += Dt * Faster;
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
 	if (bWrench)

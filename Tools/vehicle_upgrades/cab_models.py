@@ -38,8 +38,15 @@ def variants(uid):
         return grid([0], [round(x, 2) for x in np.arange(0, 0.71, 0.05)], [0], [round(-z, 2) for z in np.arange(0, 1.01, 0.05)])
     if uid == 'airHorns':
         return grid([0], [0, 0.1, 0.2, 0.3, 0.45], [0, 0.03, 0.08], [0, -0.2, -0.4, 0.2, -0.6])
-    if uid == 'tyrePressureKit':
-        return grid([0], [0, -0.04, -0.08, -0.12, -0.16], [0], [0, -0.02, 0.02])
+    if uid == 'tyrePressureKit' or uid in GAUGES or uid == 'heaterDemister':
+        # (On her console each keeps across to its own lane: it moves only up, down, forward and back.)
+        return grid([0], [0], [0, 0.02, -0.02, 0.04, -0.04], [0, -0.02, 0.02, -0.04, 0.04])
+    if uid == 'wirelessSet':
+        return grid([0], [0, -0.05, -0.1, -0.15, -0.2], [0, 0.02, 0.05], [0, -0.1, 0.1, -0.2, 0.2, -0.3])
+    if uid == 'lockers':
+        return grid([0], [round(-x, 2) for x in np.arange(0, 0.71, 0.05)], [0], [round(-z, 2) for z in np.arange(0, 1.01, 0.05)])
+    if uid == 'roofRack':
+        return grid([0], [0], [0, 0.02, 0.04, 0.07, 0.1], [0, -0.1, 0.1, -0.2])
     return [{'spread': 0, 'move': (0, 0, 0)}]
 
 
@@ -326,14 +333,128 @@ def compressor(m, u, p, at):
     return md, bolts, []
 
 
+# ---- part 2: gauges, the heater and demister, the wireless set, lockers and the roof rack ----------------
+
+GAUGES = {'tiltGauge': 'tilt', 'oilTempGauge': 'oilTemp', 'wadeGauge': 'wade'}
+GAUGE_R = 0.021     # a gauge's face (m)
+POD_R, POD_D = 0.026, 0.04
+
+
+def gauge_pod(m, u, p, at):
+    """A small round gauge in a painted pot on a bracket, its face to the driver (her back, -z): the face
+    itself is drawn by the game (Sim/Dash), 2 mm proud of the pot's front; a bright bezel stands 8 mm
+    proud of that front so the face and needle sit inside it."""
+    md = _new()
+    face_z = -POD_D / 2
+    cyl(md, 'paint_trim', POD_R, face_z, POD_D / 2, 20)
+    tube(md, 'raw_steel', GAUGE_R + 0.0008, POD_R + 0.002, face_z - 0.008, face_z - GAP, 20)
+    # (A bracket behind it up to what it hangs from, and its bolts.)
+    block(md, 'black_metal', (-0.012, -0.012, POD_D / 2 + GAP), (0.012, 0.012, POD_D / 2 + 0.006))
+    bolts = [(0.0, 0.0, POD_D / 2 + 0.008)]
+    hang_from(md, p, u, 2 * POD_R + 0.01, 2 * POD_R, POD_D)
+    return md, bolts, []
+
+
+def heater(m, u, p, at):
+    """A heater and demister: a painted box with its fan's grille to the driver, a duct up off its top to
+    her screen, and its switch on its face."""
+    md = _new()
+    w, h, d = 0.07, 0.1, 0.08
+    block(md, 'paint_trim', (-w / 2, -h / 2, -d / 2), (w / 2, h / 2, d / 2))
+    tube(md, 'raw_steel', 0.022, 0.028, -d / 2 - 0.006, -d / 2 - GAP, 16, None, (0, -0.01, 0))
+    for i in range(3):
+        block(md, 'raw_steel', (-0.021, -0.012 - 0.002 + (i - 1) * 0.01, -d / 2 - 0.004), (0.021, -0.012 + 0.002 + (i - 1) * 0.01, -d / 2 - GAP))
+    # (The duct: a flat tube up off its top, forward to her screen.)
+    block(md, 'rubber', (-0.025, h / 2 + GAP, -0.01), (0.025, h / 2 + 0.03, 0.03))
+    # (Its switch: a toggle on a plate at the top of its face.)
+    block(md, 'raw_steel', (-0.012, 0.028, -d / 2 - 0.004), (0.012, 0.044, -d / 2 - GAP))
+    cyl(md, 'black_metal', 0.003, 0, 0.014, 8, rot(yaw=180), (0, 0.036, -d / 2 - 0.004 - GAP))
+    bolts = [(sx * (w / 2 - 0.012), sy * (h / 2 - 0.015), d / 2 + 0.002) for sx in (-1, 1) for sy in (-1, 1)]
+    hang_from(md, p, u, w, h, d)
+    return md, bolts, []
+
+
+def wireless(m, u, p, at):
+    """A wireless set's direction-finding aerial on her roof: the set in a weatherproof box on a base
+    plate, a mast, and a loop on top that turns to find a caller."""
+    md = _new()
+    block(md, 'paint_frame', (-0.1, 0.002, -0.14), (0.1, 0.014, 0.14))
+    bolts = [(sx * 0.08, 0.016, sz * 0.12) for sx in (-1, 1) for sz in (-1, 1)]
+    block(md, 'paint_trim', (-0.08, 0.014 + GAP, -0.11), (0.08, 0.1, 0.06))
+    block(md, 'black_metal', (-0.03, 0.1 + GAP, -0.06), (0.03, 0.115, 0.0))
+    cyl(md, 'raw_steel', 0.012, 0.0, 0.32, 10, rot(pitch=-90), (0, 0.014 + GAP, 0.1))
+    # (The loop: a ring of short round lengths in her length's plane, on the mast's top.)
+    cy, r, n = 0.014 + 0.32 + 0.12, 0.11, 16
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        p0 = np.array([0.0, cy + r * math.sin(a0), 0.1 + r * math.cos(a0)])
+        p1 = np.array([0.0, cy + r * math.sin(a1), 0.1 + r * math.cos(a1)])
+        d = p1 - p0
+        L = float(np.linalg.norm(d))
+        pitch = -math.degrees(math.atan2(d[1], d[2]))
+        cyl(md, 'raw_steel', 0.009, -0.004, L + 0.004, 8, rot(pitch=pitch), tuple(p0))
+    return md, bolts, []
+
+
+def lockers(m, u, p, at):
+    """A steel kit locker standing on her bed floor, front corner on her left: a box, its lid on a hinge
+    along the back with a hasp at the front, and lifting handles at the ends."""
+    md = _new()
+    L, W, H = 0.5, 0.3, 0.3
+    block(md, 'paint_frame', (-W / 2, 0.002, -L / 2), (W / 2, 0.002 + H, L / 2))
+    block(md, 'paint_frame', (-W / 2 - 0.006, 0.002 + H + GAP, -L / 2 - 0.006), (W / 2 + 0.006, 0.002 + H + 0.016, L / 2 + 0.006))
+    cyl(md, 'raw_steel', 0.006, -L / 2 + 0.03, L / 2 - 0.03, 10, None, (-W / 2 - 0.006 - 0.006, 0.002 + H + 0.004, 0))
+    block(md, 'raw_steel', (W / 2 + GAP, 0.002 + H - 0.05, -0.02), (W / 2 + 0.012, 0.002 + H + 0.01, 0.02))
+    for sz in (-1, 1):
+        block(md, 'black_metal', (-0.05, 0.002 + H - 0.08, sz * (L / 2 + GAP)), (0.05, 0.002 + H - 0.06, sz * (L / 2 + 0.025)))
+    bolts = [(sx * (W / 2 - 0.04), 0.004, sz * (L / 2 - 0.05)) for sx in (-1, 1) for sz in (-1, 1)]
+    return md, bolts, []
+
+
+def roof_rack(m, u, p, at):
+    """A roof rack: a frame of square tube with slats across, on four feet on her roof, sized to her roof
+    and kept clear of what else goes up there (the lamp bar ahead, the horns and the stack on her right,
+    the aerial on her left)."""
+    md = _new()
+    W, L = 0.8, min(1.0, p['size'][2] - 0.6)
+    z0 = -0.2 - L / 2 + 0.1
+    z1 = z0 + L
+    hi = 0.12
+    t = 0.025
+    for sx in (-1, 1):
+        block(md, 'black_metal', (sx * W / 2 - t / 2, hi - t, z0), (sx * W / 2 + t / 2, hi, z1))
+    for z in (z0 + t / 2, z1 - t / 2):
+        block(md, 'black_metal', (-W / 2 + t / 2 + GAP, hi - t, z - t / 2), (W / 2 - t / 2 - GAP, hi, z + t / 2))
+    n = max(2, int((L - 0.1) / 0.18))
+    for i in range(1, n):
+        z = z0 + L * i / n
+        block(md, 'paint_trim', (-W / 2 + t / 2 + GAP, hi - t + 0.004, z - 0.03), (W / 2 - t / 2 - GAP, hi - 0.004, z + 0.03))
+    for sx in (-1, 1):
+        for z in (z0 + 0.06, z1 - 0.06):
+            block(md, 'black_metal', (sx * W / 2 - 0.02, 0.002, z - 0.03), (sx * W / 2 + 0.02, hi - t - GAP, z + 0.03))
+    bolts = [(sx * W / 2, 0.004, z) for sx in (-1, 1) for z in (z0 + 0.06, z1 - 0.06)]
+    return md, bolts, []
+
+
+def gauges(m, u, p, at):
+    """Each gauge's face on the part (m from its pivot): (dial, place, radius). Its row names the dial."""
+    return [(g['dial'], (0.0, 0.0, -POD_D / 2), GAUGE_R) for g in u.get('gauges', [])]
+
+
 # Where a V4 model is made about, from its point (vehicle.json's frame), when it is not the point itself.
 def shift(m, u, p):
     """The compressor goes to the front corner of her bed on her right (the bed point is its middle); the
     tyre kit's panel sits right of the console's middle, its gauge nearer the driver's eye."""
     if u['id'] == 'compressor':
         return (-(p['size'][0] / 2 - 0.26), 0.0, p['size'][2] / 2 - 0.34)
-    if u['id'] == 'tyrePressureKit':
-        return (0.09, 0.0, 0.0)
+    if u['id'] == 'lockers':
+        return ((p['size'][0] / 2 - 0.22), 0.0, p['size'][2] / 2 - 0.34)
+    if p['type'] == 'cab':
+        # (On her console each keeps to its lane: the tyre kit's panel right of the middle, the gauges and
+        # the heater left of it.)
+        return tuple(u.get('offset') or (0.0, 0.0, 0.0))
+    if u['id'] == 'wirelessSet':
+        return (min(0.55, p['size'][0] / 2 - 0.18), 0.0, -0.15)
     return (0.0, 0.0, 0.0)
 
 
@@ -377,7 +498,9 @@ def models(Model):
     global _new
     _new = Model
     return {'spotLamps': spot_lamps, 'floodLamps': flood_lamps, 'roofLampBar': roof_bar, 'workLamps': work_lamps,
-            'airHorns': air_horns, 'compressor': compressor, 'tyrePressureKit': tyre_kit}
+            'airHorns': air_horns, 'compressor': compressor, 'tyrePressureKit': tyre_kit,
+            'tiltGauge': gauge_pod, 'oilTempGauge': gauge_pod, 'wadeGauge': gauge_pod, 'heaterDemister': heater,
+            'wirelessSet': wireless, 'lockers': lockers, 'roofRack': roof_rack}
 
 
 def beams(m, u, p, at):
@@ -402,6 +525,8 @@ def controls(m, u, p, at):
     """Each of the upgrade's cab controls' place on the part (m from its pivot)."""
     if u['id'] == 'tyrePressureKit':
         return [(-0.035, 0.0, -0.025 - GAP - 0.012 - 0.065)]
+    if u['id'] == 'heaterDemister':
+        return [(0.0, 0.036, -0.04 - 0.012)]
     return []
 
 
@@ -512,7 +637,7 @@ def _in_view(eye, at, half, deg=12.0):
     return bool(len(P)) and bool((np.degrees(np.arctan2(np.hypot(P[:, 0], P[:, 1]), P[:, 2])) < deg).any())
 
 
-CONSOLE = (0.34, 0.12, 0.10)   # the console's room: across, up, along (m)
+CONSOLE = (0.5, 0.12, 0.10)   # the console's room: across, up, along (m)
 
 
 def console(m, kind, out_dir, cabs):
@@ -570,7 +695,7 @@ def _first_hit(T, at, d):
 
 
 # What stands on her floor (the compressor on her bed): its base's half size across and along.
-STANDS = {'compressor': (0.15, 0.22)}
+STANDS = {'compressor': (0.15, 0.22), 'lockers': (0.13, 0.22)}
 
 
 def floor_under(T, x, y, z, half):

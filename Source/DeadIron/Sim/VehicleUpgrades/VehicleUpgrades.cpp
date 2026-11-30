@@ -194,6 +194,16 @@ bool Book::Load(const Json& J, std::string* Error)
 					B.Outer = X.Num("outer");
 					U.Beams.push_back(B);
 				}
+		if (const Json* Gs = E.Get("gauges"))
+			if (Gs->IsArray())
+				for (const Json& X : Gs->A)
+				{
+					UpgradeGauge G;
+					G.Dial = X.Str("dial");
+					G.At = Vec(X.Get("at"));
+					G.Radius = X.Num("radius", G.Radius);
+					U.Gauges.push_back(G);
+				}
 		if (const Json* Cs = E.Get("controls"))
 			if (Cs->IsArray())
 				for (const Json& X : Cs->A)

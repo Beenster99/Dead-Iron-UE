@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "Hoist/DIOverheadHoist.h"
 #include "Net/UnrealNetwork.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 const FName ADIHoistRemote::KindId(TEXT("hoistRemote"));
 
@@ -54,11 +55,28 @@ FTransform ADIHoistRemote::RestOn(const AActor* InCradle)
 	return F * FTransform(Rest) * F.Inverse() * InCradle->GetActorTransform();
 }
 
+void ADIHoistRemote::BeginPlay()
+{
+	Super::BeginPlay();
+	// The hoist is a shed upgrade (Docs/Upgrades.md): its remote stands and is shown only once it's bought.
+	// (A truck crane's controls are hers: never hidden. A guest knows its hoist by now; the host pairs it
+	// just after, HostPair.)
+	if (PairedHoist && PairedHoist->IsCrane()) return;
+	if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, TEXT("overhead_hoist"));
+}
+
 void ADIHoistRemote::HostPair(ADIOverheadHoist* InHoist, AActor* InCradle)
 {
 	if (!HasAuthority()) return;
 	PairedHoist = InHoist;
 	CradleActor = InCradle;
+	if (InHoist && InHoist->IsCrane())
+	{
+		// (Adopted as the shed hoist's as it was made: a truck crane's is shown whatever the shed owns.)
+		Tags.Remove(FName(TEXT("DIUpgrade_overhead_hoist")));
+		SetActorHiddenInGame(false);
+		SetActorEnableCollision(true);
+	}
 }
 
 void ADIHoistRemote::HostStow()

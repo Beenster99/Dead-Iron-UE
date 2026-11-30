@@ -42,6 +42,7 @@ public:
 
 protected:
 	virtual void BuildShape() override;
+	virtual void BeginPlay() override;
 
 private:
 	UPROPERTY(Replicated)

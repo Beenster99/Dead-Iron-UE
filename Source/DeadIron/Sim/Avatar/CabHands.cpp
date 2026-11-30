@@ -152,11 +152,18 @@ bool ReadSection(const std::string& Path, const char* Key, std::map<std::string,
 
 bool ReadSeatCushions(const std::string& Path, std::map<std::string, double>& Out, std::string* Error) { return ReadSection(Path, "cushion", Out, Error); }
 bool ReadSeatEyeUps(const std::string& Path, std::map<std::string, double>& Out, std::string* Error) { return ReadSection(Path, "eyeUp", Out, Error); }
+bool ReadSeatEyeForwards(const std::string& Path, std::map<std::string, double>& Out, std::string* Error) { return ReadSection(Path, "eyeForward", Out, Error); }
 
 void RaiseSeatEyes(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Ups)
 {
 	for (auto& [Kind, Seat] : Seats)
 		if (auto It = Ups.find(Kind); It != Ups.end()) Seat.Eye.y += It->second / 100.0;
+}
+
+void MoveSeatEyesForward(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Forwards)
+{
+	for (auto& [Kind, Seat] : Seats)
+		if (auto It = Forwards.find(Kind); It != Forwards.end()) Seat.Eye.z -= It->second / 100.0;   // (design -z is forward)
 }
 
 double SeatCushion(const std::map<std::string, double>& Cushions, const std::string& Kind)

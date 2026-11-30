@@ -71,6 +71,7 @@ void ResetHealthy(DeadIronSim::TruckState& T)
 	S.OilLevel = 0.9;
 	S.Coolant = 1;
 	S.Temp = K.Cooling.Ambient;
+	S.OilTemp = S.Temp;
 	S.Volts = DeadIronSim::RestVolts(K, S);
 	T.Systems = S;
 	T.Engine = DeadIronSim::EngineState();
@@ -336,6 +337,7 @@ void UDIFixComponent::HostPublish()
 	V.GaugeWater = FMath::RoundToFloat(float(G.Coolant) * 2.f) / 2.f;
 	V.GaugeVolts = FMath::RoundToFloat(float(G.Volts) * 10.f) / 10.f;
 	V.GaugeFuel = FMath::RoundToFloat(float(G.Fuel) * 100.f) / 100.f;
+	V.GaugeOilTemp = FMath::RoundToFloat(float(S->Systems.OilTemp));
 	V.Lamps = (G.LampOil ? 1 : 0) | (G.LampTemp ? 2 : 0) | (G.LampCharge ? 4 : 0);
 	V.Rpm = FMath::RoundToFloat(float(std::fabs(S->Engine.Rpm)));
 	V.Rack = FMath::RoundToFloat(float(S->Engine.Fuel) * 50.f) / 50.f;

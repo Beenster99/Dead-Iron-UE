@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "DeadIron.h"
+#include "Dash/DIDashSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -17,6 +18,7 @@
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckLamps.h"
+#include "VehicleUpgrades/DICabMist.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
@@ -24,6 +26,8 @@
 namespace DICabKitTestDetail
 {
 const FName Kit(TEXT("upg_tyrePressureKit")), Air(TEXT("upg_compressor")), Horns(TEXT("upg_airHorns"));
+const FName Tilt(TEXT("upg_tiltGauge")), OilT(TEXT("upg_oilTempGauge")), Wade(TEXT("upg_wadeGauge"));
+const FName Heater(TEXT("upg_heaterDemister")), Wireless(TEXT("upg_wirelessSet")), Lockers(TEXT("upg_lockers")), Rack(TEXT("upg_roofRack"));
 const FName Spots(TEXT("upg_spotLamps")), Floods(TEXT("upg_floodLamps")), Bar(TEXT("upg_roofLampBar")), Work(TEXT("upg_workLamps"));
 // Each picture: its name, the lamp sets on her for it, and whether it looks back at her tail.
 struct FShot
@@ -122,7 +126,7 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 		if (!T || !Tear || !Tear->HasStarted() || !Sim || In < 3.0) { if (In > 30.0) Fail(TEXT("order"), TEXT("the Ranger's teardown hadn't started after 30 s")); return; }
 		if (T->Seat() && T->Seat()->Find("ctis")) { Fail(TEXT("order"), TEXT("a bare Ranger already has a tyre pressure valve")); return; }
 		if (Sim->Spec().Ctis.On) { Fail(TEXT("order"), TEXT("a bare Ranger already has tyre pressure control")); return; }
-		for (const FName P : {Kit, Air, Horns, Spots, Floods, Bar, Work})
+		for (const FName P : {Kit, Air, Horns, Spots, Floods, Bar, Work, Tilt, OilT, Wade, Heater, Wireless, Lockers, Rack})
 			if (!Tear->IsGone(P)) { Fail(TEXT("order"), TEXT("she came with ") + P.ToString() + TEXT(" on")); return; }
 		Pass(TEXT("order"));
 		Tear->HostPutOn(Kit);
@@ -250,10 +254,74 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 		StepAt = Age;
 		return;
 	case 13:
+	{
+		// (V4 part 2) Back in her cab on a wet night: her gauges, heater and demister, wireless set,
+		// lockers and roof rack go on.
+		if (PC) PC->SetViewTarget(T);
+		GEngine->Exec(W, TEXT("di.Weather heavy 2"));
+		for (const FName P : {Tilt, OilT, Wade, Heater, Wireless, Lockers, Rack}) Tear->HostPutOn(P);
+		Next();
+		return;
+	}
+	case 14:
+	{
+		if (In < 2.0) return;
+		const UDIDashSubsystem* Dash = UDIDashSubsystem::Get(this);
+		const int32 Gauges = Dash ? Dash->UpgradeGaugeCount(T) : 0;
+		// (She stands near level: the tilt gauge near its middle; no water: the wading gauge at nought.)
+		const float TiltAt = Dash ? Dash->UpgradeGaugeShare(T, 6) : -1.f;
+		const float WadeAt = Dash ? Dash->UpgradeGaugeShare(T, 8) : -1.f;
+		if (Gauges != 3 || FMath::Abs(TiltAt - 0.5f) > 0.15f || WadeAt < 0.f || WadeAt > 0.1f)
+		{
+			if (In > 8.0) Fail(TEXT("gauges"), FString::Printf(TEXT("%d of 3 gauges on her pods; tilt at %.2f, wading at %.2f of their scales"), Gauges, TiltAt, WadeAt));
+			return;
+		}
+		Pass(FString::Printf(TEXT("gauges 3 on her pods; tilt at %.2f, wading at %.2f of their scales"), TiltAt, WadeAt));
+		Next();
+		return;
+	}
+	case 15:
+	{
+		if (!T->HasOwnSim() || T->Sim()->Spec().Cooling.Heater <= 0.0 || T->Sim()->Spec().RadioBearing >= 1.0)
+		{
+			if (In > 6.0) Fail(TEXT("heater-wireless"), TEXT("with the heater and wireless set on, her own sim has no heater or sharper bearing"));
+			return;
+		}
+		const DeadIronSim::CabControl* H = T->Seat() ? T->Seat()->Find("heater") : nullptr;
+		if (!H) { Fail(TEXT("heater-wireless"), TEXT("no heater switch in her cab")); return; }
+		Pass(FString::Printf(TEXT("heater-wireless heater %.2f, bearing x%.2f, switch %.2f m from her eye"), T->Sim()->Spec().Cooling.Heater, T->Sim()->Spec().RadioBearing, (H->At - T->Seat()->Eye).Length()));
+		const UDICabMistSubsystem* Mist = UDICabMistSubsystem::Get(this);
+		ChargeBefore = Mist ? Mist->MistOf(T) : 0.0;
+		Next();
+		return;
+	}
+	case 16:
+	{
+		// Someone in her on a wet night: her glass mists.
+		if (In < 20.0) return;
+		const UDICabMistSubsystem* Mist = UDICabMistSubsystem::Get(this);
+		const float Now = Mist ? Mist->MistOf(T) : -1.f;
+		if (Now - ChargeBefore < 0.02)
+		{
+			Fail(TEXT("mist"), FString::Printf(TEXT("20 s in her on a wet night: her mist went from %.3f to %.3f"), ChargeBefore, Now));
+			return;
+		}
+		Pass(FString::Printf(TEXT("mist %.3f to %.3f in 20 s on a wet night"), ChargeBefore, Now));
+		T->TestControls().bHeater = true;
+		Next();
+		return;
+	}
+	case 17:
+		if (In < 2.0) return;
+		if (!T->AppliedControls().bHeater) { if (In > 6.0) Fail(TEXT("heater-on"), TEXT("her heater switch didn't reach her")); return; }
+		Pass(TEXT("heater-on"));
+		Next();
+		return;
+	case 18:
 		Pass(TEXT("done"));
 		Next();
 		return;
-	case 14:
+	case 19:
 		if (In > 2.0) Quit();
 		return;
 	default:

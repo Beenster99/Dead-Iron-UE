@@ -9,6 +9,7 @@
 #include "Hoist/DIOverheadHoist.h"
 #include "Kit/DIKitComponent.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot, or the action's
 // controller button by Dead Iron's LB rules (Docs/Controller.md).
@@ -186,11 +187,18 @@ void UDIHoistHands::Local(float Dt)
 	if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);
 }
 
+bool UDIHoistHands::Bought() const
+{
+	// The hoist is a shed upgrade (Docs/Upgrades.md); with no upgrades in this world it works as before.
+	const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
+	return !U || U->Owns(TEXT("overhead_hoist"));
+}
+
 void UDIHoistHands::ServerControl_Implementation(ADIOverheadHoist* Hoist, int8 Travel, int8 Lift, int8 Turn)
 {
-	// Only whoever holds its remote works it.
+	// Only whoever holds its remote works it. (A truck's crane is hers, not the shed's: never bought.)
 	const ADIHoistRemote* R = RemoteInHand();
-	if (!Hoist || !R || R->Hoist() != Hoist) return;
+	if (!Hoist || !R || R->Hoist() != Hoist || (!Hoist->IsCrane() && !Bought())) return;
 	Hoist->HostControl(Travel, Lift, Turn);
 }
 
@@ -199,6 +207,11 @@ void UDIHoistHands::ServerUse_Implementation(ADIOverheadHoist* Hoist)
 	const ADIHoistRemote* R = RemoteInHand();
 	const APawn* P = Pawn();
 	if (!Hoist || !R || !P || R->Hoist() != Hoist || FVector::Dist(Hoist->HookWorld(), P->GetActorLocation()) > UseReach * 1.2f) return;
+	if (!Hoist->IsCrane() && !Bought())
+	{
+		ClientSay(TEXT("The shed has no hoist yet: buy it on the Upgrades page"));
+		return;
+	}
 	const FString S = Hoist->HostUse();
 	if (!S.IsEmpty()) ClientSay(S);
 }

@@ -37,6 +37,8 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
+	// Whether the team has bought the hoist (a shed upgrade).
+	bool Bought() const;
 	// The remote's buttons, held (-1, 0, +1): resent while held, so a dropped remote stops the hoist.
 	// (Turn: a truck crane's slew, VehicleUpgrades/DITruckCrane.)
 	UFUNCTION(Server, Unreliable)

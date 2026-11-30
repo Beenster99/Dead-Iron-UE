@@ -852,6 +852,9 @@ def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
     if u.get('controls'):
         places = cab_models.controls(m, u, p, made_at)
         entry['controls'] = [dict(c, at=r4(np.array(a) + np.array(at))) for c, a in zip(u['controls'], places)]
+    gs = cab_models.gauges(m, u, p, made_at)
+    if gs:
+        entry['gauges'] = [{'dial': d, 'at': r4(np.array(a) + np.array(at)), 'radius': r} for d, a, r in gs]
     if u.get('requires'):
         entry['requires'] = u['requires']
     if u.get('slot'):

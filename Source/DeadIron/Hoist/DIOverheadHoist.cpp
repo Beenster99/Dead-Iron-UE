@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Recovery/DIRecoverySound.h"
 #include "TimerManager.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DILoosePart.h"
@@ -185,6 +186,10 @@ void ADIOverheadHoist::BeginPlay()
 	Super::BeginPlay();
 	BuildLook();
 	OnRep_Setup();
+	// A shed upgrade (Docs/Upgrades.md): hidden, and not worked, until the team buys it.
+	// (A truck's crane is hers: ADITruckCrane.)
+	if (!IsCrane())
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, TEXT("overhead_hoist"));
 	if (HasAuthority())
 		if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this)) T->AddPulls(this);
 	if (GetNetMode() != NM_DedicatedServer)
