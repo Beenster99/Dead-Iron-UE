@@ -61,6 +61,11 @@
    "set": "torqueshed",
    "tris": 216
   },
+  "cb_aerial": {
+   "file": "Data/Upgrades/Models/cb_aerial.glb",
+   "set": "upgrades",
+   "tris": 544
+  },
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
    "set": "upgrades",
@@ -71,6 +76,11 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 2300
+  },
+  "df_loop": {
+   "file": "Data/Upgrades/Models/df_loop.glb",
+   "set": "upgrades",
+   "tris": 640
   },
   "door_boards": {
    "file": "Data/Upgrades/Models/door_boards.glb",
@@ -123,6 +133,11 @@
    "file": "Data/Upgrades/Models/impact_reel.glb",
    "set": "upgrades",
    "tris": 2324
+  },
+  "job_blackboard": {
+   "file": "Data/Upgrades/Models/job_blackboard.glb",
+   "set": "upgrades",
+   "tris": 144
   },
   "ladder_sectioned_01": {
    "file": "build/shed/ladder_sectioned_01/ladder_sectioned_01.gltf",
@@ -227,6 +242,11 @@
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
    "set": "torqueshed",
    "tris": 66676
+  },
+  "phone_bell": {
+   "file": "Data/Upgrades/Models/phone_bell.glb",
+   "set": "upgrades",
+   "tris": 408
   },
   "pit_cover": {
    "file": "Data/Upgrades/Models/pit_cover.glb",
@@ -378,6 +398,11 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 3658
+  },
+  "wall_map": {
+   "file": "Data/Upgrades/Models/wall_map.glb",
+   "set": "upgrades",
+   "tris": 408
   },
   "weather_glass": {
    "file": "Data/Upgrades/Models/weather_glass.glb",
@@ -2428,6 +2453,101 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
     }
    ],
    "anchor": {
@@ -5478,6 +5598,101 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
     }
    ],
    "anchor": {
@@ -8526,6 +8741,101 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
     }
    ],
    "clear": [

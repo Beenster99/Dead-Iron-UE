@@ -75,6 +75,10 @@ double SeatFloor(const std::map<std::string, double>& Floors, const std::string&
 // cab view's camera, her controls' clicks and his pose all use the raised eye (Vehicle/DITruck Cabs()).
 bool ReadSeatEyeUps(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
 void RaiseSeatEyes(std::map<std::string, DeadIronSim::CabSeat>& Seats, const std::map<std::string, double>& Ups);
+// "eyeForward": how far it is moved forward too (cm; - back), where her wheel would be in his lap (0.5.2:
+// the wayfarer's thighs came up through her rim). Applied with eyeUp.
+bool ReadSeatEyeForwards(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
+void MoveSeatEyesForward(std::map<std::string, DeadIronSim::CabSeat>& Seats, const std::map<std::string, double>& Forwards);
 // Data/Avatar/seats.json "cushion": each kind's seat cushion below the eye (cm); 0 for a kind not listed.
 bool ReadSeatCushions(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
 double SeatCushion(const std::map<std::string, double>& Cushions, const std::string& Kind);

@@ -77,7 +77,8 @@ int main()
 		bool bAll = true;
 		for (const FUpgrade& U : C.All())
 			// (The work lights are stood by Lights/DIWorkLightSubsystem when bought, not laid out as props.)
-			if (U.bBuilt && U.Id != "work_lights" && !WithProps.count(U.Id))
+			// (The trucks' CB sets hang in each cab: Director/DIDirectorSubsystem, shown once bought.)
+			if (U.bBuilt && U.Id != "work_lights" && U.Id != "truck_cb" && !WithProps.count(U.Id))
 			{
 				std::printf("    %s is on sale but has nothing in the shed\n", U.Id.c_str());
 				bAll = false;
@@ -99,10 +100,17 @@ int main()
 		SIMTEST_CHECK(!O.Add(C, "workbench"), "not twice");
 		SIMTEST_CHECK(O.CanBuy(C, "workbench", 10000, &Say) == EWhy::Owned, "owned already");
 		SIMTEST_CHECK(O.CanBuy(C, "tool_board", 10000, &Say) == EWhy::Ok, "the tool board once the bench is in");
-		SIMTEST_CHECK(O.CanBuy(C, "base_cb", 10000, &Say) == EWhy::NotYet, "a later stage's isn't on sale");
-		SIMTEST_CHECK(Say.find("CB") != std::string::npos, "and says when it comes");
+		SIMTEST_CHECK(O.CanBuy(C, "df_loop", 10000, &Say) == EWhy::Needs, "the direction-finding loop needs the base CB first");
 		SIMTEST_CHECK(!O.Add(C, "nonsense"), "an unknown id can't be added");
-		SIMTEST_CHECK(O.Add(C, "base_cb"), "a grant ignores the stage (the shop's or a test's)");
+		// (Every row of the plan is on sale now; one not built yet, in a catalogue of its own.)
+		FCatalogue Later;
+		std::string Err;
+		SIMTEST_CHECK(Later.ReadText(R"({"upgrades": [{"id": "later", "name": "Later thing", "group": "Fleet", "price": 100, "gives": "Something.", "stage": "c3", "needs": [], "built": false}]})", &Err),
+			("a catalogue with one still to come reads " + Err).c_str());
+		FOwned L;
+		SIMTEST_CHECK(L.CanBuy(Later, "later", 10000, &Say) == EWhy::NotYet, "one not built yet isn't on sale");
+		SIMTEST_CHECK(!Say.empty(), "and says when it comes");
+		SIMTEST_CHECK(L.Add(Later, "later"), "a grant ignores the stage (the shop's or a test's)");
 	}
 
 	SIMTEST_SECTION("What they give");

@@ -75,6 +75,16 @@ struct DealTuning
 	double ChanceLife = 600;        // ... and it has stood this long
 	double TierFar[5] = {1800, 3000, 4500, 6500, 9000};   // the farthest from the yard, by tier
 	int Recent = 12;                // a place isn't dealt again until this many others have been
+	double CBFar = 1;               // the CB's call-ins reach this times a tier's reach (the shed's base CB)
+};
+
+// What the team's shed upgrades add to the dealing (Docs/Upgrades.md): set by the game, not saved (the
+// upgrades are, and set it again on load).
+struct DealExtras
+{
+	int Open[int(Source::Count)] = {0, 0, 0};          // more of a source live at once (the second noticeboard)
+	double EveryTimes[int(Source::Count)] = {1, 1, 1}; // new ones sooner (the phone line)
+	double CBFar = 1;                                   // call-ins from further off (the base CB)
 };
 
 struct Deal
@@ -123,6 +133,8 @@ public:
 	const TypeRule* Rule(const std::string& Type) const;
 	const std::vector<TypeRule>& Rules() const { return Types; }
 	const DealTuning& Tuning() const { return Tune; }
+	// The upgrades' extras over director.json's own numbers (the same extras again changes nothing).
+	void SetExtras(const DealExtras& E);
 	// How the pool is found (director.json "sites"), for FindSites.
 	const SiteTuning& PlaceTuning() const { return SiteTune; }
 
@@ -137,7 +149,7 @@ public:
 
 private:
 	std::vector<TypeRule> Types;
-	DealTuning Tune;
+	DealTuning Tune, BaseTune;
 	SiteTuning SiteTune;
 	std::vector<Site> Sites;
 	Point YardAt;
