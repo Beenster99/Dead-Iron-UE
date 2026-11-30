@@ -68,6 +68,11 @@
    "set": "polyhaven",
    "tris": 844
   },
+  "creeper": {
+   "file": "Data/Upgrades/Models/creeper.glb",
+   "set": "upgrades",
+   "tris": 1444
+  },
   "crowbar_01": {
    "file": "build/shed/crowbar_01/crowbar_01.gltf",
    "res": "1k",
@@ -2206,6 +2211,46 @@
       "DIUpgradeTap_workbench"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "creeper 1",
+     "loc": [
+      -950.0,
+      1555.0,
+      5.1
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "creeper",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "creeper 2",
+     "loc": [
+      -880.0,
+      1555.0,
+      5.1
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "creeper",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "box",
@@ -5159,6 +5204,46 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
+     "label": "creeper 1",
+     "loc": [
+      -950.0,
+      1555.0,
+      5.1
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "creeper",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "creeper 2",
+     "loc": [
+      -880.0,
+      1555.0,
+      5.1
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "creeper",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
      "label": "trolley jack",
      "loc": [
       -450.48,
@@ -8100,6 +8185,46 @@
       "DIUpgradeTap_workbench"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "creeper 1",
+     "loc": [
+      -950.0,
+      1555.0,
+      5.1
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "creeper",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "creeper 2",
+     "loc": [
+      -880.0,
+      1555.0,
+      5.1
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "creeper",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "box",

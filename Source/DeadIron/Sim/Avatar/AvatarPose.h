@@ -58,6 +58,12 @@ struct FAvatarIn
 	// On foot: how far his eye is forward of where it stands (cm; the player leaning in over an engine
 	// bay or a wheel, DICharacter Lean): he bends from the hips until it is there (at most MaxReachLean).
 	double EyeForward = 0.0;
+	// Lying on his back (Docs/Lie.md): his head the way he faces, his face up, his eye EyeHeight over the
+	// ground (the camera's) and his feet back along the floor behind him; his back on what is LieBack over
+	// the ground (0: the floor; a creeper's pad), his heels on the floor. LookPitch is the look's (+ up from
+	// the floor's level); moving (Velocity) he shuffles his heels. Hand targets are in his body frame as on foot.
+	bool bLying = false;
+	double LieBack = 0.0;
 };
 
 struct FPose
@@ -113,6 +119,14 @@ private:
 	V3 FootAt[2];
 	V3 LastDir = V3(1, 0, 0);
 	bool bWasSeated = false;
+	bool bWasLying = false;
+	// Lying: the turn from a standing man's pose to lying on his back, head forward (his up to our forward,
+	// his face to our up), about his rest eye, which goes to the camera.
+	static Quat LieTurn();
+	// Lying: how far his back's and his skull's joints lie over what he lies on (cm), and the lift this frame.
+	static constexpr double BackOverJoint = 11.0, SkullOverJoint = 9.5;
+	double LieLift = 0.0;
+	void LieLegsAndArms(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double Dt, V3 Wrist[2], V3 Fingers[2], V3 Palm[2], double Grip[2], V3 Pole[2]);
 
 	void Fk(FPose& P, std::vector<char>& Set, int Bone, const Quat& Local) const;
 	void SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wrist, const V3& Fingers, const V3& Palm, double Grip, const V3& Pole, const V3* PalmAt);

@@ -198,6 +198,26 @@
      "height": 30
     },
     {
+     "upgrade": "creeper",
+     "label": "creeper 1",
+     "prop": "creeper",
+     "at": [
+      -950,
+      1560
+     ],
+     "yaw": 0
+    },
+    {
+     "upgrade": "creeper",
+     "label": "creeper 2",
+     "prop": "creeper",
+     "at": [
+      -880,
+      1560
+     ],
+     "yaw": 0
+    },
+    {
      "upgrade": "trolley_jack",
      "label": "trolley jack",
      "prop": "trolley_jack",

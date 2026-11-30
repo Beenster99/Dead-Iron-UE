@@ -214,7 +214,44 @@ def stove_flue():
     return m
 
 
+def creeper():
+    """A mechanic's creeper to lie on and roll about under a truck (the person, 2026-11-30: "a floor trolley
+    for me to lay on and slide about"): a red vinyl pad over a plywood board, a padded head rest at the
+    head end, a black tubular steel frame under it and six swivel castors with rubber wheels. Its front
+    (+z) is the head end. 1.0 x 0.44 m, the pad's top 0.135 m off the floor (Sim/Lie/Lie.h FCreeper).
+    Its origin is on the floor 5 cm behind the middle of its length (towards the feet: FCreeper::HeadBias),
+    so the game can tell its head end from its bounds in any importer's frame."""
+    m = Mesh()
+    z0, z1 = -0.45, 0.55                      # foot end, head end (origin 5 cm behind the middle)
+    hw = 0.22                                 # half its width
+    # The castors: a swivel plate under the frame, a fork, a 64 mm rubber wheel on a steel axle.
+    for x in (-0.17, 0.17):
+        for z in (z0 + 0.07, 0.05, z1 - 0.07):
+            m.box("steel_dark", (x - 0.028, 0.072, z - 0.028), (x + 0.028, 0.0775, z + 0.028))     # plate
+            m.cylinder("steel", (x, 0.072, z), (x, 0.062, z), 0.012, segs=10)                       # swivel
+            for s in (-1, 1):
+                m.box("steel_dark", (x + s * 0.016 - 0.0015, 0.030, z - 0.012), (x + s * 0.016 + 0.0015, 0.0615, z + 0.012))  # fork
+            m.cylinder("rubber", (x - 0.0135, 0.033, z - 0.004), (x + 0.0135, 0.033, z - 0.004), 0.0325, segs=18)          # wheel
+            m.cylinder("steel", (x - 0.0185, 0.033, z - 0.004), (x + 0.0185, 0.033, z - 0.004), 0.005, segs=8)             # axle
+    # The frame: two side tubes and three cross tubes under the board.
+    for x in (-0.17, 0.17):
+        m.cylinder("paint_black", (x, 0.0885, z0 + 0.02), (x, 0.0885, z1 - 0.02), 0.011, segs=12)
+    for z in (z0 + 0.07, 0.05, z1 - 0.07):
+        m.cylinder("paint_black", (-0.176, 0.0885, z + 0.016), (0.176, 0.0885, z + 0.016), 0.0105, segs=12)
+    # The board, rounded off at its ends by a step in, and the pad on it.
+    m.box("plywood", (-hw, 0.100, z0 + 0.02), (hw, 0.112, z1 - 0.02))
+    m.box("plywood", (-hw + 0.03, 0.1005, z0), (hw - 0.03, 0.1115, z0 + 0.025))
+    m.box("plywood", (-hw + 0.03, 0.1005, z1 - 0.025), (hw - 0.03, 0.1115, z1))
+    m.box("vinyl_red", (-hw + 0.012, 0.112, z0 + 0.03), (hw - 0.012, 0.135, z1 - 0.17))            # the body pad
+    m.box("vinyl_red", (-0.13, 0.1125, z1 - 0.155), (0.13, 0.180, z1 - 0.035))                    # the head rest
+    # Piping round the pad's edge, a hair proud of it.
+    for x in (-hw + 0.009, hw - 0.009):
+        m.cylinder("plastic_black", (x, 0.1235, z0 + 0.034), (x, 0.1235, z1 - 0.174), 0.006, segs=8)
+    return m
+
+
 MODELS = {
+    "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
     "fuel_tank": fuel_tank,
     "battery_charger": battery_charger,

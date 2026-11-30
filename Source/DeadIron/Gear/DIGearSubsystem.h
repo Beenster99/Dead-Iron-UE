@@ -66,6 +66,15 @@ public:
 	// Let go: a pushed thing stays where it is; a carried thing is set down on the floor under it.
 	void HostLetGo(APawn* Who);
 	void HostPushReach(APawn* Who, int32 Notches);
+	// Riding on someone (Lie/DICreeper: a creeper under whoever lies on it): it goes with them, at Rel in
+	// their feet's frame (their capsule's bottom, turned their way), only looked at, never bumped into; no one
+	// can take it meanwhile. Unride leaves it lying where it is.
+	bool HostRide(AActor* A, APawn* Rider, const FTransform& Rel);
+	void HostUnride(AActor* A);
+	// Who rides it now (null: nobody; a truck it rides on is not a rider).
+	APawn* RiderOf(const AActor* A) const;
+	// A pawn's feet frame (what a thing riding on them is placed in).
+	static FTransform FeetFrame(const AActor* Who);
 
 	// ---- axle stands (the person, 2026-11-30: under a jacked up or hoisted truck, to set her down on;
 	// adjustable heights). Docs/Gear.md "Axle stands". ----

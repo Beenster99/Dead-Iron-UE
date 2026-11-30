@@ -1,4 +1,7 @@
 #include "Gear/DICarryHands.h"
+#include "Game/DICharacter.h"
+#include "Lie/DICreeper.h"
+#include "Sim/Lie/Lie.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -175,13 +178,17 @@ void UDICarryHands::Local()
 		return;
 	}
 
-	// Looking at equipment.
+	// Looking at equipment. Lying on your back (Docs/Lie.md) you can't pick things up (get up first), but the
+	// wheel still winds an axle stand you look at under a truck: the creeper never takes the wheel from it.
+	const ADICharacter* Me = Cast<ADICharacter>(P);
+	const bool bLyingDown = Me && Me->IsLying();
 	FVector Eye;
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
 	float Dist = Reach;
 	AActor* A = LookedAt(Eye, Look.Vector(), Dist);
 	if (!A || !G) return;
+	if (bLyingDown && !G->IsStand(A)) return;
 	if (K)
 	{
 		K->ClaimAim(Dist, Claim);
@@ -191,9 +198,9 @@ void UDICarryHands::Local()
 	const DeadIronGear::Kind* Kd = G->KindOf(A);
 	const bool bPushes = Kd && Kd->Move == DeadIronGear::EMove::Push;
 	const FString Name = G->Label(A);
-	if (G->HolderOf(A))
+	if (G->HolderOf(A) || G->RiderOf(A))
 	{
-		if (K) K->SetPrompt(FString::Printf(TEXT("The %s: someone has hold of it"), *Name));
+		if (K) K->SetPrompt(FString::Printf(G->RiderOf(A) ? TEXT("The %s: someone is lying on it") : TEXT("The %s: someone has hold of it"), *Name));
 		return;
 	}
 	const bool bFree = !K || K->HandsEmpty();
@@ -202,14 +209,33 @@ void UDICarryHands::Local()
 	const FString Wind = bStand
 		? FString::Printf(TEXT("   Wheel: wind it up / down (head at %.0f cm)"), G->StandLowest(A) + G->RaiseOf(A))
 		: FString();
+	// A creeper: a click on its pad lies you on it, on its frame picks it up (as a work light's head and
+	// stand; Lie/DICreeper, Docs/Lie.md). The lie key lies you on it too, wherever you look at it.
+	bool bClickLies = false;
+	if (FDICreeper::Is(A))
+	{
+		FVector Mid, Ext;
+		A->GetActorBounds(false, Mid, Ext);
+		const FVector Hit = Eye + Look.Vector() * Dist;
+		bClickLies = DeadIronLie::ClickLiesOn(Hit.Z - (Mid.Z - Ext.Z));
+	}
+	const FString LieOn = FDICreeper::Is(A) ? FString::Printf(TEXT("   %s: lie down on it"), *FDIPrompts::Key(EDIKey::Lie)) : FString();
 	if (K)
 	{
-		if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it"), *Name));
-		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("%s: take hold of the %s to push it"), *WorkKey(), *Name));
-		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s%s"), *WorkKey(), *Name, *Wind));
+		if (bLyingDown) K->SetPrompt(FString::Printf(TEXT("The %s%s"), *Name, *Wind));
+		else if (bClickLies && bFree) K->SetPrompt(FString::Printf(TEXT("%s or %s: lie down on the %s   (its frame: pick it up)"), *WorkKey(), *FDIPrompts::Key(EDIKey::Lie), *Name));
+		else if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it%s"), *Name, *LieOn));
+		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("%s: take hold of the %s to push it%s"), *WorkKey(), *Name, *LieOn));
+		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s%s%s"), *WorkKey(), *Name, *Wind, *LieOn));
 	}
 	if (bStand && bFree && Wheel != 0) ServerRaise(A, Wheel);
-	if (bClickFree && bFree)
+	if (bClickFree && bFree && !bLyingDown && bClickLies)
+	{
+		if (K) K->TakeWorkPress(Claim);
+		if (ADICharacter* Who = Cast<ADICharacter>(P)) Who->ToggleLie(false);
+		return;
+	}
+	if (bClickFree && bFree && !bLyingDown)
 	{
 		if (K) K->TakeWorkPress(Claim);
 		ServerTake(A);

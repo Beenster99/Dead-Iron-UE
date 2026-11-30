@@ -1,5 +1,6 @@
 // The player's body (DIAvatarComponent.h, Docs/Avatar.md).
 #include "Avatar/DIAvatarComponent.h"
+#include "Sim/Lie/Lie.h"
 
 #include <cmath>
 #include <map>
@@ -275,6 +276,13 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	if (Now) GatherSeated(Now, Dt);
 	else Gather(Dt);
 	Poser_->Step(In, Posed);
+	// (Lying, he reaches 1.6 m back from where he stands: his bounds grown so his legs aren't culled.)
+	const float Bounds = In.bLying ? 2.4f : 1.4f;
+	if (Body->BoundsScale != Bounds)
+	{
+		Body->SetBoundsScale(Bounds);
+		Self->SetBoundsScale(Bounds);
+	}
 	Place();
 	if (Body->IsVisible() == bFirstPerson) Body->SetVisibility(!bFirstPerson);
 	if (Self->IsVisible() != bFirstPerson) Self->SetVisibility(bFirstPerson);
@@ -295,9 +303,14 @@ void UDIAvatarComponent::Gather(float Dt)
 	In.Velocity = ToV(Yaw.UnrotateVector(GetOwner()->GetVelocity()));
 	const UCharacterMovementComponent* Move = Ch ? Ch->GetCharacterMovement() : nullptr;
 	In.bInAir = Move && Move->IsFalling();
+	// Lying on his back (Game/DICharacter, Docs/Lie.md): on the floor or a creeper's pad.
+	const ADICharacter* Lier = Cast<ADICharacter>(GetOwner());
+	In.bLying = Lier && Lier->IsLying();
+	In.LieBack = In.bLying ? DeadIronLie::BackHeight(Lier->LyingOn() != nullptr) : 0.0;
 	// His eye where the camera is: the crouch bends his knees to it.
 	if (const UCameraComponent* Eyes = GetOwner()->FindComponentByClass<UCameraComponent>())
-		In.EyeHeight = FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
+		In.EyeHeight = In.bLying ? FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 10.0, 80.0)
+								 : FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
 	if (const APawn* P = Cast<APawn>(GetOwner()))
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
 	// Leaning in over an engine bay or a wheel (on his own machine): he bends from the hips to his eyes.
@@ -309,7 +322,7 @@ void UDIAvatarComponent::Gather(float Dt)
 	// under them. The camera doesn't drop into a dip, so neither does he much: a step down of more than
 	// 12 cm is left to the foot (0.4.0: the estate's shed floor read as a 22 cm drop and took his eye
 	// with it).
-	if (!In.bInAir && Cap)
+	if (!In.bInAir && !In.bLying && Cap)
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAvatarFeet), false, GetOwner());
 		FCollisionResponseParams R;
