@@ -43,6 +43,11 @@ if its window were in front: a packaged game is otherwise silent behind another 
 package, the world voice or the pipes never running, the creaks not read, a truck silent, or silence at the
 output.
 
+Its clock is real time, not the level's: it runs on while a menu or the help pauses the world, and a level
+loaded after the first carries the same check on. It logs each stage (`sound: listening ...`, `playing ...`,
+`deciding`), and a watchdog outside any level gives `DI TEST FAILED sound: no verdict ... stopped at "<stage>"`
+and quits if no verdict comes 30 s after the wait (0.6.0 logged its start and then nothing).
+
 `Tools/sound_test.ps1 -Exe <packaged exe>` runs it on the Estate (the Yard is editor-only now) and ends `SOUND TEST: PASS` or
 `SOUND TEST: FAILED: <maps>`. `Tools/release/package.ps1` runs it after the placeholder check on every
 package, and a failure fails the release. SimTest's `nature_sound_test` checks the voices in the cloud on
