@@ -152,6 +152,8 @@ void UDIContractSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	State = InWorld.SpawnActor<ADIContractState>(ADIContractState::StaticClass(), FTransform::Identity, P);
 	if (TestRole() == TEXT("host")) InWorld.SpawnActor<ADIContractTest>(ADIContractTest::StaticClass(), FTransform::Identity, P);
 	Write();
+	// (Which world, and which state: a purse that reads nothing mid-session is a new world's new book.)
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: a new book for world %s, state %s."), *InWorld.GetName(), State ? *State->GetName() : TEXT("none"));
 	ApplyDebugAsks(TEXT("to a new book"));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] contracts: %d kinds of contract; the purse starts at %d; the board %s."), int32(TypeList.size()), Book->Purse(),
 		bCharging ? TEXT("charges for vehicles after the first truck") : TEXT("charges nothing (a test run)"));
