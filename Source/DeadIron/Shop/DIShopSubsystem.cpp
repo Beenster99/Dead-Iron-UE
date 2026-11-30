@@ -565,6 +565,13 @@ FTransform UDIShopSubsystem::NextPlace(APawn* By)
 	return FTransform(Spot.GetRotation(), Spot.GetLocation() + Spot.GetRotation().RotateVector(Off));
 }
 
+AActor* UDIShopSubsystem::HostMakeSample(const DeadIronShop::Item& I, const FTransform& At)
+{
+	if (I.bShelf) return nullptr;
+	const FString Place = I.Places.empty() ? FString() : S(I.Places.front());
+	return HostMake(I, Place, At, false);
+}
+
 AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish)
 {
 	UWorld* W = GetWorld();

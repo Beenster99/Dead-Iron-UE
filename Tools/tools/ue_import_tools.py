@@ -42,7 +42,7 @@ TEX = DEST + "/Textures"
 MASTER = DEST + "/M_DITool"
 sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 
-HULLS = {"jack": 8, "pump": 6, "blaster": 5, "primerGun": 5, "sprayGun": 5, "multimeter": 1}
+HULLS = {"jack": 8, "pump": 6, "blaster": 5, "primerGun": 5, "sprayGun": 5, "multimeter": 1, "booster": 4, "batteries": 2}
 SCREEN = [1.0, 0.3, 0.1]
 
 

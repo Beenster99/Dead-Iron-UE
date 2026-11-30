@@ -224,10 +224,24 @@ settle (15 s), looks at every visible static mesh and logs `DI TEST PASS props:<
 `DI TEST FAILED props:<map>: ...`, then quits. A mesh fails when it has no mesh, when a slot shows
 the checker (no material or the engine's default), or when it's an engine basic shape still in
 grey-box clothes (the basic shape material, an engine material or the Stage 0 `M_GreyBox`). Your own
-body (owner-no-see) and hidden things are skipped.
+body (owner-no-see) and hidden things are skipped, except what is hidden only until it is bought or
+stocked: a shed upgrade's props (`DIUpgrade_<id>`) and the supplies shelves' stock (`DIShopStock_<class>`),
+judged as if shown.
+
+**Shop deliveries** (since 2026-11-30, after the person was sent grey boxes): deliveries are made long
+after the level loads, so the sweep never saw them, and the hand tools' class excused every kit item.
+Now the check first makes one of everything the shop sells, new, as the van would bring it
+(`UDIShopSubsystem::HostMakeSample`: every part on every truck, every vehicle upgrade, every kit and
+every consumable that comes as a thing), judges each, and destroys it. No allow-list applies: a
+delivery that is an engine box, draws nothing, or can't be made at all fails the release
+(`shop <sku>: ...`). The PASS line says how many it made. In CI, `Tools/ci/check_models.py`
+(`.github/workflows/tools.yml`) fails a pull request when a kind of kit has no model of its own
+(Data/Tools, unless its actor draws itself: the fluid cans, the filler caps, the hoist remote), a sold
+consumable comes as nothing, a class on the supplies shelf has no stock prop, a vehicle upgrade has no
+model, or `placeholder_allow.json` excuses a class the shop delivers or the player carries.
 
 `Data/Shed/placeholder_allow.json` lists the actor classes whose placeholders are known and being
-replaced, with the thread that owns each (the hand tools, the engine crane, the recovery kit, the
+replaced, with the thread that owns each (the recovery jobs' markers, the estate's posts, the
 co-op body). Those are counted and named in the PASS line, not failed. Take a class out as soon as
 its real model lands. The trucks, the shed and the yard are never on it.
 

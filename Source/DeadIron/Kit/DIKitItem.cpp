@@ -145,7 +145,7 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 	const FString K = Kind.ToString();
 	if (!bFirstPerson)
 	{
-		if (K == TEXT("jack") || K == TEXT("pump") || K == TEXT("ram")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
+		if (K == TEXT("jack") || K == TEXT("pump") || K == TEXT("ram") || K == TEXT("booster") || K == TEXT("batteries")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
 		return FTransform(FRotator(-20.f, 0.f, 0.f), FVector(30.f, 30.f, 0.f));
 	}
 	// (The torque wrench held by its handle, pointing ahead and a touch in, its panel tipped toward your
@@ -164,6 +164,13 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 	// (The shovel held by the middle of its shaft at your right side, its blade ahead and down.)
 	if (K == TEXT("shovel")) return FTransform(FRotator(-28.f, -14.f, 0.f), FVector(40.f, 28.f, -38.f));
 	if (K == TEXT("pump")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(48.f, 20.f, -24.f));
+	// (The supplies and equipment modelled 2026-11-30: the booster by its handle and the pair of batteries
+	// by their rope handles carried low ahead, like the jack; the plate by an edge; the torch shining ahead.)
+	if (K == TEXT("booster")) return FTransform(FRotator(0.f, -15.f, 0.f), FVector(55.f, 24.f, -34.f));
+	if (K == TEXT("batteries")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(70.f, 18.f, -40.f));
+	if (K == TEXT("plate")) return FTransform(FRotator(-15.f, -20.f, 70.f), FVector(32.f, 18.f, -20.f));
+	if (K == TEXT("torch")) return FTransform(FRotator(-4.f, -8.f, 0.f), FVector(34.f, 16.f, -17.f));
+	if (K == TEXT("dispersant")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
 	if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) return FTransform(FRotator(0.f, -6.f, 0.f), FVector(34.f, 18.f, -22.f));
 	return FTransform(FRotator(-10.f, 0.f, 10.f), FVector(45.f, 20.f, -22.f));
 }

@@ -1,5 +1,33 @@
 {
  "tools": {
+  "batteries": {
+   "id": "batteries",
+   "name": "Charged batteries",
+   "kg": 50.0,
+   "texture": 2048,
+   "lod0": "batteries/batteries_LOD0.glb",
+   "lod1": "batteries/batteries_LOD1.glb",
+   "lod2": "batteries/batteries_LOD2.glb",
+   "triangles": [
+    5088,
+    2544,
+    1016
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.257,
+     -0.228,
+     -0.26
+    ],
+    "max": [
+     0.257,
+     0.228,
+     0.0517
+    ]
+   },
+   "grip": "the carry handles",
+   "zFighting": 0
+  },
   "blaster": {
    "id": "blaster",
    "name": "Sandblaster",
@@ -26,6 +54,62 @@
     ]
    },
    "grip": "the handle",
+   "zFighting": 0
+  },
+  "booster": {
+   "id": "booster",
+   "name": "Booster pack",
+   "kg": 9.0,
+   "texture": 2048,
+   "lod0": "booster/booster_LOD0.glb",
+   "lod1": "booster/booster_LOD1.glb",
+   "lod2": "booster/booster_LOD2.glb",
+   "triangles": [
+    5820,
+    2910,
+    1163
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1851,
+     -0.1125,
+     -0.287
+    ],
+    "max": [
+     0.1851,
+     0.105,
+     0.0254
+    ]
+   },
+   "grip": "the carry handle",
+   "zFighting": 0
+  },
+  "dispersant": {
+   "id": "dispersant",
+   "name": "Water dispersant",
+   "kg": 0.4,
+   "texture": 1024,
+   "lod0": "dispersant/dispersant_LOD0.glb",
+   "lod1": "dispersant/dispersant_LOD1.glb",
+   "lod2": "dispersant/dispersant_LOD2.glb",
+   "triangles": [
+    5100,
+    2550,
+    1020
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0351,
+     -0.0351,
+     -0.1025
+    ],
+    "max": [
+     0.116,
+     0.04,
+     0.1131
+    ]
+   },
+   "grip": "the middle of the can",
    "zFighting": 0
   },
   "filler": {
@@ -250,6 +334,34 @@
     ]
    },
    "grip": "its middle",
+   "zFighting": 0
+  },
+  "plate": {
+   "id": "plate",
+   "name": "Steel plate",
+   "kg": 1.1,
+   "texture": 1024,
+   "lod0": "plate/plate_LOD0.glb",
+   "lod1": "plate/plate_LOD1.glb",
+   "lod2": "plate/plate_LOD2.glb",
+   "triangles": [
+    80,
+    40,
+    16
+   ],
+   "bounds_blender_m": {
+    "min": [
+     0.0,
+     -0.15,
+     -0.0008
+    ],
+    "max": [
+     0.3,
+     0.15,
+     0.001
+    ]
+   },
+   "grip": "an edge",
    "zFighting": 0
   },
   "primerGun": {
@@ -527,6 +639,34 @@
     ]
    },
    "grip": "the roll",
+   "zFighting": 0
+  },
+  "torch": {
+   "id": "torch",
+   "name": "Torch",
+   "kg": 0.3,
+   "texture": 1024,
+   "lod0": "torch/torch_LOD0.glb",
+   "lod1": "torch/torch_LOD1.glb",
+   "lod2": "torch/torch_LOD2.glb",
+   "triangles": [
+    3152,
+    1576,
+    630
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1521,
+     -0.0255,
+     -0.0255
+    ],
+    "max": [
+     0.0995,
+     0.0255,
+     0.0255
+    ]
+   },
+   "grip": "round its middle",
    "zFighting": 0
   }
  },

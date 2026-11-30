@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Deliveries look like what you ordered**: water dispersant, charged batteries, steel plates, the booster pack and the torch were plain boxes. Each is now its own model: a blue aerosol, a pair of heavy batteries with rope handles, a sheet of steel, a yellow jump pack with its leads and clamps, and a rubber torch.
 - **Grit is endless**: the sandblaster never runs out, so blast grit is no longer sold and no longer stands on the supplies shelves ([[blast-and-paint]]).
 - **Weld steel plates over rust holes**: the welder is a machine of its own now. Plug it into a wall socket, or the new **Field generator** out on a job (the small generator trips on its arc). Buy steel plates in the parts book, hold one up to a hole and it cuts itself to fit; stick it on and weld round its edges with the torch. Another way to fix a hole besides filler ([[welding]]).
 - **Two generators of our own**: a small yellow 2 kW one and an army green 6 kW field generator, both carried out on a truck like any shed kit.
