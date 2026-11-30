@@ -221,6 +221,29 @@ bool Book::Load(const Json& J, std::string* Error)
 		if (const Json* K = E.Get("kit"))
 			if (K->IsObject())
 				for (const auto& KV : K->O) U.Kit[KV.first] = int(KV.second.N);
+		if (const Json* CJ = E.Get("crane"))
+			if (CJ->IsObject())
+			{
+				U.bCrane = true;
+				U.Crane.Post = CJ->Num("post");
+				const Json* R = CJ->Get("reach");
+				if (R && R->IsArray() && R->A.size() >= 2) U.Crane.ReachMin = R->A[0].N, U.Crane.ReachMax = R->A[1].N;
+				U.Crane.Stages = int(CJ->Num("stages", 1));
+				U.Crane.Slew = CJ->Num("slew");
+				U.Crane.MomentKgm = CJ->Num("momentKgm");
+				U.Crane.MaxKg = CJ->Num("maxKg");
+				U.Crane.NoLegs = CJ->Num("noLegs", 1);
+				U.Crane.Rigs = CJ->Bool("rigs");
+			}
+		if (const Json* LJ = E.Get("legs"))
+			if (LJ->IsObject())
+			{
+				U.bLegs = true;
+				U.Legs.Share = LJ->Num("share", 1);
+				U.Legs.Out = LJ->Num("out");
+				U.Legs.Drop = LJ->Num("drop");
+			}
+		U.CraneMoment = E.Num("craneMoment");
 		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
 		U.Rim = E.Num("rim", 0.0);
 		if (const Json* G = E.Get("generator")) U.Generator = G->T == Json::Type::Bool ? G->B : G->N != 0;

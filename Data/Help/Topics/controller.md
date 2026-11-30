@@ -34,6 +34,8 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LT** | Hoist remote in hand: hook down (held) |
 | **LB + LT** | Hoist remote in hand: trolley to your left (held) |
 | **LB + RT** | Hoist remote in hand: trolley to your right (held) |
+| **LB + D-pad down** | A truck crane's controls in hand: boom out (held) |
+| **LB + Left stick click** | A truck crane's controls in hand: boom in (held) |
 | **LB + Y** | Second work: let the jack down, do a bolt back up (held) |
 | **LB + RB** | Take, hook on or hand over the winch hook; hook a part on the crane |
 | **RT** | At the winch's control box: wind in (held) |

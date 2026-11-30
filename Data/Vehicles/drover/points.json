@@ -293,5 +293,8 @@
    ],
    "strengthKg": 80
   }
+ ],
+ "noRoom": [
+  "loadingCrane"
  ]
 }

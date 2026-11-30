@@ -34,9 +34,12 @@ int main()
 	{
 		SIMTEST_CHECK(B.FamilyOf(U) != nullptr, (U.Id + ": its family is listed").c_str());
 		// (A guard's work is taking knocks, a mount's carrying kit: Sim/VehicleUpgrades/RecoveryGear.h; a
-		// gauge's telling her driver what she can't otherwise know: Sim/Dash GaugeScales; a workshop fit-out's
-		// a field press and a generator, V5; ballast's its weight, V5; a use is something done at it, the tea stove.)
-		SIMTEST_CHECK(!U.Edits.empty() || U.GuardShare > 0 || !U.Kit.empty() || !U.Gauges.empty() || U.Press || U.Ballast || U.Generator || !U.Use.empty(), (U.Id + ": it changes something (nothing purely cosmetic)").c_str());
+		// crane's, legs' or counterweight's lifting: Sim/VehicleUpgrades/TruckCrane.h; a gauge's telling her
+		// driver what she can't otherwise know: Sim/Dash GaugeScales; a workshop fit-out's a field press and a
+		// generator, V5; ballast's its weight, V5; a use is something done at it, the tea stove.)
+		SIMTEST_CHECK(!U.Edits.empty() || U.GuardShare > 0 || !U.Kit.empty() || !U.Gauges.empty() || U.bCrane || U.bLegs || U.CraneMoment > 0 || U.Press || U.Ballast
+				|| U.Generator || !U.Use.empty(),
+			(U.Id + ": it changes something (nothing purely cosmetic)").c_str());
 		SIMTEST_CHECK(U.Mass > 0 && U.Price > 0, (U.Id + ": it weighs something and costs something").c_str());
 		for (const Edit& E : U.Edits) SIMTEST_CHECK(!Forbidden(E.Path), (U.Id + ": " + E.Path + " is a number an upgrade may change").c_str());
 	}
