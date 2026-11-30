@@ -14,7 +14,8 @@ streaming range):
     UnrealEditor-Cmd.exe DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering -unattended
 It then runs Tools/ue_build_ground.py again itself, so its rut patch uses this map's MF_GroundSurface under the ruts.
 
-Safe to run again. Meshes already imported are kept (set DI_ESTATE_REIMPORT=1 to import them afresh);
+Safe to run again. Meshes already imported are kept while their glb is unchanged (a changed one, such as a tile
+with the shed's pit cut out, is imported afresh; DI_ESTATE_REIMPORT=1 imports them all afresh);
 materials and the level are made afresh. Nothing it makes is tracked in Git (/Content is ignored).
 
 What it makes:
@@ -44,6 +45,7 @@ Z-fighting: the terrain is one surface; the water lies across its banks, never i
 (make_terrain.py check_water); bridge decks stand 2 cm proud of the ramps; the far hills sink 0.5 m
 under the field's edge.
 """
+import hashlib
 import json
 import math
 import os
@@ -138,8 +140,21 @@ def import_glbs(entries, dest, want_slot=None):
     def fits(a):
         return isinstance(a, unreal.StaticMesh) and (not want_slot or any(
             want_slot in str(sm.get_editor_property("material_slot_name")) for sm in a.get_editor_property("static_materials")))
+    # A mesh is kept only while its glb is the one it was imported from: make_terrain.py changes tiles (the
+    # shed's pit cut out of its tiles, #198), and 0.5.1 kept the old, uncut ones. Each import's file hash is
+    # noted in Saved/DeadIron/estate_imports.json; a mesh with no note is imported afresh once.
+    record_path = os.path.join(project(), "Saved", "DeadIron", "estate_imports.json")
+    try:
+        with open(record_path) as f:
+            record = json.load(f)
+    except (OSError, ValueError):
+        record = {}
+    sums = {e["name"]: file_sum(os.path.join(folder, e["file"])) for e in entries}
+    stale = 0
     for e in entries:
         found = next((a for a in (unreal.load_asset(p) for p in have.get(e["name"], [])) if fits(a)), None)
+        if found is not None and record.get(dest + "/" + e["name"]) != sums[e["name"]]:
+            found, stale = None, stale + 1
         if found is not None:
             meshes[e["name"]] = found
             continue
@@ -151,6 +166,8 @@ def import_glbs(entries, dest, want_slot=None):
         t.set_editor_property("replace_existing", True)
         t.set_editor_property("save", True)
         tasks.append((e["name"], t))
+    if stale:
+        log("%d meshes in %s changed since they were imported (or have no note of it): importing them afresh" % (stale, dest))
     if tasks:
         log("importing %d meshes into %s..." % (len(tasks), dest))
         # In batches, so a long import shows progress and a failure names its batch.
@@ -171,7 +188,25 @@ def import_glbs(entries, dest, want_slot=None):
                     break
         if name not in meshes:
             warn("no static mesh imported from %s" % name)
+        else:
+            record[dest + "/" + name] = sums[name]
+    if tasks:
+        os.makedirs(os.path.dirname(record_path), exist_ok=True)
+        with open(record_path, "w") as f:
+            json.dump(record, f, indent=0, sort_keys=True)
     return meshes, set(n for n, _ in tasks)
+
+
+def file_sum(path):
+    """The file's SHA-1, or "" when it isn't there."""
+    h = hashlib.sha1()
+    try:
+        with open(path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+    except OSError:
+        return ""
+    return h.hexdigest()
 
 
 def check_weights(tiles):
