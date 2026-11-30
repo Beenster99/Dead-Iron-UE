@@ -2,7 +2,7 @@
 
 The nine tools on the hot bar (Data/Kit/items.json): spanner, screwdriver, jack, multimeter, oilcan
 (penetrating oil), pump (foot pump), blaster (sandblaster), primerGun and sprayGun; and the body
-filler (filler, for rust holes: in the backpack, put on a key with Tab). Each is modelled
+filler (filler, for rust holes: in the backpack, put on a key with Tab), and the recovery kit's shovel. Each is modelled
 at its real size from turned, extruded and bevelled pieces, given procedural materials (worn paint,
 chrome, cast aluminium, rubber, printed labels), and baked to one PBR texture set (base colour,
 roughness/metallic, normal) so it draws as one mesh and one material. Two decimated LODs go with it.
@@ -963,6 +963,73 @@ def build_filler(M):
     return objs, {"name": "Body filler", "grip": "the tin", "lying": "upright", "upright": True, "zoom": 2.4}
 
 
+# ---------------------------------------------------------------------------------------------
+# Shovel: the recovery kit's (Data/Kit/items.json "shovel"), an army-style square-mouth shovel with a
+# steel D handle and a hickory shaft, its blade dished and its socket riveted on. Held at the middle of
+# its shaft (the grip), blade ahead (+x), the blade's hollow up (+z).
+
+def shovel_blade(mat):
+    """The blade: a dished plate 2.5 mm thick, wider at its mouth, its sides turned up, its back lifted
+    a little where it meets the socket."""
+    x0, x1, nx, ny, t = 0.315, 0.605, 26, 20, 0.0025
+    bm = bmesh.new()
+    def top(i, j):
+        u, v = i / nx, -1 + 2 * j / ny
+        half = 0.098 + 0.016 * u
+        x = x0 + (x1 - x0) * u - (0.012 * abs(v) ** 8 if i == nx else 0.0)
+        z = -0.012 + 0.026 * v * v * (0.55 + 0.45 * (1 - u)) + 0.006 * max(0.0, 1 - u * 8) ** 2
+        return (x, v * half, z)
+    T = [[bm.verts.new(top(i, j)) for j in range(ny + 1)] for i in range(nx + 1)]
+    B = [[bm.verts.new((T[i][j].co.x, T[i][j].co.y, T[i][j].co.z - t)) for j in range(ny + 1)] for i in range(nx + 1)]
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((T[i][j], T[i + 1][j], T[i + 1][j + 1], T[i][j + 1]))
+            bm.faces.new((B[i][j], B[i][j + 1], B[i + 1][j + 1], B[i + 1][j]))
+    ring = [(i, 0) for i in range(nx + 1)] + [(nx, j) for j in range(1, ny + 1)] + \
+           [(i, ny) for i in range(nx - 1, -1, -1)] + [(0, j) for j in range(ny - 1, 0, -1)]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        bm.faces.new((T[a[0]][a[1]], B[a[0]][a[1]], B[b[0]][b[1]], T[b[0]][b[1]]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = K.obj_from_bm("blade", bm, mat)
+    K.smooth_by_angle(ob, 50.0)
+    return ob
+
+
+def build_shovel(M):
+    parts = []
+    # The shaft along +x: hickory, a touch fatter at the handle's end; into the socket at x 0.19.
+    shaft = K.lathe("shaft", [(0, -0.455), (0.0185, -0.455), (0.0185, 0.0), (0.0172, 0.215), (0, 0.215)], 48, M["hickory"], axis="X", smooth=50)
+    parts.append(shaft)
+    # The socket: a black steel cone over the shaft's end, flattening into the blade's back.
+    sock = K.lathe("socket", [(0, 0.185), (0.0205, 0.185), (0.0212, 0.24), (0.0195, 0.29), (0.012, 0.325), (0, 0.33)], 48, M["black"], axis="X", smooth=50)
+    def flatten(c):
+        k = min(1.0, max(0.0, (c.x - 0.255) / 0.07))
+        c.z = c.z * (1 - 0.72 * k) - 0.009 * k
+        c.y = c.y * (1 + 0.9 * k)
+        return c
+    K.deform(sock, flatten)
+    parts.append(sock)
+    # Two rivets through it, domed heads on top.
+    for x in (0.215, 0.245):
+        head = K.lathe("rivet", [(0, 0.0195), (0.0048, 0.0195), (0.0045, 0.0215), (0.003, 0.0238), (0, 0.0245)], 16, M["steel"], smooth=60)
+        K.place(head, loc=(x, 0, 0))
+        parts.append(head)
+    blade = shovel_blade(M["black"])
+    # (Its mouth worn bright from digging.)
+    K.paint_faces(blade, M["polished"], lambda c: c.x > 0.588)
+    parts.append(blade)
+    # The D handle: a steel ferrule on the shaft's end, two steel straps out to a hickory grip across.
+    ferrule = K.lathe("ferrule", [(0, -0.47), (0.0198, -0.47), (0.0205, -0.465), (0.0205, -0.425), (0.0192, -0.42), (0, -0.42)], 48, M["black"], axis="X")
+    parts.append(ferrule)
+    for sy in (1, -1):
+        side = K.pipe("dside", [(-0.462, 0.0, 0.0), (-0.50, sy * 0.032, 0.0), (-0.548, sy * 0.05, 0.0), (-0.585, sy * 0.051, 0.0)], 0.0085, M["black"], segs_per=10)
+        parts.append(side)
+    grip = K.lathe("dgrip", [(0, -0.062), (0.0135, -0.062), (0.0155, -0.055), (0.0162, 0.0), (0.0155, 0.055), (0.0135, 0.062), (0, 0.062)], 40, M["hickory"], axis="Y", smooth=50)
+    K.place(grip, loc=(-0.592, 0, 0))
+    parts.append(grip)
+    return parts, {"name": "Shovel", "grip": "the middle of its shaft", "lying": "on its back", "zoom": 1.7}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -976,6 +1043,7 @@ TOOLS = {
     "filler": (build_filler, 1024, 1.2),
     "hammer": (build_hammer, 1024, 0.6),
     "ram": (build_ram, 2048, 6.0),
+    "shovel": (build_shovel, 1024, 3.0),
 }
 
 

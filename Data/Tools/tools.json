@@ -280,6 +280,34 @@
    "grip": "the handle",
    "zFighting": 0
   },
+  "shovel": {
+   "id": "shovel",
+   "name": "Shovel",
+   "kg": 3.0,
+   "texture": 1024,
+   "lod0": "shovel/shovel_LOD0.glb",
+   "lod1": "shovel/shovel_LOD1.glb",
+   "lod2": "shovel/shovel_LOD2.glb",
+   "triangles": [
+    5144,
+    2572,
+    1028
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.6082,
+     -0.114,
+     -0.0212
+    ],
+    "max": [
+     0.605,
+     0.114,
+     0.0245
+    ]
+   },
+   "grip": "the middle of its shaft",
+   "zFighting": 0
+  },
   "spanner": {
    "id": "spanner",
    "name": "Torque wrench",
