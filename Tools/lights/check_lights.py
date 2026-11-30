@@ -3,7 +3,9 @@
 For every light in Data/Lights/models.json: its body and head LOD0 .glb carry the three baked maps
 Tools/lights/ue_import_lights.py takes out of them, the colour isn't blank white, the tripod's legs read
 yellow and the trolley's frame orange; every LOD and the lens are there; the head and lens sit on their
-pivot (their origin) and the body stands on the floor; models.json and lights.json name the same kinds.
+pivot (their origin) and the body stands on the floor; models.json and lights.json name the same kinds; each
+has a lead_m (where its lead leaves it) near its body; the plug and wall socket fittings are there with their
+maps, the plug about a 13 A plug's size with its cord point, the socket with two outlets on its face.
 Ends "WORK LIGHTS: PASS" or "WORK LIGHTS: FAILED".
 
     python3 Tools/lights/check_lights.py      (needs Pillow and numpy)
@@ -92,6 +94,41 @@ def main():
         top = pz + positions(os.path.join(DATA, rec["pieces"]["head"]["lod0"]))[1][1]
         if h and top > h + 0.05:
             errors.append("%s: stands %.2f m tall with its head up, lights.json says %.2f m (heightCm)" % (lid, top, h))
+        lead = rec.get("lead_m")
+        if not lead:
+            errors.append("%s: no lead_m (where its lead leaves it)" % lid)
+        else:
+            # glTF (x, y up, z) is Blender (x, z, -y).
+            out = max(blo[0] - lead[0], lead[0] - bhi[0], blo[2] - (-lead[1]), (-lead[1]) - bhi[2], blo[1] - lead[2], lead[2] - bhi[1])
+            if out > 0.05:
+                errors.append("%s: its lead leaves %.2f m outside its body" % (lid, out))
+    fit = json.load(open(os.path.join(DATA, "models.json"))).get("fittings", {})
+    for fid in ("plug", "wall_socket"):
+        rec = fit.get(fid)
+        if not rec:
+            errors.append("no '%s' fitting in models.json" % fid)
+            continue
+        path = os.path.join(DATA, rec["lod0"])
+        if not os.path.exists(path):
+            errors.append("%s: %s missing" % (fid, rec["lod0"]))
+            continue
+        ims, base = C.images(path)
+        missing = [k for k in ("colour", "orm", "normal") if "%s_%s" % (rec["images"], k) not in ims]
+        if missing:
+            errors.append("%s: lacks %s" % (fid, ", ".join(missing)))
+        lo, hi = positions(path)
+        size = [h - l for l, h in zip(lo, hi)]
+        print("%s: %.0f x %.0f x %.0f mm" % (fid, 1000 * size[0], 1000 * size[2], 1000 * size[1]))
+        if fid == "plug":
+            if not (0.03 < max(size) < 0.09):
+                errors.append("plug: %.0f mm at its largest, not a 13 A plug's size" % (1000 * max(size)))
+            if len(rec.get("cord_m", [])) != 3:
+                errors.append("plug: no cord_m")
+        else:
+            if len(rec.get("outlets_m", [])) != 2:
+                errors.append("wall_socket: %d outlets, not 2" % len(rec.get("outlets_m", [])))
+            if not (0.12 < max(size) < 0.20):
+                errors.append("wall_socket: %.0f mm wide, not a double socket's" % (1000 * max(size)))
     for e in errors:
         print("error: " + e)
     print("WORK LIGHTS: " + ("FAILED" if errors else "PASS"))

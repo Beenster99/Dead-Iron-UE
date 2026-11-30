@@ -94,7 +94,7 @@ When a coat or a blast is sent (`UDIWorkshopHands::ServerApplyJob`), the host as
 
 ## The mini game's gauge
 
-While a job is live, `UDIRoomsSubsystem::DrawGauge` draws, over the prompts: the tool's distance bar
+While a priming or painting job is live (not blasting: the blaster has no mini game since 0.5.2), `UDIRoomsSubsystem::DrawGauge` draws, over the prompts: the tool's distance bar
 (too close, the sweet spot, too far, from the tool's own `Coverage::Tool` numbers) with a mark where the
 nozzle is now; how much is covered with the 90 % line; the finish it's coming out at (A to D from the
 job's quality); and a warning when the dust is thick.

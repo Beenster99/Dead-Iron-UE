@@ -69,6 +69,34 @@ bool ReadDashFile(const std::string& Path, DashTuning& Out, std::string* Error)
 
 static constexpr uint32_t BandGreen = 0x3f9a4a, BandAmber = 0xd9a02b, BandRed = 0xc8321f, BandBlue = 0x4a7fb0;
 
+std::vector<DialScale> GaugeScales()
+{
+	std::vector<DialScale> Out(3);
+	DialScale& L = Out[0];
+	L.Id = Tilt;
+	L.Name = "TILT";
+	L.Unit = "DEG";
+	L.Figures = {{0.0, "40"}, {0.25, "20"}, {0.5, "0"}, {0.75, "20"}, {1.0, "40"}};
+	L.Marks = 8;
+	// (Most trucks go over somewhere past 30 degrees across a slope.)
+	L.Bands = {{0.0, 5.0 / 80.0, BandRed}, {5.0 / 80.0, 15.0 / 80.0, BandAmber}, {25.0 / 80.0, 55.0 / 80.0, BandGreen}, {65.0 / 80.0, 75.0 / 80.0, BandAmber}, {75.0 / 80.0, 1.0, BandRed}};
+	DialScale& O = Out[1];
+	O.Id = OilTemp;
+	O.Name = "OIL TEMP";
+	O.Unit = "DEG C";
+	O.Figures = {{0.0, "40"}, {1.0 / 3.0, "80"}, {2.0 / 3.0, "120"}, {1.0, "160"}};
+	O.Marks = 12;
+	O.Bands = {{0.0, 30.0 / 120.0, BandBlue}, {40.0 / 120.0, 85.0 / 120.0, BandGreen}, {85.0 / 120.0, 100.0 / 120.0, BandAmber}, {100.0 / 120.0, 1.0, BandRed}};
+	DialScale& W = Out[2];
+	W.Id = Wade;
+	W.Name = "WADE";
+	W.Unit = "METRES";
+	W.Figures = {{0.0, "0"}, {0.25, ".5"}, {0.5, "1"}, {0.75, "1.5"}, {1.0, "2"}};
+	W.Marks = 8;
+	W.Bands = {{0.0, 0.25, BandBlue}, {0.4, 0.6, BandAmber}, {0.6, 1.0, BandRed}};
+	return Out;
+}
+
 std::vector<DialScale> Scales(const DialTuning& T)
 {
 	std::vector<DialScale> Out(DialCount);
@@ -127,6 +155,9 @@ double Share(EDial D, double Reading, const DialTuning& T)
 	case Volts: S = (Reading - 16.0) / 16.0; break;
 	case Fuel: S = Reading; break;
 	case Revs: S = std::fabs(Reading) / std::max(1.0, T.RevMax); break;
+	case Tilt: S = (Reading + 40.0) / 80.0; break;
+	case OilTemp: S = (Reading - 40.0) / 120.0; break;
+	case Wade: S = Reading / 2.0; break;
 	default: break;
 	}
 	return std::isfinite(S) ? Clamp(S, 0.0, 1.0) : 0.0;
@@ -271,8 +302,8 @@ void Atlas::TileUv(int Index, double& U0, double& V0, double& U1, double& V1) co
 {
 	U0 = double(Index % 3) / 3.0;
 	U1 = U0 + 1.0 / 3.0;
-	V0 = double(Index / 3) / 2.0;
-	V1 = V0 + 0.5;
+	V0 = double(Index / 3) / 3.0;
+	V1 = V0 + 1.0 / 3.0;
 }
 
 uint32_t Atlas::Pixel(int X, int Y) const
@@ -304,7 +335,8 @@ void Paint(const DialTuning& T, Atlas& Out, int Tile)
 			}
 		return Canvas{Out, X0, Y0, Tile};
 	};
-	const std::vector<DialScale> All = Scales(T);
+	std::vector<DialScale> All = Scales(T);
+	for (const DialScale& G : GaugeScales()) All.push_back(G);
 	for (const DialScale& D : All)
 	{
 		Canvas C = Open(int(D.Id), 0x121311, R);
@@ -433,6 +465,40 @@ std::vector<Quad> Quads(const DashLayout& L, const Atlas& A)
 	for (int i = 0; i < DialCount; i++) Add(L.Faces[i], false, i);
 	for (int i = 0; i < LampCount; i++) Add(L.Lamps[i], true, i);
 	return Out;
+}
+
+bool GaugeOf(const std::string& Name, EDial& Out)
+{
+	if (Name == "tilt") Out = Tilt;
+	else if (Name == "oilTemp") Out = OilTemp;
+	else if (Name == "wade") Out = Wade;
+	else return false;
+	return true;
+}
+
+Quad GaugeQuad(const GaugeSpot& G, const Atlas& A, const DashTuning& T)
+{
+	Quad Q;
+	Q.Index = int(G.Id);
+	double U0 = 0, V0 = 0, U1 = 1, V1 = 1;
+	A.TileUv(int(G.Id), U0, V0, U1, V1);
+	const int Sx[4] = {-1, 1, 1, -1}, Sy[4] = {-1, -1, 1, 1};
+	// (Its face 2 mm proud of the pod's face the tool gives; the needle's middle 1.5 mm proud of that.)
+	(void)T;
+	const V3 M = G.Middle + G.Out * 0.002;
+	for (int i = 0; i < 4; i++)
+	{
+		Q.P[i] = M + G.Right * (Sx[i] * G.Radius) + G.Up * (Sy[i] * G.Radius);
+		Q.U[i] = Sx[i] < 0 ? U0 : U1;
+		Q.V[i] = Sy[i] > 0 ? V0 : V1;
+	}
+	return Q;
+}
+
+V3 GaugePivot(const GaugeSpot& G, const DashTuning& T)
+{
+	(void)T;
+	return G.Middle + G.Out * 0.0035;
 }
 
 V3 NeedleTip(const DashLayout& L, EDial D, double Share)

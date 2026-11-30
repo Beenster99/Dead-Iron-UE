@@ -7,7 +7,7 @@ keys: Left mouse, Mouse wheel, G, 8, 9, 0
 keywords: blast room, paint room, paint booth, booth, spray booth, dust, haze, wire, hook, hooks, hang, hanging, wall hook, turn, overspray, extractor, fan, mini game, gauge, sweet spot
 covers: Docs/Rooms.md
 ---
-Two rooms behind the shed's back wall, through the doors either side of the bench: the **blast room** (yellow sign) to take parts back to bare metal, and the **paint room** (white sign) to prime and paint them. Each has a wire across it on S-hooks and a row of hooks on its back wall to hang parts on, so you can get at every side.
+Two rooms behind the shed's back wall, each bought on the Upgrades page ([[upgrades]]): until then its doorway is boarded up. They are through the doors either side of the bench: the **blast room** (yellow sign) to take parts back to bare metal, and the **paint room** (white sign) to prime and paint them. Each has a wire across it on S-hooks and a row of hooks on its back wall to hang parts on, so you can get at every side.
 
 ![rooms-doors] The two doors in the back wall: the blast room on the left, the paint room on the right.
 
@@ -38,7 +38,7 @@ Prime (**9**) then paint (**0**) here. The extraction fan pulls the overspray ou
 
 ## The gauge
 
-While you spray, a gauge shows over the prompts:
+While you prime or paint, a gauge shows over the prompts (not while you blast: the blaster cuts the same at any distance it reaches, and the prompt just says how much is bare):
 
 - the bar: **too close** (red), the **sweet spot** (green) and **too far** (amber), with a white mark where you are now;
 - under it, how much of the part is done (the white line is 90 %, when **E** finishes it) and the finish it's coming out at, **A** best to **D**;

@@ -16,6 +16,7 @@
 #include "Repair/DIRepairTruck.h"
 #include "Sim/Workshop/Finish.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
@@ -530,8 +531,10 @@ void UDIRepairHands::ServerTap_Implementation(UDITeardownComponent* T, FName Par
 	if (!Tg.IsSet() || !Mesh || !HostNearTo(Mesh->Bounds.Origin)) return;
 	const DeadIronSim::V3 P(AtCm.X / 100.0, AtCm.Y / 100.0, AtCm.Z / 100.0);
 	DeadIronRepair::TapResult R;
+	// (The shed's panel beating kit: every tap takes twice as much near it. Upgrades/, Docs/Upgrades.md.)
+	const double Kit2 = UDIUpgradeSubsystem::Boost(this, TEXT("dent"), Mesh->Bounds.Origin);
 	DIRepair::HostEdit(Tg, [&](DeadIronWorkshop::PartFinish& F) {
-		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most));
+		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most) * Kit2);
 		return R.Took > 0;
 	});
 	const FVector Where = DIRepair::WorldOf(Tg.Kind(), Mesh, P);

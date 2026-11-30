@@ -72,10 +72,20 @@
    "set": "polyhaven",
    "tris": 2300
   },
+  "door_boards": {
+   "file": "Data/Upgrades/Models/door_boards.glb",
+   "set": "upgrades",
+   "tris": 340
+  },
   "engine_stand": {
    "file": "Data/Env/TorqueShed/Props/Blender/engine_stand.glb",
    "set": "torqueshed",
    "tris": 8132
+  },
+  "fourth_wall": {
+   "file": "Data/Upgrades/Models/fourth_wall.glb",
+   "set": "upgrades",
+   "tris": 584
   },
   "fuel_tank": {
    "file": "Data/Upgrades/Models/fuel_tank.glb",
@@ -99,16 +109,31 @@
    "set": "polyhaven",
    "tris": 9530
   },
+  "hardstanding": {
+   "file": "Data/Upgrades/Models/hardstanding.glb",
+   "set": "upgrades",
+   "tris": 84
+  },
   "hoist_cradle": {
    "file": "Data/Shed/Models/hoist_cradle.glb",
    "set": "shed",
    "tris": 180
+  },
+  "impact_reel": {
+   "file": "Data/Upgrades/Models/impact_reel.glb",
+   "set": "upgrades",
+   "tris": 2324
   },
   "ladder_sectioned_01": {
    "file": "build/shed/ladder_sectioned_01/ladder_sectioned_01.gltf",
    "res": "2k",
    "set": "polyhaven",
    "tris": 29140
+  },
+  "lean_to": {
+   "file": "Data/Upgrades/Models/lean_to.glb",
+   "set": "upgrades",
+   "tris": 312
   },
   "light_switch": {
    "file": "Data/Shed/Models/light_switch.glb",
@@ -178,15 +203,35 @@
    "set": "shed",
    "tris": 224
   },
+  "panel_kit": {
+   "file": "Data/Upgrades/Models/panel_kit.glb",
+   "set": "upgrades",
+   "tris": 868
+  },
   "parts_book": {
    "file": "Data/Shop/Models/parts_book.glb",
    "set": "shop",
    "tris": 900
   },
+  "parts_racking": {
+   "file": "Data/Upgrades/Models/parts_racking.glb",
+   "set": "upgrades",
+   "tris": 324
+  },
+  "parts_washer": {
+   "file": "Data/Upgrades/Models/parts_washer.glb",
+   "set": "upgrades",
+   "tris": 668
+  },
   "pegboard_tools": {
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
    "set": "torqueshed",
    "tris": 66676
+  },
+  "pit_cover": {
+   "file": "Data/Upgrades/Models/pit_cover.glb",
+   "set": "upgrades",
+   "tris": 8880
   },
   "plastic_broom": {
    "file": "build/shed/plastic_broom/plastic_broom.gltf",
@@ -878,6 +923,7 @@
      "prop": "tyre_stack",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 0.0
@@ -917,6 +963,7 @@
      "prop": "pressure_washer",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_wash_bay",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1036,7 +1083,9 @@
      "overlap_ok": false,
      "prop": "garden_hose_wall_mounted_01",
      "set": "polyhaven",
-     "tags": [],
+     "tags": [
+      "DIUpgrade_wash_bay"
+     ],
      "yaw": 180.0
     },
     {
@@ -1054,6 +1103,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1073,6 +1123,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 186.0
@@ -1092,6 +1143,7 @@
      "prop": "rusted_wheel_rim_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1131,6 +1183,7 @@
      "prop": "portable_welding_cart",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_welder",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1348,7 +1401,8 @@
      "prop": "hoist_cradle",
      "set": "shed",
      "tags": [
-      "DIHoistCradle"
+      "DIHoistCradle",
+      "DIUpgrade_overhead_hoist"
      ],
      "yaw": 90.0
     },
@@ -1587,6 +1641,122 @@
      "set": "marker",
      "tags": [
       "DIShedSupplies"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast room",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "marker": "DIRoomBlast",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRoomBlast"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast room fittings",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "room_blast_fittings",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_blasting_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast pot",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "blast_pot",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_blasting_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint room",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "marker": "DIRoomPaint",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRoomPaint"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint room fittings",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "room_paint_fittings",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_paint_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint extractor",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "paint_extractor",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_paint_room"
      ],
      "yaw": 0.0
     },
@@ -2061,111 +2231,202 @@
      "yaw": -90.0
     },
     {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room",
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "impact wrench",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
+      1169.5,
+      962.0,
+      131.19
      ],
-     "marker": "DIRoomBlast",
      "on": "",
      "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
+     "prop": "impact_reel",
+     "set": "upgrades",
      "tags": [
-      "DIRoomBlast"
+      "DIUpgrade_impact_wrench"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "panel beating kit",
+     "loc": [
+      -360.0,
+      1869.5,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "panel_kit",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_panel_kit"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts washer",
+     "loc": [
+      -60.0,
+      1818.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_washer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_parts_washer",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts racking",
+     "loc": [
+      -235.0,
+      765.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_racking",
+     "set": "upgrades",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIUpgrade_parts_racking",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "blast room boards",
+     "loc": [
+      -1045.0,
+      1869.2,
+      4.8
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "door_boards",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_blasting_room",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "paint room boards",
+     "loc": [
+      -200.0,
+      1869.2,
+      4.8
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "door_boards",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_paint_room",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "pit cover",
+     "loc": [
+      500.0,
+      1295.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "pit_cover",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_inspection_pit",
+      "DIStands"
      ],
      "yaw": 0.0
     },
     {
-     "collide": "none",
+     "collide": "complex",
      "cull": 0,
      "group": "structure",
-     "label": "blast room fittings",
+     "label": "fourth wall",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
+      0.0,
+      1300.0,
+      5
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "room_blast_fittings",
-     "set": "shed",
-     "tags": [],
+     "prop": "fourth_wall",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_fourth_wall"
+     ],
      "yaw": 0.0
     },
     {
      "collide": "box",
      "cull": 0,
-     "group": "structure",
-     "label": "blast pot",
+     "group": "yard",
+     "label": "lean-to",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blast_pot",
-     "set": "shed",
-     "tags": [],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomPaint",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomPaint"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room fittings",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
+      1185.0,
+      1300.0,
+      5
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "room_paint_fittings",
-     "set": "shed",
-     "tags": [],
+     "prop": "lean_to",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_lean_to"
+     ],
      "yaw": 0.0
     },
     {
      "collide": "box",
      "cull": 0,
-     "group": "structure",
-     "label": "paint extractor",
+     "group": "yard",
+     "label": "hardstanding",
      "loc": [
-      -200.0,
-      2150.0,
+      -700.0,
+      380.0,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "paint_extractor",
-     "set": "shed",
-     "tags": [],
+     "prop": "hardstanding",
+     "set": "upgrades",
+     "tags": [
+      "DIFirmGround",
+      "DIUpgrade_hardstanding",
+      "DIStands"
+     ],
      "yaw": 0.0
     }
    ],
@@ -3520,6 +3781,7 @@
      "prop": "tyre_stack",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 0.0
@@ -3559,6 +3821,7 @@
      "prop": "pressure_washer",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_wash_bay",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3678,7 +3941,9 @@
      "overlap_ok": false,
      "prop": "garden_hose_wall_mounted_01",
      "set": "polyhaven",
-     "tags": [],
+     "tags": [
+      "DIUpgrade_wash_bay"
+     ],
      "yaw": 180.0
     },
     {
@@ -3696,6 +3961,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3715,6 +3981,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 186.0
@@ -3734,6 +4001,7 @@
      "prop": "rusted_wheel_rim_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3773,6 +4041,7 @@
      "prop": "portable_welding_cart",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_welder",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3990,7 +4259,8 @@
      "prop": "hoist_cradle",
      "set": "shed",
      "tags": [
-      "DIHoistCradle"
+      "DIHoistCradle",
+      "DIUpgrade_overhead_hoist"
      ],
      "yaw": 90.0
     },
@@ -4229,6 +4499,122 @@
      "set": "marker",
      "tags": [
       "DIShedSupplies"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast room",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "marker": "DIRoomBlast",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRoomBlast"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast room fittings",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "room_blast_fittings",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_blasting_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast pot",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "blast_pot",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_blasting_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint room",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "marker": "DIRoomPaint",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRoomPaint"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint room fittings",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "room_paint_fittings",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_paint_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint extractor",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "paint_extractor",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_paint_room"
      ],
      "yaw": 0.0
     },
@@ -4703,111 +5089,202 @@
      "yaw": -90.0
     },
     {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room",
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "impact wrench",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
+      1169.5,
+      962.0,
+      131.19
      ],
-     "marker": "DIRoomBlast",
      "on": "",
      "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
+     "prop": "impact_reel",
+     "set": "upgrades",
      "tags": [
-      "DIRoomBlast"
+      "DIUpgrade_impact_wrench"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "panel beating kit",
+     "loc": [
+      -360.0,
+      1869.5,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "panel_kit",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_panel_kit"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts washer",
+     "loc": [
+      -60.0,
+      1818.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_washer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_parts_washer",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts racking",
+     "loc": [
+      -235.0,
+      765.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_racking",
+     "set": "upgrades",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIUpgrade_parts_racking",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "blast room boards",
+     "loc": [
+      -1045.0,
+      1869.2,
+      4.8
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "door_boards",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_blasting_room",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "paint room boards",
+     "loc": [
+      -200.0,
+      1869.2,
+      4.8
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "door_boards",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_paint_room",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "pit cover",
+     "loc": [
+      500.0,
+      1295.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "pit_cover",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_inspection_pit",
+      "DIStands"
      ],
      "yaw": 0.0
     },
     {
-     "collide": "none",
+     "collide": "complex",
      "cull": 0,
      "group": "structure",
-     "label": "blast room fittings",
+     "label": "fourth wall",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
+      0.0,
+      1300.0,
+      5
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "room_blast_fittings",
-     "set": "shed",
-     "tags": [],
+     "prop": "fourth_wall",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_fourth_wall"
+     ],
      "yaw": 0.0
     },
     {
      "collide": "box",
      "cull": 0,
-     "group": "structure",
-     "label": "blast pot",
+     "group": "yard",
+     "label": "lean-to",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blast_pot",
-     "set": "shed",
-     "tags": [],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomPaint",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomPaint"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room fittings",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
+      1185.0,
+      1300.0,
+      5
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "room_paint_fittings",
-     "set": "shed",
-     "tags": [],
+     "prop": "lean_to",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_lean_to"
+     ],
      "yaw": 0.0
     },
     {
      "collide": "box",
      "cull": 0,
-     "group": "structure",
-     "label": "paint extractor",
+     "group": "yard",
+     "label": "hardstanding",
      "loc": [
-      -200.0,
-      2150.0,
+      -700.0,
+      380.0,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "paint_extractor",
-     "set": "shed",
-     "tags": [],
+     "prop": "hardstanding",
+     "set": "upgrades",
+     "tags": [
+      "DIFirmGround",
+      "DIUpgrade_hardstanding",
+      "DIStands"
+     ],
      "yaw": 0.0
     }
    ],
@@ -6160,6 +6637,7 @@
      "prop": "tyre_stack",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 0.0
@@ -6199,6 +6677,7 @@
      "prop": "pressure_washer",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_wash_bay",
       "DIStands"
      ],
      "yaw": 180.0
@@ -6318,7 +6797,9 @@
      "overlap_ok": false,
      "prop": "garden_hose_wall_mounted_01",
      "set": "polyhaven",
-     "tags": [],
+     "tags": [
+      "DIUpgrade_wash_bay"
+     ],
      "yaw": 180.0
     },
     {
@@ -6336,6 +6817,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -6355,6 +6837,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 186.0
@@ -6374,6 +6857,7 @@
      "prop": "rusted_wheel_rim_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -6413,6 +6897,7 @@
      "prop": "portable_welding_cart",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_welder",
       "DIStands"
      ],
      "yaw": 90.0
@@ -6630,7 +7115,8 @@
      "prop": "hoist_cradle",
      "set": "shed",
      "tags": [
-      "DIHoistCradle"
+      "DIHoistCradle",
+      "DIUpgrade_overhead_hoist"
      ],
      "yaw": 90.0
     },
@@ -6869,6 +7355,122 @@
      "set": "marker",
      "tags": [
       "DIShedSupplies"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast room",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "marker": "DIRoomBlast",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRoomBlast"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast room fittings",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "room_blast_fittings",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_blasting_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "structure",
+     "label": "blast pot",
+     "loc": [
+      -940.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "blast_pot",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_blasting_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint room",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "marker": "DIRoomPaint",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRoomPaint"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint room fittings",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "room_paint_fittings",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_paint_room"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "structure",
+     "label": "paint extractor",
+     "loc": [
+      -200.0,
+      2150.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "paint_extractor",
+     "set": "shed",
+     "tags": [
+      "DIUpgrade_paint_room"
      ],
      "yaw": 0.0
     },
@@ -7343,111 +7945,202 @@
      "yaw": -90.0
     },
     {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room",
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "impact wrench",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
+      1169.5,
+      962.0,
+      131.19
      ],
-     "marker": "DIRoomBlast",
      "on": "",
      "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
+     "prop": "impact_reel",
+     "set": "upgrades",
      "tags": [
-      "DIRoomBlast"
+      "DIUpgrade_impact_wrench"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "panel beating kit",
+     "loc": [
+      -360.0,
+      1869.5,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "panel_kit",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_panel_kit"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts washer",
+     "loc": [
+      -60.0,
+      1818.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_washer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_parts_washer",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts racking",
+     "loc": [
+      -235.0,
+      765.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_racking",
+     "set": "upgrades",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIUpgrade_parts_racking",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "blast room boards",
+     "loc": [
+      -1045.0,
+      1869.2,
+      4.8
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "door_boards",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_blasting_room",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "paint room boards",
+     "loc": [
+      -200.0,
+      1869.2,
+      4.8
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "door_boards",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_paint_room",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "pit cover",
+     "loc": [
+      500.0,
+      1295.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "pit_cover",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgradeNot_inspection_pit",
+      "DIStands"
      ],
      "yaw": 0.0
     },
     {
-     "collide": "none",
+     "collide": "complex",
      "cull": 0,
      "group": "structure",
-     "label": "blast room fittings",
+     "label": "fourth wall",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
+      0.0,
+      1300.0,
+      5
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "room_blast_fittings",
-     "set": "shed",
-     "tags": [],
+     "prop": "fourth_wall",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_fourth_wall"
+     ],
      "yaw": 0.0
     },
     {
      "collide": "box",
      "cull": 0,
-     "group": "structure",
-     "label": "blast pot",
+     "group": "yard",
+     "label": "lean-to",
      "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blast_pot",
-     "set": "shed",
-     "tags": [],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomPaint",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomPaint"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room fittings",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
+      1185.0,
+      1300.0,
+      5
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "room_paint_fittings",
-     "set": "shed",
-     "tags": [],
+     "prop": "lean_to",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_lean_to"
+     ],
      "yaw": 0.0
     },
     {
      "collide": "box",
      "cull": 0,
-     "group": "structure",
-     "label": "paint extractor",
+     "group": "yard",
+     "label": "hardstanding",
      "loc": [
-      -200.0,
-      2150.0,
+      -700.0,
+      380.0,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "paint_extractor",
-     "set": "shed",
-     "tags": [],
+     "prop": "hardstanding",
+     "set": "upgrades",
+     "tags": [
+      "DIFirmGround",
+      "DIUpgrade_hardstanding",
+      "DIStands"
+     ],
      "yaw": 0.0
     }
    ],

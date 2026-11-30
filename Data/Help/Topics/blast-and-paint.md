@@ -37,7 +37,7 @@ A blasted patch shows bright bare steel with the rust gone, primer shows flat gr
 ## Good spraying
 
 - Keep at the gun's sweet spot. Too close or too slow and the paint **runs**; too far and it lands as **dry spray**.
-- With the blaster, holding too long in one spot **pits** the metal.
+- The blaster has no knack to it: from right up close to about a metre off it cuts the same, and it never pits the metal. Just sweep it over until the part shows bare. There's no distance readout.
 - A clean blast leaves no rust in the pits. Bare steel left unprimed for 20 minutes starts to **flash-rust**.
 - Primer over a good blast keys better. Paint and primer won't go on over rust: blast it first.
 

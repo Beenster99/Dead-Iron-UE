@@ -58,6 +58,10 @@ public:
 	bool NeedleWorld(const ADITruck* Truck, int32 Dial, FVector& Middle, FVector& Tip) const;
 	// What the HUD's panel said when last drawn ("GEAR 2", "RATIO LOW", ...), and where it was (px).
 	const TArray<FString>& LastCells() const { return Said; }
+	// (V4 vehicle upgrades) The gauges her upgrade parts carry, drawn on their pods: how many are fitted,
+	// and where a fitted one's needle stands (0..1 of its scale; -1 none fitted).
+	int32 UpgradeGaugeCount(const ADITruck* Truck) const;
+	float UpgradeGaugeShare(const ADITruck* Truck, int32 Dial) const;
 	FBox2D LastPanel() const { return PanelBox; }
 
 private:
@@ -74,6 +78,23 @@ private:
 		TArray<FVector2D> LampUv;
 		int32 LitState = -1;   // the panel lamps and warning lamps as last coloured
 		FString Kind;
+		// (V4) Her upgrade gauges: one face mesh for them all and a needle each, fitted for the gauge parts
+		// on her now (refitted when that changes), and which of them work (looked at every half second).
+		struct FGauge
+		{
+			FName Part;
+			DeadIronDash::EDial Id = DeadIronDash::Tilt;
+			TWeakObjectPtr<USceneComponent> Pivot;
+			FQuat Base = FQuat::Identity;
+			float Now = 0.f;
+		};
+		TArray<FGauge> Gauges;
+		TArray<FName> GaugeParts;
+		TWeakObjectPtr<UProceduralMeshComponent> GaugeFaces;
+		TWeakObjectPtr<UMaterialInstanceDynamic> GaugeLook, GaugeNeedleLook;
+		TArray<TWeakObjectPtr<USceneComponent>> GaugeBits;
+		TSet<FName> GaugeWorking;
+		float WorkingIn = 0.f;
 	};
 	TMap<TWeakObjectPtr<ADITruck>, FRig> Rigs;
 
@@ -94,6 +115,9 @@ private:
 	UTexture2D* FacesOf(const FString& Kind);
 	void Fit(ADITruck* Truck);
 	void Update(ADITruck* Truck, FRig& Rig, float Dt);
+	void FitGauges(ADITruck* Truck, FRig& Rig, const TArray<FName>& Parts);
+	void UpdateGauges(ADITruck* Truck, FRig& Rig, float Dt, bool bMaster);
+	UProceduralMeshComponent* AddNeedle(ADITruck* Truck, USceneComponent* Pivot, const FString& Name, double Radius, double Length, UMaterialInterface* Look);
 	// What her gauges read now (oil bar, water C, volts, fuel 0..1, revs) and her lamps (bits 1, 2, 4).
 	void Readings(const ADITruck* Truck, float Out[DeadIronDash::DialCount], uint8& Lamps, bool& bMaster) const;
 

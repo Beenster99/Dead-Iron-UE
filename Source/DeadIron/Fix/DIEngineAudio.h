@@ -18,6 +18,7 @@
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
 #include "Fix/DIFixTypes.h"
+#include "Sim/TruckSound/Reach.h"
 #include "DIEngineAudio.generated.h"
 
 class UAudioComponent;
@@ -81,5 +82,5 @@ private:
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
 	void Build();
-	void PlayShot(const FString& Folder, const FString& Name, float Volume, float Pitch = 1.f, const FVector* At = nullptr);
+	void PlayShot(const FString& Folder, const FString& Name, DeadIronSim::EReach Reach, float Volume, float Pitch = 1.f, const FVector* At = nullptr);
 };

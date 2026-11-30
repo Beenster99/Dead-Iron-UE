@@ -1,4 +1,5 @@
 #include "Fix/DIEngineAudio.h"
+#include "Game/DISoundReach.h"
 
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -21,8 +22,6 @@ constexpr float Cylinders = 6.f;
 constexpr float PipedLoops = 0.6f, PipedRoar = 0.5f, FadeFrom = 0.95f, FadeTo = 1.18f, FadeKeep = 0.12f;
 // The tone opens with the load (config.audio.engine.tone): a lowpass at 3,200 Hz light, 10,000 at full rack.
 constexpr float ToneLight = 3200.f, ToneFull = 10000.f;
-// Heard out to this far (cm), full within the inner.
-constexpr float Inner = 400.f, Falloff = 6000.f;
 
 // Eases a value toward a target with a time constant (s), as Web Audio's setTargetAtTime.
 float Toward(float Now, float Want, float Tau, float Dt)
@@ -61,13 +60,7 @@ UAudioComponent* UDIEngineAudio::MakeVoice(USoundBase* Sound, FName Name)
 	UAudioComponent* A = NewObject<UAudioComponent>(GetOwner(), Name);
 	A->SetupAttachment(this);
 	A->bAutoActivate = false;
-	A->bAllowSpatialization = true;
-	A->bOverrideAttenuation = true;
-	A->AttenuationOverrides.bAttenuate = true;
-	A->AttenuationOverrides.bSpatialize = true;
-	A->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
-	A->AttenuationOverrides.AttenuationShapeExtents = FVector(Inner, 0.f, 0.f);
-	A->AttenuationOverrides.FalloffDistance = Falloff;
+	DISoundReach::Apply(A, DeadIronSim::EReach::Engine);
 	A->SetSound(Sound);
 	A->RegisterComponent();
 	A->SetVolumeMultiplier(0.001f);
@@ -218,15 +211,15 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			Starter->SetPitchMultiplier(Rate[5]);
 		}
 	}
-	if (bWasCranking && !bCranking) PlayShot(TEXT("Fix"), TEXT("starterOff"), StarterGain * 0.7f);
+	if (bWasCranking && !bCranking) PlayShot(TEXT("Fix"), TEXT("starterOff"), DeadIronSim::EReach::Hand, StarterGain * 0.7f);
 	bWasCranking = bCranking;
 }
 
-void UDIEngineAudio::PlayShot(const FString& Folder, const FString& Name, float Volume, float Pitch, const FVector* At)
+void UDIEngineAudio::PlayShot(const FString& Folder, const FString& Name, DeadIronSim::EReach Reach, float Volume, float Pitch, const FVector* At)
 {
 	USoundBase* S = SoundOf(*Folder, Name);
 	if (!S) return;
-	UGameplayStatics::PlaySoundAtLocation(this, S, At ? *At : GetComponentLocation(), Volume, Pitch);
+	DISoundReach::PlayAt(this, S, At ? *At : GetComponentLocation(), Reach, Volume, Pitch);
 }
 
 void UDIEngineAudio::OnTruckEvents(int32 Events)
@@ -234,19 +227,19 @@ void UDIEngineAudio::OnTruckEvents(int32 Events)
 	// (A knock of too much starting spray: the recorded hit, low. The solenoid's click and clunk are Dead Iron's computed
 	// ones now, TruckSound/DITruckSound; the gear clunks go with her gear lever, PlayGear.)
 	if (Events & DeadIronSim::EvKnock)
-		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), 0.8f, 0.7f);
+		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Loud, 0.8f, 0.7f);
 }
 
 void UDIEngineAudio::PlayGear(float Mag)
 {
 	using namespace DIEngineAudioDetail;
-	PlayShot(TEXT("Fix"), FString::Printf(TEXT("gear%d"), FMath::RandRange(1, 4)), GearClunk * Mag, FMath::FRandRange(0.9f, 1.1f));
+	PlayShot(TEXT("Fix"), FString::Printf(TEXT("gear%d"), FMath::RandRange(1, 4)), DeadIronSim::EReach::Cab, GearClunk * Mag, FMath::FRandRange(0.9f, 1.1f));
 }
 
 void UDIEngineAudio::PlayPrime(const FVector& At, EDIBleedSeen Out)
 {
 	// The primer's lever (the workshop's pump strokes, small), and, at an open screw, air hissing or fuel spitting.
-	PlayShot(TEXT("Workshop"), FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9)), Out == EDIBleedSeen::Hard ? 0.35f : 0.55f, 1.5f, &At);
+	PlayShot(TEXT("Workshop"), FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Hand, Out == EDIBleedSeen::Hard ? 0.35f : 0.55f, 1.5f, &At);
 	if (Out == EDIBleedSeen::Air || Out == EDIBleedSeen::Froth)
-		PlayShot(TEXT("Fix"), TEXT("spray_B"), Out == EDIBleedSeen::Air ? 0.35f : 0.25f, 1.8f, &At);
+		PlayShot(TEXT("Fix"), TEXT("spray_B"), DeadIronSim::EReach::Hand, Out == EDIBleedSeen::Air ? 0.35f : 0.25f, 1.8f, &At);
 }

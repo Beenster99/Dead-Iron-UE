@@ -1,5 +1,5 @@
 {
- "about": "Written by Tools/lights/make_spots.py from spots.json: don't edit. Each level's work lights in its own frame: 'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading. 'sheds': each level's shed walls, whose sockets power the lights inside them (Sim/Lights/Power.h ShedBox): the shed frame's origin 'at' and 'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm).",
+ "about": "Written by Tools/lights/make_spots.py from spots.json: don't edit. Each level's work lights in its own frame: 'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading. 'sheds': each level's shed walls, whose sockets power the lights inside them (Sim/Lights/Power.h ShedBox): the shed frame's origin 'at' and 'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm), and 'floorAt' [x, y], a place there always clear down to the floor (the middle of the players' starts: the game finds the floor's real height there). 'sockets': each level's double wall sockets, 'at' the middle of the socket's back on the wall (cm), 'yaw' the way its face looks.",
  "maps": {
   "/Game/Maps/Baked": [
    {
@@ -22,8 +22,8 @@
    },
    {
     "at": [
-     308089.8,
-     -185782.6,
+     308253.8,
+     -185765.5,
      3946.0
     ],
     "kind": "under",
@@ -51,8 +51,8 @@
    },
    {
     "at": [
-     308089.8,
-     -185782.6,
+     308253.8,
+     -185765.5,
      3946.0
     ],
     "kind": "under",
@@ -80,8 +80,8 @@
    },
    {
     "at": [
-     -330.0,
-     1480.0,
+     -290.0,
+     1640.0,
      5.0
     ],
     "kind": "under",
@@ -103,6 +103,10 @@
     1870.0
    ],
    "floor": 5.0,
+   "floorAt": [
+    -725.0,
+    1010.0
+   ],
    "roof": 604.0,
    "yaw": -70.02
   },
@@ -119,6 +123,10 @@
     1870.0
    ],
    "floor": 5.0,
+   "floorAt": [
+    -725.0,
+    1010.0
+   ],
    "roof": 604.0,
    "yaw": -70.02
   },
@@ -135,8 +143,116 @@
     1870.0
    ],
    "floor": 5.0,
+   "floorAt": [
+    -725.0,
+    1010.0
+   ],
    "roof": 604.0,
    "yaw": 0.0
   }
+ },
+ "sockets": {
+  "/Game/Maps/Baked": [
+   {
+    "at": [
+     308411.9,
+     -185527.1,
+     4126.0
+    ],
+    "yaw": -160.02
+   },
+   {
+    "at": [
+     308777.5,
+     -186532.7,
+     4071.0
+    ],
+    "yaw": -160.02
+   },
+   {
+    "at": [
+     307473.8,
+     -185112.7,
+     4066.0
+    ],
+    "yaw": -70.02
+   },
+   {
+    "at": [
+     308348.6,
+     -187284.5,
+     4061.0
+    ],
+    "yaw": 109.98
+   }
+  ],
+  "/Game/Maps/Estate": [
+   {
+    "at": [
+     308411.9,
+     -185527.1,
+     4126.0
+    ],
+    "yaw": -160.02
+   },
+   {
+    "at": [
+     308777.5,
+     -186532.7,
+     4071.0
+    ],
+    "yaw": -160.02
+   },
+   {
+    "at": [
+     307473.8,
+     -185112.7,
+     4066.0
+    ],
+    "yaw": -70.02
+   },
+   {
+    "at": [
+     308348.6,
+     -187284.5,
+     4061.0
+    ],
+    "yaw": 109.98
+   }
+  ],
+  "/Game/Maps/Yard": [
+   {
+    "at": [
+     -460.0,
+     1870.0,
+     185.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "at": [
+     610.0,
+     1870.0,
+     130.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "at": [
+     -1170.0,
+     1130.0,
+     125.0
+    ],
+    "yaw": 0.0
+   },
+   {
+    "at": [
+     1170.0,
+     1210.0,
+     120.0
+    ],
+    "yaw": 180.0
+   }
+  ]
  }
 }

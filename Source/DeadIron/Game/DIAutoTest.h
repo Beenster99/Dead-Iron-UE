@@ -3,8 +3,12 @@
 //
 //   -DICoopTest=host    hosts; passes when a second player has joined and their character has moved
 //                       at least 3 m as the host sees it; stays until the guest has gone.
+//                       It also takes a loose part in its hands, puts it down on the floor beside it
+//                       and passes when it lies there ("coop:part-down").
 //   -DICoopTest=guest   joined to a host; passes when it has a character of its own, has walked it
-//                       forward 3 m or more, and sees the host's character.
+//                       forward 3 m or more, and sees the host's character; and when the host's part,
+//                       seen in its hands, lies on the floor for it too, not in the air
+//                       ("coop:guest-sees-part-down").
 //   Then both (after their walk): coop:crouch. Each crouches and stands three times where it is, while
 //                       watching every character in the game, its own and the other's: stood up, the
 //                       body (Avatar/DIAvatarComponent) must stand on the floor. It also logs how far
@@ -20,6 +24,8 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/Character.h"
 #include "DIAutoTest.generated.h"
+
+class ADILoosePart;
 
 UCLASS(NotPlaceable, Transient)
 class ADIAutoTest : public AActor
@@ -56,6 +62,10 @@ private:
 	struct FGaps { double Capsule = 0.0, Body = 0.0; double Changed = 0.0; bool bWasCrouched = false; int32 Seen = 0; };
 	TMap<TWeakObjectPtr<ACharacter>, FGaps> Gaps;
 	void TickCrouch();
+	// The part put down (host: the one it carries; guest: the one it saw carried).
+	TWeakObjectPtr<ADILoosePart> TestPart;
+	double SpawnAt = -1.0, PartAt = -1.0, DownFor = 0.0;
+	bool bPartDown = false, bPartPassed = false;
 	// Perf.
 	double PerfSum = 0.0, PerfWorst = 0.0;
 	int32 PerfFrames = 0;
@@ -64,6 +74,8 @@ private:
 	void Fail(const FString& Step, const FString& Why);
 	void Quit();
 	void TickHost();
+	void TickHostPart();
+	bool TickGuestPart(float DeltaSeconds);
 	void TickGuest(float DeltaSeconds);
 	void TickPerf(float DeltaSeconds);
 };

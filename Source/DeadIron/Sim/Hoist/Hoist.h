@@ -74,6 +74,31 @@ V3 ChainEndLocal(const Spec& S, const State& St);
 // How fast the hook moves (the hoist's frame, m/s), its swing left out.
 V3 HookVelLocal(const State& St);
 
+// ---- Reach: where the hook can take hold ----
+// The hook takes a point by a short sling from its bowl, so it needn't be dead on it: it may hang a little
+// to one side of it and anything up to a sling's length over it (0.5.2: the person "couldn't get chains
+// to meet up with front bumper, rear bumper or engine eye" with the hook to be within 35-60 cm of each,
+// the runway fixed across her and nothing to say how far off it was). Any frame with y up (m).
+struct Reach
+{
+	double Across = 0.6;   // the hook's bowl this far from the point across the floor
+	double Below = 0.25;   // from this far under the point
+	double Above = 1.2;    // to this far over it (the sling takes up the rest)
+};
+Reach EyeReach();      // an engine's or gearbox's lifting eye: 0.6 across, 0.25 under, 1.2 over
+Reach BumperReach();   // the middle of a bumper, for a two-leg bridle: 1.0 across, 0.3 under, 1.8 over
+bool InReach(const V3& Point, const V3& Hook, const Reach& R);
+// How far the hook is from reaching it (m; 0 within): for which point is nearest.
+double ReachMiss(const V3& Point, const V3& Hook, const Reach& R);
+// What would bring the hook to it, with the runway along RailDir (unit, across the floor): Along, how far
+// to run the trolley (+ along RailDir); Up, how far to take the hook up (+) or down (-); Across, how far
+// the point is too far off the runway's line for the hook ever to reach it (move the truck or the part).
+struct Miss
+{
+	double Along = 0, Up = 0, Across = 0;
+};
+Miss MissFor(const V3& Point, const V3& Hook, const Reach& R, const V3& RailDir);
+
 // ---- Rigs: the hook to a truck ----
 enum class ERig : unsigned char
 {
@@ -94,10 +119,12 @@ struct Rig
 // The bumper and frame eyes a rig hooks to, her design frame.
 std::vector<V3> RigPoints(const DeadIronSim::VehicleSpec& T, ERig R);
 
-// Which rig the hook can take on her where it is (world, m): her front or back bumper when the hook is
-// within Reach of its middle, her whole frame when it hangs over her middle, above her, within
-// WholeAbove of her roof. None if none.
-ERig RigNear(const DeadIronSim::TruckSim& Sim, const DeadIronSim::TruckState& S, const V3& Hook, double Reach = 0.6, double WholeAbove = 2.6);
+// Her bumpers' middles (design frame), where a bridle is offered.
+V3 BumperMiddle(const DeadIronSim::VehicleSpec& T, bool bFront);
+// Which rig the hook can take on her where it is (world, m): her front or back bumper when the hook is in
+// BumperReach() of its middle (the nearer), her whole frame when it hangs over her middle, above her,
+// within WholeAbove of her roof. None if none. bNoFront: her front bumper is off her.
+ERig RigNear(const DeadIronSim::TruckSim& Sim, const DeadIronSim::TruckState& S, const V3& Hook, double WholeAbove = 2.6, bool bNoFront = false);
 
 // A rig hooked on with its legs just taken up from where the hook is now, each a hand's breadth slack:
 // rigged with the hook over her middle she comes up as she stood.

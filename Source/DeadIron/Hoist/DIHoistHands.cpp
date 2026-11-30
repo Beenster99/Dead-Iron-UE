@@ -9,6 +9,7 @@
 #include "Hoist/DIOverheadHoist.h"
 #include "Kit/DIKitComponent.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot, or the action's
 // controller button by Dead Iron's LB rules (Docs/Controller.md).
@@ -141,6 +142,18 @@ void UDIHoistHands::Local(float Dt)
 	if (!Load.IsEmpty()) Lines.Add(Load);
 	if (!bNear) Lines.Add(TEXT("Walk over to the hook to hook or unhook"));
 	else if (bCan) Lines.Add(FString::Printf(TEXT("%s: %s"), *FDIPrompts::Key(EDIKey::Work), *O.Text));
+	else if (O.bMiss && O.What == FDIHoistOffer::EWhat::Nothing)
+	{
+		// How to bring it there: the trolley to your left or right as you look, the hook up or down, and
+		// whether she (or the part) must be moved to be under the beam at all.
+		TArray<FString> Do;
+		if (FMath::Abs(O.Miss.X) >= 10.f)
+			Do.Add(FString::Printf(TEXT("trolley %.1f m %s"), FMath::Abs(O.Miss.X) / 100.f, (O.Miss.X * Toward > 0.f) ? TEXT("right") : TEXT("left")));
+		if (FMath::Abs(O.Miss.Z) >= 5.f) Do.Add(FString::Printf(TEXT("hook %.1f m %s"), FMath::Abs(O.Miss.Z) / 100.f, O.Miss.Z > 0.f ? TEXT("up") : TEXT("down")));
+		if (O.Miss.Y > 0.f)
+			Do.Add(FString::Printf(TEXT("it's %.1f m too far from under the beam: move %s under it"), O.Miss.Y / 100.f, O.Target.Contains(TEXT("her ")) ? TEXT("her") : TEXT("it")));
+		Lines.Add(FString::Printf(TEXT("The hook to %s: %s"), *O.Target, *FString::Join(Do, TEXT(", "))));
+	}
 	else if (!O.Text.IsEmpty()) Lines.Add(FString::Printf(TEXT("The hook: %s"), *O.Text));
 	if (bAtCradle) Lines.Add(FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
 	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or %s: put the remote down at the square   Wheel: further / nearer"), *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Drop)));
@@ -149,11 +162,18 @@ void UDIHoistHands::Local(float Dt)
 	if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);
 }
 
+bool UDIHoistHands::Bought() const
+{
+	// The hoist is a shed upgrade (Docs/Upgrades.md); with no upgrades in this world it works as before.
+	const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
+	return !U || U->Owns(TEXT("overhead_hoist"));
+}
+
 void UDIHoistHands::ServerControl_Implementation(ADIOverheadHoist* Hoist, int8 Travel, int8 Lift)
 {
 	// Only whoever holds its remote works it.
 	const ADIHoistRemote* R = RemoteInHand();
-	if (!Hoist || !R || R->Hoist() != Hoist) return;
+	if (!Hoist || !R || R->Hoist() != Hoist || !Bought()) return;
 	Hoist->HostControl(Travel, Lift);
 }
 
@@ -162,6 +182,11 @@ void UDIHoistHands::ServerUse_Implementation(ADIOverheadHoist* Hoist)
 	const ADIHoistRemote* R = RemoteInHand();
 	const APawn* P = Pawn();
 	if (!Hoist || !R || !P || R->Hoist() != Hoist || FVector::Dist(Hoist->HookWorld(), P->GetActorLocation()) > UseReach * 1.2f) return;
+	if (!Bought())
+	{
+		ClientSay(TEXT("The shed has no hoist yet: buy it on the Upgrades page"));
+		return;
+	}
 	const FString S = Hoist->HostUse();
 	if (!S.IsEmpty()) ClientSay(S);
 }

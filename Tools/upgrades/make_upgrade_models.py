@@ -250,6 +250,208 @@ def creeper():
     return m
 
 
+def impact_reel():
+    """The impact wrench's air line: a steel wall bracket with a reel of yellow air hose, the hose
+    hanging down in a loop to a holster tray holding a half-inch air impact gun with a socket on.
+    Wall prop: its back on the wall (z 0), 0.52 m wide, 0.70 m tall from its bottom edge."""
+    m = Mesh()
+    m.box("steel_dark", (-0.20, 0.30, 0.0), (0.20, 0.70, 0.008))                                  # wall plate
+    m.box("paint_grey", (-0.012, 0.47, 0.008), (0.012, 0.53, 0.11))                                # arm
+    m.cylinder("paint_red", (0.0, 0.50, 0.11), (0.0, 0.50, 0.125), 0.19, segs=40)                  # back flange
+    m.cylinder("paint_red", (0.0, 0.50, 0.235), (0.0, 0.50, 0.25), 0.19, segs=40)                  # front flange
+    m.cylinder("steel", (0.0, 0.50, 0.125), (0.0, 0.50, 0.235), 0.06, segs=20, caps=False)         # hub
+    for k in range(3):
+        m.torus("plastic_yellow", (0.0, 0.50, 0.15 + 0.035 * k), (1, 0, 0), (0, 1, 0), 0.11 + 0.025 * k, 0.012, segs=32, tube=8)
+    # The hose off the reel's bottom, down to the tray, a loop, and into the gun's foot.
+    pts = [(0.10, 0.36, 0.20), (0.14, 0.24, 0.21), (0.10, 0.10, 0.22), (0.02, 0.05, 0.215), (-0.08, 0.08, 0.21),
+           (-0.12, 0.16, 0.205), (-0.10, 0.205, 0.17)]
+    m.sweep("plastic_yellow", pts, [0.012] * len(pts), segs=10)
+    # The holster tray under it, on the plate's lower edge by two brackets.
+    m.box("steel_dark", (-0.24, 0.17, 0.008), (0.02, 0.18, 0.16))                                  # tray floor
+    m.box("steel_dark", (-0.24, 0.18, 0.15), (0.02, 0.215, 0.16))                                  # its lip
+    for x in (-0.20, -0.02):
+        m.box("steel_dark", (x - 0.008, 0.215, 0.0), (x + 0.008, 0.30, 0.008))                     # brackets to the plate
+    # The gun lying in the tray: its body along x, the anvil and socket to the left, grip up.
+    m.cylinder("plastic_black", (-0.06, 0.225, 0.08), (-0.18, 0.225, 0.08), 0.034, segs=20)        # body
+    m.cylinder("steel", (-0.18, 0.225, 0.08), (-0.205, 0.225, 0.08), 0.016, segs=12)               # anvil
+    m.cylinder("chrome", (-0.205, 0.225, 0.08), (-0.235, 0.225, 0.08), 0.017, segs=16)             # socket
+    m.box("plastic_black", (-0.10, 0.258, 0.065), (-0.07, 0.36, 0.095))                            # grip (up)
+    m.box("steel", (-0.115, 0.27, 0.074), (-0.101, 0.30, 0.086))                                   # trigger
+    return m
+
+
+def panel_kit():
+    """A panel beater's kit on a timber board on the wall: four hammers (a planishing hammer, a pick,
+    a cross-pein and a rubber mallet) hung by their heads on steel pegs, and four dollies on a shelf
+    lip along the bottom. Wall prop: 0.90 m wide, 0.62 m tall, its back on the wall."""
+    m = Mesh()
+    m.box("plywood", (-0.45, 0.0, 0.0), (0.45, 0.62, 0.018))                                       # board
+    m.box("wood_top", (-0.44, 0.02, 0.018), (0.44, 0.035, 0.13))                                   # shelf
+    m.box("wood_top", (-0.44, 0.035, 0.115), (0.44, 0.06, 0.13))                                   # its lip
+    heads = (("steel", 0.024, 0.11), ("steel", 0.020, 0.13), ("steel_dark", 0.022, 0.12), ("rubber", 0.034, 0.12))
+    for k, (slot, r, ln) in enumerate(heads):
+        x = -0.32 + 0.21 * k
+        for s in (-1, 1):
+            m.cylinder("steel", (x + s * 0.03, 0.56, 0.018), (x + s * 0.03, 0.56, 0.07), 0.005, segs=8)   # pegs
+        m.cylinder(slot, (x - ln / 2, 0.585, 0.05), (x + ln / 2, 0.585, 0.05), r, segs=18)         # head across the pegs
+        m.cylinder("wood_top", (x, 0.585 - r, 0.05), (x, 0.20, 0.05), 0.011, segs=10)              # handle down
+    # Dollies on the shelf: a toe dolly, a heel dolly, a round one, a spoon's block.
+    m.box("steel_dark", (-0.38, 0.035, 0.04), (-0.27, 0.085, 0.09))
+    m.box("steel_dark", (-0.20, 0.035, 0.035), (-0.10, 0.10, 0.085))
+    m.cylinder("steel_dark", (0.02, 0.036, 0.065), (0.02, 0.095, 0.065), 0.035, segs=20)
+    m.box("steel", (0.14, 0.035, 0.045), (0.36, 0.05, 0.085))                                     # spoon
+    m.box("wood_top", (0.30, 0.0505, 0.05), (0.40, 0.068, 0.08))                                   # its handle
+    return m
+
+
+def parts_washer():
+    """A solvent parts washer: a 205 litre drum (blue) with a steel tub on top, a hinged lid propped open
+    at the back, a basket in the tub, the pump's flexible spout and a brush on its hose.
+    Floor prop: 0.92 x 0.60 m, 1.02 m to the tub's rim."""
+    m = Mesh()
+    m.cylinder("drum_blue", (0.0, 0.0, 0.0), (0.0, 0.84, 0.0), 0.29, segs=40)
+    for y in (0.28, 0.56):
+        m.cylinder("drum_blue", (0.0, y, 0.0), (0.0, y + 0.02, 0.0), 0.297, segs=40, caps=False)    # rolling hoops
+    # The tub: a floor and four walls, open on top.
+    W, D, y0, y1, t = 0.46, 0.30, 0.845, 1.02, 0.012
+    m.box("galvanised", (-W, y0, -D), (W, y0 + t, D))
+    m.box("galvanised", (-W, y0 + t, -D), (W, y1, -D + t))
+    m.box("galvanised", (-W, y0 + t, D - t), (W, y1, D))
+    m.box("galvanised", (-W, y0 + t, -D + t), (-W + t, y1, D - t))
+    m.box("galvanised", (W - t, y0 + t, -D + t), (W, y1, D - t))
+    m.box("solvent", (-W + t, y0 + t, -D + t), (W - t, y0 + 0.07, D - t))                         # the solvent in it
+    # The basket in the tub (a grid of bars).
+    for x in np.linspace(-0.30, 0.30, 7):
+        m.box("steel", (x - 0.004, y0 + 0.08, -0.18), (x + 0.004, y0 + 0.088, 0.18))
+    # The lid, hinged at the back, propped up at an angle (three slices stepping back).
+    for k in range(4):
+        m.box("galvanised", (-W, y1 + 0.005 + 0.12 * k, -D - 0.02 - 0.03 * k), (W, y1 + 0.125 + 0.12 * k, -D - 0.01 - 0.03 * k))
+    # The spout: a flexible pipe from the back wall over the tub, and the brush on its own hose.
+    pts = [(0.30, y1 - 0.03, -D + t + 0.012), (0.30, y1 + 0.18, -D + 0.10), (0.24, y1 + 0.22, -0.05), (0.18, y1 + 0.12, 0.02)]
+    m.sweep("steel", pts, [0.01] * len(pts), segs=10)
+    m.cylinder("plastic_black", (-0.30, y0 + 0.13, 0.10), (-0.12, y0 + 0.11, 0.12), 0.014, segs=10)   # brush handle
+    m.box("plastic_yellow", (-0.12, y0 + 0.088, 0.09), (-0.05, y0 + 0.13, 0.15))                      # its bristles
+    m.box("label_yellow", (-0.12, 0.40, 0.2905), (0.12, 0.55, 0.292))                                # a label (on the drum's front)
+    return m
+
+
+def parts_racking():
+    """Steel pallet racking for stripped parts: two blue end frames (uprights with braces), orange beams
+    at three levels and a timber deck on each. Floor prop: 2.00 m wide, 0.60 m deep, 2.20 m tall."""
+    m = Mesh()
+    W, D, H = 1.00, 0.30, 2.20
+    for x in (-W, W - 0.06):
+        for z in (-D, D - 0.05):
+            m.box("paint_blue", (x, 0.0065, z), (x + 0.06, H, z + 0.05))                              # uprights
+            m.box("steel_dark", (x - 0.01, 0.0, z - 0.01), (x + 0.07, 0.006, z + 0.06))               # foot plates
+        for k in range(5):                                                                           # the frame's braces
+            y = 0.15 + 0.4 * k
+            m.box("paint_blue", (x + 0.015, y, -D + 0.051), (x + 0.045, y + 0.03, D - 0.051))
+    for y in (0.12, 0.92, 1.72):
+        for z in (-D + 0.003, D - 0.053):
+            m.box("paint_orange", (-W + 0.061, y, z), (W - 0.061, y + 0.10, z + 0.047))                # beams
+        m.box("plywood", (-W + 0.062, y + 0.101, -D + 0.004), (W - 0.062, y + 0.119, D - 0.004))      # deck
+    return m
+
+
+def door_boards():
+    """Boards nailed over a doorway (a room off the shed not yet bought): three sheets of old ply, edge to
+    edge, on two battens screwed across, a hand-painted KEEP OUT plate. Wall prop: 1.66 m wide, 2.56 m
+    tall, its back on the wall over the opening."""
+    m = Mesh()
+    for k, (x0, x1) in enumerate(((-0.83, -0.28), (-0.278, 0.278), (0.28, 0.83))):
+        m.box("plywood", (x0, 0.004 + 0.002 * k, 0.0), (x1, 2.56 - 0.003 * k, 0.018))                  # sheets
+    for y in (0.55, 1.95):
+        m.box("crate_wood", (-0.82, y, 0.018), (0.82, y + 0.09, 0.040))                                 # battens
+        for x in (-0.70, -0.25, 0.25, 0.70):
+            m.cylinder("steel_dark", (x, y + 0.045, 0.040), (x, y + 0.045, 0.044), 0.007, segs=8)       # screw heads
+    m.box("paint_white", (-0.30, 1.30, 0.018), (0.30, 1.52, 0.022))                                     # the plate
+    m.box("paint_red", (-0.26, 1.36, 0.022), (0.26, 1.46, 0.0235))                                      # its band
+    return m
+
+
+def pit_cover():
+    """Chequer plate covers over the inspection pit (not yet bought): four galvanised plates side by side
+    along the pit's length, a little gap between each, two flush lifting slots in each.
+    Floor prop: 0.90 x 6.90 m (the pit's inside), 8 mm thick."""
+    m = Mesh()
+    L = 6.90 / 4
+    for k in range(4):
+        z0 = -3.45 + k * L + 0.004
+        z1 = z0 + L - 0.008
+        m.box("galvanised", (-0.45, 0.0, z0), (0.45, 0.008, z1))
+        # The tread: raised bars in rows across the plate, alternating, 2 mm proud.
+        for r in range(int((z1 - z0) / 0.06)):
+            z = z0 + 0.03 + r * 0.06
+            for c in range(7):
+                x = -0.39 + c * 0.13 + (0.065 if r % 2 else 0.0)
+                if x > 0.40:
+                    continue
+                m.box("galvanised", (x - 0.02, 0.008, z - 0.004), (x + 0.02, 0.0105, z + 0.004))
+        for x in (-0.25, 0.25):
+            zc = (z0 + z1) / 2
+            m.box("steel_dark", (x - 0.05, 0.0085, zc - 0.012), (x + 0.05, 0.0095, zc + 0.012))         # lifting slots
+    return m
+
+
+def fourth_wall():
+    """The fourth wall: the barn's open front closed with three clad piers, a clad header across the top
+    and two roller doors rolled up in their drums under it, so the trucks still come and go. In the yard
+    barn's own frame (like gutter_and_butt): its front at z -6.0, the barn's walls at x +-11.7."""
+    m = Mesh()
+    z0, z1 = -6.11, -6.005
+    for x0, x1 in ((-11.76, -10.56), (-0.42, -0.06), (10.56, 11.76)):
+        m.box("garage_clad", (x0, 0.0, z0), (x1, 4.62, z1))                                             # piers
+        m.box("steel_dark", (x0 - 0.012 if x0 > -11.7 else x0, 0.0, z1), (x0 + 0.06, 4.40, z1 + 0.06)) if x0 > -11.7 else None
+        m.box("steel_dark", (x1 - 0.06, 0.0, z1), (x1 + 0.012 if x1 < 11.7 else x1, 4.40, z1 + 0.06)) if x1 < 11.7 else None
+    m.box("garage_clad", (-11.76, 4.62, z0), (11.76, 5.74, z1))                                          # header
+    for x in np.linspace(-11.4, 11.4, 20):
+        m.box("garage_clad", (x - 0.02, 4.64, z0 - 0.02), (x + 0.02, 5.72, z0 - 0.0005))                # its ribs
+    for x0, x1 in ((-10.56, -0.42), (-0.06, 10.56)):
+        m.cylinder("garage_shutter", (x0 + 0.02, 4.40, z1 + 0.17), (x1 - 0.02, 4.40, z1 + 0.17), 0.20, segs=28)   # rolled doors
+        m.box("garage_shutter", (x0 + 0.02, 4.10, z1 + 0.33), (x1 - 0.02, 4.20, z1 + 0.37))           # bottom rails
+    return m
+
+
+def lean_to():
+    """A timber lean-to against the barn's east wall: a ledger on the wall, rafters falling to a beam on
+    three posts, corrugated galvanised sheets over. Its own frame: origin on the floor at the wall's foot
+    in the middle of its length, the wall at x 0, out to x 3.6, along z +-3.0."""
+    m = Mesh()
+    hi, lo, out = 4.20, 3.05, 3.40
+    m.box("crate_wood", (0.0, hi - 0.20, -3.0), (0.15, hi, 3.0))                                        # ledger
+    for z in (-2.85, 0.0, 2.85):
+        m.box("crate_wood", (out - 0.07, 0.061, z - 0.07), (out + 0.07, lo - 0.201, z + 0.07))         # posts (on their pads)
+        m.box("concrete", (out - 0.16, 0.0, z - 0.16), (out + 0.16, 0.06, z + 0.16))                   # pads
+    m.box("crate_wood", (out - 0.08, lo - 0.20, -3.0), (out + 0.08, lo, 3.0))                          # beam
+    for z in np.linspace(-2.9, 2.9, 7):
+        a, b = (0.15, hi + 0.06, z), (out + 0.30, lo + 0.06 - 0.05, z)
+        m.cylinder("crate_wood", a, b, 0.06, segs=6)                                                    # rafters
+    # The sheets: a slab along the slope, with ribs.
+    import numpy as _np
+    n = 12
+    for k in range(n):
+        z = -3.05 + k * (6.1 / n)
+        a = _np.array([0.05, hi + 0.13, z]); b = _np.array([out + 0.45, lo + 0.02, z])
+        m.quad("galvanised", tuple(a), tuple(b), tuple(b + [0, 0, 6.1 / n - 0.002]), tuple(a + [0, 0, 6.1 / n - 0.002]))
+        m.quad("galvanised", tuple(a + [0, -0.004, 0]), tuple(a + [0, -0.004, 6.1 / n - 0.002]), tuple(b + [0, -0.004, 6.1 / n - 0.002]), tuple(b + [0, -0.004, 0]))
+    return m
+
+
+def hardstanding():
+    """A concrete hardstanding in the yard: a slab 6 x 4 m with a cast edge, broom-finished, two saw-cut
+    joints across. Floor prop, 7 cm thick."""
+    m = Mesh()
+    m.box("yard_concrete", (-3.0, 0.0, -2.0), (3.0, 0.07, 2.0))
+    m.box("yard_concrete_dark", (-3.04, 0.0, -2.04), (3.04, 0.05, -2.0))                                # the cast edge
+    m.box("yard_concrete_dark", (-3.04, 0.0, 2.0), (3.04, 0.05, 2.04))
+    m.box("yard_concrete_dark", (-3.04, 0.0, -2.0), (-3.0, 0.05, 2.0))
+    m.box("yard_concrete_dark", (3.0, 0.0, -2.0), (3.04, 0.05, 2.0))
+    for x in (-1.0, 1.0):
+        m.box("concrete_dark", (x - 0.004, 0.07, -1.98), (x + 0.004, 0.0705, 1.98))                    # joints
+    return m
+
+
 MODELS = {
     "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
@@ -259,6 +461,15 @@ MODELS = {
     "timber_stack": timber_stack,
     "weather_glass": weather_glass,
     "stove_flue": stove_flue,
+    "impact_reel": impact_reel,
+    "panel_kit": panel_kit,
+    "parts_washer": parts_washer,
+    "parts_racking": parts_racking,
+    "door_boards": door_boards,
+    "pit_cover": pit_cover,
+    "fourth_wall": fourth_wall,
+    "lean_to": lean_to,
+    "hardstanding": hardstanding,
 }
 
 

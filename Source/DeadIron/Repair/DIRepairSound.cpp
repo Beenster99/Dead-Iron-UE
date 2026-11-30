@@ -1,5 +1,6 @@
 #include "Repair/DIRepairSound.h"
 
+#include "Game/DISoundReach.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 
@@ -21,7 +22,7 @@ namespace
 void One(const UObject* Context, const FString& Name, const FVector& At, float Volume, float Pitch)
 {
 	if (Volume <= 0.02f) return;
-	if (USoundBase* S = Load(*Name)) UGameplayStatics::PlaySoundAtLocation(Context, S, At, Volume, Pitch);
+	if (USoundBase* S = Load(*Name)) DISoundReach::PlayAt(Context, S, At, DeadIronSim::EReach::Tool, Volume, Pitch);
 }
 FString HitA() { return FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)); }
 FString HitD() { return FString::Printf(TEXT("hit_D_%02d"), FMath::RandRange(0, 4)); }

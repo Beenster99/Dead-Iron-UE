@@ -70,6 +70,8 @@ public:
 
 	// ---- A truck's marks (every machine: the host's, as sent) ----------------------------------------
 	bool BodyOf(const ADITruck* Truck, DeadIronSim::FBodyWet& Out) const;
+	/** Host: the wash bay's hose over her: every band's mud off, as clean as her paint gets, and soaked. */
+	bool HostHoseDown(ADITruck* Truck);
 
 private:
 	struct FHostTruck

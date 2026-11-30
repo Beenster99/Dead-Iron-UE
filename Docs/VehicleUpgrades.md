@@ -237,8 +237,9 @@ ground anchor goes with the Thane's recovery spade in V5.
 
 ## V4: cab, lights and air
 
-Seven upgrades in the family `cab` (part 1; gauges, the wireless set, heater and demister, lockers and
-the roof rack follow). Checked in SimTest `cab_kit_test` and on the PC by `Tools/cab_kit_test.ps1`.
+Fourteen upgrades in the family `cab`: seven in part 1 (lamps and air), seven in part 2 (gauges, the
+heater and demister, the wireless set, lockers and the roof rack). Checked in SimTest `cab_kit_test` and
+`cab_comforts_test` and on the PC by `Tools/cab_kit_test.ps1`.
 
 | Upgrade | Point | What it does |
 |---|---|---|
@@ -249,6 +250,31 @@ the roof rack follow). Checked in SimTest `cab_kit_test` and on the PC by `Tools
 | Onboard compressor `compressor` | bed (or her load space), front corner on her right | `air.on` 1; `engine.friction` +4 |
 | Air horns `airHorns` | roof, her right side | `requires` the compressor; `horn.air`, `horn.level` 2.2, `horn.pitch` 0.72 |
 | Tyre pressure kit `tyrePressureKit` | cab console | `requires` the compressor; sets her `ctis` (floor 0.3, deflate, inflate); a `ctis` valve in her cab. `notOn` the trucks that have their own |
+| Tilt gauge `tiltGauge` | cab console, lane x -0.035 | `gauges` tilt: her lean to her right, -40 .. +40 deg, red past 30. A pendulum: reads with her master off |
+| Oil temperature gauge `oilTempGauge` | cab console, lane x -0.09 | `gauges` oilTemp: 40 .. 160 C (the sim's new `Systems.OilTemp`) |
+| Wading depth gauge `wadeGauge` | cab console, lane x -0.145 | `gauges` wade: 0 .. 2 m, the deeper of her water line and her deepest wheel's water |
+| Heater and demister `heaterDemister` | cab console, lane x -0.21 | `cooling.heater` 0.3; a `heater` switch in her cab (click) |
+| Wireless set `wirelessSet` | roof, her right rear | `radio.bearing` 0.35: a bearing's wedge and skew from her cab times that |
+| Kit locker `lockers` | bed (or load space), front corner on her left | `kit` 2 straps, a shovel (V3's extra kit) |
+| Roof rack `roofRack` | roof, her middle | `kit` 2 planks, a rope |
+
+**Part 2 in the sim.** `SystemsState::OilTemp` follows her water plus `oil.tempRise` (30 C) times her
+work (shaft power over her torque curve's peak power), lag `oil.tempLag` (60 s); only gauges read it
+(`FDIFixView::GaugeOilTemp` sends it to every machine). `cooling.heater` (0 as she comes) with
+`TruckState::Heater` on draws `Ua * heater` more from her water (a seventh of it with her engine stopped).
+`radio.bearing` (`VehicleSpec::RadioBearing`, 1) is passed by `UDIDirectorSubsystem::HostBearing` as
+`Radio::Bearing`'s `Sharp`. **Mist** (`Sim/VehicleUpgrades/CabMist`, every truck): with someone in her and
+the weather wet (rain or fog, plus half the night's cold) it rises at 1/300 a second; it falls at 1/400
+otherwise; a demister on with her water from 45 to 75 C clears it at up to 1/15 a second; never past 0.5.
+`UDICabMistSubsystem` steps it on every machine (occupied: a player possesses her) and turns up her
+`glass` slots' Opacity and Dust near the camera.
+
+**Gauges in the game.** A row's `gauges` (`dial`: tilt, oilTemp or wade) gets a pod (`cab_models.gauge_pod`)
+and the tool writes each face's middle (the pod's front, looking back at her driver) and radius into her
+vehicle.json place. `UDIDashSubsystem` draws each fitted gauge on its pod (the dial faces' atlas has a
+third row for them, `DeadIronDash::GaugeScales`; quad 2 mm proud of the pod, needle pivot 3.5 mm),
+refits when the gauge parts on her change, and leaves a needle at rest when its upgrade is worn out (or,
+oil temperature and wading, her master is off).
 
 New in a row (V4): `beams` (each lamp: `switch` "lights" or "work", yaw and dip in degrees, lumens,
 reach in m, inner and outer cone; the tool writes each one's `at` on her into her vehicle.json place),
@@ -309,6 +335,15 @@ lane it keeps to in the point for `check_room`; where its model sits is the poin
   pressure kit letting a Ranger's tyres down from her seat only with the compressor, which kinds take
   each and why not, a Ranger's console point ahead of and above her driver's eye within reach. (The tool
   itself refuses a V4 model cutting into her.)
+- SimTest `cab_comforts_test` (V4 part 2): the gauges' scales; on every kind that takes them a face that
+  looks at her driver, within reach, none overlapping; her oil near her water idling and above it in a
+  hard pull; the heater taking heat from her water, the switch doing nothing without one; mist rising with
+  her driver in on a wet night, capped at half, a cold demister no help, a warm one clearing it in seconds,
+  slowly clearing empty, none on a dry day; the wireless set's bearing; the lockers' and rack's kit; which
+  kinds take each. SimTest `director_test`: a wireless set's bearing under half as wide and still on her.
+- `Tools/cab_kit_test.ps1` (V4, PC): after the night pictures, the three gauges drawn on a Ranger's pods
+  (tilt mid-scale, wading at nought), the heater switch and her own sim's heater, a sharper bearing, her
+  glass misting with her driver in on a wet night.
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
   `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving

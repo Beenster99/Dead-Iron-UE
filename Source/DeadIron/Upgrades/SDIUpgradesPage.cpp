@@ -75,11 +75,10 @@ void SDIUpgradesPage::Rebuild()
 	SeenVersion = Up->Version();
 	SeenPurse = Up->Purse();
 	const DeadIronUpgrades::FCatalogue& C = UDIUpgradeSubsystem::Catalogue();
-	// On sale first (by group), then what's coming, so the buttons are at the top.
-	for (int32 Pass = 0; Pass < 2; Pass++)
+	// Only what is on sale, by group. Upgrades not built yet aren't listed at all (the person's 0.5.2 test:
+	// listed with a price and no Buy, they read as upgrades that refuse to be bought).
+	for (int32 Pass = 0; Pass < 1; Pass++)
 	{
-		if (Pass == 1)
-			List->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)[SNew(STextBlock).Text(FText::FromString(TEXT("COMING LATER"))).Font(Font(14, true)).ColorAndOpacity(Paper)];
 		for (const std::string& G : C.Groups())
 		{
 			bool bHeader = false;

@@ -77,3 +77,20 @@ di_sim_test(cab_kit_test cab_kit_test.cpp
   ${DI_SIM}/Vehicle/JackPlaces.cpp
   ${DI_SIM}/Vehicle/GridTerrain.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
+
+# Stage V4 part 2, the cab's comforts: the tilt, oil temperature and wading gauges on every kind, her oil
+# heating with work, the heater and demister, her glass misting and clearing, the wireless set's bearing.
+di_sim_test(cab_comforts_test cab_comforts_test.cpp
+  ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
+  ${DI_SIM}/VehicleUpgrades/CabMist.cpp
+  ${DI_SIM}/Dash/Dash.cpp
+  ${DI_SIM}/Workshop/PartsRegister.cpp
+  ${DI_SIM}/Vehicle/Cab.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/JackPlaces.cpp
+  ${DI_SIM}/Vehicle/GridTerrain.cpp
+  ${DI_SIM}/Ground/DigMap.cpp)

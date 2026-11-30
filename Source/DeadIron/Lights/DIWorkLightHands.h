@@ -2,9 +2,12 @@
 // UDIWorkLightSubsystem. The owner's machine finds the light they look at (within reach) and says on the
 // prompt line what they can do; the host checks they're near and does it (ADIWorkLight's Host* calls).
 //
-//   Left mouse (pad A) on the lamp head   switch it on or off (E switches it too, wherever you look at it)
+//   Left mouse (pad A) on the lamp head   switch it on or off, if it has power (E switches it too)
 //   Left mouse (pad A) on its stand       take hold and push it about in front of you (hands empty); the
 //                                         next click (or G) lets go and it stays (as all equipment: Docs/Gear.md)
+//   Left mouse (pad A) on its plug        take the plug in your hand (from by its foot, or out of a socket)
+//   Holding the plug: left mouse on a wall socket or the generator plugs it in; anywhere else (or G, or 1)
+//                                         lets it go, back by the light's foot
 //   Mouse wheel                           tilt its lamp up or down; pushing: push it further or nearer
 //                                         (the under light goes under a truck from her side)
 //   1 (empty hands), G                    let go of it too
@@ -50,6 +53,16 @@ public:
 	void LetGo();
 	void Adjust(ADIWorkLight* L, int32 Notches);
 
+	// The plug: taken in hand, put into wall socket S (Gen null) or the generator Gen, or let go (the tests call these too).
+	UFUNCTION(Server, Reliable)
+	void ServerTakePlug(ADIWorkLight* L);
+	UFUNCTION(Server, Reliable)
+	void ServerPlug(ADIWorkLight* L, int32 Socket, AActor* Gen);
+	UFUNCTION(Server, Reliable)
+	void ServerCoil(ADIWorkLight* L);
+	// The light whose plug this player holds (null: none).
+	ADIWorkLight* PlugInHand() const;
+
 	// What the keys at the generator and at a truck's bed do, sent to the host (the tests call these too).
 	UFUNCTION(Server, Reliable)
 	void ServerGenerator(AActor* Gen);
@@ -73,6 +86,9 @@ public:
 	static bool OnHead(const ADIWorkLight* L, const FVector& Eye, const FVector& Dir, float Dist);
 private:
 	AActor* LookedAtGenerator(const FVector& Eye, const FVector& Dir, float& Dist) const;
+	// The light whose plug is looked at (lying by its foot, or in a socket), and how far.
+	ADIWorkLight* LookedAtPlug(const FVector& Eye, const FVector& Dir, float& Dist) const;
+	void HoldingPlug(ADIWorkLight* L, APlayerController* PC, bool bWorkJust, bool bLetGoJust);
 	void AtGenerator(AActor* Gen, float Dist, bool bInteractJust, bool bWorkJust, bool bWorkDown);
 	TWeakObjectPtr<AActor> GenPressed;
 	double GenPressedAt = 0.0;
