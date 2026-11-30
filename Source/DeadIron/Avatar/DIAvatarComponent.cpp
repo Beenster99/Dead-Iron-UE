@@ -15,6 +15,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
+#include "Game/DICharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
@@ -299,6 +300,9 @@ void UDIAvatarComponent::Gather(float Dt)
 		In.EyeHeight = FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
 	if (const APawn* P = Cast<APawn>(GetOwner()))
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
+	// Leaning in over an engine bay or a wheel (on his own machine): he bends from the hips to his eyes.
+	if (const ADICharacter* DC = Cast<ADICharacter>(GetOwner()))
+		In.EyeForward = FMath::Max(0.0, (double)DC->LeanOffset().X);
 
 	// The ground under each foot: what his capsule stands on (its own channel and responses: a floor
 	// that blocks walking but not sight is still a floor), from a little over his feet down a little

@@ -53,7 +53,10 @@ player, so nothing more goes over the network and it is the same for everyone.
 - `AvatarPose` (`FPoser`): on foot a walk or run whose stride, step rate and lift follow the speed,
   feet planted while they bear weight, arms swinging against the legs, a lean into the pace; a crouch
   that bends the knees until the eye is at the camera's height; feet put down on the ground under each;
-  legs tucked in the air; the look shared up the spine, neck and head. Seated, the eye at the seat's
+  legs tucked in the air; the look shared up the spine, neck and head. Leaning in over an engine bay or a
+  wheel (`DICharacter` moves the eyes forward along a look down): he bends from the hips, seat back over
+  his heels, until his eye is there, as far as a body reaches with straight legs (about 37 cm looking
+  down); past that the copy under your eyes is nudged the rest. The lean is only on your own machine. Seated, the eye at the seat's
   eye. Hands: two-bone IK with the elbow kept down and out, the clavicle helping a long reach, the wrist
   turned to the target with half its twist in the forearm's twist bone, the fingers curled to the grip.
 - `CabHands` (`FCabHands`): in a truck, both hands low on the wheel (twenty past eight and twenty to

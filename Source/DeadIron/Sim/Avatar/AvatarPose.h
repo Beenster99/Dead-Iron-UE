@@ -55,6 +55,9 @@ struct FAvatarIn
 	// than a sitting man's (Dead Iron's drivers sit forward, low behind the wheel): he leans forward from
 	// the hips, back kept straight and face level, until his seat is on her cushion (at most MaxSeatLean).
 	double SeatBelowEye = 0.0;
+	// On foot: how far his eye is forward of where it stands (cm; the player leaning in over an engine
+	// bay or a wheel, DICharacter Lean): he bends from the hips until it is there (at most MaxReachLean).
+	double EyeForward = 0.0;
 };
 
 struct FPose
@@ -80,9 +83,10 @@ public:
 	// Limbs' lengths (cm), from the rest pose.
 	double UpperArm = 0, ForeArm = 0, Thigh = 0, Shin = 0;
 	// Seated: how far his seat bones sit under his pelvis's joint (cm), the most he leans forward to sit on
-	// her cushion (degrees), and the lean he took this frame.
-	static constexpr double PelvisOverSeat = 11.0, MaxSeatLean = 55.0;
-	double SeatLean = 0.0;
+	// her cushion (degrees), and the lean he took this frame. On foot, leaning in (EyeForward): the most he
+	// bends from the hips, and the bend he took this frame.
+	static constexpr double PelvisOverSeat = 11.0, MaxSeatLean = 55.0, MaxReachLean = 70.0;
+	double SeatLean = 0.0, ReachLean = 0.0;
 	// The palm's middle from the wrist, along the fingers and out of the palm (cm).
 	double PalmAlong = 0, PalmOut = 2.2;
 
@@ -102,7 +106,7 @@ private:
 	double AnkleHeight[2] = {8.5, 8.5};
 	// Smoothing.
 	bool bFirst = true;
-	double Drop = 0.0, Lean = 0.0, AirTuck = 0.0, Speed = 0.0;
+	double Drop = 0.0, Lean = 0.0, Hinge = 0.0, AirTuck = 0.0, Speed = 0.0;
 	double HandBlend[2] = {0, 0};
 	V3 HandAt[2], HandFingers[2], HandPalmS[2];
 	double HandGrip[2] = {0.3, 0.3};

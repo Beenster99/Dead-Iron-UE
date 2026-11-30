@@ -111,9 +111,10 @@ void FPoser::Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, doubl
 {
 	// The pelvis: lowered, tipped forward by part of the lean, turned with the stride.
 	Fk(P, Set, Root, Quat());
-	const Quat PelvisTurn = Mul(AxisAngle(Up, TwistDeg * Deg), AxisAngle(Right, (In.bSeated ? -10.0 + LeanDeg : LeanDeg * 0.4) * Deg));
+	const Quat PelvisTurn = Mul(AxisAngle(Up, TwistDeg * Deg), AxisAngle(Right, (In.bSeated ? -10.0 + LeanDeg : LeanDeg * 0.4 + Hinge) * Deg));
 	P.W[Pelvis] = PelvisTurn;
-	P.Pos[Pelvis] = Body_.Rest[Pelvis] + V3(0, Sway, -PelvisDrop + Bob);
+	// (Bending from the hips to lean in, his seat goes back over his heels.)
+	P.Pos[Pelvis] = Body_.Rest[Pelvis] + V3(-10.0 * std::sin(Hinge * Deg), Sway, -PelvisDrop + Bob);
 	Set[Pelvis] = 1;
 	// Up the back: the rest of the lean, the look up and down (+ pitch up is a turn back about his right)
 	// and round (+ yaw right about up), each bone its share; the shoulders turn back against the hips.
@@ -134,9 +135,9 @@ void FPoser::Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, doubl
 	}
 	const double HeadYaw = Yaw * std::max(0.0, 1.0 - 0.2 * 2 - 0.08 * std::max(0, NS - 4));
 	Fk(P, Set, Head, Mul(AxisAngle(Up, HeadYaw * Deg), AxisAngle(Right, Pitch * PitchShare.back() * Deg)));
-	if (In.bSeated)
+	if (In.bSeated || Hinge > 0.5)
 	{
-		// Leaning to the wheel his neck takes the lean back out: his face where he looks.
+		// Leaning to the wheel (or in over an engine bay) his neck takes the lean back out: his face where he looks.
 		const V3 Face = Rotate(P.W[Head], Fwd);
 		const double Got = std::atan2(-Face.z, std::sqrt(Face.x * Face.x + Face.y * Face.y)) / Deg;   // + down
 		P.W[Head] = Mul(AxisAngle(Right, (Pitch - Got) * Deg), P.W[Head]);
@@ -270,6 +271,8 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 
 	V3 Wrist[2], Fingers[2], Palm[2], Pole[2];
 	double Grip[2];
+	Hinge = 0.0;
+	ReachLean = In.bSeated ? 0.0 : ReachLean;
 	if (In.bSeated)
 	{
 		// (His eye is the cab's eye, the camera's.) Upright when her cushion is a sitting man's height under
@@ -356,18 +359,37 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 		const double TwistDeg = 6.0 * Move * std::sin(2.0 * Pi * Phase);
 		const double GroundDrop = std::max(0.0, -std::min(In.GroundL, In.GroundR));
 		// The crouch: lower and lean until the eye is at the camera's height (twice: a lean lowers it too).
+		// Leaning in (EyeForward): bend from the hips until the eye is that far forward of where the same
+		// pose without it puts it.
 		double WantLean = 3.0 * Move + 7.0 * Run;
 		double WantDrop = Drop;
-		for (int Pass = 0; Pass < 3; ++Pass)
+		const bool bReach = In.EyeForward > 0.5 && !In.bInAir;
+		double WantReach = bReach ? ReachLean : 0.0, BaseX = 0.0;
+		for (int Pass = 0; Pass < (bReach ? 6 : 3); ++Pass)
 		{
-			const double L = WantLean + std::max(0.0, WantDrop - 6.0) * 0.45;
-			Spine_(Out, Set, In, WantDrop + GroundDrop, L, Bob, 0.0, TwistDeg);
+			const double L0 = WantLean + std::max(0.0, WantDrop - 6.0) * 0.45;
+			if (bReach && Pass == 0)
+			{
+				Hinge = 0.0;
+				Spine_(Out, Set, In, WantDrop + GroundDrop, L0, Bob, 0.0, TwistDeg);
+				BaseX = Out.Eye.x;
+			}
+			Hinge = WantReach;
+			Spine_(Out, Set, In, WantDrop + GroundDrop, L0, Bob, 0.0, TwistDeg);
 			const double Err = (Out.Eye.z + GroundDrop) - In.EyeHeight;
-			WantDrop = std::max(-1.0, std::min(62.0, WantDrop + Err));
+			const double MinDrop = bReach ? 1.5 : -1.0;   // (his seat back over his heels: knees soft)
+			WantDrop = std::max(MinDrop, std::min(62.0, WantDrop + Err));
+			// (About 1.3 cm of eye forward a degree of bend near upright; but never bent so far that his eye
+			// is under the camera with his legs already straight: past that it is more than a body reaches.)
+			if (bReach)
+				WantReach = std::max(0.0, std::min(MaxReachLean, Err < -2.0 && WantDrop <= MinDrop + 0.01
+					? WantReach + Err * 0.8 : WantReach + (BaseX + In.EyeForward - Out.Eye.x) / 1.3));
 		}
 		if (In.bInAir) WantDrop = std::min(WantDrop, 4.0);
 		Drop = bFirst ? WantDrop : Drop + (WantDrop - Drop) * Ease(10.0, Dt);
+		ReachLean = bFirst ? WantReach : ReachLean + (WantReach - ReachLean) * Ease(10.0, Dt);
 		Lean = WantLean + std::max(0.0, Drop - 6.0) * 0.45;
+		Hinge = ReachLean;
 		Spine_(Out, Set, In, Drop + GroundDrop, Lean, Bob, 0.0, TwistDeg);
 		for (int s = 0; s < 2; ++s)
 		{

@@ -239,6 +239,36 @@ int main()
 		SIMTEST_CHECK(P.Pos[FootR].z > Ankle + 8.0, Say("in the air the legs tuck up (ankle %.1f)", P.Pos[FootR].z));
 	}
 
+	SIMTEST_SECTION("Leaning in (over an engine bay)");
+	for (const double Fwd : {25.0, 55.0})
+	{
+		FPoser S(Body);
+		FAvatarIn In;
+		In.LookPitch = -35.0;
+		for (int i = 0; i < 30; ++i) S.Step(In, P);
+		const V3 Stood = P.Eye;
+		In.EyeForward = Fwd;
+		In.EyeHeight = Stood.z - Fwd * 0.6;   // (the eyes go along a look down)
+		for (int i = 0; i < 90; ++i)
+		{
+			S.Step(In, P);
+			Track(P);
+		}
+		std::printf("       leaning %.0f cm: eye forward %.1f, down to %.1f (asked %.1f), bend %.1f deg\n", Fwd, P.Eye.x - Stood.x, P.Eye.z, In.EyeHeight, S.ReachLean);
+		// (55 cm along a look down is more than his back reaches with straight legs: he goes as far as it
+		// does, and the copy under the camera is nudged the rest.)
+		if (Fwd < 30.0)
+			SIMTEST_NEAR(P.Eye.x - Stood.x, Fwd, 4.0, Say("leaning in %.0f cm, he bends from the hips until his eye is there", Fwd));
+		else
+			SIMTEST_CHECK(P.Eye.x - Stood.x > 30.0 && Fwd - (P.Eye.x - Stood.x) < 30.0, Say("leaning in %.0f cm, he bends as far as he reaches, within 30 cm of it", Fwd));
+		SIMTEST_NEAR(P.Eye.z, In.EyeHeight, 4.0, Say("leaning in %.0f cm, his eye is at the camera's height", Fwd));
+		SIMTEST_CHECK(P.Pos[FootL].z < Ankle + 1.5 && P.Pos[FootR].z < Ankle + 1.5, Say("leaning in %.0f cm, both feet stay down", Fwd));
+		In.EyeForward = 0.0;
+		In.EyeHeight = 165.0;
+		for (int i = 0; i < 90; ++i) S.Step(In, P);
+		SIMTEST_CHECK(S.ReachLean < 1.0, "back from leaning in, he stands up straight again");
+	}
+
 	SIMTEST_SECTION("Looking");
 	for (const double Pitch : {-70.0, 0.0, 70.0})
 	{
