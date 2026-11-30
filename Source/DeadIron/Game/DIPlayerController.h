@@ -8,6 +8,7 @@
 #include "DIPlayerController.generated.h"
 
 class SDIHelpScreen;
+class UDIFixComponent;
 class SWidget;
 class UGroundSyncComponent;
 class UDIMapTransfer;
@@ -37,7 +38,8 @@ public:
 	TSharedPtr<SWidget> GetMenu() const { return Menu; }   // what is up (a menu or the help), for the hands-off checks
 
 	// F1: the help, over whatever is up (shutting it goes back to the title or the pause menu if one was).
-	// Topic empty: the topic for what you're doing (in a seat, driving), else the last one read.
+	// Topic empty: the topic for what you're doing ("What's wrong with her?" at a truck with something wrong,
+	// in a seat driving), else the last one read.
 	void ToggleHelp();
 	void OpenHelp(const FString& Topic = FString());
 	void CloseHelp();
@@ -49,6 +51,8 @@ public:
 	void OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus = nullptr);
 	void ClosePanel();
 	bool IsPanelUp() const { return bPanel && Menu.IsValid(); }
+	// The truck the help's "What's wrong with her?" is about: the one you're in, else the nearest within 8 m.
+	const UDIFixComponent* HelpTruckFix() const;
 
 private:
 	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
