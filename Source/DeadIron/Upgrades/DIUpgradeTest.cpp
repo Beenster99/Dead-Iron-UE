@@ -14,6 +14,8 @@
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
+#include "Engine/StaticMesh.h"
+#include "Workshop/DILoosePart.h"
 
 namespace
 {
@@ -201,7 +203,14 @@ void ADIUpgradeTest::TickHost()
 		if (Board.Num() == 0 || Stands.Num() == 0) { Fail(TEXT("boost"), TEXT("no tool board or axle stands")); return; }
 		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -500, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
-		if (B < 1.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f, stands x%.2f"), B, St)); return; }
+		if (B < 3.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f (the impact wrench's 4), stands x%.2f"), B, St)); return; }
+		// The shed tools: the panel beating kit's dents, the welder's holes, the tyre rack's wheel nuts.
+		auto By = [&](const TCHAR* Id, const TCHAR* What) {
+			TArray<AActor*> P = Sub->PropsOf(Id);
+			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
+		};
+		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Fill = By(TEXT("welder"), TEXT("fill")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
+		if (Dent < 1.99f || Fill < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, holes x%.2f, wheel nuts x%.2f"), Dent, Fill, Nut)); return; }
 		Pass(TEXT("faster by their props"));
 		Next();
 		return;
@@ -255,6 +264,25 @@ void ADIUpgradeTest::TickHost()
 		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
 		if (!Sub->HostUse(TEXT("weather_glass"), Me, Say) || Say.IsEmpty()) { Fail(TEXT("forecast"), TEXT("no forecast: ") + Say); return; }
 		Pass(TEXT("forecast: ") + Say.Left(80));
+		// The parts washer: a dirty part laid by it comes out clean.
+		if (TArray<AActor*> Washer = Sub->PropsOf(TEXT("parts_washer")); Washer.Num())
+		{
+			FActorSpawnParameters SP;
+			SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			const FVector By = Washer[0]->GetActorLocation() + FVector(0, -120, 40);
+			ADILoosePart* Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(By), SP);
+			FDIPartFinish Dirty;
+			Dirty.Grime = 0.6f;
+			if (Part) Part->HostInit(TEXT("ranger"), TEXT("upgrades_test_part"), LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")), 10.f, Dirty);
+			Me->SetActorLocation(Washer[0]->GetActorLocation() + FVector(0, -200, 60), false, nullptr, ETeleportType::TeleportPhysics);
+			Say.Reset();
+			const bool bWashed = Part && Sub->HostUse(TEXT("parts_washer"), Me, Say) && Part->Finish().Grime <= 0.01f;
+			if (Part) Part->Destroy();
+			if (!bWashed) { Fail(TEXT("wash"), TEXT("the parts washer didn't clean a part by it: ") + Say); return; }
+			Pass(TEXT("wash: ") + Say.Left(80));
+		}
+		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
+		Say.Reset();
 		Wx->SetClockHour(22.0);
 		const FVector At = Stove[0]->GetActorLocation();
 		int32 K = 0;

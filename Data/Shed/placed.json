@@ -104,6 +104,11 @@
    "set": "shed",
    "tris": 180
   },
+  "impact_reel": {
+   "file": "Data/Upgrades/Models/impact_reel.glb",
+   "set": "upgrades",
+   "tris": 2324
+  },
   "ladder_sectioned_01": {
    "file": "build/shed/ladder_sectioned_01/ladder_sectioned_01.gltf",
    "res": "2k",
@@ -178,10 +183,25 @@
    "set": "shed",
    "tris": 224
   },
+  "panel_kit": {
+   "file": "Data/Upgrades/Models/panel_kit.glb",
+   "set": "upgrades",
+   "tris": 868
+  },
   "parts_book": {
    "file": "Data/Shop/Models/parts_book.glb",
    "set": "shop",
    "tris": 900
+  },
+  "parts_racking": {
+   "file": "Data/Upgrades/Models/parts_racking.glb",
+   "set": "upgrades",
+   "tris": 324
+  },
+  "parts_washer": {
+   "file": "Data/Upgrades/Models/parts_washer.glb",
+   "set": "upgrades",
+   "tris": 668
   },
   "pegboard_tools": {
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
@@ -878,6 +898,7 @@
      "prop": "tyre_stack",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 0.0
@@ -1054,6 +1075,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1073,6 +1095,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 186.0
@@ -1092,6 +1115,7 @@
      "prop": "rusted_wheel_rim_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1131,6 +1155,7 @@
      "prop": "portable_welding_cart",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_welder",
       "DIStands"
      ],
      "yaw": 90.0
@@ -2059,6 +2084,86 @@
       "DIUpgrade_weather_glass"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "impact wrench",
+     "loc": [
+      1169.5,
+      962.0,
+      131.19
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "impact_reel",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_impact_wrench"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "panel beating kit",
+     "loc": [
+      -360.0,
+      1869.5,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "panel_kit",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_panel_kit"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts washer",
+     "loc": [
+      -60.0,
+      1818.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_washer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_parts_washer",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts racking",
+     "loc": [
+      -235.0,
+      765.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_racking",
+     "set": "upgrades",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIUpgrade_parts_racking",
+      "DIStands"
+     ],
+     "yaw": 180.0
     },
     {
      "collide": "none",
@@ -3520,6 +3625,7 @@
      "prop": "tyre_stack",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 0.0
@@ -3696,6 +3802,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3715,6 +3822,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 186.0
@@ -3734,6 +3842,7 @@
      "prop": "rusted_wheel_rim_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3773,6 +3882,7 @@
      "prop": "portable_welding_cart",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_welder",
       "DIStands"
      ],
      "yaw": 90.0
@@ -4701,6 +4811,86 @@
       "DIUpgrade_weather_glass"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "impact wrench",
+     "loc": [
+      1169.5,
+      962.0,
+      131.19
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "impact_reel",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_impact_wrench"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "panel beating kit",
+     "loc": [
+      -360.0,
+      1869.5,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "panel_kit",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_panel_kit"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts washer",
+     "loc": [
+      -60.0,
+      1818.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_washer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_parts_washer",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts racking",
+     "loc": [
+      -235.0,
+      765.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_racking",
+     "set": "upgrades",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIUpgrade_parts_racking",
+      "DIStands"
+     ],
+     "yaw": 180.0
     },
     {
      "collide": "none",
@@ -6160,6 +6350,7 @@
      "prop": "tyre_stack",
      "set": "torqueshed",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 0.0
@@ -6336,6 +6527,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -6355,6 +6547,7 @@
      "prop": "old_tyre",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 186.0
@@ -6374,6 +6567,7 @@
      "prop": "rusted_wheel_rim_01",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -6413,6 +6607,7 @@
      "prop": "portable_welding_cart",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_welder",
       "DIStands"
      ],
      "yaw": 90.0
@@ -7341,6 +7536,86 @@
       "DIUpgrade_weather_glass"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "impact wrench",
+     "loc": [
+      1169.5,
+      962.0,
+      131.19
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "impact_reel",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_impact_wrench"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "panel beating kit",
+     "loc": [
+      -360.0,
+      1869.5,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "panel_kit",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_panel_kit"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts washer",
+     "loc": [
+      -60.0,
+      1818.5,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_washer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_parts_washer",
+      "DIStands"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "parts racking",
+     "loc": [
+      -235.0,
+      765.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "parts_racking",
+     "set": "upgrades",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIUpgrade_parts_racking",
+      "DIStands"
+     ],
+     "yaw": 180.0
     },
     {
      "collide": "none",

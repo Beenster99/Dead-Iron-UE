@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -37,6 +37,12 @@ the battery charger go on the workbench). The page lists only what is on sale: m
 | **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
 | **Timber stack** | £100 | A plank always to hand on the stack |
 | **Weather glass and wireless** | £180 | Look at the wireless and click it (or **E**) for the forecast |
+| **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out twice as much of a dent in the shed (needs the tool board; [[dent-and-bend-repair]]) |
+| **Impact wrench** | £450 | An air gun on a hose reel over the compressor: bolts come out and go in four times as fast in the shed (needs the compressor) |
+| **Welder** | £700 | The welder on its cart: rust holes close twice as fast in the shed (needs the workbench) |
+| **Parts washer** | £350 | Lay dirty parts by it, look at it and click (or **E**): they come out clean, so their rust and paint show and the parts book pays more (needs the workbench) |
+| **Parts racking** | £400 | Pallet racking by the front: three more shelves for stripped parts and deliveries (needs the shelving) |
+| **Tyre rack** | £600 | Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed (needs the compressor) |
 
 "Always to hand": take it away and another is put there a few seconds later, free.
 
