@@ -301,7 +301,7 @@ int main()
 		"distances as people say them");
 	{
 		const double YardY = Ground.Height(Yard.X, Yard.Z);
-		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true, bSharp = true;
+		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true, bSharp = true, bRange = true;
 		int N = 0;
 		for (size_t I = 0; I < Pool.size(); I += 7, ++N)
 		{
@@ -332,6 +332,12 @@ int main()
 			// (A wireless set upgrade's direction-finding aerial: a narrower wedge that still holds her.)
 			const DeadIronRadio::Call B1s = R.Bearing(X, S, Cab1, 0, 0.35);
 			if (!DeadIronRadio::InWedge(B1s.W, S.X, S.Z) || B1s.W.BearingMax - B1s.W.BearingMin > 0.5 * (B1.W.BearingMax - B1.W.BearingMin)) bSharp = false;
+			// (A long-range wireless, Vehicle upgrades V5: the same bearing cut to a stretch of it that holds her,
+			// under a third of the plain one's area, and it says how far.)
+			const DeadIronRadio::Call B1r = R.Bearing(X, S, Cab1, 0, 0.35, 0.25);
+			if (!DeadIronRadio::InWedge(B1r.W, S.X, S.Z) || B1r.W.DistMin <= 0 || DeadIronRadio::Area(B1r.W) > DeadIronRadio::Area(B1s.W) / 3 ||
+				B1r.Text.find("km off") == std::string::npos)
+				bRange = false;
 			// (Their crossing is much smaller than the call-in's wedge.)
 			int In = 0, InBoth = 0;
 			for (double Gx = -800; Gx <= 800; Gx += 20)
@@ -352,6 +358,7 @@ int main()
 		SIMTEST_CHECK(bBearing, "a cab's bearing points at her");
 		SIMTEST_CHECK(bCross, "two cabs' bearings cross in less than the call-in's wedge");
 		SIMTEST_CHECK(bSharp, "a wireless set's bearing: under half as wide, and still on her");
+		SIMTEST_CHECK(bRange, "a long-range wireless's bearing: cut to a stretch that holds her, a third of the area or less, and how far said");
 		SIMTEST_CHECK(bWords, "every call says who, what and roughly where");
 		SIMTEST_CHECK(bSame, "the same deal says the same thing (every machine hears alike)");
 		SIMTEST_CHECK(R.PayAfter(200, 0) == 200 && R.PayAfter(200, 2) == 160, "each call back costs a little of the pay");

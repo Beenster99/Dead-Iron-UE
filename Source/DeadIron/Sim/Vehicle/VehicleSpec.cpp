@@ -135,6 +135,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Horn.Air = Ho.Num("air") > 0.5;
 	HasAir = Obj(J, "air").Num("on") > 0.5;
 	RadioBearing = Obj(J, "radio").Num("bearing", 1);
+	RadioRange = Obj(J, "radio").Num("range", 0);
 
 	const Json& Fu = Obj(J, "fuelSystem");
 	FuelSystem.Capacity = Fu.Num("capacity");

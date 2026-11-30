@@ -77,6 +77,10 @@ public:
 
 	// Whether an actor is a generator that can be used now (the prop, shown: its upgrade is owned).
 	static bool IsGenerator(const AActor* A);
+	// What a generator is known by on every machine and in the save: its actor's name, or a trailer
+	// fit-out's generator's Key (VehicleUpgrades/ADIFitGenerator, tagged FitTag).
+	static FName KeyOf(const AActor* Gen);
+	static FName FitTag() { return FName(TEXT("DIGenerator")); }
 	// The level's generators (shown ones), found on every machine.
 	TArray<AActor*> Generators() const;
 	const FDIGenerator* StateOf(const AActor* Gen) const;

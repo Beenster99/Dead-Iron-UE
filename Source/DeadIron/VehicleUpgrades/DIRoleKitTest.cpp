@@ -9,6 +9,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Lights/DIWorkPower.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Repair/DIRepairSubsystem.h"
@@ -24,7 +25,8 @@
 
 namespace DIRoleKitTestDetail
 {
-const FName FitOut(TEXT("upg_workshopFitOut")), Blade(TEXT("upg_dozerBlade")), Spade(TEXT("upg_recoverySpade")), WingL(TEXT("wingL"));
+const FName FitOut(TEXT("upg_workshopFitOut")), Blade(TEXT("upg_dozerBlade")), Spade(TEXT("upg_recoverySpade")), WingL(TEXT("wingL")),
+           Stove(TEXT("upg_teaStove"));
 } // namespace DIRoleKitTestDetail
 
 using namespace DIRoleKitTestDetail;
@@ -164,8 +166,33 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 	{
 		// Off again: the press goes with it.
 		ADILoosePart* Out = nullptr;
-		if (In < 0.5) { TrTear->HostTakeOff(FitOut, false, Out); if (Out) Out->Destroy(); return; }
-		if (Up->FieldPressOn(Tr)) { if (In > 6.0) Fail(TEXT("press-off"), TEXT("the fit-out is off but the press is still in her")); return; }
+		if (!GenChecked)
+		{
+			// Before it comes off: the fit-out's generator rides in her, found as a generator (the work power
+			// looks for them every few seconds), its tank empty (no free supplies: filled from a jerry can).
+			AActor* G = Up->GeneratorOn(Tr);
+			const ADIWorkPower* WP = ADIWorkPower::Find(this);
+			const FDIGenerator* GS = WP && G ? WP->StateOf(G) : nullptr;
+			if (!G || !WP || !GS || !WP->Generators().Contains(G))
+			{
+				if (In > 12.0)
+					Fail(TEXT("generator"), !G ? TEXT("the fit-out is on but no generator rides in her") : TEXT("her generator isn't found as a generator"));
+				return;
+			}
+			if (G->GetAttachParentActor() != Tr) { Fail(TEXT("generator"), TEXT("her generator isn't riding on her")); return; }
+			if (GS->FuelL > 0.f) { Fail(TEXT("generator"), FString::Printf(TEXT("her generator came with %.1f l in it"), GS->FuelL)); return; }
+			Pass(FString::Printf(TEXT("generator (%s)"), *ADIWorkPower::KeyOf(G).ToString()));
+			GenChecked = true;
+			StepAt = Age;
+			return;
+		}
+		if (In < 0.5)
+		{
+			TrTear->HostTakeOff(FitOut, false, Out);
+			if (Out) Out->Destroy();
+			return;
+		}
+		if (Up->FieldPressOn(Tr) || Up->GeneratorOn(Tr)) { if (In > 6.0) Fail(TEXT("press-off"), TEXT("the fit-out is off but the press or generator is still in her")); return; }
 		Pass(TEXT("press-off"));
 		FString Said;
 		Dozer = UDIShedSubsystem::HostOrder(this, TEXT("drover"), Me, &Said);
@@ -240,6 +267,30 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 		if (!K || !K->Dug) { Fail(TEXT("spade"), TEXT("the spade let down, its teeth aren't in")); return; }
 		Pass(TEXT("spade"));
 		T->TestControls().bSpade = false;
+		FString Said;
+		Wayfarer = UDIShedSubsystem::HostOrder(this, TEXT("wayfarer"), Me, &Said);
+		if (!Wayfarer.IsValid()) { Fail(TEXT("stove"), TEXT("no Wayfarer stood: ") + Said); return; }
+		Next();
+		return;
+	}
+	case 11:
+	{
+		ADITruck* Wf = Wayfarer.Get();
+		UDITeardownComponent* WfTear = Wf ? Wf->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		if (!Wf || !WfTear || !WfTear->HasStarted() || !Wf->Sim() || In < 3.0) { if (In > 30.0) Fail(TEXT("stove"), TEXT("the Wayfarer's teardown hadn't started after 30 s")); return; }
+		WfTear->HostPutOn(Stove);
+		Next();
+		return;
+	}
+	case 12:
+	{
+		// The tea stove in her bed: something to press Interact at ("wait here for morning").
+		ADITruck* Wf = Wayfarer.Get();
+		bool bFound = false;
+		for (const UDIVehicleUpgradeSubsystem::FUsable& U : Up->Usables())
+			if (U.Truck.Get() == Wf && U.Part == Stove && U.Use == TEXT("morning")) bFound = true;
+		if (!bFound) { if (In > 8.0) Fail(TEXT("stove"), TEXT("the tea stove is on but nothing in her can be used")); return; }
+		Pass(TEXT("stove"));
 		Pass(TEXT("done"));
 		Quit();
 		return;

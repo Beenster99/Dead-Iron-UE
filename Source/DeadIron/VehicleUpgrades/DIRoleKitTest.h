@@ -30,9 +30,10 @@ public:
 
 private:
 	double Age = 0.0, StepAt = 0.0, PumpAt = 0.0;
+	bool GenChecked = false;
 	int32 Step = 0;
 	FVector BladeRest = FVector::ZeroVector;
-	TWeakObjectPtr<ADITruck> Trailer, Dozer;
+	TWeakObjectPtr<ADITruck> Trailer, Dozer, Wayfarer;
 	TWeakObjectPtr<ADILoosePart> Wing;
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);
