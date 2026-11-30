@@ -329,7 +329,7 @@ void UDIRepairSubsystem::HostWinches(float Dt)
 		else
 		{
 			On = Rec->TruckAt(Slot);
-			if (!On || !Rec->Fairlead(On, At)) continue;
+			if (!On || !Rec->Fairlead(On, At, W->MainOf(Slot) != Slot ? 1 : 0)) continue;
 		}
 		UDITeardownComponent* Td = On->FindComponentByClass<UDITeardownComponent>();
 		const FName Part = DIRepair::NearestBent(Td, At, 120.0);

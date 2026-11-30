@@ -10,7 +10,8 @@
 // deck, above the ground. The ramps fold up with her home, and a picture is saved
 // (Saved/Screenshots/.../haul_home.png). Then (V5 PR 3) a Cromarty Sixty is stood near by: a drawbar
 // trailer with a deck and ramps, her winch still (no tug to wind it); her ramps are let down by hand and
-// a picture is saved (haul_sixty.png). Each step logs "DI TEST PASS haul:<step>" or
+// a picture is saved (haul_sixty.png). Then (V5 PR 4) the rear winch is bolted on the Carrier: a second
+// hook at her tail is taken from its own rest by hand, as her front one, and put back on it. Each step logs "DI TEST PASS haul:<step>" or
 // "DI TEST FAILED haul:<step>: why"; the run quits when done.
 #pragma once
 

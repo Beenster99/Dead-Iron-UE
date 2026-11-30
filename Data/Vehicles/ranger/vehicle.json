@@ -9134,6 +9134,103 @@
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
+   "id": "upg_rearWinch",
+   "group": "part",
+   "label": "Rear winch",
+   "file": "parts/upg_rearWinch.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.7557,
+    -3.5163
+   ],
+   "pivotUE": [
+    -351.63,
+    0.0,
+    75.57
+   ],
+   "bounds": {
+    "min": [
+     -0.35,
+     0.4157,
+     -3.5103
+    ],
+    "max": [
+     0.35,
+     0.6437,
+     -3.2723
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0256,
+      0.0277,
+      0.0289
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 90,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     -0.245,
+     -0.118,
+     0.2
+    ],
+    [
+     0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     0.245,
+     -0.118,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "rearWinch",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 1100,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "slot": "rearWinch"
+  },
+  {
    "id": "upg_ptoDrive",
    "group": "part",
    "label": "Power take-off winch drive",

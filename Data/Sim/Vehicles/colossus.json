@@ -602,6 +602,23 @@
   "rating": 40000,
   "trailerBrake": 1
  },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.89,
+   4.373
+  ],
+  "hookRest": [
+   0,
+   0.89,
+   4.523
+  ],
+  "maxCable": 30,
+  "speed": 0.18,
+  "speedRpm": 1000,
+  "pull": 120000
+ },
  "towPoints": {
   "front": [
    0.7,
