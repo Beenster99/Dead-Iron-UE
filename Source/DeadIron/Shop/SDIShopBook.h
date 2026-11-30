@@ -1,6 +1,10 @@
-// The parts book's page (Docs/Shop.md "The book"), after Torque Shed UE's parts computer but a paper
-// parts book: three sections (Parts, Kit and tools, Consumables), a list with its vehicle, group, side,
-// search and order, and the thing picked with its picture (Shop/DIShopPreview: drag to turn, wheel to
+// The parts book's page (Docs/Shop.md "The book"), after Torque Shed UE's parts computer but a printed
+// parts book, open at two pages. It opens at its contents: a chapter for each vehicle with her sections
+// (engine, drivetrain, suspension, chassis...) and their page numbers, then the kit and the consumables.
+// A contents line opens the book there: a printed parts list (number, description, weight, price), so
+// many lines to a page, turned with the buttons at its foot. Three drop-downs tick several vehicles,
+// several sections, and what is shown (side, order, only what is sold); the index box looks a name or a
+// number up through the whole book. The right page is the thing picked with its picture (Shop/DIShopPreview: drag to turn, wheel to
 // zoom, right-click to stop the turntable; a part by itself or on her), everything the catalogue knows
 // of it in plain words, and its price. "Add to the order" fills the order slip at the bottom; "Telephone
 // the order" sends it to the host through the reader's hands (UDIShopHands), which charges the purse and
@@ -10,10 +14,12 @@
 #include "CoreMinimal.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Widgets/SCompoundWidget.h"
+#include "Framework/SlateDelegates.h"
 #include "Widgets/SLeafWidget.h"
 
 class ADIShopPreview;
 class SBox;
+class SHorizontalBox;
 class SEditableTextBox;
 class STextBlock;
 class SVerticalBox;
@@ -30,7 +36,7 @@ public:
 	void Construct(const FArguments& InArgs) {}
 	TWeakObjectPtr<ADIShopPreview> Preview;
 
-	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(544.0, 306.0); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(640.0, 360.0); }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect, FSlateWindowElementList& OutDrawElements,
 		int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
@@ -46,6 +52,11 @@ private:
 class SDIShopBook : public SCompoundWidget
 {
 public:
+	// Drawn for a 1920 x 1080 screen (scaled down on a smaller window): nearly all of it.
+	static constexpr float BookWidth = 1840.f, BookHeight = 1040.f, LeftWidth = 900.f, PlateWidth = 640.f, PlateHeight = 360.f;
+	// Lines of the parts list to a page (the contents' page numbers go by it).
+	static constexpr int32 LinesPerPage = 32;
+
 	SLATE_BEGIN_ARGS(SDIShopBook) : _Hands(nullptr), _Context(nullptr) {}
 	SLATE_ARGUMENT(UDIShopHands*, Hands)
 	// (Without hands: any object in the world, for the hands-off check.)
@@ -59,9 +70,14 @@ public:
 	TSharedPtr<SWidget> FirstButton() const { return First; }
 
 	// What the buttons do (the hands-off check works the page through these).
-	void SetAisle(DeadIronShop::EAisle A);
-	void SetKind(const FString& Kind);          // "": every vehicle
-	void SetGroup(const FString& Group);        // "": every group
+	void OpenContents();
+	void OpenSection(DeadIronShop::EAisle A, const FString& Kind, const FString& Group);   // a contents line: "" her whole chapter
+	void SetAisle(DeadIronShop::EAisle A);      // that aisle's first chapter
+	void SetKind(const FString& Kind);          // that vehicle alone; "": every vehicle
+	void ToggleKind(const FString& Kind);       // ticked or unticked in the drop-down
+	void SetGroup(const FString& Group);        // that section alone; "": every section
+	void ToggleGroup(const FString& Group);
+	void TurnPage(int32 By);
 	void SetSide(int32 Side);                   // -1 either, 0 her left, 1 her right
 	void SetSearch(const FString& Words);
 	void SetSort(DeadIronShop::ESort Sort);
@@ -76,7 +92,15 @@ public:
 	void SendOrder();
 	void SendBack();
 
+	// Rows: every line the list has; ShownRows: those on the sheet that is open.
 	int32 Rows() const { return RowCount; }
+	int32 ShownRows() const { return ShownCount; }
+	bool AtContents() const { return bContents; }
+	int32 ContentsLines() const { return ContentsCount; }
+	int32 Sheets() const { return SheetStart.Num(); }
+	int32 SheetOpen() const { return Sheet; }
+	// The printed page number of the open sheet (0: a lookup, which has sheets and no page).
+	int32 PageNumber() const { return PageShown; }
 	const DeadIronShop::Item* Picked() const;
 	int32 DetailLines() const { return DetailCount; }
 	const TArray<FDIShopLine>& Basket() const { return Lines; }
@@ -97,26 +121,39 @@ private:
 	int32 SeenOffers = 0, SeenDay = -1;
 	bool bOfferUp = false;
 	TArray<FDIShopLine> Lines;
+	bool bContents = true;
+	int32 Sheet = 0, ShownCount = 0, ContentsCount = 0, PageShown = 0;
+	TArray<int32> SheetStart;
 	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0, SeenShelf = -1;
 
 	TSharedPtr<SWidget> First;
-	TSharedPtr<SVerticalBox> FilterBox, ListBox, DetailBox, SlipBox;
+	TSharedPtr<SVerticalBox> ListBox, DetailBox, SlipBox;
+	TSharedPtr<SHorizontalBox> FootBox;
+	TSharedPtr<STextBlock> Heading, Folio;
 	TSharedPtr<SDIShopPicture> Picture;
 	TSharedPtr<STextBlock> Said;
 	TSharedPtr<SEditableTextBox> SearchBox;
 
-	void RebuildFilters();
+	void BuildContents();
 	void RebuildList();
 	void RebuildDetail();
 	void RebuildSlip();
-	TSharedRef<SWidget> Chip(const FString& Label, bool bOn, FOnClicked Do, int32 Size = 11);
+	TSharedRef<SWidget> Chip(const FString& Label, bool bOn, FOnClicked Do, int32 Size = 10);
+	TSharedRef<SWidget> RuleLine(float Thick);
+	TSharedRef<SWidget> Drop(TAttribute<FText> Label, FOnGetContent Menu);
+	TSharedRef<SWidget> TickLine(const FString& Label, TFunction<bool()> IsOn, TFunction<void()> Flip);
+	TSharedRef<SWidget> MenuOf(TSharedRef<SVerticalBox> Lines);
+	TSharedRef<SWidget> KindsMenu();
+	TSharedRef<SWidget> GroupsMenu();
+	TSharedRef<SWidget> ShowMenu();
+	FText KindsWords() const;
+	FText GroupsWords() const;
+	FText ShowWords() const;
 
-	FReply OnAisle(DeadIronShop::EAisle A);
-	FReply OnKind(FString Kind);
-	FReply OnGroup(FString Group);
-	FReply OnSide(int32 Side);
-	FReply OnSort();
-	FReply OnSoldOnly();
+	FReply OnContents();
+	FReply OnSection(DeadIronShop::EAisle A, FString Kind, FString Group);
+	FReply OnTurn(int32 By);
+	void OnSoldOnly();
 	FReply OnPick(FString Sku);
 	FReply OnPlace(FString Place);
 	FReply OnOnHer();
