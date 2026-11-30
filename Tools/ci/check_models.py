@@ -28,13 +28,16 @@ SELF_DRAWN = {
     "jerry": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "water": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "engineOil": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
+    # (The drain tub and waste drum are fluid cans of their own shapes: Fluids DrainTub, WasteDrum.)
+    "drainTub": ("DIDrainTub", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
+    "wasteDrum": ("DIDrainTub", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "fuelCap": ("DIFillerCap", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "radCap": ("DIFillerCap", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "oilCap": ("DIFillerCap", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "hoistRemote": ("DIHoistRemote", "Data/Shed/Models/hoist_remote.glb"),
 }
 # Classes the placeholder check may never excuse: what the shop delivers and what the player carries.
-NEVER_EXCUSED = {"DIKitItem", "DIFluidCan", "DIFillerCap", "DIRecoveryPiece", "DIHoistRemote", "DILoosePart", "DIEngineCrane"}
+NEVER_EXCUSED = {"DIKitItem", "DIFluidCan", "DIDrainTub", "DIFillerCap", "DIRecoveryPiece", "DIHoistRemote", "DILoosePart", "DIEngineCrane"}
 
 
 def load(rel):
