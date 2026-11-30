@@ -69,6 +69,8 @@ struct Place
 	// Its place has the same id on every kind that takes it ("upg_<id>"), and a loose one from any kind
 	// goes on any of them.
 	std::string Upgrade, Point;
+	// (V5) Ballast: an upgrade whose weight doesn't count against her allowance (ballast blocks).
+	bool Ballast = false;
 	// An upgrade's slot ("winchDrum", "tyres"): two upgrades with the same slot are never on her at once
 	// (one winch drum, one set of tyres). "" for none. The second is refused (ERefusal::SlotTaken).
 	std::string Slot;

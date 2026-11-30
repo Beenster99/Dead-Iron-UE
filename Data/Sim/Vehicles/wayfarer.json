@@ -578,6 +578,16 @@
   "electricSpeed": 0.16,
   "drain": 0.0025
  },
+ "tow": {
+  "about": "Her drawbar's rating (kg: the heaviest trailer or towed truck) and how hard a trailer's brakes go on for her pedal (V5's tow pack raises both).",
+  "rating": 2500,
+  "trailerBrake": 1
+ },
+ "winchBar": {
+  "about": "V5's winch bar (Docs/Haul.md \"Towing\"): off as she comes. A rigid A-frame bar m long from her tow hook to a towed truck's front, steering her.",
+  "on": 0,
+  "bar": 2.0
+ },
  "towPoints": {
   "front": [
    0.42,

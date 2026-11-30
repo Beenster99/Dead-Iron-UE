@@ -24,6 +24,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Sim/Haul/Deck.h"
+#include "Sim/Vehicle/Hitch.h"
 #include "Sim/Recovery/RecoveryTuning.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
@@ -77,6 +78,10 @@ public:
 	// extensions, lashing points), made with her own tuning; null if she has no upgrades on (her kind's,
 	// UDIHaulSubsystem). Kept alive as RecoveryOf's is.
 	const DeadIronSim::HaulSpec* HaulOf(const ADITruck* Truck) const;
+	// (V5) Every machine: her own coupling numbers (the towing kits: underlift, winch bar, tow pack, heavy
+	// drawbar, trailer air brakes), made with her own tuning; null if she has no upgrades on (her kind's,
+	// UDITruckSubsystem::HitchOf).
+	const DeadIronSim::HitchSpec* HitchOf(const ADITruck* Truck) const;
 	// Host: a knock At her (design frame), pushed Into her, Depth deep: the share of it a guard on her
 	// takes (0 none: Sim/VehicleUpgrades/RecoveryGear), the guard bent by it. Guard: that guard's place.
 	double HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard);
@@ -104,6 +109,8 @@ private:
 		DeadIronSim::RecoverySpec Recovery;
 		bool bRecovery = false;
 		DeadIronSim::HaulSpec Haul;
+		DeadIronSim::HitchSpec Hitch;
+		bool bHitch = false;
 		// (V5) Her blade and spade, and how high her load may stack (0: the cargo's own).
 		DeadIronVehicleUpgrades::GroundKit Ground;
 		double FloorHigh = 0;

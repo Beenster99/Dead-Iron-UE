@@ -56,6 +56,38 @@ other (`IDITruckAfterTick::Apart`). Her winch's cable goes slack while the rails
 | Deck extensions `deckExtensions` | `overhang` +1 m, `capacity` +2 t: the Surveyor goes on |
 | Lashing points `lashingPoints` | `lashed`: a carried truck stays put whatever the lorry leans |
 
+## Towing (the underlift, the winch bar and the drawbar kits)
+
+A truck towed on another's underlift or winch bar is coupled as a trailer is (`Source/DeadIron/Sim/Vehicle/Hitch.*`,
+Docs/Trailer.md), with a coupling made for her (`TowSpecFor`): her coupling head is the middle of her front
+tow points, held in `HitchState::Towed` while `IsTowed`. Never by nearness: by hand (`TowToggle`), one
+click of the Work key at her front with a tow truck backed up to it (`UDIHaulHands`,
+`UDITruckSubsystem::ToggleTow`). Let down, she is a plain truck again, her handbrake on.
+
+- **Underlift** (`underlift` in the tug's tuning: `on`, its cradle `at` behind her tail, `lift`, `capacity`):
+  a ball coupling to the cradle raised `lift` m, which slides home slowly and so lifts her front off the
+  ground; she is towed on her back wheels. Refused if her front axle carries more than `capacity` kg
+  ("Too heavy for her underlift (7.8 t on her front; it lifts 6.0 t).").
+- **Winch bar** (`winchBar`: `on`, `bar` m): Dead Iron's rod coupling, from the tug's tow hook to her
+  front, pushing and pulling; her front wheels steer where the bar points. On all her wheels.
+- **Drawbar rating** (`tow.rating`, kg; none: any): a trailer or towed truck heavier is refused, by
+  nearness and by hand ("Too heavy for her drawbar (7.0 t; it's rated for 4.0 t).").
+- **Trailer brakes** (`tow.trailerBrake`, 1 as she comes): her trailer's brakes for her pedal, times this
+  (an air line bites harder), never past full.
+- **Ballast** (an upgrade row's `ballast`): its mass is its work: weight on her driven wheels. It doesn't
+  count against her allowance (`Register::UpgradeMass`, `Place::Ballast`).
+
+| Kit | Kind | What it changes |
+|---|---|---|
+| Underlift `underlift` | Drover | `underlift.on`: cradle 0.6 m up, 6 t on a front axle |
+| Tow pack `towPack` | Wayfarer | `tow.rating` +1.5 t (2.5 to 4 t), `tow.trailerBrake` 1.3 |
+| Winch bar `winchBar` | Wayfarer | `winchBar.on`: a 2 m bar; tows a Scout or a car (a Ranger is too heavy) |
+| Ballast blocks `ballastBlocks` | Colossus | 6 t on her bed: drags 110 kN on wet grass in low range that stops her without; climbs slower |
+| Heavy drawbar `heavyDrawbar` | Colossus | `tow.rating` 40 to 80 t |
+| Trailer air brakes `trailerAirBrakes` | Colossus | `tow.trailerBrake` 1.6 |
+
+The underlift, tow pack and heavy drawbar share the slot `towHitch` at her chassis rear.
+
 ## In the game
 
 - `UDIHaulSubsystem` (host) gives every truck whose kind has a deck her `UDITruckRamps`, every player
@@ -73,6 +105,12 @@ slope over her deck. The ramps are worked from her tail only (not her cab yet). 
 saved on her deck.
 
 ## Checks
+
+- SimTest `tow_test`: a dead Ranger on a Drover's underlift, her front lifted, towed 24 m and set down
+  again, and a Colossus refused; a Scout towed 47 m on a Wayfarer's winch bar, steered by it into a bend,
+  the bar keeping its length, and a Ranger refused by her drawbar; the tow pack's, heavy drawbar's and air
+  brakes' numbers and a trailer's brakes at 0.4 of pedal; the ballast blocks dragging 110 kN on wet grass
+  that stops her without them, climbing 15 in 100 slower, and going on past her allowance.
 
 - SimTest `deck_test`: the Carrier's deck numbers; a dead Ranger winched up her ramps and home (about
   33 s), standing on the deck, the ramps folding, the Carrier driven 25 m with her on, paid out and set

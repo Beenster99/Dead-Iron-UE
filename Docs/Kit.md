@@ -11,7 +11,9 @@ design at 64766a9 (`src/app/inventory.ts`, `src/sim/items.ts`, `CONFIG.inventory
 - **The hands**: one tool, or one thing of the world carried (an `ADIKitItem`: a jerry can, the booster
   pack), or nothing. Another area can mark the hands busy with something that isn't an item.
 
-Large things (a jerry can, the batteries, the booster pack) are carried in the hands only. Equipment
+Large things (a jerry can, the batteries, the booster pack) are carried in the hands only. The cans of
+fluid are drawn see-through with their fluid sloshing (`Kit/ADIFluidCan`), and a truck's filler cap taken
+off is a thing in the hands too (`Fix/ADIFillerCap`): Docs/Fix.md "Caps, cans and pouring". Equipment
 and parts live on a truck or the bench and never go in the pack.
 
 ## Keys on foot

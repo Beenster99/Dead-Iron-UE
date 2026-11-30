@@ -597,6 +597,11 @@
   "electricSpeed": 0.16,
   "drain": 0.0025
  },
+ "tow": {
+  "about": "Her drawbar's rating (kg: the heaviest trailer or towed truck) and how hard a trailer's brakes go on for her pedal (V5's heavy drawbar and trailer air brakes raise them).",
+  "rating": 40000,
+  "trailerBrake": 1
+ },
  "towPoints": {
   "front": [
    0.7,
