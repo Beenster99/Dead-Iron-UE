@@ -9,6 +9,7 @@
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Game/DIKeys.h"
 #include "Kit/DIKitComponent.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
@@ -111,6 +112,15 @@ bool ADIWorkLightTest::Upright(const ADIWorkLight* L, FString& Why) const
 		return false;
 	}
 	return true;
+}
+
+void ADIWorkLightTest::HoldWork(bool bDown)
+{
+	APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const FKey K = FDIKeys::Get(EDIKey::Work, 0);
+	if (!PC || !K.IsValid() || bWorkHeld == bDown) return;
+	bWorkHeld = bDown;
+	PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
 }
 
 void ADIWorkLightTest::StandPlayer(const FVector& At, float Yaw)
@@ -220,6 +230,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkLight* T = Light(TEXT("trolley"));
 		StandPlayer(T->GetActorLocation() - T->GetActorForwardVector() * 110.f, T->GetActorRotation().Yaw);
 		From = T->GetActorLocation();
+		// Left mouse held while it's pushed (let go of the button and it stays: Docs/Gear.md).
+		HoldWork(true);
 		H->Push(T);
 		Next();
 		return;
@@ -240,7 +252,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (!Upright(T, Why)) return Fail(TEXT("push"), Why);
 		const float Gap = float(FVector::Dist2D(T->GetActorLocation(), P->GetActorLocation()));
 		if (Gap > T->ReachCm() + 60.f) return Fail(TEXT("push"), FString::Printf(TEXT("it's %.0f cm from them, not in front"), Gap));
-		H->LetGo();
+		HoldWork(false);
 		Pass(FString::Printf(TEXT("push (came %.0f cm)"), Moved));
 		Next();
 		return;
@@ -300,6 +312,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const float Yaw = float((-Side).Rotation().Yaw);
 		StandPlayer(Stand, Yaw);
 		U->HostLay(Stand - Side * 70.f, Yaw);
+		HoldWork(true);
 		H->Push(U);
 		Next();
 		return;
@@ -327,7 +340,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("under"), FString::Printf(TEXT("it isn't under her (her frame %s, her box %s)"), *Local.ToCompactString(), *B.ToString()));
 		FString Why;
 		if (!Upright(U, Why)) return Fail(TEXT("under"), Why);
-		H->LetGo();
+		HoldWork(false);
 		H->Switch(U);
 		Next();
 		return;

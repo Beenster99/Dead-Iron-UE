@@ -13,7 +13,7 @@ A 10 t electric chain hoist runs on a trolley along the beam across the truck ba
 - **Up** / **Down** arrows, held, run the hook up and down (**RT** / **LT** on a controller).
 - **Left** / **Right** arrows, held, run the trolley along the beam to your left or right as you look (hold **LB** with **LT** / **RT** on a controller).
 - **Left mouse** does what the hook can do where it is. Walk to within 9 m of the hook first. The prompt over the hot bar says what it will do, and how much is on the hook against its 10 t.
-- **E**, looking at the cradle, hangs the remote back. **G** puts it down anywhere.
+- **Left mouse**, looking at the cradle, hangs the remote back. Anywhere else, when the hook has nothing to do, **Left mouse** or **G** puts it down where the orange square shows ([[carrying]]).
 
 What the hook can take:
 

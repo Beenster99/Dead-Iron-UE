@@ -1,0 +1,80 @@
+# Picking up, carrying, pushing and putting down
+
+Owner: the "Fix moving shed equipment" thread. Folders: `Source/DeadIron/Gear/`, `Source/DeadIron/Sim/Gear/`,
+`Data/Gear/`, `SimTest/Gear/`, `Tools/gear/`. Player side: help topic `carrying`.
+
+The person, playing 0.3.0 (2026-11-29): "when I press E on these items they rotate but do not move with
+me. This should be hold left mouse", and then: "if I want to put something down it should be left click,
+with the wheel mouse for move away and towards and the highlight box for where it will be. This should be
+the same for all held objects." And of the hoist's remote: "I should be able to put it back in its housing
+with a left click too."
+
+## The one rule
+
+| Key (pad) | What |
+|---|---|
+| Left mouse (A), empty hands | Pick up what you look at |
+| Left mouse held (A held), at something on wheels | Push it in front of you; let go of the button and it stays |
+| Left mouse or G (A, LB + A), carrying | Put it down where the orange square shows |
+| Mouse wheel (D-pad right / left) | Carrying: the square further / nearer. Pushing: it further / nearer |
+| 1 | Let go of it |
+
+Left mouse first does what the held thing is for where you look: a part goes on at its place on a truck
+(Workshop), on a free room hook (Rooms), the booster on her terminals (Fix), the hoist's remote back in its
+cradle (Hoist). An area that uses the click calls `UDIKitComponent::TakeWorkPress`; what is left of the
+click is a put-down. Areas whose look means the click is theirs (fix, repair, recovery claims) never lose
+it to a put-down.
+
+**The square** (`Gear/DICarryPlace`, `FDICarryPlace`, one for everything): the held thing's own footprint
+as it will stand, arm's length plus a reach the wheel moves (`DeadIronGear::ReachStep` 25 cm a notch,
+-15 to 300 cm), short of walls (traces low and at waist height), or where you look down at the floor near
+you; onto whatever is under it, 2 mm proud of it (never in its plane). Orange where a box test there is
+clear, red where it hits something (`ECC_PhysicsBody`); a notch on its far side. Drawn on the HUD canvas.
+The workshop's loose parts, the kit's things (`Gear/DICarryHands`) and the equipment all use it. The host
+checks a put-down is within the furthest the square reaches (`DeadIronGear::HostCanPutDown`).
+
+## The shed's equipment
+
+`Data/Gear/gear.json` names the shed props that move (by `prop`: the actor tag `Prop:<prop>` that
+`Tools/shed/ue_shed.py` gives each one, or a level actor tagged `DIGearKind_<prop>`), what the prompt calls
+each, and whether it is carried or pushed. Carried: axle stands, the bench press, generator, gas bottle,
+tyres, wheel rim, bin, ladder. Pushed (castors or wheels): tool chest, engine stand, trolley jack, welder,
+compressor, pressure washer, oil drums. A prop that is hidden (an upgrade or shop item the team doesn't own:
+the Shed Shop's and Upgrades' `DIUpgrade_<id>`) can't be moved, and is let go of if it is hidden while held.
+
+- `Gear/UDIGearSubsystem` (every machine): finds the pieces when the level starts and makes them movable
+  (the shed builder places them static). The host keeps what has moved in `Gear/ADIGearState` (one per
+  level, replicated, always relevant): per piece, by its actor's name (the same on every machine), who
+  holds it, carried or pushed, where it lies, the push's reach and how it was turned to its holder. Every
+  machine puts each piece where that says each frame: carried, low in front of its holder (bottom 20 cm
+  over their feet), turned as it was to them, with no collision; pushed, where the host rolled it,
+  ignoring people; lying, where it was put down, solid again.
+- Pushing (host): the piece's middle follows `DeadIronGear::PushedAt` (arm's length plus half its depth
+  plus the wheel's reach ahead) with `Follow`; its box is swept against walls, props and trucks lifted
+  4 cm off the floor, then set on the floor traced under it. It is let go of if held back 1.6 m for a
+  second, if its pusher gets in a truck or leaves.
+- `Gear/UDICarryHands` (every character, added by the host): the look (a line from the eye, or the
+  nearest middle within 18 degrees, 2.6 m), the prompt, the click, the wheel, the square, and the server
+  calls the host checks (within 4.5 m to take hold; the square's reach to put down). It ticks last
+  (`TG_PostUpdateWork`), after every other area's hands.
+- The kit counts the hands busy (`gear`) while equipment is held; key 1 lets go.
+- Saved with the game (section `gear`): each moved piece's actor name, place and yaw.
+
+## The work lights
+
+The work lights (Docs/Lights.md) are pushed the same way now: left mouse held pushes (E only switches),
+the wheel pushes them further or nearer (every light's `slideMinCm`..`slideMaxCm`). Their push was swept
+along the floor it started touching, so it never moved (the 0.3.0 report: they turned to face you but
+didn't come with you); it is now swept with its box lifted off the floor, as the equipment's.
+
+## Checks
+
+- **SimTest** `gear_test`: `gear.json` reads (every kind named, carry or push), the square's reach and
+  steps, the host's put-down limits, pushing and following.
+- **In the game** (on the PC, part of the stage-end run): `Tools/gear/gear_test.ps1 -Game <exe>` (or
+  `-Editor`) runs `-DIGearTest` (`Gear/DIGearTest.h`) on the estate: every upgrade granted so the
+  equipment shows; an axle stand picked up with a simulated left click, the square shown and moved by the
+  wheel, put down with left click where the square was (upright, on the floor); the tool chest pushed with
+  left mouse held while walking, left by letting go; a jerry can put down with left click at its square;
+  the save's text and loading it. It ends `GEAR TEST: PASS`. The hoist check (`hoist_test.ps1`) stows the
+  remote with left click, and the work light check pushes with left mouse held.

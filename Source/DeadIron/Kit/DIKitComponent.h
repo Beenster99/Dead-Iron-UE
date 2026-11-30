@@ -14,8 +14,10 @@
 //   2 ... 9, 0  the hot bar: takes its tool or packed thing in hand, or puts it away if already there
 //   Tab         the backpack panel: every tool and packed thing; click one to take it in hand, or point
 //               at one and press a hot bar key to put it on that key; Tab or Esc shuts it
-//   Left mouse  with empty hands, pick up the thing you look at
-//   G           put down what you carry;  Q: put it in your pack (if it goes)
+//   Left mouse  with empty hands, pick up the thing you look at; carrying, put it down where the orange
+//               square shows (the mouse wheel moves the square nearer or further): Gear/DICarryHands,
+//               the one rule for every held thing (Docs/Gear.md)
+//   G           put down what you carry (as left mouse);  Q: put it in your pack (if it goes)
 // The hot bar's keys are kept on this machine (GameUserSettings.ini, [DeadIron.HotBar]).
 #pragma once
 
@@ -79,6 +81,8 @@ public:
 	bool HostTake(ADIKitItem* Item);
 	// What they carry put down at their feet; returned (null if nothing).
 	ADIKitItem* HostDropCarried();
+	// What they carry laid where the square showed: its actor at At (Gear/DICarryPlace works it out).
+	ADIKitItem* HostLayCarried(const FTransform& At);
 	// What they carry let go of without being put down (it has been fitted, poured empty and left...): the hands are free.
 	void HostReleaseCarried();
 	// A tool into the hands (None: empty them).
@@ -93,6 +97,10 @@ public:
 	void ClaimAim(float Dist, FName By);
 	float ClaimedAim() const;
 	FName ClaimedBy() const;
+	// This frame's press of the Work key (left mouse) was used by an area (stowing the hoist's remote,
+	// the booster on her terminals...), so what is carried isn't also put down by it (Gear/DICarryHands).
+	void TakeWorkPress(FName By);
+	bool WorkPressTaken() const;
 	bool PanelOpen() const { return bPanel; }
 	// What the hands say this frame (another area's line, drawn with the kit's).
 	// Another area's line for this frame (the fix, recovery and trailer hands, righting): straight to the
@@ -130,6 +138,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Shown;
 	FName ShownKind;
+	uint64 WorkTakenFrame = 0;
 	void ShowHands();
 
 	// ---- the owner's machine ----

@@ -15,8 +15,8 @@ yellow radio remote that lives in a cradle on the shed's east wall.
 | Up / Down arrows (RT / LT), held | the hook up / down |
 | Left / Right arrows (LB + LT / LB + RT), held | the trolley along the beam, to your left / right as you look |
 | Left mouse (A), within 9 m of the hook | what the hook can do where it is (the prompt says) |
-| E (A), looking at the cradle | hang the remote back |
-| G | put the remote down anywhere |
+| Left mouse (A) or E, looking at the cradle | hang the remote back (the person, 2026-11-29: "put it back in its housing with a left click") |
+| Left mouse (when the hook has nothing to do) or G | put the remote down where the orange square shows (Docs/Gear.md) |
 
 The keys are rebindable (Settings > Controller > Key bindings: "Hoist remote: ..."). While you hold
 the remote the prompt over the hot bar lists them, what the hook carries against its 10 t, and what Left

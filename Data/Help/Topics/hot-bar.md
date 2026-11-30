@@ -31,7 +31,7 @@ Press a key again to put that tool away.
 ## Carrying and the pack
 
 - With empty hands, **Left mouse** picks up the thing you look at.
-- **G** puts down what you carry. **Q** puts it in your pack if it fits.
+- **Left mouse** or **G** puts down what you carry, where the orange square on the floor shows; the **mouse wheel** moves the square further or nearer ([[carrying]]). **Q** puts it in your pack if it fits.
 - The pack holds small and medium things up to 15 kg. Big things (a jerry can, the batteries, the booster pack) only go in your hands.
 - **Tab** opens the backpack panel: click a tile to take it in hand, or point at one and press **2** to **0** to put it on that key. **Tab** or **Esc** shuts it. Your hot bar is remembered on this computer.
 

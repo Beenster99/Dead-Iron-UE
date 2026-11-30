@@ -16,7 +16,7 @@ Two rooms behind the shed's back wall, through the doors either side of the benc
 1. Take a part off a truck and carry it into a room (**Left mouse** to pick it up).
 2. Look at an empty hook on the wire or the wall and press **Left mouse**: it hangs there, its face towards the door.
 3. **Mouse wheel** at a hung part turns it on its hook, an eighth of a turn at a time, to get at its edges and its back.
-4. **Left mouse** with empty hands takes it off its hook again. **G** puts down what you carry.
+4. **Left mouse** with empty hands takes it off its hook again. **Left mouse** away from a hook, or **G**, puts down what you carry at the orange square ([[carrying]]).
 
 A hook on the wire takes up to 45 kg and the whole wire 160 kg; a wall hook 30 kg. Parts mustn't touch: hang a wide one a hook or two away from the next.
 

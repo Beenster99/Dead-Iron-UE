@@ -26,14 +26,16 @@ In a game they come with the shed's "Work lights" upgrade (Docs/Upgrades.md; a h
 
 Look at a light (within 2.8 m) and the prompt above the hot bar says what you can do:
 
-- **Interact** (E, or the pad's A) **tapped**: switch it on or off.
-- **Interact held** a third of a second: take hold of it and push it; tap Interact again (or G, or 1) to
-  let go. Your hands must be empty (the kit counts them busy while you push: no tool can be taken).
-- **Mouse wheel** (the pad's D-pad right or left): tilt the lamp a notch (5 degrees; the under light 10). While pushing the under light,
-  the wheel slides it further out or back instead (20 cm a notch, 0.5 to 2.6 m from you).
+- **Interact** (E; the pad's A tapped): switch it on or off.
+- **Left mouse held** (the pad's A held a third of a second, as A is Interact too): push it; let go of the
+  button (or G, or 1) and it stays. Your hands must be empty (the kit counts them busy while you push: no
+  tool can be taken). As all the shed's equipment (Docs/Gear.md; the person, 2026-11-29).
+- **Mouse wheel** (the pad's D-pad right or left): tilt the lamp a notch (5 degrees; the under light 10). While pushing,
+  the wheel pushes it further out or nearer instead (20 cm a notch: the stands 0.6 to 2.5 m from you, the under light 0.5 to 2.6 m).
 
 A pushed light rolls to stay in front of you, turned your way, on the floor (traced each frame), and its
-body is swept against walls, props and trucks; it lets go by itself if it's held back more than 1.6 m
+body's box is swept against walls, props and trucks lifted 4 cm off the floor (0.3.0 swept the body along
+the floor it touched, so it turned but never moved); it lets go by itself if it's held back more than 1.6 m
 for over a second (you walked on past something it caught on), or if you get in a truck. The under light
 passes under trucks and over feet. One person pushes a light at a time. Nothing here is a console
 command or a switch: it's all on the Interact key and the wheel, rebindable in Settings.

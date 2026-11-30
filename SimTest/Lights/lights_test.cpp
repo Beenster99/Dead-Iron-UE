@@ -58,7 +58,7 @@ int main()
 	SIMTEST_NEAR(Tilt(*Tripod, Tripod->TiltStart, -100), Tripod->TiltMin, 1e-9, "kept to its lowest");
 	SIMTEST_NEAR(Tilt(*Tripod, Tripod->TiltStart, 100), Tripod->TiltMax, 1e-9, "kept to its highest");
 	SIMTEST_CHECK(Under->TiltMax >= 90, "the under light can shine straight up");
-	SIMTEST_CHECK(!Tripod->Slides() && !Trolley->Slides(), "the stands don't slide");
+	SIMTEST_CHECK(Tripod->Slides() && Trolley->Slides(), "the wheel pushes the stands nearer or further too (every held thing: Docs/Gear.md)");
 	SIMTEST_CHECK(Under->Slides(), "the under light slides");
 	SIMTEST_NEAR(Slide(*Under, Under->HoldCm, 2), Under->HoldCm + 2 * SlideStepCm, 1e-9, "two notches slide it 40 cm further");
 	SIMTEST_NEAR(Slide(*Under, Under->HoldCm, 100), Under->SlideMaxCm, 1e-9, "no further than its reach");

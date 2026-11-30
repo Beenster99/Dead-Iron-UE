@@ -1,5 +1,5 @@
 {
- "about": "The portable work lights (Docs/Lights.md): how each shines and moves. Hand-edited. The models are Tools/lights/blender_work_lights.py's (models.json). lumens: Unreal's spot light in lumens; temperatureK: its colour; innerCone/outerCone: degrees from the beam; radiusCm: how far it reaches (its attenuation radius, which also bounds its shadow cost); sourceRadiusCm/sourceLengthCm: the size of what shines (soft shadows; the bar's length); shadows: casts them. tiltMin/tiltMax/tiltStart: the head's tilt in degrees (0 the beam level, up positive), tiltStep a mouse wheel notch. holdCm: how far in front of the one pushing it it goes; slideMinCm/slideMaxCm: how far a mouse wheel can slide it out (both holdCm for a light that doesn't slide). underTrucks: it goes under a truck when pushed (its own height heightCm must clear her). The budget (SimTest Lights, 60 fps): at most 3 lights casting shadows, each reaching 20 m at most, 12,000 lm at most each.",
+ "about": "The portable work lights (Docs/Lights.md): how each shines and moves. Hand-edited. The models are Tools/lights/blender_work_lights.py's (models.json). lumens: Unreal's spot light in lumens; temperatureK: its colour; innerCone/outerCone: degrees from the beam; radiusCm: how far it reaches (its attenuation radius, which also bounds its shadow cost); sourceRadiusCm/sourceLengthCm: the size of what shines (soft shadows; the bar's length); shadows: casts them. tiltMin/tiltMax/tiltStart: the head's tilt in degrees (0 the beam level, up positive), tiltStep a mouse wheel notch. holdCm: how far in front of the one pushing it it goes; slideMinCm/slideMaxCm: how near and far the mouse wheel moves it while it's pushed (every light, as every held thing: Docs/Gear.md). underTrucks: it goes under a truck when pushed (its own height heightCm must clear her). The budget (SimTest Lights, 60 fps): at most 3 lights casting shadows, each reaching 20 m at most, 12,000 lm at most each.",
  "kinds": {
   "tripod": {
    "name": "Tripod work light",
@@ -7,7 +7,7 @@
    "lumens": 5000, "temperatureK": 5000, "innerCone": 32, "outerCone": 58,
    "radiusCm": 1500, "sourceRadiusCm": 14, "sourceLengthCm": 40, "shadows": true,
    "tiltMin": -60, "tiltMax": 30, "tiltStart": -15, "tiltStep": 5,
-   "holdCm": 95, "slideMinCm": 95, "slideMaxCm": 95,
+   "holdCm": 95, "slideMinCm": 60, "slideMaxCm": 250,
    "underTrucks": false, "heightCm": 225
   },
   "trolley": {
@@ -16,7 +16,7 @@
    "lumens": 8000, "temperatureK": 4800, "innerCone": 30, "outerCone": 55,
    "radiusCm": 1800, "sourceRadiusCm": 18, "sourceLengthCm": 0, "shadows": true,
    "tiltMin": -60, "tiltMax": 40, "tiltStart": -10, "tiltStep": 5,
-   "holdCm": 80, "slideMinCm": 80, "slideMaxCm": 80,
+   "holdCm": 80, "slideMinCm": 60, "slideMaxCm": 250,
    "underTrucks": false, "heightCm": 186
   },
   "under": {
