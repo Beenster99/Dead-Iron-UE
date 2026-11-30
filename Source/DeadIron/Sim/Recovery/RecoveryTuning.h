@@ -28,6 +28,13 @@ struct WinchSpec
 	double Stiffness = 500000, Damping = 60000; // the cable as a spring that only pulls (N/m, N s/m)
 	double HookReach = 0.9; // m: how near a hand puts it on
 	double Efficiency = 0.6; // the drum's gearing: what reaches the line of what it takes off the crank
+	// Not Dead Iron's (vehicle upgrades, Docs/VehicleUpgrades.md "Recovery gear"): an electric winch
+	// ("electric": 1) winds at ElectricSpeed whatever her engine is doing, even stopped, and takes
+	// nothing off her crank; it draws her battery instead, Drain of its charge a second at full pull (a
+	// quarter of that light), and slows as the battery goes flat. Her own winch is engine-driven (0).
+	bool Electric = false;
+	double ElectricSpeed = 0.16; // m/s
+	double Drain = 0.0025;
 };
 
 struct TowPointSpec
@@ -36,12 +43,15 @@ struct TowPointSpec
 	V3 At;            // design frame
 };
 
-// What a kind brings to recovery: her winch and her tow points.
+// What a kind brings to recovery: her winch and her tow points. (A truck with vehicle upgrades on has
+// her own, made from her own tuning: Docs/VehicleUpgrades.md.)
 struct RecoverySpec
 {
 	std::string Kind;
 	WinchSpec Winch;
 	std::vector<TowPointSpec> TowPoints;
+	// Kit she carries over her kind's loadout (vehicle upgrades: plank mounts), by Dead Iron's kit names.
+	std::map<std::string, int> ExtraKit;
 	int Point(const std::string& Name) const; // index, or -1
 	// From a kind's vehicle JSON (the same file the truck sim loads).
 	bool FromJson(const Json& J, std::string* Error = nullptr);

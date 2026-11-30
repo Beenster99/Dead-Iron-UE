@@ -17,12 +17,18 @@
 #include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
+#include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITruckLamps.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Gear/DICarryHands.h"
+#include "Gear/DIGearSubsystem.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
+#include "Upgrades/Upgrades.h"
+#include "Components/CapsuleComponent.h"
 
 ADIStartTest::ADIStartTest()
 {
@@ -34,11 +40,13 @@ ADIStartTest::ADIStartTest()
 
 void ADIStartTest::StartIfAsked(UWorld* World, bool bTitle)
 {
-	if (!World || !FParse::Param(FCommandLine::Get(), TEXT("DIStartTest"))) return;
+	const bool bStand = FParse::Param(FCommandLine::Get(), TEXT("DIStandTest"));
+	if (!World || (!bStand && !FParse::Param(FCommandLine::Get(), TEXT("DIStartTest")))) return;
 	for (TActorIterator<ADIStartTest> It(World); It; ++It) return;
 	ADIStartTest* T = World->SpawnActor<ADIStartTest>();
 	if (!T) return;
 	T->bTitle = bTitle;
+	T->bStandMode = bStand;
 	if (!bTitle) T->Step = EStep::Arrive;
 	UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: start and drive on %s (%s)"), *World->GetMapName(), bTitle ? TEXT("from the title") : TEXT("playing"));
 }
@@ -61,8 +69,8 @@ void ADIStartTest::Quit()
 	if (bThrottleHeld) Key(EDIKey::Throttle, false);
 	Key(EDIKey::Work, false);
 	Key(EDIKey::AltWork, false);
-	if (bAll) Pass(TEXT("start"));
-	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED start: see the lines above")); }
+	if (bAll) Pass(bStandMode ? TEXT("stand") : TEXT("start"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: see the lines above"), bStandMode ? TEXT("stand") : TEXT("start")); }
 	UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
 }
 
@@ -131,6 +139,32 @@ ADITruck* ADIStartTest::OrderTruck(APawn* Me)
 }
 
 UDITeardownComponent* ADIStartTest::Teardown() const { return Her.IsValid() ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr; }
+
+bool ADIStartTest::LookAtThing(APawn* Me, AActor* A, float Dist)
+{
+	if (!Me || !A) return false;
+	FVector Mid, Half;
+	A->GetActorBounds(false, Mid, Half);
+	const ACharacter* C = Cast<ACharacter>(Me);
+	const float HalfH = C && C->GetCapsuleComponent() ? C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	// From whichever side has room to stand (the four ways round it, nearest the way to her first).
+	const FVector Toward = Her.IsValid() ? (Her->GetActorLocation() - Mid).GetSafeNormal2D() : FVector(1, 0, 0);
+	TArray<FVector> Dirs = {Toward, FVector(0, 1, 0), FVector(0, -1, 0), FVector(1, 0, 0), FVector(-1, 0, 0)};
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStartTestBeside), false, Me);
+	for (const FVector& Dir : Dirs)
+	{
+		if (Dir.IsNearlyZero()) continue;
+		const FVector Stand = FVector(Mid.X, Mid.Y, Mid.Z - Half.Z + HalfH + 2.f) + Dir * (Dist + FMath::Max(Half.X, Half.Y));
+		if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q)) continue;
+		const FVector Eye = Stand + FVector(0, 0, HalfH * 0.8f);
+		FHitResult Sight;
+		if (GetWorld()->LineTraceSingleByChannel(Sight, Eye, Mid, ECC_Visibility, Q) && Sight.GetActor() != A) continue;
+		Me->SetActorLocationAndRotation(Stand, FRotator(0.f, (Mid - Eye).Rotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* Ctl = Me->GetController()) Ctl->SetControlRotation((Mid - Eye).Rotation());
+		return true;
+	}
+	return false;
+}
 
 bool ADIStartTest::StandAndLook(APawn* Me, const FVector& Look, const FVector& From)
 {
@@ -358,6 +392,20 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		else
 		{
 			Pass(FString::Printf(TEXT("start:jack-up %.0f cm, she rose %.0f cm"), Lift * 100.f, float(T->GetActorLocation().Z - DriveFrom.Z)));
+			if (bStandMode)
+			{
+				// The axle stands: the shed's shown (every upgrade the team could own), hands emptied.
+				if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
+					for (int32 Pass2 = 0; Pass2 < 3; ++Pass2)
+						for (const DeadIronUpgrades::FUpgrade& Up : UDIUpgradeSubsystem::Catalogue().All())
+						{
+							FString Say;
+							U->HostGrant(UTF8_TO_TCHAR(Up.Id.c_str()), Say);
+						}
+				if (UDIKitComponent* K = UDIKitComponent::Of(Me)) K->ServerEmptyHands();
+				Go(EStep::StandFetch);
+				return;
+			}
 			Key(EDIKey::AltWork, true);
 			Go(EStep::JackDown);
 		}
@@ -393,6 +441,190 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		else if (StepAge > 3.0) Fail(TEXT("start:jack-down"), TEXT("let down, E didn't take the jack away"));
 		return;
 	}
+	case EStep::StandFetch:
+	{
+		// The axle stand nearest her, shown now its upgrade is the team's; the player beside it, looking at it.
+		const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+		if (StepAge < 1.0 || !G) return;
+		AActor* Best = nullptr;
+		double BestD = TNumericLimits<double>::Max();
+		for (AActor* A : G->All())
+			if (A && !A->IsHidden() && G->IsStand(A) && !G->HolderOf(A))
+			{
+				const double D = FVector::DistSquared(A->GetActorLocation(), T->GetActorLocation());
+				if (D < BestD)
+				{
+					BestD = D;
+					Best = A;
+				}
+			}
+		if (!Best)
+		{
+			if (StepAge > 6.0) Fail(TEXT("stand:fetch"), TEXT("no axle stand to be seen, with the Axle stands upgrade granted"));
+			return;
+		}
+		StandActor = Best;
+		if (!LookAtThing(Me, Best, 70.f))
+		{
+			Fail(TEXT("stand:fetch"), FString::Printf(TEXT("nowhere to stand beside %s"), *Best->GetName()));
+			return;
+		}
+		Pass(FString::Printf(TEXT("stand:fetch (%s, %.0f m from her)"), *Best->GetName(), FMath::Sqrt(BestD) / 100.0));
+		StandRaiseWas = G->RaiseOf(Best);
+		Go(EStep::StandWind);
+		return;
+	}
+	case EStep::StandTake:
+	{
+		const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+		AActor* S = StandActor.Get();
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 1.0 || !G || !S || !TD) return;
+		if (StepAge < 1.1)
+		{
+			if (!HintSays(TEXT("pick up the axle stand")))
+			{
+				Fail(TEXT("stand:pickup"), TEXT("looking at the axle stand, nothing says it can be picked up"));
+				return;
+			}
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (G->HeldBy(Me) != S)
+		{
+			if (StepAge > 4.0) Fail(TEXT("stand:pickup"), FString::Printf(TEXT("%s didn't pick the axle stand up"), *FDIKeys::Text(EDIKey::Work)));
+			return;
+		}
+		Pass(TEXT("stand:pickup"));
+		// Under her front axle's left end (her front left wheel off the floor on the sill's jack), from her left side.
+		for (int32 i = 0; i < TD->JackPlaceCount(); i++)
+			if (TD->JackPlaceName(i).Contains(TEXT("front axle's left end"))) StandPlace = i;
+		FVector At, Along;
+		if (StandPlace < 0 || !TD->JackPlaceAt(StandPlace, At, Along))
+		{
+			Fail(TEXT("stand:set"), TEXT("no jacking point at her front axle's left end"));
+			return;
+		}
+		// (Her right is her actor's +X: her left side, 1.5 m out from the point.)
+		const FVector Left = -FRotator(0.f, T->GetActorRotation().Yaw, 0.f).Vector();
+		StandAndLook(Me, At, At + Left * 150.f);
+		Go(EStep::StandSet);
+		return;
+	}
+	case EStep::StandSet:
+	{
+		const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+		UDITeardownComponent* TD = Teardown();
+		AActor* S = StandActor.Get();
+		if (StepAge < 1.0 || !G || !TD || !S) return;
+		if (StepAge < 1.1)
+		{
+			if (!HintSays(TEXT("set the stand under her front axle's left end")))
+			{
+				Fail(TEXT("stand:set"), TEXT("carrying the stand under her front axle's left end, nothing says it goes there"));
+				return;
+			}
+			Tap(EDIKey::Work);
+			return;
+		}
+		float Head = 0.f;
+		if (G->HeldBy(Me) || !TD->HasStand(StandPlace, &Head))
+		{
+			if (StepAge > 4.0)
+				Fail(TEXT("stand:set"), FString::Printf(TEXT("%s didn't set it under her (%s)"), *FDIKeys::Text(EDIKey::Work), G->HeldBy(Me) ? TEXT("still carried") : TEXT("put down, not under the point")));
+			return;
+		}
+		FVector At, Along;
+		TD->JackPlaceAt(StandPlace, At, Along);
+		StandRaiseWas = G->RaiseOf(S);
+		Pass(FString::Printf(TEXT("stand:set (wound up %.1f cm; its head %.1f cm under the point)"), G->RaiseOf(S), float(At.Z) - Head));
+		// The jack in hand again, at her sill: let her down onto the stand.
+		if (UDIKitComponent* K = UDIKitComponent::Of(Me)) K->ServerSetTool(TEXT("jack"));
+		TD->JackPlaceAt(JackPlace, At, Along);
+		StandAndLook(Me, At, At - Along * 160.f);
+		Go(EStep::StandLower);
+		return;
+	}
+	case EStep::StandWind:
+	{
+		const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+		AActor* S = StandActor.Get();
+		if (StepAge < 1.0 || !G || !S) return;
+		if (StepAge < 1.1)
+		{
+			if (!HintSays(TEXT("wind it up / down")))
+			{
+				Fail(TEXT("stand:wind"), TEXT("looking at the stand, nothing says the wheel winds it"));
+				return;
+			}
+			Tap(EDIKey::AdjustUp);
+			return;
+		}
+		if (StepAge < 2.0) return;
+		if (StepAge < 2.1)
+		{
+			const float Up = G->RaiseOf(S);
+			if (Up < StandRaiseWas + 1.f)
+			{
+				Fail(TEXT("stand:wind"), FString::Printf(TEXT("a notch of the wheel up left it at %.1f cm"), Up));
+				return;
+			}
+			Tap(EDIKey::AdjustDown);
+			return;
+		}
+		if (StepAge < 3.0) return;
+		if (FMath::Abs(G->RaiseOf(S) - StandRaiseWas) > 0.5f)
+		{
+			Fail(TEXT("stand:wind"), FString::Printf(TEXT("up a notch and down a notch, it is at %.1f cm, not %.1f"), G->RaiseOf(S), StandRaiseWas));
+			return;
+		}
+		Pass(TEXT("stand:wind"));
+		Go(EStep::StandTake);
+		return;
+	}
+	case EStep::StandLower:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 1.0) return;
+		if (StepAge < 1.1)
+		{
+			Key(EDIKey::AltWork, true);
+			return;
+		}
+		if (TD->JackLift(JackPlace) <= 0.005f)
+		{
+			Key(EDIKey::AltWork, false);
+			Go(EStep::StandHolds);
+		}
+		else if (StepAge > 14.0)
+		{
+			Key(EDIKey::AltWork, false);
+			Fail(TEXT("stand:holds"), FString::Printf(TEXT("13 s of %s and the jack is still up %.0f cm"), *FDIKeys::Text(EDIKey::AltWork), TD->JackLift(JackPlace) * 100.f));
+		}
+		return;
+	}
+	case EStep::StandHolds:
+	{
+		UDITeardownComponent* TD = Teardown();
+		if (StepAge < 3.0) return;
+		float Head = 0.f;
+		FVector At, Along;
+		const int32 Wheel = TD->JackPlaceWheel(StandPlace);
+		const DeadIronSim::TruckState* S = T->SimState();
+		const double Load = S && Wheel >= 0 && Wheel < int32(S->Wheels.size()) ? S->Wheels[size_t(Wheel)].Load : 1e9;
+		if (!TD->HasStand(StandPlace, &Head) || !TD->JackPlaceAt(StandPlace, At, Along))
+			Fail(TEXT("stand:holds"), TEXT("let down, there's no stand under her front axle's left end"));
+		else if (FMath::Abs(At.Z - Head) > 3.0)
+			Fail(TEXT("stand:holds"), FString::Printf(TEXT("let down, her point is %.1f cm from the stand's head (she %s)"), float(At.Z - Head), At.Z > Head ? TEXT("didn't come down on it") : TEXT("went through it")));
+		else if (Load > 200.0)
+			Fail(TEXT("stand:holds"), FString::Printf(TEXT("let down onto the stand, her front left wheel carries %.0f N"), Load));
+		else
+		{
+			Pass(FString::Printf(TEXT("stand:holds (her point %.1f cm over its head, her wheel %.0f N)"), float(At.Z - Head), Load));
+			Quit();
+		}
+		return;
+	}
 	case EStep::Door:
 		if (StepAge < 1.0) return;
 		if (PadPhase == 0)
@@ -402,6 +634,18 @@ void ADIStartTest::Tick(float DeltaSeconds)
 			{
 				Fail(TEXT("start:door-hint"), TEXT("at her door nothing says how to get in"));
 				return;
+			}
+			// What she is, first in the box, as the player looks at her (Look/DILookDescriber; the person, 30 Nov
+			// 2026: "when i roll my mouse over an object its should be described to me in the tooltip section").
+			{
+				const FString Said = FDIPrompts::Described();
+				const bool bFirst = FDIPrompts::LastDrawn().Num() > 0 && FDIPrompts::LastDrawn()[0] == FDIPrompts::Resolve(Said);
+				if (Said.Contains(TEXT("Ranger")) && bFirst) Pass(TEXT("start:look-said (") + Said + TEXT(")"));
+				else
+				{
+					Fail(TEXT("start:look-said"), FString::Printf(TEXT("looking at her door, the box's first line isn't what she is (described: \"%s\"; box: %s)"), *Said, *Hints()));
+					return;
+				}
 			}
 			// The same hint as a pad shows it: the PlayStation's name for Y, then Xbox's (Docs/Prompts.md).
 			FDIInputDevice::SetForTest(DeadIronPrompts::EDevice::PlayStation);

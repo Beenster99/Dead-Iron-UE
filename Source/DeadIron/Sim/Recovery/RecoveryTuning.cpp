@@ -45,6 +45,9 @@ bool RecoverySpec::FromJson(const Json& J, std::string* Error)
 		Winch.Damping = W->Num("damping", Winch.Damping);
 		Winch.HookReach = W->Num("hookReach", Winch.HookReach);
 		Winch.Efficiency = W->Num("efficiency", Winch.Efficiency);
+		Winch.Electric = W->Num("electric", 0) > 0.5;
+		Winch.ElectricSpeed = W->Num("electricSpeed", Winch.ElectricSpeed);
+		Winch.Drain = W->Num("drain", Winch.Drain);
 	}
 	TowPoints.clear();
 	// (Dead Iron's object keeps its keys in the order written; the JSON reader sorts them. Order matters only to which is offered first.)

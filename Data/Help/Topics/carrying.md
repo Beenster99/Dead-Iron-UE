@@ -32,6 +32,8 @@ While you carry something, an **orange square** on the floor shows where it will
 | **Mouse wheel** up / down | Move the square further away / nearer |
 | **1** | Let go of it where you stand |
 
+An **axle stand** carried under a jacked-up or hoisted truck goes under the jacking point you look at, wound up to just under her ([[teardown]]). Look at a stand on the floor and turn the **mouse wheel** to wind it up or down.
+
 Look down at the floor near you and the square goes where you look. It stops short of walls. A **red** square means something is in the way there (a truck, another part, someone): move it with the wheel or look somewhere else.
 
 Left mouse does what the thing is for first: a part goes on a truck at its place, a part hangs on a free hook in the blast or paint room, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.

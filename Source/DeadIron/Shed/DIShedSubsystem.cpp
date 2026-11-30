@@ -53,7 +53,7 @@ bool UDIShedSubsystem::StartsEmpty(UWorld* World)
 	if (!UDISession::IsTestRun()) return true;
 	// (The checks that walk the player's own way order their truck at the board; the others want hers there.)
 	const TCHAR* Cmd = FCommandLine::Get();
-	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest")) || !UDIContractSubsystem::TestRole().IsEmpty();
+	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest")) || FParse::Param(Cmd, TEXT("DIStandTest")) || !UDIContractSubsystem::TestRole().IsEmpty();
 }
 
 void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)

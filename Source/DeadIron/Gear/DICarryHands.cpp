@@ -15,6 +15,9 @@
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "UI/DIPrompts.h"
+#include "EngineUtils.h"
+#include "Vehicle/DITruck.h"
+#include "Workshop/DITeardownComponent.h"
 
 const FName UDICarryHands::Claim(TEXT("gear"));
 
@@ -91,7 +94,8 @@ AActor* UDICarryHands::LookedAt(const FVector& Eye, const FVector& Dir, float& D
 		const FVector To = Mid - Eye;
 		const float D = float(To.Size());
 		if (D >= BestD || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.95f) continue;
-		if (W->LineTraceSingleByChannel(Hit, Eye, Mid, ECC_Visibility, Q) && Hit.GetActor() != A) continue;
+		// (An axle stand under a truck is seen past her: you look under her for it.)
+		if (W->LineTraceSingleByChannel(Hit, Eye, Mid, ECC_Visibility, Q) && Hit.GetActor() != A && !(G->IsStand(A) && Cast<ADITruck>(Hit.GetActor()))) continue;
 		BestD = D;
 		Best = A;
 	}
@@ -156,27 +160,34 @@ void UDICarryHands::Local()
 		}
 		Holding = EHolding::Gear;
 		Place.Update(P, PC, Held, G->BoxOf(Held), Held->GetActorScale3D(), G->KeepYawOf(Held), Wheel);
+		// An axle stand taken under a truck: the square goes under the jacking point looked at.
+		const FString Under = G->IsStand(Held) ? SnapStand(P, PC, Held) : FString();
 		if (K)
-			K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s or {Drop}: put it down at the square   Wheel: further / nearer"), *Name, *WorkKey()));
+		{
+			if (!Under.IsEmpty()) K->SetPrompt(Under);
+			else K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s or {Drop}: put it down at the square   Wheel: further / nearer"), *Name, *WorkKey()));
+		}
 		if (bDropJust || bClickFree)
 		{
 			if (K) K->TakeWorkPress(Claim);
 			if (Place.bShown && Place.bOk) ServerPutGear(Place.ActorAt.GetLocation(), Place.Yaw);
 			else if (bDropJust) ServerLetGo();
-			else if (K) K->Say(TEXT("No room there: move the square (mouse wheel, or look at the floor)"));
+			else if (K) K->Say(!Under.IsEmpty() ? Under : TEXT("No room there: move the square (mouse wheel, or look at the floor)"));
 		}
 		return;
 	}
 
-	// Looking at equipment (not lying on your back: get up to pick things up).
-	if (const ADICharacter* Me = Cast<ADICharacter>(P))
-		if (Me->IsLying()) return;
+	// Looking at equipment. Lying on your back (Docs/Lie.md) you can't pick things up (get up first), but the
+	// wheel still winds an axle stand you look at under a truck: the creeper never takes the wheel from it.
+	const ADICharacter* Me = Cast<ADICharacter>(P);
+	const bool bLyingDown = Me && Me->IsLying();
 	FVector Eye;
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
 	float Dist = Reach;
 	AActor* A = LookedAt(Eye, Look.Vector(), Dist);
 	if (!A || !G) return;
+	if (bLyingDown && !G->IsStand(A)) return;
 	if (K)
 	{
 		K->ClaimAim(Dist, Claim);
@@ -192,19 +203,99 @@ void UDICarryHands::Local()
 		return;
 	}
 	const bool bFree = !K || K->HandsEmpty();
+	// An axle stand: the wheel winds its pin up or down (the person, 2026-11-30: "adjustable heights").
+	const bool bStand = G->IsStand(A);
+	const FString Wind = bStand
+		? FString::Printf(TEXT("   Wheel: wind it up / down (head at %.0f cm)"), G->StandLowest(A) + G->RaiseOf(A))
+		: FString();
 	// (A creeper is also lain on: Lie/DICreeper, Docs/Lie.md.)
 	const FString LieOn = FDICreeper::Is(A) ? FString::Printf(TEXT("   %s: lie down on it"), *FDIPrompts::Key(EDIKey::Lie)) : FString();
 	if (K)
 	{
-		if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it%s"), *Name, *LieOn));
+		if (bLyingDown) K->SetPrompt(FString::Printf(TEXT("The %s%s"), *Name, *Wind));
+		else if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it%s"), *Name, *LieOn));
 		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("%s: take hold of the %s to push it%s"), *WorkKey(), *Name, *LieOn));
-		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s%s"), *WorkKey(), *Name, *LieOn));
+		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s%s%s"), *WorkKey(), *Name, *Wind, *LieOn));
 	}
-	if (bClickFree && bFree)
+	if (bStand && bFree && Wheel != 0) ServerRaise(A, Wheel);
+	if (bClickFree && bFree && !bLyingDown)
 	{
 		if (K) K->TakeWorkPress(Claim);
 		ServerTake(A);
 	}
+}
+
+FString UDICarryHands::SnapStand(APawn* P, APlayerController* PC, AActor* Stand)
+{
+	UWorld* W = GetWorld();
+	UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	if (!W || !G || !Stand) return FString();
+	// The jacking point looked at (within 15 degrees, 3 m), else the one nearest the square (90 cm).
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const FVector Dir = Look.Vector();
+	UDITeardownComponent* TD = nullptr;
+	int32 At = -1;
+	FVector Point;
+	double BestDot = FMath::Cos(FMath::DegreesToRadians(15.0));
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+	{
+		if (FVector::DistSquared(It->GetActorLocation(), Eye) > FMath::Square(1000.0)) continue;
+		UDITeardownComponent* T = It->FindComponentByClass<UDITeardownComponent>();
+		for (int32 p = 0; T && p < T->JackPlaceCount(); p++)
+		{
+			FVector Pt, Along;
+			if (!T->JackPlaceAt(p, Pt, Along)) continue;
+			const FVector To = Pt - Eye;
+			const double D = To.Size();
+			if (D < 1.0 || D > 300.0) continue;
+			const double Dot = FVector::DotProduct(To / D, Dir);
+			if (Dot <= BestDot) continue;
+			BestDot = Dot;
+			TD = T;
+			At = p;
+			Point = Pt;
+		}
+	}
+	if (!TD) TD = UDITeardownComponent::PlaceNear(W, Place.Foot, 90.f, At, Point);
+	if (!TD || At < 0) return FString();
+	// The floor under the point (not her: the line starts under her).
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStandFloor), false, P);
+	Q.AddIgnoredActor(Stand);
+	Q.AddIgnoredActor(TD->GetOwner());
+	FHitResult Hit;
+	if (!W->LineTraceSingleByChannel(Hit, Point - FVector(0, 0, 3), Point - FVector(0, 0, 300), ECC_Visibility, Q)) return FString();
+	const double Floor = Hit.ImpactPoint.Z;
+	const double Lowest = G->StandLowest(Stand);
+	const double Raise = DeadIronGear::StandRaiseUnder(Point.Z - (Floor + Lowest));
+	const FString Where = TD->JackPlaceName(At);
+	// The square under the point, turned square to her.
+	const FVector Scale = Stand->GetActorScale3D();
+	const FBox Raw = G->BoxOf(Stand);
+	FBox B(Raw.Min * Scale, Raw.Max * Scale);
+	B = FBox(B.Min.ComponentMin(B.Max), B.Min.ComponentMax(B.Max));
+	const float Yaw = float(TD->GetOwner()->GetActorRotation().Yaw);
+	const FQuat Turn = FRotator(0.f, Yaw, 0.f).Quaternion();
+	const FVector Foot(Point.X, Point.Y, Floor);
+	Place.Foot = Foot;
+	Place.Yaw = Yaw;
+	Place.ActorAt = FTransform(Turn, Foot - Turn.RotateVector(FVector(B.GetCenter().X, B.GetCenter().Y, B.Min.Z)) + FVector(0, 0, 0.2), Scale);
+	Place.bShown = true;
+	Place.bOk = false;
+	if (TD->HasJack(At)) return FString::Printf(TEXT("The jack is under %s: put the stand under another of her jacking points"), *Where);
+	if (TD->HasStand(At)) return FString::Printf(TEXT("There's a stand under %s already"), *Where);
+	if (Raise < 0.0)
+		return FString::Printf(TEXT("No room for the stand under %s: jack her up %.0f cm more"), *Where, FMath::Max(1.0, Floor + Lowest + 0.5 - Point.Z));
+	Place.bOk = true;
+	return FString::Printf(TEXT("%s: set the stand under %s (wound up to %.0f cm)   {Drop}: put it down here"), *WorkKey(), *Where, Lowest + Raise);
+}
+
+void UDICarryHands::ServerRaise_Implementation(AActor* Stand, int32 Notches)
+{
+	UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	FString Why;
+	if (G && !G->HostRaise(Pawn(), Stand, FMath::Clamp(Notches, -4, 4), Why) && !Why.IsEmpty()) ClientSay(Why);
 }
 
 void UDICarryHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
