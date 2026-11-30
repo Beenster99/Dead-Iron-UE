@@ -202,6 +202,14 @@ void ADISpawnTest::Finish(ACharacter* Me)
 			Fail(TEXT("spawn:real-truck"), FString::Printf(TEXT("%s is drawn as boxes: her meshes weren't found (imported and cooked?)"), *T->GetName()));
 			bAll = false;
 		}
+		// Whole: every part she comes with on her and drawn (0.3.0-b5's Wayfarer had no roof: Docs/NewTruck.md).
+		const TArray<FString> NotShown = T->PartsNotShown();
+		if (T->ModelParts() > 0 && NotShown.IsEmpty()) Pass(TEXT("spawn:whole-truck"));
+		else if (T->ModelParts() > 0)
+		{
+			Fail(TEXT("spawn:whole-truck"), FString::Printf(TEXT("%s is missing parts she comes with: %s"), *T->GetName(), *FString::Join(NotShown, TEXT(", "))));
+			bAll = false;
+		}
 	}
 	if (Trucks.Num() > 0 && OverWhy.IsEmpty()) Pass(TEXT("spawn:upright"));
 	else if (Trucks.Num() > 0)

@@ -112,7 +112,8 @@ int main()
 	SAYS(On(Ps, true, "{View}"), "Create", "is the DualSense's Create");
 	SAYS(On(Ps, true, "{Steer}: steer"), "Left stick: steer", "steering is the left stick on a pad");
 	SAYS(On(Kb, true, "{Steer}: steer"), "A / D: steer", "and A / D on the keyboard");
-	SAYS(On(Ps, false, "{Backpack}: backpack"), "Tab: backpack", "no pad button: its key, the only way to do it");
+	SAYS(On(Ps, false, "{Backpack}: backpack"), "L1 + D-pad up: backpack", "the backpack is LB + D-pad up");
+	SAYS(On(Ps, false, "{ColourNext}: next colour"), "X: next colour", "no pad button: its key, the only way to do it");
 	SAYS(On(Kb, false, "{NoSuchThing}"), "{NoSuchThing}", "an unknown token is left as written");
 
 	SIMTEST_SECTION("Caps: what each is drawn as");
@@ -137,10 +138,10 @@ int main()
 	SAYS(On(Ps, false, "Hold left mouse: pour (2.0 l in the can)"), "Hold Cross: pour (2.0 l in the can)", "hold left mouse");
 	SAYS(On(Kb, false, "Hold left mouse: pour"), "Hold Left mouse: pour", "on the keyboard it's still the left mouse");
 	SAYS(On(Ps, false, "The jack under her: up 12 cm   Left mouse: pump it up   Right mouse: let it down"),
-		"The jack under her: up 12 cm   Cross: pump it up   Right mouse: let it down", "right mouse has no pad button yet: said as it is");
+		"The jack under her: up 12 cm   Cross: pump it up   L1 + Triangle: let it down", "right mouse on foot is the second work, LB + Y");
 	SAYS(On(Ps, false, "Carrying the jerry can (20 kg)   G: put it down   Q: in your pack"),
 		"Carrying the jerry can (20 kg)   L1 + Cross: put it down   Circle: in your pack", "G and Q after two spaces");
-	SAYS(On(Ps, false, "H: take the strap (2 on her)   \xC2\xB7   wheel: choose"), "H: take the strap (2 on her)   \xC2\xB7   D-pad left / D-pad right: choose",
+	SAYS(On(Ps, false, "H: take the strap (2 on her)   \xC2\xB7   wheel: choose"), "L1 + R1: take the strap (2 on her)   \xC2\xB7   D-pad left / D-pad right: choose",
 		"after a middle dot; the wheel is the D-pad's left and right");
 	SAYS(On(Kb, false, "Mouse wheel: turn it on its hook"), "Wheel: turn it on its hook", "the mouse wheel on the keyboard");
 	SAYS(On(Ps, false, "Mouse wheel: turn it on its hook"), "D-pad left / D-pad right: turn it on its hook", "and on a pad");
@@ -148,10 +149,10 @@ int main()
 		"The bench press: carry a bent part here and press Cross to lay it in", "press E");
 	SAYS(On(Ps, true, "Throttle   F1: all the controls"), "Throttle   Options: all the controls", "F1 in the seat is Options");
 	SAYS(On(Ps, false, "Green: undo it (left mouse)   Amber: do it back up (right mouse)"),
-		"Green: undo it (Cross)   Amber: do it back up (Right mouse)", "in brackets");
+		"Green: undo it (Cross)   Amber: do it back up (L1 + Triangle)", "in brackets");
 	SAYS(On(Ps, true, "Gear lever   Left mouse: up / more   Right mouse: down / less"), "Gear lever   Cross: up / more   Right mouse: down / less",
 		"in the seat, the left mouse is the cab's SeatWork");
-	SAYS(On(Ps, false, "U: wind in   \xC2\xB7   Y: pay out"), "U: wind in   \xC2\xB7   Y: pay out", "the winch's keys have no pad buttons on foot");
+	SAYS(On(Ps, false, "U: wind in   \xC2\xB7   Y: pay out"), "R2: wind in   \xC2\xB7   L2: pay out", "the winch at its box is on the triggers");
 
 	SIMTEST_SECTION("Words that aren't keys are left alone");
 	for (const char* Line : {"Stand the truck back on her wheels", "Job A: the bogged truck", "Fuel: 30%", "Pack 3.0 / 20 kg", "She's at 4 kg",
@@ -209,7 +210,9 @@ int main()
 					for (bool bSeat : {false, true})
 					{
 						const std::string Out = On(Ps, bSeat, S);
-						if (std::regex_search(Out, Mouse) && Out.find("Right mouse") == std::string::npos)
+						// (In the seat the right mouse, the cab lever the other way, has no pad button: the gears and hand
+						// throttle have their own.)
+						if (std::regex_search(Out, Mouse) && !(bSeat && Out.find("Right mouse") != std::string::npos))
 						{
 							std::printf("    %s:%d \"%s\" on a pad: \"%s\"\n", Path.c_str(), N, S.c_str(), Out.c_str());
 							SIMTEST_CHECK(false, "a prompt still names the mouse on a pad");

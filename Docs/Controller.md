@@ -40,6 +40,16 @@ their buttons are kept free.
   both work and interact (E and the left click were one "use" there), and **View + Menu** (stuck) shares
   View with the cameras.
 
+## Beyond Dead Iron's layout
+
+Dead Iron had no second work button, hook key, winch on foot or backpack. The owner wants everything
+reachable with a controller (30 Nov 2026), so these take buttons its layout left free, never one kept for
+a feature still to come: **LB + Y** AltWork (held), **LB + RB** Hook, **RT** / **LT** WinchIn / WinchOut
+at the winch's control box (shared with the hoist remote in hand, an allowed pair in `Clashes` and
+`FDIKeys::Clash`: one is held, the other stood at), **LB + D-pad up** Backpack. In the backpack with a
+pad, D-pad left / right (AdjustDown / AdjustUp) step through the tiles, A takes one, B shuts it. Still
+without one: the spray gun's colour, finish and coat (Z, X, B, N) and the cab lever back (SeatWorkBack).
+
 ## PlayStation pads
 
 Unreal on Windows reads only XInput (Xbox) pads, so a DualSense or DualShock 4 did nothing (owner, 28 Nov

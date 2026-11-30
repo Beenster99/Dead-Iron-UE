@@ -203,7 +203,7 @@ int main()
 								  {0.25, 0.22, 0.13}, {0.23, 0.22, 0.17}, {0.4, 0.55, 0.62}, {0.58, 0.24, 0.02}};
 		for (int K = 0; K < 8; K++)
 		{
-			bool bFinite = true, bRange = true, bUnit = true, bOut = true, bVaries = false, bLit = true;
+			bool bFinite = true, bRange = true, bUnit = true, bOut = true, bVaries = false, bLit = true, bDark = true;
 			float FirstR = -1;
 			for (int i = 0; i < 400; i++)
 			{
@@ -224,6 +224,8 @@ int main()
 				if (FirstR < 0) FirstR = A.w;
 				else if (std::fabs(A.w - FirstR) > 0.01f) bVaries = true;
 				if (K == 7) bLit = bLit && (Lit > 0 ? C.x > 0.5f : C.x == 0);
+				// (Glass: no brighter than its road film, never its full pale tint, or it reads as milk in the sun.)
+				if (K == 6) bDark = bDark && A.x <= 0.16f && A.y <= 0.16f && A.z <= 0.16f;
 			}
 			char What[160];
 			std::snprintf(What, sizeof What, "%s: every output finite", Kinds[K]);
@@ -235,6 +237,7 @@ int main()
 			std::snprintf(What, sizeof What, "%s: it isn't flat (its roughness varies over the part)", Kinds[K]);
 			SIMTEST_CHECK(bVaries, What);
 			if (K == 7) SIMTEST_CHECK(bLit, "lamp lens: glows only when lit");
+			if (K == 6) SIMTEST_CHECK(bDark, "glass: dark of itself (the sky and what's behind make its look), not milky");
 		}
 	}
 	return SimTest::Finish("vehicle_look_test");

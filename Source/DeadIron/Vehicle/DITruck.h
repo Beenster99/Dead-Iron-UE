@@ -232,6 +232,9 @@ public:
 	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
 	// How many of her model's part meshes are drawn (0: she is drawn as boxes, her meshes not found).
 	int32 ModelParts() const { return Parts.Num(); }
+	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
+	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
+	TArray<FString> PartsNotShown() const;
 	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
 	DeadIronSim::HitchState Hitch;
 
@@ -260,6 +263,8 @@ private:
 	// Her part meshes by id, and the running gear that moves.
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
+	// The parts on her as she comes (vehicle.json: not add-ons, not left off), mesh or no mesh.
+	TArray<FName> ComesWith;
 	struct FAxleDraw
 	{
 		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)

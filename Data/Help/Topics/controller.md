@@ -33,10 +33,17 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LT** | Hoist remote in hand: hook down (held) |
 | **LB + LT** | Hoist remote in hand: trolley to your left (held) |
 | **LB + RT** | Hoist remote in hand: trolley to your right (held) |
+| **LB + Y** | Second work: let the jack down, do a bolt back up (held) |
+| **LB + RB** | Take, hook on or hand over the winch hook; hook a part on the crane |
+| **RT** | At the winch's control box: wind in (held) |
+| **LT** | At the winch's control box: pay out (held) |
+| **LB + D-pad up** | Backpack open / closed (D-pad left / right picks, A takes it) |
 | **Menu** | The menu |
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |
 | **D-pad left** | What you carry put down nearer; a tool's setting down |
+
+Dead Iron had no second work button, hook key, winch on foot or backpack, so these sit on buttons its layout left free: **LB + Y** (held) is the right mouse (let the jack down, do a bolt back up), **LB + RB** the hook, **RT** / **LT** at the winch's control box wind in and pay out (as they lift and lower the hoist with its remote in hand), and **LB + D-pad up** opens the backpack: **D-pad left / right** picks, **A** takes it in hand, **B** shuts it.
 
 ## In the seat
 
