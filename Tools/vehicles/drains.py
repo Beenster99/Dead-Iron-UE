@@ -90,7 +90,8 @@ def plan(out_dir):
         else:
             pv = list(THANE_SUMP)
             on = []
-            at = len(v['parts'])
+            # (Before her upgrades: upgrades.py takes them out and adds them back at her end.)
+            at = next((i for i, q in enumerate(v['parts']) if 'upgrade' in q), len(v['parts']))
         meshes, bolt, grip = sump_plug()
         data, tris, blo, bhi = plugs.glb_bytes(meshes, 'sumpPlug', kind)
         files[os.path.join(kd, 'parts', 'sumpPlug.glb')] = data
