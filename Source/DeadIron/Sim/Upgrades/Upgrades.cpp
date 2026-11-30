@@ -59,6 +59,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 		Up.Needs = Strings(E.Get("needs"));
 		Up.Taps = Strings(E.Get("taps"));
 		Up.Use = E.Str("use");
+		Up.bHolds = E.Bool("holds");
 		if (const DeadIronSim::Json* B = E.Get("boost"))
 		{
 			Up.BoostWhat = B->Str("what");

@@ -22,6 +22,7 @@
 #include "Upgrades/DIUpgradeTest.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
+#include "Workshop/DILoosePart.h"
 
 namespace
 {
@@ -397,6 +398,25 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 	{
 		Say = Wx ? Wx->ForecastText() : TEXT("The wireless hisses: no forecast today.");
 		return true;
+	}
+	if (U->Use == "wash")
+	{
+		// The parts washer: every loose part laid by it (within 2.5 m of its tank) comes out clean, its dirt
+		// gone, so what is left to see is its rust and its paint (and the parts book pays for that).
+		int32 Washed = 0;
+		for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
+		{
+			bool bBy = false;
+			for (AActor* A : L) bBy = bBy || FVector::Dist(A->GetActorLocation(), It->GetActorLocation()) < 250.0;
+			if (!bBy || It->Finish().Grime <= 0.01f) continue;
+			FDIPartFinish F = It->Finish();
+			F.Grime = 0.f;
+			It->HostSetFinish(F);
+			++Washed;
+		}
+		Say = Washed > 0 ? FString::Printf(TEXT("Washed %d part%s in the parts washer: clean metal, every mark showing."), Washed, Washed == 1 ? TEXT("") : TEXT("s"))
+		                 : TEXT("Lay a dirty part by the parts washer to wash it.");
+		return Washed > 0;
 	}
 	if (U->Use == "morning")
 	{
