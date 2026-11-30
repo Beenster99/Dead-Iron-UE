@@ -19,7 +19,7 @@ Her switches and levers work by hand. Put the dot on one and its name shows at t
 - On the gear stick and the hand throttle, **left click** is up or more and **right click** down or less.
 - The headlamps, work lights and winch lever are drawn but don't work yet.
 
-Every one also has its key, below, so you can drive without looking for them.
+Every one also has its key, below, so you can drive without looking for them. Her dials, and the panel in the middle at the bottom that says what she is in, are in [[dials]].
 
 ![yard-ranger] The Ranger in the yard. Her driver's door is on her left, beside the cab.
 

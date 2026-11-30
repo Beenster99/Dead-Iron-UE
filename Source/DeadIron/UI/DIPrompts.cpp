@@ -269,6 +269,9 @@ FString FDIPrompts::Key(EDIKey A) { return FString::Printf(TEXT("{%s}"), FDIKeys
 FString FDIPrompts::Resolve(const FString& Line) { return FromUtf8(DeadIronPrompts::Resolve(Utf8(Line), Context())); }
 
 void FDIPrompts::SetDriving(bool bDriving) { GDriving = bDriving; }
+// (Room kept clear at the bottom of the screen for this frame's draw: the driving panel, Dash/DIDashSubsystem.)
+static float GReservedBottom = 0.f;
+void FDIPrompts::ReserveBottom(float Px) { GReservedBottom = FMath::Max(GReservedBottom, Px); }
 bool FDIPrompts::IsDriving() { return GDriving; }
 
 const TArray<FString>& FDIPrompts::Gathered() { return Texts(); }
@@ -326,7 +329,11 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 	// Hidden by Settings > Gameplay > Hints and prompts (what was said is still kept, for the checks).
 	if (!FDISettings::Get().bShowPrompts) return;
 	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	if (!Canvas || !Font || Lines.Num() == 0) return;
+	if (!Canvas || !Font || Lines.Num() == 0)
+	{
+		GReservedBottom = 0.f;
+		return;
+	}
 	if (Lines.Num() > Most) Lines.RemoveAt(0, Lines.Num() - Most);
 	const float Scale = ScaleFor(Canvas->ClipY);
 	float Tw = 0.f, Th = 0.f;
@@ -345,7 +352,9 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 	// stands out (the owner, 0.4.0: "in a highlight box so that they stand out").
 	const float Pad = FMath::Max(12.f, Lh * 0.45f);
 	const float Edge = FMath::Max(2.f, FMath::RoundToFloat(Lh * 0.08f));
-	const float Bottom = Canvas->ClipY - HotBarTop - 26.f;
+	// (Driving, the centred panel keeps its room: Dash/DIDashSubsystem.)
+	const float Bottom = Canvas->ClipY - FMath::Max(HotBarTop, GReservedBottom) - 26.f;
+	GReservedBottom = 0.f;
 	const float Top = Bottom - H - Pad * 2.f;
 	const float BoxW = W + Pad * 4.f, BoxH = H + Pad * 2.f;
 	const float Left = (Canvas->ClipX - BoxW) * 0.5f;

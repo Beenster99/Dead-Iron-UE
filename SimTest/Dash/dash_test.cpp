@@ -1,0 +1,273 @@
+// The cab's dials and the driving HUD (Source/DeadIron/Sim/Dash, Data/Dash/dash.json). Docs/Dash.md.
+//
+//   1. Each dial reads its gauge on its scale, and its needle swings 120 degrees either side of the top
+//      (Dead Iron's dials.ts), left at nothing, right at full.
+//   2. The faces are painted: round and opaque in their tile, clear outside, with their bands and marks.
+//   3. On every kind's dash (Data/Fix/works.json) the faces stand out from the dash, clear of the bezels and
+//      the still needles in her model, facing her driver's eye (Data/Vehicles/cabs.json), not over each
+//      other, and seen from the eye with nothing of her real model in between (the person, 30 Nov 2026:
+//      "all vehicles should have working dials in the cabin, properly aligned like Dead Iron original").
+//   4. The HUD says her gear, high or low, 2WD / 4WD / 6WD, the diff lock and the handbrake.
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "Dash/Dash.h"
+#include "simtest.h"
+#include "Vehicle/Cab.h"
+#include "Vehicle/SimJson.h"
+#include "Workshop/Glb.h"
+
+using namespace DeadIronDash;
+using DeadIronSim::CabSeat;
+using DeadIronSim::Json;
+
+namespace
+{
+struct FTri
+{
+	V3 A, B, C;
+	std::string Part;
+};
+
+// Her parts as the truck hangs them (as SimTest/Cab loads them).
+bool LoadKind(const std::string& Kind, std::vector<FTri>& Out)
+{
+	Json V;
+	if (!Json::ParseFile("Data/Vehicles/" + Kind + "/vehicle.json", V)) return false;
+	const Json* Parts = V.Get("parts");
+	if (!Parts || !Parts->IsArray()) return false;
+	for (const Json& P : Parts->A)
+	{
+		if (P.Bool("leftOff") || P.Bool("addon")) continue;
+		const Json* Pv = P.Get("pivot");
+		const V3 Pivot = Pv && Pv->Size() >= 3 ? V3(Pv->At(0), Pv->At(1), Pv->At(2)) : V3();
+		std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
+		if (!DeadIronWorkshop::ReadGlb("Data/Vehicles/" + Kind + "/" + P.Str("file"), Prims)) return false;
+		auto Design = [&](const V3& G) { return V3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z)); };
+		for (const auto& Prim : Prims)
+		{
+			auto At = [&](size_t i) { return Design(Prim.Pos[Prim.Idx.empty() ? i : Prim.Idx[i]]); };
+			const size_t N = Prim.Idx.empty() ? Prim.Pos.size() : Prim.Idx.size();
+			for (size_t i = 0; i + 2 < N; i += 3) Out.push_back({At(i), At(i + 1), At(i + 2), P.Str("id")});
+		}
+	}
+	return !Out.empty();
+}
+
+double RayHit(const V3& O, const V3& D, const FTri& T)
+{
+	const V3 e1 = T.B - T.A, e2 = T.C - T.A, p = D.Cross(e2);
+	const double det = e1.Dot(p);
+	if (std::fabs(det) < 1e-12) return -1;
+	const double inv = 1.0 / det;
+	const V3 s = O - T.A;
+	const double u = s.Dot(p) * inv;
+	if (u < 0 || u > 1) return -1;
+	const V3 q = s.Cross(e1);
+	const double v = D.Dot(q) * inv;
+	if (v < 0 || u + v > 1) return -1;
+	const double t = e2.Dot(q) * inv;
+	return t > 1e-6 ? t : -1;
+}
+
+bool Near(double A, double B, double Tol) { return std::fabs(A - B) <= Tol; }
+uint8_t Alpha(uint32_t P) { return uint8_t(P & 255); }
+int Ch(uint32_t P, int I) { return int((P >> (24 - 8 * I)) & 255); }
+} // namespace
+
+int main()
+{
+	DashTuning Tune;
+	std::string Err;
+	SIMTEST_SECTION("Data/Dash/dash.json");
+	if (!SIMTEST_CHECK(ReadDashFile("Data/Dash/dash.json", Tune, &Err), "Data/Dash/dash.json reads")) return SimTest::Finish("dash_test");
+	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9) && Near(Tune.For("thane").RevMax, 2600, 1e-9),
+		"rev counters: 3000 by default, the Scout's 4000, the Thane's 2600 (Dead Iron's own)");
+	SIMTEST_CHECK(Near(Tune.For("ranger").RevMax, 3000, 1e-9), "a kind with none of her own takes the default");
+
+	// ---- 1. readings and needles ----
+	SIMTEST_SECTION("1. what the needles read");
+	const DialTuning& D = Tune.Default;
+	SIMTEST_NEAR(Share(Oil, 3.0, D), 0.5, 1e-9, "oil: 3 bar is half its 0..6");
+	SIMTEST_NEAR(Share(Water, 80.0, D), 0.5, 1e-9, "water: 80 C is half its 40..120 (N)");
+	SIMTEST_NEAR(Share(Water, 12.0, D), 0.0, 1e-9, "water: cold sits at its stop");
+	SIMTEST_NEAR(Share(Volts, 24.0, D), 0.5, 1e-9, "volts: 24 is half its 16..32");
+	SIMTEST_NEAR(Share(Volts, 0.0, D), 0.0, 1e-9, "volts: master off sits at its stop");
+	SIMTEST_NEAR(Share(Fuel, 0.25, D), 0.25, 1e-9, "fuel: a quarter");
+	SIMTEST_NEAR(Share(Revs, 1500.0, D), 0.5, 1e-9, "revs: 1500 of 3000");
+	SIMTEST_NEAR(Share(Revs, -1500.0, D), 0.5, 1e-9, "revs: turning backwards reads the same");
+	SIMTEST_NEAR(Share(Revs, 9000.0, D), 1.0, 1e-9, "revs: over the top sits at its stop");
+	SIMTEST_NEAR(Share(Oil, std::nan(""), D), 0.0, 1e-9, "a reading that isn't a number sits at nothing");
+	SIMTEST_NEAR(NeedleAngle(0.0), 2.1, 1e-12, "nothing: 2.1 rad anticlockwise of the top (lower left)");
+	SIMTEST_NEAR(NeedleAngle(0.5), 0.0, 1e-12, "half: straight up");
+	SIMTEST_NEAR(NeedleAngle(1.0), -2.1, 1e-12, "full: 2.1 rad clockwise (lower right)");
+	{
+		double N = 0.0;
+		for (int i = 0; i < 60; i++) N = Ease(N, 1.0, 1.0 / 60.0, Tune.Ease);
+		SIMTEST_CHECK(N > 0.9 && N < 1.0, "a needle swings most of the way over in a second, not at once");
+		SIMTEST_NEAR(Ease(0.3, 0.8, 0.0), 0.3, 1e-12, "no time, no swing");
+		SIMTEST_NEAR(Ease(0.3, 0.8, 10.0), 0.8, 1e-12, "a long frame lands it, no overshoot");
+	}
+
+	// ---- 2. the faces ----
+	SIMTEST_SECTION("2. the faces painted");
+	Atlas A;
+	Paint(D, A, 256);
+	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 512 && A.Rgba.size() == size_t(768 * 512 * 4), "three faces a row, two rows, 256 px each");
+	for (int i = 0; i <= JewelTile; i++)
+	{
+		const int X0 = (i % 3) * 256, Y0 = (i / 3) * 256;
+		char What[160];
+		std::snprintf(What, sizeof What, "tile %d: opaque in its middle, clear in its corners", i);
+		SIMTEST_CHECK(Alpha(A.Pixel(X0 + 128, Y0 + 128)) == 255 && Alpha(A.Pixel(X0 + 2, Y0 + 2)) == 0 && Alpha(A.Pixel(X0 + 253, Y0 + 253)) == 0, What);
+	}
+	{
+		// The rev counter's red band, just inside the marks at 95 % of its scale.
+		const double R = 128 - 6, Ang = NeedleAngle(0.95), Rr = R - 34;
+		const uint32_t P = A.Pixel(256 + 128 + int(-std::sin(Ang) * Rr), 256 + 128 + int(-std::cos(Ang) * Rr));
+		SIMTEST_CHECK(Ch(P, 0) > 150 && Ch(P, 1) < 90 && Ch(P, 2) < 70, "the rev counter's red band at its top");
+		const double G = NeedleAngle(1400.0 / 3000.0);
+		const uint32_t Q = A.Pixel(256 + 128 + int(-std::sin(G) * Rr), 256 + 128 + int(-std::cos(G) * Rr));
+		SIMTEST_CHECK(Ch(Q, 1) > Ch(Q, 0) + 40, "and green where she is happy (1400 rpm)");
+		// A big mark at the oil gauge's nothing (cream), on its black face.
+		const double M = NeedleAngle(0.0), Rm = R - 15;
+		const uint32_t K = A.Pixel(128 + int(std::lround(-std::sin(M) * Rm)), 128 + int(std::lround(-std::cos(M) * Rm)));
+		SIMTEST_CHECK(Ch(K, 0) > 150 && Ch(K, 1) > 150, "the oil gauge's mark at nothing is cream");
+		const uint32_t F = A.Pixel(128, 128 + 30);
+		SIMTEST_CHECK(Ch(F, 0) < 60, "its face is black under its middle");
+		// Words were painted: the name below the middle (gold) has some pixels.
+		int Gold = 0;
+		for (int Y = 128 + 48; Y < 128 + 72; Y++)
+			for (int X = 128 - 40; X < 128 + 40; X++)
+			{
+				const uint32_t P2 = A.Pixel(X, Y);
+				if (Ch(P2, 0) > 180 && Ch(P2, 1) > 140 && Ch(P2, 2) < 120) Gold++;
+			}
+		SIMTEST_CHECK(Gold > 60, "the oil gauge's name is written under its middle");
+	}
+	{
+		std::vector<uint8_t> Half;
+		HalfSize(A.Rgba, A.Width(), A.Height(), Half);
+		SIMTEST_CHECK(Half.size() == size_t(384 * 256 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
+		Atlas S;
+		Paint(Tune.For("scout"), S, 128);
+		SIMTEST_CHECK(S.Width() == 384 && Alpha(S.Pixel(64, 64)) == 255, "a smaller picture paints the same faces");
+	}
+
+	// ---- 3. on every kind's dash ----
+	SIMTEST_SECTION("3. on every kind's dash");
+	Json Works;
+	std::map<std::string, CabSeat> Cabs;
+	SIMTEST_CHECK(Json::ParseFile("Data/Fix/works.json", Works, &Err), "Data/Fix/works.json reads");
+	SIMTEST_CHECK(DeadIronSim::ReadCabsFile("Data/Vehicles/cabs.json", Cabs, &Err), "Data/Vehicles/cabs.json reads");
+	int Kinds = 0;
+	for (const auto& [Kind, Entry] : Works.O)
+	{
+		if (Kind[0] == '_') continue;
+		DashLayout L;
+		char What[256];
+		std::snprintf(What, sizeof What, "%s: her dials laid out from works.json", Kind.c_str());
+		if (!SIMTEST_CHECK(LayoutFrom(Entry, Tune, Tune.For(Kind), L), What)) continue;
+		Kinds++;
+		// Out of the dash's face: works.json's points are 4 mm out; the bezels' fronts 8 mm, the model's still needles 11.5 mm.
+		const double FaceOut = 0.004 + Tune.FaceOut, NeedleOut = 0.004 + Tune.NeedleOut;
+		std::snprintf(What, sizeof What, "%s: faces %.1f mm out, clear of the model's still needles (11.5 mm) by a millimetre", Kind.c_str(), FaceOut * 1000);
+		SIMTEST_CHECK(FaceOut >= 0.0125, What);
+		std::snprintf(What, sizeof What, "%s: needles (2 mm thick) stand off their faces", Kind.c_str());
+		SIMTEST_CHECK(NeedleOut - 0.001 >= FaceOut + 0.0005, What);
+		SIMTEST_NEAR(L.Right.Dot(L.Up), 0.0, 1e-12, "the dash's directions are square");
+		SIMTEST_NEAR(L.Up.Cross(L.Out).Dot(L.Right), 1.0, 1e-12, "and right-handed (x right, up its face, out at the driver)");
+		// Not over each other.
+		bool bApart = true;
+		const DashSpot* Spots[DialCount + LampCount];
+		for (int i = 0; i < DialCount; i++) Spots[i] = &L.Faces[i];
+		for (int i = 0; i < LampCount; i++) Spots[DialCount + i] = &L.Lamps[i];
+		for (int i = 0; i < DialCount + LampCount; i++)
+			for (int j = i + 1; j < DialCount + LampCount; j++)
+				if ((Spots[i]->Middle - Spots[j]->Middle).Length() < Spots[i]->Radius + Spots[j]->Radius - 1e-9)
+				{
+					std::printf("       %s: spot %d and %d overlap\n", Kind.c_str(), i, j);
+					bApart = false;
+				}
+		std::snprintf(What, sizeof What, "%s: no face or lamp over another", Kind.c_str());
+		SIMTEST_CHECK(bApart, What);
+		// The needles: up at half, left at nothing, right at full, as the driver sees them.
+		for (int d = 0; d < DialCount; d++)
+		{
+			const V3 Lo = NeedleTip(L, EDial(d), 0.0) - L.Pivot[d], Mid = NeedleTip(L, EDial(d), 0.5) - L.Pivot[d], Hi = NeedleTip(L, EDial(d), 1.0) - L.Pivot[d];
+			if (!(Lo.Dot(L.Right) < 0 && Lo.Dot(L.Up) < 0 && Mid.Dot(L.Up) > 0 && Hi.Dot(L.Right) > 0 && Hi.Dot(L.Up) < 0 && Mid.Length() < L.Faces[d].Radius))
+			{
+				std::snprintf(What, sizeof What, "%s: dial %d's needle swings lower left to lower right inside its face", Kind.c_str(), d);
+				SIMTEST_CHECK(false, What);
+			}
+		}
+		// The quads: every corner on its face's plane, their pictures the right tiles.
+		Atlas Small;
+		Paint(Tune.For(Kind), Small, 64);
+		const std::vector<Quad> Qs = Quads(L, Small);
+		std::snprintf(What, sizeof What, "%s: five faces and three lamps", Kind.c_str());
+		SIMTEST_CHECK(Qs.size() == size_t(DialCount + LampCount), What);
+		bool bFlat = true;
+		for (const Quad& Q : Qs)
+			for (int c = 0; c < 4; c++) bFlat &= std::fabs((Q.P[c] - Qs[0].P[0]).Dot(L.Out)) < 5e-4;   // (works.json keeps 4 places)
+		std::snprintf(What, sizeof What, "%s: the faces lie in one plane, out of the dash", Kind.c_str());
+		SIMTEST_CHECK(bFlat, What);
+		SIMTEST_CHECK(Qs.size() > 4 && Qs[4].U[0] < Qs[4].U[1] && Qs[4].V[2] < Qs[4].V[1], "the rev counter's picture is the right way up (v runs down, u right)");
+
+		// Facing her driver, near enough to read, seen with nothing of her between.
+		const auto Seat = Cabs.find(Kind);
+		if (Seat == Cabs.end()) continue;
+		const V3 Eye0 = Seat->second.Eye;
+		std::vector<FTri> Tris;
+		// (The Thane's driver has his head out of her hatch, his eye lifted 40 cm over Dead Iron's (Docs/CabView.md):
+		// he looks down into her hull at the panel, round her glacis' edge; Dead Iron's own eye is checked for her.)
+		const bool bModel = LoadKind(Kind, Tris);
+		const V3 Eye = Kind == "thane" ? Eye0 - V3(0, 0.4, 0) : Eye0;
+		for (int d = 0; d < DialCount; d++)
+		{
+			const V3 To = L.Faces[d].Middle - Eye;
+			std::snprintf(What, sizeof What, "%s: dial %d faces her driver and is within 1.5 m of his eye", Kind.c_str(), d);
+			SIMTEST_CHECK(To.Dot(L.Out) < 0 && To.Length() < 1.5, What);
+			if (!bModel) continue;
+			const double Len = To.Length();
+			const V3 Dir = To * (1.0 / Len);
+			double First = 1e9;
+			std::string By;
+			for (const FTri& T : Tris)
+			{
+				const double t = RayHit(Eye, Dir, T);
+				if (t > 0 && t < First) First = t, By = T.Part;
+			}
+			// (The model's own bezel round it and the still needle behind are allowed: they are under the face.)
+			std::snprintf(What, sizeof What, "%s: dial %d seen from the seat (first met %.2f m of %.2f, by %s)", Kind.c_str(), d, First, Len, By.c_str());
+			SIMTEST_CHECK(First >= Len - 0.002 || First > 1e8, What);
+		}
+	}
+	SIMTEST_CHECK(Kinds >= 8, "every kind in works.json has her dials");
+
+	// ---- 4. the HUD ----
+	SIMTEST_SECTION("4. the HUD's line");
+	SIMTEST_CHECK(GearName(-1) == "R" && GearName(0) == "N" && GearName(3) == "3", "gears: R, N, 1..");
+	SIMTEST_CHECK(DriveName(4, false, false) == "2WD" && DriveName(4, true, false) == "4WD", "a four-wheeler: 2WD, or 4WD with her front axle in");
+	SIMTEST_CHECK(DriveName(6, false, false) == "4WD" && DriveName(6, true, false) == "6WD", "a six-wheeler: her two back axles (4WD), all six with the front in (6WD)");
+	SIMTEST_CHECK(DriveName(0, false, true) == "TRACKS", "a tracked one says so");
+	{
+		DriveIn In;
+		In.Gear = 2;
+		In.Range = 0;
+		In.bFourWD = true;
+		In.Wheels = 6;
+		In.bDiffLock = true;
+		In.bHandbrake = false;
+		const std::vector<Cell> C = Cells(In);
+		SIMTEST_CHECK(C.size() == 5, "five cells: gear, ratio, drive, diff, handbrake");
+		SIMTEST_CHECK(C.size() == 5 && C[0].Value == "2" && C[1].Value == "LOW" && C[2].Value == "6WD" && C[3].Value == "LOCKED" && C[4].Value == "OFF", "they say 2, LOW, 6WD, LOCKED, OFF");
+		SIMTEST_CHECK(C.size() == 5 && C[1].bWarn && C[3].bWarn && !C[4].bWarn, "low ratio and the diff locked catch the eye; the handbrake off doesn't");
+		In.bHandbrake = true;
+		SIMTEST_CHECK(Cells(In)[4].Value == "ON" && Cells(In)[4].bWarn, "the handbrake on does");
+	}
+	return SimTest::Finish("dash_test");
+}

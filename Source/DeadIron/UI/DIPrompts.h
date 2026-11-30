@@ -34,6 +34,9 @@ public:
 	// Where the player is, for actions with a button in each place (the HUD sets it each frame).
 	static void SetDriving(bool bDriving);
 	static bool IsDriving();
+	// Keeps the band above this much of the bottom of the screen (px) at its next draw, then forgets it: the
+	// centred driving panel (Dash/DIDashSubsystem) asks each frame it is up.
+	static void ReserveBottom(float Px);
 	// The band's text scale for a canvas this tall.
 	static float ScaleFor(float ClipY);
 	// From the bottom of the screen (px) to the top of the hot bar (Kit/DIKitComponent draws it there).
