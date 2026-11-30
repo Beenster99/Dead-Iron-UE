@@ -138,3 +138,10 @@ reports and carried parts (C3); deck winching and the crane hook (C4); whole-tea
 shed's upgrades and the shop spend from this purse and are their own threads'. The trucks of ended
 contracts are not driven away yet. A loaded game gets its contracts and purse back, but trucks are not
 saved yet by anyone, so a taken recovery job's truck is back where she lay.
+
+## Settings > Debug
+
+"Max my money" and "Max my rep" (`HostMaxPurse`, `HostMaxReputation`) hold for the rest of that run of
+the game: the ask is remembered, applied again to any book loaded from a save or made for a new game or
+map afterwards (`ApplyDebugAsks`), and the game is saved at once. Without that, a save loaded after the
+button put the purse back (0.5.0: the parts book said £0 after "Max my money").

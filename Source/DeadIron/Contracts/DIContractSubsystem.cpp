@@ -152,6 +152,9 @@ void UDIContractSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	State = InWorld.SpawnActor<ADIContractState>(ADIContractState::StaticClass(), FTransform::Identity, P);
 	if (TestRole() == TEXT("host")) InWorld.SpawnActor<ADIContractTest>(ADIContractTest::StaticClass(), FTransform::Identity, P);
 	Write();
+	// (Which world, and which state: a purse that reads nothing mid-session is a new world's new book.)
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: a new book for world %s, state %s."), *InWorld.GetName(), State ? *State->GetName() : TEXT("none"));
+	ApplyDebugAsks(TEXT("to a new book"));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] contracts: %d kinds of contract; the purse starts at %d; the board %s."), int32(TypeList.size()), Book->Purse(),
 		bCharging ? TEXT("charges for vehicles after the first truck") : TEXT("charges nothing (a test run)"));
 }
@@ -221,6 +224,33 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 		if (!Text.empty() && !Book->Load(Text, &Why)) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: the saved contracts did not load: %s"), UTF8_TO_TCHAR(Why.c_str())); }
 		else if (!Text.empty()) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: loaded %d contracts, the purse at %d."), int32(Book->All().size()), Book->Purse()); }
 		PendingLoad.Reset();
+		ApplyDebugAsks(TEXT("after the saved game loaded"));
+	}
+	// What every machine reads must outlive anything that clears actors out of the level: if the state
+	// has gone (the person, 0.5.0: the purse read 999,352, then 0 minutes later in one session, with the
+	// book's money never touched), make it again from the book and say so.
+	if (!IsValid(State))
+	{
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		State = W->SpawnActor<ADIContractState>(ADIContractState::StaticClass(), FTransform::Identity, SP);
+		WrittenVersion = -1;
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: the state every machine reads had gone from the level; made again, the purse at %d."), Book->Purse());
+		Write();
+	}
+	// And there is one state only: another in the level (one baked into a map, or left by a level coming
+	// back in) would stand at its defaults, a purse of nothing and every truck free, and a reader could
+	// find it first. Looked for once a second.
+	SinceStates += DeltaTime;
+	if (SinceStates >= 1.f)
+	{
+		SinceStates = 0.f;
+		for (TActorIterator<ADIContractState> It(W); It; ++It)
+			if (*It != State)
+			{
+				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: a second contract state (%s, purse %d) was in the level; removed."), *It->GetName(), It->Purse);
+				It->Destroy();
+			}
 	}
 	Book->Advance(DeltaTime);
 	PostFixed(DeltaTime);
@@ -443,20 +473,45 @@ void UDIContractSubsystem::HostRefund(const FString& Label, int32 Amount)
 	Write();
 }
 
+// Settings > Debug's two buttons hold for the rest of this run of the game, not only for the book they
+// were pressed on: a saved game loaded afterwards, or a new game or another map started, would otherwise
+// put the purse back to what it was (the person, 0.5.0: "Max my money", then the parts book said £0).
+// So the ask is remembered here, applied again to every book made or loaded later, and saved at once.
+bool UDIContractSubsystem::bDebugPurseAsked = false;
+bool UDIContractSubsystem::bDebugRepAsked = false;
+
+void UDIContractSubsystem::ApplyDebugAsks(const TCHAR* When)
+{
+	if (!Book || (!bDebugPurseAsked && !bDebugRepAsked)) return;
+	const int32 Was = Book->Purse(), RepWas = Book->Reputation();
+	if (bDebugPurseAsked) Book->MaxPurse(DebugPurse, Now());
+	if (bDebugRepAsked) Book->MaxReputation();
+	if (Book->Purse() != Was || Book->Reputation() != RepWas)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: Settings > Debug asked earlier in this run, applied %s: purse %d to %d, reputation %d to %d."), When, Was, Book->Purse(), RepWas, Book->Reputation());
+	}
+	Write();
+}
+
 void UDIContractSubsystem::HostMaxPurse()
 {
 	if (!Book) return;
+	bDebugPurseAsked = true;
 	const int32 Was = Book->Purse();
 	Book->MaxPurse(DebugPurse, Now());
 	if (Book->Purse() != Was && State) State->MulticastPaid(TEXT("Debug: max my money"), Book->Purse() - Was, Book->Purse());
 	Write();
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: Debug: max my money: purse %d to %d."), Was, Book->Purse());
+	if (UDISaveGames* Saves = UDISaveGames::Get(this)) Saves->SaveNow(TEXT("Debug: max my money"));
 }
 
 void UDIContractSubsystem::HostMaxReputation()
 {
 	if (!Book) return;
+	bDebugRepAsked = true;
 	Book->MaxReputation();
 	Write();
+	if (UDISaveGames* Saves = UDISaveGames::Get(this)) Saves->SaveNow(TEXT("Debug: max my rep"));
 }
 
 bool UDIContractSubsystem::HostAward(const FString& Id, const FString& Label, int32 Amount)
