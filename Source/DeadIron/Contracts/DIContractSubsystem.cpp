@@ -424,6 +424,22 @@ void UDIContractSubsystem::HostRefund(const FString& Label, int32 Amount)
 	Write();
 }
 
+void UDIContractSubsystem::HostMaxPurse()
+{
+	if (!Book) return;
+	const int32 Was = Book->Purse();
+	Book->MaxPurse(DebugPurse, Now());
+	if (Book->Purse() != Was && State) State->MulticastPaid(TEXT("Debug: max my money"), Book->Purse() - Was, Book->Purse());
+	Write();
+}
+
+void UDIContractSubsystem::HostMaxReputation()
+{
+	if (!Book) return;
+	Book->MaxReputation();
+	Write();
+}
+
 bool UDIContractSubsystem::HostAward(const FString& Id, const FString& Label, int32 Amount)
 {
 	if (!Book || !Book->Award(ConStd(Id), ConStd(Label), Amount, Now())) return false;

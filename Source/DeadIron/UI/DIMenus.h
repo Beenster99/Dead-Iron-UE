@@ -15,7 +15,7 @@
 // Hands-off check: -DITitleTest=<steps> (comma separated, 1.5 s apart) presses its way round the menus
 // and logs "title: ..." lines and "DI TEST PASS/FAILED title ..." (Tools/menu_test.ps1). Steps:
 //   solo, host, join, settings, graphics, sound, gameplay, controller, keys, padcheck, profile, help,
-//   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), expect:cvar=<name>/<number>, quit,
+//   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), expect:cvar=<name>/<number>, debug, maxmoney, maxrep, expect:purse=<pounds>, expect:tier=<1..5>, quit,
 //   set:<row label>=<+n|-n> (steps one row; _ for a space), bind:<action id>=<key>, save, pause, resume,
 //   closehelp, map:<name>, wipe (the check's own games), wait:<s>, expect:<what>=<value> (saves, weather,
 //   timescale, clock, date, key, page, playing).
@@ -48,7 +48,8 @@ public:
 	enum class EPage : uint8
 	{
 		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile,
-		MakeMap, MyMaps, MapOne, ImportMap	// the map baker (Docs/MapBaker.md)
+		MakeMap, MyMaps, MapOne, ImportMap,	// the map baker (Docs/MapBaker.md)
+		Debug	// Settings > Debug: for testing (max my money, max my rep)
 	};
 	// A row of a page (Torque Shed's FRow).
 	struct FRow

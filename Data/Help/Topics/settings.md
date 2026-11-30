@@ -4,7 +4,7 @@ title: Settings
 section: Getting started
 order: 6
 keys: F1, Enter, Delete, Middle mouse
-keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, driving view, cab view, profile, name, colour, draw distance, view distance, pop-in
+keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, driving view, cab view, profile, name, colour, draw distance, view distance, pop-in, debug, money, purse, reputation, rep, testing
 covers: Docs/Menus.md
 ---
 **Settings** is on the title and on the **Esc** menu. Every change is kept and takes effect at once.
@@ -51,5 +51,14 @@ The help key (**F1**) can be rebound too; **Esc** is always the menu.
 ## Profile
 
 Your **name** (shown over you in co-op) and **colour** (your overalls), from your next game.
+
+## Debug
+
+For testing. In a game you play solo or host:
+
+- **Max my money** puts £1,000,000 in the team's purse, for vehicles, parts and shed upgrades.
+- **Max my rep** raises the team's reputation so all five tiers of work are open.
+
+Both are kept when you save. In co-op only the host can use them, because it's the team's purse.
 
 See also [[menus]] and [[coop]].

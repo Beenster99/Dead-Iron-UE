@@ -167,6 +167,11 @@ public:
 	// The reputation the next tier opens at (0: all open).
 	int NextTierAt() const;
 
+	// Settings > Debug, for testing (the person's ask, 2026-11-30): the purse up to Amount (a ledger line
+	// says so), and the reputation up to the last tier's, so every tier is open. Never lowers either.
+	void MaxPurse(int Amount, double Now);
+	void MaxReputation();
+
 	const std::vector<Contract>& All() const { return List; }
 	const Contract* Find(int Id) const;
 	int CountAt(Stage S) const;
