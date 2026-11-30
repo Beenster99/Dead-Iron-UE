@@ -528,8 +528,45 @@ person's choice: proved on the Drover now). Wide tracks wait for the tracks too.
 way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
 view).
 
+## Balance and paths (V6)
+
+**Tiers.** Each row of `upgrades.json` has a `tier` (1 to 5): the contract tier that must be open
+(`DeadIronContracts::Book::TierOpen`, from reputation) before the parts book sells it. 28 upgrades are
+on sale from the start, 23 at tier 2, 19 at tier 3, 15 at tier 4 and 2 at tier 5 (the Drover's twin
+booms and the Thane's A-frame). The tool copies `tier` onto every upgrade place in vehicle.json;
+`Sim/Shop/Catalogue` reads it (`Item::Tier`), its details say "On sale: from the start" or "once tier N
+contracts are open", and `TierWhy` gives the refusal the book shows ("Not sold to you yet: …"). The
+book's Add button checks it on every machine (`UDIContractSubsystem::TierOpen` replicates), and the
+host checks it again in `HostOrder`, so a client can't order past it.
+
+**Prices.** No upgrade costs more than 12 hours of the average pay of its tier's contracts (each type's
+pay over `workShare` of its work clock plus travel). The big cranes and boom kits came down for it
+(heavy deck crane £4400, hydraulic jib £3600, long boom £3800, twin booms £5200, A-frame £4800,
+loading crane £1600; underlift and workshop fit-out £2400; extra axle £2600).
+
+**The career** (`Data/VehicleUpgrades/career.json`, `Sim/VehicleUpgrades/Career`). A scripted team
+starts with the free Ranger and an empty purse, works the contract types it can do at its top two open
+tiers (what each type needs: `needs`, in trucks, kinds and upgrade capabilities such as lamps, crane,
+big crane, boom) and buys down `fleet` (every truck kind and the kit that opens the big work) as soon
+as each is affordable and on sale. SimTest `career_test` runs it: the whole fleet in 81 hours of work
+(limit 90), never more than 12 hours waiting for the next thing (longest 10.2 h, the A-frame), the
+purse never below nothing; and each contract type's needs are on sale by the tier it is offered at.
+
+**The build sheet** (`Sim/VehicleUpgrades/BuildSheet`). `BuildSheet(Book, Fitted, AllowanceKg)`: a
+heading (upgrades' weight against her allowance; ballast doesn't count) and a line per upgrade on her
+with what it does in words and its state (sound, worn with its share, worn out, or "does nothing" with
+`Lacks`' reason). The words come from a table of every tuning number an upgrade edits (a new edit path
+without words fails `build_sheet_test`), then its crane, legs, guard, kit, gauges, press, generator.
+`UDIVehicleUpgradeSubsystem::SheetOf(Truck)` builds it on any machine, and **Your trucks**
+(`VehicleUpgrades/SDITruckSheets`), a panel of its own on **Tab** (pad **LB + View**, free in both places;
+the person's ask, 30 Nov 2026, in place of an Esc menu page), lists every truck's. The backpack moved
+from Tab to **I** for it.
+
+Wear and repair, and trucks arriving with an old upgrade, were built in V0.
+
 ## Checks
 
+- SimTest `career_test` and `build_sheet_test` (V6): see Balance and paths above.
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
   register; a place on her exactly where `Fits` says; refusals with their reasons (too heavy, too big,
   no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;

@@ -689,6 +689,15 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		FString Why;
 		if (!CanDeliver(*C.Find(B.Sku), &Why)) { Say = S(C.Find(B.Sku)->Name) + TEXT(": ") + Why; return false; }
 	}
+	// (V6) Nothing above the team's open contract tier (a vehicle upgrade's, Docs/VehicleUpgrades.md).
+	{
+		const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+		for (const DeadIronShop::Line& B : Basket)
+		{
+			const std::string Why = DeadIronShop::TierWhy(*C.Find(B.Sku), Con ? Con->TierOpen() : 1);
+			if (!Why.empty()) { Say = S(C.Find(B.Sku)->Name) + TEXT(": ") + S(Why); return false; }
+		}
+	}
 	const int32 Total = C.Total(Basket);
 	const FString What = Things == 1 ? S(C.Find(Basket[0].Sku)->Name) : FString::Printf(TEXT("%d things"), Things);
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);

@@ -24,7 +24,7 @@ any part.
 
 | Kit | Price | For | What it does |
 |---|---|---|---|
-| **Underlift** | £3200 | Drover | Lifts a truck by her front and tows her on her back wheels. It lifts up to 6 tonnes on a front axle: a Ranger, not a Colossus. |
+| **Underlift** | £2400 | Drover | Lifts a truck by her front and tows her on her back wheels. It lifts up to 6 tonnes on a front axle: a Ranger, not a Colossus. |
 | **Tow pack** | £180 | Wayfarer | A rated bracket: she pulls up to 4 tonnes instead of 2.5, and a trailer's brakes come on harder with hers. |
 | **Winch bar** | £220 | Wayfarer | A rigid A-frame to tow a light truck or car on all her wheels. A Ranger is too heavy for the Wayfarer's drawbar. |
 | **Ballast blocks** | £900 | Colossus | Six tonnes of iron on her driven wheels: she drags a load that would leave her wheels spinning, but climbs slower. They don't count against the weight her engine can carry. |

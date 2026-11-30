@@ -4995,6 +4995,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 180,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "Her injection pump opened up and its governor reset, with a stronger delivery valve block bolted to it. About an eighth more pull everywhere; she burns more and runs hotter, and her clutch and gearbox take more."
@@ -5115,6 +5116,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 420,
+   "tier": 3,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "A turbocharger with its manifold and pipes (a bigger one where she has one already). About a fifth more pull once it spools up, but she is slow to answer below it, burns more and makes more heat."
@@ -5235,6 +5237,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 210,
+   "tier": 2,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "A second radiator core with its own fan beside the engine, plumbed into her cooling. She sheds about a third more heat, so she runs cooler pulling hard or tuned up."
@@ -5375,6 +5378,7 @@
    "point": "under",
    "pointLabel": "underside",
    "price": 260,
+   "tier": 2,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "A pair of saddle tanks slung under her frame either side of the propshaft, joined to her own tank. Three quarters more fuel; more to carry."
@@ -5485,6 +5489,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 95,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "Two 20-litre cans in a rack on her tail with a hand pump into her tank: forty litres more before she runs dry."
@@ -5617,6 +5622,7 @@
    "point": "under",
    "pointLabel": "underside",
    "price": 120,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "Another battery in a box on her frame, wired in beside her own. She cranks harder and longer before she goes flat, and keeps more for lamps and a winch."
@@ -5725,6 +5731,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 140,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "A bigger dynamo and regulator on a second bracket, belted from her crank. Charges nearly twice as fast and starts charging at a lower tickover."
@@ -5845,6 +5852,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 85,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "A flame heater in her intake with its own switch and fuel feed. She misses far less from cold and catches at a slower crank, for a little more off her batteries."
@@ -5955,6 +5963,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 60,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "A sedimenter bowl ahead of her filter that settles water out of the fuel. Water has to build up much further before it reaches her engine; drain it at its tap."
@@ -6053,6 +6062,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 70,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "Her fuel tank, axle and gearbox breathers piped up to a block high in the engine bay. Water stays out of her fuel in a ford a metre deeper. Part of the wading kit, with the snorkel and stack exhaust."
@@ -6161,6 +6171,7 @@
    "point": "roof",
    "pointLabel": "turret top",
    "price": 130,
+   "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit."
@@ -6269,6 +6280,7 @@
    "point": "under",
    "pointLabel": "underside",
    "price": 520,
+   "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still."
@@ -6377,6 +6389,7 @@
    "point": "under",
    "pointLabel": "underside",
    "price": 450,
+   "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills."
@@ -6475,6 +6488,7 @@
    "point": "bay",
    "pointLabel": "engine bay",
    "price": 150,
+   "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud."
@@ -6583,6 +6597,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 240,
+   "tier": 2,
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
@@ -6679,6 +6694,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 150,
+   "tier": 1,
    "family": "recovery",
    "familyName": "Recovery gear",
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
@@ -6775,6 +6791,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 1100,
+   "tier": 3,
    "family": "recovery",
    "familyName": "Recovery gear",
    "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
@@ -6896,6 +6913,7 @@
    "point": "roof",
    "pointLabel": "turret top",
    "price": 210,
+   "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A bar of four lamps across her roof's front edge, on her lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on her batteries.",
@@ -7064,6 +7082,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 70,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
@@ -7214,6 +7233,7 @@
    "point": "bed",
    "pointLabel": "bed",
    "price": 260,
+   "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of her engine's power all the while she runs."
@@ -7322,6 +7342,7 @@
    "point": "roof",
    "pointLabel": "turret top",
    "price": 75,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
@@ -7416,6 +7437,7 @@
    "point": "cab",
    "pointLabel": "hatch console",
    "price": 45,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A small gauge on her cab console that shows how far she leans across a slope, either way. The red ends are where most trucks go over.",
@@ -7520,6 +7542,7 @@
    "point": "cab",
    "pointLabel": "hatch console",
    "price": 40,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A small gauge on her cab console that reads her oil's heat. It climbs above her water's when she works hard and warns of trouble before her water gauge does.",
@@ -7624,6 +7647,7 @@
    "point": "cab",
    "pointLabel": "hatch console",
    "price": 55,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A small gauge on her cab console that reads how deep the water is at her deepest wheel, in metres, so you know how near her air intake it is in a ford.",
@@ -7755,6 +7779,7 @@
    "point": "cab",
    "pointLabel": "hatch console",
    "price": 120,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A fan heater on her cab console, on its own switch, blowing her hot water's heat on her screen. It clears misted glass in seconds once her engine is warm, and an overheating engine runs cooler with it on.",
@@ -7886,6 +7911,7 @@
    "point": "roof",
    "pointLabel": "turret top",
    "price": 230,
+   "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down."
@@ -7994,6 +8020,7 @@
    "point": "bed",
    "pointLabel": "bed",
    "price": 110,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
@@ -8091,6 +8118,7 @@
    "point": "roof",
    "pointLabel": "turret top",
    "price": 150,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
@@ -8187,6 +8215,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 650,
+   "tier": 2,
    "family": "role",
    "familyName": "Role kits",
    "about": "A light swinging davit on her chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of her load space. A small truck's engine, not a big one's.",
@@ -8470,7 +8499,8 @@
    "upgrade": "aFrame",
    "point": "rear",
    "pointLabel": "chassis rear",
-   "price": 8600,
+   "price": 4800,
+   "tier": 5,
    "family": "role",
    "familyName": "Role kits",
    "about": "A tall steel A-frame over her back with a heavy hook block, which tilts its hook out from two to nearly three metres behind her. It does not turn. Twelve tonnes: she lifts the end of almost anything.",
@@ -8775,6 +8805,7 @@
    "point": "nose",
    "pointLabel": "blade mounts",
    "price": 2400,
+   "tier": 4,
    "family": "role",
    "familyName": "Role kits",
    "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
@@ -8914,6 +8945,7 @@
    "point": "tail",
    "pointLabel": "spade mounts",
    "price": 1900,
+   "tier": 4,
    "family": "role",
    "familyName": "Role kits",
    "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",

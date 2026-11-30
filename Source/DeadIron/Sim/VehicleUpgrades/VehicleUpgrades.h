@@ -134,6 +134,9 @@ struct Upgrade
 	// (V5) Ballast: its weight is its work (ballast blocks), and doesn't count against her allowance.
 	bool Ballast = false;
 	int Price = 0;
+	// (V6) The contract tier (1..5, Sim/Contracts) from which the parts book sells it: the bigger kits
+	// come on sale as the team's work gets heavier.
+	int Tier = 1;
 	std::vector<Edit> Edits;
 	std::vector<std::string> Home;   // the kinds it is only for (a truck's home upgrades); empty: any
 	// (V4) The kinds it is not for, and why ("she has her own from the factory").

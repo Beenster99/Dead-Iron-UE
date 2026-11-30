@@ -240,6 +240,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 					I.Places.push_back(Id);
 					I.Kg = P.Num("mass", 0.0);
 					I.Price = static_cast<int>(P.Num("price", 0));
+					I.Tier = static_cast<int>(P.Num("tier", 1));
 					I.Model = "Vehicles/" + Kind + "/" + P.Str("file");
 					I.Fixing = P.Str("fixing", "bolts");
 					if (const Json* B = P.Get("bolts")) I.Fixings = static_cast<int>(B->A.size());
@@ -642,6 +643,7 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 	{
 		if (!I.About.empty()) D.push_back("Does: " + I.About);
 		D.push_back("Fits: " + Join(I.FitsKinds) + (I.PointLabel.empty() ? std::string() : ", on her " + I.PointLabel));
+		D.push_back("On sale: " + (I.Tier <= 1 ? std::string("from the start") : "once tier " + std::to_string(I.Tier) + " contracts are open"));
 		std::string Weight = Trim1(I.Kg) + " kg";
 		Weight += I.bCrane ? ", a job for the crane or the hoist" : (I.bTwoHands ? ", carried in both hands" : ", carried in one hand");
 		D.push_back("Weight: " + Weight + "; counts against what her engine can carry");
@@ -702,5 +704,11 @@ int Catalogue::RefundFor(const Line& L) const
 {
 	const Item* I = Find(L.Sku);
 	return I ? Price(*I, L.Grade) * std::max(0, L.Count) : 0;
+}
+
+std::string TierWhy(const Item& I, int TierOpen)
+{
+	if (I.Tier <= TierOpen) return std::string();
+	return "Not sold to you yet: it comes on sale once tier " + std::to_string(I.Tier) + " contracts are open (your reputation opens tiers).";
 }
 } // namespace DeadIronShop

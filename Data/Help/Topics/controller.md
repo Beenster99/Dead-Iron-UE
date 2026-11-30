@@ -45,6 +45,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |
 | **D-pad left** | What you carry put down nearer; a tool's setting down |
+| **LB + View** | Your trucks: each one's upgrades and their wear |
 
 Dead Iron had no second work button, hook key, winch on foot or backpack, so these sit on buttons its layout left free: **LB + Y** (held) is the right mouse (let the jack down, do a bolt back up), **LB + RB** the hook, **RT** / **LT** at the winch's control box wind in and pay out (as they lift and lower the hoist with its remote in hand), and **LB + D-pad up** opens the backpack: **D-pad left / right** picks, **A** takes it in hand, **B** shuts it.
 
@@ -75,6 +76,7 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 | **LB + D-pad down** | Hand throttle down |
 | **LB + RB** | Horn (held) |
 | **LB + X** | Headlamps on / off |
+| **LB + View** | Your trucks: each one's upgrades and their wear |
 
 Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turned round her, it comes gently back behind her a few seconds after you stop turning it; keep the stick moving to hold the view.
 
