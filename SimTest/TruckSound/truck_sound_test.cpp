@@ -1,0 +1,428 @@
+// A truck's own sounds (Sim/TruckSound, Docs/Sound.md "Every sound of Dead Iron"). Dead Iron UE's trucks had only the
+// recorded engine loops, the starter and a few clunks: these keep Dead Iron's computed pipes, the smaller noises of
+// her engine bay, the hand tools' computed sounds and the ground, springs and body under her sounding when the model
+// says they should, quiet when it says not, finite, and cheap enough to run for every truck in earshot.
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "TruckSound/Ground.h"
+#include "TruckSound/Layers.h"
+#include "TruckSound/Pieces.h"
+#include "TruckSound/Pipes.h"
+#include "simtest.h"
+
+using namespace DeadIronSim;
+
+namespace
+{
+const int Rate = 48000;
+
+double Rms(const std::vector<float>& S, size_t From = 0)
+{
+	double Sum = 0;
+	for (size_t i = From; i < S.size(); ++i) Sum += double(S[i]) * S[i];
+	return S.size() > From ? std::sqrt(Sum / double(S.size() - From)) : 0.0;
+}
+double Peak(const std::vector<float>& S, size_t From = 0)
+{
+	double P = 0;
+	for (size_t i = From; i < S.size(); ++i) P = std::max(P, std::fabs(double(S[i])));
+	return P;
+}
+bool Finite(const std::vector<float>& S)
+{
+	for (float V : S)
+		if (!std::isfinite(V)) return false;
+	return true;
+}
+// Crossings a second (how bright).
+double Brightness(const std::vector<float>& S)
+{
+	size_t X = 0;
+	for (size_t i = 1; i < S.size(); ++i)
+		if ((S[i] >= 0) != (S[i - 1] >= 0)) ++X;
+	return S.size() > 1 ? X * double(Rate) / double(S.size()) : 0;
+}
+
+std::vector<float> Pipes(double Rpm, double Load, double Fire, double Seconds = 2.0, const std::string& Kind = "ranger", int Cyl = 6)
+{
+	FPipesVoice V(Rate, Cyl, 2700, PipesSize(Kind), ExhaustVoice(Kind));
+	V.Set(Rpm, Load, 0, Fire);
+	std::vector<float> S(size_t(Seconds * Rate));
+	for (size_t f = 0; f < S.size(); f += 480) V.Render(S.data() + f, int(std::min<size_t>(480, S.size() - f)));
+	return S;
+}
+
+std::vector<float> Layers(const FLayerFeed& F, double Seconds, FTruckLayers* Into = nullptr)
+{
+	FTruckLayers Own(Rate);
+	FTruckLayers& V = Into ? *Into : Own;
+	std::vector<float> S(size_t(Seconds * Rate), 0.f);
+	for (size_t f = 0; f < S.size(); f += 800)
+	{
+		V.Set(F, 800.0 / Rate);
+		V.Render(S.data() + f, int(std::min<size_t>(800, S.size() - f)));
+	}
+	return S;
+}
+
+// Her on the ground, a feel held steady, through the voice.
+void Ground(FGroundVoice& V, const FFeel& F, double Seconds, std::vector<float>& Air, std::vector<float>& Str)
+{
+	Air.assign(size_t(Seconds * Rate), 0.f);
+	Str.assign(Air.size(), 0.f);
+	for (size_t f = 0; f < Air.size(); f += 800)
+	{
+		V.Set(F);
+		V.Render(Air.data() + f, Str.data() + f, int(std::min<size_t>(800, Air.size() - f)));
+	}
+}
+
+// How spiky (peak over rms in short windows, the median): a hiss is about 3, clicks far more (Dead Iron's ground.test).
+double Spikiness(const std::vector<float>& S)
+{
+	std::vector<double> C;
+	const size_t W = 2400;
+	for (size_t i = 0; i + W <= S.size(); i += W)
+	{
+		double Sum = 0, P = 0;
+		for (size_t j = i; j < i + W; j++)
+		{
+			Sum += double(S[j]) * S[j];
+			P = std::max(P, std::fabs(double(S[j])));
+		}
+		const double R = std::sqrt(Sum / W);
+		if (R > 1e-6) C.push_back(P / R);
+	}
+	if (C.empty()) return 0;
+	std::sort(C.begin(), C.end());
+	return C[C.size() / 2];
+}
+
+FChassisIn Standing(int Wheels = 4)
+{
+	FChassisIn T;
+	T.MinLength = 0.2;
+	T.MaxLength = 0.5;
+	for (int i = 0; i < Wheels; i++) T.Wheels.push_back({0.35, 17000, 0, 0.1, true});
+	return T;
+}
+} // namespace
+
+int main()
+{
+	SIMTEST_SECTION("Her pipes (pipesProcessor.js)");
+	{
+		const auto Off = Pipes(0, 0, 0, 0.5);
+		SIMTEST_CHECK(Peak(Off) == 0, "stopped, the pipes are silent");
+		const auto Idle = Pipes(600, 0.1, 1);
+		const auto Hard = Pipes(1900, 1, 1);
+		const auto Crank = Pipes(200, 0, 0);
+		std::printf("       idle rms %.4f, working hard %.4f, cranked %.4f\n", Rms(Idle, 4800), Rms(Hard, 4800), Rms(Crank, 4800));
+		SIMTEST_CHECK(Finite(Idle) && Finite(Hard) && Finite(Crank), "every sample finite");
+		SIMTEST_CHECK(Rms(Idle, 4800) > 0.01, "she is heard ticking over");
+		SIMTEST_CHECK(Rms(Hard, 4800) > 1.4 * Rms(Idle, 4800), "working hard she is louder than at idle");
+		SIMTEST_CHECK(Brightness(Hard) > Brightness(Idle), "and brighter (the silencer opens with load)");
+		SIMTEST_CHECK(Rms(Crank, 4800) > 0.001 && Rms(Crank, 4800) < Rms(Idle, 4800), "cranked, only compression chuffs through, quieter");
+		SIMTEST_CHECK(Peak(Hard) <= 0.73, "never past her soft clip");
+		bool bAll = true;
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "boxtrailer"})
+		{
+			const FExhaustVoice X = ExhaustVoice(K);
+			bAll = bAll && X.Pipe > 0.3 && X.Pipe < 4 && X.Manifold > 0.1 && X.Reflect > 0 && X.Damp < 0.8 && X.Muffle > 0;
+			bAll = bAll && Rms(Pipes(800, 0.3, 1, 0.5, K, std::string(K) == "scout" ? 4 : 6), 2400) > 0.005;
+		}
+		SIMTEST_CHECK(bAll, "every kind's own exhaust is a voice that sounds");
+		SIMTEST_NEAR(ExhaustVoice("ranger").Pipe, 1.87, 1e-9, "the Ranger's stack rings at Dead Iron's 1.87 m");
+	}
+
+	SIMTEST_SECTION("Her engine bay's noises (truckAudio.ts update)");
+	{
+		FLayerFeed Still;
+		const auto Quiet = Layers(Still, 0.5);
+		SIMTEST_CHECK(Peak(Quiet) < 1e-6, "a cold truck standing dead makes none of them");
+
+		FLayerFeed Drive;
+		Drive.bRunning = true;
+		Drive.Rpm = 1600;
+		Drive.Speed = 12;
+		Drive.Torque = 500;
+		Drive.ShaftPerMetre = 8.87 / (2 * 3.14159 * 0.61);
+		const auto Whine = Layers(Drive, 1.0);
+		Drive.Speed = 1;
+		const auto Slow = Layers(Drive, 1.0);
+		SIMTEST_CHECK(Rms(Whine, 24000) > 1e-3 && Rms(Whine, 24000) > 1.5 * Rms(Slow, 24000), "her gears whine with road speed");
+
+		FLayerFeed Hot = Drive;
+		Hot.Speed = 0;
+		Hot.Temp = 104;
+		SIMTEST_CHECK(Rms(Layers(Hot, 1.0), 24000) > 0.01, "running hot, her fan roars");
+
+		FLayerFeed Idle;
+		Idle.bRunning = true;
+		Idle.Rpm = 560;
+		Idle.Rough = 0.6;
+		Idle.Fuel = 0.1;
+		SIMTEST_CHECK(Rms(Layers(Idle, 1.0), 24000) > 1e-3, "a lumpy idle rattles her tin and glass");
+
+		// The brakes: worst at walking pace, gone by 7 m/s, nothing from a locked wheel.
+		const double R = 0.61;
+		auto Sq = [R](double V) { return BrakeSqueal({{0.5, V / R}, {0.5, V / R}, {0, V / R}, {0, V / R}}, R).Level; };
+		SIMTEST_CHECK(Sq(1.4) > 0.6 && Sq(0) == 0 && Sq(8) == 0 && Sq(0.6) > 0 && Sq(0.6) < Sq(1.4), "the drums squeal as she draws up, worst at a walk");
+		FLayerFeed Stop;
+		Stop.Squeal = BrakeSqueal({{0.5, 1.4 / R}}, R);
+		SIMTEST_CHECK(Rms(Layers(Stop, 1.0), 24000) > 5e-3, "and the squeal is heard");
+
+		// The horn: only with the master on, weaker and flatter on flat batteries.
+		SIMTEST_CHECK(HornShare(true, false, 24, 25) == 0 && HornShare(false, true, 24, 25) == 0, "no horn without the master switch or the button");
+		SIMTEST_CHECK(HornShare(true, true, 25, 25) == 1 && HornShare(true, true, 13, 25) == 0 && HornShare(true, true, 20, 25) > 0, "the horn as loud as her batteries let it");
+		FLayerFeed Horn;
+		Horn.Horn = 1;
+		const auto H = Layers(Horn, 1.0);
+		Horn.Horn = 0.3;
+		const auto Hw = Layers(Horn, 1.0);
+		SIMTEST_CHECK(Rms(H, 24000) > 0.03 && Rms(H, 24000) > Rms(Hw, 24000), "the horn blares, less on weak batteries");
+
+		FLayerFeed Fuel;
+		Fuel.bBowl = true;
+		SIMTEST_CHECK(Rms(Layers(Fuel, 1.0), 24000) > 1e-3, "the bowl's drain trickles");
+		Fuel = FLayerFeed();
+		Fuel.bCracked = true;
+		Fuel.Rpm = 200;
+		SIMTEST_CHECK(Rms(Layers(Fuel, 1.0), 24000) > 1e-3, "cracked injectors spurt as she turns");
+		Fuel = FLayerFeed();
+		Fuel.bOilRun = true;
+		Fuel.OilLevel = 0.8;
+		SIMTEST_CHECK(Rms(Layers(Fuel, 1.0), 24000) > 1e-3, "her old oil gurgles out");
+
+		FTruckLayers Ticks(Rate);
+		FLayerFeed Cooling;
+		Cooling.Temp = 95;
+		int Heard = 0;
+		std::vector<float> Buf(800);
+		for (int f = 0; f < 60 * 6; f++)
+		{
+			Ticks.Set(Cooling, 1.0 / 60);
+			std::fill(Buf.begin(), Buf.end(), 0.f);
+			Ticks.Render(Buf.data(), 800);
+			Heard += Peak(Buf) > 1e-3 ? 1 : 0;
+		}
+		SIMTEST_CHECK(Heard > 3, "stopped and hot, her iron ticks as it cools");
+	}
+
+	SIMTEST_SECTION("One-off shots (truckAudio.ts play, toolSound)");
+	{
+		const EShot All[] = {EShot::Click, EShot::Clunk, EShot::Lever, EShot::Stall, EShot::WinchSlip, EShot::Crunch, EShot::Hook, EShot::Crack, EShot::Dig, EShot::Tick,
+			EShot::Ratchet, EShot::Clink, EShot::Squeal, EShot::Tink, EShot::Squirt, EShot::Wheeze, EShot::Probe, EShot::Scrub, EShot::Spray, EShot::Prime,
+			EShot::Take, EShot::SpitAir, EShot::SpitFroth, EShot::SpitFuel};
+		bool bEach = true, bDies = true, bFinite = true;
+		for (EShot K : All)
+		{
+			FTruckLayers V(Rate);
+			V.Shot(K, 1.0);
+			std::vector<float> S(Rate, 0.f);
+			V.Render(S.data(), int(S.size()));
+			const double P = Peak(S, 0);
+			if (P < 0.002)
+			{
+				bEach = false;
+				std::printf("       shot %d peak %.5f\n", int(K), P);
+			}
+			bFinite = bFinite && Finite(S);
+			bDies = bDies && V.ShotsSounding() == 0 && Peak(S, size_t(0.6 * Rate)) < 0.002;
+		}
+		SIMTEST_CHECK(bEach, "every shot is heard");
+		SIMTEST_CHECK(bFinite, "every shot finite");
+		SIMTEST_CHECK(bDies, "and each is over within the second");
+	}
+
+	SIMTEST_SECTION("What happens to her (chassisModel.ts)");
+	{
+		FChassisTracker Tr;
+		FChassisIn T = Standing();
+		Tr.Update(T, 1.0 / 60);
+		Tr.Update(T, 1.0 / 60);
+		// A wheel driven up against its bump stop fast.
+		T.Wheels[0].Length = 0.21;
+		FFeel F = Tr.Update(T, 1.0 / 60);
+		bool bBump = false;
+		for (const FBlow& B : F.Blows) bBump = bBump || (B.Kind == EBlow::Bump && B.Wheel == 0 && B.Mag > 0.5);
+		SIMTEST_CHECK(bBump, "a spring up against its stop is a bump");
+		// A wheel landing after a fall.
+		FChassisTracker Tl;
+		FChassisIn A = Standing();
+		Tl.Update(A, 1.0 / 60);
+		A.Wheels[2].bContact = false;
+		for (int i = 0; i < 20; i++) Tl.Update(A, 1.0 / 60);
+		A.Wheels[2].bContact = true;
+		F = Tl.Update(A, 1.0 / 60);
+		bool bLand = false;
+		for (const FBlow& B : F.Blows) bLand = bLand || B.Kind == EBlow::Landing;
+		SIMTEST_CHECK(bLand, "a wheel coming back down is a landing");
+		// The clutch taking up hard.
+		FChassisTracker Tc;
+		FChassisIn C = Standing();
+		C.bLocked = true;
+		Tc.Update(C, 1.0 / 60);
+		C.Torque = 900;
+		F = Tc.Update(C, 1.0 / 60);
+		bool bLash = false;
+		for (const FBlow& B : F.Blows) bLash = bLash || B.Kind == EBlow::Lash;
+		SIMTEST_CHECK(bLash, "the driveline's slack taken up is a clunk");
+		// Rolling on gravel, sliding, in bog.
+		FChassisTracker Tg;
+		FChassisIn G = Standing();
+		G.Surface = 1;
+		G.Speed = 9;
+		for (int i = 0; i < 60; i++) F = Tg.Update(G, 1.0 / 60);
+		SIMTEST_CHECK(F.Gravel > 0.9 && F.Speed == 9 && F.Slide == 0 && F.Wind > 0, "rolling on gravel: gravel, her speed, no slide, a little air");
+		for (auto& W : G.Wheels)
+		{
+			W.Slip = 4;
+			W.Soft = 0.9;
+		}
+		F = Tg.Update(G, 1.0 / 60);
+		SIMTEST_CHECK(F.Slide > 0.5 && F.Squelch > 0.8, "spinning in bog: sliding and squelching");
+		FChassisIn Tank = Standing();
+		Tank.bTracked = true;
+		FChassisTracker Tt;
+		Tt.Update(Tank, 1.0 / 60);
+		Tank.Wheels[0].Length = 0.3;
+		F = Tt.Update(Tank, 1.0 / 60);
+		SIMTEST_CHECK(F.LeafF == 0, "a tank has no leaves to creak");
+	}
+
+	SIMTEST_SECTION("The ground under her (groundProcessor.js)");
+	{
+		std::vector<float> Air, Str;
+		FGroundVoice Still(Rate, 1.1, 1, nullptr, 1u);
+		Ground(Still, FFeel(), 0.5, Air, Str);
+		SIMTEST_CHECK(Peak(Air) == 0 && Peak(Str) == 0, "standing still on nothing, silent");
+
+		FFeel Gravel;
+		Gravel.Speed = 8;
+		Gravel.On = 1;
+		Gravel.Gravel = 1;
+		FGroundVoice Gv(Rate, 1.1, 1, nullptr, 2u);
+		Ground(Gv, Gravel, 2.0, Air, Str);
+		const double Spike = Spikiness(Air);
+		std::printf("       gravel rms %.4f, spikiness %.1f, structure rms %.4f\n", Rms(Air, 4800), Spike, Rms(Str, 4800));
+		SIMTEST_CHECK(Finite(Air) && Finite(Str), "every sample finite");
+		SIMTEST_CHECK(Rms(Air, 4800) > 0.003, "her tyres on gravel are heard");
+		SIMTEST_CHECK(Spike > 4.5, "gravel is crunches of dry clicks, not a hiss (spikier than a hiss's 3)");
+		SIMTEST_CHECK(Rms(Str, 4800) > 0.001, "and the road's rumble comes up through her frame");
+
+		FFeel Tar = Gravel;
+		Tar.Gravel = 0;
+		Tar.Tarmac = 1;
+		Tar.Speed = 18;
+		FGroundVoice Tv(Rate, 1.1, 1, nullptr, 3u);
+		Ground(Tv, Tar, 1.0, Air, Str);
+		SIMTEST_CHECK(Rms(Air, 4800) > 0.001, "on a hard road her lugs hum and the tyres sizzle");
+
+		FFeel Mud;
+		Mud.Speed = 2;
+		Mud.On = 1;
+		Mud.Earth = 1;
+		Mud.Squelch = 1;
+		Mud.Slide = 0.8;
+		FGroundVoice Mv(Rate, 1.1, 1, nullptr, 4u);
+		Ground(Mv, Mud, 2.0, Air, Str);
+		SIMTEST_CHECK(Rms(Air, 4800) > 0.002, "spinning in mud: the suck and the churn");
+
+		FGroundVoice Bv(Rate, 1.1, 1, nullptr, 5u);
+		FFeel Bump;
+		Bump.Blows.push_back({EBlow::Bump, 1.0, 0});
+		Ground(Bv, Bump, 0.1, Air, Str);
+		const double Struck = Peak(Str);
+		Ground(Bv, FFeel(), 2.0, Air, Str);
+		SIMTEST_CHECK(Struck > 0.005 && Peak(Str, size_t(1.5 * Rate)) < 1e-4, "a bump rings her body and dies away");
+	}
+
+	SIMTEST_SECTION("Her joints and the recorded creaks and hits (Data/Sounds/DeadIron/Chassis)");
+	{
+		FChassisPieces Pieces;
+		std::string Why;
+		const bool bLoaded = LoadChassisPieces("Data/Sounds/DeadIron", Pieces, &Why);
+		if (!bLoaded) std::printf("       %s\n", Why.c_str());
+		SIMTEST_CHECK(bLoaded, "every chosen set of pieces reads from the shipped data");
+		SIMTEST_CHECK(Pieces.Sets[int(EPieces::Leaf)].N.size() == 32 && Pieces.Sets[int(EPieces::Frame)].N.size() == 16 && Pieces.Sets[int(EPieces::Bang)].N.size() == 16 &&
+						  Pieces.Sets[int(EPieces::Rattle)].N.size() == 16 && Pieces.Sets[int(EPieces::Load)].N.size() == 16,
+			"as many pieces as Dead Iron cut (32 squeaks, 16 groans, bangs, rattles, loads)");
+		SIMTEST_CHECK(Pieces.Sets[int(EPieces::Shackle)].Empty(), "and none for the shackles (Dead Iron's choice)");
+
+		// An old truck's springs working slowly, loaded: the joints catch and let go, and play their pieces.
+		FGroundVoice Jv(Rate, 1.1, 1, &Pieces, 6u);
+		FFeel Work;
+		Work.Wear = 0.9;
+		std::vector<float> Air, Str, AllAir;
+		int Played = 0;
+		for (int k = 0; k < 40; k++)
+		{
+			Work.LeafF = 0.12 * std::sin(k * 0.4);
+			Work.LeafR = -0.1 * std::sin(k * 0.35);
+			Work.Twist = 0.06 * std::sin(k * 0.3);
+			Ground(Jv, Work, 0.1, Air, Str);
+			Played = std::max(Played, Jv.Voices());
+			AllAir.insert(AllAir.end(), Air.begin(), Air.end());
+		}
+		std::printf("       joints let go %d times, %d voices at most, rms %.4f\n", Jv.Slips(), Played, Rms(AllAir));
+		SIMTEST_CHECK(Jv.Slips() > 20, "her joints stick and slip as her springs work");
+		SIMTEST_CHECK(Played > 0 && Rms(AllAir) > 1e-3 && Finite(AllAir), "and the recorded squeaks and groans are heard");
+
+		FGroundVoice Hv(Rate, 1.1, 1, &Pieces, 7u);
+		FFeel Hard;
+		Hard.Cargo = 1;
+		Hard.Blows.push_back({EBlow::Landing, 1.4, 1});
+		Ground(Hv, Hard, 0.05, Air, Str);
+		const int HitVoices = Hv.Voices();
+		Ground(Hv, FFeel(), 1.0, Air, Str);
+		SIMTEST_CHECK(HitVoices >= 2 && Peak(Air) > 0.01, "a hard landing plays the recorded bang, her rattle and her load");
+	}
+
+	SIMTEST_SECTION("Cheap enough for every truck in earshot");
+	{
+		FChassisPieces Pieces;
+		LoadChassisPieces("Data/Sounds/DeadIron", Pieces);
+		FPipesVoice P(Rate, 6, 2700, 1.1, ExhaustVoice("ranger"));
+		FTruckLayers L(Rate);
+		FGroundVoice G(Rate, 1.1, 1, &Pieces, 9u);
+		FLayerFeed F;
+		F.bRunning = true;
+		F.Rpm = 1500;
+		F.Speed = 8;
+		F.Torque = 400;
+		F.ShaftPerMetre = 2.3;
+		F.Temp = 100;
+		P.Set(1500, 0.6, 0.2, 1);
+		FFeel Fe;
+		Fe.Speed = 8;
+		Fe.On = 1;
+		Fe.Gravel = 0.6;
+		Fe.Earth = 0.4;
+		Fe.Rattle = 0.4;
+		Fe.Wind = 0.1;
+		Fe.LeafF = 0.1;
+		Fe.Twist = 0.05;
+		std::vector<float> A(480), B(480), C(480);
+		const auto T0 = std::chrono::steady_clock::now();
+		const int Blocks = Rate * 5 / 480;
+		for (int b = 0; b < Blocks; b++)
+		{
+			L.Set(F, 0.01);
+			G.Set(Fe);
+			P.Render(A.data(), 480);
+			L.Render(A.data(), 480);
+			G.Render(B.data(), C.data(), 480);
+		}
+		const double Ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count();
+		std::printf("       5 s of one truck's computed sound in %.1f ms\n", Ms);
+		SIMTEST_CHECK(Ms < 5000 * 0.08, "under 8 % of one core a truck (in a plain build)");
+	}
+
+	return SimTest::Finish("truck_sound_test");
+}

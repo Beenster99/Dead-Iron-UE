@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Every sound of Dead Iron**: her exhaust's pipes over the recorded engine, the engine bay's whine, fan, rattle and ticks, the brakes' squeal, gravel, mud and grass under her tyres, her springs and creaking joints, and the tools' own sounds. And a **horn**: **H**, or **LB + RB** on a controller ([[sound]]).
 - **An empty shed to start**: no cans, booster, work lights, press, stands or tool chest standing about. Cans, batteries and the booster come from the parts book ([[shop]]); the bench press, the stands and the work lights are upgrades on the noticeboard ([[upgrades]]).
 
 ## 0.3.0
