@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "Hoist/DIOverheadHoist.h"
 #include "Net/UnrealNetwork.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 const FName ADIHoistRemote::KindId(TEXT("hoistRemote"));
 
@@ -52,6 +53,13 @@ FTransform ADIHoistRemote::RestOn(const AActor* InCradle)
 	// remote's likewise: its mesh's frame onto the cradle's at the rest spot.
 	const FTransform F = ADIOverheadHoist::ModelFix(ADIOverheadHoist::Model(TEXT("hoist_trolley")));
 	return F * FTransform(Rest) * F.Inverse() * InCradle->GetActorTransform();
+}
+
+void ADIHoistRemote::BeginPlay()
+{
+	Super::BeginPlay();
+	// The hoist is a shed upgrade (Docs/Upgrades.md): its remote stands and is shown only once it's bought.
+	if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, TEXT("overhead_hoist"));
 }
 
 void ADIHoistRemote::HostPair(ADIOverheadHoist* InHoist, AActor* InCradle)

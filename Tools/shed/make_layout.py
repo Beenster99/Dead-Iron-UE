@@ -267,8 +267,11 @@ def with_upgrades(name, shed, items_from=None):
         items.append(it)
     for it in add.get("items", []):
         it = dict(it)
-        up = it.pop("upgrade")
-        if "marker" not in it:
+        up = it.pop("upgrade", None)
+        instead = it.pop("instead_of", None)   # stands in the upgrade's place until it's bought (DIUpgradeNot_)
+        if instead:
+            it["tags"] = list(it.get("tags", [])) + ["DIUpgradeNot_" + instead]
+        elif "marker" not in it:
             it["tags"] = list(it.get("tags", [])) + ["DIUpgrade_" + up]
         items.append(it)
     shed["items"] = items
@@ -319,8 +322,8 @@ def main():
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
             shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays") if k in base}, **shed)
-        shed = with_upgrades(name, shed, shed.get("items_from"))
         shed = with_rooms(name, shed, like)
+        shed = with_upgrades(name, shed, shed.get("items_from"))   # (after the rooms: their fittings are upgrades too)
         for b in shed.get("shell", []):
             if b.get("skin") and b["skin"] not in skins:
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))

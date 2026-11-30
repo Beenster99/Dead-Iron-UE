@@ -441,6 +441,26 @@
    "name": "Parts washer",
    "about": "A tub of solvent on a drum: wash the dirt off parts laid by it"
   },
+  "prop:door_boards": {
+   "name": "Boarded doorway",
+   "about": "Planks over a doorway: the room behind it is still to be built"
+  },
+  "prop:pit_cover": {
+   "name": "Pit cover plates",
+   "about": "Chequer plate over where the inspection pit will be dug"
+  },
+  "prop:fourth_wall": {
+   "name": "Front doors",
+   "about": "The open front closed in, its roller doors rolled up: out of the wind and wet"
+  },
+  "prop:lean_to": {
+   "name": "Lean-to",
+   "about": "A roof on posts by the shed: anything under it stays dry"
+  },
+  "prop:hardstanding": {
+   "name": "Hardstanding",
+   "about": "A concrete slab in the yard: firm in any weather"
+  },
   "prop:parts_racking": {
    "name": "Parts racking",
    "about": "Steel racking: shelves for stripped parts and deliveries"

@@ -1,4 +1,5 @@
 #include "Shed/DIPitTest.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/DecalComponent.h"
@@ -128,6 +129,12 @@ void ADIPitTest::Tick(float DeltaSeconds)
 	{
 	case 0:   // settle: the level, the player, the truck
 		if (StepAge < 8.0 || !P) return;
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
+			for (const TCHAR* Id : {TEXT("inspection_pit")})
+			{
+				FString Say;
+				U->HostGrant(Id, Say);   // (a shed upgrade: bought first, as a team would)
+			}
 		Next();
 		return;
 	case 1:   // built
