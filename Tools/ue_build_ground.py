@@ -62,6 +62,10 @@ def fresh(name, cls, factory):
         # (0.4.0: the estate drew base colour 0 and roughness 0, a pale mirror, after this script ran last).
         f = unreal.load_asset(path)
         mel.delete_all_material_expressions_in_function(f)
+        # (UE 5.8 leaves some FunctionInputs behind; each run then added another set, and a caller's second
+        # 'RutTex' came out unwired: 0.5.1's estate drew the default checker. Delete what's left one by one.)
+        for e in list(mel.get_material_function_expressions(f)):
+            mel.delete_material_expression_in_function(f, e)
         return f
     if assets.does_asset_exist(path):
         assets.delete_asset(path)

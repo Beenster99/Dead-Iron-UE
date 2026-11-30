@@ -67,7 +67,7 @@ private:
 		TWeakObjectPtr<USceneComponent> Pivot[DeadIronDash::DialCount];
 		FQuat Base[DeadIronDash::DialCount];
 		float Now[DeadIronDash::DialCount] = {};
-		TWeakObjectPtr<UMaterialInstanceDynamic> FaceLook, LampLook;
+		TWeakObjectPtr<UMaterialInstanceDynamic> FaceLook, LampLook, NeedleLook;
 		DeadIronDash::DashLayout Layout;
 		// The lamps' section, kept to change its colours.
 		TArray<FVector> LampPos, LampNormal;
@@ -85,6 +85,10 @@ private:
 	TMap<FString, TObjectPtr<UTexture2D>> Faces;
 	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInterface> FaceMaterial;
+	// The needles' colour, as a picture for the faces' material (cream, solid): they are drawn in it too.
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> NeedleTex;
+	UTexture2D* NeedlePaint();
 	bool bWarnedMaterial = false;
 
 	UTexture2D* FacesOf(const FString& Kind);

@@ -8,10 +8,13 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
+#include "Ground/RutPatch.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIEstate.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Shed/DIShedLights.h"
@@ -188,6 +191,35 @@ void ADIPitTest::Tick(float DeltaSeconds)
 				const double Sx = At.X / 100.0, Sz = At.Y / 100.0;
 				if (!G->InHole(Sx, Sz)) return Fail(TEXT("open"), TEXT("the ground's rut patch is drawn over the pit (no hole in the map's ground there: ADIEstate didn't find the DIShedPit blocks)"));
 			}
+		// The patch leaves its holes through its material's mask: drawn with the engine's checker (0.5.1, when the
+		// ground's materials didn't compile) or an opaque material it fills the pit flush with the floor anyway.
+		const UMaterial* Checker = UMaterial::GetDefaultMaterial(MD_Surface);
+		for (TActorIterator<ARutPatch> It(W); It; ++It)
+		{
+			const UMaterialInstanceDynamic* M = It->PatchMaterial();
+			if (!M) continue;   // (never shown without its material)
+			UMaterial* Base = const_cast<UMaterialInstanceDynamic*>(M)->GetBaseMaterial();
+			if (!Base || Base == Checker)
+				return Fail(TEXT("open"), TEXT("the ground's rut patch draws the engine's grey checker, which can't leave the pit's hole: it fills the pit to the floor (Tools/ue_build_ground.py's M_GroundPatch)"));
+			if (Base->GetBlendMode() != BLEND_Masked)
+				return Fail(TEXT("open"), FString::Printf(TEXT("the ground's rut patch material %s isn't masked, so it can't leave the pit's hole: it fills the pit to the floor"), *Base->GetName()));
+		}
+		// And the map's own ground round the shed has its material, not the checker.
+		const FBox Pit(FVector(At.X - 100.0, At.Y - 100.0, PitZ - 10.0), FVector(At.X + 100.0, At.Y + 100.0, FloorZ + 10.0));
+		for (TActorIterator<AActor> It(W); It; ++It)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Comps(*It);
+			for (UPrimitiveComponent* C : Comps)
+			{
+				if (!C || !C->IsVisible() || !C->ComponentHasTag(TEXT("DIEstateGround")) || !C->Bounds.GetBox().Intersect(Pit)) continue;
+				for (int32 i = 0; i < FMath::Max(1, C->GetNumMaterials()); i++)
+				{
+					UMaterialInterface* M = C->GetMaterial(i);
+					if (!M || M->GetBaseMaterial() == Checker)
+						return Fail(TEXT("open"), FString::Printf(TEXT("the map's ground by the pit (%s) draws the engine's grey checker"), *(*It)->GetActorNameOrLabel()));
+				}
+			}
+		}
 		Pass(TEXT("open"));
 		Next();
 		return;

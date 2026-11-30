@@ -68,6 +68,9 @@ colour's first output, which is its RGB only, so `M_DIDialFace` didn't compile. 
 colour's own `A` output, and the script fails (`dash assets FAILED`) when the material has an input unwired or
 no pixel shader.
 
+The needles are drawn by the game (a box each, `DashNeedle0-4`, in `M_DIDialFace` with a solid cream picture,
+lit with the faces): 0.5.1's placeholder check counted the engine's cube they were before as grey-box.
+
 ## The levers move
 
 The person (30 Nov 2026, after 0.5.0): "the levers that I click on should move". Dead Iron draws each cab lever
