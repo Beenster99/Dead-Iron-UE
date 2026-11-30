@@ -69,6 +69,9 @@ struct FAvatarIn
 	// On foot: how far his eye is forward of where it stands (cm; the player leaning in over an engine
 	// bay or a wheel, DICharacter Lean): he bends from the hips until it is there (at most MaxReachLean).
 	double EyeForward = 0.0;
+	// On foot: leaning on a vehicle to push her (Docs/Push.md), 0 none .. 1 shoving hard: he leans into her from
+	// the hips (up to PushLeanDeg), one foot set back to drive from; his hands go on her by their targets.
+	double PushLean = 0.0;
 	// Lying on his back (Docs/Lie.md): his head the way he faces, his face up, his eye EyeHeight over the
 	// ground (the camera's) and his feet back along the floor behind him; his back on what is LieBack over
 	// the ground (0: the floor; a creeper's pad), his heels on the floor. LookPitch is the look's (+ up from
@@ -103,6 +106,8 @@ public:
 	// her cushion (degrees), and the lean he took this frame. On foot, leaning in (EyeForward): the most he
 	// bends from the hips, and the bend he took this frame.
 	static constexpr double PelvisOverSeat = 11.0, MaxSeatLean = 55.0, MaxReachLean = 70.0;
+	// Pushing (PushLean 1): how far he leans in, degrees, and how far back his back foot goes (cm).
+	static constexpr double PushLeanDeg = 26.0, PushFootBack = 30.0;
 	double SeatLean = 0.0, ReachLean = 0.0;
 	// The palm's middle from the wrist, along the fingers and out of the palm (cm). Round a handle the palm's
 	// skin is PalmSkin out of its bones (Docs/Avatar.md "Tool grips").

@@ -110,6 +110,8 @@ private:
 	void Gather(float Dt);
 	void GatherSeated(ADITruck* T, float Dt);
 	void HandToTool();
+	// Leaning on a vehicle to push her (Push/DIPushHands): the lean, both palms on her.
+	void HandsToPush();
 	void Place();
 	void Apply(UPoseableMeshComponent* M, bool bNoHead);
 };

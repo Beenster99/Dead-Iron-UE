@@ -72,6 +72,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("HotNext"), TEXT("Hot bar: next thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_RightShoulder), NO_}},
 	{TEXT("HotPrev"), TEXT("Hot bar: last thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
 	{TEXT("Lie"), TEXT("Lie down on your back (on the creeper you look at or stand over), again to get up"), F, Walk, {EKeys::L, FKey()}, {LB_(Gamepad_RightThumbstick), NO_}},
+	{TEXT("Push"), TEXT("Push the vehicle you face (her handbrake off: walk into her), again to stop"), F, Walk, {EKeys::P, FKey()}, {LB_(Gamepad_Special_Right), NO_}},
 	{TEXT("Throttle"), TEXT("Accelerator"), D, Driving, {EKeys::W, EKeys::Up}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("Brake"), TEXT("Brake"), D, Driving, {EKeys::S, EKeys::Down}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("SteerLeft"), TEXT("Steer left"), D, Driving, {EKeys::A, EKeys::Left}, {NO_, NO_}},

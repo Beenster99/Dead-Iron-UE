@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## 0.7.0
 
+- **Push a vehicle by hand**: face her with empty hands and press **P** (a controller's **LB + Menu**) to lean on her, then walk into her. Let her handbrake off and put her in neutral first. One person pushes a Scout or a Wayfarer, two push the bigger trucks, and it works best on the shed's floor ([[pushing]]).
 - **Deliveries look like what you ordered**: water dispersant, charged batteries, steel plates, the booster pack and the torch were plain boxes. Each is now its own model: a blue aerosol, a pair of heavy batteries with rope handles, a sheet of steel, a yellow jump pack with its leads and clamps, and a rubber torch.
 - **Grit is endless**: the sandblaster never runs out, so blast grit is no longer sold and no longer stands on the supplies shelves ([[blast-and-paint]]).
 - **The Thane drives**: the tank runs on her two tracks. Steer her with **A D** or the stick as a truck, or pull her two steering levers back with the mouse. In neutral she turns on the spot; her tracks go round and ride her road wheels ([[thane]]).

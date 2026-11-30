@@ -33,7 +33,7 @@ enum class EDIKey : uint8
 	AdjustUp, AdjustDown, WinchIn, WinchOut, Hook, ColourPrev, ColourNext, Finish, Coat,
 	HoistUp, HoistDown, HoistLeft, HoistRight, CraneOut, CraneIn,
 	HotNext, HotPrev,
-	Lie,
+	Lie, Push,
 	// Driving.
 	Throttle, Brake, SteerLeft, SteerRight, Handbrake, GearUp, GearDown, Range, FourWD, DiffLock,
 	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave, SeatWork, SeatWorkBack, Horn, Lights,

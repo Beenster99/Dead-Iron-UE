@@ -522,7 +522,13 @@ void ADICharacter::OnRep_Running()
 
 void ADICharacter::ApplyRunning()
 {
-	GetCharacterMovement()->MaxWalkSpeed = (bRunning ? RunSpeed : WalkSpeed) * WaterPace;
+	GetCharacterMovement()->MaxWalkSpeed = (bRunning ? RunSpeed : WalkSpeed) * WaterPace * PushPace;
+}
+
+void ADICharacter::SetPushPace(float Pace)
+{
+	PushPace = FMath::Clamp(Pace, 0.05f, 1.f);
+	ApplyRunning();
 }
 
 void ADICharacter::SetWaterPace(float Pace)

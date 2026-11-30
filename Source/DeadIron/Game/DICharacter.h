@@ -56,6 +56,8 @@ public:
 	static constexpr float RunSpeed = 700.f;
 	// Wading (Wade/DIWadeComponent): their pace in water, times walking or running speed (1 on land).
 	void SetWaterPace(float Pace);
+	// Leaning on a vehicle to push her (Push/DIPushHands): a share of a walk (1: none). Host and owner both set it.
+	void SetPushPace(float Pace);
 
 	// Lying on their back (every machine), and the creeper they lie on (null: the floor).
 	bool IsLying() const { return bLying; }
@@ -89,6 +91,7 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDITruckRighting> Righting;
 	float WaterPace = 1.f;
+	float PushPace = 1.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
 

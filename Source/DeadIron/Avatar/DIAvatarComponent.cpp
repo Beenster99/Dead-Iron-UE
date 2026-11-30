@@ -24,6 +24,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Kit/DIKitComponent.h"
+#include "Push/DIPushHands.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/Paths.h"
@@ -385,6 +386,33 @@ void UDIAvatarComponent::Gather(float Dt)
 		}
 	}
 	HandToTool();
+	HandsToPush();
+}
+
+void UDIAvatarComponent::HandsToPush()
+{
+	// Leaning on a vehicle to push her (Push/DIPushHands, replicated, so everyone sees it): he leans in, his
+	// palms flat on her where his reach meets her (the same trace on every machine), shoulder width apart.
+	const UDIPushHands* Push = UDIPushHands::Of(GetOwner());
+	if (!Push || !Push->Pushing() || In.bLying || In.bInAir) return;
+	In.PushLean = Push->Lean();
+	FVector At, Dir;
+	double Ahead = 50.0, Up = 118.0;
+	if (UDIPushHands::Touch(GetOwner(), Push->Pushing(), At, Dir))
+	{
+		const FVector L = Frame.InverseTransformPosition(At);
+		Ahead = FMath::Clamp(L.X - 1.5, 30.0, 62.0);
+		Up = FMath::Clamp(L.Z + 8.0, 95.0, 140.0);
+	}
+	for (int32 S = 0; S < 2; ++S)
+	{
+		DeadIronAvatar::FHandTarget& T = In.Hand[S];
+		T.bOn = true;
+		T.At = DeadIronSim::V3(Ahead, S ? 22.0 : -22.0, Up);
+		T.Fingers = DeadIronSim::V3(0.1, 0.0, 1.0);
+		T.Palm = DeadIronSim::V3(1.0, 0.0, 0.0);
+		T.Grip = 0.1;
+	}
 }
 
 void UDIAvatarComponent::HandToTool()

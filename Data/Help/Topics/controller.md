@@ -26,6 +26,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **Y** | Get in (by a door) |
 | **Right stick click** | Crouch, again to stand |
 | **LB + Right stick click** | Lie down on your back (on a creeper you look at), again to get up |
+| **LB + Menu** | Push the vehicle you face (her handbrake off), again to stop |
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
