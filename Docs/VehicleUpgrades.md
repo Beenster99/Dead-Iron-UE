@@ -19,7 +19,7 @@ V4 cab, lights and air, V5 role kits, V6 balance and paths.
 | Each upgrade on each kind that takes it: an add-on place `upg_<id>` with its model `parts/upg_<id>.glb` | `Data/Vehicles/<kind>/vehicle.json` (written by the tool) |
 | The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (run by `Tools/vehicles/export_vehicles.py` after `running_gear.py`; `--check` in CI) |
 | The rules, plain C++ | `Source/DeadIron/Sim/VehicleUpgrades/VehicleUpgrades.*`, tested in `SimTest/VehicleUpgrades` |
-| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1` |
+| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1`; the hauling kits' deck `Source/DeadIron/Haul/` (Docs/Haul.md) |
 | V4's models, the cab console point and the clash check | `Tools/vehicle_upgrades/cab_models.py`, `Tools/vehicle_upgrades/clearance.py`; lamps' light in `Source/DeadIron/Sim/VehicleUpgrades/Lamps.*`, drawn by `Vehicle/DITruckLamps` |
 
 ## Fitting points
@@ -312,6 +312,93 @@ her bed's frame. If no way is clear, the kind has no room for it: the tool write
 lane it keeps to in the point for `check_room`; where its model sits is the point (or
 `cab_models.shift`) plus the variant.
 
+## V5 role kits: hauling and towing (part B)
+
+Family `role`. The Carrier's deck kits first (PR 1); the Drover's underlift, the Wayfarer's tow pack and
+winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes, and the low trailer's kits
+follow. The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
+
+| Upgrade | Point | What it does |
+|---|---|---|
+| Deck winch `deckWinch` | bed, slung under the headboard (slot `winchDrum`) | `winch.pull`, `winch.speed` x1.6; needs an engine |
+| Hydraulic ramps `hydraulicRamps` | rear, the power pack on her left | `deck.rampLength` +1.2, `deck.rampTime` 2.5, `deck.powered` 1 |
+| Tilt bed `tiltBed` | bed, the rams under her middle | `deck.tilt` 1: let down, one straight slope foot to headboard |
+| Deck extensions `deckExtensions` | bed, channels under her tail | `deck.overhang` +1, `deck.capacity` +2000 |
+| Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1 |
+
+All five are `home` the Carrier (a deck is hers). Their models (`Tools/vehicle_upgrades/haul_models.py`)
+sit under her deck's floor or in its edge rails, so a carried truck never stands in one. Her own deck
+numbers come from her own tuning (`UDIVehicleUpgradeSubsystem::HaulOf`, `HaulSpec` beside her
+`RecoverySpec`). Checked in SimTest `deck_test` and on the PC by `Tools/haul_test.ps1`.
+
+## V5: ground, crew and workshop kits
+
+Part C of stage V5 (parts A and B, the hauling and towing kits, are their own). Nine upgrades in the
+family `role`, each refused on a truck too small for it. Checked in SimTest `role_kits_test` and on the
+PC by `Tools/role_kits_test.ps1`.
+
+| Upgrade | Point | Kinds | What it does |
+|---|---|---|---|
+| Dozer blade `dozerBlade` | nose (blade mounts) | Drover, Colossus, Thane | `blade` block: drag 26 kN, edge 0.62 m ahead of her front, drops 0.28 m. Switch `blade` in her cab |
+| Recovery spade `recoverySpade` | tail (spade mounts) | Drover, Colossus, Thane | `spade` block: holds 320 kN, 0.6 m behind her tail, drops 0.35 m. Switch `spade` |
+| Canvas tilt `canvasTilt` | cover (bed sides) | Ranger | `loadFloor.high` 1.5 m. Slot `bedBody` |
+| Hard body `hardBody` | cover | Ranger | `loadFloor.high` 1.6 m; carries a strap and a shovel. Slot `bedBody` |
+| Spotlight ring `spotlightRing` | roof | Ranger | four work beams, ahead, behind and to each side; `lamps.work` +0.8 |
+| Searchlight `searchlight` | roof | Scout | one beam, 6000 lm, 300 m, 2 to 5 deg; `lamps.extra` +0.5 |
+| Roll cage `rollCage` | cage (cab inside) | Scout | a guard, zone `roof`, takes 0.8 of a knock |
+| Parts store `partsStore` | bed | Wayfarer | racks down both sides (`takes`); carries 2 straps and a kinetic rope |
+| Workshop fit-out `workshopFitOut` | bed | box trailer | bench and vice, shelving, a field press (`press`); `takes` three rooms on her floor |
+
+**New points** (`upgrades.py` `points_of`): `nose` across her front below her bumper (or her hull's
+front), `tail` behind her chassis' end, `cover` over her bed, `cage` under her roof inside her cab. The
+heavy trucks' nose and tail take 1.2 t to 2.5 t; the rest have none, so a Ranger is told "she has no
+blade mounts to bolt it to".
+
+**New in a row**: `press` (true: the tool writes where its bed is into her vehicle.json place, `press`)
+and `takes` (rooms on her load floor, design frame `[x0, x1, z0, z1]`, that its racks or bench take:
+the cargo puts nothing there). The overlap rule at a point now applies only to two upgrades some kind can
+take together (the trailer's fit-out and a truck's compressor share a point name but never a truck). A
+row's `rim` (m) makes its lane only a band that wide round the rim of its box, across and along (the
+spotlight ring round a roof): an upgrade wholly inside its open middle (the wireless set) is clear of it.
+The fit-out shares the slot `bedFitting` with the kit lockers: a trailer has one or the other.
+
+**The blade and spade** (`Sim/VehicleUpgrades/GroundKit`): blocks in her tuning made by `set` edits,
+worked from switches in her cab (`TruckState::Blade`, `Spade`). The host's `UDIVehicleUpgradeSubsystem`
+is an `IDITruckPulls` source and runs `StepGroundKit` before each of her small steps:
+- the blade, down, going forward faster than 5 cm/s: every 25 cm its edge goes it levels round patches
+  across her rub width (and the stretch back to the last stroke) with `IDig::Level`, a new dig map op
+  (kind 4, `Code` the radius in cm) that zeroes depth and pushed-up mud and is sent to every machine
+  like the others; it drags up to its `drag` from 0.6 m/s;
+- the spade, down: its teeth dig in where they are, and a stiff spring (full hold over 12 cm, damped)
+  holds that spot back to there, up to `hold`; past that it ploughs (the spot follows her).
+Every machine draws the blade and spade parts let down by their `drop` while their switches are down
+(eased at 40 cm/s).
+
+**Loads**: `Cargo::Floor::High` (a stack's top over her floor, if not the tuning's) is her tuning's
+`loadFloor.high`; `UDICargoComponent` uses it and adds every fitted upgrade's `takes` to her fixed rooms.
+
+**The roll cage**: `InZone` zone `roof` (up near her roof, knocked down or from the side up high).
+
+**The field press**: the host makes an `ADIFieldPress` (an invisible replicated box tagged `DIBodyPress`)
+attached to a trailer whose fit-out works, its bed where the fit-out's press is drawn, and takes it away
+(letting down what lay in it) when the fit-out comes off or wears out. The repair rules and hands treat
+it as the shed's bench press (`UDIRepairSubsystem::PressesChanged` finds it again).
+
+**Proved** (SimTest `role_kits_test`, on made-up ground): a Drover with the blade down drives a track
+churned 40 cm deep and leaves it under 6 cm; a Ranger then drives it without being thrown about (her body
+turning under half as fast as on the churned one); blade up the ruts stay, blade down she is slower. A
+Drover parked on wet grass with her own winch's full pull at her fairlead is dragged over 2 m bare and
+holds within 30 cm with the spade down. A 1.4 m part is too tall for a bare Ranger's bed and fits under
+the tilt or body. The ring lights the ground over 10 m all round; the searchlight reaches over four
+times as far as the Scout's headlamps. On the PC (`Tools/role_kits_test.ps1`): the field press rides in
+the trailer and a bent wing is pumped straight in it; a Drover's blade levels as she drives and her spade
+digs in.
+
+**Waiting**: the Thane's blade and spade fit but she can't drive until her tracks are ported (the
+person's choice: proved on the Drover now). Wide tracks wait for the tracks too. Crew benches (no
+passengers riding yet), the tea stove, the trailer's generator rack and the long-range wireless (with
+V4 part 2's wireless) come in a later part.
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
@@ -357,6 +444,12 @@ lane it keeps to in the point for `check_room`; where its model sits is the poin
 - `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
   compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
   picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
+- SimTest `deck_test` (V5, Docs/Haul.md): each Carrier kit doing its job against her plain deck.
+- `Tools/haul_test.ps1` on the PC (solo): a dead Ranger winched up a Carrier's hydraulic ramps and home.
+
+- SimTest `role_kits_test` (V5 part C): the blade, spade, loads, lamps, cage, store and fit-out above.
+- `Tools/role_kits_test.ps1` on the PC (solo): the trailer's field press straightening a bent wing, the
+  Drover's blade levelling and spade digging in.
 - CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
 
 ## Adding an upgrade (V1 onwards)

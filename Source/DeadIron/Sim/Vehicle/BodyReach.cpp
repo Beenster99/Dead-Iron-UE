@@ -81,4 +81,98 @@ std::vector<ClimbSpot> ClimbSpots(const BodyCut& Body, const std::vector<ReachBo
 	}
 	return Out;
 }
+
+namespace
+{
+// The tops of a truck's ledges ahead of Feet, in the order they are tried.
+std::vector<V3> LedgesAhead(const V3& Feet, const V3& Fwd, double Radius, double LeastRise, double MostRise, const ClimbRay& Ray)
+{
+	std::vector<V3> Out;
+	const V3 Up(0, 1, 0);
+	// Each face met ahead (a low one may be a spring under her, a higher one her bumper or wing), and the
+	// tops found a little way past it.
+	for (const double H : FClimb::SideAt)
+	{
+		const V3 A = Feet + Up * H;
+		ClimbHit Side;
+		if (!Ray(A, A + Fwd * (Radius + FClimb::Reach), Side) || !Side.bTruck || Side.bStartInside) continue;
+		for (const double In : FClimb::InAt)
+		{
+			const V3 Over = V3(Side.At.x, Feet.y, Side.At.z) + Fwd * In;
+			ClimbHit Top;
+			if (!Ray(Over + Up * (MostRise + 0.2), Over + Up * (LeastRise - 0.05), Top)) continue;
+			if (!Top.bTruck || Top.bStartInside || Top.Normal.y < 0.6) continue;
+			const double Rise = Top.At.y - Feet.y;
+			if (Rise < LeastRise || Rise > MostRise) continue;
+			bool bSeen = false;
+			for (const V3& P : Out) bSeen = bSeen || (P - Top.At).LengthSq() < 0.03 * 0.03;
+			if (!bSeen) Out.push_back(Top.At);
+		}
+	}
+	return Out;
+}
+
+// Feet is where they stand now (Start on the ground, or a ledge on the way up: bRoom whether there is
+// room to stand on it).
+bool ClimbOn(const V3& Start, const V3& Feet, bool bRoom, const V3& Fwd, double Radius, int Step, const ClimbRay& Ray, const ClimbRoom& Room, ClimbPath& Out)
+{
+	if (Step >= FClimb::MostSteps) return false;
+	const double Least = Step == 0 ? FClimb::MinRise : FClimb::MinStep;
+	const double Most = Step == 0 ? FClimb::MostRise : (bRoom ? FClimb::MostStepUp : FClimb::MostFromFoothold);
+	for (const V3& Top : LedgesAhead(Feet, Fwd, Radius, Least, Most, Ray))
+	{
+		if (Top.y - Start.y > FClimb::MostScramble) continue;
+		// Higher and beyond first; else this ledge, if there is room on it.
+		const bool bFits = Room(Top);
+		if (ClimbOn(Start, Top, bFits, Fwd, Radius, Step + 1, Ray, Room, Out)) return true;
+		if (bFits)
+		{
+			Out.Feet = Top;
+			Out.Steps = Step + 1;
+			return true;
+		}
+	}
+	return false;
+}
+} // namespace
+
+bool FindClimbPath(const V3& Feet, const V3& Fwd, double Radius, const ClimbRay& Ray, const ClimbRoom& Room, ClimbPath& Out)
+{
+	return ClimbOn(Feet, Feet, true, Fwd, Radius, 0, Ray, Room, Out);
+}
+
+bool RayBoxes(const V3& From, const V3& To, const BodyCut& Body, const std::vector<ReachBox>& Parts, ClimbHit& Hit)
+{
+	const V3 D = To - From;
+	double Best = 2.0;
+	auto Try = [&](const V3& Lo, const V3& Hi) {
+		const double F[3] = {From.x, From.y, From.z}, Dd[3] = {D.x, D.y, D.z}, L[3] = {Lo.x, Lo.y, Lo.z}, H[3] = {Hi.x, Hi.y, Hi.z};
+		double T0 = 0.0, T1 = 1.0;
+		int Axis = -1;
+		double Sign = 0.0;
+		for (int a = 0; a < 3; a++)
+		{
+			if (std::fabs(Dd[a]) < 1e-12)
+			{
+				if (F[a] < L[a] || F[a] > H[a]) return;
+				continue;
+			}
+			double Ta = (L[a] - F[a]) / Dd[a], Tb = (H[a] - F[a]) / Dd[a];
+			double S = -1.0;
+			if (Ta > Tb) std::swap(Ta, Tb), S = 1.0;
+			if (Ta > T0) T0 = Ta, Axis = a, Sign = S;
+			T1 = std::min(T1, Tb);
+			if (T0 > T1) return;
+		}
+		if (T0 >= Best) return;
+		Best = T0;
+		Hit.At = From + D * T0;
+		Hit.Normal = V3(Axis == 0 ? Sign : 0.0, Axis == 1 ? Sign : 0.0, Axis == 2 ? Sign : 0.0);
+		Hit.bTruck = true;
+		Hit.bStartInside = Axis < 0;
+	};
+	Try(Body.Lo, Body.Hi);
+	for (const ReachBox& B : Parts) Try(B.Lo, B.Hi);
+	return Best <= 1.0;
+}
 } // namespace DeadIronSim

@@ -21,6 +21,7 @@
 #include "Kit/DIKitItem.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Exhaust/Exhaust.h"
+#include "Sim/Fix/Diagnosis.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
 #include "Sim/Vehicle/EngineModel.h"
@@ -363,6 +364,8 @@ void UDIFixComponent::HostPublish()
 	V.StarterDamp = FMath::RoundToFloat(float(DeadIronFix::StarterDamp(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
 	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
+	V.Faults.Reset();
+	for (const std::string& Id : DeadIronFix::FaultsOf(*S, *F, K->Spec)) V.Faults.Add(FName(UTF8_TO_TCHAR(Id.c_str())));
 	OnRep_Seen();
 }
 
@@ -658,6 +661,26 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	}
 }
 
+DeadIronFix::HerLook UDIFixComponent::HerFaultsLook() const
+{
+	DeadIronFix::HerLook Her;
+	if (const ADITruck* T = Truck())
+	{
+		Her.Name = TCHAR_TO_UTF8(*FName::NameToDisplayString(T->Kind.ToString(), false));
+		Her.bMasterOff = !T->ShownControls().bMaster;
+		Her.bStopPulled = T->ShownControls().bStop;
+		Her.bRunning = T->ShownRunning();
+	}
+	for (const FName& Id : Seen.Faults) Her.Faults.push_back(TCHAR_TO_UTF8(*Id.ToString()));
+	Her.Water = Seen.Water;
+	Her.Oil = Seen.OilMark;
+	return Her;
+}
+
+bool UDIFixComponent::HerTrouble() const { return DeadIronFix::HasTrouble(HerFaultsLook()); }
+
+FString UDIFixComponent::HerTopicText() const { return UTF8_TO_TCHAR(DeadIronFix::HerFaultsTopic(HerFaultsLook()).c_str()); }
+
 FString UDIFixComponent::StartHint() const
 {
 	const ADITruck* T = Truck();
@@ -667,7 +690,7 @@ FString UDIFixComponent::StartHint() const
 	if (!T->ShownRunning())
 	{
 		if (CrankedFor > 6.f)
-			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: Why won't she start?)"),
+			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: What's wrong with her?)"),
 				*Key(EDIKey::Leave), *Key(EDIKey::Help));
 		if (!C.bMaster) return FString::Printf(TEXT("To start her: %s turns the master switch on"), *Key(EDIKey::Master));
 		if (C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));

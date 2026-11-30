@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Vehicle/Cab.h"
 #include "Vehicle/SimJson.h"
 
 namespace DeadIronDash
@@ -189,5 +190,14 @@ Quat LeverTurn(const CabLever& L, const LeverPose& Pose)
 double TurnAngle(const Quat& Q)
 {
 	return 2.0 * std::acos(std::clamp(std::fabs(Q.w), 0.0, 1.0));
+}
+
+void LiveLever(DeadIronSim::CabControl& C, const V3& RestAt, const CabLever& L, const LeverPose& Pose)
+{
+	if (L.Control != ELever::Notch && L.Control != ELever::Stick) return;
+	C.Base = L.Pivot;
+	C.At = L.Pivot + (RestAt - L.Pivot).Rotated(LeverTurn(L, Pose));
+	C.Reach = KnobReach;
+	C.bShaft = true;
 }
 } // namespace DeadIronDash

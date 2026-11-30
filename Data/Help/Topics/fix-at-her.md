@@ -13,7 +13,7 @@ Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): th
 
 Stand up to her and look down into her engine bay: you lean in toward what you look at, over a wheel, as far as nothing is in the way. Take a wing and an inner wing off ([[teardown]]) and you can stand right up to her engine. A lever or a screw you look straight at is the hands' to work; look at the part around it to take that part off instead.
 
-**Climbing up her side**: face a wing, a tyre or her bumper and press **Space** (a controller's **X**). You climb up onto it if there is room on top, and from there you look down into her engine bay from above. Walk off the edge to get down.
+**Climbing up onto her**: face her wing, a tyre or her bumper and press **Space** (a controller's **X**). One press scrambles you up on to her bonnet if there is room on it, or onto the wing or bumper if not. From up there you look down into her engine bay from above. Walk off the edge to get down.
 
 ## With empty hands
 

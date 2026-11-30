@@ -34,6 +34,11 @@ struct FBody
 // Bones the pose drives, by the UE5 mannequin's names.
 extern const char* const NeededBones[];
 
+// How much smaller than the model he is drawn and posed: the model is 1.81 m, he plays 1.75 m (0.5.2 co-op:
+// "make avatar a bit shorter"). Read into the rest bones and eye; Avatar/DIAvatarComponent finds the mesh's
+// scale from them, so the mesh shrinks with him. The camera stands at his eye (Game/DICharacter's Eyes).
+constexpr double BodyScale = 0.97;
+
 bool ReadAvatarFile(const std::string& Path, FBody& Out, std::string* Error = nullptr);
 
 // Small maths on top of VecMath (Hamilton quaternions, as Unreal's FQuat: A * B turns by B, then A).

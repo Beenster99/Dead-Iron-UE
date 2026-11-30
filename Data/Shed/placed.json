@@ -61,6 +61,11 @@
    "set": "torqueshed",
    "tris": 216
   },
+  "cb_aerial": {
+   "file": "Data/Upgrades/Models/cb_aerial.glb",
+   "set": "upgrades",
+   "tris": 544
+  },
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
    "set": "upgrades",
@@ -71,6 +76,11 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 2300
+  },
+  "df_loop": {
+   "file": "Data/Upgrades/Models/df_loop.glb",
+   "set": "upgrades",
+   "tris": 640
   },
   "door_boards": {
    "file": "Data/Upgrades/Models/door_boards.glb",
@@ -123,6 +133,11 @@
    "file": "Data/Upgrades/Models/impact_reel.glb",
    "set": "upgrades",
    "tris": 2324
+  },
+  "job_blackboard": {
+   "file": "Data/Upgrades/Models/job_blackboard.glb",
+   "set": "upgrades",
+   "tris": 144
   },
   "ladder_sectioned_01": {
    "file": "build/shed/ladder_sectioned_01/ladder_sectioned_01.gltf",
@@ -227,6 +242,11 @@
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
    "set": "torqueshed",
    "tris": 66676
+  },
+  "phone_bell": {
+   "file": "Data/Upgrades/Models/phone_bell.glb",
+   "set": "upgrades",
+   "tris": 408
   },
   "pit_cover": {
    "file": "Data/Upgrades/Models/pit_cover.glb",
@@ -378,6 +398,11 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 3658
+  },
+  "wall_map": {
+   "file": "Data/Upgrades/Models/wall_map.glb",
+   "set": "upgrades",
+   "tris": 408
   },
   "weather_glass": {
    "file": "Data/Upgrades/Models/weather_glass.glb",
@@ -1485,11 +1510,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -2428,6 +2453,101 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
     }
    ],
    "anchor": {
@@ -2686,6 +2806,184 @@
       90.0,
       20.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],
@@ -2986,6 +3284,20 @@
      "size": [
       685.0,
       730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "label": "Delivery pad",
+     "size": [
+      300,
+      290,
       25
      ],
      "skin": "yard_concrete"
@@ -4343,11 +4655,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -5286,6 +5598,101 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
     }
    ],
    "anchor": {
@@ -5543,6 +5950,184 @@
       90.0,
       20.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],
@@ -5842,6 +6427,20 @@
      "size": [
       685.0,
       730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "label": "Delivery pad",
+     "size": [
+      300,
+      290,
       25
      ],
      "skin": "yard_concrete"
@@ -7199,11 +7798,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -8142,6 +8741,101 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
     }
    ],
    "clear": [
@@ -8342,6 +9036,184 @@
       1160.0,
       10.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],

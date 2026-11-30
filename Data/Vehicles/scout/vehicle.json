@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 21010,
+ "triangles": 20802,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -919,7 +919,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2654,
+   "triangles": 2446,
    "pivot": [
     0,
     0,
@@ -949,7 +949,7 @@
      "paintable": false,
      "color": [
       0.0251,
-      0.0291,
+      0.0292,
       0.0273
      ],
      "metallic": 0.6,
@@ -996,9 +996,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.4957,
-      0.4961,
-      0.4964
+      0.4989,
+      0.4991,
+      0.4992
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -9628,7 +9628,8 @@
    "price": 110,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
   },
   {
    "id": "upg_roofRack",
@@ -9725,6 +9726,238 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+  },
+  {
+   "id": "upg_searchlight",
+   "group": "part",
+   "label": "Searchlight",
+   "file": "parts/upg_searchlight.glb",
+   "triangles": 84,
+   "pivot": [
+    0.0,
+    1.9983,
+    -0.64
+   ],
+   "pivotUE": [
+    -64.0,
+    0.0,
+    199.83
+   ],
+   "bounds": {
+    "min": [
+     0.45,
+     2.0003,
+     -0.52
+    ],
+    "max": [
+     0.65,
+     2.2933,
+     -0.29
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0263,
+      0.0223
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5029,
+      0.4233,
+      0.2542
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3712,
+      0.3968,
+      0.402
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.47,
+     0.03,
+     0.17
+    ],
+    [
+     0.63,
+     0.03,
+     0.17
+    ],
+    [
+     0.47,
+     0.03,
+     0.33
+    ],
+    [
+     0.63,
+     0.03,
+     0.33
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "searchlight",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 260,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A big lamp on a turntable on the Scout's roof, on her lamps switch: a narrow beam that reaches 300 m, to find a truck in the dark from across a glen.",
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 0.5,
+     "lumens": 6000,
+     "reach": 300,
+     "inner": 2,
+     "outer": 5,
+     "at": [
+      0.55,
+      2.1833,
+      -0.296
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_rollCage",
+   "group": "part",
+   "label": "Roll cage",
+   "file": "parts/upg_rollCage.glb",
+   "triangles": 216,
+   "pivot": [
+    0.0,
+    1.2994,
+    -0.64
+   ],
+   "pivotUE": [
+    -64.0,
+    0.0,
+    129.94
+   ],
+   "bounds": {
+    "min": [
+     -0.728,
+     0.8114,
+     -1.76
+    ],
+    "max": [
+     0.728,
+     1.7594,
+     0.48
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0263,
+      0.0223
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5029,
+      0.4233,
+      0.2542
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.678,
+     -0.49,
+     -1.07
+    ],
+    [
+     0.678,
+     -0.49,
+     -1.07
+    ],
+    [
+     -0.678,
+     -0.49,
+     1.07
+    ],
+    [
+     0.678,
+     -0.49,
+     1.07
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "rollCage",
+   "point": "cage",
+   "pointLabel": "cab inside",
+   "price": 520,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A steel cage bolted in under the Scout's roof. If she goes over, or something comes down on her, it takes most of the knock instead of her roof, and is bent by it."
   }
  ],
  "levers": [

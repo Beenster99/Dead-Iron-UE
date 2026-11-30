@@ -43,7 +43,7 @@ The times are minutes of play. They are the same whatever the day length is set 
 
 Nothing to press. The game sees when the job is done: she runs, she is on her wheels, she is where she was wanted. The pay goes into the purse and is said above the hot bar.
 
-The purse and what the team has on show at the top left of the screen, each with its time left ([[on-screen]]).
+The purse shows in the parts book, the order book and on the noticeboard, and each card on the noticeboard shows its time left. The top left of the screen shows only the frame rate ([[on-screen]]).
 
 ## What the purse buys
 

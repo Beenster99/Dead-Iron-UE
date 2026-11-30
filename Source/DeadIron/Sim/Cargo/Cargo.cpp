@@ -98,7 +98,11 @@ double RestOn(const std::string& Fam, double H, const std::vector<const Pile*>& 
 }
 
 // The highest it may stand: her floor's stack limit, or her roof.
-double Ceiling(const Floor& F, const Tuning& Tu) { return F.Top > F.Y ? std::min(Tu.High, F.Top - F.Y) : Tu.High; }
+double Ceiling(const Floor& F, const Tuning& Tu)
+{
+	const double High = F.High > 0 ? F.High : Tu.High;
+	return F.Top > F.Y ? std::min(High, F.Top - F.Y) : High;
+}
 
 // The grip's bounds for a part to lie wholly on her floor (a little over the edge allowed, more over her tail).
 bool Bounds(const Floor& F, const Room& Here, const Tuning& Tu, double Lo[2], double Hi[2])
