@@ -24,7 +24,7 @@ const FLinearColor Wire(0.06f, 0.06f, 0.065f);
 const FLinearColor RopeColour(0.8f, 0.32f, 0.05f);
 const FLinearColor StrapColour(0.85f, 0.7f, 0.05f);
 const FLinearColor BlockColour(0.12f, 0.12f, 0.12f);
-const FLinearColor HookColour(0.35f, 0.08f, 0.05f);
+const FLinearColor HookColour(0.75f, 0.12f, 0.04f);   // (a red forged hook: seen on her bumper)
 } // namespace DIRecoveryStateDetail
 using namespace DIRecoveryStateDetail;
 
@@ -200,7 +200,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			N.Cable = NewCable(1.1f, Wire);
 			N.Second = NewCable(1.1f, Wire);
 			// The hook: a stubby forged hook, near enough a block.
-			N.Hook = NewShape(CubeMesh, FVector(6.f, 4.f, 14.f), HookColour);
+			N.Hook = NewShape(CubeMesh, FVector(7.f, 5.f, 16.f), HookColour);
 			N.Voice = UDIRecoverySound::NewWinch(this);
 			Made.Add(N.Voice);
 			N.Whine = UGameplayStatics::SpawnSoundAttached(N.Voice, T->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, false);
@@ -217,7 +217,18 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			Hook = FMath::VInterpTo(D->Shown, Hook, Dt, 12.f);
 		D->Shown = Hook;
 		D->bHaveShown = bOut;
-		if (!bOut)
+		FVector Rest;
+		if (!bOut && bFair && DeadIronSim::EHook(W.Hook) == DeadIronSim::EHook::Home && R->HookRest(T, Rest))
+		{
+			// Home: on its rest at her bumper, the cable's last few centimetres out of the fairlead to it, so
+			// there is a winch to see and a hook to take (0.4.0, the person: "neither has a winch on the front").
+			const FVector Hang = Rest - FVector(0.f, 0.f, 7.f);
+			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
+			D->Second->SetVisibility(false);
+			D->Hook->SetWorldLocationAndRotation(Hang, T->GetActorQuat());
+			D->Hook->SetVisibility(true);
+		}
+		else if (!bOut)
 		{
 			D->Cable->SetVisibility(false);
 			D->Second->SetVisibility(false);

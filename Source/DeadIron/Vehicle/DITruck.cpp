@@ -38,6 +38,8 @@
 #include "Sim/VehicleLook/TyreSquash.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/DITruckLamps.h"
+#include "Vehicle/DITruckReach.h"
 
 // (Her own: LogDITruck is the subsystem's, file-static, and unity builds join the two files.)
 DEFINE_LOG_CATEGORY_STATIC(LogDITruckModel, Log, All);
@@ -204,7 +206,21 @@ void ADITruck::Build()
 	WheelMeshes.Reset();
 	WheelBase.Reset();
 	WheelSquashes.Reset();
-	if (BuildModel()) Body->SetVisibility(false);
+	// Her lamps (every machine draws them from her controls: Vehicle/DITruckLamps).
+	if (!FindComponentByClass<UDITruckLamps>())
+	{
+		UDITruckLamps* Lamps = NewObject<UDITruckLamps>(this, TEXT("Lamps"));
+		Lamps->RegisterComponent();
+	}
+	if (BuildModel())
+	{
+		Body->SetVisibility(false);
+		// People on foot bump into her parts and her body behind her engine bay (Vehicle/DITruckReach), not one
+		// box round all of her: her Body box stops answering to them.
+		UDITruckReach* Reach = NewObject<UDITruckReach>(this, TEXT("Reach"));
+		Reach->RegisterComponent();
+		if (Reach->Build(FVector(Lo.x, Lo.y, Lo.z), FVector(Hi.x, Hi.y, Hi.z))) Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
 	else
 	{
 		static UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -826,7 +842,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
-			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right")})
+			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right"), TEXT("Lights")})
 		Make(Name, B);
 	MapKeys();
 	// [front end] Settings > Controller (key bindings, look speeds, the steering stick): mapped again at once.
@@ -874,6 +890,7 @@ void ADITruck::MapKeys()
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
 	Keys(TEXT("Right"), EDIKey::RightTruck);
+	Keys(TEXT("Lights"), EDIKey::Lights);
 }
 
 void ADITruck::AddMapping()
@@ -940,6 +957,7 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADITruck::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADITruck::OnLeave);
 	In->BindAction(Action(TEXT("Right")), ETriggerEvent::Started, this, &ADITruck::OnRight);
+	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADITruck::OnLights);
 }
 
 void ADITruck::OnThrottle(const FInputActionValue& V) { ThrottleIn = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
@@ -977,6 +995,7 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::HandThrottleDown)) OnHandThrottleDown();
 	if (Just(EDIKey::View)) OnView();
 	if (Just(EDIKey::RightTruck)) OnRight();   // (no button by default: Dead Iron has none)
+	if (Just(EDIKey::Lights)) OnLights();      // (LB + X, Dead Iron's)
 	// The starter, held (LB + A): let go, it is the keys' again.
 	const bool bPadStarter = FDIKeys::PadDown(PC, EDIKey::Starter, true);
 	if (bPadStarter) Want.bStarter = true;
@@ -1009,6 +1028,7 @@ void ADITruck::OnFourWD() { Want.bFourWD = !Want.bFourWD; }
 void ADITruck::OnDiffLock() { Want.bDiffLock = !Want.bDiffLock; }
 void ADITruck::OnMaster() { Want.bMaster = !Want.bMaster; }
 void ADITruck::OnStop() { Want.bStop = !Want.bStop; }
+void ADITruck::OnLights() { Want.bLights = !Want.bLights; }
 void ADITruck::OnHandThrottleUp() { Want.HandThrottle = FMath::Min(1.f, Want.HandThrottle + 0.1f); }
 void ADITruck::OnHandThrottleDown() { Want.HandThrottle = FMath::Max(0.f, Want.HandThrottle - 0.1f); }
 
@@ -1104,7 +1124,7 @@ void ADITruck::CabFrame()
 	// What it is and how to work it, in the band of prompts (keys or pad buttons as used: UI/DIPrompts).
 	{
 		const FString Id = UTF8_TO_TCHAR(AimedCab->Id.c_str());
-		const bool bWorks = Id != TEXT("lamps") && Id != TEXT("workLights") && Id != TEXT("winch");
+		const bool bWorks = Id != TEXT("workLights") && Id != TEXT("winch");
 		const bool bTwoWay = Id == TEXT("gear") || Id == TEXT("handThrottle") || Id == TEXT("ctis");
 		const FString Click = FDIPrompts::Key(EDIKey::SeatWork), Back = FDIPrompts::Key(EDIKey::SeatWorkBack);
 		const FString Line = !bWorks ? FString::Printf(TEXT("%s   (not working yet)"), UTF8_TO_TCHAR(AimedCab->Label.c_str()))
@@ -1131,8 +1151,9 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("diffLock")) OnDiffLock();
 	else if (Id == TEXT("handbrake")) OnHandbrake();
 	else if (Id == TEXT("handThrottle")) bBack ? OnHandThrottleDown() : OnHandThrottleUp();
+	else if (Id == TEXT("lamps")) OnLights();
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
-	else return false;   // (the headlamps, work lights and winch lever: not in the port yet)
+	else return false;   // (the work lights and the winch lever: not in the port yet)
 	return true;
 }
 

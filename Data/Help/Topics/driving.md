@@ -3,8 +3,8 @@ id: driving
 title: Driving a truck
 section: Driving
 order: 1
-keys: F, I, E, O, H, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button
-keywords: drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever
+keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button
+keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever
 covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
@@ -17,7 +17,8 @@ Her switches and levers work by hand. Put the dot on one and its name shows at t
 
 - **Left click** (the controller's **A**) throws a switch, pulls the stop knob, moves a lever to its other notch, or (held) works the starter.
 - On the gear stick and the hand throttle, **left click** is up or more and **right click** down or less.
-- The headlamps, work lights and winch lever are drawn but don't work yet.
+- The **LAMPS** switch puts her headlamps on and off, as **L** does.
+- The work lights and winch lever are drawn but don't work yet.
 
 Every one also has its key, below, so you can drive without looking for them.
 
@@ -30,6 +31,12 @@ Every one also has its key, below, so you can drive without looking for them.
 3. Hold **E** for the starter until she fires. Let go once she runs.
 
 If she clicks, groans or cranks without firing, see [[wont-start]].
+
+## Her lamps
+
+- **L** (a controller's **LB + X**, or the **LAMPS** switch on her dash) puts her headlamps on and off. They shine only with the master switch on, and light the road ahead, dipped.
+- Her tail lamps glow red with the headlamps. Her **brake lamps** come on bright whenever you brake with the master switch on, lamps or no lamps.
+- A headlamp taken off her (the teardown) is dark. A trailer's lamps follow the truck towing her.
 
 ## Driving
 

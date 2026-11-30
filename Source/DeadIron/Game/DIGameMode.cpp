@@ -8,6 +8,7 @@
 #include "Game/DIPlayerState.h"
 #include "Game/DISpawnTest.h"
 #include "Game/DIStartTest.h"
+#include "Vehicle/DIBayTest.h"
 #include "Hoist/DIHoistTest.h"
 #include "Pad/DIPadTest.h"
 #include "Repair/DIRepairTest.h"
@@ -50,6 +51,8 @@ void ADIGameMode::BeginPlay()
 	ADIPadTest::StartIfAsked(GetWorld(), ShowsTitle());
 	// The player body's check (Avatar/DIAvatarTest.h).
 	ADIAvatarTest::StartIfAsked(GetWorld());
+	// The lamps, the engine bay and towing (Vehicle/DIBayTest.h).
+	ADIBayTest::StartIfAsked(GetWorld());
 }
 
 bool ADIGameMode::ShowsTitle() const

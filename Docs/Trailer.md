@@ -96,5 +96,5 @@ With the other kinds: `ue_import_vehicles.py boxtrailer` imports her parts to `/
 
 ## Not done yet
 
-- Her lamps don't light, and there is no electrics plug to the towing truck.
+- Her lamps follow the towing truck's (Vehicle/DITruckLamps); there is no plug to fit by hand.
 - No sounds of her own yet (the coupling's clunk is the sim's `EvClunk`, for the sound thread to use).

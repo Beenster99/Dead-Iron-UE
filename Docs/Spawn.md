@@ -18,7 +18,7 @@ Owner: the spawn thread ("Fix truck and player spawn"); the empty start and the 
   imported model, on her wheels. A level whose shed has no noticeboard yet (not dressed since) still gets
   the Ranger in the bay at the start, and so do the hands-off tests, all but the spawn check and the start
   check (`-DISpawnTest`, `-DIStartTest`), which order theirs at the board.
-- **L** near a truck on her side or roof (within 9 m), or in her seat, stands her back on her wheels
+- **Backspace** near a truck on her side or roof (within 9 m), or in her seat, stands her back on her wheels
   (`ADITruck::RightHer`, host; `DeadIronSim::TruckSim::Right`). The prompt says so. Rebindable in
   Settings > Controller > Keys. The start's truck (the bay's, or the one placed near the start) rights herself if she goes over in her first 3 to 10 s; other trucks, such as a recovery job's, are left as placed.
 
