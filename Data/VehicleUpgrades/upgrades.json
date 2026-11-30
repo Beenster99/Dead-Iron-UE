@@ -674,6 +674,24 @@
    "home": []
   },
   {
+   "id": "rearWinch",
+   "label": "Rear winch",
+   "family": "recovery",
+   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "rearWinch",
+   "offset": [0, -0.235, 0.13],
+   "size": [0.7, 0.23, 0.24],
+   "mass": 90,
+   "price": 1100,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "rearWinch.on", "set": 1}
+   ],
+   "home": []
+  },
+  {
    "id": "ptoDrive",
    "label": "Power take-off winch drive",
    "family": "recovery",

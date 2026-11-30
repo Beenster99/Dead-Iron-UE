@@ -196,6 +196,27 @@ def models(Model, part, bounds, r4):
         md.box('paint_frame', (-0.66, 0.272, -0.105), (0.66, 0.312, -0.075))
         return md, bolts, []
 
+    def rear_winch(m, u, p):
+        """(V5) A second winch slung under her tail, inboard of her bumper face (z 0.01 to 0.25 m, y -0.35 to
+        -0.12 m about the rear point's middle: clear of the reserve can rack and the tow hitch outboard of
+        it): a cradle plate bolted up under her rear crossmember, an end housing each side, the drum and its
+        wound line between, and a hawse plate at its back where the line leaves under her bumper (Data/Sim/
+        Vehicles/<kind>.json rearWinch.fairlead, 0.2 m below the point's middle)."""
+        md, bolts = Model(), []
+        w = u['size'][0] / 2
+        md.box('paint_frame', (-w, -0.136, 0.016), (w, -0.124, 0.244))
+        for x0, x1 in ((-w + 0.004, -w + 0.06), (w - 0.06, w - 0.004)):
+            md.box('paint_frame', (x0, -0.34, 0.024), (x1, -0.138, 0.236))
+        md.box('raw_steel', (-w + 0.065, -0.31, 0.06), (w - 0.065, -0.17, 0.2))
+        md.box('raw_steel', (-w + 0.095, -0.316, 0.07), (w - 0.095, -0.164, 0.19))
+        md.box('paint_frame', (-0.12, -0.27, 0.012), (0.12, -0.15, 0.022))
+        md.box('raw_steel', (-0.05, -0.226, 0.006), (0.05, -0.194, 0.0105))
+        for x in (-w * 0.7, w * 0.7):
+            for z in (0.06, 0.2):
+                md.box('raw_steel', (x - 0.011, -0.123, z - 0.011), (x + 0.011, -0.112, z + 0.011))
+                bolts.append(r4((x, -0.118, z)))
+        return md, bolts, []
+
     def pto_drive(m, u, p):
         """A take-off box on her gearbox's left side, and a shaft running forward from it."""
         md, bolts = Model(), []
@@ -212,4 +233,4 @@ def models(Model, part, bounds, r4):
     return {'winchUprated': winch_uprated, 'winchHeavy': winch_heavy, 'winchElectric': winch_electric,
             'capstan': capstan, 'twinWinch': twin_winch, 'ropeSynthetic': rope_synthetic, 'cableLong': cable_long,
             'bullbar': bullbar, 'sumpGuard': sump_guard, 'rockSliders': rock_sliders, 'plankMounts': plank_mounts,
-            'ptoDrive': pto_drive}
+            'ptoDrive': pto_drive, 'rearWinch': rear_winch}

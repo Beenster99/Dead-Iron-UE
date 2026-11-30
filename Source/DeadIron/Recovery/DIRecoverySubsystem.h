@@ -83,8 +83,9 @@ public:
 
 	// Where a point of a truck's design frame is drawn now (Unreal's, cm): her fairlead, a tow point.
 	static FVector DesignPoint(const ADITruck* T, const DeadIronSim::V3& P);
-	bool Fairlead(const ADITruck* T, FVector& Out);
-	bool HookRest(const ADITruck* T, FVector& Out);
+	// (Which: 0 her own winch at her nose, 1 the rear winch upgrade's at her tail. False if she has none.)
+	bool Fairlead(const ADITruck* T, FVector& Out, int32 Which = 0);
+	bool HookRest(const ADITruck* T, FVector& Out, int32 Which = 0);
 	bool TowPoint(const ADITruck* T, int32 Point, FVector& Out);
 	// Where her kit is taken from and put back (her tail, at waist height).
 	bool KitBox(const ADITruck* T, FVector& Out);
@@ -99,8 +100,12 @@ public:
 
 	// ---- host ----
 	DeadIronSim::RecoveryWorld* World() { return RWorld.Get(); }
+	// Her slot in the recovery world (her rear winch's slot also gives her from TruckAt; this is her own).
 	int32 SlotOf(const ADITruck* T) const;
 	ADITruck* TruckAt(int32 Slot) const;
+	// The slot of one of her winches (Which as Fairlead's), -1 for none; and the slot of the hook a player holds.
+	int32 WinchSlot(const ADITruck* T, int32 Which) const;
+	int32 HeldSlot(const APawn* P) const;
 
 	// A truck that has just been stood (Spawn) made into a job: set up when her sim is first stepped.
 	// Recovered when on her wheels and stopped within Radius (cm) of Goal (Unreal's).
@@ -112,14 +117,14 @@ public:
 	static float UnrealYaw(double SimYaw);
 
 	// The hands (each checks the player is near enough and returns whether it was done; Why says why not).
-	bool HostTakeHook(APawn* P, ADITruck* T, FString* Why = nullptr);
+	bool HostTakeHook(APawn* P, ADITruck* T, FString* Why = nullptr, int32 Which = 0);
 	bool HostAttachHook(APawn* P, const FDIHookTarget& To, FString* Why = nullptr);
 	bool HostDropHook(APawn* P);
 	bool HostReeve(APawn* P, int32 Strap, FString* Why = nullptr);
 	// The control box (+1 wind in, -1 pay out, 0 let go): from her seat, or beside her fairlead.
-	bool HostLever(APawn* P, ADITruck* T, int32 Dir);
+	bool HostLever(APawn* P, ADITruck* T, int32 Dir, int32 Which = 0);
 	// Whether a player stands where her winch is worked from outside: by her fairlead or her control box.
-	bool AtWinchControls(const APawn* P, const ADITruck* T);
+	bool AtWinchControls(const APawn* P, const ADITruck* T, int32 Which = 0);
 	bool HostTakeKit(APawn* P, ADITruck* T, DeadIronSim::EKit Kind, FString* Why = nullptr);
 	bool HostStowKit(APawn* P, ADITruck* T, FString* Why = nullptr);
 	bool HostRigStrap(APawn* P, int32 Anchor, FString* Why = nullptr);
@@ -197,6 +202,8 @@ private:
 	void Sync();
 	void SetUpJob(FJob& J);
 	void CarryHooks();
+	// (V5) Her rear winch's slot given her in Slots, after AddTruck or Retarget made or dropped it.
+	void MapRear(ADITruck* T, int32 Slot);
 	void Publish();
 	void CheckJobs();
 	void PieceSettled(int32 Piece);

@@ -354,7 +354,7 @@ void ADIRecoveryTest::TickGuest()
 		FVector Rest;
 		if (R->HookRest(Truck, Rest) && FVector::Dist(Me->GetActorLocation(), Rest) < 400.f)
 		{
-			Hands->ServerTakeHook(Truck);
+			Hands->ServerTakeHook(Truck, 0);
 			DoneStep = Step;
 		}
 	}

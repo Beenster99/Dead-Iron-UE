@@ -608,6 +608,23 @@
   "electricSpeed": 0.16,
   "drain": 0.0025
  },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.556,
+   4.7
+  ],
+  "hookRest": [
+   0,
+   0.556,
+   4.85
+  ],
+  "maxCable": 30,
+  "speed": 0.18,
+  "speedRpm": 1000,
+  "pull": 90000
+ },
  "towPoints": {
   "front": [
    0.84,
