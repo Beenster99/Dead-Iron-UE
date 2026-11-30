@@ -86,9 +86,10 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
 		// The driver's eye where the player's body sits (Data/Avatar/seats.json "eyeUp", Docs/Avatar.md):
 		// Dead Iron's eye had no body under it, and a man's on her seat is a little higher.
-		std::map<std::string, double> Ups;
-		if (DeadIronAvatar::ReadSeatEyeUps(TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json"))), Ups))
-			DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		const std::string SeatsPath = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json")));
+		std::map<std::string, double> Ups, Forwards;
+		if (DeadIronAvatar::ReadSeatEyeUps(SeatsPath, Ups)) DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		if (DeadIronAvatar::ReadSeatEyeForwards(SeatsPath, Forwards)) DeadIronAvatar::MoveSeatEyesForward(Seats, Forwards);
 	}
 	return Seats;
 }

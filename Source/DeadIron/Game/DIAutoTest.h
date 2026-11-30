@@ -9,6 +9,11 @@
 //                       forward 3 m or more, and sees the host's character; and when the host's part,
 //                       seen in its hands, lies on the floor for it too, not in the air
 //                       ("coop:guest-sees-part-down").
+//   Then both (after their walk): coop:crouch. Each crouches and stands three times where it is, while
+//                       watching every character in the game, its own and the other's: stood up, the
+//                       body (Avatar/DIAvatarComponent) must stand on the floor. It also logs how far
+//                       each copy's capsule was off the floor (0.5.2: the friend sank a little more
+//                       after each crouch, to the knees by the third).
 //   -DIPerf=<seconds>   after 5 s settling, logs the average and worst frame over that many seconds
 //                       and passes if the average is 60 fps or better.
 //
@@ -17,6 +22,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
 #include "DIAutoTest.generated.h"
 
 class ADILoosePart;
@@ -48,6 +54,14 @@ private:
 	FVector WalkDir = FVector::ZeroVector;
 	FVector LastPos = FVector::ZeroVector;
 	double StuckFor = 0.0, NextNote = 30.0;
+	// Crouch: 0 not started, 1 running, 2 done. Each character's worst gap seen stood up (cm, + over the
+	// floor) for its capsule and its body, and when each last changed between crouched and stood.
+	int32 CrouchState = 0;
+	double CrouchStart = 0.0;
+	int32 CrouchFlips = 0;
+	struct FGaps { double Capsule = 0.0, Body = 0.0; double Changed = 0.0; bool bWasCrouched = false; int32 Seen = 0; };
+	TMap<TWeakObjectPtr<ACharacter>, FGaps> Gaps;
+	void TickCrouch();
 	// The part put down (host: the one it carries; guest: the one it saw carried).
 	TWeakObjectPtr<ADILoosePart> TestPart;
 	double SpawnAt = -1.0, PartAt = -1.0, DownFor = 0.0;
