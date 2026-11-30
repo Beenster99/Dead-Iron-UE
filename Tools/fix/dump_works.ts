@@ -7,6 +7,7 @@
 //   node build/dump_works.js cabs > Data/Vehicles/cabs.json
 import { worksOf, dashPointOf } from '../../reference/dead-iron-64766a9/src/view/truck/works';
 import { SPECS } from '../../reference/dead-iron-64766a9/src/sim/specs';
+import { CONFIG } from '../../reference/dead-iron-64766a9/src/config';
 const KINDS = ['ranger', 'surveyor', 'carrier', 'drover', 'scout', 'wayfarer', 'colossus', 'sixty', 'thane'];
 const round = (k: string, v: unknown) => (typeof v === 'number' ? Math.round(v * 10000) / 10000 : v);
 
@@ -63,7 +64,16 @@ function cabs(): Record<string, unknown> {
       floor('fourWD', 'Front axle: forward rear-wheel drive, back FOUR-WHEEL DRIVE', C.fourWD);
       floor('diffLock', s.diffLock?.front ? 'Differentials, front and rear: forward open, back LOCKED' : 'Rear differential: forward open, back LOCKED', C.diffLock);
     }
-    floor('handbrake', 'Handbrake: back ON', C.handbrake);
+    // (A car's handbrake, the Scout's, lies along her tunnel and is pulled up: clicked at its grip, in the
+    // middle of its lift. Dead Iron's CONFIG.controls.carHandbrake: rest 0.12, top 0.72 rad, grip 0.12 m.)
+    if ((C as any).carHandbrake) {
+      const H = (CONFIG as any).controls.carHandbrake;
+      const a = (H.rest + H.top) / 2;
+      const along = C.handbrake.length - H.grip / 2;
+      const p = C.handbrake.pivot;
+      const r = (v: number): number => +v.toFixed(4);
+      controls.push({ id: 'handbrake', label: 'Handbrake: pull UP', at: [r(p[0]), r(p[1] + along * Math.sin(a)), r(p[2] - along * Math.cos(a))], reach: r(H.grip / 2 + 0.05) });
+    } else floor('handbrake', 'Handbrake: back ON', C.handbrake);
     floor('handThrottle', 'Hand throttle: back for more revs', C.handThrottle);
     if (!s.noWinch) floor('winch', 'Winch: back to WIND IN, forward to pay out (hold)', C.winch);
     if (s.ctis && C.ctis) floor('ctis', 'AIR (tyres): forward to let them DOWN, back to pump them UP (engine running), middle to hold', C.ctis);

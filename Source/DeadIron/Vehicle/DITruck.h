@@ -30,6 +30,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "Sim/Dash/CabGrip.h"
+#include "Sim/Dash/Levers.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "DITruck.generated.h"
@@ -238,6 +239,12 @@ public:
 	// Hands-off tests (Dash/DIDashTest): the mouse taking what is looked at, dragged (back and right
 	// positive, the mouse's units), and let go, as the left button and the mouse do.
 	void TestGrip(bool bDown, FVector2D Drag = FVector2D::ZeroVector);
+	// Her cab's levers, each a mesh of its own turned as it is set (Sim/Dash/Levers.h; the person, 30 Nov 2026:
+	// "the levers that I click on should move"): their ids, and how one's mesh stands turned from upright
+	// now, read off the mesh (false for a lever she hasn't, or whose mesh isn't imported). Hands-off tests
+	// (Dash/DIDashTest) read them; FQuat::AngularDistance between two readings is how far it swung.
+	TArray<FString> LeverIds() const;
+	bool LeverTurnNow(const FString& Id, FQuat& Out) const;
 	// The view from behind: its zoom (a factor on her arm's length), and the seconds since it was last turned.
 	float ChaseZoomNow() const { return ChaseZoom; }
 	float LookIdle() const;
@@ -296,6 +303,20 @@ private:
 	TArray<FAxleDraw> Axles;
 	TArray<DeadIronSim::V3> WheelRest; // each wheel's hub at rest (design frame about her centre, m)
 	UStaticMeshComponent* Fan = nullptr; // (kept alive by Parts)
+	// Her levers as drawn: each one's place, its mesh, and how it stands now (eased to how it is set).
+	struct FLeverDraw
+	{
+		DeadIronDash::CabLever Def;
+		UStaticMeshComponent* Mesh = nullptr; // (kept alive by LeverMeshes)
+		DeadIronDash::LeverPose Pose;
+		bool bPosed = false;
+	};
+	TArray<FLeverDraw> LeverDraws;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> LeverMeshes;
+	void BuildLevers(const FString& Title);
+	void DrawLevers(float Dt);
+	double LeverValue(const DeadIronDash::CabLever& L) const;
 	FVector FanRest = FVector::ZeroVector;
 	float FanAngle = 0.f;
 	// Hangs her models (false if her kind's meshes are not imported).

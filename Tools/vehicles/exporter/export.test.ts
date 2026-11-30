@@ -696,6 +696,44 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     runningOut.push({ id: 'fan', tris: meshTris(view.fan, toDesign, PAINTS, () => false) });
     view.fan.traverse((o: THREE.Object3D) => used.add(o));
   }
+  // Her cab's levers (gear stick, range, front axle, diff lock, handbrake, hand throttle, winch, AIR; a tank's
+  // steering levers): each drawn on its own about its pivot, its arm upright (Dead Iron's angle 0), so Unreal
+  // can turn it as it is worked (the person, 30 Nov 2026: "the levers that I click on should move"). Left out
+  // of the fixtures. Where each pivots, about which axes, and its notches go in vehicle.json's `levers`.
+  const LEVER_CLASSES: Record<string, string> = { NotchLever: 'notch', GearStick: 'stick', CarHandbrake: 'carHandbrake', SteerLever: 'steer' };
+  const leverOut: { id: string; tris: Tri[]; pivot: THREE.Vector3; entry: Record<string, unknown> }[] = [];
+  const unseen = (o: Any): boolean => {
+    const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+    return mat?.side === THREE.DoubleSide || mat?.blending === THREE.AdditiveBlending || !!mat?.map;
+  };
+  for (const c of view.controls as Any[]) {
+    const control = LEVER_CLASSES[c.constructor?.name];
+    const arm: THREE.Object3D | undefined = c.arm;
+    if (!control || !arm) continue;
+    const posed = arm.quaternion.clone();
+    arm.quaternion.identity();
+    c.root.updateWorldMatrix(true, true);
+    const tris = meshTris(arm, toDesign, PAINTS, unseen);
+    arm.quaternion.copy(posed);
+    c.root.updateWorldMatrix(true, true);
+    arm.traverse((o) => used.add(o));
+    if (!tris.length) continue;
+    const m = toDesign.clone().multiply(c.root.matrixWorld);
+    const pivot = new THREE.Vector3().setFromMatrixPosition(m);
+    const ax = (i: number): V3 => {
+      const v = new THREE.Vector3().setFromMatrixColumn(m, i).normalize();
+      return r4(g3([v.x, v.y, v.z]));
+    };
+    const entry: Record<string, unknown> = { id: c.id, control, axes: { x: ax(0), y: ax(1), z: ax(2) } };
+    const C = (CONFIG as Any).controls;
+    if (control === 'notch') {
+      entry.notches = c.o.notches.map((n: Any) => ({ angle: +n.angle.toFixed(4), value: n.value }));
+      if (c.o.home !== undefined) entry.home = c.o.home;
+    } else if (control === 'stick') Object.assign(entry, { planeAngle: c.planeAngle, depthAngle: c.depthAngle, forward: spec.gearbox.gears.length - 2 });
+    else if (control === 'carHandbrake') Object.assign(entry, { rest: C.carHandbrake.rest, top: C.carHandbrake.top, teeth: C.carHandbrake.teeth });
+    else Object.assign(entry, { rest: C.steerLever.rest, back: C.steerLever.back, side: c.side });
+    leverOut.push({ id: `lever_${c.id}`, tris, pivot, entry });
+  }
   const skipBase = new Set<THREE.Object3D>([view.body, view.glass, view.baked].filter(Boolean));
   const fixtures = meshTris(view.group, toDesign, PAINTS, (o: Any) => {
     if (used.has(o) || wheelMeshes.has(o) || skipBase.has(o) || o.name === 'truckFar') return true;
@@ -837,6 +875,28 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     if (p && leftOff.includes(id)) entry.leftOff = true;
     manifestParts.push(entry);
   }
+  // Her levers, upright about their pivots (in the assembled model too, as Dead Iron draws them at angle 0).
+  const leversOut: Record<string, unknown>[] = [];
+  for (const l of leverOut) {
+    const box = new THREE.Box3();
+    for (const t of l.tris) for (const v of t.p) box.expandByPoint(v);
+    const { prims, count } = primsOf(l.tris, l.pivot);
+    const mats = materialsOf(l.tris);
+    for (const mm of mats) if (!allMaterials.some((a) => a.name === mm.name)) allMaterials.push(mm);
+    const file = `parts/${l.id}.glb`;
+    writeGlb(path.join(out, file), [{ name: l.id, prims }], mats, { kind, part: l.id });
+    assembled.push({ name: l.id, translation: G(l.pivot), prims });
+    leversOut.push({
+      ...l.entry,
+      mesh: l.id,
+      file,
+      triangles: count,
+      pivot: r4(G(l.pivot)),
+      pivotUE: cm(G(l.pivot)),
+      bounds: { min: r4([-box.max.x, box.min.y, -box.max.z]), max: r4([-box.min.x, box.max.y, -box.min.z]) },
+      surfaces: mats.map((mm) => ({ tag: mm.name, finish: SURFACES[mm.name].finish, paintable: SURFACES[mm.name].paintable, color: mm.color, metallic: mm.metallic, roughness: mm.roughness })),
+    });
+  }
   writeGlb(path.join(out, `${kind}_assembled.glb`), assembled, allMaterials, { kind });
   const manifest = {
     kind,
@@ -850,6 +910,7 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     triangles,
     zFighting: { found: before.length, foundArea: +before.reduce((s, f) => s + f.area, 0).toFixed(5), afterFix: left.length, afterFixArea: +left.reduce((s, f) => s + f.area, 0).toFixed(5) },
     parts: manifestParts,
+    levers: leversOut,
   };
   fs.writeFileSync(path.join(out, 'vehicle.json'), JSON.stringify(manifest, null, 1) + '\n');
   return { kind, parts: manifestParts.length, triangles, zFighting: manifest.zFighting };
