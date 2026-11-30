@@ -189,6 +189,8 @@ void ADITruck::UseSim(const DeadIronSim::TruckSim* Own)
 	const DeadIronSim::TruckSim* Kinds = Trucks ? Trucks->SimOf(Kind) : nullptr;
 	SimPtr = Own ? Own : Kinds;
 	bOwnSim = Own != nullptr && Own != Kinds;
+	// (Her state reads her spec too, e.g. her tank's size for the fix rules: the one she is stepped with.)
+	if (State && SimPtr) State->Spec = &SimPtr->Spec();
 }
 
 void ADITruck::Build()

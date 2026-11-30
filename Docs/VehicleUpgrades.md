@@ -102,6 +102,38 @@ come off after it). 56 kg, £140. Rear springs 35 % stiffer and damped 25 % more
 a Ranger standing still sits about 2.5 cm higher at the back (SimTest). Fits every wheeled kind and
 the box trailer; not the Thane (no axles) or the Sixty (her springs are too short for it).
 
+## V2: engine, fuel, electrics and the wading kit
+
+Twelve upgrades in the family `engine`, all for a vehicle with an engine (`needs`), so never a trailer.
+Each against the same Ranger without it in SimTest `engine_upgrades_test`:
+
+| Upgrade | Point | What it changes in her tuning | Checked |
+|---|---|---|---|
+| Injection pump tune `pumpTune` | bay, on her engine | `engine.power` x1.12, `fuelSystem.bsfc` x1.05 | further against the same brakes, more fuel, more heat |
+| Turbo kit `turboKit` | bay, on her engine | `engine.power` x1.22, `engine.turbo.gain` +0.45 (lag below full boost) | the same, and slower to answer while it spools |
+| Auxiliary radiator `auxRadiator` | bay | `cooling.radiator` x1.35 | a tuned Ranger's pull, cooler |
+| Oil cooler `oilCooler` | front | `oil.hotThin` x0.4, `cooling.radiator` x1.08 | more oil pressure hot |
+| Long-range tanks `longRangeTank` | under | `fuelSystem.capacity` x1.75 | 210 l; the fix rules fill to and read her gauge against it |
+| Reserve can rack `jerryRack` | rear | `fuelSystem.capacity` +40 | 160 l |
+| Second battery `secondBattery` | under | `electrics.internal` x0.6, `electrics.crankDrain` x0.55 | cranks faster half-flat, drains slower |
+| Heavy-duty dynamo `bigDynamo` | bay, on her engine | `electrics.chargeRate` x1.8, `electrics.chargeRpm` x0.9 | charges faster |
+| Cold-start heater `coldStart` | bay, on her engine | `engine.firstStart.missCold` x0.35, `engine.starter.fireRpm` x0.85, `electrics.crankDrain` x1.1 | a cold Ranger on a tired battery catches |
+| Fuel water trap `waterTrap` | bay | `fuelSystem.water.reach` +0.25 | water at 0.6 in her filter doesn't reach her engine |
+| Raised breathers `breathers` | bay | `water.vent` +1 m | no water in her fuel standing over her filler |
+| Stack exhaust `stackExhaust` | roof | `water.exhaust` +1.6 m, `engine.power` x0.98 | stopped 90 s in water over her exhaust: dry, starts |
+
+The wading kit is her snorkel (Dead Iron's own add-on part, in the book with her engine parts), the
+raised breathers and the stack exhaust: with all three a Ranger crosses a ford 15 cm over her intake
+that drowns a standard one, engine and fuel dry (SimTest).
+
+What V2 added to the truck sim, each 1 or 0 as she comes so nothing changes without an upgrade (the
+Dead Iron traces still match): `engine.power` (her torque curve's scale; `FullTorqueOf`, her radiator
+still sized for her own curve, `CurveTorque`), `cooling.radiator` (her radiator's share), `fuelSystem.
+capacity` read into `VehicleSpec` (and `DeadIronFix::TankLitres`: the fix rules use her own sim's tank;
+`ADITruck::UseSim` points her state at the spec she is stepped with), `water.vent` and `water.exhaust`
+(Docs/VehicleSim.md "Water"). The exhaust rule is new for every truck in the game's water model: stall
+or stop with her exhaust under and she fills, as a real one would.
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
@@ -109,6 +141,7 @@ the box trailer; not the Thane (no axles) or the Sixty (her springs are too shor
   no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;
   her tuning changing and changing back, worn halfway, edits to what she's built as refused; her rear
   sitting up on the proving ground; wear; arrivals (about 20 % of old trucks, never a new one).
+- SimTest `engine_upgrades_test` (V2): the table above.
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
   book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save.
@@ -116,7 +149,12 @@ the box trailer; not the Thane (no axles) or the Sixty (her springs are too shor
 
 ## Adding an upgrade (V1 onwards)
 
-1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits.
+1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits, and its
+   `offset` in the point (m: across, up, along from its middle): its box (size about offset) must lie in
+   the point's box (else "no room for it on her ...") and share none of it with another upgrade at that
+   point (the tool and SimTest refuse an overlap), so any set of them can be on her with nothing drawn
+   through anything else. Keys a row may also have: `needs` ("engine"), `on` ("springs", "engine": what
+   it hangs on), `open` (her bonnet must be open to reach it).
 2. Its model: a function in the tool's `MODELS` that builds it from her parts (boxes in her style; paint
    surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar).
 3. Run the tool, then SimTest; if it needs a new effect the sim doesn't have, that comes first.

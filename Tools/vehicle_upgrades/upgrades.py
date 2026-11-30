@@ -160,6 +160,28 @@ def allowance(kind, m, sims, tune):
     return round(tune['trailerShare'] * m['mass'])
 
 
+def offset(u):
+    """Where in its point's box it sits (m: across, up, along, from the point's middle). Two upgrades at one
+    point must not share any of it (check_room), so both can be on her with no faces fighting."""
+    return u.get('offset') or [0, 0, 0]
+
+
+def check_room(book):
+    """Upgrades at the same point type whose boxes (size about offset) overlap: they would draw through
+    each other on a truck with both. (The same rule is in SimTest.)"""
+    bad = []
+    us = book['upgrades']
+    for i, a in enumerate(us):
+        for b in us[i + 1:]:
+            if a['point'] != b['point'] or (a['point'] == 'axle' and a.get('axle') != b.get('axle')):
+                continue
+            if a.get('slot') and a.get('slot') == b.get('slot'):
+                continue   # (one or the other: never both on her)
+            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])):
+                bad.append('%s and %s overlap at her %s' % (a['id'], b['id'], LABELS.get(a['point'], a['point'])))
+    return bad
+
+
 def fits(u, kind, pts, has_engine):
     """The point it bolts to on her, or why not (Sim/VehicleUpgrades Fits says the same)."""
     if u.get('home') and kind not in u['home']:
@@ -174,6 +196,8 @@ def fits(u, kind, pts, has_engine):
     p = cands[0]
     if any(a > b + 1e-6 for a, b in zip(u['size'], p['size'])):
         return None, 'too big for her %s' % p['label']
+    if any(abs(o) + a / 2 > b / 2 + 1e-6 for o, a, b in zip(offset(u), u['size'], p['size'])):
+        return None, 'no room for it on her %s' % p['label']
     if u['mass'] > p['strengthKg']:
         return None, 'too heavy for her %s (%d kg; it takes %d kg)' % (p['label'], u['mass'], p['strengthKg'])
     return p, ''
@@ -298,20 +322,236 @@ def helper_springs(m, u, p):
     return md, bolts, [s['id'] for s in springs]
 
 
-MODELS = {'helperSprings': helper_springs}
+class At:
+    """Draws into a Model about an upgrade's own place in its point's box (its offset), and keeps its bolts."""
+
+    def __init__(self, md, o):
+        self.md, self.o, self.bolts = md, o, []
+
+    def box(self, surface, lo, hi):
+        o = self.o
+        self.md.box(surface, tuple(a + b for a, b in zip(lo, o)), tuple(a + b for a, b in zip(hi, o)))
+
+    def bolt(self, x, y, z):
+        self.bolts.append(r4((x + self.o[0], y + self.o[1], z + self.o[2])))
+
+
+def corners(d, x, y, z):
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            d.bolt(sx * x, y, sz * z)
+
+
+# The V2 models (engine, fuel, electrics and the wading kit), each about its own box (size about offset,
+# so nothing at one point draws through another). Faces 2 mm or more apart: nothing coplanar.
+
+def pump_tune(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('raw_steel', (-0.09, -0.09, -0.09), (0.09, -0.078, 0.09))
+    d.box('paint_engine', (-0.07, -0.076, -0.08), (0.07, 0.04, 0.08))
+    for z in (-0.04, 0, 0.04):
+        d.box('brass', (-0.008, 0.042, z - 0.008), (0.008, 0.07, z + 0.008))
+    d.box('black_metal', (0.072, -0.03, -0.07), (0.084, -0.012, 0.07))
+    corners(d, 0.075, -0.075, 0.075)
+    return md, d.bolts, ['engine']
+
+
+def turbo_kit(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_engine', (-0.13, -0.098, -0.1), (0.13, -0.088, 0.1))
+    d.box('black_metal', (-0.12, -0.084, -0.06), (-0.012, 0.05, 0.06))
+    d.box('raw_steel', (-0.009, -0.04, -0.035), (0.031, 0.02, 0.035))
+    d.box('raw_steel', (0.034, -0.07, -0.07), (0.13, 0.06, 0.07))
+    d.box('rubber', (0.05, 0.064, -0.03), (0.11, 0.098, 0.105))
+    d.box('black_metal', (-0.1, 0.054, -0.105), (-0.04, 0.09, -0.02))
+    corners(d, 0.115, -0.085, 0.085)
+    return md, d.bolts, ['engine']
+
+
+def aux_radiator(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('brass', (-0.11, -0.17, -0.015), (0.11, 0.17, 0.015))
+    d.box('paint_engine', (-0.125, 0.172, -0.02), (0.125, 0.19, 0.02))
+    d.box('paint_engine', (-0.125, -0.19, -0.02), (0.125, -0.172, 0.02))
+    d.box('paint_engine', (-0.125, -0.17, -0.02), (-0.112, 0.17, 0.02))
+    d.box('paint_engine', (0.112, -0.17, -0.02), (0.125, 0.17, 0.02))
+    d.box('black_metal', (-0.1, -0.15, -0.046), (0.1, 0.15, -0.022))
+    d.box('raw_steel', (-0.03, -0.03, -0.05), (0.03, 0.03, -0.048))
+    corners(d, 0.118, 0.181, 0.0)
+    return md, d.bolts, []
+
+
+def oil_cooler(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('brass', (-0.22, -0.11, -0.012), (0.22, 0.11, 0.012))
+    d.box('paint_frame', (-0.24, 0.112, -0.016), (0.24, 0.13, 0.016))
+    d.box('paint_frame', (-0.24, -0.13, -0.016), (0.24, -0.112, 0.016))
+    d.box('paint_frame', (-0.24, -0.11, -0.016), (-0.222, 0.11, 0.016))
+    d.box('paint_frame', (0.222, -0.11, -0.016), (0.24, 0.11, 0.016))
+    for x in (-0.185, 0.185):
+        d.box('raw_steel', (x - 0.015, -0.02, -0.04), (x + 0.015, 0.02, -0.018))
+        d.bolt(x, 0, -0.035)
+    d.box('rubber', (-0.2, -0.148, -0.03), (-0.17, -0.133, 0.0))
+    d.box('rubber', (0.17, -0.148, -0.03), (0.2, -0.133, 0.0))
+    return md, d.bolts, []
+
+
+def long_range_tank(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    for x0, x1 in ((-0.39, -0.13), (0.13, 0.39)):
+        d.box('paint_frame', (x0, -0.12, -0.4), (x1, 0.12, 0.4))
+        for z in (-0.25, 0.25):
+            d.box('raw_steel', (x0 - 0.004, -0.132, z - 0.02), (x1 + 0.004, -0.124, z + 0.02))
+            d.box('raw_steel', (x0 + 0.02, 0.124, z - 0.02), (x0 + 0.04, 0.138, z + 0.02))
+            d.box('raw_steel', (x1 - 0.04, 0.124, z - 0.02), (x1 - 0.02, 0.138, z + 0.02))
+            d.bolt(x0 + 0.03, 0.134, z)
+            d.bolt(x1 - 0.03, 0.134, z)
+        xo = x0 if x0 < 0 else x1
+        d.box('black_metal', (xo - 0.03 if xo > 0 else xo + 0.0, 0.122, 0.3), (xo if xo > 0 else xo + 0.03, 0.139, 0.34))
+    d.box('rubber', (-0.128, -0.08, 0.3), (0.128, -0.062, 0.318))
+    return md, d.bolts, []
+
+
+def jerry_rack(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.37, -0.245, -0.115), (0.37, -0.226, 0.115))
+    d.box('paint_frame', (-0.37, -0.224, 0.09), (-0.355, 0.2, 0.115))
+    d.box('paint_frame', (0.355, -0.224, 0.09), (0.37, 0.2, 0.115))
+    d.box('paint_frame', (-0.37, 0.202, 0.09), (0.37, 0.222, 0.115))
+    for x0, x1 in ((-0.33, -0.05), (0.05, 0.33)):
+        d.box('paint', (x0, -0.222, -0.075), (x1, 0.17, 0.085))
+        xc = (x0 + x1) / 2
+        d.box('raw_steel', (xc - 0.06, 0.172, -0.02), (xc + 0.06, 0.19, 0.02))
+    d.box('raw_steel', (-0.02, -0.15, -0.02), (0.02, 0.12, 0.02))
+    d.box('rubber', (-0.012, 0.122, -0.012), (0.012, 0.16, 0.012))
+    for x in (-0.3, 0.3):
+        d.bolt(x, -0.236, 0.1)
+    return md, d.bolts, []
+
+
+def second_battery(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.14, -0.13, -0.14), (0.14, -0.115, 0.14))
+    d.box('paint_frame', (-0.14, -0.115, -0.14), (-0.128, 0.0, 0.14))
+    d.box('paint_frame', (0.128, -0.115, -0.14), (0.14, 0.0, 0.14))
+    d.box('paint_frame', (-0.128, -0.115, -0.14), (0.128, 0.0, -0.128))
+    d.box('paint_frame', (-0.128, -0.115, 0.128), (0.128, 0.0, 0.14))
+    d.box('black_metal', (-0.12, -0.113, -0.12), (0.12, 0.09, 0.12))
+    d.box('brass', (-0.08, 0.092, 0.07), (-0.05, 0.115, 0.1))
+    d.box('brass', (0.05, 0.092, 0.07), (0.08, 0.115, 0.1))
+    d.box('raw_steel', (-0.13, 0.092, -0.012), (0.13, 0.104, 0.012))
+    d.box('rubber', (0.055, 0.117, 0.075), (0.075, 0.128, 0.13))
+    corners(d, 0.12, -0.12, 0.12)
+    return md, d.bolts, []
+
+
+def big_dynamo(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('raw_steel', (-0.09, -0.1, -0.1), (0.09, -0.088, 0.1))
+    d.box('paint_engine', (-0.07, -0.084, -0.085), (0.07, 0.056, 0.085))
+    d.box('black_metal', (-0.06, -0.074, 0.087), (0.06, 0.046, 0.098))
+    d.box('raw_steel', (-0.045, -0.059, 0.1), (0.045, 0.031, 0.108))
+    d.box('black_metal', (-0.04, 0.058, -0.06), (0.04, 0.095, 0.0))
+    corners(d, 0.08, -0.09, 0.09)
+    return md, d.bolts, ['engine']
+
+
+def cold_start(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_engine', (-0.068, -0.068, -0.048), (0.068, -0.054, 0.048))
+    d.box('raw_steel', (-0.05, -0.052, -0.04), (0.05, 0.03, 0.04))
+    d.box('brass', (-0.008, 0.032, -0.008), (0.008, 0.068, 0.008))
+    d.box('rubber', (0.032, 0.032, -0.006), (0.046, 0.06, 0.006))
+    corners(d, 0.06, -0.058, 0.04)
+    return md, d.bolts, ['engine']
+
+
+def water_trap(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.058, 0.0, -0.039), (0.058, 0.098, -0.032))
+    d.box('raw_steel', (-0.05, 0.04, -0.03), (0.05, 0.09, 0.03))
+    d.box('glass', (-0.035, -0.07, -0.025), (0.035, 0.038, 0.025))
+    d.box('brass', (-0.008, -0.098, -0.008), (0.008, -0.072, 0.008))
+    for x in (-0.048, 0.048):
+        d.bolt(x, 0.02, -0.036)
+    return md, d.bolts, []
+
+
+def breathers(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_engine', (-0.06, 0.03, -0.04), (0.06, 0.09, 0.04))
+    for x in (-0.04, 0.0, 0.04):
+        d.box('rubber', (x - 0.01, -0.098, -0.01), (x + 0.01, 0.028, 0.01))
+        d.box('black_metal', (x - 0.012, 0.092, -0.012), (x + 0.012, 0.099, 0.012))
+    for x in (-0.05, 0.05):
+        d.bolt(x, 0.06, 0)
+    return md, d.bolts, []
+
+
+def stack_exhaust(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.065, -0.14, -0.065), (0.065, -0.128, 0.065))
+    d.box('black_metal', (-0.035, -0.126, -0.035), (0.035, 0.12, 0.035))
+    d.box('raw_steel', (-0.045, 0.122, -0.045), (0.045, 0.138, 0.045))
+    d.box('raw_steel', (-0.041, -0.06, -0.041), (0.041, -0.04, 0.041))
+    corners(d, 0.052, -0.134, 0.052)
+    return md, d.bolts, []
+
+
+MODELS = {'helperSprings': helper_springs, 'pumpTune': pump_tune, 'turboKit': turbo_kit, 'auxRadiator': aux_radiator,
+          'oilCooler': oil_cooler, 'longRangeTank': long_range_tank, 'jerryRack': jerry_rack, 'secondBattery': second_battery,
+          'bigDynamo': big_dynamo, 'coldStart': cold_start, 'waterTrap': water_trap, 'breathers': breathers,
+          'stackExhaust': stack_exhaust}
+
+# What each surface is (vehicle.json surfaces: finish, paintable, colour, metallic, roughness). paint* ones
+# take their colour from her own (her frame's, her engine's), so an upgrade arrives in her colours.
+FINISHES = {
+    'paint_frame': ('paint', True, None, 0, 0.7),
+    'paint_engine': ('paint', True, None, 0, 0.6),
+    'paint': ('paint', True, [0.078, 0.093, 0.053], 0, 0.75),
+    'raw_steel': ('cat_raw_steel', False, [0.2705, 0.2961, 0.3231], 1, 0.55),
+    'black_metal': ('cat_black_metal', False, [0.016, 0.018, 0.022], 0.6, 0.6),
+    'rubber': ('cat_rubber', False, [0.016, 0.017, 0.017], 0, 0.9),
+    'brass': ('brass', False, [0.392, 0.242, 0.048], 1, 0.4),
+    'glass': ('glass', False, [0.5, 0.5, 0.5], 0, 0.05),
+}
+
+
+def her_colour(m, parts, tag, fallback):
+    for pid in parts:
+        sp = part(m, pid)
+        for f in (sp or {}).get('surfaces', []):
+            if f['tag'] == tag:
+                return f['color']
+    return fallback
 
 
 def place_of(m, u, p, kind, out_dir, write, fam):
     pid = 'upg_' + u['id']
     md, bolts, on = MODELS[u['id']](m, u, p)
-    frame = None
-    for s in on:
-        sp = part(m, s)
-        for f in sp.get('surfaces', []):
-            if f['tag'] == 'paint_frame':
-                frame = f['color']
-    frame = frame or [0.0276, 0.0299, 0.0312]
-    colours = {'paint_frame': (frame, 0, 0.7), 'raw_steel': ([0.2705, 0.2961, 0.3231], 1, 0.55)}
+    on = [s for s in on if part(m, s)]
+    # (Her frame's colour from what it hangs on, as the helper springs always took it; else her frame's own.)
+    frame = her_colour(m, on if on else ['fixed', 'shell'], 'paint_frame', [0.0276, 0.0299, 0.0312])
+    engine = her_colour(m, ['engine'], 'paint_engine', [0.059, 0.065, 0.069])
+    used = sorted({sf for sf, _ in md.pieces})
+    surfaces, colours = [], {}
+    for tag in used:
+        finish, paintable, col, met, rough = FINISHES[tag]
+        col = frame if tag == 'paint_frame' else engine if tag == 'paint_engine' else col
+        colours[tag] = (col, met, rough)
+        surfaces.append({'tag': tag, 'finish': finish, 'paintable': paintable, 'color': col, 'metallic': met, 'roughness': rough})
     data = md.write(None, kind, pid, colours)
     f = os.path.join(out_dir, kind, 'parts', pid + '.glb')
     changed = not os.path.isfile(f) or open(f, 'rb').read() != data
@@ -319,8 +559,6 @@ def place_of(m, u, p, kind, out_dir, write, fam):
         with open(f, 'wb') as fh:
             fh.write(data)
     at = p['at']
-    surfaces = [{'tag': 'paint_frame', 'finish': 'paint', 'paintable': True, 'color': frame, 'metallic': 0, 'roughness': 0.7},
-                {'tag': 'raw_steel', 'finish': 'cat_raw_steel', 'paintable': False, 'color': [0.2705, 0.2961, 0.3231], 'metallic': 1, 'roughness': 0.55}]
     pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
     lo, hi = pts.min(0) + np.array(at), pts.max(0) + np.array(at)
     entry = {
@@ -328,7 +566,7 @@ def place_of(m, u, p, kind, out_dir, write, fam):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
-        'on': on if u.get('on') == 'springs' else [], 'under': [], 'open': False, 'addon': True,
+        'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': True,
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
         'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
@@ -343,6 +581,9 @@ def main():
     a = ap.parse_args()
     book = json.load(open(os.path.join(ROOT, 'Data', 'VehicleUpgrades', 'upgrades.json')))
     tune = book['tuning']
+    crowded = check_room(book)
+    if crowded:
+        sys.exit('vehicle upgrades: ' + '; '.join(crowded) + ' (give each its own offset in its point)')
     sims = {}
     simdir = os.path.join(ROOT, 'Data', 'Sim', 'Vehicles')
     for f in os.listdir(simdir):
