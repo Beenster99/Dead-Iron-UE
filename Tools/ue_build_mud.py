@@ -75,9 +75,26 @@ def import_mesh(obj, name):
         bs = sme.get_lod_build_settings(mesh, 0)
         bs.set_editor_property("recompute_normals", False)
         bs.set_editor_property("recompute_tangents", True)
+        try:
+            bs.set_editor_property("remove_degenerates", False)
+        except Exception:  # noqa: BLE001
+            pass
         sme.set_lod_build_settings(mesh, 0, bs)
     except Exception as e:  # noqa: BLE001
         unreal.log_warning("[DeadIron] mud: %s build settings: %s" % (name, e))
+    # No Nanite: these are tiny, moving instances, and Nanite's fallback mesh (what the triangle count and
+    # the instanced draw see) thinned the globs from 320 to under 300 triangles on the PC (0.4.0).
+    try:
+        ns = mesh.get_editor_property("nanite_settings")
+        if ns.get_editor_property("enabled"):
+            ns.set_editor_property("enabled", False)
+            try:
+                sme.set_nanite_settings(mesh, ns, True)
+            except Exception:  # noqa: BLE001
+                mesh.set_editor_property("nanite_settings", ns)
+            log("mud: %s Nanite turned off" % name)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] mud: %s nanite: %s" % (name, e))
     # Bits of mud: no collision, no shadow of their own, no lightmap.
     try:
         unreal.EditorStaticMeshLibrary.remove_collisions(mesh)
