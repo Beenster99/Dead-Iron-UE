@@ -4,10 +4,10 @@ title: Picking up, carrying and putting down
 section: The workshop
 order: 4
 keys: Left mouse, G, Mouse wheel, 1
-keywords: carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
+keywords: one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
 covers: Docs/Gear.md
 ---
-Everything you can hold goes down the same way: a part off a truck, a jerry can, the hoist's remote, an axle stand. The shed's equipment can be moved about too: picked up and carried, or pushed if it's on wheels.
+**One click takes, the next puts down.** That is the rule for everything you can take hold of or move. Everything you can hold goes down the same way: a part off a truck, a jerry can, the hoist's remote, an axle stand. The shed's equipment can be moved about too: picked up and carried, or pushed if it's on wheels.
 
 ## Picking up
 
@@ -16,8 +16,9 @@ Look at the thing with empty hands (press **1** to put a tool away). The line ab
 | Key | What |
 |---|---|
 | **Left mouse** | Pick it up |
-| **Left mouse** held, on something with wheels | Push it in front of you; let go of the button and it stays where it is |
+| **Left mouse**, on something with wheels | Take hold and push it in front of you (you don't need to keep the button down); the next click lets go and it stays where it is |
 | **Mouse wheel** while pushing | Push it further out or bring it nearer |
+| **Left mouse** or **G** while pushing | Let go of it |
 
 Carried: axle stands, the bench press, the generator, the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the welder, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
 
@@ -35,7 +36,7 @@ Look down at the floor near you and the square goes where you look. It stops sho
 
 Left mouse does what the thing is for first: a part goes on a truck at its place, a part hangs on a free hook in the blast or paint room, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.
 
-Opening and shutting are on **Left mouse** too (the person's rule): a click opens or shuts her doors, bonnet and boot, undoes a cap, opens the noticeboard, the order book and the parts book, and switches a lamp. Hold **Left mouse** on a door or panel to take it off. **E** still does the opening and switching, if you prefer a key ([[teardown]]).
+Opening and shutting are on **Left mouse** too (the person's rule): a click opens or shuts her doors, bonnet and boot, undoes a cap, opens the noticeboard, the order book and the parts book, and on a work light's lamp head switches it ([[work-lights]]). A door, the bonnet or a boot lid with its fixings still in opens and shuts on a click; once its bolts are out, a click lifts it off into your hands, and **E** opens and shuts it. **E** still does the opening and switching, if you prefer a key ([[teardown]]). The engine crane goes the same way: a click takes its handle, a click on its hook hooks on or off, and a click anywhere else lets go ([[engine-crane]]).
 
 > On a controller: **A** picks up and puts down, **LB + A** puts down, the **D-pad right / left** moves the square.
 

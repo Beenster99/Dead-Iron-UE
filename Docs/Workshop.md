@@ -84,13 +84,14 @@ every kind reads), SimTest/Vehicle "Her engine's fittings off her", SimTest/Shop
 | `DIWorkshopLook` | Each paint slot gets an instance of `M_DIVehiclePaint` with the part's look. |
 
 Keys on foot (the tool in hand is the kit's hot bar, Docs/Kit.md): **1** hands, **2** spanner, **3** screwdriver, **4** jack, **8** sandblaster, **9** primer
-gun, **0** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, undo a bolt, pump a jack
-up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
+gun, **0** spray gun. **Left mouse** uses it: a click takes off or picks up (and the next click puts down), puts on; held, it
+undoes a bolt, pumps a jack up, sprays. A hinged panel (door, bonnet, boot lid) opens and shuts on a click
+while its fixings are in; once they're out, a click lifts it off into your hands and E opens and shuts it. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
 good enough (90 %; it finishes itself at 99.5 %). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
 colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
-back up (`Teardown::Workable`, tested in SimTest/Workshop). With the crane: **Left mouse** pumps it up, **Right mouse** lets it down, **H** hooks or unhooks (Docs/Crane.md).
+back up (`Teardown::Workable`, tested in SimTest/Workshop). With the crane: the **mouse wheel** up pumps it, down (or **Right mouse**) lets it down, a **Left mouse** click on the hook hooks or unhooks (or **H**), a click anywhere else lets go (Docs/Crane.md).
 
 The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
 `/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the
@@ -130,6 +131,14 @@ the floor near you, short of walls (two traces, low and at waist height). Red wh
 hits something (her body, another part, someone). Left mouse (unless it fits the part to a truck or hangs it
 on a hook) or G (Drop; LB + A) puts it down at the square; G on a red square puts it down in front of you.
 The square is every held thing's (`Gear/DICarryPlace`, Docs/Gear.md). The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
+
+One click, one thing: the click that picks a part up (or takes it off her) is never also the click that
+puts it down. On the host the pick-up happens in the same frame as the click, so the put-down only
+counts for a part that was already in hand before the click (0.5.0: a wing went straight back down at
+your feet). The hands-off check: `Source/DeadIron/Workshop/DIPartCarryTest.*` with
+`Tools/part_carry_test.ps1 -Editor <UnrealEditor.exe>` (or `-Game <exe>`), Yard, under a minute: a
+Ranger's rear wing laid loose, one click picks it up and it stays in hand, the square and the wheel, a
+second click puts it down at the square (`DI TEST PASS partcarry`).
 
 ## Z-fighting
 

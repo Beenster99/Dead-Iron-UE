@@ -11,11 +11,11 @@ pictures (watermarked renders) were only a guide to its shape; it is modelled fr
 
 | | |
 |---|---|
-| **E** at the crane | Take its push handle (empty hands). Walk to push it: it follows you on its castors, which swivel round to trail the way it rolls while their wheels turn. With a load it follows more slowly. |
-| **Left mouse** (hold) | Pump the ram's handle. Each push down drives 20 mm of oil into the ram (about 7 cm at the hook); a stroke takes 0.8 s. About 26 strokes, 21 s, from right down to right up. |
-| **Right mouse** (hold) | The release button. The ram lets back 20 mm/s empty, plus 20 mm/s a tonne (at most 35): about 26 s from the top to the bottom empty, 17 s with a 560 kg engine. The hook never drops faster than 15 cm/s. |
-| **H** | Hook a part's lifting eye (unbolted and clear), or unhook it: into a truck's engine bay if it's over its place, otherwise set down where it hangs. |
-| **E** or **1** | Let go. |
+| **Left mouse** or **E** at the crane | Take its push handle (empty hands). Walk to push it: it follows you on its castors, which swivel round to trail the way it rolls while their wheels turn. With a load it follows more slowly. |
+| **Mouse wheel** up | Pump the ram's handle (a notch, a stroke). Each push down drives 20 mm of oil into the ram (about 7 cm at the hook); a stroke takes 0.8 s. About 26 strokes, 21 s, from right down to right up. |
+| **Mouse wheel** down, or **Right mouse** (hold) | The release button. The ram lets back 20 mm/s empty, plus 20 mm/s a tonne (at most 35): about 26 s from the top to the bottom empty, 17 s with a 560 kg engine. The hook never drops faster than 15 cm/s. |
+| **Left mouse** looking at the hook (or what hangs on it), or **H** | Hook a part's lifting eye (unbolted and clear), or unhook it: into a truck's engine bay if it's over its place, otherwise set down where it hangs. |
+| **Left mouse** anywhere else, **E**, **G** or **1** | Let go (the person, 2026-11-30: one click takes, the next lets go; "make that LM Click when I am looking at it"). |
 
 Over its rating (1000 kg with the extension out) the pump's relief valve opens: the handle goes but
 nothing lifts. Every engine and gearbox is lighter. The hook goes from 24 cm (an engine on the floor)

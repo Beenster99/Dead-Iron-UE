@@ -280,32 +280,33 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 5:   // push: left mouse held, walking backwards away from where it stood
+	case 5:   // push: one left click takes hold (and it stays held with the button up), walk backwards
 	{
 		if (StepAge < 0.4) return;
-		if (!Held.Contains(EDIKey::Work))
+		if (!bTapped)
 		{
 			if (H->At() != Pushed.Get()) return Fail(TEXT("push"), FString::Printf(TEXT("looking at it, the hands don't see it (%s)"), *LookMeets(Pushed.Get())));
-			Key(EDIKey::Work, true);
+			bTapped = true;
+			Tap(EDIKey::Work);
 			return;
 		}
 		if (StepAge < 1.0) return;
-		if (!G->IsPushed(Pushed.Get())) return Fail(TEXT("push"), TEXT("holding left mouse didn't take hold of it"));
+		if (!G->IsPushed(Pushed.Get())) return Fail(TEXT("push"), TEXT("one left click didn't take hold of it (or the same click let it go)"));
 		P->AddMovementInput(-P->GetActorForwardVector(), 1.f);
 		if (StepAge < 3.5) return;
 		const float Moved = float(FVector::Dist2D(Pushed->GetActorLocation(), From));
 		if (Moved < 100.f) return Fail(TEXT("push"), FString::Printf(TEXT("it came only %.0f cm"), Moved));
 		FString Why;
 		if (!OnFloor(Pushed.Get(), Why)) return Fail(TEXT("push"), Why);
-		Key(EDIKey::Work, false);
-		Pass(FString::Printf(TEXT("push (came %.0f cm)"), Moved));
+		Tap(EDIKey::Work);   // (the second click: lets go)
+		Pass(FString::Printf(TEXT("push (one click took hold, came %.0f cm)"), Moved));
 		Next();
 		return;
 	}
-	case 6:   // ...and letting go of the button leaves it
+	case 6:   // ...and the next click leaves it
 	{
 		if (StepAge < 0.6) return;
-		if (G->IsPushed(Pushed.Get())) return Fail(TEXT("push"), TEXT("letting go of left mouse didn't let go of it"));
+		if (G->IsPushed(Pushed.Get())) return Fail(TEXT("push"), TEXT("the second left click didn't let go of it"));
 		if (!K->HandsEmpty()) return Fail(TEXT("push"), TEXT("their hands are still busy"));
 		// A jerry can in their hands.
 		ADIKitItem* I = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), P->GetActorTransform());

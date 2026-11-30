@@ -107,7 +107,6 @@ void UDICarryHands::Local()
 	if (!PC || !P || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
 	const int32 Wheel = FDICarryPlace::Wheel(PC);
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
-	const bool bWorkDown = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work);
 	const bool bDropJust = FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop);
 	const bool bClickFree = bWorkJust && !(K && K->WorkPressTaken());
 
@@ -142,10 +141,15 @@ void UDICarryHands::Local()
 		if (bPush)
 		{
 			Holding = EHolding::Push;
+			// (One click took hold of it; the next lets go, as every thing you take: the person, 2026-11-30.)
 			if (K)
-				K->SetPrompt(FString::Printf(TEXT("Pushing the %s   Let go of %s: leave it here   Wheel: push it further / nearer"), *Name, *WorkKey()));
+				K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s or {Drop}: let go, it stays here   Wheel: push it further / nearer"), *Name, *WorkKey()));
 			if (Wheel != 0) ServerPushReach(Wheel);
-			if (!bWorkDown || bDropJust) ServerLetGo();
+			if (bClickFree || bDropJust)
+			{
+				if (K) K->TakeWorkPress(Claim);
+				ServerLetGo();
+			}
 			return;
 		}
 		Holding = EHolding::Gear;
@@ -187,7 +191,7 @@ void UDICarryHands::Local()
 	if (K)
 	{
 		if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it"), *Name));
-		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("Hold %s: push the %s"), *WorkKey(), *Name));
+		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("%s: take hold of the %s to push it"), *WorkKey(), *Name));
 		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s"), *WorkKey(), *Name));
 	}
 	if (bClickFree && bFree)

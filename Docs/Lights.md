@@ -26,9 +26,10 @@ In a game they come with the shed's "Work lights" upgrade (Docs/Upgrades.md; a h
 
 Look at a light (within 2.8 m) and the prompt above the hot bar says what you can do:
 
-- **Interact** (E; the pad's A tapped): switch it on or off.
-- **Left mouse held** (the pad's A held a third of a second, as A is Interact too): push it; let go of the
-  button (or G, or 1) and it stays. Your hands must be empty (the kit counts them busy while you push: no
+- **Left mouse on the lamp head** (the pad's A), or **E** anywhere on it: switch it on or off. The head is
+  its head and lens meshes' box, 4 cm grown (`UDIWorkLightHands::OnHead`; the person's pick, 2026-11-30).
+- **Left mouse on its stand or base** (the pad's A): take hold and push it; the next click (or G, or 1) lets
+  go and it stays. E switches it while you push. Your hands must be empty (the kit counts them busy while you push: no
   tool can be taken). As all the shed's equipment (Docs/Gear.md; the person, 2026-11-29).
 - **Mouse wheel** (the pad's D-pad right or left): tilt the lamp a notch (5 degrees; the under light 10). While pushing,
   the wheel pushes it further out or nearer instead (20 cm a notch: the stands 0.6 to 2.5 m from you, the under light 0.5 to 2.6 m).

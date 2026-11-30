@@ -7,14 +7,17 @@ The person, playing 0.3.0 (2026-11-29): "when I press E on these items they rota
 me. This should be hold left mouse", and then: "if I want to put something down it should be left click,
 with the wheel mouse for move away and towards and the highlight box for where it will be. This should be
 the same for all held objects." And of the hoist's remote: "I should be able to put it back in its housing
-with a left click too."
+with a left click too." Then, 2026-11-30 (0.5.0): "One click should put it in hand. The second LM Click
+should drop it where I want", and "All objects in hand and moved should follow the same rule for
+interaction": so pushing is click to take, click to let go, as carrying; nothing is held on the button.
 
 ## The one rule
 
 | Key (pad) | What |
 |---|---|
 | Left mouse (A), empty hands | Pick up what you look at |
-| Left mouse held (A held), at something on wheels | Push it in front of you; let go of the button and it stays |
+| Left mouse (A), at something on wheels | Take hold and push it in front of you (the button need not stay down) |
+| Left mouse or G (A, LB + A), pushing | Let go of it: it stays where it is |
 | Left mouse or G (A, LB + A), carrying | Put it down where the orange square shows |
 | Mouse wheel (D-pad right / left) | Carrying: the square further / nearer. Pushing: it further / nearer |
 | 1 | Let go of it |
@@ -71,7 +74,8 @@ where it is. The work lights thread added it for taking the generator out to the
 
 ## The work lights
 
-The work lights (Docs/Lights.md) are pushed the same way now: left mouse held pushes (E only switches),
+The work lights (Docs/Lights.md) are pushed the same way now: a click on the stand takes hold, the next lets
+go; a click on the lamp head (or E) switches it (the person's pick, 2026-11-30);
 the wheel pushes them further or nearer (every light's `slideMinCm`..`slideMaxCm`). Their push was swept
 along the floor it started touching, so it never moved (the 0.3.0 report: they turned to face you but
 didn't come with you); it is now swept with its box lifted off the floor, as the equipment's.
@@ -83,7 +87,9 @@ didn't come with you); it is now swept with its box lifted off the floor, as the
 - **In the game** (on the PC, part of the stage-end run): `Tools/gear/gear_test.ps1 -Game <exe>` (or
   `-Editor`) runs `-DIGearTest` (`Gear/DIGearTest.h`) on the estate: every upgrade granted so the
   equipment shows; an axle stand picked up with a simulated left click, the square shown and moved by the
-  wheel, put down with left click where the square was (upright, on the floor); the tool chest pushed with
-  left mouse held while walking, left by letting go; a jerry can put down with left click at its square;
+  wheel, put down with left click where the square was (upright, on the floor); the tool chest taken by one
+  click and pushed while walking with the button up, let go of by the next click; a jerry can put down with left click at its square;
   the save's text and loading it. It ends `GEAR TEST: PASS`. The hoist check (`hoist_test.ps1`) stows the
-  remote with left click, and the work light check pushes with left mouse held.
+  remote with left click, the work light check switches the
+  trolley with a click on its lamp head and takes and leaves it with clicks on its stand, and the part
+  carry check (`part_carry_test.ps1`) picks a wing up with one click and puts it down with the next.
