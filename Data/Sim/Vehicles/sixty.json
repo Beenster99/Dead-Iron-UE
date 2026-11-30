@@ -546,7 +546,8 @@
   "carburettor": null,
   "plugs": null,
   "distributor": null,
-  "coil": null
+  "coil": null,
+  "sumpPlug": "sumpPlug any"
  },
  "ctis": null,
  "deckGrip": 0.85,

@@ -315,6 +315,8 @@ def plan(out_dir):
                 out.append(s)
             e['surfaces'] = out
             e.pop('swap', None)
+            e.pop('wholeMass', None)
+            e.pop('wholeBounds', None)
             e.update(extra)
             e['addon'] = True
             e['fuel'] = 'diesel'
@@ -323,7 +325,10 @@ def plan(out_dir):
             v['parts'].insert(at, e)
 
         # The engine: her own block, darker, with its injectors, their pipes and the rail along the head.
-        prims = recoloured(read_glb(os.path.join(kd, engine['file'])), 'paint_engine', DIESEL_PAINT)
+        # (Dead Iron's whole engine: where her petrol engine is split into the pieces that leak oil,
+        # Tools/vehicles/blender/engine_split.py keeps it as source/engine.glb. The diesel is one piece.)
+        whole = os.path.join(kd, 'source', 'engine.glb')
+        prims = recoloured(read_glb(whole if os.path.exists(whole) else os.path.join(kd, engine['file'])), 'paint_engine', DIESEL_PAINT)
         lo, hi = plugs.engine_box(kd, engine)
         seats = plugs.seats(lo, hi, cyl)
         steel = plugs.Mesh()

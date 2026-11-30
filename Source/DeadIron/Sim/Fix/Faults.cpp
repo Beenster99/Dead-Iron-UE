@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Vehicle/EngineModel.h"
+#include "Vehicle/OilLeaks.h"
 
 namespace DeadIronFix
 {
@@ -179,9 +180,38 @@ std::vector<FaultDef> MakeFaults()
 		},
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("wheel0", "broken"); }});
 	// ---- lubrication and cooling ----
-	L.push_back({"oilLeak", ESystem::Lubrication, "engine", 1, "The sump plug weeps: oil drips from under her and the level falls, faster running.", false, true,
+	// (Dead Iron's single oil leak, on a kind whose engine is whole: the Thane, the Sixty. Where her engine is in
+	// pieces it is her sump gasket's instead: InsteadOf, FaultApplies.)
+	L.push_back({"oilLeak", ESystem::Lubrication, "engine", 1, "Her engine weeps oil: it drips from under her and the level falls, faster running.", false, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("engine", "leak", 0.5 + 0.5 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("engine") ? 0.0 : T.FaultIn("engine", "leak"); }});
+	// ---- the six oil leaks of an engine in pieces (Sim/Vehicle/OilLeaks.h, Docs/OilLeaks.md) ----
+	// Each is dealt as a weep (0.35..1 of the worst); the sump plug and the filter are as often only loose
+	// (done up again, they are dry) as worn (a new washer, a new filter).
+	L.push_back({"sumpPlugLeak", ESystem::Lubrication, "sumpPlug", 1,
+		"Her sump plug weeps: loose, or its copper washer flattened. One neat spot of oil on the plug and under it.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("sumpPlug", R() < 0.5 ? "loose" : "leak", 0.35 + 0.65 * R()); },
+		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::SumpPlug); }});
+	L.push_back({"oilFilterLeak", ESystem::Lubrication, "oilFilter", 1,
+		"Her oil filter weeps at its seal, loose or perished: only running, with oil pressure. Dry after a night, wet after a run.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("oilFilter", R() < 0.5 ? "loose" : "leak", 0.35 + 0.65 * R()); },
+		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::Filter); }});
+	L.push_back({"rockerCoverLeak", ESystem::Lubrication, "rockerCover", 2,
+		"Her rocker cover gasket leaks: the top of her engine is wet, a streak runs down the block to the back of the sump.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("rockerCover", "leak", 0.35 + 0.65 * R()); },
+		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::Cover); }});
+	L.push_back({"sumpGasketLeak", ESystem::Lubrication, "sump", 2,
+		"Her sump gasket leaks: a wet band right round the sump's top edge, drips along its lower edges, the plug dry.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("sump", "leak", 0.35 + 0.65 * R()); },
+		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::SumpGasket); }});
+	L.push_back({"rearSealLeak", ESystem::Lubrication, "rearSeal", 3,
+		"Her rear crankshaft seal leaks: oil from the bottom of the bellhousing, and her clutch starts slipping as it soaks.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("rearSeal", "leak", 0.35 + 0.65 * R()); },
+		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::RearSeal); }});
+	L.push_back({"headGasketLeak", ESystem::Lubrication, "cylinderHead", 3,
+		"Her head gasket leaks on its oil side: a wet line along the head's joint, brown sludge under the radiator cap.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("cylinderHead", "leak", 0.35 + 0.65 * R()); },
+		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::HeadGasket); }});
 	L.push_back({"radiatorLeak", ESystem::Cooling, "radiator", 2, "The radiator leaks: water drips from under her nose and the level falls, fast once she is hot.", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("radiator", "leak", Between(S.LeakDealt, R())); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("radiator") ? 0.0 : T.FaultIn("radiator", "leak"); }});
@@ -210,6 +240,13 @@ const std::vector<CondFaults>& CondTable()
 		{"weakStarter", {"weakStarter"}},
 		{"leak", {"radiatorLeak"}},
 		{"oilLeak", {"oilLeak"}},
+		// (Docs/OilLeaks.md: each of the six by name.)
+		{"sumpPlugLeak", {"sumpPlugLeak"}},
+		{"oilFilterLeak", {"oilFilterLeak"}},
+		{"rockerCoverLeak", {"rockerCoverLeak"}},
+		{"sumpGasketLeak", {"sumpGasketLeak"}},
+		{"rearSealLeak", {"rearSealLeak"}},
+		{"headGasketLeak", {"headGasketLeak"}},
 		{"water", {"waterInFilter"}},
 		{"worn", {"lowCompression"}},
 		{"seized", {"seizedEngine"}},
@@ -240,7 +277,8 @@ const std::vector<CondFaults>& CondTable()
 
 // A fault a kind cannot have, and what she has instead (Dead Iron INSTEAD): a petrol engine has no stop lever, so
 // her plugs are fouled (Dead Iron: dirty points; Dead Iron UE: the plugs, which come out and are sold).
-const char* InsteadOf(const std::string& Id) { return Id == "seizedStop" ? "fouledPlugs" : nullptr; }
+// An engine in pieces has no single oil leak: her sump gasket's (Docs/OilLeaks.md).
+const char* InsteadOf(const std::string& Id) { return Id == "seizedStop" ? "fouledPlugs" : Id == "oilLeak" ? "sumpGasketLeak" : nullptr; }
 
 const FaultDef* ForKind(const std::string& Id, const VehicleSpec& Kind)
 {
@@ -285,6 +323,8 @@ std::vector<std::string> ConditionFaults(const std::string& Condition)
 bool FaultApplies(const FaultDef& F, const VehicleSpec& Kind)
 {
 	if (!F.Slot) return true;
+	// (Dead Iron's single oil leak only where her engine is not in pieces: Docs/OilLeaks.md.)
+	if (std::string(F.Id) == "oilLeak" && Kind.HasSlot("sump")) return false;
 	// (Her road wheels are one slot in the kind's list, "wheel", made one slot a wheel: wheel0, wheel1...)
 	const std::string Slot = F.Slot;
 	if (Slot.rfind("wheel", 0) == 0 && Slot.size() > 5)

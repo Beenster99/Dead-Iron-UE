@@ -959,7 +959,7 @@
    "group": "part",
    "label": "Engine",
    "file": "parts/engine.glb",
-   "triangles": 1976,
+   "triangles": 1543,
    "pivot": [
     0,
     1.3,
@@ -972,7 +972,7 @@
    ],
    "bounds": {
     "min": [
-     -0.338,
+     -0.32,
      0.8,
      1.47
     ],
@@ -994,18 +994,6 @@
      ],
      "metallic": 1,
      "roughness": 0.4
-    },
-    {
-     "tag": "lamp_amber",
-     "finish": "lens_amber",
-     "paintable": false,
-     "color": [
-      0.5841,
-      0.2346,
-      0.016
-     ],
-     "metallic": 0,
-     "roughness": 0.1
     },
     {
      "tag": "paint_engine",
@@ -1046,7 +1034,7 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 560,
+   "mass": 467,
    "grip": [
     0,
     0,
@@ -1085,7 +1073,20 @@
     0.43,
     0
    ],
-   "foot": 0.8
+   "foot": 0.8,
+   "wholeMass": 560,
+   "wholeBounds": {
+    "min": [
+     -0.338,
+     0.8,
+     1.47
+    ],
+    "max": [
+     0.316,
+     1.766,
+     2.79
+    ]
+   }
   },
   {
    "id": "glow0",
@@ -1559,6 +1560,502 @@
    "open": false,
    "addon": false,
    "swap": "sumpPlug"
+  },
+  {
+   "id": "sump",
+   "group": "part",
+   "label": "Sump",
+   "file": "parts/sump.glb",
+   "triangles": 16,
+   "pivot": [
+    0.0,
+    0.8,
+    2.1
+   ],
+   "pivotUE": [
+    210.0,
+    -0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.2283,
+     0.8,
+     1.56
+    ],
+    "max": [
+     0.2283,
+     1.04,
+     2.64
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1206,
+      0.1661,
+      0.1423
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 12,
+   "grip": [
+    0.0,
+    0.02,
+    0.0
+   ],
+   "bolts": [
+    [
+     -0.2363,
+     0.228,
+     -0.405
+    ],
+    [
+     -0.2363,
+     0.228,
+     -0.135
+    ],
+    [
+     -0.2363,
+     0.228,
+     0.135
+    ],
+    [
+     -0.2363,
+     0.228,
+     0.405
+    ],
+    [
+     0.2363,
+     0.228,
+     -0.405
+    ],
+    [
+     0.2363,
+     0.228,
+     -0.135
+    ],
+    [
+     0.2363,
+     0.228,
+     0.135
+    ],
+    [
+     0.2363,
+     0.228,
+     0.405
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [
+    "sumpPlug"
+   ],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "oilFilter",
+   "group": "part",
+   "label": "Oil filter",
+   "file": "parts/oilFilter.glb",
+   "triangles": 1056,
+   "pivot": [
+    -0.28,
+    1.23,
+    2.2
+   ],
+   "pivotUE": [
+    220.0,
+    28.0,
+    123.0
+   ],
+   "bounds": {
+    "min": [
+     -0.341,
+     1.03,
+     2.139
+    ],
+    "max": [
+     -0.219,
+     1.23,
+     2.261
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.55,
+      0.16,
+      0.03
+     ],
+     "metallic": 0,
+     "roughness": 0.45
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.69,
+   "grip": [
+    0.0,
+    -0.12,
+    0.0
+   ],
+   "bolts": [],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
+  },
+  {
+   "id": "rearSeal",
+   "group": "part",
+   "label": "Rear crankshaft seal",
+   "file": "parts/rearSeal.glb",
+   "triangles": 640,
+   "pivot": [
+    0.0,
+    1.02,
+    1.469
+   ],
+   "pivotUE": [
+    146.9,
+    -0.0,
+    102.0
+   ],
+   "bounds": {
+    "min": [
+     -0.075,
+     0.945,
+     1.463
+    ],
+    "max": [
+     0.075,
+     1.095,
+     1.469
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.3,
+   "grip": [
+    0,
+    0,
+    -0.003
+   ],
+   "bolts": [],
+   "on": [
+    "engine"
+   ],
+   "under": [
+    "gearbox"
+   ],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "cylinderHead",
+   "group": "part",
+   "label": "Cylinder head",
+   "file": "parts/cylinderHead.glb",
+   "triangles": 225,
+   "pivot": [
+    -0.0189,
+    1.4063,
+    2.15
+   ],
+   "pivotUE": [
+    215.0,
+    1.89,
+    140.63
+   ],
+   "bounds": {
+    "min": [
+     -0.252,
+     1.4063,
+     1.58
+    ],
+    "max": [
+     0.2142,
+     1.64,
+     2.72
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1206,
+      0.1661,
+      0.1423
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1571,
+      0.1422,
+      0.1369
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 75,
+   "grip": [
+    0.0,
+    0.2337,
+    0.0
+   ],
+   "bolts": [
+    [
+     -0.2031,
+     0.2237,
+     -0.456
+    ],
+    [
+     -0.2031,
+     0.2237,
+     -0.228
+    ],
+    [
+     -0.2031,
+     0.2237,
+     0.0
+    ],
+    [
+     -0.2031,
+     0.2237,
+     0.228
+    ],
+    [
+     -0.2031,
+     0.2237,
+     0.456
+    ],
+    [
+     0.2031,
+     0.2237,
+     -0.456
+    ],
+    [
+     0.2031,
+     0.2237,
+     -0.228
+    ],
+    [
+     0.2031,
+     0.2237,
+     0.0
+    ],
+    [
+     0.2031,
+     0.2237,
+     0.228
+    ],
+    [
+     0.2031,
+     0.2237,
+     0.456
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [
+    "rockerCover"
+   ],
+   "open": true,
+   "addon": false,
+   "eye": [
+    0.0,
+    0.2537,
+    0.0
+   ]
+  },
+  {
+   "id": "rockerCover",
+   "group": "part",
+   "label": "Rocker cover",
+   "file": "parts/rockerCover.glb",
+   "triangles": 128,
+   "pivot": [
+    -0.0476,
+    1.6,
+    2.15
+   ],
+   "pivotUE": [
+    215.0,
+    4.76,
+    160.0
+   ],
+   "bounds": {
+    "min": [
+     -0.2052,
+     1.6,
+     1.6
+    ],
+    "max": [
+     0.11,
+     1.7463,
+     2.7
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1206,
+      0.1661,
+      0.1423
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1571,
+      0.1422,
+      0.1369
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0.0,
+    0.1463,
+    0.0
+   ],
+   "bolts": [
+    [
+     -0.1426,
+     0.1363,
+     -0.3667
+    ],
+    [
+     -0.1426,
+     0.1363,
+     0.0
+    ],
+    [
+     -0.1426,
+     0.1363,
+     0.3667
+    ],
+    [
+     0.1426,
+     0.1363,
+     -0.3667
+    ],
+    [
+     0.1426,
+     0.1363,
+     0.0
+    ],
+    [
+     0.1426,
+     0.1363,
+     0.3667
+    ]
+   ],
+   "on": [
+    "cylinderHead"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false
   },
   {
    "id": "injection",

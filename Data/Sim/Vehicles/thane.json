@@ -610,7 +610,8 @@
   "wheel": null,
   "trackL": "track tank",
   "trackR": "track tank",
-  "glowPlugs": "glowPlugs diesel"
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any"
  },
  "ctis": null,
  "deckGrip": 0.85,

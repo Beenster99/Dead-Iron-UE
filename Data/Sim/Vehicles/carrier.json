@@ -574,7 +574,13 @@
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
   "wheel": "wheel heavy",
-  "glowPlugs": "glowPlugs diesel"
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover heavy",
+  "cylinderHead": "cylinderHead heavy",
+  "sump": "sump heavy",
+  "rearSeal": "rearSeal heavy"
  },
  "ctis": {
   "inflate": 0.035,

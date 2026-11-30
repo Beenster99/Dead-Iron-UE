@@ -139,9 +139,44 @@ std::vector<Diagnosis> MakeDiagnoses()
 			"Order a new radiator for her from the parts book and swap it in the shed."}});
 	L.push_back({"oilLeak", "Oil leak", "diagnose-engine", 61,
 		"Oil drips from under her engine; the dipstick shows less after every run.",
-		"Her sump plug weeps oil.",
+		"Her engine weeps oil (her engine is one piece: a Thane or a Sixty).",
 		{"Keep her topped up: oil cap off, pour from a can of engine oil, check the dipstick.",
 			"The cure is a new engine from the parts book, put in with the engine crane."}});
+	// ---- the six oil leaks you can trace (Docs/OilLeaks.md) ----
+	L.push_back({"sumpPlugLeak", "Sump plug weeping", "oil-leaks", 62,
+		"One neat spot of oil on the sump plug and a drip straight under it; the rest of her dry.",
+		"Her sump plug weeps: it is loose, or its copper washer is flat.",
+		{"Put a tub under the plug. Undo it with the torque wrench and do it back up (a loose one is then dry).",
+			"Still weeping: drain her, fit a new copper washer from the parts book as the plug goes back in (have it in your kit), and refill."}});
+	L.push_back({"oilFilterLeak", "Oil filter weeping", "oil-leaks", 63,
+		"The oil filter and the block under it wet after a run, dry after a night standing.",
+		"Her oil filter weeps at its seal: loose, or the seal is perished.",
+		{"Take the filter off by hand and screw it back on firmly (a loose one is then dry).",
+			"Still weeping: order a new oil filter from the parts book and fit that."}});
+	L.push_back({"rockerCoverLeak", "Rocker cover gasket", "oil-leaks", 64,
+		"The top of her engine is wet; a streak runs down the side of the block to the back of the sump.",
+		"Her rocker cover gasket leaks.",
+		{"Have a rocker cover gasket from the parts book in your kit.",
+			"Bonnet up, undo the rocker cover's nuts with the torque wrench, lift it off and put it back on: the new gasket goes on with it. Nuts back to torque."}});
+	L.push_back({"sumpGasketLeak", "Sump gasket", "oil-leaks", 65,
+		"A wet band right round the top edge of the sump, drips along its lower edges, the plug itself dry.",
+		"Her sump gasket leaks.",
+		{"Drain her oil into a tub (sump plug out).",
+			"Have a sump gasket in your kit. Undo the sump's bolts from under her, drop it and put it back: the new gasket goes on with it.",
+			"Plug back in, refill with engine oil to the dipstick's mark."}});
+	L.push_back({"rearSealLeak", "Rear crankshaft seal", "oil-leaks", 66,
+		"Oil drips from the bottom of the bellhousing, between engine and gearbox; her clutch begins to slip.",
+		"Her rear crankshaft seal leaks.",
+		{"Take the gearbox out (the engine crane or hoist by its eye).",
+			"Pull the old seal off the back of the engine by hand and fit a new rear seal from the parts book.",
+			"If her clutch slips, its plate is soaked: a new one (or a new gearbox) goes in before the gearbox goes back."}});
+	L.push_back({"headGasketLeak", "Head gasket (oil side)", "oil-leaks", 67,
+		"A wet line along the joint of head and block, brown sludge under the radiator cap, murky water.",
+		"Her head gasket leaks on its oil side.",
+		{"Have a head gasket set from the parts book in your kit.",
+			"Rocker cover off, then the head's bolts with the torque wrench, and lift the head with the crane or hoist by its eye.",
+			"Lower it back on: the new gasket goes in. Head bolts back to torque, rocker cover back on.",
+			"Drain and refill her water to clear the sludge."}});
 	std::stable_sort(L.begin(), L.end(), [](const Diagnosis& A, const Diagnosis& B) { return A.Order < B.Order; });
 	return L;
 }
