@@ -590,8 +590,11 @@ const FDIContractView* UDIContractSubsystem::Find(int32 Id) const
 	return nullptr;
 }
 
-// The top left of the screen: the purse and what the team has on, each with its time left. What was just
-// paid goes in the band of prompts above the hot bar (UI/DIPrompts.h), as everything said to the player does.
+// What was just paid goes in the band of prompts above the hot bar (UI/DIPrompts.h), as everything said to
+// the player does. The top left of the screen used to list the purse and what the team has on, each with
+// its time left; the person had them taken off (2026-11-30: "please remove the tiny notes in the top left
+// corner except for FPS"). The purse is on the parts book, the order book and the
+// noticeboard; the clocks are on the noticeboard's cards.
 void UDIContractSubsystem::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	UWorld* W = GetWorld();
@@ -601,45 +604,4 @@ void UDIContractSubsystem::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	const ADIContractState* S = FindState();
 	if (!S) return;
 	if (W->GetTimeSeconds() - S->LastLineAt < ConBannerFor && !S->LastLine.IsEmpty()) FDIPrompts::Said(S->LastLine);
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	if (!Font) return;
-	int32 Taken = 0, Offered = 0;
-	for (const FDIContractView& V : S->Contracts)
-	{
-		if (V.Stage == uint8(DeadIronContracts::Stage::Taken)) ++Taken;
-		if (V.Stage == uint8(DeadIronContracts::Stage::Offered)) ++Offered;
-	}
-	// (Nothing to say before the team has earned, spent or been offered anything.)
-	if (Taken == 0 && Offered == 0 && S->Purse == 0) return;
-	auto Line = [Canvas, Font](const FString& L, float X, float Y, const FColor& C) {
-		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
-		Canvas->DrawText(Font, L, X + 1.f, Y + 1.f);
-		Canvas->SetDrawColor(C);
-		Canvas->DrawText(Font, L, X, Y);
-	};
-	// (Under the frame counter's line.)
-	float Y = 30.f;
-	Line(FString::Printf(TEXT("Contracts   purse %s"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(Purse()).c_str())), 20.f, Y, FColor(255, 220, 120));
-	Y += 22.f;
-	if (Taken == 0)
-	{
-		if (Offered > 0) Line(FString::Printf(TEXT("%d on offer: see the noticeboard in the shed"), Offered), 20.f, Y, FColor(210, 210, 210));
-		return;
-	}
-	for (const FDIContractView& V : S->Contracts)
-	{
-		if (V.Stage != uint8(DeadIronContracts::Stage::Taken)) continue;
-		const double Left = V.WorkLeft(S->Now);
-		FString Clock;
-		FColor Colour = FColor::White;
-		if (V.WorkSeconds <= 0.0) Clock = TEXT("no hurry");
-		else if (Left >= 0.0) Clock = FString(UTF8_TO_TCHAR(DeadIronContracts::TimeLeft(Left).c_str())) + TEXT(" left");
-		else
-		{
-			Clock = TEXT("LATE: pays less by the minute");
-			Colour = FColor(255, 170, 90);
-		}
-		Line(FString::Printf(TEXT("%s   %s"), *V.Title, *Clock), 20.f, Y, Colour);
-		Y += 20.f;
-	}
 }

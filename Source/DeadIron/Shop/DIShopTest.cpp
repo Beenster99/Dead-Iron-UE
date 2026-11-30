@@ -603,6 +603,13 @@ void ADIShopTest::TickHost()
 	{
 		// The shelves (the person, 2026-11-30: "add shelves into the shed for consumable to be delivered to.
 		// Items should be placeable on these shelves"). A level with none (no shed) has nothing to check.
+		// A shed with a parts book and no racks is a failure (the person, 0.5.2: "place them in the shed as
+		// empty so that we can store delivered items to them").
+		if (Role != TEXT("guest") && Shop->Racks().Num() == 0 && Shop->Books().Num() > 0)
+		{
+			Fail(TEXT("shelves"), TEXT("this level has a parts book and no delivery shelves (tag DIShopShelf: run Tools/shed/ue_shed.py and bake the estate again)"));
+			return;
+		}
 		if (Role == TEXT("guest") || Shop->Racks().Num() == 0 || !Me || !PC)
 		{
 			Pass(TEXT("shelves: none in this level (not checked)"));
@@ -639,6 +646,18 @@ void ADIShopTest::TickHost()
 			}
 		if (OnRacks != 2 || !Can || !Said.Contains(TEXT("shelves"))) { Fail(TEXT("shelved"), FString::Printf(TEXT("%d of two cans of oil ordered came on the shelves: %s"), OnRacks, *Said)); return; }
 		Pass(TEXT("shelved: ") + Said);
+		// Water comes as a big bottle (the person, 0.5.2: ordering water said "There's nothing to carry it
+		// home in yet", its id having changed case on the way to the kit table).
+		{
+			FString Watered;
+			const int32 Had = Shop->Delivered().Num();
+			if (!Shop->HostOrder({Line(TEXT("use/water"), 1)}, Me, Watered)) { Fail(TEXT("water"), Watered); return; }
+			const ADIKitItem* Bottle = nullptr;
+			for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+				if (G.Sku == TEXT("use/water")) Bottle = Cast<ADIKitItem>(G.Thing.Get());
+			if (!Bottle || Shop->Delivered().Num() != Had + 1) { Fail(TEXT("water"), FString::Printf(TEXT("a bottle of water ordered brought no bottle: %s"), *Watered)); return; }
+			Pass(TEXT("water: a big bottle of water was delivered"));
+		}
 		// One of them taken in hand, to be put on another board by the carry rule: stand in front of the
 		// rack, looking at a free place on it.
 		AActor* Rack = RackUnder(Shop, Can);

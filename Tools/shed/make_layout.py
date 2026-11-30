@@ -321,7 +321,7 @@ def main():
             # The same shed again on another map (the estate's is the yard's): its fit-out, lights, inside,
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
-            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays") if k in base}, **shed)
+            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays", "delivery") if k in base}, **shed)
         shed = with_rooms(name, shed, like)
         shed = with_upgrades(name, shed, shed.get("items_from"))   # (after the rooms: their fittings are upgrades too)
         for b in shed.get("shell", []):
@@ -344,7 +344,7 @@ def main():
                 used.add(a["prop"])
             del a["box"]
             del a["clear_ok"]
-        s = {k: v for k, v in shed.items() if k not in ("items", "about", "bays", "pit")}
+        s = {k: v for k, v in shed.items() if k not in ("items", "about", "bays", "pit", "delivery")}
         s["actors"] = actors
         if decals:
             s["paint"] = decals

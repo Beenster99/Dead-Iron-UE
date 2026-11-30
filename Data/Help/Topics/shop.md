@@ -80,9 +80,9 @@ shows which.
 2. **One fewer** takes one off the slip
 3. **Telephone the order** sends it. You hear the old telephone in your ear: the handset's click, the ringing tone twice, and the other end picking up. The team's purse pays, and everything is in the shed at once
 
-**Where it arrives.** Two steel racks stand by the east wall just past the book. Cans and batteries (diesel, water, oil, penetrating oil, dispersant, charged batteries) are laid on the **delivery shelves**, the nearer rack, while a board has room; once the Shelving upgrade is bought its racks take more. Parts, tools and whatever the shelves have no room for are laid on the delivery spot.
+**Where it arrives.** Two steel racks stand by the east wall just past the book. Cans and batteries (diesel, a big bottle of water, oil, penetrating oil, dispersant, charged batteries) are laid on the **delivery shelves**, the nearer rack, while a board has room; once the Shelving upgrade is bought its racks take more. Parts, tools and whatever the shelves have no room for are laid on the delivery spot.
 
-The delivery spot is on the shed floor, west of the truck bay. A new part fits her exactly as the old
+The delivery spot is the yellow hatched square painted on the concrete just outside the front of the shed, to the left of the way out as you leave. A new part fits her exactly as the old
 one did ([[teardown]]): carry it over, or lift a heavy one with the crane or hoist ([[carrying-parts]]).
 Diesel comes as a full jerry can, batteries as a charged pair.
 

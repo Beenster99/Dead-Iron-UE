@@ -30,6 +30,10 @@
         "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to'), 'width' cm wide. Three bays: the middle one the truck bay where an ordered truck stands (x 500), the others where the next two stand beside her, 4.5 m either side (Sim/Shed/Orders SpotsRound); the east bay's far side is the wall's things. The lines keep clear of everything standing on the floor (bought or not).",
         "lines": [-105, 275, 725], "front": 760, "back": 1780, "width": 10, "stop_to": 1050
       },
+      "delivery": {
+        "about": "Where deliveries land (the person, 2026-11-30: \"a yellow hashed area outside the shed (painted on the concrete) for where deliveries will land\"): a box of yellow lines 'width' cm wide round 'box' [x0, y0, x1, y1], hatched inside with lines at 45 degrees 'pitch' cm apart (decals: Tools/shed/bays.py). On the concrete in front of the shed's open side, west of the way out; the 'shop delivery' marker (DIShopDelivery) is at its middle. The estate lays a slab under it (shell 'Delivery pad').",
+        "box": [-340, 360, -60, 640], "width": 8, "pitch": 40
+      },
       "items": [
         {"label": "frame", "prop": "shed_frame_yard", "at": [0, 1300], "origin": true, "zo": 5, "overlap_ok": true, "clear_ok": true, "collide": "complex"},
         {"label": "hoist runway west", "marker": "DIHoistWest", "at": [-256.5, 1170], "zo": 540, "overlap_ok": true, "clear_ok": true},
@@ -93,7 +97,7 @@
         {"label": "order book", "prop": "order_book", "at": [1157, 1360], "yaw": 90, "z": 98, "collide": "box", "tags": ["DIOrderBook"]},
         {"label": "light switch", "prop": "light_switch", "at": [-1166.5, 790], "yaw": -90, "z": 125, "collide": "box", "tags": ["DILightSwitch"]},
         {"label": "parts book", "prop": "parts_book", "at": [1156.5, 1450], "yaw": 90, "z": 100, "collide": "box", "tags": ["DIShopBook"]},
-        {"label": "shop delivery", "marker": "DIShopDelivery", "at": [-200, 1050], "yaw": 0, "size": [160, 160]},
+        {"label": "shop delivery", "marker": "DIShopDelivery", "at": [-200, 500], "yaw": 0, "size": [160, 160], "group": "yard", "clear_ok": true},
         {"label": "delivery shelves", "prop": "steel_frame_shelves_02", "at": [1143, 1668], "yaw": 90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf", "DIShopShelfFirst"]},
         {"label": "supplies shelves", "prop": "steel_frame_shelves_02", "at": [1143, 1730], "yaw": 90, "collide": "complex", "tags": ["DIShelf"]},
         {"label": "stock grit", "prop": "box_cardboard", "at": [1143, 1730], "yaw": 90, "on": "supplies shelves@0.135", "collide": "box", "tags": ["DIShopStock_grit"]},
@@ -115,6 +119,7 @@
       },
       "shell": [
         {"label": "Barn floor", "centre": [0, 1290, -7.5], "size": [2500, 1300, 25], "skin": "yard_concrete"},
+        {"label": "Delivery pad", "centre": [-200, 495, -7.5], "size": [300, 290, 25], "skin": "yard_concrete"},
         {"label": "Barn back", "centre": [0, 1885, 305], "size": [2404, 30, 600], "skin": "shed_wall"},
         {"label": "Barn west", "centre": [-1185, 1286, 305], "size": [30, 1172, 600], "skin": "shed_wall"},
         {"label": "Barn east", "centre": [1185, 1286, 305], "size": [30, 1172, 600], "skin": "shed_wall"},

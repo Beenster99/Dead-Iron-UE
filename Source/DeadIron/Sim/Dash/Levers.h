@@ -18,6 +18,7 @@
 namespace DeadIronSim
 {
 struct Json;
+struct CabControl;
 }
 
 namespace DeadIronDash
@@ -82,4 +83,13 @@ LeverPose StepPose(const CabLever& L, const LeverPose& Now, const LeverPose& Wan
 Quat LeverTurn(const CabLever& L, const LeverPose& Pose);
 // How far (rad) a lever stands from upright as Pose has it.
 double TurnAngle(const Quat& Q);
+
+// A lever's control for the pick as the lever stands now (the person, 30 Nov 2026: "When trying to move the
+// blue lever it always seems to move the red"): cabs.json puts a lever's click point at its knob stood
+// upright with a reach covering its whole throw, so three levers 11 cm apart overlapped; here its knob is
+// where it stands (RestAt, the upright knob, turned by Pose about its pivot), its shaft runs from its
+// pivot, and the reach is its knob's own size. Only notched levers and the stick (a car handbrake's and a
+// steering lever's points are not upright knobs).
+constexpr double KnobReach = 0.05; // m round the knob and shaft
+void LiveLever(DeadIronSim::CabControl& C, const V3& RestAt, const CabLever& L, const LeverPose& Pose);
 } // namespace DeadIronDash

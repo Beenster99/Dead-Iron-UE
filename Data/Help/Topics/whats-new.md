@@ -10,6 +10,12 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **The right lever, every time**: a cab's floor levers are now taken where they stand, by their knob or shaft. Looking at the blue diff lock no longer moves the red front-axle lever beside it.
+- **No ghost levers in the engine bay**: the old still primer and stop levers are gone from the engine models, so only the moving ones are left.
+- **Up onto her bonnet with one press**: face a truck's front wing or her bumper and press **Space** (a controller's **X**). You scramble up the wing or bumper onto her bonnet, even the tall ones like the Colossus. Before, the climb stopped at 1.6 m, and nobody could get onto a Ranger's bonnet ([[fix-at-her]]).
+
 ## 0.6.0
 
 - **Upgrade your trucks**: wheels and running gear, engine, fuel, electrics, a wading kit, recovery gear and a cab kit, fitted one per slot ([[shop]]).
@@ -20,6 +26,9 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Axle stands under her**: jack her up or hoist her, look under her with a stand in your hands, and it goes under that jacking point. Let her down and she rests on it, with the wheel clear of the floor. Turn the mouse wheel at a stand to wind it up or down ([[teardown]]).
 - **Shelves you can use**: two racks stand by the parts book. Cans and batteries you order arrive on the delivery shelves, and the rack beside them shows the grit, primer and paint in stock. Look at a board with something in your hands and **Left mouse** puts it down there ([[carrying]]). The Shelving upgrade now comes as empty racks for your own things ([[shop]]).
 - **No free supplies**: a new game starts with no grit or primer on the shelf. Buy them from the parts book.
+- **A delivery area outside**: a yellow hatched square is painted on the concrete outside the front of the shed. Big things you order land there; cans and batteries still come on the delivery shelves ([[shop]]).
+- **Water is delivered**: ordering water brings a big 10 litre bottle. It used to say there was nothing to carry it home in.
+- **A clear corner**: the top left of the screen shows only the frame rate. Your money is in the parts book and on the noticeboard ([[on-screen]]).
 - **The telephone rings**: **Telephone the order** in the parts book plays the old ringing tone in your ear.
 - **A digital torque wrench** takes the spanner's place on key **2**: set it up or down with the mouse wheel, and it beeps and lights up when a bolt reaches its torque. A bolt done up too loose is left slack until you pull it up ([[torque-wrench]]).
 - **Real hooks and lifting eyes**: her winch hook is a forged hook with a swivel eye and a safety latch, and it hangs by its seat on a post or tow point. The towing hooks at the tails are forged hooks, the lifting eyes on engines and gearboxes are steel rings with a hole the crane hook goes through, and the towing eyes are round ([[winch]]).

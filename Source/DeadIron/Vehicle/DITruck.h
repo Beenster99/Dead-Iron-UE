@@ -31,6 +31,7 @@
 #include "GameFramework/Pawn.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
+#include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include <memory>
@@ -301,6 +302,8 @@ public:
 	// button, a lever the other way; bHeld: the button is still down, for the starter). Hands-off tests
 	// press it through here, as a click does.
 	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
+	// A cab control of hers as the pick sees it now (a lever's knob where it stands), for the checks.
+	bool CabControlNow(const std::string& Id, DeadIronSim::CabControl& Out) const;
 	bool PressCabControl(const FString& Id, bool bBack = false);
 	// Her headlamps' switch thrown, on her driver's machine (the Lights key, LB + X, the LAMPS switch in the cab).
 	void OnLights();
@@ -479,6 +482,9 @@ private:
 	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
 	void CabFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
+	// Her seat with her levers where they stand now (each lever's knob and shaft, Sim/Dash/Levers
+	// LiveLever), for the pick: AimedCab points into it.
+	DeadIronSim::CabSeat LiveSeat;
 	bool bCabStarterHeld = false;
 	// The mouse's hand in the cab: what it holds, the lever's grip, the drag waiting to be worked in.
 	FString GripId;

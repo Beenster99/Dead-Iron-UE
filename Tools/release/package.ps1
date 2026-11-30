@@ -166,6 +166,14 @@ if (-not $NoLaunch) {
     $Shop | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the parts book doesn't sell in the package ($(Why $Shop))") }
 }
+if (-not $NoLaunch) {
+    # A truck's lamps, engine bay, levers, winch and climbing (Tools/bay_test.ps1, Vehicle/DIBayTest.h):
+    # one press of Jump gets you up onto her bonnet (0.5.2 shipped with nobody able to get up there, and
+    # this check had never run on a package).
+    $Bay = & (Join-Path $Repo "Tools\bay_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Bay | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
+}
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.
 if ($Failed.Count -gt 0) {
     $Failed | ForEach-Object { Write-Output "release check failed: $_" }
