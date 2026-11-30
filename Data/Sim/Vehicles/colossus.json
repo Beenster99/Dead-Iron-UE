@@ -569,7 +569,8 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": null,
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel"
  },
  "ctis": null,
  "deckGrip": 0.85,

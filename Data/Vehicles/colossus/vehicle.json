@@ -700,6 +700,526 @@
    "foot": 1.15
   },
   {
+   "id": "glow0",
+   "group": "part",
+   "label": "Glow plug 1",
+   "file": "parts/glow0.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    2.9634
+   ],
+   "pivotUE": [
+    296.34,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     2.956
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     2.9708
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow1",
+   "group": "part",
+   "label": "Glow plug 2",
+   "file": "parts/glow1.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    2.9634
+   ],
+   "pivotUE": [
+    296.34,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     2.956
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     2.9708
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow2",
+   "group": "part",
+   "label": "Glow plug 3",
+   "file": "parts/glow2.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    2.5645
+   ],
+   "pivotUE": [
+    256.45,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     2.5571
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     2.5719
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow3",
+   "group": "part",
+   "label": "Glow plug 4",
+   "file": "parts/glow3.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    2.5645
+   ],
+   "pivotUE": [
+    256.45,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     2.5571
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     2.5719
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow4",
+   "group": "part",
+   "label": "Glow plug 5",
+   "file": "parts/glow4.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    2.1655
+   ],
+   "pivotUE": [
+    216.55,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     2.1581
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     2.1729
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow5",
+   "group": "part",
+   "label": "Glow plug 6",
+   "file": "parts/glow5.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    2.1655
+   ],
+   "pivotUE": [
+    216.55,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     2.1581
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     2.1729
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow6",
+   "group": "part",
+   "label": "Glow plug 7",
+   "file": "parts/glow6.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    1.7666
+   ],
+   "pivotUE": [
+    176.66,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     1.7592
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     1.774
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow7",
+   "group": "part",
+   "label": "Glow plug 8",
+   "file": "parts/glow7.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    1.7666
+   ],
+   "pivotUE": [
+    176.66,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     1.7592
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     1.774
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
    "id": "injection",
    "group": "part",
    "label": "Injection pump",

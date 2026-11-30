@@ -609,7 +609,8 @@
   "axleRear2": null,
   "wheel": null,
   "trackL": "track tank",
-  "trackR": "track tank"
+  "trackR": "track tank",
+  "glowPlugs": "glowPlugs diesel"
  },
  "ctis": null,
  "deckGrip": 0.85,

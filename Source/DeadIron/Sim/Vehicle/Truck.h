@@ -185,6 +185,9 @@ struct TruckState
 
 	// Parts (see the header): the slots and places with nothing in them, and the parts that differ from her own.
 	std::vector<std::string> Gone;
+	// The places on her with a fixing undone (Dead Iron `unbolted`): the Workshop writes it with Gone.
+	// The truck sim reads it for her spark plugs: one screwed out does not fire (Docs/SparkPlugs.md).
+	std::vector<std::string> Loosened;
 	std::vector<FittedPart> Fit;
 	double OwnWear = 0;  // how worn her own parts are (Dead Iron ownWear: her age)
 	double MassOff = 0;  // her mass less the parts gone (Dead Iron goneMass), kg
@@ -203,11 +206,17 @@ struct TruckState
 	uint32_t Events = 0; // ETruckEvent, OR-ed in by each step; the caller clears it
 
 	bool IsGone(const char* Slot) const;
+	bool IsLoosened(const char* Place) const;
 	const FittedPart* FitIn(const char* Slot) const;
 	// A fault of the part in a slot (0: none, or no part there): Dead Iron faultIn.
 	double FaultIn(const char* Slot, const char* Fault) const;
 	void SetFault(const char* Slot, const char* Fault, double Amount);
 	double PartWear(const char* Slot) const;
+	// A part taken off her: what was in that slot (its wear and faults) goes with it, and the slot is hers
+	// again as she came (Dead Iron UE: a fouled plug, a seized starter travel with the part, so a new one
+	// put in her place mends it). PutPart puts one back in: its own record replaces the slot's.
+	FittedPart TakePart(const char* Slot);
+	void PutPart(const FittedPart& P);
 };
 
 // Her winch, stepped inside her own step at the place Dead Iron's stepTruck steps it (Sim/Recovery's

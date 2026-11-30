@@ -23,6 +23,18 @@ enum class EDIWorkTool : uint8
 	Count UMETA(Hidden)
 };
 
+// A fault a loose part carries off the truck it came from (Sim TruckState::TakePart: a fouled spark plug,
+// a seized starter), back into whichever truck it goes on. Docs/SparkPlugs.md.
+USTRUCT()
+struct FDIPartFault
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FName Name;
+	UPROPERTY()
+	float Amount = 0.f;
+};
+
 // A dent in a part as replicated (Sim/Condition/PartDent.h: its own frame, glTF axes, m).
 USTRUCT()
 struct FDIPartDent

@@ -59,45 +59,45 @@
    ],
    [
     200,
-    55
+    60
    ],
    [
     500,
-    140
+    128
    ],
    [
     900,
-    186
+    212
    ],
    [
     1400,
-    210
+    230
    ],
    [
-    2200,
-    226
+    1900,
+    222
    ],
    [
-    2800,
-    218
+    2300,
+    206
    ],
    [
-    3500,
-    200
+    2600,
+    186
    ],
    [
-    3800,
-    150
+    3000,
+    130
    ]
   ],
   "power": 1,
-  "idleRpm": 650,
-  "maxRpm": 3600,
+  "idleRpm": 620,
+  "maxRpm": 2700,
   "droopRpm": 130,
   "stallRpm": 90,
-  "inertia": 0.3,
-  "friction": 12,
-  "frictionPerRpm": 0.02,
+  "inertia": 0.32,
+  "friction": 11,
+  "frictionPerRpm": 0.019,
   "turbo": {
    "gain": 0,
    "spoolRpm": 900,
@@ -105,13 +105,13 @@
    "rise": 0.7,
    "fall": 1.5
   },
-  "stoppedDrag": 26,
+  "stoppedDrag": 22,
   "exhaustBrake": 0,
   "starter": {
-   "torque": 115,
-   "freeRpm": 290,
+   "torque": 85,
+   "freeRpm": 300,
    "fireRpm": 130,
-   "fireTime": 0.65
+   "fireTime": 0.6
   },
   "cylinders": 4,
   "firstStart": {
@@ -168,7 +168,7 @@
    "sound": 30,
    "fullAt": 150
   },
-  "fuel": "diesel",
+  "fuel": "petrol",
   "ignition": {
    "spark": {
     "lowVolts": 20,
@@ -536,23 +536,24 @@
  },
  "drag": 1,
  "slots": {
-  "engine": "engine diesel light",
+  "engine": "engine petrol light",
   "starter": "starter light",
   "charging": "charging dynamo",
   "battery": "battery light",
   "radiator": "radiator light",
-  "fuelPump": "fuelPump diesel",
-  "fuelFilter": "fuelFilter diesel",
-  "injection": "injection diesel light",
+  "fuelPump": "fuelPump petrol",
+  "fuelFilter": "fuelFilter petrol",
+  "injection": null,
   "gearbox": "gearbox light",
   "axleFront": "axle light",
   "axleRear": "axle light",
   "axleRear2": null,
   "wheel": "wheel light",
-  "carburettor": null,
-  "plugs": null,
-  "distributor": null,
-  "coil": null
+  "carburettor": "carburettor petrol",
+  "plugs": "plugs petrol",
+  "distributor": "distributor petrol",
+  "coil": "coil petrol",
+  "glowPlugs": null
  },
  "ctis": null,
  "deckGrip": 0.85,
