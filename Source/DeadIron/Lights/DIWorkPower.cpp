@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "Fix/DIEngineAudio.h"
 #include "Game/DICharacter.h"
+#include "Game/DISoundReach.h"
 #include "Kit/DIKitItem.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
@@ -22,10 +23,9 @@ namespace DIWorkPowerDetail
 {
 // Who hears what a generator says (it ran dry, it tripped): everyone this near it (cm).
 constexpr float TellNear = 1200.f;
-// Its engine: Dead Iron's own engine loop, pitched up to a small one's, heard this far (cm).
+// Its engine: Dead Iron's own engine loop, pitched up to a small one's (heard as far as a machine: Game/DISoundReach).
 constexpr float EnginePitch = 1.75f;
 constexpr float EngineVolume = 0.55f;
-constexpr float EngineFalloff = 3500.f;
 
 const DeadIronLights::Placed& PlacedSpots()
 {
@@ -50,13 +50,7 @@ UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volu
 	UAudioComponent* A = NewObject<UAudioComponent>(On);
 	A->SetupAttachment(On->GetRootComponent());
 	A->bAutoActivate = false;
-	A->bAllowSpatialization = true;
-	A->bOverrideAttenuation = true;
-	A->AttenuationOverrides.bAttenuate = true;
-	A->AttenuationOverrides.bSpatialize = true;
-	A->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
-	A->AttenuationOverrides.AttenuationShapeExtents = FVector(150.f, 0.f, 0.f);
-	A->AttenuationOverrides.FalloffDistance = EngineFalloff;
+	DISoundReach::Apply(A, DeadIronSim::EReach::Machine);
 	A->SetSound(S);
 	A->SetPitchMultiplier(Pitch);
 	A->SetVolumeMultiplier(Volume);

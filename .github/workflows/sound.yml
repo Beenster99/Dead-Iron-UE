@@ -1,0 +1,14 @@
+name: Sound
+# Every sound placed in the world carries only so far (Docs/Sound.md "How far sounds carry"): no play of a
+# sound in Source/DeadIron without an attenuation. SimTest/TruckSound (in the SimTest workflow) checks the ranges.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  reach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every sound carries only so far
+        run: python3 Tools/sound/check_reach.py
