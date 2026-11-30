@@ -48,7 +48,7 @@ public:
 	enum class EPage : uint8
 	{
 		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile,
-		MakeMap, MyMaps, MapOne, ImportMap,	// the map baker (Docs/MapBaker.md)
+		MakeMap, MyMaps, MapOne, ImportMap, PickPlace,	// the map baker (Docs/MapBaker.md)
 		Debug	// Settings > Debug: for testing (max my money, max my rep)
 	};
 	// A row of a page (Torque Shed's FRow).
@@ -115,6 +115,7 @@ private:
 	FString MapId;
 	bool bDeleteArmed = false;
 	FString JobNote;	 // the last bake, export or import's outcome
+	TSharedPtr<class SDIMapPicker> Picker;	 // Make a Map > Pick on a map: OpenStreetMap's Britain beside the panel
 	double NextJobPoll = 0.0;
 
 	TSharedPtr<SVerticalBox> List;

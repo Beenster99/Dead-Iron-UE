@@ -11,6 +11,7 @@ the parts in the repository fit.
 | The bake: real data to a pack | `Tools/mapbaker/bake.py` | M2 |
 | The Make a Map menu, map files, the game's Python | `MapBaker/DIMapBakeJob`, `UI/DIMenus` (Make a Map pages), `Tools/mapbaker/mapfile.py`, `Tools/release/package.ps1` | M3 |
 | Hosting: joiners fetch the host's map | `Sim/Map/MapTransfer`, `MapBaker/DIMapTransfer`, `MapBaker/DIBakedGround` (replicated map) | M4 |
+| Picking the place on a map | `UI/SDIMapPicker`, `Sim/Map/MapPicker` (SimTest map_picker_test) | after M5 |
 | The shed on a baked map, the tree regions | `Data/Shed/layout.json` (`baked`), `Tools/shed/ue_shed.py`, `Tools/map/make_trees.py` (`region_of`) | M5 |
 
 ## A bake
@@ -63,6 +64,16 @@ Nominatim, a grid reference, or "lat, lon"), Size, Distances, Seed, Bake. `FDIMa
 shows the percentage and step, and can stop it. A finished map is in Start Solo's Map choice: the choice
 is `/Game/Maps/Baked?DIMap=<id>` (`FDIMaps::ChoicePath`), which `FDIMaps::ForWorld` reads back from the
 travel URL, and a save remembers it the same way. Host Game offers them too (below).
+
+**Picking the place** (the person, 2026-11-30): Make a Map > **Pick on a map** opens OpenStreetMap's map of
+Britain to the right of the panel (`SDIMapPicker`). Drag or the left stick or W A S D moves it, the wheel, the
+shoulder buttons or the Zoom row zooms (5 to 15). A click (or "Pick the middle of the view", the small cross)
+puts the middle there, on whole kilometres as `bake.py`'s Plan does, and draws the real square each size
+covers at the chosen distances (size / shortening across), the chosen one bold. **Use this place** writes
+the grid reference to the metre ("NO 15000 91000", `MapPicker::GridRef`) into Place, which `bake.py --find`
+reads back to the same kilometre. Tiles come from tile.openstreetmap.org as the view needs them, two at a
+time, with the game's name as User-Agent (OpenStreetMap's tile usage policy), and are kept a week in
+`Saved/MapTiles`; the map shows "© OpenStreetMap contributors".
 
 **The game's Python**: `Tools/release/package.ps1` makes `Python/` (Python's embeddable build with numpy and
 Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/DefaultGame.ini` stages

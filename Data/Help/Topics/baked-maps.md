@@ -3,7 +3,7 @@ id: baked-maps
 title: Maps of real places
 section: The estate
 order: 5
-keywords: map baker, bake, make a map, real place, grampians, cairngorms, highlands, scotland, britain, lidar, shortening, seed, host, share
+keywords: map baker, bake, make a map, pick on a map, openstreetmap, real place, grampians, cairngorms, highlands, scotland, britain, lidar, shortening, seed, host, share
 covers: Docs/MapBaker.md
 ---
 Besides the estate, you can play on a map baked from a real square of Britain: a friend says "let's do my map of the Grampians", bakes it, and hosts the game.
@@ -13,9 +13,16 @@ On the title, choose **Make a Map**, type a **Name** and a **Place**, pick the r
 | Choice | What it does |
 |---|---|
 | **Place** | Where the square is centred: a village or hill (Braemar), a grid reference (NO 150 910) or latitude, longitude (57.0, -3.4) |
+| **Pick on a map** | Finds the place on OpenStreetMap's map of Britain instead of typing it (below) |
 | **Size** | 4, 6, 8 or 10 km across |
 | **Distances** | Full size, three quarters or a half: everything is drawn closer together, hills keep their real height, so there is less empty driving between jobs |
 | **Seed** | Picks the small detail the survey can't see, and where jobs turn up. The same seed bakes the same map |
+
+## Picking the place on a map
+
+**Pick on a map** shows OpenStreetMap's map of Britain beside the menu. Drag it about and zoom with the mouse wheel (on a controller: the left stick moves it, the shoulder buttons zoom; on the keyboard: W A S D move it, the Zoom row zooms). Click where the middle of your map should go (from far out the map zooms in so you can click again more exactly): squares show how much land each size covers, your chosen size in bold orange. Change **Size** and **Distances** on that page and the squares follow (closer distances cover more real land). **Use this place** takes you back to Make a Map with the Place filled in as a grid reference; then choose **Bake**.
+
+The map needs the internet; the pieces you've looked at are kept for a week so looking again is quick.
 
 The ground comes from Scotland's LiDAR survey (half a metre) where it covers, and a 30 m survey with generated detail elsewhere. Tracks, roads, burns and woods come from OpenStreetMap. The yard is put on level ground beside a track near the middle, with the same shed as the estate's on it ([[shed]]). In the central and eastern Highlands (Deeside, Speyside, the Cairngorms) the woods are the old Scots pine and birch; elsewhere they are planted mostly with Sitka spruce, as on the estate.
 
