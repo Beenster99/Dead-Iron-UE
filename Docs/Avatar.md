@@ -56,17 +56,24 @@ player, so nothing more goes over the network and it is the same for everyone.
   legs tucked in the air; the look shared up the spine, neck and head. Seated, the eye at the seat's
   eye. Hands: two-bone IK with the elbow kept down and out, the clavicle helping a long reach, the wrist
   turned to the target with half its twist in the forearm's twist bone, the fingers curled to the grip.
-- `CabHands` (`FCabHands`): in a truck, both hands on the wheel at quarter to three, going round with
+- `CabHands` (`FCabHands`): in a truck, both hands low on the wheel (twenty past eight and twenty to
+  four, so from your own eyes your arms stay below her dash's switches), the rim across the fingers' roots, going round with
   the steering, each letting go and taking a new hold when it gets too far round (as a driver shuffles
   the wheel); the near hand to a lever or switch for a moment when it moves (gear, range, four-wheel
   drive, diff lock, handbrake, hand throttle, master switch, stop, starter held). Feet: the right on the
   throttle, across to the brake; the left on the clutch, down while a gear goes in. A tracked machine
-  (no wheel): a hand on each lever. `Data/Avatar/seats.json`: each kind's cab floor under the heels.
+  (no wheel): a hand on each lever. `Data/Avatar/seats.json`: each kind's cab floor under the heels, her
+  seat cushion's top (he leans forward from the hips, back straight and face level, until his seat is on
+  it), and `eyeUp`: how far her driver's eye is raised over Dead Iron's (`cabs.json`). Dead Iron's eye
+  had no body under it and sat lower than a 1.8 m man's on her seat, so in 0.4.0 he sat through it; the
+  raised eye is used by everything (the cab view's camera, clicking her controls, the pose) through
+  `Vehicle/DITruck` `Cabs()`. Ranger, surveyor, carrier, drover and colossus +12 cm, wayfarer +18, scout +28.
 
 `SimTest/Avatar` checks it on every kind of truck: standing, walking and running (no foot slipping
 while it bears, the step lifting, the arms swinging), crouching, in the air, looking, hands reaching
 targets (elbow down, wrist within limits), the wheel through lock to lock, every control, heels on
-each cab's floor.
+each cab's floor, his seat on each cushion and clear of its back (rays down and back from his pelvis
+into her model).
 
 ## In the game (`Avatar/DIAvatarComponent`)
 
