@@ -376,6 +376,8 @@ struct FObj
 	std::vector<V3> V, N;
 	std::vector<int> F, FN; // three a face
 	bool bRead = false;
+	int Uvs = 0;
+	bool bUvsOk = true; // every face's vt in range (Unreal's OBJ import ensures on one that isn't)
 };
 
 FObj ReadObj(const char* Path)
@@ -387,11 +389,13 @@ FObj ReadObj(const char* Path)
 	while (std::fgets(Line, sizeof(Line), F))
 	{
 		double X, Y, Z;
-		int A, An, B, Bn, C, Cn;
+		int A, At, An, B, Bt, Bn, C, Ct, Cn;
 		if (std::sscanf(Line, "v %lf %lf %lf", &X, &Y, &Z) == 3) O.V.push_back(V3(X, Y, Z));
 		else if (std::sscanf(Line, "vn %lf %lf %lf", &X, &Y, &Z) == 3) O.N.push_back(V3(X, Y, Z));
-		else if (std::sscanf(Line, "f %d//%d %d//%d %d//%d", &A, &An, &B, &Bn, &C, &Cn) == 6)
+		else if (std::sscanf(Line, "vt %lf %lf", &X, &Y) == 2) ++O.Uvs;
+		else if (std::sscanf(Line, "f %d/%d/%d %d/%d/%d %d/%d/%d", &A, &At, &An, &B, &Bt, &Bn, &C, &Ct, &Cn) == 9)
 		{
+			O.bUvsOk &= At >= 1 && At <= O.Uvs && Bt >= 1 && Bt <= O.Uvs && Ct >= 1 && Ct <= O.Uvs;
 			O.F.insert(O.F.end(), {A - 1, B - 1, C - 1});
 			O.FN.insert(O.FN.end(), {An - 1, Bn - 1, Cn - 1});
 		}
@@ -416,6 +420,7 @@ void Meshes()
 		const size_t Tris = O.F.size() / 3;
 		SIMTEST_CHECK(Tris == (bGlob ? 320u : 80u), bGlob ? "a glob is 320 triangles" : "a droplet is 80 triangles");
 		SIMTEST_CHECK(O.N.size() == O.V.size(), "a normal for every vertex (smooth shading, not faceted)");
+		SIMTEST_CHECK(O.Uvs == int(O.V.size()) && O.bUvsOk, "a uv for every vertex, every face's in range (for Unreal's OBJ import)");
 		// Closed: every edge in exactly two faces, once each way (wound the same way round).
 		std::map<std::pair<int, int>, int> Edges;
 		bool bIndices = true;
