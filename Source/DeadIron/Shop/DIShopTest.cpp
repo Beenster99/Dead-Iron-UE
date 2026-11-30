@@ -373,7 +373,8 @@ void ADIShopTest::TickHost()
 			Blast.Act = DeadIronWorkshop::EAct::Blast;
 			Blast.Quality = 0.8;
 			const double Grit0 = Shop->Supplies().Have("grit");
-			if (Rules.Start.empty() || Grit0 <= 0.0) { Fail(TEXT("shelf"), TEXT("a new game's shelf has no grit on it (shop.json supplies.start)")); return; }
+			// (A new game's shelf is empty: no free supplies, the person, 2026-11-29.)
+			if (!Rules.Start.empty() || Grit0 > 0.0) { Fail(TEXT("shelf"), FString::Printf(TEXT("a new game's shelf has %.1f kg of grit on it that nobody bought (shop.json supplies.start)"), Grit0)); return; }
 			const FString NoRed = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red);
 			if (!NoRed.Contains(TEXT("parts book"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with no red paint on the shelf the gun said '%s'"), *NoRed)); return; }
 			Money->HostAward(TEXT("shop-test-shelf"), TEXT("Shop check"), 100);

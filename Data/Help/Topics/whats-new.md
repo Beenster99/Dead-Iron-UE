@@ -17,6 +17,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 ## 0.5.2
 
 - **Shelves you can use**: two racks stand by the parts book. Cans and batteries you order arrive on the delivery shelves, and the rack beside them shows the grit, primer and paint in stock. Look at a board with something in your hands and **Left mouse** puts it down there ([[carrying]]). The Shelving upgrade now comes as empty racks for your own things ([[shop]]).
+- **No free supplies**: a new game starts with no grit or primer on the shelf. Buy them from the parts book.
 - **The telephone rings**: **Telephone the order** in the parts book plays the old ringing tone in your ear.
 - **A digital torque wrench** takes the spanner's place on key **2**: set it up or down with the mouse wheel, and it beeps and lights up when a bolt reaches its torque. A bolt done up too loose is left slack until you pull it up ([[torque-wrench]]).
 - **The ground is back**: the estate's ground, ruts and inspection pit draw properly again, so trucks sit on the ground instead of sinking into it.

@@ -109,8 +109,8 @@ What the blast and paint tools use up is kept in one place for the whole team: t
   and its prompt says what is short and to order it in the parts book. The tool's prompt always shows
   what the shelf has of what it uses. What is on the shelf comes off when the part is finished; the
   last of a tin still goes on (two players racing for it both finish).
-- **A new game** starts with 10 kg of grit and a litre of primer (`supplies.start`), enough to blast
-  and prime a door before the first pay. No paint.
+- **A new game** starts with nothing on the shelf (`supplies.start` is empty): no free supplies (the
+  person, 2026-11-29). The first bag of grit and tin of primer are bought from the purse.
 - **Where it hooks in.** Agreed with the paint rooms thread (2026-11-29): the rooms keep no amounts.
   `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck` after the room's own check (the
   room's refusal comes first), and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the

@@ -33,10 +33,7 @@
   "paintLitresPerM2": 0.3,
   "coatLitresPerM2": 0.15,
   "leastM2": 0.05,
-  "start": {
-   "grit": 10,
-   "primer": 1
-  }
+  "start": {}
  },
  "consumables": [
   {

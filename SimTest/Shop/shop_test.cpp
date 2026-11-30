@@ -335,7 +335,7 @@ int main()
 		SupplyTuning T;
 		T.Read(ShopJson);
 		SIMTEST_CHECK(T.GritKg == 4 && T.PrimerL == 0.25 && T.PaintL == 0.3 && T.CoatL == 0.15, "the rates are shop.json's");
-		SIMTEST_CHECK(T.Start.size() == 2 && T.Start["grit"] == 10 && T.Start["primer"] == 1, "a new game starts with part of a bag of grit and some primer");
+		SIMTEST_CHECK(T.Start.empty(), "a new game starts with nothing on the shelf: no free supplies (the person, 2026-11-29)");
 		// Every job the tools can ask for has something sold that fills it, and nothing sold for the shelf is for no job.
 		std::set<std::string> Keys;
 		Job J;
@@ -413,8 +413,10 @@ int main()
 		SIMTEST_CHECK(SupplyFor(Matte) == SupplyFor(Paint), "a tin of a colour does any finish of it");
 
 		Shelf S;
-		for (const auto& KV : T.Start) S.Set(KV.first, KV.second);
-		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "what a new game starts with blasts and primes a door");
+		SIMTEST_CHECK(!S.Check(Blast, 2.0, T).empty() && !S.Check(Prime, 2.0, T).empty(), "a new game's empty shelf blasts and primes nothing");
+		S.Set("grit", 10.0);
+		S.Set("primer", 1.0);
+		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "part of a bag of grit and a litre of primer blast and prime a door");
 		const std::string NoRed = S.Check(Paint, 2.0, T);
 		SIMTEST_CHECK(NoRed == "No red paint on the shelf: order a tin in the parts book.", "with no red on the shelf the gun says so, and what to do");
 		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 8.0, 1e-9, "the blast takes its grit");
