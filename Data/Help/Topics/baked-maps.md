@@ -3,7 +3,7 @@ id: baked-maps
 title: Maps of real places
 section: The estate
 order: 5
-keywords: map baker, bake, make a map, pick on a map, openstreetmap, real place, grampians, cairngorms, highlands, scotland, britain, lidar, shortening, seed, host, share
+keywords: map baker, places, ruins, fank, steading, finds, bake, make a map, pick on a map, openstreetmap, real place, grampians, cairngorms, highlands, scotland, britain, lidar, shortening, seed, host, share
 covers: Docs/MapBaker.md
 ---
 Besides the estate, you can play on a map baked from a real square of Britain: a friend says "let's do my map of the Grampians", bakes it, and hosts the game.
@@ -26,7 +26,9 @@ The map needs the internet; the pieces you've looked at are kept for a week so l
 
 The ground comes from Scotland's LiDAR survey (half a metre) where it covers, and a 30 m survey with generated detail elsewhere. Tracks, roads, burns and woods come from OpenStreetMap. The yard is put on level ground beside a track near the middle, with the same shed as the estate's on it ([[shed]]). In the central and eastern Highlands (Deeside, Speyside, the Cairngorms) the woods are the old Scots pine and birch; elsewhere they are planted mostly with Sitka spruce, as on the estate.
 
-Baking takes a few minutes and needs the internet. While it bakes, Make a Map shows which of the eight steps it's on, a bar for that step and one for the whole bake, the time so far, and a little spinner that turns while it's working. Downloads show how many megabytes have come in. If it hears nothing for 20 seconds it says so: **Stop baking** and **Bake** again carries on from what was already downloaded. Your maps are in **Start Solo**'s Map choice.
+A made map isn't empty, but it is sparse, like the real hill: a few real places from OpenStreetMap stand on it, never a village and never every house. Ruins and stone fanks come first, then a lone steading or an empty house where there is one, a couple on a 4 km map and up to six on a 10 km one. By the tracks, well out from the yard, lie a few finds: an old car, a rusting tractor, fuel drums, a bale stack. Walls and buildings are solid to the truck, and jobs can be by them ("by the old fank").
+
+Baking takes a few minutes and needs the internet. While it bakes, Make a Map shows which of the nine steps it's on, a bar for that step and one for the whole bake, the time so far, and a little spinner that turns while it's working. Downloads show how many megabytes have come in. If it hears nothing for 20 seconds it says so: **Stop baking** and **Bake** again carries on from what was already downloaded. Your maps are in **Start Solo**'s Map choice.
 
 | My maps | What it does |
 |---|---|

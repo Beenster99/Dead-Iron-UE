@@ -589,18 +589,23 @@ def gun(M, body, front, feed):
             K.place(o, loc=(0.018, 0, 0))
         parts += [boss, stem, cup, lid]
     elif feed == "suction":
-        # A litre pot hung under the head on a lid with a clamp yoke, primer run down its side.
-        boss = K.cyl("boss", 0.0105, 0.02, 48, body, at=(0.018, 0, hz - 0.022))
-        px, ptop = 0.028, hz - 0.036
+        # A litre pot hung under the head on a lid with a clamp yoke, primer run down its side. It hangs
+        # ahead of the trigger, fed by a pipe from a boss under the head's front, so the hand round the
+        # handle and the fingers on the trigger are clear of it (grip_test; 0.6.0's pot sat in the handle).
+        boss = K.cyl("boss", 0.0085, 0.016, 48, body, at=(0.05, 0, hz - 0.022))
+        px, ptop = 0.115, hz - 0.046
+        feedp = K.pipe("feed", [(0.05, 0.0, hz - 0.029), (0.062, 0.0, ptop + 0.014), (0.085, 0.0, ptop + 0.013), (px - 0.018, 0.0, ptop + 0.011), (px - 0.016, 0.0, ptop + 0.004)],
+                       0.0042, M["brass"], res=10)
+        parts.append(feedp)
         lid = K.lathe("plid", [(0, ptop + 0.006), (0.050, ptop + 0.006), (0.052, ptop + 0.002), (0.052, ptop - 0.010), (0.048, ptop - 0.012), (0, ptop - 0.012)], 96, M["alu"])
         pot = K.lathe("pot", [(0, ptop - 0.125), (0.040, ptop - 0.125), (0.0465, ptop - 0.120), (0.0475, ptop - 0.112), (0.0475, ptop - 0.016),
                               (0.0495, ptop - 0.014), (0.0495, ptop - 0.009), (0, ptop - 0.009)], 96, M["alu"])
         bead = K.tube_ring("bead", 0.049, 0.0465, 0.004, 96, M["alu"], at=(0, 0, ptop - 0.05))
         yoke = K.pipe("yoke", [(0.0, -0.051, ptop - 0.03), (0.0, -0.054, ptop + 0.004), (0.0, -0.03, ptop + 0.022), (0.0, 0.0, ptop + 0.026),
                                (0.0, 0.03, ptop + 0.022), (0.0, 0.054, ptop + 0.004), (0.0, 0.051, ptop - 0.03)], 0.0028, M["steel"], res=8)
-        screw = K.lathe("tscrew", [(0, ptop + 0.006), (0.0035, ptop + 0.006), (0.0035, ptop + 0.032), (0, ptop + 0.032)], 24, M["steel"])
-        K.place(screw, loc=(-0.032, 0, 0))
-        tbar = K.cyl("tbar", 0.003, 0.032, 24, M["steel"], axis="Y", at=(-0.032, 0, ptop + 0.032))
+        screw = K.lathe("tscrew", [(0, ptop + 0.003), (0.0035, ptop + 0.003), (0.0035, ptop + 0.032), (0, ptop + 0.032)], 24, M["steel"])
+        K.place(screw, loc=(px + 0.032, 0, 0))   # (the clamp screw ahead: the feed pipe comes in behind)
+        tbar = K.cyl("tbar", 0.003, 0.032, 24, M["steel"], axis="Y", at=(px + 0.032, 0, ptop + 0.032))
         drip = K.lathe("drip", [(0, ptop - 0.070), (0.0479, ptop - 0.070), (0.0479, ptop - 0.017), (0, ptop - 0.017)], 96, M["primer"],
                        rfunc=lambda t, h, r: r if (math.cos(2 * t + 0.5) > 0.7 and h > ptop - 0.017 - 0.05 * (0.5 + 0.5 * math.sin(11 * t))) else 0.040)
         for o in (lid, pot, bead, yoke, drip):
@@ -1114,18 +1119,19 @@ def build_strap(M):
     parts.append(roll)
     eye = K.pipe("eye", [(0.104, -0.02, 0.0), (0.15, -0.035, 0.0), (0.19, 0.0, 0.0), (0.15, 0.035, 0.0), (0.104, 0.02, 0.0)], 0.009, M["webbing"], segs_per=8)
     parts.append(eye)
-    # The snatch block lying on the roll: two side plates, its sheave, the axle bolt and its shackle.
-    bz = 0.0375 + 0.0035
+    # The snatch block lying on the roll: two side plates, its sheave, the axle bolt and its shackle. It lies
+    # over the far side of the roll's hole, clear of the hand round the near side (grip_test).
+    bz, by = 0.0375 + 0.0035, 0.03
     outline = [(-0.085, -0.012), (-0.06, -0.045)] + [(0.05 * math.cos(math.radians(a)) - 0.005, 0.05 * math.sin(math.radians(a))) for a in range(-70, 71, 14)] + [(-0.06, 0.045), (-0.085, 0.012)]
     for z in (bz, bz + 0.036):
         p = K.extrude_outline("plate", outline, 0.006, M["red"], plane="XY", bev=0.0015)
-        K.place(p, loc=(0, 0, z))
+        K.place(p, loc=(0, by, z))
         parts.append(p)
-    sheave = K.cyl("sheave", 0.04, 0.028, 40, M["steel"], at=(0, 0, bz + 0.018), chamfer=0.006)
-    bolt = K.cyl("axle", 0.009, 0.05, 6, M["steel"], at=(0, 0, bz + 0.018))
+    sheave = K.cyl("sheave", 0.04, 0.028, 40, M["steel"], at=(0, by, bz + 0.018), chamfer=0.006)
+    bolt = K.cyl("axle", 0.009, 0.05, 6, M["steel"], at=(0, by, bz + 0.018))
     K.flat(bolt)
     parts += [sheave, bolt]
-    shackle = K.pipe("shackle", [(-0.085, 0.0, bz - 0.002), (-0.11, -0.022, bz + 0.018), (-0.135, 0.0, bz + 0.018), (-0.11, 0.022, bz + 0.018), (-0.085, 0.0, bz + 0.04)],
+    shackle = K.pipe("shackle", [(-0.085, by, bz - 0.002), (-0.11, by - 0.022, bz + 0.018), (-0.135, by, bz + 0.018), (-0.11, by + 0.022, bz + 0.018), (-0.085, by, bz + 0.04)],
                      0.0055, M["satin"], segs_per=8)
     parts.append(shackle)
     return parts, {"name": "Tree strap and block", "grip": "the roll", "lying": "flat", "zoom": 1.6}
@@ -1283,16 +1289,24 @@ def build_batteries(M):
 
 def build_plate(M):
     """A steel plate as bought for welding over a rust hole (Weld/, Docs/Weld.md): a 30 cm square of
-    1.5 mm sheet in its mill scale, the edges sheared bright, a chalk tick and the size chalked on it.
-    Held by an edge, the plate ahead (+x)."""
+    1.5 mm sheet in its mill scale, the edges sheared bright, chalk marks on it, and a welder's magnetic
+    sheet handle stuck near one edge to hold it up to the hole by (a 1.5 mm sheet can't be gripped: the
+    fingers would go through it). The origin is the handle's bar (the grip), the plate ahead (+x)."""
     t = 0.0015
+    bx, bz = 0.06, 0.068   # the bar, from the plate's near edge and above its top
     plate = K.box("plate", (0.30, 0.30, t), at=(0.15, 0, 0), mat=M["millscale"], bev=0.0003, segs=1)
     K.paint_faces(plate, M["satin"], lambda c: abs(c.z) < t * 0.4)
-    marks = [K.box("chalk", (0.11, 0.004, 0.0003), at=(0.12, 0.06, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 8)),
-             K.box("chalk", (0.05, 0.004, 0.0003), at=(0.20, -0.04, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, -50)),
-             K.box("chalk", (0.025, 0.004, 0.0003), at=(0.18, -0.055, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 40))]
-    return [plate] + marks, {"name": "Steel plate", "grip": "an edge", "lying": "flat", "zoom": 1.6}
-
+    marks = [K.box("chalk", (0.11, 0.004, 0.0003), at=(0.16, 0.08, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 8)),
+             K.box("chalk", (0.05, 0.004, 0.0003), at=(0.22, -0.06, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, -50)),
+             K.box("chalk", (0.025, 0.004, 0.0003), at=(0.20, -0.075, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 40))]
+    # The magnet: a red block on the plate (its foot a hair into the sheet), two posts and the bar.
+    magnet = K.box("magnet", (0.05, 0.19, 0.024), at=(bx, 0, t / 2 + 0.0118), mat=M["red"], bev=0.003)
+    posts = [K.cyl("post", 0.006, 0.046, 16, M["satin"], at=(bx, sy * 0.082, t / 2 + 0.044)) for sy in (1, -1)]
+    bar = K.cyl("bar", 0.011, 0.18, 32, M["rubber"], axis="Y", at=(bx, 0, bz))
+    objs = [plate] + marks + [magnet] + posts + [bar]
+    for o in objs:
+        K.place(o, loc=(-bx, 0, -bz))
+    return objs, {"name": "Steel plate", "grip": "its magnetic handle", "lying": "flat", "zoom": 1.6}
 
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
@@ -1340,6 +1354,53 @@ def preview(ob, tool_id, path, info):
     bpy.ops.render.render(write_still=True)
 
 
+# How each tool is held (Docs/Avatar.md "Tool grips"; SimTest/Avatar/grip_test checks every one on its
+# model): the handle the right hand closes round, its cross-section a rounded rectangle about "mid"
+# (Blender's frame, m), square to "along" (the hand's thumb side that way), "palm" the way from its middle
+# to the palm, "half" deep that way, "wide" across, its corners "round"; the palm's middle "slide" across
+# from "mid". The fingers go round it one way from the palm and the thumb the other.
+RIGHT = (0.0, -1.0, 0.0)   # (the tool's right: the palm on the handle's right side, as a fist holds a bar)
+# (A gun by its handle, the first two fingers round the trigger in front of it too.)
+GUN = {"mid": (-0.010, 0.0, 0.0), "along": (0.15, 0.0, 0.989), "palm": RIGHT, "half": 0.014, "wide": 0.0185, "round": 0.012, "trigger": 0.033}
+HOLDS = {
+    "hammer": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0105, "wide": 0.013, "round": 0.0100},
+    "spanner": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.019, "wide": 0.019, "round": 0.017},
+    "screwdriver": {"mid": (-0.03, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0148, "wide": 0.0148, "round": 0.0148},
+    "shovel": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.018, "wide": 0.018, "round": 0.018},
+    "ram": {"mid": (-0.023, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.027, "wide": 0.027, "round": 0.027},
+    "jack": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0075, "wide": 0.0075, "round": 0.0075},
+    "oilcan": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},
+    "blaster": GUN, "primerGun": GUN, "sprayGun": GUN,
+    # (The meter in the palm, its leads along its sides: the fingers round its left side, the thumb its right.)
+    "multimeter": {"mid": (0.01, 0.0, 0.0005), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.0205, "wide": 0.054, "round": 0.012,
+                   "loose": 0.012},   # (its leads stand off its sides)
+    "strap": {"mid": (0.0, -0.07, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.04, "wide": 0.0375, "round": 0.006},
+    "kineticRope": {"mid": (0.0, -0.15, 0.006), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.012, "wide": 0.047, "round": 0.012,
+                    "loose": 0.016},   # (its stacked turns: round, not flat-sided)
+    "plank": {"mid": (0.055, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.0315, "round": 0.006},
+    "plankBroken": {"mid": (-0.15, 0.0, -0.01), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.031, "round": 0.006},
+    # (The pump by its pedal's front end: the palm on top, the fingers round the front edge and under.)
+    # (Modelled 2026-11-30.) The dispersant is the oil can's can; the torch round its ribbed grip behind the
+    # switch; the booster's carry handle, the palm on top; the batteries by the near one's rope handle; the
+    # plate by the bar of its magnetic sheet handle.
+    "dispersant": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "torch": {"mid": (-0.035, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0158, "wide": 0.0158, "round": 0.0158, "loose": 0.004},
+    "booster": {"mid": (0.0, 0.0, 0.012), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.014, "wide": 0.014, "round": 0.014, "loose": 0.006},
+    "batteries": {"mid": (0.0, -0.116, 0.045), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.007, "wide": 0.007, "round": 0.007, "loose": 0.012},
+    "plate": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011},
+    "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
+             "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
+}
+
+
+def hold_record(tool_id):
+    h = HOLDS.get(tool_id)
+    if not h:
+        return None
+    return {k: ([round(float(x), 4) for x in v] if isinstance(v, tuple) else v) for k, v in h.items()}
+
+
 def make(tool_id, quick=False, render=True):
     builder, tex, kg = TOOLS[tool_id]
     sc = K.reset()
@@ -1382,6 +1443,8 @@ def make(tool_id, quick=False, render=True):
            "grip": info["grip"], "zFighting": 0}
     if info.get("sockets"):
         rec["sockets"] = info["sockets"]
+    if hold_record(tool_id):
+        rec["hold"] = hold_record(tool_id)
     bpy.data.objects.remove(l1)
     bpy.data.objects.remove(l2)
     if render:

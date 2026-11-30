@@ -165,7 +165,8 @@ bool Features::Read(const DeadIronSim::Json& J, std::string* Error)
 		}
 		for (const auto& KV : S->O)
 			if (KV.first == "yard") Landmarks.push_back({"yard", "your yard", KV.second.Num("x"), KV.second.Num("z"), 0});
-			else Landmarks.push_back({KV.first, "the " + KV.first, KV.second.Num("x"), KV.second.Num("z"), 0});
+			// (A made map's places and finds say their own names: "the old fank", "the rusting tractor".)
+			else Landmarks.push_back({KV.second.Str("kind", KV.first), KV.second.Str("name", "the " + KV.first), KV.second.Num("x"), KV.second.Num("z"), 0});
 	}
 	if (const DeadIronSim::Json* W = J.Get("lochs"))
 		for (const DeadIronSim::Json& Q : W->A)
