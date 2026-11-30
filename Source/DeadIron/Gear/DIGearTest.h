@@ -54,4 +54,5 @@ private:
 	// Stands the player Dist cm from A's middle, on the way from Side, looking at its middle.
 	bool LookAt(AActor* A, float Dist);
 	bool OnFloor(const AActor* A, FString& Why) const;
+	FString LookMeets(const AActor* A) const;
 };
