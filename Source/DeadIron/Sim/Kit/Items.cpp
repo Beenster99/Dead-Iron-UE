@@ -1,5 +1,7 @@
 #include "Kit/Items.h"
 
+#include <cctype>
+
 #include "Vehicle/SimJson.h"
 
 namespace DeadIronKit
@@ -67,6 +69,17 @@ const ItemKind* ItemTable::Find(const std::string& Id) const
 {
 	for (const ItemKind& K : Kinds)
 		if (K.Id == Id) return &K;
+	// An id that has been an Unreal FName comes back in the case of the first like-spelled name the engine
+	// made ("water" as "Water": the parts book could not deliver a can of water, 0.5.2), so try it again
+	// with the case ignored. Ids differ by more than case (SimTest).
+	auto Lower = [](const std::string& In) {
+		std::string Out(In);
+		for (char& C : Out) C = char(std::tolower(static_cast<unsigned char>(C)));
+		return Out;
+	};
+	const std::string Want = Lower(Id);
+	for (const ItemKind& K : Kinds)
+		if (Lower(K.Id) == Want) return &K;
 	return nullptr;
 }
 
