@@ -1,6 +1,6 @@
 // THE GROUND LOOK CHECK, hands off (-DIGroundTest; Tools/ground_test.ps1): does the rut patch sit in the
-// ground as it should? Played straight into a map ("<map>?play"), it looks down at the ground a few
-// metres in front of the player from a fixed camera, with the world paused (wind and clouds held still),
+// ground as it should? Played straight into a map ("<map>?play"), it looks down at open terrain
+// (25 to 70 m from the player, clear of buildings, trees and water) from a fixed camera, with the world paused (wind and clouds held still),
 // and compares pictures of the same view:
 //
 //   ground:still    two frames of the same view, nothing changed: they match (no flicker, no z-fighting)
@@ -67,6 +67,8 @@ private:
 	TMap<FString, FShot> Shots;
 
 	void Plan();
+	/** Open terrain for the ruts (25 to 70 m from `From`): sets Spot and Along. */
+	bool FindSpot(const FVector& From, const FVector& Ahead);
 	void Add(const FString& Name, TFunction<bool(float)> Do) { Steps.Add({Name, MoveTemp(Do)}); }
 	void Wait(float Seconds);
 	void Capture(const FString& Name);
