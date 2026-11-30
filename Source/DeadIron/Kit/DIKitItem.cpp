@@ -1,5 +1,6 @@
 #include "Kit/DIKitItem.h"
 
+#include "Avatar/ToolGrip.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSocket.h"
@@ -141,31 +142,11 @@ UStaticMesh* ADIKitItem::ModelOf(FName Kind)
 FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 {
 	// The models' frame: the Grip is where the hand closes, X its working end, Z its top. Seen from your
-	// own eyes a tool is held low and right, pointing ahead and a touch in; the big ones hang at your side.
-	const FString K = Kind.ToString();
-	if (!bFirstPerson)
-	{
-		if (K == TEXT("jack") || K == TEXT("pump") || K == TEXT("ram")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
-		return FTransform(FRotator(-20.f, 0.f, 0.f), FVector(30.f, 30.f, 0.f));
-	}
-	// (The torque wrench held by its handle, pointing ahead and a touch in, its panel tipped toward your
-	// eye so its LCD can be read: Tools/tools, Docs/Workshop.md "Torque".)
-	if (K == TEXT("spanner")) return FTransform(FRotator(4.f, -12.f, -25.f), FVector(26.f, 16.f, -19.f));
-	if (K == TEXT("screwdriver")) return FTransform(FRotator(8.f, -12.f, 0.f), FVector(36.f, 16.f, -16.f));
-	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
-	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
-	if (K == TEXT("filler")) return FTransform(FRotator(-25.f, -10.f, 0.f), FVector(38.f, 16.f, -18.f));
-	// (The body hammer up and ready, its face ahead; the ram carried like the pump.)
-	if (K == TEXT("hammer")) return FTransform(FRotator(15.f, -14.f, 0.f), FVector(38.f, 18.f, -16.f));
-	if (K == TEXT("ram")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(50.f, 22.f, -26.f));
-	// (The big ones carried in front, low and right, where you can see them: 0.2.0's hung 80 cm under the
-	// eye, out of sight. A 90 degree view shows down to about 30 degrees under its middle.)
-	if (K == TEXT("jack")) return FTransform(FRotator(-12.f, -18.f, 0.f), FVector(62.f, 24.f, -30.f));
-	// (The shovel held by the middle of its shaft at your right side, its blade ahead and down.)
-	if (K == TEXT("shovel")) return FTransform(FRotator(-28.f, -14.f, 0.f), FVector(40.f, 28.f, -38.f));
-	if (K == TEXT("pump")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(48.f, 20.f, -24.f));
-	if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) return FTransform(FRotator(0.f, -6.f, 0.f), FVector(34.f, 18.f, -22.f));
-	return FTransform(FRotator(-10.f, 0.f, 10.f), FVector(45.f, 20.f, -22.f));
+	// own eyes a tool is held low and right, pointing ahead and a touch in; the others see it in his hand at
+	// his side. Each tool's place is Sim/Avatar/ToolGrip's, where his hand reaches round its handle
+	// (SimTest/Avatar/grip_test checks it on every tool's model).
+	const DeadIronAvatar::FToolView V = DeadIronAvatar::ToolView(TCHAR_TO_UTF8(*Kind.ToString()), bFirstPerson);
+	return FTransform(FRotator(V.Pitch, V.Yaw, V.Roll), FVector(V.At.x, V.At.y, V.At.z));
 }
 
 FTransform ADIKitItem::GripAt(const UStaticMesh* Model, const FTransform& Target)

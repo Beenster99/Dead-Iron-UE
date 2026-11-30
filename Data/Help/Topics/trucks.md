@@ -18,7 +18,7 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | **Kintail Wayfarer** | Four-door wagon |
 | **Strathmore Colossus** | Ballast tractor |
 | **Cromarty Sixty** | Drawbar low trailer with ramps ([[low-trailer]]) |
-| **Torridon Thane** | A tank |
+| **Torridon Thane** | A tank on two tracks, steered by two levers ([[thane]]) |
 
 Order any of them from the Vehicles chapter of the shed's parts book ([[noticeboard]]); the Ranger tops the list. How to take one apart is in [[teardown]].
 

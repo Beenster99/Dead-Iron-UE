@@ -167,9 +167,10 @@ const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 		return nullptr;
 	}
 	DeadIronSim::HitchSpec::LoadFile(TCHAR_TO_UTF8(*Path), K->Hitch, &Err);
-	if (K->Spec.Tracked || (K->Spec.Trailer && !K->Hitch.IsTrailer))
+	// (A tracked kind drives on her tracks: Sim/Vehicle/Truck.cpp, Docs/VehicleSim.md "Tracks".)
+	if (K->Spec.Trailer && !K->Hitch.IsTrailer)
 	{
-		UE_LOG(LogDITruck, Warning, TEXT("Truck kind %s is tracked or a trailer with no coupling: not ported to the sim yet."), *Kind.ToString());
+		UE_LOG(LogDITruck, Warning, TEXT("Truck kind %s is a trailer with no coupling: not ported to the sim yet."), *Kind.ToString());
 		Missing.Add(Kind);
 		return nullptr;
 	}

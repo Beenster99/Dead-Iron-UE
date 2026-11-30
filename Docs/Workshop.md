@@ -52,7 +52,7 @@ The truck sim reads the shafts (`Sim/Vehicle/Truck.cpp`): `shaft0` gone, her fro
 `shaft1` gone, her rear wheels are not, and she drives on her front axle alone if it is engaged; both
 gone, the engine turns nothing. A corner with its wheel off stands as before (on its drum, or the jack)
 whether or not its axle is still under her. Her fan, the Sixty's axles and the Thane's tracks are not
-parts yet. Checks: SimTest/Workshop "Ranger: her running gear", SimTest/Vehicle "A propeller shaft off
+parts yet (her tracks drive: Docs/Tracks.md; their faults have no hands to mend them yet). Checks: SimTest/Workshop "Ranger: her running gear", SimTest/Vehicle "A propeller shaft off
 her drives nothing at its end".
 
 ## The engine's fittings (Dead Iron UE's own: Shed Shop stages SP2 and SP3)

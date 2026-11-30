@@ -33,7 +33,7 @@ enum class EGrip : unsigned char
 	None,   // not a control the mouse works
 	Click,  // thrown by a click (the master switch, the stop knob, the lamps, the work lights)
 	Held,   // on while the button is held (the starter)
-	Lever,  // taken and dragged (the gear knob, range, front axle, diff lock, handbrake, hand throttle, winch, AIR)
+	Lever,  // taken and dragged (the gear knob, range, front axle, diff lock, handbrake, hand throttle, winch, AIR, a tank's steering levers)
 	Wheel,  // the steering wheel, turned by dragging across
 };
 
