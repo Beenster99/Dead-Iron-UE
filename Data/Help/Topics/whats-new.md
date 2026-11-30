@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **A body of your own**: you are a worker in a jacket of your colour. Look down to see your arms and legs; the others see you walk, crouch and sit at the wheel, your hands going round it as you steer and to the gear stick and handbrake as you use them ([[your-body]]).
 - **An empty shed to start**: no cans, booster, work lights, press, stands or tool chest standing about. Cans, batteries and the booster come from the parts book ([[shop]]); the bench press, the stands and the work lights are upgrades on the noticeboard ([[upgrades]]).
 
 ## 0.3.0

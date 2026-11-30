@@ -100,6 +100,8 @@ public:
 	void SetPrompt(const FString& S);
 	// What is drawn in their hand (the tests look at it).
 	const UStaticMeshComponent* InHandMesh() const { return Shown; }
+	// Sat in a truck (Game/DICharacter): what is in their hand isn't drawn at her door meanwhile.
+	void HideInHand(bool bHide);
 	void Say(const FString& S, float For = 3.f);
 
 	// How far a hand reaches to pick something up (cm), and how near the host wants you (cm).

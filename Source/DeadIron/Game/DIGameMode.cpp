@@ -1,5 +1,6 @@
 #include "Game/DIGameMode.h"
 
+#include "Avatar/DIAvatarTest.h"
 #include "DeadIron.h"
 #include "Game/DIAutoTest.h"
 #include "Game/DICharacter.h"
@@ -47,6 +48,8 @@ void ADIGameMode::BeginPlay()
 	// Dent and bend repair's check (Repair/DIRepairTest.h).
 	ADIRepairTest::StartIfAsked(GetWorld());
 	ADIPadTest::StartIfAsked(GetWorld(), ShowsTitle());
+	// The player body's check (Avatar/DIAvatarTest.h).
+	ADIAvatarTest::StartIfAsked(GetWorld());
 }
 
 bool ADIGameMode::ShowsTitle() const
