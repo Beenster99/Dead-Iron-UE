@@ -136,6 +136,18 @@ HookParts WinchHook(const HookSize& Z)
 	// The swivel eye: its top at the origin, its hole along x (across the hook).
 	const V3 EyeC(0, 0, -(Z.EyeR + Z.EyeBar));
 	H.Body.Add(Ring(EyeC, V3(1, 0, 0), Z.EyeR, Z.EyeBar, 24, 10));
+	H.EyeC = EyeC;
+	H.EyeR = Z.EyeR;
+	H.EyeBar = Z.EyeBar;
+	// The cable's loop, linked through the eye: square to it (its hole along y), its bottom wire lying in
+	// the eye's hole a little under the eye's top bar, as a link hangs in the next: clear of the bar by a
+	// millimetre at the top, and of the hole's sides (the hole is EyeR - EyeBar round).
+	const double LoopBottom = EyeC.z + Z.EyeR - Z.EyeBar - Z.LoopBar - 0.001;
+	H.LoopC = V3(0, 0, LoopBottom + Z.LoopR);
+	H.LoopR = Z.LoopR;
+	H.LoopBar = Z.LoopBar;
+	H.Loop.Add(Ring(H.LoopC, V3(0, 1, 0), Z.LoopR, Z.LoopBar, 24, 8));
+	H.LineAt = V3(0, 0, H.LoopC.z + Z.LoopR);
 	// The shank: from inside the eye's bottom bar down to where the bight begins, with a collar.
 	const double ShankTop = EyeC.z - Z.EyeR + Z.EyeBar * 0.5;
 	std::vector<V3> Path;

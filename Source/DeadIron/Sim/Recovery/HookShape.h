@@ -30,12 +30,22 @@ struct HookSize
 	double Bar = 0.017, Tip = 0.007;      // the bar at the bight's bottom, and at its point
 	double Sweep = 220;                   // degrees of the bight from the shank round to the point
 	double ShankTo = -0.1;                // where the shank ends and the bight begins (z)
+	double LoopR = 0.025, LoopBar = 0.0055; // the cable's loop through the eye (the 11 mm wire's own)
 };
 
 struct HookParts
 {
 	HookMesh Body;  // eye, shank and bight (forged steel)
 	HookMesh Latch; // the spring latch across the throat (bright steel)
+	// The cable's spliced loop (the winch wire's own end, wire coloured), linked through the swivel eye as a
+	// chain's links are: it stands square to the eye (its hole along y) and its bottom runs through the
+	// eye's hole, clear of the eye's bar all round (the person, 2026-11-30: "they intersect but don't link").
+	HookMesh Loop;
+	V3 LoopC;            // the loop's middle
+	double LoopR = 0, LoopBar = 0; // its radius to the wire's middle, and the wire's
+	V3 LineAt;           // where the cable comes into the loop's top: the end of the line
+	V3 EyeC;             // the swivel eye's middle (its hole along x)
+	double EyeR = 0, EyeBar = 0;
 	V3 Seat;        // where a ring, eye or strap rests in the bight (its inside bottom)
 	V3 TipAt;       // the point's end
 	double Throat = 0; // the gap between the point and the shank, bar to bar (m)

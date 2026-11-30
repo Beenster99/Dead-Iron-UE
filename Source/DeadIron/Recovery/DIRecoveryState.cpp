@@ -184,18 +184,22 @@ UProceduralMeshComponent* ADIRecoveryState::NewHook()
 	M->SetCastShadow(true);
 	// A real forged hook, not a box (the person, 0.5.0: "Make the hooks on the trucks into actual hooks"):
 	// its swivel eye, shank, bight and point, and the latch (Sim/Recovery/HookShape, hook_shape_test).
+	// The cable's own spliced loop, linked through the swivel eye (the person, 2026-11-30: "make the eyes
+	// actually link"): the mesh's origin is the loop's top, where the line ends, so the cable runs into the
+	// loop and the hook hangs from it.
 	const DeadIronSim::HookParts H = DeadIronSim::WinchHook();
-	HookSeat = FVector(H.Seat.x, H.Seat.y, H.Seat.z) * 100.0;
-	const DeadIronSim::HookMesh* Sections[2] = {&H.Body, &H.Latch};
-	const FLinearColor Colours[2] = {HookColour, LatchColour};
-	for (int32 s = 0; s < 2; s++)
+	const FVector Top = FVector(H.LineAt.x, H.LineAt.y, H.LineAt.z) * 100.0;
+	HookSeat = FVector(H.Seat.x, H.Seat.y, H.Seat.z) * 100.0 - Top;
+	const DeadIronSim::HookMesh* Sections[3] = {&H.Body, &H.Latch, &H.Loop};
+	const FLinearColor Colours[3] = {HookColour, LatchColour, Wire};
+	for (int32 s = 0; s < 3; s++)
 	{
 		const DeadIronSim::HookMesh& Src = *Sections[s];
 		TArray<FVector> Pos, Nrm;
 		TArray<int32> Tri;
 		for (size_t i = 0; i < Src.Pos.size(); i++)
 		{
-			Pos.Add(FVector(Src.Pos[i].x, Src.Pos[i].y, Src.Pos[i].z) * 100.0);
+			Pos.Add(FVector(Src.Pos[i].x, Src.Pos[i].y, Src.Pos[i].z) * 100.0 - Top);
 			Nrm.Add(FVector(Src.Nrm[i].x, Src.Nrm[i].y, Src.Nrm[i].z));
 		}
 		for (size_t t = 0; t + 2 < Src.Tri.size(); t += 3)
@@ -286,8 +290,9 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		{
 			// Home: on its rest at her bumper, the cable's last few centimetres out of the fairlead to it, so
 			// there is a winch to see and a hook to take (0.4.0, the person: "neither has a winch on the front").
-			// (The cable into its eye; the hook hangs from the rest, its point toward her nose.)
-			const FVector Hang = Rest - FVector(0.f, 0.f, 2.f);
+			// (The cable into its loop, linked through the hook's eye; the hook hangs from the rest, its point
+			// toward her nose.)
+			const FVector Hang = Rest;
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
 			D->Second->SetVisibility(false);
 			const FVector Up = T->GetActorUpVector();
