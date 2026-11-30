@@ -9,7 +9,7 @@ the parts in the repository fit.
 | Map packs: one map-file format the whole game reads | `Sim/Map/MapPack`, `Map/DIMaps`, Docs/Map.md "Map packs" | M0 |
 | Drawing a baked map at load (ground chunks, water, layer weights) | `Sim/Map/GroundMesher`, `MapBaker/DIBakedGround`, `/Game/Maps/Baked`, Docs/Map.md "Drawing a baked map" | M1 |
 | The bake: real data to a pack | `Tools/mapbaker/bake.py` | M2 |
-| The Make a map menu | (to come) | M3 |
+| The Make a Map menu, map files, the game's Python | `MapBaker/DIMapBakeJob`, `UI/DIMenus` (Make a Map pages), `Tools/mapbaker/mapfile.py`, `Tools/release/package.ps1` | M3 |
 | Hosting: joiners fetch the host's map | (to come) | M4 |
 
 ## A bake
@@ -42,6 +42,25 @@ to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place wh
 Packs stay centred on their square's middle (Tools/map assumes it). The baked level carries its yard rig
 (starts, truck bay, title camera) to the pack's `sites.yard` at load rather than the baker shifting the
 field (Docs/Map.md "The yard rig").
+
+## In the game
+
+**Make a Map** on the title (Docs/Menus.md): Name, Place (a place's name found through OpenStreetMap's
+Nominatim, a grid reference, or "lat, lon"), Size, Distances, Seed, Bake. `FDIMapBakeJob` runs
+`bake.py --find <place>` with the game's own Python in the background and reads its `BAKE` lines; the menu
+shows the percentage and step, and can stop it. A finished map is in Start Solo's Map choice: the choice
+is `/Game/Maps/Baked?DIMap=<id>` (`FDIMaps::ChoicePath`), which `FDIMaps::ForWorld` reads back from the
+travel URL, and a save remembers it the same way. Host Game leaves made maps out until M4.
+
+**The game's Python**: `Tools/release/package.ps1` makes `Python/` (Python's embeddable build with numpy and
+Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/DefaultGame.ini` stages
+`Python/`, `Tools/map` and `Tools/mapbaker` beside the packaged game.
+
+## Map files
+
+My maps > **Export** writes `<id>.dimap` (a zip of the pack, `mapfile.py export`) to Documents\Dead Iron
+maps; **Import a map** lists the .dimap files there and adds one (`mapfile.py import`). Import refuses a
+file that isn't one baked map, any path out of its folder, or a different map with the same id.
 
 ## Licences
 

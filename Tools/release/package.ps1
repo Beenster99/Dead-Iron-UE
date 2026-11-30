@@ -42,6 +42,34 @@ if (Test-Path (Join-Path $Out $Name)) { $Name = "$Name-b$Round" }
 $Archive = Join-Path $Out $Name
 Write-Output "release: $Name, version $Version, build $Round, commit $Commit$(if ($Dirty) {' (with local changes)'})"
 
+# The map baker's Python (Make a Map, Docs/MapBaker.md): Python's embeddable build with numpy and Pillow in
+# Python/, staged beside the game (Config/DefaultGame.ini). Made once and kept; checked every time.
+$Py = Join-Path $Repo "Python"
+$PyExe = Join-Path $Py "python.exe"
+$PyVersion = "3.12.8"
+function PyReady { (Test-Path $PyExe) -and ((& $PyExe -I -c "import numpy, PIL; print('ok')" 2>$null) -eq "ok") }
+if (-not (PyReady)) {
+    Write-Output "release: making the map baker's Python $PyVersion in $Py"
+    Remove-Item $Py -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $Py | Out-Null
+    $Zip = Join-Path $env:TEMP "python-$PyVersion-embed-amd64.zip"
+    Invoke-WebRequest -UseBasicParsing "https://www.python.org/ftp/python/$PyVersion/python-$PyVersion-embed-amd64.zip" -OutFile $Zip
+    Expand-Archive $Zip -DestinationPath $Py -Force
+    # Let it find what pip installs (site-packages) and run site.
+    $Pth = Get-ChildItem $Py -Filter "python*._pth" | Select-Object -First 1
+    $Lines = (Get-Content $Pth.FullName) | ForEach-Object { if ($_ -eq "#import site") { "import site" } else { $_ } }
+    Set-Content -Path $Pth.FullName -Value ($Lines + "Lib\site-packages") -Encoding ASCII
+    $GetPip = Join-Path $env:TEMP "get-pip.py"
+    Invoke-WebRequest -UseBasicParsing "https://bootstrap.pypa.io/get-pip.py" -OutFile $GetPip
+    & $PyExe $GetPip --no-warn-script-location 2>&1 | Select-Object -Last 2
+    & $PyExe -m pip install --no-warn-script-location numpy pillow 2>&1 | Select-Object -Last 2
+    if (-not (PyReady)) { Fail "the map baker's Python in $Py can't import numpy and Pillow" }
+}
+# The baker runs there: its own checks, offline (as CI's Map baker job).
+$BakeCheck = & $PyExe -I (Join-Path $Repo "Tools\mapbaker\test_bake.py") 2>&1 | Select-Object -Last 1
+if ("$BakeCheck" -notmatch "map baker: PASS") { Fail "the map baker's checks with the game's Python: $BakeCheck" }
+Write-Output "release: map baker's Python ready ($BakeCheck)"
+
 # Data/build.json is staged with Data/ (Config/DefaultGame.ini) and read by Net/DINetVersion.
 $Json = [ordered]@{ version = $Version; round = $Round; commit = $Commit; built = $Built; local_changes = [bool]$Dirty } | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $Repo "Data\build.json"), $Json, (New-Object Text.UTF8Encoding $false))

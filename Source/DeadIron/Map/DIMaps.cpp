@@ -102,6 +102,19 @@ const FDIMapInfo* FDIMaps::Find(const FString& Id)
 }
 
 void FDIMaps::SetBakedMap(const FString& Id) { Baked() = Id; }
+
+const TCHAR* FDIMaps::MapOption = TEXT("DIMap=");
+
+FString FDIMaps::ChoicePath(const FDIMapInfo& M) { return M.bBaked ? M.Level + TEXT("?") + MapOption + M.Id : M.Level; }
+
+bool FDIMaps::DeleteBaked(const FString& Id)
+{
+	const FDIMapInfo* M = Find(Id);
+	if (!M || !M->bBaked || !FPaths::IsUnderDirectory(M->Dir, BakedRoot())) return false;
+	const bool bOk = IFileManager::Get().DeleteDirectory(*M->Dir, false, true);
+	Refresh();
+	return bOk;
+}
 const FString& FDIMaps::BakedMap() { return Baked(); }
 
 const FDIMapInfo* FDIMaps::ForWorld(const UObject* WorldContext)
@@ -115,7 +128,9 @@ const FDIMapInfo* FDIMaps::ForWorld(const UObject* WorldContext)
 		// there, the estate's included, so the run-time ground can be held up against the cooked one.
 		FString Test;
 		if (FParse::Value(FCommandLine::Get(), TEXT("DIBakedTest="), Test)) return Find(Test);
-		const FDIMapInfo* M = Find(BakedMap());
+		// The map the travel URL names (Start Solo / Host / a loaded game: ChoicePath), else the one set last.
+		const TCHAR* Named = World->URL.GetOption(MapOption, nullptr);
+		const FDIMapInfo* M = Find(Named && *Named ? FString(Named) : BakedMap());
 		return M && M->bBaked ? M : nullptr;
 	}
 	return All().FindByPredicate([&Level](const FDIMapInfo& M) { return !M.bBaked && M.Level == Level; });

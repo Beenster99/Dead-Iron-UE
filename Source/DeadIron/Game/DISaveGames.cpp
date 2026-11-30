@@ -1,4 +1,5 @@
 #include "Game/DISaveGames.h"
+#include "Map/DIMaps.h"
 
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
@@ -170,6 +171,9 @@ bool UDISaveGames::SaveNow(const TCHAR* Why)
 	UDISaveGame* G = Cast<UDISaveGame>(UGameplayStatics::CreateSaveGameObject(UDISaveGame::StaticClass()));
 	G->Number = Number;
 	G->Map = UWorld::RemovePIEPrefix(World->GetPackage()->GetName());
+	// A baked map: which one, as Start Solo's choice names it (the level is the same for every baked map).
+	if (const FDIMapInfo* M = FDIMaps::ForWorld(World))
+		if (M->bBaked) G->Map = FDIMaps::ChoicePath(*M);
 	G->SavedUtc = FDateTime::UtcNow();
 	G->PlayedSeconds = PlayedBefore + PlayedHere;
 	G->Build = DINetVersion::BuildName();

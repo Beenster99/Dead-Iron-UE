@@ -2,7 +2,8 @@
 // pages, in Slate (no editor assets needed). Docs/Menus.md.
 //
 //   Title:   Start Solo (New Game, Load Game, Delete Game), Host Game (New Game, Load Game, open my
-//            router), Join Game (address, friend code, games on this network), Settings, Help, Exit.
+//            router), Join Game (address, friend code, games on this network), Make a Map (name, place,
+//            size, distances, seed, Bake; My maps: play, export, delete; Import a map), Settings, Help, Exit.
 //   Esc:     Continue, Save game, Settings, Help, how friends join / who's here, Return to title, Exit.
 //   Settings: Graphics, Sound, Gameplay (date, time, day length, weather), Controller (looking,
 //            steering, Key bindings, Controller check), Profile (name, colour).
@@ -46,7 +47,8 @@ public:
 
 	enum class EPage : uint8
 	{
-		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile
+		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile,
+		MakeMap, MyMaps, MapOne, ImportMap	// the map baker (Docs/MapBaker.md)
 	};
 	// A row of a page (Torque Shed's FRow).
 	struct FRow
@@ -105,6 +107,14 @@ private:
 	double ListenSince = 0.0;
 	double NextLanSearch = 0.0, NextRefresh = 0.0;
 	FString Busy;
+	// Make a map: what's typed and chosen, the map picked in My maps, a delete waiting for its second press.
+	FString BakeName, BakePlace, BakeSeed;
+	int32 BakeSize = 6000;
+	double BakeShorten = 1.0;
+	FString MapId;
+	bool bDeleteArmed = false;
+	FString JobNote;	 // the last bake, export or import's outcome
+	double NextJobPoll = 0.0;
 
 	TSharedPtr<SVerticalBox> List;
 	TSharedPtr<SScrollBox> Scroll;
