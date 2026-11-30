@@ -1,5 +1,7 @@
-// The exhaust's hands-off check (Docs/Exhaust.md "Tests"; Tools/exhaust_test.ps1), in the yard, alone:
-//   -DIExhaustTest   a camera stood beside the first truck's stack, then her smoke shown as each of the
+// The exhaust's hands-off check (Docs/Exhaust.md "Tests"; Tools/exhaust_test.ps1), alone:
+//   -DIExhaustTest   a Ranger stood in front of the player (any map: the packaged estate too), checked that
+//                    her puffs wear M_DIExhaustSmoke, compiled (exhaust:material: never the checker-board),
+//                    a camera stood beside her stack, then her smoke shown as each of the
 //                    looks in turn (her exhaust component's preview), five seconds each:
 //                      exhaust:black      a big old truck pulling hard: dark, thick
 //                      exhaust:grey       a newer one just started from cold: pale grey, not blue
@@ -49,7 +51,7 @@ private:
 	TArray<float> Times;
 	double OffMs = 0, OnMs = 0, OnWorst = 0;
 	int32 PerfStage = 0;
-	TWeakObjectPtr<ADITruck> Truck;
+	TWeakObjectPtr<ADITruck> Truck, Own;
 	TWeakObjectPtr<UDIExhaustComponent> Exhaust;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Camera;
