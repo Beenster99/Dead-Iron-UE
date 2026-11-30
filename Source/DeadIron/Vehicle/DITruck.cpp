@@ -994,7 +994,14 @@ void ADITruck::Leave()
 		if (H > FDITraceGround::NoGround) Door.y = H;
 	}
 	Walker->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	Walker->SetActorLocation(DITruckFrame::ToUnreal(Door) + FVector(0.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// Stood up straight at her door, facing her way (0.6.0: out of her on her side, he kept her roll).
+	const float Heading = Walker->GetActorRotation().Yaw;
+	Walker->SetActorLocationAndRotation(DITruckFrame::ToUnreal(Door) + FVector(0.f, 0.f, 100.f), FRotator(0.f, Heading, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	if (C)
+	{
+		const FRotator Look = C->GetControlRotation();
+		C->SetControlRotation(FRotator(FMath::ClampAngle(Look.Pitch, -60.f, 60.f), Look.Yaw, 0.f));
+	}
 	Walker->SetActorHiddenInGame(false);
 	Walker->SetActorEnableCollision(true);
 	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
