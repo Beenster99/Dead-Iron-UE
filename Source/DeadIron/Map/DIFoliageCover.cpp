@@ -78,8 +78,8 @@ void ADIFoliageCover::Loaded(TSharedPtr<DeadIronSim::FGroundCover> InCover, doub
 	LayerReachM.Reset();
 	for (const DeadIronSim::FCoverLayer& L : Cover->Layers) LayerReachM.Add(float(L.Reach) * CullMul);
 	if (Species.Num() != int32(Cover->Species.size()))
-		UE_LOG(LogDIFoliageCover, Warning, TEXT("[DeadIron] foliage.json lists %d species, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
-			int32(Cover->Species.size()), Species.Num());
+		{ UE_LOG(LogDIFoliageCover, Warning, TEXT("[DeadIron] foliage.json lists %d species, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
+			int32(Cover->Species.size()), Species.Num()); }
 	UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: %d layers, %d species, %d communities, loaded in %.2f s (density %.2f, cull x%.2f)"),
 		int32(Cover->Layers.size()), int32(Cover->Species.size()), int32(Cover->Communities.size()), Seconds, KeepDensity, CullMul);
 }

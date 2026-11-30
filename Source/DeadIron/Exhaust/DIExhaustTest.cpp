@@ -84,7 +84,7 @@ void ADIExhaustTest::Quit()
 {
 	bDone = true;
 	if (bAllOk) Pass(TEXT("exhaust"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED exhaust: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED exhaust: see the lines above")); }
 	SetActorTickEnabled(false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }

@@ -87,7 +87,7 @@ const DeadIronLights::Table& ADIWorkLight::Kinds()
 		DeadIronSim::Json J;
 		std::string Err;
 		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadTable(J, T, &Err))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return T;
 }
@@ -154,8 +154,8 @@ void ADIWorkLight::Build()
 	UStaticMesh* HeadM = MeshOf(KindId, TEXT("Head"));
 	UStaticMesh* LensM = MeshOf(KindId, TEXT("Lens"));
 	if (!BodyM || !HeadM || !LensM)
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's meshes aren't imported (run Tools/lights/ue_import_lights.py): body %s, head %s, lens %s"),
-			*KindId.ToString(), BodyM ? TEXT("ok") : TEXT("missing"), HeadM ? TEXT("ok") : TEXT("missing"), LensM ? TEXT("ok") : TEXT("missing"));
+		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's meshes aren't imported (run Tools/lights/ue_import_lights.py): body %s, head %s, lens %s"),
+			*KindId.ToString(), BodyM ? TEXT("ok") : TEXT("missing"), HeadM ? TEXT("ok") : TEXT("missing"), LensM ? TEXT("ok") : TEXT("missing")); }
 	Body->SetStaticMesh(BodyM);
 	Head->SetStaticMesh(HeadM);
 	Lens->SetStaticMesh(LensM);
@@ -167,7 +167,7 @@ void ADIWorkLight::Build()
 	if (const UStaticMeshSocket* S = BodyM ? BodyM->FindSocket(TEXT("Pivot")) : nullptr)
 		PivotT = FTransform(S->RelativeRotation, S->RelativeLocation);
 	else if (BodyM)
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no Pivot socket"), *BodyM->GetName());
+		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no Pivot socket"), *BodyM->GetName()); }
 	Pivot->SetRelativeTransform(PivotT);
 	const FQuat Back = PivotT.GetRotation().Inverse();
 	Head->SetRelativeLocationAndRotation(FVector::ZeroVector, Back);

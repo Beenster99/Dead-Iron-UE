@@ -126,7 +126,7 @@ void ADIGameMode::Logout(AController* Exiting)
 {
 	const APlayerState* PS = Exiting ? Exiting->PlayerState : nullptr;
 	if (GetNetMode() != NM_Standalone)
-		UE_LOG(LogDeadIron, Log, TEXT("Net: %s left"), PS ? *PS->GetPlayerName() : TEXT("someone"));
+		{ UE_LOG(LogDeadIron, Log, TEXT("Net: %s left"), PS ? *PS->GetPlayerName() : TEXT("someone")); }
 	Super::Logout(Exiting);
 }
 

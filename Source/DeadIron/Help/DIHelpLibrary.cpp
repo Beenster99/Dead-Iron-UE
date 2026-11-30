@@ -82,7 +82,7 @@ UTexture2D* FDIHelpLibrary::Picture(const FString& ShotId)
 	{
 		if (!FPaths::FileExists(Path)) continue;
 		UTexture2D* Tex = FImageUtils::ImportFileAsTexture2D(Path);
-		if (!Tex) UE_LOG(LogDeadIron, Warning, TEXT("Help: picture %s won't load"), *Path);
+		if (!Tex) { UE_LOG(LogDeadIron, Warning, TEXT("Help: picture %s won't load"), *Path); }
 		return Tex;
 	}
 	return nullptr;

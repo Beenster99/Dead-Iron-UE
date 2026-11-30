@@ -162,9 +162,9 @@ void UDINoticeboardHands::ServerOrder_Implementation(FName Kind, bool bSecondHan
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] noticeboard: %s ordered %s from away from the board"), *Who->GetName(), *Kind.ToString());
 		return;
 	}
-	FString Said;
-	Shed->HostOrderAny(Kind, Who, Said, bSecondHand);
-	if (!Said.IsEmpty()) ClientSay(Said);
+	FString Reply;
+	Shed->HostOrderAny(Kind, Who, Reply, bSecondHand);
+	if (!Reply.IsEmpty()) ClientSay(Reply);
 }
 
 void UDINoticeboardHands::ClientSay_Implementation(const FString& S)

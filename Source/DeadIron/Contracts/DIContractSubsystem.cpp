@@ -199,8 +199,8 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 		bHasPendingLoad = false;
 		std::string Why;
 		const std::string Text(reinterpret_cast<const char*>(PendingLoad.GetData()), size_t(PendingLoad.Num()));
-		if (!Text.empty() && !Book->Load(Text, &Why)) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: the saved contracts did not load: %s"), UTF8_TO_TCHAR(Why.c_str()));
-		else if (!Text.empty()) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: loaded %d contracts, the purse at %d."), int32(Book->All().size()), Book->Purse());
+		if (!Text.empty() && !Book->Load(Text, &Why)) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: the saved contracts did not load: %s"), UTF8_TO_TCHAR(Why.c_str())); }
+		else if (!Text.empty()) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: loaded %d contracts, the purse at %d."), int32(Book->All().size()), Book->Purse()); }
 		PendingLoad.Reset();
 	}
 	Book->Advance(DeltaTime);
@@ -380,8 +380,8 @@ int32 UDIContractSubsystem::HostPost(const DeadIronContracts::Offer& O, bool bEv
 {
 	if (!Book) return 0;
 	const int32 Id = Book->Post(O, Now(), bEvenIfLocked);
-	if (Id) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: posted %d '%s' (%s, tier %d, pays %d)."), Id, UTF8_TO_TCHAR(O.Title.c_str()),
-		UTF8_TO_TCHAR(DeadIronContracts::Name(O.From)), O.Tier, O.Pay);
+	if (Id) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: posted %d '%s' (%s, tier %d, pays %d)."), Id, UTF8_TO_TCHAR(O.Title.c_str()),
+		UTF8_TO_TCHAR(DeadIronContracts::Name(O.From)), O.Tier, O.Pay); }
 	return Id;
 }
 

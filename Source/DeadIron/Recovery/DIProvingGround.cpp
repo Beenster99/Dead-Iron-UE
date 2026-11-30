@@ -96,7 +96,7 @@ void ADIProvingGround::Load()
 	std::string Err;
 	const FString Base = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / DataDir / TEXT("ground"));
 	bLoaded = Grid->Load(TCHAR_TO_UTF8(*Base), &Err);
-	if (!bLoaded) UE_LOG(LogDIProving, Error, TEXT("The proving ground did not load from %s: %s"), *Base, UTF8_TO_TCHAR(Err.c_str()));
+	if (!bLoaded) { UE_LOG(LogDIProving, Error, TEXT("The proving ground did not load from %s: %s"), *Base, UTF8_TO_TCHAR(Err.c_str())); }
 }
 
 void ADIProvingGround::PostInitializeComponents()
