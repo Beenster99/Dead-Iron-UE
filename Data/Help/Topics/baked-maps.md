@@ -17,7 +17,7 @@ On the title, choose **Make a Map**, type a **Name** and a **Place**, pick the r
 | **Distances** | Full size, three quarters or a half: everything is drawn closer together, hills keep their real height, so there is less empty driving between jobs |
 | **Seed** | Picks the small detail the survey can't see, and where jobs turn up. The same seed bakes the same map |
 
-The ground comes from Scotland's LiDAR survey (half a metre) where it covers, and a 30 m survey with generated detail elsewhere. Tracks, roads, burns and woods come from OpenStreetMap. The yard is put on level ground beside a track near the middle.
+The ground comes from Scotland's LiDAR survey (half a metre) where it covers, and a 30 m survey with generated detail elsewhere. Tracks, roads, burns and woods come from OpenStreetMap. The yard is put on level ground beside a track near the middle, with the same shed as the estate's on it ([[shed]]). In the central and eastern Highlands (Deeside, Speyside, the Cairngorms) the woods are the old Scots pine and birch; elsewhere they are planted mostly with Sitka spruce, as on the estate.
 
 Baking takes a few minutes and needs the internet. Your maps are in **Start Solo**'s Map choice.
 

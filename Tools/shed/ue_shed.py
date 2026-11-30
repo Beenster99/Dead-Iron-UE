@@ -816,6 +816,11 @@ def shell_skin(skin, shed_name, ground_z, skins):
     return mi
 
 
+def mobility_of(shed):
+    """Static, but movable in a shed the game moves at load (rig_tag: a baked map's, carried to its yard)."""
+    return unreal.ComponentMobility.MOVABLE if shed.get("rig_tag") else unreal.ComponentMobility.STATIC
+
+
 def build_shell(name, shed, world, ayaw, ground_z, skins):
     """The shed's walls, roof and floor where no level builder made them (the estate's: the Yard map's
     barn again): engine cubes at 'centre', 'size' (cm, the shed's frame), skinned as the Yard's blocks."""
@@ -835,7 +840,7 @@ def build_shell(name, shed, world, ayaw, ground_z, skins):
             problem("%s: no skin %s for %s" % (name, b.get("skin"), b["label"]))
         else:
             c.set_material(0, mat)
-        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        c.set_editor_property("mobility", mobility_of(shed))
         c.set_collision_profile_name("BlockAll")
         n += 1
     return n
@@ -843,6 +848,10 @@ def build_shell(name, shed, world, ayaw, ground_z, skins):
 
 def dress(name, shed, ready, frame, skins):
     if not eal.does_asset_exist(shed["map"]):
+        if shed.get("rig_tag"):
+            # (The baked maps' level comes from Tools/mapbaker/ue_build_baked.py, which runs before this.)
+            warn("%s: no level %s yet (run Tools/mapbaker/ue_build_baked.py, then this again)" % (name, shed["map"]))
+            return 0
         problem("%s: no level %s (build it first)" % (name, shed["map"]))
         return 0
     levels.load_level(shed["map"])
@@ -907,7 +916,7 @@ def dress(name, shed, ready, frame, skins):
             tag(a, t)   # (what the game finds it by: DINoticeboard)
         try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
         c = a.get_component_by_class(unreal.StaticMeshComponent)
-        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        c.set_editor_property("mobility", mobility_of(shed))
         if it["collide"] == "none":
             c.set_collision_profile_name("NoCollision")
         else:
@@ -936,6 +945,18 @@ def dress(name, shed, ready, frame, skins):
         try_set(lc, "source_radius", 12.0)
         try_set(lc, "cast_shadows", True)
         lit += 1
+    rig = shed.get("rig_tag")
+    if rig:
+        # Everything placed goes with the yard rig: ADIBakedGround carries it to the map's own yard at load.
+        rigged = 0
+        for a in actors_sub.get_all_level_actors():
+            if has_tag(a, TAG):
+                tag(a, rig)
+                root = a.get_editor_property("root_component")
+                if root:
+                    try_set(root, "mobility", unreal.ComponentMobility.MOVABLE)
+                rigged += 1
+        log("%s: %d actors tagged %s (carried to the map's yard at load)" % (name, rigged, rig))
     levels.save_current_level()
     # A World Partition level (the estate) keeps each actor in its own package: save those too.
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
