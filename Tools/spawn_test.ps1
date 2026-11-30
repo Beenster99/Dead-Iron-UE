@@ -11,13 +11,14 @@ param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
-	[string[]]$Maps = @("Yard", "Estate"),
+	[string[]]$Maps = @(),   # default: the estate only with -Game (the shipped game has no test maps), Yard and Estate with -Editor
 	[int]$TimeoutMin = 4
 )
 
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIronUE-x.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
+if ($Maps.Count -eq 0) { $Maps = if ($Game -ne "") { @("Estate") } else { @("Yard", "Estate") } }
 if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
 $Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
 $Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
