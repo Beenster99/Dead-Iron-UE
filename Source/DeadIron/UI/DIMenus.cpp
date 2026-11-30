@@ -1291,7 +1291,26 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		const bool bReady = !BakeName.TrimStartAndEnd().IsEmpty() && !BakePlace.TrimStartAndEnd().IsEmpty();
 		if (bBusy && Job.Kind == FDIMapBakeJob::EKind::Bake)
 		{
-			Info(FString::Printf(TEXT("Baking: %.0f%%  %s"), Job.Percent, *Job.What));
+			// What it's doing, a bar for the whole bake and one for this step, the time so far and a spinner
+			// that turns with every line the baker sends (it sends one every two seconds at least).
+			const double NowS = FPlatformTime::Seconds();
+			const int32 Took = int32(NowS - Job.StartedAt), Quiet = int32(NowS - Job.LastNewsAt);
+			auto Bar = [](float Pct, int32 Width) {
+				const int32 N = FMath::Clamp(FMath::RoundToInt(Pct / 100.f * Width), 0, Width);
+				return TEXT("[") + FString::ChrN(N, TEXT('#')) + FString::ChrN(Width - N, TEXT('.')) + TEXT("]");
+			};
+			static const TCHAR Spin[] = {TEXT('|'), TEXT('/'), TEXT('-'), TEXT('\\')};
+			const TCHAR Turn = Spin[int32(NowS * 4.0) % 4];
+			if (Job.Steps > 0)
+			{
+				Info(FString::Printf(TEXT("Step %d of %d: %s   %c"), Job.Step, Job.Steps, *Job.StepName, Turn));
+				Info(FString::Printf(TEXT("This step  %s %3.0f%%"), *Bar(Job.StepPercent, 30), Job.StepPercent));
+				Info(FString::Printf(TEXT("The bake    %s %3.0f%%   %d:%02d so far"), *Bar(Job.Percent, 30), Job.Percent, Took / 60, Took % 60));
+				if (!Job.Detail.IsEmpty()) Info(Job.Detail);
+			}
+			else
+				Info(FString::Printf(TEXT("Baking: %.0f%%  %s   %c   %d:%02d so far"), Job.Percent, *Job.What, Turn, Took / 60, Took % 60));
+			if (Quiet >= 20) Info(FString::Printf(TEXT("Nothing heard from the baker for %d s: it may be stuck (Stop baking, then Bake again carries on from what it downloaded)"), Quiet));
 			Action(TEXT("Stop baking"), TEXT("Stops the bake; what it downloaded is kept for next time"), [this]() { FDIMapBakeJob::Get().Cancel(); JobNote = TEXT("Stopped."); Refresh(); });
 		}
 		else
