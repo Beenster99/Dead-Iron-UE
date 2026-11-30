@@ -245,6 +245,20 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford, ripples %s, energy %.4f, bow %.3f m; the field's middle %.1f m from her, %.2f m/s, front wheel %.2f m deep, height there %.3f m"),
 				Ripples->IsOn() ? TEXT("on") : TEXT("off"), Ripples->LastEnergy(), BestBow, FVector::Dist2D(Ripples->FieldCentre(), T->GetActorLocation()) / 100.0,
 				T->GetVelocity().Size() / 100.0, T->Wheels().Num() ? T->Wheels()[0].WaterDepth : 0.f, T->Wheels().Num() ? Ripples->HeightAt(T->Wheels()[0].Foot) : 0.f);
+			// (0.4.0 and build 8 read 0.00 m at her wheel mid-ford: what the water says there, wheel by wheel.)
+			const DeadIronSim::IWater* Wt = UDIWaterSubsystem::WaterOf(this);
+			FString Each;
+			for (const FDIDrawnWheel& W : T->Wheels())
+			{
+				DeadIronSim::WaterHere H;
+				const bool bWet = Wt && Wt->At(UDIWaterSubsystem::SimX(W.Foot), UDIWaterSubsystem::SimZ(W.Foot), H);
+				Each += FString::Printf(TEXT(" [foot z %.2f, drawn depth %.2f, water %s]"), W.Foot.Z / 100.0, W.WaterDepth,
+					bWet ? *FString::Printf(TEXT("surface %.2f depth %.2f"), H.Surface, H.Depth) : TEXT("none"));
+			}
+			DeadIronSim::WaterHere F;
+			const bool bFord = Wt && Wt->At(FordAt.X / 100.0, FordAt.Y / 100.0, F);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford water: at the ford's middle %s, its design %.2f m; wheels%s"),
+				bFord ? *FString::Printf(TEXT("surface %.2f m, %.2f m deep"), F.Surface, F.Depth) : TEXT("NO WATER"), FordAt.Z / 100.0, *Each);
 		}
 		if (!bShotWake && Past > 700.0)
 		{

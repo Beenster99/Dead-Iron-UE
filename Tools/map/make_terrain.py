@@ -294,7 +294,7 @@ def weight_maps(out, W):
 
 
 def bridge_mesh(b, H, meta):
-    """An old concrete bridge: a deck slab on two abutments, parapets along both sides, mud along their feet. Sim frame, relative to (x, z)."""
+    """A stone bridge: a deck slab on two abutments, parapets along both sides. Sim frame, relative to (x, z)."""
     d = np.array(b["dir"], float); n = np.array([-d[1], d[0]])
     span, width = b["span"], b["width"]
     e0, e1 = b["ends"]
@@ -339,29 +339,15 @@ def bridge_mesh(b, H, meta):
     t0, t1 = e0 + DECK_LIFT, e1 + DECK_LIFT
     bed = b["bed"]
     deck = box(-width / 2, width / 2, a0 - 0.3, a1 + 0.3, t0 - 0.55, t1 - 0.55, t0, t1)
-    # Abutments: from under the bed up to the deck's underside, at each end, a little wider than the deck
-    # (below, with the walls).
-    # Each wall in two: a band of mud along its foot (its own material slot, BridgeMud: splashed off the deck
-    # along the parapets, and the burn's spate line on the abutments) and the old concrete above it.
-    par, mud = [], []
-    for c in (-width / 2 - 0.25, width / 2 + 0.25):
-        mud.append(box(c - 0.25, c + 0.25, a0 - 2.0, a1 + 2.0, t0 - 0.3, t1 - 0.3, t0 + MUD_BAND, t1 + MUD_BAND))
-        par.append(box(c - 0.25, c + 0.25, a0 - 2.0, a1 + 2.0, t0 + MUD_BAND, t1 + MUD_BAND, t0 + 1.0, t1 + 1.0))
-    ab = []
-    for a, t in ((a0, t0), (a1, t1)):
-        lo, hi = (a - 1.2, a + 0.6) if a < 0 else (a - 0.6, a + 1.2)
-        top = t - 0.55
-        line = min(bed + SPATE_LINE, top - 0.05)     # the spate's mud line, below the deck's underside
-        mud.append(box(-width / 2 - 0.4, width / 2 + 0.4, lo, hi, bed - 0.6, bed - 0.6, line, line))
-        ab.append(box(-width / 2 - 0.4, width / 2 + 0.4, lo, hi, line, line, top, top))
+    # Abutments: from under the bed up to the deck's underside, at each end, a little wider than the deck.
+    ab = [box(-width / 2 - 0.4, width / 2 + 0.4, a - 1.2, a + 0.6, bed - 0.6, bed - 0.6, t - 0.55, t - 0.55) if a < 0 else
+          box(-width / 2 - 0.4, width / 2 + 0.4, a - 0.6, a + 1.2, bed - 0.6, bed - 0.6, t - 0.55, t - 0.55)
+          for a, t in ((a0, t0), (a1, t1))]
+    par = [box(c - 0.25, c + 0.25, a0 - 2.0, a1 + 2.0, t0 - 0.3, t1 - 0.3, t0 + 1.0, t1 + 1.0)
+           for c in (-width / 2 - 0.25, width / 2 + 0.25)]
     prims.append(merge([deck], "BridgeDeck", [0.35, 0.34, 0.32]))
     prims.append(merge(ab + par, "BridgeStone", [0.42, 0.4, 0.37]))
-    prims.append(merge(mud, "BridgeMud", [0.16, 0.12, 0.08]))
     return prims
-
-
-MUD_BAND = 0.22       # m: the mud along the parapets' foot, above the deck
-SPATE_LINE = 0.9      # m: the mud on the abutments, above the burn's bed
 
 
 WATER_SINK = 0.05     # m: water edges under the ground beside them

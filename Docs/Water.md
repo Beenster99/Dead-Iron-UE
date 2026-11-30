@@ -139,21 +139,26 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
   strength;
 - far off (from 15 m, by 105 m) the small waves fade to a smooth sheen and the finest go from 6 m, so
   nothing shimmers or shows a tile repeating;
-- foam rafts and streaks (the foam texture, carried with the current) on fast shallow water and more in
-  spate, and wherever the ripples churn it; creamy over peat, whiter at sea;
+- foam only on white water: lace and streaks (the foam texture, carried with the current) where a burn
+  runs faster than 0.9 m/s and shallower than 30 cm, a little more in spate, and wherever the ripples
+  churn it (build 8 foamed half the burn: from 0.45 m/s and the whole flood); the lit surface is only
+  ever the foam, creamy over peat, whiter at sea (blending the water's brown into thin foam drew orange
+  flakes in build 8);
 - rain rings (`MPC_Weather` Rain) everywhere on the water;
 - the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
   height lifts the surface (scaled down in the last 12 cm of depth);
 - the spate lifts each water by its own class (TEXCOORD_2.y, baked by `make_terrain.py`: 1 a burn, 2 the
   river, 3 a loch, 0 the sea), from `MPC_Ground` Spate (the burns' and river's rise, written each frame by
   the wetness thread's `UDIWetSubsystem`, Docs/Wet.md); a loch takes the mean of the two. Built before
-  MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which;
+  MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which. Only where the
+  water has depth (its edges on the banks stay put, over the first 10 cm of depth): lifted whole, the
+  ribbon stood proud of low banks in build 8's rain;
 - clear: only the foam is a lit surface (Single Layer Water's Opacity pin is the foam; unwired it is 1,
   which drew the burns as an opaque painted ribbon in 0.3.0-b5); the rest is the water itself, so the
   stony bed shows through; no foam line along the banks, and the glint fades where the depth
   (TEXCOORD_1.y) runs out at the edges, so the banks are soft;
-- peat brown: the burns' absorption (1.1, 2.6, 5.5 per m, red, green, blue) with a little scattering
-  (0.035, 0.024, 0.01) make shallow water clear amber over the gravel and deep pools whisky brown to
+- peat brown: the burns' absorption (0.8, 1.7, 3.6 per m, red, green, blue) with next to no scattering,
+  and that grey (0.008, 0.007, 0.006), make shallow water clear amber over the gravel and deep pools whisky brown to
   near black, from the real depth behind the surface; the sea absorbs red first (0.45, 0.09, 0.07);
 - a real water's reflection: specular 0.255 (water's 2% straight on, rising to a mirror at a low angle),
   roughness 0.035 (0.085 in rain), the foam matt.
