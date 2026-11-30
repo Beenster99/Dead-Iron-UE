@@ -47,7 +47,7 @@ FKindData& DataOf(FName Kind)
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("vehicle.json"));
 		std::string Err;
 		D->bLoaded = D->Reg.LoadFile(std::string(TCHAR_TO_UTF8(*Path)), &Err);
-		if (!D->bLoaded) UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no parts register for %s (%s): %hs"), *Kind.ToString(), *Path, Err.c_str());
+		if (!D->bLoaded) { UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no parts register for %s (%s): %hs"), *Kind.ToString(), *Path, Err.c_str()); }
 	}
 	return *D;
 }

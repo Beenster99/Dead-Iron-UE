@@ -72,7 +72,7 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/cabs.json"));
 		std::string Error;
 		if (!DeadIronSim::ReadCabsFile(TCHAR_TO_UTF8(*Path), Seats, &Error))
-			UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
 	}
 	return Seats;
 }
@@ -320,8 +320,8 @@ bool ADITruck::BuildModel()
 	}
 	if (Missing.IsEmpty()) { UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num()); }
 	else
-		UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
-			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", ")));
+		{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
+			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", "))); }
 	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -959,7 +959,12 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
 }
 
-void ADITruck::OnPadLook(const FInputActionValue& V) { FDIPad::Look(this, V.Get<FVector2D>()); }
+void ADITruck::OnPadLook(const FInputActionValue& V)
+{
+	// Round her from outside, up on the stick lifts the camera over her and looks down on her, as Dead
+	// Iron's orbit does (and as the player expects of a chase camera). In the cab it is the head: up looks up.
+	FDIPad::Look(this, V.Get<FVector2D>(), !bCabView);
+}
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
 

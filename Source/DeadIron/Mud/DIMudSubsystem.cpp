@@ -82,7 +82,7 @@ void UDIMudSubsystem::Begin()
 	Drawn = World->SpawnActor<ADIFlungMud>(ADIFlungMud::StaticClass(), FTransform::Identity, Params);
 	Atlas = LoadObject<UTextureRenderTarget2D>(nullptr, AtlasPath);
 	if (!Atlas)
-		UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Mud is flung but doesn't stick to the trucks."), AtlasPath);
+		{ UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Mud is flung but doesn't stick to the trucks."), AtlasPath); }
 	else if (Atlas->SizeX != AtlasSize || Atlas->SizeY != AtlasSize || Atlas->RenderTargetFormat != RTF_RGBA8)
 	{
 		UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s is %dx%d, not %d square RGBA8: run Tools/ue_build_mud.py again. No mud coat."), AtlasPath,
@@ -173,9 +173,13 @@ void UDIMudSubsystem::Check(UWorld* World, double Dt)
 	const FString Fps = FString::Printf(TEXT("%d bits flying at %.0f fps (%.0f before, %.2f ms for the mud); screenshot mud_fling.png"), BusyBits,
 		BusyMs > 0 ? 1000.0 / BusyMs : 0.0, QuietMs > 0 ? 1000.0 / QuietMs : 0.0, BusyMs - QuietMs);
 	if (Bad.Num() == 0)
+	{
 		UE_LOG(LogDIMud, Display, TEXT("DI TEST PASS mud: %s; %s"), *What, *Fps);
+	}
 	else
+	{
 		UE_LOG(LogDIMud, Error, TEXT("DI TEST FAILED mud: %s; %s; %s"), *FString::Join(Bad, TEXT("; ")), *What, *Fps);
+	}
 }
 
 int32 UDIMudSubsystem::FreeTile() const

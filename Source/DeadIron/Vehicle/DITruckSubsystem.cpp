@@ -55,10 +55,10 @@ void UDITruckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	std::string Err;
 	const FString Path = DataDir() / TEXT("_world.json");
 	bWorldLoaded = DeadIronSim::SimWorld::LoadFile(TCHAR_TO_UTF8(*Path), Tuning, &Err);
-	if (!bWorldLoaded) UE_LOG(LogDITruck, Error, TEXT("The truck sim's world numbers did not load from %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	if (!bWorldLoaded) { UE_LOG(LogDITruck, Error, TEXT("The truck sim's world numbers did not load from %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	const FString WaterPath = DataDir() / TEXT("_water.json");
 	bWaterLoaded = DeadIronSim::WaterTuning::LoadFile(TCHAR_TO_UTF8(*WaterPath), WaterTune, &Err);
-	if (!bWaterLoaded) UE_LOG(LogDITruck, Warning, TEXT("The water model's numbers did not load from %s (%s): trucks wade as in Dead Iron."), *WaterPath, UTF8_TO_TCHAR(Err.c_str()));
+	if (!bWaterLoaded) { UE_LOG(LogDITruck, Warning, TEXT("The water model's numbers did not load from %s (%s): trucks wade as in Dead Iron."), *WaterPath, UTF8_TO_TCHAR(Err.c_str())); }
 }
 
 void UDITruckSubsystem::Deinitialize()
@@ -97,10 +97,10 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		const FVector At = It->GetActorLocation();
 		const float Facing = float(It->GetActorRotation().Yaw);
 		if (!ClearFor(TEXT("ranger"), At, Facing))
-			UE_LOG(LogDITruck, Warning, TEXT("Something stands in the truck bay %s: the Ranger is placed there all the same."), *It->GetName());
+			{ UE_LOG(LogDITruck, Warning, TEXT("Something stands in the truck bay %s: the Ranger is placed there all the same."), *It->GetName()); }
 		ADITruck* T = Spawn(TEXT("ranger"), At, Facing);
 		if (T) T->bRightIfPlacedOver = true;
-		if (T) UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString());
+		if (T) { UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString()); }
 		return;
 	}
 	const APlayerStart* Start = nullptr;

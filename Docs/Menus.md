@@ -42,7 +42,7 @@ where Torque Shed's layout has room for one.
   brightness, field of view, the frame rate counter; upscaler (TSR, or DLSS with NVIDIA's plugin), render
   resolution, **Hold 60 fps** (dynamic resolution, 14 ms budget, for headroom under 16.6 ms, never below half the screen), anti-aliasing,
   sharpening, frame generation and Reflex (with the plugin); the quality preset (Low to Cinematic, and
-  Performance: High without Lumen) and each scalability group on its own, texture filtering, view distance,
+  Performance: High without Lumen) and each scalability group on its own, texture filtering, draw distance (50 to 150%: r.ViewDistanceScale, di.FoliageCull for the ground plants and di.TreeNearScale for the trees' full models, all live),
   volumetric fog and clouds, ambient occlusion, character shadows; bloom, motion blur, depth of field, lens
   flares, chromatic aberration, film grain, vignette.
   **Defaults hold 60 fps on the PC**: Epic, TSR at Quality (67%), Hold 60 on. Automated runs keep the

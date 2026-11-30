@@ -173,7 +173,7 @@ TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
 			{
 				FVector2D Px;
 				const FVector P = Spot + Along * T + Side * (Off + U);
-				if (!PC->ProjectWorldToScreen(P, Px, false)) continue;
+				if (!PC->ProjectWorldLocationToScreen(P, Px, false)) continue;
 				const int32 Cx = FMath::RoundToInt(Px.X); // (viewport pixels, as the picture read back)
 				const int32 Cy = FMath::RoundToInt(Px.Y);
 				for (int32 Y = Cy - 6; Y <= Cy + 6; ++Y)

@@ -14,7 +14,7 @@
 // Hands-off check: -DITitleTest=<steps> (comma separated, 1.5 s apart) presses its way round the menus
 // and logs "title: ..." lines and "DI TEST PASS/FAILED title ..." (Tools/menu_test.ps1). Steps:
 //   solo, host, join, settings, graphics, sound, gameplay, controller, keys, padcheck, profile, help,
-//   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), quit,
+//   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), expect:cvar=<name>/<number>, quit,
 //   set:<row label>=<+n|-n> (steps one row; _ for a space), bind:<action id>=<key>, save, pause, resume,
 //   closehelp, map:<name>, wipe (the check's own games), wait:<s>, expect:<what>=<value> (saves, weather,
 //   timescale, clock, date, key, page, playing).

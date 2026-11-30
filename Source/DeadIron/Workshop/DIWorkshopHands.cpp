@@ -1098,11 +1098,11 @@ void UDIWorkshopHands::FindCarryDrop()
 	{
 		const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
 		const FVector Look = PC->PlayerCameraManager->GetCameraRotation().Vector();
-		FHitResult Aim;
-		if (Look.Z < -0.05 && World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Base + CarryMax + 150.0), ECC_Visibility, Q)
-			&& Aim.ImpactNormal.Z > 0.7 && Aim.ImpactPoint.Z < Feet.Z + 60.0)
+		FHitResult Floor;
+		if (Look.Z < -0.05 && World->LineTraceSingleByChannel(Floor, Eye, Eye + Look * (Base + CarryMax + 150.0), ECC_Visibility, Q)
+			&& Floor.ImpactNormal.Z > 0.7 && Floor.ImpactPoint.Z < Feet.Z + 60.0)
 		{
-			const FVector2D Off(Aim.ImpactPoint.X - Feet.X, Aim.ImpactPoint.Y - Feet.Y);
+			const FVector2D Off(Floor.ImpactPoint.X - Feet.X, Floor.ImpactPoint.Y - Feet.Y);
 			const double Along = FMath::Clamp(Off.Size() + CarryReach, Base + CarryMin, Base + CarryMax);
 			const FVector2D Dir2 = Off.SizeSquared() > 1.0 ? Off.GetSafeNormal() : FVector2D(Flat.X, Flat.Y);
 			At = FVector(Feet.X + Dir2.X * Along, Feet.Y + Dir2.Y * Along, Feet.Z);
@@ -1233,10 +1233,10 @@ void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 
 	PumpClock = 0.f;
 }
 
-void UDIWorkshopHands::ServerFill_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, float Held)
+void UDIWorkshopHands::ServerFill_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, float HeldFor)
 {
 	if (InHand != EDIWorkTool::Filler) return;
-	const double Dt = FMath::Clamp(double(Held), 0.0, 0.5);
+	const double Dt = FMath::Clamp(double(HeldFor), 0.0, 0.5);
 	DeadIronWorkshop::PartFinish Was;
 	DeadIronWorkshop::PartFinish* F = nullptr;
 	DeadIronWorkshop::PartFinish LooseF;

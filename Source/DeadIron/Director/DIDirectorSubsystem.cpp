@@ -397,7 +397,7 @@ void UDIDirectorSubsystem::HangCabSets()
 		if (!M) M = SetMesh(TEXT("SM_CBCab"));
 		if (!M)
 		{
-			if (!bWarnedCabSet) UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBCab is missing (Tools/radio/ue_import_radio.py): no sets in the cabs."));
+			if (!bWarnedCabSet) { UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBCab is missing (Tools/radio/ue_import_radio.py): no sets in the cabs.")); }
 			bWarnedCabSet = true;
 			return;
 		}
@@ -528,7 +528,7 @@ FString UDIDirectorSubsystem::PlaceName(const DeadIronDirector::Site& S) const
 	double BestD = 1e18;
 	for (const DeadIronDirector::Landmark& L : Feat.Landmarks)
 	{
-		if (L.Kind == TEXT("road") || L.Name.empty()) continue;
+		if (L.Kind == "road" || L.Name.empty()) continue;
 		const double D = DeadIronDirector::DistanceTo(L.X, L.Z, S.X, S.Z);
 		if (D < BestD)
 		{
@@ -1004,3 +1004,5 @@ void UDIDirectorSubsystem::LoadFrom(const TArray<uint8>& In)
 		bHostBegun = false;
 	}
 }
+
+UDIDirectorSubsystem::~UDIDirectorSubsystem() = default;
