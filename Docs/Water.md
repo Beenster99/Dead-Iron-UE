@@ -117,7 +117,7 @@ and TEXCOORD_2.y its class for the spate (1 a burn, 2 the river; the lochs' mesh
 ### The water's look: M_EstateWater
 
 Built by `Tools/water/water_material.py`, called from the estate builder (`ue_build_estate.py`
-`water_material`; it falls back to the map's plain water if this fails). Single Layer Water:
+`water_material`, which hands it its own names; it falls back to the map's plain water, also clear, if this fails, and logs why with the traceback). Single Layer Water:
 
 - burns' waves run downstream at each burn's own current (two phases cross-faded every 6 s, so a
   changing speed never tears the pattern): quick and broken in the narrows and steep runs, slow in pools;
@@ -209,7 +209,8 @@ On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `W
 on the estate: first "DI TEST PASS water:clear": a plain burn near the yard, 15 to 60 cm deep, seen
 from 2.5 m above at a dry midday with its water hidden and then shown (`water_burn_bed.png`,
 `water_burn_clear.png`); it passes when the bed's pattern shows through the water (their brightness
-correlates 0.45 or more) and the water tints it. Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
+correlates 0.45 or more) and the water tints it (the pixels are the screenshot's own, taken with the capture
+hooked, not the viewport's read-back, which is black on some machines). Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
 first, steered along the way (it bends at the ford; held up 20 s, she takes low range, 4WD and the diff
 lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and

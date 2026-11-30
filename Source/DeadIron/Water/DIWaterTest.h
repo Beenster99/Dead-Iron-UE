@@ -35,11 +35,15 @@ private:
 	double PastFord(const FVector& At) const;
 	// The clear water check ("water:clear"): a plain burn seen from above, bare and then with its water.
 	bool PickBurn(FVector& OutAt, FVector& OutAlong) const;
-	void ReadView(TArray<FColor>& Out);
+	void Capture();
+	void Captured(int32 Width, int32 Height, const TArray<FColor>& Colors);
+	FDelegateHandle CaptureHook;
+	bool bAsked = false, bGot = false;
+	TArray<FColor> Got;
+	FIntPoint GotSize = FIntPoint::ZeroValue, ShotSize = FIntPoint::ZeroValue;
 	bool Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const;
 	bool bClearDone = false;
 	TArray<FColor> BedShot;
-	FIntPoint ViewSize = FIntPoint::ZeroValue;
 	TWeakObjectPtr<AActor> ClearCam;
 	void Watch();
 	int32 Stage = 0;
