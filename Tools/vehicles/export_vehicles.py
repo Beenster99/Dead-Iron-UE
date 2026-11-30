@@ -76,6 +76,10 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     summary = [json.loads(line) for line in r.stdout.splitlines() if line.startswith('{"kind"')]
+    # (Body panels drawn in a lamp's colour, given paint: export.test.ts lampsTold.)
+    for line in r.stdout.splitlines():
+        if 'lamp-coloured panel made paint' in line:
+            print(line.strip())
     if r.returncode or len(summary) != len(kinds):
         sys.stdout.write(r.stdout[-4000:])
         sys.stderr.write(r.stderr[-4000:])
