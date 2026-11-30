@@ -7,6 +7,9 @@
 
 namespace DeadIronFix
 {
+void AddEngineFaults(std::vector<FaultDef>& L);
+const std::vector<std::pair<const char*, const char*>>& EngineConditionTable();
+
 namespace FaultsDetail
 {
 double Between(const std::array<double, 2>& R, double X) { return R[0] + (R[1] - R[0]) * X; }
@@ -79,15 +82,16 @@ std::vector<FaultDef> MakeFaults()
 		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("engine", "water", 0.6); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("engine", "water"); }});
 	// ---- a petrol engine's ignition (not ported to the truck sim yet: never dealt) ----
-	L.push_back({"deadCoil", ESystem::Ignition, "coil", 2, "A petrol engine's ignition coil has failed: no spark at any plug.", true, false,
+	L.push_back({"deadCoil", ESystem::Ignition, "coil", 2, "A petrol engine's ignition coil has failed: no spark at any plug.", true, true,
 		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("coil", "dead", 1); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("coil", "dead"); }});
-	L.push_back({"dirtyPoints", ESystem::Ignition, "distributor", 1, "The distributor's contact points are dirty and burnt: little or no spark.", true, false,
-		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("distributor", "points", 0.85 + 0.15 * R()); },
-		[](const T_& T, const F_&, const S_&) { return T.FaultIn("distributor", "points"); }});
-	L.push_back({"crackedCap", ESystem::Ignition, "distributor", 2, "The distributor's cap is cracked: the spark tracks to earth.", true, false,
-		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("distributor", "cap", 0.55 + 0.3 * R()); },
-		[](const T_& T, const F_&, const S_&) { return T.FaultIn("distributor", "cap"); }});
+	// (Dead Iron UE, D3: the points and the cap are parts of their own on her distributor, Docs/EngineFaults.md.)
+	L.push_back({"dirtyPoints", ESystem::Ignition, "points", 1, "The distributor's contact points are dirty and burnt: little or no spark. New points, gapped with the feeler gauges.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("points", "burnt", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("points") ? 0.0 : std::max(T.FaultIn("points", "burnt"), T.FaultIn("distributor", "points")); }});
+	L.push_back({"crackedCap", ESystem::Ignition, "distCap", 2, "The distributor's cap is cracked: the spark tracks to earth, she misfires and won't start in the damp. A new cap.", true, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("distCap", "cracked", 0.55 + 0.3 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("distCap") ? 0.0 : std::max(T.FaultIn("distCap", "cracked"), T.FaultIn("distributor", "cap")); }});
 	// (Dead Iron UE: each cylinder's plug is a part of its own, `plug<n>`, and carries its fault: a new
 	// plug from the parts book in its place mends it. Docs/SparkPlugs.md.)
 	L.push_back({"fouledPlugs", ESystem::Ignition, "plugs", 2,
@@ -104,7 +108,7 @@ std::vector<FaultDef> MakeFaults()
 			for (int c = 0; S.Truck && c < S.Truck->Engine.Cylinders; c++) M = std::max(M, T.FaultIn(DeadIronSim::PlugPlace(c).c_str(), "fouled"));
 			return M;
 		}});
-	L.push_back({"gummedCarb", ESystem::Fuel, "carburettor", 2, "The carburettor has gummed up: old fuel gone to varnish in its jets.", true, false,
+	L.push_back({"gummedCarb", ESystem::Fuel, "carburettor", 2, "The carburettor has gummed up: old fuel gone to varnish in its jets.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("carburettor", "gummed", 0.7 + 0.3 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("carburettor", "gummed"); }});
 	// ---- a diesel's glow plugs (Dead Iron UE, Docs/SparkPlugs.md) ----
@@ -185,6 +189,8 @@ std::vector<FaultDef> MakeFaults()
 	L.push_back({"radiatorLeak", ESystem::Cooling, "radiator", 2, "The radiator leaks: water drips from under her nose and the level falls, fast once she is hot.", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("radiator", "leak", Between(S.LeakDealt, R())); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("radiator") ? 0.0 : T.FaultIn("radiator", "leak"); }});
+	// ---- fault-finding stage D3: air, oil pressure, fuel, ignition, engine health, cooling (EngineFaults.inl) ----
+	AddEngineFaults(L);
 	return L;
 }
 
@@ -235,7 +241,13 @@ const std::vector<CondFaults>& CondTable()
 		{"forded", {"drownedEngine", "waterInFilter", "dampStarter"}},
 		{"handbrake", {"slackHandbrake"}},
 	};
-	return C;
+	static const std::vector<CondFaults> All = [] {
+		std::vector<CondFaults> R = C;
+		// (D3: one condition per engine fault, EngineFaults.inl.)
+		for (const auto& E : EngineConditionTable()) R.push_back({E.first, {E.second}});
+		return R;
+	}();
+	return All;
 }
 
 // A fault a kind cannot have, and what she has instead (Dead Iron INSTEAD): a petrol engine has no stop lever, so
@@ -357,6 +369,17 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 	for (const std::string& Id : ConditionFaults(Condition))
 		if (const FaultDef* D = FaultsDetail::ForKind(Id, K))
 			if (D->bModelled) D->Deal(T, F, S, R);
+	// (D3) An old truck's small troubles, by how she was found: a rough runner now and then has one that
+	// still lets her start and drive (Docs/EngineFaults.md "Dealt by age").
+	if (Condition == "neglected" && R() < RoughChance)
+	{
+		std::vector<const FaultDef*> Pool;
+		for (const std::string& C : RoughConditions())
+			for (const std::string& Id : ConditionFaults(C))
+				if (const FaultDef* D = FaultsDetail::ForKind(Id, K))
+					if (D->bModelled) Pool.push_back(D);
+		if (!Pool.empty()) Pool[std::min(Pool.size() - 1, size_t(R() * Pool.size()))]->Deal(T, F, S, R);
+	}
 	if (!T.Engine.Running) s.Volts = DeadIronSim::RestVolts(K, s);
 	return true;
 }
@@ -368,4 +391,31 @@ std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const 
 		if (D.Present(T, F, S) > 0) Out.push_back(D.Id);
 	return Out;
 }
+const std::vector<std::string>& WontRunConditions()
+{
+	// Dead Iron's yard three, then everything else that stops her starting or keeping running.
+	static const std::vector<std::string> L = {"batteries", "fuel", "stop", "starter", "weakStarter", "water", "plugs", "glow", "coil", "points",
+		"cap", "rotor", "gummed", "fuelLine", "timing", "snappedBelt", "thermostatShut"};
+	return L;
+}
+
+const std::vector<std::string>& RoughConditions()
+{
+	static const std::vector<std::string> L = {"airFilter", "intakeHose", "oilFilter", "reliefValve", "liftPump", "gauze", "injector", "jet",
+		"weakCoil", "condenser", "lead", "sticking", "thermostatOpen", "slackBelt", "hose", "waterPump"};
+	return L;
+}
+
+std::string PickCondition(const std::string& Condition, const VehicleSpec& Kind, const Random& R)
+{
+	if (!Condition.empty() && Condition != "random") return Condition;
+	std::vector<std::string> Fit;
+	for (const std::string& C : WontRunConditions())
+		if (ConditionFits(C, Kind)) Fit.push_back(C);
+	if (Fit.empty()) return "batteries";
+	return Fit[std::min(Fit.size() - 1, size_t(R() * Fit.size()))];
+}
 } // namespace DeadIronFix
+
+// The engine faults of fault-finding stage D3.
+#include "Fix/EngineFaults.inl"

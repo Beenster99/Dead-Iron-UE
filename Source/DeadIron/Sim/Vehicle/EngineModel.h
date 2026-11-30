@@ -4,6 +4,7 @@
 
 #include <string>
 
+#include "EngineParts.h"
 #include "Truck.h"
 
 namespace DeadIronSim
@@ -63,6 +64,8 @@ bool PlugFires(const VehicleSpec& T, const TruckState& t, int Cyl);
 double SparkShare(const VehicleSpec& T, const TruckState& t, double Volts);
 // Whether any plug is out of her or screwed out (her cylinders open: water blows out, W2).
 bool PlugsOpen(const VehicleSpec& T, const TruckState& t);
+// How much of the spark her distributor cap tracks to earth (Dead Iron's cracked cap; D3's distCap part).
+double CapTracks(const TruckState& t);
 // Cold with the choke in: too thin to catch. Warm with it still out: too rich.
 bool ChokeWanted(const VehicleSpec& T, const TruckState& t);
 bool TooRich(const VehicleSpec& T, const TruckState& t);

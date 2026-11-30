@@ -124,12 +124,9 @@ std::string PlugPlace(int Cyl) { return "plug" + std::to_string(Cyl); }
 
 double SparkAtLead(const VehicleSpec& T, const TruckState& t, double Volts)
 {
-	if (!T.Engine.Petrol || !t.Master) return 0;
-	if (t.IsGone("coil") || t.IsGone("distributor")) return 0;
-	if (t.FaultIn("coil", "dead") > 0.5) return 0;
-	const auto& S = T.Engine.Ignition.Spark;
-	const double v = Clamp((Volts - S.NoVolts) / std::fmax(1e-6, S.LowVolts - S.NoVolts), 0, 1);
-	return v * Clamp(1 - t.FaultIn("distributor", "points"), 0, 1);
+	// (D3: the coil, its condenser and points make it, Docs/EngineFaults.md; the rotor arm sends it round.)
+	if (t.IsGone("rotor") || t.FaultIn("rotor", "cracked") > 0.5) return 0;
+	return SparkAtCoil(T, t, Volts);
 }
 
 bool PlugFires(const VehicleSpec& T, const TruckState& t, int Cyl)
@@ -146,9 +143,11 @@ double SparkShare(const VehicleSpec& T, const TruckState& t, double Volts)
 	const int N = std::max(1, T.Engine.Cylinders);
 	int Plugs = 0;
 	for (int c = 0; c < N; c++)
-		if (PlugFires(T, t, c)) Plugs++;
-	return (double(Plugs) / N) * Clamp(1 - t.FaultIn("distributor", "cap"), 0, 1);
+		if (PlugFires(T, t, c) && LeadSparks(T, t, c)) Plugs++;
+	return (double(Plugs) / N) * Clamp(1 - CapTracks(t), 0, 1);
 }
+
+double CapTracks(const TruckState& t) { return std::fmax(t.FaultIn("distributor", "cap"), t.FaultIn("distCap", "cracked")); }
 
 bool PlugsOpen(const VehicleSpec& T, const TruckState& t)
 {
@@ -266,8 +265,10 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 		s.Charge = std::fmax(0.0, s.Charge - Load * T.Lamps.Drain * dt);
 	}
 	// (Her dynamo or alternator off her: nothing charges.)
-	const bool charging = e.Running && rpm > EL.ChargeRpm && !t.IsGone("charging");
-	if (charging) s.Charge = std::fmin(s.Health, s.Charge + EL.ChargeRate * dt);
+	// (D3: driven by her fan belt; a slack one slips, a snapped one drives nothing.)
+	const double belt = BeltDrive(T, t, rpm);
+	const bool charging = e.Running && rpm > EL.ChargeRpm && !t.IsGone("charging") && belt > 0.25;
+	if (charging) s.Charge = std::fmin(s.Health, s.Charge + EL.ChargeRate * belt * dt);
 	s.Volts = charging ? EL.ChargeVolts : (starterVolts ? *starterVolts : RestVolts(T, s));
 
 	// Fuel burnt: by the work done, plus a little just to turn over. From the tank; with the
@@ -319,6 +320,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	bar *= 1 - O.HotThin * Clamp((s.Temp - 90) / 30, 0, 1);
 	// Worn oil and a clogged filter thin it; with the filter off the pump pushes it out there.
 	bar *= Clamp(1 - Wd.OilSludge * std::pow(s.OilAge, 2) - Wd.OilClog * std::pow(s.FilterAge, 2), 0, 1);
+	// (D3: her oil pump, relief valve, oil filter and big ends.)
+	bar = OilPressureFaults(T, t, bar, rpm);
 	if (s.FilterOff) bar *= 0.1;
 	s.OilPressure += (bar - s.OilPressure) * std::fmin(1.0, dt / O.BuildTime);
 	// AN OIL LEAK (the engine's fault `leak`): the level falls, faster running.
@@ -332,21 +335,25 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// the thermostat opens. Her radiator is sized for HER engine (VehicleSpec::Cool).
 	const auto& KC = T.Cool;
 	// (Her fan off her: only the road's air goes through her core.)
-	const double ra = t.IsGone("fan") ? 0 : Clamp(rpm / KC.RatedRpm, 0, 1.3);
+	// (D3: her fan is on her fan belt.)
+	const double ra = t.IsGone("fan") ? 0 : Clamp(rpm / KC.RatedRpm, 0, 1.3) * belt;
 	const double sludge = 1 + Kc.OldOilFriction * std::fmax(s.OilAge, s.FilterAge);
 	const double frictionPower = (T.Engine.Friction + T.Engine.FrictionPerRpm * rpm) * (1 + O.ScuffFriction * t.FaultIn("engine", "scuff")) * sludge * (rpm * Pi / 30);
 	const double labour = std::fmin(Kc.LabourMost, std::pow(1 / std::fmax(ra, 0.2), Kc.LabourPower));
 	const double wearHeat = std::fmax(worn, t.PartWear("engine") * Kc.WornShare);
 	const double oilShort = Kc.OilShare * Clamp(1 - s.OilLevel, 0, 1);
-	const double heatIn = e.Running ? (Kc.ShaftToCoolant * std::fmax(0.0, shaftPower) * labour + Kc.FrictionToCoolant * frictionPower) * (1 + Kc.Worn * wearHeat + oilShort) +
+	// (D3: a retarded timing and a blown head gasket put more of her work into her water.)
+	const double extraHeat = 1 + EngineFaultTuning::TimingHeat * TimingRetard(T, t) / EngineFaultTuning::TimingMost + (GasketBetween(T, t) >= 0 ? EngineFaultTuning::GasketHeat : 0);
+	const double heatIn = e.Running ? (Kc.ShaftToCoolant * std::fmax(0.0, shaftPower) * labour * extraHeat + Kc.FrictionToCoolant * frictionPower) * (1 + Kc.Worn * wearHeat + oilShort) +
 										  (KC.IdleHeat * rpm) / T.Engine.IdleRpm + (O.StarveHeat * KC.Scale * starved * rpm) / T.Engine.IdleRpm
 									: 0;
-	const double open = Clamp((s.Temp - Kc.Thermostat0) / (Kc.Thermostat1 - Kc.Thermostat0), 0, 1);
+	const double open = ThermostatOpen(T, t, Clamp((s.Temp - Kc.Thermostat0) / (Kc.Thermostat1 - Kc.Thermostat0), 0, 1));
 	// Air through her core: the engine's fan (with her revs) and the road's (with her speed).
 	const double ram = std::fabs(t.Speed) / Kc.AirRamFull;
 	const double air = std::pow(std::sqrt(ra * ra + ram * ram), Kc.AirPower);
 	const double core = 1 - Kc.Clogged * t.PartWear("radiator");
-	const double ua = e.Running ? KC.Ua * air * core * open * std::pow(Clamp(s.Coolant, 0, 1), Kc.LevelPower) + KC.StoppedUa * 0.5 : KC.StoppedUa;
+	// (D3: her water pump moves her water through it.)
+	const double ua = e.Running ? KC.Ua * air * core * open * WaterFlow(T, t, rpm) * std::pow(Clamp(s.Coolant, 0, 1), Kc.LevelPower) + KC.StoppedUa * 0.5 : KC.StoppedUa;
 	// (V4) A cab heater, switched on: her hot water goes through its matrix too (thermostat or not), its
 	// fan blowing her heat into the cab; standing, only what drifts through it.
 	const double heater = t.Heater && Kc.Heater > 0 ? KC.Ua * Kc.Heater * (e.Running ? 1.0 : 0.15) : 0.0;
@@ -363,6 +370,9 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	if (s.Temp > Kc.BoilAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.BoilAt)) / 10) * dt);
 	// A LEAKING RADIATOR: it weeps standing cold, and runs once the water is hot and under pressure.
 	if (s.Coolant > 0) s.Coolant = std::fmax(0.0, s.Coolant - CoolantLeakShare(T, t) * dt);
+	// (D3: her hoses, water pump and head gasket.)
+	if (s.Coolant > 0) s.Coolant = std::fmax(0.0, s.Coolant - HoseLeakShare(T, t) * dt);
+	StepEngineParts(T, t, dt, rpm);
 }
 
 double OilLeakShare(const VehicleSpec& T, const TruckState& t)
@@ -495,7 +505,9 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	// (A petrol engine cold, choke in: her mixture too thin to catch unless she turns far faster.)
 	const double fireRpm = E.Starter.FireRpm * (1 + Wn.FireRise * comp * (1 - 0.6 * e.Warm)) * (etherFires ? 1 - ET.FireLess : 1) * (ChokeWanted(T, t) && !etherFires ? IG.Choke.ColdFire : 1)
 		// (A diesel cold with her glow plugs dead: far faster, more so the more are dead.)
-		* (etherFires ? 1 : 1 + (E.Glow.ColdFire - 1) * GlowDead(T, t) * (1 - e.Warm));
+		* (etherFires ? 1 : 1 + (E.Glow.ColdFire - 1) * GlowDead(T, t) * (1 - e.Warm))
+		// (D3: a petrol engine's timing out, a flooding carburettor hot.)
+		* FireRise(T, t);
 	// (With a plug out she still fires on the others: each cylinder's own plug says, below. A diesel's
 	// injectors cracked open her every cylinder.)
 	const bool openAll = petrol ? spark <= 0 : s.Cracked;
@@ -556,10 +568,12 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 		const double coldMiss = petrol ? FS.MissCold * (t.Stop ? IG.Choke.ColdEven : IG.Choke.ColdThin) : FS.MissCold;
 		// (A gummed carburettor starves her at tick-over, less as she is opened up.)
 		const double starved = petrol ? t.FaultIn("carburettor", "gummed") * IG.Carb.GumMiss * Clamp(1 - std::fmax(0.0, rpm) / IG.Carb.GumClears, 0, 1) : 0;
-		const double miss = std::fmax((1 - e.Warm) * (coldMiss + Wn.MissCold * comp) + Clamp(air * (A.MissBase + A.MissLoad * flow) * spell * 2, 0, 0.97) + (TooRich(T, t) ? IG.Choke.RichMiss : 0) + starved, wet);
-		// A petrol engine: this cylinder fires only if its spark gets there (the cap tracks some to earth) and its own plug sparks.
 		const int cyl = int(e.Firing % int64_t(std::max(1, E.Cylinders)));
-		const bool lit = !petrol || (SparkAtLead(T, t, volts) >= IG.Spark.Fires && Chance(double(e.Firing) * 0.731 + 5.0) >= t.FaultIn("distributor", "cap") && PlugFires(T, t, cyl));
+		// (D3: her injectors, valves, head gasket, carburettor and fuel supply, Docs/EngineFaults.md.)
+		const double miss = std::fmax((1 - e.Warm) * (coldMiss + Wn.MissCold * comp) + Clamp(air * (A.MissBase + A.MissLoad * flow) * spell * 2, 0, 0.97) + (TooRich(T, t) ? IG.Choke.RichMiss : 0) + starved, wet) +
+							ExtraMiss(T, t, cyl, rpm, e.Fuel);
+		// A petrol engine: this cylinder fires only if its spark gets there (the cap tracks some to earth) and its own plug sparks.
+		const bool lit = !petrol || (SparkAtLead(T, t, volts) >= IG.Spark.Fires && Chance(double(e.Firing) * 0.731 + 5.0) >= CapTracks(t) && LeadSparks(T, t, cyl) && PlugFires(T, t, cyl));
 		// A diesel: a cylinder whose glow plug is dead misses more while she is cold; one whose glow plug is out is open.
 		const double glowMiss = !petrol && !GlowWorks(T, t, cyl) ? (1 - e.Warm) * E.Glow.ColdMiss : 0;
 		e.Hit = lit && (Chance(double(e.Firing)) >= miss + glowMiss || etherFires) && (petrol ? true : (!s.Cracked && GlowSealed(T, t, cyl))) && !locked;
@@ -591,10 +605,11 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	e.HasSettled = true;
 	// What burns: the governor's fuel, as far as the air in her cylinders will burn it. The fuel first
 	// makes up her own friction, so at full fuel what is left at the flywheel is her curve.
-	const double burnt = std::fmin(e.Fuel, AirLimit(T, rpm, BoostOf(e)));
+	// (D3: a clogged air filter chokes her.)
+	const double burnt = std::fmin(e.Fuel, AirLimit(T, rpm, BoostOf(e)) * AirShare(T, t));
 	const double friction = (E.Friction + E.FrictionPerRpm * std::fabs(rpm)) * (1 + T.Oil.ScuffFriction * t.FaultIn("engine", "scuff"));
 	const double derate = HeatDerate(T, s);
-	const double combustion = e.Hit ? (burnt * (1 - Wn.Power * comp) + (etherFires ? ET.Torque : 0)) * (FullTorqueOf(T, rpm) + friction) * derate : 0;
+	const double combustion = e.Hit ? (burnt * (1 - Wn.Power * comp) + (etherFires ? ET.Torque : 0)) * (FullTorqueOf(T, rpm) + friction) * derate * PowerShare(T, t, rpm, e.Fuel) : 0;
 	drive += combustion;
 	StepTurbo(T, e, rpm, e.Running ? burnt : 0, dt);
 
@@ -655,3 +670,6 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 	return e.Clutch * C.Capacity;
 }
 } // namespace DeadIronSim
+
+// The engine's smaller parts (fault-finding stage D3).
+#include "EngineParts.inl"
