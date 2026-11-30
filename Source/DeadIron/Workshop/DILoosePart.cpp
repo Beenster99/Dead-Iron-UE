@@ -121,7 +121,7 @@ void ADILoosePart::SetLying(bool bLying)
 	if (bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		// (Only the host simulates; the others are moved by its replicated movement.)
+		// (Only the host simulates; the others are put where it says, FollowHost.)
 		Mesh->SetSimulatePhysics(HasAuthority());
 	}
 	else
@@ -171,7 +171,7 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	SetLying(true);
 }
 
-void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal)
+void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap)
 {
 	if (!HasAuthority() || !By || !HookPoint) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -184,7 +184,7 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 	// Hung by its eye, as it sat: the eye at the hook.
 	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
 	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
-	AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
+	if (bSnap) AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
 }
 
 void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransform& Where)
@@ -222,6 +222,31 @@ void ADILoosePart::OnRep_Held()
 {
 	SetLying(!HeldBy && !OnHook && !IsHung() && !OnLoad);
 	if (IsHung() && Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	FollowHost();
+}
+
+void ADILoosePart::OnRep_ReplicatedMovement()
+{
+	Super::OnRep_ReplicatedMovement();
+	FollowHost();
+}
+
+void ADILoosePart::OnRep_AttachmentReplication()
+{
+	// (Let go of on the host: the movement may have come while it was still in the hands here.)
+	Super::OnRep_AttachmentReplication();
+	FollowHost();
+}
+
+void ADILoosePart::FollowHost()
+{
+	// Lying, on the others' machines: where the host's physics has it. The engine's physics replication
+	// only steers a body the client simulates too, and a part simulates on the host alone, so without
+	// this a part put down stayed for the guest where it left the hands, in the air (0.5.2).
+	if (HasAuthority() || !Mesh || HeldBy || OnHook || IsHung() || OnLoad || GetAttachParentActor()) return;
+	Mesh->SetSimulatePhysics(false);   // (the engine turns it on to match the host's; not here)
+	const FRepMovement& RM = GetReplicatedMovement();
+	SetActorLocationAndRotation(FRepMovement::RebaseOntoLocalOrigin(RM.Location, this), RM.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 bool ADILoosePart::HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText)

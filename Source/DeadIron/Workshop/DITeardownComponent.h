@@ -187,4 +187,14 @@ private:
 	void ShowAll();
 	void ShowHinges(float Dt);
 	void ShowJacks();
+	// Her wheel nuts (the person, 0.5.2: "Please add wheel nuts"): /Game/Workshop/SM_WheelNut drawn on
+	// each wheel stud whose nut is done up, riding round with the wheel; one the spanner undoes comes off.
+	// Every machine, from the replicated bolt lists. NutShown: the wheel's studs drawn (bit i: stud i).
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<class UInstancedStaticMeshComponent>> Nuts;
+	TMap<FName, int32> NutShown;
+	void ShowNuts();
+public:
+	// How many wheel nuts are drawn on her now (the checks), and on one wheel.
+	int32 NutsDrawn(FName Wheel = NAME_None) const;
 };

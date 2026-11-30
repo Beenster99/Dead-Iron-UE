@@ -177,12 +177,12 @@ void ADIAmbience::BeginPlay()
 	Dice.Seed = uint32(FPlatformTime::Cycles()) | 1u;
 	// (Named for the settings: "DIWeather..." plays at the world's volume, Game/DISettings.cpp.)
 	WorldVoice = NewObject<UDIAmbienceVoice>(this, MakeUniqueObjectName(this, UDIAmbienceVoice::StaticClass(), TEXT("DIWeatherAmbienceWind")));
-	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);
+	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);   // sound-reach: 2D, the world round you
 	if (WorldComp) WorldComp->Play();
 	for (int32 I = 0; I < NumBirdVoices; ++I)
 	{
 		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
-		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);
+		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);   // sound-reach: own, the voice falls with each bird's distance
 		if (C)
 		{
 			// Placed, but its level by distance is set by hand (Dead Iron's inverse fall), as the burn's.
@@ -377,6 +377,7 @@ const TArray<FString>& ADISoundCheck::Required()
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/pump_C_%02d"), I));
 	for (int32 I = 0; I <= 7; ++I) R.Add(FString::Printf(TEXT("Workshop/clink_A_%02d"), I));
 	for (int32 I = 0; I <= 4; ++I) R.Add(FString::Printf(TEXT("Workshop/hit_D_%02d"), I));
+	for (int32 I = 0; I <= 3; ++I) R.Add(FString::Printf(TEXT("Workshop/metal_drop_%d"), I));
 	return R;
 }
 
@@ -412,8 +413,8 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		// A moment of the recorded sounds and a bird, whatever the hour and the weather.
 		bPlayed = true;
 		if (USoundBase* Idle = UDIEngineAudio::SoundOf(TEXT("Fix"), TEXT("idle")))
-			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);
-		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
+		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);   // sound-reach: 2D, the sound check
 		if (ADIAmbience* Amb = ADIAmbience::Get(this)) Amb->CallNow(DeadIronSim::EBird::Blackbird);
 		// And a truck's computed pipes and engine bay at idle (her recorded loops lie under them in the game).
 		Pipes = NewObject<UDITruckEngineVoice>(this, TEXT("DIEngineAudioPipesCheck"));
@@ -424,7 +425,7 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		Idle.bRunning = true;
 		Idle.Temp = 80.0;
 		Pipes->Feed(560.f, 0.15f, 0.f, 1.f, Idle, 0.016f);
-		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);
+		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
 	}
 	if (!bDone && Age >= WaitSeconds)
 	{

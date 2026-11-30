@@ -106,7 +106,7 @@ void UDIShopHands::Ring()
 {
 	++Rings;
 	// (In your own ear only: it is the earpiece you hear.)
-	if (USoundBase* Sound = RingSound()) UGameplayStatics::PlaySound2D(this, Sound);
+	if (USoundBase* Sound = RingSound()) UGameplayStatics::PlaySound2D(this, Sound);   // sound-reach: 2D, only the orderer's machine
 }
 void UDIShopHands::SendBack() { ServerSendBack(); }
 void UDIShopHands::AskOffer() { ServerSell(false); }

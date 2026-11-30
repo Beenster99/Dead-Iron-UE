@@ -61,13 +61,16 @@ struct Tool
 {
 	double Radius = 10, Rate = 10, Falloff = 0.35, RunLevel = 4.0, Band = 1.0;
 	double NearScale = 1.0, FarScale = 1.0;
+	// No distance game (the sandblaster, the person, 0.5.2: "remove mini game for sandblasting (I dont
+	// want a proximity readout)"): from close in to the edge of its reach it cuts the same, never lands dry
+	// and never pits; past its reach it doesn't get there.
+	bool bEven = false;
 	// walker.gd's tools: the can's round cone and the gun's wider, even fan.
 	static Tool Can() { return {10.0, 10.0, 0.35, 4.0, 1.0, 1.0, 1.0}; }
 	static Tool Gun() { return {13.0, 7.0, 0.15, 5.5, 1.0, 1.0, 1.0}; }
-	// The sandblaster's nozzle (new): a hard cone that works 20 to 60 cm off and cuts fast (a powerful
-	// hand blaster: paint and rust off in a pass or two), though held too long in one spot it still pits
-	// the metal.
-	static Tool Blaster() { return {11.0, 9.0, 0.4, 10.0, 1.0, 0.4, 0.45}; }
+	// The sandblaster's nozzle: a hard cone that cuts fast (a powerful hand blaster: paint and rust off in
+	// a pass or two) anywhere within its reach, about a metre: no sweet spot, no pitting (bEven).
+	static Tool Blaster() { return {11.0, 9.0, 0.4, 1.0e6, 1.0, 0.4, 0.45, true}; }
 };
 
 struct Fan

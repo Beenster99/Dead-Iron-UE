@@ -315,5 +315,89 @@ int main()
 		SIMTEST_CHECK(Y.Tension < Y.Sp.Overload * Y.Sp.RatingKg * 9.81 * 1.15, "the hook never carries much over its limit");
 		SIMTEST_CHECK(Finite(S), "she stays in one piece");
 	}
+	SIMTEST_SECTION("The hook takes hold without being dead on (0.5.2: couldn't get it to meet a bumper or an eye)");
+	{
+		const H::Reach E = H::EyeReach();
+		const V3 Eye(1, 1.2, 2);
+		SIMTEST_CHECK(H::InReach(Eye, V3(1, 1.2, 2), E), "the hook at the eye takes it");
+		SIMTEST_CHECK(H::InReach(Eye, V3(1.4, 2.2, 2.3), E), "a hand's breadth to one side and a metre over it, it still does (a sling)");
+		SIMTEST_CHECK(!H::InReach(Eye, V3(1, 2.6, 2), E), "not from well over it");
+		SIMTEST_CHECK(!H::InReach(Eye, V3(1, 0.8, 2), E), "nor from under it");
+		SIMTEST_CHECK(!H::InReach(Eye, V3(1.8, 1.4, 2), E), "nor from 0.8 m off it");
+		SIMTEST_CHECK(H::ReachMiss(Eye, V3(1, 1.5, 2), E) == 0.0 && H::ReachMiss(Eye, V3(2.6, 1.5, 2), E) > 0.9, "how far off it is");
+		// The runway along x: the trolley fixes x, the hook y; z is the truck's to move.
+		const H::Miss M = H::MissFor(Eye, V3(-0.5, 3.5, 2.9), E, V3(1, 0, 0));
+		SIMTEST_NEAR(M.Along, 1.5, 1e-9, "run the trolley 1.5 m along");
+		SIMTEST_CHECK(M.Up < -1.1 && M.Up > -1.3, ("take the hook down about 1.2 m (" + Num(M.Up) + ")").c_str());
+		SIMTEST_NEAR(M.Across, 0.3, 1e-9, "she's 0.3 m too far off the runway for it");
+		const H::Miss Mo = H::MissFor(Eye, V3(1, 1.9, 2.2), E, V3(1, 0, 0));
+		SIMTEST_CHECK(Mo.Up == 0.0 && Mo.Across == 0.0 && std::fabs(Mo.Along) < 1e-9, "nothing to do when it's in reach");
+	}
+
+	SIMTEST_SECTION("Every truck's bumpers within the hook's reach, parked roughly under the runway");
+	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "thane", "wayfarer"})
+	{
+		Kind K;
+		if (!LoadKind(Id, W, K)) continue;
+		for (bool bFront : {true, false})
+		{
+			Shed Y;
+			Y.K = &K;
+			TruckState S = K.Sim->NewTruck(Id, 0, 0, 0, Y.Ground);
+			Y.S = &S;
+			Y.Run(H::Input(), 1.5);
+			const V3 B = K.Sim->DesignToWorld(S, H::BumperMiddle(K.Spec, bFront));
+			// Parked 0.7 m off: the runway's line misses her bumper by that much.
+			Y.RailZ = B.z + (bFront ? -0.7 : 0.7);
+			Y.St.Chain = 1.0;
+			Y.TrolleyTo(B.x + 0.2);
+			Y.HookTo(B.y + 0.9);
+			const H::ERig Want = bFront ? H::ERig::Front : H::ERig::Rear;
+			const std::string What = std::string(Id) + (bFront ? ": her front bumper" : ": her back bumper") + " (hook " + Num(Y.Hook().y - B.y) + " m over it)";
+			SIMTEST_CHECK(H::RigNear(*K.Sim, S, Y.Hook()) == Want, What.c_str());
+			// The hook can come down to it from its top and bottom limits.
+			H::State Lo = Y.St, Hi = Y.St;
+			Lo.Chain = Y.Sp.ChainMax;
+			Hi.Chain = Y.Sp.ChainMin;
+			const double Low = Y.ToWorld(H::HookLocal(Y.Sp, Lo)).y, High = Y.ToWorld(H::HookLocal(Y.Sp, Hi)).y;
+			SIMTEST_CHECK(Low <= B.y + 0.2 && High >= B.y + 1.5, (std::string(Id) + ": the hook's range takes in her bumper's height").c_str());
+		}
+	}
+	{
+		// Her front bumper off (taken off in the workshop): no bridle there.
+		Shed Y;
+		Y.K = &Ranger;
+		TruckState S = Ranger.Sim->NewTruck("ranger", 0, 0, 0, Y.Ground);
+		Y.S = &S;
+		const V3 B = Ranger.Sim->DesignToWorld(S, H::BumperMiddle(Ranger.Spec, true));
+		SIMTEST_CHECK(H::RigNear(*Ranger.Sim, S, B + V3(0, 0.5, 0)) == H::ERig::Front, "her front bumper takes the bridle");
+		SIMTEST_CHECK(H::RigNear(*Ranger.Sim, S, B + V3(0, 0.5, 0), 2.6, true) == H::ERig::None, "not once it's off her");
+	}
+
+	SIMTEST_SECTION("A Ranger lifted by her front bumper with the hook 0.7 m off it and a metre over");
+	{
+		Shed Y;
+		Y.K = &Ranger;
+		TruckState S = Ranger.Sim->NewTruck("ranger", 0, 0, 0, Y.Ground);
+		Y.S = &S;
+		Y.Run(H::Input(), 2.0);
+		const V3 B = Ranger.Sim->DesignToWorld(S, H::BumperMiddle(Ranger.Spec, true));
+		Y.RailZ = B.z - 0.7;
+		Y.St.Chain = 1.0;
+		Y.TrolleyTo(B.x);
+		Y.HookTo(B.y + 1.0);
+		SIMTEST_CHECK(H::RigNear(*Ranger.Sim, S, Y.Hook()) == H::ERig::Front, "the bridle goes on");
+		Y.Rig = H::MakeRig(*Ranger.Sim, S, H::ERig::Front, Y.Hook());
+		const double Weight = Ranger.Spec.Mass * 9.81;
+		H::Input Up;
+		Up.Lift = 1;
+		Y.Run(Up, 14.0);
+		Y.Run(H::Input(), 6.0);
+		const V3 Now = Ranger.Sim->DesignToWorld(S, H::BumperMiddle(Ranger.Spec, true));
+		SIMTEST_CHECK(Finite(S), "she stays in one piece");
+		SIMTEST_CHECK(Y.WheelLoad(true) < 0.01 * Weight, ("her front wheels come off the floor (" + Num(Now.y - B.y) + " m up)").c_str());
+		SIMTEST_CHECK(Y.WheelLoad(false) > 0.3 * Weight, "her back wheels stay down");
+		SIMTEST_CHECK(S.Vel.Length() < 0.05, ("she hangs still (" + Num(S.Vel.Length(), 3) + " m/s)").c_str());
+	}
 	return SimTest::Finish("hoist_test");
 }

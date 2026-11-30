@@ -15,7 +15,7 @@ and is saved with the game.
 `Data/Upgrades/upgrades.json`: 43 upgrades in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
-The ones not built yet are listed on the page as coming, with when. Further vehicles aren't upgrades:
+The ones not built yet are not listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
 the core's Vehicles page sells them.
 
 On sale now (stage C0), with what each does in the game:
@@ -75,7 +75,7 @@ no two faces z-fight, and CI checks the committed models are what it makes.
 | `Upgrades/UDIUpgradeSubsystem` | Every machine: the catalogue, the props by upgrade (actors tagged `DIUpgrade_<id>`), shows the owned ones' props and hides the rest (no collision), lights them (`light`: fluorescents and floodlights on the shed's switch, the stove's flickering glow), `Boost(World, What, At)`. Host: `HostBuy` (the rules, then the contract core's `HostCharge`, label "Shed: <name>"), `HostGrant` (the shop's later Shed aisle, or a test), `HostUse` (the stove, the wireless), keeps the kit to hand, gives every character its `UDIUpgradeHands`; registers the board's page and the save's `upgrades` section |
 | `Upgrades/ADIUpgradeState` | One per level, spawned by the host: replicates the owned ids; every machine's subsystem applies them |
 | `Upgrades/UDIUpgradeHands` | A player's hands: the page's Buy goes to the host (`ServerBuy`, checked within 6 m of a board) and the host's answer comes back on the prompt line and the page; looking at the stove or the wireless, the prompt says what **E** / **A** does there (`ServerUse`) |
-| `Upgrades/SDIUpgradesPage` | The noticeboard's **Upgrades** page (`Shed/DIBoardPages`, order 30): on sale first by group, each with what it gives and **Buy £n** (greyed with the reason when the team can't afford it), "In the shed" when owned, "needs the X first", then what's coming later and when. Built again when the owned list or the purse changes |
+| `Upgrades/SDIUpgradesPage` | The noticeboard's **Upgrades** page (`Shed/DIBoardPages`, order 30): on sale first by group, each with what it gives and **Buy £n** (greyed with the reason when the team can't afford it), "In the shed" when owned, "needs the X first". Upgrades not built yet aren't listed. Built again when the owned list or the purse changes |
 | `Upgrades/ADIUpgradeTest` | The hands-off check (below) |
 
 Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands` multiplies the jack's

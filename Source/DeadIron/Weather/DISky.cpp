@@ -1384,7 +1384,7 @@ void ADISky::PlayThunder(const FThunderDue& Due)
 	Wave->QueueAudio(reinterpret_cast<const uint8*>(Pcm.data()), (int32)(Pcm.size() * sizeof(int16_t)));
 	// (muffled a little under a roof)
 	const float Volume = Due.Loud * FMath::Lerp(0.45f, 1.0f, FMath::Clamp(OpenNow, 0.0f, 1.0f));
-	UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(this, Wave, Volume);
+	UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(this, Wave, Volume);   // sound-reach: 2D, thunder fills the sky
 	ThunderWaves.Add(Wave);
 	if (ThunderWaves.Num() > 6) ThunderWaves.RemoveAt(0);
 	FThunderOn On;
