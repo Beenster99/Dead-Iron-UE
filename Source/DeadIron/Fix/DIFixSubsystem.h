@@ -13,6 +13,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Sim/Vehicle/VehicleSpec.h"
 #include "Fix/DIFixTypes.h"
 #include "Sim/Fix/FixSpec.h"
 #include "Sim/Fix/HandLevers.h"
@@ -40,6 +41,9 @@ struct FDIWorks
 struct FDIKindFix
 {
 	DeadIronFix::FixSpec Spec;
+	// (Docs/DieselConversion.md) For a kind with another engine in her bay: her tuning with that engine,
+	// which Spec.Truck points at (so the fixing knows a converted Scout is a diesel).
+	DeadIronSim::VehicleSpec EngineSpec;
 	FDIWorks Works;
 	bool bLoaded = false;
 };

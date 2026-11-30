@@ -68,6 +68,11 @@
       "Went at the ford too quick. Water came over the bonnet and she stopped dead in the middle.",
       "I'm sat in the burn. She drank a lot of water and now she's not going anywhere.",
       "The ford was deeper than I thought. She's stalled in the water."
+    ],
+    "dieselConversion": [
+      "I've a petrol Scout here that drinks like a fish. I want her on diesel. I'll leave her by the track for you.",
+      "Can you put a diesel in my Scout? She's parked up by the track, keys in her.",
+      "My Scout wants converting to diesel. She runs fine as she is, so bring her in and do the job."
     ]
   },
   "setting": {

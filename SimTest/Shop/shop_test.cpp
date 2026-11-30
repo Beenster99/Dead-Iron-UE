@@ -144,8 +144,11 @@ int main()
 		const Item* Glow = C.Find("ranger/glow");
 		const Item* Glow8 = C.Find("colossus/glow");
 		SIMTEST_CHECK(Glow && Glow->bSold && Glow->Name == "Glow plug" && Glow->Places.size() == 6 && Glow8 && Glow8->Places.size() == 8, "a diesel's glow plug: six places on the Ranger, eight on the Colossus");
-		SIMTEST_CHECK(!C.Find("ranger/plug") && !C.Find("scout/glow"), "no spark plugs on a diesel, no glow plugs on the petrol Scout");
-		SIMTEST_CHECK(C.Find("scout/carburettor") && !C.Find("scout/injection"), "the Scout has a carburettor, not an injection pump");
+		// (The Scout's glow plugs and injection pump are her diesel conversion's, extras: Docs/DieselConversion.md.)
+		const Item* SGlow = C.Find("scout/glow");
+		const Item* SPump = C.Find("scout/injection");
+		SIMTEST_CHECK(!C.Find("ranger/plug") && (!SGlow || SGlow->bAddon), "no spark plugs on a diesel; the petrol Scout's glow plugs only for her diesel conversion");
+		SIMTEST_CHECK(C.Find("scout/carburettor") && !C.Find("scout/carburettor")->bAddon && (!SPump || SPump->bAddon), "the Scout has a carburettor; an injection pump only for her conversion");
 		const Item* Dynamo = C.Find("ranger/charging");
 		const Item* Alternator = C.Find("drover/charging");
 		SIMTEST_CHECK(Dynamo && Dynamo->Name == "Dynamo" && Alternator && Alternator->Name == "Alternator" && Alternator->Kg == 7, "a dynamo on one kind, an alternator on another");
