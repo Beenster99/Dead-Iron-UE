@@ -5,6 +5,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIEngineAudio.h"
@@ -14,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIFoliage.h"
+#include "Containers/Ticker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
@@ -351,9 +353,47 @@ private:
 	float Peak = 0;
 };
 
+namespace DISoundCheckRun
+{
+// One check a run of the game: its clock (real seconds, not the world's: a paused or slowed world still ends it),
+// where it has got to, and whether it has given its verdict.
+double StartedAt = -1.0;
+float Wait = 12.f;
+FString At = TEXT("not started");
+bool bVerdict = false;
+FTSTicker::FDelegateHandle Watch;
+
+double Elapsed() { return StartedAt < 0.0 ? 0.0 : FPlatformTime::Seconds() - StartedAt; }
+
+// If no level gives the verdict in time (none ticking, paused, or gone), say so and where it stopped, and quit.
+bool Watchdog(float)
+{
+	if (bVerdict) return false;
+	if (Elapsed() < Wait + 30.0) return true;
+	bVerdict = true;
+	const UWorld* W = nullptr;
+	if (GEngine)
+		for (const FWorldContext& C : GEngine->GetWorldContexts())
+			if (C.World() && C.World()->IsGameWorld()) W = C.World();
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: no verdict after %.0f s: the check stopped at \"%s\" (level %s, %s)"),
+		W ? *FPackageName::GetShortName(W->GetPackage()->GetName()) : TEXT("none"), Elapsed(), *At, W ? *W->GetMapName() : TEXT("none"),
+		W ? (W->IsPaused() ? TEXT("paused") : TEXT("running")) : TEXT("no game level"));
+	FPlatformMisc::RequestExit(false);
+	return false;
+}
+} // namespace DISoundCheckRun
+
+void ADISoundCheck::Stage(const TCHAR* What)
+{
+	DISoundCheckRun::At = What;
+	UE_LOG(LogDeadIron, Display, TEXT("sound: %s (%.1f s)"), What, DISoundCheckRun::Elapsed());
+}
+
 ADISoundCheck::ADISoundCheck()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// (Its clock runs on while a menu or the help has the world paused.)
+	PrimaryActorTick.bTickEvenWhenPaused = true;
 	bReplicates = false;
 }
 
@@ -389,16 +429,25 @@ void ADISoundCheck::BeginPlay()
 	// speakers" (0.4.0, build 7). The check hears the game as if it were in front.
 	bFocusedAtStart = FApp::HasFocus();
 	FApp::SetUnfocusedVolumeMultiplier(1.0f);
+	SetTickableWhenPaused(true);
+	if (DISoundCheckRun::StartedAt < 0.0)
+	{
+		DISoundCheckRun::StartedAt = FPlatformTime::Seconds();
+		DISoundCheckRun::Wait = WaitSeconds;
+		DISoundCheckRun::Watch = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&DISoundCheckRun::Watchdog), 1.0f);
+	}
 	FAudioDeviceHandle Dev = GetWorld()->GetAudioDevice();
 	if (Dev.IsValid())
 	{
 		Meter = MakeShared<FDISubmixMeter, ESPMode::ThreadSafe>();
 		Dev->RegisterSubmixBufferListener(Meter.ToSharedRef(), Dev->GetMainSubmixObject());
 	}
+	Stage(*FString::Printf(TEXT("listening on %s, %s"), *GetWorld()->GetMapName(), Dev.IsValid() ? TEXT("an audio device open") : TEXT("no audio device")));
 }
 
 void ADISoundCheck::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (!DISoundCheckRun::bVerdict) Stage(*FString::Printf(TEXT("its level %s ended before the verdict (a level loaded after it carries the check on)"), GetWorld() ? *GetWorld()->GetMapName() : TEXT("?")));
 	FAudioDeviceHandle Dev = GetWorld() ? GetWorld()->GetAudioDevice() : FAudioDeviceHandle();
 	if (Dev.IsValid() && Meter.IsValid()) Dev->UnregisterSubmixBufferListener(Meter.ToSharedRef(), Dev->GetMainSubmixObject());
 	Super::EndPlay(Reason);
@@ -407,9 +456,11 @@ void ADISoundCheck::EndPlay(const EEndPlayReason::Type Reason)
 void ADISoundCheck::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	Age += DeltaSeconds;
+	if (DISoundCheckRun::bVerdict) return;
+	Age = DISoundCheckRun::Elapsed();
 	if (!bPlayed && Age >= 3.0)
 	{
+		Stage(TEXT("playing the idle loop, a clink, a bird and the computed pipes"));
 		// A moment of the recorded sounds and a bird, whatever the hour and the weather.
 		bPlayed = true;
 		if (USoundBase* Idle = UDIEngineAudio::SoundOf(TEXT("Fix"), TEXT("idle")))
@@ -430,6 +481,8 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 	if (!bDone && Age >= WaitSeconds)
 	{
 		bDone = true;
+		Stage(TEXT("deciding"));
+		DISoundCheckRun::bVerdict = true;
 		Run();
 		UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 	}
@@ -518,12 +571,19 @@ void UDIAmbienceSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	FActorSpawnParameters Params;
 	Params.ObjectFlags |= RF_Transient;
 	InWorld.SpawnActor<ADIAmbience>(ADIAmbience::StaticClass(), FTransform::Identity, Params);
-	if (ADISoundCheck::IsAsked() && InWorld.GetNetMode() != NM_Client)
-		if (ADISoundCheck* T = InWorld.SpawnActor<ADISoundCheck>(ADISoundCheck::StaticClass(), FTransform::Identity, Params))
+	if (ADISoundCheck::IsAsked() && InWorld.GetNetMode() != NM_Client && !DISoundCheckRun::bVerdict)
+	{
+		float Wait = 12.f;
+		FParse::Value(FCommandLine::Get(), TEXT("DISoundCheck="), Wait);
+		Wait = FMath::Max(5.f, Wait);
+		// (Once a run: a level loaded after the first carries the same check on, by the same clock.)
+		if (DISoundCheckRun::StartedAt < 0.0) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: sound in %.0f s"), Wait); }
+		// (Deferred, so its wait is set before its BeginPlay starts the clock.)
+		if (ADISoundCheck* T = InWorld.SpawnActorDeferred<ADISoundCheck>(ADISoundCheck::StaticClass(), FTransform::Identity))
 		{
-			float Wait = 12.f;
-			FParse::Value(FCommandLine::Get(), TEXT("DISoundCheck="), Wait);
-			T->WaitSeconds = FMath::Max(5.f, Wait);
-			UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: sound in %.0f s"), T->WaitSeconds);
+			T->SetFlags(RF_Transient);
+			T->WaitSeconds = Wait;
+			T->FinishSpawning(FTransform::Identity);
 		}
+	}
 }

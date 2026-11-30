@@ -165,6 +165,10 @@ public:
 	// The recorded sounds the code loads by path, as "Folder/Name" under /Game/<Folder>/Sounds.
 	static const TArray<FString>& Required();
 
+	// The check's clock and where it has got to, kept across levels (a level loaded after the first carries it on)
+	// and watched by a core ticker that gives a verdict even if no level ticks (0.6.0: "DI TEST start" and then nothing).
+	static void Stage(const TCHAR* What);
+
 private:
 	double Age = 0.0;
 	bool bPlayed = false, bDone = false, bFocusedAtStart = true;
