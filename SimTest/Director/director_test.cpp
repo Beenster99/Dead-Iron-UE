@@ -301,7 +301,7 @@ int main()
 		"distances as people say them");
 	{
 		const double YardY = Ground.Height(Yard.X, Yard.Z);
-		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true;
+		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true, bSharp = true;
 		int N = 0;
 		for (size_t I = 0; I < Pool.size(); I += 7, ++N)
 		{
@@ -329,6 +329,9 @@ int main()
 			const Point Cab1 = {S.X + 1500, S.Z + 400}, Cab2 = {S.X - 600, S.Z + 1400};
 			const DeadIronRadio::Call B1 = R.Bearing(X, S, Cab1, 0), B2 = R.Bearing(X, S, Cab2, 1);
 			if (!DeadIronRadio::InWedge(B1.W, S.X, S.Z) || !DeadIronRadio::InWedge(B2.W, S.X, S.Z)) bBearing = false;
+			// (A wireless set upgrade's direction-finding aerial: a narrower wedge that still holds her.)
+			const DeadIronRadio::Call B1s = R.Bearing(X, S, Cab1, 0, 0.35);
+			if (!DeadIronRadio::InWedge(B1s.W, S.X, S.Z) || B1s.W.BearingMax - B1s.W.BearingMin > 0.5 * (B1.W.BearingMax - B1.W.BearingMin)) bSharp = false;
 			// (Their crossing is much smaller than the call-in's wedge.)
 			int In = 0, InBoth = 0;
 			for (double Gx = -800; Gx <= 800; Gx += 20)
@@ -348,6 +351,7 @@ int main()
 		SIMTEST_CHECK(bNarrows, "each call back narrows it");
 		SIMTEST_CHECK(bBearing, "a cab's bearing points at her");
 		SIMTEST_CHECK(bCross, "two cabs' bearings cross in less than the call-in's wedge");
+		SIMTEST_CHECK(bSharp, "a wireless set's bearing: under half as wide, and still on her");
 		SIMTEST_CHECK(bWords, "every call says who, what and roughly where");
 		SIMTEST_CHECK(bSame, "the same deal says the same thing (every machine hears alike)");
 		SIMTEST_CHECK(R.PayAfter(200, 0) == 200 && R.PayAfter(200, 2) == 160, "each call back costs a little of the pay");

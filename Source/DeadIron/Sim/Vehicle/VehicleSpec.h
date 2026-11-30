@@ -114,12 +114,19 @@ struct VehicleSpec
 		// (Dead Iron UE, vehicle upgrades: her radiator's share of the one sized for her engine; 1 as she
 		// comes, more with an auxiliary radiator or an oil cooler.)
 		double Radiator = 1;
+		// (V4) A cab heater's matrix: this share of her radiator's (as sized for her engine) when its
+		// switch is on, open whether her thermostat is or not; 0 for none. Turned on, she runs cooler.
+		double Heater = 0;
 	} Cooling;
 	struct
 	{
 		double ReliefBar = 0, BarAtIdle = 0, BuildTime = 1, HotThin = 0, LowLevel = 1, StarveBelow = 0, StarveHeat = 0, ScuffRate = 0, ScuffFriction = 0;
 		double LeakStanding = 0, LeakRunning = 0;
+		// (V4) Her oil over her water at full work (deg C), and how long it takes to follow (s).
+		double TempRise = 30, TempLag = 60;
 	} Oil;
+	// (V4) A wireless set's bearing on a caller: her cab set's wedge times this (1 as she comes).
+	double RadioBearing = 1;
 	struct
 	{
 		double Capacity = 0, TakeUpTime = 1, BiteRpm = 0, BiteBand = 1, ReleaseAboveIdle = 0, ThrottleOn = 0, BrakeOut = 0;

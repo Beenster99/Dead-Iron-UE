@@ -3669,6 +3669,114 @@
      ]
     }
    ]
+  },
+  {
+   "id": "upg_lockers",
+   "group": "part",
+   "label": "Kit locker",
+   "file": "parts/upg_lockers.glb",
+   "triangles": 100,
+   "pivot": [
+    0.38,
+    0.647,
+    1.11
+   ],
+   "pivotUE": [
+    111.0,
+    -38.0,
+    64.7
+   ],
+   "bounds": {
+    "min": [
+     0.212,
+     0.649,
+     0.835
+    ],
+    "max": [
+     0.542,
+     0.965,
+     1.385
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.10999999999999999,
+     0.004,
+     -0.2
+    ],
+    [
+     -0.10999999999999999,
+     0.004,
+     0.2
+    ],
+    [
+     0.10999999999999999,
+     0.004,
+     -0.2
+    ],
+    [
+     0.10999999999999999,
+     0.004,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "lockers",
+   "point": "bed",
+   "pointLabel": "bed",
+   "price": 110,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
   }
  ],
  "upgradeAllowanceKg": 150

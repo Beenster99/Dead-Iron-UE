@@ -134,6 +134,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Horn.Pitch = Ho.Num("pitch", 1);
 	Horn.Air = Ho.Num("air") > 0.5;
 	HasAir = Obj(J, "air").Num("on") > 0.5;
+	RadioBearing = Obj(J, "radio").Num("bearing", 1);
 
 	const Json& Fu = Obj(J, "fuelSystem");
 	FuelSystem.Capacity = Fu.Num("capacity");
@@ -152,6 +153,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 
 	const Json& K = Obj(J, "cooling");
 	Cooling.Ambient = K.Num("ambient");
+	Cooling.Heater = K.Num("heater");
 	Cooling.Capacity = K.Num("capacity", 1);
 	Cooling.SpeedUp = K.Num("speedUp", 1);
 	Cooling.ShaftToCoolant = K.Num("shaftToCoolant");
@@ -189,6 +191,8 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Oil.BarAtIdle = O.Num("barAtIdle");
 	Oil.BuildTime = O.Num("buildTime", 1);
 	Oil.HotThin = O.Num("hotThin");
+	Oil.TempRise = O.Num("tempRise", 30);
+	Oil.TempLag = O.Num("tempLag", 60);
 	Oil.LowLevel = O.Num("lowLevel", 1);
 	Oil.StarveBelow = O.Num("starveBelow");
 	Oil.StarveHeat = O.Num("starveHeat");
