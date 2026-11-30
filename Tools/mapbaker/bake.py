@@ -491,10 +491,10 @@ def fetch_osm(plan, cache):
         box = "(%f,%f,%f,%f)" % (s, w, n, e)
         q = "[out:xml][timeout:150];(" + "".join("nwr[\"%s\"]%s;" % (k, box) for k in FO.KEEP) + ");(._;>;);out body;"
         got = None
-        for server in OVERPASSES:
+        for server, wait in zip(OVERPASSES, (150, 90)):
             try:
                 say(0, "asking %s for the square's roads, burns and woods" % server.split("/")[2])
-                got = get(server, os.path.join(raw, "overpass.xml"), tries=1, timeout=170, what="OpenStreetMap",
+                got = get(server, os.path.join(raw, "overpass.xml"), tries=1, timeout=wait, what="OpenStreetMap",
                           data=urllib.parse.urlencode({"data": q}).encode())
             except Failed:
                 got = None

@@ -25,7 +25,7 @@ the step's percentage creeping on by how long that step usually takes, downloads
 then `BAKE DONE <folder>` or `BAKE FAILED <why>`. The menu shows the step, a bar for the step and one for the
 bake, the time so far and a spinner that turns; after 20 s with no line it says the baker may be stuck.
 OpenStreetMap is asked only for what the map tools keep (`fetch_osm.py` KEEP), of overpass-api.de and then
-overpass.kumi.systems, before OpenStreetMap's own API in counted pieces (the 0.4.0 bake that sat on 4% was
+overpass.kumi.systems (150 s, then 90 s), before OpenStreetMap's own API in counted pieces (the 0.4.0 bake that sat on 4% was
 asking Overpass for everything in the square, silently, for many minutes).
 
 1. **The square.** 4, 6, 8 or 10 km of game, centred on the place's whole kilometre. A shortening of
