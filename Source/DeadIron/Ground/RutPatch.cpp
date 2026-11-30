@@ -23,6 +23,20 @@ TAutoConsoleVariable<int32> CVarPatch(TEXT("di.Ground.Patch"), 1,
 const TCHAR* PatchMaterialPath = TEXT("/Game/Ground/M_GroundPatch.M_GroundPatch");
 const TCHAR* CollectionPath = TEXT("/Game/Ground/MPC_Ground.MPC_Ground");
 
+/** A transient texture's memory is not cleared: zero it before the first upload, or whatever is left in
+ *  it draws until every texel has been written (hard-edged black and white squares, 0.4.0). */
+void ZeroMips(UTexture2D* T)
+{
+	FTexturePlatformData* Pd = T ? T->GetPlatformData() : nullptr;
+	if (!Pd) return;
+	for (FTexture2DMipMap& Mip : Pd->Mips)
+	{
+		if (void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE))
+			FMemory::Memzero(Data, Mip.BulkData.GetBulkDataSize());
+		Mip.BulkData.Unlock();
+	}
+}
+
 UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, const TCHAR* Name)
 {
 	UTexture2D* T = UTexture2D::CreateTransient(ARutPatch::TexSize, ARutPatch::TexSize, Format, FName(Name));
@@ -31,6 +45,7 @@ UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, const TCHAR* 
 	T->Filter = Filter;
 	T->SRGB = false;
 	T->NeverStream = true;
+	ZeroMips(T);
 	T->UpdateResource();
 	return T;
 }

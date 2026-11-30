@@ -2,11 +2,12 @@
 """A glTF whose model is several nodes (Poly Haven's portable generator: its body, a dial, a switch and
 a toggle; the vice, the tool chest, the drill press...) imports through Interchange as one static mesh
 per node, and Tools/shed/ue_shed.py would keep only one of them: a generator that's just a dial, floating
-40 cm up. This bakes every node's transform into its positions, normals and tangents and writes one
+40 cm up. A scan saved with a shape key (morph target) imports as a skeletal mesh. This bakes every
+node's transform and every morph target at its default weight into its positions, normals and tangents and writes one
 node with one mesh holding every primitive, so it imports as a single static mesh.
 
     flatten(path) -> path of <name>_flat.gltf beside it (with <name>_flat.bin), or path itself when it
-                     already has one mesh node at the origin.
+                     already has one mesh node at the origin and no morph targets.
 
 Plain Python (no numpy), so the editor's own Python can run it.
 """
@@ -120,7 +121,8 @@ def flatten(path):
         return path
     g, bins = _load(path)
     nodes = _walk(g)
-    if len(nodes) == 1 and _is_eye(nodes[0][1]):
+    morphs = any(pr.get("targets") for m in g.get("meshes", []) for pr in m.get("primitives", []))
+    if len(nodes) == 1 and _is_eye(nodes[0][1]) and not morphs:
         return path
     base = os.path.splitext(os.path.basename(path))[0] + "_flat"
     new = bytearray()
@@ -146,15 +148,29 @@ def flatten(path):
     for ni, m in nodes:
         nm = _normal_matrix(m)
         flip = _det3(m) < 0
-        for p in g["meshes"][g["nodes"][ni]["mesh"]]["primitives"]:
+        mesh = g["meshes"][g["nodes"][ni]["mesh"]]
+        weights = g["nodes"][ni].get("weights") or mesh.get("weights") or []
+        for p in mesh["primitives"]:
             p = json.loads(json.dumps(p))
             at = p["attributes"]
+
+            def morphed(key):
+                """The attribute with its morph targets baked in at their default weights: a scan saved
+                with a shape key (the rusted wheel rim) imports as a skeletal mesh otherwise."""
+                rows = [list(r) for r in _read(g, bins, at[key])]
+                for w, t in zip(weights, p.get("targets", [])):
+                    if w and key in t:
+                        for r, d in zip(rows, _read(g, bins, t[key])):
+                            r[0] += w * d[0]
+                            r[1] += w * d[1]
+                            r[2] += w * d[2]
+                return rows
             pos = [(m[0][0] * x + m[0][1] * y + m[0][2] * z + m[0][3], m[1][0] * x + m[1][1] * y + m[1][2] * z + m[1][3],
-                    m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3]) for x, y, z in _read(g, bins, at["POSITION"])]
+                    m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3]) for x, y, z in morphed("POSITION")]
             at["POSITION"] = add(pos, "VEC3", bounds=True)
             if "NORMAL" in at:
                 at["NORMAL"] = add([_unit((nm[0][0] * x + nm[0][1] * y + nm[0][2] * z, nm[1][0] * x + nm[1][1] * y + nm[1][2] * z,
-                                           nm[2][0] * x + nm[2][1] * y + nm[2][2] * z)) for x, y, z in _read(g, bins, at["NORMAL"])], "VEC3")
+                                           nm[2][0] * x + nm[2][1] * y + nm[2][2] * z)) for x, y, z in morphed("NORMAL")], "VEC3")
             if "TANGENT" in at:
                 at["TANGENT"] = add([_unit((m[0][0] * x + m[0][1] * y + m[0][2] * z, m[1][0] * x + m[1][1] * y + m[1][2] * z,
                                             m[2][0] * x + m[2][1] * y + m[2][2] * z)) + ((-w if flip else w),)
@@ -169,7 +185,7 @@ def flatten(path):
             p.pop("targets", None)
             prims.append(p)
     name = os.path.splitext(os.path.basename(path))[0]
-    g["meshes"] = [{"name": name, "primitives": prims}]
+    g["meshes"] = [{"name": name, "primitives": prims}]   # (no targets, no weights: baked)
     g["nodes"] = [{"name": name, "mesh": 0}]
     g["scenes"] = [{"nodes": [0]}]
     g["scene"] = 0

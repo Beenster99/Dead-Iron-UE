@@ -303,6 +303,7 @@ void ADIOverheadHoist::HostLetGo()
 	RigKindNum = 0;
 	SimRig = DeadIronHoist::Rig();
 	RigTension = RigTensionNow = 0.0;
+	bTensionFresh = false;
 }
 
 void ADIOverheadHoist::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out)
@@ -314,6 +315,7 @@ void ADIOverheadHoist::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std
 	const FVector VelW = GetActorTransform().TransformVectorNoScale(FVector(V.x, V.z, V.y));
 	const double T = DeadIronHoist::RigForces(Sp, *Truck->Sim(), S, SimRig, DITruckFrame::FromUnreal(HookW), V3(VelW.X, VelW.Z, VelW.Y), Out);
 	RigTensionNow = FMath::Max(RigTensionNow, T);
+	bTensionFresh = true;
 }
 
 void ADIOverheadHoist::Tick(float DeltaSeconds)
@@ -323,8 +325,14 @@ void ADIOverheadHoist::Tick(float DeltaSeconds)
 	{
 		InputAge += DeltaSeconds;
 		if (InputAge > InputHold) In = DeadIronHoist::Input();
-		RigTension = RigTensionNow;
-		RigTensionNow = 0.0;
+		// The legs' pull as the truck's last 60 Hz step had it. Above 60 fps some frames have no truck step:
+		// those keep the last one (a 0 there read as nothing on the hook: 0.4.0's packaged hoist check).
+		if (bTensionFresh || !RigTruck)
+		{
+			RigTension = RigTruck ? RigTensionNow : 0.0;
+			RigTensionNow = 0.0;
+			bTensionFresh = false;
+		}
 		if (RigTruck && (!IsValid(RigTruck) || !RigTruck->Sim())) HostLetGo();
 		if (HungPart && (!IsValid(HungPart) || HungPart->Hook() != this)) HungPart = nullptr;
 		St.LoadN = RigTension + (HungPart ? HungPart->Mass() * G : 0.0);

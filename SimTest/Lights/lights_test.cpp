@@ -25,6 +25,8 @@ int main()
 	const Kind* Under = T.Find("under");
 	SIMTEST_CHECK(Tripod && Trolley && Under, "the tripod, the trolley and the under-vehicle light");
 	if (!Tripod || !Trolley || !Under) return SimTest::Finish("lights_test");
+	// (An FName can hand a kind back as "Trolley": 0.4.0's trolley never stood.)
+	SIMTEST_CHECK(T.Find("Trolley") == Trolley && T.Find("UNDER") == Under && !T.Find("trolleys"), "a kind is found whatever its case");
 
 	SIMTEST_SECTION("60 fps budget");
 	const std::vector<std::string> Over = Budget(T);

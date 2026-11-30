@@ -5,6 +5,10 @@
 #include "Ground/GroundMemorySubsystem.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "TextureResource.h"
+#include "Kismet/KismetRenderingLibrary.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -26,6 +30,9 @@ namespace
 {
 // The two ruts pressed in view: a truck's track, 10 m long, 1.8 m apart, 12 cm deep.
 constexpr double RutLength = 1000.0, RutGauge = 180.0, RutDepth = 0.12;
+// The picture: its size and the lens's horizontal field of view (degrees).
+constexpr int32 PicW = 1280, PicH = 720;
+constexpr float PicFov = 90.f;
 
 void SetPatchMode(int32 Mode)
 {
@@ -87,20 +94,39 @@ void ADIGroundLookTest::Capture(const FString& Name)
 
 bool ADIGroundLookTest::Take(const FString& Name)
 {
-	UGameViewportClient* VC = GEngine ? GEngine->GameViewport : nullptr;
-	FViewport* Vp = VC ? VC->Viewport : nullptr;
-	if (!Vp) return false;
+	FTextureRenderTargetResource* R = Target ? Target->GameThread_GetRenderTargetResource() : nullptr;
+	if (!R) return false;
 	FShot S;
 	FlushRenderingCommands();
-	if (!Vp->ReadPixels(S.Px) || S.Px.Num() == 0) return false;
-	S.W = Vp->GetSizeXY().X;
-	S.H = Vp->GetSizeXY().Y;
-	for (FColor& C : S.Px) C.A = 255;
+	if (!R->ReadPixels(S.Px) || S.Px.Num() == 0) return false;
+	S.W = Target->SizeX;
+	S.H = Target->SizeY;
+	int64 Lit = 0;
+	for (FColor& C : S.Px)
+	{
+		C.A = 255;
+		Lit += (C.R + C.G + C.B) > 15;
+	}
 	TArray64<uint8> Png;
 	FImageUtils::PNGCompressImageArray(S.W, S.H, TArrayView64<const FColor>(S.Px.GetData(), S.Px.Num()), Png);
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("GroundTest");
 	FFileHelper::SaveArrayToFile(Png, *(Dir / Name + TEXT(".png")));
+	// A black picture would pass "nothing changed" checks while seeing nothing: say so at once.
+	if (Lit < S.Px.Num() / 10)
+		Fail(TEXT("ground:capture"), FString::Printf(TEXT("%s is nearly black (%lld of %d pixels lit): the capture saw nothing"), *Name, Lit, S.Px.Num()));
 	Shots.Add(Name, MoveTemp(S));
+	return true;
+}
+
+bool ADIGroundLookTest::ToPicture(const FVector& P, int32 W, int32 H, FVector2D& Px) const
+{
+	// The lens's own projection (a plain perspective, horizontal field of view PicFov), in its local frame:
+	// X forward, Y right, Z up.
+	const FVector L = Look.UnrotateVector(P - Eye);
+	if (L.X < 1.0) return false;
+	const double F = (W * 0.5) / FMath::Tan(FMath::DegreesToRadians(PicFov * 0.5));
+	Px.X = W * 0.5 + L.Y / L.X * F;
+	Px.Y = H * 0.5 - L.Z / L.X * F;
 	return true;
 }
 
@@ -125,10 +151,23 @@ void ADIGroundLookTest::Plan()
 		const double Sx = DIGround::SimX(At), Sz = DIGround::SimZ(At);
 		Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
 		// A fixed camera 7 m behind and 5 m above the spot, looking down at it.
-		const FVector Eye = Spot - Along * 700.0 + FVector(0, 0, 500.0);
-		Camera = GetWorld()->SpawnActor<ACameraActor>(Eye, (Spot - Eye).Rotation());
+		Eye = Spot - Along * 700.0 + FVector(0, 0, 500.0);
+		Look = (Spot - Eye).Rotation();
+		Camera = GetWorld()->SpawnActor<ACameraActor>(Eye, Look);
 		if (!Camera) return false;
 		Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		Camera->GetCameraComponent()->SetFieldOfView(PicFov);
+		Target = UKismetRenderingLibrary::CreateRenderTarget2D(this, PicW, PicH, RTF_RGBA8);
+		Lens = NewObject<USceneCaptureComponent2D>(Camera);
+		if (!Target || !Lens) return false;
+		Lens->SetupAttachment(Camera->GetRootComponent());
+		Lens->FOVAngle = PicFov;
+		Lens->TextureTarget = Target;
+		Lens->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
+		Lens->bCaptureEveryFrame = false; // (captured from Tick, which runs while paused)
+		Lens->bCaptureOnMovement = false;
+		Lens->bAlwaysPersistRenderingState = true;
+		Lens->RegisterComponent();
 		PC->SetViewTarget(Camera);
 		PC->SetIgnoreMoveInput(true);
 		PC->SetIgnoreLookInput(true);
@@ -163,8 +202,6 @@ TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
 {
 	TArray<bool> M;
 	M.Init(false, W * H);
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (!PC) return M;
 	const FVector Side(-Along.Y, Along.X, 0.0);
 	// Points over each rut's strip, out to the margin, projected to the screen; each marks a block of pixels.
 	for (const double Off : {-RutGauge / 2, RutGauge / 2})
@@ -173,8 +210,8 @@ TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
 			{
 				FVector2D Px;
 				const FVector P = Spot + Along * T + Side * (Off + U);
-				if (!PC->ProjectWorldLocationToScreen(P, Px, false)) continue;
-				const int32 Cx = FMath::RoundToInt(Px.X); // (viewport pixels, as the picture read back)
+				if (!ToPicture(P, W, H, Px)) continue;
+				const int32 Cx = FMath::RoundToInt(Px.X); // (the captured picture's pixels)
 				const int32 Cy = FMath::RoundToInt(Px.Y);
 				for (int32 Y = Cy - 6; Y <= Cy + 6; ++Y)
 					for (int32 X = Cx - 6; X <= Cx + 6; ++X)
@@ -251,6 +288,7 @@ void ADIGroundLookTest::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bDone) return;
+	if (Lens) Lens->CaptureScene();
 	Age += DeltaSeconds;
 	StepAge += DeltaSeconds;
 	if (Age > 240.0)

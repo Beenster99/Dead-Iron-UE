@@ -101,17 +101,41 @@ bool ADIGearTest::LookAt(AActor* A, float Dist)
 	A->GetActorBounds(false, Mid, Half);
 	// From whichever side has room to stand (the four ways round it).
 	const float HalfH = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	for (int32 Pass2 = 0; Pass2 < 2; ++Pass2)   // (a side it can be seen from first; then any with room)
 	for (const FVector Dir : {FVector(0, 1, 0), FVector(0, -1, 0), FVector(1, 0, 0), FVector(-1, 0, 0)})
 	{
 		const FVector Stand(Mid.X + Dir.X * (Dist + FMath::Max(Half.X, Half.Y)), Mid.Y + Dir.Y * (Dist + FMath::Max(Half.X, Half.Y)), Mid.Z - Half.Z + HalfH + 2.f);
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearTestStand), false, P);
 		if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q)) continue;
-		const FRotator Look = (Mid - (Stand + FVector(0, 0, HalfH * 0.8f))).Rotation();
+		// And it can be seen from there (0.4.0: a side behind the shed's wall had room to stand, but the wall was in the way).
+		const FVector Eye = Stand + FVector(0, 0, HalfH * 0.8f);
+		FHitResult Sight;
+		if (Pass2 == 0 && GetWorld()->LineTraceSingleByChannel(Sight, Eye, Mid, ECC_Visibility, Q) && Sight.GetActor() != A) continue;
+		const FRotator Look = (Mid - Eye).Rotation();
 		P->SetActorLocationAndRotation(Stand, FRotator(0.f, Look.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 		if (AController* C = P->GetController()) C->SetControlRotation(Look);
 		return true;
 	}
 	return false;
+}
+
+// What the look meets instead, and which area has it (for a failure's line).
+FString ADIGearTest::LookMeets(const AActor* A) const
+{
+	ADICharacter* P = Player();
+	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+	if (!PC) return TEXT("no controller");
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearTestSeen), false, P);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 300.f, ECC_Visibility, Q);
+	const UDIKitComponent* K = UDIKitComponent::Of(P);
+	const UDICarryHands* H = P->FindComponentByClass<UDICarryHands>();
+	return FString::Printf(TEXT("the look meets %s at %.0f cm, the look is claimed by %s, the hands see %s, it is %s"),
+		bHit && Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing"), bHit ? Hit.Distance : 0.f,
+		K ? *K->ClaimedBy().ToString() : TEXT("-"), H && H->At() ? *H->At()->GetName() : TEXT("nothing"), A ? *A->GetName() : TEXT("-"));
 }
 
 bool ADIGearTest::OnFloor(const AActor* A, FString& Why) const
@@ -199,7 +223,7 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.4) return;
 		if (!bTapped)
 		{
-			if (H->At() != Carried.Get()) return Fail(TEXT("pickup"), TEXT("looking at it, the hands don't see it"));
+			if (H->At() != Carried.Get()) return Fail(TEXT("pickup"), FString::Printf(TEXT("looking at it, the hands don't see it (%s)"), *LookMeets(Carried.Get())));
 			bTapped = true;
 			StepAge = 0.4;
 			Tap(EDIKey::Work);
@@ -261,7 +285,7 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.4) return;
 		if (!Held.Contains(EDIKey::Work))
 		{
-			if (H->At() != Pushed.Get()) return Fail(TEXT("push"), TEXT("looking at it, the hands don't see it"));
+			if (H->At() != Pushed.Get()) return Fail(TEXT("push"), FString::Printf(TEXT("looking at it, the hands don't see it (%s)"), *LookMeets(Pushed.Get())));
 			Key(EDIKey::Work, true);
 			return;
 		}

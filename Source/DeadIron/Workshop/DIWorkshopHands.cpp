@@ -935,7 +935,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 			const FName Part(UTF8_TO_TCHAR(M.Place.c_str()));
 			const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Part);
 			const UStaticMeshComponent* C = T->MeshOf(Part);
-			if (!Pl || !C || !C->IsVisible()) continue;
+			if (!Pl || !ADITruck::PartShown(C)) continue;
 			const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, M.Bolt, C);
 			const FVector To = At - Aim.Eye;
 			const double D = To.Size();

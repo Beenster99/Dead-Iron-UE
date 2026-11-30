@@ -10,7 +10,7 @@
   fleck.obj  a droplet of spray: an icosphere subdivided once (80 triangles), smooth, 100 cm across,
              drawn as a short streak along its way
 
-Written in Unreal's units (cm) and axes (z up), with normals ("vn"), so the import keeps them as they are;
+Written in Unreal's units (cm) and axes (z up), with normals ("vn") and a uv each ("vt"), so the import keeps them as they are;
 Tools/ue_build_mud.py imports them. The same every run (fixed noise): the files only change with this script.
 SimTest/Mud checks them (triangle counts, closed, smooth normals, the bulges' size).
 """
@@ -104,9 +104,13 @@ def write(name, v, f, note):
             o.write("v %.4f %.4f %.4f\n" % p)
         for n in vn:
             o.write("vn %.5f %.5f %.5f\n" % n)
+        # A uv for every vertex (its direction, flattened): the material doesn't use it, but Unreal's OBJ import
+        # wants one (a face without vt trips an ensure in InterchangeOBJTranslator).
+        for n in vn:
+            o.write("vt %.5f %.5f\n" % (0.5 + 0.5 * n[0], 0.5 + 0.5 * n[1]))
         for a, b, c in f:
             # (OBJ counts from 1; the faces wind outward, counter-clockwise seen from outside)
-            o.write("f %d//%d %d//%d %d//%d\n" % (a + 1, a + 1, b + 1, b + 1, c + 1, c + 1))
+            o.write("f %d/%d/%d %d/%d/%d %d/%d/%d\n" % (a + 1, a + 1, a + 1, b + 1, b + 1, b + 1, c + 1, c + 1, c + 1))
     print("wrote %s: %d vertices, %d triangles" % (os.path.relpath(path), len(v), len(f)))
 
 
