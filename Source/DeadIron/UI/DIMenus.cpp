@@ -17,6 +17,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
@@ -271,6 +272,15 @@ struct FMenuTest
 			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
 				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::PadText((EDIKey)I);
 			bOk = Have == Want2.Replace(TEXT("_"), TEXT(" "));
+		}
+		else if (Name == TEXT("cvar"))
+		{
+			// expect:cvar=<console variable>/<number>: a setting reached the engine (to 0.01).
+			FString Var, Num;
+			Want.Split(TEXT("/"), &Var, &Num);
+			const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Var);
+			Have = V ? FString::Printf(TEXT("%.2f"), V->GetFloat()) : FString(TEXT("(no such variable)"));
+			bOk = V && FMath::Abs(V->GetFloat() - FCString::Atof(*Num)) < 0.01f;
 		}
 		else if (Name == TEXT("page"))
 		{
@@ -928,7 +938,9 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Setting(TEXT("Texture filtering"), S.Anisotropy < 0 ? FString(TEXT("Preset")) : FString(Filters[S.Anisotropy]),
 				TEXT("Keeps tracks and the yard's floor sharp at a slant"), [&S](int32 D) { S.Anisotropy = FMath::Clamp(S.Anisotropy + D, -1, 4); });
 		}
-		SettingF(TEXT("View distance"), Pct(S.DrawDistance), TEXT("50% to 200% of the preset's: how far away small things are still drawn"), S.DrawDistance, 0.5f, 2.0f, 0.05f);
+		SettingF(TEXT("Draw distance"), Pct(S.DrawDistance),
+			TEXT("50% to 150% of the preset's: how far away plants, props and the trees' full detail are drawn. Above 100% costs frames in the forest"),
+			S.DrawDistance, 0.5f, 1.5f, 0.05f);
 		Level(TEXT("Shading"), S.Shading, TEXT("How finely materials are lit: paint, rust, rubber, mud"));
 		Level(TEXT("Global illumination"), S.GlobalIllumination, TEXT("Lumen's bounce light, the light that fills the workshop and the forest"));
 		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));
