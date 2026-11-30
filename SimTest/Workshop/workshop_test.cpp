@@ -638,12 +638,15 @@ int main()
 		Co.LoadFile("Data/Vehicles/colossus/vehicle.json");
 		int SPlugs = 0, RGlow = 0, CGlow = 0;
 		for (const Place& P : Sc.Places) SPlugs += P.Swap == "plug";
+		// (The Scout's own glow plugs and injection pump are her diesel conversion's, extras: Docs/DieselConversion.md.)
+		const bool bScoutGlowExtra = !Sc.Find("glow0") || (Sc.Find("glow0")->bAddon && Sc.Find("glow0")->Fuel == "diesel");
+		const bool bScoutPumpExtra = !Sc.Find("injection") || Sc.Find("injection")->bAddon;
 		for (const Place& P : Rg.Places) RGlow += P.Swap == "glow";
 		for (const Place& P : Co.Places) CGlow += P.Swap == "glow";
-		SIMTEST_CHECK(SPlugs == 4 && RGlow == 6 && CGlow == 8 && !Sc.Find("glow0") && !Rg.Find("plug0"), "four spark plugs on the Scout, six glow plugs on the Ranger, eight on the Colossus");
+		SIMTEST_CHECK(SPlugs == 4 && RGlow == 6 && CGlow == 8 && bScoutGlowExtra && !Rg.Find("plug0"), "four spark plugs on the Scout, six glow plugs on the Ranger, eight on the Colossus");
 		const Place* P2 = Sc.Find("plug2");
 		SIMTEST_CHECK(P2 && P2->bOpen && P2->Bolts.size() == 1 && P2->On.size() == 1 && P2->On[0] == "engine" && P2->Mass < 0.1 && SpecTorque(*P2) > 0, "a plug: on her engine, bonnet open, one fixing (its hex) for the torque wrench");
-		SIMTEST_CHECK(Sc.Find("carburettor") && !Sc.Find("injection"), "the Scout's carburettor where a diesel's injection pump is");
+		SIMTEST_CHECK(Sc.Find("carburettor") && bScoutPumpExtra, "the Scout's carburettor where a diesel's injection pump is");
 		Teardown T;
 		T.Start(Sc, 0.3);
 		T.SetOpen("lid", true);   // (her one-piece bonnet)

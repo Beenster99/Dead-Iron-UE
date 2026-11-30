@@ -27,7 +27,8 @@ gears, throttle, brakes) works as on a truck ([[driving]]).
 ## On the ground
 
 Her tracks spread her weight wide, so she sinks far less than a truck in soft ground and leaves broad flat
-marks. Turning hard on grass, her tracks scrub and tear the turf.
+marks. Turning hard on grass, her tracks scrub and tear the turf. **Wide tracks** (a vehicle upgrade,
+[[vehicle-upgrades]]) bolt an extension to every plate: she sinks even less.
 
 ## Her tracks
 

@@ -957,7 +957,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow"
+   "swap": "glow",
+   "fuel": "diesel"
   },
   {
    "id": "glow1",
@@ -1022,7 +1023,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow"
+   "swap": "glow",
+   "fuel": "diesel"
   },
   {
    "id": "glow2",
@@ -1087,7 +1089,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow"
+   "swap": "glow",
+   "fuel": "diesel"
   },
   {
    "id": "glow3",
@@ -1152,7 +1155,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow"
+   "swap": "glow",
+   "fuel": "diesel"
   },
   {
    "id": "glow4",
@@ -1217,7 +1221,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow"
+   "swap": "glow",
+   "fuel": "diesel"
   },
   {
    "id": "glow5",
@@ -1282,7 +1287,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow"
+   "swap": "glow",
+   "fuel": "diesel"
   },
   {
    "id": "sumpPlug",

@@ -402,6 +402,11 @@
     "fuelFilter": "fuelFilter petrol",
     "carburettor": "carburettor petrol",
     "plug": "plug petrol",
+    "engineDiesel": "engine diesel-light",
+    "injection": "injection diesel-light",
+    "glow": "glow diesel",
+    "fuelPumpDiesel": "fuelPump diesel",
+    "fuelFilterDiesel": "fuelFilter diesel",
     "sumpPlug": "sumpPlug any"
    }
   },

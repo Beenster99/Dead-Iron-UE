@@ -15,6 +15,7 @@
   "nightCallout": [["cap:lamps"]],
   "liftAndRight": [["cap:crane"]],
   "engineOut": [["cap:bigCrane"]],
+  "dieselConversion": [["kind:scout"], ["cap:crane"]],
   "tankRecovery": [["upg:twinWinch"], ["upg:aFrame"], ["upg:twinBoom"]],
   "abnormalLoad": [["kind:sixty"]],
   "incident": [["trucks:3", "cap:boom"]],

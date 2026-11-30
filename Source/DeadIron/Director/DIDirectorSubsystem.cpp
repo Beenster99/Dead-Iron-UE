@@ -655,6 +655,13 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 		DeadIronContracts::Goal Gl;
 		Gl.Kind = G;
 		Gl.Who = Who;
+		// ("custom:<key>": a goal another system answers, UDIContractSubsystem::SetCustomFacts; the Scout's
+		// diesel conversion's "custom:dieselConverted", Docs/DieselConversion.md.)
+		if (G.rfind("custom:", 0) == 0)
+		{
+			Gl.Kind = "custom";
+			Gl.Arg = G.substr(7);
+		}
 		if (G == "at")
 		{
 			Gl.X = S->GoalX;

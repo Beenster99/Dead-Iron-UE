@@ -430,6 +430,15 @@ void UDITeardownComponent::HostStart()
 			if (P->Paintable()) HostFinish.Add(On, DIWorkshopLook::Starting(On, Age).ToSim());
 		}
 	OnAtStart.Reset();
+	// (A converted engine asked for before she started.)
+	if (!PendingEngine.IsNone() && Rules.SetEngine(Std(PendingEngine)))
+		for (const DeadIronWorkshop::Place& P : R->Places)
+		{
+			const FName Id = Un(P.Id);
+			if (Rules.IsGone(P.Id)) HostFinish.Remove(Id);
+			else if (P.Paintable() && !HostFinish.Contains(Id)) HostFinish.Add(Id, DIWorkshopLook::Starting(Id, Age).ToSim());
+		}
+	PendingEngine = NAME_None;
 	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
 	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
 	HostPublish(true);
@@ -471,11 +480,13 @@ void UDITeardownComponent::HostToSim()
 	ADITruck* T = Truck();
 	DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
 	if (!S || !Rules.Reg) return;
-	// Her places gone from her (the sim's other slots, if it keeps any, left as they are).
+	// Her places gone from her (the sim's other slots, if it keeps any, left as they are). What the sim is
+	// told is gone follows the engine in her: the diesel engine is her "engine" to it, and a part for the other
+	// fuel isn't hers to miss (Docs/DieselConversion.md).
 	std::vector<std::string> Kept;
 	for (const std::string& G : S->Gone)
 		if (!Rules.Reg->Find(G)) Kept.push_back(G);
-	for (const std::string& G : Rules.Gone) Kept.push_back(G);
+	for (const std::string& G : Rules.Reg->SimGone(Rules.Gone)) Kept.push_back(G);
 	S->Gone = Kept;
 	S->MassOff = Rules.MassOff();
 	// Her places with a fixing out (the sim reads it for her spark and glow plugs: one screwed out is open).
@@ -527,7 +538,7 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	// What the sim knew of it (its wear, its faults: a fouled plug, a seized starter) goes with it.
 	if (DeadIronSim::TruckState* S = T->SimState())
 	{
-		const DeadIronSim::FittedPart Rec = S->TakePart(Std(Part).c_str());
+		const DeadIronSim::FittedPart Rec = S->TakePart(Rules.Reg->SimSlot(Std(Part)).c_str());
 		TArray<FDIPartFault> Faults;
 		for (const auto& Fa : Rec.Faults)
 			if (Fa.Amount > 0) Faults.Add({FName(UTF8_TO_TCHAR(Fa.Name.c_str())), float(Fa.Amount)});
@@ -578,7 +589,7 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 		if (DeadIronSim::TruckState* S = Tk->SimState())
 		{
 			DeadIronSim::FittedPart Rec;
-			Rec.Slot = Std(Part);
+			Rec.Slot = Rules.Reg->SimSlot(Std(Part));
 			Rec.Wear = Loose->Wear();
 			for (const FDIPartFault& Fa : Loose->Faults()) Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
 			S->PutPart(Rec);
@@ -625,6 +636,65 @@ FString UDITeardownComponent::HostPutOn(FName Part)
 	Rules.Gone.erase(std::remove(Rules.Gone.begin(), Rules.Gone.end(), P->Id), Rules.Gone.end());
 	Rules.Unbolted.erase(P->Id);
 	if (P->Paintable()) HostFinish.Add(Part, DIWorkshopLook::Starting(Part, Age).ToSim());
+	HostPublish(true);
+	HostToSim();
+	return FString();
+}
+
+FName UDITeardownComponent::EngineOn() const
+{
+	const DeadIronWorkshop::Register* R = Reg();
+	if (!R) return NAME_None;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+		if (R->IsEngine(P) && !IsGone(Un(P.Id))) return P.Id == "engine" ? NAME_None : Un(P.Id);
+	return NAME_None;
+}
+
+bool UDITeardownComponent::NoEngine() const
+{
+	const DeadIronWorkshop::Register* R = Reg();
+	if (!R) return IsGone(TEXT("engine"));
+	for (const DeadIronWorkshop::Place& P : R->Places)
+		if (R->IsEngine(P) && !IsGone(Un(P.Id))) return false;
+	return R->Find("engine") != nullptr;
+}
+
+bool UDITeardownComponent::FuelPartsOn() const
+{
+	const DeadIronWorkshop::Register* R = Reg();
+	if (!R) return false;
+	const DeadIronWorkshop::Place* E = nullptr;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+		if (R->IsEngine(P) && !IsGone(Un(P.Id))) E = &P;
+	if (!E) return false;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+	{
+		if (P.Fuel.empty() || !P.Upgrade.empty()) continue;
+		const FName Id = Un(P.Id);
+		const bool bHers = P.Fuel == E->Fuel;
+		if (bHers && (IsGone(Id) || BoltsOut(Id) != 0)) return false;
+		if (!bHers && !IsGone(Id)) return false;
+	}
+	return true;
+}
+
+FString UDITeardownComponent::HostSetEngine(FName Engine)
+{
+	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
+	const DeadIronWorkshop::Place* E = R ? R->Find(Std(Engine)) : nullptr;
+	if (!E || !R->IsEngine(*E)) return TEXT("That isn't an engine she takes");
+	if (!bStarted)
+	{
+		PendingEngine = Engine;
+		return FString();
+	}
+	if (!Rules.SetEngine(E->Id)) return TEXT("That isn't an engine she takes");
+	for (const DeadIronWorkshop::Place& P : R->Places)
+	{
+		const FName Id = Un(P.Id);
+		if (Rules.IsGone(P.Id)) HostFinish.Remove(Id);
+		else if (P.Paintable() && !HostFinish.Contains(Id)) HostFinish.Add(Id, DIWorkshopLook::Starting(Id, Age).ToSim());
+	}
 	HostPublish(true);
 	HostToSim();
 	return FString();

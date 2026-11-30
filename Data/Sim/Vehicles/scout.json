@@ -648,5 +648,140 @@
   ],
   "mass": 6
  },
+  "engines": {
+   "engineDiesel": {
+    "_note": "Her diesel conversion (Docs/DieselConversion.md): Dead Iron's own diesel four for the Scout (CONFIG.engines at 64766a9), the engine she had before the petrol four (SimTest/Vehicle/data/scout_diesel.json). In place of her petrol engine it is hers, with an injection pump, glow plugs and diesel lift pump and filter.",
+    "engine": {
+     "torqueCurve": [
+      [
+       0,
+       0
+      ],
+      [
+       200,
+       55
+      ],
+      [
+       500,
+       140
+      ],
+      [
+       900,
+       186
+      ],
+      [
+       1400,
+       210
+      ],
+      [
+       2200,
+       226
+      ],
+      [
+       2800,
+       218
+      ],
+      [
+       3500,
+       200
+      ],
+      [
+       3800,
+       150
+      ]
+     ],
+     "power": 1,
+     "idleRpm": 650,
+     "maxRpm": 3600,
+     "droopRpm": 130,
+     "stallRpm": 90,
+     "inertia": 0.3,
+     "friction": 12,
+     "frictionPerRpm": 0.02,
+     "turbo": {
+      "gain": 0,
+      "spoolRpm": 900,
+      "fullRpm": 1400,
+      "rise": 0.7,
+      "fall": 1.5
+     },
+     "stoppedDrag": 26,
+     "exhaustBrake": 0,
+     "starter": {
+      "torque": 115,
+      "freeRpm": 290,
+      "fireRpm": 130,
+      "fireTime": 0.65
+     },
+     "cylinders": 4,
+     "firstStart": {
+      "warmTime": 6,
+      "missCold": 0.42,
+      "coolTime": 600
+     },
+     "worn": {
+      "dragLess": 0.5,
+      "fireRise": 1.6,
+      "power": 0.4,
+      "missCold": 0.5,
+      "oilUse": 6e-05,
+      "smoke": 0.45,
+      "dealt": [
+       0.55,
+       0.8
+      ]
+     },
+     "oldSmoke": {
+      "clean": 0.15,
+      "haze": 0.14,
+      "puff": 0.85,
+      "step": 0.3,
+      "lag": 0.5,
+      "early": 0.2,
+      "sound": 0.3,
+      "coldSound": 0.3,
+      "petrol": 0.25,
+      "size": [
+       0.5,
+       1.7
+      ]
+     },
+     "seizedDrag": 60000,
+     "ether": {
+      "fireRpm": 50,
+      "fireLess": 0.6,
+      "torque": 0.35,
+      "use": 0.06,
+      "evaporate": 0.25,
+      "knockAbove": 2.5,
+      "wear": 0.002,
+      "can": 40
+     },
+     "drown": {
+      "ingest": 0.5,
+      "lockAt": 0.12,
+      "bendRpm": 1100,
+      "bend": 0.3,
+      "expel": 0.06
+     },
+     "compressionBar": {
+      "sound": 30,
+      "fullAt": 150
+     },
+     "fuel": "diesel"
+    },
+    "slots": {
+     "engine": "engine diesel light",
+     "injection": "injection diesel light",
+     "fuelPump": "fuelPump diesel",
+     "fuelFilter": "fuelFilter diesel",
+     "carburettor": null,
+     "plugs": null,
+     "distributor": null,
+     "coil": null,
+     "glowPlugs": "glowPlugs diesel"
+    }
+   }
+  },
   "loadFloor": {"x": 0.66, "z": [0.5, 1.7], "y": 0.66, "word": "the floor behind her seats"}
 }

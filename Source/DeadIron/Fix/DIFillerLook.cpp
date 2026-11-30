@@ -57,8 +57,8 @@ bool UDIFillerLook::PartGone(EDIServicePoint P) const
 {
 	const UDITeardownComponent* TD = GetOwner() ? GetOwner()->FindComponentByClass<UDITeardownComponent>() : nullptr;
 	if (!TD) return false;
-	if (P == EDIServicePoint::RadCap) return TD->IsGone(TEXT("radiator")) || TD->IsGone(TEXT("engine"));
-	if (P == EDIServicePoint::OilCap) return TD->IsGone(TEXT("engine"));
+	if (P == EDIServicePoint::RadCap) return TD->IsGone(TEXT("radiator")) || TD->NoEngine();
+	if (P == EDIServicePoint::OilCap) return TD->NoEngine();
 	return false;
 }
 

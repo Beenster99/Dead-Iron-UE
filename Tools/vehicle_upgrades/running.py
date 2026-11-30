@@ -331,7 +331,43 @@ def brake_servo(m, u, p):
     return {'model': md, 'bolts': bolts, 'on': []}
 
 
+def wide_tracks(m, u, p):
+    """(V5) Wide tracks: a steel extension bolted to the outer end of every track plate, widening her
+    tracks by its width each side. The model is one plate's extension, in that plate's own frame (glTF:
+    the plate's x across her track, +x out on her left; its -y the ground side, as her plates are laid):
+    the game draws a copy on every plate (vehicle.json `onPlates`), the right track's turned round. Its
+    bolts are where her left track's lower run plates stand at rest."""
+    plates = next(q for q in m['parts'] if q['id'] == 'trackPlate')
+    edge = plates['bounds']['max'][0]           # (the plate's outer end, 0.305 m)
+    lo_y = plates['bounds']['min'][1]           # (its ground side)
+    half = plates['bounds']['max'][2] - 0.007   # (a little short of its fore and aft ends)
+    out = u['size'][0]                           # (how far it reaches out: the track's widening each side)
+    md = Model()
+    x0, x1 = edge + 0.004, edge + out
+    # The shoe: as thick as her plate's ground side, a grouser across it, a bracket over the plate's end.
+    md.box('raw_steel', (x0, lo_y + 0.004, -half), (x1, lo_y + 0.034, half))
+    md.box('raw_steel', (x0 + 0.01, lo_y - 0.022, -0.018), (x1 - 0.01, lo_y + 0.002, 0.018))
+    md.box('paint', (x0, lo_y + 0.036, -half + 0.012), (x0 + 0.08, lo_y + 0.082, half - 0.012))
+    # Its bolts: four, through the brackets of the left lower run's plates nearest her middle.
+    ms = sorted((q for q in plates['instances']['matrices'] if q[12] > 0 and q[13] < 0.3), key=lambda q: abs(q[14]))[:4]
+    bolts = []
+    for q in ms:
+        M = np.array(q, float).reshape(4, 4).T   # (glTF column-major)
+        w = M @ np.array((x0 + 0.04, lo_y + 0.082, 0.0, 1.0))
+        bolts.append([round(float(v - a), 4) + 0.0 for v, a in zip(w[:3], p['at'])])
+    # (Where its copies lie at rest, both tracks: the right's turned round about the plate's y.)
+    pts = np.array([v for _, ts in md.pieces for t in ts for v in t], float)
+    seen = []
+    for q in plates['instances']['matrices']:
+        M = np.array(q, float).reshape(4, 4).T
+        local = pts if q[12] > 0 else pts * np.array((-1.0, 1.0, -1.0))
+        seen.append((M[:3, :3] @ local.T).T + M[:3, 3])
+    seen = np.concatenate(seen)
+    return {'model': md, 'bolts': bolts, 'on': [], 'onPlates': True, 'bounds': (seen.min(0), seen.max(0))}
+
+
 MODELS = {
+    'wideTracks': wide_tracks,
     'roadTyres': on_wheels(tread('road')),
     'allTerrainTyres': on_wheels(tread('allTerrain')),
     'mudTyres': on_wheels(tread('mud')),

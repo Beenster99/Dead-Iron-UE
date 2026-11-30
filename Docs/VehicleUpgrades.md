@@ -524,9 +524,31 @@ fit-out's generator rides in the trailer, is found as a generator with an empty 
 fit-out; a Wayfarer's tea stove can be used.
 
 **Waiting**: the Thane's tracks are ported (Docs/Tracks.md), so her blade and spade now work on her too;
-wide tracks are next (their own PR). Crew benches wait for a
+wide tracks are built (below). Crew benches wait for a
 way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
 view).
+
+### Wide tracks (V5)
+
+`wideTracks` (family `running`, tier 4, £1,800, 1,100 kg) goes on the Thane only (`home`), at her new
+fitting point `tracks` (`upgrades.py` `points_of`: beside her left track's outer edge, the loop's height and
+length; 1,500 kg). Its edits are the only ones allowed under her `track` block (`Forbidden` lets
+`track.width`, `track.spread` and `track.sideMu` through; the rest of it is her build): width x1.4 (0.61 to
+0.85 m: her bearing area, `K.Bearing`, and where her marks press), spread x1.25 (sinking and drag), side
+grip x1.08 (she slews a little more heavily).
+
+Its model (`running.py` `wide_tracks`) is one plate's extension in that plate's own frame: a shoe as thick as
+the plate's ground side, a grouser and a painted bracket over the plate's end. vehicle.json marks the place
+`onPlates`: the game draws the place's own mesh as an instanced copy on every plate of her left track, and
+a child copy (turned round about the plate's y) on every plate of her right, each going round with its
+plate (`ADITruck::DrawTrackGear`, `PlateRiderL` / `PlateRiderR`). Its four bolts are where her left track's
+bottom run plates nearest her middle stand at rest (drawn there; after she has driven, the plates there
+are others).
+
+**Proved**: SimTest `wide_tracks_test`: on the Thane only and every other kind told why not; her tracks 40 %
+wider and spread, half that worn half way, her road wheels' places still refused; driven 20 s in second on
+soft earth she sinks 0.021 m against 0.037 m bare, her ruts 0.010 m against 0.016 m, and she is not slowed.
+`vehicle_upgrades_test` checks its place in her register (paint, bolts, not on her as she comes).
 
 ## Balance and paths (V6)
 

@@ -274,7 +274,7 @@ FString UDIFixComponent::Reachable(EDIServicePoint P) const
 	if (UnderBonnet(P))
 	{
 		if (!Seen.bBonnetOpen) return TEXT("Under her bonnet: open a bonnet side first (hands, E)");
-		if (TD && TD->IsGone(TEXT("engine"))) return TEXT("Her engine is out");
+		if (TD && TD->NoEngine()) return TEXT("Her engine is out");
 		if (P == EDIServicePoint::RadCap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
 		// (Her engine's fittings are parts that come off: Tools/vehicles/ancillaries.py.)
 		if ((P == EDIServicePoint::BleedScrew || P == EDIServicePoint::DrainTap) && TD && TD->IsGone(TEXT("fuelFilter"))) return TEXT("Her fuel filter is off");

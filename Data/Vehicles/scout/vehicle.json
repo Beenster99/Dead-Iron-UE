@@ -468,7 +468,8 @@
     0.29,
     0
    ],
-   "foot": 0.46
+   "foot": 0.46,
+   "fuel": "petrol"
   },
   {
    "id": "plug0",
@@ -545,7 +546,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "plug"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
    "id": "plug1",
@@ -622,7 +624,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "plug"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
    "id": "plug2",
@@ -699,7 +702,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "plug"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
    "id": "plug3",
@@ -776,7 +780,8 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "plug"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
    "id": "sumpPlug",
@@ -939,7 +944,8 @@
    ],
    "under": [],
    "open": true,
-   "addon": false
+   "addon": false,
+   "fuel": "petrol"
   },
   {
    "id": "fuelPump",
@@ -1008,7 +1014,8 @@
    ],
    "under": [],
    "open": true,
-   "addon": false
+   "addon": false,
+   "fuel": "petrol"
   },
   {
    "id": "fuelFilter",
@@ -1089,7 +1096,8 @@
    ],
    "under": [],
    "open": true,
-   "addon": false
+   "addon": false,
+   "fuel": "petrol"
   },
   {
    "id": "charging",
@@ -4694,6 +4702,632 @@
    "under": [],
    "open": false,
    "addon": false
+  },
+  {
+   "id": "engineDiesel",
+   "group": "part",
+   "label": "Diesel engine",
+   "file": "parts/engineDiesel.glb",
+   "triangles": 2052,
+   "pivot": [
+    0,
+    0.8,
+    1.08
+   ],
+   "pivotUE": [
+    108.0,
+    0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1807,
+     0.46,
+     0.67
+    ],
+    "max": [
+     0.223,
+     1.126,
+     1.46
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.072,
+      0.082,
+      0.098
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2546,
+      0.2678,
+      0.2772
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 230,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.13,
+     -0.12,
+     0.22
+    ],
+    [
+     -0.13,
+     -0.12,
+     0.22
+    ],
+    [
+     0.13,
+     -0.12,
+     -0.22
+    ],
+    [
+     -0.13,
+     -0.12,
+     -0.22
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "eye": [
+    0,
+    0.29,
+    0
+   ],
+   "foot": 0.46,
+   "fuel": "diesel",
+   "instead": [
+    "engine"
+   ],
+   "as": "engine"
+  },
+  {
+   "id": "injection",
+   "group": "part",
+   "label": "Injection pump",
+   "file": "parts/injection.glb",
+   "triangles": 612,
+   "pivot": [
+    0.22,
+    0.8,
+    1.165
+   ],
+   "pivotUE": [
+    116.5,
+    -22.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     0.1485,
+     0.722,
+     1.0275
+    ],
+    "max": [
+     0.2915,
+     0.87,
+     1.3029
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.072,
+      0.082,
+      0.098
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0585,
+     -0.0325,
+     -0.075
+    ],
+    [
+     0.0585,
+     -0.0325,
+     0.0
+    ],
+    [
+     0.0585,
+     -0.0325,
+     0.075
+    ]
+   ],
+   "on": [
+    "engineDiesel"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "instead": [
+    "carburettor"
+   ]
+  },
+  {
+   "id": "glow0",
+   "group": "part",
+   "label": "Glow plug 1",
+   "file": "parts/glow0.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.0994,
+    1.04,
+    1.3178
+   ],
+   "pivotUE": [
+    131.78,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1062,
+     1.0,
+     1.3104
+    ],
+    "max": [
+     -0.0926,
+     1.0825,
+     1.3252
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engineDiesel"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "swap": "glow",
+   "instead": [
+    "plug0"
+   ]
+  },
+  {
+   "id": "glow1",
+   "group": "part",
+   "label": "Glow plug 2",
+   "file": "parts/glow1.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.0994,
+    1.04,
+    1.1493
+   ],
+   "pivotUE": [
+    114.93,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1062,
+     1.0,
+     1.1419
+    ],
+    "max": [
+     -0.0926,
+     1.0825,
+     1.1567
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engineDiesel"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "swap": "glow",
+   "instead": [
+    "plug1"
+   ]
+  },
+  {
+   "id": "glow2",
+   "group": "part",
+   "label": "Glow plug 3",
+   "file": "parts/glow2.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.0994,
+    1.04,
+    0.9807
+   ],
+   "pivotUE": [
+    98.07,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1062,
+     1.0,
+     0.9733
+    ],
+    "max": [
+     -0.0926,
+     1.0825,
+     0.9881
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engineDiesel"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "swap": "glow",
+   "instead": [
+    "plug2"
+   ]
+  },
+  {
+   "id": "glow3",
+   "group": "part",
+   "label": "Glow plug 4",
+   "file": "parts/glow3.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.0994,
+    1.04,
+    0.8122
+   ],
+   "pivotUE": [
+    81.22,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1062,
+     1.0,
+     0.8048
+    ],
+    "max": [
+     -0.0926,
+     1.0825,
+     0.8196
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engineDiesel"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "swap": "glow",
+   "instead": [
+    "plug3"
+   ]
+  },
+  {
+   "id": "fuelPumpDiesel",
+   "group": "part",
+   "label": "Diesel lift pump",
+   "file": "parts/fuelPumpDiesel.glb",
+   "triangles": 80,
+   "pivot": [
+    0.18,
+    0.7,
+    1.0
+   ],
+   "pivotUE": [
+    100.0,
+    -18.0,
+    70.0
+   ],
+   "bounds": {
+    "min": [
+     0.1334,
+     0.6482,
+     0.9482
+    ],
+    "max": [
+     0.2266,
+     0.7518,
+     1.0517
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.072,
+      0.082,
+      0.098
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.042,
+     -0.0362,
+     0.0
+    ],
+    [
+     -0.042,
+     0.0362,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "instead": [
+    "fuelPump"
+   ],
+   "as": "fuelPump"
+  },
+  {
+   "id": "fuelFilterDiesel",
+   "group": "part",
+   "label": "Diesel fuel filter",
+   "file": "parts/fuelFilterDiesel.glb",
+   "triangles": 72,
+   "pivot": [
+    0.3,
+    0.969,
+    0.571
+   ],
+   "pivotUE": [
+    57.1,
+    -30.0,
+    96.9
+   ],
+   "bounds": {
+    "min": [
+     0.234,
+     0.8421,
+     0.4951
+    ],
+    "max": [
+     0.366,
+     1.0959,
+     0.6469
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.072,
+      0.082,
+      0.098
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1199,
+      0.1133,
+      0.1092
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0594,
+     -0.0888,
+     0.0
+    ],
+    [
+     -0.0594,
+     0.0888,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "fuel": "diesel",
+   "instead": [
+    "fuelFilter"
+   ],
+   "as": "fuelFilter"
   },
   {
    "id": "upg_helperSprings",

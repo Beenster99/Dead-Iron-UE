@@ -74,6 +74,8 @@ const char* RefusalText(ERefusal R)
 	case ERefusal::SlotTaken: return "She has one of those on already: take that off first.";
 	case ERefusal::NoBolt: return "Nothing to turn there.";
 	case ERefusal::WrongTool: return "Wrong tool for that.";
+	case ERefusal::InsteadOn: return "It goes in instead of one that's still on her: take that off first.";
+	case ERefusal::WrongFuel: return "That's for the other fuel's engine: it won't go on hers.";
 	}
 	return "";
 }
@@ -138,6 +140,9 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.Point = E.Str("point");
 		P.Slot = E.Str("slot");
 		P.Swap = E.Str("swap");
+		P.Fuel = E.Str("fuel");
+		P.Instead = Strings(E.Get("instead"));
+		P.As = E.Str("as");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
 		if (P.bHinged)
 		{
@@ -164,6 +169,55 @@ double Register::UpgradeMass(const std::vector<std::string>& Gone) const
 	for (const Place& P : Places)
 		if (!P.Upgrade.empty() && !P.Ballast && !Has(Gone, P.Id)) M += P.Mass;
 	return M;
+}
+
+bool Register::IsEngine(const Place& P) const
+{
+	return P.Id == "engine" || Has(P.Instead, std::string("engine"));
+}
+
+std::vector<std::string> Register::Engines() const
+{
+	std::vector<std::string> Out;
+	for (const Place& P : Places)
+		if (IsEngine(P)) Out.push_back(P.Id);
+	return Out;
+}
+
+std::string Register::EngineOn(const std::vector<std::string>& Gone) const
+{
+	for (const Place& P : Places)
+		if (IsEngine(P) && !Has(Gone, P.Id)) return P.Id;
+	return std::string();
+}
+
+std::string Register::FuelOn(const std::vector<std::string>& Gone) const
+{
+	const Place* E = Find(EngineOn(Gone));
+	return E ? E->Fuel : std::string();
+}
+
+std::string Register::SimSlot(const std::string& Id) const
+{
+	const Place* P = Find(Id);
+	return P && !P->As.empty() ? P->As : Id;
+}
+
+std::vector<std::string> Register::SimGone(const std::vector<std::string>& Gone) const
+{
+	const std::string Fuel = FuelOn(Gone);
+	std::vector<std::string> Stood;
+	for (const Place& Q : Places)
+		if (!Q.As.empty() && !Has(Gone, Q.Id)) Stood.push_back(Q.As);
+	std::vector<std::string> Out;
+	for (const std::string& G : Gone)
+	{
+		if (Has(Stood, G)) continue;
+		const Place* P = Find(G);
+		if (P && !Fuel.empty() && !P->Fuel.empty() && P->Fuel != Fuel) continue;
+		Out.push_back(G);
+	}
+	return Out;
 }
 
 const Place* Register::Find(const std::string& Id) const
@@ -261,7 +315,13 @@ std::vector<std::string> Teardown::InTheWay(const Place& P) const
 		if (!IsGone(Id) && Reg && Reg->Find(Id)) Out.push_back(Id);
 	if (Reg)
 		for (const Place& Q : Reg->Places)
-			if (Has(Q.On, P.Id) && !IsGone(Q.Id) && !Has(Out, Q.Id)) Out.push_back(Q.Id);
+		{
+			if (IsGone(Q.Id) || Has(Out, Q.Id)) continue;
+			// (What hangs on a place it goes in instead of hangs on it too: the fan on either engine.)
+			bool bOn = Has(Q.On, P.Id);
+			for (const std::string& I : P.Instead) bOn = bOn || Has(Q.On, I);
+			if (bOn) Out.push_back(Q.Id);
+		}
 	return Out;
 }
 
@@ -269,7 +329,13 @@ std::vector<std::string> Teardown::MountsGone(const Place& P) const
 {
 	std::vector<std::string> Out;
 	for (const std::string& Id : P.On)
-		if (IsGone(Id) && Reg && Reg->Find(Id)) Out.push_back(Id);
+	{
+		if (!IsGone(Id) || !Reg || !Reg->Find(Id)) continue;
+		// (Something on her in its place does as well: the diesel engine for the fan to hang on.)
+		bool bStood = false;
+		for (const Place& Q : Reg->Places) bStood = bStood || (Has(Q.Instead, Id) && !IsGone(Q.Id));
+		if (!bStood) Out.push_back(Id);
+	}
 	return Out;
 }
 
@@ -406,6 +472,24 @@ ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, st
 				if (Blocking) *Blocking = {Q.Id};
 				return ERefusal::SlotTaken;
 			}
+	// (Docs/DieselConversion.md) One of a pair in one place at a time, and only the fuel her engine takes.
+	for (const std::string& I : P->Instead)
+		if (Reg->Find(I) && !IsGone(I))
+		{
+			if (Blocking) *Blocking = {I};
+			return ERefusal::InsteadOn;
+		}
+	for (const Place& Q : Reg->Places)
+		if (Has(Q.Instead, P->Id) && !IsGone(Q.Id))
+		{
+			if (Blocking) *Blocking = {Q.Id};
+			return ERefusal::InsteadOn;
+		}
+	if (!P->Fuel.empty())
+	{
+		const std::string Fuel = Reg->FuelOn(Gone);
+		if (!Fuel.empty() && Fuel != P->Fuel) return ERefusal::WrongFuel;
+	}
 	const ERefusal R = Reach(*P, Blocking);
 	if (R != ERefusal::None) return R;
 	if (P->Wheel >= 0 && !Jacked.count(P->Wheel)) return ERefusal::NotJacked;
@@ -447,6 +531,33 @@ std::string Teardown::SwapInto(const std::string& Id, const V3* Near) const
 		}
 	}
 	return Best;
+}
+
+bool Teardown::SetEngine(const std::string& EngineId)
+{
+	const Place* E = Reg ? Reg->Find(EngineId) : nullptr;
+	if (!E || !Reg->IsEngine(*E)) return false;
+	auto Off = [this](const std::string& Id) {
+		if (!IsGone(Id)) Gone.push_back(Id);
+		Unbolted.erase(Id);
+		Slack.erase(Id);
+		Opened.erase(Id);
+	};
+	auto On = [this](const std::string& Id) {
+		Gone.erase(std::remove(Gone.begin(), Gone.end(), Id), Gone.end());
+		Unbolted.erase(Id);
+		Slack.erase(Id);
+	};
+	for (const Place& P : Reg->Places)
+	{
+		bool bWant = false;
+		if (Reg->IsEngine(P)) bWant = P.Id == EngineId;
+		else if (!P.Fuel.empty() && P.Upgrade.empty()) bWant = P.Fuel == E->Fuel;
+		else continue;
+		if (bWant) On(P.Id);
+		else Off(P.Id);
+	}
+	return true;
 }
 
 bool Teardown::SetOpen(const std::string& Id, bool bOpen)
