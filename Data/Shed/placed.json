@@ -2706,53 +2706,287 @@
    "paint": [
     {
      "centre": [
-      -105.0,
-      1265.0
+      -240.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 1",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      275.0,
-      1265.0
+      60.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 2",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      725.0,
-      1265.0
+      360.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 3",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      470.0,
+      660.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 4",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      960.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 5",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      360.0,
       1775.0
      ],
      "kind": "line",
      "label": "bay stop line",
      "size": [
-      1160.0,
+      1210.0,
       10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      887.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number b",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      842.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number c",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      230.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      190.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number e",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number c",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      790.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number f",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      810.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number b",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      840.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number c",
+     "size": [
+      10.0,
+      40.0
      ],
      "z": 5.0
     },
@@ -5850,53 +6084,287 @@
    "paint": [
     {
      "centre": [
-      -105.0,
-      1265.0
+      -240.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 1",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      275.0,
-      1265.0
+      60.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 2",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      725.0,
-      1265.0
+      360.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 3",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      470.0,
+      660.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 4",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      960.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 5",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      360.0,
       1775.0
      ],
      "kind": "line",
      "label": "bay stop line",
      "size": [
-      1160.0,
+      1210.0,
       10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      887.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number b",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      842.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number c",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      230.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      190.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number e",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number c",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      790.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number f",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      810.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number b",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      840.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number c",
+     "size": [
+      10.0,
+      40.0
      ],
      "z": 5.0
     },
@@ -8988,53 +9456,287 @@
    "paint": [
     {
      "centre": [
-      -105.0,
-      1265.0
+      -240.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 1",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      275.0,
-      1265.0
+      60.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 2",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      725.0,
-      1265.0
+      360.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 3",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      470.0,
+      660.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 4",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      960.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 5",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      360.0,
       1775.0
      ],
      "kind": "line",
      "label": "bay stop line",
      "size": [
-      1160.0,
+      1210.0,
       10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      887.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number b",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      842.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number c",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      230.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      190.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number e",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number c",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      790.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number f",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      810.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number b",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      840.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number c",
+     "size": [
+      10.0,
+      40.0
      ],
      "z": 5.0
     },

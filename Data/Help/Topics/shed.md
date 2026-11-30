@@ -3,7 +3,7 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, bays, bay lines, floor paint, pit, inspection pit, underneath, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
+keywords: shed, barn, bays, bay lines, bay numbers, floor paint, pit, inspection pit, underneath, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
@@ -32,9 +32,10 @@ can carry is on the hot bar and the bench's things on the shed floor ([[bench]],
 
 ## The bays and the pit
 
-Three bays are painted on the floor in yellow, side by side, nose out to the yard. The middle one is the
-truck bay: whatever you order at the noticeboard stands there first, and the next two stand in the bays
-either side of it.
+Four bays are painted on the floor in yellow, side by side, nose out to the yard, each with its number
+painted at its front: 1 to 4 from left to right as you walk in. Bay 3 is the truck bay: whatever you order
+at the noticeboard stands there first, and the next ones stand in bays 2, 4 and 1. Round them is room to
+work: the workshop floor to the left, a walkway along the right-hand wall and the shelves along the back.
 
 Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
 work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it. The pit is an upgrade ([[upgrades]]): until it is bought it is covered over with chequer plate.

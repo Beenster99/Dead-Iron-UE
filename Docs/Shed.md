@@ -135,10 +135,14 @@ vehicle". Worked out by `Tools/shed/bays.py` from `layout.json`, checked by `mak
 **Shed** workflow), written into `placed.json` and built by `ue_shed.py`.
 
 **The bays** (`bays` in the Yard shed's entry; the estate's and the baked maps' take them with its items):
-yellow side lines 10 cm wide at x -105, 275 and 725 from y 760 to a stop line across the back at y 1780 (on
-to x 1050). Three bays: the middle one the truck bay (an ordered vehicle stands at x 500), the others where
-the next two stand, 4.5 m either side (`Sim/Shed/Orders` `SpotsRound`); the east bay's far side is the wall's
-things. They are paint, nothing standing proud of the floor: decals (`DecalActor`, tagged `DIFloorPaint`,
+yellow side lines 10 cm wide at x -240, 60, 360, 660 and 960 from y 800 to a stop line across the back at
+y 1780. Four bays 3 m wide (the person, 2026-11-30: "number the bays in yellow paint on the floor (we should
+have 4 plus working space around the outside)"), numbered 1 to 4 west to east at their fronts: each figure
+90 x 50 cm in 10 cm strokes, made of the same line decals (`figure_paint`). Bay 3 is the truck bay (an
+ordered vehicle stands at x 500, over the pit); the next ones stand in bays 2, 4 and 1, 3 m apart
+(`Sim/Shed/Orders` `SpotsRound`). The working space round them: the workshop's floor to the west (bench,
+press, stands), a walkway along the east wall's kit, the back shelves and the open front. The Thane (3.5 m
+wide) is wider than a bay and stands over a line. They are paint, nothing standing proud of the floor: decals (`DecalActor`, tagged `DIFloorPaint`,
 projecting 2 cm either side of the floor so a tyre on a line barely takes it). Their material,
 `M_FloorPaint` (a deferred decal), wears the paint with the floor scan's own roughness and draws the pit
 edge's yellow and black stripes from the floor's world position, square to the shed, so nothing stretches
