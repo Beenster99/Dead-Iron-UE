@@ -32,7 +32,18 @@ struct VehicleSpec
 	double InertiaPitch = 0, InertiaYaw = 0, InertiaRoll = 0;
 	AxleSpec Front, Rear, Rear2;
 	bool HasRear2 = false;
-	bool Tracked = false; // (Tracks are not ported yet: such a kind is refused by NewTruck.)
+	bool Tracked = false; // (on tracks: `Track` below; Dead Iron CONFIG.truck.track, run 4)
+	// A tracked vehicle's tracks (Dead Iron CONFIG.truck.track, explained at length there): her road
+	// wheels at `Stations` along her each side, `HalfTrack` out; the steering levers' and the steering
+	// gear's numbers; the track faults' (thrown, broken, seized); how the plates meet the ground.
+	struct
+	{
+		std::vector<double> Stations;
+		double HalfTrack = 0, Width = 0, Inertia = 0, SteerRatio = 1, LeverCurve = 2, SteerTorque = 0, TrainDrag = 0, OffRolling = 1;
+		double WalkOn = 1, WalkSteer = 0, WalkSpeed = 0, ThrowScrub = 0, ThrowTime = 0, WheelSeized = 0, OilFrees = 1;
+		double Spread = 1, SideMu = 1, Scrub = 0, Tear = 0, Brake = 0, Hand = 0;
+		int Press = 1;
+	} Track;
 	bool Trailer = false;
 
 	struct
