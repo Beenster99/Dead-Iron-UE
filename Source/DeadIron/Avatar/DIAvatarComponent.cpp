@@ -288,10 +288,18 @@ void UDIAvatarComponent::Gather(float Dt)
 	if (const APawn* P = Cast<APawn>(GetOwner()))
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
 
-	// The ground under each foot.
-	if (!In.bInAir)
+	// The ground under each foot: what his capsule stands on (its own channel and responses: a floor
+	// that blocks walking but not sight is still a floor), from a little over his feet down a little
+	// under them. The camera doesn't drop into a dip, so neither does he much: a step down of more than
+	// 12 cm is left to the foot (0.4.0: the estate's shed floor read as a 22 cm drop and took his eye
+	// with it).
+	if (!In.bInAir && Cap)
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAvatarFeet), false, GetOwner());
+		FCollisionResponseParams R;
+		Cap->InitSweepCollisionParams(Q, R);
+		Q.AddIgnoredActor(GetOwner());
+		const ECollisionChannel Channel = Cap->GetCollisionObjectType();
 		for (int32 S = 0; S < 2; ++S)
 		{
 			double X = 0.0;
@@ -299,8 +307,8 @@ void UDIAvatarComponent::Gather(float Dt)
 			const FVector At = Frame.TransformPosition(FVector(X, S ? 12.0 : -12.0, 0.0));
 			FHitResult Hit;
 			double G = 0.0;
-			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 45), At - FVector(0, 0, 45), ECC_Visibility, Q))
-				G = FMath::Clamp(Hit.ImpactPoint.Z - Feet.Z, -35.0, 35.0);
+			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 30), At - FVector(0, 0, 20), Channel, Q, R) && !Hit.bStartPenetrating)
+				G = FMath::Clamp(Hit.ImpactPoint.Z - Feet.Z, -12.0, 25.0);
 			(S ? In.GroundR : In.GroundL) = G;
 		}
 	}
