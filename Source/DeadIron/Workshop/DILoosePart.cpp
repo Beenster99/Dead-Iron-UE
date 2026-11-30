@@ -171,7 +171,7 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	SetLying(true);
 }
 
-void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal)
+void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap)
 {
 	if (!HasAuthority() || !By || !HookPoint) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -184,7 +184,7 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 	// Hung by its eye, as it sat: the eye at the hook.
 	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
 	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
-	AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
+	if (bSnap) AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
 }
 
 void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransform& Where)

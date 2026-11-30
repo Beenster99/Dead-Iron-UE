@@ -15,6 +15,8 @@ A 10 t electric chain hoist runs on a trolley along the beam across the truck ba
 - **Left mouse** does what the hook can do where it is. Walk to within 9 m of the hook first. The prompt over the hot bar says what it will do, and how much is on the hook against its 10 t.
 - **Left mouse**, looking at the cradle, hangs the remote back. Anywhere else, when the hook has nothing to do, **Left mouse** or **G** puts it down where the orange square shows ([[carrying]]).
 
+The hook takes hold on a short chain sling, so it needn't be dead on: over the thing and a little above it is enough. The beam runs across the bay, so park her roughly under it. Until something is in reach the prompt says what to do, such as "trolley 0.4 m left, hook 0.6 m down", or that she's too far from under the beam.
+
 What the hook can take:
 
 | Bring the hook to | Left mouse |
