@@ -439,7 +439,8 @@ void UDIRepairHands::FindMarks()
 			if (W->LineTraceSingleByChannel(Hit, Eye, P - (P - Eye).GetSafeNormal() * 12.0, ECC_Visibility, Q2)) continue;
 			FMark M;
 			M.At = P;
-			M.Radius = FMath::Max(4.f, D.R * 100.f * 0.6f);
+			M.In = In.GetSafeNormal();
+			M.Radius = FMath::Max(5.f, D.R * 100.f * 0.85f);
 			M.Share = float(DeadIronRepair::DentShare(D.Depth));
 			M.bAimed = Aimed == I;
 			Marks.Add(M);
@@ -468,36 +469,50 @@ void UDIRepairHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	APlayerController* PC = LocalPC();
 	if (!Hud || !Canvas || !PC || Hud->PlayerOwner != PC) return;
-	// The hammer's marks: a soft disc on each dent, warm where it's deep, yellow where it's nearly out.
-	if (Marks.Num() > 0 && PC->PlayerCameraManager)
+	// The hammer's marks: contour lines on the metal round each dent, like a map's. Green round its edge,
+	// orange inside that while it is still worth taking out, red at the middle while it is deep. As a dent
+	// comes out its red ring goes, then its orange, until only the green is left; then it is gone. The one
+	// you're aimed at is drawn bolder. (On the HUD, not on the paint: nothing to z-fight.)
+	if (Marks.Num() > 0)
 	{
-		const FVector Right = PC->PlayerCameraManager->GetCameraRotation().Quaternion().GetRightVector();
-		const FLinearColor Shallow(1.f, 0.82f, 0.29f), Deep(1.f, 0.29f, 0.11f);
+		struct FRing { float Size; float From; FLinearColor Colour; };
+		static const FRing Rings[] = {
+			{1.00f, 0.00f, FLinearColor(0.20f, 0.90f, 0.25f)},   // green: the dent's edge, shown while there is any dent
+			{0.66f, 0.25f, FLinearColor(1.00f, 0.55f, 0.08f)},   // orange: a quarter of a deep dent and more
+			{0.33f, 0.55f, FLinearColor(0.95f, 0.10f, 0.06f)},   // red: over half a deep dent
+		};
+		constexpr int32 Segs = 24;
 		for (const FMark& M : Marks)
 		{
-			const FVector S = Canvas->Project(M.At);
-			if (S.Z <= 0.0) continue;
-			const FVector E = Canvas->Project(M.At + Right * M.Radius);
-			const float R = FMath::Clamp(float(FVector2D(E.X - S.X, E.Y - S.Y).Size()), 4.f, 260.f);
-			FLinearColor C = FMath::Lerp(Shallow, Deep, FMath::Clamp(M.Share * 1.6f, 0.f, 1.f));
-			C.A = M.bAimed ? 0.34f : 0.2f;
-			FCanvasNGonItem Disc(FVector2D(S.X, S.Y), FVector2D(R, R), 28, C);
-			Disc.BlendMode = SE_BLEND_Translucent;
-			Canvas->DrawItem(Disc);
-			// Its rim, and a dot in its middle.
-			C.A = M.bAimed ? 0.95f : 0.6f;
-			for (int32 K = 0; K < 28; ++K)
+			if (Canvas->Project(M.At).Z <= 0.0) continue;
+			// Two ways across the panel there, square to the way the dent goes in.
+			FVector U, V;
+			M.In.FindBestAxisVectors(U, V);
+			for (const FRing& Ring : Rings)
 			{
-				const float A0 = 2.f * PI * K / 28.f, A1 = 2.f * PI * (K + 1) / 28.f;
-				FCanvasLineItem L(FVector2D(S.X + R * FMath::Cos(A0), S.Y + R * FMath::Sin(A0)), FVector2D(S.X + R * FMath::Cos(A1), S.Y + R * FMath::Sin(A1)));
-				L.SetColor(C);
-				L.LineThickness = M.bAimed ? 2.f : 1.f;
-				L.BlendMode = SE_BLEND_Translucent;
-				Canvas->DrawItem(L);
+				if (M.Share < Ring.From) continue;
+				const float R = M.Radius * Ring.Size;
+				FVector2D Pts[Segs];
+				bool bSeen = true;
+				for (int32 K = 0; K < Segs && bSeen; ++K)
+				{
+					const float A = 2.f * PI * K / Segs;
+					const FVector S = Canvas->Project(M.At + (U * FMath::Cos(A) + V * FMath::Sin(A)) * R);
+					bSeen = S.Z > 0.0;
+					Pts[K] = FVector2D(S.X, S.Y);
+				}
+				if (!bSeen) continue;
+				FLinearColor C = Ring.Colour;
+				C.A = M.bAimed ? 1.f : 0.75f;
+				for (int32 K = 0; K < Segs; ++K)
+				{
+					FCanvasLineItem L(Pts[K], Pts[(K + 1) % Segs]);
+					L.SetColor(C);
+					L.LineThickness = M.bAimed ? 3.f : 2.f;
+					L.BlendMode = SE_BLEND_Translucent;
+					Canvas->DrawItem(L);
+				}
 			}
-			FCanvasNGonItem Dot(FVector2D(S.X, S.Y), FVector2D(3.f, 3.f), 10, C);
-			Dot.BlendMode = SE_BLEND_Translucent;
-			Canvas->DrawItem(Dot);
 		}
 	}
 	// What you're at, and what was said back: the band above the hot bar (UI/DIPrompts.h).
