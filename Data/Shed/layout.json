@@ -26,6 +26,10 @@
         {"at": [800, 1000, 450], "kind": "lamp"},
         {"at": [800, 1600, 450], "kind": "lamp"}
       ],
+      "bays": {
+        "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to'), 'width' cm wide. Three bays: the middle one the truck bay where an ordered truck stands (x 500), the others where the next two stand beside her, 4.5 m either side (Sim/Shed/Orders SpotsRound); the east bay's far side is the wall's things. The lines keep clear of everything standing on the floor (bought or not).",
+        "lines": [-105, 275, 725], "front": 760, "back": 1780, "width": 10, "stop_to": 1050
+      },
       "items": [
         {"label": "frame", "prop": "shed_frame_yard", "at": [0, 1300], "origin": true, "zo": 5, "overlap_ok": true, "clear_ok": true, "collide": "complex"},
         {"label": "hoist runway west", "marker": "DIHoistWest", "at": [-256.5, 1170], "zo": 540, "overlap_ok": true, "clear_ok": true},
@@ -122,6 +126,11 @@
       "map": "/Game/Maps/Estate",
       "anchor": {"label": "Shed spot", "sites_id": "shed.yard_barn"},
       "items_from": "yard",
+      "pit": {
+        "about": "The inspection pit (Tools/shed/bays.py): its inside x 455..545, y 950..1640 (cm, the shed's frame), 'depth' under the floor, concrete walls 'wall' thick, 'steps' steps on 'tread' cm treads down from its front end, lamps in its west wall at these y (on the shed's light switch). Down the middle of the truck bay ('bay_at': where Tools/map/ue_build_estate.py stands the DITruckBay), between an ordered truck's wheels. 'cut' is the shell block (the floor slab) built as four pieces round it; Tools/map/make_terrain.py cuts the estate's ground away under it, ADIBakedGround a baked map's. Not on the Yard test map (its field can't be cut).",
+        "inner": [455, 950, 545, 1640], "depth": 140, "wall": 20, "steps": 7, "tread": 25,
+        "lights": [1250, 1550], "lumens": 350, "skin": "pit_concrete", "cut": "Barn floor", "bay_at": [500, 1300]
+      },
       "shell": [
         {"label": "Barn floor", "centre": [0, 1290, -7.5], "size": [2500, 1300, 25], "skin": "yard_concrete"},
         {"label": "Barn back", "centre": [0, 1885, 305], "size": [2404, 30, 600], "skin": "shed_wall"},

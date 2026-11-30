@@ -2666,18 +2666,409 @@
    ],
    "like": "estate",
    "map": "/Game/Maps/Baked",
+   "paint": [
+    {
+     "centre": [
+      -105.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 1",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      275.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 2",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      725.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 3",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      470.0,
+      1775.0
+     ],
+     "kind": "line",
+     "label": "bay stop line",
+     "size": [
+      1160.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      445.0,
+      1295.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge west",
+     "size": [
+      20.0,
+      730.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      555.0,
+      1295.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge east",
+     "size": [
+      20.0,
+      730.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      500.0,
+      940.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge front",
+     "size": [
+      90.0,
+      20.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      500.0,
+      1650.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge back",
+     "size": [
+      90.0,
+      20.0
+     ],
+     "z": 5.0
+    }
+   ],
+   "pit": {
+    "bay_at": [
+     500,
+     1300
+    ],
+    "blocks": [
+     {
+      "centre": [
+       445.0,
+       1295.0,
+       -75.0
+      ],
+      "label": "Pit west wall",
+      "size": [
+       20.0,
+       730.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       555.0,
+       1295.0,
+       -75.0
+      ],
+      "label": "Pit east wall",
+      "size": [
+       20.0,
+       730.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       940.0,
+       -75.0
+      ],
+      "label": "Pit front wall",
+      "size": [
+       90.0,
+       20.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1650.0,
+       -75.0
+      ],
+      "label": "Pit back wall",
+      "size": [
+       90.0,
+       20.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1295.0,
+       -145.0
+      ],
+      "label": "Pit floor",
+      "size": [
+       90.0,
+       690.0,
+       20.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       962.5,
+       -73.75
+      ],
+      "label": "Pit step 1",
+      "size": [
+       90.0,
+       25.0,
+       122.5
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       987.5,
+       -82.5
+      ],
+      "label": "Pit step 2",
+      "size": [
+       90.0,
+       25.0,
+       105.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1012.5,
+       -91.25
+      ],
+      "label": "Pit step 3",
+      "size": [
+       90.0,
+       25.0,
+       87.5
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1037.5,
+       -100.0
+      ],
+      "label": "Pit step 4",
+      "size": [
+       90.0,
+       25.0,
+       70.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1062.5,
+       -108.75
+      ],
+      "label": "Pit step 5",
+      "size": [
+       90.0,
+       25.0,
+       52.5
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1087.5,
+       -117.5
+      ],
+      "label": "Pit step 6",
+      "size": [
+       90.0,
+       25.0,
+       35.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1112.5,
+       -126.25
+      ],
+      "label": "Pit step 7",
+      "size": [
+       90.0,
+       25.0,
+       17.5
+      ],
+      "skin": "pit_concrete"
+     }
+    ],
+    "bottom": -135.0,
+    "cut": "Barn floor",
+    "depth": 140.0,
+    "floor": 5.0,
+    "foot": 1125.0,
+    "hole": [
+     425.0,
+     920.0,
+     575.0,
+     1670.0
+    ],
+    "inner": [
+     455.0,
+     950.0,
+     545.0,
+     1640.0
+    ],
+    "lights": [
+     {
+      "at": [
+       458.0,
+       1250.0,
+       -58.0
+      ],
+      "label": "pit lamp 1",
+      "lumens": 350.0
+     },
+     {
+      "at": [
+       458.0,
+       1550.0,
+       -58.0
+      ],
+      "label": "pit lamp 2",
+      "lumens": 350.0
+     }
+    ],
+    "outer": [
+     435.0,
+     930.0,
+     565.0,
+     1660.0
+    ],
+    "rise": 17.5,
+    "spots": [
+     {
+      "at": [
+       500.0,
+       890.0,
+       5.0
+      ],
+      "label": "pit steps",
+      "tag": "DIPitSteps",
+      "yaw": 90.0
+     },
+     {
+      "at": [
+       500.0,
+       1382.5,
+       -135.0
+      ],
+      "label": "pit work",
+      "tag": "DIPitWork",
+      "yaw": 90.0
+     }
+    ],
+    "tread": 25.0
+   },
    "rig_tag": "DIYardRig",
    "shell": [
     {
      "centre": [
-      0,
-      1290,
+      0.0,
+      785.0,
       -7.5
      ],
-     "label": "Barn floor",
+     "label": "Barn floor front",
      "size": [
-      2500,
-      1300,
+      2500.0,
+      290.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      0.0,
+      1800.0,
+      -7.5
+     ],
+     "label": "Barn floor back",
+     "size": [
+      2500.0,
+      280.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -407.5,
+      1295.0,
+      -7.5
+     ],
+     "label": "Barn floor west",
+     "size": [
+      1685.0,
+      730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      907.5,
+      1295.0,
+      -7.5
+     ],
+     "label": "Barn floor east",
+     "size": [
+      685.0,
+      730.0,
       25
      ],
      "skin": "yard_concrete"
@@ -5222,17 +5613,408 @@
     }
    ],
    "map": "/Game/Maps/Estate",
+   "paint": [
+    {
+     "centre": [
+      -105.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 1",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      275.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 2",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      725.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 3",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      470.0,
+      1775.0
+     ],
+     "kind": "line",
+     "label": "bay stop line",
+     "size": [
+      1160.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      445.0,
+      1295.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge west",
+     "size": [
+      20.0,
+      730.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      555.0,
+      1295.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge east",
+     "size": [
+      20.0,
+      730.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      500.0,
+      940.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge front",
+     "size": [
+      90.0,
+      20.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      500.0,
+      1650.0
+     ],
+     "kind": "hatch",
+     "label": "pit edge back",
+     "size": [
+      90.0,
+      20.0
+     ],
+     "z": 5.0
+    }
+   ],
+   "pit": {
+    "bay_at": [
+     500,
+     1300
+    ],
+    "blocks": [
+     {
+      "centre": [
+       445.0,
+       1295.0,
+       -75.0
+      ],
+      "label": "Pit west wall",
+      "size": [
+       20.0,
+       730.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       555.0,
+       1295.0,
+       -75.0
+      ],
+      "label": "Pit east wall",
+      "size": [
+       20.0,
+       730.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       940.0,
+       -75.0
+      ],
+      "label": "Pit front wall",
+      "size": [
+       90.0,
+       20.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1650.0,
+       -75.0
+      ],
+      "label": "Pit back wall",
+      "size": [
+       90.0,
+       20.0,
+       160.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1295.0,
+       -145.0
+      ],
+      "label": "Pit floor",
+      "size": [
+       90.0,
+       690.0,
+       20.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       962.5,
+       -73.75
+      ],
+      "label": "Pit step 1",
+      "size": [
+       90.0,
+       25.0,
+       122.5
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       987.5,
+       -82.5
+      ],
+      "label": "Pit step 2",
+      "size": [
+       90.0,
+       25.0,
+       105.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1012.5,
+       -91.25
+      ],
+      "label": "Pit step 3",
+      "size": [
+       90.0,
+       25.0,
+       87.5
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1037.5,
+       -100.0
+      ],
+      "label": "Pit step 4",
+      "size": [
+       90.0,
+       25.0,
+       70.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1062.5,
+       -108.75
+      ],
+      "label": "Pit step 5",
+      "size": [
+       90.0,
+       25.0,
+       52.5
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1087.5,
+       -117.5
+      ],
+      "label": "Pit step 6",
+      "size": [
+       90.0,
+       25.0,
+       35.0
+      ],
+      "skin": "pit_concrete"
+     },
+     {
+      "centre": [
+       500.0,
+       1112.5,
+       -126.25
+      ],
+      "label": "Pit step 7",
+      "size": [
+       90.0,
+       25.0,
+       17.5
+      ],
+      "skin": "pit_concrete"
+     }
+    ],
+    "bottom": -135.0,
+    "cut": "Barn floor",
+    "depth": 140.0,
+    "floor": 5.0,
+    "foot": 1125.0,
+    "hole": [
+     425.0,
+     920.0,
+     575.0,
+     1670.0
+    ],
+    "inner": [
+     455.0,
+     950.0,
+     545.0,
+     1640.0
+    ],
+    "lights": [
+     {
+      "at": [
+       458.0,
+       1250.0,
+       -58.0
+      ],
+      "label": "pit lamp 1",
+      "lumens": 350.0
+     },
+     {
+      "at": [
+       458.0,
+       1550.0,
+       -58.0
+      ],
+      "label": "pit lamp 2",
+      "lumens": 350.0
+     }
+    ],
+    "outer": [
+     435.0,
+     930.0,
+     565.0,
+     1660.0
+    ],
+    "rise": 17.5,
+    "spots": [
+     {
+      "at": [
+       500.0,
+       890.0,
+       5.0
+      ],
+      "label": "pit steps",
+      "tag": "DIPitSteps",
+      "yaw": 90.0
+     },
+     {
+      "at": [
+       500.0,
+       1382.5,
+       -135.0
+      ],
+      "label": "pit work",
+      "tag": "DIPitWork",
+      "yaw": 90.0
+     }
+    ],
+    "tread": 25.0
+   },
    "shell": [
     {
      "centre": [
-      0,
-      1290,
+      0.0,
+      785.0,
       -7.5
      ],
-     "label": "Barn floor",
+     "label": "Barn floor front",
      "size": [
-      2500,
-      1300,
+      2500.0,
+      290.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      0.0,
+      1800.0,
+      -7.5
+     ],
+     "label": "Barn floor back",
+     "size": [
+      2500.0,
+      280.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -407.5,
+      1295.0,
+      -7.5
+     ],
+     "label": "Barn floor west",
+     "size": [
+      1685.0,
+      730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      907.5,
+      1295.0,
+      -7.5
+     ],
+     "label": "Barn floor east",
+     "size": [
+      685.0,
+      730.0,
       25
      ],
      "skin": "yard_concrete"
@@ -7772,6 +8554,60 @@
     }
    ],
    "map": "/Game/Maps/Yard",
+   "paint": [
+    {
+     "centre": [
+      -105.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 1",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      275.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 2",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      725.0,
+      1265.0
+     ],
+     "kind": "line",
+     "label": "bay line 3",
+     "size": [
+      10.0,
+      1010.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      470.0,
+      1775.0
+     ],
+     "kind": "line",
+     "label": "bay stop line",
+     "size": [
+      1160.0,
+      10.0
+     ],
+     "z": 5.0
+    }
+   ],
    "remove": [
     "Bench",
     "Crate 0",

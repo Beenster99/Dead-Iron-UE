@@ -6,6 +6,7 @@
     "booth_wall": {"texture": "box_profile_metal_sheet", "size": 2.0, "tint": [0.93, 0.94, 0.92], "rough": 0.8},
     "shed_roof": {"texture": "corrugated_iron_02", "size": 2.7, "tint": [0.8, 0.82, 0.84], "rough": 1.0},
     "yard_concrete": {"texture": "concrete_floor_worn_001", "size": 3.0, "tint": [1.0, 1.0, 1.0], "rough": 1.0},
+    "pit_concrete": {"texture": "concrete_floor_worn_001", "size": 3.0, "tint": [0.72, 0.7, 0.66], "rough": 1.0},
     "yard_grass": {"texture": "sparse_grass", "size": 2.0, "tint": [0.9, 1.0, 0.85], "rough": 1.0}
   }
 }

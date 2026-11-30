@@ -6,7 +6,8 @@
 Writes:
     T_<i>_<j>.glb      the field in 500 m tiles (20 x 20), every 2 m point of the survey, each cell split
                        as the ground contract says (Docs/Map.md), with a 3 m skirt round each tile so
-                       neighbours at different LODs never show a crack;
+                       neighbours at different LODs never show a crack; the cells under the shed's
+                       inspection pit left out (Tools/shed/bays.py, Docs/Shed.md "Painted bays and the pit");
     Far_<k>.glb        the hills beyond the field out to 25 km (Arran, Gigha, the rest of Kintyre), 50 m,
                        from Copernicus GLO-30, with a hole the field's tiles fill (its inner edge on the
                        field's own edge heights); in 4 pieces round the field;
@@ -43,6 +44,8 @@ from build_ground import unpack_chunk, CLASSES  # noqa: E402
 from geo import osgb_to_wgs  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, "Tools", "water"))
 import ford_water  # noqa: E402  (the water's own: Docs/Water.md)
+sys.path.insert(0, os.path.join(REPO, "Tools", "shed"))
+import bays as shed_bays  # noqa: E402  (the shed's inspection pit: Docs/Shed.md)
 
 TILE = 250            # cells per tile (500 m)
 SKIRT = 3.0           # m
@@ -125,7 +128,8 @@ def skirt(pos_edge, nrm_edge, outward, base_index, depth):
     return pos, nrm, np.array(tris) + base_index
 
 
-def tile_mesh(meta, H, N, W, ti, tj):
+def tile_mesh(meta, H, N, W, ti, tj, cut=frozenset()):
+    """One tile; cut is the set of (i, j) cells left out (the ground under the shed's inspection pit)."""
     cell = meta["cell"]
     i0, j0 = ti * TILE, tj * TILE
     sl = (slice(j0, j0 + TILE + 1), slice(i0, i0 + TILE + 1))
@@ -139,7 +143,13 @@ def tile_mesh(meta, H, N, W, ti, tj):
     col = np.clip(np.stack([w[0], w[1], w[2], w[3]], -1).reshape(-1, 4) * 255 + 0.5, 0, 255).astype(np.uint8)
     uv1 = np.stack([w[4], w[5]], -1).reshape(-1, 2).astype(np.float32)
     uv2 = np.stack([w[6], w[7]], -1).reshape(-1, 2).astype(np.float32)
-    idx = grid_indices(cols, rows)
+    keep = None
+    mine = [(i - i0, j - j0) for i, j in cut if i0 <= i < i0 + cols - 1 and j0 <= j < j0 + rows - 1]
+    if mine:
+        keep = np.ones((rows - 1, cols - 1), bool)
+        for i, j in mine:
+            keep[j, i] = False
+    idx = grid_indices(cols, rows, keep)
     # Skirt round the tile's edge (one loop: north, east, south, west).
     edge = [(0, c) for c in range(cols)] + [(r, cols - 1) for r in range(1, rows)] + \
            [(rows - 1, c) for c in range(cols - 2, -1, -1)] + [(r, 0) for r in range(rows - 2, -1, -1)]
@@ -599,9 +609,13 @@ def main():
             man["weights"] = prev["weights"]
     nt = (meta["nx"] - 1) // TILE
     if a.only in ("", "tiles"):
+        # The ground under the shed's inspection pit is left out, or it would fill the pit (Tools/shed/bays.py;
+        # the shed's floor slab covers the cells' ragged edge).
+        cut = shed_bays.cells_cut(meta, shed_bays.estate_ground_holes(REPO))
+        print("pit: %d ground cells left out under the shed's inspection pit" % len(cut))
         for tj in range(nt):
             for ti in range(nt):
-                prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj)
+                prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj, cut)
                 name = "T_%02d_%02d" % (ti, tj)
                 write_glb(os.path.join(a.out, name + ".glb"), name, [prim])
                 man["tiles"].append({"name": name, "file": name + ".glb", "at": [ox * 100, oz * 100, 0.0],
