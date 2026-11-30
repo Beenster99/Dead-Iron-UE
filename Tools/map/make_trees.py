@@ -164,9 +164,10 @@ def chm_tile(cache, tx, ty):
     return Tiff(path)
 
 
-def mercator_pixels(est, step=100.0):
+def mercator_pixels(est, step=100.0, shorten=1.0):
     """Functions (x, z) -> the canopy map's global pixel (column, row), from an exact projection on a
-    lattice every `step` m, bilinear between (British National Grid is smooth: well under a pixel)."""
+    lattice every `step` m, bilinear between (British National Grid is smooth: well under a pixel).
+    shorten: a baked map's squash (Tools/mapbaker/bake.py): game metres x are x / shorten real ones."""
     o = est.meta["origin"]
     lx = np.arange(est.x0 - step, est.x0 + (est.nx - 1) * est.cell + 2 * step, step)
     lz = np.arange(est.z0 - step, est.z0 + (est.nz - 1) * est.cell + 2 * step, step)
@@ -174,7 +175,7 @@ def mercator_pixels(est, step=100.0):
     GX = np.zeros((len(lz), len(lx))); GY = np.zeros((len(lz), len(lx)))
     for b, z in enumerate(lz):
         for a, x in enumerate(lx):
-            lat, lon = geo.osgb_to_wgs(o["e"] + x, o["n"] - z)
+            lat, lon = geo.osgb_to_wgs(o["e"] + x / shorten, o["n"] - z / shorten)
             s = math.sin(math.radians(lat))
             GX[b, a] = (lon + 180) / 360 * WORLD_M / px
             GY[b, a] = (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * WORLD_M / px
@@ -188,12 +189,12 @@ def mercator_pixels(est, step=100.0):
             return (G[b, a] * (1 - u) + G[b, a + 1] * u) * (1 - v) + (G[b + 1, a] * (1 - u) + G[b + 1, a + 1] * u) * v
         return bl(GX), bl(GY)
     ground_px = px * math.cos(math.radians(geo.osgb_to_wgs(o["e"], o["n"])[0]))
-    return at, ground_px
+    return at, ground_px * shorten     # (game metres a pixel)
 
 
-def sample_canopy(est, cache):
+def sample_canopy(est, cache, shorten=1.0):
     """The canopy's height (m, u8) at each grid point: the tallest pixel within the point's 2 m square."""
-    at, gpx = mercator_pixels(est)
+    at, gpx = mercator_pixels(est, shorten=shorten)
     # The map's pixels the field covers (with a margin), read into memory once.
     cx, cy = at(np.array([est.x0, est.x0, -est.x0, -est.x0]), np.array([est.z0, -est.z0, est.z0, -est.z0]))
     c0, c1 = int(cx.min()) - 8, int(cx.max()) + 9
@@ -497,9 +498,20 @@ def main():
     ap.add_argument("--chm-cache", default=os.path.join(REPO, "build", "canopy"), help="where the canopy tiles are kept")
     ap.add_argument("--models-only", action="store_true", help="just the tree meshes, into build/map/trees")
     ap.add_argument("--placement-only", action="store_true", help="the models as trees.json lists them (no meshes written)")
+    ap.add_argument("--pack", help="a baked map's pack folder (Tools/mapbaker/bake.py): its trees, with the estate's models")
+    ap.add_argument("--canopy-file", help="the canopy on the grid, cached (default build/map/canopy_2m.npy)")
     args = ap.parse_args()
     t_start = time.time()
+    global OUT
+    shorten, seed, est_dir = 1.0, 7, FL.ESTATE
+    if args.pack:
+        # A baked map: the estate's models (shipped), placed over the pack's own ground from its seed.
+        est_dir, OUT = args.pack, os.path.join(args.pack, "Trees")
+        mp = json.load(open(os.path.join(args.pack, "map.json")))
+        shorten, seed = float(mp.get("shorten", 1.0)), int(mp.get("seed", 7))
+        args.placement_only = True
     spec_path = os.path.join(OUT, "trees.json")
+    models_path = os.path.join(FL.ESTATE, "Trees", "trees.json") if args.pack else spec_path
     if args.models_only:
         info = build_models(True)
         if os.path.exists(spec_path):
@@ -510,18 +522,18 @@ def main():
                         n, v["height"], listed[n]["height"]))
         print("models in %s, %.0f s" % (MODELS, time.time() - t_start))
         return
-    if args.placement_only and os.path.exists(spec_path):
-        info = {m["name"]: m for m in json.load(open(spec_path))["models"]}
+    if args.placement_only and os.path.exists(models_path):
+        info = {m["name"]: m for m in json.load(open(models_path))["models"]}
     else:
         info = build_models(not args.placement_only)
     names = model_names()
 
-    est = FL.Estate()
-    cache = os.path.join(REPO, "build", "map", "canopy_2m.npy")
+    est = FL.Estate(est_dir)
+    cache = args.canopy_file or os.path.join(REPO, "build", "map", "canopy_2m.npy")
     if os.path.exists(cache):
         C = np.load(cache)
     else:
-        C = sample_canopy(est, args.chm_cache)
+        C = sample_canopy(est, args.chm_cache, shorten)
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         np.save(cache, C)
     print("canopy: %.2f km2 of trees (%.0f s)" % ((C >= TREE_MIN).sum() * est.cell ** 2 / 1e6, time.time() - t_start), flush=True)
@@ -541,11 +553,11 @@ def main():
     # The plantations as a mask on the grid, for the map's ground (build_ground.py: forest floor
     # where OpenStreetMap has open hill): "DIM1", u16 cols, u16 rows, u32 length, runs of
     # (u8 count - 1, u8 0 or 1) row by row from the north-west.
-    pm = FL.rle((blocks | (K == FL.FOREST)).astype(np.uint8))
+    pm = FL.rle((blocks | (K == FL.FOREST)).astype(np.uint8))   # (a baked map's ground is built before its trees: unused there)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "plantation.bin"), "wb") as f:
         f.write(b"DIM1" + struct.pack("<HHI", est.nx, est.nz, len(pm)) + pm)
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(seed)
     T = find_trees(est, C, forest, rng)
     R = restock(est, C, K == FL.FOREST, rng)
     young = np.concatenate([np.zeros(len(T), bool), np.ones(len(R), bool)])
@@ -640,6 +652,8 @@ def main():
         total, flags.sum(), young.sum(), counts, nbytes / 1e6, OUT, time.time() - t_start))
 
     # A picture: green spruce, light green broadleaf, yellow larch, dark pine, on the relief.
+    if args.pack:
+        return
     try:
         sh = np.clip(0.55 + 2.5 * (est.H[:, 1:] - est.H[:, :-1]).mean() + (est.H - est.H.mean()) / 900, 0.3, 0.9)
         img = np.zeros(est.H.shape + (3,), np.float32) + (sh * 200)[..., None] if np.ndim(sh) == 2 else np.full(est.H.shape + (3,), 150, np.float32)

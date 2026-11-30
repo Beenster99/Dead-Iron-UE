@@ -1,10 +1,12 @@
 // A pack the map baker made (Tools/mapbaker/test_bake.py --keep), read by the game's own readers: map.json
-// as a baked map, its ground loaded and keeping the ground contract, the yard level, a fingerprint.
+// as a baked map, a fingerprint, its ground keeping the ground contract, its trees and ground plants.
 // CI's mapbaker job builds and runs this; by hand: baked_pack_check <pack folder>.
 #include <cmath>
 #include <cstdio>
 #include <string>
 
+#include "Foliage/EstateTrees.h"
+#include "Foliage/GroundCover.h"
 #include "Map/EstateGround.h"
 #include "Map/MapPack.h"
 #include "simtest.h"
@@ -46,5 +48,31 @@ int main(int argc, char** argv)
 	FEstateSurvey Survey(G);
 	const double X = G.X0 + 1000 * 2.0, Z = G.Z0 + 1000 * 2.0;
 	SIMTEST_NEAR(Survey.Height(X, Z), G.At(1000, 1000), 1e-9, "the survey is the ground (the ground contract)");
+
+	SIMTEST_SECTION("The trees and ground plants");
+	FEstateTrees T;
+	const bool TOk = T.Load(Dir + "/Trees", &Err);
+	SIMTEST_CHECK(TOk && T.Trees.size() > 1000 && T.NumSolid() > 0, ("the trees load " + Err).c_str());
+	if (TOk)
+	{
+		SIMTEST_CHECK(T.ChunksX == 4 && T.ChunksZ == 4 && T.X0 == G.X0, "in the map's own 1 km chunks");
+		size_t Off = 0, Low = 0;
+		for (const FTree& Tr : T.Trees)
+		{
+			if (Tr.Model >= T.Models.size() || std::abs(Tr.X) > 2000 || std::abs(Tr.Z) > 2000) ++Off;
+			else if (Tr.Y > G.Height(Tr.X, Tr.Z) + 0.01 || Tr.Y < G.Height(Tr.X, Tr.Z) - 3.0) ++Low;
+		}
+		SIMTEST_CHECK(Off == 0, "every tree a known model, on the field");
+		SIMTEST_CHECK(Low == 0, "every tree's foot just under the ground");
+	}
+	FGroundCover C;
+	const bool COk = C.Load(Dir + "/Foliage", &Err);
+	SIMTEST_CHECK(COk && !C.Species.empty() && !C.Communities.empty(), ("the ground plants load " + Err).c_str());
+	if (COk)
+	{
+		int Some = 0;
+		for (int K = 0; K < 50; ++K) Some += C.CommunityAt(-1800.0 + K * 70.0, 300.0) > 0 ? 1 : 0;
+		SIMTEST_CHECK(Some > 25, "plants grow across the field");
+	}
 	return SimTest::Finish("baked_pack_check");
 }

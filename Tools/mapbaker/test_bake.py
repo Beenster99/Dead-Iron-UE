@@ -157,6 +157,14 @@ def whole_bake(keep=None):
         def fake_survey(plan, cache, seed, progress):
             C = np.ones(H.shape, np.uint8)
             return H.copy(), C, {"national"}
+        # The canopy map stood in for: a plantation block west of the middle, a few lone trees.
+        cache = os.path.join(tmp, "cache", "%d_%d_%d_%g" % (p0.ec, p0.nc, p0.size, p0.k))
+        os.makedirs(cache, exist_ok=True)
+        n = int(p0.size / 2) + 1
+        canopy = np.zeros((n, n), np.uint8)
+        canopy[400:700, 200:500] = 14
+        canopy[1200:1600:37, 1200:1600:41] = 9
+        np.save(os.path.join(cache, "canopy_2m.npy"), canopy)
         real = (B.fetch_osm, B.survey)
         B.fetch_osm, B.survey = fake_osm, fake_survey
         try:
@@ -173,6 +181,14 @@ def whole_bake(keep=None):
         check(mp["seed"] == 11 and mp["shorten"] == 1.0 and mp["place"]["size"] == 4000, "keeps its seed and square")
         check(any("LiDAR" in c for c in mp["credits"]) and any("OpenStreetMap" in c for c in mp["credits"]),
               "credits the survey and OpenStreetMap")
+        t = json.load(open(os.path.join(out, "Trees", "trees.json")))
+        tc = sorted(f for f in os.listdir(os.path.join(out, "Trees")) if f.startswith("t_"))
+        check(len(tc) == 16 and t["counts"]["total"] > 1000, "trees in every chunk's file (%d of them)" % t["counts"]["total"])
+        check(t["counts"].get("spruce", 0) > t["counts"]["total"] / 2, "the block planted mostly with spruce")
+        fol = json.load(open(os.path.join(out, "Foliage", "foliage.json")))
+        check(len([f for f in os.listdir(os.path.join(out, "Foliage")) if f.startswith("c_")]) == 16 and fol["species"],
+              "a ground plant cover map, the estate's plants")
+        check(any("canopy" in c for c in mp["credits"]), "credits the canopy map")
         g = json.load(open(os.path.join(out, "estate_ground.json")))
         chunks = sorted(os.listdir(os.path.join(out, "Ground")))
         check(len(chunks) == 16 and "g_3_3.bin" in chunks, "16 ground chunks for 4 km")
