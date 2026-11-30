@@ -382,7 +382,8 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 		// The crouch: lower and lean until the eye is at the camera's height (twice: a lean lowers it too).
 		// Leaning in (EyeForward): bend from the hips until the eye is that far forward of where the same
 		// pose without it puts it.
-		double WantLean = 3.0 * Move + 7.0 * Run;
+		const double Push = std::max(0.0, std::min(1.0, In.PushLean));
+		double WantLean = 3.0 * Move + 7.0 * Run + PushLeanDeg * Push;
 		double WantDrop = Drop;
 		const bool bReach = In.EyeForward > 0.5 && !In.bInAir;
 		double WantReach = bReach ? ReachLean : 0.0, BaseX = 0.0;
@@ -421,6 +422,8 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 			const double Crouch = Clamp01((Drop - 10.0) / 40.0);
 			V3 G(R.x * (1.0 - Move) + (s ? -8.0 : 4.0) * Crouch, R.y * (1.0 - 0.25 * Move) + Sg * 6.0 * Crouch, Ground);
 			G += Dir * Along[s];
+			// Pushing: his right foot set back to drive from, the left a little forward under him.
+			G.x += Push * (s ? -PushFootBack : 6.0);
 			G.z += Up_[s] + AirTuck * 16.0;
 			G.x += AirTuck * 6.0;
 			const V3 Ankle = G + V3(0, 0, AnkleHeight[s]);

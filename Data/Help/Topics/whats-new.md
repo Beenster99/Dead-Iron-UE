@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## 0.6.0
 
+- **Push a vehicle by hand**: face her with empty hands and press **P** (a controller's **LB + D-pad down**) to lean on her, then walk into her. Let her handbrake off and put her in neutral first. One person pushes a Scout or a Wayfarer, two push the bigger trucks, and it works best on the shed's floor ([[pushing]]).
 - **Upgrade your trucks**: wheels and running gear, engine, fuel, electrics, a wading kit, recovery gear and a cab kit, fitted one per slot ([[shop]]).
 - **New in the shed**: a digital torque wrench, axle stands, a creeper to roll under a truck on, delivery shelves and a telephone that rings. Work lights plug into a socket or the generator.
 - **Plug the work lights in**: each work light has a lead with a 3-pin plug. Click the plug to pick it up and click a wall socket in the shed, or the generator, to plug it in. A light only switches on or off with power, and pushing it past its lead's reach pulls the plug out ([[work-lights]]).

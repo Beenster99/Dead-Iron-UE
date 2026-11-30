@@ -160,6 +160,14 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a friend can't join the package ($(Why $Coop))") }
 }
 if (-not $NoLaunch) {
+    # Pushing a vehicle by hand (Tools/push_test.ps1, Push/DIPushTest.h): a host and a joiner lean on the
+    # trucks with the Push key: one person rolls a Scout in the shed (not with her handbrake on), she hardly
+    # goes in the field, and the Ranger wants both of them.
+    $Push = & (Join-Path $Repo "Tools\push_test.ps1") -Game $Exe *>&1
+    $Push | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("pushing a vehicle doesn't work in the package ($(Why $Push))") }
+}
+if (-not $NoLaunch) {
     # The parts book sells: a co-op host and guest order, take delivery and send back, and each of the
     # Ranger's four conditions gives a truck (Tools/shop_test.ps1). 0.5.0 could only order "Won't run".
     $Shop = & (Join-Path $Repo "Tools\shop_test.ps1") -Game $Exe *>&1

@@ -269,6 +269,46 @@ int main()
 		SIMTEST_CHECK(S.ReachLean < 1.0, "back from leaning in, he stands up straight again");
 	}
 
+	SIMTEST_SECTION("Pushing a vehicle (Docs/Push.md)");
+	{
+		FPoser S(Body);
+		FAvatarIn In;
+		for (int i = 0; i < 30; ++i) S.Step(In, P);
+		const int Pelvis = Body.Find("pelvis"), HeadB = Body.Find("head");
+		const double Upright = P.Pos[HeadB].x - P.Pos[Pelvis].x;
+		// Leant on her, his palms flat on her tail at chest height in front of him, walking into her slowly.
+		In.PushLean = 1.0;
+		In.Velocity = V3(60.0, 0, 0);
+		for (int s = 0; s < 2; ++s)
+		{
+			const double Sg = s ? 1.0 : -1.0;
+			In.Hand[s].bOn = true;
+			In.Hand[s].At = V3(52.0, 22.0 * Sg, 118.0);
+			In.Hand[s].Fingers = V3(0.1, 0.0, 1.0);
+			In.Hand[s].Palm = V3(1.0, 0.0, 0.0);
+			In.Hand[s].Grip = 0.1;
+		}
+		double Miss = 0.0, LowFoot = 1e9;
+		for (int i = 0; i < 120; ++i)
+		{
+			S.Step(In, P);
+			Track(P);
+			if (i < 60) continue;
+			Miss = std::max({Miss, P.HandMiss[0], P.HandMiss[1]});
+			LowFoot = std::min({LowFoot, P.Pos[FootL].z, P.Pos[FootR].z});
+		}
+		const double Leant = P.Pos[HeadB].x - P.Pos[Pelvis].x;
+		std::printf("       pushing: head %.1f cm ahead of his hips (upright %.1f), palms within %.2f cm\n", Leant, Upright, Miss);
+		SIMTEST_CHECK(Leant > Upright + 15.0, "pushing, he leans into her from the hips");
+		SIMTEST_CHECK(Miss < 4.0, Say("pushing, both palms are on her (worst %.2f cm)", Miss));
+		SIMTEST_CHECK(LowFoot > Ankle - 0.5, "pushing, no foot goes into the ground");
+		In.PushLean = 0.0;
+		In.Velocity = V3();
+		In.Hand[0].bOn = In.Hand[1].bOn = false;
+		for (int i = 0; i < 90; ++i) S.Step(In, P);
+		SIMTEST_CHECK(P.Pos[HeadB].x - P.Pos[Pelvis].x < Upright + 4.0, "let go, he stands up straight again");
+	}
+
 	SIMTEST_SECTION("Looking");
 	for (const double Pitch : {-70.0, 0.0, 70.0})
 	{

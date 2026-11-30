@@ -91,6 +91,8 @@ const std::vector<FBinding>& Layout()
 		{"Backpack", Foot, B::Up, true, false, true, "Backpack open / closed (D-pad left / right picks, A takes it)"},
 		{"Hint", Foot, B::B, true, false, false, "Ask the old mechanic"},
 		{"Lie", Foot, B::RS, true, false, true, "Lie down on your back (on a creeper you look at), again to get up"},
+		// (Not Dead Iron's: pushing a vehicle by hand, the person 30 Nov 2026, on a pair Dead Iron left free on foot.)
+		{"Push", Foot, B::Down, true, false, true, "Push the vehicle you face (her handbrake off), again to stop"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
 		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
 		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},
