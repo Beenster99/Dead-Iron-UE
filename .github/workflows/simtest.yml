@@ -24,5 +24,7 @@ jobs:
         run: |
           python3 -m pip install --quiet numpy
           python3 Tools/vehicles/ancillaries.py --check
+      - name: Spark and glow plugs in every engine
+        run: python3 Tools/vehicles/plugs.py --check
       - name: Vehicle upgrades worked into every vehicle
         run: python3 Tools/vehicle_upgrades/upgrades.py --check

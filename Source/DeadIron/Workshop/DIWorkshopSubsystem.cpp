@@ -9,6 +9,7 @@
 #include "Workshop/DIBlasterTest.h"
 #include "Workshop/DICraneTest.h"
 #include "Workshop/DIPartCarryTest.h"
+#include "Workshop/DIPlugTest.h"
 #include "Workshop/DITorqueTest.h"
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DITeardownComponent.h"
@@ -55,6 +56,7 @@ void UDIWorkshopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADICraneTest::StartIfAsked(&InWorld);
 	ADIPartCarryTest::StartIfAsked(&InWorld);
+	ADIPlugTest::StartIfAsked(&InWorld);
 	ADITorqueTest::StartIfAsked(&InWorld);
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);

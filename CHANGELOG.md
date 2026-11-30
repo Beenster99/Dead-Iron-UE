@@ -15,6 +15,9 @@ New to play since 0.5.2:
   into wall sockets or the generator; the sandblaster stops when let go; wheel nuts; hoist chains meet
   bumpers and the engine eye.
 - What you look at is named in the prompt box; every sound carries only so far.
+- Spark plugs and glow plugs: the Scout is a petrol four again (choke on the stop knob) with four spark
+  plugs; every diesel has a glow plug per cylinder. Each is a part you screw out, carry and put in, sold in
+  the parts book; a fouled or burnt-out plug carries its fault, and a new one mends it.
 - Fixes: dash needles drawn properly; the pit; a new game has no free grit or primer; the upgrades
   page lists only what is on sale; in co-op, parts put down lie on the floor for the guest.
 

@@ -139,6 +139,36 @@ double TruckState::PartWear(const char* Slot) const
 	return P ? P->Wear : OwnWear;
 }
 
+bool TruckState::IsLoosened(const char* Place) const
+{
+	for (const std::string& L : Loosened)
+		if (L == Place) return true;
+	return false;
+}
+
+FittedPart TruckState::TakePart(const char* Slot)
+{
+	for (size_t i = 0; i < Fit.size(); i++)
+		if (Fit[i].Slot == Slot)
+		{
+			FittedPart P = Fit[i];
+			Fit.erase(Fit.begin() + long(i));
+			return P;
+		}
+	return {Slot, OwnWear, {}};
+}
+
+void TruckState::PutPart(const FittedPart& P)
+{
+	for (size_t i = 0; i < Fit.size(); i++)
+		if (Fit[i].Slot == P.Slot)
+		{
+			Fit[i] = P;
+			return;
+		}
+	Fit.push_back(P);
+}
+
 // ---- the kind's kit (kitOf, wheelMounts) ----
 
 TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(World)

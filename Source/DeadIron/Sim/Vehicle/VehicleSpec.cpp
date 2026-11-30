@@ -112,6 +112,15 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Engine.Ether = {Et.Num("fireRpm"), Et.Num("fireLess"), Et.Num("torque"), Et.Num("use"), Et.Num("evaporate"), Et.Num("knockAbove"), Et.Num("wear")};
 	const Json& Dr = Obj(E, "drown");
 	Engine.Drown = {Dr.Num("ingest"), Dr.Num("lockAt", 1), Dr.Num("bendRpm"), Dr.Num("bend"), Dr.Num("expel")};
+	const Json& Ig = Obj(E, "ignition");
+	const Json& IgS = Obj(Ig, "spark");
+	Engine.Ignition.Spark = {IgS.Num("lowVolts", 20), IgS.Num("noVolts", 15), IgS.Num("fires", 0.35)};
+	const Json& IgC = Obj(Ig, "choke");
+	Engine.Ignition.Choke = {IgC.Num("coldBelow", 0.5), IgC.Num("coldFire", 2.4), IgC.Num("richSmoke", 0.5), IgC.Num("richMiss", 0.25), IgC.Num("coldEven", 0.3), IgC.Num("coldThin", 1.5)};
+	const Json& Gl = Obj(E, "glow");
+	Engine.Glow = {!Engine.Petrol && !Trailer && Gl.Bool("on", true), Gl.Num("coldFire", 2.2), Gl.Num("coldMiss", 0.5)};
+	const Json& IgK = Obj(Ig, "carb");
+	Engine.Ignition.Carb = {IgK.Num("refill", 0.3), IgK.Num("gumFill", 0.25), IgK.Num("gumMiss", 0.55), IgK.Num("gumClears", 1800)};
 
 	const Json& El = Obj(J, "electrics");
 	Electrics.RestVolts0 = Obj(El, "restVolts").At(0);

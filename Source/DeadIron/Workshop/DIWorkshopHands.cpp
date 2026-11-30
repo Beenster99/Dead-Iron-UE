@@ -505,22 +505,36 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 	{
 		// Carrying: offered up to its place on a truck near enough, or put down.
 		UDITeardownComponent* Best = nullptr;
+		FName BestInto;
 		FString Why;
 		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
 			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 			{
 				UDITeardownComponent* C = WT.Get();
 				if (!C) continue;
-				if (!DIPartShapes::PlaceOf(C->Kind(), Held->Part()))
+				// (A spark or glow plug goes in whichever of her holes for one is empty, the nearest to where you look.)
+				const FVector Look = Aim.Eye + Aim.Dir * (Aim.Dist > 0 ? Aim.Dist : 150.0);
+				const FName Into = C->FitPlace(Held->Kind(), Held->Part(), &Look);
+				if (Into.IsNone())
+				{
+					if (Why.IsEmpty() && C->GetOwner() && FVector::Dist(C->GetOwner()->GetActorLocation(), GetOwner()->GetActorLocation()) < 600.0)
+						Why = TEXT("Every hole of hers for one has one in");
+					continue;
+				}
+				if (!DIPartShapes::PlaceOf(C->Kind(), Into))
 				{
 					// A vehicle upgrade her fitting points can't take: say why, near her (Docs/VehicleUpgrades.md).
 					if (Why.IsEmpty() && C->GetOwner() && FVector::Dist(C->GetOwner()->GetActorLocation(), GetOwner()->GetActorLocation()) < 600.0)
 						Why = UDIVehicleUpgradeSubsystem::WhyNotOn(C->Kind(), Held->Part());
 					continue;
 				}
-				if (FVector::Dist(C->PlaceTransform(Held->Part()).GetLocation(), GetOwner()->GetActorLocation()) > 300.0) continue;
-				const FString R = C->FitRefusal(Held->Kind(), Held->Part());
-				if (R.IsEmpty() && (!Best || C == T)) Best = C;
+				if (FVector::Dist(C->PlaceTransform(Into).GetLocation(), GetOwner()->GetActorLocation()) > 300.0) continue;
+				const FString R = C->FitRefusal(Held->Kind(), Into);
+				if (R.IsEmpty() && (!Best || C == T))
+				{
+					Best = C;
+					BestInto = Into;
+				}
 				else if (!R.IsEmpty() && Why.IsEmpty()) Why = R;
 			}
 		if (Best)
@@ -529,7 +543,7 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 			if (bUse)
 			{
 				bWorkUsed = true;
-				ServerFit(Best);
+				ServerFit(Best, BestInto);
 			}
 		}
 		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse or {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
@@ -1420,12 +1434,15 @@ void UDIWorkshopHands::ServerDrop_Implementation()
 	Held = nullptr;
 }
 
-void UDIWorkshopHands::ServerFit_Implementation(UDITeardownComponent* T)
+void UDIWorkshopHands::ServerFit_Implementation(UDITeardownComponent* T, FName Into)
 {
-	if (!Held || !T || !HostNearTo(T->PlaceTransform(Held->Part()).GetLocation())) return;
+	if (!Held || !T) return;
+	// (A plug: the hole it was offered to, if that is one for it and empty; else its own place.)
+	if (Into.IsNone() || T->FitPlace(Held->Kind(), Held->Part(), nullptr).IsNone()) Into = Held->Part();
+	if (!HostNearTo(T->PlaceTransform(Into).GetLocation())) return;
 	const FVector At = Held->GetActorLocation();
 	ADILoosePart* L = Held;
-	const FString Why = T->HostFit(L);
+	const FString Why = T->HostFit(L, Into);
 	if (!Why.IsEmpty())
 	{
 		ClientSay(Why);

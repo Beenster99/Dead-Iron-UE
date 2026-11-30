@@ -41,7 +41,9 @@ INST_DIR = MAT_DIR + "/Bare"
 # The bare kinds, in bare.hlsl's order.
 KINDS = ["Steel", "BlackMetal", "Brass", "Rubber", "Canvas", "Wood", "Glass", "Lens"]
 TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass", "rubber": "Rubber",
-            "canvas": "Canvas", "wood": "Wood", "glass": "Glass"}
+            "canvas": "Canvas", "wood": "Wood", "glass": "Glass",
+            # A spark plug's porcelain (Tools/vehicles/plugs.py): the rubber's material in its own white.
+            "ceramic": "Rubber"}
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
 # glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
 GLASS_ALPHA = 0.3

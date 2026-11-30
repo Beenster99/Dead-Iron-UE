@@ -670,6 +670,8 @@ DeadIronFix::HerLook UDIFixComponent::HerFaultsLook() const
 		Her.bMasterOff = !T->ShownControls().bMaster;
 		Her.bStopPulled = T->ShownControls().bStop;
 		Her.bRunning = T->ShownRunning();
+		const FDIKindFix* K = KindFix();
+		Her.bPetrol = K && K->Spec.Truck && K->Spec.Truck->Engine.Petrol;
 	}
 	for (const FName& Id : Seen.Faults) Her.Faults.push_back(TCHAR_TO_UTF8(*Id.ToString()));
 	Her.Water = Seen.Water;
@@ -693,13 +695,22 @@ FString UDIFixComponent::StartHint() const
 			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: What's wrong with her?)"),
 				*Key(EDIKey::Leave), *Key(EDIKey::Help));
 		if (!C.bMaster) return FString::Printf(TEXT("To start her: %s turns the master switch on"), *Key(EDIKey::Master));
-		if (C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));
+		// (A petrol engine, the Scout: her stop knob is her choke, wanted out from cold. Docs/SparkPlugs.md.)
+		const FDIKindFix* K = KindFix();
+		const bool bPetrol = K && K->Spec.Truck && K->Spec.Truck->Engine.Petrol;
+		if (bPetrol && !C.bStop && !bRanSinceBoarded) return FString::Printf(TEXT("A petrol engine: from cold, %s pulls her choke out, then hold %s until she fires"), *Key(EDIKey::Stop), *Key(EDIKey::Starter));
+		if (!bPetrol && C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));
 		if (T->ShownCranking()) return FString::Printf(TEXT("Keep holding %s until she fires"), *Key(EDIKey::Starter));
 		if (bRanSinceBoarded) return FString::Printf(TEXT("She has stopped. Hold %s to start her again"), *Key(EDIKey::Starter));
 		return FString::Printf(TEXT("Hold %s (the starter) until she fires"), *Key(EDIKey::Starter));
 	}
 	// Running: until she has gone a few metres, how to drive off.
 	if (DrivenCm > 2000.f) return FString();
+	{
+		const FDIKindFix* K = KindFix();
+		if (K && K->Spec.Truck && K->Spec.Truck->Engine.Petrol && C.bStop)
+			return FString::Printf(TEXT("She's running on her choke: once she's warm (a few seconds) %s pushes it in"), *Key(EDIKey::Stop));
+	}
 	if (C.Gear == 0)
 		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *FString(TEXT("{Steer}")));
 	if (C.bHandbrake) return FString::Printf(TEXT("%s lets the handbrake off"), *Key(EDIKey::Handbrake));
