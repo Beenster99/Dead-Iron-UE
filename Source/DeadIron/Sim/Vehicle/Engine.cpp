@@ -322,9 +322,7 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	if (s.FilterOff) bar *= 0.1;
 	s.OilPressure += (bar - s.OilPressure) * std::fmin(1.0, dt / O.BuildTime);
 	// AN OIL LEAK (the engine's fault `leak`): the level falls, faster running.
-	const double oilLeak = t.IsGone("engine") ? 0 : t.FaultIn("engine", "leak");
-	if (oilLeak > 0 && s.OilLevel > 0)
-		s.OilLevel = std::fmax(0.0, s.OilLevel - oilLeak * (O.LeakStanding + (e.Running ? (O.LeakRunning - O.LeakStanding) * Clamp(rpm / T.Engine.IdleRpm, 0.5, 2) : 0)) * dt);
+	if (s.OilLevel > 0) s.OilLevel = std::fmax(0.0, s.OilLevel - OilLeakShare(T, t) * dt);
 	// OIL STARVATION: running with her oil pressure far down: she heats, her bearings scuff.
 	const double starved = e.Running ? Clamp(1 - s.OilPressure / (O.BarAtIdle * O.StarveBelow), 0, 1) : 0;
 	if (starved > 0 && !t.IsGone("engine"))
@@ -364,12 +362,25 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	}
 	if (s.Temp > Kc.BoilAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.BoilAt)) / 10) * dt);
 	// A LEAKING RADIATOR: it weeps standing cold, and runs once the water is hot and under pressure.
+	if (s.Coolant > 0) s.Coolant = std::fmax(0.0, s.Coolant - CoolantLeakShare(T, t) * dt);
+}
+
+double OilLeakShare(const VehicleSpec& T, const TruckState& t)
+{
+	const auto& O = T.Oil;
+	const double leak = t.IsGone("engine") ? 0 : t.FaultIn("engine", "leak");
+	if (leak <= 0 || t.Systems.OilLevel <= 0) return 0;
+	const double rpm = std::fabs(t.Engine.Rpm);
+	return leak * (O.LeakStanding + (t.Engine.Running ? (O.LeakRunning - O.LeakStanding) * Clamp(rpm / T.Engine.IdleRpm, 0.5, 2) : 0));
+}
+
+double CoolantLeakShare(const VehicleSpec& T, const TruckState& t)
+{
+	const auto& Kc = T.Cooling;
 	const double leak = t.FaultIn("radiator", "leak");
-	if (leak > 0 && s.Coolant > 0)
-	{
-		const double hot = e.Running ? Clamp((s.Temp - Kc.Thermostat0) / (Kc.BoilAt - Kc.Thermostat0), 0, 1) : 0;
-		s.Coolant = std::fmax(0.0, s.Coolant - leak * (Kc.LeakCold + (Kc.LeakHot - Kc.LeakCold) * hot) * dt);
-	}
+	if (leak <= 0 || t.Systems.Coolant <= 0) return 0;
+	const double hot = t.Engine.Running ? Clamp((t.Systems.Temp - Kc.Thermostat0) / (Kc.BoilAt - Kc.Thermostat0), 0, 1) : 0;
+	return leak * (Kc.LeakCold + (Kc.LeakHot - Kc.LeakCold) * hot);
 }
 
 EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double dt, double extraDrag)

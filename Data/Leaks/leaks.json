@@ -1,0 +1,12 @@
+{
+  "_doc": "Leaks you can see (Docs/Leaks.md, Source/DeadIron/Sim/Leak). colour is linear RGB; opacity under 1 is drawn see-through; dropMl one drop's volume; depth (m) how thick it lies spread on a hard floor; soak litres a square metre a second gone on a hard floor (softSoak times that on earth); liftCm how far above the ground it is drawn, each fluid its own so overlapping puddles never z-fight.",
+  "fluids": {
+    "oil":     { "colour": [0.012, 0.010, 0.008], "opacity": 1.0,  "roughness": 0.06, "dropMl": 2.5, "depth": 0.003,  "soak": 0.0004, "liftCm": 0.30 },
+    "coolant": { "colour": [0.22, 0.72, 0.20],    "opacity": 0.55, "roughness": 0.03, "dropMl": 3.0, "depth": 0.002,  "soak": 0.0025, "liftCm": 0.45 },
+    "fuel":    { "colour": [0.62, 0.48, 0.22],    "opacity": 0.40, "roughness": 0.03, "dropMl": 2.0, "depth": 0.0015, "soak": 0.0012, "liftCm": 0.60 },
+    "water":   { "colour": [0.60, 0.64, 0.68],    "opacity": 0.28, "roughness": 0.02, "dropMl": 3.0, "depth": 0.002,  "soak": 0.003,  "liftCm": 0.75 }
+  },
+  "drops": { "max": 10, "maxScale": 1.8, "gravity": 9.81 },
+  "puddles": { "join": 0.8, "mergeMin": 0.1, "mergeRise": 0.15, "maxRadius": 1.3, "minLitres": 0.001, "most": 128, "softSoak": 4 },
+  "bowlLitres": 0.25
+}
