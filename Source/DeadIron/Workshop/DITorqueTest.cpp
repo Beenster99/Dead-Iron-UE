@@ -283,6 +283,7 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 			StepAge = 0.8;
 			H->Torque.Set(FMath::RoundToDouble(Spec * 0.5 / 5.0) * 5.0);
 			BeepsWas = H->WrenchBeeps();
+			ClicksWas = H->WrenchClicks();
 			MostLit = 0;
 			bSawClimb = false;
 			Key(EDIKey::AltWork, true);
@@ -294,10 +295,11 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		Key(EDIKey::AltWork, false);
 		if (!bIn) return Fail(TEXT("slack"), FString::Printf(TEXT("held %.1f s and the bolt didn't go in (%s)"), StepAge, *H->WrenchLcd()));
 		if (H->WrenchBeeps() <= BeepsWas) return Fail(TEXT("slack"), TEXT("it didn't beep at the target"));
+		if (H->WrenchClicks() - ClicksWas < 3) return Fail(TEXT("slack"), FString::Printf(TEXT("only %d ratchet clicks while doing it up"), H->WrenchClicks() - ClicksWas));
 		if (!bSawClimb) return Fail(TEXT("slack"), TEXT("the reading never climbed toward the target"));
 		if (MostLit < DeadIronWorkshop::TorqueWrench::Leds) return Fail(TEXT("slack"), FString::Printf(TEXT("only %d LEDs lit"), MostLit));
 		if (!((Td->SlackOf(Part) >> Bolt) & 1)) return Fail(TEXT("slack"), FString::Printf(TEXT("done up to %.0f Nm of %.0f but not slack"), H->Wrench().Target, Spec));
-		Pass(FString::Printf(TEXT("slack (%.0f Nm of %.0f, beeped, %d LEDs)"), H->Wrench().Target, Spec, MostLit));
+		Pass(FString::Printf(TEXT("slack (%.0f Nm of %.0f, %d ratchet clicks, beeped, %d LEDs)"), H->Wrench().Target, Spec, H->WrenchClicks() - ClicksWas, MostLit));
 		Next();
 		return;
 	}

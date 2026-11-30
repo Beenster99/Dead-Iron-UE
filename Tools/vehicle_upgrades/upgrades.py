@@ -29,6 +29,9 @@ import argparse, json, math, os, struct, sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shed'))
+from meshkit import check_coplanar  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 
@@ -58,7 +61,8 @@ POINTS = {
                    'bedAt': (0.64, 1.45, -1.45, 1.2)},
 }
 LABELS = {'front': 'front bumper', 'roof': 'roof', 'cab': 'cab', 'bed': 'bed', 'rear': 'chassis rear', 'bay': 'engine bay',
-          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'wheel': 'wheel'}
+          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'wheel': 'wheel', 'sills': 'sills',
+          'sump': 'sump'}
 
 
 def r4(v):
@@ -124,6 +128,24 @@ def points_of(m):
     axles = sorted((p for p in m['parts'] if p['id'].startswith('axle') and p['id'][4:].isdigit()), key=lambda p: int(p['id'][4:]))
     zs = [p['pivot'][2] for p in axles] or [flo[2] / 2, fhi[2] / 2]
     add('under', 'under', (0, flo[1] + 0.1, (max(zs) + min(zs)) / 2), (0.8, 0.3, 1.2), LABELS['under'])
+    # Her sills (V3: rock sliders): along her sides under her doors, between her first two axles. Only a
+    # truck with a cab and doors on at least two axles (not a trailer, not the tank).
+    door = part(m, 'doorL')
+    if door and 'cab' in t and len(axles) >= 2 and 'under' in t:
+        dlo, dhi = bounds(door)
+        z0, z1 = axles[1]['pivot'][2] + 0.6, axles[0]['pivot'][2] - 0.6
+        out.append({'id': 'sills', 'type': 'sills', 'label': LABELS['sills'], 'at': r4((0, dlo[1] - 0.1, (z0 + z1) / 2)),
+                    'size': r4((2 * dhi[0] + 0.3, 0.3, z1 - z0)), 'strengthKg': t.get('sills', t['under'])})
+    # Her sump (V3: the sump guard): under her engine's front, between her front axle and her bumper.
+    bump = part(m, 'bumper')
+    if engine and axles and 'under' in t:
+        elo, ehi = bounds(engine)
+        z0 = bounds(max(axles, key=lambda q: q['pivot'][2]))[1][2] + 0.03
+        z1 = (bounds(bump)[0][2] - 0.03) if bump else ehi[2]
+        if z1 - z0 < 0.3:
+            z1 = z0 + 0.3
+        out.append({'id': 'sump', 'type': 'sump', 'label': LABELS['sump'], 'at': r4((0, elo[1] - 0.08, (z0 + z1) / 2)),
+                    'size': r4((0.9, 0.3, z1 - z0)), 'strengthKg': t.get('sump', t['under'])})
     for i, a in enumerate(axles):
         springs = [part(m, s) for s in a.get('on', [])]
         springs = [s for s in springs if s]
@@ -564,6 +586,9 @@ MODELS = {'helperSprings': helper_springs, 'pumpTune': pump_tune, 'turboKit': tu
           'oilCooler': oil_cooler, 'longRangeTank': long_range_tank, 'jerryRack': jerry_rack, 'secondBattery': second_battery,
           'bigDynamo': big_dynamo, 'coldStart': cold_start, 'waterTrap': water_trap, 'breathers': breathers,
           'stackExhaust': stack_exhaust}
+# V3 recovery gear's models live in their own file (winch drums, line, bullbar, guards, mounts, PTO).
+from recovery_models import models as recovery_models  # noqa: E402
+MODELS.update(recovery_models(Model, part, bounds, r4))
 
 # What each surface is (vehicle.json surfaces: finish, paintable, colour, metallic, roughness). paint* ones
 # take their colour from her own (her frame's, her engine's), so an upgrade arrives in her colours.
@@ -661,6 +686,10 @@ def place_of(m, u, p, kind, out_dir, write, fam):
     if isinstance(made, dict):
         return place_from(m, u, p, kind, out_dir, write, fam, made)
     md, bolts, on = made
+    # Nothing in its model z-fights: no two faces in one plane, facing the same way, overlapping.
+    bad = check_coplanar(np.array([t for _, ts in md.pieces for t in ts], float))
+    if bad:
+        sys.exit('%s: %s has %d pairs of coplanar faces (they would z-fight)' % (kind, pid, bad))
     on = [s for s in on if part(m, s)]
     # (Her frame's colour from what it hangs on, as the helper springs always took it; else her frame's own.)
     frame = her_colour(m, on if on else ['fixed', 'shell'], 'paint_frame', [0.0276, 0.0299, 0.0312])

@@ -127,9 +127,9 @@
       "anchor": {"label": "Shed spot", "sites_id": "shed.yard_barn"},
       "items_from": "yard",
       "pit": {
-        "about": "The inspection pit (Tools/shed/bays.py): its inside x 455..545, y 950..1640 (cm, the shed's frame), 'depth' under the floor, concrete walls 'wall' thick, 'steps' steps on 'tread' cm treads down from its front end, lamps in its west wall at these y (on the shed's light switch). Down the middle of the truck bay ('bay_at': where Tools/map/ue_build_estate.py stands the DITruckBay), between an ordered truck's wheels. 'cut' is the shell block (the floor slab) built as four pieces round it; Tools/map/make_terrain.py cuts the estate's ground away under it, ADIBakedGround a baked map's. Not on the Yard test map (its field can't be cut).",
+        "about": "The inspection pit (Tools/shed/bays.py): its inside x 455..545, y 950..1640 (cm, the shed's frame), 'depth' under the floor, concrete walls 'wall' thick, 'steps' steps on 'tread' cm treads down from its front end, lamps in its west wall at these y (on the shed's light switch). Down the middle of the truck bay ('bay_at': where Tools/map/ue_build_estate.py stands the DITruckBay), between an ordered truck's wheels, with her nose clear of the top two steps so you can duck under her down them (0.5.2's pit test couldn't get past the Ranger's bumper with the bay at y 1300). 'cut' is the shell block (the floor slab) built as four pieces round it; Tools/map/make_terrain.py cuts the estate's ground away under it, ADIBakedGround a baked map's. Not on the Yard test map (its field can't be cut).",
         "inner": [455, 950, 545, 1640], "depth": 140, "wall": 20, "steps": 7, "tread": 25,
-        "lights": [1250, 1550], "lumens": 350, "skin": "pit_concrete", "cut": "Barn floor", "bay_at": [500, 1300]
+        "lights": [1250, 1550], "lumens": 350, "skin": "pit_concrete", "cut": "Barn floor", "bay_at": [500, 1390]
       },
       "shell": [
         {"label": "Barn floor", "centre": [0, 1290, -7.5], "size": [2500, 1300, 25], "skin": "yard_concrete"},

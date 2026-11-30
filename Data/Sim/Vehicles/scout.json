@@ -575,7 +575,10 @@
   "stiffness": 200000,
   "damping": 20000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
  },
  "towPoints": {
   "front": [

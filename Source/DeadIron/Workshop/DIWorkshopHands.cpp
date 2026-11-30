@@ -661,6 +661,7 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		{
 			BoltHeld = 0.f;
 			TightenHeld += Dt;
+			if (const UStaticMeshComponent* PM = T->MeshOf(Aim.Part)) RatchetTick(Dt, PM->Bounds.Origin);
 			if (Torque.Pull(TightenHeld / TightenTime)) WrenchBeep();
 			if (TightenHeld >= TightenTime)
 			{
@@ -711,6 +712,8 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 	BoltHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
+	if (bWrench)
+		if (const UStaticMeshComponent* PM = T->MeshOf(Aim.Part)) RatchetTick(Dt, PM->Bounds.Origin);
 	// Doing one up with the wrench: its reading climbs to the target as it bites, and it beeps there.
 	if (bWrench && !bBoltOut && Torque.Pull(BoltHeld / Need)) WrenchBeep();
 	if (BoltHeld >= Need)
@@ -723,10 +726,24 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 
 void UDIWorkshopHands::WrenchBeep()
 {
-	// (Heard at once on the owner's machine; the host's ServerTurnBolt / ServerTighten tells the others.)
+	// (Heard at once on the owner's machine, in their ears and loud enough over the ratchet: the wrench is in
+	// their hand. The host's ServerTurnBolt / ServerTighten tells the others.)
 	++Beeps;
 	WrenchLitFor = 1.2f;
-	if (USoundBase* S = SoundOf(TEXT("torque_beep_0"))) UGameplayStatics::PlaySoundAtLocation(this, S, GetOwner()->GetActorLocation());
+	RatchetIn = 0.35f;   // (no click over the beep)
+	if (USoundBase* S = SoundOf(TEXT("torque_beep_0"))) UGameplayStatics::PlaySound2D(this, S, 1.4f);
+}
+
+void UDIWorkshopHands::RatchetTick(float Dt, const FVector& At)
+{
+	RatchetIn -= Dt;
+	if (RatchetIn > 0.f) return;
+	// Quick light clicks while it runs down, slower ones as it bites (the reading near the target).
+	const float Share = Torque.Target > 0.0 ? float(FMath::Clamp(Torque.Applied / Torque.Target, 0.0, 1.0)) : 0.f;
+	RatchetIn = FMath::Lerp(0.13f, 0.32f, Share) * FMath::FRandRange(0.9f, 1.1f);
+	++Clicks;
+	if (USoundBase* S = SoundOf(*FString::Printf(TEXT("ratchet_A_%02d"), FMath::RandRange(0, 9))))
+		UGameplayStatics::PlaySoundAtLocation(this, S, At, FMath::Lerp(0.9f, 1.3f, Share), FMath::Lerp(1.08f, 0.9f, Share));
 }
 
 FString UDIWorkshopHands::WrenchLcd() const { return UTF8_TO_TCHAR(Torque.Display().c_str()); }
@@ -1243,6 +1260,14 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 			// How far through turning it you are.
 			const float Need = T->BoltTime();
 			if (BoltHeld > 0.f && Need > 0.f) Ring(Mid, R * 1.6f + 4.f, 3.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
+			// The torque wrench: what this bolt wants, beside its ring (the person: "torque settings for the bolts").
+			const double Spec = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
+			if (Spec > 0.0 && GEngine && GEngine->GetMediumFont())
+			{
+				const FString Want = FString::Printf(TEXT("%.0f Nm%s"), Spec, L.bSlack ? TEXT(" (slack)") : TEXT(""));
+				Canvas->SetDrawColor(Col.ToFColor(true));
+				Canvas->DrawText(GEngine->GetMediumFont(), Want, Mid.X + R * 1.6f + 8.f, Mid.Y - 9.f);
+			}
 		}
 		else Ring(Mid, R, 2.f, Col, 1.f);
 	}

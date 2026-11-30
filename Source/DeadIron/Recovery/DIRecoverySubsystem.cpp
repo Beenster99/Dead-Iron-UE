@@ -1,4 +1,5 @@
 #include "Recovery/DIRecoverySubsystem.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
@@ -199,6 +200,14 @@ const DeadIronSim::RecoverySpec* UDIRecoverySubsystem::SpecOf(FName Kind)
 	return Out;
 }
 
+const DeadIronSim::RecoverySpec* UDIRecoverySubsystem::SpecFor(const ADITruck* Truck)
+{
+	if (!Truck) return nullptr;
+	if (const UDIVehicleUpgradeSubsystem* VU = UDIVehicleUpgradeSubsystem::Get(this))
+		if (const DeadIronSim::RecoverySpec* Own = VU->RecoveryOf(Truck)) return Own;
+	return SpecOf(Truck->Kind);
+}
+
 int32 UDIRecoverySubsystem::AddAnchor(FName Id, bool bTree, double SimX, double SimZ, double GroundY)
 {
 	const int32 Have = FindAnchor(Id);
@@ -240,7 +249,7 @@ FVector UDIRecoverySubsystem::DesignPoint(const ADITruck* T, const V3& P)
 
 bool UDIRecoverySubsystem::Fairlead(const ADITruck* T, FVector& Out)
 {
-	const DeadIronSim::RecoverySpec* S = T ? SpecOf(T->Kind) : nullptr;
+	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
 	if (!S || !S->Winch.Has || !T->Sim()) return false;
 	Out = DesignPoint(T, S->Winch.Fairlead);
 	return true;
@@ -248,7 +257,7 @@ bool UDIRecoverySubsystem::Fairlead(const ADITruck* T, FVector& Out)
 
 bool UDIRecoverySubsystem::HookRest(const ADITruck* T, FVector& Out)
 {
-	const DeadIronSim::RecoverySpec* S = T ? SpecOf(T->Kind) : nullptr;
+	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
 	if (!S || !S->Winch.Has || !T->Sim()) return false;
 	Out = DesignPoint(T, S->Winch.HookRest);
 	return true;
@@ -256,7 +265,7 @@ bool UDIRecoverySubsystem::HookRest(const ADITruck* T, FVector& Out)
 
 bool UDIRecoverySubsystem::TowPoint(const ADITruck* T, int32 Point, FVector& Out)
 {
-	const DeadIronSim::RecoverySpec* S = T ? SpecOf(T->Kind) : nullptr;
+	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
 	if (!S || Point < 0 || Point >= int32(S->TowPoints.size()) || !T->Sim()) return false;
 	Out = DesignPoint(T, S->TowPoints[size_t(Point)].At);
 	return true;
@@ -264,7 +273,7 @@ bool UDIRecoverySubsystem::TowPoint(const ADITruck* T, int32 Point, FVector& Out
 
 bool UDIRecoverySubsystem::KitBox(const ADITruck* T, FVector& Out)
 {
-	const DeadIronSim::RecoverySpec* S = T ? SpecOf(T->Kind) : nullptr;
+	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
 	if (!S || !T->Sim()) return false;
 	// Her kit rides at her tail: over her rear tow hook, at a hand's height.
 	const int32 Rear = S->Point("rear");
@@ -294,7 +303,7 @@ bool UDIRecoverySubsystem::TargetAt(const FDIHookTarget& T, FVector& Out)
 FString UDIRecoverySubsystem::TargetName(const FDIHookTarget& T)
 {
 	if (T.Anchor >= 0) return AnchorList.IsValidIndex(T.Anchor) ? (AnchorList[T.Anchor].bTree ? TEXT("the tree") : TEXT("the post")) : FString();
-	const DeadIronSim::RecoverySpec* S = IsValid(T.Truck) ? SpecOf(T.Truck->Kind) : nullptr;
+	const DeadIronSim::RecoverySpec* S = IsValid(T.Truck) ? SpecFor(T.Truck) : nullptr;
 	if (!S || T.Point < 0 || T.Point >= int32(S->TowPoints.size())) return FString();
 	const FString P = UTF8_TO_TCHAR(S->TowPoints[size_t(T.Point)].Name.c_str());
 	if (P == TEXT("front")) return TEXT("her front tow hook");
@@ -442,8 +451,15 @@ void UDIRecoverySubsystem::Sync()
 		}
 	for (ADITruck* T : Ground.Trucks->All())
 	{
-		if (!IsValid(T) || !T->SimState() || !T->Sim() || SlotOf(T) >= 0) continue;
-		const DeadIronSim::RecoverySpec* Spec = SpecOf(T->Kind);
+		if (!IsValid(T) || !T->SimState() || !T->Sim()) continue;
+		// Already in: her sim or her recovery numbers may be new (a vehicle upgrade on or off).
+		if (const int32 Have = SlotOf(T); Have >= 0)
+		{
+			const DeadIronSim::RecoverySpec* Now = SpecFor(T);
+			if (Now && (RWorld->SimOf(Have) != T->Sim() || RWorld->SpecOf(Have) != Now)) RWorld->Retarget(Have, T->Sim(), Now);
+			continue;
+		}
+		const DeadIronSim::RecoverySpec* Spec = SpecFor(T);
 		if (!Spec) continue;
 		FJob* J = JobList.FindByPredicate([T](const FJob& X) { return X.Truck.Get() == T; });
 		if (J) SetUpJob(*J);

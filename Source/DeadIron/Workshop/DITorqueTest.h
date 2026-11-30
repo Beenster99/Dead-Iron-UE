@@ -42,6 +42,7 @@ private:
 	int32 Bolt = -1;
 	double Spec = 0.0;
 	int32 BeepsWas = 0;
+	int32 ClicksWas = 0;
 	int32 MostLit = 0;
 	bool bSawClimb = false;
 	TSet<EDIKey> Held;
