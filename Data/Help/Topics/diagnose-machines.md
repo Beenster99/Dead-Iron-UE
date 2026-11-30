@@ -147,7 +147,7 @@ Most are found by looking: walk up to the part with nothing in your hands and th
 **What she does:** a clunk from the coupling every time she pulls away or stops with the trailer on.
 
 **Checklist**
-- Coupled up, hold **Left mouse** on the trailer's coupling with empty hands to rock the drawbar: it clunks back and forth.
+- Coupled up, look at the trailer's coupling with empty hands: the drawbar clunks back and forth on its pin.
 
 **Fix**
 1. Buy a **towing eye** from the parts book, carry it to the coupling and **left click** to fit it.

@@ -385,6 +385,7 @@ void UDIMachineLook::OnRep_Hiss()
 		HissLoop->SetSound(Snd);
 		HissLoop->bAutoActivate = false;
 		HissLoop->SetVolumeMultiplier(0.45f);
+		DISoundReach::Apply(HissLoop, DeadIronSim::EReach::Machine);
 		HissLoop->RegisterComponent();
 	}
 	if (!HissLoop) return;

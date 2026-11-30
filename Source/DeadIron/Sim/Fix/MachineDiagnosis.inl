@@ -83,7 +83,7 @@ void AddMachineDiagnoses(std::vector<Diagnosis>& L)
 	L.push_back({"wornTowEye", "Worn towing eye", "diagnose-machines", 530,
 		"A clunk from the coupling every time she pulls away or stops with the trailer on.",
 		"The trailer's towing eye is worn oval.",
-		{"Coupled up, hold left click on the trailer's coupling with empty hands to rock the drawbar: it clunks back and forth.",
+		{"Coupled up, look at the trailer's coupling with empty hands: the drawbar clunks back and forth on its pin.",
 			"Buy a towing eye from the parts book, carry it to the coupling and left click to fit it."}});
 	L.push_back({"corrodedTrailerPlug", "Corroded trailer plug", "diagnose-machines", 531,
 		"The trailer's lamps stay dark whatever her tug's switches do; the tug's own lamps work.",

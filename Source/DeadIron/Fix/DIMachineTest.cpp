@@ -21,7 +21,7 @@
 namespace DIMachineTestDetail
 {
 namespace M = DeadIronFix::Machine;
-const TCHAR* Tag = TEXT("machines");
+const TCHAR* TestTag = TEXT("machines");
 constexpr double MostSeconds = 360.0;
 const TCHAR* LayerSounds[] = {TEXT("sprocket_clack_0"), TEXT("sprocket_clack_1"), TEXT("coupling_clunk_0"), TEXT("coupling_clunk_1"),
 	TEXT("winch_squeal_0"), TEXT("air_hiss_0"), TEXT("cable_ping_0")};
@@ -54,12 +54,12 @@ ADICharacter* ADIMachineTest::Player() const
 	return PC ? Cast<ADICharacter>(PC->GetPawn()) : nullptr;
 }
 
-void ADIMachineTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), Tag, *S); }
+void ADIMachineTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
 
 void ADIMachineTest::Fail(const FString& S, const FString& Why)
 {
 	bAll = false;
-	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), Tag, *S, *Why);
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestTag, *S, *Why);
 	Quit();
 }
 
@@ -67,7 +67,7 @@ void ADIMachineTest::Quit()
 {
 	if (bDone) return;
 	bDone = true;
-	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), Tag); }
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
 

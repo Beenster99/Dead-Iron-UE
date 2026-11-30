@@ -150,10 +150,11 @@ std::vector<Diagnosis> MakeDiagnoses()
 		"Her sump plug weeps oil.",
 		{"Keep her topped up: oil cap off, pour from a can of engine oil, check the dipstick.",
 			"The cure is a new engine from the parts book, put in with the engine crane."}});
-	AddMachineDiagnoses(L);
-	std::stable_sort(L.begin(), L.end(), [](const Diagnosis& A, const Diagnosis& B) { return A.Order < B.Order; });
 	// (D4) Charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
 	GearDiagnosisDetail::AddGearDiagnoses(L);
+	// (D5) Special machines: tracks, winch and PTO, cranes and legs, trailers, fitted kit.
+	AddMachineDiagnoses(L);
+	std::stable_sort(L.begin(), L.end(), [](const Diagnosis& A, const Diagnosis& B) { return A.Order < B.Order; });
 	return L;
 }
 

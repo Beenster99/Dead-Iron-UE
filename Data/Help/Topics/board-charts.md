@@ -435,3 +435,311 @@ Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
 |---|---|
 | Dry (a sound truck) | Flat batteries |
 | Beads of water on them | Damp starter |
+
+## A track keeps coming off
+
+A track is off her, or keeps coming off on a turn.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| thrownTrack | Each track runs round a drive sprocket, an idler and the road wheels. Thrown, it has ridden off the sprocket. |  |
+| brokenTrack | A track is a loop of steel links joined by pins. One parted, the track lies off her. |  |
+| slackTrack | The tensioner is a grease ram on the idler's arm that keeps the track tight. |  |
+| wornSprocket | The drive sprocket's teeth pull the track round by its links. |  |
+
+Q: Walk round to the track that came off. Where is it?
+
+> Why we ask: A track rides off its sprocket when it is slack and turned hard; one that has parted at a link has to be joined before it can go back on.
+
+| Answer | Still suspected |
+|---|---|
+| It's on her (a sound truck) | slackTrack, wornSprocket |
+| Off the sprocket, in one piece | thrownTrack |
+| Lying off her, parted at a link | brokenTrack |
+
+Q: Lay a straight edge along the guard and look at the track's top run midway between the wheels. How much does it sag?
+
+> Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
+
+| Answer | Still suspected |
+|---|---|
+| A few centimetres (a sound truck) | wornSprocket |
+| A hand's breadth or more | slackTrack |
+| Nothing to measure: it's off | thrownTrack, brokenTrack |
+
+Q: Take the torque wrench to that track's tensioner and take it up. Does it hold?
+
+> Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
+
+| Answer | Still suspected |
+|---|---|
+| It takes up and holds (a sound truck) | wornSprocket |
+| Grease weeps out round the ram; it won't hold | slackTrack |
+| Can't: the track's off | thrownTrack, brokenTrack |
+
+Q: Look at the drive sprocket's teeth.
+
+> Why we ask: Sprocket teeth wear on the side that drives. Worn hooked, they let the track's links climb them: it jumps a tooth with a clack, and a slack track rides off.
+
+| Answer | Still suspected |
+|---|---|
+| Square-topped (a sound truck) | thrownTrack, brokenTrack, slackTrack |
+| Hooked and sharp | wornSprocket |
+
+## A clack or slap from her tracks
+
+A loud clack or a slapping from a track as she pulls.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| slackTrack | The tensioner is a grease ram on the idler's arm that keeps the track tight. |  |
+| wornSprocket | The drive sprocket's teeth pull the track round by its links. |  |
+
+Q: Lay a straight edge along the guard and look at the track's top run midway between the wheels. How much does it sag?
+
+> Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
+
+| Answer | Still suspected |
+|---|---|
+| A few centimetres (a sound truck) | wornSprocket |
+| A hand's breadth or more | slackTrack |
+| Nothing to measure: it's off | none of these |
+
+Q: Take the torque wrench to that track's tensioner and take it up. Does it hold?
+
+> Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
+
+| Answer | Still suspected |
+|---|---|
+| It takes up and holds (a sound truck) | wornSprocket |
+| Grease weeps out round the ram; it won't hold | slackTrack |
+| Can't: the track's off | none of these |
+
+Q: Look at the drive sprocket's teeth.
+
+> Why we ask: Sprocket teeth wear on the side that drives. Worn hooked, they let the track's links climb them: it jumps a tooth with a clack, and a slack track rides off.
+
+| Answer | Still suspected |
+|---|---|
+| Square-topped (a sound truck) | slackTrack |
+| Hooked and sharp | wornSprocket |
+
+## She pulls to one side (tracks)
+
+Driving straight, she drags round to one side and labours.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| thrownTrack | Each track runs round a drive sprocket, an idler and the road wheels. Thrown, it has ridden off the sprocket. |  |
+| brokenTrack | A track is a loop of steel links joined by pins. One parted, the track lies off her. |  |
+| seizedRoadWheel | The road wheels carry her weight on the track, each on its own bearing. |  |
+
+Q: Walk round to the track that came off. Where is it?
+
+> Why we ask: A track rides off its sprocket when it is slack and turned hard; one that has parted at a link has to be joined before it can go back on.
+
+| Answer | Still suspected |
+|---|---|
+| It's on her (a sound truck) | seizedRoadWheel |
+| Off the sprocket, in one piece | thrownTrack |
+| Lying off her, parted at a link | brokenTrack |
+
+Q: Lay a straight edge along the guard and look at the track's top run midway between the wheels. How much does it sag?
+
+> Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
+
+| Answer | Still suspected |
+|---|---|
+| A few centimetres (a sound truck) | seizedRoadWheel |
+| A hand's breadth or more | none of these |
+| Nothing to measure: it's off | thrownTrack, brokenTrack |
+
+Q: Take the torque wrench to that track's tensioner and take it up. Does it hold?
+
+> Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
+
+| Answer | Still suspected |
+|---|---|
+| It takes up and holds (a sound truck) | seizedRoadWheel |
+| Grease weeps out round the ram; it won't hold | none of these |
+| Can't: the track's off | thrownTrack, brokenTrack |
+
+Q: Drive her a short way, then feel the road wheels' hubs on each side.
+
+> Why we ask: A road wheel whose bearing has seized doesn't turn: the track is dragged over it, which pulls her that way and heats the hub.
+
+| Answer | Still suspected |
+|---|---|
+| All about the same, warm (a sound truck) | thrownTrack, brokenTrack |
+| One side's hot | seizedRoadWheel |
+
+## Her winch won't wind
+
+The winch lever is worked but the drum doesn't wind.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| shearedWinchPin | The shear pin joins the PTO shaft to the winch drum, and is made to break before the drum does. |  |
+| wornPtoSelector | The power take-off's selector fork engages a gear off her gearbox to drive the winch. |  |
+| burntWinchSolenoid (with the winchelectric upgrade) | An electric winch's solenoid pack switches the heavy current to its motor. |  |
+
+Q: Engine running, work the winch lever and look under her at the power take-off's shaft. Does it turn?
+
+> Why we ask: Her winch is driven off the gearbox by the power take-off (PTO). If the shaft turns, the PTO is working and the trouble is between the shaft and the drum.
+
+| Answer | Still suspected |
+|---|---|
+| It turns (a sound truck) | shearedWinchPin, burntWinchSolenoid |
+| It stands still | wornPtoSelector |
+
+Q: Work the winch lever (her engine running) and watch the drum. What does it do?
+
+> Why we ask: The drum is the last link. Between it and the PTO shaft is a shear pin, made to break before the drum does; an electric winch has a solenoid pack instead.
+
+| Answer | Still suspected |
+|---|---|
+| It turns (a sound truck) | none of these |
+| It stands still | shearedWinchPin, wornPtoSelector |
+| A click, then nothing | burntWinchSolenoid |
+
+## Her winch gives under load
+
+Winching, something gives long before the winch is pulling hard.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| wornWinchClutch | The winch's safety clutch lets the drum slip before the winch is overloaded. |  |
+| frayedWinchCable | The winch cable is steel wire rope: many fine wires laid together. |  |
+
+Q: Pay the cable out and look along it.
+
+> Why we ask: A winch cable is many fine wires laid together. Each broken strand puts more on the rest; a frayed cable stretches and can part.
+
+| Answer | Still suspected |
+|---|---|
+| Smooth all along (a sound truck) | wornWinchClutch |
+| Broken strands stand out of it | frayedWinchCable |
+
+Q: Hook onto a post or a tree and winch hard. What gives first?
+
+> Why we ask: A safety clutch lets the drum slip before the winch is overloaded. Worn, it slips long before the rated pull.
+
+| Answer | Still suspected |
+|---|---|
+| Nothing: it pulls hard (a sound truck) | none of these |
+| The drum squeals and slips round | wornWinchClutch |
+| The cable stretches and pings | frayedWinchCable |
+
+## Her crane drops or won't lift
+
+The boom creeps down under a load, or the crane won't lift what it should.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| leakingCraneRam (with the loadingcrane upgrade) | The crane's ram is the hydraulic cylinder that lifts its boom; its seals keep the oil in. |  |
+| wornCranePump (with the loadingcrane upgrade) | The crane's hydraulic pump makes the pressure that lifts. |  |
+| stuckLegValve (with the loadingcrane upgrade, with the stabiliserlegs upgrade) | The legs' control valve sends oil to the jacks that run them out and down. |  |
+
+Q: Look at the crane's ram, along its rod.
+
+> Why we ask: The ram is the hydraulic cylinder that lifts the boom. Its seals keep the oil in; when they leak, oil wets the rod and the boom can't hold.
+
+| Answer | Still suspected |
+|---|---|
+| Dry (a sound truck) | wornCranePump, stuckLegValve |
+| Wet with oil | leakingCraneRam |
+
+Q: Hang a load on the hook, stop, and watch the hook for a minute.
+
+> Why we ask: With the valve shut, the oil trapped in the ram holds the boom. If it creeps down, oil is getting past the ram's seals.
+
+| Answer | Still suspected |
+|---|---|
+| It holds still (a sound truck) | wornCranePump, stuckLegValve |
+| It creeps down | leakingCraneRam |
+
+Q: Lift the rated load at the rating plate's reach, her legs down if she has them.
+
+> Why we ask: The pump makes the pressure that lifts. A worn pump whines and can't make enough; without her legs down she also lifts less.
+
+| Answer | Still suspected |
+|---|---|
+| It lifts it (a sound truck) | leakingCraneRam |
+| It whines and stalls | wornCranePump, stuckLegValve |
+
+Q: Take the crane's remote from its cradle and watch her legs.
+
+> Why we ask: The legs are worked by their own control valve. If it sticks, they stay up and the crane gets none of their help.
+
+| Answer | Still suspected |
+|---|---|
+| They run out and come down (a sound truck) | leakingCraneRam, wornCranePump |
+| They don't move | stuckLegValve |
+
+## A clunk at the coupling
+
+A clunk from the trailer's coupling at every pull away and stop.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| wornTowEye | The towing eye on her drawbar takes the tug's pin; its bush wears with every pull. |  |
+
+Q: Coupled up, rock the drawbar back and forth on its pin.
+
+> Why we ask: The towing eye's bush wears oval: the bar then has play, and it clunks every time the pull changes.
+
+| Answer | Still suspected |
+|---|---|
+| No play (a sound truck) | none of these |
+| It clunks back and forth | wornTowEye |
+
+## Her lamps don't light
+
+The trailer's lamps stay dark whatever her tug's switches do.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| corrodedTrailerPlug | The seven-pin plug carries her tug's lamp feeds to her lamps. |  |
+
+Q: Pull her lighting plug out and look at its pins.
+
+> Why we ask: The plug carries her tug's lamp feeds to her. Water gets in and the brass pins corrode green; nothing gets through.
+
+| Answer | Still suspected |
+|---|---|
+| Bright brass (a sound truck) | none of these |
+| Crusted green | corrodedTrailerPlug |
+
+## Her air kit is weak
+
+The air horns are weak and the tyre pressure kit won't pump up.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| leakingAirLine (with the compressor upgrade) | The compressor's air goes to its tank through a palm coupling on a rubber line. |  |
+
+Q: With her engine running, listen at the compressor and along its air line.
+
+> Why we ask: Her compressor fills an air tank. A split coupling lets the air out as fast as it comes, so nothing on the air ever gets enough.
+
+| Answer | Still suspected |
+|---|---|
+| Quiet (a sound truck) | none of these |
+| A hiss at the palm coupling | leakingAirLine |
+
+## Her added lamps are dark
+
+Lamps bolted on as an upgrade stay dark, though her own lamps work.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| blownKitFuse (with the spotlamps upgrade) | Each lamp kit has its own in-line fuse on its feed. |  |
+
+Q: Look at the dark lamp kit's in-line fuse holder.
+
+> Why we ask: Each lamp kit has its own fuse on its feed, so a fault in it can't take her own lamps out.
+
+| Answer | Still suspected |
+|---|---|
+| Glass clear, wire whole (a sound truck) | none of these |
+| Glass blackened | blownKitFuse |

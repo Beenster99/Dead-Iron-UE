@@ -1,5 +1,5 @@
 {
- "_about": "Fault-finding stage D5: tracks, winches and the power take-off, cranes and their legs, trailers, and faults on fitted upgrades. Format: /mnt/project-files/diagnosis/chart-format.md (the board thread's contract). Observers: Source/DeadIron/Sim/Diagnosis/ObserveMachines.cpp, reading Sim/Fix/MachineRules.h's Read:: classifiers. Order band 500-599.",
+ "about": "Fault-finding stage D5: tracks, winches and the power take-off, cranes and their legs, trailers, and faults on fitted upgrades. Format: /mnt/project-files/diagnosis/chart-format.md (the board thread's contract). Observers: Source/DeadIron/Sim/Diagnosis/ObserveMachines.cpp, reading Sim/Fix/MachineRules.h's Read:: classifiers. Order band 500-599.",
  "symptoms": [
   {"id": "track-off", "title": "A track keeps coming off", "say": "A track is off her, or keeps coming off on a turn.", "order": 500, "needs": ["tracks"]},
   {"id": "track-noisy", "title": "A clack or slap from her tracks", "say": "A loud clack or a slapping from a track as she pulls.", "order": 501, "needs": ["tracks"]},

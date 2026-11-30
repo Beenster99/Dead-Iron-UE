@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Special machines go wrong in their own ways**: the Thane's tracks come off, part, go slack and wear her sprockets; a road wheel seizes; winches shear their pin, slip their clutch, fray their cable or lose their power take-off; cranes creep and stall; legs stay up; a trailer's towing eye clunks and its plug corrodes; fitted lamps and the air compressor fail. Each is found by looking (or listening) and mended with a new spare from the parts book, carried to her and fitted with a left click ([[diagnose-machines]]).
 - **The winch cable links to its hook**: the cable now ends in a loop that passes through the hook's swivel eye, like two chain links, rather than running into it.
 
 ## 0.7.0

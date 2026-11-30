@@ -54,6 +54,6 @@ drawn on every plate, going round with them.
 
 ## Not yet
 
-Mending the tracks' faults by hand (a thrown or broken track, a seized road wheel: their faults are
-dealt with old tanks but have no hands yet, `Sim/Fix/Faults.cpp`); her tensioners from the cab or at
-her; drawing a thrown track off her wheels.
+Her tensioners from the cab; drawing a thrown track off her wheels. (Mending her tracks by hand, her
+tensioners at her, worn sprockets and seized road wheels came with the fault-finding board's special
+machines stage: Docs/Diagnosis.md "Special machines (D5)".)

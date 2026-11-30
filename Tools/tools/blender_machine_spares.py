@@ -132,7 +132,6 @@ def build_sprocket_ring(M):
         for (da, rr) in ((0.0, Ro - 0.035), (0.10, Ro - 0.01), (0.17, Ro + 0.035), (0.30, Ro + 0.035), (0.37, Ro - 0.01), (0.48, Ro - 0.035)):
             a = a0 + da * 2 * math.pi / n
             pts.append((rr * math.cos(a), rr * math.sin(a)))
-    holes = None
     ring = K.extrude_outline("teeth", pts, T, M["castiron"], plane="XY", at=(0, 0, zc), bev=0.003)
     inner = K.cyl("bore", Ri, T + 0.01, 64, None, axis="Z", at=(0, 0, zc))
     K.boolean(ring, inner)
@@ -200,11 +199,14 @@ def build_winch_cable(M):
     for cx in (xa, xb):
         objs.append(K.cyl("cheek", 0.17, 0.02, 64, M["timber"], axis="X", at=(cx, 0, 0), chamfer=0.003))
     objs.append(K.cyl("drum", 0.07, xb - xa - 0.012, 48, M["darktimber"], axis="X", at=((xa + xb) / 2, 0, 0)))
-    # The rope: layers of turns (a helix each, alternate ways), the outer layer laid fully round.
+    # The rope: the two outer layers of turns (a helix each); the layers under them, never seen, are one
+    # greasy wound mass on the drum (60 fps: a solid coil of every turn was 67k triangles).
     wr = 0.0065
-    for layer in range(5):
+    rc3 = 0.07 + wr + 3 * 2 * wr * 0.92
+    objs.append(K.cyl("woundRope", rc3 - wr * 0.6, xb - xa - 0.024, 48, M["steel"], axis="X", at=((xa + xb) / 2, 0, 0)))
+    for layer in (3, 4):
         rc = 0.07 + wr + layer * 2 * wr * 0.92
-        coil = K.helix("rope%d" % layer, rc, wr, xb - xa - 0.026, (xb - xa - 0.026) / (2 * wr), M["steel"], axis="X", at=((xa + xb) / 2, 0, 0), n=18)
+        coil = K.helix("rope%d" % layer, rc, wr, xb - xa - 0.026, (xb - xa - 0.026) / (2 * wr), M["steel"], axis="X", at=((xa + xb) / 2, 0, 0), n=12)
         objs.append(coil)
     # The free end with its eye, hanging off the outer layer.
     rc = 0.07 + wr + 5 * 2 * wr * 0.92
