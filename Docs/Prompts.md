@@ -38,8 +38,9 @@ actions, so they follow the device too:
 A name is read as the action whose default key it is, where the player is (on foot or in the seat:
 the left mouse is Work on foot and the cab's SeatWork in the seat), then as the one it is bound to now.
 
-On a pad, an action with no pad button (the winch's U / Y, the hook's H, the backpack's Tab, the second
-work button's right mouse) is shown by its keyboard key, the only way to do it so far. An LB combo shows
+On a pad, an action with no pad button (the spray gun's Z / X / B / N, the cab lever back in the seat)
+is shown by its keyboard key, the only way to do it so far. (The second work button, the hook, the
+winch at its box and the backpack got pad buttons on 30 Nov 2026: Docs/Controller.md.) An LB combo shows
 as two caps: `L1 + Cross`.
 
 ## Size and reading
@@ -54,4 +55,4 @@ the pack line over the hot bar.
 `Game/DIKeys.cpp`, then checks tokens, the old keyboard names, both pads' names, combos, the seat's
 buttons, rebinds, words that are not keys left alone, and that **every string in every file that adds
 prompts**, shown on a PlayStation pad on foot and in the seat, no longer names the mouse or a click
-(bar the right mouse, which has no pad button yet).
+(bar the right mouse in the seat, the cab lever back, which has no pad button).
