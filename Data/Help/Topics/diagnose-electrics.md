@@ -3,7 +3,7 @@ id: diagnose-electrics
 title: Batteries and starter
 section: Diagnosing faults
 order: 10
-keywords: battery, batteries, flat, flat battery, volts, voltage, multimeter, 24 V, booster, jump start, charged pair, starter, starter motor, seized starter, worn starter, weak starter, brushes, damp, damp starter, dynamo, dispersant, click, groan, clunk, slow cranking
+keywords: battery, batteries, flat, flat battery, volts, voltage, multimeter, 24 V, booster, jump start, charged pair, starter, starter motor, seized starter, worn starter, weak starter, brushes, damp, damp starter, dynamo, dispersant, click, groan, clunk, slow cranking, spark plugs, fouled plugs, glow plugs, cold start, won't fire cold
 covers: Docs/Diagnosis.md
 ---
 Everything starts with her batteries and starter motor. The **multimeter** (5) on her batteries (open the battery locker) tells you most of what you need: a healthy pair reads 24 V or a little over.
@@ -55,3 +55,26 @@ Everything starts with her batteries and starter motor. The **multimeter** (5) o
 **Fix**
 1. Take the **water dispersant** and hold **Left mouse** at the starter and dynamo until they read dry.
 2. If the damp has run her batteries down, start her with the booster pack. More in [[after-a-ford]].
+
+## Fouled spark plugs
+
+**What she does:** a petrol engine (the Scout) cranks well with the ignition on and won't fire, or fires on some cylinders and coughs.
+
+**Checklist**
+- Ignition (the master switch) on, batteries good on the multimeter (5)?
+- Bonnet open: screw a plug out with the torque wrench (2) and look at it: black and oily is fouled.
+
+**Fix**
+1. Order new **spark plugs** from the parts book ([[shop]]), one for each fouled plug.
+2. Take each fouled plug out, put a new one in its hole and screw it down with the torque wrench (2). More in [[spark-plugs]].
+
+## Burnt-out glow plugs
+
+**What she does:** a diesel from cold cranks and cranks with white smoke and won't fire. Warm, or with starting spray, she goes.
+
+**Checklist**
+- Batteries good on the multimeter (5)? Then it's her glow plugs.
+
+**Fix**
+1. Starting spray in her air intake gets her going for now.
+2. Order new **glow plugs** from the parts book ([[shop]]), one per cylinder, and swap them with the torque wrench (2). More in [[spark-plugs]].

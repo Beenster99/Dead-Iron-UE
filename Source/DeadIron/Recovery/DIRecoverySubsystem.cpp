@@ -247,19 +247,21 @@ FVector UDIRecoverySubsystem::DesignPoint(const ADITruck* T, const V3& P)
 	return T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(P - T->Sim()->Kit().Com));
 }
 
-bool UDIRecoverySubsystem::Fairlead(const ADITruck* T, FVector& Out)
+bool UDIRecoverySubsystem::Fairlead(const ADITruck* T, FVector& Out, int32 Which)
 {
 	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
-	if (!S || !S->Winch.Has || !T->Sim()) return false;
-	Out = DesignPoint(T, S->Winch.Fairlead);
+	const DeadIronSim::WinchSpec* W = S ? (Which ? &S->RearWinch : &S->Winch) : nullptr;
+	if (!W || !W->Has || !T->Sim()) return false;
+	Out = DesignPoint(T, W->Fairlead);
 	return true;
 }
 
-bool UDIRecoverySubsystem::HookRest(const ADITruck* T, FVector& Out)
+bool UDIRecoverySubsystem::HookRest(const ADITruck* T, FVector& Out, int32 Which)
 {
 	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
-	if (!S || !S->Winch.Has || !T->Sim()) return false;
-	Out = DesignPoint(T, S->Winch.HookRest);
+	const DeadIronSim::WinchSpec* W = S ? (Which ? &S->RearWinch : &S->Winch) : nullptr;
+	if (!W || !W->Has || !T->Sim()) return false;
+	Out = DesignPoint(T, W->HookRest);
 	return true;
 }
 
@@ -332,12 +334,30 @@ std::string UDIRecoverySubsystem::Who(const APawn* P)
 
 int32 UDIRecoverySubsystem::SlotOf(const ADITruck* T) const
 {
+	// (Not her rear winch's slot: V5, RecoveryWorld::MainOf.)
 	for (int32 i = 0; i < Slots.Num(); i++)
-		if (Slots[i].Get() == T && T) return i;
+		if (Slots[i].Get() == T && T && (!RWorld || RWorld->MainOf(i) == i)) return i;
 	return -1;
 }
 
 ADITruck* UDIRecoverySubsystem::TruckAt(int32 Slot) const { return Slots.IsValidIndex(Slot) ? Slots[Slot].Get() : nullptr; }
+
+int32 UDIRecoverySubsystem::WinchSlot(const ADITruck* T, int32 Which) const
+{
+	const int32 Slot = SlotOf(T);
+	if (Slot < 0 || !RWorld) return -1;
+	return Which ? RWorld->RearOf(Slot) : Slot;
+}
+
+int32 UDIRecoverySubsystem::HeldSlot(const APawn* P) const
+{
+	if (!RWorld || !P) return -1;
+	const std::string W = Who(P);
+	for (int32 i = 0; i < Slots.Num(); i++)
+		if (const DeadIronSim::WinchState* S = RWorld->Has(i) ? RWorld->Winch(i) : nullptr)
+			if (S->Hook == EHook::Held && S->Holder == W) return i;
+	return -1;
+}
 
 int32 UDIRecoverySubsystem::AddAnchorsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY)
 {
@@ -457,6 +477,7 @@ void UDIRecoverySubsystem::Sync()
 		{
 			const DeadIronSim::RecoverySpec* Now = SpecFor(T);
 			if (Now && (RWorld->SimOf(Have) != T->Sim() || RWorld->SpecOf(Have) != Now)) RWorld->Retarget(Have, T->Sim(), Now);
+			MapRear(T, Have);
 			continue;
 		}
 		const DeadIronSim::RecoverySpec* Spec = SpecFor(T);
@@ -467,6 +488,7 @@ void UDIRecoverySubsystem::Sync()
 		const int32 Slot = RWorld->AddTruck(T->SimState(), T->Sim(), Spec, !J);
 		if (Slots.Num() <= Slot) Slots.SetNum(Slot + 1);
 		Slots[Slot] = T;
+		MapRear(T, Slot);
 	}
 	// A player who has gone lets go of all they held.
 	TSet<FString> Holding;
@@ -480,6 +502,22 @@ void UDIRecoverySubsystem::Sync()
 		const TWeakObjectPtr<APawn>* P = Players.Find(H);
 		if (!P || !P->IsValid()) RWorld->LetGo(TCHAR_TO_UTF8(*H));
 	}
+}
+
+void UDIRecoverySubsystem::MapRear(ADITruck* T, int32 Slot)
+{
+	// (V5) Her rear winch's slot is hers too (TruckAt gives her); a slot the world has dropped (the upgrade
+	// off) is no one's.
+	for (int32 i = 0; i < Slots.Num(); i++)
+		if (!RWorld->Has(i) && Slots[i].IsValid())
+		{
+			Slots[i] = nullptr;
+			Levers.Remove(i);
+		}
+	const int32 R = RWorld->RearOf(Slot);
+	if (R < 0) return;
+	if (Slots.Num() <= R) Slots.SetNum(R + 1);
+	Slots[R] = T;
 }
 
 void UDIRecoverySubsystem::CarryHooks()
@@ -518,7 +556,7 @@ void UDIRecoverySubsystem::BeginTick(double TickDt, DeadIronSim::IDig* Dig)
 		ADITruck* T = TruckAt(It.Key());
 		APawn* By = It.Value().By.Get();
 		DeadIronSim::WinchState* W = RWorld->Has(It.Key()) ? RWorld->Winch(It.Key()) : nullptr;
-		const bool bStill = T && By && W && (By == T || AtWinchControls(By, T));
+		const bool bStill = T && By && W && (By == T || AtWinchControls(By, T, RWorld->MainOf(It.Key()) != It.Key() ? 1 : 0));
 		if (!bStill)
 		{
 			if (W) W->Lever = 0;
@@ -646,6 +684,7 @@ void UDIRecoverySubsystem::Publish()
 		if (!W || !Spec || !Spec->Winch.Has) continue;
 		FDIWinchSnap N;
 		N.Truck = Slots[i].Get();
+		N.Which = RWorld->MainOf(i) != i ? 1 : 0;
 		N.Hook = uint8(W->Hook);
 		N.HookPos = DITruckFrame::ToUnreal(W->HookPos);
 		if (W->Hook == EHook::Held)
@@ -744,12 +783,13 @@ void UDIRecoverySubsystem::Publish()
 
 // ---- host: hands ----
 
-bool UDIRecoverySubsystem::AtWinchControls(const APawn* P, const ADITruck* T)
+bool UDIRecoverySubsystem::AtWinchControls(const APawn* P, const ADITruck* T, int32 Which)
 {
 	// By her fairlead (U and Y), or at her winch's own control box where it stands apart (the Carrier's at
-	// her tail: Data/Fix/works.json winchBox, drawn by Fix/DIHandLevers).
+	// her tail: Data/Fix/works.json winchBox, drawn by Fix/DIHandLevers). A rear winch: by its fairlead.
 	FVector F, Out, Up;
-	if (Fairlead(T, F) && Near(P, F, BoxNear)) return true;
+	if (Fairlead(T, F, Which) && Near(P, F, BoxNear)) return true;
+	if (Which) return false;
 	const UDIFixComponent* Fx = T ? T->FindComponentByClass<UDIFixComponent>() : nullptr;
 	return Fx && Fx->WinchBoxAt(F, Out, Up) && Near(P, F, BoxNear);
 }
@@ -788,10 +828,10 @@ ADITruck* UDIRecoverySubsystem::HookHeldBy(const APawn* P) const
 	return nullptr;
 }
 
-bool UDIRecoverySubsystem::HostTakeHook(APawn* P, ADITruck* T, FString* Why)
+bool UDIRecoverySubsystem::HostTakeHook(APawn* P, ADITruck* T, FString* Why, int32 Which)
 {
 	Sync();
-	const int32 Slot = SlotOf(T);
+	const int32 Slot = WinchSlot(T, Which);
 	DeadIronSim::WinchState* W = Slot >= 0 ? RWorld->Winch(Slot) : nullptr;
 	if (!W || !P) return false;
 	UDIKitComponent* K = KitOf(P);
@@ -801,7 +841,7 @@ bool UDIRecoverySubsystem::HostTakeHook(APawn* P, ADITruck* T, FString* Why)
 		return false;
 	}
 	FVector At;
-	if (W->Hook == EHook::Home) HookRest(T, At);
+	if (W->Hook == EHook::Home) HookRest(T, At, Which);
 	else At = DITruckFrame::ToUnreal(W->HookPos);
 	if (W->Hook == EHook::Anchored && W->On.IsTruck())
 	{
@@ -831,8 +871,7 @@ bool UDIRecoverySubsystem::HostTakeHook(APawn* P, ADITruck* T, FString* Why)
 bool UDIRecoverySubsystem::HostAttachHook(APawn* P, const FDIHookTarget& To, FString* Why)
 {
 	Sync();
-	ADITruck* T = HookHeldBy(P);
-	const int32 Slot = SlotOf(T);
+	const int32 Slot = HeldSlot(P);
 	if (Slot < 0) return false;
 	FVector At;
 	if (!TargetAt(To, At) || !Near(P, At, HandsNear))
@@ -865,8 +904,7 @@ bool UDIRecoverySubsystem::HostAttachHook(APawn* P, const FDIHookTarget& To, FSt
 bool UDIRecoverySubsystem::HostDropHook(APawn* P)
 {
 	Sync();
-	ADITruck* T = HookHeldBy(P);
-	const int32 Slot = SlotOf(T);
+	const int32 Slot = HeldSlot(P);
 	if (Slot < 0) return false;
 	Ground.Around = DITruckFrame::FromUnreal(HandOf(P)).y;
 	const bool b = RWorld->DropHook(Slot, Who(P));
@@ -877,8 +915,7 @@ bool UDIRecoverySubsystem::HostDropHook(APawn* P)
 bool UDIRecoverySubsystem::HostReeve(APawn* P, int32 Strap, FString* Why)
 {
 	Sync();
-	ADITruck* T = HookHeldBy(P);
-	const int32 Slot = SlotOf(T);
+	const int32 Slot = HeldSlot(P);
 	V3 B;
 	if (Slot < 0 || !RWorld->BlockAt(Strap, B)) return false;
 	if (!Near(P, DITruckFrame::ToUnreal(B), HandsNear))
@@ -893,13 +930,13 @@ bool UDIRecoverySubsystem::HostReeve(APawn* P, int32 Strap, FString* Why)
 	return b;
 }
 
-bool UDIRecoverySubsystem::HostLever(APawn* P, ADITruck* T, int32 Dir)
+bool UDIRecoverySubsystem::HostLever(APawn* P, ADITruck* T, int32 Dir, int32 Which)
 {
 	Sync();
-	const int32 Slot = SlotOf(T);
+	const int32 Slot = WinchSlot(T, Which);
 	DeadIronSim::WinchState* W = Slot >= 0 ? RWorld->Winch(Slot) : nullptr;
 	if (!W || !P) return false;
-	if (P != T && !AtWinchControls(P, T)) return false;
+	if (P != T && !AtWinchControls(P, T, Which)) return false;
 	W->Lever = FMath::Clamp(Dir, -1, 1);
 	if (W->Lever == 0) Levers.Remove(Slot);
 	else Levers.Add(Slot, {P, W->Lever});

@@ -550,7 +550,8 @@
   "axleFront": "axle light",
   "axleRear": "axle light",
   "axleRear2": null,
-  "wheel": "wheel light"
+  "wheel": "wheel light",
+  "glowPlugs": "glowPlugs diesel"
  },
  "ctis": null,
  "deckGrip": 0.85,
@@ -587,6 +588,23 @@
   "about": "V5's winch bar (Docs/Haul.md \"Towing\"): off as she comes. A rigid A-frame bar m long from her tow hook to a towed truck's front, steering her.",
   "on": 0,
   "bar": 2.0
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.41,
+   2.7
+  ],
+  "hookRest": [
+   0,
+   0.41,
+   2.85
+  ],
+  "maxCable": 30,
+  "speed": 0.2,
+  "speedRpm": 1000,
+  "pull": 15000
  },
  "towPoints": {
   "front": [

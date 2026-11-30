@@ -214,6 +214,60 @@ every stud whose bolt isn't out, on an instanced mesh attached to the wheel (it 
 the axle and sized to the stud circle; one undone with the spanner comes off, done up it goes back on.
 Every machine, from the replicated bolt lists. The part carry check's `nuts` step counts them.
 
+## Bolts you can see, and the bolt that falls
+
+The person (30 Nov 2026): "The game doesnt do a great job of highlighting what can be removed - the bolts
+need to be easier to see and actually animated as real bolts (like Dead Iron original). When we undo a bolt
+it should fall to the ground - the highlighter hoop should be a bit bolder. When we have a part in hand and
+walk to the car, when we are in a certain range the location of the part should highlight to indicate to
+us that we can click to put it there."
+
+As Dead Iron's `view/boltsView.ts` and `app/bolting.ts` (64766a9), with Unreal's lighting and physics:
+
+- **The models**: `Tools/workshop/make_bolt_heads.py` writes `Data/Workshop/Bolts/` (plain Python glTF, as
+  the wheel nut): `bolt_head.glb` (a flanged hex head, 22 mm across the flats), `bolt.glb` (with its 35 mm
+  threaded shank), `screw_head.glb` (an 18 mm cross-point pan head) and `screw.glb` (with its pointed
+  shank). `Tools/ue_build_workshop.py` imports them as `/Game/Workshop/SM_BoltHead`, `SM_Bolt`,
+  `SM_ScrewHead`, `SM_Screw` (no collision, Nanite off; "bolts PASS: 4 models").
+- **A head on every fixing done up**: `UDITeardownComponent::ShowBolts` draws one instanced mesh per part,
+  attached to the part (a door's heads swing with it), with a head on each of its bolts or screws that is
+  in. Every machine, from the replicated bolt lists, like the wheel nuts (which stay `ShowNuts`'s). Each
+  head sits on the metal: as Dead Iron's `faceOf`, the part's thinnest side (out away from her middle) gives
+  the way to look, and a line along it onto the part's shape (`DIPartShapes::Trace`) finds the face and its
+  slope within 2.5 cm of the bolt's own point; the head is sunk 1.2 mm into it (no coplanar faces). Heads
+  are 15 % bigger on parts of 40 kg and over, 15 % smaller under 3 kg; not drawn beyond 30 m.
+- **The bolt being turned turns**: with the torque wrench or screwdriver held on a bolt, it is drawn
+  turning (60 degree pulls of 0.35 s with 0.2 s back to seat, the screwdriver 90 degree twists: Dead Iron's
+  `M.spanner` and `M.screwdriver`) and rising out of its hole (16 mm, a screw 7 mm, Dead Iron's
+  `M.bolt.lift`) as it is undone, sinking home as it is done up; a slack one pulled up turns a little in
+  place. It is left out of the heads meanwhile (`SetTurning`). The owner's machine draws its own from its
+  keys and sends `ServerSetTurn` when a turn starts or stops (not every frame); the others draw it from
+  the replicated `UDIWorkshopHands::Turn` (`COND_SkipOwner`), counting it through at her bolt time.
+  Wheel nuts turn the same way.
+- **An undone bolt falls**: when a bolt (screw, nut) of hers goes from in to out, every machine drops its own
+  `ADIFallenBolt` (`Workshop/DIFallenBolt.h`): the whole bolt with its shank, springing off its hole along
+  the way out and up (0.5 and 0.6 m/s, Dead Iron's `drop()`), tumbling, landing on the floor or the ground
+  with a tink (`clink_A`, higher), and lying there, its physics put to sleep. It collides with world static
+  only, so it drops past her body box to the floor under her. Done back up, the one from that hole is taken
+  up off the floor. Nothing drops as she arrives or for a guest joining late (her bolts are only noted then).
+  At most 80 lie in a world (the oldest goes). No wire traffic: each machine drops its own, so where one
+  rests can differ by a few centimetres between machines.
+- **Bolder hoops**: the rings round the bolts the tool can turn are thicker (3.5 px, the one pointed at
+  5 px), never under 8 px across, with a dark edge under the colour so they read on bright paint
+  (`UDIWorkshopHands::DrawHoop`).
+- **The glow** (`/Game/Workshop/Materials/M_FitGlow`: unlit, translucent, seen through what is in front, a
+  brighter rim, pulsing when `Pulse` is 1). Carrying a part within `FitRange` (300 cm) of its place on a
+  truck that takes it, the place glows green and beats, drawn in the part's own shape where it goes, with a
+  green hoop on screen round it, and the prompt says "Left mouse: put the ... on (its place glows)"; a click
+  puts it on. As Dead Iron's guide, the part you look at glows a steady gold when it can come off now (empty
+  hands), or with the torque wrench or screwdriver when its fixings are that tool's. The owner's machine
+  only (`WantGlow`, `ApplyGlow`).
+- **Check**: `Tools/bolt_test.ps1` (`-DIBoltTest`, `Workshop/DIBoltTest.h`): host and guest on one PC. The
+  host's player: heads on every bolt in, aim (part glows), turn (drawn rising, left out of the heads),
+  fall (an `SM_Bolt` at rest below its hole, on something), doup (back in, head back, the fallen one gone),
+  fitspot (a light part carried: no glow 9 m off, its place glows within reach) and fit (a click puts it
+  on). The guest: heads, seeturn, seefall, seedoup, as a friend would see them.
+
 ## Sounds
 
 A part put down or dropped makes a metal drop (`metal_drop_0..3`, `Tools/workshop/make_drop_sounds.py`,

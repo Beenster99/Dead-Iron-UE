@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: wheel nut, wheel nuts, nut, nuts, studs, injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height
+keywords: glow, glows, gold, green, fit, fits, fitting, falls, fallen, drops, floor, hoop, hoops, head, heads, wheel nut, wheel nuts, nut, nuts, studs, injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -31,14 +31,24 @@ While you carry a part, an **orange square** on the floor shows where it will go
 
 ## Which bolts you can turn
 
-With the **torque wrench** or **screwdriver** in your hand, every bolt or screw near you that it can turn right now is ringed:
+Every bolt and screw that holds a part on is there to see: a steel hex head on each bolt, a cross-head on each screw.
+
+With the **torque wrench** or **screwdriver** in your hand, the part you look at glows gold, and every bolt or screw near you that it can turn right now is ringed with a bold hoop:
 
 - **Green**: it's in. Undo it with **Left mouse**.
 - **Amber**: it's out. Do it back up with **Right mouse**.
 - **Red** (the torque wrench): it's in but slack, done up short of its torque. Set the wrench higher and pull it up with **Right mouse** ([[torque-wrench]]).
 - The one you're pointing at gets a bigger ring, and a white ring fills round it as you turn it.
 
+While you hold the button the bolt turns with the wrench and backs out of its hole. Once it's free it **drops to the ground** and lies there under her. Do it back up and it goes back in its hole, off the floor. Your friends see the same in co-op.
+
 A bolt without a ring is either the other tool's job, or under something still on her (or behind her shut bonnet). Clear what's in its way first.
+
+With empty hands (**1**), a part that can come off right now glows gold when you look at it.
+
+## Putting a part back on
+
+Carry the part to her. Once you're close enough (about 3 m), its place on her **glows green** in the part's own shape, with a green hoop round it, and the prompt says **Left mouse: put it on**. Click and it goes on, loose: turn its bolts back in with **Right mouse**.
 
 ## Where the jack goes
 

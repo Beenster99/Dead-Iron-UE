@@ -134,7 +134,10 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	if (!SIMTEST_CHECK(Json::ParseFile("SimTest/Vehicle/data/traces/" + Name + ".json", Tr, &Err), ("trace " + Name + " loads " + Err).c_str())) return false;
 	const std::string Kind = Tr.Str("kind");
 	VehicleSpec Spec;
-	if (!SIMTEST_CHECK(VehicleSpec::LoadFile("Data/Sim/Vehicles/" + Kind + ".json", Spec, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's Scout was a diesel when these were recorded; Dead Iron UE's is its petrol four
+	// (Docs/SparkPlugs.md), so her traces run on the diesel she was: SimTest/Vehicle/data/scout_diesel.json.)
+	const std::string SpecPath = Kind == "scout" ? std::string("SimTest/Vehicle/data/scout_diesel.json") : "Data/Sim/Vehicles/" + Kind + ".json";
+	if (!SIMTEST_CHECK(VehicleSpec::LoadFile(SpecPath, Spec, &Err), ("spec loads " + Err).c_str())) return false;
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);

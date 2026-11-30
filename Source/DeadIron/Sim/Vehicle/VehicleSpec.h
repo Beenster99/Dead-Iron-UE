@@ -76,6 +76,19 @@ struct VehicleSpec
 		struct { double Lag = 0.5; } OldSmoke;
 		struct { double FireRpm = 0, FireLess = 0, Torque = 0, Use = 0, Evaporate = 0, KnockAbove = 0, Wear = 0; } Ether;
 		struct { double Ingest = 0, LockAt = 1, BendRpm = 0, Bend = 0, Expel = 0; } Drown;
+		// A petrol engine's ignition and carburettor (Dead Iron engine.ignition, sim/ignition.ts; Dead Iron
+		// UE: each cylinder has a spark plug of its own, a part `plug<n>`, Docs/SparkPlugs.md).
+		struct
+		{
+			struct { double LowVolts = 20, NoVolts = 15, Fires = 0.35; } Spark;
+			struct { double ColdBelow = 0.5, ColdFire = 2.4, RichSmoke = 0.5, RichMiss = 0.25, ColdEven = 0.3, ColdThin = 1.5; } Choke;
+			struct { double Refill = 0.3, GumFill = 0.25, GumMiss = 0.55, GumClears = 1800; } Carb;
+		} Ignition;
+		// A diesel's glow plugs (Dead Iron UE, Docs/SparkPlugs.md): one per cylinder, a part `glow<n>`.
+		// While her engine is cold a cylinder whose glow plug is burnt out or missing misses ColdMiss more
+		// of the time, and with all of them dead she must turn ColdFire times faster to catch (her
+		// starter can't: starting spray gets her going). A glow plug out leaves its cylinder open.
+		struct { bool On = false; double ColdFire = 2.2, ColdMiss = 0.5; } Glow;
 	} Engine;
 	struct
 	{

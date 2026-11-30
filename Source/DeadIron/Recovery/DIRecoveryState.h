@@ -46,6 +46,9 @@ struct FDIWinchSnap
 	UPROPERTY() int8 Lever = 0;
 	UPROPERTY() float Rpm = 0.f;
 	UPROPERTY() bool bRunning = false;
+	// (V5) Which of her winches: 0 her own at her nose, 1 the rear winch upgrade's at her tail
+	// (Docs/VehicleUpgrades.md "The rear winch"), each with its own cable and hook.
+	UPROPERTY() uint8 Which = 0;
 };
 
 USTRUCT()
@@ -121,7 +124,7 @@ public:
 	UPROPERTY(Replicated) TArray<FDIStowSnap> Stowed;
 	UPROPERTY(Replicated) TArray<FDIJobSnap> Jobs;
 
-	const FDIWinchSnap* WinchOf(const ADITruck* T) const;
+	const FDIWinchSnap* WinchOf(const ADITruck* T, int32 Which = 0) const;
 	// Where her hook is drawn now (Unreal's), false at home.
 	bool HookDrawnAt(const FDIWinchSnap& W, FVector& Out) const;
 	// For the hands-off checks: the points her winch line is drawn through (fairlead first, the hook last);
@@ -144,6 +147,7 @@ private:
 	struct FWinchDraw
 	{
 		TWeakObjectPtr<ADITruck> Truck;
+		uint8 Which = 0; // her front winch or her rear one (FDIWinchSnap::Which)
 		UCableComponent* Cable = nullptr; // fairlead to hook (or to the block)
 		UCableComponent* Second = nullptr; // block to hook
 		UProceduralMeshComponent* Hook = nullptr; // a forged hook (Sim/Recovery/HookShape), its eye's top at its origin

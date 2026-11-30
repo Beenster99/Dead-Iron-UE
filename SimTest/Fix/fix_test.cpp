@@ -117,7 +117,7 @@ int main()
 
 	SIMTEST_SECTION("The fault list and the conditions");
 	{
-		SIMTEST_CHECK(Faults().size() == 29, "29 faults: Dead Iron's 28 and the damp starter");
+		SIMTEST_CHECK(Faults().size() == 30, "30 faults: Dead Iron's 28, the damp starter and burnt glow plugs");
 		SIMTEST_CHECK(FaultById("seizedStop") && FaultById("seizedStop")->Needs == 1, "the seized stop lever is a quick fix");
 		SIMTEST_CHECK(ConditionFits("batteries", R.Spec) && ConditionFits("fuel", R.Spec) && ConditionFits("stop", R.Spec), "the yard's three conditions fit the Ranger");
 		SIMTEST_CHECK(!ConditionFits("coil", R.Spec), "a diesel has no coil");
@@ -371,6 +371,52 @@ int main()
 		}
 		const auto Bar = Items.DefaultHotBar();
 		SIMTEST_CHECK(Bar.size() == 10 && Bar[0].empty() && Bar[1] == "spanner", "the hot bar: 1 empties the hands, 2 the spanner");
+	}
+
+	SIMTEST_SECTION("Plugs (Docs/SparkPlugs.md): fouled spark plugs on the petrol Scout, burnt-out glow plugs on a diesel");
+	{
+		Rig P;
+		if (SIMTEST_CHECK(P.Load("scout"), "the Scout's numbers load"))
+		{
+			SIMTEST_CHECK(ConditionFits("plugs", P.Spec) && !ConditionFits("glow", P.Spec) && !ConditionFits("coil", P.Spec), "the Scout can have fouled plugs; no glow plugs; her coil isn't dealt yet");
+			SIMTEST_CHECK(ConditionFits("stop", P.Spec) && ConditionFits("abandoned", P.Spec), "no stop lever on a petrol engine: fouled plugs stand in (a wreck of a Scout too)");
+			P.New("plugs");
+			int Fouled = 0;
+			for (int c = 0; c < 4; c++) Fouled += P.T.FaultIn(PlugPlace(c).c_str(), "fouled") > 0.5;
+			SIMTEST_CHECK(P.Has("fouledPlugs") && Fouled >= 3, "dealt: three or four of her plugs fouled, and the fault list says so");
+			auto Crank = [&P](double Seconds) {
+				P.T.Master = true;
+				P.T.Stop = true;   // her choke out: she's cold
+				for (int k = 0; k < int(Seconds * 60) && !P.T.Engine.Running; k++)
+				{
+					P.T.Starter = true;
+					P.Run(1.0 / 60);
+				}
+				P.T.Starter = false;
+				P.Run(1);
+				return P.T.Engine.Running;
+			};
+			SIMTEST_CHECK(!Crank(5), "she cranks on the choke and won't run");
+			for (int c = 0; c < 4; c++)
+			{
+				P.T.TakePart(PlugPlace(c).c_str());
+				P.T.PutPart({PlugPlace(c), 0, {}});
+			}
+			SIMTEST_CHECK(!P.Has("fouledPlugs"), "new plugs in every hole: the fault is gone");
+			SIMTEST_CHECK(Crank(6), "and she starts");
+		}
+		Rig D;
+		D.Load("ranger");
+		SIMTEST_CHECK(ConditionFits("glow", D.Spec) && !ConditionFits("plugs", D.Spec), "the Ranger can have burnt-out glow plugs, no spark plugs");
+		D.New("glow");
+		SIMTEST_CHECK(D.Has("burntGlowPlugs") && D.T.FaultIn("glow5", "burnt") == 1, "dealt: every glow plug burnt out");
+		SIMTEST_CHECK(!D.TryStart(6), "cold, she won't fire");
+		for (int c = 0; c < D.Spec.Engine.Cylinders; c++)
+		{
+			D.T.TakePart(GlowPlace(c).c_str());
+			D.T.PutPart({GlowPlace(c), 0, {}});
+		}
+		SIMTEST_CHECK(!D.Has("burntGlowPlugs") && D.TryStart(6), "new glow plugs in: she starts");
 	}
 
 	return SimTest::Finish("fix_test");

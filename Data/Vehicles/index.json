@@ -231,6 +231,13 @@
    "paintable": false,
    "metallic": 0,
    "roughness": 0.1
+  },
+  "ceramic": {
+   "tag": "ceramic",
+   "finish": "ceramic",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.25
   }
  }
 }

@@ -137,6 +137,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.Ballast = E.Bool("ballast");
 		P.Point = E.Str("point");
 		P.Slot = E.Str("slot");
+		P.Swap = E.Str("swap");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
 		if (P.bHinged)
 		{
@@ -393,7 +394,8 @@ ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, st
 	// (A body part goes back only on her own kind's place. Catalogue parts that fit across kinds by
 	// their tags, Dead Iron sim/catalogue.ts, are not ported yet. A vehicle upgrade goes on any kind
 	// that has its place: the place is only there where her fitting point takes it.)
-	if (FromKind != Reg->Kind && P->Upgrade.empty()) return ERefusal::WrongKind;
+	// (A spark or glow plug, `swap`, goes in any of her holes for one, whatever kind it came off: Docs/SparkPlugs.md.)
+	if (FromKind != Reg->Kind && P->Upgrade.empty() && P->Swap.empty()) return ERefusal::WrongKind;
 	if (!IsGone(Id)) return ERefusal::NotOff;
 	if (!P->Upgrade.empty() && !P->Ballast && Reg->UpgradeAllowanceKg >= 0 && Reg->UpgradeMass(Gone) + P->Mass > Reg->UpgradeAllowanceKg + 1e-9)
 		return ERefusal::OverAllowance;
@@ -425,6 +427,26 @@ ERefusal Teardown::Fit(const std::string& FromKind, const std::string& Id)
 	if (P->Fixing != EFixing::Hand && !P->Bolts.empty()) Unbolted[Id] = AllOut(*P);
 	Slack.erase(Id);
 	return ERefusal::None;
+}
+
+std::string Teardown::SwapInto(const std::string& Id, const V3* Near) const
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P || P->Swap.empty()) return Id;
+	if (!Near && IsGone(Id)) return Id;
+	std::string Best;
+	double BestD = 1e30;
+	for (const Place& Q : Reg->Places)
+	{
+		if (Q.Swap != P->Swap || !IsGone(Q.Id)) continue;
+		const double D = Near ? (Q.Pivot - *Near).Length() : double(&Q - &Reg->Places[0]);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = Q.Id;
+		}
+	}
+	return Best;
 }
 
 bool Teardown::SetOpen(const std::string& Id, bool bOpen)

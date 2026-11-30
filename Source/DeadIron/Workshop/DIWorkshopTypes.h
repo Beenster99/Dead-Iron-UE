@@ -23,6 +23,46 @@ enum class EDIWorkTool : uint8
 	Count UMETA(Hidden)
 };
 
+class UDITeardownComponent;
+
+// A bolt (screw, wheel nut) someone is turning, as the others see it (UDIWorkshopHands::Turn): which, and
+// which way, so every machine draws it turning out of its hole or into it (the person, 30 Nov 2026: "actually
+// animated as real bolts (like Dead Iron original)").
+UENUM()
+enum class EDIBoltTurnWay : uint8
+{
+	None,
+	Out,      // being undone: turns out, rising from its hole
+	In,       // being done up: turns in, sinking home
+	PullUp,   // in but slack, pulled up with the torque wrench: turns a little, in place
+};
+
+USTRUCT()
+struct FDIBoltTurn
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<UDITeardownComponent> Truck;
+	UPROPERTY() FName Part;
+	UPROPERTY() int8 Bolt = -1;
+	UPROPERTY() EDIBoltTurnWay Way = EDIBoltTurnWay::None;
+
+	bool IsOn() const { return Way != EDIBoltTurnWay::None && Bolt >= 0 && Truck != nullptr; }
+	bool Same(const FDIBoltTurn& O) const { return Truck == O.Truck && Part == O.Part && Bolt == O.Bolt && Way == O.Way; }
+};
+
+// A fault a loose part carries off the truck it came from (Sim TruckState::TakePart: a fouled spark plug,
+// a seized starter), back into whichever truck it goes on. Docs/SparkPlugs.md.
+USTRUCT()
+struct FDIPartFault
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FName Name;
+	UPROPERTY()
+	float Amount = 0.f;
+};
+
 // A dent in a part as replicated (Sim/Condition/PartDent.h: its own frame, glTF axes, m).
 USTRUCT()
 struct FDIPartDent

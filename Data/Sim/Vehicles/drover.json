@@ -576,7 +576,8 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel"
  },
  "ctis": {
   "inflate": 0.035,
@@ -615,6 +616,23 @@
   "at": [0, 0.55, 5.6],
   "lift": 0.6,
   "capacity": 6000
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.43,
+   4.99
+  ],
+  "hookRest": [
+   0,
+   0.43,
+   5.14
+  ],
+  "maxCable": 30,
+  "speed": 0.16,
+  "speedRpm": 1000,
+  "pull": 66000
  },
  "towPoints": {
   "front": [
