@@ -1,6 +1,9 @@
 #include "Game/DIAutoTest.h"
 
 #include "DeadIron.h"
+#include "Avatar/DIAvatarComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
@@ -14,6 +17,8 @@ namespace
 {
 constexpr double CoopTimeout = 300.0;   // seconds before a co-op step counts as failed
 constexpr float WalkCm = 300.f;
+constexpr double CrouchHold = 2.0;   // seconds crouched, then stood, three times
+constexpr double CrouchMostOff = 5.0;   // cm a stood body may be off the floor
 }
 
 ADIAutoTest::ADIAutoTest()
@@ -71,7 +76,10 @@ void ADIAutoTest::Tick(float DeltaSeconds)
 	if (PerfSeconds > 0.f && !bPerfDone) TickPerf(DeltaSeconds);
 	if (Role == TEXT("host")) TickHost();
 	else if (Role == TEXT("guest")) TickGuest(DeltaSeconds);
-	const bool bCoopDone = Role.IsEmpty() || (Role == TEXT("host") ? bSawGuestLeave : bPassedCoop);
+	if (bFailed) return;
+	if (bPassedCoop && CrouchState < 2) TickCrouch();
+	if (bFailed) return;
+	const bool bCoopDone = Role.IsEmpty() || (Role == TEXT("host") ? (bSawGuestLeave && CrouchState == 2) : (bPassedCoop && CrouchState == 2));
 	if (bCoopDone && (PerfSeconds <= 0.f || bPerfDone)) Quit();
 }
 
@@ -167,6 +175,71 @@ void ADIAutoTest::TickGuest(float DeltaSeconds)
 		bPassedCoop = true;
 		Pass(TEXT("coop:walked-and-see-host"));
 	}
+}
+
+void ADIAutoTest::TickCrouch()
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World->GetFirstPlayerController();
+	ACharacter* Mine = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+	if (!Mine) return;
+	if (CrouchState == 0)
+	{
+		CrouchState = 1;
+		CrouchStart = Age;
+		CrouchFlips = 0;
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST coop:crouch start (%s)"), *Role);
+	}
+	// Down, up, three times, CrouchHold seconds each, then a last CrouchHold stood.
+	const int32 Want = FMath::Min(6, int32((Age - CrouchStart) / CrouchHold));
+	while (CrouchFlips < Want)
+	{
+		++CrouchFlips;
+		if (CrouchFlips % 2) Mine->Crouch();
+		else Mine->UnCrouch();
+	}
+	// Every character in the game, stood up on the ground for a second since it last changed.
+	for (TActorIterator<ACharacter> It(World); It; ++It)
+	{
+		ACharacter* C = *It;
+		const UCapsuleComponent* Cap = C ? C->GetCapsuleComponent() : nullptr;
+		const UCharacterMovementComponent* Move = C ? C->GetCharacterMovement() : nullptr;
+		const UDIAvatarComponent* A = UDIAvatarComponent::Of(C);
+		if (!Cap || !Move || !A || C->GetAttachParentActor()) continue;
+		FGaps& G = Gaps.FindOrAdd(TWeakObjectPtr<ACharacter>(C));
+		if (G.bWasCrouched != C->bIsCrouched) { G.bWasCrouched = C->bIsCrouched; G.Changed = Age; }
+		if (C->bIsCrouched || !Move->IsMovingOnGround() || Age - G.Changed < 1.0) continue;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DITestFloor), false, C);
+		for (TActorIterator<ACharacter> Other(World); Other; ++Other) Q.AddIgnoredActor(*Other);
+		const FVector Mid = Cap->GetComponentLocation();
+		const double Half = Cap->GetScaledCapsuleHalfHeight();
+		FHitResult Hit;
+		if (!World->LineTraceSingleByChannel(Hit, Mid, Mid - FVector(0, 0, Half + 100.0), ECC_WorldStatic, Q) || Hit.bStartPenetrating) continue;
+		const double CapGap = (Mid.Z - Half) - Hit.ImpactPoint.Z;
+		const double BodyGap = A->BodyFrame().GetLocation().Z - Hit.ImpactPoint.Z;
+		if (FMath::Abs(CapGap) > FMath::Abs(G.Capsule)) G.Capsule = CapGap;
+		if (FMath::Abs(BodyGap) > FMath::Abs(G.Body)) G.Body = BodyGap;
+		++G.Seen;
+	}
+	if (Age - CrouchStart < CrouchHold * 7.0) return;
+	Mine->UnCrouch();
+	CrouchState = 2;
+	FString Worst;
+	bool bBad = false;
+	int32 Others = 0;
+	for (const auto& [Who, G] : Gaps)
+	{
+		if (!Who.IsValid()) continue;
+		const bool bMine = Who.Get() == Mine;
+		Others += bMine ? 0 : 1;
+		const FString Line = FString::Printf(TEXT("%s (%s): capsule %+.1f cm, body %+.1f cm off the floor stood up (%d looks)"), *GetNameSafe(Who.Get()),
+			bMine ? TEXT("mine") : (Who->IsLocallyControlled() ? TEXT("local") : TEXT("the other player's")), G.Capsule, G.Body, G.Seen);
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST coop:crouch %s"), *Line);
+		if (G.Seen == 0 || FMath::Abs(G.Body) > CrouchMostOff) { bBad = true; Worst = Line; }
+	}
+	if (Others == 0) return Fail(TEXT("coop:crouch"), TEXT("never saw the other player's character stood up"));
+	if (bBad) return Fail(TEXT("coop:crouch"), Worst);
+	Pass(TEXT("coop:crouch"));
 }
 
 void ADIAutoTest::TickPerf(float DeltaSeconds)

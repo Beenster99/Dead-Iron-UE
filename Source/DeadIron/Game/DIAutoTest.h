@@ -5,6 +5,11 @@
 //                       at least 3 m as the host sees it; stays until the guest has gone.
 //   -DICoopTest=guest   joined to a host; passes when it has a character of its own, has walked it
 //                       forward 3 m or more, and sees the host's character.
+//   Then both (after their walk): coop:crouch. Each crouches and stands three times where it is, while
+//                       watching every character in the game, its own and the other's: stood up, the
+//                       body (Avatar/DIAvatarComponent) must stand on the floor. It also logs how far
+//                       each copy's capsule was off the floor (0.5.2: the friend sank a little more
+//                       after each crouch, to the knees by the third).
 //   -DIPerf=<seconds>   after 5 s settling, logs the average and worst frame over that many seconds
 //                       and passes if the average is 60 fps or better.
 //
@@ -13,6 +18,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
 #include "DIAutoTest.generated.h"
 
 UCLASS(NotPlaceable, Transient)
@@ -42,6 +48,14 @@ private:
 	FVector WalkDir = FVector::ZeroVector;
 	FVector LastPos = FVector::ZeroVector;
 	double StuckFor = 0.0, NextNote = 30.0;
+	// Crouch: 0 not started, 1 running, 2 done. Each character's worst gap seen stood up (cm, + over the
+	// floor) for its capsule and its body, and when each last changed between crouched and stood.
+	int32 CrouchState = 0;
+	double CrouchStart = 0.0;
+	int32 CrouchFlips = 0;
+	struct FGaps { double Capsule = 0.0, Body = 0.0; double Changed = 0.0; bool bWasCrouched = false; int32 Seen = 0; };
+	TMap<TWeakObjectPtr<ACharacter>, FGaps> Gaps;
+	void TickCrouch();
 	// Perf.
 	double PerfSum = 0.0, PerfWorst = 0.0;
 	int32 PerfFrames = 0;
