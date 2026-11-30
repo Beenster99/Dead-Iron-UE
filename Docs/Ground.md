@@ -216,7 +216,10 @@ frames must match (no flicker or z-fighting); with the patch drawn and then hidd
 0), the picture away from the ruts must not change (the patch lies on the base ground); at the ruts
 it must. It also logs whether opening the base ground's hole (`di.Ground.Patch` 2) changes anything,
 i.e. whether the terrain's material really drops out of the patch's way. Pictures go to
-`Saved/GroundTest/`.
+`Saved/GroundTest/`. They are drawn by a scene capture into a 1280 x 720 render target of the test's
+own (the window shows the same camera): 0.4.0's read-back of the borderless packaged window came out
+plain black, and every check compared black with black. A nearly black picture now fails
+`ground:capture` at once.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
