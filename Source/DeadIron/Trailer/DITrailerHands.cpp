@@ -51,21 +51,24 @@ void UDITrailerHands::Local()
 	UDIKitComponent* K = Kit();
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	const AActor* Me = GetOwner();
-	// Walking her about: as long as the Work key is held (and she is still alone and near).
+	// Walking her about: taken with one click of the Work key, let go with the next, as everything carried
+	// or moved is (the person, 0.5.0: "All objects in hand and moved should follow the same rule").
 	if (UDITrailerComponent* H = Holding.Get())
 	{
-		const bool bDown = PC && (FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work));
-		if (bDown && !H->Tug() && !PC->bShowMouseCursor && FVector::Dist2D(Me->GetActorLocation(), H->CouplingAt()) < HostNear)
+		const bool bClick = PC && (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work));
+		if (!bClick && !H->Tug() && FVector::Dist2D(Me->GetActorLocation(), H->CouplingAt()) < HostNear)
 		{
 			if (K)
 			{
 				K->ClaimAim(1.f, TEXT("trailer"));
-				K->SetPrompt(TEXT("Walking her by the drawbar: walk to pull her, into her to push   let go to leave her"));
+				K->SetPrompt(FString::Printf(TEXT("Walking her by the drawbar: walk to pull her, into her to push   %s: let her go"), *FDIPrompts::Key(EDIKey::Work)));
 			}
 			return;
 		}
+		if (bClick && K) K->TakeWorkPress(TEXT("trailer"));
 		Holding = nullptr;
 		ServerHold(H, false);
+		return;
 	}
 	if (!PC || !K || !Trucks || !Me || PC->bShowMouseCursor || K->PanelOpen()) return;
 	if (!K->HandsBusyWith().IsNone()) return; // (a loose part, the winch hook: another area's hands)
@@ -103,7 +106,7 @@ void UDITrailerHands::Local()
 		else
 		{
 			Line = C->HookInReach() ? TEXT("J: couple her to the tow hook") : TEXT("Her coupling: back a truck's tow hook up to it slowly and she couples herself");
-			// Empty-handed, looking at her drawbar: the Work key held takes her by it.
+			// Empty-handed, looking at her drawbar: a click of the Work key takes her by it.
 			FVector Eye;
 			FRotator View;
 			PC->GetPlayerViewPoint(Eye, View);
@@ -111,7 +114,7 @@ void UDITrailerHands::Local()
 			if (K->HandsEmpty() && To.Size() < 300.f && FVector::DotProduct(To.GetSafeNormal(), View.Vector()) > 0.85f)
 			{
 				const FString Use = FDIPrompts::Key(EDIKey::Work);
-				Line = FString::Printf(TEXT("Hold %s: take her by the drawbar and walk her about   %s"), *Use, *Line);
+				Line = FString::Printf(TEXT("%s: take her by the drawbar to walk her about   %s"), *Use, *Line);
 				// (Nearer than her drawbar's own parts, so the workshop's hands leave the click to this.)
 				K->ClaimAim(FMath::Max(1.f, float(To.Size()) - 60.f), TEXT("trailer"));
 				if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work))

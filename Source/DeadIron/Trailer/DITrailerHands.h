@@ -7,8 +7,8 @@
 //   J at her rear doors with something carried: load it (it goes in the next free place from the
 //                       front); with empty hands: take out the thing nearest the doors
 // Her doors open and shut as any truck's panels do (the workshop's hands: left mouse on a door).
-//   Work held at her drawbar, empty-handed, standing alone: walk her about by hand (push or pull);
-//                       let go of the key and she stands, her handbrake on.
+//   Work at her drawbar, empty-handed, standing alone: take her to walk her about by hand (push or
+//                       pull); Work again lets her go and she stands, her handbrake on.
 #pragma once
 
 #include "CoreMinimal.h"

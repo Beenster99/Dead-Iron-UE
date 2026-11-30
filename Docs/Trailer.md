@@ -90,7 +90,7 @@ and on again.
   parts share her floor and her 1200 kg.
 
 - **By hand at her drawbar** (0.5.0, the person: "i wanted to push the trailer"): standing alone, the
-  Work key held at her coupling with empty hands (`UDITrailerHands`, claiming the click ahead of the
+  Work key clicked at her coupling with empty hands (clicked again to let go, as everything carried is) (`UDITrailerHands`, claiming the click ahead of the
   workshop) takes her (`UDITrailerComponent::HostHold`, replicated `Holder`). The host sets
   `HitchState.Hand` and `HandAt` (90 cm ahead of the holder) each tick; `HitchForces` draws her head
   across the ground to it with a soft spring and damper capped at `handMost` (900 N), and holds her

@@ -531,7 +531,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 	case EStep::Trailer:
 	{
 		// 0.5.0, the person: "i wanted to push the trailer - this part fell off". A box trailer, taken by
-		// her drawbar with the Work key held, walked about; her jockey wheel stays on.
+		// her drawbar with a click of the Work key, walked about, let go with the next; her jockey wheel stays on.
 		ADITruck* B = Box.Get();
 		if (!B)
 		{
@@ -553,7 +553,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		LookAt(Head);
 		if (StepAge < 5.0) return;
-		Key(EDIKey::Work, true);
+		Tap(EDIKey::Work);   // (one click takes her; the next lets her go)
 		BoxFrom = B->GetActorLocation();
 		Go(EStep::TrailerWalk);
 		return;
@@ -567,7 +567,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		LookAt(C->CouplingAt());
 		if (StepAge < 0.6) return;
 		if (StepAge < 0.7 && (TH->Walking() != C || C->HeldBy() != Me || !B->Hitch.Hand))
-			return Fail(TEXT("bay:trailer"), FString::Printf(TEXT("%s held at her drawbar didn't take her (%s)"), *FDIKeys::Text(EDIKey::Work), *Hints()));
+			return Fail(TEXT("bay:trailer"), FString::Printf(TEXT("%s at her drawbar didn't take her (%s)"), *FDIKeys::Text(EDIKey::Work), *Hints()));
 		// Walked backward, pulling her: 4 s.
 		const FVector Away = (Me->GetActorLocation() - C->CouplingAt()).GetSafeNormal2D();
 		Me->AddMovementInput(Away, 1.f);
@@ -575,9 +575,9 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		const float Moved = float(FVector::Dist2D(B->GetActorLocation(), BoxFrom));
 		const DeadIronSim::TruckState* BS = B->SimState();
 		if (BS && BS->Handbrake) return Fail(TEXT("bay:trailer"), TEXT("held by the drawbar, her handbrake stayed on"));
-		if (Moved < 80.f) return Fail(TEXT("bay:trailer"), FString::Printf(TEXT("walked back 4 s holding her drawbar, she came %.0f cm"), Moved));
+		if (Moved < 80.f) return Fail(TEXT("bay:trailer"), FString::Printf(TEXT("walked back 4 s with her drawbar, she came %.0f cm"), Moved));
 		Pass(FString::Printf(TEXT("bay:trailer (walked %.1f m by her drawbar)"), Moved / 100.f));
-		Key(EDIKey::Work, false);
+		Tap(EDIKey::Work);
 		Go(EStep::TrailerLet);
 		return;
 	}
@@ -588,7 +588,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (!C) return Fail(TEXT("bay:trailer-let"), TEXT("the trailer went away"));
 		if (StepAge < 1.5) return;
 		const DeadIronSim::TruckState* BS = B->SimState();
-		if (C->HeldBy() || B->Hitch.Hand) return Fail(TEXT("bay:trailer-let"), TEXT("let go of the key, she is still held"));
+		if (C->HeldBy() || B->Hitch.Hand) return Fail(TEXT("bay:trailer-let"), TEXT("clicked again, she is still held"));
 		if (BS && !BS->Handbrake) return Fail(TEXT("bay:trailer-let"), TEXT("let go, her handbrake didn't go back on"));
 		UDITeardownComponent* Td = B->FindComponentByClass<UDITeardownComponent>();
 		if (Td && Td->IsGone(TEXT("jockey"))) return Fail(TEXT("bay:trailer-let"), TEXT("her jockey wheel came off"));

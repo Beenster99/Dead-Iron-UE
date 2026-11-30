@@ -10,7 +10,7 @@
 //     TruckState.Cargo and CargoAt), so a laden trailer is heavier to pull, stop and turn. Taken out
 //     again from the doors, the nearest first.
 //   - Walked about by hand (0.5.0, the person: "i wanted to push the trailer"): standing alone, a player
-//     holding the Work key at her drawbar has her; her head is drawn to their hands (Sim/Vehicle/Hitch.h,
+//     who clicks the Work key at her drawbar has her (the next click lets her go); her head is drawn to their hands (Sim/Vehicle/Hitch.h,
 //     HitchState.Hand), so walking pulls her, walking into her pushes her, turning steers her.
 #pragma once
 
