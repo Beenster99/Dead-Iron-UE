@@ -819,6 +819,17 @@ void ADITruck::DrawLevers(float Dt)
 	}
 }
 
+bool ADITruck::CabControlNow(const std::string& Id, DeadIronSim::CabControl& Out) const
+{
+	const DeadIronSim::CabSeat* S = Seat();
+	const DeadIronSim::CabControl* C = S ? S->Find(Id) : nullptr;
+	if (!C) return false;
+	Out = *C;
+	for (const FLeverDraw& D : LeverDraws)
+		if (D.bPosed && D.Def.Id == Id) DeadIronDash::LiveLever(Out, C->At, D.Def, D.Pose);
+	return true;
+}
+
 TArray<FString> ADITruck::LeverIds() const
 {
 	TArray<FString> Out;
@@ -1386,7 +1397,11 @@ void ADITruck::CabFrame()
 	const FVector From = Frame.InverseTransformPosition(Camera->GetComponentLocation());
 	const FVector Dir = Frame.InverseTransformVectorNoScale(Camera->GetForwardVector());
 	const V3 Eye = DITruckFrame::FromUnreal(From), Look = V3(Dir.X, Dir.Z, Dir.Y).Normalized();
-	AimedCab = DeadIronSim::PickCabControl(*S, Eye, Look);
+	LiveSeat = *S;
+	for (const FLeverDraw& D : LeverDraws)
+		for (DeadIronSim::CabControl& C : LiveSeat.Controls)
+			if (D.bPosed && C.Id == D.Def.Id) DeadIronDash::LiveLever(C, C.At, D.Def, D.Pose);
+	AimedCab = DeadIronSim::PickCabControl(LiveSeat, Eye, Look);
 	double WheelAt = 0.0;
 	const bool bWheel = !AimedCab && DeadIronDash::PickWheel(*S, Eye, Look, WheelAt);
 	if (!AimedCab && !bWheel) return;

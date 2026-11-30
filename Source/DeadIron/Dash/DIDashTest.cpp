@@ -240,8 +240,12 @@ void ADIDashTest::Tick(float DeltaSeconds)
 		const DeadIronDash::GripTuning Tune;
 		switch (Sub)
 		{
-		case 0:   // look at the range lever, and take it
-			LookAtDesign(World(Range->At));
+		case 0:   // look at the range lever (its knob where it stands), and take it
+		{
+			DeadIronSim::CabControl Now = *Range;
+			T->CabControlNow("range", Now);
+			LookAtDesign(World(Now.At));
+		}
 			if (StepAge < 1.0) return;
 			if (!T->AimedCabControl() || T->AimedCabControl()->Id != "range")
 				return Fail(TEXT("dash:mouse"), FString::Printf(TEXT("looking at the range lever, the dot is on %s"), T->AimedCabControl() ? UTF8_TO_TCHAR(T->AimedCabControl()->Label.c_str()) : TEXT("nothing")));
@@ -360,7 +364,9 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			const DeadIronSim::CabSeat* S = T->Seat();
 			const DeadIronSim::CabControl* W = S ? S->Find("winch") : nullptr;
 			if (!W) return Fail(TEXT("dash:levers"), TEXT("a winch lever but no place to click it (Data/Vehicles/cabs.json)"));
-			LookAtDesign(T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(W->At)));
+			DeadIronSim::CabControl Now = *W;
+			T->CabControlNow("winch", Now);
+			LookAtDesign(T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(Now.At)));
 			if (StepAge < 1.0) return;
 			{
 				FQuat Q;

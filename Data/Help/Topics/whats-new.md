@@ -12,6 +12,8 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **The right lever, every time**: a cab's floor levers are now taken where they stand, by their knob or shaft. Looking at the blue diff lock no longer moves the red front-axle lever beside it.
+- **No ghost levers in the engine bay**: the old still primer and stop levers are gone from the engine models, so only the moving ones are left.
 - **Up onto her bonnet with one press**: face a truck's front wing or her bumper and press **Space** (a controller's **X**). You scramble up the wing or bumper onto her bonnet, even the tall ones like the Colossus. Before, the climb stopped at 1.6 m, and nobody could get onto a Ranger's bonnet ([[fix-at-her]]).
 - **Plug the work lights in**: each work light has a lead with a 3-pin plug. Click the plug to pick it up and click a wall socket in the shed, or the generator, to plug it in. A light only switches on or off with power, and pushing it past its lead's reach pulls the plug out ([[work-lights]]).
 - **Work lights stand on the floor**: lights you order now stand on the shed's floor, clear of benches and racks, not up in the air.
