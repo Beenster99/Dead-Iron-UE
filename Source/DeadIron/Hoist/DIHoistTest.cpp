@@ -453,12 +453,12 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 					const UDITeardownComponent* TD = WT.Get();
 					const DeadIronWorkshop::Register* Reg = TD ? TD->Reg() : nullptr;
 					if (!Reg) continue;
-					for (const DeadIronWorkshop::Place& P : Reg->Places)
+					for (const DeadIronWorkshop::Place& Pl : Reg->Places)
 					{
-						if (!P.bEye) continue;
-						const FName N(UTF8_TO_TCHAR(P.Id.c_str()));
+						if (!Pl.bEye) continue;
+						const FName N(UTF8_TO_TCHAR(Pl.Id.c_str()));
 						const UStaticMeshComponent* M = TD->MeshOf(N);
-						const FVector E = M ? M->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(TD->Kind(), P.Eye)) : FVector::ZeroVector;
+						const FVector E = M ? M->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(TD->Kind(), Pl.Eye)) : FVector::ZeroVector;
 						UE_LOG(LogDeadIron, Log, TEXT("hoist:   %s %s %s %s: gone %d, mesh %d, eye %s, %.0f cm across, %.0f cm over"), *GetNameSafe(TD->GetOwner()),
 							TD->GetOwner() == Her.Get() ? TEXT("(hers)") : TEXT("(another)"), *TD->Kind().ToString(), *N.ToString(), TD->IsGone(N) ? 1 : 0, M ? 1 : 0, *E.ToCompactString(),
 							FVector::Dist2D(E, HookAt), HookAt.Z - E.Z);

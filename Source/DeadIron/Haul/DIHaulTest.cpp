@@ -359,8 +359,8 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		// (Carried back to its rest: the hand there, as the hands' carry would take it.)
 		Rec->World()->CarryHook(Back, UDIRecoverySubsystem::Who(Me), Rec->World()->HookHome(Back));
 		Rec->HostDropHook(Me);
-		const DeadIronSim::WinchState* W = Rec->World()->Winch(Back);
-		if (!W || W->Hook != DeadIronSim::EHook::Home) { Fail(TEXT("rear-winch"), TEXT("its hook didn't go back on its rest")); return; }
+		const DeadIronSim::WinchState* WinchNow = Rec->World()->Winch(Back);
+		if (!WinchNow || WinchNow->Hook != DeadIronSim::EHook::Home) { Fail(TEXT("rear-winch"), TEXT("its hook didn't go back on its rest")); return; }
 		Pass(TEXT("rear-winch"));
 		Next();
 		return;

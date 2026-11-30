@@ -199,7 +199,7 @@ void SDIMapPicker::PickAt(double WX, double WY)
 	double Lat, Lon, E, N;
 	MP::PixelToLatLon(WX, WY, Zoom, Lat, Lon);
 	MP::WgsToOsgb(Lat, Lon, E, N);
-	if (!MP::InGrid(E, N) || MP::GridRef(E, N).IsEmpty())
+	if (!MP::InGrid(E, N) || MP::GridRef(E, N).empty())
 	{
 		Refused = TEXT("That's outside Britain: the map baker works on the National Grid's Britain");
 		return;

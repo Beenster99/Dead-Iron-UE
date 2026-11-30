@@ -291,8 +291,8 @@ void ADITruckCrane::AddPulls(ADITruck* InTruck, DeadIronSim::TruckState& S, std:
 	if (!InTruck || InTruck != MountTruck || !InTruck->Sim()) return;
 	// Her own: what hangs on the hook pulls her down where it hangs; her legs down push her up.
 	const double Hung = HungPart ? HungPart->Mass() : 0.0;
-	const V3 Hook = DITruckFrame::FromUnreal(HookWorld());
-	DeadIronVehicleUpgrades::HookLoad(Hung, RigTension, Hook, Out);
+	const V3 HookAt = DITruckFrame::FromUnreal(HookWorld());
+	DeadIronVehicleUpgrades::HookLoad(Hung, RigTension, HookAt, Out);
 	if (!Feet.empty()) DeadIronVehicleUpgrades::LegForces(InTruck->Sim()->Spec(), S, Feet, Heads, Out);
 }
 

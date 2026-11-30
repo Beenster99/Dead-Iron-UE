@@ -33,9 +33,9 @@ UDITruckRamps* UDITruckRamps::Of(const AActor* Truck)
 	return Truck ? Truck->FindComponentByClass<UDITruckRamps>() : nullptr;
 }
 
-void UDITruckRamps::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void UDITruckRamps::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(UDITruckRamps, OpenNow);
 	DOREPLIFETIME(UDITruckRamps, bWant);
 	DOREPLIFETIME(UDITruckRamps, Length);
