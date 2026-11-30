@@ -36,6 +36,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Day length** | Real time for a whole day, 10 minutes to 24 hours (Dead Iron's is 30 minutes) |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
 | **How she's found** | The truck's state when a game starts: **Nothing wrong** (the default) to just drive, **Won't start: find out why** (Dead Iron's own hidden fault to find and fix), or one picked (flat batteries, out of fuel, stop lever stuck, drowned in a ford). From the next game |
+| **Hints and prompts** | The box above the tools that says which key or button does what, shown in the controls you touched last (keyboard, Xbox or PlayStation pad). On by default; off hides it |
 
 ## Controller
 

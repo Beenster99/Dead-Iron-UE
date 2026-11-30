@@ -2,6 +2,7 @@
 
 #include "UI/DIInputDevice.h"
 #include "Game/DIKeys.h"
+#include "Game/DISettings.h"
 #include "Prompts/PromptText.h"
 
 #include "CanvasItem.h"
@@ -275,8 +276,8 @@ const TArray<FString>& FDIPrompts::LastDrawn() { return Drawn(); }
 
 float FDIPrompts::ScaleFor(float ClipY)
 {
-	// A little larger than 0.3's (1.15, and 1.35 from 1440p up), the owner's ask.
-	return ClipY >= 2000.f ? 1.9f : ClipY >= 1400.f ? 1.55f : ClipY >= 1000.f ? 1.32f : 1.15f;
+	// Larger again for 0.4.1 (the owner, 0.4.0: "a bigger font"): 0.3 had 1.15 / 1.35, 0.4 1.32 / 1.55 / 1.9.
+	return ClipY >= 2000.f ? 2.25f : ClipY >= 1400.f ? 1.8f : ClipY >= 1000.f ? 1.55f : 1.3f;
 }
 
 float FDIPrompts::DrawLine(UCanvas* Canvas, UFont* Font, const FString& InLine, float X, float Y, const FLinearColor& Colour, float Scale, bool bDraw)
@@ -322,6 +323,8 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 	Drawn().Reset();
 	if (Canvas)
 		for (const FLine& L : Lines) Drawn().Add(Resolve(L.Text));
+	// Hidden by Settings > Gameplay > Hints and prompts (what was said is still kept, for the checks).
+	if (!FDISettings::Get().bShowPrompts) return;
 	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
 	if (!Canvas || !Font || Lines.Num() == 0) return;
 	if (Lines.Num() > Most) Lines.RemoveAt(0, Lines.Num() - Most);
@@ -337,14 +340,21 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 		W = FMath::Max(W, Widths.Last());
 	}
 	const float H = Lines.Num() * Lh + (Lines.Num() - 1) * Gap;
-	// The band: centred, its bottom clear of the hot bar and the pack's line over it; darker than 0.3's
-	// so the words read against snow or a bright sky, with a warm edge along its top.
-	const float Pad = FMath::Max(10.f, Lh * 0.4f);
+	// The box: always at the bottom, centred over the tools (clear of the hot bar and the pack's line
+	// over it), nearly opaque so the words read against snow or a bright sky, and outlined in amber so it
+	// stands out (the owner, 0.4.0: "in a highlight box so that they stand out").
+	const float Pad = FMath::Max(12.f, Lh * 0.45f);
+	const float Edge = FMath::Max(2.f, FMath::RoundToFloat(Lh * 0.08f));
 	const float Bottom = Canvas->ClipY - HotBarTop - 26.f;
 	const float Top = Bottom - H - Pad * 2.f;
-	const float Left = (Canvas->ClipX - W) * 0.5f - Pad * 2.f;
-	Tile(Canvas, Left, Top, W + Pad * 4.f, H + Pad * 2.f, FLinearColor(0.f, 0.f, 0.f, 0.74f));
-	Tile(Canvas, Left, Top, W + Pad * 4.f, 2.f, FLinearColor(0.95f, 0.75f, 0.35f, 0.7f));
+	const float BoxW = W + Pad * 4.f, BoxH = H + Pad * 2.f;
+	const float Left = (Canvas->ClipX - BoxW) * 0.5f;
+	const FLinearColor Amber(1.f, 0.72f, 0.2f, 0.95f);
+	Tile(Canvas, Left, Top, BoxW, BoxH, FLinearColor(0.02f, 0.02f, 0.02f, 0.85f));
+	Tile(Canvas, Left, Top, BoxW, Edge, Amber);
+	Tile(Canvas, Left, Top + BoxH - Edge, BoxW, Edge, Amber);
+	Tile(Canvas, Left, Top, Edge, BoxH, Amber);
+	Tile(Canvas, Left + BoxW - Edge, Top, Edge, BoxH, Amber);
 	float Y = Top + Pad;
 	for (int32 i = 0; i < Lines.Num(); i++)
 	{
