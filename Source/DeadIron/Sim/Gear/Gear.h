@@ -58,6 +58,12 @@ double SquareAhead(double HalfDepth, double Reach);
 // Whether a put-down the host is asked for is one the square could have shown: within the wheel's
 // furthest reach of the one putting it down (plus slack for lag), and about the floor they stand on.
 bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth);
+// A shelf's board you look at takes what you carry (the person, 2026-11-30: "Items should be placeable on
+// these shelves"): within ShelfReach of your feet across the floor and no higher than ShelfTop above them
+// (cm from your feet to the spot on the board).
+constexpr double ShelfReach = 220.0;
+constexpr double ShelfTop = 200.0;
+bool CanReachShelf(double Dx, double Dy, double Dz);
 
 // ---- pushing ----
 struct Pose

@@ -5,7 +5,9 @@
 //
 // The square is the thing's own footprint, turned as it will lie, arm's length plus a reach the mouse
 // wheel moves (Sim/Gear ReachStep, ReachMin..ReachMax) ahead of you, short of walls (two traces, low and
-// at waist height), or where you look down at the floor near you; on whatever is under it. Orange where it
+// at waist height), or where you look down at the floor near you; on whatever is under it. Looking at a
+// shelf (a shed prop tagged DIShelf, with its own triangles for collision: Data/Shed/layout.json) puts the
+// square on the board you look at (the person, 2026-11-30: "Items should be placeable on these shelves"). Orange where it
 // fits, red where a box test there hits something (a truck, another part, someone). Drawn on the HUD's
 // canvas over everything (never geometry in the floor's plane, so it can't z-fight).
 #pragma once
@@ -24,6 +26,9 @@ struct FDICarryPlace
 	TWeakObjectPtr<const AActor> For;
 	bool bShown = false;
 	bool bOk = false;
+	// The square is on a shelf's board (a shed prop tagged ShelfTag) and not on the floor.
+	bool bShelf = false;
+	static const FName ShelfTag;
 	// Where the thing's actor goes (its rotation, location and its own scale), and its bottom's middle.
 	FTransform ActorAt;
 	FVector Foot = FVector::ZeroVector;

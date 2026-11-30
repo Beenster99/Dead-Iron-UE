@@ -217,7 +217,7 @@
    "name": "Shelving",
    "group": "Stores",
    "price": 160,
-   "gives": "Steel shelves along the walls. The recovery kit lives on them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
+   "gives": "Empty steel shelves along the walls, to put your own things on. The recovery kit comes with them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
    "stage": "c0",
    "needs": [],
    "built": true,

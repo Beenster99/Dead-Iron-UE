@@ -36,6 +36,13 @@ public:
 	// Condition: an id of UDIShopSubsystem::TradeRules().Conditions ("new", "rough", "dead", "wreck").
 	void OrderVehicle(FName Kind, FName Condition);
 	void SendBack();
+	// The owner's machine: the telephone over the book, as heard in its earpiece when an order goes in (the
+	// person, 2026-11-30: "it should make a ringing tone (old style telephone)"): the handset's click, the
+	// old ringing tone twice, the far end picking up (/Game/Workshop/Sounds/telephone_ring_0, made by
+	// Tools/shop/make_shop_sounds.py). How many times it has rung here; its sound (null: not in this build).
+	void Ring();
+	int32 Rings = 0;
+	static class USoundBase* RingSound();
 	// The owner's machine: ask what Mr Hughes would give for the parts lying by the delivery spot; and,
 	// while his offer stands (OfferStands), take it.
 	void AskOffer();

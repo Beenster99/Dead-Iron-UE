@@ -34,7 +34,7 @@ On sale now (stage C0), with what each does in the game:
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The shed's portable generator (tagged; it stood untagged in the shed before): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md) |
 | Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
-| Shelving | £160 | | The shelves and what's on them, the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
+| Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md), the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
 | Roof gutters and water butt | £120 | | A gutter along the front, a downpipe and a butt at the corner; a can of water always under its tap |
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |

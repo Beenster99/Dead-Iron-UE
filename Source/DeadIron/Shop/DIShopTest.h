@@ -38,6 +38,9 @@ private:
 	int32 Step = 0;
 	int32 PurseBefore = 0, Cost = 0, OrdersBefore = 0;
 	bool bAsked = false;
+	// The shelves' steps: the can taken off a rack, and the board looked at to put it back on.
+	TWeakObjectPtr<class ADIKitItem> ShelfCan;
+	FVector ShelfAim = FVector::ZeroVector;
 	UPROPERTY() TObjectPtr<ADIShopPreview> View;
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);

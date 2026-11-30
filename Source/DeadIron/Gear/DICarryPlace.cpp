@@ -9,6 +9,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 
+const FName FDICarryPlace::ShelfTag(TEXT("DIShelf"));
+
 FBox FDICarryPlace::LocalBox(const AActor* A)
 {
 	FBox B(ForceInit);
@@ -81,15 +83,41 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 				Dist = FMath::Min(Dist, FMath::Max(Base, Hit.Distance - HalfDepth - 2.0));
 		}
 	FVector At = Feet + Flat * Dist;
-	// Looking down at the floor near you: there (the wheel still moves it further or nearer from it).
+	// Looking at a shelf (a shed prop tagged DIShelf: the delivery shelves, the shelves upgrade): on the board
+	// you look at, at any height you can reach. Looking down at the floor near you: there (the wheel still
+	// moves it further or nearer from it).
+	bool bOnShelf = false;
 	if (PC->PlayerCameraManager)
 	{
 		const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
 		const FVector Look = PC->PlayerCameraManager->GetCameraRotation().Vector();
 		FHitResult Aim;
 		const double Far = DeadIronGear::SquareAhead(HalfDepth, DeadIronGear::ReachMax);
-		if (Look.Z < -0.05 && World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q) && Aim.ImpactNormal.Z > 0.7
-			&& Aim.ImpactPoint.Z < Feet.Z + 60.0)
+		const bool bHit = World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q);
+		const AActor* Rack = bHit ? Aim.GetActor() : nullptr;
+		if (Rack && Rack->ActorHasTag(ShelfTag))
+		{
+			FVector On = Aim.ImpactPoint;
+			bool bBoard = Aim.ImpactNormal.Z > 0.7;
+			if (!bBoard)
+			{
+				// A board's front edge or an upright: the board just behind it.
+				FHitResult Under;
+				const FVector From = Aim.ImpactPoint + Flat * 12.0 + FVector(0.0, 0.0, 14.0);
+				if (World->LineTraceSingleByChannel(Under, From, From - FVector(0.0, 0.0, 40.0), ECC_Visibility, Q) && !Under.bStartPenetrating
+					&& Under.GetActor() == Rack && Under.ImpactNormal.Z > 0.7)
+				{
+					On = Under.ImpactPoint;
+					bBoard = true;
+				}
+			}
+			if (bBoard && DeadIronGear::CanReachShelf(On.X - Feet.X, On.Y - Feet.Y, On.Z - Feet.Z))
+			{
+				At = On;
+				bOnShelf = true;
+			}
+		}
+		if (!bOnShelf && bHit && Look.Z < -0.05 && Aim.ImpactNormal.Z > 0.7 && Aim.ImpactPoint.Z < Feet.Z + 60.0)
 		{
 			const FVector2D Off(Aim.ImpactPoint.X - Feet.X, Aim.ImpactPoint.Y - Feet.Y);
 			const double Along = FMath::Clamp(Off.Size() + Reach, Base + DeadIronGear::ReachMin, Far);
@@ -97,10 +125,14 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 			At = FVector(Feet.X + Dir2.X * Along, Feet.Y + Dir2.Y * Along, Feet.Z);
 		}
 	}
-	// Down onto whatever's under it.
-	FHitResult Down;
-	const FVector Top(At.X, At.Y, Feet.Z + 120.0);
-	At.Z = World->LineTraceSingleByChannel(Down, Top, Top - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q) ? Down.ImpactPoint.Z : Feet.Z;
+	// Down onto whatever's under it (a shelf's board is where you looked).
+	if (!bOnShelf)
+	{
+		FHitResult Down;
+		const FVector Top(At.X, At.Y, Feet.Z + 120.0);
+		At.Z = World->LineTraceSingleByChannel(Down, Top, Top - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q) ? Down.ImpactPoint.Z : Feet.Z;
+	}
+	bShelf = bOnShelf;
 	Foot = At;
 	// The actor so its bottom's middle sits on the spot (2 mm proud: never in the floor's plane).
 	const FVector Bottom(Mid.X, Mid.Y, Box.Min.Z);
