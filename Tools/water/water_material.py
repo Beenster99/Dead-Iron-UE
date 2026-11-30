@@ -67,11 +67,13 @@ if (Burn > 0.5)
     g *= chop * nearK;
     // (The texture holds normals; grad is the height's slope, so it goes in turned round.)
     grad -= T * g.x + B * g.y;
-    // Foam: on fast water over the stones and in the shallows' riffles, more in spate; carried down as
-    // rafts and streaks with holes in them (the foam texture), thinning out softly.
-    float fast = saturate((spd - 0.45) * 1.1) * saturate(1.0 - UV1.y / 0.5);
-    float want = saturate(fast * 0.75 + Flood * 0.35);
-    foam = smoothstep(1.0 - want, 1.0 - want + 0.3, fm) * saturate(want * 3.0);
+    // Foam: only white water, where it runs fast and shallow over the stones (a riffle), a little more in
+    // spate; lace and streaks carried down (the foam texture), never a sheet (build 8 had half the burn
+    // under foam: it came in from 0.45 m/s and the whole flood).
+    float fast = saturate((spd - 0.9) / 1.2) * saturate(1.0 - UV1.y / 0.3);
+    float want = saturate(fast * 0.55 + Flood * 0.12);
+    float th = 1.0 - want * 0.55;
+    foam = smoothstep(th, th + 0.15, fm) * saturate(want * 4.0);
 }
 else
 {
@@ -135,7 +137,9 @@ LIFT = """
 float cls = UV2.y;
 float2 rise = HasSpate > 0.5 ? Spate.xy : float2(FloodRise, FloodRise);
 float r = cls < 0.5 ? 0.0 : (cls < 1.5 ? rise.x : (cls < 2.5 ? rise.y : 0.5 * (rise.x + rise.y)));
-float z = r * 100.0;
+// (The edges, where the design depth runs out on the banks, stay put: lifted, they stood the ribbon proud
+// of low banks in build 8's rain. The water rises in the middle and meets the banks where it did.)
+float z = r * 100.0 * saturate(UV1.y / 0.1);
 float2 ru = (WP.xy - RO.xy) / max(RO.z, 1.0);
 if (RO.w > 0.5 && UV2.x > 0.0 && all(ru > 0.0) && all(ru < 1.0))
 {
@@ -265,10 +269,11 @@ def build(est, mpc, mpc_names):
 
     # Peaty brown in the burns, the sea's grey-green, whitened by foam; the single layer water's own
     # scattering and absorption do the depth (shallow peat water amber, deep pools near black).
-    colour = g.lerp(g.const((0.02, 0.05, 0.05)), g.const((0.06, 0.035, 0.015)), burn)
-    # (Peat foam is a creamy off-white, the sea's whiter.)
-    froth = g.lerp(g.const((0.8, 0.8, 0.78)), g.const((0.78, 0.72, 0.6)), burn)
-    mel.connect_material_property(g.lerp(colour, froth, foam), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # The lit surface is only ever foam (Opacity is the foam below), so its colour is the foam's: a creamy
+    # off-white over peat, whiter at sea. (Build 8 blended a dark brown into it, so thin foam drew as
+    # orange flakes.) The water's own colour is its absorption and scattering, from its real depth.
+    froth = g.lerp(g.const((0.8, 0.8, 0.78)), g.const((0.78, 0.74, 0.66)), burn)
+    mel.connect_material_property(froth, "", unreal.MaterialProperty.MP_BASE_COLOR)
     # Water itself is near a mirror (its waves do the roughening), a touch rougher in rain; foam is matt.
     wet = g.lerp(g.const(0.035), g.const(0.085), mpc_or("Rain", 0.0))
     mel.connect_material_property(g.lerp(wet, g.const(0.6), foam), "", unreal.MaterialProperty.MP_ROUGHNESS)
@@ -278,7 +283,7 @@ def build(est, mpc, mpc_names):
     # 1, a solid painted surface. Only the foam is surface: the rest is the water itself, its colour from
     # absorbing and scattering the light through its real depth, so the stony bed shows through, amber
     # in the shallows, dark in the pools.
-    mel.connect_material_property(g.mul(foam, g.const(0.85)), "", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(g.mul(foam, g.const(0.9)), "", unreal.MaterialProperty.MP_OPACITY)
     # Soft banks: the burn's depth (TEXCOORD_1.y) runs out at its edges; there its glint fades too, so
     # the ground's own shapes never show as a hard shining line (the sea keeps its full glint).
     edge = g.custom("return lerp(0.255, 0.255 * smoothstep(0.0, 0.08, UV1.y), Burn);", ["UV1", "Burn"],
@@ -288,11 +293,12 @@ def build(est, mpc, mpc_names):
     mel.connect_material_property(edge, "", unreal.MaterialProperty.MP_SPECULAR)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
-        # (Per metre. A peaty burn is clear tea: little silt to scatter, strongly absorbing blue, so a hand's
-        # depth is amber over the stones and a pool a metre deep goes dark whisky brown. The sea and lochs
-        # absorb the red first, grey-green with a little scattering.)
-        g.link(g.lerp(g.const((0.02, 0.045, 0.04)), g.const((0.035, 0.024, 0.01)), burn), so, "ScatteringCoefficients")
-        g.link(g.lerp(g.const((0.45, 0.09, 0.07)), g.const((1.1, 2.6, 5.5)), burn), so, "AbsorptionCoefficients")
+        # (Per metre. A peaty burn is clear tea: next to no silt to scatter (and what there is scatters
+        # every colour about alike, so the water itself is never painted a colour), strongly absorbing blue, so a
+        # hand's depth is pale amber over the stones and a pool a metre deep goes whisky brown. The sea and
+        # lochs absorb the red first, grey-green with a little scattering.)
+        g.link(g.lerp(g.const((0.02, 0.045, 0.04)), g.const((0.008, 0.007, 0.006)), burn), so, "ScatteringCoefficients")
+        g.link(g.lerp(g.const((0.45, 0.09, 0.07)), g.const((0.8, 1.7, 3.6)), burn), so, "AbsorptionCoefficients")
     except Exception as e2:  # noqa: BLE001
         est.warn("single layer water output not set: %s" % e2)
 
