@@ -56,6 +56,13 @@ def fresh(name, cls, factory):
     if cls is unreal.MaterialParameterCollection and assets.does_asset_exist(path):
         # Materials elsewhere reference the collection, so it can't be deleted and made again: reuse it.
         return unreal.load_asset(path)
+    if cls is unreal.MaterialFunction and assets.does_asset_exist(path):
+        # Emptied and filled again, never deleted: the map's materials (M_EstateGround, M_BakedGround,
+        # M_ProvingGround...) call these functions, and a call to a function made afresh comes out unwired
+        # (0.4.0: the estate drew base colour 0 and roughness 0, a pale mirror, after this script ran last).
+        f = unreal.load_asset(path)
+        mel.delete_all_material_expressions_in_function(f)
+        return f
     if assets.does_asset_exist(path):
         assets.delete_asset(path)
     return asset_tools.create_asset(name, DIR, cls, factory)
