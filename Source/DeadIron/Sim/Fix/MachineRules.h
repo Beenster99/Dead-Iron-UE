@@ -271,10 +271,89 @@ inline std::string FitSpare(TruckState& T, const std::string& Item, const std::s
 	if (T.IsGone(Slot.c_str())) return "nothing there to fit it to";
 	if (T.FaultIn(Slot.c_str(), S->Fault) <= 0) return std::string("her ") + S->Name + " is sound: keep the spare";
 	T.SetFault(Slot.c_str(), S->Fault, 0);
+	// A crane's ram and pump, the legs' valve and the lamp kits' fuse are one system however many of its
+	// places she has fitted (the fault is dealt on all of them): the one spare mends it.
+	if (Item == "ramSeals" || Item == "cranePump" || Item == "legValve" || Item == "kitFuse")
+		for (const std::string& P : Ok)
+			if (!T.IsGone(P.c_str())) T.SetFault(P.c_str(), S->Fault, 0);
 	if (Item == "trackLink") T.SetFault(Slot.c_str(), "thrown", 1);
 	if (Item == "tensioner") T.Slack[Slot == "tensionerR" ? 1 : 0] = true;
 	return std::string();
 }
+
+// ---------------------------------------------------------------------------------------------------
+// READINGS: each check of the board's machines chart (Data/Diagnosis/machines.json) as a small pure
+// classifier, giving the check's answer id. The board's observers (Sim/Diagnosis/ObserveMachines.cpp)
+// and the game's hands (Fix/DIMachineHands, when the player really does the test) both call these, so
+// the board, the solver and what is seen can't disagree. Side: the side the player looks at (the
+// observers ask about the side with something wrong, as a player would look at the one that came off).
+
+namespace Read
+{
+// Which side to look at: the one with something wrong, else the left.
+inline int TrackSide(const TruckState& T)
+{
+	for (int S = 0; S < 2; S++)
+		if (TrackOff(T, S) || T.Slack[S] || SprocketHooked(T, S) || HubHot(T, S) || T.FaultIn(TensionerSlot(S), "leaking") > 0) return S;
+	return 0;
+}
+// "track-lying": on, off-whole (off its sprocket in one piece), parted.
+inline const char* TrackLying(const TruckState& T, int S)
+{
+	if (TrackParted(T, S)) return "parted";
+	return TrackOff(T, S) ? "off-whole" : "on";
+}
+// "track-sag": few-cm (tight), hand-breadth (slack), off (nothing to measure).
+inline const char* SagAnswer(double SagM)
+{
+	if (SagM < 0) return "off";
+	return SagM > SagLimit ? "hand-breadth" : "few-cm";
+}
+// "tensioner-holds": holds, weeps (a leaking ram won't hold), track-off (can't be taken up with it off).
+inline const char* TensionerHolds(const TruckState& T, int S)
+{
+	if (TrackOff(T, S)) return "track-off";
+	return T.FaultIn(TensionerSlot(S), "leaking") > 0 ? "weeps" : "holds";
+}
+// "sprocket-teeth": square, hooked.
+inline const char* SprocketTeeth(const TruckState& T, int S) { return SprocketHooked(T, S) ? "hooked" : "square"; }
+// "hub-heat": all-warm, one-side-hot.
+inline const char* HubHeat(const TruckState& T) { return HubHot(T, 0) || HubHot(T, 1) ? "one-side-hot" : "all-warm"; }
+// "pto-shaft": turns, still (engine running, the winch lever worked).
+inline const char* PtoShaft(const TruckState& T) { return T.FaultIn("pto", "selector") > 0 ? "still" : "turns"; }
+// "winch-drum": turns, still, clicks (an electric one's dead solenoid).
+inline const char* WinchDrum(const TruckState& T, bool bElectric)
+{
+	if (bElectric) return T.FaultIn("winch", "solenoid") > 0 ? "clicks" : "turns";
+	return WinchDriven(T, false) ? "turns" : "still";
+}
+// "cable-strands": sound, broken-strands.
+inline const char* CableStrands(const TruckState& T) { return CableFrayed(T) ? "broken-strands" : "sound"; }
+// "winch-slip": a pull against a post at WinchSlipTest of its rating: holds, drum-slips, cable-pings.
+inline const char* WinchSlip(const TruckState& T)
+{
+	if (WinchHold(T) >= WinchSlipTest) return "holds";
+	return CableFrayed(T) && (1 - 0.55 * T.FaultIn("winch", "frayed")) <= (1 - 0.65 * T.FaultIn("winch", "clutch")) ? "cable-pings" : "drum-slips";
+}
+// "ram-look": dry, oily.
+inline const char* RamLook(const TruckState& T) { return RamOily(T) ? "oily" : "dry"; }
+// "crane-hold": a load hung on the hook for a minute: holds, creeps (more than a centimetre).
+inline const char* CraneHold(const TruckState& T) { return CraneCreep(T, 0.8) * 60 > 0.01 ? "creeps" : "holds"; }
+// "crane-lift": its test load at the rating plate's reach (legs down if she has them): lifts, stalls.
+inline const char* CraneLift(const TruckState& T) { return CraneLiftShare(T) >= 0.9 && LegsWork(T) ? "lifts" : "stalls"; }
+// "legs-drop": drop, stay-up.
+inline const char* LegsDrop(const TruckState& T) { return LegsWork(T) ? "drop" : "stay-up"; }
+// "drawbar-play": tight, clunks (the drawbar rocked on its pin, coupled).
+inline const char* DrawbarPlay(const TruckState& T) { return CouplingPlay(T) > 0.008 ? "clunks" : "tight"; }
+// "plug-pins": bright, green.
+inline const char* PlugPins(const TruckState& T) { return PlugGreen(T) ? "green" : "bright"; }
+// "trailer-lamps": lit, dark (her tug's lamps on).
+inline const char* TrailerLamps(const TruckState& T) { return TrailerLampsLight(T) ? "lit" : "dark"; }
+// "air-hiss": none, hiss (listening at the compressor, her engine running).
+inline const char* AirHissAt(const TruckState& T) { return T.FaultIn(CompressorPlace, "airLeak") > 0 ? "hiss" : "none"; }
+// "kit-fuse": clear, blackened (the lamp kit's fuse holder looked at).
+inline const char* KitFuse(const TruckState& T) { return AnyKitFuseBlown(T) ? "blackened" : "clear"; }
+} // namespace Read
 
 // ---------------------------------------------------------------------------------------------------
 // EACH TICK (the host, after her steps)

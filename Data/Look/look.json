@@ -1,6 +1,66 @@
 {
  "about": "What the thing you look at is, said in the prompt box (Docs/Look.md, Sim/Look/Describe). Hand-edited. Keys: prop:<shed prop> (Data/Shed/placed.json), kit:<item> (Data/Kit/items.json), kind:<vehicle kind>, class:<actor class without its prefix>. A truck's parts are said from her parts register, and a shed upgrade without its own entry from Data/Upgrades/upgrades.json. Keep each about to one short line (96 characters at most; SimTest/Look checks).",
  "things": {
+  "kit:trackLink": {
+   "name": "Track link and pin",
+   "about": "A new cast link for a tank's track, its pin with it: joins a parted track"
+  },
+  "kit:tensioner": {
+   "name": "Track tensioner",
+   "about": "A new grease ram for a track's idler: holds a slack track tight"
+  },
+  "kit:sprocketRing": {
+   "name": "Sprocket ring",
+   "about": "A new toothed ring for a tank's drive sprocket, carried by its lifting bar"
+  },
+  "kit:shearPin": {
+   "name": "Winch shear pins",
+   "about": "Brass pins that join a winch's drive to its drum, and shear before it breaks"
+  },
+  "kit:winchClutch": {
+   "name": "Winch safety clutch",
+   "about": "A new friction plate pack for a winch that slips round early"
+  },
+  "kit:winchCable": {
+   "name": "Winch cable",
+   "about": "A spool of new steel wire rope for a frayed winch cable"
+  },
+  "kit:winchSolenoid": {
+   "name": "Winch solenoid pack",
+   "about": "Switches an electric winch's motor: a new one for a winch whose motor never turns"
+  },
+  "kit:ptoSelector": {
+   "name": "PTO selector fork",
+   "about": "Engages the power take-off that drives her winch"
+  },
+  "kit:ramSeals": {
+   "name": "Crane ram seal kit",
+   "about": "New seals for a crane's ram that lets its boom creep down"
+  },
+  "kit:cranePump": {
+   "name": "Crane hydraulic pump",
+   "about": "A new gear pump for a crane that whines and won't lift"
+  },
+  "kit:legValve": {
+   "name": "Leg control valve",
+   "about": "A new valve for stabiliser legs that won't come down"
+  },
+  "kit:trailerPlug": {
+   "name": "Seven-pin trailer plug",
+   "about": "A new lighting plug for a trailer whose lamps stay dark"
+  },
+  "kit:towEye": {
+   "name": "Towing eye",
+   "about": "A new forged eye for a trailer's drawbar that clunks"
+  },
+  "kit:airCoupling": {
+   "name": "Air line palm coupling",
+   "about": "A new coupling for a compressor's air line that hisses"
+  },
+  "kit:kitFuse": {
+   "name": "In-line fuse holder",
+   "about": "A new fuse holder for a lamp kit that stays dark"
+  },
   "kit:plate": {
    "name": "Steel plate",
    "about": "30 x 30 cm of sheet steel: point it at a rust hole and it is cut to fit"
