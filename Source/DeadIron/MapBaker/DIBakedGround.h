@@ -78,6 +78,20 @@ public:
 	 *  round the estate's yard in the level and carried to the map's yard at load (Sim/Map/YardRig). */
 	static const FName YardRigTag;
 
+	/** The host's map, for joiners (map baker M4): its id, name, fingerprint and size. A joiner without it
+	 *  fetches it (UDIMapTransfer) and joins again. Set on the host. */
+	UPROPERTY(ReplicatedUsing = OnRep_HostMap)
+	FString HostMapId;
+	UPROPERTY(Replicated)
+	FString HostMapName;
+	UPROPERTY(Replicated)
+	FString HostFingerprint;
+	UPROPERTY(Replicated)
+	int64 HostBytes = 0;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	UFUNCTION()
+	void OnRep_HostMap();
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
@@ -130,6 +144,7 @@ private:
 	bool bWeightsOn = false;
 	bool bWaterDrawn = false;
 	bool bDraw = true;
+	bool bHostMapPending = false;
 	bool bReadyLogged = false;
 	float SincePlan = 0.f;
 	int64 Triangles = 0;

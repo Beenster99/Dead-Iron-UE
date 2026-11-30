@@ -10,7 +10,7 @@ the parts in the repository fit.
 | Drawing a baked map at load (ground chunks, water, layer weights) | `Sim/Map/GroundMesher`, `MapBaker/DIBakedGround`, `/Game/Maps/Baked`, Docs/Map.md "Drawing a baked map" | M1 |
 | The bake: real data to a pack | `Tools/mapbaker/bake.py` | M2 |
 | The Make a Map menu, map files, the game's Python | `MapBaker/DIMapBakeJob`, `UI/DIMenus` (Make a Map pages), `Tools/mapbaker/mapfile.py`, `Tools/release/package.ps1` | M3 |
-| Hosting: joiners fetch the host's map | (to come) | M4 |
+| Hosting: joiners fetch the host's map | `Sim/Map/MapTransfer`, `MapBaker/DIMapTransfer`, `MapBaker/DIBakedGround` (replicated map) | M4 |
 
 ## A bake
 
@@ -50,7 +50,7 @@ Nominatim, a grid reference, or "lat, lon"), Size, Distances, Seed, Bake. `FDIMa
 `bake.py --find <place>` with the game's own Python in the background and reads its `BAKE` lines; the menu
 shows the percentage and step, and can stop it. A finished map is in Start Solo's Map choice: the choice
 is `/Game/Maps/Baked?DIMap=<id>` (`FDIMaps::ChoicePath`), which `FDIMaps::ForWorld` reads back from the
-travel URL, and a save remembers it the same way. Host Game leaves made maps out until M4.
+travel URL, and a save remembers it the same way. Host Game offers them too (below).
 
 **The game's Python**: `Tools/release/package.ps1` makes `Python/` (Python's embeddable build with numpy and
 Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/DefaultGame.ini` stages
@@ -61,6 +61,25 @@ Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/Def
 My maps > **Export** writes `<id>.dimap` (a zip of the pack, `mapfile.py export`) to Documents\Dead Iron
 maps; **Import a map** lists the .dimap files there and adds one (`mapfile.py import`). Import refuses a
 file that isn't one baked map, any path out of its folder, or a different map with the same id.
+
+## Hosting
+
+Host Game offers made maps. The host's `ADIBakedGround` replicates the map's id, name, fingerprint
+(`FDIMaps::FingerprintOf`, FNV-1a 64 of every file but map.json) and packed size to everyone. A joiner arrives
+in `/Game/Maps/Baked` not knowing the map, so it draws no ground, and its controller's `UDIMapTransfer`:
+
+1. finds the map on its own PC (`FDIMaps::FindBaked`: the same id, or `<id>-<fp>` from an earlier fetch,
+   with the same fingerprint), or
+2. fetches it from the host over the game connection: the host packs the folder once (`PackMapFolder`, a
+   simple DIMX blob), the joiner asks for 16 KB pieces, 4 at a time (a channel holds 256 unacknowledged bunches), by reliable RPCs. The screen says
+   "Fetching <name> from the host: n%". At the game's 200 KB/s a 45 MB map takes about four minutes.
+   `UnpackMapFolder` checks every path stays in the folder; the fingerprint is checked before the map is
+   kept in Saved/Maps. A different map of the same id already on the joiner's PC stays: the fetched one is
+   kept as `<id>-<fp>`, named "<name> (a friend's)".
+3. joins again with the map chosen (`FDIMaps::SetBakedMap`, `ClientTravel` to the host), so everything on
+   the joiner reads the right map from the start.
+
+`SimTest/Map/map_transfer_test.cpp` checks the pack and unpack (round trip, bad paths, cut-short blobs).
 
 ## Licences
 

@@ -8,6 +8,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Map/DIEstate.h"
 #include "Map/DIMaps.h"
+#include "MapBaker/DIMapTransfer.h"
+#include "Net/UnrealNetwork.h"
 #include "MapBaker/DIBakedTest.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -47,7 +49,36 @@ ADIBakedGround::ADIBakedGround()
 	PrimaryActorTick.TickGroup = TG_PrePhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent->SetMobility(EComponentMobility::Static);
-	bReplicates = false;
+	// (Replicated for the host's map's id and fingerprint: joiners fetch the map they don't have.)
+	bReplicates = true;
+	bAlwaysRelevant = true;
+}
+
+void ADIBakedGround::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+{
+	Super::GetLifetimeReplicatedProps(Out);
+	DOREPLIFETIME(ADIBakedGround, HostMapId);
+	DOREPLIFETIME(ADIBakedGround, HostMapName);
+	DOREPLIFETIME(ADIBakedGround, HostFingerprint);
+	DOREPLIFETIME(ADIBakedGround, HostBytes);
+}
+
+void ADIBakedGround::OnRep_HostMap()
+{
+	// The joiner: the host plays this map. Ours, or fetched from the host and joined again (UDIMapTransfer).
+	if (GetNetMode() != NM_Client) return;
+	if (const FDIMapInfo* Now = FDIMaps::Find(FDIMaps::BakedMap()))
+		if (Now->bBaked && FDIMaps::FingerprintOf(*Now) == HostFingerprint) bDraw = true;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		if (APlayerController* PC = It->Get())
+			if (PC->IsLocalController())
+				if (UDIMapTransfer* T = PC->FindComponentByClass<UDIMapTransfer>())
+				{
+					T->HostMapIs(HostMapId, HostMapName, HostFingerprint, HostBytes);
+					return;
+				}
+	// (The controller isn't here yet: asked again from Tick.)
+	bHostMapPending = true;
 }
 
 ADIBakedGround* ADIBakedGround::Find(const UObject* WorldContext)
@@ -94,6 +125,9 @@ void ADIBakedGround::BeginPlay()
 {
 	Super::BeginPlay();
 	bDraw = GetNetMode() != NM_DedicatedServer;
+	// A joiner draws only once the host's map is known to be this PC's chosen one (OnRep_HostMap; else it
+	// fetches it and joins again: UDIMapTransfer).
+	if (GetNetMode() == NM_Client) bDraw = false;
 	StartTime = FPlatformTime::Seconds();
 	Lock = MakeShared<FCriticalSection, ESPMode::ThreadSafe>();
 	Done = MakeShared<TArray<FBuilt>, ESPMode::ThreadSafe>();
@@ -110,6 +144,15 @@ void ADIBakedGround::BeginPlay()
 		GetWorld()->SpawnActor<ADIBakedTest>(ADIBakedTest::StaticClass(), FTransform::Identity, P);
 	}
 	UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] baked map: %s"), Map ? *FString::Printf(TEXT("%s (%s)"), *Map->Name, *Map->Dir) : TEXT("none chosen: the estate's pack"));
+	// The host tells joiners which map this is.
+	if (HasAuthority() && GetNetMode() != NM_Standalone && Map && Map->bBaked)
+	{
+		HostMapName = Map->Name;
+		HostFingerprint = FDIMaps::FingerprintOf(*Map);
+		const TSharedPtr<TArray<uint8>> Blob = UDIMapTransfer::HostBlob(*Map);
+		HostBytes = Blob.IsValid() ? Blob->Num() : 0;
+		HostMapId = Map->Id;
+	}
 }
 
 void ADIBakedGround::EndPlay(const EEndPlayReason::Type Reason)
@@ -173,6 +216,11 @@ TArray<FVector> ADIBakedGround::Viewers() const
 void ADIBakedGround::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bHostMapPending && !HostMapId.IsEmpty())
+	{
+		bHostMapPending = false;
+		OnRep_HostMap();
+	}
 	if (!bDraw) return;
 	if (!bStarted)
 	{

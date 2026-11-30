@@ -26,3 +26,10 @@ di_sim_test(ground_mesher_test ground_mesher_test.cpp
 di_sim_test(yard_rig_test yard_rig_test.cpp
   ${DI_SIM}/Map/YardRig.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# A map sent to a friend (Sim/Map/MapTransfer, map baker M4): a pack as one blob and back, the same
+# fingerprint, bad blobs refused.
+di_sim_test(map_transfer_test map_transfer_test.cpp
+  ${DI_SIM}/Map/MapTransfer.cpp
+  ${DI_SIM}/Map/MapPack.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)

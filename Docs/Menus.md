@@ -23,8 +23,8 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
   - **Join Game**: IP address, Join, Friend code, Join with the code (with EOS), the games on this network, Back.
   - **Make a Map** (Docs/MapBaker.md): Name, Place, Size, Distances, Seed, Bake (its progress while it runs, Stop
     baking), My maps (each: Play it solo, Export, Open the maps folder, Delete), Import a map (the .dimap files in
-    Documents\Dead Iron maps), Help. Maps you made are in Start Solo's Map choice; Host Game offers them once
-    friends' games can fetch them (map baker M4).
+    Documents\Dead Iron maps), Help. Maps you made are in Start Solo's and Host Game's Map choice; friends who
+    join fetch a hosted one from the host (Docs/MapBaker.md "Hosting").
 - **Esc** in a game: Continue, Save game (host or solo), Settings, Help, how friends join / who's here and
   the date, time and weather, Return to title (saves first), Exit game (saves first).
 - **Settings**: Graphics, Sound, Gameplay, Controller, Profile, Help.

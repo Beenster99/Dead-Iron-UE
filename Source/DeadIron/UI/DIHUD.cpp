@@ -4,6 +4,7 @@
 
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
+#include "MapBaker/DIMapTransfer.h"
 #include "Net/DISession.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -60,6 +61,15 @@ void ADIHUD::DrawHUD()
 		GetTextSize(TEXT("Ag"), HW, HH, Small, HScale);
 		HW = FDIPrompts::DrawLine(Canvas, Small, HelpHint, 0.f, 0.f, FLinearColor::White, HScale, false);
 		FDIPrompts::DrawLine(Canvas, Small, HelpHint, Canvas->ClipX - HW - 12.f, Canvas->ClipY - HH - 10.f, FLinearColor(1.f, 1.f, 1.f, 0.7f), HScale);
+	}
+
+	// Joining a map the host made: fetching it (MapBaker/DIMapTransfer.h), big in the middle.
+	const FString Fetch = UDIMapTransfer::StatusLine();
+	if (!Fetch.IsEmpty())
+	{
+		float W = 0.f, H = 0.f;
+		GetTextSize(Fetch, W, H, Small, 1.5f);
+		DrawText(Fetch, FLinearColor::White, (Canvas->ClipX - W) * 0.5f, Canvas->ClipY * 0.4f, Small, 1.5f);
 	}
 
 	// Hosting: how friends join, for the first minute (after that, in the Esc menu).
