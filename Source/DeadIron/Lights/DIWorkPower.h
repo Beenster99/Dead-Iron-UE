@@ -1,0 +1,113 @@
+// Power for the work lights (Docs/Lights.md "Power"; the person, 2026-11-29: "Can we use the generator in
+// the game to plug a light into for working in the field at night?").
+//
+// One per level, spawned by the host's UDIWorkLightSubsystem and replicated to everyone. In the shed a
+// work light is on the shed's sockets (inside its walls: Data/Lights/placed.json "sheds"); out of it, it
+// needs a running generator its lead reaches (Sim/Lights/Power.h). The generator is the shed's
+// portable_generator prop (the "generator" upgrade; hidden till bought), carried about as any shed
+// equipment (Gear/): out to the field on a truck's bed. Interact (E, the pad's A) at it starts or stops it;
+// left mouse held with a jerry can in your hands pours diesel into it. It burns its tank faster the more
+// it powers and stops when it runs dry.
+//
+// The host keeps each generator's state here (by its actor's name, as Gear does), plugs each light in
+// (ADIWorkLight::HostFeed: its lead is drawn to the generator), and runs the generators. Every machine
+// plays each running generator's engine.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DIWorkPower.generated.h"
+
+class ADIKitItem;
+class ADIWorkLight;
+class UAudioComponent;
+
+namespace DeadIronLights
+{
+struct Power;
+struct ShedBox;
+}
+
+USTRUCT()
+struct FDIGenerator
+{
+	GENERATED_BODY()
+
+	// The generator prop's actor name (the same on every machine).
+	UPROPERTY()
+	FName Id;
+	UPROPERTY()
+	bool bRunning = false;
+	// Being pulled over (s left before it runs; 0: not starting).
+	UPROPERTY()
+	float Starting = 0.f;
+	UPROPERTY()
+	float FuelL = 0.f;
+	// What it powers now (W) and how many lights are plugged into it.
+	UPROPERTY()
+	float LoadW = 0.f;
+	UPROPERTY()
+	uint8 Plugged = 0;
+};
+
+UCLASS(NotPlaceable)
+class ADIWorkPower : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIWorkPower();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	// The level's (null until the host has spawned it and it has replicated).
+	static ADIWorkPower* Find(const UObject* WorldContext);
+	// lights.json's "power" block, read once.
+	static const DeadIronLights::Power& Rules();
+
+	// Whether an actor is a generator that can be used now (the prop, shown: its upgrade is owned).
+	static bool IsGenerator(const AActor* A);
+	// The level's generators (shown ones), found on every machine.
+	TArray<AActor*> Generators() const;
+	const FDIGenerator* StateOf(const AActor* Gen) const;
+	// Whether a point is inside this level's shed (on its sockets).
+	bool InShed(const FVector& At) const;
+	// "The generator: running, 4.2 l of 6 (2 lights, 160 W)".
+	FString Describe(const AActor* Gen) const;
+
+	// Host.
+	// Interact at it: start it (it is pulled over for a moment, then runs) or stop it. Say: what to tell them.
+	bool HostToggle(AActor* Gen, FString& Say);
+	// A jerry can's diesel poured in for Dt seconds; returns the litres moved. Say: when it's full or the can's empty.
+	float HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Say);
+	// The tests and a loaded game: its tank and whether it runs, set.
+	void HostSet(AActor* Gen, float FuelL, bool bRunning);
+	// The save (one line a generator: "<actor> <litres> <running>").
+	FString SaveText() const;
+	void HostLoad(const FString& Text);
+
+	// How often the host plugs lights in and runs the generators (s).
+	static constexpr float Step = 0.2f;
+
+private:
+	UPROPERTY(Replicated)
+	TArray<FDIGenerator> Gens;
+
+	float SinceStep = 0.f;
+	// (Every machine) the generator props, looked for every FindEvery seconds.
+	mutable TArray<TWeakObjectPtr<AActor>> Found;
+	mutable double FoundAt = -1.0;
+	static constexpr double FindEvery = 5.0;
+	FString PendingLoad;
+	// (Every machine) each generator's engine, by its actor's name.
+	TMap<FName, TWeakObjectPtr<UAudioComponent>> Engines;
+	TMap<FName, TWeakObjectPtr<UAudioComponent>> Pulls;
+
+	FDIGenerator& HostGen(const AActor* Gen);
+	const DeadIronLights::ShedBox* Shed() const;
+	void HostStep(float Dt);
+	void Sounds();
+	void Tell(const AActor* Gen, const FString& Say) const;
+};

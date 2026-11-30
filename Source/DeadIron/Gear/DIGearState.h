@@ -1,7 +1,7 @@
 // The shed equipment that has been moved (Docs/Gear.md): one per level, spawned by the host's
 // UDIGearSubsystem and replicated to everyone. Each entry is a piece of equipment (a level prop, by its
 // actor's name, the same on every machine) that is carried, pushed, or lies somewhere other than where the
-// level put it. Every machine's subsystem puts the props where these say.
+// level put it, or rides on a truck. Every machine's subsystem puts the props where these say.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -33,6 +33,14 @@ struct FDIGearSpot
 	float Reach = 0.f;
 	UPROPERTY()
 	float KeepYaw = 0.f;
+	// Lying on a truck's load floor (put down on her bed or deck): it rides with her, at OnLoc / OnRot in
+	// her own frame (Docs/Gear.md "Riding on a truck"). Null: it lies where Loc says.
+	UPROPERTY()
+	TObjectPtr<AActor> On;
+	UPROPERTY()
+	FVector_NetQuantize10 OnLoc;
+	UPROPERTY()
+	FRotator OnRot = FRotator::ZeroRotator;
 };
 
 UCLASS(NotPlaceable)

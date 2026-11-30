@@ -15,6 +15,7 @@
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
 #include "Misc/Paths.h"
+#include "Vehicle/DITruck.h"
 #include "Vehicle/SimJson.h"
 
 const FName UDIGearSubsystem::BusyName(TEXT("gear"));
@@ -257,6 +258,18 @@ float UDIGearSubsystem::FloorUnder(const AActor* A, const FVector& At, float Fro
 	return From;
 }
 
+AActor* UDIGearSubsystem::TruckUnder(const AActor* A, const AActor* Who, const FVector& Foot) const
+{
+	UWorld* W = GetWorld();
+	if (!W) return nullptr;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearOnTruck), false, A);
+	if (Who) Q.AddIgnoredActor(Who);
+	FHitResult Hit;
+	if (W->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 15.f), Foot - FVector(0, 0, 25.f), ECC_Visibility, Q))
+		if (ADITruck* T = Cast<ADITruck>(Hit.GetActor())) return T;
+	return nullptr;
+}
+
 // ---- host ----
 
 bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
@@ -300,6 +313,7 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 	S.KeepYaw = float(DeadIronGear::Wrap(A->GetActorRotation().Yaw - Who->GetActorRotation().Yaw));
 	S.Loc = A->GetActorLocation();
 	S.Yaw = float(A->GetActorRotation().Yaw);
+	S.On = nullptr;   // (off her bed, if it rode on a truck)
 	if (FPiece* PP = Pieces.Find(A->GetFName())) PP->StuckFor = 0.f;
 	if (Kit)
 	{
@@ -340,9 +354,18 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 	S.bPush = false;
 	S.Loc = Loc;
 	S.Yaw = Yaw;
+	// Put down on a truck (her bed, her deck): it rides with her from now on.
+	S.On = TruckUnder(A, Who, Foot);
+	if (AActor* T = S.On.Get())
+	{
+		const FTransform Her = T->GetActorTransform();
+		S.OnLoc = Her.InverseTransformPosition(Loc);
+		S.OnRot = Her.InverseTransformRotation(FRotator(0.f, Yaw, 0.f).Quaternion()).Rotator();
+	}
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->ClearHandsBusy(BusyName);
 	St->HostChanged();
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s put down at %s"), *Label(A), *Loc.ToCompactString());
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s put down at %s%s"), *Label(A), *Loc.ToCompactString(),
+		S.On ? *FString::Printf(TEXT(" on %s"), *S.On->GetName()) : TEXT(""));
 	return true;
 }
 
@@ -435,19 +458,34 @@ void UDIGearSubsystem::HostPush(FPiece& P, FDIGearSpot& S, float Dt)
 
 // ---- every machine ----
 
-void UDIGearSubsystem::ShowHeld(FPiece& P, bool bHeld, bool bPush)
+void UDIGearSubsystem::ShowHeld(FPiece& P, bool bHeld, bool bPush, bool bRiding)
 {
 	AActor* A = P.Actor.Get();
-	const uint8 Look = !bHeld ? 0 : (bPush ? 2 : 1);
+	const uint8 Look = bRiding ? 3 : (!bHeld ? 0 : (bPush ? 2 : 1));
 	if (!A || P.Look == Look) return;
+	const bool bWasRiding = P.Look == 3;
 	P.Look = Look;
 	// Carried: no collision (it's in your arms); pushed: solid to everything but people (it goes in front
-	// of them); put down: solid again.
+	// of them); put down: solid again; riding on a truck: only looked at (the line a look traces).
 	A->SetActorEnableCollision(Look != 1 && !A->IsHidden());
 	TArray<UPrimitiveComponent*> Prims;
 	A->GetComponents(Prims);
 	for (UPrimitiveComponent* C : Prims)
-		if (C && C->GetCollisionEnabled() != ECollisionEnabled::NoCollision) C->SetCollisionResponseToChannel(ECC_Pawn, Look ? ECR_Ignore : ECR_Block);
+	{
+		if (!C) continue;
+		if (Look == 3)
+		{
+			if (C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+			P.Responses.Add(C->GetFName(), C->GetCollisionResponseToChannels());
+			C->SetCollisionResponseToAllChannels(ECR_Ignore);
+			C->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+			continue;
+		}
+		if (bWasRiding)
+			if (const FCollisionResponseContainer* R = P.Responses.Find(C->GetFName())) C->SetCollisionResponseToChannels(*R);
+		if (C->GetCollisionEnabled() != ECollisionEnabled::NoCollision) C->SetCollisionResponseToChannel(ECC_Pawn, Look ? ECR_Ignore : ECR_Block);
+	}
+	if (bWasRiding) P.Responses.Reset();
 }
 
 void UDIGearSubsystem::Apply(float Dt)
@@ -506,6 +544,25 @@ void UDIGearSubsystem::Apply(float Dt)
 			const float Y = float(A->GetActorRotation().Yaw + DeadIronGear::Wrap(S->Yaw - A->GetActorRotation().Yaw) * K);
 			A->SetActorLocationAndRotation(L, FRotator(0.f, Y, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 			continue;
+		}
+		// Riding on a truck: where it was put on her, in her frame; looked at and picked up, never bumped
+		// into (her body is the physics, not it).
+		const AActor* T = S->On.Get();
+		if (IsValid(T))
+		{
+			ShowHeld(P, false, false, true);
+			const FTransform At = FTransform(S->OnRot, FVector(S->OnLoc)) * T->GetActorTransform();
+			A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+			continue;
+		}
+		if (bHost && T)
+		{
+			// (Her gone: it lies where it is.)
+			FDIGearSpot& W = St->HostSpot(It.Key);
+			W.On = nullptr;
+			W.Loc = A->GetActorLocation();
+			W.Yaw = float(A->GetActorRotation().Yaw);
+			St->HostChanged();
 		}
 		// Lying where it was put.
 		ShowHeld(P, false, false);

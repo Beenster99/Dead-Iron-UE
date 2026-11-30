@@ -13,6 +13,14 @@
 //             out with the wheel: it ends under her, on the floor, and lights when switched on
 //   fps       all three on, looking at her: the frame rate over 6 s (60 fps or better), against all three
 //             off (the cost is logged)
+//   power     the generator upgrade granted; in the shed the trolley light has the shed's sockets; laid 25 m
+//             out on open ground it is dark; the generator stood 6 m off and started: it runs after its
+//             pull, the light is plugged into it (its lead drawn), shines, and the generator burns diesel
+//   generator stopped, the light is dark; nearly dry, it runs dry and stops; it won't start dry; a jerry
+//             can of diesel pours into it at its rate, litre for litre
+//   truck     the trolley light pushed up to the truck's bed and lifted on (Pack): it rides with her;
+//             the generator put down on her bed rides with her too; the light taken hold of again comes
+//             down onto the ground, upright
 #pragma once
 
 #include "CoreMinimal.h"
@@ -40,6 +48,7 @@ private:
 	bool bDone = false, bAll = true;
 	TArray<TWeakObjectPtr<ADIWorkLight>> Lights;
 	TWeakObjectPtr<ADITruck> Truck;
+	TWeakObjectPtr<AActor> Generator;
 	FVector From = FVector::ZeroVector;
 	float FloorZ = 0.f;
 	double FrameSum = 0.0, FrameWorst = 0.0;

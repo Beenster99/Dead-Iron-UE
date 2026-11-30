@@ -14,6 +14,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DIGearSubsystem.generated.h"
 
@@ -76,7 +77,9 @@ private:
 		const DeadIronGear::Kind* Kind = nullptr;
 		FBox Box;
 		FVector Scale = FVector::OneVector;
-		uint8 Look = 0;   // 0 lying, 1 carried, 2 pushed: its collision set for that (every machine)
+		uint8 Look = 0;   // 0 lying, 1 carried, 2 pushed, 3 riding on a truck: its collision set for that (every machine)
+		// (Riding: each part's collision as it was, put back when it comes off her.)
+		TMap<FName, FCollisionResponseContainer> Responses;   // (by the part's name)
 		float StuckFor = 0.f;
 	};
 	TMap<FName, FPiece> Pieces;
@@ -93,7 +96,9 @@ private:
 	// Every machine: puts each piece where the state says.
 	void Apply(float Dt);
 	void HostPush(FPiece& P, FDIGearSpot& S, float Dt);
-	void ShowHeld(FPiece& P, bool bHeld, bool bPush);
+	void ShowHeld(FPiece& P, bool bHeld, bool bPush, bool bRiding = false);
+	// The truck whose load floor is under a foot (null: none).
+	AActor* TruckUnder(const AActor* A, const AActor* Who, const FVector& Foot) const;
 	float FloorUnder(const AActor* A, const FVector& At, float From) const;
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
