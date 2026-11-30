@@ -24,6 +24,7 @@
 #include "Shop/DIShopSubsystem.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Shop/Trade.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 
 const FName UDIShedSubsystem::BoardTag(TEXT("DINoticeboard"));
 const FName UDIShedSubsystem::BookTag(TEXT("DIOrderBook"));
@@ -363,6 +364,8 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			// Her body at the condition's age, and her engine and systems found in its state (one her kind
 			// can be found in: otherwise one of the yard's faults, or sound for a runner).
 			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(In->Age));
+			// Not new: fewer than one in four arrives with an old vehicle upgrade on her (Docs/VehicleUpgrades.md).
+			if (UDIVehicleUpgradeSubsystem* Ups = UDIVehicleUpgradeSubsystem::Get(this)) Ups->HostArrival(T, float(In->Age));
 			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this))
 			{
 				FString Found = UTF8_TO_TCHAR(In->Fix.c_str());

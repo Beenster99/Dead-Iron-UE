@@ -70,6 +70,7 @@ const char* RefusalText(ERefusal R)
 	case ERefusal::TooHeavy: return "Too heavy to lift by hand: it needs the crane.";
 	case ERefusal::MountsGone: return "What it hangs on is off her: put that back first.";
 	case ERefusal::WrongKind: return "That doesn't go there.";
+	case ERefusal::OverAllowance: return "More weight than her engine can carry.";
 	case ERefusal::NoBolt: return "Nothing to turn there.";
 	case ERefusal::WrongTool: return "Wrong tool for that.";
 	}
@@ -86,6 +87,7 @@ bool Register::Load(const Json& J, std::string* Error)
 	Places.clear();
 	Shells.clear();
 	Kind = J.Str("kind");
+	UpgradeAllowanceKg = J.Num("upgradeAllowanceKg", -1);
 	const Json* Parts = J.Get("parts");
 	if (!Parts || !Parts->IsArray())
 	{
@@ -130,6 +132,8 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.Eye = Vec(E.Get("eye"));
 		P.bAddon = E.Bool("addon");
 		P.bLeftOff = E.Bool("leftOff");
+		P.Upgrade = E.Str("upgrade");
+		P.Point = E.Str("point");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
 		if (P.bHinged)
 		{
@@ -148,6 +152,14 @@ bool Register::LoadFile(const std::string& Path, std::string* Error)
 	Json J;
 	if (!Json::ParseFile(Path, J, Error)) return false;
 	return Load(J, Error);
+}
+
+double Register::UpgradeMass(const std::vector<std::string>& Gone) const
+{
+	double M = 0;
+	for (const Place& P : Places)
+		if (!P.Upgrade.empty() && !Has(Gone, P.Id)) M += P.Mass;
+	return M;
 }
 
 const Place* Register::Find(const std::string& Id) const
@@ -332,9 +344,12 @@ ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, st
 	const Place* P = Reg ? Reg->Find(Id) : nullptr;
 	if (!P) return ERefusal::NoSuchPart;
 	// (A body part goes back only on her own kind's place. Catalogue parts that fit across kinds by
-	// their tags, Dead Iron sim/catalogue.ts, are not ported yet.)
-	if (FromKind != Reg->Kind) return ERefusal::WrongKind;
+	// their tags, Dead Iron sim/catalogue.ts, are not ported yet. A vehicle upgrade goes on any kind
+	// that has its place: the place is only there where her fitting point takes it.)
+	if (FromKind != Reg->Kind && P->Upgrade.empty()) return ERefusal::WrongKind;
 	if (!IsGone(Id)) return ERefusal::NotOff;
+	if (!P->Upgrade.empty() && Reg->UpgradeAllowanceKg >= 0 && Reg->UpgradeMass(Gone) + P->Mass > Reg->UpgradeAllowanceKg + 1e-9)
+		return ERefusal::OverAllowance;
 	const ERefusal R = Reach(*P, Blocking);
 	if (R != ERefusal::None) return R;
 	if (P->Wheel >= 0 && !Jacked.count(P->Wheel)) return ERefusal::NotJacked;

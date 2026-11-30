@@ -70,11 +70,16 @@ void RegisterTests()
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
 	SIMTEST_SECTION("Ranger: what she comes without");
-	SIMTEST_CHECK(R.Places.size() == 53, "53 places that come off (her running gear, her engine's four fittings and her fan among them)");
+	// (Her vehicle upgrades' places, Docs/VehicleUpgrades.md, are add-ons too: counted apart.)
+	std::vector<std::string> Upgrades;
+	for (const Place& P : R.Places)
+		if (!P.Upgrade.empty()) Upgrades.push_back(P.Id);
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() == 53, "53 places that come off (her running gear, her engine's four fittings and her fan among them)");
 	const std::vector<std::string> Start = R.GoneAtStart();
-	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3, "snorkel (add-on), hoops and load (left off)");
+	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
 	std::vector<std::string> WithSnorkel = {"hoops", "load"};
+	WithSnorkel.insert(WithSnorkel.end(), Upgrades.begin(), Upgrades.end());
 	SIMTEST_NEAR(R.GoneMass(WithSnorkel), -9.0, 1e-9, "a snorkel put on makes her 9 kg heavier");
 
 	SIMTEST_SECTION("Ranger: the bolts a spanner lights up");

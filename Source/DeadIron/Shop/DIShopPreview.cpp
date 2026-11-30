@@ -121,7 +121,7 @@ ADIShopPreview* ADIShopPreview::For(APlayerController* PC)
 
 bool ADIShopPreview::HasModel(const DeadIronShop::Item& I)
 {
-	if (I.Aisle == DeadIronShop::EAisle::Parts)
+	if (I.Aisle == DeadIronShop::EAisle::Parts || I.Aisle == DeadIronShop::EAisle::Upgrades)
 		return !I.Places.empty() && ADITruck::PartMeshOf(TitleOf(I.Kind), S(I.Places.front())) != nullptr;
 	return KitModel(I) != nullptr;
 }
@@ -190,7 +190,7 @@ void ADIShopPreview::Show(const DeadIronShop::Item* I, const FString& InPlace, b
 	FString NewKey, Place = InPlace;
 	if (I)
 	{
-		if (I->Aisle != DeadIronShop::EAisle::Parts) bOnHer = false;
+		if (I->Aisle != DeadIronShop::EAisle::Parts && I->Aisle != DeadIronShop::EAisle::Upgrades) bOnHer = false;
 		else if (Place.IsEmpty() && !I->Places.empty()) Place = S(I->Places.front());
 		NewKey = S(I->Sku) + TEXT("@") + Place + (bOnHer ? TEXT("+her") : TEXT(""));
 	}
@@ -201,7 +201,7 @@ void ADIShopPreview::Show(const DeadIronShop::Item* I, const FString& InPlace, b
 	Clear();
 	if (I)
 	{
-		if (I->Aisle == DeadIronShop::EAisle::Parts) BuildPart(*I, Place, bOnHer);
+		if (I->Aisle == DeadIronShop::EAisle::Parts || I->Aisle == DeadIronShop::EAisle::Upgrades) BuildPart(*I, Place, bOnHer);
 		else Add(KitModel(*I), FTransform::Identity, false);
 	}
 	Framed();

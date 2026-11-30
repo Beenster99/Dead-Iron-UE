@@ -1,0 +1,38 @@
+{
+ "about": "Vehicle upgrades (Docs/VehicleUpgrades.md). Each is a real part that bolts to a fitting point (Data/Vehicles/<kind>/points.json) and changes that truck's own tuning (Data/Sim/Vehicles/<kind>.json) while it is on her. Tools/vehicle_upgrades/upgrades.py writes each one into every vehicle.json whose points can take it, as an add-on place 'upg_<id>'.",
+ "tuning": {
+  "kgPerKw": 6,
+  "trailerShare": 0.25,
+  "arrivalChance": 0.2,
+  "arrivalFromAge": 0.3,
+  "wearFrom": 0.15,
+  "wearStep": 0.05
+ },
+ "families": [
+  {"id": "running", "name": "Wheels and running gear", "stage": "V1"},
+  {"id": "engine", "name": "Engine, fuel and electrics", "stage": "V2"},
+  {"id": "recovery", "name": "Recovery gear", "stage": "V3"},
+  {"id": "cab", "name": "Cab, lights and air", "stage": "V4"},
+  {"id": "role", "name": "Role kits", "stage": "V5"}
+ ],
+ "upgrades": [
+  {
+   "id": "helperSprings",
+   "label": "Helper springs",
+   "family": "running",
+   "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
+   "point": "axle",
+   "axle": "rear",
+   "size": [1.0, 0.2, 0.75],
+   "mass": 56,
+   "price": 140,
+   "fixing": "bolts",
+   "on": "springs",
+   "edits": [
+    {"path": "suspension.rear.stiffness", "mul": 1.35},
+    {"path": "suspension.rear.damping", "mul": 1.25}
+   ],
+   "home": []
+  }
+ ]
+}

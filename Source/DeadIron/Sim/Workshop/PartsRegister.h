@@ -64,6 +64,11 @@ struct Place
 	V3 Eye;
 	bool bAddon = false;           // not on her as she comes (the snorkel): her mass is without it
 	bool bLeftOff = false;         // only for show, left off every truck (Dead Iron parts.leftOff)
+	// A vehicle upgrade's place (Sim/VehicleUpgrades, Docs/VehicleUpgrades.md): its upgrade's id, and the
+	// fitting point it bolts to. "" for her own parts. An upgrade is an add-on: not on her as she comes.
+	// Its place has the same id on every kind that takes it ("upg_<id>"), and a loose one from any kind
+	// goes on any of them.
+	std::string Upgrade, Point;
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;
@@ -87,6 +92,9 @@ public:
 	std::string Kind;
 	std::vector<Place> Places;
 	std::vector<Fixed> Shells;     // "shell" and her frame, "fixed"
+	// kg of vehicle upgrades her engine can carry (vehicle.json "upgradeAllowanceKg"; -1 none given:
+	// no limit). Docs/VehicleUpgrades.md.
+	double UpgradeAllowanceKg = -1;
 
 	// From Data/Vehicles/<kind>/vehicle.json. False (and Error says why) if it doesn't read.
 	bool Load(const DeadIronSim::Json& J, std::string* Error = nullptr);
@@ -100,6 +108,8 @@ public:
 	// kg of parts gone from her (Dead Iron goneMass): her mass is less by it. Her add-ons and what is
 	// left off are not in her own mass, so one put on makes her heavier by its own.
 	double GoneMass(const std::vector<std::string>& Gone) const;
+	// kg of vehicle upgrades on her (their places not in Gone).
+	double UpgradeMass(const std::vector<std::string>& Gone) const;
 };
 
 // Dead Iron CONFIG.parts.
@@ -128,6 +138,7 @@ enum class ERefusal : uint8_t
 	WrongKind,       // fitting: not this kind's part for this place
 	NoBolt,          // turning: no such bolt, or a part with no fixings
 	WrongTool,
+	OverAllowance,   // fitting: an upgrade that takes her over the weight her engine can carry
 };
 
 const char* RefusalText(ERefusal R);

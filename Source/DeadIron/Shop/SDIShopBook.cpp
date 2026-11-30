@@ -663,7 +663,7 @@ bool SDIShopBook::Pick(const FString& Sku)
 	PickedSku = Sku;
 	PickedPlace = I->Places.empty() ? FString() : S(I->Places.front());
 	PickedGrade = DeadIronShop::EGrade::New;
-	if (I->Aisle != DeadIronShop::EAisle::Parts) bOnHer = false;
+	if (I->Aisle != DeadIronShop::EAisle::Parts && I->Aisle != DeadIronShop::EAisle::Upgrades) bOnHer = false;
 	RebuildDetail();
 	return true;
 }

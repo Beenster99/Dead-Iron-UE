@@ -719,5 +719,6 @@
    ]
   }
  ],
- "levers": []
+ "levers": [],
+ "upgradeAllowanceKg": 3500
 }

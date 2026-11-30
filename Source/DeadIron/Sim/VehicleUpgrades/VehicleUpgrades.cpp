@@ -1,0 +1,342 @@
+#include "VehicleUpgrades/VehicleUpgrades.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+#include "Vehicle/SimJson.h"
+
+namespace DeadIronVehicleUpgrades
+{
+// (Named, not anonymous: Unreal merges .cpp files.)
+namespace UpgradesDetail
+{
+V3 Vec(const Json* J)
+{
+	return J && J->IsArray() ? V3(J->At(0), J->At(1), J->At(2)) : V3();
+}
+
+std::vector<std::string> Strings(const Json* J)
+{
+	std::vector<std::string> Out;
+	if (J && J->IsArray())
+		for (const Json& E : J->A)
+			if (E.T == Json::Type::String) Out.push_back(E.S);
+	return Out;
+}
+
+std::string Kg(double V)
+{
+	char B[32];
+	std::snprintf(B, sizeof B, "%.0f", V);
+	return B;
+}
+
+// The number at a dotted path ("suspension.rear.stiffness"), or null.
+Json* At(Json& Root, const std::string& Path)
+{
+	Json* J = &Root;
+	size_t Start = 0;
+	while (J && Start <= Path.size())
+	{
+		const size_t Dot = Path.find('.', Start);
+		const std::string Key = Path.substr(Start, Dot == std::string::npos ? std::string::npos : Dot - Start);
+		if (!J->IsObject()) return nullptr;
+		auto It = J->O.find(Key);
+		if (It == J->O.end()) return nullptr;
+		J = &It->second;
+		if (Dot == std::string::npos) break;
+		Start = Dot + 1;
+	}
+	return J;
+}
+} // namespace UpgradesDetail
+
+bool Points::Load(const Json& J, std::string* Error)
+{
+	using namespace UpgradesDetail;
+	List.clear();
+	Kind = J.Str("kind");
+	AllowanceKg = J.Num("allowanceKg");
+	const Json* L = J.Get("points");
+	if (!L || !L->IsArray())
+	{
+		if (Error) *Error = "no points";
+		return false;
+	}
+	for (const Json& E : L->A)
+	{
+		Point P;
+		P.Id = E.Str("id");
+		P.Type = E.Str("type");
+		P.Label = E.Str("label", P.Id);
+		P.At = Vec(E.Get("at"));
+		const V3 S = Vec(E.Get("size"));
+		P.Size[0] = S.x;
+		P.Size[1] = S.y;
+		P.Size[2] = S.z;
+		P.StrengthKg = E.Num("strengthKg");
+		List.push_back(P);
+	}
+	return true;
+}
+
+bool Points::LoadFile(const std::string& Path, std::string* Error)
+{
+	Json J;
+	return Json::ParseFile(Path, J, Error) && Load(J, Error);
+}
+
+const Point* Points::Find(const std::string& Id) const
+{
+	for (const Point& P : List)
+		if (P.Id == Id) return &P;
+	return nullptr;
+}
+
+std::vector<const Point*> Points::OfType(const std::string& Type) const
+{
+	std::vector<const Point*> Out;
+	for (const Point& P : List)
+		if (P.Type == Type) Out.push_back(&P);
+	return Out;
+}
+
+bool Book::Load(const Json& J, std::string* Error)
+{
+	using namespace UpgradesDetail;
+	Families.clear();
+	List.clear();
+	if (const Json* T = J.Get("tuning"))
+	{
+		Tune.KgPerKw = T->Num("kgPerKw", Tune.KgPerKw);
+		Tune.TrailerShare = T->Num("trailerShare", Tune.TrailerShare);
+		Tune.ArrivalChance = T->Num("arrivalChance", Tune.ArrivalChance);
+		Tune.ArrivalFromAge = T->Num("arrivalFromAge", Tune.ArrivalFromAge);
+		Tune.WearFrom = T->Num("wearFrom", Tune.WearFrom);
+		Tune.WearStep = T->Num("wearStep", Tune.WearStep);
+	}
+	if (const Json* F = J.Get("families"))
+		if (F->IsArray())
+			for (const Json& E : F->A) Families.push_back({E.Str("id"), E.Str("name"), E.Str("stage")});
+	const Json* L = J.Get("upgrades");
+	if (!L || !L->IsArray())
+	{
+		if (Error) *Error = "no upgrades";
+		return false;
+	}
+	for (const Json& E : L->A)
+	{
+		Upgrade U;
+		U.Id = E.Str("id");
+		U.Label = E.Str("label", U.Id);
+		U.Family = E.Str("family");
+		U.About = E.Str("about");
+		U.Point = E.Str("point");
+		U.Axle = E.Str("axle");
+		U.Needs = E.Str("needs");
+		const V3 S = Vec(E.Get("size"));
+		U.Size[0] = S.x;
+		U.Size[1] = S.y;
+		U.Size[2] = S.z;
+		U.Mass = E.Num("mass");
+		U.Price = int(E.Num("price"));
+		U.Home = Strings(E.Get("home"));
+		if (const Json* Ed = E.Get("edits"))
+			if (Ed->IsArray())
+				for (const Json& X : Ed->A)
+				{
+					Edit D;
+					D.Path = X.Str("path");
+					if (X.Get("add")) D.Op = Edit::EOp::Add, D.Value = X.Num("add");
+					else if (X.Get("set")) D.Op = Edit::EOp::Set, D.Value = X.Num("set");
+					else D.Op = Edit::EOp::Mul, D.Value = X.Num("mul", 1);
+					U.Edits.push_back(D);
+				}
+		if (U.Id.empty() || U.Point.empty())
+		{
+			if (Error) *Error = "an upgrade with no id or point";
+			return false;
+		}
+		List.push_back(U);
+	}
+	return true;
+}
+
+bool Book::LoadFile(const std::string& Path, std::string* Error)
+{
+	Json J;
+	return Json::ParseFile(Path, J, Error) && Load(J, Error);
+}
+
+const Upgrade* Book::Find(const std::string& Id) const
+{
+	for (const Upgrade& U : List)
+		if (U.Id == Id) return &U;
+	return nullptr;
+}
+
+const Upgrade* Book::OfPlace(const std::string& PlaceId) const
+{
+	return PlaceId.rfind("upg_", 0) == 0 ? Find(PlaceId.substr(4)) : nullptr;
+}
+
+const Family* Book::FamilyOf(const Upgrade& U) const
+{
+	for (const Family& F : Families)
+		if (F.Id == U.Family) return &F;
+	return nullptr;
+}
+
+FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine)
+{
+	using namespace UpgradesDetail;
+	FitResult R;
+	if (!U.Home.empty() && std::find(U.Home.begin(), U.Home.end(), Kind) == U.Home.end())
+	{
+		R.Why = "only for ";
+		for (size_t I = 0; I < U.Home.size(); ++I) R.Why += (I ? ", " : "") + U.Home[I];
+		return R;
+	}
+	if (U.Needs == "engine" && !bHasEngine)
+	{
+		R.Why = "she has no engine to drive it";
+		return R;
+	}
+	std::vector<const Point*> C = P.OfType(U.Point);
+	if (U.Point == "axle" && !C.empty())
+	{
+		if (U.Axle == "rear") C = {C.back()};
+		else if (U.Axle == "front") C = {C.front()};
+	}
+	if (C.empty())
+	{
+		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}};
+		std::string Name = U.Point;
+		for (auto& T : Types)
+			if (U.Point == T[0]) Name = T[1];
+		R.Why = "she has no " + Name + " to bolt it to";
+		return R;
+	}
+	const Point* At = C.front();
+	for (int I = 0; I < 3; ++I)
+		if (U.Size[I] > At->Size[I] + 1e-6)
+		{
+			R.Why = "too big for her " + At->Label;
+			return R;
+		}
+	if (U.Mass > At->StrengthKg)
+	{
+		R.Why = "too heavy for her " + At->Label + " (" + Kg(U.Mass) + " kg; it takes " + Kg(At->StrengthKg) + " kg)";
+		return R;
+	}
+	R.At = At;
+	return R;
+}
+
+double PeakKw(const Json& Sim)
+{
+	const Json* E = Sim.Get("engine");
+	if (!E) return 0;
+	const Json* C = E->Get("torqueCurve");
+	const double Most = E->Num("maxRpm");
+	double Best = 0;
+	if (C && C->IsArray())
+		for (const Json& Pt : C->A)
+		{
+			const double Rpm = Pt.At(0), Nm = Pt.At(1);
+			if (Rpm <= Most) Best = std::max(Best, Nm * Rpm * 2.0 * 3.14159265358979323846 / 60.0 / 1000.0);
+		}
+	return Best;
+}
+
+double Allowance(const Tuning& Tune, const Json* Sim, double Mass)
+{
+	// (Rounded to the kg, as the tool writes it.)
+	if (Sim)
+	{
+		const Json* Tr = Sim->Get("trailer");
+		const bool bTrailer = Tr && !Tr->IsNull() && !(Tr->T == Json::Type::Bool && !Tr->B);
+		const double Kw = PeakKw(*Sim);
+		if (!bTrailer && Kw > 0) return std::round(Tune.KgPerKw * Kw);
+	}
+	return std::round(Tune.TrailerShare * Mass);
+}
+
+bool Forbidden(const std::string& Path)
+{
+	static const char* Roots[] = {"id", "name", "mass", "com", "inertia", "axles", "wheel", "track", "trailer", "body"};
+	const std::string Root = Path.substr(0, Path.find('.'));
+	for (const char* R : Roots)
+		if (Root == R) return true;
+	return false;
+}
+
+bool ApplyEdits(Json& Tuning, const Upgrade& U, double Scale, std::string* Error)
+{
+	using namespace UpgradesDetail;
+	Scale = std::clamp(Scale, 0.0, 1.0);
+	for (const Edit& E : U.Edits)
+	{
+		if (Forbidden(E.Path))
+		{
+			if (Error) *Error = U.Id + ": " + E.Path + " is what she is built as, not for an upgrade to change";
+			return false;
+		}
+		Json* N = At(Tuning, E.Path);
+		if (!N || !N->IsNumber())
+		{
+			if (Error) *Error = U.Id + ": " + E.Path + " is not a number in her tuning";
+			return false;
+		}
+		switch (E.Op)
+		{
+		case Edit::EOp::Add: N->N += E.Value * Scale; break;
+		case Edit::EOp::Mul: N->N *= 1.0 + (E.Value - 1.0) * Scale; break;
+		case Edit::EOp::Set: if (Scale >= 0.5) N->N = E.Value; break;
+		}
+	}
+	return true;
+}
+
+double Wear(double Holes, double Bend)
+{
+	return std::clamp(std::max(Holes, Bend), 0.0, 1.0);
+}
+
+double EffectOf(const Tuning& Tune, double W)
+{
+	const double Over = std::clamp((W - Tune.WearFrom) / std::max(1e-6, 1.0 - Tune.WearFrom), 0.0, 1.0);
+	const double Step = Tune.WearStep > 0 ? Tune.WearStep : 0.05;
+	// (Worn in steps: the truck's own tuning is made again only when it moves a step.)
+	return std::clamp(1.0 - std::ceil(Over / Step - 1e-9) * Step, 0.0, 1.0);
+}
+
+std::string Arrival(const Book& B, const std::vector<std::string>& OnHer, double Age, uint32_t Seed)
+{
+	if (Age < B.Tune.ArrivalFromAge || OnHer.empty()) return std::string();
+	// (A small hash of the seed: the same truck always arrives the same.)
+	uint32_t H = Seed * 2654435761u;
+	H ^= H >> 15;
+	H *= 2246822519u;
+	H ^= H >> 13;
+	const double Roll = double(H % 100000u) / 100000.0;
+	if (Roll >= B.Tune.ArrivalChance) return std::string();
+	std::vector<std::string> Ids = OnHer;
+	std::sort(Ids.begin(), Ids.end());
+	return Ids[(H / 100000u) % Ids.size()];
+}
+
+std::string Signature(Fitted F)
+{
+	std::sort(F.begin(), F.end());
+	std::string S;
+	char B[24];
+	for (const auto& E : F)
+	{
+		std::snprintf(B, sizeof B, "=%.3f;", E.second);
+		S += E.first + B;
+	}
+	return S;
+}
+} // namespace DeadIronVehicleUpgrades

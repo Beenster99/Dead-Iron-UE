@@ -78,6 +78,10 @@ public:
 	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
 	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.
 	FString HostFit(ADILoosePart* Loose);
+	// Host: a part put on her whole, bolted up, with no loose one (a vehicle upgrade she arrives with or
+	// that a save had on her, Docs/VehicleUpgrades.md). Before she has started it waits until she does.
+	FString HostPutOn(FName Part);
+	bool HasStarted() const { return bStarted; }
 	FString HostSetOpen(FName Part, bool bOpen);
 	FString HostSetCabUp(bool bUp);
 	// A jack set at a jacking place (bOn), pumped (Rate > 0) or let down (Rate < 0) over Dt.
@@ -144,6 +148,7 @@ private:
 	void MirrorRules();
 	TMap<FName, DeadIronWorkshop::PartFinish> HostFinish;
 	bool bStarted = false;
+	TArray<FName> OnAtStart;
 	double WeatherWait = 0;
 	void HostStart();
 	void HostPublish(bool bFinishes);

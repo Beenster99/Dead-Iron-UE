@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "UI/DIPrompts.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Game/DIKeys.h"
@@ -459,7 +460,14 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 			{
 				UDITeardownComponent* C = WT.Get();
-				if (!C || !DIPartShapes::PlaceOf(C->Kind(), Held->Part())) continue;
+				if (!C) continue;
+				if (!DIPartShapes::PlaceOf(C->Kind(), Held->Part()))
+				{
+					// A vehicle upgrade her fitting points can't take: say why, near her (Docs/VehicleUpgrades.md).
+					if (Why.IsEmpty() && C->GetOwner() && FVector::Dist(C->GetOwner()->GetActorLocation(), GetOwner()->GetActorLocation()) < 600.0)
+						Why = UDIVehicleUpgradeSubsystem::WhyNotOn(C->Kind(), Held->Part());
+					continue;
+				}
 				if (FVector::Dist(C->PlaceTransform(Held->Part()).GetLocation(), GetOwner()->GetActorLocation()) > 300.0) continue;
 				const FString R = C->FitRefusal(Held->Kind(), Held->Part());
 				if (R.IsEmpty() && (!Best || C == T)) Best = C;

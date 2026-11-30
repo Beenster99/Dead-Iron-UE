@@ -182,6 +182,15 @@ void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void ADITruck::UseSim(const DeadIronSim::TruckSim* Own)
+{
+	if (!bBuilt) return;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	const DeadIronSim::TruckSim* Kinds = Trucks ? Trucks->SimOf(Kind) : nullptr;
+	SimPtr = Own ? Own : Kinds;
+	bOwnSim = Own != nullptr && Own != Kinds;
+}
+
 void ADITruck::Build()
 {
 	if (bBuilt) return;

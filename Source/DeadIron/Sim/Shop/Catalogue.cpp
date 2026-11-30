@@ -89,7 +89,19 @@ const char* AisleName(EAisle A)
 	{
 	case EAisle::Parts: return "Parts";
 	case EAisle::Kit: return "Kit and tools";
+	case EAisle::Upgrades: return "Vehicle upgrades";
 	default: return "Consumables";
+	}
+}
+
+int AisleOrder(EAisle A)
+{
+	switch (A)
+	{
+	case EAisle::Parts: return 0;
+	case EAisle::Upgrades: return 1;
+	case EAisle::Kit: return 2;
+	default: return 3;
 	}
 }
 
@@ -140,6 +152,8 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 	KindList.clear();
 	PartGroups.clear();
 	KitGroups.clear();
+	UpgradeGroups.clear();
+	std::map<std::string, size_t> UpgradeAt;   // an upgrade's id -> its line
 
 	PriceScale = Prices.Num("scale", 1.0);
 	Recon = Prices.Num("recon", 0.45);
@@ -202,6 +216,49 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 			{
 				if (P.Str("group") != Want) continue;
 				const std::string Id = P.Str("id");
+				// A vehicle upgrade's place (Docs/VehicleUpgrades.md): one line on the upgrades aisle for
+				// every kind that takes it.
+				if (!P.Str("upgrade").empty())
+				{
+					const std::string Up = P.Str("upgrade");
+					const auto Seen = UpgradeAt.find(Up);
+					if (Seen != UpgradeAt.end())
+					{
+						Items[Seen->second].FitsKinds.push_back(KindName);
+						continue;
+					}
+					Item I;
+					I.Aisle = EAisle::Upgrades;
+					I.Upgrade = Up;
+					I.Sku = "upgrade/" + Up;
+					I.Number = Num3("UP", int(UpgradeAt.size()) + 1);
+					I.Name = P.Str("label", Up);
+					I.Group = P.Str("family");
+					I.Kind = Kind;
+					I.KindName = KindName;
+					I.FitsKinds.push_back(KindName);
+					I.Places.push_back(Id);
+					I.Kg = P.Num("mass", 0.0);
+					I.Price = static_cast<int>(P.Num("price", 0));
+					I.Model = "Vehicles/" + Kind + "/" + P.Str("file");
+					I.Fixing = P.Str("fixing", "bolts");
+					if (const Json* B = P.Get("bolts")) I.Fixings = static_cast<int>(B->A.size());
+					I.On = LabelsOf(P.Get("on"));
+					I.bAddon = true;
+					I.bCrane = I.Kg > HandMost;
+					I.bTwoHands = !I.bCrane && I.Kg > OneHand;
+					I.PointLabel = P.Str("pointLabel");
+					I.About = P.Str("about");
+					if (const Json* S = P.Get("surfaces"))
+						for (const Json& E : S->A) (E.Bool("paintable") ? I.Paints : I.Bare).push_back(TagWords(E.Str("tag")));
+					if (I.Kg <= 0 || I.Price <= 0 || I.Group.empty()) return Fail(Error, Kind + "'s upgrade " + Up + " needs a weight, a price and a family (Tools/vehicle_upgrades/upgrades.py)");
+					bool bGroup = false;
+					for (const Group& G : UpgradeGroups) bGroup = bGroup || G.Id == I.Group;
+					if (!bGroup) UpgradeGroups.push_back({I.Group, P.Str("familyName", I.Group), 0});
+					UpgradeAt[Up] = Items.size();
+					Items.push_back(I);
+					continue;
+				}
 				const std::string Stem = PlaceStem(Id);
 				const bool bRunning = Pass == 1;
 				std::string FamName;
@@ -381,12 +438,15 @@ const Item* Catalogue::ForPlace(const std::string& Kind, const std::string& Plac
 {
 	for (const Item& I : Items)
 		if (I.Aisle == EAisle::Parts && I.Kind == Kind && std::find(I.Places.begin(), I.Places.end(), Place) != I.Places.end()) return &I;
+	// (An upgrade's place is the same on every kind that takes it.)
+	for (const Item& I : Items)
+		if (I.Aisle == EAisle::Upgrades && std::find(I.Places.begin(), I.Places.end(), Place) != I.Places.end()) return &I;
 	return nullptr;
 }
 
 std::vector<Group> Catalogue::Groups(EAisle Aisle, const std::string& Kind) const
 {
-	std::vector<Group> Out = Aisle == EAisle::Parts ? PartGroups : (Aisle == EAisle::Kit ? KitGroups : std::vector<Group>());
+	std::vector<Group> Out = Aisle == EAisle::Parts ? PartGroups : Aisle == EAisle::Kit ? KitGroups : Aisle == EAisle::Upgrades ? UpgradeGroups : std::vector<Group>();
 	for (const Item& I : Items)
 	{
 		if (I.Aisle != Aisle || (Aisle == EAisle::Parts && !Kind.empty() && I.Kind != Kind)) continue;
@@ -436,14 +496,14 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 		auto KindAt = [&](const Item* I) { size_t K = 0; while (K < KindList.size() && KindList[K].first != I->Kind) ++K; return K; };
 		auto GroupAt = [&](const Item* I)
 		{
-			const std::vector<Group>& G = I->Aisle == EAisle::Parts ? PartGroups : KitGroups;
+			const std::vector<Group>& G = I->Aisle == EAisle::Parts ? PartGroups : I->Aisle == EAisle::Upgrades ? UpgradeGroups : KitGroups;
 			size_t K = 0;
 			while (K < G.size() && G[K].Id != I->Group) ++K;
 			return K;
 		};
 		std::stable_sort(Out.begin(), Out.end(), [&](const Item* A, const Item* B)
 		{
-			if (A->Aisle != B->Aisle) return int(A->Aisle) < int(B->Aisle);
+			if (A->Aisle != B->Aisle) return AisleOrder(A->Aisle) < AisleOrder(B->Aisle);
 			if (A->Aisle == EAisle::Consumables) return false;
 			if (A->Aisle == EAisle::Parts && A->Kind != B->Kind) return KindAt(A) < KindAt(B);
 			return GroupAt(A) < GroupAt(B);
@@ -482,6 +542,12 @@ std::vector<Chapter> Catalogue::Contents(int PerPage) const
 		Fill(Ch);
 		if (Ch.Count > 0) Out.push_back(Ch);
 	}
+	// The vehicle upgrades: after the vehicles' own parts, before the kit.
+	Chapter Up;
+	Up.Aisle = EAisle::Upgrades;
+	Up.Name = AisleName(EAisle::Upgrades);
+	Fill(Up);
+	if (Up.Count > 0) Out.push_back(Up);
 	Chapter Kit;
 	Kit.Aisle = EAisle::Kit;
 	Kit.Name = AisleName(EAisle::Kit);
@@ -550,6 +616,20 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		if (I.bAddon) D.push_back("Extra: not on her as she comes");
 		if (!I.Paints.empty()) D.push_back("Takes paint: " + Join(I.Paints));
 		if (!I.Bare.empty()) D.push_back("Also: " + Join(I.Bare));
+		D.push_back("Comes: new");
+		D.push_back("Arrives: on the pallet in the shed");
+	}
+	else if (I.Aisle == EAisle::Upgrades)
+	{
+		if (!I.About.empty()) D.push_back("Does: " + I.About);
+		D.push_back("Fits: " + Join(I.FitsKinds) + (I.PointLabel.empty() ? std::string() : ", on her " + I.PointLabel));
+		std::string Weight = Trim1(I.Kg) + " kg";
+		Weight += I.bCrane ? ", a job for the crane or the hoist" : (I.bTwoHands ? ", carried in both hands" : ", carried in one hand");
+		D.push_back("Weight: " + Weight + "; counts against what her engine can carry");
+		if (I.Fixings > 0) D.push_back("Held by: " + std::to_string(I.Fixings) + " " + I.Fixing + (I.Fixing == "screws" ? ", the screwdriver" : ", the spanner"));
+		if (!I.On.empty()) D.push_back("Hangs on: " + Join(I.On));
+		if (!I.Paints.empty()) D.push_back("Takes paint: " + Join(I.Paints));
+		D.push_back("Wears: bent or rusted through, it does less until it is put right");
 		D.push_back("Comes: new");
 		D.push_back("Arrives: on the pallet in the shed");
 	}

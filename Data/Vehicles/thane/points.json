@@ -1,0 +1,104 @@
+{
+ "kind": "thane",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 3351,
+ "points": [
+  {
+   "id": "roof",
+   "type": "roof",
+   "label": "turret top",
+   "at": [
+    0.0,
+    2.77,
+    0.0
+   ],
+   "size": [
+    2.0,
+    0.6,
+    2.0
+   ],
+   "strengthKg": 300
+  },
+  {
+   "id": "cab",
+   "type": "cab",
+   "label": "driver's hatch",
+   "at": [
+    0.0,
+    1.97,
+    1.0
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.4
+   ],
+   "strengthKg": 30
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "bed",
+   "at": [
+    0.0,
+    1.55,
+    1.075
+   ],
+   "size": [
+    2.9,
+    2.0,
+    3.55
+   ],
+   "strengthKg": 1000
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.7385,
+    -3.83
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 3000
+  },
+  {
+   "id": "bay",
+   "type": "bay",
+   "label": "engine bay",
+   "at": [
+    0.6,
+    1.2,
+    -2.0
+   ],
+   "size": [
+    0.3,
+    0.45,
+    0.7
+   ],
+   "strengthKg": 150
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.4885,
+    -0.0025
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 800
+  }
+ ]
+}

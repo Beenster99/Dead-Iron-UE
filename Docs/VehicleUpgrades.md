@@ -1,0 +1,123 @@
+# Vehicle upgrades
+
+The person's plan (30 Nov 2026, https://claude.ai/artifact/J1QjCVJazg1JDsiQs3Q1yK): every vehicle upgrade
+is a real part bought from the shop and bolted on, and any truck can take any upgrade its fitting points
+allow, so trucks cross roles. Their answers: trucks sometimes arrive with an upgrade already on, but fewer
+than one in four; upgrades wear; the limit is weight, set by the truck's power, with no cap on how many.
+Nothing is purely cosmetic, and a part that doesn't fit is refused with the reason.
+
+Stages: **V0** fitting points and the upgrade system (this page, with one sample upgrade, the helper
+springs), V1 wheels and running gear, V2 engine, fuel, electrics and the wading kit, V3 recovery gear,
+V4 cab, lights and air, V5 role kits, V6 balance and paths.
+
+## Where it lives
+
+| What | Where |
+|---|---|
+| The upgrades: id, label, family, the point they bolt to, size, mass, price, the tuning they change, home kinds | `Data/VehicleUpgrades/upgrades.json` |
+| Each kind's fitting points and her allowance | `Data/Vehicles/<kind>/points.json` (written by the tool) |
+| Each upgrade on each kind that takes it: an add-on place `upg_<id>` with its model `parts/upg_<id>.glb` | `Data/Vehicles/<kind>/vehicle.json` (written by the tool) |
+| The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (run by `Tools/vehicles/export_vehicles.py` after `running_gear.py`; `--check` in CI) |
+| The rules, plain C++ | `Source/DeadIron/Sim/VehicleUpgrades/VehicleUpgrades.*`, tested in `SimTest/VehicleUpgrades` |
+| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`), `Tools/vehicle_upgrades_test.ps1` |
+
+## Fitting points
+
+Named places on a vehicle: `front` (bumper), `roof`, `cab`, `bed` (or deck), `rear` (chassis rear),
+`bay` (engine bay), `under` (underside), `axle0`.. (each axle, type `axle`) and `pto` (power take-off).
+Each has a place in vehicle.json's frame (glTF: m, y up, x her left, z forward), a **size** (the box,
+across, up and along, that an upgrade must fit in) and a **strength** (kg it carries). The tool works
+the places out from her own parts' pivots and bounds (the bumper's front face, the roof's top, the
+springs' tops over each axle, her bed's floor found from her meshes); `POINTS` at the top of the tool
+holds each kind's strengths and her bed. A kind without a part has no point there (the Sixty has no
+cab or engine bay, the Thane no axles, the box trailer no engine bay).
+
+**Her allowance** (`allowanceKg` in points.json, `upgradeAllowanceKg` in vehicle.json): kg of upgrades
+she can carry, `kgPerKw` (6) times her engine's best kW from her torque curve; a trailer's is
+`trailerShare` (a quarter) of her own mass. The workshop refuses an upgrade that would take her over
+(`ERefusal::OverAllowance`, "More weight than her engine can carry"). Their weight is her parts' mass too
+(`Register::GoneMass`), so she is heavier with them on.
+
+## An upgrade
+
+Each is a part: an add-on place in her parts register (Sim/Workshop, Docs/Workshop.md), like the
+snorkel: not on her as she comes, carried, bolted on with the spanner, taken off, blasted, primed and
+painted (its `paint*` surfaces), dented, rusted and straightened like any part. What the register adds
+for upgrades: `Place::Upgrade` and `Place::Point`, and its place id is `upg_<id>` on every kind that
+takes it, so a loose one bought for one kind goes on any of them (`Teardown::CanFit` skips `WrongKind`
+for upgrades). The tool writes a place only where `Fits` says it goes: the point type is there (an
+`axle` upgrade with `"axle": "rear"` takes her last axle), the upgrade is no bigger than the point's
+size, no heavier than its strength, the kind is one of its `home` kinds if it has any, and it has an
+engine if it `needs` one. The same rule in C++ (`DeadIronVehicleUpgrades::Fits`) gives the reason when
+someone carries one to a truck with no place for it (`UDIVehicleUpgradeSubsystem::WhyNotOn`, on the
+hands' line); SimTest checks the two agree for every kind and upgrade.
+
+**What it changes**: `edits`, each a dotted path into her kind's tuning (`Data/Sim/Vehicles/<kind>.json`)
+with `mul`, `add` or `set`. They may not touch what she is built as (`Forbidden`: her mass and centre
+of mass, inertia, axles, wheels, tracks, trailer coupling, body points): her drawn model is hung about
+her kind's centre of mass.
+
+**Wear**: from its part's condition, `Wear = max(holes, bend)`; below `wearFrom` (0.15) it does all it
+should; above, its edits are scaled down in `wearStep` (0.05) steps to nothing when rusted through. The
+repair tools that fill holes and straighten bends put it right.
+
+## A truck's own tuning
+
+`UDIVehicleUpgradeSubsystem` runs on every machine. Each tick it reads which upgrades are on each truck
+(her teardown's replicated `Gone`) and each one's wear (its replicated finish); when that changes
+(`Signature`) it copies her kind's tuning JSON, applies the edits (`ApplyEdits`), builds a `VehicleSpec`
+and a `TruckSim` of her own (the kind's world and water numbers) and gives it to her with
+`ADITruck::UseSim`; with none on, she goes back to her kind's. The host steps her with it; guests draw
+her with it. The new sim is handed over before the old one is freed, and all go back to their kind's
+before the subsystem goes. Readers that take a kind's spec from `UDITruckSubsystem::SimOf` rather than
+`ADITruck::Sim()` still see the kind's numbers: V0's helper springs change only what the sim's step
+reads (`Suspension.Rear`).
+
+## Buying
+
+The parts book (Docs/Shop.md) lists each upgrade once on its own aisle, `EAisle::Upgrades`, in a
+**Vehicle upgrades** chapter after the vehicles' chapters and before the kit, a section per family. Its
+line (`upgrade/<id>`) says what it does, which vehicles it fits and on which point, its weight, bolts and
+paint. It comes new only, is charged to the contract core's purse like any order, and is laid on the
+delivery spot as a loose part (the first kind it fits's model).
+
+## Arriving with one
+
+A truck ordered in any condition but new (from `arrivalFromAge`, 0.3) arrives with one of the upgrades
+her kind takes on her `arrivalChance` (0.2) of the time, picked by her name (`Arrival`, called from
+`UDIShedSubsystem::HostOrderIn` after her age is set; the teardown puts it on when she starts,
+`UDITeardownComponent::HostPutOn`). The first free truck is ordered without a condition and gets none.
+
+## Saving
+
+The save's `vehicleupgrades` section: one truck a line, her name and the upgrades on her. On a load,
+each is put back on a truck of that name when she is there. No section saves the trucks themselves yet;
+when one does, this rides with it.
+
+## The sample: helper springs
+
+`helperSprings`: a short three-leaf pack clamped on top of each rear spring by two U-bolts and a plate
+(the tool makes it for each kind from her own springs), on her last axle, hanging on its springs (they
+come off after it). 56 kg, £140. Rear springs 35 % stiffer and damped 25 % more: on the proving ground
+a Ranger standing still sits about 2.5 cm higher at the back (SimTest). Fits every wheeled kind and
+the box trailer; not the Thane (no axles) or the Sixty (her springs are too short for it).
+
+## Checks
+
+- SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
+  register; a place on her exactly where `Fits` says; refusals with their reasons (too heavy, too big,
+  no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;
+  her tuning changing and changing back, worn halfway, edits to what she's built as refused; her rear
+  sitting up on the proving ground; wear; arrivals (about 20 % of old trucks, never a new one).
+- SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
+- `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
+  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save.
+- CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
+
+## Adding an upgrade (V1 onwards)
+
+1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits.
+2. Its model: a function in the tool's `MODELS` that builds it from her parts (boxes in her style; paint
+   surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar).
+3. Run the tool, then SimTest; if it needs a new effect the sim doesn't have, that comes first.
+4. Its line in the help topic (`Data/Help/Topics/vehicle-upgrades.md`).

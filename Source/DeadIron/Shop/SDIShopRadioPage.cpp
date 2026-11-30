@@ -99,7 +99,7 @@ void SDIShopRadioPage::RebuildChips()
 	ChipBox->ClearChildren();
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	TSharedRef<SWrapBox> Aisles = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
-	for (const DeadIronShop::EAisle A : {DeadIronShop::EAisle::Parts, DeadIronShop::EAisle::Kit, DeadIronShop::EAisle::Consumables})
+	for (const DeadIronShop::EAisle A : {DeadIronShop::EAisle::Parts, DeadIronShop::EAisle::Upgrades, DeadIronShop::EAisle::Kit, DeadIronShop::EAisle::Consumables})
 		Aisles->AddSlot()[Chip(RS(DeadIronShop::AisleName(A)), Filter.Aisle == A, FOnClicked::CreateSP(this, &SDIShopRadioPage::OnAisle, A))];
 	ChipBox->AddSlot().AutoHeight()[Aisles];
 	if (Filter.Aisle == DeadIronShop::EAisle::Parts)
