@@ -71,7 +71,7 @@ private:
 	// a step's tag for it ("hoist:front:rig").
 	FVector Point() const;
 	FString PointName() const;
-	FString Tag(const TCHAR* Step) const;
+	FString Tag(const TCHAR* StepName) const;
 	// How many of her wheels at her front (or back) are on the floor.
 	int32 WheelsDown(bool bFrontEnd) const;
 	// How far a point is off the runway's line across the floor; how far off it the check parks her point;

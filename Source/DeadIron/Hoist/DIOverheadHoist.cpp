@@ -272,6 +272,8 @@ FVector ADIOverheadHoist::HookWorld() const
 	return LocalToWorld(DeadIronHoist::HookLocal(Sp, S));
 }
 
+FVector ADIOverheadHoist::HookComponentWorld() const { return Hook ? Hook->GetComponentLocation() : HookWorld(); }
+
 float ADIOverheadHoist::LoadKg() const
 {
 	if (!HasAuthority()) return Snap.Kg;
