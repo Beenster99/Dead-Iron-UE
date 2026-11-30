@@ -187,6 +187,13 @@ def check(name, shed, actors, shell_before, errors):
         for kind, inner in tyre_gaps().items():
             if inner - 5.0 < max(bx - ix0, ix1 - bx):
                 errors.append("%s: a %s's tyres (inside edges %.0f cm either side of her middle) would stand over the pit" % (name, kind, inner))
+        # Her nose (along -y from the bay) clear of the top two steps, so a person ducks under her going down.
+        by = float(built["bay_at"][1])
+        clear = iy0 + 2.0 * float(shed["pit"]["tread"])
+        for kind, reach in nose_reach().items():
+            if by - reach < clear - 0.01:
+                errors.append("%s: a %s on the bay has her nose at y %.0f, over the pit's top steps (to y %.0f): no one can get down past her"
+                              % (name, kind, by - reach, clear))
     else:
         errors.append("%s: the pit has no bay_at (where the truck stands)" % name)
     # The floor block it cuts: there, and the pit inside it with a margin.
@@ -210,6 +217,20 @@ def check(name, shed, actors, shell_before, errors):
         for lb, B in boxes[i + 1:]:
             if min(min(A[3], B[3]) - max(A[0], B[0]), min(A[4], B[4]) - max(A[1], B[1]), min(A[5], B[5]) - max(A[2], B[2])) > 0.01:
                 errors.append("%s: %s and %s overlap" % (name, la, lb))
+
+
+def nose_reach():
+    """Each truck kind's nose ahead of her middle (cm): the front of her body (the rub box's front end)."""
+    out = {}
+    d = os.path.join(ROOT, "Data", "Sim", "Vehicles")
+    for f in sorted(os.listdir(d)):
+        if not f.endswith(".json") or f.startswith("_"):
+            continue
+        v = json.load(open(os.path.join(d, f)))
+        ends = ((v.get("body") or {}).get("rub") or {}).get("ends")
+        if ends:
+            out[f[:-5]] = -100.0 * float(min(ends))
+    return out
 
 
 def tyre_gaps():
