@@ -1,4 +1,5 @@
 #include "Shop/DIShopHands.h"
+#include "UI/DIPrompts.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -62,9 +63,7 @@ void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCom
 	{
 		K->ClaimAim(Best, BookClaim);
 		if (K->ClaimedBy() != BookClaim) return;
-		FString Keys = FDIKeys::Text(EDIKey::Interact);
-		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
-		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
 		K->SetPrompt(FString::Printf(TEXT("%s: the parts book: order parts, kit and supplies"), *Keys));
 	}
 	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();

@@ -1,4 +1,5 @@
 #include "Upgrades/DIUpgradeHands.h"
+#include "UI/DIPrompts.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -67,9 +68,7 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	{
 		K->ClaimAim(Best, UseClaim);
 		if (K->ClaimedBy() != UseClaim) return;
-		FString Keys = FDIKeys::Text(EDIKey::Interact);
-		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
-		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
 		if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
 		else
 		{

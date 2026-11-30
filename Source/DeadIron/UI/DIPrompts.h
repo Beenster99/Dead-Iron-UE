@@ -2,11 +2,19 @@
 // at the bottom, where the eye is when picking a tool (the person's ask, 0.2.1). The kit, the fix,
 // workshop and recovery hands and the cab add their lines while the HUD posts; ADIHUD draws them, on a
 // dark band so they read against a bright sky, the next frame.
+//
+// The keys in a line follow the device in use (the owner, 0.3.1): name an action as a token,
+// Key(EDIKey::Work) ("{Work}"), and it is drawn as the key bound to it on the keyboard, or as the pad's
+// button (Xbox's or PlayStation's) when a pad was used last, switching as the player does. Lines still
+// written with keyboard names ("Left mouse: ...", "G: put it down") are read back to their actions the
+// same way (Sim/Prompts/PromptText). Docs/Prompts.md.
 #pragma once
 
 #include "CoreMinimal.h"
 
 class UCanvas;
+class UFont;
+enum class EDIKey : uint8;
 
 class FDIPrompts
 {
@@ -15,13 +23,25 @@ public:
 	static void Add(const FString& Lines, const FColor& Colour = FColor::White);
 	// What was said back (a step done, a refusal): warmer, under the prompts.
 	static void Said(const FString& Line) { Add(Line, FColor(255, 225, 150)); }
+	// An action's key or button in a line: "{Work}", drawn for the device in use.
+	static FString Key(EDIKey A);
+	// A line as plain text for the device in use and where the player is ("Cross: pick up the jack").
+	static FString Resolve(const FString& Line);
+	// Draws one line with its keys as caps, its top left at X, Y; returns its width (bDraw false: only measures).
+	static float DrawLine(UCanvas* Canvas, UFont* Font, const FString& Line, float X, float Y, const FLinearColor& Colour, float Scale, bool bDraw = true);
 	// Draws the lines gathered since the last draw, bottom line just above the hot bar, then forgets them.
 	static void Draw(UCanvas* Canvas);
+	// Where the player is, for actions with a button in each place (the HUD sets it each frame).
+	static void SetDriving(bool bDriving);
+	static bool IsDriving();
+	// The band's text scale for a canvas this tall.
+	static float ScaleFor(float ClipY);
 	// From the bottom of the screen (px) to the top of the hot bar (Kit/DIKitComponent draws it there).
 	static constexpr float HotBarTop = 58.f;
 	// How many lines the band shows, at most (the newest kept).
 	static constexpr int32 Most = 6;
-	// The lines gathered so far this frame, and the ones last drawn (the tests read them).
+	// The lines gathered so far this frame (as written), and the ones last drawn (as shown, in plain
+	// text: what the tests read).
 	static const TArray<FString>& Gathered();
 	static const TArray<FString>& LastDrawn();
 };
