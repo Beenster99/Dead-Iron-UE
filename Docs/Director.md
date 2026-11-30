@@ -56,7 +56,7 @@ the quarry, the shieling, lochans, `Data/Director/landmarks.json`), the trees or
 direction and her height. Words: `Data/Radio/lines.json`. Numbers: `Data/Radio/radio.json`.
 
 `Radio/ADIRadioState` replicates the calls (the last 60), the live jobs and the team's pencil marks.
-`Radio/UDIRadioHands` (on every player controller) opens the map on **Map** (`EDIKey::Map`: M, D-pad down on foot)
+`Radio/UDIRadioHands` (on every player controller) opens the map on **Map** (`EDIKey::Map`: M, D-pad down on foot, LB + View in the seat)
 and sends Call back, Take a bearing, take it, and pencil marks to the host.
 
 ## The paper map and compass
