@@ -377,6 +377,7 @@ const TArray<FString>& ADISoundCheck::Required()
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/pump_C_%02d"), I));
 	for (int32 I = 0; I <= 7; ++I) R.Add(FString::Printf(TEXT("Workshop/clink_A_%02d"), I));
 	for (int32 I = 0; I <= 4; ++I) R.Add(FString::Printf(TEXT("Workshop/hit_D_%02d"), I));
+	for (int32 I = 0; I <= 3; ++I) R.Add(FString::Printf(TEXT("Workshop/metal_drop_%d"), I));
 	return R;
 }
 

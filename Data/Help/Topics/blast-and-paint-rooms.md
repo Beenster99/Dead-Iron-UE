@@ -38,7 +38,7 @@ Prime (**9**) then paint (**0**) here. The extraction fan pulls the overspray ou
 
 ## The gauge
 
-While you spray, a gauge shows over the prompts:
+While you prime or paint, a gauge shows over the prompts (not while you blast: the blaster cuts the same at any distance it reaches, and the prompt just says how much is bare):
 
 - the bar: **too close** (red), the **sweet spot** (green) and **too far** (amber), with a white mark where you are now;
 - under it, how much of the part is done (the white line is 90 %, when **E** finishes it) and the finish it's coming out at, **A** best to **D**;
