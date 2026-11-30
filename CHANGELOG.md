@@ -5,7 +5,25 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.3.0 (next build)
+## 0.4.0 (next build)
+
+- Make a Map: the map baker bakes a real square of Britain into a map pack (ground, bridges, water,
+  trees and ground plants, the shed and its yard), from a menu in the game; host a made map and
+  joiners fetch it.
+- First person with a full body seen from your own eyes, hands on the wheel.
+- Carry, push and put down: one rule for every held thing.
+- Work lights in the field, plugged into the generator and taken out on a truck; the shed's sockets.
+- The starting shed starts empty: its equipment and supplies are bought. Second-hand vehicles and
+  parts orders by CB radio.
+- Every remaining Dead Iron truck sound, and a horn.
+- Looks: clearer glass, clear burns with the bed showing, soft banks, soft billowing exhaust smoke,
+  smooth mud with droplet spray, the Wayfarer's roof and windows, the estate ground and distant hills,
+  a draw distance setting.
+- Controller: buttons for the second work, the hook, the foot winch and the backpack; right stick lifts
+  the chase camera; prompts show the keys or buttons of the device in use.
+- The PC's 0.3.0 compile and build fixes; the floating generator.
+
+## 0.3.0 (29 November 2026)
 
 - Only the Saddell estate ships; the title sits over it. A lonely shed with an empty yard, a
   noticeboard to order your vehicle, and a light switch.
@@ -29,6 +47,13 @@ can still be told apart. The player's side of this list is the F1 help's "What's
 - PlayStation pads (DualSense, DualShock 4) and an in-game pad check.
 - Fixes from the 0.2.0 run (UE 5.8, clouds keep their material, the wheel rim, the water and recovery
   tests).
+
+Build 3: commit e107d80 plus about 95 local UE 5.8 compile fixes (landed in #133), packaged on Si-Beast
+29 November 2026 to `G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.3.0\Windows\DeadIronUE-0.3.0.exe`
+(4.30 GB, 3,956 packages, 0 errors; 144 fps average, worst frame 36 ms).
+
+Known issues: 17 placeholders on the estate (9 checker-pattern props, the trucks' exhaust puffs as grey
+spheres, the portable generator floating 41 cm); the start, sound, hoist and pad checks didn't run.
 
 ## 0.2.0 (28 November 2026)
 
