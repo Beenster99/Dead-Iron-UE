@@ -136,11 +136,12 @@ TArray<UDISession::FMapChoice> UDISession::Maps()
 {
 	// Only the finished, baked maps are the player's (person, 2026-11-28). The yard and the proving ground
 	// are test maps: never offered, only loaded by name by the PC's checks (Docs/Menus.md). The list is the
-	// map packs whose map.json says "offered" (Docs/Map.md "Map packs"), the estate's first. Maps made by
-	// the map baker join it once their level and the hosting are in (map baker M1, M4).
+	// map packs whose map.json says "offered" (Docs/Map.md "Map packs"), the estate's first, then the maps
+	// this PC's map baker made (Make a map, Docs/MapBaker.md), each one's choice its level with ?DIMap=<id>.
 	TArray<FMapChoice> Out;
 	for (const FDIMapInfo& M : FDIMaps::All())
-		if (M.bOffered && !M.bBaked && FPackageName::DoesPackageExist(M.Level)) Out.Add({M.Level, M.Name, M.About});
+		if (M.bOffered && FPackageName::DoesPackageExist(M.Level))
+			Out.Add({FDIMaps::ChoicePath(M), M.Name, M.bBaked ? M.About + TEXT(" (a map you made)") : M.About});
 	if (Out.IsEmpty()) Out.Add({TEXT("/Game/Maps/Estate"), TEXT("Saddell estate"), TEXT("The big Kintyre estate: the farm yard at Glen Saddell, the forest tracks, the moor, the quarry and the jobs")});
 	return Out;
 }

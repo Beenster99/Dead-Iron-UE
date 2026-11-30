@@ -22,6 +22,7 @@ Plugins/DLSS*/
 Plugins/Streamline*/
 # Written by the PC packaging step; not tracked
 /Data/build.json
+/Python/
 # Secrets: EOS product IDs and the like
 Config/*.local.ini
 node_modules

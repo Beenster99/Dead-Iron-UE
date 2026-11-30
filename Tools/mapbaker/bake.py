@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """THE MAP BAKER: a real square of Britain made into a Dead Iron map pack (Docs/MapBaker.md).
 
-    python -I Tools/mapbaker/bake.py --name "My Grampians" --lat 57.05 --lon -3.40 --size 6000 \
+    python -I Tools/mapbaker/bake.py --name "My Grampians" --find "Braemar" --size 6000 \
         [--shorten 0.5] [--seed 1234] [--out <Saved/Maps>] [--cache <Saved/MapBakerCache>]
+
+The place: --find with a place's name, a grid reference ("NO 150 910") or "lat, lon"; or --lat --lon;
+or --e --n (British National Grid metres).
 
 The game runs this (the Make a map menu, map baker M3) with the Python it ships with; the PC's tests run
 it too. It prints progress as lines "BAKE <percent> <what>" and ends with "BAKE DONE <pack folder>" or
@@ -546,13 +549,53 @@ def credits(used):
     return out
 
 
+NOMINATIM = "https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q="
+
+
+def grid_ref(text):
+    """(e, n) of a National Grid reference ("NO 150 910", "NO1509", "nn 80 20"), else None."""
+    m = re.match(r"^\s*([A-HJ-Za-hj-z]{2})\s*(\d+)\s*(\d*)\s*$", text)
+    if not m:
+        return None
+    d = m.group(2) + m.group(3)
+    if len(d) % 2 or not 2 <= len(d) <= 10:
+        return None
+    k = len(d) // 2
+    e0, n0 = square_origin(m.group(1).upper())
+    unit = 10 ** (5 - k)
+    return e0 + (int(d[:k]) + 0.5) * unit, n0 + (int(d[k:]) + 0.5) * unit
+
+
+def find_place(text):
+    """(e, n, what) for what a player typed: a grid reference, "lat, lon", or a place's name (OpenStreetMap's
+    Nominatim, Britain only)."""
+    g = grid_ref(text)
+    if g:
+        return g[0], g[1], text.strip().upper()
+    m = re.match(r"^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$", text)
+    if m:
+        lat, lon = float(m.group(1)), float(m.group(2))
+        e, n = wgs_to_osgb(lat, lon)
+        return e, n, "%.4f, %.4f" % (lat, lon)
+    got = get(NOMINATIM + urllib.parse.quote(text.strip()), tries=2)
+    hits = json.loads(got or b"[]")
+    if not hits:
+        raise Failed("couldn't find %s: try a nearby village, a grid reference (NO 150 910) or latitude, longitude" % text.strip())
+    e, n = wgs_to_osgb(float(hits[0]["lat"]), float(hits[0]["lon"]))
+    return e, n, hits[0].get("display_name", text).split(",")[0]
+
+
 def bake(args):
-    if args.lat is not None and args.lon is not None:
+    if getattr(args, "find", ""):
+        e, n, what = find_place(args.find)
+        args.place = args.place or what
+        say(1, "found %s: BNG %.0f, %.0f" % (what, e, n))
+    elif args.lat is not None and args.lon is not None:
         e, n = wgs_to_osgb(args.lat, args.lon)
     elif args.e is not None and args.n is not None:
         e, n = args.e, args.n
     else:
-        raise Failed("give the place as --lat --lon or --e --n")
+        raise Failed("give the place as --find, --lat --lon or --e --n")
     if not (0 <= e < 700000 and 0 <= n < 1300000):
         raise Failed("that place isn't in Britain (the map baker works on the British National Grid)")
     plan = Plan(e, n, args.size, args.shorten)
@@ -635,6 +678,7 @@ def main(argv=None):
     ap.add_argument("--name", required=True)
     ap.add_argument("--place", default="", help="what the player typed, for the map's description")
     ap.add_argument("--id", default="")
+    ap.add_argument("--find", default="", help="a place's name, a grid reference or \"lat, lon\" (what the player typed)")
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--e", type=float)

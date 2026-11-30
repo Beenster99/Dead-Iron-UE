@@ -46,6 +46,14 @@ public:
 	static void SetBakedMap(const FString& Id);
 	static const FString& BakedMap();
 
+	/** The map as Start Solo / Host's choice and a save remember it: its level, and for a baked map the level with
+	 *  "?DIMap=<id>" (the travel URL's option ForWorld reads back). */
+	static FString ChoicePath(const FDIMapInfo& M);
+	/** The URL option naming a baked map. */
+	static const TCHAR* MapOption;
+	/** Removes a baked map's folder for good (never a shipped one). */
+	static bool DeleteBaked(const FString& Id);
+
 	/** Where shipped packs and baked packs live. */
 	static FString ShippedRoot();
 	static FString BakedRoot();

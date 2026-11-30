@@ -7,6 +7,8 @@
 #include "Game/DIPlayerState.h"
 #include "Game/DISaveGames.h"
 #include "Game/DISettings.h"
+#include "Map/DIMaps.h"
+#include "MapBaker/DIMapBakeJob.h"
 #include "Net/DINetVersion.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
@@ -17,11 +19,14 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformApplicationMisc.h"
+#include "HAL/PlatformProcess.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -452,6 +457,14 @@ FString SDIFrontMenu::PageTitle() const
 	case EPage::Keys: return TEXT("KEY BINDINGS");
 	case EPage::PadCheck: return TEXT("CONTROLLER CHECK");
 	case EPage::Profile: return TEXT("SETTINGS  ·  PROFILE");
+	case EPage::MakeMap: return TEXT("MAKE A MAP");
+	case EPage::MyMaps: return TEXT("MAKE A MAP  ·  MY MAPS");
+	case EPage::MapOne:
+	{
+		const FDIMapInfo* M = FDIMaps::Find(MapId);
+		return M ? M->Name.ToUpper() : FString(TEXT("MY MAPS"));
+	}
+	case EPage::ImportMap: return TEXT("MAKE A MAP  ·  IMPORT");
 	}
 	return FString();
 }
@@ -540,6 +553,8 @@ void SDIFrontMenu::StartGame(const FString& Slot, bool bNew)
 	if (bNew) Saves->UseNewGame();
 	else Saves->UseSaved(Slot);
 	S->StartMap = S->ChosenMap();
+	// (Hosting a map you made waits for friends' games to fetch it, map baker M4: the host goes to the estate.)
+	if (bHosting && S->StartMap.Contains(FDIMaps::MapOption)) S->StartMap = UDISession::Maps()[0].Path;
 	if (!bNew)
 	{
 		const FString Map = Saves->MapOf(Slot);
@@ -650,7 +665,9 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 	};
 	auto Back = [this, &Action]() { Action(TEXT("Back"), FString(), [this]() { this->Back(); }); };
 	auto MapRow = [this, &Setting, &Add, &Disable, Sess]() {
-		const TArray<UDISession::FMapChoice> Maps = UDISession::Maps();
+		TArray<UDISession::FMapChoice> Maps = UDISession::Maps();
+		// (Hosting a map you made waits for friends' games to fetch it: map baker M4.)
+		if (Page == EPage::Host) Maps.RemoveAll([](const UDISession::FMapChoice& M) { return M.Path.Contains(FDIMaps::MapOption); });
 		if (!Sess || Maps.Num() == 0) return;
 		if (Maps.Num() < 2)
 		{
@@ -684,6 +701,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Sess && !Sess->LocalAddress().IsEmpty() ? *FString::Printf(TEXT(" (%s at home)"), *Sess->LocalAddress()) : TEXT("")),
 			[this]() { bHosting = true; GoTo(EPage::Host); });
 		Action(TEXT("Join Game"), TEXT("Join a friend's game by their address, their friend code, or from the games on this network"), [this]() { GoTo(EPage::Join); });
+		Action(TEXT("Make a Map"), TEXT("Bake a map of a real place in Britain: type a place, pick the size, and the game makes it from the land's survey and the map of it"),
+			[this]() { GoTo(EPage::MakeMap); });
 		Action(TEXT("Settings"), TEXT("Graphics, sound, gameplay (the date, time and weather), controller and key bindings, and your name and colour"), [this]() { GoTo(EPage::Settings); });
 		Action(TEXT("Help"), FString::Printf(TEXT("The game's manual: how to play, every key, the menus (%s anywhere)"), *FDIKeys::Text(EDIKey::Help)), [this]() { OpenHelp(TEXT("menus")); });
 		Action(TEXT("Exit"), FString(), [this]() { UKismetSystemLibrary::QuitGame(Owner.Get(), Owner.Get(), EQuitPreference::Quit, false); });
@@ -1203,6 +1222,154 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Back();
 		break;
 	}
+	case EPage::MakeMap:
+	{
+		FDIMapBakeJob& Job = FDIMapBakeJob::Get();
+		const bool bBusy = Job.IsRunning();
+		{
+			FRow& Row = Add(EKind::Text, TEXT("Name"), FString(), TEXT("What the map is called in the lists (\"My Grampians\")"));
+			Row.Text = &BakeName;
+			Row.MaxLen = 40;
+			Row.Commit = [this]() { Refresh(); };
+		}
+		{
+			FRow& Row = Add(EKind::Text, TEXT("Place"), FString(),
+				TEXT("Where in Britain: a village or hill (Braemar), a grid reference (NO 150 910) or latitude, longitude (57.0, -3.4). The map is centred there"));
+			Row.Text = &BakePlace;
+			Row.MaxLen = 60;
+			Row.Commit = [this]() { Refresh(); };
+		}
+		{
+			static const int32 Sizes[] = {4000, 6000, 8000, 10000};
+			int32 At = 1;
+			for (int32 I = 0; I < 4; ++I)
+				if (Sizes[I] == BakeSize) At = I;
+			Setting(TEXT("Size"), FString::Printf(TEXT("%d km across"), BakeSize / 1000),
+				TEXT("How much of the land: bigger takes longer to bake and to drive across (the estate is 10 km)"),
+				[this, At](int32 D) { BakeSize = Sizes[Wrap(At + D, 4)]; });
+		}
+		{
+			static const double Shortens[] = {1.0, 0.75, 0.5};
+			static const TCHAR* Names[] = {TEXT("Real distances"), TEXT("Three quarters"), TEXT("Half")};
+			int32 At = 0;
+			for (int32 I = 0; I < 3; ++I)
+				if (FMath::IsNearlyEqual(Shortens[I], BakeShorten)) At = I;
+			Setting(TEXT("Distances"), Names[At],
+				TEXT("Draws everything closer together so there's less empty driving between jobs; the hills keep their real height"),
+				[this, At](int32 D) { BakeShorten = Shortens[Wrap(At + D, 3)]; });
+		}
+		{
+			FRow& Row = Add(EKind::Text, TEXT("Seed"), FString(),
+				TEXT("A number for the detail the survey can't see and where the jobs turn up. Empty picks one; the same seed bakes the same map"));
+			Row.Text = &BakeSeed;
+			Row.MaxLen = 9;
+			Row.Commit = [this]() { Refresh(); };
+		}
+		const bool bReady = !BakeName.TrimStartAndEnd().IsEmpty() && !BakePlace.TrimStartAndEnd().IsEmpty();
+		if (bBusy && Job.Kind == FDIMapBakeJob::EKind::Bake)
+		{
+			Info(FString::Printf(TEXT("Baking: %.0f%%  %s"), Job.Percent, *Job.What));
+			Action(TEXT("Stop baking"), TEXT("Stops the bake; what it downloaded is kept for next time"), [this]() { FDIMapBakeJob::Get().Cancel(); JobNote = TEXT("Stopped."); Refresh(); });
+		}
+		else
+		{
+			Action(TEXT("Bake"), !FDIMapBakeJob::HasPython() ? FString(TEXT("This copy of the game has no map baker in it"))
+								 : bReady ? FString::Printf(TEXT("Bake %s round %s. Takes a few minutes and needs the internet"), *BakeName.TrimStartAndEnd(), *BakePlace.TrimStartAndEnd())
+										  : FString(TEXT("Type a name and a place first")),
+				[this]() {
+					FDIMapBakeJob::FBake B;
+					B.Name = BakeName.TrimStartAndEnd();
+					B.Place = BakePlace.TrimStartAndEnd();
+					B.SizeM = BakeSize;
+					B.Shorten = BakeShorten;
+					B.Seed = FCString::Atoi(*BakeSeed);
+					JobNote = FDIMapBakeJob::Get().StartBake(B) ? FString() : FDIMapBakeJob::Get().Result;
+					Refresh();
+				});
+			if (bBusy || !bReady || !FDIMapBakeJob::HasPython()) Disable(bBusy ? TEXT(". The map baker is busy") : TEXT(""));
+		}
+		if (!JobNote.IsEmpty()) Info(JobNote);
+		Action(TEXT("My maps"), TEXT("The maps you've made or been sent: play one, export it to send to a friend, or delete it"), [this]() { GoTo(EPage::MyMaps); });
+		Action(TEXT("Import a map"), FString::Printf(TEXT("A map a friend sent you: put its .dimap file in %s"), *FDIMapBakeJob::MapFilesDir()), [this]() { GoTo(EPage::ImportMap); });
+		Action(TEXT("Help"), TEXT("How map baking works"), [this]() { OpenHelp(TEXT("baked-maps")); });
+		Back();
+		break;
+	}
+	case EPage::MyMaps:
+	{
+		int32 N = 0;
+		for (const FDIMapInfo& M : FDIMaps::All())
+		{
+			if (!M.bBaked) continue;
+			++N;
+			const FString Id = M.Id;
+			FRow& Row = Action(M.Name, M.About, [this, Id]() { MapId = Id; bDeleteArmed = false; GoTo(EPage::MapOne); });
+			Row.Side = M.Id;
+		}
+		if (N == 0) Info(TEXT("None yet: Bake one, or import one a friend sent"));
+		Back();
+		break;
+	}
+	case EPage::MapOne:
+	{
+		const FDIMapInfo* M = FDIMaps::Find(MapId);
+		if (!M)
+		{
+			Info(TEXT("That map isn't here any more"));
+			Back();
+			break;
+		}
+		Info(M->About);
+		const FString Choice = FDIMaps::ChoicePath(*M), Id = M->Id, Dir = M->Dir;
+		Action(TEXT("Play it solo"), TEXT("Start Solo on this map"), [this, Sess, Choice]() { if (Sess) Sess->ChooseMap(Choice); bHosting = false; GoTo(EPage::Solo); });
+		FDIMapBakeJob& Job = FDIMapBakeJob::Get();
+		Action(TEXT("Export"), FString::Printf(TEXT("Saves it as one file, %s.dimap, in %s, to send to a friend (they choose Import a map)"), *Id, *FDIMapBakeJob::MapFilesDir()),
+			[this, Dir, Id]() {
+				const FString File = FDIMapBakeJob::MapFilesDir() / (Id + TEXT(".dimap"));
+				JobNote = FDIMapBakeJob::Get().StartExport(Dir, File) ? FString(TEXT("Exporting...")) : FDIMapBakeJob::Get().Result;
+				Refresh();
+			});
+		if (Job.IsRunning()) Disable(TEXT(". The map baker is busy"));
+		Action(TEXT("Open the maps folder"), FDIMapBakeJob::MapFilesDir(), []() {
+			IFileManager::Get().MakeDirectory(*FDIMapBakeJob::MapFilesDir(), true);
+			FPlatformProcess::ExploreFolder(*FDIMapBakeJob::MapFilesDir());
+		});
+		Action(bDeleteArmed ? TEXT("Delete it: choose again") : TEXT("Delete"), TEXT("Removes the map from this PC for good (saved games on it can't be loaded after)"), [this, Id]() {
+			if (!bDeleteArmed) { bDeleteArmed = true; Refresh(); return; }
+			bDeleteArmed = false;
+			JobNote = FDIMaps::DeleteBaked(Id) ? FString(TEXT("Deleted.")) : FString(TEXT("Couldn't delete it."));
+			Back();
+		});
+		if (!JobNote.IsEmpty()) Info(JobNote);
+		Back();
+		break;
+	}
+	case EPage::ImportMap:
+	{
+		const FString Folder = FDIMapBakeJob::MapFilesDir();
+		TArray<FString> Files;
+		IFileManager::Get().FindFiles(Files, *(Folder / TEXT("*.dimap")), true, false);
+		Files.Sort();
+		Info(FString::Printf(TEXT("Map files in %s:"), *Folder));
+		const bool bBusy = FDIMapBakeJob::Get().IsRunning();
+		for (const FString& F : Files)
+		{
+			const FString Path = Folder / F;
+			Action(FPaths::GetBaseFilename(F), TEXT("Adds this map to My maps"), [this, Path]() {
+				JobNote = FDIMapBakeJob::Get().StartImport(Path) ? FString(TEXT("Importing...")) : FDIMapBakeJob::Get().Result;
+				Refresh();
+			});
+			if (bBusy) Disable(TEXT(". The map baker is busy"));
+		}
+		if (Files.IsEmpty()) Info(TEXT("None: put a friend's .dimap file in that folder"));
+		Action(TEXT("Open the maps folder"), Folder, [Folder]() {
+			IFileManager::Get().MakeDirectory(*Folder, true);
+			FPlatformProcess::ExploreFolder(*Folder);
+		});
+		if (!JobNote.IsEmpty()) Info(JobNote);
+		Back();
+		break;
+	}
 	case EPage::Profile:
 	{
 		Heading(TEXT("YOU"));
@@ -1586,6 +1753,23 @@ void SDIFrontMenu::Tick(const FGeometry& AllottedGeometry, const double InCurren
 		S->FindLanGames();
 		NextLanSearch = InCurrentTime + 4.0;
 	}
+	// The map baker: its progress and outcome read a few times a second, whichever page is up.
+	if (InCurrentTime >= NextJobPoll)
+	{
+		NextJobPoll = InCurrentTime + 0.25;
+		FDIMapBakeJob& Job = FDIMapBakeJob::Get();
+		if (Job.IsRunning())
+		{
+			if (!Job.Poll())
+			{
+				using EJob = FDIMapBakeJob::EKind;
+				const TCHAR* Did = Job.Kind == EJob::Bake ? TEXT("Baked") : Job.Kind == EJob::Export ? TEXT("Exported to") : TEXT("Imported");
+				JobNote = Job.bDone ? FString::Printf(TEXT("%s %s"), Did, *Job.Result) : FString::Printf(TEXT("Didn't work: %s"), *Job.Result);
+				if (Job.bDone && Job.Kind == EJob::Bake) { BakeName.Reset(); BakeSeed.Reset(); }
+			}
+			if (Page == EPage::MakeMap || Page == EPage::MyMaps || Page == EPage::MapOne || Page == EPage::ImportMap) Refresh();
+		}
+	}
 	// Pages that show live numbers (the pad, the network's games, the clock) read again a few times a second.
 	if (InCurrentTime >= NextRefresh && (Page == EPage::PadCheck || Page == EPage::Join || Page == EPage::Gameplay || Page == EPage::Pause))
 	{
@@ -1623,7 +1807,8 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 		{TEXT("graphics"), TEXT("Graphics")}, {TEXT("sound"), TEXT("Sound")}, {TEXT("gameplay"), TEXT("Gameplay")}, {TEXT("controller"), TEXT("Controller")},
 		{TEXT("keys"), TEXT("Key bindings")}, {TEXT("padcheck"), TEXT("Controller check")}, {TEXT("profile"), TEXT("Profile")}, {TEXT("help"), TEXT("Help")},
 		{TEXT("new"), TEXT("New Game")}, {TEXT("yes"), TEXT("Delete it")}, {TEXT("keep"), TEXT("Keep it")}, {TEXT("save"), TEXT("Save game")},
-		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}};
+		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}, {TEXT("makemap"), TEXT("Make a Map")},
+		{TEXT("mymaps"), TEXT("My maps")}, {TEXT("importmap"), TEXT("Import a map")}};
 	if (const FString* Label = Labels.Find(Key)) return Choose(*Label);
 	if (Key == TEXT("back")) { Back(); return FString(); }
 	if (Key == TEXT("still"))

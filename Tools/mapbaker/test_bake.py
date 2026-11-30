@@ -66,6 +66,11 @@ def plan():
     check(B.ident_from("  My Grampians! ") == "my-grampians", "a map's id from its name")
     check(B.ident_from("!!!") == "map", "a name with no letters")
     check(len(B.ident_from("a" * 60)) == 40, "ids are at most 40 long")
+    check(B.grid_ref("NO 150 910") == (315050.0, 791050.0), "a grid reference to 100 m")
+    check(B.grid_ref("nr7633") == (176500.0, 633500.0), "a grid reference to 1 km, lower case")
+    check(B.grid_ref("NO1") is None and B.grid_ref("Braemar") is None, "not grid references")
+    e, n, _ = B.find_place("57.006, -3.395")
+    check(abs(e - 315370) < 30 and abs(n - 791404) < 30, "latitude, longitude")
 
 
 def sampling():
@@ -189,6 +194,7 @@ def whole_bake(keep=None):
         check(len([f for f in os.listdir(os.path.join(out, "Foliage")) if f.startswith("c_")]) == 16 and fol["species"],
               "a ground plant cover map, the estate's plants")
         check(any("canopy" in c for c in mp["credits"]), "credits the canopy map")
+        mapfiles(out, tmp)
         g = json.load(open(os.path.join(out, "estate_ground.json")))
         chunks = sorted(os.listdir(os.path.join(out, "Ground")))
         check(len(chunks) == 16 and "g_3_3.bin" in chunks, "16 ground chunks for 4 km")
@@ -198,6 +204,34 @@ def whole_bake(keep=None):
         ye, yn = B.find_yard(p0, H, osm)[:2]
         check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
               "the yard is in features.json where the baker put it")
+
+
+def mapfiles(pack, tmp):
+    import zipfile
+    import mapfile as MF
+    print("Map files")
+    f = MF.export(pack, os.path.join(tmp, "out", "test-hill.dimap"))
+    dest = os.path.join(tmp, "friend")
+    os.makedirs(dest)
+    got = MF.import_(f, dest)
+    check(MF.same_contents(pack, got), "exported and imported, every file the same")
+    check(MF.import_(f, dest) == got, "importing the same map again is fine")
+    open(os.path.join(got, "features.json"), "a").write(" ")
+    try:
+        MF.import_(f, dest)
+        check(False, "a different map of the same id isn't overwritten")
+    except MF.Failed:
+        check(True, "a different map of the same id isn't overwritten")
+    bad = os.path.join(tmp, "bad.dimap")
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("evil/map.json", "{}")
+        z.writestr("evil/../../x.txt", "x")
+    try:
+        MF.import_(bad, dest)
+        check(False, "a file with paths out of its folder is refused")
+    except MF.Failed:
+        check(True, "a file with paths out of its folder is refused")
+    check(not os.path.exists(os.path.join(tmp, "x.txt")), "and nothing was written outside")
 
 
 def main():
