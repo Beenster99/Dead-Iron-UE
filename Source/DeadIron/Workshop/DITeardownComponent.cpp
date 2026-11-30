@@ -8,6 +8,9 @@
 #include "Condition/DIConditionSubsystem.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Gear/DIGearSubsystem.h"
+#include "Gear/Gear.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -165,6 +168,83 @@ const UStaticMeshComponent* UDITeardownComponent::JackMeshAt(int32 Place) const
 	return nullptr;
 }
 
+UDITeardownComponent* UDITeardownComponent::PlaceNear(const UWorld* W, const FVector& At, float MaxCm, int32& OutPlace, FVector& OutPoint)
+{
+	UDITeardownComponent* Best = nullptr;
+	OutPlace = -1;
+	double BestD = FMath::Square(double(MaxCm));
+	if (!W) return nullptr;
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+	{
+		if (FVector::DistSquared2D(It->GetActorLocation(), At) > FMath::Square(1200.0)) continue;
+		UDITeardownComponent* TD = It->FindComponentByClass<UDITeardownComponent>();
+		for (int32 p = 0; TD && p < TD->JackPlaceCount(); p++)
+		{
+			FVector Pt, Along;
+			if (!TD->JackPlaceAt(p, Pt, Along)) continue;
+			const double D = FVector::DistSquared2D(Pt, At);
+			if (D >= BestD) continue;
+			BestD = D;
+			Best = TD;
+			OutPlace = p;
+			OutPoint = Pt;
+		}
+	}
+	return Best;
+}
+
+int32 UDITeardownComponent::JackPlaceWheel(int32 Place) const
+{
+	const auto& P = JackPlaces();
+	return Place >= 0 && Place < int32(P.size()) ? P[size_t(Place)].Wheel : -1;
+}
+
+bool UDITeardownComponent::HasStand(int32 Place, float* OutHeadZ) const
+{
+	for (const TPair<int32, float>& S : Stands)
+		if (S.Key == Place)
+		{
+			if (OutHeadZ) *OutHeadZ = S.Value;
+			return true;
+		}
+	return false;
+}
+
+void UDITeardownComponent::FindStands()
+{
+	// The stands on the floor under her points: each holds her at the point it stands under.
+	Stands.Reset();
+	uint32 Mask = 0;
+	const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	if (G)
+		for (const UDIGearSubsystem::FStandAt& S : G->StandsDown())
+		{
+			if (FVector::DistSquared2D(S.Head, GetOwner()->GetActorLocation()) > FMath::Square(1000.0)) continue;
+			int32 Best = -1;
+			double BestD = FMath::Square(DeadIronGear::StandHoldsCm);
+			for (int32 p = 0; p < JackPlaceCount(); p++)
+			{
+				FVector Pt, Along;
+				if (!JackPlaceAt(p, Pt, Along)) continue;
+				const double D = FVector::DistSquared2D(Pt, S.Head);
+				// (Under the point: its head below it, not standing beside her higher than she is.)
+				if (D < BestD && S.Head.Z < Pt.Z + 10.0)
+				{
+					BestD = D;
+					Best = p;
+				}
+			}
+			if (Best < 0 || HasStand(Best)) continue;
+			Stands.Add(TPair<int32, float>(Best, float(S.Head.Z)));
+			if (Best < 32) Mask |= 1u << uint32(Best);
+		}
+	if (Mask != StandMask)
+	{
+		StandMask = Mask;
+		MirrorRules();
+	}
+}
+
 FString UDITeardownComponent::JackPlaceName(int32 Place) const
 {
 	const auto& P = JackPlaces();
@@ -225,6 +305,11 @@ void UDITeardownComponent::MirrorRules()
 		if (J.Wheel >= 0 && J.Wheel < int32(P.size()))
 			for (int32 i = 0; i < 32; i++)
 				if (P[size_t(J.Wheel)].Lifts & (1u << unsigned(i))) Rules.Jacked.insert(i);
+	// (And on an axle stand there: held up as well as on a jack.)
+	for (const TPair<int32, float>& S : Stands)
+		if (S.Key >= 0 && S.Key < int32(P.size()))
+			for (int32 i = 0; i < 32; i++)
+				if (P[size_t(S.Key)].Lifts & (1u << unsigned(i))) Rules.Jacked.insert(i);
 	Rules.WheelLoad.assign(32, 1e9);
 	for (int32 i = 0; i < 32; i++)
 		if (FreeWheels & (1 << i)) Rules.WheelLoad[size_t(i)] = 0;
@@ -655,6 +740,16 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 				F.P = P[p].P;
 				F.Lift = P[p].Wheel >= 0 ? -1.0 : double(JackLift(int32(p)));
 				if (F.Lift < 0) F.Base = -1;
+				F.Head = DeadIronSim::FrameJack::NoHead;
+			}
+			// The axle stands under her: each a fixed head at its point (she rests on it let down).
+			FindStands();
+			for (const TPair<int32, float>& St : Stands)
+			{
+				DeadIronSim::FrameJack F;
+				F.P = P[size_t(St.Key)].P;
+				F.Head = double(St.Value) / 100.0;
+				S->FrameJacks.push_back(F);
 			}
 			if (Free != FreeWheels) FreeWheels = Free;
 			// Old paint and fresh blasted steel in the weather.
@@ -677,7 +772,11 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			}
 		}
 	}
-	else if (!bShownOnce) ShowAll();
+	else
+	{
+		if (!bShownOnce) ShowAll();
+		FindStands();
+	}
 	if (bWorkWaiting) OnRep_Work();
 	ShowWork(DeltaTime);
 	ShowHinges(DeltaTime);

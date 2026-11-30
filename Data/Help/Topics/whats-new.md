@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **Axle stands under her**: jack her up or hoist her, look under her with a stand in your hands, and it goes under that jacking point. Let her down and she rests on it, with the wheel clear of the floor. Turn the mouse wheel at a stand to wind it up or down ([[teardown]]).
+
 ## 0.5.2
 
 - **A digital torque wrench** takes the spanner's place on key **2**: set it up or down with the mouse wheel, and it beeps and lights up when a bolt reaches its torque. A bolt done up too loose is left slack until you pull it up ([[torque-wrench]]).

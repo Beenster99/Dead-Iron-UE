@@ -57,11 +57,17 @@ enum ETruckEvent : uint32_t
 // points, Sim/Vehicle/JackPlaces.h): the point in her design frame about her centre of mass, how far it
 // is pumped (m, 0 .. Spec.Running.Jack.Most; below 0 for none there), and the head's height over the
 // ground when it was set (m; below 0: taken from where she stands, so it starts just touching).
+// Or an axle stand there (Dead Iron UE, the person 2026-11-30: "put the axle stands underneath a jacked
+// up or hoisted vehicle so that I can set it down on the axle stands"): a fixed head at Head (m, her
+// world y), that holds her up when she comes down on it and never lifts her (Lift and Base unused).
 struct FrameJack
 {
 	V3 P;
 	double Lift = -1;
 	double Base = -1;
+	double Head = NoHead;
+	static constexpr double NoHead = -1e9;
+	bool IsStand() const { return Head > NoHead * 0.5; }
 };
 
 struct WheelState

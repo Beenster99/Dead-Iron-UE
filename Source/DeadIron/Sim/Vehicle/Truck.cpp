@@ -515,15 +515,21 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		B.Push(Grip, Hp);
 	}
 	// JACKS under her frame (Dead Iron UE: a sill, an axle's middle): the same stiff prop, from the ground
-	// to the point, its head set where the point stood when it went under her.
+	// to the point, its head set where the point stood when it went under her. An axle stand is the same
+	// prop with its head fixed: she rests on it when let down, it never lifts her.
 	for (FrameJack& fj : t.FrameJacks)
 	{
-		if (fj.Lift < 0) continue;
+		if (fj.Lift < 0 && !fj.IsStand()) continue;
 		const auto& J = RG.Jack;
 		const V3 Hp = fj.P.Rotated(B.Rot) + B.Pos;
-		const double Floor = Ground.Height(Hp.x, Hp.z);
-		if (fj.Base < 0) fj.Base = std::fmax(0.0, Hp.y - Floor);
-		const double d = Floor + fj.Base + fj.Lift - Hp.y;
+		double Top = fj.Head;
+		if (!fj.IsStand())
+		{
+			const double Floor = Ground.Height(Hp.x, Hp.z);
+			if (fj.Base < 0) fj.Base = std::fmax(0.0, Hp.y - Floor);
+			Top = Floor + fj.Base + fj.Lift;
+		}
+		const double d = Top - Hp.y;
 		if (d <= 0) continue;
 		const V3 VPoint = B.PointVelocity(Hp);
 		const double Up0 = std::fmax(0.0, J.Stiffness * Own * G * d - J.Damping * Own * VPoint.y);
