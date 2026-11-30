@@ -8,12 +8,17 @@
 //      other, and seen from the eye with nothing of her real model in between (the person, 30 Nov 2026:
 //      "all vehicles should have working dials in the cabin, properly aligned like Dead Iron original").
 //   4. The HUD says her gear, high or low, 2WD / 4WD / 6WD, the diff lock and the handbrake.
+//   5. The mouse works her cab (Dash/CabGrip): a click throws a switch, a lever is held and dragged notch by
+//      notch (a quick click still moves it), the wheel is held and dragged, and a look at the rim takes it.
+//   6. Her driver sits behind her wheel: the eye straight back from its middle, above it.
+//   7. The view from behind: zoomed between its limits, and eased back behind her only once left alone.
 #include <cmath>
 #include <cstdio>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "Dash/CabGrip.h"
 #include "Dash/Dash.h"
 #include "simtest.h"
 #include "Vehicle/Cab.h"
@@ -268,6 +273,66 @@ int main()
 		SIMTEST_CHECK(C.size() == 5 && C[1].bWarn && C[3].bWarn && !C[4].bWarn, "low ratio and the diff locked catch the eye; the handbrake off doesn't");
 		In.bHandbrake = true;
 		SIMTEST_CHECK(Cells(In)[4].Value == "ON" && Cells(In)[4].bWarn, "the handbrake on does");
+	}
+
+	// ---- 5. the mouse in the cab ----
+	SIMTEST_SECTION("5. the mouse in the cab");
+	SIMTEST_CHECK(GripOf("master") == EGrip::Click && GripOf("stop") == EGrip::Click && GripOf("lamps") == EGrip::Click, "switches are clicked");
+	SIMTEST_CHECK(GripOf("starter") == EGrip::Held, "the starter is held");
+	for (const char* L : {"gear", "range", "fourWD", "diffLock", "handbrake", "handThrottle", "winch", "ctis"})
+		SIMTEST_CHECK(GripOf(L) == EGrip::Lever, (std::string(L) + " is held and dragged").c_str());
+	{
+		const GripTuning T;
+		LeverGrip G = TakeLever(2, 10);
+		SIMTEST_CHECK(DragLever(G, T.Notch * 0.4, T) == 2, "a small drag stays in its notch");
+		SIMTEST_CHECK(DragLever(G, T.Notch * 0.7, T) == 3, "dragged a notch's worth back, the next notch back");
+		SIMTEST_CHECK(DragLever(G, -T.Notch * 4.0, T) == 0, "pushed hard forward it stops at the front");
+		SIMTEST_CHECK(LetGoLever(G, false, T) == 0, "let go, it stays where dragged");
+		LeverGrip C = TakeLever(4, 10);
+		DragLever(C, 1.0, T);
+		SIMTEST_CHECK(LetGoLever(C, false, T) == 3 && LetGoLever(C, true, T) == 5, "a click moves it a notch: forward, or back with the back click");
+		LeverGrip Two = TakeLever(0, 1);
+		SIMTEST_CHECK(LetGoLever(Two, false, T) == 1, "a click throws a two-place lever over");
+		LeverGrip Winch = TakeLever(1, 2, 1);
+		SIMTEST_CHECK(DragLever(Winch, T.Notch, T) == 2 && LetGoLever(Winch, false, T) == 1, "the winch lever, pulled back, winds in and springs home when let go");
+		SIMTEST_NEAR(SteerDrag(0.0, 100.0, T), 100.0 * T.Steer, 1e-9, "dragged right, the wheel turns right");
+		SIMTEST_NEAR(SteerDrag(0.9, 1000.0, T), 1.0, 1e-9, "no further than the lock");
+	}
+	int Wheels = 0;
+	for (const auto& [Kind, Seat] : Cabs)
+	{
+		if (!Seat.Wheel.bHas) continue;
+		++Wheels;
+		const V3 Rim = Seat.Wheel.Rim(-0.8);   // ten o'clock, where a hand goes
+		const V3 Dir = (Rim - Seat.Eye).Normalized();
+		double Along = 0.0;
+		SIMTEST_CHECK(PickWheel(Seat, Seat.Eye, Dir, Along) && Along > 0.2, (Kind + ": a look at her wheel's rim takes it").c_str());
+		const V3 Away = (Seat.Wheel.Centre + V3(0.0, 0.8, 0.0) - Seat.Eye).Normalized();
+		SIMTEST_CHECK(!PickWheel(Seat, Seat.Eye, Away, Along), (Kind + ": a look well over it doesn't").c_str());
+		// ---- 6. behind the wheel ----
+		const V3 Back = Seat.Eye - Seat.Wheel.Centre;
+		char What[200];
+		std::snprintf(What, sizeof What, "%s: her driver's eye is straight back from her wheel's middle (%.0f cm aside), behind it (%.0f cm) and above it (%.0f cm)",
+			Kind.c_str(), std::fabs(Back.x) * 100, Back.z * 100, Back.y * 100);
+		SIMTEST_CHECK(std::fabs(Back.x) < 0.03 && Back.z > 0.25 && Back.y > 0.2, What);
+	}
+	SIMTEST_CHECK(Wheels >= 7, "every wheeled kind has her wheel in cabs.json");
+
+	// ---- 7. the view from behind ----
+	SIMTEST_SECTION("7. the view from behind");
+	{
+		const ChaseTuning T;
+		SIMTEST_NEAR(ChaseZoom(1.0, 1.0, T), T.Step, 1e-9, "a notch of the wheel moves it out a step");
+		SIMTEST_NEAR(ChaseZoom(1.0, -50.0, T), T.Near, 1e-9, "no nearer than its limit");
+		SIMTEST_NEAR(ChaseZoom(1.0, 50.0, T), T.Far, 1e-9, "no further than its limit");
+		SIMTEST_CHECK(ChaseZoomHeld(1.0, -1, 0.5, T) < 1.0 && ChaseZoomHeld(1.0, 1, 0.5, T) > 1.0, "the D-pad held moves it in and out");
+		SIMTEST_NEAR(SettleAngle(90.0, 0.0, 1.0, 0.1, T), 90.0, 1e-9, "turned a moment ago, it stays where you put it");
+		const double After = SettleAngle(90.0, 0.0, T.Wait + 0.1, 0.1, T);
+		SIMTEST_CHECK(After < 90.0 && After > 75.0, "left alone a few seconds, it comes gently back round");
+		SIMTEST_CHECK(SettleAngle(170.0, -170.0, 10.0, 0.1, T) > 170.0, "the short way round");
+		double Ang = 120.0;
+		for (int I = 0; I < 600; ++I) Ang = SettleAngle(Ang, 0.0, 10.0, 1.0 / 60.0, T);
+		SIMTEST_NEAR(Ang, 0.0, 0.5, "in ten seconds it is behind her again");
 	}
 	return SimTest::Finish("dash_test");
 }

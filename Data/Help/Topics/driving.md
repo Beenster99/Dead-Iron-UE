@@ -3,8 +3,8 @@ id: driving
 title: Driving a truck
 section: Driving
 order: 1
-keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button
-keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever
+keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
+keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back
 covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
@@ -13,12 +13,17 @@ Walk to her driver's door (her left, beside the cab) and press **F** to get into
 
 You sit in the driving seat and see through the driver's own eyes, as in Dead Iron. The mouse (or the right stick) turns your head round the cab; the view turns and tips with her. **V** (the controller's **View**) puts the camera behind her and back again, and the game remembers which you like: it is also **Settings > Controller > Driving view**.
 
-Her switches and levers work by hand. Put the dot on one and its name shows at the top of the screen:
+From behind her, the **mouse wheel** (the controller's **D-pad up / down**) moves the camera nearer or further off. Turn the camera round her and leave it, and after about three seconds it swings gently back behind her; keep moving the mouse or the stick to hold the view where it is. (In the cab the D-pad up is still the range.)
 
-- **Left click** (the controller's **A**) throws a switch, pulls the stop knob, moves a lever to its other notch, or (held) works the starter.
-- On the gear stick and the hand throttle, **left click** is up or more and **right click** down or less.
-- The **LAMPS** switch puts her headlamps on and off, as **L** does.
-- The work lights and winch lever are drawn but don't work yet.
+Her switches and levers work by hand, with the mouse, as in Dead Iron. Put the dot on one and its name shows at the top of the screen, with what to do:
+
+- **Left click** throws a switch: the master switch, the stop knob, the **LAMPS** switch (as **L** does).
+- **Hold left click** on the starter to turn her over; let go to stop.
+- **Hold left click** on a lever (the gear knob, range, front axle, diff lock, handbrake, hand throttle, AIR, the winch lever) and **drag the mouse** forward or back to move it notch by notch. While you hold it the mouse works the lever, not your head. Forward is a higher gear, HIGH range, front axle out, diff open, handbrake off and fewer revs; back is the other way. A quick **left click** moves it a notch forward (or over, if it has two places), **right click** a notch back.
+- The winch lever is sprung: hold it back to wind in, forward to pay out; let go and it goes back to the middle.
+- **Hold left click** on the steering wheel's rim and **drag the mouse** left or right to steer. Let go and the wheel stays where you left it, until the keys or the stick move it.
+- The controller's **A** works what the dot is on, a lever a notch at a time.
+- The work lights are drawn but don't work yet.
 
 Every one also has its key, below, so you can drive without looking for them. Her dials, and the panel in the middle at the bottom that says what she is in, are in [[dials]].
 

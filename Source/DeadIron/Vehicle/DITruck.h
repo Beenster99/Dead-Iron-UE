@@ -29,6 +29,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Sim/Dash/CabGrip.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "DITruck.generated.h"
@@ -230,6 +231,17 @@ public:
 	bool PressCabControl(const FString& Id, bool bBack = false);
 	// Her headlamps' switch thrown, on her driver's machine (the Lights key, LB + X, the LAMPS switch in the cab).
 	void OnLights();
+	// The mouse in the cab (Sim/Dash/CabGrip.h): what the left button holds now ("" for nothing; "wheel" for
+	// the steering wheel), and the winch lever as held there (-1 pay out, 0, 1 wind in; Recovery reads it).
+	const FString& CabGripped() const { return GripId; }
+	int32 CabWinchLever() const { return GripWinch; }
+	// Hands-off tests (Dash/DIDashTest): the mouse taking what is looked at, dragged (back and right
+	// positive, the mouse's units), and let go, as the left button and the mouse do.
+	void TestGrip(bool bDown, FVector2D Drag = FVector2D::ZeroVector);
+	// The view from behind: its zoom (a factor on her arm's length), and the seconds since it was last turned.
+	float ChaseZoomNow() const { return ChaseZoom; }
+	float LookIdle() const;
+	void TestLooked();   // (hands-off tests: as if the view had just been turned)
 	// Hands-off tests: whether the camera is at her seat's eye now (Why says what is wrong).
 	bool CheckCabView(FString& Why) const;
 
@@ -342,6 +354,25 @@ private:
 	void CabFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
 	bool bCabStarterHeld = false;
+	// The mouse's hand in the cab: what it holds, the lever's grip, the drag waiting to be worked in.
+	FString GripId;
+	DeadIronDash::LeverGrip Lever;
+	DeadIronDash::GripTuning GripTune;
+	FVector2D GripDrag = FVector2D::ZeroVector;
+	int32 GripWinch = 0;
+	bool bGripBack = false;   // taken with the back (right) button
+	bool bTestGrip = false, bTestGripDown = false, bTestPressNow = false;
+	void GripFrame(APlayerController* PC);
+	void TakeGrip(const FString& Id, bool bBack);
+	void LetGo();
+	int32 NotchOf(const FString& Id, int32& Last, int32& Home) const;
+	void SetNotch(const FString& Id, int32 Notch);
+	void LeverWords(const FString& Id, FString& Fwd, FString& Bk) const;
+	// The view from behind: zoomed, and eased back round behind her once left alone (Sim/Dash/CabGrip.h).
+	float ChaseZoom = 1.f;
+	double LastLookAt = -1e9;
+	DeadIronDash::ChaseTuning ChaseTune;
+	void ChaseFrame(APlayerController* PC, float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);
 	UFUNCTION(Server, Reliable)
