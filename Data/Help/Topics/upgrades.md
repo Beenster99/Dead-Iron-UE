@@ -12,7 +12,7 @@ buy on the **Upgrades** page of the order book under the noticeboard ([[noticebo
 
 Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
 the shed at once, and it is kept when the game is saved. Some need another first (the tool board and
-the battery charger go on the workbench). Others are listed as coming later, with when.
+the battery charger go on the workbench). The page lists only what is on sale: more upgrades are added as the game grows.
 
 ## On sale now
 
