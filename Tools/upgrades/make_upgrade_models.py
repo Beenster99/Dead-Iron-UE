@@ -557,6 +557,138 @@ def phone_bell():
     return m
 
 
+def _outlet(m, x, y, z, face=1):
+    """A weatherproof 3-pin outlet on a panel facing +z (face 1) at (x, y, z): its grey surround, its
+    hinged flap, and the three pin holes' black face showing under it."""
+    m.box("plastic_grey", (x - 0.034, y - 0.034, z), (x + 0.034, y + 0.034, z + 0.012 * face))
+    m.box("plastic_black", (x - 0.026, y - 0.028, z + 0.0125 * face), (x + 0.026, y + 0.016, z + 0.016 * face))
+    m.box("plastic_grey", (x - 0.03, y + 0.019, z + 0.0125 * face), (x + 0.03, y + 0.031, z + 0.03 * face))   # the flap, propped up
+
+
+def small_generator():
+    """The small generator (the person, 2026-11-30: "it may be that we need to make our own generators as the
+    one from fab is just a static part"), after Dead Iron's small one (change set 283): a compact 2 kW diesel
+    set in a yellow tube cage, carried by the cage's two top rails. Inside: the single-cylinder air-cooled
+    engine with its finned barrel and recoil housing, the alternator, the red fuel tank across the top with
+    its cap, the exhaust and silencer; on its front (+z) the panel with its two 3-pin outlets, its breaker,
+    its start button and hour meter. 0.62 x 0.46 x 0.52 m; rubber feet on its skids. Its outlets are where
+    the work lights' and the welder's plugs go (Lights/ADIWorkPower GenOutlet: the middle of its front)."""
+    m = Mesh()
+    Y = "paint_yellow"
+    hx, hz, top = 0.30, 0.21, 0.50
+    r = 0.014
+    # The cage: two skids along it, four posts, the top rails (its handles) and cross bars, all one tube.
+    for z in (-hz, hz):
+        m.cylinder(Y, (-hx, 0.04, z), (hx, 0.04, z), r, segs=12, caps=False)                     # skid
+        m.cylinder(Y, (-hx + 0.03, top, z), (hx - 0.03, top, z), r, segs=12, caps=False)          # top rail
+        for x in (-hx, hx):
+            m.sweep(Y, [(x, 0.04, z), (x, top - 0.03, z), (x - 0.03 * (1 if x > 0 else -1), top, z)], [r] * 3, segs=12, caps=False)
+        m.box("rubber", (-hx + 0.02, 0.0, z - 0.02), (-hx + 0.08, 0.028, z + 0.02))               # feet
+        m.box("rubber", (hx - 0.08, 0.0, z - 0.02), (hx - 0.02, 0.028, z + 0.02))
+    for x in (-hx, hx):
+        m.cylinder(Y, (x, 0.04, -hz + r), (x, 0.04, hz - r), r, segs=12, caps=False)              # bottom cross bars
+        m.cylinder(Y, (x + 0.03 * (-1 if x > 0 else 1), top, -hz), (x + 0.03 * (-1 if x > 0 else 1), top, hz), r * 0.9, segs=12, caps=False)
+    m.box("steel_dark", (-hx + 0.02, 0.055, -0.15), (hx - 0.02, 0.075, 0.15))                    # base plate on its mounts
+    # The engine (the -x half): crankcase, finned barrel leaning back, the recoil housing at the end.
+    m.box("steel_dark", (-0.25, 0.076, -0.12), (-0.02, 0.24, 0.11))
+    for k in range(7):
+        y = 0.25 + k * 0.018
+        m.box("cast_iron", (-0.20 + 0.003 * k, y, -0.085), (-0.07 - 0.003 * k, y + 0.01, 0.085))  # fins
+    m.cylinder("cast_iron", (-0.135, 0.24, 0.0), (-0.135, 0.38, 0.0), 0.05, segs=18)              # barrel
+    m.cylinder("paint_black", (-0.27, 0.16, -0.01), (-0.25, 0.16, -0.01), 0.085, segs=24)          # recoil housing
+    m.cylinder("plastic_black", (-0.285, 0.16, -0.01), (-0.2705, 0.16, -0.01), 0.022, segs=12)
+    # The alternator (the +x half): a grey drum with its vented end cap.
+    m.cylinder("paint_grey", (-0.019, 0.17, 0.0), (0.22, 0.17, 0.0), 0.095, segs=28)
+    m.cylinder("steel_dark", (0.221, 0.17, 0.0), (0.245, 0.17, 0.0), 0.08, segs=28)
+    for k in range(6):
+        a = k * math.pi / 3
+        m.box("plastic_black", (0.2455, 0.17 + 0.05 * math.sin(a) - 0.008, 0.05 * math.cos(a) - 0.008),
+              (0.25, 0.17 + 0.05 * math.sin(a) + 0.008, 0.05 * math.cos(a) + 0.008))           # vents
+    # The fuel tank across the top, its cap and gauge.
+    m.box("paint_red", (-0.24, 0.395, -0.16), (0.24, 0.475, 0.16))
+    m.cylinder("plastic_black", (0.12, 0.476, 0.05), (0.12, 0.50, 0.05), 0.03, segs=16)
+    m.cylinder("glass", (-0.10, 0.476, 0.05), (-0.10, 0.481, 0.05), 0.022, segs=16)
+    # The exhaust and its silencer at the back (-z).
+    m.cylinder("steel_dark", (-0.13, 0.33, -0.086), (-0.13, 0.33, -0.15), 0.012, segs=10)
+    m.cylinder("steel_dark", (-0.21, 0.33, -0.17), (0.02, 0.33, -0.17), 0.035, segs=18)
+    # The panel on its front (+z): two outlets, the breaker, the start button and the hour meter.
+    m.box("steel_dark", (0.0, 0.08, 0.13), (0.27, 0.36, 0.145))
+    _outlet(m, 0.07, 0.17, 0.1451)
+    _outlet(m, 0.17, 0.17, 0.1451)
+    m.box("plastic_black", (0.04, 0.27, 0.1451), (0.09, 0.32, 0.17))                              # breaker
+    m.box("plastic_white", (0.05, 0.285, 0.1701), (0.08, 0.30, 0.18))
+    m.cylinder("plastic_red", (0.15, 0.295, 0.1451), (0.15, 0.295, 0.172), 0.016, segs=16)         # start
+    m.box("plastic_black", (0.19, 0.27, 0.1451), (0.25, 0.32, 0.152))                             # hour meter
+    m.box("display_green", (0.198, 0.282, 0.1521), (0.242, 0.307, 0.155))
+    m.box("label_yellow", (0.02, 0.095, 0.1451), (0.25, 0.125, 0.147))                             # its plate
+    return m
+
+
+def field_generator():
+    """The field generator: Dead Iron's big one (GENERATOR_PLAN GE1), an ex-army 6 kW welder-set: a
+    single-cylinder air-cooled diesel driving a big alternator, in olive drab on a channel-steel frame with
+    two small wheels at one end (-x) and lifting handles at the other, its feet under the handle end.
+    The engine's finned barrel, flywheel cowl, decompression lever and pull handle; the fuel tank over the
+    alternator; the exhaust stack with its rain flap; a lifting eye on top; on its front (+z) the control
+    box with four 3-pin outlets, the breaker, a voltmeter and the stop lever, and its data plate.
+    About 1.1 x 0.70 x 0.82 m. Its outlets are where the welder's and the lights' plugs go."""
+    m = Mesh()
+    G = "paint_green"
+    # The frame: two channels along it, cross members, feet at the handle end, the axle at the other.
+    for z in (-0.25, 0.25):
+        m.box(G, (-0.46, 0.13, z - 0.03), (0.46, 0.19, z + 0.03))
+        m.box(G, (0.36, 0.0125, z - 0.035), (0.42, 0.129, z + 0.035))                             # feet
+        m.box("rubber", (0.355, 0.0, z - 0.04), (0.425, 0.012, z + 0.04))
+        m.cylinder(G, (0.461, 0.40, z), (0.62, 0.40, z), 0.017, segs=12)                          # handles
+        m.cylinder("rubber", (0.52, 0.40, z), (0.64, 0.40, z), 0.022, segs=14)
+        m.cylinder(G, (0.40, 0.191, z), (0.461, 0.40, z), 0.016, segs=12, caps=False)             # handle stays
+    for x in (-0.40, 0.0, 0.40):
+        m.box(G, (x - 0.03, 0.135, -0.219), (x + 0.03, 0.185, 0.219))
+    m.cylinder("steel_dark", (-0.38, 0.13, -0.36), (-0.38, 0.13, 0.36), 0.02, segs=12)            # axle
+    for z in (-0.32, 0.32):
+        m.box(G, (-0.41, 0.131, z - 0.012), (-0.35, 0.20, z + 0.012))                            # axle brackets
+    for z in (-0.39, 0.39):
+        m.cylinder("rubber", (-0.38, 0.13, z - 0.04), (-0.38, 0.13, z + 0.04), 0.13, segs=28)      # wheels
+        m.cylinder(G, (-0.38, 0.13, z - 0.041), (-0.38, 0.13, z + 0.041), 0.07, segs=20)
+    # The engine (the -x end): crankcase, finned barrel, head, the flywheel cowl and pull handle.
+    m.box("steel_dark", (-0.40, 0.191, -0.17), (-0.08, 0.42, 0.15))
+    for k in range(9):
+        y = 0.43 + k * 0.022
+        m.box("cast_iron", (-0.33 + 0.004 * k, y, -0.11), (-0.15 - 0.004 * k, y + 0.012, 0.11))
+    m.cylinder("cast_iron", (-0.24, 0.42, 0.0), (-0.24, 0.64, 0.0), 0.065, segs=20)               # barrel
+    m.box("steel_dark", (-0.30, 0.64, -0.08), (-0.18, 0.69, 0.08))                               # head
+    m.cylinder(G, (-0.44, 0.31, -0.02), (-0.401, 0.31, -0.02), 0.17, segs=32)                     # flywheel cowl
+    m.box("plastic_black", (-0.475, 0.29, -0.06), (-0.445, 0.33, 0.02))                           # pull handle
+    m.cylinder("steel", (-0.28, 0.691, 0.03), (-0.28, 0.76, 0.06), 0.006, segs=8)                # decompression lever
+    m.box("paint_red", (-0.29, 0.755, 0.05), (-0.27, 0.775, 0.09))
+    # The alternator (the +x end) and the fuel tank over it.
+    m.cylinder(G, (-0.079, 0.36, 0.0), (0.36, 0.36, 0.0), 0.17, segs=36)
+    m.cylinder("steel_dark", (0.361, 0.36, 0.0), (0.39, 0.36, 0.0), 0.15, segs=36)
+    m.box(G, (-0.05, 0.55, -0.20), (0.40, 0.70, 0.18))                                            # tank
+    m.cylinder("steel_dark", (0.30, 0.701, -0.10), (0.30, 0.73, -0.10), 0.04, segs=16)            # filler cap
+    m.box("glass", (0.02, 0.60, -0.2008), (0.12, 0.64, -0.2001))                                  # sight glass
+    m.box(G, (0.0, 0.531, -0.15), (0.05, 0.549, 0.15))                                            # tank straps
+    m.box(G, (0.30, 0.531, -0.15), (0.35, 0.549, 0.15))
+    # The exhaust stack with its rain flap, and the lifting eye.
+    m.cylinder("steel_dark", (-0.24, 0.55, -0.15), (-0.24, 0.80, -0.15), 0.025, segs=14)
+    m.box("steel_dark", (-0.27, 0.801, -0.18), (-0.21, 0.806, -0.12))
+    m.torus("steel", (0.18, 0.76, 0.0), (1, 0, 0), (0, 1, 0), 0.045, 0.01, segs=20, tube=8)
+    m.box("steel", (0.12, 0.701, -0.02), (0.24, 0.72, 0.02))
+    # The control box on its front (+z): four outlets, breaker, voltmeter, stop lever, data plate.
+    m.box(G, (-0.06, 0.20, 0.20), (0.40, 0.52, 0.30))
+    for x in (-0.01, 0.07, 0.15, 0.23):
+        _outlet(m, x, 0.28, 0.3001)
+    m.box("plastic_black", (0.32, 0.25, 0.3001), (0.38, 0.32, 0.33))                              # breaker
+    m.box("plastic_white", (0.335, 0.27, 0.3301), (0.365, 0.29, 0.34))
+    m.cylinder("plastic_black", (0.08, 0.43, 0.3001), (0.08, 0.43, 0.32), 0.045, segs=24)         # voltmeter
+    m.cylinder("glass", (0.08, 0.43, 0.3201), (0.08, 0.43, 0.323), 0.038, segs=24)
+    m.box("paint_white", (0.077, 0.43, 0.3195), (0.083, 0.465, 0.3199))
+    m.box("steel", (0.20, 0.40, 0.3001), (0.215, 0.48, 0.315))                                   # stop lever
+    m.box("paint_red", (0.195, 0.47, 0.3151), (0.22, 0.50, 0.33))
+    m.box("label_yellow", (-0.04, 0.475, 0.3001), (0.03, 0.51, 0.302))                           # data plate
+    return m
+
+
 MODELS = {
     "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
@@ -580,6 +712,8 @@ MODELS = {
     "wall_map": wall_map,
     "job_blackboard": job_blackboard,
     "phone_bell": phone_bell,
+    "small_generator": small_generator,
+    "field_generator": field_generator,
 }
 
 
