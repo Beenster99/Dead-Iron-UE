@@ -11,7 +11,7 @@ For each kind whose engine is a part (vehicle.json) it writes:
   * parts/plug<n>.glb (petrol: Data/Sim/Vehicles/<kind>.json engine.fuel) or parts/glow<n>.glb (a
     diesel), one per cylinder (engine.cylinders): the plug drawn round its own origin, the face of its
     seat on the cylinder head, standing up glTF +Y, its thread below the origin (in the head when fitted);
-  * an entry per plug in vehicle.json: hanging `on` her engine, got at with her bonnet open, one fixing
+  * an entry per plug in vehicle.json (its `fuel`: Docs/DieselConversion.md): hanging `on` her engine, got at with her bonnet open, one fixing
     (the plug itself, turned out with the torque wrench), `swap` "plug" or "glow" (any plug of a kind goes
     in any of her holes for it), laid out along the top of her cylinder head (one row; a vee engine, a
     row down each bank).
@@ -262,8 +262,9 @@ def plan(out_dir):
         if sim.get('trailer'):
             continue
         engine = next((p for p in v['parts'] if p['id'] == 'engine'), None)
-        # (Her own plugs, as they were, out first: the kind's engine may have changed.)
-        v['parts'] = [p for p in v['parts'] if not (p.get('swap') in ('plug', 'glow'))]
+        # (Her own plugs, as they were, out first: the kind's engine may have changed. A converted engine's
+        # plugs, hanging on that engine, are Tools/vehicles/diesel_conversion.py's.)
+        v['parts'] = [p for p in v['parts'] if not (p.get('swap') in ('plug', 'glow') and p.get('on') == ['engine'])]
         if engine is None:
             files[vpath] = (json.dumps(v, indent=1) + '\n').encode()
             continue
@@ -273,7 +274,7 @@ def plan(out_dir):
         # cut out of her engine as `injection` is hers under that name (the truck sim's slot).
         if petrol:
             for p in v['parts']:
-                if p['id'] == 'injection':
+                if p['id'] == 'injection' and not p.get('fuel'):
                     old_file = os.path.join(kd, p['file'])
                     p.update({'id': 'carburettor', 'label': 'Carburettor', 'file': 'parts/carburettor.glb', 'mass': 3})
                     if os.path.exists(old_file):
@@ -306,6 +307,7 @@ def plan(out_dir):
                 'surfaces': [s for _, s in meshes],
                 'fixing': 'bolts', 'drawn': 'body', 'mass': what['mass'], 'grip': grip, 'bolts': [bolt],
                 'on': ['engine'], 'under': [], 'open': True, 'addon': False, 'swap': what['swap'],
+                'fuel': 'petrol' if petrol else 'diesel',
             }
             v['parts'].insert(at + c, entry)
         files[vpath] = (json.dumps(v, indent=1) + '\n').encode()

@@ -19,7 +19,11 @@
 //  - (V5) Every machine: how high a load may stack on her floor (a tilt or a body over her bed) and the
 //    room her fittings take on it (the parts store's racks, the fit-out's bench), for the cargo.
 //  - Host: the save's "vehicleupgrades" section: which upgrades are on each truck, by her name, put
-//    back on her if she is there when the game is loaded.
+//    back on her if she is there when the game is loaded (and the engine in her when it isn't her own).
+//  - (Docs/DieselConversion.md) Every machine: the engine in her bay decides her tuning as her upgrades do:
+//    another engine she takes (the Scout's diesel, `engineDiesel`) builds her own TruckSim from her kind's
+//    tuning with that engine's (Sim/Vehicle/EngineSwap), before her upgrades' edits. Host: whether she has
+//    run on it, and the contracts' custom goal "dieselConverted" (Data/Director: the Scout conversion).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -120,6 +124,16 @@ public:
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
 
+	// (Docs/DieselConversion.md) Every machine: the engine in her when it isn't her own (NAME_None: hers),
+	// and its fuel ("petrol", "diesel"; "" if she has no engine place).
+	static FName EngineIn(const ADITruck* Truck);
+	FString FuelOf(const ADITruck* Truck);
+	// Host: converted to diesel and proved: a diesel in her bay in place of her own petrol engine, every part
+	// for it on her and done up and none of her petrol ones left, and she has run on it since it went in.
+	bool HostConverted(const ADITruck* Truck);
+	// The custom goal's key (Goal.Kind "custom", Goal.Arg this; Goal.Who the truck's contract tag).
+	static const TCHAR* ConvertedKey() { return TEXT("dieselConverted"); }
+
 private:
 	struct FOwnSim
 	{
@@ -166,7 +180,9 @@ private:
 	// Loaded but not yet put on (her teardown not started): truck name -> places.
 	TMap<FString, TArray<FName>> PendingLoad;
 
-	void Retune(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, const std::string& Signature);
+	void Retune(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, const std::string& Signature, FName Engine);
+	// (Host) The engine each truck has run on since it went in.
+	TMap<TWeakObjectPtr<ADITruck>, FName> RanOn;
 	const DeadIronSim::Json* BaseOf(FName Kind);
 	void ReleaseAll();
 };

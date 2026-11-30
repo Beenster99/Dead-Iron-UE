@@ -5,7 +5,9 @@
 #include "Game/DISaveGames.h"
 #include "Components/StaticMeshComponent.h"
 #include "Misc/Paths.h"
+#include "Contracts/DIContractSubsystem.h"
 #include "Repair/DIRepairSubsystem.h"
+#include "Sim/Vehicle/EngineSwap.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Sim/VehicleUpgrades/RecoveryGear.h"
 #include "Vehicle/DITruck.h"
@@ -114,6 +116,17 @@ void UDIVehicleUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		T->AddPulls(this);
 		bPulling = true;
 	}
+	// (Docs/DieselConversion.md) The Scout conversion's goal: converted and proved.
+	if (InWorld.GetNetMode() != NM_Client)
+		if (UDIContractSubsystem* C = UDIContractSubsystem::Get(&InWorld))
+		{
+			TWeakObjectPtr<UDIVehicleUpgradeSubsystem> Self(this);
+			TWeakObjectPtr<UDIContractSubsystem> Con(C);
+			C->SetCustomFacts(ConvertedKey(), [Self, Con](const DeadIronContracts::Contract&, const DeadIronContracts::Goal& G) {
+				const ADITruck* T = Con.IsValid() ? Con->HostTruckOf(FString(UTF8_TO_TCHAR(G.Who.c_str()))) : nullptr;
+				return Self.IsValid() && T && Self->HostConverted(T);
+			});
+		}
 	ADIVehicleUpgradeTest::StartIfAsked(&InWorld);
 	ADICabKitTest::StartIfAsked(&InWorld);
 	ADIRoleKitTest::StartIfAsked(&InWorld);
@@ -271,11 +284,25 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 			if (TArray<FName>* Want = PendingLoad.Find(T->GetName()))
 				if (UDITeardownComponent* C = T->FindComponentByClass<UDITeardownComponent>())
 				{
-					for (FName P : *Want) C->HostPutOn(P);
+					for (FName P : *Want)
+					{
+						const FString W = P.ToString();
+						if (W.StartsWith(TEXT("engine="))) C->HostSetEngine(FName(*W.Mid(7)));
+						else C->HostPutOn(P);
+					}
 					PendingLoad.Remove(T->GetName());
 				}
 		const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
-		const std::string Sig = DeadIronVehicleUpgrades::Signature(F);
+		// (The engine in her bay changes her tuning too: Docs/DieselConversion.md.)
+		const FName Engine = EngineIn(T);
+		std::string Sig = DeadIronVehicleUpgrades::Signature(F);
+		if (!Engine.IsNone()) Sig += std::string("|engine:") + TCHAR_TO_UTF8(*Engine.ToString());
+		if (bHost)
+		{
+			const FName* Ran = RanOn.Find(T);
+			if (Ran && *Ran != Engine) RanOn.Remove(T);
+			if (!Engine.IsNone() && T->ShownRunning()) RanOn.Add(T, Engine);
+		}
 		if (bHost) HostCrane(T, F);
 		// (V5) Her blade and spade drawn let down or up, and a trailer's field press.
 		{
@@ -302,24 +329,32 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 		// (A truck someone else gave her own sim is left alone; ours is made again only on a change.)
 		if (Sig == HaveSig && (Have || !T->HasOwnSim())) continue;
 		if (!Have && T->HasOwnSim()) continue;
-		Retune(T, F, Sig);
+		Retune(T, F, Sig, Engine);
 	}
+	for (auto It = RanOn.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
 }
 
-void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, const std::string& Signature)
+void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, const std::string& Signature, FName Engine)
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	const DeadIronSim::TruckSim* Kinds = Trucks ? Trucks->SimOf(Truck->Kind) : nullptr;
 	const DeadIronSim::Json* B = BaseOf(Truck->Kind);
-	if (F.empty() || !Kinds || !B)
+	const bool bOwn = !F.empty() || !Engine.IsNone();
+	if (!bOwn || !Kinds || !B)
 	{
 		Truck->UseSim(nullptr);
 		Retire(Truck);
-		if (!F.empty() && Kinds && !B) Own.Add(Truck, MakeUnique<FOwnSim>())->Signature = Signature;   // (no tuning: noted, not tried again)
+		if (bOwn && Kinds && !B) Own.Add(Truck, MakeUnique<FOwnSim>())->Signature = Signature;   // (no tuning: noted, not tried again)
 		return;
 	}
 	DeadIronSim::Json J = *B;
 	std::string Err;
+	// The engine in her bay first (its own block and her slots), then her upgrades' edits on it.
+	if (!Engine.IsNone() && !DeadIronSim::WithEngine(J, TCHAR_TO_UTF8(*Engine.ToString()), &Err))
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] engine swap: %s's %s: %s"), *Truck->GetName(), *Engine.ToString(), *S(Err));
+	}
 	// (V4) What works of what is on her: an upgrade lacking what it needs changes nothing.
 	for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), F))
 	{
@@ -617,6 +652,29 @@ FString UDIVehicleUpgradeSubsystem::HostArrival(ADITruck* Truck, float Age)
 	return S(Id);
 }
 
+FName UDIVehicleUpgradeSubsystem::EngineIn(const ADITruck* Truck)
+{
+	const UDITeardownComponent* C = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	return C ? C->EngineOn() : NAME_None;
+}
+
+FString UDIVehicleUpgradeSubsystem::FuelOf(const ADITruck* Truck)
+{
+	const DeadIronSim::Json* B = Truck ? BaseOf(Truck->Kind) : nullptr;
+	if (!B) return FString();
+	const FName Engine = EngineIn(Truck);
+	return S(DeadIronSim::EngineFuel(*B, Engine.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*Engine.ToString()))));
+}
+
+bool UDIVehicleUpgradeSubsystem::HostConverted(const ADITruck* Truck)
+{
+	const FName Engine = EngineIn(Truck);
+	if (Engine.IsNone() || FuelOf(Truck) != TEXT("diesel")) return false;
+	const UDITeardownComponent* C = Truck->FindComponentByClass<UDITeardownComponent>();
+	const FName* Ran = RanOn.Find(const_cast<ADITruck*>(Truck));
+	return C && C->FuelPartsOn() && Ran && *Ran == Engine;
+}
+
 FString UDIVehicleUpgradeSubsystem::SaveText() const
 {
 	FString Out;
@@ -625,8 +683,11 @@ FString UDIVehicleUpgradeSubsystem::SaveText() const
 		{
 			if (!IsValid(T)) continue;
 			const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
-			if (F.empty()) continue;
+			const FName Engine = EngineIn(T);
+			if (F.empty() && Engine.IsNone()) continue;
 			Out += T->GetName();
+			// (The engine first: it goes in before the upgrades that hang on it.)
+			if (!Engine.IsNone()) Out += TEXT(" engine=") + Engine.ToString();
 			for (const auto& E : F) Out += TEXT(" upg_") + S(E.first);
 			Out += TEXT("\n");
 		}

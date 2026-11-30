@@ -102,6 +102,15 @@ public:
 	// Host: a part put on her whole, bolted up, with no loose one (a vehicle upgrade she arrives with or
 	// that a save had on her, Docs/VehicleUpgrades.md). Before she has started it waits until she does.
 	FString HostPutOn(FName Part);
+	// (Docs/DieselConversion.md) Every machine: the engine place in her now when it isn't her own "engine"
+	// (the Scout's "engineDiesel"), else NAME_None; and whether every part for its fuel is on her, done up.
+	FName EngineOn() const;
+	bool FuelPartsOn() const;
+	// No engine in her at all (her own out and none in instead): what "her engine is out" checks ask.
+	bool NoEngine() const;
+	// Host: her built with that engine place, as if she came so (DeadIronWorkshop::Teardown::SetEngine): a
+	// saved game's converted truck, the tests. Before she has started it waits until she does.
+	FString HostSetEngine(FName Engine);
 	bool HasStarted() const { return bStarted; }
 	FString HostSetOpen(FName Part, bool bOpen);
 	FString HostSetCabUp(bool bUp);
@@ -172,6 +181,7 @@ private:
 	TArray<FName> OnAtStart;
 	double WeatherWait = 0;
 	void HostStart();
+	FName PendingEngine;
 	void HostPublish(bool bFinishes);
 	void HostToSim();
 

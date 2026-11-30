@@ -111,7 +111,7 @@ void UDIHandLevers::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	const FTransform& X = T->GetActorTransform();
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
 	const UDITeardownComponent* TD = GetOwner()->FindComponentByClass<UDITeardownComponent>();
-	const bool bEngine = !(TD && TD->IsGone(TEXT("engine")));
+	const bool bEngine = !(TD && TD->NoEngine());
 
 	// ---- the primer: a stroke down and back for each the host counts ----
 	if (bFirst)
