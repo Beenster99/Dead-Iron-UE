@@ -197,6 +197,54 @@
    "strengthKg": 700
   },
   {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.5366,
+    1.8803
+   ],
+   "size": [
+    0.806,
+    1.3504,
+    1.3504
+   ],
+   "strengthKg": 700
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "middle wheels",
+   "at": [
+    0.0,
+    0.5366,
+    -2.0803
+   ],
+   "size": [
+    0.806,
+    1.3504,
+    1.3504
+   ],
+   "strengthKg": 700
+  },
+  {
+   "id": "wheels2",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.5366,
+    -3.4803
+   ],
+   "size": [
+    0.806,
+    1.3504,
+    1.3504
+   ],
+   "strengthKg": 700
+  },
+  {
    "id": "pto",
    "type": "pto",
    "label": "power take-off",

@@ -66,7 +66,7 @@ int main()
 		bool bHasEngine = R.Find("engine") != nullptr || Kind == "thane";
 		for (const Upgrade& U : B.List)
 		{
-			const FitResult F = Fits(U, Kind, P, bHasEngine);
+			const FitResult F = Fits(U, Kind, P, bHasEngine, bSim ? &Sim : nullptr);
 			const DeadIronWorkshop::Place* Pl = R.Find(U.PlaceId());
 			SIMTEST_CHECK(bool(F) == (Pl != nullptr), (Kind + ": " + U.Id + (F ? " fits and has its place" : " doesn't fit and has no place (" + F.Why + ")")).c_str());
 			if (F && Pl)
@@ -75,7 +75,8 @@ int main()
 				SIMTEST_NEAR(Pl->Mass, U.Mass, 1e-9, (Kind + ": " + U.Id + " weighs what the list says").c_str());
 				bool bPaint = false;
 				for (const auto& S : Pl->Surfaces) bPaint = bPaint || (S.bPaintable && S.Tag.rfind("paint", 0) == 0);
-				SIMTEST_CHECK(bPaint && !Pl->Bolts.empty(), (Kind + ": " + U.Id + " has paint slots and bolts").c_str());
+				// (A tread or chains over her tyres is all rubber or bare steel: nothing on them to paint.)
+				SIMTEST_CHECK((bPaint || U.Slot == "tyres" || U.Slot == "chains") && !Pl->Bolts.empty(), (Kind + ": " + U.Id + " has paint slots and bolts").c_str());
 				SIMTEST_CHECK(Has(R.GoneAtStart(), Pl->Id), (Kind + ": " + U.Id + " is not on her as she comes").c_str());
 			}
 		}

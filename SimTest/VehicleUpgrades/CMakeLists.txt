@@ -10,7 +10,6 @@ di_sim_test(vehicle_upgrades_test vehicle_upgrades_test.cpp
   ${DI_SIM}/Vehicle/Truck.cpp
   ${DI_SIM}/Vehicle/JackPlaces.cpp
   ${DI_SIM}/Vehicle/GridTerrain.cpp)
-
 # Stage V2: engine, fuel, electrics and the wading kit, each against the same Ranger without it.
 di_sim_test(engine_upgrades_test engine_upgrades_test.cpp
   ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
@@ -26,6 +25,18 @@ di_sim_test(engine_upgrades_test engine_upgrades_test.cpp
   ${DI_SIM}/Fix/Faults.cpp
   ${DI_SIM}/Fix/Service.cpp
   ${DI_SIM}/Kit/Items.cpp)
+
+# Stage V1, wheels and running gear: each tyre type on tarmac, in mud and up a hill against her own; twin
+# rears in a bog; lift blocks over a rock; the locker, crawler box, overdrive, servo and exhaust brake.
+di_sim_test(running_gear_test running_gear_test.cpp
+  ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
+  ${DI_SIM}/Workshop/PartsRegister.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/JackPlaces.cpp)
 
 # Recovery gear (stage V3): a heavier winch frees a bogged truck her own can't, an electric winch on her
 # battery, plank mounts, a bullbar taking the knock that dents a bare bumper.

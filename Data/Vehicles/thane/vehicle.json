@@ -6166,6 +6166,428 @@
    "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit."
   },
   {
+   "id": "upg_crawlerBox",
+   "group": "part",
+   "label": "Crawler box",
+   "file": "parts/upg_crawlerBox.glb",
+   "triangles": 48,
+   "pivot": [
+    0.0,
+    0.4885,
+    -0.0025
+   ],
+   "pivotUE": [
+    -0.25,
+    0.0,
+    48.85
+   ],
+   "bounds": {
+    "min": [
+     -0.39,
+     0.3685,
+     0.2775
+    ],
+    "max": [
+     -0.19,
+     0.6185,
+     0.5775
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0318,
+      0.0295
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1096,
+      0.1469,
+      0.1183
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 55,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.375,
+     0.1,
+     0.295
+    ],
+    [
+     -0.375,
+     0.1,
+     0.565
+    ],
+    [
+     -0.205,
+     0.1,
+     0.295
+    ],
+    [
+     -0.205,
+     0.1,
+     0.565
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "crawlerBox",
+   "point": "under",
+   "pointLabel": "underside",
+   "price": 520,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still."
+  },
+  {
+   "id": "upg_overdrive",
+   "group": "part",
+   "label": "Overdrive",
+   "file": "parts/upg_overdrive.glb",
+   "triangles": 48,
+   "pivot": [
+    0.0,
+    0.4885,
+    -0.0025
+   ],
+   "pivotUE": [
+    -0.25,
+    0.0,
+    48.85
+   ],
+   "bounds": {
+    "min": [
+     -0.16,
+     0.3785,
+     0.2775
+    ],
+    "max": [
+     0.04,
+     0.5685,
+     0.5775
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0318,
+      0.0295
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1096,
+      0.1469,
+      0.1183
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.145,
+     0.08,
+     0.295
+    ],
+    [
+     -0.145,
+     0.08,
+     0.565
+    ],
+    [
+     0.025,
+     0.08,
+     0.295
+    ],
+    [
+     0.025,
+     0.08,
+     0.565
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "overdrive",
+   "point": "under",
+   "pointLabel": "underside",
+   "price": 450,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills."
+  },
+  {
+   "id": "upg_brakeServo",
+   "group": "part",
+   "label": "Brake servo",
+   "file": "parts/upg_brakeServo.glb",
+   "triangles": 120,
+   "pivot": [
+    0.6,
+    1.2,
+    -2.0
+   ],
+   "pivotUE": [
+    -200.0,
+    -60.0,
+    120.0
+   ],
+   "bounds": {
+    "min": [
+     0.512,
+     1.215,
+     -2.345
+    ],
+    "max": [
+     0.688,
+     1.403,
+     -2.255
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0318,
+      0.0295
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1096,
+      0.1469,
+      0.1183
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.068,
+     0.025,
+     -0.34
+    ],
+    [
+     0.068,
+     0.025,
+     -0.34
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "brakeServo",
+   "point": "bay",
+   "pointLabel": "engine bay",
+   "price": 150,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud."
+  },
+  {
+   "id": "upg_exhaustBrake",
+   "group": "part",
+   "label": "Exhaust brake",
+   "file": "parts/upg_exhaustBrake.glb",
+   "triangles": 48,
+   "pivot": [
+    0.0,
+    0.7385,
+    -3.83
+   ],
+   "pivotUE": [
+    -383.0,
+    0.0,
+    73.85
+   ],
+   "bounds": {
+    "min": [
+     0.53,
+     0.4685,
+     -4.03
+    ],
+    "max": [
+     0.72,
+     0.6385,
+     -3.63
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0318,
+      0.0295
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1096,
+      0.1469,
+      0.1183
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 22,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.565,
+     -0.1,
+     -0.035
+    ],
+    [
+     0.565,
+     -0.1,
+     0.035
+    ],
+    [
+     0.635,
+     -0.1,
+     -0.035
+    ],
+    [
+     0.635,
+     -0.1,
+     0.035
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "exhaustBrake",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 240,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
+  },
+  {
    "id": "upg_plankMounts",
    "group": "part",
    "label": "Plank mounts",

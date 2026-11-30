@@ -193,14 +193,30 @@ void ADIVehicleUpgradeTest::TickHost()
 		Ups->HostLoad(Text);
 		if (Ups->SaveText() != Text) { Fail(TEXT("save"), TEXT("the save didn't read back the same")); return; }
 		Pass(TEXT("save"));
+		// (V1) Mud tyres on her: a tread drawn on each of her four wheels, her tyres' tuning hers.
+		const FString Why = Tear->HostPutOn(TEXT("upg_mudTyres"));
+		if (!Why.IsEmpty()) { Fail(TEXT("tyres"), TEXT("mud tyres wouldn't go on her: ") + Why); return; }
 		Next();
 		return;
 	}
 	case 9:
+	{
+		if (In < 1.0) return;
+		const int32 Shown = T->RidersShown(TEXT("upg_mudTyres"));
+		const double Soft = T->Sim() ? T->Sim()->Spec().Tyre.SoftLoss : 1.0;
+		if (Shown != 4 || Soft > 0.61)
+		{
+			if (In > 5.0) Fail(TEXT("tyres"), FString::Printf(TEXT("mud tyres on: %d of her 4 wheels show a tread, her tread's mud loss %.2f (wanted 0.60)"), Shown, Soft));
+			return;
+		}
+		const FString Two = Tear->FitRefusal(T->Kind, TEXT("upg_roadTyres"));
+		if (Two.IsEmpty()) { Fail(TEXT("tyres"), TEXT("road tyres would go on over the mud tyres")); return; }
+		Pass(TEXT("tyres: 4 treads drawn; road tyres refused: ") + Two);
 		// Recovery gear (V3): a heavy winch on her, and the recovery world winds with her own numbers.
 		Tear->HostPutOn(FName(TEXT("upg_winchHeavy")));
 		Next();
 		return;
+	}
 	case 10:
 	{
 		if (In < 1.0) return;

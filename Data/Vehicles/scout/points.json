@@ -181,6 +181,38 @@
    "strengthKg": 150
   },
   {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.295,
+    1.0886
+   ],
+   "size": [
+    0.622,
+    0.8604,
+    0.8604
+   ],
+   "strengthKg": 150
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.304,
+    -1.0886
+   ],
+   "size": [
+    0.622,
+    0.8604,
+    0.8604
+   ],
+   "strengthKg": 150
+  },
+  {
    "id": "pto",
    "type": "pto",
    "label": "power take-off",

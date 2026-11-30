@@ -61,7 +61,7 @@ POINTS = {
                    'bedAt': (0.64, 1.45, -1.45, 1.2)},
 }
 LABELS = {'front': 'front bumper', 'roof': 'roof', 'cab': 'cab', 'bed': 'bed', 'rear': 'chassis rear', 'bay': 'engine bay',
-          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'sills': 'sills',
+          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'wheel': 'wheel', 'sills': 'sills',
           'sump': 'sump'}
 
 
@@ -94,6 +94,8 @@ def points_of(m):
     """Her fitting points, from her parts (see the top of this file)."""
     kind = m['kind']
     t = POINTS[kind]
+    if 'axle' in t:
+        t = dict(t, wheel=t['axle'])   # (her wheels carry what her axles do)
     out = []
 
     def add(pid, typ, at, size, label):
@@ -155,6 +157,16 @@ def points_of(m):
             lo, hi = bounds(a)
             sx, top, ln = hi[0] * 0.7, hi[1], 0.6
         add('axle%d' % i, 'axle', (0, top, a['pivot'][2]), (2 * sx + 0.3, 0.3, ln + 0.1), axle_label(i, len(axles)))
+    # Her wheels on each axle (V1: tyres, chains, twin rears ride them): at her hubs' height over the
+    # axle's middle, a box round one wheel with room outside it for a twin; they carry what the axle does.
+    for i, a in enumerate(axles):
+        ws = [w for w in m['parts'] if w.get('wheel') is not None and a['id'] in w.get('on', [])]
+        if not ws:
+            continue
+        lo, hi = bounds(ws[0])
+        hub = sum(w['pivot'][1] for w in ws) / len(ws)
+        add('wheels%d' % i, 'wheel', (0, hub, a['pivot'][2]), (hi[0] - lo[0] + 0.35, hi[1] - lo[1] + 0.06, hi[2] - lo[2] + 0.06),
+            axle_label(i, len(axles)).replace('axle', 'wheels'))
     gearbox = part(m, 'gearbox')
     if gearbox:
         lo, hi = bounds(gearbox)
@@ -182,6 +194,26 @@ def allowance(kind, m, sims, tune):
     return round(tune['trailerShare'] * m['mass'])
 
 
+def tuning_at(sim, path):
+    """The value at a dotted path in her tuning (a list's element by number or 'last'), or None."""
+    v = sim
+    for k in path.split('.'):
+        if isinstance(v, list):
+            if not v:
+                return None
+            if k == 'last':
+                v = v[-1]
+            elif k.isdigit() and int(k) < len(v):
+                v = v[int(k)]
+            else:
+                return None
+        elif isinstance(v, dict) and k in v:
+            v = v[k]
+        else:
+            return None
+    return v
+
+
 def offset(u):
     """Where in its point's box it sits (m: across, up, along, from the point's middle). Two upgrades at one
     point must not share any of it (check_room), so both can be on her with no faces fighting."""
@@ -197,6 +229,8 @@ def check_room(book):
         for b in us[i + 1:]:
             if a['point'] != b['point'] or (a['point'] == 'axle' and a.get('axle') != b.get('axle')):
                 continue
+            if a['point'] == 'wheel':
+                continue   # (a tread, chains and twins ride her wheels, each made to go with the others)
             if a.get('slot') and a.get('slot') == b.get('slot'):
                 continue   # (one or the other: never both on her)
             if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])):
@@ -204,25 +238,41 @@ def check_room(book):
     return bad
 
 
-def fits(u, kind, pts, has_engine):
+def fits(u, kind, pts, has_engine, sim=None):
     """The point it bolts to on her, or why not (Sim/VehicleUpgrades Fits says the same)."""
     if u.get('home') and kind not in u['home']:
         return None, 'only for ' + ', '.join(u['home'])
     if u.get('needs') == 'engine' and not has_engine:
         return None, 'she has no engine to drive it'
     cands = [p for p in pts if p['type'] == u['point']]
-    if u['point'] == 'axle' and cands:
-        cands = [cands[-1]] if u.get('axle') == 'rear' else [cands[0]] if u.get('axle') == 'front' else cands
+    axled = u['point'] in ('axle', 'wheel')
+    which = u.get('axle', '')
+    if axled and cands:
+        cands = [cands[-1]] if which == 'rear' else [cands[0]] if which == 'front' else cands[1:] if which == 'rears' else cands if which == 'all' else [cands[0]]
     if not cands:
-        return None, 'she has no %s to bolt it to' % LABELS.get(u['point'], u['point'])
-    p = cands[0]
-    if any(a > b + 1e-6 for a, b in zip(u['size'], p['size'])):
-        return None, 'too big for her %s' % p['label']
-    if any(abs(o) + a / 2 > b / 2 + 1e-6 for o, a, b in zip(offset(u), u['size'], p['size'])):
-        return None, 'no room for it on her %s' % p['label']
-    if u['mass'] > p['strengthKg']:
-        return None, 'too heavy for her %s (%d kg; it takes %d kg)' % (p['label'], u['mass'], p['strengthKg'])
-    return p, ''
+        name = LABELS.get(u['point'], u['point'])
+        if axled and which == 'rears':
+            name = 'rear ' + name
+        if u['point'] == 'wheel':
+            name += 's'
+        return None, 'she has no %s to bolt it to' % name
+    each = u['mass'] / len(cands) if axled and which in ('all', 'rears') else u['mass']
+    for p in cands:
+        if any(a > b + 1e-6 for a, b in zip(u['size'], p['size'])):
+            return None, 'too big for her %s' % p['label']
+        if any(abs(o) + a / 2 > b / 2 + 1e-6 for o, a, b in zip(offset(u), u['size'], p['size'])):
+            return None, 'no room for it on her %s' % p['label']
+        if each > p['strengthKg'] + 1e-6:
+            return None, 'too heavy for her %s (%.0f kg; it takes %.0f kg)' % (p['label'], each, p['strengthKg'])
+    # (One that only sets what she has already would do nothing on her.)
+    if sim is not None and u.get('edits'):
+        same = True
+        for e in u['edits']:
+            now = tuning_at(sim, e['path']) if 'set' in e else None
+            same = same and isinstance(now, (bool, int, float)) and float(now) == float(e['set'])
+        if same:
+            return None, 'she has that already'
+    return cands[0], ''
 
 
 # ---- models -------------------------------------------------------------------------------------------
@@ -562,10 +612,80 @@ def her_colour(m, parts, tag, fallback):
                 return f['color']
     return fallback
 
+# V1, wheels and running gear (Tools/vehicle_upgrades/running.py).
+sys.path.insert(0, HERE)
+import running  # noqa: E402
+running.Model = Model
+MODELS.update(running.MODELS)
+
+
+def surface_of(m, tag):
+    """Her own parts' surface of this tag (its colour, finish, whether it takes paint), for an upgrade's."""
+    for p in m['parts']:
+        for f in p.get('surfaces', []):
+            if f['tag'] == tag:
+                return dict(f)
+    known = {'raw_steel': ('cat_raw_steel', False, [0.2705, 0.2961, 0.3231], 1, 0.55), 'rubber': ('cat_rubber', False, [0.0137, 0.0144, 0.0152], 0, 0.9),
+             'black_metal': ('cat_black_metal', False, [0.0075, 0.008, 0.0086], 0.6, 0.6)}
+    fin, pt, col, met, rough = known.get(tag, ('paint', True, [0.0276, 0.0299, 0.0312], 0, 0.7))
+    return {'tag': tag, 'finish': fin, 'paintable': pt, 'color': col, 'metallic': met, 'roughness': rough}
+
+
+def write_glb(md, kind, pid, colours, out_dir, write):
+    data = md.write(None, kind, pid, colours)
+    f = os.path.join(out_dir, kind, 'parts', pid + '.glb')
+    changed = not os.path.isfile(f) or open(f, 'rb').read() != data
+    if changed and write:
+        with open(f, 'wb') as fh:
+            fh.write(data)
+    return changed
+
+
+def place_from(m, u, p, kind, out_dir, write, fam, made):
+    """A place from a model function that gives a dict (running.py says what it holds)."""
+    pid = 'upg_' + u['id']
+    md = made['model']
+    tags = sorted({sf for sf, _ in md.pieces} | {sf for _, w in made.get('wheels', [])[1:] for sf, _ in w.pieces})
+    surfaces = [surface_of(m, t) for t in tags]
+    colours = {f['tag']: (f['color'], f['metallic'], f['roughness']) for f in surfaces}
+    changed = write_glb(md, kind, pid, colours, out_dir, write)
+    at = made.get('pivot') or p['at']
+    pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
+    lo, hi = pts.min(0) + np.array(at), pts.max(0) + np.array(at)
+    entry = {
+        'id': pid, 'group': 'part', 'label': u['label'], 'file': 'parts/%s.glb' % pid, 'triangles': md.triangles(),
+        'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
+        'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
+        'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': made['bolts'],
+        'on': made.get('on', []), 'under': [], 'open': False, 'addon': True,
+        'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
+        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+    }
+    if made.get('wheels'):
+        # It rides her wheels: its own model on the first, a copy made for each of the others (the game
+        # draws each on its wheel, turning with it: ADITruck, vehicle.json `onWheels`).
+        # (A copy the same as one made already, a tread on a wheel the size of the first, is that one's mesh.)
+        rides, seen = [], {}
+        for k, (w, wmd) in enumerate(made['wheels']):
+            key = repr(wmd.pieces)
+            mesh = seen.get(key) or (pid if k == 0 else '%s_w%d' % (pid, w))
+            if mesh not in seen.values():
+                if k:
+                    changed |= write_glb(wmd, kind, mesh, colours, out_dir, write)
+                seen[key] = mesh
+            rides.append({'wheel': w, 'mesh': mesh, 'file': 'parts/%s.glb' % mesh, 'triangles': wmd.triangles()})
+        entry['onWheels'] = rides
+    if u.get('slot'):
+        entry['slot'] = u['slot']
+    return entry, changed
+
 
 def place_of(m, u, p, kind, out_dir, write, fam):
     pid = 'upg_' + u['id']
-    md, bolts, on = MODELS[u['id']](m, u, p)
+    made = MODELS[u['id']](m, u, p)
+    if isinstance(made, dict):
+        return place_from(m, u, p, kind, out_dir, write, fam, made)
+    md, bolts, on = made
     # Nothing in its model z-fights: no two faces in one plane, facing the same way, overlapping.
     bad = check_coplanar(np.array([t for _, ts in md.pieces for t in ts], float))
     if bad:
@@ -639,7 +759,7 @@ def main():
         notes = []
         models_changed = False
         for u in book['upgrades']:
-            p, why = fits(u, kind, pts, has_engine)
+            p, why = fits(u, kind, pts, has_engine, sims.get(kind))
             if not p:
                 notes.append('%s: %s' % (u['id'], why))
                 continue
@@ -650,7 +770,7 @@ def main():
             notes.append('%s on her %s' % (u['id'], p['label']))
         m['upgradeAllowanceKg'] = allowance(kind, m, sims, tune)
         now = json.dumps(m, indent=1) + '\n'
-        ids = {p['id'] for p in m['parts']}
+        ids = {p['id'] for p in m['parts']} | {r['mesh'] for p in m['parts'] for r in p.get('onWheels', [])}
         for g in os.listdir(os.path.join(a.out, kind, 'parts')):
             if g.startswith('upg_') and g[:-4] not in ids:
                 models_changed = True
