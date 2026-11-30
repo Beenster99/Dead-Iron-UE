@@ -460,6 +460,69 @@
      ],
      "collide": "box",
      "clear_ok": true
+    },
+    {
+     "upgrade": "base_cb",
+     "label": "CB aerial",
+     "prop": "cb_aerial",
+     "at": [
+      1000,
+      1880
+     ],
+     "yaw": 0,
+     "z": 250,
+     "group": "yard",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "df_loop",
+     "label": "DF loop",
+     "prop": "df_loop",
+     "at": [
+      1155,
+      1270
+     ],
+     "yaw": 90,
+     "z": 300,
+     "collide": "box"
+    },
+    {
+     "upgrade": "wall_map",
+     "label": "wall map",
+     "prop": "wall_map",
+     "at": [
+      -1167.5,
+      1230
+     ],
+     "yaw": -90,
+     "z": 250,
+     "collide": "box"
+    },
+    {
+     "upgrade": "second_board",
+     "label": "job blackboard",
+     "prop": "job_blackboard",
+     "at": [
+      -1166.5,
+      1080
+     ],
+     "yaw": -90,
+     "z": 170,
+     "collide": "box"
+    },
+    {
+     "upgrade": "telephone",
+     "label": "phone bell",
+     "prop": "phone_bell",
+     "at": [
+      1165.0,
+      1460
+     ],
+     "yaw": 90,
+     "z": 250,
+     "collide": "box"
     }
    ]
   }

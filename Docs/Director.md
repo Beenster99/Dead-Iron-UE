@@ -94,7 +94,7 @@ baked to one texture set each, LODs at a half and a fifth, a z-fighting check) a
   to, clear of every cab control's reach and of the driver's view of them, on the passenger's side of the wheel and
   turned toward the driver. The Scout and the Wayfarer have no room under their dashes (their controls run all along
   them), so theirs hangs overhead from the screen's top rail, out of the driver's view ahead. Every machine hangs one
-  in each truck as she comes.
+  in each truck as she comes, shown (and used) once the team has bought the trucks' CB sets (Docs/Upgrades.md).
 
 If a model is missing the game says so in its log ("[DeadIron] radio: ... is missing") and puts up nothing in its
 place (nothing ships as a placeholder); the director's check fails at `director:cb-sets`.
