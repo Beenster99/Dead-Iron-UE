@@ -142,7 +142,7 @@ private:
 	TSharedRef<SWidget> RuleLine(float Thick);
 	TSharedRef<SWidget> Drop(TAttribute<FText> Label, FOnGetContent Menu);
 	TSharedRef<SWidget> TickLine(const FString& Label, TFunction<bool()> IsOn, TFunction<void()> Flip);
-	TSharedRef<SWidget> MenuOf(TSharedRef<SVerticalBox> Lines);
+	TSharedRef<SWidget> MenuOf(TSharedRef<SVerticalBox> Rows);
 	TSharedRef<SWidget> KindsMenu();
 	TSharedRef<SWidget> GroupsMenu();
 	TSharedRef<SWidget> ShowMenu();

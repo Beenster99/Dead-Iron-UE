@@ -283,7 +283,7 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				: FString::Printf(TEXT("the jack didn't come to hand (the player is %s; %s)"), Me ? *Me->GetClass()->GetName() : TEXT("nobody"),
 					!K ? TEXT("no kit on them") : *FString::Printf(TEXT("in hand: %s, hands busy with: %s, carrying: %s"),
 						K->InHand().IsNone() ? TEXT("nothing") : *K->InHand().ToString(), K->HandsBusyWith().IsNone() ? TEXT("nothing") : *K->HandsBusyWith().ToString(),
-						K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing")))));
+						K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"))));
 			return;
 		}
 		for (int32 i = 0; TD && i < TD->JackPlaceCount(); i++)

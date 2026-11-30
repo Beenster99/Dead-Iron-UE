@@ -1,0 +1,13 @@
+name: UE 5.8 lint
+# C++ slips that UE 5.8 on Si-Beast stops on, caught here without the engine (Tools/ci/ue58_lint.py):
+# UE_LOG after a bare if/else, two #includes on one line, a TCHAR* named Tag.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  ue58lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 Tools/ci/ue58_lint.py
