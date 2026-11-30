@@ -251,9 +251,16 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (T->Pusher() != P) return Fail(TEXT("push"), TEXT("the player couldn't take hold of the trolley"));
 		UDIKitComponent* K = UDIKitComponent::Of(P);
 		if (K && K->HandsBusyWith() != ADIWorkLight::BusyName) return Fail(TEXT("push"), TEXT("the kit doesn't know their hands are on it"));
-		// Walk back towards the open front for 3 s (away from the bench; the trolley turns to follow).
-		P->AddMovementInput(FVector(0.f, -1.f, 0.f), 1.f);
-		if (StepAge < 3.5) return;
+		// Walk towards the shed's open front for 2 s (away from the bench; the trolley turns to follow), then stand
+		// while it catches up. (In the shed's own frame: 0.4.0's estate shed is turned, and 3 s along the level's -Y
+		// walked it across the truck bay into the side wall, 221 cm behind.)
+		if (StepAge < 2.5)
+		{
+			const ADIWorkPower* Pw = ADIWorkPower::Find(P);
+			P->AddMovementInput(Pw ? Pw->OutOfShed() : FVector(0.f, -1.f, 0.f), 1.f);
+			return;
+		}
+		if (StepAge < 3.1) return;
 		const float Moved = float(FVector::Dist2D(T->GetActorLocation(), From));
 		FString Why;
 		if (Moved < 150.f) return Fail(TEXT("push"), FString::Printf(TEXT("it came only %.0f cm"), Moved));
