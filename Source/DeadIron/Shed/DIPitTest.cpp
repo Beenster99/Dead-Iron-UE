@@ -20,7 +20,7 @@
 
 namespace DIPitTestDetail
 {
-const TCHAR* TestTag = TEXT("pit");
+const TCHAR* TestName = TEXT("pit");
 constexpr double MostSeconds = 180.0;
 const FName PitTag(TEXT("DIShedPit"));
 const FName StepsTag(TEXT("DIPitSteps"));
@@ -52,12 +52,12 @@ ADICharacter* ADIPitTest::Player() const
 	return PC ? Cast<ADICharacter>(PC->GetPawn()) : nullptr;
 }
 
-void ADIPitTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
+void ADIPitTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestName, *S); }
 
 void ADIPitTest::Fail(const FString& S, const FString& Why)
 {
 	bAll = false;
-	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestTag, *S, *Why);
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestName, *S, *Why);
 	Quit();
 }
 
@@ -65,7 +65,7 @@ void ADIPitTest::Quit()
 {
 	if (bDone) return;
 	bDone = true;
-	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestName); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
 
