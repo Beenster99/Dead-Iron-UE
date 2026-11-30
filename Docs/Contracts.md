@@ -83,7 +83,9 @@ the current contracts. So:
   (5 by 3 on the 1.10 x 0.80 m cork) while its contract lives; with more than fifteen, taken jobs get a
   place first and the rest wait. Redrawn when the list changes and every half minute. The board's facing
   is read off its mesh (thin front to back, its back at its origin), as `ue_shed.py` reads the
-  importer's frame. Paper is the engine's cube, text is `UTextRenderComponent`; nothing collides.
+  importer's frame. The sheet, the slip and the pin are the shed's own models (`note_sheet`, `note_slip`, `note_pin` in
+  `Tools/shed/make_shed_models.py`, imported by `ue_shed.py` though never placed; never the engine's
+  shapes, which the release's props check fails). Text is `UTextRenderComponent`; nothing collides.
 - **The panel** (`Shed/SDINoticeboard`) at the board shows the contracts and nothing else, drawn as the
   same notes (`SDIContractsPage`): pick a note to take it. No tabs.
 - **The order book** holds every other page. It is a ledger on a shelf under the board (`order_book`,

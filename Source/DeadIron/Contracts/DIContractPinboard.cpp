@@ -8,8 +8,6 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Materials/MaterialInstanceDynamic.h"
-#include "Materials/MaterialInterface.h"
 
 namespace DIPinboardDetail
 {
@@ -26,6 +24,45 @@ FString PinLines(const std::vector<std::string>& L)
 	FString S;
 	for (size_t I = 0; I < L.size(); ++I) S += (I ? TEXT("\n") : TEXT("")) + FString(UTF8_TO_TCHAR(L[I].c_str()));
 	return S;
+}
+
+// How to turn one of the notes' models so it lies on the board, whichever way the importer laid its
+// axes (as the hoist reads its trolley's): a sheet is thinnest face to back and longest top to bottom; a
+// pin is longest along its shank, its point at its origin.
+FQuat PinTurn(const UStaticMesh* Mesh, const FVector& Front, const FVector& Up, const FVector& Side, bool bPin)
+{
+	if (!Mesh) return FRotationMatrix::MakeFromXZ(Front, Up).ToQuat();
+	const FBox B = Mesh->GetBoundingBox();
+	const FVector Ext = B.GetSize();
+	int32 Least = 0, Most = 0;
+	for (int32 K = 1; K < 3; ++K)
+	{
+		if (Ext[K] < Ext[Least]) Least = K;
+		if (Ext[K] > Ext[Most]) Most = K;
+	}
+	FVector Ax[3];
+	if (bPin)
+	{
+		const int32 A = (Most + 1) % 3, C = (Most + 2) % 3;
+		Ax[Most] = B.Max[Most] > -B.Min[Most] ? Front : -Front;
+		Ax[A] = Up;
+		Ax[C] = Side;
+	}
+	else
+	{
+		if (Most == Least) Most = (Least + 1) % 3;
+		const int32 Mid = 3 - Least - Most;
+		Ax[Least] = Front;
+		Ax[Most] = Up;
+		Ax[Mid] = Side;
+	}
+	// (A turn, not a mirror: flip an axis the model is the same along.)
+	if (FVector::DotProduct(FVector::CrossProduct(Ax[0], Ax[1]), Ax[2]) < 0.0)
+	{
+		const int32 Flip = bPin ? (Most + 2) % 3 : 3 - Least - Most;
+		Ax[Flip] = -Ax[Flip];
+	}
+	return FMatrix(Ax[0], Ax[1], Ax[2], FVector::ZeroVector).ToQuat();
 }
 } // namespace DIPinboardDetail
 using namespace DIPinboardDetail;
@@ -79,21 +116,22 @@ bool ADIContractPinboard::Hang(AActor* InBoard)
 
 void ADIContractPinboard::Make()
 {
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	auto Look = [this, Base](const FLinearColor& C) -> UMaterialInstanceDynamic* {
-		UMaterialInstanceDynamic* M = Base ? UMaterialInstanceDynamic::Create(Base, this) : nullptr;
-		if (M) M->SetVectorParameterValue(TEXT("Color"), C);
-		return M;
+	// The shed's own models, imported by Tools/shed/ue_shed.py as /Game/Shed/Props/<id>/SM_<id> (never the
+	// engine's shapes: the release's props check fails on those). Without them (a level dressed before
+	// they came in) the notes are their writing alone.
+	auto Model = [](const TCHAR* Id) {
+		const FString Path = FString::Printf(TEXT("/Game/Shed/Props/%s/SM_%s.SM_%s"), Id, Id, Id);
+		return LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	};
-	SheetLook = Look(FLinearColor(0.80f, 0.77f, 0.68f));
-	SlipLook = Look(FLinearColor(0.84f, 0.70f, 0.22f));
-	PinLook = Look(FLinearColor(0.55f, 0.03f, 0.02f));
-	auto Piece = [this](UStaticMesh* M, UMaterialInterface* L) {
+	SheetMesh = Model(TEXT("note_sheet"));
+	SlipMesh = Model(TEXT("note_slip"));
+	PinMesh = Model(TEXT("note_pin"));
+	if (!SheetMesh || !SlipMesh || !PinMesh) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: the pinned notes' models (note_sheet, note_slip, note_pin) aren't imported: run Tools/shed/ue_shed.py. The notes show as writing only.")); }
+	auto Piece = [this](UStaticMesh* M) -> UStaticMeshComponent* {
+		// (No component without its model: a mesh component with no mesh fails the props check too.)
+		if (!M) return nullptr;
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 		C->SetStaticMesh(M);
-		if (L) C->SetMaterial(0, L);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);
 		C->SetMobility(EComponentMobility::Movable);
@@ -119,8 +157,8 @@ void ADIContractPinboard::Make()
 	Notes.SetNum(Layout.Slots());
 	for (FDIPinnedNote& N : Notes)
 	{
-		N.Paper = Piece(Cube, SheetLook);
-		N.Pin = Piece(Ball, PinLook);
+		N.Paper = SheetMesh && SlipMesh ? Piece(SheetMesh) : nullptr;
+		N.Pin = Piece(PinMesh);
 		N.Title = Words(PinTitleSize, PinInk, EHTA_Left, EVRTA_TextTop);
 		N.Body = Words(PinBodySize, PinInk, EHTA_Left, EVRTA_TextTop);
 		N.Stamp = Words(PinStampSize, PinRed, EHTA_Center, EVRTA_TextCenter);
@@ -197,12 +235,19 @@ void ADIContractPinboard::Draw()
 		const FVector U = Upward * FMath::Cos(A) + Right * FMath::Sin(A);
 		const FVector Mid = Corner + Right * (P.X * 100.0) + Upward * (P.Y * 100.0) + Outward * (0.12 + 0.04 * P.Slot);
 		const FRotator Rot = FRotationMatrix::MakeFromXZ(Outward, U).Rotator();
-		N.Paper->SetMaterial(0, P.bSlip ? SlipLook : SheetLook);
-		N.Paper->SetWorldLocationAndRotation(Mid, Rot);
-		N.Paper->SetWorldScale3D(FVector(0.0008, P.W, P.H));
+		UStaticMesh* PaperMesh = P.bSlip ? SlipMesh : SheetMesh;
+		if (N.Paper)
+		{
+			if (N.Paper->GetStaticMesh() != PaperMesh) N.Paper->SetStaticMesh(PaperMesh);
+			N.Paper->SetWorldLocationAndRotation(Mid, PinTurn(PaperMesh, Outward, U, R, false));
+			N.Paper->SetVisibility(true);
+		}
 		const FVector Top = Mid + U * ((0.5 * P.H - 0.013) * 100.0);
-		N.Pin->SetWorldLocationAndRotation(Top + Outward * 0.35, Rot);
-		N.Pin->SetWorldScale3D(FVector(0.007, 0.011, 0.011));
+		if (N.Pin)
+		{
+			N.Pin->SetWorldLocationAndRotation(Top - Outward * 0.6, PinTurn(PinMesh, Outward, U, R, true));
+			N.Pin->SetVisibility(true);
+		}
 		const FVector TextAt = Mid - R * ((0.5 * P.W - PinMargin) * 100.0) + Outward * 0.15;
 		const double TitleTop = 0.5 * P.H - 0.028;
 		N.Title->SetWorldLocationAndRotation(TextAt + U * (TitleTop * 100.0), Rot);
@@ -216,8 +261,6 @@ void ADIContractPinboard::Draw()
 		const FVector SU = Upward * FMath::Cos(SA) + Right * FMath::Sin(SA);
 		N.Stamp->SetWorldLocationAndRotation(Mid - U * ((0.5 * P.H - 0.022) * 100.0) + Outward * 0.2, FRotationMatrix::MakeFromXZ(Outward, SU).Rotator());
 		N.Stamp->SetText(FText::FromString(P.bTaken ? TEXT("TAKEN") : TEXT("")));
-		N.Paper->SetVisibility(true);
-		N.Pin->SetVisibility(true);
 		N.Title->SetVisibility(true);
 		N.Body->SetVisibility(true);
 		N.Stamp->SetVisibility(P.bTaken);
@@ -238,7 +281,7 @@ void ADIContractPinboard::Draw()
 bool ADIContractPinboard::Shows(int32 ContractId, const FString& TitleWord) const
 {
 	for (const FDIPinnedNote& N : Notes)
-		if (N.Id == ContractId && N.Paper && N.Paper->IsVisible() && N.Title && N.Title->Text.ToString().Replace(TEXT("\n"), TEXT(" ")).Contains(TitleWord)) return true;
+		if (N.Id == ContractId && N.Title && N.Title->IsVisible() && N.Title && N.Title->Text.ToString().Replace(TEXT("\n"), TEXT(" ")).Contains(TitleWord)) return true;
 	return false;
 }
 
