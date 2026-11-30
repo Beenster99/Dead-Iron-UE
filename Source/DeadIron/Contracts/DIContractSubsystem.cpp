@@ -224,6 +224,18 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 		PendingLoad.Reset();
 		ApplyDebugAsks(TEXT("after the saved game loaded"));
 	}
+	// What every machine reads must outlive anything that clears actors out of the level: if the state
+	// has gone (the person, 0.5.0: the purse read 999,352, then 0 minutes later in one session, with the
+	// book's money never touched), make it again from the book and say so.
+	if (!IsValid(State))
+	{
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		State = W->SpawnActor<ADIContractState>(ADIContractState::StaticClass(), FTransform::Identity, SP);
+		WrittenVersion = -1;
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: the state every machine reads had gone from the level; made again, the purse at %d."), Book->Purse());
+		Write();
+	}
 	Book->Advance(DeltaTime);
 	PostFixed(DeltaTime);
 	SinceStep += DeltaTime;
