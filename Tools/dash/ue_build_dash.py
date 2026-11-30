@@ -58,18 +58,17 @@ def face_material():
         try_set(tex, "texture", default)
     vc = expr(m, unreal.MaterialExpressionVertexColor, -900, 300)
     glow = expr(m, unreal.MaterialExpressionScalarParameter, -900, 450, parameter_name="Glow", default_value=0.0)
-    vc_rgb = expr(m, unreal.MaterialExpressionComponentMask, -650, 300, r=True, g=True, b=True, a=False)
-    mel.connect_material_expressions(vc, "", vc_rgb, "")
-    vc_a = expr(m, unreal.MaterialExpressionComponentMask, -650, 400, r=False, g=False, b=False, a=True)
-    mel.connect_material_expressions(vc, "", vc_a, "")
+    # (The vertex colour's first output is its RGB only: a mask of its alpha on that doesn't compile, and a
+    # material that doesn't compile is drawn as the engine's grey checker. Build 9's cab dials were. Its
+    # own "A" output is the alpha.)
     # Base colour: the picture, as lit as the vertex colour's alpha says.
     base = expr(m, unreal.MaterialExpressionMultiply, -400, 0)
     mel.connect_material_expressions(tex, "RGB", base, "A")
-    mel.connect_material_expressions(vc_a, "", base, "B")
+    mel.connect_material_expressions(vc, "A", base, "B")
     # Emissive: the picture glowing the vertex colour's rgb, times Glow.
     tint = expr(m, unreal.MaterialExpressionMultiply, -400, 200)
     mel.connect_material_expressions(tex, "RGB", tint, "A")
-    mel.connect_material_expressions(vc_rgb, "", tint, "B")
+    mel.connect_material_expressions(vc, "", tint, "B")
     emis = expr(m, unreal.MaterialExpressionMultiply, -200, 250)
     mel.connect_material_expressions(tint, "", emis, "A")
     mel.connect_material_expressions(glow, "", emis, "B")
@@ -81,6 +80,28 @@ def face_material():
     mel.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m)
     log("face material at " + path)
+    # Every input it needs wired (a connection that didn't take leaves it unwired, and the faces grey).
+    want = {M.MP_BASE_COLOR: "base colour", M.MP_EMISSIVE_COLOR: "emissive", M.MP_OPACITY_MASK: "opacity mask"}
+    missing = []
+    for prop, name in want.items():
+        try:
+            if mel.get_material_property_input_node(m, prop) is None:
+                missing.append(name)
+        except Exception:
+            pass
+    if missing:
+        unreal.log_error("[DeadIron] dash: M_DIDialFace has nothing wired to its " + ", ".join(missing))
+        return False
+    # And it compiles: a material that doesn't has no shader instructions (and is drawn as the grey checker).
+    try:
+        stats = mel.get_statistics(m)
+        n = stats.get_editor_property("num_pixel_shader_instructions")
+        log("face material: %d pixel shader instructions" % n)
+        if n <= 0:
+            unreal.log_error("[DeadIron] dash: M_DIDialFace doesn't compile (no pixel shader): open it in the editor for the error")
+            return False
+    except Exception as e:
+        unreal.log_warning("[DeadIron] dash: couldn't read M_DIDialFace's statistics (%s)" % e)
     return unreal.EditorAssetLibrary.does_asset_exist(path)
 
 
