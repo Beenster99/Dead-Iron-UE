@@ -163,7 +163,10 @@ wrench".
   bindings page and the pad's D-pad right / left already carry it) sets the target while the wrench is in
   hand. Holding **Right mouse** on a bolt that's out runs it in as before; the reading follows, and at the
   target it beeps (`torque_beep_0`, heard at once by the owner and sent on by the host to the others) and
-  `ServerTurnBolt` carries the target to the host. On a slack bolt, **Right mouse** held for 0.6 s pulls it
+  `ServerTurnBolt` carries the target to the host. While it works a bolt (in or out) the ratchet clicks
+  (`RatchetTick`: Dead Iron's ratchet_A recordings, every 0.13 s running down to 0.32 s at the target,
+  louder and lower as it bites; the owner's machine). The beep plays in the owner's ears (2D, 1.4x). The
+  aimed bolt's ring has what it wants written beside it ("50 Nm", "(slack)"). On a slack bolt, **Right mouse** held for 0.6 s pulls it
   up to the target (`ServerTighten`). The prompt names what the bolt wants and what the wrench is set to.
 - **The LCD**: the model's glass is blank; `ShowWrench` draws the reading (or the target) and "SET .. Nm"
   as text at its `Lcd` socket and the lit LEDs as bars at `LedL` and `LedR` (the sockets come from
