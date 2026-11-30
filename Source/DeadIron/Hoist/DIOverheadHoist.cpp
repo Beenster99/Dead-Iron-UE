@@ -307,7 +307,7 @@ void ADIOverheadHoist::SpawnRemote()
 	RemoteActor = R;
 }
 
-void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift)
+void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift, int8 Turn)
 {
 	if (!HasAuthority()) return;
 	In.Travel = FMath::Clamp<int32>(Travel, -1, 1);
@@ -554,7 +554,7 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 	if (const UDITruckSubsystem* TS = UDITruckSubsystem::Get(this))
 		for (ADITruck* T : TS->AllTrucks())
 		{
-			if (!IsValid(T) || !T->Sim()) continue;
+			if (!IsValid(T) || !T->Sim() || !CanRigTruck(T)) continue;
 			const ERig R = RigNearDrawn(T, HookW);
 			if (R == ERig::None)
 			{

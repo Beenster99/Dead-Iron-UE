@@ -87,6 +87,25 @@ struct UpgradeControl
 	double Reach = 0.06;
 };
 
+// (V5) A crane or boom an upgrade is (TruckCrane.h): its pin's height over its base, the hook's reach
+// out from her slewing pivot (m), its stages, how far it turns either way from straight back (degrees),
+// what it lifts (kg x m of reach, and never more than MaxKg), the share of that with no legs down, and
+// whether it slings a truck by her bumper or frame.
+struct CraneSpec
+{
+	double Post = 0, ReachMin = 0, ReachMax = 0;
+	int Stages = 1;
+	double Slew = 0, MomentKgm = 0, MaxKg = 0, NoLegs = 1;
+	bool Rigs = false;
+};
+
+// (V5) Stabiliser legs: the share of a crane's rating with them down, how far out they run (m) and how
+// far down their jacks reach.
+struct LegsSpec
+{
+	double Share = 0, Out = 0, Drop = 0;
+};
+
 struct Upgrade
 {
 	std::string Id, Label, Family, About;
@@ -117,6 +136,11 @@ struct Upgrade
 	std::string GuardZone;
 	double GuardShare = 0;
 	std::map<std::string, int> Kit;
+	// (V5) Role kits: a crane or boom, legs, or a counterweight (its crane's rating times CraneMoment).
+	bool bCrane = false, bLegs = false;
+	CraneSpec Crane;
+	LegsSpec Legs;
+	double CraneMoment = 0;
 	std::string PlaceId() const { return "upg_" + Id; }
 };
 

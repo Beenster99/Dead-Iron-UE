@@ -325,6 +325,7 @@ bool ADITruck::BuildModel()
 	ComesWith.Reset();
 	UpBeams.Reset();
 	UpControls.Reset();
+	UpRigs.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -1259,6 +1260,46 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			L.bWork = B->TryGetStringField(TEXT("switch"), Switch) && Switch == TEXT("work");
 			UpBeams.Add(L);
 		}
+	// (V5) A crane's or legs' moving meshes and numbers.
+	const TArray<TSharedPtr<FJsonValue>>* Moves = nullptr;
+	if (P->TryGetArrayField(TEXT("moving"), Moves))
+	{
+		FDIUpgradeRig R;
+		R.Part = FName(*Id);
+		for (const TSharedPtr<FJsonValue>& V : *Moves)
+		{
+			const TSharedPtr<FJsonObject> M = V->AsObject();
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			FString Name, Mesh;
+			if (!M || !M->TryGetStringField(TEXT("name"), Name) || !M->TryGetStringField(TEXT("mesh"), Mesh) || !M->TryGetArrayField(TEXT("pivot"), At)) continue;
+			R.Moving.Add({FName(*Name), Mesh, GltfOf(*At)});
+		}
+		const TSharedPtr<FJsonObject>* Block = nullptr;
+		if (P->TryGetObjectField(TEXT("crane"), Block) && Block->IsValid())
+		{
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("pivot"), At)) R.Pivot = GltfOf(*At);
+			(*Block)->TryGetNumberField(TEXT("pinHeight"), R.PinHeight);
+			(*Block)->TryGetNumberField(TEXT("drop"), R.Drop);
+			(*Block)->TryGetNumberField(TEXT("travel"), R.Travel);
+			(*Block)->TryGetNumberField(TEXT("post"), R.Post);
+		}
+		else if (P->TryGetObjectField(TEXT("legs"), Block) && Block->IsValid())
+		{
+			R.bLegs = true;
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("pivot"), At)) R.Pivot = GltfOf(*At);
+			(*Block)->TryGetNumberField(TEXT("drop"), R.Drop);
+			const TArray<TSharedPtr<FJsonValue>>* Feet = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("feet"), Feet))
+				for (const TSharedPtr<FJsonValue>& F : *Feet)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Xyz = nullptr;
+					if (F->TryGetArray(Xyz)) R.Feet.Add(GltfOf(*Xyz));
+				}
+		}
+		if (R.Moving.Num()) UpRigs.Add(MoveTemp(R));
+	}
 	if (P->TryGetArrayField(TEXT("controls"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List)
 		{
@@ -1275,6 +1316,28 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			C->TryGetNumberField(TEXT("reach"), K.Reach);
 			UpControls.Add(K);
 		}
+}
+
+const FDIUpgradeRig* ADITruck::UpgradeRig(FName Part) const
+{
+	for (const FDIUpgradeRig& R : UpRigs)
+		if (R.Part == Part) return &R;
+	return nullptr;
+}
+
+FVector ADITruck::PartLocal(const DeadIronSim::V3& Gltf) const
+{
+	const DeadIronSim::V3 Com = SimPtr ? SimPtr->Kit().Com : DeadIronSim::V3();
+	return DITruckFrame::ToUnreal(DeadIronSim::V3(-Gltf.x, Gltf.y, -Gltf.z) - Com);
+}
+
+FQuat ADITruck::PartTurn() { return HalfRound; }
+
+FString ADITruck::KindTitle() const
+{
+	FString Title = Kind.ToString();
+	if (Title.Len() > 0) Title[0] = FChar::ToUpper(Title[0]);
+	return Title;
 }
 
 const DeadIronSim::CabSeat* ADITruck::Seat() const

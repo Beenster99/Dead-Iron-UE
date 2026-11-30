@@ -11,6 +11,7 @@
 //    (fewer than one in four: HostArrival, from the shed's order path).
 //  - Every machine: why a carried upgrade won't go on a truck that has no place for it (WhyNotOn: "too
 //    heavy for her roof (120 kg; it takes 80 kg)"), for the hands' prompt.
+//  - Host (V5): a crane on a truck while a crane upgrade is on her (ADITruckCrane), gone when it comes off.
 //  - Host: the save's "vehicleupgrades" section: which upgrades are on each truck, by her name, put
 //    back on her if she is there when the game is loaded.
 #pragma once
@@ -25,6 +26,7 @@
 #include "DIVehicleUpgradeSubsystem.generated.h"
 
 class ADITruck;
+class ADITruckCrane;
 
 
 UCLASS()
@@ -68,6 +70,9 @@ public:
 	// takes (0 none: Sim/VehicleUpgrades/RecoveryGear), the guard bent by it. Guard: that guard's place.
 	double HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard);
 
+	// (V5) Every machine: the crane on a truck (VehicleUpgrades/DITruckCrane), or null.
+	ADITruckCrane* CraneOn(const ADITruck* Truck) const;
+
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
 
@@ -83,6 +88,9 @@ private:
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
 	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
 	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;
+	// (V5, host) Each truck's crane, made while a crane upgrade is on her.
+	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<ADITruckCrane>> Cranes;
+	void HostCrane(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F);
 	void Recab(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F);
 	// Ones replaced, freed a little later (the recovery world swaps to the new one on its next tick).
 	TArray<TPair<double, TUniquePtr<FOwnSim>>> Retired;

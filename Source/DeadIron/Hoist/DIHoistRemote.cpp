@@ -64,7 +64,10 @@ void ADIHoistRemote::HostPair(ADIOverheadHoist* InHoist, AActor* InCradle)
 void ADIHoistRemote::HostStow()
 {
 	if (!HasAuthority() || !CradleActor) return;
-	HostFit(CradleActor, TEXT("cradle"), RestOn(CradleActor));
+	// (A truck crane's rests on her by its base: ADITruckCrane.)
+	FTransform At;
+	if (!PairedHoist || !PairedHoist->RemoteRest(At)) At = RestOn(CradleActor);
+	HostFit(CradleActor, TEXT("cradle"), At);
 }
 
 void ADIHoistRemote::Tick(float DeltaSeconds)

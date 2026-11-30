@@ -155,6 +155,24 @@ struct FDIUpgradeControl
 	double Reach = 0.06;
 };
 
+// (V5) A crane's or stabiliser legs' moving meshes and numbers, as Tools/vehicle_upgrades/crane_models.py
+// writes them into vehicle.json (its place's `moving`, `crane` and `legs`). vehicle.json's frame.
+struct FDIUpgradeMover
+{
+	FName Name;           // "column", "boom", "stage1", "head", "legL", "footL"
+	FString Mesh;         // its mesh ("upg_loadingCrane_boom")
+	DeadIronSim::V3 Pivot;
+};
+struct FDIUpgradeRig
+{
+	FName Part;            // its place ("upg_loadingCrane")
+	bool bLegs = false;    // legs, not a crane
+	DeadIronSim::V3 Pivot; // a crane's slewing ring's middle; legs' middle
+	double PinHeight = 0, Drop = 0, Travel = 0, Post = 0;
+	TArray<FDIUpgradeMover> Moving;
+	TArray<DeadIronSim::V3> Feet;   // legs: each pad as stowed
+};
+
 UCLASS()
 class ADITruck : public APawn
 {
@@ -252,6 +270,15 @@ public:
 	// is her teardown's). Every machine.
 	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
 	const TArray<FDIUpgradeControl>& UpgradeControls() const { return UpControls; }
+	// (V5) Her cranes' and legs' moving meshes and numbers (whether each is on her is her teardown's).
+	const TArray<FDIUpgradeRig>& UpgradeRigs() const { return UpRigs; }
+	const FDIUpgradeRig* UpgradeRig(FName Part) const;
+	// Where a point of vehicle.json's frame is in her own (Unreal cm, about her centre of mass), and the
+	// turn every part's mesh is drawn with on her: as her parts are placed.
+	FVector PartLocal(const DeadIronSim::V3& Gltf) const;
+	static FQuat PartTurn();
+	// Her kind's meshes' folder name ("Ranger").
+	FString KindTitle() const;
 	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
 	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
 	// compressor on her to work"), said on its line. Every machine.
@@ -423,6 +450,7 @@ private:
 	// her kind's own), and what each added control's upgrade lacks.
 	TArray<FDIUpgradeBeam> UpBeams;
 	TArray<FDIUpgradeControl> UpControls;
+	TArray<FDIUpgradeRig> UpRigs;
 	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
 	TMap<FString, FString> UpLacking;
 	bool bWorkLampsOn = false;

@@ -8,7 +8,9 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "VehicleUpgrades/DICabKitTest.h"
+#include "VehicleUpgrades/DITruckCrane.h"
 #include "VehicleUpgrades/DIVehicleUpgradeTest.h"
+#include "EngineUtils.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopTypes.h"
@@ -204,6 +206,8 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 		Retired.RemoveAll([Now = W->GetTimeSeconds()](const TPair<double, TUniquePtr<FOwnSim>>& R) { return Now - R.Key > 2.0; });
 	for (auto It = CabSigs.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = Cranes.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid() || !It.Value().IsValid()) It.RemoveCurrent();
 	const bool bHost = GetWorld() && GetWorld()->GetNetMode() != NM_Client;
 	for (ADITruck* T : Trucks->AllTrucks())
 	{
@@ -217,6 +221,7 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 				}
 		const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
 		const std::string Sig = DeadIronVehicleUpgrades::Signature(F);
+		if (bHost) HostCrane(T, F);
 		// (V4) Her cab's controls follow what is on her.
 		{
 			// (Her model's list of upgrade controls may come after her sim on a guest: counted in.)
@@ -283,6 +288,40 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	Retire(Truck);
 	Own.Add(Truck, MoveTemp(New));
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
+}
+
+void UDIVehicleUpgradeSubsystem::HostCrane(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F)
+{
+	// The crane upgrade on her, if any (worn or not: a worn one lifts less, ADITruckCrane).
+	FName Want;
+	for (const auto& E : F)
+		if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first))
+			if (U->bCrane && Truck->UpgradeRig(FName(S(U->PlaceId())))) Want = FName(S(U->PlaceId()));
+	TWeakObjectPtr<ADITruckCrane>* Have = Cranes.Find(Truck);
+	ADITruckCrane* C = Have ? Have->Get() : nullptr;
+	if (C && C->Part() == Want) return;
+	if (C)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s's crane comes off"), *Truck->GetName());
+		C->HostLetGo();
+		C->Destroy();
+	}
+	Cranes.Remove(Truck);
+	if (Want.IsNone() || !GetWorld()) return;
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADITruckCrane* New = GetWorld()->SpawnActor<ADITruckCrane>(ADITruckCrane::StaticClass(), Truck->GetActorTransform(), P);
+	if (!New) return;
+	New->HostMount(Truck, Want);
+	Cranes.Add(Truck, New);
+}
+
+ADITruckCrane* UDIVehicleUpgradeSubsystem::CraneOn(const ADITruck* Truck) const
+{
+	if (!Truck || !GetWorld()) return nullptr;
+	for (TActorIterator<ADITruckCrane> It(GetWorld()); It; ++It)
+		if (It->Truck() == Truck) return *It;
+	return nullptr;
 }
 
 double UDIVehicleUpgradeSubsystem::HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard)
