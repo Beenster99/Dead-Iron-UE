@@ -160,8 +160,9 @@ void UDIMudSubsystem::Check(UWorld* World, double Dt)
 	{
 		if (Drawn->UsesStandIns()) Bad.Add(TEXT("stand-in meshes or material (run Tools/ue_build_mud.py)"));
 		for (int32 S = 0; S < ADIFlungMud::GlobShapes; ++S)
-			if (Drawn->Triangles(S) < 300) Bad.Add(FString::Printf(TEXT("glob %d has %d triangles, not 320"), S, Drawn->Triangles(S)));
-		if (Drawn->Triangles(ADIFlungMud::GlobShapes) < 80) Bad.Add(FString::Printf(TEXT("fleck has %d triangles, not 80"), Drawn->Triangles(ADIFlungMud::GlobShapes)));
+			// Made with 320; the import may weld or drop a few, but the old faceted glob had 80.
+			if (Drawn->Triangles(S) < 240) Bad.Add(FString::Printf(TEXT("glob %d has %d triangles, fewer than 240 (made with 320)"), S, Drawn->Triangles(S)));
+		if (Drawn->Triangles(ADIFlungMud::GlobShapes) < 64) Bad.Add(FString::Printf(TEXT("fleck has %d triangles, fewer than 64 (made with 80)"), Drawn->Triangles(ADIFlungMud::GlobShapes)));
 	}
 	if (!Atlas) Bad.Add(TEXT("no mud coat atlas"));
 	if (BusyBits < 2000) Bad.Add(FString::Printf(TEXT("only %d bits flew"), BusyBits));

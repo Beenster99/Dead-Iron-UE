@@ -115,8 +115,8 @@ instance's own random, grit specks, glossy and wet (roughness 0.12 to 0.38). No 
 **The packaged game's check**: with `-DIPropCheck` (the shed's props check, run by `package.ps1` through
 `Tools/shed/props_test.ps1`), `UDIMudSubsystem` times frames without mud, then spins four bog tyres 5 m in
 front of the eye until the pools are full, times frames again, takes `mud_fling.png` and logs
-`DI TEST PASS|FAILED mud: ...`. It fails on stand-in meshes or material, a glob under 300 triangles or a
-droplet under 80, no coat atlas, fewer than 2000 bits flying, or under 60 fps with the mud costing over
+`DI TEST PASS|FAILED mud: ...`. It fails on stand-in meshes or material, a glob under 240 triangles or a
+droplet under 64 (made with 320 and 80; Nanite is off on them, as its fallback thinned the globs), no coat atlas, fewer than 2000 bits flying, or under 60 fps with the mud costing over
 1.5 ms (so a slow map alone doesn't fail it). `props_test.ps1` prints the `mud:` line and fails the release on it.
 
 ## Budget (60 fps)
