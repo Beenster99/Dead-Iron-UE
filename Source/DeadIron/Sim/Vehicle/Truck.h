@@ -164,6 +164,7 @@ struct TruckState
 	bool FourWD = false, DiffLock = false, Master = false, Starter = false, Stop = false;
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)
+	bool Blade = false, Spade = false;       // (V5) her dozer blade and recovery spade switches: down (Sim/VehicleUpgrades/GroundKit)
 
 	EngineState Engine;
 	SystemsState Systems;

@@ -210,6 +210,10 @@ bool Book::Load(const Json& J, std::string* Error)
 		if (const Json* K = E.Get("kit"))
 			if (K->IsObject())
 				for (const auto& KV : K->O) U.Kit[KV.first] = int(KV.second.N);
+		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
+		if (const Json* Tk = E.Get("takes"))
+			if (Tk->IsArray())
+				for (const Json& R : Tk->A) U.Takes.push_back({R.At(0), R.At(1), R.At(2), R.At(3)});
 		if (const Json* Ed = E.Get("edits"))
 			if (Ed->IsArray())
 				for (const Json& X : Ed->A)
@@ -290,7 +294,7 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 	if (C.empty())
 	{
 		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}, {"wheel", "wheel"},
-			{"axle", "axle"}};
+			{"axle", "axle"}, {"nose", "blade mounts"}, {"tail", "spade mounts"}, {"cover", "bed sides"}, {"cage", "cab inside"}};
 		std::string Name = U.Point;
 		for (auto& T : Types)
 			if (U.Point == T[0]) Name = T[1];

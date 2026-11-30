@@ -7229,6 +7229,284 @@
    "familyName": "Cab, lights and air",
    "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
    "requires": "compressor"
+  },
+  {
+   "id": "upg_dozerBlade",
+   "group": "part",
+   "label": "Dozer blade",
+   "file": "parts/upg_dozerBlade.glb",
+   "triangles": 228,
+   "pivot": [
+    0.0,
+    0.4485,
+    4.17
+   ],
+   "pivotUE": [
+    417.0,
+    0.0,
+    44.85
+   ],
+   "bounds": {
+    "min": [
+     -1.57,
+     0.2985,
+     3.82
+    ],
+    "max": [
+     1.57,
+     0.8885,
+     4.346
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0318,
+      0.0295
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0462,
+      0.0502,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 650,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.992,
+     -0.05,
+     -0.32
+    ],
+    [
+     -0.992,
+     0.13,
+     -0.32
+    ],
+    [
+     -0.892,
+     -0.05,
+     -0.32
+    ],
+    [
+     -0.892,
+     0.13,
+     -0.32
+    ],
+    [
+     0.892,
+     -0.05,
+     -0.32
+    ],
+    [
+     0.892,
+     0.13,
+     -0.32
+    ],
+    [
+     0.992,
+     -0.05,
+     -0.32
+    ],
+    [
+     0.992,
+     0.13,
+     -0.32
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "dozerBlade",
+   "point": "nose",
+   "pointLabel": "blade mounts",
+   "price": 2400,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "controls": [
+    {
+     "id": "blade",
+     "label": "Dozer blade",
+     "at": [
+      -0.485,
+      1.5738,
+      2.9465
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_recoverySpade",
+   "group": "part",
+   "label": "Recovery spade",
+   "file": "parts/upg_recoverySpade.glb",
+   "triangles": 216,
+   "pivot": [
+    0.0,
+    0.4485,
+    -4.45
+   ],
+   "pivotUE": [
+    -445.0,
+    0.0,
+    44.85
+   ],
+   "bounds": {
+    "min": [
+     -0.98,
+     0.2685,
+     -4.71
+    ],
+    "max": [
+     0.98,
+     0.8485,
+     -3.83
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0318,
+      0.0295
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0462,
+      0.0502,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 420,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.94,
+     0.0,
+     0.59
+    ],
+    [
+     -0.94,
+     0.22,
+     0.59
+    ],
+    [
+     -0.82,
+     0.0,
+     0.59
+    ],
+    [
+     -0.82,
+     0.22,
+     0.59
+    ],
+    [
+     0.82,
+     0.0,
+     0.59
+    ],
+    [
+     0.82,
+     0.22,
+     0.59
+    ],
+    [
+     0.94,
+     0.0,
+     0.59
+    ],
+    [
+     0.94,
+     0.22,
+     0.59
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "recoverySpade",
+   "point": "tail",
+   "pointLabel": "spade mounts",
+   "price": 1900,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "controls": [
+    {
+     "id": "spade",
+     "label": "Recovery spade",
+     "at": [
+      -0.385,
+      1.5738,
+      2.9465
+     ]
+    }
+   ]
   }
  ],
  "levers": [

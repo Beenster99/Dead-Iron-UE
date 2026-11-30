@@ -214,6 +214,38 @@
    "strengthKg": 400
   },
   {
+   "id": "cover",
+   "type": "cover",
+   "label": "bed sides",
+   "at": [
+    0.0,
+    2.27,
+    -1.825
+   ],
+   "size": [
+    2.2,
+    1.6,
+    2.95
+   ],
+   "strengthKg": 400
+  },
+  {
+   "id": "cage",
+   "type": "cage",
+   "label": "cab inside",
+   "at": [
+    0.0,
+    2.0863,
+    0.61
+   ],
+   "size": [
+    2.1,
+    1.0,
+    1.48
+   ],
+   "strengthKg": 80
+  },
+  {
    "id": "pto",
    "type": "pto",
    "label": "power take-off",

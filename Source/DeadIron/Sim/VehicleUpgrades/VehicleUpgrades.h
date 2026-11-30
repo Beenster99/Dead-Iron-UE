@@ -15,6 +15,7 @@
 //    one truck (ApplyEdits), from which a VehicleSpec and a TruckSim for her alone are built.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -117,6 +118,11 @@ struct Upgrade
 	std::string GuardZone;
 	double GuardShare = 0;
 	std::map<std::string, int> Kit;
+	// (V5) A field press it carries (the box trailer's workshop fit-out: the game stands a press there, the
+	// place's "press" in her vehicle.json), and the rooms it takes on her load floor (her design frame, m:
+	// x0, x1, z0, z1), which her cargo keeps clear of.
+	bool Press = false;
+	std::vector<std::array<double, 4>> Takes;
 	std::string PlaceId() const { return "upg_" + Id; }
 };
 

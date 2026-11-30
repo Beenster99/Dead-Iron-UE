@@ -74,12 +74,15 @@ struct FDITruckControls
 	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
 	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
 	UPROPERTY() bool bWorkLights = false; // the work lamps' switch (her cab's, or the one rear work lamps bring: Docs/VehicleUpgrades.md)
+	UPROPERTY() bool bBlade = false;      // (V5) her dozer blade's switch: down (Sim/VehicleUpgrades/GroundKit)
+	UPROPERTY() bool bSpade = false;      // (V5) her recovery spade's switch: down
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights &&
+			   bBlade == O.bBlade && bSpade == O.bSpade;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };

@@ -214,6 +214,22 @@
    "strengthKg": 150
   },
   {
+   "id": "cage",
+   "type": "cage",
+   "label": "cab inside",
+   "at": [
+    0.0,
+    1.2994,
+    -0.64
+   ],
+   "size": [
+    1.48,
+    1.0,
+    2.24
+   ],
+   "strengthKg": 60
+  },
+  {
    "id": "pto",
    "type": "pto",
    "label": "power take-off",

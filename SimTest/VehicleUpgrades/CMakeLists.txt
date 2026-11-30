@@ -77,3 +77,20 @@ di_sim_test(cab_kit_test cab_kit_test.cpp
   ${DI_SIM}/Vehicle/JackPlaces.cpp
   ${DI_SIM}/Vehicle/GridTerrain.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
+
+# Stage V5 part C, ground, crew and workshop kits: the dozer blade levelling a churned track a Ranger then
+# drives, the recovery spade holding against a winch's pull, the roll cage, a tilt's higher load, the
+# spotlight ring and searchlight, the parts store and the workshop fit-out's room on the floor.
+di_sim_test(role_kits_test role_kits_test.cpp
+  ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
+  ${DI_SIM}/VehicleUpgrades/GroundKit.cpp
+  ${DI_SIM}/VehicleUpgrades/RecoveryGear.cpp
+  ${DI_SIM}/VehicleUpgrades/Lamps.cpp
+  ${DI_SIM}/Cargo/Cargo.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/JackPlaces.cpp
+  ${DI_SIM}/Ground/DigMap.cpp)
