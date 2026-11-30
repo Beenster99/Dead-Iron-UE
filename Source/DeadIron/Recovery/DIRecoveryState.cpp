@@ -131,6 +131,10 @@ UCableComponent* ADIRecoveryState::NewCable(float WidthCm, const FLinearColor& C
 	C->SetUsingAbsoluteScale(true);
 	C->bAttachStart = true;
 	C->bAttachEnd = true;
+	// The far end is EndLocation in this cable's own frame. Left unset, the engine reads it from this actor's
+	// root, which stands at the world's origin, and every line ran from her bumper to some far-off spot
+	// (0.5.0, the person: "the vehicles come in with a cable attached to them from somewhere far off").
+	C->SetAttachEndToComponent(C);
 	C->NumSegments = 24;
 	C->SolverIterations = 8;
 	C->bEnableStiffness = true;
@@ -172,6 +176,21 @@ void ADIRecoveryState::Lay(UCableComponent* C, const FVector& From, const FVecto
 	C->EndLocation = To - From;
 	C->CableLength = float(FMath::Max(LengthCm, FVector::Dist(From, To)));
 	C->SetVisibility(true);
+}
+
+bool ADIRecoveryState::WinchLineDrawn(const ADITruck* T, TArray<FVector>& Out) const
+{
+	Out.Reset();
+	const FWinchDraw* D = WinchDraws.FindByPredicate([T](const FWinchDraw& X) { return X.Truck.Get() == T; });
+	if (!D || !D->Cable || !D->Cable->IsVisible()) return false;
+	D->Cable->GetCableParticleLocations(Out);
+	if (D->Second && D->Second->IsVisible())
+	{
+		TArray<FVector> More;
+		D->Second->GetCableParticleLocations(More);
+		Out.Append(More);
+	}
+	return Out.Num() > 0;
 }
 
 void ADIRecoveryState::Tick(float DeltaSeconds)
