@@ -80,7 +80,8 @@ player, so nothing more goes over the network and it is the same for everyone.
 while it bears, the step lifting, the arms swinging), crouching, in the air, looking, hands reaching
 targets (elbow down, wrist within limits), the wheel through lock to lock, every control, heels on
 each cab's floor, his seat on each cushion and clear of its back (rays down and back from his pelvis
-into her model), his thighs and shins clear of her wheel's rim.
+into her model), his thighs and shins clear of her wheel's rim, his hat under her roof (the wayfarer's
+and scout's roofs are raised for him: `Tools/vehicles/raise_cab.py`, Docs/VEHICLES.md).
 
 ## In the game (`Avatar/DIAvatarComponent`)
 
@@ -116,8 +117,6 @@ On the estate, playing the player's own character: `avatar:mesh`, `avatar:stand`
 
 ## Known limits
 
-- The wayfarer's and scout's cab roofs are lower than a 1.75 m man sat on their seats: his hat goes 9 and
-  16 cm into them (SimTest/Avatar prints it; the other kinds check 1 cm clear).
 - Out of a truck he stands upright, whatever her lean (`DICharacter` keeps only his heading off her).
 
 - Dead Iron's dash switches sit further from the seat than an arm reaches; the hand goes towards them

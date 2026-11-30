@@ -437,10 +437,8 @@ int main()
 				const double Roof = FirstHit(Tris, Seat.Eye + DeadIronSim::V3(Hj.y, Hj.z, -Hj.x) * 0.01, DeadIronSim::V3(0, 1, 0)) * 100.0;
 				const double Over = Roof - (Crown.z - P.Pos[HeadB].z);
 				if (Roof < 1000.0) std::printf("       %s roof %.1f cm over his hat\n", Kind.c_str(), Over);
-				// (Not yet a check: the wayfarer's and scout's roofs are lower than a 1.75 m man sat on their
-				// seats, 9 and 16 cm into his hat. Docs/Avatar.md, Known limits.)
-				if (Kind != "wayfarer" && Kind != "scout")
-					SIMTEST_CHECK(Roof > 1000.0 || Over > 1.0, Say("%s: his head under her roof (%.1f cm clear)", Kind.c_str(), Over));
+				// (The wayfarer's and scout's roofs are raised for him: Tools/vehicles/raise_cab.py.)
+				SIMTEST_CHECK(Roof > 1000.0 || Over > 1.0, Say("%s: his head under her roof (%.1f cm clear)", Kind.c_str(), Over));
 				SIMTEST_CHECK(Behind > 9.0, Say("%s: his back clear of her seat's back (%.1f cm behind his pelvis)", Kind.c_str(), Behind));
 				SIMTEST_CHECK(Under > FPoser::PelvisOverSeat - 4.0 && Under < FPoser::PelvisOverSeat + 6.0, Say("%s: sat on her seat, not in it or over it (it is %.1f cm under his pelvis, his seat bones %.0f)", Kind.c_str(), Under, FPoser::PelvisOverSeat));
 			}
