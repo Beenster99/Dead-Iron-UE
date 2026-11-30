@@ -1,0 +1,23 @@
+{
+ "about": "Shed equipment that players move about (Docs/Gear.md). Hand-edited. Each kind is a shed prop (the 'prop' of Data/Shed/layout.json, its actor tagged Prop:<prop> by Tools/shed/ue_shed.py; or any actor tagged DIGearKind_<kind>). move: carry (left mouse picks it up, it's carried in front of you, left mouse puts it down where the orange square shows; the mouse wheel moves the square nearer or further) or push (on wheels or castors: hold left mouse to push it in front of you, let go of the button and it stays; the wheel moves it nearer or further while pushing). name: what the prompt calls it. A prop of an upgrade or shop item the team doesn't own is hidden and can't be moved.",
+ "kinds": {
+  "axle_stand": {"name": "axle stand", "move": "carry"},
+  "body_press": {"name": "bench press", "move": "carry"},
+  "engine_stand": {"name": "engine stand", "move": "push"},
+  "metal_tool_chest": {"name": "tool chest", "move": "push"},
+  "trolley_jack": {"name": "trolley jack", "move": "push"},
+  "portable_welding_cart": {"name": "welder", "move": "push"},
+  "pressure_washer": {"name": "pressure washer", "move": "push"},
+  "old_military_compressor": {"name": "compressor", "move": "push"},
+  "portable_generator": {"name": "generator", "move": "carry"},
+  "propane_tank": {"name": "gas bottle", "move": "carry"},
+  "old_tyre": {"name": "old tyre", "move": "carry"},
+  "rusted_wheel_rim_01": {"name": "wheel rim", "move": "carry"},
+  "tyre_stack": {"name": "stack of tyres", "move": "carry"},
+  "bin_metal": {"name": "bin", "move": "carry"},
+  "Barrel_01": {"name": "oil drum", "move": "push"},
+  "Barrel_02": {"name": "oil drum", "move": "push"},
+  "barrel_03": {"name": "oil drum", "move": "push"},
+  "ladder_sectioned_01": {"name": "ladder", "move": "carry"}
+ }
+}

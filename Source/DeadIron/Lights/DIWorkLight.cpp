@@ -318,7 +318,37 @@ void ADIWorkLight::Tick(float DeltaSeconds)
 	const DeadIronLights::Pose Want = DeadIronLights::HeldAt({Me.X, Me.Y, PushedBy->GetActorRotation().Yaw}, Reach);
 	const DeadIronLights::Pose Next = DeadIronLights::Follow({Now.X, Now.Y, GetActorRotation().Yaw}, Want, DeltaSeconds);
 	const float Z = FloorAt(FVector(Next.X, Next.Y, Now.Z), float(Now.Z));
-	SetActorLocationAndRotation(FVector(Next.X, Next.Y, Z), FRotator(0.f, float(Next.Yaw), 0.f), true);
+	// Swept against walls, props and trucks with its body's box lifted a few centimetres off the floor:
+	// a sweep along the floor that starts touching it never moves (0.3.0: "they rotate but do not move").
+	const FQuat Turn = FRotator(0.f, float(Next.Yaw), 0.f).Quaternion();
+	const FVector To(Next.X, Next.Y, Z);
+	FVector Go = To;
+	if (UWorld* W = GetWorld())
+	{
+		const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
+		const FVector Ext = B.GetExtent();
+		const FVector Mid = B.GetCenter();
+		const FVector Lift(0.0, 0.0, 4.0);
+		const FVector Start = Now + GetActorQuat().RotateVector(Mid) + Lift;
+		const FVector End = To + Turn.RotateVector(Mid) + Lift;
+		const FVector Half(FMath::Max(2.0, Ext.X * 0.95), FMath::Max(2.0, Ext.Y * 0.95), FMath::Max(2.0, Ext.Z - 4.0));
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightPush), false, this);
+		Q.AddIgnoredActor(PushedBy);
+		const DeadIronLights::Kind* K = Info();
+		if (K && K->bUnderTrucks)
+			if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+				for (ADITruck* T : Trucks->All())
+					if (IsValid(T)) Q.AddIgnoredActor(T);
+		FCollisionResponseParams R;
+		R.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+		FHitResult Hit;
+		if (W->SweepSingleByChannel(Hit, Start, End, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q, R))
+		{
+			if (Hit.bStartPenetrating) Go = FVector::DotProduct(End - Start, Hit.ImpactNormal) >= 0.0 ? To : FVector(Now.X, Now.Y, Z);
+			else Go = Now + (To - Now) * Hit.Time;
+		}
+	}
+	SetActorLocationAndRotation(Go, Turn, false, nullptr, ETeleportType::TeleportPhysics);
 	// Up against a wall or a wheel with its pusher walking on: let go, where it is.
 	const float Lag = float(FVector::Dist2D(GetActorLocation(), FVector(Want.X, Want.Y, 0.0)));
 	StuckFor = Lag > StuckCm ? StuckFor + DeltaSeconds : 0.f;

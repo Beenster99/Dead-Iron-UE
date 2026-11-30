@@ -21,8 +21,9 @@ and parts live on a truck or the bench and never go in the pack.
 | **1** | Empty your hands (a carried thing is put down at your feet; a part or the crane let go) |
 | **2 ... 9, 0** | The hot bar: takes its tool or packed thing in hand; again puts it away. Defaults: 2 spanner, 3 screwdriver, 4 jack, 5 multimeter, 6 penetrating oil, 7 foot pump, 8 sandblaster, 9 primer gun, 0 spray gun |
 | **Tab** | The backpack panel: click a tile to take it in hand; point at one and press 2 to 0 to put it on that key (kept on this machine in GameUserSettings.ini, `[DeadIron.HotBar]`). Tab or Esc shuts it |
-| **Left mouse** | With empty hands, pick up the thing you look at |
-| **G** | Put down what you carry |
+| **Left mouse** | With empty hands, pick up the thing you look at; carrying, put it down where the orange square shows (unless something you look at uses the click: `TakeWorkPress`; Docs/Gear.md) |
+| **G** | Put down what you carry, at the square |
+| **Mouse wheel** | Carrying: the square further / nearer |
 | **Q** | Put what you carry in your pack (if it fits) |
 
 ## For other areas

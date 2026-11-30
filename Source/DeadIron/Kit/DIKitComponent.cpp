@@ -153,6 +153,9 @@ void UDIKitComponent::ClaimAim(float Dist, FName By)
 	}
 }
 
+void UDIKitComponent::TakeWorkPress(FName) { WorkTakenFrame = GFrameCounter; }
+bool UDIKitComponent::WorkPressTaken() const { return WorkTakenFrame == GFrameCounter; }
+
 float UDIKitComponent::ClaimedAim() const { return GFrameCounter - ClaimFrame <= 1 ? ClaimDist : 1e9f; }
 FName UDIKitComponent::ClaimedBy() const { return GFrameCounter - ClaimFrame <= 1 ? ClaimBy : NAME_None; }
 
@@ -323,7 +326,7 @@ void UDIKitComponent::Local(float Dt)
 			}
 		}
 	}
-	if (DI_PRESSED(Drop) && Carried) ServerDrop();
+	// (Putting down what's carried, left mouse or G at the square, is Gear/DICarryHands': the one rule.)
 	if (DI_PRESSED(Pack) && Carried) ServerPackCarried();
 	LookAlong();
 	if (ADIKitItem* I = AimItem.Get())
@@ -333,12 +336,17 @@ void UDIKitComponent::Local(float Dt)
 		{
 			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *I->Label().ToLower(), I->Mass());
 			// (Not when a place on a truck nearer than it has the look: Fix/UDIFixHands ticks first.)
-			if (DI_PRESSED(Work) && ClaimedBy() == TEXT("kit")) ServerTake(I);
+			if (DI_PRESSED(Work) && ClaimedBy() == TEXT("kit"))
+			{
+				TakeWorkPress(TEXT("kit"));
+				ServerTake(I);
+			}
 		}
 		else Prompt = FString::Printf(TEXT("The %s: 1 empties your hands"), *I->Label().ToLower());
 	}
 	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix"))
-		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   G: put it down%s"), *Carried->Label().ToLower(), Carried->Mass(),
+		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s: put it down at the square   Wheel: further / nearer%s"), *Carried->Label().ToLower(), Carried->Mass(),
+			*FDIPrompts::Key(EDIKey::Work),
 			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
 	// By a truck with nothing else to say: how to get in (0.2.0's players never found the key).
 	if (Prompt.IsEmpty() && ClaimedBy().IsNone() && !Carried && Pawn())
@@ -585,6 +593,16 @@ ADIKitItem* UDIKitComponent::HostDropCarried()
 	Q.AddIgnoredActor(I);
 	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 50), At - FVector(0, 0, 300), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 25);
 	I->HostLay(FTransform(Yaw, At));
+	OnRep_Hands();
+	return I;
+}
+
+ADIKitItem* UDIKitComponent::HostLayCarried(const FTransform& At)
+{
+	if (GetOwnerRole() != ROLE_Authority || !Carried) return nullptr;
+	ADIKitItem* I = Carried;
+	Carried = nullptr;
+	I->HostLay(At);
 	OnRep_Hands();
 	return I;
 }

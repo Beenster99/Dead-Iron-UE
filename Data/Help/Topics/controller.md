@@ -19,7 +19,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 |---|---|
 | **Left stick** | Walk (push it right over: run) |
 | **Right stick** | Look |
-| **A** | Use what you look at, work with what you hold (held: keep working) |
+| **A** | Use or pick up what you look at (held: keep working, push); carrying: put it down at the square |
 | **A** | Open, undo, pick up what you look at |
 | **B** | Put back what you carry |
 | **X** | Jump |
