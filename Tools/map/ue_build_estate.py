@@ -122,8 +122,9 @@ def glb_bounds(path):
     return acc["min"], acc["max"]
 
 
-def import_glbs(entries, dest):
-    """{name: StaticMesh} for terrain.json entries, importing those not yet in `dest`."""
+def import_glbs(entries, dest, want_slot=None):
+    """{name: StaticMesh} for terrain.json entries, importing those not yet in `dest` (or, given want_slot,
+    those whose mesh has no material slot of that name: an older build of the file)."""
     folder = terrain_dir()
     again = os.environ.get("DI_ESTATE_REIMPORT", "") == "1"
     meshes, tasks = {}, []
@@ -132,14 +133,16 @@ def import_glbs(entries, dest):
     if not again and eal.does_directory_exist(dest):
         for p in eal.list_assets(dest, recursive=True):
             nm = p.split("/")[-1].split(".")[0]
-            have.setdefault(nm, p)
+            have.setdefault(nm, []).append(p)
+
+    def fits(a):
+        return isinstance(a, unreal.StaticMesh) and (not want_slot or any(
+            want_slot in str(sm.get_editor_property("material_slot_name")) for sm in a.get_editor_property("static_materials")))
     for e in entries:
-        path = have.get(e["name"])
-        if path:
-            a = unreal.load_asset(path)
-            if isinstance(a, unreal.StaticMesh):
-                meshes[e["name"]] = a
-                continue
+        found = next((a for a in (unreal.load_asset(p) for p in have.get(e["name"], [])) if fits(a)), None)
+        if found is not None:
+            meshes[e["name"]] = found
+            continue
         t = unreal.AssetImportTask()
         t.set_editor_property("filename", os.path.join(folder, e["file"]))
         t.set_editor_property("destination_path", dest)
@@ -163,7 +166,7 @@ def import_glbs(entries, dest):
         if name not in meshes:
             for p in eal.list_assets(dest, recursive=True):
                 a = unreal.load_asset(p)
-                if isinstance(a, unreal.StaticMesh) and a.get_name() == name:
+                if isinstance(a, unreal.StaticMesh) and a.get_name() == name and fits(a):
                     meshes[name] = a
                     break
         if name not in meshes:
@@ -799,21 +802,78 @@ return lerp(c, float3(0.45, 0.42, 0.35), shore);
     return m
 
 
+# Three planar projections of a scan, weighted by the face's world normal: the bridges' walls take the scan
+# square-on, not smeared down their sides (0.4.0's stone drew in vertical stripes). Z, the top, gets Top.
+TRIPLANAR_W = """
+float3 n = pow(abs(N), 4.0);
+return n / (n.x + n.y + n.z + 1e-5);
+"""
+TRIPLANAR_MIX = """
+return (float3)Side * (W.x + W.y) + (float3)Top * W.z;
+"""
+
+
+def triplanar(g, side, top, metres, kind, out=""):
+    """The node mixing three world-planar samples: `side` (a texture) on the walls, `top` on the decks."""
+    if not hasattr(g, "_tri_w"):
+        g._tri_w = g.custom(TRIPLANAR_W, ["N"], F3, "Triplanar weights")
+        g.link(g.node(unreal.MaterialExpressionVertexNormalWS), g._tri_w, "N")
+        wp = g.node(unreal.MaterialExpressionWorldPosition)
+        g._tri_uv = {}
+        for name, mask in (("xz", (True, False, True)), ("yz", (False, True, True)), ("xy", (True, True, False))):
+            m = g.node(unreal.MaterialExpressionComponentMask, r=mask[0], g=mask[1], b=mask[2], a=False)
+            g.link(wp, m)
+            g._tri_uv[name] = m
+    scale = metres * 100.0
+    sx = g.sample(side, g.op(unreal.MaterialExpressionDivide, g._tri_uv["yz"], const_b=scale), kind)
+    sy = g.sample(side, g.op(unreal.MaterialExpressionDivide, g._tri_uv["xz"], const_b=scale), kind)
+    sz = g.sample(top, g.op(unreal.MaterialExpressionDivide, g._tri_uv["xy"], const_b=scale), kind)
+    walls = g.custom("return (float3)A * W.x + (float3)B * W.y;", ["A", "B", "W"], F3, "Walls")
+    g.link(sx, walls, "A", out); g.link(sy, walls, "B", out); g.link(g._tri_w, walls, "W")
+    mix = g.custom("return (float3)S + (float3)T * W.z;", ["S", "T", "W"], F3, "Walls and top")
+    g.link(walls, mix, "S"); g.link(sz, mix, "T", out); g.link(g._tri_w, mix, "W")
+    return mix
+
+
 def stone_material(tex):
+    """M_EstateStone: the bridges (the estate's, and a baked map's): old weathered concrete, the deck's scan on
+    top and the walls' on the sides, each planar in world space."""
     m = fresh("M_EstateStone", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
     g = Graph(m)
-    role = "rock" if "rock" in tex else None
-    if role:
-        uv = g.world_uv(2.0)
-        mel.connect_material_property(g.mul(g.sample(tex[role]["color"], uv, "color"), g.const((0.95, 0.92, 0.86))), "", unreal.MaterialProperty.MP_BASE_COLOR)
-        if "normal" in tex[role]:
-            mel.connect_material_property(g.sample(tex[role]["normal"], uv, "normal"), "", unreal.MaterialProperty.MP_NORMAL)
-        if "rough" in tex[role]:
-            mel.connect_material_property(g.sample(tex[role]["rough"], uv, "rough"), "R", unreal.MaterialProperty.MP_ROUGHNESS)
+    wall = tex.get("bridge_wall") or tex.get("rock")
+    deck = tex.get("bridge_deck") or wall
+    if wall:
+        col = triplanar(g, wall["color"], deck["color"], 2.5, "color")
+        mel.connect_material_property(g.mul(col, g.const((0.92, 0.9, 0.86))), "", unreal.MaterialProperty.MP_BASE_COLOR)
+        if "rough" in wall and "rough" in deck:
+            r = triplanar(g, wall["rough"], deck["rough"], 2.5, "rough")
+            one = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
+            g.link(r, one)
+            mel.connect_material_property(one, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        else:
+            mel.connect_material_property(g.const(0.85), "", unreal.MaterialProperty.MP_ROUGHNESS)
     else:
         mel.connect_material_property(g.const((0.36, 0.34, 0.31)), "", unreal.MaterialProperty.MP_BASE_COLOR)
         mel.connect_material_property(g.const(0.85), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def bridge_mud_material(tex, spec):
+    """M_EstateBridgeMud: the mud along the bridges' feet (make_terrain's BridgeMud slot): dark, damp, planar."""
+    m = fresh("M_EstateBridgeMud", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_nanite", True)
+    g = Graph(m)
+    mud = tex.get("bridge_mud")
+    if mud:
+        tint = tuple(spec.get("bridge_mud", {}).get("tint", (1.0, 1.0, 1.0)))
+        col = triplanar(g, mud["color"], mud["color"], spec["bridge_mud"]["tile_m"], "color")
+        mel.connect_material_property(g.mul(col, g.const(tint)), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    else:
+        mel.connect_material_property(g.const((0.11, 0.085, 0.06)), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(g.const(0.55), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     return m
@@ -882,8 +942,10 @@ def water_material(mpc, mpc_names):
     mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_OPACITY)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
-        g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")
-        g.link(g.lerp(g.const((0.35, 0.12, 0.07)), g.const((1.6, 2.2, 3.2)), burn), so, "AbsorptionCoefficients")
+        # (Per centimetre, as Single Layer Water takes them: the per-metre values times 0.01.)
+        per_cm = g.const(0.01)
+        g.link(g.mul(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), per_cm), so, "ScatteringCoefficients")
+        g.link(g.mul(g.lerp(g.const((0.35, 0.12, 0.07)), g.const((1.6, 2.2, 3.2)), burn), per_cm), so, "AbsorptionCoefficients")
     except Exception as e2:  # noqa: BLE001
         warn("single layer water output not set: %s" % e2)
     # A spate raises the burns (MPC_Weather FloodRise, metres).
@@ -975,7 +1037,12 @@ def place_meshes(entries, meshes, frame, folder, material, tag=None, collision=T
         a.set_folder_path(folder)
         c = a.get_component_by_class(unreal.StaticMeshComponent)
         c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
-        if material is not None:
+        if isinstance(material, dict) and any(isinstance(k, str) for k in material):
+            # By slot name (the glTF material's): the first key the slot's name contains, else "".
+            for k, slot in enumerate(c.get_material_slot_names() or []):
+                nm = str(slot)
+                c.set_material(k, next((v for key, v in material.items() if key and key in nm), material.get("")))
+        elif material is not None:
             for k in range(max(1, c.get_num_materials())):
                 c.set_material(k, material if not isinstance(material, dict) else material.get(k, material.get(0)))
         if tag:
@@ -1134,7 +1201,7 @@ def build():
     tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain")
     check_weights(tiles)
     far, new_far = import_glbs(man["far"], DEST + "/Far")
-    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges")
+    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud")
     water, new_water = import_glbs(man.get("water", []), DEST + "/Water")
     if not tiles:
         raise RuntimeError("no terrain tiles imported; see the Output Log")
@@ -1171,6 +1238,7 @@ def build():
     farm = far_material(tex, spec)
     field_far = ground_material(tex, spec, None, None, None, mpc, mpc_names, weights, far=True) if weights else farm
     stone = stone_material(tex)
+    bridge = {"BridgeMud": bridge_mud_material(tex, spec), "": stone}
     waters = water_material(mpc, mpc_names)
     hlod = hlod_layer()
 
@@ -1181,7 +1249,7 @@ def build():
     field = [e for e in man["far"] if e["name"].startswith("Far_Field")]
     place_meshes(ring, far, frame, "Far", farm, collision=False, streamed=False)
     place_meshes(field, far, frame, "Far", field_far, collision=False, streamed=False)
-    place_meshes(man["bridges"], bridges, frame, "Bridges", stone, collision=True, streamed=partitioned, hlod=hlod)
+    place_meshes(man["bridges"], bridges, frame, "Bridges", bridge, collision=True, streamed=partitioned, hlod=hlod)
     for kind_ in ("burn", "sea", "loch"):
         ents = [e for e in man.get("water", []) if e.get("kind") == kind_]
         place_meshes(ents, water, frame, "Water", waters["MI_Burn" if kind_ == "burn" else "MI_Sea"],
