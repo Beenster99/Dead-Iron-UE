@@ -169,11 +169,12 @@ float track = 0.0;
 if (wfade > 0.002)
 {
     float wn = WetDry.w, wc = WetDry.z;
-    float amount = WetTex.SampleLevel(WetTexSampler, WorldPos.xy / (wc * wn), 0).r;
+    // (saturate: never brighter or glossier than a full print, whatever is in a texel; NaN reads 0.)
+    float amount = saturate(WetTex.SampleLevel(WetTexSampler, WorldPos.xy / (wc * wn), 0).r);
     int2 wt = int2(fmod(fmod(floor(WorldPos.xy / wc), wn) + wn, wn));
     float laid = WetTex.Load(int3(wt, 0)).g;
     float age = fmod(WetWindow.w - laid + 48.0, 24.0);
-    track = amount * exp(-age * max(0.05, WetDry.x) / max(0.01, WetDry.y)) * wfade * (1.0 - 0.7 * saturate(Puddles.w));
+    track = saturate(amount * exp(-age * max(0.05, WetDry.x) / max(0.01, WetDry.y)) * wfade * (1.0 - 0.7 * saturate(Puddles.w)));
 }
 """
 

@@ -664,11 +664,15 @@ def ground_look(g, tex, spec, w, mpc, mpc_names):
         bare = g.custom(BARE, ["W0", "W1", "W2"], F1, "Bare ground share")
         for i, src in enumerate(w):
             g.link(src[0], bare, "W%d" % i, src[1])
-        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete.)
+        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete. Build 8: wet
+        # grass and moor read pale and silvery; a grassy bog in rain is darker and only a little sheened.)
         wet_bare = g.mul(wet, bare)
-        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.35), g.const(1.0), bare)))
+        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.75), g.const(1.0), bare)))
         base = g.mul(base, dark, a_out=base_out); base_out = ""
+        # Bare ground shines (down to 0.35); grass and moor keep their roughness, at most down to 0.7.
         r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet_bare, a_out=r_out); r_out = ""
+        sheen = g.mul(wet, g.lerp(g.const(1.0), g.const(0.0), bare))
+        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.7)), sheen)
     return base, base_out, r_, r_out, normal_ts, colour, rough1
 
 
