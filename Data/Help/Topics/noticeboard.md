@@ -18,7 +18,7 @@ You start alone in the shed with nothing in the yard. Your first vehicle is orde
 
 The first one you order to drive is free. After that each vehicle has a price, paid from the purse that contracts fill ([[contracts]]). A button the purse can't cover is greyed out.
 
-Beside each truck is a cheaper button: the same vehicle **second-hand** from Mr Hughes, for a little over half the money. She comes old, rusty and grimy, with something wrong that you have to find before she will run right ([[rust-and-dents]]). The free first one is always sound.
+Beside each one is a cheaper button: the same vehicle **second-hand** from Mr Hughes, for a little over half the money. She comes old, rusty and grimy, with something wrong that you have to find before she will run right ([[rust-and-dents]]). The free first one is always sound.
 
 What you pick stands out in the yard by the truck bay, in the state the Gameplay settings find her ([[settings]]). If the bay is taken she goes beside it, ahead or behind. Up to six ordered vehicles can stand about at once; drive one off to make room.
 
