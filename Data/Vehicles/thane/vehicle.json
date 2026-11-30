@@ -6603,6 +6603,104 @@
    "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
   },
   {
+   "id": "upg_wideTracks",
+   "group": "part",
+   "label": "Wide tracks",
+   "file": "parts/upg_wideTracks.glb",
+   "triangles": 36,
+   "pivot": [
+    1.915,
+    0.5537,
+    0.0151
+   ],
+   "pivotUE": [
+    1.51,
+    -191.5,
+    55.37
+   ],
+   "bounds": {
+    "min": [
+     -1.915,
+     -0.052,
+     -3.6884
+    ],
+    "max": [
+     1.915,
+     1.1597,
+     3.7186
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.124,
+      0.1431,
+      0.0738
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1383,
+      0.1172,
+      0.108
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1100,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.206,
+     -0.5017,
+     -0.0087
+    ],
+    [
+     -0.206,
+     -0.5017,
+     -0.1731
+    ],
+    [
+     -0.206,
+     -0.5017,
+     0.1558
+    ],
+    [
+     -0.206,
+     -0.5017,
+     -0.3376
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "wideTracks",
+   "point": "tracks",
+   "pointLabel": "tracks",
+   "price": 1800,
+   "tier": 4,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "Steel extensions bolted to the outer end of every one of her track plates, widening each track by a quarter of a metre. Her weight is spread over more ground, so she sinks less and drags less in bog and soft snow; she grips a little harder sideways, so she turns a little more heavily. For the Thane.",
+   "onPlates": true
+  },
+  {
    "id": "upg_plankMounts",
    "group": "part",
    "label": "Plank mounts",

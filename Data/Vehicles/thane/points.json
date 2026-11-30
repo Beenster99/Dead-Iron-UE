@@ -132,6 +132,22 @@
     0.6
    ],
    "strengthKg": 2500
+  },
+  {
+   "id": "tracks",
+   "type": "tracks",
+   "label": "tracks",
+   "at": [
+    1.915,
+    0.5537,
+    0.0151
+   ],
+   "size": [
+    0.5,
+    1.3674,
+    7.5607
+   ],
+   "strengthKg": 1500
   }
  ],
  "noRoom": [
