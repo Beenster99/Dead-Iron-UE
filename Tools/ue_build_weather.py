@@ -62,18 +62,73 @@ def sky_data_dir():
     return os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Data", "Sky")
 
 
+def _material_nodes(m):
+    """The material's nodes, by whichever way this engine's Python lets them be listed ([] if none)."""
+    for get in (lambda: mel.get_material_expressions(m),
+                lambda: m.get_editor_only_data().get_editor_property("expression_collection").get_editor_property("expressions"),
+                lambda: m.get_editor_property("expressions")):
+        try:
+            nodes = get()
+            if nodes is not None:
+                return [n for n in nodes if n is not None]
+        except Exception:  # noqa: BLE001
+            pass
+    return []
+
+
+def _node_count(m):
+    try:
+        return int(mel.get_num_material_expressions(m))
+    except Exception:  # noqa: BLE001
+        return len(_material_nodes(m))
+
+
 def new_material(name, folder=MAT_DIR):
     """The material, empty: made if it isn't there, otherwise emptied and filled again in place, never
     deleted. The levels save M_DICloud on their cloud (and anything may reference the others), and
-    deleting a referenced asset fails ("ForceDeleteObject failed ... potentially corrupt", build 8)."""
+    deleting a referenced asset fails ("ForceDeleteObject failed ... potentially corrupt", build 8).
+    In UE 5.8 delete_all_material_expressions leaves some nodes behind (the ground thread's PR #217),
+    and each run then added duplicates until M_DICloud stopped compiling (0.5.1): whatever is left is
+    deleted one by one, and if anything still is, the material is made afresh and every reference to
+    the old one moved onto it (consolidated), then given the old name."""
     path = folder + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         m = unreal.load_asset(path)
         if isinstance(m, unreal.Material):
             mel.delete_all_material_expressions(m)
+            for n in _material_nodes(m):
+                try:
+                    mel.delete_material_expression(m, n)
+                except Exception:  # noqa: BLE001
+                    pass
+            left = _node_count(m)
+            if left == 0:
+                return m
+            unreal.log_warning("[DeadIron] weather: %s kept %d nodes after emptying: made afresh" % (name, left))
+            fresh = asset_tools.create_asset(name + "_Fresh", folder, unreal.Material, unreal.MaterialFactoryNew())
+            if fresh and unreal.EditorAssetLibrary.consolidate_assets(fresh, [m]):
+                unreal.EditorAssetLibrary.rename_asset(folder + "/" + name + "_Fresh", path)
+                return unreal.load_asset(path)
+            unreal.log_error("[DeadIron] weather: %s couldn't be made afresh" % name)
             return m
         unreal.EditorAssetLibrary.delete_asset(path)
     return asset_tools.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def compiles(m, name):
+    """False (logged) when the material has no shader instructions: it failed to compile, and the
+    engine would draw it as the default material."""
+    try:
+        st = mel.get_statistics(m)
+        n = int(st.get_editor_property("num_pixel_shader_instructions"))
+    except Exception as e:  # noqa: BLE001
+        log("%s: statistics unavailable (%s)" % (name, e))
+        return True
+    if n <= 0:
+        unreal.log_error("[DeadIron] weather: %s doesn't compile (0 pixel shader instructions): open it in the editor for the error" % name)
+        return False
+    log("%s: %d pixel shader instructions, %d nodes" % (name, n, _node_count(m)))
+    return True
 
 
 class Graph:
@@ -1288,7 +1343,8 @@ def build():
                      ("M_DIRainShaft", rain_shaft_material), ("M_DIRainbow", rainbow_material),
                      ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material)):
         try:
-            made[name] = fn() is not None
+            m = fn()
+            made[name] = m is not None and compiles(m, name)
         except Exception as e:  # noqa: BLE001
             unreal.log_warning("[DeadIron] weather: %s failed: %s" % (name, e))
             made[name] = False
