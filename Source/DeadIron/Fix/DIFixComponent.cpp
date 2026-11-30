@@ -238,7 +238,7 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 	// (Her starter: on her own starter part where she has one drawn.)
 	if (P == EDIServicePoint::Starter)
 		if (const UStaticMeshComponent* M = T->PartMesh(TEXT("starter")))
-			if (M->IsVisible())
+			if (ADITruck::PartShown(M))
 			{
 				Out = M->Bounds.Origin;
 				return true;

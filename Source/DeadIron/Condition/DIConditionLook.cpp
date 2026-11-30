@@ -157,7 +157,8 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 	}
 	T->Dents = Dents;
 	T->Bend = Bend;
-	M->SetVisibility(C->IsVisible());
+	// (The part's own flag: IsVisible() turns false in a game world once the part is hidden in game below.)
+	M->SetVisibility(C->GetVisibleFlag());
 	C->SetHiddenInGame(true);
 }
 } // namespace DIConditionLookDetail
@@ -253,7 +254,9 @@ void SyncTwins()
 			continue;
 		}
 		// (Shown when the part is: ShowPart sets the visibility of both.)
-		if (M->IsVisible() != C->IsVisible()) M->SetVisibility(C->IsVisible());
+		// (Its own flag, not IsVisible(): that is false for every dented part, hidden in game for its twin,
+		// and the twin followed it out of sight: 0.3/0.4's dented panels vanished.)
+		if (M->GetVisibleFlag() != C->GetVisibleFlag()) M->SetVisibility(C->GetVisibleFlag());
 		for (int32 S = 0; S < L[I].Slots.Num(); ++S)
 		{
 			const int32 Mi = C->GetMaterialIndex(L[I].Slots[S]);
