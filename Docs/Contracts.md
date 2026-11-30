@@ -64,14 +64,43 @@ A contract is done when **all its goals hold together**, checked by the world th
 |---|---|
 | `UDIContractSubsystem` | Host: the `Book`, stepped twice a second against the world; posts the map's own cards once its recovery jobs stand; the save section `contracts`. Host calls: `HostPost`, `HostTake`, `HostWithdraw`, `HostGiveUp`, `HostAmend`, `HostCharge`, `HostRefund`, `HostAward`, `HostTagTruck`, `SetCustomFacts`, `HostBought`. Every machine: `Purse`, `Reputation`, `TierOpen`, `Contracts`, `Find`, `Now`, `PriceOf`, `OnChanged`, `OnPaid`; draws the list at the top left |
 | `ADIContractState` | What every machine sees, replicated: purse, reputation, tier, the clock, the contracts. A CB call's true place is never sent, only its wedge. `MulticastPaid` carries the paid and spent lines |
-| `SDIContractsPage` | The board's Contracts page: on offer (a button each), what the team has on, lately ended |
+| `SDIContractsPage` | The board's panel: a pinned note for each contract on offer (pick it to take it) and each the team has on, then what lately ended |
+| `ADIContractPinboard` | The notes pinned to the board in the world, one per contract on offer or taken (`Sim/Contracts/Pinboard` lays them out) |
 | `ADIContractTest` | The co-op check |
 
-The noticeboard (`Shed/SDINoticeboard`) is now tabbed. `Shed/DIBoardPages.h` is the registry: an area
-registers a page (id, title, order, a function that makes its widget) from its world subsystem on every
-machine. Vehicles is the board's own page (order 10) and shows each price; Contracts is 20; Upgrades 30
-and Parts 40 are other threads'. The purse shows at the top of every page. Taking a card goes to the
-host through `UDINoticeboardHands::TakeContract` (checked within 6 m of a board for a board card).
+## The board is for contracts
+
+The person, 30 Nov: "only contracts are available on the noticeboard", and its pinned notes are to be
+the current contracts. So:
+
+- **The pinned notes** (`Sim/Contracts/Pinboard`, drawn by `Contracts/ADIContractPinboard`). The board's
+  model is a bare cork (`Tools/shed/make_shed_models.py`). On every machine the contract subsystem stands
+  one `ADIContractPinboard` on each actor tagged `DINoticeboard`; it pins one note for each contract on
+  offer or taken, and nothing else. A printed sheet is work that came to the board, a yellow slip is a
+  message taken down from the CB or a job come upon. Each note has the title, pay and tier, who and
+  where (a CB job's wedge in words), the brief, the time to do it and how long it stays up; a taken one
+  is stamped TAKEN in red and counts down, and says LATE in red past its time. A note keeps its place
+  (5 by 3 on the 1.10 x 0.80 m cork) while its contract lives; with more than fifteen, taken jobs get a
+  place first and the rest wait. Redrawn when the list changes and every half minute. The board's facing
+  is read off its mesh (thin front to back, its back at its origin), as `ue_shed.py` reads the
+  importer's frame. Paper is the engine's cube, text is `UTextRenderComponent`; nothing collides.
+- **The panel** (`Shed/SDINoticeboard`) at the board shows the contracts and nothing else, drawn as the
+  same notes (`SDIContractsPage`): pick a note to take it. No tabs.
+- **The order book** holds every other page. It is a ledger on a shelf under the board (`order_book`,
+  our own model, tagged `DIOrderBook`; `UDIShedSubsystem::Books()`), read with Interact
+  (`UDINoticeboardHands::OpenBook`): the same panel, headed THE ORDER BOOK, with a tab for Vehicles
+  (the board's old page) and for each page registered in `Shed/DIBoardPages.h` but the contracts
+  (Reports, Upgrades, the shop's). Nobody's page changed: registering is as it was. Looking between
+  the board and the book, the hands take the one the eyes are more squarely on. `HostNearBoard()` is
+  true near either.
+- **Where the pages go from here.** The shop catalogue is to order vehicles and parts (the person's
+  choice, 30 Nov); when it does, the shop stops registering its page and calls
+  `DIBoardPages::Unpin("vehicles")`. Upgrades and Reports stay in the order book. When the book holds
+  no pages it gives no prompt.
+- **A level dressed before the order book came in** (no `DIOrderBook` actor) keeps every page on the
+  board as tabs behind the contracts, so nothing is out of reach until `Tools/shed/ue_shed.py` is run.
+- Taking a card goes to the host through `UDINoticeboardHands::TakeContract` (checked within 6 m of a
+  board for a board card).
 
 Ordering a vehicle (`UDIShedSubsystem::HostOrderAny`) asks `PriceOf` first and refuses, in words, when
 the purse can't cover it; `HostBought` takes the money or uses up the free truck. Hands-off test runs
@@ -89,8 +118,10 @@ powershell -ExecutionPolicy Bypass -File Tools\contract_test.ps1 -Editor "<Unrea
 ```
 
 Two copies on one PC, in the yard (it needs its noticeboard: `Tools/shed/ue_shed.py`). Host passes:
-`contract:joined`, `board-page`, `tiers` (a tier 3 card refused), `first-truck-free`, `cant-afford`,
-`posted`, `guest-took` (the guest took the card at the board from its own machine), `paid` (nothing
+`contract:joined`, `board-page`, `order-book` (the ledger is under the board and holds the other
+pages), `tiers` (a tier 3 card refused), `first-truck-free`, `cant-afford`,
+`posted`, `guest-took` (the guest took the card at the board from its own machine), `pinned` (the
+board in the shed has a note for that card, with its title, stamped TAKEN), `paid` (nothing
 before the work is done, then the pay with the early bonus, the purse and reputation), `bought` (the
 purse buys a trailer), `saved`, `host-done`. Guest passes: `guest-asked`, `guest-saw-pay`,
 `guest-banner`, `guest-told`, `guest-done`. Ends `CONTRACT TEST: PASS` or `FAILED`.

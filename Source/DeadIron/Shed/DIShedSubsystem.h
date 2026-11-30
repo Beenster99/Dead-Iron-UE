@@ -44,6 +44,10 @@ public:
 
 	// Every machine: the noticeboards in the level (looked for again while there are none).
 	const TArray<TWeakObjectPtr<AActor>>& Boards();
+	// Every machine: the order books (props tagged DIOrderBook): where the pages that are not contracts
+	// are kept, now the board is for contracts (Shed/DIBoardPages.h).
+	static const FName BookTag;
+	const TArray<TWeakObjectPtr<AActor>>& Books();
 	// Every machine: the shed's light switches (props tagged DILightSwitch; Shed/DIShedLights).
 	const TArray<TWeakObjectPtr<AActor>>& Switches();
 	// Every machine: what the board offers (Data/Vehicles/index.json, the kinds the truck sim drives).
@@ -64,8 +68,8 @@ public:
 	int32 UsedPriceOf(FName Kind);
 
 private:
-	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList;
-	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0;
+	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList, BookList;
+	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0, BooksLookedAt = -1.0;
 	// The level's actors tagged Tag, looked for again every 2 s while there are none.
 	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	std::vector<DeadIronShed::Offer> OfferList;

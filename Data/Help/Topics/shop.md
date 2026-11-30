@@ -8,12 +8,12 @@ keys: PageDown, PageUp
 covers: Docs/Shop.md
 ---
 The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
-and supplies. Shed upgrades are bought separately, on the noticeboard ([[upgrades]]).
+and supplies. Shed upgrades are bought separately, in the order book under the noticeboard ([[upgrades]]).
 
 ## Where it is
 
 On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
-over it. Look at it and press **E** (the pad's **A**). The noticeboard's **Parts** tab opens it too
+over it. Look at it and press **E** (the pad's **A**). The order book's **Parts** tab opens it too
 ([[noticeboard]]).
 
 ## Finding something

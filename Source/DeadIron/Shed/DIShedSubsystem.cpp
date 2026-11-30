@@ -24,6 +24,7 @@
 #include "Sim/Shop/Trade.h"
 
 const FName UDIShedSubsystem::BoardTag(TEXT("DINoticeboard"));
+const FName UDIShedSubsystem::BookTag(TEXT("DIOrderBook"));
 
 UDIShedSubsystem* UDIShedSubsystem::Get(const UObject* WorldContext)
 {
@@ -108,6 +109,12 @@ const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Boards()
 {
 	Tagged(BoardTag, BoardList, BoardsLookedAt);
 	return BoardList;
+}
+
+const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Books()
+{
+	Tagged(BookTag, BookList, BooksLookedAt);
+	return BookList;
 }
 
 const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Switches()

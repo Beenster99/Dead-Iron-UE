@@ -11,9 +11,18 @@ Contracts are paid work for the team. Take a card at the shed's noticeboard, do 
 
 ## Taking a contract
 
-1. Walk up to the noticeboard in the shed and press **E** (on a controller, **A**) ([[noticeboard]]).
-2. Pick the **Contracts** tab.
-3. Each card says who is asking, where, what it pays and its two times. Pick a card to take it.
+The notes pinned to the noticeboard in the shed are the contracts going just now, and nothing else. You can read them from where you stand.
+
+| On the cork | What it is |
+|---|---|
+| **A white sheet** | Work that came to the board |
+| **A yellow slip** | A message taken down from the CB, or a job you came upon |
+| **TAKEN in red** | A job the team has on, with the time left |
+| **LATE in red** | A job past its time. It pays less by the minute |
+
+1. Walk up to the noticeboard and press **E** (on a controller, **A**) ([[noticeboard]]).
+2. The board opens on the same notes and nothing else. Each says who is asking, where, what it pays and its two times.
+3. Pick a note to take it.
 
 The job is then the whole team's. You can hold four at once.
 
@@ -38,7 +47,7 @@ The purse and what the team has on show at the top left of the screen, each with
 
 ## What the purse buys
 
-Your first truck is free. After that vehicles are bought at the noticeboard, and each shows its price. If the purse can't cover it the board says so.
+Your first truck is free. After that vehicles are bought from the order book under the noticeboard, and each shows its price. If the purse can't cover it the book says so.
 
 ## Tiers and reputation
 

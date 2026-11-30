@@ -1,6 +1,11 @@
-// The noticeboard's pages (Docs/Shed.md "The noticeboard", Docs/Contracts.md): the board is one panel
-// with a tab for each page. "Vehicles" is the board's own; other areas add theirs here, so nobody edits
-// anybody else's panel: Contracts (the contract core), Upgrades (the shed's upgrades), Parts (the shop).
+// The noticeboard's pages (Docs/Shed.md "The noticeboard", Docs/Contracts.md). The board is for
+// contracts: it shows the pinned jobs and nothing else (the person, 30 Nov: "only contracts are
+// available on the noticeboard"). Every other page registered here (Reports, Upgrades, and the board's
+// old Vehicles page until the shop catalogue orders vehicles) is kept in the order book, the ledger on
+// the shelf under the board (a prop tagged DIOrderBook): the same panel, opened there. Registering is
+// as it was, so nobody's page changed; a page that finds a home of its own stops calling Register (or,
+// for Vehicles, calls Unpin("vehicles")). In a level dressed before the order book came in, the board
+// still carries every page as a tab behind the contracts, so nothing is ever out of reach.
 //
 //   DIBoardPages::Register({TEXT("upgrades"), FText::FromString(TEXT("Upgrades")), 30,
 //       [](UDINoticeboardHands* Hands) { return SNew(SMyPage).Hands(Hands); }});
@@ -27,8 +32,19 @@ struct FDIBoardPage
 namespace DIBoardPages
 {
 void Register(const FDIBoardPage& Page);
-// In tab order.
+// Takes a page off the board for good (it has a home elsewhere now): "vehicles" for the board's own
+// vehicles page, or a registered page's id. Call it on every machine, as Register.
+void Unpin(FName Id);
+bool IsUnpinned(FName Id);
+// In tab order, without the unpinned.
 const TArray<FDIBoardPage>& All();
+// How many pages the order book holds now (the vehicles page, unless unpinned, and every registered
+// page but the contracts).
+int32 BookPages();
+// The id of the contract core's page, the one the board shows.
+extern const FName ContractsPage;
+// A sheet of paper for a page to write on, and the red of a pin or a stamp.
+extern const FLinearColor Slip, Stamp;
 // The board's colours and lettering, so every page looks pinned to the same cork.
 FSlateFontInfo Font(int32 Size, bool bBold = false);
 extern const FLinearColor Ink, Cork, Paper, Faint, Good, Bad;

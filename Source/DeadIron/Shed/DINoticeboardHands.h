@@ -33,11 +33,15 @@ public:
 	// The owner's machine: order a kind on the board (the panel's buttons).
 	void Order(FName Kind, bool bSecondHand = false);
 	// The owner's machine: open the board's panel (as Interact does at the board), at a page of it
-	// (Shed/DIBoardPages.h; none: its vehicles).
+	// (Shed/DIBoardPages.h; none: its first, the contracts). A page that is kept in the order book opens there.
 	void OpenBoard(FName Page = NAME_None);
+	// The owner's machine: the order book you stand at, looking at it (null: none), and its panel: every
+	// page that is not a contract (Shed/DIBoardPages.h), at a page of it (none: its first).
+	AActor* AtBook() const { return Book.Get(); }
+	void OpenBook(FName Page = NAME_None);
 	// The owner's machine: take a contract on the board's Contracts page (Contracts/SDIContractsPage).
 	void TakeContract(int32 Id);
-	// The host: whether this player stands near a noticeboard (every page's server call checks it).
+	// The host: whether this player stands near a noticeboard or an order book (every page's server call checks it).
 	bool HostNearBoard() const;
 	// What the host said back last (the tests read it).
 	const FString& LastSaid() const { return Said; }
@@ -47,9 +51,11 @@ public:
 
 private:
 	APlayerController* LocalPC() const;
-	TWeakObjectPtr<AActor> Board, Switch;
+	TWeakObjectPtr<AActor> Board, Switch, Book;
 	// The nearest of these within Reach that the eyes are on (its middle within about 35 degrees); D: how far.
 	static AActor* LookedAt(const TArray<TWeakObjectPtr<AActor>>& Of, const FVector& Eye, const FVector& Dir, float& D);
+	// How squarely the eyes are on a thing's middle (1: dead on).
+	static float OnIt(const AActor* A, const FVector& Eye, const FVector& Dir);
 
 	UFUNCTION(Server, Reliable)
 	void ServerOrder(FName Kind, bool bSecondHand);

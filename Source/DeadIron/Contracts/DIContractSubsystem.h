@@ -91,7 +91,7 @@ private:
 	std::vector<DeadIronContracts::TypeDef> TypeList;
 	DeadIronContracts::Prices PriceList;
 	bool bDataRead = false, bFixedPosted = false, bCharging = true;
-	float SinceStep = 0.f, SinceWrite = 0.f, FixedWaited = 0.f;
+	float SinceStep = 0.f, SinceWrite = 0.f, FixedWaited = 0.f, SincePins = 1.f;
 	int32 WrittenVersion = -1;
 	TMap<FString, TWeakObjectPtr<ADITruck>> Tagged;
 	TSet<FString> FoundOnce;

@@ -19,8 +19,10 @@ public:
 	SLATE_BEGIN_ARGS(SDINoticeboard) {}
 	SLATE_ARGUMENT(TWeakObjectPtr<UDINoticeboardHands>, Hands)
 	SLATE_ARGUMENT(std::vector<DeadIronShed::Offer>, Offers)
-	// The page to open at (none: vehicles).
+	// The page to open at (none: the first).
 	SLATE_ARGUMENT(FName, Page)
+	// Whether this is the order book (every page but the contracts), not the board (the contracts).
+	SLATE_ARGUMENT(bool, Book)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
