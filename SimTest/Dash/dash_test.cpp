@@ -12,6 +12,9 @@
 //      notch (a quick click still moves it), the wheel is held and dragged, and a look at the rim takes it.
 //   6. Her driver sits behind her wheel: the eye straight back from its middle, above it.
 //   7. The view from behind: zoomed between its limits, and eased back behind her only once left alone.
+//   8. Her levers move (the person, 30 Nov 2026: "the levers that I click on should move"): every lever her
+//      cab offers the mouse is a mesh of its own (vehicle.json `levers`), gone from her fixed fittings, on
+//      the place the mouse takes it, and turned as it is set: notch to notch, the gear stick through its gate.
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -20,6 +23,7 @@
 
 #include "Dash/CabGrip.h"
 #include "Dash/Dash.h"
+#include "Dash/Levers.h"
 #include "simtest.h"
 #include "Vehicle/Cab.h"
 #include "Vehicle/SimJson.h"
@@ -333,6 +337,144 @@ int main()
 		double Ang = 120.0;
 		for (int I = 0; I < 600; ++I) Ang = SettleAngle(Ang, 0.0, 10.0, 1.0 / 60.0, T);
 		SIMTEST_NEAR(Ang, 0.0, 0.5, "in ten seconds it is behind her again");
+	}
+
+	// ---- 8. her levers move ----
+	SIMTEST_SECTION("8. her levers move");
+	{
+		Json CabList;
+		SIMTEST_CHECK(Json::ParseFile("Data/Vehicles/cabs.json", CabList), "Data/Vehicles/cabs.json reads");
+		int KindsSeen = 0, Levers = 0;
+		for (const auto& KV : CabList.O)
+		{
+			const std::string& Kind = KV.first;
+			if (Kind[0] == '_') continue;
+			std::vector<CabLever> List;
+			if (!SIMTEST_CHECK(ReadLeversFile("Data/Vehicles/" + Kind + "/vehicle.json", List), (Kind + ": her vehicle.json lists her levers").c_str())) continue;
+			KindsSeen++;
+			// Her fixed fittings, by their triangles' middles (to the mm).
+			std::map<long long, int> Fixed;
+			auto Key = [](const V3& C) { return (llround(C.x * 1000) * 4000003LL + llround(C.y * 1000)) * 4000037LL + llround(C.z * 1000); };
+			{
+				std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
+				SIMTEST_CHECK(DeadIronWorkshop::ReadGlb("Data/Vehicles/" + Kind + "/parts/fixtures.glb", Prims), (Kind + ": her fixtures read").c_str());
+				for (const auto& Prim : Prims)
+				{
+					const size_t N = Prim.Idx.empty() ? Prim.Pos.size() : Prim.Idx.size();
+					auto At = [&](size_t i) { return Prim.Pos[Prim.Idx.empty() ? i : Prim.Idx[i]]; };
+					for (size_t i = 0; i + 2 < N; i += 3)
+					{
+						const V3 C = (At(i) + At(i + 1) + At(i + 2)) * (1.0 / 3.0);
+						Fixed[Key(V3(-C.x, C.y, -C.z))]++;
+					}
+				}
+			}
+			const Json* Controls = CabList.Get(Kind) ? CabList.Get(Kind)->Get("controls") : nullptr;
+			for (size_t c = 0; Controls && c < Controls->Size(); c++)
+			{
+				const Json& Ctl = Controls->A[c];
+				const std::string Id = Ctl.Str("id");
+				if (GripOf(Id) != EGrip::Lever) continue;
+				const CabLever* L = FindLever(List, Id);
+				if (!SIMTEST_CHECK(L, (Kind + ": her " + Id + " is a lever of its own").c_str())) continue;
+				Levers++;
+				// Its mesh, upright about its pivot (design frame, about the pivot).
+				std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
+				std::vector<V3> Pts;
+				if (!SIMTEST_CHECK(DeadIronWorkshop::ReadGlb("Data/Vehicles/" + Kind + "/parts/" + L->Mesh + ".glb", Prims), (Kind + ": " + L->Mesh + ".glb reads").c_str())) continue;
+				for (const auto& Prim : Prims)
+				{
+					const size_t N = Prim.Idx.empty() ? Prim.Pos.size() : Prim.Idx.size();
+					for (size_t i = 0; i < N; i++)
+					{
+						const V3 G = Prim.Pos[Prim.Idx.empty() ? i : Prim.Idx[i]];
+						Pts.push_back(V3(-G.x, G.y, -G.z));
+					}
+				}
+				// Its places: every notch (every gear), and the values the truck sets between.
+				std::vector<double> Values;
+				if (L->Control == ELever::Stick)
+					for (int g = -1; g <= L->Forward; g++) Values.push_back(g);
+				else if (L->Control == ELever::Notch)
+					for (const auto& N : L->Notches) Values.push_back(N.first);
+				else
+					Values = {0.0, 1.0};
+				const Json* AtJ = Ctl.Get("at");
+				const V3 Clicked = AtJ ? V3(AtJ->At(0), AtJ->At(1), AtJ->At(2)) : V3();
+				double Nearest = 1e9, Spread = 0.0, Left = 1.0;
+				std::vector<V3> Tips;
+				// (cabs.json has a lever where it is clicked: at its knob in the middle of its throw.)
+				std::vector<LeverPose> Poses;
+				for (double Val : Values) Poses.push_back(PoseFor(*L, Val));
+				if (L->Control != ELever::Stick)
+				{
+					LeverPose Middle;
+					Middle.Angle = 0.5 * (Poses.front().Angle + Poses.back().Angle);
+					Poses.push_back(Middle);
+				}
+				for (const LeverPose& Pose : Poses)
+				{
+					const Quat Q = LeverTurn(*L, Pose);
+					size_t Same = 0;
+					V3 Tip;
+					double Far = -1;
+					for (size_t i = 0; i < Pts.size(); i++)
+					{
+						const V3 P = L->Pivot + Pts[i].Rotated(Q);
+						Nearest = std::min(Nearest, (P - Clicked).Length());
+						if (Pts[i].Length() > Far) Far = Pts[i].Length(), Tip = P;
+						if (i % 3 == 2)
+						{
+							const V3 C = (L->Pivot + Pts[i - 2].Rotated(Q) + L->Pivot + Pts[i - 1].Rotated(Q) + P) * (1.0 / 3.0);
+							Same += Fixed.count(Key(C));
+						}
+					}
+					Left = std::min(Left, double(Same) / double(std::max<size_t>(1, Pts.size() / 3)));
+					for (const V3& T : Tips) Spread = std::max(Spread, (T - Tip).Length());
+					Tips.push_back(Tip);
+				}
+				char What[240];
+				std::snprintf(What, sizeof What, "%s: her %s's mesh is where the mouse takes it (%.1f cm from it at its nearest place)", Kind.c_str(), Id.c_str(), Nearest * 100);
+				SIMTEST_CHECK(Nearest < 0.06, What);
+				std::snprintf(What, sizeof What, "%s: her %s is no longer drawn in her fixed fittings too", Kind.c_str(), Id.c_str());
+				SIMTEST_CHECK(Left < 0.05, What);
+				std::snprintf(What, sizeof What, "%s: her %s's knob moves %.1f cm across its places", Kind.c_str(), Id.c_str(), Spread * 100);
+				SIMTEST_CHECK(Spread > 0.04, What);
+			}
+			// The ones the mouse doesn't work (a tank's steering levers) are drawn as they are set too.
+			for (const CabLever& L : List)
+				SIMTEST_CHECK(TurnAngle(LeverTurn(L, PoseFor(L, 1.0))) > 0.05 || TurnAngle(LeverTurn(L, PoseFor(L, -1.0))) > 0.05,
+					(Kind + ": her " + L.Id + " turns as it is set").c_str());
+		}
+		SIMTEST_CHECK(KindsSeen >= 8 && Levers >= 50, "every cab's levers are meshes of their own");
+
+		// Notch to notch at its own pace, and the stick through its gate (back to the crossway, across, in).
+		CabLever Stick;
+		Stick.Control = ELever::Stick;
+		Stick.Forward = 5;
+		LeverPose Now = PoseFor(Stick, 1), Want = PoseFor(Stick, 4);
+		SIMTEST_CHECK(Now.Plane == 0.0 && Now.Depth == 1.0 && Want.Plane == 1.0 && Want.Depth == -1.0, "first is forward in the left of the gears, fourth back in the next");
+		bool bAcrossOut = true, bCrossed = false;
+		for (int i = 0; i < 200 && !(Now == Want); i++)
+		{
+			const LeverPose Next = StepPose(Stick, Now, Want, 1.0 / 60.0);
+			if (Next.Plane != Now.Plane && std::fabs(Now.Depth) > 1e-9) bAcrossOut = false;
+			if (Next.Plane != Now.Plane) bCrossed = true;
+			Now = Next;
+		}
+		SIMTEST_CHECK(Now == Want, "the stick gets to fourth");
+		SIMTEST_CHECK(bCrossed && bAcrossOut, "it goes across only in the crossway (never across a slot)");
+		CabLever Notch;
+		Notch.Notches = {{1, -0.35}, {0, 0.35}};
+		const LeverPose High = PoseFor(Notch, 1), Low = PoseFor(Notch, 0);
+		SIMTEST_NEAR(High.Angle, -0.35, 1e-9, "range in HIGH stands forward (Dead Iron's -0.35)");
+		SIMTEST_NEAR(Low.Angle, 0.35, 1e-9, "in LOW, back");
+		const LeverPose Mid = StepPose(Notch, High, Low, 0.05);
+		SIMTEST_CHECK(Mid.Angle > High.Angle && Mid.Angle < Low.Angle, "it swings over, not jumps");
+		CabLever Hand;
+		Hand.Notches = {{0, -0.4}, {0.25, -0.2}, {0.5, 0.0}, {0.75, 0.2}, {1, 0.4}};
+		SIMTEST_NEAR(PoseFor(Hand, 0.6).Angle, 0.08, 1e-9, "the hand throttle stands between its notches as the truck sets it");
+		SIMTEST_NEAR(TurnAngle(LeverTurn(Notch, High)), 0.35, 1e-9, "a notched lever turns by its angle");
 	}
 	return SimTest::Finish("dash_test");
 }

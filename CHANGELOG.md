@@ -5,6 +5,31 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
+## 0.5.1 (next build)
+
+Fixes to 0.5.0 for co-op play:
+- The parts book orders New and Rough runner trucks again (not only "Won't run").
+- The contract pinboard's notes and pins are the shed's own models, not grey shapes; the cab dials
+  have their faces (cooked).
+- The inspection pit is open (no ground drawn in it).
+- Workshop: one click picks a part up and the next puts it down. Push the trailer by hand, climb a
+  truck's side, the winch hook on left click.
+- The release now checks that a friend can join (host and joiner) and that the parts book sells, for
+  both, in the packaged game.
+
+## 0.5.0 (30 November 2026)
+
+- Cabs: working dials in every cab and a centred driving panel; truck lamps and brake lamps; cab
+  mouse controls; the chase camera's zoom and ease back.
+- The shed: painted bays and a working inspection pit; the noticeboard holds only contracts, with an
+  order book for the rest; the parts book orders vehicles in four conditions.
+- Leaning into the engine bay (bending from the hips), clickable engine levers, the winch hook on show;
+  left click opens, shuts and switches as well as picking up and putting down.
+- Wet grass in rain: darker with a little sheen. Water: foam only on white water, no standing water
+  slabs mirroring hills.
+- Fixes from 0.4.0 builds 7 and 8: UE 5.8 compile fixes, the start check's jack, the sound check on
+  the estate, the weather builder keeping its materials.
+
 ## 0.4.0 (30 November 2026)
 
 - Make a Map: the map baker bakes a real square of Britain into a map pack (ground, bridges, water,

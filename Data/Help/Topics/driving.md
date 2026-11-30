@@ -21,6 +21,7 @@ Her switches and levers work by hand, with the mouse, as in Dead Iron. Put the d
 - **Hold left click** on the starter to turn her over; let go to stop.
 - **Hold left click** on a lever (the gear knob, range, front axle, diff lock, handbrake, hand throttle, AIR, the winch lever) and **drag the mouse** forward or back to move it notch by notch. While you hold it the mouse works the lever, not your head. Forward is a higher gear, HIGH range, front axle out, diff open, handbrake off and fewer revs; back is the other way. A quick **left click** moves it a notch forward (or over, if it has two places), **right click** a notch back.
 - The winch lever is sprung: hold it back to wind in, forward to pay out; let go and it goes back to the middle.
+- Every lever moves as you work it: the gear knob goes through its gate (out to the middle, across, then into the gear), and the others swing to their notches. The Scout's handbrake lies between the seats and lifts up when it is on.
 - **Hold left click** on the steering wheel's rim and **drag the mouse** left or right to steer. Let go and the wheel stays where you left it, until the keys or the stick move it.
 - The controller's **A** works what the dot is on, a lever a notch at a time.
 - The work lights are drawn but don't work yet.

@@ -161,6 +161,15 @@ stripes.
   20 cm in. A baked map's ground is built in the game (`MapBaker/ADIBakedGround`): once the yard rig is
   carried, the pit blocks' bounds become a hole its full-detail chunks leave out
   (`Sim/Map/GroundMesher` `GroundChunkSpec::Holes`, `SimTest/Map/ground_mesher_test`).
+- **The rut patch** (`Ground/ARutPatch`, the ground drawn as real shapes 48 m round the player, with the
+  base ground under it dropped 1.5 m): 0.5.0 showed the pit full of gravel to the floor because the patch
+  drew the survey's height straight across it. `ADIEstate` now gives the map's ground the pit blocks' bounds
+  as a hole (`FEstateGround::SetHoles`), and the patch draws nothing in any cell touching it
+  (`FEstateSurvey::Drawn`), the same cells the tiles leave out.
+- **On the PC**: `make_terrain.py` stamps the cut cells into `terrain.json` (`pit_cells`) and `ue_shed.py`
+  fails if they aren't the pit's as it is now (tiles made before the pit: re-run `make_terrain.py`, the estate
+  builder, then `ue_shed.py`). `Tools/release/package.ps1` runs `pit_test.ps1`, so a release with a filled
+  pit fails.
 - **Trucks**: the estate's and a baked map's trucks drive on the map's own ground (`FEstateGround`), so a
   wheel never drops in; the check makes sure every truck's tyres stand on the floor either side of it at the
   bay (her narrowest axle's half track less half her tyre, wider than half the pit by 5 cm).

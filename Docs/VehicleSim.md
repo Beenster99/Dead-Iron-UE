@@ -187,3 +187,10 @@ trace. Looking down (8 to 20 degrees and more) into a truck within 2.5 m, the wa
 the look up to 55 cm, as far as a 10 cm head goes clear (`Game/DICharacter::Lean`, `FLean`), so the dot
 stays on what is looked at. `SimTest/Reach` checks every bonneted kind from her own part bounds:
 `-DIBayTest` (bay:part-boxes, bay:stand-in, bay:lean) checks it in the game.
+
+Climbing (0.5.0, the person: "a clip box ... stopping me from climbing up the side of a vehicle"): the
+part boxes can be stepped up onto (`CanCharacterStepUpOn` yes), and the Jump key facing a truck climbs
+onto a ledge 35 cm to 1.6 m up within 80 cm ahead (a wing, a tyre, a bumper) when there is room on top
+(`ADICharacter::Jump`/`FindClimb`, `FClimb`; the host checks and moves them too, `ServerClimb`).
+`SimTest/Reach` checks every bonneted kind has places to climb onto and that from up there, leaning in,
+her stop lever is in a hand's reach; `-DIBayTest` bay:climb climbs her right wing.

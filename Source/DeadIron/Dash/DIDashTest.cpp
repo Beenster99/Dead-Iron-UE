@@ -60,6 +60,13 @@ void ADIDashTest::Shot(const FString& Name)
 	UE_LOG(LogDeadIron, Display, TEXT("dash: picture %s"), *(Dir / (Name + TEXT(".png"))));
 }
 
+float ADIDashTest::Swung(const ADITruck* T, const FString& Id, const FQuat& Before) const
+{
+	FQuat Now;
+	if (!T || !T->LeverTurnNow(Id, Now)) return -1.f;
+	return float(Now.AngularDistance(Before));
+}
+
 void ADIDashTest::Next(EStep S)
 {
 	Step = S;
@@ -238,6 +245,7 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			if (StepAge < 1.0) return;
 			if (!T->AimedCabControl() || T->AimedCabControl()->Id != "range")
 				return Fail(TEXT("dash:mouse"), FString::Printf(TEXT("looking at the range lever, the dot is on %s"), T->AimedCabControl() ? UTF8_TO_TCHAR(T->AimedCabControl()->Label.c_str()) : TEXT("nothing")));
+			bRangeLever = T->LeverTurnNow(TEXT("range"), RangeBefore);
 			T->TestGrip(true);
 			++Sub, StepAge = 0.0;
 			return;
@@ -257,6 +265,13 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			if (T->TestControls().Range != 0) return Fail(TEXT("dash:mouse"), TEXT("the range lever dragged back didn't go into LOW"));
 			if (!T->CabGripped().IsEmpty()) return Fail(TEXT("dash:mouse"), TEXT("let go, the lever is still in hand"));
 			Pass(TEXT("dash:mouse range lever held and dragged back: LOW"));
+			// The person (30 Nov 2026): "the levers that I click on should move".
+			if (!bRangeLever) return Fail(TEXT("dash:lever-moves"), TEXT("her range lever has no mesh of its own (vehicle.json levers; Tools/vehicles/ue_import_vehicles.py)"));
+			{
+				const float By = Swung(T, TEXT("range"), RangeBefore);
+				if (By < 0.3f) return Fail(TEXT("dash:lever-moves"), FString::Printf(TEXT("the range lever dragged into LOW, but its mesh swung only %.2f rad"), By));
+				Pass(FString::Printf(TEXT("dash:lever-moves range lever's mesh swung %.2f rad into LOW"), By));
+			}
 			StepAge = 0.0;
 			++Sub;
 			return;
@@ -286,6 +301,89 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			T->TestPedals(0.f, 0.f, 0.f);
 			T->TestControls().Steer = 0.f;
 			T->TestControls().Range = 1;
+			return Next(EStep::Levers);
+		}
+		}
+	}
+	case EStep::Levers:
+	{
+		// Every lever's mesh turns as it is set: the gear stick, range, front axle, diff lock, handbrake, hand
+		// throttle, AIR; the winch lever while the mouse holds it back (it springs to its middle).
+		if (!T) return Fail(TEXT("dash:levers"), TEXT("the truck went"));
+		FDITruckControls& C = T->TestControls();
+		switch (Sub)
+		{
+		case 0:
+			if (StepAge < 1.0) return;   // (the range lever back in HIGH)
+			LeverBefore.Reset();
+			for (const FString& Id : T->LeverIds())
+			{
+				FQuat Q;
+				if (T->LeverTurnNow(Id, Q)) LeverBefore.Add(Id, Q);
+			}
+			if (LeverBefore.Num() < 5) return Fail(TEXT("dash:levers"), FString::Printf(TEXT("she has %d levers of her own (vehicle.json levers; imported?)"), LeverBefore.Num()));
+			C.Gear = 2;
+			C.Range = 0;
+			C.bFourWD = !C.bFourWD;
+			C.bDiffLock = !C.bDiffLock;
+			C.bHandbrake = !C.bHandbrake;
+			C.HandThrottle = 1.f;
+			C.Ctis = 1;
+			++Sub, StepAge = 0.0;
+			return;
+		case 1:
+		{
+			if (StepAge < 1.0) return;
+			TArray<FString> Still, Moved;
+			for (const TPair<FString, FQuat>& B : LeverBefore)
+			{
+				if (B.Key == TEXT("winch") || B.Key.StartsWith(TEXT("lever"))) continue;
+				const float By = Swung(T, B.Key, B.Value);
+				if (By < 0.1f) Still.Add(FString::Printf(TEXT("%s (swung %.2f rad)"), *B.Key, By));
+				else Moved.Add(FString::Printf(TEXT("%s %.2f"), *B.Key, By));
+			}
+			C.Gear = 0;
+			C.Range = 1;
+			C.bFourWD = !C.bFourWD;
+			C.bDiffLock = !C.bDiffLock;
+			C.bHandbrake = !C.bHandbrake;
+			C.HandThrottle = 0.f;
+			C.Ctis = 0;
+			if (!Still.IsEmpty()) return Fail(TEXT("dash:levers"), TEXT("set, these levers' meshes didn't move: ") + FString::Join(Still, TEXT(", ")));
+			Pass(TEXT("dash:levers meshes turned as set: ") + FString::Join(Moved, TEXT(", ")));
+			if (!LeverBefore.Contains(TEXT("winch"))) return Next(EStep::Volts);
+			++Sub, StepAge = 0.0;
+			return;
+		}
+		case 2:   // look at the winch lever, and take it
+		{
+			const DeadIronSim::CabSeat* S = T->Seat();
+			const DeadIronSim::CabControl* W = S ? S->Find("winch") : nullptr;
+			if (!W) return Fail(TEXT("dash:levers"), TEXT("a winch lever but no place to click it (Data/Vehicles/cabs.json)"));
+			LookAtDesign(T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(W->At)));
+			if (StepAge < 1.0) return;
+			{
+				FQuat Q;
+				T->LeverTurnNow(TEXT("winch"), Q);
+				LeverBefore.Add(TEXT("winch"), Q);
+			}
+			T->TestGrip(true);
+			++Sub, StepAge = 0.0;
+			return;
+		}
+		case 3:
+			if (StepAge < 0.3) return;
+			if (T->CabGripped() != TEXT("winch")) return Fail(TEXT("dash:levers"), TEXT("looking at the winch lever, a click didn't take it"));
+			T->TestGrip(true, FVector2D(0.0, DeadIronDash::GripTuning().Notch * 1.5));
+			++Sub, StepAge = 0.0;
+			return;
+		default:
+		{
+			if (StepAge < 0.6) return;
+			const float By = Swung(T, TEXT("winch"), LeverBefore.FindRef(TEXT("winch")));
+			T->TestGrip(false);
+			if (By < 0.2f) return Fail(TEXT("dash:levers"), FString::Printf(TEXT("the winch lever held back, but its mesh swung only %.2f rad"), By));
+			Pass(FString::Printf(TEXT("dash:levers winch lever's mesh held back %.2f rad"), By));
 			return Next(EStep::Volts);
 		}
 		}

@@ -32,7 +32,7 @@ public:
 	static constexpr double Timeout = 150.0;
 
 private:
-	enum class EStep : uint8 { Settle, Truck, Seat, Panel, Switches, Mouse, Volts, Revs, Outside, Chase, Done };
+	enum class EStep : uint8 { Settle, Truck, Seat, Panel, Switches, Mouse, Levers, Volts, Revs, Outside, Chase, Done };
 	EStep Step = EStep::Settle;
 	double Age = 0.0, StepAge = 0.0;
 	bool bDone = false, bShot = false;
@@ -50,4 +50,10 @@ private:
 	void LookAtDial(int32 Dial);
 	void LookAtDesign(const FVector& World);
 	int32 Sub = 0;
+	// Her levers' meshes' turn before they were worked (Levers step), and the range lever's before the mouse took it.
+	TMap<FString, FQuat> LeverBefore;
+	FQuat RangeBefore = FQuat::Identity;
+	bool bRangeLever = false;
+	// How far (rad) her lever's mesh has swung from Before (-1: no such lever).
+	float Swung(const class ADITruck* T, const FString& Id, const FQuat& Before) const;
 };

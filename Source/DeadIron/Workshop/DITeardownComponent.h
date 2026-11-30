@@ -40,6 +40,7 @@ public:
 
 	// What every machine knows.
 	bool IsGone(FName Part) const { return Gone.Contains(Part); }
+	int32 GoneCount() const { return Gone.Num(); }
 	int32 BoltsOut(FName Part) const;
 	bool IsOpen(FName Part) const { return Opened.Contains(Part); }
 	bool CabUp() const { return bCabUp; }

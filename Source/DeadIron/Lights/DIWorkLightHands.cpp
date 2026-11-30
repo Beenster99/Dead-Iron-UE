@@ -15,17 +15,11 @@
 #include "Lights/DIWorkPower.h"
 #include "Vehicle/DITruck.h"
 #include "Lights/WorkLights.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 
 const FName UDIWorkLightHands::Claim(TEXT("worklight"));
 
-namespace DIWorkLightHandsDetail
-{
-FString Keys(EDIKey A)
-{
-	return FDIPrompts::Key(A);   // (its key or pad button, as used: UI/DIPrompts)
-}
-} // namespace DIWorkLightHandsDetail
-using namespace DIWorkLightHandsDetail;
 
 UDIWorkLightHands::UDIWorkLightHands()
 {
@@ -100,6 +94,21 @@ ADIWorkLight* UDIWorkLightHands::LookedAt(const FVector& Eye, const FVector& Dir
 	}
 	if (Best) Dist = BestD;
 	return Best;
+}
+
+bool UDIWorkLightHands::OnHead(const ADIWorkLight* L, const FVector& Eye, const FVector& Dir, float Dist)
+{
+	// The lamp head (its head and lens meshes; the lamp itself, if they aren't imported), a few cm grown:
+	// does the eye's line reach it before it has gone past the light?
+	if (!L) return false;
+	FBox Box(ForceInit);
+	for (const UStaticMeshComponent* C : {L->HeadMesh(), L->LensMesh()})
+		if (C && C->GetStaticMesh()) Box += C->Bounds.GetBox();
+	if (!Box.IsValid && L->Lamp()) Box = FBox::BuildAABB(L->Lamp()->GetComponentLocation(), FVector(15.f));
+	if (!Box.IsValid) return false;
+	Box = Box.ExpandBy(4.f);
+	const FVector End = Eye + Dir * (Dist + 40.f);
+	return FMath::LineBoxIntersection(Box, Eye, End, End - Eye);
 }
 
 AActor* UDIWorkLightHands::LookedAtGenerator(const FVector& Eye, const FVector& Dir, float& Dist) const
@@ -195,6 +204,9 @@ void UDIWorkLightHands::Local()
 	const bool bInteractJust = FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact);
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
 	const bool bWorkDown = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work);
+	// E on its own switches the light looked at or pushed (left mouse is both Work and Interact: a click on
+	// the lamp head switches it, on its stand takes it).
+	const bool bSwitchJust = bInteractJust && !bWorkJust;
 	// The wheel, or the pad's D-pad right/left (the AdjustUp/AdjustDown pad rows).
 	const bool bUp = FDIKeys::Just(PC, EDIKey::AdjustUp) || FDIKeys::PadJust(PC, EDIKey::AdjustUp);
 	const bool bDown = FDIKeys::Just(PC, EDIKey::AdjustDown) || FDIKeys::PadJust(PC, EDIKey::AdjustDown);
@@ -211,7 +223,7 @@ void UDIWorkLightHands::Local()
 		if (K)
 		{
 			K->ClaimAim(0.f, Claim);
-			K->SetPrompt(FString::Printf(TEXT("Pushing the %s   Let go of %s: leave it here   Wheel / D-pad left-right: push it further or nearer (%.1f m)%s"),
+			K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s or {Drop}: let go, it stays here   Wheel / D-pad left-right: push it further or nearer (%.1f m)%s"),
 				*Held->Label(), *FDIPrompts::Key(EDIKey::Work), Held->ReachCm() / 100.f,
 				bCanLoad ? *FString::Printf(TEXT("\n%s: lift it onto the truck, to take it out"), *FDIPrompts::Key(EDIKey::Pack)) : TEXT("")));
 		}
@@ -221,7 +233,13 @@ void UDIWorkLightHands::Local()
 			if (bCanLoad) ServerLoad(Held);
 			else if (K) K->Say(Why);
 		}
-		else if (!bWorkDown || FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop)) LetGo();
+		// (One click took hold of it; the next lets go, as every thing you take: the person, 2026-11-30.)
+		else if ((bWorkJust && !(K && K->WorkPressTaken())) || FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop))
+		{
+			if (K) K->TakeWorkPress(Claim);
+			LetGo();
+		}
+		else if (bSwitchJust) Switch(Held);
 		else if (Wheel != 0) Adjust(Held, Wheel);
 		return;
 	}
@@ -235,16 +253,11 @@ void UDIWorkLightHands::Local()
 	AActor* Gen = LookedAtGenerator(Eye, Look.Vector(), GenDist);
 	if (Gen && (!L || GenDist < Dist))
 	{
-		PressedAt = nullptr;
 		AtGenerator(Gen, GenDist, bInteractJust, bWorkJust, bWorkDown);
 		return;
 	}
 	GenPressed = nullptr;
-	if (!L)
-	{
-		PressedAt = nullptr;
-		return;
-	}
+	if (!L) return;
 	if (K)
 	{
 		K->ClaimAim(Dist, Claim);
@@ -252,43 +265,25 @@ void UDIWorkLightHands::Local()
 	}
 	Aim = L;
 	const bool bFree = !K || K->HandsEmpty();
+	// One rule for every thing you take (the person, 2026-11-30): a left mouse click takes hold of it, the
+	// next lets go. On a work light the click goes where you aim (their pick, 2026-11-30): the lamp head
+	// switches it, the stand or base takes hold of it.
+	const bool bHead = OnHead(L, Eye, Look.Vector(), Dist);
 	if (K)
-		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel: tilt the lamp"), *Keys(EDIKey::Work), *L->Label(),
-			L->IsOn() ? TEXT("off") : TEXT("on"),
-			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIPrompts::Key(EDIKey::Work)) : TEXT("(empty your hands with 1 to push it)")));
-	// On a pad Work and Interact are both A: a tap of it switches, a hold (a third of a second) pushes.
-	const bool bShared = bInteractJust && bWorkJust;
-	if (PressedAt.IsValid())
 	{
-		if (PressedAt.Get() != L) PressedAt = nullptr;
-		else if (!bWorkDown)
-		{
-			PressedAt = nullptr;
-			Switch(L);
-		}
-		else if (GetWorld()->GetRealTimeSeconds() - PressedTime >= DeadIronLights::HoldSeconds)
-		{
-			PressedAt = nullptr;
-			if (bFree) Push(L);
-			else if (K) K->Say(TEXT("Empty your hands first (1) to push it"));
-		}
+		const FString Take = bFree ? FString::Printf(TEXT("%s: take hold of the %s to push it"), *FDIPrompts::Key(EDIKey::Work), *L->Label())
+								   : FString::Printf(TEXT("The %s (empty your hands with 1 to move it)"), *L->Label());
+		K->SetPrompt(bHead ? FString::Printf(TEXT("%s on the lamp: switch it %s   Wheel: tilt the lamp   (aim at its stand to move it)"),
+								 *FDIPrompts::Key(EDIKey::Work), L->IsOn() ? TEXT("off") : TEXT("on"))
+						   : FString::Printf(TEXT("%s   (aim at the lamp to switch it)   Wheel: tilt the lamp"), *Take));
 	}
-	else if (bShared)
+	if (bSwitchJust) Switch(L);
+	else if (bWorkJust && !(K && K->WorkPressTaken()))
 	{
 		if (K) K->TakeWorkPress(Claim);
-		PressedAt = L;
-		PressedTime = GetWorld()->GetRealTimeSeconds();
-	}
-	else
-	{
-		if (bInteractJust) Switch(L);
-		// Hold left mouse to push it (the person, 2026-11-29: "this should be hold left mouse"); E only switches.
-		if (bWorkJust && !(K && K->WorkPressTaken()))
-		{
-			if (K) K->TakeWorkPress(Claim);
-			if (bFree) Push(L);
-			else if (K) K->Say(TEXT("Empty your hands first (1) to push it"));
-		}
+		if (bHead) Switch(L);
+		else if (bFree) Push(L);
+		else if (K) K->Say(TEXT("Empty your hands first (1) to move it"));
 	}
 	if (Wheel != 0) Adjust(L, Wheel);
 }

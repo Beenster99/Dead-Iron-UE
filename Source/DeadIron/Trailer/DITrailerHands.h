@@ -7,6 +7,8 @@
 //   J at her rear doors with something carried: load it (it goes in the next free place from the
 //                       front); with empty hands: take out the thing nearest the doors
 // Her doors open and shut as any truck's panels do (the workshop's hands: left mouse on a door).
+//   Work at her drawbar, empty-handed, standing alone: take her to walk her about by hand (push or
+//                       pull); Work again lets her go and she stands, her handbrake on.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -40,6 +42,8 @@ public:
 	static constexpr float AtCoupling = 170.f;
 	static constexpr float AtDoors = 180.f;
 	static constexpr float HostNear = 450.f;
+	// The trailer this player has by the drawbar (owner's machine; the tests look), or null.
+	UDITrailerComponent* Walking() const { return Holding.Get(); }
 
 	// The owner's machine: what J does now, and at which trailer (None / null: nothing).
 	EDITrailerAct Can() const { return Act; }
@@ -54,6 +58,11 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerAct(UDITrailerComponent* Trailer, EDITrailerAct What);
+	UFUNCTION(Server, Reliable)
+	void ServerHold(UDITrailerComponent* Trailer, bool bHold);
+	// The trailer this player has by the drawbar (the owner's machine), or null.
+	TWeakObjectPtr<UDITrailerComponent> Holding;
+	bool bKitFirst = false;
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 };

@@ -4,7 +4,7 @@ title: The box trailer
 section: Driving
 order: 5
 keys: J
-keywords: trailer, box trailer, tow, towing, hitch, couple, coupling, ball, tow ball, tow hook, jockey wheel, drawbar, load, unload, carry, cargo, equipment, kit, doors, kilbrannan
+keywords: trailer, box trailer, push, pushing, pull, move by hand, walk her, tow, towing, hitch, couple, coupling, ball, tow ball, tow hook, jockey wheel, drawbar, load, unload, carry, cargo, equipment, kit, doors, kilbrannan
 covers: Docs/Trailer.md
 ---
 A small steel box trailer for the cars, to take the kit across the estate: jerry cans, the booster, batteries, planks, the shovel. Order her from the Vehicles chapter of the shed's parts book ([[noticeboard]]). Back a car up to her and she couples herself.
@@ -17,6 +17,12 @@ A small steel box trailer for the cars, to take the kit across the estate: jerry
 - **J** standing at her coupling: let her go. She drops onto her jockey wheel with her handbrake on. Draw the car forward a little before backing up to her again.
 - **J** at her coupling with a tow hook close but not quite coupled: couple her by hand.
 - Any car or truck with a tow hook at the back pulls her. A laden trailer is heavier to pull, stop and turn: take bends gently and leave room to brake.
+
+## Moving her by hand
+
+Standing on her own, she can be walked about. With empty hands, look at her coupling and click **Left mouse** (a controller's **A**): you have her by the drawbar and her handbrake is off. Walk back to pull her, walk into her to push her, and turn to steer her. Click **Left mouse** again to let her go: she stands where she is, her handbrake on.
+
+Her jockey wheel is clamped to her drawbar with a bolt, so it stays on while you push her. It comes off only with the **spanner** ([[teardown]]), and goes back on like any part.
 
 ## Loading her
 

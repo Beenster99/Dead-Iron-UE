@@ -350,6 +350,7 @@ bool ADITruck::BuildModel()
 	else
 		{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
 			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", "))); }
+	BuildLevers(Title);
 	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -644,6 +645,94 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		FanAngle = FMath::Fmod(FanAngle + Rpm * (float(UE_TWO_PI) / 60.f) * Dt, float(UE_TWO_PI));
 		Fan->SetRelativeRotation(DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(0, 0, 1), FanAngle)) * HalfRound);
 	}
+	DrawLevers(Dt);
+}
+
+// ---- her levers (Sim/Dash/Levers.h, Docs/Dash.md) ----
+
+void ADITruck::BuildLevers(const FString& Title)
+{
+	for (UStaticMeshComponent* C : LeverMeshes)
+		if (C) C->DestroyComponent();
+	LeverMeshes.Reset();
+	LeverDraws.Reset();
+	std::vector<DeadIronDash::CabLever> List;
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("vehicle.json"));
+	if (!DeadIronDash::ReadLeversFile(TCHAR_TO_UTF8(*Path), List) || List.empty()) return;
+	const V3 Com = SimPtr ? SimPtr->Kit().Com : V3();
+	TArray<FString> Missing;
+	for (const DeadIronDash::CabLever& L : List)
+	{
+		const FString Mesh = UTF8_TO_TCHAR(L.Mesh.c_str());
+		UStaticMesh* Asset = PartMeshAsset(Title, Mesh);
+		if (!Asset)
+		{
+			Missing.Add(Mesh);
+			continue;
+		}
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, FName(*Mesh));
+		C->SetStaticMesh(Asset);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetupAttachment(Root);
+		C->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(L.Pivot - Com), HalfRound);
+		C->RegisterComponent();
+		LeverMeshes.Add(C);
+		FLeverDraw D;
+		D.Def = L;
+		D.Mesh = C;
+		LeverDraws.Add(D);
+	}
+	if (!Missing.IsEmpty())
+		{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %d of her levers not imported under /Game/Vehicles/%s (Tools/vehicles/ue_import_vehicles.py): %s"), *Kind.ToString(), Missing.Num(), *Title, *FString::Join(Missing, TEXT(", "))); }
+}
+
+double ADITruck::LeverValue(const DeadIronDash::CabLever& L) const
+{
+	// Her driver's own levers as they are set here (no wait for the host); everyone else's as the host says.
+	const FDITruckControls& C = IsLocallyControlled() ? Want : Snap.Controls;
+	const std::string& Id = L.Id;
+	if (Id == "gear") return C.Gear;
+	if (Id == "range") return C.Range;
+	if (Id == "fourWD") return C.bFourWD ? 1.0 : 0.0;
+	if (Id == "diffLock") return C.bDiffLock ? 1.0 : 0.0;
+	if (Id == "handbrake") return C.bHandbrake ? 1.0 : 0.0;
+	if (Id == "handThrottle") return C.HandThrottle;
+	if (Id == "ctis") return C.Ctis;
+	if (Id == "winch") return GripWinch;
+	if (Id == "leverL") return FMath::Max(0.f, -C.Steer);
+	if (Id == "leverR") return FMath::Max(0.f, C.Steer);
+	return 0.0;
+}
+
+void ADITruck::DrawLevers(float Dt)
+{
+	for (FLeverDraw& D : LeverDraws)
+	{
+		if (!D.Mesh) continue;
+		const DeadIronDash::LeverPose Set = DeadIronDash::PoseFor(D.Def, LeverValue(D.Def));
+		D.Pose = D.bPosed ? DeadIronDash::StepPose(D.Def, D.Pose, Set, Dt) : Set;
+		D.bPosed = true;
+		D.Mesh->SetRelativeRotation(DITruckFrame::ToUnreal(DeadIronDash::LeverTurn(D.Def, D.Pose)) * HalfRound);
+	}
+}
+
+TArray<FString> ADITruck::LeverIds() const
+{
+	TArray<FString> Out;
+	for (const FLeverDraw& D : LeverDraws) Out.Add(UTF8_TO_TCHAR(D.Def.Id.c_str()));
+	return Out;
+}
+
+bool ADITruck::LeverTurnNow(const FString& Id, FQuat& Out) const
+{
+	for (const FLeverDraw& D : LeverDraws)
+		if (D.Mesh && Id == UTF8_TO_TCHAR(D.Def.Id.c_str()))
+		{
+			// (Read off the mesh itself: how it stands turned from as it was imported, upright.)
+			Out = (D.Mesh->GetRelativeTransform().GetRotation() * HalfRound.Inverse()).GetNormalized();
+			return true;
+		}
+	return false;
 }
 
 void ADITruck::OnRep_Snap()

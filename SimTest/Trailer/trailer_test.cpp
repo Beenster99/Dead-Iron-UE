@@ -270,6 +270,81 @@ void HitchTests()
 	}
 }
 
+// 0.5.0, the person: "i wanted to push the trailer". Standing alone, a person at her drawbar walks her
+// about: their hands 0.9 m out ahead of them, drawing her head.
+void HandTests()
+{
+	std::string Err;
+	SimWorld W;
+	SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", W, &Err);
+	Kind Box;
+	if (!LoadKind("boxtrailer", W, Box)) return;
+	SIMTEST_SECTION("Pushed and pulled about by hand");
+	Yard Y;
+	TruckState Tr = Box.Sim->NewTruck("trailer", 0, 0, 0, Y.Ground);
+	HitchState H;
+	Y.M.push_back({&Tr, Box.Sim.get(), &Box.Hitch, &H});
+	for (int i = 0; i < 240; i++) Y.Tick();
+	SIMTEST_CHECK(Tr.Handbrake, "standing alone her parking brake is on");
+	const V3 Start = Tr.Pos;
+	const V3 Fwd = V3(0, 0, -1).Rotated(Tr.Rot);
+	// Walked forward (her nose first, as a person pulls her) at 1 m/s for 5 s.
+	V3 Hands = HitchHeadWorld(Y.M[0]);
+	H.Hand = true;
+	bool Off = true;
+	for (int i = 0; i < 300; i++)
+	{
+		Hands = Hands + Fwd * (1.0 / 60);
+		H.HandAt = Hands;
+		Y.Tick();
+		Off = Off && !Tr.Handbrake;
+	}
+	const double Went = (Tr.Pos - Start).Dot(Fwd);
+	SIMTEST_CHECK(Off, "held, her handbrake is off");
+	SIMTEST_CHECK(Finite(Tr) && Went > 3.5, ("walked 5 m, she follows (" + std::to_string(Went) + " m)").c_str());
+	SIMTEST_CHECK((HitchHeadWorld(Y.M[0]) - Hands).Length() < 0.6, "her head keeps up with the hands");
+	SIMTEST_CHECK(HitchHeadWorld(Y.M[0]).y > 0.35, "on her jockey wheel all the way");
+	// Pushed back the way she came.
+	for (int i = 0; i < 180; i++)
+	{
+		Hands = Hands - Fwd * (1.0 / 60);
+		H.HandAt = Hands;
+		Y.Tick();
+	}
+	SIMTEST_CHECK((Tr.Pos - Start).Dot(Fwd) < Went - 2.0, "pushed back, she goes back");
+	// Let go: the handbrake on and she stands.
+	H.Hand = false;
+	for (int i = 0; i < 90; i++) Y.Tick();
+	SIMTEST_CHECK(Tr.Handbrake && Flat(Tr.Vel) < 0.05, "let go, her handbrake goes on and she stands");
+	// A hand at her can't fling her: the hands far off, she is drawn no harder than a shove.
+	{
+		const V3 Was = Tr.Pos;
+		H.Hand = true;
+		H.HandAt = HitchHeadWorld(Y.M[0]) + Fwd * 30.0;
+		for (int i = 0; i < 60; i++) Y.Tick();
+		SIMTEST_CHECK(Flat(Tr.Vel) < 2.5 && (Tr.Pos - Was).Length() < 1.5, ("the hands 30 m off move her no faster than a shove (" + std::to_string(Flat(Tr.Vel)) + " m/s)").c_str());
+		H.Hand = false;
+		for (int i = 0; i < 120; i++) Y.Tick();
+	}
+	// Her jockey wheel off: she can still be taken by the drawbar and walked about.
+	Tr.Gone.push_back("jockey");
+	for (int i = 0; i < 120; i++) Y.Tick();
+	// (On her tandem axles she balances without it; the hands keep her nose up at the ball's height either way.)
+	H.Hand = true;
+	Hands = HitchHeadWorld(Y.M[0]);
+	const V3 From = Tr.Pos;
+	for (int i = 0; i < 180; i++)
+	{
+		Hands = Hands + Fwd * (1.0 / 60);
+		H.HandAt = Hands;
+		Y.Tick();
+	}
+	SIMTEST_CHECK(HitchHeadWorld(Y.M[0]).y > 0.35, ("held, her nose is lifted (" + std::to_string(HitchHeadWorld(Y.M[0]).y) + " m)").c_str());
+	SIMTEST_CHECK((Tr.Pos - From).Dot(Fwd) > 2.0, "and she can be walked about");
+	H.Hand = false;
+	Tr.Gone.clear();
+}
+
 void TeardownTests()
 {
 	using namespace DeadIronWorkshop;
@@ -285,6 +360,8 @@ void TeardownTests()
 	T.Start(Reg);
 	SIMTEST_CHECK(T.CanTakeOff("floor") != ERefusal::None, "the floor won't come out under the sides");
 	SIMTEST_CHECK(T.CanTakeOff("drawbar") != ERefusal::None, "nor the drawbar with the coupling on it");
+	// (0.5.0: a hand at her drawbar took her jockey wheel off. It is clamped on: the spanner first.)
+	SIMTEST_CHECK(T.CanTakeOff("jockey") != ERefusal::None && ToolFor(*Reg.Find("jockey")) == ETool::Spanner, "her jockey wheel is clamped on: it doesn't come off by hand");
 	std::vector<std::string> Order;
 	T.WheelLoad.assign(16, 0.0);
 	for (int Wh = 0; Wh < 16; ++Wh) T.Jacked.insert(Wh);
@@ -319,6 +396,7 @@ void TeardownTests()
 int main()
 {
 	HitchTests();
+	HandTests();
 	TeardownTests();
 	return SimTest::Finish("trailer_test");
 }

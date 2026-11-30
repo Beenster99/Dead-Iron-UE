@@ -60,14 +60,39 @@ centre gently after a few seconds (unless the view is held by the user)".
   (`ChaseLength * ChaseZoom`); the control rotation eases back behind her once `LookIdle()` passes the wait
   (`OnLook` and `OnPadLook` stamp `LastLookAt`).
 
+## The levers move
+
+The person (30 Nov 2026, after 0.5.0): "the levers that I click on should move". Dead Iron draws each cab lever
+as an arm turned about its pivot (`controls/NotchLever.ts`, `GearStick.ts`, `CarHandbrake.ts`, `SteerLever.ts`);
+the first export baked them, upright or wherever they stood, into her one `fixtures` mesh, so nothing moved.
+
+- `Tools/vehicles/exporter/export.test.ts` now writes each lever on its own, upright (Dead Iron's angle 0)
+  about its pivot: `parts/lever_<id>.glb`, listed in `vehicle.json`'s `levers` (not `parts`: they never come
+  off) with its pivot, its axes, and how it turns: a notched lever's `notches` (angle and value, forward to
+  back), the gear stick's `planeAngle`, `depthAngle` and `forward` gears, the Scout's car handbrake's `rest`
+  and `top`, a tank's steering levers' `rest` and `back`. They are left out of `fixtures`.
+  `Tools/vehicles/ue_import_vehicles.py` imports them as `SM_<Kind>_lever_<id>`.
+- `Sim/Dash/Levers` (plain C++): `ReadLevers`, `PoseFor` (a value to its angle, between notches for the hand
+  throttle; a gear to its slot, Dead Iron's `gearSlots`), `StepPose` (eased: `LeverTuning::Turn` rad/s, the
+  stick `Gate` slots a second and through the gate: out to the crossway, across, then in) and `LeverTurn`
+  (the turn about its pivot: about its X axis, or the stick's ball joint, Dead Iron's `GearStick.dir`).
+- `ADITruck::BuildLevers` hangs each lever's mesh at its pivot; `DrawLevers` (every frame, from `Draw`) turns
+  it to how she is set: her own controls on the driver's machine (no wait for the host), the host's for
+  everyone else, the winch lever as the mouse holds it. `LeverIds` / `LeverTurnNow` read the meshes back.
+- `Data/Vehicles/cabs.json`: the Scout's handbrake is clicked at its grip in the middle of its lift (it lies
+  along the tunnel; `Tools/fix/dump_works.ts` had it as an upright lever, 28 cm above it).
+
 ## Checks
 
 - `SimTest/Dash` (`dash_test`, every pull request): the readings and needles, the painted faces (round,
   banded, marked, named), every kind's faces out of her dash and clear of the still needles, facing her
   driver, not over each other, and seen from the seat with nothing of her real model between (the Thane's
-  from Dead Iron's eye, under her hatch), the panel's words, the mouse's levers and wheel, her eye behind her wheel on every kind, and the view
-  from behind's zoom and easing back.
+  from Dead Iron's eye, under her hatch), the panel's words, the mouse's levers and wheel, her eye behind her wheel on every kind, the view
+  from behind's zoom and easing back, and her levers: every lever her cab offers the mouse is a mesh of its
+  own, on the place it is clicked, gone from `fixtures`, its knob moving across its places, and the stick
+  going across only in the gate's crossway.
 - `-DIDashTest` (`Tools/dash/dash_test.ps1`, on the PC; run `Tools/dash/ue_build_dash.py` first): a healthy
   Ranger: her dials fitted, the panel centred and right through the switches, her range lever and wheel worked
-  by the mouse (held and dragged), the master on (faces lit, volts
+  by the mouse (held and dragged; the range lever's mesh must swing into LOW, `dash:lever-moves`), every
+  lever's mesh turned as she is set and the winch lever's as the mouse holds it back (`dash:levers`), the master on (faces lit, volts
   up), started (revs and oil up), from behind her, and the camera turned round her coming back. Pictures in `Saved/DashTest`.

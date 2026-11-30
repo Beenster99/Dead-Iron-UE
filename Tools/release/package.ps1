@@ -137,12 +137,34 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the overhead hoist doesn't work in the package ($(Why $Hoist))") }
 }
 if (-not $NoLaunch) {
+    # The shed's inspection pit is a hole you can walk down into, not ground (0.5.0 shipped it full of the
+    # estate's ground): nothing fills it, a truck stands over it, the player walks down the steps, looks up
+    # at her underside and walks out; the bays are painted (Tools/shed/pit_test.ps1, Shed/DIPitTest.h).
+    $Pit = & (Join-Path $Repo "Tools\shed\pit_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Pit | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the shed's pit isn't a pit in the package ($(Why $Pit))") }
+}
+if (-not $NoLaunch) {
     # The controller plays the game (Tools/pad_test.ps1, Pad/DIPadTest.h): the title, walking, the menus,
     # a truck's pedals and buttons, and a plugged-in DualSense or DualShock 4 read. 0.2.0 shipped with a
     # DualSense doing nothing.
     $Pad = & (Join-Path $Repo "Tools\pad_test.ps1") -Game $Exe -Maps @("Estate")
     $Pad | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the controller doesn't play the package ($(Why $Pad))") }
+}
+if (-not $NoLaunch) {
+    # Two players can play together: a host and a joiner on this PC, each walking and each seeing the other
+    # (Tools/coop_test.ps1, Game/DIAutoTest.h). The person plays co-op with friends from the packaged build.
+    $Coop = & (Join-Path $Repo "Tools\coop_test.ps1") -Game $Exe *>&1
+    $Coop | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("a friend can't join the package ($(Why $Coop))") }
+}
+if (-not $NoLaunch) {
+    # The parts book sells: a co-op host and guest order, take delivery and send back, and each of the
+    # Ranger's four conditions gives a truck (Tools/shop_test.ps1). 0.5.0 could only order "Won't run".
+    $Shop = & (Join-Path $Repo "Tools\shop_test.ps1") -Game $Exe *>&1
+    $Shop | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the parts book doesn't sell in the package ($(Why $Shop))") }
 }
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.
 if ($Failed.Count -gt 0) {

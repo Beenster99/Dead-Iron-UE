@@ -83,7 +83,9 @@ the current contracts. So:
   (5 by 3 on the 1.10 x 0.80 m cork) while its contract lives; with more than fifteen, taken jobs get a
   place first and the rest wait. Redrawn when the list changes and every half minute. The board's facing
   is read off its mesh (thin front to back, its back at its origin), as `ue_shed.py` reads the
-  importer's frame. Paper is the engine's cube, text is `UTextRenderComponent`; nothing collides.
+  importer's frame. The sheet, the slip and the pin are the shed's own models (`note_sheet`, `note_slip`, `note_pin` in
+  `Tools/shed/make_shed_models.py`, imported by `ue_shed.py` though never placed; never the engine's
+  shapes, which the release's props check fails). Text is `UTextRenderComponent`; nothing collides.
 - **The panel** (`Shed/SDINoticeboard`) at the board shows the contracts and nothing else, drawn as the
   same notes (`SDIContractsPage`): pick a note to take it. No tabs.
 - **The order book** holds every other page. It is a ledger on a shelf under the board (`order_book`,
@@ -136,3 +138,10 @@ reports and carried parts (C3); deck winching and the crane hook (C4); whole-tea
 shed's upgrades and the shop spend from this purse and are their own threads'. The trucks of ended
 contracts are not driven away yet. A loaded game gets its contracts and purse back, but trucks are not
 saved yet by anyone, so a taken recovery job's truck is back where she lay.
+
+## Settings > Debug
+
+"Max my money" and "Max my rep" (`HostMaxPurse`, `HostMaxReputation`) hold for the rest of that run of
+the game: the ask is remembered, applied again to any book loaded from a save or made for a new game or
+map afterwards (`ApplyDebugAsks`), and the game is saved at once. Without that, a save loaded after the
+button put the purse back (0.5.0: the parts book said £0 after "Max my money").

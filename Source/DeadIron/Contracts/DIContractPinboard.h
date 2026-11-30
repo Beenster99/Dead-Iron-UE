@@ -10,7 +10,7 @@
 #include "Sim/Contracts/Pinboard.h"
 #include "DIContractPinboard.generated.h"
 
-class UMaterialInstanceDynamic;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
@@ -54,9 +54,9 @@ private:
 	FVector Corner = FVector::ZeroVector, Right = FVector::RightVector, Upward = FVector::UpVector, Outward = FVector::ForwardVector;
 	DeadIronContracts::Pinboard Layout;
 	UPROPERTY() TArray<FDIPinnedNote> Notes;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SheetLook;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SlipLook;
-	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> PinLook;
+	UPROPERTY() TObjectPtr<UStaticMesh> SheetMesh;
+	UPROPERTY() TObjectPtr<UStaticMesh> SlipMesh;
+	UPROPERTY() TObjectPtr<UStaticMesh> PinMesh;
 	int32 DrawnFrom = -1, Up = 0;
 	double DrawnAt = -1e9;
 

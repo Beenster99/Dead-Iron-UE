@@ -55,6 +55,21 @@ void ADIEstate::BeginPlay()
 	UE_LOG(LogDIEstate, Log, TEXT("The estate's ground: %d x %d points, %d bridges, loaded in %.0f ms"), G->Nx, G->Nz,
 		int32(G->Decks.size()), (FPlatformTime::Seconds() - T0) * 1000.0);
 
+	// The shed's inspection pit: no ground drawn there (the rut patch would fill it). Its blocks are where
+	// the level put them, or where a baked map's yard rig carried them (ADIBakedGround, before BeginPlay).
+	{
+		static const FName PitTag(TEXT("DIShedPit"));
+		FBox Pit(ForceInit);
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+			if (It->ActorHasTag(PitTag)) Pit += It->GetComponentsBoundingBox(true);
+		if (Pit.IsValid)
+		{
+			std::vector<std::array<double, 4>> Holes;
+			Holes.push_back({Pit.Min.X / 100.0 - 0.1, Pit.Min.Y / 100.0 - 0.1, Pit.Max.X / 100.0 + 0.1, Pit.Max.Y / 100.0 + 0.1});
+			G->SetHoles(Holes);
+			UE_LOG(LogDIEstate, Log, TEXT("[DeadIron] estate: no ground drawn in the shed's pit (%.1f, %.1f)..(%.1f, %.1f) m"), Pit.Min.X / 100.0, Pit.Min.Y / 100.0, Pit.Max.X / 100.0, Pit.Max.Y / 100.0);
+		}
+	}
 	// The rut patch's survey, on every machine that draws (the view keeps the ground alive with it).
 	if (UGroundMemorySubsystem* Mem = UGroundMemorySubsystem::Get(this))
 	{

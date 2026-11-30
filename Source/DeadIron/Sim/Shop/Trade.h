@@ -62,7 +62,7 @@ struct TradeTuning
 // What a second-hand one costs when the board charges BoardPrice for her now. 0: none offered (she is
 // the free first truck, or the board charges nothing).
 int SecondHandVehicle(int BoardPrice, const TradeTuning& T = TradeTuning());
-// The condition of that id; null if there is none.
+// The condition of that id, whatever its case (an Unreal name does not keep it); null if there is none.
 const VehicleCondition* ConditionOf(const TradeTuning& T, const std::string& Id);
 // What she costs in a condition when the list charges BoardPrice for her now: 0 for the free first
 // truck whatever the condition, otherwise her share, never under a pound.

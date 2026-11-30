@@ -3,8 +3,8 @@ id: fix-at-her
 title: Working on her engine
 section: Find, fix and start
 order: 10
-keys: Left mouse, E
-keywords: lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
+keys: Left mouse, E, Space
+keywords: climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
 covers: Docs/Fix.md
 ---
 Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
@@ -12,6 +12,8 @@ Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): th
 ## Leaning in
 
 Stand up to her and look down into her engine bay: you lean in toward what you look at, over a wheel, as far as nothing is in the way. Take a wing and an inner wing off ([[teardown]]) and you can stand right up to her engine. A lever or a screw you look straight at is the hands' to work; look at the part around it to take that part off instead.
+
+**Climbing up her side**: face a wing, a tyre or her bumper and press **Space** (a controller's **X**). You climb up onto it if there is room on top, and from there you look down into her engine bay from above. Walk off the edge to get down.
 
 ## With empty hands
 

@@ -198,6 +198,14 @@ bool ADIWorkPower::InShed(const FVector& At) const
 	return B && B->Inside(At.X, At.Y, At.Z);
 }
 
+FVector ADIWorkPower::OutOfShed() const
+{
+	const DeadIronLights::ShedBox* B = Shed();
+	if (!B) return FVector(0, -1, 0);
+	const double A = FMath::DegreesToRadians(B->Yaw);
+	return FVector(FMath::Sin(A), -FMath::Cos(A), 0.0);
+}
+
 FString ADIWorkPower::Describe(const AActor* Gen) const
 {
 	const FDIGenerator* G = StateOf(Gen);

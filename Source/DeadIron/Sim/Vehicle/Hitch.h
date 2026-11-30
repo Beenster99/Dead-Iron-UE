@@ -23,6 +23,8 @@
 // wheel (`jockey`, design frame, at the ground) props her nose when she is let go, and is wound up
 // out of the way while she is coupled. A trailer whose drawbar or coupling has been taken off in the
 // workshop (her `Gone` has "drawbar" or "hitch") can't be coupled, and lets go if it was.
+// Standing alone she can be pushed and pulled about by hand at her drawbar (HitchState.Hand): her
+// handbrake off while held, back on when let go (0.5.0, the person: "i wanted to push the trailer").
 #pragma once
 
 #include <string>
@@ -52,6 +54,10 @@ struct HitchSpec
 	bool HasJockey = false;
 	V3 Jockey;              // where the jockey wheel stands on the ground (design frame)
 	double JockeyStiffness = 0, JockeyDamping = 0, JockeyDrag = 0, JockeyRaise = 0.15;
+	// A person at her drawbar, pushing or pulling her about (not coupled): a soft spring and damper
+	// drawing her head across the ground to where their hands are, no more than HandMost N (a strong
+	// shove); and holding her nose up off the ground, up to HandLift N, if her jockey wheel is off.
+	double HandStiffness = 4000, HandDamping = 1500, HandMost = 900, HandLift = 700;
 
 	bool FromJson(const Json& J);
 	static bool LoadFile(const std::string& Path, HitchSpec& Out, std::string* Error = nullptr);
@@ -64,6 +70,9 @@ struct HitchState
 	V3 Slide;                        // the head still sliding home on the ball: where it is, less where it will be (world m)
 	bool Unhitched = false;          // let go by hand: waits for the truck to draw clear
 	double Jockey = 0;               // how far her jockey wheel is wound up, m (0: down)
+	bool Hand = false;               // someone has her by the drawbar (not coupled): her handbrake is off
+	V3 HandAt;                       // where their hands draw her coupling head to (world m; its height is ignored)
+	bool WasHand = false;            // (held last tick: let go, her handbrake goes back on)
 };
 
 // One truck as the hitches see her.

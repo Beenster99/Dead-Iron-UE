@@ -60,6 +60,8 @@ public:
 	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
+	// Where what's carried would go down now (the orange square), for the carry check (DIPartCarryTest).
+	const FDICarryPlace& CarrySquare() const { return Carry; }
 	ADIEngineCrane* Pushing() const { return Crane; }
 	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
 	// let go of it without dropping it. Returns it, or null if nothing was carried.
@@ -112,19 +114,20 @@ private:
 	void LookAlong();
 	void Local(float Dt);
 	// bShared: one press that is both Work and Interact (the left mouse, the pad's A): on a hinged part a
-	// click opens or shuts it and a hold takes it off (the person, 30 Nov 2026: "LClick should open and close
-	// doors, boot, bonnet").
+	// click opens or shuts it (the person, 30 Nov 2026: "LClick should open and close doors, boot, bonnet"),
+	// or lifts it off once its fixings are out (one click takes a thing, the next puts it down).
 	void UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared);
-	TWeakObjectPtr<class UDITeardownComponent> HingeOn;
-	FName HingePart;
-	float HingeHeld = -1.f;   // the shared press held on a hinged part so far (s); below 0: none
-	static constexpr float HingeHold = 0.5f;   // held this long, it is taken off rather than opened
 	void UseBolts(float Dt, bool bOutHeld, bool bInHeld);
+	static constexpr float JackHold = 0.5f;   // the jack's handle held this long pumps; a tap takes it away
 	void UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bShared);
 	float JackClickHeld = -1.f;   // the shared press at a jack let right down: a click takes it away, a hold pumps
-	void UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE);
+	// bHook: the hook key (H) pressed; bClick: left mouse (the pad's A), which hooks or unhooks when they
+	// look at the hook (or what hangs on it) and lets go of the handle anywhere else; bLetGo: E alone or G.
+	bool LooksAtHook(const FVector& Eye, const FVector& Dir) const;
+	void UseCrane(bool bHook, bool bClick, bool bPumpHeld, bool bReleaseHeld, bool bLetGo);
 	// The crane's pump handle and release button as last sent to the host; its strokes as last heard.
 	bool CranePumpSent = false, CraneReleaseSent = false;
+	float CranePumpFor = 0.f, CraneLetFor = 0.f;   // the wheel's last notch on the crane's handle still working it (s)
 	int32 CraneStrokesHeard = 0;
 	void UseSpray(float Dt, bool bFire, bool bE);
 	// The body filler (Sim/Condition/Filler.h): held at a holed panel, fills then sands; sent to the host

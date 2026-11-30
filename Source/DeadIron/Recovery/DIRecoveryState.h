@@ -123,6 +123,9 @@ public:
 	const FDIWinchSnap* WinchOf(const ADITruck* T) const;
 	// Where her hook is drawn now (Unreal's), false at home.
 	bool HookDrawnAt(const FDIWinchSnap& W, FVector& Out) const;
+	// For the hands-off checks: the points her winch line is drawn through (fairlead first, the hook last);
+	// false when no line of hers is shown.
+	bool WinchLineDrawn(const ADITruck* T, TArray<FVector>& Out) const;
 	// The kit a truck still carries of a kind (0 plank, 1 shovel, 2 strap, 3 rope).
 	int32 StowedOn(const ADITruck* T, int32 Kind) const;
 	// A rigged strap on an anchor (its snap), or null.

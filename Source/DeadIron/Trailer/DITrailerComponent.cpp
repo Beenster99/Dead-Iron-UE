@@ -67,6 +67,7 @@ void UDITrailerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	DOREPLIFETIME(UDITrailerComponent, TowedBy);
 	DOREPLIFETIME(UDITrailerComponent, JockeyUp);
 	DOREPLIFETIME(UDITrailerComponent, Loaded);
+	DOREPLIFETIME(UDITrailerComponent, Holder);
 }
 
 ADITruck* UDITrailerComponent::Trailer() const { return Cast<ADITruck>(GetOwner()); }
@@ -86,6 +87,14 @@ void UDITrailerComponent::HostTick()
 	// Her coupling as the hitches have it (stepped by the trucks' tick).
 	ADITruck* Tug = Trucks->TugOf(T);
 	if (TowedBy != Tug) TowedBy = Tug;
+	// By hand at her drawbar: her head drawn to the holder's hands, out ahead of them where they face.
+	if (Holder && (!IsValid(Holder) || Tug || FVector::Dist2D(Holder->GetActorLocation(), CouplingAt()) > 450.f)) Holder = nullptr;
+	T->Hitch.Hand = Holder != nullptr && !Tug;
+	if (T->Hitch.Hand)
+	{
+		const FVector Ahead = Holder->GetActorRotation().Vector().GetSafeNormal2D();
+		T->Hitch.HandAt = DITruckFrame::FromUnreal(Holder->GetActorLocation() + Ahead * HandsOut);
+	}
 	const float Up = float(T->Hitch.Jockey);
 	if (FMath::Abs(Up - JockeyUp) > 0.002f || (Up == 0.f && JockeyUp != 0.f)) JockeyUp = Up;
 	// Her load: whatever is no longer fitted to her (taken out, picked up from her floor, gone) is off it.
@@ -112,6 +121,19 @@ void UDITrailerComponent::HostTick()
 	if (const UDICargoComponent* C = UDICargoComponent::Of(T)) C->Weigh(Kg, Moment);
 	S->Cargo = Kg;
 	if (Kg > 0) S->CargoAt = Moment * (1.0 / Kg);
+}
+
+FString UDITrailerComponent::HostHold(APawn* Who, bool bHold)
+{
+	if (!bHold)
+	{
+		if (Holder == Who) Holder = nullptr;
+		return FString();
+	}
+	if (TowedBy) return TEXT("She's on a tow hook: let her go off the ball first (J)");
+	if (Holder && Holder != Who && IsValid(Holder)) return TEXT("Someone else has her by the drawbar");
+	Holder = Who;
+	return FString();
 }
 
 void UDITrailerComponent::DrawJockey()

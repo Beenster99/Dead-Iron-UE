@@ -2400,7 +2400,7 @@
      "roughness": 0.9
     }
    ],
-   "fixing": "hand",
+   "fixing": "bolts",
    "drawn": "body",
    "mass": 7,
    "grip": [
@@ -2408,7 +2408,13 @@
     0.19,
     -0.0
    ],
-   "bolts": [],
+   "bolts": [
+    [
+     -0.04,
+     -0.005,
+     0.0
+    ]
+   ],
    "on": [
     "drawbar"
    ],

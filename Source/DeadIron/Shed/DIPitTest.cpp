@@ -11,10 +11,12 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Map/DIEstate.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Shed/DIShedLights.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Sim/Map/EstateGround.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 
@@ -178,6 +180,14 @@ void ADIPitTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("open"), FString::Printf(TEXT("%s fills the pit %.0f cm over its floor (the map's ground not cut away? re-run Tools/map/make_terrain.py and the estate builder)"),
 				A ? *A->GetActorNameOrLabel() : TEXT("something"), Hit.ImpactPoint.Z - PitZ));
 		if (!A || !A->ActorHasTag(PitTag)) return Fail(TEXT("open"), FString::Printf(TEXT("the pit's floor is %s, not its own concrete"), A ? *A->GetActorNameOrLabel() : TEXT("nothing")));
+		// Nothing drawn over it either: the rut patch draws the ground round the player (no collision, so the
+		// trace can't see it) and filled the pit to the floor in 0.5.0. The map's ground says where it may draw.
+		if (const ADIEstate* E = ADIEstate::Find(this))
+			if (const DeadIronSim::FEstateGround* G = E->Ground())
+			{
+				const double Sx = At.X / 100.0, Sz = At.Y / 100.0;
+				if (!G->InHole(Sx, Sz)) return Fail(TEXT("open"), TEXT("the ground's rut patch is drawn over the pit (no hole in the map's ground there: ADIEstate didn't find the DIShedPit blocks)"));
+			}
 		Pass(TEXT("open"));
 		Next();
 		return;

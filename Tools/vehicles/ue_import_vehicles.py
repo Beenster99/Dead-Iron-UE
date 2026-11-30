@@ -208,7 +208,10 @@ def import_kind(kind, force):
     folder = os.path.join(DATA, kind)
     manifest = json.load(open(os.path.join(folder, "vehicle.json")))
     n = 0
-    for part in manifest["parts"]:
+    # (Her cab's levers come as meshes of their own, turned as they are worked: Docs/Dash.md. Named by `mesh`,
+    # lever_<id>, so the parts' names stay theirs.)
+    levers = [dict(l, id=l["mesh"]) for l in manifest.get("levers", [])]
+    for part in manifest["parts"] + levers:
         path = mesh_path(kind, part["id"])
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
         # (the Ranger's bed is steel now), is imported again: Docs/Condition.md.)
@@ -228,7 +231,7 @@ def import_kind(kind, force):
             collision(mesh, part)
         eal.save_loaded_asset(mesh)
         n += 1
-    log("%s: %d parts imported (%d in the manifest)" % (kind, n, len(manifest["parts"])))
+    log("%s: %d parts imported (%d in the manifest, %d levers)" % (kind, n, len(manifest["parts"]), len(levers)))
 
 
 def check_frame():

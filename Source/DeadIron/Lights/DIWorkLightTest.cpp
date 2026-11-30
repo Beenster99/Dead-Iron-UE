@@ -131,6 +131,30 @@ void ADIWorkLightTest::HoldWork(bool bDown)
 	PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
 }
 
+void ADIWorkLightTest::AimAt(const FVector& At)
+{
+	APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (!PC) return;
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	PC->SetControlRotation((At - Eye).Rotation());
+}
+
+FVector ADIWorkLightTest::HeadOf(const ADIWorkLight* L)
+{
+	if (L->HeadMesh() && L->HeadMesh()->GetStaticMesh()) return L->HeadMesh()->Bounds.Origin;
+	return L->Lamp() ? L->Lamp()->GetComponentLocation() : L->GetActorLocation();
+}
+
+FVector ADIWorkLightTest::StandOf(const ADIWorkLight* L)
+{
+	// Low on its body, well under the head.
+	if (L->BodyMesh() && L->BodyMesh()->GetStaticMesh())
+		return L->BodyMesh()->Bounds.Origin - FVector(0.f, 0.f, L->BodyMesh()->Bounds.BoxExtent.Z * 0.4f);
+	return L->GetActorLocation() + FVector(0.f, 0.f, 30.f);
+}
+
 void ADIWorkLightTest::StandPlayer(const FVector& At, float Yaw)
 {
 	ADICharacter* P = Player();
@@ -177,19 +201,39 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 2:   // switch: on through the hands (stand near each first: the host checks)
-		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
+	case 2:   // switch: on through the hands (stand near each first: the host checks); the trolley with a real
+			  // click on its lamp head (the person's pick, 2026-11-30: the head switches, the stand takes)
+	{
+		ADIWorkLight* Tr = Light(TEXT("trolley"));
+		if (StepAge == DeltaSeconds)
 		{
-			StandPlayer(W->GetActorLocation() - W->GetActorForwardVector() * 150.f, W->GetActorRotation().Yaw);
-			H->Switch(W.Get());
+			for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
+				if (W.Get() != Tr)
+				{
+					StandPlayer(W->GetActorLocation() - W->GetActorForwardVector() * 150.f, W->GetActorRotation().Yaw);
+					H->Switch(W.Get());
+				}
+			StandPlayer(Tr->GetActorLocation() - Tr->GetActorForwardVector() * 150.f, Tr->GetActorRotation().Yaw);
+			return;
 		}
+		if (StepAge < 0.3) return;
+		AimAt(HeadOf(Tr));
+		FVector Eye;
+		FRotator Rot;
+		GetWorld()->GetFirstPlayerController()->GetPlayerViewPoint(Eye, Rot);
+		if (!UDIWorkLightHands::OnHead(Tr, Eye, (HeadOf(Tr) - Eye).GetSafeNormal(), float(FVector::Dist(Eye, HeadOf(Tr)))))
+			return Fail(TEXT("click"), TEXT("looking straight at the trolley's lamp doesn't count as on its head"));
+		HoldWork(true);
 		Next();
 		return;
+	}
 	case 3:
+		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
+		if (Light(TEXT("trolley"))->Pusher()) return Fail(TEXT("click"), TEXT("a click on the trolley's lamp head took hold of it instead of switching it"));
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 		{
-			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
+			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(W->Label() == Light(TEXT("trolley"))->Label() ? TEXT("click") : TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
 			if (W->LensGlow() <= 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lens doesn't glow (/Game/Lights/M_DIWorkLens?)"), *W->Label()));
 			if (!W->Lamp()->CastShadows || W->Lamp()->AttenuationRadius > DeadIronLights::MostRadiusCm)
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lamp isn't set from lights.json"), *W->Label()));
@@ -202,6 +246,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 			if (W->IsOn() || W->Lamp()->IsVisible() || W->LensGlow() > 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't go off"), *W->Label()));
+		Pass(TEXT("click (on the lamp head: switched, not taken)"));
 		Pass(TEXT("switch"));
 		Next();
 		return;
@@ -233,44 +278,57 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 8:   // push: behind the trolley, take hold, walk 3 m
+	case 8:   // push: behind the trolley, one click on its stand takes hold, walk 3 m; the next click lets go
 	{
 		ADIWorkLight* T = Light(TEXT("trolley"));
-		StandPlayer(T->GetActorLocation() - T->GetActorForwardVector() * 110.f, T->GetActorRotation().Yaw);
-		From = T->GetActorLocation();
-		// Left mouse held while it's pushed (let go of the button and it stays: Docs/Gear.md).
+		if (StepAge < 0.3)
+		{
+			StandPlayer(T->GetActorLocation() - T->GetActorForwardVector() * 110.f, T->GetActorRotation().Yaw);
+			From = T->GetActorLocation();
+			return;
+		}
+		AimAt(StandOf(T));
 		HoldWork(true);
-		H->Push(T);
 		Next();
 		return;
 	}
 	case 9:
 	{
 		ADIWorkLight* T = Light(TEXT("trolley"));
+		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
-		if (T->Pusher() != P) return Fail(TEXT("push"), TEXT("the player couldn't take hold of the trolley"));
+		if (T->Pusher() != P) return Fail(TEXT("push"), T->IsOn() ? TEXT("a click on the trolley's stand switched it on instead of taking hold") : TEXT("one click on the trolley's stand didn't take hold of it"));
+		if (StepAge < 0.6) Pass(TEXT("click (on the stand: taken, and still held with the button up)"));
 		UDIKitComponent* K = UDIKitComponent::Of(P);
 		if (K && K->HandsBusyWith() != ADIWorkLight::BusyName) return Fail(TEXT("push"), TEXT("the kit doesn't know their hands are on it"));
-		// Walk back towards the open front for 3 s (away from the bench; the trolley turns to follow).
-		P->AddMovementInput(FVector(0.f, -1.f, 0.f), 1.f);
-		if (StepAge < 3.5) return;
+		// Walk towards the shed's open front for 2 s (away from the bench; the trolley turns to follow), then stand
+		// while it catches up. (In the shed's own frame: 0.4.0's estate shed is turned, and 3 s along the level's -Y
+		// walked it across the truck bay into the side wall, 221 cm behind.)
+		if (StepAge < 2.5)
+		{
+			const ADIWorkPower* Pw = ADIWorkPower::Find(P);
+			P->AddMovementInput(Pw ? Pw->OutOfShed() : FVector(0.f, -1.f, 0.f), 1.f);
+			return;
+		}
+		if (StepAge < 3.1) return;
 		const float Moved = float(FVector::Dist2D(T->GetActorLocation(), From));
 		FString Why;
 		if (Moved < 150.f) return Fail(TEXT("push"), FString::Printf(TEXT("it came only %.0f cm"), Moved));
 		if (!Upright(T, Why)) return Fail(TEXT("push"), Why);
 		const float Gap = float(FVector::Dist2D(T->GetActorLocation(), P->GetActorLocation()));
 		if (Gap > T->ReachCm() + 60.f) return Fail(TEXT("push"), FString::Printf(TEXT("it's %.0f cm from them, not in front"), Gap));
-		HoldWork(false);
+		HoldWork(true);   // (the second click: lets go)
 		Pass(FString::Printf(TEXT("push (came %.0f cm)"), Moved));
 		Next();
 		return;
 	}
 	case 10:
 	{
+		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
 		ADIWorkLight* T = Light(TEXT("trolley"));
 		UDIKitComponent* K = UDIKitComponent::Of(P);
-		if (T->Pusher()) return Fail(TEXT("push"), TEXT("it wasn't let go"));
+		if (T->Pusher()) return Fail(TEXT("push"), TEXT("the second click didn't let go of it"));
 		if (K && !K->HandsBusyWith().IsNone()) return Fail(TEXT("push"), TEXT("their hands are still busy after letting go"));
 		Next();
 		return;
@@ -320,7 +378,6 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const float Yaw = float((-Side).Rotation().Yaw);
 		StandPlayer(Stand, Yaw);
 		U->HostLay(Stand - Side * 70.f, Yaw);
-		HoldWork(true);
 		H->Push(U);
 		Next();
 		return;
@@ -348,7 +405,6 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("under"), FString::Printf(TEXT("it isn't under her (her frame %s, her box %s)"), *Local.ToCompactString(), *B.ToString()));
 		FString Why;
 		if (!Upright(U, Why)) return Fail(TEXT("under"), Why);
-		HoldWork(false);
 		H->Switch(U);
 		Next();
 		return;

@@ -16,6 +16,8 @@
 #include "Recovery/DIRecoveryState.h"
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Trailer/DITrailerComponent.h"
+#include "Trailer/DITrailerHands.h"
 #include "Sim/Recovery/Recovery.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
@@ -88,6 +90,23 @@ void ADIBayTest::Tap(EDIKey K)
 
 FString ADIBayTest::Hints() const { return FString::Join(FDIPrompts::LastDrawn(), TEXT(" | ")); }
 
+namespace
+{
+	// Empty when her drawn winch line ends within EndCm of End and no point of it strays more than SpanCm from
+	// End; else what is wrong (0.5.0: every new truck's line ran off to the world's origin).
+	FString LineFault(const ADIRecoveryState* RS, const ADITruck* T, const FVector& End, double EndCm, double SpanCm)
+	{
+		TArray<FVector> Line;
+		if (!RS->WinchLineDrawn(T, Line)) return TEXT("no winch line is drawn");
+		if (FVector::Dist(Line.Last(), End) > EndCm)
+			return FString::Printf(TEXT("the line ends %.0f cm from where it should (at %s)"), float(FVector::Dist(Line.Last(), End)), *Line.Last().ToCompactString());
+		double Far = 0.0;
+		for (const FVector& P : Line) Far = FMath::Max(Far, FVector::Dist(P, End));
+		if (Far > SpanCm) return FString::Printf(TEXT("the line strays %.0f cm from its hook (allowed %.0f)"), float(Far), float(SpanCm));
+		return FString();
+	}
+}
+
 bool ADIBayTest::HintSays(const FString& Part) const
 {
 	for (const FString& L : FDIPrompts::LastDrawn())
@@ -122,7 +141,7 @@ void ADIBayTest::LookAt(const FVector& At)
 	P->SetControlRotation((At - Eye).Rotation());
 }
 
-ADITruck* ADIBayTest::StandScout(ADITruck* T)
+ADITruck* ADIBayTest::StandScout(ADITruck* T, FName Kind)
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks || !T) return nullptr;
@@ -138,10 +157,10 @@ ADITruck* ADIBayTest::StandScout(ADITruck* T)
 			Q.AddIgnoredActor(T);
 			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 500), At - FVector(0, 0, 1500), ECC_WorldStatic, Q)) At = Hit.ImpactPoint;
 			const float Yaw = float(Dir.Rotation().Yaw);   // (facing away from her: her tail toward the Ranger's winch)
-			if (!Trucks->ClearFor(TEXT("scout"), At, Yaw)) continue;
-			if (ADITruck* S = Trucks->Spawn(TEXT("scout"), At, Yaw))
+			if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+			if (ADITruck* S = Trucks->Spawn(Kind, At, Yaw))
 			{
-				UE_LOG(LogDeadIron, Log, TEXT("bay: a Scout stood %.0f m off, %.0f degrees from her nose"), D / 100.f, Turn);
+				UE_LOG(LogDeadIron, Log, TEXT("bay: a %s stood %.0f m off, %.0f degrees from her nose"), *Kind.ToString(), D / 100.f, Turn);
 				return S;
 			}
 		}
@@ -357,9 +376,22 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		LookAt(Rest);
 		if (StepAge < 1.5) return;
+		// A truck just ordered: her cable spooled, only its last few centimetres out to the hook on her bumper.
+		{
+			const FString Bad = LineFault(RS, T, Rest - FVector(0.f, 0.f, 7.f), 20.0, 150.0);
+			if (!Bad.IsEmpty()) return Fail(TEXT("bay:hook-line"), TEXT("the Ranger's hook is home but ") + Bad);
+			FVector ScoutRest;
+			TArray<FVector> Line;
+			if (Rec->HookRest(S, ScoutRest) && RS->WinchLineDrawn(S, Line))
+			{
+				const FString BadScout = LineFault(RS, S, ScoutRest - FVector(0.f, 0.f, 7.f), 20.0, 150.0);
+				if (!BadScout.IsEmpty()) return Fail(TEXT("bay:hook-line"), TEXT("the Scout's hook is home but ") + BadScout);
+			}
+			Pass(TEXT("bay:hook-line"));
+		}
 		if (!HintSays(TEXT("hook"))) return Fail(TEXT("bay:hook-seen"), TEXT("in front of her bumper, looking at her winch's hook, nothing offers it"));
 		Pass(TEXT("bay:hook-seen (") + Hints() + TEXT(")"));
-		Tap(EDIKey::Hook);
+		Tap(EDIKey::Work); // (left mouse, 0.5.0: not H)
 		Go(EStep::TakeHook);
 		return;
 	}
@@ -384,7 +416,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			StandAt(Me, Pt + (Fair - Pt).GetSafeNormal2D() * 80.f, Pt);
 			Go(EStep::HookOn);
 		}
-		else if (StepAge > 3.0) Fail(TEXT("bay:take-hook"), FString::Printf(TEXT("%s at her hook didn't take it"), *FDIKeys::Text(EDIKey::Hook)));
+		else if (StepAge > 3.0) Fail(TEXT("bay:take-hook"), FString::Printf(TEXT("%s at her hook didn't take it"), *FDIKeys::Text(EDIKey::Work)));
 		return;
 	case EStep::HookOn:
 	{
@@ -395,6 +427,14 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		const FDIWinchSnap* W = RS->WinchOf(T);
 		if (W && W->OnTruck == S)
 		{
+			{
+				// Paid out to the Scout: the line ends at her hook and sags no further than its own length.
+				FVector Fair, HookAt;
+				Rec->Fairlead(T, Fair);
+				if (!RS->HookDrawnAt(*W, HookAt)) HookAt = Pt;
+				const FString Bad = LineFault(RS, T, HookAt, 30.0, FVector::Dist(Fair, HookAt) * 1.2 + 100.0);
+				if (!Bad.IsEmpty()) return Fail(TEXT("bay:hook-on"), TEXT("hooked to the Scout but ") + Bad);
+			}
 			Pass(FString::Printf(TEXT("bay:hook-on (the Scout's tow point %d)"), TowAt));
 			FVector Fair;
 			Rec->Fairlead(T, Fair);
@@ -404,8 +444,8 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			Go(EStep::Tow);
 			return;
 		}
-		if (StepAge < 1.1) Tap(EDIKey::Hook);
-		else if (StepAge > 4.0) Fail(TEXT("bay:hook-on"), FString::Printf(TEXT("%s at the Scout's tow point didn't put the hook on"), *FDIKeys::Text(EDIKey::Hook)));
+		if (StepAge < 1.1) Tap(EDIKey::Work);
+		else if (StepAge > 4.0) Fail(TEXT("bay:hook-on"), FString::Printf(TEXT("%s at the Scout's tow point didn't put the hook on"), *FDIKeys::Text(EDIKey::Work)));
 		return;
 	}
 	case EStep::Tow:
@@ -438,8 +478,10 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		{
 			Key(EDIKey::WinchIn, false);
 			Pass(FString::Printf(TEXT("bay:tow (the Scout drawn %.1f m in %.0f s)"), (StartGap - Gap) / 100.f, StepAge - 20.0));
-			Go(EStep::Done);
-			Quit();
+			FDITruckControls Off = T->AppliedControls();
+			Off.HandThrottle = 0.f;
+			T->HostSetControls(Off);
+			Go(EStep::Climb);
 		}
 		else if (StepAge > 65.0)
 		{
@@ -447,6 +489,113 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			Fail(TEXT("bay:tow"), FString::Printf(TEXT("%s held 45 s at her control box drew the Scout %.0f cm (lever %d, tension %.0f N, cable %.1f m)"),
 				*FDIKeys::Text(EDIKey::WinchIn), StartGap - Gap, W ? int32(W->Lever) : 0, W ? W->Tension : 0.f, W ? W->Cable : 0.f));
 		}
+		return;
+	}
+	case EStep::Climb:
+	{
+		// 0.5.0, the person: "a clip box ... stopping me from climbing up the side of a vehicle to access the
+		// engine from a different place". Beside her right wing (her left one is off), Jump climbs onto it.
+		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
+		UBoxComponent* Wing = Reach ? Reach->BoxOf(TEXT("wingR")) : nullptr;
+		if (!Wing) return Fail(TEXT("bay:climb"), TEXT("she has no right wing box to climb"));
+		const FVector Mid = Wing->Bounds.Origin;
+		const FVector Right = FVector::CrossProduct(FVector::UpVector, Nose).GetSafeNormal2D();
+		const FVector Out = (FVector::DotProduct(Mid - T->GetActorLocation(), Right) >= 0.f ? Right : -Right);
+		if (StepAge < 0.1)
+		{
+			StandAt(Me, Mid + Out * (Wing->Bounds.BoxExtent.Size2D() + 45.f), Mid, false);
+			return;
+		}
+		if (StepAge < 1.0) return;
+		if (ClimbFrom.IsZero())
+		{
+			LookAt(Me->GetActorLocation() - Out * 300.f);
+			ClimbFrom = Me->GetActorLocation();
+			FVector To;
+			if (!Walker->FindClimb(To)) return Fail(TEXT("bay:climb"), FString::Printf(TEXT("facing her right wing from %.0f cm off, nothing to climb onto"), float(FVector::Dist2D(ClimbFrom, Mid))));
+			Tap(EDIKey::Jump);
+			return;
+		}
+		if (StepAge < 2.5) return;
+		const float Rise = float(Me->GetActorLocation().Z - ClimbFrom.Z);
+		if (Rise < 35.f) return Fail(TEXT("bay:climb"), FString::Printf(TEXT("%s at her wing: they rose %.0f cm"), *FDIKeys::Text(EDIKey::Jump), Rise));
+		FVector Stop;
+		const bool bStop = Fix && Fix->PointAt(EDIServicePoint::StopLever, Stop);
+		FVector Eye;
+		FRotator Rot;
+		PC()->GetPlayerViewPoint(Eye, Rot);
+		Pass(FString::Printf(TEXT("bay:climb (up %.0f cm, the eye %.0f cm from her stop lever)"), Rise, bStop ? float(FVector::Dist(Eye, Stop)) : -1.f));
+		Go(EStep::Trailer);
+		return;
+	}
+	case EStep::Trailer:
+	{
+		// 0.5.0, the person: "i wanted to push the trailer - this part fell off". A box trailer, taken by
+		// her drawbar with a click of the Work key, walked about, let go with the next; her jockey wheel stays on.
+		ADITruck* B = Box.Get();
+		if (!B)
+		{
+			Kit->HostSetTool(NAME_None);
+			Box = B = StandScout(T, TEXT("boxtrailer"));
+			if (!B) return Fail(TEXT("bay:trailer"), TEXT("nowhere clear within 16 m of the Ranger to stand a box trailer"));
+			return;
+		}
+		UDITrailerComponent* C = UDITrailerComponent::Of(B);
+		if (!C || StepAge < 4.0) return;   // (her trailer component, and settled on her jockey wheel)
+		const FVector Head = C->CouplingAt();
+		const FVector Back = (Head - B->GetActorLocation()).GetSafeNormal2D();
+		if (StepAge < 4.1)
+		{
+			StandAt(Me, Head + Back * 110.f, Head, false);
+			UDITeardownComponent* Td = B->FindComponentByClass<UDITeardownComponent>();
+			GoneBefore = Td ? Td->GoneCount() : 0;
+			return;
+		}
+		LookAt(Head);
+		if (StepAge < 5.0) return;
+		Tap(EDIKey::Work);   // (one click takes her; the next lets her go)
+		BoxFrom = B->GetActorLocation();
+		Go(EStep::TrailerWalk);
+		return;
+	}
+	case EStep::TrailerWalk:
+	{
+		ADITruck* B = Box.Get();
+		UDITrailerComponent* C = B ? UDITrailerComponent::Of(B) : nullptr;
+		UDITrailerHands* TH = Me->FindComponentByClass<UDITrailerHands>();
+		if (!C || !TH) return Fail(TEXT("bay:trailer"), TEXT("the trailer or the player's trailer hands went away"));
+		LookAt(C->CouplingAt());
+		if (StepAge < 0.6) return;
+		if (StepAge < 0.7 && (TH->Walking() != C || C->HeldBy() != Me || !B->Hitch.Hand))
+			return Fail(TEXT("bay:trailer"), FString::Printf(TEXT("%s at her drawbar didn't take her (%s)"), *FDIKeys::Text(EDIKey::Work), *Hints()));
+		// Walked backward, pulling her: 4 s.
+		const FVector Away = (Me->GetActorLocation() - C->CouplingAt()).GetSafeNormal2D();
+		Me->AddMovementInput(Away, 1.f);
+		if (StepAge < 4.7) return;
+		const float Moved = float(FVector::Dist2D(B->GetActorLocation(), BoxFrom));
+		const DeadIronSim::TruckState* BS = B->SimState();
+		if (BS && BS->Handbrake) return Fail(TEXT("bay:trailer"), TEXT("held by the drawbar, her handbrake stayed on"));
+		if (Moved < 80.f) return Fail(TEXT("bay:trailer"), FString::Printf(TEXT("walked back 4 s with her drawbar, she came %.0f cm"), Moved));
+		Pass(FString::Printf(TEXT("bay:trailer (walked %.1f m by her drawbar)"), Moved / 100.f));
+		Tap(EDIKey::Work);
+		Go(EStep::TrailerLet);
+		return;
+	}
+	case EStep::TrailerLet:
+	{
+		ADITruck* B = Box.Get();
+		UDITrailerComponent* C = B ? UDITrailerComponent::Of(B) : nullptr;
+		if (!C) return Fail(TEXT("bay:trailer-let"), TEXT("the trailer went away"));
+		if (StepAge < 1.5) return;
+		const DeadIronSim::TruckState* BS = B->SimState();
+		if (C->HeldBy() || B->Hitch.Hand) return Fail(TEXT("bay:trailer-let"), TEXT("clicked again, she is still held"));
+		if (BS && !BS->Handbrake) return Fail(TEXT("bay:trailer-let"), TEXT("let go, her handbrake didn't go back on"));
+		UDITeardownComponent* Td = B->FindComponentByClass<UDITeardownComponent>();
+		if (Td && Td->IsGone(TEXT("jockey"))) return Fail(TEXT("bay:trailer-let"), TEXT("her jockey wheel came off"));
+		if (Td && Td->GoneCount() != GoneBefore) return Fail(TEXT("bay:trailer-let"), FString::Printf(TEXT("walking her took %d parts off her"), Td->GoneCount() - GoneBefore));
+		Pass(TEXT("bay:trailer-let (her handbrake on, her jockey wheel on)"));
+		Go(EStep::Done);
+		Quit();
 		return;
 	}
 	default:
