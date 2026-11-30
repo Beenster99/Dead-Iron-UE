@@ -672,6 +672,11 @@ MODELS.update(CAB_MODELS)
 # V5 part B, hauling and towing kits (Tools/vehicle_upgrades/haul_models.py).
 from haul_models import models as haul_models  # noqa: E402
 MODELS.update(haul_models(Model, At))
+# V5, cranes and lifting (Tools/vehicle_upgrades/crane_models.py): a base that is bolted on, and the moving
+# meshes the game turns and runs out (column, boom, stages, head; legs and feet).
+import crane_models  # noqa: E402
+CRANE_MODELS = crane_models.models(Model, part, bounds, r4)
+MODELS.update(CRANE_MODELS)
 # V5 part C, ground, crew and workshop kits (Tools/vehicle_upgrades/role_models.py).
 import role_models  # noqa: E402
 role_models.Model = Model
@@ -707,7 +712,9 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
     md = made['model']
     tags = sorted({sf for sf, _ in md.pieces} | {sf for _, w in made.get('wheels', [])[1:] for sf, _ in w.pieces})
     surfaces = [surface_of(m, t) for t in tags]
-    colours = {f['tag']: (f['color'], f['metallic'], f['roughness']) for f in surfaces}
+    # (A crane's moving meshes carry their own surfaces, on their own entries: the place's are its glb's.)
+    moving_tags = sorted({sf for _, w, _ in made.get('moving', []) for sf, _ in w.pieces})
+    colours = {f['tag']: (f['color'], f['metallic'], f['roughness']) for f in surfaces + [surface_of(m, t) for t in moving_tags]}
     changed = write_glb(md, kind, pid, colours, out_dir, write)
     at = made.get('pivot') or p['at']
     pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
@@ -735,6 +742,27 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
                 seen[key] = mesh
             rides.append({'wheel': w, 'mesh': mesh, 'file': 'parts/%s.glb' % mesh, 'triangles': wmd.triangles()})
         entry['onWheels'] = rides
+    if made.get('moving'):
+        # (V5) Its moving meshes (a crane's column, boom, stages and head; legs and feet), each about its own
+        # pivot as it stands stowed: the game places them (VehicleUpgrades/DITruckCrane).
+        moves = []
+        for name, wmd, piv in made['moving']:
+            mesh = '%s_%s' % (pid, name)
+            changed |= write_glb(wmd, kind, mesh, colours, out_dir, write)
+            moves.append({'name': name, 'mesh': mesh, 'file': 'parts/%s.glb' % mesh, 'triangles': wmd.triangles(),
+                          'surfaces': [surface_of(m, t) for t in sorted({sf for sf, _ in wmd.pieces})],
+                          'pivot': r4(piv), 'pivotUE': r4((piv[2] * 100, -piv[0] * 100, piv[1] * 100))})
+        entry['moving'] = moves
+        for key in ('crane', 'legs'):
+            if made.get(key):
+                block = dict(made[key])
+                names = block.pop('meshes')
+                block['meshes'] = {k: (['%s_%s' % (pid, x) for x in v] if isinstance(v, list) else '%s_%s' % (pid, v)) for k, v in names.items()}
+                entry[key] = block
+    if made.get('craneMoment'):
+        entry['craneMoment'] = made['craneMoment']
+    if u.get('craneMoment'):
+        entry['craneMoment'] = u['craneMoment']
     # (V5) Lamps, cab switches, what it works through, and a field press it carries.
     if made.get('check'):
         bad = check_coplanar(np.array([t for _, ts in md.pieces for t in ts], float))
@@ -762,6 +790,36 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
         # Ballast (V5): its weight doesn't count against her allowance (Sim/Workshop Register::UpgradeMass).
         entry['ballast'] = True
     return entry, changed
+
+
+def crane_room(m, u, entry, made, hers, others):
+    """(V5) A crane or legs stowed, and a crane's boom swung to each end of its slew and run out, must cut
+    nothing of hers (but the floor it stands on) nor any upgrade that can be on her with it; and no two of
+    its own pieces may share a plane. '' or why not."""
+    moving = made.get('moving', [])
+    piv = np.array(entry['pivot'])
+    pieces = [np.array(ts, float) + piv for _, ts in made['model'].pieces] + crane_models.stowed(entry, moving)
+    bad = check_coplanar(np.concatenate(pieces))
+    if bad:
+        sys.exit('%s: %s stowed has %d pairs of coplanar faces (they would z-fight)' % (m['kind'], entry['id'], bad))
+    pieces += crane_models.swept(entry, moving)
+    for pid, ptris in hers.items():
+        if pid == entry['point']:
+            continue
+        lo = np.concatenate(pieces).reshape(-1, 3).min(0) - 0.01
+        hi = np.concatenate(pieces).reshape(-1, 3).max(0) + 0.01
+        if not len(clearance._near(ptris, lo, hi)):
+            continue
+        n = clearance.piece_cuts(pieces, ptris)
+        if n:
+            return 'it would cut into her %s' % pid
+    for o, otris in others:
+        if u.get('slot') and u.get('slot') == o.get('slot'):
+            continue
+        n = clearance.piece_cuts(pieces, otris)
+        if n:
+            return 'it would cut into her %s' % o['label'].lower()
+    return ''
 
 
 def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
@@ -975,12 +1033,24 @@ def main():
                         no_room.append(u['id'])
                         notes.append('%s: no room on her %s (%s)' % (u['id'], p['label'], why_not))
                     continue
+            if u['id'] in CRANE_MODELS:
+                crane_models.HERS, crane_models.MADE = hers, [(o, t) for o, t in made if not (u.get('slot') and o.get('slot') == u['slot'])]
+                made_c = CRANE_MODELS[u['id']](m, u, p)
+                e0, _ = place_from(m, u, p, kind, a.out, False, fam, made_c)
+                why_not = crane_room(m, u, e0, made_c, hers, made)
+                if why_not:
+                    no_room.append(u['id'])
+                    notes.append('%s: no room on her %s (%s)' % (u['id'], p['label'], why_not))
+                    continue
             takes.setdefault(u['id'], set()).add(kind)
             entry, ch, md = place_of(m, u, p, kind, a.out, not a.check, fam, found)
             models_changed |= ch
             m['parts'].append(entry)
             if p['type'] != 'wheel':
-                made.append((u, np.concatenate([np.array(ts, float) for _, ts in md.pieces]) + np.array(entry['pivot'])))
+                tris = np.concatenate([np.array(ts, float) for _, ts in md.pieces]) + np.array(entry['pivot'])
+                if u['id'] in CRANE_MODELS and made_c.get('moving'):
+                    tris = np.concatenate([tris] + crane_models.stowed(entry, made_c['moving']))
+                made.append((u, tris))
             notes.append('%s on her %s' % (u['id'], p['label']))
         pdoc = {'kind': kind, 'source': 'Tools/vehicle_upgrades/upgrades.py', 'frame': m['frame'].split('.')[0] + '.',
                 'allowanceKg': allowance(kind, m, sims, tune), 'points': pts}
@@ -989,7 +1059,7 @@ def main():
         pjs = json.dumps(pdoc, indent=1) + '\n'
         m['upgradeAllowanceKg'] = allowance(kind, m, sims, tune)
         now = json.dumps(m, indent=1) + '\n'
-        ids = {p['id'] for p in m['parts']} | {r['mesh'] for p in m['parts'] for r in p.get('onWheels', [])}
+        ids = {p['id'] for p in m['parts']} | {r['mesh'] for p in m['parts'] for r in p.get('onWheels', []) + p.get('moving', [])}
         for g in os.listdir(os.path.join(a.out, kind, 'parts')):
             if g.startswith('upg_') and g[:-4] not in ids:
                 models_changed = True

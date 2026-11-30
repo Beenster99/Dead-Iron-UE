@@ -88,7 +88,7 @@ bool PartFinish::operator==(const PartFinish& O) const
 {
 	return Rust == O.Rust && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ && Colour == O.Colour && Finish == O.Finish &&
 		   PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && CoatQ == O.CoatQ && Holes == O.Holes &&
-		   Dents == O.Dents && Filled == O.Filled && Sanded == O.Sanded && Bend == O.Bend;
+		   Dents == O.Dents && Filled == O.Filled && Sanded == O.Sanded && Bend == O.Bend && Plates == O.Plates;
 }
 
 std::string JobWord(double Q, double Overdone)
@@ -127,12 +127,14 @@ std::string Check(const PartFinish& F, const Job& J, const FinishTuning& T)
 	case EAct::Prime:
 		if (F.Rust > T.MaxPaintRust) return "Too rusty to prime. Blast it back to bare metal first.";
 		if (const char* Why = DeadIronCondition::FillerBeforePrimer(F)) return Why;
+		if (const char* Why = DeadIronWeld::PlatesBeforePrimer(F.Plates)) return Why;
 		if (F.bPrimerTop) return "It's already in primer. Spray its colour on.";
 		return std::string();
 	case EAct::Paint:
 	{
 		if (F.Rust > T.MaxPaintRust) return "Too rusty to paint. Blast it back to bare metal first.";
 		if (const char* Why = DeadIronCondition::FillerBeforePrimer(F)) return Why;
+		if (const char* Why = DeadIronWeld::PlatesBeforePrimer(F.Plates)) return Why;
 		const std::string Fin = Palette::FinishIndex(J.Finish) >= 0 ? J.Finish : "gloss";
 		if (!F.bPrimerTop && F.Finish == Fin && F.Colour == J.Colour)
 			return std::string("It's already ") + Lower(Palette::FinishName(Fin)) + " " + Lower(Palette::Name(J.Colour)) + ".";

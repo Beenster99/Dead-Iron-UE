@@ -16,13 +16,18 @@
 #include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "VehicleUpgrades/DITruckCrane.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
+#include "Workshop/DIPartShapes.h"
+#include "Engine/StaticMesh.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 
 namespace DIVehicleUpgradeTestDetail
 {
 const FName Part(TEXT("upg_helperSprings"));
+const FName CranePart(TEXT("upg_loadingCrane"));
+const FName LegsPart(TEXT("upg_stabiliserLegs"));
 const TCHAR* Sku = TEXT("upgrade/helperSprings");
 constexpr double Stiffer = 1.35;
 
@@ -229,11 +234,73 @@ void ADIVehicleUpgradeTest::TickHost()
 			return;
 		}
 		Pass(FString::Printf(TEXT("winch %.0f -> %.0f N"), Kinds->Winch.Pull, Hers->Winch.Pull));
-		Pass(TEXT("host-done"));
+		// (V5) Cranes: a loading crane is refused on a Scout (no room on her bed); on the Ranger, with her
+		// stabiliser legs, it is made a crane on her.
+		const FString No = UDIVehicleUpgradeSubsystem::WhyNotOn(TEXT("scout"), CranePart);
+		if (No.IsEmpty() || No == TEXT("Won't go on her")) { Fail(TEXT("crane-refused"), TEXT("a Scout wasn't told why a loading crane won't go on her: '") + No + TEXT("'")); return; }
+		Pass(TEXT("crane-refused: ") + No);
+		FString Why = Tear->HostPutOn(CranePart);
+		if (Why.IsEmpty()) Why = Tear->HostPutOn(LegsPart);
+		if (!Why.IsEmpty()) { Fail(TEXT("crane"), TEXT("the loading crane and its legs wouldn't go on her: ") + Why); return; }
 		Next();
 		return;
 	}
 	case 11:
+	{
+		ADITruckCrane* C = Ups->CraneOn(T);
+		if (!C || C->RatedNow() <= 0.f) { if (In > 10.0) Fail(TEXT("crane"), TEXT("no crane made on her 10 s after it went on")); return; }
+		// The boom straight back, out to 3 m, its hook a metre down; her own engine's like (560 kg) hung on it.
+		C->HostTestSet(3.f, 0.f, 1.f);
+		const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(T->Kind, TEXT("engine"));
+		UStaticMesh* M = ADITruck::PartMeshOf(T->KindTitle(), TEXT("engine"));
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ADILoosePart* L = P && M ? W->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(C->HookWorld() - FVector(0, 0, 60)), SP) : nullptr;
+		if (!L) { Fail(TEXT("crane"), TEXT("couldn't make an engine to lift")); return; }
+		L->HostInit(T->Kind, TEXT("engine"), M, 560.f, FDIPartFinish());
+		const FString Why = C->HostTestHang(L);
+		if (!Why.IsEmpty()) { Fail(TEXT("crane"), TEXT("the engine wouldn't hang on its hook: ") + Why); return; }
+		Lifted = L;
+		Pass(FString::Printf(TEXT("crane: on her, %.0f kg at 3 m with its legs up"), C->RatedNow()));
+		Next();
+		return;
+	}
+	case 12:
+	{
+		// Legs up: the hook asked up for four seconds; its limiter won't lift 560 kg at 3 m.
+		ADITruckCrane* C = Ups->CraneOn(T);
+		ADILoosePart* L = Lifted.Get();
+		if (!C || !L) { Fail(TEXT("crane-legs-up"), TEXT("the crane or the engine went")); return; }
+		if (In < 0.5) { LiftFrom = L->GetActorLocation().Z; return; }
+		C->HostControl(0, 1, 0);
+		if (In < 4.5) return;
+		const double Up = L->GetActorLocation().Z - LiftFrom;
+		if (Up > 5.0 || !C->Overloaded()) { Fail(TEXT("crane-legs-up"), FString::Printf(TEXT("560 kg at 3 m came up %.0f cm with her legs up (it lifts %.0f kg there)"), Up, C->RatedNow())); return; }
+		Pass(FString::Printf(TEXT("crane-legs-up: refused (%.0f kg at 3 m)"), C->RatedNow()));
+		C->HostTestLegs(true);
+		LiftFrom = -1.0;
+		Next();
+		return;
+	}
+	case 13:
+	{
+		// Her legs down: it lifts it.
+		ADITruckCrane* C = Ups->CraneOn(T);
+		ADILoosePart* L = Lifted.Get();
+		if (!C || !L) { Fail(TEXT("crane-lifts"), TEXT("the crane or the engine went")); return; }
+		if (!C->LegsDown()) { if (In > 12.0) Fail(TEXT("crane-lifts"), FString::Printf(TEXT("her legs weren't down after 12 s (%.2f out)"), C->LegsOut())); return; }
+		if (LiftFrom < 0.0) { LiftFrom = L->GetActorLocation().Z; return; }
+		C->HostControl(0, 1, 0);
+		const double Up = L->GetActorLocation().Z - LiftFrom;
+		if (Up < 20.0) { if (In > 20.0) Fail(TEXT("crane-lifts"), FString::Printf(TEXT("with her legs down 560 kg at 3 m came up only %.0f cm (it lifts %.0f kg there)"), Up, C->RatedNow())); return; }
+		Pass(FString::Printf(TEXT("crane-lifts: %.0f cm with her legs down (%.0f kg at 3 m)"), Up, C->RatedNow()));
+		C->HostLetGo();
+		C->HostTestLegs(false);
+		Pass(TEXT("host-done"));
+		Next();
+		return;
+	}
+	case 14:
 		if (In < (Role == TEXT("host") ? 10.0 : 1.0)) return;
 		Quit();
 		return;

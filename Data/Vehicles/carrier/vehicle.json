@@ -12362,6 +12362,1222 @@
    "family": "role",
    "familyName": "Role kits",
    "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean."
+  },
+  {
+   "id": "upg_loadingCrane",
+   "group": "part",
+   "label": "Loading crane",
+   "file": "parts/upg_loadingCrane.glb",
+   "triangles": 72,
+   "pivot": [
+    0.0,
+    1.352,
+    -1.18
+   ],
+   "pivotUE": [
+    -118.0,
+    0.0,
+    135.2
+   ],
+   "bounds": {
+    "min": [
+     -0.3,
+     1.352,
+     -1.48
+    ],
+    "max": [
+     0.3,
+     1.512,
+     -0.88
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.5259,
+      0.4916,
+      0.3411
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 420,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.24,
+     0.037,
+     -0.24
+    ],
+    [
+     -0.24,
+     0.037,
+     0.24
+    ],
+    [
+     0.24,
+     0.037,
+     -0.24
+    ],
+    [
+     0.24,
+     0.037,
+     0.24
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "loadingCrane",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 2400,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A small hydraulic loading crane bolted to the front of her bed, worked by its radio remote: it turns, its boom runs out in two stages and its hook goes up and down. It lifts 900 kg close in and less the further out its hook is; with stabiliser legs down it lifts twice as much at a reach. Enough to lift an engine out of a truck parked behind her and onto her bed.",
+   "moving": [
+    {
+     "name": "column",
+     "mesh": "upg_loadingCrane_column",
+     "file": "parts/upg_loadingCrane_column.glb",
+     "triangles": 72,
+     "surfaces": [
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.0,
+      1.352,
+      -1.18
+     ],
+     "pivotUE": [
+      -118.0,
+      0.0,
+      135.2
+     ]
+    },
+    {
+     "name": "boom",
+     "mesh": "upg_loadingCrane_boom",
+     "file": "parts/upg_loadingCrane_boom.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.664,
+      -1.18
+     ],
+     "pivotUE": [
+      -118.0,
+      0.0,
+      366.4
+     ]
+    },
+    {
+     "name": "stage1",
+     "mesh": "upg_loadingCrane_stage1",
+     "file": "parts/upg_loadingCrane_stage1.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.664,
+      -1.18
+     ],
+     "pivotUE": [
+      -118.0,
+      0.0,
+      366.4
+     ]
+    },
+    {
+     "name": "stage2",
+     "mesh": "upg_loadingCrane_stage2",
+     "file": "parts/upg_loadingCrane_stage2.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.664,
+      -1.18
+     ],
+     "pivotUE": [
+      -118.0,
+      0.0,
+      366.4
+     ]
+    },
+    {
+     "name": "head",
+     "mesh": "upg_loadingCrane_head",
+     "file": "parts/upg_loadingCrane_head.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.664,
+      -1.18
+     ],
+     "pivotUE": [
+      -118.0,
+      0.0,
+      366.4
+     ]
+    }
+   ],
+   "crane": {
+    "pivot": [
+     0.0,
+     1.352,
+     -1.18
+    ],
+    "post": 2.312,
+    "reach": [
+     1.6,
+     3.6
+    ],
+    "stages": 2,
+    "travel": 1.0,
+    "slew": 130,
+    "momentKgm": 2200,
+    "maxKg": 900,
+    "noLegs": 0.5,
+    "rigs": false,
+    "drop": 0.23,
+    "pinHeight": 3.664,
+    "meshes": {
+     "column": "upg_loadingCrane_column",
+     "boom": "upg_loadingCrane_boom",
+     "head": "upg_loadingCrane_head",
+     "stages": [
+      "upg_loadingCrane_stage1",
+      "upg_loadingCrane_stage2"
+     ]
+    }
+   },
+   "slot": "crane"
+  },
+  {
+   "id": "upg_partsDavit",
+   "group": "part",
+   "label": "Parts davit",
+   "file": "parts/upg_partsDavit.glb",
+   "triangles": 96,
+   "pivot": [
+    0.6,
+    0.6577,
+    -7.86
+   ],
+   "pivotUE": [
+    -786.0,
+    -60.0,
+    65.77
+   ],
+   "bounds": {
+    "min": [
+     0.45,
+     0.6577,
+     -8.01
+    ],
+    "max": [
+     0.75,
+     0.7777,
+     -7.285
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.5259,
+      0.4916,
+      0.3411
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.09,
+     0.037,
+     -0.09
+    ],
+    [
+     -0.09,
+     0.037,
+     0.09
+    ],
+    [
+     0.09,
+     0.037,
+     -0.09
+    ],
+    [
+     0.09,
+     0.037,
+     0.09
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "partsDavit",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 650,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A light swinging davit on her chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of her load space. A small truck's engine, not a big one's.",
+   "moving": [
+    {
+     "name": "column",
+     "mesh": "upg_partsDavit_column",
+     "file": "parts/upg_partsDavit_column.glb",
+     "triangles": 72,
+     "surfaces": [
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.6,
+      0.6577,
+      -7.86
+     ],
+     "pivotUE": [
+      -786.0,
+      -60.0,
+      65.77
+     ]
+    },
+    {
+     "name": "boom",
+     "mesh": "upg_partsDavit_boom",
+     "file": "parts/upg_partsDavit_boom.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.6,
+      3.7087,
+      -7.86
+     ],
+     "pivotUE": [
+      -786.0,
+      -60.0,
+      370.87
+     ]
+    },
+    {
+     "name": "stage1",
+     "mesh": "upg_partsDavit_stage1",
+     "file": "parts/upg_partsDavit_stage1.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.6,
+      3.7087,
+      -7.86
+     ],
+     "pivotUE": [
+      -786.0,
+      -60.0,
+      370.87
+     ]
+    },
+    {
+     "name": "head",
+     "mesh": "upg_partsDavit_head",
+     "file": "parts/upg_partsDavit_head.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.6,
+      3.7087,
+      -7.86
+     ],
+     "pivotUE": [
+      -786.0,
+      -60.0,
+      370.87
+     ]
+    }
+   ],
+   "crane": {
+    "pivot": [
+     0.6,
+     0.6577,
+     -7.86
+    ],
+    "post": 3.051,
+    "reach": [
+     0.9,
+     1.3
+    ],
+    "stages": 1,
+    "travel": 0.4,
+    "slew": 100,
+    "momentKgm": 300,
+    "maxKg": 250,
+    "noLegs": 1.0,
+    "rigs": false,
+    "drop": 0.17,
+    "pinHeight": 3.7087,
+    "meshes": {
+     "column": "upg_partsDavit_column",
+     "boom": "upg_partsDavit_boom",
+     "head": "upg_partsDavit_head",
+     "stages": [
+      "upg_partsDavit_stage1"
+     ]
+    }
+   },
+   "slot": "crane"
+  },
+  {
+   "id": "upg_heavyCrane",
+   "group": "part",
+   "label": "Heavy deck crane",
+   "file": "parts/upg_heavyCrane.glb",
+   "triangles": 72,
+   "pivot": [
+    0.0,
+    1.352,
+    -1.23
+   ],
+   "pivotUE": [
+    -123.0,
+    0.0,
+    135.2
+   ],
+   "bounds": {
+    "min": [
+     -0.35,
+     1.352,
+     -1.58
+    ],
+    "max": [
+     0.35,
+     1.512,
+     -0.88
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.5259,
+      0.4916,
+      0.3411
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 950,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.29,
+     0.037,
+     -0.29
+    ],
+    [
+     -0.29,
+     0.037,
+     0.29
+    ],
+    [
+     0.29,
+     0.037,
+     -0.29
+    ],
+    [
+     0.29,
+     0.037,
+     0.29
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "heavyCrane",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 7800,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A big hydraulic crane behind her cab, with three boom stages out to six metres: up to three tonnes close in. Use it with stabiliser legs or outriggers down for its full lift; without them it gives less than half.",
+   "moving": [
+    {
+     "name": "column",
+     "mesh": "upg_heavyCrane_column",
+     "file": "parts/upg_heavyCrane_column.glb",
+     "triangles": 72,
+     "surfaces": [
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.0,
+      1.352,
+      -1.23
+     ],
+     "pivotUE": [
+      -123.0,
+      0.0,
+      135.2
+     ]
+    },
+    {
+     "name": "boom",
+     "mesh": "upg_heavyCrane_boom",
+     "file": "parts/upg_heavyCrane_boom.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.724,
+      -1.23
+     ],
+     "pivotUE": [
+      -123.0,
+      0.0,
+      372.4
+     ]
+    },
+    {
+     "name": "stage1",
+     "mesh": "upg_heavyCrane_stage1",
+     "file": "parts/upg_heavyCrane_stage1.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.724,
+      -1.23
+     ],
+     "pivotUE": [
+      -123.0,
+      0.0,
+      372.4
+     ]
+    },
+    {
+     "name": "stage2",
+     "mesh": "upg_heavyCrane_stage2",
+     "file": "parts/upg_heavyCrane_stage2.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.724,
+      -1.23
+     ],
+     "pivotUE": [
+      -123.0,
+      0.0,
+      372.4
+     ]
+    },
+    {
+     "name": "stage3",
+     "mesh": "upg_heavyCrane_stage3",
+     "file": "parts/upg_heavyCrane_stage3.glb",
+     "triangles": 12,
+     "surfaces": [
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.724,
+      -1.23
+     ],
+     "pivotUE": [
+      -123.0,
+      0.0,
+      372.4
+     ]
+    },
+    {
+     "name": "head",
+     "mesh": "upg_heavyCrane_head",
+     "file": "parts/upg_heavyCrane_head.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ],
+     "pivot": [
+      0.0,
+      3.724,
+      -1.23
+     ],
+     "pivotUE": [
+      -123.0,
+      0.0,
+      372.4
+     ]
+    }
+   ],
+   "crane": {
+    "pivot": [
+     0.0,
+     1.352,
+     -1.23
+    ],
+    "post": 2.372,
+    "reach": [
+     1.9,
+     6.0
+    ],
+    "stages": 3,
+    "travel": 1.3667,
+    "slew": 140,
+    "momentKgm": 9000,
+    "maxKg": 3000,
+    "noLegs": 0.45,
+    "rigs": false,
+    "drop": 0.29,
+    "pinHeight": 3.724,
+    "meshes": {
+     "column": "upg_heavyCrane_column",
+     "boom": "upg_heavyCrane_boom",
+     "head": "upg_heavyCrane_head",
+     "stages": [
+      "upg_heavyCrane_stage1",
+      "upg_heavyCrane_stage2",
+      "upg_heavyCrane_stage3"
+     ]
+    }
+   },
+   "slot": "crane"
+  },
+  {
+   "id": "upg_stabiliserLegs",
+   "group": "part",
+   "label": "Stabiliser legs",
+   "file": "parts/upg_stabiliserLegs.glb",
+   "triangles": 96,
+   "pivot": [
+    0.0,
+    0.59,
+    -2.225
+   ],
+   "pivotUE": [
+    -222.5,
+    0.0,
+    59.0
+   ],
+   "bounds": {
+    "min": [
+     -1.14,
+     0.52,
+     -2.375
+    ],
+    "max": [
+     1.14,
+     0.7,
+     -2.075
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.5259,
+      0.4916,
+      0.3411
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 140,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.6,
+     0.103,
+     -0.1
+    ],
+    [
+     -0.6,
+     0.103,
+     0.1
+    ],
+    [
+     0.6,
+     0.103,
+     -0.1
+    ],
+    [
+     0.6,
+     0.103,
+     0.1
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "stabiliserLegs",
+   "point": "sills",
+   "pointLabel": "sills",
+   "price": 1100,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A pair of legs under her sills that run out either side and jack down to the ground when her crane's remote is taken from its cradle (stood still), and come up when it goes back. With them down her crane lifts its full rating at a reach, and she doesn't lean.",
+   "moving": [
+    {
+     "name": "legL",
+     "mesh": "upg_stabiliserLegs_legL",
+     "file": "parts/upg_stabiliserLegs_legL.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      0.59,
+      -2.225
+     ],
+     "pivotUE": [
+      -222.5,
+      0.0,
+      59.0
+     ]
+    },
+    {
+     "name": "footL",
+     "mesh": "upg_stabiliserLegs_footL",
+     "file": "parts/upg_stabiliserLegs_footL.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
+     ],
+     "pivot": [
+      0.0,
+      0.59,
+      -2.225
+     ],
+     "pivotUE": [
+      -222.5,
+      0.0,
+      59.0
+     ]
+    },
+    {
+     "name": "legR",
+     "mesh": "upg_stabiliserLegs_legR",
+     "file": "parts/upg_stabiliserLegs_legR.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ],
+     "pivot": [
+      0.0,
+      0.59,
+      -2.225
+     ],
+     "pivotUE": [
+      -222.5,
+      0.0,
+      59.0
+     ]
+    },
+    {
+     "name": "footR",
+     "mesh": "upg_stabiliserLegs_footR",
+     "file": "parts/upg_stabiliserLegs_footR.glb",
+     "triangles": 24,
+     "surfaces": [
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.5259,
+        0.4916,
+        0.3411
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
+     ],
+     "pivot": [
+      0.0,
+      0.59,
+      -2.225
+     ],
+     "pivotUE": [
+      -222.5,
+      0.0,
+      59.0
+     ]
+    }
+   ],
+   "legs": {
+    "pivot": [
+     0.0,
+     0.59,
+     -2.225
+    ],
+    "share": 1.0,
+    "out": 0.9,
+    "drop": 0.8,
+    "feet": [
+     [
+      1.29,
+      0.335,
+      -2.225
+     ],
+     [
+      -1.29,
+      0.335,
+      -2.225
+     ]
+    ],
+    "meshes": {
+     "legL": "upg_stabiliserLegs_legL",
+     "legR": "upg_stabiliserLegs_legR",
+     "footL": "upg_stabiliserLegs_footL",
+     "footR": "upg_stabiliserLegs_footR"
+    }
+   },
+   "slot": "legs"
   }
  ],
  "levers": [

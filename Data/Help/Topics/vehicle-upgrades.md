@@ -3,7 +3,8 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches
+keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches
+keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -157,6 +158,36 @@ wedge on your map is about a third as wide.
 
 The **kit locker** and **roof rack** carry extra recovery kit: it is with her kit wherever she goes
 ([[recovery-kit]]).
+
+## Cranes and lifting
+
+A crane on her lifts an engine or a gearbox out of a truck beside her, a part off the ground, or a
+load onto her bed. The **loading crane** sits at the front of her bed and goes on a Ranger, the
+Carrier or the Colossus; the **parts davit** is a small swinging arm on her tail that any truck takes.
+The heavy trucks have their own: the Carrier's and Colossus's **heavy crane**, the Surveyor's
+**hydraulic jib**, the Drover's **long** and **twin wrecker booms**, and the Thane's **A-frame**. A
+wrecker boom can also lift a truck by her bumper. The small trucks can't carry the loading crane: the
+line at the bottom says why.
+
+Its controls rest on her by the crane's base. Take them with empty hands (**Left mouse**, **A** on a
+controller) and, from anywhere near her, work it as the shed's [[overhead-hoist]]:
+
+- **Up** / **Down** arrows, held: the hook up and down (**RT** / **LT**).
+- **Left** / **Right** arrows, held: the crane turns, its hook toward your left or right (hold **LB**
+  with **LT** / **RT**).
+- **Page Up** / **Page Down**, held: the boom out and in (hold **LB** with **D-pad down** / **left
+  stick click**).
+- **Left mouse** (**A**): hook what the hook is at (an engine's lifting eye, a part), or let it down.
+  Looking at the controls' rest, it puts them back.
+
+What a crane lifts falls off as its boom runs out: the line at the bottom says how much it takes at
+the reach the hook is at now. Ask it for more and it won't lift (it will still let down).
+
+**Stabiliser legs** on her sills (the Drover's and Colossus's **outriggers** reach further) run out
+and down onto the ground when you take the crane's controls from their rest with her stood still, and
+come up when you put them back. With them down her crane lifts about twice as much at any reach, and
+she hardly leans under a load out to her side. Without them she leans, and the crane lifts only half.
+A **counterweight** low on the Drover's nose holds her down against her boom: it lifts a quarter more.
 
 The Carrier's hauling kits are in: [[carrier-deck]]. The Sixty's: [[low-trailer]].
 

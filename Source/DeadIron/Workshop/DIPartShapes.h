@@ -39,6 +39,9 @@ const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh = nu
 // A point or direction in a part's glTF frame (m) in its mesh's frame (cm).
 FVector ToMesh(FName Kind, const DeadIronSim::V3& Gltf);
 FVector DirToMesh(FName Kind, const DeadIronSim::V3& Gltf);
+// And back: a point in its mesh's frame (cm) in the part's glTF frame (m), and a direction.
+DeadIronSim::V3 FromMesh(FName Kind, const FVector& Mesh);
+DeadIronSim::V3 DirFromMesh(FName Kind, const FVector& Mesh);
 // Where the line from Start along Dir first meets the shape drawn by C (world). False if it doesn't
 // within MaxDist. OutTag: the surface it met.
 bool Trace(const FDIPartShape& S, const UStaticMeshComponent* C, const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist,

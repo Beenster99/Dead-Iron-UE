@@ -49,7 +49,7 @@ The prompt says how much lead you have out. A double socket takes two plugs. If 
 
 ## Working in the field
 
-Out of the shed a light needs the **generator**: a 2 kW diesel generator on a frame, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]). Plug a light into one of its four outlets; it has power while the generator runs, and you see its orange lead lying across the ground to it.
+Out of the shed a light needs a **generator**: the small 2 kW diesel generator in a yellow cage, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]), or the bigger 6 kW **Field generator**, which runs the welder too ([[welding]]). Plug a light into one of its four outlets; it has power while the generator runs, and you see its orange lead lying across the ground to it.
 
 | At the generator | What |
 |---|---|

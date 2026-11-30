@@ -74,6 +74,8 @@ const std::vector<FBinding>& Layout()
 		{"HoistDown", Foot, B::LT, false, true, true, "Hoist remote in hand: hook down (held)"},
 		{"HoistLeft", Foot, B::LT, true, true, true, "Hoist remote in hand: trolley to your left (held)"},
 		{"HoistRight", Foot, B::RT, true, true, true, "Hoist remote in hand: trolley to your right (held)"},
+		{"CraneOut", Foot, B::Down, true, true, true, "A truck crane's controls in hand: boom out (held)"},
+		{"CraneIn", Foot, B::LS, true, true, true, "A truck crane's controls in hand: boom in (held)"},
 		{"Menu", Foot, B::Menu, false, false, true, "The menu"},
 		// (Not Dead Iron's: this port's carrying, as Torque Shed, on buttons Dead Iron left free on foot.)
 		{"Drop", Foot, B::A, true, false, true, "Put down what you carry, where the square shows"},

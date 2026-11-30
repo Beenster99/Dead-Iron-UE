@@ -513,6 +513,16 @@
      "yaw": 90,
      "z": 250,
      "collide": "box"
+    },
+    {
+     "upgrade": "field_generator",
+     "label": "field generator",
+     "prop": "field_generator",
+     "at": [
+      -150,
+      1100
+     ],
+     "yaw": 0
     }
    ]
   }

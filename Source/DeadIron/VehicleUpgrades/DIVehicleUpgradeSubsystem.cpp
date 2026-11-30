@@ -12,10 +12,12 @@
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "VehicleUpgrades/DICabKitTest.h"
+#include "VehicleUpgrades/DITruckCrane.h"
 #include "VehicleUpgrades/DIFieldPress.h"
 #include "VehicleUpgrades/DIFitGenerator.h"
 #include "VehicleUpgrades/DIRoleKitTest.h"
 #include "VehicleUpgrades/DIVehicleUpgradeTest.h"
+#include "EngineUtils.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DILoosePart.h"
@@ -235,6 +237,8 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 		Retired.RemoveAll([Now = W->GetTimeSeconds()](const TPair<double, TUniquePtr<FOwnSim>>& R) { return Now - R.Key > 2.0; });
 	for (auto It = CabSigs.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = Cranes.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid() || !It.Value().IsValid()) It.RemoveCurrent();
 	for (auto It = KitStates.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (auto It = Lowered.CreateIterator(); It; ++It)
@@ -266,6 +270,7 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 				}
 		const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
 		const std::string Sig = DeadIronVehicleUpgrades::Signature(F);
+		if (bHost) HostCrane(T, F);
 		// (V5) Her blade and spade drawn let down or up, and a trailer's field press.
 		{
 			TSet<FName> Work;
@@ -347,6 +352,40 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	Retire(Truck);
 	Own.Add(Truck, MoveTemp(New));
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
+}
+
+void UDIVehicleUpgradeSubsystem::HostCrane(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F)
+{
+	// The crane upgrade on her, if any (worn or not: a worn one lifts less, ADITruckCrane).
+	FName Want;
+	for (const auto& E : F)
+		if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first))
+			if (U->bCrane && Truck->UpgradeRig(FName(S(U->PlaceId())))) Want = FName(S(U->PlaceId()));
+	TWeakObjectPtr<ADITruckCrane>* Have = Cranes.Find(Truck);
+	ADITruckCrane* C = Have ? Have->Get() : nullptr;
+	if (C && C->Part() == Want) return;
+	if (C)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s's crane comes off"), *Truck->GetName());
+		C->HostLetGo();
+		C->Destroy();
+	}
+	Cranes.Remove(Truck);
+	if (Want.IsNone() || !GetWorld()) return;
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADITruckCrane* New = GetWorld()->SpawnActor<ADITruckCrane>(ADITruckCrane::StaticClass(), Truck->GetActorTransform(), P);
+	if (!New) return;
+	New->HostMount(Truck, Want);
+	Cranes.Add(Truck, New);
+}
+
+ADITruckCrane* UDIVehicleUpgradeSubsystem::CraneOn(const ADITruck* Truck) const
+{
+	if (!Truck || !GetWorld()) return nullptr;
+	for (TActorIterator<ADITruckCrane> It(GetWorld()); It; ++It)
+		if (It->Truck() == Truck) return *It;
+	return nullptr;
 }
 
 void UDIVehicleUpgradeSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out)
