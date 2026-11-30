@@ -115,6 +115,25 @@ overlaps of 2.8 cm² between leaves inside her rear spring packs (out of sight).
 
 Separate parts sit 2 mm or more apart where they meet, so a door or panel never fights the body behind it.
 
+## Hooks and eyes
+
+Dead Iron drew an engine's or gearbox's lifting eye as a solid ten-sided disc on a pad, its towing and
+lashing eyes as five-by-eight-sided rings, the Ranger's tail hook as three-fifths of such a ring and the
+Colossus's as a plain block (cheap shapes for the Quest). The person asked for real ones (0.5.1), so the
+export swaps them as Dead Iron's code is loaded (`Tools/vehicles/exporter/transform.ts`, a vite plugin:
+the checkout is never changed; each swap names the exact text it replaces and the export stops if
+Dead Iron's code differs) for the shapes in `exporter/hooks.ts`:
+
+- **Lifting eye**: a steel ring 7.3 cm across with a 3.9 cm hole (a crane hook's bar goes through), its
+  foot welded into the old pad with a bead. Same place, so the crane's eye point is unchanged.
+- **Towing hook** at the tail (Ranger, and the kinds on her chassis; Colossus 1.4 times the size): a
+  forged hook, a round shank out of a shorter bracket, the bight, and a tapered point turned up.
+- **Towing and lashing eyes**: round, 24 by 10 segments.
+
+`Tools/vehicles/check_hooks.py` (CI) checks the committed data: every engine's and gearbox's eye has a
+ring and no face across its hole, and both tail hooks are forged shapes. The winch hook is not in the
+export: Unreal draws it (`Sim/Recovery/HookShape`, see `Docs/Recovery.md`).
+
 ## Making them again
 
 Dead Iron is never changed: a checkout is only read. With Node 20+ and Python 3 with numpy and ffmpeg:

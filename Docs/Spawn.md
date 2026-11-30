@@ -73,3 +73,7 @@ start: every game dealt a hidden fault, and nothing on screen said so).
 powershell -ExecutionPolicy Bypass -File Tools\start_test.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-<version>\Windows\DeadIronUE-<version>.exe"
 powershell -ExecutionPolicy Bypass -File Tools\start_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 ```
+
+The same player does the axle stand check, `-DIStandTest` (`Tools/stand_test.ps1`, same arguments): up to
+`start:jack-up`, then an axle stand fetched, wound, set under her front axle's left end and her let down onto
+it (Docs/Gear.md "Axle stands"). It ends `DI TEST PASS stand` and `STAND TEST: PASS`.

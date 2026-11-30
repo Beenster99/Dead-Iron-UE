@@ -88,6 +88,19 @@ constexpr double StuckSeconds = 1.0;
 constexpr double ReachToTake = 260.0;
 constexpr double HostNear = 450.0;
 
+// ---- the axle stands (the person, 2026-11-30: "put the axle stands underneath a jacked up or hoisted
+// vehicle so that I can set it down on the axle stands", "The axle stands should have adjustable heights") ----
+// Its pin is wound up from the stand's lowest (its model as made) in notches, up to StandRaiseMax (cm).
+constexpr double StandRaiseStep = 2.5;
+constexpr double StandRaiseMax = 32.5;
+// The pin's raise a notch up or down from Now (cm, 0 .. StandRaiseMax).
+double StepStandRaise(double Now, int NotchesUp);
+// Put down under a point of hers Gap cm over the stand's lowest head: the highest notch that fits under it
+// (she comes down at most a notch onto it); below 0 if even its lowest doesn't fit.
+double StandRaiseUnder(double Gap);
+// How far (cm, across the floor) a stand's middle may be from one of her jacking points to hold her there.
+constexpr double StandHoldsCm = 20.0;
+
 // Degrees into -180..180.
 double Wrap(double Deg);
 } // namespace DeadIronGear

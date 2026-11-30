@@ -80,6 +80,36 @@ frame (`OnLoc`, `OnRot`), and every machine sets it there each frame. While it r
 body is the physics. Picked up again, it comes off her. If she is gone, it lies where it was. Saved as
 where it is. The work lights thread added it for taking the generator out to the field (Docs/Lights.md).
 
+## Axle stands
+
+The person, 2026-11-30: "I should be able to put the axle stands underneath a jacked up or hoisted vehicle
+so that I can set it down on the axle stands" and "The axle stands should have adjustable heights".
+
+- **Under her**: carrying a stand (`UDICarryHands::SnapStand`), the square goes under the truck's jacking
+  point (`Sim/Vehicle/JackPlaces`, the jack's ten places) that you look at (within 15 degrees, 3 m), else the
+  one nearest the square (90 cm). Its floor is traced under the point with her ignored, so the square isn't
+  stopped at her side or put on her body. Red, with the reason in the prompt, where the jack is under that
+  point, a stand is there already, or there isn't room under her for its lowest (it says how much higher to
+  jack her). Put down there (`UDIGearSubsystem::HostPutDown`, `HostStandUnder`), it is wound up to the
+  highest notch under the point (`DeadIronGear::StandRaiseUnder`: she comes down at most a notch onto it).
+- **Its height**: the pin is wound up from the model's own height (its lowest) in 2.5 cm notches up to
+  32.5 cm (`StandRaiseStep`, `StandRaiseMax`), kept in `FDIGearSpot::Raise` (replicated, saved as a sixth
+  field of its line). Looking at a stand on the floor with empty hands, the mouse wheel (D-pad right / left)
+  winds it (`ServerRaise`, `HostRaise`): never while she rests on it, never up into her. The pin and its
+  saddle are drawn out of the stand's tube (`ShowPin`, every machine).
+- **Holding her**: every machine's `UDITeardownComponent::FindStands` takes the stands on the floor
+  (`UDIGearSubsystem::StandsDown`) within `StandHoldsCm` (20 cm) across the floor of one of her points and
+  under it. The host puts each into the truck sim as a `FrameJack` with a fixed `Head` (her world height,
+  m): a stiff prop that holds her when she comes down on it and never lifts her (`Sim/Vehicle/Truck.cpp`). The
+  wheels it holds up count as jacked (`Rules.Jacked`), so they can come off. Let down on the jack or the
+  hoist, she rests on it.
+- **Checks**: SimTest `vehicle_test` ("An axle stand under her": a stand just under her doesn't lift her;
+  jacked at her left sill, a stand under her front axle's left end, the jack let down and taken away: she
+  rests on its head, still, her front left wheel clear) and `gear_test` (the notches). In the game,
+  `Tools/stand_test.ps1` (`-DIStandTest`, Game/DIStartTest.h): from the title, her jacked at her left sill,
+  a stand fetched, wound up and down with the wheel, picked up, set under her front axle's left end by the
+  prompt and left mouse, and her let down onto it with the jack. It ends `STAND TEST: PASS`.
+
 ## The work lights
 
 The work lights (Docs/Lights.md) are pushed the same way now: a click on the stand takes hold, the next lets

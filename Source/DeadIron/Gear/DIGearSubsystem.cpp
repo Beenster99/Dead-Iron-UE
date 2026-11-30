@@ -17,6 +17,10 @@
 #include "Misc/Paths.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/SimJson.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Workshop/DITeardownComponent.h"
 
 const FName UDIGearSubsystem::BusyName(TEXT("gear"));
 
@@ -349,11 +353,23 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 		Why = TEXT("Too far away to put it there");
 		return false;
 	}
+	// An axle stand under one of a truck's jacking points: wound up to just under it (or no room there).
+	float Raise = -1.f;
+	if (IsStand(A))
+	{
+		FString NoRoom;
+		if (HostStandUnder(*P, Loc, Yaw, Raise, NoRoom) && !NoRoom.IsEmpty())
+		{
+			Why = NoRoom;
+			return false;
+		}
+	}
 	FDIGearSpot& S = St->HostSpot(A->GetFName());
 	S.By = nullptr;
 	S.bPush = false;
 	S.Loc = Loc;
 	S.Yaw = Yaw;
+	if (Raise >= 0.f) S.Raise = Raise;
 	// Put down on a truck (her bed, her deck): it rides with her from now on.
 	S.On = TruckUnder(A, Who, Foot);
 	if (AActor* T = S.On.Get())
@@ -498,6 +514,7 @@ void UDIGearSubsystem::Apply(float Dt)
 		FPiece& P = It.Value;
 		AActor* A = P.Actor.Get();
 		const FDIGearSpot* S = St->Find(It.Key);
+		if (A && P.Kind && P.Kind->Prop == "axle_stand") ShowPin(P, S ? S->Raise : 0.f);
 		if (!A || !S) continue;
 		APawn* Who = S->By.Get();
 		// Its holder gone, sat in a truck (no longer their own pawn), or the piece hidden (sold, not owned): let go.
@@ -613,7 +630,9 @@ FString UDIGearSubsystem::SaveText() const
 		// (Held now: where it is now.)
 		const FVector L = S.By ? A->GetActorLocation() : FVector(S.Loc);
 		const float Y = S.By ? float(A->GetActorRotation().Yaw) : S.Yaw;
-		Out += FString::Printf(TEXT("%s %.1f %.1f %.1f %.2f\n"), *S.Id.ToString(), L.X, L.Y, L.Z, Y);
+		// (An axle stand wound up: how far, after its yaw.)
+		Out += FString::Printf(TEXT("%s %.1f %.1f %.1f %.2f%s\n"), *S.Id.ToString(), L.X, L.Y, L.Z, Y,
+			S.Raise > 0.f ? *FString::Printf(TEXT(" %.1f"), S.Raise) : TEXT(""));
 	}
 	return Out;
 }
@@ -633,14 +652,182 @@ void UDIGearSubsystem::HostLoad(const FString& Text)
 	{
 		TArray<FString> F;
 		Line.ParseIntoArrayWS(F);
-		if (F.Num() != 5 || !Pieces.Contains(FName(*F[0]))) continue;
+		if ((F.Num() != 5 && F.Num() != 6) || !Pieces.Contains(FName(*F[0]))) continue;
 		FDIGearSpot& S = St->HostSpot(FName(*F[0]));
 		S.By = nullptr;
 		S.bPush = false;
 		S.Loc = FVector(FCString::Atof(*F[1]), FCString::Atof(*F[2]), FCString::Atof(*F[3]));
 		S.Yaw = FCString::Atof(*F[4]);
+		S.Raise = F.Num() == 6 ? float(DeadIronGear::StepStandRaise(FCString::Atof(*F[5]), 0)) : 0.f;
 		++N;
 	}
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: %d pieces back where they were saved"), N);
+}
+
+// ---- axle stands ----
+
+bool UDIGearSubsystem::IsStand(const AActor* A) const
+{
+	const FPiece* P = PieceOf(A);
+	return P && P->Kind && P->Kind->Prop == "axle_stand";
+}
+
+float UDIGearSubsystem::RaiseOf(const AActor* A) const
+{
+	const ADIGearState* St = State.Get();
+	const FDIGearSpot* S = St && A ? St->Find(A->GetFName()) : nullptr;
+	return S ? S->Raise : 0.f;
+}
+
+float UDIGearSubsystem::StandLowest(const AActor* A) const
+{
+	const FPiece* P = PieceOf(A);
+	return P ? float((P->Box.Max.Z - P->Box.Min.Z) * FMath::Abs(P->Scale.Z)) : 0.f;
+}
+
+TArray<UDIGearSubsystem::FStandAt> UDIGearSubsystem::StandsDown() const
+{
+	TArray<FStandAt> Out;
+	const ADIGearState* St = State.Get();
+	for (const TPair<FName, FPiece>& It : Pieces)
+	{
+		const FPiece& P = It.Value;
+		AActor* A = P.Actor.Get();
+		if (!A || A->IsHidden() || !P.Kind || P.Kind->Prop != "axle_stand") continue;
+		const FDIGearSpot* S = St ? St->Find(It.Key) : nullptr;
+		if (S && (S->By || S->On)) continue;
+		const FVector Top = A->GetActorTransform().TransformPosition(FVector(P.Box.GetCenter().X, P.Box.GetCenter().Y, P.Box.Max.Z));
+		Out.Add(FStandAt{A, Top + FVector(0, 0, S ? S->Raise : 0.f)});
+	}
+	return Out;
+}
+
+bool UDIGearSubsystem::HostStandUnder(const FPiece& P, const FVector& Loc, float Yaw, float& Raise, FString& Why) const
+{
+	Why.Reset();
+	Raise = -1.f;
+	const FTransform At(FRotator(0.f, Yaw, 0.f), Loc, P.Scale);
+	const FVector Head = At.TransformPosition(FVector(P.Box.GetCenter().X, P.Box.GetCenter().Y, P.Box.Max.Z));
+	int32 Place = -1;
+	FVector Point;
+	const UDITeardownComponent* TD = UDITeardownComponent::PlaceNear(GetWorld(), Head, float(DeadIronGear::StandHoldsCm), Place, Point);
+	if (!TD || Head.Z > Point.Z + 10.0) return false;
+	if (TD->HasJack(Place))
+	{
+		Why = TEXT("The jack is under that point: put the stand under another");
+		return true;
+	}
+	const double R = DeadIronGear::StandRaiseUnder(Point.Z - Head.Z);
+	if (R < 0.0)
+	{
+		Why = FString::Printf(TEXT("No room under %s for the stand: jack her up %.0f cm more"), *TD->JackPlaceName(Place), FMath::Max(1.0, Head.Z + 0.5 - Point.Z));
+		return true;
+	}
+	Raise = float(R);
+	return true;
+}
+
+bool UDIGearSubsystem::HostRaise(APawn* Who, AActor* A, int32 Notches, FString& Why)
+{
+	ADIGearState* St = StateNow();
+	const FPiece* P = PieceOf(A);
+	if (!St || !Who || !P || !IsStand(A) || Notches == 0 || A->IsHidden()) return false;
+	if (HolderOf(A))
+	{
+		Why = TEXT("Put it down first");
+		return false;
+	}
+	if (FVector::Dist2D(Who->GetActorLocation(), A->GetActorLocation()) > DeadIronGear::HostNear)
+	{
+		Why = TEXT("Too far away");
+		return false;
+	}
+	const float Was = RaiseOf(A);
+	const float Now = float(DeadIronGear::StepStandRaise(Was, Notches));
+	if (FMath::IsNearlyEqual(Now, Was))
+	{
+		Why = Notches > 0 ? TEXT("It's wound up as far as it goes") : TEXT("It's wound right down");
+		return false;
+	}
+	// Under one of her points: not while she rests on it, and never wound up into her (a stand holds; the jack lifts).
+	const FVector Head = A->GetActorTransform().TransformPosition(FVector(P->Box.GetCenter().X, P->Box.GetCenter().Y, P->Box.Max.Z)) + FVector(0, 0, Was);
+	int32 Place = -1;
+	FVector Point;
+	if (const UDITeardownComponent* TD = UDITeardownComponent::PlaceNear(GetWorld(), Head, float(DeadIronGear::StandHoldsCm), Place, Point))
+		if (Head.Z <= Point.Z + 10.0)
+		{
+			if (Point.Z - Head.Z < 1.5)
+			{
+				Why = TEXT("She's resting on it: take her weight off it with the jack first");
+				return false;
+			}
+			if (Head.Z + (Now - Was) > Point.Z - 0.5)
+			{
+				Why = TEXT("Any higher and it would lift her: the jack lifts her, the stand holds her");
+				return false;
+			}
+		}
+	const bool bNew = St->Find(A->GetFName()) == nullptr;
+	FDIGearSpot& S = St->HostSpot(A->GetFName());
+	if (bNew)
+	{
+		// (Never moved: it lies where the shed put it.)
+		S.Loc = A->GetActorLocation();
+		S.Yaw = float(A->GetActorRotation().Yaw);
+	}
+	S.Raise = Now;
+	St->HostChanged();
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s wound to %.1f cm (its head %.0f cm up)"), *Label(A), Now, StandLowest(A) + Now);
+	return true;
+}
+
+void UDIGearSubsystem::ShowPin(FPiece& P, float Raise)
+{
+	AActor* A = P.Actor.Get();
+	if (!A) return;
+	if (!P.Pin.IsValid())
+	{
+		static UStaticMesh* Cyl = nullptr;
+		static UStaticMesh* Cube = nullptr;
+		if (!Cyl) Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		if (!Cube) Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		auto Make = [A, Base](UStaticMesh* M, const TCHAR* Name) {
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, Name);
+			C->SetStaticMesh(M);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetupAttachment(A->GetRootComponent());
+			C->RegisterComponent();
+			if (Base)
+			{
+				// (Bright steel: the pin and its saddle, against the stand's paint.)
+				UMaterialInstanceDynamic* MI = UMaterialInstanceDynamic::Create(Base, C);
+				MI->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.5f, 0.5f, 0.53f));
+				C->SetMaterial(0, MI);
+			}
+			C->SetVisibility(false);
+			return C;
+		};
+		if (!Cyl || !Cube) return;
+		P.Pin = Make(Cyl, TEXT("StandPin"));
+		P.Saddle = Make(Cube, TEXT("StandSaddle"));
+	}
+	UStaticMeshComponent* Pin = P.Pin.Get();
+	UStaticMeshComponent* Saddle = P.Saddle.Get();
+	if (!Pin || !Saddle) return;
+	const bool bShow = Raise > 0.1f && !A->IsHidden();
+	if (Pin->IsVisible() != bShow) Pin->SetVisibility(bShow);
+	if (Saddle->IsVisible() != bShow) Saddle->SetVisibility(bShow);
+	if (!bShow) return;
+	// In the actor's own (scaled) frame: the pin up out of the stand's tube to Raise over its top, the saddle on it.
+	const FVector Sc(FMath::Max(0.01, FMath::Abs(P.Scale.X)), FMath::Max(0.01, FMath::Abs(P.Scale.Y)), FMath::Max(0.01, FMath::Abs(P.Scale.Z)));
+	const FVector Mid = P.Box.GetCenter();
+	const double Len = double(Raise) + 6.0;   // (6 cm of it still in the tube)
+	const double Top = P.Box.Max.Z + Raise / Sc.Z;
+	Pin->SetRelativeLocationAndRotation(FVector(Mid.X, Mid.Y, Top - (Len * 0.5) / Sc.Z), FRotator::ZeroRotator);
+	Pin->SetRelativeScale3D(FVector(0.04 / Sc.X, 0.04 / Sc.Y, (Len / 100.0) / Sc.Z));
+	Saddle->SetRelativeLocationAndRotation(FVector(Mid.X, Mid.Y, Top - 1.0 / Sc.Z), FRotator::ZeroRotator);
+	Saddle->SetRelativeScale3D(FVector(0.1 / Sc.X, 0.1 / Sc.Y, 0.02 / Sc.Z));
 }

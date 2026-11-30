@@ -12,6 +12,11 @@
 //               (Dead Iron's trucks had none: the person, 30 Nov 2026).
 // A trailer's lamps follow the truck that tows her (her plug), as the truck's own do.
 //
+//   Upgrades    (V4, Docs/VehicleUpgrades.md) spot lamps, flood lamps, a roof lamp bar on her lamps switch,
+//               rear work lamps on her work lamps switch: each lamp a spot light from its place on the
+//               upgrade's part (ADITruck::UpgradeBeams, from vehicle.json), shining while the part is on
+//               her and working (UDIVehicleUpgradeSubsystem::WorkingParts), its lamp_lens glass lit with it.
+//
 // The glass glows through the vehicle look's own "Lit" parameter (Tools/ue_build_vehicle_materials.py,
 // bare.hlsl: glow = colour x Lit x 6), on a dynamic instance of each lamp slot's material.
 #pragma once
@@ -21,6 +26,7 @@
 #include "DITruckLamps.generated.h"
 
 class ADITruck;
+struct FDITruckControls;
 class UMaterialInstanceDynamic;
 class USpotLightComponent;
 class UStaticMeshComponent;
@@ -41,6 +47,9 @@ public:
 	bool BrakeLit() const { return bBrake; }
 	// How many lamp glasses and beams she has (0 beams: a kind with no headlamps, or not drawn yet).
 	int32 Beams() const { return Spots.Num(); }
+	// (V4) How many of her upgrades' lamps shine now, and of those on her work lamps switch.
+	int32 UpgradeBeamsLit() const;
+	int32 WorkBeamsLit() const;
 	int32 Glasses() const { return Glass.Num(); }
 	// The brightest her head / red glass is drawn now (the material's Lit), for the checks.
 	float HeadGlow() const;
@@ -69,6 +78,8 @@ private:
 		bool bRed = false;
 		TWeakObjectPtr<UMaterialInstanceDynamic> Look;
 		float Shown = -1.f;
+		FName Upgrade;     // (V4) an upgrade part's lamp glass: lit with its beams ("" her own)
+		bool bWork = false;
 	};
 	TArray<FGlass> Glass;
 	UPROPERTY(Transient)
@@ -77,7 +88,14 @@ private:
 	{
 		TWeakObjectPtr<UStaticMeshComponent> Lamp;   // the headlamp part it shines from
 		TWeakObjectPtr<USpotLightComponent> Light;
+		FName Upgrade;     // (V4) an upgrade part's lamp ("" her own headlamps)
+		bool bWork = false;
 	};
+	// (V4) Her upgrade parts that work now (on her, and not lacking what they need), asked twice a second.
+	TSet<FName> Working;
+	float WorkingWait = 0.f;
+	bool bWorkSwitch = false;   // her cab has a work lamps switch (else rear work lamps run off her lamps switch)
+	bool UpgradeLit(FName Part, bool bWork, const FDITruckControls* C) const;
 	TArray<FSpot> Spots;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USpotLightComponent>> Lights;   // (kept alive)

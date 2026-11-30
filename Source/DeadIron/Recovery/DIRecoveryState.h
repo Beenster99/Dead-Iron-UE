@@ -23,6 +23,7 @@ class UCableComponent;
 class UDIRecoverySound;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
+class UProceduralMeshComponent;
 
 USTRUCT()
 struct FDIWinchSnap
@@ -145,7 +146,7 @@ private:
 		TWeakObjectPtr<ADITruck> Truck;
 		UCableComponent* Cable = nullptr; // fairlead to hook (or to the block)
 		UCableComponent* Second = nullptr; // block to hook
-		UStaticMeshComponent* Hook = nullptr;
+		UProceduralMeshComponent* Hook = nullptr; // a forged hook (Sim/Recovery/HookShape), its eye's top at its origin
 		UAudioComponent* Whine = nullptr;
 		UDIRecoverySound* Voice = nullptr;
 		FVector Shown = FVector::ZeroVector; // the hook, eased toward where it was sent
@@ -174,6 +175,10 @@ private:
 
 	UCableComponent* NewCable(float WidthCm, const FLinearColor& Colour);
 	UStaticMeshComponent* NewShape(const TCHAR* Mesh, const FVector& SizeCm, const FLinearColor& Colour);
+	// A winch's hook: the forged hook and its latch as one mesh of two sections.
+	UProceduralMeshComponent* NewHook();
+	// Where a ring rests in the hook's bight, in its own frame (cm).
+	FVector HookSeat = FVector::ZeroVector;
 	UMaterialInstanceDynamic* Look(const FLinearColor& Colour);
 	static void Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm);
 	void DrawWinches(float Dt);

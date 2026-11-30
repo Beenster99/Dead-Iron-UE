@@ -68,6 +68,10 @@ V3 DesignOfGltf(const TArray<TSharedPtr<FJsonValue>>& P)
 {
 	return P.Num() >= 3 ? V3(-P[0]->AsNumber(), P[1]->AsNumber(), -P[2]->AsNumber()) : V3();
 }
+V3 GltfOf(const TArray<TSharedPtr<FJsonValue>>& P)
+{
+	return P.Num() >= 3 ? V3(P[0]->AsNumber(), P[1]->AsNumber(), P[2]->AsNumber()) : V3();
+}
 // Every kind's driving seat (Data/Vehicles/cabs.json, Sim/Vehicle/Cab.h), read once.
 const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 {
@@ -319,6 +323,8 @@ bool ADITruck::BuildModel()
 	bool bAny = false;
 	TArray<FString> Missing;
 	ComesWith.Reset();
+	UpBeams.Reset();
+	UpControls.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -330,6 +336,7 @@ bool ADITruck::BuildModel()
 		// (Her springs and prop shafts are drawn at rest for now: the axles move under them a little.)
 		if (bLeftOff) continue;
 		if (!bAddon) ComesWith.Add(FName(*Id));
+		ReadUpgradeKit(Id, P);
 		UStaticMesh* Mesh = PartMeshAsset(Title, Id);
 		if (!Mesh)
 		{
@@ -544,6 +551,8 @@ void ADITruck::BeginSimTick()
 	S.Gear = FMath::Clamp(int32(Applied.Gear), -1, FMath::Max(Top, 0));
 	S.Range = Applied.Range ? 1 : 0;
 	S.CtisLever = FMath::Clamp(int32(Applied.Ctis), -1, 1);
+	S.Lights = Applied.bLights;
+	S.WorkLights = Applied.bWorkLights;
 	S.Handbrake = Applied.bHandbrake;
 	S.FourWD = Applied.bFourWD;
 	S.DiffLock = Applied.bDiffLock;
@@ -1226,11 +1235,77 @@ void ADITruck::OnView()
 	ApplyView(S.DrivingView == 0);
 }
 
+void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& P)
+{
+	// (V4, Docs/VehicleUpgrades.md) An upgrade part's lamps and cab controls, written by
+	// Tools/vehicle_upgrades/upgrades.py: where each is on her (vehicle.json's frame) and what it is.
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	if (P->TryGetArrayField(TEXT("beams"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject> B = V->AsObject();
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			if (!B || !B->TryGetArrayField(TEXT("at"), At)) continue;
+			FDIUpgradeBeam L;
+			L.Part = FName(*Id);
+			L.At = GltfOf(*At);
+			B->TryGetNumberField(TEXT("yaw"), L.Yaw);
+			B->TryGetNumberField(TEXT("dip"), L.Dip);
+			B->TryGetNumberField(TEXT("lumens"), L.Lumens);
+			B->TryGetNumberField(TEXT("reach"), L.Reach);
+			B->TryGetNumberField(TEXT("inner"), L.Inner);
+			B->TryGetNumberField(TEXT("outer"), L.Outer);
+			FString Switch;
+			L.bWork = B->TryGetStringField(TEXT("switch"), Switch) && Switch == TEXT("work");
+			UpBeams.Add(L);
+		}
+	if (P->TryGetArrayField(TEXT("controls"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject> C = V->AsObject();
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			FString CId, Label;
+			if (!C || !C->TryGetArrayField(TEXT("at"), At) || !C->TryGetStringField(TEXT("id"), CId)) continue;
+			C->TryGetStringField(TEXT("label"), Label);
+			FDIUpgradeControl K;
+			K.Part = FName(*Id);
+			K.Id = TCHAR_TO_UTF8(*CId);
+			K.Label = TCHAR_TO_UTF8(*(Label.IsEmpty() ? CId : Label));
+			K.At = GltfOf(*At);
+			C->TryGetNumberField(TEXT("reach"), K.Reach);
+			UpControls.Add(K);
+		}
+}
+
 const DeadIronSim::CabSeat* ADITruck::Seat() const
 {
+	if (OwnSeat) return OwnSeat.get();
 	const std::map<std::string, DeadIronSim::CabSeat>& All = Cabs();
 	const auto It = All.find(TCHAR_TO_UTF8(*Kind.ToString().ToLower()));
 	return It == All.end() ? nullptr : &It->second;
+}
+
+void ADITruck::SetUpgradeCab(const TArray<FName>& OnParts, const TMap<FString, FString>& Lacking)
+{
+	// (What is aimed at points into the seat about to go: nothing is aimed until the next frame looks again.)
+	AimedCab = nullptr;
+	UpLacking = Lacking;
+	OwnSeat.reset();
+	const DeadIronSim::CabSeat* Own = Seat();
+	if (!Own) return;
+	std::shared_ptr<DeadIronSim::CabSeat> S;
+	for (const FDIUpgradeControl& C : UpControls)
+	{
+		if (!OnParts.Contains(C.Part)) continue;
+		if (!S) S = std::make_shared<DeadIronSim::CabSeat>(*Own);
+		DeadIronSim::CabControl Add;
+		Add.Id = C.Id;
+		Add.Label = C.Label;
+		Add.At = V3(-C.At.x, C.At.y, -C.At.z);   // (vehicle.json's frame to her design frame)
+		Add.Reach = C.Reach;
+		S->Controls.push_back(Add);
+	}
+	OwnSeat = S;
 }
 
 void ADITruck::ApplyView(bool bCab)
@@ -1330,7 +1405,8 @@ void ADITruck::CabFrame()
 		const FString Label = AimedCab ? FString(UTF8_TO_TCHAR(AimedCab->Label.c_str())) : FString(TEXT("Steering wheel"));
 		const DeadIronDash::EGrip G = DeadIronDash::GripOf(TCHAR_TO_UTF8(*Id));
 		FString Line;
-		if (Id == TEXT("workLights")) Line = FString::Printf(TEXT("%s   (not working yet)"), *Label);
+		if (Id == TEXT("workLights"))
+			Line = FString::Printf(TEXT("%s   %s: %s%s"), *Label, *Click, Want.bWorkLights ? TEXT("off") : TEXT("on"), bWorkLampsOn ? TEXT("") : TEXT("   (no work lamps on her: rear work lamps are a vehicle upgrade)"));
 		else if (G == DeadIronDash::EGrip::Wheel) Line = FString::Printf(TEXT("%s   hold %s and drag left / right to steer"), *Label, *Click);
 		else if (G == DeadIronDash::EGrip::Lever)
 		{
@@ -1340,6 +1416,8 @@ void ADITruck::CabFrame()
 		}
 		else if (G == DeadIronDash::EGrip::Held) Line = FString::Printf(TEXT("%s   %s: hold to turn her over"), *Label, *Click);
 		else Line = FString::Printf(TEXT("%s   %s"), *Label, *Click);
+		// (A control an upgrade brought, whose upgrade can't work yet: the compressor's air it needs.)
+		if (const FString* Lacks = UpLacking.Find(Id)) Line += TEXT("   (") + *Lacks + TEXT(")");
 		FDIPrompts::Add(Line, FColor(255, 230, 160));
 	}
 }
@@ -1542,7 +1620,8 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("handThrottle")) bBack ? OnHandThrottleDown() : OnHandThrottleUp();
 	else if (Id == TEXT("lamps")) OnLights();
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
-	else return false;   // (the work lights and the winch lever: not in the port yet)
+	else if (Id == TEXT("workLights")) Want.bWorkLights = !Want.bWorkLights;   // (the work lamps an upgrade brings: Docs/VehicleUpgrades.md)
+	else return false;   // (the winch lever: not in the port yet)
 	return true;
 }
 

@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
+keywords: injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -49,6 +49,19 @@ With the jack in hand (**4**), look under her at a jacking point; the prompt nam
 | A sill, behind a front wheel or ahead of a back one | That side, enough to take its wheel off |
 
 She can be held up at two places at once. With the shed's **Axle stands and engine stand** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
+
+## Setting her down on axle stands
+
+Don't work under her on the jack alone: set her down on axle stands. The shed's four stands come with the **Axle stands and engine stand** upgrade.
+
+1. Jack her up (or lift her on the [[overhead-hoist]]) until the point you want is at least 44 cm off the floor, the stand's lowest.
+2. Pick up a stand (**Left mouse**) and look under her at a jacking point. The orange square jumps under it and the prompt names the point and how high the stand will be wound.
+3. **Left mouse** sets it there. It is wound up to just under her, never into her.
+4. Let her down on the jack (**Right mouse**) or the hoist. She comes to rest on the stand, and that wheel stays off the floor so it can come off.
+
+Look at a stand that is on the floor and turn the **mouse wheel** to wind its pin up or down, 2.5 cm a notch, from about 44 cm to 76 cm. You can't wind it while she is resting on it: take her weight off with the jack first. A stand never lifts her. The jack does the lifting and the stand holds her.
+
+A red square under her means the stand won't fit there yet: the prompt says how much higher to jack her, or that the jack is already under that point.
 
 ## Axles, springs and propeller shafts
 

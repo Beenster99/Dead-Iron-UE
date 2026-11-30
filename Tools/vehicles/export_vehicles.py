@@ -64,8 +64,10 @@ def main():
         shutil.rmtree(tmp)
     shutil.copytree(os.path.join(HERE, 'exporter'), tmp)
     with open(os.path.join(tmp, 'vitest.config.ts'), 'w') as fh:
+        # (Real hooks and eyes swapped in for Dead Iron's cheap ones as its code loads: exporter/transform.ts.)
         fh.write("import { defineConfig } from 'vitest/config';\n"
-                 "export default defineConfig({ test: { include: ['tools/.ue-export/**/*.test.ts'], environment: 'node', testTimeout: 600000 } });\n")
+                 "import { hooksPlugin } from './transform';\n"
+                 "export default defineConfig({ plugins: [hooksPlugin()], test: { include: ['tools/.ue-export/**/*.test.ts'], environment: 'node', testTimeout: 600000 } });\n")
     for k in kinds:
         if os.path.isdir(os.path.join(out, k)):
             shutil.rmtree(os.path.join(out, k))

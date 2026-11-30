@@ -41,6 +41,9 @@ struct FDIGearSpot
 	FVector_NetQuantize10 OnLoc;
 	UPROPERTY()
 	FRotator OnRot = FRotator::ZeroRotator;
+	// An axle stand: how far its pin is wound up from its lowest (cm, Sim/Gear StandRaiseStep notches).
+	UPROPERTY()
+	float Raise = 0.f;
 };
 
 UCLASS(NotPlaceable)

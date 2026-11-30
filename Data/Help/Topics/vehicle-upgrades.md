@@ -3,7 +3,7 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time
+keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -94,6 +94,13 @@ Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has i
 | **Heavy-duty springs** | £260 | Every axle, on her own springs | Springs nearly half as stiff again: she settles less under a heavy load and rides hard empty. |
 | **Brake servo** | £150 | Her engine bay | Her foot brake bites 40 % harder: she stops shorter, and locks her wheels sooner in mud. |
 | **Exhaust brake** | £240 | Chassis rear, in her exhaust | With your foot off, her engine holds her back, hardest at high revs. Spares her brakes downhill; does nothing at idle. |
+| **Spot lamps** | £95 | Front bumper, on top | Two narrow beams about three times as far as her headlamps, on her lamps switch. |
+| **Flood lamps** | £80 | Front bumper, on top | Two wide beams that light the verges and ditches close in, on her lamps switch. One set of bumper lamps at a time: spot or flood. |
+| **Roof lamp bar** | £210 | Roof, front edge | Two long-range lamps and a wide one at each end turned out. The farthest and widest light, and the hungriest on her batteries. |
+| **Rear work lamps** | £70 | Chassis rear | Light the ground behind her for hitching and winching. On her work lamps switch where her cab has one, otherwise on her lamps switch. |
+| **Onboard compressor** | £260 | Front of her bed or load space | Air for air horns and a tyre pressure kit away from the shed. Takes a little of her engine's power while she runs. |
+| **Air horns** | £75 | Roof | Twice as loud as her own horn and lower. Needs the onboard compressor and her engine running. |
+| **Tyre pressure kit** | £340 | Her cab's console (trucks without their own) | A valve by the wheel: DOWN lets her tyres down for soft ground, UP pumps them back for the road. Needs the onboard compressor; pumping up needs her engine running. |
 
 Engine bay upgrades need her bonnet open, and the ones that sit on her engine come off before her
 engine does. Several can share one fitting point: each has its own place in it.
@@ -113,5 +120,19 @@ Three things decide how deep a ford a truck can take:
 With all three on, a truck crosses a ford well over her bonnet that drowns a standard one. Her starter
 and dynamo still get damp, so she may crank weakly until they dry.
 
-More come in later stages: recovery gear, cab, lights and air, then the big
-role kits like cranes and dozer blades.
+## Lamps, air and the cab
+
+Lamps you add come on with her own: switch on her master and her lamps. They draw on her batteries like
+her headlamps, so with her engine off they flatten her sooner. Rear work lamps have a switch of their own
+in the cabs that have a work lamps switch; in the rest they come on with her lamps.
+
+Air horns and the tyre pressure kit work off the onboard compressor. Without one on her they bolt on but
+do nothing, and pointing at them says *needs an onboard compressor on her to work*. The tyre pressure
+kit's valve sits on her cab console and works like the valve the big trucks come with: hold left click
+on its lever and drag it forward for DOWN or back for UP, and leave it in the middle to hold.
+
+Sometimes there is no room for an upgrade on a truck: her own parts are in the way wherever it could
+go. The line at the bottom says *no room for it on her front bumper* or similar.
+
+More come in later stages: gauges, a wireless set, heater and demister, lockers and a roof rack, then
+the big role kits like cranes and dozer blades.
