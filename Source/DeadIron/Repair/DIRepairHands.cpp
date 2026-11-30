@@ -130,6 +130,7 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 	At = EAt::None;
 	Target = DIRepair::FTarget();
 	AtPress.Reset();
+	LookNote.Reset();
 	APlayerController* PC = LocalPC();
 	if (!PC) return;
 	FRotator Rot;
@@ -162,11 +163,36 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 					}
 				}
 			double D = 0;
-			const FName P = T->PartAt(Eye, Dir, Best, D);
+			FName P = T->PartAt(Eye, Dir, Best, D);
 			if (P.IsNone() || D >= Best) continue;
 			const FDIPartFinish* F = T->FinishOf(P);
-			const bool bDent = bWantDents && HasDents(F);
-			const bool bBend = bWantBends && F && F->Bend > 0.f && DeadIronRepair::Bendable(Std(P));
+			bool bDent = bWantDents && HasDents(F);
+			bool bBend = bWantBends && F && F->Bend > 0.f && DeadIronRepair::Bendable(Std(P));
+			// (A small part just in front of a dented or bent panel, a handle, a mirror, its glass or trim,
+			// doesn't hide it: the panel within ThinFront cm behind it is the one you mean.)
+			if (!bDent && !bBend)
+			{
+				const FName Was = P;
+				double Nearest = D + ThinFront;
+				for (const FName& Other : PartsOf(T))
+				{
+					if (Other == Was || T->IsGone(Other)) continue;
+					const FDIPartFinish* QF = T->FinishOf(Other);
+					const bool bQDent = bWantDents && HasDents(QF);
+					const bool bQBend = bWantBends && QF && QF->Bend > 0.f && DeadIronRepair::Bendable(Std(Other));
+					if (!bQDent && !bQBend) continue;
+					const UStaticMeshComponent* C = T->MeshOf(Other);
+					const FDIPartShape* S = ADITruck::PartShown(C) ? DIPartShapes::ShapeOf(T->Kind(), Other, C->GetStaticMesh()) : nullptr;
+					double QD = 0;
+					if (S && DIPartShapes::Trace(*S, C, Eye, Dir, Nearest, QD) && QD < Nearest)
+					{
+						Nearest = QD;
+						P = Other, F = QF, bDent = bQDent, bBend = bQBend, D = QD;
+					}
+				}
+				if (P != Was) LookNote = FString::Printf(TEXT("%s is in front of the %s: looked past it"), *Was.ToString(), *P.ToString());
+				else LookNote = FString::Printf(TEXT("first met %s at %.0f cm (no dent or bend)"), *P.ToString(), D);
+			}
 			// (The first thing met is what you're looking at: a straight panel in front of a bent one hides it.)
 			Best = D;
 			At = bDent ? EAt::Dent : (bBend ? EAt::Bend : EAt::None);
@@ -184,9 +210,18 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 	Q.AddIgnoredActors(Trucks);
 	if (const UDIWorkshopHands* WH = GetOwner()->FindComponentByClass<UDIWorkshopHands>())
 		if (WH->Carrying()) Q.AddIgnoredActor(WH->Carrying());
+	// (Nor anything riding on a truck: her lamps, levers, hook and the like are hers.)
+	for (const AActor* Tr : Trucks)
+	{
+		TArray<AActor*> On;
+		Tr->GetAttachedActors(On, true, true);
+		for (const AActor* A : On) Q.AddIgnoredActor(A);
+	}
 	FHitResult Hit;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Dir * Best, ECC_Visibility, Q))
 	{
+		LookNote = FString::Printf(TEXT("the world's %s (%s) in the way at %.0f cm"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("?"),
+			Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("?"), Hit.Distance);
 		At = EAt::None;
 		Target = DIRepair::FTarget();
 		Best = Hit.Distance;
