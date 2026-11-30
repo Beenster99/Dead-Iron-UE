@@ -380,6 +380,9 @@ void UDIWorkshopHands::Local(float Dt)
 	if (Wheel != 0.f)
 		if (ADILoosePart* L = Aim.Loose.Get())
 			if (L->IsHung()) ServerTurnHung(L, Wheel > 0.f ? 1 : -1);
+	// (What was in hand before this frame's press: a part picked up by this same click, on the host at
+	// once, is not also put down by it. 0.5.0: a wing picked up went straight down at their feet.)
+	const ADILoosePart* HeldBefore = Held;
 	switch (InHand)
 	{
 	case EDIWorkTool::Hands: UseHands(Dt, bUse, bUseHeld, bE, bShared); break;
@@ -391,7 +394,7 @@ void UDIWorkshopHands::Local(float Dt)
 	default: UseSpray(Dt, bUseHeld, bPureE); break;
 	}
 	// Carrying a part: left mouse (not used to fit or hang it) or G puts it down at the square.
-	if (Held && !Crane && (DI_PRESSED(Drop) || (bUse && !bWorkUsed && !(Kit && Kit->WorkPressTaken()))))
+	if (Held && Held == HeldBefore && !Crane && (DI_PRESSED(Drop) || (bUse && !bWorkUsed && !(Kit && Kit->WorkPressTaken()))))
 	{
 		if (Kit) Kit->TakeWorkPress(TEXT("workshop"));
 		if (Carry.bShown && Carry.bOk) ServerPutDown(Carry.Foot, Carry.Yaw);
@@ -477,7 +480,11 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 		else if (L->IsHung())
 		{
 			Prompt = FString::Printf(TEXT("Left mouse: take the %s off its hook   Mouse wheel: turn it"), *L->Label());
-			if (bUse) ServerPickUp(L);
+			if (bUse)
+			{
+				bWorkUsed = true;
+				ServerPickUp(L);
+			}
 		}
 		else if (L->Holder())
 			Prompt = FString::Printf(TEXT("The %s: someone has it"), *L->Label());
@@ -486,7 +493,11 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 		else
 		{
 			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *L->Label(), L->Mass());
-			if (bUse) ServerPickUp(L);
+			if (bUse)
+			{
+				bWorkUsed = true;
+				ServerPickUp(L);
+			}
 		}
 		return;
 	}
@@ -562,7 +573,11 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 		if (Why.IsEmpty())
 		{
 			Lines.Add(FString::Printf(TEXT("Left mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass));
-			if (bUse) ServerTakeOff(T, P);
+			if (bUse)
+			{
+				bWorkUsed = true;
+				ServerTakeOff(T, P);
+			}
 		}
 		else Lines.Add(FString::Printf(TEXT("The %s: %s"), *Label, *Why));
 	}

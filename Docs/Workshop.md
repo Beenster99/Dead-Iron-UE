@@ -131,6 +131,14 @@ hits something (her body, another part, someone). Left mouse (unless it fits the
 on a hook) or G (Drop; LB + A) puts it down at the square; G on a red square puts it down in front of you.
 The square is every held thing's (`Gear/DICarryPlace`, Docs/Gear.md). The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
 
+One click, one thing: the click that picks a part up (or takes it off her) is never also the click that
+puts it down. On the host the pick-up happens in the same frame as the click, so the put-down only
+counts for a part that was already in hand before the click (0.5.0: a wing went straight back down at
+your feet). The hands-off check: `Source/DeadIron/Workshop/DIPartCarryTest.*` with
+`Tools/part_carry_test.ps1 -Editor <UnrealEditor.exe>` (or `-Game <exe>`), Yard, under a minute: a
+Ranger's rear wing laid loose, one click picks it up and it stays in hand, the square and the wheel, a
+second click puts it down at the square (`DI TEST PASS partcarry`).
+
 ## Z-fighting
 
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of

@@ -60,6 +60,8 @@ public:
 	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
+	// Where what's carried would go down now (the orange square), for the carry check (DIPartCarryTest).
+	const FDICarryPlace& CarrySquare() const { return Carry; }
 	ADIEngineCrane* Pushing() const { return Crane; }
 	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
 	// let go of it without dropping it. Returns it, or null if nothing was carried.
