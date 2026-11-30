@@ -210,7 +210,7 @@ void ADIKitItem::SetLying(bool bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-		// (Only the host simulates; the others are moved by its replicated movement.)
+		// (Only the host simulates; the others are put where it says, FollowHost.)
 		Mesh->SetSimulatePhysics(HasAuthority());
 		if (HasAuthority()) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(0.5f, Mass()), true);
 	}
@@ -222,7 +222,34 @@ void ADIKitItem::SetLying(bool bLying)
 	}
 }
 
-void ADIKitItem::OnRep_Place() { SetLying(!HeldBy && !FitTo); }
+void ADIKitItem::OnRep_Place()
+{
+	SetLying(!HeldBy && !FitTo);
+	FollowHost();
+}
+
+void ADIKitItem::OnRep_ReplicatedMovement()
+{
+	Super::OnRep_ReplicatedMovement();
+	FollowHost();
+}
+
+void ADIKitItem::OnRep_AttachmentReplication()
+{
+	// (Let go of on the host: the movement may have come while it was still in the hands here.)
+	Super::OnRep_AttachmentReplication();
+	FollowHost();
+}
+
+void ADIKitItem::FollowHost()
+{
+	// Lying, on the others' machines: where the host's physics has it (as ADILoosePart::FollowHost: the
+	// engine only steers a body the client simulates too, so a thing put down hung in the air for a guest).
+	if (HasAuthority() || !Mesh || HeldBy || FitTo || GetAttachParentActor()) return;
+	Mesh->SetSimulatePhysics(false);
+	const FRepMovement& RM = GetReplicatedMovement();
+	SetActorLocationAndRotation(FRepMovement::RebaseOntoLocalOrigin(RM.Location, this), RM.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+}
 
 void ADIKitItem::HostHold(APawn* Who)
 {
