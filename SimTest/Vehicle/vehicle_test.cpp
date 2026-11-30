@@ -488,6 +488,70 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(Lifted("her left sill, behind her front wheel", 0) < 200, "under her left sill behind the front wheel, her front left wheel comes clear");
 		}
 
+		SIMTEST_SECTION("An axle stand under her: jacked up, the stand set under her, let down onto it (Dead Iron UE)");
+		{
+			const std::vector<JackPlace> Places = JackPlaces(Spec, Sim.Kit());
+			auto Find = [&](const char* Name) {
+				for (const JackPlace& P : Places)
+					if (P.Name == Name) return &P;
+				return (const JackPlace*)nullptr;
+			};
+			const JackPlace* Jk = Find("her left sill, behind her front wheel");
+			const JackPlace* St = Find("her front axle's left end");
+			SIMTEST_CHECK(Jk && St, "her left sill and her front axle's left end are jacking places");
+			if (Jk && St)
+			{
+				TruckState J = Sim.NewTruck("st", 40, 60, 0, Ground);
+				for (int Tick = 0; Tick < 120; Tick++)
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				auto Above = [&](const JackPlace& P) {
+					const V3 W = P.P.Rotated(J.Rot) + J.Pos;
+					return W.y - Ground.Height(W.x, W.z);
+				};
+				if (Verbose)
+					for (const JackPlace& P : Places) std::printf("  standing: %-44s %.3f m over the ground\n", P.Name.c_str(), Above(P));
+				const V3 Rest = J.Pos;
+				// A stand set a little under her where she stands never lifts her.
+				{
+					TruckState L = J;
+					const V3 W = St->P.Rotated(L.Rot) + L.Pos;
+					L.FrameJacks.push_back(FrameJack{St->P, -1, -1, W.y - 0.02});
+					for (int Tick = 0; Tick < 240; Tick++)
+						for (int k = 0; k < 4; k++) Sim.Step(L, 1.0 / 240, Ground);
+					SIMTEST_CHECK(std::fabs(L.Pos.y - Rest.y) < 0.005, "a stand set just under her doesn't lift her");
+				}
+				J.FrameJacks.push_back(FrameJack{Jk->P, 0.0, -1.0});
+				for (int Tick = 0; Tick < 600; Tick++)
+				{
+					J.FrameJacks[0].Lift = std::min(Spec.Running.Jack.Most, J.FrameJacks[0].Lift + Spec.Running.Jack.Lift / 60.0);
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				}
+				const double Up = Above(*St);
+				const V3 Under = St->P.Rotated(J.Rot) + J.Pos;
+				// The stand's head a centimetre under the point (it is put under her, then wound up to it).
+				const double Head = Under.y - 0.01;
+				J.FrameJacks.push_back(FrameJack{St->P, -1, -1, Head});
+				if (Verbose)
+					for (const JackPlace& P : Places) std::printf("  jacked %.2f m: %-44s %.3f m over the ground\n", Spec.Running.Jack.Most, P.Name.c_str(), Above(P));
+				// Let down: the jack wound back to nothing, then taken away.
+				for (int Tick = 0; Tick < 900; Tick++)
+				{
+					J.FrameJacks[0].Lift = std::max(0.0, J.FrameJacks[0].Lift - Spec.Running.Jack.Lower / 60.0);
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				}
+				J.FrameJacks[0].Lift = -1;
+				for (int Tick = 0; Tick < 480; Tick++)
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				const V3 Now = St->P.Rotated(J.Rot) + J.Pos;
+				if (Verbose)
+					std::printf("  on the stand: its head %.3f m over the ground (the point was %.3f jacked), the point %.3f; wheel 0 %.0f N, wheel 1 %.0f N; speed %.3f m/s\n",
+						Head - Ground.Height(Under.x, Under.z), Up, Now.y - Ground.Height(Now.x, Now.z), J.Wheels[0].Load, J.Wheels[1].Load, J.Vel.Length());
+				SIMTEST_CHECK(J.Wheels[0].Load < 200, "let down onto the stand, her front left wheel stays clear of the ground (it can come off)");
+				SIMTEST_CHECK(std::fabs(Now.y - Head) < 0.03, "she rests on the stand's head");
+				SIMTEST_CHECK(J.Vel.Length() < 0.05, "and stays there, still");
+			}
+		}
+
 		SIMTEST_SECTION("A truck on her side is stood back on her wheels (Dead Iron UE's Right)");
 		{
 			TruckState R = Sim.NewTruck("r", -20, 60, 0.7, Ground);

@@ -41,6 +41,16 @@ int main()
 	SIMTEST_CHECK(!HostCanPutDown(900, 0, 0, 30), "9 m away is refused");
 	SIMTEST_CHECK(!HostCanPutDown(100, 0, 400, 30), "4 m up is refused");
 
+	SIMTEST_SECTION("Axle stands: the pin's height");
+	SIMTEST_NEAR(StepStandRaise(0, 1), StandRaiseStep, 1e-9, "a notch up winds the pin up a notch");
+	SIMTEST_NEAR(StepStandRaise(0, -1), 0, 1e-9, "never below its lowest");
+	SIMTEST_NEAR(StepStandRaise(StandRaiseMax, 2), StandRaiseMax, 1e-9, "never above its highest");
+	SIMTEST_NEAR(StepStandRaise(6.1, 0), 5.0, 1e-9, "a raise between notches is on a notch");
+	SIMTEST_CHECK(StandRaiseUnder(0.2) < 0, "too low under her: it doesn't go under");
+	SIMTEST_NEAR(StandRaiseUnder(1.0), 0, 1e-9, "just room: at its lowest");
+	SIMTEST_NEAR(StandRaiseUnder(27.0), 25.0, 1e-9, "27 cm of room: wound up 25 cm, under her");
+	SIMTEST_NEAR(StandRaiseUnder(200.0), StandRaiseMax, 1e-9, "far under her: at its highest");
+
 	SIMTEST_SECTION("Pushing");
 	const Pose Me{100, 200, 90};
 	const Pose Want = PushedAt(Me, 30, 0, 0);

@@ -59,6 +59,9 @@ public:
 	void ServerLayKit(FVector_NetQuantize10 Loc, float Yaw);
 	UFUNCTION(Server, Reliable)
 	void ServerDropKit();
+	// An axle stand's pin wound up (+) or down (-) notches (Sim/Gear StandRaiseStep).
+	UFUNCTION(Server, Reliable)
+	void ServerRaise(AActor* Stand, int32 Notches);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
@@ -69,6 +72,9 @@ private:
 	AActor* LookedAt(const FVector& Eye, const FVector& Dir, float& Dist) const;
 	void PutDown(bool bByDrop);
 	void DrawHud(AHUD* Hud, UCanvas* Canvas);
+	// Carrying an axle stand: the square under the truck's jacking point it is taken to (the one looked at,
+	// else the one nearest the square), and what the prompt says of it. Empty: no point near.
+	FString SnapStand(APawn* P, APlayerController* PC, AActor* Stand);
 
 	TWeakObjectPtr<AActor> Aim;
 	FDICarryPlace Place;
