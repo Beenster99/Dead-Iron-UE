@@ -7,19 +7,11 @@
 #include "Fix/DIFixComponent.h"
 #include "Kit/DIDrainTub.h"
 #include "Kit/DIFluidDraw.h"
+#include "Leak/DILeakSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DITeardownComponent.h"
-
-// The puddles are the leaks thread's (one system for leaks, drips and drains). Until their subsystem is
-// in the build, what isn't caught is only counted and logged.
-#if __has_include("Leak/DILeakSubsystem.h")
-#include "Leak/DILeakSubsystem.h"
-#define DI_HAS_PUDDLES 1
-#else
-#define DI_HAS_PUDDLES 0
-#endif
 
 namespace DIDrainLookDetail
 {
@@ -187,10 +179,7 @@ void UDIDrainLook::HostFlushSpills()
 		const bool bOil = i == 0;
 		FVector From;
 		if (!F || !F->DrainAt(bOil, From)) continue;
-#if DI_HAS_PUDDLES
+		// The leaks' one puddle system: what isn't caught lies on the ground under her.
 		UDILeakSubsystem::HostSpill(this, From, L, bOil ? DeadIronLeak::EFluid::Oil : DeadIronLeak::EFluid::Coolant, GetOwner());
-#else
-		UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] drain: %.2f l of %s spilt at %s"), L, bOil ? TEXT("oil") : TEXT("coolant"), *From.ToString());
-#endif
 	}
 }
