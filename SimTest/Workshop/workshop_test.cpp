@@ -12,6 +12,7 @@
 #include "Vehicle/SimJson.h"
 #include "Workshop/Glb.h"
 #include "Workshop/PartsRegister.h"
+#include "Workshop/TorqueWrench.h"
 #include "Workshop/WorkMap.h"
 
 using namespace DeadIronWorkshop;
@@ -321,6 +322,73 @@ void FinishTests()
 }
 
 // A flat steel plate in the part frame: 60 x 60 cm in x, z at y = 0, both faces.
+// The torque wrench (the hot bar's "spanner"): its setting, its reading and beep, and bolts done up
+// short of their torque left slack until it is pulled up right.
+void TorqueTests()
+{
+	SIMTEST_SECTION("Torque wrench: setting, reading, beep, LEDs");
+	TorqueWrench W;
+	SIMTEST_NEAR(W.Target, 50.0, 1e-9, "it starts at 50 Nm");
+	W.Up();
+	SIMTEST_NEAR(W.Target, 55.0, 1e-9, "a notch up: 5 Nm");
+	W.Down(2);
+	SIMTEST_NEAR(W.Target, 45.0, 1e-9, "two notches down");
+	W.Set(95.0);
+	W.Up(2);
+	SIMTEST_NEAR(W.Target, 110.0, 1e-9, "10 Nm a notch from 100");
+	W.Down(2);
+	SIMTEST_NEAR(W.Target, 95.0, 1e-9, "and back down the same notches");
+	W.Down(100);
+	SIMTEST_NEAR(W.Target, TorqueWrench::Least, 1e-9, "no lower than its range");
+	W.Up(200);
+	SIMTEST_NEAR(W.Target, TorqueWrench::Most, 1e-9, "no higher than its range");
+	W.Set(50.0);
+	int Up = 0;
+	for (TorqueWrench U; U.Target < 350.0; ++Up) U.Up();
+	SIMTEST_CHECK(Up == 35, "50 to a wheel nut's 350 Nm is 35 notches");
+	SIMTEST_CHECK(!W.Pull(0.0) && W.Lit() == 0 && W.Display() == "50", "not pulling: the LCD shows the target, no LEDs");
+	SIMTEST_CHECK(!W.Pull(0.6) && W.Lit() == 1, "six tenths through the pull: still running down, one LED");
+	SIMTEST_NEAR(W.Applied, 18.0, 1e-9, "18 Nm read");
+	SIMTEST_CHECK(W.Display() == "18", "the LCD shows the reading");
+	SIMTEST_CHECK(!W.Pull(0.9) && W.Lit() == 3, "nearly there: three green");
+	SIMTEST_CHECK(W.Pull(1.0) && W.Lit() == 4, "at the target: it beeps, all four lit");
+	SIMTEST_CHECK(!W.Pull(1.0), "it beeps once a pull");
+	W.Release();
+	SIMTEST_CHECK(W.Applied == 0.0 && W.Lit() == 0 && W.Pull(1.0), "let go and pulled again: a new beep");
+
+	SIMTEST_SECTION("Torque wrench: bolts done up to their torque");
+	Register R;
+	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
+	SIMTEST_NEAR(SpecTorque(*R.Find("wheel0")), 350.0, 1e-9, "wheel nuts 350 Nm");
+	SIMTEST_NEAR(SpecTorque(*R.Find("engine")), 120.0, 1e-9, "engine mounts 120 Nm");
+	SIMTEST_NEAR(SpecTorque(*R.Find("doorL")), 50.0, 1e-9, "a door's hinge bolts (28 kg) 50 Nm");
+	for (const Place& P : R.Places)
+		if (P.Fixing != EFixing::Bolts) SIMTEST_CHECK(SpecTorque(P) == 0.0, (P.Id + ": screws or by hand, no torque").c_str());
+	Teardown T;
+	T.Start(R, 0.5);
+	for (int I = 0; I < 4; ++I) T.TurnBolt("doorL", I, true, ETool::Spanner);
+	SIMTEST_CHECK(T.TurnBolt("doorL", 0, false, ETool::Spanner, 30.0) == ERefusal::None, "a hinge bolt done up to 30 Nm");
+	SIMTEST_CHECK(((T.BoltsOut("doorL") & 1u) == 0) && (T.SlackOf("doorL") & 1u), "it is in, but slack");
+	SIMTEST_CHECK(T.TurnBolt("doorL", 1, false, ETool::Spanner, 45.0) == ERefusal::None && (T.SlackOf("doorL") & 2u) == 0, "45 Nm is near enough 50");
+	T.TurnBolt("doorL", 2, false, ETool::Spanner, 200.0);
+	T.TurnBolt("doorL", 3, false, ETool::Spanner);
+	SIMTEST_CHECK(T.BoltsOut("doorL") == 0 && T.SlackOf("doorL") == 1u, "all in, one slack (over-tight does no harm)");
+	SIMTEST_CHECK(T.AnyLoose(), "a slack bolt still rattles");
+	bool bMarked = false;
+	for (const BoltMark& M : T.Workable(ETool::Spanner))
+		if (M.Place == "doorL" && M.Bolt == 0) bMarked = M.bSlack && !M.bOut;
+	SIMTEST_CHECK(bMarked, "the wrench lights it as slack");
+	SIMTEST_CHECK(T.Tighten("doorL", 0, 40.0) == ERefusal::None && T.SlackOf("doorL") == 1u, "pulled to 40: still short");
+	SIMTEST_CHECK(T.Tighten("doorL", 0, 50.0) == ERefusal::None && T.SlackOf("doorL") == 0, "pulled to 50: done");
+	SIMTEST_CHECK(!T.AnyLoose(), "nothing rattles");
+	SIMTEST_CHECK(T.TurnBolt("doorL", 0, true, ETool::Spanner) == ERefusal::None && T.Tighten("doorL", 0, 50.0) == ERefusal::NoBolt, "a bolt that's out can't be pulled up");
+	T.TurnBolt("doorL", 0, false, ETool::Spanner, 10.0);
+	for (int I = 0; I < 4; ++I) T.TurnBolt("doorL", I, true, ETool::Spanner);
+	SIMTEST_CHECK(T.TakeOff("doorL") == ERefusal::None && T.SlackOf("doorL") == 0, "off her, nothing slack is kept");
+	SIMTEST_CHECK(T.Fit("ranger", "doorL") == ERefusal::None && T.SlackOf("doorL") == 0, "back on loose, not slack");
+	SIMTEST_CHECK(T.Tighten("cabSideL", 0, 500.0) == ERefusal::InTheWay, "not one that can't be got at");
+}
+
 void Plate(std::vector<V3>& P, std::vector<V3>& N)
 {
 	const std::vector<V3> Pos = {V3(-30, 0, -30), V3(30, 0, -30), V3(30, 0, 30), V3(-30, 0, 30)};
@@ -542,6 +610,7 @@ void MeshTests()
 int main()
 {
 	RegisterTests();
+	TorqueTests();
 	FinishTests();
 	CoverageTests();
 	WorkMapTests();

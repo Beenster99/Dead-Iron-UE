@@ -132,6 +132,11 @@ enum class ERefusal : uint8_t
 
 const char* RefusalText(ERefusal R);
 ETool ToolFor(const Place& P);
+// The torque a place's bolts are done up to (Nm; 0 for screws and what comes off by hand): wheel nuts
+// 350, an engine's or gearbox's mounts (on a crane's hook) 120, a heavy part's 90, a middling one's 50, a
+// light one's 25. A bolt done up to less than TorqueShort of it is still in, but slack (Teardown::Slack).
+double SpecTorque(const Place& P);
+constexpr double TorqueShort = 0.9;
 
 // A bolt (or screw) that can be turned now with the tool in hand: for the hands' highlights.
 struct BoltMark
@@ -139,6 +144,7 @@ struct BoltMark
 	std::string Place;
 	int Bolt = -1;
 	bool bOut = false;   // out now: it can be done back up; else it can be undone
+	bool bSlack = false; // in, but done up short of its torque: the torque wrench can pull it up
 };
 
 // One truck's teardown, host side. Gone is the same list as TruckState.Gone (the Unreal side copies it
@@ -151,6 +157,7 @@ public:
 	double Age = 0;                                 // 0 a sound truck .. 1 a wreck (her rust: bolts take longer)
 	std::vector<std::string> Gone;
 	std::map<std::string, uint32_t> Unbolted;       // by place: bit i set while bolt i is out
+	std::map<std::string, uint32_t> Slack;          // by place: bit i set while bolt i is in but short of its torque
 	std::set<std::string> Opened;                   // hinged parts swung open
 	std::set<int> Jacked;                           // wheels with a jack under them
 	std::vector<double> WheelLoad;                  // N, per wheel, from the sim's last step
@@ -161,6 +168,7 @@ public:
 	void Start(const Register& R, double InAge = 0);
 	bool IsGone(const std::string& Id) const;
 	uint32_t BoltsOut(const std::string& Id) const;
+	uint32_t SlackOf(const std::string& Id) const;
 	static uint32_t AllOut(const Place& P) { return P.Bolts.empty() ? 0u : (P.Bolts.size() >= 32 ? 0xFFFFFFFFu : ((1u << P.Bolts.size()) - 1u)); }
 	// Free to lift off: by hand, or every bolt out.
 	bool Loose(const Place& P) const;
@@ -177,8 +185,12 @@ public:
 	double BoltTime() const;
 
 	// A bolt (I) turned out (bOut) or back in, with Tool in hand. Not on a part that's off her or can't
-	// be got at.
-	ERefusal TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool);
+	// be got at. Done up with the torque wrench to Nm (>= 0): short of TorqueShort of its SpecTorque it is
+	// in but slack. Nm < 0 (or the screwdriver): done up to its torque.
+	ERefusal TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool, double Nm = -1.0);
+	// A bolt that is in pulled up to Nm with the torque wrench: no longer slack once it reaches
+	// TorqueShort of its torque (a lower pull leaves it as it was). NoBolt if it is out.
+	ERefusal Tighten(const std::string& Id, int I, double Nm);
 	// Whether Tool can turn any of a part's fixings now (on her, the right tool, got at).
 	ERefusal CanTurn(const std::string& Id, ETool Tool) const;
 	// Every bolt or screw on her that Tool can turn now, in or out (what the spanner lights up).
@@ -195,7 +207,7 @@ public:
 	ERefusal Fit(const std::string& FromKind, const std::string& Id);
 	// A hinged part swung open or shut (doors, bonnet panels, lid, tailgate).
 	bool SetOpen(const std::string& Id, bool bOpen);
-	// Whether any part on her has bolts out (rattles; the drive is hers).
+	// Whether any part on her has bolts out or slack (rattles; the drive is hers).
 	bool AnyLoose() const;
 	double MassOff() const { return Reg ? Reg->GoneMass(Gone) : 0; }
 };

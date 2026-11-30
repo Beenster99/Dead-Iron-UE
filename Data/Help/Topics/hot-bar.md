@@ -16,7 +16,7 @@ Your hands hold one thing at a time: a tool, something you carry (a jerry can, t
 | Key | What it takes in hand |
 |---|---|
 | **1** | Empty hands. Whatever you carry is put down at your feet (a part or the crane is let go). |
-| **2** | Spanner |
+| **2** | Torque wrench ([[torque-wrench]]) |
 | **3** | Screwdriver |
 | **4** | Jack |
 | **5** | Multimeter |

@@ -19,3 +19,6 @@ both into /Game/Workshop/Sounds.
 
 The jack's sounds are made from Dead Iron's CC0 recordings (pump-C, ratchet-A, squeal-A, spray-B) by
 Tools/workshop/make_jack_sounds.py: slowed, filtered and laid together.
+
+The torque wrench's beep (torque_beep_0.wav: two short piezo pips when the reading reaches the set
+torque) is synthesised by Tools/workshop/make_torque_sounds.py; no recording.

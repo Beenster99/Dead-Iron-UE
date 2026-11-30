@@ -11,7 +11,9 @@
 //   hands, spanner, screwdriver, jack, sandblaster, primer gun, spray gun, body filler
 //   Left mouse (hold)   use: take off / pick up / put on, turn a bolt out, pump a jack up, spray,
 //                       fill a panel's rust holes and sand the filler smooth
-//   Right mouse (hold)  the other way: turn a bolt in, let a jack down
+//   Right mouse (hold)  the other way: turn a bolt in, let a jack down; the torque wrench pulls a bolt
+//                       up until its reading reaches the target, then beeps (a slack one: pulled up again)
+//   Mouse wheel         the torque wrench in hand: its target torque up / down (D-pad right / left)
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
 //   G                   put down what you carry, where the square on the floor shows
@@ -23,6 +25,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Gear/DICarryPlace.h"
+#include "Sim/Workshop/TorqueWrench.h"
 #include "Engine/NetSerialization.h"
 #include "Workshop/DISprayJob.h"
 #include "Workshop/DIWorkshopTypes.h"
@@ -37,6 +40,8 @@ class UAudioComponent;
 class UCanvas;
 class UDITeardownComponent;
 class USoundBase;
+class UStaticMeshComponent;
+class UTextRenderComponent;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIWorkshopHands : public UActorComponent
@@ -63,6 +68,14 @@ public:
 	// Where what's carried would go down now (the orange square), for the carry check (DIPartCarryTest).
 	const FDICarryPlace& CarrySquare() const { return Carry; }
 	ADIEngineCrane* Pushing() const { return Crane; }
+	// The torque wrench (the "spanner" in hand), on the owner's machine: its target, reading and LEDs,
+	// and what its LCD shows (DITorqueTest reads them).
+	const DeadIronWorkshop::TorqueWrench& Wrench() const { return Torque; }
+	FString WrenchLcd() const;
+	// Whether the wrench in hand has its LCD drawn (the model's Lcd socket found).
+	bool WrenchLcdShown() const { return WrenchText.Num() > 0; }
+	// How many times it has beeped (the tests).
+	int32 WrenchBeeps() const { return Beeps; }
 	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
 	// let go of it without dropping it. Returns it, or null if nothing was carried.
 	ADILoosePart* HostHandOver();
@@ -80,6 +93,7 @@ public:
 
 private:
 	friend class ADIRecceTest;   // (Severity/DIRecceTest: the guest's hands, as its keys would)
+	friend class ADITorqueTest;  // (Workshop/DITorqueTest: sets the wrench straight to a bolt's torque)
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 
@@ -118,6 +132,20 @@ private:
 	// or lifts it off once its fixings are out (one click takes a thing, the next puts it down).
 	void UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared);
 	void UseBolts(float Dt, bool bOutHeld, bool bInHeld);
+	// The torque wrench (Sim/Workshop/TorqueWrench.h): its setting, this pull's reading, the LEDs left lit
+	// a moment after it reaches the target, a slack bolt being pulled up again.
+	DeadIronWorkshop::TorqueWrench Torque;
+	float WrenchLitFor = 0.f;
+	float TightenHeld = 0.f;
+	int32 Beeps = 0;
+	static constexpr float TightenTime = 0.6f;
+	void WrenchBeep();
+	// Its LCD and LEDs: text drawn at the model's Lcd, LedL and LedR sockets (Tools/tools: the wrench's
+	// glass is left blank for this), on the owner's machine.
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTextRenderComponent>> WrenchText;
+	TWeakObjectPtr<UStaticMeshComponent> WrenchOn;
+	void ShowWrench(float Dt);
 	static constexpr float JackHold = 0.5f;   // the jack's handle held this long pumps; a tap takes it away
 	void UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bShared);
 	float JackClickHeld = -1.f;   // the shared press at a jack let right down: a click takes it away, a hold pumps
@@ -144,14 +172,15 @@ private:
 	int32 BoltI = -1;
 	bool bBoltOut = true;
 	float BoltHeld = 0.f;
-	// The bolts the spanner or screwdriver can turn now, near you and in sight: lit on screen
-	// (green to undo, amber to do back up), the one you point at bigger.
+	// The bolts the torque wrench or screwdriver can turn now, near you and in sight: lit on screen
+	// (green to undo, amber to do back up, red: in but slack, to pull up), the one you point at bigger.
 	struct FBoltLight
 	{
 		TWeakObjectPtr<UDITeardownComponent> Truck;
 		FName Part;
 		int32 Bolt = -1;
 		bool bOut = false;
+		bool bSlack = false;
 	};
 	TArray<FBoltLight> Lights;
 	float LightsWait = 0.f;
@@ -213,7 +242,10 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetCabUp(UDITeardownComponent* T, bool bUp);
 	UFUNCTION(Server, Reliable)
-	void ServerTurnBolt(UDITeardownComponent* T, FName Part, int32 Bolt, bool bOut);
+	void ServerTurnBolt(UDITeardownComponent* T, FName Part, int32 Bolt, bool bOut, float Nm);
+	// A slack bolt pulled up to Nm with the torque wrench.
+	UFUNCTION(Server, Reliable)
+	void ServerTighten(UDITeardownComponent* T, FName Part, int32 Bolt, float Nm);
 	UFUNCTION(Server, Reliable)
 	void ServerJack(UDITeardownComponent* T, int32 Wheel, bool bOn);
 	UFUNCTION(Server, Reliable)
@@ -249,7 +281,7 @@ private:
 	void ClientSay(const FString& S);
 
 	// ---- sounds (every machine) ----
-	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower };
+	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep };
 	int32 JackStrokes = 0;
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastSound(uint8 Which, FVector_NetQuantize At);

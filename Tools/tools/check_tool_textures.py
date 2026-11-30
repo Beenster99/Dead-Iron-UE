@@ -2,7 +2,7 @@
 """The hand tools' baked looks, checked without Unreal (CI: .github/workflows/tools.yml). For every tool in
 Data/Tools/tools.json: its LOD0 .glb carries the three maps ue_import_tools.py takes out of it
 (<id>_colour, <id>_orm, <id>_normal), and the colour map isn't blank white (0.2.0's tools came out white
-in the game). The meter's holster must read yellow and the screwdriver's handle red, as in Docs/Tools.md.
+in the game). The meter's holster must read yellow, the screwdriver's handle and the torque wrench's housing red, as in Docs/Tools.md.
 Ends "TOOL TEXTURES: PASS" or "TOOL TEXTURES: FAILED".
 
     python3 Tools/tools/check_tool_textures.py      (needs Pillow and numpy)
@@ -19,7 +19,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "Data", "Tools")
 # Tools whose paint is a colour: (name, hue range in degrees (lo > hi wraps through red), least share).
-TINTS = {"multimeter": ("yellow", (35, 70), 0.15), "screwdriver": ("red", (340, 20), 0.05)}
+TINTS = {"multimeter": ("yellow", (35, 70), 0.15), "screwdriver": ("red", (340, 20), 0.05), "spanner": ("red", (340, 20), 0.08)}
 
 
 def images(path):

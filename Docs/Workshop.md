@@ -83,15 +83,16 @@ every kind reads), SimTest/Vehicle "Her engine's fittings off her", SimTest/Shop
 | `DIPartShapes` | Each kind's register and each part's triangles from its .glb (the truck's part meshes have no collision, so pointing is done against these). |
 | `DIWorkshopLook` | Each paint slot gets an instance of `M_DIVehiclePaint` with the part's look. |
 
-Keys on foot (the tool in hand is the kit's hot bar, Docs/Kit.md): **1** hands, **2** spanner, **3** screwdriver, **4** jack, **8** sandblaster, **9** primer
+Keys on foot (the tool in hand is the kit's hot bar, Docs/Kit.md): **1** hands, **2** torque wrench (the kit's `spanner`), **3** screwdriver, **4** jack, **8** sandblaster, **9** primer
 gun, **0** spray gun. **Left mouse** uses it: a click takes off or picks up (and the next click puts down), puts on; held, it
 undoes a bolt, pumps a jack up, sprays. A hinged panel (door, bonnet, boot lid) opens and shuts on a click
 while its fixings are in; once they're out, a click lifts it off into your hands and E opens and shuts it. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
 good enough (90 %; it finishes itself at 99.5 %). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
-colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
+colour, **B** finish, **N** a coat instead. With the torque wrench or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
-back up (`Teardown::Workable`, tested in SimTest/Workshop). With the crane: the **mouse wheel** up pumps it, down (or **Right mouse**) lets it down, a **Left mouse** click on the hook hooks or unhooks (or **H**), a click anywhere else lets go (Docs/Crane.md).
+back up, red in but slack (`Teardown::Workable`, tested in SimTest/Workshop). The torque wrench's **mouse
+wheel** (D-pad right / left) sets its torque ("Torque" below). With the crane: the **mouse wheel** up pumps it, down (or **Right mouse**) lets it down, a **Left mouse** click on the hook hooks or unhooks (or **H**), a click anywhere else lets go (Docs/Crane.md).
 
 The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
 `/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the
@@ -139,6 +140,41 @@ your feet). The hands-off check: `Source/DeadIron/Workshop/DIPartCarryTest.*` wi
 `Tools/part_carry_test.ps1 -Editor <UnrealEditor.exe>` (or `-Game <exe>`), Yard, under a minute: a
 Ranger's rear wing laid loose, one click picks it up and it stays in hand, the square and the wheel, a
 second click puts it down at the square (`DI TEST PASS partcarry`).
+
+## Torque (the digital torque wrench)
+
+The person asked on 30 Nov 2026 for the hot bar's wrench to become a digital torque wrench, from their
+pictures: adjustable up and down, beeping at the right torque. Its model is Tools/tools (Docs/Tools.md);
+the kit id stays `spanner` (saves, the shop, the fix hands and the tests all name it), named "Torque
+wrench".
+
+- **The rules** (plain C++, SimTest/Workshop `TorqueTests`): `Sim/Workshop/TorqueWrench.h` is the wrench:
+  a target from 10 to 400 Nm, 5 Nm a notch to 100 then 10, starting at 50; a pull's reading climbs with
+  the square of how far through the bolt's time it is (running down, then biting); it beeps once on
+  reaching the target; one LED a strip at a quarter, two at half, three at three quarters (green), four
+  at the target (the fourth red). `SpecTorque(Place)` in PartsRegister is what a place's bolts want: wheel
+  nuts 350, a crane-lifted part's (engine, gearbox) 120, 40 kg and over 90, 10 kg and over 50, else 25;
+  screws and parts held by hand none. `Teardown::TurnBolt(..., Nm)` done up with the wrench short of
+  `TorqueShort` (0.9) of it leaves the bolt in but **slack** (`Teardown::Slack`, a bit a bolt as
+  `Unbolted`); `Teardown::Tighten` pulls a slack bolt up. A slack bolt counts in `AnyLoose` (it rattles),
+  shows red in the bolt rings (`BoltMark::bSlack`) and is replicated in `FDIBoltsOut::Slack`. Over-tight
+  does no harm (the person's earlier ask for repair work: work only ever makes her better).
+- **The hands** (`UDIWorkshopHands`, owner's machine): the wheel (`AdjustUp` / `AdjustDown`, so the Key
+  bindings page and the pad's D-pad right / left already carry it) sets the target while the wrench is in
+  hand. Holding **Right mouse** on a bolt that's out runs it in as before; the reading follows, and at the
+  target it beeps (`torque_beep_0`, heard at once by the owner and sent on by the host to the others) and
+  `ServerTurnBolt` carries the target to the host. On a slack bolt, **Right mouse** held for 0.6 s pulls it
+  up to the target (`ServerTighten`). The prompt names what the bolt wants and what the wrench is set to.
+- **The LCD**: the model's glass is blank; `ShowWrench` draws the reading (or the target) and "SET .. Nm"
+  as text at its `Lcd` socket and the lit LEDs as bars at `LedL` and `LedR` (the sockets come from
+  `tools.json` through `ue_import_tools.py`). Without those sockets (an old import) the wrench still works
+  and the prompt carries the numbers.
+- **The beep**: `Data/Sounds/Workshop/torque_beep_0.wav`, made by `Tools/workshop/make_torque_sounds.py`
+  (two piezo pips, synthesised). The sound check loads it (`ADISoundCheck::Required`).
+- **Check on the PC**: `Tools/torque_test.ps1` (`-DITorqueTest`, Estate): key 2 puts it in hand with its
+  LCD drawn at 50; three wheel notches up and one down make 60; a Ranger in the bay with a bolt out; held
+  at half its torque it climbs, lights four LEDs, beeps and leaves the bolt slack; set to its torque and
+  held again it beeps and the bolt is done.
 
 ## Z-fighting
 

@@ -542,7 +542,7 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		Weight += I.bCrane ? ", a job for the crane or the hoist" : (I.bTwoHands ? ", carried in both hands" : ", carried in one hand");
 		D.push_back("Weight: " + Weight);
 		if (I.Fixing == "hand" || I.Fixings == 0) D.push_back(I.Fixing == "hand" ? "Held by: its own weight, lifts off by hand" : "Held by: " + I.Fixing);
-		else D.push_back("Held by: " + std::to_string(I.Fixings) + " " + I.Fixing + (I.Fixing == "screws" ? ", the screwdriver" : ", the spanner"));
+		else D.push_back("Held by: " + std::to_string(I.Fixings) + " " + I.Fixing + (I.Fixing == "screws" ? ", the screwdriver" : ", the torque wrench"));
 		if (!I.Under.empty()) D.push_back("Off first: " + Join(I.Under));
 		if (!I.On.empty()) D.push_back("Hangs on: " + Join(I.On));
 		if (I.bBonnet) D.push_back("Reach: with her bonnet open");

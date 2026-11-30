@@ -42,6 +42,10 @@ public:
 	bool IsGone(FName Part) const { return Gone.Contains(Part); }
 	int32 GoneCount() const { return Gone.Num(); }
 	int32 BoltsOut(FName Part) const;
+	// Its bolts that are in but slack (done up short of their torque): bit i, bolt i.
+	int32 SlackOf(FName Part) const;
+	// The torque its bolts want (Nm; 0 for screws or a part held on by hand).
+	double SpecTorque(FName Part) const;
 	bool IsOpen(FName Part) const { return Opened.Contains(Part); }
 	bool CabUp() const { return bCabUp; }
 	// Her jacking places (Sim/Vehicle/JackPlaces.h): 0 .. wheels-1 her axle ends (each its wheel's
@@ -73,7 +77,10 @@ public:
 	FTransform PlaceTransform(FName Part) const;
 
 	// Host only: each returns "" when done, else why not (for the hands' prompt).
-	FString HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool);
+	// Nm: what the torque wrench was set to when a bolt was done up (below 0: done up right).
+	FString HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool, double Nm = -1.0);
+	// A slack bolt pulled up to Nm with the torque wrench.
+	FString HostTighten(FName Part, int32 Bolt, double Nm);
 	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
 	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
 	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.

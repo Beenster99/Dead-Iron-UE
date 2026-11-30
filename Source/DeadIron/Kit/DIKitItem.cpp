@@ -110,7 +110,7 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("dispersant")) { OutMesh = Cyl; OutSize = FVector(6.5f, 6.5f, 21.f); OutColour = FLinearColor(0.1f, 0.3f, 0.6f); }
 	else if (K == TEXT("pump")) { OutSize = FVector(28.f, 14.f, 9.f); OutColour = FLinearColor(0.05f, 0.05f, 0.05f); }
 	else if (K == TEXT("torch")) { OutMesh = Cyl; OutSize = FVector(4.f, 4.f, 20.f); OutColour = FLinearColor(0.2f, 0.2f, 0.22f); }
-	else if (K == TEXT("spanner")) { OutSize = FVector(3.f, 1.f, 24.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
+	else if (K == TEXT("spanner")) { OutMesh = Cyl; OutSize = FVector(4.5f, 4.5f, 52.f); OutColour = FLinearColor(0.6f, 0.04f, 0.03f); }
 	else if (K == TEXT("screwdriver")) { OutMesh = Cyl; OutSize = FVector(2.5f, 2.5f, 22.f); OutColour = FLinearColor(0.6f, 0.1f, 0.05f); }
 	else if (K == TEXT("jack")) { OutSize = FVector(30.f, 14.f, 20.f); OutColour = FLinearColor(0.6f, 0.05f, 0.03f); }
 	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
@@ -146,7 +146,9 @@ FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 		if (K == TEXT("jack") || K == TEXT("pump") || K == TEXT("ram")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
 		return FTransform(FRotator(-20.f, 0.f, 0.f), FVector(30.f, 30.f, 0.f));
 	}
-	if (K == TEXT("spanner")) return FTransform(FRotator(8.f, -12.f, 50.f), FVector(38.f, 17.f, -17.f));
+	// (The torque wrench held by its handle, pointing ahead and a touch in, its panel tipped toward your
+	// eye so its LCD can be read: Tools/tools, Docs/Workshop.md "Torque".)
+	if (K == TEXT("spanner")) return FTransform(FRotator(4.f, -12.f, -25.f), FVector(26.f, 16.f, -19.f));
 	if (K == TEXT("screwdriver")) return FTransform(FRotator(8.f, -12.f, 0.f), FVector(36.f, 16.f, -16.f));
 	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
 	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));

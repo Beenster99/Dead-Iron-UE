@@ -1,6 +1,6 @@
 # Hand tools
 
-The nine tools on the hot bar (`Data/Kit/items.json`) have real models: spanner, screwdriver, trolley
+The nine tools on the hot bar (`Data/Kit/items.json`) have real models: the torque wrench (kit id `spanner`), screwdriver, trolley
 jack, multimeter, penetrating oil, foot pump, sandblaster, primer gun and spray gun; so does the body
 filler, kept in the backpack (filling rust holes: `Docs/Condition.md`), and the body hammer and portable
 ram, kept there too (dent and bend repair: `Docs/Repair.md`). They are made in
@@ -9,7 +9,7 @@ again without hand modelling.
 
 | Tool | Model | LOD0 triangles | Texture |
 |---|---|---|---|
-| `spanner` | 19 mm combination spanner, 240 mm, chrome vanadium, 12-point ring, I-beam shank | see `tools.json` | 1024 |
+| `spanner` | Digital torque wrench (since 30 Nov 2026, from the person's pictures; no maker's name): satin ratchet head with an orange direction dial and a 1/2" square drive, chrome shaft and black O-ring, red housing with a black panel (blank backlit LCD, two strips of four LEDs, red C / U / M / up / down buttons, a speaker grille), black rubber handle with red sides and end cap, 543 mm. Its `Lcd`, `LedL` and `LedR` sockets are where the game draws its reading and lights (Docs/Workshop.md "Torque") | see `tools.json` | 2048 |
 | `screwdriver` | 6 mm flat blade, 150 mm shaft with a forged tip, fluted red handle with a black rubber grip | | 1024 |
 | `jack` | 2-tonne trolley jack: pressed side plates, lifting arm and saddle, pump and ram, steel wheels, swivel casters, carry handle, pump handle | | 2048 |
 | `multimeter` | Digital meter in a yellow rubber holster, "12.6" on its display, leads in COM and VΩ, probes clipped down its sides | | 1024 |
@@ -64,7 +64,8 @@ logs `<id> wears MI_<Id> on N slots`, or fails. It also adds LOD1 and LOD2 (scre
 box for the small tools, convex hulls for the jack, pump and guns) and a `Grip` socket. It first
 imports `Data/Tools/axis_probe.glb` (1 x 2 x 3 cm) to measure how the importer lays glTF's axes, and
 sets the Grip socket's rotation from that, so the game never depends on the importer's frame. It ends
-with `[DeadIron] tools PASS: 9 meshes`.
+with `[DeadIron] tools PASS: 9 meshes`. A tool whose `tools.json` record has `sockets` (the torque wrench)
+gets those too: "at" in Blender metres, "x" and "z" Blender directions, through the same measured frame.
 
 `/Game/Tools` is in `DirectoriesToAlwaysCook` (`Config/DefaultGame.ini`), since the game loads the
 meshes by path.
@@ -73,8 +74,8 @@ Checks: `Tools/tools/check_tool_textures.py` (CI, `.github/workflows/tools.yml`)
 tool's .glb carries its three maps and the colour isn't blank (the meter yellow, the screwdriver red).
 On the PC the light test (`Tools/help/help_shots.ps1`, Docs/Weather.md "Light check") holds the
 tools in turn and checks each one's paint shows in the picture: the sandblaster and spray gun blue,
-the jack, oil can, primer gun and screwdriver red, the meter yellow (the spanner and the foot pump are
-bare metal and black, so only the import's check covers them). In 0.2.0 only the spray gun, the last
+the jack, oil can, primer gun, screwdriver and torque wrench red, the meter yellow (the foot pump is
+bare metal and black, so only the import's check covers it). In 0.2.0 only the spray gun, the last
 one imported, drew properly; the import now also fails if two tools share a material or colour map.
 
 ## In the game
