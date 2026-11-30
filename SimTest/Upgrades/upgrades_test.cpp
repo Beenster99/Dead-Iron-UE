@@ -65,7 +65,10 @@ int main()
 				if (const DeadIronSim::Json* I = Shed.second.Get("items"))
 					for (const DeadIronSim::Json& E : I->A)
 					{
-						const std::string Up = E.Str("upgrade");
+						// (An `instead_of` item stands in an upgrade's place until it's bought, the pit's plates: buying
+						// it takes them away, so that is what changes in the shed.)
+						const bool bInstead = E.Get("instead_of") != nullptr;
+						const std::string Up = bInstead ? E.Str("instead_of") : E.Str("upgrade");
 						bKnown = bKnown && C.Find(Up);
 						if (E.Get("prop")) WithProps.insert(Up);
 					}
@@ -109,7 +112,7 @@ int main()
 			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there;
 			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md.)
 			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper")
-				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds, (U.Id + " does something").c_str());
+				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds || U.bFirm || !U.Unlocks.empty(), (U.Id + " does something").c_str());
 	}
 	{
 		FOwned O;

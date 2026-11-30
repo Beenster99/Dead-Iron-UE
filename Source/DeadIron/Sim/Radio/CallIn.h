@@ -108,7 +108,9 @@ public:
 	// The N-th call back (1 ..): another clue, and a narrower wedge from the yard.
 	Call Back(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, int N) const;
 	// A bearing on her signal taken from a cab at At (the K-th bearing taken on this deal: its own skew).
-	Call Bearing(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, Point At, int K) const;
+	// (Sharp: the cab's set; a wireless set upgrade's direction-finding aerial narrows the wedge and its
+	// skew, VehicleSpec::RadioBearing. 1 as Dead Iron's.)
+	Call Bearing(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, Point At, int K, double Sharp = 1.0) const;
 	// The pay after N call backs.
 	int PayAfter(int Pay, int CallBacks) const;
 

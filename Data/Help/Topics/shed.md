@@ -37,7 +37,7 @@ truck bay: whatever you order at the noticeboard stands there first, and the nex
 either side of it.
 
 Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
-work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it.
+work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it. The pit is an upgrade ([[upgrades]]): until it is bought it is covered over with chequer plate.
 
 - **Getting in**: the steps are at the end nearest the open front. Walk to the striped end and straight on
   down the steps.

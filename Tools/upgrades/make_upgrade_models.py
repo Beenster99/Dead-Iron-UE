@@ -354,6 +354,104 @@ def parts_racking():
     return m
 
 
+def door_boards():
+    """Boards nailed over a doorway (a room off the shed not yet bought): three sheets of old ply, edge to
+    edge, on two battens screwed across, a hand-painted KEEP OUT plate. Wall prop: 1.66 m wide, 2.56 m
+    tall, its back on the wall over the opening."""
+    m = Mesh()
+    for k, (x0, x1) in enumerate(((-0.83, -0.28), (-0.278, 0.278), (0.28, 0.83))):
+        m.box("plywood", (x0, 0.004 + 0.002 * k, 0.0), (x1, 2.56 - 0.003 * k, 0.018))                  # sheets
+    for y in (0.55, 1.95):
+        m.box("crate_wood", (-0.82, y, 0.018), (0.82, y + 0.09, 0.040))                                 # battens
+        for x in (-0.70, -0.25, 0.25, 0.70):
+            m.cylinder("steel_dark", (x, y + 0.045, 0.040), (x, y + 0.045, 0.044), 0.007, segs=8)       # screw heads
+    m.box("paint_white", (-0.30, 1.30, 0.018), (0.30, 1.52, 0.022))                                     # the plate
+    m.box("paint_red", (-0.26, 1.36, 0.022), (0.26, 1.46, 0.0235))                                      # its band
+    return m
+
+
+def pit_cover():
+    """Chequer plate covers over the inspection pit (not yet bought): four galvanised plates side by side
+    along the pit's length, a little gap between each, two flush lifting slots in each.
+    Floor prop: 0.90 x 6.90 m (the pit's inside), 8 mm thick."""
+    m = Mesh()
+    L = 6.90 / 4
+    for k in range(4):
+        z0 = -3.45 + k * L + 0.004
+        z1 = z0 + L - 0.008
+        m.box("galvanised", (-0.45, 0.0, z0), (0.45, 0.008, z1))
+        # The tread: raised bars in rows across the plate, alternating, 2 mm proud.
+        for r in range(int((z1 - z0) / 0.06)):
+            z = z0 + 0.03 + r * 0.06
+            for c in range(7):
+                x = -0.39 + c * 0.13 + (0.065 if r % 2 else 0.0)
+                if x > 0.40:
+                    continue
+                m.box("galvanised", (x - 0.02, 0.008, z - 0.004), (x + 0.02, 0.0105, z + 0.004))
+        for x in (-0.25, 0.25):
+            zc = (z0 + z1) / 2
+            m.box("steel_dark", (x - 0.05, 0.0085, zc - 0.012), (x + 0.05, 0.0095, zc + 0.012))         # lifting slots
+    return m
+
+
+def fourth_wall():
+    """The fourth wall: the barn's open front closed with three clad piers, a clad header across the top
+    and two roller doors rolled up in their drums under it, so the trucks still come and go. In the yard
+    barn's own frame (like gutter_and_butt): its front at z -6.0, the barn's walls at x +-11.7."""
+    m = Mesh()
+    z0, z1 = -6.11, -6.005
+    for x0, x1 in ((-11.76, -10.56), (-0.42, -0.06), (10.56, 11.76)):
+        m.box("garage_clad", (x0, 0.0, z0), (x1, 4.62, z1))                                             # piers
+        m.box("steel_dark", (x0 - 0.012 if x0 > -11.7 else x0, 0.0, z1), (x0 + 0.06, 4.40, z1 + 0.06)) if x0 > -11.7 else None
+        m.box("steel_dark", (x1 - 0.06, 0.0, z1), (x1 + 0.012 if x1 < 11.7 else x1, 4.40, z1 + 0.06)) if x1 < 11.7 else None
+    m.box("garage_clad", (-11.76, 4.62, z0), (11.76, 5.74, z1))                                          # header
+    for x in np.linspace(-11.4, 11.4, 20):
+        m.box("garage_clad", (x - 0.02, 4.64, z0 - 0.02), (x + 0.02, 5.72, z0 - 0.0005))                # its ribs
+    for x0, x1 in ((-10.56, -0.42), (-0.06, 10.56)):
+        m.cylinder("garage_shutter", (x0 + 0.02, 4.40, z1 + 0.17), (x1 - 0.02, 4.40, z1 + 0.17), 0.20, segs=28)   # rolled doors
+        m.box("garage_shutter", (x0 + 0.02, 4.10, z1 + 0.33), (x1 - 0.02, 4.20, z1 + 0.37))           # bottom rails
+    return m
+
+
+def lean_to():
+    """A timber lean-to against the barn's east wall: a ledger on the wall, rafters falling to a beam on
+    three posts, corrugated galvanised sheets over. Its own frame: origin on the floor at the wall's foot
+    in the middle of its length, the wall at x 0, out to x 3.6, along z +-3.0."""
+    m = Mesh()
+    hi, lo, out = 4.20, 3.05, 3.40
+    m.box("crate_wood", (0.0, hi - 0.20, -3.0), (0.15, hi, 3.0))                                        # ledger
+    for z in (-2.85, 0.0, 2.85):
+        m.box("crate_wood", (out - 0.07, 0.061, z - 0.07), (out + 0.07, lo - 0.201, z + 0.07))         # posts (on their pads)
+        m.box("concrete", (out - 0.16, 0.0, z - 0.16), (out + 0.16, 0.06, z + 0.16))                   # pads
+    m.box("crate_wood", (out - 0.08, lo - 0.20, -3.0), (out + 0.08, lo, 3.0))                          # beam
+    for z in np.linspace(-2.9, 2.9, 7):
+        a, b = (0.15, hi + 0.06, z), (out + 0.30, lo + 0.06 - 0.05, z)
+        m.cylinder("crate_wood", a, b, 0.06, segs=6)                                                    # rafters
+    # The sheets: a slab along the slope, with ribs.
+    import numpy as _np
+    n = 12
+    for k in range(n):
+        z = -3.05 + k * (6.1 / n)
+        a = _np.array([0.05, hi + 0.13, z]); b = _np.array([out + 0.45, lo + 0.02, z])
+        m.quad("galvanised", tuple(a), tuple(b), tuple(b + [0, 0, 6.1 / n - 0.002]), tuple(a + [0, 0, 6.1 / n - 0.002]))
+        m.quad("galvanised", tuple(a + [0, -0.004, 0]), tuple(a + [0, -0.004, 6.1 / n - 0.002]), tuple(b + [0, -0.004, 6.1 / n - 0.002]), tuple(b + [0, -0.004, 0]))
+    return m
+
+
+def hardstanding():
+    """A concrete hardstanding in the yard: a slab 6 x 4 m with a cast edge, broom-finished, two saw-cut
+    joints across. Floor prop, 7 cm thick."""
+    m = Mesh()
+    m.box("yard_concrete", (-3.0, 0.0, -2.0), (3.0, 0.07, 2.0))
+    m.box("yard_concrete_dark", (-3.04, 0.0, -2.04), (3.04, 0.05, -2.0))                                # the cast edge
+    m.box("yard_concrete_dark", (-3.04, 0.0, 2.0), (3.04, 0.05, 2.04))
+    m.box("yard_concrete_dark", (-3.04, 0.0, -2.0), (-3.0, 0.05, 2.0))
+    m.box("yard_concrete_dark", (3.0, 0.0, -2.0), (3.04, 0.05, 2.0))
+    for x in (-1.0, 1.0):
+        m.box("concrete_dark", (x - 0.004, 0.07, -1.98), (x + 0.004, 0.0705, 1.98))                    # joints
+    return m
+
+
 MODELS = {
     "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
@@ -367,6 +465,11 @@ MODELS = {
     "panel_kit": panel_kit,
     "parts_washer": parts_washer,
     "parts_racking": parts_racking,
+    "door_boards": door_boards,
+    "pit_cover": pit_cover,
+    "fourth_wall": fourth_wall,
+    "lean_to": lean_to,
+    "hardstanding": hardstanding,
 }
 
 

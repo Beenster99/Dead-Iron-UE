@@ -9,7 +9,11 @@
 // Air horns go on: her horn is the air horns. At night her spot lamps, flood lamps, roof bar and rear
 // work lamps go on and shine on her switches (every lamp counted), her batteries run down with the engine
 // off, and a picture of each set's light on the ground is saved (Saved/Screenshots/.../cabkit_night_*.png)
-// beside one of her headlamps alone. Each step logs "DI TEST PASS cabkit:<step>" or
+// beside one of her headlamps alone. Then, back in her cab on a wet night, her tilt, oil temperature and
+// wading gauges go on (all three drawn on their pods, tilt near its middle, wading at nought), with the
+// heater and demister (its switch in her cab, her own sim warming her cab), the wireless set (a sharper
+// bearing), lockers and roof rack; her glass mists with her in it, and her heater switch reaches her.
+// Each step logs "DI TEST PASS cabkit:<step>" or
 // "DI TEST FAILED cabkit:<step>: why"; the run quits when done.
 #pragma once
 

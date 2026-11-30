@@ -177,6 +177,14 @@ int main()
 		const double After = G.Softness(X, Z);
 		G.SetWetness({});
 		SIMTEST_CHECK(After >= Before, "rain softens the estate");
+		// A hardstanding (the shed upgrade): firm in any weather inside it, as before just outside.
+		G.SetFirm({{X - 3, Z - 3, X + 3, Z + 3}});
+		G.SetWetness({0.95, 0.8});
+		const double OnHard = G.Softness(X, Z), Beside = G.Softness(X + 4, Z);
+		G.SetWetness({});
+		G.SetFirm({});
+		SIMTEST_CHECK(OnHard == 0.0 && G.Softness(X, Z) == Before, "a hardstanding: no softness on it, the ground as it was once it's gone");
+		SIMTEST_CHECK(Beside >= 0.0, "the ground beside a hardstanding is still the ground's");
 	}
 
 	SIMTEST_SECTION("The sites: the shed's walls stop a truck, the way out of the yard is open");

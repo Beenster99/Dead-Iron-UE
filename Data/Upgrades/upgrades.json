@@ -305,10 +305,15 @@
    "name": "Fourth wall and doors",
    "group": "Comfort and light",
    "price": 1500,
-   "gives": "Shelter from the weather: a front wall with roller doors, and work inside stays dry.",
+   "gives": "The open front closed in: clad piers and a header with two roller doors rolled up under it. Out of the wind and wet, bare steel in the shed takes four times as long to flash-rust.",
    "stage": "c2",
    "needs": [],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "dry",
+    "x": 4,
+    "reach": 1500
+   }
   },
   {
    "id": "panel_kit",
@@ -379,22 +384,22 @@
    "name": "Overhead hoist on a beam",
    "group": "Lifting",
    "price": 2500,
-   "gives": "Lift an engine or a cab straight up, anywhere in the bay.",
+   "gives": "The overhead hoist on its runway and its remote: lift an engine or a cab straight up, anywhere along the bay.",
    "stage": "c4",
-   "needs": [
-    "fourth_wall"
-   ],
-   "built": false
+   "needs": [],
+   "built": true,
+   "unlocks": "hoist"
   },
   {
    "id": "inspection_pit",
    "name": "Inspection pit",
    "group": "Lifting",
    "price": 3000,
-   "gives": "Work underneath standing up.",
+   "gives": "The inspection pit in the truck bay opened up: its cover plates lifted, its steps and lamps, to work under a truck standing up.",
    "stage": "c4",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "pit"
   },
   {
    "id": "parts_racking",
@@ -495,52 +500,61 @@
    "name": "Lean-to for a second truck",
    "group": "Fleet",
    "price": 2500,
-   "gives": "A dry place for another vehicle.",
+   "gives": "A timber lean-to with a galvanised roof against the east wall: a dry place for another truck or trailer, where bare steel takes four times as long to flash-rust.",
    "stage": "c3",
    "needs": [],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "dry",
+    "x": 4,
+    "reach": 450
+   }
   },
   {
    "id": "hardstanding",
    "name": "Hardstanding in the yard",
    "group": "Fleet",
    "price": 1800,
-   "gives": "Somewhere to park trailers and wrecks that does not turn to mud.",
+   "gives": "A concrete hardstanding in the yard by the front: firm ground that never ruts or bogs, for parking trailers and wrecks.",
    "stage": "c3",
    "needs": [],
-   "built": false
+   "built": true,
+   "firm": true
   },
   {
    "id": "blasting_room",
    "name": "Blasting room",
    "group": "Rooms behind",
    "price": 4000,
-   "gives": "Sandblast parts to bare metal.",
+   "gives": "The blast room behind the back wall opened up: its hooks, rail and blast pot, to sandblast parts to bare metal.",
    "stage": "c5",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "rooms"
   },
   {
    "id": "paint_room",
    "name": "Paint room",
    "group": "Rooms behind",
    "price": 4000,
-   "gives": "Primer and spray colours.",
+   "gives": "The paint room behind the back wall opened up: its hooks, rail and extractor, for primer and spray colours.",
    "stage": "c5",
    "needs": [
     "blasting_room"
    ],
-   "built": false
+   "built": true,
+   "unlocks": "rooms"
   },
   {
    "id": "wash_bay",
    "name": "Wash-down bay",
    "group": "Rooms behind",
    "price": 2500,
-   "gives": "Hose the mud off, and find the rust under it.",
+   "gives": "The pressure washer and the wall hose by the back wall: look at the washer and use it to hose the mud off a truck standing near it.",
    "stage": "c5",
    "needs": [],
-   "built": false
+   "built": true,
+   "use": "hose"
   }
  ]
 }

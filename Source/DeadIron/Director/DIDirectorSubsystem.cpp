@@ -30,6 +30,7 @@
 #include "Sim/Contracts/Contracts.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Vehicle/SimJson.h"
+#include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -850,7 +851,10 @@ bool UDIDirectorSubsystem::HostBearing(APawn* By, int32 N, FString& Said)
 			Said = TEXT("You've a bearing from here already. Drive on a bit and take another.");
 			return false;
 		}
-	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num());
+	// (A wireless set on her cab narrows the wedge: Docs/VehicleUpgrades.md "V4".)
+	const ADITruck* Cab = Cast<ADITruck>(By);
+	const double Sharp = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioBearing : 1.0;
+	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp);
 	L->Bearings.Add(At);
 	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
 	Publish();

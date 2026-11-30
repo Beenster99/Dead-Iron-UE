@@ -1,4 +1,5 @@
 #include "Hoist/DIHoistTest.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -253,7 +254,13 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			if (StepAge > 60.0) Fail(TEXT("hoist:found"), TEXT("no character on foot"));
 			return;
 		}
-		if (StepAge > 4.0) Go(EStep::Found);
+		if (StepAge <= 4.0) return;
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
+		{
+			FString Say;
+			U->HostGrant(TEXT("overhead_hoist"), Say);   // (a shed upgrade: bought first, as a team would)
+		}
+		Go(EStep::Found);
 		return;
 	case EStep::Found:
 	{

@@ -24,6 +24,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDIDash, Log, All);
 
@@ -268,51 +269,56 @@ void UDIDashSubsystem::Fit(ADITruck* T)
 		R.Pivot[d] = P;
 		R.Base[d] = Base;
 		if (!NeedleMid) continue;
-		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(T, *FString::Printf(TEXT("DashNeedle%d"), d));
-		M->SetupAttachment(P);
-		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		M->SetCastShadow(false);
-		M->RegisterComponent();
-		// (Dead Iron's: 4.5 mm wide, 2 mm thick, 0.86 of the radius long, its middle 0.3 of the radius up; cm.)
-		const double Rad = L.Faces[d].Radius;
-		const FVector Mid(0.0, 0.0, Rad * 0.3 * 100.0);
-		const FVector Half(0.225, 0.1, L.NeedleLength[d] * 50.0);
-		TArray<FVector> Pos, Nrm;
-		TArray<FVector2D> Uv;
-		TArray<int32> Tri;
-		TArray<FLinearColor> Col;
-		TArray<FProcMeshTangent> Tan;
-		// A box: each side its own four corners, wound to face out.
-		for (int32 Axis = 0; Axis < 3; Axis++)
-			for (int32 Sgn = -1; Sgn <= 1; Sgn += 2)
-			{
-				FVector N = FVector::ZeroVector;
-				N[Axis] = Sgn;
-				const int32 Ua = (Axis + 1) % 3, Va = (Axis + 2) % 3;
-				const int32 B = Pos.Num();
-				const float Us[4] = {-1, 1, 1, -1}, Vs[4] = {-1, -1, 1, 1};
-				for (int32 c = 0; c < 4; c++)
-				{
-					FVector V = FVector::ZeroVector;
-					V[Axis] = Sgn * Half[Axis];
-					V[Ua] = Us[c] * Half[Ua];
-					V[Va] = Vs[c] * Half[Va];
-					Pos.Add(Mid + V);
-					Nrm.Add(N);
-					Uv.Add(FVector2D(0.5, 0.5));
-					Col.Add(FLinearColor::White);
-					FVector Tg = FVector::ZeroVector;
-					Tg[Ua] = 1.0;
-					Tan.Add(FProcMeshTangent(Tg, false));
-				}
-				// (Wound one way for each side; the faces' material is two-sided either way.)
-				if (Sgn > 0) Tri.Append({B, B + 2, B + 1, B, B + 3, B + 2});
-				else Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
-			}
-		M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, Col, Tan, false);
-		M->SetMaterial(0, NeedleMid);
+		AddNeedle(T, P, FString::Printf(TEXT("DashNeedle%d"), d), L.Faces[d].Radius, L.NeedleLength[d], NeedleMid);
 	}
 	UE_LOG(LogDIDash, Log, TEXT("%s (%s): dials fitted on her dash%s"), *T->GetName(), *Kind, R.Faces.IsValid() ? TEXT("") : TEXT(" (needles only)"));
+}
+
+UProceduralMeshComponent* UDIDashSubsystem::AddNeedle(ADITruck* T, USceneComponent* P, const FString& Name, double Rad, double Length, UMaterialInterface* Look)
+{
+	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(T, MakeUniqueObjectName(T, UProceduralMeshComponent::StaticClass(), FName(*Name)));
+	M->SetupAttachment(P);
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	M->SetCastShadow(false);
+	M->RegisterComponent();
+	// (Dead Iron's: 4.5 mm wide, 2 mm thick, 0.86 of the radius long, its middle 0.3 of the radius up; cm.)
+	const FVector Mid(0.0, 0.0, Rad * 0.3 * 100.0);
+	const FVector Half(0.225, 0.1, Length * 50.0);
+	TArray<FVector> Pos, Nrm;
+	TArray<FVector2D> Uv;
+	TArray<int32> Tri;
+	TArray<FLinearColor> Col;
+	TArray<FProcMeshTangent> Tan;
+	// A box: each side its own four corners, wound to face out.
+	for (int32 Axis = 0; Axis < 3; Axis++)
+		for (int32 Sgn = -1; Sgn <= 1; Sgn += 2)
+		{
+			FVector N = FVector::ZeroVector;
+			N[Axis] = Sgn;
+			const int32 Ua = (Axis + 1) % 3, Va = (Axis + 2) % 3;
+			const int32 B = Pos.Num();
+			const float Us[4] = {-1, 1, 1, -1}, Vs[4] = {-1, -1, 1, 1};
+			for (int32 c = 0; c < 4; c++)
+			{
+				FVector V = FVector::ZeroVector;
+				V[Axis] = Sgn * Half[Axis];
+				V[Ua] = Us[c] * Half[Ua];
+				V[Va] = Vs[c] * Half[Va];
+				Pos.Add(Mid + V);
+				Nrm.Add(N);
+				Uv.Add(FVector2D(0.5, 0.5));
+				Col.Add(FLinearColor::White);
+				FVector Tg = FVector::ZeroVector;
+				Tg[Ua] = 1.0;
+				Tan.Add(FProcMeshTangent(Tg, false));
+			}
+			// (Wound one way for each side; the faces' material is two-sided either way.)
+			if (Sgn > 0) Tri.Append({B, B + 2, B + 1, B, B + 3, B + 2});
+			else Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+		}
+	M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, Col, Tan, false);
+	M->SetMaterial(0, Look);
+	return M;
 }
 
 void UDIDashSubsystem::Readings(const ADITruck* T, float Out[DeadIronDash::DialCount], uint8& Lamps, bool& bMaster) const
@@ -342,7 +348,6 @@ void UDIDashSubsystem::Readings(const ADITruck* T, float Out[DeadIronDash::DialC
 
 void UDIDashSubsystem::Update(ADITruck* T, FRig& R, float Dt)
 {
-	if (!R.Layout.bHas) return;
 	// Only near a camera: a needle 40 m off is a speck.
 	const UWorld* W = GetWorld();
 	const APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
@@ -351,6 +356,8 @@ void UDIDashSubsystem::Update(ADITruck* T, FRig& R, float Dt)
 	uint8 Lamps = 0;
 	bool bMaster = false;
 	Readings(T, Read, Lamps, bMaster);
+	UpdateGauges(T, R, Dt, bMaster);
+	if (!R.Layout.bHas) return;
 	const DeadIronDash::DialTuning& K = Tuning.For(DashStd(R.Kind));
 	for (int32 d = 0; d < DeadIronDash::DialCount; d++)
 	{
@@ -388,6 +395,150 @@ void UDIDashSubsystem::Update(ADITruck* T, FRig& R, float Dt)
 		}
 		PM->UpdateMeshSection_LinearColor(1, R.LampPos, R.LampNormal, R.LampUv, Col, TArray<FProcMeshTangent>());
 	}
+}
+
+// ---- (V4) the gauges her upgrade parts carry ----
+
+void UDIDashSubsystem::FitGauges(ADITruck* T, FRig& R, const TArray<FName>& Parts)
+{
+	for (const TWeakObjectPtr<USceneComponent>& C : R.GaugeBits)
+		if (USceneComponent* Bit = C.Get()) Bit->DestroyComponent();
+	R.GaugeBits.Reset();
+	R.Gauges.Reset();
+	R.GaugeFaces = nullptr;
+	R.GaugeLook = nullptr;
+	R.GaugeNeedleLook = nullptr;
+	R.GaugeParts = Parts;
+	R.WorkingIn = 0.f;
+	if (Parts.Num() == 0) return;
+	USceneComponent* Root = T->GetRootComponent();
+	UTexture2D* Tex = FacesOf(R.Kind);
+	UTexture2D* NeedleTexNow = NeedlePaint();
+	if (!FaceMaterial || !Tex || !NeedleTexNow) return;
+	// Its face looks back at the driver: in her design frame right is +x, up +y, out at him +z.
+	const FVector X = LocalDir(V3(1, 0, 0)), Y = LocalDir(V3(0, 0, 1)), Z = LocalDir(V3(0, 1, 0));
+	const FQuat Base = FQuat(FMatrix(X, Y, Z, FVector::ZeroVector));
+	DeadIronDash::Atlas Size;   // (only its tile layout)
+	TArray<FVector> Pos, Nrm;
+	TArray<FVector2D> Uv;
+	TArray<int32> Tri;
+	TArray<FLinearColor> Col;
+	TArray<FProcMeshTangent> Tan;
+	UMaterialInstanceDynamic* NeedleMid = UMaterialInstanceDynamic::Create(FaceMaterial, T);
+	NeedleMid->SetTextureParameterValue(TEXT("Face"), NeedleTexNow);
+	for (const FDIUpgradeGauge& G : T->UpgradeGauges())
+	{
+		DeadIronDash::EDial Id;
+		if (!Parts.Contains(G.Part) || !DeadIronDash::GaugeOf(G.Dial, Id)) continue;
+		DeadIronDash::GaugeSpot Spot;
+		Spot.Id = Id;
+		Spot.Middle = V3(-G.At.x, G.At.y, -G.At.z);   // (vehicle.json's frame to her design frame)
+		Spot.Radius = G.Radius;
+		const DeadIronDash::Quad Q = DeadIronDash::GaugeQuad(Spot, Size, Tuning);
+		const int32 B = Pos.Num();
+		for (int32 c = 0; c < 4; c++)
+		{
+			Pos.Add(Local(T, Q.P[c]));
+			Nrm.Add(Y);
+			Uv.Add(FVector2D(Q.U[c], Q.V[c]));
+			Col.Add(FLinearColor::White);
+			Tan.Add(FProcMeshTangent(X, false));
+		}
+		Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3, B, B + 2, B + 1, B, B + 3, B + 2});
+		FRig::FGauge Rig;
+		Rig.Part = G.Part;
+		Rig.Id = Id;
+		Rig.Base = Base;
+		USceneComponent* P = NewObject<USceneComponent>(T, MakeUniqueObjectName(T, USceneComponent::StaticClass(), FName(*FString::Printf(TEXT("UpGaugePivot_%s"), *G.Part.ToString()))));
+		P->SetupAttachment(Root);
+		P->SetRelativeLocationAndRotation(Local(T, DeadIronDash::GaugePivot(Spot, Tuning)), Base);
+		P->RegisterComponent();
+		Rig.Pivot = P;
+		R.GaugeBits.Add(P);
+		R.GaugeBits.Add(AddNeedle(T, P, FString::Printf(TEXT("UpGaugeNeedle_%s"), *G.Part.ToString()), G.Radius, DeadIronDash::GaugeNeedleLength(Spot), NeedleMid));
+		R.Gauges.Add(Rig);
+	}
+	if (Pos.Num() == 0) return;
+	UProceduralMeshComponent* PM = NewObject<UProceduralMeshComponent>(T, MakeUniqueObjectName(T, UProceduralMeshComponent::StaticClass(), TEXT("UpGaugeFaces")));
+	PM->SetupAttachment(Root);
+	PM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	PM->SetCastShadow(false);
+	PM->RegisterComponent();
+	PM->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, Col, Tan, false);
+	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(FaceMaterial, PM);
+	Mid->SetTextureParameterValue(TEXT("Face"), Tex);
+	PM->SetMaterial(0, Mid);
+	R.GaugeFaces = PM;
+	R.GaugeBits.Add(PM);
+	R.GaugeLook = Mid;
+	R.GaugeNeedleLook = NeedleMid;
+	UE_LOG(LogDIDash, Log, TEXT("%s: %d upgrade gauge(s) fitted"), *T->GetName(), R.Gauges.Num());
+}
+
+void UDIDashSubsystem::UpdateGauges(ADITruck* T, FRig& R, float Dt, bool bMaster)
+{
+	// The gauge parts on her now (her teardown shows and hides them).
+	TArray<FName> Parts;
+	for (const FDIUpgradeGauge& G : T->UpgradeGauges())
+	{
+		const TObjectPtr<UStaticMeshComponent>* M = T->PartMeshes().Find(G.Part);
+		if (M && *M && (*M)->IsVisible()) Parts.AddUnique(G.Part);
+	}
+	if (Parts != R.GaugeParts) FitGauges(T, R, Parts);
+	if (R.Gauges.Num() == 0) return;
+	R.WorkingIn -= Dt;
+	if (R.WorkingIn <= 0.f)
+	{
+		R.WorkingIn = 0.5f;
+		const UDIVehicleUpgradeSubsystem* Ups = UDIVehicleUpgradeSubsystem::Get(this);
+		R.GaugeWorking = Ups ? Ups->WorkingParts(T) : TSet<FName>();
+	}
+	const DeadIronDash::DialTuning& K = Tuning.For(DashStd(R.Kind));
+	for (FRig::FGauge& G : R.Gauges)
+	{
+		// The tilt gauge is a pendulum (no wire); the others are electric, dead with her master off.
+		const bool bWorks = R.GaugeWorking.Contains(G.Part) && (G.Id == DeadIronDash::Tilt || bMaster);
+		double Reading = 0.0;
+		if (G.Id == DeadIronDash::Tilt)
+		{
+			// Her lean to her right (her right side down), degrees.
+			const FVector Right = T->GetActorTransform().TransformVectorNoScale(LocalDir(V3(1, 0, 0)));
+			Reading = bWorks ? -FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Right.Z, -1.0, 1.0))) : 0.0;
+		}
+		else if (G.Id == DeadIronDash::OilTemp)
+		{
+			const UDIFixComponent* F = T->FindComponentByClass<UDIFixComponent>();
+			Reading = bWorks && F ? F->View().GaugeOilTemp : 40.0;
+		}
+		else if (G.Id == DeadIronDash::Wade)
+		{
+			// How high the water stands up her (her body's line, or over her tyres' feet).
+			double Deep = T->WaterLine();
+			for (const FDIDrawnWheel& Wh : T->Wheels()) Deep = FMath::Max(Deep, double(Wh.WaterDepth));
+			Reading = bWorks ? Deep : 0.0;
+		}
+		const double Want = DeadIronDash::Share(G.Id, Reading, K);
+		G.Now = float(DeadIronDash::Ease(G.Now, Want, Dt, Tuning.Ease));
+		if (USceneComponent* P = G.Pivot.Get())
+			P->SetRelativeRotation(G.Base * FQuat(FVector(0.0, 1.0, 0.0), -DeadIronDash::NeedleAngle(G.Now)));
+	}
+	const float Glow = bMaster ? float(Tuning.PanelLit) : 0.f;
+	if (UMaterialInstanceDynamic* M = R.GaugeLook.Get()) M->SetScalarParameterValue(TEXT("Glow"), Glow);
+	if (UMaterialInstanceDynamic* M = R.GaugeNeedleLook.Get()) M->SetScalarParameterValue(TEXT("Glow"), Glow);
+}
+
+int32 UDIDashSubsystem::UpgradeGaugeCount(const ADITruck* T) const
+{
+	const FRig* R = Rigs.Find(T);
+	return R && R->GaugeFaces.IsValid() ? R->Gauges.Num() : 0;
+}
+
+float UDIDashSubsystem::UpgradeGaugeShare(const ADITruck* T, int32 Dial) const
+{
+	if (const FRig* R = Rigs.Find(T))
+		for (const FRig::FGauge& G : R->Gauges)
+			if (int32(G.Id) == Dial) return G.Now;
+	return -1.f;
 }
 
 bool UDIDashSubsystem::HasDials(const ADITruck* T, FString& Why) const

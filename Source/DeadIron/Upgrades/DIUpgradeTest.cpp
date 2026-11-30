@@ -12,6 +12,8 @@
 #include "Misc/Parse.h"
 #include "Shed/DIShedLights.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
 #include "Engine/StaticMesh.h"
@@ -103,10 +105,18 @@ void ADIUpgradeTest::TickHost()
 		return;
 	case 1:
 	{
-		if (C.All().size() != 40) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 40"), int32(C.All().size()))); return; }
+		if (C.All().size() != 39) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 39"), int32(C.All().size()))); return; }
 		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }
+		// What stands in a bought-later upgrade's place (the pit's plates, the rooms' boards): there and solid.
+		for (const TCHAR* Id : {TEXT("inspection_pit"), TEXT("blasting_room"), TEXT("paint_room")})
+		{
+			TArray<AActor*> Not = Sub->NotPropsOf(Id);
+			bool bUp = Not.Num() > 0;
+			for (AActor* A : Not) bUp = bUp && !A->IsHidden() && A->GetActorEnableCollision();
+			if (!bUp) { Fail(TEXT("instead"), FString(Id) + TEXT(": nothing standing in its place before it's bought")); return; }
+		}
 		Pass(FString::Printf(TEXT("hidden %d props"), Sub->PropCount()));
 		Next();
 		return;
@@ -154,6 +164,9 @@ void ADIUpgradeTest::TickHost()
 		if (In < 2.0) return;
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), true)) { Fail(TEXT("shown"), S(U.Id) + TEXT(": its props aren't all shown with collision")); return; }
+		for (const TCHAR* Id : {TEXT("inspection_pit"), TEXT("blasting_room"), TEXT("paint_room")})
+			for (AActor* A : Sub->NotPropsOf(Id))
+				if (!A->IsHidden() || A->GetActorEnableCollision()) { Fail(TEXT("instead"), FString(Id) + TEXT(": its cover still stands once bought")); return; }
 		// The lamps light, and go off with the switch.
 		auto LitOf = [&](const FString& Id) {
 			int32 N = 0;
@@ -211,6 +224,9 @@ void ADIUpgradeTest::TickHost()
 		};
 		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Fill = By(TEXT("welder"), TEXT("fill")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
 		if (Dent < 1.99f || Fill < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, holes x%.2f, wheel nuts x%.2f"), Dent, Fill, Nut)); return; }
+		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
+		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
+		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }
 		Pass(TEXT("faster by their props"));
 		Next();
 		return;
@@ -282,6 +298,20 @@ void ADIUpgradeTest::TickHost()
 			Pass(TEXT("wash: ") + Say.Left(80));
 		}
 		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
+		// The wash-down bay: a truck brought up to the pressure washer is hosed down.
+		if (TArray<AActor*> Hose = Sub->PropsOf(TEXT("wash_bay")); Hose.Num())
+		{
+			UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+			const FVector Bay = Hose[0]->GetActorLocation() + FVector(0, -650, 60);
+			ADITruck* Muddy = Trucks ? Trucks->Spawn(TEXT("ranger"), Bay, 90.f) : nullptr;
+			Me->SetActorLocation(Hose[0]->GetActorLocation() + FVector(150, -150, 60), false, nullptr, ETeleportType::TeleportPhysics);
+			Say.Reset();
+			const bool bHosed = Muddy && Sub->HostUse(TEXT("wash_bay"), Me, Say);
+			if (Muddy) Muddy->Destroy();
+			if (!bHosed) { Fail(TEXT("hose"), TEXT("the wash bay didn't hose down a truck by it: ") + Say); return; }
+			Pass(TEXT("hose: ") + Say.Left(80));
+		}
+		else { Fail(TEXT("hose"), TEXT("no wash-down bay")); return; }
 		Say.Reset();
 		Wx->SetClockHour(22.0);
 		const FVector At = Stove[0]->GetActorLocation();

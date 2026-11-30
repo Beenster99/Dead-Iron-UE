@@ -1,4 +1,5 @@
 #include "Rooms/DIRoomsTest.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -205,7 +206,14 @@ void ADIRoomsTest::Tick(float DeltaSeconds)
 	switch (Step)
 	{
 	case 0:   // the level settled
-		if (Age > 12.0) Next();
+		if (Age <= 12.0) return;
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
+			for (const TCHAR* Id : {TEXT("blasting_room"), TEXT("paint_room")})
+			{
+				FString Say;
+				U->HostGrant(Id, Say);   // (a shed upgrade: bought first, as a team would)
+			}
+		Next();
 		return;
 	case 1:   // both rooms
 	{
