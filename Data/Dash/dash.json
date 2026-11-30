@@ -1,0 +1,15 @@
+{
+  "_note": "The cab's dials and the driving HUD (Sim/Dash, Dash/, Docs/Dash.md). dials: Dead Iron's CONFIG.truck.dash at 64766a9 (rev counter's top and bands, the water's warning, the oil's red), with the boil from CONFIG.truck.cooling; lampLift: how far above a small dial's middle its warning lamp is (works.ts gauges.lampU less gauges.u), lampRadius: its bezel's (gauges.lampRadius). kinds: a kind's own where Dead Iron gives her one. faceOut / needleOut: metres further out than Data/Fix/works.json's dash points (themselves 4 mm out of the dash) for the faces and the needles' middles. ease: the needles' swing (share of the way a second). panelLit: how bright the faces glow with the master switch on. hud: the centred panel's sizes (px at 1080 high).",
+  "dials": { "revMax": 3000, "revGreen": [900, 1900], "revAmber": 2300, "revRed": 2550, "tempWarn": 98, "oilWarn": 1.0, "boilAt": 106, "lampLift": 0.085, "lampRadius": 0.014 },
+  "kinds": {
+    "scout": { "revMax": 4000, "revGreen": [1400, 3000], "revAmber": 3300, "revRed": 3500, "lampLift": 0.06, "lampRadius": 0.012 },
+    "wayfarer": { "revMax": 4000, "revGreen": [1000, 2600], "revAmber": 3000, "revRed": 3200, "lampLift": 0.05, "lampRadius": 0.011 },
+    "drover": { "lampLift": 0.085, "lampRadius": 0.014 },
+    "thane": { "revMax": 2600, "revGreen": [1000, 1900], "revAmber": 2100, "revRed": 2250, "lampLift": 0.065, "lampRadius": 0.012 }
+  },
+  "faceOut": 0.009,
+  "needleOut": 0.0105,
+  "ease": 5,
+  "panelLit": 1.0,
+  "hud": { "dial": 34, "rev": 50, "gap": 10, "cell": 92, "cellHigh": 46, "bottom": 18 }
+}

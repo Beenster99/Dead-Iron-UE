@@ -516,6 +516,7 @@ void ADITruck::EndSimTick(int32 Tick)
 	Snap.Speed = float(S.Speed);
 	Snap.Controls = Applied;
 	Snap.Controls.Gear = int8(S.Gear);
+	Snap.Controls.Range = uint8(S.Range ? 1 : 0);   // (as she is: the HUD's RATIO)
 	Snap.bRunning = S.Engine.Running;
 	Snap.bCranking = S.Engine.Cranking;
 }
@@ -734,30 +735,8 @@ void ADITruck::Tick(float DeltaSeconds)
 				SendWait = SendEvery;
 			}
 		}
-		ShowReadout();
 	}
 	if (!HasAuthority()) ShowClient(DeltaSeconds);
-}
-
-void ADITruck::ShowReadout() const
-{
-	if (!GEngine || !SimPtr) return;
-	const FDITruckSnap& S = Snap;
-	const int32 G = Want.Gear;
-	const FString Gear = G < 0 ? FString(TEXT("R")) : G == 0 ? FString(TEXT("N")) : FString::FromInt(G);
-	const FString Name(UTF8_TO_TCHAR(SimPtr->Spec().Name.c_str()));
-	const FString Line = FString::Printf(TEXT("%s   %.0f km/h   %.0f rpm   gear %s %s   %s%s%s%s%s"), *Name,
-		FMath::Abs(S.Speed) * 3.6f, S.Rpm, *Gear, Want.Range ? TEXT("high") : TEXT("low"), Want.bMaster ? TEXT("master on") : TEXT("master off"),
-		S.bRunning ? TEXT("   running") : S.bCranking ? TEXT("   cranking") : TEXT(""), Want.bHandbrake ? TEXT("   handbrake") : TEXT(""),
-		Want.bFourWD ? TEXT("   4WD") : TEXT(""), Want.bDiffLock ? TEXT("   diff lock") : TEXT(""));
-	GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()), 0.f, FColor::White, Line);
-	// In water: how deep up her, and a warning while her intake is under (her engine is drinking it).
-	if (S.WaterLineCm > 0)
-	{
-		const FString Wet = S.WadingCm > 0 ? FString::Printf(TEXT("WATER AT HER AIR INTAKE: back off, slow down   (water %d cm up her)"), int32(S.WaterLineCm))
-										   : FString::Printf(TEXT("wading: water %d cm up her%s"), int32(S.WaterLineCm), S.BowCm > 10 ? TEXT(", bow wave building: slow down") : TEXT(""));
-		GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()) + 1, 0.f, S.WadingCm > 0 ? FColor::Red : FColor::Cyan, Wet);
-	}
 }
 
 // ---- getting in and out (host) ----
