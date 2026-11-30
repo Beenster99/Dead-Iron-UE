@@ -1,0 +1,84 @@
+// A player's hands for carrying and putting down (Docs/Gear.md): added to every ADICharacter by the
+// host's UDIGearSubsystem. The one rule for every held thing (the person, 2026-11-29):
+//
+//   Left mouse (pad A)        pick up the thing you look at (empty hands); a wheeled one: hold it to push
+//                             it in front of you, let go of the button and it stays
+//   Left mouse or G           carrying: put it down where the orange square on the floor shows
+//   Mouse wheel (D-pad r / l) carrying: the square further off or nearer; pushing: it further or nearer
+//   1                         let go of it
+//
+// Here: the shed's equipment (Gear/DIGearSubsystem) and the things of the kit (a jerry can, the hoist's
+// remote: Kit/DIKitComponent) when nothing else used the click (Kit::TakeWorkPress: the remote stowed in its
+// cradle, the booster put on her terminals). A loose part's square is the workshop's own, the same
+// FDICarryPlace (Workshop/DIWorkshopHands). It ticks last, after every other area's hands have had the
+// look and the click.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Gear/DICarryPlace.h"
+#include "DICarryHands.generated.h"
+
+class AHUD;
+class APawn;
+class APlayerController;
+class UCanvas;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDICarryHands : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDICarryHands();
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	static const FName Claim;
+	// How far your eyes reach to a piece of equipment (cm).
+	static constexpr float Reach = 260.f;
+
+	// The owner's machine: the equipment looked at this frame, the square shown.
+	AActor* At() const { return Aim.Get(); }
+	const FDICarryPlace& Square() const { return Place; }
+
+	// What the keys do, sent to the host (the hands-off check calls these as the keys would).
+	UFUNCTION(Server, Reliable)
+	void ServerTake(AActor* Gear);
+	UFUNCTION(Server, Reliable)
+	void ServerPutGear(FVector_NetQuantize10 Loc, float Yaw);
+	UFUNCTION(Server, Reliable)
+	void ServerLetGo();
+	UFUNCTION(Server, Reliable)
+	void ServerPushReach(int32 Notches);
+	UFUNCTION(Server, Reliable)
+	void ServerLayKit(FVector_NetQuantize10 Loc, float Yaw);
+	UFUNCTION(Server, Reliable)
+	void ServerDropKit();
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
+
+private:
+	APawn* Pawn() const;
+	APlayerController* LocalPC() const;
+	void Local();
+	AActor* LookedAt(const FVector& Eye, const FVector& Dir, float& Dist) const;
+	void PutDown(bool bByDrop);
+	void DrawHud(AHUD* Hud, UCanvas* Canvas);
+
+	TWeakObjectPtr<AActor> Aim;
+	FDICarryPlace Place;
+	// What the square is for this frame.
+	enum class EHolding : uint8
+	{
+		None,
+		Kit,
+		Gear,
+		Push
+	} Holding = EHolding::None;
+	// A push's press: let go when the button comes up (after the host has it).
+	bool bPushPressed = false;
+	FDelegateHandle HudHandle;
+};

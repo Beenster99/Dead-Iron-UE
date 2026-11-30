@@ -1,7 +1,9 @@
 #include "Game/DICharacter.h"
 
+#include "Avatar/DIAvatarComponent.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerState.h"
+#include "Kit/DIKitComponent.h"
 #include "Game/DISettings.h"
 #include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
@@ -63,6 +65,7 @@ ADICharacter::ADICharacter()
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
 	Righting = CreateDefaultSubobject<UDITruckRighting>(TEXT("Righting"));
+	Avatar = CreateDefaultSubobject<UDIAvatarComponent>(TEXT("Avatar"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(GetCapsuleComponent());
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -126,6 +129,7 @@ void ADICharacter::RefreshLook()
 	const ADIPlayerState* PS = GetPlayerState<ADIPlayerState>();
 	if (!PS) return;
 	if (BodyMaterial) BodyMaterial->SetVectorParameterValue(TEXT("Color"), PS->GetColour());
+	if (Avatar) Avatar->SetJacket(PS->GetColour());
 	if (ShownName != PS->GetPlayerName())
 	{
 		ShownName = PS->GetPlayerName();
@@ -140,6 +144,7 @@ void ADICharacter::Tick(float DeltaSeconds)
 	// Names change after the character arrives (InitNewPlayer, a rename): pick them up.
 	if (const APlayerState* PS = GetPlayerState())
 		if (PS->GetPlayerName() != ShownName) RefreshLook();
+	ShowBody();
 	if (IsLocallyControlled())
 	{
 		PadButtons();
@@ -147,13 +152,25 @@ void ADICharacter::Tick(float DeltaSeconds)
 	}
 	// The head nods with where they look (the pitch every pawn sends), the name turns to our camera.
 	const FRotator Aim = GetBaseAimRotation();
-	Head->SetWorldRotation(FRotator(Aim.Pitch, Aim.Yaw, 0.f));
+	if (Head->IsVisible()) Head->SetWorldRotation(FRotator(Aim.Pitch, Aim.Yaw, 0.f));
 	if (const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
 		if (PC->PlayerCameraManager)
 		{
 			const FVector ToCam = PC->PlayerCameraManager->GetCameraLocation() - NameTag->GetComponentLocation();
 			NameTag->SetWorldRotation(FRotator(0.f, ToCam.Rotation().Yaw, 0.f));
 		}
+}
+
+void ADICharacter::ShowBody()
+{
+	// Sat in a truck (Vehicle/DITruck Board attaches him to her): his body is in her seat, so neither the
+	// stand-in nor his name stays at her door.
+	const bool bSeated = GetAttachParentActor() != nullptr;
+	const bool bStandIn = !bSeated && !(Avatar && Avatar->IsReady());
+	if (Body->IsVisible() != bStandIn) Body->SetVisibility(bStandIn);
+	if (Head->IsVisible() != bStandIn) Head->SetVisibility(bStandIn);
+	if (NameTag->IsVisible() == bSeated) NameTag->SetVisibility(!bSeated);
+	if (UDIKitComponent* Kit = UDIKitComponent::Of(this)) Kit->HideInHand(bSeated);
 }
 
 void ADICharacter::MakeInput()

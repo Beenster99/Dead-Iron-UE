@@ -87,7 +87,7 @@ Keys on foot (the tool in hand is the kit's hot bar, Docs/Kit.md): **1** hands, 
 gun, **0** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, undo a bolt, pump a jack
 up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
-good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**
+good enough (90 %; it finishes itself at 99.5 %). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
 colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
 back up (`Teardown::Workable`, tested in SimTest/Workshop). With the crane: **Left mouse** pumps it up, **Right mouse** lets it down, **H** hooks or unhooks (Docs/Crane.md).
@@ -127,8 +127,9 @@ Carrying a part, an orange square on the floor shows where it goes down (its mes
 way you face, with a notch on its far side): arm's length plus a reach the mouse wheel (AdjustUp /
 AdjustDown; D-pad right / left) moves 25 cm a click between -15 and 300 cm, or where you look down at
 the floor near you, short of walls (two traces, low and at waist height). Red when a box test there
-hits something (her body, another part, someone); G (Drop; LB + A) then puts it down in front of you.
-The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
+hits something (her body, another part, someone). Left mouse (unless it fits the part to a truck or hangs it
+on a hook) or G (Drop; LB + A) puts it down at the square; G on a red square puts it down in front of you.
+The square is every held thing's (`Gear/DICarryPlace`, Docs/Gear.md). The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
 
 ## Z-fighting
 

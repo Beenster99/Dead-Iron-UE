@@ -1,0 +1,12 @@
+{
+ "_note": "Each kind's cab floor under her driver's heels, cm below his eye (Data/Vehicles/cabs.json eye), measured on her model by SimTest/Avatar (it fails if a heel would sink into her floor or stand more than 9 cm over it). The avatar's feet stand on it (Sim/Avatar/CabHands). Docs/Avatar.md.",
+ "default": 112,
+ "ranger": 117.2,
+ "surveyor": 117.2,
+ "carrier": 117.2,
+ "drover": 117.2,
+ "colossus": 105.0,
+ "scout": 70.0,
+ "wayfarer": 87.3,
+ "thane": 126.0
+}

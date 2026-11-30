@@ -1,0 +1,28 @@
+name: Map baker
+# The map baker (Tools/mapbaker, Docs/MapBaker.md), offline: its own checks, then a whole bake with the
+# downloads stood in for, read back by the game's own map readers (SimTest/Map/baked_pack_check.cpp).
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # (A Python of its own: the baker runs the ground builder with -I, which can't see pip's user installs.)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet pillow numpy pyflakes
+      - name: Lint the baker (undefined names, missing imports)
+        run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py
+      - name: The baker's checks and a whole bake
+        run: python3 Tools/mapbaker/test_bake.py --keep "$RUNNER_TEMP/maps"
+      - name: The game reads the baked pack
+        run: |
+          S=Source/DeadIron/Sim
+          g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -ISimTest/Harness -I$S SimTest/Map/baked_pack_check.cpp \
+            $S/Map/EstateGround.cpp $S/Map/MapPack.cpp $S/Vehicle/SimJson.cpp \
+            $S/Foliage/EstateTrees.cpp $S/Foliage/GroundCover.cpp -o "$RUNNER_TEMP/baked_pack_check"
+          "$RUNNER_TEMP/baked_pack_check" "$RUNNER_TEMP/maps/test-hill"

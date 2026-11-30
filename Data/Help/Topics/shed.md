@@ -22,7 +22,7 @@ hanging from the purlins. It is lit day and night.
 | **Left of the floor** | The bench press, an engine stand, a pillar drill, axle stands and the work lights (blasting has its own room) |
 | **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
-| **Right wall** | The compressor, the welder and gas, a generator, the noticeboard, more shelves and the metal bin |
+| **Right wall** | The compressor, the welder and gas, the generator (once bought: [[work-lights]]), the noticeboard, more shelves and the metal bin |
 
 On the estate you start in the same shed, standing alone on the levelled yard at Glen Saddell with its
 open front to the yard.

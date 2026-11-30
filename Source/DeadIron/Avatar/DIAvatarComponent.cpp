@@ -1,0 +1,428 @@
+// The player's body (DIAvatarComponent.h, Docs/Avatar.md).
+#include "Avatar/DIAvatarComponent.h"
+
+#include <cmath>
+#include <map>
+#include <string>
+
+#include "DeadIron.h"
+#include "Avatar/AvatarBody.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/SkinnedAsset.h"
+#include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/PlatformTime.h"
+#include "Kit/DIKitComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/Paths.h"
+#include "Vehicle/Cab.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+
+namespace DIAvatarDetail
+{
+const TCHAR* const MeshPath = TEXT("/Game/Avatar/SK_Worker.SK_Worker");
+const TCHAR* const MaterialPath = TEXT("/Game/Avatar/MI_Worker.MI_Worker");
+
+FString DataPath(const TCHAR* Rel) { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel); }
+
+// Data/Avatar/avatar.json, read once for everyone.
+const DeadIronAvatar::FBody* TheBody(FString& Why)
+{
+	static DeadIronAvatar::FBody Body;
+	static bool bRead = false, bOk = false;
+	static FString Error;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = DataPath(TEXT("Data/Avatar/avatar.json"));
+		std::string E;
+		bOk = DeadIronAvatar::ReadAvatarFile(TCHAR_TO_UTF8(*Path), Body, &E);
+		if (!bOk) Error = Path + TEXT(": ") + UTF8_TO_TCHAR(E.c_str());
+	}
+	Why = Error;
+	return bOk ? &Body : nullptr;
+}
+
+const std::map<std::string, double>& Floors()
+{
+	static std::map<std::string, double> Out;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = DataPath(TEXT("Data/Avatar/seats.json"));
+		std::string E;
+		if (!DeadIronAvatar::ReadSeatFloors(TCHAR_TO_UTF8(*Path), Out, &E))
+			{ UE_LOG(LogDeadIron, Warning, TEXT("avatar: %s: %s (cab floors at their default)"), *Path, UTF8_TO_TCHAR(E.c_str())); }
+	}
+	return Out;
+}
+
+FVector ToF(const DeadIronSim::V3& V) { return FVector(V.x, V.y, V.z); }
+DeadIronSim::V3 ToV(const FVector& V) { return DeadIronSim::V3(V.X, V.Y, V.Z); }
+FQuat ToF(const DeadIronSim::Quat& Q) { return FQuat(Q.x, Q.y, Q.z, Q.w); }   // (both Hamilton, same axes)
+
+// The local player's camera (none on a dedicated host).
+bool LocalCamera(const UWorld* W, FVector& At)
+{
+	const APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	if (!PC || !PC->PlayerCameraManager) return false;
+	At = PC->PlayerCameraManager->GetCameraLocation();
+	return true;
+}
+} // namespace DIAvatarDetail
+
+using namespace DIAvatarDetail;
+
+UDIAvatarComponent::UDIAvatarComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	// After the character has moved and the truck has stepped; the cameras update after every group.
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+	SetIsReplicatedByDefault(false);   // (nothing of its own goes over the network)
+}
+
+UDIAvatarComponent* UDIAvatarComponent::Of(const AActor* Owner) { return Owner ? Owner->FindComponentByClass<UDIAvatarComponent>() : nullptr; }
+
+void UDIAvatarComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	bReady = Setup();
+	if (!bReady)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("avatar: %s has no body: %s"), *GetNameSafe(GetOwner()), *Why);
+		if (Body) Body->SetVisibility(false);
+		if (Self) Self->SetVisibility(false);
+	}
+}
+
+void UDIAvatarComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Body) Body->DestroyComponent();
+	if (Self) Self->DestroyComponent();
+	Body = Self = nullptr;
+	Super::EndPlay(Reason);
+}
+
+bool UDIAvatarComponent::Setup()
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || !Owner->GetRootComponent()) return Why = TEXT("no owner"), false;
+	const DeadIronAvatar::FBody* B = TheBody(Why);
+	if (!B) return false;
+	Poser_ = MakeUnique<DeadIronAvatar::FPoser>(*B);
+	if (!Poser_->Ok()) return Why = TEXT("the pose can't use avatar.json's bones"), false;
+	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, MeshPath);
+	if (!Mesh) return Why = FString::Printf(TEXT("%s not imported (Tools/avatar/ue_import_avatar.py)"), MeshPath), false;
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, MaterialPath);
+	if (Mat) Material = UMaterialInstanceDynamic::Create(Mat, this);
+
+	auto Make = [&](const TCHAR* Name) {
+		UPoseableMeshComponent* M = NewObject<UPoseableMeshComponent>(Owner, Name);
+		M->SetupAttachment(Owner->GetRootComponent());
+		// Placed in the world each frame (on foot under the capsule, sat at a truck's seat).
+		M->SetUsingAbsoluteLocation(true);
+		M->SetUsingAbsoluteRotation(true);
+		M->SetUsingAbsoluteScale(true);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetGenerateOverlapEvents(false);
+		M->SetCanEverAffectNavigation(false);
+		M->SetSkinnedAssetAndUpdate(Mesh, true);
+		M->SetBoundsScale(1.4f);   // (bent into a seat or a crouch, he leaves the rest pose's box)
+		M->RegisterComponent();
+		if (Material)
+			for (int32 I = 0; I < M->GetNumMaterials(); ++I) M->SetMaterial(I, Material);
+		return M;
+	};
+	Body = Make(TEXT("AvatarBody"));
+	Self = Make(TEXT("AvatarSelf"));
+	Body->bCastHiddenShadow = true;   // his own shadow, whole, while he sees through his eyes
+	Self->SetCastShadow(false);
+	Self->SetVisibility(false);
+	if (!FindFrame()) return false;
+	SetJacket(Jacket);
+	return true;
+}
+
+bool UDIAvatarComponent::FindFrame()
+{
+	FString Unused;
+	const DeadIronAvatar::FBody& B = *TheBody(Unused);
+	const USkinnedAsset* Asset = Body->GetSkinnedAsset();
+	if (!Asset) return Why = TEXT("no mesh"), false;
+	const FReferenceSkeleton& Ref = Asset->GetRefSkeleton();
+	const int32 N = Ref.GetNum();
+	const TArray<FTransform>& RefLocal = Ref.GetRefBonePose();
+	MeshRest.SetNum(N);
+	for (int32 I = 0; I < N; ++I)
+	{
+		const int32 P = Ref.GetParentIndex(I);
+		MeshRest[I] = P >= 0 ? RefLocal[I] * MeshRest[P] : RefLocal[I];
+	}
+	BodyOf.Init(-1, N);
+	MeshOf.Init(-1, B.Num());
+	for (int32 I = 0; I < B.Num(); ++I)
+	{
+		const int32 K = Ref.FindBoneIndex(FName(UTF8_TO_TCHAR(B.Name[I].c_str())));
+		if (K == INDEX_NONE) return Why = FString::Printf(TEXT("the mesh has no bone %s"), UTF8_TO_TCHAR(B.Name[I].c_str())), false;
+		MeshOf[I] = K;
+		BodyOf[K] = I;
+	}
+	for (int32 I = 0; I < B.Num(); ++I)
+		if (B.Parent[I] >= 0 && Ref.GetParentIndex(MeshOf[I]) != MeshOf[B.Parent[I]])
+			return Why = FString::Printf(TEXT("the mesh's %s hangs off another bone"), UTF8_TO_TCHAR(B.Name[I].c_str())), false;
+	auto MeshAt = [&](const char* Name) { return MeshRest[MeshOf[B.Find(Name)]].GetLocation(); };
+	auto BodyAt = [&](const char* Name) { return ToF(B.Rest[B.Find(Name)]); };
+	// Up his spine and forward along his feet, in both frames.
+	const FVector UpB = BodyAt("head") - BodyAt("pelvis"), UpM = MeshAt("head") - MeshAt("pelvis");
+	const FVector FwdB = BodyAt("ball_l") - BodyAt("foot_l") + BodyAt("ball_r") - BodyAt("foot_r");
+	const FVector FwdM = MeshAt("ball_l") - MeshAt("foot_l") + MeshAt("ball_r") - MeshAt("foot_r");
+	if (UpB.Size() < 1.0 || UpM.Size() < 1e-3) return Why = TEXT("the mesh's spine has no length"), false;
+	MeshScale = UpM.Size() / UpB.Size();
+	const FQuat QB = FRotationMatrix::MakeFromZX(UpB, FwdB).ToQuat();
+	const FQuat QM = FRotationMatrix::MakeFromZX(UpM, FwdM).ToQuat();
+	ToMesh = QM * QB.Inverse();
+	ToMesh.Normalize();
+	// His right in the mesh is still his right (an import that mirrored him would swap his hands).
+	if (FVector::DotProduct(ToMesh.RotateVector(FVector(0, 1, 0)), MeshAt("thigh_r") - MeshAt("thigh_l")) <= 0.0)
+		return Why = TEXT("the mesh is mirrored (his right thigh is on his left)"), false;
+	MeshOffset = MeshAt("pelvis") - ToMesh.RotateVector(BodyAt("pelvis") * MeshScale);
+	RestMiss = 0.f;
+	for (int32 I = 0; I < B.Num(); ++I)
+	{
+		const FVector Want = MeshOffset + ToMesh.RotateVector(ToF(B.Rest[I]) * MeshScale);
+		RestMiss = FMath::Max(RestMiss, float((Want - MeshRest[MeshOf[I]].GetLocation()).Size() / MeshScale));
+	}
+	HeadBone = MeshOf[B.Find("head")];
+	FootBody[0] = B.Find("foot_l");
+	FootBody[1] = B.Find("foot_r");
+	CS.SetNum(N);
+	Local.SetNum(N);
+	UE_LOG(LogDeadIron, Log, TEXT("avatar: %s: %d bones, scale %.3f, rest bones within %.2f cm of avatar.json"), *GetNameSafe(GetOwner()), N, MeshScale, RestMiss);
+	if (RestMiss > 3.f) return Why = FString::Printf(TEXT("the mesh's bones are %.1f cm from avatar.json's (imported from another worker.glb?)"), RestMiss), false;
+	return true;
+}
+
+void UDIAvatarComponent::SetJacket(const FLinearColor& Colour)
+{
+	Jacket = Colour;
+	if (Material) Material->SetVectorParameterValue(TEXT("Jacket"), Colour);
+}
+
+FVector UDIAvatarComponent::WorldEye() const { return Frame.TransformPosition(ToF(Posed.Eye)); }
+
+void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (!bReady || !Body || !Self) return;
+	const double T0 = FPlatformTime::Seconds();
+	APawn* Pawn = Cast<APawn>(GetOwner());
+
+	// Sat in a truck: attached to her (Vehicle/DITruck Board) on every machine.
+	ADITruck* Now = Cast<ADITruck>(GetOwner()->GetAttachParentActor());
+	if (Now != Truck.Get())
+	{
+		if (ADITruck* Was = Truck.Get()) PrimaryComponentTick.RemovePrerequisite(Was, Was->PrimaryActorTick);
+		if (Now) PrimaryComponentTick.AddPrerequisite(Now, Now->PrimaryActorTick);
+		Truck = Now;
+		Hands = DeadIronAvatar::FCabHands();
+	}
+	if (Now && !Now->Seat())
+	{
+		// (A kind with no seat in cabs.json: not drawn, as before there were bodies.)
+		Body->SetVisibility(false);
+		Self->SetVisibility(false);
+		return;
+	}
+
+	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const AActor* Viewing = PC ? PC->GetViewTarget() : nullptr;
+	bFirstPerson = Now ? (Now->IsLocallyControlled() && Now->InCabView() && Viewing == Now)
+					   : (Pawn && Pawn->IsLocallyControlled() && Viewing == Pawn);
+
+	// Far from the camera: posed 20 times a second.
+	FVector Cam;
+	const bool bCam = LocalCamera(GetWorld(), Cam);
+	Skipped += DeltaTime;
+	if (!bFirstPerson && bCam && !Posed.Pos.empty() && FVector::DistSquared(Cam, WorldEye()) > FMath::Square(4000.0) && Skipped < 0.05f) return;
+	const float Dt = FMath::Min(Skipped, 0.1f);
+	Skipped = 0.f;
+
+	if (Now) GatherSeated(Now, Dt);
+	else Gather(Dt);
+	Poser_->Step(In, Posed);
+	Place();
+	if (Body->IsVisible() == bFirstPerson) Body->SetVisibility(!bFirstPerson);
+	if (Self->IsVisible() != bFirstPerson) Self->SetVisibility(bFirstPerson);
+	Apply(Body, false);
+	if (bFirstPerson) Apply(Self, true);
+	CostMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+}
+
+void UDIAvatarComponent::Gather(float Dt)
+{
+	In = DeadIronAvatar::FAvatarIn();
+	In.Dt = Dt;
+	const ACharacter* Ch = Cast<ACharacter>(GetOwner());
+	const UCapsuleComponent* Cap = Ch ? Ch->GetCapsuleComponent() : nullptr;
+	const FVector Feet = Cap ? Cap->GetComponentLocation() - FVector(0, 0, Cap->GetScaledCapsuleHalfHeight()) : GetOwner()->GetActorLocation();
+	const FQuat Yaw = FRotator(0.f, GetOwner()->GetActorRotation().Yaw, 0.f).Quaternion();
+	Frame = FTransform(Yaw, Feet);
+	In.Velocity = ToV(Yaw.UnrotateVector(GetOwner()->GetVelocity()));
+	const UCharacterMovementComponent* Move = Ch ? Ch->GetCharacterMovement() : nullptr;
+	In.bInAir = Move && Move->IsFalling();
+	// His eye where the camera is: the crouch bends his knees to it.
+	if (const UCameraComponent* Eyes = GetOwner()->FindComponentByClass<UCameraComponent>())
+		In.EyeHeight = FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
+	if (const APawn* P = Cast<APawn>(GetOwner()))
+		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
+
+	// The ground under each foot.
+	if (!In.bInAir)
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAvatarFeet), false, GetOwner());
+		for (int32 S = 0; S < 2; ++S)
+		{
+			double X = 0.0;
+			if (!Posed.Pos.empty() && FootBody[S] >= 0) X = FMath::Clamp(Posed.Pos[FootBody[S]].x, -45.0, 45.0);
+			const FVector At = Frame.TransformPosition(FVector(X, S ? 12.0 : -12.0, 0.0));
+			FHitResult Hit;
+			double G = 0.0;
+			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 45), At - FVector(0, 0, 45), ECC_Visibility, Q))
+				G = FMath::Clamp(Hit.ImpactPoint.Z - Feet.Z, -35.0, 35.0);
+			(S ? In.GroundR : In.GroundL) = G;
+		}
+	}
+	HandToTool();
+}
+
+void UDIAvatarComponent::HandToTool()
+{
+	// The tool in his hand (Kit/DIKitComponent draws it: before his eyes for him, at his hip for the
+	// others): his right hand round its grip. The Grip socket: X its working end, Z its top, Y its right.
+	const UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
+	const UStaticMeshComponent* M = Kit ? Kit->InHandMesh() : nullptr;
+	if (!M || !M->IsVisible() || M->bHiddenInGame || !M->DoesSocketExist(TEXT("Grip"))) return;
+	const FTransform G = M->GetSocketTransform(TEXT("Grip"));
+	const FTransform Base(Frame.GetRotation(), Frame.GetLocation() + (bFirstPerson ? Nudge : FVector::ZeroVector));
+	const FTransform L = G.GetRelativeTransform(Base);
+	const FVector Y = L.GetUnitAxis(EAxis::Y), Z = L.GetUnitAxis(EAxis::Z);
+	DeadIronAvatar::FHandTarget& T = In.Hand[1];
+	T.bOn = true;
+	// The palm on the handle's right side, the fingers down round it, the thumb over the top.
+	T.At = ToV(L.GetLocation() + Y * 2.4);
+	T.Palm = ToV(-Y);
+	T.Fingers = ToV(-Z);
+	T.Grip = 0.9;
+}
+
+void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt)
+{
+	In = DeadIronAvatar::FAvatarIn();
+	In.Dt = Dt;
+	const DeadIronSim::CabSeat& S = *T->Seat();
+	// His body frame in her cab: his nose her nose (her design frame's local -Y), his right her +X.
+	const FTransform D = T->DesignFrame();
+	const FQuat Rot = D.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
+	Frame = FTransform(Rot, D.TransformPosition(DITruckFrame::ToUnreal(S.Eye)));   // (the eye's place for now: Place moves it)
+
+	const FDITruckControls& C = T->ShownControls();
+	DeadIronAvatar::FCabControls CC;
+	CC.Steer = C.Steer;
+	CC.Throttle = C.Throttle;
+	CC.Brake = C.Brake;
+	CC.HandThrottle = C.HandThrottle;
+	CC.Gear = C.Gear;
+	CC.Range = C.Range;
+	CC.bHandbrake = C.bHandbrake;
+	CC.bFourWD = C.bFourWD;
+	CC.bDiffLock = C.bDiffLock;
+	CC.bMaster = C.bMaster;
+	CC.bStarter = C.bStarter;
+	CC.bStop = C.bStop;
+	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), TCHAR_TO_UTF8(*T->Kind.ToString().ToLower()));
+	Hands.Step(S, CC, Dt, In);
+
+	// Where he looks: his driver's view on his machine, the pitch every pawn sends on the others'.
+	const AController* Ctl = T->GetController();
+	if (T->IsLocallyControlled() && Ctl)
+	{
+		const FVector Dir = Rot.UnrotateVector(Ctl->GetControlRotation().Vector());
+		In.LookPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Dir.Z, -1.0, 1.0))), -60.0, 60.0);
+		In.LookYaw = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X)), -75.0, 75.0);
+	}
+	else
+	{
+		const double Nose = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Rot.GetForwardVector().Z, -1.0, 1.0)));
+		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(T->GetBaseAimRotation().Pitch) - Nose, -60.0, 60.0);
+	}
+}
+
+void UDIAvatarComponent::Place()
+{
+	if (Truck.IsValid())
+	{
+		// His eye at her seat's.
+		const FVector EyeAt = Frame.GetLocation();
+		Frame.SetLocation(EyeAt - Frame.GetRotation().RotateVector(ToF(Posed.Eye)));
+		Nudge = FVector::ZeroVector;
+	}
+	else if (bFirstPerson)
+	{
+		// The copy he sees under the camera: whatever the pose's eye lags the camera by.
+		const UCameraComponent* Eyes = GetOwner()->FindComponentByClass<UCameraComponent>();
+		Nudge = Eyes ? (Eyes->GetComponentLocation() - WorldEye()).GetClampedToMaxSize(30.0) : FVector::ZeroVector;
+	}
+	else
+		Nudge = FVector::ZeroVector;
+	// Mesh space is his body frame turned (and scaled) by ToMesh: the component turns it back.
+	const FQuat CompRot = Frame.GetRotation() * ToMesh.Inverse();
+	const FVector Scale(1.0 / MeshScale);
+	const FVector At = Frame.GetLocation() - CompRot.RotateVector(MeshOffset / MeshScale);
+	Body->SetWorldLocationAndRotation(At, CompRot);
+	Body->SetWorldScale3D(Scale);
+	Self->SetWorldLocationAndRotation(At + Nudge, CompRot);
+	Self->SetWorldScale3D(Scale);
+}
+
+void UDIAvatarComponent::Apply(UPoseableMeshComponent* M, bool bNoHead)
+{
+	const USkinnedAsset* Asset = M->GetSkinnedAsset();
+	if (!Asset || int32(Posed.W.size()) != MeshOf.Num()) return;
+	const FReferenceSkeleton& Ref = Asset->GetRefSkeleton();
+	const TArray<FTransform>& RefLocal = Ref.GetRefBonePose();
+	const int32 N = CS.Num();
+	if (M->BoneSpaceTransforms.Num() != N) return;
+	const FQuat Back = ToMesh.Inverse();
+	for (int32 K = 0; K < N; ++K)
+	{
+		const int32 P = Ref.GetParentIndex(K);
+		const int32 B = BodyOf[K];
+		if (B >= 0)
+		{
+			FQuat Q = ToMesh * ToF(Posed.W[B]) * Back * MeshRest[K].GetRotation();
+			Q.Normalize();
+			const FVector L = MeshOffset + ToMesh.RotateVector(ToF(Posed.Pos[B]) * MeshScale);
+			if (L.ContainsNaN() || Q.ContainsNaN()) return;   // (never draw a broken pose)
+			CS[K] = FTransform(Q, L, MeshRest[K].GetScale3D());
+		}
+		else
+			CS[K] = P >= 0 ? RefLocal[K] * CS[P] : RefLocal[K];
+		Local[K] = P >= 0 ? CS[K].GetRelativeTransform(CS[P]) : CS[K];
+	}
+	// His own copy: the head folded into the neck, so his eyes are not inside it.
+	if (bNoHead && HeadBone != INDEX_NONE) Local[HeadBone].SetScale3D(FVector(0.02));
+	M->BoneSpaceTransforms = Local;
+	M->MarkRefreshTransformDirty();
+}

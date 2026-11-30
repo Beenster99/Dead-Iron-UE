@@ -1,0 +1,376 @@
+#include "Lights/DIWorkPower.h"
+
+#include "Components/AudioComponent.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DICharacter.h"
+#include "Kit/DIKitItem.h"
+#include "Lights/DIWorkLight.h"
+#include "Lights/DIWorkLightHands.h"
+#include "Lights/DIWorkLightSubsystem.h"
+#include "Lights/Power.h"
+#include "Lights/WorkLights.h"
+#include "Misc/Paths.h"
+#include "Net/UnrealNetwork.h"
+#include "Vehicle/SimJson.h"
+
+namespace DIWorkPowerDetail
+{
+// Who hears what a generator says (it ran dry, it tripped): everyone this near it (cm).
+constexpr float TellNear = 1200.f;
+// Its engine: Dead Iron's own engine loop, pitched up to a small one's, heard this far (cm).
+constexpr float EnginePitch = 1.75f;
+constexpr float EngineVolume = 0.55f;
+constexpr float EngineFalloff = 3500.f;
+
+const DeadIronLights::Placed& PlacedSpots()
+{
+	static DeadIronLights::Placed P;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Lights/placed.json"));
+		DeadIronSim::Json J;
+		std::string Err;
+		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadPlaced(J, P, &Err))
+			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	}
+	return P;
+}
+
+UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volume)
+{
+	USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Fix"), Sound);
+	if (!S || !On || !On->GetRootComponent()) return nullptr;
+	UAudioComponent* A = NewObject<UAudioComponent>(On);
+	A->SetupAttachment(On->GetRootComponent());
+	A->bAutoActivate = false;
+	A->bAllowSpatialization = true;
+	A->bOverrideAttenuation = true;
+	A->AttenuationOverrides.bAttenuate = true;
+	A->AttenuationOverrides.bSpatialize = true;
+	A->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
+	A->AttenuationOverrides.AttenuationShapeExtents = FVector(150.f, 0.f, 0.f);
+	A->AttenuationOverrides.FalloffDistance = EngineFalloff;
+	A->SetSound(S);
+	A->SetPitchMultiplier(Pitch);
+	A->SetVolumeMultiplier(Volume);
+	A->RegisterComponent();
+	return A;
+}
+} // namespace DIWorkPowerDetail
+using namespace DIWorkPowerDetail;
+
+ADIWorkPower::ADIWorkPower()
+{
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	PrimaryActorTick.bCanEverTick = true;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ADIWorkPower::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIWorkPower, Gens);
+}
+
+ADIWorkPower* ADIWorkPower::Find(const UObject* WorldContext)
+{
+	UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	if (!W) return nullptr;
+	for (TActorIterator<ADIWorkPower> It(W); It; ++It) return *It;
+	return nullptr;
+}
+
+const DeadIronLights::Power& ADIWorkPower::Rules()
+{
+	static DeadIronLights::Power P;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Lights/lights.json"));
+		DeadIronSim::Json J;
+		std::string Err;
+		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadPower(J, P, &Err))
+			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: no power rules in %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+	}
+	return P;
+}
+
+bool ADIWorkPower::IsGenerator(const AActor* A)
+{
+	static const FName Tag(*FString::Printf(TEXT("Prop:%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
+	static const FName KindTag(*FString::Printf(TEXT("DIGearKind_%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
+	return IsValid(A) && !A->IsHidden() && (A->ActorHasTag(Tag) || A->ActorHasTag(KindTag));
+}
+
+TArray<AActor*> ADIWorkPower::Generators() const
+{
+	TArray<AActor*> Out;
+	UWorld* W = GetWorld();
+	if (!W) return Out;
+	// (The level's props are looked through now and then, not every frame: a big map has thousands.)
+	const double Now = W->GetTimeSeconds();
+	if (Now - FoundAt > FindEvery || FoundAt < 0.0)
+	{
+		FoundAt = Now;
+		Found.Reset();
+		static const FName Tag(*FString::Printf(TEXT("Prop:%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
+		static const FName KindTag(*FString::Printf(TEXT("DIGearKind_%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
+		for (TActorIterator<AActor> It(W); It; ++It)
+			if (It->ActorHasTag(Tag) || It->ActorHasTag(KindTag)) Found.Add(*It);
+	}
+	for (const TWeakObjectPtr<AActor>& A : Found)
+		if (IsGenerator(A.Get())) Out.Add(A.Get());
+	return Out;
+}
+
+const FDIGenerator* ADIWorkPower::StateOf(const AActor* Gen) const
+{
+	if (!Gen) return nullptr;
+	const FName Id = Gen->GetFName();
+	return Gens.FindByPredicate([Id](const FDIGenerator& G) { return G.Id == Id; });
+}
+
+FDIGenerator& ADIWorkPower::HostGen(const AActor* Gen)
+{
+	const FName Id = Gen->GetFName();
+	if (FDIGenerator* G = Gens.FindByPredicate([Id](const FDIGenerator& X) { return X.Id == Id; })) return *G;
+	// A new one comes with a full tank (bought, it's delivered filled).
+	FDIGenerator& G = Gens.AddDefaulted_GetRef();
+	G.Id = Id;
+	G.FuelL = float(Rules().TankL);
+	return G;
+}
+
+const DeadIronLights::ShedBox* ADIWorkPower::Shed() const
+{
+	return PlacedSpots().ShedOf(TCHAR_TO_UTF8(*UDIWorkLightSubsystem::MapOf(GetWorld())));
+}
+
+bool ADIWorkPower::InShed(const FVector& At) const
+{
+	const DeadIronLights::ShedBox* B = Shed();
+	return B && B->Inside(At.X, At.Y, At.Z);
+}
+
+FString ADIWorkPower::Describe(const AActor* Gen) const
+{
+	const FDIGenerator* G = StateOf(Gen);
+	const DeadIronLights::Power& P = Rules();
+	const float Fuel = G ? G->FuelL : float(P.TankL);
+	FString S = FString::Printf(TEXT("The generator: %s, %.1f l of %.0f"),
+		!G ? TEXT("stopped") : (G->Starting > 0.f ? TEXT("starting") : (G->bRunning ? TEXT("running") : TEXT("stopped"))), Fuel, P.TankL);
+	if (G && G->bRunning) S += FString::Printf(TEXT(" (%d light%s, %.0f W)"), int32(G->Plugged), G->Plugged == 1 ? TEXT("") : TEXT("s"), G->LoadW);
+	return S;
+}
+
+bool ADIWorkPower::HostToggle(AActor* Gen, FString& Say)
+{
+	if (!HasAuthority() || !IsGenerator(Gen)) return false;
+	FDIGenerator& G = HostGen(Gen);
+	if (G.bRunning || G.Starting > 0.f)
+	{
+		G.bRunning = false;
+		G.Starting = 0.f;
+		Say = TEXT("The generator stops");
+	}
+	else
+	{
+		DeadIronLights::Generator Sim{0, 0, 0, false, double(G.FuelL)};
+		std::string Why;
+		if (!DeadIronLights::CanStart(Sim, &Why))
+		{
+			Say = FString(TEXT("It won't start: ")) + UTF8_TO_TCHAR(Why.c_str());
+			return false;
+		}
+		G.Starting = FMath::Max(0.05f, float(Rules().StartSeconds));
+		Say = TEXT("You pull it over...");
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s %s (%.2f l)"), *Gen->GetName(), G.Starting > 0.f ? TEXT("starting") : TEXT("stopped"), G.FuelL);
+	ForceNetUpdate();
+	return true;
+}
+
+float ADIWorkPower::HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Say)
+{
+	if (!HasAuthority() || !IsGenerator(Gen) || !Can) return 0.f;
+	FDIGenerator& G = HostGen(Gen);
+	DeadIronLights::Generator Sim{0, 0, 0, G.bRunning, double(G.FuelL)};
+	const float Moved = float(DeadIronLights::Pour(Rules(), Sim, double(Can->Amount()), double(Dt)));
+	if (Moved <= 0.f)
+	{
+		Say = Can->Amount() <= 0.01f ? TEXT("The can's empty") : TEXT("The generator's tank is full");
+		return 0.f;
+	}
+	G.FuelL = float(Sim.FuelL);
+	Can->HostSetAmount(Can->Amount() - Moved);
+	if (G.FuelL >= float(Rules().TankL) - 0.01f) Say = TEXT("The generator's tank is full");
+	return Moved;
+}
+
+void ADIWorkPower::HostSet(AActor* Gen, float FuelL, bool bRunning)
+{
+	if (!HasAuthority() || !Gen) return;
+	FDIGenerator& G = HostGen(Gen);
+	G.FuelL = FMath::Clamp(FuelL, 0.f, float(Rules().TankL));
+	G.bRunning = bRunning && G.FuelL > 0.f;
+	G.Starting = 0.f;
+	ForceNetUpdate();
+}
+
+void ADIWorkPower::Tell(const AActor* Gen, const FString& Say) const
+{
+	UWorld* W = GetWorld();
+	if (!W || !Gen) return;
+	for (TActorIterator<ADICharacter> It(W); It; ++It)
+		if (FVector::Dist(It->GetActorLocation(), Gen->GetActorLocation()) < TellNear)
+			if (UDIWorkLightHands* H = It->FindComponentByClass<UDIWorkLightHands>()) H->ClientSay(Say);
+}
+
+void ADIWorkPower::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (HasAuthority())
+	{
+		if (!PendingLoad.IsEmpty() && Generators().Num() > 0)
+		{
+			const FString T = MoveTemp(PendingLoad);
+			PendingLoad.Reset();
+			HostLoad(T);
+		}
+		SinceStep += DeltaSeconds;
+		if (SinceStep >= Step)
+		{
+			HostStep(SinceStep);
+			SinceStep = 0.f;
+		}
+	}
+	Sounds();
+}
+
+void ADIWorkPower::HostStep(float Dt)
+{
+	const DeadIronLights::Power& P = Rules();
+	// The generators, shown ones only (one not owned, or sold, is nothing).
+	TArray<AActor*> GenActors = Generators();
+	std::vector<DeadIronLights::Generator> Sim;
+	for (AActor* A : GenActors)
+	{
+		FDIGenerator& G = HostGen(A);
+		// Pulled over: it runs once the pull is done.
+		if (G.Starting > 0.f)
+		{
+			G.Starting = FMath::Max(0.f, G.Starting - Dt);
+			if (G.Starting <= 0.f)
+			{
+				G.bRunning = G.FuelL > 0.f;
+				Tell(A, G.bRunning ? TEXT("The generator runs") : TEXT("It coughs and dies: no diesel"));
+			}
+		}
+		const FVector L = A->GetActorLocation();
+		Sim.push_back(DeadIronLights::Generator{L.X, L.Y, L.Z, G.bRunning, double(G.FuelL)});
+	}
+	// The lights: plugged in where they stand.
+	TArray<ADIWorkLight*> Lights;
+	std::vector<DeadIronLights::Lamp> Want;
+	UWorld* W = GetWorld();
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
+	{
+		const DeadIronLights::Kind* K = It->Info();
+		const FVector L = It->GetActorLocation();
+		Lights.Add(*It);
+		Want.push_back(DeadIronLights::Lamp{L.X, L.Y, L.Z, K ? K->Watts : 0.0, It->IsOn(), InShed(L + FVector(0, 0, 20))});
+	}
+	const std::vector<int> Fed = DeadIronLights::Feed(P, Want, Sim);
+	const std::vector<double> Loads = DeadIronLights::Loads(Want, Fed, Sim.size());
+	for (int32 I = 0; I < Lights.Num(); ++I)
+	{
+		const int F = Fed[size_t(I)];
+		Lights[I]->HostFeed(F >= 0 ? GenActors[F] : nullptr, F != DeadIronLights::FeedNone);
+	}
+	// Each generator runs on for the step.
+	for (int32 I = 0; I < GenActors.Num(); ++I)
+	{
+		FDIGenerator& G = HostGen(GenActors[I]);
+		G.LoadW = float(Loads[size_t(I)]);
+		G.Plugged = 0;
+		for (int F : Fed) G.Plugged += F == I ? 1 : 0;
+		DeadIronLights::Generator& S = Sim[size_t(I)];
+		const DeadIronLights::EGenEvent E = DeadIronLights::Run(P, S, Loads[size_t(I)], double(Dt));
+		G.FuelL = float(S.FuelL);
+		G.bRunning = S.bRunning;
+		if (E == DeadIronLights::EGenEvent::RanDry) Tell(GenActors[I], TEXT("The generator splutters and stops: its tank is dry (fill it from a jerry can)"));
+		if (E == DeadIronLights::EGenEvent::Overloaded) Tell(GenActors[I], TEXT("The generator trips: too much plugged in"));
+		if (E != DeadIronLights::EGenEvent::None)
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s stopped (%s)"), *GenActors[I]->GetName(),
+				E == DeadIronLights::EGenEvent::RanDry ? TEXT("dry") : TEXT("overloaded"));
+	}
+}
+
+void ADIWorkPower::Sounds()
+{
+	for (AActor* A : Generators())
+	{
+		const FDIGenerator* G = StateOf(A);
+		const FName Id = A->GetFName();
+		const bool bRun = G && G->bRunning;
+		const bool bPull = G && G->Starting > 0.f;
+		TWeakObjectPtr<UAudioComponent>& E = Engines.FindOrAdd(Id);
+		if (bRun && !E.IsValid()) E = Voice(A, TEXT("mid"), EnginePitch, EngineVolume);
+		if (E.IsValid())
+		{
+			if (bRun && !E->IsPlaying()) E->Play(FMath::FRandRange(0.f, 4.f));
+			if (!bRun && E->IsPlaying()) E->Stop();
+		}
+		TWeakObjectPtr<UAudioComponent>& Pl = Pulls.FindOrAdd(Id);
+		if (bPull && !Pl.IsValid()) Pl = Voice(A, TEXT("starter"), 1.6f, 0.5f);
+		if (Pl.IsValid())
+		{
+			if (bPull && !Pl->IsPlaying()) Pl->Play();
+			if (!bPull && Pl->IsPlaying()) Pl->Stop();
+		}
+	}
+}
+
+void ADIWorkPower::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (auto& It : Engines)
+		if (It.Value.IsValid()) It.Value->DestroyComponent();
+	for (auto& It : Pulls)
+		if (It.Value.IsValid()) It.Value->DestroyComponent();
+	Engines.Reset();
+	Pulls.Reset();
+	Super::EndPlay(Reason);
+}
+
+FString ADIWorkPower::SaveText() const
+{
+	FString Out;
+	for (const FDIGenerator& G : Gens) Out += FString::Printf(TEXT("gen %s %.3f %d\n"), *G.Id.ToString(), G.FuelL, G.bRunning ? 1 : 0);
+	return Out;
+}
+
+void ADIWorkPower::HostLoad(const FString& Text)
+{
+	if (Generators().Num() == 0)
+	{
+		PendingLoad = Text;
+		return;
+	}
+	TArray<FString> Lines;
+	Text.ParseIntoArrayLines(Lines);
+	for (const FString& Line : Lines)
+	{
+		TArray<FString> F;
+		Line.ParseIntoArrayWS(F);
+		if (F.Num() != 4 || F[0] != TEXT("gen")) continue;
+		for (AActor* A : Generators())
+			if (A->GetFName() == FName(*F[1])) HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0);
+	}
+}

@@ -45,7 +45,7 @@
     "drum 1": "oil_drums",
     "drum 2": "oil_drums",
     "drum 3": "oil_drums",
-    "compressor": "compressor"
+    "generator": "generator", "compressor": "compressor"
    },
    "items": [
     {

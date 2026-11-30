@@ -1,13 +1,18 @@
-"""The flung mud's two meshes, as OBJ files in Data/Mud (Docs/Mud.md). Plain Python, no Blender:
+"""The flung mud's meshes, as OBJ files in Data/Mud (Docs/Mud.md). Plain Python, no Blender:
 
     python3 Tools/mud/make_mud_meshes.py
 
-  glob.obj   a lumpy glob of mud: an icosphere (80 triangles) pushed in and out by smooth noise, flattened
-             a little (wet mud sags), 100 cm across: ADIFlungMud scales it to each glob's size in metres
-  fleck.obj  a fleck of spray: an icosahedron (20 triangles), 100 cm across, drawn as a short streak
+  glob0.obj, glob1.obj, glob2.obj
+             three wet globs of mud, each its own shape: an icosphere subdivided twice (320
+             triangles) pushed in and out by smooth noise (a couple of broad bulges, smaller knobs) and
+             sagged a little, 100 cm across. Smooth vertex normals (from the shape itself), so a glob
+             is round and glossy, never faceted. ADIFlungMud scales each to its glob's size in metres.
+  fleck.obj  a droplet of spray: an icosphere subdivided once (80 triangles), smooth, 100 cm across,
+             drawn as a short streak along its way
 
-Both are written in Unreal's units (cm) and axes (z up); Tools/ue_build_mud.py imports them. The output
-is the same every run (fixed noise), so the files only change when this script does.
+Written in Unreal's units (cm) and axes (z up), with normals ("vn"), so the import keeps them as they are;
+Tools/ue_build_mud.py imports them. The same every run (fixed noise): the files only change with this script.
+SimTest/Mud checks them (triangle counts, closed, smooth normals, the bulges' size).
 """
 
 import math
@@ -15,6 +20,11 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Data", "Mud")
+
+
+def unit(p):
+    n = math.sqrt(sum(c * c for c in p))
+    return tuple(c / n for c in p)
 
 
 def icosahedron():
@@ -25,11 +35,6 @@ def icosahedron():
          (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7),
          (9, 8, 1)]
     return [unit(p) for p in v], f
-
-
-def unit(p):
-    n = math.sqrt(sum(c * c for c in p))
-    return tuple(c / n for c in p)
 
 
 def subdivide(v, f):
@@ -50,35 +55,73 @@ def subdivide(v, f):
     return v, out
 
 
-def lumps(p):
-    """Smooth, fixed noise over the sphere: a few broad bulges and some smaller knobs."""
-    x, y, z = p
-    n = 0.0
-    for (ax, ay, az, k, w) in ((0.3, 0.8, 0.5, 2.1, 0.16), (0.9, -0.2, 0.4, 3.3, 0.09), (-0.5, 0.4, 0.8, 5.2, 0.05),
-                               (0.2, -0.9, -0.3, 7.7, 0.03)):
-        n += w * math.sin(k * (x * ax + y * ay + z * az) + 1.7 * k)
-    return 1.0 + n
+def sphere(levels):
+    v, f = icosahedron()
+    for _ in range(levels):
+        v, f = subdivide(v, f)
+    return v, f
 
 
-def write(name, v, f, shape):
+# Each glob's noise: (direction, frequency, weight) waves over the unit sphere. Broad ones make its bulges,
+# fine ones its knobs; different directions and phases make each glob its own shape.
+WAVES = [
+    [((0.3, 0.8, 0.5), 2.1, 0.15), ((0.9, -0.2, 0.4), 3.3, 0.08), ((-0.5, 0.4, 0.8), 5.2, 0.045), ((0.2, -0.9, -0.3), 7.7, 0.025)],
+    [((-0.7, 0.3, 0.6), 1.8, 0.17), ((0.1, 0.9, -0.4), 3.9, 0.07), ((0.8, 0.5, 0.2), 6.1, 0.04), ((-0.3, -0.6, 0.7), 8.9, 0.02)],
+    [((0.5, -0.5, 0.7), 2.5, 0.13), ((-0.8, -0.1, -0.6), 2.9, 0.10), ((0.4, 0.7, -0.6), 5.7, 0.05), ((0.6, 0.2, 0.8), 9.3, 0.022)],
+]
+
+
+def lumpy(waves, phase):
+    def r(p):
+        n = 0.0
+        for d, k, w in waves:
+            n += w * math.sin(k * (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) + phase * k)
+        return 1.0 + n
+    return r
+
+
+def normals(v, f):
+    """Smooth vertex normals: each vertex's faces' normals, weighted by their area, summed."""
+    acc = [[0.0, 0.0, 0.0] for _ in v]
+    for a, b, c in f:
+        pa, pb, pc = v[a], v[b], v[c]
+        e1 = [pb[i] - pa[i] for i in range(3)]
+        e2 = [pc[i] - pa[i] for i in range(3)]
+        n = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+        for i in (a, b, c):
+            for k in range(3):
+                acc[i][k] += n[k]
+    return [unit(tuple(n)) for n in acc]
+
+
+def write(name, v, f, note):
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name)
+    vn = normals(v, f)
     with open(path, "w", encoding="utf-8", newline="\n") as o:
-        o.write("# %s: made by Tools/mud/make_mud_meshes.py (cm, z up)\n" % name)
+        o.write("# %s: %s. Made by Tools/mud/make_mud_meshes.py (cm, z up)\n" % (name, note))
         for p in v:
-            q = shape(p)
-            o.write("v %.4f %.4f %.4f\n" % q)
+            o.write("v %.4f %.4f %.4f\n" % p)
+        for n in vn:
+            o.write("vn %.5f %.5f %.5f\n" % n)
         for a, b, c in f:
-            # (OBJ counts from 1; wound for Unreal's front faces)
-            o.write("f %d %d %d\n" % (a + 1, c + 1, b + 1))
+            # (OBJ counts from 1; the faces wind outward, counter-clockwise seen from outside)
+            o.write("f %d//%d %d//%d %d//%d\n" % (a + 1, a + 1, b + 1, b + 1, c + 1, c + 1))
     print("wrote %s: %d vertices, %d triangles" % (os.path.relpath(path), len(v), len(f)))
 
 
 def main():
-    v, f = icosahedron()
-    write("fleck.obj", v, f, lambda p: tuple(50.0 * c for c in p))
-    gv, gf = subdivide(v, f)
-    write("glob.obj", gv, gf, lambda p: (50.0 * p[0] * lumps(p), 50.0 * p[1] * lumps(p), 42.0 * p[2] * lumps(p)))
+    v, f = sphere(1)
+    write("fleck.obj", [tuple(50.0 * c for c in p) for p in v], f, "a droplet of spray")
+    v, f = sphere(2)
+    for i, waves in enumerate(WAVES):
+        r = lumpy(waves, 0.7 + 1.9 * i)
+        # 50 cm round, bulging by the noise, sagged a little (wet mud slumps): 0.85 as tall as wide.
+        pts = [(50.0 * p[0] * r(p), 50.0 * p[1] * r(p), 42.5 * p[2] * r(p)) for p in v]
+        write("glob%d.obj" % i, pts, f, "a glob of wet mud, shape %d" % i)
+    old = os.path.join(OUT, "glob.obj")
+    if os.path.exists(old):
+        os.remove(old)
 
 
 if __name__ == "__main__":

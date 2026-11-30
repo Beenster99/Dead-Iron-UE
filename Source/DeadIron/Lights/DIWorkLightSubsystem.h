@@ -6,6 +6,9 @@
 // Hands-off test runs keep the shed as it was without them (the spawn, start and other checks walk a
 // player past that floor), except the work light check itself (-DIWorkLightTest, Lights/DIWorkLightTest)
 // and the help's pictures (-DIHelpShots), which have them switched on.
+//
+// The host also spawns the level's ADIWorkPower (the shed's sockets and the generator) and saves where
+// the lights are (they go out to the field on trucks) and each generator's tank: save section "worklights".
 #pragma once
 
 #include "CoreMinimal.h"
@@ -22,6 +25,7 @@ class UDIWorkLightSubsystem : public UTickableWorldSubsystem
 public:
 	static UDIWorkLightSubsystem* Get(const UObject* WorldContext);
 
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
@@ -42,4 +46,9 @@ private:
 	TArray<TWeakObjectPtr<AActor>> Arrived;
 	FDelegateHandle SpawnedHandle;
 	void StandLights(UWorld& World);
+	// The save: each light (kind, place, yaw, tilt, on, on a truck) and each generator (ADIWorkPower's lines).
+	FString SaveText() const;
+	void HostLoad(const FString& Text);
+	FString PendingLoad;
+	bool bPowerLoaded = false;
 };

@@ -1,6 +1,6 @@
 """Where the work lights start (Docs/Lights.md): checks Data/Lights/spots.json against each shed's props
 and clear boxes (Data/Shed/layout.json, resolved the way Tools/shed/make_layout.py does) and writes
-Data/Lights/placed.json, each level's lights in that level's frame, which the game reads
+Data/Lights/placed.json, each level's lights in that level's frame (and its shed's walls, for the sockets), which the game reads
 (UDIWorkLightSubsystem).
 
     python3 Tools/lights/make_spots.py           # check and write
@@ -61,7 +61,9 @@ def main():
     kinds = json.load(open(os.path.join(LIGHTS, "lights.json")))["kinds"]
     errors = []
     out = {"about": "Written by Tools/lights/make_spots.py from spots.json: don't edit. Each level's work lights in its own frame: "
-                    "'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading.", "maps": {}}
+                    "'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading. 'sheds': each level's shed "
+                    "walls, whose sockets power the lights inside them (Sim/Lights/Power.h ShedBox): the shed frame's origin 'at' and "
+                    "'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm).", "maps": {}, "sheds": {}}
     for name, shed in layout["sheds"].items():
         base_name = shed.get("items_from", name)
         base = layout["sheds"][base_name]
@@ -108,6 +110,9 @@ def main():
         for p in placed:
             del p["box"]
         out["maps"][shed["map"]] = placed
+        out["sheds"][shed["map"]] = {"at": [round(ox, 1), round(oy, 1), round(oz, 1)], "yaw": round(ayaw, 2),
+                                     "box": [float(v) for v in ins[:4]], "floor": float(full["floor"]),
+                                     "roof": float(ins[4]) if len(ins) > 4 else float(full["floor"]) + 500.0}
     text = json.dumps(out, indent=1, sort_keys=True) + "\n"
     path = os.path.join(LIGHTS, "placed.json")
     if check:

@@ -9,7 +9,16 @@
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Game/DIKeys.h"
+#include "Cargo/DICargoComponent.h"
+#include "CableComponent.h"
+#include "Gear/DIGearState.h"
+#include "Gear/DIGearSubsystem.h"
 #include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
+#include "Lights/DIWorkPower.h"
+#include "Lights/Power.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
 #include "Lights/DIWorkLightSubsystem.h"
@@ -24,7 +33,7 @@ namespace DIWorkLightTestDetail
 {
 const TCHAR* TestTag = TEXT("worklights");
 // The whole check may take this long (s) before it gives up.
-constexpr double MostSeconds = 240.0;
+constexpr double MostSeconds = 300.0;
 } // namespace DIWorkLightTestDetail
 using namespace DIWorkLightTestDetail;
 
@@ -111,6 +120,15 @@ bool ADIWorkLightTest::Upright(const ADIWorkLight* L, FString& Why) const
 		return false;
 	}
 	return true;
+}
+
+void ADIWorkLightTest::HoldWork(bool bDown)
+{
+	APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const FKey K = FDIKeys::Get(EDIKey::Work, 0);
+	if (!PC || !K.IsValid() || bWorkHeld == bDown) return;
+	bWorkHeld = bDown;
+	PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
 }
 
 void ADIWorkLightTest::StandPlayer(const FVector& At, float Yaw)
@@ -220,6 +238,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkLight* T = Light(TEXT("trolley"));
 		StandPlayer(T->GetActorLocation() - T->GetActorForwardVector() * 110.f, T->GetActorRotation().Yaw);
 		From = T->GetActorLocation();
+		// Left mouse held while it's pushed (let go of the button and it stays: Docs/Gear.md).
+		HoldWork(true);
 		H->Push(T);
 		Next();
 		return;
@@ -240,7 +260,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (!Upright(T, Why)) return Fail(TEXT("push"), Why);
 		const float Gap = float(FVector::Dist2D(T->GetActorLocation(), P->GetActorLocation()));
 		if (Gap > T->ReachCm() + 60.f) return Fail(TEXT("push"), FString::Printf(TEXT("it's %.0f cm from them, not in front"), Gap));
-		H->LetGo();
+		HoldWork(false);
 		Pass(FString::Printf(TEXT("push (came %.0f cm)"), Moved));
 		Next();
 		return;
@@ -300,6 +320,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const float Yaw = float((-Side).Rotation().Yaw);
 		StandPlayer(Stand, Yaw);
 		U->HostLay(Stand - Side * 70.f, Yaw);
+		HoldWork(true);
 		H->Push(U);
 		Next();
 		return;
@@ -327,7 +348,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("under"), FString::Printf(TEXT("it isn't under her (her frame %s, her box %s)"), *Local.ToCompactString(), *B.ToString()));
 		FString Why;
 		if (!Upright(U, Why)) return Fail(TEXT("under"), Why);
-		H->LetGo();
+		HoldWork(false);
 		H->Switch(U);
 		Next();
 		return;
@@ -391,6 +412,234 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		// 60 fps or better with them all on (a frame capped at 60 averages 16.7 ms: 17.2 allows its jitter).
 		if (OnMs > 17.2) return Fail(TEXT("fps"), FString::Printf(TEXT("%.1f fps with all three on (%.2f ms; %.2f ms with them off)"), 1000.0 / OnMs, OnMs, OffMs));
 		Pass(FString::Printf(TEXT("fps (%.1f fps all on, worst %.1f ms; they cost %.2f ms)"), 1000.0 / OnMs, From.Y, OnMs - OffMs));
+		Next();
+		return;
+	}
+	case 18:   // power: out of the shed, the trolley light is dark till the generator runs by it
+	{
+		FString Say;
+		if (UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this))
+			if (!Up->Owns(TEXT("generator"))) Up->HostGrant(TEXT("generator"), Say);
+		if (StepAge < 1.0) return;   // (its prop shown)
+		ADIWorkPower* Pw = ADIWorkPower::Find(this);
+		if (!Pw) return Fail(TEXT("power"), TEXT("no ADIWorkPower in the level"));
+		TArray<AActor*> Gens = Pw->Generators();
+		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's portable_generator tagged DIUpgrade_generator?)"));
+		Generator = Gens[0];
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		if (!L->HasPower()) return Fail(TEXT("power"), TEXT("in the shed the trolley light has no power (the shed's sockets)"));
+		// Out in the open, 20 to 30 m from the shed's middle, on ground the light stands on.
+		FVector Out = FVector::ZeroVector;
+		const FVector Mid = L->GetActorLocation();
+		for (int32 Try = 0; Try < 16 && Out.IsZero(); Try++)
+		{
+			const FVector Dir = FRotator(0.f, Try * 22.5f, 0.f).Vector();
+			const FVector At = Mid + Dir * (Try < 8 ? 2500.f : 3200.f);
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestOut), false, L);
+			if (!GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_WorldStatic, Q)) continue;
+			const FVector G = Hit.ImpactPoint;
+			if (Pw->InShed(G + FVector(0, 0, 20)) || Hit.ImpactNormal.Z < 0.9) continue;
+			if (GetWorld()->OverlapAnyTestByChannel(G + FVector(0, 0, 120), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(60.f, 100.f), Q)) continue;
+			Out = G;
+		}
+		if (Out.IsZero()) return Fail(TEXT("power"), TEXT("no open ground 25 m from the shed to try it on"));
+		From = Out;
+		L->HostLay(Out, 0.f);
+		L->HostSwitch(true);
+		StandPlayer(Out - FVector(250, 0, 0), 0.f);
+		Next();
+		return;
+	}
+	case 19:
+	{
+		if (StepAge < 1.0) return;   // (a power step or more)
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkPower* Pw = ADIWorkPower::Find(this);
+		AActor* G = Generator.Get();
+		if (L->HasPower() || L->Lamp()->IsVisible()) return Fail(TEXT("power"), TEXT("out of the shed, with no generator running, the light still shines"));
+		// The generator stood 6 m off (where a player would put it down), a litre in, and started.
+		ADIGearState* St = nullptr;
+		for (TActorIterator<ADIGearState> It(GetWorld()); It; ++It) St = *It;
+		if (!St) return Fail(TEXT("power"), TEXT("no gear state to move the generator with"));
+		FDIGearSpot& Sp = St->HostSpot(G->GetFName());
+		Sp.By = nullptr;
+		Sp.On = nullptr;
+		Sp.Loc = From + FVector(0, 600, 1);
+		Sp.Yaw = 0.f;
+		St->HostChanged();
+		Pw->HostSet(G, 1.0f, false);
+		FString Say;
+		if (!Pw->HostToggle(G, Say)) return Fail(TEXT("power"), TEXT("the generator wouldn't start: ") + Say);
+		Next();
+		return;
+	}
+	case 20:
+	{
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkPower* Pw = ADIWorkPower::Find(this);
+		AActor* G = Generator.Get();
+		if (StepAge < ADIWorkPower::Rules().StartSeconds + 1.0) return;
+		const FDIGenerator* GS = Pw->StateOf(G);
+		if (!GS || !GS->bRunning) return Fail(TEXT("power"), TEXT("the generator isn't running after its pull"));
+		if (FVector::Dist(G->GetActorLocation(), From) > 700.f) return Fail(TEXT("power"), FString::Printf(TEXT("the generator isn't where it was put (%s)"), *G->GetActorLocation().ToCompactString()));
+		if (!L->HasPower() || L->FedBy() != G) return Fail(TEXT("power"), TEXT("the light isn't plugged into the running generator 6 m off"));
+		if (!L->Lamp()->IsVisible() || L->LensGlow() <= 0.f) return Fail(TEXT("power"), TEXT("plugged in and switched on, it doesn't shine"));
+		if (!L->LeadCable() || !L->LeadCable()->IsVisible()) return Fail(TEXT("power"), TEXT("no lead drawn to the generator"));
+		if (GS->LoadW < float(L->Info()->Watts) - 0.5f) return Fail(TEXT("power"), FString::Printf(TEXT("the generator powers %.0f W, not the light's %.0f"), GS->LoadW, L->Info()->Watts));
+		if (StepAge < ADIWorkPower::Rules().StartSeconds + 4.0) return;
+		if (GS->FuelL >= 1.0f) return Fail(TEXT("power"), TEXT("it runs without burning diesel"));
+		Pass(FString::Printf(TEXT("power (dark out of the shed; lit on the generator at %.0f W, %.3f l left)"), GS->LoadW, GS->FuelL));
+		// Stopped: dark again.
+		FString Say;
+		Pw->HostToggle(G, Say);
+		Next();
+		return;
+	}
+	case 21:
+	{
+		if (StepAge < 1.0) return;
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkPower* Pw = ADIWorkPower::Find(this);
+		AActor* G = Generator.Get();
+		if (L->Lamp()->IsVisible()) return Fail(TEXT("generator"), TEXT("the generator stopped, the light still shines"));
+		// Nearly dry, running: it runs dry and stops by itself.
+		Pw->HostSet(G, 0.0004f, true);
+		Next();
+		return;
+	}
+	case 22:
+	{
+		if (StepAge < 2.0) return;
+		ADIWorkPower* Pw = ADIWorkPower::Find(this);
+		AActor* G = Generator.Get();
+		const FDIGenerator* GS = Pw->StateOf(G);
+		if (!GS || GS->bRunning || GS->FuelL > 0.f) return Fail(TEXT("generator"), TEXT("it didn't run dry and stop"));
+		FString Say;
+		if (Pw->HostToggle(G, Say)) return Fail(TEXT("generator"), TEXT("it started with an empty tank"));
+		// Filled from a jerry can of diesel.
+		ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
+		if (!Can) return Fail(TEXT("generator"), TEXT("no jerry can to fill it from"));
+		const float Before = Can->Amount();
+		float Moved = 0.f;
+		for (int32 i = 0; i < 8; i++) Moved += Pw->HostPour(G, Can, 0.5f, Say);
+		const float Want = float(FMath::Min(4.0 * ADIWorkPower::Rules().PourLps, ADIWorkPower::Rules().TankL));
+		if (FMath::Abs(Moved - Want) > 0.01f || FMath::Abs(Pw->StateOf(G)->FuelL - Moved) > 0.01f || FMath::Abs(Before - Can->Amount() - Moved) > 0.01f)
+			return Fail(TEXT("generator"), FString::Printf(TEXT("poured %.2f l (wanted %.2f), tank %.2f, can %.2f -> %.2f"), Moved, Want, Pw->StateOf(G)->FuelL, Before, Can->Amount()));
+		Can->Destroy();
+		Pass(FString::Printf(TEXT("generator (ran dry and stopped; wouldn't start dry; %.1f l poured from a jerry can)"), Moved));
+		Next();
+		return;
+	}
+	case 23:   // truck: the trolley light pushed up to her bed, lifted on, and taken off again
+	{
+		ADITruck* T = Truck.Get();
+		UDICargoComponent* C = T ? UDICargoComponent::Of(T) : nullptr;
+		if (!C || !C->Floor()) return Fail(TEXT("truck"), TEXT("the truck has no load floor"));
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		// At her floor's outline from behind her (or her side), where a player would push it.
+		const FVector Back = T->GetActorLocation() - T->GetActorForwardVector() * 800.f;
+		double D = 0.0;
+		const FVector Edge = C->LoadPoint(Back, D);
+		FVector Away = Back - Edge;
+		Away.Z = 0;
+		Away.Normalize();
+		const float Yaw = float((-Away).Rotation().Yaw);
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestBed), false, L);
+		Q.AddIgnoredActor(T);
+		const FVector Stand = Edge + Away * 200.f;
+		const float Ground = GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 200), Stand - FVector(0, 0, 400), ECC_WorldStatic, Q) ? float(Hit.ImpactPoint.Z) : float(Stand.Z) - 100.f;
+		StandPlayer(FVector(Stand.X, Stand.Y, Ground), Yaw);
+		L->HostLay(FVector(Edge.X, Edge.Y, Ground) + Away * 90.f, Yaw);
+		HoldWork(true);
+		H->Push(L);
+		Next();
+		return;
+	}
+	case 24:
+	{
+		if (StepAge < 0.6) return;
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADITruck* T = Truck.Get();
+		if (L->Pusher() != P) return Fail(TEXT("truck"), TEXT("couldn't take hold of the trolley light by her bed"));
+		ADITruck* OnTo = nullptr;
+		FVector At;
+		FString Why;
+		if (!L->LoadSpot(P->GetActorLocation(), OnTo, At, Why) || OnTo != T) return Fail(TEXT("truck"), TEXT("no spot on her bed: ") + Why);
+		H->ServerLoad(L);
+		Next();
+		return;
+	}
+	case 25:
+	{
+		if (StepAge < 0.6) return;
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADITruck* T = Truck.Get();
+		if (L->RidesOn() != T || L->GetAttachParentActor() != T) return Fail(TEXT("truck"), TEXT("it isn't on her bed, riding with her"));
+		if (L->Pusher()) return Fail(TEXT("truck"), TEXT("still held once on her bed"));
+		const FVector Local = T->GetActorTransform().InverseTransformPosition(L->GetActorLocation());
+		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
+		if (!B.ExpandBy(5.f).IsInside(Local)) return Fail(TEXT("truck"), FString::Printf(TEXT("on her, but outside her box (%s)"), *Local.ToCompactString()));
+		Pass(TEXT("truck: on her bed"));
+		HoldWork(false);
+		// The generator put down on her bed too (the carrying rule's square onto her floor): it rides with her.
+		UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this);
+		AActor* G = Generator.Get();
+		FString Why;
+		if (!Gear || !Gear->HostTake(P, G, Why)) return Fail(TEXT("truck"), TEXT("couldn't pick up the generator: ") + Why);
+		Next();
+		return;
+	}
+	case 26:
+	{
+		if (StepAge < 0.4) return;
+		UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this);
+		AActor* G = Generator.Get();
+		ADITruck* T = Truck.Get();
+		UDICargoComponent* C = UDICargoComponent::Of(T);
+		double D = 0.0;
+		const FVector Edge = C->LoadPoint(P->GetActorLocation(), D);
+		FVector In = Edge - P->GetActorLocation();
+		In.Z = 0;
+		In.Normalize();
+		const FVector Spot = C->LoadPoint(Edge + In * 60.f + FVector::CrossProduct(In, FVector::UpVector) * 70.f, D);
+		const FBox Box = Gear->BoxOf(G);
+		const FVector Scale = G->GetActorScale3D();
+		const FVector Loc = Spot - FVector(Box.GetCenter().X * Scale.X, Box.GetCenter().Y * Scale.Y, Box.Min.Z * Scale.Z) + FVector(0, 0, 0.3f);
+		FString Why;
+		if (!Gear->HostPutDown(P, Loc, float(G->GetActorRotation().Yaw), Why)) return Fail(TEXT("truck"), TEXT("couldn't put the generator on her bed: ") + Why);
+		Next();
+		return;
+	}
+	case 27:
+	{
+		if (StepAge < 0.5) return;
+		AActor* G = Generator.Get();
+		ADITruck* T = Truck.Get();
+		const FDIGearSpot* Sp = nullptr;
+		for (TActorIterator<ADIGearState> It(GetWorld()); It; ++It) Sp = It->Find(G->GetFName());
+		if (!Sp || Sp->On.Get() != T) return Fail(TEXT("truck"), TEXT("the generator put on her bed doesn't ride with her"));
+		// Where she is now, it is: her frame's place for it, to the centimetre.
+		const FVector Want = (FTransform(Sp->OnRot, FVector(Sp->OnLoc)) * T->GetActorTransform()).GetLocation();
+		if (FVector::Dist(Want, G->GetActorLocation()) > 1.f) return Fail(TEXT("truck"), TEXT("the generator isn't where she carries it"));
+		Pass(TEXT("truck: the generator rides on her bed"));
+		// The light taken hold of on her bed comes down to the ground in front of you.
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		HoldWork(true);
+		H->Push(L);
+		Next();
+		return;
+	}
+	case 28:
+	{
+		if (StepAge < 2.0) return;
+		ADIWorkLight* L = Light(TEXT("trolley"));
+		if (L->RidesOn() || L->GetAttachParentActor()) return Fail(TEXT("truck"), TEXT("taken hold of, it stays on her bed"));
+		HoldWork(false);
+		FString Why;
+		if (!Upright(L, Why)) return Fail(TEXT("truck"), TEXT("off her bed: ") + Why);
+		Pass(TEXT("truck: taken off her bed, onto the ground"));
 		Quit();
 		return;
 	}
