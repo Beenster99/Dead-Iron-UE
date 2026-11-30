@@ -58,7 +58,15 @@ centre gently after a few seconds (unless the view is held by the user)".
 - `ADITruck::ChaseFrame`: `EDIKey::CamCloser` / `CamFurther` (mouse wheel; the pad's D-pad up / down in the
   seat, which outside take the place of the range and the unported winch out) zoom the arm
   (`ChaseLength * ChaseZoom`); the control rotation eases back behind her once `LookIdle()` passes the wait
-  (`OnLook` and `OnPadLook` stamp `LastLookAt`).
+  (`OnLook` and `OnPadLook` stamp `LastLookAt`: the pad past a quarter of the stick; the mouse only once it
+  has moved 4 of its units within half a second, `MouseLooked`, so a twitching mouse doesn't keep holding
+  the view round. Build 9's dash test found it still 110 degrees round after 10 s; the test now says how
+  often the mouse and the pad turned it).
+
+Build 9's cab faces were the engine's grey checker: `ue_build_dash.py` masked the alpha out of the vertex
+colour's first output, which is its RGB only, so `M_DIDialFace` didn't compile. It now takes the vertex
+colour's own `A` output, and the script fails (`dash assets FAILED`) when the material has an input unwired or
+no pixel shader.
 
 ## The levers move
 

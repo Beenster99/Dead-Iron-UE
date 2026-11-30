@@ -447,7 +447,9 @@ void ADIDashTest::Tick(float DeltaSeconds)
 		const float Off = FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - Behind));
 		if (StepAge < 1.5 && Off < 100.f) return Fail(TEXT("dash:chase"), FString::Printf(TEXT("turned 120 degrees round her, it came back to %.0f within %.1f s: too soon"), Off, StepAge));
 		if (StepAge < 10.0) return;
-		if (Off > 15.f) return Fail(TEXT("dash:chase"), FString::Printf(TEXT("left 10 s, the camera is still %.0f degrees round from behind her"), Off));
+		if (Off > 15.f)
+			return Fail(TEXT("dash:chase"), FString::Printf(TEXT("left 10 s, the camera is still %.0f degrees round from behind her (still for %.1f s; turned by the mouse %d times, the pad %d times; in the cab view: %s)"),
+				Off, T->LookIdle(), T->MouseLooks(), T->PadLooks(), T->InCabView() ? TEXT("yes") : TEXT("no")));
 		Pass(FString::Printf(TEXT("dash:chase back behind her (%.0f degrees off) after being turned round and left"), Off));
 		Pass(TEXT("dash"));
 		Step = EStep::Done;

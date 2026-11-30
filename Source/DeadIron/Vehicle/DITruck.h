@@ -249,6 +249,10 @@ public:
 	float ChaseZoomNow() const { return ChaseZoom; }
 	float LookIdle() const;
 	void TestLooked();   // (hands-off tests: as if the view had just been turned)
+	// Hands-off tests: how many times the mouse and the pad have turned the view since TestLooked (a camera
+	// that won't come back behind her says why).
+	int32 MouseLooks() const { return MouseLookCount; }
+	int32 PadLooks() const { return PadLookCount; }
 	// Hands-off tests: whether the camera is at her seat's eye now (Why says what is wrong).
 	bool CheckCabView(FString& Why) const;
 
@@ -392,6 +396,13 @@ private:
 	// The view from behind: zoomed, and eased back round behind her once left alone (Sim/Dash/CabGrip.h).
 	float ChaseZoom = 1.f;
 	double LastLookAt = -1e9;
+	// The mouse's movement in the last half second: a look only once it adds up to a real turn (a mouse
+	// that twitches a count now and then, or a desk knocked, mustn't keep the camera from coming back:
+	// build 9's dash test left it 110 degrees round after 10 s).
+	double LookWindowAt = -1e9;
+	float LookWindow = 0.f;
+	int32 MouseLookCount = 0, PadLookCount = 0;
+	void MouseLooked(float Amount);
 	DeadIronDash::ChaseTuning ChaseTune;
 	void ChaseFrame(APlayerController* PC, float Dt);
 	UFUNCTION(Server, Unreliable)

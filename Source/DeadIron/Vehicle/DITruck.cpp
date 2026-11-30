@@ -96,6 +96,10 @@ constexpr float CabYawMost = 160.f, CabPitchUp = 70.f, CabPitchDown = -75.f;
 // The meshes as imported face Unreal's +Y (DITruckFrame: her nose is along -Y), so each is turned
 // half round onto her.
 const FQuat HalfRound(FVector::UpVector, UE_PI);
+// The mouse turns the view from behind (holding it there) once it has moved this much (its units, about
+// pixels) within this many seconds.
+constexpr float MouseLookTurn = 4.f;
+constexpr double MouseLookWindow = 0.5;
 } // namespace DITruckDetail
 using namespace DITruckDetail;
 
@@ -1050,7 +1054,7 @@ void ADITruck::OnLook(const FInputActionValue& V)
 		GripDrag += FVector2D(D.X, -Up);   // (right, and back toward you)
 		return;
 	}
-	if (!D.IsNearlyZero() && GetWorld()) LastLookAt = GetWorld()->GetRealTimeSeconds();
+	MouseLooked(float(D.Size()));
 	AddControllerYawInput(D.X);
 	AddControllerPitchInput(-D.Y);
 }
@@ -1096,7 +1100,11 @@ void ADITruck::OnPadLook(const FInputActionValue& V)
 {
 	// Up looks up, in the cab and round her from outside alike (the owner, 0.4.0).
 	const FVector2D D = V.Get<FVector2D>();
-	if (D.Size() > 0.2f && GetWorld()) LastLookAt = GetWorld()->GetRealTimeSeconds();
+	if (D.Size() > 0.25f && GetWorld())
+	{
+		LastLookAt = GetWorld()->GetRealTimeSeconds();
+		PadLookCount++;
+	}
 	FDIPad::Look(this, D);
 }
 
@@ -1377,6 +1385,24 @@ void ADITruck::TestGrip(bool bDown, FVector2D Drag)
 void ADITruck::TestLooked()
 {
 	if (GetWorld()) LastLookAt = GetWorld()->GetRealTimeSeconds();
+	MouseLookCount = PadLookCount = 0;
+	LookWindow = 0.f;
+}
+
+void ADITruck::MouseLooked(float Amount)
+{
+	const UWorld* W = GetWorld();
+	if (!W || Amount <= 0.f) return;
+	const double Now = W->GetRealTimeSeconds();
+	if (Now - LookWindowAt > MouseLookWindow)
+	{
+		LookWindowAt = Now;
+		LookWindow = 0.f;
+	}
+	LookWindow += Amount;
+	if (LookWindow < MouseLookTurn) return;
+	LastLookAt = Now;
+	MouseLookCount++;
 }
 
 float ADITruck::LookIdle() const
