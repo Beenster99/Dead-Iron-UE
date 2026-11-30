@@ -13,6 +13,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 ## Next build
 
 - **The Thane drives**: the tank runs on her two tracks. Steer her with **A D** or the stick as a truck, or pull her two steering levers back with the mouse. In neutral she turns on the spot; her tracks go round and ride her road wheels ([[thane]]).
+- **Wide tracks for the Thane**: a tier 4 vehicle upgrade. Steel extensions on every track plate make her tracks a quarter of a metre wider, so she sinks less in bog and snow ([[vehicle-upgrades]]).
 - **Convert the Scout to diesel**: the parts book sells a diesel engine for the Scout, with its injection pump, glow plugs and diesel lift pump and filter. Swap them in for her petrol parts and she runs as a diesel; put her own back and she's petrol again. A new tier 3 noticeboard job pays for doing it to a customer's Scout ([[diesel-conversion]]).
 - **Weld steel plates over rust holes**: the welder is a machine of its own now. Plug it into a wall socket, or the new **Field generator** out on a job (the small generator trips on its arc). Buy steel plates in the parts book, hold one up to a hole and it cuts itself to fit; stick it on and weld round its edges with the torch. Another way to fix a hole besides filler ([[welding]]).
 - **Two generators of our own**: a small yellow 2 kW one and an army green 6 kW field generator, both carried out on a truck like any shed kit.

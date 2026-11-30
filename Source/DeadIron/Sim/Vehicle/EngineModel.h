@@ -36,6 +36,11 @@ double WaterInFuel(const VehicleSpec& T, const TruckState& t);
 double AirInLine(const VehicleSpec& T, const SystemsState& S);
 // The share of her power she still has at this temperature (1 until she is far too hot).
 double HeatDerate(const VehicleSpec& T, const SystemsState& S);
+// Her leaks (Docs/Leaks.md), shares of full a second: the sump plug's weep (the engine's fault `leak`),
+// faster running and with her revs; the radiator's (its fault `leak`), a weep cold, running once her
+// water is hot and under pressure. StepSystems takes these off her levels; Sim/Leak draws them as drips.
+double OilLeakShare(const VehicleSpec& T, const TruckState& t);
+double CoolantLeakShare(const VehicleSpec& T, const TruckState& t);
 // Full-fuel torque at the flywheel at these revs (N m).
 double FullTorqueOf(const VehicleSpec& T, double Rpm);
 // Her own torque curve as she comes (Dead Iron's), before her power (an upgrade's tune) scales it.

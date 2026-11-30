@@ -337,7 +337,7 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 	if (C.empty())
 	{
 		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}, {"wheel", "wheel"},
-			{"axle", "axle"}, {"nose", "blade mounts"}, {"tail", "spade mounts"}, {"cover", "bed sides"}, {"cage", "cab inside"}};
+			{"axle", "axle"}, {"nose", "blade mounts"}, {"tail", "spade mounts"}, {"cover", "bed sides"}, {"cage", "cab inside"}, {"tracks", "tracks"}};
 		std::string Name = U.Point;
 		for (auto& T : Types)
 			if (U.Point == T[0]) Name = T[1];
@@ -445,6 +445,8 @@ bool Forbidden(const std::string& Path)
 {
 	static const char* Roots[] = {"id", "name", "mass", "com", "inertia", "axles", "wheel", "track", "trailer", "body"};
 	const std::string Root = Path.substr(0, Path.find('.'));
+	// (Her tracks' plates can be widened, which spreads her weight: wide tracks. The rest of them is her build.)
+	if (Path == "track.width" || Path == "track.spread" || Path == "track.sideMu") return false;
 	for (const char* R : Roots)
 		if (Root == R) return true;
 	return false;

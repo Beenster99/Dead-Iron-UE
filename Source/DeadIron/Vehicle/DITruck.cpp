@@ -333,6 +333,7 @@ bool ADITruck::BuildModel()
 	UpGenerators.Reset();
 	RoadWheelCopies = nullptr;
 	PlateCopies = nullptr;
+	PlateRiderL = PlateRiderR = nullptr;
 	RoadWheelOf.Reset();
 	RoadWheelRest.Reset();
 	RoadWheelTurn.Reset();
@@ -361,7 +362,9 @@ bool ADITruck::BuildModel()
 		const V3 At = P->TryGetArrayField(TEXT("pivot"), Pivot) ? DesignOfGltf(*Pivot) - K.Com : -K.Com;
 		// (A part drawn many times over, a tank's road wheels and track plates: one instanced mesh, its
 		// copies laid where her model has them.)
-		const bool bCopies = P->HasField(TEXT("instances"));
+		bool bOnPlates = false;
+		P->TryGetBoolField(TEXT("onPlates"), bOnPlates);
+		const bool bCopies = P->HasField(TEXT("instances")) || bOnPlates;
 		UStaticMeshComponent* C = bCopies ? NewObject<UInstancedStaticMeshComponent>(this, FName(*Id)) : NewObject<UStaticMeshComponent>(this, FName(*Id));
 		C->SetStaticMesh(Mesh);
 		// (What people bump into is her body's box; the wheels stand on the sim's ground, not these.)
@@ -377,7 +380,17 @@ bool ADITruck::BuildModel()
 			if (Id == TEXT("roadWheel")) RoadWheelCopies = Copies;
 			else if (Id == TEXT("trackPlate")) PlateCopies = Copies;
 		}
-		if (bAddon) C->SetVisibility(false);
+		if (bOnPlates)
+		{
+			// (Its copies on her left track's plates; a child of it carries those on her right.)
+			PlateRiderL = Cast<UInstancedStaticMeshComponent>(C);
+			PlateRiderR = NewObject<UInstancedStaticMeshComponent>(this, FName(*(Id + TEXT("_r"))));
+			PlateRiderR->SetStaticMesh(Mesh);
+			PlateRiderR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			PlateRiderR->SetupAttachment(C);
+			PlateRiderR->RegisterComponent();
+		}
+		if (bAddon) C->SetVisibility(false, true);
 		Parts.Add(FName(*Id), C);
 		bAny = true;
 		int32 Wheel = -1;
@@ -892,6 +905,12 @@ void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const floa
 		const double Loop = Runs[S].Length();
 		if (N && Loop > 0) TrackTravel[S] = FMath::Fmod(TrackTravel[S] + Sum / N * Radius * Dt, Loop);
 	}
+	// (What rides the plates, while it is on her: the right track's turned round about the plate's own y.)
+	UInstancedStaticMeshComponent* Riders[2] = {PlateRiderL, PlateRiderR};
+	const bool bRiders = PlateRiderL && PlateRiderL->GetVisibleFlag();
+	RiderScratch[0].Reset();
+	RiderScratch[1].Reset();
+	const Quat Round = Quat::FromAxisAngle(V3(0, 1, 0), UE_DOUBLE_PI);
 	CopyScratch.SetNum(PlateSide.Num());
 	for (int32 c = 0; c < PlateSide.Num(); c++)
 	{
@@ -899,9 +918,24 @@ void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const floa
 		V3 At;
 		double Pitch = 0;
 		Runs[S].Pose(PlateAt[c], TrackTravel[S], Rise[S], At, Pitch);
-		CopyScratch[c] = FTransform(DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(1, 0, 0), Pitch)) * HalfRound, DITruckFrame::ToUnreal(At - K.Com));
+		const Quat Q = Quat::FromAxisAngle(V3(1, 0, 0), Pitch);
+		const FVector Loc = DITruckFrame::ToUnreal(At - K.Com);
+		CopyScratch[c] = FTransform(DITruckFrame::ToUnreal(Q) * HalfRound, Loc);
+		if (bRiders) RiderScratch[S].Add(FTransform(DITruckFrame::ToUnreal(S ? Quat::Mul(Q, Round) : Q) * HalfRound, Loc));
 	}
 	PlateCopies->BatchUpdateInstancesTransforms(0, CopyScratch, false, true, false);
+	for (int32 S = 0; bRiders && S < 2; S++)
+	{
+		UInstancedStaticMeshComponent* R = Riders[S];
+		if (!R) continue;
+		// (Made as many as her plates on that track the first time it is drawn; laid at her root, as hers are.)
+		if (R->GetInstanceCount() != RiderScratch[S].Num())
+		{
+			R->ClearInstances();
+			R->AddInstances(RiderScratch[S], false);
+		}
+		else R->BatchUpdateInstancesTransforms(0, RiderScratch[S], false, true, false);
+	}
 }
 
 // ---- her levers (Sim/Dash/Levers.h, Docs/Dash.md) ----

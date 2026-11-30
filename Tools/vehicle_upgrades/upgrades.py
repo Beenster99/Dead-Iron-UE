@@ -57,7 +57,7 @@ POINTS = {
     'colossus':   {'front': 300, 'roof': 120, 'cab': 30, 'bed': 8000, 'rear': 2000, 'bay': 120, 'under': 400, 'axle': 900, 'pto': 100,
                    'nose': 1500, 'tail': 2000, 'bedAt': (2.36, -0.85, -4.05, 2.4)},
     'thane':      {'front': 1500, 'roof': 300, 'cab': 30, 'bed': 1000, 'rear': 3000, 'bay': 150, 'under': 800, 'pto': 100,
-                   'nose': 2500, 'tail': 2500, 'bedAt': (1.55, 2.85, -0.70, 2.9)},
+                   'nose': 2500, 'tail': 2500, 'tracks': 1500, 'bedAt': (1.55, 2.85, -0.70, 2.9)},
     'sixty':      {'bed': 20000, 'rear': 500, 'under': 300, 'axle': 1500,
                    'bedAt': (1.15, 4.60, -4.95, 3.3)},
     'boxtrailer': {'front': 60, 'roof': 100, 'bed': 800, 'rear': 100, 'under': 100, 'axle': 250,
@@ -65,7 +65,8 @@ POINTS = {
 }
 LABELS = {'front': 'front bumper', 'roof': 'roof', 'cab': 'cab', 'bed': 'bed', 'rear': 'chassis rear', 'bay': 'engine bay',
           'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'wheel': 'wheel', 'sills': 'sills',
-          'sump': 'sump', 'nose': 'blade mounts', 'tail': 'spade mounts', 'cover': 'bed sides', 'cage': 'cab inside'}
+          'sump': 'sump', 'nose': 'blade mounts', 'tail': 'spade mounts', 'cover': 'bed sides', 'cage': 'cab inside',
+          'tracks': 'tracks'}
 
 
 def r4(v):
@@ -196,6 +197,16 @@ def points_of(m, out_dir=None, cabs=None):
     if 'cage' in t and roof and door:
         lo, hi = bounds(roof)
         add('cage', 'cage', (0, lo[1] - 0.5, (lo[2] + hi[2]) / 2), (hi[0] - lo[0] - 0.16, 1.0, hi[2] - lo[2] - 0.1), LABELS['cage'])
+    # (V5) Her tracks ('tracks': a tracked kind's, from her track plates as her model lays them at rest): its
+    # place beside her left track's outer edge, a box the height and length of the loop.
+    plates = part(m, 'trackPlate')
+    if 'tracks' in t and plates and plates.get('instances'):
+        ms = [q for q in plates['instances']['matrices'] if q[12] > 0]
+        if ms:
+            edge = max(q[12] for q in ms) + plates['bounds']['max'][0]
+            ys, zs = [q[13] for q in ms], [q[14] for q in ms]
+            add('tracks', 'tracks', (edge + 0.25, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2),
+                (0.5, max(ys) - min(ys) + 0.3, max(zs) - min(zs) + 0.3), LABELS['tracks'])
     gearbox = part(m, 'gearbox')
     if gearbox:
         lo, hi = bounds(gearbox)
@@ -759,6 +770,12 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
                 names = block.pop('meshes')
                 block['meshes'] = {k: (['%s_%s' % (pid, x) for x in v] if isinstance(v, list) else '%s_%s' % (pid, v)) for k, v in names.items()}
                 entry[key] = block
+    if made.get('onPlates'):
+        # (V5, wide tracks) Its model is one plate's piece, in that plate's frame: the game draws a copy on
+        # every one of her track plates, going round with it (ADITruck, vehicle.json `onPlates`).
+        entry['onPlates'] = True
+        if made.get('bounds'):
+            entry['bounds'] = {'min': r4(made['bounds'][0]), 'max': r4(made['bounds'][1])}
     if made.get('craneMoment'):
         entry['craneMoment'] = made['craneMoment']
     if u.get('craneMoment'):
