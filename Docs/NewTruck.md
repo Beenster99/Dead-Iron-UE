@@ -38,3 +38,15 @@ its look is the sky reflected in it and what's behind it. The road film is uncha
 
 The changed Wayfarer and Scout parts have new material slots, so `ue_import_vehicles.py` re-imports
 them by itself (its slot check), then `ue_build_vehicle_materials.py` dresses them and rebuilds glass.
+
+## Dented panels vanished (0.4.0)
+
+0.4.0's `spawn:whole-truck` failed on the Ranger with four panels "hidden": the ones a new truck's
+condition had dented. A dented part is drawn by its twin (`DIConditionLook`, a procedural mesh), and
+the part itself is hidden in game. But `USceneComponent::IsVisible()` is also false in a game world
+for a part hidden in game, and `SyncTwins` copied `IsVisible()` onto the twin every frame. So each
+dented panel's twin was hidden too, and the panel vanished. Any dented roof would have gone the same way.
+
+Now the twin follows the part's own visible flag (`GetVisibleFlag()`), and so does everything else that
+asks whether a part is on her (`ADITruck::PartShown`: aiming bolts, picking a part, repair, the
+starter). `spawn:whole-truck` checks that a dented part's twin is there and drawn.

@@ -1,5 +1,7 @@
 #include "Vehicle/DITruck.h"
 #include "UI/DIPrompts.h"
+#include "Condition/DIConditionLook.h"
+#include "ProceduralMeshComponent.h"
 
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
@@ -366,7 +368,13 @@ TArray<FString> ADITruck::PartsNotShown() const
 	{
 		const UStaticMeshComponent* C = PartMesh(Id);
 		if (!C || !C->GetStaticMesh()) Out.Add(Id.ToString() + TEXT(" (no mesh)"));
-		else if (!C->IsVisible()) Out.Add(Id.ToString() + TEXT(" (hidden)"));
+		else if (!PartShown(C)) Out.Add(Id.ToString() + TEXT(" (hidden)"));
+		else if (C->bHiddenInGame)
+		{
+			// (Dented: its twin draws it. The twin must be there and shown.)
+			const UProceduralMeshComponent* Twin = DIConditionLook::TwinOf(C);
+			if (!Twin || !Twin->GetVisibleFlag() || Twin->bHiddenInGame) Out.Add(Id.ToString() + TEXT(" (dented, its twin not drawn)"));
+		}
 	}
 	return Out;
 }

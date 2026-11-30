@@ -246,7 +246,7 @@ FName UDITeardownComponent::PartAt(const FVector& Start, const FVector& Dir, dou
 		const FName N = Un(Id);
 		if (IsGone(N)) return;
 		const UStaticMeshComponent* C = MeshOf(N);
-		if (!C || !C->IsVisible()) return;
+		if (!ADITruck::PartShown(C)) return;
 		// (Its bounds first: most parts are nowhere near the line.)
 		const FBoxSphereBounds B = C->Bounds;
 		const FVector ToMid = B.Origin - Start;

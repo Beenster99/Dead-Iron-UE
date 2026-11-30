@@ -237,6 +237,9 @@ public:
 	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
 	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
 	TArray<FString> PartsNotShown() const;
+	// Whether a part of hers is on her and drawn: its own visible flag. Not IsVisible(): in a game world that
+	// is also false for a part hidden in game because its dented twin draws it instead (Condition/DIConditionLook).
+	static bool PartShown(const USceneComponent* C) { return C && C->GetVisibleFlag(); }
 	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
 	DeadIronSim::HitchState Hitch;
 

@@ -379,7 +379,7 @@ void UDIRepairHands::FindMarks()
 	Q.AddIgnoredActors(Trucks);
 	const DeadIronSim::V3 AimP = Target.IsSet() && At == EAt::Dent ? DIRepair::PartPoint(Target.Kind(), Target.Mesh(), HitWorld) : DeadIronSim::V3();
 	auto Add = [&](FName Kind, const UStaticMeshComponent* C, const FDIPartFinish& F, bool bAimedPart, const AActor* Ignore) {
-		if (!C || !C->IsVisible()) return;
+		if (!ADITruck::PartShown(C)) return;
 		const DeadIronWorkshop::PartFinish Sim = bAimedPart ? F.ToSim() : DeadIronWorkshop::PartFinish();
 		const int32 Aimed = bAimedPart ? DeadIronRepair::DentAt(Sim, AimP) : -1;
 		for (int32 I = 0; I < F.Dents.Num() && Marks.Num() < 48; ++I)
