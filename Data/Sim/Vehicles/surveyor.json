@@ -575,7 +575,9 @@
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
   "wheel": "wheel heavy",
-  "glowPlugs": "glowPlugs diesel"
+  "glowPlugs": "glowPlugs diesel",
+  "winch": "winch front",
+  "pto": "pto"
  },
  "ctis": {
   "inflate": 0.035,

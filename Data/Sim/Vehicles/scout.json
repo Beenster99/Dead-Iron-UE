@@ -553,7 +553,9 @@
   "plugs": "plugs petrol",
   "distributor": "distributor petrol",
   "coil": "coil petrol",
-  "glowPlugs": null
+  "glowPlugs": null,
+  "winch": "winch front",
+  "pto": "pto"
  },
  "ctis": null,
  "deckGrip": 0.85,

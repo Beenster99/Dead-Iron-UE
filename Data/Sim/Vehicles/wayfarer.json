@@ -551,7 +551,9 @@
   "axleRear": "axle light",
   "axleRear2": null,
   "wheel": "wheel light",
-  "glowPlugs": "glowPlugs diesel"
+  "glowPlugs": "glowPlugs diesel",
+  "winch": "winch front",
+  "pto": "pto"
  },
  "ctis": null,
  "deckGrip": 0.85,
