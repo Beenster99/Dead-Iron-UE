@@ -12,9 +12,9 @@
 
 namespace DITruckRampsDetail
 {
-// The ramps across her tail (m from her centre line to each ramp's middle), their width and thickness;
-// the tilt bed's plate; how far past upright a raised ramp leans forward against her tail.
-constexpr double RampX = 0.8, RampW = 0.6, RampT = 0.08;
+// The ramps' thickness (where they stand across her tail and how wide: her kind's deck, rampX and
+// rampWidth); the tilt bed's plate; how far past upright a raised ramp leans forward against her tail.
+constexpr double RampT = 0.08;
 constexpr double BedW = 2.2, BedT = 0.06;
 constexpr double UpDeg = 98.0;
 } // namespace DITruckRampsDetail
@@ -155,10 +155,10 @@ void UDITruckRamps::Draw()
 	const double L = o >= 0.999 ? FMath::Sqrt(FMath::Square(FootZ - D.HingeZ) + HingeY * HingeY) : D.RampLength;
 	for (int32 s = 0; s < 2; s++)
 	{
-		const double X = (s == 0 ? -1.0 : 1.0) * RampX;
+		const double X = (s == 0 ? -1.0 : 1.0) * D.RampX;
 		const DeadIronSim::V3 Hinge(X, HingeY, D.HingeZ);
 		const DeadIronSim::V3 End(X, HingeY + FMath::Sin(A) * L, D.HingeZ + FMath::Cos(A) * L);
-		Place(Ramps[s], Com, Hinge, End, RampW, RampT);
+		Place(Ramps[s], Com, Hinge, End, D.RampWidth, RampT);
 	}
 	// The tilt bed's plate, from the headboard to her tail, on its slope (on her deck when raised).
 	if (Bed)
@@ -174,7 +174,9 @@ FVector UDITruckRamps::ControlAt() const
 	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
 	const DeadIronSim::HaulSpec* K = T && Haul ? Haul->KindHaul(T->Kind) : nullptr;
 	if (!T || !K) return T ? T->GetActorLocation() : FVector::ZeroVector;
-	return T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronSim::V3(1.3, 1.0, K->Deck.HingeZ - 0.25)));
+	// (Just outboard of her right ramp: 1.3 m out on the Carrier.)
+	const double X = K->Deck.RampX + K->Deck.RampWidth / 2 + 0.2;
+	return T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronSim::V3(X, 1.0, K->Deck.HingeZ - 0.25)));
 }
 
 FVector UDITruckRamps::FootAt() const

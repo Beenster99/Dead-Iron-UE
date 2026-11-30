@@ -31,6 +31,8 @@ struct RecoveryWorld::Truck
 	OutsideForce Pulled, Snatch;
 	std::unique_ptr<Winch_> Iface;
 	bool WithKit = false;
+	// (V5) The truck towing her now, whose engine drives a tug-driven winch (null: none).
+	const TruckState* Drive = nullptr;
 };
 
 // ---- the planks, as the wheels need them (Dead Iron plankLines, plankTop) ----
@@ -122,7 +124,7 @@ public:
 		const Truck& Tk = *World.Trucks[size_t(Slot)];
 		const WinchSpec& W = Tk.Spec->Winch;
 		const WinchState& w = Tk.W;
-		if (!W.Has || W.Electric || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
+		if (!W.Has || W.Electric || W.Tug || W.PonySpeed > 0 || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
 		return (w.Tension * W.Speed * RpmPerRad) / (W.SpeedRpm * W.Efficiency);
 	}
 
@@ -142,7 +144,7 @@ public:
 		V3 Force, HookForce;
 		Step(t, w, W, dt, Hp, FVel, Force, Tow ? &TowAt : nullptr, Tow ? &TowVel : nullptr, HookForce);
 		// An electric winch draws her battery while its drum turns (more the harder it pulls).
-		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W) > 0)
+		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W, Tk.Drive) > 0)
 			t.Systems.Charge = std::fmax(0.0, t.Systems.Charge - W.Drain * dt * (0.25 + 0.75 * std::fmin(1.0, w.Tension / std::fmax(1.0, W.Pull))));
 		if (Force.LengthSq() > 0) Out.push_back({Force, Hp});
 		// What the hook's end pulls on: another truck (told for her own step), or this one.
@@ -164,8 +166,11 @@ public:
 
 public:
 	// How fast the drum winds now (m/s): nothing with the engine stopped (winchSpeed).
-	static double Speed(const TruckState& t, const WinchSpec& W)
+	static double Speed(const TruckState& t, const WinchSpec& W, const TruckState* Drive)
 	{
+		// (A trailer's: her own small engine on the winch, else her tug's revs through the line to her.)
+		if (W.PonySpeed > 0) return W.PonySpeed;
+		if (W.Tug) return Drive && Drive->Engine.Running ? (W.Speed * Drive->Engine.Rpm) / W.SpeedRpm : 0;
 		// (An electric one: its own motor, slowing as her battery goes flat.)
 		if (W.Electric) return W.ElectricSpeed * Clamp((t.Systems.Charge - 0.05) / 0.25, 0.0, 1.0);
 		return t.Engine.Running ? (W.Speed * t.Engine.Rpm) / W.SpeedRpm : 0;
@@ -178,7 +183,7 @@ private:
 		OutHook = V3();
 		w.Tension = 0;
 		w.Slipping = false;
-		const double Sp = Speed(t, W);
+		const double Sp = Speed(t, W, World.Trucks[size_t(Slot)]->Drive);
 		if (w.Hook == EHook::Home || !w.HasPos)
 		{
 			w.Via = -1;
@@ -286,11 +291,16 @@ RecoveryWorld::RecoveryWorld(const KitTuning& InKit, const ITerrain& InGround) :
 RecoveryWorld::~RecoveryWorld() = default;
 
 bool RecoveryWorld::Has(int Slot) const { return Slot >= 0 && Slot < int(Trucks.size()) && Trucks[size_t(Slot)]; }
+void RecoveryWorld::SetDrive(int Slot, const TruckState* Tug)
+{
+	if (Has(Slot)) Trucks[size_t(Slot)]->Drive = Tug;
+}
+
 double RecoveryWorld::DrumSpeed(int Slot) const
 {
 	if (!Has(Slot)) return 0;
 	const Truck& T = *Trucks[size_t(Slot)];
-	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch) : 0;
+	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch, T.Drive) : 0;
 }
 
 double RecoveryWorld::DrumPull(int Slot) const

@@ -351,6 +351,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		c.On = false;
 		c.Tyre = nullptr;
 		w.Steer = m.Front ? (i == 0 ? SteerL : SteerR) : 0;
+		// (A steering dolly: her last axle turned the other way, Steering.Rear of her front's.)
+		if (!m.Front && T.Steering.Rear > 0 && i >= N - 2) w.Steer = -T.Steering.Rear * (i % 2 == 0 ? SteerL : SteerR);
 		const V3 Hp = m.P.Rotated(B.Rot) + B.Pos;
 		// The ray points along her own "down". On her side or roof the wheels touch nothing.
 		const double Down = -Up.y;

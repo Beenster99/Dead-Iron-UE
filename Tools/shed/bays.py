@@ -298,6 +298,9 @@ def nose_reach():
         if not f.endswith(".json") or f.startswith("_"):
             continue
         v = json.load(open(os.path.join(d, f)))
+        # (A kind too long for the bay is never stood on it: the noticeboard stands her beside it.)
+        if (v.get("shedBay") or {}).get("on", True) is False:
+            continue
         ends = ((v.get("body") or {}).get("rub") or {}).get("ends")
         if ends:
             out[f[:-5]] = -100.0 * float(min(ends))

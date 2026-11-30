@@ -60,6 +60,11 @@ void ADIHaulTest::Quit()
 
 bool ADIHaulTest::StandLorry(const FVector& Around)
 {
+	return StandKind(TEXT("carrier"), Around, Lorry);
+}
+
+bool ADIHaulTest::StandKind(FName Kind, const FVector& Around, TWeakObjectPtr<ADITruck>& Out)
+{
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks) return false;
 	for (; Tried < 72; ++Tried)
@@ -67,9 +72,9 @@ bool ADIHaulTest::StandLorry(const FVector& Around)
 		const int32 R = Tried / 12, I = Tried % 12;
 		const float Yaw = I * 30.f;
 		const FVector At = Around + FRotator(0.f, Yaw + 90.f, 0.f).Vector() * (1500.f + R * 800.f);
-		if (!Trucks->ClearFor(TEXT("carrier"), At, Yaw)) continue;
-		Lorry = Trucks->Spawn(TEXT("carrier"), At + FVector(0, 0, 50.f), Yaw);
-		if (Lorry.IsValid())
+		if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+		Out = Trucks->Spawn(Kind, At + FVector(0, 0, 50.f), Yaw);
+		if (Out.IsValid())
 		{
 			++Tried;
 			return true;
@@ -270,11 +275,63 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 10:
+	{
+		// (V5) The Sixty low trailer: stood on clear ground near the player, a trailer with a deck.
+		if (In < 2.0) return;
+		if (!Me || !StandKind(TEXT("sixty"), Me->GetActorLocation(), Sixty)) { Fail(TEXT("sixty"), TEXT("nowhere clear for a Sixty")); return; }
+		Next();
+		return;
+	}
+	case 11:
+	{
+		ADITruck* S = Sixty.Get();
+		UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+		if (!S) { Fail(TEXT("sixty"), TEXT("the Sixty went")); return; }
+		if (In < 3.0 || !S->SimState()) return;
+		const DeadIronSim::HitchSpec* Hs = Trucks ? Trucks->HitchOf(S->Kind) : nullptr;
+		const DeadIronSim::HaulSpec* H = Haul->KindHaul(S->Kind);
+		if (!Hs || !Hs->IsTrailer || Hs->Ball) { Fail(TEXT("sixty"), TEXT("she isn't a drawbar trailer")); return; }
+		if (!H || !H->Deck.Has || !UDITruckRamps::Of(S)) { Fail(TEXT("sixty"), TEXT("she has no deck or ramps")); return; }
+		const int32 Slot = Rec->SlotOf(S);
+		if (Slot < 0 || !Rec->World() || Rec->World()->DrumSpeed(Slot) != 0.0) { Fail(TEXT("sixty"), TEXT("her winch isn't wound off a tug")); return; }
+		Pass(TEXT("sixty"));
+		const FString Why = Haul->HostToggleRamps(S);
+		if (!Why.IsEmpty()) { Fail(TEXT("sixty-ramps"), Why); return; }
+		Next();
+		return;
+	}
+	case 12:
+	{
+		ADITruck* S = Sixty.Get();
+		if (!S) { Fail(TEXT("sixty-ramps"), TEXT("the Sixty went")); return; }
+		if (Haul->RampsOpen(S) < 1.0)
+		{
+			if (In > 20.0) Fail(TEXT("sixty-ramps"), FString::Printf(TEXT("her ramps %.0f %% down after 20 s"), Haul->RampsOpen(S) * 100.0));
+			return;
+		}
+		// Her ramps' foot 8.2 m behind her middle, on the ground.
+		const UDITruckRamps* R = UDITruckRamps::Of(S);
+		const FVector Foot = R ? R->FootAt() : FVector::ZeroVector;
+		const double Back = FVector::Dist2D(Foot, S->GetActorLocation()) / 100.0;
+		Pass(FString::Printf(TEXT("sixty-ramps down in %.1f s, foot %.1f m from her middle"), In, Back));
+		const FVector Side = S->GetActorQuat().RotateVector(FVector(1, 0, 0));
+		const FVector Tail = S->GetActorQuat().RotateVector(FVector(0, 1, 0));
+		const FVector From = S->GetActorLocation() + Side * 1000.f + Tail * 900.f + FVector(0, 0, 400.f);
+		if (Cam) Cam->SetActorLocationAndRotation(From, (S->GetActorLocation() - From).Rotation());
+		Next();
+		return;
+	}
+	case 13:
+		if (In < 2.0) return;
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_sixty.png"), false, false);
+		Next();
+		return;
+	case 14:
 		if (In < 2.0) return;
 		Pass(TEXT("done"));
 		Next();
 		return;
-	case 11:
+	case 15:
 		if (In > 1.0) Quit();
 		return;
 	default:
