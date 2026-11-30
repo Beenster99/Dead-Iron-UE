@@ -9742,7 +9742,8 @@
    "price": 110,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
   },
   {
    "id": "upg_roofRack",
@@ -9839,6 +9840,114 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+  },
+  {
+   "id": "upg_partsStore",
+   "group": "part",
+   "label": "Parts store",
+   "file": "parts/upg_partsStore.glb",
+   "triangles": 300,
+   "pivot": [
+    0.0,
+    0.74,
+    -1.15
+   ],
+   "pivotUE": [
+    -115.0,
+    0.0,
+    74.0
+   ],
+   "bounds": {
+    "min": [
+     -0.75,
+     0.75,
+     -2.25
+    ],
+    "max": [
+     0.75,
+     1.73,
+     -0.95
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.2551,
+      0.0427,
+      0.0268
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 60,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.59,
+     0.01,
+     -1.085
+    ],
+    [
+     -0.59,
+     0.01,
+     0.185
+    ],
+    [
+     0.59,
+     0.01,
+     -1.085
+    ],
+    [
+     0.59,
+     0.01,
+     0.185
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "partsStore",
+   "point": "bed",
+   "pointLabel": "bed",
+   "price": 450,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Racking down both sides of the Wayfarer's load space and a drawer unit at its front: spare straps and a kinetic rope stowed for the crew, and parts kept on her floor between the racks."
   }
  ],
  "levers": [

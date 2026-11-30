@@ -165,7 +165,7 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 	case 5:
 	{
 		const DeadIronSim::TruckState* St = T->SimState();
-		const double P = St && St->Wheels.Num() ? St->Wheels[0].Pressure : 1.0;
+		const double P = St && !St->Wheels.empty() ? St->Wheels[0].Pressure : 1.0;
 		if (P > 0.7) { if (In > 20.0) Fail(TEXT("tyres-down"), FString::Printf(TEXT("her tyres at %.2f of road pressure after 20 s at DOWN"), P)); return; }
 		Pass(FString::Printf(TEXT("tyres-down %.2f of road pressure, from her seat"), P));
 		T->TestControls().Ctis = 0;

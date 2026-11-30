@@ -157,10 +157,26 @@ int main()
 			VehicleSpec S;
 			SIMTEST_CHECK(S.FromJson(J, &Err), (std::string(Id) + ": she reads with it on").c_str());
 		}
+		// (Two that no kind takes together, each home to a different kind, never meet: V5's role kits.)
+		std::vector<std::vector<std::string>> TakenBy(B.List.size());
+		for (const char* K : Kinds)
+		{
+			Json V;
+			if (!Json::ParseFile(std::string("Data/Vehicles/") + K + "/vehicle.json", V)) continue;
+			if (const Json* Ps = V.Get("parts"))
+				for (const Json& Pt : Ps->A)
+					for (size_t I = 0; I < B.List.size(); ++I)
+						if (Pt.Str("upgrade") == B.List[I].Id) TakenBy[I].push_back(K);
+		}
+		const auto Together = [&](size_t I, size_t K) {
+			for (const std::string& A : TakenBy[I])
+				if (std::find(TakenBy[K].begin(), TakenBy[K].end(), A) != TakenBy[K].end()) return true;
+			return false;
+		};
 		int Overlaps = 0;
 		for (size_t I = 0; I < B.List.size(); ++I)
 			for (size_t K = I + 1; K < B.List.size(); ++K)
-				if (Overlap(B.List[I], B.List[K]))
+				if (Together(I, K) && Overlap(B.List[I], B.List[K]))
 				{
 					++Overlaps;
 					std::printf("  %s and %s overlap at her %s\n", B.List[I].Id.c_str(), B.List[K].Id.c_str(), B.List[I].Point.c_str());

@@ -200,7 +200,7 @@ void UDICarryHands::Local()
 	const FString Name = G->Label(A);
 	if (G->HolderOf(A) || G->RiderOf(A))
 	{
-		if (K) K->SetPrompt(FString::Printf(G->RiderOf(A) ? TEXT("The %s: someone is lying on it") : TEXT("The %s: someone has hold of it"), *Name));
+		if (K) K->SetPrompt(FString::Printf(TEXT("The %s: %s"), *Name, G->RiderOf(A) ? TEXT("someone is lying on it") : TEXT("someone has hold of it")));
 		return;
 	}
 	const bool bFree = !K || K->HandsEmpty();

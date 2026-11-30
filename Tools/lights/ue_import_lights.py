@@ -212,7 +212,9 @@ def main(argv):
         T.wear(mesh, rec["images"], mi, colour)
         eal.save_loaded_asset(mesh)
         made.append(name)
-        log("%s: %d sockets" % (name, len(mesh.get_editor_property("sockets"))))
+        # (UE 5.8: StaticMesh.sockets is protected; count the ones made above by name.)
+        names = ["Cord"] if fid == "plug" else ["Outlet%d" % i for i in range(len(rec["outlets_m"]))]
+        log("%s: %d sockets" % (name, sum(1 for n in names if mesh.find_socket(n))))
     if eal.does_directory_exist(TEMP):
         eal.delete_directory(TEMP)
     if eal.does_directory_exist(T.TEMP):

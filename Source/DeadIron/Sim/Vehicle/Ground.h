@@ -69,6 +69,9 @@ public:
 	virtual double HeightAt(double X, double Z) const = 0;
 	// A wheel pressing the ground `Depth` m down at (x, z) (dig.press).
 	virtual void Press(double X, double Z, double Depth) = 0;
+	// (Vehicle upgrades, V5) A dozer blade's pass: the ground within Radius m of (x, z) back to the survey's
+	// (ruts filled, berms cut). Whether anything changed; a ground that remembers nothing does nothing.
+	virtual bool Level(double X, double Z, double Radius) { (void)X, (void)Z, (void)Radius; return false; }
 };
 
 class IBoards
