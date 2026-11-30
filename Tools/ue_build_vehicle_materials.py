@@ -90,14 +90,35 @@ def read(name):
         return f.read()
 
 
+def emptied(m):
+    """True if the material has no expressions left. (UE 5.8 can leave nodes behind when a graph is
+    emptied in place: on material functions it leaves FunctionInputs, which broke the estate ground.)"""
+    try:
+        return mel.get_num_material_expressions(m) == 0
+    except Exception:
+        return True
+
+
+def compiles(m):
+    """Whether the material compiled: a failed one draws the default checker in the game."""
+    try:
+        st = mel.get_statistics(m)
+        return st.get_editor_property("num_pixel_shader_instructions") > 0
+    except Exception:
+        return True
+
+
 def material(name):
-    """The material at MAT_DIR/name, emptied for rebuilding (or new)."""
+    """The material at MAT_DIR/name, emptied for rebuilding (or new). If emptying leaves anything behind,
+    it is deleted and made afresh (the instances are re-parented by instance() on every run)."""
     path = MAT_DIR + "/" + name
     if eal.does_asset_exist(path):
         m = unreal.load_asset(path)
         if isinstance(m, unreal.Material):
             mel.delete_all_material_expressions(m)
-            return m
+            if emptied(m):
+                return m
+            warn("%s: emptying left %d nodes behind; making it afresh" % (name, mel.get_num_material_expressions(m)))
         eal.delete_asset(path)
     return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
 
@@ -234,6 +255,8 @@ def bare_material(kind):
         tyre_squash(m)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
+    if not compiles(m):
+        raise RuntimeError("doesn't compile (see LogMaterial / LogShaderCompilers above)")
     return m
 
 
@@ -359,6 +382,8 @@ def build():
     paint = unreal.load_asset(PAINT) if eal.does_asset_exist(PAINT) else None
     if isinstance(paint, unreal.Material):
         parents["Paint"] = paint
+        if not compiles(paint):
+            unreal.log_error("[DeadIron] vehicle look: M_DIVehiclePaint doesn't compile: the paint will draw as the default checker")
     else:
         warn("no %s (run Tools/ue_build_workshop.py first): the paint slots are left as they were" % PAINT)
     meshes, slots = dress_all(parents)
