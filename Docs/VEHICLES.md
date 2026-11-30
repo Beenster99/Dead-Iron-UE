@@ -151,6 +151,11 @@ python3 Tools/vehicles/sounds/prepare_sounds.py --dead-iron <that>
 
 The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and deletes it after.
 
+Then `python3 Tools/vehicles/raise_cab.py`: the wayfarer's and scout's cab roofs are raised (11 and 18 cm,
+everything over a cut under the eye lifted, the windows stretched) so the player's 1.75 m body sits under
+them (Docs/Avatar.md). A fresh export has no `cabRaised` in vehicle.json, so it is raised again; a raised
+kind is left alone.
+
 ## Into Unreal (on the PC)
 
 ```
