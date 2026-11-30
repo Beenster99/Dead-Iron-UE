@@ -17,6 +17,7 @@
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -137,9 +138,9 @@ FString ADIHoistTest::PointName() const
 	return Target == ETarget::Front ? TEXT("her front bumper") : Target == ETarget::Back ? TEXT("her back bumper") : TEXT("her engine's lifting eye");
 }
 
-FString ADIHoistTest::Tag(const TCHAR* Step) const
+FString ADIHoistTest::Tag(const TCHAR* StepName) const
 {
-	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), Step);
+	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), StepName);
 }
 
 int32 ADIHoistTest::WheelsDown(bool bFrontEnd) const

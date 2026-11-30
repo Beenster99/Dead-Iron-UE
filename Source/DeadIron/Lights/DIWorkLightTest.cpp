@@ -211,8 +211,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		}
 		Pass(TEXT("floor (every light on the shed's floor, in the shed)"));
 		if (Pw->NumSockets() < 2) return Fail(TEXT("plug"), FString::Printf(TEXT("%d wall sockets in the shed (placed.json \"sockets\", /Game/Lights/SM_DIWallSocket)"), Pw->NumSockets()));
-		for (int32 S = 0; S < Pw->NumSockets(); ++S)
-			if (!Pw->SocketMesh(S) || !Pw->SocketMesh(S)->GetStaticMesh()) return Fail(TEXT("plug"), TEXT("a wall socket has no mesh (run Tools/lights/ue_import_lights.py)"));
+		for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
+			if (!Pw->SocketMesh(Si) || !Pw->SocketMesh(Si)->GetStaticMesh()) return Fail(TEXT("plug"), TEXT("a wall socket has no mesh (run Tools/lights/ue_import_lights.py)"));
 		Pass(TEXT("stood"));
 		Next();
 		return;
@@ -271,13 +271,13 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		SocketIx = -1;
 		float Best = TNumericLimits<float>::Max();
-		for (int32 S = 0; S < Pw->NumSockets(); ++S)
+		for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
 		{
 			FVector At;
 			FRotator Rot;
-			if (!Pw->SocketOutlet(S, 0, At, Rot)) continue;
+			if (!Pw->SocketOutlet(Si, 0, At, Rot)) continue;
 			const float D = FVector::Dist(At, Tr->LeadOut());
-			if (D < Best) { Best = D; SocketIx = S; }
+			if (D < Best) { Best = D; SocketIx = Si; }
 		}
 		if (SocketIx < 0) return Fail(TEXT("plug"), TEXT("no wall socket to plug into"));
 		FVector At;
@@ -326,8 +326,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			H->ServerTakePlug(L);
 			if (L->PlugHolder() != P) return Fail(TEXT("plug"), FString::Printf(TEXT("couldn't take the %s's plug"), *L->Label()));
 			TArray<TPair<float, int32>> Near;
-			for (int32 S = 0; S < Pw->NumSockets(); ++S)
-				if (Pw->SocketOutlet(S, 0, At, Rot)) Near.Add({ float(FVector::Dist(At, L->LeadOut())), S });
+			for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
+				if (Pw->SocketOutlet(Si, 0, At, Rot)) Near.Add({ float(FVector::Dist(At, L->LeadOut())), Si });
 			Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
 			for (const TPair<float, int32>& N : Near)
 			{
