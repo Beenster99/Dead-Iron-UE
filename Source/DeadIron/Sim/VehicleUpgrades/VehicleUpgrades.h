@@ -104,6 +104,8 @@ struct CraneSpec
 struct LegsSpec
 {
 	double Share = 0, Out = 0, Drop = 0;
+};
+
 // (V4) A gauge an upgrade carries ("tilt", "oilTemp", "wade"): its face's middle on the part (vehicle.json's
 // frame, m from the upgrade's own pivot; the tool writes it on her) and its face's radius. Its face looks
 // back at her driver (Sim/Dash GaugeSpot).

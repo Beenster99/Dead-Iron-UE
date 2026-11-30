@@ -312,6 +312,66 @@ her bed's frame. If no way is clear, the kind has no room for it: the tool write
 lane it keeps to in the point for `check_room`; where its model sits is the point (or
 `cab_models.shift`) plus the variant.
 
+## Cranes and lifting (V5 A)
+
+Ten rows in family `role` (Data/VehicleUpgrades/upgrades.json): seven cranes and booms (slot `crane`,
+needs an engine), two sets of legs (slot `legs`) and a counterweight. Their work is not an edit of her
+tuning: a crane row has a `crane` block, legs a `legs` block, the counterweight `craneMoment`
+(`Upgrade::bCrane`, `bLegs`, `CraneMoment`).
+
+| Row | Point | On | Reach (m) | Stages | Slew (each way) | Moment (kg m) | Most (kg) | Share, no legs | Rigs a truck |
+|---|---|---|---|---|---|---|---|---|---|
+| loadingCrane | bed front | any with room: Ranger, Carrier, Colossus | 1.6 to 3.6 | 2 | 130 | 2200 | 900 | 0.5 | no |
+| partsDavit | rear bracket | any | 0.9 to 1.3 | 1 | 100 | 300 | 250 | 1.0 | no |
+| heavyCrane | bed front | Carrier, Colossus | 1.9 to 6.0 | 3 | 140 | 9000 | 3000 | 0.45 | no |
+| surveyorJib | rear bracket | Surveyor | 1.7 to 4.5 | 2 | 140 | 3600 | 1200 | 0.5 | no |
+| longBoom | rear bracket | Drover, Colossus | 1.6 to 4.0 | 2 | 30 | 14000 | 6000 | 0.6 | yes |
+| twinBoom | rear bracket | Drover | 1.5 to 3.25 | 2 | 35 | 24000 | 10000 | 0.6 | yes |
+| aFrame | rear | Thane | 1.8 to 2.7 | 1 | 0 | 30000 | 12000 | 1.0 | yes |
+
+Legs: `stabiliserLegs` (sills, share 1.0, out 0.9 m) and `outriggers` (Drover and Colossus, share 1.25,
+out 1.4 m). `counterweight` (Drover, low on her front, 240 kg): its crane lifts a quarter more.
+
+**The rules** (Sim/VehicleUpgrades/TruckCrane, plain C++, SimTest truck_crane_test): what a crane lifts
+at a reach R from its slewing pivot is `min(MaxKg, MomentKgm x share x moment / max(R, ReachMin))`, all
+times its effect (worn, it lifts less). `share` is its `noLegs` with no legs down, her legs' share with
+them down (worn legs give part of theirs). `RigOf` reads her crane, legs and counterweights from what is
+on her; `Refuse` says why a load won't come up. The load on her hook pulls her down where it hangs
+(`HookLoad`), so she leans; her legs down are props at their feet (`LegForces`: push only, from where each
+foot stood when let down, a centimetre's sink under its share of her weight, damped, the pad gripping).
+The proof: a Ranger's loading crane takes 733 kg at 3 m with her legs down, 367 kg with them up, so her
+own engine (560 kg) comes up only with them down; 400 kg swung out to her side at 3 m rolls her 1.5
+degrees, and with her legs down 0.02.
+
+**The models** (Tools/vehicle_upgrades/crane_models.py): a crane is placed at the front of her bed
+(searched back from the bed front for floor and room behind her cab) or on a bracket at her tail (rails
+forward to her frame); its post is tall enough for the boom and its sheave to swing over her cab. The
+static part (`upg_<id>.glb`) is the base plate and slewing ring; its moving meshes are its column, boom,
+stages and head (`upg_<id>_column`, `_boom`, `_stage1`..., `_head`), each about its own pivot, in the
+place's `moving` list with their own surfaces; its `crane` block gives the pivot, pin height, the hook's
+drop below the head and each stage's travel. Legs are housings under her sills either side, outboard of
+her rails, searched for room along her and down, with legs and feet as moving meshes (`legL`, `footL`...)
+and the stowed pads in `legs.feet`. `crane_room` refuses a crane whose stowed pieces, or whose boom swung
+to either end of its slew with its stages out, cut any of her parts (but the floor under it) or an
+upgrade that can be on her with it. The importer brings each moving mesh in as a mesh of its own.
+
+**In the game**: `ADITruckCrane` is the shed's overhead hoist (`ADIOverheadHoist`) with its runway made a
+boom: the actor sits at the crane's pin on her, turned by its slew, its +X along the boom; the hoist's
+trolley along the runway is the hook's reach, its chain the hook's height. `UDIVehicleUpgradeSubsystem`
+makes one for each crane upgrade on a truck (host; replicated) and takes it away when it comes off. It
+re-rates the hoist's limiter every tick from `Rated` at the hook's reach, so asking it to lift more stops
+it (it still lets down). Its remote (the hoist's) rests on her by the crane's base (`RemoteRest`); the
+hoist hands work it, with Left/Right turning it (`TurnDir`) and the new keys `CraneOut` / `CraneIn` (Page
+Up / Page Down, LB + D-pad down / LB + left stick click) running the boom. Taken from its rest with her
+stood still, her legs run out (3 s) and let down (3 s); the crane adds `HookLoad` and `LegForces` to her
+own sim's pulls (`IDITruckPulls`). A crane only rigs a truck by her bumper if its row says `rigs`, and
+never its own truck. A truck crane is hers: the shed's hoist upgrade doesn't gate it.
+
+**Hands-off**: Tools\vehicle_upgrades_test.ps1 now ends with `crane-refused` (a Scout is told why a
+loading crane won't go on her), `crane` (the loading crane and legs go on the Ranger and a crane is made
+on her), `crane-legs-up` (560 kg on the hook at 3 m doesn't come up, and the limiter says so) and
+`crane-lifts` (her legs down, it comes up at least 20 cm).
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
