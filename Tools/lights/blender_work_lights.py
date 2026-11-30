@@ -63,7 +63,14 @@ def materials():
     M["abs"] = K.m_plastic("abs", (0.16, 0.17, 0.18), 0.5, texture=0.12)
     M["blackplastic"] = K.m_plastic("blackplastic", (0.025, 0.025, 0.027), 0.45, texture=0.1)
     M["redplastic"] = K.m_plastic("redplastic", (0.6, 0.04, 0.02), 0.3, var=0.04)
-    M["plug"] = K.m_plastic("plug", (0.55, 0.32, 0.02), 0.45, grime=0.5)   # a site plug (110 V yellow)
+    M["plug"] = K.m_plastic("plug", (0.55, 0.32, 0.02), 0.45, grime=0.5)   # the trolley reel's site socket (yellow)
+    M["plugrubber"] = K.m_rubber("plugrubber", (0.03, 0.03, 0.032), 0.7, grime=0.3)   # a heavy-duty 13 A plug
+    M["brass"] = K.m_metal("brass", (0.80, 0.62, 0.32), 0.3, var=0.06, grime=0.2)
+    M["galv"] = K.m_metal("galv", (0.62, 0.64, 0.65), 0.45, var=0.18, grime=0.45)
+    M["faceplate"] = K.m_metal("faceplate", (0.72, 0.73, 0.74), 0.32, var=0.05, brushed="y", grime=0.3)
+    M["insert"] = K.m_plastic("insert", (0.02, 0.02, 0.022), 0.5)
+    M["slot"] = K.m_plastic("slot", (0.002, 0.002, 0.002), 0.9, var=0.0, grime=0.0)
+    M["white"] = K.m_plastic("white", (0.82, 0.80, 0.76), 0.4, grime=0.35)
     M["reflector"] = K.m_metal("reflector", (0.85, 0.85, 0.86), 0.08, var=0.02, grime=0.05)
     return M
 
@@ -135,18 +142,15 @@ def flood(M, w, h, d, name, fins=9):
     return parts, lens
 
 
-def cable_to_plug(M, pts, plug_at, plug_dir):
-    """A cable along pts ending in a 16 A site plug lying on the floor."""
-    cable = K.pipe("cable", pts, 0.0045, M["cable"], res=10)
-    # (A curve through points near the floor overshoots below it: lying on the floor, it's flattened there.)
-    K.deform(cable, lambda v: Vector((v.x, v.y, max(v.z, 0.0003))))
-    parts = [cable]
-    p = K.lathe("plug", [(0, 0), (0.024, 0), (0.026, 0.006), (0.026, 0.07), (0.016, 0.085), (0.007, 0.10), (0.0055, 0.105), (0, 0.105)], 40, M["plug"], axis="X")
-    ang = math.degrees(math.atan2(plug_dir[1], plug_dir[0]))
-    K.place(p, rot=(0, 0, ang + 180))
-    K.place(p, loc=plug_at)
-    parts.append(p)
-    return parts
+def lead_from(M, pts):
+    """The light's own cable along pts to where its lead leaves it (the last point): a rubber sleeve there. The
+    game draws the lead on from that point (models.json lead_m) to the light's 3-pin plug (the plug model)."""
+    a, b = Vector(pts[-2]), Vector(pts[-1])
+    # The cable stops inside the sleeve, so their ends don't share a plane.
+    inner = list(pts[:-1]) + [tuple(b - (b - a).normalized() * 0.012)]
+    cable = K.pipe("cable", inner, 0.0045, M["cable"], res=10)
+    sleeve = rod("sleeve", b - (b - a).normalized() * 0.03, b, 0.0062, M["rubber"], segs=20, chamfer=0.0015)
+    return [cable, sleeve]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -196,8 +200,8 @@ def build_tripod(M):
     body.append(K.box("rockerbezel", (0.004, 0.034, 0.042), at=(sw.x - 0.031, 0, sw.z + 0.02), mat=M["blackplastic"], bev=0.001))
     # Cables: up from the box to the knuckle, and down the mast and away across the floor.
     body.append(K.pipe("cableup", [(sw.x - 0.012, 0.022, sw.z + 0.055), (-0.03, 0.03, 1.4), (-0.024, 0.024, 1.75), (-0.026, 0.0, mast_top + 0.01)], 0.0045, M["cable"]))
-    body += cable_to_plug(M, [(sw.x, -0.02, sw.z - 0.055), (-0.03, -0.03, 0.8), (-0.03, -0.03, 0.45), (-0.10, -0.06, 0.12),
-                              (-0.25, -0.12, 0.006), (-0.6, -0.2, 0.0045), (-0.85, -0.12, 0.0045)], (-0.88, -0.11, 0.026), (-1, 0.2))
+    lead = [(sw.x, -0.02, sw.z - 0.055), (-0.03, -0.03, 0.8), (-0.03, -0.03, 0.45), (-0.09, -0.055, 0.16), (-0.14, -0.075, 0.06)]
+    body += lead_from(M, lead)
     # The head: a tongue between the cheeks on the pivot, a riser up to the T-bar, two floods on brackets.
     tb = 0.36
     T = pivot + Vector((0, 0, 0.05))
@@ -223,7 +227,7 @@ def build_tripod(M):
             head.append(kn)
         head.append(K.box("ubase", (0.026, 0.27, 0.008), at=(c.x - 0.03, y, T.z + 0.018), mat=M["black"], bev=0.0012))
         head.append(K.cyl("hcable", 0.0045, 0.06, 16, M["cable"], at=(c.x - 0.03, y + 0.078, T.z + 0.05)))
-    info = {"name": "Tripod work light", "kg": 7.5, "pivot": list(pivot), "beam": [0.06, 0.0, 0.20],
+    info = {"name": "Tripod work light", "kg": 7.5, "pivot": list(pivot), "beam": [0.06, 0.0, 0.20], "lead": list(lead[-1]),
             "about": "twin 30 W LED floods on a telescopic tripod"}
     return body, head, lens, info
 
@@ -277,6 +281,8 @@ def build_trolley(M):
     body.append(crank)
     body.append(K.cyl("crankknob", 0.009, 0.03, 20, M["redplastic"], axis="Y", at=(reel.x, 0.17, reel.z + 0.08)))
     body.append(K.box("socketbox", (0.06, 0.09, 0.08), at=(reel.x, 0, reel.z + 0.15), mat=M["plug"], bev=0.006))
+    lead = [(reel.x + 0.05, 0.05, reel.z - 0.05), (-0.01, 0.07, 0.28), (0.03, 0.08, 0.14), (0.05, 0.08, 0.09)]
+    body += lead_from(M, lead)
     for s in (1, -1):
         body.append(K.box("reelarm", (0.03, 0.006, 0.30), at=(-0.17, s * 0.185, 0.42), mat=M["orange"], bev=0.001, rot=(0, 25, 0)))
     # The switch box on the mast, facing back, the cable from the reel up to it and on up to the head.
@@ -303,7 +309,7 @@ def build_trolley(M):
     lens.append(ln)
     for s in (1, -1):
         head.append(K.cyl("boss", 0.02, 0.02, 32, M["castblack"], axis="Y", at=(0.0, s * 0.211, pivot.z)))
-    info = {"name": "Wheeled flood light", "kg": 16.0, "pivot": list(pivot), "beam": [0.05, 0.0, 0.0],
+    info = {"name": "Wheeled flood light", "kg": 16.0, "pivot": list(pivot), "beam": [0.05, 0.0, 0.0], "lead": list(lead[-1]),
             "about": "a 100 W LED flood on a two-wheeled stand with a cable reel"}
     return body, head, lens, info
 
@@ -351,8 +357,8 @@ def build_under(M):
     body.append(K.box("driver", (0.07, 0.16, 0.022), at=(0.06, -0.25, tray_z + 0.0145), mat=M["alu"], bev=0.003))
     for k in range(6):
         body.append(K.box("dfin", (0.07, 0.003, 0.006), at=(0.06, -0.31 + k * 0.024, tray_z + 0.028), mat=M["alu"], bev=0.0))
-    body += cable_to_plug(M, [(0.06, -0.33, tray_z + 0.012), (0.06, -0.45, tray_z + 0.005), (0.05, -0.56, 0.02), (0.0, -0.75, 0.0045), (-0.15, -0.95, 0.0045)],
-                          (-0.17, -0.98, 0.026), (-0.3, -1))
+    lead = [(0.06, -0.33, tray_z + 0.012), (0.06, -0.43, tray_z + 0.006), (0.055, -0.50, 0.035), (0.05, -0.53, 0.03)]
+    body += lead_from(M, lead)
     # The bar: an aluminium extrusion, its diffuser along the front (+x at tilt 0), end caps, pivot pins.
     bl = 0.90
     prof = [(-0.016, -0.022), (0.014, -0.022), (0.018, -0.017), (0.018, 0.017), (0.014, 0.022), (-0.016, 0.022), (-0.02, 0.016), (-0.02, -0.016)]
@@ -365,7 +371,7 @@ def build_under(M):
         head.append(K.cyl("pin", 0.006, 0.028, 16, M["steel"], axis="Y", at=(0, s * 0.455, pivot.z)))
     ln = K.box("diffuser", (0.003, bl - 0.004, 0.030), at=(pivot.x + 0.0185, 0, pivot.z), mat=None)
     lens.append(ln)
-    info = {"name": "Under-vehicle light", "kg": 4.0, "pivot": list(pivot), "beam": [0.02, 0.0, 0.0],
+    info = {"name": "Under-vehicle light", "kg": 4.0, "pivot": list(pivot), "beam": [0.02, 0.0, 0.0], "lead": list(lead[-1]),
             "about": "a 1 m LED bar on a low wheeled tray, for under a truck"}
     return body, head, lens, info
 
@@ -456,7 +462,7 @@ def make(light_id, quick=False, render=True):
         return None
     folder = os.path.join(OUT, light_id)
     rec = {"id": light_id, "name": info["name"], "about": info["about"], "kg": info["kg"],
-           "pivot_m": [round(v, 4) for v in pivot], "beam_m": info["beam"], "pieces": {}}
+           "pivot_m": [round(v, 4) for v in pivot], "beam_m": info["beam"], "lead_m": [round(v, 4) for v in info["lead"]], "pieces": {}}
     for ob, piece, mats in ((b, "body", True), (h, "head", True)):
         l1 = K.lod(ob, 0.5, ob.name + "_LOD1")
         l2 = K.lod(ob, 0.2, ob.name + "_LOD2")
@@ -485,6 +491,117 @@ def make(light_id, quick=False, render=True):
     return rec
 
 
+# ---------------------------------------------------------------------------------------------
+# The fittings: the 3-pin plug on every light's lead, and the double sockets on the shed's walls
+
+# A 13 A plug's pins (BS 1363, m): the earth 4 x 8 mm and 22.7 long, live and neutral 4 x 6.35 and 17.7 long,
+# 22.2 apart, the earth 22.2 above their middle.
+PIN_LN, PIN_E, PITCH = 0.0177, 0.0227, 0.0222
+
+
+def build_plug(M):
+    """A black rubber heavy-duty 13 A plug: origin on the middle of its pin face (where it meets a socket's face),
+    its pins along +x, the cord out of the bottom. Returns (parts, info)."""
+    parts = []
+    w, h, d = 0.052, 0.058, 0.030
+    parts.append(K.extrude_outline("plugbody", K.rounded_rect(w, h, 0.008), d, M["plugrubber"], plane="YZ", at=(-d / 2, 0, 0), bev=0.003))
+    # Grip ribs down its sides.
+    for sy in (1, -1):
+        for k in range(4):
+            parts.append(K.box("rib", (d * 0.62, 0.003, 0.004), at=(-d * 0.5, sy * (w / 2 + 0.0006), -0.012 + k * 0.008), mat=M["plugrubber"], bev=0.0008))
+    # The cord grip, the cord stub out of the bottom.
+    parts.append(K.lathe("grip", [(0, 0), (0.011, 0), (0.0105, -0.008), (0.0078, -0.022), (0.0068, -0.026), (0, -0.026)], 32, M["plugrubber"]))
+    K.place(parts[-1], loc=(-d / 2, 0, -h / 2 + 0.002))
+    # A fuse carrier's cap on the back, a screw.
+    parts.append(K.box("fusecap", (0.004, 0.016, 0.030), at=(-d - 0.0012, 0, 0.004), mat=M["plugrubber"], bev=0.0012))
+    parts.append(K.cyl("screw", 0.0035, 0.002, 20, M["steel"], axis="X", at=(-d - 0.0028, 0, -0.016)))
+    # The pins: the earth on top, live and neutral below, sleeved black for half their length.
+    zc = -0.004
+    parts.append(K.box("earth", (PIN_E, 0.004, 0.008), at=(PIN_E / 2 - 0.0005, 0, zc + PITCH / 2), mat=M["brass"], bev=0.0006))
+    for sy in (1, -1):
+        parts.append(K.box("pin", (PIN_LN, 0.00635, 0.004), at=(PIN_LN / 2 - 0.0005, sy * PITCH / 2, zc - PITCH / 2), mat=M["brass"], bev=0.0005))
+        parts.append(K.box("sleeve", (0.009, 0.0069, 0.0046), at=(0.0045 - 0.0004, sy * PITCH / 2, zc - PITCH / 2), mat=M["insert"], bev=0.0005))
+    info = {"cord": [-d / 2, 0.0, -h / 2 - 0.022], "size": [d, w, h]}
+    return parts, info
+
+
+def build_socket(M):
+    """A metal-clad double switched socket outlet: origin on the middle of its back (on the wall), its face along
+    +x, z up. Returns (parts, info): the outlets' middles on its face, where a plug's pin face goes."""
+    parts = []
+    bw, bh, bd = 0.146, 0.086, 0.038
+    parts.append(K.box("backbox", (bd, bw - 0.004, bh - 0.004), at=(bd / 2, 0, 0), mat=M["galv"], bev=0.003))
+    # Knockouts on the top and bottom.
+    for sz in (1, -1):
+        for sy in (1, -1):
+            parts.append(K.cyl("knockout", 0.010, 0.002, 24, M["galv"], at=(bd * 0.5, sy * 0.045, sz * (bh / 2 - 0.0012))))
+    pd = 0.005
+    px = bd - 0.001 + pd / 2
+    parts.append(K.box("plate", (pd, bw, bh), at=(px, 0, 0), mat=M["faceplate"], bev=0.0025))
+    front = px + pd / 2
+    outlets = []
+    for half in (-1, 1):
+        hc = half * bw / 4
+        oc, swc = hc - 0.008, hc + 0.024
+        # The outlet: a black insert, slightly proud, its three slots.
+        parts.append(K.box("insert", (0.0024, 0.040, 0.050), at=(front + 0.0009, oc, 0.0), mat=M["insert"], bev=0.0009))
+        f2 = front + 0.0021
+        zc = -0.004
+        parts.append(K.box("slot", (0.0008, 0.0046, 0.0086), at=(f2 + 0.0001, oc, zc + PITCH / 2), mat=M["slot"]))
+        for sy in (1, -1):
+            parts.append(K.box("slot", (0.0008, 0.0072, 0.0046), at=(f2 + 0.0001, oc + sy * PITCH / 2, zc - PITCH / 2), mat=M["slot"]))
+        outlets.append([round(front + 0.0021, 4), round(oc, 4), 0.0])
+        # The switch: a white rocker in a bezel, a red flash on its "on" end.
+        parts.append(K.box("swbezel", (0.0026, 0.016, 0.026), at=(front + 0.001, swc, 0.004), mat=M["insert"], bev=0.0008))
+        parts.append(K.box("rocker", (0.0032, 0.011, 0.020), at=(front + 0.0026, swc, 0.004), mat=M["white"], bev=0.001, rot=(0, 0, 0)))
+        parts.append(K.box("flash", (0.0008, 0.006, 0.004), at=(front + 0.0045, swc, 0.0105), mat=M["redplastic"]))
+    for sy in (1, -1):
+        parts.append(K.lathe("screw", [(0, 0), (0.0042, 0), (0.0036, 0.0016), (0, 0.0022)], 24, M["steel"], axis="X"))
+        K.place(parts[-1], loc=(front - 0.0004, sy * (bw / 2 - 0.009), 0))
+    info = {"outlets": outlets, "size": [front, bw, bh]}
+    return parts, info
+
+
+FITTINGS = {"plug": (build_plug, 512, "fittingPlug"), "wall_socket": (build_socket, 512, "fittingWallSocket")}
+
+
+def make_fitting(fid, quick=False, render=True):
+    builder, tex, images = FITTINGS[fid]
+    K.reset()
+    M = materials()
+    parts, info = builder(M)
+    fights = K.z_fighting(parts)
+    for f in {(f[0], f[1]): f for f in fights}.values():
+        print("%s: z-fighting between %s and %s, %.2f mm2 near %s" % (fid, f[0], f[1], f[2] * 1e6, f[3]))
+    if fights:
+        raise SystemExit("FAILED: %s has %d faces that would z-fight" % (fid, len(fights)))
+    ob = finish(parts, images, tex, fid, "mesh", Vector((0, 0, 0)), quick)
+    prev_dir = os.path.join(OUT, "Previews")
+    os.makedirs(prev_dir, exist_ok=True)
+    if render:
+        # (Shown standing on the preview's floor, then back on its origin.)
+        lo, _ = bounds([ob])
+        ob.location.z = -lo.z
+        bpy.context.view_layer.update()
+        preview([ob], os.path.join(prev_dir, "%s.png" % fid), 0.0, Vector((0, 0, 0)), zoom=2.2)
+        ob.location.z = 0.0
+        bpy.context.view_layer.update()
+    if quick:
+        return None
+    folder = os.path.join(OUT, "fittings")
+    os.makedirs(folder, exist_ok=True)
+    K.export_glb([ob], os.path.join(folder, "%s.glb" % fid), materials=True)
+    lo, hi = bounds([ob])
+    rec = {"lod0": "fittings/%s.glb" % fid, "material": ob.data.materials[0].name if ob.data.materials else "", "texture": tex, "images": images,
+           "triangles": [K.triangles(ob)], "bounds_m": {"min": [round(v, 4) for v in lo], "max": [round(v, 4) for v in hi]}}
+    if "cord" in info:
+        rec["cord_m"] = [round(v, 4) for v in info["cord"]]
+    if "outlets" in info:
+        rec["outlets_m"] = info["outlets"]
+    print("%s: %d triangles" % (fid, K.triangles(ob)))
+    return rec
+
+
 # Only for the previews: the game's default tilts are in Data/Lights/lights.json.
 DEFAULT_TILT = {"tripod": -15.0, "trolley": -10.0, "under": 80.0}
 
@@ -495,14 +612,20 @@ def main(argv):
     if quick:
         RES, SAMPLES = (900, 680), 16
     render = "--no-render" not in argv
-    ids = [a for a in argv if not a.startswith("--")] or list(LIGHTS)
+    ids = [a for a in argv if not a.startswith("--")] or list(LIGHTS) + list(FITTINGS)
     for i in ids:
-        if i not in LIGHTS:
-            raise SystemExit("unknown light %s (have %s)" % (i, ", ".join(LIGHTS)))
+        if i not in LIGHTS and i not in FITTINGS:
+            raise SystemExit("unknown light or fitting %s (have %s)" % (i, ", ".join(list(LIGHTS) + list(FITTINGS))))
     index_path = os.path.join(OUT, "models.json")
     index = json.load(open(index_path)) if os.path.isfile(index_path) else {}
     index.setdefault("lights", {})
+    index.setdefault("fittings", {})
     for i in ids:
+        if i in FITTINGS:
+            rec = make_fitting(i, quick, render)
+            if rec:
+                index["fittings"][i] = rec
+            continue
         rec = make(i, quick, render)
         if rec:
             index["lights"][i] = rec
@@ -512,6 +635,11 @@ def main(argv):
                           "frame); the light shines from beam_m (forward, across, up from the pivot, turned with the head). "
                           "glTF files are y up. Tools/lights/ue_import_lights.py imports them to /Game/Lights.")
         index["lights"] = dict(sorted(index["lights"].items()))
+        index["fittings"] = dict(sorted(index["fittings"].items()))
+        index["about_fittings"] = ("The fittings: 'plug', the 13 A plug on every light's lead (origin on its pin face, pins along +x; cord_m where "
+                                   "the lead goes in), and 'wall_socket', the double socket on the shed's walls (origin on the middle of its back, "
+                                   "face along +x; outlets_m the middles of its outlets on its face, where a plug's pin face goes). Each light's "
+                                   "lead_m is where its lead leaves it (the game draws the lead from there to its plug).")
         with open(index_path, "w") as f:
             json.dump(index, f, indent=1)
             f.write("\n")

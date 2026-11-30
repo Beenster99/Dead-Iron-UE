@@ -12,6 +12,8 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Plug the work lights in**: each work light has a lead with a 3-pin plug. Click the plug to pick it up and click a wall socket in the shed, or the generator, to plug it in. A light only switches on or off with power, and pushing it past its lead's reach pulls the plug out ([[work-lights]]).
+- **Work lights stand on the floor**: lights you order now stand on the shed's floor, clear of benches and racks, not up in the air.
 - **Sounds fade with distance**: a gear change, a tool or a part put down is heard only near it (a cab's levers to about 15 m, tools to 35 m, an engine to 64 m), no longer across the estate ([[sound]]).
 - **Axle stands under her**: jack her up or hoist her, look under her with a stand in your hands, and it goes under that jacking point. Let her down and she rests on it, with the wheel clear of the floor. Turn the mouse wheel at a stand to wind it up or down ([[teardown]]).
 
