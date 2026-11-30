@@ -337,8 +337,18 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		Said = FString::Printf(TEXT("The yard's full: %d vehicles stand about already"), Ordered.Num());
 		return false;
 	}
+	// (A kind too long for the bay, her nose over the pit's steps, stands beside it: the Sixty's
+	// `shedBay` in her tuning, Tools/shed/bays.py.)
+	bool bBayFits = true;
+	{
+		DeadIronSim::Json J;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sim/Vehicles") / (Kind.ToString() + TEXT(".json")));
+		if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J))
+			if (const DeadIronSim::Json* B = J.Get("shedBay"); B && B->IsObject() && !B->Bool("on", true)) bBayFits = false;
+	}
 	for (const DeadIronShed::Spot& Sp : Spots)
 	{
+		if (!bBayFits && &Sp == &Spots[0]) continue;
 		FVector At = BayAt + Ahead * (Sp.Ahead * 100.0) + Right * (Sp.Right * 100.0);
 		if (&Sp != &Spots[0])
 		{

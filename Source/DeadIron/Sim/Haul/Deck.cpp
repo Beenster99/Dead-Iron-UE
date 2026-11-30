@@ -188,6 +188,8 @@ bool DeckSpec::FromJson(const Json& J)
 	Lashed = D->Num("lashed", 0) > 0.5;
 	Slide = D->Num("slide", Slide);
 	DriveOff = D->Num("driveOff", DriveOff);
+	RampX = D->Num("rampX", RampX);
+	RampWidth = D->Num("rampWidth", RampWidth);
 	return true;
 }
 

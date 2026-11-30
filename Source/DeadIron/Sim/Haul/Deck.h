@@ -66,6 +66,8 @@ struct DeckSpec
 	bool Lashed = false;       // rated lashing points: a carried truck is strapped down whatever she leans
 	double Slide = 2.5;        // m/s: a loose truck is let go above this
 	double DriveOff = 1.0;     // m/s: a truck driven off runs back down the rails at this
+	// (Drawn only) her two ramps: each one's middle this far either side of her centre line, this wide.
+	double RampX = 0.8, RampWidth = 0.6;
 
 	double FootZ() const;
 	// The rails' height at design z along her (m above her ground line), with her ramps `Open` (0 folded

@@ -41,6 +41,8 @@ public:
 	// How far your eyes reach to a light (cm), and how near the host wants you.
 	static constexpr float Reach = 280.f;
 	static constexpr float HostNear = 450.f;
+	// How near the look must pass to a plug to take it (cm): a hand's breadth all round it.
+	static constexpr float PlugGrab = 22.f;
 	static const FName Claim;
 
 	// The owner's machine: the light looked at this frame (null: none), and the one they push.
