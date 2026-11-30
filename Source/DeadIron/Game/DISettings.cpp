@@ -198,8 +198,12 @@ bool FDISettings::HasDlss()
 
 FVector FDISettings::LookScale(bool bPad) const
 {
-	const float K = bPad ? PadLook : MouseLook;
-	return FVector(K, bInvertLook ? -K : K, 1.0f);
+	// A test run looks as the game ships (as Apply keeps the project's own), so the player's saved Invert
+	// look and speeds on the test PC can't turn the pad check's look steps round.
+	static const FDISettings Shipped;
+	const FDISettings& S = AppliesThisRun() ? *this : Shipped;
+	const float K = bPad ? S.PadLook : S.MouseLook;
+	return FVector(K, S.bInvertLook ? -K : K, 1.0f);
 }
 
 void FDISettings::Apply(UWorld* InWorld) const
