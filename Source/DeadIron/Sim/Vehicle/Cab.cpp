@@ -40,6 +40,7 @@ bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out)
 				Ctl.Label = E.Str("label");
 				Ctl.At = Vec(E.Get("at"));
 				Ctl.Reach = E.Num("reach", Ctl.Reach);
+				Ctl.bByFeel = E.Bool("byFeel", false);
 				if (!Ctl.Id.empty()) S.Controls.push_back(Ctl);
 			}
 		Out[Kind] = S;

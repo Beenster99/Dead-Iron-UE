@@ -21,6 +21,9 @@
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/SimJson.h"
+#include "VehicleUpgrades/DIFitGenerator.h"
+#include "Weld/DIWelder.h"
+#include "Sim/Weld/Plate.h"
 
 namespace DIWorkPowerDetail
 {
@@ -59,6 +62,60 @@ UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volu
 	A->SetVolumeMultiplier(Volume);
 	A->RegisterComponent();
 	return A;
+}
+
+// Everything with a 3-pin lead (the person, 2026-11-30: the welder "can be plugged into the mains at the yard
+// and also into the bigger generator in the field"): the work lights, and the welders (Weld/ADIWelder).
+struct FPlugged
+{
+	ADIWorkLight* Light = nullptr;
+	ADIWelder* Welder = nullptr;
+	AActor* Actor() const { return Light ? static_cast<AActor*>(Light) : static_cast<AActor*>(Welder); }
+	FVector LeadOut() const { return Light ? Light->LeadOut() : Welder->LeadOut(); }
+	uint8 PlugAt() const { return Light ? Light->PlugAt() : Welder->PlugAt(); }
+	int32 PlugSocket() const { return Light ? Light->PlugSocket() : Welder->PlugSocket(); }
+	AActor* PlugGenerator() const { return Light ? Light->PlugGenerator() : Welder->PlugGenerator(); }
+	int32 PlugOutlet() const { return Light ? Light->PlugOutlet() : Welder->PlugOutlet(); }
+	APawn* PlugHolder() const { return Light ? Light->PlugHolder() : Welder->PlugHolder(); }
+	FString Label() const { return Light ? Light->Label() : FString(TEXT("welder")); }
+	// What it draws now (W) and whether it is "on" (a light switched on; a welder always, its draw idle or arcing).
+	double Watts() const
+	{
+		if (Welder) return Welder->DrawW();
+		const DeadIronLights::Kind* K = Light->Info();
+		return K ? K->Watts : 0.0;
+	}
+	bool IsOn() const { return Light ? Light->IsOn() : true; }
+	void HostCoil() const
+	{
+		if (Light) Light->HostCoil();
+		else Welder->HostCoil();
+	}
+	void HostFeed(AActor* Gen, bool bPowered) const
+	{
+		if (Light) Light->HostFeed(Gen, bPowered);
+		else Welder->HostFeed(Gen, bPowered);
+	}
+	void Tell(const FString& Say) const
+	{
+		if (Light)
+		{
+			if (APawn* By = Light->Pusher())
+				if (UDIWorkLightHands* Hands = By->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(Say);
+		}
+		else if (APawn* By = Welder->TorchHolder())
+			if (UDIWorkLightHands* Hands = By->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(Say);
+	}
+};
+
+TArray<FPlugged> AllPlugged(UWorld* W)
+{
+	TArray<FPlugged> Out;
+	if (!W) return Out;
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It) Out.Add(FPlugged{*It, nullptr});
+	for (TActorIterator<ADIWelder> It(W); It; ++It)
+		if (It->IsInUse()) Out.Add(FPlugged{nullptr, *It});
+	return Out;
 }
 } // namespace DIWorkPowerDetail
 using namespace DIWorkPowerDetail;
@@ -103,9 +160,37 @@ const DeadIronLights::Power& ADIWorkPower::Rules()
 
 bool ADIWorkPower::IsGenerator(const AActor* A)
 {
-	static const FName Tag(*FString::Printf(TEXT("Prop:%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
-	static const FName KindTag(*FString::Printf(TEXT("DIGearKind_%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
-	return IsValid(A) && !A->IsHidden() && (A->ActorHasTag(Tag) || A->ActorHasTag(KindTag));
+	return IsValid(A) && !A->IsHidden() && KindOf(A) >= 0;
+}
+
+int32 ADIWorkPower::KindOf(const AActor* A)
+{
+	if (!A) return -1;
+	// (A trailer fit-out's generator is a field generator: a workshop trailer carries the welder.)
+	if (A->ActorHasTag(FitTag())) return FMath::Max(0, Rules().KindById("field"));
+	// Each kind's prop, by the shed builder's Prop:<prop> tag or a level actor's DIGearKind_<prop>.
+	static TArray<TPair<FName, FName>> Tags;
+	if (Tags.Num() == 0)
+		for (const DeadIronLights::GenKind& K : Rules().Kinds)
+		{
+			const FString Prop = UTF8_TO_TCHAR(K.Prop.c_str());
+			Tags.Add(TPair<FName, FName>(FName(*FString::Printf(TEXT("Prop:%s"), *Prop)), FName(*FString::Printf(TEXT("DIGearKind_%s"), *Prop))));
+		}
+	for (int32 I = 0; I < Tags.Num(); ++I)
+		if (!Rules().Kinds[size_t(I)].Prop.empty() && (A->ActorHasTag(Tags[I].Key) || A->ActorHasTag(Tags[I].Value))) return I;
+	return -1;
+}
+
+FString ADIWorkPower::NameOf(const AActor* Gen)
+{
+	return UTF8_TO_TCHAR(Rules().Kind(KindOf(Gen)).Name.c_str());
+}
+
+FName ADIWorkPower::KeyOf(const AActor* Gen)
+{
+	// (A trailer fit-out's generator is made at run time: its name isn't the same on every machine, its Key is.)
+	if (const ADIFitGenerator* F = Cast<ADIFitGenerator>(Gen); F && !F->Key.IsNone()) return F->Key;
+	return Gen ? Gen->GetFName() : NAME_None;
 }
 
 TArray<AActor*> ADIWorkPower::Generators() const
@@ -119,10 +204,8 @@ TArray<AActor*> ADIWorkPower::Generators() const
 	{
 		FoundAt = Now;
 		Found.Reset();
-		static const FName Tag(*FString::Printf(TEXT("Prop:%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
-		static const FName KindTag(*FString::Printf(TEXT("DIGearKind_%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
 		for (TActorIterator<AActor> It(W); It; ++It)
-			if (It->ActorHasTag(Tag) || It->ActorHasTag(KindTag)) Found.Add(*It);
+			if (KindOf(*It) >= 0) Found.Add(*It);
 	}
 	for (const TWeakObjectPtr<AActor>& A : Found)
 		if (IsGenerator(A.Get())) Out.Add(A.Get());
@@ -132,18 +215,18 @@ TArray<AActor*> ADIWorkPower::Generators() const
 const FDIGenerator* ADIWorkPower::StateOf(const AActor* Gen) const
 {
 	if (!Gen) return nullptr;
-	const FName Id = Gen->GetFName();
+	const FName Id = KeyOf(Gen);
 	return Gens.FindByPredicate([Id](const FDIGenerator& G) { return G.Id == Id; });
 }
 
 FDIGenerator& ADIWorkPower::HostGen(const AActor* Gen)
 {
-	const FName Id = Gen->GetFName();
+	const FName Id = KeyOf(Gen);
 	if (FDIGenerator* G = Gens.FindByPredicate([Id](const FDIGenerator& X) { return X.Id == Id; })) return *G;
-	// A new one comes with a full tank (bought, it's delivered filled).
+	// A new one comes with a full tank (bought, it's delivered filled); a trailer fit-out's comes empty.
 	FDIGenerator& G = Gens.AddDefaulted_GetRef();
 	G.Id = Id;
-	G.FuelL = float(Rules().TankL);
+	G.FuelL = Cast<ADIFitGenerator>(Gen) ? 0.f : float(Rules().Kind(KindOf(Gen)).TankL);
 	return G;
 }
 
@@ -231,17 +314,17 @@ void ADIWorkPower::PutUpSockets()
 	const DeadIronLights::ShedBox* B = Shed();
 	// Planned: where placed.json has the floor; found: where it is (they go up from the found one). Tried for
 	// a few seconds while the level streams in, then put up where planned.
-	double Planned = 0.0, Found = 0.0;
+	double Planned = 0.0, FoundZ = 0.0;
 	if (B)
 	{
 		double X, Y;
 		const double OZ = B->OZ;
 		B->ToLevel(B->FloorX, B->FloorY, B->Floor, X, Y, Planned);
-		if (!ShedFloor(Found))
+		if (!ShedFloor(FoundZ))
 		{
 			if (SocketsTried <= 0.0) SocketsTried = W->GetTimeSeconds();
 			if (W->GetTimeSeconds() - SocketsTried < 10.0) return;
-			Found = Planned;
+			FoundZ = Planned;
 		}
 		else Planned = OZ + B->Floor;   // (the box's own height before the floor was found)
 	}
@@ -254,7 +337,7 @@ void ADIWorkPower::PutUpSockets()
 	{
 		double X = S.X, Y = S.Y, Z = S.Z, Yaw = S.Yaw;
 		CarryToYard(this, X, Y, Z, Yaw);
-		Z += Found - Planned;
+		Z += FoundZ - Planned;
 		SocketAt.Add(FVector(X, Y, Z));
 		SocketRot.Add(FRotator(0.f, float(Yaw), 0.f));
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
@@ -338,7 +421,12 @@ bool ADIWorkPower::GenOutlet(const AActor* Gen, int32 Outlet, FVector& At, FRota
 
 bool ADIWorkPower::CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, int32& Outlet, FString& Why) const
 {
-	if (!L) return false;
+	return CanPlugThing(L, S, Gen, Outlet, Why);
+}
+
+bool ADIWorkPower::CanPlugThing(const AActor* Thing, int32 S, const AActor* Gen, int32& Outlet, FString& Why) const
+{
+	if (!Thing) return false;
 	const DeadIronLights::EPlugAt At = Gen ? DeadIronLights::EPlugAt::Generator : DeadIronLights::EPlugAt::Wall;
 	const int32 Has = Gen ? Rules().Outlets : Rules().SocketOutlets;
 	if (Gen ? !IsGenerator(Gen) : !SocketAt.IsValidIndex(S))
@@ -346,27 +434,26 @@ bool ADIWorkPower::CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, in
 		Why = TEXT("Nothing to plug it into there");
 		return false;
 	}
-	// The lights as the rules see them: where each stands and where its plug is (the generators by their order here).
-	TArray<AActor*> Gens = Generators();
+	// Everything with a lead as the rules see it: where each stands and where its plug is (the generators by their order here).
+	TArray<AActor*> GenActors = Generators();
 	std::vector<DeadIronLights::Lamp> Lamps;
 	size_t Which = 0;
 	TArray<int32> Taken;
-	UWorld* W = GetWorld();
-	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
+	for (const FPlugged& It : AllPlugged(GetWorld()))
 	{
 		DeadIronLights::Lamp Lp;
-		const FVector P = It->LeadOut();
+		const FVector P = It.LeadOut();
 		Lp.X = P.X;
 		Lp.Y = P.Y;
 		Lp.Z = P.Z;
-		Lp.P.At = DeadIronLights::EPlugAt(It->PlugAt());
-		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? Gens.IndexOfByKey(It->PlugGenerator()) : -1);
-		if (*It == L) Which = Lamps.size();
-		else if ((Gen && It->PlugGenerator() == Gen && Lp.P.At == DeadIronLights::EPlugAt::Generator) || (!Gen && Lp.P.At == DeadIronLights::EPlugAt::Wall && It->PlugSocket() == S))
-			Taken.Add(It->PlugOutlet());
+		Lp.P.At = DeadIronLights::EPlugAt(It.PlugAt());
+		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It.PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It.PlugGenerator()) : -1);
+		if (It.Actor() == Thing) Which = Lamps.size();
+		else if ((Gen && It.PlugGenerator() == Gen && Lp.P.At == DeadIronLights::EPlugAt::Generator) || (!Gen && Lp.P.At == DeadIronLights::EPlugAt::Wall && It.PlugSocket() == S))
+			Taken.Add(It.PlugOutlet());
 		Lamps.push_back(Lp);
 	}
-	const int32 Index = Gen ? Gens.IndexOfByKey(const_cast<AActor*>(Gen)) : S;
+	const int32 Index = Gen ? GenActors.IndexOfByKey(const_cast<AActor*>(Gen)) : S;
 	FVector To;
 	FRotator Rot;
 	if (Gen) GenOutlet(Gen, 0, To, Rot);
@@ -400,11 +487,12 @@ FVector ADIWorkPower::OutOfShed() const
 FString ADIWorkPower::Describe(const AActor* Gen) const
 {
 	const FDIGenerator* G = StateOf(Gen);
-	const DeadIronLights::Power& P = Rules();
-	const float Fuel = G ? G->FuelL : float(P.TankL);
-	FString S = FString::Printf(TEXT("The generator: %s, %.1f l of %.0f"),
-		!G ? TEXT("stopped") : (G->Starting > 0.f ? TEXT("starting") : (G->bRunning ? TEXT("running") : TEXT("stopped"))), Fuel, P.TankL);
-	if (G && G->bRunning) S += FString::Printf(TEXT(" (%d light%s, %.0f W)"), int32(G->Plugged), G->Plugged == 1 ? TEXT("") : TEXT("s"), G->LoadW);
+	const DeadIronLights::GenKind& K = Rules().Kind(KindOf(Gen));
+	const float Fuel = G ? G->FuelL : float(K.TankL);
+	const FString Name = NameOf(Gen);
+	FString S = FString::Printf(TEXT("The %s (%.0f kW): %s, %.1f l of %.0f"), *Name, K.RatedW / 1000.0,
+		!G ? TEXT("stopped") : (G->Starting > 0.f ? TEXT("starting") : (G->bRunning ? TEXT("running") : TEXT("stopped"))), Fuel, K.TankL);
+	if (G && G->bRunning) S += FString::Printf(TEXT(" (%d plugged in, %.0f W)"), int32(G->Plugged), G->LoadW);
 	return S;
 }
 
@@ -416,11 +504,11 @@ bool ADIWorkPower::HostToggle(AActor* Gen, FString& Say)
 	{
 		G.bRunning = false;
 		G.Starting = 0.f;
-		Say = TEXT("The generator stops");
+		Say = FString::Printf(TEXT("The %s stops"), *NameOf(Gen));
 	}
 	else
 	{
-		DeadIronLights::Generator Sim{0, 0, 0, false, double(G.FuelL)};
+		DeadIronLights::Generator Sim{0, 0, 0, false, double(G.FuelL), KindOf(Gen)};
 		std::string Why;
 		if (!DeadIronLights::CanStart(Sim, &Why))
 		{
@@ -439,16 +527,16 @@ float ADIWorkPower::HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Sa
 {
 	if (!HasAuthority() || !IsGenerator(Gen) || !Can) return 0.f;
 	FDIGenerator& G = HostGen(Gen);
-	DeadIronLights::Generator Sim{0, 0, 0, G.bRunning, double(G.FuelL)};
+	DeadIronLights::Generator Sim{0, 0, 0, G.bRunning, double(G.FuelL), KindOf(Gen)};
 	const float Moved = float(DeadIronLights::Pour(Rules(), Sim, double(Can->Amount()), double(Dt)));
 	if (Moved <= 0.f)
 	{
-		Say = Can->Amount() <= 0.01f ? TEXT("The can's empty") : TEXT("The generator's tank is full");
+		Say = Can->Amount() <= 0.01f ? FString(TEXT("The can's empty")) : FString::Printf(TEXT("The %s's tank is full"), *NameOf(Gen));
 		return 0.f;
 	}
 	G.FuelL = float(Sim.FuelL);
 	Can->HostSetAmount(Can->Amount() - Moved);
-	if (G.FuelL >= float(Rules().TankL) - 0.01f) Say = TEXT("The generator's tank is full");
+	if (G.FuelL >= float(Rules().Kind(KindOf(Gen)).TankL) - 0.01f) Say = FString::Printf(TEXT("The %s's tank is full"), *NameOf(Gen));
 	return Moved;
 }
 
@@ -456,7 +544,7 @@ void ADIWorkPower::HostSet(AActor* Gen, float FuelL, bool bRunning)
 {
 	if (!HasAuthority() || !Gen) return;
 	FDIGenerator& G = HostGen(Gen);
-	G.FuelL = FMath::Clamp(FuelL, 0.f, float(Rules().TankL));
+	G.FuelL = FMath::Clamp(FuelL, 0.f, float(Rules().Kind(KindOf(Gen)).TankL));
 	G.bRunning = bRunning && G.FuelL > 0.f;
 	G.Starting = 0.f;
 	ForceNetUpdate();
@@ -509,14 +597,14 @@ void ADIWorkPower::HostStep(float Dt)
 			if (G.Starting <= 0.f)
 			{
 				G.bRunning = G.FuelL > 0.f;
-				Tell(A, G.bRunning ? TEXT("The generator runs") : TEXT("It coughs and dies: no diesel"));
+				Tell(A, G.bRunning ? FString::Printf(TEXT("The %s runs"), *NameOf(A)) : FString(TEXT("It coughs and dies: no diesel")));
 			}
 		}
 		const FVector L = A->GetActorLocation();
-		Sim.push_back(DeadIronLights::Generator{L.X, L.Y, L.Z, G.bRunning, double(G.FuelL)});
+		Sim.push_back(DeadIronLights::Generator{L.X, L.Y, L.Z, G.bRunning, double(G.FuelL), KindOf(A)});
 	}
-	// The lights: their power from where their plugs are (a plug its lead no longer reaches is pulled out).
-	TArray<ADIWorkLight*> Lights;
+	// The lights and welders: their power from where their plugs are (a plug its lead no longer reaches is pulled out).
+	TArray<FPlugged> Things = AllPlugged(GetWorld());
 	std::vector<DeadIronLights::Lamp> Want;
 	std::vector<DeadIronLights::WallSocket> Walls;
 	for (int32 S = 0; S < SocketAt.Num(); ++S)
@@ -526,16 +614,14 @@ void ADIWorkPower::HostStep(float Dt)
 		SocketOutlet(S, 0, At, Rot);
 		Walls.push_back(DeadIronLights::WallSocket{At.X, At.Y, At.Z});
 	}
-	UWorld* W = GetWorld();
-	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
+	for (const FPlugged& It : Things)
 	{
-		const DeadIronLights::Kind* K = It->Info();
-		const FVector L = It->LeadOut();
-		DeadIronLights::Lamp Lp{L.X, L.Y, L.Z, K ? K->Watts : 0.0, It->IsOn()};
-		Lp.P.At = DeadIronLights::EPlugAt(It->PlugAt());
-		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It->PlugGenerator()) : -1);
+		const FVector L = It.LeadOut();
+		DeadIronLights::Lamp Lp{L.X, L.Y, L.Z, It.Watts(), It.IsOn()};
+		Lp.P.At = DeadIronLights::EPlugAt(It.PlugAt());
+		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It.PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It.PlugGenerator()) : -1);
 		// (A wall socket not up yet, or a generator not shown yet: a loaded game's plug stays in, without power.)
-		if ((Lp.P.At == DeadIronLights::EPlugAt::Wall && !bSocketsUp) || (Lp.P.At == DeadIronLights::EPlugAt::Generator && Lp.P.Index < 0 && IsValid(It->PlugGenerator())))
+		if ((Lp.P.At == DeadIronLights::EPlugAt::Wall && !bSocketsUp) || (Lp.P.At == DeadIronLights::EPlugAt::Generator && Lp.P.Index < 0 && IsValid(It.PlugGenerator())))
 			Lp.P = DeadIronLights::Plug{};
 		// (The generator's outlets are on its side: its lead reaches there.)
 		if (Lp.P.At == DeadIronLights::EPlugAt::Generator && Lp.P.Index >= 0)
@@ -553,32 +639,30 @@ void ADIWorkPower::HostStep(float Dt)
 		// In someone's hand: they may walk off with it no further than the lead.
 		if (Lp.P.At == DeadIronLights::EPlugAt::Hand)
 		{
-			const APawn* H = It->PlugHolder();
+			const APawn* H = It.PlugHolder();
 			if (!IsValid(H) || !DeadIronLights::Reaches(P, L.X, L.Y, L.Z, H->GetActorLocation().X, H->GetActorLocation().Y, H->GetActorLocation().Z))
 			{
 				if (IsValid(H))
 					if (UDIWorkLightHands* Hands = H->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(TEXT("The lead won't reach any further: the plug slips out of your hand"));
-				It->HostCoil();
+				It.HostCoil();
 				Lp.P = DeadIronLights::Plug{};
 			}
 		}
-		Lights.Add(*It);
 		Want.push_back(Lp);
 	}
 	const std::vector<DeadIronLights::Fed> Fed = DeadIronLights::Feed(P, Want, Walls, Sim);
 	const std::vector<double> Loads = DeadIronLights::Loads(Want, Fed, Sim.size());
 	const std::vector<int> InGen = DeadIronLights::Plugged(Fed, Sim.size());
-	for (int32 I = 0; I < Lights.Num(); ++I)
+	for (int32 I = 0; I < Things.Num(); ++I)
 	{
 		const DeadIronLights::Fed& F = Fed[size_t(I)];
 		if (F.bPulledOut)
 		{
-			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s's plug pulled out (the lead won't reach)"), *Lights[I]->GetName());
-			if (APawn* By = Lights[I]->Pusher())
-				if (UDIWorkLightHands* Hands = By->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(FString::Printf(TEXT("The %s's plug pulls out: its lead won't reach"), *Lights[I]->Label()));
-			Lights[I]->HostCoil();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s's plug pulled out (the lead won't reach)"), *Things[I].Actor()->GetName());
+			Things[I].Tell(FString::Printf(TEXT("The %s's plug pulls out: its lead won't reach"), *Things[I].Label()));
+			Things[I].HostCoil();
 		}
-		Lights[I]->HostFeed(F.Generator >= 0 ? GenActors[F.Generator] : nullptr, F.bPowered && !F.bPulledOut);
+		Things[I].HostFeed(F.Generator >= 0 ? GenActors[F.Generator] : nullptr, F.bPowered && !F.bPulledOut);
 	}
 	// Each generator runs on for the step.
 	for (int32 I = 0; I < GenActors.Num(); ++I)
@@ -590,8 +674,17 @@ void ADIWorkPower::HostStep(float Dt)
 		const DeadIronLights::EGenEvent E = DeadIronLights::Run(P, S, Loads[size_t(I)], double(Dt));
 		G.FuelL = float(S.FuelL);
 		G.bRunning = S.bRunning;
-		if (E == DeadIronLights::EGenEvent::RanDry) Tell(GenActors[I], TEXT("The generator splutters and stops: its tank is dry (fill it from a jerry can)"));
-		if (E == DeadIronLights::EGenEvent::Overloaded) Tell(GenActors[I], TEXT("The generator trips: too much plugged in"));
+		const FString Name = NameOf(GenActors[I]);
+		if (E == DeadIronLights::EGenEvent::RanDry) Tell(GenActors[I], FString::Printf(TEXT("The %s splutters and stops: its tank is dry (fill it from a jerry can)"), *Name));
+		if (E == DeadIronLights::EGenEvent::Overloaded)
+		{
+			// (The welder's arc on the small one: the person, 2026-11-30, "it shorts out the small generator".)
+			bool bWelder = false;
+			for (int32 J = 0; J < Things.Num(); ++J)
+				bWelder = bWelder || (Things[J].Welder && Fed[size_t(J)].Generator == I && Things[J].Welder->IsArcing());
+			Tell(GenActors[I], bWelder ? FString::Printf(TEXT("The welder's arc is too much for the %s: it trips. Plug the welder into the field generator or the mains"), *Name)
+									   : FString::Printf(TEXT("The %s trips: too much plugged in"), *Name));
+		}
 		if (E != DeadIronLights::EGenEvent::None)
 			{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s stopped (%s)"), *GenActors[I]->GetName(),
 				E == DeadIronLights::EGenEvent::RanDry ? TEXT("dry") : TEXT("overloaded")); }
@@ -603,7 +696,7 @@ void ADIWorkPower::Sounds()
 	for (AActor* A : Generators())
 	{
 		const FDIGenerator* G = StateOf(A);
-		const FName Id = A->GetFName();
+		const FName Id = KeyOf(A);
 		const bool bRun = G && G->bRunning;
 		const bool bPull = G && G->Starting > 0.f;
 		TWeakObjectPtr<UAudioComponent>& E = Engines.FindOrAdd(Id);
@@ -650,12 +743,21 @@ void ADIWorkPower::HostLoad(const FString& Text)
 	}
 	TArray<FString> Lines;
 	Text.ParseIntoArrayLines(Lines);
+	// (A trailer fit-out's generator comes a moment after the level's: its line waits for it.)
+	FString Later;
 	for (const FString& Line : Lines)
 	{
 		TArray<FString> F;
 		Line.ParseIntoArrayWS(F);
 		if (F.Num() != 4 || F[0] != TEXT("gen")) continue;
+		bool bFound = false;
 		for (AActor* A : Generators())
-			if (A->GetFName() == FName(*F[1])) HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0);
+			if (KeyOf(A) == FName(*F[1]))
+			{
+				HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0);
+				bFound = true;
+			}
+		if (!bFound && F[1].StartsWith(TEXT("fitgen_"))) Later += Line + TEXT("\n");
 	}
+	PendingLoad = Later;
 }

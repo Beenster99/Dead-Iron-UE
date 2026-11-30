@@ -162,6 +162,13 @@ public:
 	// mount if it is stowed on her (one out in use stays out until put back, then goes).
 	void Retarget(int Slot, const TruckSim* Sim, const RecoverySpec* Spec);
 	int Slots() const { return int(Trucks.size()); }
+	// (V5) Her rear winch (RecoverySpec::HasRear) is a slot of its own, made and dropped with her by
+	// AddTruck, Retarget and RemoveTruck: its own WinchState and hook, worked with the same hands (TakeHook,
+	// AttachHook, ...) by that slot, sharing her state and sim. It is never a truck to hook on: SlotOf and
+	// Find give her main slot, and her WinchOf steps both winches. MainOf gives the truck's slot of either
+	// (-1 for none), RearOf her rear winch's slot (-1 for none).
+	int MainOf(int Slot) const;
+	int RearOf(int Slot) const;
 	bool Has(int Slot) const;
 	TruckState* State(int Slot) const;
 	const RecoverySpec* SpecOf(int Slot) const;
@@ -187,6 +194,9 @@ public:
 	// an electric one on her battery), and the pull it holds before its clutch slips (N).
 	double DrumSpeed(int Slot) const;
 	double DrumPull(int Slot) const;
+	// (V5) The truck towing her now (null: none), whose engine drives her winch if it is tug-driven (a
+	// trailer's: WinchSpec::Tug). Set before each tick; the state must outlive the tick.
+	void SetDrive(int Slot, const TruckState* Tug);
 
 	// ---- the tick ----
 	void BeginTick(double Dt, IDig* Dig);
@@ -225,6 +235,8 @@ private:
 	class Winch_;
 	void StepRopes(double Dt);
 	void SyncExtraKit(int Slot);
+	void SyncRear(int Slot);
+	int FreeSlot();
 	double Surface(double X, double Z) const;
 
 	const KitTuning& K;

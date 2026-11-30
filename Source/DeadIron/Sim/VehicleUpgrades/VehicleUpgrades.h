@@ -15,6 +15,7 @@
 //    one truck (ApplyEdits), from which a VehicleSpec and a TruckSim for her alone are built.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -87,6 +88,25 @@ struct UpgradeControl
 	double Reach = 0.06;
 };
 
+// (V5) A crane or boom an upgrade is (TruckCrane.h): its pin's height over its base, the hook's reach
+// out from her slewing pivot (m), its stages, how far it turns either way from straight back (degrees),
+// what it lifts (kg x m of reach, and never more than MaxKg), the share of that with no legs down, and
+// whether it slings a truck by her bumper or frame.
+struct CraneSpec
+{
+	double Post = 0, ReachMin = 0, ReachMax = 0;
+	int Stages = 1;
+	double Slew = 0, MomentKgm = 0, MaxKg = 0, NoLegs = 1;
+	bool Rigs = false;
+};
+
+// (V5) Stabiliser legs: the share of a crane's rating with them down, how far out they run (m) and how
+// far down their jacks reach.
+struct LegsSpec
+{
+	double Share = 0, Out = 0, Drop = 0;
+};
+
 // (V4) A gauge an upgrade carries ("tilt", "oilTemp", "wade"): its face's middle on the part (vehicle.json's
 // frame, m from the upgrade's own pivot; the tool writes it on her) and its face's radius. Its face looks
 // back at her driver (Sim/Dash GaugeSpot).
@@ -111,7 +131,12 @@ struct Upgrade
 	// of them can be on her with nothing drawing through anything else.
 	double Offset[3] = {0, 0, 0};
 	double Mass = 0;
+	// (V5) Ballast: its weight is its work (ballast blocks), and doesn't count against her allowance.
+	bool Ballast = false;
 	int Price = 0;
+	// (V6) The contract tier (1..5, Sim/Contracts) from which the parts book sells it: the bigger kits
+	// come on sale as the team's work gets heavier.
+	int Tier = 1;
 	std::vector<Edit> Edits;
 	std::vector<std::string> Home;   // the kinds it is only for (a truck's home upgrades); empty: any
 	// (V4) The kinds it is not for, and why ("she has her own from the factory").
@@ -128,6 +153,24 @@ struct Upgrade
 	std::string GuardZone;
 	double GuardShare = 0;
 	std::map<std::string, int> Kit;
+	// (V5) Role kits: a crane or boom, legs, or a counterweight (its crane's rating times CraneMoment).
+	bool bCrane = false, bLegs = false;
+	CraneSpec Crane;
+	LegsSpec Legs;
+	double CraneMoment = 0;
+	// (V5) A field press it carries (the box trailer's workshop fit-out: the game stands a press there, the
+	// place's "press" in her vehicle.json), and the rooms it takes on her load floor (her design frame, m:
+	// x0, x1, z0, z1), which her cargo keeps clear of.
+	bool Press = false;
+	// (V5) Its lane is only a band this wide (m) round the rim of its box, across and along: a ring (the
+	// spotlight ring round a roof), clear of what stands inside it. 0: all of its box.
+	double Rim = 0;
+	// (V5) It carries a generator for the work lights (the fit-out's: the tool writes where it stands into
+	// her vehicle.json place, "generator"), and what Interact at it does ("morning": the tea stove's wait
+	// for first light, as the shed's stove; "" nothing).
+	bool Generator = false;
+	std::string Use;
+	std::vector<std::array<double, 4>> Takes;
 	std::string PlaceId() const { return "upg_" + Id; }
 };
 

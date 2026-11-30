@@ -14,7 +14,9 @@
 #include "MapBaker/DIMapTransfer.h"
 #include "Pad/DIPlayStationPad.h"
 #include "UI/DIInputDevice.h"
+#include "UI/DILoadingScreen.h"
 #include "UI/DIMenus.h"
+#include "VehicleUpgrades/SDITruckSheets.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -65,6 +67,8 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 	if (!IsLocalController()) return;
+	// Nothing but the loading splash while it's up (UI/DILoadingScreen.h).
+	if (UDILoadingScreen::IsUp(this)) return;
 	// (A menu or the help screen with the keyboard takes its own Help key; this is for play.)
 	if (!Menu.IsValid())
 	{
@@ -72,6 +76,8 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 		const bool bDriving = Cast<ADITruck>(GetPawn()) != nullptr;
 		if (FDIKeys::Just(this, EDIKey::Help) || FDIKeys::PadJust(this, EDIKey::Help, bDriving)) ToggleHelp();
 		else if (FDIKeys::Just(this, EDIKey::Menu) || FDIKeys::PadJust(this, EDIKey::Menu, bDriving)) TogglePause();
+		// Your trucks (Tab, LB + View): every truck's build sheet; the page shuts itself on the same key.
+		else if (FDIKeys::Just(this, EDIKey::Trucks) || FDIKeys::PadJust(this, EDIKey::Trucks, bDriving)) OpenTrucks();
 	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
 	SoundVolumesIn -= DeltaTime;
@@ -123,6 +129,7 @@ void ADIPlayerController::ShowTitle()
 
 void ADIPlayerController::TogglePause()
 {
+	if (UDILoadingScreen::IsUp(this)) return;
 	if (IsHelpUp())
 	{
 		CloseHelp();
@@ -213,6 +220,14 @@ void ADIPlayerController::CloseHelp()
 	else if (IsPaused()) SetPause(false);
 }
 
+void ADIPlayerController::OpenTrucks()
+{
+	if (!IsLocalController() || Menu.IsValid()) return;
+	TSharedRef<SDITruckSheets> Page = SNew(SDITruckSheets).Owner(this);
+	OpenPanel(Page, Page);
+	UE_LOG(LogDeadIron, Display, TEXT("trucks: Your trucks open: %s"), *FString::Join(Page->Lines(), TEXT(" | ")));
+}
+
 void ADIPlayerController::OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus)
 {
 	if (!IsLocalController() || Menu.IsValid()) return;
@@ -235,6 +250,8 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	bTitle = bIsTitle;
 	MenuHolder = SNew(SWeakWidget).PossiblyNullContent(Widget);
 	Viewport->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 10);
+	// Under the loading splash the splash keeps the keys; AfterLoading gives the menu them.
+	if (UDILoadingScreen::IsUp(this)) return;
 	bShowMouseCursor = true;
 	FInputModeGameAndUI Mode;
 	Mode.SetWidgetToFocus(Widget);
@@ -244,6 +261,26 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	// Your character lets go of the controls while a menu is up.
 	SetIgnoreMoveInput(true);
 	SetIgnoreLookInput(true);
+}
+
+void ADIPlayerController::AfterLoading()
+{
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	if (Menu.IsValid())
+	{
+		bShowMouseCursor = true;
+		FInputModeGameAndUI Mode;
+		Mode.SetWidgetToFocus(Menu);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Mode.SetHideCursorDuringCapture(false);
+		SetInputMode(Mode);
+		SetIgnoreMoveInput(true);
+		SetIgnoreLookInput(true);
+		return;
+	}
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
 }
 
 void ADIPlayerController::TakeDown()

@@ -49,6 +49,19 @@ int main(int argc, char** argv)
 	const double X = G.X0 + 1000 * 2.0, Z = G.Z0 + 1000 * 2.0;
 	SIMTEST_NEAR(Survey.Height(X, Z), G.At(1000, 1000), 1e-9, "the survey is the ground (the ground contract)");
 
+	// The made map's places (Tools/mapbaker/make_places.py): the trucks meet their walls (obstacles_places.json).
+	{
+		size_t Seen = 0;
+		std::vector<Obstacle> Near;
+		for (double Qz = -1500; Qz <= 1500; Qz += 1000)
+			for (double Qx = -1500; Qx <= 1500; Qx += 1000)
+			{
+				G.ObstaclesNear(Qx, Qz, 710, Near);   // (at most 1 km at a time)
+				Seen += Near.size();
+			}
+		SIMTEST_CHECK(Seen > 20, "the places' walls are obstacles to the trucks");
+	}
+
 	SIMTEST_SECTION("The trees and ground plants");
 	FEstateTrees T;
 	const bool TOk = T.Load(Dir + "/Trees", &Err);

@@ -187,7 +187,9 @@ void ADIOverheadHoist::BeginPlay()
 	BuildLook();
 	OnRep_Setup();
 	// A shed upgrade (Docs/Upgrades.md): hidden, and not worked, until the team buys it.
-	if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, TEXT("overhead_hoist"));
+	// (A truck's crane is hers: ADITruckCrane.)
+	if (!IsCrane())
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, TEXT("overhead_hoist"));
 	if (HasAuthority())
 		if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this)) T->AddPulls(this);
 	if (GetNetMode() != NM_DedicatedServer)
@@ -272,6 +274,8 @@ FVector ADIOverheadHoist::HookWorld() const
 	return LocalToWorld(DeadIronHoist::HookLocal(Sp, S));
 }
 
+FVector ADIOverheadHoist::HookComponentWorld() const { return Hook ? Hook->GetComponentLocation() : HookWorld(); }
+
 float ADIOverheadHoist::LoadKg() const
 {
 	if (!HasAuthority()) return Snap.Kg;
@@ -310,7 +314,7 @@ void ADIOverheadHoist::SpawnRemote()
 	RemoteActor = R;
 }
 
-void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift)
+void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift, int8 Turn)
 {
 	if (!HasAuthority()) return;
 	In.Travel = FMath::Clamp<int32>(Travel, -1, 1);
@@ -557,7 +561,7 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 	if (const UDITruckSubsystem* TS = UDITruckSubsystem::Get(this))
 		for (ADITruck* T : TS->AllTrucks())
 		{
-			if (!IsValid(T) || !T->Sim()) continue;
+			if (!IsValid(T) || !T->Sim() || !CanRigTruck(T)) continue;
 			const ERig R = RigNearDrawn(T, HookW);
 			if (R == ERig::None)
 			{

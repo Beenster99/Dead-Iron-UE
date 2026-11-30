@@ -21,7 +21,8 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
   - **Host Game**: Map, New Game, Load Game, Open my router (UPnP), Back. Friends join by address, friend
     code (with EOS) or from the network's list.
   - **Join Game**: IP address, Join, Friend code, Join with the code (with EOS), the games on this network, Back.
-  - **Make a Map** (Docs/MapBaker.md): Name, Place, Size, Distances, Seed, Bake (its progress while it runs, Stop
+  - **Make a Map** (Docs/MapBaker.md): Name, Place, Pick on a map (OpenStreetMap's Britain beside the panel: Size,
+    Distances, Zoom, Pick the middle of the view, Use this place, Back; UI/SDIMapPicker), Size, Distances, Seed, Bake (its progress while it runs, Stop
     baking), My maps (each: Play it solo, Export, Open the maps folder, Delete), Import a map (the .dimap files in
     Documents\Dead Iron maps), Help. Maps you made are in Start Solo's and Host Game's Map choice; friends who
     join fetch a hosted one from the host (Docs/MapBaker.md "Hosting").

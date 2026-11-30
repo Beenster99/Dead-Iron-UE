@@ -26,6 +26,8 @@ bool InZone(const std::string& Zone, const Outline& O, const V3& At, const V3& I
 	if (Zone == "under") return At.y < O.RubY && Into.y > 0.4;
 	if (Zone == "sills")
 		return std::fabs(At.x) > O.Sides - 0.35 && At.y < O.RubY + 0.4 && At.z > O.FrontZ + 0.6 && At.z < O.RearZ - 0.6 && std::fabs(Into.x) > 0.4;
+	// (V5, the roll cage) high on her, over her doors' tops, hit from above or the side (not from below).
+	if (Zone == "roof") return At.y > O.RubY + 0.7 && Into.y < 0.4;
 	return false;
 }
 

@@ -74,6 +74,8 @@ const std::vector<FBinding>& Layout()
 		{"HoistDown", Foot, B::LT, false, true, true, "Hoist remote in hand: hook down (held)"},
 		{"HoistLeft", Foot, B::LT, true, true, true, "Hoist remote in hand: trolley to your left (held)"},
 		{"HoistRight", Foot, B::RT, true, true, true, "Hoist remote in hand: trolley to your right (held)"},
+		{"CraneOut", Foot, B::Down, true, true, true, "A truck crane's controls in hand: boom out (held)"},
+		{"CraneIn", Foot, B::LS, true, true, true, "A truck crane's controls in hand: boom in (held)"},
 		{"Menu", Foot, B::Menu, false, false, true, "The menu"},
 		// (Not Dead Iron's: this port's carrying, as Torque Shed, on buttons Dead Iron left free on foot.)
 		{"Drop", Foot, B::A, true, false, true, "Put down what you carry, where the square shows"},
@@ -94,6 +96,8 @@ const std::vector<FBinding>& Layout()
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
 		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
 		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},
+		// (Not Dead Iron's: the build sheets, the person's Tab screen, 30 Nov 2026, on LB + View, free in both places.)
+		{"Trucks", Both, B::View, true, false, true, "Your trucks: each one's upgrades and their wear"},
 		{"Recover", Both, B::View, false, true, false, "Stuck: View and Menu held together for two seconds, back to the yard"},
 		// In the seat (App.ts PAD_SEAT and driveFromSeat's combos).
 		{"Handbrake", Seat, B::B, false, false, true, "Handbrake on / off"},
@@ -124,6 +128,8 @@ const std::vector<FBinding>& Layout()
 		// the Dpad)"): outside only, so the D-pad still works the range (and, when it comes, the winch) in the cab.
 		{"CamCloser", Seat, B::Up, false, true, true, "Outside: the camera nearer (in the cab: high / low range)"},
 		{"CamFurther", Seat, B::Down, false, true, true, "Outside: the camera further off"},
+		// (No map button in the seat: the person, 30 Nov 2026, D-pad down outside is the zoom, "Map can be on the
+		// keyboard as m key". Every seat button is Dead Iron's or kept; one can be set in Key bindings.)
 	};
 	return L;
 }

@@ -41,7 +41,9 @@ INST_DIR = MAT_DIR + "/Bare"
 # The bare kinds, in bare.hlsl's order.
 KINDS = ["Steel", "BlackMetal", "Brass", "Rubber", "Canvas", "Wood", "Glass", "Lens"]
 TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass", "rubber": "Rubber",
-            "canvas": "Canvas", "wood": "Wood", "glass": "Glass"}
+            "canvas": "Canvas", "wood": "Wood", "glass": "Glass",
+            # A spark plug's porcelain (Tools/vehicles/plugs.py): the rubber's material in its own white.
+            "ceramic": "Rubber"}
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
 # glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
 GLASS_ALPHA = 0.3
@@ -354,7 +356,11 @@ def dress_all(parents):
         jobs = [(base + p["id"], os.path.join(folder, p["file"])) for p in manifest["parts"]]
         # The cab's levers are meshes of their own (SM_<Kind>_lever_<id>, Docs/Dash.md): dress them too.
         jobs += [(base + l["mesh"], os.path.join(folder, l["file"])) for l in manifest.get("levers", [])]
+        # Upgrades that ride her wheels have a copy for each other wheel (SM_<Kind>_upg_<id>_w<n>, vehicle.json
+        # onWheels): 0.6.0 drew 36 of them with no material.
+        jobs += [(base + r["mesh"], os.path.join(folder, r["file"])) for p in manifest["parts"] for r in p.get("onWheels", [])]
         jobs.append((base + "Assembled", os.path.join(folder, "%s_assembled.glb" % kind)))
+        jobs = list(dict.fromkeys(jobs))
         for path, glb in jobs:
             if not os.path.exists(glb):
                 continue

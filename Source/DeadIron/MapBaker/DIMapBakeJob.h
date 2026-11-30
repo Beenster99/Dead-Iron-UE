@@ -36,6 +36,11 @@ public:
 	EKind Kind = EKind::None;
 	float Percent = 0.f;
 	FString What;		// the latest step ("survey tile 2 of 3")
+	// A bake's lines also say its step: "BAKE 34.0 [3/8 48] Heights: LiDAR tile 5 of 12" (bake.py Progress).
+	int32 Step = 0, Steps = 0;	   // 3 of 8 (0: not said)
+	float StepPercent = 0.f;	   // how far through this step
+	FString StepName, Detail;	   // "Heights", "LiDAR tile 5 of 12: 3.2 MB in (0:41)"
+	double StartedAt = 0.0, LastNewsAt = 0.0;	 // FPlatformTime::Seconds: the start, and the last line from it
 	bool bDone = false, bFailed = false;
 	FString Result;		// the pack folder or file made, or why it failed
 

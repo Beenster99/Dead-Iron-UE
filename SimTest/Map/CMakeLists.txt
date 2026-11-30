@@ -33,3 +33,8 @@ di_sim_test(map_transfer_test map_transfer_test.cpp
   ${DI_SIM}/Map/MapTransfer.cpp
   ${DI_SIM}/Map/MapPack.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# Picking a place on a map (Sim/Map/MapPicker, map baker): latitude, longitude and the National Grid,
+# OpenStreetMap's tiles, the bake's square and its grid reference.
+di_sim_test(map_picker_test map_picker_test.cpp
+  ${DI_SIM}/Map/MapPicker.cpp)

@@ -10,7 +10,7 @@
 //             click on the nearest wall socket plugs it in: it has power, the hand is free; the other two
 //             plugged into sockets with a free outlet
 //   switch    each switched on and off through the player's own hands (the Interact key's way): the lamp
-//             shows, the lens glows, and both stop again
+//             shows, the lens glows, the beam shows in the air, and all stop again
 //   tilt      the mouse wheel tilts the tripod's head, and no further than its stop
 //   push      the player holds left mouse on the trolley and walks 3 m: it comes along in front of them,
 //             on the floor and upright; letting go of the button lets go of it; their hands are free again

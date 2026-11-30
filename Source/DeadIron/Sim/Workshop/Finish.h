@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "Condition/PartDent.h"
+#include "Weld/PartPlate.h"
 
 namespace DeadIronWorkshop
 {
@@ -83,6 +84,9 @@ struct PartFinish
 	// How bent it is (Sim/Repair, Docs/Repair.md): 0 straight .. 1 badly bent. Only ever taken back
 	// toward 0 by the repair tools (the winch, the jack, the bench press, the portable ram).
 	double Bend = 0;
+	// Steel plates stuck over its holes and welded round (Sim/Weld/Plate.h, Docs/Weld.md): another way to
+	// close them than filler. Once every hole is under a welded plate the part is sound (Holes 0).
+	std::vector<DeadIronWeld::PartPlate> Plates;
 
 	bool Repainted() const { return !Finish.empty() || bPrimerTop; }
 	bool operator==(const PartFinish& O) const;

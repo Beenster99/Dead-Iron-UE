@@ -111,6 +111,8 @@ public:
 	// Sat in a truck (Game/DICharacter): what is in their hand isn't drawn at her door meanwhile.
 	void HideInHand(bool bHide);
 	void Say(const FString& S, float For = 3.f);
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
 
 	// How far a hand reaches to pick something up (cm), and how near the host wants you (cm).
 	static constexpr float Reach = 220.f;
@@ -188,6 +190,4 @@ private:
 	void ServerPackCarried();
 	UFUNCTION(Server, Reliable)
 	void ServerEmptyHands();
-	UFUNCTION(Client, Reliable)
-	void ClientSay(const FString& S);
 };

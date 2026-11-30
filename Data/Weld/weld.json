@@ -1,0 +1,10 @@
+{
+ "about": "Welding steel plates over rust holes (Docs/Weld.md, Source/DeadIron/Sim/Weld/Plate.h). Hand-edited. plate: plateCm a plate as bought (square), longestCm the longest strip its steel is cut to for a long hole (never more steel than the plate), thickMm its gauge, overlapCm how far past the hole's edge it is cut all round, smallestCm the smallest it is ever cut, reachCm how near where you point a hole must be for the plate in hand to go to it, sampleCm how finely a panel is looked over for its holes, mostPlates plates one part takes, pinCm a hole no bigger across than this is a pin hole (the panel counts as sound with pin holes left). welder: segmentSeconds a run of weld (each of a plate's four edges is eight runs), edgeNearCm how near an edge the look must be, torchLeadCm the torch's lead from the welder, arcW what it draws with the arc struck (the small generator gives 2,000 W: it trips), idleW plugged in and idle. The welder's own 3-pin lead is the work lights' (Data/Lights/lights.json power.cableCm).",
+ "plate": {
+  "plateCm": 30, "longestCm": 90, "thickMm": 1.5, "overlapCm": 2.5, "smallestCm": 6, "reachCm": 25, "sampleCm": 2,
+  "mostPlates": 16, "pinCm": 4
+ },
+ "welder": {
+  "segmentSeconds": 0.35, "edgeNearCm": 4, "torchLeadCm": 400, "arcW": 3500, "idleW": 40
+ }
+}

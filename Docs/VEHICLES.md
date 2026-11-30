@@ -36,7 +36,7 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `scout` | Lochaber Scout, short-wheelbase utility 4x4 | 29 |
 | `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
-| `sixty` | Cromarty Sixty, drawbar low trailer | none yet (shell and running gear only) |
+| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none yet (shell and running gear only) |
 | `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
 | `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
 
@@ -150,6 +150,11 @@ python3 Tools/vehicles/sounds/prepare_sounds.py --dead-iron <that>
 ```
 
 The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and deletes it after.
+
+Then `python3 Tools/vehicles/raise_cab.py`: the wayfarer's and scout's cab roofs are raised (11 and 18 cm,
+everything over a cut under the eye lifted, the windows stretched) so the player's 1.75 m body sits under
+them (Docs/Avatar.md). A fresh export has no `cabRaised` in vehicle.json, so it is raised again; a raised
+kind is left alone.
 
 ## Into Unreal (on the PC)
 

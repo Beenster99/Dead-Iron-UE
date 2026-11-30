@@ -205,6 +205,10 @@
   "fuelPump": {
    "name": "Fuel lift pump",
    "variants": {
+    "petrol": {
+     "kg": 1.5,
+     "price": 25
+    },
     "diesel": {
      "kg": 2.5,
      "price": 35
@@ -214,6 +218,10 @@
   "fuelFilter": {
    "name": "Fuel filter",
    "variants": {
+    "petrol": {
+     "kg": 0.8,
+     "price": 8
+    },
     "diesel": {
      "kg": 1.5,
      "price": 12
@@ -230,6 +238,42 @@
     "diesel-heavy": {
      "kg": 28,
      "price": 560
+    }
+   }
+  },
+  "carburettor": {
+   "name": "Carburettor",
+   "variants": {
+    "petrol": {
+     "kg": 3,
+     "price": 90
+    }
+   }
+  },
+  "plug": {
+   "name": "Spark plug",
+   "variants": {
+    "petrol": {
+     "kg": 0.06,
+     "price": 3
+    }
+   }
+  },
+  "glow": {
+   "name": "Glow plug",
+   "variants": {
+    "diesel": {
+     "kg": 0.04,
+     "price": 6
+    }
+   }
+  },
+  "sumpPlug": {
+   "name": "Sump plug",
+   "variants": {
+    "any": {
+     "kg": 0.08,
+     "price": 2
     }
    }
   }
@@ -251,7 +295,9 @@
     "charging": "charging dynamo",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy"
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "surveyor": {
@@ -270,7 +316,9 @@
     "charging": "charging dynamo",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy"
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "carrier": {
@@ -289,7 +337,9 @@
     "charging": "charging alternator",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy"
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "drover": {
@@ -308,7 +358,9 @@
     "charging": "charging alternator",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy"
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "colossus": {
@@ -327,14 +379,16 @@
     "charging": "charging dynamo",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy"
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "scout": {
    "code": "SC",
    "class": "light",
    "slots": {
-    "engine": "engine diesel-light",
+    "engine": "engine petrol-light",
     "starter": "starter light",
     "radiator": "radiator light",
     "gearbox": "gearbox light",
@@ -344,9 +398,16 @@
     "axle": "axle light",
     "spring": "spring light",
     "charging": "charging dynamo",
-    "fuelPump": "fuelPump diesel",
-    "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-light"
+    "fuelPump": "fuelPump petrol",
+    "fuelFilter": "fuelFilter petrol",
+    "carburettor": "carburettor petrol",
+    "plug": "plug petrol",
+    "engineDiesel": "engine diesel-light",
+    "injection": "injection diesel-light",
+    "glow": "glow diesel",
+    "fuelPumpDiesel": "fuelPump diesel",
+    "fuelFilterDiesel": "fuelFilter diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "wayfarer": {
@@ -365,7 +426,9 @@
     "charging": "charging alternator",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-light"
+    "injection": "injection diesel-light",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "thane": {
@@ -383,7 +446,9 @@
     "charging": "charging dynamo",
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy"
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "sixty": {
@@ -425,7 +490,9 @@
   "plank": 4,
   "shovel": 5,
   "strap": 11,
-  "kineticRope": 18
+  "kineticRope": 18,
+  "drainTub": 6,
+  "wasteDrum": 14
  },
  "kitOther": 5
 }

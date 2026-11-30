@@ -14,6 +14,8 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Fix/DIFillerCap.h"
+#include "Fix/DIFillerLook.h"
 #include "Fix/DIFixComponent.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixSubsystem.h"
@@ -22,8 +24,12 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
+#include "Kit/DIFluidCan.h"
+#include "Kit/DIDrainTub.h"
+#include "Sim/Fix/Drain.h"
 #include "Kit/DIKitItem.h"
 #include "TruckSound/DITruckSound.h"
+#include "UI/DIPrompts.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -41,6 +47,7 @@ float RadiusOf(EDIServicePoint P)
 	case EDIServicePoint::Starter: return 14.f;
 	case EDIServicePoint::Injectors: return 10.f;
 	case EDIServicePoint::DrainTap: return 8.f;
+	case EDIServicePoint::RadTap: return 9.f;
 	case EDIServicePoint::FuelCap: return 12.f;
 	case EDIServicePoint::Primer:
 	case EDIServicePoint::StopLever: return 9.f;
@@ -66,6 +73,7 @@ const TCHAR* NameOf(EDIServicePoint P)
 	case EDIServicePoint::Injectors: return TEXT("injectors' pipe nuts");
 	case EDIServicePoint::DrainTap: return TEXT("drain tap under the fuel filter's bowl");
 	case EDIServicePoint::Starter: return TEXT("starter motor and dynamo");
+	case EDIServicePoint::RadTap: return TEXT("radiator's drain tap");
 	default: return TEXT("tyre's valve");
 	}
 }
@@ -115,6 +123,8 @@ bool Wants(FName Tool, const ADIKitItem* Carried, const FDIFixView& V, EDIServic
 	{
 		const FName K = Carried->Kind();
 		if (K == TEXT("booster") || K == TEXT("batteries")) return P == EDIServicePoint::Terminals;
+		// (A cap of hers in hand: back onto its own filler.)
+		if (const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried)) return Cp->Point() == P;
 		return FillerOf(K) == P;
 	}
 	if (Tool.IsNone()) return !bTyre;
@@ -334,6 +344,12 @@ void UDIFixHands::Local(float Dt)
 		OnRep_Torch();
 		if (GetOwnerRole() != ROLE_Authority) ServerTorch(bTorch);
 	}
+	if (AtWasteDrum(Dt))
+	{
+		AimFix = nullptr;
+		AimPoint = EDIServicePoint::None;
+		return;
+	}
 	LookAlong();
 	if (AimPoint == EDIServicePoint::None || !AimFix.IsValid())
 	{
@@ -346,6 +362,53 @@ void UDIFixHands::Local(float Dt)
 	K->ClaimAim(FMath::Max(1.f, AimDist - ClaimLead), FixClaim);
 	Describe();
 	Use(Dt);
+}
+
+bool UDIFixHands::AtWasteDrum(float Dt)
+{
+	UDIKitComponent* K = Kit();
+	APlayerController* PC = LocalPC();
+	const ADIDrainTub* Tub = K ? Cast<ADIDrainTub>(K->Carrying()) : nullptr;
+	if (!PC || !Tub || !Tub->IsTub()) return false;
+	// The waste drum looked at: its funnel within reach, near the line of sight.
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	const FVector Dir = Rot.Vector();
+	ADIDrainTub* Drum = nullptr;
+	float Best = Reach;
+	for (TActorIterator<ADIDrainTub> It(GetWorld()); It; ++It)
+	{
+		ADIDrainTub* D = *It;
+		if (!D || !D->IsDrum() || D->Holder()) continue;
+		const FVector At = D->MouthWorld();
+		const float T = float(FVector::DotProduct(At - Eye, Dir));
+		if (T <= 0.f || T > Best) continue;
+		// (Anywhere on the drum's top will do: it's a big target.)
+		if (FVector::Dist(Eye + Dir * T, At) > 25.f + 0.03f * T) continue;
+		Best = T;
+		Drum = D;
+	}
+	if (!Drum) return false;
+	// (The click that starts the tip isn't also the put-down at the square.)
+	K->ClaimAim(FMath::Max(1.f, Best - ClaimLead), FixClaim);
+	if (DI_PRESSED(Work)) K->TakeWorkPress(FixClaim);
+	InsetTitle = TEXT("WASTE DRUM");
+	Inset.Add(FString::Printf(TEXT("%.0f of %.0f l"), Drum->Amount(), Drum->Amount() + Drum->Room()));
+	if (Tub->Amount() <= 0.01f) K->SetPrompt(TEXT("The waste drum: the tub's empty"));
+	else if (Drum->Room() <= 0.01f) K->SetPrompt(TEXT("The waste drum's full: the parts van takes it away from the delivery spot"));
+	else K->SetPrompt(FString::Printf(TEXT("The waste drum   Hold left mouse: tip the tub in (%.1f l in the tub)"), Tub->Amount()));
+	if (DI_DOWN(Work) && Tub->Amount() > 0.01f && Drum->Room() > 0.01f)
+	{
+		SendClock += Dt;
+		if (SendClock >= 0.2f)
+		{
+			ServerTipWaste(Drum, SendClock);
+			SendClock = 0.f;
+		}
+	}
+	else SendClock = 0.f;
+	return true;
 }
 
 void UDIFixHands::Describe()
@@ -368,7 +431,15 @@ void UDIFixHands::Describe()
 		const FName Kd = Carried->Kind();
 		if (Kd == TEXT("booster")) Line += TEXT("   Left mouse: clamp the booster's leads on");
 		else if (Kd == TEXT("batteries")) Line += TEXT("   Left mouse: take her pair out and fit the charged one");
-		else if (!CapOpen(V, P)) Line += TEXT(": the cap's on (put the can down, G, and take it off)");
+		else if (const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried))
+		{
+			if (Cp->Truck() != F->GetOwner()) Line += TEXT(": that cap is another truck's");
+			else if (!CapOpen(V, P)) Line += TEXT(": her cap's on already");
+			else Line += TEXT(" (cap off)   Left mouse: screw the cap back on");
+		}
+		else if (!CapOpen(V, P))
+			Line += FString::Printf(TEXT(": the cap's on. Put the can down first (%s or %s at the square), then take the cap off"), *FDIPrompts::Key(EDIKey::Work),
+				*FDIPrompts::Key(EDIKey::Drop));
 		else Line += FString::Printf(TEXT("   Hold left mouse: pour (%.1f l in the can)"), Carried->Amount());
 	}
 	else if (Tool == TEXT("multimeter"))
@@ -397,6 +468,8 @@ void UDIFixHands::Describe()
 		const bool bOpen = CapOpen(V, P);
 		if (P == EDIServicePoint::Locker) Line += bOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: lift its lid");
 		else if (P == EDIServicePoint::Dipstick) Line += bOpen ? TEXT(" (out)   Left mouse: put it back") : TEXT("   Left mouse: draw it out");
+		else if (UDIFillerLook::IsScrewCap(P))
+			Line += bOpen ? TEXT(" (cap off): bring its cap back here to screw it on") : TEXT("   Left mouse: unscrew the cap");
 		else Line += bOpen ? TEXT(" (cap off)   Left mouse: cap on") : TEXT("   Left mouse: take the cap off");
 		if (P == EDIServicePoint::Dipstick && bOpen)
 		{
@@ -406,11 +479,14 @@ void UDIFixHands::Describe()
 			for (int32 i = 0; i < N; i++) Bar += (i == 6 || i == 18) ? TEXT("|") : (i < Wet ? TEXT("#") : TEXT("-"));
 			Inset.Add(TEXT("tip ") + Bar + TEXT(" top"));
 			Inset.Add(V.OilMark < 0.3f ? TEXT("Under the low mark") : (V.OilMark < 0.9f ? TEXT("Between the marks") : TEXT("At the full mark")));
+			// The oil's colour on the stick: when it wants changing (Sim/Fix/Drain.h).
+			if (V.OilMark > 0.02f) Inset.Add(UTF8_TO_TCHAR(DeadIronFix::OilWords(V.OilDirt)));
 		}
 		if (P == EDIServicePoint::RadCap && bOpen)
 		{
 			InsetTitle = TEXT("RADIATOR NECK");
 			Inset.Add(V.Water >= 0.85f ? TEXT("Water up in the neck") : (V.Water > 0.4f ? TEXT("Down the tubes: low") : TEXT("Nearly dry down there")));
+			if (V.Water > 0.4f) Inset.Add(UTF8_TO_TCHAR(DeadIronFix::CoolantWords(V.WaterDirt)));
 		}
 		if (P == EDIServicePoint::FuelCap && bOpen)
 		{
@@ -428,6 +504,13 @@ void UDIFixHands::Describe()
 		Line += V.bCracked ? TEXT(" (cracked): turn her over to blow her through; the torque wrench does them up") : TEXT(": the torque wrench cracks them");
 	else if (P == EDIServicePoint::DrainTap)
 		Line += V.bDrainOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: open it");
+	else if (P == EDIServicePoint::RadTap)
+	{
+		Line += V.bRadTap ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: open it (a drain tub under it catches her coolant)");
+		InsetTitle = TEXT("RADIATOR TAP");
+		Inset.Add(V.WaterRun > 0.f ? TEXT("Coolant running out") : (V.bRadTap ? TEXT("Nothing more runs out: she's empty") : TEXT("Shut")));
+		if (V.WaterRun > 0.f) Inset.Add(UTF8_TO_TCHAR(DeadIronFix::CoolantWords(V.WaterDirt)));
+	}
 	else if (P == EDIServicePoint::Starter)
 		Line += V.StarterDamp > 0.05f ? TEXT(": wet; water dispersant dries them") : TEXT(": dry");
 	else if (P == EDIServicePoint::Terminals)
@@ -505,7 +588,14 @@ void UDIFixHands::Use(float Dt)
 	if (Carried)
 	{
 		const FName Kd = Carried->Kind();
+		const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried);
 		if ((Kd == TEXT("booster") || Kd == TEXT("batteries")) && bClick) ServerTerminals(F);
+		else if (Cp && Cp->Point() == P && bClick)
+		{
+			// (The click screws it on: it isn't also the put-down at the square.)
+			K->TakeWorkPress(FixClaim);
+			if (Cp->Truck() == F->GetOwner() && CapOpen(V, P)) ServerCap(F, P, false);
+		}
 		else if (FillerOf(Kd) == P && CapOpen(V, P) && bHeld)
 		{
 			if (UDITruckSound* S = F->TruckSound()) S->NotePouring();
@@ -520,7 +610,12 @@ void UDIFixHands::Use(float Dt)
 	}
 	if (Tool.IsNone())
 	{
-		if (IsCap(P) && (bClick || DI_PRESSED(Interact))) ServerCap(F, P, !CapOpen(V, P));
+		if (IsCap(P) && (bClick || DI_PRESSED(Interact)))
+		{
+			// (A screw cap off her is in someone's hands or lying about: it goes back on from the hand.)
+			K->TakeWorkPress(FixClaim);
+			if (!(UDIFillerLook::IsScrewCap(P) && CapOpen(V, P))) ServerCap(F, P, !CapOpen(V, P));
+		}
 		else if (P == EDIServicePoint::Primer && bHeld)
 		{
 			// A stroke on the press, then one every beat while it is held.
@@ -544,6 +639,11 @@ void UDIFixHands::Use(float Dt)
 		}
 		else if (P == EDIServicePoint::Terminals && V.bBooster && bClick) ServerTerminals(F);
 		else if (P == EDIServicePoint::DrainTap && (bClick || DI_PRESSED(Interact))) ServerDrain(F, !V.bDrainOpen);
+		else if (P == EDIServicePoint::RadTap && (bClick || DI_PRESSED(Interact)))
+		{
+			K->TakeWorkPress(FixClaim);
+			ServerRadTap(F, !V.bRadTap);
+		}
 		return;
 	}
 	if (Tool == TEXT("spanner") && P == EDIServicePoint::Injectors && bHeld && !bHoldDone && HoldFor >= float(Tl.BleedTurn))
@@ -662,9 +762,36 @@ void UDIFixHands::ServerTorch_Implementation(bool bOn)
 
 void UDIFixHands::ServerCap_Implementation(UDIFixComponent* F, EDIServicePoint P, bool bOpen)
 {
-	const UDIKitComponent* K = Kit();
-	if (!IsCap(P) || !K || !K->HandsEmpty() || !HostNearTo(F, P)) return;
-	HostSay(F->HostSetCap(P, bOpen));
+	UDIKitComponent* K = Kit();
+	if (!IsCap(P) || !K || !F || !HostNearTo(F, P)) return;
+	UDIFillerLook* L = F->FillerLook();
+	if (!UDIFillerLook::IsScrewCap(P) || !L)
+	{
+		if (K->HandsEmpty()) HostSay(F->HostSetCap(P, bOpen));
+		return;
+	}
+	// A screw cap: off, it unscrews and comes up into the empty hand (the person, 2026-11-30); on, from the
+	// hand that carries it back.
+	const bool bWas = CapOpen(F->View(), P);
+	if (bOpen)
+	{
+		if (!K->HandsEmpty()) return;
+		const FString Said = F->HostSetCap(P, true);
+		if (!bWas && CapOpen(F->View(), P))
+			if (ADIFillerCap* Cp = L->HostSpawnCap(P, true))
+				if (!K->HostTake(Cp)) Cp->HostDrop();
+		HostSay(Said == TEXT("Cap off") ? FString(TEXT("The cap unscrewed: put it down somewhere, then fill her")) : Said);
+		return;
+	}
+	ADIFillerCap* Cp = Cast<ADIFillerCap>(K->Carrying());
+	if (!Cp || Cp->Point() != P || Cp->Truck() != F->GetOwner()) return;
+	const FString Said = F->HostSetCap(P, false);
+	if (bWas && !CapOpen(F->View(), P))
+	{
+		K->HostReleaseCarried();
+		L->HostCapped(P);
+	}
+	HostSay(Said == TEXT("Cap on") ? FString(TEXT("The cap screwed back on")) : Said);
 }
 
 void UDIFixHands::ServerPrime_Implementation(UDIFixComponent* F)
@@ -698,6 +825,32 @@ void UDIFixHands::ServerDrain_Implementation(UDIFixComponent* F, bool bOpen)
 	const UDIKitComponent* K = Kit();
 	if (!K || !K->HandsEmpty() || !HostNearTo(F, EDIServicePoint::DrainTap)) return;
 	HostSay(F->HostSetDrain(bOpen));
+}
+
+void UDIFixHands::ServerRadTap_Implementation(UDIFixComponent* F, bool bOpen)
+{
+	const UDIKitComponent* K = Kit();
+	if (!K || !K->HandsEmpty() || !HostNearTo(F, EDIServicePoint::RadTap)) return;
+	HostSay(F->HostSetRadTap(bOpen));
+}
+
+void UDIFixHands::ServerTipWaste_Implementation(ADIDrainTub* Drum, float Seconds)
+{
+	UDIKitComponent* K = Kit();
+	ADIDrainTub* Tub = K ? Cast<ADIDrainTub>(K->Carrying()) : nullptr;
+	const AActor* O = GetOwner();
+	if (!Tub || !Tub->IsTub() || !Drum || !Drum->IsDrum() || Drum->Holder() || !O) return;
+	if (FVector::Dist(O->GetActorLocation(), Drum->GetActorLocation()) > HostNear) return;
+	// (No more than half a second's worth, however much is sent: a tub tips out at about 2.5 litres a second.)
+	const float In = Tub->HostTipInto(Drum, 2.5f * FMath::Clamp(Seconds, 0.f, 0.5f));
+	if (In > 0.f) Tub->HostPourAt(Drum->MouthWorld());
+	else
+	{
+		const double Now = GetWorld()->GetTimeSeconds();
+		if (Now - LastSaid < 2.0) return;
+		LastSaid = Now;
+		HostSay(Tub->Amount() <= 0.01f ? TEXT("The tub's empty") : TEXT("The drum's full: stand it by the delivery spot and the parts van takes the waste when it calls"));
+	}
 }
 
 void UDIFixHands::ServerDry_Implementation(UDIFixComponent* F, float Seconds)
@@ -744,6 +897,10 @@ void UDIFixHands::ServerPour_Implementation(UDIFixComponent* F, EDIServicePoint 
 	ADIKitItem* Can = K ? K->Carrying() : nullptr;
 	if (!Can || FillerOf(Can->Kind()) != P || !HostNearTo(F, P)) return;
 	const float In = F->HostPour(Can, Seconds);
+	// Seen pouring on every machine: tipped over her neck, a stream running in (Kit/DIFluidCan).
+	FVector Neck;
+	if (In > 0.f && F->PointAt(P, Neck))
+		if (ADIFluidCan* FC = Cast<ADIFluidCan>(Can)) FC->HostPourAt(Neck);
 	if (In <= 0.f)
 	{
 		const double Now = GetWorld()->GetTimeSeconds();

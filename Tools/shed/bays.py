@@ -54,6 +54,12 @@ def paint(shed):
         # the wall's things).
         x0, x1 = xs[0] - w / 2.0, max(xs[-1] + w / 2.0, float(b.get("stop_to", xs[-1] + w / 2.0)))
         out.append({"label": "bay stop line", "kind": "line", "centre": [(x0 + x1) / 2.0, y1 - w / 2.0], "size": [x1 - x0, w]})
+        # Each bay's number at its front, west to east, as painted stencil strokes (plain line decals).
+        n = b.get("numbers")
+        if n:
+            for k in range(len(xs) - 1):
+                out += figure_paint(k + 1, (xs[k] + xs[k + 1]) / 2.0, float(n["y"]), float(n["across"]), float(n["height"]),
+                                    float(n["stroke"]), "bay %d number" % (k + 1))
     p = pit(shed)
     if p:
         # The pit's edge (its walls' tops), yellow and black, all round.
@@ -67,6 +73,43 @@ def paint(shed):
         d["centre"] = [round(v, 2) for v in d["centre"]]
         d["size"] = [round(v, 2) for v in d["size"]]
         d["z"] = shed["floor"]
+    return out
+
+
+# A figure's strokes: a = top, b = top right, c = bottom right, d = bottom, e = bottom left, f = top left,
+# g = middle. Read from the shed's open front, looking in (+y): its top is towards the back wall, its left west.
+FIGURES = {1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abfgcd"}
+
+
+def figure_paint(digit, cx, cy, across, height, stroke, label):
+    """A painted figure (1 to 9) as line decals, its middle at (cx, cy) cm, `across` wide and `height` tall."""
+    hx, hy, s = across / 2.0, height / 2.0, stroke
+    up = (hy - s / 2.0) / 2.0   # an upright's middle: between the middle bar and the top (or bottom) one
+    seg = {
+        "a": (cx, cy + hy - s / 2, across, s), "g": (cx, cy, across, s), "d": (cx, cy - hy + s / 2, across, s),
+        # The uprights fit between the bars, so no paint lies over paint.
+        "f": (cx - hx + s / 2, cy + up, s, hy - s * 1.5), "b": (cx + hx - s / 2, cy + up, s, hy - s * 1.5),
+        "e": (cx - hx + s / 2, cy - up, s, hy - s * 1.5), "c": (cx + hx - s / 2, cy - up, s, hy - s * 1.5),
+    }
+    out = []
+    strokes = FIGURES[digit]
+    for k in strokes:
+        x, y, sx, sy = seg[k]
+        if digit == 1:
+            x = cx   # a one stands in the middle
+        if k in "bcef":
+            # An upright runs on through a bar the figure hasn't got (the 4's open top, the 1, the 7's foot).
+            top, bot = y + sy / 2, y - sy / 2
+            if k in "bf" and "a" not in strokes:
+                top = cy + hy
+            if k in "ce" and "d" not in strokes:
+                bot = cy - hy
+            if k in "bf" and "g" not in strokes:
+                bot = cy
+            if k in "ce" and "g" not in strokes:
+                top = cy
+            y, sy = (top + bot) / 2, top - bot
+        out.append({"label": "%s %s" % (label, k), "kind": "line", "centre": [x, y], "size": [sx, sy]})
     return out
 
 
@@ -298,6 +341,9 @@ def nose_reach():
         if not f.endswith(".json") or f.startswith("_"):
             continue
         v = json.load(open(os.path.join(d, f)))
+        # (A kind too long for the bay is never stood on it: the noticeboard stands her beside it.)
+        if (v.get("shedBay") or {}).get("on", True) is False:
+            continue
         ends = ((v.get("body") or {}).get("rub") or {}).get("ends")
         if ends:
             out[f[:-5]] = -100.0 * float(min(ends))

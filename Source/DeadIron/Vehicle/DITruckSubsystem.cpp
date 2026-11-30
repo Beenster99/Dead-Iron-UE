@@ -7,8 +7,10 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Water/DIWaterSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDITruck, Log, All);
@@ -165,9 +167,10 @@ const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 		return nullptr;
 	}
 	DeadIronSim::HitchSpec::LoadFile(TCHAR_TO_UTF8(*Path), K->Hitch, &Err);
-	if (K->Spec.Tracked || (K->Spec.Trailer && !K->Hitch.IsTrailer))
+	// (A tracked kind drives on her tracks: Sim/Vehicle/Truck.cpp, Docs/VehicleSim.md "Tracks".)
+	if (K->Spec.Trailer && !K->Hitch.IsTrailer)
 	{
-		UE_LOG(LogDITruck, Warning, TEXT("Truck kind %s is tracked or a trailer with no coupling: not ported to the sim yet."), *Kind.ToString());
+		UE_LOG(LogDITruck, Warning, TEXT("Truck kind %s is a trailer with no coupling: not ported to the sim yet."), *Kind.ToString());
 		Missing.Add(Kind);
 		return nullptr;
 	}
@@ -191,12 +194,18 @@ void UDITruckSubsystem::HitchMembers()
 {
 	Members.clear();
 	MemberTrucks.Reset();
+	const UDIVehicleUpgradeSubsystem* Upgrades = UDIVehicleUpgradeSubsystem::Get(this);
 	for (ADITruck* T : Trucks)
 	{
 		DeadIronSim::TruckState* S = IsValid(T) ? T->SimState() : nullptr;
 		const DeadIronSim::HitchSpec* H = S && T->Sim() ? HitchOf(T->Kind) : nullptr;
 		if (!H) continue;
-		Members.push_back({S, T->Sim(), H, H->IsTrailer ? &T->Hitch : nullptr});
+		// (V5) Her own coupling numbers with her towing kits on (underlift, winch bar, tow pack, heavy
+		// drawbar, trailer air brakes); on another's underlift or winch bar, her coupling for it.
+		if (const DeadIronSim::HitchSpec* Own = Upgrades ? Upgrades->HitchOf(T) : nullptr) H = Own;
+		if (T->Hitch.IsTowed) H = &T->Hitch.Towed;
+		// (Every truck's own HitchState: a plain truck's is only read once she is put on a tow kit.)
+		Members.push_back({S, T->Sim(), H, &T->Hitch});
 		MemberTrucks.Add(T);
 	}
 }
@@ -208,6 +217,47 @@ bool UDITruckSubsystem::ToggleHitch(ADITruck* Trailer)
 	HitchMembers();
 	const int32 I = MemberTrucks.IndexOfByKey(Trailer);
 	return I != INDEX_NONE && DeadIronSim::HitchToggle(Members, size_t(I));
+}
+
+FString UDITruckSubsystem::ToggleTow(ADITruck* Truck)
+{
+	UWorld* W = GetWorld();
+	if (!W || W->GetNetMode() == NM_Client || !IsValid(Truck)) return TEXT("She can't be towed.");
+	HitchMembers();
+	const int32 I = MemberTrucks.IndexOfByKey(Truck);
+	if (I == INDEX_NONE) return TEXT("She can't be towed.");
+	// (Her front tow points, from her kind's tuning: no upgrade moves them.)
+	DeadIronSim::Json J;
+	const FString Path = DataDir() / (Truck->Kind.ToString() + TEXT(".json"));
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J)) return TEXT("She can't be towed.");
+	const std::string Why = DeadIronSim::TowToggle(Members, size_t(I), J);
+	if (Why.empty())
+	{
+		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] tow: %s %s"), *Truck->GetName(), Truck->Hitch.IsTowed ? TEXT("on a tow kit") : TEXT("let down off a tow kit"));
+	}
+	return UTF8_TO_TCHAR(Why.c_str());
+}
+
+ADITruck* UDITruckSubsystem::TowKitNear(const ADITruck* Truck, float Cm)
+{
+	const UDIVehicleUpgradeSubsystem* Upgrades = UDIVehicleUpgradeSubsystem::Get(this);
+	if (!IsValid(Truck) || !Upgrades) return nullptr;
+	ADITruck* Best = nullptr;
+	double BestD = Cm;
+	for (ADITruck* T : Trucks)
+	{
+		if (!IsValid(T) || T == Truck) continue;
+		const DeadIronSim::HitchSpec* H = Upgrades->HitchOf(T);
+		if (!H || !(H->HasUnderlift || H->HasWinchBar)) continue;
+		const DeadIronSim::V3 P = H->HasUnderlift ? H->Underlift : H->Hook;
+		const double D = FVector::Dist(T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(P)), Truck->GetActorLocation());
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = T;
+		}
+	}
+	return Best;
 }
 
 ADITruck* UDITruckSubsystem::TugOf(const ADITruck* Trailer) const

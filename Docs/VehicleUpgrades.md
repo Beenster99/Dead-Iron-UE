@@ -182,7 +182,7 @@ or stop with her exhaust under and she fills, as a real one would.
 
 ## Recovery gear (V3)
 
-Twelve rows in family `recovery`, their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
+Thirteen rows in family `recovery` (twelve from V3, the rear winch from V5), their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
 into the tool's `MODELS`), the rules that aren't tuning edits in `Sim/VehicleUpgrades/RecoveryGear.*`,
 tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
 
@@ -200,6 +200,7 @@ tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
 | `sumpGuard` | `sump` (new point, below) | guard, zone `under`, takes 90 % (her track rod too) |
 | `rockSliders` | `sills` (new point, below) | guard, zone `sills`, takes 85 % |
 | `plankMounts` | rear | `kit`: two more planks |
+| `rearWinch` (V5) | rear, `rearWinch` | `rearWinch.on` 1: a second winch with its own hook (below) |
 
 **Her own winch numbers.** Sim/Recovery's `RecoverySpec` is read from her tuning JSON like her
 `VehicleSpec`, so `winch.*` edits are ordinary edits. `UDIVehicleUpgradeSubsystem` builds her a
@@ -232,8 +233,43 @@ the bullbar's rails ahead of that (0.2 to 0.25 m, the low rail parted for the li
 her bumper at the outer ends), and V2's oil cooler raised above the winch (y 0.06 to 0.36 m). At her
 tail the plank mounts' rail runs across the top of the reserve can rack, on two brackets outboard of it.
 
-Left for later: a second, separate winch (one each end) needs a second hook in the recovery world; the
-ground anchor goes with the Thane's recovery spade in V5.
+The ground anchor goes with the Thane's recovery spade in V5.
+
+### The rear winch (V5)
+
+`rearWinch` (£1,100, 90 kg, needs an engine, slot `rearWinch`) is a second winch slung under her tail,
+with its own cable and hook, on every kind with an engine. Its model (`recovery_models.py` `rear_winch`)
+sits inboard of her rear bumper face, below its middle (offset [0, -0.235, 0.13], size [0.7, 0.23, 0.24]
+in the rear point's box), clear of the reserve can rack and the tow hitch slot outboard of it and the
+hydraulic ramps' pump to her left.
+
+**Her tuning.** Every kind with an engine has a `rearWinch` block beside `winch`: `on` 0 (the upgrade sets
+it 1), `fairlead` 0.2 m below her rear point's middle and 0.02 m behind her bumper face, `hookRest` 0.15 m
+behind that, `maxCable` 30 m, her front winch's `speed`, and `pull` 0.6 x her kind's own winch's.
+`RecoverySpec` reads it into `HasRear` and `RearWinch` (an engine-driven drum whatever her front one is:
+a front drum upgrade doesn't change it).
+
+**In the recovery world** (`Sim/Recovery/Recovery.*`) her rear winch is a slot of its own, made by
+`AddTruck` and `Retarget` (`SyncRear`) and dropped with her by `RemoveTruck`, or by `Retarget` when the
+upgrade comes off (its hook goes with it). It shares her `TruckState` and sim and holds its own
+`WinchState`, so the hands (`TakeHook`, `AttachHook`, `DropHook`, `Reeve`, `LetGo`) work on it by its
+slot as on any winch. It is never a truck to hook on or to step: `SlotOf` and `Find` give her own slot,
+`MainOf` and `RearOf` go between the two, `WinchOf(her slot)` steps both drums (their pulls on her and
+on what each is hooked to, their drag on her crank summed), and `WinchOf(the rear slot)` is null. A
+truck's pull on another is now kept by the pulling winch's slot (`Truck::Pulled`), so two winches on one
+truck both pull. `UDIRecoverySubsystem` gives the rear slot her truck too (`MapRear`), `SlotOf` skips it,
+and `WinchSlot(T, Which)`, `HookRest`/`Fairlead(T, Out, Which)`, `HostTakeHook(..., Which)` and
+`HostLever(..., Which)` take 0 for her front winch, 1 for the rear; `HeldSlot(P)` is the hook a player
+holds. `FDIWinchSnap::Which` tells the clients which it is: `ADIRecoveryState` draws each cable and
+hook (the rear one's hook turned to face away from her tail), and `UDIRecoveryHands` offers both hooks,
+works U and Y at the nearer fairlead, and in her seat works the rear winch while its hook is out and her
+front one's is home.
+
+Tests: `recovery_gear_test` (a Ranger with the rear winch draws a free-rolling Ranger 7 m in to her
+tail while her front winch drags her 13 m to a post, both lines taut at once; her own tow hook refused
+for the rear hook; refused on the Sixty with no engine; unbolted and bolted on again; she goes and it
+goes with her), and on the PC `Tools/haul_test.ps1` step `haul:rear-winch` (bolted on the Carrier, its
+hook taken from its rest at her tail and put back).
 
 ## V4: cab, lights and air
 
@@ -314,9 +350,9 @@ lane it keeps to in the point for `check_room`; where its model sits is the poin
 
 ## V5 role kits: hauling and towing (part B)
 
-Family `role`. The Carrier's deck kits first (PR 1); the Drover's underlift, the Wayfarer's tow pack and
-winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes, and the low trailer's kits
-follow. The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
+Family `role`. The Carrier's deck kits (PR 1), the towing kits: the Drover's underlift, the Wayfarer's tow pack
+and winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes (PR 2); the Sixty low trailer's
+extra axle, steering dolly and loading winch (PR 3, with her tuning: Docs/Haul.md "The low trailer"). The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
 
 | Upgrade | Point | What it does |
 |---|---|---|
@@ -325,14 +361,234 @@ follow. The deck itself (ramps, rails, the winch taking a truck up to the headbo
 | Tilt bed `tiltBed` | bed, the rams under her middle | `deck.tilt` 1: let down, one straight slope foot to headboard |
 | Deck extensions `deckExtensions` | bed, channels under her tail | `deck.overhang` +1, `deck.capacity` +2000 |
 | Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1 |
+| Underlift `underlift` | rear (slot `towHitch`), folded under her tail | Drover: `underlift.on` 1 |
+| Tow pack `towPack` | rear (slot `towHitch`) | Wayfarer: `tow.rating` +1500, `tow.trailerBrake` 1.3 |
+| Winch bar `winchBar` | bed, lying on her floor | Wayfarer: `winchBar.on` 1 |
+| Ballast blocks `ballastBlocks` | bed, in her ballast box | Colossus: 6000 kg, `ballast` (outside her allowance) |
+| Heavy drawbar `heavyDrawbar` | rear (slot `towHitch`) | Colossus: `tow.rating` +40000 |
+| Trailer air brakes `trailerAirBrakes` | sills, a tank each side | Colossus: `tow.trailerBrake` 1.6; needs an engine |
+| Extra bogie axle `extraAxle` | bed, under her deck ahead of her bogie | Sixty: `deck.capacity` +15000, `tyre.rearSpread` x1.5, `suspension.rear.stiffness` x1.3 |
+| Steering dolly `steeringDolly` | rear axle (slot `steering`) | Sixty: `steering.rear` 0.6, her last axle steered against her front |
+| Loading winch `loadingWinch` | bed, under the front of her deck (slot `winchDrum`) | Sixty: `winch.pony` 0.16, her winch winds with no tug |
 
 All five are `home` the Carrier (a deck is hers). Their models (`Tools/vehicle_upgrades/haul_models.py`)
 sit under her deck's floor or in its edge rails, so a carried truck never stands in one. Her own deck
 numbers come from her own tuning (`UDIVehicleUpgradeSubsystem::HaulOf`, `HaulSpec` beside her
 `RecoverySpec`). Checked in SimTest `deck_test` and on the PC by `Tools/haul_test.ps1`.
 
+## Cranes and lifting (V5 A)
+
+Ten rows in family `role` (Data/VehicleUpgrades/upgrades.json): seven cranes and booms (slot `crane`,
+needs an engine), two sets of legs (slot `legs`) and a counterweight. Their work is not an edit of her
+tuning: a crane row has a `crane` block, legs a `legs` block, the counterweight `craneMoment`
+(`Upgrade::bCrane`, `bLegs`, `CraneMoment`).
+
+| Row | Point | On | Reach (m) | Stages | Slew (each way) | Moment (kg m) | Most (kg) | Share, no legs | Rigs a truck |
+|---|---|---|---|---|---|---|---|---|---|
+| loadingCrane | bed front | any with room: Ranger, Carrier, Colossus | 1.6 to 3.6 | 2 | 130 | 2200 | 900 | 0.5 | no |
+| partsDavit | rear bracket | any | 0.9 to 1.3 | 1 | 100 | 300 | 250 | 1.0 | no |
+| heavyCrane | bed front | Carrier, Colossus | 1.9 to 6.0 | 3 | 140 | 9000 | 3000 | 0.45 | no |
+| surveyorJib | rear bracket | Surveyor | 1.7 to 4.5 | 2 | 140 | 3600 | 1200 | 0.5 | no |
+| longBoom | rear bracket | Drover, Colossus | 1.6 to 4.0 | 2 | 30 | 14000 | 6000 | 0.6 | yes |
+| twinBoom | rear bracket | Drover | 1.5 to 3.25 | 2 | 35 | 24000 | 10000 | 0.6 | yes |
+| aFrame | rear | Thane | 1.8 to 2.7 | 1 | 0 | 30000 | 12000 | 1.0 | yes |
+
+Legs: `stabiliserLegs` (sills, share 1.0, out 0.9 m) and `outriggers` (Drover and Colossus, share 1.25,
+out 1.4 m). `counterweight` (Drover, low on her front, 240 kg): its crane lifts a quarter more.
+
+**The rules** (Sim/VehicleUpgrades/TruckCrane, plain C++, SimTest truck_crane_test): what a crane lifts
+at a reach R from its slewing pivot is `min(MaxKg, MomentKgm x share x moment / max(R, ReachMin))`, all
+times its effect (worn, it lifts less). `share` is its `noLegs` with no legs down, her legs' share with
+them down (worn legs give part of theirs). `RigOf` reads her crane, legs and counterweights from what is
+on her; `Refuse` says why a load won't come up. The load on her hook pulls her down where it hangs
+(`HookLoad`), so she leans; her legs down are props at their feet (`LegForces`: push only, from where each
+foot stood when let down, a centimetre's sink under its share of her weight, damped, the pad gripping).
+The proof: a Ranger's loading crane takes 733 kg at 3 m with her legs down, 367 kg with them up, so her
+own engine (560 kg) comes up only with them down; 400 kg swung out to her side at 3 m rolls her 1.5
+degrees, and with her legs down 0.02.
+
+**The models** (Tools/vehicle_upgrades/crane_models.py): a crane is placed at the front of her bed
+(searched back from the bed front for floor and room behind her cab) or on a bracket at her tail (rails
+forward to her frame); its post is tall enough for the boom and its sheave to swing over her cab. The
+static part (`upg_<id>.glb`) is the base plate and slewing ring; its moving meshes are its column, boom,
+stages and head (`upg_<id>_column`, `_boom`, `_stage1`..., `_head`), each about its own pivot, in the
+place's `moving` list with their own surfaces; its `crane` block gives the pivot, pin height, the hook's
+drop below the head and each stage's travel. Legs are housings under her sills either side, outboard of
+her rails, searched for room along her and down, with legs and feet as moving meshes (`legL`, `footL`...)
+and the stowed pads in `legs.feet`. `crane_room` refuses a crane whose stowed pieces, or whose boom swung
+to either end of its slew with its stages out, cut any of her parts (but the floor under it) or an
+upgrade that can be on her with it. The importer brings each moving mesh in as a mesh of its own.
+
+**In the game**: `ADITruckCrane` is the shed's overhead hoist (`ADIOverheadHoist`) with its runway made a
+boom: the actor sits at the crane's pin on her, turned by its slew, its +X along the boom; the hoist's
+trolley along the runway is the hook's reach, its chain the hook's height. `UDIVehicleUpgradeSubsystem`
+makes one for each crane upgrade on a truck (host; replicated) and takes it away when it comes off. It
+re-rates the hoist's limiter every tick from `Rated` at the hook's reach, so asking it to lift more stops
+it (it still lets down). Its remote (the hoist's) rests on her by the crane's base (`RemoteRest`); the
+hoist hands work it, with Left/Right turning it (`TurnDir`) and the new keys `CraneOut` / `CraneIn` (Page
+Up / Page Down, LB + D-pad down / LB + left stick click) running the boom. Taken from its rest with her
+stood still, her legs run out (3 s) and let down (3 s); the crane adds `HookLoad` and `LegForces` to her
+own sim's pulls (`IDITruckPulls`). A crane only rigs a truck by her bumper if its row says `rigs`, and
+never its own truck. A truck crane is hers: the shed's hoist upgrade doesn't gate it.
+
+**Hands-off**: Tools\vehicle_upgrades_test.ps1 now ends with `crane-refused` (a Scout is told why a
+loading crane won't go on her), `crane` (the loading crane and legs go on the Ranger and a crane is made
+on her), `crane-legs-up` (560 kg on the hook at 3 m doesn't come up, and the limiter says so) and
+`crane-lifts` (her legs down, it comes up at least 20 cm).
+## V5: ground, crew and workshop kits
+
+Part C of stage V5 (parts A and B, the hauling and towing kits, are their own). Eleven upgrades in the
+family `role`, each refused on a truck too small for it. Checked in SimTest `role_kits_test` and on the
+PC by `Tools/role_kits_test.ps1`.
+
+| Upgrade | Point | Kinds | What it does |
+|---|---|---|---|
+| Dozer blade `dozerBlade` | nose (blade mounts) | Drover, Colossus, Thane | `blade` block: drag 26 kN, edge 0.62 m ahead of her front, drops 0.28 m. Switch `blade` in her cab |
+| Recovery spade `recoverySpade` | tail (spade mounts) | Drover, Colossus, Thane | `spade` block: holds 320 kN, 0.6 m behind her tail, drops 0.35 m. Switch `spade` |
+| Canvas tilt `canvasTilt` | cover (bed sides) | Ranger | `loadFloor.high` 1.5 m. Slot `bedBody` |
+| Hard body `hardBody` | cover | Ranger | `loadFloor.high` 1.6 m; carries a strap and a shovel. Slot `bedBody` |
+| Spotlight ring `spotlightRing` | roof | Ranger | four work beams, ahead, behind and to each side; `lamps.work` +0.8 |
+| Searchlight `searchlight` | roof | Scout | one beam, 6000 lm, 300 m, 2 to 5 deg; `lamps.extra` +0.5 |
+| Roll cage `rollCage` | cage (cab inside) | Scout | a guard, zone `roof`, takes 0.8 of a knock |
+| Parts store `partsStore` | bed | Wayfarer | racks down both sides (`takes`); carries 2 straps and a kinetic rope |
+| Workshop fit-out `workshopFitOut` | bed | box trailer | bench and vice, shelving, a field press (`press`) and a generator (`generator`); `takes` four rooms on her floor |
+| Tea stove `teaStove` | bed | Wayfarer | Interact at it at night: everyone at it waits for morning (`use` `morning`) |
+| Long-range wireless `longRangeWireless` | roof | Scout | needs `wirelessSet`; `radio.range` 0.25: a call's bearing also says how far off |
+
+**New points** (`upgrades.py` `points_of`): `nose` across her front below her bumper (or her hull's
+front), `tail` behind her chassis' end, `cover` over her bed, `cage` under her roof inside her cab. The
+heavy trucks' nose and tail take 1.2 t to 2.5 t; the rest have none, so a Ranger is told "she has no
+blade mounts to bolt it to".
+
+**New in a row**: `press` (true: the tool writes where its bed is into her vehicle.json place, `press`)
+and `takes` (rooms on her load floor, design frame `[x0, x1, z0, z1]`, that its racks or bench take:
+the cargo puts nothing there). The overlap rule at a point now applies only to two upgrades some kind can
+take together (the trailer's fit-out and a truck's compressor share a point name but never a truck). A
+row's `rim` (m) makes its lane only a band that wide round the rim of its box, across and along (the
+spotlight ring round a roof): an upgrade wholly inside its open middle (the wireless set) is clear of it.
+The fit-out shares the slot `bedFitting` with the kit lockers: a trailer has one or the other.
+
+**The blade and spade** (`Sim/VehicleUpgrades/GroundKit`): blocks in her tuning made by `set` edits,
+worked from switches in her cab (`TruckState::Blade`, `Spade`). The host's `UDIVehicleUpgradeSubsystem`
+is an `IDITruckPulls` source and runs `StepGroundKit` before each of her small steps:
+- the blade, down, going forward faster than 5 cm/s: every 25 cm its edge goes it levels round patches
+  across her rub width (and the stretch back to the last stroke) with `IDig::Level`, a new dig map op
+  (kind 4, `Code` the radius in cm) that zeroes depth and pushed-up mud and is sent to every machine
+  like the others; it drags up to its `drag` from 0.6 m/s;
+- the spade, down: its teeth dig in where they are, and a stiff spring (full hold over 12 cm, damped)
+  holds that spot back to there, up to `hold`; past that it ploughs (the spot follows her).
+Every machine draws the blade and spade parts let down by their `drop` while their switches are down
+(eased at 40 cm/s).
+
+**Loads**: `Cargo::Floor::High` (a stack's top over her floor, if not the tuning's) is her tuning's
+`loadFloor.high`; `UDICargoComponent` uses it and adds every fitted upgrade's `takes` to her fixed rooms.
+
+**The roll cage**: `InZone` zone `roof` (up near her roof, knocked down or from the side up high).
+
+**The field press**: the host makes an `ADIFieldPress` (an invisible replicated box tagged `DIBodyPress`)
+attached to a trailer whose fit-out works, its bed where the fit-out's press is drawn, and takes it away
+(letting down what lay in it) when the fit-out comes off or wears out. The repair rules and hands treat
+it as the shed's bench press (`UDIRepairSubsystem::PressesChanged` finds it again).
+
+**Proved** (SimTest `role_kits_test`, on made-up ground): a Drover with the blade down drives a track
+churned 40 cm deep and leaves it under 6 cm; a Ranger then drives it without being thrown about (her body
+turning under half as fast as on the churned one); blade up the ruts stay, blade down she is slower. A
+Drover parked on wet grass with her own winch's full pull at her fairlead is dragged over 2 m bare and
+holds within 30 cm with the spade down. A 1.4 m part is too tall for a bare Ranger's bed and fits under
+the tilt or body. The ring lights the ground over 10 m all round; the searchlight reaches over four
+times as far as the Scout's headlamps. On the PC (`Tools/role_kits_test.ps1`): the field press rides in
+the trailer and a bent wing is pumped straight in it; a Drover's blade levels as she drives and her spade
+digs in.
+
+**The fit-out's generator**: a row's `generator` (true) makes the tool write where it is drawn into her
+vehicle.json place (`generator`). The host makes an `ADIFitGenerator` (an invisible replicated box tagged
+`DIGenerator`, with a replicated `Key` "fitgen_<truck>") riding there while the fit-out works, and takes it
+away when it comes off. `ADIWorkPower` finds it like the shed's generator (`KeyOf` is its Key, the same on
+every machine and in the save; a line for one not made yet is kept until it is), so work lights plug
+into it, it is pulled over with Interact and filled from a jerry can. Its tank starts empty: no free
+diesel.
+
+**The tea stove**: a row's `use` names what Interact does at it (looked at within reach, like a shed
+upgrade's use: `UDIUpgradeHands`, `UDIVehicleUpgradeSubsystem::Usables` and `HostUse`). `morning` is the
+shed stove's own rule (`UDIUpgradeSubsystem::HostWaitForMorning`): at night, with everyone within 8 m of
+a stove, the clock goes to 7 o'clock; by day it just says it's warm.
+
+**The long-range wireless**: her tuning's `radio.range` (`VehicleSpec::RadioRange`). A call heard in her
+(`CallIn::Bearing`, given her `RadioBearing` and `RadioRange`) also says how far off the job is from the
+signal's strength, within that share: its search area is cut to a band of the cone.
+
+**Proved** (part C's second PR): SimTest `role_kits_test` checks the rows, that the long-range wireless
+is refused without the wireless set, and her tuning with both; `director_test` checks a ranged bearing
+still holds the site, says "km off" and covers under a third of the cone's area. On the PC: the
+fit-out's generator rides in the trailer, is found as a generator with an empty tank and goes with the
+fit-out; a Wayfarer's tea stove can be used.
+
+**Waiting**: the Thane's tracks are ported (Docs/Tracks.md), so her blade and spade now work on her too;
+wide tracks are built (below). Crew benches wait for a
+way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
+view).
+
+### Wide tracks (V5)
+
+`wideTracks` (family `running`, tier 4, £1,800, 1,100 kg) goes on the Thane only (`home`), at her new
+fitting point `tracks` (`upgrades.py` `points_of`: beside her left track's outer edge, the loop's height and
+length; 1,500 kg). Its edits are the only ones allowed under her `track` block (`Forbidden` lets
+`track.width`, `track.spread` and `track.sideMu` through; the rest of it is her build): width x1.4 (0.61 to
+0.85 m: her bearing area, `K.Bearing`, and where her marks press), spread x1.25 (sinking and drag), side
+grip x1.08 (she slews a little more heavily).
+
+Its model (`running.py` `wide_tracks`) is one plate's extension in that plate's own frame: a shoe as thick as
+the plate's ground side, a grouser and a painted bracket over the plate's end. vehicle.json marks the place
+`onPlates`: the game draws the place's own mesh as an instanced copy on every plate of her left track, and
+a child copy (turned round about the plate's y) on every plate of her right, each going round with its
+plate (`ADITruck::DrawTrackGear`, `PlateRiderL` / `PlateRiderR`). Its four bolts are where her left track's
+bottom run plates nearest her middle stand at rest (drawn there; after she has driven, the plates there
+are others).
+
+**Proved**: SimTest `wide_tracks_test`: on the Thane only and every other kind told why not; her tracks 40 %
+wider and spread, half that worn half way, her road wheels' places still refused; driven 20 s in second on
+soft earth she sinks 0.021 m against 0.037 m bare, her ruts 0.010 m against 0.016 m, and she is not slowed.
+`vehicle_upgrades_test` checks its place in her register (paint, bolts, not on her as she comes).
+
+## Balance and paths (V6)
+
+**Tiers.** Each row of `upgrades.json` has a `tier` (1 to 5): the contract tier that must be open
+(`DeadIronContracts::Book::TierOpen`, from reputation) before the parts book sells it. 28 upgrades are
+on sale from the start, 23 at tier 2, 19 at tier 3, 15 at tier 4 and 2 at tier 5 (the Drover's twin
+booms and the Thane's A-frame). The tool copies `tier` onto every upgrade place in vehicle.json;
+`Sim/Shop/Catalogue` reads it (`Item::Tier`), its details say "On sale: from the start" or "once tier N
+contracts are open", and `TierWhy` gives the refusal the book shows ("Not sold to you yet: …"). The
+book's Add button checks it on every machine (`UDIContractSubsystem::TierOpen` replicates), and the
+host checks it again in `HostOrder`, so a client can't order past it.
+
+**Prices.** No upgrade costs more than 12 hours of the average pay of its tier's contracts (each type's
+pay over `workShare` of its work clock plus travel). The big cranes and boom kits came down for it
+(heavy deck crane £4400, hydraulic jib £3600, long boom £3800, twin booms £5200, A-frame £4800,
+loading crane £1600; underlift and workshop fit-out £2400; extra axle £2600).
+
+**The career** (`Data/VehicleUpgrades/career.json`, `Sim/VehicleUpgrades/Career`). A scripted team
+starts with the free Ranger and an empty purse, works the contract types it can do at its top two open
+tiers (what each type needs: `needs`, in trucks, kinds and upgrade capabilities such as lamps, crane,
+big crane, boom) and buys down `fleet` (every truck kind and the kit that opens the big work) as soon
+as each is affordable and on sale. SimTest `career_test` runs it: the whole fleet in 81 hours of work
+(limit 90), never more than 12 hours waiting for the next thing (longest 10.2 h, the A-frame), the
+purse never below nothing; and each contract type's needs are on sale by the tier it is offered at.
+
+**The build sheet** (`Sim/VehicleUpgrades/BuildSheet`). `BuildSheet(Book, Fitted, AllowanceKg)`: a
+heading (upgrades' weight against her allowance; ballast doesn't count) and a line per upgrade on her
+with what it does in words and its state (sound, worn with its share, worn out, or "does nothing" with
+`Lacks`' reason). The words come from a table of every tuning number an upgrade edits (a new edit path
+without words fails `build_sheet_test`), then its crane, legs, guard, kit, gauges, press, generator.
+`UDIVehicleUpgradeSubsystem::SheetOf(Truck)` builds it on any machine, and **Your trucks**
+(`VehicleUpgrades/SDITruckSheets`), a panel of its own on **Tab** (pad **LB + View**, free in both places;
+the person's ask, 30 Nov 2026, in place of an Esc menu page), lists every truck's. The backpack moved
+from Tab to **I** for it.
+
+Wear and repair, and trucks arriving with an old upgrade, were built in V0.
+
 ## Checks
 
+- SimTest `career_test` and `build_sheet_test` (V6): see Balance and paths above.
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
   register; a place on her exactly where `Fits` says; refusals with their reasons (too heavy, too big,
   no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;
@@ -377,7 +633,13 @@ numbers come from her own tuning (`UDIVehicleUpgradeSubsystem::HaulOf`, `HaulSpe
   compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
   picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
 - SimTest `deck_test` (V5, Docs/Haul.md): each Carrier kit doing its job against her plain deck.
+- SimTest `tow_test` (V5, Docs/Haul.md "Towing"): the underlift, winch bar, tow pack, heavy drawbar,
+  trailer air brakes and ballast blocks.
 - `Tools/haul_test.ps1` on the PC (solo): a dead Ranger winched up a Carrier's hydraulic ramps and home.
+
+- SimTest `role_kits_test` (V5 part C): the blade, spade, loads, lamps, cage, store and fit-out above.
+- `Tools/role_kits_test.ps1` on the PC (solo): the trailer's field press straightening a bent wing, the
+  Drover's blade levelling and spade digging in.
 - CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
 
 ## Adding an upgrade (V1 onwards)

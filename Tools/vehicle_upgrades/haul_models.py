@@ -109,5 +109,172 @@ def models(Model, At):
             d.box('black_metal', (min(xi, xi - s * 0.05) - 0.0, -0.028, 2.2), (max(xi, xi - s * 0.05), 0.02, 2.29))  # stowed strap's ratchet
         return md, d.bolts, []
 
+    # ---- towing (PR 2): in each row's box about its offset ----
+
+    def underlift(m, u, p):
+        """The underlift folded under her tail: a boom of two nested box sections on a hinge plate, a
+        cross head on its end with two forks folded up, and a ram along its top."""
+        md = Model()
+        d = At(md, offset(u))
+        d.box('paint_frame', (-0.34, 0.02, -0.02), (0.34, 0.038, 0.13))          # hinge plate up to her crossmember
+        d.box('paint_frame', (-0.09, -0.035, -0.128), (0.09, 0.015, 0.12))       # outer boom
+        d.box('black_metal', (-0.03, 0.016, -0.1), (0.03, 0.035, 0.1))           # its ram
+        d.box('paint_frame', (-0.33, -0.032, -0.134), (0.33, -0.002, -0.092))     # cross head
+        for x in (-0.28, 0.24):
+            d.box('raw_steel', (x, 0.002, -0.13), (x + 0.04, 0.03, -0.095))      # forks folded up
+        for x in (-0.3, 0.3):
+            d.box('raw_steel', (x - 0.011, 0.04, 0.04), (x + 0.011, 0.042, 0.062))
+            d.bolt(x, 0.039, 0.05)
+        return md, d.bolts, []
+
+    def tow_pack(m, u, p):
+        """A rated tow bracket: a plate on her crossmember, a ball on a drop plate, a seven-pin socket and
+        a brake line coupling beside it."""
+        md = Model()
+        d = At(md, offset(u))
+        d.box('paint_frame', (-0.3, 0.0, 0.02), (0.3, 0.038, 0.12))              # bracket
+        d.box('paint_frame', (-0.05, -0.035, -0.08), (0.05, 0.0, 0.1))           # drop plate
+        d.box('raw_steel', (-0.03, -0.03, -0.13), (0.03, 0.02, -0.08))           # the ball
+        d.box('black_metal', (0.12, -0.03, -0.03), (0.18, 0.0, 0.02))            # seven-pin socket
+        d.box('rubber', (-0.18, -0.03, -0.03), (-0.13, 0.0, 0.02))               # brake line coupling
+        for x in (-0.25, 0.25):
+            d.box('raw_steel', (x - 0.011, 0.04, 0.06), (x + 0.011, 0.042, 0.082))
+            d.bolt(x, 0.039, 0.07)
+        return md, d.bolts, []
+
+    def winch_bar(m, u, p):
+        """The winch bar lying on her bed floor: two tubes from a towing eye spread to two pins, a cross
+        tube, and the safety chains coiled beside it."""
+        md = Model()
+        d = At(md, offset(u))
+        for s in (-1, 1):
+            for k in range(6):
+                z0 = -0.42 + k * 0.13
+                x = s * (0.05 + (k + 0.5) / 6 * 0.45)
+                d.box('paint_frame', (x - 0.025, -0.05, z0), (x + 0.025, -0.0, z0 + 0.13))   # the A's legs, stepped
+            d.box('raw_steel', (s * 0.53 - 0.03, -0.05, 0.34), (s * 0.53 + 0.03, 0.02, 0.4))  # pins
+        d.box('paint_frame', (-0.3, -0.045, 0.05), (0.3, -0.005, 0.09))           # cross tube
+        d.box('raw_steel', (-0.06, -0.05, -0.45), (0.06, -0.01, -0.38))           # towing eye
+        d.box('raw_steel', (0.36, -0.05, -0.3), (0.56, -0.02, -0.1))              # chains, coiled
+        for x in (-0.4, 0.4):
+            d.box('raw_steel', (x - 0.011, -0.05, -0.42), (x + 0.011, -0.04, -0.398))
+            d.bolt(x, -0.045, -0.41)
+        return md, d.bolts, []
+
+    def ballast_blocks(m, u, p):
+        """Cast iron blocks stacked two high in her ballast box, each with a lifting eye, and two chains
+        over them to rings in her bed."""
+        md = Model()
+        d = At(md, offset(u))
+        for i in range(4):
+            x0 = -0.98 + i * 0.49
+            for j in range(2):
+                z0 = -0.58 + j * 0.58
+                d.box('paint_frame', (x0 + 0.005, -0.35, z0 + 0.005), (x0 + 0.485, -0.02, z0 + 0.575))
+                d.box('paint_frame', (x0 + 0.02, 0.0, z0 + 0.02), (x0 + 0.47, 0.3, z0 + 0.56))
+                d.box('raw_steel', (x0 + 0.22, 0.302, z0 + 0.27), (x0 + 0.27, 0.34, z0 + 0.31))   # lifting eye
+        for z in (-0.3, 0.3):
+            d.box('raw_steel', (-0.99, 0.342, z - 0.015), (0.99, 0.35, z + 0.015))    # chains over
+            for x in (-0.97, 0.97):
+                d.box('raw_steel', (x - 0.02, -0.344, z - 0.02), (x + 0.02, 0.338, z + 0.02))
+                d.bolt(x, -0.342, z)
+        return md, d.bolts, []
+
+    def heavy_drawbar(m, u, p):
+        """A forged jaw on a deep crossmember: two cheeks, a pin through them with its handle, and the
+        crossmember's flanges bolted to her frame."""
+        md = Model()
+        d = At(md, offset(u))
+        d.box('paint_frame', (-0.34, -0.01, 0.0), (0.34, 0.038, 0.13))           # crossmember
+        for x in (-0.09, 0.05):
+            d.box('raw_steel', (x, -0.038, -0.13), (x + 0.04, 0.02, 0.0))         # cheeks
+        d.box('raw_steel', (-0.11, -0.012, -0.09), (0.11, 0.008, -0.07))          # the pin
+        d.box('paint', (0.11, -0.012, -0.09), (0.2, 0.004, -0.075))               # its handle
+        for x in (-0.3, -0.2, 0.2, 0.3):
+            d.box('raw_steel', (x - 0.011, 0.04, 0.05), (x + 0.011, 0.042, 0.072))
+            d.bolt(x, 0.039, 0.06)
+        return md, d.bolts, []
+
+    def trailer_air_brakes(m, u, p):
+        """Two air tanks along her sills, one each side, on straps, with a drain cock under each, and the
+        red and yellow line couplings on her left."""
+        md = Model()
+        d = At(md, offset(u))
+        for s in (-1, 1):
+            x0, x1 = (0.95, 1.29) if s > 0 else (-1.29, -0.95)
+            d.box('paint_frame', (x0, -0.085, -0.17), (x1, 0.085, 0.17))         # the tank
+            for z in (-0.12, 0.12):
+                d.box('black_metal', (x0 - 0.002, 0.087, z - 0.02), (x1 + 0.002, 0.098, z + 0.02))   # strap
+                d.bolt(x0 + 0.17, 0.095, z)
+            d.box('raw_steel', ((x0 + x1) / 2 - 0.01, -0.1, -0.01), ((x0 + x1) / 2 + 0.01, -0.087, 0.01))  # drain cock
+        d.box('paint', (0.6, -0.05, -0.19), (0.66, 0.0, -0.13))                   # red coupling
+        d.box('paint_frame', (0.7, -0.05, -0.19), (0.76, 0.0, -0.13))             # yellow coupling
+        return md, d.bolts, []
+
+    def extra_axle(m, u, p):
+        """A third axle under her deck ahead of her bogie: a beam on two air bags from hangers under her
+        floor, and twin wheels each end (each tyre a round of three boxes, its rim on the outside)."""
+        md = Model()
+        d = At(md, offset(u))
+        d.box('black_metal', (-0.8, -0.05, -0.06), (0.8, 0.07, 0.06))             # the beam
+        for s in (-1, 1):
+            x0, x1 = (0.82, 1.58) if s > 0 else (-1.58, -0.82)
+            d.box('rubber', (x0, -0.47, -0.2), (x1, 0.48, 0.2))                    # tyres: a round of boxes
+            d.box('rubber', (x0 + 0.003, -0.19, -0.48), (x1 - 0.003, 0.2, 0.48))
+            d.box('rubber', (x0 + 0.006, -0.39, -0.39), (x1 - 0.006, 0.4, 0.39))
+            xr = x1 + 0.002 if s > 0 else x0 - 0.012
+            d.box('raw_steel', (xr, -0.2, -0.2), (xr + 0.01, 0.21, 0.2))            # the rim's face
+            hx = (0.802, 0.817) if s > 0 else (-0.817, -0.802)
+            d.box('raw_steel', (hx[0], -0.08, -0.08), (hx[1], 0.09, 0.08))           # hub, inside the tyres
+            d.box('rubber', (s * 0.55 - 0.1, 0.072, -0.1), (s * 0.55 + 0.1, 0.36, 0.1))         # air bag
+            d.box('paint_frame', (s * 0.55 - 0.12, 0.362, -0.13), (s * 0.55 + 0.12, 0.47, 0.13))  # hanger
+            for z in (-0.09, 0.09):
+                d.box('raw_steel', (s * 0.55 - 0.011, 0.472, z - 0.011), (s * 0.55 + 0.011, 0.48, z + 0.011))
+                d.bolt(s * 0.55, 0.476, z)
+        return md, d.bolts, []
+
+    def steering_dolly(m, u, p):
+        """Her last axle's steering: an arm at each end, a track rod behind the axle between them, and a
+        ram along her centre line (its rod forward to her turntable's link) on a plate bolted to the axle."""
+        md = Model()
+        d = At(md, offset(u))
+        d.box('raw_steel', (-0.76, -0.11, -0.25), (0.76, -0.07, -0.21))           # track rod
+        for s in (-1, 1):
+            d.box('paint_frame', (s * 0.74 - 0.04, -0.12, -0.27), (s * 0.74 + 0.04, -0.06, 0.04))   # steering arm
+        d.box('paint_frame', (-0.2, 0.1, -0.12), (0.2, 0.13, 0.12))               # plate on the axle
+        d.box('black_metal', (0.04, 0.0, -0.28), (0.12, 0.08, 0.06))               # the ram
+        d.box('raw_steel', (0.065, 0.02, 0.062), (0.095, 0.05, 0.29))              # its rod, forward
+        d.box('black_metal', (0.06, 0.082, -0.1), (0.1, 0.098, -0.06))            # its mount to the plate
+        for x in (-0.15, 0.15):
+            for z in (-0.08, 0.08):
+                d.box('raw_steel', (x - 0.011, 0.132, z - 0.011), (x + 0.011, 0.14, z + 0.011))
+                d.bolt(x, 0.136, z)
+        return md, d.bolts, []
+
+    def loading_winch(m, u, p):
+        """A small petrol engine under the front of her deck, beside a drum between two end plates, all on
+        a cradle bolted up under her floor; its fuel tank on top of the engine, its exhaust out the side."""
+        md = Model()
+        d = At(md, offset(u))
+        d.box('paint_frame', (-0.58, 0.24, -0.38), (0.58, 0.26, 0.38))            # cradle plate under the floor
+        for x0, x1 in ((-0.56, -0.52), (0.52, 0.56)):
+            d.box('paint_frame', (x0, -0.26, -0.36), (x1, 0.238, 0.36))            # cradle sides
+        d.box('paint', (-0.5, -0.2, -0.3), (-0.08, 0.08, 0.22))                   # the engine
+        d.box('paint', (-0.46, 0.082, -0.22), (-0.14, 0.2, 0.1))                  # its fuel tank
+        d.box('raw_steel', (-0.5, -0.06, 0.222), (-0.42, 0.0, 0.34))              # exhaust
+        d.box('black_metal', (-0.06, -0.12, -0.12), (0.04, 0.1, 0.12))            # gearbox between
+        for x0, x1 in ((0.06, 0.1), (0.44, 0.48)):
+            d.box('paint_frame', (x0, -0.22, -0.2), (x1, 0.2, 0.2))                # drum's end plates
+        d.box('raw_steel', (0.102, -0.14, -0.14), (0.438, 0.14, 0.14))            # the drum
+        d.box('raw_steel', (0.12, -0.146, -0.11), (0.42, 0.146, 0.11))            # the cable on it
+        for x in (-0.5, 0.5):
+            for z in (-0.33, 0.33):
+                d.box('raw_steel', (x - 0.011, 0.262, z - 0.011), (x + 0.011, 0.27, z + 0.011))
+                d.bolt(x, 0.266, z)
+        return md, d.bolts, []
+
     return {'deckWinch': deck_winch, 'hydraulicRamps': hydraulic_ramps, 'tiltBed': tilt_bed,
-            'deckExtensions': deck_extensions, 'lashingPoints': lashing_points}
+            'deckExtensions': deck_extensions, 'lashingPoints': lashing_points,
+            'underlift': underlift, 'towPack': tow_pack, 'winchBar': winch_bar, 'ballastBlocks': ballast_blocks,
+            'heavyDrawbar': heavy_drawbar, 'trailerAirBrakes': trailer_air_brakes,
+            'extraAxle': extra_axle, 'steeringDolly': steering_dolly, 'loadingWinch': loading_winch}

@@ -27,6 +27,8 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, PartKind);
 	DOREPLIFETIME(ADILoosePart, PartId);
 	DOREPLIFETIME(ADILoosePart, PartMass);
+	DOREPLIFETIME(ADILoosePart, PartWear);
+	DOREPLIFETIME(ADILoosePart, PartFaults);
 	DOREPLIFETIME(ADILoosePart, MeshAsset);
 	DOREPLIFETIME(ADILoosePart, PartFinish);
 	DOREPLIFETIME(ADILoosePart, Work);
@@ -107,7 +109,33 @@ void ADILoosePart::HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>&
 	Maps.FromRep(PartKind, Work, WorkPaint);
 }
 
-FString ADILoosePart::Label() const { return DIPartShapes::Label(PartKind, PartId); }
+FString ADILoosePart::Label() const
+{
+	FString L = DIPartShapes::Label(PartKind, PartId);
+	// A plug goes in any of her holes for one (Docs/SparkPlugs.md): off her it is a spark plug, not "Spark plug 3".
+	const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(PartKind, PartId);
+	if (P && !P->Swap.empty())
+	{
+		int32 Sp = INDEX_NONE;
+		if (L.FindLastChar(TEXT(' '), Sp) && L.Mid(Sp + 1).IsNumeric()) L = L.Left(Sp);
+		if (FaultOf(TEXT("fouled")) > 0.5f) L += TEXT(" (fouled)");
+		else if (FaultOf(TEXT("burnt")) > 0.5f) L += TEXT(" (burnt out)");
+	}
+	return L;
+}
+
+void ADILoosePart::HostSetRecord(float InWear, const TArray<FDIPartFault>& InFaults)
+{
+	PartWear = InWear;
+	PartFaults = InFaults;
+}
+
+float ADILoosePart::FaultOf(FName Fault) const
+{
+	for (const FDIPartFault& F : PartFaults)
+		if (F.Name == Fault) return F.Amount;
+	return 0.f;
+}
 
 FVector ADILoosePart::CarryOffset(float InMass)
 {

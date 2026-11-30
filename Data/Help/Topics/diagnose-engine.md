@@ -6,7 +6,7 @@ order: 30
 keywords: engine, seized, seized engine, drowned, drowned engine, hydrolock, worn, worn engine, compression, low compression, blue smoke, burning oil, overheating, overheat, hot, boiling, steam, water, coolant, radiator, leak, leaking radiator, drip, drips, oil, oil leak, sump, dipstick, top up, engine crane, new engine
 covers: Docs/Diagnosis.md
 ---
-The engine itself, and the water and oil that keep it alive. Look at the radiator's water and the **dipstick** with the bonnet open, and under her for drips ([[fix-at-her]]).
+The engine itself, and the water and oil that keep it alive. Look at the radiator's water and the **dipstick** with the bonnet open, and under her for drips and puddles ([[fix-at-her]], [[leaks]]).
 
 ## Drowned engine
 
@@ -52,7 +52,7 @@ The engine itself, and the water and oil that keep it alive. Look at the radiato
 
 **Checklist**
 - Radiator cap off: the level is down again after you topped it up.
-- Drips under the front of her.
+- Drips and a green puddle under the front of her ([[leaks]]).
 
 **Fix**
 1. Top her water up from a **can of water** to get her home, and watch the water gauge.
@@ -64,7 +64,7 @@ The engine itself, and the water and oil that keep it alive. Look at the radiato
 
 **Checklist**
 - Dipstick out: lower than when you last topped her up.
-- Drips under the middle of her.
+- Drips and a dark puddle under the middle of her ([[leaks]]).
 
 **Fix**
 1. Keep her topped up from a **can of engine oil**.

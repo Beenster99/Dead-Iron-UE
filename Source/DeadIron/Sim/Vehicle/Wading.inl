@@ -268,7 +268,8 @@ void TruckSim::InWater(TruckState& t, double dt, const IWater& Water, const V3& 
 		Wh.WaterSurface = w.Surface;
 		t.InWater = true;
 		t.WaterLine = std::fmax(t.WaterLine, std::fmin(Over, 2 * R));
-		if (!WT || t.IsGone(WheelSlotW[i])) continue;
+		// (A tracked vehicle's road wheels have no tyres to float: her hull and her tracks are her body's.)
+		if (!WT || T.Tracked || i >= 6 || t.IsGone(WheelSlotW[i])) continue;
 		const double h = std::fmin(Over, 2 * RWheel);
 		const double Seg = CircleSegment(RWheel, h);
 		const double Air = Wh.Pressure > 0.05 ? 1 : WT->FlatTyreAir;

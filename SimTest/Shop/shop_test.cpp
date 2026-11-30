@@ -133,9 +133,32 @@ int main()
 		const Item* Fan = C.Find("ranger/fan");
 		SIMTEST_CHECK(Fan && Fan->bSold && Fan->Name == "Cooling fan" && Fan->Kg == 5 && Fan->bBonnet, "her fan is sold, weighed by its family, fitted with her bonnet open");
 		const Item* Pump = C.Find("ranger/injection");
-		const Item* Light = C.Find("scout/injection");
+		// (The Scout is a petrol engine now, with a carburettor: the Wayfarer's is the light diesel's pump.)
+		const Item* Light = C.Find("wayfarer/injection");
 		SIMTEST_CHECK(Pump && Pump->bSold && Pump->Name == "Injection pump" && Pump->Kg == 28 && Pump->Price == 140 && Pump->On.size() == 1 && Pump->On[0] == "Engine", "an injection pump: Dead Iron's weight and a quarter of its price, bolted to her engine");
 		SIMTEST_CHECK(Light && Light->Price < Pump->Price, "a light engine's pump costs less");
+		// Spark and glow plugs (Docs/SparkPlugs.md): one line each, a place for every cylinder, in her electrics.
+		const Item* Plug = C.Find("scout/plug");
+		SIMTEST_CHECK(Plug && Plug->bSold && Plug->Name == "Spark plug" && Plug->Places.size() == 4 && Plug->Group == "electrics" && Plug->bBonnet && !Plug->bTwoHands && Plug->Price >= 1,
+			"the Scout's spark plug is sold: one line for her four cylinders, in her electrics, fitted with her bonnet open");
+		const Item* Glow = C.Find("ranger/glow");
+		const Item* Glow8 = C.Find("colossus/glow");
+		SIMTEST_CHECK(Glow && Glow->bSold && Glow->Name == "Glow plug" && Glow->Places.size() == 6 && Glow8 && Glow8->Places.size() == 8, "a diesel's glow plug: six places on the Ranger, eight on the Colossus");
+		// (The Scout's glow plugs and injection pump are her diesel conversion's, extras: Docs/DieselConversion.md.)
+		const Item* SGlow = C.Find("scout/glow");
+		const Item* SPump = C.Find("scout/injection");
+		SIMTEST_CHECK(!C.Find("ranger/plug") && (!SGlow || SGlow->bAddon), "no spark plugs on a diesel; the petrol Scout's glow plugs only for her diesel conversion");
+		SIMTEST_CHECK(C.Find("scout/carburettor") && !C.Find("scout/carburettor")->bAddon && (!SPump || SPump->bAddon), "the Scout has a carburettor; an injection pump only for her conversion");
+		// Oil changes and coolant flushes (Docs/Fix.md): a sump plug for every engine, in her engine's group, no
+		// bonnet wanted; the drain tub and the waste drum on the kit aisle.
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "colossus", "scout", "wayfarer", "thane"})
+		{
+			const Item* Sp = C.Find(std::string(K) + "/sumpPlug");
+			SIMTEST_CHECK(Sp && Sp->bSold && Sp->Name == "Sump plug" && Sp->Group == "engine" && !Sp->bBonnet && Sp->Price >= 1, (std::string(K) + "'s sump plug is sold, in her engine's group").c_str());
+		}
+		const Item* Tub = C.Find("kit/drainTub");
+		const Item* Drum = C.Find("kit/wasteDrum");
+		SIMTEST_CHECK(Tub && Tub->bSold && Tub->Price >= 1 && Drum && Drum->bSold && Drum->Price > Tub->Price, "the drain tub and the waste drum are sold, the drum dearer");
 		const Item* Dynamo = C.Find("ranger/charging");
 		const Item* Alternator = C.Find("drover/charging");
 		SIMTEST_CHECK(Dynamo && Dynamo->Name == "Dynamo" && Alternator && Alternator->Name == "Alternator" && Alternator->Kg == 7, "a dynamo on one kind, an alternator on another");
@@ -175,7 +198,7 @@ int main()
 		SIMTEST_CHECK(Paints == DeadIronWorkshop::Palette::Count, "a tin of paint for every colour the spray gun has");
 		SIMTEST_CHECK(Coats == DeadIronWorkshop::Palette::CoatCount, "a tin of every top coat");
 		SIMTEST_CHECK(bNamed, "named as the workshop names them");
-		SIMTEST_CHECK(C.Find("use/grit") && C.Find("use/grit")->Tool == "blaster" && C.Find("use/primer"), "grit for the blaster, primer for the primer gun");
+		SIMTEST_CHECK(!C.Find("use/grit") && C.Find("use/primer"), "no grit sold (it is endless, the person 2026-11-30), primer for the primer gun");
 	}
 
 	SIMTEST_SECTION("The page's lists");
@@ -224,6 +247,14 @@ int main()
 		SIMTEST_CHECK(C.Price(*H, EGrade::Used) == H->Price, "only comes new");
 		Line L{"upgrade/helperSprings", 1, EGrade::New, ""};
 		SIMTEST_CHECK(C.CanOrder({L}, 139) == ERefusal::CantAfford && C.CanOrder({L}, 140) == ERefusal::None && C.PlaceOf(L) == "upg_helperSprings", "ordered from the purse like a part");
+		// V6: sold from a contract tier (upgrades.json `tier`).
+		const Item* A = C.Find("upgrade/aFrame");
+		SIMTEST_CHECK(H && H->Tier == 1 && TierWhy(*H, 1).empty(), "helper springs are on sale from the start");
+		SIMTEST_CHECK(A && A->Tier == 5 && !TierWhy(*A, 4).empty() && TierWhy(*A, 5).empty(), "the A-frame only once tier 5 is open, and the book says why");
+		bool bTierLine = false;
+		if (A)
+			for (const std::string& D : C.Details(*A)) bTierLine = bTierLine || D.find("tier 5") != std::string::npos;
+		SIMTEST_CHECK(bTierLine, "its details say when it comes on sale");
 	}
 
 	SIMTEST_SECTION("The book's contents and its drop-downs");
@@ -307,10 +338,9 @@ int main()
 		W[0].Place = "doorL";
 		SIMTEST_CHECK(C.CanOrder(W, 100000) == ERefusal::NoSuchPlace, "and not for a place it doesn't go");
 		// What the blast and paint tools use up is sold for the shed's shelf; what nothing uses up yet is shown, with why.
-		const Item* Grit = C.Find("use/grit");
 		const Item* Red = C.Find("use/paint0");
 		const Item* Drum = C.Find("use/dieselDrum");
-		SIMTEST_CHECK(Grit && Grit->bSold && Grit->bShelf && Grit->Shelf == "grit" && Red && Red->bSold && Red->bShelf, "grit and paint are sold, for the shelf");
+		SIMTEST_CHECK(Red && Red->bSold && Red->bShelf, "paint is sold, for the shelf");
 		SIMTEST_CHECK(Drum && !Drum->bSold && !Drum->Why.empty(), "a drum of diesel waits for something that fills from it");
 		int Sold = 0, OnShelf = 0;
 		for (const Item& I : C.All())
@@ -318,8 +348,8 @@ int main()
 			Sold += (I.Aisle == EAisle::Consumables && I.bSold && !I.bShelf) ? 1 : 0;
 			OnShelf += I.bShelf ? 1 : 0;
 		}
-		SIMTEST_CHECK(Sold == 4, "diesel, water, engine oil and charged batteries are sold: each comes as a thing to carry");
-		SIMTEST_CHECK(OnShelf == 22, "grit, primer, sixteen colours and four top coats go on the shelf");
+		SIMTEST_CHECK(Sold == 5, "diesel, water, engine oil, charged batteries and steel plate are sold: each comes as a thing to carry");
+		SIMTEST_CHECK(OnShelf == 21, "primer, sixteen colours and four top coats go on the shelf");
 		const Item* Spanner = C.Find("kit/spanner");
 		const Item* Plank = C.Find("kit/plank");
 		SIMTEST_CHECK(Spanner && !Spanner->bSold && Plank && Plank->bSold, "a tool every player carries isn't sold; a plank is");
@@ -334,36 +364,38 @@ int main()
 		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Shop/shop.json", ShopJson), "shop.json reads");
 		SupplyTuning T;
 		T.Read(ShopJson);
-		SIMTEST_CHECK(T.GritKg == 4 && T.PrimerL == 0.25 && T.PaintL == 0.3 && T.CoatL == 0.15, "the rates are shop.json's");
+		SIMTEST_CHECK(T.PrimerL == 0.25 && T.PaintL == 0.3 && T.CoatL == 0.15, "the rates are shop.json's");
 		SIMTEST_CHECK(T.Start.empty(), "a new game starts with nothing on the shelf: no free supplies (the person, 2026-11-29)");
 		// Every job the tools can ask for has something sold that fills it, and nothing sold for the shelf is for no job.
 		std::set<std::string> Keys;
 		Job J;
-		J.Act = EAct::Blast; Keys.insert(SupplyFor(J));
+		J.Act = EAct::Blast;
+		SIMTEST_CHECK(SupplyFor(J).empty(), "a blast takes nothing off the shelf: grit is endless");
 		J.Act = EAct::Prime; Keys.insert(SupplyFor(J));
 		for (int N = 0; N < Palette::Count; ++N) { J.Act = EAct::Paint; J.Colour = N; J.Finish = Palette::Finish(N % Palette::FinishCount); Keys.insert(SupplyFor(J)); }
 		for (int N = 0; N < Palette::CoatCount; ++N) { J.Act = EAct::Coat; J.Finish = Palette::Coat(N); Keys.insert(SupplyFor(J)); }
-		SIMTEST_CHECK(Keys.size() == 22, "22 things the tools use");
-		// The stock on the supplies shelves (the person, 2026-11-30): four props, one a class of supplies
-		// (Data/Shed/layout.json tags DIShopStock_grit, _primer, _paint, _coat). Every supply is in just one.
+		SIMTEST_CHECK(Keys.size() == 21, "21 things the tools use");
+		// The stock on the supplies shelves (the person, 2026-11-30): three props, one a class of supplies
+		// (Data/Shed/layout.json tags DIShopStock_primer, _paint, _coat). Every supply is in just one.
 		{
 			Shelf Stock;
 			for (const std::string& K : Keys)
 			{
 				int In = 0;
-				for (const char* Class : {"grit", "primer", "paint", "coat"}) In += K.compare(0, std::string(Class).size(), Class) == 0 ? 1 : 0;
+				for (const char* Class : {"primer", "paint", "coat"}) In += K.compare(0, std::string(Class).size(), Class) == 0 ? 1 : 0;
 				if (In != 1) { std::printf("    %s is in %d classes of stock\n", K.c_str(), In); SIMTEST_CHECK(false, "every supply shows as one class of stock on the supplies shelves"); }
 			}
-			SIMTEST_CHECK(Stock.HaveOf("paint") == 0 && Stock.HaveOf("grit") == 0, "an empty shelf shows no stock");
+			SIMTEST_CHECK(Stock.HaveOf("paint") == 0 && Stock.HaveOf("primer") == 0, "an empty shelf shows no stock");
 			Stock.Add("paint3", 2.5);
 			Stock.Add("paint11", 1.0);
 			Stock.Add("primer", 0.5);
-			SIMTEST_CHECK(Stock.HaveOf("paint") == 3.5 && Stock.HaveOf("primer") == 0.5 && Stock.HaveOf("coat") == 0 && Stock.HaveOf("grit") == 0, "the paint prop stands for all the colours together");
+			SIMTEST_CHECK(Stock.HaveOf("paint") == 3.5 && Stock.HaveOf("primer") == 0.5 && Stock.HaveOf("coat") == 0, "the paint prop stands for all the colours together");
 			std::string Layout, Row;
 			std::ifstream File("Data/Shed/layout.json");
 			while (std::getline(File, Row)) Layout += Row + "\n";
-			for (const char* Tag : {"DIShopStock_grit", "DIShopStock_primer", "DIShopStock_paint", "DIShopStock_coat", "DIShopShelfFirst"})
-				if (Layout.find(Tag) == std::string::npos) { std::printf("    no %s in Data/Shed/layout.json\n", Tag); SIMTEST_CHECK(false, "the shed has the delivery shelves and the four stock props"); }
+			SIMTEST_CHECK(Layout.find("DIShopStock_grit") == std::string::npos && Layout.find("stock grit") == std::string::npos, "no grit on the supplies shelves: it is endless");
+			for (const char* Tag : {"DIShopStock_primer", "DIShopStock_paint", "DIShopStock_coat", "DIShopShelfFirst"})
+				if (Layout.find(Tag) == std::string::npos) { std::printf("    no %s in Data/Shed/layout.json\n", Tag); SIMTEST_CHECK(false, "the shed has the delivery shelves and the three stock props"); }
 			// The shelves upgrade arrives empty (the person, 2026-11-30): nothing in the layout stands on a
 			// rack but the stock on the supplies shelves.
 			int Dressed = 0;
@@ -405,7 +437,7 @@ int main()
 		Job Prime; Prime.Act = EAct::Prime;
 		Job Paint; Paint.Act = EAct::Paint; Paint.Colour = 0; Paint.Finish = "gloss";
 		Job Coat; Coat.Act = EAct::Coat; Coat.Finish = "clear";
-		SIMTEST_NEAR(SupplyNeed(Blast, 2.0, T), 8.0, 1e-9, "blasting it takes 8 kg of grit");
+		SIMTEST_NEAR(SupplyNeed(Blast, 2.0, T), 0.0, 1e-9, "blasting it takes nothing: grit is endless");
 		SIMTEST_NEAR(SupplyNeed(Prime, 2.0, T), 0.5, 1e-9, "priming it half a litre");
 		SIMTEST_NEAR(SupplyNeed(Paint, 2.0, T), 0.6, 1e-9, "a colour 0.6 of a litre");
 		SIMTEST_NEAR(SupplyNeed(Coat, 2.0, T), 0.3, 1e-9, "lacquer 0.3");
@@ -413,30 +445,27 @@ int main()
 		SIMTEST_CHECK(SupplyFor(Matte) == SupplyFor(Paint), "a tin of a colour does any finish of it");
 
 		Shelf S;
-		SIMTEST_CHECK(!S.Check(Blast, 2.0, T).empty() && !S.Check(Prime, 2.0, T).empty(), "a new game's empty shelf blasts and primes nothing");
-		S.Set("grit", 10.0);
+		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && !S.Check(Prime, 2.0, T).empty(), "a new game's empty shelf primes nothing, but the blaster always blasts");
 		S.Set("primer", 1.0);
-		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "part of a bag of grit and a litre of primer blast and prime a door");
+		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "a litre of primer primes a door"); 
 		const std::string NoRed = S.Check(Paint, 2.0, T);
 		SIMTEST_CHECK(NoRed == "No red paint on the shelf: order a tin in the parts book.", "with no red on the shelf the gun says so, and what to do");
-		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 8.0, 1e-9, "the blast takes its grit");
-		SIMTEST_NEAR(S.Have("grit"), 2.0, 1e-9, "2 kg left");
-		const std::string Short = S.Check(Blast, 2.0, T);
-		SIMTEST_CHECK(Short == "Not enough blast grit on the shelf for that: it needs 8.0 kg and there's 2.0 kg. Order a bag in the parts book.", "too little for the next door: how much it needs and how much there is");
-		SIMTEST_CHECK(S.Check(Blast, 0.4, T).empty(), "but enough for a small part");
-		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 2.0, 1e-9, "the last of a bag still goes on");
-		SIMTEST_NEAR(S.Have("grit"), 0.0, 1e-9, "and the shelf never goes below nothing");
-		// A bag from the book: the pack's amount.
-		const Item* Bag = C.Find("use/grit");
+		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 0.0, 1e-9, "the blast takes nothing off the shelf");
+		SIMTEST_NEAR(S.Take(Prime, 1.6, T), 0.4, 1e-9, "priming takes its primer");
+		SIMTEST_NEAR(S.Have("primer"), 0.6, 1e-9, "0.6 litres left");
+		const std::string Short = S.Check(Prime, 4.0, T);
+		SIMTEST_CHECK(Short == "Not enough primer on the shelf for that: it needs 1.0 litre and there's 0.6 litres. Order a tin in the parts book.", "too little for a big part: how much it needs and how much there is");
+		SIMTEST_CHECK(S.Check(Prime, 0.4, T).empty(), "but enough for a small part");
+		SIMTEST_NEAR(S.Take(Prime, 4.0, T), 0.6, 1e-9, "the last of a tin still goes on");
+		SIMTEST_NEAR(S.Have("primer"), 0.0, 1e-9, "and the shelf never goes below nothing");
+		// A tin from the book: the pack's amount.
 		const Item* Tin = C.Find("use/paint0");
-		S.Add(Bag->Shelf, Bag->Amount);
 		S.Add(Tin->Shelf, Tin->Amount);
-		SIMTEST_NEAR(S.Have("grit"), 25.0, 1e-9, "a bag is 25 kg");
 		SIMTEST_CHECK(S.Check(Paint, 2.0, T).empty(), "a tin of red on the shelf: the gun sprays");
 		int Doors = 0;
 		while (S.Check(Paint, 2.0, T).empty() && Doors < 100) { S.Take(Paint, 2.0, T); ++Doors; }
 		SIMTEST_CHECK(Doors == 4, "a 2.5 litre tin does four doors, both faces");
-		SIMTEST_CHECK(SupplyAmount("grit", 12.52) == "12.5 kg" && SupplyAmount("primer", 1.0) == "1.0 litre" && SupplyAmount("paint3", 0.25) == "0.2 litres" && SupplyName("coat_enamel_black") == "black engine enamel",
+		SIMTEST_CHECK(SupplyAmount("primer", 1.0) == "1.0 litre" && SupplyAmount("paint3", 0.25) == "0.2 litres" && SupplyName("coat_enamel_black") == "black engine enamel",
 			"amounts and names in plain words");
 	}
 

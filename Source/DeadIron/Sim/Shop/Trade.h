@@ -11,7 +11,7 @@
 //     part for a day, never two days running). Reconditioned and used come and go.
 //   - CONDITION: a reconditioned part is sound and a little aged. A used one is rusty and grimy, and a
 //     panel may be rusted through or bent. The note says which, and each can be put right in the shed:
-//     blast and paint (grit and tins from this shop), body filler, the press or the ram (Docs/Repair.md).
+//     blast and paint (tins of primer and paint from this shop; grit is endless), body filler, the press or the ram (Docs/Repair.md).
 //   - SELLING: a part you don't need goes to Mr Hughes for scrap-yard money: a small share of new for a
 //     good one, less for rust, holes, dents and bends (DeadIronRepair::Worth), never under its scrap
 //     weight. All of a vehicle's parts sold come to less than she costs, so stripping one never pays.

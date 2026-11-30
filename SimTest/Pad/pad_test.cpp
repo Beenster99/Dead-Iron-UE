@@ -71,6 +71,12 @@ int main()
 	const FBinding* HelpSeat = Find("Help", Seat);
 	const FBinding* HelpFoot = Find("Help", Foot);
 	SIMTEST_CHECK(HelpSeat && HelpSeat->Button == EButton::Menu && HelpFoot && HelpFoot->Button == EButton::Up, "help is Menu in the seat, D-pad up on foot");
+	const FBinding* MapSeat = Find("Map", Seat);
+	const FBinding* MapFoot = Find("Map", Foot);
+	SIMTEST_CHECK(MapFoot && MapFoot->Button == EButton::Down && !MapFoot->bWithLB, "the map is D-pad down on foot");
+	SIMTEST_CHECK(!MapSeat, "no map button in the seat: D-pad down is the camera there (M on the keyboard)");
+	const FBinding* Further = Find("CamFurther", Seat);
+	SIMTEST_CHECK(Further && Further->Button == EButton::Down && !Further->bWithLB, "D-pad down in the seat moves the camera further off");
 
 	SIMTEST_SECTION("The game's default pad bindings (Game/DIKeys.cpp) are Dead Iron's");
 	{

@@ -17,8 +17,10 @@
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkshopSubsystem.h"
 
 using DeadIronHoist::ERig;
 
@@ -137,9 +139,9 @@ FString ADIHoistTest::PointName() const
 	return Target == ETarget::Front ? TEXT("her front bumper") : Target == ETarget::Back ? TEXT("her back bumper") : TEXT("her engine's lifting eye");
 }
 
-FString ADIHoistTest::Tag(const TCHAR* Step) const
+FString ADIHoistTest::Tag(const TCHAR* StepName) const
 {
-	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), Step);
+	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), StepName);
 }
 
 int32 ADIHoistTest::WheelsDown(bool bFrontEnd) const
@@ -441,6 +443,27 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				Go(EStep::Stow);
 				return;
 			}
+			// (Every lifting eye the hoist can see, from the hook as it draws it, so a failure says which
+			// one it took for nearest and why hers was passed over.)
+			const FVector HookAt = H->HookComponentWorld();
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: the hook drawn at %s, HookWorld %s, her engine's eye %s"), *HookAt.ToCompactString(), *H->HookWorld().ToCompactString(), *Point().ToCompactString());
+			if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+				for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+				{
+					const UDITeardownComponent* TD = WT.Get();
+					const DeadIronWorkshop::Register* Reg = TD ? TD->Reg() : nullptr;
+					if (!Reg) continue;
+					for (const DeadIronWorkshop::Place& P : Reg->Places)
+					{
+						if (!P.bEye) continue;
+						const FName N(UTF8_TO_TCHAR(P.Id.c_str()));
+						const UStaticMeshComponent* M = TD->MeshOf(N);
+						const FVector E = M ? M->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(TD->Kind(), P.Eye)) : FVector::ZeroVector;
+						UE_LOG(LogDeadIron, Log, TEXT("hoist:   %s %s %s %s: gone %d, mesh %d, eye %s, %.0f cm across, %.0f cm over"), *GetNameSafe(TD->GetOwner()),
+							TD->GetOwner() == Her.Get() ? TEXT("(hers)") : TEXT("(another)"), *TD->Kind().ToString(), *N.ToString(), TD->IsGone(N) ? 1 : 0, M ? 1 : 0, *E.ToCompactString(),
+							FVector::Dist2D(E, HookAt), HookAt.Z - E.Z);
+					}
+				}
 			Fail(Tag(TEXT("rig")), FString::Printf(TEXT("the hook %.0f cm over her engine's eye doesn't meet it (it says: %s; %s)"), H->HookWorld().Z - Point().Z, *O.Text, *Hints()));
 			return;
 		}

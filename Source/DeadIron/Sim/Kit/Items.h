@@ -52,6 +52,8 @@ struct ItemKind
 	double Kg = 1;       // empty
 	double Density = 0;  // kg a litre of what it holds
 	double Capacity = 0; // litres (or uses) when full; 0 for a thing that holds nothing
+	// It comes empty (bought or made: a drain tub, the waste drum), where a can comes full.
+	bool bEmpty = false;
 	// A tool every player always has (category Tool).
 	bool bBackpack = false;
 };
