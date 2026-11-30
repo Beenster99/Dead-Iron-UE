@@ -836,9 +836,13 @@ def water_material(mpc, mpc_names):
     try:
         sys.path.insert(0, os.path.join(project(), "Tools", "water"))
         import water_material as wm
-        return wm.build(sys.modules[__name__], mpc, mpc_names)
+        # (This file's own names, handed over as they are: run by -ExecutePythonScript it is __main__, and
+        # sys.modules["__main__"] is then the editor's, not this file, so it had none of them.)
+        import types
+        return wm.build(types.SimpleNamespace(**globals()), mpc, mpc_names)
     except Exception as e:  # noqa: BLE001
-        warn("the water's own material failed (%s); building the plain one" % e)
+        import traceback
+        warn("the water's own material failed (%s); building the plain one:\n%s" % (e, traceback.format_exc()))
     m = fresh("M_EstateWater", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     water = enum("MaterialShadingModel.MSM_SINGLE_LAYER_WATER")
     if water is not None:
@@ -863,6 +867,8 @@ def water_material(mpc, mpc_names):
     mel.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(g.const(0.06), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_METALLIC)
+    # (Clear: Single Layer Water's Opacity is how much of the base colour covers the water; unwired it is 1.)
+    mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_OPACITY)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
         g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")

@@ -234,14 +234,17 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const double Past = PastFord(T->GetActorLocation());   // cm, + beyond the ford
 		if (Ripples->IsOn()) MaxEnergy = FMath::Max(MaxEnergy, Ripples->LastEnergy());
 		for (const FDIDrawnWheel& W : T->Wheels())
-			BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * 45.0));
+			for (double Ahead = 30.0; Ahead <= 90.0; Ahead += 15.0)   // (the crest's place ahead of her tyre varies with speed)
+				BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * Ahead));
 		if (FMath::Abs(Past) < 1000.0) Frame(DeltaSeconds);   // within 10 m of the ford's middle
 		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
 		if (!bShotMid && FMath::Abs(Past) < 150.0)
 		{
 			bShotMid = true;
 			FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_ford_mid.png"), false, false);
-			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford, ripples %s, energy %.4f, bow %.3f m"), Ripples->IsOn() ? TEXT("on") : TEXT("off"), Ripples->LastEnergy(), BestBow);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford, ripples %s, energy %.4f, bow %.3f m; the field's middle %.1f m from her, %.2f m/s, front wheel %.2f m deep, height there %.3f m"),
+				Ripples->IsOn() ? TEXT("on") : TEXT("off"), Ripples->LastEnergy(), BestBow, FVector::Dist2D(Ripples->FieldCentre(), T->GetActorLocation()) / 100.0,
+				T->GetVelocity().Size() / 100.0, T->Wheels().Num() ? T->Wheels()[0].WaterDepth : 0.f, T->Wheels().Num() ? Ripples->HeightAt(T->Wheels()[0].Foot) : 0.f);
 		}
 		if (!bShotWake && Past > 700.0)
 		{
@@ -326,25 +329,38 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: a burn at %s, %d water meshes"), *At.ToString(), Ripples->WaterMeshCount());
 		return Next(11);
 	}
-	case 11:   // the bed alone
+	case 11:   // the bed alone: its picture to a file, then its pixels
 		if (In < 4.0) return;
-		ReadView(BedShot);
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_bed.png"), false, false);
-		Ripples->SetWaterShown(true);
 		return Next(12);
-	case 12:   // the water over it: the bed must show through, tinted
-	{
+	case 12:
+		if (In < 1.0) return;
+		if (!bAsked) return Capture();
+		if (!bGot && In < 10.0) return;
+		BedShot = MoveTemp(Got);   // (empty if nothing came: the comparison then says so)
+		Got.Reset();
+		ShotSize = GotSize;
+		bAsked = bGot = false;
+		Ripples->SetWaterShown(true);
+		return Next(13);
+	case 13:   // the water over it: its picture, then its pixels
 		if (In < 4.0) return;
-		TArray<FColor> Wet;
-		ReadView(Wet);
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_clear.png"), false, false);
+		return Next(14);
+	case 14:   // the bed must show through, tinted
+	{
+		if (In < 1.0) return;
+		if (!bAsked) return Capture();
+		if (!bGot && In < 10.0) return;
 		double R = 0, Change = 0, BedLum = 0, WetLum = 0;
-		const bool bHave = Compare(BedShot, Wet, R, Change, BedLum, WetLum);
-		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
-			R, Change, BedLum, WetLum);
-		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: couldn't read the view")); }
-		else if (R < 0.45) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R); }
-		else if (Change < 2.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change); }
+		const bool bHave = bGot && Compare(BedShot, Got, R, Change, BedLum, WetLum);
+		bAsked = bGot = false;
+		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: %d x %d captured; bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
+			ShotSize.X, ShotSize.Y, R, Change, BedLum, WetLum);
+		if (!bHave) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no picture captured to compare"));
+		else if (BedLum < 5.0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the picture is black (brightness %.0f)"), BedLum);
+		else if (R < 0.45) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R);
+		else if (Change < 2.0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change);
 		else Pass(FString::Printf(TEXT("water:clear r %.2f, tint %.1f"), R, Change));
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTargetWithBlend(PC->GetPawn(), 0.f);
 		if (ClearCam.IsValid()) ClearCam->Destroy();
@@ -386,13 +402,23 @@ bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
 	return Best < 1e18;
 }
 
-void ADIWaterTest::ReadView(TArray<FColor>& Out)
+// The view's pixels, as the screenshot takes them (the viewport's own read-back is black on some
+// machines): one screenshot is asked for with the capture hooked, which hands its pixels here instead
+// of to a file.
+void ADIWaterTest::Capture()
 {
-	Out.Reset();
-	FViewport* VP = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
-	if (!VP) return;
-	ViewSize = VP->GetSizeXY();
-	VP->ReadPixels(Out);
+	bAsked = true;
+	bGot = false;
+	CaptureHook = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &ADIWaterTest::Captured);
+	FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_capture.png"), false, false);
+}
+
+void ADIWaterTest::Captured(int32 Width, int32 Height, const TArray<FColor>& Colors)
+{
+	UGameViewportClient::OnScreenshotCaptured().Remove(CaptureHook);
+	Got = Colors;
+	GotSize = FIntPoint(Width, Height);
+	bGot = true;
 }
 
 // The middle of the view (a third each way), bare bed against the water over it: how alike their
@@ -400,7 +426,7 @@ void ADIWaterTest::ReadView(TArray<FColor>& Out)
 // much the water changes it (mean difference, of 255), and each one's mean brightness.
 bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const
 {
-	const int32 Wd = ViewSize.X, Ht = ViewSize.Y;
+	const int32 Wd = ShotSize.X, Ht = ShotSize.Y;
 	if (Wd <= 0 || A.Num() != Wd * Ht || B.Num() != A.Num()) return false;
 	auto Lum = [](const FColor& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; };
 	double Sa = 0, Sb = 0, Saa = 0, Sbb = 0, Sab = 0, Sd = 0;
