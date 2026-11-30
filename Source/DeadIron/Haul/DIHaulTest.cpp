@@ -12,6 +12,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Recovery/DIRecoveryState.h"
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Sim/Recovery/Recovery.h"
 #include "UnrealClient.h"
@@ -23,6 +24,7 @@
 namespace DIHaulTestDetail
 {
 const FName Ramps(TEXT("upg_hydraulicRamps"));
+const FName RearWinch(TEXT("upg_rearWinch"));
 // How far behind the ramps' foot the Ranger's nose stands (m: the rails take her within 1.6 m).
 constexpr double Gap = 0.8;
 } // namespace DIHaulTestDetail
@@ -327,11 +329,48 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 14:
+	{
+		// (V5 PR 4) The rear winch bolted on the Carrier: a second winch slot of hers in the recovery world.
+		if (In < 2.0) return;
+		UDITeardownComponent* Tear = L->FindComponentByClass<UDITeardownComponent>();
+		if (!Tear) { Fail(TEXT("rear-winch"), TEXT("the Carrier has no parts")); return; }
+		Tear->HostPutOn(RearWinch);
+		Next();
+		return;
+	}
+	case 15:
+	{
+		const int32 Back = Rec->WinchSlot(L, 1);
+		FVector Rest;
+		if (Back < 0 || !Rec->HookRest(L, Rest, 1) || !Rec->State() || !Rec->State()->WinchOf(L, 1))
+		{
+			if (In > 15.0) Fail(TEXT("rear-winch"), TEXT("bolted on, but no second winch at her tail after 15 s"));
+			return;
+		}
+		if (Back == Rec->SlotOf(L) || Rec->TruckAt(Back) != L) { Fail(TEXT("rear-winch"), TEXT("her rear winch isn't hers")); return; }
+		if (!Me) return;
+		// Its hook taken from its rest at her tail, and put back on it.
+		Me->TeleportTo(Rest + FVector(0, 0, 60.f) + (Rest - L->GetActorLocation()).GetSafeNormal2D() * 80.f, Me->GetActorRotation());
+		FString Why;
+		if (!Rec->HostTakeHook(Me, L, &Why, 1)) { Fail(TEXT("rear-winch"), TEXT("couldn't take its hook: ") + Why); return; }
+		if (Rec->HeldSlot(Me) != Back) { Fail(TEXT("rear-winch"), TEXT("took her front hook instead")); return; }
+		const DeadIronSim::WinchState* Front = Rec->World() ? Rec->World()->Winch(Rec->SlotOf(L)) : nullptr;
+		if (!Front || Front->Hook == DeadIronSim::EHook::Held) { Fail(TEXT("rear-winch"), TEXT("her front hook moved with it")); return; }
+		// (Carried back to its rest: the hand there, as the hands' carry would take it.)
+		Rec->World()->CarryHook(Back, UDIRecoverySubsystem::Who(Me), Rec->World()->HookHome(Back));
+		Rec->HostDropHook(Me);
+		const DeadIronSim::WinchState* W = Rec->World()->Winch(Back);
+		if (!W || W->Hook != DeadIronSim::EHook::Home) { Fail(TEXT("rear-winch"), TEXT("its hook didn't go back on its rest")); return; }
+		Pass(TEXT("rear-winch"));
+		Next();
+		return;
+	}
+	case 16:
 		if (In < 2.0) return;
 		Pass(TEXT("done"));
 		Next();
 		return;
-	case 15:
+	case 17:
 		if (In > 1.0) Quit();
 		return;
 	default:

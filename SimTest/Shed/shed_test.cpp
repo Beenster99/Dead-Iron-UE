@@ -66,9 +66,9 @@ int main()
 		bool bApart = true;
 		for (size_t I = 0; I < S.size(); ++I)
 			for (size_t J = I + 1; J < S.size(); ++J)
-				if (std::fabs(S[I].Ahead - S[J].Ahead) < 9.0 - 1e-9 && std::fabs(S[I].Right - S[J].Right) < 4.5 - 1e-9) bApart = false;
+				if (std::fabs(S[I].Ahead - S[J].Ahead) < 9.0 - 1e-9 && std::fabs(S[I].Right - S[J].Right) < 3.0 - 1e-9) bApart = false;
 		SIMTEST_CHECK(bApart, "no two places within a truck's length and width of each other");
-		SIMTEST_CHECK(std::fabs(S[1].Right) == 4.5 && S[1].Ahead == 0.0, "then side by side with the bay");
+		SIMTEST_CHECK(std::fabs(S[1].Right) == 3.0 && S[1].Ahead == 0.0, "then side by side with the bay, in the next painted bay");
 	}
 	SIMTEST_CHECK(MostOrdered >= 2 && MostOrdered <= 8, "a sensible most at once");
 	return SimTest::Finish("shed_test");

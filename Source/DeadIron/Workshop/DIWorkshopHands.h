@@ -99,6 +99,9 @@ public:
 	static bool HostFinishJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, DeadIronWorkshop::Job& J, FString& OutText);
 
 private:
+	// (The plug check hands a new plug to the player as the parts book's delivery would: Docs/SparkPlugs.md.)
+	friend class ADIPlugTest;
+
 	friend class ADIRecceTest;   // (Severity/DIRecceTest: the guest's hands, as its keys would)
 	friend class ADITorqueTest;  // (Workshop/DITorqueTest: sets the wrench straight to a bolt's torque)
 	friend class ADIBoltTest;    // (Workshop/DIBoltTest: the same, and a part put in its hands)
@@ -316,7 +319,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPutDown(FVector_NetQuantize10 At, float Yaw);
 	UFUNCTION(Server, Reliable)
-	void ServerFit(UDITeardownComponent* T);
+	void ServerFit(UDITeardownComponent* T, FName Into);
 	UFUNCTION(Server, Reliable)
 	void ServerSetOpen(UDITeardownComponent* T, FName Part, bool bOpen);
 	UFUNCTION(Server, Reliable)

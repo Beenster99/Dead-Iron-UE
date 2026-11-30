@@ -3,7 +3,7 @@
  "groups": [
   {"id": "engine", "name": "Engine and cooling", "match": ["engine", "snorkel", "radiator", "fan", "carburettor"]},
   {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*"]},
-  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "battery*", "lamp*"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*"]},
   {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
   {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},

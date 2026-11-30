@@ -81,6 +81,10 @@ public:
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
 	FString TakeOffRefusal(FName Part, bool bCrane) const;
 	FString FitRefusal(FName FromKind, FName Part) const;
+	// The place a loose part of FromKind's Part goes into on her: Part itself, except a spark or glow plug,
+	// which goes in whichever of her holes for one is empty, the nearest to Near (world) or the first
+	// (NAME_None: every one has a plug in). Docs/SparkPlugs.md.
+	FName FitPlace(FName FromKind, FName Part, const FVector* Near) const;
 	// Where a part sits on her (world), for offering a loose one up to its place.
 	FTransform PlaceTransform(FName Part) const;
 
@@ -92,7 +96,9 @@ public:
 	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
 	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
 	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.
-	FString HostFit(ADILoosePart* Loose);
+	// Into: the place for a plug (FitPlace); NAME_None, its own (or, for a plug, the first empty hole).
+	// What the loose part carries (its wear, its faults) goes into her slot.
+	FString HostFit(ADILoosePart* Loose, FName Into = NAME_None);
 	// Host: a part put on her whole, bolted up, with no loose one (a vehicle upgrade she arrives with or
 	// that a save had on her, Docs/VehicleUpgrades.md). Before she has started it waits until she does.
 	FString HostPutOn(FName Part);
