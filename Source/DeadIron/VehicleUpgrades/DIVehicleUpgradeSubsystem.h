@@ -48,6 +48,9 @@ public:
 
 	// Every machine: the upgrades on a truck now, with how much of its effect each still gives (1 sound).
 	DeadIronVehicleUpgrades::Fitted FittedOn(const ADITruck* Truck) const;
+	// (V4) Every machine: the upgrade parts on a truck that work now ("upg_spotLamps"): on her, not worn
+	// out, and with what they need on her too (air horns and the tyre pressure kit the compressor).
+	TSet<FName> WorkingParts(const ADITruck* Truck) const;
 	// Every machine: "" if the upgrade whose place is Part has a place on a truck of Kind, else why it
 	// won't go on her ("Won't go on her: too big for her rear axle"). "" for anything not an upgrade.
 	static FString WhyNotOn(FName Kind, FName Part);
@@ -78,6 +81,9 @@ private:
 		bool bRecovery = false;
 	};
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
+	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
+	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;
+	void Recab(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F);
 	// Ones replaced, freed a little later (the recovery world swaps to the new one on its next tick).
 	TArray<TPair<double, TUniquePtr<FOwnSim>>> Retired;
 	void Retire(ADITruck* Truck);

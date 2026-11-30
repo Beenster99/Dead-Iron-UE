@@ -38,6 +38,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { stubCanvas } from '../../tests/geometryAudit';
 import { writeGlb, type GlbMaterial, type GlbNode, type Prim } from './glb';
+import { steelEye, towHook } from './hooks';
 
 type V3 = [number, number, number];
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -603,6 +604,12 @@ const cm = (v: V3): V3 => {
 };
 
 async function exportKind(kind: string, out: string): Promise<Record<string, unknown>> {
+  // Real hooks and eyes, called by Dead Iron's drawing code as transform.ts swaps them in (hooks.ts).
+  const { part } = await import('../../src/view/geometry');
+  (globalThis as Any).__diUE = {
+    steelEye: (at: V3) => steelEye(at, part as Any),
+    towHook: (at: V3, scale: number, color: number) => towHook(at, scale, part as Any, color),
+  };
   const { placesOf } = await import('../../src/sim/parts');
   const { piecesOf, shellPieces, drawingOf } = await import('../../src/view/partsView');
   const { PAINTS } = await import('../../src/view/pixelPaint');

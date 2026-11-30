@@ -11,3 +11,5 @@ di_sim_test(recovery_test recovery_test.cpp
   ${DI_SIM}/Vehicle/Truck.cpp
   ${DI_SIM}/Vehicle/GridTerrain.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
+# The winch hook's shape: a real forged hook (Sim/Recovery/HookShape).
+di_sim_test(hook_shape_test hook_shape_test.cpp ${DI_SIM}/Recovery/HookShape.cpp)

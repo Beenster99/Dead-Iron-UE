@@ -39,18 +39,19 @@
   {
    "id": "cab",
    "type": "cab",
-   "label": "cab",
+   "label": "cab console",
    "at": [
-    0.0,
-    1.2525,
-    -1.135
+    0.084,
+    1.64,
+    0.16
    ],
    "size": [
-    0.6,
-    0.4,
-    0.4
+    0.34,
+    0.12,
+    0.1
    ],
-   "strengthKg": 20
+   "strengthKg": 20,
+   "mount": 0.12
   },
   {
    "id": "bed",

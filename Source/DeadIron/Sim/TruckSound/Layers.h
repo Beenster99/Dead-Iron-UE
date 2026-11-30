@@ -35,6 +35,9 @@ FSqueal BrakeSqueal(const std::vector<FSquealWheel>& Wheels, double Radius);
 
 // How much of the horn there is: 0 off .. 1 sounding at full volts (Dead Iron hornShare).
 double HornShare(bool bHorn, bool bMaster, double Volts, double FullVolts);
+// (V4) Air horns: blown by the compressor's air, full while her engine runs, nothing when it doesn't
+// (her batteries don't come into it).
+double AirHornShare(bool bHorn, bool bMaster, bool bRunning);
 
 // What the model says each frame (on every machine, from what it draws of her).
 struct FLayerFeed
@@ -47,6 +50,7 @@ struct FLayerFeed
 	double Temp = 20;              // her coolant, deg C
 	FSqueal Squeal;
 	double Horn = 0;               // HornShare
+	double HornLevel = 1, HornPitch = 1;   // (V4) her horn's loudness and note against her own (air horns: louder, lower)
 	bool bBowl = false;            // the fuel bowl's drain open and running
 	bool bCracked = false;         // her injectors cracked open while she turns
 	bool bOilRun = false;          // her sump plug or filter off with oil in her

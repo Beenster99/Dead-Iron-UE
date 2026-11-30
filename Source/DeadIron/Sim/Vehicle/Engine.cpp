@@ -174,6 +174,12 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// Batteries: the starter drains them; the dynamo charges them once she is running fast
 	// enough, but only up to what a worn pair can still hold.
 	s.Charge = std::fmax(0.0, s.Charge - starterCurrent * EL.CrankDrain * dt);
+	// Her lamps, with her master switch on (V4: lamp upgrades add to her own headlamps' load).
+	if (t.Master)
+	{
+		const double Load = (t.Lights ? T.Lamps.Head + T.Lamps.Extra : 0.0) + (t.WorkLights ? T.Lamps.Work : 0.0);
+		s.Charge = std::fmax(0.0, s.Charge - Load * T.Lamps.Drain * dt);
+	}
 	// (Her dynamo or alternator off her: nothing charges.)
 	const bool charging = e.Running && rpm > EL.ChargeRpm && !t.IsGone("charging");
 	if (charging) s.Charge = std::fmin(s.Health, s.Charge + EL.ChargeRate * dt);
