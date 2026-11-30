@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DICraneTest.h"
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -48,6 +49,7 @@ void UDIWorkshopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (InWorld.GetNetMode() == NM_Client) return;
+	ADICraneTest::StartIfAsked(&InWorld);
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }
@@ -66,6 +68,14 @@ void UDIWorkshopSubsystem::Tick(float)
 	Arrived.Reset();
 	for (const TWeakObjectPtr<AActor>& A : Now)
 		if (A.IsValid()) FitOut(A.Get());
+}
+
+void UDIWorkshopSubsystem::HostFitOutAged(AActor* A, float Age)
+{
+	const float Was = NewTruckAge;
+	NewTruckAge = Age;
+	FitOut(A);
+	NewTruckAge = Was;
 }
 
 void UDIWorkshopSubsystem::FitOut(AActor* A)
@@ -104,3 +114,6 @@ ADIEngineCrane* UDIWorkshopSubsystem::SpawnCrane(const FVector& At, float Yaw)
 	bCraneStood = true;
 	return W->SpawnActor<ADIEngineCrane>(ADIEngineCrane::StaticClass(), Floor + FVector(0, 0, 1), FRotator(0.f, Yaw, 0.f), SP);
 }
+
+void UDIWorkshopSubsystem::Register(UDITeardownComponent* T) { Teardowns.AddUnique(T); }
+void UDIWorkshopSubsystem::Unregister(UDITeardownComponent* T) { Teardowns.Remove(T); }

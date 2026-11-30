@@ -1,0 +1,63 @@
+// THE GROUND AS MESHES, built in the game from a map pack (map baker M1, Docs/Map.md "Drawing a baked
+// map"). The estate's ground is drawn from meshes the editor made in advance (Nanite tiles, Tools/map/
+// make_terrain.py); a packaged game can't make those, so a baked map's ground is built here, a chunk at a
+// time, finest near the players and coarser away from them.
+//
+// At step 1 (every 2 m point) a chunk is exactly the ground contract (Docs/Map.md "The ground contract"):
+// the same points, each cell split from its (+x, -z) corner to its (-x, +z) corner, so what is drawn is
+// what the trucks and the ruts read. Coarser steps take every 2nd, 4th... point. Each chunk hangs a skirt
+// under its edges, so where a fine chunk meets a coarse one there is no crack to see the sky through.
+// Cells of class bridge are left out at step 1 (the deck is drawn over them), as the estate's tiles do.
+//
+// Positions are sim metres (x east, y up, z south). Triangles are wound as the game's other ground meshes
+// (the rut patch, the proving ground): a, c, b and b, c, d for a cell's corners a (-x,-z), b (+x,-z),
+// c (-x,+z), d (+x,+z). Plain C++17.
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+namespace DeadIronSim
+{
+class FEstateGround;
+
+struct GroundChunkSpec
+{
+	int I0 = 0, J0 = 0;   // the chunk's north-west grid point
+	int Cells = 125;	  // grid cells across (both ways); the chunk ends at the field's edge
+	int Step = 1;		  // 1, 2, 4, 8...: every Step-th point
+	double Skirt = 3.0;	  // m the skirt hangs under the edge (0: none)
+};
+
+struct GroundChunkMesh
+{
+	std::vector<float> Pos;	   // x, y, z per vertex (sim metres)
+	std::vector<float> Nrm;	   // x, y, z per vertex, unit, up-facing
+	std::vector<float> UV;	   // u, v per vertex: x / 4 m, z / 4 m (the proving ground's)
+	std::vector<int32_t> Tri;  // 3 per triangle
+	int Vertices() const { return int(Pos.size() / 3); }
+	int Triangles() const { return int(Tri.size() / 3); }
+	void Clear()
+	{
+		Pos.clear();
+		Nrm.clear();
+		UV.clear();
+		Tri.clear();
+	}
+};
+
+// Builds one chunk. Empty if the chunk lies off the field.
+void BuildGroundChunk(const FEstateGround& G, const GroundChunkSpec& S, GroundChunkMesh& Out);
+
+// The step a chunk is drawn at for a viewer Distance metres from its nearest point: 1 within Near,
+// doubling each time the distance doubles, at most MaxStep.
+int GroundStepFor(double Distance, double Near = 400.0, int MaxStep = 16);
+
+// The eight ground layers' weights (Tools/map/make_terrain.py layer_weights: 0 grass, 1 moor, 2 peat/mud,
+// 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 stones), each the share of that layer's classes in the 3 x 3
+// points round a point, as two RGBA pictures Px by Px over the field (row 0 north), 0..255. The ground's
+// material reads its layers from these by world position, as the estate's reads make_terrain's pictures.
+void BuildGroundWeights(const FEstateGround& G, int Px, std::vector<uint8_t>& A, std::vector<uint8_t>& B);
+// A class's layer (make_terrain.py LAYER_OF).
+int GroundLayerOf(int Class);
+} // namespace DeadIronSim

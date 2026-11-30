@@ -203,7 +203,7 @@ int main()
 								  {0.25, 0.22, 0.13}, {0.23, 0.22, 0.17}, {0.4, 0.55, 0.62}, {0.58, 0.24, 0.02}};
 		for (int K = 0; K < 8; K++)
 		{
-			bool bFinite = true, bRange = true, bUnit = true, bOut = true, bVaries = false, bLit = true;
+			bool bFinite = true, bRange = true, bUnit = true, bOut = true, bVaries = false, bLit = true, bDark = true;
 			float FirstR = -1;
 			for (int i = 0; i < 400; i++)
 			{
@@ -224,6 +224,8 @@ int main()
 				if (FirstR < 0) FirstR = A.w;
 				else if (std::fabs(A.w - FirstR) > 0.01f) bVaries = true;
 				if (K == 7) bLit = bLit && (Lit > 0 ? C.x > 0.5f : C.x == 0);
+				// (Glass: no brighter than its road film, never its full pale tint, or it reads as milk in the sun.)
+				if (K == 6) bDark = bDark && A.x <= 0.16f && A.y <= 0.16f && A.z <= 0.16f;
 			}
 			char What[160];
 			std::snprintf(What, sizeof What, "%s: every output finite", Kinds[K]);
@@ -235,7 +237,28 @@ int main()
 			std::snprintf(What, sizeof What, "%s: it isn't flat (its roughness varies over the part)", Kinds[K]);
 			SIMTEST_CHECK(bVaries, What);
 			if (K == 7) SIMTEST_CHECK(bLit, "lamp lens: glows only when lit");
+			if (K == 6) SIMTEST_CHECK(bDark, "glass: dark of itself (the sky and what's behind make its look), not milky");
 		}
+	}
+	SIMTEST_SECTION("Glass you can see through");
+	{
+		// The windows read clear (beenster, 29 Nov: "make the glass more transparent"): at the opacity the
+		// build script gives the trucks' glass (the .glb's 0.35 x GLASS_ALPHA 0.3), most of a pane is about
+		// a tenth opaque and its dirtiest patch under half.
+		int Clear = 0, N = 0;
+		float Most = 0;
+		for (int i = 0; i < 600; i++)
+		{
+			HlslShim::PixelCm() = 0.02f;
+			const float3 P(std::sin(i * 1.3) * 90, std::cos(i * 0.7) * 60, std::sin(i * 0.29) * 50 + i * 0.11);
+			const float3 N3 = HlslShim::normalize(float3(std::sin(i * 1.9), std::cos(i * 0.8), 0.1f));
+			const float4 Glow = HlslShim::Bare(P, N3, N3, float3(0.4, 0.55, 0.62), 0.0f, 0.1f, 0.1f, 0.0f, 0.105f, 6.0f, 2.0f);
+			N++;
+			if (Glow.w <= 0.15f) Clear++;
+			Most = std::max(Most, Glow.w);
+		}
+		SIMTEST_CHECK(Clear * 10 >= N * 8, "glass: most of a pane is clear (opacity 0.15 or less)");
+		SIMTEST_CHECK(Most <= 0.5f, "glass: even its dirtiest patch is less than half opaque");
 	}
 	return SimTest::Finish("vehicle_look_test");
 }

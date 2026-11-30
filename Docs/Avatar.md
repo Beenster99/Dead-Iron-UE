@@ -1,0 +1,103 @@
+# The player's body
+
+Owner: the avatar thread ("Build player avatar"). Folders: `Tools/avatar/`, `Data/Avatar/`,
+`Source/DeadIron/Sim/Avatar/` (plain C++), `SimTest/Avatar/`, `Source/DeadIron/Avatar/` (Unreal).
+
+First person with a whole body. Every player is the same worker: work jacket in their own colour, dark
+trousers, boots, leather gloves, a knitted hat. You see your own arms, hands, legs and feet from your
+eyes (and your shadow, head and all); the others see all of you and your name over you. MetaHumans are
+for later: the body is on the UE5 mannequin's bones, so one can take its place.
+
+## The model (`Tools/avatar/blender_avatar.py`)
+
+Made in Blender from a script, like the hand tools (Docs/Tools.md), so it is rebuilt from the
+repository and nothing is drawn by hand:
+
+```
+python3 Tools/avatar/blender_avatar.py           # Data/Avatar/worker.glb, avatar.json, Previews/
+python3 Tools/avatar/blender_avatar.py --quick   # shapes and weights only, with a preview
+```
+
+- **Skeleton:** the UE5 mannequin's 66 bone names and parents (root, pelvis, spine_01-03, neck_01,
+  head, clavicles, arms with their twist bones, every finger's three bones and metacarpals, thighs,
+  calves, feet, balls), in an A pose, 1.81 m tall, the eye at 1.68 m.
+- **Shapes:** lofted egg-shaped sections, not spheres and cylinders: limbs taper into each other at
+  the joints and nothing is a ball at an elbow or knee. Each piece of clothing (jacket, trousers,
+  boots, gloves, head, hat, eyes, brows) is its own shell, voxel-remeshed, smoothed and cut down to its
+  own triangle budget, so each cloth edge is a clean line and faces never share a plane (no z-fighting).
+  About 26,000 triangles.
+- **Skinning:** each shell's vertices weighted to the nearest bones it may use (a glove only to the
+  hand and fingers, the hat only to the head).
+- **Textures:** one baked set, colour, ORM and normal, 2048 square. The jacket is a pale neutral and
+  its mask is in the ORM's blue (nothing on him is metal): Unreal multiplies it by the player's colour.
+- `avatar.json`: every bone's rest place, the eye, the height. The pose code in the game reads it.
+- `Previews/` (not in git): front, side, back and three-quarter renders, with the jacket tinted.
+
+## Into Unreal (`Tools/avatar/ue_import_avatar.py`)
+
+```
+UnrealEditor-Cmd <full path>/DeadIron.uproject -ExecutePythonScript="<full path>/Tools/avatar/ue_import_avatar.py"
+```
+
+Makes `/Game/Avatar/SK_Worker` (its own skeleton, LODs at a half and a quarter), `M_DIAvatar` (marked
+for skeletal meshes) and `MI_Worker` with the three maps and a `Jacket` colour. `/Game/Avatar` is
+cooked (`Config/DefaultGame.ini`). It ends `[DeadIron] avatar PASS` or `[DeadIron] avatar FAILED: why`.
+It is a step of the stage-end PC run.
+
+## The pose (`Sim/Avatar`, plain C++)
+
+No animation assets: the pose is made in code each frame from what every machine already has of a
+player, so nothing more goes over the network and it is the same for everyone.
+
+- `AvatarBody`: the bones from `avatar.json` and the small quaternion maths (Hamilton, as `FQuat`).
+- `AvatarPose` (`FPoser`): on foot a walk or run whose stride, step rate and lift follow the speed,
+  feet planted while they bear weight, arms swinging against the legs, a lean into the pace; a crouch
+  that bends the knees until the eye is at the camera's height; feet put down on the ground under each;
+  legs tucked in the air; the look shared up the spine, neck and head. Seated, the eye at the seat's
+  eye. Hands: two-bone IK with the elbow kept down and out, the clavicle helping a long reach, the wrist
+  turned to the target with half its twist in the forearm's twist bone, the fingers curled to the grip.
+- `CabHands` (`FCabHands`): in a truck, both hands on the wheel at quarter to three, going round with
+  the steering, each letting go and taking a new hold when it gets too far round (as a driver shuffles
+  the wheel); the near hand to a lever or switch for a moment when it moves (gear, range, four-wheel
+  drive, diff lock, handbrake, hand throttle, master switch, stop, starter held). Feet: the right on the
+  throttle, across to the brake; the left on the clutch, down while a gear goes in. A tracked machine
+  (no wheel): a hand on each lever. `Data/Avatar/seats.json`: each kind's cab floor under the heels.
+
+`SimTest/Avatar` checks it on every kind of truck: standing, walking and running (no foot slipping
+while it bears, the step lifting, the arms swinging), crouching, in the air, looking, hands reaching
+targets (elbow down, wrist within limits), the wheel through lock to lock, every control, heels on
+each cab's floor.
+
+## In the game (`Avatar/DIAvatarComponent`)
+
+On every `DICharacter`. Each frame it gathers the player's speed, whether in the air, the camera's
+height, the look's pitch and the ground under each foot (two short traces), or, when sat in a truck
+(attached to her by boarding), her seat, her controls as every machine has them and the floor; then it
+poses the mesh. It finds the mesh's own frame from its rest bones (up the spine, along the feet, his
+right still his right), so the importer's axes don't matter.
+
+- Two copies of one pose: **Body**, the whole man, drawn for everyone else and as your own shadow;
+  **Self**, drawn only from your own eyes, with the head folded away and nudged so its eye sits at the
+  camera. In the cab view the Self copy is in the seat; in the chase view you see the whole one.
+- A tool in your hand: the right hand closes on its Grip socket wherever the kit draws it.
+- Getting in no longer hides you: you sit in her seat with your hands on her wheel, and nothing of you
+  (name, tool) is left standing at her door.
+- Bodies over 40 m from the camera are posed 20 times a second.
+- Until `SK_Worker` is imported, the old stand-in shapes show instead.
+
+## The check (`-DIAvatarTest`, `Tools/avatar_test.ps1`)
+
+```
+powershell -ExecutionPolicy Bypass -File Tools\avatar_test.ps1 -Game "...\DeadIronUE-x.exe"
+```
+
+On the estate, playing the player's own character: `avatar:mesh`, `avatar:stand`, `avatar:walk`,
+`avatar:crouch`, `avatar:seat` (a ranger stood nearby, got into, steered lock to lock), `avatar:leave`,
+`avatar:crowd` (eight bodies: under 1.5 ms a frame together and 60 fps held). Pictures go to
+`Saved/AvatarTest`. `AVATAR TEST: PASS` and exit code 0 only if every step passed.
+
+## Known limits
+
+- Dead Iron's dash switches sit further from the seat than an arm reaches; the hand goes towards them
+  at full stretch.
+- The truck's own steering wheel model doesn't turn yet; the hands go round its rim with the steering.

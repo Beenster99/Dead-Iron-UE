@@ -2,7 +2,8 @@
 // pages, in Slate (no editor assets needed). Docs/Menus.md.
 //
 //   Title:   Start Solo (New Game, Load Game, Delete Game), Host Game (New Game, Load Game, open my
-//            router), Join Game (address, friend code, games on this network), Settings, Help, Exit.
+//            router), Join Game (address, friend code, games on this network), Make a Map (name, place,
+//            size, distances, seed, Bake; My maps: play, export, delete; Import a map), Settings, Help, Exit.
 //   Esc:     Continue, Save game, Settings, Help, how friends join / who's here, Return to title, Exit.
 //   Settings: Graphics, Sound, Gameplay (date, time, day length, weather), Controller (looking,
 //            steering, Key bindings, Controller check), Profile (name, colour).
@@ -14,7 +15,7 @@
 // Hands-off check: -DITitleTest=<steps> (comma separated, 1.5 s apart) presses its way round the menus
 // and logs "title: ..." lines and "DI TEST PASS/FAILED title ..." (Tools/menu_test.ps1). Steps:
 //   solo, host, join, settings, graphics, sound, gameplay, controller, keys, padcheck, profile, help,
-//   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), quit,
+//   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), expect:cvar=<name>/<number>, quit,
 //   set:<row label>=<+n|-n> (steps one row; _ for a space), bind:<action id>=<key>, save, pause, resume,
 //   closehelp, map:<name>, wipe (the check's own games), wait:<s>, expect:<what>=<value> (saves, weather,
 //   timescale, clock, date, key, page, playing).
@@ -46,7 +47,8 @@ public:
 
 	enum class EPage : uint8
 	{
-		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile
+		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile,
+		MakeMap, MyMaps, MapOne, ImportMap	// the map baker (Docs/MapBaker.md)
 	};
 	// A row of a page (Torque Shed's FRow).
 	struct FRow
@@ -105,6 +107,14 @@ private:
 	double ListenSince = 0.0;
 	double NextLanSearch = 0.0, NextRefresh = 0.0;
 	FString Busy;
+	// Make a map: what's typed and chosen, the map picked in My maps, a delete waiting for its second press.
+	FString BakeName, BakePlace, BakeSeed;
+	int32 BakeSize = 6000;
+	double BakeShorten = 1.0;
+	FString MapId;
+	bool bDeleteArmed = false;
+	FString JobNote;	 // the last bake, export or import's outcome
+	double NextJobPoll = 0.0;
 
 	TSharedPtr<SVerticalBox> List;
 	TSharedPtr<SScrollBox> Scroll;

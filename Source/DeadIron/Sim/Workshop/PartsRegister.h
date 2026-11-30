@@ -72,12 +72,13 @@ struct Place
 	bool Paintable() const;
 };
 
-// A piece of her that never come off but are worked as a part (her shell: the painted body).
-// Blasted and painted in place.
+// A piece of her that never come off but are worked as a part (her shell: the painted body; her frame:
+// the chassis, cab floor and load bed). Blasted and painted in place, and they rust like the rest.
 struct Fixed
 {
 	std::string Id, File;
 	std::vector<Surface> Surfaces;
+	bool bFrame = false;   // her frame ("fixed"): pointed at only when nothing else is in the way
 };
 
 class Register
@@ -85,7 +86,7 @@ class Register
 public:
 	std::string Kind;
 	std::vector<Place> Places;
-	std::vector<Fixed> Shells;     // "shell" (and nothing else for now)
+	std::vector<Fixed> Shells;     // "shell" and her frame, "fixed"
 
 	// From Data/Vehicles/<kind>/vehicle.json. False (and Error says why) if it doesn't read.
 	bool Load(const DeadIronSim::Json& J, std::string* Error = nullptr);

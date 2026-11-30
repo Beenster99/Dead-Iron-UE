@@ -1,4 +1,5 @@
 #include "Map/DIEstate.h"
+#include "Map/DIMaps.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "EngineUtils.h"
@@ -33,13 +34,18 @@ double ADIEstate::GroundZ(const FVector& At) const
 	return GroundPtr->Height(DIGround::SimX(At), DIGround::SimZ(At)) * 100.0;
 }
 
+FString ADIEstate::DataDir() const
+{
+	return GroundDir.IsEmpty() ? FDIMaps::DataDir(this) : FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / GroundDir);
+}
+
 void ADIEstate::BeginPlay()
 {
 	Super::BeginPlay();
 	const double T0 = FPlatformTime::Seconds();
 	TSharedPtr<DeadIronSim::FEstateGround> G = MakeShared<DeadIronSim::FEstateGround>();
 	std::string Err;
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / GroundDir);
+	const FString Dir = DataDir();
 	if (!G->Load(TCHAR_TO_UTF8(*Dir), &Err))
 	{
 		UE_LOG(LogDIEstate, Error, TEXT("The estate's ground didn't load from %s: %s"), *Dir, UTF8_TO_TCHAR(Err.c_str()));
@@ -127,6 +133,20 @@ void ADIEstate::OnLevelAdded(ULevel* Level, UWorld* World)
 		}
 		ShareWith(A);
 	}
+}
+
+void ADIEstate::AdoptTerrain(UPrimitiveComponent* Terrain)
+{
+	if (!Terrain) return;
+	if (!GroundMid)
+	{
+		GroundBase = Terrain->GetMaterial(0);
+		if (!GroundBase) return;
+		GroundMid = UMaterialInstanceDynamic::Create(GroundBase, this, TEXT("MID_EstateGround"));
+		if (UGroundMemorySubsystem* Mem = UGroundMemorySubsystem::Get(this)) Mem->AddGroundMaterial(GroundMid);
+		UE_LOG(LogDIEstate, Log, TEXT("The ground's material: shared by the chunks built at run time"));
+	}
+	if (Terrain->GetMaterial(0) != GroundMid) Terrain->SetMaterial(0, GroundMid);
 }
 
 void ADIEstate::ShareWith(AActor* Actor)

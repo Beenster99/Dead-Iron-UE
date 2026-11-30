@@ -1,0 +1,91 @@
+{
+ "sets": {
+  "cab": {
+   "id": "cab",
+   "name": "Cab CB set",
+   "about": "a 40-channel mobile CB on a U-bracket under the dash, its palm mic in a clip beside it",
+   "lod0": "cab_LOD0.glb",
+   "lod1": "cab_LOD1.glb",
+   "lod2": "cab_LOD2.glb",
+   "images": "cbCab",
+   "texture": 2048,
+   "triangles": [
+    21576,
+    10788,
+    4295
+   ],
+   "bounds_m": {
+    "min": [
+     -0.2013,
+     -0.098,
+     -0.2076
+    ],
+    "max": [
+     0.1466,
+     0.1632,
+     0.0
+    ]
+   },
+   "front": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "mount_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use_m": [
+    0.1,
+    0.0,
+    -0.045
+   ],
+   "zFighting": 0
+  },
+  "shed": {
+   "id": "shed",
+   "name": "Shed CB set",
+   "about": "a 40-channel base station, its power supply and desk mic, on a shelf by the noticeboard",
+   "lod0": "shed_LOD0.glb",
+   "lod1": "shed_LOD1.glb",
+   "lod2": "shed_LOD2.glb",
+   "images": "cbShed",
+   "texture": 2048,
+   "triangles": [
+    17472,
+    8736,
+    3479
+   ],
+   "bounds_m": {
+    "min": [
+     0.0001,
+     -0.21,
+     -0.215
+    ],
+    "max": [
+     0.3208,
+     0.21,
+     0.6505
+    ]
+   },
+   "front": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "mount_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use_m": [
+    0.32,
+    -0.065,
+    0.0485
+   ],
+   "zFighting": 0
+  }
+ },
+ "about": "CB sets made by Tools/radio/blender_cb_sets.py. Blender frame (m): z up, the front +x. shed: origin on the wall (x = 0) at the middle of the shelf's back edge, level with its top. cab: origin at the middle of the bracket's top face, screwed up under the dash; all of it below z = 0. use_m: where a player works it (in front of its knobs). glTF files are y up. Tools/radio/ue_import_radio.py imports them to /Game/Radio."
+}

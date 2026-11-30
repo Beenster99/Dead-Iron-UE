@@ -42,9 +42,11 @@ INST_DIR = MAT_DIR + "/Bare"
 KINDS = ["Steel", "BlackMetal", "Brass", "Rubber", "Canvas", "Wood", "Glass", "Lens"]
 TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass", "rubber": "Rubber",
             "canvas": "Canvas", "wood": "Wood", "glass": "Glass"}
-# Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency.
-GLASS_ALPHA = 0.7
-DUST = {"Rubber": 0.45, "Glass": 0.2, "Lens": 0.2}
+# Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
+# glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
+GLASS_ALPHA = 0.3
+GLASS_MIN = 0.04
+DUST = {"Rubber": 0.45, "Glass": 0.1, "Lens": 0.2}
 
 # The tyre's custom primitive data (ADITruck sets it per wheel; Docs/VehicleLook.md):
 #   0-3 TyreDown (her down in the world, unit; w the radius, cm)   4-7 TyreAxle (the axle; w half the width)
@@ -208,7 +210,7 @@ def bare_material(kind):
         ("P", pos), ("N", nloc), ("Nw", nws), ("Color", colour),
         ("Metal", num(m, "Metallic", -2200, 360, 0.0)), ("Rough", num(m, "Roughness", -2200, 460, 0.7)),
         ("Dust", mask(m, -2000, 560, dust, True, False, False, False)), ("Lit", num(m, "Lit", -2200, 660, 0.0)),
-        ("Alpha", num(m, "Opacity", -2200, 760, 0.25)),
+        ("Alpha", num(m, "Opacity", -2200, 760, 0.1)),
         ("Kind", expr(m, unreal.MaterialExpressionConstant, -2200, 860, r=float(k))),
     ]
     code = read("bare.hlsl")
@@ -284,7 +286,7 @@ def instance(tag, look, parents):
     mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metal)
     mel.set_material_instance_scalar_parameter_value(mi, "Roughness", rough)
     if kind == "Glass":
-        mel.set_material_instance_scalar_parameter_value(mi, "Opacity", max(0.08, min(1.0, rgba[3] * GLASS_ALPHA)))
+        mel.set_material_instance_scalar_parameter_value(mi, "Opacity", max(GLASS_MIN, min(0.25, rgba[3] * GLASS_ALPHA)))
     mel.update_material_instance(mi)
     eal.save_loaded_asset(mi)
     _instances[key] = mi

@@ -1,0 +1,174 @@
+// The shed's upgrades (Source/DeadIron/Sim/Upgrades, Data/Upgrades). Docs/Upgrades.md.
+#include "simtest.h"
+
+#include "Upgrades/Upgrades.h"
+#include "Vehicle/SimJson.h"
+
+#include <set>
+#include <string>
+
+using namespace DeadIronUpgrades;
+
+int main()
+{
+	FCatalogue C;
+	SIMTEST_SECTION("The real catalogue");
+	{
+		DeadIronSim::Json J;
+		std::string Err;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Upgrades/upgrades.json", J, &Err), "Data/Upgrades/upgrades.json reads");
+		const bool bOk = C.Read(J, &Err);
+		if (!bOk) std::printf("    %s\n", Err.c_str());
+		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
+		SIMTEST_CHECK(C.All().size() == 43, "forty upgrades, as the plan has, the press and the work lights that stood in the shed, and the generator");
+		int Built = 0;
+		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
+		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
+		SIMTEST_CHECK(C.Groups().size() >= 6, "in groups");
+		// Taps are kit kinds the kit knows.
+		DeadIronSim::Json Kit;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Kit/items.json", Kit, &Err), "Data/Kit/items.json reads");
+		std::set<std::string> Kinds;
+		if (const DeadIronSim::Json* I = Kit.Get("items"))
+			for (const DeadIronSim::Json& E : I->A) Kinds.insert(E.Str("id"));
+		bool bTapsKnown = true;
+		for (const FUpgrade& U : C.All())
+			for (const std::string& K : U.Taps)
+				if (!Kinds.count(K))
+				{
+					std::printf("    %s keeps %s to hand, which isn't kit\n", U.Id.c_str(), K.c_str());
+					bTapsKnown = false;
+				}
+		SIMTEST_CHECK(bTapsKnown, "everything kept to hand is kit (Data/Kit/items.json)");
+		// The cheap first ones: about one tier 1 job each (the plan).
+		int Cheap = 0;
+		for (const FUpgrade& U : C.All()) Cheap += (U.bBuilt && U.Price <= 300) ? 1 : 0;
+		SIMTEST_CHECK(Cheap >= 10, "most of those on sale now are cheap (300 or less)");
+	}
+
+	SIMTEST_SECTION("The layout tags only real upgrades, and every one on sale has a prop");
+	{
+		DeadIronSim::Json L;
+		std::string Err;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Upgrades/layout_upgrades.json", L, &Err), "Data/Upgrades/layout_upgrades.json reads");
+		std::set<std::string> WithProps;
+		bool bKnown = true;
+		if (const DeadIronSim::Json* S = L.Get("sheds"))
+			for (const auto& Shed : S->O)
+			{
+				if (const DeadIronSim::Json* T = Shed.second.Get("tag"))
+					for (const auto& KV : T->O)
+					{
+						bKnown = bKnown && C.Find(KV.second.S);
+						WithProps.insert(KV.second.S);
+					}
+				if (const DeadIronSim::Json* I = Shed.second.Get("items"))
+					for (const DeadIronSim::Json& E : I->A)
+					{
+						const std::string Up = E.Str("upgrade");
+						bKnown = bKnown && C.Find(Up);
+						if (E.Get("prop")) WithProps.insert(Up);
+					}
+			}
+		SIMTEST_CHECK(bKnown, "every upgrade the layout names is in the catalogue");
+		bool bAll = true;
+		for (const FUpgrade& U : C.All())
+			// (The work lights are stood by Lights/DIWorkLightSubsystem when bought, not laid out as props.)
+			if (U.bBuilt && U.Id != "work_lights" && !WithProps.count(U.Id))
+			{
+				std::printf("    %s is on sale but has nothing in the shed\n", U.Id.c_str());
+				bAll = false;
+			}
+		SIMTEST_CHECK(bAll, "every upgrade on sale stands in the shed");
+	}
+
+	SIMTEST_SECTION("Buying");
+	{
+		FOwned O;
+		std::string Say;
+		SIMTEST_CHECK(O.CanBuy(C, "nonsense", 10000, &Say) == EWhy::Unknown, "an unknown id");
+		SIMTEST_CHECK(O.CanBuy(C, "tool_board", 10000, &Say) == EWhy::Needs, "the tool board needs the workbench first");
+		SIMTEST_CHECK(Say.find("Workbench") != std::string::npos, "and names the workbench");
+		SIMTEST_CHECK(O.CanBuy(C, "workbench", 100, &Say) == EWhy::Money, "not enough money");
+		SIMTEST_CHECK(Say.find("\xC2\xA3" "250") != std::string::npos, "the price in pounds in the reason");
+		SIMTEST_CHECK(O.CanBuy(C, "workbench", 250, &Say) == EWhy::Ok, "exactly the price is enough");
+		SIMTEST_CHECK(O.Add(C, "workbench"), "bought");
+		SIMTEST_CHECK(!O.Add(C, "workbench"), "not twice");
+		SIMTEST_CHECK(O.CanBuy(C, "workbench", 10000, &Say) == EWhy::Owned, "owned already");
+		SIMTEST_CHECK(O.CanBuy(C, "tool_board", 10000, &Say) == EWhy::Ok, "the tool board once the bench is in");
+		SIMTEST_CHECK(O.CanBuy(C, "base_cb", 10000, &Say) == EWhy::NotYet, "a later stage's isn't on sale");
+		SIMTEST_CHECK(Say.find("CB") != std::string::npos, "and says when it comes");
+		SIMTEST_CHECK(!O.Add(C, "nonsense"), "an unknown id can't be added");
+		SIMTEST_CHECK(O.Add(C, "base_cb"), "a grant ignores the stage (the shop's or a test's)");
+	}
+
+	SIMTEST_SECTION("What they give");
+	{
+		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
+		for (const FUpgrade& U : C.All())
+			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there.)
+			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator")
+				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight, (U.Id + " does something").c_str());
+	}
+	{
+		FOwned O;
+		double Reach = 0;
+		SIMTEST_NEAR(O.Boost(C, "jack", &Reach), 1.0, 1e-9, "no boost with nothing owned");
+		O.Add(C, "trolley_jack");
+		SIMTEST_NEAR(O.Boost(C, "jack", &Reach), 2.0, 1e-9, "the trolley jack doubles jacking");
+		SIMTEST_CHECK(Reach > 500.0, "within the shed");
+		SIMTEST_NEAR(O.Boost(C, "tyrePump", &Reach), 1.0, 1e-9, "nothing for the pump yet");
+		O.Add(C, "compressor");
+		SIMTEST_NEAR(O.Boost(C, "tyrePump", &Reach), 4.0, 1e-9, "the compressor: four times");
+		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 1.0, 1e-9, "bolts at their own pace without the tool board");
+		O.Add(C, "tool_board");
+		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 2.0, 1e-9, "the tool board: bolts twice as fast");
+		SIMTEST_NEAR(O.Boost(C, "stands", &Reach), 1.0, 1e-9, "two places held up without more stands");
+		O.Add(C, "axle_stands");
+		SIMTEST_NEAR(2.0 * O.Boost(C, "stands", &Reach), 4.0, 1e-9, "four with the extra axle stands");
+		O.Add(C, "workbench");
+		O.Add(C, "shelving");
+		O.Add(C, "fuel_tank");
+		auto T = O.Taps(C);
+		std::set<std::string> K;
+		for (auto& P : T) K.insert(P.first);
+		SIMTEST_CHECK(K.count("jerry") && K.count("shovel") && K.count("strap") && K.count("kineticRope"), "the fuel tank and the shelves keep their kit to hand");
+		SIMTEST_CHECK(K.count("booster"), "the workbench keeps a booster pack to hand");
+		SIMTEST_CHECK(!K.count("water"), "nothing from what isn't owned");
+		const FUpgrade* Lamps = C.Find("better_lamps");
+		SIMTEST_CHECK(Lamps && Lamps->bHasLight && Lamps->Light.Lumens > 1000 && Lamps->Light.bSwitched, "the better lamps light, on the switch");
+		const FUpgrade* Stove = C.Find("stove");
+		SIMTEST_CHECK(Stove && Stove->Use == "morning" && Stove->bHasLight && !Stove->Light.bSwitched, "the stove: wait for morning; its fire isn't on the switch");
+	}
+
+	SIMTEST_SECTION("The save");
+	{
+		FOwned O;
+		O.Add(C, "workbench");
+		O.Add(C, "stove");
+		const std::string S = O.Save();
+		FOwned P;
+		SIMTEST_CHECK(P.Load(C, S + "gone_from_a_later_build\r\n") == 2, "loads what it saved, drops what the catalogue no longer has");
+		SIMTEST_CHECK(P.Has("workbench") && P.Has("stove") && !P.Has("shelving"), "the same upgrades");
+		SIMTEST_CHECK(P.Load(C, "") == 0, "an empty save is a shed with none");
+	}
+
+	SIMTEST_SECTION("A bad catalogue is refused");
+	{
+		FCatalogue B;
+		std::string Err;
+		SIMTEST_CHECK(!B.ReadText("{\"upgrades\":[{\"id\":\"a\",\"name\":\"A\",\"price\":5,\"needs\":[\"b\"]}]}", &Err), "a need that isn't an upgrade");
+		SIMTEST_CHECK(!B.ReadText("{\"upgrades\":[{\"id\":\"a\",\"name\":\"A\",\"price\":5,\"needs\":[\"b\"]},{\"id\":\"b\",\"name\":\"B\",\"price\":5,\"needs\":[\"a\"]}]}", &Err), "a circle");
+		SIMTEST_CHECK(!B.ReadText("{\"upgrades\":[{\"id\":\"a\",\"name\":\"A\",\"price\":5},{\"id\":\"a\",\"name\":\"A2\",\"price\":5}]}", &Err), "two with one id");
+		SIMTEST_CHECK(!B.ReadText("{\"upgrades\":[{\"id\":\"a\",\"name\":\"A\",\"price\":5,\"built\":true,\"needs\":[\"b\"]},{\"id\":\"b\",\"name\":\"B\",\"price\":5}]}", &Err), "on sale but needing one that isn't");
+		SIMTEST_CHECK(!B.ReadText("{\"upgrades\":[{\"id\":\"a\",\"name\":\"A\",\"price\":0}]}", &Err), "no price");
+	}
+
+	SIMTEST_SECTION("Money");
+	{
+		SIMTEST_CHECK(Money(0) == "\xC2\xA3" "0", "nothing");
+		SIMTEST_CHECK(Money(1250) == "\xC2\xA3" "1,250", "thousands");
+		SIMTEST_CHECK(Money(1000000) == "\xC2\xA3" "1,000,000", "millions");
+	}
+	return SimTest::Finish("upgrades_test");
+}

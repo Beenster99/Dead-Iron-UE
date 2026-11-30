@@ -10,6 +10,7 @@
 #include "Trailer/DITrailerComponent.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DIWorkshopHands.h"
 
 UDITrailerHands::UDITrailerHands()
 {
@@ -44,6 +45,8 @@ void UDITrailerHands::Local()
 	const AActor* Me = GetOwner();
 	if (!PC || !K || !Trucks || !Me || PC->bShowMouseCursor || K->PanelOpen()) return;
 	if (!K->HandsBusyWith().IsNone()) return; // (a loose part, the winch hook: another area's hands)
+	// (A workshop part in your hands goes in by the cargo's hands: Cargo/DICargoHands.)
+	if (const UDIWorkshopHands* W = Me->FindComponentByClass<UDIWorkshopHands>(); W && W->Carrying()) return;
 	const FVector Feet = Me->GetActorLocation();
 	// The nearest trailer's coupling or doors within reach.
 	double Best = 1e18;

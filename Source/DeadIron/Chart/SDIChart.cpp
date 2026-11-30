@@ -1,0 +1,515 @@
+#include "Chart/SDIChart.h"
+
+#include "Director/DIDirectorSubsystem.h"
+#include "Engine/Texture2D.h"
+#include "Game/DIKeys.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Radio/CallIn.h"
+#include "Radio/DIRadioHands.h"
+#include "Radio/DIRadioPages.h"
+#include "Radio/DIRadioState.h"
+#include "Rendering/DrawElements.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
+
+namespace
+{
+FSlateFontInfo Font(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
+const FLinearColor Ink(0.11f, 0.09f, 0.07f);
+const FLinearColor Paper(0.93f, 0.91f, 0.85f);
+const FLinearColor Board(0.20f, 0.22f, 0.20f, 0.97f);
+const FLinearColor Faint(0.30f, 0.27f, 0.23f);
+const FLinearColor Pencil(0.22f, 0.22f, 0.25f, 0.85f);
+const FLinearColor PencilFaint(0.22f, 0.22f, 0.25f, 0.4f);
+const FLinearColor RedInk(0.70f, 0.10f, 0.08f);
+const FLinearColor BlueInk(0.10f, 0.25f, 0.62f, 0.9f);
+
+DeadIronRadio::Wedge FromRep(const FDIRadioWedge& W)
+{
+	DeadIronRadio::Wedge O;
+	O.FromX = W.FromX;
+	O.FromZ = W.FromZ;
+	O.BearingMin = W.BearingMin;
+	O.BearingMax = W.BearingMax;
+	O.DistMin = W.DistMin;
+	O.DistMax = W.DistMax;
+	return O;
+}
+
+// The way a pawn faces as a bearing (degrees from north, clockwise): Unreal's yaw 0 is east (+X), 90 south.
+double BearingOf(const APawn* P)
+{
+	if (!P) return 0.0;
+	FRotator R = P->GetActorRotation();
+	if (const APlayerController* PC = Cast<APlayerController>(P->GetController())) R = PC->GetControlRotation();
+	double B = FMath::Fmod(double(R.Yaw) + 90.0, 360.0);
+	return B < 0 ? B + 360.0 : B;
+}
+
+const TCHAR* SourceWord(uint8 S) { return S == 1 ? TEXT("CB") : S == 2 ? TEXT("come upon") : TEXT("board"); }
+} // namespace
+
+// ---- the sheet ----
+
+void SDIChartView::Construct(const FArguments& InArgs)
+{
+	Hands = InArgs._Hands;
+	Sheet.DrawAs = ESlateBrushDrawType::Image;
+	// Start on where you are, a few kilometres across.
+	const UDIRadioHands* H = Hands.Get();
+	const APawn* P = H ? H->Pawn() : nullptr;
+	if (P)
+	{
+		const DeadIronDirector::Point At = UDIDirectorSubsystem::ToSim(P->GetActorLocation());
+		LookAt(At.X, At.Z, 2.5);
+	}
+}
+
+void SDIChartView::LookAt(double X, double Z, double Zoom)
+{
+	const UDIDirectorSubsystem* D = Hands.IsValid() ? UDIDirectorSubsystem::Get(Hands.Get()) : nullptr;
+	if (!D || !D->IsReady()) return;
+	D->Sheet().ToSheet(X, Z, CU, CV);
+	Span = 1.0 / FMath::Max(1.0, Zoom);
+	Clamp();
+}
+
+void SDIChartView::ZoomBy(double Factor)
+{
+	Span = FMath::Clamp(Span / Factor, 0.04, 1.0);
+	Clamp();
+}
+
+void SDIChartView::Clamp()
+{
+	const double H = Span * 0.5;
+	CU = FMath::Clamp(CU, H, 1.0 - H);
+	CV = FMath::Clamp(CV, H, 1.0 - H);
+}
+
+FVector2D SDIChartView::ToLocal(double X, double Z, const FVector2D& Size) const
+{
+	const UDIDirectorSubsystem* D = Hands.IsValid() ? UDIDirectorSubsystem::Get(Hands.Get()) : nullptr;
+	double U = 0, V = 0;
+	if (D) D->Sheet().ToSheet(X, Z, U, V);
+	return FVector2D((U - (CU - Span * 0.5)) / Span * Size.X, (V - (CV - Span * 0.5)) / Span * Size.Y);
+}
+
+void SDIChartView::ToSim(const FVector2D& L, const FVector2D& Size, double& X, double& Z) const
+{
+	const UDIDirectorSubsystem* D = Hands.IsValid() ? UDIDirectorSubsystem::Get(Hands.Get()) : nullptr;
+	const double U = CU - Span * 0.5 + L.X / Size.X * Span, V = CV - Span * 0.5 + L.Y / Size.Y * Span;
+	X = Z = 0;
+	if (D) D->Sheet().ToGround(U, V, X, Z);
+}
+
+int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& MyCullingRect, FSlateWindowElementList& Out, int32 LayerId,
+	const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
+{
+	const UDIRadioHands* H = Hands.Get();
+	const UDIDirectorSubsystem* D = H ? UDIDirectorSubsystem::Get(H) : nullptr;
+	const FVector2D Size = G.GetLocalSize();
+	if (!D || !D->IsReady() || !D->SheetTexture()) return LayerId;
+	const ADIRadioState* State = ADIRadioState::Find(H);
+
+	// The sheet, the part of it in view.
+	Sheet.SetResourceObject(D->SheetTexture());
+	Sheet.ImageSize = FVector2D(D->Sheet().Pixels, D->Sheet().Pixels);
+	Sheet.SetUVRegion(FBox2f(FVector2f(float(CU - Span * 0.5), float(CV - Span * 0.5)), FVector2f(float(CU + Span * 0.5), float(CV + Span * 0.5))));
+	FSlateDrawElement::MakeBox(Out, LayerId, G.ToPaintGeometry(), &Sheet, ESlateDrawEffect::None, FLinearColor::White);
+	++LayerId;
+
+	auto Line = [&](const TArray<FVector2f>& Pts, const FLinearColor& C, float Thick) {
+		if (Pts.Num() >= 2) FSlateDrawElement::MakeLines(Out, LayerId, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, C, true, Thick);
+	};
+	auto Text = [&](const FString& S, const FVector2D& At, int32 Sz, const FLinearColor& C) {
+		FSlateDrawElement::MakeText(Out, LayerId + 1, G.ToPaintGeometry(FVector2f(400.f, 30.f), FSlateLayoutTransform(FVector2f(At))), S, Font(Sz, true), ESlateDrawEffect::None, C);
+	};
+	auto Local = [&](double X, double Z) { const FVector2D P = ToLocal(X, Z, Size); return FVector2f(float(P.X), float(P.Y)); };
+
+	// The kilometre grid, numbered along the top and left.
+	const DeadIronChart::Sheet& Sh = D->Sheet();
+	for (int32 K = 0; K <= 10; ++K)
+	{
+		const double X = Sh.X0 + K * 1000.0, Z = Sh.Z0 + K * 1000.0;
+		Line({Local(X, Sh.Z0), Local(X, Sh.Z0 + Sh.Size)}, FLinearColor(0.16f, 0.18f, 0.23f, 0.35f), 1.f);
+		Line({Local(Sh.X0, Z), Local(Sh.X0 + Sh.Size, Z)}, FLinearColor(0.16f, 0.18f, 0.23f, 0.35f), 1.f);
+		const FVector2f Top = Local(X, Sh.Z0), Left = Local(Sh.X0, Z);
+		if (Top.X > 2 && Top.X < Size.X - 10) Text(FString::FromInt(K), FVector2D(Top.X + 3, 3), 9, Faint);
+		if (Left.Y > 2 && Left.Y < Size.Y - 10) Text(FString::FromInt(10 - K), FVector2D(3, Left.Y + 2), 9, Faint);
+	}
+	// North.
+	Text(TEXT("N ^"), FVector2D(Size.X - 40, 6), 12, Ink);
+
+	// Named places: the yard (red), the quarry, the shieling, the top of the hill.
+	for (const DeadIronDirector::Landmark& L : D->MapFeatures().Landmarks)
+	{
+		const bool bYard = L.Kind == "yard";
+		if (!bYard && L.Kind != "quarry" && L.Kind != "shieling" && L.Kind != "summit") continue;
+		const FVector2f P = Local(L.X, L.Z);
+		if (P.X < -50 || P.Y < -50 || P.X > Size.X + 50 || P.Y > Size.Y + 50) continue;
+		const FLinearColor C = bYard ? RedInk : Ink;
+		Line({P + FVector2f(-4, -4), P + FVector2f(4, -4), P + FVector2f(4, 4), P + FVector2f(-4, 4), P + FVector2f(-4, -4)}, C, 2.f);
+		FString Name = FString(UTF8_TO_TCHAR(L.Name.c_str()));
+		if (bYard) Name = TEXT("The yard");
+		else if (Name.StartsWith(TEXT("the "))) Name[0] = TEXT('T');
+		Text(Name, FVector2D(P.X + 7, P.Y - 8), 10, C);
+	}
+
+	// The CB's wedges and bearings: older calls faint, the latest for each job firm.
+	if (State)
+	{
+		TMap<int32, int32> Latest;
+		for (int32 I = 0; I < State->Calls().Num(); ++I)
+			if (State->Calls()[I].Clue >= 0) Latest.Add(State->Calls()[I].Deal, I);
+		for (int32 I = 0; I < State->Calls().Num(); ++I)
+		{
+			const FDIRadioCall& C = State->Calls()[I];
+			const FDIRadioJob* J = State->Job(C.Deal);
+			if (!J || J->bPlaceKnown) continue;
+			const DeadIronRadio::Wedge W = FromRep(C.W);
+			if (C.Clue < 0)
+			{
+				// A bearing: a line out from where it was taken, its spread either side.
+				const double Mid = (W.BearingMin + W.BearingMax) * 0.5, Far = W.DistMax;
+				for (const double B : {W.BearingMin, Mid, W.BearingMax})
+				{
+					const double A = FMath::DegreesToRadians(B);
+					Line({Local(W.FromX, W.FromZ), Local(W.FromX + FMath::Sin(A) * Far, W.FromZ - FMath::Cos(A) * Far)}, B == Mid ? BlueInk : BlueInk * FLinearColor(1, 1, 1, 0.4f), B == Mid ? 1.5f : 1.f);
+				}
+				continue;
+			}
+			TArray<FVector2f> Pts;
+			for (const DeadIronDirector::Point& P : DeadIronRadio::Outline(W, 24)) Pts.Add(Local(P.X, P.Z));
+			const bool bLatest = Latest.FindRef(C.Deal) == I;
+			Line(Pts, bLatest ? Pencil : PencilFaint, bLatest ? 2.f : 1.f);
+			if (bLatest && Pts.Num() > 0)
+			{
+				const DeadIronDirector::Point Mid = DeadIronRadio::Outline(W, 2)[1];
+				const FVector2f M = Local(Mid.X, Mid.Z);
+				Text(FString::Printf(TEXT("%d"), C.Deal), FVector2D(M.X - 4, M.Y - 8), 11, Pencil);
+			}
+		}
+		// Known places: a board card's, a chance job's, a found truck's.
+		for (const FDIRadioJob& J : State->Jobs())
+		{
+			if (!J.bPlaceKnown) continue;
+			const FVector2f P = Local(J.X, J.Z);
+			TArray<FVector2f> Ring;
+			for (int32 K = 0; K <= 16; ++K) Ring.Add(P + FVector2f(FMath::Cos(K * PI / 8.f), FMath::Sin(K * PI / 8.f)) * 7.f);
+			Line(Ring, RedInk, 2.f);
+			Text(FString::Printf(TEXT("%d"), J.Deal), FVector2D(P.X + 9, P.Y - 9), 11, RedInk);
+		}
+		// The team's pencil marks.
+		for (const FDIPencilMark& M : State->Marks())
+		{
+			const FVector2f P = Local(M.X, M.Z);
+			Line({P + FVector2f(-6, -6), P + FVector2f(6, 6)}, Pencil, 2.f);
+			Line({P + FVector2f(-6, 6), P + FVector2f(6, -6)}, Pencil, 2.f);
+		}
+	}
+
+	// You: a red arrow the way you face. The rest of the team: red dots.
+	if (const APawn* Me = H->Pawn())
+	{
+		const DeadIronDirector::Point At = UDIDirectorSubsystem::ToSim(Me->GetActorLocation());
+		const FVector2f P = Local(At.X, At.Z);
+		const double A = FMath::DegreesToRadians(BearingOf(Me));
+		const FVector2f F(float(FMath::Sin(A)), float(-FMath::Cos(A))), R(-F.Y, F.X);
+		Line({P + F * 12.f, P - F * 7.f + R * 7.f, P - F * 3.f, P - F * 7.f - R * 7.f, P + F * 12.f}, RedInk, 2.5f);
+		if (const UWorld* W = Me->GetWorld())
+			for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+				if (const APlayerController* PC = It->Get())
+					if (const APawn* O = PC->GetPawn())
+						if (O != Me)
+						{
+							const DeadIronDirector::Point Oa = UDIDirectorSubsystem::ToSim(O->GetActorLocation());
+							const FVector2f Q = Local(Oa.X, Oa.Z);
+							Line({Q + FVector2f(-3, 0), Q + FVector2f(3, 0)}, RedInk, 5.f);
+						}
+	}
+	return LayerId + 2;
+}
+
+FReply SDIChartView::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	// (Zoom about the pointer: the place under it stays under it.)
+	const FVector2D Size = MyGeometry.GetLocalSize();
+	const FVector2D L = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+	const double U = CU - Span * 0.5 + L.X / Size.X * Span, V = CV - Span * 0.5 + L.Y / Size.Y * Span;
+	const double Old = Span;
+	ZoomBy(MouseEvent.GetWheelDelta() > 0 ? 1.25 : 0.8);
+	CU = U - (L.X / Size.X - 0.5) * Span;
+	CV = V - (L.Y / Size.Y - 0.5) * Span;
+	(void)Old;
+	Clamp();
+	return FReply::Handled();
+}
+
+FReply SDIChartView::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+	bDown = true;
+	bDragged = false;
+	DownAt = LastAt = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+	return FReply::Handled().CaptureMouse(SharedThis(this));
+}
+
+FReply SDIChartView::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (!bDown) return FReply::Unhandled();
+	const FVector2D L = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+	if ((L - DownAt).Size() > 5.0) bDragged = true;
+	if (bDragged)
+	{
+		const FVector2D Size = MyGeometry.GetLocalSize();
+		CU -= (L.X - LastAt.X) / Size.X * Span;
+		CV -= (L.Y - LastAt.Y) / Size.Y * Span;
+		Clamp();
+	}
+	LastAt = L;
+	return FReply::Handled();
+}
+
+FReply SDIChartView::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (!bDown) return FReply::Unhandled();
+	bDown = false;
+	if (!bDragged)
+		if (UDIRadioHands* H = Hands.Get())
+		{
+			double X, Z;
+			ToSim(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()), MyGeometry.GetLocalSize(), X, Z);
+			H->Pencil(float(X), float(Z));
+		}
+	return FReply::Handled().ReleaseMouseCapture();
+}
+
+// ---- the panel ----
+
+void SDIChart::Construct(const FArguments& InArgs)
+{
+	Hands = InArgs._Hands;
+	auto Btn = [this](const FString& Label, TFunction<void()> Do) {
+		return SNew(SButton)
+			.ButtonColorAndOpacity(Paper)
+			.ContentPadding(FMargin(8.f, 3.f))
+			.OnClicked_Lambda([Do]() {
+				Do();
+				return FReply::Handled();
+			})[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(11, true)).ColorAndOpacity(Ink)];
+	};
+	ChildSlot
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		SNew(SBorder)
+		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+		.BorderBackgroundColor(Board)
+		.Padding(14.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).WidthOverride(760.f).HeightOverride(760.f)[SAssignNew(View, SDIChartView).Hands(Hands)]]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[SNew(STextBlock).Text(FText::FromString(TEXT("Wheel: zoom.  Drag: move the map.  Click: a pencil cross for the team (again to rub it out)."))).Font(Font(10)).ColorAndOpacity(Paper)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("+"), [this]() { if (View) View->ZoomBy(1.5); })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("-"), [this]() { if (View) View->ZoomBy(1.0 / 1.5); })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Where am I"), [this]() {
+						const UDIRadioHands* H = Hands.Get();
+						if (View && H && H->Pawn())
+						{
+							const DeadIronDirector::Point P = UDIDirectorSubsystem::ToSim(H->Pawn()->GetActorLocation());
+							View->LookAt(P.X, P.Z, 2.5);
+						}
+					})]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Whole estate"), [this]() { if (View) View->LookAt(0, 0, 1); })]
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(14.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox)
+				.WidthOverride(400.f)
+				.HeightOverride(800.f)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("MAP AND CB"))).Font(Font(20, true)).ColorAndOpacity(Paper)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f)[SAssignNew(CompassText, STextBlock).Font(Font(14, true)).ColorAndOpacity(Paper)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f)[SAssignNew(SetText, STextBlock).Font(Font(11)).ColorAndOpacity(Paper).AutoWrapText(true)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 8.f)[SAssignNew(SaidText, STextBlock).Font(Font(11, true)).ColorAndOpacity(FLinearColor(1.f, 0.85f, 0.55f)).AutoWrapText(true)]
+					+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)[Btn(TEXT("Close"), [this]() { Close(); })]
+				]
+			]
+		]
+	];
+	Rebuild();
+}
+
+void SDIChart::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+{
+	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	const UDIRadioHands* H = Hands.Get();
+	if (!H) return;
+	if (CompassText)
+	{
+		const double B = BearingOf(H->Pawn());
+		CompassText->SetText(FText::FromString(FString::Printf(TEXT("Compass: %03d degrees, facing %s"), int32(FMath::RoundToInt(B)) % 360, UTF8_TO_TCHAR(DeadIronRadio::Compass(B).c_str()))));
+	}
+	if (SaidText) SaidText->SetText(FText::FromString(H->LastSaid()));
+	const ADIRadioState* S = ADIRadioState::Find(H);
+	const bool bAt = H->AtSet(), bAway = H->InCabAway();
+	// (An open page keeps its own state: it is rebuilt only when the player leaves the set.)
+	if (!OpenPage.IsNone())
+	{
+		if (!bAt)
+		{
+			OpenPage = NAME_None;
+			Rebuild();
+		}
+		return;
+	}
+	if ((S && S->Version() != Shown) || bAt != bWasAtSet || bAway != bWasAway) Rebuild();
+}
+
+void SDIChart::Rebuild()
+{
+	const UDIRadioHands* H = Hands.Get();
+	const ADIRadioState* S = H ? ADIRadioState::Find(H) : nullptr;
+	bWasAtSet = H && H->AtSet();
+	bWasAway = H && H->InCabAway();
+	Shown = S ? S->Version() : -1;
+	if (SetText)
+		SetText->SetText(FText::FromString(bWasAtSet ? (bWasAway ? TEXT("The cab's CB is on. You can call back, answer, and take a bearing from here.") : TEXT("At the CB. You can call back and answer.")) :
+			TEXT("No CB here. The set is in the shed by the noticeboard, and in every cab.")));
+	if (!List) return;
+	List->ClearChildren();
+	// Another area's page, open in place of the jobs.
+	if (const FDIRadioPage* Open = OpenPage.IsNone() ? nullptr : DIRadioPages::Find(OpenPage))
+	{
+		UDIRadioHands* Hn = Hands.Get();
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(SButton)
+			.ButtonColorAndOpacity(Paper)
+			.ContentPadding(FMargin(8.f, 3.f))
+			.OnClicked_Lambda([this]() {
+				OpenPage = NAME_None;
+				Rebuild();
+				return FReply::Handled();
+			})[SNew(STextBlock).Text(FText::FromString(TEXT("Back to the CB"))).Font(Font(11, true)).ColorAndOpacity(Ink)]
+		];
+		if (Hn && Open->Make) List->AddSlot().AutoHeight()[Open->Make(Hn)];
+		return;
+	}
+	OpenPage = NAME_None;
+	// The other channels (Radio/DIRadioPages.h): a button each, while at a set.
+	if (bWasAtSet && DIRadioPages::All().Num() > 0)
+	{
+		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+		for (const FDIRadioPage& P : DIRadioPages::All())
+		{
+			const FName Id = P.Id;
+			Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				SNew(SButton)
+				.ButtonColorAndOpacity(Paper)
+				.ContentPadding(FMargin(8.f, 3.f))
+				.OnClicked_Lambda([this, Id]() {
+					OpenPage = Id;
+					Rebuild();
+					return FReply::Handled();
+				})[SNew(STextBlock).Text(P.Title).Font(Font(11, true)).ColorAndOpacity(Ink)]
+			];
+		}
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Row];
+	}
+	if (!S || S->Jobs().Num() == 0)
+	{
+		List->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Nothing on the radio just now."))).Font(Font(12)).ColorAndOpacity(Paper)];
+		return;
+	}
+	for (const FDIRadioJob& J : S->Jobs())
+	{
+		TSharedRef<SVerticalBox> Card = SNew(SVerticalBox);
+		const FString Head = FString::Printf(TEXT("%d. %s (%s)%s"), J.Deal, *J.Type, SourceWord(J.Source), J.bTaken ? TEXT(", taken") : TEXT(""));
+		Card->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Head)).Font(Font(13, true)).ColorAndOpacity(Ink)];
+		Card->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(J.Title + (J.Pay > 0 ? FString::Printf(TEXT(", %d pounds"), J.Pay) : FString()))).Font(Font(11)).ColorAndOpacity(Faint)];
+		if (!J.Place.IsEmpty()) Card->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(J.Place)).Font(Font(11)).ColorAndOpacity(Faint).AutoWrapText(true)];
+		TArray<const FDIRadioCall*> Calls;
+		S->CallsAbout(J.Deal, Calls);
+		for (const FDIRadioCall* C : Calls)
+			Card->AddSlot().AutoHeight().Padding(0.f, 3.f)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s"), *C->Text))).Font(Font(11)).ColorAndOpacity(Ink).AutoWrapText(true)];
+		if (J.bPlaceKnown && J.Source == 1) Card->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Found: she's marked on the map."))).Font(Font(11, true)).ColorAndOpacity(Ink)];
+		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+		const int32 Deal = J.Deal;
+		TWeakObjectPtr<UDIRadioHands> Hw = Hands;
+		auto Add = [&Row](const FString& Label, TFunction<void()> Do, bool bOn) {
+			Row->AddSlot().AutoWidth().Padding(0.f, 4.f, 6.f, 0.f)
+			[
+				SNew(SButton)
+				.IsEnabled(bOn)
+				.ButtonColorAndOpacity(FLinearColor(0.80f, 0.76f, 0.66f))
+				.ContentPadding(FMargin(8.f, 3.f))
+				.OnClicked_Lambda([Do]() {
+					Do();
+					return FReply::Handled();
+				})[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(11, true)).ColorAndOpacity(Ink)]
+			];
+		};
+		if (J.Source == 1)
+		{
+			if (!J.bPlaceKnown) Add(TEXT("Call back"), [Hw, Deal]() { if (UDIRadioHands* X = Hw.Get()) X->CallBack(Deal); }, bWasAtSet);
+			if (!J.bPlaceKnown) Add(TEXT("Take a bearing"), [Hw, Deal]() { if (UDIRadioHands* X = Hw.Get()) X->Bearing(Deal); }, bWasAway);
+			if (!J.bTaken) Add(TEXT("We'll come (take it)"), [Hw, Deal]() { if (UDIRadioHands* X = Hw.Get()) X->Take(Deal); }, bWasAtSet);
+		}
+		Add(TEXT("Show"), [this, Deal]() {
+			const ADIRadioState* St = Hands.IsValid() ? ADIRadioState::Find(Hands.Get()) : nullptr;
+			const FDIRadioJob* Jb = St ? St->Job(Deal) : nullptr;
+			if (!Jb || !View) return;
+			if (Jb->bPlaceKnown) View->LookAt(Jb->X, Jb->Z, 5);
+			else
+			{
+				TArray<const FDIRadioCall*> Cs;
+				St->CallsAbout(Deal, Cs);
+				for (int32 I = Cs.Num() - 1; I >= 0; --I)
+					if (Cs[I]->Clue >= 0)
+					{
+						const DeadIronDirector::Point M = DeadIronRadio::Outline(FromRep(Cs[I]->W), 2)[1];
+						View->LookAt(M.X, M.Z, 2.5);
+						break;
+					}
+			}
+		}, true);
+		Card->AddSlot().AutoHeight()[Row];
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Paper).Padding(8.f)[Card]
+		];
+	}
+}
+
+FReply SDIChart::Close()
+{
+	if (UDIRadioHands* H = Hands.Get()) H->CloseChart();
+	return FReply::Handled();
+}
+
+FReply SDIChart::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FKey K = InKeyEvent.GetKey();
+	if (K == EKeys::Gamepad_FaceButton_Right || FDIKeys::Any(EDIKey::Map, [&K](const FKey& M) { return M == K; })) return Close();
+	return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
+}

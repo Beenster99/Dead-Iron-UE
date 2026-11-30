@@ -36,6 +36,40 @@ replicates the result. A spray or blast job runs on the sprayer's own machine (a
 there as it goes; when it's done the score goes to the host, which applies the coat and every machine
 redraws the part.
 
+## Running gear (Dead Iron UE's own: Shed Shop stage SP1)
+
+Dead Iron's axles, springs and propeller shafts never come off. Here they do, by the same rules as any
+part, from what `Tools/vehicles/running_gear.py` writes into each kind's `vehicle.json` (Docs/VEHICLES.md):
+
+- a **wheel** hangs `on` its axle, so both wheels come off before the axle and go back after it;
+- a **propeller shaft** (eight flange bolts) hangs `on` the axle it drives;
+- an **axle** (eight U-bolt nuts) hangs `on` its two springs; one over 150 kg has an `eye` for the crane;
+- a **spring** (a pin at each eye) comes off once its axle is off it.
+
+The truck sim reads the shafts (`Sim/Vehicle/Truck.cpp`): `shaft0` gone, her front axle is never driven;
+`shaft1` gone, her rear wheels are not, and she drives on her front axle alone if it is engaged; both
+gone, the engine turns nothing. A corner with its wheel off stands as before (on its drum, or the jack)
+whether or not its axle is still under her. Her fan, the Sixty's axles and the Thane's tracks are not
+parts yet. Checks: SimTest/Workshop "Ranger: her running gear", SimTest/Vehicle "A propeller shaft off
+her drives nothing at its end".
+
+## The engine's fittings (Dead Iron UE's own: Shed Shop stages SP2 and SP3)
+
+Dead Iron draws an injection pump, a lift pump, a fuel filter and a dynamo or alternator on each engine, and
+its catalogue has a slot for each, but they are pieces of two big meshes (the `engine` part and her `fixed`
+frame). `Tools/vehicles/ancillaries.py` cuts each out as a part of its own, named by its slot: `injection`,
+`fuelPump`, `fuelFilter`, `charging`, and makes her `fan` a part (Docs/VEHICLES.md). Each hangs `on` her
+engine and is under her bonnet, so by the rules there already are: they come off first (the engine's mounts
+are not got at, nor is it lifted, with any still on) and go back once it is in. The Colossus has no lift pump
+or dynamo drawn, so none to take off; the Thane's engine is not a part.
+
+The truck sim reads them (`Sim/Vehicle/Engine.cpp`): `injection`, `fuelPump` or `fuelFilter` gone, her fuel
+line is open and empty (`Primed` 0): she stops, and is bled and primed when the part is back; `charging`
+gone, nothing charges her batteries; `fan` gone, only the road's air cools her. The fix prompts say which
+part is off (`DIFixComponent::Reachable`). Weights and prices are Dead Iron's catalogue's
+(`Data/Shop/prices.json`). Checks: SimTest/Workshop (her fittings in the engine's way; every part's model of
+every kind reads), SimTest/Vehicle "Her engine's fittings off her", SimTest/Shop.
+
 ## The Unreal side (Source/DeadIron/Workshop)
 
 | File | What it is |
@@ -43,7 +77,7 @@ redraws the part.
 | `DIWorkshopSubsystem` | The host gives every truck a `UDITeardownComponent` and every player on foot a `UDIWorkshopHands` as they arrive (both replicate), and stands the engine crane where the shed's noticeboard orders it (`SpawnCrane`; Docs/Shed.md "The noticeboard"). Console: `DI.Crane`, `DI.TruckAge <0..1>`. |
 | `DITeardownComponent` | One truck's teardown and paint: the rules (host), replicated as lists (parts gone, bolts out, panels open, cab up, jacks, finishes, wheels free); every machine rebuilds the rules from them to say why not. Hides parts that are off (`ADITruck::ShowPart`), swings hinged panels, draws jacks and every part's paint. Writes `TruckState.Gone`, `MassOff`, each wheel's `Jack` and the `FrameJacks` into her sim. Jacking places from `Sim/Vehicle/JackPlaces.h`: each axle end (inboard of the tyre, its wheel's number), each axle's middle, each sill behind the front wheel and ahead of the back one; a jack is drawn as the trolley jack's model with a ram up to her. |
 | `DILoosePart` | A part off a truck: carried, lying (Unreal physics on the host, replicated movement), or on the crane's hook. Keeps its own finish, so it can be worked off the truck. |
-| `DIEngineCrane` | The hand crane on castors: pushed by its handle, chain up and down, hooks a part's lifting eye. Drawn with engine shapes until a model is made. |
+| `DIEngineCrane` | The folding hydraulic engine crane on swivel castors (Docs/Crane.md): pushed by its handle, its boom pumped up a stroke at a time and let down by the release button, its tackle hooking a part's lifting eye. |
 | `DIWorkshopHands` | The tools in hand and what they do (keys below), the on-screen prompt, server calls the host checks for distance, sounds. |
 | `DISprayJob` | A spray or blast job on the sprayer's machine: `Coverage` on the part's paintable triangles, the coat drawn going on with `M_SprayCoat` as an overlay, the score sent to the host. |
 | `DIPartShapes` | Each kind's register and each part's triangles from its .glb (the truck's part meshes have no collision, so pointing is done against these). |
@@ -53,10 +87,10 @@ Keys on foot (the tool in hand is the kit's hot bar, Docs/Kit.md): **1** hands, 
 gun, **0** spray gun. **Left mouse** (hold) uses it: take off, pick up, put on, undo a bolt, pump a jack
 up, spray. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
-good enough (90 %; it finishes itself at 99.5 %). **G** puts down what you carry. Spray gun: **Z X**
+good enough (90 %; it finishes itself at 99.5 %). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
 colour, **B** finish, **N** a coat instead. With the spanner or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
-back up (`Teardown::Workable`, tested in SimTest/Workshop). **Mouse wheel**: the crane's chain while you push it.
+back up (`Teardown::Workable`, tested in SimTest/Workshop). With the crane: **Left mouse** pumps it up, **Right mouse** lets it down, **H** hooks or unhooks (Docs/Crane.md).
 
 The editor script `Tools/ue_build_workshop.py` builds `M_DIVehiclePaint` and `M_SprayCoat` in
 `/Game/Workshop/Materials`, gives every `/Game/Vehicles` part mesh a simple collision (run it after the
@@ -93,8 +127,9 @@ Carrying a part, an orange square on the floor shows where it goes down (its mes
 way you face, with a notch on its far side): arm's length plus a reach the mouse wheel (AdjustUp /
 AdjustDown; D-pad right / left) moves 25 cm a click between -15 and 300 cm, or where you look down at
 the floor near you, short of walls (two traces, low and at waist height). Red when a box test there
-hits something (her body, another part, someone); G (Drop; LB + A) then puts it down in front of you.
-The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
+hits something (her body, another part, someone). Left mouse (unless it fits the part to a truck or hangs it
+on a hook) or G (Drop; LB + A) puts it down at the square; G on a red square puts it down in front of you.
+The square is every held thing's (`Gear/DICarryPlace`, Docs/Gear.md). The host checks the spot is within reach and puts the part's box bottom there (ADILoosePart::HostPutDown).
 
 ## Z-fighting
 

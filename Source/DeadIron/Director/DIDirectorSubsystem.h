@@ -1,0 +1,174 @@
+// The job director in the game (Docs/Director.md): deals the estate's work, stands the callers' trucks,
+// posts the offers, and runs the CB.
+//
+// Every machine, once the estate's ground (ADIEstate) and trees (ADIFoliage) have loaded: reads the map's
+// features (features.json, Data/Director/landmarks.json) and prints the paper map (Sim/Chart) for the
+// map's panel (Chart/SDIChart).
+// Host: finds the pool of places (Sim/Director/Sites.h), begins the director from the game's seed (or the
+// save's), and every couple of seconds:
+//   - deals what's due (board cards, CB call-ins, chance encounters out ahead of the team);
+//   - stands each deal's truck where it was dealt (UDITruckSubsystem::Spawn; her condition through
+//     UDIFixSubsystem::NextCondition, a recovery job through UDIRecoverySubsystem::MakeJob), tags her
+//     for the contract's goals (UDIContractSubsystem::HostTagTruck "dir-<n>") and posts the offer
+//     (HostPost; Offer.Seed "dir:<n>"). A CB deal's call-in is heard on the radio (ADIRadioState);
+//   - posts a chance deal once someone comes upon it, and gives it to the team when someone stops by her
+//     on foot ("you stopped to help");
+//   - when a contract ends (done, expired, lost, withdrawn), tells the director and takes her truck away
+//     once nobody is near (as if her owner drove her off);
+//   - answers the CB's hands: a call back (another clue, a narrower wedge, a little less pay: HostAmend),
+//     a bearing from a cab, taking a CB job over the air.
+// The save keeps the director (section "director"): its seed and deals, and each job's calls.
+//
+// Hands-off check: -DIDirectorTest=host|guest (Director/DIDirectorTest.h, Tools/director_test.ps1).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Director/Director.h"
+#include "Director/Sites.h"
+#include "Radio/CallIn.h"
+#include "Chart/PaperMap.h"
+#include "Sim/Vehicle/VecMath.h"
+// (Whole: the generated code deletes GroundView, so its type must be complete here.)
+#include "Sim/Director/EstateDirectorGround.h"
+#include "DIDirectorSubsystem.generated.h"
+
+class ADITruck;
+class ADIRadioState;
+class APawn;
+class UTexture2D;
+struct FDIRadioCall;
+
+namespace DeadIronDirector
+{
+class FEstateDirectorGround;
+}
+namespace DeadIronSim
+{
+struct Json;
+}
+
+UCLASS()
+class UDIDirectorSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDIDirectorSubsystem* Get(const UObject* WorldContext);
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+	// (Out of line: GroundView's type is only declared here.)
+	virtual ~UDIDirectorSubsystem() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+	// Every machine: whether the map's features are read and its sheet printed.
+	bool IsReady() const { return bReady; }
+	const DeadIronDirector::Features& MapFeatures() const { return Feat; }
+	const DeadIronChart::Sheet& Sheet() const { return Printed; }
+	UTexture2D* SheetTexture() const { return SheetTex; }
+	// Where the yard is (sim metres).
+	DeadIronDirector::Point Yard() const { return Feat.Yard; }
+
+	// The shed's CB set: where it stands (Unreal, cm), and whether a pawn can use a set: in any truck's
+	// seat (every cab has one), or standing by the shed's.
+	// (Out: where a player stands to use it, in front of the shelf.)
+	bool SetAt(FVector& Out) const;
+	// Whether the shed's set and (given) a truck's cab set are up, with their models; Why if not.
+	bool HasSets(const class ADITruck* T, FString& Why) const;
+	bool AtSet(const APawn* Pawn) const;
+	// Whether a pawn is in a cab out on the estate, away from the yard (a bearing can be taken there).
+	bool InCabAway(const APawn* Pawn) const;
+	static constexpr float SetReach = 260.f;
+
+	// ---- host: the CB's hands ask, the answer is said back to the player ----
+	bool HostCallBack(APawn* By, int32 Deal, FString& Said);
+	bool HostBearing(APawn* By, int32 Deal, FString& Said);
+	bool HostTake(APawn* By, int32 Deal, FString& Said);
+	void HostPencil(APawn* By, float X, float Z);
+
+	// ---- host: for the hands-off check ----
+	// Deals one of a type from a source now (Type "" any), stands and posts it. Returns the deal's number (0: none fits).
+	int32 HostDealNow(DeadIronDirector::Source From, const FString& Type);
+	ADITruck* TruckOf(int32 Deal) const;
+	int32 ContractOf(int32 Deal) const;
+	const DeadIronDirector::Director& GetDirector() const { return Dir; }
+	// Where on the ground a place is (Unreal, cm), and whether the director saves and loads the same.
+	FVector GroundAt(double X, double Z) const;
+	bool HostSaveRoundTrip(FString& Why) const;
+	// "host" or "guest" under -DIDirectorTest=, else empty.
+	static FString TestRole();
+	const DeadIronRadio::Radio& GetRadio() const { return Radio; }
+
+	// Seconds of play on the contracts' clock (UDIContractSubsystem::Now).
+	double Now() const;
+	// Sim metres of a place in the world, and back.
+	static DeadIronDirector::Point ToSim(const FVector& At) { return {At.X / 100.0, At.Y / 100.0}; }
+
+private:
+	bool bReady = false, bHostBegun = false;
+	float Waited = 0.f, StepClock = 0.f, GuestWaited = 0.f;
+	DeadIronDirector::Features Feat;
+	DeadIronChart::Sheet Printed;
+	UPROPERTY() TObjectPtr<UTexture2D> SheetTex;
+	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
+	DeadIronDirector::Director Dir;
+	DeadIronRadio::Radio Radio;
+	FVector ShedSet = FVector::ZeroVector, ShedFront = FVector::ForwardVector;
+	bool bHaveSet = false, bWarnedCabSet = false;
+	TWeakObjectPtr<AActor> ShedSetActor;
+	// Each kind's cab set (Data/Radio/cab_sets.json, Tools/radio/place_cab_sets.py): in her design frame.
+	struct FCabSet
+	{
+		DeadIronSim::V3 Mount;
+		double Yaw = 0.0;
+	};
+	TMap<FName, FCabSet> CabSets;
+	float CabSetClock = 0.f;
+	void PlaceShedSet(const DeadIronSim::Json& RadioJson);
+	void ReadCabSets();
+	void HangCabSets();
+	TWeakObjectPtr<ADIRadioState> State;
+
+	// Host: each live deal's truck and what the CB has said of it.
+	struct FLive
+	{
+		TWeakObjectPtr<ADITruck> Truck;
+		int32 CallBacks = 0;
+		TArray<DeadIronDirector::Point> Bearings;
+		double LastCallBack = -1e9;
+		bool bFound = false;
+		bool bEnded = false;
+		int32 BasePay = 0;
+	};
+	TMap<int32, FLive> Lives;
+	// A truck waiting to be fitted out in her condition (one at a time: UDIFixSubsystem::NextCondition).
+	struct FPending
+	{
+		DeadIronDirector::Deal D;
+	};
+	TArray<FPending> Queue;
+	TWeakObjectPtr<ADITruck> Fitting;
+	FString FittingCondition, ConditionBefore;
+	// A loaded game's director and calls, until the host has begun.
+	FString SavedText;
+	TArray<FDIRadioCall> SavedCalls;
+	bool bLoaded = false;
+
+	void TryReady();
+	void HostBegin();
+	void HostStep();
+	void Stand(const DeadIronDirector::Deal& D);
+	void Post(const DeadIronDirector::Deal& D, ADITruck* T);
+	void HearFirst(const DeadIronDirector::Deal& D);
+	void Publish();
+	FString PlaceName(const DeadIronDirector::Site& S) const;
+	FDIRadioCall ToRep(const DeadIronDirector::Deal& D, const DeadIronRadio::Call& C, int32 Contract) const;
+	APawn* NearestOnFoot(const FVector& At, float Within) const;
+	void Players(std::vector<DeadIronDirector::Point>& Out) const;
+	void SaveTo(TArray<uint8>& Out) const;
+	void LoadFrom(const TArray<uint8>& In);
+	static void RegisterSave();
+};

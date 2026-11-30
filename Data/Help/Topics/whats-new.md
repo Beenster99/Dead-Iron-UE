@@ -8,10 +8,20 @@ covers: Docs/Releases.md
 ---
 The newest first. Each part of the game adds its own help as it lands.
 
-The version you are playing is at the foot of this screen and on the title, for example "Version 0.2.0 (build 2)". Friends need the same build to join you.
+The version you are playing is at the foot of this screen and on the title, for example "Version 0.4.0 (build 4)". Friends need the same build to join you.
 
-## Next build (0.2.1)
+## 0.4.0
 
+- **Every sound of Dead Iron**: her exhaust's pipes over the recorded engine, the engine bay's whine, fan, rattle and ticks, the brakes' squeal, gravel, mud and grass under her tyres, her springs and creaking joints, and the tools' own sounds. And a **horn**: **H**, or **LB + RB** on a controller ([[sound]]).
+- **A body of your own**: you are a worker in a jacket of your colour. Look down to see your arms and legs; the others see you walk, crouch and sit at the wheel, your hands going round it as you steer and to the gear stick and handbrake as you use them ([[your-body]]).
+- **Work lights in the field**: the shed's generator is now the **Generator** upgrade. Carry it and the work lights out on a truck's bed, start it with **E**, and any light within 25 m of it plugs in and shines, its lead lying across the ground. Fill it from a jerry can of diesel ([[work-lights]]).
+- **An empty shed to start**: no cans, booster, work lights, press, stands or tool chest standing about. Cans, batteries and the booster come from the parts book ([[shop]]); the bench press, the stands and the work lights are upgrades on the noticeboard ([[upgrades]]).
+
+## 0.3.0, 29 November 2026
+
+- **Second-hand trucks, and parts by radio**: the noticeboard sells each truck second-hand for about half the money, rusty and with something wrong to find ([[noticeboard]]), and the CB has a Parts order page whose goods reach the shed ten minutes later ([[shop]], [[cb-radio]]).
+- **Used and reconditioned parts, and selling**: every part can be had cheaper second-hand when Mr Hughes has one that day, with a note on what is wrong with it, and he buys the parts you don't want ([[shop]]).
+- **Grit, primer and paint run out**: the blaster and the sprayers use up the shed's shelf of supplies, and the parts book sells bags and tins to fill it ([[shop]], [[blast-and-paint]]).
 - **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault is one setting away (Settings > Gameplay > How she's found) ([[wont-start]]).
 - **What to do next**, on screen: at her door which key gets in, and in her seat each step to start her and drive off.
 - **Hints in one place**: every prompt and hint sits on a dark band just above the hot bar ([[on-screen]]).

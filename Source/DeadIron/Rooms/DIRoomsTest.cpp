@@ -44,7 +44,7 @@ void ADIRoomsTest::StartIfAsked(UWorld* World)
 	for (TActorIterator<ADIRoomsTest> It(World); It; ++It) return;
 	FActorSpawnParameters SP;
 	SP.ObjectFlags |= RF_Transient;
-	if (World->SpawnActor<ADIRoomsTest>(ADIRoomsTest::StaticClass(), FTransform::Identity, SP)) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: rooms"));
+	if (World->SpawnActor<ADIRoomsTest>(ADIRoomsTest::StaticClass(), FTransform::Identity, SP)) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: rooms")); }
 }
 
 void ADIRoomsTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS rooms:%s"), *S); }
@@ -238,7 +238,7 @@ void ADIRoomsTest::Tick(float DeltaSeconds)
 			bOrdered = true;
 			FString Why;
 			if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), nullptr, &Why))
-				UE_LOG(LogDeadIron, Warning, TEXT("rooms test: the noticeboard couldn't order the Ranger: %s"), *Why);
+				{ UE_LOG(LogDeadIron, Warning, TEXT("rooms test: the noticeboard couldn't order the Ranger: %s"), *Why); }
 			return;
 		}
 		if (!T)
@@ -250,6 +250,8 @@ void ADIRoomsTest::Tick(float DeltaSeconds)
 		for (const DeadIronWorkshop::Place& Pl : T->Reg()->Places)
 		{
 			UStaticMeshComponent* C = T->MeshOf(FName(UTF8_TO_TCHAR(Pl.Id.c_str())));
+			// (A panel: not her running gear, which is under her and hangs on her axles, nor a fitting under her bonnet.)
+			if (Pl.bOpen || Pl.Id.rfind("shaft", 0) == 0 || Pl.Id.rfind("spring", 0) == 0 || Pl.Id.rfind("axle", 0) == 0) continue;
 			if (!Pl.Paintable() || Pl.Mass > 30 || Pl.Mass < 4 || Pl.Wheel >= 0 || !C || !C->GetStaticMesh()) continue;
 			if (!Best || Pl.Mass > Best->Mass) Best = &Pl;
 		}

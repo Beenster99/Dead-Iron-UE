@@ -104,7 +104,7 @@ FAutoConsoleCommandWithWorldAndArgs FaultCommand(TEXT("DI.Fault"),
 		if (!World || World->GetNetMode() == NM_Client || Args.Num() < 1) return;
 		const APawn* P = HostPawn(World);
 		if (UDIFixComponent* C = NearestFix(World, P ? P->GetActorLocation() : FVector::ZeroVector))
-			UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s"), *C->HostDeal(Args[0]));
+			{ UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s"), *C->HostDeal(Args[0])); }
 	}));
 
 FAutoConsoleCommandWithWorldAndArgs FaultsCommand(TEXT("DI.Faults"), TEXT("DI.Faults: logs what is wrong with every truck (the game never says). Host only."),
@@ -112,7 +112,7 @@ FAutoConsoleCommandWithWorldAndArgs FaultsCommand(TEXT("DI.Faults"), TEXT("DI.Fa
 		if (!World || World->GetNetMode() == NM_Client) return;
 		if (UDIFixSubsystem* S = UDIFixSubsystem::Get(World))
 			for (const TWeakObjectPtr<UDIFixComponent>& W : S->All())
-				if (UDIFixComponent* C = W.Get()) UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s: %s"), *C->GetOwner()->GetName(), *C->HostFaultsText());
+				if (UDIFixComponent* C = W.Get()) { UE_LOG(LogDIFix, Display, TEXT("[DeadIron] %s: %s"), *C->GetOwner()->GetName(), *C->HostFaultsText()); }
 	}));
 
 FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("DI.Bench"), TEXT("DI.Bench: lays out another set of the bench's things in front of you. Host only."),
@@ -150,14 +150,19 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	ADIFixTest::StartIfAsked(&InWorld);
 	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out
 	// in the yard; Docs/Shed.md). Laid from Tick once the floor there is loaded.
+	// In a game nothing is laid at all (the person, 2026-11-29: the shed starts empty; the booster, charged
+	// batteries, diesel, water and oil are bought from the parts book, Docs/Shop.md). A hands-off test run
+	// still gets them, as its checks expect.
 	static const FName SuppliesTag(TEXT("DIShedSupplies"));
-	for (TActorIterator<AActor> It(&InWorld); It; ++It)
-		if (It->ActorHasTag(SuppliesTag))
-		{
-			SuppliesSpot = *It;
-			bBenchLaid = true;
-			break;
-		}
+	if (FDISettings::AppliesThisRun()) bBenchLaid = true;
+	else
+		for (TActorIterator<AActor> It(&InWorld); It; ++It)
+			if (It->ActorHasTag(SuppliesTag))
+			{
+				SuppliesSpot = *It;
+				bBenchLaid = true;
+				break;
+			}
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }
@@ -184,7 +189,7 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 	std::string Err;
 	K->bLoaded = DeadIronFix::FixSpec::LoadFiles(TCHAR_TO_UTF8(*KindPath), TCHAR_TO_UTF8(*ToolsPath), Truck->Sim()->Spec(), K->Spec,
 		Ranger ? &Ranger->Spec() : nullptr, &Err);
-	if (!K->bLoaded) UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *KindPath, UTF8_TO_TCHAR(Err.c_str()));
+	if (!K->bLoaded) { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *KindPath, UTF8_TO_TCHAR(Err.c_str())); }
 	// Her worked places (the Ranger's for a kind that has none listed).
 	DeadIronSim::Json Works;
 	const FString WorksPath = DIFixSubsystemDetail::DataPath(TEXT("Data/Fix/works.json"));
@@ -194,7 +199,7 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 		if (!Own) Own = Works.Get("ranger");
 		if (Own) DIFixSubsystemDetail::ReadWorks(*Own, K->Works);
 	}
-	else UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *WorksPath, UTF8_TO_TCHAR(Err.c_str()));
+	else { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *WorksPath, UTF8_TO_TCHAR(Err.c_str())); }
 	return K->bLoaded ? K.Get() : nullptr;
 }
 
@@ -219,6 +224,14 @@ void UDIFixSubsystem::Tick(float DeltaTime)
 	Arrived.Reset();
 	for (const TWeakObjectPtr<AActor>& A : Now)
 		if (A.IsValid()) FitOut(A.Get());
+}
+
+void UDIFixSubsystem::HostFitOutAs(AActor* A, const FString& Condition)
+{
+	const FString Was = NextCondition;
+	NextCondition = Condition;
+	FitOut(A);
+	NextCondition = Was;
 }
 
 void UDIFixSubsystem::FitOut(AActor* A)
@@ -267,3 +280,6 @@ void UDIFixSubsystem::LayBench(const FVector& At, float Yaw)
 		ADIKitItem::SpawnKind(W, FName(Things[i]), FTransform(R, P));
 	}
 }
+
+void UDIFixSubsystem::Register(UDIFixComponent* C) { Fixes.AddUnique(C); }
+void UDIFixSubsystem::Unregister(UDIFixComponent* C) { Fixes.Remove(C); }

@@ -14,7 +14,8 @@ still a placeholder.
 |---|---|---|
 | torque-shed-ue's props | The workbench and its pegboard of hand tools, engine stand, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
 | Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
-| Ours | The barn's steel portal frame, purlins and the hoist's runway beam with its end stops; the overhead hoist's trolley, hook, chain links, remote and wall cradle (Docs/Hoist.md); axle stands; the noticeboard; the light switch | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| Ours | The barn's steel portal frame, purlins and the hoist's runway beam with its end stops; the overhead hoist's trolley, hook, chain links, remote and wall cradle (Docs/Hoist.md); axle stands; the noticeboard; the light switch; the 30 t bench press (`body_press`, tagged `DIBodyPress`: Docs/Repair.md) | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| The Shed Shop's | The parts book on its shelf with the telephone over it (Docs/Shop.md), tagged `DIShopBook`, on the east wall beside the noticeboard; the delivery spot is the marker `DIShopDelivery` | `Tools/shop/make_shop_models.py` → `Data/Shop/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,
@@ -55,6 +56,10 @@ middle, its open front to the yard. So it works whether or not World Partition h
 starts and the truck bay are the Yard's, in that frame (`Tools/map/ue_build_estate.py` `starts()`). The
 shed's actors are always loaded (not spatially), so a rerun finds and replaces them.
 
+The baked maps' shed (`baked`) is the estate's whole again (`like: "estate"`) in `/Game/Maps/Baked`, every
+actor movable and tagged `DIYardRig` (`rig_tag`) so the map carries it to its own yard at load
+(Docs/MapBaker.md "The shed"). Run `ue_shed.py` after `Tools/mapbaker/ue_build_baked.py`.
+
 ## A lonely shed
 
 The person's ask (2026-11-28): "this is a lonely shed we work at (just like Dead Iron original)". The
@@ -76,6 +81,11 @@ engine crane and no trailer in the yard.
 
 ## The noticeboard
 
+Since the contracts came in (Docs/Contracts.md) the board is tabbed: its own page, Vehicles, shows each
+vehicle's price from the team's purse (the first truck of a game is free), and other areas add pages through
+`Shed/DIBoardPages.h` (Contracts, then Upgrades and Parts). `UDINoticeboardHands::HostNearBoard()` is the
+check every page's server call makes.
+
 On a wall in each shed (`noticeboard`, our own model: a cork board in a dark timber frame with notices
 pinned to it, under a painted header; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)
 and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a panel
@@ -89,7 +99,9 @@ and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a
 | `Shed/SDINoticeboard` | The panel: a button per line, Close; B or Esc closes. Put up by `ADIPlayerController::OpenPanel` (the game carries on) |
 
 Vehicles come in the state the Gameplay settings' "How she's found" deals (`UDIFixSubsystem` fits them
-out as they arrive). The bench's things (booster, charged pair, jerry cans, water, oil) are laid in a row
+out as they arrive). In a game nothing else is laid: the shed starts empty (the person, 2026-11-29) and the booster, charged
+pair, cans of diesel, water and oil are bought from the parts book (Docs/Shop.md). In a hands-off test
+run only, the bench's things are still laid in a row
 on the shed floor at the `supplies` marker (`"marker": "DIShedSupplies"` in `layout.json`, a TargetPoint
 `ue_shed.py` places; its footprint kept clear like a floor prop's) by `UDIFixSubsystem` once the floor
 there is loaded.
@@ -123,7 +135,7 @@ UnrealEditor-Cmd.exe G:\Dev\Dead-Iron-UE\DeadIron.uproject -ExecutePythonScript=
 ```
 
 It fetches the Poly Haven scans it needs (about 430 MB the first time, cached in `build/shed`),
-imports every prop to `/Game/Shed/Props/<id>/SM_<id>` (Nanite for every opaque one; the few
+imports every prop to `/Game/Shed/Props/<id>/SM_<id>` (a scan made of several nodes, such as the vice, the generator or the tool chest, is first baked into one mesh by `gltf_flatten.py`, or Interchange would make one mesh per piece) (Nanite for every opaque one; the few
 torque-shed props with glass stay plain meshes), builds the materials in `/Game/Shed/Materials`,
 opens each shed's level, takes out the grey boxes `layout.json` names (the Stage 0 bench, crates,
 drums and posts), puts the skins on the barn's walls and roof, the pad, ramp, bank and field, places

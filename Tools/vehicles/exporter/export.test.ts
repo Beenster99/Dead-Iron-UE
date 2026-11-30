@@ -97,6 +97,8 @@ export function surfaceOf(paint: string, linear: V3, transparent: boolean): stri
   if (transparent) return 'glass';
   const c: V3 = [toSrgb(linear[0]), toSrgb(linear[1]), toSrgb(linear[2])];
   if (GLASS.some((g) => near(c, g, 0.12))) return 'glass';
+  // (Her body's own paint tile first: the Wayfarer's red is within a shade of Dead Iron's tail-lamp red.)
+  if (paint === 'army') return 'paint';
   if (near(c, LAMP, 0.15)) return 'lamp_lens';
   if (near(c, LAMP_RED, 0.12)) return 'lamp_red';
   if (near(c, LAMP_AMBER, 0.12)) return 'lamp_amber';
@@ -226,6 +228,70 @@ function splitPieces(tris: Tri[]): Tri[] {
     t.piece = id;
   });
   return tris;
+}
+
+// ------------------------------------------------------------------ lamps told from panels
+
+/** The biggest a lamp's lens gets (m, its longest way): Dead Iron's largest, the Wayfarer's tail lamps, are 0.4. */
+const LAMP_MOST = 0.6;
+/** A lamp-coloured shape bigger than this (m², all its sides) is more than a knob on her dash... */
+const KNOB_AREA = 0.05;
+/** ...and is a lens only in Dead Iron's own lamp colour, near enough exactly (sum of sRGB differences). */
+const LAMP_EXACT = 0.03;
+const LAMP_OF: Record<string, number> = { lamp_lens: LAMP, lamp_red: LAMP_RED, lamp_amber: LAMP_AMBER };
+
+/**
+ * `surfaceOf` tells a lamp by its colour, and some of Dead Iron's body panels are drawn without a paint
+ * tile in a colour within a shade of a lamp's: the Wayfarer's red roof is a shade off the tail lamps' red,
+ * the Scout's pale roof, sides and wheel centres a shade off the headlamps' cream. Exported as lenses, a
+ * roof was drawn as lamp glass (0.3.0-b5: "the vehicle has no roof"). So each lamp-coloured shape
+ * (triangles of one surface joined at their corners) is looked at again: longer than LAMP_MOST, or bigger
+ * than a knob and not in the lamp's own colour, it is a painted panel and is given 'paint'.
+ * The shapes it changed, as "surface length area".
+ */
+function lampsTold(tris: Tri[]): string[] {
+  const lamp = tris.filter((t) => t.surface.startsWith('lamp_'));
+  const parent = lamp.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  const first = new Map<string, number>();
+  lamp.forEach((t, i) => {
+    for (const v of t.p) {
+      const k = `${t.surface}:${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`;
+      const j = first.get(k);
+      if (j === undefined) first.set(k, i);
+      else parent[find(i)] = find(j);
+    }
+  });
+  const groups = new Map<number, Tri[]>();
+  lamp.forEach((t, i) => {
+    const r = find(i);
+    const l = groups.get(r);
+    if (l) l.push(t);
+    else groups.set(r, [t]);
+  });
+  const changed: string[] = [];
+  for (const l of groups.values()) {
+    const box = new THREE.Box3();
+    let area = 0;
+    const col: V3 = [0, 0, 0];
+    for (const t of l) {
+      for (const v of t.p) box.expandByPoint(v);
+      const a = new THREE.Vector3().crossVectors(t.p[1].clone().sub(t.p[0]), t.p[2].clone().sub(t.p[0])).length() / 2;
+      area += a;
+      for (let k = 0; k < 3; k++) col[k] += t.col[k] * a;
+    }
+    const size = box.getSize(new THREE.Vector3());
+    const most = Math.max(size.x, size.y, size.z);
+    const want = hexRgb(LAMP_OF[l[0].surface] ?? 0);
+    const off = col.reduce((s, c, k) => s + Math.abs(toSrgb(c / Math.max(area, 1e-12)) - want[k]), 0);
+    if (most <= LAMP_MOST && (area <= KNOB_AREA || off <= LAMP_EXACT)) continue;
+    changed.push(`${l[0].surface} ${most.toFixed(2)} m ${area.toFixed(2)} m²`);
+    for (const t of l) t.surface = 'paint';
+  }
+  return changed;
 }
 
 // ------------------------------------------------------------------ z-fighting
@@ -683,6 +749,8 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
   }
   if (process.env.DI_UE_VERBOSE) console.log(kind, 'fixture triangles drawn twice, left out:', dropped);
   push('fixtures', kept);
+  // (Body panels drawn in a lamp's colour: painted, not lenses.)
+  for (const [owner, l] of byOwner) for (const c of lampsTold(l)) console.log(kind, owner, 'lamp-coloured panel made paint:', c);
 
   // ---- z-fighting across the whole assembled vehicle
   const all = [...byOwner.values()].flat();
@@ -721,6 +789,14 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     else pivot = new THREE.Vector3();
     const id = owner.replace('running:', '');
     const file = `parts/${id}.glb`;
+    // A load bed is steel, so it rusts and rusts through like the rest of her (the person, 28 Nov 2026;
+    // Docs/Condition.md): Dead Iron drew the Ranger's bed floor, bearers, bed sides and tailgate as
+    // planks. They become painted body sheet, in the part's own body colour (the load she carries stays wood).
+    if (/^(fixed|bedSide|tailgate)/.test(owner)) {
+      const painted = tris.filter((t) => t.surface === 'paint');
+      const col: V3 = painted.length ? [0, 1, 2].map((i) => painted.reduce((a, t) => a + t.col[i], 0) / painted.length) as V3 : [0.08, 0.093, 0.053];
+      for (const t of tris) if (t.surface === 'wood') (t.surface = 'paint'), (t.col = [...col] as V3);
+    }
     const { prims, count } = primsOf(tris, pivot);
     triangles += count;
     const mats = materialsOf(tris);

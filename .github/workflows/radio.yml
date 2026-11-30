@@ -1,0 +1,16 @@
+name: Radio
+# The CB sets (Docs/Director.md "The sets"): their models carry their baked maps and are real size, the
+# shed's stays in front of its wall and the cab's under its bracket, and each kind's cab set still has a clear
+# place under her dash in her real model (Data/Radio/cab_sets.json is what Tools/radio/place_cab_sets.py finds).
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  radio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow numpy
+      - name: The sets
+        run: python3 Tools/radio/check_radio.py

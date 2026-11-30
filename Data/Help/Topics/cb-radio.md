@@ -1,0 +1,53 @@
+---
+id: cb-radio
+title: The CB radio, the paper map and the compass
+section: The estate
+order: 5
+keys: M
+keywords: parts order, order parts, parts van, cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, find, where, lost, chance, encounter, come upon, stopped to help, director
+covers: Docs/Director.md
+---
+Work comes to the team three ways: cards on the shed's **noticeboard** ([[contracts]]), **call-ins on the CB**, and trouble you **come upon** out on the estate. Every game puts it somewhere new.
+
+## The paper map and the compass
+
+Press **M** (on a controller, **D-pad down** on foot) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, tracks black, the road red, burns blue, and a grid of kilometre squares. The red arrow is you, the way you face; red dots are the rest of the team.
+
+| On the map | What it does |
+|---|---|
+| **Mouse wheel**, the **+** / **-** buttons | Zoom in and out |
+| Drag | Move the map |
+| Click | A pencil cross for the whole team; click it again to rub it out |
+| **Where am I**, **Whole estate** | Back to you, or the whole sheet |
+| **Show** on a job | The map goes to its place or its latest wedge |
+| **M**, **Esc** or **B** | Put the map away |
+
+The compass is at the top of the right-hand side: the way you face in degrees and in words. 0 is north, 90 east, 180 south, 270 west, as on the map.
+
+## The CB
+
+There is a CB set in the shed, on its shelf beside the noticeboard (stand in front of it), and one hung under the dash of every cab, its microphone in a clip beside it. When a call comes in and you're at a set, it shows on the prompt band. Open the map to see it.
+
+A caller says what's wrong (in their words: they may be wrong about it) and roughly where they are: "about a mile north-west of your yard", and something they can see, such as a ford, a burn, the quarry, the road or the trees round them. The map pencils that in as a **wedge**, a slice of bearing and distance out from the yard. She is somewhere inside it. Working out where is part of the job.
+
+| Button | What it does |
+|---|---|
+| **Call back** | Ask them again: another clue, and a narrower wedge. Each call back takes a little of the pay (10%), at most three times |
+| **Take a bearing** | Only from a cab out away from the yard: a line on her signal from where you are. Take two from different places and she is where they cross |
+| **We'll come (take it)** | Answer them and take the job for the team |
+
+Once anyone on the team comes within about 35 m of her, she's **found**, and the map marks her with a red ring.
+
+## Ordering parts
+
+At a set, the CB has a **Parts order** button above the jobs. It opens a short list of the shop's parts, kit and supplies. What you order is paid for at once and is at the shed about ten minutes later ([[shop]]).
+
+## Come upon
+
+Out on the estate you may come across trouble nobody rang about: a truck bogged by a track, one on her side down a bank, one that won't start. Get out and walk up to her to stop and help; the job goes on the team's list. Drive on and it may be gone when you come back.
+
+## Good to know
+
+- The CB works only at a set: in the shed by the board, or in any seat.
+- Every player hears the same calls and sees the same wedges and pencil marks.
+- When a job is done and nobody is near, her owner drives her away.

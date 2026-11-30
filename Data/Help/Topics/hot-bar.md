@@ -4,7 +4,7 @@ title: Tools, the hot bar and carrying
 section: On foot
 order: 10
 keys: 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, Tab, Left mouse, G, Q, Esc
-keywords: inventory, backpack, pack, tool, carry, pick up, drop, put down, hands, spanner, screwdriver, jack, multimeter, oil, pump, sandblaster, primer, spray, jerry can, weight
+keywords: inventory, backpack, pack, tool, body filler, filler, carry, pick up, drop, put down, hands, spanner, screwdriver, jack, multimeter, oil, pump, sandblaster, primer, spray, jerry can, weight
 covers: Docs/Kit.md
 ---
 Your hands hold one thing at a time: a tool, something you carry (a jerry can, the booster pack), or nothing. Every player has their own set of tools, always to hand.
@@ -31,7 +31,7 @@ Press a key again to put that tool away.
 ## Carrying and the pack
 
 - With empty hands, **Left mouse** picks up the thing you look at.
-- **G** puts down what you carry. **Q** puts it in your pack if it fits.
+- **Left mouse** or **G** puts down what you carry, where the orange square on the floor shows; the **mouse wheel** moves the square further or nearer ([[carrying]]). **Q** puts it in your pack if it fits.
 - The pack holds small and medium things up to 15 kg. Big things (a jerry can, the batteries, the booster pack) only go in your hands.
 - **Tab** opens the backpack panel: click a tile to take it in hand, or point at one and press **2** to **0** to put it on that key. **Tab** or **Esc** shuts it. Your hot bar is remembered on this computer.
 

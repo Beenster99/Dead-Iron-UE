@@ -9,6 +9,7 @@
 #include "simtest.h"
 #include "Workshop/Coverage.h"
 #include "Workshop/Finish.h"
+#include "Vehicle/SimJson.h"
 #include "Workshop/Glb.h"
 #include "Workshop/PartsRegister.h"
 #include "Workshop/WorkMap.h"
@@ -18,6 +19,8 @@ using DeadIronSim::V3;
 
 namespace
 {
+// What Tools/vehicles/ancillaries.py cuts out of her engine's and her frame's meshes as parts of their own.
+const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan"};
 const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"};
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
@@ -67,7 +70,7 @@ void RegisterTests()
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
 	SIMTEST_SECTION("Ranger: what she comes without");
-	SIMTEST_CHECK(R.Places.size() == 40, "40 places that come off");
+	SIMTEST_CHECK(R.Places.size() == 53, "53 places that come off (her running gear, her engine's four fittings and her fan among them)");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3, "snorkel (add-on), hoops and load (left off)");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
@@ -102,8 +105,15 @@ void RegisterTests()
 		SIMTEST_CHECK(Marks(ETool::Spanner, "radiator") == 4, "the radiator's bolts with the bonnet top off");
 		SIMTEST_CHECK(Marks(ETool::Spanner, "engine") == 0, "the engine's still not: her bonnet's shut");
 		L.SetOpen("bonnetL", true);
+		SIMTEST_CHECK(Marks(ETool::Spanner, "engine") == 0 && Marks(ETool::Spanner, "injection") == 3, "bonnet open: her engine's fittings light up, its own mounts not until they are off");
+		for (const char* F : EngineFittings)
+		{
+			const Place* P = R.Find(F);
+			for (size_t I = 0; I < P->Bolts.size(); ++I) L.TurnBolt(F, int(I), true, ETool::Spanner);
+			L.TakeOff(F);
+		}
 		bOut = false;
-		SIMTEST_CHECK(Marks(ETool::Spanner, "engine", &bOut) == 4 && !bOut, "bonnet open: the engine's four mounts light up, all in");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "engine", &bOut) == 4 && !bOut, "her fittings off: the engine's four mounts light up, all in");
 		int Screws = 0;
 		bool bAllScrews = true;
 		for (const BoltMark& M : L.Workable(ETool::Screwdriver))
@@ -155,8 +165,20 @@ void RegisterTests()
 	for (int I = 0; I < 4; ++I) T.TurnBolt("bonnetTop", I, true, ETool::Spanner);
 	// (Her bonnet top hangs on her grille and scuttle: neither is in its way.)
 	SIMTEST_CHECK(T.TakeOff("bonnetTop") == ERefusal::None, "bonnet top off");
-	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BonnetShut, "the engine wants her bonnet open");
+	std::vector<std::string> OnHer;
+	SIMTEST_CHECK(T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay && OnHer.size() == 5 && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo and fan are bolted to her engine");
+	SIMTEST_CHECK(T.CanTurn("injection", ETool::Spanner) == ERefusal::BonnetShut, "and they want her bonnet open");
 	SIMTEST_CHECK(T.SetOpen("bonnetL", true), "the left side panel swung up");
+	double Fitted = 0;
+	for (const char* F : EngineFittings)
+	{
+		const Place* P = R.Find(F);
+		for (size_t I = 0; I < P->Bolts.size(); ++I) T.TurnBolt(F, int(I), true, ETool::Spanner);
+		SIMTEST_CHECK(T.TakeOff(F) == ERefusal::None, (std::string(F) + " off by hand").c_str());
+		Fitted += P->Mass;
+	}
+	SIMTEST_NEAR(Fitted, 28 + 2.5 + 1.5 + 12 + 5, 1e-9, "49 kg of fittings (Dead Iron's catalogue weights)");
+	SIMTEST_CHECK(T.CanFit("ranger", "charging") == ERefusal::None, "a fitting goes back while her engine is in");
 	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BoltsIn, "the engine mounts are still in");
 	for (int I = 0; I < 4; ++I) T.TurnBolt("engine", I, true, ETool::Spanner);
 	SIMTEST_CHECK(T.CanTakeOff("engine", false) == ERefusal::TooHeavy, "560 kg: not by hand");
@@ -168,6 +190,50 @@ void RegisterTests()
 	SIMTEST_CHECK(T.CanTakeOff("wheel0") == ERefusal::NotJacked, "jacked but still carrying her");
 	T.WheelLoad[0] = 50;
 	SIMTEST_CHECK(T.TakeOff("wheel0") == ERefusal::None, "jacked clear, it comes off");
+
+	SIMTEST_SECTION("Ranger: her running gear (Dead Iron UE: Tools/vehicles/running_gear.py)");
+	{
+		Teardown G;
+		G.Start(R);
+		G.WheelLoad.assign(4, 0.0);
+		for (int W = 0; W < 4; ++W) G.Jacked.insert(W);
+		auto Undo = [&](const char* Id) {
+			const Place* P = R.Find(Id);
+			for (size_t I = 0; I < P->Bolts.size(); ++I) G.TurnBolt(Id, int(I), true, ETool::Spanner);
+		};
+		auto DoUp = [&](const char* Id) {
+			const Place* P = R.Find(Id);
+			for (size_t I = 0; I < P->Bolts.size(); ++I) G.TurnBolt(Id, int(I), false, ETool::Spanner);
+		};
+		const Place* Axle = R.Find("axle1");
+		SIMTEST_CHECK(Axle && Axle->Bolts.size() == 8 && Axle->bEye && Axle->Mass == 280, "her rear axle: eight U-bolt nuts, an eye for the hook, 280 kg");
+		std::vector<std::string> Way;
+		SIMTEST_CHECK(G.CanTurn("axle1", ETool::Spanner) == ERefusal::InTheWay, "her axle's nuts can't be got at with her wheels and shaft on it");
+		SIMTEST_CHECK(G.CanTakeOff("axle1", true, &Way) == ERefusal::InTheWay && Way.size() == 3 && Has(Way, "wheel2") && Has(Way, "wheel3") && Has(Way, "shaft1"), "her wheels and her propeller shaft hang on her axle");
+		SIMTEST_CHECK(G.CanTakeOff("spring2") == ERefusal::InTheWay, "and her axle hangs on her springs");
+		Undo("wheel2"), Undo("wheel3"), Undo("shaft1");
+		SIMTEST_CHECK(G.TakeOff("wheel2") == ERefusal::None && G.TakeOff("wheel3") == ERefusal::None, "her rear wheels off");
+		SIMTEST_CHECK(G.TakeOff("shaft1") == ERefusal::None, "her rear propeller shaft off by hand (30 kg)");
+		Undo("axle1");
+		SIMTEST_CHECK(G.CanTakeOff("axle1", false) == ERefusal::TooHeavy, "her axle is not for hands");
+		SIMTEST_CHECK(G.TakeOff("axle1", true) == ERefusal::None, "on the hook it comes out");
+		Undo("spring2");
+		SIMTEST_CHECK(G.TakeOff("spring2") == ERefusal::None, "then a spring, its two pins out");
+		SIMTEST_NEAR(G.MassOff(), 95 * 2 + 30 + 280 + 45, 1e-9, "she is lighter by all of it");
+		SIMTEST_CHECK(G.CanFit("ranger", "axle1", &Way) == ERefusal::MountsGone && Way.size() == 1 && Way[0] == "spring2", "her axle can't go back with a spring missing");
+		SIMTEST_CHECK(G.CanFit("ranger", "wheel2") == ERefusal::MountsGone, "nor a wheel with no axle");
+		SIMTEST_CHECK(G.CanFit("ranger", "shaft1") == ERefusal::MountsGone, "nor her shaft");
+		SIMTEST_CHECK(G.Fit("ranger", "spring2") == ERefusal::None, "the spring back");
+		DoUp("spring2");
+		SIMTEST_CHECK(G.Fit("ranger", "axle0") == ERefusal::NotOff && G.Fit("ranger", "axle1") == ERefusal::None, "the axle back in its own place");
+		DoUp("axle1");
+		SIMTEST_CHECK(G.Fit("ranger", "shaft1") == ERefusal::None && G.Fit("ranger", "wheel2") == ERefusal::None && G.Fit("ranger", "wheel3") == ERefusal::None, "then her shaft and wheels");
+		DoUp("shaft1"), DoUp("wheel2"), DoUp("wheel3");
+		SIMTEST_CHECK(!G.AnyLoose() && G.MassOff() == 0, "all done up, her own weight again");
+		// What still only turns: her fan goes with her engine's own fittings (stage SP3).
+		const Place* Fan = R.Find("fan");
+		SIMTEST_CHECK(Fan && Fan->bOpen && Fan->On.size() == 1 && Fan->On[0] == "engine", "her fan is a part bolted to her engine");
+	}
 
 	SIMTEST_SECTION("Every kind strips to her frame and goes back together");
 	for (const char* K : Kinds)
@@ -413,6 +479,34 @@ void MeshTests()
 	std::vector<GlbPrimitive> Prims;
 	std::string Err;
 	SIMTEST_CHECK(ReadGlb("Data/Vehicles/ranger/parts/doorL.glb", Prims, &Err), ("reads " + Err).c_str());
+	// Every part of every kind, her engine's cut-out fittings among them (Tools/vehicles/ancillaries.py writes
+	// those files, and her engine's and frame's again without them): each reads, with the triangles its entry says.
+	{
+		bool bAll = true;
+		int Files = 0;
+		for (const char* K : Kinds)
+		{
+			DeadIronSim::Json J;
+			DeadIronSim::Json::ParseFile(std::string("Data/Vehicles/") + K + "/vehicle.json", J, nullptr);
+			const DeadIronSim::Json* Parts = J.Get("parts");
+			if (!Parts) continue;
+			for (const DeadIronSim::Json& E : Parts->A)
+			{
+				std::vector<GlbPrimitive> Ps;
+				std::string Why;
+				size_t Tris = 0;
+				const bool bRead = ReadGlb(std::string("Data/Vehicles/") + K + "/" + E.Str("file"), Ps, &Why);
+				for (const GlbPrimitive& P : Ps) Tris += P.Idx.size() / 3;
+				++Files;
+				if (!bRead || (E.Get("triangles") && Tris != size_t(E.Num("triangles"))))
+				{
+					bAll = false;
+					std::printf("  %s/%s: %s (%zu triangles read, %d listed)\n", K, E.Str("file").c_str(), Why.c_str(), Tris, int(E.Num("triangles")));
+				}
+			}
+		}
+		SIMTEST_CHECK(bAll && Files > 300, "every part's model of every kind reads, with the triangles its entry lists");
+	}
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
 	const Place* Door = R.Find("doorL");

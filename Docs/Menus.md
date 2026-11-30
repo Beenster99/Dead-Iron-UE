@@ -15,12 +15,16 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
 
 ## The menu tree (Torque Shed UE's, with Dead Iron's online)
 
-- **Title** (over the estate): Start Solo, Host Game, Join Game, Settings, Help, Exit, and the build's version.
+- **Title** (over the estate): Start Solo, Host Game, Join Game, Make a Map, Settings, Help, Exit, and the build's version.
   - **Start Solo**: Map (only the finished, baked maps: the Saddell estate for now. The yard and the proving ground are test maps, never offered),
     New Game, Load Game, Delete Game (asks first), Back.
   - **Host Game**: Map, New Game, Load Game, Open my router (UPnP), Back. Friends join by address, friend
     code (with EOS) or from the network's list.
   - **Join Game**: IP address, Join, Friend code, Join with the code (with EOS), the games on this network, Back.
+  - **Make a Map** (Docs/MapBaker.md): Name, Place, Size, Distances, Seed, Bake (its progress while it runs, Stop
+    baking), My maps (each: Play it solo, Export, Open the maps folder, Delete), Import a map (the .dimap files in
+    Documents\Dead Iron maps), Help. Maps you made are in Start Solo's and Host Game's Map choice; friends who
+    join fetch a hosted one from the host (Docs/MapBaker.md "Hosting").
 - **Esc** in a game: Continue, Save game (host or solo), Settings, Help, how friends join / who's here and
   the date, time and weather, Return to title (saves first), Exit game (saves first).
 - **Settings**: Graphics, Sound, Gameplay, Controller, Profile, Help.
@@ -42,7 +46,7 @@ where Torque Shed's layout has room for one.
   brightness, field of view, the frame rate counter; upscaler (TSR, or DLSS with NVIDIA's plugin), render
   resolution, **Hold 60 fps** (dynamic resolution, 14 ms budget, for headroom under 16.6 ms, never below half the screen), anti-aliasing,
   sharpening, frame generation and Reflex (with the plugin); the quality preset (Low to Cinematic, and
-  Performance: High without Lumen) and each scalability group on its own, texture filtering, view distance,
+  Performance: High without Lumen) and each scalability group on its own, texture filtering, draw distance (50 to 150%: r.ViewDistanceScale, di.FoliageCull for the ground plants and di.TreeNearScale for the trees' full models, all live),
   volumetric fog and clouds, ambient occlusion, character shadows; bloom, motion blur, depth of field, lens
   flares, chromatic aberration, film grain, vignette.
   **Defaults hold 60 fps on the PC**: Epic, TSR at Quality (67%), Hold 60 on. Automated runs keep the

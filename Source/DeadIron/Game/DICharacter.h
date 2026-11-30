@@ -1,9 +1,11 @@
 // A player on foot, first person. Moves with Unreal's character movement (the owning client predicts,
 // the host corrects), so walking round the yard in co-op feels local even over the internet.
 //
-// What the others see until there are proper bodies: an overall in the player's colour (a capsule),
-// a head that turns with where they look, and their name over them. The owner sees none of it, only
-// the view from the eyes.
+// Their body (Avatar/DIAvatarComponent, Docs/Avatar.md): the worker in a jacket of the player's colour,
+// posed in code as they walk, crouch, look, hold a tool or sit at a truck's wheel. The others see all
+// of him and his name over him; the owner sees his own body from his eyes (no head) and his shadow.
+// Until the worker's mesh is imported, the old stand-in shows instead: a capsule in the player's
+// colour and a head that turns with where they look.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -11,6 +13,7 @@
 #include "DICharacter.generated.h"
 
 class UCameraComponent;
+class UDIAvatarComponent;
 class UDIWadeComponent;
 class UDITruckRighting;
 class UInputAction;
@@ -51,6 +54,10 @@ private:
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> NameTag;
+	// The body, posed in code (Avatar/DIAvatarComponent).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDIAvatarComponent> Avatar;
+	void ShowBody();   // the stand-in only without the body; nothing of either at a truck's door while he sits in her
 	// In water: slowed and pushed by it (Wade/DIWadeComponent).
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDIWadeComponent> Wade;

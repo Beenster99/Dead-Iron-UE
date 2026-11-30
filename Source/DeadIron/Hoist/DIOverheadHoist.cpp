@@ -269,7 +269,7 @@ void ADIOverheadHoist::SpawnRemote()
 		}
 	FTransform At(FRotator::ZeroRotator, West + FVector(0, 0, -300));
 	if (Cradle) At = ADIHoistRemote::RestOn(Cradle);
-	else UE_LOG(LogDIHoist, Warning, TEXT("[DeadIron] hoist: no cradle (DIHoistCradle) in the shed: its remote hangs under the runway"));
+	else { UE_LOG(LogDIHoist, Warning, TEXT("[DeadIron] hoist: no cradle (DIHoistCradle) in the shed: its remote hangs under the runway")); }
 	ADIKitItem* I = ADIKitItem::SpawnKind(GetWorld(), ADIHoistRemote::KindId, At);
 	ADIHoistRemote* R = Cast<ADIHoistRemote>(I);
 	if (!R)

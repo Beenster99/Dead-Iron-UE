@@ -38,8 +38,14 @@ public:
 	void Feed(float Rpm, float Rack, bool bCranking, bool bRunning, float Rough, float Temp, float IdleRpm, float Dt);
 	// A stroke of the lift pump's primer at a place, and what came out at the bleed screw.
 	void PlayPrime(const FVector& At, EDIBleedSeen Out);
-	// Her engine's events (DeadIronSim::ETruckEvent bits): the solenoid's click, a gear's clunk, a knock.
+	// Her engine's events (DeadIronSim::ETruckEvent bits): a knock (the solenoid's click and clunk, a stall and the
+	// winch slipping are computed, TruckSound/DITruckSound).
 	void OnTruckEvents(int32 Events);
+	// Her gear lever moved (Mag 0.4 into neutral, 1 into a gear): one of the recorded clunks.
+	void PlayGear(float Mag);
+	// Her computed pipes are playing over these (TruckSound/DITruckSound): the recordings then lie under them,
+	// quieter (Dead Iron's "blend", config.audio.engine.pipes.loops and .roar), and fade above their top speed.
+	void SetPiped(bool bOn) { bPiped = bOn; }
 
 	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
 	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
@@ -66,6 +72,8 @@ private:
 	float Vol[6] = {0, 0, 0, 0, 0, 0};
 	float Rate[6] = {1, 1, 1, 1, 1, 1};
 	bool bWasCranking = false;
+	bool bPiped = false;
+	float Tone = 3200.f;
 	bool bBuilt = false;
 	// A missed beat: how long her voice is dipped for.
 	float MissFor = 0.f;

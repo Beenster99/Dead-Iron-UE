@@ -1,0 +1,28 @@
+{
+  "_note": "The kinds of contract (Docs/Contracts.md; the plan's catalogue). pay in pounds; boardMinutes: how long a card stays on the noticeboard; workMinutes: how long to finish once taken (both in minutes of play, whatever the day length; 0: no clock). Whoever posts an offer (the board's fixed jobs, the job director, the CB, a chance encounter) starts from a row here with DeadIronContracts::FromType and fills in the place, the caller and the goals.",
+  "types": [
+    { "id": "jumpStart", "tier": 1, "name": "Jump start", "about": "Flat batteries. Take the booster or a charged pair out and get her going.", "pay": 60, "boardMinutes": 40, "workMinutes": 25 },
+    { "id": "fuelDrop", "tier": 1, "name": "Fuel drop", "about": "Run dry. Take a can out, fill her and bleed the air through.", "pay": 60, "boardMinutes": 40, "workMinutes": 25 },
+    { "id": "pullOut", "tier": 1, "name": "Pull out", "about": "Bogged beside the track. Winch her out onto firm ground.", "pay": 120, "boardMinutes": 45, "workMinutes": 30 },
+    { "id": "towHome", "tier": 1, "name": "Tow home", "about": "Dead but she rolls. Bring her back to the yard on a rope.", "pay": 150, "boardMinutes": 60, "workMinutes": 40 },
+    { "id": "delivery", "tier": 1, "name": "Delivery", "about": "A load for the box trailer, wanted at a farm.", "pay": 90, "boardMinutes": 90, "workMinutes": 40 },
+    { "id": "fixOnSite", "tier": 2, "name": "Fix on site", "about": "She won't start and nobody knows why. Find it and mend it where she stands.", "pay": 180, "boardMinutes": 60, "workMinutes": 40 },
+    { "id": "rightHer", "tier": 2, "name": "Right her", "about": "On her side. Rig to something solid and pull her back onto her wheels.", "pay": 220, "boardMinutes": 60, "workMinutes": 45 },
+    { "id": "deadOnHill", "tier": 2, "name": "Dead on the hill", "about": "Stopped on a steep climb. Winch her up to the top.", "pay": 240, "boardMinutes": 75, "workMinutes": 50 },
+    { "id": "fordRescue", "tier": 2, "name": "Ford rescue", "about": "Stalled in the water. Get her out, clear the engine and dry her off.", "pay": 260, "boardMinutes": 20, "workMinutes": 30 },
+    { "id": "trailerCollect", "tier": 2, "name": "Trailer collect", "about": "A trailer left out with its load. Couple up and bring it in.", "pay": 160, "boardMinutes": 90, "workMinutes": 45 },
+    { "id": "clearTrack", "tier": 2, "name": "Clear the track", "about": "Something across the track. Drag it clear.", "pay": 140, "boardMinutes": 30, "workMinutes": 25 },
+    { "id": "recceFix", "tier": 3, "name": "Recce, kit up, fix", "about": "A vague call. Go and look, work out what she needs, fetch it and fit it.", "pay": 420, "boardMinutes": 120, "workMinutes": 90 },
+    { "id": "rumouredWreck", "tier": 3, "name": "Rumoured wreck", "about": "Word of an old truck lying out somewhere. Find her and bring her home.", "pay": 350, "boardMinutes": 0, "workMinutes": 0 },
+    { "id": "twoTruckPull", "tier": 3, "name": "Two-truck pull", "about": "Over the edge. One truck to anchor, one to pull through a block.", "pay": 450, "boardMinutes": 75, "workMinutes": 60 },
+    { "id": "lowLoader", "tier": 3, "name": "Low loader collect", "about": "She will not roll. Winch her onto the deck, strap her down and bring her in.", "pay": 480, "boardMinutes": 120, "workMinutes": 75 },
+    { "id": "nightCallout", "tier": 3, "name": "Night or storm callout", "about": "Trouble in the dark or foul weather, at a premium.", "pay": 380, "boardMinutes": 15, "workMinutes": 35 },
+    { "id": "liftAndRight", "tier": 4, "name": "Lift and right", "about": "Too heavy or awkward to winch over. Lift her and set her down.", "pay": 700, "boardMinutes": 120, "workMinutes": 75 },
+    { "id": "engineOut", "tier": 4, "name": "Engine out in the field", "about": "Carry an engine out, lift the dead one out and the new one in where she lies.", "pay": 900, "boardMinutes": 240, "workMinutes": 150 },
+    { "id": "tankRecovery", "tier": 4, "name": "Tank recovery", "about": "The Thane, bogged or broken down. Heavy rigging to move her.", "pay": 1100, "boardMinutes": 240, "workMinutes": 120 },
+    { "id": "abnormalLoad", "tier": 4, "name": "Abnormal load", "about": "A heavy load across the estate. Pick the route and mind the bridges.", "pay": 800, "boardMinutes": 240, "workMinutes": 100 },
+    { "id": "incident", "tier": 5, "name": "Multi-vehicle incident", "about": "More than one in trouble and a track blocked. Clear them in the right order.", "pay": 1500, "boardMinutes": 30, "workMinutes": 75 },
+    { "id": "stormNight", "tier": 5, "name": "Storm night", "about": "Several calls inside the hour. Decide who goes where and what can wait.", "pay": 2000, "boardMinutes": 10, "workMinutes": 90 },
+    { "id": "restoration", "tier": 5, "name": "Restoration commission", "about": "Find her, recover her, strip, blast, paint the customer's colour and deliver.", "pay": 3000, "boardMinutes": 360, "workMinutes": 600 }
+  ]
+}

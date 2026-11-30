@@ -8,8 +8,10 @@
 //                                        (in a truck it lifts out once unbolted), a bumper, or sling a truck
 //                                        whole from over her middle; let it down, lower a part into her,
 //                                        unhook her (once she's let down)
-//   E (A), looking at the cradle         hang the remote back in its cradle
-// Taking it from the cradle and putting it down are the kit's (Left mouse with empty hands, G).
+//   Left mouse (A), looking at the cradle  hang the remote back in its cradle (E too)
+// Taking it from the cradle is the kit's (Left mouse with empty hands); putting it down anywhere else is
+// every held thing's (Gear/DICarryHands: left mouse or G at the orange square, when the hook has nothing
+// to do with the click).
 // The prompt goes in the band above the hot bar, with what the hook carries against its 10 t.
 #pragma once
 

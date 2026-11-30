@@ -7,3 +7,29 @@ di_sim_test(map_test map_test.cpp
   ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp
   ${DI_SIM}/Vehicle/Truck.cpp)
+
+# Map packs (Sim/Map/MapPack, Docs/Map.md "Map packs"): every map.json under Data/Maps reads, the estate's
+# is the estate, ids, and the fingerprint the map baker's hosting checks a sent map by.
+di_sim_test(map_pack_test map_pack_test.cpp
+  ${DI_SIM}/Map/MapPack.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# The ground as meshes built in the game (Sim/Map/GroundMesher, map baker M1): at full detail exactly the
+# ground contract, coarser chunks on the same points, skirts, the layer weights.
+di_sim_test(ground_mesher_test ground_mesher_test.cpp
+  ${DI_SIM}/Map/GroundMesher.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# The yard rig (Sim/Map/YardRig, map baker): the estate's starts, bay and title camera carried to a baked
+# map's yard at load.
+di_sim_test(yard_rig_test yard_rig_test.cpp
+  ${DI_SIM}/Map/YardRig.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# A map sent to a friend (Sim/Map/MapTransfer, map baker M4): a pack as one blob and back, the same
+# fingerprint, bad blobs refused.
+di_sim_test(map_transfer_test map_transfer_test.cpp
+  ${DI_SIM}/Map/MapTransfer.cpp
+  ${DI_SIM}/Map/MapPack.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)

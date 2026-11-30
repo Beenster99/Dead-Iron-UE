@@ -1,0 +1,113 @@
+# The job director, the CB radio and the paper map
+
+Owner: the "CB radio and job director" thread (stage C1 of the contract plan). Folders: `Source/DeadIron/Sim/Director`,
+`Sim/Radio`, `Sim/Chart` (plain C++), `Source/DeadIron/Director`, `Radio`, `Chart` (Unreal), `Data/Director`,
+`Data/Radio`, `SimTest/Director`. Player help: `Data/Help/Topics/cb-radio.md`. The contracts themselves (the book,
+the board's Contracts page, pay, the purse) are the contract core's: `Docs/Contracts.md`.
+
+Ported from Dead Iron at 64766a9: `src/sim/rumours.ts` (wreckSites, dealSites, tipFor, compass, roughly) and
+`src/view/paperMap.ts`.
+
+## Where work is dealt
+
+`Sim/Director/Sites.h` finds a pool of places from the estate's ground, the same on every machine. Only ways that
+join the yard's (`Reachable`: ways within 10 m of each other join) are used, so a truck can reach every place.
+Walking each way every 60 m, on each side:
+
+| Spot | What it is | Her goal | Used by |
+|---|---|---|---|
+| `track` | Level (rise under 0.14), firm, clear of trunks, 7 to 13 m off the way | where she is | jumpStart, fuelDrop, fixOnSite, towHome |
+| `soft` | Peat, mud, rushes or softness over 0.5, 7 to 16 m off the way | the way beside her | pullOut |
+| `edge` | 10 to 20 m off the way and at least 4 m lower | upright where she is | rightHer |
+| `slope` | A slope of 0.2 to 0.45 off the way, with a flat top 8 m or more higher within 90 m | the top | deadOnHill |
+| `ford` | A ford on a way | 15 m on, over the ford | fordRescue |
+
+None is within 350 m of the yard, near the map's edge, or within 150 m of the three fixed estate jobs. On the
+estate that is about 1,560 places. Tuning: `Data/Director/director.json` "sites".
+
+## Dealing
+
+`Sim/Director/Director.h` deals from the game's seed (saved, or `-DISeed=`):
+
+- **Board**: three cards up at the start, a new one about five minutes of play after one goes.
+- **CB**: the first call-in about three minutes in, then one about every eight minutes, at most two live.
+- **Chance**: dealt 350 to 900 m from someone out on the estate, posted when someone comes within 80 m, taken when
+  someone walks up to her (12 m, on foot). Gone after ten minutes if everyone is 1.5 km away.
+
+Each type (`director.json` "types") says its tier, spots, sources, the caller's truck kinds, her condition
+(`Sim/Fix` conditions) or recovery job (`bogged`, `edge`, `hill`), and her goals. A tier reaches only so far from
+the yard (`tierFar`). Live deals are 300 m apart; a place isn't used again for twelve deals. Times are seconds of
+play on the contracts' clock (`UDIContractSubsystem::Now`).
+
+In the game (`Director/DIDirectorSubsystem`, host): each deal's truck is stood (`UDITruckSubsystem::Spawn`, her
+condition through `UDIFixSubsystem::NextCondition`, one at a time; a job through `UDIRecoverySubsystem::MakeJob`),
+tagged `dir-<n>` for the goals (`HostTagTruck`) and posted (`HostPost`, `Offer.Seed` `dir:<n>`). A CB offer has the
+goal `found` first and a wedge instead of a place. When the contract is over, her truck goes once nobody is within
+150 m and nobody is in her.
+
+## On the CB
+
+`Sim/Radio/CallIn.h`. A call-in is a wedge from the yard: the caller's bearing ±20 degrees, their distance ±17.5%,
+their words up to 12 degrees and 15% off (always inside the wedge). Each **call back** narrows the wedge (times 0.6,
+down to ±4 degrees and ±3%), gives the next clue and takes 10% of the pay (`HostAmend`), at most three times, 20
+seconds apart. A **bearing** from a cab more than 300 m from the yard is a ±8 degree line, up to 5 degrees off; a new
+one must be 250 m from the last. Clues are what she can see within 900 m (fords, bridges, named burns, the road,
+the quarry, the shieling, lochans, `Data/Director/landmarks.json`), the trees or open ground round her, the track's
+direction and her height. Words: `Data/Radio/lines.json`. Numbers: `Data/Radio/radio.json`.
+
+`Radio/ADIRadioState` replicates the calls (the last 60), the live jobs and the team's pencil marks.
+`Radio/UDIRadioHands` (on every player controller) opens the map on **Map** (`EDIKey::Map`: M, D-pad down on foot)
+and sends Call back, Take a bearing, take it, and pencil marks to the host.
+
+## The paper map and compass
+
+`Sim/Chart/PaperMap.h` prints the estate once on every machine (1024 px, about 0.1 s): height tint, hill shading
+lit from the north-west, contours every 10 m (every fifth heavier), plantations, wet ground, burns, tracks and the
+road. `Chart/SDIChart` draws it with the kilometre grid, named places, the wedges, bearings, found trucks, board
+places, pencil marks and the players over it. The compass (the way you face in degrees) is in the panel's side.
+
+## Other channels
+
+Other areas put a page of their own on the CB through `Radio/DIRadioPages.h` (as the noticeboard's pages go through
+`Shed/DIBoardPages.h`): `DIRadioPages::Register({Id, Title, Order, Make})` from a world subsystem's
+OnWorldBeginPlay on every machine. While the player is at a set, the map and CB panel shows a button for each page
+above the jobs; pressing it opens the page in the jobs' place, with "Back to the CB" over it. Leaving the set closes
+it. What the page picks goes to the host through the area's own server call, which checks
+`UDIDirectorSubsystem::AtSet(Pawn)` there (in any truck's seat, or by the shed's set). The Shed Shop's parts order
+by radio is one (Docs/Shop.md "Second-hand vehicles and ordering by radio"): paid for at once, and at the
+shed's delivery spot ten minutes of the contract book's clock later.
+
+## The sets
+
+Both are real models, made in Blender by `Tools/radio/blender_cb_sets.py` (with the hand tools' toolkit: real size,
+baked to one texture set each, LODs at a half and a fifth, a z-fighting check) and imported to `/Game/Radio` by
+`Tools/radio/ue_import_radio.py` (SM_CBShed, SM_CBCab, each with a "Mount" socket at its origin):
+
+- **The shed's set**: a 40-channel base station in a woodgrain case, its 13.8 V power supply and a desk microphone, on
+  a painted shelf on two steel brackets, the coax clipped up the wall. It hangs on the noticeboard's wall,
+  `set.along` m to the right of the board as you face it and `set.down` m below its middle (`Data/Radio/radio.json`);
+  the director finds the wall with a short look either side of the board, so it follows the board wherever the shed
+  is. You use it standing in front of it.
+- **A cab's set**: a mobile set on a zinc U-bracket screwed up under the dash, its palm mic in a clip beside it on a
+  curly cord, the power lead and coax up behind the dash. `Tools/radio/place_cab_sets.py` finds where it hangs in each
+  kind's real model (`Data/Radio/cab_sets.json`): touching none of her, something of hers over the bracket to screw it
+  to, clear of every cab control's reach and of the driver's view of them, on the passenger's side of the wheel and
+  turned toward the driver. The Scout and the Wayfarer have no room under their dashes (their controls run all along
+  them), so theirs hangs overhead from the screen's top rail, out of the driver's view ahead. Every machine hangs one
+  in each truck as she comes.
+
+If a model is missing the game says so in its log ("[DeadIron] radio: ... is missing") and puts up nothing in its
+place (nothing ships as a placeholder); the director's check fails at `director:cb-sets`.
+
+## Checks
+
+- `SimTest/Director` on the real estate: the pool (reachable, dry, clear, goals that fit), dealing (same seed, same
+  work; tiers and reach; refills; a save restores exactly), chance encounters, every wedge holding the truck, call
+  backs narrowing, cab bearings crossing, the printed map.
+- `-DIDirectorTest=host|guest` (`Tools/director_test.ps1`, `Director/DIDirectorTest.h`), on the estate: the
+  paper map is printed and the shed has its set; a CB jump start is dealt, her truck stood inside her own wedge and
+  her place kept off the map; the shed's set and her cab's set are up with their models; the guest, stood by the shed's set, hears it, calls back from its own machine (the
+  wedge narrows and still holds her, the pay drops) and takes it over the air; the host walks out to her and she is
+  found (her place goes on everyone's map); the guest pencils a cross and the host has it; a chance encounter is
+  dealt, come upon and taken by stopping by her on foot; the director saves and loads the same. The director deals
+  nothing by itself while the check runs. Not yet in it: a bearing from a cab (the Sim checks cover the crossing).

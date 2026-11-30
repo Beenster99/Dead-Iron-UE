@@ -19,6 +19,7 @@
 #include "Misc/Parse.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundSubmix.h"
+#include "TruckSound/DITruckSound.h"
 #include "Vehicle/DITruck.h"
 #include "Weather/DIWeather.h"
 
@@ -33,7 +34,7 @@ constexpr float CabWind = 0.5f, CabGain = 0.5f, CabCut = 1100.f, BirdGain = 0.09
 constexpr float RoofGain = 0.55f, RoofCut = 2600.f;
 constexpr float TreesWithin = 2500.f;   // cm: the trees that count as "round you"
 constexpr float TreesFull = 40.f;       // trees within that for full cover
-constexpr int32 BirdVoices = 3;
+constexpr int32 NumBirdVoices = 3;
 
 // One RBJ low pass for the voice's roof.
 void LowPass(double* C, double Hz, double Rate)
@@ -177,7 +178,7 @@ void ADIAmbience::BeginPlay()
 	WorldVoice = NewObject<UDIAmbienceVoice>(this, MakeUniqueObjectName(this, UDIAmbienceVoice::StaticClass(), TEXT("DIWeatherAmbienceWind")));
 	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);
 	if (WorldComp) WorldComp->Play();
-	for (int32 I = 0; I < BirdVoices; ++I)
+	for (int32 I = 0; I < NumBirdVoices; ++I)
 	{
 		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
 		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);
@@ -408,6 +409,16 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);
 		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);
 		if (ADIAmbience* Amb = ADIAmbience::Get(this)) Amb->CallNow(DeadIronSim::EBird::Blackbird);
+		// And a truck's computed pipes and engine bay at idle (her recorded loops lie under them in the game).
+		Pipes = NewObject<UDITruckEngineVoice>(this, TEXT("DIEngineAudioPipesCheck"));
+		Pipes->Setup(6, 2800.0, TEXT("ranger"), 7u);
+		DeadIronSim::FLayerFeed Idle;
+		Idle.Rpm = 560.0;
+		Idle.Fuel = 0.15;
+		Idle.bRunning = true;
+		Idle.Temp = 80.0;
+		Pipes->Feed(560.f, 0.15f, 0.f, 1.f, Idle, 0.016f);
+		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);
 	}
 	if (!bDone && Age >= WaitSeconds)
 	{
@@ -443,6 +454,24 @@ void ADISoundCheck::Run()
 	const UDIAmbienceVoice* V = Amb ? Amb->Voice() : nullptr;
 	if (!Amb) Bad.Add(TEXT("no ambience in the level"));
 	else if (!V || V->FramesMade() <= 0) Bad.Add(TEXT("the wind and rain voice made nothing (the procedural sound never ran)"));
+	// The truck's own sounds: the recorded creaks and hits read from Data/Sounds/DeadIron, her computed pipes rendering,
+	// and every truck in the level making her two voices.
+	int32 PieceCount = 0;
+	if (const DeadIronSim::FChassisPieces* Pc = UDITruckSound::Pieces())
+		for (const DeadIronSim::FPieceSet& Set : Pc->Sets) PieceCount += int32(Set.N.size());
+	if (PieceCount == 0) Bad.Add(TEXT("the recorded creaks and hits (Data/Sounds/DeadIron/Chassis) were not read"));
+	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
+	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's computed pipes made nothing"));
+	int32 Trucks = 0, TrucksHeard = 0;
+	for (TActorIterator<ADITruck> It(World); It; ++It)
+	{
+		// (A truck whose sound is built: every drawn truck with her engine's numbers, Fix/DIFixComponent.)
+		const UDITruckSound* TS = It->FindComponentByClass<UDITruckSound>();
+		if (!TS || !TS->EngineVoice()) continue;
+		++Trucks;
+		if (TS->EngineVoice()->FramesMade() > 0 && TS->GroundVoice() && TS->GroundVoice()->FramesMade() > 0) ++TrucksHeard;
+	}
+	if (TrucksHeard < Trucks) Bad.Add(FString::Printf(TEXT("%d of %d trucks made none of their own sounds"), Trucks - TrucksHeard, Trucks));
 	double Rms = 0;
 	float Peak = 0;
 	int64 Buffers = 0;
@@ -451,11 +480,11 @@ void ADISoundCheck::Run()
 	else if (Dev.IsValid() && Rms < 1e-4) Bad.Add(FString::Printf(TEXT("nothing reached the speakers (output rms %.6f, peak %.4f)"), Rms, Peak));
 	const FDISettings& S = FDISettings::Get();
 	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
-	if (S.Master <= 0.f) UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)"));
-	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls; %s"),
-		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, *Volumes);
-	if (Bad.Num() == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail);
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: %s; %s"), *Map, *FString::Join(Bad, TEXT("; ")), *Detail);
+	if (S.Master <= 0.f) { UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)")); }
+	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks heard; %s"),
+		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, *Volumes);
+	if (Bad.Num() == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail); }
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: %s; %s"), *Map, *FString::Join(Bad, TEXT("; ")), *Detail); }
 }
 
 // ---------------------------------------------------------------- the subsystem

@@ -1,5 +1,6 @@
 #include "Workshop/DIWorkshopHands.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -15,6 +16,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/HUD.h"
+#include "Gear/Gear.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -22,6 +24,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Rooms/DIRoomsSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Workshop/Finish.h"
 #include "Sound/SoundBase.h"
@@ -29,6 +32,7 @@
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DILoosePart.h"
+#include "Sim/Condition/Filler.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopSubsystem.h"
@@ -51,6 +55,7 @@ const TCHAR* ToolName(EDIWorkTool T)
 	case EDIWorkTool::Blaster: return TEXT("Sandblaster");
 	case EDIWorkTool::Primer: return TEXT("Primer gun");
 	case EDIWorkTool::SprayGun: return TEXT("Spray gun");
+	case EDIWorkTool::Filler: return TEXT("Body filler");
 	default: return TEXT("");
 	}
 }
@@ -70,6 +75,7 @@ EDIWorkTool ToolFromKit(const UDIKitComponent* K)
 	if (T == TEXT("blaster")) return EDIWorkTool::Blaster;
 	if (T == TEXT("primerGun")) return EDIWorkTool::Primer;
 	if (T == TEXT("sprayGun")) return EDIWorkTool::SprayGun;
+	if (T == TEXT("filler")) return EDIWorkTool::Filler;
 	return EDIWorkTool::Other;
 }
 
@@ -113,11 +119,6 @@ bool EyeOf(FName Kind, FName Part, const FTransform& T, FVector& Out)
 }
 
 FString TruckLabel(const UDITeardownComponent* T, FName Part) { return T ? DIPartShapes::Label(T->Kind(), Part) : Part.ToString(); }
-// Carrying (Torque Shed's walker.gd CARRY_STEP, CARRY_MIN, CARRY_MAX): a click of the wheel puts where
-// it goes down this far further or nearer, between these past arm's length (cm).
-constexpr float CarryStep = 25.f;
-constexpr float CarryMin = -15.f;
-constexpr float CarryMax = 300.f;
 } // namespace DIWorkshopHandsDetail
 using namespace DIWorkshopHandsDetail;
 
@@ -180,7 +181,8 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		UDITeardownComponent* T = PumpOn.Get();
 		if (T && PumpRate != 0.f && HostNearTruck(T, NAME_None))
 		{
-			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime);
+			// (A trolley jack in the shed: twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime * UDIUpgradeSubsystem::Boost(this, TEXT("jack"), GetOwner()->GetActorLocation()));
 			// At the jack: a stroke of its handle going up (her weight groaning onto it now and then), the
 			// release valve's hiss coming down (Tools/workshop/make_jack_sounds.py).
 			FVector At = GetOwner()->GetActorLocation(), Along;
@@ -201,6 +203,12 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		// What they held is gone (fitted by someone else, or destroyed).
 		if (Held && Held->Holder() != Pawn()) Held = nullptr;
 		if (Crane && Crane->Pusher() != Pawn()) Crane = nullptr;
+		// A stroke of the crane's pump handle: its clunk.
+		if (Crane && Crane->Rig().Strokes() != CraneStrokesHeard)
+		{
+			CraneStrokesHeard = Crane->Rig().Strokes();
+			HostSound(ESound::Pump, Crane->HookPoint()->GetComponentLocation());
+		}
 		// A part or the crane in the hands: the kit's hands are busy with it.
 		if (UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner()))
 		{
@@ -350,30 +358,18 @@ void UDIWorkshopHands::Local(float Dt)
 	const bool bAltHeld = DI_DOWN(AltWork);
 	const bool bE = DI_PRESSED(Interact);
 	const float Wheel = (DI_PRESSED(AdjustUp) ? -1.f : 0.f) + (DI_PRESSED(AdjustDown) ? 1.f : 0.f);
+	bWorkUsed = false;
 	if (Held && !Crane)
 	{
 		// The wheel up puts it further off, down nearer (Torque Shed's steps).
-		if (CarryFor.Get() != Held)
-		{
-			CarryFor = Held;
-			CarryReach = 0.f;
-		}
-		CarryReach = FMath::Clamp(CarryReach - Wheel * CarryStep, CarryMin, CarryMax);
-		FindCarryDrop();
+		UStaticMeshComponent* M = Held->MeshComponent();
+		if (M && M->GetStaticMesh()) Carry.Update(Pawn(), PC, Held, M->GetStaticMesh()->GetBoundingBox(), FVector::OneVector, 0.f, int32(-Wheel));
+		else Carry.Hide();
 	}
-	else
-	{
-		bCarryShown = false;
-		CarryFor.Reset();
-	}
-	if (DI_PRESSED(Drop) && Held)
-	{
-		if (bCarryShown && bCarryOk) ServerPutDown(CarryAt.GetLocation(), float(CarryAt.Rotator().Yaw));
-		else ServerDrop();
-	}
+	else Carry.Hide();
 	if (Crane)
 	{
-		UseCrane(bUse, bE, Wheel);
+		UseCrane(DI_PRESSED(Hook), bUseHeld, bAltHeld, bE);
 		return;
 	}
 	// The mouse wheel at a part hung in the blast or paint room, with anything in hand: turn it on its hook.
@@ -386,11 +382,56 @@ void UDIWorkshopHands::Local(float Dt)
 	case EDIWorkTool::Spanner:
 	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUseHeld, bAltHeld); break;
 	case EDIWorkTool::Jack: UseJack(bUseHeld, bAltHeld, bE); break;
+	case EDIWorkTool::Filler: UseFiller(Dt, bUseHeld); break;
 	case EDIWorkTool::Other: break;
 	default: UseSpray(Dt, bUseHeld, bE); break;
 	}
+	// Carrying a part: left mouse (not used to fit or hang it) or G puts it down at the square.
+	if (Held && !Crane && (DI_PRESSED(Drop) || (bUse && !bWorkUsed && !(Kit && Kit->WorkPressTaken()))))
+	{
+		if (Kit) Kit->TakeWorkPress(TEXT("workshop"));
+		if (Carry.bShown && Carry.bOk) ServerPutDown(Carry.Foot, Carry.Yaw);
+		else if (Carry.bShown && !DI_PRESSED(Drop)) Say(TEXT("No room there: move the square (mouse wheel, or look at the floor)"));
+		else ServerDrop();
+	}
 	// E at the crane with any tool: take its handle.
 	if (bE && Aim.AtCrane.IsValid() && InHand != EDIWorkTool::Jack && !IsSprayTool(InHand)) ServerPush(Aim.AtCrane.Get());
+}
+
+void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
+{
+	// The panel looked at, on her or loose, and where its holes have got to.
+	UDITeardownComponent* T = Aim.Truck.Get();
+	ADILoosePart* L = Aim.Loose.Get();
+	const FName Part = L ? L->Part() : Aim.Part;
+	const FName Kind = L ? L->Kind() : (T ? T->Kind() : NAME_None);
+	const FDIPartFinish* F = L ? &L->Finish() : (T && !Part.IsNone() ? T->FinishOf(Part) : nullptr);
+	if (!F)
+	{
+		Prompt = TEXT("Body filler: look at a panel that has rusted through, close up");
+		FillHeld = 0.f;
+		return;
+	}
+	const DeadIronWorkshop::PartFinish S = F->ToSim();
+	const FString What = DIPartShapes::Label(Kind, Part);
+	const std::string Why = DeadIronCondition::FillCheck(Std(Part), S);
+	if (!Why.empty())
+	{
+		Prompt = FString::Printf(TEXT("The %s: %s"), *What, UTF8_TO_TCHAR(Why.c_str()));
+		FillHeld = 0.f;
+		return;
+	}
+	const bool bFill = DeadIronCondition::FillStage(S) == DeadIronCondition::EFillStage::Fill;
+	const float Done = float(bFill ? S.Filled : S.Sanded);
+	Prompt = FString::Printf(TEXT("The %s: %s %.0f %%   Hold Left mouse"), *What, bFill ? TEXT("filling its holes") : TEXT("sanding the filler smooth"), Done * 100.f);
+	if (!bHeld) return;
+	// (What's held goes to the host a few times a second; the host's finish comes back to everyone.)
+	FillHeld += Dt;
+	if (FillHeld >= 0.2f)
+	{
+		ServerFill(L ? nullptr : T, Part, L, FillHeld);
+		FillHeld = 0.f;
+	}
 }
 
 void UDIWorkshopHands::UseHands(bool bUse, bool bE)
@@ -414,10 +455,14 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 			}
 		if (Best)
 		{
-			Prompt = FString::Printf(TEXT("Left mouse: put the %s on   G: put it down at the square   Wheel: further / nearer"), *Held->Label());
-			if (bUse) ServerFit(Best);
+			Prompt = FString::Printf(TEXT("Left mouse: put the %s on   {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label());
+			if (bUse)
+			{
+				bWorkUsed = true;
+				ServerFit(Best);
+			}
 		}
-		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   G: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
+		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse or {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
 			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
 		return;
 	}
@@ -443,7 +488,7 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 	}
 	if (Aim.AtCrane.IsValid())
 	{
-		Prompt = TEXT("E: push the engine crane");
+		Prompt = TEXT("E: take the engine crane's handle (push it about, pump it up, let it down)");
 		return;
 	}
 	if (!T || Aim.Part.IsNone()) return;
@@ -530,7 +575,8 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		if (!bWant) return;
 	}
 	bBoltOut = !bIsOut;
-	BoltHeld += Dt;
+	// (The shed's tool board: bolts twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+	BoltHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
 	if (BoltHeld >= Need)
@@ -597,18 +643,30 @@ void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 	}
 }
 
-void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
+void UDIWorkshopHands::UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE)
 {
 	ADIEngineCrane* C = Crane;
 	if (bE)
 	{
+		CranePumpSent = CraneReleaseSent = false;
 		ServerLetGo();
 		return;
 	}
-	if (Wheel != 0.f) ServerWinch(Wheel);
+	// Left mouse held pumps the ram's handle (the boom rises a stroke at a time); right mouse held
+	// presses the release button on the handle's grip (the boom lets down slowly).
+	if (bPumpHeld != CranePumpSent || bReleaseHeld != CraneReleaseSent)
+	{
+		CranePumpSent = bPumpHeld;
+		CraneReleaseSent = bReleaseHeld;
+		ServerCraneControls(bPumpHeld, bReleaseHeld);
+	}
 	const FVector Hook = C->HookPoint()->GetComponentLocation();
 	TArray<FString> Lines;
-	Lines.Add(TEXT("Pushing the engine crane   E: let go   Mouse wheel: chain up or down"));
+	Lines.Add(TEXT("Pushing the engine crane   Walk: push it   E: let go"));
+	const bool bOver = C->Rig().Overloaded(C->LoadKg());
+	FString Pumping = bReleaseHeld ? TEXT("Letting the boom down") : bPumpHeld ? (bOver ? TEXT("Too heavy: the pump won't lift it") : C->Rig().AtTop() ? TEXT("Right up") : TEXT("Pumping it up")) : FString();
+	Lines.Add(FString::Printf(TEXT("Left mouse: pump the handle   Right mouse: release button (let it down)   Hook %.2f m up%s%s"),
+		C->HookHeight() / 100.f, Pumping.IsEmpty() ? TEXT("") : TEXT("   "), *Pumping));
 	if (ADILoosePart* L = C->Load())
 	{
 		// On the hook: lowered onto its place on a truck, or let down where it is.
@@ -625,9 +683,9 @@ void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
 				if (R.IsEmpty()) FitTo = T;
 				else Why = R;
 			}
-		if (FitTo) Lines.Add(FString::Printf(TEXT("Left mouse: lower the %s into her"), *L->Label()));
-		else Lines.Add(FString::Printf(TEXT("Left mouse: let the %s down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
-		if (bUse) ServerUnhook(FitTo);
+		if (FitTo) Lines.Add(FString::Printf(TEXT("H: unhook the %s into her"), *L->Label()));
+		else Lines.Add(FString::Printf(TEXT("H: unhook the %s and set it down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
+		if (bHook) ServerUnhook(FitTo);
 	}
 	else
 	{
@@ -663,11 +721,11 @@ void UDIWorkshopHands::UseCrane(bool bUse, bool bE, float Wheel)
 			if (!It->Holder() && !It->Hook() && EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach)
 				OnL = *It;
 		}
-		if (OnT) Lines.Add(FString::Printf(TEXT("Left mouse: hook the %s and lift it out"), *TruckLabel(OnT, OnP)));
-		else if (OnL) Lines.Add(FString::Printf(TEXT("Left mouse: hook the %s"), *OnL->Label()));
+		if (OnT) Lines.Add(FString::Printf(TEXT("H: hook the %s on and lift it out"), *TruckLabel(OnT, OnP)));
+		else if (OnL) Lines.Add(FString::Printf(TEXT("H: hook the %s on"), *OnL->Label()));
 		else if (!Why.IsEmpty()) Lines.Add(Why);
-		else Lines.Add(TEXT("Bring the hook to an engine's or gearbox's lifting eye"));
-		if (bUse && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
+		else Lines.Add(TEXT("Bring the hook to an engine's or gearbox's lifting eye (pump it up or let it down to its height)"));
+		if (bHook && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
@@ -719,6 +777,12 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 							: FString::Printf(TEXT("%s %s"), *Un(DeadIronWorkshop::Palette::Name(Colour)), *Un(DeadIronWorkshop::Palette::FinishName(Want.Finish)));
 	TArray<FString> Lines;
 	Lines.Add(InHand == EDIWorkTool::SprayGun ? FString::Printf(TEXT("%s   Z X: colour   B: finish   N: coat"), *ToolText) : ToolText);
+	// What the shed's shelf has of what this uses (Shop/DIShopSubsystem: bought in the parts book).
+	if (const UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
+	{
+		const std::string Uses = DeadIronShop::SupplyFor(Want);
+		Lines.Add(FString::Printf(TEXT("On the shelf: %s of %s"), *Un(DeadIronShop::SupplyAmount(Uses, Shop->Supplies().Have(Uses)).c_str()), *Un(DeadIronShop::SupplyName(Uses).c_str())));
+	}
 	if (bFire && !bSameTarget && JobEndIn < 0.f)
 	{
 		if (!Now)
@@ -733,6 +797,12 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 					const UStaticMeshComponent* PM = L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr);
 					if (PM) Why = DeadIronRooms::Check(Rooms->KindAt(PM->Bounds.Origin), Want.Act);
 				}
+			// (And whether the shed's shelf has the grit or paint for a part this size: Shop/DIShopSubsystem.)
+			if (Why.empty())
+			{
+				const FString Short = UDIShopSubsystem::SupplyCheck(this, L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr), Want);
+				if (!Short.IsEmpty()) Why = TCHAR_TO_UTF8(*Short);
+			}
 			if (!Why.empty()) Lines.Add(Un(Why.c_str()));
 			else
 			{
@@ -930,7 +1000,7 @@ void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
 	// (The tools along the bottom are the kit's hot bar: Kit/DIKitComponent.)
 	DrawBoltLights(Canvas);
-	DrawCarry(Canvas);
+	Carry.Draw(Canvas);
 	// What you're at, and what was said back: the band just above the hot bar (UI/DIPrompts.h).
 	FDIPrompts::Add(Prompt);
 	if (Lights.Num() > 0) FDIPrompts::Add(TEXT("Green: undo it (left mouse)   Amber: do it back up (right mouse)"));
@@ -990,93 +1060,13 @@ void UDIWorkshopHands::ServerPickUp_Implementation(ADILoosePart* L)
 	Held = L;
 }
 
-void UDIWorkshopHands::FindCarryDrop()
-{
-	bCarryShown = false;
-	APawn* P = Pawn();
-	APlayerController* PC = LocalPC();
-	UWorld* World = GetWorld();
-	UStaticMeshComponent* M = Held ? Held->MeshComponent() : nullptr;
-	if (!P || !PC || !World || !M || !M->GetStaticMesh()) return;
-	// Its size on the floor, the way it's carried (its own frame, turned with you).
-	const FBox Box = M->GetStaticMesh()->GetBoundingBox();
-	const FVector Ext = Box.GetExtent();
-	CarryHalf = FVector2D(FMath::Clamp(Ext.X, 5.0, 150.0), FMath::Clamp(Ext.Y, 5.0, 150.0));
-	const double Yaw = PC->GetControlRotation().Yaw;
-	const FVector Flat = FRotator(0.0, Yaw, 0.0).Vector();
-	const double Base = 55.0 + CarryHalf.X;
-	double Dist = Base + CarryReach;
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkshopCarry), false, P);
-	Q.AddIgnoredActor(Held);
-	const FVector Feet = P->GetActorLocation() - FVector(0.0, 0.0, P->GetSimpleCollisionHalfHeight());
-	// Pushed out: not through a wall (looked for low down and at waist height).
-	if (Dist > Base)
-		for (const double H : {30.0, 100.0})
-		{
-			FHitResult Hit;
-			const FVector From = Feet + FVector(0.0, 0.0, H);
-			if (World->LineTraceSingleByChannel(Hit, From, From + Flat * (Dist + CarryHalf.X + 10.0), ECC_Visibility, Q))
-				Dist = FMath::Min(Dist, FMath::Max(Base, Hit.Distance - CarryHalf.X - 2.0));
-		}
-	FVector At = Feet + Flat * Dist;
-	// Looking down at the floor near you: there (the wheel still pushes it further or nearer from it).
-	if (PC->PlayerCameraManager)
-	{
-		const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
-		const FVector Look = PC->PlayerCameraManager->GetCameraRotation().Vector();
-		FHitResult Aim;
-		if (Look.Z < -0.05 && World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Base + CarryMax + 150.0), ECC_Visibility, Q)
-			&& Aim.ImpactNormal.Z > 0.7 && Aim.ImpactPoint.Z < Feet.Z + 60.0)
-		{
-			const FVector2D Off(Aim.ImpactPoint.X - Feet.X, Aim.ImpactPoint.Y - Feet.Y);
-			const double Along = FMath::Clamp(Off.Size() + CarryReach, Base + CarryMin, Base + CarryMax);
-			const FVector2D Dir2 = Off.SizeSquared() > 1.0 ? Off.GetSafeNormal() : FVector2D(Flat.X, Flat.Y);
-			At = FVector(Feet.X + Dir2.X * Along, Feet.Y + Dir2.Y * Along, Feet.Z);
-		}
-	}
-	// Down onto whatever's under it.
-	FHitResult Down;
-	const FVector Top(At.X, At.Y, Feet.Z + 120.0);
-	At.Z = World->LineTraceSingleByChannel(Down, Top, Top - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q) ? Down.ImpactPoint.Z : Feet.Z;
-	const FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
-	CarryAt = FTransform(Turn, At);
-	// Room for it there: nothing it would be put down into (her body, another part, someone).
-	const FVector Half(CarryHalf.X * 0.9, CarryHalf.Y * 0.9, FMath::Max(2.0, Ext.Z * 0.9));
-	const FVector Centre = At + FVector(0.0, 0.0, Ext.Z + 3.0);
-	bCarryOk = !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
-	bCarryShown = true;
-}
-
-void UDIWorkshopHands::DrawCarry(UCanvas* Canvas) const
-{
-	if (!bCarryShown || !Canvas) return;
-	// Its floor space: a square its size round where it goes, orange where it'll go, red where not
-	// (Torque Shed's footprint colours), drawn over everything so it shows behind the part in your hands.
-	const FLinearColor Col = bCarryOk ? FLinearColor(1.f, 0.42f, 0.03f) : FLinearColor(1.f, 0.12f, 0.1f);
-	const FVector C[4] = {FVector(CarryHalf.X, CarryHalf.Y, 1.0), FVector(CarryHalf.X, -CarryHalf.Y, 1.0), FVector(-CarryHalf.X, -CarryHalf.Y, 1.0),
-		FVector(-CarryHalf.X, CarryHalf.Y, 1.0)};
-	FVector2D S[4];
-	for (int32 I = 0; I < 4; ++I)
-	{
-		const FVector W = CarryAt.TransformPosition(C[I]);
-		const FVector P = Canvas->Project(W);
-		if (P.Z <= 0.0) return;   // (behind you)
-		S[I] = FVector2D(P.X, P.Y);
-	}
-	for (int32 I = 0; I < 4; ++I) Canvas->K2_DrawLine(S[I], S[(I + 1) % 4], 2.5f, Col);
-	// A notch on its far edge: the way it will face.
-	const FVector Nf = Canvas->Project(CarryAt.TransformPosition(FVector(CarryHalf.X, 0.0, 1.0)));
-	const FVector Nb = Canvas->Project(CarryAt.TransformPosition(FVector(CarryHalf.X - FMath::Min(10.0, CarryHalf.X * 0.4), 0.0, 1.0)));
-	if (Nf.Z > 0.0 && Nb.Z > 0.0) Canvas->K2_DrawLine(FVector2D(Nf.X, Nf.Y), FVector2D(Nb.X, Nb.Y), 2.5f, Col);
-}
-
 void UDIWorkshopHands::ServerPutDown_Implementation(FVector_NetQuantize10 At, float Yaw)
 {
 	APawn* P = Pawn();
 	if (!Held || !P) return;
 	// (Within what the wheel can reach, and about the floor you stand on.)
 	const FVector D = FVector(At) - P->GetActorLocation();
-	if (FVector2D(D.X, D.Y).Size() > 55.0 + 150.0 + CarryMax + 40.0 || FMath::Abs(D.Z) > 250.0)
+	if (!DeadIronGear::HostCanPutDown(D.X, D.Y, D.Z, 150.0))
 	{
 		ServerDrop_Implementation();
 		return;
@@ -1085,6 +1075,13 @@ void UDIWorkshopHands::ServerPutDown_Implementation(FVector_NetQuantize10 At, fl
 	L->HostPutDown(FTransform(FRotator(0.0, Yaw, 0.0), At));
 	HostSound(ESound::Drop, At);
 	Held = nullptr;
+}
+
+ADILoosePart* UDIWorkshopHands::HostHandOver()
+{
+	ADILoosePart* L = Held;
+	Held = nullptr;
+	return L;
 }
 
 void UDIWorkshopHands::ServerDrop_Implementation()
@@ -1152,6 +1149,34 @@ void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 
 	PumpClock = 0.f;
 }
 
+void UDIWorkshopHands::ServerFill_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, float HeldFor)
+{
+	if (InHand != EDIWorkTool::Filler) return;
+	const double Dt = FMath::Clamp(double(HeldFor), 0.0, 0.5);
+	DeadIronWorkshop::PartFinish Was;
+	DeadIronWorkshop::PartFinish* F = nullptr;
+	DeadIronWorkshop::PartFinish LooseF;
+	if (L)
+	{
+		if (!HostNearTo(L->GetActorLocation())) return;
+		LooseF = L->Finish().ToSim();
+		F = &LooseF;
+		Part = L->Part();
+	}
+	else if (T && HostNearTruck(T, Part))
+		F = T->HostFinishFor(Part);
+	if (!F || !DeadIronCondition::FillCheck(Std(Part), *F).empty()) return;
+	const DeadIronCondition::EFillStage Before = DeadIronCondition::FillStage(*F);
+	DeadIronCondition::StepFiller(*F, Dt);
+	const DeadIronCondition::EFillStage After = DeadIronCondition::FillStage(*F);
+	if (L) L->HostSetFinish(FDIPartFinish::FromSim(Part, *F));
+	else T->HostFinishChanged();
+	const FString What = DIPartShapes::Label(L ? L->Kind() : T->Kind(), Part);
+	if (Before != After)
+		ClientSay(After == DeadIronCondition::EFillStage::Sand ? FString::Printf(TEXT("The %s's holes are filled. Keep going: sand it smooth."), *What)
+															   : FString::Printf(TEXT("The %s is filled and sanded smooth. Prime it with the rest of the panel."), *What));
+}
+
 void UDIWorkshopHands::ServerPush_Implementation(ADIEngineCrane* C)
 {
 	if (!C || Crane || Held || C->Pusher() || !HostNearTo(C->GetActorLocation())) return;
@@ -1166,10 +1191,9 @@ void UDIWorkshopHands::ServerLetGo_Implementation()
 	Crane = nullptr;
 }
 
-void UDIWorkshopHands::ServerWinch_Implementation(float Notches)
+void UDIWorkshopHands::ServerCraneControls_Implementation(bool bPump, bool bRelease)
 {
-	// Each notch of the wheel: 10 cm of chain.
-	if (Crane) Crane->HostWinch(FMath::Clamp(Notches, -3.f, 3.f) * ADIEngineCrane::WinchSpeed, 0.4f);
+	if (Crane && Crane->Pusher() == Pawn()) Crane->HostControls(bPump, bRelease);
 }
 
 void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L)
@@ -1275,6 +1299,12 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
 	if (bDone) Maps->HostSetDone(Key, J);
 	if (bDone && !RoomNote.IsEmpty()) OutText += FString::Printf(TEXT(" (%s)"), *RoomNote);
+	// What it used comes off the shed's shelf of supplies (Shop/DIShopSubsystem, Docs/Shop.md).
+	if (bDone)
+	{
+		const FString Used = UDIShopSubsystem::HostTakeSupply(Ctx, L ? L->MeshComponent() : T->MeshOf(Part), J);
+		if (!Used.IsEmpty()) OutText += TEXT(" ") + Used;
+	}
 	return bDone;
 }
 
@@ -1327,10 +1357,18 @@ bool UDIWorkshopHands::UseHooks(bool bUse)
 	const bool bWire = Rooms->RoomOf(R) && Rooms->RoomOf(R)->Room.Hooks[size_t(H)].Kind == DeadIronRooms::EHook::Wire;
 	if (Why.IsEmpty())
 	{
-		Prompt = FString::Printf(TEXT("Left mouse: hang the %s on the %s   G: put it down"), *Held->Label(), bWire ? TEXT("wire") : TEXT("wall hook"));
-		if (bUse) ServerHang(R, H);
+		Prompt = FString::Printf(TEXT("Left mouse: hang the %s on the %s   {Drop}: put it down at the square"), *Held->Label(), bWire ? TEXT("wire") : TEXT("wall hook"));
+		if (bUse)
+		{
+			bWorkUsed = true;
+			ServerHang(R, H);
+		}
 	}
-	else Prompt = FString::Printf(TEXT("Carrying the %s: %s"), *Held->Label(), *Why);
+	else
+	{
+		// (Not a free hook: left mouse puts it down at the square, as anywhere.)
+		Prompt = FString::Printf(TEXT("Carrying the %s: %s   Left mouse or {Drop}: put it down at the square"), *Held->Label(), *Why);
+	}
 	return true;
 }
 

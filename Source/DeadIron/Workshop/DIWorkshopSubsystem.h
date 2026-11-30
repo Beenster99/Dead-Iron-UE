@@ -30,14 +30,17 @@ public:
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
-	void Register(UDITeardownComponent* T) { Teardowns.AddUnique(T); }
-	void Unregister(UDITeardownComponent* T) { Teardowns.Remove(T); }
+	void Register(UDITeardownComponent* T);
+	void Unregister(UDITeardownComponent* T);
 	const TArray<TWeakObjectPtr<UDITeardownComponent>>& All() const { return Teardowns; }
 
 	// Host: an engine crane stood at a place, facing Yaw.
 	ADIEngineCrane* SpawnCrane(const FVector& At, float Yaw);
 
 	float NewTruckAge = 0.5f;
+	// Host: fits a just-stood truck out now at that age (0 sound .. 1 a wreck), not NewTruckAge: the
+	// noticeboard's second-hand vehicles (Shed/DIShedSubsystem, Docs/Shop.md).
+	void HostFitOutAged(AActor* A, float Age);
 
 private:
 	TArray<TWeakObjectPtr<UDITeardownComponent>> Teardowns;

@@ -1,0 +1,112 @@
+// The player avatar's pose, made in code each frame (Docs/Avatar.md): no animation assets, so it is the
+// same on every machine from what each already has of a player (their speed, their look, their crouch,
+// the truck they sit in and her controls, the tool in their hand), and SimTest/Avatar checks it.
+//
+//   On foot: a walk or run whose stride, step rate and lift follow the speed (feet planted while they
+//   bear: they move back under him at his own speed), the arms swinging against the legs (bent when
+//   running), a lean into the pace, a crouch that bends the knees until his eye is at the camera's
+//   height, the feet on uneven ground (each lowered or raised to the ground under it), and tucked legs
+//   in the air. The head, neck and upper back share the look up and down.
+//   Seated: his eye at the cab's eye, the seat's lean back, both hands on what FCabHands gives them
+//   (the wheel's rim, a lever, a switch) and both feet on the pedals.
+//   Hands: either hand can be given a target (a tool's grip, a wheel's rim): two-bone IK with the elbow
+//   kept down and out (a hinge, never a twist), the wrist turned to the target's fingers and palm with
+//   half its twist in the forearm's twist bone, and the fingers curled to the grip.
+//
+// The pose is each bone's turn from its rest (W, in the body frame: the bone's turn in the mesh is
+// W times its rest turn) and its joint's place. Body frame: AvatarBody.h.
+#pragma once
+
+#include <vector>
+
+#include "Avatar/AvatarBody.h"
+
+namespace DeadIronAvatar
+{
+// Where a hand should be: At is the middle of the palm (what it holds), Fingers the way the straight
+// fingers would point, Palm the way the palm faces, Grip how far the fingers close (0 open, 1 a fist).
+struct FHandTarget
+{
+	bool bOn = false;
+	V3 At;
+	V3 Fingers = V3(1, 0, 0);
+	V3 Palm = V3(0, 0, -1);
+	double Grip = 0.8;
+};
+
+struct FAvatarIn
+{
+	double Dt = 1.0 / 60.0;
+	// On foot.
+	V3 Velocity;               // cm/s, body frame (x forward, y right)
+	bool bInAir = false;
+	double EyeHeight = 165.0;  // where his eye should be above the ground (the camera's), cm
+	double GroundL = 0.0, GroundR = 0.0;   // the ground under each foot, cm above his origin's
+	// Both: where he looks, degrees from straight ahead (pitch + up, yaw + right, relative to his body).
+	double LookPitch = 0.0, LookYaw = 0.0;
+	// Seated: hands and feet are given relative to his eye (body frame axes), and he leans back.
+	bool bSeated = false;
+	FHandTarget Hand[2];       // [0] left, [1] right; on foot in the body frame, seated relative to the eye
+	V3 Foot[2];                // seated: each ankle, relative to the eye
+	// Seated: Foot's z is the ankle's height (her floor's and the ankle's), y its side, x a pedal's push
+	// forward: the heel goes as far forward of his hip as a comfortable knee lets it.
+	bool bFeetOnFloor = true;
+};
+
+struct FPose
+{
+	std::vector<Quat> W;   // per bone: its turn from rest, body frame
+	std::vector<V3> Pos;   // per bone: its joint, body frame
+	V3 Eye;                // his eye, body frame
+	// The hands as solved: how far each palm ended from its target (cm; 0 when not given one).
+	double HandMiss[2] = {0.0, 0.0};
+	double FootMiss[2] = {0.0, 0.0};
+};
+
+class FPoser
+{
+public:
+	explicit FPoser(const FBody& InBody);
+	bool Ok() const { return bOk; }
+	const FBody& Body() const { return Body_; }
+	void Step(const FAvatarIn& In, FPose& Out);
+
+	// The gait's phase (0..1 a cycle of two steps) and how far each foot is through it.
+	double Phase = 0.0;
+	// Limbs' lengths (cm), from the rest pose.
+	double UpperArm = 0, ForeArm = 0, Thigh = 0, Shin = 0;
+	// The palm's middle from the wrist, along the fingers and out of the palm (cm).
+	double PalmAlong = 0, PalmOut = 2.2;
+
+private:
+	FBody Body_;
+	bool bOk = false;
+	// Bones, by role.
+	int Root = -1, Pelvis = -1, Head = -1;
+	std::vector<int> Spine;          // spine_01.., neck_01.. (pelvis's children up to the head)
+	std::vector<double> PitchShare;  // of the look, per Spine entry (and the head last)
+	int Clav[2], Upper[2], Lower[2], Twist[2], Hand[2], Thigh_[2], Calf[2], Foot[2], Ball[2];
+	int Finger[2][5][4];             // [side][thumb, index, middle, ring, pinky][metacarpal, 01, 02, 03]
+	// Rest frames.
+	V3 HandDir[2], HandPalm[2];      // along the hand, out of the palm
+	V3 ThumbDir[2];
+	V3 FootDir[2];
+	double AnkleHeight[2] = {8.5, 8.5};
+	// Smoothing.
+	bool bFirst = true;
+	double Drop = 0.0, Lean = 0.0, AirTuck = 0.0, Speed = 0.0;
+	double HandBlend[2] = {0, 0};
+	V3 HandAt[2], HandFingers[2], HandPalmS[2];
+	double HandGrip[2] = {0.3, 0.3};
+	V3 FootAt[2];
+	V3 LastDir = V3(1, 0, 0);
+	bool bWasSeated = false;
+
+	void Fk(FPose& P, std::vector<char>& Set, int Bone, const Quat& Local) const;
+	void SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wrist, const V3& Fingers, const V3& Palm, double Grip, const V3& Pole, const V3* PalmAt);
+	void SolveLeg(FPose& P, std::vector<char>& Set, int Side, const V3& Ankle, const V3& FootFwd, const V3& Pole, double ToeBend);
+	void Fingers(FPose& P, std::vector<char>& Set, int Side, double Grip);
+	V3 WristFor(int Side, const V3& At, const V3& Fingers, const V3& Palm) const;
+	void Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double PelvisDrop, double LeanDeg, double Bob, double Sway, double TwistDeg);
+};
+} // namespace DeadIronAvatar

@@ -3,7 +3,7 @@ id: rust-and-dents
 title: Rust, holes and dents
 section: The workshop
 order: 21
-keywords: rust, rusty, rotten, rot, rusted through, hole, holes, dent, dents, dented, crumpled, bent, chip, chipped, scratched, condition, wreck, old, footwell, sill, door bottom, bed, tailgate, bumper, grille, bonnet, knock, crash, roll
+keywords: filler, body filler, fill, sand, sanding, repair hole, patch, rust, rusty, rotten, rot, rusted through, hole, holes, dent, dents, dented, crumpled, bent, chip, chipped, scratched, condition, wreck, old, footwell, sill, door bottom, bed, tailgate, bumper, grille, bonnet, knock, crash, roll
 covers: Docs/Condition.md
 ---
 Every old truck is in her own state, and each part of her in its own: one door can be sound and the other rotten.
@@ -27,10 +27,12 @@ Each knock cracks the paint off round it. The bare metal shines at first and rus
 
 A part keeps its dents when it comes off, and takes them back on with it.
 
-## Fixing it
+## Fixing rust and holes
 
-- **Blast** the part ([[blast-and-paint]]) to take the rust and the cracked paint back to bare steel.
-- **Prime** and **paint** it to cover the bare metal before it rusts again.
-- Blasting and paint don't fill a **hole** or take out a **dent**. Welding and panel beating are still to come.
+1. **Blast** the part ([[blast-and-paint]]) back to bare steel: rust, old paint and cracked paint all come off.
+2. **Fill the holes** with the **Body filler**. It lives in your backpack: press **Tab** and put it on a key. Hold **Left mouse** at the panel. The filler goes into its holes and they close up from their edges. Keep holding and it is **sanded smooth**. The prompt shows how far you've got, and you can let go and carry on later.
+3. **Prime** and **paint** the panel as usual. The filler is primed over with the rest of it.
 
-> A part rusted through in places can still be blasted and painted: the holes stay open.
+Primer and paint wait until the filler is sanded. Filler won't go onto rust or old paint, so blast first.
+
+> Blasting and paint don't take out a **dent**. Tap dents out with the body hammer first: see [[dent-and-bend-repair]].

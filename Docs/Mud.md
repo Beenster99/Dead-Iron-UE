@@ -103,9 +103,21 @@ has the wet marks has the coat; `wet.hlsl`'s APPLY draws it over the band mud: r
 noise (more for globs), pale thin film to dark caked lumps, slick and darker while wet. One surface, no
 decals: nothing to z-fight.
 
-**The flying mud** (`ADIFlungMud`): two instanced meshes, globs (`SM_MudGlob`, 80 triangles, drawn out a
-little along their way, rolling) and flecks (`SM_MudFleck`, 20 triangles, drawn as a streak of a 90th of a
-second's flight), material `M_MudFlung` (two sided, per-instance shade). No shadows. Two draw calls.
+**The flying mud** (`ADIFlungMud`): four instanced meshes. Globs come in three shapes (`SM_MudGlob0..2`,
+320 triangles each, an icosphere pushed into broad bulges and small knobs by smooth noise, sagged, with
+smooth normals so they read round and glossy, never faceted); each glob is drawn out a little along its
+way and rolls. Droplets of spray (`SM_MudFleck`, 80 triangles, round) are drawn as short streaks (how far
+one goes in a 120th of a second, at most 6 times its width). `Tools/mud/make_mud_meshes.py` writes them
+to `Data/Mud/*.obj` with their normals, and `Tools/ue_build_mud.py` imports them keeping those normals.
+Material `M_MudFlung` (`Tools/mud/flung.hlsl`): two sided, peat to clay brown by noise and each
+instance's own random, grit specks, glossy and wet (roughness 0.12 to 0.38). No shadows. Four draw calls.
+
+**The packaged game's check**: with `-DIPropCheck` (the shed's props check, run by `package.ps1` through
+`Tools/shed/props_test.ps1`), `UDIMudSubsystem` times frames without mud, then spins four bog tyres 5 m in
+front of the eye until the pools are full, times frames again, takes `mud_fling.png` and logs
+`DI TEST PASS|FAILED mud: ...`. It fails on stand-in meshes or material, a glob under 240 triangles or a
+droplet under 64 (made with 320 and 80; Nanite is off on them, as its fallback thinned the globs), no coat atlas, fewer than 2000 bits flying, or under 60 fps with the mud costing over
+1.5 ms (so a slow map alone doesn't fail it). `props_test.ps1` prints the `mud:` line and fails the release on it.
 
 ## Budget (60 fps)
 
@@ -114,6 +126,7 @@ second's flight), material `M_MudFlung` (two sided, per-instance shade). No shad
 | Fling and strikes, 4 wheels in a bog, ~900 bits flying | about 0.1 ms CPU (SimTest) |
 | Full pools (3700 bits), several trucks | under 2 ms CPU (SimTest checks a busy bog) |
 | Instance updates | 3700 transforms a frame at most, only while mud flies |
+| Triangles drawn | at most about 224k for globs and 240k for spray (full pools), four draw calls |
 | Coat uploads | the changed rectangle only, a few KB a frame while mud strikes |
 | Coat in the materials | one texture read and a little noise per truck pixel |
 
@@ -126,9 +139,11 @@ strikes and faces, her wheels' room clear, mud slung up meets the arch above; a 
 speck, the other side and an inner face untouched; the dirty rectangle and the bytes; washing by height,
 drying, a full wash; `coat.hlsl` (compiled as C++) reading every face and layer where the coat laid it,
 for a turned and moved part; a minute in a bog (arches and mudguards packed, the sides low down muddied,
-hardly any up top, litres of it, under 2 ms a frame); the pools' limits.
+hardly any up top, litres of it, under 2 ms a frame); the pools' limits; the meshes in `Data/Mud` (320
+triangles a glob, 80 a droplet, closed, wound outward, smooth unit normals, globs lumpy and sagged, three shapes).
 
 On the PC (the stage-end run): compile `Mud/` and `Sim/Mud/` and the touched `Vehicle/DITruck.*`; run
 `Tools/ue_build_mud.py` (ends `[DeadIron] mud assets PASS`) **before** `ue_build_workshop.py` and
 `ue_build_vehicle_materials.py`, with no shader errors in `M_DIVehicle_*` or `M_DIVehiclePaint`; the
-estate log's `DI MUD:` lines after driving in soft ground (bits flung, some struck a truck, litres on her).
+estate log's `DI MUD:` lines after driving in soft ground (bits flung, some struck a truck, litres on her);
+the packaged run's `mud:` line from `props_test.ps1` and `Saved/Screenshots/.../mud_fling.png`.

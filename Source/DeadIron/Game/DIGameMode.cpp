@@ -1,5 +1,6 @@
 #include "Game/DIGameMode.h"
 
+#include "Avatar/DIAvatarTest.h"
 #include "DeadIron.h"
 #include "Game/DIAutoTest.h"
 #include "Game/DICharacter.h"
@@ -9,6 +10,7 @@
 #include "Game/DIStartTest.h"
 #include "Hoist/DIHoistTest.h"
 #include "Pad/DIPadTest.h"
+#include "Repair/DIRepairTest.h"
 #include "Game/DITitlePawn.h"
 #include "Net/DISession.h"
 #include "UI/DIHUD.h"
@@ -43,7 +45,11 @@ void ADIGameMode::BeginPlay()
 	ADIStartTest::StartIfAsked(GetWorld(), ShowsTitle());
 	// The overhead hoist's check (Hoist/DIHoistTest.h) plays straight away.
 	ADIHoistTest::StartIfAsked(GetWorld());
+	// Dent and bend repair's check (Repair/DIRepairTest.h).
+	ADIRepairTest::StartIfAsked(GetWorld());
 	ADIPadTest::StartIfAsked(GetWorld(), ShowsTitle());
+	// The player body's check (Avatar/DIAvatarTest.h).
+	ADIAvatarTest::StartIfAsked(GetWorld());
 }
 
 bool ADIGameMode::ShowsTitle() const
@@ -123,7 +129,7 @@ void ADIGameMode::Logout(AController* Exiting)
 {
 	const APlayerState* PS = Exiting ? Exiting->PlayerState : nullptr;
 	if (GetNetMode() != NM_Standalone)
-		UE_LOG(LogDeadIron, Log, TEXT("Net: %s left"), PS ? *PS->GetPlayerName() : TEXT("someone"));
+		{ UE_LOG(LogDeadIron, Log, TEXT("Net: %s left"), PS ? *PS->GetPlayerName() : TEXT("someone")); }
 	Super::Logout(Exiting);
 }
 

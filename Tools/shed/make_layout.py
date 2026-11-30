@@ -10,7 +10,8 @@ checks it. Plain Python + numpy; CI runs the check on every pull request (.githu
 
 Every prop is measured once into Data/Shed/measured.json (its bounds and the heights of its flat tops,
 from the model itself), so the check needs no downloads. The check fails when:
-  * a prop isn't known (not a torque-shed-ue prop, one of ours in Data/Shed/Models, or in polyhaven.json)
+  * a prop isn't known (not a torque-shed-ue prop, one of ours in Data/Shed/Models, Data/Upgrades/Models or
+    Data/Shop/Models, or in polyhaven.json)
   * anything stands in a clear box (the truck bay, the player starts, the way out: the spawn thread's)
   * anything inside the shed pokes through its walls or roof
   * two props overlap by more than 1 cm, unless one stands on the other or they're marked as meant to
@@ -28,7 +29,10 @@ shed's own walls and frame) is neither.
 A shed with "items_from" is another shed again (the estate's is the yard's): it takes that one's items,
 lights, inside, clear boxes and floor, in the same frame, at its own anchor. "shell" lists blocks
 (engine cubes: "centre", "size" in cm, a "skin" from skins.json) that ue_shed.py builds as the shed's
-walls, roof and floor where no level builder made them.
+walls, roof and floor where no level builder made them. A shed with "like" is another map's copy of a
+shed entry whole (the baked maps' is the estate's: Docs/MapBaker.md "The shed"): that entry's anchor,
+shell, items_from, upgrades and rooms, with its own "map" and anything else it says. "rig_tag" is an actor
+tag ue_shed.py gives everything it places in that shed (DIYardRig: carried to a baked map's own yard).
 
 Frames: Unreal centimetres, x east, y north, z up. A prop's own frame is torque-shed-ue's (metres, y up,
 its right +x, its front +z); yaw 0 faces its front to +y, -90 to +x, 90 to -x, 180 to -y.
@@ -43,6 +47,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(ROOT, "Data", "Shed")
 TS_DIR = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "Blender")
 OWN_DIR = os.path.join(DATA, "Models")
+UPGRADES_DIR = os.path.join(ROOT, "Data", "Upgrades", "Models")   # the shed upgrades' own models (Tools/upgrades)
+SHOP_DIR = os.path.join(ROOT, "Data", "Shop", "Models")           # the Shed Shop's own models (Tools/shop)
 PH_DIR = os.path.join(ROOT, "build", "shed")
 
 FLOOR_LIFT = 0.2      # cm a floor prop stands proud of the floor
@@ -59,6 +65,14 @@ def props_index():
     for f in sorted(os.listdir(OWN_DIR)):
         if f.endswith(".glb"):
             out[f[:-4]] = {"set": "shed", "file": "Data/Shed/Models/" + f}
+    if os.path.isdir(UPGRADES_DIR):
+        for f in sorted(os.listdir(UPGRADES_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "upgrades", "file": "Data/Upgrades/Models/" + f}
+    if os.path.isdir(SHOP_DIR):
+        for f in sorted(os.listdir(SHOP_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "shop", "file": "Data/Shop/Models/" + f}
     for pid, res in ph.items():
         out[pid] = {"set": "polyhaven", "file": "build/shed/%s/%s.gltf" % (pid, pid), "res": res}
     return out
@@ -224,13 +238,41 @@ def check(name, shed, actors, errors):
                 errors.append("%s: %s and %s overlap by %s cm" % (name, a["label"], b["label"], [round(v) for v in ov]))
 
 
-def with_rooms(name, shed):
+def with_upgrades(name, shed, items_from=None):
+    """The shed upgrades (Data/Upgrades/layout_upgrades.json, Docs/Upgrades.md): each upgrade's props, which
+    stand hidden until the team buys it. "tag" names items already in the layout that belong to an
+    upgrade (they get the actor tag DIUpgrade_<id>); "items" are its new props and spots, tagged by their
+    own "upgrade". A shed with no entry of its own (the estate's) takes the one it has its items from."""
+    path = os.path.join(ROOT, "Data", "Upgrades", "layout_upgrades.json")
+    sheds = json.load(open(path))["sheds"] if os.path.exists(path) else {}
+    add = sheds.get(name) or (sheds.get(items_from) if items_from else None)
+    if not add:
+        return shed
+    shed = dict(shed)
+    tag = add.get("tag", {})
+    items = []
+    for it in shed.get("items", []):
+        if it.get("label") in tag:
+            it = dict(it, tags=list(it.get("tags", [])) + ["DIUpgrade_" + tag[it["label"]]])
+        items.append(it)
+    for it in add.get("items", []):
+        it = dict(it)
+        up = it.pop("upgrade")
+        if "marker" not in it:
+            it["tags"] = list(it.get("tags", [])) + ["DIUpgrade_" + up]
+        items.append(it)
+    shed["items"] = items
+    return shed
+
+
+def with_rooms(name, shed, like=None):
     """The blast and paint rooms behind the barn's back wall (Tools/rooms/make_rooms.py writes
     Data/Rooms/layout_rooms.json, Docs/Rooms.md): their items, lights and clear ways added to this shed,
     their walls, floor and roof added to its shell, the shell's back wall swapped for the pieces round
     their doors, the level builder's own back wall taken out."""
     path = os.path.join(ROOT, "Data", "Rooms", "layout_rooms.json")
-    add = json.load(open(path))["sheds"].get(name) if os.path.exists(path) else None
+    rooms = json.load(open(path))["sheds"] if os.path.exists(path) else {}
+    add = rooms.get(name) or (rooms.get(like) if like else None)
     if not add:
         return shed
     shed = dict(shed)
@@ -258,12 +300,17 @@ def main():
            "props": {}, "sheds": {}}
     used = set()
     for name, shed in layout["sheds"].items():
+        like = shed.get("like")
+        if like:
+            # Another map's copy of a shed entry whole (the baked maps' is the estate's).
+            shed = dict({k: v for k, v in layout["sheds"][like].items() if k not in ("about", "map")}, **shed)
         if "items_from" in shed:
             # The same shed again on another map (the estate's is the yard's): its fit-out, lights, inside,
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
             shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items") if k in base}, **shed)
-        shed = with_rooms(name, shed)
+        shed = with_upgrades(name, shed, shed.get("items_from"))
+        shed = with_rooms(name, shed, like)
         for b in shed.get("shell", []):
             if b.get("skin") and b["skin"] not in skins:
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))

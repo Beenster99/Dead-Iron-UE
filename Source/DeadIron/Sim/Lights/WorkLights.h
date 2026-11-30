@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "Lights/Power.h"
+
 namespace DeadIronSim
 {
 struct Json;
@@ -25,6 +27,7 @@ struct Kind
 	double HoldCm = 90, SlideMinCm = 90, SlideMaxCm = 90;              // cm in front of whoever pushes it
 	bool bUnderTrucks = false;
 	double HeightCm = 0;
+	double Watts = 0;   // what it draws from the shed's sockets or a generator (Lights/Power.h)
 
 	bool Slides() const { return SlideMaxCm > SlideMinCm + 0.5; }
 };
@@ -78,7 +81,10 @@ struct Spot
 struct Placed
 {
 	std::map<std::string, std::vector<Spot>> Maps;
+	// Each level's shed walls (its sockets power the lights inside them).
+	std::map<std::string, ShedBox> Sheds;
 	const std::vector<Spot>* Of(const std::string& Map) const;
+	const ShedBox* ShedOf(const std::string& Map) const;
 };
 bool ReadPlaced(const DeadIronSim::Json& J, Placed& Out, std::string* Why = nullptr);
 } // namespace DeadIronLights

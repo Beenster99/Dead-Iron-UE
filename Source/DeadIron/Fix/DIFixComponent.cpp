@@ -24,6 +24,7 @@
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
+#include "TruckSound/DITruckSound.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DITeardownComponent.h"
@@ -182,6 +183,9 @@ void UDIFixComponent::BeginPlay()
 		Audio = NewObject<UDIEngineAudio>(T, TEXT("EngineAudio"));
 		Audio->SetupAttachment(T->GetRootComponent());
 		Audio->RegisterComponent();
+		Sound = NewObject<UDITruckSound>(T, TEXT("TruckSound"));
+		Sound->SetupAttachment(T->GetRootComponent());
+		Sound->RegisterComponent();
 		HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIFixComponent::DrawDials);
 	}
 }
@@ -297,6 +301,10 @@ FString UDIFixComponent::Reachable(EDIServicePoint P) const
 		if (!Seen.bBonnetOpen) return TEXT("Under her bonnet: open a bonnet side first (hands, E)");
 		if (TD && TD->IsGone(TEXT("engine"))) return TEXT("Her engine is out");
 		if (P == EDIServicePoint::RadCap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
+		// (Her engine's fittings are parts that come off: Tools/vehicles/ancillaries.py.)
+		if ((P == EDIServicePoint::BleedScrew || P == EDIServicePoint::DrainTap) && TD && TD->IsGone(TEXT("fuelFilter"))) return TEXT("Her fuel filter is off");
+		if (P == EDIServicePoint::Primer && TD && TD->IsGone(TEXT("fuelPump"))) return TEXT("Her lift pump is off");
+		if (P == EDIServicePoint::StopLever && TD && TD->IsGone(TEXT("injection"))) return TEXT("Her injection pump is off");
 	}
 	if (P == EDIServicePoint::Terminals && !Seen.bLocker) return TEXT("Open the battery locker first");
 	if (P == EDIServicePoint::Starter && TD && TD->IsGone(TEXT("starter"))) return TEXT("Her starter is off");
@@ -611,18 +619,31 @@ FString UDIFixComponent::HostFaultsText() const
 
 void UDIFixComponent::OnRep_Seen()
 {
-	if (Audio && Seen.Strokes != StrokesHeard)
+	if (Seen.Strokes != StrokesHeard)
 	{
-		// A stroke of the primer, and what came out at an open bleed screw.
+		// A stroke of the primer, and what came out at an open bleed screw, computed as Dead Iron makes them
+		// (truckAudio.ts prime, spit); the recorded stand-ins only where the computed voice isn't there.
 		StrokesHeard = Seen.Strokes;
-		FVector At;
-		if (PointAt(EDIServicePoint::Primer, At)) Audio->PlayPrime(At, Seen.bBleedOpen ? Seen.Bleed : EDIBleedSeen::Hard);
+		const EDIBleedSeen Out = Seen.bBleedOpen ? Seen.Bleed : EDIBleedSeen::Hard;
+		if (Sound)
+		{
+			Sound->Shot(DeadIronSim::EShot::Prime);
+			if (Out == EDIBleedSeen::Air) Sound->Shot(DeadIronSim::EShot::SpitAir);
+			else if (Out == EDIBleedSeen::Froth) Sound->Shot(DeadIronSim::EShot::SpitFroth);
+			else if (Out == EDIBleedSeen::Fuel) Sound->Shot(DeadIronSim::EShot::SpitFuel);
+		}
+		else if (Audio)
+		{
+			FVector At;
+			if (PointAt(EDIServicePoint::Primer, At)) Audio->PlayPrime(At, Out);
+		}
 	}
 }
 
 void UDIFixComponent::OnEvents(int32 Events)
 {
 	if (Audio) Audio->OnTruckEvents(Events);
+	if (Sound) Sound->OnTruckEvents(Events);
 }
 
 void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -635,6 +656,7 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
+	if (Sound) Sound->Feed(T, Seen, Audio, DeltaTime);
 	// Her driver's own machine: what the start hint goes by.
 	const bool bDriven = T->IsLocallyControlled();
 	if (bDriven && !bWasDriven)
@@ -663,7 +685,7 @@ FString UDIFixComponent::StartHint() const
 	const ADITruck* T = Truck();
 	if (!T) return FString();
 	const FDITruckControls& C = T->ShownControls();
-	auto Key = [](EDIKey K) { return FDIKeys::Text(K); };
+	auto Key = [](EDIKey K) { return FDIPrompts::Key(K); };   // (its key or pad button, as used: UI/DIPrompts)
 	if (!T->ShownRunning())
 	{
 		if (CrankedFor > 6.f)
@@ -678,9 +700,9 @@ FString UDIFixComponent::StartHint() const
 	// Running: until she has gone a few metres, how to drive off.
 	if (DrivenCm > 2000.f) return FString();
 	if (C.Gear == 0)
-		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *(Key(EDIKey::SteerLeft) + TEXT(" ") + Key(EDIKey::SteerRight)));
+		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *FString(TEXT("{Steer}")));
 	if (C.bHandbrake) return FString::Printf(TEXT("%s lets the handbrake off"), *Key(EDIKey::Handbrake));
-	return FString::Printf(TEXT("%s: throttle   %s: brake   %s / %s: gears   F1: all the controls"), *Key(EDIKey::Throttle), *Key(EDIKey::Brake), *Key(EDIKey::GearUp), *Key(EDIKey::GearDown));
+	return FString::Printf(TEXT("%s: throttle   %s: brake   %s / %s: gears   %s: all the controls"), *Key(EDIKey::Throttle), *Key(EDIKey::Brake), *Key(EDIKey::GearUp), *Key(EDIKey::GearDown), *Key(EDIKey::Help));
 }
 
 void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
@@ -705,9 +727,9 @@ void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
 	Lamp(Canvas, FVector2D(Base.X + 4.6f * R, Ly), bMaster && (V.Lamps & 4), FLinearColor(1.f, 0.1f, 0.05f));
 	const FDITruckControls& C = T->ShownControls();
 	Canvas->SetDrawColor(FColor(220, 220, 210));
-	Canvas->DrawText(Small, FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
-		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIKeys::Text(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIKeys::Text(EDIKey::Stop), *FDIKeys::Text(EDIKey::Starter),
-		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIKeys::Text(EDIKey::Handbrake)),
+	Canvas->DrawText(Small, FDIPrompts::Resolve(FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
+		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIPrompts::Key(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIPrompts::Key(EDIKey::Stop), *FDIPrompts::Key(EDIKey::Starter),
+		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIPrompts::Key(EDIKey::Handbrake))),
 		Base.X - R, Base.Y + R + 22.f);
 	// The next step, big and plain, in the band above the hot bar.
 	const FString Hint = StartHint();

@@ -1,5 +1,7 @@
 #include "Lights/DIWorkLight.h"
 
+#include "CableComponent.h"
+#include "Cargo/DICargoComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -64,6 +66,19 @@ ADIWorkLight::ADIWorkLight()
 	Spot->SetupAttachment(Tilter);
 	Spot->SetMobility(EComponentMobility::Movable);
 	Spot->SetVisibility(false);
+	// Its extension lead, drawn from its foot to the generator it is plugged into (hidden on the shed's sockets).
+	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
+	Lead->SetupAttachment(Body);
+	Lead->SetRelativeLocation(FVector(0, 0, 3));
+	Lead->NumSegments = 14;
+	Lead->CableWidth = 1.1f;
+	Lead->NumSides = 4;
+	Lead->bEnableCollision = false;
+	Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Lead->SetCastShadow(false);
+	Lead->SetVisibility(false);
+	Lead->bAttachEnd = true;
+	Lead->SetComponentTickEnabled(false);
 }
 
 void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -74,6 +89,9 @@ void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADIWorkLight, Tilt);
 	DOREPLIFETIME(ADIWorkLight, PushedBy);
 	DOREPLIFETIME(ADIWorkLight, Reach);
+	DOREPLIFETIME(ADIWorkLight, bPowered);
+	DOREPLIFETIME(ADIWorkLight, Feed);
+	DOREPLIFETIME(ADIWorkLight, Riding);
 }
 
 const DeadIronLights::Table& ADIWorkLight::Kinds()
@@ -87,7 +105,7 @@ const DeadIronLights::Table& ADIWorkLight::Kinds()
 		DeadIronSim::Json J;
 		std::string Err;
 		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadTable(J, T, &Err))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return T;
 }
@@ -143,6 +161,8 @@ void ADIWorkLight::BeginPlay()
 void ADIWorkLight::OnRep_Kind() { Build(); }
 
 void ADIWorkLight::OnRep_Look() { ApplyLook(); }
+void ADIWorkLight::OnRep_Feed() { ApplyFeed(); }
+void ADIWorkLight::OnRep_Riding() { ApplyRiding(); }
 
 void ADIWorkLight::Build()
 {
@@ -154,8 +174,8 @@ void ADIWorkLight::Build()
 	UStaticMesh* HeadM = MeshOf(KindId, TEXT("Head"));
 	UStaticMesh* LensM = MeshOf(KindId, TEXT("Lens"));
 	if (!BodyM || !HeadM || !LensM)
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's meshes aren't imported (run Tools/lights/ue_import_lights.py): body %s, head %s, lens %s"),
-			*KindId.ToString(), BodyM ? TEXT("ok") : TEXT("missing"), HeadM ? TEXT("ok") : TEXT("missing"), LensM ? TEXT("ok") : TEXT("missing"));
+		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's meshes aren't imported (run Tools/lights/ue_import_lights.py): body %s, head %s, lens %s"),
+			*KindId.ToString(), BodyM ? TEXT("ok") : TEXT("missing"), HeadM ? TEXT("ok") : TEXT("missing"), LensM ? TEXT("ok") : TEXT("missing")); }
 	Body->SetStaticMesh(BodyM);
 	Head->SetStaticMesh(HeadM);
 	Lens->SetStaticMesh(LensM);
@@ -167,7 +187,7 @@ void ADIWorkLight::Build()
 	if (const UStaticMeshSocket* S = BodyM ? BodyM->FindSocket(TEXT("Pivot")) : nullptr)
 		PivotT = FTransform(S->RelativeRotation, S->RelativeLocation);
 	else if (BodyM)
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no Pivot socket"), *BodyM->GetName());
+		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no Pivot socket"), *BodyM->GetName()); }
 	Pivot->SetRelativeTransform(PivotT);
 	const FQuat Back = PivotT.GetRotation().Inverse();
 	Head->SetRelativeLocationAndRotation(FVector::ZeroVector, Back);
@@ -215,10 +235,11 @@ float ADIWorkLight::LensGlow() const
 void ADIWorkLight::ApplyLook()
 {
 	Tilter->SetRelativeRotation(FRotator(Tilt, 0.f, 0.f));
-	Spot->SetVisibility(bOn);
+	// (Switched on with no power: dark, its switch on; it lights as soon as it's plugged into a running generator.)
+	Spot->SetVisibility(IsLit());
 	if (LensLook)
 	{
-		LensLook->SetScalarParameterValue(TEXT("Glow"), bOn ? GlowOn : 0.f);
+		LensLook->SetScalarParameterValue(TEXT("Glow"), IsLit() ? GlowOn : 0.f);
 		if (const DeadIronLights::Kind* K = Info())
 		{
 			// The glow's colour from the lamp's temperature (Unreal's own sum).
@@ -246,6 +267,13 @@ void ADIWorkLight::HostAdjust(int32 Notches)
 	ApplyLook();
 }
 
+void ADIWorkLight::HostSetTilt(float Deg)
+{
+	if (!HasAuthority()) return;
+	if (const DeadIronLights::Kind* K = Info()) Tilt = float(DeadIronLights::Tilt(*K, Deg, 0));
+	ApplyLook();
+}
+
 void ADIWorkLight::IgnoreWhileMoving(AActor* Other, bool bIgnore)
 {
 	if (!Other) return;
@@ -256,6 +284,17 @@ void ADIWorkLight::IgnoreWhileMoving(AActor* Other, bool bIgnore)
 bool ADIWorkLight::HostPush(APawn* Who)
 {
 	if (!HasAuthority() || !Who || PushedBy) return false;
+	// Taken hold of on a truck's bed: it comes down to the ground in front of them as they push it.
+	if (AActor* T = Riding.Get())
+	{
+		DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		Riding = nullptr;
+		ApplyRiding();
+		CameOff = T;
+		CameOffFor = 1.5f;
+		SetActorRotation(FRotator(0.f, GetActorRotation().Yaw, 0.f));
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s taken off %s"), *GetName(), *T->GetName());
+	}
 	const DeadIronLights::Kind* K = Info();
 	PushedBy = Who;
 	Reach = K ? float(K->HoldCm) : 90.f;
@@ -305,7 +344,9 @@ float ADIWorkLight::FloorAt(const FVector& At, float Fallback) const
 void ADIWorkLight::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!HasAuthority() || !PushedBy) return;
+	if (!HasAuthority()) return;
+	CameOffFor = FMath::Max(0.f, CameOffFor - DeltaSeconds);
+	if (!PushedBy) return;
 	// Let go when its pusher has gone, sits in a truck (no longer their own pawn), or it's stuck.
 	const AController* C = IsValid(PushedBy) ? PushedBy->GetController() : nullptr;
 	if (!C || C->GetPawn() != PushedBy)
@@ -318,7 +359,39 @@ void ADIWorkLight::Tick(float DeltaSeconds)
 	const DeadIronLights::Pose Want = DeadIronLights::HeldAt({Me.X, Me.Y, PushedBy->GetActorRotation().Yaw}, Reach);
 	const DeadIronLights::Pose Next = DeadIronLights::Follow({Now.X, Now.Y, GetActorRotation().Yaw}, Want, DeltaSeconds);
 	const float Z = FloorAt(FVector(Next.X, Next.Y, Now.Z), float(Now.Z));
-	SetActorLocationAndRotation(FVector(Next.X, Next.Y, Z), FRotator(0.f, float(Next.Yaw), 0.f), true);
+	// Swept against walls, props and trucks with its body's box lifted a few centimetres off the floor:
+	// a sweep along the floor that starts touching it never moves (0.3.0: "they rotate but do not move").
+	const FQuat Turn = FRotator(0.f, float(Next.Yaw), 0.f).Quaternion();
+	const FVector To(Next.X, Next.Y, Z);
+	FVector Go = To;
+	if (UWorld* W = GetWorld())
+	{
+		const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
+		const FVector Ext = B.GetExtent();
+		const FVector Mid = B.GetCenter();
+		const FVector Lift(0.0, 0.0, 4.0);
+		const FVector Start = Now + GetActorQuat().RotateVector(Mid) + Lift;
+		const FVector End = To + Turn.RotateVector(Mid) + Lift;
+		const FVector Half(FMath::Max(2.0, Ext.X * 0.95), FMath::Max(2.0, Ext.Y * 0.95), FMath::Max(2.0, Ext.Z - 4.0));
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightPush), false, this);
+		Q.AddIgnoredActor(PushedBy);
+		const DeadIronLights::Kind* K = Info();
+		if (K && K->bUnderTrucks)
+			if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+				for (ADITruck* T : Trucks->All())
+					if (IsValid(T)) Q.AddIgnoredActor(T);
+		// (Coming down off a truck's bed: clear of her first.)
+		if (CameOffFor > 0.f && CameOff.IsValid()) Q.AddIgnoredActor(CameOff.Get());
+		FCollisionResponseParams R;
+		R.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+		FHitResult Hit;
+		if (W->SweepSingleByChannel(Hit, Start, End, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q, R))
+		{
+			if (Hit.bStartPenetrating) Go = FVector::DotProduct(End - Start, Hit.ImpactNormal) >= 0.0 ? To : FVector(Now.X, Now.Y, Z);
+			else Go = Now + (To - Now) * Hit.Time;
+		}
+	}
+	SetActorLocationAndRotation(Go, Turn, false, nullptr, ETeleportType::TeleportPhysics);
 	// Up against a wall or a wheel with its pusher walking on: let go, where it is.
 	const float Lag = float(FVector::Dist2D(GetActorLocation(), FVector(Want.X, Want.Y, 0.0)));
 	StuckFor = Lag > StuckCm ? StuckFor + DeltaSeconds : 0.f;
@@ -327,4 +400,127 @@ void ADIWorkLight::Tick(float DeltaSeconds)
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s caught on something, let go"), *GetName());
 		HostLetGo();
 	}
+}
+
+// ---- power ----
+
+void ADIWorkLight::HostFeed(AActor* Gen, bool bNewPowered)
+{
+	if (!HasAuthority()) return;
+	if (Feed.Get() == Gen && bPowered == bNewPowered) return;
+	const bool bWasLit = IsLit();
+	Feed = Gen;
+	bPowered = bNewPowered;
+	ApplyFeed();
+	ApplyLook();
+	if (bWasLit != IsLit())
+		{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), IsLit() ? TEXT("has power: lit") : TEXT("lost its power")); }
+}
+
+void ADIWorkLight::ApplyFeed()
+{
+	AActor* Gen = Feed.Get();
+	if (!Lead) return;
+	if (!IsValid(Gen) || !Gen->GetRootComponent())
+	{
+		Lead->SetVisibility(false);
+		Lead->SetComponentTickEnabled(false);
+		return;
+	}
+	// From its foot to the generator's side, a little slack, lying on the ground (the cable's own sag).
+	Lead->SetAttachEndToComponent(Gen->GetRootComponent());
+	Lead->EndLocation = FVector(0, 0, 25);
+	const float D = float(FVector::Dist(GetActorLocation(), Gen->GetActorLocation()));
+	Lead->CableLength = FMath::Max(50.f, D * 1.08f);
+	Lead->SetComponentTickEnabled(true);
+	Lead->SetVisibility(true);
+	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		Lead->SetMaterial(0, M);
+}
+
+// ---- riding on a truck ----
+
+void ADIWorkLight::ApplyRiding()
+{
+	// On her: looked at (to take hold of again), never bumped into; her body is the physics.
+	if (Riding)
+	{
+		Body->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		Body->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Body->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
+	else
+	{
+		Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+		if (const DeadIronLights::Kind* K = Info())
+			if (K->bUnderTrucks) Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
+}
+
+bool ADIWorkLight::LoadSpot(const FVector& From, ADITruck*& OutTruck, FVector& OutAt, FString& Why) const
+{
+	OutTruck = nullptr;
+	UWorld* W = GetWorld();
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!W || !Trucks)
+	{
+		Why = TEXT("No truck here");
+		return false;
+	}
+	const FVector Me = GetActorLocation();
+	double BestD = LoadNear;
+	UDICargoComponent* Best = nullptr;
+	FVector BestP = FVector::ZeroVector;
+	for (ADITruck* T : Trucks->All())
+	{
+		UDICargoComponent* C = IsValid(T) ? UDICargoComponent::Of(T) : nullptr;
+		if (!C || !C->Open()) continue;
+		double D = 0.0;
+		const FVector P = C->LoadPoint(Me, D);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = C;
+			BestP = P;
+		}
+	}
+	if (!Best)
+	{
+		Why = TEXT("Push it up to a truck's bed or deck to lift it on");
+		return false;
+	}
+	ADITruck* T = Best->Truck();
+	// On her floor: in from its edge by the light's own half size, the way it was pushed.
+	const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
+	const double Half = FMath::Max(B.GetExtent().X, B.GetExtent().Y);
+	FVector In = BestP - From;
+	In.Z = 0.0;
+	In = In.GetSafeNormal();
+	double Dummy = 0.0;
+	const FVector Want = Best->LoadPoint(BestP + In * (Half + 10.0), Dummy);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightLoad), false, this);
+	FHitResult Hit;
+	const FVector Top = Want + FVector(0, 0, 120);
+	if (!W->LineTraceSingleByChannel(Hit, Top, Want - FVector(0, 0, 60), ECC_Visibility, Q) || Hit.GetActor() != T
+		|| FMath::Abs(Hit.ImpactPoint.Z - Want.Z) > 40.0)
+	{
+		Why = FString::Printf(TEXT("No room for it on %s"), *Best->FloorWord());
+		return false;
+	}
+	OutTruck = T;
+	OutAt = FVector(Want.X, Want.Y, Hit.ImpactPoint.Z + FloorLift);
+	return true;
+}
+
+bool ADIWorkLight::HostLoadOn(ADITruck* Truck, const FVector& At, float Yaw)
+{
+	if (!HasAuthority() || !IsValid(Truck)) return false;
+	if (PushedBy) HostLetGo();
+	Riding = Truck;
+	ApplyRiding();
+	SetActorLocationAndRotation(At, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// (Not welded into her physics: carried along by her, as a thing on her bed.)
+	AttachToActor(Truck, FAttachmentTransformRules(EAttachmentRule::KeepWorld, false));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s lifted onto %s at %s"), *GetName(), *Truck->GetName(), *At.ToCompactString());
+	return true;
 }

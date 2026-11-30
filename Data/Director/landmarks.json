@@ -1,0 +1,6 @@
+{
+  "_note": "Places on the estate a caller can name that the map's features.json has no name for (Docs/Director.md \"Landmarks\"). Sim metres: x east, z south of the field's middle (BNG 174000, 632000). Add a place here only once its spot is checked on the map (Docs/Map.md); the yard, the quarry, the shieling, every ford, bridge, named burn, lochan and the road come from features.json.",
+  "landmarks": [
+    { "kind": "summit", "name": "the top of the high hill", "x": 1360, "z": -3700 }
+  ]
+}

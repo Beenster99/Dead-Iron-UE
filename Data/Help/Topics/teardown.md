@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
+keywords: injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -21,11 +21,11 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 | **4** | Jack | Pump her corner up | Let it down |
 
 - **E** opens or shuts a panel (bonnet, doors), tips a cab forward (the Drover), and sets a jack under her or takes it away.
-- **G** puts down the part you carry (**LB + A** on a controller).
+- **Left mouse** or **G** puts down the part you carry at the orange square (**LB + A** on a controller).
 
 ## Carrying a part
 
-While you carry a part, an **orange square** on the floor shows where it will go down: its size, with a notch on the side that will face away from you. Roll the **mouse wheel** up to put it further off, down to bring it nearer (**D-pad right / left** on a controller). Look down at the floor near you and the square goes where you look. It stops short of walls. If the square turns **red**, something is in the way there (the truck, another part, someone): **G** then puts it down in front of you instead.
+While you carry a part, an **orange square** on the floor shows where it will go down: its size, with a notch on the side that will face away from you. Roll the **mouse wheel** up to put it further off, down to bring it nearer (**D-pad right / left** on a controller). Look down at the floor near you and the square goes where you look. It stops short of walls. **Left mouse** (or **G**) puts it down there, unless you're at its place on a truck. If the square turns **red**, something is in the way there (the truck, another part, someone): **G** then puts it down in front of you instead. Every held thing goes down this way ([[carrying]]).
 
 ## Which bolts you can turn
 
@@ -47,12 +47,43 @@ With the jack in hand (**4**), look under her at a jacking point; the prompt nam
 | The middle of an axle | Both wheels on that axle |
 | A sill, behind a front wheel or ahead of a back one | That side, enough to take its wheel off |
 
+She can be held up at two places at once. With the shed's **Axle stands and engine stand** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
+
+## Axles, springs and propeller shafts
+
+Her running gear comes off too, with the spanner, in this order:
+
+1. **Wheels**: jack her up and take off both wheels of the axle.
+2. **Propeller shaft**: four bolts in the flange at each end. It weighs little: lift it away by hand.
+3. **Axle**: eight nuts underneath, four at each spring. A light truck's or a trailer's axle lifts off by hand; a heavy one has an eye in its middle for the [[engine-crane]]'s hook.
+4. **Springs**: a pin at each end, once the axle is off them.
+
+They go back in the reverse order: springs, axle, shaft, wheels. A truck with a propeller shaft off still drives on her other axle: with the rear shaft off, engage four-wheel drive and she pulls herself along on her front wheels.
+
+New axles, springs and shafts are in the parts book ([[shop]]).
+
+## The engine's fittings
+
+Under her bonnet, bolted to her engine, are parts of their own. Each comes off with the spanner and lifts away in your hands:
+
+| Part | What happens without it |
+|---|---|
+| **Injection pump** | No fuel: she stops, and won't start |
+| **Fuel lift pump** | No fuel |
+| **Fuel filter** | No fuel |
+| **Dynamo** or **alternator** | She runs, but her batteries are not charged |
+| **Cooling fan** | She runs hotter standing still |
+
+After putting a fuel part back, the line is full of air: bleed and prime it as after running dry ([[wont-start]]).
+
+All of them come off before her engine does: its mounts cannot be got at, nor the crane lift it, until they are off. They go back on once the engine is in. New ones are in the parts book ([[shop]]).
+
 ## The rules
 
 - A part comes off once every bolt or screw holding it is out, and nothing it sits **under** is still on.
 - Some parts are only reached with her bonnet open.
 - A road wheel comes off only when a jack under her has lifted it clear of the ground.
-- Nothing over 150 kg comes off by hand: the engine and gearbox go on the [[engine-crane]].
+- Nothing over 150 kg comes off by hand: the engine, the gearbox and a heavy truck's axles go on the [[engine-crane]].
 - A part goes back on loose: turn every bolt back in with **Right mouse**.
 - Bolts take about 1.5 s each on a sound truck, 2 s on a rusty one.
 

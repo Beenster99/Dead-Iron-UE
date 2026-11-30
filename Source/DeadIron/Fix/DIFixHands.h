@@ -93,6 +93,12 @@ private:
 	bool HostNearTo(UDIFixComponent* F, EDIServicePoint P) const;
 	void HostSay(const FString& S);
 	double LastPrime = -10.0, LastSaid = -10.0;
+	// The tools' computed sounds (Dead Iron's toolkit.ts say()): which place the probes or the pump's chuck went on,
+	// and the clocks of a held spray's breaths and the pump's strokes.
+	TWeakObjectPtr<UDIFixComponent> ProbedOn;
+	EDIServicePoint ProbedAt = EDIServicePoint::None;
+	FName ProbedWith;
+	float SprayFor = 0.f, StrokeFor = 0.f;
 	UFUNCTION(Server, Reliable)
 	void ServerCap(UDIFixComponent* F, EDIServicePoint P, bool bOpen);
 	UFUNCTION(Server, Reliable)

@@ -1,0 +1,303 @@
+#include "Director/DIDirectorTest.h"
+
+#include "Components/SceneComponent.h"
+#include "Contracts/DIContractState.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "DeadIron.h"
+#include "Director/DIDirectorSubsystem.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Net/UnrealNetwork.h"
+#include "Radio/DIRadioHands.h"
+#include "Radio/DIRadioState.h"
+#include "Sim/Contracts/Contracts.h"
+#include "Sim/Radio/CallIn.h"
+#include "Vehicle/DITruck.h"
+
+namespace DIDirectorTestDetail
+{
+constexpr double DirStageTimeout = 120.0;
+
+DeadIronRadio::Wedge WedgeOf(const FDIContractView& V)
+{
+	DeadIronRadio::Wedge W;
+	W.FromX = V.WedgeFromX;
+	W.FromZ = V.WedgeFromZ;
+	W.BearingMin = V.BearingMin;
+	W.BearingMax = V.BearingMax;
+	W.DistMin = V.DistMin;
+	W.DistMax = V.DistMax;
+	return W;
+}
+
+bool HasClue(const ADIRadioState* S, int32 Deal, int32 Clue)
+{
+	if (!S) return false;
+	TArray<const FDIRadioCall*> Calls;
+	S->CallsAbout(Deal, Calls);
+	for (const FDIRadioCall* C : Calls)
+		if (C && C->Clue == Clue) return true;
+	return false;
+}
+
+bool HasMark(const ADIRadioState* S, float X, float Z)
+{
+	if (!S) return false;
+	for (const FDIPencilMark& M : S->Marks())
+		if (FMath::Abs(M.X - X) < 5.f && FMath::Abs(M.Z - Z) < 5.f) return true;
+	return false;
+}
+
+// A pace off from a truck, on the ground, standing (Unreal, cm).
+FVector BesideHer(const UDIDirectorSubsystem* D, const ADITruck* T, double Metres)
+{
+	const DeadIronDirector::Point P = UDIDirectorSubsystem::ToSim(T->GetActorLocation());
+	return D->GroundAt(P.X + Metres, P.Z) + FVector(0.f, 0.f, 120.f);
+}
+} // namespace DIDirectorTestDetail
+using namespace DIDirectorTestDetail;
+
+ADIDirectorTest::ADIDirectorTest()
+{
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	PrimaryActorTick.bCanEverTick = true;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ADIDirectorTest::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIDirectorTest, Phase);
+	DOREPLIFETIME(ADIDirectorTest, Deal);
+	DOREPLIFETIME(ADIDirectorTest, ChanceDeal);
+	DOREPLIFETIME(ADIDirectorTest, MarkX);
+	DOREPLIFETIME(ADIDirectorTest, MarkZ);
+}
+
+void ADIDirectorTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
+
+void ADIDirectorTest::Fail(const FString& S, const FString& Why)
+{
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *S, *Why);
+	bFailed = true;
+	Quit();
+}
+
+void ADIDirectorTest::Quit()
+{
+	UWorld* W = GetWorld();
+	UKismetSystemLibrary::QuitGame(this, W ? W->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIDirectorTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	StageAge += DeltaSeconds;
+	if (bFailed) return;
+	if (HasAuthority()) TickHost();
+	else if (UDIDirectorSubsystem::TestRole() == TEXT("guest")) TickGuest();
+}
+
+void ADIDirectorTest::TickHost()
+{
+	UWorld* W = GetWorld();
+	UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	const ADIRadioState* S = ADIRadioState::Find(this);
+	if (!D || !Con) return Fail(TEXT("director:setup"), TEXT("no director or contract subsystem on the host"));
+	APlayerController* MyPC = W->GetFirstPlayerController();
+	APawn* Me = MyPC ? MyPC->GetPawn() : nullptr;
+	if (StageAge > DirStageTimeout && Stage < 9) return Fail(FString::Printf(TEXT("director:stage-%d"), Stage), TEXT("nothing happened for two minutes"));
+
+	switch (Stage)
+	{
+	case 0: // The guest is in, with a body and a CB, and the paper map is printed.
+	{
+		if (Age > 400.0) return Fail(TEXT("director:joined"), TEXT("no guest, or no paper map, after 6 minutes"));
+		StageAge = 0.0;
+		APlayerController* GuestPC = nullptr;
+		for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+			if (It->IsValid() && It->Get() != MyPC && It->Get()->GetPawn()) GuestPC = It->Get();
+		if (!Me || !GuestPC || !D->IsReady() || !S || !UDIRadioHands::Of(GuestPC) || !UDIRadioHands::Of(MyPC)) return;
+		Guest = GuestPC->GetPawn();
+		Pass(TEXT("director:joined"));
+		if (!D->SheetTexture()) return Fail(TEXT("director:paper-map"), TEXT("the paper map wasn't printed"));
+		FVector Set;
+		if (!D->SetAt(Set)) return Fail(TEXT("director:paper-map"), TEXT("no CB set by the shed's noticeboard"));
+		if (D->GetDirector().Pool().empty()) return Fail(TEXT("director:paper-map"), TEXT("no places found on the estate to deal work to"));
+		Pass(TEXT("director:paper-map"));
+		Next();
+		return;
+	}
+	case 1: // A CB call-in: dealt, stood, posted with a wedge round her, and heard.
+	{
+		if (Deal == 0)
+		{
+			const int32 N = D->HostDealNow(DeadIronDirector::Source::CB, TEXT("jumpStart"));
+			if (N > 0) Deal = N;
+			return;
+		}
+		const FDIContractView* V = Con->Find(D->ContractOf(Deal));
+		if (!V || !S->Job(Deal) || !HasClue(S, Deal, 0)) return;
+		const ADITruck* T = D->TruckOf(Deal);
+		if (!T) return Fail(TEXT("director:cb-dealt"), TEXT("her truck wasn't stood"));
+		if (!V->bHasWedge || V->Source != uint8(DeadIronContracts::Source::CB)) return Fail(TEXT("director:cb-dealt"), TEXT("the card has no wedge, or isn't a CB job"));
+		const DeadIronDirector::Point Her = UDIDirectorSubsystem::ToSim(T->GetActorLocation());
+		if (!DeadIronRadio::InWedge(WedgeOf(*V), Her.X, Her.Z))
+			return Fail(TEXT("director:cb-dealt"), FString::Printf(TEXT("she is at %.0f, %.0f, outside her own wedge"), Her.X, Her.Z));
+		if (S->Job(Deal)->bPlaceKnown) return Fail(TEXT("director:cb-dealt"), TEXT("her place is on everyone's map before she's found"));
+		// The sets themselves: the shed's on its shelf, and one hung under her dash.
+		FString NoSets;
+		if (!D->HasSets(T, NoSets)) return Fail(TEXT("director:cb-sets"), NoSets);
+		Pass(TEXT("director:cb-sets"));
+		FirstPay = V->Pay;
+		FirstArea = float(DeadIronRadio::Area(WedgeOf(*V)));
+		Pass(TEXT("director:cb-dealt"));
+		FVector Set;
+		D->SetAt(Set);
+		if (Guest.IsValid()) Guest->TeleportTo(Set + FVector(0.f, 0.f, 40.f), Guest->GetActorRotation(), false, true);
+		Phase = 1;
+		Next();
+		return;
+	}
+	case 2: // The guest called back: a narrower wedge, still round her, and a little less pay.
+	{
+		const FDIRadioJob* J = S->Job(Deal);
+		const FDIContractView* V = Con->Find(D->ContractOf(Deal));
+		if (!J || !V || J->CallBacks < 1) return;
+		const ADITruck* T = D->TruckOf(Deal);
+		const DeadIronDirector::Point Her = T ? UDIDirectorSubsystem::ToSim(T->GetActorLocation()) : DeadIronDirector::Point{0, 0};
+		const float Area = float(DeadIronRadio::Area(WedgeOf(*V)));
+		if (Area >= FirstArea) return Fail(TEXT("director:called-back"), FString::Printf(TEXT("the wedge went from %.0f to %.0f square metres"), FirstArea, Area));
+		if (!T || !DeadIronRadio::InWedge(WedgeOf(*V), Her.X, Her.Z)) return Fail(TEXT("director:called-back"), TEXT("the narrower wedge misses her"));
+		if (V->Pay >= FirstPay || V->Pay <= 0) return Fail(TEXT("director:called-back"), FString::Printf(TEXT("the pay went from %d to %d"), FirstPay, V->Pay));
+		Pass(TEXT("director:called-back"));
+		Phase = 2;
+		Next();
+		return;
+	}
+	case 3: // The guest took it over the air; the host walks out to her.
+	{
+		const FDIContractView* V = Con->Find(D->ContractOf(Deal));
+		if (!V) return Fail(TEXT("director:guest-took"), TEXT("the card went"));
+		if (V->Stage != uint8(DeadIronContracts::Stage::Taken)) return;
+		const FString GuestName = Guest.IsValid() && Guest->GetPlayerState() ? Guest->GetPlayerState()->GetPlayerName() : FString();
+		if (V->TakenBy != GuestName) return Fail(TEXT("director:guest-took"), FString::Printf(TEXT("taken by '%s', not the guest '%s'"), *V->TakenBy, *GuestName));
+		Pass(TEXT("director:guest-took"));
+		const ADITruck* T = D->TruckOf(Deal);
+		if (!T || !Me) return Fail(TEXT("director:found"), TEXT("her truck or the host went"));
+		Me->TeleportTo(BesideHer(D, T, 20.0), Me->GetActorRotation(), false, true);
+		Next();
+		return;
+	}
+	case 4: // Found: her place goes on everyone's map.
+	{
+		const FDIRadioJob* J = S->Job(Deal);
+		if (!J || !J->bPlaceKnown) return;
+		Pass(TEXT("director:found"));
+		MarkX = J->X + 30.f;
+		MarkZ = J->Z - 30.f;
+		Phase = 3;
+		Next();
+		return;
+	}
+	case 5: // The guest's pencil mark is on the host's map.
+	{
+		if (!HasMark(S, MarkX, MarkZ)) return;
+		Pass(TEXT("director:pencil"));
+		Next();
+		return;
+	}
+	case 6: // A chance encounter: dealt out ahead, come upon, and taken by stopping by her on foot.
+	{
+		if (ChanceDeal == 0)
+		{
+			const int32 N = D->HostDealNow(DeadIronDirector::Source::Chance, FString());
+			if (N > 0) ChanceDeal = N;
+			return;
+		}
+		const ADITruck* T = D->TruckOf(ChanceDeal);
+		if (!T) return;
+		if (D->ContractOf(ChanceDeal) == 0)
+		{
+			if (Me && FVector::Dist2D(Me->GetActorLocation(), T->GetActorLocation()) > 1000.f) Me->TeleportTo(BesideHer(D, T, 8.0), Me->GetActorRotation(), false, true);
+			return;
+		}
+		const FDIContractView* V = Con->Find(D->ContractOf(ChanceDeal));
+		if (!V || V->Stage != uint8(DeadIronContracts::Stage::Taken)) return;
+		if (V->Source != uint8(DeadIronContracts::Source::Chance)) return Fail(TEXT("director:chance"), TEXT("the encounter's card isn't a chance one"));
+		Pass(TEXT("director:chance"));
+		FString Why;
+		if (!D->HostSaveRoundTrip(Why)) return Fail(TEXT("director:saved"), Why);
+		Pass(TEXT("director:saved"));
+		Next();
+		return;
+	}
+	case 7: // What every machine sees is written; then the guest checks its own.
+	{
+		const FDIRadioJob* J = S->Job(ChanceDeal);
+		if (!J || !J->bTaken || StageAge < 3.0) return;
+		Phase = 9;
+		Stage = 9;
+		StageAge = 0.0;
+		Pass(TEXT("director:host-done"));
+		return;
+	}
+	default:
+		if (StageAge > 15.0) Quit();
+		return;
+	}
+}
+
+void ADIDirectorTest::TickGuest()
+{
+	UWorld* W = GetWorld();
+	APlayerController* PC = W->GetFirstPlayerController();
+	UDIRadioHands* H = UDIRadioHands::Of(PC);
+	const ADIRadioState* S = ADIRadioState::Find(this);
+	if (!PC || !H || !S || Deal == 0) return;
+	if (Age > 900.0 && GuestDone < 4) return Fail(FString::Printf(TEXT("director:guest-step-%d"), GuestDone + 1), TEXT("the host's check never got there"));
+	if (Phase >= 1 && GuestDone == 0)
+	{
+		// (Once the call and the guest's move to the shed have reached this machine.)
+		if (!S->Job(Deal) || !HasClue(S, Deal, 0) || !H->AtSet()) return;
+		Pass(TEXT("director:guest-heard"));
+		H->CallBack(Deal);
+		GuestDone = 1;
+		StageAge = 0.0;
+		return;
+	}
+	if (Phase >= 2 && GuestDone == 1)
+	{
+		if (!HasClue(S, Deal, 1) || !H->LastSaid().Contains(TEXT("pay"))) return;
+		Pass(TEXT("director:guest-heard-back"));
+		H->Take(Deal);
+		GuestDone = 2;
+		return;
+	}
+	if (Phase >= 3 && GuestDone == 2)
+	{
+		const FDIRadioJob* J = S->Job(Deal);
+		if (!J || !J->bTaken || !J->bPlaceKnown) return;
+		if (!H->LastSaid().Contains(TEXT("way"))) return Fail(TEXT("director:guest-saw-found"), FString::Printf(TEXT("taking it over the air said: %s"), *H->LastSaid()));
+		Pass(TEXT("director:guest-saw-found"));
+		H->Pencil(MarkX, MarkZ);
+		GuestDone = 3;
+		return;
+	}
+	if (Phase == 9 && GuestDone == 3)
+	{
+		const FDIRadioJob* J = S->Job(ChanceDeal);
+		if (!J || !J->bTaken || !HasMark(S, MarkX, MarkZ)) return;
+		if (J->Source != uint8(DeadIronDirector::Source::Chance) || !J->bPlaceKnown) return Fail(TEXT("director:guest-done"), TEXT("the chance job reached the guest wrong"));
+		Pass(TEXT("director:guest-done"));
+		GuestDone = 4;
+		StageAge = 0.0;
+	}
+	if (GuestDone == 4 && StageAge > 4.0) Quit();
+}

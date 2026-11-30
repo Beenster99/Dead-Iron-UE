@@ -1,0 +1,77 @@
+{
+ "_note": "Where each kind's CB set hangs under her dash, found by Tools/radio/place_cab_sets.py in her real model. Design frame (Data/Vehicles/cabs.json): metres, x right, y up, -z forward, origin midway between her axles. mount: where the set's origin (the bracket's top) goes; yaw: degrees its front is turned from her +z (toward the seats) toward her -x (the driver). Director/DIDirectorSubsystem.cpp hangs SM_CBCab there.",
+ "kinds": {
+  "ranger": {
+   "mount": [
+    0.52,
+    1.66,
+    -1.11
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
+  },
+  "surveyor": {
+   "mount": [
+    0.52,
+    1.66,
+    -1.11
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
+  },
+  "carrier": {
+   "mount": [
+    0.52,
+    1.66,
+    -1.11
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
+  },
+  "drover": {
+   "mount": [
+    0.55,
+    2.1,
+    -2.95
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
+  },
+  "scout": {
+   "mount": [
+    -0.02,
+    1.79,
+    -0.2
+   ],
+   "yaw": 35.0,
+   "where": "overhead"
+  },
+  "wayfarer": {
+   "mount": [
+    -0.02,
+    1.75,
+    -0.02
+   ],
+   "yaw": 35.0,
+   "where": "overhead"
+  },
+  "colossus": {
+   "mount": [
+    0.52,
+    1.91,
+    -0.97
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
+  },
+  "thane": {
+   "mount": [
+    0.66,
+    1.54,
+    -2.67
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
+  }
+ }
+}

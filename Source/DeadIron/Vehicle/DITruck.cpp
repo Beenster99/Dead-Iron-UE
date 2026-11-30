@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "UI/DIPrompts.h"
 
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
@@ -72,7 +73,7 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/cabs.json"));
 		std::string Error;
 		if (!DeadIronSim::ReadCabsFile(TCHAR_TO_UTF8(*Path), Seats, &Error))
-			UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
 	}
 	return Seats;
 }
@@ -271,6 +272,7 @@ bool ADITruck::BuildModel()
 	TArray<FAxleSeen> AxlesSeen;
 	bool bAny = false;
 	TArray<FString> Missing;
+	ComesWith.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -281,6 +283,7 @@ bool ADITruck::BuildModel()
 		P->TryGetBoolField(TEXT("addon"), bAddon);     // (the snorkel: put on later)
 		// (Her springs and prop shafts are drawn at rest for now: the axles move under them a little.)
 		if (bLeftOff) continue;
+		if (!bAddon) ComesWith.Add(FName(*Id));
 		UStaticMesh* Mesh = PartMeshAsset(Title, Id);
 		if (!Mesh)
 		{
@@ -320,8 +323,8 @@ bool ADITruck::BuildModel()
 	}
 	if (Missing.IsEmpty()) { UE_LOG(LogDITruckModel, Log, TEXT("%s: her model, %d part meshes"), *Kind.ToString(), Parts.Num()); }
 	else
-		UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
-			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", ")));
+		{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
+			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", "))); }
 	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -354,6 +357,18 @@ bool ADITruck::BuildModel()
 		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
 	}
 	return true;
+}
+
+TArray<FString> ADITruck::PartsNotShown() const
+{
+	TArray<FString> Out;
+	for (const FName& Id : ComesWith)
+	{
+		const UStaticMeshComponent* C = PartMesh(Id);
+		if (!C || !C->GetStaticMesh()) Out.Add(Id.ToString() + TEXT(" (no mesh)"));
+		else if (!C->IsVisible()) Out.Add(Id.ToString() + TEXT(" (hidden)"));
+	}
+	return Out;
 }
 
 UStaticMeshComponent* ADITruck::PartMesh(FName Id) const
@@ -726,7 +741,7 @@ bool ADITruck::Board(APawn* Walker)
 	DriverOnFoot = Walker;
 	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->DisableMovement();
 	Walker->SetActorEnableCollision(false);
-	Walker->SetActorHiddenInGame(true);
+	// Not hidden: his body (Avatar/DIAvatarComponent) sits in her seat while he is attached to her.
 	Walker->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
 	// Looking where she points.
 	C->SetControlRotation(FRotator(-10.f, (CurRot * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));
@@ -748,6 +763,7 @@ void ADITruck::Leave()
 	// Her feet off the pedals and the starter; the rest stays as left (gear, handbrake, switches).
 	Applied.Throttle = Applied.Brake = Applied.Steer = 0.f;
 	Applied.bStarter = false;
+	Applied.bHorn = false;
 	if (!IsValid(Walker)) return;
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
@@ -769,6 +785,7 @@ void ADITruck::UnPossessed()
 	Super::UnPossessed();
 	Applied.Throttle = Applied.Brake = Applied.Steer = 0.f;
 	Applied.bStarter = false;
+	Applied.bHorn = false;
 }
 
 void ADITruck::ServerSetControls_Implementation(const FDITruckControls& Controls)
@@ -880,6 +897,7 @@ void ADITruck::PawnClientRestart()
 	Want = Sent = Snap.Controls;
 	Want.Throttle = Want.Brake = Want.Steer = 0.f;
 	Want.bStarter = false;
+	Want.bHorn = false;
 	ThrottleIn = BrakeIn = SteerIn = 0.f;
 	AddMapping();
 	ApplyView(FDISettings::Get().DrivingView == 0);
@@ -956,10 +974,17 @@ void ADITruck::PadControls()
 	if (bPadStarter) Want.bStarter = true;
 	else if (bPadStarterHeld) Want.bStarter = FDIKeys::Down(PC, EDIKey::Starter);
 	bPadStarterHeld = bPadStarter;
+	// The horn, held (H, or LB + RB): Dead Iron's.
+	Want.bHorn = FDIKeys::Down(PC, EDIKey::Horn) || FDIKeys::PadDown(PC, EDIKey::Horn, true);
 	if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
 }
 
-void ADITruck::OnPadLook(const FInputActionValue& V) { FDIPad::Look(this, V.Get<FVector2D>()); }
+void ADITruck::OnPadLook(const FInputActionValue& V)
+{
+	// Round her from outside, up on the stick lifts the camera over her and looks down on her, as Dead
+	// Iron's orbit does (and as the player expects of a chase camera). In the cab it is the head: up looks up.
+	FDIPad::Look(this, V.Get<FVector2D>(), !bCabView);
+}
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
 
@@ -1068,16 +1093,16 @@ void ADITruck::CabFrame()
 	const bool bPress = FDIKeys::Just(PC, EDIKey::SeatWork) || FDIKeys::PadJust(PC, EDIKey::SeatWork, true);
 	const bool bBack = FDIKeys::Just(PC, EDIKey::SeatWorkBack) || FDIKeys::PadJust(PC, EDIKey::SeatWorkBack, true);
 	if (bPress || bBack) PressCabControl(UTF8_TO_TCHAR(AimedCab->Id.c_str()), bBack && !bPress);
-	if (GEngine)
+	// What it is and how to work it, in the band of prompts (keys or pad buttons as used: UI/DIPrompts).
 	{
 		const FString Id = UTF8_TO_TCHAR(AimedCab->Id.c_str());
 		const bool bWorks = Id != TEXT("lamps") && Id != TEXT("workLights") && Id != TEXT("winch");
 		const bool bTwoWay = Id == TEXT("gear") || Id == TEXT("handThrottle") || Id == TEXT("ctis");
-		const FString Click = FDIKeys::Text(EDIKey::SeatWork), Back = FDIKeys::Text(EDIKey::SeatWorkBack);
+		const FString Click = FDIPrompts::Key(EDIKey::SeatWork), Back = FDIPrompts::Key(EDIKey::SeatWorkBack);
 		const FString Line = !bWorks ? FString::Printf(TEXT("%s   (not working yet)"), UTF8_TO_TCHAR(AimedCab->Label.c_str()))
 			: bTwoWay ? FString::Printf(TEXT("%s   %s: up / more   %s: down / less"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click, *Back)
 					  : FString::Printf(TEXT("%s   %s"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click);
-		GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()) + 2, 0.f, FColor(255, 230, 160), Line);
+		FDIPrompts::Add(Line, FColor(255, 230, 160));
 	}
 }
 

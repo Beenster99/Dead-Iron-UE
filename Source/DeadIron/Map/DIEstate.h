@@ -23,6 +23,7 @@ class FEstateGround;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class ULevel;
+class UPrimitiveComponent;
 
 UCLASS()
 class ADIEstate : public AActor
@@ -32,9 +33,13 @@ class ADIEstate : public AActor
 public:
 	ADIEstate();
 
-	/** The ground's folder, from the project's (Data/Maps/Estate). */
+	/** The ground's folder, project-relative. Empty (the default): the current map's pack (FDIMaps::DataDir),
+	 *  Data/Maps/Estate on the estate, Saved/Maps/<id> on a baked map. */
 	UPROPERTY(EditAnywhere, Category = "Estate")
-	FString GroundDir = TEXT("Data/Maps/Estate");
+	FString GroundDir;
+
+	/** The folder the ground (and the water, which reads the same pack) loads from, absolute. */
+	FString DataDir() const;
 
 	/** Components carrying this tag are the terrain: they get the shared ground material instance. */
 	UPROPERTY(EditAnywhere, Category = "Estate")
@@ -44,6 +49,15 @@ public:
 	const DeadIronSim::FEstateGround* Ground() const { return GroundPtr.Get(); }
 	/** The same, to change: the weather sets its wetness on it (FEstateGround::SetWetness), on every machine. */
 	DeadIronSim::FEstateGround* MutableGround() { return GroundPtr.Get(); }
+
+	/** The same, shared: for work on other threads that may outlive this actor (the baked ground's chunks). */
+	TSharedPtr<DeadIronSim::FEstateGround> GroundShared() const { return GroundPtr; }
+
+	/** A terrain component made at run time (a baked map's ground chunks, ADIBakedGround): it gets the shared
+	 *  ground material, its base taken from the first one if none came yet. */
+	void AdoptTerrain(UPrimitiveComponent* Terrain);
+	/** The shared ground material (null until the first terrain arrives). */
+	UMaterialInstanceDynamic* GroundMaterial() const { return GroundMid; }
 
 	/** The estate actor in this world, or null. */
 	static ADIEstate* Find(const UObject* WorldContext);

@@ -54,7 +54,7 @@ void ADIJetFx::BeginPlay()
 	else
 	{
 		static bool bSaid = false;
-		if (!bSaid) UE_LOG(LogTemp, Warning, TEXT("[DeadIron] rooms: %s or %s missing (run Tools/rooms/ue_rooms.py): the jets aren't drawn"), StreakMat, PuffMat);
+		if (!bSaid) { UE_LOG(LogTemp, Warning, TEXT("[DeadIron] rooms: %s or %s missing (run Tools/rooms/ue_rooms.py): the jets aren't drawn"), StreakMat, PuffMat); }
 		bSaid = true;
 	}
 	Streaks->SetVisibility(false);

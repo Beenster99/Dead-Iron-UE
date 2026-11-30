@@ -1,0 +1,42 @@
+---
+id: upgrades
+title: Shed upgrades
+section: The workshop
+order: 6
+keywords: upgrades, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
+covers: Docs/Upgrades.md
+---
+The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
+noticeboard, the light switch and the parts book. Everything else is an upgrade you
+buy on the noticeboard's **Upgrades** page ([[noticeboard]]).
+
+Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
+the shed at once, and it is kept when the game is saved. Some need another first (the tool board and
+the battery charger go on the workbench). Others are listed as coming later, with when.
+
+## On sale now
+
+| Upgrade | Price | What it gives you |
+|---|---|---|
+| **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
+| **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
+| **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, **E** waits for morning |
+| **Workbench and vice** | £250 | The bench, a vice, a toolbox, the red tool chest and a pillar drill, and a booster pack always to hand by it |
+| **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
+| **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
+| **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
+| **Axle stands and engine stand** | £150 | Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, four |
+| **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
+| **Work lights** | £160 | Three portable lights for working late: tripod, wheeled flood and a low one for underneath ([[work-lights]]) |
+| **Generator** | £240 | A 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]) |
+| **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
+| **Shelving** | £160 | A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
+| **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
+| **Roof gutters and water butt** | £120 | A can of water always under the butt's tap, outside the front corner |
+| **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
+| **Timber stack** | £100 | A plank always to hand on the stack |
+| **Weather glass and wireless** | £180 | Look at the wireless and press **E** for the forecast |
+
+"Always to hand": take it away and another is put there a few seconds later, free.
+
+> The cheap ones cost about one small job each, so the first evening's work already changes the shed.

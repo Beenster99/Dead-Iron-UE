@@ -19,7 +19,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 |---|---|
 | **Left stick** | Walk (push it right over: run) |
 | **Right stick** | Look |
-| **A** | Use what you look at, work with what you hold (held: keep working) |
+| **A** | Use or pick up what you look at (held: keep working, push); carrying: put it down at the square |
 | **A** | Open, undo, pick up what you look at |
 | **B** | Put back what you carry |
 | **X** | Jump |
@@ -28,14 +28,22 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
+| **D-pad down** | The paper map and the CB radio |
 | **RT** | Hoist remote in hand: hook up (held) |
 | **LT** | Hoist remote in hand: hook down (held) |
 | **LB + LT** | Hoist remote in hand: trolley to your left (held) |
 | **LB + RT** | Hoist remote in hand: trolley to your right (held) |
+| **LB + Y** | Second work: let the jack down, do a bolt back up (held) |
+| **LB + RB** | Take, hook on or hand over the winch hook; hook a part on the crane |
+| **RT** | At the winch's control box: wind in (held) |
+| **LT** | At the winch's control box: pay out (held) |
+| **LB + D-pad up** | Backpack open / closed (D-pad left / right picks, A takes it) |
 | **Menu** | The menu |
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |
 | **D-pad left** | What you carry put down nearer; a tool's setting down |
+
+Dead Iron had no second work button, hook key, winch on foot or backpack, so these sit on buttons its layout left free: **LB + Y** (held) is the right mouse (let the jack down, do a bolt back up), **LB + RB** the hook, **RT** / **LT** at the winch's control box wind in and pay out (as they lift and lower the hoist with its remote in hand), and **LB + D-pad up** opens the backpack: **D-pad left / right** picks, **A** takes it in hand, **B** shuts it.
 
 ## In the seat
 
@@ -60,10 +68,13 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LB + Y** | Engine stop |
 | **LB + D-pad up** | Hand throttle up |
 | **LB + D-pad down** | Hand throttle down |
+| **LB + RB** | Horn (held) |
+
+In the cab the right stick turns your head, so up looks up, as it does on foot. With the camera outside, up lifts the camera over the truck and looks down on her, the way a chase camera usually works. **Invert look** in Settings flips both.
 
 ## Kept for what is still to come
 
-These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **D-pad down** on foot (the paper map), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + RB** (horn), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
 
 ## Changing the buttons
 

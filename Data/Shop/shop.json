@@ -1,0 +1,490 @@
+{
+ "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: how a vehicle's parts are sorted on the Parts aisle, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the blast and paint tools use it up (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
+ "groups": [
+  {
+   "id": "engine",
+   "name": "Engine bay",
+   "match": [
+    "engine",
+    "starter",
+    "radiator",
+    "gearbox",
+    "snorkel",
+    "fan",
+    "injection*",
+    "fuel*",
+    "dynamo",
+    "alternator",
+    "carburettor",
+    "distributor",
+    "coil",
+    "plugs",
+    "battery*"
+   ]
+  },
+  {
+   "id": "running",
+   "name": "Running gear",
+   "match": [
+    "axle*",
+    "spring*",
+    "shaft*",
+    "roadWheel",
+    "trackPlate"
+   ]
+  },
+  {
+   "id": "wheels",
+   "name": "Wheels and tyres",
+   "match": [
+    "wheel*"
+   ]
+  },
+  {
+   "id": "lamps",
+   "name": "Lamps",
+   "match": [
+    "lamp*"
+   ]
+  },
+  {
+   "id": "doors",
+   "name": "Doors and glass",
+   "match": [
+    "door*",
+    "screen*",
+    "mirror*"
+   ]
+  },
+  {
+   "id": "cab",
+   "name": "Cab",
+   "match": [
+    "cab*",
+    "roof",
+    "scuttle",
+    "floor",
+    "front"
+   ]
+  },
+  {
+   "id": "front",
+   "name": "Bonnet, wings and grille",
+   "match": [
+    "bonnet*",
+    "wing*",
+    "innerWing*",
+    "grille",
+    "bumper",
+    "guard*"
+   ]
+  },
+  {
+   "id": "body",
+   "name": "Body and bed",
+   "match": [
+    "*"
+   ]
+  }
+ ],
+ "kitGroups": [
+  {
+   "id": "tool",
+   "name": "Hand tools"
+  },
+  {
+   "id": "equipment",
+   "name": "Equipment"
+  },
+  {
+   "id": "kit",
+   "name": "Recovery kit"
+  }
+ ],
+ "supplies": {
+  "gritKgPerM2": 4,
+  "primerLitresPerM2": 0.25,
+  "paintLitresPerM2": 0.3,
+  "coatLitresPerM2": 0.15,
+  "leastM2": 0.05,
+  "start": {
+   "grit": 10,
+   "primer": 1
+  }
+ },
+ "consumables": [
+  {
+   "id": "diesel",
+   "name": "Diesel",
+   "pack": "20 litre jerry can",
+   "unit": "litre",
+   "amount": 20,
+   "kg": 21,
+   "price": 5,
+   "kit": "jerry",
+   "for": "The fuel tank"
+  },
+  {
+   "id": "dieselDrum",
+   "name": "Diesel, drum",
+   "pack": "200 litre drum for the shed",
+   "unit": "litre",
+   "amount": 200,
+   "kg": 190,
+   "price": 40,
+   "for": "Filling jerry cans in the shed",
+   "later": true,
+   "laterWhy": "Nothing in the shed fills from a drum yet."
+  },
+  {
+   "id": "water",
+   "name": "Water",
+   "pack": "10 litre can",
+   "unit": "litre",
+   "amount": 10,
+   "kg": 11.5,
+   "price": 2,
+   "kit": "water",
+   "for": "The radiator"
+  },
+  {
+   "id": "engineOil",
+   "name": "Engine oil",
+   "pack": "5 litre can",
+   "unit": "litre",
+   "amount": 5,
+   "kg": 5,
+   "price": 4,
+   "kit": "engineOil",
+   "for": "The sump"
+  },
+  {
+   "id": "penetratingOil",
+   "name": "Penetrating oil",
+   "pack": "Half litre can",
+   "unit": "use",
+   "amount": 20,
+   "kg": 0.5,
+   "price": 2,
+   "kit": "oilcan",
+   "for": "A seized stop lever, stuck fixings"
+  },
+  {
+   "id": "dispersant",
+   "name": "Water dispersant",
+   "pack": "Can",
+   "unit": "use",
+   "amount": 12,
+   "kg": 0.4,
+   "price": 2,
+   "kit": "dispersant",
+   "for": "A damp starter after a ford"
+  },
+  {
+   "id": "batteries",
+   "name": "Charged batteries",
+   "pack": "A pair",
+   "unit": "pair",
+   "amount": 1,
+   "kg": 50,
+   "price": 28,
+   "kit": "batteries",
+   "for": "Flat batteries"
+  },
+  {
+   "id": "grit",
+   "name": "Blast grit",
+   "pack": "25 kg bag",
+   "unit": "kg",
+   "amount": 25,
+   "kg": 25,
+   "price": 6,
+   "tool": "blaster",
+   "for": "The sandblaster",
+   "shelf": true
+  },
+  {
+   "id": "primer",
+   "name": "Primer, grey",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.6,
+   "price": 5,
+   "tool": "primerGun",
+   "for": "The primer gun",
+   "shelf": true
+  },
+  {
+   "id": "paint0",
+   "name": "Paint, red",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 0,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint1",
+   "name": "Paint, blue",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 1,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint2",
+   "name": "Paint, orange",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 2,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint3",
+   "name": "Paint, green",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 3,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint4",
+   "name": "Paint, purple",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 4,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint5",
+   "name": "Paint, white",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 5,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint6",
+   "name": "Paint, black",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 6,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint7",
+   "name": "Paint, teal",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 7,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint8",
+   "name": "Paint, silver",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 8,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint9",
+   "name": "Paint, gold",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 9,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint10",
+   "name": "Paint, yellow",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 10,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint11",
+   "name": "Paint, pink",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 11,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint12",
+   "name": "Paint, burgundy",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 12,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint13",
+   "name": "Paint, brown",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 13,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint14",
+   "name": "Paint, cream",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 14,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "paint15",
+   "name": "Paint, olive",
+   "pack": "2.5 litre tin",
+   "unit": "litre",
+   "amount": 2.5,
+   "kg": 3.4,
+   "price": 8,
+   "tool": "sprayGun",
+   "colour": 15,
+   "for": "The spray gun",
+   "shelf": true
+  },
+  {
+   "id": "coat_clear",
+   "name": "Clear lacquer",
+   "pack": "1 litre tin",
+   "unit": "litre",
+   "amount": 1,
+   "kg": 1.4,
+   "price": 6,
+   "tool": "sprayGun",
+   "coat": "clear",
+   "for": "The spray gun, over the colour",
+   "shelf": true
+  },
+  {
+   "id": "coat_satin_clear",
+   "name": "Satin clear lacquer",
+   "pack": "1 litre tin",
+   "unit": "litre",
+   "amount": 1,
+   "kg": 1.4,
+   "price": 6,
+   "tool": "sprayGun",
+   "coat": "satin_clear",
+   "for": "The spray gun, over the colour",
+   "shelf": true
+  },
+  {
+   "id": "coat_enamel_black",
+   "name": "Black engine enamel",
+   "pack": "1 litre tin",
+   "unit": "litre",
+   "amount": 1,
+   "kg": 1.4,
+   "price": 6,
+   "tool": "sprayGun",
+   "coat": "enamel_black",
+   "for": "The spray gun, over the colour",
+   "shelf": true
+  },
+  {
+   "id": "coat_enamel_silver",
+   "name": "Silver engine enamel",
+   "pack": "1 litre tin",
+   "unit": "litre",
+   "amount": 1,
+   "kg": 1.4,
+   "price": 6,
+   "tool": "sprayGun",
+   "coat": "enamel_silver",
+   "for": "The spray gun, over the colour",
+   "shelf": true
+  },
+  {
+   "id": "filler",
+   "name": "Body filler and patches",
+   "pack": "Tin",
+   "unit": "use",
+   "amount": 6,
+   "kg": 1.2,
+   "price": 3,
+   "for": "Small holes in a panel",
+   "later": true
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 #include "Vehicle/DITruckRighting.h"
+#include "UI/DIPrompts.h"
 
 #include "Game/DIKeys.h"
 #include "GameFramework/Pawn.h"
@@ -38,7 +39,7 @@ void UDITruckRighting::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		}
 	}
 	if (!Best) return;
-	if (K) K->SetPrompt(FString::Printf(TEXT("%s: stand the truck back on her wheels"), *FDIKeys::Text(EDIKey::RightTruck)));
+	if (K) K->SetPrompt(FString::Printf(TEXT("%s: stand the truck back on her wheels"), *FDIPrompts::Key(EDIKey::RightTruck)));
 	if (FDIKeys::Just(PC, EDIKey::RightTruck)) ServerRight(Best);
 }
 

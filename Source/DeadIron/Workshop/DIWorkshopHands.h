@@ -8,8 +8,9 @@
 //
 // Keys (read straight from the player's keys, alongside the on-foot mapping). Which tool is in hand
 // is the player's kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack):
-//   hands, spanner, screwdriver, jack, sandblaster, primer gun, spray gun
-//   Left mouse (hold)   use: take off / pick up / put on, turn a bolt out, pump a jack up, spray
+//   hands, spanner, screwdriver, jack, sandblaster, primer gun, spray gun, body filler
+//   Left mouse (hold)   use: take off / pick up / put on, turn a bolt out, pump a jack up, spray,
+//                       fill a panel's rust holes and sand the filler smooth
 //   Right mouse (hold)  the other way: turn a bolt in, let a jack down
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
@@ -21,6 +22,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Gear/DICarryPlace.h"
 #include "Engine/NetSerialization.h"
 #include "Workshop/DISprayJob.h"
 #include "Workshop/DIWorkshopTypes.h"
@@ -59,6 +61,9 @@ public:
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
 	ADIEngineCrane* Pushing() const { return Crane; }
+	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
+	// let go of it without dropping it. Returns it, or null if nothing was carried.
+	ADILoosePart* HostHandOver();
 
 	// How far a hand or tool reaches (cm), and how near the host wants you to what you work (cm).
 	static constexpr float Reach = 220.f;
@@ -66,14 +71,13 @@ public:
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
 
-	// The spray or blast job in this player's hands now (their own machine), or null.
-	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	// Host: a job's result onto a part's finish as a whole (one of her parts, or a loose one): from the
 	// sprayer's "that'll do", or the part's work map filling up. Given once for the same job until other
 	// work is laid on it. False (OutText: why) if it won't go on.
 	static bool HostFinishJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, DeadIronWorkshop::Job& J, FString& OutText);
 
 private:
+	friend class ADIRecceTest;   // (Severity/DIRecceTest: the guest's hands, as its keys would)
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 
@@ -110,8 +114,15 @@ private:
 	void UseHands(bool bUse, bool bE);
 	void UseBolts(float Dt, bool bOutHeld, bool bInHeld);
 	void UseJack(bool bUp, bool bDown, bool bE);
-	void UseCrane(bool bUse, bool bE, float Wheel);
+	void UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, bool bE);
+	// The crane's pump handle and release button as last sent to the host; its strokes as last heard.
+	bool CranePumpSent = false, CraneReleaseSent = false;
+	int32 CraneStrokesHeard = 0;
 	void UseSpray(float Dt, bool bFire, bool bE);
+	// The body filler (Sim/Condition/Filler.h): held at a holed panel, fills then sands; sent to the host
+	// a few times a second.
+	void UseFiller(float Dt, bool bHeld);
+	float FillHeld = 0.f;
 	void SetTool(EDIWorkTool T);
 	bool Pressed(const FKey& K) const;
 	bool Down(const FKey& K) const;
@@ -136,17 +147,14 @@ private:
 	FBoltLight Aimed;   // (Bolt -1: none)
 	void FindBoltLights(float Dt);
 	void DrawBoltLights(UCanvas* Canvas);
-	// Carrying a part, as Torque Shed (walker.gd carry_reach): where it goes down is shown as a square
-	// on the floor, arm's length plus CarryReach ahead (or where you look down at, near you), short of
-	// a wall; the mouse wheel (D-pad right / left) puts it further off or nearer. Orange: it'll go
-	// there; red: something's in the way (it's then put down in front of you).
-	float CarryReach = 0.f;
-	TWeakObjectPtr<ADILoosePart> CarryFor;
-	bool bCarryShown = false, bCarryOk = false;
-	FTransform CarryAt;           // where its bottom's middle goes, facing the way it's carried
-	FVector2D CarryHalf = FVector2D(30.0, 15.0);
-	void FindCarryDrop();
-	void DrawCarry(UCanvas* Canvas) const;
+	// Carrying a part, as Torque Shed (walker.gd carry_reach) and as every held thing (Gear/DICarryPlace):
+	// where it goes down is shown as a square on the floor, arm's length plus a reach ahead (or where you
+	// look down at, near you), short of a wall; the mouse wheel (D-pad right / left) puts it further off
+	// or nearer. Orange: it'll go there; red: something's in the way. Left mouse (or G) puts it down there,
+	// unless left mouse fits it to a truck or hangs it on a hook.
+	FDICarryPlace Carry;
+	// Left mouse was used this frame (fitted, hung): not also a put-down.
+	bool bWorkUsed = false;
 	// Jack pumping asked for (sent on a change).
 	float PumpSent = 0.f;
 	// The spray job and what it's on.
@@ -200,11 +208,13 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPump(UDITeardownComponent* T, int32 Wheel, float Rate);
 	UFUNCTION(Server, Reliable)
+	void ServerFill(UDITeardownComponent* T, FName Part, ADILoosePart* L, float HeldFor);
+	UFUNCTION(Server, Reliable)
 	void ServerPush(ADIEngineCrane* C);
 	UFUNCTION(Server, Reliable)
 	void ServerLetGo();
 	UFUNCTION(Server, Reliable)
-	void ServerWinch(float Notches);
+	void ServerCraneControls(bool bPump, bool bRelease);
 	UFUNCTION(Server, Reliable)
 	void ServerHook(UDITeardownComponent* T, FName Part, ADILoosePart* L);
 	UFUNCTION(Server, Reliable)

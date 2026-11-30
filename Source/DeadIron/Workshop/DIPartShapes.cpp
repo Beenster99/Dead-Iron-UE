@@ -47,7 +47,7 @@ FKindData& DataOf(FName Kind)
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("vehicle.json"));
 		std::string Err;
 		D->bLoaded = D->Reg.LoadFile(std::string(TCHAR_TO_UTF8(*Path)), &Err);
-		if (!D->bLoaded) UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no parts register for %s (%s): %hs"), *Kind.ToString(), *Path, Err.c_str());
+		if (!D->bLoaded) { UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no parts register for %s (%s): %hs"), *Kind.ToString(), *Path, Err.c_str()); }
 	}
 	return *D;
 }
@@ -209,6 +209,7 @@ bool IsPaintTag(FName Tag) { return Tag.ToString().StartsWith(TEXT("paint")); }
 FString Label(FName Kind, FName Part)
 {
 	if (Part == FName(TEXT("shell"))) return TEXT("body");
+	if (Part == FName(TEXT("fixed"))) return TEXT("frame and bed");
 	const DeadIronWorkshop::Place* P = PlaceOf(Kind, Part);
 	return P ? FString(UTF8_TO_TCHAR(P->Label.c_str())).ToLower() : Part.ToString();
 }

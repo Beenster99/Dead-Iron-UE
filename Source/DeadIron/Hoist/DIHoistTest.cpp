@@ -31,7 +31,7 @@ void ADIHoistTest::StartIfAsked(UWorld* World)
 {
 	if (!World || !FParse::Param(FCommandLine::Get(), TEXT("DIHoistTest"))) return;
 	for (TActorIterator<ADIHoistTest> It(World); It; ++It) return;
-	if (World->SpawnActor<ADIHoistTest>()) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: overhead hoist on %s"), *World->GetMapName());
+	if (World->SpawnActor<ADIHoistTest>()) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: overhead hoist on %s"), *World->GetMapName()); }
 }
 
 void ADIHoistTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
@@ -49,7 +49,7 @@ void ADIHoistTest::Quit()
 	bDone = true;
 	LetGoAll();
 	if (bAll) Pass(TEXT("hoist"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED hoist: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED hoist: see the lines above")); }
 	UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
 }
 
@@ -472,15 +472,15 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge > 0.5 && !HintSays(TEXT("cradle")))
 		{
-			Fail(TEXT("hoist:stow"), TEXT("looking at the cradle, the prompt doesn't say E hangs the remote back"));
+			Fail(TEXT("hoist:stow"), TEXT("looking at the cradle, the prompt doesn't say left mouse hangs the remote back"));
 			return;
 		}
 		if (StepAge > 0.6 && !bTapped)
 		{
 			bTapped = true;
-			Tap(EDIKey::Interact);
+			Tap(EDIKey::Work);
 		}
-		if (StepAge > 5.0) Fail(TEXT("hoist:stow"), TEXT("E looking at the cradle didn't hang the remote back"));
+		if (StepAge > 5.0) Fail(TEXT("hoist:stow"), TEXT("left mouse looking at the cradle didn't hang the remote back"));
 		return;
 	case EStep::Done:
 		Quit();
