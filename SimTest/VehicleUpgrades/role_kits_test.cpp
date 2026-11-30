@@ -37,7 +37,8 @@ using namespace DeadIronVehicleUpgrades;
 namespace
 {
 const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
-const char* PartC[] = {"dozerBlade", "recoverySpade", "canvasTilt", "hardBody", "spotlightRing", "searchlight", "rollCage", "partsStore", "workshopFitOut"};
+const char* PartC[] = {"dozerBlade", "recoverySpade", "canvasTilt", "hardBody", "spotlightRing", "searchlight", "rollCage", "partsStore", "workshopFitOut",
+	"teaStove", "longRangeWireless"};
 
 // Level firm ground.
 class Plain : public ITerrain
@@ -166,8 +167,8 @@ int main()
 			const Upgrade* U = B.Find(Id);
 			SIMTEST_CHECK(U && U->Family == "role" && B.FamilyOf(*U) && B.FamilyOf(*U)->Stage == "V5", (std::string(Id) + ": in the role kits (V5)").c_str());
 			if (!U) continue;
-			const bool bDoes = !U->Edits.empty() || U->GuardShare > 0 || !U->Kit.empty() || !U->Controls.empty() || !U->Beams.empty() || U->Press;
-			SIMTEST_CHECK(bDoes, (std::string(Id) + ": changes her numbers, guards her, carries kit, a press or a switch (nothing cosmetic)").c_str());
+			const bool bDoes = !U->Edits.empty() || U->GuardShare > 0 || !U->Kit.empty() || !U->Controls.empty() || !U->Beams.empty() || U->Press || U->Generator || !U->Use.empty();
+			SIMTEST_CHECK(bDoes, (std::string(Id) + ": changes her numbers, guards her, carries kit, a press, a generator, a switch or a use (nothing cosmetic)").c_str());
 			int On = 0;
 			for (const char* K : Kinds)
 			{
@@ -221,6 +222,30 @@ int main()
 		Json::ParseFile("Data/Vehicles/boxtrailer/vehicle.json", V);
 		const Json* Fo = PartOf(V, "upg_workshopFitOut");
 		SIMTEST_CHECK(Fo && Fo->Get("press") && Fo->Get("press")->IsArray(), "the fit-out's field press has its place on the trailer");
+		SIMTEST_CHECK(B.Find("workshopFitOut")->Generator && Fo && Fo->Get("generator") && Fo->Get("generator")->IsArray(),
+			"the fit-out's generator has its place on the trailer");
+		// The tea stove: the Wayfarer's, waits for morning; the long-range wireless: the Scout's, through her wireless set.
+		SIMTEST_CHECK(bool(Takes("teaStove", "wayfarer")) && !Takes("teaStove", "ranger") && B.Find("teaStove")->Use == "morning",
+			"the tea stove is the Wayfarer's own, and waits for morning");
+		const Upgrade* Lr = B.Find("longRangeWireless");
+		SIMTEST_CHECK(Lr && bool(Takes("longRangeWireless", "scout")) && !Takes("longRangeWireless", "ranger"), "the long-range wireless is the Scout's own");
+		if (Lr)
+		{
+			const Fitted Alone = {{"longRangeWireless", 1.0}};
+			const Fitted With = {{"wirelessSet", 1.0}, {"longRangeWireless", 1.0}};
+			const std::string Why = Lacks(B, *Lr, Alone);
+			std::printf("       the long-range wireless alone: \"%s\"\n", Why.c_str());
+			SIMTEST_CHECK(!Why.empty() && Lacks(B, *Lr, With).empty(), "the long-range wireless works only through her wireless set");
+			Json Sc;
+			Json::ParseFile("Data/Sim/Vehicles/scout.json", Sc);
+			VehicleSpec Bare, Ranged;
+			Bare.FromJson(Sc, &Err);
+			for (const auto& E : Working(B, With))
+				if (const Upgrade* U = B.Find(E.first)) ApplyEdits(Sc, *U, E.second, &Err);
+			Ranged.FromJson(Sc, &Err);
+			SIMTEST_CHECK(Bare.RadioRange == 0 && Ranged.RadioRange > 0.1 && Ranged.RadioRange < 0.5 && Ranged.RadioBearing < 1,
+				"with both on, her bearings are sharper and say how far (director_test checks the call)");
+		}
 	}
 
 	SIMTEST_SECTION("The dozer blade levels a churned track; a Ranger then drives it");
@@ -390,7 +415,9 @@ int main()
 		const Upgrade* St = B.Find("partsStore");
 		const Upgrade* Wk = B.Find("workshopFitOut");
 		SIMTEST_CHECK(St && St->Takes.size() == 2 && St->Kit.size() >= 1, "the parts store's racks take the floor's sides and carry straps and a rope");
-		SIMTEST_CHECK(Wk && Wk->Press && Wk->Takes.size() == 3, "the fit-out carries a field press and takes three rooms (bench, shelving, press)");
+		SIMTEST_CHECK(Wk && Wk->Press && Wk->Takes.size() == 4, "the fit-out carries a field press and takes four rooms (bench, shelving, press, generator)");
+		const Upgrade* Tea = B.Find("teaStove");
+		SIMTEST_CHECK(Tea && Tea->Takes.size() == 1, "the tea stove takes its room on the Wayfarer's floor");
 		// A part laid on the trailer's floor goes clear of them.
 		DeadIronCargo::Tuning Tu;
 		Tu.LoadFile("Data/Cargo/cargo.json");

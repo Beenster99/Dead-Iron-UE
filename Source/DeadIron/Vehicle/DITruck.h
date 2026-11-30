@@ -270,6 +270,8 @@ public:
 	// (V5) Where the field press an upgrade part carries has its bed ("press" on its place, vehicle.json's
 	// frame), by part: the workshop fit-out's.
 	const TMap<FName, DeadIronSim::V3>& UpgradePresses() const { return UpPresses; }
+	// (V5) Where the generator an upgrade part carries stands ("generator" on its place), by part.
+	const TMap<FName, DeadIronSim::V3>& UpgradeGenerators() const { return UpGenerators; }
 	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
 	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
 	// compressor on her to work"), said on its line. Every machine.
@@ -445,6 +447,7 @@ private:
 	TArray<FDIUpgradeControl> UpControls;
 	TArray<FDIUpgradeGauge> UpGauges;
 	TMap<FName, DeadIronSim::V3> UpPresses;
+	TMap<FName, DeadIronSim::V3> UpGenerators;
 	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
 	TMap<FString, FString> UpLacking;
 	bool bWorkLampsOn = false;

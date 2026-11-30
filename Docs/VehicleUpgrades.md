@@ -342,7 +342,7 @@ numbers come from her own tuning (`UDIVehicleUpgradeSubsystem::HaulOf`, `HaulSpe
 
 ## V5: ground, crew and workshop kits
 
-Part C of stage V5 (parts A and B, the hauling and towing kits, are their own). Nine upgrades in the
+Part C of stage V5 (parts A and B, the hauling and towing kits, are their own). Eleven upgrades in the
 family `role`, each refused on a truck too small for it. Checked in SimTest `role_kits_test` and on the
 PC by `Tools/role_kits_test.ps1`.
 
@@ -356,7 +356,9 @@ PC by `Tools/role_kits_test.ps1`.
 | Searchlight `searchlight` | roof | Scout | one beam, 6000 lm, 300 m, 2 to 5 deg; `lamps.extra` +0.5 |
 | Roll cage `rollCage` | cage (cab inside) | Scout | a guard, zone `roof`, takes 0.8 of a knock |
 | Parts store `partsStore` | bed | Wayfarer | racks down both sides (`takes`); carries 2 straps and a kinetic rope |
-| Workshop fit-out `workshopFitOut` | bed | box trailer | bench and vice, shelving, a field press (`press`); `takes` three rooms on her floor |
+| Workshop fit-out `workshopFitOut` | bed | box trailer | bench and vice, shelving, a field press (`press`) and a generator (`generator`); `takes` four rooms on her floor |
+| Tea stove `teaStove` | bed | Wayfarer | Interact at it at night: everyone at it waits for morning (`use` `morning`) |
+| Long-range wireless `longRangeWireless` | roof | Scout | needs `wirelessSet`; `radio.range` 0.25: a call's bearing also says how far off |
 
 **New points** (`upgrades.py` `points_of`): `nose` across her front below her bumper (or her hull's
 front), `tail` behind her chassis' end, `cover` over her bed, `cage` under her roof inside her cab. The
@@ -403,10 +405,33 @@ times as far as the Scout's headlamps. On the PC (`Tools/role_kits_test.ps1`): t
 the trailer and a bent wing is pumped straight in it; a Drover's blade levels as she drives and her spade
 digs in.
 
+**The fit-out's generator**: a row's `generator` (true) makes the tool write where it is drawn into her
+vehicle.json place (`generator`). The host makes an `ADIFitGenerator` (an invisible replicated box tagged
+`DIGenerator`, with a replicated `Key` "fitgen_<truck>") riding there while the fit-out works, and takes it
+away when it comes off. `ADIWorkPower` finds it like the shed's generator (`KeyOf` is its Key, the same on
+every machine and in the save; a line for one not made yet is kept until it is), so work lights plug
+into it, it is pulled over with Interact and filled from a jerry can. Its tank starts empty: no free
+diesel.
+
+**The tea stove**: a row's `use` names what Interact does at it (looked at within reach, like a shed
+upgrade's use: `UDIUpgradeHands`, `UDIVehicleUpgradeSubsystem::Usables` and `HostUse`). `morning` is the
+shed stove's own rule (`UDIUpgradeSubsystem::HostWaitForMorning`): at night, with everyone within 8 m of
+a stove, the clock goes to 7 o'clock; by day it just says it's warm.
+
+**The long-range wireless**: her tuning's `radio.range` (`VehicleSpec::RadioRange`). A call heard in her
+(`CallIn::Bearing`, given her `RadioBearing` and `RadioRange`) also says how far off the job is from the
+signal's strength, within that share: its search area is cut to a band of the cone.
+
+**Proved** (part C's second PR): SimTest `role_kits_test` checks the rows, that the long-range wireless
+is refused without the wireless set, and her tuning with both; `director_test` checks a ranged bearing
+still holds the site, says "km off" and covers under a third of the cone's area. On the PC: the
+fit-out's generator rides in the trailer, is found as a generator with an empty tank and goes with the
+fit-out; a Wayfarer's tea stove can be used.
+
 **Waiting**: the Thane's blade and spade fit but she can't drive until her tracks are ported (the
-person's choice: proved on the Drover now). Wide tracks wait for the tracks too. Crew benches (no
-passengers riding yet), the tea stove, the trailer's generator rack and the long-range wireless (with
-V4 part 2's wireless) come in a later part.
+person's choice: proved on the Drover now). Wide tracks wait for the tracks too. Crew benches wait for a
+way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
+view).
 
 ## Checks
 

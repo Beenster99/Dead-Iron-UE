@@ -138,6 +138,11 @@ struct Upgrade
 	// (V5) Its lane is only a band this wide (m) round the rim of its box, across and along: a ring (the
 	// spotlight ring round a roof), clear of what stands inside it. 0: all of its box.
 	double Rim = 0;
+	// (V5) It carries a generator for the work lights (the fit-out's: the tool writes where it stands into
+	// her vehicle.json place, "generator"), and what Interact at it does ("morning": the tea stove's wait
+	// for first light, as the shed's stove; "" nothing).
+	bool Generator = false;
+	std::string Use;
 	std::vector<std::array<double, 4>> Takes;
 	std::string PlaceId() const { return "upg_" + Id; }
 };

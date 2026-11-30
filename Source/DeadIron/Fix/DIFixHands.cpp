@@ -14,6 +14,8 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Fix/DIFillerCap.h"
+#include "Fix/DIFillerLook.h"
 #include "Fix/DIFixComponent.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixSubsystem.h"
@@ -22,8 +24,10 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
+#include "Kit/DIFluidCan.h"
 #include "Kit/DIKitItem.h"
 #include "TruckSound/DITruckSound.h"
+#include "UI/DIPrompts.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -115,6 +119,8 @@ bool Wants(FName Tool, const ADIKitItem* Carried, const FDIFixView& V, EDIServic
 	{
 		const FName K = Carried->Kind();
 		if (K == TEXT("booster") || K == TEXT("batteries")) return P == EDIServicePoint::Terminals;
+		// (A cap of hers in hand: back onto its own filler.)
+		if (const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried)) return Cp->Point() == P;
 		return FillerOf(K) == P;
 	}
 	if (Tool.IsNone()) return !bTyre;
@@ -368,7 +374,15 @@ void UDIFixHands::Describe()
 		const FName Kd = Carried->Kind();
 		if (Kd == TEXT("booster")) Line += TEXT("   Left mouse: clamp the booster's leads on");
 		else if (Kd == TEXT("batteries")) Line += TEXT("   Left mouse: take her pair out and fit the charged one");
-		else if (!CapOpen(V, P)) Line += TEXT(": the cap's on (put the can down, G, and take it off)");
+		else if (const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried))
+		{
+			if (Cp->Truck() != F->GetOwner()) Line += TEXT(": that cap is another truck's");
+			else if (!CapOpen(V, P)) Line += TEXT(": her cap's on already");
+			else Line += TEXT(" (cap off)   Left mouse: screw the cap back on");
+		}
+		else if (!CapOpen(V, P))
+			Line += FString::Printf(TEXT(": the cap's on. Put the can down first (%s or %s at the square), then take the cap off"), *FDIPrompts::Key(EDIKey::Work),
+				*FDIPrompts::Key(EDIKey::Drop));
 		else Line += FString::Printf(TEXT("   Hold left mouse: pour (%.1f l in the can)"), Carried->Amount());
 	}
 	else if (Tool == TEXT("multimeter"))
@@ -397,6 +411,8 @@ void UDIFixHands::Describe()
 		const bool bOpen = CapOpen(V, P);
 		if (P == EDIServicePoint::Locker) Line += bOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: lift its lid");
 		else if (P == EDIServicePoint::Dipstick) Line += bOpen ? TEXT(" (out)   Left mouse: put it back") : TEXT("   Left mouse: draw it out");
+		else if (UDIFillerLook::IsScrewCap(P))
+			Line += bOpen ? TEXT(" (cap off): bring its cap back here to screw it on") : TEXT("   Left mouse: unscrew the cap");
 		else Line += bOpen ? TEXT(" (cap off)   Left mouse: cap on") : TEXT("   Left mouse: take the cap off");
 		if (P == EDIServicePoint::Dipstick && bOpen)
 		{
@@ -505,7 +521,14 @@ void UDIFixHands::Use(float Dt)
 	if (Carried)
 	{
 		const FName Kd = Carried->Kind();
+		const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried);
 		if ((Kd == TEXT("booster") || Kd == TEXT("batteries")) && bClick) ServerTerminals(F);
+		else if (Cp && Cp->Point() == P && bClick)
+		{
+			// (The click screws it on: it isn't also the put-down at the square.)
+			K->TakeWorkPress(FixClaim);
+			if (Cp->Truck() == F->GetOwner() && CapOpen(V, P)) ServerCap(F, P, false);
+		}
 		else if (FillerOf(Kd) == P && CapOpen(V, P) && bHeld)
 		{
 			if (UDITruckSound* S = F->TruckSound()) S->NotePouring();
@@ -520,7 +543,12 @@ void UDIFixHands::Use(float Dt)
 	}
 	if (Tool.IsNone())
 	{
-		if (IsCap(P) && (bClick || DI_PRESSED(Interact))) ServerCap(F, P, !CapOpen(V, P));
+		if (IsCap(P) && (bClick || DI_PRESSED(Interact)))
+		{
+			// (A screw cap off her is in someone's hands or lying about: it goes back on from the hand.)
+			K->TakeWorkPress(FixClaim);
+			if (!(UDIFillerLook::IsScrewCap(P) && CapOpen(V, P))) ServerCap(F, P, !CapOpen(V, P));
+		}
 		else if (P == EDIServicePoint::Primer && bHeld)
 		{
 			// A stroke on the press, then one every beat while it is held.
@@ -662,9 +690,36 @@ void UDIFixHands::ServerTorch_Implementation(bool bOn)
 
 void UDIFixHands::ServerCap_Implementation(UDIFixComponent* F, EDIServicePoint P, bool bOpen)
 {
-	const UDIKitComponent* K = Kit();
-	if (!IsCap(P) || !K || !K->HandsEmpty() || !HostNearTo(F, P)) return;
-	HostSay(F->HostSetCap(P, bOpen));
+	UDIKitComponent* K = Kit();
+	if (!IsCap(P) || !K || !F || !HostNearTo(F, P)) return;
+	UDIFillerLook* L = F->FillerLook();
+	if (!UDIFillerLook::IsScrewCap(P) || !L)
+	{
+		if (K->HandsEmpty()) HostSay(F->HostSetCap(P, bOpen));
+		return;
+	}
+	// A screw cap: off, it unscrews and comes up into the empty hand (the person, 2026-11-30); on, from the
+	// hand that carries it back.
+	const bool bWas = CapOpen(F->View(), P);
+	if (bOpen)
+	{
+		if (!K->HandsEmpty()) return;
+		const FString Said = F->HostSetCap(P, true);
+		if (!bWas && CapOpen(F->View(), P))
+			if (ADIFillerCap* Cp = L->HostSpawnCap(P, true))
+				if (!K->HostTake(Cp)) Cp->HostDrop();
+		HostSay(Said == TEXT("Cap off") ? FString(TEXT("The cap unscrewed: put it down somewhere, then fill her")) : Said);
+		return;
+	}
+	ADIFillerCap* Cp = Cast<ADIFillerCap>(K->Carrying());
+	if (!Cp || Cp->Point() != P || Cp->Truck() != F->GetOwner()) return;
+	const FString Said = F->HostSetCap(P, false);
+	if (bWas && !CapOpen(F->View(), P))
+	{
+		K->HostReleaseCarried();
+		L->HostCapped(P);
+	}
+	HostSay(Said == TEXT("Cap on") ? FString(TEXT("The cap screwed back on")) : Said);
 }
 
 void UDIFixHands::ServerPrime_Implementation(UDIFixComponent* F)
@@ -744,6 +799,10 @@ void UDIFixHands::ServerPour_Implementation(UDIFixComponent* F, EDIServicePoint 
 	ADIKitItem* Can = K ? K->Carrying() : nullptr;
 	if (!Can || FillerOf(Can->Kind()) != P || !HostNearTo(F, P)) return;
 	const float In = F->HostPour(Can, Seconds);
+	// Seen pouring on every machine: tipped over her neck, a stream running in (Kit/DIFluidCan).
+	FVector Neck;
+	if (In > 0.f && F->PointAt(P, Neck))
+		if (ADIFluidCan* FC = Cast<ADIFluidCan>(Can)) FC->HostPourAt(Neck);
 	if (In <= 0.f)
 	{
 		const double Now = GetWorld()->GetTimeSeconds();

@@ -21,6 +21,7 @@
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/SimJson.h"
+#include "VehicleUpgrades/DIFitGenerator.h"
 
 namespace DIWorkPowerDetail
 {
@@ -105,7 +106,14 @@ bool ADIWorkPower::IsGenerator(const AActor* A)
 {
 	static const FName Tag(*FString::Printf(TEXT("Prop:%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
 	static const FName KindTag(*FString::Printf(TEXT("DIGearKind_%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
-	return IsValid(A) && !A->IsHidden() && (A->ActorHasTag(Tag) || A->ActorHasTag(KindTag));
+	return IsValid(A) && !A->IsHidden() && (A->ActorHasTag(Tag) || A->ActorHasTag(KindTag) || A->ActorHasTag(FitTag()));
+}
+
+FName ADIWorkPower::KeyOf(const AActor* Gen)
+{
+	// (A trailer fit-out's generator is made at run time: its name isn't the same on every machine, its Key is.)
+	if (const ADIFitGenerator* F = Cast<ADIFitGenerator>(Gen); F && !F->Key.IsNone()) return F->Key;
+	return Gen ? Gen->GetFName() : NAME_None;
 }
 
 TArray<AActor*> ADIWorkPower::Generators() const
@@ -122,7 +130,7 @@ TArray<AActor*> ADIWorkPower::Generators() const
 		static const FName Tag(*FString::Printf(TEXT("Prop:%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
 		static const FName KindTag(*FString::Printf(TEXT("DIGearKind_%s"), UTF8_TO_TCHAR(Rules().GeneratorProp.c_str())));
 		for (TActorIterator<AActor> It(W); It; ++It)
-			if (It->ActorHasTag(Tag) || It->ActorHasTag(KindTag)) Found.Add(*It);
+			if (It->ActorHasTag(Tag) || It->ActorHasTag(KindTag) || It->ActorHasTag(FitTag())) Found.Add(*It);
 	}
 	for (const TWeakObjectPtr<AActor>& A : Found)
 		if (IsGenerator(A.Get())) Out.Add(A.Get());
@@ -132,18 +140,18 @@ TArray<AActor*> ADIWorkPower::Generators() const
 const FDIGenerator* ADIWorkPower::StateOf(const AActor* Gen) const
 {
 	if (!Gen) return nullptr;
-	const FName Id = Gen->GetFName();
+	const FName Id = KeyOf(Gen);
 	return Gens.FindByPredicate([Id](const FDIGenerator& G) { return G.Id == Id; });
 }
 
 FDIGenerator& ADIWorkPower::HostGen(const AActor* Gen)
 {
-	const FName Id = Gen->GetFName();
+	const FName Id = KeyOf(Gen);
 	if (FDIGenerator* G = Gens.FindByPredicate([Id](const FDIGenerator& X) { return X.Id == Id; })) return *G;
-	// A new one comes with a full tank (bought, it's delivered filled).
+	// A new one comes with a full tank (bought, it's delivered filled); a trailer fit-out's comes empty.
 	FDIGenerator& G = Gens.AddDefaulted_GetRef();
 	G.Id = Id;
-	G.FuelL = float(Rules().TankL);
+	G.FuelL = Cast<ADIFitGenerator>(Gen) ? 0.f : float(Rules().TankL);
 	return G;
 }
 
@@ -603,7 +611,7 @@ void ADIWorkPower::Sounds()
 	for (AActor* A : Generators())
 	{
 		const FDIGenerator* G = StateOf(A);
-		const FName Id = A->GetFName();
+		const FName Id = KeyOf(A);
 		const bool bRun = G && G->bRunning;
 		const bool bPull = G && G->Starting > 0.f;
 		TWeakObjectPtr<UAudioComponent>& E = Engines.FindOrAdd(Id);
@@ -650,12 +658,21 @@ void ADIWorkPower::HostLoad(const FString& Text)
 	}
 	TArray<FString> Lines;
 	Text.ParseIntoArrayLines(Lines);
+	// (A trailer fit-out's generator comes a moment after the level's: its line waits for it.)
+	FString Later;
 	for (const FString& Line : Lines)
 	{
 		TArray<FString> F;
 		Line.ParseIntoArrayWS(F);
 		if (F.Num() != 4 || F[0] != TEXT("gen")) continue;
+		bool bFound = false;
 		for (AActor* A : Generators())
-			if (A->GetFName() == FName(*F[1])) HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0);
+			if (KeyOf(A) == FName(*F[1]))
+			{
+				HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0);
+				bFound = true;
+			}
+		if (!bFound && F[1].StartsWith(TEXT("fitgen_"))) Later += Line + TEXT("\n");
 	}
+	PendingLoad = Later;
 }

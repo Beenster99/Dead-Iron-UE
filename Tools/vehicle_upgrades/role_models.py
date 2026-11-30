@@ -397,11 +397,62 @@ def workshop_fit_out(m, u, p):
     d.box('paint_trim', ((px0 + px1) / 2 - 0.06, base + 0.66, pz0 + 0.004), ((px0 + px1) / 2 + 0.06, base + 0.858, pz0 + 0.056))
     d.box('raw_steel', ((px0 + px1) / 2 - 0.02, base + 0.5, pz0 + 0.01), ((px0 + px1) / 2 + 0.02, base + 0.658, pz0 + 0.05))
     d.box('raw_steel', ((px0 + px1) / 2 + 0.062, base + 0.72, pz0 + 0.02), ((px0 + px1) / 2 + 0.3, base + 0.74, pz0 + 0.04))
+    # The generator, strapped down on her left between the press and the bench: a frame of tube round a
+    # box engine and tank (the game's generator stands there: DIVehicleUpgradeSubsystem, Lights' power).
+    gx0, gx1 = h - 0.52, h - 0.05
+    gz0, gz1 = 0.3, 0.7
+    gy = base + 0.45
+    for x in (gx0, gx1 - 0.03):
+        for z in (gz0, gz1 - 0.03):
+            d.box('paint_frame', (x, base, z), (x + 0.03, gy, z + 0.03))
+    for z in (gz0, gz1 - 0.03):
+        d.box('paint_frame', (gx0 + 0.032, gy - 0.03, z + 0.002), (gx1 - 0.032, gy, z + 0.028))
+    d.box('paint_engine', (gx0 + 0.04, base + 0.04, gz0 + 0.04), (gx1 - 0.04, base + 0.3, gz1 - 0.04))
+    d.box('paint', (gx0 + 0.06, base + 0.302, gz0 + 0.06), (gx1 - 0.06, base + 0.4, gz1 - 0.2))
+    d.box('raw_steel', (gx0 + 0.1, base + 0.402, gz0 + 0.1), (gx0 + 0.16, base + 0.43, gz0 + 0.16))
+    for x, z in ((gx0 + 0.015, gz0 + 0.015), (gx1 - 0.015, gz1 - 0.015)):
+        d.bolt(x, base, z)
     return {'model': d.md, 'bolts': d.bolts, 'on': [],
             # Where the press's bed is (the game's field press stands there: DIVehicleUpgradeSubsystem).
-            'press': d.at((px0 + px1) / 2, base + 0.42, pz0 + 0.03)}
+            'press': d.at((px0 + px1) / 2, base + 0.42, pz0 + 0.03),
+            # Where the generator stands (its foot's middle).
+            'generator': d.at((gx0 + gx1) / 2, base, (gz0 + gz1) / 2)}
+
+
+# ---- the Wayfarer's tea stove ------------------------------------------------------------------------
+
+def tea_stove(m, u, p):
+    """A paraffin stove in a steel box bolted to her floor, a kettle on it: sit by it and wait out the night
+    anywhere (as the shed's stove)."""
+    d = _At(u)
+    W, H, L = u['size']
+    w, l, base = W / 2, L / 2, -H / 2 + 0.002
+    d.box('paint', (-w, base, -l), (w, base + 0.22, l))
+    d.box('raw_steel', (-w + 0.02, base + 0.222, -l + 0.02), (w - 0.02, base + 0.232, l - 0.02))
+    d.box('black_metal', (-0.05, base + 0.234, -0.05), (0.05, base + 0.3, 0.05))
+    d.box('raw_steel', (-0.06, base + 0.302, -0.06), (0.06, base + 0.31, 0.06))
+    d.box('black_metal', (0.06 + G, base + 0.27, -0.008), (0.12, base + 0.282, 0.008))
+    for x, z in ((-w + 0.03, -l + 0.03), (w - 0.03, l - 0.03)):
+        d.bolt(x, base, z)
+    return {'model': d.md, 'bolts': d.bolts, 'on': []}
+
+
+# ---- the Scout's long-range wireless -----------------------------------------------------------------
+
+def long_range_wireless(m, u, p):
+    """A tall whip aerial on a sprung base at her roof's back corner, its lead into her wireless set: the
+    strength of a caller's signal says roughly how far off they are, as well as which way."""
+    d = _At(u)
+    W, H, L = u['size']
+    w, base = W / 2, -H / 2 + 0.002
+    d.box('paint', (-w, base, -w), (w, base + 0.04, w))
+    d.box('black_metal', (-0.025, base + 0.042, -0.025), (0.025, base + 0.14, 0.025))
+    d.box('raw_steel', (-0.006, base + 0.142, -0.006), (0.006, base + 1.4, 0.006))
+    for x, z in ((-w + 0.015, -w + 0.015), (w - 0.015, w - 0.015)):
+        d.bolt(x, base, z)
+    return {'model': d.md, 'bolts': d.bolts, 'on': []}
 
 
 MODELS = {'dozerBlade': dozer_blade, 'recoverySpade': recovery_spade, 'canvasTilt': canvas_tilt, 'hardBody': hard_body,
           'spotlightRing': spotlight_ring, 'searchlight': searchlight, 'rollCage': roll_cage, 'partsStore': parts_store,
-          'workshopFitOut': workshop_fit_out}
+          'workshopFitOut': workshop_fit_out, 'teaStove': tea_stove, 'longRangeWireless': long_range_wireless}

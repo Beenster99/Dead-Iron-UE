@@ -308,7 +308,7 @@ Call Radio::Back(const Deal& D, const Site& S, const Features& F, Point Yard, in
 	return C;
 }
 
-Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K, double Sharp) const
+Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K, double Sharp, double Range) const
 {
 	Stream R(Mix(D.Luck, 500u + uint32_t(K)));
 	Call C;
@@ -331,6 +331,19 @@ Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K, double Sharp)
 	char B[16];
 	std::snprintf(B, sizeof(B), "%03d", int(std::lround(Wrap(Deg))) % 360);
 	C.Text = "Her signal's loudest on " + std::string(B) + " degrees from here (" + Compass(Deg) + ").";
+	if (Range > 0)
+	{
+		// (Her strength read off the set: off by up to half the share, the stretch the share either side of
+		// that, so she is always in it.)
+		Range = std::min(0.8, Range);
+		const double True = DistanceTo(At.X, At.Z, S.X, S.Z);
+		const double Said = True * (1 + R.Signed() * Range * 0.5);
+		C.W.DistMin = std::max(0.0, Said * (1 - Range));
+		C.W.DistMax = std::max(C.W.DistMin + 100, Said * (1 + Range));
+		char K2[64];
+		std::snprintf(K2, sizeof(K2), " Strength says about %.1f km off.", Said / 1000.0);
+		C.Text += K2;
+	}
 	C.Title = "Bearing " + std::string(B);
 	return C;
 }

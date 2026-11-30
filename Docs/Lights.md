@@ -67,6 +67,9 @@ The plug is in one of four places (`DeadIronLights::EPlugAt`, replicated on the 
   `spots.json`'s `sockets` (four in the yard shed: two on the back wall, one on each side), carried to each
   level by `make_spots.py` into `placed.json`; mains power;
 - **in the generator**: one of its `outlets` (4), on its side; power while it runs.
+  A box trailer's workshop fit-out has its own generator (`ADIFitGenerator`, tagged `DIGenerator`, known by
+  its replicated Key through `ADIWorkPower::KeyOf`); it works the same, its tank starting empty
+  (Docs/VehicleUpgrades.md, V5 part C).
 
 A light **switches only with power** (`ADIWorkLight::HostSwitch` refuses with none, and the player is told
 "no power: plug it in"), and shines only while it has it (`IsLit`). Switched on and then unplugged (or the

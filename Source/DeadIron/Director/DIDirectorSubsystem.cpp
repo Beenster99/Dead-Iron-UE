@@ -196,12 +196,7 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 	// A truck fitting out in her condition: once her fixing has it, the next may be stood.
 	if (Fitting.IsValid())
 	{
-		if (const UDIFixComponent* F = Fitting->FindComponentByClass<UDIFixComponent>())
-		{
-			(void)F;
-			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->NextCondition = ConditionBefore;
-			Fitting = nullptr;
-		}
+		if (Fitting->FindComponentByClass<UDIFixComponent>()) Fitting = nullptr;
 	}
 	else if (!Queue.IsEmpty())
 	{
@@ -608,20 +603,17 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this);
 	if (!S || !Trucks || !GroundView) return;
 	auto OnGround = [this](double X, double Z) { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView->Height(X, Z), Z)); };
-	// Her condition is dealt when she's fitted out (a tick after she's stood): the fixing reads it then.
-	if (Fix)
-	{
-		ConditionBefore = Fix->NextCondition;
-		Fix->NextCondition = D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition);
-	}
 	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), UDIRecoverySubsystem::UnrealYaw(S->Yaw));
 	if (!T)
 	{
-		if (Fix) Fix->NextCondition = ConditionBefore;
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s): her truck could not be stood at %.0f, %.0f."), D.N, *Un(D.Type), S->X, S->Z);
 		Dir.Ended(D.N, Now());
 		return;
 	}
+	// Her condition is dealt now, on her alone. (It used to be set as the fixing's NextCondition until she
+	// was fitted out a tick later: a truck ordered from the noticeboard in that tick came with this deal's
+	// faults, the 0.6.0 start check's "waterInFilter" on a new game's Ranger.)
+	if (Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	Fitting = T;
 	if (!D.Job.empty())
 		if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
@@ -894,7 +886,8 @@ bool UDIDirectorSubsystem::HostBearing(APawn* By, int32 N, FString& Said)
 	// (A wireless set on her cab narrows the wedge: Docs/VehicleUpgrades.md "V4".)
 	const ADITruck* Cab = Cast<ADITruck>(By);
 	const double Sharp = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioBearing : 1.0;
-	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp);
+	const double Range = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioRange : 0.0;   // (a long-range wireless: Vehicle upgrades V5)
+	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp, Range);
 	L->Bearings.Add(At);
 	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
 	Publish();

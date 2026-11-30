@@ -3784,7 +3784,7 @@
    "group": "part",
    "label": "Workshop fit-out",
    "file": "parts/upg_workshopFitOut.glb",
-   "triangles": 300,
+   "triangles": 408,
    "pivot": [
     0.0,
     0.64,
@@ -3871,7 +3871,7 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 140,
+   "mass": 145,
    "grip": [
     0,
     0,
@@ -3917,6 +3917,16 @@
      0.54,
      0.05,
      -1.05
+    ],
+    [
+     0.095,
+     0.01,
+     0.315
+    ],
+    [
+     0.535,
+     0.01,
+     0.685
     ]
    ],
    "on": [],
@@ -3926,14 +3936,19 @@
    "upgrade": "workshopFitOut",
    "point": "bed",
    "pointLabel": "bed",
-   "price": 2600,
+   "price": 3050,
    "family": "role",
    "familyName": "Role kits",
-   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed.",
+   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side, a generator strapped down on her other side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed; plug your work lights into her generator (its tank comes empty: fill it from a jerry can).",
    "press": [
     0.21,
     1.07,
     -1.37
+   ],
+   "generator": [
+    0.315,
+    0.65,
+    0.5
    ],
    "slot": "bedFitting"
   }
