@@ -53,6 +53,10 @@ enum ETruckEvent : uint32_t
 	EvKnock = 1u << 5,
 	EvOverheat = 1u << 6,
 	EvWinchSlip = 1u << 7,
+	// (D4 running gear, RunningGear.h) A worn universal joint's clunk as the drive takes up; a worn synchro
+	// letting her jump out of gear.
+	EvDriveClunk = 1u << 8,
+	EvJumpOut = 1u << 9,
 };
 
 // A jack under her frame rather than under an axle end (Dead Iron UE: the workshop's other jacking
@@ -140,6 +144,18 @@ struct SystemsState
 	bool DrainOpen = false; // the fuel filter bowl's drain tap
 };
 
+// (D4) What her running gear's faults carry from step to step (RunningGear.h): each hub's and drum's heat over the
+// air (deg C), where her road wheels are steered through the steering's free play, and the timers of a worn
+// synchro, a stuck clutch being freed and a worn joint's clunk. All 0 on a sound truck that has stood.
+struct RunGearState
+{
+	double HubHeat[6] = {0, 0, 0, 0, 0, 0};
+	double DrumHeat[6] = {0, 0, 0, 0, 0, 0};
+	double SteerHeld = 0, Wander = 0;
+	double JumpTimer = 0, FreeingWork = 0, LastTorque = 0;
+	int LastGear = 0;
+};
+
 // A part in one of her slots that is not simply her own as she came (Dead Iron FittedPart).
 struct FittedPart
 {
@@ -191,6 +207,7 @@ struct TruckState
 
 	EngineState Engine;
 	SystemsState Systems;
+	RunGearState Run;
 	std::vector<WheelState> Wheels;
 	std::vector<FrameJack> FrameJacks;   // (the jacks under her frame; her axle ends' are WheelState::Jack)
 	double Speed = 0; // along her forward, m/s

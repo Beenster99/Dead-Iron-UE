@@ -7,6 +7,7 @@
 // as a part of its own (Docs/SparkPlugs.md).
 #include "EngineModel.h"
 #include "OilLeaks.h"
+#include "RunningGear.h"
 
 #include <algorithm>
 #include <cmath>
@@ -98,6 +99,8 @@ bool StarterOf(const VehicleSpec& T, const TruckState& t, StarterPart& Out)
 	// (W2, Dead Iron UE: damp from wading, Wading.h, makes her starter weak until it dries.)
 	const double Damp = t.FaultIn("starter", "damp");
 	Out.Weak = Clamp(t.FaultIn("starter", "weak") + (Damp > 0 ? 0.8 * Damp : 0), 0, 1);
+	// (D4, RunningGear.h) A corroded earth strap is resistance in the starter's circuit too.
+	Out.Weak = Clamp(Out.Weak + RunningGear::EarthDrag(t), 0, 1);
 	Out.Seized = t.FaultIn("starter", "seized") > 0.5;
 	// (Dead Iron: put on with its bolts not yet in. Here the parts system says so as the fault `loose`.)
 	Out.Loose = t.FaultIn("starter", "loose") > 0.5;
@@ -270,6 +273,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	const bool charging = e.Running && rpm > EL.ChargeRpm && !t.IsGone("charging");
 	if (charging) s.Charge = std::fmin(s.Health, s.Charge + EL.ChargeRate * dt);
 	s.Volts = charging ? EL.ChargeVolts : (starterVolts ? *starterVolts : RestVolts(T, s));
+	// (D4) A worn dynamo, a dead or stuck regulator, a corroded earth strap: RunningGear.h.
+	RunningGear::AfterCharging(T, t, charging, dt);
 
 	// Fuel burnt: by the work done, plus a little just to turn over. From the tank; with the
 	// tank dry, from the line, which then fills with air and she dies.
@@ -638,7 +643,7 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 		// Engine stopped: in, so she's held in gear and can be bump-started.
 		e.Clutch = std::fmin(1.0, e.Clutch + dt / C.TakeUpTime);
 		e.Locked = true;
-		return e.Clutch * C.Capacity * OilLeaks::ClutchGrip(T, t);
+		return e.Clutch * C.Capacity * RunningGear::ClutchGrip(t) * OilLeaks::ClutchGrip(T, t);
 	}
 	const double throttle = std::fmax(t.Throttle, t.HandThrottle);
 	const double idle = T.Engine.IdleRpm;
@@ -659,10 +664,12 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 	}
 	const double rate = dt / C.TakeUpTime;
 	e.Clutch += Clamp(target - e.Clutch, -rate * 4, rate);
+	// (D4, RunningGear.h) A plate rusted to the flywheel never lets go.
+	e.Clutch = std::fmax(e.Clutch, RunningGear::ClutchHeld(t));
 	// Locked up: fully in and no longer slipping.
 	if (e.Clutch > 0.98 && std::fabs(slipRpm) < 15) e.Locked = true;
 	if (e.Clutch < 0.5) e.Locked = false;
-	// (Oil from a leaking rear seal on the plate: it grips less, Docs/OilLeaks.md.)
-	return e.Clutch * C.Capacity * OilLeaks::ClutchGrip(T, t);
+	// (D4) A worn plate slips under load; (D3L) oil from a leaking rear seal on it grips less (Docs/OilLeaks.md).
+	return e.Clutch * C.Capacity * RunningGear::ClutchGrip(t) * OilLeaks::ClutchGrip(T, t);
 }
 } // namespace DeadIronSim
