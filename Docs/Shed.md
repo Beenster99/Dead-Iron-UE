@@ -95,7 +95,9 @@ and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a
 | `Shed/SDINoticeboard` | The panel: a button per line, Close; B or Esc closes. Put up by `ADIPlayerController::OpenPanel` (the game carries on) |
 
 Vehicles come in the state the Gameplay settings' "How she's found" deals (`UDIFixSubsystem` fits them
-out as they arrive). The bench's things (booster, charged pair, jerry cans, water, oil) are laid in a row
+out as they arrive). In a game nothing else is laid: the shed starts empty (the person, 2026-11-29) and the booster, charged
+pair, cans of diesel, water and oil are bought from the parts book (Docs/Shop.md). In a hands-off test
+run only, the bench's things are still laid in a row
 on the shed floor at the `supplies` marker (`"marker": "DIShedSupplies"` in `layout.json`, a TargetPoint
 `ue_shed.py` places; its footprint kept clear like a floor prop's) by `UDIFixSubsystem` once the floor
 there is loaded.
@@ -129,7 +131,7 @@ UnrealEditor-Cmd.exe G:\Dev\Dead-Iron-UE\DeadIron.uproject -ExecutePythonScript=
 ```
 
 It fetches the Poly Haven scans it needs (about 430 MB the first time, cached in `build/shed`),
-imports every prop to `/Game/Shed/Props/<id>/SM_<id>` (Nanite for every opaque one; the few
+imports every prop to `/Game/Shed/Props/<id>/SM_<id>` (a scan made of several nodes, such as the vice, the generator or the tool chest, is first baked into one mesh by `gltf_flatten.py`, or Interchange would make one mesh per piece) (Nanite for every opaque one; the few
 torque-shed props with glass stay plain meshes), builds the materials in `/Game/Shed/Materials`,
 opens each shed's level, takes out the grey boxes `layout.json` names (the Stage 0 bench, crates,
 drums and posts), puts the skins on the barn's walls and roof, the pad, ramp, bank and field, places

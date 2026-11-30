@@ -23,6 +23,7 @@ class FEstateGround;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class ULevel;
+class UPrimitiveComponent;
 
 UCLASS()
 class ADIEstate : public AActor
@@ -48,6 +49,15 @@ public:
 	const DeadIronSim::FEstateGround* Ground() const { return GroundPtr.Get(); }
 	/** The same, to change: the weather sets its wetness on it (FEstateGround::SetWetness), on every machine. */
 	DeadIronSim::FEstateGround* MutableGround() { return GroundPtr.Get(); }
+
+	/** The same, shared: for work on other threads that may outlive this actor (the baked ground's chunks). */
+	TSharedPtr<DeadIronSim::FEstateGround> GroundShared() const { return GroundPtr; }
+
+	/** A terrain component made at run time (a baked map's ground chunks, ADIBakedGround): it gets the shared
+	 *  ground material, its base taken from the first one if none came yet. */
+	void AdoptTerrain(UPrimitiveComponent* Terrain);
+	/** The shared ground material (null until the first terrain arrives). */
+	UMaterialInstanceDynamic* GroundMaterial() const { return GroundMid; }
 
 	/** The estate actor in this world, or null. */
 	static ADIEstate* Find(const UObject* WorldContext);

@@ -29,7 +29,7 @@ What you pick stands out in the yard by the truck bay, in the state the Gameplay
 | **The box trailer** | A trailer on her jockey wheel, for a truck to back up to ([[trailer]]) |
 | **The engine crane** | The crane for lifting an engine out, by the bay ([[engine-crane]]) |
 
-In co-op anyone can use the board. The bench's things (booster, batteries, cans) are in the shed, laid on the floor by the workshop ([[bench]]).
+In co-op anyone can use the board. The booster pack, charged batteries and cans of diesel, water and oil are bought from the parts book ([[shop]], [[bench]]).
 
 ## The Upgrades page
 

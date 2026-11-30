@@ -123,7 +123,7 @@ water read its `/Game/Weather/MPC_Weather`.)
 | --- | --- | --- |
 | `T_<i>_<j>.glb` (400) | the field in 500 m tiles, every 2 m point, split as the contract says, 3 m skirts; layer weights in COLOR_0 (grass, heather, peat, forest floor), TEXCOORD_1 (gravel, rock), TEXCOORD_2 (tarmac, stones) | Nanite, its fallback kept whole so the collision is the survey itself; streamed by World Partition, drawn beyond the streaming range by an instancing HLOD (the same meshes, no collision); tagged `DIEstateGround` |
 | `Far_<NW,NE,SW,SE>.glb` | the hills out to 25 km (Arran, Gigha, Kintyre) at 50 m, a hole for the field, its inner edge 0.5 m under the field's edge | Nanite, no collision, always loaded |
-| `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey within 10 m, sunk 0.3 m, so it never shows through a loaded tile (0.2.0 showed sky through the hills, and trees standing on nothing, where tiles weren't streamed in) | M_EstateFar, Nanite, no collision, always loaded |
+| `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey within 10 m but no more than 2 m under it, sunk 0.3 m (0.2.0 showed sky through the hills, and trees standing on nothing, where tiles weren't streamed in) | `M_EstateFieldFar`: the ground's own look from the weight pictures, masked out within 600 m of the camera (where the tiles always are); Nanite, no collision, always loaded |
 | `Weights_A.png`, `Weights_B.png` | the eight layer weights over the field (A: layers 0-3, B: 4-7, RGBA, 4096 px, row 0 north) | `T_EstateWeights_A/B`, linear BC7; the ground material reads its weights from these by world position (0.2.0's tiles lost their vertex colours on import and drew no layers) |
 | `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets | Nanite, collision |
 | `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
@@ -142,7 +142,7 @@ rather than lying in its plane; a burn stops 2 points into the water it joins, 3
   blue-grey: no scans had been fetched on that PC. The builder now fetches any missing scans itself,
   logs "ground weights:" for the first tile (its vertex colours and UV channels, which carry the
   weights), and a pixel with no weight at all draws the grass layer rather than black.) It is darkened and glossed
-  by the weather's `Wetness`, through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
+  by the weather's `Wetness` (only the bare layers, gravel, rock, tarmac and stones, go glossy; grass, moor, bog and forest floor just darken), through the ruts' `MF_GroundRuts` (`RutTex`, Painted 1) and `MF_GroundPatchHole`.
   `ADIEstate` shares one instance of it among the tiles as World Partition streams them in, and hands
   it to `UGroundMemorySubsystem::AddGroundMaterial`.
 - `MF_GroundSurface`: the ground's BaseColor and Roughness at any world point, from the virtual
@@ -196,6 +196,34 @@ What a pack must hold (`MapPack::Check`): `estate_ground.json`, `Ground/g_*.bin`
 (`Trees/`) and plants (`Foliage/`) are optional. `MapPack::Fingerprint` is 16 hex digits over every file
 but `map.json`: two machines with the same fingerprint have the same map (the hosting checks a map sent to
 a joining player by it). SimTest `map_pack_test` reads every pack under `Data/Maps`.
+
+## Drawing a baked map
+
+A packaged game can't make Nanite meshes or World Partition cells, so a baked map isn't drawn from cooked
+tiles like the estate. Every baked map plays in one level, `/Game/Maps/Baked` (built by
+`Tools/mapbaker/ue_build_baked.py` after the estate's builders), and `ADIBakedGround`
+(`Source/DeadIron/MapBaker`) builds it from the pack while the game loads:
+
+- the ground in 250 m chunks (`Sim/Map/GroundMesher`, worker threads), every 2 m point within 400 m of a
+  player and halving with each doubling of the distance, down to every 16th point (32 m), each chunk with a
+  skirt so mixed detail shows no cracks. At full detail a chunk is the ground contract itself (SimTest
+  `ground_mesher_test` checks 20,000 points against `SurveyHeight`). Only full-detail chunks collide;
+- its look: `M_BakedGround`, the estate's ground material with its weight pictures and the field's corner
+  and size as parameters (`WeightsA`, `WeightsB`, `FieldX0`, `FieldZ0`, `FieldSize`); the pictures are built
+  from the map's classes as `make_terrain.py` builds the estate's. The chunks are tagged `DIEstateGround`
+  and share `ADIEstate`'s material instance (`AdoptTerrain`), so the ruts and the wetness work as on the estate;
+- the bridges' decks as stone slabs with parapets, and the water once `UDIWaterSubsystem` has the map's:
+  burns as ribbons on their water line, lochs, the sea round the field;
+- the trees and plants: the same `ADIFoliage` and `ADIFoliageCover`, reading the pack.
+
+**The yard contract.** The level's player starts, truck bay and title camera are the estate's (its
+`features.json` start and `sites.yard`), so every baked map puts its yard at the same spot, height and
+heading as the estate's, the map baker moving the field to fit. The shed is not yet in the baked level
+(it comes with the shed's builder learning a second level).
+
+The PC's check: `Tools/mapbaker/baked_test.ps1` runs `/Game/Maps/Baked -DIBakedTest=estate`, the estate's
+own pack drawn this way: `baked:ready`, `baked:match` (2,000 traces within 300 m of the yard land on the
+sim's ground to 2 cm) and `baked:perf` (the 1% low at least 60 fps), and `Saved/Screenshots/baked_yard.png`.
 
 ## Licences
 

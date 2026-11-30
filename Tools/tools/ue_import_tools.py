@@ -124,7 +124,14 @@ def master():
     white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     flatn = unreal.load_asset("/Engine/EngineMaterials/FlatNormal") or unreal.load_asset("/Engine/EngineMaterials/DefaultNormal")
     col = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -600, -300, parameter_name="Colour", texture=white)
-    orm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -600, 0, parameter_name="ORM", texture=white,
+    # (A Linear Color sampler needs a linear default: UE 5.8 refuses the sRGB white square there.)
+    lin_path = DEST + "/T_ToolLinearWhite"
+    lin = unreal.load_asset(lin_path) if eal.does_asset_exist(lin_path) else eal.duplicate_asset(
+        "/Engine/EngineResources/WhiteSquareTexture", lin_path)
+    if lin:
+        lin.set_editor_property("srgb", False)
+        eal.save_loaded_asset(lin)
+    orm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -600, 0, parameter_name="ORM", texture=lin or white,
                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     nrm = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -600, 300, parameter_name="Normal", texture=flatn,
                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)

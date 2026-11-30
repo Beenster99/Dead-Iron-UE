@@ -1149,10 +1149,10 @@ void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 
 	PumpClock = 0.f;
 }
 
-void UDIWorkshopHands::ServerFill_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, float Held)
+void UDIWorkshopHands::ServerFill_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, float HeldFor)
 {
 	if (InHand != EDIWorkTool::Filler) return;
-	const double Dt = FMath::Clamp(double(Held), 0.0, 0.5);
+	const double Dt = FMath::Clamp(double(HeldFor), 0.0, 0.5);
 	DeadIronWorkshop::PartFinish Was;
 	DeadIronWorkshop::PartFinish* F = nullptr;
 	DeadIronWorkshop::PartFinish LooseF;

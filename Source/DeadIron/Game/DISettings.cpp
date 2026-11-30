@@ -131,7 +131,7 @@ void FDISettings::Load()
 	Clamp(AntiAliasing, 0, 3);
 	for (int32* G : {&Shadows, &Textures, &GlobalIllumination, &Reflections, &Effects, &Foliage, &PostProcess, &Shading, &Anisotropy, &Clouds}) Clamp(*G, -1, 4);
 	Clamp(Fog, -1, 2);
-	Clamp(DrawDistance, 0.5f, 2.0f);
+	Clamp(DrawDistance, 0.5f, 1.5f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
 	Clamp(Fov, 60.0f, 120.0f);
 	for (float* V : {&Master, &Engine, &Sfx, &Ambience}) Clamp(*V, 0.0f, 1.0f);
@@ -298,8 +298,14 @@ void FDISettings::Apply(UWorld* InWorld) const
 	if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Clamp(Brightness, 0.5f, 1.5f);
 	SetCVarDefault(TEXT("r.Tonemapper.Sharpen"), Sharpness > 0.001f, FString::SanitizeFloat(FMath::Clamp(Sharpness, 0.0f, 1.0f)));
 	{
+		// Draw distance: the preset's, times the player's 50% .. 150%. It scales Unreal's own cull distances
+		// (props, buildings, the trucks' small parts), how far the ground plants reach (Map/DIFoliageCover,
+		// live) and how far the trees keep their full models before the far ones (Map/DIFoliage).
 		static const float ByLevel[5] = {0.4f, 0.6f, 0.8f, 1.0f, 1.0f};
-		SetCVar(TEXT("r.ViewDistanceScale"), ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 2.0f), ECVF_SetByScalability);
+		const float Dist = ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 1.5f);
+		SetCVar(TEXT("r.ViewDistanceScale"), Dist, ECVF_SetByScalability);
+		SetCVar(TEXT("di.FoliageCull"), FMath::Max(Dist, 0.4f));
+		SetCVar(TEXT("di.TreeNearScale"), FMath::Max(Dist, 0.4f));
 	}
 	if (Fog >= 0)
 	{

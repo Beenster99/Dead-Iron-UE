@@ -16,7 +16,7 @@ const DeadIronKit::ItemTable& Table()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Kit/items.json"));
 		std::string Err;
 		if (!T.LoadFile(std::string(TCHAR_TO_UTF8(*Path)), &Err))
-			UE_LOG(LogDIKit, Error, TEXT("Can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+			{ UE_LOG(LogDIKit, Error, TEXT("Can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return T;
 }

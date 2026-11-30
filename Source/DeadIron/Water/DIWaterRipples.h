@@ -45,6 +45,9 @@ public:
 	double LastEnergy() const { return Energy; }
 	/** The ripple's height (m) at an Unreal point, from the last finished step. */
 	float HeightAt(const FVector& At) const;
+	/** For the tests: the estate's water meshes shown or hidden (to see the bed under them). */
+	void SetWaterShown(bool bShown);
+	int32 WaterMeshCount() const { return WaterComps.Num(); }
 
 private:
 	void FindWaterMeshes();
@@ -74,6 +77,7 @@ private:
 
 	// Where each wheel and each player's feet were last frame (their speed through the water).
 	TMap<TWeakObjectPtr<AActor>, TArray<FVector>> LastFeet;
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterComps;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> Texture;

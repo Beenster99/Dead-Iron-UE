@@ -130,7 +130,7 @@ void ADIShopTest::TickHost()
 			if (ADIShopPreview::HasModel(I)) ++WithMesh;
 			else if (Without.Len() < 300) Without += S(I.Sku) + TEXT(" ");
 		}
-		if (WithMesh < Parts) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %d of %d parts have no mesh in this build: %s"), Parts - WithMesh, Parts, *Without);
+		if (WithMesh < Parts) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %d of %d parts have no mesh in this build: %s"), Parts - WithMesh, Parts, *Without); }
 		if (!C.Find("ranger/doorL") || !ADIShopPreview::HasModel(*C.Find("ranger/doorL"))) { Fail(TEXT("meshes"), TEXT("the Ranger's door has no mesh (vehicles imported?)")); return; }
 		Pass(FString::Printf(TEXT("catalogue %d things, %d of %d parts with their mesh, %d book(s)"), int32(C.All().size()), WithMesh, Parts, Shop->Books().Num()));
 		Next();

@@ -17,6 +17,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
@@ -117,7 +118,7 @@ struct FMenuTest
 		if (Steps.IsEmpty())
 		{
 			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
-			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
+			else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done); }
 			return false;
 		}
 		const FString Step = Steps[0];
@@ -129,7 +130,7 @@ struct FMenuTest
 			return true;
 		}
 		if (!Why.IsEmpty()) Fail(Step, Why);
-		else UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step);
+		else { UE_LOG(LogDeadIron, Display, TEXT("title: step %s done"), *Step); }
 		if (!Steps.IsEmpty()) Steps.RemoveAt(0);   // (the quit step empties the list itself)
 		++Done;
 		Trying = 0.0;
@@ -146,7 +147,7 @@ struct FMenuTest
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("title: test done (%d failed), quitting"), Failures);
 			if (Failures == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS title (%d steps)"), Done); }
-			else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done);
+			else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED title: %d of %d steps failed"), Failures, Done); }
 			Steps.Reset();
 			FPlatformMisc::RequestExit(false, TEXT("DITitleTest"));
 			return FString();
@@ -271,6 +272,15 @@ struct FMenuTest
 			for (int32 I = 0; I < (int32)EDIKey::Count; ++I)
 				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::PadText((EDIKey)I);
 			bOk = Have == Want2.Replace(TEXT("_"), TEXT(" "));
+		}
+		else if (Name == TEXT("cvar"))
+		{
+			// expect:cvar=<console variable>/<number>: a setting reached the engine (to 0.01).
+			FString Var, Num;
+			Want.Split(TEXT("/"), &Var, &Num);
+			const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Var);
+			Have = V ? FString::Printf(TEXT("%.2f"), V->GetFloat()) : FString(TEXT("(no such variable)"));
+			bOk = V && FMath::Abs(V->GetFloat() - FCString::Atof(*Num)) < 0.01f;
 		}
 		else if (Name == TEXT("page"))
 		{
@@ -928,7 +938,9 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Setting(TEXT("Texture filtering"), S.Anisotropy < 0 ? FString(TEXT("Preset")) : FString(Filters[S.Anisotropy]),
 				TEXT("Keeps tracks and the yard's floor sharp at a slant"), [&S](int32 D) { S.Anisotropy = FMath::Clamp(S.Anisotropy + D, -1, 4); });
 		}
-		SettingF(TEXT("View distance"), Pct(S.DrawDistance), TEXT("50% to 200% of the preset's: how far away small things are still drawn"), S.DrawDistance, 0.5f, 2.0f, 0.05f);
+		SettingF(TEXT("Draw distance"), Pct(S.DrawDistance),
+			TEXT("50% to 150% of the preset's: how far away plants, props and the trees' full detail are drawn. Above 100% costs frames in the forest"),
+			S.DrawDistance, 0.5f, 1.5f, 0.05f);
 		Level(TEXT("Shading"), S.Shading, TEXT("How finely materials are lit: paint, rust, rubber, mud"));
 		Level(TEXT("Global illumination"), S.GlobalIllumination, TEXT("Lumen's bounce light, the light that fills the workshop and the forest"));
 		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));
@@ -1632,7 +1644,7 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 			PanelBox->SlatePrepass(Scale);
 			const FVector2D D = PanelBox->GetDesiredSize();
 			if (!D.Equals(First, 0.5))
-				Moved = FString::Printf(TEXT("the menu changed size on "%s": %.0f x %.0f, was %.0f x %.0f"), *Rows[I].Label, D.X, D.Y, First.X, First.Y);
+				Moved = FString::Printf(TEXT("the menu changed size on \"%s\": %.0f x %.0f, was %.0f x %.0f"), *Rows[I].Label, D.X, D.Y, First.X, First.Y);
 		}
 		Selected = Was;
 		PanelBox->SlatePrepass(Scale);

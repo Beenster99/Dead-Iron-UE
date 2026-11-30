@@ -47,7 +47,7 @@ With the jack in hand (**4**), look under her at a jacking point; the prompt nam
 | The middle of an axle | Both wheels on that axle |
 | A sill, behind a front wheel or ahead of a back one | That side, enough to take its wheel off |
 
-She can be held up at two places at once. With the shed's **More axle stands** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
+She can be held up at two places at once. With the shed's **Axle stands and engine stand** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
 
 ## Axles, springs and propeller shafts
 

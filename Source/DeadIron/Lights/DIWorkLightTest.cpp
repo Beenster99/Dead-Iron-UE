@@ -23,7 +23,7 @@
 
 namespace DIWorkLightTestDetail
 {
-const TCHAR* Tag = TEXT("worklights");
+const TCHAR* TestTag = TEXT("worklights");
 // The whole check may take this long (s) before it gives up.
 constexpr double MostSeconds = 240.0;
 } // namespace DIWorkLightTestDetail
@@ -63,12 +63,12 @@ ADIWorkLight* ADIWorkLightTest::Light(FName Kind) const
 	return nullptr;
 }
 
-void ADIWorkLightTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), Tag, *S); }
+void ADIWorkLightTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
 
 void ADIWorkLightTest::Fail(const FString& S, const FString& Why)
 {
 	bAll = false;
-	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), Tag, *S, *Why);
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestTag, *S, *Why);
 	Quit();
 }
 
@@ -76,7 +76,7 @@ void ADIWorkLightTest::Quit()
 {
 	if (bDone) return;
 	bDone = true;
-	if (bAll) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), Tag);
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
 

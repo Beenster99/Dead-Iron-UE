@@ -70,7 +70,7 @@ hears the host's.
 - `UDIRepairHands`: the owner's machine looks, marks, prompts and asks; the host checks the player is
   within 4.5 m and has the tool, then does it by Sim/Repair's rules and sends the finish to everyone.
 - The bench press: `Tools/shed/make_shed_models.py` `body_press` (a 30 t H-frame press with V-blocks on
-  its bed at 1.0 m), placed by `Data/Shed/layout.json` in the shed's west bay, in front of the workbench.
+  its bed at 1.0 m), placed by `Data/Shed/layout.json` in the shed's west bay, in front of the workbench; it is the shed's "Bench press" upgrade (Docs/Upgrades.md), hidden and refused by `IsPress` until bought.
 - The tools' models: `Tools/tools/blender_hand_tools.py` `hammer` (a planishing body hammer, hickory
   shaft) and `ram` (a portable hydraulic ram kit: pump, hose, ram, spreader), baked to `Data/Tools/`.
 

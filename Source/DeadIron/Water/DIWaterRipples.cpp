@@ -123,6 +123,7 @@ void ADIWaterRipples::FindWaterMeshes()
 					Mids.Add(Mid);
 				}
 				C->SetMaterial(S, Mid);
+				WaterComps.AddUnique(C);
 				++Meshes;
 			}
 		}
@@ -304,4 +305,11 @@ void ADIWaterRipples::Tick(float DeltaSeconds)
 		Energy = Field->Energy();
 	});
 	bRunning = true;
+}
+
+void ADIWaterRipples::SetWaterShown(bool bShown)
+{
+	if (!bMeshesDone) FindWaterMeshes();
+	for (const TWeakObjectPtr<UStaticMeshComponent>& C : WaterComps)
+		if (C.IsValid()) C->SetVisibility(bShown);
 }

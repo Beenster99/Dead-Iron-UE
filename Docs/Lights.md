@@ -20,7 +20,7 @@ The numbers live in `Data/Lights/lights.json` (hand-edited): lumens, colour temp
 the source's size (soft shadows; the bar's length), the head's tilt range and start, how far in front of
 you a pushed light goes, how far the under light slides, whether it goes under trucks and its height.
 
-All three start switched off, in the shed, on the free floor west of the truck bay (`Data/Lights/spots.json`).
+In a game they come with the shed's "Work lights" upgrade (Docs/Upgrades.md; a hands-off test run has them from the start). All three start switched off, in the shed, on the free floor west of the truck bay (`Data/Lights/spots.json`).
 
 ## Using them (in the game)
 

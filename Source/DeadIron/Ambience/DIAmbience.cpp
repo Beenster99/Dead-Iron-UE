@@ -33,7 +33,7 @@ constexpr float CabWind = 0.5f, CabGain = 0.5f, CabCut = 1100.f, BirdGain = 0.09
 constexpr float RoofGain = 0.55f, RoofCut = 2600.f;
 constexpr float TreesWithin = 2500.f;   // cm: the trees that count as "round you"
 constexpr float TreesFull = 40.f;       // trees within that for full cover
-constexpr int32 BirdVoices = 3;
+constexpr int32 NumBirdVoices = 3;
 
 // One RBJ low pass for the voice's roof.
 void LowPass(double* C, double Hz, double Rate)
@@ -177,7 +177,7 @@ void ADIAmbience::BeginPlay()
 	WorldVoice = NewObject<UDIAmbienceVoice>(this, MakeUniqueObjectName(this, UDIAmbienceVoice::StaticClass(), TEXT("DIWeatherAmbienceWind")));
 	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);
 	if (WorldComp) WorldComp->Play();
-	for (int32 I = 0; I < BirdVoices; ++I)
+	for (int32 I = 0; I < NumBirdVoices; ++I)
 	{
 		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
 		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);
@@ -451,11 +451,11 @@ void ADISoundCheck::Run()
 	else if (Dev.IsValid() && Rms < 1e-4) Bad.Add(FString::Printf(TEXT("nothing reached the speakers (output rms %.6f, peak %.4f)"), Rms, Peak));
 	const FDISettings& S = FDISettings::Get();
 	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
-	if (S.Master <= 0.f) UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)"));
+	if (S.Master <= 0.f) { UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)")); }
 	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls; %s"),
 		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, *Volumes);
-	if (Bad.Num() == 0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail);
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: %s; %s"), *Map, *FString::Join(Bad, TEXT("; ")), *Detail);
+	if (Bad.Num() == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail); }
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: %s; %s"), *Map, *FString::Join(Bad, TEXT("; ")), *Detail); }
 }
 
 // ---------------------------------------------------------------- the subsystem

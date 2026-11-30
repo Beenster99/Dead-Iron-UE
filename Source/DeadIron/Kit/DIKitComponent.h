@@ -169,6 +169,9 @@ private:
 	void DrawHud(AHUD* Hud, UCanvas* Canvas);
 	void DrawPanel(UCanvas* Canvas);
 
+	// The start test (Game/DIStartTest) works the hands as a player would.
+	friend class ADIStartTest;
+
 	// ---- host ----
 	bool HostNearTo(const FVector& At) const;
 	UFUNCTION(Server, Reliable)
