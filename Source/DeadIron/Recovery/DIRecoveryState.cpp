@@ -10,8 +10,10 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
+#include "ProceduralMeshComponent.h"
 #include "Recovery/DIRecoverySound.h"
 #include "Recovery/DIRecoverySubsystem.h"
+#include "Sim/Recovery/HookShape.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Vehicle/DITruck.h"
 
@@ -25,6 +27,7 @@ const FLinearColor RopeColour(0.8f, 0.32f, 0.05f);
 const FLinearColor StrapColour(0.85f, 0.7f, 0.05f);
 const FLinearColor BlockColour(0.12f, 0.12f, 0.12f);
 const FLinearColor HookColour(0.75f, 0.12f, 0.04f);   // (a red forged hook: seen on her bumper)
+const FLinearColor LatchColour(0.62f, 0.63f, 0.64f);  // (its spring latch: bright steel)
 } // namespace DIRecoveryStateDetail
 using namespace DIRecoveryStateDetail;
 
@@ -170,6 +173,48 @@ UStaticMeshComponent* ADIRecoveryState::NewShape(const TCHAR* MeshPath, const FV
 	return S;
 }
 
+UProceduralMeshComponent* ADIRecoveryState::NewHook()
+{
+	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
+	M->SetupAttachment(Root);
+	M->SetUsingAbsoluteLocation(true);
+	M->SetUsingAbsoluteRotation(true);
+	M->SetUsingAbsoluteScale(true);
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	M->SetCastShadow(true);
+	// A real forged hook, not a box (the person, 0.5.0: "Make the hooks on the trucks into actual hooks"):
+	// its swivel eye, shank, bight and point, and the latch (Sim/Recovery/HookShape, hook_shape_test).
+	const DeadIronSim::HookParts H = DeadIronSim::WinchHook();
+	HookSeat = FVector(H.Seat.x, H.Seat.y, H.Seat.z) * 100.0;
+	const DeadIronSim::HookMesh* Sections[2] = {&H.Body, &H.Latch};
+	const FLinearColor Colours[2] = {HookColour, LatchColour};
+	for (int32 s = 0; s < 2; s++)
+	{
+		const DeadIronSim::HookMesh& Src = *Sections[s];
+		TArray<FVector> Pos, Nrm;
+		TArray<int32> Tri;
+		for (size_t i = 0; i < Src.Pos.size(); i++)
+		{
+			Pos.Add(FVector(Src.Pos[i].x, Src.Pos[i].y, Src.Pos[i].z) * 100.0);
+			Nrm.Add(FVector(Src.Nrm[i].x, Src.Nrm[i].y, Src.Nrm[i].z));
+		}
+		for (size_t t = 0; t + 2 < Src.Tri.size(); t += 3)
+		{
+			int32 A = Src.Tri[t], B = Src.Tri[t + 1], C = Src.Tri[t + 2];
+			// (Unreal draws the face whose points go round the other way: keep every face turned out.)
+			const FVector F = FVector::CrossProduct(Pos[C] - Pos[A], Pos[B] - Pos[A]);
+			if (FVector::DotProduct(F, Nrm[A] + Nrm[B] + Nrm[C]) < 0) Swap(B, C);
+			Tri.Append({A, B, C});
+		}
+		M->CreateMeshSection_LinearColor(s, Pos, Tri, Nrm, TArray<FVector2D>(), TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
+		if (UMaterialInstanceDynamic* L = Look(Colours[s])) M->SetMaterial(s, L);
+	}
+	M->RegisterComponent();
+	M->SetVisibility(false);
+	Made.Add(M);
+	return M;
+}
+
 void ADIRecoveryState::Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm)
 {
 	C->SetWorldLocation(From);
@@ -218,8 +263,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			N.Truck = T;
 			N.Cable = NewCable(1.1f, Wire);
 			N.Second = NewCable(1.1f, Wire);
-			// The hook: a stubby forged hook, near enough a block.
-			N.Hook = NewShape(CubeMesh, FVector(7.f, 5.f, 16.f), HookColour);
+			N.Hook = NewHook();
 			N.Voice = UDIRecoverySound::NewWinch(this);
 			Made.Add(N.Voice);
 			N.Whine = UGameplayStatics::SpawnSoundAttached(N.Voice, T->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, false);
@@ -241,10 +285,13 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		{
 			// Home: on its rest at her bumper, the cable's last few centimetres out of the fairlead to it, so
 			// there is a winch to see and a hook to take (0.4.0, the person: "neither has a winch on the front").
-			const FVector Hang = Rest - FVector(0.f, 0.f, 7.f);
+			// (The cable into its eye; the hook hangs from the rest, its point toward her nose.)
+			const FVector Hang = Rest - FVector(0.f, 0.f, 2.f);
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
 			D->Second->SetVisibility(false);
-			D->Hook->SetWorldLocationAndRotation(Hang, T->GetActorQuat());
+			const FVector Up = T->GetActorUpVector();
+			const FVector Nose = FVector::VectorPlaneProject(-T->DesignFrame().GetUnitAxis(EAxis::Y), Up).GetSafeNormal();
+			D->Hook->SetWorldLocationAndRotation(Rest, FRotationMatrix::MakeFromXZ(Nose.IsNearlyZero() ? T->GetActorForwardVector() : Nose, Up).ToQuat());
 			D->Hook->SetVisibility(true);
 		}
 		else if (!bOut)
@@ -260,23 +307,27 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			FVector Block;
 			const bool bVia = W.Via >= 0 && R->Anchors().IsValidIndex(W.Via);
 			if (bVia) Block = R->Anchors()[W.Via].At;
+			// The hook hangs from the line's end, turned along it. On a post, tree or tow point that point sits
+			// in its bight, and the line runs to its eye.
+			const FVector Along = (Hook - (bVia ? Block : From)).GetSafeNormal();
+			const FQuat Q = FRotationMatrix::MakeFromZ(-Along).ToQuat();
+			const bool bOn = W.OnAnchor >= 0 || IsValid(W.OnTruck);
+			const FVector Eye = bOn ? Hook - Q.RotateVector(HookSeat) : Hook;
 			if (bVia)
 			{
-				const double A = FVector::Dist(From, Block), B = FVector::Dist(Block, Hook);
+				const double A = FVector::Dist(From, Block), B = FVector::Dist(Block, Eye);
 				// (The slack shared between the two lines by their lengths.)
 				const double Slack = bTaut ? 0.0 : FMath::Clamp(Out - A - B, 0.0, 0.15 * (A + B) + 50.0);
 				Lay(D->Cable, From, Block, A + Slack * A / FMath::Max(A + B, 1.0));
-				Lay(D->Second, Block, Hook, B + Slack * B / FMath::Max(A + B, 1.0));
+				Lay(D->Second, Block, Eye, B + Slack * B / FMath::Max(A + B, 1.0));
 			}
 			else
 			{
-				const double A = FVector::Dist(From, Hook);
-				Lay(D->Cable, From, Hook, bTaut ? A : FMath::Min(FMath::Max(Out, A), A * 1.15 + 50.0));
+				const double A = FVector::Dist(From, Eye);
+				Lay(D->Cable, From, Eye, bTaut ? A : FMath::Min(FMath::Max(Out, A), A * 1.15 + 50.0));
 				D->Second->SetVisibility(false);
 			}
-			// The hook hangs from the line's end, turned along it.
-			const FVector Along = (Hook - (bVia ? Block : From)).GetSafeNormal();
-			D->Hook->SetWorldLocationAndRotation(Hook, FRotationMatrix::MakeFromZ(-Along).ToQuat());
+			D->Hook->SetWorldLocationAndRotation(Eye, Q);
 			D->Hook->SetVisibility(true);
 		}
 		// Her winch's whine: only while it works.
