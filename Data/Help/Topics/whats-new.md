@@ -12,6 +12,8 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Weld steel plates over rust holes**: the welder is a machine of its own now. Plug it into a wall socket, or the new **Field generator** out on a job (the small generator trips on its arc). Buy steel plates in the parts book, hold one up to a hole and it cuts itself to fit; stick it on and weld round its edges with the torch. Another way to fix a hole besides filler ([[welding]]).
+- **Two generators of our own**: a small yellow 2 kW one and an army green 6 kW field generator, both carried out on a truck like any shed kit.
 - **Bolts you can see**: every bolt and screw on a truck has a real steel head. Turn one with the torque wrench and it spins and backs out of its hole, then drops to the ground and lies there. The hoops round the bolts are bolder, and the part you're working on glows ([[teardown]]).
 - **Where a part goes**: carry a part up to her and its place glows green once you're close enough to click it on ([[teardown]]).
 - **Work lights glow and shine**: a light that's on now shows its glowing LED panel and a soft beam in the air, not just a pool of light on the floor ([[work-lights]]).

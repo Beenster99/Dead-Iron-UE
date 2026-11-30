@@ -90,9 +90,13 @@ PlugGrab`) takes the look, ahead of the light's own body. Taking a plug is the o
 in (or down). The kit counts your hands busy while you hold one (`PlugBusyName`). The prompt says how much
 of the lead is out.
 
-The generator is the shed's `portable_generator` prop (a Poly Haven scan), now the **Generator** upgrade
+The small generator is the shed's `small_generator` prop (our own model, `Tools/upgrades/make_upgrade_models.py`;
+the Poly Haven `portable_generator` scan it replaced was only a static part), the **Generator** upgrade
 (`Data/Upgrades/upgrades.json`, £240; tagged in `layout_upgrades.json`, so a new shed doesn't have it until
-it's bought, as the person's empty-shed rule wants). It is shed equipment (`Data/Gear/gear.json`: carried),
+it's bought, as the person's empty-shed rule wants). A bigger **field generator** (`field_generator`, 6 kW, a
+20 litre tank, the **Field generator** upgrade, £900) carries the welder too; each generator is a kind of
+`lights.json`'s `power` (the flat numbers are the small one's, `generators` the rest). The welder plugs in as a
+light does, and its arc (3.5 kW) trips the small one (Docs/Weld.md). It is shed equipment (`Data/Gear/gear.json`: carried),
 so it is picked up and put down as everything else (Docs/Gear.md). The numbers are `lights.json`'s
 `power` block: 2,000 W, a 6 litre diesel tank (the jerry cans are diesel), 0.3 litres an hour idling to 0.9
 at its full load, so all three lights (175 W) run about 17 hours on a tank. `Sim/Lights/Power.*` has the

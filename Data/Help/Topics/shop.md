@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 keys: PageDown, PageUp
 covers: Docs/Shop.md
 ---
@@ -24,7 +24,7 @@ The book opens at its **contents** page: a chapter for each vehicle, with her se
 | **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
-| **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
+| **Consumables** | Diesel, water, engine oil, charged batteries and steel plates for welding ([[welding]]), and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
 
 The left page is the printed parts list: part number, description, weight and price, a section under each heading. **Next page** and **Previous page** at its foot turn it, as do **Page Down** and **Page Up** or the pad's shoulder buttons.
 

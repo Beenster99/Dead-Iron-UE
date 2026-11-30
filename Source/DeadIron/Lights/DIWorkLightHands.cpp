@@ -14,6 +14,7 @@
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkPower.h"
 #include "Vehicle/DITruck.h"
+#include "Weld/DIWelder.h"
 #include "Lights/WorkLights.h"
 #include "Lights/Power.h"
 #include "Components/SpotLightComponent.h"
@@ -271,6 +272,8 @@ void UDIWorkLightHands::Local()
 	APlayerController* PC = LocalPC();
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	if (!PC || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
+	// (The welder's plug or torch in hand: the weld hands have the look and the click, Weld/.)
+	if (K && (K->HandsBusyWith() == ADIWelder::PlugBusyName || K->HandsBusyWith() == ADIWelder::TorchBusyName)) return;
 	const bool bInteractJust = FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact);
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
 	const bool bWorkDown = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work);

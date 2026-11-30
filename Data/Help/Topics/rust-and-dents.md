@@ -35,4 +35,6 @@ A part keeps its dents when it comes off, and takes them back on with it.
 
 Primer and paint wait until the filler is sanded. Filler won't go onto rust or old paint, so blast first.
 
+Or **weld a steel plate** over each hole instead of filling it: see [[welding]].
+
 > Blasting and paint don't take out a **dent**. Tap dents out with the body hammer first: see [[dent-and-bend-repair]].
