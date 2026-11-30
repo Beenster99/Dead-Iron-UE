@@ -271,6 +271,7 @@ bool ADITruck::BuildModel()
 	TArray<FAxleSeen> AxlesSeen;
 	bool bAny = false;
 	TArray<FString> Missing;
+	ComesWith.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -281,6 +282,7 @@ bool ADITruck::BuildModel()
 		P->TryGetBoolField(TEXT("addon"), bAddon);     // (the snorkel: put on later)
 		// (Her springs and prop shafts are drawn at rest for now: the axles move under them a little.)
 		if (bLeftOff) continue;
+		if (!bAddon) ComesWith.Add(FName(*Id));
 		UStaticMesh* Mesh = PartMeshAsset(Title, Id);
 		if (!Mesh)
 		{
@@ -354,6 +356,18 @@ bool ADITruck::BuildModel()
 		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
 	}
 	return true;
+}
+
+TArray<FString> ADITruck::PartsNotShown() const
+{
+	TArray<FString> Out;
+	for (const FName& Id : ComesWith)
+	{
+		const UStaticMeshComponent* C = PartMesh(Id);
+		if (!C || !C->GetStaticMesh()) Out.Add(Id.ToString() + TEXT(" (no mesh)"));
+		else if (!C->IsVisible()) Out.Add(Id.ToString() + TEXT(" (hidden)"));
+	}
+	return Out;
 }
 
 UStaticMeshComponent* ADITruck::PartMesh(FName Id) const

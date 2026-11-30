@@ -191,11 +191,12 @@ else if (Kind < 5.5)
 else if (Kind < 6.5)
 {
     // Glass: clear, a light film of road dirt in a few patches, the old glass's faint waviness. Clean
-    // glass has almost no colour of its own (what you see on it is the reflection), so its body is
-    // kept dark and smooth: a pale, rough body reads as milky under Unreal's translucency.
+    // glass has next to no colour of its own (a tenth of its tint): what it shows is the sky in it and
+    // what's behind. Drawn in its full pale tint it lit up in the sun like milk (0.3.0-b5: the windows
+    // white panels). Kept smooth too, and only thinly opaque (beenster: "make the glass more transparent").
     float4 dirt = F.Fbm(p, 0.035, 3, px);
     float d = saturate(dirt.x * 1.8 - 0.95);
-    col = lerp(col * 0.2, float3(0.22, 0.2, 0.16), d * 0.5);
+    col = lerp(col * 0.1, float3(0.22, 0.2, 0.16), d * 0.5);
     alpha = lerp(Alpha, 0.4, d * 0.4);
     rough = lerp(min(rough, 0.06), 0.45, d);
     metal = 0.0;
