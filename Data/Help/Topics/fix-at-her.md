@@ -4,7 +4,7 @@ title: Working on her engine
 section: Find, fix and start
 order: 10
 keys: Left mouse, E, Space
-keywords: climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
+keywords: unscrew, screw, put the cap down, slosh, level, see-through, bottle, stream, climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
 covers: Docs/Fix.md
 ---
 Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
@@ -17,7 +17,8 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 
 ## With empty hands
 
-- **Left mouse** at a cap or the battery locker's lid takes it off or puts it back. **E** does the same.
+- **Left mouse** at her tank's filler cap, her radiator's cap or her oil filler's cap unscrews it, and it comes up into your hand. Put it down somewhere (**Left mouse** at the orange square) before you carry a can over: your hands hold one thing. To put it back, pick it up (**Left mouse**), look at the open filler and **Left mouse**: it screws back down.
+- **Left mouse** at the battery locker's lid lifts it or shuts it. **E** does the same.
 - **Left mouse** at the dipstick pulls it out to read, or puts it back.
 - Hold **Left mouse** at the primer to pump it, or at the stop lever to work it. You see each lever move on the side of her engine: the primer strokes down and back with every pump, and the stop lever rocks as you work it (a seized one only gives a little until it frees).
 - At the batteries with the booster on, **Left mouse** takes its leads off.
@@ -34,7 +35,9 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 
 ## With something carried (hold Left mouse)
 
-- A **can** at its own filler pours: diesel in the tank, water in the radiator, oil in the engine. Take the cap off first.
+- A **can** at its own filler pours: diesel in the tank, water in the radiator, oil in the engine. Take the cap off and put it down first. The can tips over her filler and you see it run in; let go and it rights itself.
+- The cans are see-through: you see how much is left, and it sloshes as you carry it.
+- Her **cap** at its open filler: **Left mouse** screws it back on.
 - The **booster pack** at the terminals clamps on. The **charged pair** at the terminals fits them.
 
 After a ford: [[after-a-ford]]. Where these things come from: [[bench]]. Carrying: [[hot-bar]].

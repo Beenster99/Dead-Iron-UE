@@ -1,0 +1,189 @@
+// The see-through cans and the fluid sloshing in them (Source/DeadIron/Sim/Kit/Fluids), and the filler
+// caps drawn on a truck. The person, 2026-11-30: "make the fluid (oil and water) slosh about in the
+// semi-transparent container (same as Torque Shed UE)", and keep a close eye on z-fighting. Run from
+// the repository root (ctest does). Docs/Fix.md "Caps, cans and pouring".
+#include <cmath>
+#include <string>
+
+#include "Kit/Fluids.h"
+#include "Kit/Items.h"
+#include "simtest.h"
+
+using namespace DeadIronFluid;
+
+namespace
+{
+double Dot(const Vec& A, const Vec& B) { return A.X * B.X + A.Y * B.Y + A.Z * B.Z; }
+
+// Every triangle faces the way its normals point (Unreal's front face is -(P1 - P0) x (P2 - P0)).
+bool FacesOut(const Geo& G)
+{
+	for (size_t I = 0; I + 2 < G.T.size(); I += 3)
+	{
+		const Vec& A = G.P[size_t(G.T[I])];
+		const Vec& B = G.P[size_t(G.T[I + 1])];
+		const Vec& C = G.P[size_t(G.T[I + 2])];
+		const Vec E1{B.X - A.X, B.Y - A.Y, B.Z - A.Z}, E2{C.X - A.X, C.Y - A.Y, C.Z - A.Z};
+		const Vec Face{-(E1.Y * E2.Z - E1.Z * E2.Y), -(E1.Z * E2.X - E1.X * E2.Z), -(E1.X * E2.Y - E1.Y * E2.X)};
+		const Vec& Na = G.N[size_t(G.T[I])];
+		const Vec& Nb = G.N[size_t(G.T[I + 1])];
+		const Vec& Nc = G.N[size_t(G.T[I + 2])];
+		if (Dot(Face, {Na.X + Nb.X + Nc.X, Na.Y + Nb.Y + Nc.Y, Na.Z + Nb.Z + Nc.Z}) < 0.0) return false;
+	}
+	return true;
+}
+
+bool Finite(const Geo& G)
+{
+	for (const Vec& P : G.P)
+		if (!std::isfinite(P.X) || !std::isfinite(P.Y) || !std::isfinite(P.Z)) return false;
+	return true;
+}
+
+// The fluid's body lies at least Gap inside the plastic everywhere (sampled round each of its rings):
+// the two never fight for the same pixels.
+double LeastGap(const Vessel& V)
+{
+	double Least = 1e9;
+	for (const Ring& In : V.Inner)
+	{
+		const Ring Out = RingAt(V.Body, In.Z);
+		for (int K = 0; K < 64; ++K)
+		{
+			double X, Y;
+			SuperPoint(In, 2.0 * 3.14159265358979 * K / 64.0, X, Y);
+			// How far in from the outside along the same direction from the outside's middle.
+			const double Dx = X - Out.OffX, Dy = Y - Out.OffY;
+			double Ox, Oy;
+			// (The superellipse's point in that direction, found by stepping round it.)
+			double Best = 1e9, BestR = 0.0;
+			for (int J = 0; J < 720; ++J)
+			{
+				const double T = 2.0 * 3.14159265358979 * J / 720.0;
+				SuperPoint(Out, T, Ox, Oy);
+				const double A = std::atan2(Oy - Out.OffY, Ox - Out.OffX);
+				const double D = std::fabs(std::remainder(A - std::atan2(Dy, Dx), 2.0 * 3.14159265358979));
+				if (D < Best)
+				{
+					Best = D;
+					BestR = std::hypot(Ox - Out.OffX, Oy - Out.OffY);
+				}
+			}
+			Least = std::min(Least, BestR - std::hypot(Dx, Dy));
+		}
+	}
+	return Least;
+}
+} // namespace
+
+int main()
+{
+	DeadIronKit::ItemTable Items;
+	std::string E;
+	SIMTEST_CHECK(Items.LoadFile("Data/Kit/items.json", &E), "Data/Kit/items.json loads");
+
+	SIMTEST_SECTION("1. Each fluid comes in a see-through can with its fluid inside it");
+	for (const char* Kind : {"water", "engineOil", "jerry"})
+	{
+		const DeadIronKit::ItemKind* K = Items.Find(Kind);
+		if (!SIMTEST_CHECK(K != nullptr, (std::string(Kind) + " is in items.json").c_str())) continue;
+		SIMTEST_CHECK(K->Actor == "/Script/DeadIron.DIFluidCan", (std::string(Kind) + " is drawn as a fluid can").c_str());
+		Vessel V;
+		const std::string N = Kind;
+		if (!SIMTEST_CHECK(Build(Kind, K->Capacity, V), (N + ": built").c_str())) continue;
+		std::printf("    %s: %.0f l, shell %d tris, cap %d, fluid %d; holds %.1f l; sloshes at %.2f Hz\n", Kind, K->Capacity, V.Shell.Triangles(),
+			V.Cap.Triangles(), V.Liquid.Triangles(), V.InnerLitres, V.Freq);
+		SIMTEST_CHECK(!V.Cap.Empty(), (N + ": has a cap").c_str());
+		SIMTEST_CHECK(Finite(V.Shell) && Finite(V.Liquid) && Finite(V.Cap), (N + ": every point is a number").c_str());
+		SIMTEST_CHECK(FacesOut(V.Shell) && FacesOut(V.Liquid) && FacesOut(V.Cap), (N + ": every triangle faces out").c_str());
+		SIMTEST_CHECK(V.InnerLitres >= K->Capacity * 0.98, (N + ": what it holds fits inside it").c_str());
+		SIMTEST_CHECK(V.InnerLitres <= K->Capacity * 1.6, (N + ": no huge empty can for a little fluid").c_str());
+		const double Gap = LeastGap(V);
+		std::printf("    %s: the fluid is at least %.2f cm inside the plastic\n", Kind, Gap);
+		SIMTEST_CHECK(Gap >= 0.2, (N + ": the fluid never touches the plastic (no z-fighting)").c_str());
+		bool bUp = true;
+		for (size_t I = 1; I < V.HeightAt.size(); ++I) bUp = bUp && V.HeightAt[I] > V.HeightAt[I - 1];
+		SIMTEST_CHECK(bUp, (N + ": the level rises as it fills").c_str());
+		SIMTEST_CHECK(SurfaceHeight(V, 0.0) > 0.0 && SurfaceHeight(V, 1.0) < V.Spout.Z, (N + ": full, the level is below its neck").c_str());
+		SIMTEST_CHECK(V.Spout.X > 0.0 && V.Spout.Z > V.Body.back().Z - 0.5, (N + ": its neck is at the top, at the front").c_str());
+		SIMTEST_CHECK(V.SpoutRadius > 0.5, (N + ": its neck has a bore to pour through").c_str());
+		// Half full by volume is not half way up a bottle with a shoulder: lower.
+		SIMTEST_CHECK(SurfaceHeight(V, 0.5) < 0.5 * (V.HeightAt.front() + V.HeightAt.back()) + 0.5, (N + ": half full sits at or below half its height").c_str());
+	}
+	{
+		Vessel V;
+		SIMTEST_CHECK(!Build("booster", 10, V), "a booster pack isn't a fluid can");
+	}
+
+	SIMTEST_SECTION("2. The fluid sloshes as the can is swung, and settles");
+	{
+		Vessel V;
+		Build("water", 10, V);
+		Slosh S;
+		const double Dt = 1.0 / 60.0;
+		Vec Pos;
+		for (int I = 0; I < 30; ++I) StepSlosh(S, Pos, Dt, V.Freq);
+		const Vec Still = StepSlosh(S, Pos, Dt, V.Freq);
+		SIMTEST_CHECK(Still.Z > 0.9999, "held still, the surface lies flat");
+		// Carried forward (+x), sped up hard for a third of a second: the fluid piles up at the back, so the
+		// surface's normal leans forward (it rises toward -x).
+		double Speed = 0.0, MaxLean = 0.0;
+		for (int I = 0; I < 20; ++I)
+		{
+			Speed += 600.0 * Dt;
+			Pos.X += Speed * Dt;
+			const Vec N = StepSlosh(S, Pos, Dt, V.Freq);
+			MaxLean = std::max(MaxLean, N.X);
+		}
+		std::printf("    leant %.3f forward speeding up\n", MaxLean);
+		SIMTEST_CHECK(MaxLean > 0.15, "speeding up, the surface leans against it");
+		// Stopped dead: it swings back past flat, then settles within a few seconds.
+		double MinLean = 0.0;
+		for (int I = 0; I < 60; ++I)
+		{
+			const Vec N = StepSlosh(S, Pos, Dt, V.Freq);
+			MinLean = std::min(MinLean, N.X);
+		}
+		std::printf("    swung back to %.3f stopping\n", MinLean);
+		SIMTEST_CHECK(MinLean < -0.1, "stopped dead, it swings back the other way");
+		for (int I = 0; I < 60 * 8; ++I) StepSlosh(S, Pos, Dt, V.Freq);
+		const Vec Settled = StepSlosh(S, Pos, Dt, V.Freq);
+		SIMTEST_CHECK(std::fabs(Settled.X) < 0.01 && Swinging(S) < 0.05, "eight seconds later it has settled");
+		// Teleported across the shed (put down, picked up elsewhere): no great slosh from that.
+		Pos.X += 900.0;
+		const Vec Jump = StepSlosh(S, Pos, Dt, V.Freq);
+		SIMTEST_CHECK(std::fabs(Jump.X) < 0.05, "a jump across the shed doesn't fling it");
+		// Never past what a real surface can lean.
+		Slosh Hard;
+		Vec P2;
+		bool bBounded = true;
+		for (int I = 0; I < 200; ++I)
+		{
+			P2.Y += (I % 2 ? 40.0 : -40.0);
+			const Vec N = StepSlosh(Hard, P2, Dt, V.Freq);
+			bBounded = bBounded && std::isfinite(N.X) && std::fabs(Hard.TiltY) <= 0.7 + 1e-9;
+		}
+		SIMTEST_CHECK(bBounded, "shaken hard it stays bounded");
+	}
+
+	SIMTEST_SECTION("3. The filler caps drawn on her");
+	{
+		for (const double R : {5.8, 5.0, 4.5})
+		{
+			Geo G;
+			CapShape(R, G);
+			char What[96];
+			std::snprintf(What, sizeof What, "a %.1f cm cap is drawn, faces out and stands %.1f cm", R, CapHeight(R));
+			SIMTEST_CHECK(!G.Empty() && FacesOut(G) && Finite(G), What);
+			double Top = 0.0, Wide = 0.0;
+			for (const Vec& P : G.P)
+			{
+				Top = std::max(Top, P.Z);
+				Wide = std::max(Wide, std::hypot(P.X, P.Y));
+			}
+			SIMTEST_CHECK(std::fabs(Top - CapHeight(R)) < 0.01, "its height is what CapHeight says");
+			SIMTEST_CHECK(Wide <= R * 1.2, "its bar doesn't stick out past a hand's grip");
+		}
+	}
+	return SimTest::Finish("fluids_test");
+}

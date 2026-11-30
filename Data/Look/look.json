@@ -109,6 +109,18 @@
    "name": "Can of engine oil",
    "about": "Tops up an engine's oil"
   },
+  "kit:fuelCap": {
+   "name": "Tank's filler cap",
+   "about": "Screws on her fuel tank's filler; off to fill her"
+  },
+  "kit:radCap": {
+   "name": "Radiator cap",
+   "about": "Screws on her radiator's neck; off to top up her water"
+  },
+  "kit:oilCap": {
+   "name": "Oil filler cap",
+   "about": "Screws on her engine's oil filler; off to top up her oil"
+  },
   "kit:booster": {
    "name": "Booster pack",
    "about": "Jump-starts a truck with a flat battery"

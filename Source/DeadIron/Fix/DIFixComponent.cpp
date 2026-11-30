@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
 #include "Fix/DIFixSubsystem.h"
+#include "Fix/DIFillerLook.h"
 #include "Fix/DIHandLevers.h"
 #include "Exhaust/DIExhaustComponent.h"
 #include "GameFramework/HUD.h"
@@ -140,6 +141,9 @@ void UDIFixComponent::BeginPlay()
 		UDIHandLevers* Levers = NewObject<UDIHandLevers>(T, TEXT("HandLevers"));
 		Levers->RegisterComponent();
 	}
+	// Her filler caps, drawn on her and kept by the host when they're off (Fix/DIFillerLook).
+	Fillers = NewObject<UDIFillerLook>(T, TEXT("FillerLook"));
+	Fillers->RegisterComponent();
 }
 
 void UDIFixComponent::EndPlay(const EEndPlayReason::Type Reason)
