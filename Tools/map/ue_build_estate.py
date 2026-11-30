@@ -574,7 +574,14 @@ def surface_function(tex, spec, weights, mpc, mpc_names):
     so the rut patch and the ground beside it match at the rim; plain earth without the weight pictures.
     (Until 0.3.0 it read RVT_EstateGround. In the packaged game that texture's pages came back unwritten,
     black and glossy, and the patch round a truck showed as black and mirror-like polygons.)"""
-    mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    # Rebuilt in place, never deleted: the rut patch's M_GroundPatch calls it, and a deleted function leaves
+    # that call pointing at nothing ("Missing function input 'BaseColor'").
+    path = DEST + "/MF_GroundSurface"
+    mf = unreal.load_asset(path) if eal.does_asset_exist(path) else None
+    if isinstance(mf, unreal.MaterialFunction):
+        mel.delete_all_material_expressions_in_function(mf)
+    else:
+        mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
     g = Graph(mf, True)
     if weights:
@@ -1147,6 +1154,15 @@ def build():
     mpc, mpc_names = weather_mpc()
     rvt, kind = ground_rvt()
     surface = surface_function(tex, spec, weights, mpc, mpc_names)
+    # The ground builder (MF_GroundRuts, M_GroundPatch) runs here, BEFORE the ground's material: it makes
+    # MF_GroundRuts afresh, and run after M_EstateGround it left that material calling a deleted function, so
+    # the ground drew base colour 0 and roughness 0 (black and glossy: the sky's pale grey-white in it, Si-Beast
+    # 0.4.0). MF_GroundSurface is rebuilt in place above, so the patch's call to it survives either way.
+    ground_builder = os.path.join(project(), "Tools", "ue_build_ground.py")
+    if os.path.exists(ground_builder):
+        log("running Tools/ue_build_ground.py first, so the ground's material calls the MF_GroundRuts it makes")
+        import runpy
+        runpy.run_path(ground_builder, run_name="__main__")
     ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights)
     farm = far_material(tex, spec)
     field_far = ground_material(tex, spec, None, None, None, mpc, mpc_names, weights, far=True) if weights else farm
@@ -1197,14 +1213,8 @@ def build():
     log("estate built: %d tiles, %d far pieces, %d bridges, %d water pieces; %s" % (
         len(tiles), len(far), len(bridges), len(water),
         "now build its HLODs (the WorldPartitionHLODsBuilder line in this file's notes)" if partitioned else "not partitioned"))
-    # The rut patch's material calls MF_GroundSurface, which was just made afresh: a call to the old one comes
-    # out unwired ("(Function MF_GroundRuts) Missing function input 'BaseColor'" on M_GroundPatch, Si-Beast
-    # 0.3.0). So the ground builder is run again here, rather than hanging on someone remembering to.
-    ground = os.path.join(project(), "Tools", "ue_build_ground.py")
-    if os.path.exists(ground):
-        log("running Tools/ue_build_ground.py again, so the rut patch takes this MF_GroundSurface")
-        import runpy
-        runpy.run_path(ground, run_name="__main__")
+    # (The ground builder ran before the ground's material, above. Don't run it again after: it makes
+    # MF_GroundRuts afresh, which leaves M_EstateGround calling a deleted function.)
 
 
 # (Tools/mapbaker/ue_build_baked.py borrows this file's makers with DI_ESTATE_LIBRARY=1: no estate built then.)
