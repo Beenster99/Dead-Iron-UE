@@ -98,7 +98,8 @@ rear hook; her front wheels steer where the bar points (Sim/Vehicle/Hitch.h). Sh
 hook comes within 0.9 m of her bar's eye, as Dead Iron's trailers do. Her deck is the Carrier's model with
 her own rails (`deck`: foot 8.2 m behind her middle, hinge and crest 5.0 m back and 1.15 m up, headboard
 `stop` -1.5, 60 t). Her ramps stand 1.2 m either side of her centre line, 0.8 m wide (`rampX`,
-`rampWidth`: drawn only).
+`rampWidth`: drawn only). Too long for the shed's truck bay (her nose would stand over the pit's steps),
+she is stood beside it when ordered (`shedBay.on` false: `UDIShedSubsystem::HostOrder`, Tools/shed/bays.py).
 
 **Her winch** is wound off the truck towing her (`winch.drive: "tug"`; Dead Iron copies the towing truck's
 engine to her each tick): its drum turns at `speed` (0.14 m/s) at 1000 of her tug's revs, nothing standing

@@ -649,5 +649,9 @@
   "driveOff": 1.0,
   "rampX": 1.2,
   "rampWidth": 0.8
+ },
+ "shedBay": {
+  "about": "Dead Iron UE: too long for the shed's truck bay (her nose would stand over the pit's steps): the noticeboard stands her beside it (Tools/shed/bays.py, UDIShedSubsystem::HostOrder)",
+  "on": false
  }
 }
