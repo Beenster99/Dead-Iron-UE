@@ -35,8 +35,9 @@ The game will run this from the Make a map menu with the Python it ships with. P
 Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
 to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.
 
-Packs stay centred on their square's middle (Tools/map assumes it). The baked level moves its yard rig to
-the pack's `sites.yard` at load rather than the baker shifting the field.
+Packs stay centred on their square's middle (Tools/map assumes it). The baked level carries its yard rig
+(starts, truck bay, title camera) to the pack's `sites.yard` at load rather than the baker shifting the
+field (Docs/Map.md "The yard rig").
 
 ## Licences
 
