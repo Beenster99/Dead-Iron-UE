@@ -329,6 +329,8 @@ def dress_all(parents):
         manifest = json.load(open(os.path.join(folder, "vehicle.json")))
         base = "/Game/Vehicles/%s/SM_%s_" % (title(kind), title(kind))
         jobs = [(base + p["id"], os.path.join(folder, p["file"])) for p in manifest["parts"]]
+        # The cab's levers are meshes of their own (SM_<Kind>_lever_<id>, Docs/Dash.md): dress them too.
+        jobs += [(base + l["mesh"], os.path.join(folder, l["file"])) for l in manifest.get("levers", [])]
         jobs.append((base + "Assembled", os.path.join(folder, "%s_assembled.glb" % kind)))
         for path, glb in jobs:
             if not os.path.exists(glb):
