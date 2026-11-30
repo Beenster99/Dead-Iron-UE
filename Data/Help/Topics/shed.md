@@ -3,7 +3,7 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, bays, bay lines, floor paint, pit, inspection pit, underneath, under the truck, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
+keywords: shed, barn, bays, bay lines, floor paint, pit, inspection pit, underneath, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
