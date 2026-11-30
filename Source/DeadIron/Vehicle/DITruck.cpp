@@ -1,4 +1,6 @@
 #include "Vehicle/DITruck.h"
+
+#include "Avatar/CabHands.h"
 #include "UI/DIPrompts.h"
 #include "Condition/DIConditionLook.h"
 #include "ProceduralMeshComponent.h"
@@ -38,6 +40,8 @@
 #include "Sim/VehicleLook/TyreSquash.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/DITruckLamps.h"
+#include "Vehicle/DITruckReach.h"
 
 // (Her own: LogDITruck is the subsystem's, file-static, and unity builds join the two files.)
 DEFINE_LOG_CATEGORY_STATIC(LogDITruckModel, Log, All);
@@ -76,6 +80,11 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 		std::string Error;
 		if (!DeadIronSim::ReadCabsFile(TCHAR_TO_UTF8(*Path), Seats, &Error))
 			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
+		// The driver's eye where the player's body sits (Data/Avatar/seats.json "eyeUp", Docs/Avatar.md):
+		// Dead Iron's eye had no body under it, and a man's on her seat is a little higher.
+		std::map<std::string, double> Ups;
+		if (DeadIronAvatar::ReadSeatEyeUps(TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json"))), Ups))
+			DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
 	}
 	return Seats;
 }
@@ -204,7 +213,21 @@ void ADITruck::Build()
 	WheelMeshes.Reset();
 	WheelBase.Reset();
 	WheelSquashes.Reset();
-	if (BuildModel()) Body->SetVisibility(false);
+	// Her lamps (every machine draws them from her controls: Vehicle/DITruckLamps).
+	if (!FindComponentByClass<UDITruckLamps>())
+	{
+		UDITruckLamps* Lamps = NewObject<UDITruckLamps>(this, TEXT("Lamps"));
+		Lamps->RegisterComponent();
+	}
+	if (BuildModel())
+	{
+		Body->SetVisibility(false);
+		// People on foot bump into her parts and her body behind her engine bay (Vehicle/DITruckReach), not one
+		// box round all of her: her Body box stops answering to them.
+		UDITruckReach* Reach = NewObject<UDITruckReach>(this, TEXT("Reach"));
+		Reach->RegisterComponent();
+		if (Reach->Build(FVector(Lo.x, Lo.y, Lo.z), FVector(Hi.x, Hi.y, Hi.z))) Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
 	else
 	{
 		static UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -493,6 +516,7 @@ void ADITruck::EndSimTick(int32 Tick)
 	Snap.Speed = float(S.Speed);
 	Snap.Controls = Applied;
 	Snap.Controls.Gear = int8(S.Gear);
+	Snap.Controls.Range = uint8(S.Range ? 1 : 0);   // (as she is: the HUD's RATIO)
 	Snap.bRunning = S.Engine.Running;
 	Snap.bCranking = S.Engine.Cranking;
 }
@@ -699,6 +723,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
 		if (bWantCab != bCabView) ApplyView(bWantCab);
 		if (bCabView) CabFrame();
+		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
 		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
 		if (HasAuthority()) Applied = Want;
 		else
@@ -711,30 +736,8 @@ void ADITruck::Tick(float DeltaSeconds)
 				SendWait = SendEvery;
 			}
 		}
-		ShowReadout();
 	}
 	if (!HasAuthority()) ShowClient(DeltaSeconds);
-}
-
-void ADITruck::ShowReadout() const
-{
-	if (!GEngine || !SimPtr) return;
-	const FDITruckSnap& S = Snap;
-	const int32 G = Want.Gear;
-	const FString Gear = G < 0 ? FString(TEXT("R")) : G == 0 ? FString(TEXT("N")) : FString::FromInt(G);
-	const FString Name(UTF8_TO_TCHAR(SimPtr->Spec().Name.c_str()));
-	const FString Line = FString::Printf(TEXT("%s   %.0f km/h   %.0f rpm   gear %s %s   %s%s%s%s%s"), *Name,
-		FMath::Abs(S.Speed) * 3.6f, S.Rpm, *Gear, Want.Range ? TEXT("high") : TEXT("low"), Want.bMaster ? TEXT("master on") : TEXT("master off"),
-		S.bRunning ? TEXT("   running") : S.bCranking ? TEXT("   cranking") : TEXT(""), Want.bHandbrake ? TEXT("   handbrake") : TEXT(""),
-		Want.bFourWD ? TEXT("   4WD") : TEXT(""), Want.bDiffLock ? TEXT("   diff lock") : TEXT(""));
-	GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()), 0.f, FColor::White, Line);
-	// In water: how deep up her, and a warning while her intake is under (her engine is drinking it).
-	if (S.WaterLineCm > 0)
-	{
-		const FString Wet = S.WadingCm > 0 ? FString::Printf(TEXT("WATER AT HER AIR INTAKE: back off, slow down   (water %d cm up her)"), int32(S.WaterLineCm))
-										   : FString::Printf(TEXT("wading: water %d cm up her%s"), int32(S.WaterLineCm), S.BowCm > 10 ? TEXT(", bow wave building: slow down") : TEXT(""));
-		GEngine->AddOnScreenDebugMessage(uint64(GetUniqueID()) + 1, 0.f, S.WadingCm > 0 ? FColor::Red : FColor::Cyan, Wet);
-	}
 }
 
 // ---- getting in and out (host) ----
@@ -826,7 +829,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
-			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right")})
+			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right"), TEXT("Lights")})
 		Make(Name, B);
 	MapKeys();
 	// [front end] Settings > Controller (key bindings, look speeds, the steering stick): mapped again at once.
@@ -874,6 +877,7 @@ void ADITruck::MapKeys()
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
 	Keys(TEXT("Right"), EDIKey::RightTruck);
+	Keys(TEXT("Lights"), EDIKey::Lights);
 }
 
 void ADITruck::AddMapping()
@@ -940,6 +944,7 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADITruck::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADITruck::OnLeave);
 	In->BindAction(Action(TEXT("Right")), ETriggerEvent::Started, this, &ADITruck::OnRight);
+	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADITruck::OnLights);
 }
 
 void ADITruck::OnThrottle(const FInputActionValue& V) { ThrottleIn = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
@@ -949,6 +954,14 @@ void ADITruck::OnSteer(const FInputActionValue& V) { SteerIn = FMath::Clamp(V.Ge
 void ADITruck::OnLook(const FInputActionValue& V)
 {
 	const FVector2D D = V.Get<FVector2D>();
+	// A lever or the wheel in the mouse's hand: the mouse works it instead of looking (Dead Iron's takeWork).
+	if (bCabView && !GripId.IsEmpty())
+	{
+		const float Up = FDISettings::Get().bInvertLook ? -D.Y : D.Y;
+		GripDrag += FVector2D(D.X, -Up);   // (right, and back toward you)
+		return;
+	}
+	if (!D.IsNearlyZero() && GetWorld()) LastLookAt = GetWorld()->GetRealTimeSeconds();
 	AddControllerYawInput(D.X);
 	AddControllerPitchInput(-D.Y);
 }
@@ -968,7 +981,9 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::Handbrake)) OnHandbrake();
 	if (Just(EDIKey::GearUp)) OnGearUp();
 	if (Just(EDIKey::GearDown)) OnGearDown();
-	if (Just(EDIKey::Range)) OnRange();
+	// (Outside, the D-pad up moves the camera nearer when it is the range's too: ChaseFrame.)
+	const bool bRangeIsZoom = !bCabView && FDIKeys::GetPad(EDIKey::Range, true) == FDIKeys::GetPad(EDIKey::CamCloser, true);
+	if (Just(EDIKey::Range) && !bRangeIsZoom) OnRange();
 	if (Just(EDIKey::FourWD)) OnFourWD();
 	if (Just(EDIKey::DiffLock)) OnDiffLock();
 	if (Just(EDIKey::Master)) OnMaster();
@@ -977,6 +992,7 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::HandThrottleDown)) OnHandThrottleDown();
 	if (Just(EDIKey::View)) OnView();
 	if (Just(EDIKey::RightTruck)) OnRight();   // (no button by default: Dead Iron has none)
+	if (Just(EDIKey::Lights)) OnLights();      // (LB + X, Dead Iron's)
 	// The starter, held (LB + A): let go, it is the keys' again.
 	const bool bPadStarter = FDIKeys::PadDown(PC, EDIKey::Starter, true);
 	if (bPadStarter) Want.bStarter = true;
@@ -989,9 +1005,10 @@ void ADITruck::PadControls()
 
 void ADITruck::OnPadLook(const FInputActionValue& V)
 {
-	// Round her from outside, up on the stick lifts the camera over her and looks down on her, as Dead
-	// Iron's orbit does (and as the player expects of a chase camera). In the cab it is the head: up looks up.
-	FDIPad::Look(this, V.Get<FVector2D>(), !bCabView);
+	// Up looks up, in the cab and round her from outside alike (the owner, 0.4.0).
+	const FVector2D D = V.Get<FVector2D>();
+	if (D.Size() > 0.2f && GetWorld()) LastLookAt = GetWorld()->GetRealTimeSeconds();
+	FDIPad::Look(this, D);
 }
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
@@ -1009,6 +1026,7 @@ void ADITruck::OnFourWD() { Want.bFourWD = !Want.bFourWD; }
 void ADITruck::OnDiffLock() { Want.bDiffLock = !Want.bDiffLock; }
 void ADITruck::OnMaster() { Want.bMaster = !Want.bMaster; }
 void ADITruck::OnStop() { Want.bStop = !Want.bStop; }
+void ADITruck::OnLights() { Want.bLights = !Want.bLights; }
 void ADITruck::OnHandThrottleUp() { Want.HandThrottle = FMath::Min(1.f, Want.HandThrottle + 0.1f); }
 void ADITruck::OnHandThrottleDown() { Want.HandThrottle = FMath::Max(0.f, Want.HandThrottle - 0.1f); }
 
@@ -1056,7 +1074,7 @@ void ADITruck::ApplyView(bool bCab)
 		Arm->bEnableCameraLag = true;
 		Arm->bDoCollisionTest = true;
 		Arm->bUsePawnControlRotation = true;
-		Arm->TargetArmLength = ChaseLength;
+		Arm->TargetArmLength = ChaseLength * ChaseZoom;
 		// From behind her, looking the way she points.
 		if (C) C->SetControlRotation(FRotator(-10.f, (GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));
 	}
@@ -1065,6 +1083,7 @@ void ADITruck::ApplyView(bool bCab)
 		bCabStarterHeld = false;
 		Want.bStarter = false;
 	}
+	if (!GripId.IsEmpty()) LetGo();
 }
 
 void ADITruck::CabFrame()
@@ -1090,28 +1109,213 @@ void ADITruck::CabFrame()
 	}
 	if (bCabStarterHeld) Want.bStarter = true;
 
-	// What the dot is on: her controls, along the look, in her design frame (the same rule SimTest/Cab checks).
+	// A lever or the wheel in the mouse's hand: worked by the drag until the button is let go.
+	if (!GripId.IsEmpty())
+	{
+		GripFrame(PC);
+		return;
+	}
+
+	// What the dot is on: her controls, along the look, in her design frame (the same rule SimTest/Cab checks),
+	// else her steering wheel.
 	AimedCab = nullptr;
 	if (PC->bShowMouseCursor) return;   // (a menu or a panel is up)
 	const FTransform Frame = DesignFrame();
 	const FVector From = Frame.InverseTransformPosition(Camera->GetComponentLocation());
 	const FVector Dir = Frame.InverseTransformVectorNoScale(Camera->GetForwardVector());
-	AimedCab = DeadIronSim::PickCabControl(*S, DITruckFrame::FromUnreal(From), V3(Dir.X, Dir.Z, Dir.Y).Normalized());
-	if (!AimedCab) return;
-	const bool bPress = FDIKeys::Just(PC, EDIKey::SeatWork) || FDIKeys::PadJust(PC, EDIKey::SeatWork, true);
-	const bool bBack = FDIKeys::Just(PC, EDIKey::SeatWorkBack) || FDIKeys::PadJust(PC, EDIKey::SeatWorkBack, true);
-	if (bPress || bBack) PressCabControl(UTF8_TO_TCHAR(AimedCab->Id.c_str()), bBack && !bPress);
+	const V3 Eye = DITruckFrame::FromUnreal(From), Look = V3(Dir.X, Dir.Z, Dir.Y).Normalized();
+	AimedCab = DeadIronSim::PickCabControl(*S, Eye, Look);
+	double WheelAt = 0.0;
+	const bool bWheel = !AimedCab && DeadIronDash::PickWheel(*S, Eye, Look, WheelAt);
+	if (!AimedCab && !bWheel) return;
+	const FString Id = AimedCab ? FString(UTF8_TO_TCHAR(AimedCab->Id.c_str())) : FString(TEXT("wheel"));
+	// The mouse: a click throws a switch, the starter is held, a lever or the wheel is taken and dragged.
+	// The controller's A presses it as before (a lever a notch).
+	const bool bTestPress = bTestPressNow;
+	bTestPressNow = false;
+	if (FDIKeys::Just(PC, EDIKey::SeatWork) || bTestPress) TakeGrip(Id, false);
+	else if (FDIKeys::Just(PC, EDIKey::SeatWorkBack)) TakeGrip(Id, true);
+	else if (AimedCab && FDIKeys::PadJust(PC, EDIKey::SeatWork, true)) PressCabControl(Id, false);
+	if (!GripId.IsEmpty()) return;
 	// What it is and how to work it, in the band of prompts (keys or pad buttons as used: UI/DIPrompts).
 	{
-		const FString Id = UTF8_TO_TCHAR(AimedCab->Id.c_str());
-		const bool bWorks = Id != TEXT("lamps") && Id != TEXT("workLights") && Id != TEXT("winch");
-		const bool bTwoWay = Id == TEXT("gear") || Id == TEXT("handThrottle") || Id == TEXT("ctis");
 		const FString Click = FDIPrompts::Key(EDIKey::SeatWork), Back = FDIPrompts::Key(EDIKey::SeatWorkBack);
-		const FString Line = !bWorks ? FString::Printf(TEXT("%s   (not working yet)"), UTF8_TO_TCHAR(AimedCab->Label.c_str()))
-			: bTwoWay ? FString::Printf(TEXT("%s   %s: up / more   %s: down / less"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click, *Back)
-					  : FString::Printf(TEXT("%s   %s"), UTF8_TO_TCHAR(AimedCab->Label.c_str()), *Click);
+		const FString Label = AimedCab ? FString(UTF8_TO_TCHAR(AimedCab->Label.c_str())) : FString(TEXT("Steering wheel"));
+		const DeadIronDash::EGrip G = DeadIronDash::GripOf(TCHAR_TO_UTF8(*Id));
+		FString Line;
+		if (Id == TEXT("workLights")) Line = FString::Printf(TEXT("%s   (not working yet)"), *Label);
+		else if (G == DeadIronDash::EGrip::Wheel) Line = FString::Printf(TEXT("%s   hold %s and drag left / right to steer"), *Label, *Click);
+		else if (G == DeadIronDash::EGrip::Lever)
+		{
+			FString Fwd, Bk;
+			LeverWords(Id, Fwd, Bk);
+			Line = FString::Printf(TEXT("%s   hold %s and drag: forward %s, back %s   %s: a notch forward   %s: a notch back"), *Label, *Click, *Fwd, *Bk, *Click, *Back);
+		}
+		else if (G == DeadIronDash::EGrip::Held) Line = FString::Printf(TEXT("%s   %s: hold to turn her over"), *Label, *Click);
+		else Line = FString::Printf(TEXT("%s   %s"), *Label, *Click);
 		FDIPrompts::Add(Line, FColor(255, 230, 160));
 	}
+}
+
+void ADITruck::LeverWords(const FString& Id, FString& Fwd, FString& Bk) const
+{
+	// Which way does what, as Dead Iron's levers are labelled (truckView.ts): forward is notch 0.
+	if (Id == TEXT("gear")) Fwd = TEXT("up a gear"), Bk = TEXT("down a gear");
+	else if (Id == TEXT("range")) Fwd = TEXT("HIGH"), Bk = TEXT("LOW");
+	else if (Id == TEXT("fourWD")) Fwd = TEXT("front axle out"), Bk = TEXT("front axle IN");
+	else if (Id == TEXT("diffLock")) Fwd = TEXT("open"), Bk = TEXT("LOCKED");
+	else if (Id == TEXT("handbrake")) Fwd = TEXT("off"), Bk = TEXT("ON");
+	else if (Id == TEXT("handThrottle")) Fwd = TEXT("fewer revs"), Bk = TEXT("more revs");
+	else if (Id == TEXT("ctis")) Fwd = TEXT("tyres DOWN"), Bk = TEXT("tyres UP");
+	else if (Id == TEXT("winch")) Fwd = TEXT("pay out"), Bk = TEXT("wind in (held)");
+}
+
+int32 ADITruck::NotchOf(const FString& Id, int32& Last, int32& Home) const
+{
+	Home = -1;
+	Last = 1;
+	if (Id == TEXT("gear"))
+	{
+		// Forward is a higher gear: notch 0 her top, the last reverse.
+		const int32 Top = SimPtr ? int32(SimPtr->Spec().Gearbox.Gears.size()) - 2 : 4;
+		Last = Top + 1;
+		return Top - int32(Want.Gear);
+	}
+	if (Id == TEXT("range")) return Want.Range ? 0 : 1;
+	if (Id == TEXT("fourWD")) return Want.bFourWD ? 1 : 0;
+	if (Id == TEXT("diffLock")) return Want.bDiffLock ? 1 : 0;
+	if (Id == TEXT("handbrake")) return Want.bHandbrake ? 1 : 0;
+	if (Id == TEXT("handThrottle"))
+	{
+		Last = 10;
+		return FMath::RoundToInt(Want.HandThrottle * 10.f);
+	}
+	if (Id == TEXT("ctis"))
+	{
+		Last = 2;
+		return int32(Want.Ctis) + 1;
+	}
+	if (Id == TEXT("winch"))
+	{
+		Last = 2;
+		Home = 1;
+		return 1;
+	}
+	return 0;
+}
+
+void ADITruck::SetNotch(const FString& Id, int32 Notch)
+{
+	if (Id == TEXT("gear"))
+	{
+		const int32 Top = SimPtr ? int32(SimPtr->Spec().Gearbox.Gears.size()) - 2 : 4;
+		Want.Gear = int8(FMath::Clamp(Top - Notch, -1, Top));
+	}
+	else if (Id == TEXT("range")) Want.Range = Notch == 0 ? 1 : 0;
+	else if (Id == TEXT("fourWD")) Want.bFourWD = Notch == 1;
+	else if (Id == TEXT("diffLock")) Want.bDiffLock = Notch == 1;
+	else if (Id == TEXT("handbrake")) Want.bHandbrake = Notch == 1;
+	else if (Id == TEXT("handThrottle")) Want.HandThrottle = FMath::Clamp(Notch / 10.f, 0.f, 1.f);
+	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(Notch - 1, -1, 1));
+	else if (Id == TEXT("winch")) GripWinch = FMath::Clamp(Notch - 1, -1, 1);
+}
+
+void ADITruck::TakeGrip(const FString& Id, bool bBack)
+{
+	const DeadIronDash::EGrip G = DeadIronDash::GripOf(TCHAR_TO_UTF8(*Id));
+	switch (G)
+	{
+	case DeadIronDash::EGrip::Click:
+	case DeadIronDash::EGrip::Held:
+		// (The starter is held while the button is: CabFrame lets go.)
+		PressCabControl(Id, bBack);
+		return;
+	case DeadIronDash::EGrip::Lever:
+	{
+		int32 Last = 1, Home = -1;
+		const int32 Now = NotchOf(Id, Last, Home);
+		Lever = DeadIronDash::TakeLever(Now, Last, Home);
+		break;
+	}
+	case DeadIronDash::EGrip::Wheel: break;
+	default: return;
+	}
+	GripId = Id;
+	bGripBack = bBack;
+	GripDrag = FVector2D::ZeroVector;
+}
+
+void ADITruck::GripFrame(APlayerController* PC)
+{
+	// Still held? (The button it was taken with; a hands-off test holds it by TestGrip.)
+	const bool bDown = bTestGrip ? bTestGripDown : FDIKeys::Down(PC, bGripBack ? EDIKey::SeatWorkBack : EDIKey::SeatWork);
+	const FVector2D Drag = GripDrag;
+	GripDrag = FVector2D::ZeroVector;
+	FString Fwd, Bk;
+	if (GripId == TEXT("wheel"))
+	{
+		// Mouse right turns her right; she stays where the wheel is left, as Dead Iron's.
+		SteerIn = float(DeadIronDash::SteerDrag(SteerIn, Drag.X, GripTune));
+		Want.Steer = SteerIn;
+		FDIPrompts::Add(TEXT("Steering wheel   drag left / right   let go to leave it there"), FColor(255, 230, 160));
+	}
+	else
+	{
+		const int32 N = DeadIronDash::DragLever(Lever, Drag.Y, GripTune);
+		if (Lever.bMoved) SetNotch(GripId, N);
+		LeverWords(GripId, Fwd, Bk);
+		FDIPrompts::Add(FString::Printf(TEXT("%s   drag forward: %s   back: %s"), AimedCab ? UTF8_TO_TCHAR(AimedCab->Label.c_str()) : *GripId, *Fwd, *Bk), FColor(255, 230, 160));
+	}
+	if (!bDown) LetGo();
+}
+
+void ADITruck::LetGo()
+{
+	if (GripId != TEXT("wheel") && !GripId.IsEmpty()) SetNotch(GripId, DeadIronDash::LetGoLever(Lever, bGripBack, GripTune));
+	GripWinch = 0;
+	GripId.Reset();
+	GripDrag = FVector2D::ZeroVector;
+}
+
+void ADITruck::TestGrip(bool bDown, FVector2D Drag)
+{
+	bTestGrip = true;
+	if (bDown && !bTestGripDown) bTestPressNow = true;
+	bTestGripDown = bDown;
+	if (!GripId.IsEmpty()) GripDrag += Drag;
+}
+
+void ADITruck::TestLooked()
+{
+	if (GetWorld()) LastLookAt = GetWorld()->GetRealTimeSeconds();
+}
+
+float ADITruck::LookIdle() const
+{
+	return GetWorld() ? float(GetWorld()->GetRealTimeSeconds() - LastLookAt) : 0.f;
+}
+
+void ADITruck::ChaseFrame(APlayerController* PC, float Dt)
+{
+	if (!PC || !Arm) return;
+	// Nearer and further: the mouse wheel a notch at a time, the D-pad while held (Settings > Controller).
+	if (!PC->bShowMouseCursor)
+	{
+		if (FDIKeys::Just(PC, EDIKey::CamCloser)) ChaseZoom = float(DeadIronDash::ChaseZoom(ChaseZoom, -1.0, ChaseTune));
+		if (FDIKeys::Just(PC, EDIKey::CamFurther)) ChaseZoom = float(DeadIronDash::ChaseZoom(ChaseZoom, 1.0, ChaseTune));
+		if (FDIKeys::PadDown(PC, EDIKey::CamCloser, true)) ChaseZoom = float(DeadIronDash::ChaseZoomHeld(ChaseZoom, -1, Dt, ChaseTune));
+		if (FDIKeys::PadDown(PC, EDIKey::CamFurther, true)) ChaseZoom = float(DeadIronDash::ChaseZoomHeld(ChaseZoom, 1, Dt, ChaseTune));
+	}
+	Arm->TargetArmLength = ChaseLength * ChaseZoom;
+	// Turned round her and left: back behind her, gently, once the look has been still a few seconds.
+	const float Idle = LookIdle();
+	if (Idle < ChaseTune.Wait) return;
+	const FRotator L = PC->GetControlRotation();
+	const float Behind = (GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw;
+	const float Yaw = float(DeadIronDash::SettleAngle(FRotator::NormalizeAxis(L.Yaw), Behind, Idle, Dt, ChaseTune));
+	const float Pitch = float(DeadIronDash::SettleAngle(FRotator::NormalizeAxis(L.Pitch), -10.0, Idle, Dt, ChaseTune));
+	if (!FMath::IsNearlyEqual(Yaw, FRotator::NormalizeAxis(L.Yaw), 0.001f) || !FMath::IsNearlyEqual(Pitch, FRotator::NormalizeAxis(L.Pitch), 0.001f))
+		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
 }
 
 bool ADITruck::PressCabControl(const FString& Id, bool bBack)
@@ -1131,8 +1335,9 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("diffLock")) OnDiffLock();
 	else if (Id == TEXT("handbrake")) OnHandbrake();
 	else if (Id == TEXT("handThrottle")) bBack ? OnHandThrottleDown() : OnHandThrottleUp();
+	else if (Id == TEXT("lamps")) OnLights();
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
-	else return false;   // (the headlamps, work lights and winch lever: not in the port yet)
+	else return false;   // (the work lights and the winch lever: not in the port yet)
 	return true;
 }
 

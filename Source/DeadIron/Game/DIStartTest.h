@@ -3,7 +3,7 @@
 // does, through the same keys (the player's own bindings, Game/DIKeys.h, pressed as real key events):
 //   start:play        Start Solo from the title gave a character
 //   start:truck       a truck to drive (ordered as the player would: OrderTruck)
-//   start:healthy     she is found with nothing wrong (Settings > Gameplay > How she's found, its default)
+//   start:healthy     she is found with nothing wrong (a truck stood with no condition asked for is sound)
 //   start:jack-in-hand  the trolley jack in hand is drawn where the player can see it
 //   start:jack-set    looking under her left sill, E sets the jack there (the prompt names the place)
 //   start:jack-up     Left mouse held pumps her up on it; it is the real model, clear of her tyres
@@ -12,9 +12,11 @@
 //   start:got-in      the Board key put the player in her seat
 //   start:hint        the cab says what to do next (the master switch first)
 //   start:master      the Master key turned the master switch on
+//   start:lamps       the Lights key put her headlamps on: beams lit, their glass and her tail lamps glow
 //   start:runs        holding the Starter key started her
 //   start:keeps-running  she is still running a few seconds later
 //   start:drove       Handbrake off, Gear Up, Throttle held: she went 8 m or more
+//   start:brake-lamps the Brake key held lights her brake lamps
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", then "DI TEST PASS start" if all
 // passed. It quits. Started by ADIGameMode::BeginPlay on the title and again after travel.
 #pragma once
@@ -43,7 +45,7 @@ public:
 	static constexpr float DriveCm = 800.f;
 
 private:
-	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done };
+	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Lamps, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done };
 	EStep Step = EStep::Title;
 	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
 	double Age = 0.0, StepAge = 0.0;

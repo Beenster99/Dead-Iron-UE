@@ -40,7 +40,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Board"), TEXT("Get in the driving seat (at a door)"), F, Walk, {EKeys::F, FKey()}, {PAD_(Gamepad_FaceButton_Top), NO_}},
 	{TEXT("Work"), TEXT("Work, or pick up / push (hold) what you look at; carrying: put it down at the square"), F, Hands, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("AltWork"), TEXT("Second work button (hold)"), F, Hands, {EKeys::RightMouseButton, FKey()}, {LB_(Gamepad_FaceButton_Top), NO_}},
-	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part, switch a work light"), F, Hands, {EKeys::E, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
+	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part, switch a work light (the left mouse does it too)"), F, Hands, {EKeys::E, EKeys::LeftMouseButton}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Drop"), TEXT("Put down what you're carrying where the square shows (as left mouse)"), F, Hands, {EKeys::G, FKey()}, {LB_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Pack"), TEXT("Put what you're carrying in the backpack"), F, Hands, {EKeys::Q, FKey()}, {PAD_(Gamepad_FaceButton_Right), NO_}},
 	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::Tab, FKey()}, {LB_(Gamepad_DPad_Up), NO_}},
@@ -89,9 +89,12 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("SeatWork"), TEXT("Press the switch, or take the lever, you look at"), D, Cab, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("SeatWorkBack"), TEXT("Move the lever you look at the other way (gear down, less)"), D, Cab, {EKeys::RightMouseButton, FKey()}, {NO_, NO_}},
 	{TEXT("Horn"), TEXT("Horn (hold; it sounds with the master switch on, weaker on flat batteries)"), D, Cab, {EKeys::H, FKey()}, {LB_(Gamepad_RightShoulder), NO_}},
+	{TEXT("Lights"), TEXT("Headlamps on / off (they want the master switch on)"), D, Cab, {EKeys::L, FKey()}, {LB_(Gamepad_FaceButton_Left), NO_}},
+	{TEXT("CamCloser"), TEXT("The view from behind her: nearer (in the cab the D-pad works the range)"), D, Driving, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_DPad_Up), NO_}},
+	{TEXT("CamFurther"), TEXT("The view from behind her: further off"), D, Driving, {EKeys::MouseScrollDown, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	{TEXT("Help"), TEXT("Help (the in-game manual)"), FD, Anywhere, {EKeys::F1, FKey()}, {PAD_(Gamepad_DPad_Up), PAD_(Gamepad_Special_Right)}},
 	{TEXT("Menu"), TEXT("The Esc menu (Esc on the keyboard always opens it)"), FD, Anywhere, {FKey(), FKey()}, {PAD_(Gamepad_Special_Right), LB_(Gamepad_Special_Right)}},
-	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::L, FKey()}, {NO_, NO_}},
+	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::BackSpace, FKey()}, {NO_, NO_}},
 	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
@@ -290,7 +293,8 @@ FString FDIKeys::Clash(EDIKey A)
 	}
 	// Dead Iron's own pair: on foot A both works and opens (its "use" was one button).
 	// And the winch's control box shares the triggers with the hoist remote in hand (never both in use).
-	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut"};
+	// And the D-pad up: the range in the cab, the view from behind her nearer outside (the person, 30 Nov 2026).
+	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser"};
 	const std::string Other = DeadIronFront::Clash(All, (size_t)A, Allowed);
 	if (Other.empty()) return FString();
 	for (int32 I = 0; I < (int32)EDIKey::Count; ++I)

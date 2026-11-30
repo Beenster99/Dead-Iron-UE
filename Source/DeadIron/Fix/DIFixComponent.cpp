@@ -82,59 +82,6 @@ void ResetHealthy(DeadIronSim::TruckState& T)
 	T.Stop = false;
 }
 
-void Circle(UCanvas* C, const FVector2D& At, float R, const FLinearColor& Col, float Thick = 2.f)
-{
-	const int32 N = 32;
-	for (int32 i = 0; i < N; i++)
-	{
-		const float A0 = 2.f * PI * i / N, A1 = 2.f * PI * (i + 1) / N;
-		FCanvasLineItem L(At + FVector2D(FMath::Cos(A0), FMath::Sin(A0)) * R, At + FVector2D(FMath::Cos(A1), FMath::Sin(A1)) * R);
-		L.SetColor(Col);
-		L.LineThickness = Thick;
-		C->DrawItem(L);
-	}
-}
-
-// A dial: its needle from Lo (at 7 o'clock) to Hi (at 5 o'clock) across 270 degrees.
-void Dial(UCanvas* C, UFont* F, const FVector2D& At, float R, float Value, float Lo, float Hi, const FString& Label, const FString& Read, float RedFrom = -1.f)
-{
-	FCanvasTileItem Face(At - FVector2D(R, R), FVector2D(2 * R, 2 * R), FLinearColor(0.02f, 0.02f, 0.02f, 0.75f));
-	Face.BlendMode = SE_BLEND_Translucent;
-	C->DrawItem(Face);
-	Circle(C, At, R, FLinearColor(0.75f, 0.75f, 0.7f));
-	for (int32 i = 0; i <= 10; i++)
-	{
-		const float Share = i / 10.f;
-		const float A = FMath::DegreesToRadians(135.f + 270.f * Share);
-		const FVector2D D(FMath::Cos(A), FMath::Sin(A));
-		FCanvasLineItem Tick(At + D * (R * 0.82f), At + D * (R * 0.95f));
-		const bool bRed = RedFrom >= 0.f && Lo + (Hi - Lo) * Share >= RedFrom;
-		Tick.SetColor(bRed ? FLinearColor(0.9f, 0.15f, 0.1f) : FLinearColor(0.8f, 0.8f, 0.75f));
-		C->DrawItem(Tick);
-	}
-	const float Share = FMath::Clamp((Value - Lo) / FMath::Max(1e-3f, Hi - Lo), 0.f, 1.f);
-	const float A = FMath::DegreesToRadians(135.f + 270.f * Share);
-	FCanvasLineItem Needle(At, At + FVector2D(FMath::Cos(A), FMath::Sin(A)) * (R * 0.8f));
-	Needle.SetColor(FLinearColor(1.f, 0.55f, 0.15f));
-	Needle.LineThickness = 2.5f;
-	C->DrawItem(Needle);
-	float W = 0, H = 0;
-	C->StrLen(F, Label, W, H);
-	C->SetDrawColor(FColor(220, 220, 210));
-	C->DrawText(F, Label, At.X - W * 0.5f, At.Y + R * 0.35f);
-	if (!Read.IsEmpty())
-	{
-		C->StrLen(F, Read, W, H);
-		C->DrawText(F, Read, At.X - W * 0.5f, At.Y + R + 2.f);
-	}
-}
-
-void Lamp(UCanvas* C, const FVector2D& At, bool bLit, const FLinearColor& On)
-{
-	FCanvasTileItem T(At - FVector2D(6, 6), FVector2D(12, 12), bLit ? On : FLinearColor(0.08f, 0.08f, 0.08f, 0.8f));
-	T.BlendMode = SE_BLEND_Translucent;
-	C->DrawItem(T);
-}
 } // namespace DIFixComponentDetail
 using namespace DIFixComponentDetail;
 
@@ -709,28 +656,7 @@ void UDIFixComponent::DrawDials(AHUD* Hud, UCanvas* Canvas)
 {
 	const ADITruck* T = Truck();
 	if (!Hud || !Canvas || !T || Hud->GetOwningPawn() != T) return;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
-	if (!Small) return;
-	// Her dash, bottom left: oil pressure, water, volts, fuel, and the rev counter, larger; the three lamps over them.
-	const float R = 46.f;
-	const FVector2D Base(30.f + R, Canvas->ClipY - 150.f);
-	const FDIFixView& V = Seen;
-	const bool bMaster = T->ShownControls().bMaster;
-	Dial(Canvas, Small, Base, R, V.GaugeOil, 0.f, 6.f, TEXT("OIL"), FString());
-	Dial(Canvas, Small, Base + FVector2D(2.3f * R, 0.f), R, V.GaugeWater, 40.f, 120.f, TEXT("WATER"), FString(), 100.f);
-	Dial(Canvas, Small, Base + FVector2D(4.6f * R, 0.f), R, V.GaugeVolts, 16.f, 32.f, TEXT("VOLTS"), FString());
-	Dial(Canvas, Small, Base + FVector2D(6.9f * R, 0.f), R, V.GaugeFuel, 0.f, 1.f, TEXT("FUEL"), FString());
-	Dial(Canvas, Small, Base + FVector2D(9.6f * R, -0.3f * R), R * 1.5f, FMath::Abs(T->ShownRpm()), 0.f, 3000.f, TEXT("RPM x100"), FString(), 2550.f);
-	const float Ly = Base.Y - R - 14.f;
-	Lamp(Canvas, FVector2D(Base.X, Ly), bMaster && (V.Lamps & 1), FLinearColor(1.f, 0.6f, 0.05f));
-	Lamp(Canvas, FVector2D(Base.X + 2.3f * R, Ly), bMaster && (V.Lamps & 2), FLinearColor(1.f, 0.1f, 0.05f));
-	Lamp(Canvas, FVector2D(Base.X + 4.6f * R, Ly), bMaster && (V.Lamps & 4), FLinearColor(1.f, 0.1f, 0.05f));
-	const FDITruckControls& C = T->ShownControls();
-	Canvas->SetDrawColor(FColor(220, 220, 210));
-	Canvas->DrawText(Small, FDIPrompts::Resolve(FString::Printf(TEXT("MASTER %s (%s)    STOP %s (%s)    START: hold %s    GEAR %s    HANDBRAKE %s (%s)"),
-		C.bMaster ? TEXT("ON") : TEXT("off"), *FDIPrompts::Key(EDIKey::Master), C.bStop ? TEXT("pulled") : TEXT("in"), *FDIPrompts::Key(EDIKey::Stop), *FDIPrompts::Key(EDIKey::Starter),
-		C.Gear < 0 ? TEXT("R") : C.Gear == 0 ? TEXT("N") : *FString::FromInt(C.Gear), C.bHandbrake ? TEXT("on") : TEXT("off"), *FDIPrompts::Key(EDIKey::Handbrake))),
-		Base.X - R, Base.Y + R + 22.f);
+	// (Her dials are in her cab and on the centred driving panel: Dash/DIDashSubsystem.)
 	// The next step, big and plain, in the band above the hot bar.
 	const FString Hint = StartHint();
 	if (!Hint.IsEmpty()) FDIPrompts::Add(Hint, FColor(255, 240, 190));

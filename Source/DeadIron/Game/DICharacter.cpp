@@ -8,6 +8,7 @@
 #include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckRighting.h"
+#include "Sim/Vehicle/BodyReach.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -148,6 +149,7 @@ void ADICharacter::Tick(float DeltaSeconds)
 	if (IsLocallyControlled())
 	{
 		PadButtons();
+		Lean(DeltaSeconds);
 		return;
 	}
 	// The head nods with where they look (the pitch every pawn sends), the name turns to our camera.
@@ -159,6 +161,44 @@ void ADICharacter::Tick(float DeltaSeconds)
 			const FVector ToCam = PC->PlayerCameraManager->GetCameraLocation() - NameTag->GetComponentLocation();
 			NameTag->SetWorldRotation(FRotator(0.f, ToCam.Rotation().Yaw, 0.f));
 		}
+}
+
+void ADICharacter::Lean(float DeltaSeconds)
+{
+	// Where the eyes stand (the constructor's place), and how far along the look they lean.
+	static const FVector EyesRest(8.f, 0.f, 75.f);
+	using DeadIronSim::FLean;
+	UCapsuleComponent* Cap = GetCapsuleComponent();
+	FVector Want = FVector::ZeroVector;
+	if (Cap && Eyes && !GetAttachParentActor())
+	{
+		const FRotator Look = GetControlRotation();
+		const double A = FLean::Amount(-FRotator::NormalizeAxis(Look.Pitch));
+		if (A > 0.0)
+		{
+			const FTransform Frame = Cap->GetComponentTransform();
+			const FVector From = Frame.TransformPosition(EyesRest);
+			const FVector Dir = Look.Vector();
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DILean), false, this);
+			TArray<AActor*> Held;   // (what is in the hands goes with the head)
+			GetAttachedActors(Held);
+			Q.AddIgnoredActors(Held);
+			// Only into a truck (her parts are what a person bumps into, Vehicle/DITruckReach): nowhere else.
+			FHitResult Into;
+			if (GetWorld()->LineTraceSingleByChannel(Into, From, From + Dir * (FLean::LookFor * 100.0), ECC_Pawn, Q) && Cast<ADITruck>(Into.GetActor()))
+			{
+				// Along the look, so what is looked at stays under the dot; as far as the head goes clear.
+				FVector To = From + Dir * (FLean::Reach * A * 100.0);
+				FHitResult Hit;
+				if (GetWorld()->SweepSingleByChannel(Hit, From, To, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(float(FLean::HeadRadius * 100.0)), Q))
+					To = Hit.bStartPenetrating ? From : Hit.Location;
+				Want = Frame.InverseTransformVectorNoScale(To - From);
+			}
+		}
+	}
+	// (Eased, so the head bends rather than jumps; quicker back.)
+	LeanNow = FMath::VInterpTo(LeanNow, Want, DeltaSeconds, Want.SizeSquared() < LeanNow.SizeSquared() ? 20.f : 6.f);
+	if (Eyes) Eyes->SetRelativeLocation(EyesRest + LeanNow);
 }
 
 void ADICharacter::ShowBody()

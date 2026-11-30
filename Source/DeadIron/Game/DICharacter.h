@@ -96,6 +96,14 @@ private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void PadButtons();   // each frame on the owner's machine
+	// Leaning in, on the owner's machine: looking down, the eyes go forward and down along the look as far
+	// as nothing is in the way (an open engine bay, over a wheel; Sim/Vehicle/BodyReach FLean).
+	void Lean(float DeltaSeconds);
+	FVector LeanNow = FVector::ZeroVector;   // the eyes' offset from where they stand, capsule frame (cm)
+public:
+	float LeanAmount() const { return LeanNow.Size(); }   // cm (the hands-off checks)
+	FVector LeanOffset() const { return LeanNow; }        // (the avatar bends from the hips to follow it)
+private:
 	void PadMove(const FInputActionValue& Value);
 	void PadMoveOff(const FInputActionValue& Value);
 	void PadLook(const FInputActionValue& Value);

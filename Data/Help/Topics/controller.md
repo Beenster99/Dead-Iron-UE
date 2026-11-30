@@ -58,6 +58,8 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 | **D-pad up** | High / low range |
 | **D-pad left** | Four-wheel drive in / out |
 | **D-pad right** | Diff lock in / out |
+| **D-pad up** | Outside: the camera nearer (in the cab: high / low range) |
+| **D-pad down** | Outside: the camera further off |
 | **Y** | Get out |
 | **A** | Press the switch, or take the lever, you look at |
 | **View** | The camera: in the cab / outside |
@@ -69,12 +71,13 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 | **LB + D-pad up** | Hand throttle up |
 | **LB + D-pad down** | Hand throttle down |
 | **LB + RB** | Horn (held) |
+| **LB + X** | Headlamps on / off |
 
-In the cab the right stick turns your head, so up looks up, as it does on foot. With the camera outside, up lifts the camera over the truck and looks down on her, the way a chase camera usually works. **Invert look** in Settings flips both.
+Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turned round her, it comes gently back behind her a few seconds after you stop turning it; keep the stick moving to hold the view.
 
 ## Kept for what is still to come
 
-These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** (the jet suit on foot, the headlamps in the seat), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** on foot (the jet suit), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out; outside, D-pad down moves the camera further off), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
 
 ## Changing the buttons
 

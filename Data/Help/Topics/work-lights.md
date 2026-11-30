@@ -17,7 +17,7 @@ Walk up to a light and look at it. The prompt above the hot bar says what you ca
 
 | Key | What |
 |---|---|
-| **E** (controller **A** tapped) | Switch it on or off |
+| **Left mouse** tapped, or **E** (controller **A** tapped) | Switch it on or off |
 | **Left mouse** held (controller **A** held) | Push it about in front of you; let go of the button and it stays where it is |
 | **Mouse wheel** (pad: D-pad right or left) | Tilt its lamp up or down |
 | **Mouse wheel** (pad: D-pad right or left) while pushing | Push it further out or bring it nearer (the under light slides in under a truck) |
@@ -30,7 +30,7 @@ You need empty hands to push one (press **1** to put a tool away). Every piece o
 1. Hold **Left mouse** on the under light and push it up to her side (it rolls over your feet).
 2. Keep walking at her: you stop at her side, the light goes on under her.
 3. Roll the **mouse wheel** forward to slide it further in, up to 2.6 m from you, then let go of **Left mouse**.
-4. Tap **E** looking at it to switch it on. Its bar shines up at her underside; tilt it with the wheel.
+4. Click it (**Left mouse** tapped, or **E**) to switch it on. Its bar shines up at her underside; tilt it with the wheel.
 
 > The light switch by the shed's open front works the shed's own lamps, not these. Each work light has its own switch.
 
@@ -40,7 +40,7 @@ In the shed the lights run off the shed's own sockets. Anywhere else a light nee
 
 | At the generator | What |
 |---|---|
-| **E** (controller **A** tapped) | Start it (you pull it over and it runs a moment later), or stop it |
+| **Left mouse** tapped, or **E** (controller **A** tapped) | Start it (you pull it over and it runs a moment later), or stop it |
 | **Left mouse** held with a jerry can in your hands (controller **A** held) | Pour diesel into its tank |
 | **Left mouse** (controller **A** held), empty hands | Pick it up and carry it, as any shed equipment ([[carrying]]) |
 

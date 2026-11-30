@@ -15,6 +15,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
+#include "Game/DICharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
@@ -51,6 +52,18 @@ const DeadIronAvatar::FBody* TheBody(FString& Why)
 	}
 	Why = Error;
 	return bOk ? &Body : nullptr;
+}
+
+const std::map<std::string, double>& Cushions()
+{
+	static std::map<std::string, double> Out;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronAvatar::ReadSeatCushions(TCHAR_TO_UTF8(*DataPath(TEXT("Data/Avatar/seats.json"))), Out);
+	}
+	return Out;
 }
 
 const std::map<std::string, double>& Floors()
@@ -287,6 +300,9 @@ void UDIAvatarComponent::Gather(float Dt)
 		In.EyeHeight = FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
 	if (const APawn* P = Cast<APawn>(GetOwner()))
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
+	// Leaning in over an engine bay or a wheel (on his own machine): he bends from the hips to his eyes.
+	if (const ADICharacter* DC = Cast<ADICharacter>(GetOwner()))
+		In.EyeForward = FMath::Max(0.0, (double)DC->LeanOffset().X);
 
 	// The ground under each foot: what his capsule stands on (its own channel and responses: a floor
 	// that blocks walking but not sight is still a floor), from a little over his feet down a little
@@ -359,7 +375,9 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt)
 	CC.bMaster = C.bMaster;
 	CC.bStarter = C.bStarter;
 	CC.bStop = C.bStop;
-	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), TCHAR_TO_UTF8(*T->Kind.ToString().ToLower()));
+	const std::string KindId = TCHAR_TO_UTF8(*T->Kind.ToString().ToLower());
+	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), KindId);
+	Hands.CushionBelowEye = DeadIronAvatar::SeatCushion(Cushions(), KindId);   // (he sits on it: 0.4.0 sat through it)
 	Hands.Step(S, CC, Dt, In);
 
 	// Where he looks: his driver's view on his machine, the pitch every pawn sends on the others'.

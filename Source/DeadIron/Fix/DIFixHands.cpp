@@ -340,7 +340,10 @@ void UDIFixHands::Local(float Dt)
 		HoldOn = EDIServicePoint::None;
 		return;
 	}
-	K->ClaimAim(AimDist, FixClaim);
+	// (A lever's or a screw's place is its pivot, inside the part it is on: the workshop's look stops at that
+	// part's skin first, a few centimetres nearer, and took the click to unbolt the part. Looking right at
+	// it, the place wins: 0.4.0, the person: "none of the levers in the engine can be interacted with".)
+	K->ClaimAim(FMath::Max(1.f, AimDist - ClaimLead), FixClaim);
 	Describe();
 	Use(Dt);
 }

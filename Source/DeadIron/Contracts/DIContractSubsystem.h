@@ -51,6 +51,10 @@ public:
 	// Something bought (a vehicle, an upgrade, a part). False and why if the purse can't cover it.
 	bool HostCharge(const FString& Label, int32 Amount, FString* Why = nullptr);
 	void HostRefund(const FString& Label, int32 Amount);
+	// Settings > Debug (testing): the purse to £1,000,000, the reputation to the last tier's.
+	static constexpr int32 DebugPurse = 1000000;
+	void HostMaxPurse();
+	void HostMaxReputation();
 	// Paid once per Id.
 	bool HostAward(const FString& Id, const FString& Label, int32 Amount);
 	// The Goal.Who a truck answers to ("running", "upright", "stopped", "at", "home", "found").
@@ -87,7 +91,7 @@ private:
 	std::vector<DeadIronContracts::TypeDef> TypeList;
 	DeadIronContracts::Prices PriceList;
 	bool bDataRead = false, bFixedPosted = false, bCharging = true;
-	float SinceStep = 0.f, SinceWrite = 0.f, FixedWaited = 0.f;
+	float SinceStep = 0.f, SinceWrite = 0.f, FixedWaited = 0.f, SincePins = 1.f;
 	int32 WrittenVersion = -1;
 	TMap<FString, TWeakObjectPtr<ADITruck>> Tagged;
 	TSet<FString> FoundOnce;

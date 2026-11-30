@@ -466,7 +466,7 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 			const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
 			if (Most > 2 || (U && U->Owns(TEXT("axle_stands"))))
 				return FString::Printf(TEXT("She's held up at %d places already: let one down first%s"), Most, Most > 2 ? TEXT("") : TEXT(" (the axle stands are in the shed)"));
-			return TEXT("She's held up at two places already: let one down first. Axle stands and engine stand (the noticeboard's Upgrades page) hold her at four");
+			return TEXT("She's held up at two places already: let one down first. Axle stands and engine stand (the order book's Upgrades page) hold her at four");
 		}
 		FDIJackAt J;
 		J.Wheel = int8(Wheel);

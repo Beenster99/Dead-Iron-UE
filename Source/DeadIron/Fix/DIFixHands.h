@@ -49,6 +49,8 @@ public:
 	// How far a hand reaches (cm); how near the host wants you to the place (cm).
 	static constexpr float Reach = 200.f;
 	static constexpr float HostNear = 400.f;
+	// How much nearer than it is a place on her claims the look (cm): its pivot lies inside the part it is on.
+	static constexpr float ClaimLead = 30.f;
 
 	// The owner's machine: the place on a truck being looked at now (None: nothing).
 	EDIServicePoint Aimed() const { return AimPoint; }

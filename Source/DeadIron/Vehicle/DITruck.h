@@ -29,6 +29,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Sim/Dash/CabGrip.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "DITruck.generated.h"
@@ -67,12 +68,13 @@ struct FDITruckControls
 	UPROPERTY() bool bStarter = false;
 	UPROPERTY() bool bStop = false;
 	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
+	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -227,6 +229,19 @@ public:
 	// press it through here, as a click does.
 	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
 	bool PressCabControl(const FString& Id, bool bBack = false);
+	// Her headlamps' switch thrown, on her driver's machine (the Lights key, LB + X, the LAMPS switch in the cab).
+	void OnLights();
+	// The mouse in the cab (Sim/Dash/CabGrip.h): what the left button holds now ("" for nothing; "wheel" for
+	// the steering wheel), and the winch lever as held there (-1 pay out, 0, 1 wind in; Recovery reads it).
+	const FString& CabGripped() const { return GripId; }
+	int32 CabWinchLever() const { return GripWinch; }
+	// Hands-off tests (Dash/DIDashTest): the mouse taking what is looked at, dragged (back and right
+	// positive, the mouse's units), and let go, as the left button and the mouse do.
+	void TestGrip(bool bDown, FVector2D Drag = FVector2D::ZeroVector);
+	// The view from behind: its zoom (a factor on her arm's length), and the seconds since it was last turned.
+	float ChaseZoomNow() const { return ChaseZoom; }
+	float LookIdle() const;
+	void TestLooked();   // (hands-off tests: as if the view had just been turned)
 	// Hands-off tests: whether the camera is at her seat's eye now (Why says what is wrong).
 	bool CheckCabView(FString& Why) const;
 
@@ -234,6 +249,8 @@ public:
 	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
 	// How many of her model's part meshes are drawn (0: she is drawn as boxes, her meshes not found).
 	int32 ModelParts() const { return Parts.Num(); }
+	// Her part meshes by id (Vehicle/DITruckLamps, DITruckReach).
+	const TMap<FName, TObjectPtr<UStaticMeshComponent>>& PartMeshes() const { return Parts; }
 	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
 	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
 	TArray<FString> PartsNotShown() const;
@@ -337,6 +354,25 @@ private:
 	void CabFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
 	bool bCabStarterHeld = false;
+	// The mouse's hand in the cab: what it holds, the lever's grip, the drag waiting to be worked in.
+	FString GripId;
+	DeadIronDash::LeverGrip Lever;
+	DeadIronDash::GripTuning GripTune;
+	FVector2D GripDrag = FVector2D::ZeroVector;
+	int32 GripWinch = 0;
+	bool bGripBack = false;   // taken with the back (right) button
+	bool bTestGrip = false, bTestGripDown = false, bTestPressNow = false;
+	void GripFrame(APlayerController* PC);
+	void TakeGrip(const FString& Id, bool bBack);
+	void LetGo();
+	int32 NotchOf(const FString& Id, int32& Last, int32& Home) const;
+	void SetNotch(const FString& Id, int32 Notch);
+	void LeverWords(const FString& Id, FString& Fwd, FString& Bk) const;
+	// The view from behind: zoomed, and eased back round behind her once left alone (Sim/Dash/CabGrip.h).
+	float ChaseZoom = 1.f;
+	double LastLookAt = -1e9;
+	DeadIronDash::ChaseTuning ChaseTune;
+	void ChaseFrame(APlayerController* PC, float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);
 	UFUNCTION(Server, Reliable)
@@ -387,5 +423,4 @@ private:
 	// (A truck that lands on her side in her first seconds was stood on something: she rights herself.)
 	float SpawnAge = 0.f;
 	bool bSpawnChecked = false;
-	void ShowReadout() const;
 };

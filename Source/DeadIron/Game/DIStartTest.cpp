@@ -17,6 +17,7 @@
 #include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckLamps.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "Components/StaticMeshComponent.h"
@@ -283,7 +284,7 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				: FString::Printf(TEXT("the jack didn't come to hand (the player is %s; %s)"), Me ? *Me->GetClass()->GetName() : TEXT("nobody"),
 					!K ? TEXT("no kit on them") : *FString::Printf(TEXT("in hand: %s, hands busy with: %s, carrying: %s"),
 						K->InHand().IsNone() ? TEXT("nothing") : *K->InHand().ToString(), K->HandsBusyWith().IsNone() ? TEXT("nothing") : *K->HandsBusyWith().ToString(),
-						K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing")))));
+						K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"))));
 			return;
 		}
 		for (int32 i = 0; TD && i < TD->JackPlaceCount(); i++)
@@ -444,10 +445,30 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (T->ShownControls().bMaster)
 		{
 			Pass(TEXT("start:master"));
-			Go(EStep::Stop);
+			Tap(EDIKey::Lights);
+			Go(EStep::Lamps);
 		}
 		else if (StepAge > 5.0) Fail(TEXT("start:master"), FString::Printf(TEXT("%s didn't turn the master switch on"), *FDIKeys::Text(EDIKey::Master)));
 		return;
+	case EStep::Lamps:
+	{
+		// Her headlamps on with the Lights key (L), as a player does at dusk.
+		if (StepAge < 1.0) return;
+		const UDITruckLamps* Lamps = T->FindComponentByClass<UDITruckLamps>();
+		if (!T->ShownControls().bLights)
+		{
+			Fail(TEXT("start:lamps"), FString::Printf(TEXT("%s didn't switch her headlamps on"), *FDIKeys::Text(EDIKey::Lights)));
+			return;
+		}
+		if (!Lamps || !Lamps->HeadLit() || (Lamps->Beams() > 0 && Lamps->HeadGlow() <= 0.f) || !Lamps->TailLit())
+		{
+			Fail(TEXT("start:lamps"), Lamps ? FString::Printf(TEXT("switched on, but drawn dark (%d beams, %d glasses, head glass %.2f)"), Lamps->Beams(), Lamps->Glasses(), Lamps->HeadGlow()) : FString(TEXT("she has no lamps")));
+			return;
+		}
+		Pass(FString::Printf(TEXT("start:lamps (%d beams, %d glasses)"), Lamps->Beams(), Lamps->Glasses()));
+		Go(EStep::Stop);
+		return;
+	}
 	case EStep::Stop:
 		if (StepAge < 0.5) return;
 		if (T->ShownControls().bStop && StepAge < 0.6) Tap(EDIKey::Stop);
@@ -522,6 +543,13 @@ void ADIStartTest::Tick(float DeltaSeconds)
 	}
 	case EStep::Brake:
 		if (StepAge < 2.0) return;
+		if (const UDITruckLamps* Lamps = T->FindComponentByClass<UDITruckLamps>(); !Lamps || !Lamps->BrakeLit())
+		{
+			Key(EDIKey::Brake, false);
+			Fail(TEXT("start:brake-lamps"), FString::Printf(TEXT("%s held 2 s and her brake lamps stayed dark"), *FDIKeys::Text(EDIKey::Brake)));
+			return;
+		}
+		Pass(TEXT("start:brake-lamps"));
 		Key(EDIKey::Brake, false);
 		Go(EStep::Done);
 		Quit();

@@ -3,12 +3,12 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
+keywords: shed, barn, bays, bay lines, floor paint, pit, inspection pit, underneath, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
 walls, the noticeboard, the light switch and the parts book. There are no tools standing about, no lights and no cans. The rest of what's below
-is bought with the team's money as upgrades on the noticeboard ([[upgrades]]), and cans, batteries and the booster pack come from the parts book ([[shop]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
+is bought with the team's money as upgrades in the order book under the noticeboard ([[upgrades]]), and cans, batteries and the booster pack come from the parts book ([[shop]]). Its open side faces the yard; the yard is empty until you order a vehicle from the parts book ([[noticeboard]]).
 
 The shed is a working one: a steel frame under a tin roof, block walls with sheeting above, and lamps
 hanging from the purlins. It is lit day and night.
@@ -30,10 +30,29 @@ open front to the yard.
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench's things on the shed floor ([[bench]], [[hot-bar]]).
 
+## The bays and the pit
+
+Three bays are painted on the floor in yellow, side by side, nose out to the yard. The middle one is the
+truck bay: whatever you order at the noticeboard stands there first, and the next two stand in the bays
+either side of it.
+
+Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
+work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it.
+
+- **Getting in**: the steps are at the end nearest the open front. Walk to the striped end and straight on
+  down the steps.
+- **Under her**: stand and look up at her underside. Her axles hang low, so crouch (**C** or **Left Ctrl**; on a controller, click the right stick) to duck under
+  them as you walk along.
+- **Getting out**: walk back to the steps and up them. Mind the edge when you walk round a truck in the bay:
+  you can step off into the pit.
+- The pit has two lamps in its wall; the shed's light switch turns them off and on with the rest.
+
+![shed-pit] The inspection pit down the middle of the truck bay, its steps at the near end.
+
 ## The lights
 
 The light switch is on the end wall behind where you start, just inside the open front. Walk up to it, look
-at it and press **E** (on a controller, **A**) to turn the shed's lamps on or off. Everyone in the game sees
+at it and click (**Left mouse**, or **E**; on a controller, **A**) to turn the shed's lamps on or off. Everyone in the game sees
 the same: it's one switch for the whole shed. The lamps start on.
 
 > Keep the truck bay and the open side clear: that's your way out.

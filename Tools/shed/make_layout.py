@@ -34,6 +34,13 @@ shed entry whole (the baked maps' is the estate's: Docs/MapBaker.md "The shed"):
 shell, items_from, upgrades and rooms, with its own "map" and anything else it says. "rig_tag" is an actor
 tag ue_shed.py gives everything it places in that shed (DIYardRig: carried to a baked map's own yard).
 
+"bays" are the yellow bay lines painted on the floor and "pit" the inspection pit (Tools/shed/bays.py, which
+checks them: paint never runs under anything standing on the floor or across the pit, the pit lies in the
+truck bay between every truck's wheels with nothing standing on it, its steps are steps, its pieces and the
+cut floor slab never overlap, and the estate's ground cut away under it stays under the slab). placed.json
+carries them worked out: "paint" (each decal) and "pit" (its blocks, lamps, spots and hole), with the slab
+already cut in "shell".
+
 Frames: Unreal centimetres, x east, y north, z up. A prop's own frame is torque-shed-ue's (metres, y up,
 its right +x, its front +z); yaw 0 faces its front to +y, -90 to +x, 90 to -x, 180 to -y.
 """
@@ -41,6 +48,9 @@ import json
 import math
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bays  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -308,7 +318,7 @@ def main():
             # The same shed again on another map (the estate's is the yard's): its fit-out, lights, inside,
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
-            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items") if k in base}, **shed)
+            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays") if k in base}, **shed)
         shed = with_upgrades(name, shed, shed.get("items_from"))
         shed = with_rooms(name, shed, like)
         for b in shed.get("shell", []):
@@ -316,14 +326,29 @@ def main():
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
+        # The painted bays and the inspection pit (Tools/shed/bays.py): checked against what stands on the
+        # floor; the pit's floor block is built as pieces round it.
+        bays.check(name, shed, actors, shed.get("shell", []), errors)
+        built = bays.pit(shed)
+        if built:
+            shed = dict(shed, shell=bays.cut_shell(shed.get("shell", []), built))
+            for b in built["blocks"]:
+                if b["skin"] not in skins:
+                    errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))
+        decals = bays.paint(shed)
         for a in actors:
             if a["prop"]:
                 used.add(a["prop"])
             del a["box"]
             del a["clear_ok"]
-        s = {k: v for k, v in shed.items() if k not in ("items", "about")}
+        s = {k: v for k, v in shed.items() if k not in ("items", "about", "bays", "pit")}
         s["actors"] = actors
+        if decals:
+            s["paint"] = decals
+        if built:
+            s["pit"] = built
         out["sheds"][name] = s
+    bays.check_estate_ground(out["sheds"], errors)
     for pid in sorted(used):
         out["props"][pid] = dict(index[pid], tris=meas[pid]["tris"])
     text = json.dumps(out, indent=1, sort_keys=True) + "\n"

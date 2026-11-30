@@ -116,7 +116,8 @@ void UDIRecoveryHands::Seat(ADITruck* T)
 		SetLever(nullptr, 0);
 		return;
 	}
-	const int32 Want = DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0);
+	// (Or her cab's winch lever, held back or forward with the mouse: Vehicle/DITruck CabWinchLever.)
+	const int32 Want = DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : T->CabWinchLever());
 	SetLever(T, Want);
 	if (EHook(W->Hook) != EHook::Home)
 	{

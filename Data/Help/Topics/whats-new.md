@@ -10,8 +10,17 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.4.0 (build 4)". Friends need the same build to join you.
 
+## Next build
+
+- **The parts book is a printed book**: it opens at a contents page, a chapter for each vehicle with her sections (drivetrain, suspension, chassis...), and the parts list is printed a page at a time. Drop-down lists you can tick several lines in replace the rows of buttons, and the book fills the screen with smaller type so far more fits ([[shop]]).
+- **Vehicles are ordered from the parts book**: its first chapter is the order sheet for trucks, the trailer and the engine crane. The noticeboard now shows only the contracts ([[noticeboard]]).
+- **Pick her condition when you order her**: each truck comes **New**, as a **Rough runner**, as one that **Won't run**, or as a **Wreck** to do up, cheaper the worse she is. The old Settings > Gameplay > How she's found is gone ([[noticeboard]]).
+
 ## 0.4.0
 
+- **Lamps**: **L** (a controller's **LB + X**, or the **LAMPS** switch in the cab) puts a truck's headlamps on, her tail lamps with them, and her brake lamps light when you brake ([[driving]]). Standing a rolled truck back up moved to **Backspace** ([[right-a-truck]]).
+- **Lean into the engine bay**: you bump into a truck's parts now, not one big box round her, so with a wing off you stand right up to her engine; looking down into it you lean in. Her stop lever and primer answer the click again ([[fix-at-her]]).
+- **A winch you can see**: each truck's hook hangs on her front bumper, ready to take and put on another truck to tow her ([[winch]]).
 - **Every sound of Dead Iron**: her exhaust's pipes over the recorded engine, the engine bay's whine, fan, rattle and ticks, the brakes' squeal, gravel, mud and grass under her tyres, her springs and creaking joints, and the tools' own sounds. And a **horn**: **H**, or **LB + RB** on a controller ([[sound]]).
 - **A body of your own**: you are a worker in a jacket of your colour. Look down to see your arms and legs; the others see you walk, crouch and sit at the wheel, your hands going round it as you steer and to the gear stick and handbrake as you use them ([[your-body]]).
 - **Work lights in the field**: the shed's generator is now the **Generator** upgrade. Carry it and the work lights out on a truck's bed, start it with **E**, and any light within 25 m of it plugs in and shines, its lead lying across the ground. Fill it from a jerry can of diesel ([[work-lights]]).
@@ -22,7 +31,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Second-hand trucks, and parts by radio**: the noticeboard sells each truck second-hand for about half the money, rusty and with something wrong to find ([[noticeboard]]), and the CB has a Parts order page whose goods reach the shed ten minutes later ([[shop]], [[cb-radio]]).
 - **Used and reconditioned parts, and selling**: every part can be had cheaper second-hand when Mr Hughes has one that day, with a note on what is wrong with it, and he buys the parts you don't want ([[shop]]).
 - **Grit, primer and paint run out**: the blaster and the sprayers use up the shed's shelf of supplies, and the parts book sells bags and tins to fill it ([[shop]], [[blast-and-paint]]).
-- **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault is one setting away (Settings > Gameplay > How she's found) ([[wont-start]]).
+- **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault was one setting away ([[wont-start]]).
 - **What to do next**, on screen: at her door which key gets in, and in her seat each step to start her and drive off.
 - **Hints in one place**: every prompt and hint sits on a dark band just above the hot bar ([[on-screen]]).
 - **The jack**: ten jacking points (axle ends, axle middles, sills), its real model under her and in your hand, clear of the tyres, and its own sounds ([[teardown]]).
