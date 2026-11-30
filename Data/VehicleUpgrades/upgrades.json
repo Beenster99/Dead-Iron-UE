@@ -689,6 +689,305 @@
     {"path": "winch.efficiency", "mul": 1.2}
    ],
    "home": []
+  },
+  {
+   "id": "spotLamps",
+   "label": "Spot lamps",
+   "family": "cab",
+   "about": "A pair of round long-range lamps on stirrups on her bumper's top, on her lamps switch. They throw a narrow beam three times as far as her headlamps. They draw on her batteries with the engine off.",
+   "point": "front",
+   "size": [1.6, 0.32, 0.2],
+   "offset": [0, 0.24, -0.1],
+   "slot": "bumperLamps",
+   "mass": 12,
+   "price": 95,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.extra",
+     "add": 0.6
+    }
+   ],
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 0.5,
+     "lumens": 4000,
+     "reach": 200,
+     "inner": 2.5,
+     "outer": 6
+    },
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 0.5,
+     "lumens": 4000,
+     "reach": 200,
+     "inner": 2.5,
+     "outer": 6
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "boxtrailer"
+    ],
+    "why": "a trailer's lamps can't light the road ahead of her tug"
+   },
+   "home": []
+  },
+  {
+   "id": "floodLamps",
+   "label": "Flood lamps",
+   "family": "cab",
+   "about": "A pair of square wide-angle lamps on her bumper's top, on her lamps switch. They light the verges and the ditch either side of the track close in. They draw on her batteries with the engine off.",
+   "point": "front",
+   "size": [1.2, 0.32, 0.2],
+   "offset": [0, 0.24, -0.1],
+   "slot": "bumperLamps",
+   "mass": 10,
+   "price": 80,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.extra",
+     "add": 0.5
+    }
+   ],
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 12,
+     "lumens": 2400,
+     "reach": 40,
+     "inner": 35,
+     "outer": 60
+    },
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 12,
+     "lumens": 2400,
+     "reach": 40,
+     "inner": 35,
+     "outer": 60
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "boxtrailer"
+    ],
+    "why": "a trailer's lamps can't light the road ahead of her tug"
+   },
+   "home": []
+  },
+  {
+   "id": "roofLampBar",
+   "label": "Roof lamp bar",
+   "family": "cab",
+   "about": "A bar of four lamps across her roof's front edge, on her lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on her batteries.",
+   "point": "roof",
+   "size": [1.4, 0.28, 0.2],
+   "offset": [0, 0.14, 0.5],
+   "mass": 22,
+   "price": 210,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.extra",
+     "add": 1.2
+    }
+   ],
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 1,
+     "lumens": 3000,
+     "reach": 160,
+     "inner": 4,
+     "outer": 10
+    },
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 1,
+     "lumens": 3000,
+     "reach": 160,
+     "inner": 4,
+     "outer": 10
+    },
+    {
+     "switch": "lights",
+     "yaw": 30,
+     "dip": 6,
+     "lumens": 2400,
+     "reach": 60,
+     "inner": 15,
+     "outer": 35
+    },
+    {
+     "switch": "lights",
+     "yaw": -30,
+     "dip": 6,
+     "lumens": 2400,
+     "reach": 60,
+     "inner": 15,
+     "outer": 35
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "boxtrailer"
+    ],
+    "why": "a trailer's lamps can't light the road ahead of her tug"
+   },
+   "home": []
+  },
+  {
+   "id": "workLamps",
+   "label": "Rear work lamps",
+   "family": "cab",
+   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "point": "rear",
+   "size": [1.3, 0.1, 0.2],
+   "offset": [0, 0.3, 0.1],
+   "mass": 9,
+   "price": 70,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.work",
+     "add": 0.5
+    }
+   ],
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65
+    }
+   ],
+   "home": []
+  },
+  {
+   "id": "compressor",
+   "label": "Onboard compressor",
+   "family": "cab",
+   "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of her engine's power all the while she runs.",
+   "point": "bed",
+   "size": [0.36, 0.4, 0.6],
+   "offset": [-0.4, 0.2, 0.55],
+   "mass": 24,
+   "price": 260,
+   "fixing": "bolts",
+   "needs": "engine",
+   "edits": [
+    {
+     "path": "engine.friction",
+     "add": 4
+    },
+    {
+     "path": "air.on",
+     "set": 1
+    }
+   ],
+   "home": []
+  },
+  {
+   "id": "airHorns",
+   "label": "Air horns",
+   "family": "cab",
+   "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
+   "point": "roof",
+   "size": [0.2, 0.12, 0.45],
+   "offset": [-0.6, 0.06, 0.0],
+   "mass": 6,
+   "price": 75,
+   "fixing": "bolts",
+   "requires": "compressor",
+   "edits": [
+    {
+     "path": "horn.air",
+     "set": 1
+    },
+    {
+     "path": "horn.level",
+     "set": 2.2
+    },
+    {
+     "path": "horn.pitch",
+     "set": 0.72
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "boxtrailer"
+    ],
+    "why": "a trailer has no horn button"
+   },
+   "home": []
+  },
+  {
+   "id": "tyrePressureKit",
+   "label": "Tyre pressure kit",
+   "family": "cab",
+   "about": "A valve and gauge on her cab's console piped to every wheel: let her tyres down for soft ground and pump them back up for the road without getting out, as the big trucks do. Needs the onboard compressor; pumping up needs her engine running.",
+   "point": "cab",
+   "size": [0.16, 0.09, 0.1],
+   "offset": [0.09, 0, 0],
+   "mass": 9,
+   "price": 340,
+   "fixing": "bolts",
+   "requires": "compressor",
+   "edits": [
+    {
+     "path": "ctis.floor",
+     "set": 0.3
+    },
+    {
+     "path": "ctis.deflate",
+     "set": 0.05
+    },
+    {
+     "path": "ctis.inflate",
+     "set": 0.03
+    },
+    {
+     "path": "ctis.ratedRpm",
+     "set": 1800
+    }
+   ],
+   "controls": [
+    {
+     "id": "ctis",
+     "label": "Tyre pressure valve"
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "carrier",
+     "surveyor",
+     "drover",
+     "thane"
+    ],
+    "why": "she has her own tyre pressure control, or no tyres"
+   },
+   "home": []
   }
  ]
 }

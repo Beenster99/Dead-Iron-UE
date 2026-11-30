@@ -79,6 +79,22 @@ struct VehicleSpec
 		double RestVolts0 = 0, RestVolts1 = 0, Internal = 0, InternalPower = 1, DropOutVolts = 0, ClickPeriod = 0;
 		double CrankDrain = 0, ChargeRate = 0, ChargeRpm = 0, ChargeVolts = 0;
 	} Electrics;
+	// (V4, Docs/VehicleUpgrades.md) Her lamps' load on her batteries with her master switch on: her own
+	// headlamps are 1, lamp upgrades on her lamps switch add Extra, those on her work lamps switch Work;
+	// each unit takes Drain of a full charge a second (the dynamo more than keeps up once she runs).
+	struct
+	{
+		double Head = 1, Extra = 0, Work = 0, Drain = 0.00008;
+	} Lamps;
+	// (V4) Her horn: louder (Level) and lower (Pitch) than her own electric one, and Air: air horns,
+	// blown by the compressor's air while her engine runs (not her batteries).
+	struct
+	{
+		double Level = 1, Pitch = 1;
+		bool Air = false;
+	} Horn;
+	// (V4) An onboard compressor: air for air horns and a tyre pressure kit.
+	bool HasAir = false;
 	struct
 	{
 		// (Dead Iron UE: her tank's litres; a long-range tank or reserve cans raise it. Sim/Fix reads it.)

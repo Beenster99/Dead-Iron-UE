@@ -19,7 +19,8 @@ V4 cab, lights and air, V5 role kits, V6 balance and paths.
 | Each upgrade on each kind that takes it: an add-on place `upg_<id>` with its model `parts/upg_<id>.glb` | `Data/Vehicles/<kind>/vehicle.json` (written by the tool) |
 | The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (run by `Tools/vehicles/export_vehicles.py` after `running_gear.py`; `--check` in CI) |
 | The rules, plain C++ | `Source/DeadIron/Sim/VehicleUpgrades/VehicleUpgrades.*`, tested in `SimTest/VehicleUpgrades` |
-| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`), `Tools/vehicle_upgrades_test.ps1` |
+| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1` |
+| V4's models, the cab console point and the clash check | `Tools/vehicle_upgrades/cab_models.py`, `Tools/vehicle_upgrades/clearance.py`; lamps' light in `Source/DeadIron/Sim/VehicleUpgrades/Lamps.*`, drawn by `Vehicle/DITruckLamps` |
 
 ## Fitting points
 
@@ -234,6 +235,57 @@ tail the plank mounts' rail runs across the top of the reserve can rack, on two 
 Left for later: a second, separate winch (one each end) needs a second hook in the recovery world; the
 ground anchor goes with the Thane's recovery spade in V5.
 
+## V4: cab, lights and air
+
+Seven upgrades in the family `cab` (part 1; gauges, the wireless set, heater and demister, lockers and
+the roof rack follow). Checked in SimTest `cab_kit_test` and on the PC by `Tools/cab_kit_test.ps1`.
+
+| Upgrade | Point | What it does |
+|---|---|---|
+| Spot lamps `spotLamps` | front, on her bumper's top | two beams, 4000 lm, 200 m, 6 deg cone; `lamps.extra` +0.6 |
+| Flood lamps `floodLamps` | front, on her bumper's top | two beams, 2400 lm, 40 m, 60 deg; `lamps.extra` +0.5. Slot `bumperLamps` with the spots |
+| Roof lamp bar `roofLampBar` | roof, its front edge | two long-range and two wide turned 30 deg out; `lamps.extra` +1.2 |
+| Rear work lamps `workLamps` | rear, behind her chassis' end | two beams tipped 40 deg down, switch `work`; `lamps.work` +0.5 |
+| Onboard compressor `compressor` | bed (or her load space), front corner on her right | `air.on` 1; `engine.friction` +4 |
+| Air horns `airHorns` | roof, her right side | `requires` the compressor; `horn.air`, `horn.level` 2.2, `horn.pitch` 0.72 |
+| Tyre pressure kit `tyrePressureKit` | cab console | `requires` the compressor; sets her `ctis` (floor 0.3, deflate, inflate); a `ctis` valve in her cab. `notOn` the trucks that have their own |
+
+New in a row (V4): `beams` (each lamp: `switch` "lights" or "work", yaw and dip in degrees, lumens,
+reach in m, inner and outer cone; the tool writes each one's `at` on her into her vehicle.json place),
+`controls` (cab controls it adds: an `id` her cab already works, "ctis"; the tool writes where it is
+clicked), `requires` (another upgrade it works through: it bolts on without it and does nothing;
+`Working` zeroes it, `Lacks` says "needs an onboard compressor on her to work" on the hands' line and the
+control's prompt) and `notOn` (`kinds` and `why`: the kinds it is not for, said when carried to one).
+
+New in the truck sim, each off as she comes: `lamps` (head 1, extra 0, work 0, drain: her battery draws
+`(head + extra) * drain` per second with her lamps on and master on, `work * drain` with her work lamps
+on, engine running or not), `horn` (level, pitch, `air`: an air horn sounds only with her engine
+running), `air.on` (`VehicleSpec::HasAir`). `TruckState::Lights` and `WorkLights` carry her switches into
+the sim. A `set` edit worn past half does nothing, and `set` and `add` make a path her tuning lacks
+(`horn`, `lamps`, `air` are not in every kind's file); `mul` still refuses one.
+
+**In the game**: `UDITruckLamps` makes a spot light (no shadows) for each beam of an upgrade on her and
+lights its lens glass with her lamps (work lamps with her work lamps switch; a cab with no such switch
+runs them off her lamps switch). `UDIVehicleUpgradeSubsystem::WorkingParts` says which upgrades work now
+(on her, not worn out, not lacking what they need); `Recab` gives her a copy of her kind's cab seat with
+the controls of the upgrades on her added (`ADITruck::SetUpgradeCab`), so the tyre pressure valve is
+aimed at and worked like the big trucks' own (hold left click and drag).
+
+**The cab console** (point `cab`): `cab_models.console` finds, for each kind with a seat (cabs.json), a
+box 34 x 12 x 10 cm (plus 2 cm round it) ahead of and above her driver's eye, clear of all her meshes,
+seen from the eye and outside 12 degrees of straight ahead, towards her middle; `mount_of` the roof
+lining or shelf it hangs from or stands on (the straps drawn to it).
+
+**The clash check**: each V4 upgrade is tried in the ways `cab_models.variants` gives (lamps spread
+apart, the whole moved), plainest first, until none of its triangles cuts into any of her own parts
+(`clearance.piece_cuts`: an edge through a triangle, either way) nor into an upgrade placed before it
+that can be on her with it. A V4 model that stands on her floor (`STANDS`: the compressor) is set on the
+highest of her under its base, looking down from 0.6 m over its point, so it never sits hidden inside
+her bed's frame. If no way is clear, the kind has no room for it: the tool writes it in points.json
+`noRoom`, and `Fits` says "no room for it on her front bumper". Its row's `offset` and `size` are the
+lane it keeps to in the point for `check_room`; where its model sits is the point (or
+`cab_models.shift`) plus the variant.
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
@@ -251,6 +303,12 @@ ground anchor goes with the Thane's recovery spade in V5.
   slowing her with her foot off, nothing at idle; heavy springs settling less under three tonnes; one
   set of tyres at a time; "she has that already"; a tread riding each of her four wheels.
 - SimTest `engine_upgrades_test` (V2): the table above.
+- SimTest `cab_kit_test` (V4): each lamp set's light on the ground at night against her headlamps
+  (spots reach furthest, floods widest, the work lamps behind her), their draw on her battery with the
+  engine off, air horns louder and lower only with the compressor and her engine running, the tyre
+  pressure kit letting a Ranger's tyres down from her seat only with the compressor, which kinds take
+  each and why not, a Ranger's console point ahead of and above her driver's eye within reach. (The tool
+  itself refuses a V4 model cutting into her.)
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
   `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving
@@ -261,6 +319,9 @@ ground anchor goes with the Thane's recovery spade in V5.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
   book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save;
   a heavy winch on her and the recovery world's numbers for her twice her kind's pull.
+- `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
+  compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
+  picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
 - CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
 
 ## Adding an upgrade (V1 onwards)

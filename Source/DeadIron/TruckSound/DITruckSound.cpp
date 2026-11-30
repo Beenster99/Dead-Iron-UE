@@ -313,7 +313,10 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		}
 		L.Squeal = DeadIronSim::BrakeSqueal(Q, Sp.Wheel.Radius);
 	}
-	L.Horn = DeadIronSim::HornShare(C.bHorn, C.bMaster, Seen.Volts, Sp.Electrics.RestVolts1);
+	// (V4: air horns, a vehicle upgrade, sound from the compressor's air while she runs, louder and lower.)
+	L.Horn = Sp.Horn.Air ? DeadIronSim::AirHornShare(C.bHorn, C.bMaster, bRunning) : DeadIronSim::HornShare(C.bHorn, C.bMaster, Seen.Volts, Sp.Electrics.RestVolts1);
+	L.HornLevel = Sp.Horn.Level;
+	L.HornPitch = Sp.Horn.Pitch;
 	L.bBowl = Seen.bDrainOpen && Seen.DrainOut != EDIOutSeen::Nothing;
 	L.bCracked = Seen.bCracked;
 	L.bOilRun = St && St->Systems.FilterOff && St->Systems.OilLevel > 0.005;

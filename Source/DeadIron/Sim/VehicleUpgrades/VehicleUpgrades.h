@@ -49,6 +49,9 @@ struct Points
 	std::string Kind;
 	double AllowanceKg = 0;       // kg of upgrades she can carry
 	std::vector<Point> List;
+	// (V4) Upgrades her point would take but that have no room on her: every way the tool tried to sit
+	// one there cut into something of hers (Tools/vehicle_upgrades/clearance.py).
+	std::vector<std::string> NoRoom;
 	bool Load(const Json& J, std::string* Error = nullptr);
 	bool LoadFile(const std::string& Path, std::string* Error = nullptr);
 	const Point* Find(const std::string& Id) const;
@@ -62,6 +65,26 @@ struct Edit
 	std::string Path;             // dotted; a list's element by number or "last" ("gearbox.gears.last")
 	EOp Op = EOp::Mul;            // (Set also sets a true/false switch: 1 true)
 	double Value = 1;
+};
+
+// (V4) A lamp an upgrade carries: where on it (vehicle.json's frame, m from the upgrade's own pivot),
+// which way (Yaw degrees round from her nose: 0 ahead, 180 behind; Dip degrees down), how bright
+// (lumens), how far its light reaches (m, where it is cut), its cone (inner and outer, degrees from its
+// middle), and the switch it is on: "lights" (her lamps switch) or "work" (her work lamps switch).
+struct Beam
+{
+	std::string Switch = "lights";
+	V3 At;
+	double Yaw = 0, Dip = 0, Lumens = 0, Reach = 0, Inner = 0, Outer = 0;
+};
+
+// (V4) A control an upgrade adds to her cab, clicked where it is (vehicle.json's frame, m from the
+// upgrade's own pivot): its id is one the cab already works ("ctis", "workLights").
+struct UpgradeControl
+{
+	std::string Id, Label;
+	V3 At;
+	double Reach = 0.06;
 };
 
 struct Upgrade
@@ -81,6 +104,14 @@ struct Upgrade
 	int Price = 0;
 	std::vector<Edit> Edits;
 	std::vector<std::string> Home;   // the kinds it is only for (a truck's home upgrades); empty: any
+	// (V4) The kinds it is not for, and why ("she has her own from the factory").
+	std::vector<std::string> NotOn;
+	std::string NotOnWhy;
+	// (V4) Another upgrade it works through (air horns and the tyre pressure kit need the compressor's
+	// air). It bolts on without it, and does nothing until that is on her too.
+	std::string Requires;
+	std::vector<Beam> Beams;
+	std::vector<UpgradeControl> Controls;
 	// Recovery gear (V3, RecoveryGear.h): a guard takes the knocks in its zone ("front", "under",
 	// "sills") instead of her panels, GuardShare of each; kit her mounts carry over her kind's loadout.
 	std::string GuardZone;
@@ -133,6 +164,8 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 // other on a truck with both on. (Two of one Slot never are both on: never an overlap. A wheel's ride
 // the tyre itself, one of each slot: never an overlap.)
 bool Overlap(const Upgrade& A, const Upgrade& B);
+// vehicle.json's frame (glTF: x her left, z forward) to her design frame (x right, -z forward).
+inline V3 DesignOf(const V3& Gltf) { return V3(-Gltf.x, Gltf.y, -Gltf.z); }
 
 // Her engine's best power (kW) from her tuning's torque curve up to her governed speed; 0 if none.
 double PeakKw(const Json& Sim);
@@ -145,8 +178,10 @@ double Allowance(const Tuning& Tune, const Json* Sim, double Mass);
 // leave her model adrift of her sim. (An upgrade's own weight is her parts' mass, the workshop's.)
 bool Forbidden(const std::string& Path);
 // Applies U's edits to Tuning (a copy of her kind's JSON) at Scale (1 new, 0 worn out: an Add adds
-// Value*Scale, a Mul multiplies by 1 + (Value-1)*Scale, a Set takes Value once Scale >= 0.5). False,
-// and Error says why, if a path is not a number in the tuning or is Forbidden.
+// Value*Scale, a Mul multiplies by 1 + (Value-1)*Scale, a Set takes Value once Scale >= 0.5). An Add or
+// a Set makes a number her tuning hasn't got (from 0), and the blocks on its way ("ctis" on a truck
+// with none, so she has the tyre pressure system the kit brings). False, and Error says why, if a Mul's
+// path is not a number in the tuning, or a path is Forbidden or runs through something not a block.
 bool ApplyEdits(Json& Tuning, const Upgrade& U, double Scale, std::string* Error = nullptr);
 
 // How worn an upgrade is from its part's condition (Sim/Workshop PartFinish: holes 0..1, bend 0..1),
@@ -162,4 +197,9 @@ std::string Arrival(const Book& B, const std::vector<std::string>& OnHer, double
 // What is on a truck, for knowing when her tuning must be made again: (id, effect) pairs, sorted.
 using Fitted = std::vector<std::pair<std::string, double>>;
 std::string Signature(Fitted F);
+// (V4) What works of what is on her: an upgrade that Requires another does nothing (effect 0) unless
+// that one is on her and working too.
+Fitted Working(const Book& B, Fitted F);
+// (V4) What a missing upgrade's lack says: "needs an onboard compressor on her to work", or "".
+std::string Lacks(const Book& B, const Upgrade& U, const Fitted& F);
 } // namespace DeadIronVehicleUpgrades

@@ -33,6 +33,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from meshkit import check_coplanar  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cab_models   # noqa: E402  (V4: cab, lights and air)
+import clearance    # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 
 # What each kind's points carry (kg), and where her bed is (y of its floor, z from front to back, its
@@ -90,7 +93,7 @@ def axle_label(i, n):
     return 'middle axle' if n == 3 else 'axle %d' % (i + 1)
 
 
-def points_of(m):
+def points_of(m, out_dir=None, cabs=None):
     """Her fitting points, from her parts (see the top of this file)."""
     kind = m['kind']
     t = POINTS[kind]
@@ -112,10 +115,16 @@ def points_of(m):
     if roof:
         lo, hi = bounds(roof)
         add('roof', 'roof', ((lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2), (hi[0] - lo[0], 0.6, hi[2] - lo[2]), LABELS['roof'])
-        add('cab', 'cab', ((lo[0] + hi[0]) / 2, lo[1] - 0.5, (lo[2] + hi[2]) / 2), (0.6, 0.4, 0.4), LABELS['cab'])
     elif kind == 'thane':
         add('roof', 'roof', (0, fhi[1], 0), (2.0, 0.6, 2.0), 'turret top')
-        add('cab', 'cab', (0, fhi[1] - 0.8, 1.0), (0.6, 0.4, 0.4), 'driver\'s hatch')
+    # (V4) Her cab's console: a place in her driver's sight ahead of the driver's eye, clear of all her meshes
+    # (cab_models.console), where cab upgrades go. A kind with no seat has none.
+    at = cab_models.console(m, kind, out_dir, cabs or {}) if out_dir else None
+    if at is not None:
+        add('cab', 'cab', at, cab_models.CONSOLE, 'cab console' if kind != 'thane' else 'hatch console')
+        mount = cab_models.mount_of(m, kind, out_dir, at)
+        if out and out[-1]['id'] == 'cab' and mount is not None:
+            out[-1]['mount'] = mount
     y, z0, z1, w = t['bedAt']
     add('bed', 'bed', (0, y, (z0 + z1) / 2), (w, 2.0, abs(z0 - z1)), 'deck' if kind in ('carrier', 'sixty') else LABELS['bed'])
     add('rear', 'rear', (0, flo[1] + 0.35, flo[2]), (min(1.6, fhi[0] - flo[0]), 0.7, 0.6), LABELS['rear'])
@@ -242,6 +251,8 @@ def fits(u, kind, pts, has_engine, sim=None):
     """The point it bolts to on her, or why not (Sim/VehicleUpgrades Fits says the same)."""
     if u.get('home') and kind not in u['home']:
         return None, 'only for ' + ', '.join(u['home'])
+    if kind in (u.get('notOn') or {}).get('kinds', []):
+        return None, u['notOn'].get('why', 'not for her')
     if u.get('needs') == 'engine' and not has_engine:
         return None, 'she has no engine to drive it'
     cands = [p for p in pts if p['type'] == u['point']]
@@ -601,6 +612,8 @@ FINISHES = {
     'rubber': ('cat_rubber', False, [0.016, 0.017, 0.017], 0, 0.9),
     'brass': ('brass', False, [0.392, 0.242, 0.048], 1, 0.4),
     'glass': ('glass', False, [0.5, 0.5, 0.5], 0, 0.05),
+    'lamp_lens': ('lens', False, [0.8148, 0.7682, 0.5841], 0, 0.1),
+    'paint_trim': ('paint', True, None, 0, 0.6),
 }
 
 
@@ -617,6 +630,11 @@ sys.path.insert(0, HERE)
 import running  # noqa: E402
 running.Model = Model
 MODELS.update(running.MODELS)
+
+# V4, cab, lights and air (Tools/vehicle_upgrades/cab_models.py): made about where they sit (the point and
+# their offset), each tried in the ways cab_models.variants gives until it cuts into nothing of hers.
+CAB_MODELS = cab_models.models(Model)
+MODELS.update(CAB_MODELS)
 
 
 def surface_of(m, tag):
@@ -680,11 +698,16 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
     return entry, changed
 
 
-def place_of(m, u, p, kind, out_dir, write, fam):
+def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
+    """Its add-on place on her, its model (written when write) and the model: (entry, changed, md). A V4
+    one sits as variant says (cab_models.variants: made for the point, then moved as a whole by its move)."""
+    if u['id'] in CAB_MODELS:
+        return place_cab(m, u, p, kind, out_dir, write, fam, variant)
     pid = 'upg_' + u['id']
     made = MODELS[u['id']](m, u, p)
     if isinstance(made, dict):
-        return place_from(m, u, p, kind, out_dir, write, fam, made)
+        entry, changed = place_from(m, u, p, kind, out_dir, write, fam, made)
+        return entry, changed, made['model']
     md, bolts, on = made
     # Nothing in its model z-fights: no two faces in one plane, facing the same way, overlapping.
     bad = check_coplanar(np.array([t for _, ts in md.pieces for t in ts], float))
@@ -723,7 +746,111 @@ def place_of(m, u, p, kind, out_dir, write, fam):
     if u.get('slot'):
         # One upgrade of a slot on her at a time (Sim/Workshop Teardown::CanFit, ERefusal::SlotTaken).
         entry['slot'] = u['slot']
-    return entry, changed
+    return entry, changed, md
+
+
+def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
+    """(V4) A cab, lights and air upgrade's place: its pivot where it sits (the point and its offset, then
+    the variant's move), its lamps' beams and its cab controls placed on her, and what it works through."""
+    pid = 'upg_' + u['id']
+    # (Its row's offset is the lane it keeps to at the point, for check_room; the model is made about its
+    # point, or where cab_models.shift puts it, and kept off her own parts by the variant search.)
+    at = [a + b for a, b in zip(p['at'], cab_models.shift(m, u, p))]
+    cab_models.VARIANT = variant or {}
+    md, bolts, on = MODELS[u['id']](m, u, p, at)
+    on = [s for s in on if part(m, s)]
+    made_at = list(at)
+    at = [round(a + b, 4) for a, b in zip(at, (variant or {}).get('move', (0, 0, 0)))]
+    frame = her_colour(m, on + ['fixed', 'shell'], 'paint_frame', [0.0276, 0.0299, 0.0312])
+    paints = {'paint_frame': frame,
+              'paint_engine': her_colour(m, ['engine'], 'paint_engine', [0.1206, 0.1661, 0.1423]),
+              'paint_trim': her_colour(m, ['fixed', 'bumper', 'fixtures', 'shell'], 'paint_trim', [0.5191, 0.3193, 0.0958])}
+    used = sorted({sf for sf, _ in md.pieces})
+    surfaces, colours = [], {}
+    for tag in used:
+        finish, paintable, col, met, rough = FINISHES[tag]
+        col = paints.get(tag, col)
+        colours[tag] = (col, met, rough)
+        surfaces.append({'tag': tag, 'finish': finish, 'paintable': paintable, 'color': col, 'metallic': met, 'roughness': rough})
+    changed = write_glb(md, kind, pid, colours, out_dir, write)
+    pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
+    lo, hi = pts.min(0) + np.array(at), pts.max(0) + np.array(at)
+    entry = {
+        'id': pid, 'group': 'part', 'label': u['label'], 'file': 'parts/%s.glb' % pid, 'triangles': md.triangles(),
+        'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
+        'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
+        'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
+        'on': on, 'under': [], 'open': False, 'addon': True,
+        'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
+        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+    }
+    # Its lamps (each beam's place on her, vehicle.json's frame, and its light) and its cab controls.
+    if u.get('beams'):
+        places = cab_models.beams(m, u, p, made_at)
+        if len(places) != len(u['beams']):
+            sys.exit('%s on %s: %d lamps made, %d beams listed' % (u['id'], kind, len(places), len(u['beams'])))
+        entry['beams'] = [dict(b, at=r4(np.array(a) + np.array(at))) for b, a in zip(u['beams'], places)]
+    if u.get('controls'):
+        places = cab_models.controls(m, u, p, made_at)
+        entry['controls'] = [dict(c, at=r4(np.array(a) + np.array(at))) for c, a in zip(u['controls'], places)]
+    if u.get('requires'):
+        entry['requires'] = u['requires']
+    if u.get('slot'):
+        entry['slot'] = u['slot']
+    cab_models.VARIANT = {}
+    return entry, changed, md
+
+
+def fit_clear(m, u, p, kind, out_dir, fam, hers, made):
+    """(V4) The first way (cab_models.variants) it can sit that cuts into nothing of hers, nor into another
+    upgrade that can be on her with it: (variant, ''), or (None, why) when none does (no room for it on her:
+    points.json "noRoom", which the game says)."""
+    why_not = ''
+    floor = None
+    built = {}   # (the model for each spread, made once: a move only moves it)
+    for v in cab_models.variants(u['id']):
+        key = v.get('spread', 0)
+        if key not in built:
+            e0, _, md0 = place_of(m, u, p, kind, out_dir, False, fam, {'spread': key})
+            built[key] = ([np.array(ts, float) for _, ts in md0.pieces], np.array(e0['pivot']))
+        rel, piv0 = built[key]
+        piv = piv0 + np.array(v.get('move', (0, 0, 0)))
+        if u['id'] in cab_models.STANDS:
+            # (It stands on her floor where it is: looking down from 0.6 m over its point, the highest of her
+            # under its base, so it never sits inside her bed's frame under the boards.)
+            if floor is None:
+                floor = np.concatenate(list(hers.values()))
+                c, h = np.array(p['at']), np.array(p['size']) / 2 + 0.6
+                flo, fhi = floor.min(1), floor.max(1)
+                floor = floor[(fhi[:, 0] > c[0] - h[0]) & (flo[:, 0] < c[0] + h[0]) & (fhi[:, 2] > c[2] - h[2]) & (flo[:, 2] < c[2] + h[2])]
+            y = cab_models.floor_under(floor, piv[0], p['at'][1] + 0.6, piv[2], cab_models.STANDS[u['id']])
+            if y is None:
+                continue
+            v = dict(v, move=(v['move'][0], round(y + 0.002 - piv0[1], 4), v['move'][2]))
+            piv = piv0 + np.array(v['move'])
+        pieces = [P + piv for P in rel]
+        tris = np.concatenate(pieces)
+        lo, hi = tris.reshape(-1, 3).min(0) - 0.01, tris.reshape(-1, 3).max(0) + 0.01
+        bad = []
+        for pid, ptris in hers.items():
+            if pid == p['id']:
+                continue
+            if not len(clearance._near(ptris, lo, hi)):
+                continue
+            n = clearance.piece_cuts(pieces, ptris)
+            if n:
+                bad.append('%d of its triangles cut into her %s' % (n, pid))
+                break
+        for o, otris in made:
+            if u.get('slot') and u.get('slot') == o.get('slot'):
+                continue
+            n = clearance.piece_cuts(pieces, otris)
+            if n:
+                bad.append('it cuts into her %s (%d triangles)' % (o['id'], n))
+        if not bad:
+            return v, ''
+        why_not = why_not or '; '.join(bad)
+    return None, why_not
 
 
 def main():
@@ -741,33 +868,52 @@ def main():
     for f in os.listdir(simdir):
         if f.endswith('.json') and not f.startswith('_'):
             sims[f[:-5]] = json.load(open(os.path.join(simdir, f)))
-    stale = []
+    cabs = json.load(open(os.path.join(ROOT, 'Data', 'Vehicles', 'cabs.json')))
+    stale, clashes = [], []
     for kind in sorted(os.listdir(a.out)):
         f = os.path.join(a.out, kind, 'vehicle.json')
         if not os.path.isfile(f) or kind not in POINTS:
             continue
         was = open(f).read()
         m = json.loads(was)
-        pts = points_of(m)
+        pts = points_of(m, a.out, cabs)
         has_engine = part(m, 'engine') is not None or kind == 'thane'
         pf = os.path.join(a.out, kind, 'points.json')
-        pjs = json.dumps({'kind': kind, 'source': 'Tools/vehicle_upgrades/upgrades.py', 'frame': m['frame'].split('.')[0] + '.',
-                          'allowanceKg': allowance(kind, m, sims, tune), 'points': pts}, indent=1) + '\n'
         pwas = open(pf).read() if os.path.isfile(pf) else ''
         # Her upgrade places, made afresh: those that no longer fit go.
         m['parts'] = [p for p in m['parts'] if not p.get('upgrade')]
         notes = []
         models_changed = False
+        hers = cab_models.her_parts(m, kind, a.out)
+        made = []   # (upgrade, its triangles in her frame), for the V4 ones to keep clear of
+        no_room = []
         for u in book['upgrades']:
             p, why = fits(u, kind, pts, has_engine, sims.get(kind))
             if not p:
                 notes.append('%s: %s' % (u['id'], why))
                 continue
             fam = next(f for f in book['families'] if f['id'] == u['family'])
-            entry, ch = place_of(m, u, p, kind, a.out, not a.check, fam)
+            found = {}
+            if u['id'] in CAB_MODELS:
+                found, why_not = fit_clear(m, u, p, kind, a.out, fam, hers, made)
+                if found is None:
+                    if len(cab_models.variants(u['id'])) == 1:
+                        clashes.append('%s on %s: %s' % (u['id'], kind, why_not))
+                    else:
+                        no_room.append(u['id'])
+                        notes.append('%s: no room on her %s (%s)' % (u['id'], p['label'], why_not))
+                    continue
+            entry, ch, md = place_of(m, u, p, kind, a.out, not a.check, fam, found)
             models_changed |= ch
             m['parts'].append(entry)
+            if p['type'] != 'wheel':
+                made.append((u, np.concatenate([np.array(ts, float) for _, ts in md.pieces]) + np.array(entry['pivot'])))
             notes.append('%s on her %s' % (u['id'], p['label']))
+        pdoc = {'kind': kind, 'source': 'Tools/vehicle_upgrades/upgrades.py', 'frame': m['frame'].split('.')[0] + '.',
+                'allowanceKg': allowance(kind, m, sims, tune), 'points': pts}
+        if no_room:
+            pdoc['noRoom'] = no_room
+        pjs = json.dumps(pdoc, indent=1) + '\n'
         m['upgradeAllowanceKg'] = allowance(kind, m, sims, tune)
         now = json.dumps(m, indent=1) + '\n'
         ids = {p['id'] for p in m['parts']} | {r['mesh'] for p in m['parts'] for r in p.get('onWheels', [])}
@@ -785,6 +931,8 @@ def main():
                 with open(pf, 'w') as fh:
                     fh.write(pjs)
         print('%-10s %2d points, allowance %5d kg; %s%s' % (kind, len(pts), m['upgradeAllowanceKg'], '; '.join(notes), ' (changed)' if changed else ''))
+    if clashes:
+        sys.exit('vehicle upgrades cutting into what they sit by:\n  ' + '\n  '.join(clashes))
     if a.check and stale:
         sys.exit('vehicle upgrades not worked into: ' + ', '.join(stale) + ' (run Tools/vehicle_upgrades/upgrades.py)')
 

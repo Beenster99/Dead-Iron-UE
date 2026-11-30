@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <cstdio>
 
 #include "Vehicle/SimJson.h"
@@ -33,15 +34,18 @@ std::string Kg(double V)
 }
 
 // The value at a dotted path ("suspension.rear.stiffness"; in a list, an element by its number from 0
-// or "last": "gearbox.gears.last"), or null.
-Json* At(Json& Root, const std::string& Path)
+// or "last": "gearbox.gears.last"), or null. With bMake, what is missing (or null) in blocks on the way
+// is made: blocks, and a number 0 at the end (never a list's element).
+Json* At(Json& Root, const std::string& Path, bool bMake = false)
 {
 	Json* J = &Root;
 	size_t Start = 0;
 	while (J && Start <= Path.size())
 	{
 		const size_t Dot = Path.find('.', Start);
-		const std::string Key = Path.substr(Start, Dot == std::string::npos ? std::string::npos : Dot - Start);
+		const bool bLast = Dot == std::string::npos;
+		const std::string Key = Path.substr(Start, bLast ? std::string::npos : Dot - Start);
+		if (bMake && J->IsNull()) J->T = Json::Type::Object;
 		if (J->IsArray())
 		{
 			if (J->A.empty()) return nullptr;
@@ -56,12 +60,17 @@ Json* At(Json& Root, const std::string& Path)
 		}
 		else
 		{
-			if (!J->IsObject()) return nullptr;
+			if (!J->IsObject() || Key.empty()) return nullptr;
 			auto It = J->O.find(Key);
-			if (It == J->O.end()) return nullptr;
+			if (It == J->O.end())
+			{
+				if (!bMake) return nullptr;
+				It = J->O.emplace(Key, Json()).first;
+			}
 			J = &It->second;
 		}
-		if (Dot == std::string::npos) break;
+		if (bMake && bLast && J->IsNull()) J->T = Json::Type::Number, J->N = 0.0;
+		if (bLast) break;
 		Start = Dot + 1;
 	}
 	return J;
@@ -74,6 +83,7 @@ bool Points::Load(const Json& J, std::string* Error)
 	List.clear();
 	Kind = J.Str("kind");
 	AllowanceKg = J.Num("allowanceKg");
+	NoRoom = Strings(J.Get("noRoom"));
 	const Json* L = J.Get("points");
 	if (!L || !L->IsArray())
 	{
@@ -163,6 +173,38 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Mass = E.Num("mass");
 		U.Price = int(E.Num("price"));
 		U.Home = Strings(E.Get("home"));
+		if (const Json* No = E.Get("notOn"))
+		{
+			U.NotOn = Strings(No->Get("kinds"));
+			U.NotOnWhy = No->Str("why", "not for her");
+		}
+		U.Requires = E.Str("requires");
+		if (const Json* Bs = E.Get("beams"))
+			if (Bs->IsArray())
+				for (const Json& X : Bs->A)
+				{
+					Beam B;
+					B.Switch = X.Str("switch", "lights");
+					B.At = Vec(X.Get("at"));
+					B.Yaw = X.Num("yaw");
+					B.Dip = X.Num("dip");
+					B.Lumens = X.Num("lumens");
+					B.Reach = X.Num("reach");
+					B.Inner = X.Num("inner");
+					B.Outer = X.Num("outer");
+					U.Beams.push_back(B);
+				}
+		if (const Json* Cs = E.Get("controls"))
+			if (Cs->IsArray())
+				for (const Json& X : Cs->A)
+				{
+					UpgradeControl C;
+					C.Id = X.Str("id");
+					C.Label = X.Str("label", C.Id);
+					C.At = Vec(X.Get("at"));
+					C.Reach = X.Num("reach", C.Reach);
+					U.Controls.push_back(C);
+				}
 		if (const Json* G = E.Get("guard"))
 			if (G->IsObject()) U.GuardZone = G->Str("zone"), U.GuardShare = G->Num("share");
 		if (const Json* K = E.Get("kit"))
@@ -224,6 +266,11 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 		for (size_t I = 0; I < U.Home.size(); ++I) R.Why += (I ? ", " : "") + U.Home[I];
 		return R;
 	}
+	if (std::find(U.NotOn.begin(), U.NotOn.end(), Kind) != U.NotOn.end())
+	{
+		R.Why = U.NotOnWhy;
+		return R;
+	}
 	if (U.Needs == "engine" && !bHasEngine)
 	{
 		R.Why = "she has no engine to drive it";
@@ -272,6 +319,12 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 				R.Why = "no room for it on her " + At->Label;
 				return R;
 			}
+	}
+	if (std::find(P.NoRoom.begin(), P.NoRoom.end(), U.Id) != P.NoRoom.end())
+	{
+		// (The tool found her own parts in its way at every place it tried: Docs/VehicleUpgrades.md.)
+		R.Why = "no room for it on her " + C.front()->Label;
+		return R;
 	}
 	// (One that only sets what she has already would do nothing on her: a front locker on a truck whose
 	// lock is both ends. Nothing on sale is for show.)
@@ -354,11 +407,13 @@ bool ApplyEdits(Json& Tuning, const Upgrade& U, double Scale, std::string* Error
 			if (Error) *Error = U.Id + ": " + E.Path + " is what she is built as, not for an upgrade to change";
 			return false;
 		}
-		Json* N = At(Tuning, E.Path);
+		// (A Set worn past half changes nothing, so makes nothing either: the kit stops working.)
+		if (E.Op == Edit::EOp::Set && Scale < 0.5) continue;
+		Json* N = At(Tuning, E.Path, E.Op != Edit::EOp::Mul);
 		if (N && N->T == Json::Type::Bool && E.Op == Edit::EOp::Set)
 		{
 			// (A switch she has or hasn't: "diffLock.front" set 1, a lock at both ends.)
-			if (Scale >= 0.5) N->B = E.Value != 0;
+			N->B = E.Value != 0;
 			continue;
 		}
 		if (!N || !N->IsNumber())
@@ -415,5 +470,40 @@ std::string Signature(Fitted F)
 		S += E.first + B;
 	}
 	return S;
+}
+Fitted Working(const Book& B, Fitted F)
+{
+	// (A need of a need: the compressor needs nothing, but go round until nothing more changes.)
+	for (bool bChanged = true; bChanged;)
+	{
+		bChanged = false;
+		for (auto& E : F)
+		{
+			const Upgrade* U = B.Find(E.first);
+			if (!U || U->Requires.empty() || E.second <= 0) continue;
+			bool bHas = false;
+			for (const auto& O : F)
+				if (O.first == U->Requires && O.second > 0) bHas = true;
+			if (!bHas)
+			{
+				E.second = 0;
+				bChanged = true;
+			}
+		}
+	}
+	return F;
+}
+
+std::string Lacks(const Book& B, const Upgrade& U, const Fitted& F)
+{
+	if (U.Requires.empty()) return std::string();
+	for (const auto& O : F)
+		if (O.first == U.Requires && O.second > 0) return std::string();
+	const Upgrade* Need = B.Find(U.Requires);
+	std::string Name = Need ? Need->Label : U.Requires;
+	if (!Name.empty()) Name[0] = char(std::tolower((unsigned char)Name[0]));
+	const char V = Name.empty() ? 'x' : Name[0];
+	const bool bAn = V == 'a' || V == 'e' || V == 'i' || V == 'o' || V == 'u';
+	return std::string("needs ") + (bAn ? "an " : "a ") + Name + " on her to work";
 }
 } // namespace DeadIronVehicleUpgrades

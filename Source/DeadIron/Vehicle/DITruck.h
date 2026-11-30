@@ -33,8 +33,11 @@
 #include "Sim/Dash/Levers.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
+#include <memory>
+#include <string>
 #include "DITruck.generated.h"
 
+class FJsonObject;
 class UCameraComponent;
 class UPrimitiveComponent;
 namespace DeadIronSim
@@ -70,12 +73,13 @@ struct FDITruckControls
 	UPROPERTY() bool bStop = false;
 	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
 	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
+	UPROPERTY() bool bWorkLights = false; // the work lamps' switch (her cab's, or the one rear work lamps bring: Docs/VehicleUpgrades.md)
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -130,6 +134,25 @@ struct FDIDrawnWheel
 	float Spin = 0.f;                      // rad/s, + rolling forward
 	float Radius = 0.f;                    // m
 	float Width = 0.f;                     // m
+};
+
+// (V4 vehicle upgrades, Docs/VehicleUpgrades.md) A lamp an upgrade part of hers carries, from her
+// vehicle.json ("beams" on its place): its part, where it is (vehicle.json's frame, glTF), which way it
+// shines (degrees round from her nose towards her right, and down), its light, and its switch.
+struct FDIUpgradeBeam
+{
+	FName Part;
+	DeadIronSim::V3 At;
+	double Yaw = 0, Dip = 0, Lumens = 0, Reach = 0, Inner = 0, Outer = 0;
+	bool bWork = false;
+};
+// (V4) A cab control an upgrade part of hers brings ("controls" on its place): clicked where it is.
+struct FDIUpgradeControl
+{
+	FName Part;
+	std::string Id, Label;
+	DeadIronSim::V3 At;   // (vehicle.json's frame)
+	double Reach = 0.06;
 };
 
 UCLASS()
@@ -222,8 +245,19 @@ public:
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
 	const FDITruckControls& AppliedControls() const { return Applied; }
 
-	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none).
+	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none), with
+	// the controls her upgrades bring.
 	const DeadIronSim::CabSeat* Seat() const;
+	// (V4) The lamps and cab controls her upgrade parts carry, read with her model (whether each is on her
+	// is her teardown's). Every machine.
+	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
+	const TArray<FDIUpgradeControl>& UpgradeControls() const { return UpControls; }
+	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
+	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
+	// compressor on her to work"), said on its line. Every machine.
+	void SetUpgradeCab(const TArray<FName>& OnParts, const TMap<FString, FString>& Lacking);
+	// Whether she has work lamps on her that work, for the work lamps switch's line (DITruckLamps sets it).
+	void SetWorkLampsOn(bool bOn) { bWorkLampsOn = bOn; }
 	bool InCabView() const { return bCabView; }
 	// The control looked at now in the cab (null for none), and what a click on it does (bBack: the right
 	// button, a lever the other way; bHeld: the button is still down, for the starter). Hands-off tests
@@ -341,6 +375,8 @@ private:
 	float FanAngle = 0.f;
 	// Hangs her models (false if her kind's meshes are not imported).
 	bool BuildModel();
+	// (V4) An upgrade part's lamps and cab controls from its vehicle.json entry, into UpBeams / UpControls.
+	void ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& P);
 	// A part's mesh, SM_<Title>_<id>, at /Game/Vehicles/<Title>/ or anywhere under it; null if not there.
 	static UStaticMesh* PartMeshAsset(const FString& Title, const FString& Id);
 
@@ -382,6 +418,14 @@ private:
 	const FDITruckSnap* Drawing = nullptr;
 	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
 	DeadIronSim::V3 DoorDesign() const;
+
+	// (V4) Her upgrades' lamps and cab controls (from her vehicle.json), her seat with theirs added (null:
+	// her kind's own), and what each added control's upgrade lacks.
+	TArray<FDIUpgradeBeam> UpBeams;
+	TArray<FDIUpgradeControl> UpControls;
+	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
+	TMap<FString, FString> UpLacking;
+	bool bWorkLampsOn = false;
 
 	// Driving (her driver's own machine).
 	FDITruckControls Want;

@@ -23,18 +23,19 @@
   {
    "id": "cab",
    "type": "cab",
-   "label": "driver's hatch",
+   "label": "hatch console",
    "at": [
     0.0,
-    1.97,
-    1.0
+    2.58,
+    2.8
    ],
    "size": [
-    0.6,
-    0.4,
-    0.4
+    0.34,
+    0.12,
+    0.1
    ],
-   "strengthKg": 30
+   "strengthKg": 30,
+   "mount": -0.355
   },
   {
    "id": "bed",

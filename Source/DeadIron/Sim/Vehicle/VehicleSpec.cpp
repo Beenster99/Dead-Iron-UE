@@ -124,6 +124,16 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Electrics.ChargeRate = El.Num("chargeRate");
 	Electrics.ChargeRpm = El.Num("chargeRpm");
 	Electrics.ChargeVolts = El.Num("chargeVolts");
+	const Json& La = Obj(J, "lamps");
+	Lamps.Head = La.Num("head", 1);
+	Lamps.Extra = La.Num("extra");
+	Lamps.Work = La.Num("work");
+	Lamps.Drain = La.Num("drain", 0.00008);
+	const Json& Ho = Obj(J, "horn");
+	Horn.Level = Ho.Num("level", 1);
+	Horn.Pitch = Ho.Num("pitch", 1);
+	Horn.Air = Ho.Num("air") > 0.5;
+	HasAir = Obj(J, "air").Num("on") > 0.5;
 
 	const Json& Fu = Obj(J, "fuelSystem");
 	FuelSystem.Capacity = Fu.Num("capacity");

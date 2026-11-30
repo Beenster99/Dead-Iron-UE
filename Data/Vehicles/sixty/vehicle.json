@@ -1016,6 +1016,146 @@
    "family": "recovery",
    "familyName": "Recovery gear",
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+  },
+  {
+   "id": "upg_workLamps",
+   "group": "part",
+   "label": "Rear work lamps",
+   "file": "parts/upg_workLamps.glb",
+   "triangles": 180,
+   "pivot": [
+    0.0,
+    0.8,
+    -5.23
+   ],
+   "pivotUE": [
+    -523.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.629,
+     0.9,
+     -5.3626
+    ],
+    "max": [
+     0.629,
+     1.1636,
+     -5.2174
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.33,
+     0.12,
+     -0.01
+    ],
+    [
+     0.33,
+     0.12,
+     -0.01
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "workLamps",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 70,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      -0.55,
+      1.07,
+      -5.324
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      0.55,
+      1.07,
+      -5.324
+     ]
+    }
+   ]
   }
  ],
  "levers": [],

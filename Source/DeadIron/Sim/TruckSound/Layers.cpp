@@ -66,6 +66,11 @@ double HornShare(bool bHorn, bool bMaster, double Volts, double FullVolts)
 	return Clamp01((Volts / FullVolts - L::HornDead) / (1 - L::HornDead));
 }
 
+double AirHornShare(bool bHorn, bool bMaster, bool bRunning)
+{
+	return bHorn && bMaster && bRunning ? 1.0 : 0.0;
+}
+
 double FTruckLayers::FBiquad::Run(double X)
 {
 	const double Y = B0 * X + B1 * X1 + B2 * X2 - A1 * Y1 - A2 * Y2;
@@ -401,8 +406,8 @@ void FTruckLayers::Render(float* Out, int N)
 	const double FanGT = F.bRunning ? L::FanGain * Hot * std::min(1.0, Rpm / 1600 + 0.3) : 0;
 	const double Note = L::SquealPitch * (1 + L::SquealSharpen * F.Squeal.Effort + L::SquealWaver * std::sin(SquealTurn));
 	const double SqGT = L::SquealGain * F.Squeal.Level;
-	const double HornGT = F.Horn > 0 ? L::HornLevel * (0.35 + 0.65 * F.Horn) : 0;
-	const double HornHzT = F.Horn > 0 ? L::HornFlat + (L::HornHz - L::HornFlat) * F.Horn : HornHz;
+	const double HornGT = F.Horn > 0 ? L::HornLevel * F.HornLevel * (0.35 + 0.65 * F.Horn) : 0;
+	const double HornHzT = F.Horn > 0 ? (L::HornFlat + (L::HornHz - L::HornFlat) * F.Horn) * F.HornPitch : HornHz;
 	const bool bRattle = F.bRunning && Rpm < 900;
 	const double RattleBase = bRattle ? L::Rattle * (0.3 + 0.7 * F.Rough + 0.4 * F.Fuel) * (1 - Rpm / 900) : 0;
 	const bool bSpurt = F.bCracked && Rpm > 40;
