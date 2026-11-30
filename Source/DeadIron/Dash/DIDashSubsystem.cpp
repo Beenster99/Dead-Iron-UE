@@ -132,6 +132,30 @@ UTexture2D* UDIDashSubsystem::FacesOf(const FString& Kind)
 	return T;
 }
 
+UTexture2D* UDIDashSubsystem::NeedlePaint()
+{
+	if (NeedleTex) return NeedleTex;
+	// Solid cream, 4 x 4 (sRGB, as the faces are painted).
+	const FColor C = NeedleCream.ToFColor(true);
+	UTexture2D* T = UTexture2D::CreateTransient(4, 4, PF_R8G8B8A8, TEXT("DIDialNeedle"));
+	if (!T) return nullptr;
+	T->SRGB = true;
+	T->Filter = TF_Bilinear;
+	FTexturePlatformData* PD = T->GetPlatformData();
+	uint8* Px = static_cast<uint8*>(PD->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+	for (int32 i = 0; i < 16; i++)
+	{
+		Px[i * 4 + 0] = C.R;
+		Px[i * 4 + 1] = C.G;
+		Px[i * 4 + 2] = C.B;
+		Px[i * 4 + 3] = 255;
+	}
+	PD->Mips[0].BulkData.Unlock();
+	T->UpdateResource();
+	NeedleTex = T;
+	return T;
+}
+
 void UDIDashSubsystem::Tick(float DeltaTime)
 {
 	if (!bLoaded) return;
@@ -223,8 +247,16 @@ void UDIDashSubsystem::Fit(ADITruck* T)
 	}
 	// The needles: each on a pivot at its face's middle, turned in the dash's plane. The pivot's x is the
 	// dash's right, y out at the driver, z up the dash's face (a proper turn: z cross x is y).
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	// (Drawn by the game in the faces' material, cream and lit with the faces: not the engine's cube, which
+	// the release's placeholder check rightly counts as grey-box.)
+	UTexture2D* NeedleTexNow = NeedlePaint();
+	UMaterialInstanceDynamic* NeedleMid = nullptr;
+	if (FaceMaterial && NeedleTexNow)
+	{
+		NeedleMid = UMaterialInstanceDynamic::Create(FaceMaterial, T);
+		NeedleMid->SetTextureParameterValue(TEXT("Face"), NeedleTexNow);
+		R.NeedleLook = NeedleMid;
+	}
 	const FVector X = LocalDir(L.Right), Y = LocalDir(L.Out), Z = LocalDir(L.Up);
 	const FQuat Base = FQuat(FMatrix(X, Y, Z, FVector::ZeroVector));
 	for (int32 d = 0; d < DeadIronDash::DialCount; d++)
@@ -235,23 +267,50 @@ void UDIDashSubsystem::Fit(ADITruck* T)
 		P->RegisterComponent();
 		R.Pivot[d] = P;
 		R.Base[d] = Base;
-		if (!Cube) continue;
-		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(T, *FString::Printf(TEXT("DashNeedle%d"), d));
-		M->SetStaticMesh(Cube);
+		if (!NeedleMid) continue;
+		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(T, *FString::Printf(TEXT("DashNeedle%d"), d));
 		M->SetupAttachment(P);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		M->SetCastShadow(false);
-		// (Dead Iron's: 4.5 mm wide, 2 mm thick, 0.86 of the radius long, its middle 0.3 of the radius up.)
-		const double Rad = L.Faces[d].Radius;
-		M->SetRelativeLocation(FVector(0.0, 0.0, Rad * 0.3 * 100.0));
-		M->SetRelativeScale3D(FVector(0.0045, 0.002, L.NeedleLength[d]));   // (the cube is 100 cm: metres)
-		if (Basic)
-		{
-			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Basic, M);
-			Mid->SetVectorParameterValue(TEXT("Color"), NeedleCream);
-			M->SetMaterial(0, Mid);
-		}
 		M->RegisterComponent();
+		// (Dead Iron's: 4.5 mm wide, 2 mm thick, 0.86 of the radius long, its middle 0.3 of the radius up; cm.)
+		const double Rad = L.Faces[d].Radius;
+		const FVector Mid(0.0, 0.0, Rad * 0.3 * 100.0);
+		const FVector Half(0.225, 0.1, L.NeedleLength[d] * 50.0);
+		TArray<FVector> Pos, Nrm;
+		TArray<FVector2D> Uv;
+		TArray<int32> Tri;
+		TArray<FLinearColor> Col;
+		TArray<FProcMeshTangent> Tan;
+		// A box: each side its own four corners, wound to face out.
+		for (int32 Axis = 0; Axis < 3; Axis++)
+			for (int32 Sgn = -1; Sgn <= 1; Sgn += 2)
+			{
+				FVector N = FVector::ZeroVector;
+				N[Axis] = Sgn;
+				const int32 Ua = (Axis + 1) % 3, Va = (Axis + 2) % 3;
+				const int32 B = Pos.Num();
+				const float Us[4] = {-1, 1, 1, -1}, Vs[4] = {-1, -1, 1, 1};
+				for (int32 c = 0; c < 4; c++)
+				{
+					FVector V = FVector::ZeroVector;
+					V[Axis] = Sgn * Half[Axis];
+					V[Ua] = Us[c] * Half[Ua];
+					V[Va] = Vs[c] * Half[Va];
+					Pos.Add(Mid + V);
+					Nrm.Add(N);
+					Uv.Add(FVector2D(0.5, 0.5));
+					Col.Add(FLinearColor::White);
+					FVector Tg = FVector::ZeroVector;
+					Tg[Ua] = 1.0;
+					Tan.Add(FProcMeshTangent(Tg, false));
+				}
+				// (Wound one way for each side; the faces' material is two-sided either way.)
+				if (Sgn > 0) Tri.Append({B, B + 2, B + 1, B, B + 3, B + 2});
+				else Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+			}
+		M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, Col, Tan, false);
+		M->SetMaterial(0, NeedleMid);
 	}
 	UE_LOG(LogDIDash, Log, TEXT("%s (%s): dials fitted on her dash%s"), *T->GetName(), *Kind, R.Faces.IsValid() ? TEXT("") : TEXT(" (needles only)"));
 }
@@ -309,6 +368,10 @@ void UDIDashSubsystem::Update(ADITruck* T, FRig& R, float Dt)
 	if (State == R.LitState) return;
 	R.LitState = State;
 	if (UMaterialInstanceDynamic* M = R.FaceLook.Get())
+	{
+		M->SetScalarParameterValue(TEXT("Glow"), bMaster ? float(Tuning.PanelLit) : 0.f);
+	}
+	if (UMaterialInstanceDynamic* M = R.NeedleLook.Get())
 	{
 		M->SetScalarParameterValue(TEXT("Glow"), bMaster ? float(Tuning.PanelLit) : 0.f);
 	}
