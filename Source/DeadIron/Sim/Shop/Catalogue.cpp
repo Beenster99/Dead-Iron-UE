@@ -415,8 +415,10 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 	{
 		// A search looks along every aisle; otherwise the aisle's own.
 		if (Words.empty() && I.Aisle != F.Aisle) continue;
-		if (Words.empty() && I.Aisle == EAisle::Parts && !F.Kind.empty() && I.Kind != F.Kind) continue;
-		if (Words.empty() && !F.Group.empty() && I.Group != F.Group) continue;
+		if (Words.empty() && I.Aisle == EAisle::Parts && (!F.Kind.empty() || !F.Kinds.empty()) && I.Kind != F.Kind
+			&& std::find(F.Kinds.begin(), F.Kinds.end(), I.Kind) == F.Kinds.end()) continue;
+		if (Words.empty() && (!F.Group.empty() || !F.Groups.empty()) && I.Group != F.Group
+			&& std::find(F.Groups.begin(), F.Groups.end(), I.Group) == F.Groups.end()) continue;
 		if (F.Side >= 0 && I.Side != F.Side) continue;
 		if (F.bSoldOnly && !I.bSold) continue;
 		if (!Words.empty())
@@ -428,13 +430,96 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 		}
 		Out.push_back(&I);
 	}
-	if (F.Sort != ESort::Shop)
+	if (F.Sort == ESort::Shop)
+	{
+		// As the book is bound: aisle by aisle, a vehicle at a time, her sections in shop.json's order.
+		auto KindAt = [&](const Item* I) { size_t K = 0; while (K < KindList.size() && KindList[K].first != I->Kind) ++K; return K; };
+		auto GroupAt = [&](const Item* I)
+		{
+			const std::vector<Group>& G = I->Aisle == EAisle::Parts ? PartGroups : KitGroups;
+			size_t K = 0;
+			while (K < G.size() && G[K].Id != I->Group) ++K;
+			return K;
+		};
+		std::stable_sort(Out.begin(), Out.end(), [&](const Item* A, const Item* B)
+		{
+			if (A->Aisle != B->Aisle) return int(A->Aisle) < int(B->Aisle);
+			if (A->Aisle == EAisle::Consumables) return false;
+			if (A->Aisle == EAisle::Parts && A->Kind != B->Kind) return KindAt(A) < KindAt(B);
+			return GroupAt(A) < GroupAt(B);
+		});
+	}
+	else
 		std::stable_sort(Out.begin(), Out.end(), [&](const Item* A, const Item* B)
 		{
 			if (F.Sort == ESort::Lightest) return A->Kg < B->Kg;
 			return F.Sort == ESort::Cheapest ? A->Price < B->Price : A->Price > B->Price;
 		});
 	return Out;
+}
+
+std::vector<Chapter> Catalogue::Contents(int PerPage) const
+{
+	PerPage = std::max(1, PerPage);
+	std::vector<Chapter> Out;
+	auto Fill = [&](Chapter& Ch)
+	{
+		for (const Group& G : Groups(Ch.Aisle, Ch.Kind))
+		{
+			Section S;
+			S.Id = G.Id;
+			S.Name = G.Name;
+			S.Count = G.Count;
+			Ch.Sections.push_back(S);
+			Ch.Count += G.Count;
+		}
+	};
+	for (const std::pair<std::string, std::string>& K : KindList)
+	{
+		Chapter Ch;
+		Ch.Kind = K.first;
+		Ch.Name = K.second;
+		Fill(Ch);
+		if (Ch.Count > 0) Out.push_back(Ch);
+	}
+	Chapter Kit;
+	Kit.Aisle = EAisle::Kit;
+	Kit.Name = AisleName(EAisle::Kit);
+	Fill(Kit);
+	if (Kit.Count > 0) Out.push_back(Kit);
+	Chapter Use;
+	Use.Aisle = EAisle::Consumables;
+	Use.Name = AisleName(EAisle::Consumables);
+	for (const Item& I : Items) Use.Count += I.Aisle == EAisle::Consumables ? 1 : 0;
+	if (Use.Count > 0) Out.push_back(Use);
+	// The contents themselves are page 1. Every chapter starts a new page; her sections follow one
+	// another down the pages, each under a heading that takes a line.
+	int Page = 2;
+	for (Chapter& Ch : Out)
+	{
+		Ch.Page = Page;
+		int Line = 0;
+		if (Ch.Sections.empty()) Line = Ch.Count;
+		for (Section& S : Ch.Sections)
+		{
+			S.Page = Page + Line / PerPage;
+			Line += 1 + S.Count;
+		}
+		Page += std::max(1, (Line + PerPage - 1) / PerPage);
+	}
+	return Out;
+}
+
+int Catalogue::PageOf(EAisle Aisle, const std::string& Kind, const std::string& Group, int PerPage) const
+{
+	for (const Chapter& Ch : Contents(PerPage))
+	{
+		if (Ch.Aisle != Aisle || Ch.Kind != Kind) continue;
+		if (Group.empty()) return Ch.Page;
+		for (const Section& S : Ch.Sections)
+			if (S.Id == Group) return S.Page;
+	}
+	return 0;
 }
 
 int Catalogue::Price(const Item& I, EGrade G) const

@@ -144,6 +144,30 @@ void ADIShopTest::TickHost()
 		F.Aisle = DeadIronShop::EAisle::Parts;
 		F.Kind = "ranger";
 		const int32 Ranger = int32(C.List(F).size());
+		// It opens at its contents: a line for every chapter and section. The Ranger's line opens her chapter
+		// on page 2, a page of it at a time; her drivetrain is a section of it.
+		int32 ContentsWant = 0;
+		for (const DeadIronShop::Chapter& Ch : C.Contents(SDIShopBook::LinesPerPage)) ContentsWant += 1 + int32(Ch.Sections.size());
+		if (!Page->AtContents() || Page->ContentsLines() != ContentsWant || ContentsWant < 30) { Fail(TEXT("contents"), FString::Printf(TEXT("the book opens %s with %d lines (%d chapters and sections)"), Page->AtContents() ? TEXT("at its contents") : TEXT("past its contents"), Page->ContentsLines(), ContentsWant)); return; }
+		Page->OpenSection(DeadIronShop::EAisle::Parts, TEXT("ranger"), FString());
+		if (Page->AtContents() || Page->PageNumber() != 2 || Page->ShownRows() < 1 || Page->ShownRows() > SDIShopBook::LinesPerPage || Page->Sheets() < 2)
+		{
+			Fail(TEXT("contents"), FString::Printf(TEXT("the Ranger's chapter: page %d (2), %d lines on the sheet (%d at most), %d sheets"), Page->PageNumber(), Page->ShownRows(), SDIShopBook::LinesPerPage, Page->Sheets()));
+			return;
+		}
+		Page->TurnPage(1);
+		if (Page->SheetOpen() != 1 || Page->PageNumber() != 3) { Fail(TEXT("contents"), FString::Printf(TEXT("a page turned: sheet %d, page %d (3)"), Page->SheetOpen() + 1, Page->PageNumber())); return; }
+		const int32 DrivePage = C.PageOf(DeadIronShop::EAisle::Parts, "ranger", "drivetrain", SDIShopBook::LinesPerPage);
+		Page->OpenSection(DeadIronShop::EAisle::Parts, TEXT("ranger"), TEXT("drivetrain"));
+		if (Page->PageNumber() != DrivePage || DrivePage < 2 || Page->Rows() < 3) { Fail(TEXT("contents"), FString::Printf(TEXT("the Ranger's drivetrain: page %d (the contents say %d), %d lines"), Page->PageNumber(), DrivePage, Page->Rows())); return; }
+		// Two vehicles ticked in the drop-down list both, and only those.
+		Page->SetKind(TEXT("ranger"));
+		Page->ToggleKind(TEXT("scout"));
+		DeadIronShop::Filter Two;
+		Two.Kinds = {"ranger", "scout"};
+		if (Page->Rows() != int32(C.List(Two).size()) || Page->Rows() <= Ranger) { Fail(TEXT("drop-down"), FString::Printf(TEXT("the Ranger and the Scout ticked: %d lines, the catalogue lists %d (the Ranger alone %d)"), Page->Rows(), int32(C.List(Two).size()), Ranger)); return; }
+		Page->ToggleKind(TEXT("scout"));
+		Pass(FString::Printf(TEXT("contents %d lines, the Ranger from page 2, her drivetrain on page %d"), ContentsWant, DrivePage));
 		if (Page->Rows() != Ranger || Ranger < 20) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows for the Ranger, the catalogue lists %d"), Page->Rows(), Ranger)); return; }
 		Page->SetGroup(TEXT("doors"));
 		const int32 Doors = Page->Rows();

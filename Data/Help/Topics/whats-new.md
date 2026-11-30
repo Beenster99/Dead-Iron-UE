@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.4.0 (build 4)". Friends need the same build to join you.
 
+## Next build
+
+- **The parts book is a printed book**: it opens at a contents page, a chapter for each vehicle with her sections (drivetrain, suspension, chassis...), and the parts list is printed a page at a time. Drop-down lists you can tick several lines in replace the rows of buttons, and the book fills the screen with smaller type so far more fits ([[shop]]).
+
 ## 0.4.0
 
 - **Every sound of Dead Iron**: her exhaust's pipes over the recorded engine, the engine bay's whine, fan, rattle and ticks, the brakes' squeal, gravel, mud and grass under her tyres, her springs and creaking joints, and the tools' own sounds. And a **horn**: **H**, or **LB + RB** on a controller ([[sound]]).
