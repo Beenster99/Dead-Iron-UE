@@ -264,6 +264,11 @@ void FDIPrompts::Add(const FString& Lines, const FColor& Colour)
 	}
 }
 
+// (The thing looked at, this frame: drawn first in the box.)
+static FString GDescribed, GLastDescribed;
+void FDIPrompts::Describe(const FString& Line) { GDescribed = Line.TrimStartAndEnd(); }
+const FString& FDIPrompts::Described() { return GLastDescribed; }
+
 FString FDIPrompts::Key(EDIKey A) { return FString::Printf(TEXT("{%s}"), FDIKeys::Action(A).Id); }
 
 FString FDIPrompts::Resolve(const FString& Line) { return FromUtf8(DeadIronPrompts::Resolve(Utf8(Line), Context())); }
@@ -324,6 +329,15 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 	Pending().Reset();
 	Texts().Reset();
 	Drawn().Reset();
+	// What is looked at, first, and kept whatever else is said (the others are trimmed to fit round it).
+	GLastDescribed = MoveTemp(GDescribed);
+	GDescribed.Reset();
+	if (!GLastDescribed.IsEmpty())
+	{
+		Lines.RemoveAll([](const FLine& L) { return L.Text == GLastDescribed; });
+		if (Lines.Num() > Most - 1) Lines.RemoveAt(0, Lines.Num() - (Most - 1));
+		Lines.Insert(FLine{GLastDescribed, FColor(200, 228, 255)}, 0);
+	}
 	if (Canvas)
 		for (const FLine& L : Lines) Drawn().Add(Resolve(L.Text));
 	// Hidden by Settings > Gameplay > Hints and prompts (what was said is still kept, for the checks).
