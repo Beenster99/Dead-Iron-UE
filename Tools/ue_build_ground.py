@@ -159,8 +159,9 @@ float4 c = fade > 0.002 ? RutTex.SampleLevel(RutTexSampler, uv, 0) : float4(0, 1
 float rut = c.b * fade;
 // Puddles (Sim/Wet/Puddle.h): A the hollow (m), G 1 + how well the ground holds water. The water
 // stands at one level across the hollow; under it by that less the point's own change (R).
-float level = -c.a * (1.0 - saturate(Puddles.x) * saturate(c.g - 1.0));
-float puddle = c.a > 0.0 ? smoothstep(0.0, 0.004, level - c.r) * fade : 0.0;
+// (Puddle::Level: never more than 0.75 full, no water in a press under 2 cm; the look from 3 to 12 mm deep.)
+float level = -c.a * (1.0 - 0.75 * saturate(Puddles.x) * saturate(c.g - 1.0) * smoothstep(0.02, 0.05, c.a));
+float puddle = c.a > 0.0 ? smoothstep(0.003, 0.012, level - c.r) * fade : 0.0;
 // Wet tyre tracks (Sim/Wet/WetTracks.h): how dark the print was laid (R, filtered) and the game
 // clock when (G, the texel's own: times don't blend), faded by the clock here.
 float2 woff = abs(WorldPos.xy - WetWindow.xy);
@@ -200,7 +201,7 @@ RUT_ROUGH = RUT_COMMON + """
 // Mud pressed wet is glossier; a wet print shines; standing water is a mirror (rain roughens it a little).
 float r = Roughness * (1.0 - 0.4 * saturate(rut));
 r = lerp(r, min(r, 0.32), track);
-return lerp(r, 0.03 + 0.06 * saturate(Puddles.y), puddle);
+return lerp(r, 0.06 + 0.1 * saturate(Puddles.y), puddle);
 """
 
 
@@ -283,7 +284,7 @@ float survey = SurveyTex.Load(int3(t, 0)).r * 100.0;
 float4 c = ChangeTex.SampleLevel(ChangeTexSampler, p / (cell * n), 0);
 // Standing water (Sim/Wet/Puddle.h): a vertex under it rises to its level, so the puddle is a flat
 // face of this same mesh. The hollow and holding blend from the same four texels as the change.
-float level = c.a > 0.0 ? -c.a * (1.0 - saturate(Puddles.x) * saturate(c.g - 1.0)) : -1e4;
+float level = c.a > 0.0 ? -c.a * (1.0 - 0.75 * saturate(Puddles.x) * saturate(c.g - 1.0) * smoothstep(0.02, 0.05, c.a)) : -1e4;
 return float3(0, 0, survey + max(c.r, level) * 100.0 * k - WorldPos.z);
 """
 
@@ -296,7 +297,7 @@ float inv = 1.0 / n;
 float fill = saturate(Puddles.x);
 // The ground's height with any water standing on it (as the vertices are lifted), so under water the
 // normal is the water's own, flat, and the rut walls don't show through as lighting.
-#define WET(c) max((c).r, (c).a > 0.0 ? -(c).a * (1.0 - fill * saturate((c).g - 1.0)) : -1e4)
+#define WET(c) max((c).r, (c).a > 0.0 ? -(c).a * (1.0 - 0.75 * fill * saturate((c).g - 1.0) * smoothstep(0.02, 0.05, (c).a)) : -1e4)
 #define H(o) ((SurveyTex.SampleLevel(SurveyTexSampler, uvS + (o) * inv, 0).r + WET(ChangeTex.SampleLevel(ChangeTexSampler, uvC + (o) * inv, 0)) * k) * 100.0)
 float dx = (H(float2(1, 0)) - H(float2(-1, 0))) / (2 * cell);
 float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
@@ -304,7 +305,7 @@ float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
 float3 nrm = normalize(float3(-dx, -dy, 1));
 // Rain on the puddles: rings spreading from random drops, 25 cm cells, only where there is water.
 float4 here = ChangeTex.SampleLevel(ChangeTexSampler, uvC, 0);
-float under = here.a > 0.0 ? smoothstep(0.0, 0.004, -here.a * (1.0 - fill * saturate(here.g - 1.0)) - here.r) * k : 0.0;
+float under = here.a > 0.0 ? smoothstep(0.003, 0.012, -here.a * (1.0 - 0.75 * fill * saturate(here.g - 1.0) * smoothstep(0.02, 0.05, here.a)) - here.r) * k : 0.0;
 #undef WET
 if (under > 0.01 && Puddles.y > 0.01)
 {
