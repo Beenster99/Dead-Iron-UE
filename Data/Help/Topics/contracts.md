@@ -20,7 +20,7 @@ The notes pinned to the noticeboard in the shed are the contracts going just now
 | **TAKEN in red** | A job the team has on, with the time left |
 | **LATE in red** | A job past its time. It pays less by the minute |
 
-1. Walk up to the noticeboard and press **E** (on a controller, **A**) ([[noticeboard]]).
+1. Walk up to the noticeboard and click it with the **Left mouse** or press **E** (on a controller, **A**) ([[noticeboard]]).
 2. The board opens on the same notes and nothing else. Each says who is asking, where, what it pays and its two times.
 3. Pick a note to take it.
 

@@ -13,7 +13,7 @@ contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are boug
 ## Where it is
 
 On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
-over it. Look at it and press **E** (the pad's **A**).
+over it. Look at it and click (**Left mouse**, or **E**; the pad's **A**).
 
 ## Finding something
 

@@ -66,7 +66,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		{
 			K->ClaimAim(BookD, BookClaim);
 			if (K->ClaimedBy() != BookClaim) return;
-			K->SetPrompt(FString::Printf(TEXT("%s: the order book: upgrades and reports"), *FDIPrompts::Key(EDIKey::Interact)));
+			K->SetPrompt(FString::Printf(TEXT("%s: the order book: upgrades and reports"), *FDIPrompts::Key(EDIKey::Work)));
 		}
 		if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();
 		return;
@@ -77,7 +77,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		const FName Claim = Board.IsValid() ? BoardClaim : SwitchClaim;
 		K->ClaimAim(Board.IsValid() ? BoardD : SwitchD, Claim);
 		if (K->ClaimedBy() != Claim) return;
-		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
+		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: work for the team"), *Keys));
 		else
 		{

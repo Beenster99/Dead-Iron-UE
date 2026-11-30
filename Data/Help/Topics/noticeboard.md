@@ -12,7 +12,7 @@ You start alone in the shed with nothing in the yard. Your first vehicle is orde
 ![noticeboard] The noticeboard in the shed, with the parts book beside it.
 
 1. Walk up to the book and look at it. The prompt says **the parts book**.
-2. Press **E** (on a controller, **A**) to open it. It opens at its contents page.
+2. Click it with the **Left mouse** or press **E** (on a controller, **A**) to open it. It opens at its contents page.
 3. Pick the first line, **Vehicles, in four conditions**. The order sheet lists every vehicle.
 4. Under each one is a button for each condition she can come in, with its price. Press the one you want, with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** shuts the book.
 
