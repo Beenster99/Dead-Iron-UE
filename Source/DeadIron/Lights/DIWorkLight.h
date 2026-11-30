@@ -96,6 +96,8 @@ public:
 	UStaticMeshComponent* BodyMesh() const { return Body; }
 	UStaticMeshComponent* HeadMesh() const { return Head; }
 	UStaticMeshComponent* LensMesh() const { return Lens; }
+	// The beam seen in the air (a soft additive cone, shown while lit; 0.6.0 showed only the pool on the floor).
+	UStaticMeshComponent* BeamMesh() const { return Beam; }
 	float LensGlow() const;
 
 	// Host. Switched only with power (false: it has none), unless bEvenUnpowered (a loaded game).
@@ -126,8 +128,12 @@ public:
 	// How far over the floor its origin is kept (cm): its collision's feet never touch the floor's plane,
 	// so a push's sweep slides clear of it.
 	static constexpr float FloorLift = 0.5f;
-	// How bright the lens glows when on (emissive, in the lens material's units).
-	static constexpr float GlowOn = 24.f;
+	// How bright the lens glows when on: times the screen's white whatever the exposure (M_DIWorkLens divides by
+	// the eye's adaptation; 0.6.0's 24 emissive units were black against the shed's exposure).
+	static constexpr float GlowOn = 4.f;
+	// How bright the beam's cone is at the lamp (times the screen's white, fading out along it), and how far it shows.
+	static constexpr float BeamOn = 0.09f;
+	static constexpr float BeamMostCm = 520.f;
 	// How near a truck's load floor a pushed light must be to be lifted on (cm).
 	static constexpr float LoadNear = 160.f;
 
@@ -146,6 +152,10 @@ private:
 	TObjectPtr<USpotLightComponent> Spot;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> LensLook;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Beam;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BeamLook;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Kind)
 	FName KindId;
