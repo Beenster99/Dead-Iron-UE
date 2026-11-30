@@ -364,6 +364,11 @@ void UDIKitComponent::Local(float Dt)
 
 void UDIKitComponent::OnRep_Hands() { ShowHands(); }
 
+void UDIKitComponent::HideInHand(bool bHide)
+{
+	if (Shown && Shown->bHiddenInGame != bHide) Shown->SetHiddenInGame(bHide);
+}
+
 void UDIKitComponent::ShowHands()
 {
 	if (!Shown) return;

@@ -61,6 +61,8 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `reference/dead-iron-64766a9/` | Untouched copy of Dead Iron at commit 64766a9. **Never edited.** | Nobody |
 | `Docs/` | How things work; each owner keeps their own page | Each area its own page |
 | `CREDITS.md` | Every third-party source and its licence | Everyone adds their own lines |
+| `Tools/avatar/`, `Data/Avatar/`, `Docs/Avatar.md` | The player's body: the worker made in Blender from a script on the UE5 mannequin's bones, baked to one texture set, imported to `/Game/Avatar` | Player avatar |
+| `Source/DeadIron/Sim/Avatar/`, `SimTest/Avatar/`, `Source/DeadIron/Avatar/` | The body's pose made in code (walk, crouch, look, hands to the wheel, levers and tools, seated in a cab), plain C++; its Unreal side (`DIAvatarComponent` on the character, `-DIAvatarTest`) | Player avatar |
 
 Subfolders not listed belong to whoever adds them; add a row here in the same pull request.
 
