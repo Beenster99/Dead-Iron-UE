@@ -25,6 +25,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **X** | Jump |
 | **Y** | Get in (by a door) |
 | **Right stick click** | Crouch, again to stand |
+| **LB + Right stick click** | Lie down on your back (on a creeper you look at), again to get up |
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
@@ -77,7 +78,7 @@ Up on the right stick looks up, on foot, in the cab and with the camera outside 
 
 ## Kept for what is still to come
 
-These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + right stick click** (lie down), **LB + X** on foot (the jet suit), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out; outside, D-pad down moves the camera further off), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
+These are Dead Iron's buttons for things the game doesn't have yet. Nothing else takes them, so they will be where you expect when they arrive: **View** on foot (the view from behind), the **left stick click** (tag what you look at), **LB + B** on foot (the old mechanic), **LB + X** on foot (the jet suit), **LB + D-pad left / right** (into the previous / next free seat), **View + Menu** held (stuck: back to the yard), and in the seat **X** / **D-pad down** held (winch in / out; outside, D-pad down moves the camera further off), **LB + left / right stick click** (tyres down / up), the **left stick click** (lean out) and the **right stick click** (look ahead).
 
 ## Changing the buttons
 

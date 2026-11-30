@@ -30,6 +30,7 @@ On sale now (stage C0), with what each does in the game:
 | Battery charger | £200 | Workbench | A charged pair of batteries always ready by the bench |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
 | Axle stands and engine stand | £150 | | All four axle stands and the engine stand (none stand in a new shed): a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
+| Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/make_upgrade_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
 | Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The shed's portable generator (tagged; it stood untagged in the shed before): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md) |

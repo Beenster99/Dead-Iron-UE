@@ -266,8 +266,27 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 	if (!bOk) return;
 	std::vector<char> Set(N, 0);
 	const double Dt = std::max(0.0, std::min(0.1, In.Dt));
-	if (In.bSeated != bWasSeated) bFirst = true;   // (a new posture: no easing from the old one)
+	if (In.bSeated != bWasSeated || In.bLying != bWasLying) bFirst = true;   // (a new posture: no easing from the old one)
 	bWasSeated = In.bSeated;
+	bWasLying = In.bLying && !In.bSeated;
+	// Lying: posed as a standing man (the hand targets turned into his standing frame), then laid down.
+	const bool bLie = bWasLying;
+	const Quat ToLie = LieTurn(), FromLie = Inverse(ToLie);
+	const V3 LieEye(0.0, 0.0, In.EyeHeight + LieLift);   // (last frame's lift: this one's comes with the back's pose)
+	FAvatarIn Lain;
+	if (bLie)
+	{
+		Lain = In;
+		for (int s = 0; s < 2; ++s)
+		{
+			FHandTarget& T = Lain.Hand[s];
+			if (!T.bOn) continue;
+			T.At = Body_.Eye + Rotate(FromLie, In.Hand[s].At - LieEye);
+			T.Fingers = Rotate(FromLie, In.Hand[s].Fingers);
+			T.Palm = Rotate(FromLie, In.Hand[s].Palm);
+		}
+	}
+	const FAvatarIn& Src = bLie ? Lain : In;
 
 	V3 Wrist[2], Fingers[2], Palm[2], Pole[2];
 	double Grip[2];
@@ -319,6 +338,8 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 			Out.FootMiss[s] = (Out.Pos[Foot[s]] - Want).Length();
 		}
 	}
+	else if (bLie)
+		LieLegsAndArms(Out, Set, In, Dt, Wrist, Fingers, Palm, Grip, Pole);
 	else
 	{
 		// The gait.
@@ -426,7 +447,7 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 	// Hands given a target ease in and out of it.
 	for (int s = 0; s < 2; ++s)
 	{
-		const FHandTarget& T = In.Hand[s];
+		const FHandTarget& T = Src.Hand[s];
 		const double Sg = s ? 1.0 : -1.0;
 		if (In.bSeated)
 		{
@@ -471,6 +492,81 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 	// Everything not posed above follows its parent.
 	for (int B = 0; B < N; ++B)
 		if (!Set[B]) Fk(Out, Set, B, Quat());
+	if (bLie)
+	{
+		// Laid down: his rest eye at the camera's, the rest turned about it.
+		const V3 At(0.0, 0.0, In.EyeHeight + LieLift);
+		for (int B = 0; B < N; ++B)
+		{
+			Out.W[B] = Mul(ToLie, Out.W[B]);
+			Out.Pos[B] = At + Rotate(ToLie, Out.Pos[B] - Body_.Eye);
+		}
+		Out.Eye = At + Rotate(ToLie, Out.Eye - Body_.Eye);
+	}
 	bFirst = false;
+}
+
+Quat FPoser::LieTurn()
+{
+	// Tipped back a quarter turn about his right (his up to our back, his face to our up), then turned half
+	// round about up (his head to our forward).
+	return Mul(AxisAngle(Up, Pi), AxisAngle(Right, -0.5 * Pi));
+}
+
+void FPoser::LieLegsAndArms(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double Dt, V3 Wrist[2], V3 Fingers[2], V3 Palm[2], double Grip[2], V3 Pole[2])
+{
+	const Quat ToLie = LieTurn(), FromLie = Inverse(ToLie);
+	// The back, head and look: his face up, so a look straight up is straight ahead for him.
+	Hinge = 0.0;
+	FAvatarIn S = In;
+	S.bSeated = false;
+	S.LookPitch = std::max(-45.0, std::min(40.0, 90.0 - In.LookPitch));   // (his eyes take the rest: Sim/Lie StandingPitch)
+	S.LookYaw = 0.0;
+	Spine_(P, Set, S, 0.0, 0.0, 0.0, 0.0, 0.0);
+	// Laid with his rest eye at the camera's, then lifted (or let down) until his back and the back of his
+	// head are on what he lies on: the look tips his head, so the eye goes a little off the camera (his own
+	// copy is nudged to it: Avatar/DIAvatarComponent).
+	{
+		const V3 Eye0(0.0, 0.0, In.EyeHeight);
+		const double Back = (Eye0 + Rotate(ToLie, P.Pos[Spine.size() > 2 ? Spine[2] : Pelvis] - Body_.Eye)).z;
+		const double HeadZ = (Eye0 + Rotate(ToLie, P.Pos[Head] - Body_.Eye)).z;
+		LieLift = std::max(In.LieBack + BackOverJoint - Back, In.LieBack + SkullOverJoint - HeadZ);
+	}
+	const V3 LieEye(0.0, 0.0, In.EyeHeight + LieLift);
+	auto ToStanding = [&](const V3& L) { return Body_.Eye + Rotate(FromLie, L - LieEye); };
+	auto ToLying = [&](const V3& S2) { return LieEye + Rotate(ToLie, S2 - Body_.Eye); };
+	// Shuffling along: the heels pushed in turn, quicker as he goes.
+	const V3 Flat(In.Velocity.x, In.Velocity.y, 0.0);
+	const double Sp = Flat.Length();
+	Speed = bFirst ? Sp : Speed + (Sp - Speed) * Ease(8.0, Dt);
+	const double Move = Smooth((Speed - 3.0) / 30.0);
+	Phase = Frac(Phase + Dt * (0.6 + Speed / 120.0) * Move);
+	for (int s = 0; s < 2; ++s)
+	{
+		const double Sg = s ? 1.0 : -1.0;
+		// Where his ankle lies with his legs straight out, then his heel on the floor and pulled up a little in turn.
+		const V3 R = Body_.Rest[Foot[s]];
+		V3 Want = ToLying(V3(R.x, R.y, AnkleHeight[s]));
+		Want.z = AnkleHeight[s] * 0.8;
+		Want.x += 6.0 + Move * 14.0 * (0.5 + 0.5 * std::sin(2.0 * Pi * (Phase + 0.5 * s)));
+		FootAt[s] = bFirst ? Want : Lerp(FootAt[s], Want, Ease(14.0, Dt));
+		// Knees up (his forward), toes up and falling out a little.
+		SolveLeg(P, Set, s, ToStanding(FootAt[s]), V3(1.0, 0.25 * Sg, -0.35).Normalized(), V3(1.0, 0.1 * Sg, 0.0), 0.0);
+		P.FootMiss[s] = (ToLying(P.Pos[Foot[s]]) - Want).Length();
+	}
+	// The arms down his sides, the backs of his hands on what he lies on.
+	for (int s = 0; s < 2; ++s)
+	{
+		const double Sg = s ? 1.0 : -1.0;
+		const V3 Sh = P.Pos[Clav[s]] + Rotate(P.W[Clav[s]], Body_.Rest[Upper[s]] - Body_.Rest[Clav[s]]);
+		const double Reach = UpperArm + ForeArm;
+		V3 Rest = ToLying(Sh + V3(0.0, 9.0 * Sg, -Reach * 0.9));
+		Rest.z = std::max(Rest.z, In.LieBack + 4.0);
+		Wrist[s] = ToStanding(Rest);
+		Fingers[s] = V3(0.0, 0.1 * Sg, -1.0).Normalized();
+		Palm[s] = V3(1.0, 0.0, 0.0);
+		Grip[s] = 0.35;
+		Pole[s] = V3(-0.5, Sg, 0.0);
+	}
 }
 } // namespace DeadIronAvatar
