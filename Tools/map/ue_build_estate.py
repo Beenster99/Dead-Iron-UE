@@ -596,7 +596,14 @@ def weights_by_position(g, weights):
     weights: (Weights_A, Weights_B, info) from import_weights, or "params": the pictures and the field's corner
     and size as parameters WeightsA, WeightsB, FieldX0, FieldZ0, FieldSize, set at run time (a baked map)."""
     if weights == "params":
-        black = unreal.load_asset(BLACK)
+        # (A Linear Color sampler needs a linear default: UE 5.8 refuses the engine's sRGB black there.)
+        lin_path = DEST + "/T_LinearBlack"
+        black = unreal.load_asset(lin_path) if eal.does_asset_exist(lin_path) else eal.duplicate_asset(BLACK.split(".")[0], lin_path)
+        if black:
+            black.set_editor_property("srgb", False)
+            eal.save_loaded_asset(black)
+        else:
+            black = unreal.load_asset(BLACK)
         wa, wb = black, black
         corner = g.node(unreal.MaterialExpressionAppendVector)
         g.link(g.scalar_param("FieldX0", 0.0), corner, "A")
