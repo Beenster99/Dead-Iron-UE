@@ -8,6 +8,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Radio/DIRadioState.h"
+#include "Vehicle/DITruck.h"
 #include "UI/DIPrompts.h"
 
 UDIRadioHands::UDIRadioHands()
@@ -90,7 +91,10 @@ void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		const FString Keys = FDIPrompts::Key(EDIKey::Map);   // (its key or pad button, as used: UI/DIPrompts)
 		FDIPrompts::Add(FString::Printf(TEXT("%s: the CB set and the map"), *Keys));
 	}
-	if (FDIKeys::Just(PC, EDIKey::Map) || FDIKeys::PadJust(PC, EDIKey::Map)) OpenChart();
+	// The pad's map button is each place's own: D-pad down on foot, none in the seat unless one is set in
+	// Key bindings (there D-pad down moves the camera from behind her further off: the person, 30 Nov 2026).
+	const bool bDriving = Cast<ADITruck>(PC->GetPawn()) != nullptr;
+	if (FDIKeys::Just(PC, EDIKey::Map) || FDIKeys::PadJust(PC, EDIKey::Map, bDriving)) OpenChart();
 }
 
 void UDIRadioHands::OpenChart()

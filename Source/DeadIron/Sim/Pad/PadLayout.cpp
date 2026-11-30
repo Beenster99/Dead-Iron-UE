@@ -128,6 +128,8 @@ const std::vector<FBinding>& Layout()
 		// the Dpad)"): outside only, so the D-pad still works the range (and, when it comes, the winch) in the cab.
 		{"CamCloser", Seat, B::Up, false, true, true, "Outside: the camera nearer (in the cab: high / low range)"},
 		{"CamFurther", Seat, B::Down, false, true, true, "Outside: the camera further off"},
+		// (No map button in the seat: the person, 30 Nov 2026, D-pad down outside is the zoom, "Map can be on the
+		// keyboard as m key". Every seat button is Dead Iron's or kept; one can be set in Key bindings.)
 	};
 	return L;
 }
