@@ -104,11 +104,20 @@ int main()
 		std::vector<std::string> B;
 		SIMTEST_CHECK(T.CanFit("scout", "glow0", &B) == ERefusal::InsteadOn && B == std::vector<std::string>{"plug0"}, "a glow plug: her spark plug is in that hole");
 		SIMTEST_CHECK(T.CanFit("scout", "engineDiesel", &B) == ERefusal::InsteadOn, "the diesel: her own engine is in");
-		// Everything on her engine off, then her engine.
+		// Everything on her engine off, then her engine. (The engine's smaller parts first, Docs/EngineFaults.md:
+		// her plug leads off her plugs, her fuel line off her lift pump, her belt and hoses, her distributor's.)
+		std::vector<std::string> Small;
+		for (int Pass = 0; Pass < 6; Pass++)
+			for (const DeadIronWorkshop::Place& P : Reg.Places)
+				if (!T.IsGone(P.Id) && P.Maker == "engine_parts" && Strip(T, P.Id) == ERefusal::None) Small.push_back(P.Id);
 		for (const char* Id : {"plug0", "plug1", "plug2", "plug3", "carburettor", "fuelPump", "fuelFilter", "charging", "fan", "sumpPlug"})
 			SIMTEST_CHECK(Strip(T, Id) == ERefusal::None, (std::string("off: ") + Id).c_str());
 		for (const DeadIronWorkshop::Place& P : Reg.Places)
 			if (!T.IsGone(P.Id) && !P.Upgrade.empty() && Has(P.On, "engine")) Strip(T, P.Id);
+		// (Her water pump and belt are behind her fan.)
+		for (int Pass = 0; Pass < 3; Pass++)
+			for (const DeadIronWorkshop::Place& P : Reg.Places)
+				if (!T.IsGone(P.Id) && P.Maker == "engine_parts" && Strip(T, P.Id) == ERefusal::None) Small.push_back(P.Id);
 		SIMTEST_CHECK(Strip(T, "engine") == ERefusal::None, "her petrol engine out on the hook");
 		SIMTEST_CHECK(T.CanFit("scout", "plug0") == ERefusal::MountsGone && T.CanFit("scout", "glow0") == ERefusal::MountsGone, "no engine: no plugs of either kind");
 		SIMTEST_CHECK(FitUp(T, "engineDiesel") == ERefusal::None, "the diesel in on the hook");
@@ -117,8 +126,24 @@ int main()
 		SIMTEST_CHECK(T.CanFit("scout", "plug1") == ERefusal::WrongFuel && T.CanFit("scout", "carburettor") == ERefusal::WrongFuel && T.CanFit("scout", "fuelPump") == ERefusal::WrongFuel,
 			"her spark plugs, carburettor and petrol lift pump are refused: the other fuel's");
 		SIMTEST_CHECK(T.CanFit("scout", "fan") == ERefusal::None && T.CanFit("scout", "charging") == ERefusal::None, "her fan and dynamo hang on the diesel as on her own");
+		SIMTEST_CHECK(Small.size() >= 20, "her engine's smaller parts off: air filter, hoses, belt, ignition");
+		// Her smaller parts back on the diesel (her pump and belt before her fan), but for her petrol ignition: the diesel has none.
+		int Back = 0, Petrol = 0;
+		std::reverse(Small.begin(), Small.end());   // (back on in the order they came off, reversed)
+		for (int Pass = 0; Pass < 6; Pass++)
+			for (const std::string& Id : Small)
+				if (T.IsGone(Id))
+				{
+					const ERefusal R = FitUp(T, Id);
+					Back += R == ERefusal::None;
+					Petrol += Pass == 5 && R == ERefusal::WrongFuel;
+				}
 		for (const char* Id : {"fan", "charging", "injection", "glow0", "glow1", "glow2", "glow3", "fuelPumpDiesel", "fuelFilterDiesel", "sumpPlug"})
 			SIMTEST_CHECK(FitUp(T, Id) == ERefusal::None, (std::string("on: ") + Id).c_str());
+		// (Her fuel line goes on the diesel's lift pump.)
+		for (const std::string& Id : Small)
+			if (T.IsGone(Id)) Back += FitUp(T, Id) == ERefusal::None;
+		SIMTEST_CHECK(Back >= 11 && Petrol >= 5, "her air filter, hoses, belt and fuel line back on the diesel; her distributor's parts refused");
 		SIMTEST_CHECK(Strip(T, "engineDiesel") == ERefusal::InTheWay, "the diesel won't come out with its fittings on (her fan's too)");
 		SIMTEST_CHECK(Reg.SimSlot("fuelFilterDiesel") == "fuelFilter" && Reg.SimSlot("glow2") == "glow2", "the diesel filter is her fuelFilter to the sim");
 		const std::vector<std::string> SG = Reg.SimGone(T.Gone);

@@ -141,6 +141,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.Slot = E.Str("slot");
 		P.Swap = E.Str("swap");
 		P.Fuel = E.Str("fuel");
+		P.Maker = E.Str("maker");
 		P.Instead = Strings(E.Get("instead"));
 		P.As = E.Str("as");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();

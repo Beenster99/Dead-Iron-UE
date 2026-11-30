@@ -239,6 +239,8 @@ class Part:
 
 def load_kind(kind):
     v = json.load(open(os.path.join(VEH, kind, "vehicle.json")))
+    # (Her as she was before these: Tools/vehicles/engine_parts.py puts them in her vehicle.json.)
+    v["parts"] = [p for p in v["parts"] if p.get("maker") != "engine_parts"]
     sim = json.load(open(os.path.join(SIM, kind + ".json")))
     works = json.load(open(os.path.join(ROOT, "Data", "Fix", "works.json"))).get(kind, {})
     return v, sim, works
@@ -326,14 +328,32 @@ def first_clear(L, cands, half):
 def air_filter(L):
     s, lo, hi = L["s"], L["lo"], L["hi"]
     r, h = 0.072 * s, 0.24 * s
-    side = 1 if L["intake"][0] >= L["cx"] else -1
-    edge = hi[0] if side > 0 else lo[0]
-    x = edge + side * (r + 0.012)
+    first = 1 if L["intake"][0] >= L["cx"] else -1
     tall = 0.076 * s + h - 0.1 * s + 0.002 + 0.046 * s + 0.016
-    y = max(L["intake"][1] - 0.06, lo[1] + 0.35 * (hi[1] - lo[1]))
-    # (Under her bonnet: never through it.)
-    y = min(y, L["cap"] - tall - 0.015)
-    base = (x, y, min(max(L["intake"][2], lo[2] + 0.2), hi[2] - 0.2))
+    want = max(L["intake"][1] - 0.06, lo[1] + 0.35 * (hi[1] - lo[1]))
+    z0 = min(max(L["intake"][2], lo[2] + 0.2), hi[2] - 0.2)
+    # Beside her block on her intake's side (else the other), where there's room under her bonnet and
+    # clear of her springs and starter: the first place along her block that has it.
+    best = None
+    for side in (first, -first):
+        edge = hi[0] if side > 0 else lo[0]
+        x = edge + side * (r + 0.012)
+        for z in (z0, z0 + 0.12, z0 - 0.12, z0 + 0.24, z0 - 0.24):
+            if not (lo[2] + r <= z <= hi[2] - r):
+                continue
+            y = min(want, L["cap"] - tall - 0.015, L["ceil"](x, z, lo[1], r + 0.03) - tall - 0.015)
+            ok = y >= lo[1] + 0.05 and clear(L, (x, y + tall / 2, z), (r + 0.02, tall / 2, r + 0.02))
+            if ok:
+                best = (side, x, y, z)
+                break
+        if best:
+            break
+    if best is None:
+        edge = hi[0] if first > 0 else lo[0]
+        x = edge + first * (r + 0.012)
+        best = (first, x, min(want, L["cap"] - tall - 0.015), z0)
+    side, x, y, z = best
+    base = (x, y, z)
     p = Part("airFilter", "Air filter", base, round(2.2 * s, 2), fixing="hand", on=["engine"])
     up = (0, 1, 0)
     # The oil bath at the bottom, the canister, the lid's rolled edge, the dome and the wing nut.
@@ -484,7 +504,9 @@ def injectors(L):
         else:
             z = z1 - (z1 - z0) * (c / max(1, n - 1)) + 0.03
             x = cx - 0.22 * w
-        base = (x, top, z)
+        # (Sunk deeper in her head where her lid comes down close over it.)
+        roof = max(L["glow_top"], L["ceil"](x, z, L["lo"][1], 0.03) - 0.006)
+        base = (x, top - max(0.0, min(0.03, top + 0.072 - roof)), z)
         p = Part("injector%d" % c, "Injector %d" % (c + 1), base, 0.35, on=["engine"], swap="injector", fuel="diesel")
         up = (0, 1, 0)
         p.add(turned("raw_steel", sub(base, (0, 0.035, 0)), up, [(0, 0), (0, 0.0085), (0.035, 0.0085), (0.035, 0)], n=16))
@@ -503,6 +525,24 @@ def injectors(L):
 def thermostat(L):
     s, lo, hi, cx, w = L["s"], L["lo"], L["hi"], L["cx"], L["w"]
     base = (cx + 0.28 * w, hi[1], hi[2] - 0.075 * s)
+    # (Sunk in her head's front where her lid or bonnet comes down close over it.)
+    room = L["ceil"](base[0], base[2] + 0.04 * s, hi[1] - 0.05, 0.05 * s) - 0.008
+    if room - hi[1] < 0.03 * s:
+        # No room over her head at all (her lid sits on it): the housing on the head's front face instead,
+        # its outlet straight forward.
+        y = min(hi[1] - 0.045 * s, room - 0.035 * s)
+        base = (cx + 0.28 * w, y, hi[2])
+        p = Part("thermostat", "Thermostat", base, round(0.9 * s, 2), on=["engine"])
+        fwd = (0, 0, 1)
+        p.add(turned("paint_engine", sub(base, (0, 0, 0.01)), fwd, [(0, 0), (0, 0.034 * s), (0.012 * s, 0.034 * s), (0.018 * s, 0.026 * s), (0.04 * s, 0.026 * s), (0.04 * s, 0.022 * s), (0.075 * s, 0.022 * s), (0.075 * s, 0)], n=24))
+        for k in (-1, 1):
+            bp = add(base, (k * 0.028 * s, 0, 0.003 * s))
+            p.add(cyl("raw_steel", bp, add(bp, (0, 0, 0.01)), 0.006, hexa=True))
+            p.bolts.append(add(bp, (0, 0, 0.005)))
+        p.grip = add(base, (0, 0, 0.04 * s))
+        L["stat_out"] = add(base, (0, 0, 0.075 * s))
+        return [p]
+    base = (base[0], base[1] - max(0.0, min(0.06, base[1] + 0.066 * s + 0.024 * s - room)), base[2])
     p = Part("thermostat", "Thermostat", base, round(0.9 * s, 2), on=["engine"])
     up = (0, 1, 0)
     p.add(turned("paint_engine", sub(base, (0, 0.01, 0)), up, [(0, 0), (0, 0.042 * s), (0.012 * s, 0.042 * s), (0.018 * s, 0.03 * s), (0.04 * s, 0.03 * s), (0.04 * s, 0)], n=24))
@@ -603,7 +643,8 @@ def hoses(L):
     fan_low = F["min"][1] if F else 9
     fan_front = F["max"][2] if F else rlo[2] - 0.06
     rin = (a[0], min(rhi[1] - r - 0.012, max(rhi[1] - 0.09 * s, fan_top + r + 0.015)), rlo[2] - 0.006)
-    top_pts = [add(a, (0, 0, -0.012)), add(a, (0, 0, 0.02)), lerp(add(a, (0, 0, 0.02)), add(rin, (0, 0, -0.03)), 0.5), add(rin, (0, 0, -0.03)), add(rin, (0, 0, 0.01))]
+    rin = (rin[0], min(rin[1], L["ceil"](rin[0], rin[2] - 0.05, rlo[1], r) - r - 0.01, a[1]), rin[2])
+    top_pts = [add(a, (0, 0, -0.012)), add(a, (0, 0, 0.02)), lerp(add(a, (0, 0, 0.02)), add(rin, (0, 0, -0.03)), 0.5), add(rin, (0, 0, -0.03)), add(rin, (0, 0, 0.0))]
     top = Part("hoseTop", "Top hose", top_pts[2], round(0.6 * s, 2), fixing="screws", on=["engine", "radiator"])
     top.add(hose("rubber", top_pts, r))
     top.add(clip_band(top_pts[1], (0, 0, 1), r))
@@ -619,7 +660,7 @@ def hoses(L):
     zrise = max(b[2] + 0.06, min(rout[2] - 0.04, (fan_front + rlo[2]) / 2))
     bx = b[0] + sg * 0.05 * s
     bot_pts = [sub(b, (sg * 0.012, 0, 0)), add(b, (sg * 0.015, 0, 0)), (bx, (b[1] + ylow) / 2, b[2]), (bx, ylow, b[2] + 0.01),
-               (rout[0], ylow, zrise - 0.03), (rout[0], rout[1], zrise), add(rout, (0, 0, -0.035)), add(rout, (0, 0, 0.01))]
+               (rout[0], ylow, zrise - 0.03), (rout[0], rout[1], zrise), add(rout, (0, 0, -0.035)), add(rout, (0, 0, 0.0))]
     bot = Part("hoseBottom", "Bottom hose", bot_pts[4], round(0.7 * s, 2), fixing="screws", on=["engine", "radiator"], opened=False)
     bot.add(hose("rubber", bot_pts, r))
     bot.add(clip_band(bot_pts[1], (sg, 0, 0), r))
@@ -711,7 +752,10 @@ def ignition(L):
         pv = plug["pivot"]
         ptop = (pv[0], plug["bounds"]["max"][1] + 0.004, pv[2])
         tw = towers[c % len(towers)]
-        lead_pts = [add(ptop, (0, -0.012, 0)), add(ptop, (0, 0.03, 0)), lerp(add(ptop, (0, 0.06, 0)), add(tw, (0, 0.06, 0)), 0.5), add(tw, (0, 0.035, 0)), sub(tw, (0, 0.006, 0))]
+        mid = lerp(add(ptop, (0, 0.06, 0)), add(tw, (0, 0.06, 0)), 0.5)
+        mid = (mid[0], min(mid[1], L["ceil"](mid[0], mid[2], hi[1] - 0.05, 0.02) - 0.012), mid[2])
+        up1 = min(0.03, L["ceil"](ptop[0], ptop[2], ptop[1], 0.01) - 0.01 - ptop[1])
+        lead_pts = [add(ptop, (0, -0.012, 0)), add(ptop, (0, max(0.0, up1), 0)), mid, add(tw, (0, 0.035, 0)), sub(tw, (0, 0.006, 0))]
         lp = Part("lead%d" % c, "Plug lead %d" % (c + 1), lead_pts[2], 0.05, fixing="hand", on=["distCap", "plug%d" % c], swap="lead", fuel="petrol")
         lp.add(hose("rubber", lead_pts, 0.0035, per=6))
         lp.add(turned("rubber", add(ptop, (0, -0.02, 0)), up, [(0, 0), (0, 0.009), (0.03, 0.007), (0.03, 0)], n=12))
@@ -721,11 +765,50 @@ def ignition(L):
     return out
 
 
+def ceiling_of(kind, v):
+    """Her covers' undersides (bonnet, lid, cab, grille, wings) over a point: f(x, z, y0, r) -> the lowest
+    glTF y above y0 of any of them over a disc of radius r round (x, z) (9 if none). Ray casts in Blender."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    verts, polys = [], []
+    for p in v["parts"]:
+        if p.get("addon") or not p.get("file") or not p["id"].startswith(COVERS + ("grille",)):
+            continue
+        path = os.path.join(VEH, kind, p["file"])
+        if not os.path.exists(path):
+            continue
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        for o in set(bpy.data.objects) - before:
+            if o.type == "MESH":
+                base = len(verts)
+                off = to_blender(p["pivot"])
+                mw = o.matrix_world
+                verts += [(mw @ q.co) + Vector(off) if o.parent is None else (mw @ q.co) for q in o.data.vertices]
+                polys += [tuple(base + i for i in f.vertices) for f in o.data.polygons]
+        for o in set(bpy.data.objects) - before:
+            bpy.data.objects.remove(o, do_unlink=True)
+    if not polys:
+        return lambda x, z, y0, r=0.0: 9.0
+    tree = BVHTree.FromPolygons(verts, polys)
+
+    def ceil(x, z, y0, r=0.0):
+        low = 9.0
+        for dx, dz in [(0, 0)] + [(r * math.cos(t), r * math.sin(t)) for t in [k * math.pi / 4 for k in range(8)]] * (r > 0):
+            hit = tree.ray_cast(Vector(to_blender((x + dx, y0, z + dz))), Vector((0, 0, 1)), 3.0)
+            if hit[0] is not None:
+                low = min(low, hit[0].z)
+        return low
+    return ceil
+
+
 def build_kind(kind):
     v, sim, works = load_kind(kind)
     if sim.get("trailer") or not any(p["id"] == "engine" for p in v["parts"]):
         return None, None
     L = layout(kind, v, sim, works)
+    L["ceil"] = ceiling_of(kind, v)
+    L["glow_top"] = max([p["bounds"]["max"][1] for p in v["parts"] if p["id"].startswith(("glow", "plug")) and p.get("bounds") and not p.get("addon")] or [9.0])
     parts = []
     parts += air_filter(L)
     parts += intake_hose(L)
@@ -931,14 +1014,18 @@ def import_context(kind, mine):
     objs = []
     v = json.load(open(os.path.join(VEH, kind, "vehicle.json")))
     for p in v["parts"]:
-        if p["id"] in mine or p.get("addon") or not p.get("file") or p["id"].startswith(COVERS) or not os.path.exists(os.path.join(VEH, kind, p["file"])):
+        if p["id"] in mine or p.get("addon") or p.get("maker") or not p.get("file") or not os.path.exists(os.path.join(VEH, kind, p["file"])):
             continue
+        cover = p["id"].startswith(COVERS)
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(VEH, kind, p["file"]))
         for o in set(bpy.data.objects) - before:
             if o.parent is None:
                 o.location = to_blender(p["pivot"])
             o["di_part"] = p["id"]
+            o["di_cover"] = cover
+            if cover:
+                o.hide_render = True
             objs.append(o)
     return objs
 

@@ -169,4 +169,13 @@ const std::vector<std::pair<const char*, const char*>>& EngineConditionTable()
 	};
 	return C;
 }
+size_t EngineFaultCount()
+{
+	static const size_t N = [] {
+		std::vector<FaultDef> L;
+		AddEngineFaults(L);
+		return L.size();
+	}();
+	return N;
+}
 } // namespace DeadIronFix

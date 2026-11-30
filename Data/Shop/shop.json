@@ -1,9 +1,9 @@
 {
  "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the primer and spray guns use it up (blast grit is endless and never sold) (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
  "groups": [
-  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug"]},
-  {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*"]},
-  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*"]},
+  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug", "airFilter", "intakeHose", "oilFilter", "oilPump", "reliefValve", "thermostat", "waterPump", "fanBelt", "hose*", "cylinderHead"]},
+  {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*", "tankGauze", "injector"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*", "condenser", "points", "rotor", "distCap", "lead"]},
   {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
   {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
