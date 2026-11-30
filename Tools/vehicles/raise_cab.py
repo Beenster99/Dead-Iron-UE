@@ -8,10 +8,12 @@ screen and its frame, sides, tail window, the fixed body and fixtures) are stret
 the cut moving up, so the windows grow taller. Things that only pass the cut on the outside (mirrors, the
 snorkel) are left as they are.
 
-    python3 Tools/vehicles/raise_cab.py          # after Tools/vehicles/export_vehicles.py and upgrades.py
+    python3 Tools/vehicles/raise_cab.py          # after Tools/vehicles/export_vehicles.py
+    python3 Tools/vehicle_upgrades/upgrades.py   # then: it measures her points off the raised roof
 
-Changes, per kind: parts/*.glb, <kind>_assembled.glb, vehicle.json (pivots, bounds, "cabRaised"),
-points.json (upgrade points over the cut) and Data/Vehicles/cabs.json (controls over the cut). A kind
+Changes, per kind: parts/*.glb, <kind>_assembled.glb, vehicle.json (pivots, bounds, "cabRaised") and
+Data/Vehicles/cabs.json (controls over the cut). The upgrades (upg_* parts) and points.json are
+upgrades.py's: it makes them afresh from her raised parts (its --check would fail on any it didn't make). A kind
 already raised (vehicle.json "cabRaised") is left alone, so it can be run again.
 """
 import json
@@ -88,7 +90,7 @@ def lift_node(j, bin_, node, cut, up, mode, done):
 
 
 def mode_of(part, cut):
-    if part["id"] in LEAVE:
+    if part["id"] in LEAVE or part.get("upgrade"):
         return None
     lo, hi = part["bounds"]["min"][1], part["bounds"]["max"][1]
     if lo >= cut:
@@ -147,14 +149,6 @@ def raise_kind(kind, cut, up):
     v["cabRaisedOver"] = cut
     with open(vpath, "w") as fh:   # as running_gear.py writes it (its --check compares)
         fh.write(json.dumps(v, indent=1) + "\n")
-    # Upgrade points over the cut (the roof's).
-    ppath = os.path.join(folder, "points.json")
-    if os.path.exists(ppath):
-        pts = json.load(open(ppath))
-        for pt in pts.get("points", []):
-            if pt["at"][1] > cut:
-                pt["at"][1] = round(pt["at"][1] + up, 4)
-        json.dump(pts, open(ppath, "w"), indent=1)
     print("%s: %d parts raised %.2f m over %.2f m (%s)" % (kind, len(modes), up, cut, ", ".join("%s %s" % kv for kv in sorted(modes.items()))))
     return True
 

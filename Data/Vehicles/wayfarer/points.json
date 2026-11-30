@@ -42,7 +42,7 @@
    "label": "cab console",
    "at": [
     0.0,
-    1.75,
+    1.76,
     0.16
    ],
    "size": [
@@ -51,7 +51,7 @@
     0.1
    ],
    "strengthKg": 20,
-   "mount": 0.12
+   "mount": 0.11
   },
   {
    "id": "bed",
