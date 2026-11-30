@@ -10,7 +10,7 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
-## Next build
+## 0.7.0
 
 - **Deliveries look like what you ordered**: water dispersant, charged batteries, steel plates, the booster pack and the torch were plain boxes. Each is now its own model: a blue aerosol, a pair of heavy batteries with rope handles, a sheet of steel, a yellow jump pack with its leads and clamps, and a rubber torch.
 - **Grit is endless**: the sandblaster never runs out, so blast grit is no longer sold and no longer stands on the supplies shelves ([[blast-and-paint]]).
@@ -28,7 +28,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **No ghost levers in the engine bay**: the old still primer and stop levers are gone from the engine models, so only the moving ones are left.
 - **Up onto her bonnet with one press**: face a truck's front wing or her bumper and press **Space** (a controller's **X**). You scramble up the wing or bumper onto her bonnet, even the tall ones like the Colossus. Before, the climb stopped at 1.6 m, and nobody could get onto a Ranger's bonnet ([[fix-at-her]]).
 
-## 0.6.0
+## 0.6.0, 30 November 2026
 
 - **What's wrong with her?** Press **F1** in a truck or beside one and the help opens at a page written for that truck: her faults in the order to see to them, with the exact steps, and her water and oil if low. It's the cheat when you're stuck ([[diagnose]]).
 - **Diagnosing faults**: a new help section for every fault a truck can have: what she sounds like, a checklist to try, and how to fix it ([[diagnose-sounds]]).

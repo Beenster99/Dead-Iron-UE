@@ -5,7 +5,32 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.6.0 (next build)
+## 0.7.0 (next build)
+
+New to play since 0.6.0:
+- Two new working trucks: the Thane drives on tracks, steered by two levers (with a wide-track
+  upgrade), and the petrol Scout can be converted to diesel (engine swap, parts, a contract).
+- Vehicle upgrades V4 to V6: gauges, heater, wireless and roof rack; towing kits, cranes and lifting,
+  a rear winch, the Carrier's deck, the Sixty low trailer, ground, crew and workshop kits; tiers,
+  prices, a build sheet and a scripted career.
+- Workshop: oil changes and coolant flushes; oil and water leaks drip and pool; spark and glow plugs;
+  welding plates over rust holes; dents shown as contour lines; bolts you can see; caps unscrew and
+  cans pour; real models for the recovery kit and every delivery.
+- Shed: four numbered bays, a delivery area outside, water deliveries, upgrades for the shed itself
+  (fourth wall, lean-to, hoist, pit, rooms, wash bay, tools) and a tea stove; nothing just for show.
+- Map baker: pick the place on a map of Britain, see the bake's progress, finds on made maps.
+- Help: a "What's wrong with her?" page on F1. Hands grip tools properly; a shorter avatar; climb
+  onto the bonnet in one press; stand up out of a truck on her side; D-pad down zooms out in the
+  truck; a loading screen that waits for the world to be ready.
+- Fixes: a new truck comes sound; taller cab roofs on the Wayfarer and Scout.
+
+## 0.6.0 (30 November 2026)
+
+Build 12, from main 423399b plus UE 5.8 compile fixes (landed in #260). Exe built 15:48 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.6.0\Windows\DeadIronUE-0.6.0.exe`, 4.59 GB.
+Known issues: upgrade wheels drawn grey; the gate was stopped early while the person used the PC.
+Co-op, pit and pad passed; props (49 grey shapes on trucks), start (water in the filter on a new
+truck), sound (no verdict) and hoist (engine eye) failed; climb and shop didn't run.
 
 New to play since 0.5.2:
 - Vehicle upgrades V0 to V4: fitting points, wheels and running gear, engine, fuel, electrics and the
