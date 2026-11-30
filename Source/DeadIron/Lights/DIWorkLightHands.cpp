@@ -142,7 +142,7 @@ void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust,
 	const bool bJerry = Can && Can->Kind() == FName(TEXT("jerry"));
 	if (K)
 	{
-		FString Line = FString::Printf(TEXT("%s   %s: %s it"), *Pw->Describe(Gen), *FDIPrompts::Key(EDIKey::Interact), bRunning ? TEXT("stop") : TEXT("start"));
+		FString Line = FString::Printf(TEXT("%s   %s: %s it"), *Pw->Describe(Gen), *FDIPrompts::Key(EDIKey::Work), bRunning ? TEXT("stop") : TEXT("start"));
 		if (bJerry) Line += FString::Printf(TEXT("   Hold %s: pour the diesel in"), *FDIPrompts::Key(EDIKey::Work));
 		K->SetPrompt(Line);
 	}
@@ -253,7 +253,7 @@ void UDIWorkLightHands::Local()
 	Aim = L;
 	const bool bFree = !K || K->HandsEmpty();
 	if (K)
-		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
+		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel: tilt the lamp"), *Keys(EDIKey::Work), *L->Label(),
 			L->IsOn() ? TEXT("off") : TEXT("on"),
 			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIPrompts::Key(EDIKey::Work)) : TEXT("(empty your hands with 1 to push it)")));
 	// On a pad Work and Interact are both A: a tap of it switches, a hold (a third of a second) pushes.

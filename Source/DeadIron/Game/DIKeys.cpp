@@ -40,7 +40,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Board"), TEXT("Get in the driving seat (at a door)"), F, Walk, {EKeys::F, FKey()}, {PAD_(Gamepad_FaceButton_Top), NO_}},
 	{TEXT("Work"), TEXT("Work, or pick up / push (hold) what you look at; carrying: put it down at the square"), F, Hands, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("AltWork"), TEXT("Second work button (hold)"), F, Hands, {EKeys::RightMouseButton, FKey()}, {LB_(Gamepad_FaceButton_Top), NO_}},
-	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part, switch a work light"), F, Hands, {EKeys::E, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
+	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part, switch a work light (the left mouse does it too)"), F, Hands, {EKeys::E, EKeys::LeftMouseButton}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Drop"), TEXT("Put down what you're carrying where the square shows (as left mouse)"), F, Hands, {EKeys::G, FKey()}, {LB_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Pack"), TEXT("Put what you're carrying in the backpack"), F, Hands, {EKeys::Q, FKey()}, {PAD_(Gamepad_FaceButton_Right), NO_}},
 	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::Tab, FKey()}, {LB_(Gamepad_DPad_Up), NO_}},

@@ -7,7 +7,7 @@ keys: Left mouse, E
 keywords: lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
 covers: Docs/Fix.md
 ---
-Open a bonnet side with empty hands and **E** first: the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
+Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
 
 ## Leaning in
 

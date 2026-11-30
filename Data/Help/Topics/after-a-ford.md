@@ -6,7 +6,7 @@ order: 5
 keywords: ford, drowned, hydrolock, hydrolocked, locked, injectors, crack injectors, pipe nuts, blow through, water in fuel, filter bowl, drain tap, drain, damp, starter, dynamo, dispersant, wet, bent rod, compression
 covers: Docs/Fix.md
 ---
-A ford taken too deep or too fast leaves its marks on her engine. Open the bonnet (**E** with empty hands) and look before you try to drive on ([[wading]]).
+A ford taken too deep or too fast leaves its marks on her engine. Open the bonnet (a **Left mouse** click with empty hands) and look before you try to drive on ([[wading]]).
 
 ## What you find
 

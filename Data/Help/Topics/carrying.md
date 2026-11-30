@@ -35,6 +35,8 @@ Look down at the floor near you and the square goes where you look. It stops sho
 
 Left mouse does what the thing is for first: a part goes on a truck at its place, a part hangs on a free hook in the blast or paint room, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.
 
+Opening and shutting are on **Left mouse** too (the person's rule): a click opens or shuts her doors, bonnet and boot, undoes a cap, opens the noticeboard, the order book and the parts book, and switches a lamp. Hold **Left mouse** on a door or panel to take it off. **E** still does the opening and switching, if you prefer a key ([[teardown]]).
+
 > On a controller: **A** picks up and puts down, **LB + A** puts down, the **D-pad right / left** moves the square.
 
 In co-op one person holds a thing at a time, and everyone sees it carried. Where equipment is put down is kept in your saved game ([[shed]], [[teardown]]).

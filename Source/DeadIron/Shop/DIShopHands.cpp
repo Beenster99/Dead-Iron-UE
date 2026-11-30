@@ -63,7 +63,7 @@ void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCom
 	{
 		K->ClaimAim(Best, BookClaim);
 		if (K->ClaimedBy() != BookClaim) return;
-		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
+		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		K->SetPrompt(FString::Printf(TEXT("%s: the parts book: order parts, kit and supplies"), *Keys));
 	}
 	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();

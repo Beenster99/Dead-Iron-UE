@@ -52,7 +52,7 @@ work under a vehicle standing up. Her wheels stand on the floor either side of i
 ## The lights
 
 The light switch is on the end wall behind where you start, just inside the open front. Walk up to it, look
-at it and press **E** (on a controller, **A**) to turn the shed's lamps on or off. Everyone in the game sees
+at it and click (**Left mouse**, or **E**; on a controller, **A**) to turn the shed's lamps on or off. Everyone in the game sees
 the same: it's one switch for the whole shed. The lamps start on.
 
 > Keep the truck bay and the open side clear: that's your way out.
