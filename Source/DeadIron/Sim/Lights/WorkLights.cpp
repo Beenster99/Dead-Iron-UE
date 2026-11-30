@@ -1,6 +1,7 @@
 #include "Lights/WorkLights.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 #include "Vehicle/SimJson.h"
@@ -21,8 +22,14 @@ double Wrap(double Deg)
 
 const Kind* Table::Find(const std::string& Id) const
 {
+	// Ignoring case: a kind comes back through an FName, which keeps the case it was first made with anywhere in the
+	// engine ("trolley" read back as "Trolley" in 0.4.0, and the trolley light never stood).
+	const auto Same = [](const std::string& A, const std::string& B)
+	{
+		return A.size() == B.size() && std::equal(A.begin(), A.end(), B.begin(), [](char X, char Y) { return std::tolower((unsigned char)X) == std::tolower((unsigned char)Y); });
+	};
 	for (const Kind& K : Kinds)
-		if (K.Id == Id) return &K;
+		if (Same(K.Id, Id)) return &K;
 	return nullptr;
 }
 
