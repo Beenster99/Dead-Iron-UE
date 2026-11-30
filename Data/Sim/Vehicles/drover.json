@@ -609,6 +609,13 @@
   "electricSpeed": 0.16,
   "drain": 0.0025
  },
+ "underlift": {
+  "about": "V5's underlift kit (Docs/Haul.md \"Towing\"): off as she comes. Its cradle behind her tail (design frame), raised lift m to carry a truck by her front, no more than capacity kg on that truck's front axle.",
+  "on": 0,
+  "at": [0, 0.55, 5.6],
+  "lift": 0.6,
+  "capacity": 6000
+ },
  "towPoints": {
   "front": [
    0.75,

@@ -59,6 +59,22 @@ struct HitchSpec
 	// shove); and holding her nose up off the ground, up to HandLift N, if her jockey wheel is off.
 	double HandStiffness = 4000, HandDamping = 1500, HandMost = 900, HandLift = 700;
 
+	// (V5, the towing kits: Docs/Haul.md "Towing". All off as a kind comes.) As a tug: the heaviest
+	// trailer or towed truck her drawbar is rated for (`tow.rating`, kg; 0: any), how hard her trailer's
+	// brakes go on for her pedal (`tow.trailerBrake`: 1 as her own; an air line bites harder), an
+	// underlift (`underlift`: its cradle behind her, design frame, raised `lift` m to carry a truck's
+	// front, no heavier a front than `capacity` kg) and a winch bar (`winchBar`: a rigid A-frame `bar` m
+	// long from her hook to a towed truck's front, steering her).
+	double Rating = 0;
+	double TrailerBrake = 1;
+	bool HasUnderlift = false;
+	V3 Underlift;
+	double UnderliftLift = 0.35, UnderliftCapacity = 0;
+	bool HasWinchBar = false;
+	double WinchBar = 2.2;
+	// As a truck on another's underlift or winch bar (TowSpecFor): her front tow point is her coupling.
+	bool Towed = false, OnUnderlift = false;
+
 	bool FromJson(const Json& J);
 	static bool LoadFile(const std::string& Path, HitchSpec& Out, std::string* Error = nullptr);
 };
@@ -73,6 +89,9 @@ struct HitchState
 	bool Hand = false;               // someone has her by the drawbar (not coupled): her handbrake is off
 	V3 HandAt;                       // where their hands draw her coupling head to (world m; its height is ignored)
 	bool WasHand = false;            // (held last tick: let go, her handbrake goes back on)
+	// (V5) A truck on another's underlift or winch bar: her coupling for it (Spec is this while IsTowed).
+	bool IsTowed = false;
+	HitchSpec Towed;
 };
 
 // One truck as the hitches see her.
@@ -113,4 +132,18 @@ int HitchTrailerOf(const std::vector<HitchMember>& M, size_t I);
 // Where her coupling head is now (world), and the hook it is on or would go on.
 V3 HitchHeadWorld(const HitchMember& T);
 V3 HitchHookWorld(const HitchMember& T);
+
+// ---- (V5) towing a truck: Docs/Haul.md "Towing" ----
+// A truck's coupling for a tug's underlift (lifted by her front) or winch bar (on all her wheels,
+// steered by it), from her own tuning (her front tow points' middle) and the tug's kit.
+HitchSpec TowSpecFor(const Json& Tuning, const HitchSpec& Tug, bool Underlift);
+// Her mass with what is on her (kg), and the share of it on her front axle (kg).
+double HitchMass(const HitchMember& T);
+double HitchFrontLoad(const HitchMember& T);
+// Why tug j can't tow member i ("too heavy for her drawbar (25.0 t; it's rated for 20.0 t)"), or "".
+std::string HitchWhyNot(const std::vector<HitchMember>& M, size_t I, size_t J);
+// By hand at a truck's front: lets her go off a tug's underlift or winch bar (set down, handbrake on),
+// or puts her on the nearest one within reach (Tuning: hers, for her tow points). "" when done, else why
+// not. Done, she is a member with her own HitchState::Towed as Spec from the next HitchMembers on.
+std::string TowToggle(std::vector<HitchMember>& M, size_t I, const Json& Tuning);
 } // namespace DeadIronSim

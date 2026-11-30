@@ -5,6 +5,10 @@
 //   Work at her tail's right corner, empty-handed: let her ramps down, or fold them up (wound with the
 //                       crank: 12 s; hydraulic ramps at a touch). One click; not with a truck on them.
 //
+//   Work at a truck's front (her tow points), empty-handed, with a tow truck's underlift or winch bar
+//                       backed up to it: put her on it, or let her down off it (Sim/Vehicle/Hitch.h
+//                       TowToggle). One click.
+//
 // What the deck says (a truck too heavy for her, home at the headboard, the winch stalled) is told to
 // each player within reach of her as it happens.
 #pragma once
@@ -16,6 +20,7 @@
 class APlayerController;
 class UDIKitComponent;
 class UDITruckRamps;
+class ADITruck;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIHaulHands : public UActorComponent
@@ -45,6 +50,10 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerToggle(UDITruckRamps* Ramps);
+	UFUNCTION(Server, Reliable)
+	void ServerTow(ADITruck* Truck);
+	// The owner's machine: a truck's front they look at with a tow kit behind it (false: none).
+	bool LocalTow(APlayerController* PC, UDIKitComponent* K);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 };
