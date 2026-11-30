@@ -46,11 +46,14 @@ public:
 	static constexpr float Reach = 220.f;       // cm a tool reaches
 	static constexpr float MarkReach = 420.f;   // cm off that the hammer's marks show dents
 	static constexpr float HostNear = 450.f;
+	static constexpr double ThinFront = 20.0;   // cm a handle, mirror or glass may stand in front of a panel
 
 	// What the owner's machine is at this frame (the test reads it).
 	enum class EAt : uint8 { None, Dent, Bend, Rod, Press, PressLay };
 	EAt AtNow() const { return At; }
 	int32 MarksShown() const { return Marks.Num(); }
+	// Why the last look found nothing to work, for the test's log ("" when it found something or nothing was met).
+	const FString& LookWhy() const { return LookNote; }
 
 private:
 	friend class ADIRepairTest;
@@ -65,6 +68,7 @@ private:
 	FVector HitWorld = FVector::ZeroVector;
 	TWeakObjectPtr<AActor> AtPress;
 	FVector Eye = FVector::ZeroVector, Dir = FVector::ForwardVector;
+	FString LookNote;
 	float AimDist = 0.f;
 	FName ToolNow;
 	DeadIronRepair::Hammer Swinging;
