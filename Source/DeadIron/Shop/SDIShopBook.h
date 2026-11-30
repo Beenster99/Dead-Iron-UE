@@ -101,6 +101,11 @@ public:
 	bool AtContents() const { return bContents; }
 	bool AtVehicles() const { return bVehicles; }
 	int32 VehicleLines() const { return VehicleCount; }
+	// The order sheet's buttons as built (a truck's, one a condition): which one orders that kind in
+	// that condition (INDEX_NONE: none), and pressing it as a click does (false: disabled, or no hands).
+	int32 VehicleButtons_Num() const { return VehicleButtons.Num(); }
+	int32 VehicleButtonOf(const FString& Kind, const FString& Condition) const;
+	bool PressVehicleButton(int32 Index);
 	int32 ContentsLines() const { return ContentsCount; }
 	int32 Sheets() const { return SheetStart.Num(); }
 	int32 SheetOpen() const { return Sheet; }
@@ -128,6 +133,12 @@ private:
 	TArray<FDIShopLine> Lines;
 	bool bContents = true, bVehicles = false;
 	int32 VehicleCount = 0;
+	struct FVehicleButton
+	{
+		FString Kind, Condition;
+		bool bCan = false;
+	};
+	TArray<FVehicleButton> VehicleButtons;
 	int32 Sheet = 0, ShownCount = 0, ContentsCount = 0, PageShown = 0;
 	TArray<int32> SheetStart;
 	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0, SeenShelf = -1;

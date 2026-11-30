@@ -542,6 +542,7 @@ int main()
 			SIMTEST_CHECK(bKnown, "each has a name, a line about it and a state to be found in");
 			const VehicleCondition* New = ConditionOf(T, "new");
 			const VehicleCondition* Rough = ConditionOf(T, "rough");
+			SIMTEST_CHECK(ConditionOf(T, "New") == New && ConditionOf(T, "WRECK") == ConditionOf(T, "wreck") && New, "a condition is found whatever the case of its id (an Unreal name changes it)");
 			SIMTEST_CHECK(New && New->Share == 1.0 && New->Age == 0.0 && New->Fix == "healthy" && VehiclePriceIn(250, *New) == 250, "a new one is sound, at the list price");
 			SIMTEST_CHECK(Rough && Rough->Fix == "neglected" && VehiclePriceIn(250, *Rough) == 188, "a rough runner has stood but has no fault (fix_test); a Ranger at 250 is 188");
 			SIMTEST_CHECK(ConditionOf(T, "dead") && T.VehicleUsed == ConditionOf(T, "dead")->Share && !ConditionOf(T, "mint"), "the old second-hand truck is the one that won't run");

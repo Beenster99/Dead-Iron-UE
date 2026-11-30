@@ -1,6 +1,7 @@
 #include "Shop/Trade.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 
@@ -102,8 +103,15 @@ int SecondHandVehicle(int BoardPrice, const TradeTuning& T)
 
 const VehicleCondition* ConditionOf(const TradeTuning& T, const std::string& Id)
 {
+	// Whatever the case: the game carries the id as an Unreal name, which keeps the case of the first
+	// name like it that the engine ever made ("new" came back "New" in 0.5.0, and no truck could be ordered).
+	auto Lower = [](std::string S) {
+		for (char& Ch : S) Ch = static_cast<char>(std::tolower(static_cast<unsigned char>(Ch)));
+		return S;
+	};
+	const std::string Want = Lower(Id);
 	for (const VehicleCondition& C : T.Conditions)
-		if (C.Id == Id) return &C;
+		if (Lower(C.Id) == Want) return &C;
 	return nullptr;
 }
 
