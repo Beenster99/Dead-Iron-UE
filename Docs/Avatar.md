@@ -94,7 +94,8 @@ right still his right), so the importer's axes don't matter.
 - Two copies of one pose: **Body**, the whole man, drawn for everyone else and as your own shadow;
   **Self**, drawn only from your own eyes, with the head folded away and nudged so its eye sits at the
   camera. In the cab view the Self copy is in the seat; in the chase view you see the whole one.
-- A tool in your hand: the right hand closes on its Grip socket wherever the kit draws it.
+- A tool in your hand: the right hand closes round its handle wherever the kit draws it (see "Tool
+  grips" below).
 - Getting in no longer hides you: you sit in her seat with your hands on her wheel, and nothing of you
   (name, tool) is left standing at her door.
 - Bodies over 40 m from the camera are posed 20 times a second.
@@ -103,6 +104,34 @@ right still his right), so the importer's axes don't matter.
   `coop:crouch` crouches and stands both players three times and checks every body is on the floor,
   logging how far each capsule was off.
 - Until `SK_Worker` is imported, the old stand-in shapes show instead.
+
+## Tool grips (`Sim/Avatar/ToolGrip`, `SimTest/Avatar/grip_test`)
+
+0.6.0's hand only put its palm by the Grip socket and bent the fingers a set amount, so some tools sat
+in it at odd angles, fingers through them or the thumb the same way as the fingers. Now each tool's
+handle is described by `Tools/tools/blender_hand_tools.py` (`HOLDS`, written to `Data/Tools/tools.json`
+as `"hold"`): its cross-section a rounded rectangle about its middle (`mid`), square to the way the
+thumb points (`along`), which way the palm lies (`palm`), how deep (`half`), how wide (`wide`) and how
+round its corners (`round`); `slide` for a long flat thing held near one edge (the pump's pedal) and
+`trigger` for a gun's trigger in front of its handle.
+
+- `ToolView`: where each tool's Grip socket goes, before your eyes (from the camera) and as the others see
+  it (from the capsule's middle, at his right side). `Kit/DIKitItem::ViewOf` uses it.
+- `HoldTarget`: the hand's target on that handle. `DIAvatarComponent::HandToTool` gives it the socket's
+  place each frame; a tool with no hold is held the old way.
+- `FPoser::WrapFingers`: the palm on the handle, slanted 25 degrees across it as a hand closes on a bar;
+  then each finger, bone by bone, goes round the handle's outline (grown by the finger's own thickness)
+  in the fingers' way and the thumb round the other way, each bone's pad toward the handle, no joint
+  bent past what a finger can (105 degrees, the thumb 80). A bone longer than the way round the corner
+  lies along it.
+
+`grip_test` (in the SimTest CI job) checks every tool on its real model (LOD0): the hold's outline is the
+handle's surface where the hand goes; and before the eyes looking ahead, looking down at the work and
+at his side as the others see him: the palm on it and the wrist bent no more than it can (77 degrees),
+every finger's last two bones and tip on the surface and curled at least 60 degrees, no bone through the
+model and each clear of it by a third of its thickness, and the thumb going round the other way. A tool
+whose grip fails is fixed in its hold, its place, or its model (the primer gun's pot was moved ahead of
+the trigger and the tree strap's block over the far side of its roll for this).
 
 ## The check (`-DIAvatarTest`, `Tools/avatar_test.ps1`)
 
