@@ -22,8 +22,10 @@ Owner: the "Teardown and paint" thread (plan Stages 4 and 5). Folders: `Source/D
   slow, dry spray when too far, done at 90 % covered. Here it is plain C++ (`Coverage`) so the spray can,
   the spray gun and the sandblaster share it.
 - **Sandblasting is new** (Torque Shed has only a blast cabinet model). It uses the same coverage with
-  the blaster's nozzle (`Tool::Blaster`: works 20 to 60 cm off, slow); a full film is the old paint and
-  rust off; "runs" is grit held too long in one spot (pitting, thin metal warped). A blast takes
+  the blaster's nozzle (`Tool::Blaster`); a full film is the old paint and rust off. Since 0.5.2 it has no
+  mini game (the person: "remove mini game for sandblasting (I dont want a proximity readout)"): its
+  `bEven` tool cuts at the same rate from close in to the edge of its reach (about a metre), never lands
+  dry and never pits; there is no gauge and the prompt only says how much is bare. A blast takes
   everything back to steel; how clean it comes out sets how much rust is left in the pits (all of it off
   above 0.9). Bare steel left unprimed starts to flash-rust after 20 minutes. Primer over a good blast
   keys better (up to +0.1). Paint and primer won't go on above 0.2 rust: blast it first.
@@ -189,8 +191,34 @@ geometry. The wet coat while spraying is an overlay material on the same mesh (T
 
 `SimTest/Workshop/workshop_test.cpp`: every kind's register reads; the Ranger's door, cab side, wings,
 engine and wheel go by the rules above; **every kind strips to her frame and goes back together**; the
-finish rules; spraying and blasting a test plate (good passes cover, close and slow runs or pits, far
-lands dry); a real part's mesh (the Ranger's door) read from its .glb and set up for a spray job.
+finish rules; spraying a test plate (good passes cover, close and slow runs, far lands dry) and blasting
+one (the same cut close in and further off, no pitting, nothing dry, nothing past its reach); a real
+part's mesh (the Ranger's door) read from its .glb and set up for a spray job.
+
+In the game, `Tools/blaster_test.ps1` (`-DIBlasterTest`, `Workshop/DIBlasterTest.h`) runs a host and a
+guest on one PC: each takes the blaster (8) to a wing, blasts, lets go, blasts and puts it away (1) with
+the button down; each checks its own jet stops and its loop goes quiet, and watches the other's as it
+sees it (never on more than 4 s, silent once stopped). 0.5.2's bug: the jet only stopped when the
+blaster's own code saw the button come up, so a tool switched away, a menu opened or another area's look
+with the button down left it going for everyone, its loop sounding for good. Now `UDIWorkshopHands::Local`
+stops it any frame no spray tool worked it, `SetTool` stops it, the host stops one left going with no
+spray tool in hand, and `Firing` isn't replicated back to its owner (`COND_SkipOwner`). The loop is
+attenuated (full to 4 m, gone by 30 m).
+
+## Wheel nuts
+
+Each wheel's studs (its place's `bolts`) carry a nut, `/Game/Workshop/SM_WheelNut`
+(`Tools/workshop/make_wheel_nut.py` writes `Data/Workshop/WheelNut/wheel_nut.glb`, a flanged 27 mm hex
+nut; `Tools/ue_build_workshop.py` imports it). `UDITeardownComponent::ShowNuts` draws one instance on
+every stud whose bolt isn't out, on an instanced mesh attached to the wheel (it turns with it), out along
+the axle and sized to the stud circle; one undone with the spanner comes off, done up it goes back on.
+Every machine, from the replicated bolt lists. The part carry check's `nuts` step counts them.
+
+## Sounds
+
+A part put down or dropped makes a metal drop (`metal_drop_0..3`, `Tools/workshop/make_drop_sounds.py`,
+from Dead Iron's hit-A and clink-A with a plate's ring; 0.5.2: "change put down noise to metal drop
+sound"), not Dead Iron's bolt drop.
 
 ## Rust, holes and dents
 

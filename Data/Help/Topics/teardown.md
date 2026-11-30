@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height
+keywords: wheel nut, wheel nuts, nut, nuts, studs, injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -22,6 +22,8 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 
 - A **Left mouse** click opens or shuts a panel (bonnet, doors, a boot lid), tips a cab forward (the Drover), and sets a jack under her or takes it away. Once a door's or panel's bolts are out, a **Left mouse** click lifts it off into your hands instead, and the next click puts it down at the orange square ([[carrying]]); **E** still opens and shuts it. **E** opens, shuts, tips and sets too.
 - **Left mouse** or **G** puts down the part you carry at the orange square (**LB + A** on a controller).
+
+**Wheel nuts.** Every wheel is held on by its nuts, drawn on its studs. Undo them one by one with the torque wrench (**2**): each nut comes off the wheel as it's undone, and once they're all off the wheel lifts off. Put the wheel back on and do the nuts up again with **Right mouse**; each one goes back on its stud ([[torque-wrench]]).
 
 ## Carrying a part
 

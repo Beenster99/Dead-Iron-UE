@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DIBlasterTest.h"
 #include "Workshop/DICraneTest.h"
 #include "Workshop/DIPartCarryTest.h"
 #include "Workshop/DITorqueTest.h"
@@ -50,6 +51,7 @@ TStatId UDIWorkshopSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STA
 void UDIWorkshopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	ADIBlasterTest::StartIfAsked(&InWorld);   // (the guest's copy too)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADICraneTest::StartIfAsked(&InWorld);
 	ADIPartCarryTest::StartIfAsked(&InWorld);

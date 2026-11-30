@@ -140,7 +140,9 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(UDIWorkshopHands, InHand);
 	DOREPLIFETIME(UDIWorkshopHands, Held);
 	DOREPLIFETIME(UDIWorkshopHands, Crane);
-	DOREPLIFETIME(UDIWorkshopHands, Firing);
+	// (Not back to its owner, whose own machine says when it fires: a stale copy coming back could start
+	// the loop again after they had let go.)
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Firing, COND_SkipOwner);
 	DOREPLIFETIME(UDIWorkshopHands, JetColour);
 }
 
@@ -161,6 +163,14 @@ void UDIWorkshopHands::BeginPlay()
 	Loop->bAutoActivate = false;
 	DISoundReach::Apply(Loop, DeadIronSim::EReach::Tool);
 	Loop->SetupAttachment(GetOwner()->GetRootComponent());
+	// Heard round the shed and fading out across the yard, not at full strength everywhere (0.5.2: the
+	// blaster heard from anywhere on the map).
+	Loop->bOverrideAttenuation = true;
+	Loop->AttenuationOverrides.bAttenuate = true;
+	Loop->AttenuationOverrides.bSpatialize = true;
+	Loop->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
+	Loop->AttenuationOverrides.AttenuationShapeExtents = FVector(400.f, 0.f, 0.f);
+	Loop->AttenuationOverrides.FalloffDistance = 2600.f;
 	Loop->RegisterComponent();
 }
 
@@ -204,6 +214,13 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 				PumpClock = 0.f;
 				if (T->JackLift(PumpWheel) > 0.f) HostSound(ESound::JackLower, At);
 			}
+		}
+		// A jet left going with no spray tool in hand (the owner's machine stops it; this is the host's own
+		// guard, should that word not come).
+		if (Firing && !IsSprayTool(InHand))
+		{
+			Firing = 0;
+			OnRep_Firing();
 		}
 		// What they held is gone (fitted by someone else, or destroyed).
 		if (Held && Held->Holder() != Pawn()) Held = nullptr;
@@ -277,6 +294,7 @@ void UDIWorkshopHands::SetTool(EDIWorkTool T)
 		Job->End();
 	}
 	BoltHeld = 0.f;
+	StopFiring();   // (the jet stops with the tool put away, the button down or not)
 	InHand = T;
 	if (GetOwnerRole() != ROLE_Authority) ServerSetTool(T);
 }
@@ -339,6 +357,23 @@ void UDIWorkshopHands::LookAlong()
 }
 
 void UDIWorkshopHands::Local(float Dt)
+{
+	bSprayTicked = false;
+	LocalBody(Dt);
+	if (!bSprayTicked && Firing) StopFiring();
+}
+
+void UDIWorkshopHands::StopFiring()
+{
+	if (!Firing) return;
+	Firing = 0;
+	OnRep_Firing();
+	if (GetOwnerRole() != ROLE_Authority) ServerSetFiring(0);
+}
+
+bool UDIWorkshopHands::LoopSounding() const { return Loop && Loop->Sound && Loop->IsPlaying() && Loop->GetPlayState() != EAudioComponentPlayState::FadingOut; }
+
+void UDIWorkshopHands::LocalBody(float Dt)
 {
 	APlayerController* PC = LocalPC();
 	if (!PC) return;
@@ -1028,6 +1063,7 @@ DeadIronWorkshop::Job UDIWorkshopHands::WantJob() const
 
 void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 {
+	bSprayTicked = true;
 	if (InHand == EDIWorkTool::SprayGun)
 	{
 		if (DI_PRESSED(ColourPrev)) Colour = (Colour + DeadIronWorkshop::Palette::Count - 1) % DeadIronWorkshop::Palette::Count;
@@ -1123,7 +1159,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 	{
 		Firing = WantFiring;
 		OnRep_Firing();
-		ServerSetFiring(WantFiring);
+		if (GetOwnerRole() != ROLE_Authority) ServerSetFiring(WantFiring);
 	}
 	if (bLive)
 	{
@@ -1140,7 +1176,12 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		double Done = Job->Covered();
 		if (Want.Act != DeadIronWorkshop::EAct::Coat)
 			Done = FMath::Max(Done, JobLoose.IsValid() ? JobLoose->WorkShare(Want.Act) : (JobTruck.IsValid() ? JobTruck->WorkShare(Job->Part(), Want.Act) : 0.0));
-		Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% covered   %s, %s"), Doing, *On, Done * 100.0, ZoneWord(Job->Zone()), PaceWord(Job->Pace())));
+		// (No distance or pace readout for the blaster: the person, 0.5.2, "remove mini game for
+		// sandblasting (I dont want a proximity readout)". It cuts the same anywhere it reaches.)
+		if (Want.Act == DeadIronWorkshop::EAct::Blast)
+			Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% bare"), Doing, *On, Done * 100.0));
+		else
+			Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% covered   %s, %s"), Doing, *On, Done * 100.0, ZoneWord(Job->Zone()), PaceWord(Job->Pace())));
 		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
 		if (Job->Complete() || (bE && Job->Ready())) SendJob();
 	}
@@ -1167,12 +1208,7 @@ void UDIWorkshopHands::SendJob()
 	const FName Fin = R.Finish.empty() ? NAME_None : FName(UTF8_TO_TCHAR(R.Finish.c_str()));
 	ServerApplyJob(JobTruck.Get(), Job->Part(), JobLoose.Get(), uint8(R.Act), R.Colour, Fin, float(R.Quality), float(R.Runs));
 	JobEndIn = 0.6f;
-	if (Firing)
-	{
-		Firing = 0;
-		OnRep_Firing();
-		ServerSetFiring(0);
-	}
+	StopFiring();
 }
 
 void UDIWorkshopHands::FindBoltLights(float Dt)
@@ -1734,7 +1770,9 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 	{
 	case ESound::Ratchet: Name = FString::Printf(TEXT("ratchet_A_%02d"), FMath::RandRange(0, 9)); break;
 	case ESound::Clink: Name = FString::Printf(TEXT("clink_A_%02d"), FMath::RandRange(0, 7)); break;
-	case ESound::Drop: Name = TEXT("drop_C"); break;
+	// A metal drop on the floor (the person, 0.5.2: "change put down noise to metal drop sound";
+	// Tools/workshop/make_drop_sounds.py). Dead Iron's bolt drop if they aren't imported.
+	case ESound::Drop: Name = FString::Printf(TEXT("metal_drop_%d"), FMath::RandRange(0, 3)); if (!SoundOf(*Name)) Name = TEXT("drop_C"); break;
 	case ESound::Pump: Name = FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9)); break;
 	case ESound::Hook: Name = FString::Printf(TEXT("hit_D_%02d"), FMath::RandRange(0, 4)); break;
 	case ESound::BlastOn: Name = TEXT("blast_on_0"); break;

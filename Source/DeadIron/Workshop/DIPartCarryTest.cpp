@@ -378,6 +378,32 @@ void ADIPartCarryTest::Tick(float DeltaSeconds)
 		if (StepAge < 2.5) return;
 		if (H->Carrying() || (L && L->Holder())) return Fail(TEXT("hingedown"), TEXT("the next click didn't put the panel down"));
 		Pass(TEXT("hingedown"));
+		Next();
+		return;
+	}
+	case 9:   // nuts: her front left wheel's nuts drawn on its studs; one undone comes off the wheel
+	{
+		ADITruck* T = Truck.Get();
+		UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
+		const DeadIronWorkshop::Place* W = R ? R->Find("wheel0") : nullptr;
+		if (!W || W->Bolts.empty()) return Fail(TEXT("nuts"), TEXT("her front left wheel has no studs in the register"));
+		const int32 Studs = int32(W->Bolts.size());
+		if (StepAge < 0.5) return;
+		if (!bTapped)
+		{
+			if (Td->NutsDrawn(TEXT("wheel0")) != Studs)
+				return Fail(TEXT("nuts"), FString::Printf(TEXT("%d nuts drawn on her front left wheel's %d studs (/Game/Workshop/SM_WheelNut imported? Tools/ue_build_workshop.py)"), Td->NutsDrawn(TEXT("wheel0")), Studs));
+			const FString Why = Td->HostTurnBolt(TEXT("wheel0"), 0, true, DeadIronWorkshop::ETool::Spanner);
+			if (!Why.IsEmpty()) return Fail(TEXT("nuts"), TEXT("couldn't undo a wheel nut: ") + Why);
+			bTapped = true;
+			StepAge = 0.5;
+			return;
+		}
+		if (StepAge < 1.0) return;
+		if (Td->NutsDrawn(TEXT("wheel0")) != Studs - 1) return Fail(TEXT("nuts"), FString::Printf(TEXT("a nut undone, still %d of %d drawn"), Td->NutsDrawn(TEXT("wheel0")), Studs));
+		Td->HostTurnBolt(TEXT("wheel0"), 0, false, DeadIronWorkshop::ETool::Spanner);
+		Pass(FString::Printf(TEXT("nuts (%d on her front left wheel, one undone came off)"), Studs));
 		Quit();
 		return;
 	}

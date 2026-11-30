@@ -61,6 +61,10 @@ public:
 	// For the rooms (Rooms/DIRoomsSubsystem): the jet going (0 nothing, 1 spraying, 2 blasting) and its
 	// colour, everyone's; the job on the owner's machine and where they're looking (false elsewhere).
 	uint8 FiringNow() const { return Firing; }
+	// Whether the blaster's or gun's loop is sounding on this machine (the blaster check, DIBlasterTest).
+	bool LoopSounding() const;
+	// What the prompt line says now, on the owner's machine (the tests).
+	const FString& PromptNow() const { return Prompt; }
 	FColor JetColourNow() const { return JetColour; }
 	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
@@ -128,7 +132,13 @@ private:
 	};
 	FAim Aim;
 	void LookAlong();
+	// The owner's machine, each frame: LocalBody, then the jet stopped if no spray tool worked it this frame
+	// (0.5.2: a blaster switched away from, or a menu opened, with the button down kept blasting for
+	// everyone, its loop sounding for good).
 	void Local(float Dt);
+	void LocalBody(float Dt);
+	bool bSprayTicked = false;
+	void StopFiring();
 	// bShared: one press that is both Work and Interact (the left mouse, the pad's A): on a hinged part a
 	// click opens or shuts it (the person, 30 Nov 2026: "LClick should open and close doors, boot, bonnet"),
 	// or lifts it off once its fixings are out (one click takes a thing, the next puts it down).

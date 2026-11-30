@@ -455,15 +455,24 @@ void CoverageTests()
 	Coverage B;
 	B.T = Tool::Blaster();
 	B.Setup(P, N);
-	SIMTEST_CHECK(B.FanAt(35).Zone == EZone::Good && B.FanAt(12).Zone == EZone::Close && B.FanAt(75).Zone != EZone::Good, "the blaster works 20 to 60 cm off");
+	// (No distance game for the blaster: the person, 0.5.2, "remove mini game for sandblasting".)
+	SIMTEST_CHECK(B.FanAt(12).Zone == EZone::Good && B.FanAt(35).Zone == EZone::Good && B.FanAt(75).Zone == EZone::Good, "the blaster has no too close or too far within its reach");
+	SIMTEST_CHECK(B.FanAt(12).Dry == 0.0 && B.FanAt(75).Dry == 0.0, "and never lands dry");
+	SIMTEST_NEAR(B.FanAt(12).Flow, B.FanAt(60).Flow, 1e-9, "it cuts the same close in as further off");
+	SIMTEST_CHECK(B.FanAt(200).Zone == EZone::Out && B.FanAt(200).Flow == 0.0, "past its reach (about a metre) it doesn't get there");
 	S = Sweep(B, 35, 40, 6, 1);
-	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "steady passes close in strip the side facing you");
+	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "steady passes strip the side facing you");
 	SIMTEST_CHECK(S.Runs < 0.05f, "without pitting");
 	Coverage Pit;
 	Pit.T = Tool::Blaster();
 	Pit.Setup(P, N);
 	S = Sweep(Pit, 12, 8, 4, 2);
-	SIMTEST_CHECK(S.Runs > 0.2f, "held close and slow, it pits the metal");
+	SIMTEST_CHECK(S.Runs < 0.01f && S.Covered > 0.3f, "held close and slow, it just strips it: no pitting");
+	Coverage Off;
+	Off.T = Tool::Blaster();
+	Off.Setup(P, N);
+	S = Sweep(Off, 80, 40, 6, 1);
+	SIMTEST_CHECK(S.Covered > 0.3f && S.Dry < 0.01f, "further off it still strips it, nothing dry");
 }
 
 void WorkMapTests()
