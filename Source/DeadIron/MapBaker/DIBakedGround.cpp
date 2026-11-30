@@ -54,9 +54,9 @@ ADIBakedGround::ADIBakedGround()
 	bAlwaysRelevant = true;
 }
 
-void ADIBakedGround::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void ADIBakedGround::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADIBakedGround, HostMapId);
 	DOREPLIFETIME(ADIBakedGround, HostMapName);
 	DOREPLIFETIME(ADIBakedGround, HostFingerprint);

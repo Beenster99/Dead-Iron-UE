@@ -28,16 +28,16 @@ const FString KindTag(TEXT("DIGearKind_"));
 constexpr float CarryLift = 20.f;
 constexpr float CarryAhead = 10.f;
 
-struct FFrame
+struct FGearFrame
 {
 	FQuat Turn;
 	FVector Mid, Bottom;   // the box's middle and bottom's middle in the actor's own frame, scaled
 	FVector Ext;           // its half size, scaled
 	double HalfDepth = 0;  // along the holder's facing
 };
-FFrame FrameOf(const FBox& Box, const FVector& Scale, float Yaw, float KeepYaw)
+FGearFrame FrameOf(const FBox& Box, const FVector& Scale, float Yaw, float KeepYaw)
 {
-	FFrame F;
+	FGearFrame F;
 	FBox B(Box.Min * Scale, Box.Max * Scale);
 	B = FBox(B.Min.ComponentMin(B.Max), B.Min.ComponentMax(B.Max));
 	F.Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
@@ -69,7 +69,7 @@ const DeadIronGear::Table& UDIGearSubsystem::Kinds()
 		DeadIronSim::Json J;
 		std::string Err;
 		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronGear::ReadTable(J, T, &Err))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] gear: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] gear: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return T;
 }
@@ -341,7 +341,7 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 		return false;
 	}
 	const FPiece* P = PieceOf(A);
-	const FFrame F = FrameOf(P->Box, P->Scale, Yaw, 0.f);
+	const FGearFrame F = FrameOf(P->Box, P->Scale, Yaw, 0.f);
 	const FVector Foot = Loc + F.Turn.RotateVector(F.Bottom);
 	const FVector D = Foot - Who->GetActorLocation();
 	if (!DeadIronGear::HostCanPutDown(D.X, D.Y, D.Z + Who->GetSimpleCollisionHalfHeight(), F.HalfDepth))
@@ -381,7 +381,7 @@ void UDIGearSubsystem::HostLetGo(APawn* Who)
 	{
 		// Set down on the floor under where it was carried.
 		const FPiece* P = PieceOf(A);
-		const FFrame F = FrameOf(P->Box, P->Scale, float(A->GetActorRotation().Yaw), 0.f);
+		const FGearFrame F = FrameOf(P->Box, P->Scale, float(A->GetActorRotation().Yaw), 0.f);
 		const FVector Foot = Loc + F.Turn.RotateVector(F.Bottom);
 		const float Floor = FloorUnder(A, Foot, float(Foot.Z));
 		Loc.Z += Floor - Foot.Z + 0.2f;
@@ -412,12 +412,12 @@ void UDIGearSubsystem::HostPush(FPiece& P, FDIGearSpot& S, float Dt)
 	UWorld* W = GetWorld();
 	if (!A || !Who || !W) return;
 	const float NowYaw = float(A->GetActorRotation().Yaw);
-	const FFrame F0 = FrameOf(P.Box, P.Scale, NowYaw, S.KeepYaw);
+	const FGearFrame F0 = FrameOf(P.Box, P.Scale, NowYaw, S.KeepYaw);
 	const FVector NowMid = A->GetActorLocation() + F0.Turn.RotateVector(F0.Mid);
 	const FVector Me = Who->GetActorLocation();
 	const DeadIronGear::Pose Want = DeadIronGear::PushedAt({Me.X, Me.Y, Who->GetActorRotation().Yaw}, F0.HalfDepth, S.Reach, S.KeepYaw);
 	const DeadIronGear::Pose Next = DeadIronGear::Follow({NowMid.X, NowMid.Y, NowYaw}, Want, Dt);
-	const FFrame F1 = FrameOf(P.Box, P.Scale, float(Next.Yaw), S.KeepYaw);
+	const FGearFrame F1 = FrameOf(P.Box, P.Scale, float(Next.Yaw), S.KeepYaw);
 	// Its bottom on the floor at the new place.
 	const FVector NextMid(Next.X, Next.Y, NowMid.Z);
 	const FVector NextFoot = NextMid + F1.Turn.RotateVector(F1.Bottom - F1.Mid);
@@ -520,7 +520,7 @@ void UDIGearSubsystem::Apply(float Dt)
 		{
 			// Carried: low in front of them, turned as it was to them when picked up.
 			const float Yaw = float(Who->GetActorRotation().Yaw + S->KeepYaw);
-			const FFrame F = FrameOf(P.Box, P.Scale, Yaw, S->KeepYaw);
+			const FGearFrame F = FrameOf(P.Box, P.Scale, Yaw, S->KeepYaw);
 			const FVector Fwd = FRotator(0.0, Who->GetActorRotation().Yaw, 0.0).Vector();
 			const FVector Me = Who->GetActorLocation();
 			const FVector MidAt = FVector(Me.X, Me.Y, 0.0) + Fwd * (DeadIronGear::ArmCm + F.HalfDepth + CarryAhead);

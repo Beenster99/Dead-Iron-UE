@@ -189,8 +189,8 @@ const DeadIronSim::FChassisPieces* UDITruckSound::Pieces()
 		const bool bAll = DeadIronSim::LoadChassisPieces(TCHAR_TO_UTF8(*Dir), *Loaded, &Why);
 		int32 N = 0;
 		for (const DeadIronSim::FPieceSet& S : Loaded->Sets) N += int32(S.N.size());
-		if (bAll) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: %d recorded creak and hit pieces read from %s"), N, *Dir);
-		else UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded creaks and hits are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str()));
+		if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: %d recorded creak and hit pieces read from %s"), N, *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded creaks and hits are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
 		if (N == 0) Loaded.Reset();
 	}
 	return Loaded.Get();

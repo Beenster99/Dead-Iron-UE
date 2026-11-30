@@ -1335,7 +1335,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			if (!bDeleteArmed) { bDeleteArmed = true; Refresh(); return; }
 			bDeleteArmed = false;
 			JobNote = FDIMaps::DeleteBaked(Id) ? FString(TEXT("Deleted.")) : FString(TEXT("Couldn't delete it."));
-			Back();
+			this->Back();
 		});
 		if (!JobNote.IsEmpty()) Info(JobNote);
 		Back();

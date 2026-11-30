@@ -342,9 +342,9 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const bool bHave = Compare(BedShot, Wet, R, Change, BedLum, WetLum);
 		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
 			R, Change, BedLum, WetLum);
-		if (!bHave) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: couldn't read the view"));
-		else if (R < 0.45) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R);
-		else if (Change < 2.0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change);
+		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: couldn't read the view")); }
+		else if (R < 0.45) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R); }
+		else if (Change < 2.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change); }
 		else Pass(FString::Printf(TEXT("water:clear r %.2f, tint %.1f"), R, Change));
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTargetWithBlend(PC->GetPawn(), 0.f);
 		if (ClearCam.IsValid()) ClearCam->Destroy();
