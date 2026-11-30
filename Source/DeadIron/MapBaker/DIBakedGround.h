@@ -74,7 +74,12 @@ public:
 
 	static ADIBakedGround* Find(const UObject* WorldContext);
 
+	/** Actors tagged this (the player starts, the truck bay, the title's camera; later the shed) are placed
+	 *  round the estate's yard in the level and carried to the map's yard at load (Sim/Map/YardRig). */
+	static const FName YardRigTag;
+
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 

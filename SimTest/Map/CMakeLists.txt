@@ -20,3 +20,9 @@ di_sim_test(ground_mesher_test ground_mesher_test.cpp
   ${DI_SIM}/Map/GroundMesher.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# The yard rig (Sim/Map/YardRig, map baker): the estate's starts, bay and title camera carried to a baked
+# map's yard at load.
+di_sim_test(yard_rig_test yard_rig_test.cpp
+  ${DI_SIM}/Map/YardRig.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)

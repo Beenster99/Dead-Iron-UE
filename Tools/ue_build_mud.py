@@ -4,9 +4,10 @@
 
 (an ABSOLUTE path; run any time after the project compiles, BEFORE ue_build_workshop.py and
 ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe to run again). Makes:
-  /Game/Mud/SM_MudGlob    a lumpy glob (Data/Mud/glob.obj, from Tools/mud/make_mud_meshes.py)
-  /Game/Mud/SM_MudFleck   a fleck of spray (Data/Mud/fleck.obj)
-  /Game/Mud/M_MudFlung    their material: wet peaty mud, each bit a little different (two sided, instanced)
+  /Game/Mud/SM_MudGlob0..2  three smooth, lumpy globs, 320 triangles each (Data/Mud/glob*.obj, from
+                            Tools/mud/make_mud_meshes.py, with their own smooth normals)
+  /Game/Mud/SM_MudFleck     a droplet of spray, 80 triangles (Data/Mud/fleck.obj)
+  /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
   /Game/Mud/RT_MudCoat    the trucks' mud coats, one tile each (Tools/mud/mud_nodes.py; 2048 square RGBA8)
 Ends "[DeadIron] mud assets PASS".
 """
@@ -68,6 +69,15 @@ def import_mesh(obj, name):
         unreal.log_error("[DeadIron] mud: %s didn't import as a static mesh" % obj)
         ok = False
         return None
+    # Keep the file's own smooth normals (a glob is round, never faceted).
+    try:
+        sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        bs = sme.get_lod_build_settings(mesh, 0)
+        bs.set_editor_property("recompute_normals", False)
+        bs.set_editor_property("recompute_tangents", True)
+        sme.set_lod_build_settings(mesh, 0, bs)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] mud: %s build settings: %s" % (name, e))
     # Bits of mud: no collision, no shadow of their own, no lightmap.
     try:
         unreal.EditorStaticMeshLibrary.remove_collisions(mesh)
@@ -76,8 +86,15 @@ def import_mesh(obj, name):
     return mesh
 
 
-glob = import_mesh("glob.obj", "SM_MudGlob")
+globs = [import_mesh("glob%d.obj" % i, "SM_MudGlob%d" % i) for i in range(3)]
 fleck = import_mesh("fleck.obj", "SM_MudFleck")
+# (The first build's single faceted glob, replaced by the three smooth ones.)
+if assets.does_asset_exist(DIR + "/SM_MudGlob"):
+    assets.delete_asset(DIR + "/SM_MudGlob")
+for mesh in globs + [fleck]:
+    if mesh:
+        tris = mesh.get_num_triangles(0) if hasattr(mesh, "get_num_triangles") else -1
+        log("mud: %s %d triangles" % (mesh.get_name(), tris))
 
 # ---- Their material ----
 mpath = DIR + "/M_MudFlung"
@@ -86,30 +103,40 @@ if assets.does_asset_exist(mpath):
 m = asset_tools.create_asset("M_MudFlung", DIR, unreal.Material, unreal.MaterialFactoryNew())
 try_set(m, "two_sided", True)
 try_set(m, "used_with_instanced_static_meshes", True)
-# Wet peat and clay: dark brown, each bit a little lighter or darker, redder or greyer.
-rnd = node(m, unreal.MaterialExpressionPerInstanceRandom, -900, 0)
-dark = node(m, unreal.MaterialExpressionConstant3Vector, -700, -150, constant=unreal.LinearColor(0.040, 0.030, 0.020, 1))
-light = node(m, unreal.MaterialExpressionConstant3Vector, -700, -50, constant=unreal.LinearColor(0.095, 0.072, 0.050, 1))
-mix = node(m, unreal.MaterialExpressionLinearInterpolate, -450, -100)
-mel.connect_material_expressions(dark, "", mix, "A")
-mel.connect_material_expressions(light, "", mix, "B")
-mel.connect_material_expressions(rnd, "", mix, "Alpha")
-mel.connect_material_property(mix, "", unreal.MaterialProperty.MP_BASE_COLOR)
-# Wet: it catches the light (rougher on the drier bits).
-r_lo = node(m, unreal.MaterialExpressionConstant, -700, 100, r=0.28)
-r_hi = node(m, unreal.MaterialExpressionConstant, -700, 180, r=0.55)
-rough = node(m, unreal.MaterialExpressionLinearInterpolate, -450, 120)
-mel.connect_material_expressions(r_lo, "", rough, "A")
-mel.connect_material_expressions(r_hi, "", rough, "B")
-mel.connect_material_expressions(rnd, "", rough, "Alpha")
+# Wet peat and clay (Tools/mud/flung.hlsl): each glob its own shade, grit, glossy wet patches.
+with open(os.path.join(HERE, "mud", "flung.hlsl"), "r", encoding="utf-8") as f:
+    code = f.read()
+pos = node(m, unreal.MaterialExpressionLocalPosition, -900, -100)
+rnd = node(m, unreal.MaterialExpressionPerInstanceRandom, -900, 50)
+look = node(m, unreal.MaterialExpressionCustom, -600, 0)
+try_set(look, "code", code)
+try_set(look, "description", "Mud: wet peat and clay")
+try_set(look, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+ins = []
+for n in ("P", "R"):
+    ci = unreal.CustomInput()
+    ci.set_editor_property("input_name", n)
+    ins.append(ci)
+try_set(look, "inputs", ins)
+mel.connect_material_expressions(pos, "", look, "P")
+mel.connect_material_expressions(rnd, "", look, "R")
+col = node(m, unreal.MaterialExpressionComponentMask, -350, -50, r=True, g=True, b=True, a=False)
+mel.connect_material_expressions(look, "", col, "")
+rough = node(m, unreal.MaterialExpressionComponentMask, -350, 80, r=False, g=False, b=False, a=True)
+mel.connect_material_expressions(look, "", rough, "")
+mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
 mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+spec = node(m, unreal.MaterialExpressionConstant, -350, 180, r=0.6)
+mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
 mel.recompile_material(m)
 assets.save_loaded_asset(m)
 
-for mesh in (glob, fleck):
+for mesh in globs + [fleck]:
     if mesh:
         mesh.set_material(0, m)
         assets.save_loaded_asset(mesh)
+    else:
+        ok = False
 
 # ---- The trucks' coats ----
 rt = mud_nodes.atlas()

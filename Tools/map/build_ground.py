@@ -176,7 +176,7 @@ def main():
     req = json.load(open(a.request))
     f = Field(req)
     G, T, RD, WA, LS, SI = req["ground"], req["track"], req["road"], req["water"], req["lineSnap"], req["sites"]
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(int(req.get("seed", 7)))   # (the map baker's maps carry their own seed)
     nx, nz = f.nx, f.nz
 
     # ---- 1. heights: each vertex the mean of the survey within a metre of it ----
@@ -632,18 +632,22 @@ def main():
     dvec = np.array([tx - yx, tz - yz]); dvec /= max(1e-9, float(np.hypot(*dvec)))
     start = {"x": round(float(yx - dvec[0] * st["back"]), 2), "z": round(float(yz - dvec[1] * st["back"]), 2),
              "yaw": round(float(math.atan2(-dvec[0], -dvec[1])), 4)}
-    sh = SI["shieling"]
-    sx_, sz_ = f.game(sh["e"], sh["n"])
-    sd = np.hypot(GX - sx_, GZ - sz_)
-    sh_h = float(np.median(H[sd < sh["radius"]]))
-    sb = np.clip(1 - (sd - sh["radius"]) / sh["blend"], 0, 1); sb = sb * sb * (3 - 2 * sb)
-    H = H * (1 - sb * 0.85) + sh_h * sb * 0.85            # (eased, not flattened: a ruin sits in its hill)
-    surface_cls[sd < sh["radius"]] = C["ruin"]
-    sites["shieling"] = {"x": round(sx_, 2), "z": round(sz_, 2), "y": round(float(height_at(H, f, sx_, sz_)), 3), "radius": sh["radius"]}
-    q = SI["quarry"]
-    qx, qz = f.game(q["e"], q["n"])
-    sites["quarry"] = {"x": round(qx, 2), "z": round(qz, 2), "y": round(float(height_at(H, f, qx, qz)), 3)}
-    del GX, GZ, yd, sd
+    # (The shieling and the quarry are the estate's; a baked map has them only where it found them.)
+    if "shieling" in SI:
+        sh = SI["shieling"]
+        sx_, sz_ = f.game(sh["e"], sh["n"])
+        sd = np.hypot(GX - sx_, GZ - sz_)
+        sh_h = float(np.median(H[sd < sh["radius"]]))
+        sb = np.clip(1 - (sd - sh["radius"]) / sh["blend"], 0, 1); sb = sb * sb * (3 - 2 * sb)
+        H = H * (1 - sb * 0.85) + sh_h * sb * 0.85            # (eased, not flattened: a ruin sits in its hill)
+        surface_cls[sd < sh["radius"]] = C["ruin"]
+        sites["shieling"] = {"x": round(sx_, 2), "z": round(sz_, 2), "y": round(float(height_at(H, f, sx_, sz_)), 3), "radius": sh["radius"]}
+        del sd
+    if "quarry" in SI:
+        q = SI["quarry"]
+        qx, qz = f.game(q["e"], q["n"])
+        sites["quarry"] = {"x": round(qx, 2), "z": round(qz, 2), "y": round(float(height_at(H, f, qx, qz)), 3)}
+    del GX, GZ, yd
 
     # ---- 6. softness: the lie of the land, peat on the high flats, firm ways, soft fords ----
     r_dip = int(G["dipAcross"] / 2 / f.cell)
@@ -698,8 +702,11 @@ def main():
     os.makedirs(os.path.join(out, "Ground"), exist_ok=True)
     base = math.floor(float(H.min()) - 1.0)
     span_m = float(H.max()) - base
-    assert span_m < 655.0, span_m
-    hq = np.round((H - base) * 100.0).astype(np.uint16)       # centimetres above base
+    # Heights in steps of 1 cm (the estate), or 2 cm where a baked map's hills span more than 655 m (the
+    # Cairngorms): u16 either way. The ground reads the step from heightQuantum.
+    quantum = 0.01 if span_m < 655.0 else 0.02
+    assert span_m < 65535 * quantum, span_m
+    hq = np.round((H - base) / quantum).astype(np.uint16)     # quanta above base
     sq = np.round(np.clip(soft, 0, 1) * 255).astype(np.uint8)
     kq = surface_cls.astype(np.uint8)
     CH = req["ground"].get("chunkCells", 500)
@@ -717,8 +724,8 @@ def main():
         "sizeX": f.sx, "sizeZ": f.sz, "cell": f.cell, "nx": nx, "nz": nz,
         "x0": -f.sx / 2, "z0": -f.sz / 2,
         "chunkCells": CH, "chunksX": nci, "chunksZ": ncj,
-        "chunk": "g_<i>_<j>.bin (Docs/Map.md): 'DIG2', u16 cols, u16 rows; heights (cm above baseHeight) as their differences from the plane through the three points before (west + north - north-west), mod 65536, all low bytes then all high bytes; softness (0..255 = 0..1) as its difference from the point to its west, mod 256; the class, u8. Row by row from the chunk's north-west corner (z outer). Chunk (i, j) holds points i*chunkCells .. +chunkCells by j*chunkCells .. (edges shared).",
-        "baseHeight": base, "heightQuantum": 0.01, "seaLevel": sea_level,
+        "chunk": "g_<i>_<j>.bin (Docs/Map.md): 'DIG2', u16 cols, u16 rows; heights (heightQuantum steps above baseHeight) as their differences from the plane through the three points before (west + north - north-west), mod 65536, all low bytes then all high bytes; softness (0..255 = 0..1) as its difference from the point to its west, mod 256; the class, u8. Row by row from the chunk's north-west corner (z outer). Chunk (i, j) holds points i*chunkCells .. +chunkCells by j*chunkCells .. (edges shared).",
+        "baseHeight": base, "heightQuantum": quantum, "seaLevel": sea_level,
         "classes": [{"id": c[0], "name": c[1], "surface": c[2], "forest": c[3]} for c in CLASSES],
         "credits": "Ground: Scottish Government, LiDAR for Scotland national programme (50 cm DTM), Open Government Licence v3.0, contains public sector information licensed under the OGL. Tracks, roads, burns, woods: (c) OpenStreetMap contributors, ODbL 1.0.",
     }
@@ -744,8 +751,9 @@ def main():
         out, nci * ncj, base, span_m, os.path.getsize(os.path.join(out, "features.json")) / 1e6))
 
     # (Read one back: the packing is lossless.)
-    h2, s2, k2 = unpack_chunk(open(os.path.join(out, "Ground", "g_3_4.bin"), "rb").read())
-    sl = (slice(4 * CH, 5 * CH + 1), slice(3 * CH, 4 * CH + 1))
+    ti, tj = min(3, nci - 1), min(4, ncj - 1)                 # a chunk every map size has
+    h2, s2, k2 = unpack_chunk(open(os.path.join(out, "Ground", "g_%d_%d.bin" % (ti, tj)), "rb").read())
+    sl = (slice(tj * CH, tj * CH + CH + 1), slice(ti * CH, ti * CH + CH + 1))
     assert (h2 == hq[sl]).all() and (s2 == sq[sl]).all() and (k2 == kq[sl]).all(), "DIG2 round trip"
     # ---- previews ----
     pv = os.path.join(a.cache, "preview")

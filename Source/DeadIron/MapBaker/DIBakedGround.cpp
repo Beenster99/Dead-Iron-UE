@@ -13,6 +13,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Sim/Map/EstateGround.h"
 #include "Sim/Map/GroundMesher.h"
+#include "Sim/Map/YardRig.h"
 #include "Sim/Water/EstateWater.h"
 #include "VT/RuntimeVirtualTexture.h"
 #include "Water/DIWaterSubsystem.h"
@@ -55,6 +56,38 @@ ADIBakedGround* ADIBakedGround::Find(const UObject* WorldContext)
 	if (!World) return nullptr;
 	for (TActorIterator<ADIBakedGround> It(World); It; ++It) return *It;
 	return nullptr;
+}
+
+const FName ADIBakedGround::YardRigTag(TEXT("DIYardRig"));
+
+void ADIBakedGround::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	// Before anyone logs in (the host's player is placed before BeginPlay): the yard rig to the map's yard.
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld()) return;
+	const FDIMapInfo* Map = FDIMaps::ForWorld(this);
+	const FDIMapInfo* Estate = FDIMaps::Find(FDIMaps::EstateId);
+	if (!Map || !Estate || Map->Dir == Estate->Dir) return;
+	DeadIronSim::FYardFrame From, To;
+	std::string Err;
+	if (!From.Read(TCHAR_TO_UTF8(*(Estate->Dir / TEXT("features.json"))), &Err) || !To.Read(TCHAR_TO_UTF8(*(Map->Dir / TEXT("features.json"))), &Err))
+	{
+		UE_LOG(LogDIBaked, Warning, TEXT("[DeadIron] baked map: the yard rig stays at the estate's yard (%s)"), UTF8_TO_TCHAR(Err.c_str()));
+		return;
+	}
+	int32 Moved = 0;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		if (!It->ActorHasTag(YardRigTag)) continue;
+		const FVector L = It->GetActorLocation();
+		const FRotator R = It->GetActorRotation();
+		const DeadIronSim::FRigPlace P = DeadIronSim::CarryRig(From, To, {L.X, L.Y, L.Z, R.Yaw});
+		if (USceneComponent* Root = It->GetRootComponent()) Root->SetMobility(EComponentMobility::Movable);
+		It->SetActorLocationAndRotation(FVector(P.X, P.Y, P.Z), FRotator(R.Pitch, P.YawDeg, R.Roll), false, nullptr, ETeleportType::TeleportPhysics);
+		++Moved;
+	}
+	UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] baked map: the yard rig (%d) carried to the yard at (%.0f, %.0f)"), Moved, To.X, To.Z);
 }
 
 void ADIBakedGround::BeginPlay()
