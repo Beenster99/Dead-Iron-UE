@@ -227,7 +227,7 @@ def import_kind(kind, force):
         rust_uvs(mesh)
         give_materials(mesh)
         add_sockets(mesh, part)
-        if part["group"] in ("part", "running"):
+        if part.get("group") in ("part", "running"):
             collision(mesh, part)
         eal.save_loaded_asset(mesh)
         n += 1
