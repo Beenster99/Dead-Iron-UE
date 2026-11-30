@@ -12,6 +12,8 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Bolts you can see**: every bolt and screw on a truck has a real steel head. Turn one with the torque wrench and it spins and backs out of its hole, then drops to the ground and lies there. The hoops round the bolts are bolder, and the part you're working on glows ([[teardown]]).
+- **Where a part goes**: carry a part up to her and its place glows green once you're close enough to click it on ([[teardown]]).
 - **Work lights glow and shine**: a light that's on now shows its glowing LED panel and a soft beam in the air, not just a pool of light on the floor ([[work-lights]]).
 - **Easier to pick up a light's plug**: the plug lies just behind the light, not under it, and you only need to look near it to take it.
 - **A new truck comes sound**: a truck ordered from the noticeboard at the moment a job's broken-down truck appeared out on the estate could come with that truck's faults (water in her fuel filter, for one). Each truck now gets only her own.
