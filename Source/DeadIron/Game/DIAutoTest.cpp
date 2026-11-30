@@ -81,7 +81,12 @@ void ADIAutoTest::TickHost()
 	const APlayerController* Me = World->GetFirstPlayerController();
 	if (!bPassedCoop)
 	{
-		if (Age > CoopTimeout) return Fail(TEXT("coop:host"), TEXT("no guest's character walked 3 m in time"));
+		if (Age > CoopTimeout)
+		{
+			const AGameStateBase* GS = World->GetGameState();
+			return Fail(TEXT("coop:host"), FString::Printf(TEXT("no guest's character walked 3 m in time (%d players in the game, %d guest characters seen)"),
+				GS ? GS->PlayerArray.Num() : 0, FirstSeen.Num()));
+		}
 		for (TActorIterator<ACharacter> It(World); It; ++It)
 		{
 			ACharacter* C = *It;
@@ -113,22 +118,47 @@ void ADIAutoTest::TickHost()
 
 void ADIAutoTest::TickGuest(float DeltaSeconds)
 {
-	(void)DeltaSeconds;
 	if (bPassedCoop) return;
 	UWorld* World = GetWorld();
 	APlayerController* PC = World->GetFirstPlayerController();
-	ACharacter* Mine = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
-	if (Age > CoopTimeout) return Fail(TEXT("coop:guest"), Mine ? TEXT("couldn't walk 3 m or never saw the host") : TEXT("never got a character"));
-	if (!Mine) return;
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	ACharacter* Mine = Cast<ACharacter>(Pawn);
+	// What we have while waiting, so a failed run says why (no controller, a camera pawn, nothing).
+	auto Have = [&]() {
+		return FString::Printf(TEXT("net mode %d, controller %s, pawn %s, %d characters in the world"), int32(World->GetNetMode()),
+			PC ? *PC->GetClass()->GetName() : TEXT("none"), Pawn ? *Pawn->GetClass()->GetName() : TEXT("none"),
+			[World]() { int32 N = 0; for (TActorIterator<ACharacter> It(World); It; ++It) ++N; return N; }());
+	};
+	if (Age > CoopTimeout)
+		return Fail(TEXT("coop:guest"), Mine ? TEXT("couldn't walk 3 m or never saw the host") : *(TEXT("never got a character (") + Have() + TEXT(")")));
+	if (!Mine)
+	{
+		if (Age >= NextNote)
+		{
+			NextNote += 30.0;
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST waiting coop:have-character: %s"), *Have());
+		}
+		return;
+	}
 	if (!bHaveStart)
 	{
 		bHaveStart = true;
-		Start = Mine->GetActorLocation();
+		Start = LastPos = Mine->GetActorLocation();
+		WalkDir = Mine->GetActorForwardVector().GetSafeNormal2D();
 		Pass(TEXT("coop:have-character"));
 	}
-	// Walk forward (as if W were held), through the character's own predicted movement.
-	Mine->AddMovementInput(Mine->GetActorForwardVector(), 1.f);
-	const bool bWalked = FVector::Dist2D(Start, Mine->GetActorLocation()) >= WalkCm;
+	// Walk (as if W were held), through the character's own predicted movement. Blocked for a second
+	// (a wall or a bench in front of the start), turn a quarter and try that way.
+	Mine->AddMovementInput(WalkDir, 1.f);
+	const FVector Now = Mine->GetActorLocation();
+	StuckFor = FVector::Dist2D(Now, LastPos) < 20.f * DeltaSeconds ? StuckFor + DeltaSeconds : 0.0;
+	LastPos = Now;
+	if (StuckFor > 1.0)
+	{
+		StuckFor = 0.0;
+		WalkDir = WalkDir.RotateAngleAxis(90.f, FVector::UpVector);
+	}
+	const bool bWalked = FVector::Dist2D(Start, Now) >= WalkCm;
 	bool bSeeHost = false;
 	for (TActorIterator<ACharacter> It(World); It; ++It)
 		if (*It != Mine) bSeeHost = true;
