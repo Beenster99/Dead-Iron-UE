@@ -53,6 +53,7 @@ public:
 	void HostRefund(const FString& Label, int32 Amount);
 	// Settings > Debug (testing): the purse to £1,000,000, the reputation to the last tier's.
 	static constexpr int32 DebugPurse = 1000000;
+	// They hold for the rest of this run of the game: applied again to a book loaded or made later.
 	void HostMaxPurse();
 	void HostMaxReputation();
 	// Paid once per Id.
@@ -100,6 +101,8 @@ private:
 	TArray<uint8> PendingLoad;
 	bool bHasPendingLoad = false;
 
+	static bool bDebugPurseAsked, bDebugRepAsked;
+	void ApplyDebugAsks(const TCHAR* When);
 	void ReadData();
 	ADIContractState* FindState() const;
 	void Write();
