@@ -50,7 +50,7 @@ TSharedPtr<SDIFrontMenu> FrontMenu(const ADIPlayerController* PC)
 enum EPadPhase : int32
 {
 	PTitleWait, PTitleA, PTitleB, PPlay, PSettle, PWalk, PWalkBack, PLook, PJump, PLand, PCrouch, PStand,
-	PMenu, PMenuShut, PHelp, PHelpShut, PToDoor, PBoard, PPedal, PHandbrake, PGearDown, PGearUp,
+	PMenu, PMenuShut, PHelp, PHelpShut, PToDoor, PBoard, PChaseLook, PPedal, PHandbrake, PGearDown, PGearUp,
 	PComboLB, PComboA, PComboLetGo, POut, PDevice, PEnd
 };
 
@@ -286,15 +286,21 @@ void ADIPadTest::Tick(float DeltaSeconds)
 		Phase = PLook;
 		T = 0.0;
 		Yaw0 = PC->GetControlRotation().Yaw;
+		Pitch0 = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
 		Stick(K::RightAnalogX, 1.f);
+		Stick(K::RightAnalogY, 0.4f);   // and a little up: through her eyes, up looks up
 		return;
 	case PLook:
 		if (T < 1.0) return;
 		{
 			Stick(K::RightAnalogX, 0.f);
+			Stick(K::RightAnalogY, 0.f);
 			const float Turned = FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - Yaw0));
+			const float Raised = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch) - Pitch0;
 			if (Turned > 45.f) Pass(TEXT("pad:look"));
 			else Fail(TEXT("pad:look"), FString::Printf(TEXT("a second of the right stick turned %.0f degrees"), Turned));
+			if (Raised > 3.f) Pass(TEXT("pad:look-up"));
+			else Fail(TEXT("pad:look-up"), FString::Printf(TEXT("the right stick up should look up on foot; the look moved %.1f degrees"), Raised));
 		}
 		Tap(K::FaceButtonLeft);   // X
 		Next();
@@ -403,8 +409,9 @@ void ADIPadTest::Tick(float DeltaSeconds)
 		if (InTruck)
 		{
 			Pass(TEXT("pad:board"));
-			Stick(K::RightTriggerAnalog, 1.f);
-			Press(K::RightTriggerThreshold);
+			// The chase camera round her, whichever view the player keeps (put back after).
+			bCab0 = InTruck->InCabView();
+			InTruck->TestView(false);
 			Next();
 			return;
 		}
@@ -414,6 +421,26 @@ void ADIPadTest::Tick(float DeltaSeconds)
 			Phase = PDevice;
 			T = 0.0;
 		}
+		return;
+	case PChaseLook:
+		// Up on the stick lifts the chase camera over her, looking down (0.3.0-b5 had it the other way).
+		if (!InTruck) return;
+		if (T > 0.5 && T - Dt <= 0.5)
+		{
+			Pitch0 = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
+			Stick(K::RightAnalogY, 0.6f);
+		}
+		if (T < 1.3) return;
+		{
+			Stick(K::RightAnalogY, 0.f);
+			const float Lowered = Pitch0 - FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
+			if (Lowered > 3.f) Pass(TEXT("pad:chase-look"));
+			else Fail(TEXT("pad:chase-look"), FString::Printf(TEXT("the right stick up should lift the chase camera and look down; the look moved %.1f degrees down"), Lowered));
+			InTruck->TestView(bCab0);
+		}
+		Stick(K::RightTriggerAnalog, 1.f);
+		Press(K::RightTriggerThreshold);
+		Next();
 		return;
 	case PPedal:
 		if (InTruck && InTruck->TestControls().Throttle > 0.5f)

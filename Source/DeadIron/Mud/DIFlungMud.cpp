@@ -33,7 +33,7 @@ void Dress(UInstancedStaticMeshComponent* C, const TCHAR* MeshPath, bool& bWarne
 	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, MeshPath);
 	if (!Mesh)
 	{
-		if (!bWarned) UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Flung mud is drawn as spheres."), MeshPath);
+		if (!bWarned) { UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Flung mud is drawn as spheres."), MeshPath); }
 		bWarned = true;
 		Mesh = LoadObject<UStaticMesh>(nullptr, FallbackMeshPath);
 	}

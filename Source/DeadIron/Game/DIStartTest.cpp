@@ -13,6 +13,7 @@
 #include "Misc/Parse.h"
 #include "Net/DISession.h"
 #include "Shed/DIShedSubsystem.h"
+#include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Kit/DIKitComponent.h"
@@ -59,7 +60,7 @@ void ADIStartTest::Quit()
 	Key(EDIKey::Work, false);
 	Key(EDIKey::AltWork, false);
 	if (bAll) Pass(TEXT("start"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED start: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED start: see the lines above")); }
 	UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
 }
 
@@ -369,11 +370,46 @@ void ADIStartTest::Tick(float DeltaSeconds)
 	}
 	case EStep::Door:
 		if (StepAge < 1.0) return;
-		if (HintSays(FDIKeys::Text(EDIKey::Board) + TEXT(": get in"))) Pass(TEXT("start:door-hint"));
-		else
+		if (PadPhase == 0)
 		{
-			Fail(TEXT("start:door-hint"), TEXT("at her door nothing says how to get in"));
+			if (HintSays(FDIKeys::Text(EDIKey::Board) + TEXT(": get in"))) Pass(TEXT("start:door-hint"));
+			else
+			{
+				Fail(TEXT("start:door-hint"), TEXT("at her door nothing says how to get in"));
+				return;
+			}
+			// The same hint as a pad shows it: the PlayStation's name for Y, then Xbox's (Docs/Prompts.md).
+			FDIInputDevice::SetForTest(DeadIronPrompts::EDevice::PlayStation);
+			PadPhase = 1;
+			PadAt = StepAge;
 			return;
+		}
+		if (StepAge - PadAt < 0.4) return;
+		if (PadPhase == 1)
+		{
+			const FString Want = FDIPrompts::Resolve(FDIPrompts::Key(EDIKey::Board)) + TEXT(": get in");
+			FDIInputDevice::SetForTest(DeadIronPrompts::EDevice::Xbox);
+			PadPhase = 2;
+			PadAt = StepAge;
+			if (HintSays(Want) && !Want.StartsWith(FDIKeys::Text(EDIKey::Board) + TEXT(":"))) Pass(TEXT("start:door-hint-playstation (") + Hints() + TEXT(")"));
+			else
+			{
+				FDIInputDevice::SetForTest(TOptional<DeadIronPrompts::EDevice>());
+				Fail(TEXT("start:door-hint-playstation"), FString::Printf(TEXT("with a PlayStation pad the door's hint didn't say %s (it said: %s)"), *Want, *Hints()));
+			}
+			return;
+		}
+		{
+			const FString Want = FDIPrompts::Resolve(FDIPrompts::Key(EDIKey::Board)) + TEXT(": get in");
+			const bool bSays = HintSays(Want);
+			const FString Said = Hints();
+			FDIInputDevice::SetForTest(TOptional<DeadIronPrompts::EDevice>());
+			if (bSays) Pass(TEXT("start:door-hint-xbox (") + Said + TEXT(")"));
+			else
+			{
+				Fail(TEXT("start:door-hint-xbox"), FString::Printf(TEXT("with an Xbox pad the door's hint didn't say %s (it said: %s)"), *Want, *Said));
+				return;
+			}
 		}
 		Tap(EDIKey::Board);
 		Go(EStep::Board);

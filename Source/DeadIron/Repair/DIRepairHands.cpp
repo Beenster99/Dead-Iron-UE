@@ -263,7 +263,7 @@ void UDIRepairHands::UseHammer(bool bClick, bool bHeld)
 	if (At != EAt::Dent)
 	{
 		Swinging.bHeld = false;
-		Prompt = Marks.Num() > 0 ? TEXT("Body hammer: look at a marked dent, hold Left mouse to tap it out (click in time with the ring: quicker)")
+		Prompt = Marks.Num() > 0 ? TEXT("Body hammer: look at a marked dent, hold Left mouse to tap it out (in time with the ring: quicker)")
 								 : TEXT("Body hammer: no dents near you");
 		return;
 	}
@@ -274,7 +274,7 @@ void UDIRepairHands::UseHammer(bool bClick, bool bHeld)
 	UStaticMeshComponent* Mesh = Target.Mesh();
 	const DeadIronSim::V3 P = DIRepair::PartPoint(Kind, Mesh, HitWorld);
 	const int32 Dent = DeadIronRepair::DentAt(Sim, P);
-	Prompt = FString::Printf(TEXT("Left mouse (hold): tap out the %s's dents, %d left   Click in time with the ring: quicker"), *Target.Label(),
+	Prompt = FString::Printf(TEXT("Left mouse (hold): tap out the %s's dents, %d left   In time with the ring: quicker"), *Target.Label(),
 		DeadIronRepair::Dented(Sim));
 	if (Swinging.Streak > 0) Prompt += FString::Printf(TEXT("\nIn time x%d"), FMath::Min(Swinging.Streak, DeadIronRepair::Tune().StreakMost + 1));
 	const double Now = GetWorld()->GetTimeSeconds();

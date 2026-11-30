@@ -12,7 +12,9 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+#include "GameFramework/Pawn.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
 
 namespace DIExhaustTestDetail
 {
@@ -84,15 +86,33 @@ void ADIExhaustTest::Quit()
 {
 	bDone = true;
 	if (bAllOk) Pass(TEXT("exhaust"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED exhaust: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED exhaust: see the lines above")); }
 	SetActorTickEnabled(false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
 bool ADIExhaustTest::FindTruck()
 {
+	// Her own Ranger stood out in the open in front of the player (the estate's start has no truck parked).
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const APawn* Me = PC ? PC->GetPawn() : nullptr;
+	if (!Own.IsValid() && Me)
+		if (UDITruckSubsystem* S = UDITruckSubsystem::Get(this))
+		{
+			const FVector Fwd = Me->GetActorForwardVector().GetSafeNormal2D();
+			for (float Out : {1500.f, 2500.f, 4000.f, 6000.f})
+			{
+				const FVector At = Me->GetActorLocation() + Fwd * Out;
+				if (!S->ClearFor(TEXT("ranger"), At, float(Fwd.Rotation().Yaw + 90.0))) continue;
+				Own = S->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), float(Fwd.Rotation().Yaw + 90.0));
+				if (Own.IsValid()) break;
+			}
+			if (!Own.IsValid()) Own = S->Spawn(TEXT("ranger"), Me->GetActorLocation() + Fwd * 1500.f + FVector(0, 0, 100.f), float(Fwd.Rotation().Yaw + 90.0));
+			if (Own.IsValid()) UE_LOG(LogDeadIron, Display, TEXT("exhaust test: stood a Ranger at %s"), *Own->GetActorLocation().ToString());
+		}
 	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
 	{
+		if (Own.IsValid() && (*It != Own.Get() || Own->GetGameTimeSinceCreation() < 2.f)) continue; // (settled on her wheels first)
 		UDIExhaustComponent* E = It->FindComponentByClass<UDIExhaustComponent>();
 		UDIFixComponent* F = It->FindComponentByClass<UDIFixComponent>();
 		if (!E || !F || !F->KindFix()) continue;
@@ -105,9 +125,8 @@ bool ADIExhaustTest::FindTruck()
 		const FVector Look = Stack + FVector(0, 0, 150.f);
 		FActorSpawnParameters P;
 		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (Look - Eye).Rotation(), P);
-		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
-			if (Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
+		if (!Camera) Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (Look - Eye).Rotation(), P);
+		if (PC && Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
 		UE_LOG(LogDeadIron, Display, TEXT("exhaust test: %s (%s), stack at %s"), *It->GetName(), *It->Kind.ToString(), *Stack.ToString());
 		return true;
 	}
@@ -163,6 +182,14 @@ void ADIExhaustTest::Tick(float DeltaSeconds)
 	{
 		if (Age > 3.0 && FindTruck())
 		{
+			// Her puffs must be drawn with their own material (never the engine's checker-board).
+			if (Exhaust->PuffsDrawn()) Pass(TEXT("exhaust:material"));
+			else if (Age > 30.0) Fail(TEXT("exhaust:material"), TEXT("M_DIExhaustSmoke is ") + Exhaust->PuffProblem());
+			else
+			{
+				Truck = nullptr; // (editor: its shaders may still be compiling; look again)
+				return;
+			}
 			Case = 0;
 			CaseAt = Age;
 			Exhaust->SetPreview(true, Cases[0].In);

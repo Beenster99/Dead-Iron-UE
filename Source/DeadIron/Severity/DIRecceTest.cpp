@@ -27,7 +27,7 @@
 
 namespace DIRecceTestDetail
 {
-FString Role()
+FString TestRole()
 {
 	FString R;
 	FParse::Value(FCommandLine::Get(), TEXT("DIRecceTest="), R);
@@ -67,16 +67,16 @@ void ADIRecceTest::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 
 void ADIRecceTest::StartIfAsked(UWorld* World)
 {
-	if (!World || World->IsPlayInEditor() || World->GetNetMode() != NM_ListenServer || Role() != TEXT("host")) return;
+	if (!World || World->IsPlayInEditor() || World->GetNetMode() != NM_ListenServer || TestRole() != TEXT("host")) return;
 	for (TActorIterator<ADIRecceTest> It(World); It; ++It) return;
-	if (World->SpawnActor<ADIRecceTest>()) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: recce host"));
+	if (World->SpawnActor<ADIRecceTest>()) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: recce host")); }
 }
 
 void ADIRecceTest::BeginPlay()
 {
 	Super::BeginPlay();
 	bHost = HasAuthority();
-	bGuest = !bHost && Role() == TEXT("guest");
+	bGuest = !bHost && TestRole() == TEXT("guest");
 	if (bHost) HostSteps();
 	else if (bGuest)
 	{
@@ -276,7 +276,7 @@ void ADIRecceTest::HostSteps()
 		const FVector Stand = Load + (Tail - Load).GetSafeNormal2D() * 90.0;
 		HostStandGuest(FVector(Stand.X, Stand.Y, Truck->GetActorLocation().Z));
 		UStaticMeshComponent* M = Truck->PartMesh(TEXT("doorL"));
-		UStaticMesh* Mesh = M ? M->GetStaticMesh() : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+		UStaticMesh* Mesh = M ? M->GetStaticMesh().Get() : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 		FActorSpawnParameters SP;
 		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(FVector(Stand.X, Stand.Y, Truck->GetActorLocation().Z + 60.0)), SP);

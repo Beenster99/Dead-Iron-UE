@@ -510,8 +510,17 @@ def static_only():
     (Poly Haven's rusted wheel rim does on UE 5.8): every mesh static, no animations."""
     try:
         p = unreal.InterchangeGenericAssetsPipeline()
-        mp = p.get_editor_property("mesh_pipeline")
-        mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        # (UE 5.8 keeps the mesh type on the common meshes properties, not the mesh pipeline.)
+        try:
+            p.get_editor_property("common_meshes_properties").set_editor_property(
+                "force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        except Exception:  # noqa: BLE001 - older engines: on the mesh pipeline
+            mp = p.get_editor_property("mesh_pipeline")
+            mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        try:
+            p.get_editor_property("mesh_pipeline").set_editor_property("import_skeletal_meshes", False)
+        except Exception:  # noqa: BLE001
+            pass
         try:
             p.get_editor_property("animation_pipeline").set_editor_property("import_animations", False)
         except Exception:  # noqa: BLE001 - only the mesh type matters
@@ -771,6 +780,9 @@ def anchor_of(shed, level):
     return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
 
 
+_SHELL_SKINS = {}
+
+
 def shell_skin(skin, shed_name, ground_z, skins):
     """The skin for a shell block: skins.json's, or for one with a lower scan (the blockwork dado, below a
     world height), MI_Skin_<skin>_<shed>: the same with its LowerTop raised to this shed's ground (the
@@ -779,7 +791,15 @@ def shell_skin(skin, shed_name, ground_z, skins):
     base = skins.get(skin)
     if base is None or not s.get("lower") or abs(ground_z) < 0.5:
         return base
+    # Reused, not made afresh per block: new_asset deletes the old one, and every block already given it
+    # was left on no material (the engine's grid: the packaged props test's checker).
+    path = MATS + "/MI_Skin_%s_%s" % (skin, shed_name)
+    if path in _SHELL_SKINS:
+        return _SHELL_SKINS[path]
     mi = new_asset("MI_Skin_%s_%s" % (skin, shed_name), MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    if mi is None and eal.does_asset_exist(path):
+        mi = unreal.load_asset(path)
+    _SHELL_SKINS[path] = mi
     mi.set_editor_property("parent", base)
     mel.set_material_instance_scalar_parameter_value(mi, "LowerTop", ground_z + float(s["lower"]["top"]))
     eal.save_loaded_asset(mi)

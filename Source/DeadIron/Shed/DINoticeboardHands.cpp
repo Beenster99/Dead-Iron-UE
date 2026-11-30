@@ -1,4 +1,5 @@
 #include "Shed/DINoticeboardHands.h"
+#include "UI/DIPrompts.h"
 
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -57,9 +58,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		const FName Claim = Board.IsValid() ? BoardClaim : SwitchClaim;
 		K->ClaimAim(Board.IsValid() ? BoardD : SwitchD, Claim);
 		if (K->ClaimedBy() != Claim) return;
-		FString Keys = FDIKeys::Text(EDIKey::Interact);
-		const FString Pad = FDIKeys::PadText(EDIKey::Interact);
-		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
 		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: contracts, vehicles and the shed"), *Keys));
 		else
 		{
@@ -163,9 +162,9 @@ void UDINoticeboardHands::ServerOrder_Implementation(FName Kind, bool bSecondHan
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] noticeboard: %s ordered %s from away from the board"), *Who->GetName(), *Kind.ToString());
 		return;
 	}
-	FString Said;
-	Shed->HostOrderAny(Kind, Who, Said, bSecondHand);
-	if (!Said.IsEmpty()) ClientSay(Said);
+	FString Reply;
+	Shed->HostOrderAny(Kind, Who, Reply, bSecondHand);
+	if (!Reply.IsEmpty()) ClientSay(Reply);
 }
 
 void UDINoticeboardHands::ClientSay_Implementation(const FString& S)

@@ -272,7 +272,7 @@ void ADIEngineCrane::Tick(float DeltaSeconds)
 	if (HasAuthority())
 	{
 		if (Linkage.Step(DeltaSeconds, bPumping, bReleasing, LoadKg()))
-			UE_LOG(LogDICrane, Verbose, TEXT("[DeadIron] crane: stroke %d, boom %.1f deg, hook %.0f cm"), Linkage.Strokes(), Linkage.Boom(), HookHeight());
+			{ UE_LOG(LogDICrane, Verbose, TEXT("[DeadIron] crane: stroke %d, boom %.1f deg, hook %.0f cm"), Linkage.Strokes(), Linkage.Boom(), HookHeight()); }
 		RamCm = static_cast<float>(Linkage.Ram() * 100.0);
 		if (PushedBy)
 		{

@@ -8,10 +8,13 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "RHI.h"
 #include "Sim/Exhaust/Plume.h"
 #include "UObject/UnrealType.h"
 
@@ -20,6 +23,27 @@ namespace DIExhaustDetail
 // Level of detail by the camera's distance (cm): every puff inside Near, a quarter by Far, none past
 // Gone; the fog volumes only inside FogNear (where the engine's volumetric fog has the detail for them).
 constexpr float Near = 4000.f, Far = 15000.f, Gone = 30000.f, FogNear = 6000.f;
+// A puff's sprite is this many times its radius across (its soft edge fades well inside it).
+constexpr float SpriteSpan = 3.2f;
+
+// Still compiling or failed to compile, by whichever form this engine has (false when it has neither).
+template <typename T>
+bool ExhaustCompileFailed(T* Mat, UWorld* World)
+{
+	if constexpr (requires(T* X, EShaderPlatform P) { X->IsCompilingOrHadCompileError(P); })
+	{
+		return Mat->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[World->GetFeatureLevel()]);
+	}
+	else if constexpr (requires(T* X, ERHIFeatureLevel::Type F) { X->IsCompilingOrHadCompileError(F); })
+	{
+		return Mat->IsCompilingOrHadCompileError(World->GetFeatureLevel());
+	}
+	else
+	{
+		return false;
+	}
+}
+
 // The fog volumes' forward scattering (silver edges with the sun behind the smoke).
 constexpr float PhaseG = 0.55f;
 
@@ -71,9 +95,9 @@ const DeadIronExhaust::LookSpec& UDIExhaustComponent::Spec()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Exhaust/exhaust.json"));
 		std::string Error;
 		if (DeadIronExhaust::LookSpec::LoadFile(TCHAR_TO_UTF8(*Path), S, &Error))
-			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: look from %s (%d kinds)"), *Path, int32(S.Kinds.size()));
+			{ UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: look from %s (%d kinds)"), *Path, int32(S.Kinds.size())); }
 		else
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: couldn't read %s (%s): the built-in look"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: couldn't read %s (%s): the built-in look"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
 	}
 	return S;
 }
@@ -123,11 +147,19 @@ void UDIExhaustComponent::MakeParts()
 	Puffs->SetUsingAbsoluteRotation(true);
 	Puffs->SetUsingAbsoluteScale(true);
 	Puffs->NumCustomDataFloats = 5; // opacity, red, green, blue, seed
-	Puffs->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
-	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Exhaust/M_DIExhaustSmoke.M_DIExhaustSmoke"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	// Soft sprites (a flat square turned to the camera every frame), never balls.
+	Puffs->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
+	SmokeProblem = MaterialProblem(SmokeMaterial(), GetWorld());
+	if (SmokeProblem.IsEmpty())
 	{
-		Puffs->SetMaterial(0, M);
+		Puffs->SetMaterial(0, SmokeMaterial());
 		bFades = true;
+	}
+	else
+	{
+		// No checker-board squares: without its material the smoke is only its fog volumes.
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: M_DIExhaustSmoke is %s: the puffs are hidden, the smoke is fog volumes only"), *SmokeProblem);
+		Puffs->SetVisibility(false);
 	}
 	Puffs->RegisterComponent();
 	Puffs->SetWorldTransform(FTransform::Identity);
@@ -162,7 +194,7 @@ void UDIExhaustComponent::MakeParts()
 		{
 			bSaid = true;
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: %d fog volumes a truck, %.0f cm across at scale 1; puffs %s"), Fog.Num(), 2.f * FogUnitCm,
-				bFades ? TEXT("wear M_DIExhaustSmoke") : TEXT("are grey spheres (run Tools/ue_build_exhaust.py)"));
+				bFades ? TEXT("are soft sprites wearing M_DIExhaustSmoke") : TEXT("hidden (M_DIExhaustSmoke missing or broken: run Tools/ue_build_exhaust.py)"));
 		}
 	}
 	else
@@ -195,6 +227,23 @@ void UDIExhaustComponent::MakeParts()
 			(I ? HazeRadiator : HazeStack) = P;
 		}
 	}
+}
+
+UMaterialInterface* UDIExhaustComponent::SmokeMaterial()
+{
+	if (!FPackageName::DoesPackageExist(TEXT("/Game/Exhaust/M_DIExhaustSmoke"))) return nullptr;
+	return LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Exhaust/M_DIExhaustSmoke.M_DIExhaustSmoke"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+}
+
+FString UDIExhaustComponent::MaterialProblem(UMaterialInterface* MatIf, UWorld* World)
+{
+	if (!MatIf) return TEXT("missing (not built, or not cooked)");
+	UMaterial* Mat = MatIf->GetMaterial();
+	if (!Mat || !Mat->GetName().Contains(TEXT("M_DIExhaustSmoke"))) return TEXT("not ours");
+	if (Mat->GetBlendMode() != BLEND_Translucent) return TEXT("not translucent");
+	if (!Mat->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes)) return TEXT("not marked Used with Instanced Static Meshes");
+	if (World && DIExhaustDetail::ExhaustCompileFailed(Mat, World)) return TEXT("not compiled (no shaders, or an error)");
+	return FString();
 }
 
 void UDIExhaustComponent::SetPreview(bool bOn, const DeadIronExhaust::ExhaustIn& In)
@@ -247,6 +296,19 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 {
 	using namespace DIExhaustDetail;
 	if (!Stack || !Steam || Dt <= 0.f) return;
+	// (In the editor its shaders may still be compiling when she arrives: look again now and then.)
+	if (!bFades && Puffs && (RecheckIn -= Dt) <= 0.f)
+	{
+		RecheckIn = 2.f;
+		SmokeProblem = MaterialProblem(SmokeMaterial(), GetWorld());
+		if (SmokeProblem.IsEmpty())
+		{
+			Puffs->SetMaterial(0, SmokeMaterial());
+			Puffs->SetVisibility(true);
+			bFades = true;
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: M_DIExhaustSmoke ready, the puffs are drawn"));
+		}
+	}
 	const DeadIronExhaust::LookSpec& L = Spec();
 	float Rain = 0.f;
 	const FVector Wind = WindNow(Rain);
@@ -263,7 +325,7 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	Stack->Step(Dt, ToM(F.Stack), V, DeadIronExhaust::P3(F.Out.X, F.Out.Y, F.Out.Z), Look, Wm, Scale);
 	const DeadIronExhaust::ExhaustLook SteamL = SteamLook(L, F.bRadiator ? Look.Steam : 0.0);
 	Steam->Step(Dt, ToM(F.Radiator), V, DeadIronExhaust::P3(0, 0, 1), SteamL, Wm, Scale);
-	ShowPuffs();
+	ShowPuffs(Eye);
 	ShowFog(Eye, Dist);
 
 	// Heat haze: none far off, where it wouldn't be seen.
@@ -277,9 +339,9 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	}
 }
 
-void UDIExhaustComponent::ShowPuffs()
+void UDIExhaustComponent::ShowPuffs(const FVector& Eye)
 {
-	if (!Puffs) return;
+	if (!Puffs || !bFades) return;
 	const std::vector<DeadIronExhaust::Puff>& A = Stack->All();
 	const std::vector<DeadIronExhaust::Puff>& B = Steam->All();
 	const int32 Want = int32(A.size() + B.size());
@@ -315,10 +377,12 @@ void UDIExhaustComponent::ShowPuffs()
 		}
 		const DeadIronExhaust::Puff& P = I < int32(A.size()) ? A[size_t(I)] : B[size_t(I) - A.size()];
 		const float Op = float(P.OpacityNow());
-		// The basic sphere is 100 cm across.
-		float D = float(P.RadiusNow()) * 200.f;
-		if (!bFades) D *= Op;
-		Xf[I] = FTransform(FQuat::Identity, DIExhaustDetail::ToCm(P.At), FVector(FMath::Max(D, 0.1f) / 100.f));
+		// The basic plane is 100 cm square, facing its +Z: turned to the camera.
+		const FVector At = DIExhaustDetail::ToCm(P.At);
+		FVector Face = Eye - At;
+		if (!Face.Normalize()) Face = FVector::UpVector;
+		const float D = float(P.RadiusNow()) * 100.f * DIExhaustDetail::SpriteSpan;
+		Xf[I] = FTransform(FRotationMatrix::MakeFromZ(Face).ToQuat(), At, FVector(FMath::Max(D, 0.1f) / 100.f, FMath::Max(D, 0.1f) / 100.f, 1.f));
 		if (bFades)
 		{
 			Puffs->SetCustomDataValue(I, 0, Op, false);

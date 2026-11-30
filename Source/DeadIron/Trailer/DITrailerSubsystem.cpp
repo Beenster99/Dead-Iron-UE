@@ -55,7 +55,7 @@ FAutoConsoleCommandWithWorldAndArgs SpawnTrailerCommand(TEXT("DI.SpawnTrailer"),
 		if (!S || !Trucks) return;
 		if (ADITruck* T = HostsTruck(World))
 		{
-			if (!S->StandBehind(T, Kind)) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind %s."), *Kind.ToString(), *T->GetName());
+			if (!S->StandBehind(T, Kind)) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind %s."), *Kind.ToString(), *T->GetName()); }
 			return;
 		}
 		APlayerController* PC = World->GetFirstPlayerController();
@@ -63,7 +63,7 @@ FAutoConsoleCommandWithWorldAndArgs SpawnTrailerCommand(TEXT("DI.SpawnTrailer"),
 		if (!P) return;
 		const FRotator Yaw(0.f, P->GetActorRotation().Yaw, 0.f);
 		if (!Trucks->Spawn(Kind, P->GetActorLocation() + Yaw.Vector() * 800.f, Yaw.Yaw + 90.f))
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] Can't stand a %s there."), *Kind.ToString());
+			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] Can't stand a %s there."), *Kind.ToString()); }
 	}));
 } // namespace DITrailerSubsystemDetail
 
@@ -191,6 +191,6 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 			break;
 		}
 	}
-	if (!T) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind or beside %s."), *Kind.ToString(), *Truck->GetName());
+	if (!T) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind or beside %s."), *Kind.ToString(), *Truck->GetName()); }
 	return T;
 }
