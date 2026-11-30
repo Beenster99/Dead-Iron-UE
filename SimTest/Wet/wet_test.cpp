@@ -153,14 +153,18 @@ void Puddles()
 	SIMTEST_NEAR(Track, 0.2, 1e-12, "a firm track lets most drain");
 	// A rut 0.3 m deep in bog with its wall at 0.1 m: one level across both.
 	const double Lv = Level(0.3, Bog, 0.5);
-	SIMTEST_NEAR(Lv, -0.15, 1e-12, "half full: the water stands half way up the hollow");
-	SIMTEST_NEAR(Depth(-0.3, 0.3, Bog, 0.5), 0.15, 1e-12, "15 cm deep in the bottom");
+	SIMTEST_NEAR(Lv, -0.3 * (1 - 0.75 * 0.5), 1e-12, "half filled: three eighths of the way up the hollow");
+	SIMTEST_NEAR(Depth(-0.3, 0.3, Bog, 0.5), 0.3 * 0.75 * 0.5, 1e-12, "11 cm deep in the bottom");
+	SIMTEST_NEAR(Level(0.3, Bog, 1.0), -0.075, 1e-12, "never brim full: a quarter of the hollow stays dry");
+	SIMTEST_NEAR(Depth(-0.012, 0.012, Bog, 1.0), 0.0, 1e-12, "a tyre's print (12 mm) holds no water");
+	SIMTEST_CHECK(Depth(-0.04, 0.04, Bog, 1.0) > 0.0 && Depth(-0.04, 0.04, Bog, 1.0) < 0.75 * 0.04, "a 4 cm press holds a little");
 	SIMTEST_NEAR(Depth(-0.1, 0.3, Bog, 0.5), 0.0, 1e-12, "the wall above it is dry");
 	SIMTEST_NEAR(Depth(-0.2, 0.3, Bog, 0.5) + (-0.2), Depth(-0.25, 0.3, Bog, 0.5) + (-0.25), 1e-12, "the surface is flat");
 	SIMTEST_NEAR(Depth(0.0, 0.0, Bog, 1.0), 0.0, 1e-12, "no hollow, no water");
 	SIMTEST_CHECK(Depth(-0.3, 0.3, Track, 1.0) < 0.07, "a track's rut after rain: a shallow skim");
 	SIMTEST_NEAR(Look(0.0), 0.0, 1e-12, "no water, no look");
-	SIMTEST_NEAR(Look(0.01), 1.0, 1e-12, "a centimetre reads as water");
+	SIMTEST_NEAR(Look(0.002), 0.0, 1e-12, "a 2 mm film reads as wet mud, not water");
+	SIMTEST_NEAR(Look(0.012), 1.0, 1e-12, "12 mm reads as water");
 }
 
 void Spate()
