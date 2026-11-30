@@ -232,7 +232,7 @@ As Dead Iron's `view/boltsView.ts` and `app/bolting.ts` (64766a9), with Unreal's
 - **A head on every fixing done up**: `UDITeardownComponent::ShowBolts` draws one instanced mesh per part,
   attached to the part (a door's heads swing with it), with a head on each of its bolts or screws that is
   in. Every machine, from the replicated bolt lists, like the wheel nuts (which stay `ShowNuts`'s). Each
-  head sits on the metal: Dead Iron's `faceOf` (the part's thinnest side, out on its grip's side) gives
+  head sits on the metal: as Dead Iron's `faceOf`, the part's thinnest side (out away from her middle) gives
   the way to look, and a line along it onto the part's shape (`DIPartShapes::Trace`) finds the face and its
   slope within 2.5 cm of the bolt's own point; the head is sunk 1.2 mm into it (no coplanar faces). Heads
   are 15 % bigger on parts of 40 kg and over, 15 % smaller under 3 kg; not drawn beyond 30 m.

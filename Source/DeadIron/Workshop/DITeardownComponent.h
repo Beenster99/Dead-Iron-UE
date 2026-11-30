@@ -221,6 +221,8 @@ private:
 	};
 	TArray<FFallen> Fallen;
 	void NoteFalls(const DeadIronWorkshop::Place& P, FName N);
+	// Her middle in a part mesh's own frame (which way its bolts face out).
+	FVector MidInMesh(const UStaticMeshComponent* C) const;
 public:
 	// How many wheel nuts are drawn on her now (the checks), and on one wheel.
 	int32 NutsDrawn(FName Wheel = NAME_None) const;
