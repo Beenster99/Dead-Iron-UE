@@ -21,6 +21,16 @@ again without hand modelling.
 | `filler` | 1 litre tin of two-part body filler, open, the paste level inside, a white plastic spreader across the rim; printed label | see `tools.json` | 1024 |
 | `hammer` | Body hammer: a polished round crowned face and a long pick, forged steel head wedged on a hickory shaft with a rubber grip sleeve | | 1024 |
 | `ram` | Portable hydraulic ram kit: an orange hand pump with its lever and release knob, a black hose with brass ferrules, the orange ram and its chrome plunger | | 2048 |
+| `dispersant` | 300 ml aerosol of water dispersant (the oil can's can, in blue, with its own printed label and straw) | | 1024 |
+| `torch` | Rubber-armoured inspection torch, 21 cm: ribbed grip, flared head, chrome bezel and lens, rubber switch, lanyard | | 1024 |
+| `booster` | 12/24 V jump-start pack, 9 kg: yellow case on a rubber base, carry handle, printed front panel with a charge gauge and switch, heavy leads wound on end hooks with red and black clamps | | 2048 |
+| `batteries` | A pair of 12 V heavy-duty truck batteries side by side: black cases and lids, cell caps, lead posts (the plus under a red cover), printed labels, rope carry handles | | 2048 |
+| `plate` | 30 cm square of 1.5 mm steel sheet in mill scale, bright sheared edges, chalk marks, and a welder's magnetic sheet handle stuck on it to hold it by (welding over rust holes, Docs/Weld.md) | | 1024 |
+
+The last five were engine boxes until 2026-11-30 (supplies and equipment the parts book delivers or the
+backpack holds). Since then every kind in `Data/Kit/items.json` has a model here, or an actor that draws
+it (the fluid cans and filler caps, Sim/Kit/Fluids; the hoist remote, Data/Shed/Models): `Tools/ci/check_models.py`
+fails a pull request otherwise.
 
 ## Making them
 

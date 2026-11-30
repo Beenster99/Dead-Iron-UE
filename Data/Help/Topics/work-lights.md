@@ -37,7 +37,7 @@ You need empty hands to push one (press **1** to put a tool away). Every piece o
 
 ## Power: plugging a light in
 
-A light only switches on or off when it has **power**. Each one has a 25 m orange lead with a **3-pin plug** on the end, lying coiled by its foot. Plug it into a **wall socket** in the shed (there are double sockets on the back and side walls) for mains power, or into the **generator** out in the field.
+A light only switches on or off when it has **power**. Each one has a 25 m orange lead with a **3-pin plug** on the end, lying on the floor just behind the light. Plug it into a **wall socket** in the shed (there are double sockets on the back and side walls) for mains power, or into the **generator** out in the field.
 
 | Key | What |
 |---|---|
@@ -49,7 +49,7 @@ The prompt says how much lead you have out. A double socket takes two plugs. If 
 
 ## Working in the field
 
-Out of the shed a light needs the **generator**: a 2 kW diesel generator on a frame, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]). Plug a light into one of its four outlets; it has power while the generator runs, and you see its orange lead lying across the ground to it.
+Out of the shed a light needs a **generator**: the small 2 kW diesel generator in a yellow cage, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]), or the bigger 6 kW **Field generator**, which runs the welder too ([[welding]]). Plug a light into one of its four outlets; it has power while the generator runs, and you see its orange lead lying across the ground to it.
 
 | At the generator | What |
 |---|---|

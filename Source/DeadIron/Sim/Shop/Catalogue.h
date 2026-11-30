@@ -75,6 +75,9 @@ struct Item
 	std::string Upgrade;
 	std::vector<std::string> FitsKinds;   // the vehicles' names
 	std::string PointLabel, About;
+	// (V6) The contract tier (1..5) from which it is sold: the book shows it before, but won't take an
+	// order for it until the team's reputation has opened that tier (TierWhy).
+	int Tier = 1;
 
 	// Kit: its Data/Kit/items.json id. A consumable: the kit thing it comes as ("" if none), the tool
 	// it feeds, what is in a pack, and its spray colour or coat.
@@ -82,7 +85,7 @@ struct Item
 	double Amount = 0;
 	int Colour = -1;
 	// A consumable that goes on the shed's shelf of supplies (Shop/Supplies.h) and not into the hands:
-	// blast grit, primer, a colour, a top coat. Shelf is its name there ("grit", "paint7").
+	// primer, a colour, a top coat. Shelf is its name there ("primer", "paint7").
 	bool bShelf = false;
 	std::string Shelf;
 };
@@ -187,6 +190,8 @@ private:
 	double PriceScale = 1, Recon = 0.45, Used = 0.25;
 };
 
+// (V6) Why an item is not sold to a team whose contracts are open to TierOpen ("" if it is).
+std::string TierWhy(const Item& I, int TierOpen);
 // "wheel12" -> "wheel"; "doorL" stays.
 std::string PlaceStem(const std::string& Place);
 // Does a shop.json pattern ("lamp*", "roof", "*") take this place id?

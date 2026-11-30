@@ -12,10 +12,10 @@ still a placeholder.
 
 | Set | What | Where |
 |---|---|---|
-| torque-shed-ue's props | The workbench and its pegboard of hand tools, engine stand, pressure washer, tyre stack, metal bin, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
-| Poly Haven scans (CC0) | Tool chest, toolbox, vice, pillar drill, steel shelving, compressor, welding cart and gas, generator, lamps, oil drums, tyres, wheel rim, jerry cans, oil tins and cans, sprays, boxes and crates, ladder, broom, cement, clock, fuse box, hose reel, wellies, bins, road barriers, sledgehammer, spade, crowbar | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
+| torque-shed-ue's props | The workbench and its pegboard of hand tools, engine stand, pressure washer, tyre stack, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
+| Poly Haven scans (CC0) | Steel shelving, compressor, welding cart, generator, lamps, oil drums, tyres, wheel rim, the shop's stock tins and sprays, hose reel. Nothing stands for show (2026-11-30): the vice, toolbox, tool chest, pillar drill, ladder, broom, sledgehammer, crowbar, spade, clock, fuse box, wellies, gas bottle, bin and the bench's cans were taken out | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
 | Ours | The barn's steel portal frame, purlins and the hoist's runway beam with its end stops; the overhead hoist's trolley, hook, chain links, remote and wall cradle (Docs/Hoist.md); axle stands; the noticeboard; the light switch; the 30 t bench press (`body_press`, tagged `DIBodyPress`: Docs/Repair.md) | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
-| The Shed Shop's | The parts book on its shelf with the telephone over it (Docs/Shop.md), tagged `DIShopBook`, on the east wall beside the noticeboard; the delivery spot is the marker `DIShopDelivery` | `Tools/shop/make_shop_models.py` → `Data/Shop/Models` (committed) |
+| The Shed Shop's | The parts book on its shelf with the telephone over it (Docs/Shop.md), tagged `DIShopBook`, on the east wall beside the noticeboard; the delivery spot is the marker `DIShopDelivery`, in the yellow hatched delivery area painted on the concrete outside the front (`delivery` in `Data/Shed/layout.json`, drawn by `Tools/shed/bays.py`) | `Tools/shop/make_shop_models.py` → `Data/Shop/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,
@@ -135,10 +135,14 @@ vehicle". Worked out by `Tools/shed/bays.py` from `layout.json`, checked by `mak
 **Shed** workflow), written into `placed.json` and built by `ue_shed.py`.
 
 **The bays** (`bays` in the Yard shed's entry; the estate's and the baked maps' take them with its items):
-yellow side lines 10 cm wide at x -105, 275 and 725 from y 760 to a stop line across the back at y 1780 (on
-to x 1050). Three bays: the middle one the truck bay (an ordered vehicle stands at x 500), the others where
-the next two stand, 4.5 m either side (`Sim/Shed/Orders` `SpotsRound`); the east bay's far side is the wall's
-things. They are paint, nothing standing proud of the floor: decals (`DecalActor`, tagged `DIFloorPaint`,
+yellow side lines 10 cm wide at x -240, 60, 360, 660 and 960 from y 800 to a stop line across the back at
+y 1780. Four bays 3 m wide (the person, 2026-11-30: "number the bays in yellow paint on the floor (we should
+have 4 plus working space around the outside)"), numbered 1 to 4 west to east at their fronts: each figure
+90 x 50 cm in 10 cm strokes, made of the same line decals (`figure_paint`). Bay 3 is the truck bay (an
+ordered vehicle stands at x 500, over the pit); the next ones stand in bays 2, 4 and 1, 3 m apart
+(`Sim/Shed/Orders` `SpotsRound`). The working space round them: the workshop's floor to the west (bench,
+press, stands), a walkway along the east wall's kit, the back shelves and the open front. The Thane (3.5 m
+wide) is wider than a bay and stands over a line. They are paint, nothing standing proud of the floor: decals (`DecalActor`, tagged `DIFloorPaint`,
 projecting 2 cm either side of the floor so a tyre on a line barely takes it). Their material,
 `M_FloorPaint` (a deferred decal), wears the paint with the floor scan's own roughness and draws the pit
 edge's yellow and black stripes from the floor's world position, square to the shed, so nothing stretches
@@ -220,10 +224,24 @@ settle (15 s), looks at every visible static mesh and logs `DI TEST PASS props:<
 `DI TEST FAILED props:<map>: ...`, then quits. A mesh fails when it has no mesh, when a slot shows
 the checker (no material or the engine's default), or when it's an engine basic shape still in
 grey-box clothes (the basic shape material, an engine material or the Stage 0 `M_GreyBox`). Your own
-body (owner-no-see) and hidden things are skipped.
+body (owner-no-see) and hidden things are skipped, except what is hidden only until it is bought or
+stocked: a shed upgrade's props (`DIUpgrade_<id>`) and the supplies shelves' stock (`DIShopStock_<class>`),
+judged as if shown.
+
+**Shop deliveries** (since 2026-11-30, after the person was sent grey boxes): deliveries are made long
+after the level loads, so the sweep never saw them, and the hand tools' class excused every kit item.
+Now the check first makes one of everything the shop sells, new, as the van would bring it
+(`UDIShopSubsystem::HostMakeSample`: every part on every truck, every vehicle upgrade, every kit and
+every consumable that comes as a thing), judges each, and destroys it. No allow-list applies: a
+delivery that is an engine box, draws nothing, or can't be made at all fails the release
+(`shop <sku>: ...`). The PASS line says how many it made. In CI, `Tools/ci/check_models.py`
+(`.github/workflows/tools.yml`) fails a pull request when a kind of kit has no model of its own
+(Data/Tools, unless its actor draws itself: the fluid cans, the filler caps, the hoist remote), a sold
+consumable comes as nothing, a class on the supplies shelf has no stock prop, a vehicle upgrade has no
+model, or `placeholder_allow.json` excuses a class the shop delivers or the player carries.
 
 `Data/Shed/placeholder_allow.json` lists the actor classes whose placeholders are known and being
-replaced, with the thread that owns each (the hand tools, the engine crane, the recovery kit, the
+replaced, with the thread that owns each (the recovery jobs' markers, the estate's posts, the
 co-op body). Those are counted and named in the PASS line, not failed. Take a class out as soon as
 its real model lands. The trucks, the shed and the yard are never on it.
 

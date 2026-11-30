@@ -217,6 +217,10 @@ def import_kind(kind, force):
     riders = [dict(id=r["mesh"], file=r["file"], triangles=r.get("triangles"), surfaces=p.get("surfaces", []), group="rider")
               for p in manifest["parts"] for r in p.get("onWheels", []) if r["mesh"] != p["id"]]
     riders = list({r["id"]: r for r in riders}.values())
+    # (A crane's or legs' moving pieces, its column, boom, stages, head, legs and feet, each a mesh of its
+    # own turned and run out by the game about its own pivot: `moving`, Docs/VehicleUpgrades.md.)
+    riders += [dict(id=r["mesh"], file=r["file"], triangles=r.get("triangles"), surfaces=r.get("surfaces", p.get("surfaces", [])), group="moving")
+               for p in manifest["parts"] for r in p.get("moving", [])]
     for part in manifest["parts"] + levers + riders:
         path = mesh_path(kind, part["id"])
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since

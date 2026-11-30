@@ -17,7 +17,9 @@
 //                             on the stop lever; foot pump: pump the tyre up; multimeter: just look at
 //                             the terminals (the reading shows); torch: on or off, anywhere
 //   Left mouse, carried       a can at its own filler (hold): pour; the booster pack at the terminals:
-//                             clamp it on; the charged pair at the terminals: fit them
+//                             clamp it on; the charged pair at the terminals: fit them; a drain tub at
+//                             the waste drum (hold): tip it into the drum's funnel
+//   Left mouse, empty hands   at her radiator's drain tap: open or shut it
 #pragma once
 
 #include "CoreMinimal.h"
@@ -25,6 +27,7 @@
 #include "Fix/DIFixTypes.h"
 #include "DIFixHands.generated.h"
 
+class ADIDrainTub;
 class AHUD;
 class APawn;
 class APlayerController;
@@ -59,6 +62,7 @@ public:
 private:
 	// (The hands-off test sends what a player's keys would.)
 	friend class ADIFixTest;
+	friend class ADIDrainTest;
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 	UDIKitComponent* Kit() const;
@@ -84,6 +88,8 @@ private:
 	FString InsetTitle;
 	FDelegateHandle HudHandle;
 	void Local(float Dt);
+	// Carrying a drain tub, looking at the waste drum: tip it in (true while the drum is looked at).
+	bool AtWasteDrum(float Dt);
 	void LookAlong();
 	void Use(float Dt);
 	void Describe();
@@ -113,6 +119,12 @@ private:
 	void ServerInjectors(UDIFixComponent* F, bool bOpen);
 	UFUNCTION(Server, Reliable)
 	void ServerDrain(UDIFixComponent* F, bool bOpen);
+	// Her radiator's drain tap, by hand (Docs/Fix.md "Oil changes and coolant flushes").
+	UFUNCTION(Server, Reliable)
+	void ServerRadTap(UDIFixComponent* F, bool bOpen);
+	// The carried drain tub tipped into the waste drum's funnel for Seconds.
+	UFUNCTION(Server, Unreliable)
+	void ServerTipWaste(ADIDrainTub* Drum, float Seconds);
 	UFUNCTION(Server, Unreliable)
 	void ServerDry(UDIFixComponent* F, float Seconds);
 	UFUNCTION(Server, Unreliable)

@@ -1,5 +1,54 @@
 {
  "tools": {
+  "batteries": {
+   "id": "batteries",
+   "name": "Charged batteries",
+   "kg": 50.0,
+   "texture": 2048,
+   "lod0": "batteries/batteries_LOD0.glb",
+   "lod1": "batteries/batteries_LOD1.glb",
+   "lod2": "batteries/batteries_LOD2.glb",
+   "triangles": [
+    5088,
+    2544,
+    1016
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.257,
+     -0.228,
+     -0.26
+    ],
+    "max": [
+     0.257,
+     0.228,
+     0.0517
+    ]
+   },
+   "grip": "the carry handles",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     -0.116,
+     0.045
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.007,
+    "wide": 0.007,
+    "round": 0.007,
+    "loose": 0.012
+   }
+  },
   "blaster": {
    "id": "blaster",
    "name": "Sandblaster",
@@ -26,7 +75,125 @@
     ]
    },
    "grip": "the handle",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.01,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.15,
+     0.0,
+     0.989
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.014,
+    "wide": 0.0185,
+    "round": 0.012,
+    "trigger": 0.033
+   }
+  },
+  "booster": {
+   "id": "booster",
+   "name": "Booster pack",
+   "kg": 9.0,
+   "texture": 2048,
+   "lod0": "booster/booster_LOD0.glb",
+   "lod1": "booster/booster_LOD1.glb",
+   "lod2": "booster/booster_LOD2.glb",
+   "triangles": [
+    5820,
+    2910,
+    1163
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1851,
+     -0.1125,
+     -0.287
+    ],
+    "max": [
+     0.1851,
+     0.105,
+     0.0254
+    ]
+   },
+   "grip": "the carry handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.012
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.014,
+    "wide": 0.014,
+    "round": 0.014,
+    "loose": 0.006
+   }
+  },
+  "dispersant": {
+   "id": "dispersant",
+   "name": "Water dispersant",
+   "kg": 0.4,
+   "texture": 1024,
+   "lod0": "dispersant/dispersant_LOD0.glb",
+   "lod1": "dispersant/dispersant_LOD1.glb",
+   "lod2": "dispersant/dispersant_LOD2.glb",
+   "triangles": [
+    5100,
+    2550,
+    1020
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0351,
+     -0.0351,
+     -0.1025
+    ],
+    "max": [
+     0.116,
+     0.04,
+     0.1131
+    ]
+   },
+   "grip": "the middle of the can",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     -0.01
+    ],
+    "along": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0335,
+    "wide": 0.0335,
+    "round": 0.0335
+   }
   },
   "filler": {
    "id": "filler",
@@ -54,7 +221,27 @@
     ]
    },
    "grip": "the tin",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.056,
+    "wide": 0.056,
+    "round": 0.056
+   }
   },
   "hammer": {
    "id": "hammer",
@@ -82,7 +269,27 @@
     ]
    },
    "grip": "the rubber sleeve",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0105,
+    "wide": 0.013,
+    "round": 0.01
+   }
   },
   "jack": {
    "id": "jack",
@@ -110,7 +317,76 @@
     ]
    },
    "grip": "the carry handle",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.0075,
+    "wide": 0.0075,
+    "round": 0.0075
+   }
+  },
+  "kineticRope": {
+   "id": "kineticRope",
+   "name": "Kinetic rope",
+   "kg": 9.0,
+   "texture": 1024,
+   "lod0": "kineticRope/kineticRope_LOD0.glb",
+   "lod1": "kineticRope/kineticRope_LOD1.glb",
+   "lod2": "kineticRope/kineticRope_LOD2.glb",
+   "triangles": [
+    8240,
+    4120,
+    1648
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.162,
+     -0.162,
+     -0.0594
+    ],
+    "max": [
+     0.2773,
+     0.162,
+     0.082
+    ]
+   },
+   "grip": "the coil",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     -0.15,
+     0.006
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.012,
+    "wide": 0.047,
+    "round": 0.012,
+    "loose": 0.016
+   }
   },
   "multimeter": {
    "id": "multimeter",
@@ -138,7 +414,28 @@
     ]
    },
    "grip": "the middle of the meter",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.01,
+     0.0,
+     0.0005
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "half": 0.0205,
+    "wide": 0.054,
+    "round": 0.012,
+    "loose": 0.012
+   }
   },
   "oilcan": {
    "id": "oilcan",
@@ -166,7 +463,171 @@
     ]
    },
    "grip": "the middle of the can",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     -0.01
+    ],
+    "along": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0335,
+    "wide": 0.0335,
+    "round": 0.0335
+   }
+  },
+  "plank": {
+   "id": "plank",
+   "name": "Recovery plank",
+   "kg": 22.0,
+   "texture": 2048,
+   "lod0": "plank/plank_LOD0.glb",
+   "lod1": "plank/plank_LOD1.glb",
+   "lod2": "plank/plank_LOD2.glb",
+   "triangles": [
+    2324,
+    1162,
+    464
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -1.277,
+     -0.1615,
+     -0.0315
+    ],
+    "max": [
+     1.277,
+     0.1615,
+     0.0315
+    ]
+   },
+   "grip": "its middle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.055,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.1615,
+    "wide": 0.0315,
+    "round": 0.006
+   }
+  },
+  "plankBroken": {
+   "id": "plankBroken",
+   "name": "Broken plank",
+   "kg": 22.0,
+   "texture": 2048,
+   "lod0": "plankBroken/plankBroken_LOD0.glb",
+   "lod1": "plankBroken/plankBroken_LOD1.glb",
+   "lod2": "plankBroken/plankBroken_LOD2.glb",
+   "triangles": [
+    768,
+    384,
+    152
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -1.1997,
+     -0.1615,
+     -0.0496
+    ],
+    "max": [
+     1.1997,
+     0.1615,
+     0.0746
+    ]
+   },
+   "grip": "its middle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.15,
+     0.0,
+     -0.01
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.1615,
+    "wide": 0.031,
+    "round": 0.006
+   }
+  },
+  "plate": {
+   "id": "plate",
+   "name": "Steel plate",
+   "kg": 1.1,
+   "texture": 1024,
+   "lod0": "plate/plate_LOD0.glb",
+   "lod1": "plate/plate_LOD1.glb",
+   "lod2": "plate/plate_LOD2.glb",
+   "triangles": [
+    444,
+    222,
+    88
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.06,
+     -0.15,
+     -0.0688
+    ],
+    "max": [
+     0.24,
+     0.15,
+     0.011
+    ]
+   },
+   "grip": "its magnetic handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.011,
+    "wide": 0.011,
+    "round": 0.011
+   }
   },
   "primerGun": {
    "id": "primerGun",
@@ -177,9 +638,9 @@
    "lod1": "primerGun/primerGun_LOD1.glb",
    "lod2": "primerGun/primerGun_LOD2.glb",
    "triangles": [
-    9868,
-    4934,
-    1972
+    10392,
+    5196,
+    2078
    ],
    "bounds_blender_m": {
     "min": [
@@ -188,13 +649,34 @@
      -0.0981
     ],
     "max": [
-     0.08,
+     0.167,
      0.0588,
      0.1137
     ]
    },
    "grip": "the handle",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.01,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.15,
+     0.0,
+     0.989
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.014,
+    "wide": 0.0185,
+    "round": 0.012,
+    "trigger": 0.033
+   }
   },
   "pump": {
    "id": "pump",
@@ -222,7 +704,29 @@
     ]
    },
    "grip": "the pedal",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.0586,
+     0.0,
+     0.0122
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     -0.375,
+     0.0,
+     0.927
+    ],
+    "half": 0.0085,
+    "wide": 0.1275,
+    "round": 0.004,
+    "slide": 0.0975,
+    "loose": 0.008
+   }
   },
   "ram": {
    "id": "ram",
@@ -250,7 +754,27 @@
     ]
    },
    "grip": "the pump's reservoir",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.023,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.027,
+    "wide": 0.027,
+    "round": 0.027
+   }
   },
   "screwdriver": {
    "id": "screwdriver",
@@ -278,7 +802,75 @@
     ]
    },
    "grip": "the handle",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.03,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0148,
+    "wide": 0.0148,
+    "round": 0.0148
+   }
+  },
+  "shovel": {
+   "id": "shovel",
+   "name": "Shovel",
+   "kg": 3.0,
+   "texture": 1024,
+   "lod0": "shovel/shovel_LOD0.glb",
+   "lod1": "shovel/shovel_LOD1.glb",
+   "lod2": "shovel/shovel_LOD2.glb",
+   "triangles": [
+    5144,
+    2572,
+    1028
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.6082,
+     -0.114,
+     -0.0212
+    ],
+    "max": [
+     0.605,
+     0.114,
+     0.0245
+    ]
+   },
+   "grip": "the middle of its shaft",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "half": 0.018,
+    "wide": 0.018,
+    "round": 0.018
+   }
   },
   "spanner": {
    "id": "spanner",
@@ -359,6 +951,26 @@
       0
      ]
     }
+   },
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.019,
+    "wide": 0.019,
+    "round": 0.017
    }
   },
   "sprayGun": {
@@ -387,7 +999,125 @@
     ]
    },
    "grip": "the handle",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.01,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.15,
+     0.0,
+     0.989
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.014,
+    "wide": 0.0185,
+    "round": 0.012,
+    "trigger": 0.033
+   }
+  },
+  "strap": {
+   "id": "strap",
+   "name": "Tree strap and block",
+   "kg": 12.0,
+   "texture": 1024,
+   "lod0": "strap/strap_LOD0.glb",
+   "lod1": "strap/strap_LOD1.glb",
+   "lod2": "strap/strap_LOD2.glb",
+   "triangles": [
+    6744,
+    3372,
+    1348
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1403,
+     -0.11,
+     -0.0375
+    ],
+    "max": [
+     0.199,
+     0.11,
+     0.0854
+    ]
+   },
+   "grip": "the roll",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     -0.07,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.04,
+    "wide": 0.0375,
+    "round": 0.006
+   }
+  },
+  "torch": {
+   "id": "torch",
+   "name": "Torch",
+   "kg": 0.3,
+   "texture": 1024,
+   "lod0": "torch/torch_LOD0.glb",
+   "lod1": "torch/torch_LOD1.glb",
+   "lod2": "torch/torch_LOD2.glb",
+   "triangles": [
+    3152,
+    1576,
+    630
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1521,
+     -0.0255,
+     -0.0255
+    ],
+    "max": [
+     0.0995,
+     0.0255,
+     0.0255
+    ]
+   },
+   "grip": "round its middle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.035,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0158,
+    "wide": 0.0158,
+    "round": 0.0158,
+    "loose": 0.004
+   }
   }
  },
  "about": "Hand tools made by Tools/tools/blender_hand_tools.py. Blender frame (m): origin at the grip, working end +x, top +z. glTF files are y up (export_yup). Tools/tools/ue_import_tools.py imports them to /Game/Tools/SM_<Id> with LODs, collision and a Grip socket.",

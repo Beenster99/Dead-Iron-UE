@@ -10,9 +10,29 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **Push a vehicle by hand**: face her with empty hands and press **P** (a controller's **LB + Menu**) to lean on her, then walk into her. Let her handbrake off and put her in neutral first. One person pushes a Scout or a Wayfarer, two push the bigger trucks, and it works best on the shed's floor ([[pushing]]).
+- **Deliveries look like what you ordered**: water dispersant, charged batteries, steel plates, the booster pack and the torch were plain boxes. Each is now its own model: a blue aerosol, a pair of heavy batteries with rope handles, a sheet of steel, a yellow jump pack with its leads and clamps, and a rubber torch.
+- **Grit is endless**: the sandblaster never runs out, so blast grit is no longer sold and no longer stands on the supplies shelves ([[blast-and-paint]]).
+- **The Thane drives**: the tank runs on her two tracks. Steer her with **A D** or the stick as a truck, or pull her two steering levers back with the mouse. In neutral she turns on the spot; her tracks go round and ride her road wheels ([[thane]]).
+- **Wide tracks for the Thane**: a tier 4 vehicle upgrade. Steel extensions on every track plate make her tracks a quarter of a metre wider, so she sinks less in bog and snow ([[vehicle-upgrades]]).
+- **Convert the Scout to diesel**: the parts book sells a diesel engine for the Scout, with its injection pump, glow plugs and diesel lift pump and filter. Swap them in for her petrol parts and she runs as a diesel; put her own back and she's petrol again. A new tier 3 noticeboard job pays for doing it to a customer's Scout ([[diesel-conversion]]).
+- **Weld steel plates over rust holes**: the welder is a machine of its own now. Plug it into a wall socket, or the new **Field generator** out on a job (the small generator trips on its arc). Buy steel plates in the parts book, hold one up to a hole and it cuts itself to fit; stick it on and weld round its edges with the torch. Another way to fix a hole besides filler ([[welding]]).
+- **Two generators of our own**: a small yellow 2 kW one and an army green 6 kW field generator, both carried out on a truck like any shed kit.
+- **Bolts you can see**: every bolt and screw on a truck has a real steel head. Turn one with the torque wrench and it spins and backs out of its hole, then drops to the ground and lies there. The hoops round the bolts are bolder, and the part you're working on glows ([[teardown]]).
+- **Where a part goes**: carry a part up to her and its place glows green once you're close enough to click it on ([[teardown]]).
+- **Work lights glow and shine**: a light that's on now shows its glowing LED panel and a soft beam in the air, not just a pool of light on the floor ([[work-lights]]).
+- **Easier to pick up a light's plug**: the plug lies just behind the light, not under it, and you only need to look near it to take it.
+- **A new truck comes sound**: a truck ordered from the noticeboard at the moment a job's broken-down truck appeared out on the estate could come with that truck's faults (water in her fuel filter, for one). Each truck now gets only her own.
+- **The right lever, every time**: a cab's floor levers are now taken where they stand, by their knob or shaft. Looking at the blue diff lock no longer moves the red front-axle lever beside it.
+- **No ghost levers in the engine bay**: the old still primer and stop levers are gone from the engine models, so only the moving ones are left.
+- **Up onto her bonnet with one press**: face a truck's front wing or her bumper and press **Space** (a controller's **X**). You scramble up the wing or bumper onto her bonnet, even the tall ones like the Colossus. Before, the climb stopped at 1.6 m, and nobody could get onto a Ranger's bonnet ([[fix-at-her]]).
+
 ## 0.6.0
 
-- **Push a vehicle by hand**: face her with empty hands and press **P** (a controller's **LB + D-pad down**) to lean on her, then walk into her. Let her handbrake off and put her in neutral first. One person pushes a Scout or a Wayfarer, two push the bigger trucks, and it works best on the shed's floor ([[pushing]]).
+- **What's wrong with her?** Press **F1** in a truck or beside one and the help opens at a page written for that truck: her faults in the order to see to them, with the exact steps, and her water and oil if low. It's the cheat when you're stuck ([[diagnose]]).
+- **Diagnosing faults**: a new help section for every fault a truck can have: what she sounds like, a checklist to try, and how to fix it ([[diagnose-sounds]]).
 - **Upgrade your trucks**: wheels and running gear, engine, fuel, electrics, a wading kit, recovery gear and a cab kit, fitted one per slot ([[shop]]).
 - **New in the shed**: a digital torque wrench, axle stands, a creeper to roll under a truck on, delivery shelves and a telephone that rings. Work lights plug into a socket or the generator.
 - **Plug the work lights in**: each work light has a lead with a 3-pin plug. Click the plug to pick it up and click a wall socket in the shed, or the generator, to plug it in. A light only switches on or off with power, and pushing it past its lead's reach pulls the plug out ([[work-lights]]).
@@ -21,6 +41,9 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Axle stands under her**: jack her up or hoist her, look under her with a stand in your hands, and it goes under that jacking point. Let her down and she rests on it, with the wheel clear of the floor. Turn the mouse wheel at a stand to wind it up or down ([[teardown]]).
 - **Shelves you can use**: two racks stand by the parts book. Cans and batteries you order arrive on the delivery shelves, and the rack beside them shows the grit, primer and paint in stock. Look at a board with something in your hands and **Left mouse** puts it down there ([[carrying]]). The Shelving upgrade now comes as empty racks for your own things ([[shop]]).
 - **No free supplies**: a new game starts with no grit or primer on the shelf. Buy them from the parts book.
+- **A delivery area outside**: a yellow hatched square is painted on the concrete outside the front of the shed. Big things you order land there; cans and batteries still come on the delivery shelves ([[shop]]).
+- **Water is delivered**: ordering water brings a big 10 litre bottle. It used to say there was nothing to carry it home in.
+- **A clear corner**: the top left of the screen shows only the frame rate. Your money is in the parts book and on the noticeboard ([[on-screen]]).
 - **The telephone rings**: **Telephone the order** in the parts book plays the old ringing tone in your ear.
 - **A digital torque wrench** takes the spanner's place on key **2**: set it up or down with the mouse wheel, and it beeps and lights up when a bolt reaches its torque. A bolt done up too loose is left slack until you pull it up ([[torque-wrench]]).
 - **Real hooks and lifting eyes**: her winch hook is a forged hook with a swivel eye and a safety latch, and it hangs by its seat on a post or tow point. The towing hooks at the tails are forged hooks, the lifting eyes on engines and gearboxes are steel rings with a hole the crane hook goes through, and the towing eyes are round ([[winch]]).

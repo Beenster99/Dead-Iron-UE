@@ -9,7 +9,7 @@ Owner: thread "Let players push vehicles". F1 topic: `Data/Help/Topics/pushing.m
 ## Playing it
 
 - Walk right up to a vehicle, facing her, hands empty. The prompt shows **P: push her** (a controller's
-  **LB + D-pad down**, Settings > Key bindings > "Push").
+  **LB + Menu**, Settings > Key bindings > "Push").
 - **P** leans you on her: your avatar leans in from the hips, one foot back, palms flat on her where your
   hands meet her. Walk into her (W, or the left stick) to push; you walk at a pushing pace (0.45 of a walk).
 - **P** again lets go. So does walking away from her (out of touch 1.5 s and over 2.5 m off), getting in a
@@ -54,7 +54,7 @@ hardly goes (SimTest/Push: a Scout 0.03 m in 6 s on soft grass, 3.3 m on a shed'
 
 - `SimTest/Push` (push_test): the rules and the shoves on the truck sim (above). `SimTest/Avatar`: the push
   lean (leant from the hips, palms on her within 4 cm, feet down, upright again after).
-- `SimTest/Pad`: the Push key's pad button (LB + D-pad down) is in the layout and the F1 controller topic.
+- `SimTest/Pad`: the Push key's pad button (LB + Menu) is in the layout and the F1 controller topic.
 - In game, `Tools/push_test.ps1` (`-DIPushTest`, host and guest on the estate; `-Solo` for one copy with a
   stand-in second person): `setup`, `handbrake`, `small`, `lean`, `letgo`, `field`, `big-alone`,
   `big-two`, `guest` on the host; `guest-push` and `guest-sees-lean` on the guest. `Tools/release/package.ps1`

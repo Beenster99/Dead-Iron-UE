@@ -265,6 +265,88 @@ int main()
 		SIMTEST_CHECK(Hers == Base, "she is back to her four (the broken one among them)");
 	}
 
+	SIMTEST_SECTION("A rear winch: a second hook at her tail, worked at the same time as her front one");
+	{
+		Tuned Own, Rear;
+		Tune(B, "ranger", {}, World, Own);
+		Tune(B, "ranger", {"rearWinch"}, World, Rear);
+		SIMTEST_CHECK(!Own.Rec.HasRear && Rear.Rec.HasRear && Rear.Rec.RearWinch.Has, "the upgrade gives her a second winch");
+		SIMTEST_CHECK(Rear.Rec.RearWinch.Fairlead.z > 3 && Rear.Rec.RearWinch.HookRest.z > Rear.Rec.RearWinch.Fairlead.z, "its cable leaves her tail, its hook rest behind it");
+		SIMTEST_CHECK(Rear.Rec.RearWinch.Pull < Rear.Rec.Winch.Pull, "a lighter drum than her front one");
+		{
+			Points P;
+			P.LoadFile("Data/Vehicles/sixty/points.json");
+			const FitResult F = Fits(*B.Find("rearWinch"), "sixty", P, false);
+			SIMTEST_CHECK(!F && F.Why.find("engine") != std::string::npos, ("refused on a trailer: \"" + F.Why + "\"").c_str());
+		}
+		DeadIronSim::RecoveryWorld W(Kit, Ground);
+		W.AddAnchor("post-7", false, 6, 46);
+		// Ranger A (the rear winch) at z 70 facing -z; Ranger B 15 m behind her, rolling free.
+		Truck A, Bt;
+		A.T = &Rear;
+		A.S = Rear.Sim->NewTruck("truck-1", 6, 70, 0, Ground);
+		A.Slot = W.AddTruck(&A.S, Rear.Sim.get(), &Rear.Rec, true);
+		Bt.T = &Own;
+		Bt.S = Own.Sim->NewTruck("truck-2", 6, 85, 0, Ground);
+		Bt.Slot = W.AddTruck(&Bt.S, Own.Sim.get(), &Own.Rec, true);
+		const int R = W.RearOf(A.Slot);
+		SIMTEST_CHECK(R >= 0 && R != A.Slot && R != Bt.Slot && W.MainOf(R) == A.Slot && W.RearOf(Bt.Slot) < 0, "her rear winch has a slot of its own; B has none");
+		SIMTEST_CHECK(W.SlotOf(&A.S) == A.Slot && W.Find("truck-1/rear").Truck == A.Slot && !W.WinchOf(R), "she is still one truck: hooked and stepped by her own slot");
+		std::vector<Truck*> Ts = {&A, &Bt};
+		A.S.Handbrake = true;
+		Bt.S.Handbrake = false;
+		for (int i = 0; i < 120; i++) Tick(W, Ts, Ground, 1.0 / 60);
+		Start(W, Ts, Ground, A);
+		A.S.HandThrottle = 0.75;
+		A.S.Brake = 1;
+		// Two hands: p1 takes her front hook to the post ahead, p2 her rear hook to B's front tow hook.
+		SIMTEST_CHECK(W.TakeHook(A.Slot, "p1") && W.TakeHook(R, "p2"), "both hooks taken, one by each");
+		SIMTEST_CHECK(W.Winch(A.Slot)->Holder == "p1" && W.Winch(R)->Holder == "p2", "each in its own hand");
+		V3 BFront, Vel;
+		const DeadIronSim::HookRef OnB = W.Find("truck-2/front");
+		W.TowPoint(OnB, BFront, Vel);
+		const V3 HomeR = W.HookHome(R), HomeF = W.HookHome(A.Slot);
+		SIMTEST_CHECK(HomeR.z > A.S.Pos.z + 3 && HomeF.z < A.S.Pos.z - 3, "her rear hook rests at her tail, her front one at her nose");
+		W.CarryHook(R, "p2", BFront);
+		SIMTEST_CHECK(!W.AttachHook(R, "p2", W.Find("truck-1/rear")), "the rear hook won't go on her own tow hook");
+		SIMTEST_CHECK(W.AttachHook(R, "p2", OnB), "the rear hook on B's front tow hook");
+		W.CarryHook(A.Slot, "p1", W.Anchors[0].At);
+		SIMTEST_CHECK(W.AttachHook(A.Slot, "p1", W.Find("post-7")), "the front hook on the post");
+		W.Winch(A.Slot)->Lever = 1;
+		W.Winch(R)->Lever = 1;
+		auto Gap = [&]() {
+			V3 At, V;
+			W.TowPoint(OnB, At, V);
+			const V3 F = W.Fairlead(R);
+			return std::sqrt((At.x - F.x) * (At.x - F.x) + (At.z - F.z) * (At.z - F.z));
+		};
+		const double Gap0 = Gap(), Az = A.S.Pos.z;
+		double MaxF = 0, MaxR = 0, Drag = 0;
+		for (int i = 0; i < 60 * 30; i++)
+		{
+			Tick(W, Ts, Ground, 1.0 / 60);
+			MaxF = std::max(MaxF, W.Winch(A.Slot)->Tension);
+			MaxR = std::max(MaxR, W.Winch(R)->Tension);
+			Drag = std::max(Drag, W.WinchOf(A.Slot)->EngineDrag(A.S));
+		}
+		const double Gap1 = Gap();
+		std::printf("       30 s with both winding: A came %.1f m to the post; B from %.1f m to %.1f m off her tail; front line up to %.0f kN, rear up to %.0f kN\n", Az - A.S.Pos.z, Gap0, Gap1, MaxF / 1000, MaxR / 1000);
+		SIMTEST_CHECK(Gap1 < Gap0 - 2, "her rear winch draws B in to her tail");
+		SIMTEST_CHECK(Az - A.S.Pos.z > 2, "while her front winch draws her to the post");
+		SIMTEST_CHECK(MaxF > 1000 && MaxR > 1000, "both lines taut at once (each with its own hook)");
+		SIMTEST_CHECK(Drag > 0, "both on her crank");
+		SIMTEST_CHECK(W.Winch(R)->Hook == DeadIronSim::EHook::Anchored && W.Winch(A.Slot)->Hook == DeadIronSim::EHook::Anchored, "both hooks still on");
+		// The upgrade off: its hook goes with it; on again, a new one at home.
+		W.Retarget(A.Slot, Own.Sim.get(), &Own.Rec);
+		SIMTEST_CHECK(W.RearOf(A.Slot) < 0 && !W.Has(R), "unbolted: her rear winch is gone");
+		for (int i = 0; i < 30; i++) Tick(W, Ts, Ground, 1.0 / 60);
+		W.Retarget(A.Slot, Rear.Sim.get(), &Rear.Rec);
+		const int R2 = W.RearOf(A.Slot);
+		SIMTEST_CHECK(R2 >= 0 && W.Winch(R2)->Hook == DeadIronSim::EHook::Home, "bolted on again: a new one, its hook at home");
+		W.RemoveTruck(A.Slot);
+		SIMTEST_CHECK(!W.Has(R2) && W.Has(Bt.Slot), "she goes, and her rear winch with her");
+	}
+
 	SIMTEST_SECTION("A bullbar takes the knock that dents a bare bumper");
 	{
 		using namespace DeadIronCondition;

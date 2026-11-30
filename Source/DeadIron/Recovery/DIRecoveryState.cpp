@@ -60,10 +60,10 @@ void ADIRecoveryState::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
-const FDIWinchSnap* ADIRecoveryState::WinchOf(const ADITruck* T) const
+const FDIWinchSnap* ADIRecoveryState::WinchOf(const ADITruck* T, int32 Which) const
 {
 	for (const FDIWinchSnap& W : Winches)
-		if (W.Truck == T) return &W;
+		if (W.Truck == T && int32(W.Which) == Which) return &W;
 	return nullptr;
 }
 
@@ -226,7 +226,7 @@ void ADIRecoveryState::Lay(UCableComponent* C, const FVector& From, const FVecto
 bool ADIRecoveryState::WinchLineDrawn(const ADITruck* T, TArray<FVector>& Out) const
 {
 	Out.Reset();
-	const FWinchDraw* D = WinchDraws.FindByPredicate([T](const FWinchDraw& X) { return X.Truck.Get() == T; });
+	const FWinchDraw* D = WinchDraws.FindByPredicate([T](const FWinchDraw& X) { return X.Truck.Get() == T && X.Which == 0; });
 	if (!D || !D->Cable || !D->Cable->IsVisible()) return false;
 	D->Cable->GetCableParticleLocations(Out);
 	if (D->Second && D->Second->IsVisible())
@@ -256,11 +256,12 @@ void ADIRecoveryState::DrawWinches(float Dt)
 	{
 		ADITruck* T = W.Truck;
 		if (!IsValid(T)) continue;
-		FWinchDraw* D = WinchDraws.FindByPredicate([T](const FWinchDraw& X) { return X.Truck.Get() == T; });
+		FWinchDraw* D = WinchDraws.FindByPredicate([T, &W](const FWinchDraw& X) { return X.Truck.Get() == T && X.Which == W.Which; });
 		if (!D)
 		{
 			FWinchDraw N;
 			N.Truck = T;
+			N.Which = W.Which;
 			N.Cable = NewCable(1.1f, Wire);
 			N.Second = NewCable(1.1f, Wire);
 			N.Hook = NewHook();
@@ -272,7 +273,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		}
 		D->bUsed = true;
 		FVector From = FVector::ZeroVector;
-		const bool bFair = R->Fairlead(T, From);
+		const bool bFair = R->Fairlead(T, From, W.Which);
 		FVector Hook = FVector::ZeroVector;
 		const bool bOut = bFair && HookDrawnAt(W, Hook);
 		// The hook lying or dragged eases to where the host says it is; in a hand or on a point it is there.
@@ -281,7 +282,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		D->Shown = Hook;
 		D->bHaveShown = bOut;
 		FVector Rest;
-		if (!bOut && bFair && DeadIronSim::EHook(W.Hook) == DeadIronSim::EHook::Home && R->HookRest(T, Rest))
+		if (!bOut && bFair && DeadIronSim::EHook(W.Hook) == DeadIronSim::EHook::Home && R->HookRest(T, Rest, W.Which))
 		{
 			// Home: on its rest at her bumper, the cable's last few centimetres out of the fairlead to it, so
 			// there is a winch to see and a hook to take (0.4.0, the person: "neither has a winch on the front").
@@ -290,7 +291,8 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
 			D->Second->SetVisibility(false);
 			const FVector Up = T->GetActorUpVector();
-			const FVector Nose = FVector::VectorPlaneProject(-T->DesignFrame().GetUnitAxis(EAxis::Y), Up).GetSafeNormal();
+			// (A rear winch's hook points away from her tail.)
+			const FVector Nose = FVector::VectorPlaneProject(T->DesignFrame().GetUnitAxis(EAxis::Y) * (W.Which ? 1.0 : -1.0), Up).GetSafeNormal();
 			D->Hook->SetWorldLocationAndRotation(Rest, FRotationMatrix::MakeFromXZ(Nose.IsNearlyZero() ? T->GetActorForwardVector() : Nose, Up).ToQuat());
 			D->Hook->SetVisibility(true);
 		}
@@ -419,7 +421,7 @@ void ADIRecoveryState::DrawStraps()
 			if (W.Via == S.Anchor && IsValid(W.Truck))
 			{
 				FVector F;
-				if (R->Fairlead(W.Truck, F)) Side = FVector(F.X - A.At.X, F.Y - A.At.Y, 0.0).GetSafeNormal();
+				if (R->Fairlead(W.Truck, F, W.Which)) Side = FVector(F.X - A.At.X, F.Y - A.At.Y, 0.0).GetSafeNormal();
 			}
 		const float Out = A.bTree ? 36.f : 22.f;
 		D->Block->SetWorldLocationAndRotation(A.At + Side * Out, FRotationMatrix::MakeFromX(Side).ToQuat());

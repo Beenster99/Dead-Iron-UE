@@ -382,15 +382,19 @@ int main(int argc, char** argv)
 		t.Starter = false;
 		std::printf("  on the starter, locked: %.0f rpm at most\n", Turned);
 		SIMTEST_CHECK(Turned < 5, "hydraulically locked, the starter cannot turn her");
-		// The fix (Dead Iron's drownedEngine): crack her injectors, turn her over to blow it out, do them up, start her.
-		t.Systems.Cracked = true;
+		// The fix (Dead Iron's drownedEngine): open her cylinders, turn her over to blow it out, close them, start
+		// her. The Scout is a petrol engine (Docs/SparkPlugs.md): her plugs screwed out, not injectors cracked.
+		const bool Petrol = R.Spec.Engine.Petrol;
+		if (Petrol) t.Loosened = {"plug0", "plug1", "plug2", "plug3"};
+		else t.Systems.Cracked = true;
 		for (int i = 0; i < 60 * 8 && Drowned(t) > 0; i++)
 		{
 			t.Starter = true;
 			Tick(R, t, Ground, nullptr);
 		}
 		t.Starter = false;
-		SIMTEST_CHECK(Drowned(t) == 0, "injectors cracked, turned over, the water blows out");
+		SIMTEST_CHECK(Drowned(t) == 0, "plugs out (injectors cracked), turned over, the water blows out");
+		t.Loosened.clear();
 		t.Systems.Cracked = false;
 		const bool Runs = Start(R, t, Ground, nullptr);
 		SIMTEST_CHECK(Runs, "done up again, she starts");

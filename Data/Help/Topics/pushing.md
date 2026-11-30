@@ -11,7 +11,7 @@ A truck that won't start can still be pushed into place by hand: on the shed's s
 
 | Key | What |
 |---|---|
-| **P** (controller **LB + D-pad down**) | Lean on the vehicle you face to push her; again to let go |
+| **P** (controller **LB + Menu**) | Lean on the vehicle you face to push her; again to let go |
 | **W** (controller left stick) | Walk into her to push |
 
 ## How to push her

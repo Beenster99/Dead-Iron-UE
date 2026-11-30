@@ -1,9 +1,9 @@
 {
- "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the blast and paint tools use it up (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
+ "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the primer and spray guns use it up (blast grit is endless and never sold) (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
  "groups": [
-  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "snorkel", "radiator", "fan", "carburettor"]},
+  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug"]},
   {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*"]},
-  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "battery*", "lamp*"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*"]},
   {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
   {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
@@ -28,7 +28,6 @@
   }
  ],
  "supplies": {
-  "gritKgPerM2": 4,
   "primerLitresPerM2": 0.25,
   "paintLitresPerM2": 0.3,
   "coatLitresPerM2": 0.15,
@@ -62,7 +61,7 @@
   {
    "id": "water",
    "name": "Water",
-   "pack": "10 litre can",
+   "pack": "Big 10 litre bottle",
    "unit": "litre",
    "amount": 10,
    "kg": 11.5,
@@ -113,18 +112,6 @@
    "price": 28,
    "kit": "batteries",
    "for": "Flat batteries"
-  },
-  {
-   "id": "grit",
-   "name": "Blast grit",
-   "pack": "25 kg bag",
-   "unit": "kg",
-   "amount": 25,
-   "kg": 25,
-   "price": 6,
-   "tool": "blaster",
-   "for": "The sandblaster",
-   "shelf": true
   },
   {
    "id": "primer",
@@ -397,6 +384,17 @@
    "coat": "enamel_silver",
    "for": "The spray gun, over the colour",
    "shelf": true
+  },
+  {
+   "id": "steel_plate",
+   "name": "Steel plate",
+   "pack": "30 x 30 cm sheet, 1.5 mm",
+   "unit": "plate",
+   "amount": 1,
+   "kg": 1.1,
+   "price": 4,
+   "kit": "plate",
+   "for": "Welding over a rust hole: it is cut to fit the hole you point it at"
   },
   {
    "id": "filler",

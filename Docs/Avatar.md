@@ -20,7 +20,9 @@ python3 Tools/avatar/blender_avatar.py --quick   # shapes and weights only, with
 
 - **Skeleton:** the UE5 mannequin's 66 bone names and parents (root, pelvis, spine_01-03, neck_01,
   head, clavicles, arms with their twist bones, every finger's three bones and metacarpals, thighs,
-  calves, feet, balls), in an A pose, 1.81 m tall, the eye at 1.68 m.
+  calves, feet, balls), in an A pose, 1.81 m tall, the eye at 1.68 m. The game draws and poses him at
+  0.97 of that (`Sim/Avatar` `BodyScale`: 1.75 m, the eye at 1.63 m, where `DICharacter`'s camera is;
+  0.5.2 asked for him a bit shorter). The mesh's scale follows from the rest bones, so nothing is re-made.
 - **Shapes:** lofted egg-shaped sections, not spheres and cylinders: limbs taper into each other at
   the joints and nothing is a ball at an elbow or knee. Each piece of clothing (jacket, trousers,
   boots, gloves, head, hat, eyes, brows) is its own shell, voxel-remeshed, smoothed and cut down to its
@@ -70,13 +72,16 @@ player, so nothing more goes over the network and it is the same for everyone.
   it), and `eyeUp`: how far her driver's eye is raised over Dead Iron's (`cabs.json`). Dead Iron's eye
   had no body under it and sat lower than a 1.8 m man's on her seat, so in 0.4.0 he sat through it; the
   raised eye is used by everything (the cab view's camera, clicking her controls, the pose) through
-  `Vehicle/DITruck` `Cabs()`. Ranger, surveyor, carrier, drover and colossus +12 cm, wayfarer +18, scout +28.
+  `Vehicle/DITruck` `Cabs()`. Ranger, surveyor, carrier, drover and colossus +12 cm, wayfarer +9, scout +26.
+  `eyeForward` moves it forward too where her wheel would otherwise be in his lap (0.5.2: the wayfarer's
+  thighs came up through her rim): wayfarer +12 cm, scout -2.
 
 `SimTest/Avatar` checks it on every kind of truck: standing, walking and running (no foot slipping
 while it bears, the step lifting, the arms swinging), crouching, in the air, looking, hands reaching
 targets (elbow down, wrist within limits), the wheel through lock to lock, every control, heels on
 each cab's floor, his seat on each cushion and clear of its back (rays down and back from his pelvis
-into her model).
+into her model), his thighs and shins clear of her wheel's rim, his hat under her roof (the wayfarer's
+and scout's roofs are raised for him: `Tools/vehicles/raise_cab.py`, Docs/VEHICLES.md).
 
 ## In the game (`Avatar/DIAvatarComponent`)
 
@@ -89,11 +94,46 @@ right still his right), so the importer's axes don't matter.
 - Two copies of one pose: **Body**, the whole man, drawn for everyone else and as your own shadow;
   **Self**, drawn only from your own eyes, with the head folded away and nudged so its eye sits at the
   camera. In the cab view the Self copy is in the seat; in the chase view you see the whole one.
-- A tool in your hand: the right hand closes on its Grip socket wherever the kit draws it.
+- A tool in your hand: the right hand closes round its handle wherever the kit draws it (see "Tool
+  grips" below).
 - Getting in no longer hides you: you sit in her seat with your hands on her wheel, and nothing of you
   (name, tool) is left standing at her door.
 - Bodies over 40 m from the camera are posed 20 times a second.
+- Someone else's body stands on the floor under his capsule, whatever this machine's copy of the capsule
+  says (0.5.2 co-op: the friend's body sank a little more after each crouch). `Tools/coop_test.ps1`'s
+  `coop:crouch` crouches and stands both players three times and checks every body is on the floor,
+  logging how far each capsule was off.
 - Until `SK_Worker` is imported, the old stand-in shapes show instead.
+
+## Tool grips (`Sim/Avatar/ToolGrip`, `SimTest/Avatar/grip_test`)
+
+0.6.0's hand only put its palm by the Grip socket and bent the fingers a set amount, so some tools sat
+in it at odd angles, fingers through them or the thumb the same way as the fingers. Now each tool's
+handle is described by `Tools/tools/blender_hand_tools.py` (`HOLDS`, written to `Data/Tools/tools.json`
+as `"hold"`): its cross-section a rounded rectangle about its middle (`mid`), square to the way the
+thumb points (`along`), which way the palm lies (`palm`), how deep (`half`), how wide (`wide`) and how
+round its corners (`round`); `slide` for a long flat thing held near one edge (the pump's pedal) and
+`trigger` for a gun's trigger in front of its handle.
+
+- `ToolView`: where each tool's Grip socket goes, before your eyes (from the camera) and as the others see
+  it (from the capsule's middle, at his right side). `Kit/DIKitItem::ViewOf` uses it.
+- `HoldTarget`: the hand's target on that handle. `DIAvatarComponent::HandToTool` gives it the socket's
+  place each frame; a tool with no hold is held the old way.
+- `FPoser::WrapFingers`: the palm on the handle, slanted 25 degrees across it as a hand closes on a bar;
+  then each finger, bone by bone, goes round the handle's outline (grown by the finger's own thickness)
+  in the fingers' way and the thumb round the other way, each bone's pad toward the handle, no joint
+  bent past what a finger can (105 degrees, the thumb 80). A bone longer than the way round the corner
+  lies along it.
+
+`grip_test` (in the SimTest CI job) checks every tool on its real model (LOD0): the hold's outline is the
+handle's surface where the hand goes; and before the eyes looking ahead, looking down at the work and
+at his side as the others see him, each as placed and nudged a degree each way in pitch and roll (a grip
+mustn't hang on a hair: the first try passed here and failed on GitHub's machines, whose sums differ in
+the last digit; the wrist's limit is now reached smoothly rather than in quarter steps): the palm on it and the wrist bent no more than it can (77 degrees),
+every finger's last two bones and tip on the surface and curled at least 60 degrees, no bone through the
+model and each clear of it by a quarter of its thickness, and the thumb going round the other way. A tool
+whose grip fails is fixed in its hold, its place, or its model (the primer gun's pot was moved ahead of
+the trigger and the tree strap's block over the far side of its roll for this).
 
 ## The check (`-DIAvatarTest`, `Tools/avatar_test.ps1`)
 
@@ -107,6 +147,8 @@ On the estate, playing the player's own character: `avatar:mesh`, `avatar:stand`
 `Saved/AvatarTest`. `AVATAR TEST: PASS` and exit code 0 only if every step passed.
 
 ## Known limits
+
+- Out of a truck he stands upright, whatever her lean (`DICharacter` keeps only his heading off her).
 
 - Dead Iron's dash switches sit further from the seat than an arm reaches; the hand goes towards them
   at full stretch.

@@ -35,17 +35,6 @@
    "set": "upgrades",
    "tris": 984
   },
-  "bench_vice_01": {
-   "file": "build/shed/bench_vice_01/bench_vice_01.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 2864
-  },
-  "bin_metal": {
-   "file": "Data/Env/TorqueShed/Props/Blender/bin_metal.glb",
-   "set": "torqueshed",
-   "tris": 3044
-  },
   "blast_pot": {
    "file": "Data/Shed/Models/blast_pot.glb",
    "set": "shed",
@@ -56,21 +45,20 @@
    "set": "shed",
    "tris": 1716
   },
-  "box_cardboard": {
-   "file": "Data/Env/TorqueShed/Props/Blender/box_cardboard.glb",
-   "set": "torqueshed",
-   "tris": 216
+  "cb_aerial": {
+   "file": "Data/Upgrades/Models/cb_aerial.glb",
+   "set": "upgrades",
+   "tris": 544
   },
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
    "set": "upgrades",
    "tris": 1444
   },
-  "crowbar_01": {
-   "file": "build/shed/crowbar_01/crowbar_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 2300
+  "df_loop": {
+   "file": "Data/Upgrades/Models/df_loop.glb",
+   "set": "upgrades",
+   "tris": 640
   },
   "door_boards": {
    "file": "Data/Upgrades/Models/door_boards.glb",
@@ -81,6 +69,11 @@
    "file": "Data/Env/TorqueShed/Props/Blender/engine_stand.glb",
    "set": "torqueshed",
    "tris": 8132
+  },
+  "field_generator": {
+   "file": "Data/Upgrades/Models/field_generator.glb",
+   "set": "upgrades",
+   "tris": 2436
   },
   "fourth_wall": {
    "file": "Data/Upgrades/Models/fourth_wall.glb",
@@ -124,11 +117,10 @@
    "set": "upgrades",
    "tris": 2324
   },
-  "ladder_sectioned_01": {
-   "file": "build/shed/ladder_sectioned_01/ladder_sectioned_01.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 29140
+  "job_blackboard": {
+   "file": "Data/Upgrades/Models/job_blackboard.glb",
+   "set": "upgrades",
+   "tris": 144
   },
   "lean_to": {
    "file": "Data/Upgrades/Models/lean_to.glb",
@@ -139,24 +131,6 @@
    "file": "Data/Shed/Models/light_switch.glb",
    "set": "shed",
    "tris": 96
-  },
-  "lubricant_spray": {
-   "file": "build/shed/lubricant_spray/lubricant_spray.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 5476
-  },
-  "metal_tool_chest": {
-   "file": "build/shed/metal_tool_chest/metal_tool_chest.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 13360
-  },
-  "metal_toolbox": {
-   "file": "build/shed/metal_toolbox/metal_toolbox.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 14228
   },
   "mounted_fluorescent_lights": {
    "file": "build/shed/mounted_fluorescent_lights/mounted_fluorescent_lights.gltf",
@@ -174,12 +148,6 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 2834
-  },
-  "old_drill_press": {
-   "file": "build/shed/old_drill_press/old_drill_press.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 21842
   },
   "old_military_compressor": {
    "file": "build/shed/old_military_compressor/old_military_compressor.gltf",
@@ -228,22 +196,15 @@
    "set": "torqueshed",
    "tris": 66676
   },
+  "phone_bell": {
+   "file": "Data/Upgrades/Models/phone_bell.glb",
+   "set": "upgrades",
+   "tris": 408
+  },
   "pit_cover": {
    "file": "Data/Upgrades/Models/pit_cover.glb",
    "set": "upgrades",
    "tris": 8880
-  },
-  "plastic_broom": {
-   "file": "build/shed/plastic_broom/plastic_broom.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 18736
-  },
-  "portable_generator": {
-   "file": "build/shed/portable_generator/portable_generator.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 26419
   },
   "portable_welding_cart": {
    "file": "build/shed/portable_welding_cart/portable_welding_cart.gltf",
@@ -251,22 +212,10 @@
    "set": "polyhaven",
    "tris": 29418
   },
-  "power_box_01": {
-   "file": "build/shed/power_box_01/power_box_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 21272
-  },
   "pressure_washer": {
    "file": "Data/Env/TorqueShed/Props/Blender/pressure_washer.glb",
    "set": "torqueshed",
    "tris": 6192
-  },
-  "propane_tank": {
-   "file": "build/shed/propane_tank/propane_tank.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 5238
   },
   "room_blast_fittings": {
    "file": "Data/Shed/Models/room_blast_fittings.glb",
@@ -277,18 +226,6 @@
    "file": "Data/Shed/Models/room_paint_fittings.glb",
    "set": "shed",
    "tris": 4220
-  },
-  "rubber_boots": {
-   "file": "build/shed/rubber_boots/rubber_boots.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 56128
-  },
-  "rusted_spade_01": {
-   "file": "build/shed/rusted_spade_01/rusted_spade_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 11436
   },
   "rusted_wheel_rim_01": {
    "file": "build/shed/rusted_wheel_rim_01/rusted_wheel_rim_01.gltf",
@@ -317,17 +254,10 @@
    "set": "torqueshed",
    "tris": 16060
   },
-  "sledgehammer_01": {
-   "file": "build/shed/sledgehammer_01/sledgehammer_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 2596
-  },
-  "small_oil_can_01": {
-   "file": "build/shed/small_oil_can_01/small_oil_can_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 16746
+  "small_generator": {
+   "file": "Data/Upgrades/Models/small_generator.glb",
+   "set": "upgrades",
+   "tris": 1512
   },
   "spray_paint_bottles": {
    "file": "build/shed/spray_paint_bottles/spray_paint_bottles.gltf",
@@ -373,11 +303,10 @@
    "set": "polyhaven",
    "tris": 14838
   },
-  "wall_clock": {
-   "file": "build/shed/wall_clock/wall_clock.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 3658
+  "wall_map": {
+   "file": "Data/Upgrades/Models/wall_map.glb",
+   "set": "upgrades",
+   "tris": 408
   },
   "weather_glass": {
    "file": "Data/Upgrades/Models/weather_glass.glb",
@@ -588,143 +517,6 @@
     },
     {
      "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "vice",
-     "loc": [
-      -470.01,
-      1773.66,
-      108.36
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "bench_vice_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "toolbox",
-     "loc": [
-      -580.45,
-      1797.9,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "metal_toolbox",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 168.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench oil can",
-     "loc": [
-      -686.02,
-      1791.45,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "small_oil_can_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 200.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench oil tin",
-     "loc": [
-      -745.93,
-      1837.88,
-      99.87
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench spray",
-     "loc": [
-      -770.12,
-      1790.0,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "lubricant_spray",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench paint",
-     "loc": [
-      -805.0,
-      1834.98,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "spray_paint_bottles",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 190.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "clock",
-     "loc": [
-      -650.0,
-      1868.36,
-      260.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "wall_clock",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "body press",
@@ -770,46 +562,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "tool chest",
-     "loc": [
-      -1148.62,
-      1697.33,
-      5.12
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "metal_tool_chest",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "ladder",
-     "loc": [
-      -1159.27,
-      1292.99,
-      5.21
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "ladder_sectioned_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "engine stand",
      "loc": [
       -700.0,
@@ -825,26 +577,6 @@
       "DIStands"
      ],
      "yaw": -60.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drill press",
-     "loc": [
-      -914.54,
-      1689.72,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_drill_press",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -1007,23 +739,6 @@
       "DIStands"
      ],
      "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "power box",
-     "loc": [
-      694.43,
-      1865.2,
-      200.0
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "power_box_01",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
     },
     {
      "collide": "complex",
@@ -1195,37 +910,18 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.54,
-      5.19
+      1310.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "portable_generator",
-     "set": "polyhaven",
+     "prop": "small_generator",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_generator",
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "gas bottle",
-     "loc": [
-      1140.0,
-      1410.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "propane_tank",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": 0.0
     },
     {
      "collide": "complex",
@@ -1270,121 +966,6 @@
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "bin",
-     "loc": [
-      1127.0,
-      1800.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "bin_metal",
-     "set": "torqueshed",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "boots",
-     "loc": [
-      -1152.92,
-      930.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rubber_boots",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "broom",
-     "loc": [
-      -1115.53,
-      1080.0,
-      5.21
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "plastic_broom",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "sledgehammer",
-     "loc": [
-      -1158.0,
-      1214.99,
-      79.86
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "sledgehammer_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "crowbar",
-     "loc": [
-      -1163.09,
-      1355.47,
-      34.79
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "crowbar_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "spade",
-     "loc": [
-      -1159.98,
-      1170.0,
-      55.52
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rusted_spade_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
     },
     {
      "collide": "none",
@@ -1485,11 +1066,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -1540,26 +1121,6 @@
      "set": "polyhaven",
      "tags": [
       "DIShelf",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "stock grit",
-     "loc": [
-      1143.06,
-      1730.0,
-      18.86
-     ],
-     "on": "supplies shelves",
-     "overlap_ok": false,
-     "prop": "box_cardboard",
-     "set": "torqueshed",
-     "tags": [
-      "DIShopStock_grit",
       "DIStands"
      ],
      "yaw": 90.0
@@ -2428,6 +1989,121 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "field generator",
+     "loc": [
+      -156.5,
+      1100.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "field_generator",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_field_generator",
+      "DIStands"
+     ],
+     "yaw": 0.0
     }
    ],
    "anchor": {
@@ -2586,53 +2262,287 @@
    "paint": [
     {
      "centre": [
-      -105.0,
-      1265.0
+      -240.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 1",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      275.0,
-      1265.0
+      60.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 2",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      725.0,
-      1265.0
+      360.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 3",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      470.0,
+      660.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 4",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      960.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 5",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      360.0,
       1775.0
      ],
      "kind": "line",
      "label": "bay stop line",
      "size": [
-      1160.0,
+      1210.0,
       10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      887.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number b",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      842.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number c",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      230.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      190.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number e",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number c",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      790.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number f",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      810.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number b",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      840.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number c",
+     "size": [
+      10.0,
+      40.0
      ],
      "z": 5.0
     },
@@ -2686,6 +2596,184 @@
       90.0,
       20.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],
@@ -2986,6 +3074,20 @@
      "size": [
       685.0,
       730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "label": "Delivery pad",
+     "size": [
+      300,
+      290,
       25
      ],
      "skin": "yard_concrete"
@@ -3446,143 +3548,6 @@
     },
     {
      "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "vice",
-     "loc": [
-      -470.01,
-      1773.66,
-      108.36
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "bench_vice_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "toolbox",
-     "loc": [
-      -580.45,
-      1797.9,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "metal_toolbox",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 168.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench oil can",
-     "loc": [
-      -686.02,
-      1791.45,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "small_oil_can_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 200.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench oil tin",
-     "loc": [
-      -745.93,
-      1837.88,
-      99.87
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench spray",
-     "loc": [
-      -770.12,
-      1790.0,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "lubricant_spray",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench paint",
-     "loc": [
-      -805.0,
-      1834.98,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "spray_paint_bottles",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 190.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "clock",
-     "loc": [
-      -650.0,
-      1868.36,
-      260.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "wall_clock",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "body press",
@@ -3628,46 +3593,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "tool chest",
-     "loc": [
-      -1148.62,
-      1697.33,
-      5.12
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "metal_tool_chest",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "ladder",
-     "loc": [
-      -1159.27,
-      1292.99,
-      5.21
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "ladder_sectioned_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "engine stand",
      "loc": [
       -700.0,
@@ -3683,26 +3608,6 @@
       "DIStands"
      ],
      "yaw": -60.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drill press",
-     "loc": [
-      -914.54,
-      1689.72,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_drill_press",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -3865,23 +3770,6 @@
       "DIStands"
      ],
      "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "power box",
-     "loc": [
-      694.43,
-      1865.2,
-      200.0
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "power_box_01",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
     },
     {
      "collide": "complex",
@@ -4053,37 +3941,18 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.54,
-      5.19
+      1310.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "portable_generator",
-     "set": "polyhaven",
+     "prop": "small_generator",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_generator",
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "gas bottle",
-     "loc": [
-      1140.0,
-      1410.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "propane_tank",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": 0.0
     },
     {
      "collide": "complex",
@@ -4128,121 +3997,6 @@
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "bin",
-     "loc": [
-      1127.0,
-      1800.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "bin_metal",
-     "set": "torqueshed",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "boots",
-     "loc": [
-      -1152.92,
-      930.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rubber_boots",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "broom",
-     "loc": [
-      -1115.53,
-      1080.0,
-      5.21
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "plastic_broom",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "sledgehammer",
-     "loc": [
-      -1158.0,
-      1214.99,
-      79.86
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "sledgehammer_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "crowbar",
-     "loc": [
-      -1163.09,
-      1355.47,
-      34.79
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "crowbar_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "spade",
-     "loc": [
-      -1159.98,
-      1170.0,
-      55.52
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rusted_spade_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
     },
     {
      "collide": "none",
@@ -4343,11 +4097,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -4398,26 +4152,6 @@
      "set": "polyhaven",
      "tags": [
       "DIShelf",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "stock grit",
-     "loc": [
-      1143.06,
-      1730.0,
-      18.86
-     ],
-     "on": "supplies shelves",
-     "overlap_ok": false,
-     "prop": "box_cardboard",
-     "set": "torqueshed",
-     "tags": [
-      "DIShopStock_grit",
       "DIStands"
      ],
      "yaw": 90.0
@@ -5286,6 +5020,121 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "field generator",
+     "loc": [
+      -156.5,
+      1100.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "field_generator",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_field_generator",
+      "DIStands"
+     ],
+     "yaw": 0.0
     }
    ],
    "anchor": {
@@ -5443,53 +5292,287 @@
    "paint": [
     {
      "centre": [
-      -105.0,
-      1265.0
+      -240.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 1",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      275.0,
-      1265.0
+      60.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 2",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      725.0,
-      1265.0
+      360.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 3",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      470.0,
+      660.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 4",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      960.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 5",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      360.0,
       1775.0
      ],
      "kind": "line",
      "label": "bay stop line",
      "size": [
-      1160.0,
+      1210.0,
       10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      887.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number b",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      842.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number c",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      230.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      190.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number e",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number c",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      790.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number f",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      810.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number b",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      840.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number c",
+     "size": [
+      10.0,
+      40.0
      ],
      "z": 5.0
     },
@@ -5543,6 +5626,184 @@
       90.0,
       20.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],
@@ -5842,6 +6103,20 @@
      "size": [
       685.0,
       730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "label": "Delivery pad",
+     "size": [
+      300,
+      290,
       25
      ],
      "skin": "yard_concrete"
@@ -6302,143 +6577,6 @@
     },
     {
      "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "vice",
-     "loc": [
-      -470.01,
-      1773.66,
-      108.36
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "bench_vice_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "toolbox",
-     "loc": [
-      -580.45,
-      1797.9,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "metal_toolbox",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 168.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench oil can",
-     "loc": [
-      -686.02,
-      1791.45,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "small_oil_can_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 200.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench oil tin",
-     "loc": [
-      -745.93,
-      1837.88,
-      99.87
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench spray",
-     "loc": [
-      -770.12,
-      1790.0,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "lubricant_spray",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "bench paint",
-     "loc": [
-      -805.0,
-      1834.98,
-      99.8
-     ],
-     "on": "bench",
-     "overlap_ok": false,
-     "prop": "spray_paint_bottles",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 190.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "clock",
-     "loc": [
-      -650.0,
-      1868.36,
-      260.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "wall_clock",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "body press",
@@ -6484,46 +6622,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "tool chest",
-     "loc": [
-      -1148.62,
-      1697.33,
-      5.12
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "metal_tool_chest",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "ladder",
-     "loc": [
-      -1159.27,
-      1292.99,
-      5.21
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "ladder_sectioned_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "engine stand",
      "loc": [
       -700.0,
@@ -6539,26 +6637,6 @@
       "DIStands"
      ],
      "yaw": -60.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drill press",
-     "loc": [
-      -914.54,
-      1689.72,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_drill_press",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_workbench",
-      "DIStands"
-     ],
-     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -6721,23 +6799,6 @@
       "DIStands"
      ],
      "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "power box",
-     "loc": [
-      694.43,
-      1865.2,
-      200.0
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "power_box_01",
-     "set": "polyhaven",
-     "tags": [],
-     "yaw": 180.0
     },
     {
      "collide": "complex",
@@ -6909,37 +6970,18 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.54,
-      5.19
+      1310.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "portable_generator",
-     "set": "polyhaven",
+     "prop": "small_generator",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_generator",
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "gas bottle",
-     "loc": [
-      1140.0,
-      1410.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "propane_tank",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": 0.0
     },
     {
      "collide": "complex",
@@ -6984,121 +7026,6 @@
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "bin",
-     "loc": [
-      1127.0,
-      1800.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "bin_metal",
-     "set": "torqueshed",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "boots",
-     "loc": [
-      -1152.92,
-      930.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rubber_boots",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "broom",
-     "loc": [
-      -1115.53,
-      1080.0,
-      5.21
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "plastic_broom",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "sledgehammer",
-     "loc": [
-      -1158.0,
-      1214.99,
-      79.86
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "sledgehammer_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "crowbar",
-     "loc": [
-      -1163.09,
-      1355.47,
-      34.79
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "crowbar_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "spade",
-     "loc": [
-      -1159.98,
-      1170.0,
-      55.52
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rusted_spade_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIStands"
-     ],
-     "yaw": -90.0
     },
     {
      "collide": "none",
@@ -7199,11 +7126,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -7254,26 +7181,6 @@
      "set": "polyhaven",
      "tags": [
       "DIShelf",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "stock grit",
-     "loc": [
-      1143.06,
-      1730.0,
-      18.86
-     ],
-     "on": "supplies shelves",
-     "overlap_ok": false,
-     "prop": "box_cardboard",
-     "set": "torqueshed",
-     "tags": [
-      "DIShopStock_grit",
       "DIStands"
      ],
      "yaw": 90.0
@@ -8142,6 +8049,121 @@
       "DIStands"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "CB aerial",
+     "loc": [
+      1000.0,
+      1834.4,
+      280.0
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "cb_aerial",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_base_cb"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "DF loop",
+     "loc": [
+      1170.0,
+      1270.0,
+      320.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "df_loop",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_df_loop"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "wall map",
+     "loc": [
+      -1169.92,
+      1230.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "wall_map",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_wall_map"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "job blackboard",
+     "loc": [
+      -1169.75,
+      1080.0,
+      170.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "job_blackboard",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_second_board"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "phone bell",
+     "loc": [
+      1169.65,
+      1460.0,
+      250.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "phone_bell",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_telephone"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "field generator",
+     "loc": [
+      -156.5,
+      1100.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "field_generator",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_field_generator",
+      "DIStands"
+     ],
+     "yaw": 0.0
     }
    ],
    "clear": [
@@ -8294,54 +8316,466 @@
    "paint": [
     {
      "centre": [
-      -105.0,
-      1265.0
+      -240.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 1",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      275.0,
-      1265.0
+      60.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 2",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      725.0,
-      1265.0
+      360.0,
+      1285.0
      ],
      "kind": "line",
      "label": "bay line 3",
      "size": [
       10.0,
-      1010.0
+      970.0
      ],
      "z": 5.0
     },
     {
      "centre": [
-      470.0,
+      660.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 4",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      960.0,
+      1285.0
+     ],
+     "kind": "line",
+     "label": "bay line 5",
+     "size": [
+      10.0,
+      970.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      360.0,
       1775.0
      ],
      "kind": "line",
      "label": "bay stop line",
      "size": [
-      1160.0,
+      1210.0,
       10.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      887.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number b",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -90.0,
+      842.5
+     ],
+     "kind": "line",
+     "label": "bay 1 number c",
+     "size": [
+      10.0,
+      45.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      230.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      190.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number e",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      210.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 2 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      905.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number a",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      885.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number b",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      530.0,
+      845.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number c",
+     "size": [
+      10.0,
+      30.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      510.0,
+      825.0
+     ],
+     "kind": "line",
+     "label": "bay 3 number d",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      790.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number f",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      810.0,
+      865.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number g",
+     "size": [
+      50.0,
+      10.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      890.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number b",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      830.0,
+      840.0
+     ],
+     "kind": "line",
+     "label": "bay 4 number c",
+     "size": [
+      10.0,
+      40.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],

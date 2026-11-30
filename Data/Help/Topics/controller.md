@@ -26,7 +26,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **Y** | Get in (by a door) |
 | **Right stick click** | Crouch, again to stand |
 | **LB + Right stick click** | Lie down on your back (on a creeper you look at), again to get up |
-| **LB + D-pad down** | Push the vehicle you face (her handbrake off), again to stop |
+| **LB + Menu** | Push the vehicle you face (her handbrake off), again to stop |
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
@@ -35,6 +35,8 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LT** | Hoist remote in hand: hook down (held) |
 | **LB + LT** | Hoist remote in hand: trolley to your left (held) |
 | **LB + RT** | Hoist remote in hand: trolley to your right (held) |
+| **LB + D-pad down** | A truck crane's controls in hand: boom out (held) |
+| **LB + Left stick click** | A truck crane's controls in hand: boom in (held) |
 | **LB + Y** | Second work: let the jack down, do a bolt back up (held) |
 | **LB + RB** | Take, hook on or hand over the winch hook; hook a part on the crane |
 | **RT** | At the winch's control box: wind in (held) |
@@ -44,6 +46,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |
 | **D-pad left** | What you carry put down nearer; a tool's setting down |
+| **LB + View** | Your trucks: each one's upgrades and their wear |
 
 Dead Iron had no second work button, hook key, winch on foot or backpack, so these sit on buttons its layout left free: **LB + Y** (held) is the right mouse (let the jack down, do a bolt back up), **LB + RB** the hook, **RT** / **LT** at the winch's control box wind in and pay out (as they lift and lower the hoist with its remote in hand), and **LB + D-pad up** opens the backpack: **D-pad left / right** picks, **A** takes it in hand, **B** shuts it.
 
@@ -74,6 +77,9 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 | **LB + D-pad down** | Hand throttle down |
 | **LB + RB** | Horn (held) |
 | **LB + X** | Headlamps on / off |
+| **LB + View** | Your trucks: each one's upgrades and their wear |
+
+In the seat **D-pad down** is not the map: with the camera outside, **D-pad up** / **D-pad down** bring it nearer and further off. Open the map with **M** on the keyboard, or give it a seat button in **Settings > Controller > Key bindings**.
 
 Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turned round her, it comes gently back behind her a few seconds after you stop turning it; keep the stick moving to hold the view.
 

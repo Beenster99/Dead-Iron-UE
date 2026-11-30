@@ -12,10 +12,10 @@ and is saved with the game.
 
 ## The catalogue
 
-`Data/Upgrades/upgrades.json`: 39 upgrades in seven groups (comfort and light, tools and bench,
+`Data/Upgrades/upgrades.json`: 39 upgrades, all on sale, in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
-The ones not built yet are not listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
+Every row of the plan is built now. Any not built (`built` false) would not be listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
 the core's Vehicles page sells them.
 
 On sale now (stage C0), with what each does in the game:
@@ -25,7 +25,7 @@ On sale now (stage C0), with what each does in the game:
 | Better lamps | £180 | | Four fluorescent fittings under the roof with their own light, on the shed's switch |
 | Yard floodlight | £150 | | Two floodlights over the open front lighting the yard, on the shed's switch |
 | Stove and kettle | £220 | | A barrel stove's glow; with every player at the stove at night, Interact waits for 7 in the morning |
-| Workbench and vice | £250 | | The bench, vice, toolbox, tool chest and pillar drill (the charger and tool board go on it); a booster pack always to hand by it |
+| Workbench | £250 | | The bench to lay things on (the charger and tool board go on it); a booster pack always to hand by it |
 | Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charged pair of batteries always ready by the bench |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
@@ -33,9 +33,10 @@ On sale now (stage C0), with what each does in the game:
 | Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/make_upgrade_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
 | Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
-| Generator | £240 | | The shed's portable generator (tagged; it stood untagged in the shed before): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md) |
+| Generator | £240 | | The small generator (our own model, `small_generator`; the Poly Haven scan before it was a static part): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md). The welder's arc trips it |
+| Field generator | £900 | | An ex-army 6 kW set (`field_generator`): carries the welder and the lights out on a job (Docs/Weld.md) |
 | Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
-| Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md), the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
+| Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md); a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
 | Roof gutters and water butt | £120 | | A gutter along the front, a downpipe and a butt at the corner; a can of water always under its tap |
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |
@@ -43,7 +44,7 @@ On sale now (stage C0), with what each does in the game:
 | Weather glass and wireless | £180 | | A barometer and a wireless on the left wall; Interact at the wireless reads the forecast |
 | Panel beating kit | £250 | Tool board | Hammers and dollies on a board by the bench (`panel_kit`): every body hammer tap within 15 m takes twice as much (`boost` "dent", `Repair/DIRepairHands::ServerTap`) |
 | Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): bolts turn four times as fast within 18 m (`boost` "bolt"; the best owned boost wins) |
-| Welder | £700 | Workbench | The welding cart (the shed's own, tagged): rust holes fill twice as fast within 15 m (`boost` "fill", `Workshop/DIWorkshopHands::UseFiller`) |
+| Welder | £700 | Workbench | The welding cart (the shed's own, tagged), a machine of its own: plugged in, it welds steel plates over rust holes (`Weld/ADIWelder`, Docs/Weld.md). Carried out on a truck |
 | Parts washer | £350 | Workbench | A solvent tub on a drum (`parts_washer`): `use` "wash" takes the grime off every loose part within 2.5 m (the parts book's trade reads grime) |
 | Parts racking | £400 | Shelving | Pallet racking by the front (`parts_racking`), `holds`: tagged `DIShelf`, `DIShopShelf` with complex collision, so carried parts and deliveries go on its decks |
 | Tyre rack | £600 | Compressor | The shed's tyres, old tyres and wheel rim, tagged: a road wheel's nuts turn three times as fast within 15 m (`boost` "wheelNut") |
@@ -54,7 +55,15 @@ On sale now (stage C0), with what each does in the game:
 | Inspection pit | £3000 | | The pit (`unlocks` "pit"): until it's bought, chequer plate covers it (`pit_cover`, `instead_of`) |
 | Blasting room | £4000 | | The blast room (`unlocks` "rooms"): its fittings and blast pot tagged; until it's bought its doorway is boarded (`door_boards`, `instead_of`) |
 | Paint room | £4000 | Blasting room | The paint room likewise: its fittings and extractor tagged, its doorway boarded until then |
+| Base CB with a tall aerial | £500 | | `cb_aerial` up the back wall outside: the director's CB deals reach 1.4 times a tier's reach (`DealExtras::CBFar`) and the call-ins' wedges are 0.8 as wide (`Radio::SetClear`) |
+| Direction-finding loop | £800 | Base CB | `df_loop` on its shelf over the shed's set: wedges and the cabs' bearings half as wide |
+| Wall map | £150 | | `wall_map` on the west wall: the chart (`Chart/SDIChart`) plots each job not yet found in green, a ring where its latest call-in and every bearing on it agree (`DeadIronRadio::Plot`), on every machine |
+| Job blackboard | £400 | | `job_blackboard` on the west wall: two more board cards live at once (`DealExtras::Open`; the cork has room for 15 notes) |
+| Telephone line and bell | £600 | | `phone_bell` over the parts book: board cards come twice as often (`DealExtras::EveryTimes`) |
+| CB set for each truck | £300 | Base CB | The cabs' sets (`UDIDirectorSubsystem::ShowCabSets`) shown, and `AtSet`/`InCabAway` true in a cab, only once it's bought (with no upgrades in a world, as before). No shed prop |
 | Wash-down bay | £2500 | | The pressure washer and hose, tagged: `use` "hose" soaks the nearest truck within 8 m and takes off all her mud (`UDIWetSubsystem::HostHoseDown`: every dirt band to its cleanest; the mud coat follows the bands on every machine) |
+
+No prop is there for show (the person, 2026-11-30: "everything we upgrade and buy must have a purpose and not just be decoration"): the bench's vice, toolbox, cans and sprays, the tool chest, the pillar drill, the ladder, the crowbar, and the free clutter (clock, power box, gas bottle, bin, boots, broom, sledgehammer, spade) were taken out of the shed's layout.
 
 Dropped from the contract plan's forty (the person, 2026-11-30, "please work through the whole plan for the
 upgrades"; told in the thread): the engine crane (the parts book sells it), the winch cable and winch motor
@@ -104,6 +113,8 @@ Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands`
 pumping by `Boost("jack", where the player stands)`, `Fix/DIFixHands` the tyre pump's by
 `Boost("tyrePump", where the truck is)`, the bolt's hold time by `Boost("bolt", where the player stands)`;
 `Workshop/DITeardownComponent::HostJack` lets a truck be held up at `2 x Boost("stands", where she is)` places.
+The radio and board upgrades work through `Director/UDIDirectorSubsystem::ApplyUpgrades` (host, each step, when
+the owned list changes): `Director::SetExtras` over director.json's numbers and `Radio::SetClear`.
 
 ## Co-op
 

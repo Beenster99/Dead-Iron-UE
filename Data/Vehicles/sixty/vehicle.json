@@ -917,6 +917,7 @@
    "point": "axle0",
    "pointLabel": "front axle",
    "price": 160,
+   "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
@@ -1013,6 +1014,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 150,
+   "tier": 1,
    "family": "recovery",
    "familyName": "Recovery gear",
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
@@ -1123,6 +1125,7 @@
    "point": "rear",
    "pointLabel": "chassis rear",
    "price": 70,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
@@ -1261,9 +1264,364 @@
    "point": "bed",
    "pointLabel": "deck",
    "price": 110,
+   "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
+  },
+  {
+   "id": "upg_extraAxle",
+   "group": "part",
+   "label": "Extra bogie axle",
+   "file": "parts/upg_extraAxle.glb",
+   "triangles": 228,
+   "pivot": [
+    0.0,
+    1.15,
+    -0.175
+   ],
+   "pivotUE": [
+    -17.5,
+    0.0,
+    115.0
+   ],
+   "bounds": {
+    "min": [
+     -1.592,
+     0.18,
+     -2.18
+    ],
+    "max": [
+     1.592,
+     1.13,
+     -1.22
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 900,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.55,
+     -0.024,
+     -1.615
+    ],
+    [
+     -0.55,
+     -0.024,
+     -1.435
+    ],
+    [
+     0.55,
+     -0.024,
+     -1.615
+    ],
+    [
+     0.55,
+     -0.024,
+     -1.435
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "extraAxle",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 2600,
+   "tier": 4,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A third axle on air bags ahead of her bogie, with its own twin wheels, let down when she is laden. It carries a share of the load: her deck takes fifteen tonnes more, and her tail sinks less in soft ground."
+  },
+  {
+   "id": "upg_steeringDolly",
+   "group": "part",
+   "label": "Steering dolly",
+   "file": "parts/upg_steeringDolly.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.8,
+    -4.1
+   ],
+   "pivotUE": [
+    -410.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.78,
+     0.68,
+     -4.38
+    ],
+    "max": [
+     0.78,
+     0.94,
+     -3.81
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 260,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.15,
+     0.136,
+     -0.08
+    ],
+    [
+     -0.15,
+     0.136,
+     0.08
+    ],
+    [
+     0.15,
+     0.136,
+     -0.08
+    ],
+    [
+     0.15,
+     0.136,
+     0.08
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "steeringDolly",
+   "point": "axle2",
+   "pointLabel": "rear axle",
+   "price": 2400,
+   "tier": 4,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Steering arms and a track rod on her last axle, worked by a ram from her turntable: her back wheels turn against her front ones, so her tail follows the truck round a bend instead of cutting the corner.",
+   "slot": "steering"
+  },
+  {
+   "id": "upg_loadingWinch",
+   "group": "part",
+   "label": "Loading winch",
+   "file": "parts/upg_loadingWinch.glb",
+   "triangles": 180,
+   "pivot": [
+    0.0,
+    1.15,
+    -0.175
+   ],
+   "pivotUE": [
+    -17.5,
+    0.0,
+    115.0
+   ],
+   "bounds": {
+    "min": [
+     -0.58,
+     0.46,
+     2.02
+    ],
+    "max": [
+     0.58,
+     0.99,
+     2.78
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.078,
+      0.093,
+      0.053
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 280,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.5,
+     -0.164,
+     2.245
+    ],
+    [
+     -0.5,
+     -0.164,
+     2.905
+    ],
+    [
+     0.5,
+     -0.164,
+     2.245
+    ],
+    [
+     0.5,
+     -0.164,
+     2.905
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "loadingWinch",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 1600,
+   "tier": 3,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
+   "slot": "winchDrum"
   }
  ],
  "levers": [],

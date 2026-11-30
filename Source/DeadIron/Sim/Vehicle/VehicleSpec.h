@@ -32,7 +32,18 @@ struct VehicleSpec
 	double InertiaPitch = 0, InertiaYaw = 0, InertiaRoll = 0;
 	AxleSpec Front, Rear, Rear2;
 	bool HasRear2 = false;
-	bool Tracked = false; // (Tracks are not ported yet: such a kind is refused by NewTruck.)
+	bool Tracked = false; // (on tracks: `Track` below; Dead Iron CONFIG.truck.track, run 4)
+	// A tracked vehicle's tracks (Dead Iron CONFIG.truck.track, explained at length there): her road
+	// wheels at `Stations` along her each side, `HalfTrack` out; the steering levers' and the steering
+	// gear's numbers; the track faults' (thrown, broken, seized); how the plates meet the ground.
+	struct
+	{
+		std::vector<double> Stations;
+		double HalfTrack = 0, Width = 0, Inertia = 0, SteerRatio = 1, LeverCurve = 2, SteerTorque = 0, TrainDrag = 0, OffRolling = 1;
+		double WalkOn = 1, WalkSteer = 0, WalkSpeed = 0, ThrowScrub = 0, ThrowTime = 0, WheelSeized = 0, OilFrees = 1;
+		double Spread = 1, SideMu = 1, Scrub = 0, Tear = 0, Brake = 0, Hand = 0;
+		int Press = 1;
+	} Track;
 	bool Trailer = false;
 
 	struct
@@ -51,6 +62,9 @@ struct VehicleSpec
 	struct
 	{
 		double MaxDeg = 0, Rate = 0;
+		// (V5, Dead Iron UE: the Sixty's steering dolly) Her last axle steered against her front, this
+		// share of it (0: fixed, as every kind as she comes), so her tail follows her front round a bend.
+		double Rear = 0;
 	} Steering;
 	struct
 	{
@@ -73,6 +87,19 @@ struct VehicleSpec
 		struct { double Lag = 0.5; } OldSmoke;
 		struct { double FireRpm = 0, FireLess = 0, Torque = 0, Use = 0, Evaporate = 0, KnockAbove = 0, Wear = 0; } Ether;
 		struct { double Ingest = 0, LockAt = 1, BendRpm = 0, Bend = 0, Expel = 0; } Drown;
+		// A petrol engine's ignition and carburettor (Dead Iron engine.ignition, sim/ignition.ts; Dead Iron
+		// UE: each cylinder has a spark plug of its own, a part `plug<n>`, Docs/SparkPlugs.md).
+		struct
+		{
+			struct { double LowVolts = 20, NoVolts = 15, Fires = 0.35; } Spark;
+			struct { double ColdBelow = 0.5, ColdFire = 2.4, RichSmoke = 0.5, RichMiss = 0.25, ColdEven = 0.3, ColdThin = 1.5; } Choke;
+			struct { double Refill = 0.3, GumFill = 0.25, GumMiss = 0.55, GumClears = 1800; } Carb;
+		} Ignition;
+		// A diesel's glow plugs (Dead Iron UE, Docs/SparkPlugs.md): one per cylinder, a part `glow<n>`.
+		// While her engine is cold a cylinder whose glow plug is burnt out or missing misses ColdMiss more
+		// of the time, and with all of them dead she must turn ColdFire times faster to catch (her
+		// starter can't: starting spray gets her going). A glow plug out leaves its cylinder open.
+		struct { bool On = false; double ColdFire = 2.2, ColdMiss = 0.5; } Glow;
 	} Engine;
 	struct
 	{
@@ -127,6 +154,9 @@ struct VehicleSpec
 	} Oil;
 	// (V4) A wireless set's bearing on a caller: her cab set's wedge times this (1 as she comes).
 	double RadioBearing = 1;
+	// (V5) A long-range wireless's aerial: a bearing also says roughly how far off the caller is, within this
+	// share of it either way (0: no idea, as she comes).
+	double RadioRange = 0;
 	struct
 	{
 		double Capacity = 0, TakeUpTime = 1, BiteRpm = 0, BiteBand = 1, ReleaseAboveIdle = 0, ThrottleOn = 0, BrakeOut = 0;

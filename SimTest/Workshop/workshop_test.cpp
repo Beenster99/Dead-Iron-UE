@@ -21,7 +21,8 @@ using DeadIronSim::V3;
 namespace
 {
 // What Tools/vehicles/ancillaries.py cuts out of her engine's and her frame's meshes as parts of their own.
-const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan"};
+// (Her six glow plugs too, Docs/SparkPlugs.md: screwed into her head, out before the engine comes out.)
+const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan", "glow0", "glow1", "glow2", "glow3", "glow4", "glow5", "sumpPlug"};
 const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"};
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
@@ -75,7 +76,7 @@ void RegisterTests()
 	std::vector<std::string> Upgrades;
 	for (const Place& P : R.Places)
 		if (!P.Upgrade.empty()) Upgrades.push_back(P.Id);
-	SIMTEST_CHECK(R.Places.size() - Upgrades.size() == 53, "53 places that come off (her running gear, her engine's four fittings and her fan among them)");
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() == 60, "60 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs and her sump plug among them)");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
@@ -172,7 +173,7 @@ void RegisterTests()
 	// (Her bonnet top hangs on her grille and scuttle: neither is in its way.)
 	SIMTEST_CHECK(T.TakeOff("bonnetTop") == ERefusal::None, "bonnet top off");
 	std::vector<std::string> OnHer;
-	SIMTEST_CHECK(T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay && OnHer.size() == 5 && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo and fan are bolted to her engine");
+	SIMTEST_CHECK(T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay && OnHer.size() == 12 && Has(OnHer, "sumpPlug") && Has(OnHer, "glow0") && Has(OnHer, "glow5") && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo, fan glow plugs and sump plug are on her engine");
 	SIMTEST_CHECK(T.CanTurn("injection", ETool::Spanner) == ERefusal::BonnetShut, "and they want her bonnet open");
 	SIMTEST_CHECK(T.SetOpen("bonnetL", true), "the left side panel swung up");
 	double Fitted = 0;
@@ -183,7 +184,7 @@ void RegisterTests()
 		SIMTEST_CHECK(T.TakeOff(F) == ERefusal::None, (std::string(F) + " off by hand").c_str());
 		Fitted += P->Mass;
 	}
-	SIMTEST_NEAR(Fitted, 28 + 2.5 + 1.5 + 12 + 5, 1e-9, "49 kg of fittings (Dead Iron's catalogue weights)");
+	SIMTEST_NEAR(Fitted, 28 + 2.5 + 1.5 + 12 + 5 + 6 * 0.04 + 0.08, 1e-9, "49 kg of fittings (Dead Iron's catalogue weights), six glow plugs and her sump plug");
 	SIMTEST_CHECK(T.CanFit("ranger", "charging") == ERefusal::None, "a fitting goes back while her engine is in");
 	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BoltsIn, "the engine mounts are still in");
 	for (int I = 0; I < 4; ++I) T.TurnBolt("engine", I, true, ETool::Spanner);
@@ -629,5 +630,37 @@ int main()
 	CoverageTests();
 	WorkMapTests();
 	MeshTests();
+	SIMTEST_SECTION("Spark and glow plugs (Docs/SparkPlugs.md): any plug in any of her holes for one");
+	{
+		Register Sc, Rg, Co;
+		Sc.LoadFile("Data/Vehicles/scout/vehicle.json");
+		Rg.LoadFile("Data/Vehicles/ranger/vehicle.json");
+		Co.LoadFile("Data/Vehicles/colossus/vehicle.json");
+		int SPlugs = 0, RGlow = 0, CGlow = 0;
+		for (const Place& P : Sc.Places) SPlugs += P.Swap == "plug";
+		// (The Scout's own glow plugs and injection pump are her diesel conversion's, extras: Docs/DieselConversion.md.)
+		const bool bScoutGlowExtra = !Sc.Find("glow0") || (Sc.Find("glow0")->bAddon && Sc.Find("glow0")->Fuel == "diesel");
+		const bool bScoutPumpExtra = !Sc.Find("injection") || Sc.Find("injection")->bAddon;
+		for (const Place& P : Rg.Places) RGlow += P.Swap == "glow";
+		for (const Place& P : Co.Places) CGlow += P.Swap == "glow";
+		SIMTEST_CHECK(SPlugs == 4 && RGlow == 6 && CGlow == 8 && bScoutGlowExtra && !Rg.Find("plug0"), "four spark plugs on the Scout, six glow plugs on the Ranger, eight on the Colossus");
+		const Place* P2 = Sc.Find("plug2");
+		SIMTEST_CHECK(P2 && P2->bOpen && P2->Bolts.size() == 1 && P2->On.size() == 1 && P2->On[0] == "engine" && P2->Mass < 0.1 && SpecTorque(*P2) > 0, "a plug: on her engine, bonnet open, one fixing (its hex) for the torque wrench");
+		SIMTEST_CHECK(Sc.Find("carburettor") && bScoutPumpExtra, "the Scout's carburettor where a diesel's injection pump is");
+		Teardown T;
+		T.Start(Sc, 0.3);
+		T.SetOpen("lid", true);   // (her one-piece bonnet)
+		SIMTEST_CHECK(T.TurnBolt("plug1", 0, true, ETool::Spanner) == ERefusal::None && T.TakeOff("plug1") == ERefusal::None, "a plug screwed out and lifted off");
+		SIMTEST_CHECK(T.SwapInto("plug3") == "plug1" && T.SwapInto("plug1") == "plug1", "a loose plug of any hole goes in the empty one");
+		SIMTEST_CHECK(T.CanFit("scout", "plug1") == ERefusal::None && T.CanFit("drover", "plug1") == ERefusal::None, "and from any kind (a plug is a plug)");
+		const V3 Near = Sc.Find("plug1")->Pivot;
+		SIMTEST_CHECK(T.SwapInto("plug0", &Near) == "plug1", "the nearest empty hole to where you look");
+		SIMTEST_CHECK(T.Fit("scout", "plug1") == ERefusal::None && T.BoltsOut("plug1") == 1u && T.SwapInto("plug0").empty(), "in, loose, to be screwed down; every hole full now");
+		SIMTEST_CHECK(T.SwapInto("doorL") == "doorL", "any other part goes only in its own place");
+		Teardown E;
+		E.Start(Rg, 0.3);
+		SIMTEST_CHECK(E.CanTakeOff("engine", true) == ERefusal::InTheWay || E.CanTakeOff("engine", true) == ERefusal::BonnetShut, "the Ranger's engine doesn't come out with her plugs and fittings in");
+	}
+
 	return SimTest::Finish("workshop_test");
 }

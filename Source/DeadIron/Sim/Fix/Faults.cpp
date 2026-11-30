@@ -88,12 +88,36 @@ std::vector<FaultDef> MakeFaults()
 	L.push_back({"crackedCap", ESystem::Ignition, "distributor", 2, "The distributor's cap is cracked: the spark tracks to earth.", true, false,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("distributor", "cap", 0.55 + 0.3 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("distributor", "cap"); }});
-	L.push_back({"fouledPlugs", ESystem::Ignition, "plugs", 2, "Her spark plugs are fouled with oil and soot.", true, false,
-		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("plugs", "fouled", 1); },
-		[](const T_& T, const F_&, const S_&) { return T.FaultIn("plugs", "fouled"); }});
+	// (Dead Iron UE: each cylinder's plug is a part of its own, `plug<n>`, and carries its fault: a new
+	// plug from the parts book in its place mends it. Docs/SparkPlugs.md.)
+	L.push_back({"fouledPlugs", ESystem::Ignition, "plugs", 2,
+		"Her spark plugs are fouled with oil and soot: the spark reaches the leads but the plugs will not fire. Out with the torque wrench, and new ones in.", true, true,
+		[](T_& T, F_&, const S_& S, const Random& R) {
+			// Most of the set, often all of it: never fewer than all but one.
+			const int N = S.Truck ? S.Truck->Engine.Cylinders : 4;
+			const int Clean = R() < 0.5 ? int(R() * N) : -1;
+			for (int c = 0; c < N; c++)
+				if (c != Clean) T.SetFault(DeadIronSim::PlugPlace(c).c_str(), "fouled", 1);
+		},
+		[](const T_& T, const F_&, const S_& S) {
+			double M = 0;
+			for (int c = 0; S.Truck && c < S.Truck->Engine.Cylinders; c++) M = std::max(M, T.FaultIn(DeadIronSim::PlugPlace(c).c_str(), "fouled"));
+			return M;
+		}});
 	L.push_back({"gummedCarb", ESystem::Fuel, "carburettor", 2, "The carburettor has gummed up: old fuel gone to varnish in its jets.", true, false,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("carburettor", "gummed", 0.7 + 0.3 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("carburettor", "gummed"); }});
+	// ---- a diesel's glow plugs (Dead Iron UE, Docs/SparkPlugs.md) ----
+	L.push_back({"burntGlowPlugs", ESystem::Electrical, "glowPlugs", 2,
+		"Her glow plugs are burnt out: cold, she cranks and cranks with white smoke and will not fire (starting spray gets her going). Out with the torque wrench, and new ones in.", true, true,
+		[](T_& T, F_&, const S_& S, const Random&) {
+			for (int c = 0; S.Truck && c < S.Truck->Engine.Cylinders; c++) T.SetFault(DeadIronSim::GlowPlace(c).c_str(), "burnt", 1);
+		},
+		[](const T_& T, const F_&, const S_& S) {
+			double M = 0;
+			for (int c = 0; S.Truck && c < S.Truck->Engine.Cylinders; c++) M = std::max(M, T.FaultIn(DeadIronSim::GlowPlace(c).c_str(), "burnt"));
+			return M;
+		}});
 	// ---- drivetrain ----
 	L.push_back({"jammedSelector", ESystem::Drivetrain, "gearbox", 1,
 		"The gear selector has rusted solid: the lever will not go into any gear. Penetrating oil on the selector, under her, and work the lever.", true, false,
@@ -193,6 +217,7 @@ const std::vector<CondFaults>& CondTable()
 		{"points", {"dirtyPoints"}},
 		{"cap", {"crackedCap"}},
 		{"plugs", {"fouledPlugs"}},
+		{"glow", {"burntGlowPlugs"}},
 		{"selector", {"jammedSelector"}},
 		{"brakes", {"stuckBrakes"}},
 		{"tyre", {"flatTyre"}},
@@ -213,8 +238,9 @@ const std::vector<CondFaults>& CondTable()
 	return C;
 }
 
-// A fault a kind cannot have, and what she has instead (Dead Iron INSTEAD): a petrol engine has no stop lever, so her points are dirty.
-const char* InsteadOf(const std::string& Id) { return Id == "seizedStop" ? "dirtyPoints" : nullptr; }
+// A fault a kind cannot have, and what she has instead (Dead Iron INSTEAD): a petrol engine has no stop lever, so
+// her plugs are fouled (Dead Iron: dirty points; Dead Iron UE: the plugs, which come out and are sold).
+const char* InsteadOf(const std::string& Id) { return Id == "seizedStop" ? "fouledPlugs" : nullptr; }
 
 const FaultDef* ForKind(const std::string& Id, const VehicleSpec& Kind)
 {
@@ -300,6 +326,7 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 		s.StopLever = 1;
 		if (Condition == "rolled") s.OilLevel = 0.7;
 		s.OilAge = s.FilterAge = FaultsDetail::OilAgeStuck;
+		s.CoolantAge = FaultsDetail::OilAgeStuck;
 	}
 	else
 	{
@@ -307,6 +334,7 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 		s.Coolant = S.CoolantStart;
 		s.OilLevel = S.OilStart;
 		s.OilAge = s.FilterAge = FaultsDetail::OilAgeOther;
+		s.CoolantAge = FaultsDetail::OilAgeOther;
 		s.StopLever = 1;
 		F.FuelSender = S.StuckSender;
 		if (bJumped)

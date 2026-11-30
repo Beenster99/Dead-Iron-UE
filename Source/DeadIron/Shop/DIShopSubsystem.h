@@ -66,6 +66,10 @@ public:
 	static UDIShopSubsystem* Get(const UObject* WorldContext);
 	// The catalogue, read once from Data/ (empty, and an error logged, if it doesn't hold together).
 	static const DeadIronShop::Catalogue& Catalogue();
+	// One of an item as the van would bring it, new, for the placeholder check (Props/DIPropCheck: every
+	// thing the shop sells must arrive as its real model, never an engine box). The caller destroys it.
+	// Null for what is never made as a thing (the shelf's tins) or what couldn't be made.
+	AActor* HostMakeSample(const DeadIronShop::Item& I, const FTransform& At);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
@@ -96,6 +100,9 @@ public:
 	// Host: sends back what was delivered and still lies unused by the delivery spot, for all that was
 	// paid for it. The pounds that came back (0: nothing to send, Say says so).
 	int32 HostSendBack(APawn* By, FString& Say);
+	// Host: the van's driver takes the waste away when he calls (Docs/Fix.md "Oil changes and coolant
+	// flushes"): every waste oil drum standing by the delivery spot is emptied. The litres taken.
+	float HostVanTakesWaste();
 	// Host: what was delivered and is still its own thing in the world (not yet fitted or used up).
 	struct FGoods
 	{

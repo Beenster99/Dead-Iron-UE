@@ -41,11 +41,12 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	// The hands' requests (also called by the co-op test, as the keys would).
-	UFUNCTION(Server, Reliable) void ServerTakeHook(ADITruck* Truck);
+	// (Which: 0 her own winch's hook, 1 her rear winch's: V5, FDIWinchSnap::Which.)
+	UFUNCTION(Server, Reliable) void ServerTakeHook(ADITruck* Truck, uint8 Which);
 	UFUNCTION(Server, Reliable) void ServerAttachHook(const FDIHookTarget& To);
 	UFUNCTION(Server, Reliable) void ServerDropHook();
 	UFUNCTION(Server, Reliable) void ServerReeve(int32 Strap);
-	UFUNCTION(Server, Reliable) void ServerLever(ADITruck* Truck, int8 InDir);
+	UFUNCTION(Server, Reliable) void ServerLever(ADITruck* Truck, int8 InDir, uint8 Which);
 	UFUNCTION(Server, Reliable) void ServerTakeKit(ADITruck* Truck, uint8 Kind);
 	UFUNCTION(Server, Reliable) void ServerStow(ADITruck* Truck);
 	UFUNCTION(Server, Reliable) void ServerRigStrap(int32 Anchor);
@@ -72,7 +73,7 @@ private:
 	void Local(float Dt);
 	void Seat(ADITruck* T);
 	void Foot(APawn* P, float Dt);
-	void SetLever(ADITruck* T, int32 InDir);
+	void SetLever(ADITruck* T, int32 InDir, int32 Which = 0);
 	void Tell(const FString* Why);
 
 	// What the hands point at this frame.
@@ -104,6 +105,7 @@ private:
 	bool GroundAt(APawn* P, FVector& Out) const;
 
 	TWeakObjectPtr<ADITruck> LeverTruck;
+	int32 LeverWhich = 0;
 	TWeakObjectPtr<class UDIKitComponent> TickAfter;
 	int32 LeverSent = 0;
 	TWeakObjectPtr<ADITruck> BoxHeld;

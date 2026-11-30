@@ -36,7 +36,7 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `scout` | Lochaber Scout, short-wheelbase utility 4x4 | 29 |
 | `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
-| `sixty` | Cromarty Sixty, drawbar low trailer | none yet (shell and running gear only) |
+| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none yet (shell and running gear only) |
 | `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
 | `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
 
@@ -59,7 +59,10 @@ Besides the parts, each kind has:
 - `fixed`: frame rails, cross members, tank, exhaust, steps, the cab inside: the rest of her that stays on.
 - `fixtures`: the cab's controls, dials, seats and small fittings, in one mesh (they are rebuilt as
   working controls in Unreal; this is their look). Not her levers: those are `parts/lever_<id>.glb`, listed
-  in `levers` (pivot, axes, notches), turned as she is set (Docs/Dash.md, "The levers move").
+  in `levers` (pivot, axes, notches), turned as she is set (Docs/Dash.md, "The levers move"). Nor the
+  engine's hand levers (Dead Iron's `HandLever` controls, the lift pump's primer and the stop lever):
+  `Fix/DIHandLevers` draws those turning, so the exporter leaves them out of `fixtures` (208 triangles
+  on every kind) and no still copy stands beside the moving one.
 - running gear: `axle0..`, `spring0..`, `shaft0..`, `fan` (pivots at their middles, for the sim to move).
   Dead Iron never takes these off, so its export gives them a mesh and a pivot only. Here the axles, springs
   and propeller shafts come off: `Tools/vehicles/running_gear.py` (run by the export, and checked in CI)
@@ -147,6 +150,11 @@ python3 Tools/vehicles/sounds/prepare_sounds.py --dead-iron <that>
 ```
 
 The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and deletes it after.
+
+Then `python3 Tools/vehicles/raise_cab.py`: the wayfarer's and scout's cab roofs are raised (11 and 18 cm,
+everything over a cut under the eye lifted, the windows stretched) so the player's 1.75 m body sits under
+them (Docs/Avatar.md). A fresh export has no `cabRaised` in vehicle.json, so it is raised again; a raised
+kind is left alone.
 
 ## Into Unreal (on the PC)
 

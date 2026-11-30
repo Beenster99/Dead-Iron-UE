@@ -162,6 +162,7 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Axle = E.Str("axle");
 		U.Needs = E.Str("needs");
 		U.Slot = E.Str("slot");
+		U.Ballast = E.Bool("ballast");
 		const V3 S = Vec(E.Get("size"));
 		U.Size[0] = S.x;
 		U.Size[1] = S.y;
@@ -172,6 +173,7 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Offset[2] = O.z;
 		U.Mass = E.Num("mass");
 		U.Price = int(E.Num("price"));
+		U.Tier = int(E.Num("tier", 1));
 		U.Home = Strings(E.Get("home"));
 		if (const Json* No = E.Get("notOn"))
 		{
@@ -220,6 +222,36 @@ bool Book::Load(const Json& J, std::string* Error)
 		if (const Json* K = E.Get("kit"))
 			if (K->IsObject())
 				for (const auto& KV : K->O) U.Kit[KV.first] = int(KV.second.N);
+		if (const Json* CJ = E.Get("crane"))
+			if (CJ->IsObject())
+			{
+				U.bCrane = true;
+				U.Crane.Post = CJ->Num("post");
+				const Json* R = CJ->Get("reach");
+				if (R && R->IsArray() && R->A.size() >= 2) U.Crane.ReachMin = R->A[0].N, U.Crane.ReachMax = R->A[1].N;
+				U.Crane.Stages = int(CJ->Num("stages", 1));
+				U.Crane.Slew = CJ->Num("slew");
+				U.Crane.MomentKgm = CJ->Num("momentKgm");
+				U.Crane.MaxKg = CJ->Num("maxKg");
+				U.Crane.NoLegs = CJ->Num("noLegs", 1);
+				U.Crane.Rigs = CJ->Bool("rigs");
+			}
+		if (const Json* LJ = E.Get("legs"))
+			if (LJ->IsObject())
+			{
+				U.bLegs = true;
+				U.Legs.Share = LJ->Num("share", 1);
+				U.Legs.Out = LJ->Num("out");
+				U.Legs.Drop = LJ->Num("drop");
+			}
+		U.CraneMoment = E.Num("craneMoment");
+		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
+		U.Rim = E.Num("rim", 0.0);
+		if (const Json* G = E.Get("generator")) U.Generator = G->T == Json::Type::Bool ? G->B : G->N != 0;
+		U.Use = E.Str("use", "");
+		if (const Json* Tk = E.Get("takes"))
+			if (Tk->IsArray())
+				for (const Json& R : Tk->A) U.Takes.push_back({R.At(0), R.At(1), R.At(2), R.At(3)});
 		if (const Json* Ed = E.Get("edits"))
 			if (Ed->IsArray())
 				for (const Json& X : Ed->A)
@@ -234,6 +266,11 @@ bool Book::Load(const Json& J, std::string* Error)
 		if (U.Id.empty() || U.Point.empty())
 		{
 			if (Error) *Error = "an upgrade with no id or point";
+			return false;
+		}
+		if (U.Tier < 1 || U.Tier > 5)
+		{
+			if (Error) *Error = U.Id + ": its tier must be 1 to 5 (the contract tier it is sold from)";
 			return false;
 		}
 		List.push_back(U);
@@ -300,7 +337,7 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 	if (C.empty())
 	{
 		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}, {"wheel", "wheel"},
-			{"axle", "axle"}};
+			{"axle", "axle"}, {"nose", "blade mounts"}, {"tail", "spade mounts"}, {"cover", "bed sides"}, {"cage", "cab inside"}, {"tracks", "tracks"}};
 		std::string Name = U.Point;
 		for (auto& T : Types)
 			if (U.Point == T[0]) Name = T[1];
@@ -365,7 +402,14 @@ bool Overlap(const Upgrade& A, const Upgrade& B)
 	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
 	for (int I = 0; I < 3; ++I)
 		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
-	return true;
+	// (A ring round the rim of its box, V5's spotlight ring: one wholly inside its open middle is clear of it.)
+	const auto Inside = [](const Upgrade& R, const Upgrade& O) {
+		if (R.Rim <= 0) return false;
+		for (int I : {0, 2})
+			if (std::fabs(O.Offset[I] - R.Offset[I]) + O.Size[I] / 2 > R.Size[I] / 2 - R.Rim + 1e-6) return false;
+		return true;
+	};
+	return !Inside(A, B) && !Inside(B, A);
 }
 
 double PeakKw(const Json& Sim)
@@ -401,6 +445,8 @@ bool Forbidden(const std::string& Path)
 {
 	static const char* Roots[] = {"id", "name", "mass", "com", "inertia", "axles", "wheel", "track", "trailer", "body"};
 	const std::string Root = Path.substr(0, Path.find('.'));
+	// (Her tracks' plates can be widened, which spreads her weight: wide tracks. The rest of them is her build.)
+	if (Path == "track.width" || Path == "track.spread" || Path == "track.sideMu") return false;
 	for (const char* R : Roots)
 		if (Root == R) return true;
 	return false;

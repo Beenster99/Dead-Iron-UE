@@ -3,14 +3,21 @@
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fix/DIFillerCap.h"
+#include "Fix/DIFillerLook.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Game/DICharacter.h"
+#include "Game/DIPlayerController.h"
+#include "Help/SDIHelpScreen.h"
+#include "Sim/Fix/Diagnosis.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Kit/DIFluidCan.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIKitTable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
@@ -136,6 +143,25 @@ UDIFixHands* ADIFixTest::Hands() const
 
 UDIKitComponent* ADIFixTest::Kit() const { return UDIKitComponent::Of(Me()); }
 
+void ADIFixTest::HostCapOn(EDIServicePoint P)
+{
+	// Host: its cap picked up from wherever it was put down and screwed back on from the hands.
+	UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+	UDIFillerLook* L = Fix() ? Fix()->FillerLook() : nullptr;
+	ADIFillerCap* Cp = L ? L->LooseCap(P) : nullptr;
+	if (!K || !Cp)
+	{
+		Fail(TEXT("cap-on"), TEXT("no cap of hers off to put back"));
+		return;
+	}
+	if (K->Carrying() != Cp && !K->HostTake(Cp))
+	{
+		Fail(TEXT("cap-on"), TEXT("couldn't take the cap in hand"));
+		return;
+	}
+	HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), P, false);
+}
+
 ADIKitItem* ADIFixTest::Nearest(FName Kind) const
 {
 	const APawn* P = Me();
@@ -145,7 +171,7 @@ ADIKitItem* ADIFixTest::Nearest(FName Kind) const
 	for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
 	{
 		if (It->Kind() != Kind || It->Holder() || It->FittedTo()) continue;
-		if (It->Info() && Kind != TEXT("booster") && Kind != TEXT("batteries") && It->Amount() < 1.f) continue;
+		if (It->Info() && It->Info()->Capacity > 0 && It->Amount() < 1.f) continue;
 		const double D = FVector::DistSquared(It->GetActorLocation(), P->GetActorLocation());
 		if (D < BestD)
 		{
@@ -275,6 +301,33 @@ void ADIFixTest::HostRound(int32 R)
 		HostPlace();
 	});
 	Wait(1.5f);
+	// "What's wrong with her?" (F1 beside her): her own help page names every fault dealt, and the help
+	// opens at it (Sim/Fix/Diagnosis, Docs/Diagnosis.md).
+	Call(Tag + TEXT(":her-page"), [this, Tag]() {
+		UDIFixComponent* F = Fix();
+		const FString Page = F->HerTopicText();
+		FString Why;
+		if (!F->HerTrouble()) Why = TEXT("she has faults but the page finds no trouble");
+		for (const FString& Id : F->HostFaults())
+		{
+			if (!F->View().Faults.Contains(FName(*Id))) Why += TEXT(" ") + Id + TEXT(" not in her view;");
+			const DeadIronFix::Diagnosis* D = DeadIronFix::DiagnosisOf(TCHAR_TO_UTF8(*Id));
+			if (!D || !Page.Contains(UTF8_TO_TCHAR(D->Name))) Why += TEXT(" ") + Id + TEXT(" not on her page;");
+		}
+		ADIPlayerController* PC = Cast<ADIPlayerController>(HostPawn()->GetController());
+		if (!PC) Why += TEXT(" no host controller;");
+		else if (PC->HelpTruckFix() != F) Why += TEXT(" the help isn't about her from where the host stands;");
+		else
+		{
+			PC->OpenHelp();
+			const TSharedPtr<SDIHelpScreen> Screen = PC->GetHelpScreen();
+			const FString At = Screen.IsValid() ? Screen->CurrentTopic() : FString(TEXT("(no help screen)"));
+			if (At != UTF8_TO_TCHAR(DeadIronFix::HerFaultsId)) Why += TEXT(" F1 opened at ") + At + TEXT(";");
+			PC->CloseHelp();
+		}
+		if (Why.IsEmpty()) Pass(Tag + TEXT(":her-page"));
+		else Fail(Tag + TEXT(":her-page"), Why);
+	});
 	// On foot: her bonnet open, the dipstick out and the radiator's cap off (oil and water sound).
 	Call(Tag + TEXT(":bonnet"), [this]() {
 		UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>();
@@ -288,29 +341,53 @@ void ADIFixTest::HostRound(int32 R)
 		H->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, true);
 		H->ServerCap_Implementation(Fix(), EDIServicePoint::RadCap, true);
 	});
+	// The radiator's cap unscrews on her neck and comes up into the host's hands (the person, 2026-11-30).
+	Call(Tag + TEXT(":cap-in-hand"), [this, Tag]() {
+		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (!Cp || Cp->Point() != EDIServicePoint::RadCap || Cp->Truck() != TheTruck()) Fail(Tag + TEXT(":cap-in-hand"), TEXT("the radiator's cap isn't in the host's hands"));
+		else if (!Cp->Animating()) Fail(Tag + TEXT(":cap-in-hand"), TEXT("the cap didn't unscrew on her neck"));
+		else if (L && L->CapShown(EDIServicePoint::RadCap)) Fail(Tag + TEXT(":cap-in-hand"), TEXT("her radiator still has a cap drawn on it"));
+		else Pass(FString::Printf(TEXT("%s:cap-in-hand (unscrewing at %s)"), *Tag, *Cp->DrawnAt().ToCompactString()));
+	});
 	Wait(1.f);
 	Call(Tag + TEXT(":oil-water"), [this, Tag]() {
 		const FDIFixView& V = Fix()->View();
 		if (!V.bDipstick || !V.bRadCap) Fail(Tag + TEXT(":oil-water"), TEXT("the dipstick or the radiator's cap didn't come out for the host's hands"));
 		else Pass(FString::Printf(TEXT("%s:oil-water (oil at %.2f of the stick, water %.2f)"), *Tag, V.OilMark, V.Water));
+		// (The cap put down, so the hands are free for the dipstick.)
+		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
+		if (Cp && Cp->Animating()) Fail(Tag + TEXT(":cap-to-hand"), TEXT("the cap was still on its way to the hand a second later"));
+		if (K) K->HostDropCarried();
 		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, false);
 	});
 	if (R == 0)
 	{
 		// Found low on both, as every old truck is: the host tops her up from the bench's cans.
 		auto TopUp = [this, Tag](FName Kind, EDIServicePoint At) {
-			Call(Tag + TEXT(":top-up ") + Kind.ToString(), [this, Kind, At]() {
+			const FString Step = Tag + TEXT(":top-up ") + Kind.ToString();
+			Call(Step, [this, Kind, At, Step]() {
 				UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
+				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+				// (Its cap off into the hands, unless it is off already.)
 				H->ServerCap_Implementation(Fix(), At, true);
 				ADIKitItem* Can = nullptr;
 				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
 					if (It->Kind() == Kind && !It->Holder() && !It->FittedTo() && It->Amount() > 0.5f) Can = *It;
-				// (Carried over from the bench.)
-				if (Can) UDIKitComponent::Of(HostPawn())->HostTake(Can);
+				// (Carried over from the bench: taking it puts the cap in the hands down first.)
+				if (Can) K->HostTake(Can);
+				const ADIFillerCap* Cp = Fix()->FillerLook() ? Fix()->FillerLook()->LooseCap(At) : nullptr;
+				if (!Cp) Fail(Step + TEXT(":cap"), TEXT("no cap of that filler off her"));
+				else if (Cp->Holder()) Fail(Step + TEXT(":cap"), TEXT("the cap is still in someone's hands with the can carried"));
+				else if (!Cast<ADIFluidCan>(Can)) Fail(Step + TEXT(":can"), TEXT("the can isn't drawn as a fluid can (Data/Kit/items.json actor)"));
+				else Pass(Step + TEXT(":cap-put-down"));
+				bSawPour = bSawStream = false;
 			});
 			// Poured until the can is empty or she takes no more (nothing has gone in for a second).
 			TSharedRef<float> Idle = MakeShared<float>(0.f), Was = MakeShared<float>(-1.f);
-			Add(Tag + TEXT(":top-up ") + Kind.ToString(), [this, At, Idle, Was](float Dt) {
+			Add(Step, [this, At, Idle, Was](float Dt) {
 				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
 				ADIKitItem* Can = K ? K->Carrying() : nullptr;
 				if (!Can) return true;
@@ -320,13 +397,30 @@ void ADIFixTest::HostRound(int32 R)
 					HostPawn()->FindComponentByClass<UDIFixHands>()->ServerPour_Implementation(Fix(), At, Clock);
 					Clock = 0.f;
 				}
+				if (const ADIFluidCan* FC = Cast<ADIFluidCan>(Can))
+				{
+					bSawPour |= FC->IsPouring() && FC->PourBlend() > 0.9f;
+					bSawStream |= FC->StreamShown();
+				}
 				*Idle = Can->Amount() == *Was ? *Idle + Dt : 0.f;
 				*Was = Can->Amount();
 				return Can->Amount() < 0.1f || *Idle > 1.f;
 			}, 30.f);
-			Call(Tag + TEXT(":top-up ") + Kind.ToString(), [this, At]() {
+			Call(Step, [this, At, Step]() {
+				if (!bSawPour) Fail(Step + TEXT(":pour-shown"), TEXT("the can never tipped over her filler"));
+				else if (!bSawStream) Fail(Step + TEXT(":pour-shown"), TEXT("no stream ran from the can into her filler"));
+				else Pass(Step + TEXT(":pour-shown"));
 				if (UDIKitComponent* K = UDIKitComponent::Of(HostPawn())) K->HostDropCarried();
-				HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), At, false);
+				HostCapOn(At);
+			});
+			Wait(0.2f);
+			Call(Step, [this, At, Step]() {
+				const UDIFillerLook* L = Fix()->FillerLook();
+				const bool bOff = At == EDIServicePoint::RadCap ? Fix()->View().bRadCap : Fix()->View().bOilCap;
+				if (bOff) Fail(Step + TEXT(":cap-on"), TEXT("the cap didn't go back on from the hands"));
+				else if (L && L->LooseCap(At)) Fail(Step + TEXT(":cap-on"), TEXT("the cap went on but is still lying about"));
+				else if (L && !L->CapShown(At)) Fail(Step + TEXT(":cap-on"), TEXT("no cap drawn on her filler"));
+				else Pass(FString::Printf(TEXT("%s:cap-on%s"), *Step, L && L->ScrewingOn(At) ? TEXT(" (screwing down)") : TEXT("")));
 			});
 		};
 		TopUp(TEXT("water"), EDIServicePoint::RadCap);
@@ -337,7 +431,7 @@ void ADIFixTest::HostRound(int32 R)
 			else Pass(FString::Printf(TEXT("%s:topped-up (oil %.2f, water %.2f)"), *Tag, V.OilMark, V.Water));
 		});
 	}
-	else Call(Tag + TEXT(":rad-cap"), [this]() { HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::RadCap, false); });
+	else Call(Tag + TEXT(":rad-cap"), [this]() { HostCapOn(EDIServicePoint::RadCap); });
 	// In her seat: master on, and she won't start.
 	Call(Tag + TEXT(":board"), [this, Tag]() {
 		if (!TheTruck()->Board(HostPawn())) Fail(Tag + TEXT(":board"), TEXT("couldn't get in"));
@@ -673,8 +767,16 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		// Fill her: the cap off, a jerry can poured in, put down.
 		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, true); });
 		Add(Tag + TEXT(":fuel-cap"), [this](float) { return Fix()->View().bFuelCap; }, 5.f);
+		// The guest sees its own hands take the cap as it unscrews (the host spawned it; it came over the wire).
+		Add(Tag + TEXT(":fuel-cap-in-hand"), [this, Tag](float) {
+			const ADIFillerCap* Cp = Cast<ADIFillerCap>(Kit()->Carrying());
+			if (!Cp || Cp->Point() != EDIServicePoint::FuelCap) return false;
+			Pass(Tag + TEXT(":fuel-cap-in-hand"));
+			return true;
+		}, 5.f);
 		Take(TEXT("jerry"));
 		Clock = 0.f;
+		Call(Tag + TEXT(":pour"), [this]() { bSawPour = bSawStream = false; });
 		Add(Tag + TEXT(":pour"), [this](float Dt) {
 			Clock += Dt;
 			if (Clock >= 0.2f)
@@ -683,11 +785,28 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 				Clock = 0.f;
 			}
 			const ADIKitItem* Can = Kit()->Carrying();
+			// (Seen here, on the guest's machine: the host said it pours.)
+			if (const ADIFluidCan* FC = Cast<ADIFluidCan>(Can))
+			{
+				bSawPour |= FC->IsPouring() && FC->PourBlend() > 0.9f;
+				bSawStream |= FC->StreamShown();
+			}
 			return !Can || Can->Amount() < 0.5f;
 		}, 20.f);
+		Call(Tag + TEXT(":pour-seen"), [this, Tag]() {
+			if (!bSawPour || !bSawStream) Fail(Tag + TEXT(":pour-seen"), FString::Printf(TEXT("the guest saw the can tip %d, its stream %d"), bSawPour ? 1 : 0, bSawStream ? 1 : 0));
+			else Pass(Tag + TEXT(":pour-seen"));
+		});
 		Call(Tag + TEXT(":put down"), [this]() { Kit()->ServerDrop(); });
 		Wait(0.8f);
+		// Its cap picked up from where it was put down, and screwed back on.
+		Take(TEXT("fuelCap"));
 		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, false); });
+		Add(Tag + TEXT(":fuel-cap on"), [this, Tag](float) {
+			if (Fix()->View().bFuelCap || Kit()->Carrying()) return false;
+			Pass(Tag + TEXT(":fuel-cap-on"));
+			return true;
+		}, 5.f);
 		Wait(0.5f);
 		// Bleed her: pump the primer with the screw cracked until it gives solid fuel.
 		BleedThrough();

@@ -1,6 +1,10 @@
 {
  "about": "What the thing you look at is, said in the prompt box (Docs/Look.md, Sim/Look/Describe). Hand-edited. Keys: prop:<shed prop> (Data/Shed/placed.json), kit:<item> (Data/Kit/items.json), kind:<vehicle kind>, class:<actor class without its prefix>. A truck's parts are said from her parts register, and a shed upgrade without its own entry from Data/Upgrades/upgrades.json. Keep each about to one short line (96 characters at most; SimTest/Look checks).",
  "things": {
+  "kit:plate": {
+   "name": "Steel plate",
+   "about": "30 x 30 cm of sheet steel: point it at a rust hole and it is cut to fit"
+  },
   "kind:ranger": {
    "name": "Ranger",
    "about": "Ex-army 4x4 cargo truck, the first truck: tough, slow and easy to fix"
@@ -102,12 +106,32 @@
    "about": "Fuel to fill a truck's tank"
   },
   "kit:water": {
-   "name": "Can of water",
+   "name": "Big bottle of water",
    "about": "Tops up a radiator"
   },
   "kit:engineOil": {
    "name": "Can of engine oil",
    "about": "Tops up an engine's oil"
+  },
+  "kit:drainTub": {
+   "name": "Drain tub",
+   "about": "Slid under a sump plug or radiator tap, catches the old oil or coolant as it drains"
+  },
+  "kit:wasteDrum": {
+   "name": "Waste oil drum",
+   "about": "Tip full drain tubs into its funnel; the parts van takes the waste from the delivery spot"
+  },
+  "kit:fuelCap": {
+   "name": "Tank's filler cap",
+   "about": "Screws on her fuel tank's filler; off to fill her"
+  },
+  "kit:radCap": {
+   "name": "Radiator cap",
+   "about": "Screws on her radiator's neck; off to top up her water"
+  },
+  "kit:oilCap": {
+   "name": "Oil filler cap",
+   "about": "Screws on her engine's oil filler; off to top up her oil"
   },
   "kit:booster": {
    "name": "Booster pack",
@@ -180,10 +204,6 @@
   "prop:body_press": {
    "name": "Bench press",
    "about": "Presses bent parts straight: carry a part to it to lay it in"
-  },
-  "prop:box_cardboard": {
-   "name": "Box of blast grit",
-   "about": "The grit in stock for the sandblaster"
   },
   "prop:cardboard_box_01": {
    "name": "Cardboard box",
@@ -305,13 +325,17 @@
    "name": "Plastic jerry can",
    "about": "A can for water or fuel"
   },
-  "prop:portable_generator": {
-   "name": "Generator",
-   "about": "Power for the work lights away from the shed"
+  "prop:small_generator": {
+   "name": "Small generator",
+   "about": "2 kW for the work lights away from the shed; the welder trips it"
+  },
+  "prop:field_generator": {
+   "name": "Field generator",
+   "about": "6 kW out on a job: the welder and the work lights together"
   },
   "prop:portable_welding_cart": {
    "name": "Welder",
-   "about": "Welds patches into rusted panels"
+   "about": "Welds steel plates over rust holes; plug it into the mains or the field generator"
   },
   "prop:power_box_01": {
    "name": "Power box",
@@ -456,6 +480,26 @@
   "prop:lean_to": {
    "name": "Lean-to",
    "about": "A roof on posts by the shed: anything under it stays dry"
+  },
+  "prop:cb_aerial": {
+   "name": "CB aerial",
+   "about": "A tall whip on a pole up the back wall: the shed's set hears further and clearer"
+  },
+  "prop:df_loop": {
+   "name": "Direction-finding loop",
+   "about": "A loop aerial on a turntable: the call-ins' wedges come narrower"
+  },
+  "prop:wall_map": {
+   "name": "Wall map",
+   "about": "The estate under glass, pins in it: jobs not yet found are plotted on your map"
+  },
+  "prop:job_blackboard": {
+   "name": "Job blackboard",
+   "about": "Chalked up with work: two more jobs on offer at once"
+  },
+  "prop:phone_bell": {
+   "name": "Telephone bell",
+   "about": "The line from the estate office: new jobs come in twice as often"
   },
   "prop:hardstanding": {
    "name": "Hardstanding",

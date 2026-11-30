@@ -174,6 +174,24 @@ if (-not $NoLaunch) {
     $Shop | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the parts book doesn't sell in the package ($(Why $Shop))") }
 }
+if (-not $NoLaunch) {
+    # A truck's lamps, engine bay, levers, winch and climbing (Tools/bay_test.ps1, Vehicle/DIBayTest.h):
+    # one press of Jump gets you up onto her bonnet (0.5.2 shipped with nobody able to get up there, and
+    # this check had never run on a package).
+    $Bay = & (Join-Path $Repo "Tools\bay_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Bay | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
+}
+if (-not $NoLaunch) {
+    # The start of the game as a player sees it (Tools/load_test.ps1, UI/DILoadingScreen.h, Docs/Loading.md):
+    # the loading splash over the title and over Start Solo, then the first minute's frame rate. It records the
+    # pipeline states met (-logPSO) for the bundled PSO cache the next package cooks in (Tools/release/pso_cache.ps1).
+    # Reported, not yet a gate: until its first run on the PC shows what the first minute really is.
+    $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
+    $Load | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Write-Output "release: warning, the first minute is slow ($(Why $Load))" }
+    & (Join-Path $Repo "Tools\release\pso_cache.ps1") -Game $Exe -Engine $Engine *>&1 | ForEach-Object { Write-Output $_ }
+}
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.
 if ($Failed.Count -gt 0) {
     $Failed | ForEach-Object { Write-Output "release check failed: $_" }

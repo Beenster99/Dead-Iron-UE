@@ -59,6 +59,37 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	HasRear2 = R2 && R2->IsObject();
 	if (HasRear2) Rear2 = {R2->Num("z"), R2->Num("halfTrack")};
 	Tracked = J.Get("track") && J.Get("track")->IsObject();
+	if (Tracked)
+	{
+		const Json& Tr = *J.Get("track");
+		auto& K = Track;
+		K.Stations.clear();
+		if (const Json* St = Tr.Get("stations"))
+			for (const Json& Z : St->A) K.Stations.push_back(Z.N);
+		if (K.Stations.size() < 2) return Fail("track.stations: two or more");
+		K.HalfTrack = Tr.Num("halfTrack");
+		K.Width = Tr.Num("width");
+		K.Inertia = Tr.Num("inertia");
+		K.SteerRatio = Tr.Num("steerRatio", 1);
+		K.LeverCurve = Tr.Num("leverCurve", 2);
+		K.SteerTorque = Tr.Num("steerTorque");
+		K.TrainDrag = Tr.Num("trainDrag");
+		K.OffRolling = Tr.Num("offRolling", 1);
+		K.WalkOn = Tr.Num("walkOn", 1);
+		K.WalkSteer = Tr.Num("walkSteer");
+		K.WalkSpeed = Tr.Num("walkSpeed");
+		K.ThrowScrub = Tr.Num("throwScrub");
+		K.ThrowTime = Tr.Num("throwTime");
+		K.WheelSeized = Tr.Num("wheelSeized");
+		K.OilFrees = Tr.Num("oilFrees", 1);
+		K.Spread = Tr.Num("spread", 1);
+		K.SideMu = Tr.Num("sideMu", 1);
+		K.Scrub = Tr.Num("scrub");
+		K.Tear = Tr.Num("tear");
+		K.Press = int(Tr.Num("press", 1));
+		K.Brake = Tr.Num("brake");
+		K.Hand = Tr.Num("hand");
+	}
 	Trailer = J.Get("trailer") && J.Get("trailer")->IsObject();
 
 	const Json& Wh = Obj(J, "wheel");
@@ -78,6 +109,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 
 	Steering.MaxDeg = Obj(J, "steering").Num("maxDeg");
 	Steering.Rate = Obj(J, "steering").Num("rate");
+	Steering.Rear = Obj(J, "steering").Num("rear", 0);
 
 	const Json& E = Obj(J, "engine");
 	Engine.TorqueCurve.clear();
@@ -112,6 +144,15 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Engine.Ether = {Et.Num("fireRpm"), Et.Num("fireLess"), Et.Num("torque"), Et.Num("use"), Et.Num("evaporate"), Et.Num("knockAbove"), Et.Num("wear")};
 	const Json& Dr = Obj(E, "drown");
 	Engine.Drown = {Dr.Num("ingest"), Dr.Num("lockAt", 1), Dr.Num("bendRpm"), Dr.Num("bend"), Dr.Num("expel")};
+	const Json& Ig = Obj(E, "ignition");
+	const Json& IgS = Obj(Ig, "spark");
+	Engine.Ignition.Spark = {IgS.Num("lowVolts", 20), IgS.Num("noVolts", 15), IgS.Num("fires", 0.35)};
+	const Json& IgC = Obj(Ig, "choke");
+	Engine.Ignition.Choke = {IgC.Num("coldBelow", 0.5), IgC.Num("coldFire", 2.4), IgC.Num("richSmoke", 0.5), IgC.Num("richMiss", 0.25), IgC.Num("coldEven", 0.3), IgC.Num("coldThin", 1.5)};
+	const Json& Gl = Obj(E, "glow");
+	Engine.Glow = {!Engine.Petrol && !Trailer && Gl.Bool("on", true), Gl.Num("coldFire", 2.2), Gl.Num("coldMiss", 0.5)};
+	const Json& IgK = Obj(Ig, "carb");
+	Engine.Ignition.Carb = {IgK.Num("refill", 0.3), IgK.Num("gumFill", 0.25), IgK.Num("gumMiss", 0.55), IgK.Num("gumClears", 1800)};
 
 	const Json& El = Obj(J, "electrics");
 	Electrics.RestVolts0 = Obj(El, "restVolts").At(0);
@@ -135,6 +176,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Horn.Air = Ho.Num("air") > 0.5;
 	HasAir = Obj(J, "air").Num("on") > 0.5;
 	RadioBearing = Obj(J, "radio").Num("bearing", 1);
+	RadioRange = Obj(J, "radio").Num("range", 0);
 
 	const Json& Fu = Obj(J, "fuelSystem");
 	FuelSystem.Capacity = Fu.Num("capacity");

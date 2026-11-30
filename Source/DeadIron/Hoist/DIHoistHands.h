@@ -13,6 +13,9 @@
 // every held thing's (Gear/DICarryHands: left mouse or G at the orange square, when the hook has nothing
 // to do with the click).
 // The prompt goes in the band above the hot bar, with what the hook carries against its 10 t.
+// A truck crane's controls (VehicleUpgrades/DITruckCrane) are the same remote: Left / Right turn the
+// crane (its hook toward your left / right), Page Up / Page Down (LB + D-pad down / LB + left stick click)
+// run its boom out / in, and what it carries is against what it lifts at that reach.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -37,8 +40,9 @@ public:
 	// Whether the team has bought the hoist (a shed upgrade).
 	bool Bought() const;
 	// The remote's buttons, held (-1, 0, +1): resent while held, so a dropped remote stops the hoist.
+	// (Turn: a truck crane's slew, VehicleUpgrades/DITruckCrane.)
 	UFUNCTION(Server, Unreliable)
-	void ServerControl(ADIOverheadHoist* Hoist, int8 Travel, int8 Lift);
+	void ServerControl(ADIOverheadHoist* Hoist, int8 Travel, int8 Lift, int8 Turn);
 	// Its Use button: what the hoist offers now.
 	UFUNCTION(Server, Reliable)
 	void ServerUse(ADIOverheadHoist* Hoist);
@@ -66,5 +70,5 @@ private:
 
 	FString Prompt, Said;
 	double SaidAge = 0.0, SendAge = 0.0;
-	int8 SentTravel = 0, SentLift = 0;
+	int8 SentTravel = 0, SentLift = 0, SentTurn = 0;
 };

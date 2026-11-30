@@ -94,10 +94,10 @@
   },
   {
    "id": "workbench",
-   "name": "Workbench and vice",
+   "name": "Workbench",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "A proper bench with a vice, a toolbox and a pillar drill, and a booster pack always to hand by it for a flat battery. The battery charger and the tool board go on it.",
+   "gives": "A proper bench to lay parts and tools on, with a booster pack always to hand by it for a flat battery. The battery charger and tool board go on it.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -199,11 +199,21 @@
   },
   {
    "id": "generator",
-   "name": "Generator",
+   "name": "Small generator",
    "group": "Comfort and light",
    "price": 240,
-   "gives": "A 2 kW diesel generator on a frame, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night.",
+   "gives": "A small 2 kW diesel generator in a tube cage, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night. Too small for the welder: its arc trips it.",
    "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "field_generator",
+   "name": "Field generator",
+   "group": "Comfort and light",
+   "price": 900,
+   "gives": "An ex-army 6 kW diesel welder-set on a frame with two wheels and lifting handles. Big enough for the welder and the work lights together out on a job. A 20 litre tank, filled from a jerry can.",
+   "stage": "c1",
    "needs": [],
    "built": true
   },
@@ -354,17 +364,12 @@
    "name": "Welder",
    "group": "Tools and bench",
    "price": 700,
-   "gives": "A MIG welder on its cart: patches go into rusted-through panels, so their holes close twice as fast in the shed.",
+   "gives": "A MIG welder on its cart, its own 3-pin lead and a torch on a 4 m lead. Plug it into a wall socket, or the field generator out on a job (it trips the small generator), and weld steel plates over rust holes: an alternative to filler. Carried out on a truck like any shed kit.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": true,
-   "boost": {
-    "what": "fill",
-    "x": 2,
-    "reach": 1500
-   }
+   "built": true
   },
   {
    "id": "parts_washer",
@@ -436,64 +441,70 @@
    "name": "Base CB with a tall aerial",
    "group": "Finding work",
    "price": 500,
-   "gives": "Hear call-ins from further away, and clearer.",
+   "gives": "A tall aerial up the back wall for the shed's set: call-ins come from up to 40% further off, and callers sound clearer, so their wedges on the map are a fifth narrower.",
    "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "cbReach"
   },
   {
    "id": "df_loop",
    "name": "Direction-finding loop",
    "group": "Finding work",
    "price": 800,
-   "gives": "Narrower wedges on the map.",
+   "gives": "A loop aerial on a turntable over the shed's set: call-ins' wedges on the map are half as wide, and so are the bearings the trucks' sets take.",
    "stage": "c1",
    "needs": [
     "base_cb"
    ],
-   "built": false
+   "built": true,
+   "unlocks": "cbNarrow"
   },
   {
    "id": "wall_map",
    "name": "Wall map of the estate",
    "group": "Finding work",
    "price": 150,
-   "gives": "Plot wedges and pin every open job.",
+   "gives": "The estate's map on the wall, to plot on: every job not yet found is pinned on your map in green where its call-in and bearings agree.",
    "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "plot"
   },
   {
    "id": "second_board",
-   "name": "Second noticeboard",
+   "name": "Job blackboard",
    "group": "Finding work",
    "price": 400,
-   "gives": "More contracts on offer at once.",
+   "gives": "A blackboard on the west wall to chalk up more work: two more jobs on offer on the noticeboard at once.",
    "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "moreBoard"
   },
   {
    "id": "telephone",
-   "name": "Telephone",
+   "name": "Telephone line and bell",
    "group": "Finding work",
    "price": 600,
-   "gives": "Standing contracts and commissions.",
-   "stage": "c5",
+   "gives": "A line from the estate office and a bell by the parts book: new jobs come to the noticeboard twice as often.",
+   "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "phoneLine"
   },
   {
    "id": "truck_cb",
    "name": "CB set for each truck",
    "group": "Fleet",
    "price": 300,
-   "gives": "Call-ins and cross-bearings on the road.",
+   "gives": "A CB set under every truck's dash: hear call-ins, call back and order by radio from the cab, and take bearings out on the estate. Without it, only the shed's set works.",
    "stage": "c1",
    "needs": [
     "base_cb"
    ],
-   "built": false
+   "built": true,
+   "unlocks": "cabCB"
   },
   {
    "id": "lean_to",

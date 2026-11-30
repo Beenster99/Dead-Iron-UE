@@ -62,6 +62,9 @@ public:
 	float RestFit() const { return RestMiss; }
 	// The time the last pose took (ms), and the Self copy's nudge to the camera (cm).
 	double LastCostMs() const { return CostMs; }
+	// Someone else's character: how far his body was moved to the floor from this machine's copy of his
+	// capsule (cm, + up; 0 when it stands right). The co-op crouch check reads it.
+	double FloorOffset() const { return FloorFix; }
 	FVector SelfNudge() const { return Nudge; }
 	UPoseableMeshComponent* BodyMesh() const { return Body; }
 	UPoseableMeshComponent* SelfMesh() const { return Self; }
@@ -86,6 +89,7 @@ private:
 	FVector Nudge = FVector::ZeroVector;
 	FLinearColor Jacket = FLinearColor(0.09f, 0.17f, 0.32f);
 	double CostMs = 0.0;
+	double FloorFix = 0.0;
 	float RestMiss = 0.f;
 	float Skipped = 0.f;   // far away: posed less often, the time saved up
 

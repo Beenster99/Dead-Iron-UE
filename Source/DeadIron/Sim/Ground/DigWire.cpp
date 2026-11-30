@@ -262,7 +262,7 @@ bool FDigReceiver::ApplyDelta(const uint8_t* Data, size_t Size)
 	{
 		FDigOp Op;
 		const uint8_t Kind = R.U8();
-		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Forget)) return false;
+		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Level)) return false;
 		Op.Kind = static_cast<FDigOp::EKind>(Kind);
 		if (Op.Kind == FDigOp::EKind::Forget)
 			Op.Key = R.Zig();

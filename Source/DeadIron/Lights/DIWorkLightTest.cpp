@@ -16,6 +16,8 @@
 #include "Gear/DIGearSubsystem.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "Lights/DIWorkPower.h"
 #include "Lights/Power.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -211,8 +213,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		}
 		Pass(TEXT("floor (every light on the shed's floor, in the shed)"));
 		if (Pw->NumSockets() < 2) return Fail(TEXT("plug"), FString::Printf(TEXT("%d wall sockets in the shed (placed.json \"sockets\", /Game/Lights/SM_DIWallSocket)"), Pw->NumSockets()));
-		for (int32 S = 0; S < Pw->NumSockets(); ++S)
-			if (!Pw->SocketMesh(S) || !Pw->SocketMesh(S)->GetStaticMesh()) return Fail(TEXT("plug"), TEXT("a wall socket has no mesh (run Tools/lights/ue_import_lights.py)"));
+		for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
+			if (!Pw->SocketMesh(Si) || !Pw->SocketMesh(Si)->GetStaticMesh()) return Fail(TEXT("plug"), TEXT("a wall socket has no mesh (run Tools/lights/ue_import_lights.py)"));
 		Pass(TEXT("stood"));
 		Next();
 		return;
@@ -271,13 +273,13 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		SocketIx = -1;
 		float Best = TNumericLimits<float>::Max();
-		for (int32 S = 0; S < Pw->NumSockets(); ++S)
+		for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
 		{
 			FVector At;
 			FRotator Rot;
-			if (!Pw->SocketOutlet(S, 0, At, Rot)) continue;
+			if (!Pw->SocketOutlet(Si, 0, At, Rot)) continue;
 			const float D = FVector::Dist(At, Tr->LeadOut());
-			if (D < Best) { Best = D; SocketIx = S; }
+			if (D < Best) { Best = D; SocketIx = Si; }
 		}
 		if (SocketIx < 0) return Fail(TEXT("plug"), TEXT("no wall socket to plug into"));
 		FVector At;
@@ -326,8 +328,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			H->ServerTakePlug(L);
 			if (L->PlugHolder() != P) return Fail(TEXT("plug"), FString::Printf(TEXT("couldn't take the %s's plug"), *L->Label()));
 			TArray<TPair<float, int32>> Near;
-			for (int32 S = 0; S < Pw->NumSockets(); ++S)
-				if (Pw->SocketOutlet(S, 0, At, Rot)) Near.Add({ float(FVector::Dist(At, L->LeadOut())), S });
+			for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
+				if (Pw->SocketOutlet(Si, 0, At, Rot)) Near.Add({ float(FVector::Dist(At, L->LeadOut())), Si });
 			Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
 			for (const TPair<float, int32>& N : Near)
 			{
@@ -382,6 +384,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		{
 			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(W->Label() == Light(TEXT("trolley"))->Label() ? TEXT("click") : TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
 			if (W->LensGlow() <= 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lens doesn't glow (/Game/Lights/M_DIWorkLens?)"), *W->Label()));
+			if (!W->BeamMesh() || !W->BeamMesh()->IsVisible() || !W->BeamMesh()->GetStaticMesh() || !W->BeamMesh()->GetMaterial(0) || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial() || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial()->GetName().Contains(TEXT("DIWorkBeam")))
+				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s shows no beam in the air (/Game/Lights/M_DIWorkBeam?)"), *W->Label()));
 			if (!W->Lamp()->CastShadows || W->Lamp()->AttenuationRadius > DeadIronLights::MostRadiusCm)
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lamp isn't set from lights.json"), *W->Label()));
 			StandPlayer(W->GetActorLocation() - W->GetActorForwardVector() * 150.f, W->GetActorRotation().Yaw);
@@ -392,7 +396,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 11:
 		if (StepAge < 0.5) return;
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
-			if (W->IsOn() || W->Lamp()->IsVisible() || W->LensGlow() > 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't go off"), *W->Label()));
+			if (W->IsOn() || W->Lamp()->IsVisible() || W->LensGlow() > 0.f || W->BeamMesh()->IsVisible()) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't go off"), *W->Label()));
 		Pass(TEXT("click (on the lamp head: switched, not taken)"));
 		Pass(TEXT("switch"));
 		Next();
@@ -628,7 +632,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		if (!Pw) return Fail(TEXT("power"), TEXT("no ADIWorkPower in the level"));
 		TArray<AActor*> Gens = Pw->Generators();
-		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's portable_generator tagged DIUpgrade_generator?)"));
+		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's small_generator tagged DIUpgrade_generator?)"));
 		Generator = Gens[0];
 		ADIWorkLight* L = Light(TEXT("trolley"));
 		if (!L->HasPower()) return Fail(TEXT("power"), TEXT("in the shed the trolley light has no power (plugged into the wall)"));

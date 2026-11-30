@@ -576,7 +576,8 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel"
  },
  "ctis": {
   "inflate": 0.035,
@@ -608,6 +609,30 @@
   "electric": 0,
   "electricSpeed": 0.16,
   "drain": 0.0025
+ },
+ "underlift": {
+  "about": "V5's underlift kit (Docs/Haul.md \"Towing\"): off as she comes. Its cradle behind her tail (design frame), raised lift m to carry a truck by her front, no more than capacity kg on that truck's front axle.",
+  "on": 0,
+  "at": [0, 0.55, 5.6],
+  "lift": 0.6,
+  "capacity": 6000
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.43,
+   4.99
+  ],
+  "hookRest": [
+   0,
+   0.43,
+   5.14
+  ],
+  "maxCable": 30,
+  "speed": 0.16,
+  "speedRpm": 1000,
+  "pull": 66000
  },
  "towPoints": {
   "front": [

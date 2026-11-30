@@ -18,7 +18,9 @@
 // (pressure, flats), mud, grass, the dig map's ruts, her body touching the ground, posts and trees,
 // planks under her wheels (IBoards), pulls from outside (winch cables, ropes) as forces, with her
 // winch's drag on her engine (Sim/Recovery steps the winch itself), and water (IWater: wading,
-// buoyancy, the current, a drowned engine; Wading.h). Not yet: tracks, the soft shell (softBody.ts:
+// buoyancy, the current, a drowned engine; Wading.h), and tracks (Dead Iron run 4: road wheels on rays,
+// two tracks and a steering gear in the driveline, two steering levers, thrown, broken and seized
+// tracks). Not yet: the soft shell (softBody.ts:
 // her body points are the rigid ones), trailers' drawbars, transporter decks, drive-up ramps,
 // bridges, a petrol engine's ignition.
 //
@@ -125,6 +127,10 @@ struct SystemsState
 	// only by an oil temperature gauge; nothing else in her sim turns on it.
 	double OilTemp = 0;
 	double OilAge = 0, FilterAge = 0;
+	// (Dead Iron UE: oil and coolant draining, Docs/Fix.md "Oil changes and coolant flushes") How worn her
+	// coolant is, 0 fresh .. 1 rusty and spent, as OilAge is her oil's. The truck sim doesn't read it; the
+	// fixing ages it as she runs (Sim/Fix/Drain) and her radiator clogs with it.
+	double CoolantAge = 0;
 	bool FilterOff = false;
 	double Ether = 0;
 	bool Cracked = false; // injectors cracked open (to blow water out)
@@ -168,6 +174,17 @@ struct TruckState
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)
 	bool Heater = false; // (V4) her cab heater's switch: with a heater fitted, her water's heat goes into her cab
+	bool Blade = false, Spade = false;       // (V5) her dozer blade and recovery spade switches: down (Sim/VehicleUpgrades/GroundKit)
+
+	// (A tracked vehicle, Dead Iron run 4.) Her two steering levers, left and right, 0..1 back: Steer is
+	// right less left (set both through SteerTracked / PullLever). Her sprockets' speeds (rad/s), kept
+	// apart from her road wheels' only while a track is off her. Her track tensioners backed off, and
+	// how long each slack track has been scrubbing sideways (s).
+	double Levers[2] = {0, 0};
+	bool HasSprockets = false;
+	double Sprockets[2] = {0, 0};
+	bool Slack[2] = {false, false};
+	double SlackScrub[2] = {0, 0};
 
 	EngineState Engine;
 	SystemsState Systems;
@@ -184,6 +201,9 @@ struct TruckState
 
 	// Parts (see the header): the slots and places with nothing in them, and the parts that differ from her own.
 	std::vector<std::string> Gone;
+	// The places on her with a fixing undone (Dead Iron `unbolted`): the Workshop writes it with Gone.
+	// The truck sim reads it for her spark plugs: one screwed out does not fire (Docs/SparkPlugs.md).
+	std::vector<std::string> Loosened;
 	std::vector<FittedPart> Fit;
 	double OwnWear = 0;  // how worn her own parts are (Dead Iron ownWear: her age)
 	double MassOff = 0;  // her mass less the parts gone (Dead Iron goneMass), kg
@@ -202,12 +222,28 @@ struct TruckState
 	uint32_t Events = 0; // ETruckEvent, OR-ed in by each step; the caller clears it
 
 	bool IsGone(const char* Slot) const;
+	bool IsLoosened(const char* Place) const;
 	const FittedPart* FitIn(const char* Slot) const;
 	// A fault of the part in a slot (0: none, or no part there): Dead Iron faultIn.
 	double FaultIn(const char* Slot, const char* Fault) const;
 	void SetFault(const char* Slot, const char* Fault, double Amount);
 	double PartWear(const char* Slot) const;
+	// A part taken off her: what was in that slot (its wear and faults) goes with it, and the slot is hers
+	// again as she came (Dead Iron UE: a fouled plug, a seized starter travel with the part, so a new one
+	// put in her place mends it). PutPart puts one back in: its own record replaces the slot's.
+	FittedPart TakePart(const char* Slot);
+	void PutPart(const FittedPart& P);
 };
+
+// A tracked vehicle's steering (Dead Iron's `steer`, `leverL` and `leverR` intents, simulation.ts). She has
+// no wheel: a steer of -1..1 (the keys, a stick, a pad) pulls back the lever on the side to turn to by as
+// much; a lever worked by hand (Side 0 left, 1 right, 0..1 back) sets Steer to right less left. On a
+// truck on wheels SteerTracked is only her steering and PullLever does nothing.
+void SteerTracked(TruckState& S, double Steer);
+void PullLever(TruckState& S, int Side, double Pull);
+// The game's controls onto her (Dead Iron UE, Vehicle/DITruck): a lever held back by hand wins; with both
+// forward, her steer (the keys, a stick, a pad, a test's driver) moves them. On wheels only Steer counts.
+void SteerFromControls(TruckState& S, double Steer, double LeverL, double LeverR);
 
 // Her winch, stepped inside her own step at the place Dead Iron's stepTruck steps it (Sim/Recovery's
 // world implements it: the cable, the hook, what it is on). Within the step, before her engine: how
@@ -289,12 +325,16 @@ public:
 	double OverallRatio(int Gear, int Range) const;
 	double FullTorque(double Rpm) const;
 	double RestLength(bool Front) const;
+	// Wheel i's spring at rest (a tracked vehicle's road wheels each have their own: trackMounts).
+	double RestLengthOf(size_t i) const;
 
 private:
 	// The water's part of a step (Wading.cpp): forces on her chassis into Force and Torque (about Pos).
 	void InWater(TruckState& S, double Dt, const IWater& Water, const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel, V3& Force, V3& Torque) const;
 	// Wheel outputs, wet brakes, damp electrics and fuel when there is no water near (they dry).
 	void DryOut(TruckState& S, double Dt) const;
+	// A tracked vehicle's tracks thrown by scrubbing while slack, and walked back on (Dead Iron stepTracks).
+	void StepTracks(TruckState& S, double SprocketL, double SprocketR, double Dt) const;
 
 	const VehicleSpec& T;
 	const SimWorld& W;

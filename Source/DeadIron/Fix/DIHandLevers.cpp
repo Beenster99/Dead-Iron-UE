@@ -10,6 +10,7 @@
 #include "Sim/Fix/HandLevers.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DIShapeLook.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -42,10 +43,11 @@ UStaticMeshComponent* UDIHandLevers::Shape(ADITruck* T, const TCHAR* Mesh, uint3
 	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, Mesh)) S->SetStaticMesh(M);
 	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	S->SetCastShadow(true);
-	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+	// (Her own metal look in Dead Iron's colour, not a grey box: the rod bright steel, knobs and box painted.)
+	const bool bRod = FCString::Strcmp(Mesh, CylinderPath) == 0;
+	const FLinearColor Colour = FLinearColor::FromSRGBColor(FColor(uint8((Hex >> 16) & 0xff), uint8((Hex >> 8) & 0xff), uint8(Hex & 0xff)));
+	if (UMaterialInstanceDynamic* M = DIShapeLook::Make(this, Colour, bRod ? TEXT("Steel") : TEXT("BlackMetal"), bRod ? 0.8f : 0.f, bRod ? 0.35f : 0.5f))
 	{
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, this);
-		M->SetVectorParameterValue(TEXT("Color"), FLinearColor::FromSRGBColor(FColor(uint8((Hex >> 16) & 0xff), uint8((Hex >> 8) & 0xff), uint8(Hex & 0xff))));
 		S->SetMaterial(0, M);
 		Looks.Add(M);
 	}
@@ -109,7 +111,7 @@ void UDIHandLevers::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	const FTransform& X = T->GetActorTransform();
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
 	const UDITeardownComponent* TD = GetOwner()->FindComponentByClass<UDITeardownComponent>();
-	const bool bEngine = !(TD && TD->IsGone(TEXT("engine")));
+	const bool bEngine = !(TD && TD->NoEngine());
 
 	// ---- the primer: a stroke down and back for each the host counts ----
 	if (bFirst)

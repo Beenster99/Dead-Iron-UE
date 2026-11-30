@@ -69,6 +69,9 @@ public:
 	bool HostGrant(const FString& Id, FString& Say);
 	// Interact at an upgrade's prop (the stove, the wireless): false and Say why not.
 	bool HostUse(const FString& Id, APawn* By, FString& Say);
+	// Host: everyone by a stove (any of Stoves, within 8 m) waits for first light: the clock to 7 o'clock.
+	// The shed's stove, and a truck's tea stove (Vehicle upgrades V5). False and Say why not (day, someone away).
+	static bool HostWaitForMorning(const UObject* WorldContext, const TArray<FVector>& Stoves, FString& Say);
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
 	// Every kit spot the host keeps: (upgrade, kind, where).

@@ -1,7 +1,10 @@
 #include "Game/DIPlayerController.h"
 #include "Vehicle/DITruck.h"
 
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
 #include "Game/DIAutoTest.h"
+#include "Sim/Fix/Diagnosis.h"
 #include "Game/DICharacter.h"
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
@@ -11,7 +14,9 @@
 #include "MapBaker/DIMapTransfer.h"
 #include "Pad/DIPlayStationPad.h"
 #include "UI/DIInputDevice.h"
+#include "UI/DILoadingScreen.h"
 #include "UI/DIMenus.h"
+#include "VehicleUpgrades/SDITruckSheets.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -62,6 +67,8 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 	if (!IsLocalController()) return;
+	// Nothing but the loading splash while it's up (UI/DILoadingScreen.h).
+	if (UDILoadingScreen::IsUp(this)) return;
 	// (A menu or the help screen with the keyboard takes its own Help key; this is for play.)
 	if (!Menu.IsValid())
 	{
@@ -69,6 +76,8 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 		const bool bDriving = Cast<ADITruck>(GetPawn()) != nullptr;
 		if (FDIKeys::Just(this, EDIKey::Help) || FDIKeys::PadJust(this, EDIKey::Help, bDriving)) ToggleHelp();
 		else if (FDIKeys::Just(this, EDIKey::Menu) || FDIKeys::PadJust(this, EDIKey::Menu, bDriving)) TogglePause();
+		// Your trucks (Tab, LB + View): every truck's build sheet; the page shuts itself on the same key.
+		else if (FDIKeys::Just(this, EDIKey::Trucks) || FDIKeys::PadJust(this, EDIKey::Trucks, bDriving)) OpenTrucks();
 	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
 	SoundVolumesIn -= DeltaTime;
@@ -120,6 +129,7 @@ void ADIPlayerController::ShowTitle()
 
 void ADIPlayerController::TogglePause()
 {
+	if (UDILoadingScreen::IsUp(this)) return;
 	if (IsHelpUp())
 	{
 		CloseHelp();
@@ -159,14 +169,44 @@ void ADIPlayerController::OpenHelp(const FString& Topic)
 	}
 	HelpReturn = IsTitleUp() ? EHelpReturn::Title : (Menu.IsValid() ? EHelpReturn::Pause : EHelpReturn::None);
 	FString Start = Topic;
+	// "What's wrong with her?": the truck you're in, or the nearest you stand beside, gets her own page (the
+	// cheat, Sim/Fix/Diagnosis), and F1 opens at it when she has anything wrong. Docs/Diagnosis.md.
+	FString Extra;
+	if (const UDIFixComponent* Fix = HelpTruckFix())
+	{
+		Extra = Fix->HerTopicText();
+		if (Start.IsEmpty() && Fix->HerTrouble()) Start = UTF8_TO_TCHAR(DeadIronFix::HerFaultsId);
+	}
 	if (Start.IsEmpty() && Cast<ADITruck>(GetPawn())) Start = TEXT("driving");
-	TSharedRef<SDIHelpScreen> Screen = SNew(SDIHelpScreen).Owner(this).StartTopic(Start);
+	TSharedRef<SDIHelpScreen> Screen = SNew(SDIHelpScreen).Owner(this).StartTopic(Start).ExtraTopic(Extra);
 	PutUp(Screen, false);
 	bHelp = true;
 	HelpScreen = Screen;
 	if (TSharedPtr<SWidget> Box = Screen->SearchBox()) FSlateApplication::Get().SetKeyboardFocus(Box);
 	// Alone the world stops, as for the Esc menu; in co-op it carries on.
 	if (HelpReturn == EHelpReturn::None && GetWorld() && GetWorld()->GetNetMode() == NM_Standalone) SetPause(true);
+}
+
+const UDIFixComponent* ADIPlayerController::HelpTruckFix() const
+{
+	const APawn* P = GetPawn();
+	if (!P || !GetWorld()) return nullptr;
+	const ADITruck* Best = Cast<ADITruck>(P);
+	if (!Best)
+	{
+		// On foot: the nearest truck within 8 m (beside her, at her bonnet, under her).
+		double BestD2 = FMath::Square(800.0);
+		for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+		{
+			const double D2 = FVector::DistSquared(It->GetActorLocation(), P->GetActorLocation());
+			if (D2 < BestD2 && It->FindComponentByClass<UDIFixComponent>())
+			{
+				BestD2 = D2;
+				Best = *It;
+			}
+		}
+	}
+	return Best ? Best->FindComponentByClass<UDIFixComponent>() : nullptr;
 }
 
 void ADIPlayerController::CloseHelp()
@@ -178,6 +218,14 @@ void ADIPlayerController::CloseHelp()
 	if (Back == EHelpReturn::Title) ShowTitle();
 	else if (Back == EHelpReturn::Pause) PutUp(SNew(SDIFrontMenu).Owner(this).Title(false), false);   // still paused if it was
 	else if (IsPaused()) SetPause(false);
+}
+
+void ADIPlayerController::OpenTrucks()
+{
+	if (!IsLocalController() || Menu.IsValid()) return;
+	TSharedRef<SDITruckSheets> Page = SNew(SDITruckSheets).Owner(this);
+	OpenPanel(Page, Page);
+	UE_LOG(LogDeadIron, Display, TEXT("trucks: Your trucks open: %s"), *FString::Join(Page->Lines(), TEXT(" | ")));
 }
 
 void ADIPlayerController::OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus)
@@ -202,6 +250,8 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	bTitle = bIsTitle;
 	MenuHolder = SNew(SWeakWidget).PossiblyNullContent(Widget);
 	Viewport->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 10);
+	// Under the loading splash the splash keeps the keys; AfterLoading gives the menu them.
+	if (UDILoadingScreen::IsUp(this)) return;
 	bShowMouseCursor = true;
 	FInputModeGameAndUI Mode;
 	Mode.SetWidgetToFocus(Widget);
@@ -211,6 +261,26 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	// Your character lets go of the controls while a menu is up.
 	SetIgnoreMoveInput(true);
 	SetIgnoreLookInput(true);
+}
+
+void ADIPlayerController::AfterLoading()
+{
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	if (Menu.IsValid())
+	{
+		bShowMouseCursor = true;
+		FInputModeGameAndUI Mode;
+		Mode.SetWidgetToFocus(Menu);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Mode.SetHideCursorDuringCapture(false);
+		SetInputMode(Mode);
+		SetIgnoreMoveInput(true);
+		SetIgnoreLookInput(true);
+		return;
+	}
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
 }
 
 void ADIPlayerController::TakeDown()

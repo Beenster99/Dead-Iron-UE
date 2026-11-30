@@ -3,7 +3,7 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, bays, bay lines, floor paint, pit, inspection pit, underneath, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
+keywords: shed, barn, bays, bay lines, bay numbers, floor paint, pit, inspection pit, underneath, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
@@ -17,9 +17,9 @@ hanging from the purlins. It is lit day and night.
 
 | Where | What |
 |---|---|
-| **Back wall, left** | The long workbench with its pegboard of spanners, sockets, pliers and hammers, a vice, a toolbox and cans of oil and spray |
-| **Left wall** | Steel shelving with boxes, jerry cans and oil, the red tool chest, a ladder, a sledgehammer, a crowbar and a spade |
-| **Left of the floor** | The bench press, an engine stand, a pillar drill, axle stands and the work lights (blasting has its own room) |
+| **Back wall, left** | The long workbench (an upgrade) with its pegboard of spanners, sockets, pliers and hammers (another) |
+| **Left wall** | Steel shelving to put things on (an upgrade), the wireless and the weather glass |
+| **Left of the floor** | The bench press, an engine stand, axle stands and the work lights, each bought (blasting has its own room) |
 | **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, the generator (once bought: [[work-lights]]), the noticeboard, more shelves and the metal bin |
@@ -30,11 +30,14 @@ open front to the yard.
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench's things on the shed floor ([[bench]], [[hot-bar]]).
 
+Nothing stands in the shed just for show: everything there does something, and most of it is bought ([[upgrades]]).
+
 ## The bays and the pit
 
-Three bays are painted on the floor in yellow, side by side, nose out to the yard. The middle one is the
-truck bay: whatever you order at the noticeboard stands there first, and the next two stand in the bays
-either side of it.
+Four bays are painted on the floor in yellow, side by side, nose out to the yard, each with its number
+painted at its front: 1 to 4 from left to right as you walk in. Bay 3 is the truck bay: whatever you order
+at the noticeboard stands there first, and the next ones stand in bays 2, 4 and 1. Round them is room to
+work: the workshop floor to the left, a walkway along the right-hand wall and the shelves along the back.
 
 Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
 work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it. The pit is an upgrade ([[upgrades]]): until it is bought it is covered over with chequer plate.

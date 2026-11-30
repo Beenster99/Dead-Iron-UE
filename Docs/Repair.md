@@ -21,13 +21,16 @@ Docs/Condition.md's. This page is what you do about them.
 | Empty hands | the bench press with a bent part in it | Left mouse click | one pump of the handle |
 | (none) | a winch's hook on a truck's tow point, or her own on a post or tree with her brakes on | wind in | pulls the part nearest it straight while the cable is over 2.5 kN |
 
-Both tools are in the backpack (Tab) like the body filler: put them on a hot bar key. Keys are the
+Both tools are in the backpack (I) like the body filler: put them on a hot bar key. Keys are the
 player's bindings (Settings > Controller > Key bindings: Work, Interact). The jack's other work (wheels and
 sills) stays the workshop's; repair claims the aim only when there is something nearer of its own.
 
 With the hammer in hand every dent within 4.2 m that faces you and can be seen is marked on the HUD (up
-to 48): a translucent disc the size of the dent, warm where deep, yellow nearly out, with a ring round
-the one you're aiming at. Marks are drawn on the canvas, not on the metal, so they never z-fight.
+to 48) as contour lines lying on the panel, square to the way the dent goes in (the person, 2026-11-30:
+"something like contour lines in red/orange/green to show where the dent is"): a green ring at 0.85 of
+its radius while there is any dent, an orange ring at two thirds of that while a quarter of a deep dent or
+more is left, and a red ring at a third while more than half is left. The one you're aiming at is drawn
+bolder. They are drawn on the canvas, not on the metal, so they never z-fight.
 
 Sounds (Repair/DIRepairSound.cpp, all Dead Iron's or the workshop's own): a tap is Dead Iron's `hit-D`
 (thud) blended into `hit-A` (ring) by the dent's depth; a dent out is `hit-A` pitched up (the ding); a

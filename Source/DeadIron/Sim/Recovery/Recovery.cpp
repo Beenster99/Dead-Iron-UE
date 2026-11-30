@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <map>
 
 #include "Ground/DigMap.h"
 
@@ -26,11 +27,19 @@ struct RecoveryWorld::Truck
 	const TruckSim* Sim = nullptr;
 	const RecoverySpec* Spec = nullptr;
 	WinchState W;
-	// Another truck's cable on her (Dead Iron TruckState.pulled), and a rope's pull (snatch).
-	bool HasPulled = false, HasSnatch = false;
-	OutsideForce Pulled, Snatch;
+	// Other trucks' cables on her (Dead Iron TruckState.pulled, one a winch: by the pulling winch's slot,
+	// so two winches on her both pull), and a rope's pull (snatch).
+	std::map<int, OutsideForce> Pulled;
+	bool HasSnatch = false;
+	OutsideForce Snatch;
 	std::unique_ptr<Winch_> Iface;
 	bool WithKit = false;
+	// (V5) The truck towing her now, whose engine drives a tug-driven winch (null: none).
+	const TruckState* Drive = nullptr;
+	// (V5) Her rear winch's slot (-1: none); on that slot, her own (Main) and its numbers (Own: her
+	// RecoverySpec's RearWinch as its winch, no tow points, no kit).
+	int Rear = -1, Main = -1;
+	std::unique_ptr<RecoverySpec> Own;
 };
 
 // ---- the planks, as the wheels need them (Dead Iron plankLines, plankTop) ----
@@ -116,19 +125,33 @@ class RecoveryWorld::Winch_ : public IWinch
 public:
 	Winch_(RecoveryWorld& InW, int InSlot) : World(InW), Slot(InSlot) {}
 
-	// The torque winding takes off the crank: the cable's pull times the line speed, over the engine's speed (winchEngineDrag).
+	// (V5) Her rear winch's turn too, if she has one: both are on her crank and both pull on her.
 	double EngineDrag(const TruckState& t) const override
+	{
+		const int R = World.Trucks[size_t(Slot)]->Rear;
+		return Drag(t) + (World.Has(R) ? World.Trucks[size_t(R)]->Iface->Drag(t) : 0);
+	}
+	void Pull(TruckState& t, double dt, const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel, std::vector<OutsideForce>& Out) override
+	{
+		PullOwn(t, dt, Pos, Rot, Vel, AngVel, Out);
+		const int R = World.Trucks[size_t(Slot)]->Rear;
+		if (World.Has(R)) World.Trucks[size_t(R)]->Iface->PullOwn(t, dt, Pos, Rot, Vel, AngVel, Out);
+	}
+
+	// The torque winding takes off the crank: the cable's pull times the line speed, over the engine's speed (winchEngineDrag).
+	double Drag(const TruckState& t) const
 	{
 		const Truck& Tk = *World.Trucks[size_t(Slot)];
 		const WinchSpec& W = Tk.Spec->Winch;
 		const WinchState& w = Tk.W;
-		if (!W.Has || W.Electric || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
+		if (!W.Has || W.Electric || W.Tug || W.PonySpeed > 0 || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
 		return (w.Tension * W.Speed * RpmPerRad) / (W.SpeedRpm * W.Efficiency);
 	}
 
-	void Pull(TruckState& t, double dt, const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel, std::vector<OutsideForce>& Out) override
+	void PullOwn(TruckState& t, double dt, const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel, std::vector<OutsideForce>& Out)
 	{
 		Truck& Tk = *World.Trucks[size_t(Slot)];
+		const int Self = World.MainOf(Slot);
 		const WinchSpec& W = Tk.Spec->Winch;
 		if (!W.Has) return;
 		WinchState& w = Tk.W;
@@ -138,46 +161,50 @@ public:
 		const bool WasSlipping = w.Slipping;
 		// If the hook is on a truck: where on her, how fast that point moves. (Through a snatch block it may be back on her own tow hook: a double line.)
 		V3 TowAt, TowVel;
-		const bool Tow = w.Hook == EHook::Anchored && w.On.IsTruck() && World.TowPoint(w.On, TowAt, TowVel, w.Via >= 0 ? -1 : Slot);
+		const bool Tow = w.Hook == EHook::Anchored && w.On.IsTruck() && World.TowPoint(w.On, TowAt, TowVel, w.Via >= 0 ? -1 : Self);
 		V3 Force, HookForce;
 		Step(t, w, W, dt, Hp, FVel, Force, Tow ? &TowAt : nullptr, Tow ? &TowVel : nullptr, HookForce);
 		// An electric winch draws her battery while its drum turns (more the harder it pulls).
-		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W) > 0)
+		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W, Tk.Drive) > 0)
 			t.Systems.Charge = std::fmax(0.0, t.Systems.Charge - W.Drain * dt * (0.25 + 0.75 * std::fmin(1.0, w.Tension / std::fmax(1.0, W.Pull))));
 		if (Force.LengthSq() > 0) Out.push_back({Force, Hp});
 		// What the hook's end pulls on: another truck (told for her own step), or this one.
 		if (Tow)
 		{
-			if (w.On.Truck == Slot)
+			if (w.On.Truck == Self)
 			{
 				if (w.Tension > 0) Out.push_back({HookForce, TowAt});
 			}
 			else if (World.Has(w.On.Truck))
 			{
 				Truck& O = *World.Trucks[size_t(w.On.Truck)];
-				O.HasPulled = w.Tension > 0;
-				if (O.HasPulled) O.Pulled = {HookForce, TowAt};
+				if (w.Tension > 0) O.Pulled[Slot] = {HookForce, TowAt};
+				else O.Pulled.erase(Slot);
 			}
 		}
 		if (w.Slipping && !WasSlipping) t.Events |= EvWinchSlip;
 	}
 
-private:
+public:
 	// How fast the drum winds now (m/s): nothing with the engine stopped (winchSpeed).
-	static double Speed(const TruckState& t, const WinchSpec& W)
+	static double Speed(const TruckState& t, const WinchSpec& W, const TruckState* Drive)
 	{
+		// (A trailer's: her own small engine on the winch, else her tug's revs through the line to her.)
+		if (W.PonySpeed > 0) return W.PonySpeed;
+		if (W.Tug) return Drive && Drive->Engine.Running ? (W.Speed * Drive->Engine.Rpm) / W.SpeedRpm : 0;
 		// (An electric one: its own motor, slowing as her battery goes flat.)
 		if (W.Electric) return W.ElectricSpeed * Clamp((t.Systems.Charge - 0.05) / 0.25, 0.0, 1.0);
 		return t.Engine.Running ? (W.Speed * t.Engine.Rpm) / W.SpeedRpm : 0;
 	}
 
+private:
 	void Step(const TruckState& t, WinchState& w, const WinchSpec& W, double dt, const V3& FairleadAt, const V3& FairleadVel, V3& Out, const V3* TowAt, const V3* TowVel, V3& OutHook)
 	{
 		Out = V3();
 		OutHook = V3();
 		w.Tension = 0;
 		w.Slipping = false;
-		const double Sp = Speed(t, W);
+		const double Sp = Speed(t, W, World.Trucks[size_t(Slot)]->Drive);
 		if (w.Hook == EHook::Home || !w.HasPos)
 		{
 			w.Via = -1;
@@ -224,6 +251,12 @@ private:
 		if (w.Hook == EHook::Held)
 		{
 			// Carried: the drum runs free, the cable follows you.
+			w.Cable = Clamp(d, W.MinCable, W.MaxCable);
+			return;
+		}
+		if (w.Slack && w.Hook == EHook::Anchored)
+		{
+			// (Sim/Haul/Deck.h) Her hook's truck is on the rails: the deck moves her at the drum's speed.
 			w.Cable = Clamp(d, W.MinCable, W.MaxCable);
 			return;
 		}
@@ -279,6 +312,38 @@ RecoveryWorld::RecoveryWorld(const KitTuning& InKit, const ITerrain& InGround) :
 RecoveryWorld::~RecoveryWorld() = default;
 
 bool RecoveryWorld::Has(int Slot) const { return Slot >= 0 && Slot < int(Trucks.size()) && Trucks[size_t(Slot)]; }
+int RecoveryWorld::MainOf(int Slot) const
+{
+	if (!Has(Slot)) return -1;
+	const int M = Trucks[size_t(Slot)]->Main;
+	return M >= 0 ? M : Slot;
+}
+
+int RecoveryWorld::RearOf(int Slot) const
+{
+	const int M = MainOf(Slot);
+	return M >= 0 && Has(Trucks[size_t(M)]->Rear) ? Trucks[size_t(M)]->Rear : -1;
+}
+
+void RecoveryWorld::SetDrive(int Slot, const TruckState* Tug)
+{
+	if (Has(Slot)) Trucks[size_t(Slot)]->Drive = Tug;
+}
+
+double RecoveryWorld::DrumSpeed(int Slot) const
+{
+	if (!Has(Slot)) return 0;
+	const Truck& T = *Trucks[size_t(Slot)];
+	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch, T.Drive) : 0;
+}
+
+double RecoveryWorld::DrumPull(int Slot) const
+{
+	if (!Has(Slot)) return 0;
+	const Truck& T = *Trucks[size_t(Slot)];
+	return T.Spec && T.Spec->Winch.Has ? T.Spec->Winch.Pull : 0;
+}
+
 TruckState* RecoveryWorld::State(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->S : nullptr; }
 const RecoverySpec* RecoveryWorld::SpecOf(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->Spec : nullptr; }
 const TruckSim* RecoveryWorld::SimOf(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->Sim : nullptr; }
@@ -313,18 +378,7 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 	T->Sim = Sim;
 	T->Spec = Spec;
 	T->W.Cable = Spec->Winch.MinCable;
-	int Slot = -1;
-	for (size_t i = 0; i < Trucks.size(); i++)
-		if (!Trucks[i])
-		{
-			Slot = int(i);
-			break;
-		}
-	if (Slot < 0)
-	{
-		Slot = int(Trucks.size());
-		Trucks.emplace_back();
-	}
+	const int Slot = FreeSlot();
 	T->Iface = std::make_unique<Winch_>(*this, Slot);
 	T->WithKit = WithKit;
 	Trucks[size_t(Slot)] = std::move(T);
@@ -349,12 +403,61 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 		}
 	}
 	SyncExtraKit(Slot);
+	SyncRear(Slot);
 	return Slot;
+}
+
+int RecoveryWorld::FreeSlot()
+{
+	for (size_t i = 0; i < Trucks.size(); i++)
+		if (!Trucks[i]) return int(i);
+	Trucks.emplace_back();
+	return int(Trucks.size()) - 1;
+}
+
+void RecoveryWorld::SyncRear(int Slot)
+{
+	if (!Has(Slot) || Trucks[size_t(Slot)]->Main >= 0) return;
+	const bool Want = Trucks[size_t(Slot)]->Spec->HasRear;
+	int R = Trucks[size_t(Slot)]->Rear;
+	if (!Want)
+	{
+		// (The upgrade off: its hook goes with it, wherever it was.)
+		if (R >= 0) RemoveTruck(R);
+		return;
+	}
+	if (!Has(R))
+	{
+		R = FreeSlot();
+		auto N = std::make_unique<Truck>();
+		N->Main = Slot;
+		N->Own = std::make_unique<RecoverySpec>();
+		N->Iface = std::make_unique<Winch_>(*this, R);
+		N->W.Cable = Trucks[size_t(Slot)]->Spec->RearWinch.MinCable;
+		Trucks[size_t(R)] = std::move(N);
+		Trucks[size_t(Slot)]->Rear = R;
+	}
+	const Truck& M = *Trucks[size_t(Slot)];
+	Truck& T = *Trucks[size_t(R)];
+	T.S = M.S;
+	T.Sim = M.Sim;
+	T.Own->Kind = M.Spec->Kind;
+	T.Own->Winch = M.Spec->RearWinch;
+	T.Spec = T.Own.get();
+	T.W.Cable = Clamp(T.W.Cable, T.Own->Winch.MinCable, T.Own->Winch.MaxCable);
 }
 
 void RecoveryWorld::RemoveTruck(int Slot)
 {
 	if (!Has(Slot)) return;
+	// (Her rear winch goes with her; a rear winch alone is only unhooked from her.)
+	if (const int M = Trucks[size_t(Slot)]->Main; M >= 0)
+	{
+		if (Has(M)) Trucks[size_t(M)]->Rear = -1;
+		Trucks[size_t(Slot)].reset();
+		return;
+	}
+	if (const int R = Trucks[size_t(Slot)]->Rear; Has(R)) Trucks[size_t(R)].reset();
 	// (A cable on her falls to the ground, a rope on her comes off: worked out as each is next stepped.)
 	for (KitPiece& k : Kit)
 		if (k.On == Slot)
@@ -387,6 +490,7 @@ void RecoveryWorld::Retarget(int Slot, const TruckSim* Sim, const RecoverySpec* 
 	T.Spec = Spec;
 	T.W.Cable = Clamp(T.W.Cable, Spec->Winch.MinCable, Spec->Winch.MaxCable);
 	SyncExtraKit(Slot);
+	SyncRear(Slot);
 }
 
 void RecoveryWorld::SyncExtraKit(int Slot)
@@ -436,7 +540,7 @@ void RecoveryWorld::SyncExtraKit(int Slot)
 int RecoveryWorld::SlotOf(const TruckState* S) const
 {
 	for (size_t i = 0; i < Trucks.size(); i++)
-		if (Trucks[i] && Trucks[i]->S == S) return int(i);
+		if (Trucks[i] && Trucks[i]->Main < 0 && Trucks[i]->S == S) return int(i);
 	return -1;
 }
 
@@ -451,7 +555,7 @@ HookRef RecoveryWorld::Find(const std::string& Ref) const
 	}
 	const std::string Id = Ref.substr(0, Slash), Point = Ref.substr(Slash + 1);
 	for (size_t i = 0; i < Trucks.size(); i++)
-		if (Trucks[i] && Trucks[i]->S->Id == Id)
+		if (Trucks[i] && Trucks[i]->Main < 0 && Trucks[i]->S->Id == Id)
 		{
 			const int P = Trucks[i]->Spec->Point(Point);
 			if (P >= 0)
@@ -538,11 +642,12 @@ void RecoveryWorld::BeginTick(double Dt, IDig* InDig)
 	// A truck is pulled only while another's hook is on her (the pull itself is set by the puller's step).
 	for (size_t i = 0; i < Trucks.size(); i++)
 	{
-		if (!Trucks[i] || !Trucks[i]->HasPulled) continue;
-		bool On = false;
-		for (auto& O : Trucks)
-			if (O && O->W.Hook == EHook::Anchored && O->W.On.Truck == int(i)) On = true;
-		if (!On) Trucks[i]->HasPulled = false;
+		if (!Trucks[i]) continue;
+		for (auto It = Trucks[i]->Pulled.begin(); It != Trucks[i]->Pulled.end();)
+		{
+			const bool On = Has(It->first) && Trucks[size_t(It->first)]->W.Hook == EHook::Anchored && Trucks[size_t(It->first)]->W.On.Truck == int(i);
+			It = On ? std::next(It) : Trucks[i]->Pulled.erase(It);
+		}
 	}
 }
 
@@ -598,13 +703,18 @@ void RecoveryWorld::BeforeStep(int Slot)
 	if (!Has(Slot)) return;
 	Truck& T = *Trucks[size_t(Slot)];
 	T.S->Pulls.clear();
-	if (T.HasPulled) T.S->Pulls.push_back(T.Pulled);
+	for (const auto& P : T.Pulled) T.S->Pulls.push_back(P.second);
 	if (T.HasSnatch) T.S->Pulls.push_back(T.Snatch);
 }
 
 IBoards* RecoveryWorld::Boards() { return BoardsImpl->Lines.empty() ? nullptr : BoardsImpl.get(); }
 
-IWinch* RecoveryWorld::WinchOf(int Slot) { return Has(Slot) && Trucks[size_t(Slot)]->Spec->Winch.Has ? Trucks[size_t(Slot)]->Iface.get() : nullptr; }
+IWinch* RecoveryWorld::WinchOf(int Slot)
+{
+	if (!Has(Slot) || Trucks[size_t(Slot)]->Main >= 0) return nullptr;
+	const Truck& T = *Trucks[size_t(Slot)];
+	return T.Spec->Winch.Has || Has(T.Rear) ? T.Iface.get() : nullptr;
+}
 
 void RecoveryWorld::EndTick(double Dt)
 {
@@ -720,7 +830,7 @@ bool RecoveryWorld::AttachHook(int Slot, const std::string& Player, const HookRe
 	const bool IsAnchor = To.IsAnchor() && To.Anchor < int(Anchors.size());
 	V3 p, Vel;
 	if (IsAnchor) p = Anchors[size_t(To.Anchor)].At;
-	else if (!TowPoint(To, p, Vel, w->Via >= 0 ? -1 : Slot)) return false;
+	else if (!TowPoint(To, p, Vel, w->Via >= 0 ? -1 : MainOf(Slot))) return false;
 	if (w->Via >= 0 && IsAnchor && Kit[size_t(w->Via)].Anchor == To.Anchor) return false;
 	if (Dist(p, w->HookPos) > W.HookReach + 0.6) return false;
 	const double d = Run(Slot, p);

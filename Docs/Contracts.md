@@ -17,8 +17,9 @@ first truck of a game is free), and it is what the shed's upgrades and the shop'
   there is a time to finish. Done early pays up to 20% more; past its time it pays less by the minute,
   down to half; past one and a half times its clock the work is lost and reputation with it.
 - **Tiers.** Five tiers of work. Each contract done adds reputation, and reputation opens the next tier.
-- **On screen.** The purse and what the team has on, each with its time left, at the top left. What is
-  paid or spent is said in the band of prompts above the hot bar.
+- **On screen.** What is paid or spent is said in the band of prompts above the hot bar. The top left
+  used to list the purse and what the team has on; the person had it taken off (2026-11-30: "please
+  remove the tiny notes in the top left corner except for FPS").
 - **Co-op.** The host holds the contracts; every player sees the same cards, clocks and purse.
 - **Saved** with the game.
 

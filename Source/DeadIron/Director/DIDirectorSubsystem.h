@@ -7,8 +7,8 @@
 // Host: finds the pool of places (Sim/Director/Sites.h), begins the director from the game's seed (or the
 // save's), and every couple of seconds:
 //   - deals what's due (board cards, CB call-ins, chance encounters out ahead of the team);
-//   - stands each deal's truck where it was dealt (UDITruckSubsystem::Spawn; her condition through
-//     UDIFixSubsystem::NextCondition, a recovery job through UDIRecoverySubsystem::MakeJob), tags her
+//   - stands each deal's truck where it was dealt (UDITruckSubsystem::Spawn; her condition dealt on
+//     her alone by UDIFixSubsystem::HostFitOutAs, a recovery job through UDIRecoverySubsystem::MakeJob), tags her
 //     for the contract's goals (UDIContractSubsystem::HostTagTruck "dir-<n>") and posts the offer
 //     (HostPost; Offer.Seed "dir:<n>"). A CB deal's call-in is heard on the radio (ADIRadioState);
 //   - posts a chance deal once someone comes upon it, and gives it to the team when someone stops by her
@@ -79,6 +79,8 @@ public:
 	// Whether the shed's set and (given) a truck's cab set are up, with their models; Why if not.
 	bool HasSets(const class ADITruck* T, FString& Why) const;
 	bool AtSet(const APawn* Pawn) const;
+	// Whether the trucks have their sets (the "CB set for each truck" upgrade, or no upgrades here).
+	bool HasCabSets() const;
 	// Whether a pawn is in a cab out on the estate, away from the yard (a bearing can be taken there).
 	bool InCabAway(const APawn* Pawn) const;
 	static constexpr float SetReach = 260.f;
@@ -130,6 +132,11 @@ private:
 	void PlaceShedSet(const DeadIronSim::Json& RadioJson);
 	void ReadCabSets();
 	void HangCabSets();
+	// Every machine: the cabs' sets shown only once the team has bought them.
+	void ShowCabSets();
+	// Host: the shed's radio and board upgrades onto the dealing and the call-ins (when they change).
+	void ApplyUpgrades();
+	int32 UpgradesSeen = -2;
 	TWeakObjectPtr<ADIRadioState> State;
 
 	// Host: each live deal's truck and what the CB has said of it.
@@ -144,14 +151,13 @@ private:
 		int32 BasePay = 0;
 	};
 	TMap<int32, FLive> Lives;
-	// A truck waiting to be fitted out in her condition (one at a time: UDIFixSubsystem::NextCondition).
+	// Deals waiting to be stood (one a tick; Fitting is the last stood, until her fixing has her).
 	struct FPending
 	{
 		DeadIronDirector::Deal D;
 	};
 	TArray<FPending> Queue;
 	TWeakObjectPtr<ADITruck> Fitting;
-	FString FittingCondition, ConditionBefore;
 	// A loaded game's director and calls, until the host has begun.
 	FString SavedText;
 	TArray<FDIRadioCall> SavedCalls;

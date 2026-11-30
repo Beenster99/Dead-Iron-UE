@@ -59,10 +59,10 @@ bool ReadAvatarFile(const std::string& Path, FBody& Out, std::string* Error)
 	{
 		const DeadIronSim::Json* H = B.Get("head");
 		Out.Name.push_back(B.Str("name"));
-		Out.Rest.push_back(H ? V3(H->At(0), H->At(1), H->At(2)) : V3());
+		Out.Rest.push_back(H ? V3(H->At(0), H->At(1), H->At(2)) * BodyScale : V3());
 		Out.Parent.push_back(Out.Find(B.Str("parent")));
 	}
-	if (const DeadIronSim::Json* E = J.Get("eye"); E && E->Size() >= 3) Out.Eye = V3(E->At(0), E->At(1), E->At(2));
+	if (const DeadIronSim::Json* E = J.Get("eye"); E && E->Size() >= 3) Out.Eye = V3(E->At(0), E->At(1), E->At(2)) * BodyScale;
 	return Out.Valid(Error);
 }
 

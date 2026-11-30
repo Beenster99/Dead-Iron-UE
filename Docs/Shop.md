@@ -9,15 +9,15 @@ injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, g
 Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
 delivery spot at once; what is unused can be sent back; what was delivered is kept in the save.
-Blast grit, primer, the sixteen colours and the four top coats are sold, go on the shed's shelf of
-supplies and are used up by the blaster and the sprayers (S3, "The shelf of supplies" below).
+Primer, the sixteen colours and the four top coats are sold, go on the shed's shelf of
+supplies and are used up by the sprayers. Blast grit is endless and not sold (the person, 2026-11-30) (S3, "The shelf of supplies" below).
 
 ## The book in the shed (`Source/DeadIron/Shop/`)
 
 - **The prop.** `parts_book` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): a plywood board on the
   shed's east wall beside the noticeboard, with the parts book open on its shelf, an order pad, and a
   black wall telephone over it. Tagged `DIShopBook` in `Data/Shed/layout.json`. The delivery spot is the
-  marker `DIShopDelivery` on the floor west of the truck bay. `Tools/shed/make_layout.py` knows the
+  marker `DIShopDelivery` at the middle of the yellow hatched delivery area painted on the concrete outside the front of the shed (the person, 2026-11-30; `"delivery"` in `Data/Shed/layout.json`, painted by `Tools/shed/bays.py` `delivery_paint` as line decals, the estate laying a `Delivery pad` slab under it). `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
   book within reach, Interact opens it. It has no page on the noticeboard or in the order book any more (the
@@ -94,23 +94,24 @@ out yet); the drum of diesel and body filler (nothing uses them up yet: `"later"
 
 ## The shelf of supplies (S3: `Source/DeadIron/Sim/Shop/Supplies.*`)
 
-What the blast and paint tools use up is kept in one place for the whole team: the shed's shelf.
+What the paint tools use up is kept in one place for the whole team: the shed's shelf.
 
-- **What is on it.** Blast grit (kg), primer, each of the 16 colours and each of the 4 top coats (litres).
+- **What is on it.** Primer, each of the 16 colours and each of the 4 top coats (litres).
   A tin of a colour does any finish of that colour. Its names are the ids of the consumables that fill
-  it (`grit`, `primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
-- **Buying.** A bag or a tin ordered in the book goes straight on the shelf: nothing is laid on the
+  it (`primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
+- **Buying.** A tin ordered in the book goes straight on the shelf: nothing is laid on the
   delivery spot, and it cannot be sent back. The supplies shelves in the shed show it ("The shelves" below). The book's page says how much is on the shelf now.
-- **Using.** A blast or a coat on a part takes what the part's size needs: its area (both faces of the
+- **Using.** A coat on a part takes what the part's size needs: its area (both faces of the
   largest side of its mesh's box, `UDIShopSubsystem::AreaOf`) times a rate. `shop.json` `supplies`:
-  4 kg of grit, 0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A bag of grit
-  blasts about three doors; a tin of paint sprays four.
+  0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A tin of paint sprays four.
+  A blast takes nothing: grit is endless (the person, 2026-11-30: "blast grit ... deleted as a concept.
+  It's an infinite resource"). `SupplyFor` gives "" for a blast and `Check`/`Take` pass it by.
 - **Running out.** With too little on the shelf for the part in front of it, the tool will not start
   and its prompt says what is short and to order it in the parts book. The tool's prompt always shows
   what the shelf has of what it uses. What is on the shelf comes off when the part is finished; the
   last of a tin still goes on (two players racing for it both finish).
 - **A new game** starts with nothing on the shelf (`supplies.start` is empty): no free supplies (the
-  person, 2026-11-29). The first bag of grit and tin of primer are bought from the purse.
+  person, 2026-11-29). The first tin of primer is bought from the purse.
 - **Where it hooks in.** Agreed with the paint rooms thread (2026-11-29): the rooms keep no amounts.
   `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck` after the room's own check (the
   room's refusal comes first), and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
@@ -136,7 +137,7 @@ placeable on these shelves. The current shelves upgrade should be delivered empt
   rack, and a place is free when a box the thing's size overlaps nothing there (so a can too tall for a gap
   goes to another board). No room: the delivery spot, as before. Parts and tools always go to the spot.
   The van's radio deliveries go the same way. `HostSendBack` takes what lies by the spot or on a rack.
-- **The stock.** Four props stand on the supplies shelves, tagged `DIShopStock_grit`, `_primer`, `_paint`,
+- **The stock.** Three props stand on the supplies shelves, tagged `DIShopStock_primer`, `_paint`,
   `_coat`. Every machine shows each one (with its collision) while its own copy of the shelf of supplies
   has any of that class (`Shelf::HaveOf`: all the colours together are "paint"), in `ShowStock` whenever
   the shelf changes. They are a picture of the shelf, not things: the amounts are still the shelf's.
@@ -212,7 +213,7 @@ game already has, so nothing is written twice:
 | Parts | `Data/Vehicles/<kind>/vehicle.json`, group `part` | One line for each place a part comes off (the workshop's parts register). A kind's road wheels of one weight are one line with several places. |
 | Parts, not sold yet | the same file, group `running` | The Sixty's axles and springs, the Thane's fan, road wheels and track plates: they have models, so they are shown. Every other kind's axles, springs and propeller shafts (SP1, `Tools/vehicles/running_gear.py`) and her engine's fittings and fan (SP2 and SP3, `Tools/vehicles/ancillaries.py`) are parts and are sold. |
 | Kit and tools | `Data/Kit/items.json`, categories `tool`, `equipment`, `kit` | |
-| Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, grit, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
+| Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
 
 A part added to a vehicle's `vehicle.json` is in the shop by itself. Each `Item` carries what the page
 shows: its part number, what it fits and which side, weight and whether it wants both hands or the
@@ -268,8 +269,8 @@ and the book are in the level; the page lists what the catalogue lists; the pict
 the backdrop at its grey and the turntable turning, then the whole Ranger on her; orders are refused
 when unsold, unaffordable or for a wrong place, with nothing charged; an order is charged to the pound
 and lies by the delivery spot; sent back, all the money returns; the save's text loads back; and the
-guest orders from its own machine at the book. The shelf: a bag of grit and a tin of red go on it and
-not on the floor, the workshop's own blast of the door takes its grit, an empty shelf says what to
+guest orders from its own machine at the book. The shelf: a tin of primer and a tin of red go on it and
+not on the floor, a blast of the door takes nothing, priming it takes its primer, an empty shelf says what to
 order, the save gives the shelf back, and the guest's machine has the host's tin of red. The trade:
 the page puts a used bumper on the slip at the used price; more than Mr Hughes has is refused; a used
 bumper arrives as rusty as the page said; an untouched delivery is not offered for; once blasted, his

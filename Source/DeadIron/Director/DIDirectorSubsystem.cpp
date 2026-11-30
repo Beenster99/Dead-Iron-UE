@@ -31,6 +31,7 @@
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -171,6 +172,7 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 	{
 		CabSetClock = 0.f;
 		HangCabSets();
+		ShowCabSets();
 	}
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client) return;
@@ -194,12 +196,7 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 	// A truck fitting out in her condition: once her fixing has it, the next may be stood.
 	if (Fitting.IsValid())
 	{
-		if (const UDIFixComponent* F = Fitting->FindComponentByClass<UDIFixComponent>())
-		{
-			(void)F;
-			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->NextCondition = ConditionBefore;
-			Fitting = nullptr;
-		}
+		if (Fitting->FindComponentByClass<UDIFixComponent>()) Fitting = nullptr;
 	}
 	else if (!Queue.IsEmpty())
 	{
@@ -264,16 +261,53 @@ bool UDIDirectorSubsystem::SetAt(FVector& Out) const
 	return true;
 }
 
+bool UDIDirectorSubsystem::HasCabSets() const
+{
+	// The trucks' sets are a shed upgrade (Docs/Upgrades.md "CB set for each truck"); with no upgrades in
+	// this world (a test map) every cab has one, as before.
+	const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
+	return !U || U->Owns(TEXT("truck_cb"));
+}
+
+void UDIDirectorSubsystem::ShowCabSets()
+{
+	const bool bOn = HasCabSets();
+	if (UWorld* W = GetWorld())
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+			for (UActorComponent* C : It->GetComponentsByTag(UStaticMeshComponent::StaticClass(), TEXT("DICBSet")))
+				if (UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C))
+					if (M->IsVisible() != bOn) M->SetVisibility(bOn);
+}
+
+void UDIDirectorSubsystem::ApplyUpgrades()
+{
+	// The shed's radio and board upgrades (Docs/Upgrades.md), on the host's dealing and the CB's words.
+	const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
+	const int32 V = U ? U->Version() : -1;
+	if (V == UpgradesSeen) return;
+	UpgradesSeen = V;
+	auto Has = [U](const TCHAR* Id) { return U && U->Owns(Id); };
+	DeadIronDirector::DealExtras X;
+	if (Has(TEXT("second_board"))) X.Open[int(DeadIronDirector::Source::Board)] += 2;
+	if (Has(TEXT("telephone"))) X.EveryTimes[int(DeadIronDirector::Source::Board)] = 0.5;
+	if (Has(TEXT("base_cb"))) X.CBFar = 1.4;
+	Dir.SetExtras(X);
+	const bool bLoop = Has(TEXT("df_loop"));
+	Radio.SetClear(bLoop ? 0.5 : Has(TEXT("base_cb")) ? 0.8 : 1.0, bLoop ? 0.5 : 1.0);
+	UE_LOG(LogDIDirector, Log, TEXT("[DeadIron] director: upgrades: board %d at once, cards every %.0f s, CB reach x%.1f, wedges x%.2f"),
+		Dir.Tuning().Open[int(DeadIronDirector::Source::Board)], Dir.Tuning().Every[int(DeadIronDirector::Source::Board)], Dir.Tuning().CBFar, Radio.WedgeClear());
+}
+
 bool UDIDirectorSubsystem::AtSet(const APawn* Pawn) const
 {
 	if (!Pawn) return false;
-	if (Pawn->IsA<ADITruck>()) return true;
+	if (Pawn->IsA<ADITruck>()) return HasCabSets();
 	return bHaveSet && FVector::Dist(Pawn->GetActorLocation(), ShedSet) <= SetReach * 2.f;
 }
 
 bool UDIDirectorSubsystem::InCabAway(const APawn* Pawn) const
 {
-	if (!Pawn || !Pawn->IsA<ADITruck>()) return false;
+	if (!Pawn || !Pawn->IsA<ADITruck>() || !HasCabSets()) return false;
 	const DeadIronDirector::Point P = ToSim(Pawn->GetActorLocation());
 	return DeadIronDirector::DistanceTo(P.X, P.Z, Feat.Yard.X, Feat.Yard.Z) > Radio.Tune().FromYardNear;
 }
@@ -569,20 +603,17 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this);
 	if (!S || !Trucks || !GroundView) return;
 	auto OnGround = [this](double X, double Z) { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView->Height(X, Z), Z)); };
-	// Her condition is dealt when she's fitted out (a tick after she's stood): the fixing reads it then.
-	if (Fix)
-	{
-		ConditionBefore = Fix->NextCondition;
-		Fix->NextCondition = D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition);
-	}
 	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), UDIRecoverySubsystem::UnrealYaw(S->Yaw));
 	if (!T)
 	{
-		if (Fix) Fix->NextCondition = ConditionBefore;
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s): her truck could not be stood at %.0f, %.0f."), D.N, *Un(D.Type), S->X, S->Z);
 		Dir.Ended(D.N, Now());
 		return;
 	}
+	// Her condition is dealt now, on her alone. (It used to be set as the fixing's NextCondition until she
+	// was fitted out a tick later: a truck ordered from the noticeboard in that tick came with this deal's
+	// faults, the 0.6.0 start check's "waterInFilter" on a new game's Ranger.)
+	if (Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	Fitting = T;
 	if (!D.Job.empty())
 		if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
@@ -624,6 +655,13 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 		DeadIronContracts::Goal Gl;
 		Gl.Kind = G;
 		Gl.Who = Who;
+		// ("custom:<key>": a goal another system answers, UDIContractSubsystem::SetCustomFacts; the Scout's
+		// diesel conversion's "custom:dieselConverted", Docs/DieselConversion.md.)
+		if (G.rfind("custom:", 0) == 0)
+		{
+			Gl.Kind = "custom";
+			Gl.Arg = G.substr(7);
+		}
 		if (G == "at")
 		{
 			Gl.X = S->GoalX;
@@ -680,6 +718,7 @@ void UDIDirectorSubsystem::HostStep()
 	Players(Ps);
 	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
 	const int32 Tier = C ? C->TierOpen() : 1;
+	ApplyUpgrades();
 
 	// (The director's check deals its own, one at a time.)
 	if (TestRole().IsEmpty())
@@ -854,7 +893,8 @@ bool UDIDirectorSubsystem::HostBearing(APawn* By, int32 N, FString& Said)
 	// (A wireless set on her cab narrows the wedge: Docs/VehicleUpgrades.md "V4".)
 	const ADITruck* Cab = Cast<ADITruck>(By);
 	const double Sharp = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioBearing : 1.0;
-	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp);
+	const double Range = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioRange : 0.0;   // (a long-range wireless: Vehicle upgrades V5)
+	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp, Range);
 	L->Bearings.Add(At);
 	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
 	Publish();

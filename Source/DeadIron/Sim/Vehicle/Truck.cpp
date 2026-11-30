@@ -21,9 +21,14 @@ constexpr double Unbounded = 1e300;
 constexpr double G = 9.81;
 // How long a tyre's patch on the ground is, as a share of its radius (for comparing bearings).
 constexpr double TyrePatch = 0.7;
-constexpr int MaxWheels = 6;
+// (Six on a truck; a tracked vehicle's road wheels, twelve on the Thane.)
+constexpr int MaxWheels = 16;
 
-const char* const WheelSlot[MaxWheels] = {"wheel0", "wheel1", "wheel2", "wheel3", "wheel4", "wheel5"};
+const char* const WheelSlots[6] = {"wheel0", "wheel1", "wheel2", "wheel3", "wheel4", "wheel5"};
+// A wheel's slot in the catalogue (a tracked vehicle's road wheels are no slots: an empty name, never gone).
+const char* WheelSlot(const VehicleSpec& T, int i) { return !T.Tracked && i < 6 ? WheelSlots[i] : ""; }
+// How much of a track's share of ground a bare road wheel bears on (its own narrow rim against the track's plates under it).
+constexpr double BareWheel = 0.25;
 
 // JavaScript's Math.round for the positive numbers it is used on here.
 double JsRound(double V) { return std::floor(V + 0.5); }
@@ -88,6 +93,35 @@ struct Body
 } // namespace TruckDetail
 using namespace TruckDetail;
 
+// ---- a tracked vehicle's levers (Dead Iron simulation.ts, the `steer`, `leverL`, `leverR` intents) ----
+
+void SteerTracked(TruckState& t, double Steer)
+{
+	t.Steer = Clamp(Steer, -1, 1);
+	if (t.Spec && t.Spec->Tracked)
+	{
+		t.Levers[0] = std::fmax(0.0, -t.Steer);
+		t.Levers[1] = std::fmax(0.0, t.Steer);
+	}
+}
+
+void PullLever(TruckState& t, int Side, double Pull)
+{
+	if (!t.Spec || !t.Spec->Tracked || Side < 0 || Side > 1) return;
+	t.Levers[Side] = Clamp(Pull, 0, 1);
+	t.Steer = t.Levers[1] - t.Levers[0];
+}
+
+void SteerFromControls(TruckState& t, double Steer, double LeverL, double LeverR)
+{
+	if (t.Spec && t.Spec->Tracked && (LeverL > 0 || LeverR > 0))
+	{
+		PullLever(t, 0, LeverL);
+		PullLever(t, 1, LeverR);
+	}
+	else SteerTracked(t, Steer);
+}
+
 // ---- parts and faults (Dead Iron sim/catalogue.ts) ----
 
 bool TruckState::IsGone(const char* Slot) const
@@ -139,6 +173,36 @@ double TruckState::PartWear(const char* Slot) const
 	return P ? P->Wear : OwnWear;
 }
 
+bool TruckState::IsLoosened(const char* Place) const
+{
+	for (const std::string& L : Loosened)
+		if (L == Place) return true;
+	return false;
+}
+
+FittedPart TruckState::TakePart(const char* Slot)
+{
+	for (size_t i = 0; i < Fit.size(); i++)
+		if (Fit[i].Slot == Slot)
+		{
+			FittedPart P = Fit[i];
+			Fit.erase(Fit.begin() + long(i));
+			return P;
+		}
+	return {Slot, OwnWear, {}};
+}
+
+void TruckState::PutPart(const FittedPart& P)
+{
+	for (size_t i = 0; i < Fit.size(); i++)
+		if (Fit[i].Slot == P.Slot)
+		{
+			Fit[i] = P;
+			return;
+		}
+	Fit.push_back(P);
+}
+
 // ---- the kind's kit (kitOf, wheelMounts) ----
 
 TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(World)
@@ -146,10 +210,37 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 	K.R = T.Wheel.Radius;
 	K.Wheelbase = T.Rear.Z - T.Front.Z;
 	K.Com = T.Com;
-	K.Quarter = (T.Mass * G) / (T.HasRear2 ? 6 : 4);
+	const auto& TR = T.Track;
+	K.Quarter = (T.Mass * G) / (T.Tracked ? double(TR.Stations.size() * 2) : T.HasRear2 ? 6 : 4);
 	// Ground pressure: load over the tyre's footprint, which goes as its width times its radius.
-	K.Bearing = ((W.BearingRefMass * G) / 4) * ((T.Wheel.Width * T.Wheel.Radius * TyrePatch) / (W.BearingRefWheelWidth * W.BearingRefWheelRadius * TyrePatch));
+	// (A track bears along its whole run: a road wheel's share of ground is the track's width times
+	// the wheels' pitch, against a tyre's patch about `TyrePatch` of its radius long.)
+	const double Pitch = T.Tracked ? (TR.Stations.back() - TR.Stations.front()) / double(TR.Stations.size() - 1) : 0;
+	K.Bearing = ((W.BearingRefMass * G) / 4) * ((T.Tracked ? TR.Width * Pitch : T.Wheel.Width * T.Wheel.Radius * TyrePatch) / (W.BearingRefWheelWidth * W.BearingRefWheelRadius * TyrePatch));
 
+	if (T.Tracked)
+	{
+		// Where a tracked vehicle's road wheels' springs are mounted (Dead Iron trackMounts): one for
+		// each road wheel, left then right, from the front one back, every spring the same (her rear
+		// one); the heights worked out so that she stands level: her weight shared equally among the
+		// stations, tilted by just enough along her to balance about her centre of mass.
+		const auto& Su = T.Suspension;
+		const double n = double(TR.Stations.size());
+		double Mid = 0;
+		for (double Z : TR.Stations) Mid = Mid + Z;
+		Mid = Mid / n;
+		double Spread = 0;
+		for (double Z : TR.Stations) Spread = Spread + (Z - Mid) * (Z - Mid);
+		// load(z) = W/2n x (1 + a (z - mid)), with the moment about the centre of mass nothing.
+		const double a = (-n * (Mid - T.Com.z)) / Spread;
+		for (double Z : TR.Stations)
+		{
+			const double Load = ((T.Mass * G) / (2 * n)) * (1 + a * (Z - Mid));
+			const double Length = Su.MaxLength - Su.Lift - Load / Su.Rear.Stiffness;
+			for (int Side : {-1, 1}) K.Mounts.push_back({V3(Side * TR.HalfTrack, T.Wheel.Radius + Length, Z) - K.Com, false, Su.Rear.Stiffness, Su.Rear.Damping});
+		}
+	}
+	else
 	// Where the springs are mounted: at rest on firm level ground she sits level with each axle
 	// one wheel radius up, each spring squashed by its share of her weight. The rear of a
 	// six-wheeler is a bogie of two axles sharing its load equally.
@@ -199,6 +290,13 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 		K.HasSnorkel = T.HasSnorkel;
 		K.Snorkel = T.SnorkelHead - K.Com;
 	}
+}
+
+double TruckSim::RestLengthOf(size_t i) const
+{
+	// (A road wheel under a track: its own spring's length at rest, Dead Iron newTruck.)
+	if (T.Tracked && i < K.Mounts.size()) return K.Mounts[i].P.y + K.Com.y - K.R + T.Suspension.Lift;
+	return RestLength(i < K.Mounts.size() ? K.Mounts[i].Front : false);
 }
 
 double TruckSim::RestLength(bool Front) const
@@ -253,7 +351,7 @@ TruckState TruckSim::NewTruck(const std::string& Id, double X, double Z, double 
 	for (size_t i = 0; i < K.Mounts.size(); i++)
 	{
 		WheelState Wh;
-		Wh.Length = RestLength(K.Mounts[i].Front);
+		Wh.Length = RestLengthOf(i);
 		Wh.Load = K.Quarter;
 		t.Wheels.push_back(Wh);
 	}
@@ -276,7 +374,7 @@ void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
 	t.SteerActual = 0;
 	for (size_t i = 0; i < t.Wheels.size() && i < K.Mounts.size(); i++)
 	{
-		t.Wheels[i].Length = RestLength(K.Mounts[i].Front);
+		t.Wheels[i].Length = RestLengthOf(i);
 		t.Wheels[i].Omega = 0;
 	}
 	for (TruckState::Spot& Sp : t.Scrape) Sp.Set = false;
@@ -286,6 +384,49 @@ double TruckSim::Lean(const TruckState& t)
 {
 	const double Up = V3(0, 1, 0).Rotated(t.Rot).y;
 	return std::acos(std::max(-1.0, std::min(1.0, Up)));
+}
+
+// A tracked vehicle's tracks coming off and going back on (Dead Iron stepTracks, run 4, H2):
+//  - a track left SLACK and scrubbed sideways (a turn on the spot, a hard turn) for `ThrowTime` is
+//    THROWN: it rides off its sprocket;
+//  - a thrown track with its tensioner slack goes back on as her sprocket turns slowly with the
+//    steering near the middle: its teeth take the track up, `WalkOn` m of it.
+// `SprocketL`, `SprocketR`: each sprocket's speed (rad/s).
+void TruckSim::StepTracks(TruckState& t, double SprocketL, double SprocketR, double dt) const
+{
+	const auto& TR = T.Track;
+	const double Sprocket[2] = {SprocketL, SprocketR};
+	for (int s = 0; s < 2; s++)
+	{
+		const char* Slot = s ? "trackR" : "trackL";
+		if (!t.Slack[s])
+		{
+			t.SlackScrub[s] = 0;
+			continue;
+		}
+		const double Thrown = t.FaultIn(Slot, "thrown");
+		const double v = std::fabs(Sprocket[s]) * K.R;
+		if (Thrown > 0)
+		{
+			if (t.FaultIn(Slot, "broken") > 0) continue;
+			if (v > 0.02 && v < TR.WalkSpeed && std::fabs(t.SteerActual) < TR.WalkSteer)
+			{
+				const double Left = std::fmax(0.0, Thrown - (v * dt) / TR.WalkOn);
+				t.SetFault(Slot, "thrown", Left);
+				if (Left == 0) t.Events |= EvClunk;
+			}
+			continue;
+		}
+		// On, but slack: how hard is it scrubbing? (Her ends' sideways speed, as she turns.)
+		const double Scrub = std::fabs(t.AngVel.y) * std::fabs(TR.Stations[0]);
+		t.SlackScrub[s] = Scrub > TR.ThrowScrub && v > 0.05 ? t.SlackScrub[s] + dt : std::fmax(0.0, t.SlackScrub[s] - dt);
+		if (t.SlackScrub[s] > TR.ThrowTime)
+		{
+			t.SetFault(Slot, "thrown", 1);
+			t.SlackScrub[s] = 0;
+			t.Events |= EvClunk;
+		}
+	}
 }
 
 // ---- one small step (stepTruck) ----
@@ -300,7 +441,12 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const auto& DG = W.Dig;
 	const auto& RG = T.Running;
 	const int N = int(t.Wheels.size());
-	if (N > MaxWheels || T.Tracked) return; // (tracks are not ported yet)
+	if (N > MaxWheels) return;
+	/** Her tracks' numbers, if she is on tracks (Dead Iron CONFIG.truck.track). */
+	const bool Tracked = T.Tracked;
+	const auto& TR = T.Track;
+	// Which of her tracks are off her, thrown or parted (run 4, H2): those road wheels stand on the ground itself.
+	const bool TrackOff[2] = {Tracked && (t.FaultIn("trackL", "thrown") > 0 || t.FaultIn("trackL", "broken") > 0), Tracked && (t.FaultIn("trackR", "thrown") > 0 || t.FaultIn("trackR", "broken") > 0)};
 
 	Body B;
 	B.Pos = t.Pos;
@@ -340,9 +486,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		Contact& c = Cs[size_t(i)];
 		// Her wheel as a part: off her altogether (her corner on its brake drum); its tyre perished
 		// (it leaks down), gone, or the wheel broken (it holds no air).
-		const char* Slot = WheelSlot[i];
-		const bool Off = t.IsGone(Slot);
-		if (!Off)
+		const char* Slot = WheelSlot(T, i);
+		const bool Off = *Slot && t.IsGone(Slot);
+		if (!Off && *Slot)
 		{
 			const double Perished = t.FaultIn(Slot, "perished");
 			if (Perished > 0) w.Pressure = std::fmax(0.0, w.Pressure - Perished * RG.PerishedLeak * dt);
@@ -351,6 +497,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		c.On = false;
 		c.Tyre = nullptr;
 		w.Steer = m.Front ? (i == 0 ? SteerL : SteerR) : 0;
+		// (A steering dolly: her last axle turned the other way, Steering.Rear of her front's.)
+		if (!m.Front && T.Steering.Rear > 0 && i >= N - 2) w.Steer = -T.Steering.Rear * (i % 2 == 0 ? SteerL : SteerR);
 		const V3 Hp = m.P.Rotated(B.Rot) + B.Pos;
 		// The ray points along her own "down". On her side or roof the wheels touch nothing.
 		const double Down = -Up.y;
@@ -459,7 +607,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// (Vehicle upgrades, Docs/VehicleUpgrades.md: twin rears spread a rear wheel's load wider; a tread
 		// for mud loses less grip in it (SoftLoss) and may hold less, or more, on tarmac (HardGrip). Her
 		// own tyres are 1, 1, 1, and change nothing.)
-		const double Spread = (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (m.Front ? 1.0 : TY.RearSpread);
+		// (A road wheel whose track is off stands on the ground itself: no spread at all.)
+		const double Spread = Tracked ? (TrackOff[i & 1] ? 1.0 : TR.Spread) : (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (m.Front ? 1.0 : TY.RearSpread);
 		const double OnRim = 1 - TY.FlatGripLoss * Clamp((TY.Rim - w.Pressure) / TY.Rim, 0, 1);
 		const double Hard = TY.HardGrip != 1 && Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip : 1.0;
 		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu * Hard - (M.MuLoss * TY.SoftLoss * c.Soft) / Spread) * OnRim;
@@ -468,7 +617,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// A hole spun out of grass: how far she is down in it, below the rut ahead and below what the
 		// turf and the mud alone would let her sink (so rolling on grass is never a hole to climb).
 		c.Pit = 0;
-		if (Ground.Surface(c.Point.x, c.Point.z) == SurfaceGrass)
+		if (!Tracked && Ground.Surface(c.Point.x, c.Point.z) == SurfaceGrass)
 		{
 			const double Digs = Clamp((c.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);
 			const double Base = std::fmax(std::fmax(w.Dug * Kept, M.Turf.Tear), std::fmax((M.MaxSink * Digs) / std::sqrt(Spread), M.StaticSink * w.Soft * 1.5));
@@ -546,8 +695,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const double EngineOmega = RadPerSec(e.Rpm);
 	// (Nothing to the wheels with her gearbox stripped, or her engine or her gearbox out of her.)
 	// A propeller shaft off her (Workshop: shaft0 to her front axle, shaft1 to her rear) drives nothing at its end.
-	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = !t.IsGone("shaft1");
-	const bool FrontDrive = t.FourWD && FrontShaft;
+	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = Tracked || !t.IsGone("shaft1");
+	const bool FrontDrive = !Tracked && t.FourWD && FrontShaft;
 	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, t.Range);
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
 	const EngineTorques Torques = StepEngine(T, W, t, dt, Winch ? Winch->EngineDrag(t) : 0);
@@ -555,25 +704,44 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
 	if (FrontDrive) Driven[size_t(ND++)] = 0, Driven[size_t(ND++)] = 1;
-	if (RearShaft)
+	// (On tracks, every road wheel turns with its track, and both tracks are driven.)
+	if (Tracked)
+		for (int i = 0; i < N; i++) Driven[size_t(ND++)] = i;
+	else if (RearShaft)
 		for (int i = 2; i < N; i++) Driven[size_t(ND++)] = i;
 	const int NRear = N - 2;
 	double Shaft = 0;
 	for (int k = 0; k < ND; k++) Shaft += t.Wheels[size_t(Driven[size_t(k)])].Omega / ND;
 	const double ClutchCapacity = StepClutch(T, t, e.Rpm - ToRpm(Shaft * Ratio), dt);
 
-	// The things that turn: the crank, then each wheel.
+	// The things that turn: the crank, then each wheel. On tracks: the crank, the left track and the
+	// right, each with all its road wheels; `Spin` is which of them a wheel turns with. (A track that is
+	// OFF, thrown or broken: that side's road wheels roll free on the ground, two more spinning things,
+	// and its sprocket turns nothing. Run 4, H2.)
+	auto SpinOf = [&](int i) -> size_t { return Tracked ? size_t(TrackOff[i & 1] ? 3 + (i & 1) : 1 + (i & 1)) : size_t(i + 1); };
 	DrivelineProblem P;
-	P.N = N + 1;
+	P.N = Tracked ? 5 : N + 1;
 	P.Inertia[0] = T.Engine.Inertia;
 	P.Omega[0] = EngineOmega;
 	P.Torque[0] = Torques.Drive;
-	for (int i = 0; i < N; i++)
+	if (Tracked)
 	{
-		P.Inertia[size_t(i + 1)] = T.Wheel.Inertia;
-		P.Omega[size_t(i + 1)] = t.Wheels[size_t(i)].Omega;
-		P.Torque[size_t(i + 1)] = 0;
+		const double Loose = (T.Wheel.Inertia * N) / 2;
+		P.Inertia[1] = P.Inertia[2] = TR.Inertia;
+		P.Inertia[3] = P.Inertia[4] = Loose;
+		P.Omega[1] = TrackOff[0] ? (t.HasSprockets ? t.Sprockets[0] : 0) : t.Wheels[0].Omega;
+		P.Omega[2] = TrackOff[1] ? (t.HasSprockets ? t.Sprockets[1] : 0) : t.Wheels[1].Omega;
+		P.Omega[3] = t.Wheels[0].Omega;
+		P.Omega[4] = t.Wheels[1].Omega;
+		for (int i = 1; i < 5; i++) P.Torque[size_t(i)] = 0;
 	}
+	else
+		for (int i = 0; i < N; i++)
+		{
+			P.Inertia[size_t(i + 1)] = T.Wheel.Inertia;
+			P.Omega[size_t(i + 1)] = t.Wheels[size_t(i)].Omega;
+			P.Torque[size_t(i + 1)] = 0;
+		}
 	// Engine friction (and compression when she isn't firing): the crank against standing still.
 	P.Add(0, 5000, Torques.Drag)->A[0] = 1;
 	Coupling* Clutch = nullptr;
@@ -583,7 +751,60 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// multiplied by the gearing and shared equally (open differentials).
 		Clutch = P.Add(0, 5000, ClutchCapacity);
 		Clutch->A[0] = 1;
-		for (int k = 0; k < ND; k++) Clutch->A[size_t(Driven[size_t(k)] + 1)] -= Ratio / ND;
+		// (On tracks the gearbox drives the two SPROCKETS, which drive the tracks: a track that is off
+		// leaves its sprocket turning nothing, and its bare road wheels are not driven.)
+		if (Tracked) Clutch->A[1] = Clutch->A[2] = -Ratio / 2;
+		else
+			for (int k = 0; k < ND; k++) Clutch->A[size_t(Driven[size_t(k)] + 1)] -= Ratio / ND;
+	}
+	if (Tracked)
+	{
+		// THE STEERING LEVERS (Dead Iron change set 220; CONFIG.truck.track). In gear, a lever pulled back
+		// SLOWS ITS OWN TRACK against the other: pulled by p, that track is held to (1 - p^`LeverCurve`) of
+		// the other's speed (the outer track drives on, the inner one is held back, the power it gives up
+		// passed across to the outer, up to `SteerTorque` N m at the sprockets). So she turns to the side of
+		// the lever pulled, tighter the further it comes, pivoting on the inner track when it is right back;
+		// and backing she swings as a car does. With neither pulled the same gear holds the tracks
+		// together: she runs straight. (`SteerActual` is right less left as the levers have got there.)
+		// In NEUTRAL there is no drive to cut: the steering gear turns the tracks against each other from
+		// the engine instead, by the pull x engine speed / `SteerRatio`, so she turns on the spot, faster
+		// with more revs (as the regenerative gearboxes of the later British tanks did).
+		{
+			const double Sa = t.SteerActual;
+			Coupling* C = P.Add(0, 400000, TR.SteerTorque);
+			if (Ratio == 0)
+			{
+				C->A[1] = 1;
+				C->A[2] = -1;
+				C->A[0] = -Sa / TR.SteerRatio;
+			}
+			else
+			{
+				// (Right pulled: the right track held to (1 - s^curve) of the left's; left pulled, the other way.)
+				const int Inner = Sa >= 0 ? 2 : 1;
+				C->A[size_t(Inner)] = 1;
+				C->A[size_t(3 - Inner)] = -(1 - std::pow(std::fmin(1.0, std::fabs(Sa)), TR.LeverCurve));
+			}
+		}
+		// A SEIZED ROAD WHEEL does not turn: its track is dragged over it.
+		for (int Side = 0; Side < 2; Side++)
+		{
+			const double Seized = TrackOff[Side] ? 0 : t.FaultIn(Side ? "trackR" : "trackL", "seized");
+			if (Seized > 0) P.Add(0, 1e8, Seized * TR.WheelSeized)->A[size_t(1 + Side)] = 1;
+		}
+		// Her final drives and gear train, turning in their oil: a drag on the tracks' mean speed.
+		{
+			Coupling* C = P.Add(0, TR.TrainDrag / 0.05, TR.TrainDrag);
+			C->A[1] = C->A[2] = 0.5;
+		}
+		// Her brakes are on the two tracks. (Both steering levers pulled together brake her too, by as
+		// far as the less pulled one has come.)
+		for (int k = 1; k <= 2; k++)
+		{
+			const double Pulled = std::fmin(t.Levers[0], t.Levers[1]);
+			const double Brake = std::fmax(t.Brake, Pulled) * TR.Brake + (t.Handbrake ? TR.Hand : 0);
+			if (Brake > 0) P.Add(0, 1e8, Brake)->A[size_t(k)] = 1;
+		}
 	}
 	// Four-wheel drive: the transfer box locks the front and rear prop shafts together.
 	if (FrontDrive && RearShaft)
@@ -593,13 +814,13 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		for (int i = 2; i < N; i++) C->A[size_t(i + 1)] = -1.0 / NRear;
 	}
 	// A six-wheeler's two rear axles are geared together (no differential between them).
-	if (N == 6)
+	if (!Tracked && N == 6)
 	{
 		Coupling* C = P.Add(0, 400000, Unbounded);
 		C->A[3] = 0.5, C->A[4] = 0.5, C->A[5] = -0.5, C->A[6] = -0.5;
 	}
 	// The differential lock: the two wheels of each rear axle turn together (and the front's, on a kind whose lock is both).
-	if (t.DiffLock)
+	if (!Tracked && t.DiffLock)
 	{
 		for (int i = T.DiffLockFront ? 0 : 2; i < N; i += 2)
 		{
@@ -618,28 +839,40 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// wheel too, and wears free as the wheel is dragged round.
 		if (w.Seized > 0) w.Seized = std::fmax(0.0, w.Seized - (std::fabs(w.Omega) * R * dt) / T.Brakes.FreeAfter);
 		// (A wheel off her: her corner is on its brake drum, which does not turn.)
-		double Brake = t.IsGone(WheelSlot[i]) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized;
+		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized;
 		// (W2, Dead Iron UE) A wet drum loses most of its bite until it dries (Wading.h).
 		if (WT && w.BrakeWet > 0 && Brake < 1e7) Brake *= 1 - WT->Brakes.Fade * w.BrakeWet;
 		// (Very stiff: a brake that can hold the wheel holds it still, it doesn't let it creep.)
-		if (Brake > 0) P.Add(0, 1e8, Brake)->A[size_t(i + 1)] = 1;
+		// (On tracks her brakes are the tracks', above.)
+		if (Brake > 0 && !Tracked) P.Add(0, 1e8, Brake)->A[size_t(i + 1)] = 1;
 		if (!c.On) continue;
-		// Rolling resistance, and the work of turning a wheel in mud.
-		const double Churn = c.Load * R * (TY.Rolling * 1 * (1 + TY.FlatDrag * (1 - w.Pressure) * (1 - w.Pressure)) + M.ChurnSoft * c.Soft * 1 + (M.ChurnSink * c.Plough) / M.MaxSink);
-		P.Add(0, Churn / 0.3, Churn)->A[size_t(i + 1)] = 1;
+		// Rolling resistance, and the work of turning a wheel in mud. (A track presses the ground far less
+		// hard than a tyre, so soft ground costs it less to cross: by the root of its spread. A road wheel
+		// whose track is off rolls `OffRolling` times as hard.)
+		const double Lighter = Tracked ? 1 / std::sqrt(TR.Spread) : 1;
+		const double Churn = c.Load * R * (TY.Rolling * (Tracked && TrackOff[i & 1] ? TR.OffRolling : 1) * (1 + TY.FlatDrag * (1 - w.Pressure) * (1 - w.Pressure)) + M.ChurnSoft * c.Soft * Lighter + (M.ChurnSink * c.Plough) / M.MaxSink);
+		P.Add(0, Churn / 0.3, Churn)->A[SpinOf(i)] = 1;
 		// The tyre: tread speed against ground speed, up to its grip. At a standstill the tread's
 		// "brush" (bx) adds a spring, so she can stand on a slope.
 		const double Grip = c.Mu * c.Load;
 		const double k = Grip / (c.SlipPeak * std::fmax(std::fabs(c.Vx), TY.LowSpeed));
 		const double Brush = (TY.BristleStiffness * c.Load) / K.Quarter;
 		c.Tyre = P.Add(-c.Vx + (Brush * w.Bx) / k, k, Grip);
-		c.Tyre->A[size_t(i + 1)] = R;
+		c.Tyre->A[SpinOf(i)] = R;
 	}
 	std::array<double, MaxSpin> Next{};
 	P.Solve(dt, Next);
 	e.Rpm = ToRpm(Next[0]);
 	e.Torque = Clutch ? Clutch->Out : 0;
-	for (int i = 0; i < N; i++) t.Wheels[size_t(i)].Omega = Next[size_t(i + 1)];
+	for (int i = 0; i < N; i++) t.Wheels[size_t(i)].Omega = Next[SpinOf(i)];
+	if (Tracked)
+	{
+		// (A track that is off: its sprocket's own speed is kept apart from its road wheels'.)
+		t.HasSprockets = TrackOff[0] || TrackOff[1];
+		if (t.HasSprockets) t.Sprockets[0] = Next[1], t.Sprockets[1] = Next[2];
+		else t.Sprockets[0] = t.Sprockets[1] = 0;
+		StepTracks(t, Next[1], Next[2], dt);
+	}
 
 	// ---- 3. the tyres' forces on the chassis, and the mud's drag ----
 	for (int i = 0; i < N; i++)
@@ -659,7 +892,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// Along: what the driveline solve found.
 		const double Fx = c.Tyre->Out;
 		// Across: the same law, with whatever grip the drive has left (a spinning wheel slides sideways).
-		const double SideGrip = std::sqrt(std::fmax(Grip * Grip - Fx * Fx, std::pow(TY.MinSide * Grip, 2)));
+		// (A track slides sideways more easily than it slips along: its plates have no edge that way.)
+		const double SideGrip = std::sqrt(std::fmax(Grip * Grip - Fx * Fx, std::pow(TY.MinSide * Grip, 2))) * (Tracked ? TR.SideMu : 1);
 		const double Ky = Grip / (c.AnglePeak * std::fmax(std::fabs(c.Vx), TY.LowSpeed));
 		const double Fy = Clamp(-Ky * c.Vy + Brush * w.By, -SideGrip, SideGrip);
 		// The brush: it stretches with the slip and lets go as the wheel rolls on. (Stepped for its
@@ -674,7 +908,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		V3 F = c.F * Fx;
 		F.AddScaled(c.S, Fy);
 		// The mud piled against a sunk wheel resists her moving, along and (half as much) across.
-		double Drag = c.Load * ((M.DragSoft * c.Soft) / 1 + (M.DragSink * c.Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(c.Vx));
+		double Drag = c.Load * ((M.DragSoft * c.Soft) / (Tracked ? std::sqrt(TR.Spread) : 1) + (M.DragSink * c.Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(c.Vx));
 		// Down in a hole of its own, the wheel has the hole's wall to climb: a wheel of radius R
 		// against a step h high is held back by its load times sqrt(h(2R - h)) / (R - h).
 		if (c.Pit > 0)
@@ -703,8 +937,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const int Nb = int(K.BodyPoints.size());
 	if (int(t.Scrape.size()) < Nb + 2 * N) t.Scrape.resize(size_t(Nb + 2 * N));
 	const double GripK = T.Mass * T.Body.Grip;
-	const int Faces = Up.y > Su.Sideways ? 0 : N;
-	const int Axles = Faces || !T.Body.HasAxleEnd ? 0 : N;
+	// (Never a track's: her hull lies on the ground over them.)
+	const int Faces = Tracked || Up.y > Su.Sideways ? 0 : N;
+	const int Axles = Tracked || Faces || !T.Body.HasAxleEnd ? 0 : N;
 	for (int i = Nb + Faces; i < int(t.Scrape.size()); i++)
 		if (!Axles || i < Nb + N || i >= Nb + 2 * N) t.Scrape[size_t(i)].Set = false;
 	for (int i = 0; i < Nb + N + Axles; i++)
@@ -858,18 +1093,22 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Digs = Clamp((c.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);
 		// How far she simply settles: by how hard the tyre presses the ground (its load over its
 		// footprint), against the Ranger's standing. A light vehicle on small tyres settles less.
-		const double Spread = (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (K.Mounts[size_t(i)].Front ? 1.0 : TY.RearSpread);
-		const double Settled = M.StaticSink * w.Soft * Clamp(c.Load / (K.Bearing * Spread), 0, 1.5);
+		// (A road wheel whose track is off stands on the ground itself: no spread, and only its rim bears.)
+		const bool Bare = Tracked && TrackOff[i & 1];
+		const double Spread = Tracked ? (Bare ? 1.0 : TR.Spread) : (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (K.Mounts[size_t(i)].Front ? 1.0 : TY.RearSpread);
+		const double Settled = M.StaticSink * w.Soft * Clamp(c.Load / ((Bare ? K.Bearing * BareWheel : K.Bearing) * Spread), 0, 1.5);
 		// On grass a spinning (or dragged) tyre tears the turf even where the ground is too firm to dig.
 		const auto& TF = M.Turf;
 		const bool Grass = Ground.Surface(c.Point.x, c.Point.z) == SurfaceGrass;
-		const double Deepest = std::fmax(std::fmax(Settled, (M.MaxSink * Digs) / std::sqrt(Spread)), Grass ? TF.Tear : 0);
-		// Spinning (or dragged locked) digs.
-		const double Tearing = std::fabs(w.Slip) / Spread;
+		const double Deepest = std::fmax(std::fmax(Settled, (M.MaxSink * Digs) / std::sqrt(Spread)), Grass ? (Tracked ? TR.Tear : TF.Tear) : 0);
+		// Spinning (or dragged locked) digs. (A track turning scrubs sideways over the ground at its ends:
+		// that tears it as wheelspin does, whatever she weighs on it: not eased by her spread.)
+		const double Tearing = std::fabs(w.Slip) / Spread + (Tracked ? TR.Scrub * std::fabs(c.Vy) : 0);
 		if (w.Sink < Deepest) w.Sink = std::fmin(Deepest, w.Sink + (M.DigRate * Digs + (Grass ? TF.Rate : 0)) * Tearing * dt);
 		// And under the turf, a tyre SPINNING (its tread outrunning the ground: not a locked skid)
 		// throws the soil out from under itself, faster and deeper the wetter it is.
-		if (Grass)
+		// (Not a track: its own scrubbing, above.)
+		if (Grass && !Tracked)
 		{
 			const double Tread = w.Omega * R;
 			const double Spin = std::fabs(Tread) > std::fabs(c.Vx) ? std::fmin(TF.SpinMost, std::fabs(Tread - c.Vx)) : 0;
@@ -889,7 +1128,17 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		if (Dig && Mark >= DG.From)
 		{
 			const double Churn = Clamp((w.Soft - DG.ChurnFrom) / (DG.ChurnFull - DG.ChurnFrom), 0, 1);
-			Dig->Press(c.Point.x, c.Point.z, Mark * (1 - DG.Slump * Churn));
+			const double Deep = Mark * (1 - DG.Slump * Churn);
+			if (Tracked)
+			{
+				// (A track's mark is as wide as its plates: pressed at `Press` places across them.)
+				for (int k = 0; k < TR.Press; k++)
+				{
+					const double o = ((k + 0.5) / TR.Press - 0.5) * (TR.Width - DG.Tread);
+					Dig->Press(c.Point.x + c.S.x * o, c.Point.z + c.S.z * o, Deep);
+				}
+			}
+			else Dig->Press(c.Point.x, c.Point.z, Deep);
 		}
 	}
 

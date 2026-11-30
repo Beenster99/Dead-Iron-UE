@@ -40,6 +40,7 @@ class UAudioComponent;
 class UCanvas;
 class UDITeardownComponent;
 class USoundBase;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
@@ -98,8 +99,12 @@ public:
 	static bool HostFinishJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, DeadIronWorkshop::Job& J, FString& OutText);
 
 private:
+	// (The plug check hands a new plug to the player as the parts book's delivery would: Docs/SparkPlugs.md.)
+	friend class ADIPlugTest;
+
 	friend class ADIRecceTest;   // (Severity/DIRecceTest: the guest's hands, as its keys would)
 	friend class ADITorqueTest;  // (Workshop/DITorqueTest: sets the wrench straight to a bolt's torque)
+	friend class ADIBoltTest;    // (Workshop/DIBoltTest: the same, and a part put in its hands)
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 
@@ -205,6 +210,66 @@ private:
 	FBoltLight Aimed;   // (Bolt -1: none)
 	void FindBoltLights(float Dt);
 	void DrawBoltLights(UCanvas* Canvas);
+	// A ring on screen round a point (the bolts' hoops, the fit spot's): drawn bold, a dark edge under a bright
+	// band (the person, 30 Nov 2026: "the highlighter hoop should be a bit bolder"), Share of it round.
+	static void DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share = 1.f);
+
+	// ---- the bolt being turned, as everyone sees it (Workshop/DIFallenBolt.h, DIBoltLook) ----
+	// It turns with the tool and rises out of its hole as it is undone (sinks back as it is done up), as in
+	// Dead Iron; done, the one undone drops to the ground (DITeardownComponent drops it on every machine).
+	// The owner's machine draws its own from its keys and tells the host (ServerSetTurn) when it starts or
+	// stops; the others draw it from Turn.
+	UPROPERTY(Replicated)
+	FDIBoltTurn Turn;
+	UFUNCTION(Server, Reliable)
+	void ServerSetTurn(const FDIBoltTurn& T);
+	FDIBoltTurn TurnSent;
+	// What this machine draws now, how long it has been turning, how far through (0..1).
+	FDIBoltTurn TurnShown;
+	float TurnFor = 0.f, TurnDone = 0.f;
+	// (The owner: a bolt just finished stays drawn at the end of its turn until the host's word comes back.)
+	FDIBoltTurn TurnLinger;
+	float LingerFor = 0.f;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> TurnHead;
+	void ShowTurn(float Dt);
+
+	// ---- the glow (M_FitGlow, Tools/ue_build_workshop.py): see-through, over a part ----
+	// The person, 30 Nov 2026: "When we have a part in hand and walk to the car, when we are in a certain range
+	// the location of the part should highlight to indicate to us that we can click to put it there." Carrying
+	// a part within FitRange of its place on a truck, the place glows green, pulsing, the part's own shape where
+	// it goes, with a hoop and "Left mouse: fit"; a click puts it on. And, as Dead Iron's guide, the part you
+	// look at glows gold when it can come off now (empty hands), or with the torque wrench or screwdriver when
+	// its fixings are that tool's. The owner's machine only.
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Glow;
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> GlowMid;
+	enum class EGlow : uint8 { None, OnPart, FitSpot };
+	EGlow GlowNow = EGlow::None;
+	// What this frame wants glowing (set while the keys are read, LocalBody), then drawn (ApplyGlow).
+	EGlow GlowWant = EGlow::None;
+	TWeakObjectPtr<UStaticMesh> GlowWantMesh;
+	FTransform GlowWantAt;
+	FVector FitSpotAt = FVector::ZeroVector;
+	void WantGlow(EGlow What, UStaticMesh* Mesh, const FTransform& At);
+	void ApplyGlow();
+	// Where a carried part goes on (world), while it's within FitRange of it (the fit checks).
+	TWeakObjectPtr<UDITeardownComponent> FitTo;
+public:
+	static constexpr float FitRange = 300.f;
+	// The fit spot glowing now (on the owner's machine), and the truck it is on (the checks).
+	bool FitSpotShown() const;
+	UDITeardownComponent* FitTarget() const { return FitTo.Get(); }
+	const UStaticMeshComponent* GlowMesh() const { return Glow; }
+	bool PartGlowShown() const;
+	// The bolt drawn turning on this machine (Bolt -1: none), how far through, and its model (the checks).
+	const FDIBoltTurn& TurnDrawn() const { return TurnShown; }
+	float TurnDrawnDone() const { return TurnDone; }
+	const UStaticMeshComponent* TurnHeadMesh() const { return TurnHead; }
+	// The bolt the torque wrench or screwdriver points at now (the checks).
+	int32 AimedBolt() const { return Aimed.Bolt; }
+private:
 	// Carrying a part, as Torque Shed (walker.gd carry_reach) and as every held thing (Gear/DICarryPlace):
 	// where it goes down is shown as a square on the floor, arm's length plus a reach ahead (or where you
 	// look down at, near you), short of a wall; the mouse wheel (D-pad right / left) puts it further off
@@ -254,7 +319,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPutDown(FVector_NetQuantize10 At, float Yaw);
 	UFUNCTION(Server, Reliable)
-	void ServerFit(UDITeardownComponent* T);
+	void ServerFit(UDITeardownComponent* T, FName Into);
 	UFUNCTION(Server, Reliable)
 	void ServerSetOpen(UDITeardownComponent* T, FName Part, bool bOpen);
 	UFUNCTION(Server, Reliable)

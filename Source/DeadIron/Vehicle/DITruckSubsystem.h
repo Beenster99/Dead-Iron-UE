@@ -40,6 +40,17 @@ public:
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) = 0;
 };
 
+// (V5) Another area's part after every truck has stepped and Recovery's EndTick (the Carrier's deck:
+// Source/DeadIron/Haul): AfterTick once a tick, before the trucks keep their states; Apart says two
+// trucks are no posts to each other (a carried truck and her lorry).
+class IDITruckAfterTick
+{
+public:
+	virtual ~IDITruckAfterTick() = default;
+	virtual void AfterTick(double TickDt) = 0;
+	virtual bool Apart(const ADITruck* A, const ADITruck* B) const = 0;
+};
+
 UCLASS()
 class UDITruckSubsystem : public UTickableWorldSubsystem
 {
@@ -56,7 +67,7 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 	// A kind's sim (its tuning loaded on first asking), or nullptr if it is not there or not ported
-	// (tracked kinds, and trailers with no coupling ported: Dead Iron's Sixty has no tuning here yet).
+	// (Every kind of Dead Iron's has her tuning now: the Sixty's came with V5's hauling kits).
 	// Clients load it too, to draw her.
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
 	// A kind's hook and coupling (Sim/Vehicle/Hitch.h), loaded with her sim; null if she isn't loaded.
@@ -65,6 +76,11 @@ public:
 	// Host: a trailer's coupling by hand (Dead Iron's `hitch` intent): lets her go, or couples her to the
 	// nearest tow hook in reach. Whether anything happened.
 	bool ToggleHitch(ADITruck* Trailer);
+	// (V5) Host: a truck put on the nearest tug's underlift or winch bar in reach of her front, or let down
+	// off it (Sim/Vehicle/Hitch.h TowToggle). "" when done, else why not.
+	FString ToggleTow(ADITruck* Truck);
+	// Every machine: the nearest truck with an underlift or winch bar on her within Cm of Truck's middle.
+	ADITruck* TowKitNear(const ADITruck* Truck, float Cm);
 	// The truck towing a trailer (host: as the hitches have it), or null.
 	ADITruck* TugOf(const ADITruck* Trailer) const;
 
@@ -80,9 +96,13 @@ public:
 	// Host: more pulls on the trucks (any number; each must be removed before it goes).
 	void AddPulls(IDITruckPulls* P) { PullSources.AddUnique(P); }
 	void RemovePulls(IDITruckPulls* P) { PullSources.Remove(P); }
+	// Host: after-tick parts (any number; each must be removed before it goes).
+	void AddAfterTick(IDITruckAfterTick* A) { AfterSources.AddUnique(A); }
+	void RemoveAfterTick(IDITruckAfterTick* A) { AfterSources.Remove(A); }
 
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
 	void SetDig(DeadIronSim::IDig* InDig) { Dig = InDig; }
+	DeadIronSim::IDig* GetDig() const { return Dig; }
 
 	// The ground her wheels read: a level's own (SetTerrain) if it has one, else traces onto the level.
 	// SimY is the height (sim's m) of the truck about to read it (the traces start and end round it).
@@ -136,6 +156,7 @@ private:
 	DeadIronSim::IDig* Dig = nullptr;
 	IDITruckStepHooks* Hooks = nullptr;
 	TArray<IDITruckPulls*> PullSources;
+	TArray<IDITruckAfterTick*> AfterSources;
 	double Accum = 0;
 	int64 TickCount = 0;
 	std::vector<DeadIronSim::Obstacle> Others;

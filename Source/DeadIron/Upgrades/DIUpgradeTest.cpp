@@ -25,8 +25,9 @@ FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 
 bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
 {
-	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them.)
-	if (Id == TEXT("work_lights")) return true;
+	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them. The trucks' CB
+	// sets hang in their cabs: Director/DIDirectorSubsystem::ShowCabSets.)
+	if (Id == TEXT("work_lights") || Id == TEXT("truck_cb")) return true;
 	TArray<AActor*> L = Sub->PropsOf(Id);
 	for (AActor* A : L)
 		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
@@ -144,6 +145,10 @@ void ADIUpgradeTest::TickHost()
 			Pass(FString::Printf(TEXT("page %d rows, %d to buy"), Page->Rows(), Page->Buyable()));
 		}
 		APawn* By = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		{
+			FString No;
+			if (Sub->HostBuy(TEXT("df_loop"), By, No)) { Fail(TEXT("needs"), TEXT("the direction-finding loop was sold before the base CB")); return; }
+		}
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 		{
 			if (!U.bBuilt) continue;
@@ -153,7 +158,6 @@ void ADIUpgradeTest::TickHost()
 		}
 		FString Say;
 		if (Sub->HostBuy(TEXT("workbench"), By, Say)) { Fail(TEXT("buy-twice"), TEXT("the workbench was bought twice")); return; }
-		if (Sub->HostBuy(TEXT("base_cb"), By, Say)) { Fail(TEXT("not-yet"), TEXT("a later stage's upgrade was sold")); return; }
 		if (PurseBefore - Money->Purse() != Cost) { Fail(TEXT("charged"), FString::Printf(TEXT("the purse went down by %d, not %d"), PurseBefore - Money->Purse(), Cost)); return; }
 		Pass(FString::Printf(TEXT("bought %d for %d"), Bought, Cost));
 		Next();
@@ -217,13 +221,14 @@ void ADIUpgradeTest::TickHost()
 		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -500, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
 		if (B < 3.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f (the impact wrench's 4), stands x%.2f"), B, St)); return; }
-		// The shed tools: the panel beating kit's dents, the welder's holes, the tyre rack's wheel nuts.
+		// The shed tools: the panel beating kit's dents, the tyre rack's wheel nuts. (The welder is a machine of its
+		// own now, plates welded over holes: Weld/, Docs/Weld.md.)
 		auto By = [&](const TCHAR* Id, const TCHAR* What) {
 			TArray<AActor*> P = Sub->PropsOf(Id);
 			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
 		};
-		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Fill = By(TEXT("welder"), TEXT("fill")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
-		if (Dent < 1.99f || Fill < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, holes x%.2f, wheel nuts x%.2f"), Dent, Fill, Nut)); return; }
+		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
+		if (Dent < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, wheel nuts x%.2f"), Dent, Nut)); return; }
 		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
 		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
 		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }
