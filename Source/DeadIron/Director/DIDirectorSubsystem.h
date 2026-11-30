@@ -79,6 +79,8 @@ public:
 	// Whether the shed's set and (given) a truck's cab set are up, with their models; Why if not.
 	bool HasSets(const class ADITruck* T, FString& Why) const;
 	bool AtSet(const APawn* Pawn) const;
+	// Whether the trucks have their sets (the "CB set for each truck" upgrade, or no upgrades here).
+	bool HasCabSets() const;
 	// Whether a pawn is in a cab out on the estate, away from the yard (a bearing can be taken there).
 	bool InCabAway(const APawn* Pawn) const;
 	static constexpr float SetReach = 260.f;
@@ -130,6 +132,11 @@ private:
 	void PlaceShedSet(const DeadIronSim::Json& RadioJson);
 	void ReadCabSets();
 	void HangCabSets();
+	// Every machine: the cabs' sets shown only once the team has bought them.
+	void ShowCabSets();
+	// Host: the shed's radio and board upgrades onto the dealing and the call-ins (when they change).
+	void ApplyUpgrades();
+	int32 UpgradesSeen = -2;
 	TWeakObjectPtr<ADIRadioState> State;
 
 	// Host: each live deal's truck and what the CB has said of it.

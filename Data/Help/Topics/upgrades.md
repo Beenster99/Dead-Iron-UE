@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, lean-to, hardstanding, hoist, pit, blasting room, paint room, wash bay, hose
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -12,7 +12,7 @@ buy on the **Upgrades** page of the order book under the noticeboard ([[noticebo
 
 Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
 the shed at once, and it is kept when the game is saved. Some need another first (the tool board and
-the battery charger go on the workbench). The page lists only what is on sale: more upgrades are added as the game grows.
+the battery charger go on the workbench). Every upgrade in the plan is on sale now.
 
 ## On sale now
 
@@ -50,6 +50,12 @@ the battery charger go on the workbench). The page lists only what is on sale: m
 | **Inspection pit** | £3000 | The pit in the truck bay opened up ([[shed]]). Until then it is covered in chequer plate |
 | **Blasting room** | £4000 | The blast room behind the back wall opened up ([[blast-and-paint-rooms]]). Until then its doorway is boarded |
 | **Paint room** | £4000 | The paint room opened up (needs the blasting room; [[blast-and-paint-rooms]]) |
+| **Base CB with a tall aerial** | £500 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
+| **Direction-finding loop** | £800 | Call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
+| **Wall map** | £150 | Every job not yet found is plotted on your map in green, where its call-in and bearings agree |
+| **Job blackboard** | £400 | Two more jobs on offer on the noticeboard at once |
+| **Telephone line and bell** | £600 | New jobs come to the noticeboard twice as often |
+| **CB set for each truck** | £300 | A set under every truck's dash: the CB, calling back, ordering by radio and bearings from the cab (needs the base CB). Until then only the shed's set works |
 | **Wash-down bay** | £2500 | A pressure washer and hose by the back wall: park a truck by it, look at the washer and click (or **E**) to hose all her mud off ([[mud]]) |
 
 "Always to hand": take it away and another is put there a few seconds later, free.

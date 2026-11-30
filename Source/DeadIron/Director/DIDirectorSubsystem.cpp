@@ -31,6 +31,7 @@
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -171,6 +172,7 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 	{
 		CabSetClock = 0.f;
 		HangCabSets();
+		ShowCabSets();
 	}
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client) return;
@@ -264,16 +266,53 @@ bool UDIDirectorSubsystem::SetAt(FVector& Out) const
 	return true;
 }
 
+bool UDIDirectorSubsystem::HasCabSets() const
+{
+	// The trucks' sets are a shed upgrade (Docs/Upgrades.md "CB set for each truck"); with no upgrades in
+	// this world (a test map) every cab has one, as before.
+	const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
+	return !U || U->Owns(TEXT("truck_cb"));
+}
+
+void UDIDirectorSubsystem::ShowCabSets()
+{
+	const bool bOn = HasCabSets();
+	if (UWorld* W = GetWorld())
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+			for (UActorComponent* C : It->GetComponentsByTag(UStaticMeshComponent::StaticClass(), TEXT("DICBSet")))
+				if (UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C))
+					if (M->IsVisible() != bOn) M->SetVisibility(bOn);
+}
+
+void UDIDirectorSubsystem::ApplyUpgrades()
+{
+	// The shed's radio and board upgrades (Docs/Upgrades.md), on the host's dealing and the CB's words.
+	const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
+	const int32 V = U ? U->Version() : -1;
+	if (V == UpgradesSeen) return;
+	UpgradesSeen = V;
+	auto Has = [U](const TCHAR* Id) { return U && U->Owns(Id); };
+	DeadIronDirector::DealExtras X;
+	if (Has(TEXT("second_board"))) X.Open[int(DeadIronDirector::Source::Board)] += 2;
+	if (Has(TEXT("telephone"))) X.EveryTimes[int(DeadIronDirector::Source::Board)] = 0.5;
+	if (Has(TEXT("base_cb"))) X.CBFar = 1.4;
+	Dir.SetExtras(X);
+	const bool bLoop = Has(TEXT("df_loop"));
+	Radio.SetClear(bLoop ? 0.5 : Has(TEXT("base_cb")) ? 0.8 : 1.0, bLoop ? 0.5 : 1.0);
+	UE_LOG(LogDIDirector, Log, TEXT("[DeadIron] director: upgrades: board %d at once, cards every %.0f s, CB reach x%.1f, wedges x%.2f"),
+		Dir.Tuning().Open[int(DeadIronDirector::Source::Board)], Dir.Tuning().Every[int(DeadIronDirector::Source::Board)], Dir.Tuning().CBFar, Radio.WedgeClear());
+}
+
 bool UDIDirectorSubsystem::AtSet(const APawn* Pawn) const
 {
 	if (!Pawn) return false;
-	if (Pawn->IsA<ADITruck>()) return true;
+	if (Pawn->IsA<ADITruck>()) return HasCabSets();
 	return bHaveSet && FVector::Dist(Pawn->GetActorLocation(), ShedSet) <= SetReach * 2.f;
 }
 
 bool UDIDirectorSubsystem::InCabAway(const APawn* Pawn) const
 {
-	if (!Pawn || !Pawn->IsA<ADITruck>()) return false;
+	if (!Pawn || !Pawn->IsA<ADITruck>() || !HasCabSets()) return false;
 	const DeadIronDirector::Point P = ToSim(Pawn->GetActorLocation());
 	return DeadIronDirector::DistanceTo(P.X, P.Z, Feat.Yard.X, Feat.Yard.Z) > Radio.Tune().FromYardNear;
 }
@@ -680,6 +719,7 @@ void UDIDirectorSubsystem::HostStep()
 	Players(Ps);
 	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
 	const int32 Tier = C ? C->TierOpen() : 1;
+	ApplyUpgrades();
 
 	// (The director's check deals its own, one at a time.)
 	if (TestRole().IsEmpty())
