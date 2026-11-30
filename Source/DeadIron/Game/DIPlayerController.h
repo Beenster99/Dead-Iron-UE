@@ -35,6 +35,8 @@ public:
 	void ClosePause();
 	bool IsMenuUp() const { return Menu.IsValid(); }
 	bool IsTitleUp() const { return bTitle && Menu.IsValid(); }
+	// The loading splash has gone (UI/DILoadingScreen.h): the controls back to the menu if one is up, else to play.
+	void AfterLoading();
 	TSharedPtr<SWidget> GetMenu() const { return Menu; }   // what is up (a menu or the help), for the hands-off checks
 
 	// F1: the help, over whatever is up (shutting it goes back to the title or the pause menu if one was).

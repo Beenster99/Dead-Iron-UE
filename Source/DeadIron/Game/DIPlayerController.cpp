@@ -14,6 +14,7 @@
 #include "MapBaker/DIMapTransfer.h"
 #include "Pad/DIPlayStationPad.h"
 #include "UI/DIInputDevice.h"
+#include "UI/DILoadingScreen.h"
 #include "UI/DIMenus.h"
 #include "VehicleUpgrades/SDITruckSheets.h"
 #include "Camera/CameraComponent.h"
@@ -66,6 +67,8 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 	if (!IsLocalController()) return;
+	// Nothing but the loading splash while it's up (UI/DILoadingScreen.h).
+	if (UDILoadingScreen::IsUp(this)) return;
 	// (A menu or the help screen with the keyboard takes its own Help key; this is for play.)
 	if (!Menu.IsValid())
 	{
@@ -126,6 +129,7 @@ void ADIPlayerController::ShowTitle()
 
 void ADIPlayerController::TogglePause()
 {
+	if (UDILoadingScreen::IsUp(this)) return;
 	if (IsHelpUp())
 	{
 		CloseHelp();
@@ -246,6 +250,8 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	bTitle = bIsTitle;
 	MenuHolder = SNew(SWeakWidget).PossiblyNullContent(Widget);
 	Viewport->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 10);
+	// Under the loading splash the splash keeps the keys; AfterLoading gives the menu them.
+	if (UDILoadingScreen::IsUp(this)) return;
 	bShowMouseCursor = true;
 	FInputModeGameAndUI Mode;
 	Mode.SetWidgetToFocus(Widget);
@@ -255,6 +261,26 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	// Your character lets go of the controls while a menu is up.
 	SetIgnoreMoveInput(true);
 	SetIgnoreLookInput(true);
+}
+
+void ADIPlayerController::AfterLoading()
+{
+	ResetIgnoreMoveInput();
+	ResetIgnoreLookInput();
+	if (Menu.IsValid())
+	{
+		bShowMouseCursor = true;
+		FInputModeGameAndUI Mode;
+		Mode.SetWidgetToFocus(Menu);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Mode.SetHideCursorDuringCapture(false);
+		SetInputMode(Mode);
+		SetIgnoreMoveInput(true);
+		SetIgnoreLookInput(true);
+		return;
+	}
+	bShowMouseCursor = false;
+	SetInputMode(FInputModeGameOnly());
 }
 
 void ADIPlayerController::TakeDown()

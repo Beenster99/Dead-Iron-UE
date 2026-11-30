@@ -28,7 +28,9 @@ public class DeadIron : ModuleRules
 			// Pad/DIPlayStationPad: a DualSense or DualShock 4 read as a game input device.
 			"InputDevice",
 			// Mud/DIMudSubsystem (ENQUEUE_RENDER_COMMAND) and Ground/DIGroundLookTest (FlushRenderingCommands).
-			"RenderCore" });
+			"RenderCore",
+			// UI/DILoadingScreen: the splash during a map's load (the movie player) and while it warms up.
+			"MoviePlayer" });
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{
