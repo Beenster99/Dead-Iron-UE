@@ -403,6 +403,18 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				Fail(TEXT("start:door-hint"), TEXT("at her door nothing says how to get in"));
 				return;
 			}
+			// What she is, first in the box, as the player looks at her (Look/DILookDescriber; the person, 30 Nov
+			// 2026: "when i roll my mouse over an object its should be described to me in the tooltip section").
+			{
+				const FString Said = FDIPrompts::Described();
+				const bool bFirst = FDIPrompts::LastDrawn().Num() > 0 && FDIPrompts::LastDrawn()[0] == FDIPrompts::Resolve(Said);
+				if (Said.Contains(TEXT("Ranger")) && bFirst) Pass(TEXT("start:look-said (") + Said + TEXT(")"));
+				else
+				{
+					Fail(TEXT("start:look-said"), FString::Printf(TEXT("looking at her door, the box's first line isn't what she is (described: \"%s\"; box: %s)"), *Said, *Hints()));
+					return;
+				}
+			}
 			// The same hint as a pad shows it: the PlayStation's name for Y, then Xbox's (Docs/Prompts.md).
 			FDIInputDevice::SetForTest(DeadIronPrompts::EDevice::PlayStation);
 			PadPhase = 1;

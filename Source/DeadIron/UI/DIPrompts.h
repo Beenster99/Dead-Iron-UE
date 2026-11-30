@@ -21,6 +21,11 @@ class FDIPrompts
 public:
 	// A line (or several, split at '\n') for this frame. Repeats are drawn once.
 	static void Add(const FString& Lines, const FColor& Colour = FColor::White);
+	// What the thing looked at is (Look/DILookDescriber; the person, 30 Nov 2026: "when i roll my mouse over
+	// an object its should be described to me in the tooltip section"): one line, drawn first in the box,
+	// "Name: about". The last said this frame wins.
+	static void Describe(const FString& Line);
+	static const FString& Described();
 	// What was said back (a step done, a refusal): warmer, under the prompts.
 	static void Said(const FString& Line) { Add(Line, FColor(255, 225, 150)); }
 	// An action's key or button in a line: "{Work}", drawn for the device in use.
