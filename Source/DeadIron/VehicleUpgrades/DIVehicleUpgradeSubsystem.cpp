@@ -6,6 +6,7 @@
 #include "Misc/Paths.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "VehicleUpgrades/DICabKitTest.h"
 #include "VehicleUpgrades/DIVehicleUpgradeTest.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
@@ -93,6 +94,7 @@ void UDIVehicleUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	ADIVehicleUpgradeTest::StartIfAsked(&InWorld);
+	ADICabKitTest::StartIfAsked(&InWorld);
 }
 
 void UDIVehicleUpgradeSubsystem::ReleaseAll()
@@ -137,12 +139,42 @@ DeadIronVehicleUpgrades::Fitted UDIVehicleUpgradeSubsystem::FittedOn(const ADITr
 	return F;
 }
 
+TSet<FName> UDIVehicleUpgradeSubsystem::WorkingParts(const ADITruck* Truck) const
+{
+	TSet<FName> Out;
+	for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), FittedOn(Truck)))
+		if (E.second > 0) Out.Add(FName(S("upg_" + E.first)));
+	return Out;
+}
+
+void UDIVehicleUpgradeSubsystem::Recab(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F)
+{
+	// Her cab with the controls of the upgrades on her (even one that can't work yet: the valve is there,
+	// and its line says what it lacks).
+	const DeadIronVehicleUpgrades::Book& B = Upgrades();
+	TArray<FName> On;
+	TMap<FString, FString> Lacking;
+	for (const auto& E : F)
+	{
+		On.Add(FName(S("upg_" + E.first)));
+		const DeadIronVehicleUpgrades::Upgrade* U = B.Find(E.first);
+		if (!U || U->Controls.empty()) continue;
+		std::string Why = DeadIronVehicleUpgrades::Lacks(B, *U, F);
+		if (Why.empty() && E.second <= 0) Why = "worn out: put it right";
+		if (!Why.empty())
+			for (const DeadIronVehicleUpgrades::UpgradeControl& C : U->Controls) Lacking.Add(S(C.Id), S(Why));
+	}
+	Truck->SetUpgradeCab(On, Lacking);
+}
+
 void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks) return;
 	// Trucks gone: their own sims go with them (nothing steps a truck that has gone).
 	for (auto It = Own.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = CabSigs.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 	const bool bHost = GetWorld() && GetWorld()->GetNetMode() != NM_Client;
 	for (ADITruck* T : Trucks->AllTrucks())
@@ -157,6 +189,17 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 				}
 		const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
 		const std::string Sig = DeadIronVehicleUpgrades::Signature(F);
+		// (V4) Her cab's controls follow what is on her.
+		{
+			// (Her model's list of upgrade controls may come after her sim on a guest: counted in.)
+			const std::string CabSig = Sig + "#" + std::to_string(T->UpgradeControls().Num());
+			std::string* Cab = CabSigs.Find(T);
+			if (!Cab || *Cab != CabSig)
+			{
+				CabSigs.Add(T, CabSig);
+				Recab(T, F);
+			}
+		}
 		const TUniquePtr<FOwnSim>* Have = Own.Find(T);
 		const std::string HaveSig = Have ? (*Have)->Signature : std::string();
 		// (A truck someone else gave her own sim is left alone; ours is made again only on a change.)
@@ -180,7 +223,8 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	}
 	DeadIronSim::Json J = *B;
 	std::string Err;
-	for (const auto& E : F)
+	// (V4) What works of what is on her: an upgrade lacking what it needs changes nothing.
+	for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), F))
 	{
 		const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first);
 		if (U && !DeadIronVehicleUpgrades::ApplyEdits(J, *U, E.second, &Err))

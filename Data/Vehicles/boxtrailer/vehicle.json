@@ -2540,6 +2540,147 @@
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty."
+  },
+  {
+   "id": "upg_workLamps",
+   "group": "part",
+   "label": "Rear work lamps",
+   "file": "parts/upg_workLamps.glb",
+   "triangles": 180,
+   "pivot": [
+    0.0,
+    0.735,
+    -1.6
+   ],
+   "pivotUE": [
+    -160.0,
+    0.0,
+    73.5
+   ],
+   "bounds": {
+    "min": [
+     -0.629,
+     0.835,
+     -1.7326
+    ],
+    "max": [
+     0.629,
+     1.0986,
+     -1.5874
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0276,
+      0.0299,
+      0.0312
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.33,
+     0.12,
+     -0.01
+    ],
+    [
+     0.33,
+     0.12,
+     -0.01
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "workLamps",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 70,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      -0.55,
+      1.005,
+      -1.694
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      0.55,
+      1.005,
+      -1.694
+     ]
+    }
+   ],
+   "controls": []
   }
  ],
  "upgradeAllowanceKg": 150

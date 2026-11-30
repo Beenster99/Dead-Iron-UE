@@ -4428,6 +4428,982 @@
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty."
+  },
+  {
+   "id": "upg_spotLamps",
+   "group": "part",
+   "label": "Spot lamps",
+   "file": "parts/upg_spotLamps.glb",
+   "triangles": 736,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.769,
+     0.602,
+     1.8225
+    ],
+    "max": [
+     0.769,
+     0.847,
+     1.9465
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 12,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.6549999999999999,
+     0.06399999999999993,
+     -0.05749999999999997
+    ],
+    [
+     0.6849999999999999,
+     0.06399999999999993,
+     0.012500000000000039
+    ],
+    [
+     -0.6849999999999999,
+     0.06399999999999993,
+     -0.05749999999999997
+    ],
+    [
+     -0.6549999999999999,
+     0.06399999999999993,
+     0.012500000000000039
+    ]
+   ],
+   "on": [
+    "bumper"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "spotLamps",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 95,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A pair of round long-range lamps on stirrups on her bumper's top, on her lamps switch. They throw a narrow beam three times as far as her headlamps. They draw on her batteries with the engine off.",
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 0.5,
+     "lumens": 4000,
+     "reach": 200,
+     "inner": 2.5,
+     "outer": 6,
+     "at": [
+      0.67,
+      0.757,
+      1.9445
+     ]
+    },
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 0.5,
+     "lumens": 4000,
+     "reach": 200,
+     "inner": 2.5,
+     "outer": 6,
+     "at": [
+      -0.67,
+      0.757,
+      1.9445
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_floodLamps",
+   "group": "part",
+   "label": "Flood lamps",
+   "file": "parts/upg_floodLamps.glb",
+   "triangles": 192,
+   "pivot": [
+    0.0,
+    0.58,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    58.0
+   ],
+   "bounds": {
+    "min": [
+     -0.479,
+     0.632,
+     1.8275
+    ],
+    "max": [
+     0.479,
+     0.816,
+     1.9365
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 10,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.375,
+     0.06399999999999993,
+     -0.05749999999999997
+    ],
+    [
+     0.405,
+     0.06399999999999993,
+     0.012500000000000039
+    ],
+    [
+     -0.405,
+     0.06399999999999993,
+     -0.05749999999999997
+    ],
+    [
+     -0.375,
+     0.06399999999999993,
+     0.012500000000000039
+    ]
+   ],
+   "on": [
+    "bumper"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "floodLamps",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 80,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A pair of square wide-angle lamps on her bumper's top, on her lamps switch. They light the verges and the ditch either side of the track close in. They draw on her batteries with the engine off.",
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 12,
+     "lumens": 2400,
+     "reach": 40,
+     "inner": 35,
+     "outer": 60,
+     "at": [
+      0.39,
+      0.752,
+      1.9345
+     ]
+    },
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 12,
+     "lumens": 2400,
+     "reach": 40,
+     "inner": 35,
+     "outer": 60,
+     "at": [
+      -0.39,
+      0.752,
+      1.9345
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_roofLampBar",
+   "group": "part",
+   "label": "Roof lamp bar",
+   "file": "parts/upg_roofLampBar.glb",
+   "triangles": 940,
+   "pivot": [
+    0.0,
+    1.9983,
+    -0.64
+   ],
+   "pivotUE": [
+    -64.0,
+    0.0,
+    199.83
+   ],
+   "bounds": {
+    "min": [
+     -0.62,
+     2.0003,
+     0.2657
+    ],
+    "max": [
+     0.62,
+     2.2673,
+     0.43
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 22,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.508,
+     0.014,
+     0.965
+    ],
+    [
+     -0.45199999999999996,
+     0.014,
+     1.055
+    ],
+    [
+     0.45199999999999996,
+     0.014,
+     0.965
+    ],
+    [
+     0.508,
+     0.014,
+     1.055
+    ]
+   ],
+   "on": [
+    "roof"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "roofLampBar",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 210,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A bar of four lamps across her roof's front edge, on her lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on her batteries.",
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 1,
+     "lumens": 3000,
+     "reach": 160,
+     "inner": 4,
+     "outer": 10,
+     "at": [
+      -0.17,
+      2.1923,
+      0.4
+     ]
+    },
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 1,
+     "lumens": 3000,
+     "reach": 160,
+     "inner": 4,
+     "outer": 10,
+     "at": [
+      0.17,
+      2.1923,
+      0.4
+     ]
+    },
+    {
+     "switch": "lights",
+     "yaw": 30,
+     "dip": 6,
+     "lumens": 2400,
+     "reach": 60,
+     "inner": 15,
+     "outer": 35,
+     "at": [
+      -0.54,
+      2.1823,
+      0.39
+     ]
+    },
+    {
+     "switch": "lights",
+     "yaw": -30,
+     "dip": 6,
+     "lumens": 2400,
+     "reach": 60,
+     "inner": 15,
+     "outer": 35,
+     "at": [
+      0.54,
+      2.1823,
+      0.39
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_workLamps",
+   "group": "part",
+   "label": "Rear work lamps",
+   "file": "parts/upg_workLamps.glb",
+   "triangles": 180,
+   "pivot": [
+    0.0,
+    0.67,
+    -2.1736
+   ],
+   "pivotUE": [
+    -217.36,
+    0.0,
+    67.0
+   ],
+   "bounds": {
+    "min": [
+     -0.629,
+     0.77,
+     -2.3062
+    ],
+    "max": [
+     0.629,
+     1.0336,
+     -2.161
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.33,
+     0.12,
+     -0.01
+    ],
+    [
+     0.33,
+     0.12,
+     -0.01
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "workLamps",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 70,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      -0.55,
+      0.94,
+      -2.2676
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      0.55,
+      0.94,
+      -2.2676
+     ]
+    }
+   ],
+   "controls": []
+  },
+  {
+   "id": "upg_compressor",
+   "group": "part",
+   "label": "Onboard compressor",
+   "file": "parts/upg_compressor.glb",
+   "triangles": 280,
+   "pivot": [
+    0.3807,
+    0.7916,
+    1.235
+   ],
+   "pivotUE": [
+    123.5,
+    -38.07,
+    79.16
+   ],
+   "bounds": {
+    "min": [
+     0.2907,
+     0.5916,
+     1.075
+    ],
+    "max": [
+     0.4707,
+     1.0716,
+     1.395
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0895,
+      0.1173,
+      0.105
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.06,
+     -0.184,
+     -0.12
+    ],
+    [
+     -0.06,
+     -0.184,
+     0.12
+    ],
+    [
+     0.06,
+     -0.184,
+     -0.12
+    ],
+    [
+     0.06,
+     -0.184,
+     0.12
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "compressor",
+   "point": "bay",
+   "pointLabel": "engine bay",
+   "price": 260,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A twin-cylinder air compressor belted off her engine. Air for air horns and a tyre pressure kit away from the shed. It takes a little of her engine's power all the while she runs."
+  },
+  {
+   "id": "upg_airHorns",
+   "group": "part",
+   "label": "Air horns",
+   "file": "parts/upg_airHorns.glb",
+   "triangles": 256,
+   "pivot": [
+    0.0,
+    2.0283,
+    -1.04
+   ],
+   "pivotUE": [
+    -104.0,
+    0.0,
+    202.83
+   ],
+   "bounds": {
+    "min": [
+     -0.68,
+     2.0303,
+     -0.57
+    ],
+    "max": [
+     -0.48,
+     2.1379,
+     -0.09
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.6399999999999999,
+     0.018000000000000002,
+     0.5099999999999999
+    ],
+    [
+     -0.6399999999999999,
+     0.018000000000000002,
+     0.83
+    ],
+    [
+     -0.52,
+     0.018000000000000002,
+     0.5099999999999999
+    ],
+    [
+     -0.52,
+     0.018000000000000002,
+     0.83
+    ]
+   ],
+   "on": [
+    "roof"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "airHorns",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 75,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
+   "requires": "compressor"
+  },
+  {
+   "id": "upg_tyrePressureKit",
+   "group": "part",
+   "label": "Tyre pressure kit",
+   "file": "parts/upg_tyrePressureKit.glb",
+   "triangles": 264,
+   "pivot": [
+    0.128,
+    1.7,
+    0.2
+   ],
+   "pivotUE": [
+    20.0,
+    -12.8,
+    170.0
+   ],
+   "bounds": {
+    "min": [
+     0.048,
+     1.655,
+     0.086
+    ],
+    "max": [
+     0.208,
+     1.798,
+     0.225
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.065,
+     -0.03,
+     0.027000000000000003
+    ],
+    [
+     -0.065,
+     0.03,
+     0.027000000000000003
+    ],
+    [
+     0.065,
+     -0.03,
+     0.027000000000000003
+    ],
+    [
+     0.065,
+     0.03,
+     0.027000000000000003
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "tyrePressureKit",
+   "point": "cab",
+   "pointLabel": "cab console",
+   "price": 340,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A valve and gauge on her cab's console piped to every wheel: let her tyres down for soft ground and pump them back up for the road without getting out, as the big trucks do. Needs the onboard compressor; pumping up needs her engine running.",
+   "controls": [
+    {
+     "id": "ctis",
+     "label": "Tyre pressure valve",
+     "at": [
+      0.093,
+      1.7,
+      0.096
+     ]
+    }
+   ],
+   "requires": "compressor"
   }
  ],
  "levers": [
