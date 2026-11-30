@@ -43,21 +43,21 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 # A point a kind does not have is left out (the Sixty has no cab, the box trailer no engine).
 POINTS = {
     'ranger':     {'front': 120, 'roof': 80, 'cab': 25, 'bed': 1500, 'rear': 300, 'bay': 60, 'under': 150, 'axle': 400, 'pto': 50,
-                   'bedAt': (1.47, -0.35, -3.30, 2.2)},
+                   'cover': 400, 'cage': 80, 'bedAt': (1.47, -0.35, -3.30, 2.2)},
     'surveyor':   {'front': 150, 'roof': 80, 'cab': 25, 'bed': 2000, 'rear': 400, 'bay': 70, 'under': 200, 'axle': 450, 'pto': 60,
                    'bedAt': (1.47, -0.30, -4.50, 2.2)},
     'carrier':    {'front': 150, 'roof': 80, 'cab': 25, 'bed': 6000, 'rear': 600, 'bay': 70, 'under': 250, 'axle': 500, 'pto': 60,
                    'bedAt': (1.35, -0.50, -7.25, 2.3)},
     'drover':     {'front': 250, 'roof': 100, 'cab': 30, 'bed': 3000, 'rear': 1500, 'bay': 100, 'under': 300, 'axle': 700, 'pto': 80,
-                   'bedAt': (1.50, 1.35, -4.75, 2.4)},
+                   'nose': 1200, 'tail': 1500, 'bedAt': (1.50, 1.35, -4.75, 2.4)},
     'scout':      {'front': 60, 'roof': 50, 'cab': 15, 'bed': 250, 'rear': 120, 'bay': 30, 'under': 60, 'axle': 150, 'pto': 30,
-                   'bedAt': (0.66, 0.05, -1.70, 1.3)},
+                   'cage': 60, 'bedAt': (0.66, 0.05, -1.70, 1.3)},
     'wayfarer':   {'front': 70, 'roof': 90, 'cab': 20, 'bed': 300, 'rear': 150, 'bay': 35, 'under': 80, 'axle': 180, 'pto': 30,
                    'bedAt': (0.74, 0.00, -2.30, 1.5)},
     'colossus':   {'front': 300, 'roof': 120, 'cab': 30, 'bed': 8000, 'rear': 2000, 'bay': 120, 'under': 400, 'axle': 900, 'pto': 100,
-                   'bedAt': (2.36, -0.85, -4.05, 2.4)},
+                   'nose': 1500, 'tail': 2000, 'bedAt': (2.36, -0.85, -4.05, 2.4)},
     'thane':      {'front': 1500, 'roof': 300, 'cab': 30, 'bed': 1000, 'rear': 3000, 'bay': 150, 'under': 800, 'pto': 100,
-                   'bedAt': (1.55, 2.85, -0.70, 2.9)},
+                   'nose': 2500, 'tail': 2500, 'bedAt': (1.55, 2.85, -0.70, 2.9)},
     'sixty':      {'bed': 20000, 'rear': 500, 'under': 300, 'axle': 1500,
                    'bedAt': (1.15, 4.60, -4.95, 3.3)},
     'boxtrailer': {'front': 60, 'roof': 100, 'bed': 800, 'rear': 100, 'under': 100, 'axle': 250,
@@ -65,7 +65,7 @@ POINTS = {
 }
 LABELS = {'front': 'front bumper', 'roof': 'roof', 'cab': 'cab', 'bed': 'bed', 'rear': 'chassis rear', 'bay': 'engine bay',
           'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'wheel': 'wheel', 'sills': 'sills',
-          'sump': 'sump'}
+          'sump': 'sump', 'nose': 'blade mounts', 'tail': 'spade mounts', 'cover': 'bed sides', 'cage': 'cab inside'}
 
 
 def r4(v):
@@ -176,6 +176,26 @@ def points_of(m, out_dir=None, cabs=None):
         hub = sum(w['pivot'][1] for w in ws) / len(ws)
         add('wheels%d' % i, 'wheel', (0, hub, a['pivot'][2]), (hi[0] - lo[0] + 0.35, hi[1] - lo[1] + 0.06, hi[2] - lo[2] + 0.06),
             axle_label(i, len(axles)).replace('axle', 'wheels'))
+    # (V5, ground, crew and workshop kits) Her blade mounts ('nose': low ahead of her bumper, clear of what
+    # her front point carries, or ahead of a hull) and spade mounts ('tail': low behind her tail), on the
+    # heavy kinds strong enough for them (POINTS); her bed's sides ('cover': a tilt or a body over her bed,
+    # from her floor up 1.6 m); her cab's inside ('cage': under her roof, 1 m down from it).
+    if 'nose' in t or 'tail' in t:
+        ws = [w for w in m['parts'] if w.get('wheel') is not None]
+        ground = min(w['bounds']['min'][1] for w in ws) if ws else flo[1] - 0.39
+        wide = fhi[0] - flo[0]
+        if bumper:
+            z = bounds(bumper)[1][2] + 0.57
+        else:
+            z = fhi[2] + 0.35
+        add('nose', 'nose', (0, ground + 0.45, z), (wide, 0.9, 0.6), LABELS['nose'])
+        add('tail', 'tail', (0, ground + 0.45, flo[2] - 0.62), (min(2.0, wide), 0.9, 0.6), LABELS['tail'])
+    if 'cover' in t:
+        by, bz0, bz1, bw = t['bedAt']
+        add('cover', 'cover', (0, by + 0.8, (bz0 + bz1) / 2), (bw, 1.6, abs(bz0 - bz1)), LABELS['cover'])
+    if 'cage' in t and roof and door:
+        lo, hi = bounds(roof)
+        add('cage', 'cage', (0, lo[1] - 0.5, (lo[2] + hi[2]) / 2), (hi[0] - lo[0] - 0.16, 1.0, hi[2] - lo[2] - 0.1), LABELS['cage'])
     gearbox = part(m, 'gearbox')
     if gearbox:
         lo, hi = bounds(gearbox)
@@ -229,20 +249,33 @@ def offset(u):
     return u.get('offset') or [0, 0, 0]
 
 
-def check_room(book):
+def inside_rim(r, o):
+    """Whether o lies wholly in the open middle of r, a ring round the rim of its box (its row's "rim":
+    the band's width, m, across and along; the spotlight ring round a roof)."""
+    rim = r.get('rim', 0)
+    if rim <= 0:
+        return False
+    return all(abs(offset(o)[i] - offset(r)[i]) + o['size'][i] / 2 <= r['size'][i] / 2 - rim + 1e-6 for i in (0, 2))
+
+
+def check_room(book, together=None):
     """Upgrades at the same point type whose boxes (size about offset) overlap: they would draw through
-    each other on a truck with both. (The same rule is in SimTest.)"""
+    each other on a truck with both. (The same rule is in SimTest.) together: (id, id) -> whether some kind
+    takes both; two that no kind takes together (each home to another kind) never meet."""
     bad = []
     us = book['upgrades']
     for i, a in enumerate(us):
         for b in us[i + 1:]:
+            if together is not None and not together(a['id'], b['id']):
+                continue
             if a['point'] != b['point'] or (a['point'] == 'axle' and a.get('axle') != b.get('axle')):
                 continue
             if a['point'] == 'wheel':
                 continue   # (a tread, chains and twins ride her wheels, each made to go with the others)
             if a.get('slot') and a.get('slot') == b.get('slot'):
                 continue   # (one or the other: never both on her)
-            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])):
+            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])) \
+                    and not inside_rim(a, b) and not inside_rim(b, a):
                 bad.append('%s and %s overlap at her %s' % (a['id'], b['id'], LABELS.get(a['point'], a['point'])))
     return bad
 
@@ -639,6 +672,11 @@ MODELS.update(CAB_MODELS)
 # V5 part B, hauling and towing kits (Tools/vehicle_upgrades/haul_models.py).
 from haul_models import models as haul_models  # noqa: E402
 MODELS.update(haul_models(Model, At))
+# V5 part C, ground, crew and workshop kits (Tools/vehicle_upgrades/role_models.py).
+import role_models  # noqa: E402
+role_models.Model = Model
+ROLE_MODELS = {k: (lambda f: (lambda m, u, p: dict(f(m, u, p), check=True)))(f) for k, f in role_models.MODELS.items()}
+MODELS.update(ROLE_MODELS)
 
 
 def surface_of(m, tag):
@@ -697,6 +735,25 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
                 seen[key] = mesh
             rides.append({'wheel': w, 'mesh': mesh, 'file': 'parts/%s.glb' % mesh, 'triangles': wmd.triangles()})
         entry['onWheels'] = rides
+    # (V5) Lamps, cab switches, what it works through, and a field press it carries.
+    if made.get('check'):
+        bad = check_coplanar(np.array([t for _, ts in md.pieces for t in ts], float))
+        if bad:
+            sys.exit('%s: %s has %d pairs of coplanar faces (they would z-fight)' % (kind, pid, bad))
+    if u.get('beams'):
+        places = made.get('beams', [])
+        if len(places) != len(u['beams']):
+            sys.exit('%s on %s: %d lamps made, %d beams listed' % (u['id'], kind, len(places), len(u['beams'])))
+        entry['beams'] = [dict(b, at=r4(np.array(a) + np.array(at))) for b, a in zip(u['beams'], places)]
+    if u.get('controls'):
+        places = made.get('controls', [])
+        if len(places) != len(u['controls']):
+            sys.exit('%s on %s: no room on her dash for its switch' % (u['id'], kind))
+        entry['controls'] = [dict(c, at=r4(a)) for c, a in zip(u['controls'], places)]
+    if made.get('press'):
+        entry['press'] = r4(np.array(made['press']) + np.array(at))
+    if u.get('requires'):
+        entry['requires'] = u['requires']
     if u.get('slot'):
         entry['slot'] = u['slot']
     return entry, changed
@@ -867,9 +924,9 @@ def main():
     a = ap.parse_args()
     book = json.load(open(os.path.join(ROOT, 'Data', 'VehicleUpgrades', 'upgrades.json')))
     tune = book['tuning']
-    crowded = check_room(book)
-    if crowded:
-        sys.exit('vehicle upgrades: ' + '; '.join(crowded) + ' (give each its own offset in its point)')
+    # (Upgrades at one point must keep to their own boxes on any kind that takes both: checked below, once
+    # every kind's places are known.)
+    takes = {}
     sims = {}
     simdir = os.path.join(ROOT, 'Data', 'Sim', 'Vehicles')
     for f in os.listdir(simdir):
@@ -910,6 +967,7 @@ def main():
                         no_room.append(u['id'])
                         notes.append('%s: no room on her %s (%s)' % (u['id'], p['label'], why_not))
                     continue
+            takes.setdefault(u['id'], set()).add(kind)
             entry, ch, md = place_of(m, u, p, kind, a.out, not a.check, fam, found)
             models_changed |= ch
             m['parts'].append(entry)
@@ -938,6 +996,9 @@ def main():
                 with open(pf, 'w') as fh:
                     fh.write(pjs)
         print('%-10s %2d points, allowance %5d kg; %s%s' % (kind, len(pts), m['upgradeAllowanceKg'], '; '.join(notes), ' (changed)' if changed else ''))
+    crowded = check_room(book, lambda x, y: bool(takes.get(x, set()) & takes.get(y, set())))
+    if crowded:
+        sys.exit('vehicle upgrades: ' + '; '.join(crowded) + ' (give each its own offset in its point)')
     if clashes:
         sys.exit('vehicle upgrades cutting into what they sit by:\n  ' + '\n  '.join(clashes))
     if a.check and stale:

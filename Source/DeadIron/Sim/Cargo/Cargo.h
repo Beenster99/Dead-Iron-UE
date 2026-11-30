@@ -44,6 +44,9 @@ struct Tuning
 struct Floor
 {
 	double X = 0, Z0 = 0, Z1 = 0, Y = 0, Top = 0;
+	// (Vehicle upgrades, V5) How high a stack may stand on this floor, if not the Tuning's (0): a tilt or a
+	// body over her bed holds a load in higher (her tuning's loadFloor.high, set by the upgrade).
+	double High = 0;
 };
 
 // A rectangle on her floor: x across, z along.

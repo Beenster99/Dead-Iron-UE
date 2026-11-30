@@ -3,14 +3,20 @@
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "Game/DISaveGames.h"
+#include "Components/StaticMeshComponent.h"
 #include "Misc/Paths.h"
+#include "Repair/DIRepairSubsystem.h"
 #include "Sim/VehicleUpgrades/RecoveryGear.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "VehicleUpgrades/DICabKitTest.h"
+#include "VehicleUpgrades/DIFieldPress.h"
+#include "VehicleUpgrades/DIRoleKitTest.h"
 #include "VehicleUpgrades/DIVehicleUpgradeTest.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Workshop/DILoosePart.h"
 #include "Workshop/DIWorkshopTypes.h"
 
 namespace DIVehicleUpgradesDetail
@@ -87,6 +93,9 @@ void UDIVehicleUpgradeSubsystem::Initialize(FSubsystemCollectionBase& Collection
 
 void UDIVehicleUpgradeSubsystem::Deinitialize()
 {
+	if (bPulling)
+		if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this)) T->RemovePulls(this);
+	bPulling = false;
 	ReleaseAll();
 	Super::Deinitialize();
 }
@@ -94,8 +103,16 @@ void UDIVehicleUpgradeSubsystem::Deinitialize()
 void UDIVehicleUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	// (V5) The blade's and spade's pulls, on the host (where the trucks are stepped: StepAll asks every machine's
+	// sources, but only the host steps).
+	if (UDITruckSubsystem* T = UDITruckSubsystem::Get(&InWorld))
+	{
+		T->AddPulls(this);
+		bPulling = true;
+	}
 	ADIVehicleUpgradeTest::StartIfAsked(&InWorld);
 	ADICabKitTest::StartIfAsked(&InWorld);
+	ADIRoleKitTest::StartIfAsked(&InWorld);
 }
 
 void UDIVehicleUpgradeSubsystem::ReleaseAll()
@@ -210,6 +227,18 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 		Retired.RemoveAll([Now = W->GetTimeSeconds()](const TPair<double, TUniquePtr<FOwnSim>>& R) { return Now - R.Key > 2.0; });
 	for (auto It = CabSigs.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = KitStates.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = Lowered.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+	// (A trailer gone: her field press goes with her.)
+	for (auto It = FieldPresses.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid())
+		{
+			if (AActor* P = It.Value().Get()) P->Destroy();
+			It.RemoveCurrent();
+			if (UDIRepairSubsystem* R = UDIRepairSubsystem::Get(this)) R->PressesChanged();
+		}
 	const bool bHost = GetWorld() && GetWorld()->GetNetMode() != NM_Client;
 	for (ADITruck* T : Trucks->AllTrucks())
 	{
@@ -223,6 +252,14 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 				}
 		const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
 		const std::string Sig = DeadIronVehicleUpgrades::Signature(F);
+		// (V5) Her blade and spade drawn let down or up, and a trailer's field press.
+		{
+			TSet<FName> Work;
+			for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), F))
+				if (E.second > 0) Work.Add(FName(S("upg_" + E.first)));
+			DrawGroundKit(T, Work, DeltaTime);
+			if (bHost) HostFieldPress(T, Work);
+		}
 		// (V4) Her cab's controls follow what is on her.
 		{
 			// (Her model's list of upgrade controls may come after her sim on a guest: counted in.)
@@ -286,11 +323,114 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	New->Sim = MakeUnique<DeadIronSim::TruckSim>(New->Spec, Kinds->World());
 	New->Sim->SetWater(Kinds->Water());
 	New->Signature = Signature;
+	// (V5) Her blade and spade, and how high a load stacks under a tilt or a body.
+	New->Ground.Read(J);
+	if (const DeadIronSim::Json* L = J.Get("loadFloor"); L && L->IsObject()) New->FloorHigh = L->Num("high", 0.0);
 	// (Hers first, then the old one goes: she is never left pointing at a freed one.)
 	Truck->UseSim(New->Sim.Get());
 	Retire(Truck);
 	Own.Add(Truck, MoveTemp(New));
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
+}
+
+void UDIVehicleUpgradeSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out)
+{
+	const TUniquePtr<FOwnSim>* Have = Truck ? Own.Find(Truck) : nullptr;
+	if (!Have || !*Have || !(*Have)->Ground.Any()) return;
+	DeadIronVehicleUpgrades::GroundKitState& K = KitStates.FindOrAdd(Truck);
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	DeadIronVehicleUpgrades::StepGroundKit((*Have)->Ground, K, S, S.Blade, S.Spade, 0.0, Trucks ? Trucks->GetDig() : nullptr, Out);
+}
+
+double UDIVehicleUpgradeSubsystem::FloorHigh(const ADITruck* Truck) const
+{
+	const TUniquePtr<FOwnSim>* Have = Truck ? Own.Find(const_cast<ADITruck*>(Truck)) : nullptr;
+	return Have && *Have ? (*Have)->FloorHigh : 0.0;
+}
+
+std::vector<std::array<double, 4>> UDIVehicleUpgradeSubsystem::FloorTakes(const ADITruck* Truck) const
+{
+	// (What is bolted to her floor takes its room however worn it is.)
+	std::vector<std::array<double, 4>> Out;
+	for (const auto& E : FittedOn(Truck))
+		if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first)) Out.insert(Out.end(), U->Takes.begin(), U->Takes.end());
+	return Out;
+}
+
+AActor* UDIVehicleUpgradeSubsystem::FieldPressOn(const ADITruck* Truck) const
+{
+	const TWeakObjectPtr<AActor>* P = Truck ? FieldPresses.Find(const_cast<ADITruck*>(Truck)) : nullptr;
+	return P ? P->Get() : nullptr;
+}
+
+const DeadIronVehicleUpgrades::GroundKitState* UDIVehicleUpgradeSubsystem::GroundKitStateOf(const ADITruck* Truck) const
+{
+	return Truck ? KitStates.Find(const_cast<ADITruck*>(Truck)) : nullptr;
+}
+
+void UDIVehicleUpgradeSubsystem::DrawGroundKit(ADITruck* Truck, const TSet<FName>& Working, float DeltaTime)
+{
+	// The blade and spade let down while their switches are down (her shown controls: a guest's too),
+	// eased at 40 cm a second; drawn from where her model has each.
+	const TUniquePtr<FOwnSim>* Have = Own.Find(Truck);
+	const DeadIronVehicleUpgrades::GroundKit* K = Have && *Have ? &(*Have)->Ground : nullptr;
+	const FDITruckControls& C = Truck->ShownControls();
+	const auto Draw = [&](const TCHAR* Part, bool bDown, double Drop) {
+		UStaticMeshComponent* M = Truck->PartMesh(FName(Part));
+		if (!M) return;
+		FLowered* L = Lowered.Find(M);
+		if (!L)
+		{
+			if (!bDown) return;   // (Never let down yet: nothing to draw.)
+			L = &Lowered.Add(M);
+			L->Rest = M->GetRelativeLocation();
+		}
+		const float Want = bDown && Working.Contains(FName(Part)) ? float(Drop * 100.0) : 0.f;
+		if (FMath::IsNearlyEqual(L->Down, Want, 0.01f)) return;
+		L->Down = FMath::FInterpConstantTo(L->Down, Want, DeltaTime, 40.f);
+		M->SetRelativeLocation(L->Rest - FVector(0, 0, L->Down));
+	};
+	Draw(TEXT("upg_dozerBlade"), K && K->Blade && C.bBlade, K ? K->BladeDrop : 0.0);
+	Draw(TEXT("upg_recoverySpade"), K && K->Spade && C.bSpade, K ? K->SpadeDrop : 0.0);
+}
+
+void UDIVehicleUpgradeSubsystem::HostFieldPress(ADITruck* Truck, const TSet<FName>& Working)
+{
+	// The fit-out's press where its model has the bed, while it works on her.
+	const DeadIronSim::V3* At = nullptr;
+	for (const auto& KV : Truck->UpgradePresses())
+		if (Working.Contains(KV.Key)) At = &KV.Value;
+	TWeakObjectPtr<AActor>* Have = FieldPresses.Find(Truck);
+	AActor* P = Have ? Have->Get() : nullptr;
+	UDIRepairSubsystem* R = UDIRepairSubsystem::Get(this);
+	if (!At || !Truck->Sim())
+	{
+		if (!Have) return;
+		if (P)
+		{
+			// (What lay in it is let down where it is.)
+			if (ADILoosePart* L = R ? R->InPress(P) : nullptr) L->HostDrop();
+			P->Destroy();
+		}
+		FieldPresses.Remove(Truck);
+		if (R) R->PressesChanged();
+		return;
+	}
+	if (P) return;
+	UWorld* W = GetWorld();
+	if (!W) return;
+	FActorSpawnParameters Sp;
+	Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADIFieldPress* New = W->SpawnActor<ADIFieldPress>(ADIFieldPress::StaticClass(), Truck->GetActorTransform(), Sp);
+	if (!New) return;
+	// (Her root hangs about her centre of mass; her model's frame is glTF's, x left and z forward.)
+	const DeadIronSim::V3 Design(-At->x, At->y, -At->z);
+	const FVector Rel = DITruckFrame::ToUnreal(Design - Truck->Sim()->Kit().Com) - FVector(0, 0, ADIFieldPress::BedHeight);
+	New->AttachToComponent(Truck->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	New->SetActorRelativeTransform(FTransform(Rel));
+	FieldPresses.Add(Truck, New);
+	if (R) R->PressesChanged();
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: a field press in %s"), *Truck->GetName());
 }
 
 double UDIVehicleUpgradeSubsystem::HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard)
