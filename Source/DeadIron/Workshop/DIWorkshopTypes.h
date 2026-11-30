@@ -148,7 +148,8 @@ struct FDIPartFinish
 	}
 };
 
-// Which bolts of one of her places are out (bit i: bolt i).
+// Which bolts of one of her places are out (bit i: bolt i), and which are in but slack: done up short
+// of their torque with the torque wrench (Sim/Workshop/PartsRegister.h SpecTorque).
 USTRUCT()
 struct FDIBoltsOut
 {
@@ -156,6 +157,7 @@ struct FDIBoltsOut
 
 	UPROPERTY() FName Part;
 	UPROPERTY() int32 Mask = 0;
+	UPROPERTY() int32 Slack = 0;
 };
 
 // A jack under one of her wheels and how far it's pumped up (m).

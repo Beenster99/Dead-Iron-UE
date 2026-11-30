@@ -203,6 +203,7 @@ void Teardown::Start(const Register& R, double InAge)
 	Age = InAge;
 	Gone = R.GoneAtStart();
 	Unbolted.clear();
+	Slack.clear();
 	Opened.clear();
 	Jacked.clear();
 	WheelLoad.clear();
@@ -210,6 +211,22 @@ void Teardown::Start(const Register& R, double InAge)
 }
 
 bool Teardown::IsGone(const std::string& Id) const { return Has(Gone, Id); }
+
+uint32_t Teardown::SlackOf(const std::string& Id) const
+{
+	const auto It = Slack.find(Id);
+	return It == Slack.end() ? 0u : It->second;
+}
+
+double SpecTorque(const Place& P)
+{
+	if (P.Fixing != EFixing::Bolts || P.Bolts.empty()) return 0.0;
+	if (P.Wheel >= 0) return 350.0;
+	if (P.bEye) return 120.0;
+	if (P.Mass >= 40.0) return 90.0;
+	if (P.Mass >= 10.0) return 50.0;
+	return 25.0;
+}
 
 uint32_t Teardown::BoltsOut(const std::string& Id) const
 {
@@ -299,12 +316,25 @@ std::vector<BoltMark> Teardown::Workable(ETool Tool) const
 	{
 		if (CanTurn(P.Id, Tool) != ERefusal::None) continue;
 		const uint32_t Mask = BoltsOut(P.Id);
-		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I) Out.push_back({P.Id, I, ((Mask >> I) & 1u) != 0});
+		const uint32_t Short = SlackOf(P.Id);
+		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I) Out.push_back({P.Id, I, ((Mask >> I) & 1u) != 0, ((Short >> I) & 1u) != 0});
 	}
 	return Out;
 }
 
-ERefusal Teardown::TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool)
+namespace
+{
+void SetBit(std::map<std::string, uint32_t>& M, const std::string& Id, int I, bool bOn)
+{
+	const auto It = M.find(Id);
+	const uint32_t Was = It == M.end() ? 0u : It->second;
+	const uint32_t Now = bOn ? (Was | (1u << I)) : (Was & ~(1u << I));
+	if (Now) M[Id] = Now;
+	else if (It != M.end()) M.erase(It);
+}
+} // namespace
+
+ERefusal Teardown::TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool, double Nm)
 {
 	const ERefusal R = CanTurn(Id, Tool);
 	if (R != ERefusal::None) return R;
@@ -315,6 +345,19 @@ ERefusal Teardown::TurnBolt(const std::string& Id, int I, bool bOut, ETool Tool)
 	if (Now == Was) return ERefusal::NoBolt;
 	if (Now) Unbolted[Id] = Now;
 	else Unbolted.erase(Id);
+	// (Out, or in to its torque: not slack. In short of it with the torque wrench: slack.)
+	const bool bShort = !bOut && Tool == ETool::Spanner && Nm >= 0.0 && Nm < TorqueShort * SpecTorque(*P);
+	SetBit(Slack, Id, I, bShort);
+	return ERefusal::None;
+}
+
+ERefusal Teardown::Tighten(const std::string& Id, int I, double Nm)
+{
+	const ERefusal R = CanTurn(Id, ETool::Spanner);
+	if (R != ERefusal::None) return R;
+	const Place* P = Reg->Find(Id);
+	if (I < 0 || size_t(I) >= P->Bolts.size() || ((BoltsOut(Id) >> I) & 1u)) return ERefusal::NoBolt;
+	if (Nm >= TorqueShort * SpecTorque(*P)) SetBit(Slack, Id, I, false);
 	return ERefusal::None;
 }
 
@@ -337,6 +380,7 @@ ERefusal Teardown::TakeOff(const std::string& Id, bool bCrane)
 	if (R != ERefusal::None) return R;
 	Gone.push_back(Id);
 	Unbolted.erase(Id);
+	Slack.erase(Id);
 	Opened.erase(Id);
 	return ERefusal::None;
 }
@@ -378,6 +422,7 @@ ERefusal Teardown::Fit(const std::string& FromKind, const std::string& Id)
 	Gone.erase(std::remove(Gone.begin(), Gone.end(), Id), Gone.end());
 	const Place* P = Reg->Find(Id);
 	if (P->Fixing != EFixing::Hand && !P->Bolts.empty()) Unbolted[Id] = AllOut(*P);
+	Slack.erase(Id);
 	return ERefusal::None;
 }
 
@@ -395,6 +440,8 @@ bool Teardown::SetOpen(const std::string& Id, bool bOpen)
 bool Teardown::AnyLoose() const
 {
 	for (const auto& KV : Unbolted)
+		if (KV.second && !IsGone(KV.first)) return true;
+	for (const auto& KV : Slack)
 		if (KV.second && !IsGone(KV.first)) return true;
 	return false;
 }

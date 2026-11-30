@@ -331,6 +331,26 @@ def grip_socket(mesh, frame):
     mesh.add_socket(s)
 
 
+def extra_sockets(mesh, frame, rec):
+    """The sockets a tool's record names besides the Grip (the torque wrench's "Lcd", "LedL" and "LedR",
+    where the game draws its reading and lights): "at" in Blender metres, "x" and "z" Blender directions."""
+    made = []
+    for name, sk in sorted(rec.get("sockets", {}).items()):
+        old = mesh.find_socket(name)
+        if old:
+            mesh.remove_socket(old)
+        s = unreal.StaticMeshSocket(mesh)
+        s.set_editor_property("socket_name", name)
+        s.set_editor_property("relative_location", to_ue(frame, [100.0 * v for v in sk["at"]]))
+        s.set_editor_property("relative_rotation", unreal.MathLibrary.make_rot_from_xz(to_ue(frame, sk["x"]), to_ue(frame, sk["z"])))
+        mesh.add_socket(s)
+        made.append(name)
+    for name in made:
+        if not mesh.find_socket(name):
+            raise RuntimeError("%s: socket %s not kept" % (mesh.get_name(), name))
+    return made
+
+
 def main(argv):
     index = json.load(open(os.path.join(DATA, "tools.json")))
     tools = index["tools"]
@@ -350,6 +370,9 @@ def main(argv):
         lods = add_lods(mesh, tool_id, rec)
         hulls = collision(mesh, tool_id)
         grip_socket(mesh, frame)
+        more = extra_sockets(mesh, frame, rec)
+        if more:
+            log("%s: sockets %s" % (tool_id, ", ".join(more)))
         mi, colour = tool_material(tool_id, os.path.join(DATA, rec["lod0"]), parent)
         wear(mesh, tool_id, mi, colour)
         eal.save_loaded_asset(mesh)

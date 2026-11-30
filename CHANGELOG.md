@@ -12,6 +12,9 @@ Fixes to 0.5.1:
   grey checker, the pit looked filled and trucks looked sunk.
 - Water colour and the restored bridges; cab dial faces and the chase camera coming back behind her;
   engine and winch levers that move; the pit check.
+- A digital torque wrench replaces the spanner on key 2 (a new model from the person's pictures): set up
+  and down with the mouse wheel or D-pad, it shows its reading on its LCD, lights its LEDs and beeps at
+  the torque it's set to. Bolts done up short of their torque are left slack until pulled up.
 
 ## 0.5.1 (30 November 2026)
 

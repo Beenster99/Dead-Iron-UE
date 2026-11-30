@@ -11,7 +11,9 @@
 
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Engine/Canvas.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "Engine/World.h"
@@ -50,7 +52,7 @@ const TCHAR* ToolName(EDIWorkTool T)
 	switch (T)
 	{
 	case EDIWorkTool::Hands: return TEXT("Hands");
-	case EDIWorkTool::Spanner: return TEXT("Spanner");
+	case EDIWorkTool::Spanner: return TEXT("Torque wrench");
 	case EDIWorkTool::Screwdriver: return TEXT("Screwdriver");
 	case EDIWorkTool::Jack: return TEXT("Jack");
 	case EDIWorkTool::Blaster: return TEXT("Sandblaster");
@@ -230,7 +232,11 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 			else if (!bBusy && Kit->HandsBusyWith() == WorkshopBusy) Kit->ClearHandsBusy(WorkshopBusy);
 		}
 	}
-	if (LocalPC()) Local(DeltaTime);
+	if (LocalPC())
+	{
+		Local(DeltaTime);
+		ShowWrench(DeltaTime);
+	}
 }
 
 // ---- the owner's machine ----
@@ -382,8 +388,14 @@ void UDIWorkshopHands::Local(float Dt)
 		UseCrane(DI_PRESSED(Hook), bUse && !(Kit && Kit->WorkPressTaken()), CranePumpFor > 0.f, bAltHeld || CraneLetFor > 0.f, bPureE || DI_PRESSED(Drop));
 		return;
 	}
-	// The mouse wheel at a part hung in the blast or paint room, with anything in hand: turn it on its hook.
-	if (Wheel != 0.f)
+	// The torque wrench in hand: the wheel (D-pad right / left) sets its target up or down.
+	if (InHand == EDIWorkTool::Spanner && !Held)
+	{
+		if (Wheel < 0.f) Torque.Up();
+		if (Wheel > 0.f) Torque.Down();
+	}
+	// The mouse wheel at a part hung in the blast or paint room, with anything else in hand: turn it on its hook.
+	else if (Wheel != 0.f)
 		if (ADILoosePart* L = Aim.Loose.Get())
 			if (L->IsHung()) ServerTurnHung(L, Wheel > 0.f ? 1 : -1);
 	// (What was in hand before this frame's press: a part picked up by this same click, on the host at
@@ -589,56 +601,197 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 	UDITeardownComponent* T = Aim.Truck.Get();
 	const DeadIronWorkshop::Place* Pl = T ? DIPartShapes::PlaceOf(T->Kind(), Aim.Part) : nullptr;
 	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
+	const bool bWrench = InHand == EDIWorkTool::Spanner;
+	// (The wrench's line: what it is set to, and how to change it. Under what you're at.)
+	const FString WrenchLine = bWrench ? FString::Printf(TEXT("\nTorque wrench set to %.0f Nm   %s / %s: up / down"), Torque.Target,
+		*FDIPrompts::Key(EDIKey::AdjustUp), *FDIPrompts::Key(EDIKey::AdjustDown)) : FString();
+	// Not pulling this frame: the reading drops back (the LEDs stay lit a moment after a beep).
+	const bool bPulling = bWrench && bInHeld;
+	if (!bPulling && WrenchLitFor <= 0.f) Torque.Release();
 	if (!Pl || Pl->Bolts.empty())
 	{
 		BoltHeld = 0.f;
+		TightenHeld = 0.f;
 		if (T && !Aim.Part.IsNone()) Prompt = FString::Printf(TEXT("The %s: nothing to undo there"), *TruckLabel(T, Aim.Part));
+		Prompt += WrenchLine;
 		return;
 	}
 	const FString Label = TruckLabel(T, Aim.Part);
 	const int32 All = int32(Pl->Bolts.size());
 	const int32 Mask = T->BoltsOut(Aim.Part);
+	const int32 Short = T->SlackOf(Aim.Part);
 	const int32 Out = FMath::CountBits(uint64(uint32(Mask)));
 	const TCHAR* What = Pl->Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screws") : TEXT("bolts");
 	if (DeadIronWorkshop::ToolFor(*Pl) != Have)
 	{
 		BoltHeld = 0.f;
+		TightenHeld = 0.f;
 		Prompt = FString::Printf(TEXT("The %s: %s (%s)"), *Label, *Un(DeadIronWorkshop::RefusalText(DeadIronWorkshop::ERefusal::WrongTool)),
-			Pl->Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screws: the screwdriver") : TEXT("bolts: the spanner"));
+			Pl->Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screws: the screwdriver") : TEXT("bolts: the torque wrench"));
+		Prompt += WrenchLine;
 		return;
 	}
+	const double Spec = DeadIronWorkshop::SpecTorque(*Pl);
 	const int32 Bolt = T->BoltNear(Aim.Part, Aim.Eye, Aim.Dir, 8.0);
 	Prompt = FString::Printf(TEXT("The %s: %d of %d %s out"), *Label, Out, All, What);
+	if (bWrench && Spec > 0.0) Prompt += FString::Printf(TEXT(", %.0f Nm"), Spec);
+	if (Short) Prompt += FString::Printf(TEXT(", %d slack"), FMath::CountBits(uint64(uint32(Short))));
 	if (Bolt < 0)
 	{
 		BoltHeld = 0.f;
+		TightenHeld = 0.f;
 		Prompt += TEXT("   (point at one)");
+		Prompt += WrenchLine;
 		return;
 	}
 	const bool bIsOut = (Mask >> Bolt) & 1;
+	const bool bSlack = !bIsOut && ((Short >> Bolt) & 1);
 	Aimed.Truck = T;
 	Aimed.Part = Aim.Part;
 	Aimed.Bolt = Bolt;
 	Aimed.bOut = bIsOut;
-	Prompt += bIsOut ? TEXT("   Right mouse: turn this one in") : TEXT("   Left mouse: undo this one");
+	if (bSlack && bWrench)
+	{
+		// In but done up short of its torque: the wrench pulls it up again (or it comes out as any other).
+		Prompt += FString::Printf(TEXT("   %s: pull this one up to %.0f Nm   %s: undo it"), *FDIPrompts::Key(EDIKey::AltWork), Torque.Target,
+			*FDIPrompts::Key(EDIKey::Work));
+		if (Torque.Target < DeadIronWorkshop::TorqueShort * Spec)
+			Prompt += FString::Printf(TEXT("\nSet the wrench to %.0f Nm first: it wants %.0f"), Spec, Spec);
+		if (bInHeld && BoltOn.Get() == T && BoltPart == Aim.Part && BoltI == Bolt)
+		{
+			BoltHeld = 0.f;
+			TightenHeld += Dt;
+			if (Torque.Pull(TightenHeld / TightenTime)) WrenchBeep();
+			if (TightenHeld >= TightenTime)
+			{
+				TightenHeld = 0.f;
+				ServerTighten(T, Aim.Part, Bolt, float(Torque.Target));
+			}
+			Prompt += WrenchLine;
+			return;
+		}
+		TightenHeld = 0.f;
+		if (bInHeld)
+		{
+			BoltOn = T;
+			BoltPart = Aim.Part;
+			BoltI = Bolt;
+		}
+		if (!bOutHeld)
+		{
+			Prompt += WrenchLine;
+			return;
+		}
+	}
+	else
+	{
+		TightenHeld = 0.f;
+		Prompt += bIsOut ? (bWrench ? FString::Printf(TEXT("   Right mouse: do this one up to %.0f Nm"), Torque.Target) : FString(TEXT("   Right mouse: turn this one in")))
+						 : FString(TEXT("   Left mouse: undo this one"));
+		if (bWrench && bIsOut && Spec > 0.0 && Torque.Target < DeadIronWorkshop::TorqueShort * Spec)
+			Prompt += FString::Printf(TEXT("\nThe wrench is set to %.0f Nm: these want %.0f (it'll be slack)"), Torque.Target, Spec);
+	}
 	const bool bWant = bIsOut ? bInHeld : bOutHeld;
 	if (!bWant || BoltOn.Get() != T || BoltPart != Aim.Part || BoltI != Bolt)
 	{
 		BoltHeld = 0.f;
+		// (A new bolt, or not turning one: a fresh pull, once the last beep's lights have gone out.)
+		if (bWrench && WrenchLitFor <= 0.f) Torque.Release();
 		BoltOn = T;
 		BoltPart = Aim.Part;
 		BoltI = Bolt;
-		if (!bWant) return;
+		if (!bWant)
+		{
+			Prompt += WrenchLine;
+			return;
+		}
 	}
 	bBoltOut = !bIsOut;
 	// (The shed's tool board: bolts twice as fast near it. Upgrades/, Docs/Upgrades.md.)
 	BoltHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
+	// Doing one up with the wrench: its reading climbs to the target as it bites, and it beeps there.
+	if (bWrench && !bBoltOut && Torque.Pull(BoltHeld / Need)) WrenchBeep();
 	if (BoltHeld >= Need)
 	{
 		BoltHeld = 0.f;
-		ServerTurnBolt(T, Aim.Part, Bolt, bBoltOut);
+		ServerTurnBolt(T, Aim.Part, Bolt, bBoltOut, bWrench && !bBoltOut ? float(Torque.Target) : -1.f);
+	}
+	Prompt += WrenchLine;
+}
+
+void UDIWorkshopHands::WrenchBeep()
+{
+	// (Heard at once on the owner's machine; the host's ServerTurnBolt / ServerTighten tells the others.)
+	++Beeps;
+	WrenchLitFor = 1.2f;
+	if (USoundBase* S = SoundOf(TEXT("torque_beep_0"))) UGameplayStatics::PlaySoundAtLocation(this, S, GetOwner()->GetActorLocation());
+}
+
+FString UDIWorkshopHands::WrenchLcd() const { return UTF8_TO_TCHAR(Torque.Display().c_str()); }
+
+void UDIWorkshopHands::ShowWrench(float Dt)
+{
+	if (WrenchLitFor > 0.f)
+	{
+		WrenchLitFor -= Dt;
+		if (WrenchLitFor <= 0.f && !(InHand == EDIWorkTool::Spanner && DI_DOWN(AltWork))) Torque.Release();
+	}
+	// The wrench's model in hand (Kit: the hot bar's "spanner"), with its LCD socket: draw on it.
+	const UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
+	UStaticMeshComponent* M = Kit && InHand == EDIWorkTool::Spanner ? const_cast<UStaticMeshComponent*>(Kit->InHandMesh()) : nullptr;
+	const bool bShow = M && M->IsVisible() && M->GetStaticMesh() && M->GetStaticMesh()->FindSocket(TEXT("Lcd"));
+	if (!bShow)
+	{
+		for (UTextRenderComponent* C : WrenchText)
+			if (C) C->DestroyComponent();
+		WrenchText.Reset();
+		WrenchOn = nullptr;
+		return;
+	}
+	if (WrenchOn.Get() != M || WrenchText.Num() == 0)
+	{
+		for (UTextRenderComponent* C : WrenchText)
+			if (C) C->DestroyComponent();
+		WrenchText.Reset();
+		WrenchOn = M;
+		// [0] the big reading, [1] the line under it, then four LEDs a strip (their x along the strip:
+		// the socket's z points to the head, the first LED nearest the handle).
+		auto Make = [this, M](FName Socket, const FVector& At, float Size, const TCHAR* Text)
+		{
+			UTextRenderComponent* C = NewObject<UTextRenderComponent>(GetOwner());
+			C->SetupAttachment(M, Socket);
+			C->SetRelativeLocation(At);
+			C->SetHorizontalAlignment(EHTA_Center);
+			C->SetVerticalAlignment(EVRTA_TextCenter);
+			C->SetWorldSize(Size);
+			C->SetText(FText::FromString(Text));
+			C->SetCastShadow(false);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetMobility(EComponentMobility::Movable);
+			C->RegisterComponent();
+			WrenchText.Add(C);
+		};
+		Make(TEXT("Lcd"), FVector(0.03, 0.0, 0.35), 1.6f, TEXT(""));
+		Make(TEXT("Lcd"), FVector(0.03, 0.0, -1.25), 0.5f, TEXT(""));
+		for (const TCHAR* Strip : {TEXT("LedL"), TEXT("LedR")})
+			for (int32 K = 0; K < DeadIronWorkshop::TorqueWrench::Leds; ++K)
+				Make(Strip, FVector(0.03, 0.0, -1.35 + 0.9 * K), 0.6f, TEXT("|"));
+	}
+	const FColor Ink(20, 26, 30), Green(60, 255, 90), Red(255, 40, 30);
+	const bool bReading = Torque.Applied > 0.0;
+	WrenchText[0]->SetText(FText::FromString(WrenchLcd()));
+	WrenchText[0]->SetTextRenderColor(Ink);
+	WrenchText[1]->SetText(FText::FromString(bReading ? FString::Printf(TEXT("SET %.0f  Nm"), Torque.Target) : FString(TEXT("SET  Nm"))));
+	WrenchText[1]->SetTextRenderColor(Ink);
+	const int32 Lit = Torque.Lit();
+	for (int32 I = 2; I < WrenchText.Num(); ++I)
+	{
+		const int32 K = (I - 2) % DeadIronWorkshop::TorqueWrench::Leds;
+		const bool bOn = K < Lit;
+		WrenchText[I]->SetVisibility(bOn);
+		WrenchText[I]->SetTextRenderColor(K == DeadIronWorkshop::TorqueWrench::Leds - 1 ? Red : Green);
 	}
 }
 
@@ -1050,6 +1203,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 			L.Part = Part;
 			L.Bolt = M.Bolt;
 			L.bOut = M.bOut;
+			L.bSlack = M.bSlack && InHand == EDIWorkTool::Spanner;
 			Lights.Add(L);
 		}
 	}
@@ -1058,7 +1212,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 {
 	if (Lights.Num() == 0) return;
-	const FLinearColor Undo(0.35f, 0.9f, 0.45f, 0.9f), DoUp(1.f, 0.7f, 0.15f, 0.9f);
+	const FLinearColor Undo(0.35f, 0.9f, 0.45f, 0.9f), DoUp(1.f, 0.7f, 0.15f, 0.9f), Slack(1.f, 0.22f, 0.15f, 0.95f);
 	auto Ring = [Canvas](const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
 	{
 		const int32 Steps = 20;
@@ -1081,7 +1235,7 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 		const FVector S = Canvas->Project(At);
 		const float R = FMath::Clamp(float(2200.0 / FMath::Max(D, 1.0)), 5.f, 16.f);
 		const bool bAimed = Aimed.Bolt == L.Bolt && Aimed.Part == L.Part && Aimed.Truck.Get() == T;
-		const FLinearColor Col = L.bOut ? DoUp : Undo;
+		const FLinearColor Col = L.bOut ? DoUp : (L.bSlack ? Slack : Undo);
 		const FVector2D Mid(S.X, S.Y);
 		if (bAimed)
 		{
@@ -1103,7 +1257,13 @@ void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	Carry.Draw(Canvas);
 	// What you're at, and what was said back: the band just above the hot bar (UI/DIPrompts.h).
 	FDIPrompts::Add(Prompt);
-	if (Lights.Num() > 0) FDIPrompts::Add(TEXT("Green: undo it (left mouse)   Amber: do it back up (right mouse)"));
+	if (Lights.Num() > 0)
+	{
+		bool bAnySlack = false;
+		for (const FBoltLight& L : Lights) bAnySlack |= L.bSlack;
+		FDIPrompts::Add(bAnySlack ? TEXT("Green: undo it (left mouse)   Amber: do it back up (right mouse)   Red: slack, pull it up (right mouse)")
+								  : TEXT("Green: undo it (left mouse)   Amber: do it back up (right mouse)"));
+	}
 	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) FDIPrompts::Said(Said);
 }
 
@@ -1220,19 +1380,44 @@ void UDIWorkshopHands::ServerSetCabUp_Implementation(UDITeardownComponent* T, bo
 	ClientSay(T->HostSetCabUp(bUp));
 }
 
-void UDIWorkshopHands::ServerTurnBolt_Implementation(UDITeardownComponent* T, FName Part, int32 Bolt, bool bOut)
+void UDIWorkshopHands::ServerTurnBolt_Implementation(UDITeardownComponent* T, FName Part, int32 Bolt, bool bOut, float Nm)
 {
 	if (!HostNearTruck(T, Part)) return;
 	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner
 									   : (InHand == EDIWorkTool::Screwdriver ? DeadIronWorkshop::ETool::Screwdriver : DeadIronWorkshop::ETool::None);
-	const FString Why = T->HostTurnBolt(Part, Bolt, bOut, Have);
+	const bool bTorque = !bOut && Have == DeadIronWorkshop::ETool::Spanner && Nm >= 0.f;
+	const FString Why = T->HostTurnBolt(Part, Bolt, bOut, Have, bTorque ? double(FMath::Clamp(Nm, 0.f, float(DeadIronWorkshop::TorqueWrench::Most))) : -1.0);
 	if (!Why.IsEmpty())
 	{
 		ClientSay(Why);
 		return;
 	}
 	const UStaticMeshComponent* M = T->MeshOf(Part);
-	HostSound(ESound::Ratchet, M ? M->Bounds.Origin : GetOwner()->GetActorLocation());
+	const FVector At = M ? M->Bounds.Origin : GetOwner()->GetActorLocation();
+	HostSound(ESound::Ratchet, At);
+	if (bTorque)
+	{
+		HostSound(ESound::Beep, GetOwner()->GetActorLocation());
+		const double Spec = T->SpecTorque(Part);
+		if ((T->SlackOf(Part) >> Bolt) & 1)
+			ClientSay(FString::Printf(TEXT("Done up to %.0f Nm: it wants %.0f, so it's slack. Set the wrench higher and pull it up again"), Nm, Spec));
+	}
+}
+
+void UDIWorkshopHands::ServerTighten_Implementation(UDITeardownComponent* T, FName Part, int32 Bolt, float Nm)
+{
+	if (!HostNearTruck(T, Part) || InHand != EDIWorkTool::Spanner) return;
+	const FString Why = T->HostTighten(Part, Bolt, double(FMath::Clamp(Nm, 0.f, float(DeadIronWorkshop::TorqueWrench::Most))));
+	if (!Why.IsEmpty())
+	{
+		ClientSay(Why);
+		return;
+	}
+	HostSound(ESound::Beep, GetOwner()->GetActorLocation());
+	const double Spec = T->SpecTorque(Part);
+	ClientSay((T->SlackOf(Part) >> Bolt) & 1
+		? FString::Printf(TEXT("Still slack at %.0f Nm: it wants %.0f"), Nm, Spec)
+		: FString::Printf(TEXT("Pulled up to %.0f Nm: done (it wants %.0f)"), Nm, Spec));
 }
 
 void UDIWorkshopHands::ServerJack_Implementation(UDITeardownComponent* T, int32 Wheel, bool bOn)
@@ -1530,6 +1715,11 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 	case ESound::JackStroke: Name = FString::Printf(TEXT("jack_stroke_%d"), FMath::RandRange(0, 3)); break;
 	case ESound::JackCreak: Name = FString::Printf(TEXT("jack_creak_%d"), FMath::RandRange(0, 1)); break;
 	case ESound::JackLower: Name = TEXT("jack_lower_0"); break;
+	case ESound::Beep:
+		// (The wrench's owner heard it the moment it reached the target: UseBolts.)
+		if (const APawn* P = Pawn(); P && P->IsLocallyControlled()) return;
+		Name = TEXT("torque_beep_0");
+		break;
 	}
 	// (Made before the jack had its own: the hand primer's pump, as 0.2.0 had it.)
 	if (ESound(Which) == ESound::JackStroke && !SoundOf(*Name)) Name = FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9));

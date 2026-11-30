@@ -282,31 +282,84 @@
   },
   "spanner": {
    "id": "spanner",
-   "name": "Spanner",
-   "kg": 0.4,
-   "texture": 1024,
+   "name": "Torque wrench",
+   "kg": 1.1,
+   "texture": 2048,
    "lod0": "spanner/spanner_LOD0.glb",
    "lod1": "spanner/spanner_LOD1.glb",
    "lod2": "spanner/spanner_LOD2.glb",
    "triangles": [
-    1260,
-    630,
-    252
+    9448,
+    4724,
+    1888
    ],
    "bounds_blender_m": {
     "min": [
-     -0.1248,
-     -0.0215,
-     -0.0046
+     -0.1145,
+     -0.0256,
+     -0.0256
     ],
     "max": [
-     0.1329,
-     0.0215,
-     0.0046
+     0.429,
+     0.0256,
+     0.0243
     ]
    },
-   "grip": "the middle of the shank",
-   "zFighting": 0
+   "grip": "the rubber handle",
+   "zFighting": 0,
+   "sockets": {
+    "Lcd": {
+     "at": [
+      0.178,
+      0.0,
+      0.0187
+     ],
+     "x": [
+      0,
+      0,
+      1
+     ],
+     "z": [
+      1,
+      0,
+      0
+     ]
+    },
+    "LedL": {
+     "at": [
+      0.178,
+      0.0124,
+      0.0194
+     ],
+     "x": [
+      0,
+      0,
+      1
+     ],
+     "z": [
+      1,
+      0,
+      0
+     ]
+    },
+    "LedR": {
+     "at": [
+      0.178,
+      -0.0124,
+      0.0194
+     ],
+     "x": [
+      0,
+      0,
+      1
+     ],
+     "z": [
+      1,
+      0,
+      0
+     ]
+    }
+   }
   },
   "sprayGun": {
    "id": "sprayGun",

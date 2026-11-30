@@ -54,7 +54,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Hot8"), TEXT("Hot bar 8"), F, HotBar, {EKeys::Eight, FKey()}, {NO_, NO_}},
 	{TEXT("Hot9"), TEXT("Hot bar 9"), F, HotBar, {EKeys::Nine, FKey()}, {NO_, NO_}},
 	{TEXT("Hot10"), TEXT("Hot bar 10"), F, HotBar, {EKeys::Zero, FKey()}, {NO_, NO_}},
-	{TEXT("AdjustUp"), TEXT("Tool setting up (the jack's handle, the strap's length...), or what you carry put down further off"), F, Hands, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
+	{TEXT("AdjustUp"), TEXT("Tool setting up (the torque wrench's torque, the jack's handle, the strap's length...), or what you carry put down further off"), F, Hands, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
 	{TEXT("AdjustDown"), TEXT("Tool setting down, or what you carry put down nearer"), F, Hands, {EKeys::MouseScrollDown, FKey()}, {PAD_(Gamepad_DPad_Left), NO_}},
 	{TEXT("WinchIn"), TEXT("Winch in (hold, at the control box)"), F, Workshop, {EKeys::U, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("WinchOut"), TEXT("Winch out (hold, at the control box)"), F, Workshop, {EKeys::Y, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
