@@ -179,6 +179,61 @@ capacity` read into `VehicleSpec` (and `DeadIronFix::TankLitres`: the fix rules 
 (Docs/VehicleSim.md "Water"). The exhaust rule is new for every truck in the game's water model: stall
 or stop with her exhaust under and she fills, as a real one would.
 
+## Recovery gear (V3)
+
+Twelve rows in family `recovery`, their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
+into the tool's `MODELS`), the rules that aren't tuning edits in `Sim/VehicleUpgrades/RecoveryGear.*`,
+tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
+
+| Upgrade | Point, slot | What it changes |
+|---|---|---|
+| `winchUprated` | front, `winchDrum` | `winch.pull` x1.4, `speed` x0.95 |
+| `winchHeavy` | front, `winchDrum` | `pull` x2, `speed` x0.8, `maxCable` +10 m (110 kg: not on the Scout or Wayfarer) |
+| `winchElectric` | front, `winchDrum` | `winch.electric` 1, `pull` x1.1 (below) |
+| `capstan` | front, `winchDrum`; home: Scout | `pull` x1.5, `speed` x0.6, `maxCable` +35 m |
+| `twinWinch` | front, `winchDrum`; home: Colossus | `pull` x2, `maxCable` +20 m |
+| `ropeSynthetic` | front, `winchLine` | `maxCable` +15 m, `stiffness` x0.55, `damping` x0.8 |
+| `cableLong` | front, `winchLine` | `maxCable` +25 m |
+| `ptoDrive` | pto | `speed` x1.35, `efficiency` x1.2 (more drag on her crank; nothing to an electric winch) |
+| `bullbar` | front | guard, zone `front`, takes 85 % |
+| `sumpGuard` | `sump` (new point, below) | guard, zone `under`, takes 90 % (her track rod too) |
+| `rockSliders` | `sills` (new point, below) | guard, zone `sills`, takes 85 % |
+| `plankMounts` | rear | `kit`: two more planks |
+
+**Her own winch numbers.** Sim/Recovery's `RecoverySpec` is read from her tuning JSON like her
+`VehicleSpec`, so `winch.*` edits are ordinary edits. `UDIVehicleUpgradeSubsystem` builds her a
+`RecoverySpec` beside her own sim (`RecoveryOf`), with `ExtraKit` from her upgrades' `kit` (a mount worn
+past half carries none). `UDIRecoverySubsystem::SpecFor(Truck)` gives hers, else her kind's; its `Sync`
+calls `RecoveryWorld::Retarget` when her sim or numbers change, which also swaps the sim the recovery
+world steps her winch with (before V3 it kept her kind's), lays on extra kit or retires stowed extras.
+Replaced sims and specs are kept two seconds before they are freed, so nothing reads a freed one.
+
+**Electric winch** (`WinchSpec::Electric`, Recovery.cpp, not Dead Iron's): winds at `electricSpeed`
+(0.16 m/s) with or without her engine, takes nothing off her crank, and takes `drain` (0.0025) of her
+battery's charge a second at full pull (a quarter of that light), slowing as the charge falls under
+30 % and stopping at 5 %. Every kind's `winch` block has `electric` 0, `electricSpeed`, `drain`.
+
+**Guards** (`guard: {zone, share}`): `Outline` reads her `body.rub`; `InZone` says whether a knock is
+in a zone (front: within 0.6 m of her front, hit from ahead; under: below her rub line, hit from below;
+sills: along her sides between her ends, low, hit from the side). In `UDIConditionSubsystem::PutKnock`,
+`UDIVehicleUpgradeSubsystem::HostGuard` takes `share` x its effect of each knock in its zone and bends
+the guard by `GuardBend` (4 x the depth it took); her panels, and her track rod, get what's left; the
+guard itself is dented by the whole knock where its shape is hit.
+
+**Sills and sump points**: a truck with a cab, doors and two or more axles gets `sills` (under her doors,
+between her first two axles, as wide as her doors plus 0.3 m; strength her underside's). A truck with an
+engine and axles gets `sump` (under her engine's front, between her front axle and her bumper, at least
+0.3 m long; strength her underside's).
+
+**Room at her front and tail** (`offset`, upgrades.py `check_room`): a winch drum low ahead of her bumper
+face (z 0 to 0.17 m, y -0.29 to -0.07 m about her bumper's middle), its line just ahead of it (to 0.2 m),
+the bullbar's rails ahead of that (0.2 to 0.25 m, the low rail parted for the line, its two legs back to
+her bumper at the outer ends), and V2's oil cooler raised above the winch (y 0.06 to 0.36 m). At her
+tail the plank mounts' rail runs across the top of the reserve can rack, on two brackets outboard of it.
+
+Left for later: a second, separate winch (one each end) needs a second hook in the recovery world; the
+ground anchor goes with the Thane's recovery spade in V5.
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
@@ -197,8 +252,15 @@ or stop with her exhaust under and she fills, as a real one would.
   set of tyres at a time; "she has that already"; a tread riding each of her four wheels.
 - SimTest `engine_upgrades_test` (V2): the table above.
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
+- SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
+  `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving
+  her in the bog, the heavy winch dragging her onto firm ground; the electric winch winding her to a
+  post with her engine stopped and drawing her battery (not with a flat one); plank mounts and
+  `Retarget`; a tree's knock at 7 m/s denting a bare bumper 16 cm and, behind a bullbar, 2.4 cm, the
+  bullbar bent; the sump guard's and sliders' zones.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
-  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save.
+  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save;
+  a heavy winch on her and the recovery world's numbers for her twice her kind's pull.
 - CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
 
 ## Adding an upgrade (V1 onwards)

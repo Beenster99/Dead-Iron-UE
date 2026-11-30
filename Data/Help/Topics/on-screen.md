@@ -3,8 +3,8 @@ id: on-screen
 title: What's on the screen
 section: Getting started
 order: 10
-keywords: hud, fps, frame rate, dot, crosshair, prompt, prompts, hint, hints, tooltip, tooltips, jobs list, readout, speed, buttons, keys, controller, gamepad, playstation, xbox, glyphs
-covers: Docs/Prompts.md
+keywords: hud, fps, frame rate, dot, crosshair, prompt, prompts, hint, hints, tooltip, tooltips, jobs list, readout, speed, buttons, keys, controller, gamepad, playstation, xbox, glyphs, describe, description, what is it, name, look at
+covers: Docs/Prompts.md, Docs/Look.md
 ---
 The screen is kept clear. What you see over the game:
 
@@ -19,6 +19,10 @@ The screen is kept clear. What you see over the game:
 | Bottom right | **F1 help**: a reminder of where this help is (its button on a controller). |
 
 > The prompt above the hot bar always says which key does what for the thing you look at. When in doubt, look at it and read the prompt.
+
+## What you are looking at
+
+Put the dot on almost anything within a few steps and the box's first line, in pale blue, says what it is: its name and a short line about it. That covers the shed's things, tools and supplies, a part lying on the floor, a truck, and each part of a truck: her doors, panels, wheels and engine parts, with what holds each one on (*Driver's door: On the Ranger, opens and shuts; held by 4 bolts: the torque wrench takes it off*). Under it come the prompts for what you can do with it. In a seat the cab's switches and levers say their own names instead.
 
 ## Keys or buttons, whichever you use
 

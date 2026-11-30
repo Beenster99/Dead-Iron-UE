@@ -153,6 +153,11 @@ public:
 	int AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySpec* Spec, bool WithKit);
 	// She goes: anything hooked on her falls to the ground, ropes on her come off, her kit goes with her.
 	void RemoveTruck(int Slot);
+	// Her sim or her recovery numbers are now others (a vehicle upgrade on or off: her own tuning). Both
+	// must outlive her here, as AddTruck's. What she has hooked and carries stays as it is; kit her
+	// numbers give her over her kind's loadout (RecoverySpec::ExtraKit) is put on her, or goes with the
+	// mount if it is stowed on her (one out in use stays out until put back, then goes).
+	void Retarget(int Slot, const TruckSim* Sim, const RecoverySpec* Spec);
 	int Slots() const { return int(Trucks.size()); }
 	bool Has(int Slot) const;
 	TruckState* State(int Slot) const;
@@ -212,6 +217,7 @@ private:
 	class Boards_;
 	class Winch_;
 	void StepRopes(double Dt);
+	void SyncExtraKit(int Slot);
 	double Surface(double X, double Z) const;
 
 	const KitTuning& K;

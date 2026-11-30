@@ -14,7 +14,7 @@ Key **2** takes the **torque wrench** in hand: a ratchet with a red body, a litt
 
 Roll the **mouse wheel** up to set it higher and down to set it lower (**D-pad right / left** on a controller). It goes up 5 Nm a notch to 100 Nm, then 10 Nm a notch, from 10 Nm to 400 Nm. Its screen shows what it is set to, and so does the line above your hot bar.
 
-What a bolt wants is in that line when you point at it, for example "The door: 0 of 4 bolts out, 50 Nm":
+What a bolt wants is written beside its ring when you point at it (for example **50 Nm**), and in the line above your hot bar ("The door: 0 of 4 bolts out, 50 Nm"):
 
 | Bolts | Want |
 |---|---|
@@ -26,7 +26,7 @@ What a bolt wants is in that line when you point at it, for example "The door: 0
 
 ## Doing a bolt up
 
-Point at a bolt that's out (an **amber** ring) and hold **Right mouse**. The screen shows the reading climbing as the bolt runs in and bites, the lights come on in turn, and when the reading reaches what the wrench is set to it **beeps** and the last light shows **red**. Let go then.
+Point at a bolt that's out (an **amber** ring) and hold **Right mouse**. You hear the ratchet clicking, quick while the bolt runs in and slower and heavier as it tightens. The screen shows the reading climbing as the bolt runs in and bites, the lights come on in turn, and when the reading reaches what the wrench is set to it **beeps** and the last light shows **red**. Let go then.
 
 - Set to what the bolt wants, or more, and it's done.
 - Set too low (under nine tenths of what it wants), the bolt is in but **slack**: it gets a **red** ring, and the line above the hot bar says so. Set the wrench higher, point at it and hold **Right mouse** again to pull it up: it beeps, and it's done. A slack bolt rattles, so pull them all up before she goes out.

@@ -201,7 +201,7 @@ UDIRecoveryHands::FAim UDIRecoveryHands::LookFor(APawn* P, bool bHook, int32 Car
 	for (ADITruck* T : Trucks->All())
 	{
 		if (!IsValid(T)) continue;
-		const DeadIronSim::RecoverySpec* Spec = R->SpecOf(T->Kind);
+		const DeadIronSim::RecoverySpec* Spec = R->SpecFor(T);
 		if (!Spec) continue;
 		// Her hook: on its rest, lying, or on something (to take it off).
 		if (bEmpty)
