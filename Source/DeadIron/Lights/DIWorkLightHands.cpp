@@ -1,4 +1,5 @@
 #include "Lights/DIWorkLightHands.h"
+#include "UI/DIPrompts.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -16,10 +17,7 @@ namespace DIWorkLightHandsDetail
 {
 FString Keys(EDIKey A)
 {
-	FString K = FDIKeys::Text(A);
-	const FString Pad = FDIKeys::PadText(A);
-	if (!Pad.IsEmpty()) K += TEXT(" / ") + Pad;
-	return K;
+	return FDIPrompts::Key(A);   // (its key or pad button, as used: UI/DIPrompts)
 }
 } // namespace DIWorkLightHandsDetail
 using namespace DIWorkLightHandsDetail;
@@ -154,9 +152,9 @@ void UDIWorkLightHands::Local()
 	Aim = L;
 	const bool bFree = !K || K->HandsEmpty();
 	if (K)
-		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel / D-pad left-right: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
+		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
 			L->IsOn() ? TEXT("off") : TEXT("on"),
-			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIKeys::Text(EDIKey::Interact)) : TEXT("(empty your hands with 1 to push it)")));
+			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIPrompts::Key(EDIKey::Interact)) : TEXT("(empty your hands with 1 to push it)")));
 	if (bInteractJust)
 	{
 		PressedAt = L;

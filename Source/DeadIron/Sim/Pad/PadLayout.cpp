@@ -82,6 +82,13 @@ const std::vector<FBinding>& Layout()
 		{"FootView", Foot, B::View, false, false, false, "The view from behind, on and off"},
 		{"Tag", Foot, B::LS, false, false, false, "Tag what you look at, for everyone to see"},
 		{"Map", Foot, B::Down, false, false, true, "The paper map and the CB radio"},
+		// Not Dead Iron's (it had no second work, hook, foot winch or backpack): on buttons it left free
+		// (the owner, 30 Nov 2026: everything reachable with a controller).
+		{"AltWork", Foot, B::Y, true, true, true, "Second work: let the jack down, do a bolt back up (held)"},
+		{"Hook", Foot, B::RB, true, false, true, "Take, hook on or hand over the winch hook; hook a part on the crane"},
+		{"WinchIn", Foot, B::RT, false, true, true, "At the winch's control box: wind in (held)"},
+		{"WinchOut", Foot, B::LT, false, true, true, "At the winch's control box: pay out (held)"},
+		{"Backpack", Foot, B::Up, true, false, true, "Backpack open / closed (D-pad left / right picks, A takes it)"},
 		{"Hint", Foot, B::B, true, false, false, "Ask the old mechanic"},
 		{"Lie", Foot, B::RS, true, false, false, "Lie down on your back, again to get up"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
@@ -123,6 +130,9 @@ bool Clashes(const FBinding& P, const FBinding& Q)
 	auto Is = [](const FBinding& X, const char* Id) { return std::strcmp(X.Id, Id) == 0; };
 	// Dead Iron's one "use" button on foot.
 	if ((Is(P, "Work") && Is(Q, "Interact")) || (Is(P, "Interact") && Is(Q, "Work"))) return false;
+	// The winch's control box and the hoist remote in hand share the triggers: never both in use.
+	if ((Is(P, "HoistUp") && Is(Q, "WinchIn")) || (Is(P, "WinchIn") && Is(Q, "HoistUp"))) return false;
+	if ((Is(P, "HoistDown") && Is(Q, "WinchOut")) || (Is(P, "WinchOut") && Is(Q, "HoistDown"))) return false;
 	// Recover is View and Menu together, so it shares View with the cameras on purpose.
 	if (Is(P, "Recover") || Is(Q, "Recover")) return false;
 	return true;

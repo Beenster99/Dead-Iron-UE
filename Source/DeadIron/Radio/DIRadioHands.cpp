@@ -54,7 +54,7 @@ void UDIRadioHands::EndPlay(const EEndPlayReason::Type Reason)
 void UDIRadioHands::Heard(const FDIRadioCall& C)
 {
 	if (!AtSet()) return;
-	const FString Key = FDIKeys::Text(EDIKey::Map);
+	const FString Key = FDIPrompts::Key(EDIKey::Map);
 	if (C.Clue == 0) Toast = FString::Printf(TEXT("CB: %s. \"%s\"  %s: the map and the CB"), *C.Caller, *C.Title, *Key);
 	else if (C.Clue > 0) Toast = FString::Printf(TEXT("CB: %s calls back. %s: the map"), *C.Caller, *Key);
 	else Toast = FString::Printf(TEXT("CB: a bearing on %s: %s"), *C.Caller, *C.Title);
@@ -87,9 +87,7 @@ void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	const APawn* P = Pawn();
 	if (P && D->SetAt(Set) && FVector::Dist(P->GetActorLocation(), Set) < UDIDirectorSubsystem::SetReach)
 	{
-		FString Keys = FDIKeys::Text(EDIKey::Map);
-		const FString Pad = FDIKeys::PadText(EDIKey::Map);
-		if (!Pad.IsEmpty()) Keys += TEXT(" / ") + Pad;
+		const FString Keys = FDIPrompts::Key(EDIKey::Map);   // (its key or pad button, as used: UI/DIPrompts)
 		FDIPrompts::Add(FString::Printf(TEXT("%s: the CB set and the map"), *Keys));
 	}
 	if (FDIKeys::Just(PC, EDIKey::Map) || FDIKeys::PadJust(PC, EDIKey::Map)) OpenChart();
