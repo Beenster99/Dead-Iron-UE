@@ -53,6 +53,18 @@ const DeadIronAvatar::FBody* TheBody(FString& Why)
 	return bOk ? &Body : nullptr;
 }
 
+const std::map<std::string, double>& Cushions()
+{
+	static std::map<std::string, double> Out;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronAvatar::ReadSeatCushions(TCHAR_TO_UTF8(*DataPath(TEXT("Data/Avatar/seats.json"))), Out);
+	}
+	return Out;
+}
+
 const std::map<std::string, double>& Floors()
 {
 	static std::map<std::string, double> Out;
@@ -359,7 +371,9 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt)
 	CC.bMaster = C.bMaster;
 	CC.bStarter = C.bStarter;
 	CC.bStop = C.bStop;
-	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), TCHAR_TO_UTF8(*T->Kind.ToString().ToLower()));
+	const std::string KindId = TCHAR_TO_UTF8(*T->Kind.ToString().ToLower());
+	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), KindId);
+	Hands.CushionBelowEye = DeadIronAvatar::SeatCushion(Cushions(), KindId);   // (he sits on it: 0.4.0 sat through it)
 	Hands.Step(S, CC, Dt, In);
 
 	// Where he looks: his driver's view on his machine, the pitch every pawn sends on the others'.

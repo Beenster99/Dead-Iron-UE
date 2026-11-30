@@ -49,3 +49,5 @@ switches' state shows on the readout and the gauges.
 - The fix check (`-DIFixTest`, `Tools/fix_test.ps1`, on the PC in the stage-end run): once in her seat,
   the camera is at her seat's eye (`ADITruck::CheckCabView`), and a click on the master switch (through
   `PressCabControl`, as the mouse does) turns it on.
+
+The driver's eye in the game is `cabs.json`'s raised by `Data/Avatar/seats.json` `eyeUp` (Docs/Avatar.md): the player's body sits on her seat behind it.
