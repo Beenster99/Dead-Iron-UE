@@ -3,8 +3,11 @@
 
 #include "DeadIron.h"
 #include "Ground/GroundMemorySubsystem.h"
+#include "Sim/Water/Water.h"
+#include "Water/DIWaterSubsystem.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "TextureResource.h"
@@ -130,6 +133,57 @@ bool ADIGroundLookTest::ToPicture(const FVector& P, int32 W, int32 H, FVector2D&
 	return true;
 }
 
+bool ADIGroundLookTest::FindSpot(const FVector& From, const FVector& Ahead)
+{
+	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	UWorld* World = GetWorld();
+	if (!Ground || !World) return false;
+	const DeadIronSim::IWater* Water = UDIWaterSubsystem::WaterOf(this);
+	const FVector Fwd = Ahead.IsNearlyZero() ? FVector::ForwardVector : Ahead;
+	// Whether a point (cm) is the map's own terrain from above: the first thing a ray down meets is a tile
+	// tagged DIEstateGround, at the survey's height (so not a building, tree, bridge or plant), with ground
+	// drawn there.
+	auto Open = [&](const FVector& P) {
+		const double Sx = DIGround::SimX(P), Sz = DIGround::SimZ(P);
+		if (!Ground->Survey().Drawn(Sx, Sz)) return false;
+		DeadIronSim::WaterHere Wh;
+		if (Water && Water->At(Sx, Sz, Wh)) return false; // (a burn, the sea, a loch)
+		const double H = Ground->Survey().Height(Sx, Sz) * 100.0;
+		FHitResult Hit;
+		FCollisionQueryParams Q(TEXT("DIGroundSpot"), true);
+		if (!World->LineTraceSingleByChannel(Hit, FVector(P.X, P.Y, H + 3000.0), FVector(P.X, P.Y, H - 300.0), ECC_Visibility, Q)) return false;
+		const UPrimitiveComponent* C = Hit.GetComponent();
+		return C && C->ComponentHasTag(TEXT("DIEstateGround")) && FMath::Abs(Hit.ImpactPoint.Z - H) < 40.0;
+	};
+	for (const double R : {2500.0, 3500.0, 4500.0, 5500.0, 7000.0})
+		for (int32 K = 0; K < 16; ++K)
+		{
+			// Round from straight ahead, alternating sides.
+			const double Yaw = (K % 2 ? -1.0 : 1.0) * ((K + 1) / 2) * 22.5;
+			const FVector Dir = Fwd.RotateAngleAxis(Yaw, FVector::UpVector);
+			const FVector C = From + Dir * R;
+			const FVector Side(-Dir.Y, Dir.X, 0.0);
+			bool bOk = true;
+			double Lo = 1e9, Hi = -1e9;
+			// The ruts' strip (10 m by 1.8 m) and a margin round it, and the camera's ground.
+			for (double T = -700.0; T <= 700.0 && bOk; T += 175.0)
+				for (double U = -300.0; U <= 300.0 && bOk; U += 150.0)
+				{
+					const FVector P = C + Dir * T + Side * U;
+					bOk = Open(P);
+					const double H = Ground->Survey().Height(DIGround::SimX(P), DIGround::SimZ(P));
+					Lo = FMath::Min(Lo, H);
+					Hi = FMath::Max(Hi, H);
+				}
+			if (!bOk || Hi - Lo > 2.0) continue; // (not a crag: the camera must see the strip whole)
+			Along = Dir;
+			const double Sx = DIGround::SimX(C), Sz = DIGround::SimZ(C);
+			Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
+			return true;
+		}
+	return false;
+}
+
 void ADIGroundLookTest::Plan()
 {
 	// 1. A player standing on the map's own terrain.
@@ -145,11 +199,16 @@ void ADIGroundLookTest::Plan()
 			Finish();
 			return false;
 		}
-		// The spot: 12 m out from the player, off the yard's buildings if he stands in the barn.
-		Along = Me->GetActorForwardVector().GetSafeNormal2D();
-		FVector At = Me->GetActorLocation() + Along * 1200.0;
-		const double Sx = DIGround::SimX(At), Sz = DIGround::SimZ(At);
-		Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
+		// The spot: open terrain of the map's own, clear of buildings, trees and water, 25 to 70 m out from
+		// the player (0.4.0-b8: 12 m ahead of a player in the shed fell on the shed's floor and yard, where no
+		// rut shows, and the check failed while the ruts were fine).
+		if (!FindSpot(Me->GetActorLocation(), Me->GetActorForwardVector().GetSafeNormal2D()))
+		{
+			Fail(TEXT("ground:spot"), TEXT("no open terrain found within 70 m of the player"));
+			Steps.Reset();
+			Finish();
+			return false;
+		}
 		// A fixed camera 7 m behind and 5 m above the spot, looking down at it.
 		Eye = Spot - Along * 700.0 + FVector(0, 0, 500.0);
 		Look = (Spot - Eye).Rotation();
