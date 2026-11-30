@@ -391,8 +391,13 @@ def write_chunks(est, com, dens):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--meshes-only", action="store_true")
+    ap.add_argument("--pack", help="a baked map's pack folder (Tools/mapbaker/bake.py): its cover map, the estate's plants")
+    ap.add_argument("--canopy-file", help="the canopy on the grid, cached (make_trees.py --canopy-file)")
+    ap.add_argument("--chm-cache", default=os.path.join(REPO, "build", "canopy"))
     args = ap.parse_args()
     t0 = time.time()
+    if args.pack:
+        return baked(args, t0)
     os.makedirs(MESHES, exist_ok=True)
     tris = {}
     for name, build in NEW_SPECIES.items():
@@ -437,6 +442,28 @@ def main():
             e["layers"].append({"layer": layer_index[ln], "p": v["p"],
                                 "species": [[species_names.index(s), w] for s, w in v["species"].items()]})
         spec["communities"].append(e)
+    json.dump(spec, open(os.path.join(OUT, "foliage.json"), "w"), indent=1)
+    print("cover map %.1f MB in %s (%.0f s)" % (nbytes / 1e6, OUT, time.time() - t0))
+
+
+def baked(args, t0):
+    """A baked map's cover map (Tools/mapbaker/bake.py): the pack's ground, the estate's plants and
+    communities (foliage.json copied, its shares the pack's own)."""
+    global OUT
+    import make_trees
+    OUT = os.path.join(args.pack, "Foliage")
+    est = FL.Estate(args.pack)
+    if args.canopy_file and os.path.exists(args.canopy_file):
+        C = np.load(args.canopy_file)
+    else:
+        mp = json.load(open(os.path.join(args.pack, "map.json")))
+        C = make_trees.sample_canopy(est, args.chm_cache, float(mp.get("shorten", 1.0)))
+    com, dens = plan(est, C)
+    nbytes = write_chunks(est, com, dens)
+    spec = json.load(open(os.path.join(FL.ESTATE, "Foliage", "foliage.json")))
+    spec["about"] = "A baked map's ground plants (Tools/mapbaker/bake.py, Tools/map/make_foliage.py --pack): " + spec["about"]
+    for e in spec["communities"]:
+        e["share"] = round(float((com == CID[e["name"]]).mean()), 4)
     json.dump(spec, open(os.path.join(OUT, "foliage.json"), "w"), indent=1)
     print("cover map %.1f MB in %s (%.0f s)" % (nbytes / 1e6, OUT, time.time() - t0))
     # A picture of the communities.

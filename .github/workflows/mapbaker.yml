@@ -23,5 +23,6 @@ jobs:
         run: |
           S=Source/DeadIron/Sim
           g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -ISimTest/Harness -I$S SimTest/Map/baked_pack_check.cpp \
-            $S/Map/EstateGround.cpp $S/Map/MapPack.cpp $S/Vehicle/SimJson.cpp -o "$RUNNER_TEMP/baked_pack_check"
+            $S/Map/EstateGround.cpp $S/Map/MapPack.cpp $S/Vehicle/SimJson.cpp \
+            $S/Foliage/EstateTrees.cpp $S/Foliage/GroundCover.cpp -o "$RUNNER_TEMP/baked_pack_check"
           "$RUNNER_TEMP/baked_pack_check" "$RUNNER_TEMP/maps/test-hill"

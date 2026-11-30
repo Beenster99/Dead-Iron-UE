@@ -55,7 +55,9 @@ class Estate:
         self.nx, self.nz = m["nx"], m["nz"]
         self.x0, self.z0, self.cell = m["x0"], m["z0"], m["cell"]
         self.base, self.quantum = m["baseHeight"], m["heightQuantum"]
-        self.sea = m.get("seaLevel", 0.0)
+        self.sea = m.get("seaLevel")
+        if self.sea is None:
+            self.sea = -1e6     # (an inland baked map: no sea)
         ch = m["chunkCells"]
         self.chunk_cells = ch
         H = np.zeros((self.nz, self.nx), np.uint16)

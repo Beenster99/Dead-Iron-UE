@@ -31,6 +31,10 @@ The game will run this from the Make a map menu with the Python it ships with. P
 5. **Tools/map/build_ground.py** shapes it with the estate's own tables: burns, tracks, bridges, fords,
    softness, the yard's pad. Heights are stored in 1 cm steps, or 2 cm where hills span 655 m or more.
 6. **map.json**: baked, drawn in `/Game/Maps/Baked`, with the seed, shortening, place and credits.
+7. **Trees and ground plants**: `Tools/map/make_trees.py --pack` and `make_foliage.py --pack`, the estate's
+   own tree models and plant communities, placed from Meta's 1 m canopy height map over the pack's ground
+   and from its seed (`Trees/`, `Foliage/`, read by the same `ADIFoliage` and `ADIFoliageCover`). The species
+   rules are still Kintyre's (mostly Sitka in plantations); Deeside's Scots pine is a later tune.
 
 Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
 to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.
@@ -48,5 +52,6 @@ shows them with the map.
 ## Checks
 
 `Tools/mapbaker/test_bake.py` (CI's Map baker job) runs offline: grid letters and tile names, the
-shortening, tile sampling, the seam, the seed's detail, the yard, and a whole bake on a made-up hillside,
-which `SimTest/Map/baked_pack_check.cpp` then reads with the game's own readers.
+shortening, tile sampling, the seam, the seed's detail, the yard, and a whole bake on a made-up hillside
+(with a made-up canopy), which `SimTest/Map/baked_pack_check.cpp` then reads with the game's own readers:
+ground, trees and ground plants.
