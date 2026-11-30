@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.21,
  "mass": 1950,
- "triangles": 18326,
+ "triangles": 20070,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -392,7 +392,7 @@
    "group": "part",
    "label": "Engine",
    "file": "parts/engine.glb",
-   "triangles": 748,
+   "triangles": 1220,
    "pivot": [
     0,
     0.75,
@@ -458,7 +458,7 @@
      "paintable": false,
      "color": [
       0.1322,
-      0.1076,
+      0.1075,
       0.0957
      ],
      "metallic": 1,
@@ -552,9 +552,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.3141,
-      0.3115,
-      0.3008
+      0.3139,
+      0.3113,
+      0.3006
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -707,9 +707,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.3141,
-      0.3115,
-      0.3008
+      0.3139,
+      0.3113,
+      0.3006
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -788,9 +788,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.3141,
-      0.3115,
-      0.3008
+      0.3139,
+      0.3113,
+      0.3006
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -828,7 +828,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 1884,
+   "triangles": 2684,
    "pivot": [
     0,
     0,
@@ -917,9 +917,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.3141,
-      0.3115,
-      0.3008
+      0.3139,
+      0.3113,
+      0.3006
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -1034,7 +1034,7 @@
    "group": "part",
    "label": "Gearbox",
    "file": "parts/gearbox.glb",
-   "triangles": 64,
+   "triangles": 536,
    "pivot": [
     0,
     0.65,
@@ -1053,7 +1053,7 @@
     ],
     "max": [
      0.12,
-     0.8633,
+     0.866,
      0.86
     ]
    },
