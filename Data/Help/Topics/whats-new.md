@@ -13,7 +13,8 @@ The version you are playing is at the foot of this screen and on the title, for 
 ## Next build
 
 - **The parts book is a printed book**: it opens at a contents page, a chapter for each vehicle with her sections (drivetrain, suspension, chassis...), and the parts list is printed a page at a time. Drop-down lists you can tick several lines in replace the rows of buttons, and the book fills the screen with smaller type so far more fits ([[shop]]).
-- **Vehicles are ordered from the parts book**: its first chapter is the order sheet for trucks, the trailer and the engine crane, new or second-hand. The noticeboard now shows only the contracts ([[noticeboard]]).
+- **Vehicles are ordered from the parts book**: its first chapter is the order sheet for trucks, the trailer and the engine crane. The noticeboard now shows only the contracts ([[noticeboard]]).
+- **Pick her condition when you order her**: each truck comes **New**, as a **Rough runner**, as one that **Won't run**, or as a **Wreck** to do up, cheaper the worse she is. The old Settings > Gameplay > How she's found is gone ([[noticeboard]]).
 
 ## 0.4.0
 
@@ -27,7 +28,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Second-hand trucks, and parts by radio**: the noticeboard sells each truck second-hand for about half the money, rusty and with something wrong to find ([[noticeboard]]), and the CB has a Parts order page whose goods reach the shed ten minutes later ([[shop]], [[cb-radio]]).
 - **Used and reconditioned parts, and selling**: every part can be had cheaper second-hand when Mr Hughes has one that day, with a note on what is wrong with it, and he buys the parts you don't want ([[shop]]).
 - **Grit, primer and paint run out**: the blaster and the sprayers use up the shed's shelf of supplies, and the parts book sells bags and tins to fill it ([[shop]], [[blast-and-paint]]).
-- **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault is one setting away (Settings > Gameplay > How she's found) ([[wont-start]]).
+- **She starts**: a new game's truck is found with nothing wrong, so **I** and holding **E** start her. Dead Iron's hidden fault was one setting away ([[wont-start]]).
 - **What to do next**, on screen: at her door which key gets in, and in her seat each step to start her and drive off.
 - **Hints in one place**: every prompt and hint sits on a dark band just above the hot bar ([[on-screen]]).
 - **The jack**: ten jacking points (axle ends, axle middles, sills), its real model under her and in your hand, clear of the tyres, and its own sounds ([[teardown]]).

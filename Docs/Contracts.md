@@ -102,9 +102,10 @@ the current contracts. So:
 
 Ordering a vehicle (`UDIShedSubsystem::HostOrderAny`) asks `PriceOf` first and refuses, in words, when
 the purse can't cover it; `HostBought` takes the money or uses up the free truck. Hands-off test runs
-are charged nothing, except the contracts' own check. A truck can also be ordered second-hand
-(`HostOrderAny(..., bSecondHand)`, `UsedPriceOf`: a share of `PriceOf` set in `Data/Shop/prices.json`,
-Docs/Shop.md), charged through `HostCharge`; the free first truck is never second-hand.
+are charged nothing, except the contracts' own check. A truck is ordered in one of four conditions
+(`HostOrderIn`, `PriceIn`: each a share of `PriceOf` set in `Data/Shop/prices.json`, Docs/Shop.md "The
+Vehicles chapter"); a cut price is charged through `HostCharge`, and the free first truck is free in any
+of them.
 
 Where the jobs are contracts (the estate) the contracts' list stands in for recovery's own "Recovery
 jobs" list; the proving ground keeps recovery's.

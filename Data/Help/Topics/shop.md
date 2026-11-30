@@ -21,7 +21,7 @@ The book opens at its **contents** page: a chapter for each vehicle, with her se
 
 | Chapter | What is in it |
 |---|---|
-| **Vehicles, new and second-hand** | The order sheet for whole vehicles: every truck, the box trailer and the engine crane, each with an **Order** button and, for the trucks, a cheaper **Second-hand** one ([[noticeboard]]) |
+| **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
 | **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |

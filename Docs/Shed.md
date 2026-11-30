@@ -99,8 +99,8 @@ and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a
 | `Shed/UDINoticeboardHands` | The owner's machine: the board you look at (`ClaimAim`, "noticeboard"), the prompt, Interact opens the panel; the order goes to the host (`ServerOrder`, checked within 6 m of a board), which says back what happened |
 | `Shed/SDINoticeboard` | The panel: a button per line, Close; B or Esc closes. Put up by `ADIPlayerController::OpenPanel` (the game carries on) |
 
-Vehicles come in the state the Gameplay settings' "How she's found" deals (`UDIFixSubsystem` fits them
-out as they arrive). In a game nothing else is laid: the shed starts empty (the person, 2026-11-29) and the booster, charged
+Vehicles come in the condition picked on the parts book's order sheet (Docs/Shop.md "The Vehicles
+chapter"; `UDIFixSubsystem` fits them out as they arrive, sound when none is asked for). In a game nothing else is laid: the shed starts empty (the person, 2026-11-29) and the booster, charged
 pair, cans of diesel, water and oil are bought from the parts book (Docs/Shop.md). In a hands-off test
 run only, the bench's things are still laid in a row
 on the shed floor at the `supplies` marker (`"marker": "DIShedSupplies"` in `layout.json`, a TargetPoint

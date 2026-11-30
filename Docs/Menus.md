@@ -60,9 +60,8 @@ where Torque Shed's layout has room for one.
   (changeable, settled, wet) or a sky held (dry, showers, steady rain, heavy rain, thunderstorm, fog). On the
   title they are the next new game's; in a game the host's change the weather at once (`ADIWeather::SetDateTime`,
   `SetTimeScale`, `SetWeatherNow` for a year, `SetDifficulty`), and it replicates to everyone as before.
-  **How she's found** (THE TRUCK): Dead Iron's dealt fault (`random`, you find out what), or one named
-  (flat batteries, out of fuel, stop lever stuck, drowned in a ford) or nothing wrong; Fix's condition for
-  the trucks of the next map loaded (`UDIFixSubsystem`, after any `-DIFault=` a test gives).
+  (The truck's condition is no longer a setting: it is picked when she is ordered, Docs/Shop.md "The
+  Vehicles chapter".)
 - **Controller**: mouse and stick sensitivity, invert look, steering dead zone and response, **Key bindings**
   (every action, two keys and its controller button each, clashes shown; Reset to defaults), **Controller
   check** (the pad's sticks, triggers and buttons live).
