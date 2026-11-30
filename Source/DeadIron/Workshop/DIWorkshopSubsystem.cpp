@@ -7,6 +7,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DIBlasterTest.h"
+#include "Workshop/DIBoltTest.h"
 #include "Workshop/DICraneTest.h"
 #include "Workshop/DIPartCarryTest.h"
 #include "Workshop/DIPlugTest.h"
@@ -53,6 +54,7 @@ void UDIWorkshopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	ADIBlasterTest::StartIfAsked(&InWorld);   // (the guest's copy too)
+	ADIBoltTest::StartIfAsked(&InWorld);      // (the guest's copy too)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADICraneTest::StartIfAsked(&InWorld);
 	ADIPartCarryTest::StartIfAsked(&InWorld);

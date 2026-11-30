@@ -35,6 +35,9 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DIEngineCrane.h"
+#include "Workshop/DIFallenBolt.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Workshop/DILoosePart.h"
 #include "Sim/Condition/Filler.h"
 #include "Workshop/DIPartShapes.h"
@@ -144,6 +147,8 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	// the loop again after they had let go.)
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Firing, COND_SkipOwner);
 	DOREPLIFETIME(UDIWorkshopHands, JetColour);
+	// (Its owner draws its own turning from its keys.)
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Turn, COND_SkipOwner);
 }
 
 APawn* UDIWorkshopHands::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -178,6 +183,9 @@ void UDIWorkshopHands::EndPlay(const EEndPlayReason::Type Reason)
 {
 	AHUD::OnHUDPostRender.Remove(HudHandle);
 	if (Job) Job->End();
+	// (A bolt left half turned: back among the heads.)
+	if (UDITeardownComponent* T = TurnShown.Truck; IsValid(T)) T->SetTurning(TurnShown.Part, TurnShown.Bolt, false);
+	TurnShown = FDIBoltTurn();
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		// Leaving: what they carried is put down, the crane let go.
@@ -256,6 +264,7 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		Local(DeltaTime);
 		ShowWrench(DeltaTime);
 	}
+	if (GetNetMode() != NM_DedicatedServer) ShowTurn(DeltaTime);
 }
 
 // ---- the owner's machine ----
@@ -358,9 +367,12 @@ void UDIWorkshopHands::LookAlong()
 
 void UDIWorkshopHands::Local(float Dt)
 {
+	GlowWant = EGlow::None;
 	bSprayTicked = false;
+	FitTo = nullptr;
 	LocalBody(Dt);
 	if (!bSprayTicked && Firing) StopFiring();
+	ApplyGlow();
 }
 
 void UDIWorkshopHands::StopFiring()
@@ -528,7 +540,7 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 						Why = UDIVehicleUpgradeSubsystem::WhyNotOn(C->Kind(), Held->Part());
 					continue;
 				}
-				if (FVector::Dist(C->PlaceTransform(Into).GetLocation(), GetOwner()->GetActorLocation()) > 300.0) continue;
+				if (FVector::Dist(C->PlaceTransform(Into).GetLocation(), GetOwner()->GetActorLocation()) > FitRange) continue;
 				const FString R = C->FitRefusal(Held->Kind(), Into);
 				if (R.IsEmpty() && (!Best || C == T))
 				{
@@ -539,7 +551,14 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 			}
 		if (Best)
 		{
-			Prompt = FString::Printf(TEXT("Left mouse: put the %s on   {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label());
+			// Its place on her glows where it goes, while you are near enough to put it on with a click.
+			FitTo = Best;
+			const FTransform At = Best->PlaceTransform(BestInto);
+			const UStaticMeshComponent* HM = Held->MeshComponent();
+			WantGlow(EGlow::FitSpot, HM ? HM->GetStaticMesh() : nullptr, At);
+			FitSpotAt = At.GetLocation();
+			if (HM && HM->GetStaticMesh()) FitSpotAt = At.TransformPosition(HM->GetStaticMesh()->GetBoundingBox().GetCenter());
+			Prompt = FString::Printf(TEXT("Left mouse: put the %s on (its place glows)   {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label());
 			if (bUse)
 			{
 				bWorkUsed = true;
@@ -596,6 +615,7 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 		const FString Why = T->TakeOffRefusal(P, false);
 		if (Why.IsEmpty())
 		{
+			if (const UStaticMeshComponent* PM = T->MeshOf(P)) WantGlow(EGlow::OnPart, PM->GetStaticMesh(), PM->GetComponentTransform());
 			Lines.Add(FString::Printf(TEXT("Left mouse: lift off the %s (%.0f kg)   E: %s it"), *Label, Pl->Mass, T->IsOpen(P) ? TEXT("shut") : TEXT("open")));
 			if (bUse)
 			{
@@ -636,6 +656,7 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 		const FString Why = T->TakeOffRefusal(P, false);
 		if (Why.IsEmpty())
 		{
+			if (const UStaticMeshComponent* PM = T->MeshOf(P)) WantGlow(EGlow::OnPart, PM->GetStaticMesh(), PM->GetComponentTransform());
 			Lines.Add(FString::Printf(TEXT("Left mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass));
 			if (bUse)
 			{
@@ -684,6 +705,8 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		return;
 	}
 	const double Spec = DeadIronWorkshop::SpecTorque(*Pl);
+	// The part you are on glows (Dead Iron's guide), its fixings ringed (FindBoltLights).
+	if (const UStaticMeshComponent* PM = T->MeshOf(Aim.Part)) WantGlow(EGlow::OnPart, PM->GetStaticMesh(), PM->GetComponentTransform());
 	const int32 Bolt = T->BoltNear(Aim.Part, Aim.Eye, Aim.Dir, 8.0);
 	Prompt = FString::Printf(TEXT("The %s: %d of %d %s out"), *Label, Out, All, What);
 	if (bWrench && Spec > 0.0) Prompt += FString::Printf(TEXT(", %.0f Nm"), Spec);
@@ -775,6 +798,12 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 	if (BoltHeld >= Need)
 	{
 		BoltHeld = 0.f;
+		// (Drawn at the end of its turn until the host's word comes back: then it drops, or is home.)
+		TurnLinger.Truck = T;
+		TurnLinger.Part = Aim.Part;
+		TurnLinger.Bolt = int8(Bolt);
+		TurnLinger.Way = bBoltOut ? EDIBoltTurnWay::Out : EDIBoltTurnWay::In;
+		LingerFor = 0.8f;
 		ServerTurnBolt(T, Aim.Part, Bolt, bBoltOut, bWrench && !bBoltOut ? float(Torque.Target) : -1.f);
 	}
 	Prompt += WrenchLine;
@@ -1283,20 +1312,26 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 	}
 }
 
-void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
+void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
 {
-	if (Lights.Num() == 0) return;
-	const FLinearColor Undo(0.35f, 0.9f, 0.45f, 0.9f), DoUp(1.f, 0.7f, 0.15f, 0.9f), Slack(1.f, 0.22f, 0.15f, 0.95f);
-	auto Ring = [Canvas](const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
-	{
-		const int32 Steps = 20;
-		const int32 Upto = FMath::Clamp(FMath::CeilToInt(Steps * Share), 0, Steps);
+	const int32 Steps = FMath::Clamp(FMath::RoundToInt(R * 1.2f), 20, 48);
+	const int32 Upto = FMath::Clamp(FMath::CeilToInt(Steps * Share), 0, Steps);
+	const FLinearColor Edge(0.f, 0.f, 0.f, 0.55f * Col.A);
+	// A dark edge first, a little wider (it reads on bright paint and in daylight), then the colour over it.
+	for (int32 Pass = 0; Pass < 2; ++Pass)
 		for (int32 i = 0; i < Upto; i++)
 		{
 			const float A0 = -UE_HALF_PI + UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + UE_TWO_PI * (i + 1) / Steps;
-			Canvas->K2_DrawLine(Mid + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), Mid + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1)), Thick, Col);
+			const FVector2D P0 = Mid + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), P1 = Mid + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1));
+			if (Pass == 0) Canvas->K2_DrawLine(P0, P1, Thick + 2.5f, Edge);
+			else Canvas->K2_DrawLine(P0, P1, Thick, Col);
 		}
-	};
+}
+
+void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
+{
+	if (Lights.Num() == 0) return;
+	const FLinearColor Undo(0.35f, 1.f, 0.45f, 1.f), DoUp(1.f, 0.72f, 0.12f, 1.f), Slack(1.f, 0.22f, 0.15f, 1.f);
 	for (const FBoltLight& L : Lights)
 	{
 		UDITeardownComponent* T = L.Truck.Get();
@@ -1307,26 +1342,27 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 		const double D = FVector::Dist(At, Aim.Eye);
 		if (D < 1.0 || FVector::DotProduct((At - Aim.Eye) / D, Aim.Dir) < 0.1) continue;   // (behind the eye)
 		const FVector S = Canvas->Project(At);
-		const float R = FMath::Clamp(float(2200.0 / FMath::Max(D, 1.0)), 5.f, 16.f);
+		// (Bolder than before, 30 Nov 2026: thicker bands with a dark edge, never smaller than 8 px.)
+		const float R = FMath::Clamp(float(2600.0 / FMath::Max(D, 1.0)), 8.f, 20.f);
 		const bool bAimed = Aimed.Bolt == L.Bolt && Aimed.Part == L.Part && Aimed.Truck.Get() == T;
 		const FLinearColor Col = L.bOut ? DoUp : (L.bSlack ? Slack : Undo);
 		const FVector2D Mid(S.X, S.Y);
 		if (bAimed)
 		{
-			Ring(Mid, R * 1.6f, 3.f, Col, 1.f);
+			DrawHoop(Canvas, Mid, R * 1.6f, 5.f, Col);
 			// How far through turning it you are.
 			const float Need = T->BoltTime();
-			if (BoltHeld > 0.f && Need > 0.f) Ring(Mid, R * 1.6f + 4.f, 3.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
+			if (BoltHeld > 0.f && Need > 0.f) DrawHoop(Canvas, Mid, R * 1.6f + 6.f, 4.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
 			// The torque wrench: what this bolt wants, beside its ring (the person: "torque settings for the bolts").
 			const double Spec = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
 			if (Spec > 0.0 && GEngine && GEngine->GetMediumFont())
 			{
 				const FString Want = FString::Printf(TEXT("%.0f Nm%s"), Spec, L.bSlack ? TEXT(" (slack)") : TEXT(""));
 				Canvas->SetDrawColor(Col.ToFColor(true));
-				Canvas->DrawText(GEngine->GetMediumFont(), Want, Mid.X + R * 1.6f + 8.f, Mid.Y - 9.f);
+				Canvas->DrawText(GEngine->GetMediumFont(), Want, Mid.X + R * 1.6f + 10.f, Mid.Y - 9.f);
 			}
 		}
-		else Ring(Mid, R, 2.f, Col, 1.f);
+		else DrawHoop(Canvas, Mid, R, 3.5f, Col);
 	}
 }
 
@@ -1336,6 +1372,21 @@ void UDIWorkshopHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
 	// (The tools along the bottom are the kit's hot bar: Kit/DIKitComponent.)
 	DrawBoltLights(Canvas);
+	// The place a carried part goes on: a green hoop round it, beating (as well as its shape glowing there).
+	if (GlowNow == EGlow::FitSpot && Held)
+	{
+		const FVector To = FitSpotAt - Aim.Eye;
+		if (FVector::DotProduct(To, Aim.Dir) > 0.0)
+		{
+			const FVector S = Canvas->Project(FitSpotAt);
+			const UWorld* W = GetWorld();
+			const float Beat = 0.5f + 0.5f * FMath::Sin(float(W ? W->GetTimeSeconds() : 0.0) * 5.f);
+			const float R = FMath::Clamp(float(9000.0 / FMath::Max(To.Size(), 1.0)), 22.f, 60.f) * (1.f + 0.12f * Beat);
+			const FLinearColor Green(0.4f, 1.f, 0.55f, 0.85f + 0.15f * Beat);
+			// (Its words are in the prompt band with the rest, UI/DIPrompts: "Left mouse: put the ... on".)
+			DrawHoop(Canvas, FVector2D(S.X, S.Y), R, 5.f, Green);
+		}
+	}
 	Carry.Draw(Canvas);
 	// What you're at, and what was said back: the band just above the hot bar (UI/DIPrompts.h).
 	FDIPrompts::Add(Prompt);
@@ -1838,3 +1889,162 @@ void UDIWorkshopHands::OnRep_Firing()
 		Loop->FadeIn(0.08f);
 	}
 }
+
+// ---- the bolt being turned, as everyone sees it ----
+
+void UDIWorkshopHands::ServerSetTurn_Implementation(const FDIBoltTurn& T)
+{
+	// (Only a bolt near them: what the others draw turning.)
+	Turn = T.IsOn() && !HostNearTruck(T.Truck, T.Part) ? FDIBoltTurn() : T;
+}
+
+void UDIWorkshopHands::ShowTurn(float Dt)
+{
+	// What to draw: the owner's own from its keys (it tells the host when it starts or stops, who tells the
+	// others), the others' from Turn. Done: how far through, or below 0 to count it here.
+	FDIBoltTurn Want;
+	float Done = -1.f;
+	if (LocalPC())
+	{
+		UDITeardownComponent* T = BoltOn.Get();
+		const bool bBoltTool = InHand == EDIWorkTool::Spanner || InHand == EDIWorkTool::Screwdriver;
+		if (T && bBoltTool && BoltI >= 0 && BoltI < 128 && (BoltHeld > 0.f || TightenHeld > 0.f))
+		{
+			Want.Truck = T;
+			Want.Part = BoltPart;
+			Want.Bolt = int8(BoltI);
+			Want.Way = TightenHeld > 0.f ? EDIBoltTurnWay::PullUp : (bBoltOut ? EDIBoltTurnWay::Out : EDIBoltTurnWay::In);
+			const float Need = T->BoltTime();
+			Done = TightenHeld > 0.f ? TightenHeld / TightenTime : (Need > 0.f ? BoltHeld / Need : 0.f);
+			LingerFor = 0.f;
+		}
+		else if (LingerFor > 0.f && TurnLinger.IsOn())
+		{
+			// Just finished: held at the end of its turn until the host has it out (or home).
+			LingerFor -= Dt;
+			const UDITeardownComponent* LT = TurnLinger.Truck;
+			const bool bOutNow = LT && ((LT->BoltsOut(TurnLinger.Part) >> TurnLinger.Bolt) & 1);
+			const bool bThere = TurnLinger.Way == EDIBoltTurnWay::Out ? bOutNow : !bOutNow;
+			if (!bThere && LingerFor > 0.f)
+			{
+				Want = TurnLinger;
+				Done = 1.f;
+			}
+			else LingerFor = 0.f;
+		}
+		if (!Want.Same(TurnSent))
+		{
+			TurnSent = Want;
+			ServerSetTurn(Want);
+		}
+	}
+	else Want = Turn;
+	if (!Want.Same(TurnShown))
+	{
+		if (UDITeardownComponent* Old = TurnShown.Truck; IsValid(Old)) Old->SetTurning(TurnShown.Part, TurnShown.Bolt, false);
+		TurnShown = Want;
+		TurnFor = 0.f;
+		TurnDone = 0.f;
+		if (UDITeardownComponent* New = TurnShown.Truck)
+			if (TurnShown.IsOn()) New->SetTurning(TurnShown.Part, TurnShown.Bolt, true);
+	}
+	UDITeardownComponent* T = TurnShown.Truck;
+	FTransform Seat;
+	uint8 HeadModel = 0, LooseModel = 0;
+	UStaticMesh* M = nullptr;
+	if (TurnShown.IsOn() && T && T->BoltSeat(TurnShown.Part, TurnShown.Bolt, Seat, HeadModel, LooseModel))
+		M = DIBoltLook::Model(DIBoltLook::EModel(HeadModel));
+	if (!M)
+	{
+		if (TurnHead) TurnHead->SetVisibility(false);
+		return;
+	}
+	TurnFor += Dt;
+	// (Seen from elsewhere: counted at her bolt time, short of the end until the host says it's done.)
+	TurnDone = Done >= 0.f ? FMath::Clamp(Done, 0.f, 1.f) : FMath::Min(0.97f, TurnDone + Dt / FMath::Max(0.2f, T->BoltTime()));
+	if (!TurnHead)
+	{
+		TurnHead = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("TurningBolt"));
+		TurnHead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		TurnHead->SetCanEverAffectNavigation(false);
+		TurnHead->SetupAttachment(GetOwner()->GetRootComponent());
+		TurnHead->SetUsingAbsoluteLocation(true);
+		TurnHead->SetUsingAbsoluteRotation(true);
+		TurnHead->SetUsingAbsoluteScale(true);
+		TurnHead->RegisterComponent();
+	}
+	if (TurnHead->GetStaticMesh() != M) TurnHead->SetStaticMesh(M);
+	const bool bScrew = HeadModel == uint8(DIBoltLook::EModel::ScrewHead);
+	const FVector Out = Seat.GetRotation().RotateVector(FVector::UpVector);
+	// Out of its hole as it is undone, back in as it is done up; turning with the tool's pulls (Dead Iron's
+	// bolting.ts: the bolt turns on the pull, not on the swing back), the undone way out, the other way in.
+	const EDIBoltTurnWay Way = TurnShown.Way;
+	const float Lift = DIBoltLook::LiftOf(bScrew) * (Way == EDIBoltTurnWay::Out ? TurnDone : (Way == EDIBoltTurnWay::In ? 1.f - TurnDone : 0.f));
+	float Spin = DIBoltLook::SpinAfter(TurnFor, bScrew) * (Way == EDIBoltTurnWay::Out ? 1.f : -1.f);
+	if (Way == EDIBoltTurnWay::PullUp) Spin *= 0.2f;   // (slack: it only bites the last little way)
+	const FQuat Q = FQuat(Out, Spin) * Seat.GetRotation() * FQuat::FindBetweenNormals(DIBoltLook::UpOf(M), FVector::UpVector);
+	TurnHead->SetWorldTransform(FTransform(Q, Seat.GetLocation() + Out * Lift, Seat.GetScale3D()));
+	TurnHead->SetVisibility(true);
+}
+
+// ---- the glow ----
+
+void UDIWorkshopHands::WantGlow(EGlow What, UStaticMesh* Mesh, const FTransform& At)
+{
+	// (The fit spot outranks the part you are on.)
+	if (GlowWant == EGlow::FitSpot && What != EGlow::FitSpot) return;
+	GlowWant = What;
+	GlowWantMesh = Mesh;
+	GlowWantAt = At;
+}
+
+void UDIWorkshopHands::ApplyGlow()
+{
+	GlowNow = GlowWant;
+	UStaticMesh* M = GlowWantMesh.Get();
+	static TWeakObjectPtr<UMaterialInterface> Base;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		// Tools/ue_build_workshop.py fit_glow_material.
+		Base = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Game/Workshop/Materials/M_FitGlow.M_FitGlow"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	}
+	if (GlowWant == EGlow::None || !M || !Base.IsValid() || !GetOwner())
+	{
+		if (Glow) Glow->SetVisibility(false);
+		return;
+	}
+	if (!Glow)
+	{
+		Glow = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("WorkshopGlow"));
+		Glow->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Glow->SetCanEverAffectNavigation(false);
+		Glow->SetCastShadow(false);
+		Glow->SetupAttachment(GetOwner()->GetRootComponent());
+		Glow->SetUsingAbsoluteLocation(true);
+		Glow->SetUsingAbsoluteRotation(true);
+		Glow->SetUsingAbsoluteScale(true);
+		Glow->RegisterComponent();
+		GlowMid = UMaterialInstanceDynamic::Create(Base.Get(), this);
+	}
+	if (Glow->GetStaticMesh() != M)
+	{
+		Glow->SetStaticMesh(M);
+		for (int32 I = 0; I < FMath::Max(1, Glow->GetNumMaterials()); ++I) Glow->SetMaterial(I, GlowMid);
+	}
+	if (GlowMid)
+	{
+		// Green and beating where a carried part goes on; a steady gold over the part you are on.
+		const bool bFit = GlowWant == EGlow::FitSpot;
+		GlowMid->SetVectorParameterValue(TEXT("Colour"), bFit ? FLinearColor(0.3f, 1.f, 0.45f) : FLinearColor(0.95f, 0.83f, 0.42f));
+		GlowMid->SetScalarParameterValue(TEXT("Opacity"), bFit ? 0.4f : 0.2f);
+		GlowMid->SetScalarParameterValue(TEXT("Pulse"), bFit ? 1.f : 0.f);
+	}
+	Glow->SetWorldTransform(GlowWantAt);
+	Glow->SetVisibility(true);
+}
+
+bool UDIWorkshopHands::FitSpotShown() const { return GlowNow == EGlow::FitSpot && Glow && Glow->IsVisible(); }
+
+bool UDIWorkshopHands::PartGlowShown() const { return GlowNow == EGlow::OnPart && Glow && Glow->IsVisible(); }
