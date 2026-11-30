@@ -25,7 +25,7 @@ On sale now (stage C0), with what each does in the game:
 | Better lamps | £180 | | Four fluorescent fittings under the roof with their own light, on the shed's switch |
 | Yard floodlight | £150 | | Two floodlights over the open front lighting the yard, on the shed's switch |
 | Stove and kettle | £220 | | A barrel stove's glow; with every player at the stove at night, Interact waits for 7 in the morning |
-| Workbench and vice | £250 | | The bench, vice, toolbox, tool chest and pillar drill (the charger and tool board go on it); a booster pack always to hand by it |
+| Workbench | £250 | | The bench to lay things on (the charger and tool board go on it); a booster pack always to hand by it |
 | Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charged pair of batteries always ready by the bench |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
@@ -35,7 +35,7 @@ On sale now (stage C0), with what each does in the game:
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The shed's portable generator (tagged; it stood untagged in the shed before): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md) |
 | Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
-| Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md), the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
+| Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md); a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
 | Roof gutters and water butt | £120 | | A gutter along the front, a downpipe and a butt at the corner; a can of water always under its tap |
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |
@@ -61,6 +61,8 @@ On sale now (stage C0), with what each does in the game:
 | Telephone line and bell | £600 | | `phone_bell` over the parts book: board cards come twice as often (`DealExtras::EveryTimes`) |
 | CB set for each truck | £300 | Base CB | The cabs' sets (`UDIDirectorSubsystem::ShowCabSets`) shown, and `AtSet`/`InCabAway` true in a cab, only once it's bought (with no upgrades in a world, as before). No shed prop |
 | Wash-down bay | £2500 | | The pressure washer and hose, tagged: `use` "hose" soaks the nearest truck within 8 m and takes off all her mud (`UDIWetSubsystem::HostHoseDown`: every dirt band to its cleanest; the mud coat follows the bands on every machine) |
+
+No prop is there for show (the person, 2026-11-30: "everything we upgrade and buy must have a purpose and not just be decoration"): the bench's vice, toolbox, cans and sprays, the tool chest, the pillar drill, the ladder, the crowbar, and the free clutter (clock, power box, gas bottle, bin, boots, broom, sledgehammer, spade) were taken out of the shed's layout.
 
 Dropped from the contract plan's forty (the person, 2026-11-30, "please work through the whole plan for the
 upgrades"; told in the thread): the engine crane (the parts book sells it), the winch cable and winch motor

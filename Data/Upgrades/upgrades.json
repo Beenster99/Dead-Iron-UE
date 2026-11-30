@@ -94,10 +94,10 @@
   },
   {
    "id": "workbench",
-   "name": "Workbench and vice",
+   "name": "Workbench",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "A proper bench with a vice, a toolbox and a pillar drill, and a booster pack always to hand by it for a flat battery. The battery charger and the tool board go on it.",
+   "gives": "A proper bench to lay parts and tools on, with a booster pack always to hand by it for a flat battery. The battery charger and tool board go on it.",
    "stage": "c0",
    "needs": [],
    "built": true,
