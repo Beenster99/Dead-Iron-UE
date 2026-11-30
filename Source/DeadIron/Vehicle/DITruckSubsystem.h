@@ -83,6 +83,7 @@ public:
 
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
 	void SetDig(DeadIronSim::IDig* InDig) { Dig = InDig; }
+	DeadIronSim::IDig* GetDig() const { return Dig; }
 
 	// The ground her wheels read: a level's own (SetTerrain) if it has one, else traces onto the level.
 	// SimY is the height (sim's m) of the truck about to read it (the traces start and end round it).

@@ -33,6 +33,7 @@ A bent part (a bumper, door, grille, bonnet, wing, bed side or tailgate) shows t
 - **The jack:** at a bent part on a truck, or under her front axle at a bent track rod, hold **Left mouse** to push it straight.
 - **The portable ram:** for out on a job. It lives in your backpack too. At a bent part on a truck, a small loose part, or her track rod, each click of **Left mouse** is a pump.
 - **The bench press** in the shed (the **Bench press** upgrade in the order book under the noticeboard, [[upgrades]]): carry a bent part that's off the truck (up to 45 kg) to the press and click (**Left mouse**, or **E**) to lay it in. Then **Left mouse** at the press pumps its handle. Pick the part up again with empty hands when it's straight.
+- **The field press** in a box trailer with the **Workshop fit-out** ([[vehicle-upgrades]]) works the same way wherever the trailer is parked, away from the shed.
 
 ## Her track rod
 

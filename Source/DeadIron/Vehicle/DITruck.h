@@ -255,6 +255,9 @@ public:
 	// is her teardown's). Every machine.
 	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
 	const TArray<FDIUpgradeControl>& UpgradeControls() const { return UpControls; }
+	// (V5) Where the field press an upgrade part carries has its bed ("press" on its place, vehicle.json's
+	// frame), by part: the workshop fit-out's.
+	const TMap<FName, DeadIronSim::V3>& UpgradePresses() const { return UpPresses; }
 	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
 	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
 	// compressor on her to work"), said on its line. Every machine.
@@ -426,6 +429,7 @@ private:
 	// her kind's own), and what each added control's upgrade lacks.
 	TArray<FDIUpgradeBeam> UpBeams;
 	TArray<FDIUpgradeControl> UpControls;
+	TMap<FName, DeadIronSim::V3> UpPresses;
 	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
 	TMap<FString, FString> UpLacking;
 	bool bWorkLampsOn = false;

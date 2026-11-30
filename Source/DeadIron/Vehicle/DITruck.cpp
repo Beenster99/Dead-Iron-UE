@@ -325,6 +325,7 @@ bool ADITruck::BuildModel()
 	ComesWith.Reset();
 	UpBeams.Reset();
 	UpControls.Reset();
+	UpPresses.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -1261,6 +1262,7 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			L.bWork = B->TryGetStringField(TEXT("switch"), Switch) && Switch == TEXT("work");
 			UpBeams.Add(L);
 		}
+	if (P->TryGetArrayField(TEXT("press"), List)) UpPresses.Add(FName(*Id), GltfOf(*List));
 	if (P->TryGetArrayField(TEXT("controls"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List)
 		{
