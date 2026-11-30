@@ -169,25 +169,13 @@
      "roughness": 0.05
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2623,
-      0.0437,
-      0.0273
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2551,
+      0.0427,
+      0.0268
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -317,25 +305,13 @@
      "roughness": 0.05
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2623,
-      0.0437,
-      0.0273
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2551,
+      0.0427,
+      0.0268
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -1204,16 +1180,16 @@
      "roughness": 0.1
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
       0.2623,
       0.0437,
       0.0273
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.75
     },
     {
      "tag": "raw_steel",
@@ -1599,25 +1575,13 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2623,
-      0.0437,
-      0.0273
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2517,
+      0.0423,
+      0.0265
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -1937,16 +1901,16 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
       0.2623,
       0.0437,
       0.0273
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.75
     },
     {
      "tag": "paint_frame",
@@ -2943,16 +2907,16 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
       0.2623,
       0.0437,
       0.0273
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.75
     },
     {
      "tag": "paint_frame",
@@ -3046,16 +3010,16 @@
      "roughness": 0.6
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
       0.2623,
       0.0437,
       0.0273
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.75
     }
    ],
    "fixing": "bolts",
@@ -3113,25 +3077,13 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2623,
-      0.0437,
-      0.0273
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.1624,
+      0.0298,
+      0.0197
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -3196,9 +3148,9 @@
      "finish": "lens_red",
      "paintable": false,
      "color": [
-      0.2625,
-      0.043,
-      0.0269
+      0.2705,
+      0.0242,
+      0.016
      ],
      "metallic": 0,
      "roughness": 0.1
@@ -3208,9 +3160,9 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2204,
+      0.0379,
+      0.0241
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -3321,9 +3273,9 @@
      "finish": "lens_red",
      "paintable": false,
      "color": [
-      0.2625,
-      0.043,
-      0.0269
+      0.2705,
+      0.0242,
+      0.016
      ],
      "metallic": 0,
      "roughness": 0.1
@@ -3333,9 +3285,9 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2204,
+      0.0379,
+      0.0241
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -3564,16 +3516,16 @@
      "roughness": 0.05
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
       0.2623,
       0.0437,
       0.0273
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.75
     }
    ],
    "fixing": "bolts",
@@ -3641,16 +3593,16 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
       0.2623,
       0.0437,
       0.0273
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.75
     },
     {
      "tag": "raw_steel",
@@ -4208,25 +4160,13 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2623,
-      0.0437,
-      0.0273
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2242,
+      0.0384,
+      0.0244
      ],
      "metallic": 0,
      "roughness": 0.75
@@ -4294,25 +4234,13 @@
    },
    "surfaces": [
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2623,
-      0.0437,
-      0.0273
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1144,
-      0.0232,
-      0.016
+      0.2242,
+      0.0384,
+      0.0244
      ],
      "metallic": 0,
      "roughness": 0.75
