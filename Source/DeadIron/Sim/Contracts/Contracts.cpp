@@ -305,6 +305,22 @@ bool Book::Charge(const std::string& Label, int Amount, double Now, std::string*
 	return true;
 }
 
+void Book::MaxPurse(int Amount, double Now)
+{
+	if (Amount <= Money) return;
+	Lines.push_back({"debug:" + std::to_string(Lines.size()), "Debug: max my money", Amount - Money, Now});
+	Money = Amount;
+	++Changes;
+}
+
+void Book::MaxReputation()
+{
+	const int Top = Tune.TierAt.empty() ? 0 : Tune.TierAt[std::min<size_t>(Tune.TierAt.size(), 5) - 1];
+	if (Rep >= Top) return;
+	Rep = Top;
+	++Changes;
+}
+
 void Book::Refund(const std::string& Label, int Amount, double Now)
 {
 	if (Amount <= 0) return;

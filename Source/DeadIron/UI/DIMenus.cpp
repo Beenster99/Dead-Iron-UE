@@ -1,6 +1,8 @@
 #include "UI/DIMenus.h"
 
 #include "DeadIron.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "Sim/Contracts/Contracts.h"
 #include "Front/FrontRules.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
@@ -278,6 +280,13 @@ struct FMenuTest
 				if (Id == FDIKeys::Action((EDIKey)I).Id) Have = FDIKeys::PadText((EDIKey)I);
 			bOk = Have == Want2.Replace(TEXT("_"), TEXT(" "));
 		}
+		else if (Name == TEXT("purse") || Name == TEXT("tier"))
+		{
+			const UDIContractSubsystem* Con = UDIContractSubsystem::Get(W);
+			if (!Con) return TEXT("no contracts in this level");
+			Have = FString::FromInt(Name == TEXT("purse") ? Con->Purse() : Con->TierOpen());
+			bOk = Have == Want;
+		}
 		else if (Name == TEXT("cvar"))
 		{
 			// expect:cvar=<console variable>/<number>: a setting reached the engine (to 0.01).
@@ -457,6 +466,7 @@ FString SDIFrontMenu::PageTitle() const
 	case EPage::Keys: return TEXT("KEY BINDINGS");
 	case EPage::PadCheck: return TEXT("CONTROLLER CHECK");
 	case EPage::Profile: return TEXT("SETTINGS  ·  PROFILE");
+	case EPage::Debug: return TEXT("SETTINGS  ·  DEBUG");
 	case EPage::MakeMap: return TEXT("MAKE A MAP");
 	case EPage::MyMaps: return TEXT("MAKE A MAP  ·  MY MAPS");
 	case EPage::MapOne:
@@ -850,6 +860,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Action(TEXT("Gameplay"), TEXT("The date and time of day, the day's length and the weather"), [this]() { GoTo(EPage::Gameplay); });
 		Action(TEXT("Controller"), TEXT("Look speeds, invert, the steering stick, key bindings and a controller check"), [this]() { GoTo(EPage::Controller); });
 		Action(TEXT("Profile"), TEXT("Your name and colour, as everyone in co-op sees them"), [this]() { GoTo(EPage::Profile); });
+		Action(TEXT("Debug"), TEXT("For testing: max my money, max my reputation"), [this]() { GoTo(EPage::Debug); });
 		Action(TEXT("Help"), TEXT("What each setting does"), [this]() { OpenHelp(TEXT("settings")); });
 		Back();
 		break;
@@ -1109,6 +1120,9 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
 			if (bClient) Disable(HostOnly);
 		}
+		Heading(TEXT("ON SCREEN"));
+		Toggle(TEXT("Hints and prompts"), S.bShowPrompts,
+			TEXT("The box above the tools that says which key or button does what, in the keys of whatever you touched last (keyboard, Xbox or PlayStation pad). Off: hidden"));
 		Back();
 		break;
 	}
@@ -1364,6 +1378,34 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			FPlatformProcess::ExploreFolder(*Folder);
 		});
 		if (!JobNote.IsEmpty()) Info(JobNote);
+		Back();
+		break;
+	}
+	case EPage::Debug:
+	{
+		// For testing (the person's ask, 2026-11-30): buttons, never switches. The host's purse and
+		// reputation (Contracts/DIContractSubsystem), so in a game you host or play solo.
+		UDIContractSubsystem* Con = InGame() ? UDIContractSubsystem::Get(W) : nullptr;
+		const bool bCan = Con && IsHostOrSolo();
+		const FString Why = !InGame() ? FString(TEXT(". Start or load a game first"))
+			: bClient ? FString(TEXT(". Only the host can: it's the team's purse")) : FString();
+		Heading(TEXT("FOR TESTING"));
+		if (Con)
+			Info(FString::Printf(TEXT("Purse %s, reputation %d (tier %d of 5 open)"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(Con->Purse()).c_str()),
+				Con->Reputation(), Con->TierOpen()));
+		Action(TEXT("Max my money"), FString::Printf(TEXT("Puts %s in the team's purse, for buying vehicles, parts and upgrades"),
+			UTF8_TO_TCHAR(DeadIronContracts::Pounds(UDIContractSubsystem::DebugPurse).c_str())), [this, Con]() {
+			if (!Con) return;
+			Con->HostMaxPurse();
+			Note = FString::Printf(TEXT("Purse now %s"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(Con->Purse()).c_str()));
+		});
+		if (!bCan) Disable(Why);
+		Action(TEXT("Max my rep"), TEXT("Raises the team's reputation so every tier of work is open"), [this, Con]() {
+			if (!Con) return;
+			Con->HostMaxReputation();
+			Note = FString::Printf(TEXT("Reputation now %d: all %d tiers open"), Con->Reputation(), Con->TierOpen());
+		});
+		if (!bCan) Disable(Why);
 		Back();
 		break;
 	}
@@ -1802,7 +1844,8 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 	static const TMap<FString, FString> Labels = {
 		{TEXT("solo"), TEXT("Start Solo")}, {TEXT("host"), TEXT("Host Game")}, {TEXT("join"), TEXT("Join Game")}, {TEXT("settings"), TEXT("Settings")},
 		{TEXT("graphics"), TEXT("Graphics")}, {TEXT("sound"), TEXT("Sound")}, {TEXT("gameplay"), TEXT("Gameplay")}, {TEXT("controller"), TEXT("Controller")},
-		{TEXT("keys"), TEXT("Key bindings")}, {TEXT("padcheck"), TEXT("Controller check")}, {TEXT("profile"), TEXT("Profile")}, {TEXT("help"), TEXT("Help")},
+		{TEXT("keys"), TEXT("Key bindings")}, {TEXT("padcheck"), TEXT("Controller check")}, {TEXT("profile"), TEXT("Profile")}, {TEXT("debug"), TEXT("Debug")},
+		{TEXT("maxmoney"), TEXT("Max my money")}, {TEXT("maxrep"), TEXT("Max my rep")}, {TEXT("help"), TEXT("Help")},
 		{TEXT("new"), TEXT("New Game")}, {TEXT("yes"), TEXT("Delete it")}, {TEXT("keep"), TEXT("Keep it")}, {TEXT("save"), TEXT("Save game")},
 		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}, {TEXT("makemap"), TEXT("Make a Map")},
 		{TEXT("mymaps"), TEXT("My maps")}, {TEXT("importmap"), TEXT("Import a map")}};

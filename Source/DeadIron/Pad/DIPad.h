@@ -13,9 +13,9 @@ class UObject;
 struct FDIPad
 {
 	// The right stick (raw, -1..1 each way, up is +Y) turns the view: Dead Iron's 2.2 rad/s at full push,
-	// times Settings' stick look speed, Invert look obeyed. Up looks up through her eyes; bOrbit (a camera
-	// round a truck from outside) has up lift the camera and look down, as a chase camera's stick does.
-	static void Look(APawn* Pawn, const FVector2D& Raw, bool bOrbit = false);
+	// times Settings' stick look speed, Invert look obeyed. Up looks up, on foot, in the cab and round
+	// a truck from outside alike (the owner, 0.4.0).
+	static void Look(APawn* Pawn, const FVector2D& Raw);
 
 	// The left stick as a walk (each axis shaped, x right, y forward) and whether it is pushed far enough to run.
 	static FVector2D Walk(const FVector2D& Raw);
