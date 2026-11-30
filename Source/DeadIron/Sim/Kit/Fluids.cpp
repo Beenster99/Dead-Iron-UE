@@ -1,6 +1,7 @@
 #include "Kit/Fluids.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <functional>
 
@@ -409,9 +410,12 @@ Ring RingAt(const std::vector<Ring>& Rings, double Z)
 
 EShape ShapeOf(const std::string& Kind)
 {
-	if (Kind == "jerry") return EShape::JerryCan;
-	if (Kind == "water") return EShape::WaterBottle;
-	if (Kind == "engineOil") return EShape::OilBottle;
+	// (Any case: an Unreal name keeps the case it was first made with, "Water" as like as "water".)
+	std::string K = Kind;
+	for (char& C : K) C = char(std::tolower(static_cast<unsigned char>(C)));
+	if (K == "jerry") return EShape::JerryCan;
+	if (K == "water") return EShape::WaterBottle;
+	if (K == "engineoil") return EShape::OilBottle;
 	return EShape::None;
 }
 

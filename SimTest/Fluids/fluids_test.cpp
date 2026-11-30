@@ -113,6 +113,7 @@ int main()
 	{
 		Vessel V;
 		SIMTEST_CHECK(!Build("booster", 10, V), "a booster pack isn't a fluid can");
+		SIMTEST_CHECK(ShapeOf("Water") == EShape::WaterBottle && ShapeOf("EngineOil") == EShape::OilBottle, "a kind's name in any case (Unreal names keep their first case)");
 	}
 
 	SIMTEST_SECTION("2. The fluid sloshes as the can is swung, and settles");
