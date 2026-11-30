@@ -201,6 +201,82 @@ void ADICharacter::Lean(float DeltaSeconds)
 	if (Eyes) Eyes->SetRelativeLocation(EyesRest + LeanNow);
 }
 
+bool ADICharacter::RoomAt(const FVector& At) const
+{
+	const UCapsuleComponent* Cap = GetCapsuleComponent();
+	if (!Cap) return false;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIClimbRoom), false, this);
+	return !GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn,
+		FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius() - 1.f, Cap->GetScaledCapsuleHalfHeight() - 1.f), Q);
+}
+
+bool ADICharacter::FindClimb(FVector& OutTo) const
+{
+	using DeadIronSim::FClimb;
+	const UCapsuleComponent* Cap = GetCapsuleComponent();
+	if (!Cap || !Controller || GetAttachParentActor()) return false;
+	const UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (Move && !Move->IsMovingOnGround()) return false;
+	const float Half = Cap->GetScaledCapsuleHalfHeight();
+	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, Half);
+	const FVector Fwd = FRotator(0.f, Controller->GetControlRotation().Yaw, 0.f).Vector();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIClimb), false, this);
+	TArray<AActor*> Held;
+	GetAttachedActors(Held);
+	Q.AddIgnoredActors(Held);
+	// A truck's side in front of you (her part boxes are what a person bumps into: Vehicle/DITruckReach).
+	const float Out = Cap->GetScaledCapsuleRadius() + float(FClimb::Reach * 100.0);
+	FHitResult Side;
+	bool bSide = false;
+	for (const float Up : {50.f, 90.f, 20.f, 130.f})
+		if (GetWorld()->LineTraceSingleByChannel(Side, Feet + FVector(0.f, 0.f, Up), Feet + FVector(0.f, 0.f, Up) + Fwd * Out, ECC_Pawn, Q) && Cast<ADITruck>(Side.GetActor()))
+		{
+			bSide = true;
+			break;
+		}
+	if (!bSide) return false;
+	// Its top: looked for from above, a little way in past the face you met.
+	for (const float In : {25.f, 40.f, 12.f})
+	{
+		const FVector Over = FVector(Side.ImpactPoint.X, Side.ImpactPoint.Y, Feet.Z) + Fwd * In;
+		FHitResult Top;
+		if (!GetWorld()->LineTraceSingleByChannel(Top, Over + FVector(0.f, 0.f, float(FClimb::MostRise * 100.0) + 20.f), Over + FVector(0.f, 0.f, float(FClimb::MinRise * 100.0) - 5.f), ECC_Pawn, Q)) continue;
+		if (!Cast<ADITruck>(Top.GetActor()) || Top.bStartPenetrating || Top.ImpactNormal.Z < 0.6f) continue;
+		const float Rise = float(Top.ImpactPoint.Z - Feet.Z);
+		if (Rise < FClimb::MinRise * 100.0 || Rise > FClimb::MostRise * 100.0) continue;
+		const FVector At = Top.ImpactPoint + FVector(0.f, 0.f, Half + 2.f);
+		if (!RoomAt(At)) continue;
+		OutTo = At;
+		return true;
+	}
+	return false;
+}
+
+void ADICharacter::Jump()
+{
+	FVector To;
+	if (IsLocallyControlled() && FindClimb(To))
+	{
+		// Up her side: there at once on this machine, and the host moves them too.
+		SetActorLocation(To, false, nullptr, ETeleportType::TeleportPhysics);
+		if (UCharacterMovementComponent* Move = GetCharacterMovement()) Move->SetMovementMode(MOVE_Falling);
+		if (!HasAuthority()) ServerClimb(To);
+		return;
+	}
+	Super::Jump();
+}
+
+void ADICharacter::ServerClimb_Implementation(FVector_NetQuantize To)
+{
+	// (Near where they are, and room for them there.)
+	const UCapsuleComponent* Cap = GetCapsuleComponent();
+	const float Half = Cap ? Cap->GetScaledCapsuleHalfHeight() : 90.f;
+	const FVector From = GetActorLocation();
+	if (FVector::Dist2D(From, To) > 180.f || To.Z - From.Z > float(DeadIronSim::FClimb::MostRise * 100.0) + 10.f || To.Z < From.Z - Half || !RoomAt(To)) return;
+	SetActorLocation(To, false, nullptr, ETeleportType::TeleportPhysics);
+	if (UCharacterMovementComponent* Move = GetCharacterMovement()) Move->SetMovementMode(MOVE_Falling);
+}
+
 void ADICharacter::ShowBody()
 {
 	// Sat in a truck (Vehicle/DITruck Board attaches him to her): his body is in her seat, so neither the

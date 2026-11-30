@@ -9,6 +9,9 @@
 //     each in the next free place from the front; their weight is on her where they lie (the sim's
 //     TruckState.Cargo and CargoAt), so a laden trailer is heavier to pull, stop and turn. Taken out
 //     again from the doors, the nearest first.
+//   - Walked about by hand (0.5.0, the person: "i wanted to push the trailer"): standing alone, a player
+//     holding the Work key at her drawbar has her; her head is drawn to their hands (Sim/Vehicle/Hitch.h,
+//     HitchState.Hand), so walking pulls her, walking into her pushes her, turning steers her.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -53,6 +56,12 @@ public:
 	FString HostHitch();
 	FString HostLoadFrom(APawn* Who);
 	FString HostUnloadTo(APawn* Who);
+	// Take her by the drawbar (bHold) or let her go. Refused (with why) if she is coupled.
+	FString HostHold(APawn* Who, bool bHold);
+	// Who has her by the drawbar now (both sides), or null.
+	APawn* HeldBy() const { return Holder; }
+	// How far out ahead of the holder her head is drawn (cm).
+	static constexpr float HandsOut = 90.f;
 
 private:
 	// A free place on her floor for a thing this size (design frame, metres), front first.
@@ -66,6 +75,8 @@ private:
 	float JockeyUp = 0.f; // m
 	UPROPERTY(Replicated)
 	TArray<TObjectPtr<ADIKitItem>> Loaded;
+	UPROPERTY(Replicated)
+	TObjectPtr<APawn> Holder;
 
 	bool bJockeyRest = false;
 	FVector JockeyRest = FVector::ZeroVector;

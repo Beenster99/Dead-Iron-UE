@@ -29,7 +29,8 @@ UBoxComponent* UDITruckReach::NewBox(ADITruck* T, USceneComponent* Parent, const
 	B->SetCollisionResponseToAllChannels(ECR_Ignore);
 	B->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	B->SetGenerateOverlapEvents(false);
-	B->CanCharacterStepUpOn = ECB_No;
+	// (Stepped up onto, a bumper or a step; climbed onto with the Jump key, a wing or a tyre: Game/DICharacter.)
+	B->CanCharacterStepUpOn = ECB_Yes;
 	B->SetHiddenInGame(true);
 	B->RegisterComponent();
 	return B;

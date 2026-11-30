@@ -41,13 +41,13 @@ public:
 
 	static void StartIfAsked(UWorld* World);
 
-	static constexpr double Timeout = 300.0;
+	static constexpr double Timeout = 420.0;
 	// The nearest the old box let anyone stand to her stop lever was her half width and a person's; with
 	// her wing off they must get this close (cm, level).
 	static constexpr float StandInCm = 100.f;
 
 private:
-	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, HookSeen, TakeHook, HookOn, Tow, Done };
+	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, HookSeen, TakeHook, HookOn, Tow, Climb, Trailer, TrailerWalk, TrailerLet, Done };
 	EStep Step = EStep::Arrive;
 	bool bDone = false, bAll = true;
 	double Age = 0.0, StepAge = 0.0;
@@ -72,5 +72,9 @@ private:
 	// looking at At.
 	bool StandAt(APawn* Me, const FVector& From, const FVector& At, bool bForce = true);
 	void LookAt(const FVector& At);
-	ADITruck* StandScout(ADITruck* T);
+	ADITruck* StandScout(ADITruck* T, FName Kind = TEXT("scout"));
+	TWeakObjectPtr<ADITruck> Box;   // the box trailer walked by hand
+	FVector BoxFrom = FVector::ZeroVector;
+	FVector ClimbFrom = FVector::ZeroVector;
+	int32 GoneBefore = 0;
 };

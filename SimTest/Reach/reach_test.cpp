@@ -133,6 +133,29 @@ int main()
 		SIMTEST_CHECK(Closed <= Reach, "with her panels on, her stop lever is in a hand's reach from beside her");
 		SIMTEST_CHECK(Leaned <= Whole - 0.25, "with her wings and bonnet off, she can be leaned into (25 cm nearer than the old box)");
 		SIMTEST_CHECK(Leaned <= 1.0, "with her wings and bonnet off, the eye is within a metre of her stop lever");
+
+		// Climbed up her side (0.5.0): onto a wing, a tyre or a bumper, her engine is nearer from up there.
+		const std::vector<ClimbSpot> Spots = ClimbSpots(Cut, Parts, Radius, Height);
+		double Up = 1e9;
+		std::string On;
+		for (const ClimbSpot& C : Spots)
+		{
+			// Looking down at it from up there and leaning in along the look, as far as the head goes clear.
+			const V3 Eye0 = C.Feet + V3(0, EyeUp, 0);
+			const V3 To = Stop - Eye0;
+			const double Dist = To.Length();
+			const double PitchDown = std::atan2(Eye0.y - Stop.y, std::sqrt(To.x * To.x + To.z * To.z)) * 57.29577951308232;
+			double D = Dist;
+			for (double L = 0.05; L <= FLean::Reach * FLean::Amount(PitchDown) + 1e-9 && L < Dist; L += 0.05)
+			{
+				if (InsideAny(Eye0 + To * (L / Dist), Cut, Parts)) break;
+				D = Dist - L;
+			}
+			if (D < Up) Up = D, On = C.On;
+		}
+		std::printf("    climbing: %zu places to stand up on her; the nearest eye to her stop lever %.2f m (on her %s)\n", Spots.size(), Up, On.c_str());
+		SIMTEST_CHECK(!Spots.empty(), "she can be climbed (a wing, a tyre, a bumper with room on top)");
+		SIMTEST_CHECK(Up <= Reach, "up on her side, looking down into her, her stop lever is in a hand's reach");
 	}
 	return SimTest::Finish("reach_test");
 }

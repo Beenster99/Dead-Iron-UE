@@ -307,47 +307,53 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	SetLever(Box, Box ? (DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0)) : 0);
 
 	TArray<FString> Lines;
-	const bool bH = DI_PRESSED(Hook);
+	// Left mouse (the Work key) at what you look at, as everything else is used (the person, 0.5.0: "why do
+	// i have to hit H to use the hook, please make that LM Click"); H still does it. Taken, so what is
+	// carried isn't also put down by the same click (Gear/DICarryHands).
+	const bool bClick = DI_PRESSED(Work) && !K->WorkPressTaken() && (Aim.What != EAim::None || Held);
+	const bool bH = DI_PRESSED(Hook) || bClick;
+	if (bClick) K->TakeWorkPress(By);
+	const FString Use = FDIPrompts::Key(EDIKey::Work);
 	FString Why;
 	switch (Aim.What)
 	{
 	case EAim::Hook:
-		Lines.Add(TEXT("H: take her hook"));
+		Lines.Add(Use + TEXT(": take her hook"));
 		if (bH) ServerTakeHook(Aim.Truck);
 		break;
 	case EAim::Point:
 		if (Held)
 		{
-			Lines.Add(FString::Printf(TEXT("H: put the hook on %s"), *R->TargetName(Aim.Target)));
+			Lines.Add(FString::Printf(TEXT("%s: put the hook on %s"), *Use, *R->TargetName(Aim.Target)));
 			if (bH) ServerAttachHook(Aim.Target);
 		}
 		else if (Carry == int32(EKit::Strap))
 		{
-			Lines.Add(FString::Printf(TEXT("H: the strap round %s"), *R->TargetName(Aim.Target)));
+			Lines.Add(FString::Printf(TEXT("%s: the strap round %s"), *Use, *R->TargetName(Aim.Target)));
 			if (bH) ServerRigStrap(Aim.Target.Anchor);
 		}
 		else if (Carry == int32(EKit::Rope))
 		{
-			Lines.Add(FString::Printf(TEXT("H: the rope's end on %s"), *R->TargetName(Aim.Target)));
+			Lines.Add(FString::Printf(TEXT("%s: the rope's end on %s"), *Use, *R->TargetName(Aim.Target)));
 			if (bH) ServerHookRope(Aim.Truck, Aim.Target.Point);
 		}
 		break;
 	case EAim::Block:
-		Lines.Add(TEXT("H: run the cable through the block"));
+		Lines.Add(Use + TEXT(": run the cable through the block"));
 		if (bH) ServerReeve(Aim.Piece);
 		break;
 	case EAim::Strap:
-		Lines.Add(TEXT("H: take the strap off"));
+		Lines.Add(Use + TEXT(": take the strap off"));
 		if (bH) ServerTakeStrap(Aim.Piece);
 		break;
 	case EAim::RopeEnd:
-		Lines.Add(TEXT("H: take the rope's end off"));
+		Lines.Add(Use + TEXT(": take the rope's end off"));
 		if (bH) ServerTakeRopeEnd(Aim.Piece, Aim.End);
 		break;
 	case EAim::KitBox:
 		if (Carry >= 0)
 		{
-			Lines.Add(TEXT("H: put it back on her"));
+			Lines.Add(Use + TEXT(": put it back on her"));
 			if (bH) ServerStow(Aim.Truck);
 		}
 		else
@@ -364,19 +370,19 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 			const int32 Step = DI_PRESSED(AdjustUp) ? -1 : (DI_PRESSED(AdjustDown) ? 1 : 0);
 			for (int32 n = 0; n < 4 && (Have[Choice] == 0 || (Step != 0 && n == 0)); n++) Choice = (Choice + (Step < 0 ? 3 : 1)) % 4;
 			for (int32 n = 0; n < 4 && Have[Choice] == 0; n++) Choice = (Choice + 1) % 4;
-			Lines.Add(FString::Printf(TEXT("H: take the %s (%d on her)   ·   wheel: choose"), *UDIRecoverySubsystem::KitName(Kinds[Choice]).ToLower(), Have[Choice]));
+			Lines.Add(FString::Printf(TEXT("%s: take the %s (%d on her)   ·   wheel: choose"), *Use, *UDIRecoverySubsystem::KitName(Kinds[Choice]).ToLower(), Have[Choice]));
 			if (bH) ServerTakeKit(Aim.Truck, uint8(Choice));
 		}
 		break;
 	case EAim::Ground:
 		if (Carry == int32(EKit::Shovel))
 		{
-			Lines.Add(TEXT("H: dig here, then H again where it's to be thrown"));
+			Lines.Add(Use + TEXT(": dig here, then ") + Use + TEXT(" again where it's to be thrown"));
 			if (bH) ServerShovel(Aim.At);
 		}
 		else
 		{
-			Lines.Add(TEXT("H: lay the plank here, along the way you face"));
+			Lines.Add(Use + TEXT(": lay the plank here, along the way you face"));
 			if (bH) ServerLayPlank(Aim.At, float(Rot.Yaw));
 		}
 		break;
@@ -385,7 +391,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		{
 			FVector Rest;
 			const bool bHome = IsValid(Held->Truck) && R->HookRest(Held->Truck, Rest) && FVector::Dist(UDIRecoverySubsystem::HandOf(P), Rest) < 120.f;
-			Lines.Add(bHome ? TEXT("H: hook back on its rest") : TEXT("H: put the hook down   ·   1: let go"));
+			Lines.Add(Use + (bHome ? TEXT(": hook back on its rest") : TEXT(": put the hook down   ·   1: let go")));
 			if (bH) ServerDropHook();
 		}
 		break;

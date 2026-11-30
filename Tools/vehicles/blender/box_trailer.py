@@ -444,8 +444,9 @@ def build():
 
     # -- the jockey wheel: clamp, tube, fork, small wheel, winding handle --
     jx, jz = JOCKEY
-    jk = P("jockey", "part", "Jockey wheel", pivot=(jx, 0.55, jz), fixing="hand", mass=7,
-           grip=(jx, 0.74, jz), on=["drawbar"])
+    # (Its clamp's one bolt, on her right of the clamp: a spanner takes it off, not a hand at her drawbar.)
+    jk = P("jockey", "part", "Jockey wheel", pivot=(jx, 0.55, jz), fixing="bolts", mass=7,
+           bolts=[(jx + 0.04, 0.545, jz)], grip=(jx, 0.74, jz), on=["drawbar"])
     jk.add(box("black_metal", (jx - 0.07, 0.50, jz - 0.04), (jx + 0.04, 0.585, jz + 0.04)))
     jk.add(rod("paint_frame", (jx, 0.14, jz), (jx, 0.73, jz), 0.028, n=12))
     jk.add(beam("raw_steel", (jx, 0.735, jz), (jx + 0.10, 0.735, jz), 0.015, 0.015))

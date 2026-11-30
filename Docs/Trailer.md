@@ -36,7 +36,7 @@ python3 -m venv <env> && <env>/bin/pip install bpy==5.0.1    (Python 3.11)
 | `lampL`, `lampR` | Rear lamp clusters | screws |
 | `drawbar` | The A-frame | bolts |
 | `hitch` | The coupling head | bolts |
-| `jockey` | The jockey wheel on its clamp | by hand |
+| `jockey` | The jockey wheel on its clamp | one bolt (the clamp; it was by hand until 0.5.0, when a hand at her drawbar took it off) |
 | `wheel0..3`, `axle0/1`, `spring0..3` | Running gear | |
 
 The slots are the vehicles' surface tags (`paint`, `paint_frame`, `paint_trim`, `raw_steel`,
@@ -88,6 +88,15 @@ and on again.
 - **Workshop parts** (a wheel, a door, a starter off a truck) go in with **J** at her open doors too, laid
   where they fit and stacked once her floor is full (Docs/Cargo.md); taken out by picking them up. Kit and
   parts share her floor and her 1200 kg.
+
+- **By hand at her drawbar** (0.5.0, the person: "i wanted to push the trailer"): standing alone, the
+  Work key held at her coupling with empty hands (`UDITrailerHands`, claiming the click ahead of the
+  workshop) takes her (`UDITrailerComponent::HostHold`, replicated `Holder`). The host sets
+  `HitchState.Hand` and `HandAt` (90 cm ahead of the holder) each tick; `HitchForces` draws her head
+  across the ground to it with a soft spring and damper capped at `handMost` (900 N), and holds her
+  nose up (up to `handLift`) if her jockey wheel is off. Her handbrake is off while held and goes back
+  on when let go (`HitchTick`). `SimTest/Trailer` "Pushed and pulled about by hand"; the hands-off
+  `-DIBayTest` steps `bay:trailer` and `bay:trailer-let`.
 
 ## Into Unreal (on the PC)
 
