@@ -100,6 +100,38 @@
     1.2
    ],
    "strengthKg": 800
+  },
+  {
+   "id": "nose",
+   "type": "nose",
+   "label": "blade mounts",
+   "at": [
+    0.0,
+    0.4485,
+    4.17
+   ],
+   "size": [
+    3.14,
+    0.9,
+    0.6
+   ],
+   "strengthKg": 2500
+  },
+  {
+   "id": "tail",
+   "type": "tail",
+   "label": "spade mounts",
+   "at": [
+    0.0,
+    0.4485,
+    -4.45
+   ],
+   "size": [
+    2.0,
+    0.9,
+    0.6
+   ],
+   "strengthKg": 2500
   }
  ],
  "noRoom": [

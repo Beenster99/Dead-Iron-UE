@@ -76,12 +76,15 @@ struct FDITruckControls
 	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
 	UPROPERTY() bool bWorkLights = false; // the work lamps' switch (her cab's, or the one rear work lamps bring: Docs/VehicleUpgrades.md)
 	UPROPERTY() bool bHeater = false;     // (V4) a heater and demister's switch, on its panel on her console
+	UPROPERTY() bool bBlade = false;      // (V5) her dozer blade's switch: down (Sim/VehicleUpgrades/GroundKit)
+	UPROPERTY() bool bSpade = false;      // (V5) her recovery spade's switch: down
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
+			   bBlade == O.bBlade && bSpade == O.bSpade;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -291,6 +294,9 @@ public:
 	// Her kind's meshes' folder name ("Ranger").
 	FString KindTitle() const;
 	const TArray<FDIUpgradeGauge>& UpgradeGauges() const { return UpGauges; }
+	// (V5) Where the field press an upgrade part carries has its bed ("press" on its place, vehicle.json's
+	// frame), by part: the workshop fit-out's.
+	const TMap<FName, DeadIronSim::V3>& UpgradePresses() const { return UpPresses; }
 	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
 	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
 	// compressor on her to work"), said on its line. Every machine.
@@ -466,6 +472,7 @@ private:
 	TArray<FDIUpgradeControl> UpControls;
 	TArray<FDIUpgradeRig> UpRigs;
 	TArray<FDIUpgradeGauge> UpGauges;
+	TMap<FName, DeadIronSim::V3> UpPresses;
 	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
 	TMap<FString, FString> UpLacking;
 	bool bWorkLampsOn = false;

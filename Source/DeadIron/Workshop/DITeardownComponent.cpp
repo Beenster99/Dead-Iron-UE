@@ -15,6 +15,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DIShapeLook.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DILoosePart.h"
@@ -1000,12 +1001,7 @@ void UDITeardownComponent::ShowJacks()
 	while (RamMeshes.Num() < Jacks.Num())
 	{
 		UStaticMeshComponent* R = Make(Cyl);
-		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
-		{
-			UMaterialInstanceDynamic* MI = UMaterialInstanceDynamic::Create(Base, R);
-			MI->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.56f, 0.6f));
-			R->SetMaterial(0, MI);
-		}
+		if (UMaterialInstanceDynamic* MI = DIShapeLook::Make(R, FLinearColor(0.55f, 0.56f, 0.6f), TEXT("Steel"), 0.9f, 0.3f)) R->SetMaterial(0, MI);
 		RamMeshes.Add(R);
 	}
 	// The model in its Grip socket's frame (X its working end, Z up): its front, its bottom and its middle.

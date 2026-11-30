@@ -8,7 +8,7 @@
 // save's), and every couple of seconds:
 //   - deals what's due (board cards, CB call-ins, chance encounters out ahead of the team);
 //   - stands each deal's truck where it was dealt (UDITruckSubsystem::Spawn; her condition through
-//     UDIFixSubsystem::NextCondition, a recovery job through UDIRecoverySubsystem::MakeJob), tags her
+//     UDIFixSubsystem::HostFitOutAs, a recovery job through UDIRecoverySubsystem::MakeJob), tags her
 //     for the contract's goals (UDIContractSubsystem::HostTagTruck "dir-<n>") and posts the offer
 //     (HostPost; Offer.Seed "dir:<n>"). A CB deal's call-in is heard on the radio (ADIRadioState);
 //   - posts a chance deal once someone comes upon it, and gives it to the team when someone stops by her

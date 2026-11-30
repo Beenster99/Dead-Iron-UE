@@ -7,6 +7,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Haul/Deck.h"
+#include "Vehicle/DIShapeLook.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 
@@ -69,12 +70,8 @@ void UDITruckRamps::BeginPlay()
 	USceneComponent* Root = Owner ? Owner->GetRootComponent() : nullptr;
 	if (!Root) return;
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
-	{
-		// Worn steel chequer plate (no texture yet: a dark grey steel).
-		Steel = UMaterialInstanceDynamic::Create(Base, this);
-		Steel->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.11f, 0.11f, 0.105f));
-	}
+	// Worn steel chequer plate (her own bare steel look, dark: Vehicle/DIShapeLook).
+	Steel = DIShapeLook::Make(this, FLinearColor(0.11f, 0.11f, 0.105f), TEXT("Steel"), 0.7f, 0.55f);
 	auto Make = [&](const TCHAR* Name) {
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, Name);
 		C->SetupAttachment(Root);

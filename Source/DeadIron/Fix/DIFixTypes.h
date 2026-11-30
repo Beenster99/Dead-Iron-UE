@@ -108,4 +108,7 @@ struct FDIFixView
 	UPROPERTY() EDIOutSeen Spit = EDIOutSeen::Nothing;
 	UPROPERTY() float BowlWater = 0.f;
 	UPROPERTY() float StarterDamp = 0.f;
+	// What is wrong with her, by Dead Iron's fault ids (Sim/Fix FaultsOf): only the help's "What's wrong with
+	// her?" page reads it (Sim/Fix/Diagnosis), so a guest's page is the host's. Docs/Diagnosis.md.
+	UPROPERTY() TArray<FName> Faults;
 };

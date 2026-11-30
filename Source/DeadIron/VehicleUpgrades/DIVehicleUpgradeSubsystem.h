@@ -12,6 +12,12 @@
 //  - Every machine: why a carried upgrade won't go on a truck that has no place for it (WhyNotOn: "too
 //    heavy for her roof (120 kg; it takes 80 kg)"), for the hands' prompt.
 //  - Host (V5): a crane on a truck while a crane upgrade is on her (ADITruckCrane), gone when it comes off.
+//  - (V5) Host: the dozer blade and recovery spade on a truck that has them, worked from her cab: their
+//    pulls on her before each of her small steps (an IDITruckPulls source), the blade's levelling on the
+//    dig map. Every machine: each drawn let down while its switch is down.
+//  - (V5) Host: a field press (ADIFieldPress) riding in each trailer whose workshop fit-out works.
+//  - (V5) Every machine: how high a load may stack on her floor (a tilt or a body over her bed) and the
+//    room her fittings take on it (the parts store's racks, the fit-out's bench), for the cargo.
 //  - Host: the save's "vehicleupgrades" section: which upgrades are on each truck, by her name, put
 //    back on her if she is there when the game is loaded.
 #pragma once
@@ -23,7 +29,9 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
+#include "Sim/VehicleUpgrades/GroundKit.h"
 #include "Sim/VehicleUpgrades/VehicleUpgrades.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "DIVehicleUpgradeSubsystem.generated.h"
 
 class ADITruck;
@@ -31,7 +39,7 @@ class ADITruckCrane;
 
 
 UCLASS()
-class UDIVehicleUpgradeSubsystem : public UTickableWorldSubsystem
+class UDIVehicleUpgradeSubsystem : public UTickableWorldSubsystem, public IDITruckPulls
 {
 	GENERATED_BODY()
 
@@ -77,6 +85,16 @@ public:
 
 	// (V5) Every machine: the crane on a truck (VehicleUpgrades/DITruckCrane), or null.
 	ADITruckCrane* CraneOn(const ADITruck* Truck) const;
+	// (V5) Host: the blade's and spade's pulls on a truck that has them, before each of her small steps.
+	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) override;
+	// (V5) Every machine: how high (m) a stack may stand on her load floor with what is over it (0: the
+	// cargo's own rule), and the rooms on it (design frame: x0, x1, z0, z1) her fittings take.
+	double FloorHigh(const ADITruck* Truck) const;
+	std::vector<std::array<double, 4>> FloorTakes(const ADITruck* Truck) const;
+	// (V5) Host: the field press riding in her (null: none), and what her blade and spade have done (the
+	// tests; null if she has neither).
+	AActor* FieldPressOn(const ADITruck* Truck) const;
+	const DeadIronVehicleUpgrades::GroundKitState* GroundKitStateOf(const ADITruck* Truck) const;
 
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
@@ -90,7 +108,23 @@ private:
 		DeadIronSim::RecoverySpec Recovery;
 		bool bRecovery = false;
 		DeadIronSim::HaulSpec Haul;
+		// (V5) Her blade and spade, and how high her load may stack (0: the cargo's own).
+		DeadIronVehicleUpgrades::GroundKit Ground;
+		double FloorHigh = 0;
 	};
+	// (V5) What each truck's blade and spade remember (host), the field presses riding in trailers (host),
+	// and each lowered part's place as her model has it (every machine) with how far it is let down now.
+	TMap<TWeakObjectPtr<ADITruck>, DeadIronVehicleUpgrades::GroundKitState> KitStates;
+	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<AActor>> FieldPresses;
+	struct FLowered
+	{
+		FVector Rest = FVector::ZeroVector;
+		float Down = 0.f;
+	};
+	TMap<TWeakObjectPtr<UStaticMeshComponent>, FLowered> Lowered;
+	bool bPulling = false;
+	void DrawGroundKit(ADITruck* Truck, const TSet<FName>& Working, float DeltaTime);
+	void HostFieldPress(ADITruck* Truck, const TSet<FName>& Working);
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
 	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
 	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;

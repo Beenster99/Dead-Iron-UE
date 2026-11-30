@@ -608,16 +608,14 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this);
 	if (!S || !Trucks || !GroundView) return;
 	auto OnGround = [this](double X, double Z) { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView->Height(X, Z), Z)); };
-	// Her condition is dealt when she's fitted out (a tick after she's stood): the fixing reads it then.
-	if (Fix)
-	{
-		ConditionBefore = Fix->NextCondition;
-		Fix->NextCondition = D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition);
-	}
+	// Her condition is dealt as she's fitted out, here and now (HostFitOutAs), not by setting the fixing's
+	// NextCondition for a tick: a truck a player ordered in that tick would be found in her condition too
+	// (0.6.0's start check: a new game's truck found with water in her filter).
+	if (Fix) ConditionBefore = Fix->NextCondition;
 	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), UDIRecoverySubsystem::UnrealYaw(S->Yaw));
+	if (T && Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	if (!T)
 	{
-		if (Fix) Fix->NextCondition = ConditionBefore;
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s): her truck could not be stood at %.0f, %.0f."), D.N, *Un(D.Type), S->X, S->Z);
 		Dir.Ended(D.N, Now());
 		return;

@@ -3,7 +3,7 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room
+keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer
 keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB
 covers: Docs/VehicleUpgrades.md
 ---
@@ -188,5 +188,36 @@ come up when you put them back. With them down her crane lifts about twice as mu
 she hardly leans under a load out to her side. Without them she leans, and the crane lifts only half.
 A **counterweight** low on the Drover's nose holds her down against her boom: it lifts a quarter more.
 
-The Carrier's hauling kits are in too: [[carrier-deck]]. The more big role kits, dozer blades and the
-like, come next.
+The Carrier's hauling kits are in: [[carrier-deck]].
+
+## Role kits
+
+Role kits give a truck a job. Each one does it whether or not it is the truck it was made for, but a
+truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt it to").
+
+- **Dozer blade** (Drover, Colossus, Thane): bolts across her front with a switch in her cab. Left click
+  the switch to let the blade down and drive forward at a walk: it fills the ruts and cuts the mud pushed
+  up beside them, so a churned track rides smooth again. It drags while it cuts. Left click again to
+  lift it before driving anywhere.
+- **Recovery spade** (Drover, Colossus, Thane): hangs behind her with a switch in her cab. Stop, left
+  click the switch, and its teeth dig in where it drops. It then holds her against a winch's pull that
+  would drag her across wet grass. If the pull is more than it holds, it ploughs. Lift it before driving.
+- **Canvas tilt** or **hard body** (Ranger): goes over her bed. A load inside stacks up to 1.5 m, or
+  1.6 m under the hard body, instead of 1.2 m. The hard body also carries a strap and a shovel. She
+  takes one of the two at a time.
+- **Spotlight ring** (Ranger): a lamp ring round her roof that lights the ground all round her on her
+  work lamps switch.
+- **Searchlight** (Scout): a narrow beam on her lamps switch that reaches far past her headlamps.
+- **Roll cage** (Scout): takes most of a knock on her roof if she goes over or something falls on her.
+  The cage is bent instead of her roof.
+- **Parts store** (Wayfarer): racks down both sides of her load space that carry straps and a rope.
+  Parts still go on the floor between them.
+- **Workshop fit-out** (box trailer): a bench and vice, shelving and a **field press**. Park the trailer
+  wherever the job is and open her doors. Carry a bent part that's off a truck (up to 45 kg) in and
+  left click the press to lay it in, then left click the press to pump its handle until the part is
+  straight, the same as the shed's bench press ([[dent-and-bend-repair]]).
+
+The Thane can't drive yet (her tracks are still to come), so her blade and spade bolt on but wait for
+that.
+
+More role kits come later: crew benches, a tea stove and a long-range wireless.

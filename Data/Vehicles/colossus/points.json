@@ -246,6 +246,38 @@
    "strengthKg": 900
   },
   {
+   "id": "nose",
+   "type": "nose",
+   "label": "blade mounts",
+   "at": [
+    0.0,
+    0.3536,
+    4.47
+   ],
+   "size": [
+    2.8,
+    0.9,
+    0.6
+   ],
+   "strengthKg": 1500
+  },
+  {
+   "id": "tail",
+   "type": "tail",
+   "label": "spade mounts",
+   "at": [
+    0.0,
+    0.3536,
+    -4.9728
+   ],
+   "size": [
+    2.0,
+    0.9,
+    0.6
+   ],
+   "strengthKg": 2000
+  },
+  {
    "id": "pto",
    "type": "pto",
    "label": "power take-off",
