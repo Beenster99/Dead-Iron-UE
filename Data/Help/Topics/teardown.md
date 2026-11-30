@@ -20,7 +20,7 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 | **3** | Screwdriver | Undo a screw | Do a screw up |
 | **4** | Jack | Pump her corner up | Let it down |
 
-- A **Left mouse** click opens or shuts a panel (bonnet, doors, a boot lid), tips a cab forward (the Drover), and sets a jack under her or takes it away. **Hold Left mouse** on a door or panel to take it off instead. **E** opens, shuts, tips and sets too.
+- A **Left mouse** click opens or shuts a panel (bonnet, doors, a boot lid), tips a cab forward (the Drover), and sets a jack under her or takes it away. Once a door's or panel's bolts are out, a **Left mouse** click lifts it off into your hands instead, and the next click puts it down at the orange square ([[carrying]]); **E** still opens and shuts it. **E** opens, shuts, tips and sets too.
 - **Left mouse** or **G** puts down the part you carry at the orange square (**LB + A** on a controller).
 
 ## Carrying a part

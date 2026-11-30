@@ -13,7 +13,9 @@
 #include "Misc/Parse.h"
 #include "Sim/Workshop/Finish.h"
 #include "Sim/Workshop/PartsRegister.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DITeardownComponent.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIWorkshopHands.h"
 #include "Workshop/DIWorkshopLook.h"
@@ -145,6 +147,41 @@ bool ADIPartCarryTest::LookAt(AActor* A, float Dist)
 	return false;
 }
 
+bool ADIPartCarryTest::LookAtPanel(FString& Why)
+{
+	ADICharacter* P = Player();
+	ADITruck* T = Truck.Get();
+	UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	UStaticMeshComponent* M = Td ? Td->MeshOf(Panel) : nullptr;
+	if (!P || !M)
+	{
+		Why = TEXT("the panel's mesh isn't there");
+		return false;
+	}
+	const FVector Mid = M->Bounds.Origin;
+	FVector Out = Mid - T->GetActorLocation();
+	Out.Z = 0.f;
+	Out = Out.GetSafeNormal();
+	const float HalfH = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPartCarryPanel), false, P);
+	for (const float Dist : {110.f, 150.f, 190.f})
+	{
+		const FVector Ahead = Mid + Out * (Dist + float(M->Bounds.BoxExtent.Size2D()) * 0.5f);
+		const FVector Top(Ahead.X, Ahead.Y, Mid.Z + 150.f);
+		if (!GetWorld()->LineTraceSingleByChannel(Hit, Top, Top - FVector(0, 0, 500), ECC_Visibility, Q)) continue;
+		const FVector Stand(Ahead.X, Ahead.Y, Hit.ImpactPoint.Z + HalfH + 2.f);
+		if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q)) continue;
+		const FVector Eye = Stand + FVector(0, 0, HalfH * 0.8f);
+		const FRotator Look = (Mid - Eye).Rotation();
+		P->SetActorLocationAndRotation(Stand, FRotator(0.f, Look.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* C = P->GetController()) C->SetControlRotation(Look);
+		return true;
+	}
+	Why = TEXT("no room to stand by her panel");
+	return false;
+}
+
 void ADIPartCarryTest::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -240,6 +277,107 @@ void ADIPartCarryTest::Tick(float DeltaSeconds)
 		const float Drop = float(FMath::Abs((Mid.Z - Half.Z) - Foot.Z));
 		if (Drop > 30.f) return Fail(TEXT("putdown"), FString::Printf(TEXT("its bottom is %.0f cm from the square's floor"), Drop));
 		Pass(FString::Printf(TEXT("putdown (%.0f cm from the square)"), Off));
+		// A Ranger to the bay, for her hinged panels.
+		FString Why;
+		Truck = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), P, &Why);
+		if (!Truck.IsValid()) return Fail(TEXT("hingeclick"), TEXT("no Ranger to try: ") + Why);
+		Next();
+		return;
+	}
+	case 5:   // a hinged panel with its fixings in (a door first)
+	{
+		if (StepAge < 4.0) return;   // (she settles on her wheels)
+		ADITruck* T = Truck.Get();
+		UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
+		if (!R) return Fail(TEXT("hingeclick"), TEXT("her teardown isn't ready"));
+		Panel = NAME_None;
+		for (const bool bDoor : {true, false})
+			for (const DeadIronWorkshop::Place& Pl : R->Places)
+			{
+				const FName N(UTF8_TO_TCHAR(Pl.Id.c_str()));
+				if (!Panel.IsNone() || !Pl.bHinged || Pl.Bolts.empty() || (Pl.Drawn == DeadIronWorkshop::EDrawn::Door) != bDoor) continue;
+				if (Td->IsGone(N) || !Td->MeshOf(N) || Td->TakeOffRefusal(N, false).IsEmpty()) continue;
+				Panel = N;
+			}
+		if (Panel.IsNone()) return Fail(TEXT("hingeclick"), TEXT("no hinged panel with its fixings in on her"));
+		FString Why;
+		if (!LookAtPanel(Why)) return Fail(TEXT("hingeclick"), Why);
+		bWasOpen = Td->IsOpen(Panel);
+		Next();
+		return;
+	}
+	case 6:   // hingeclick: one click opens (or shuts) it; nothing comes off
+	{
+		ADITruck* T = Truck.Get();
+		UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		if (!Td) return Fail(TEXT("hingeclick"), TEXT("she's gone"));
+		if (StepAge < 0.6) return;
+		if (!bTapped)
+		{
+			bTapped = true;
+			StepAge = 0.6;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 1.8) return;
+		if (Td->IsGone(Panel) || H->Carrying()) return Fail(TEXT("hingeclick"), FString::Printf(TEXT("a click took the %s off with its fixings in"), *Panel.ToString()));
+		if (Td->IsOpen(Panel) == bWasOpen) return Fail(TEXT("hingeclick"), FString::Printf(TEXT("a click on the %s didn't %s it"), *Panel.ToString(), bWasOpen ? TEXT("shut") : TEXT("open")));
+		Pass(FString::Printf(TEXT("hingeclick (%s %s)"), *Panel.ToString(), bWasOpen ? TEXT("shut") : TEXT("opened")));
+		// Its fixings out, as a spanner or screwdriver would (open, for the ones behind it; a few passes, as
+		// some are only reached with others out).
+		Td->HostSetOpen(Panel, true);
+		const DeadIronWorkshop::Place* Pl = Td->Reg()->Find(TCHAR_TO_UTF8(*Panel.ToString()));
+		for (int32 Round = 0; Round < 3 && Pl; ++Round)
+			for (int32 B = 0; B < int32(Pl->Bolts.size()); ++B)
+				for (const DeadIronWorkshop::ETool Tool : {DeadIronWorkshop::ETool::Spanner, DeadIronWorkshop::ETool::Screwdriver})
+					Td->HostTurnBolt(Panel, B, true, Tool);
+		const FString Still = Td->TakeOffRefusal(Panel, false);
+		if (!Still.IsEmpty()) return Fail(TEXT("liftoff"), FString::Printf(TEXT("the %s won't come off with its fixings out: %s"), *Panel.ToString(), *Still));
+		FString Why;
+		if (!LookAtPanel(Why)) return Fail(TEXT("liftoff"), Why);
+		Next();
+		return;
+	}
+	case 7:   // liftoff: one click lifts it off into their hands, and it stays there
+	{
+		ADITruck* T = Truck.Get();
+		UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		if (!Td) return Fail(TEXT("liftoff"), TEXT("she's gone"));
+		if (StepAge < 0.6) return;
+		if (!bTapped)
+		{
+			bTapped = true;
+			StepAge = 0.6;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 2.1) return;
+		if (!Td->IsGone(Panel)) return Fail(TEXT("liftoff"), FString::Printf(TEXT("one click didn't lift the %s off (open: %d)"), *Panel.ToString(), Td->IsOpen(Panel) ? 1 : 0));
+		if (!H->Carrying() || H->Carrying()->Holder() != P) return Fail(TEXT("liftoff"), TEXT("it came off but isn't in their hands (put straight down?)"));
+		Pass(FString::Printf(TEXT("liftoff (%s)"), *Panel.ToString()));
+		Part = H->Carrying();
+		// Turn away from her, to the open floor, looking down a little; the next click puts it down.
+		if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-20.f, P->GetActorRotation().Yaw + 180.f, 0.f));
+		P->SetActorRotation(FRotator(0.f, P->GetActorRotation().Yaw + 180.f, 0.f));
+		Next();
+		return;
+	}
+	case 8:   // hingedown: the next click puts it down at the square
+	{
+		if (StepAge < 0.8) return;
+		if (!bTapped)
+		{
+			if (!H->CarrySquare().bShown) return Fail(TEXT("hingedown"), TEXT("no square shown while carrying the panel"));
+			bTapped = true;
+			StepAge = 0.8;
+			Foot = H->CarrySquare().Foot;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 2.5) return;
+		if (H->Carrying() || (L && L->Holder())) return Fail(TEXT("hingedown"), TEXT("the next click didn't put the panel down"));
+		Pass(TEXT("hingedown"));
 		Quit();
 		return;
 	}

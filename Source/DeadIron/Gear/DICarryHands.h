@@ -1,9 +1,11 @@
 // A player's hands for carrying and putting down (Docs/Gear.md): added to every ADICharacter by the
 // host's UDIGearSubsystem. The one rule for every held thing (the person, 2026-11-29):
 //
-//   Left mouse (pad A)        pick up the thing you look at (empty hands); a wheeled one: hold it to push
-//                             it in front of you, let go of the button and it stays
-//   Left mouse or G           carrying: put it down where the orange square on the floor shows
+//   Left mouse (pad A)        pick up the thing you look at (empty hands); a wheeled one: take hold of it
+//                             to push it in front of you. One click takes a thing, the next puts it down
+//                             (the person, 2026-11-30: never holding the button)
+//   Left mouse or G           carrying: put it down where the orange square on the floor shows; pushing:
+//                             let go of it, it stays where it is
 //   Mouse wheel (D-pad r / l) carrying: the square further off or nearer; pushing: it further or nearer
 //   1                         let go of it
 //

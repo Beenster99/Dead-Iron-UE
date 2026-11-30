@@ -66,5 +66,9 @@ private:
 	void StandPlayer(const FVector& At, float Yaw);
 	// Left mouse held down (a push lasts while it is), or let up: which lets go of what's pushed.
 	void HoldWork(bool bDown);
+	// Turn the player's view onto a point (a click goes where they look).
+	void AimAt(const FVector& At);
+	static FVector HeadOf(const class ADIWorkLight* L);
+	static FVector StandOf(const class ADIWorkLight* L);
 	bool bWorkHeld = false;
 };

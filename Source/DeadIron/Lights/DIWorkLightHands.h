@@ -2,9 +2,9 @@
 // UDIWorkLightSubsystem. The owner's machine finds the light they look at (within reach) and says on the
 // prompt line what they can do; the host checks they're near and does it (ADIWorkLight's Host* calls).
 //
-//   Interact (E, or the pad's A)          switch the light you look at on or off
-//   Left mouse held (pad A held)          push it about in front of you (hands empty); let go of the button
-//                                         and it stays (as all equipment: Docs/Gear.md)
+//   Left mouse (pad A) on the lamp head   switch it on or off (E switches it too, wherever you look at it)
+//   Left mouse (pad A) on its stand       take hold and push it about in front of you (hands empty); the
+//                                         next click (or G) lets go and it stays (as all equipment: Docs/Gear.md)
 //   Mouse wheel                           tilt its lamp up or down; pushing: push it further or nearer
 //                                         (the under light goes under a truck from her side)
 //   1 (empty hands), G                    let go of it too
@@ -68,16 +68,16 @@ private:
 	APlayerController* LocalPC() const;
 	void Local();
 	ADIWorkLight* LookedAt(const FVector& Eye, const FVector& Dir, float& Dist) const;
+public:
+	// Whether the eye's line (looking at L, Dist away) is on its lamp head: a click there switches it.
+	static bool OnHead(const ADIWorkLight* L, const FVector& Eye, const FVector& Dir, float Dist);
+private:
 	AActor* LookedAtGenerator(const FVector& Eye, const FVector& Dir, float& Dist) const;
 	void AtGenerator(AActor* Gen, float Dist, bool bInteractJust, bool bWorkJust, bool bWorkDown);
 	TWeakObjectPtr<AActor> GenPressed;
 	double GenPressedAt = 0.0;
 	double LastPour = 0.0;
 	TWeakObjectPtr<ADIWorkLight> Aim;
-	// A pad's A went down at this light at this time (A is both Work and Interact there: a tap switches
-	// it, a hold pushes it).
-	TWeakObjectPtr<ADIWorkLight> PressedAt;
-	double PressedTime = 0.0;
 	bool bBound = false;   // (host: bound to the kit's BusyLetGo)
 
 	UFUNCTION(Server, Reliable)

@@ -9,6 +9,11 @@
 //             went straight back down at their feet)
 //   square    turned to the open floor, the orange square shows and a notch of the mouse wheel puts it further off
 //   putdown   a second left mouse click puts it down where the square showed, and their hands are empty
+// Then the same rule on a hinged panel of a Ranger ordered to the bay (the person, 2026-11-30: "All objects
+// in hand and moved should follow the same rule"):
+//   hingeclick  with its fixings in, one click opens it (it isn't taken off, nothing comes to hand)
+//   liftoff     its fixings out, one click lifts it off into their hands, and it stays there
+//   hingedown   the next click puts it down at the square
 #pragma once
 
 #include "CoreMinimal.h"
@@ -35,6 +40,9 @@ private:
 	double StepAge = 0.0;
 	bool bDone = false, bAll = true, bTapped = false;
 	TWeakObjectPtr<ADILoosePart> Part;
+	TWeakObjectPtr<class ADITruck> Truck;
+	FName Panel;
+	bool bWasOpen = false;
 	FVector Foot = FVector::ZeroVector;
 	float ReachWas = 0.f;
 	TSet<EDIKey> Held;
@@ -50,4 +58,6 @@ private:
 	void Tap(EDIKey K);
 	bool SpawnPart(FString& Why);
 	bool LookAt(AActor* A, float Dist);
+	// Stand beside her, off the panel's side, looking at it.
+	bool LookAtPanel(FString& Why);
 };
