@@ -520,6 +520,22 @@ void SDIShopBook::OpenVehicles()
 	RebuildList();
 }
 
+int32 SDIShopBook::VehicleButtonOf(const FString& Kind, const FString& Condition) const
+{
+	for (int32 I = 0; I < VehicleButtons.Num(); ++I)
+		if (VehicleButtons[I].Kind.Equals(Kind, ESearchCase::IgnoreCase) && VehicleButtons[I].Condition.Equals(Condition, ESearchCase::IgnoreCase)) return I;
+	return INDEX_NONE;
+}
+
+bool SDIShopBook::PressVehicleButton(int32 Index)
+{
+	if (!VehicleButtons.IsValidIndex(Index) || !VehicleButtons[Index].bCan) return false;
+	// (Copies: the press may rebuild the sheet.)
+	const FString Kind = VehicleButtons[Index].Kind, Condition = VehicleButtons[Index].Condition;
+	OnVehicle(Kind, Condition);
+	return Hands.IsValid();
+}
+
 bool SDIShopBook::OrderVehicle(const FString& Kind, const FString& Condition)
 {
 	UDIShopHands* H = Hands.Get();
@@ -870,14 +886,18 @@ void SDIShopBook::BuildVehicles()
 		ListBox->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("No vehicles are listed here."))).Font(Font(10)).ColorAndOpacity(Faint)];
 		return;
 	}
-	auto Order = [this](const FString& Label, bool bCan, FName Kind, const FString& Condition, bool bFirst)
+	// (Every button the same black with paper lettering: in 0.5.0 the three after New were a grey that
+	// read as greyed out. One the purse can't cover is disabled, and Slate dims it.)
+	VehicleButtons.Reset();
+	auto Order = [this](const FString& Label, bool bCan, FName Kind, const FString& Condition)
 	{
+		VehicleButtons.Add({Kind.ToString().ToLower(), Condition, bCan});
 		return SNew(SButton)
 			.IsEnabled(bCan)
-			.ButtonColorAndOpacity(bFirst ? Ink : Tab)
+			.ButtonColorAndOpacity(Ink)
 			.ContentPadding(FMargin(10.f, 3.f))
-			.OnClicked(this, &SDIShopBook::OnVehicle, Kind.ToString(), Condition)
-			[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(10, true)).ColorAndOpacity(bFirst ? Paper : Ink)];
+			.OnClicked(this, &SDIShopBook::OnVehicle, Kind.ToString().ToLower(), Condition)
+			[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(10, true)).ColorAndOpacity(Paper)];
 	};
 	auto Priced = [](const FString& Name, int32 Price) { return Price <= 0 ? Name + TEXT("   free") : Name + TEXT("   ") + Money(Price); };
 	for (const DeadIronShed::Offer& O : Shed->Offers())
@@ -893,14 +913,14 @@ void SDIShopBook::BuildVehicles()
 			{
 				const FName Id(UTF8_TO_TCHAR(In.Id.c_str()));
 				const int32 Price = Shed->PriceIn(Kind, Id);
-				Buttons->AddSlot().AutoWidth().Padding(bFirst ? 0.f : 6.f, 0.f, 0.f, 0.f)[Order(Priced(S(In.Name), Price), Price <= Purse, Kind, Id.ToString(), bFirst)];
+				Buttons->AddSlot().AutoWidth().Padding(bFirst ? 0.f : 6.f, 0.f, 0.f, 0.f)[Order(Priced(S(In.Name), Price), Price <= Purse, Kind, S(In.Id))];
 				bFirst = false;
 			}
 		}
 		else
 		{
 			const int32 Price = Shed->PriceIn(Kind, FName());
-			Buttons->AddSlot().AutoWidth()[Order(Priced(TEXT("Order"), Price), Price <= Purse, Kind, FString(TEXT("new")), true)];
+			Buttons->AddSlot().AutoWidth()[Order(Priced(TEXT("Order"), Price), Price <= Purse, Kind, FString(TEXT("new")))];
 		}
 		ListBox->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)[SNew(STextBlock).Text(FText::FromString(S(O.Name).ToUpper())).Font(Font(11, true)).ColorAndOpacity(Ink)];
 		ListBox->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(What + TEXT(". ") + S(O.About))).Font(Font(9)).ColorAndOpacity(Faint).AutoWrapText(true)];
