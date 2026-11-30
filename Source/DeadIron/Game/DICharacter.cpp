@@ -4,6 +4,10 @@
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerState.h"
 #include "Kit/DIKitComponent.h"
+#include "Gear/DIGearSubsystem.h"
+#include "Lie/DICreeper.h"
+#include "Sim/Lie/Lie.h"
+#include "UI/DIPrompts.h"
 #include "Game/DISettings.h"
 #include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
@@ -59,6 +63,7 @@ ADICharacter::ADICharacter()
 	Eyes->SetFieldOfView(90.f);
 	BaseEyeHeight = 75.f;
 	CrouchedEyeHeight = 35.f;
+	NormalCrouchHalf = Move->GetCrouchedHalfHeight();
 
 	// Placeholder body for the others to see: engine basic shapes, coloured per player.
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -103,6 +108,8 @@ void ADICharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(ADICharacter, bRunning, COND_SkipOwner);
+	DOREPLIFETIME(ADICharacter, bLying);
+	DOREPLIFETIME(ADICharacter, Creeper);
 }
 
 void ADICharacter::BeginPlay()
@@ -146,10 +153,13 @@ void ADICharacter::Tick(float DeltaSeconds)
 	if (const APlayerState* PS = GetPlayerState())
 		if (PS->GetPlayerName() != ShownName) RefreshLook();
 	ShowBody();
+	// Lying: any truck that came since is ignored too (host and owner move him; both must agree).
+	if (bLying && (HasAuthority() || IsLocallyControlled()) && GetWorld()->GetTimeSeconds() - TrucksCheckedAt > 1.f) IgnoreTrucks(true);
 	if (IsLocallyControlled())
 	{
 		PadButtons();
 		Lean(DeltaSeconds);
+		LiePrompt();
 		return;
 	}
 	// The head nods with where they look (the pitch every pawn sends), the name turns to our camera.
@@ -170,6 +180,16 @@ void ADICharacter::Lean(float DeltaSeconds)
 	using DeadIronSim::FLean;
 	UCapsuleComponent* Cap = GetCapsuleComponent();
 	FVector Want = FVector::ZeroVector;
+	if (bLying && Cap && Eyes)
+	{
+		// Lying: the eyes down by the floor (or the creeper's pad), over where the capsule's ball is, lower
+		// as his head tips back to look along the floor.
+		const float Half = Cap->GetUnscaledCapsuleHalfHeight();
+		LeanNow = FVector::ZeroVector;
+		const double Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
+		Eyes->SetRelativeLocation(FVector(0.f, 0.f, float(DeadIronLie::EyeHeight(Creeper != nullptr, Pitch)) - Half));
+		return;
+	}
 	if (Cap && Eyes && !GetAttachParentActor())
 	{
 		const FRotator Look = GetControlRotation();
@@ -214,7 +234,7 @@ bool ADICharacter::FindClimb(FVector& OutTo) const
 {
 	using DeadIronSim::FClimb;
 	const UCapsuleComponent* Cap = GetCapsuleComponent();
-	if (!Cap || !Controller || GetAttachParentActor()) return false;
+	if (!Cap || !Controller || GetAttachParentActor() || bLying) return false;
 	const UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (Move && !Move->IsMovingOnGround()) return false;
 	const float Half = Cap->GetScaledCapsuleHalfHeight();
@@ -254,6 +274,12 @@ bool ADICharacter::FindClimb(FVector& OutTo) const
 
 void ADICharacter::Jump()
 {
+	// Lying, Jump only gets you up (no hop, no climb: Dead Iron's).
+	if (bLying)
+	{
+		if (IsLocallyControlled()) ToggleLie(false);
+		return;
+	}
 	FVector To;
 	if (IsLocallyControlled() && FindClimb(To))
 	{
@@ -309,6 +335,8 @@ void ADICharacter::MakeInput()
 	CrouchAction->ValueType = EInputActionValueType::Boolean;
 	BoardAction = NewObject<UInputAction>(this, TEXT("DIBoard"));
 	BoardAction->ValueType = EInputActionValueType::Boolean;
+	LieAction = NewObject<UInputAction>(this, TEXT("DILie"));
+	LieAction->ValueType = EInputActionValueType::Boolean;
 
 	MapKeys();
 	// Settings > Controller (key bindings, look speeds): mapped again at once.
@@ -355,6 +383,7 @@ void ADICharacter::MapKeys()
 	FDIKeys::MapInto(Mapping, RunAction, EDIKey::Run);
 	FDIKeys::MapInto(Mapping, CrouchAction, EDIKey::Crouch);
 	FDIKeys::MapInto(Mapping, BoardAction, EDIKey::Board);
+	FDIKeys::MapInto(Mapping, LieAction, EDIKey::Lie);
 }
 
 void ADICharacter::AddMapping()
@@ -390,6 +419,7 @@ void ADICharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	In->BindAction(RunAction, ETriggerEvent::Completed, this, &ADICharacter::RunOff);
 	In->BindAction(CrouchAction, ETriggerEvent::Started, this, &ADICharacter::ToggleCrouch);
 	In->BindAction(BoardAction, ETriggerEvent::Started, this, &ADICharacter::Board);
+	In->BindAction(LieAction, ETriggerEvent::Started, this, &ADICharacter::LieOnPadOrKey);
 	AddMapping();
 }
 
@@ -419,6 +449,7 @@ void ADICharacter::PadButtons()
 	if (FDIKeys::PadJust(PC, EDIKey::Jump)) Jump();
 	else if (bPressedJump && !FDIKeys::PadDown(PC, EDIKey::Jump) && !FDIKeys::Down(PC, EDIKey::Jump)) StopJumping();
 	if (FDIKeys::PadJust(PC, EDIKey::Crouch)) ToggleCrouch(FInputActionValue());
+	if (FDIKeys::PadJust(PC, EDIKey::Lie)) ToggleLie(false);
 	if (FDIKeys::PadJust(PC, EDIKey::Board)) ServerBoard();
 }
 
@@ -496,6 +527,12 @@ void ADICharacter::SetWaterPace(float Pace)
 
 void ADICharacter::ToggleCrouch(const FInputActionValue&)
 {
+	// Lying, Crouch gets you up to a crouch (Dead Iron's).
+	if (bLying)
+	{
+		ToggleLie(true);
+		return;
+	}
 	if (bIsCrouched) UnCrouch();
 	else Crouch();
 }
@@ -507,6 +544,7 @@ void ADICharacter::Board(const FInputActionValue&)
 
 void ADICharacter::ServerBoard_Implementation()
 {
+	if (bLying) return;   // (get up first)
 	// The truck whose driver's door is nearest, if you stand by one.
 	ADITruck* Best = nullptr;
 	double BestDist = TNumericLimits<double>::Max();
@@ -521,4 +559,197 @@ void ADICharacter::ServerBoard_Implementation()
 		}
 	}
 	if (Best) Best->Board(this);
+}
+
+// ---- Lying on your back (Docs/Lie.md) ----
+
+void ADICharacter::LieOnPadOrKey(const FInputActionValue&)
+{
+	ToggleLie(false);
+}
+
+bool ADICharacter::RoomToStand() const
+{
+	const UCapsuleComponent* Cap = GetCapsuleComponent();
+	if (!Cap) return false;
+	// A standing capsule with its feet where his are now (trucks count: that is the point).
+	const float Stand = GetClass()->GetDefaultObject<ADICharacter>()->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, Cap->GetScaledCapsuleHalfHeight());
+	const FVector At = Feet + FVector(0.f, 0.f, Stand + 1.f);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DILieRoom), false, this);
+	TArray<AActor*> Held;
+	GetAttachedActors(Held);
+	Q.AddIgnoredActors(Held);
+	if (Creeper) Q.AddIgnoredActor(Creeper);
+	return !GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn,
+		FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius() - 2.f, Stand - 2.f), Q);
+}
+
+bool ADICharacter::ToggleLie(bool bToCrouch)
+{
+	if (GetAttachParentActor()) return false;   // (in a seat)
+	UDIKitComponent* Kit = UDIKitComponent::Of(this);
+	AActor* Want = nullptr;
+	const bool bRoom = !bLying || RoomToStand();
+	if (!bLying)
+	{
+		FVector Eye;
+		FRotator Look;
+		GetActorEyesViewPoint(Eye, Look);
+		if (const APlayerController* PC = Cast<APlayerController>(GetController())) PC->GetPlayerViewPoint(Eye, Look);
+		Want = FDICreeper::FindFor(this, Eye, Look.Vector());
+	}
+	using DeadIronLie::EAct;
+	const EAct Act = DeadIronLie::OnKeys(bLying, !bToCrouch, false, bToCrouch, bRoom, Want != nullptr);
+	switch (Act)
+	{
+	case EAct::NoRoom:
+		if (Kit) Kit->Say(TEXT("No room to get up under her: slide out first."));
+		return false;
+	case EAct::LieDown:
+	case EAct::LieOnCreeper:
+		// (Equipment in your arms goes down first: Gear/DICarryHands.)
+		if (const UDIGearSubsystem* G = UDIGearSubsystem::Get(this))
+			if (AActor* Held = G->HeldBy(this))
+			{
+				if (Kit) Kit->Say(FString::Printf(TEXT("Put the %s down first"), *G->Label(Held)));
+				return false;
+			}
+		if (HasAuthority()) HostLie(true, Want);
+		else
+		{
+			ServerLie(true, Want, false);
+			// (Down at once on this machine, so the movement's prediction agrees with the host's; onto the
+			// creeper when the host has put him on it.)
+			bLying = true;
+			ApplyLying();
+		}
+		return true;
+	case EAct::GetUp:
+	case EAct::GetUpCrouched:
+		if (HasAuthority()) HostLie(false, nullptr, Act == EAct::GetUpCrouched);
+		else
+		{
+			// (Up when the host says so: it may find a truck over him after all.)
+			bUpToCrouch = Act == EAct::GetUpCrouched;
+			ServerLie(false, nullptr, bUpToCrouch);
+		}
+		return true;
+	default:
+		return false;
+	}
+}
+
+void ADICharacter::ServerLie_Implementation(bool bOn, AActor* OnCreeper, bool bToCrouch)
+{
+	HostLie(bOn, OnCreeper, bToCrouch);
+}
+
+void ADICharacter::HostLie(bool bOn, AActor* OnCreeper, bool bToCrouch)
+{
+	if (!HasAuthority() || GetAttachParentActor()) return;
+	if (bOn == bLying && OnCreeper == Creeper) return;
+	if (!bOn)
+	{
+		if (!RoomToStand())
+		{
+			// (Under a truck after all: lying still. The owner's machine gets it back.)
+			ForceNetUpdate();
+			return;
+		}
+		if (Creeper) FDICreeper::HostGetOff(this, Creeper);
+		bLying = false;
+		Creeper = nullptr;
+		ApplyLying(bToCrouch);
+		ForceNetUpdate();
+		return;
+	}
+	if (bLying) return;   // (get up first to change where you lie)
+	FString Why;
+	if (OnCreeper && !FDICreeper::HostLieOn(this, OnCreeper, Why))
+	{
+		if (UDIKitComponent* Kit = UDIKitComponent::Of(this)) Kit->ClientSay(Why);
+		OnCreeper = nullptr;
+	}
+	bLying = true;
+	Creeper = OnCreeper;
+	ApplyLying();
+	ForceNetUpdate();
+}
+
+void ADICharacter::OnRep_Lying()
+{
+	ApplyLying(!bLying && IsLocallyControlled() && bUpToCrouch);
+	bUpToCrouch = false;
+}
+
+void ADICharacter::OnRep_IsCrouched()
+{
+	// (A lying crouch is a smaller capsule: set before the crouch is applied, whichever came first.)
+	if (UCharacterMovementComponent* Move = GetCharacterMovement())
+		Move->SetCrouchedHalfHeight(bLying ? float(DeadIronLie::CapsuleHalf) : NormalCrouchHalf);
+	Super::OnRep_IsCrouched();
+}
+
+void ADICharacter::ApplyLying(bool bToCrouch)
+{
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	UCapsuleComponent* Cap = GetCapsuleComponent();
+	if (!Move || !Cap) return;
+	const float LieHalf = float(DeadIronLie::CapsuleHalf);
+	const bool bMoves = HasAuthority() || IsLocallyControlled();
+	if (bLying)
+	{
+		Move->MaxWalkSpeedCrouched = float(DeadIronLie::Pace(Creeper != nullptr));
+		IgnoreTrucks(true);
+		if (FMath::IsNearlyEqual(Cap->GetUnscaledCapsuleHalfHeight(), LieHalf)) return;
+		// From standing or a crouch straight down to lying: any crouch undone at once, then crouched again
+		// with the lying capsule (the movement's own crouch, so its prediction carries it).
+		if (bIsCrouched) Move->UnCrouch(!bMoves);
+		Move->SetCrouchedHalfHeight(LieHalf);
+		if (bMoves) Crouch();
+		else Move->Crouch(true);
+		return;
+	}
+	Move->MaxWalkSpeedCrouched = 200.f;
+	IgnoreTrucks(false);
+	if (!FMath::IsNearlyEqual(Cap->GetUnscaledCapsuleHalfHeight(), LieHalf) && !FMath::IsNearlyEqual(Move->GetCrouchedHalfHeight(), LieHalf)) return;
+	// Up: to standing, or to an ordinary crouch. (Elsewhere the crouch replicated says which.)
+	const bool bRepCrouched = bIsCrouched;
+	Move->UnCrouch(!bMoves);
+	Move->SetCrouchedHalfHeight(NormalCrouchHalf);
+	if (!bMoves)
+	{
+		if (bRepCrouched && !FMath::IsNearlyEqual(Cap->GetUnscaledCapsuleHalfHeight(), LieHalf)) Move->Crouch(true);
+		return;
+	}
+	if (bToCrouch) Crouch();
+	else UnCrouch();
+}
+
+void ADICharacter::IgnoreTrucks(bool bIgnore)
+{
+	UCapsuleComponent* Cap = GetCapsuleComponent();
+	if (!Cap || !GetWorld()) return;
+	if (!bIgnore)
+	{
+		for (const TWeakObjectPtr<AActor>& T : TrucksIgnored)
+			if (T.IsValid()) Cap->IgnoreActorWhenMoving(T.Get(), false);
+		TrucksIgnored.Reset();
+		return;
+	}
+	TrucksCheckedAt = GetWorld()->GetTimeSeconds();
+	// Her body is above him lying down: he slides under her (Dead Iron's), wheels and all.
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+	{
+		if (TrucksIgnored.Contains(*It)) continue;
+		Cap->IgnoreActorWhenMoving(*It, true);
+		TrucksIgnored.Add(*It);
+	}
+}
+
+void ADICharacter::LiePrompt()
+{
+	if (!bLying) return;
+	FDIPrompts::Add(UTF8_TO_TCHAR(DeadIronLie::Prompt(Creeper != nullptr, RoomToStand())));
 }

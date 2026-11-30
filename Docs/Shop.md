@@ -100,7 +100,7 @@ What the blast and paint tools use up is kept in one place for the whole team: t
   A tin of a colour does any finish of that colour. Its names are the ids of the consumables that fill
   it (`grit`, `primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
 - **Buying.** A bag or a tin ordered in the book goes straight on the shelf: nothing is laid on the
-  delivery spot, and it cannot be sent back. The book's page says how much is on the shelf now.
+  delivery spot, and it cannot be sent back. The supplies shelves in the shed show it ("The shelves" below). The book's page says how much is on the shelf now.
 - **Using.** A blast or a coat on a part takes what the part's size needs: its area (both faces of the
   largest side of its mesh's box, `UDIShopSubsystem::AreaOf`) times a rate. `shop.json` `supplies`:
   4 kg of grit, 0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A bag of grit
@@ -109,8 +109,8 @@ What the blast and paint tools use up is kept in one place for the whole team: t
   and its prompt says what is short and to order it in the parts book. The tool's prompt always shows
   what the shelf has of what it uses. What is on the shelf comes off when the part is finished; the
   last of a tin still goes on (two players racing for it both finish).
-- **A new game** starts with 10 kg of grit and a litre of primer (`supplies.start`), enough to blast
-  and prime a door before the first pay. No paint.
+- **A new game** starts with nothing on the shelf (`supplies.start` is empty): no free supplies (the
+  person, 2026-11-29). The first bag of grit and tin of primer are bought from the purse.
 - **Where it hooks in.** Agreed with the paint rooms thread (2026-11-29): the rooms keep no amounts.
   `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck` after the room's own check (the
   room's refusal comes first), and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
@@ -118,6 +118,42 @@ What the blast and paint tools use up is kept in one place for the whole team: t
 - **Co-op and the save.** The host keeps the shelf and sends each player's machine a copy when it
   changes (`UDIShopHands::ClientShelf`). It is in the save's `shop` section as `supply|name|amount`
   lines; a game saved before there was a shelf loads with a new game's.
+
+## The shelves (`Data/Shed/layout.json`, `UDIShopSubsystem::ShelfPlace`)
+
+The person, 2026-11-30: "add shelves into the shed for consumable to be delivered to. Items should be
+placeable on these shelves. The current shelves upgrade should be delivered empty (not with objects on it)".
+
+- **Two racks by the parts book**, there from the start (east wall, past the Shelving upgrade's two):
+  `delivery shelves` (tags `DIShelf`, `DIShopShelf`, `DIShopShelfFirst`) and `supplies shelves` (`DIShelf`).
+  The bin moved along the wall to make room. Every rack in the shed has `"collide": "complex"` (its own
+  triangles), so a thing rests on a board and a look lands on one.
+- **Deliveries.** A consumable that comes as a thing of the kit (diesel, water, oil, penetrating oil,
+  dispersant, batteries) is made as before and then moved by `HostShelve` to the first free place
+  `ShelfPlace` finds: the delivery shelves first, then every shown rack tagged `DIShopShelf` (the Shelving
+  upgrade's, hidden until bought). A rack's boards are found by tracing down its middle against its own
+  triangles; boards over 1.75 m are left, the ones nearest the waist are filled first, in columns along the
+  rack, and a place is free when a box the thing's size overlaps nothing there (so a can too tall for a gap
+  goes to another board). No room: the delivery spot, as before. Parts and tools always go to the spot.
+  The van's radio deliveries go the same way. `HostSendBack` takes what lies by the spot or on a rack.
+- **The stock.** Four props stand on the supplies shelves, tagged `DIShopStock_grit`, `_primer`, `_paint`,
+  `_coat`. Every machine shows each one (with its collision) while its own copy of the shelf of supplies
+  has any of that class (`Shelf::HaveOf`: all the colours together are "paint"), in `ShowStock` whenever
+  the shelf changes. They are a picture of the shelf, not things: the amounts are still the shelf's.
+- **Putting things on a shelf** is the carry rule's (`FDICarryPlace`, Docs/Gear.md): looking at a prop
+  tagged `DIShelf` puts the orange square on the board looked at.
+- **The Shelving upgrade** keeps its racks, ladder, crowbar and kit, and lost the 24 boxes, cans and tins
+  that stood on the racks.
+- **The telephone.** `UDIShopHands::Order` and `OrderVehicle` call `Ring()` on the owner's machine:
+  `/Game/Workshop/Sounds/telephone_ring_0` played in 2D (the earpiece: only you hear it). The sound is
+  `Data/Sounds/Workshop/telephone_ring_0.wav`, synthesised by `Tools/shop/make_shop_sounds.py` (handset
+  click, the old British ringing tone twice, the far end's clunk; CI checks the file is what the script
+  makes) and imported by `Tools/ue_build_workshop.py`. The sound check loads it.
+- **Checks.** SimTest `shop_test` (stock classes, the layout's tags, nothing standing on the upgrade's
+  racks) and `gear_test` (`CanReachShelf`). On the PC, `Tools/shop_test.ps1`: `telephone` (an order from
+  the book rings once and the sound is in the build), `stock` (the props follow the shelf), `shelved` (two
+  cans of oil ordered are on a rack), `shelf-place` (a can in hand, looking at a board: the square is on
+  the shelf and orange, the put-down lays it there, and three seconds later it is still on that board).
 
 ## Second-hand parts, stock and selling (S4: `Source/DeadIron/Sim/Shop/Trade.*`)
 

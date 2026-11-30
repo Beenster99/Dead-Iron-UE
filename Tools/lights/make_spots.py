@@ -51,19 +51,49 @@ def anchor(shed):
     return it["x"] * 100.0, it["z"] * 100.0, it["y"] * 100.0, float(it["yaw"]) + float(a.get("yaw", 0.0))
 
 
+def floor_at(shed):
+    """A place in the shed's frame always clear down to the floor: the middle of its players' starts (a clear box),
+    else of its truck bay, else of the inside."""
+    clear = {c["name"]: c["box"] for c in shed.get("clear", [])}
+    for n in ("player starts", "truck bay"):
+        if n in clear:
+            b = clear[n]
+            return [round((b[0] + b[2]) / 2.0, 1), round((b[1] + b[3]) / 2.0, 1)]
+    ins = shed["inside"]
+    return [round((ins[0] + ins[2]) / 2.0, 1), round((ins[1] + ins[3]) / 2.0, 1)]
+
+
 def main():
     check = "--check" in sys.argv
     layout = json.load(open(os.path.join(ML.DATA, "layout.json")))
     meas = json.load(open(os.path.join(ML.DATA, "measured.json")))["props"]
     index = ML.props_index()
-    spots = json.load(open(os.path.join(LIGHTS, "spots.json")))["sheds"]
+    spots_all = json.load(open(os.path.join(LIGHTS, "spots.json")))
+    spots = spots_all["sheds"]
+    sockets = spots_all.get("sockets", {})
     models = json.load(open(os.path.join(LIGHTS, "models.json")))["lights"]
     kinds = json.load(open(os.path.join(LIGHTS, "lights.json")))["kinds"]
     errors = []
+    shed_props = {}
+    for sname, sh in json.load(open(os.path.join(ML.DATA, "placed.json")))["sheds"].items():
+        for pa in sh.get("actors", []):
+            m = meas.get(pa.get("prop", ""))
+            if not m or pa.get("collide") == "none" or pa.get("group") != "inside":
+                continue
+            shed_props.setdefault(sname, []).append(dict(pa, box=ML.footprint(m, pa["yaw"], pa["loc"])))
+    # (For the sockets: every prop, whatever its collision, a wall's too.)
+    shed_props_all = {}
+    for sname, sh in json.load(open(os.path.join(ML.DATA, "placed.json")))["sheds"].items():
+        for pa in sh.get("actors", []):
+            m = meas.get(pa.get("prop", ""))
+            if m:
+                shed_props_all.setdefault(sname, []).append(dict(pa, box=ML.footprint(m, pa["yaw"], pa["loc"])))
     out = {"about": "Written by Tools/lights/make_spots.py from spots.json: don't edit. Each level's work lights in its own frame: "
                     "'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading. 'sheds': each level's shed "
                     "walls, whose sockets power the lights inside them (Sim/Lights/Power.h ShedBox): the shed frame's origin 'at' and "
-                    "'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm).", "maps": {}, "sheds": {}}
+                    "'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm), and 'floorAt' [x, y], a place there "
+                    "always clear down to the floor (the middle of the players' starts: the game finds the floor's real height there). 'sockets': "
+                    "each level's double wall sockets, 'at' the middle of the socket's back on the wall (cm), 'yaw' the way its face looks.", "maps": {}, "sheds": {}, "sockets": {}}
     for name, shed in layout["sheds"].items():
         like = shed.get("like")
         if like:
@@ -104,6 +134,14 @@ def main():
                     continue   # (the barn's own frame: its columns are walls)
                 if b[0] < pb[3] + GAP and b[2] > pb[0] - GAP and b[1] < pb[4] + GAP and b[3] > pb[1] - GAP:
                     errors.append("%s: the %s is within %d cm of %s" % (name, k, GAP, a["label"]))
+            # Every prop Data/Shed/placed.json stands in this shed, the shed upgrades' too (hidden till bought, then
+            # there: 0.5.2's lights stood on top of the body press and the timber stack).
+            for pa in shed_props.get(name, []):
+                pb = pa["box"]
+                if pb[2] > full["floor"] + h or (pb[5] - pb[2] > 500 and pa["label"] == "frame"):
+                    continue
+                if b[0] < pb[3] + GAP and b[2] > pb[0] - GAP and b[1] < pb[4] + GAP and b[3] > pb[1] - GAP:
+                    errors.append("%s: the %s is within %d cm of %s (%s)" % (name, k, GAP, pa["label"], pa["prop"]))
             for o in placed:
                 ob = o["box"]
                 if b[0] < ob[2] + GAP and b[2] > ob[0] - GAP and b[1] < ob[3] + GAP and b[3] > ob[1] - GAP:
@@ -115,9 +153,28 @@ def main():
         for p in placed:
             del p["box"]
         out["maps"][shed["map"]] = placed
+        # The wall sockets: on the inside of a wall, clear of every prop there (a 14 x 9 cm face, 4.5 cm deep).
+        socks = []
+        for k, so in enumerate(sockets.get(base_name, [])):
+            x, y, z = so["at"]
+            yaw = float(so.get("yaw", 0.0))
+            if not (ins[0] - 1 <= x <= ins[2] + 1 and ins[1] - 1 <= y <= ins[3] + 1):
+                errors.append("%s: socket %d isn't on the shed's walls (%s)" % (name, k, so["at"]))
+            fx, fy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            sb = [min(x, x + fx * 4.5) - abs(fy) * 7, min(y, y + fy * 4.5) - abs(fx) * 7, z - 4.5,
+                  max(x, x + fx * 4.5) + abs(fy) * 7, max(y, y + fy * 4.5) + abs(fx) * 7, z + 4.5]
+            for pa in shed_props_all.get(name, []):
+                pb = pa["box"]
+                if pa["label"] == "frame" or (pb[5] - pb[2] > 500):
+                    continue
+                if sb[0] < pb[3] + GAP and sb[3] > pb[0] - GAP and sb[1] < pb[4] + GAP and sb[4] > pb[1] - GAP and sb[2] < pb[5] + GAP and sb[5] > pb[2] - GAP:
+                    errors.append("%s: socket %d is within %d cm of %s (%s)" % (name, k, GAP, pa["label"], pa["prop"]))
+            socks.append({"at": [round(ox + x * ca - y * sa, 1), round(oy + x * sa + y * ca, 1), round(oz + z, 1)], "yaw": round(yaw + ayaw, 2)})
+        out["sockets"][shed["map"]] = socks
         out["sheds"][shed["map"]] = {"at": [round(ox, 1), round(oy, 1), round(oz, 1)], "yaw": round(ayaw, 2),
                                      "box": [float(v) for v in ins[:4]], "floor": float(full["floor"]),
-                                     "roof": float(ins[4]) if len(ins) > 4 else float(full["floor"]) + 500.0}
+                                     "roof": float(ins[4]) if len(ins) > 4 else float(full["floor"]) + 500.0,
+                                     "floorAt": floor_at(full)}
     text = json.dumps(out, indent=1, sort_keys=True) + "\n"
     path = os.path.join(LIGHTS, "placed.json")
     if check:

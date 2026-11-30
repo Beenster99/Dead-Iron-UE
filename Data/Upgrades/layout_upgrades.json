@@ -13,35 +13,11 @@
     "drill press": "workbench",
     "pegboard": "tool_board",
     "west shelves": "shelving",
-    "west shelf box 1": "shelving",
-    "west shelf box 2": "shelving",
-    "west shelf crate": "shelving",
-    "west shelf jerry 1": "shelving",
-    "west shelf jerry 2": "shelving",
-    "west shelf tin 1": "shelving",
-    "west shelf tin 2": "shelving",
-    "west shelf cleaner": "shelving",
-    "west shelf crate 2": "shelving",
-    "west shelf box 3": "shelving",
     "back shelves": "shelving",
-    "back shelf box 1": "shelving",
-    "back shelf box 2": "shelving",
-    "back shelf crate": "shelving",
-    "back shelf jerry": "shelving",
-    "back shelf can": "shelving",
-    "back shelf tin": "shelving",
-    "back shelf cement": "shelving",
     "narrow shelves 1": "shelving",
     "narrow shelves 2": "shelving",
-    "narrow shelf can 1": "shelving",
-    "narrow shelf can 2": "shelving",
-    "narrow shelf tins": "shelving",
-    "narrow shelf box": "shelving",
     "east shelves 1": "shelving",
     "east shelves 2": "shelving",
-    "east shelf jerry": "shelving",
-    "east shelf crate": "shelving",
-    "east shelf spray": "shelving",
     "drum 1": "oil_drums",
     "drum 2": "oil_drums",
     "drum 3": "oil_drums",
@@ -196,6 +172,26 @@
       50
      ],
      "height": 30
+    },
+    {
+     "upgrade": "creeper",
+     "label": "creeper 1",
+     "prop": "creeper",
+     "at": [
+      -950,
+      1560
+     ],
+     "yaw": 0
+    },
+    {
+     "upgrade": "creeper",
+     "label": "creeper 2",
+     "prop": "creeper",
+     "at": [
+      -880,
+      1560
+     ],
+     "yaw": 0
     },
     {
      "upgrade": "trolley_jack",

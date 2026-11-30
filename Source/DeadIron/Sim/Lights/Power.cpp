@@ -23,6 +23,7 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	Out.FullLph = J->Num("fullLph", Out.FullLph);
 	Out.CableCm = J->Num("cableCm", Out.CableCm);
 	Out.Outlets = int(J->Num("outlets", Out.Outlets));
+	Out.SocketOutlets = int(J->Num("socketOutlets", Out.SocketOutlets));
 	Out.PourLps = J->Num("pourLps", Out.PourLps);
 	Out.StartSeconds = J->Num("startSeconds", Out.StartSeconds);
 	std::string Bad;
@@ -32,6 +33,7 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	else if (!(Out.IdleLph > 0 && Out.IdleLph <= Out.FullLph)) Bad = "burn out of order (0 < idleLph <= fullLph)";
 	else if (Out.CableCm < 100) Bad = "cableCm under a metre";
 	else if (Out.Outlets < 1) Bad = "no outlets";
+	else if (Out.SocketOutlets < 1) Bad = "no socketOutlets";
 	else if (Out.PourLps <= 0) Bad = "pourLps not above 0";
 	else if (Out.StartSeconds < 0) Bad = "startSeconds below 0";
 	if (!Bad.empty())
@@ -87,42 +89,94 @@ double Pour(const Power& P, Generator& G, double CanL, double Dt)
 	return Moved;
 }
 
-std::vector<int> Feed(const Power& P, const std::vector<Lamp>& Lights, const std::vector<Generator>& Gens)
+bool Reaches(const Power& P, double LX, double LY, double LZ, double TX, double TY, double TZ)
 {
-	std::vector<int> Out(Lights.size(), FeedNone);
-	std::vector<int> Used(Gens.size(), 0);
+	const double D = std::sqrt((LX - TX) * (LX - TX) + (LY - TY) * (LY - TY) + (LZ - TZ) * (LZ - TZ));
+	return D <= P.CableCm;
+}
+
+bool CanPlug(const Power& P, const std::vector<Lamp>& Lights, size_t Which, EPlugAt At, int Index, double TX, double TY, double TZ, std::string* Why)
+{
+	if (Which >= Lights.size() || (At != EPlugAt::Wall && At != EPlugAt::Generator) || Index < 0)
+	{
+		if (Why) *Why = "nothing to plug it into";
+		return false;
+	}
+	const Lamp& L = Lights[Which];
+	if (!Reaches(P, L.X, L.Y, L.Z, TX, TY, TZ))
+	{
+		if (Why) *Why = "the lead won't reach";
+		return false;
+	}
+	int Used = 0;
+	for (size_t I = 0; I < Lights.size(); ++I)
+		if (I != Which && Lights[I].P.At == At && Lights[I].P.Index == Index) ++Used;
+	const int Has = At == EPlugAt::Wall ? P.SocketOutlets : P.Outlets;
+	if (Used >= Has)
+	{
+		if (Why) *Why = At == EPlugAt::Wall ? "both its sockets are in use" : "every outlet on it is in use";
+		return false;
+	}
+	return true;
+}
+
+std::vector<Fed> Feed(const Power& P, const std::vector<Lamp>& Lights, const std::vector<WallSocket>& Sockets, const std::vector<Generator>& Gens)
+{
+	std::vector<Fed> Out(Lights.size());
 	for (size_t I = 0; I < Lights.size(); ++I)
 	{
 		const Lamp& L = Lights[I];
-		if (L.bInShed)
+		Fed& F = Out[I];
+		if (L.P.At == EPlugAt::Wall)
 		{
-			Out[I] = FeedMains;
-			continue;
-		}
-		int Best = FeedNone;
-		double BestD = P.CableCm;
-		for (size_t G = 0; G < Gens.size(); ++G)
-		{
-			if (!Gens[G].bRunning || Used[G] >= P.Outlets) continue;
-			const double D = std::sqrt((L.X - Gens[G].X) * (L.X - Gens[G].X) + (L.Y - Gens[G].Y) * (L.Y - Gens[G].Y) + (L.Z - Gens[G].Z) * (L.Z - Gens[G].Z));
-			if (D <= BestD)
+			if (L.P.Index < 0 || size_t(L.P.Index) >= Sockets.size()) F.bPulledOut = true;
+			else
 			{
-				BestD = D;
-				Best = int(G);
+				const WallSocket& S = Sockets[size_t(L.P.Index)];
+				if (Reaches(P, L.X, L.Y, L.Z, S.X, S.Y, S.Z)) F.bPowered = true;
+				else F.bPulledOut = true;
 			}
 		}
-		if (Best >= 0) ++Used[size_t(Best)];
-		Out[I] = Best;
+		else if (L.P.At == EPlugAt::Generator)
+		{
+			if (L.P.Index < 0 || size_t(L.P.Index) >= Gens.size()) F.bPulledOut = true;
+			else
+			{
+				const Generator& G = Gens[size_t(L.P.Index)];
+				if (Reaches(P, L.X, L.Y, L.Z, G.X, G.Y, G.Z))
+				{
+					F.Generator = L.P.Index;
+					F.bPowered = G.bRunning;
+				}
+				else F.bPulledOut = true;
+			}
+		}
 	}
 	return Out;
 }
 
-std::vector<double> Loads(const std::vector<Lamp>& Lights, const std::vector<int>& Fed, size_t Gens)
+std::vector<double> Loads(const std::vector<Lamp>& Lights, const std::vector<Fed>& F, size_t Gens)
 {
 	std::vector<double> Out(Gens, 0.0);
-	for (size_t I = 0; I < Lights.size() && I < Fed.size(); ++I)
-		if (Fed[I] >= 0 && size_t(Fed[I]) < Gens && Lights[I].bOn) Out[size_t(Fed[I])] += Lights[I].Watts;
+	for (size_t I = 0; I < Lights.size() && I < F.size(); ++I)
+		if (F[I].Generator >= 0 && size_t(F[I].Generator) < Gens && F[I].bPowered && Lights[I].bOn) Out[size_t(F[I].Generator)] += Lights[I].Watts;
 	return Out;
+}
+
+std::vector<int> Plugged(const std::vector<Fed>& F, size_t Gens)
+{
+	std::vector<int> Out(Gens, 0);
+	for (const Fed& X : F)
+		if (X.Generator >= 0 && size_t(X.Generator) < Gens) ++Out[size_t(X.Generator)];
+	return Out;
+}
+
+void ShedBox::ToLevel(double LX, double LY, double LZ, double& X, double& Y, double& Z) const
+{
+	const double A = Yaw * 3.14159265358979323846 / 180.0;
+	X = OX + LX * std::cos(A) - LY * std::sin(A);
+	Y = OY + LX * std::sin(A) + LY * std::cos(A);
+	Z = OZ + LZ;
 }
 
 bool ShedBox::Inside(double X, double Y, double Z) const

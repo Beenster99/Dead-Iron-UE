@@ -4,7 +4,7 @@ title: Picking up, carrying and putting down
 section: The workshop
 order: 4
 keys: Left mouse, G, Mouse wheel, 1
-keywords: one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
+keywords: shelf, shelves, rack, on a shelf, board, creeper, one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
 covers: Docs/Gear.md
 ---
 **One click takes, the next puts down.** That is the rule for everything you can take hold of or move. Everything you can hold goes down the same way: a part off a truck, a jerry can, the hoist's remote, an axle stand. The shed's equipment can be moved about too: picked up and carried, or pushed if it's on wheels.
@@ -20,7 +20,7 @@ Look at the thing with empty hands (press **1** to put a tool away). The line ab
 | **Mouse wheel** while pushing | Push it further out or bring it nearer |
 | **Left mouse** or **G** while pushing | Let go of it |
 
-Carried: axle stands, the bench press, the generator, the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the welder, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
+Carried: axle stands, the creepers (click the frame to take one; a click on the pad lies you on it: [[lying-down]]), the bench press, the generator, the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the welder, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
 
 ## Putting down
 
@@ -32,7 +32,11 @@ While you carry something, an **orange square** on the floor shows where it will
 | **Mouse wheel** up / down | Move the square further away / nearer |
 | **1** | Let go of it where you stand |
 
+An **axle stand** carried under a jacked-up or hoisted truck goes under the jacking point you look at, wound up to just under her ([[teardown]]). Look at a stand on the floor and turn the **mouse wheel** to wind it up or down.
+
 Look down at the floor near you and the square goes where you look. It stops short of walls. A **red** square means something is in the way there (a truck, another part, someone): move it with the wheel or look somewhere else.
+
+**On a shelf.** Look at a board of the steel racks in the shed (the delivery shelves by the parts book, or the Shelving upgrade's racks) and the square goes on that board. **Left mouse** puts the thing down there: a can, a tool, a small part. A red square means it is too tall for the gap or something is already there. Take it off again with one click, like anything else.
 
 Left mouse does what the thing is for first: a part goes on a truck at its place, a part hangs on a free hook in the blast or paint room, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.
 

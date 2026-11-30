@@ -19,6 +19,18 @@
 //   start:brake-lamps the Brake key held lights her brake lamps
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", then "DI TEST PASS start" if all
 // passed. It quits. Started by ADIGameMode::BeginPlay on the title and again after travel.
+//
+// The axle stand check (-DIStandTest; Tools/stand_test.ps1) is the same player up to start:jack-up, then
+// (the person, 2026-11-30: "put the axle stands underneath a jacked up or hoisted vehicle so that I can
+// set it down on the axle stands"):
+//   stand:fetch       the shed's axle stands shown (its upgrades granted), the player beside one
+//   stand:wind        looking at it, a notch of the wheel up winds its pin up a notch, and down again
+//   stand:pickup      Left mouse picks it up
+//   stand:set         looking under her front axle's left end, the prompt says the stand goes there and
+//                     how far it is wound up; Left mouse sets it there, under the point, wound up to it
+//   stand:holds       the jack in hand again at her sill, Right mouse held lets her down: she comes to
+//                     rest on the stand's head, her front left wheel still clear of the floor
+// then "DI TEST PASS stand" and it quits.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -45,7 +57,15 @@ public:
 	static constexpr float DriveCm = 800.f;
 
 private:
-	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Lamps, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done };
+	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Lamps, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done,
+		StandFetch, StandTake, StandSet, StandWind, StandLower, StandHolds };
+	// -DIStandTest: the axle stand under her after start:jack-up, instead of the rest.
+	bool bStandMode = false;
+	int32 StandPlace = -1;
+	TWeakObjectPtr<AActor> StandActor;
+	float StandRaiseWas = 0.f;
+	// Stands Me Dist cm from A's middle (a side with room, seen from), looking at it.
+	bool LookAtThing(APawn* Me, AActor* A, float Dist);
 	EStep Step = EStep::Title;
 	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
 	double Age = 0.0, StepAge = 0.0;

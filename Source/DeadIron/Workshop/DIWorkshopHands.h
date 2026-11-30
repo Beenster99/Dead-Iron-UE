@@ -61,6 +61,10 @@ public:
 	// For the rooms (Rooms/DIRoomsSubsystem): the jet going (0 nothing, 1 spraying, 2 blasting) and its
 	// colour, everyone's; the job on the owner's machine and where they're looking (false elsewhere).
 	uint8 FiringNow() const { return Firing; }
+	// Whether the blaster's or gun's loop is sounding on this machine (the blaster check, DIBlasterTest).
+	bool LoopSounding() const;
+	// What the prompt line says now, on the owner's machine (the tests).
+	const FString& PromptNow() const { return Prompt; }
 	FColor JetColourNow() const { return JetColour; }
 	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
@@ -76,6 +80,8 @@ public:
 	bool WrenchLcdShown() const { return WrenchText.Num() > 0; }
 	// How many times it has beeped (the tests).
 	int32 WrenchBeeps() const { return Beeps; }
+	// How many ratchet clicks it has made while working a bolt (the tests).
+	int32 WrenchClicks() const { return Clicks; }
 	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
 	// let go of it without dropping it. Returns it, or null if nothing was carried.
 	ADILoosePart* HostHandOver();
@@ -126,7 +132,13 @@ private:
 	};
 	FAim Aim;
 	void LookAlong();
+	// The owner's machine, each frame: LocalBody, then the jet stopped if no spray tool worked it this frame
+	// (0.5.2: a blaster switched away from, or a menu opened, with the button down kept blasting for
+	// everyone, its loop sounding for good).
 	void Local(float Dt);
+	void LocalBody(float Dt);
+	bool bSprayTicked = false;
+	void StopFiring();
 	// bShared: one press that is both Work and Interact (the left mouse, the pad's A): on a hinged part a
 	// click opens or shuts it (the person, 30 Nov 2026: "LClick should open and close doors, boot, bonnet"),
 	// or lifts it off once its fixings are out (one click takes a thing, the next puts it down).
@@ -138,8 +150,14 @@ private:
 	float WrenchLitFor = 0.f;
 	float TightenHeld = 0.f;
 	int32 Beeps = 0;
+	int32 Clicks = 0;
+	float RatchetIn = 0.f;
 	static constexpr float TightenTime = 0.6f;
 	void WrenchBeep();
+	// The ratchet clicking while the wrench works a bolt (the person, 30 Nov 2026: "a clear wrenching noise
+	// when you are using the wrench"): a click every so often, slower and heavier as the reading nears the
+	// target, at the bolt.
+	void RatchetTick(float Dt, const FVector& At);
 	// Its LCD and LEDs: text drawn at the model's Lcd, LedL and LedR sockets (Tools/tools: the wrench's
 	// glass is left blank for this), on the owner's machine.
 	UPROPERTY(Transient)

@@ -40,6 +40,22 @@ int main()
 	SIMTEST_CHECK(HostCanPutDown(SquareAhead(30, ReachMax), 0, -40, 30), "the furthest square is allowed");
 	SIMTEST_CHECK(!HostCanPutDown(900, 0, 0, 30), "9 m away is refused");
 	SIMTEST_CHECK(!HostCanPutDown(100, 0, 400, 30), "4 m up is refused");
+	// Shelves: every board of the shed's racks up to the 1.65 m one is in reach from in front of it, and
+	// the host lets a thing be put there; the top of a rack (2.3 m) and a rack across the shed are not.
+	SIMTEST_CHECK(CanReachShelf(90, 0, 13.5) && CanReachShelf(90, 20, 114.5) && CanReachShelf(90, 0, 165), "the boards of a rack in front of you are in reach");
+	SIMTEST_CHECK(!CanReachShelf(90, 0, 230), "the top of a tall rack is out of reach");
+	SIMTEST_CHECK(!CanReachShelf(400, 0, 64), "a rack 4 m off is out of reach");
+	SIMTEST_CHECK(HostCanPutDown(ShelfReach, 0, ShelfTop, 30), "the host allows whatever shelf is in reach");
+
+	SIMTEST_SECTION("Axle stands: the pin's height");
+	SIMTEST_NEAR(StepStandRaise(0, 1), StandRaiseStep, 1e-9, "a notch up winds the pin up a notch");
+	SIMTEST_NEAR(StepStandRaise(0, -1), 0, 1e-9, "never below its lowest");
+	SIMTEST_NEAR(StepStandRaise(StandRaiseMax, 2), StandRaiseMax, 1e-9, "never above its highest");
+	SIMTEST_NEAR(StepStandRaise(6.1, 0), 5.0, 1e-9, "a raise between notches is on a notch");
+	SIMTEST_CHECK(StandRaiseUnder(0.2) < 0, "too low under her: it doesn't go under");
+	SIMTEST_NEAR(StandRaiseUnder(1.0), 0, 1e-9, "just room: at its lowest");
+	SIMTEST_NEAR(StandRaiseUnder(27.0), 25.0, 1e-9, "27 cm of room: wound up 25 cm, under her");
+	SIMTEST_NEAR(StandRaiseUnder(200.0), StandRaiseMax, 1e-9, "far under her: at its highest");
 
 	SIMTEST_SECTION("Pushing");
 	const Pose Me{100, 200, 90};

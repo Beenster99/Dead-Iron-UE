@@ -78,13 +78,21 @@ struct Spot
 	std::string Kind;
 	double X = 0, Y = 0, Z = 0, Yaw = 0;   // cm, degrees; Z is the floor's height there
 };
+// A double socket on a shed's wall, in the level's frame: its face's middle (cm), and Yaw, the way its face
+// looks (degrees: into the shed).
+struct SocketSpot
+{
+	double X = 0, Y = 0, Z = 0, Yaw = 0;
+};
 struct Placed
 {
 	std::map<std::string, std::vector<Spot>> Maps;
-	// Each level's shed walls (its sockets power the lights inside them).
+	// Each level's shed walls, and the double sockets on them (the lights plug in there).
 	std::map<std::string, ShedBox> Sheds;
+	std::map<std::string, std::vector<SocketSpot>> Sockets;
 	const std::vector<Spot>* Of(const std::string& Map) const;
 	const ShedBox* ShedOf(const std::string& Map) const;
+	const std::vector<SocketSpot>* SocketsOf(const std::string& Map) const;
 };
 bool ReadPlaced(const DeadIronSim::Json& J, Placed& Out, std::string* Why = nullptr);
 } // namespace DeadIronLights

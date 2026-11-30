@@ -1,11 +1,14 @@
 #include "Lights/DIWorkPower.h"
 
 #include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIEngineAudio.h"
 #include "Game/DICharacter.h"
+#include "Game/DISoundReach.h"
 #include "Kit/DIKitItem.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
@@ -14,6 +17,7 @@
 #include "Map/DIMaps.h"
 #include "Sim/Map/YardRig.h"
 #include "Lights/WorkLights.h"
+#include "GameFramework/Pawn.h"
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/SimJson.h"
@@ -22,10 +26,9 @@ namespace DIWorkPowerDetail
 {
 // Who hears what a generator says (it ran dry, it tripped): everyone this near it (cm).
 constexpr float TellNear = 1200.f;
-// Its engine: Dead Iron's own engine loop, pitched up to a small one's, heard this far (cm).
+// Its engine: Dead Iron's own engine loop, pitched up to a small one's (heard as far as a machine: Game/DISoundReach).
 constexpr float EnginePitch = 1.75f;
 constexpr float EngineVolume = 0.55f;
-constexpr float EngineFalloff = 3500.f;
 
 const DeadIronLights::Placed& PlacedSpots()
 {
@@ -50,13 +53,7 @@ UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volu
 	UAudioComponent* A = NewObject<UAudioComponent>(On);
 	A->SetupAttachment(On->GetRootComponent());
 	A->bAutoActivate = false;
-	A->bAllowSpatialization = true;
-	A->bOverrideAttenuation = true;
-	A->AttenuationOverrides.bAttenuate = true;
-	A->AttenuationOverrides.bSpatialize = true;
-	A->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
-	A->AttenuationOverrides.AttenuationShapeExtents = FVector(150.f, 0.f, 0.f);
-	A->AttenuationOverrides.FalloffDistance = EngineFalloff;
+	DISoundReach::Apply(A, DeadIronSim::EReach::Machine);
 	A->SetSound(S);
 	A->SetPitchMultiplier(Pitch);
 	A->SetVolumeMultiplier(Volume);
@@ -198,6 +195,200 @@ bool ADIWorkPower::InShed(const FVector& At) const
 	return B && B->Inside(At.X, At.Y, At.Z);
 }
 
+bool ADIWorkPower::ShedFloor(double& Z) const
+{
+	if (bFloorFound)
+	{
+		Z = FloorFound;
+		return true;
+	}
+	const DeadIronLights::ShedBox* B = Shed();
+	UWorld* W = GetWorld();
+	if (!B || !W) return false;
+	// Straight down onto the floor at a place always clear of things (the players' starts), from well over
+	// where it was planned to well under it: the level's floor can sit off the planned height (0.5.2: the
+	// lights stood in the air, 1.5 m over it).
+	double X, Y, Z0;
+	B->ToLevel(B->FloorX, B->FloorY, B->Floor, X, Y, Z0);
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkShedFloor), false);
+	if (!W->LineTraceSingleByObjectType(Hit, FVector(X, Y, Z0 + 200.0), FVector(X, Y, Z0 - 1500.0), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) return false;
+	bFloorFound = true;
+	FloorFound = Hit.ImpactPoint.Z;
+	if (FMath::Abs(FloorFound - Z0) > 2.0)
+		{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: the shed's floor is at %.0f cm, %.0f cm off where it was planned"), FloorFound, FloorFound - Z0); }
+	// (Its walls go with it.)
+	ShedNow->OZ = FloorFound - ShedNow->Floor;
+	Z = FloorFound;
+	return true;
+}
+
+void ADIWorkPower::PutUpSockets()
+{
+	if (bSocketsUp) return;
+	UWorld* W = GetWorld();
+	if (!W) return;
+	const DeadIronLights::ShedBox* B = Shed();
+	// Planned: where placed.json has the floor; found: where it is (they go up from the found one). Tried for
+	// a few seconds while the level streams in, then put up where planned.
+	double Planned = 0.0, Found = 0.0;
+	if (B)
+	{
+		double X, Y;
+		const double OZ = B->OZ;
+		B->ToLevel(B->FloorX, B->FloorY, B->Floor, X, Y, Planned);
+		if (!ShedFloor(Found))
+		{
+			if (SocketsTried <= 0.0) SocketsTried = W->GetTimeSeconds();
+			if (W->GetTimeSeconds() - SocketsTried < 10.0) return;
+			Found = Planned;
+		}
+		else Planned = OZ + B->Floor;   // (the box's own height before the floor was found)
+	}
+	bSocketsUp = true;
+	const std::vector<DeadIronLights::SocketSpot>* Spots = PlacedSpots().SocketsOf(TCHAR_TO_UTF8(*UDIWorkLightSubsystem::MapOf(W)));
+	if (!Spots) return;
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Lights/SM_DIWallSocket.SM_DIWallSocket"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!M) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/SM_DIWallSocket isn't imported (run Tools/lights/ue_import_lights.py)")); }
+	for (const DeadIronLights::SocketSpot& S : *Spots)
+	{
+		double X = S.X, Y = S.Y, Z = S.Z, Yaw = S.Yaw;
+		CarryToYard(this, X, Y, Z, Yaw);
+		Z += Found - Planned;
+		SocketAt.Add(FVector(X, Y, Z));
+		SocketRot.Add(FRotator(0.f, float(Yaw), 0.f));
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+		C->SetupAttachment(GetRootComponent());
+		C->SetUsingAbsoluteLocation(true);
+		C->SetUsingAbsoluteRotation(true);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetStaticMesh(M);
+		C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		C->SetCollisionResponseToAllChannels(ECR_Ignore);
+		C->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+		C->RegisterComponent();
+		C->SetWorldLocationAndRotation(SocketAt.Last(), SocketRot.Last());
+		Sockets.Add(C);
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %d wall sockets on %s"), Sockets.Num(), *UDIWorkLightSubsystem::MapOf(W));
+}
+
+int32 ADIWorkPower::NumSockets() const { return SocketAt.Num(); }
+
+UStaticMeshComponent* ADIWorkPower::SocketMesh(int32 S) const { return Sockets.IsValidIndex(S) ? Sockets[S].Get() : nullptr; }
+
+bool ADIWorkPower::SocketOutlet(int32 S, int32 Outlet, FVector& At, FRotator& Rot) const
+{
+	if (!SocketAt.IsValidIndex(S)) return false;
+	const FName Name(*FString::Printf(TEXT("Outlet%d"), Outlet));
+	const UStaticMeshComponent* C = SocketMesh(S);
+	if (C && C->DoesSocketExist(Name)) At = C->GetSocketLocation(Name);
+	else
+	{
+		const FRotationMatrix R(SocketRot[S]);
+		At = SocketAt[S] + R.GetUnitAxis(EAxis::X) * FaceOut + R.GetUnitAxis(EAxis::Y) * (Outlet == 0 ? -OutletAcross : OutletAcross);
+	}
+	// (Pins into the wall: the plug faces back at it.)
+	Rot = FRotator(0.f, SocketRot[S].Yaw + 180.f, 0.f);
+	return true;
+}
+
+int32 ADIWorkPower::SocketLookedAt(const FVector& Eye, const FVector& Dir, float Reach, float& Dist) const
+{
+	UWorld* W = GetWorld();
+	int32 Best = -1;
+	float BestD = Reach;
+	for (int32 S = 0; S < SocketAt.Num(); ++S)
+	{
+		FBox Box = FBox::BuildAABB(SocketAt[S] + SocketRot[S].Vector() * 2.5, FVector(9.0));
+		if (const UStaticMeshComponent* C = SocketMesh(S))
+			if (C->GetStaticMesh()) Box = C->Bounds.GetBox();
+		Box = Box.ExpandBy(4.0);
+		const FVector End = Eye + Dir * Reach;
+		if (!FMath::LineBoxIntersection(Box, Eye, End, End - Eye)) continue;
+		const float D = float(FVector::Dist(Eye, Box.GetCenter()));
+		if (D >= BestD) continue;
+		// (Not through a wall.)
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkSocketLook), false);
+		if (W && W->LineTraceSingleByChannel(Hit, Eye, Box.GetCenter(), ECC_Visibility, Q) && Hit.Distance < D - 12.f && Hit.GetComponent() != SocketMesh(S)) continue;
+		BestD = D;
+		Best = S;
+	}
+	if (Best >= 0) Dist = BestD;
+	return Best;
+}
+
+bool ADIWorkPower::GenOutlet(const AActor* Gen, int32 Outlet, FVector& At, FRotator& Rot) const
+{
+	if (!IsValid(Gen)) return false;
+	// Its outlets in a row along the middle of its long side (its own +y), two thirds up.
+	const FBox B = Gen->CalculateComponentsBoundingBoxInLocalSpace(true);
+	if (!B.IsValid) return false;
+	const FVector Lo = B.Min, Hi = B.Max;
+	const int32 N = FMath::Max(1, Rules().Outlets);
+	const double Along = (Lo.X + Hi.X) / 2.0 + (double(Outlet) - (N - 1) / 2.0) * 7.0;
+	const FVector Local(Along, Hi.Y + 0.5, Lo.Z + (Hi.Z - Lo.Z) * 0.62);
+	const FTransform T = Gen->GetActorTransform();
+	At = T.TransformPosition(Local);
+	Rot = (-T.GetRotation().GetRightVector()).Rotation();
+	Rot.Pitch = 0.f;
+	return true;
+}
+
+bool ADIWorkPower::CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, int32& Outlet, FString& Why) const
+{
+	if (!L) return false;
+	const DeadIronLights::EPlugAt At = Gen ? DeadIronLights::EPlugAt::Generator : DeadIronLights::EPlugAt::Wall;
+	const int32 Has = Gen ? Rules().Outlets : Rules().SocketOutlets;
+	if (Gen ? !IsGenerator(Gen) : !SocketAt.IsValidIndex(S))
+	{
+		Why = TEXT("Nothing to plug it into there");
+		return false;
+	}
+	// The lights as the rules see them: where each stands and where its plug is (the generators by their order here).
+	TArray<AActor*> Gens = Generators();
+	std::vector<DeadIronLights::Lamp> Lamps;
+	size_t Which = 0;
+	TArray<int32> Taken;
+	UWorld* W = GetWorld();
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
+	{
+		DeadIronLights::Lamp Lp;
+		const FVector P = It->LeadOut();
+		Lp.X = P.X;
+		Lp.Y = P.Y;
+		Lp.Z = P.Z;
+		Lp.P.At = DeadIronLights::EPlugAt(It->PlugAt());
+		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? Gens.IndexOfByKey(It->PlugGenerator()) : -1);
+		if (*It == L) Which = Lamps.size();
+		else if ((Gen && It->PlugGenerator() == Gen && Lp.P.At == DeadIronLights::EPlugAt::Generator) || (!Gen && Lp.P.At == DeadIronLights::EPlugAt::Wall && It->PlugSocket() == S))
+			Taken.Add(It->PlugOutlet());
+		Lamps.push_back(Lp);
+	}
+	const int32 Index = Gen ? Gens.IndexOfByKey(const_cast<AActor*>(Gen)) : S;
+	FVector To;
+	FRotator Rot;
+	if (Gen) GenOutlet(Gen, 0, To, Rot);
+	else SocketOutlet(S, 0, To, Rot);
+	std::string Err;
+	if (!DeadIronLights::CanPlug(Rules(), Lamps, Which, At, Index, To.X, To.Y, To.Z, &Err))
+	{
+		Why = FString(UTF8_TO_TCHAR(Err.c_str()));
+		Why = FString::Printf(TEXT("%s%s"), *Why.Left(1).ToUpper(), *Why.Mid(1));
+		return false;
+	}
+	Outlet = -1;
+	for (int32 O = 0; O < Has && Outlet < 0; ++O)
+		if (!Taken.Contains(O)) Outlet = O;
+	if (Outlet < 0)
+	{
+		Why = TEXT("Every outlet is in use");
+		return false;
+	}
+	return true;
+}
+
 FVector ADIWorkPower::OutOfShed() const
 {
 	const DeadIronLights::ShedBox* B = Shed();
@@ -283,6 +474,7 @@ void ADIWorkPower::Tell(const AActor* Gen, const FString& Say) const
 void ADIWorkPower::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (!bSocketsUp) PutUpSockets();
 	if (HasAuthority())
 	{
 		if (!PendingLoad.IsEmpty() && Generators().Num() > 0)
@@ -323,31 +515,77 @@ void ADIWorkPower::HostStep(float Dt)
 		const FVector L = A->GetActorLocation();
 		Sim.push_back(DeadIronLights::Generator{L.X, L.Y, L.Z, G.bRunning, double(G.FuelL)});
 	}
-	// The lights: plugged in where they stand.
+	// The lights: their power from where their plugs are (a plug its lead no longer reaches is pulled out).
 	TArray<ADIWorkLight*> Lights;
 	std::vector<DeadIronLights::Lamp> Want;
+	std::vector<DeadIronLights::WallSocket> Walls;
+	for (int32 S = 0; S < SocketAt.Num(); ++S)
+	{
+		FVector At;
+		FRotator Rot;
+		SocketOutlet(S, 0, At, Rot);
+		Walls.push_back(DeadIronLights::WallSocket{At.X, At.Y, At.Z});
+	}
 	UWorld* W = GetWorld();
 	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
 	{
 		const DeadIronLights::Kind* K = It->Info();
-		const FVector L = It->GetActorLocation();
+		const FVector L = It->LeadOut();
+		DeadIronLights::Lamp Lp{L.X, L.Y, L.Z, K ? K->Watts : 0.0, It->IsOn()};
+		Lp.P.At = DeadIronLights::EPlugAt(It->PlugAt());
+		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It->PlugGenerator()) : -1);
+		// (A wall socket not up yet, or a generator not shown yet: a loaded game's plug stays in, without power.)
+		if ((Lp.P.At == DeadIronLights::EPlugAt::Wall && !bSocketsUp) || (Lp.P.At == DeadIronLights::EPlugAt::Generator && Lp.P.Index < 0 && IsValid(It->PlugGenerator())))
+			Lp.P = DeadIronLights::Plug{};
+		// (The generator's outlets are on its side: its lead reaches there.)
+		if (Lp.P.At == DeadIronLights::EPlugAt::Generator && Lp.P.Index >= 0)
+		{
+			FVector At;
+			FRotator Rot;
+			if (GenOutlet(GenActors[Lp.P.Index], 0, At, Rot))
+			{
+				DeadIronLights::Generator& G = Sim[size_t(Lp.P.Index)];
+				G.X = At.X;
+				G.Y = At.Y;
+				G.Z = At.Z;
+			}
+		}
+		// In someone's hand: they may walk off with it no further than the lead.
+		if (Lp.P.At == DeadIronLights::EPlugAt::Hand)
+		{
+			const APawn* H = It->PlugHolder();
+			if (!IsValid(H) || !DeadIronLights::Reaches(P, L.X, L.Y, L.Z, H->GetActorLocation().X, H->GetActorLocation().Y, H->GetActorLocation().Z))
+			{
+				if (IsValid(H))
+					if (UDIWorkLightHands* Hands = H->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(TEXT("The lead won't reach any further: the plug slips out of your hand"));
+				It->HostCoil();
+				Lp.P = DeadIronLights::Plug{};
+			}
+		}
 		Lights.Add(*It);
-		Want.push_back(DeadIronLights::Lamp{L.X, L.Y, L.Z, K ? K->Watts : 0.0, It->IsOn(), InShed(L + FVector(0, 0, 20))});
+		Want.push_back(Lp);
 	}
-	const std::vector<int> Fed = DeadIronLights::Feed(P, Want, Sim);
+	const std::vector<DeadIronLights::Fed> Fed = DeadIronLights::Feed(P, Want, Walls, Sim);
 	const std::vector<double> Loads = DeadIronLights::Loads(Want, Fed, Sim.size());
+	const std::vector<int> InGen = DeadIronLights::Plugged(Fed, Sim.size());
 	for (int32 I = 0; I < Lights.Num(); ++I)
 	{
-		const int F = Fed[size_t(I)];
-		Lights[I]->HostFeed(F >= 0 ? GenActors[F] : nullptr, F != DeadIronLights::FeedNone);
+		const DeadIronLights::Fed& F = Fed[size_t(I)];
+		if (F.bPulledOut)
+		{
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s's plug pulled out (the lead won't reach)"), *Lights[I]->GetName());
+			if (APawn* By = Lights[I]->Pusher())
+				if (UDIWorkLightHands* Hands = By->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(FString::Printf(TEXT("The %s's plug pulls out: its lead won't reach"), *Lights[I]->Label()));
+			Lights[I]->HostCoil();
+		}
+		Lights[I]->HostFeed(F.Generator >= 0 ? GenActors[F.Generator] : nullptr, F.bPowered && !F.bPulledOut);
 	}
 	// Each generator runs on for the step.
 	for (int32 I = 0; I < GenActors.Num(); ++I)
 	{
 		FDIGenerator& G = HostGen(GenActors[I]);
 		G.LoadW = float(Loads[size_t(I)]);
-		G.Plugged = 0;
-		for (int F : Fed) G.Plugged += F == I ? 1 : 0;
+		G.Plugged = uint8(InGen[size_t(I)]);
 		DeadIronLights::Generator& S = Sim[size_t(I)];
 		const DeadIronLights::EGenEvent E = DeadIronLights::Run(P, S, Loads[size_t(I)], double(Dt));
 		G.FuelL = float(S.FuelL);

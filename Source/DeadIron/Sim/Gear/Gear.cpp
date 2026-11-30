@@ -61,6 +61,8 @@ bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth)
 	return std::sqrt(Dx * Dx + Dy * Dy) <= Far && std::fabs(Dz) <= 250.0;
 }
 
+bool CanReachShelf(double Dx, double Dy, double Dz) { return std::sqrt(Dx * Dx + Dy * Dy) <= ShelfReach && Dz >= -5.0 && Dz <= ShelfTop; }
+
 double Wrap(double Deg)
 {
 	double D = std::fmod(Deg + 180.0, 360.0);
@@ -83,4 +85,17 @@ Pose Follow(const Pose& Now, const Pose& Want, double Dt)
 }
 
 double StepPushReach(double Now, int NotchesFurther) { return std::clamp(Now + NotchesFurther * ReachStep, PushReachMin, PushReachMax); }
+
+double StepStandRaise(double Now, int NotchesUp)
+{
+	const double Notch = std::round(Now / StandRaiseStep);
+	return std::clamp((Notch + NotchesUp) * StandRaiseStep, 0.0, StandRaiseMax);
+}
+
+double StandRaiseUnder(double Gap)
+{
+	// (Half a centimetre under her: set just touching, never into her.)
+	if (Gap < 0.5) return -1.0;
+	return std::min(StandRaiseMax, std::floor((Gap - 0.5) / StandRaiseStep) * StandRaiseStep);
+}
 } // namespace DeadIronGear

@@ -5,9 +5,13 @@
 #include "Kit/DIKitItem.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Condition/DIConditionSubsystem.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Gear/DIGearSubsystem.h"
+#include "Gear/Gear.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -165,6 +169,83 @@ const UStaticMeshComponent* UDITeardownComponent::JackMeshAt(int32 Place) const
 	return nullptr;
 }
 
+UDITeardownComponent* UDITeardownComponent::PlaceNear(const UWorld* W, const FVector& At, float MaxCm, int32& OutPlace, FVector& OutPoint)
+{
+	UDITeardownComponent* Best = nullptr;
+	OutPlace = -1;
+	double BestD = FMath::Square(double(MaxCm));
+	if (!W) return nullptr;
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+	{
+		if (FVector::DistSquared2D(It->GetActorLocation(), At) > FMath::Square(1200.0)) continue;
+		UDITeardownComponent* TD = It->FindComponentByClass<UDITeardownComponent>();
+		for (int32 p = 0; TD && p < TD->JackPlaceCount(); p++)
+		{
+			FVector Pt, Along;
+			if (!TD->JackPlaceAt(p, Pt, Along)) continue;
+			const double D = FVector::DistSquared2D(Pt, At);
+			if (D >= BestD) continue;
+			BestD = D;
+			Best = TD;
+			OutPlace = p;
+			OutPoint = Pt;
+		}
+	}
+	return Best;
+}
+
+int32 UDITeardownComponent::JackPlaceWheel(int32 Place) const
+{
+	const auto& P = JackPlaces();
+	return Place >= 0 && Place < int32(P.size()) ? P[size_t(Place)].Wheel : -1;
+}
+
+bool UDITeardownComponent::HasStand(int32 Place, float* OutHeadZ) const
+{
+	for (const TPair<int32, float>& S : Stands)
+		if (S.Key == Place)
+		{
+			if (OutHeadZ) *OutHeadZ = S.Value;
+			return true;
+		}
+	return false;
+}
+
+void UDITeardownComponent::FindStands()
+{
+	// The stands on the floor under her points: each holds her at the point it stands under.
+	Stands.Reset();
+	uint32 Mask = 0;
+	const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	if (G)
+		for (const UDIGearSubsystem::FStandAt& S : G->StandsDown())
+		{
+			if (FVector::DistSquared2D(S.Head, GetOwner()->GetActorLocation()) > FMath::Square(1000.0)) continue;
+			int32 Best = -1;
+			double BestD = FMath::Square(DeadIronGear::StandHoldsCm);
+			for (int32 p = 0; p < JackPlaceCount(); p++)
+			{
+				FVector Pt, Along;
+				if (!JackPlaceAt(p, Pt, Along)) continue;
+				const double D = FVector::DistSquared2D(Pt, S.Head);
+				// (Under the point: its head below it, not standing beside her higher than she is.)
+				if (D < BestD && S.Head.Z < Pt.Z + 10.0)
+				{
+					BestD = D;
+					Best = p;
+				}
+			}
+			if (Best < 0 || HasStand(Best)) continue;
+			Stands.Add(TPair<int32, float>(Best, float(S.Head.Z)));
+			if (Best < 32) Mask |= 1u << uint32(Best);
+		}
+	if (Mask != StandMask)
+	{
+		StandMask = Mask;
+		MirrorRules();
+	}
+}
+
 FString UDITeardownComponent::JackPlaceName(int32 Place) const
 {
 	const auto& P = JackPlaces();
@@ -225,6 +306,11 @@ void UDITeardownComponent::MirrorRules()
 		if (J.Wheel >= 0 && J.Wheel < int32(P.size()))
 			for (int32 i = 0; i < 32; i++)
 				if (P[size_t(J.Wheel)].Lifts & (1u << unsigned(i))) Rules.Jacked.insert(i);
+	// (And on an axle stand there: held up as well as on a jack.)
+	for (const TPair<int32, float>& S : Stands)
+		if (S.Key >= 0 && S.Key < int32(P.size()))
+			for (int32 i = 0; i < 32; i++)
+				if (P[size_t(S.Key)].Lifts & (1u << unsigned(i))) Rules.Jacked.insert(i);
 	Rules.WheelLoad.assign(32, 1e9);
 	for (int32 i = 0; i < 32; i++)
 		if (FreeWheels & (1 << i)) Rules.WheelLoad[size_t(i)] = 0;
@@ -655,6 +741,16 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 				F.P = P[p].P;
 				F.Lift = P[p].Wheel >= 0 ? -1.0 : double(JackLift(int32(p)));
 				if (F.Lift < 0) F.Base = -1;
+				F.Head = DeadIronSim::FrameJack::NoHead;
+			}
+			// The axle stands under her: each a fixed head at its point (she rests on it let down).
+			FindStands();
+			for (const TPair<int32, float>& St : Stands)
+			{
+				DeadIronSim::FrameJack F;
+				F.P = P[size_t(St.Key)].P;
+				F.Head = double(St.Value) / 100.0;
+				S->FrameJacks.push_back(F);
 			}
 			if (Free != FreeWheels) FreeWheels = Free;
 			// Old paint and fresh blasted steel in the weather.
@@ -677,7 +773,11 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			}
 		}
 	}
-	else if (!bShownOnce) ShowAll();
+	else
+	{
+		if (!bShownOnce) ShowAll();
+		FindStands();
+	}
 	if (bWorkWaiting) OnRep_Work();
 	ShowWork(DeltaTime);
 	ShowHinges(DeltaTime);
@@ -691,7 +791,11 @@ void UDITeardownComponent::OnRep_Gone()
 	MirrorRules();
 	ShowAll();
 }
-void UDITeardownComponent::OnRep_Opened() { MirrorRules(); }
+void UDITeardownComponent::OnRep_Opened()
+{
+	MirrorRules();
+	ShowNuts();
+}
 void UDITeardownComponent::OnRep_Jacks()
 {
 	MirrorRules();
@@ -727,6 +831,117 @@ void UDITeardownComponent::ShowAll()
 	}
 	// (Her model is built when her kind arrives: until then there is nothing to show on.)
 	bShownOnce = bAnyMesh;
+	ShowNuts();
+}
+
+namespace DITeardownNuts
+{
+UStaticMesh* NutMesh()
+{
+	static TWeakObjectPtr<UStaticMesh> Cached;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		// Tools/workshop/make_wheel_nut.py, imported by Tools/ue_build_workshop.py.
+		Cached = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, TEXT("/Game/Workshop/SM_WheelNut.SM_WheelNut"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	}
+	return Cached.Get();
+}
+
+// The nut's own axis and which way along it its top is (it stands from its seat at the origin; the
+// glTF importer's frame is found from the mesh, not assumed): its shortest side.
+FVector NutUp(const UStaticMesh* M)
+{
+	const FBox B = M->GetBoundingBox();
+	const FVector E = B.GetExtent(), C = B.GetCenter();
+	const int32 Ax = E.X <= E.Y && E.X <= E.Z ? 0 : (E.Y <= E.Z ? 1 : 2);
+	FVector Up = FVector::ZeroVector;
+	Up[Ax] = C[Ax] >= 0.0 ? 1.0 : -1.0;
+	return Up;
+}
+
+// A wheel's studs: the axle's axis in her glTF frame (the coordinate every stud shares), which way is
+// out (its sign), and the studs' circle's radius (m).
+bool WheelStuds(const DeadIronWorkshop::Place& P, int32& OutAxis, double& OutSign, double& OutRadius)
+{
+	if (P.Bolts.size() < 3) return false;
+	double Spread[3] = {0, 0, 0};
+	for (int32 A = 0; A < 3; ++A)
+	{
+		double Lo = 1e9, Hi = -1e9;
+		for (const DeadIronSim::V3& B : P.Bolts)
+		{
+			const double V = A == 0 ? B.x : (A == 1 ? B.y : B.z);
+			Lo = FMath::Min(Lo, V);
+			Hi = FMath::Max(Hi, V);
+		}
+		Spread[A] = Hi - Lo;
+	}
+	OutAxis = Spread[0] <= Spread[1] && Spread[0] <= Spread[2] ? 0 : (Spread[1] <= Spread[2] ? 1 : 2);
+	const DeadIronSim::V3& B0 = P.Bolts[0];
+	const double Along = OutAxis == 0 ? B0.x : (OutAxis == 1 ? B0.y : B0.z);
+	OutSign = Along >= 0.0 ? 1.0 : -1.0;
+	double R = 0;
+	for (const DeadIronSim::V3& B : P.Bolts)
+		R += FMath::Sqrt((OutAxis == 0 ? 0 : B.x * B.x) + (OutAxis == 1 ? 0 : B.y * B.y) + (OutAxis == 2 ? 0 : B.z * B.z));
+	OutRadius = R / double(P.Bolts.size());
+	return OutRadius > 0.01;
+}
+} // namespace DITeardownNuts
+
+void UDITeardownComponent::ShowNuts()
+{
+	ADITruck* T = Truck();
+	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
+	UStaticMesh* Nut = DITeardownNuts::NutMesh();
+	if (!T || !R || !Nut || GetNetMode() == NM_DedicatedServer) return;
+	const FVector NutUp = DITeardownNuts::NutUp(Nut);
+	for (const DeadIronWorkshop::Place& P : R->Places)
+	{
+		if (P.Drawn != DeadIronWorkshop::EDrawn::Wheel) continue;
+		const FName N = Un(P.Id);
+		UStaticMeshComponent* Wheel = T->PartMesh(N);
+		int32 Axis = 0;
+		double Sign = 1.0, Radius = 0.0;
+		if (!Wheel || !DITeardownNuts::WheelStuds(P, Axis, Sign, Radius)) continue;
+		// Done up: every stud whose bolt isn't out, while the wheel is on her.
+		const int32 Count = FMath::Min(int32(P.Bolts.size()), 31);
+		const int32 All = (1 << Count) - 1;
+		const int32 Want = IsGone(N) ? 0 : (All & ~BoltsOut(N));
+		const int32* Had = NutShown.Find(N);
+		if (Had && *Had == Want) continue;
+		NutShown.Add(N, Want);
+		TObjectPtr<UInstancedStaticMeshComponent>& C = Nuts.FindOrAdd(N);
+		if (!C)
+		{
+			C = NewObject<UInstancedStaticMeshComponent>(T, *FString::Printf(TEXT("Nuts_%s"), *N.ToString()));
+			C->SetStaticMesh(Nut);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCanEverAffectNavigation(false);
+			C->SetupAttachment(Wheel);
+			C->RegisterComponent();
+		}
+		C->ClearInstances();
+		// Out along the axle, turned from the nut's own up; sized to the wheel's studs (27 mm across the
+		// flats on a 141 mm stud circle, as the Ranger's).
+		DeadIronSim::V3 OutG(0, 0, 0);
+		(Axis == 0 ? OutG.x : (Axis == 1 ? OutG.y : OutG.z)) = Sign;
+		const FVector Out = DIPartShapes::DirToMesh(Kind(), OutG);
+		const FQuat Turn = FQuat::FindBetweenNormals(NutUp, Out);
+		const float Scale = float(FMath::Clamp(Radius / 0.141, 0.4, 1.3));
+		for (int32 I = 0; I < Count; ++I)
+			if (Want & (1 << I))
+				C->AddInstance(FTransform(Turn, DIPartShapes::ToMesh(Kind(), P.Bolts[size_t(I)]), FVector(Scale)), false);
+	}
+}
+
+int32 UDITeardownComponent::NutsDrawn(FName Wheel) const
+{
+	int32 N = 0;
+	for (const TPair<FName, TObjectPtr<UInstancedStaticMeshComponent>>& KV : Nuts)
+		if (KV.Value && (Wheel.IsNone() || KV.Key == Wheel)) N += KV.Value->GetInstanceCount();
+	return N;
 }
 
 void UDITeardownComponent::ShowHinges(float Dt)

@@ -139,16 +139,61 @@ std::vector<V3> RigPoints(const VehicleSpec& T, ERig R)
 	return P;
 }
 
-ERig RigNear(const TruckSim& Sim, const TruckState& S, const V3& Hook, double Reach, double WholeAbove)
+Reach EyeReach() { return Reach{0.6, 0.25, 1.2}; }
+Reach BumperReach() { return Reach{1.0, 0.3, 1.8}; }
+
+namespace
+{
+double Flat(const V3& A, const V3& B) { return std::sqrt((A.x - B.x) * (A.x - B.x) + (A.z - B.z) * (A.z - B.z)); }
+// How far the hook's height is outside the band over the point (+ too low, - too high).
+double UpMiss(const V3& Point, const V3& Hook, const Reach& R)
+{
+	const double Dy = Hook.y - Point.y;
+	if (Dy < -R.Below) return -R.Below - Dy;
+	if (Dy > R.Above) return R.Above - Dy;
+	return 0.0;
+}
+} // namespace
+
+bool InReach(const V3& Point, const V3& Hook, const Reach& R) { return Flat(Point, Hook) <= R.Across && UpMiss(Point, Hook, R) == 0.0; }
+
+double ReachMiss(const V3& Point, const V3& Hook, const Reach& R)
+{
+	const double H = std::max(0.0, Flat(Point, Hook) - R.Across), U = UpMiss(Point, Hook, R);
+	return std::sqrt(H * H + U * U);
+}
+
+Miss MissFor(const V3& Point, const V3& Hook, const Reach& R, const V3& RailDir)
+{
+	Miss M;
+	const double Dx = Point.x - Hook.x, Dz = Point.z - Hook.z;
+	const double L = std::sqrt(RailDir.x * RailDir.x + RailDir.z * RailDir.z);
+	const double Ux = L > 1e-9 ? RailDir.x / L : 1.0, Uz = L > 1e-9 ? RailDir.z / L : 0.0;
+	M.Along = Dx * Ux + Dz * Uz;
+	const double Off = std::fabs(-Dx * Uz + Dz * Ux);
+	M.Across = std::max(0.0, Off - R.Across);
+	// (Once over it, take the hook to the middle of its band, or just into it from outside.)
+	const double U = UpMiss(Point, Hook, R);
+	M.Up = U > 0 ? U + 0.05 : (U < 0 ? U - 0.1 : 0.0);
+	return M;
+}
+
+V3 BumperMiddle(const VehicleSpec& T, bool bFront)
+{
+	return V3(0, T.Body.RubY, bFront ? std::min(T.Body.RubEnds0, T.Body.RubEnds1) : std::max(T.Body.RubEnds0, T.Body.RubEnds1));
+}
+
+ERig RigNear(const TruckSim& Sim, const TruckState& S, const V3& Hook, double WholeAbove, bool bNoFront)
 {
 	const VehicleSpec& T = Sim.Spec();
 	const double Front = std::min(T.Body.RubEnds0, T.Body.RubEnds1);
 	const double Back = std::max(T.Body.RubEnds0, T.Body.RubEnds1);
-	const V3 F = Sim.DesignToWorld(S, V3(0, T.Body.RubY, Front));
-	const V3 B = Sim.DesignToWorld(S, V3(0, T.Body.RubY, Back));
-	const double Df = (Hook - F).Length(), Db = (Hook - B).Length();
-	if (Df <= Reach && Df <= Db) return ERig::Front;
-	if (Db <= Reach) return ERig::Rear;
+	const V3 F = Sim.DesignToWorld(S, BumperMiddle(T, true));
+	const V3 B = Sim.DesignToWorld(S, BumperMiddle(T, false));
+	const Reach R = BumperReach();
+	const bool bF = !bNoFront && InReach(F, Hook, R), bB = InReach(B, Hook, R);
+	if (bF && (!bB || Flat(F, Hook) <= Flat(B, Hook))) return ERig::Front;
+	if (bB) return ERig::Rear;
 	// Over her middle (her centre of mass), above her roof.
 	double Top = T.Body.RubY;
 	for (const V3& P : T.Body.Points) Top = std::max(Top, P.y);

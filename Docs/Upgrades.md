@@ -15,7 +15,7 @@ and is saved with the game.
 `Data/Upgrades/upgrades.json`: 43 upgrades in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
-The ones not built yet are listed on the page as coming, with when. Further vehicles aren't upgrades:
+The ones not built yet are not listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
 the core's Vehicles page sells them.
 
 On sale now (stage C0), with what each does in the game:
@@ -30,11 +30,12 @@ On sale now (stage C0), with what each does in the game:
 | Battery charger | £200 | Workbench | A charged pair of batteries always ready by the bench |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
 | Axle stands and engine stand | £150 | | All four axle stands and the engine stand (none stand in a new shed): a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
+| Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/make_upgrade_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
 | Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The shed's portable generator (tagged; it stood untagged in the shed before): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md) |
 | Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
-| Shelving | £160 | | The shelves and what's on them, the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
+| Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md), the ladder and the crowbar; a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
 | Roof gutters and water butt | £120 | | A gutter along the front, a downpipe and a butt at the corner; a can of water always under its tap |
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |
@@ -74,7 +75,7 @@ no two faces z-fight, and CI checks the committed models are what it makes.
 | `Upgrades/UDIUpgradeSubsystem` | Every machine: the catalogue, the props by upgrade (actors tagged `DIUpgrade_<id>`), shows the owned ones' props and hides the rest (no collision), lights them (`light`: fluorescents and floodlights on the shed's switch, the stove's flickering glow), `Boost(World, What, At)`. Host: `HostBuy` (the rules, then the contract core's `HostCharge`, label "Shed: <name>"), `HostGrant` (the shop's later Shed aisle, or a test), `HostUse` (the stove, the wireless), keeps the kit to hand, gives every character its `UDIUpgradeHands`; registers the board's page and the save's `upgrades` section |
 | `Upgrades/ADIUpgradeState` | One per level, spawned by the host: replicates the owned ids; every machine's subsystem applies them |
 | `Upgrades/UDIUpgradeHands` | A player's hands: the page's Buy goes to the host (`ServerBuy`, checked within 6 m of a board) and the host's answer comes back on the prompt line and the page; looking at the stove or the wireless, the prompt says what **E** / **A** does there (`ServerUse`) |
-| `Upgrades/SDIUpgradesPage` | The noticeboard's **Upgrades** page (`Shed/DIBoardPages`, order 30): on sale first by group, each with what it gives and **Buy £n** (greyed with the reason when the team can't afford it), "In the shed" when owned, "needs the X first", then what's coming later and when. Built again when the owned list or the purse changes |
+| `Upgrades/SDIUpgradesPage` | The noticeboard's **Upgrades** page (`Shed/DIBoardPages`, order 30): on sale first by group, each with what it gives and **Buy £n** (greyed with the reason when the team can't afford it), "In the shed" when owned, "needs the X first". Upgrades not built yet aren't listed. Built again when the owned list or the purse changes |
 | `Upgrades/ADIUpgradeTest` | The hands-off check (below) |
 
 Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands` multiplies the jack's

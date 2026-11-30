@@ -25,6 +25,14 @@
 // the finish the page described. What has been bought today comes off the day's stock. Loose parts
 // lying by the delivery spot that are not unused deliveries can be sold to Mr Hughes: the host makes an
 // offer (HostOffer) and, when it is taken, pays the purse and takes the parts away (HostSell).
+//
+// The shelves (the person, 2026-11-30: "add shelves into the shed for consumable to be delivered to. Items
+// should be placeable on these shelves"): two racks stand by the parts book from the start (Data/Shed/
+// layout.json "delivery shelves" and "supplies shelves"). A consumable that comes as a thing (a jerry can,
+// oil, batteries) is laid on a free board of the delivery shelves (then of the shelves upgrade's racks once
+// bought: every prop tagged DIShopShelf that is shown), and only on the delivery spot when they are full.
+// What is on the shelf of supplies shows on the supplies shelves: a prop tagged DIShopStock_<class> (grit,
+// primer, paint, coat) stands there, on every machine, while the shelf has any of that class.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -65,7 +73,8 @@ public:
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
-	static const FName BookTag, DeliveryTag;
+	static const FName BookTag, DeliveryTag, ShelfTag, FirstShelfTag;
+	static const TCHAR* StockTagStart;
 	// Every machine: the parts books in the level (looked for again while there are none), the delivery
 	// spot (false: the level has none), and the team's money (the contract core's purse; 0 without one).
 	const TArray<TWeakObjectPtr<AActor>>& Books();
@@ -121,6 +130,20 @@ public:
 	// A guest's machine: the host's shelf, as sent.
 	void GuestSetShelf(const TArray<FString>& Keys, const TArray<float>& Amounts);
 
+	// ---- the shelves deliveries go on ----
+	// Every machine: the shed's racks a delivery may be laid on that are shown now (the delivery shelves
+	// first, then the shelves upgrade's once bought).
+	TArray<AActor*> Racks();
+	// Host: a free place on a board of those racks for a thing Size big (cm): where the middle of its bottom
+	// goes and the rack's turn. False: no rack here, or no room on them.
+	bool ShelfPlace(const FVector& Size, FVector& OutFoot, FQuat& OutTurn);
+	// Host: lays a thing of the kit on the shelves. False (and it stays where it is) with no room.
+	bool HostShelve(class ADIKitItem* Item);
+	// Every machine: the stock props on the supplies shelves (tagged DIShopStock_<class>), and how many
+	// of them show now.
+	int32 StockProps();
+	int32 StockShown();
+
 	// ---- second-hand parts, stock and selling ----
 	static const DeadIronShop::TradeTuning& TradeRules();
 	// Every machine: the shop's day (the contract book's clock; 0 without one).
@@ -141,6 +164,15 @@ private:
 	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0;
 	TArray<FGoods> Goods;
 	int32 OrderCount = 0, NextSlot = 0;
+	TArray<TWeakObjectPtr<AActor>> RackList, StockList;
+	double RacksLookedAt = -1.0, StockLookedAt = -1.0;
+	int32 StockFor = -1, StockSeen = -1;
+	// Where things were shelved this frame (a thing just made may not be in the way of a query yet).
+	TArray<FVector> ShelvedNow;
+	uint64 ShelvedFrame = 0;
+	void ShowStock();
+	// Whether a lying thing is by the delivery spot (Near) or on one of the racks.
+	bool ByDelivery(const AActor* A, const FVector& Near);
 	DeadIronShop::Shelf OnShelf;
 	int32 ShelfCount = 0;
 	void StartShelf();

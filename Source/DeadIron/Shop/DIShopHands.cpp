@@ -7,6 +7,8 @@
 #include "Game/DIPlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Shop/SDIShopBook.h"
 
@@ -80,7 +82,32 @@ void UDIShopHands::OpenBook()
 	PC->OpenPanel(Panel, Panel->FirstButton());
 }
 
-void UDIShopHands::Order(const TArray<FDIShopLine>& Lines) { ServerOrder(Lines); }
+void UDIShopHands::Order(const TArray<FDIShopLine>& Lines)
+{
+	Ring();
+	ServerOrder(Lines);
+}
+
+USoundBase* UDIShopHands::RingSound()
+{
+	static TWeakObjectPtr<USoundBase> Sound;
+	static bool bLooked = false;
+	if (!bLooked)
+	{
+		bLooked = true;
+		USoundBase* Found = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, TEXT("/Game/Workshop/Sounds/telephone_ring_0.telephone_ring_0"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+		if (Found) Found->AddToRoot();
+		Sound = Found;
+	}
+	return Sound.Get();
+}
+
+void UDIShopHands::Ring()
+{
+	++Rings;
+	// (In your own ear only: it is the earpiece you hear.)
+	if (USoundBase* Sound = RingSound()) UGameplayStatics::PlaySound2D(this, Sound);   // sound-reach: 2D, only the orderer's machine
+}
 void UDIShopHands::SendBack() { ServerSendBack(); }
 void UDIShopHands::AskOffer() { ServerSell(false); }
 void UDIShopHands::TakeOffer() { ServerSell(true); }
@@ -122,7 +149,11 @@ void UDIShopHands::ServerOrder_Implementation(const TArray<FDIShopLine>& Lines)
 	ClientSay(Say, bOk);
 }
 
-void UDIShopHands::OrderVehicle(FName Kind, FName Condition) { ServerOrderVehicle(Kind, Condition); }
+void UDIShopHands::OrderVehicle(FName Kind, FName Condition)
+{
+	Ring();
+	ServerOrderVehicle(Kind, Condition);
+}
 
 void UDIShopHands::ServerOrderVehicle_Implementation(FName Kind, FName Condition)
 {

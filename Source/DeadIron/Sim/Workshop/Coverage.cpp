@@ -204,6 +204,14 @@ Fan Coverage::FanAt(double Dist) const
 	F.Dry = SmoothStep(SFar, SFar + Span, D);
 	F.Flow *= 1.0 - SmoothStep(SFar + Span * 0.6, SFar + Out, D);
 	F.Zone = D < SNear ? EZone::Close : (D > SFar + Out ? EZone::Out : (D > SFar ? EZone::Far : EZone::Good));
+	if (T.bEven)
+	{
+		// The same cut at any distance it reaches: the fan's size still follows the distance, its flow
+		// doesn't, nothing lands dry, and it stops at the edge of its reach.
+		F.Flow = T.Rate * Flow * (1.0 - SmoothStep(SFar + Out * 0.8, SFar + Out, D));
+		F.Dry = 0.0;
+		F.Zone = D > SFar + Out ? EZone::Out : EZone::Good;
+	}
 	return F;
 }
 

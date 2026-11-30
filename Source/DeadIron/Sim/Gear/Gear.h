@@ -58,6 +58,12 @@ double SquareAhead(double HalfDepth, double Reach);
 // Whether a put-down the host is asked for is one the square could have shown: within the wheel's
 // furthest reach of the one putting it down (plus slack for lag), and about the floor they stand on.
 bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth);
+// A shelf's board you look at takes what you carry (the person, 2026-11-30: "Items should be placeable on
+// these shelves"): within ShelfReach of your feet across the floor and no higher than ShelfTop above them
+// (cm from your feet to the spot on the board).
+constexpr double ShelfReach = 220.0;
+constexpr double ShelfTop = 200.0;
+bool CanReachShelf(double Dx, double Dy, double Dz);
 
 // ---- pushing ----
 struct Pose
@@ -81,6 +87,19 @@ constexpr double StuckSeconds = 1.0;
 // how near the host wants them.
 constexpr double ReachToTake = 260.0;
 constexpr double HostNear = 450.0;
+
+// ---- the axle stands (the person, 2026-11-30: "put the axle stands underneath a jacked up or hoisted
+// vehicle so that I can set it down on the axle stands", "The axle stands should have adjustable heights") ----
+// Its pin is wound up from the stand's lowest (its model as made) in notches, up to StandRaiseMax (cm).
+constexpr double StandRaiseStep = 2.5;
+constexpr double StandRaiseMax = 32.5;
+// The pin's raise a notch up or down from Now (cm, 0 .. StandRaiseMax).
+double StepStandRaise(double Now, int NotchesUp);
+// Put down under a point of hers Gap cm over the stand's lowest head: the highest notch that fits under it
+// (she comes down at most a notch onto it); below 0 if even its lowest doesn't fit.
+double StandRaiseUnder(double Gap);
+// How far (cm, across the floor) a stand's middle may be from one of her jacking points to hold her there.
+constexpr double StandHoldsCm = 20.0;
 
 // Degrees into -180..180.
 double Wrap(double Deg);

@@ -4,10 +4,10 @@ title: Work lights
 section: The workshop
 order: 6
 keys: E, Left mouse, Mouse wheel, 1, G, Q, J
-keywords: lamp head, click the lamp, stand, work light, worklight, generator, power, plug, plug in, lead, cable, extension, diesel, fuel, jerry can, field, outside, night work, truck bed, load, lights, lamp, flood, floodlight, tripod, trolley, wheeled, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
+keywords: 3 pin plug, three pin plug, socket, wall socket, mains, no power, unplugged, pulled out, lamp head, click the lamp, stand, work light, worklight, generator, power, plug, plug in, lead, cable, extension, diesel, fuel, jerry can, field, outside, night work, truck bed, load, lights, lamp, flood, floodlight, tripod, trolley, wheeled, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
 covers: Docs/Lights.md
 ---
-The shed's **Work lights** upgrade, bought on the noticeboard ([[upgrades]]), stands three portable work lights in the shed, switched off, for working late: a **tripod light** with two LED floods, a **wheeled flood light** on a stand with a cable reel, and a low **under-vehicle light** you can slide under a truck. Push them where you need them and switch them on.
+The shed's **Work lights** upgrade, bought on the noticeboard ([[upgrades]]), stands three portable work lights on the shed floor, switched off and unplugged, for working late: a **tripod light** with two LED floods, a **wheeled flood light** on a stand with a cable reel, and a low **under-vehicle light** you can slide under a truck. Plug them in, push them where you need them and switch them on.
 
 ![work-lights] The work lights in the shed at night, switched on.
 
@@ -35,9 +35,21 @@ You need empty hands to push one (press **1** to put a tool away). Every piece o
 
 > The light switch by the shed's open front works the shed's own lamps, not these. Each work light has its own switch.
 
-## Power, and working in the field
+## Power: plugging a light in
 
-In the shed the lights run off the shed's own sockets. Anywhere else a light needs the **generator**: a 2 kW diesel generator on a frame, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]). A light plugs into it by itself once it stands within **25 m** of the generator while it runs, and you see its orange lead lying across the ground to it. Switched on with no power, a light stays dark until it's plugged in.
+A light only switches on or off when it has **power**. Each one has a 25 m orange lead with a **3-pin plug** on the end, lying coiled by its foot. Plug it into a **wall socket** in the shed (there are double sockets on the back and side walls) for mains power, or into the **generator** out in the field.
+
+| Key | What |
+|---|---|
+| **Left mouse** on the plug (controller **A**), empty hands | Pick the plug up (from by the light's foot, or out of a socket) |
+| **Left mouse** on a wall socket or the generator while holding the plug | Plug it in |
+| **Left mouse** anywhere else, **G** or **1** while holding the plug | Drop it: it coils back by the light |
+
+The prompt says how much lead you have out. A double socket takes two plugs. If you push a light, or carry the generator, further than its lead reaches, the plug pulls out and the light goes dark. Switched on with no power, a light stays dark until it's plugged in again.
+
+## Working in the field
+
+Out of the shed a light needs the **generator**: a 2 kW diesel generator on a frame, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]). Plug a light into one of its four outlets; it has power while the generator runs, and you see its orange lead lying across the ground to it.
 
 | At the generator | What |
 |---|---|
@@ -52,6 +64,6 @@ To take them out to a job:
 1. Carry the generator to a truck with a bed or a deck and put it down on her floor (**Left mouse** at the orange square). It rides with her.
 2. Push each light up to her bed and press **Q** (controller **B**, or **J**) to lift it on. It rides with her too.
 3. At the job, take hold of a light on her bed (a **Left mouse** click on its stand): it comes down onto the ground in front of you. Pick up the generator and put it down near where you'll work.
-4. Start the generator, switch the lights on, and aim them.
+4. Plug each light into the generator, start it, switch the lights on, and aim them. (Lifting a light onto a truck pulls its plug out.)
 
-In co-op anyone can switch or push a light, one person at a time on each, and anyone can start, stop or fill the generator. Where the lights and the generator are, and how much diesel is in its tank, are saved with the game.
+In co-op anyone can switch or push a light, one person at a time on each, and anyone can plug a light in or start, stop or fill the generator. Where the lights and the generator are, where each plug is, and how much diesel is in its tank, are saved with the game.

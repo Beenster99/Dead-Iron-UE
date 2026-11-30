@@ -26,6 +26,9 @@ ignored); this script is their source.
   /Game/Workshop/Sounds
         Data/Sounds/Workshop (Torque Shed's sandblaster and spray gun) and Dead Iron's tool sounds from
         Data/Sounds/DeadIron/Tools (ratchet, pump, clink, drop, hit), named with _ for -.
+  /Game/Workshop/SM_WheelNut
+        the wheel nut (Data/Workshop/WheelNut/wheel_nut.glb, Tools/workshop/make_wheel_nut.py), drawn
+        on every wheel stud done up (DITeardownComponent::ShowNuts). No collision, Nanite off.
 """
 
 import glob
@@ -730,8 +733,43 @@ def sounds():
     log("%d sounds imported to %s" % (len(tasks), SOUND_DIR))
 
 
+def wheel_nut():
+    src = os.path.join(PROJECT, "Data", "Workshop", "WheelNut", "wheel_nut.glb")
+    dest, name = "/Game/Workshop", "SM_WheelNut"
+    t = unreal.AssetImportTask()
+    t.set_editor_property("filename", src)
+    t.set_editor_property("destination_path", dest)
+    t.set_editor_property("destination_name", name)
+    t.set_editor_property("replace_existing", True)
+    t.set_editor_property("automated", True)
+    t.set_editor_property("save", True)
+    asset_tools.import_asset_tasks([t])
+    path = dest + "/" + name
+    mesh = unreal.load_asset(path)
+    if not isinstance(mesh, unreal.StaticMesh):
+        # (Interchange makes a folder of assets for a glb: <dest>/<file>/StaticMeshes/...)
+        found = [a for a in (unreal.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(dest + "/wheel_nut", recursive=True, include_folder=False))
+                 if isinstance(a, unreal.StaticMesh)]
+        if len(found) != 1:
+            raise RuntimeError("no static mesh from " + src)
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            unreal.EditorAssetLibrary.delete_asset(path)
+        unreal.EditorAssetLibrary.rename_asset(found[0].get_path_name().split(".")[0], path)
+        mesh = unreal.load_asset(path)
+    try:
+        ns = mesh.get_editor_property("nanite_settings")
+        if ns.get_editor_property("enabled"):
+            ns.set_editor_property("enabled", False)
+            unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, ns, True)
+    except Exception as e:
+        log("wheel nut: couldn't turn Nanite off (%s)" % e)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    b = mesh.get_bounding_box()
+    log("wheel nut -> %s: %.1f x %.1f x %.1f cm" % (path, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z))
+
+
 def build():
-    for name, fn in (("paint", paint_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds)):
+    for name, fn in (("paint", paint_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut)):
         try:
             fn()
             log("%s done" % name)

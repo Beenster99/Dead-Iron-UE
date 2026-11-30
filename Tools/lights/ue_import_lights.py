@@ -12,8 +12,14 @@ Per light <Id> (Tripod, Trolley, Under) it makes:
     where the lamp shines from, its X along the beam;
   * SM_<Id>Lens: the glowing faces, wearing /Game/Lights/M_DIWorkLens (Glow and Colour parameters: the
     game sets them when the light is switched on).
-The head and lens meshes keep their origin on the pivot, so the game turns them about it. It also makes
-/Game/Lights/M_DILead, the plain orange rubber of each light's extension lead to the generator.
+The body also has a "LeadOut" socket where the light's lead leaves it (models.json lead_m). The head and lens
+meshes keep their origin on the pivot, so the game turns them about it. It also makes /Game/Lights/M_DILead,
+the plain orange rubber of each light's lead, and the fittings (models.json "fittings"):
+  * SM_DIPlug: the 3-pin (13 A) plug on every lead, its origin on the pin face, X along the pins, and a
+    "Cord" socket where the lead goes in (the game draws the lead to it); no collision (it is looked at by a
+    query box the game gives it);
+  * SM_DIWallSocket: the double switched socket on the shed's walls, origin at its back, X out of its face,
+    "Outlet0" and "Outlet1" sockets on its two outlets (where a plug goes), and a box to be looked at.
 
 It checks every slot wears its own material and ends "[DeadIron] lights PASS: N lights" or
 "[DeadIron] lights FAILED: why". Config/DefaultGame.ini cooks /Game/Lights (the game loads by path).
@@ -160,6 +166,9 @@ def main(argv):
             if piece == "body":
                 n = collide(mesh, "hulls", HULLS.get(lid, 6))
                 socket(mesh, "Pivot", pivot, frame)
+                if "lead_m" not in rec:
+                    raise RuntimeError("%s has no lead_m in models.json (re-run blender_work_lights.py)" % lid)
+                socket(mesh, "LeadOut", rec["lead_m"], frame)
             else:
                 n = collide(mesh, "box")
                 socket(mesh, "Beam", rec["beam_m"], frame)
@@ -181,16 +190,39 @@ def main(argv):
             raise RuntimeError("%s lens: slots %s don't wear M_DIWorkLens" % (lid, bad))
         eal.save_loaded_asset(lens)
         done.append(lid)
+    fittings = json.load(open(os.path.join(DATA, "models.json"))).get("fittings", {})
+    made = []
+    for fid, name in (("plug", "SM_DIPlug"), ("wall_socket", "SM_DIWallSocket")):
+        rec = fittings.get(fid)
+        if not rec:
+            raise RuntimeError("models.json has no '%s' fitting (re-run blender_work_lights.py)" % fid)
+        mesh = T.import_mesh(os.path.join(DATA, rec["lod0"]), DEST, name)
+        T.no_nanite(mesh)
+        if fid == "plug":
+            try:
+                sme.remove_collisions(mesh)
+            except Exception:
+                pass
+            socket(mesh, "Cord", rec["cord_m"], frame)
+        else:
+            collide(mesh, "box")
+            for i, at in enumerate(rec["outlets_m"]):
+                socket(mesh, "Outlet%d" % i, at, frame)
+        mi, colour = T.tool_material(rec["images"], os.path.join(DATA, rec["lod0"]), parent)
+        T.wear(mesh, rec["images"], mi, colour)
+        eal.save_loaded_asset(mesh)
+        made.append(name)
+        log("%s: %d sockets" % (name, len(mesh.get_editor_property("sockets"))))
     if eal.does_directory_exist(TEMP):
         eal.delete_directory(TEMP)
     if eal.does_directory_exist(T.TEMP):
         eal.delete_directory(T.TEMP)
     eal.save_directory(DEST, only_if_is_dirty=True, recursive=True)
-    missing = [i for i in ids if i not in done]
+    missing = [i for i in ids if i not in done] + [n for n in ("SM_DIPlug", "SM_DIWallSocket") if n not in made]
     if missing:
         unreal.log_error("[DeadIron] lights FAILED: not imported: %s" % ", ".join(missing))
     else:
-        unreal.log("[DeadIron] lights PASS: %d lights (%s)" % (len(done), ", ".join(done)))
+        unreal.log("[DeadIron] lights PASS: %d lights (%s), plug and wall socket" % (len(done), ", ".join(done)))
 
 
 if __name__ == "__main__":

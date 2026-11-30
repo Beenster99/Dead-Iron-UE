@@ -14,6 +14,7 @@
 //   hingeclick  with its fixings in, one click opens it (it isn't taken off, nothing comes to hand)
 //   liftoff     its fixings out, one click lifts it off into their hands, and it stays there
 //   hingedown   the next click puts it down at the square
+//   nuts        her front left wheel's nuts are drawn on its studs, and one undone comes off it
 #pragma once
 
 #include "CoreMinimal.h"

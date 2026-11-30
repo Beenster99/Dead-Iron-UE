@@ -132,10 +132,17 @@ const ShedBox* Placed::ShedOf(const std::string& Map) const
 	return It == Sheds.end() ? nullptr : &It->second;
 }
 
+const std::vector<SocketSpot>* Placed::SocketsOf(const std::string& Map) const
+{
+	auto It = Sockets.find(Map);
+	return It == Sockets.end() ? nullptr : &It->second;
+}
+
 bool ReadPlaced(const DeadIronSim::Json& J, Placed& Out, std::string* Why)
 {
 	Out.Maps.clear();
 	Out.Sheds.clear();
+	Out.Sockets.clear();
 	if (const DeadIronSim::Json* Sheds = J.Get("sheds"))
 		for (const auto& It : Sheds->O)
 		{
@@ -157,7 +164,25 @@ bool ReadPlaced(const DeadIronSim::Json& J, Placed& Out, std::string* Why)
 			B.Y1 = Box->At(3);
 			B.Floor = It.second.Num("floor");
 			B.Roof = It.second.Num("roof", B.Floor + 500);
+			const DeadIronSim::Json* FA = It.second.Get("floorAt");
+			B.FloorX = FA && FA->IsArray() && FA->Size() == 2 ? FA->At(0) : (B.X0 + B.X1) / 2;
+			B.FloorY = FA && FA->IsArray() && FA->Size() == 2 ? FA->At(1) : (B.Y0 + B.Y1) / 2;
 			Out.Sheds[It.first] = B;
+		}
+	if (const DeadIronSim::Json* Socks = J.Get("sockets"))
+		for (const auto& It : Socks->O)
+		{
+			std::vector<SocketSpot>& L = Out.Sockets[It.first];
+			for (const DeadIronSim::Json& S : It.second.A)
+			{
+				const DeadIronSim::Json* At = S.Get("at");
+				if (!At || !At->IsArray() || At->Size() != 3)
+				{
+					if (Why) *Why = It.first + ": a socket needs \"at\" [x, y, z]";
+					return false;
+				}
+				L.push_back(SocketSpot{At->At(0), At->At(1), At->At(2), S.Num("yaw")});
+			}
 		}
 	const DeadIronSim::Json* Maps = J.Get("maps");
 	if (!Maps || !Maps->IsObject())

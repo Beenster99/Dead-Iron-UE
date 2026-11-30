@@ -58,6 +58,14 @@ public:
 	bool JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const;
 	// The jack drawn at a place (null if none there), and whether it is the real model (the tests).
 	const UStaticMeshComponent* JackMeshAt(int32 Place) const;
+	// The jacking point of any truck nearest At across the floor, within MaxCm (null: none): which truck's,
+	// which point, and where it is in the world.
+	// The wheel a jacking point is that wheel's axle end of (-1: an axle's middle or a sill).
+	int32 JackPlaceWheel(int32 Place) const;
+	static UDITeardownComponent* PlaceNear(const UWorld* W, const FVector& At, float MaxCm, int32& OutPlace, FVector& OutPoint);
+	// An axle stand stands under that point (Gear/DIGearSubsystem's stands on the floor; every machine),
+	// and its head's height (cm, world). Her point rests on it when it is within a centimetre or so of it.
+	bool HasStand(int32 Place, float* OutHeadZ = nullptr) const;
 	const FDIPartFinish* FinishOf(FName Part) const;
 	// Her part's mesh (or her shell's), as the truck draws it.
 	UStaticMeshComponent* MeshOf(FName Part) const;
@@ -171,8 +179,22 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> RamMeshes;
 	mutable std::vector<DeadIronSim::JackPlace> Places;
+	// The axle stands under her points now (every machine, each frame): the point and the head's height (cm).
+	TArray<TPair<int32, float>> Stands;
+	uint32 StandMask = 0;
+	void FindStands();
 	const std::vector<DeadIronSim::JackPlace>& JackPlaces() const;
 	void ShowAll();
 	void ShowHinges(float Dt);
 	void ShowJacks();
+	// Her wheel nuts (the person, 0.5.2: "Please add wheel nuts"): /Game/Workshop/SM_WheelNut drawn on
+	// each wheel stud whose nut is done up, riding round with the wheel; one the spanner undoes comes off.
+	// Every machine, from the replicated bolt lists. NutShown: the wheel's studs drawn (bit i: stud i).
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<class UInstancedStaticMeshComponent>> Nuts;
+	TMap<FName, int32> NutShown;
+	void ShowNuts();
+public:
+	// How many wheel nuts are drawn on her now (the checks), and on one wheel.
+	int32 NutsDrawn(FName Wheel = NAME_None) const;
 };

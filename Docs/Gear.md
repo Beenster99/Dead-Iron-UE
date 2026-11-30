@@ -36,6 +36,14 @@ clear, red where it hits something (`ECC_PhysicsBody`); a notch on its far side.
 The workshop's loose parts, the kit's things (`Gear/DICarryHands`) and the equipment all use it. The host
 checks a put-down is within the furthest the square reaches (`DeadIronGear::HostCanPutDown`).
 
+On a shelf (the person, 2026-11-30: "Items should be placeable on these shelves"): when the look lands on
+a shed prop tagged `DIShelf` (every steel rack: the delivery and supplies shelves and the Shelving
+upgrade's, `"collide": "complex"` in `Data/Shed/layout.json` so each board is hit), the square goes on the
+board looked at (`FDICarryPlace::bShelf`), or the board just behind a front edge or an upright, if it is
+within `ShelfReach` (220 cm) across the floor and `ShelfTop` (200 cm) up (`Sim/Gear CanReachShelf`). The
+same box test turns it red where the thing is too tall for the gap. The host's `HostCanPutDown` already
+allows the height. Checked on the PC by `shop_test`'s `shelf-place` step.
+
 ## The shed's equipment
 
 `Data/Gear/gear.json` names the shed props that move (by `prop`: the actor tag `Prop:<prop>` that
@@ -71,6 +79,36 @@ frame (`OnLoc`, `OnRot`), and every machine sets it there each frame. While it r
 (its parts block the look's line and nothing else, their own collision put back when it comes off), as her
 body is the physics. Picked up again, it comes off her. If she is gone, it lies where it was. Saved as
 where it is. The work lights thread added it for taking the generator out to the field (Docs/Lights.md).
+
+## Axle stands
+
+The person, 2026-11-30: "I should be able to put the axle stands underneath a jacked up or hoisted vehicle
+so that I can set it down on the axle stands" and "The axle stands should have adjustable heights".
+
+- **Under her**: carrying a stand (`UDICarryHands::SnapStand`), the square goes under the truck's jacking
+  point (`Sim/Vehicle/JackPlaces`, the jack's ten places) that you look at (within 15 degrees, 3 m), else the
+  one nearest the square (90 cm). Its floor is traced under the point with her ignored, so the square isn't
+  stopped at her side or put on her body. Red, with the reason in the prompt, where the jack is under that
+  point, a stand is there already, or there isn't room under her for its lowest (it says how much higher to
+  jack her). Put down there (`UDIGearSubsystem::HostPutDown`, `HostStandUnder`), it is wound up to the
+  highest notch under the point (`DeadIronGear::StandRaiseUnder`: she comes down at most a notch onto it).
+- **Its height**: the pin is wound up from the model's own height (its lowest) in 2.5 cm notches up to
+  32.5 cm (`StandRaiseStep`, `StandRaiseMax`), kept in `FDIGearSpot::Raise` (replicated, saved as a sixth
+  field of its line). Looking at a stand on the floor with empty hands, the mouse wheel (D-pad right / left)
+  winds it (`ServerRaise`, `HostRaise`): never while she rests on it, never up into her. The pin and its
+  saddle are drawn out of the stand's tube (`ShowPin`, every machine).
+- **Holding her**: every machine's `UDITeardownComponent::FindStands` takes the stands on the floor
+  (`UDIGearSubsystem::StandsDown`) within `StandHoldsCm` (20 cm) across the floor of one of her points and
+  under it. The host puts each into the truck sim as a `FrameJack` with a fixed `Head` (her world height,
+  m): a stiff prop that holds her when she comes down on it and never lifts her (`Sim/Vehicle/Truck.cpp`). The
+  wheels it holds up count as jacked (`Rules.Jacked`), so they can come off. Let down on the jack or the
+  hoist, she rests on it.
+- **Checks**: SimTest `vehicle_test` ("An axle stand under her": a stand just under her doesn't lift her;
+  jacked at her left sill, a stand under her front axle's left end, the jack let down and taken away: she
+  rests on its head, still, her front left wheel clear) and `gear_test` (the notches). In the game,
+  `Tools/stand_test.ps1` (`-DIStandTest`, Game/DIStartTest.h): from the title, her jacked at her left sill,
+  a stand fetched, wound up and down with the wheel, picked up, set under her front axle's left end by the
+  prompt and left mouse, and her let down onto it with the jack. It ends `STAND TEST: PASS`.
 
 ## The work lights
 

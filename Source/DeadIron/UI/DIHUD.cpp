@@ -4,6 +4,7 @@
 
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
+#include "Look/DILookDescriber.h"
 #include "MapBaker/DIMapTransfer.h"
 #include "Net/DISession.h"
 #include "Engine/Canvas.h"
@@ -49,7 +50,12 @@ void ADIHUD::DrawHUD()
 	// are the seat's while the player drives (a pawn that isn't the walker is a truck).
 	FDIPrompts::SetDriving(PC && PC->GetPawn() && !PC->GetPawn()->IsA(ACharacter::StaticClass()));
 	if (PC && PC->IsMenuUp()) FDIPrompts::Draw(nullptr);
-	else FDIPrompts::Draw(Canvas);
+	else
+	{
+		// What is looked at, first in the box (Look/DILookDescriber).
+		FDILookDescriber::Say(PC);
+		FDIPrompts::Draw(Canvas);
+	}
 
 	// Where the help is (Help/SDIHelpScreen.h), small in the bottom right corner.
 	if (!(PC && PC->IsMenuUp()))

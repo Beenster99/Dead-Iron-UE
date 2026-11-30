@@ -26,7 +26,7 @@ picked, or the lacquer or enamel. The line under the tool's name shows how much 
 takes more, and it comes off the shelf when the part is finished.
 
 If there is too little for the part you point at, the gun says what is short and will not start. Order
-a bag or a tin in the parts book ([[shop]]). A new game starts with enough grit and primer for a door.
+a bag or a tin in the parts book ([[shop]]). A new game starts with none: buy your first bag of grit and tin of primer.
 
 ## The work stays where you did it
 
@@ -37,7 +37,7 @@ A blasted patch shows bright bare steel with the rust gone, primer shows flat gr
 ## Good spraying
 
 - Keep at the gun's sweet spot. Too close or too slow and the paint **runs**; too far and it lands as **dry spray**.
-- With the blaster, holding too long in one spot **pits** the metal.
+- The blaster has no knack to it: from right up close to about a metre off it cuts the same, and it never pits the metal. Just sweep it over until the part shows bare. There's no distance readout.
 - A clean blast leaves no rust in the pits. Bare steel left unprimed for 20 minutes starts to **flash-rust**.
 - Primer over a good blast keys better. Paint and primer won't go on over rust: blast it first.
 

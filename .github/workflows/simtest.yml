@@ -18,6 +18,8 @@ jobs:
         run: python3 -m compileall -q Tools
       - name: Running gear worked into every vehicle
         run: python3 Tools/vehicles/running_gear.py --check
+      - name: Real hooks and steel lifting eyes on every vehicle
+        run: python3 Tools/vehicles/check_hooks.py
       - name: Engine fittings cut out of every vehicle
         run: |
           python3 -m pip install --quiet numpy

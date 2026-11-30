@@ -78,7 +78,9 @@ shows which.
 
 1. **Add to the order** puts the picked thing on the order slip at the bottom. Press it again for another
 2. **One fewer** takes one off the slip
-3. **Telephone the order** sends it. The team's purse pays, and everything is laid on the delivery spot at once
+3. **Telephone the order** sends it. You hear the old telephone in your ear: the handset's click, the ringing tone twice, and the other end picking up. The team's purse pays, and everything is in the shed at once
+
+**Where it arrives.** Two steel racks stand by the east wall just past the book. Cans and batteries (diesel, water, oil, penetrating oil, dispersant, charged batteries) are laid on the **delivery shelves**, the nearer rack, while a board has room; once the Shelving upgrade is bought its racks take more. Parts, tools and whatever the shelves have no room for are laid on the delivery spot.
 
 The delivery spot is on the shed floor, west of the truck bay. A new part fits her exactly as the old
 one did ([[teardown]]): carry it over, or lift a heavy one with the crane or hoist ([[carrying-parts]]).
@@ -94,15 +96,16 @@ The sandblaster, the primer gun and the spray gun use up what is on the shed's s
 - A **25 kg bag of grit** blasts about three doors. A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
 - A tin of a colour does any finish of that colour: gloss, matte, metallic, chrome or patina
 - What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
+- The **supplies shelves**, the rack beside the delivery shelves, show what there is: a box of grit, a tin of primer, spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
 - The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
-- A new game starts with a part bag of grit and a litre of primer. Paint you buy
+- A new game starts with nothing on the shelf. Grit, primer and paint you buy
 
 A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
 short and will not start: order more here.
 
 ## Sending things back
 
-**Send back what's unused** returns anything you had delivered that still lies by the delivery spot as it
+**Send back what's unused** returns anything you had delivered that still lies by the delivery spot or on the shelves as it
 came: a part nobody has blasted or painted, a can nobody has poured from. All of its money goes back in
 the purse.
 
@@ -126,7 +129,7 @@ Out on the estate and short of a part? Any CB set will do: in a truck's seat, or
 2. Pick an aisle and a vehicle, or type in the search box
 3. Press **Order** beside what you want. It is paid for from the purse at once
 
-The parts van takes about ten minutes. Everyone is told when it has been, and the goods are waiting on the delivery spot in the shed (supplies go straight on the shelf). Only new parts come by radio; for second-hand ones, and for the picture, use the parts book ([[cb-radio]]).
+The parts van takes about ten minutes. Everyone is told when it has been, and the goods are waiting on the delivery shelves and the delivery spot in the shed (supplies go straight on the shelf). Only new parts come by radio; for second-hand ones, and for the picture, use the parts book ([[cb-radio]]).
 
 ## Playing together
 

@@ -403,6 +403,9 @@ void UDIRoomsSubsystem::DrawGauge(AHUD* Hud, UCanvas* Canvas)
 	// The mini game's gauge, over the prompts: how far off you are against the tool's sweet spot, how
 	// much of the part is done, how good it's coming out.
 	const bool bBlast = J->Job().Act == DeadIronWorkshop::EAct::Blast;
+	// No gauge for the blaster (the person, 0.5.2: "remove mini game for sandblasting (I dont want a
+	// proximity readout)"): the prompt line says how much is bare.
+	if (bBlast) return;
 	const DeadIronWorkshop::Tool T = bBlast ? DeadIronWorkshop::Tool::Blaster() : DeadIronWorkshop::Tool::Gun();
 	const double Near = DeadIronWorkshop::Spray::Near * T.NearScale / T.Band, Far = DeadIronWorkshop::Spray::Far * T.FarScale * T.Band;
 	const double Span = Far * 1.6;

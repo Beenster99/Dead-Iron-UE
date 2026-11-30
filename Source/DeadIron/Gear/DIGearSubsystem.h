@@ -19,6 +19,7 @@
 #include "DIGearSubsystem.generated.h"
 
 class ADIGearState;
+class UStaticMeshComponent;
 class APawn;
 struct FDIGearSpot;
 
@@ -65,6 +66,33 @@ public:
 	// Let go: a pushed thing stays where it is; a carried thing is set down on the floor under it.
 	void HostLetGo(APawn* Who);
 	void HostPushReach(APawn* Who, int32 Notches);
+	// Riding on someone (Lie/DICreeper: a creeper under whoever lies on it): it goes with them, at Rel in
+	// their feet's frame (their capsule's bottom, turned their way), only looked at, never bumped into; no one
+	// can take it meanwhile. Unride leaves it lying where it is.
+	bool HostRide(AActor* A, APawn* Rider, const FTransform& Rel);
+	void HostUnride(AActor* A);
+	// Who rides it now (null: nobody; a truck it rides on is not a rider).
+	APawn* RiderOf(const AActor* A) const;
+	// A pawn's feet frame (what a thing riding on them is placed in).
+	static FTransform FeetFrame(const AActor* Who);
+
+	// ---- axle stands (the person, 2026-11-30: under a jacked up or hoisted truck, to set her down on;
+	// adjustable heights). Docs/Gear.md "Axle stands". ----
+	bool IsStand(const AActor* A) const;
+	// How far its pin is wound up (cm).
+	float RaiseOf(const AActor* A) const;
+	// Its height (cm) from its foot to its head at its lowest, as the model is made.
+	float StandLowest(const AActor* A) const;
+	// The stands lying on the floor (not held, not riding on a truck): each one's actor and its head's
+	// middle (its pin's top) in the world.
+	struct FStandAt
+	{
+		AActor* Actor = nullptr;
+		FVector Head = FVector::ZeroVector;
+	};
+	TArray<FStandAt> StandsDown() const;
+	// Host: wind its pin up (+) or down (-) a number of notches. False and why if not (she rests on it).
+	bool HostRaise(APawn* Who, AActor* A, int32 Notches, FString& Why);
 
 	// What the kit is told has the hands busy.
 	static const FName BusyName;
@@ -81,6 +109,8 @@ private:
 		// (Riding: each part's collision as it was, put back when it comes off her.)
 		TMap<FName, FCollisionResponseContainer> Responses;   // (by the part's name)
 		float StuckFor = 0.f;
+		// An axle stand's pin and its saddle, drawn wound up out of it (every machine).
+		TWeakObjectPtr<UStaticMeshComponent> Pin, Saddle;
 	};
 	TMap<FName, FPiece> Pieces;
 	TWeakObjectPtr<ADIGearState> State;
@@ -101,5 +131,9 @@ private:
 	AActor* TruckUnder(const AActor* A, const AActor* Who, const FVector& Foot) const;
 	float FloorUnder(const AActor* A, const FVector& At, float From) const;
 	FString SaveText() const;
+	void ShowPin(FPiece& P, float Raise);
+	// Host: an axle stand put down at Loc, turned Yaw: wound up to just under the jacking point of a truck
+	// it stands under (Raise), or why it can't go there. False: nothing to say (not under a truck's point).
+	bool HostStandUnder(const FPiece& P, const FVector& Loc, float Yaw, float& Raise, FString& Why) const;
 	void HostLoad(const FString& Text);
 };

@@ -10,8 +10,18 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **Plug the work lights in**: each work light has a lead with a 3-pin plug. Click the plug to pick it up and click a wall socket in the shed, or the generator, to plug it in. A light only switches on or off with power, and pushing it past its lead's reach pulls the plug out ([[work-lights]]).
+- **Work lights stand on the floor**: lights you order now stand on the shed's floor, clear of benches and racks, not up in the air.
+- **Sounds fade with distance**: a gear change, a tool or a part put down is heard only near it (a cab's levers to about 15 m, tools to 35 m, an engine to 64 m), no longer across the estate ([[sound]]).
+- **Axle stands under her**: jack her up or hoist her, look under her with a stand in your hands, and it goes under that jacking point. Let her down and she rests on it, with the wheel clear of the floor. Turn the mouse wheel at a stand to wind it up or down ([[teardown]]).
+
 ## 0.5.2
 
+- **Shelves you can use**: two racks stand by the parts book. Cans and batteries you order arrive on the delivery shelves, and the rack beside them shows the grit, primer and paint in stock. Look at a board with something in your hands and **Left mouse** puts it down there ([[carrying]]). The Shelving upgrade now comes as empty racks for your own things ([[shop]]).
+- **No free supplies**: a new game starts with no grit or primer on the shelf. Buy them from the parts book.
+- **The telephone rings**: **Telephone the order** in the parts book plays the old ringing tone in your ear.
 - **A digital torque wrench** takes the spanner's place on key **2**: set it up or down with the mouse wheel, and it beeps and lights up when a bolt reaches its torque. A bolt done up too loose is left slack until you pull it up ([[torque-wrench]]).
 - **The ground is back**: the estate's ground, ruts and inspection pit draw properly again, so trucks sit on the ground instead of sinking into it.
 
@@ -19,6 +29,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 - **Fixes for co-op**: the parts book orders every condition of truck again, the pinboard and dials look right, the inspection pit is open, parts pick up and put down with one click each, and you can push the trailer and climb a truck's side ([[shop]], [[coop]]).
 - **Levers you work move**: the primer and the stop lever on the side of her engine are levers of their own now and move as you work them ([[fix-at-her]]). Her winch has a control box at her front whose lever you take with **Left mouse** and push with the mouse wheel; it goes over as she winds ([[winch]]).
+- **Real hooks and lifting eyes**: her winch hook is a forged hook with a swivel eye and a safety latch, and it hangs by its seat on a post or tow point. The towing hooks at the tails are forged hooks, the lifting eyes on engines and gearboxes are steel rings with a hole the crane hook goes through, and the towing eyes are round ([[winch]]).
 
 ## 0.5.0, 30 November 2026
 

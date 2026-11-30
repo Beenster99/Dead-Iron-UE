@@ -153,6 +153,16 @@
    }
   },
   {
+   "id": "creeper",
+   "name": "Creepers",
+   "group": "Tools and bench",
+   "price": 60,
+   "gives": "Two mechanic's creepers: padded boards on castors to lie on and roll about under a truck, quicker than shuffling on your back on the floor. Carry one where you need it, then lie down on it.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
    "id": "axle_stands",
    "name": "Axle stands and engine stand",
    "group": "Tools and bench",
@@ -217,7 +227,7 @@
    "name": "Shelving",
    "group": "Stores",
    "price": 160,
-   "gives": "Steel shelves along the walls. The recovery kit lives on them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
+   "gives": "Empty steel shelves along the walls, to put your own things on. The recovery kit comes with them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
    "stage": "c0",
    "needs": [],
    "built": true,

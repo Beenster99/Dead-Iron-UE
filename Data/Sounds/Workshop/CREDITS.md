@@ -22,3 +22,11 @@ Tools/workshop/make_jack_sounds.py: slowed, filtered and laid together.
 
 The torque wrench's beep (torque_beep_0.wav: two short piezo pips when the reading reaches the set
 torque) is synthesised by Tools/workshop/make_torque_sounds.py; no recording.
+
+The parts book's telephone (telephone_ring_0.wav: the handset's click, the old British ringing tone
+twice and the far end picking up, as heard in the earpiece) is synthesised by
+Tools/shop/make_shop_sounds.py; no recording.
+
+A part put down or dropped (metal_drop_0..3.wav: a steel part landing on concrete, its ring, a bounce
+and a rattle) is made by Tools/workshop/make_drop_sounds.py from Dead Iron's CC0 hit-A and clink-A
+recordings, with a synthesised plate ring.
