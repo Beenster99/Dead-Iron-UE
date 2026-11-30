@@ -1,10 +1,71 @@
 {
- "about": "Where the work lights stand when a game starts (Docs/Lights.md), in each shed's own frame (Data/Shed/layout.json: Unreal cm; the yard shed's frame is the Yard level's own, the barn's middle at x 0, y 1300, open to -y). 'at' is the light's origin on the floor (x, y), 'yaw' which way its beam faces (0: +x, towards the truck bay). Tools/lights/make_spots.py checks them against the shed's props and clear boxes and writes Data/Lights/placed.json, one list per level, in the level's frame. A shed that takes its fit-out from another (items_from) takes its lights too. Kept to the free floor west of the truck bay (the person, 2026-11-28: lights to push about the shed for working late).",
+ "about": "Where the work lights stand when a game starts (Docs/Lights.md), in each shed's own frame (Data/Shed/layout.json: Unreal cm; the yard shed's frame is the Yard level's own, the barn's middle at x 0, y 1300, open to -y). 'at' is the light's origin on the floor (x, y), 'yaw' which way its beam faces (0: +x, towards the truck bay). Tools/lights/make_spots.py checks them against the shed's props and clear boxes and writes Data/Lights/placed.json, one list per level, in the level's frame. A shed that takes its fit-out from another (items_from) takes its lights too. Kept to the free floor west of the truck bay (the person, 2026-11-28: lights to push about the shed for working late). 'sockets': each shed's double wall sockets the lights plug into (the person, 2026-11-30: \"allow them to be plugged into the wall in the shed or the generator with a 3 pin plug\"): 'at' the middle of the socket's back on the wall's inside face (x, y, z cm in the shed's frame), 'yaw' the way its face looks (into the shed; 0: +x). Clear of every prop on the wall.",
  "sheds": {
   "yard": [
-   {"kind": "tripod", "at": [-420, 1620], "yaw": 0},
-   {"kind": "trolley", "at": [-420, 1360], "yaw": 0},
-   {"kind": "under", "at": [-330, 1480], "yaw": 0}
+   {
+    "kind": "tripod",
+    "at": [
+     -420,
+     1620
+    ],
+    "yaw": 0
+   },
+   {
+    "kind": "trolley",
+    "at": [
+     -420,
+     1360
+    ],
+    "yaw": 0
+   },
+   {
+    "kind": "under",
+    "at": [
+     -290,
+     1640
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "sockets": {
+  "yard": [
+   {
+    "at": [
+     -460,
+     1870,
+     185
+    ],
+    "yaw": -90,
+    "wall": "back, over the bench, between the blast and paint rooms' doors"
+   },
+   {
+    "at": [
+     610,
+     1870,
+     130
+    ],
+    "yaw": -90,
+    "wall": "back, under the power box"
+   },
+   {
+    "at": [
+     -1170,
+     1130,
+     125
+    ],
+    "yaw": 0,
+    "wall": "west"
+   },
+   {
+    "at": [
+     1170,
+     1210,
+     120
+    ],
+    "yaw": 180,
+    "wall": "east, by the generator's place"
+   }
   ]
  }
 }

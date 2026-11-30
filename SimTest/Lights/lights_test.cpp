@@ -149,31 +149,87 @@ int main()
 		SIMTEST_CHECK(E == EGenEvent::RanDry && !G.bRunning && G.FuelL <= 0, "it runs dry and stops");
 		SIMTEST_CHECK(Run(Pw, G, 175, 10.0) == EGenEvent::None, "stopped, nothing more happens");
 	}
+	SIMTEST_SECTION("Plugs: wall sockets and the generator's outlets");
+	SIMTEST_CHECK(Pw.SocketOutlets == 2, "a wall socket is a double socket");
+	SIMTEST_CHECK(Pw.CableCm >= 1000 && Pw.CableCm <= 5000, "a lead of 10 to 50 m");
 	{
-		std::vector<Generator> Gens(2);
-		Gens[0] = Generator{0, 0, 0, true, 3};
-		Gens[1] = Generator{6000, 0, 0, true, 3};
-		std::vector<Lamp> Ls;
-		Ls.push_back(Lamp{1000, 0, 0, Tripod->Watts, true, false});     // 10 m from the first
-		Ls.push_back(Lamp{0, 0, 0, Trolley->Watts, true, true});        // in a shed: its sockets
-		Ls.push_back(Lamp{3000, 4000, 0, Under->Watts, true, false});   // out of both leads' reach
-		Ls.push_back(Lamp{5000, 0, 0, Under->Watts, false, false});     // nearer the second, switched off
-		std::vector<int> F = Feed(Pw, Ls, Gens);
-		SIMTEST_CHECK(F[0] == 0, "a light within its lead's reach plugs into the generator");
-		SIMTEST_CHECK(F[1] == FeedMains, "in the shed: the shed's sockets");
-		SIMTEST_CHECK(F[2] == FeedNone, "out of reach of every lead: dark");
-		SIMTEST_CHECK(F[3] == 1, "the nearer generator");
+		std::vector<WallSocket> Sockets(1);
+		Sockets[0] = WallSocket{0, 0, 120};
+		std::vector<Generator> Gens(1);
+		Gens[0] = Generator{6000, 0, 0, true, 3};
+		std::vector<Lamp> Ls(5);
+		Ls[0] = Lamp{500, 0, 0, Tripod->Watts, true, Plug{EPlugAt::Wall, 0}};
+		Ls[1] = Lamp{5000, 0, 0, Trolley->Watts, true, Plug{EPlugAt::Generator, 0}};
+		Ls[2] = Lamp{1000, 1000, 0, Under->Watts, true, Plug{EPlugAt::Coiled, -1}};
+		Ls[3] = Lamp{200, 0, 0, Under->Watts, false, Plug{EPlugAt::Hand, -1}};
+		Ls[4] = Lamp{5500, 0, 0, Under->Watts, false, Plug{EPlugAt::Generator, 0}};
+		std::vector<Fed> F = Feed(Pw, Ls, Sockets, Gens);
+		SIMTEST_CHECK(F[0].bPowered && F[0].Generator == -1 && !F[0].bPulledOut, "in a wall socket: mains power");
+		SIMTEST_CHECK(F[1].bPowered && F[1].Generator == 0, "in the running generator: power from it");
+		SIMTEST_CHECK(!F[2].bPowered && !F[2].bPulledOut, "its plug coiled at its foot: no power");
+		SIMTEST_CHECK(!F[3].bPowered, "its plug in someone's hand: no power");
 		std::vector<double> Ld = Loads(Ls, F, Gens.size());
-		SIMTEST_NEAR(Ld[0], Tripod->Watts, 1e-9, "the first powers the tripod");
-		SIMTEST_NEAR(Ld[1], 0.0, 1e-9, "a switched-off light draws nothing");
+		SIMTEST_NEAR(Ld[0], Trolley->Watts, 1e-9, "the generator powers only the lights switched on in it");
+		SIMTEST_CHECK(Plugged(F, Gens.size())[0] == 2, "two plugs in its outlets");
 		Gens[0].bRunning = false;
-		F = Feed(Pw, Ls, Gens);
-		SIMTEST_CHECK(F[0] == FeedNone, "its generator stopped: dark (the other is out of reach)");
+		F = Feed(Pw, Ls, Sockets, Gens);
+		SIMTEST_CHECK(!F[1].bPowered && F[1].Generator == 0 && !F[1].bPulledOut, "the generator stopped: still plugged in, no power");
+		SIMTEST_CHECK(F[0].bPowered, "the wall socket keeps its power");
 		Gens[0].bRunning = true;
-		std::vector<Lamp> Many(Pw.Outlets + 1, Lamp{100, 0, 0, 10, true, false});
-		F = Feed(Pw, Many, Gens);
-		SIMTEST_CHECK(F.back() == FeedNone, "one light more than its outlets stays dark");
-		SIMTEST_CHECK(F.front() == 0, "the first ones are plugged in");
+		// Pushed (or the generator carried) out of the lead's reach, the plug is pulled out.
+		Ls[0].X = Pw.CableCm + 600;
+		Ls[1].X = 6000 + Pw.CableCm + 600;
+		F = Feed(Pw, Ls, Sockets, Gens);
+		SIMTEST_CHECK(F[0].bPulledOut && !F[0].bPowered, "pushed out of its lead's reach of the wall socket: pulled out");
+		SIMTEST_CHECK(F[1].bPulledOut && !F[1].bPowered, "and of the generator");
+		Ls[0].X = 500;
+		Ls[1].X = 5000;
+
+		std::string Why;
+		SIMTEST_CHECK(Reaches(Pw, 0, 0, 0, Pw.CableCm - 1, 0, 0) && !Reaches(Pw, 0, 0, 0, Pw.CableCm + 1, 0, 0), "a lead reaches its length and no further");
+		SIMTEST_CHECK(CanPlug(Pw, Ls, 2, EPlugAt::Wall, 0, 0, 0, 120, &Why), "the third plugs into the socket's other outlet");
+		std::vector<Lamp> Full = Ls;
+		Full[3].P = Plug{EPlugAt::Wall, 0};
+		SIMTEST_CHECK(!CanPlug(Pw, Full, 2, EPlugAt::Wall, 0, 0, 0, 120, &Why) && Why.find("in use") != std::string::npos,
+			"a third plug into a double socket: both in use");
+		SIMTEST_CHECK(CanPlug(Pw, Full, 0, EPlugAt::Wall, 0, 0, 0, 120), "a light's own plug doesn't count against it");
+		SIMTEST_CHECK(!CanPlug(Pw, Ls, 2, EPlugAt::Wall, 0, Pw.CableCm + 2000, 0, 120, &Why) && Why.find("reach") != std::string::npos,
+			"a socket out of the lead's reach: it won't reach");
+		std::vector<Lamp> Many(Pw.Outlets + 1, Lamp{6100, 0, 0, 10, true, Plug{EPlugAt::Generator, 0}});
+		Many.back().P = Plug{EPlugAt::Coiled, -1};
+		SIMTEST_CHECK(!CanPlug(Pw, Many, Many.size() - 1, EPlugAt::Generator, 0, 6000, 0, 0, &Why) && Why.find("every outlet") != std::string::npos,
+			"one plug more than the generator's outlets: every outlet in use");
+		Many.pop_back();
+		Many.pop_back();
+		Many.push_back(Lamp{6100, 0, 0, 10, true, Plug{EPlugAt::Coiled, -1}});
+		SIMTEST_CHECK(CanPlug(Pw, Many, Many.size() - 1, EPlugAt::Generator, 0, 6000, 0, 0), "with one free, it goes in");
+	}
+	SIMTEST_SECTION("Wall sockets in each shed (placed.json \"sockets\")");
+	for (const char* Map : {"/Game/Maps/Yard", "/Game/Maps/Estate"})
+	{
+		const std::string M(Map);
+		const std::vector<SocketSpot>* So = P.SocketsOf(Map);
+		const ShedBox* B = P.ShedOf(Map);
+		const std::vector<Spot>* S = P.Of(Map);
+		SIMTEST_CHECK(So && So->size() >= 2, (M + ": double sockets on its shed's walls").c_str());
+		if (!So || !B || !S) continue;
+		bool bIn = true, bReach = true, bHigh = true;
+		for (const SocketSpot& K : *So)
+		{
+			bIn = bIn && B->Inside(K.X, K.Y, K.Z);
+			const double Up = K.Z - (B->OZ + B->Floor);
+			bHigh = bHigh && Up > 60 && Up < 200;
+		}
+		// Every light, where it starts, can reach a socket.
+		for (const Spot& Sp : *S)
+		{
+			bool bAny = false;
+			for (const SocketSpot& K : *So) bAny = bAny || Reaches(Pw, Sp.X, Sp.Y, Sp.Z + 50, K.X, K.Y, K.Z);
+			bReach = bReach && bAny;
+		}
+		SIMTEST_CHECK(bIn, (M + ": every socket is inside the shed").c_str());
+		SIMTEST_CHECK(bHigh, (M + ": at a hand's height off the floor").c_str());
+		SIMTEST_CHECK(bReach, (M + ": every light's lead reaches a socket from where it starts").c_str());
 	}
 	{
 		DeadIronSim::Json Bad;

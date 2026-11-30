@@ -20,7 +20,15 @@ The numbers live in `Data/Lights/lights.json` (hand-edited): lumens, colour temp
 the source's size (soft shadows; the bar's length), the head's tilt range and start, how far in front of
 you a pushed light goes, how far the under light slides, whether it goes under trucks and its height.
 
-In a game they come with the shed's "Work lights" upgrade (Docs/Upgrades.md; a hands-off test run has them from the start). All three start switched off, in the shed, on the free floor west of the truck bay (`Data/Lights/spots.json`).
+In a game they come with the shed's "Work lights" upgrade (Docs/Upgrades.md; a hands-off test run has them from the start). All three start switched off and unplugged, in the shed, on the free floor west of the truck bay (`Data/Lights/spots.json`).
+
+They stand on the shed's **real floor**: `ADIWorkPower::ShedFloor` traces down at `placed.json`'s `floorAt`
+(a place always clear: the players' starts) from 2 m over to 15 m under where it was planned, and the
+lights wait (up to 10 s) for it. Each light is then traced down from 30 cm over the floor (never from over a
+bench's top) and, if its body overlaps anything there (a bench or rack bought since, another light), it
+stands at the nearest clear place in rings 25 cm apart, still in the shed (`UDIWorkLightSubsystem::
+ClearSpot`). 0.5.2's ordered lights stood 1.3 to 1.5 m up by the back wall: the old trace started 1.5 m over
+the planned floor and caught what had been bought there.
 
 ## Using them (in the game)
 
@@ -43,18 +51,39 @@ command or a switch: it's all on the Interact key and the wheel, rebindable in S
 
 The shed's own wall switch (Docs/Shed.md) works the shed's lamps only; each work light has its own.
 
-## Power: the shed's sockets and the generator
+## Power: a 3-pin plug, the shed's wall sockets and the generator
 
 The person (2026-11-29): "Can we use the generator in the game to plug a light into for working in the
-field at night?"
+field at night?"; (2026-11-30, from 0.5.2): "Lights that I have ordered are in the air. The lights shouldn't
+switch on or off unless they have power. Please allow them to be plugged into the wall in the shed or the
+generator with a 3 pin plug".
 
-A light shines only with power (`ADIWorkLight::IsLit`: switched on *and* powered; switched on with none,
-it waits dark). Inside the shed's walls it is on the shed's sockets: `placed.json`'s `sheds` gives each
-level's shed frame and inside box (`make_spots.py` writes it from `Data/Shed/layout.json`; the estate's is
-the yard's shed, anchored at its barn). Anywhere else it needs a running **generator** whose lead reaches
-it: `cableCm` (25 m) from the generator, at most `outlets` (4) lights a generator, the nearest running one
-in reach (`DeadIronLights::Feed`). A plugged-in light draws its lead, an orange rubber `UCableComponent`
-(`M_DILead`) from its foot to the generator, lying slack on the ground.
+Each light has a **lead** (`cableCm`, 25 m) ending in a **3-pin plug** (a BS 1363 13 A plug, `SM_DIPlug`).
+The plug is in one of four places (`DeadIronLights::EPlugAt`, replicated on the light):
+
+- **coiled** at the light's foot (where every light starts, and where a let-go or pulled-out plug goes);
+- **in someone's hand**, the lead paid out to it from where it leaves the light (the body's `LeadOut` socket);
+- **in a wall socket**: double switched sockets (`SM_DIWallSocket`, `socketOutlets` 2) on the shed's walls,
+  `spots.json`'s `sockets` (four in the yard shed: two on the back wall, one on each side), carried to each
+  level by `make_spots.py` into `placed.json`; mains power;
+- **in the generator**: one of its `outlets` (4), on its side; power while it runs.
+
+A light **switches only with power** (`ADIWorkLight::HostSwitch` refuses with none, and the player is told
+"no power: plug it in"), and shines only while it has it (`IsLit`). Switched on and then unplugged (or the
+generator stopped), it stays switched on but dark, and lights again with power. Pushed (or the generator
+carried) further than its lead reaches, the plug is **pulled out** and lies coiled again (the pusher is
+told). A plug in a hand is coiled if its holder walks out of the lead's reach. Lifted onto a truck, a light's
+plug comes out. `Sim/Lights/Power.*` has the rules (`Feed`, `CanPlug`, `Reaches`; SimTest `lights_test`).
+
+| With the plug (keyboard, pad) | What |
+|---|---|
+| Left mouse on the plug (A), hands empty | Take it in your hand: from by the light's foot, or out of a socket or the generator |
+| Holding it: left mouse on a wall socket or the generator (A) | Plug it in (a free outlet, if the lead reaches) |
+| Holding it: left mouse anywhere else, G or 1 | Let it go: it coils back by the light's foot |
+
+Taking a plug is the one-click rule (Docs/Gear.md, carrying.md): one click takes it, the next click puts it
+in (or down). The kit counts your hands busy while you hold one (`PlugBusyName`). The prompt says how much
+of the lead is out.
 
 The generator is the shed's `portable_generator` prop (a Poly Haven scan), now the **Generator** upgrade
 (`Data/Upgrades/upgrades.json`, £240; tagged in `layout_upgrades.json`, so a new shed doesn't have it until
@@ -86,9 +115,10 @@ is and what it powers.
   only looked at while it rides (her body is the physics). Taken hold of there (left mouse held), it
   comes off and down onto the ground in front of you; the push ignores her for a moment while it does.
 
-Saved with the game (section `worklights`): each light's kind, place, yaw, tilt, whether it's on and
-whether it rides on a truck (put back on her if she is under it), and each generator's tank and whether
-it runs.
+Saved with the game (section `worklights`): each light's kind, place, yaw, tilt, whether it's on,
+whether it rides on a truck (put back on her if she is under it) and where its plug is (wall socket and
+outlet, or the generator by name; one in a hand is saved coiled), and each generator's tank and whether
+it runs. Older saves load with the plugs coiled.
 
 ## How it's built
 
@@ -149,7 +179,9 @@ Each light is three meshes in one frame (Blender's, metres; z up, the floor at 0
 tilt 0): the body (baked to one texture set), the head (baked to its own; origin on the tilt pivot) and
 the lens (origin on the pivot too; one plain material). It writes
 `Data/Lights/<id>/<id>_{body,head}_LOD{0,1,2}.glb`, `<id>_lens.glb`, and `Data/Lights/models.json`
-(pivot, beam, footprint, bounds, triangles). Previews go to `Data/Lights/Previews/` (not kept in Git).
+(pivot, beam, lead, footprint, bounds, triangles). The fittings, `plug` (a BS 1363 plug: origin on its pin
+face, pins along +x, `cord_m` where the lead goes in) and `wall_socket` (a metal-clad double switched socket:
+origin at its back, face +x, `outlets_m`), go to `Data/Lights/fittings/` and models.json's `fittings`. Previews go to `Data/Lights/Previews/` (not kept in Git).
 
 ## On the PC
 
@@ -157,8 +189,9 @@ After the hand tools' import (it reuses their `M_DITool` and axis probe):
 
     UnrealEditor-Cmd G:\Dev\Dead-Iron-UE\DeadIron.uproject -ExecutePythonScript="G:\Dev\Dead-Iron-UE\Tools\lights\ue_import_lights.py" -unattended
 
-It ends `[DeadIron] lights PASS: 3 lights` (or FAILED). It makes `/Game/Lights/SM_<Id>Body` (convex hulls,
-a `Pivot` socket), `SM_<Id>Head` (a box to be looked at, a `Beam` socket), `SM_<Id>Lens` and
+It ends `[DeadIron] lights PASS: 3 lights (...), plug and wall socket` (or FAILED). It makes `/Game/Lights/SM_<Id>Body` (convex hulls,
+a `Pivot` socket and a `LeadOut` socket where its lead leaves it), `SM_DIPlug` (a `Cord` socket, no collision),
+`SM_DIWallSocket` (a box, `Outlet0` and `Outlet1` sockets), `SM_<Id>Head` (a box to be looked at, a `Beam` socket), `SM_<Id>Lens` and
 `M_DIWorkLens`, and `M_DILead` (the leads). `Config/DefaultGame.ini` cooks `/Game/Lights`. The generator
 upgrade's tag is in `Data/Upgrades/layout_upgrades.json`: `Tools/shed/ue_shed.py` must be run again (and
 the estate re-baked) for the shed's generator to be tagged `DIUpgrade_generator`.
@@ -170,22 +203,26 @@ Then, on the built levels (editor) or the packaged game:
 
 It runs `-DIWorkLightTest` (`Lights/DIWorkLightTest.h`) on the Yard and the estate and ends
 `WORKLIGHT TEST: PASS` or `FAILED`. Steps: `stood` (three lights with real meshes, off, upright on the
-floor), `switch` (on and off through the player's hands: the lamp and the lens's glow), `tilt` (a notch,
+floor, plugs coiled, the wall sockets up), `floor` (each within 5 cm of the shed's own floor), `no power`
+(unplugged, a switch does nothing), `plug` (a click on the trolley's plug takes it, a click on a wall socket
+plugs it in and it has power; the other two plugged in too), `switch` (on and off through the player's hands: the lamp and the lens's glow), `tilt` (a notch,
 and its stop), `push` (the trolley taken hold of and walked 3 m), `under` (the under light pushed at the
 truck's side and slid under her, then lit), `fps` (all on, 60 fps or better), `power` (the generator
-upgrade granted; in the shed the trolley light is on its sockets; 25 m out on open ground it is dark; the
-generator stood 6 m off and started: the light plugs in, draws its lead and shines, and the generator burns
-diesel), `generator` (stopped: dark; it runs dry and stops; it won't start dry; a jerry can pours in litre
-for litre) and `truck` (the trolley light pushed to the truck's bed and lifted on rides with her; the
+upgrade granted; in the shed the trolley light has wall power; 40 m out on open ground its plug pulls out and
+it is dark and won't switch; the generator stood 6 m off and started, its plug put in: it draws its lead and
+shines, and the generator burns diesel), `generator` (stopped: dark and won't switch; it runs dry and stops; it won't start dry; a jerry can pours in litre
+for litre) and `truck` (the trolley light pushed to the truck's bed and lifted on rides with her, unplugged; the
 generator put down on her bed rides with her; the light taken hold of again comes down upright on the ground).
 
 ## Checks without Unreal (CI)
 
 - **SimTest** `lights_test`: `lights.json` and `placed.json` read, the budget, pushing, tilting, sliding,
-  fitting under the Ranger, each level's shed walls (every light starts on its sockets), and power: the
-  generator's burn, start, pour, running dry, tripping, and which light plugs into which generator.
+  fitting under the Ranger, each level's shed walls and wall sockets (inside, at hand height, every light's
+  lead reaching one from where it starts), and power: the generator's burn, start, pour, running dry,
+  tripping; plugs in wall sockets and the generator, two to a double socket, the generator's outlets, the
+  lead's reach, pulled out past it.
 - **Lights** workflow: `Tools/lights/check_lights.py` (each body and head carries its three baked maps, not
   blank; the tripod reads yellow and the trolley orange; the heads and lenses sit on their pivot; the
-  bodies stand on the floor) and `Tools/lights/make_spots.py --check` (no light in the truck bay, the
+  bodies stand on the floor; each lead leaves its body; the plug and wall socket are there, their size right) and `Tools/lights/make_spots.py --check` (no light in the truck bay, the
   starts or the way out, inside the walls, 5 cm clear of every prop on the floor, as `Data/Shed/layout.json`
   stands now; and `placed.json` up to date). A shed change that crowds the lights fails here.

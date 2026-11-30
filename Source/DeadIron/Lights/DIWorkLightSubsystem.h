@@ -42,11 +42,20 @@ public:
 
 private:
 	bool bStood = false;
+	// (Waiting for the shed's floor to be found before they stand: since when.)
+	double StandWaitFrom = -1.0;
+	// (The help's pictures: their plugs go into the nearest wall sockets once those are up.)
+	bool bPlugForShots = false;
 	TArray<TWeakObjectPtr<ADIWorkLight>> Stood;
 	TArray<TWeakObjectPtr<AActor>> Arrived;
 	FDelegateHandle SpawnedHandle;
-	void StandLights(UWorld& World);
-	// The save: each light (kind, place, yaw, tilt, on, on a truck) and each generator (ADIWorkPower's lines).
+	// False: not yet (the shed's floor isn't found yet; tried again next tick, for a while).
+	bool StandLights(UWorld& World);
+	// Where a light of this kind stands clear of the shed's things nearest At (on the floor at FloorZ, inside the
+	// shed): At itself if it is clear.
+	static FVector ClearSpot(UWorld& World, ADIWorkLight* L, const FVector& At, float Yaw);
+	void PlugInForShots();
+	// The save: each light (kind, place, yaw, tilt, on, on a truck, where its plug is) and each generator (ADIWorkPower's lines).
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
 	FString PendingLoad;
