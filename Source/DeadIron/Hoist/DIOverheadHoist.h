@@ -153,6 +153,7 @@ private:
 	double InputAge = 0.0;
 	double RigTension = 0.0;   // N, the legs' pull on the hook (host): the most over the last frame's small steps
 	double RigTensionNow = 0.0;
+	bool bTensionFresh = false;   // a truck step has added to RigTensionNow since the last Tick
 	DeadIronHoist::Rig SimRig;
 	FTransform Fix = FTransform::Identity;
 	bool bBuilt = false;
