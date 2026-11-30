@@ -7,7 +7,7 @@
 //   - G, 1 + Holding where the ground is drawn (0 where not): how much of the hollow the ground can
 //     keep full (peat and bog hold it all; a firm, stony track lets most drain away).
 // The weather fills them: Fill (0..1) from the open ground's wetness and the rain now. The water
-// stands at -Hollow x (1 - Fill x Holding) from the untouched ground, and a point is under it by that
+// stands at -Hollow x (1 - 0.75 x Fill x Holding) from the untouched ground (Level), and a point is under it by that
 // less its own R. The ground's materials do the same sum (Tools/ue_build_ground.py, MF_GroundRuts and
 // M_GroundPatch): the patch lifts its vertices under the water to the water's level, so the puddle is
 // a flat face of the same mesh (no second surface to fight it), and the base ground shades it.
@@ -42,8 +42,19 @@ inline double Holding(double Soft) { return 0.2 + 0.8 * Smooth(0.1, 0.7, Soft); 
  */
 inline double Fill(double WetOpen, double Rain) { return Clamp01((WetOpen - 0.15) / 0.6 + 0.3 * Clamp01(Rain)); }
 
-/** The water's level (m from the untouched ground; 0 or below) over a hollow. */
-inline double Level(double Hollow, double Holding_, double Fill_) { return -std::max(0.0, Hollow) * (1.0 - Clamp01(Fill_) * Clamp01(Holding_)); }
+/** The most of a hollow water ever fills: it runs off over the rim's low places before it is brim full. */
+constexpr double MostFull = 0.75;
+
+/**
+ * The water's level (m from the untouched ground; 0 or below) over a hollow. A press shallower than 2 cm
+ * holds none (a tyre's print on a track is not a puddle); from 2 to 5 cm it comes in. (Build 9: with every
+ * pressed point brim full in heavy rain, whole rutted areas showed as mirror water, white with the sky.)
+ */
+inline double Level(double Hollow, double Holding_, double Fill_)
+{
+	const double H = std::max(0.0, Hollow);
+	return -H * (1.0 - MostFull * Clamp01(Fill_) * Clamp01(Holding_) * Smooth(0.02, 0.05, H));
+}
 
 /** How deep the water is (m) over a point whose ground has changed by Change m. */
 inline double Depth(double Change, double Hollow, double Holding_, double Fill_)
@@ -77,7 +88,7 @@ inline void Hollows(const float* Padded, int W, int H, float* Out)
 		}
 }
 
-/** How much a point shows as standing water (0..1): a film under 4 mm reads as wet mud. */
-inline double Look(double Depth_) { return Smooth(0.0, 0.004, Depth_); }
+/** How much a point shows as standing water (0..1): under 3 mm reads as wet mud, full water from 12 mm. */
+inline double Look(double Depth_) { return Smooth(0.003, 0.012, Depth_); }
 } // namespace Puddle
 } // namespace DeadIronSim

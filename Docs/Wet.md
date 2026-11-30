@@ -94,7 +94,7 @@ The ground's `MF_GroundRuts` reads it through texture parameter `WetTex` (set on
 The rut picture (`Docs/Ground.md`, "The mud look") carries in A the **hollow**, the deepest press within
 two texels (m), and in G 1 + how well the ground **holds** water (0.2 firm .. 1 bog, from its softness).
 The weather gives the **fill**, `(WetOpen - 0.15) / 0.6 + 0.3 x Rain`, in `MPC_Ground.Puddles.x`. The
-water stands at `-hollow x (1 - fill x holding)` from the untouched ground; a point is under it by that
+water stands at `-hollow x (1 - 0.75 x fill x holding x smoothstep(2 cm, 5 cm, hollow))` from the untouched ground (never brim full; a tyre print holds none); a point is under it by that
 less its own change (R). The rut patch's vertices under the water rise to its level (its WPO), so the
 puddle is a flat face of the same mesh, its normal the water's own with rain rings; beyond the patch
 the base ground shades it (dark peat water, mirror smooth). `UDIWetSubsystem::PuddleDepth(x, z)` answers
@@ -131,6 +131,7 @@ query at each ford, logs `DI WET: <ford> is <level>` when one changes and fires
 - `di.Fords`: each ford's depth, current and danger, and how full the ruts are.
 - `di.Spate <burn 0..1> [river 0..1]` (host): put the burns and the river in spate now; they fall back
   with the weather.
+- `di.WetLook 0|1`: hide or show the puddles and wet tracks (for telling them from the ground's own wet look).
 
 ## Tests
 

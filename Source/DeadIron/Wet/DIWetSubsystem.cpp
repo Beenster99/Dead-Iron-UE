@@ -47,6 +47,10 @@ EWaterClass ClassOfStream(const FEstateWater& W, int32 Stream)
 	return Stream >= 0 && Stream < (int32)W.Streams.size() ? WaterClassOf(W.Streams[Stream].Kind.c_str()) : EWaterClass::Burn;
 }
 
+// For telling the ground's own wet look from the puddles' and the wet tracks' (0 hides both).
+TAutoConsoleVariable<int32> CVarWetLook(TEXT("di.WetLook"), 1,
+	TEXT("1: puddles in the ruts and wet tyre tracks drawn; 0: neither (to compare in a screenshot)"));
+
 // The water's state for the console: di.Fords, di.Spate.
 FAutoConsoleCommandWithWorld FordsCommand(TEXT("di.Fords"), TEXT("Each ford's water and danger for a light truck now (Docs/Wet.md)"),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World) {
@@ -584,8 +588,9 @@ void UDIWetSubsystem::SetCollection()
 	const ADIWeather* Wx = ADIWeather::Get(this);
 	const FWeatherNow N = Wx ? Wx->GetNow() : FWeatherNow();
 	const double Look = WetLookOf(N.Open);
+	const bool bLook = CVarWetLook.GetValueOnGameThread() != 0;
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("Puddles"),
-		FLinearColor(float(Fill), float(N.Rain), float(FMath::Fmod(World->GetTimeSeconds(), 600.0)), float(Look)));
+		FLinearColor(bLook ? float(Fill) : 0.f, float(N.Rain), float(FMath::Fmod(World->GetTimeSeconds(), 600.0)), float(Look)));
 	{
 		const FSpateConfig& Sc = SpateConfig();
 		const double B = Floods[(int32)EWaterClass::Burn], R = Floods[(int32)EWaterClass::River];
@@ -598,7 +603,7 @@ void UDIWetSubsystem::SetCollection()
 		const double CellCm = C.Cell * 100.0;
 		const double Half = 0.5 * C.Size * CellCm;
 		UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("WetWindow"),
-			FLinearColor(float(WetTracks->OriginI() * CellCm + Half), float(WetTracks->OriginJ() * CellCm + Half), float(Half), float(ClockHour())));
+			FLinearColor(float(WetTracks->OriginI() * CellCm + Half), float(WetTracks->OriginJ() * CellCm + Half), bLook ? float(Half) : 0.f, float(ClockHour())));
 		UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("WetDry"),
 			FLinearColor(float(DryRate()), float(C.FadeHours), float(CellCm), float(C.Size)));
 	}

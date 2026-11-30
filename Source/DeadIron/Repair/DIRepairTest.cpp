@@ -14,6 +14,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Recovery/DIRecoverySubsystem.h"
+#include "Repair/DIRepairHands.h"
 #include "Repair/DIRepairSubsystem.h"
 #include "Repair/DIRepairTruck.h"
 #include "Shed/DIShedSubsystem.h"
@@ -260,12 +261,27 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			if (F.Dents[size_t(I)].Depth > 0 && (Worst < 0 || F.Dents[size_t(I)].Depth > F.Dents[size_t(Worst)].Depth)) Worst = I;
 		const DeadIronCondition::PartDent& D = F.Dents[size_t(Worst)];
 		const FVector At = DIRepair::WorldOf(T->Kind, Mesh, D.At);
-		const FVector In = DIRepair::WorldDir(T->Kind, Mesh, D.Into).GetSafeNormal2D();
+		// (Stood off it the way it goes in; a dent pushed in mostly from above or below is looked at from
+		// her side, outside her: the way into her middle.)
+		const FVector Into = DIRepair::WorldDir(T->Kind, Mesh, D.Into);
+		const FVector In = FVector(Into.X, Into.Y, 0.0).Size() >= 0.5 ? Into.GetSafeNormal2D() : (T->GetActorLocation() - At).GetSafeNormal2D();
 		if (StepAge < 0.05 || FVector::Dist2D(Me->GetActorLocation(), At - In * 110.f) > 60.f) StandAt(Me, At - In * 110.f, At);
 		else LookAt(Me, At);
 		if (StepAge < 1.0) return;
-		if (StepAge > 1.2 && !HintSays(TEXT("tap out")))
-			if (StepAge > 4.0) return Fail(TEXT("repair:hammer"), TEXT("looking at a marked dent with the hammer in hand, no prompt to tap it out"));
+		// (Only once the hammer says it's at the dent: a click at nothing would open her door.)
+		if (!HintSays(TEXT("tap out")))
+		{
+			NoHint += Dt;
+			if (NoHint > 3.0)
+			{
+				const UDIRepairHands* H = Me->FindComponentByClass<UDIRepairHands>();
+				return Fail(TEXT("repair:hammer"), FString::Printf(TEXT("looking at a marked dent with the hammer in hand, no prompt to tap it out for 3 s (the hands: %s, %d marks; the dent %.0f cm deep, r %.0f cm, at %s; eye at %s)"),
+					H ? (H->LookWhy().IsEmpty() ? TEXT("met nothing along the look") : *H->LookWhy()) : TEXT("none on the player"), H ? H->MarksShown() : -1,
+					D.Depth * 100.0, D.R * 100.0, *At.ToCompactString(), *Me->GetPawnViewLocation().ToCompactString()));
+			}
+			return;
+		}
+		NoHint = 0.0;
 		// Clicked in time with the ring (about three a second).
 		Beat -= Dt;
 		if (Beat <= 0.0)
@@ -299,8 +315,12 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			Go(EStep::WinchSet);
 			return;
 		}
-		if (StepAge > 1.0 && !HintSays(TEXT("pump the ram")))
-			if (StepAge > 4.0) return Fail(TEXT("repair:rod"), TEXT("the ram in hand under her front axle, no prompt to pump it"));
+		if (!HintSays(TEXT("pump the ram")))
+		{
+			if (StepAge > 4.0 && !bTapped) return Fail(TEXT("repair:rod"), TEXT("the ram in hand under her front axle, no prompt to pump it"));
+			return;
+		}
+		bTapped = true;   // (the prompt seen: from here a moment without it is only a moment)
 		Beat -= Dt;
 		if (Beat <= 0.0 && StepAge > 1.0)
 		{
@@ -487,8 +507,12 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			Go(EStep::Done);
 			return;
 		}
-		if (StepAge > 1.0 && !HintSays(TEXT("pump the press")))
-			if (StepAge > 4.0) return Fail(TEXT("repair:press"), TEXT("at the press with a bent grille in it, no prompt to pump it"));
+		if (!HintSays(TEXT("pump the press")))
+		{
+			if (StepAge > 4.0 && !bTapped) return Fail(TEXT("repair:press"), TEXT("at the press with a bent grille in it, no prompt to pump it"));
+			return;
+		}
+		bTapped = true;   // (the prompt seen: from here a moment without it is only a moment)
 		Beat -= Dt;
 		if (Beat <= 0.0 && StepAge > 1.0)
 		{

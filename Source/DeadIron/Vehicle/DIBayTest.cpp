@@ -254,11 +254,26 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		Go(EStep::Brake);
 		return;
 	case EStep::Brake:
+		// (Her foot brake held down the whole time, as a foot would: build 9 saw it let off before the check.)
+		if (StepAge < 1.1)
+		{
+			FDITruckControls C = T->AppliedControls();
+			if (C.Brake < 1.f)
+			{
+				C.Brake = 1.f;
+				T->HostSetControls(C);
+			}
+		}
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.1)
 		{
 			if (!Lamps->BrakeLit() || Lamps->RedGlow() < UDITruckLamps::BrakeLitBright - 0.01f)
-				return Fail(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake down: brake lamps %s, red glass at %.2f"), Lamps->BrakeLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow()));
+			{
+				const DeadIronSim::TruckState* BS = T->SimState();
+				return Fail(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake down: brake lamps %s, red glass at %.2f (applied brake %.2f, shown %.2f, sim %.2f, master %d, driven by %s)"),
+					Lamps->BrakeLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), T->AppliedControls().Brake, T->ShownControls().Brake, BS ? float(BS->Brake) : -1.f,
+					int32(T->ShownControls().bMaster), T->GetController() ? *T->GetController()->GetName() : TEXT("nobody")));
+			}
 			FDITruckControls C = T->AppliedControls();
 			C.Brake = 0.f;
 			T->HostSetControls(C);

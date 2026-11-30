@@ -44,7 +44,7 @@ private:
 	enum class EStep : uint8 { Arrive, Order, Settle, Hammer, Rod, WinchSet, WinchHook, WinchOn, WinchPull, Press, Done };
 	EStep Step = EStep::Arrive;
 	bool bDone = false, bAll = true, bTapped = false;
-	double Age = 0.0, StepAge = 0.0, Beat = 0.0;
+	double Age = 0.0, StepAge = 0.0, Beat = 0.0, NoHint = 0.0;
 	TWeakObjectPtr<ADITruck> Her;
 	TWeakObjectPtr<ADILoosePart> Pressed;
 	TSet<EDIKey> Held;

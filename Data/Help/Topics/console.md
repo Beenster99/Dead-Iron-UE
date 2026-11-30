@@ -24,3 +24,4 @@ Press the console key (left of **1**, under Esc) and type a command. Most only w
 | `di.Forecast` | The forecast and the sky's numbers, to the log |
 | `di.Fords` | Each ford's depth, current and danger (easy, risky, impassable), to the log |
 | `di.Spate <burn 0..1> [river 0..1]` | Puts the burns and the river in spate now; they fall back with the weather |
+| `di.WetLook 0` | Hides the puddles in the ruts and the wet tyre tracks (1 shows them again), to compare in a screenshot |
