@@ -107,6 +107,20 @@ const TCHAR* FDIMaps::MapOption = TEXT("DIMap=");
 
 FString FDIMaps::ChoicePath(const FDIMapInfo& M) { return M.bBaked ? M.Level + TEXT("?") + MapOption + M.Id : M.Level; }
 
+FString FDIMaps::FingerprintOf(const FDIMapInfo& M)
+{
+	static TMap<FString, FString> Known;
+	if (const FString* F = Known.Find(M.Dir)) return *F;
+	return Known.Add(M.Dir, UTF8_TO_TCHAR(DeadIronSim::MapPack::Fingerprint(TCHAR_TO_UTF8(*M.Dir)).c_str()));
+}
+
+const FDIMapInfo* FDIMaps::FindBaked(const FString& Id, const FString& Fingerprint)
+{
+	for (const FDIMapInfo& M : All())
+		if (M.bBaked && (M.Id == Id || M.Id.StartsWith(Id.Left(33) + TEXT("-"))) && FingerprintOf(M) == Fingerprint) return &M;
+	return nullptr;
+}
+
 bool FDIMaps::DeleteBaked(const FString& Id)
 {
 	const FDIMapInfo* M = Find(Id);

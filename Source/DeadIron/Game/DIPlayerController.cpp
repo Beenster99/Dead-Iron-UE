@@ -8,6 +8,7 @@
 #include "Game/DITitlePawn.h"
 #include "Ground/GroundSyncComponent.h"
 #include "Help/SDIHelpScreen.h"
+#include "MapBaker/DIMapTransfer.h"
 #include "Pad/DIPlayStationPad.h"
 #include "UI/DIInputDevice.h"
 #include "UI/DIMenus.h"
@@ -21,6 +22,7 @@
 ADIPlayerController::ADIPlayerController()
 {
 	GroundSync = CreateDefaultSubobject<UGroundSyncComponent>(TEXT("GroundSync"));
+	MapTransfer = CreateDefaultSubobject<UDIMapTransfer>(TEXT("MapTransfer"));
 }
 
 void ADIPlayerController::BeginPlay()

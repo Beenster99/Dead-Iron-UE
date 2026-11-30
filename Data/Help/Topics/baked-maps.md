@@ -29,4 +29,8 @@ Baking takes a few minutes and needs the internet. Your maps are in **Start Solo
 
 **Import a map** adds a .dimap file a friend sent: put it in the Dead Iron maps folder in Documents first.
 
-> Hosting a map you made is coming: soon friends who join will fetch it from you. For now Host Game offers the estate ([[estate]]).
+## Hosting your map
+
+Choose your map in **Host Game**'s Map row and start. Friends join as usual ([[coop]]). If they haven't got your map, their game fetches it from yours: their screen says *Fetching (your map) from the host* with how far it has got, then they join again on your map. A big map takes a few minutes the first time; after that they have it.
+
+If a friend already has a different map with the same name, theirs is kept and yours arrives beside it as "(a friend's)".

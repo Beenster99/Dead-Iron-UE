@@ -553,8 +553,6 @@ void SDIFrontMenu::StartGame(const FString& Slot, bool bNew)
 	if (bNew) Saves->UseNewGame();
 	else Saves->UseSaved(Slot);
 	S->StartMap = S->ChosenMap();
-	// (Hosting a map you made waits for friends' games to fetch it, map baker M4: the host goes to the estate.)
-	if (bHosting && S->StartMap.Contains(FDIMaps::MapOption)) S->StartMap = UDISession::Maps()[0].Path;
 	if (!bNew)
 	{
 		const FString Map = Saves->MapOf(Slot);
@@ -666,8 +664,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 	auto Back = [this, &Action]() { Action(TEXT("Back"), FString(), [this]() { this->Back(); }); };
 	auto MapRow = [this, &Setting, &Add, &Disable, Sess]() {
 		TArray<UDISession::FMapChoice> Maps = UDISession::Maps();
-		// (Hosting a map you made waits for friends' games to fetch it: map baker M4.)
-		if (Page == EPage::Host) Maps.RemoveAll([](const UDISession::FMapChoice& M) { return M.Path.Contains(FDIMaps::MapOption); });
+		// (A map you made can be hosted: friends' games fetch it from yours when they join, MapBaker/DIMapTransfer.)
 		if (!Sess || Maps.Num() == 0) return;
 		if (Maps.Num() < 2)
 		{
