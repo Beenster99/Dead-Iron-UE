@@ -1116,6 +1116,171 @@
    "home": []
   },
   {
+   "id": "deckWinch",
+   "label": "Two-speed deck winch",
+   "family": "role",
+   "about": "A bigger two-speed winch slung under the front of her deck, its cable led up over a sheave at the headboard. It drags a dead truck up her ramps and home faster, and harder.",
+   "point": "bed",
+   "slot": "winchDrum",
+   "offset": [
+    0,
+    -0.42,
+    2.9
+   ],
+   "size": [
+    0.9,
+    0.4,
+    0.6
+   ],
+   "mass": 160,
+   "price": 900,
+   "fixing": "bolts",
+   "needs": "engine",
+   "edits": [
+    {
+     "path": "winch.pull",
+     "mul": 1.6
+    },
+    {
+     "path": "winch.speed",
+     "mul": 1.6
+    }
+   ],
+   "home": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "hydraulicRamps",
+   "label": "Hydraulic ramps",
+   "family": "role",
+   "about": "Longer ramps on two hydraulic rams, with a pump and tank at her tail. They come down and fold up at a touch instead of being wound with the crank, and their gentler slope takes less pull to winch a truck up.",
+   "point": "rear",
+   "offset": [
+    -0.61,
+    -0.075,
+    0
+   ],
+   "size": [
+    0.36,
+    0.55,
+    0.6
+   ],
+   "mass": 190,
+   "price": 1600,
+   "fixing": "bolts",
+   "needs": "engine",
+   "edits": [
+    {
+     "path": "deck.rampLength",
+     "add": 1.2
+    },
+    {
+     "path": "deck.rampTime",
+     "set": 2.5
+    },
+    {
+     "path": "deck.powered",
+     "set": 1
+    }
+   ],
+   "home": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "tiltBed",
+   "label": "Tilt bed",
+   "family": "role",
+   "about": "Two rams under her deck and a hinge at her tail: let down, her whole deck tips to one long gentle slope from the ground to the headboard, so a weak winch or a low truck goes up where her steep ramps would stop it. Raised, it lies level again.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.47,
+    -0.6
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.4
+   ],
+   "mass": 320,
+   "price": 2400,
+   "fixing": "bolts",
+   "needs": "engine",
+   "edits": [
+    {
+     "path": "deck.tilt",
+     "set": 1
+    }
+   ],
+   "home": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "deckExtensions",
+   "label": "Deck extensions",
+   "family": "role",
+   "about": "Two steel extensions that slide out of her tail on bearers, with a pair of props. Her deck takes a truck a metre longer and two tonnes heavier: a Surveyor.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.15,
+    -2.95
+   ],
+   "size": [
+    2.0,
+    0.1,
+    0.7
+   ],
+   "mass": 210,
+   "price": 1300,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "deck.overhang",
+     "add": 1.0
+    },
+    {
+     "path": "deck.capacity",
+     "add": 2000
+    }
+   ],
+   "home": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "lashingPoints",
+   "label": "Lashing points",
+   "family": "role",
+   "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.05,
+    0.0
+   ],
+   "size": [
+    2.3,
+    0.06,
+    5.0
+   ],
+   "mass": 45,
+   "price": 380,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "deck.lashed",
+     "set": 1
+    }
+   ],
+   "home": [
+    "carrier"
+   ]
+  },
+  {
    "id": "loadingCrane",
    "label": "Loading crane",
    "family": "role",

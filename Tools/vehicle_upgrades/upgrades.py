@@ -636,6 +636,9 @@ MODELS.update(running.MODELS)
 CAB_MODELS = cab_models.models(Model)
 MODELS.update(CAB_MODELS)
 
+# V5 part B, hauling and towing kits (Tools/vehicle_upgrades/haul_models.py).
+from haul_models import models as haul_models  # noqa: E402
+MODELS.update(haul_models(Model, At))
 # V5, cranes and lifting (Tools/vehicle_upgrades/crane_models.py): a base that is bolted on, and the moving
 # meshes the game turns and runs out (column, boom, stages, head; legs and feet).
 import crane_models  # noqa: E402

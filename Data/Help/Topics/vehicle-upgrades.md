@@ -64,7 +64,8 @@ A truck ordered new never has one. Fewer than one in four of the others arrives 
 already on her.
 
 Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
-[[recovery-gear]].
+[[recovery-gear]]. The Carrier's hauling kits (deck winch, hydraulic ramps, tilt bed, deck extensions,
+lashing points) are on [[carrier-deck]].
 
 ## On sale now
 
@@ -187,4 +188,5 @@ come up when you put them back. With them down her crane lifts about twice as mu
 she hardly leans under a load out to her side. Without them she leans, and the crane lifts only half.
 A **counterweight** low on the Drover's nose holds her down against her boom: it lifts a quarter more.
 
-The more big role kits, dozer blades and the like, come next.
+The Carrier's hauling kits are in too: [[carrier-deck]]. The more big role kits, dozer blades and the
+like, come next.
