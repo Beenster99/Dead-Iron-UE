@@ -111,6 +111,8 @@ struct Upgrade
 	// of them can be on her with nothing drawing through anything else.
 	double Offset[3] = {0, 0, 0};
 	double Mass = 0;
+	// (V5) Ballast: its weight is its work (ballast blocks), and doesn't count against her allowance.
+	bool Ballast = false;
 	int Price = 0;
 	std::vector<Edit> Edits;
 	std::vector<std::string> Home;   // the kinds it is only for (a truck's home upgrades); empty: any

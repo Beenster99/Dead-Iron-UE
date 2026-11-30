@@ -76,6 +76,11 @@ public:
 	// Host: a trailer's coupling by hand (Dead Iron's `hitch` intent): lets her go, or couples her to the
 	// nearest tow hook in reach. Whether anything happened.
 	bool ToggleHitch(ADITruck* Trailer);
+	// (V5) Host: a truck put on the nearest tug's underlift or winch bar in reach of her front, or let down
+	// off it (Sim/Vehicle/Hitch.h TowToggle). "" when done, else why not.
+	FString ToggleTow(ADITruck* Truck);
+	// Every machine: the nearest truck with an underlift or winch bar on her within Cm of Truck's middle.
+	ADITruck* TowKitNear(const ADITruck* Truck, float Cm);
 	// The truck towing a trailer (host: as the hitches have it), or null.
 	ADITruck* TugOf(const ADITruck* Trailer) const;
 

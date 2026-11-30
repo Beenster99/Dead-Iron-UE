@@ -131,6 +131,12 @@ const DeadIronSim::HaulSpec* UDIVehicleUpgradeSubsystem::HaulOf(const ADITruck* 
 	return Have && *Have ? &(*Have)->Haul : nullptr;
 }
 
+const DeadIronSim::HitchSpec* UDIVehicleUpgradeSubsystem::HitchOf(const ADITruck* Truck) const
+{
+	const TUniquePtr<FOwnSim>* Have = Truck ? Own.Find(const_cast<ADITruck*>(Truck)) : nullptr;
+	return Have && *Have && (*Have)->bHitch ? &(*Have)->Hitch : nullptr;
+}
+
 const DeadIronSim::Json* UDIVehicleUpgradeSubsystem::BaseOf(FName Kind)
 {
 	if (const DeadIronSim::Json* J = Base.Find(Kind)) return J;
@@ -283,6 +289,7 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 					for (const auto& KV : U->Kit) New->Recovery.ExtraKit[KV.first] += KV.second;
 	// (V5) Her own deck: the hauling kits' edits are in J too.
 	New->Haul.FromJson(J);
+	New->bHitch = New->Hitch.FromJson(J);
 	New->Sim = MakeUnique<DeadIronSim::TruckSim>(New->Spec, Kinds->World());
 	New->Sim->SetWater(Kinds->Water());
 	New->Signature = Signature;

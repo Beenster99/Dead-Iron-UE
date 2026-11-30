@@ -10735,6 +10735,105 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+  },
+  {
+   "id": "upg_underlift",
+   "group": "part",
+   "label": "Underlift",
+   "file": "parts/upg_underlift.glb",
+   "triangles": 96,
+   "pivot": [
+    0.0,
+    0.63,
+    -4.97
+   ],
+   "pivotUE": [
+    -497.0,
+    0.0,
+    63.0
+   ],
+   "bounds": {
+    "min": [
+     -0.34,
+     0.285,
+     -5.269
+    ],
+    "max": [
+     0.34,
+     0.362,
+     -5.005
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 650,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.3,
+     -0.271,
+     -0.115
+    ],
+    [
+     0.3,
+     -0.271,
+     -0.115
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "underlift",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 3200,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A hydraulic boom folded under her tail with a cradle on its end. Backed up to a truck's nose, it takes her by the front and lifts her front wheels off the ground, and she is towed on her back wheels.",
+   "slot": "towHitch"
   }
  ],
  "levers": [

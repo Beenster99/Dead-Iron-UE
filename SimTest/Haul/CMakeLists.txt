@@ -12,3 +12,15 @@ di_sim_test(deck_test deck_test.cpp
   ${DI_SIM}/Vehicle/Truck.cpp
   ${DI_SIM}/Vehicle/JackPlaces.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
+# The towing kits (V5): underlift, winch bar, tow pack, heavy drawbar, trailer air brakes, ballast.
+di_sim_test(tow_test tow_test.cpp
+  ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
+  ${DI_SIM}/Workshop/PartsRegister.cpp
+  ${DI_SIM}/Vehicle/Hitch.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/JackPlaces.cpp
+  ${DI_SIM}/Ground/DigMap.cpp)

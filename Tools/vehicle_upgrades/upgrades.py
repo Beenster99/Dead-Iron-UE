@@ -699,6 +699,9 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
         entry['onWheels'] = rides
     if u.get('slot'):
         entry['slot'] = u['slot']
+    if u.get('ballast'):
+        # Ballast (V5): its weight doesn't count against her allowance (Sim/Workshop Register::UpgradeMass).
+        entry['ballast'] = True
     return entry, changed
 
 
@@ -750,6 +753,9 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
     if u.get('slot'):
         # One upgrade of a slot on her at a time (Sim/Workshop Teardown::CanFit, ERefusal::SlotTaken).
         entry['slot'] = u['slot']
+    if u.get('ballast'):
+        # Ballast (V5): its weight doesn't count against her allowance (Sim/Workshop Register::UpgradeMass).
+        entry['ballast'] = True
     return entry, changed, md
 
 
