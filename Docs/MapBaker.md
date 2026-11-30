@@ -19,7 +19,7 @@ the parts in the repository fit.
     python -I Tools/mapbaker/bake.py --name "My Grampians" --lat 57.0 --lon -3.4 --size 6000 --shorten 0.75
 
 The game will run this from the Make a map menu with the Python it ships with. Progress comes out as
-`BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: eight steps,
+`BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: nine steps,
 a line whenever anything happens and at least every two seconds while a download waits or a tool thinks,
 the step's percentage creeping on by how long that step usually takes, downloads saying their megabytes),
 then `BAKE DONE <folder>` or `BAKE FAILED <why>`. The menu shows the step, a bar for the step and one for the
@@ -40,7 +40,24 @@ asking Overpass for everything in the square, silently, for many minutes).
 5. **Tools/map/build_ground.py** shapes it with the estate's own tables: burns, tracks, bridges, fords,
    softness, the yard's pad. Heights are stored in 1 cm steps, or 2 cm where hills span 655 m or more.
 6. **map.json**: baked, drawn in `/Game/Maps/Baked`, with the seed, shortening, place and credits.
-7. **Trees and ground plants**: `Tools/map/make_trees.py --pack` and `make_foliage.py --pack`, the estate's
+7. **Places**: `Tools/mapbaker/make_places.py`, a few places and finds, sparse on purpose (the person:
+   "our scenery needs to feel remote and sparse. So only place a few"). Real ones from OpenStreetMap's
+   buildings and ruins: clustered 120 m across (a farm is one place), never in a settlement (more than six
+   buildings within 250 m), 500 m from the yard, 1.2 km apart, ruins and fanks first, then lone steadings
+   (a barn of the footprint's length, a second where the farm had one, a trough, bales, a trailer), then
+   lone houses (a log pile, a 4x4). 2 per 4 km square up to 6 on 10 km; where OpenStreetMap has too few, a
+   seeded ruin or two by the tracks. Then the finds, seeded, 7 to 14 m off a track and 400 m or more from the
+   yard: an old car, a rusting tractor, a trailer, fuel drums, a bale stack, log piles, a caravan, a dead
+   van (2 on 4 km up to 8 on 10 km). The models are the environment set's (FredDibnah, `env_props.json`),
+   stood as `make_sites.py`'s `Site` stands the estate's: a building's floor 5 cm proud, on ground that falls
+   under 2 m across it (else a smaller one, else a ruin there). They go in `places.json` (the estate's
+   `sites.json` format), their solid parts in `obstacles_places.json` (the trucks meet them), and each place
+   and find in `features.json` `sites` with its `kind`, `name` ("the old fank", "the rusting tractor": the job
+   director says it) and radius (the trees keep out), and, under a roof, `bare` (no ground plants).
+   `ADIBakedGround::BuildPlaces` stands them up at load, each a static mesh with collision, in the importer's
+   frame `ue_build_baked.py` finds (`PlacesYaw`, `PlacesMirror`, `PlacesScale`). Nothing simulates, so every
+   machine has the same.
+8. **Trees and ground plants**: `Tools/map/make_trees.py --pack` and `make_foliage.py --pack`, the estate's
    own tree models and plant communities, placed from Meta's 1 m canopy height map over the pack's ground
    and from its seed (`Trees/`, `Foliage/`, read by the same `ADIFoliage` and `ADIFoliageCover`). The species
    follow the map's region (`region_of`, from where it is): east of the Great Glen and north of the Highland
@@ -122,4 +139,5 @@ shows them with the map.
 `Tools/mapbaker/test_bake.py` (CI's Map baker job) runs offline: grid letters and tile names, the
 shortening, tile sampling, the seam, the seed's detail, the yard, and a whole bake on a made-up hillside
 (with a made-up canopy), which `SimTest/Map/baked_pack_check.cpp` then reads with the game's own readers:
-ground, trees and ground plants.
+ground, the places' obstacles, trees and ground plants. The made-up hillside has a lone ruin, a fank, a farm
+and a village of twelve: the bake must stand up the ruin and the fank, nothing in the village, and a few finds.
