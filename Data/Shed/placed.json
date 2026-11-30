@@ -1595,6 +1595,7 @@
      "prop": "portable_generator",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_generator",
       "DIStands"
      ],
      "yaw": 90.0
@@ -4130,6 +4131,7 @@
      "prop": "portable_generator",
      "set": "polyhaven",
      "tags": [
+      "DIUpgrade_generator",
       "DIStands"
      ],
      "yaw": 90.0

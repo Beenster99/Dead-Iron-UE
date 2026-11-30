@@ -188,6 +188,16 @@
    "built": true
   },
   {
+   "id": "generator",
+   "name": "Generator",
+   "group": "Comfort and light",
+   "price": 240,
+   "gives": "A 2 kW diesel generator on a frame, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
    "id": "compressor",
    "name": "Compressor and air line",
    "group": "Tools and bench",

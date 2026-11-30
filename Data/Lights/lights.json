@@ -1,5 +1,11 @@
 {
- "about": "The portable work lights (Docs/Lights.md): how each shines and moves. Hand-edited. The models are Tools/lights/blender_work_lights.py's (models.json). lumens: Unreal's spot light in lumens; temperatureK: its colour; innerCone/outerCone: degrees from the beam; radiusCm: how far it reaches (its attenuation radius, which also bounds its shadow cost); sourceRadiusCm/sourceLengthCm: the size of what shines (soft shadows; the bar's length); shadows: casts them. tiltMin/tiltMax/tiltStart: the head's tilt in degrees (0 the beam level, up positive), tiltStep a mouse wheel notch. holdCm: how far in front of the one pushing it it goes; slideMinCm/slideMaxCm: how far a mouse wheel can slide it out (both holdCm for a light that doesn't slide). underTrucks: it goes under a truck when pushed (its own height heightCm must clear her). The budget (SimTest Lights, 60 fps): at most 3 lights casting shadows, each reaching 20 m at most, 12,000 lm at most each.",
+ "about": "The portable work lights (Docs/Lights.md): how each shines and moves. Hand-edited. The models are Tools/lights/blender_work_lights.py's (models.json). lumens: Unreal's spot light in lumens; temperatureK: its colour; innerCone/outerCone: degrees from the beam; radiusCm: how far it reaches (its attenuation radius, which also bounds its shadow cost); sourceRadiusCm/sourceLengthCm: the size of what shines (soft shadows; the bar's length); shadows: casts them. tiltMin/tiltMax/tiltStart: the head's tilt in degrees (0 the beam level, up positive), tiltStep a mouse wheel notch. holdCm: how far in front of the one pushing it it goes; slideMinCm/slideMaxCm: how far a mouse wheel can slide it out (both holdCm for a light that doesn't slide). underTrucks: it goes under a truck when pushed (its own height heightCm must clear her). The budget (SimTest Lights, 60 fps): at most 3 lights casting shadows, each reaching 20 m at most, 12,000 lm at most each. watts: what it draws (from the shed's sockets or the generator, 'power').",
+ "power": {
+  "about": "Docs/Lights.md 'Power'. In the shed a light is on the shed's sockets; out of it, on a running generator its lead reaches. generatorProp: the shed prop that is the generator (bought as the 'generator' upgrade). ratedW: what it gives before it trips; tankL: its tank (diesel, from a jerry can); idleLph/fullLph: litres an hour powering nothing / its rated load; cableCm: each light's extension lead; outlets: lights at once; pourLps: a jerry can poured in; startSeconds: pulling it over.",
+  "generatorProp": "portable_generator",
+  "ratedW": 2000, "tankL": 6, "idleLph": 0.3, "fullLph": 0.9,
+  "cableCm": 2500, "outlets": 4, "pourLps": 0.5, "startSeconds": 1.2
+ },
  "kinds": {
   "tripod": {
    "name": "Tripod work light",
@@ -8,7 +14,7 @@
    "radiusCm": 1500, "sourceRadiusCm": 14, "sourceLengthCm": 40, "shadows": true,
    "tiltMin": -60, "tiltMax": 30, "tiltStart": -15, "tiltStep": 5,
    "holdCm": 95, "slideMinCm": 95, "slideMaxCm": 95,
-   "underTrucks": false, "heightCm": 225
+   "underTrucks": false, "heightCm": 225, "watts": 60
   },
   "trolley": {
    "name": "Wheeled flood light",
@@ -17,7 +23,7 @@
    "radiusCm": 1800, "sourceRadiusCm": 18, "sourceLengthCm": 0, "shadows": true,
    "tiltMin": -60, "tiltMax": 40, "tiltStart": -10, "tiltStep": 5,
    "holdCm": 80, "slideMinCm": 80, "slideMaxCm": 80,
-   "underTrucks": false, "heightCm": 186
+   "underTrucks": false, "heightCm": 186, "watts": 100
   },
   "under": {
    "name": "Under-vehicle light",
@@ -26,7 +32,7 @@
    "radiusCm": 450, "sourceRadiusCm": 2, "sourceLengthCm": 86, "shadows": true,
    "tiltMin": -10, "tiltMax": 100, "tiltStart": 80, "tiltStep": 10,
    "holdCm": 70, "slideMinCm": 50, "slideMaxCm": 260,
-   "underTrucks": true, "heightCm": 12
+   "underTrucks": true, "heightCm": 12, "watts": 15
   }
  }
 }

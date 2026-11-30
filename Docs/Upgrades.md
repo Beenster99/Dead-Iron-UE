@@ -12,7 +12,7 @@ and is saved with the game.
 
 ## The catalogue
 
-`Data/Upgrades/upgrades.json`: 42 upgrades in seven groups (comfort and light, tools and bench,
+`Data/Upgrades/upgrades.json`: 43 upgrades in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
 The ones not built yet are listed on the page as coming, with when. Further vehicles aren't upgrades:
@@ -98,7 +98,7 @@ The save's `upgrades` section: the owned ids, one a line. An id a later build no
   kit it keeps to hand is real kit, buying follows the rules, the save round-trips.
 - The **Shed** workflow: `make_upgrade_models.py --check` and the merged layout's check.
 - `-DIUpgradeTest[=host|guest]`, `Tools/upgrades_test.ps1` (two copies on one PC, about 3 minutes): the
-  props are there and hidden; the page lists all 42 with a Buy for each one on sale that needs nothing;
+  props are there and hidden; the page lists all 43 with a Buy for each one on sale that needs nothing;
   the host is paid and buys every upgrade on sale, the purse going down by their prices, a second buy
   and a later stage's refused; their props show with collision; the lamps, floodlights and stove light
   and the switch puts the lamps out; the jack is twice and the pump four times as fast by their props
