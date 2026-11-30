@@ -26,7 +26,7 @@ picked, or the lacquer or enamel. The line under the tool's name shows how much 
 takes more, and it comes off the shelf when the part is finished.
 
 If there is too little for the part you point at, the gun says what is short and will not start. Order
-a bag or a tin in the parts book ([[shop]]). A new game starts with enough grit and primer for a door.
+a bag or a tin in the parts book ([[shop]]). A new game starts with none: buy your first bag of grit and tin of primer.
 
 ## The work stays where you did it
 

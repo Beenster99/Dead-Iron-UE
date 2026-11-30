@@ -98,7 +98,7 @@ The sandblaster, the primer gun and the spray gun use up what is on the shed's s
 - What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
 - The **supplies shelves**, the rack beside the delivery shelves, show what there is: a box of grit, a tin of primer, spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
 - The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
-- A new game starts with a part bag of grit and a litre of primer. Paint you buy
+- A new game starts with nothing on the shelf. Grit, primer and paint you buy
 
 A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
 short and will not start: order more here.
