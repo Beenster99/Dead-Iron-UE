@@ -9,9 +9,9 @@ from its pack while the game loads it (Source/DeadIron/MapBaker). Here it gets w
 time: the materials, and the actors that read the pack (ADIEstate, ADIBakedGround, the trees and the
 ground plants), the sky, a ground virtual texture volume, and the player starts and truck bay.
 
-Every baked map puts its yard where the estate's is, at the same height and facing the same way (the map
-baker's contract, Docs/Map.md), so the starts and the bay here are the estate's own (features.json start
-and sites.yard). Logs "[DeadIron] baked level: PASS" or "FAILED: ...".
+The starts, the truck bay and the title's camera are placed round the estate's yard (features.json start
+and sites.yard) and tagged DIYardRig; at load ADIBakedGround carries them to the map's own yard
+(Sim/Map/YardRig, Docs/MapBaker.md). Logs "[DeadIron] baked level: PASS" or "FAILED: ...".
 """
 import json
 import os
@@ -91,6 +91,18 @@ def build():
         vol.get_component_by_class(unreal.RuntimeVirtualTextureComponent).set_editor_property("virtual_texture", rvt)
     E.sky(mpc is not None)
     E.starts(feats)
+    # The starts, the bay and the title's camera are placed round the estate's yard; ADIBakedGround carries
+    # everything tagged DIYardRig to the map's own yard at load (Sim/Map/YardRig), so they must be movable.
+    rig = 0
+    for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
+        if str(a.get_folder_path()) == "Starts":
+            a.set_editor_property("tags", list(a.get_editor_property("tags")) + [unreal.Name("DIYardRig")])
+            root = a.get_editor_property("root_component")
+            if root is not None:
+                root.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+            rig += 1
+    if rig < 10:
+        problem("only %d yard rig actors (8 starts, the bay, the title camera)" % rig)
     # The trees and ground plants: the same actors as the estate's, reading the current map's pack.
     try:
         import ue_foliage
