@@ -135,6 +135,7 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Point = E.Str("point");
 		U.Axle = E.Str("axle");
 		U.Needs = E.Str("needs");
+		U.Slot = E.Str("slot");
 		const V3 S = Vec(E.Get("size"));
 		U.Size[0] = S.x;
 		U.Size[1] = S.y;

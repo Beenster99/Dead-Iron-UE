@@ -69,6 +69,7 @@ struct Upgrade
 	std::string Point;            // the type of point it bolts to
 	std::string Axle;             // an axle upgrade: "rear" (her last axle), "front" (her first), "" any
 	std::string Needs;            // "engine": only on a vehicle with one
+	std::string Slot;             // one upgrade of a slot on her at a time ("winchDrum"); "" none
 	double Size[3] = {0, 0, 0};
 	double Mass = 0;
 	int Price = 0;
