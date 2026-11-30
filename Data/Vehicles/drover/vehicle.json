@@ -38,7 +38,7 @@
  "wheelRadius": 0.64,
  "wheelWidth": 0.4,
  "mass": 17500,
- "triangles": 30778,
+ "triangles": 30570,
  "zFighting": {
   "found": 40,
   "foundArea": 0.18847,
@@ -1343,7 +1343,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 5142,
+   "triangles": 4934,
    "pivot": [
     0,
     0,
@@ -1374,7 +1374,7 @@
      "color": [
       0.0244,
       0.0283,
-      0.0266
+      0.0267
      ],
      "metallic": 0.6,
      "roughness": 0.6
@@ -1456,9 +1456,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.4099,
-      0.416,
-      0.4205
+      0.4105,
+      0.4166,
+      0.4211
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -10638,7 +10638,8 @@
    "price": 110,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
   },
   {
    "id": "upg_roofRack",
@@ -10735,6 +10736,284 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+  },
+  {
+   "id": "upg_dozerBlade",
+   "group": "part",
+   "label": "Dozer blade",
+   "file": "parts/upg_dozerBlade.glb",
+   "triangles": 228,
+   "pivot": [
+    0.0,
+    0.3414,
+    3.99
+   ],
+   "pivotUE": [
+    399.0,
+    0.0,
+    34.14
+   ],
+   "bounds": {
+    "min": [
+     -1.2775,
+     0.1914,
+     3.3
+    ],
+    "max": [
+     1.2775,
+     0.86,
+     4.166
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 650,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.8165,
+     -0.05,
+     -0.66
+    ],
+    [
+     -0.8165,
+     0.4786,
+     -0.66
+    ],
+    [
+     -0.7165,
+     -0.05,
+     -0.66
+    ],
+    [
+     -0.7165,
+     0.4786,
+     -0.66
+    ],
+    [
+     0.7165,
+     -0.05,
+     -0.66
+    ],
+    [
+     0.7165,
+     0.4786,
+     -0.66
+    ],
+    [
+     0.8165,
+     -0.05,
+     -0.66
+    ],
+    [
+     0.8165,
+     0.4786,
+     -0.66
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "dozerBlade",
+   "point": "nose",
+   "pointLabel": "blade mounts",
+   "price": 2400,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "controls": [
+    {
+     "id": "blade",
+     "label": "Dozer blade",
+     "at": [
+      0.23,
+      2.2104,
+      2.9513
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_recoverySpade",
+   "group": "part",
+   "label": "Recovery spade",
+   "file": "parts/upg_recoverySpade.glb",
+   "triangles": 216,
+   "pivot": [
+    0.0,
+    0.3414,
+    -5.59
+   ],
+   "pivotUE": [
+    -559.0,
+    0.0,
+    34.14
+   ],
+   "bounds": {
+    "min": [
+     -0.98,
+     0.1614,
+     -5.85
+    ],
+    "max": [
+     0.98,
+     0.7414,
+     -4.97
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 420,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.94,
+     0.0,
+     0.59
+    ],
+    [
+     -0.94,
+     0.22,
+     0.59
+    ],
+    [
+     -0.82,
+     0.0,
+     0.59
+    ],
+    [
+     -0.82,
+     0.22,
+     0.59
+    ],
+    [
+     0.82,
+     0.0,
+     0.59
+    ],
+    [
+     0.82,
+     0.22,
+     0.59
+    ],
+    [
+     0.94,
+     0.0,
+     0.59
+    ],
+    [
+     0.94,
+     0.22,
+     0.59
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "recoverySpade",
+   "point": "tail",
+   "pointLabel": "spade mounts",
+   "price": 1900,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "controls": [
+    {
+     "id": "spade",
+     "label": "Recovery spade",
+     "at": [
+      0.33,
+      2.2104,
+      2.9513
+     ]
+    }
+   ]
   }
  ],
  "levers": [

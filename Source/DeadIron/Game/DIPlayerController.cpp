@@ -1,7 +1,10 @@
 #include "Game/DIPlayerController.h"
 #include "Vehicle/DITruck.h"
 
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
 #include "Game/DIAutoTest.h"
+#include "Sim/Fix/Diagnosis.h"
 #include "Game/DICharacter.h"
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
@@ -159,14 +162,44 @@ void ADIPlayerController::OpenHelp(const FString& Topic)
 	}
 	HelpReturn = IsTitleUp() ? EHelpReturn::Title : (Menu.IsValid() ? EHelpReturn::Pause : EHelpReturn::None);
 	FString Start = Topic;
+	// "What's wrong with her?": the truck you're in, or the nearest you stand beside, gets her own page (the
+	// cheat, Sim/Fix/Diagnosis), and F1 opens at it when she has anything wrong. Docs/Diagnosis.md.
+	FString Extra;
+	if (const UDIFixComponent* Fix = HelpTruckFix())
+	{
+		Extra = Fix->HerTopicText();
+		if (Start.IsEmpty() && Fix->HerTrouble()) Start = UTF8_TO_TCHAR(DeadIronFix::HerFaultsId);
+	}
 	if (Start.IsEmpty() && Cast<ADITruck>(GetPawn())) Start = TEXT("driving");
-	TSharedRef<SDIHelpScreen> Screen = SNew(SDIHelpScreen).Owner(this).StartTopic(Start);
+	TSharedRef<SDIHelpScreen> Screen = SNew(SDIHelpScreen).Owner(this).StartTopic(Start).ExtraTopic(Extra);
 	PutUp(Screen, false);
 	bHelp = true;
 	HelpScreen = Screen;
 	if (TSharedPtr<SWidget> Box = Screen->SearchBox()) FSlateApplication::Get().SetKeyboardFocus(Box);
 	// Alone the world stops, as for the Esc menu; in co-op it carries on.
 	if (HelpReturn == EHelpReturn::None && GetWorld() && GetWorld()->GetNetMode() == NM_Standalone) SetPause(true);
+}
+
+const UDIFixComponent* ADIPlayerController::HelpTruckFix() const
+{
+	const APawn* P = GetPawn();
+	if (!P || !GetWorld()) return nullptr;
+	const ADITruck* Best = Cast<ADITruck>(P);
+	if (!Best)
+	{
+		// On foot: the nearest truck within 8 m (beside her, at her bonnet, under her).
+		double BestD2 = FMath::Square(800.0);
+		for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+		{
+			const double D2 = FVector::DistSquared(It->GetActorLocation(), P->GetActorLocation());
+			if (D2 < BestD2 && It->FindComponentByClass<UDIFixComponent>())
+			{
+				BestD2 = D2;
+				Best = *It;
+			}
+		}
+	}
+	return Best ? Best->FindComponentByClass<UDIFixComponent>() : nullptr;
 }
 
 void ADIPlayerController::CloseHelp()

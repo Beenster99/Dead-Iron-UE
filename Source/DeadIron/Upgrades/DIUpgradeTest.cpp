@@ -25,8 +25,9 @@ FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 
 bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
 {
-	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them.)
-	if (Id == TEXT("work_lights")) return true;
+	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them. The trucks' CB
+	// sets hang in their cabs: Director/DIDirectorSubsystem::ShowCabSets.)
+	if (Id == TEXT("work_lights") || Id == TEXT("truck_cb")) return true;
 	TArray<AActor*> L = Sub->PropsOf(Id);
 	for (AActor* A : L)
 		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
@@ -144,6 +145,10 @@ void ADIUpgradeTest::TickHost()
 			Pass(FString::Printf(TEXT("page %d rows, %d to buy"), Page->Rows(), Page->Buyable()));
 		}
 		APawn* By = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		{
+			FString No;
+			if (Sub->HostBuy(TEXT("df_loop"), By, No)) { Fail(TEXT("needs"), TEXT("the direction-finding loop was sold before the base CB")); return; }
+		}
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 		{
 			if (!U.bBuilt) continue;
@@ -153,7 +158,6 @@ void ADIUpgradeTest::TickHost()
 		}
 		FString Say;
 		if (Sub->HostBuy(TEXT("workbench"), By, Say)) { Fail(TEXT("buy-twice"), TEXT("the workbench was bought twice")); return; }
-		if (Sub->HostBuy(TEXT("base_cb"), By, Say)) { Fail(TEXT("not-yet"), TEXT("a later stage's upgrade was sold")); return; }
 		if (PurseBefore - Money->Purse() != Cost) { Fail(TEXT("charged"), FString::Printf(TEXT("the purse went down by %d, not %d"), PurseBefore - Money->Purse(), Cost)); return; }
 		Pass(FString::Printf(TEXT("bought %d for %d"), Bought, Cost));
 		Next();

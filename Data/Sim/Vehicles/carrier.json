@@ -581,6 +581,35 @@
   "floor": 0.3,
   "ratedRpm": 1800
  },
+ "deck": {
+  "about": "Dead Iron UE, Sim/Haul/Deck.h: her ramps and deck as rails (Dead Iron config.ts vehicles.carrier.deck: rail [[9.7, 0], [7.3, 0.95], [6.0, 1.35]], stop 2.15, capacity 8000, side 0.9, alignDeg 35, settle 0.8); the hauling kits (vehicle upgrades V5) edit these",
+  "hinge": [
+   7.3,
+   0.95
+  ],
+  "crest": [
+   6.0,
+   1.35
+  ],
+  "rampLength": 2.58,
+  "stop": 2.15,
+  "tail": 7.3,
+  "capacity": 8000,
+  "overhang": 0.4,
+  "catch": 1.6,
+  "side": 0.9,
+  "alignDeg": 35,
+  "settle": 0.8,
+  "off": 0.5,
+  "rolling": 0.03,
+  "rampTime": 12,
+  "powered": 0,
+  "tilt": 0,
+  "holdDeg": 12,
+  "lashed": 0,
+  "slide": 2.5,
+  "driveOff": 1.0
+ },
  "deckGrip": 0.85,
  "winch": {
   "fairlead": [

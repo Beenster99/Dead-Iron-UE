@@ -115,7 +115,7 @@ TSharedRef<SWidget> SDIHelpScreen::Rich(const FString& Markup, FName StyleName)
 void SDIHelpScreen::Construct(const FArguments& InArgs)
 {
 	Owner = InArgs._Owner;
-	Library = FDIHelpLibrary::Get();
+	Library = FDIHelpLibrary::With(InArgs._ExtraTopic);
 
 	ChildSlot
 	[

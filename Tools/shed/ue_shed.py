@@ -942,8 +942,9 @@ def build_paint(name, shed, world, ayaw):
     for d in shed.get("paint", []):
         (cx, cy), (sx, sy) = d["centre"], d["size"]
         # Pitch -90: the decal's own x (what it projects along) points down, its y stays the shed's y and
-        # its z turns to the shed's x. decal_size is half of each.
-        a = actors_sub.spawn_actor_from_class(unreal.DecalActor, world(cx, cy, d["z"]), unreal.Rotator(0.0, -90.0, ayaw))
+        # its z turns to the shed's x. decal_size is half of each. A decal's own "yaw" (the delivery area's
+        # hatching) turns it about the vertical after that.
+        a = actors_sub.spawn_actor_from_class(unreal.DecalActor, world(cx, cy, d["z"]), unreal.Rotator(0.0, -90.0, ayaw + float(d.get("yaw", 0.0))))
         a.set_actor_label("Shed paint " + d["label"])
         a.set_folder_path("Shed/Paint")
         tag(a, TAG)

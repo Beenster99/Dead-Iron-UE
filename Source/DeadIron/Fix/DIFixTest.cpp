@@ -7,6 +7,9 @@
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Game/DICharacter.h"
+#include "Game/DIPlayerController.h"
+#include "Help/SDIHelpScreen.h"
+#include "Sim/Fix/Diagnosis.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kit/DIKitComponent.h"
@@ -275,6 +278,33 @@ void ADIFixTest::HostRound(int32 R)
 		HostPlace();
 	});
 	Wait(1.5f);
+	// "What's wrong with her?" (F1 beside her): her own help page names every fault dealt, and the help
+	// opens at it (Sim/Fix/Diagnosis, Docs/Diagnosis.md).
+	Call(Tag + TEXT(":her-page"), [this, Tag]() {
+		UDIFixComponent* F = Fix();
+		const FString Page = F->HerTopicText();
+		FString Why;
+		if (!F->HerTrouble()) Why = TEXT("she has faults but the page finds no trouble");
+		for (const FString& Id : F->HostFaults())
+		{
+			if (!F->View().Faults.Contains(FName(*Id))) Why += TEXT(" ") + Id + TEXT(" not in her view;");
+			const DeadIronFix::Diagnosis* D = DeadIronFix::DiagnosisOf(TCHAR_TO_UTF8(*Id));
+			if (!D || !Page.Contains(UTF8_TO_TCHAR(D->Name))) Why += TEXT(" ") + Id + TEXT(" not on her page;");
+		}
+		ADIPlayerController* PC = Cast<ADIPlayerController>(HostPawn()->GetController());
+		if (!PC) Why += TEXT(" no host controller;");
+		else if (PC->HelpTruckFix() != F) Why += TEXT(" the help isn't about her from where the host stands;");
+		else
+		{
+			PC->OpenHelp();
+			const TSharedPtr<SDIHelpScreen> Screen = PC->GetHelpScreen();
+			const FString At = Screen.IsValid() ? Screen->CurrentTopic() : FString(TEXT("(no help screen)"));
+			if (At != UTF8_TO_TCHAR(DeadIronFix::HerFaultsId)) Why += TEXT(" F1 opened at ") + At + TEXT(";");
+			PC->CloseHelp();
+		}
+		if (Why.IsEmpty()) Pass(Tag + TEXT(":her-page"));
+		else Fail(Tag + TEXT(":her-page"), Why);
+	});
 	// On foot: her bonnet open, the dipstick out and the radiator's cap off (oil and water sound).
 	Call(Tag + TEXT(":bonnet"), [this]() {
 		UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>();

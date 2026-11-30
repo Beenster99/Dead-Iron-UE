@@ -3,7 +3,7 @@ id: wont-start
 title: Why won't she start?
 section: Find, fix and start
 order: 1
-keywords: start, wont start, dead, flat battery, batteries, fuel, air in the line, seized, stop lever, click, groan, cranks, no smoke, ford, drowned, damp, diagnose, fault, symptom
+keywords: start, wont start, dead, flat battery, batteries, fuel, bleed screw, primer, air in the line, seized, stop lever, click, groan, cranks, no smoke, ford, drowned, damp, diagnose, fault, symptom
 covers: Docs/Fix.md
 ---
 An old truck is found with something wrong. Nothing tells you what: you find out the way a mechanic would, from what she does and what you can see and measure.
@@ -32,3 +32,5 @@ If she has just been through water, see [[after-a-ford]] too: a drowned engine, 
 > The last two look the same from the cab. Only the bleed screw tells them apart.
 
 Every old truck is also found low on water and oil, so check both while the bonnet is up ([[fix-at-her]]). A jump-start that never swapped the batteries, a rushed bleed, or water never topped up all come back to bite you on the drive.
+
+For every other fault a truck can have, and how to tell them apart, see [[diagnose]]. Stuck? **F1** beside her opens **What's wrong with her?**, the cheat for that truck.

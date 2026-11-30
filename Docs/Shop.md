@@ -17,7 +17,7 @@ supplies and are used up by the blaster and the sprayers (S3, "The shelf of supp
 - **The prop.** `parts_book` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): a plywood board on the
   shed's east wall beside the noticeboard, with the parts book open on its shelf, an order pad, and a
   black wall telephone over it. Tagged `DIShopBook` in `Data/Shed/layout.json`. The delivery spot is the
-  marker `DIShopDelivery` on the floor west of the truck bay. `Tools/shed/make_layout.py` knows the
+  marker `DIShopDelivery` at the middle of the yellow hatched delivery area painted on the concrete outside the front of the shed (the person, 2026-11-30; `"delivery"` in `Data/Shed/layout.json`, painted by `Tools/shed/bays.py` `delivery_paint` as line decals, the estate laying a `Delivery pad` slab under it). `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
   book within reach, Interact opens it. It has no page on the noticeboard or in the order book any more (the

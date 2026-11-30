@@ -11,24 +11,33 @@
 //    (fewer than one in four: HostArrival, from the shed's order path).
 //  - Every machine: why a carried upgrade won't go on a truck that has no place for it (WhyNotOn: "too
 //    heavy for her roof (120 kg; it takes 80 kg)"), for the hands' prompt.
+//  - (V5) Host: the dozer blade and recovery spade on a truck that has them, worked from her cab: their
+//    pulls on her before each of her small steps (an IDITruckPulls source), the blade's levelling on the
+//    dig map. Every machine: each drawn let down while its switch is down.
+//  - (V5) Host: a field press (ADIFieldPress) riding in each trailer whose workshop fit-out works.
+//  - (V5) Every machine: how high a load may stack on her floor (a tilt or a body over her bed) and the
+//    room her fittings take on it (the parts store's racks, the fit-out's bench), for the cargo.
 //  - Host: the save's "vehicleupgrades" section: which upgrades are on each truck, by her name, put
 //    back on her if she is there when the game is loaded.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Haul/Deck.h"
 #include "Sim/Recovery/RecoveryTuning.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
+#include "Sim/VehicleUpgrades/GroundKit.h"
 #include "Sim/VehicleUpgrades/VehicleUpgrades.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "DIVehicleUpgradeSubsystem.generated.h"
 
 class ADITruck;
 
 
 UCLASS()
-class UDIVehicleUpgradeSubsystem : public UTickableWorldSubsystem
+class UDIVehicleUpgradeSubsystem : public UTickableWorldSubsystem, public IDITruckPulls
 {
 	GENERATED_BODY()
 
@@ -64,9 +73,24 @@ public:
 	// (her kind's, UDIRecoverySubsystem::SpecOf). Kept alive a while after she is retuned again, so
 	// whoever still holds it this frame never reads a freed one.
 	const DeadIronSim::RecoverySpec* RecoveryOf(const ADITruck* Truck) const;
+	// (V5) Every machine: her own deck numbers (the hauling kits: longer powered ramps, a tilt bed, deck
+	// extensions, lashing points), made with her own tuning; null if she has no upgrades on (her kind's,
+	// UDIHaulSubsystem). Kept alive as RecoveryOf's is.
+	const DeadIronSim::HaulSpec* HaulOf(const ADITruck* Truck) const;
 	// Host: a knock At her (design frame), pushed Into her, Depth deep: the share of it a guard on her
 	// takes (0 none: Sim/VehicleUpgrades/RecoveryGear), the guard bent by it. Guard: that guard's place.
 	double HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard);
+
+	// (V5) Host: the blade's and spade's pulls on a truck that has them, before each of her small steps.
+	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) override;
+	// (V5) Every machine: how high (m) a stack may stand on her load floor with what is over it (0: the
+	// cargo's own rule), and the rooms on it (design frame: x0, x1, z0, z1) her fittings take.
+	double FloorHigh(const ADITruck* Truck) const;
+	std::vector<std::array<double, 4>> FloorTakes(const ADITruck* Truck) const;
+	// (V5) Host: the field press riding in her (null: none), and what her blade and spade have done (the
+	// tests; null if she has neither).
+	AActor* FieldPressOn(const ADITruck* Truck) const;
+	const DeadIronVehicleUpgrades::GroundKitState* GroundKitStateOf(const ADITruck* Truck) const;
 
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
@@ -79,7 +103,24 @@ private:
 		std::string Signature;
 		DeadIronSim::RecoverySpec Recovery;
 		bool bRecovery = false;
+		DeadIronSim::HaulSpec Haul;
+		// (V5) Her blade and spade, and how high her load may stack (0: the cargo's own).
+		DeadIronVehicleUpgrades::GroundKit Ground;
+		double FloorHigh = 0;
 	};
+	// (V5) What each truck's blade and spade remember (host), the field presses riding in trailers (host),
+	// and each lowered part's place as her model has it (every machine) with how far it is let down now.
+	TMap<TWeakObjectPtr<ADITruck>, DeadIronVehicleUpgrades::GroundKitState> KitStates;
+	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<AActor>> FieldPresses;
+	struct FLowered
+	{
+		FVector Rest = FVector::ZeroVector;
+		float Down = 0.f;
+	};
+	TMap<TWeakObjectPtr<UStaticMeshComponent>, FLowered> Lowered;
+	bool bPulling = false;
+	void DrawGroundKit(ADITruck* Truck, const TSet<FName>& Working, float DeltaTime);
+	void HostFieldPress(ADITruck* Truck, const TSet<FName>& Working);
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
 	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
 	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;

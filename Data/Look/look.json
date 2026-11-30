@@ -102,7 +102,7 @@
    "about": "Fuel to fill a truck's tank"
   },
   "kit:water": {
-   "name": "Can of water",
+   "name": "Big bottle of water",
    "about": "Tops up a radiator"
   },
   "kit:engineOil": {
@@ -456,6 +456,26 @@
   "prop:lean_to": {
    "name": "Lean-to",
    "about": "A roof on posts by the shed: anything under it stays dry"
+  },
+  "prop:cb_aerial": {
+   "name": "CB aerial",
+   "about": "A tall whip on a pole up the back wall: the shed's set hears further and clearer"
+  },
+  "prop:df_loop": {
+   "name": "Direction-finding loop",
+   "about": "A loop aerial on a turntable: the call-ins' wedges come narrower"
+  },
+  "prop:wall_map": {
+   "name": "Wall map",
+   "about": "The estate under glass, pins in it: jobs not yet found are plotted on your map"
+  },
+  "prop:job_blackboard": {
+   "name": "Job blackboard",
+   "about": "Chalked up with work: two more jobs on offer at once"
+  },
+  "prop:phone_bell": {
+   "name": "Telephone bell",
+   "about": "The line from the estate office: new jobs come in twice as often"
   },
   "prop:hardstanding": {
    "name": "Hardstanding",

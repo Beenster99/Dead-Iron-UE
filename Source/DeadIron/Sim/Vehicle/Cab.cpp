@@ -72,11 +72,27 @@ const CabControl* PickCabControl(const CabSeat& Seat, const V3& From, const V3& 
 	for (const CabControl& C : Seat.Controls)
 	{
 		const V3 To = C.At - From;
-		const double Along = To.Dot(Dir);
+		double Along = To.Dot(Dir);
+		double Miss = (To - Dir * Along).Length();
+		if (C.bShaft)
+		{
+			// The nearest the look passes to its shaft, pivot to knob (a lever is taken by its knob where it
+			// stands now, or its shaft, never by where its neighbour's knob would be).
+			// (Closest points of the look's line and the shaft's segment.)
+			const V3 Seg = C.At - C.Base;
+			const V3 W = C.Base - From;
+			const double A = Seg.Dot(Seg), B = Seg.Dot(Dir), D = Seg.Dot(W), E = Dir.Dot(W);
+			const double Den = A - B * B;   // (Dir is unit)
+			double S = Den > 1e-12 ? (B * E - D) / Den : 0.0;
+			S = S < 0.0 ? 0.0 : (S > 1.0 ? 1.0 : S);
+			const V3 P = C.Base + Seg * S;
+			Along = (P - From).Dot(Dir);
+			Miss = ((P - From) - Dir * Along).Length();
+		}
 		if (Along <= 0.0 || Along > MaxDist) continue;
 		// How far the ray passes from it, as a share of its reach (a big lever's knob and a small
 		// switch are each taken by a look at them, the nearer miss winning).
-		const double Off = (To - Dir * Along).Length() / C.Reach;
+		const double Off = Miss / C.Reach;
 		if (Off > 1.0) continue;
 		if (!Best || Off < BestOff)
 		{

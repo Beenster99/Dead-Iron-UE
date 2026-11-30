@@ -12,6 +12,7 @@
 #include "Radio/DIRadioState.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -30,6 +31,7 @@ const FLinearColor Pencil(0.22f, 0.22f, 0.25f, 0.85f);
 const FLinearColor PencilFaint(0.22f, 0.22f, 0.25f, 0.4f);
 const FLinearColor RedInk(0.70f, 0.10f, 0.08f);
 const FLinearColor BlueInk(0.10f, 0.25f, 0.62f, 0.9f);
+const FLinearColor PlotInk(0.08f, 0.45f, 0.18f, 0.95f);
 
 DeadIronRadio::Wedge FromRep(const FDIRadioWedge& W)
 {
@@ -197,6 +199,28 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 				Text(FString::Printf(TEXT("%d"), C.Deal), FVector2D(M.X - 4, M.Y - 8), 11, Pencil);
 			}
 		}
+		// The wall map (a shed upgrade, Docs/Upgrades.md): each job plotted where its latest call-in and
+		// every bearing on it agree, a green ring with its number.
+		if (const UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(H); Up && Up->Owns(TEXT("wall_map")))
+			for (const TPair<int32, int32>& KV : Latest)
+			{
+				const FDIRadioJob* J = State->Job(KV.Key);
+				if (!J || J->bPlaceKnown) continue;
+				std::vector<DeadIronRadio::Wedge> All = {FromRep(State->Calls()[KV.Value].W)};
+				for (const FDIRadioCall& C : State->Calls())
+					if (C.Deal == KV.Key && C.Clue < 0) All.push_back(FromRep(C.W));
+				DeadIronDirector::Point At;
+				double Ring = 0.0;
+				if (!DeadIronRadio::Plot(All, At, Ring, 32)) continue;
+				const FVector2f P = Local(At.X, At.Z);
+				const float Rpx = FMath::Max(6.f, (Local(At.X + Ring, At.Z) - P).Size());
+				TArray<FVector2f> Ringed;
+				for (int32 K = 0; K <= 24; ++K) Ringed.Add(P + FVector2f(FMath::Cos(K * PI / 12.f), FMath::Sin(K * PI / 12.f)) * Rpx);
+				Line(Ringed, PlotInk, 2.f);
+				Line({P + FVector2f(-4, 0), P + FVector2f(4, 0)}, PlotInk, 2.f);
+				Line({P + FVector2f(0, -4), P + FVector2f(0, 4)}, PlotInk, 2.f);
+				Text(FString::Printf(TEXT("%d?"), KV.Key), FVector2D(P.X + Rpx * 0.7f + 3, P.Y - Rpx * 0.7f - 10), 11, PlotInk);
+			}
 		// Known places: a board card's, a chance job's, a found truck's.
 		for (const FDIRadioJob& J : State->Jobs())
 		{

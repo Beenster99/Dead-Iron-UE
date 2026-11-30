@@ -30,6 +30,7 @@ struct FDIKindFix;
 namespace DeadIronFix
 {
 struct FixState;
+struct HerLook;
 }
 
 UCLASS(ClassGroup = (DeadIron))
@@ -144,6 +145,12 @@ private:
 	FVector LastAt = FVector::ZeroVector;
 
 public:
+	// "What's wrong with her?" (F1 in her or beside her): her faults (replicated in the view), water and oil
+	// as the help's cheat page sees them, whether there's anything for it to say, and the page as a help
+	// topic file's text (Sim/Fix/Diagnosis, Docs/Diagnosis.md). Every machine.
+	DeadIronFix::HerLook HerFaultsLook() const;
+	bool HerTrouble() const;
+	FString HerTopicText() const;
 	// The cab's hint for her driver, step by step (master, stop, starter, then the gears); empty once
 	// she is under way. Drawn in the band above the hot bar (UI/DIPrompts.h); the start test reads it.
 	FString StartHint() const;

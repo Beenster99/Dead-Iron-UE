@@ -6,8 +6,8 @@
  "carrier": 129.2,
  "drover": 129.2,
  "colossus": 117.0,
- "scout": 98.0,
- "wayfarer": 105.3,
+ "scout": 96.0,
+ "wayfarer": 96.3,
  "thane": 126.0,
  "cushion": {
   "ranger": 80.5,
@@ -15,8 +15,8 @@
   "carrier": 80.5,
   "drover": 80.2,
   "colossus": 75.0,
-  "scout": 82.0,
-  "wayfarer": 82.0
+  "scout": 80.0,
+  "wayfarer": 73.0
  },
  "eyeUp": {
   "ranger": 12,
@@ -24,7 +24,11 @@
   "carrier": 12,
   "drover": 12,
   "colossus": 12,
-  "scout": 28,
-  "wayfarer": 18
+  "wayfarer": 9,
+  "scout": 26
+ },
+ "eyeForward": {
+  "wayfarer": 12,
+  "scout": -2
  }
 }

@@ -170,5 +170,5 @@ Placing jobs on any other map:
 ## Not ported (yet)
 
 A wrecker's crane hook and hung loads (`hoist.ts`, the Drover), drive-up ramps, the hand winch
-(`handWinch.ts`), the lifting bag, wheel straps on a deck, the transporter's winch-on (`deck.ts`), and
+(`handWinch.ts`), the lifting bag, wheel straps on a deck (the transporter's winch-on, `deck.ts`, is ported in its first form: Docs/Haul.md), and
 pack-up from the menu. The jack is the workshop's (`Sim/Vehicle` `WheelState::Jack`).
