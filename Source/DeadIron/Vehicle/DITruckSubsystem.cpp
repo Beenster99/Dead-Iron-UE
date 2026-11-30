@@ -311,6 +311,10 @@ void UDITruckSubsystem::StepAll()
 				if (O == T || !IsValid(O) || !O->SimState() || !O->Sim()) continue;
 				// (Her own trailer or tug is no post to her.)
 				if (G.size() > 1 && (O == MemberTrucks[int32(G[0])] || O == MemberTrucks[int32(G[1])])) continue;
+				// (Nor a carried truck to her lorry: the deck keeps her.)
+				bool bApart = false;
+				for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(T, O);
+				if (bApart) continue;
 				O->Sim()->AsPosts(*O->SimState(), St.Others);
 			}
 			Group.Add(MoveTemp(St));
@@ -342,6 +346,7 @@ void UDITruckSubsystem::StepAll()
 		}
 	}
 	if (Hooks) Hooks->EndTick(1.0 / double(TickRate()));
+	for (IDITruckAfterTick* A : AfterSources) A->AfterTick(1.0 / double(TickRate()));
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->EndSimTick(int32(TickCount));
 }
