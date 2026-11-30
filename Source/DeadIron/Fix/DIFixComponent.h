@@ -21,6 +21,7 @@ class ADITruck;
 class AHUD;
 class UCanvas;
 class UDIEngineAudio;
+class UDITruckSound;
 class UDIExhaustComponent;
 struct FDIExhaustFeed;
 class UDITeardownComponent;
@@ -37,6 +38,8 @@ class UDIFixComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	// Every sound of her beyond the recorded engine (null on a dedicated server, or before she is drawn).
+	UDITruckSound* TruckSound() const { return Sound; }
 	UDIFixComponent();
 	// (Defined where FixState is whole, for the TUniquePtr: the generated vtable helper uses this one.)
 	UDIFixComponent(FVTableHelper& Helper);
@@ -122,6 +125,9 @@ private:
 	TObjectPtr<UDIExhaustComponent> Smoke;
 	UPROPERTY(Transient)
 	TObjectPtr<UDIEngineAudio> Audio;
+	// Every sound of her beyond the recorded engine: pipes, engine bay, horn, tools, ground and body.
+	UPROPERTY(Transient)
+	TObjectPtr<UDITruckSound> Sound;
 	FDelegateHandle EventsHandle, HudHandle;
 	uint16 StrokesHeard = 0;
 	void OnEvents(int32 Events);

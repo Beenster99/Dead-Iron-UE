@@ -66,12 +66,13 @@ struct FDITruckControls
 	UPROPERTY() bool bMaster = false;
 	UPROPERTY() bool bStarter = false;
 	UPROPERTY() bool bStop = false;
+	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -201,6 +202,7 @@ public:
 	bool ShownRunning() const { return Snap.bRunning; }
 	bool ShownCranking() const { return Snap.bCranking; }
 	const FDITruckControls& ShownControls() const { return Snap.Controls; }
+	const FDITruckSnap& ShownSnap() const { return Snap; }   // (TruckSound/DITruckSound: her springs, wheels, speed)
 	// Every machine: her engine's and her own events as they arrive (DeadIronSim::ETruckEvent bits).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnTruckEvents, int32 /*Events*/);
 	FOnTruckEvents OnEvents;

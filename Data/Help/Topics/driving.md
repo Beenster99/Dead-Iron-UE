@@ -3,7 +3,7 @@ id: driving
 title: Driving a truck
 section: Driving
 order: 1
-keys: F, I, E, O, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button
+keys: F, I, E, O, H, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button
 keywords: drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever
 covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md
 ---
@@ -47,6 +47,7 @@ If she clicks, groans or cranks without firing, see [[wont-start]].
 | **V** | In the cab or from behind |
 | **O** | Stop knob: stops the engine |
 | **U** / **Y** | Her own winch in and out ([[winch]]) |
+| **H** | Horn (held). It sounds only with the master switch on, and weaker on flat batteries |
 
 A controller: the triggers are the pedals, the left stick steers, **RB** / **LB** (tapped) change gear, **B** is the handbrake, **Y** gets out, and with **LB** held **A** is the starter, **B** the master switch and **Y** the stop. All its buttons are in [[controller]].
 

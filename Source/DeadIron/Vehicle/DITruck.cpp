@@ -763,6 +763,7 @@ void ADITruck::Leave()
 	// Her feet off the pedals and the starter; the rest stays as left (gear, handbrake, switches).
 	Applied.Throttle = Applied.Brake = Applied.Steer = 0.f;
 	Applied.bStarter = false;
+	Applied.bHorn = false;
 	if (!IsValid(Walker)) return;
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
@@ -784,6 +785,7 @@ void ADITruck::UnPossessed()
 	Super::UnPossessed();
 	Applied.Throttle = Applied.Brake = Applied.Steer = 0.f;
 	Applied.bStarter = false;
+	Applied.bHorn = false;
 }
 
 void ADITruck::ServerSetControls_Implementation(const FDITruckControls& Controls)
@@ -895,6 +897,7 @@ void ADITruck::PawnClientRestart()
 	Want = Sent = Snap.Controls;
 	Want.Throttle = Want.Brake = Want.Steer = 0.f;
 	Want.bStarter = false;
+	Want.bHorn = false;
 	ThrottleIn = BrakeIn = SteerIn = 0.f;
 	AddMapping();
 	ApplyView(FDISettings::Get().DrivingView == 0);
@@ -971,6 +974,8 @@ void ADITruck::PadControls()
 	if (bPadStarter) Want.bStarter = true;
 	else if (bPadStarterHeld) Want.bStarter = FDIKeys::Down(PC, EDIKey::Starter);
 	bPadStarterHeld = bPadStarter;
+	// The horn, held (H, or LB + RB): Dead Iron's.
+	Want.bHorn = FDIKeys::Down(PC, EDIKey::Horn) || FDIKeys::PadDown(PC, EDIKey::Horn, true);
 	if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
 }
 

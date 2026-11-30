@@ -24,6 +24,7 @@
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
+#include "TruckSound/DITruckSound.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DITeardownComponent.h"
@@ -182,6 +183,9 @@ void UDIFixComponent::BeginPlay()
 		Audio = NewObject<UDIEngineAudio>(T, TEXT("EngineAudio"));
 		Audio->SetupAttachment(T->GetRootComponent());
 		Audio->RegisterComponent();
+		Sound = NewObject<UDITruckSound>(T, TEXT("TruckSound"));
+		Sound->SetupAttachment(T->GetRootComponent());
+		Sound->RegisterComponent();
 		HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIFixComponent::DrawDials);
 	}
 }
@@ -615,18 +619,31 @@ FString UDIFixComponent::HostFaultsText() const
 
 void UDIFixComponent::OnRep_Seen()
 {
-	if (Audio && Seen.Strokes != StrokesHeard)
+	if (Seen.Strokes != StrokesHeard)
 	{
-		// A stroke of the primer, and what came out at an open bleed screw.
+		// A stroke of the primer, and what came out at an open bleed screw, computed as Dead Iron makes them
+		// (truckAudio.ts prime, spit); the recorded stand-ins only where the computed voice isn't there.
 		StrokesHeard = Seen.Strokes;
-		FVector At;
-		if (PointAt(EDIServicePoint::Primer, At)) Audio->PlayPrime(At, Seen.bBleedOpen ? Seen.Bleed : EDIBleedSeen::Hard);
+		const EDIBleedSeen Out = Seen.bBleedOpen ? Seen.Bleed : EDIBleedSeen::Hard;
+		if (Sound)
+		{
+			Sound->Shot(DeadIronSim::EShot::Prime);
+			if (Out == EDIBleedSeen::Air) Sound->Shot(DeadIronSim::EShot::SpitAir);
+			else if (Out == EDIBleedSeen::Froth) Sound->Shot(DeadIronSim::EShot::SpitFroth);
+			else if (Out == EDIBleedSeen::Fuel) Sound->Shot(DeadIronSim::EShot::SpitFuel);
+		}
+		else if (Audio)
+		{
+			FVector At;
+			if (PointAt(EDIServicePoint::Primer, At)) Audio->PlayPrime(At, Out);
+		}
 	}
 }
 
 void UDIFixComponent::OnEvents(int32 Events)
 {
 	if (Audio) Audio->OnTruckEvents(Events);
+	if (Sound) Sound->OnTruckEvents(Events);
 }
 
 void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -639,6 +656,7 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
+	if (Sound) Sound->Feed(T, Seen, Audio, DeltaTime);
 	// Her driver's own machine: what the start hint goes by.
 	const bool bDriven = T->IsLocallyControlled();
 	if (bDriven && !bWasDriven)

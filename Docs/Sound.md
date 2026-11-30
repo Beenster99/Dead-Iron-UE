@@ -1,7 +1,8 @@
 # The world's sound, and the sound check
 
 Owner: the "Get game sound working" thread. Folders: `Source/DeadIron/Sim/Ambience/`, `Source/DeadIron/Ambience/`,
-`SimTest/Ambience/`, `Tools/sound_test.ps1`.
+`SimTest/Ambience/`, `Source/DeadIron/Sim/TruckSound/`, `Source/DeadIron/TruckSound/`, `SimTest/TruckSound/`,
+`Tools/sound_test.ps1`.
 
 ## Why
 
@@ -35,18 +36,50 @@ the air taking their top off. Everything is at the World volume (Settings, Sound
 `DeadIron.exe /Game/Maps/Yard -DISoundCheck[=<seconds>]` (default 12 s): listens to the main submix (what
 actually goes to the speakers), loads every recorded sound the code plays by path (`ADISoundCheck::Required`:
 the engine's loops, starter, gears, knocks, the workshop's tools), plays the idle loop, a clink and a bird,
-then logs `DI TEST PASS sound:<map>: output rms ...` or `DI TEST FAILED sound:<map>: <why>` and quits. It
-fails on no audio device, a sound missing from the package, the world voice never running, or silence at
-the output.
+then logs `DI TEST PASS sound:<map>: output rms ...` or `DI TEST FAILED sound:<map>: <why>` and quits. It also plays a truck's computed pipes at idle and checks that the recorded creaks and hits were read and
+that every truck in the level made her two voices. It fails on no audio device, a sound missing from the
+package, the world voice or the pipes never running, the creaks not read, a truck silent, or silence at the
+output.
 
 `Tools/sound_test.ps1 -Exe <packaged exe>` runs it on the Yard and the Estate and ends `SOUND TEST: PASS` or
 `SOUND TEST: FAILED: <maps>`. `Tools/release/package.ps1` runs it after the placeholder check on every
 package, and a failure fails the release. SimTest's `nature_sound_test` checks the voices in the cloud on
 every pull request (never silent when they should be heard, follow the weather, cheap enough).
 
+## Every sound of Dead Iron
+
+The audit of 30 November 2026: every sound original Dead Iron makes (at 64766a9, `src/audio/` and the events the
+game sends it), and what plays it here. A truck's own sounds are `Source/DeadIron/TruckSound/DITruckSound`
+(two procedural voices at her engine, fed by `Fix/DIFixComponent` on every machine that draws her) over the plain
+C++ ports in `Source/DeadIron/Sim/TruckSound/` (tested by SimTest's `truck_sound_test`).
+
+| Dead Iron | What it is | Here |
+|---|---|---|
+| `engineVoice.ts` | the recorded diesel loops, crossfaded by revs, the load layer, the recorded starter | `Fix/DIEngineAudio` |
+| `pipesProcessor.js` (blend) | each cylinder's blow through manifold, silencer and stack; intake, turbo whistle, fan | `Sim/TruckSound/Pipes` (pipes at 0.6, the recordings under them at 0.6 and the roar at 0.5, fading above their top speed: `highFade`) |
+| `engineBeat.ts`, `dieselWorklet.ts` | the beat over the loops, the computed stand-in engine | not used: Dead Iron loads neither with the pipes on (its default) |
+| `truckAudio.ts` layers | gear whine, fan, idle rattle, trickle of the fuel bowl, cracked injectors' spurts, oil running out, pouring, cooling ticks | `Sim/TruckSound/Layers` |
+| `brakeSqueal.ts` | each wheel's squeal from brake and spin | `Layers` (`BrakeSqueal`) |
+| horn | square through a ring and a body | `Layers`, the `Horn` key (H; LB + RB), with the master switch on, weaker on flat batteries |
+| `truckAudio.ts` one-offs | the solenoid's click and clunk, a stall or overheat, winch slip, a lever or switch | `Layers` shots, from her events and her controls changing |
+| gear lever | the recorded clunks | `DIEngineAudio::PlayGear` on a gear change |
+| knock | an engine knock | `DIEngineAudio` (hit_A) |
+| `toolSound` | clink, ratchet, squeal, tink, squirt, pump/wheeze, probe, scrub, spray, prime, spit, take | `Layers` shots: the primer and the bleed screw (`OnRep_Seen`), oil can, meter probes, pump chuck and strokes, dispersant and the spanner at her (`Fix/DIFixHands`); the workshop's spanner, ratchet, pump and jack keep their recordings (`Workshop/DIWorkshopHands`), as Dead Iron's `recordedTool` |
+| `groundProcessor.js`, `chassisModel.ts`, `chassisSound.ts` | gravel, earth, grass, tarmac, mud; lugs, rumble, slide, wind past her; spring blows and landings; six stick-slip joints playing the recorded creaks; the recorded bang, rattle and load; loose parts; belly scraping; the cab's walls | `Sim/TruckSound/Ground` and `Pieces` (the recordings read from `Data/Sounds/DeadIron`) |
+| winch, hook, crack, dig | recovery's sounds | `Recovery/DIRecoverySound` |
+| water, splash, wading | `truckAudio.ts` water, splash | `Water/DIWaterSound` |
+| `ambience.ts`, `natureProcessor.js`, `rainSound.ts` | wind, trees, rain, birds, owl | `Ambience/DIAmbience` (above) |
+| thunder | | `Weather/DISky` |
+| `toolAudio.ts`, `toolProcessor.js` | grinder, welder, wire brush loops | the blaster and sprayers here have their own recordings (`Workshop/DIWorkshopHands`); this game has no grinder, welder or brush |
+| `chime.ts` | the pay banner's chime | none: Dead Iron UE has no pay banner (contracts pay on the board) |
+| hinge squeal, rusty bolt squeal, jet suit, drone, generator, radio handset | | none: those features are not in Dead Iron UE |
+| `crunch` | a soft body's dent | none: no soft body here |
+
+Known limits: a client hears her lash and oil run only from what the host sends (the host hears them exactly);
+a client's wheel loads come from her springs' squeeze; her joints' age is her condition on the host, a middling
+age on clients.
+
 ## Not done yet
 
-- Dead Iron's other sounds: chassis creaks and bangs over bumps (`chassisSound.ts`; the recordings are in
-  `Data/Sounds/DeadIron/Chassis`), brake squeal, tyre and ground noise (`groundProcessor.js`).
 - Footsteps (Dead Iron has none).
 - The engine's MetaSound (`/Game/Fix/Sounds/MS_Engine`) is still not built; the crossfaded loops play instead.

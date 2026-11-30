@@ -169,6 +169,10 @@ private:
 	double Age = 0.0;
 	bool bPlayed = false, bDone = false;
 	TSharedPtr<FDISubmixMeter, ESPMode::ThreadSafe> Meter;
+	// A truck's computed engine (her pipes and engine bay, TruckSound/DITruckSound) idling for a moment, so the
+	// check proves it renders in the package even with no truck in the level.
+	UPROPERTY(Transient)
+	TObjectPtr<class UDITruckEngineVoice> Pipes;
 	void Run();
 };
 
