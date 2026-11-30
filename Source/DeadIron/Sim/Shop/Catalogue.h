@@ -85,7 +85,7 @@ struct Item
 	double Amount = 0;
 	int Colour = -1;
 	// A consumable that goes on the shed's shelf of supplies (Shop/Supplies.h) and not into the hands:
-	// blast grit, primer, a colour, a top coat. Shelf is its name there ("grit", "paint7").
+	// primer, a colour, a top coat. Shelf is its name there ("primer", "paint7").
 	bool bShelf = false;
 	std::string Shelf;
 };

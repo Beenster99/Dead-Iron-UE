@@ -1137,7 +1137,8 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 	if (const UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
 	{
 		const std::string Uses = DeadIronShop::SupplyFor(Want);
-		Lines.Add(FString::Printf(TEXT("On the shelf: %s of %s"), *Un(DeadIronShop::SupplyAmount(Uses, Shop->Supplies().Have(Uses)).c_str()), *Un(DeadIronShop::SupplyName(Uses).c_str())));
+		// (The sandblaster uses nothing off the shelf: grit is endless.)
+		if (!Uses.empty()) Lines.Add(FString::Printf(TEXT("On the shelf: %s of %s"), *Un(DeadIronShop::SupplyAmount(Uses, Shop->Supplies().Have(Uses)).c_str()), *Un(DeadIronShop::SupplyName(Uses).c_str())));
 	}
 	if (bFire && !bSameTarget && JobEndIn < 0.f)
 	{
@@ -1153,7 +1154,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 					const UStaticMeshComponent* PM = L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr);
 					if (PM) Why = DeadIronRooms::Check(Rooms->KindAt(PM->Bounds.Origin), Want.Act);
 				}
-			// (And whether the shed's shelf has the grit or paint for a part this size: Shop/DIShopSubsystem.)
+			// (And whether the shed's shelf has the primer or paint for a part this size: Shop/DIShopSubsystem.)
 			if (Why.empty())
 			{
 				const FString Short = UDIShopSubsystem::SupplyCheck(this, L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr), Want);

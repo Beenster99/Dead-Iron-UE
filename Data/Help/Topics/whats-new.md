@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Grit is endless**: the sandblaster never runs out, so blast grit is no longer sold and no longer stands on the supplies shelves ([[blast-and-paint]]).
 - **Weld steel plates over rust holes**: the welder is a machine of its own now. Plug it into a wall socket, or the new **Field generator** out on a job (the small generator trips on its arc). Buy steel plates in the parts book, hold one up to a hole and it cuts itself to fit; stick it on and weld round its edges with the torch. Another way to fix a hole besides filler ([[welding]]).
 - **Two generators of our own**: a small yellow 2 kW one and an army green 6 kW field generator, both carried out on a truck like any shed kit.
 - **Bolts you can see**: every bolt and screw on a truck has a real steel head. Turn one with the torque wrench and it spins and backs out of its hole, then drops to the ground and lies there. The hoops round the bolts are bolder, and the part you're working on glows ([[teardown]]).

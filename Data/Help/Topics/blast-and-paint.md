@@ -4,7 +4,7 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, Left mouse, E, Z, X, B, N
-keywords: grit, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
+keywords: grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
 covers: Docs/Workshop.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Work on it on the truck or off it.
@@ -19,14 +19,16 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 
 Hold **Left mouse** and sweep across the part. When it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
 
-## Grit, primer and paint run out
+## Primer and paint run out, grit never does
 
-Each gun uses up what is on the shed's shelf of supplies: blast grit, primer, a tin of the colour you
-picked, or the lacquer or enamel. The line under the tool's name shows how much is left. A bigger part
-takes more, and it comes off the shelf when the part is finished.
+The sandblaster never runs out: its grit is endless, so there is nothing to buy for it.
+
+The primer gun and the spray gun use up what is on the shed's shelf of supplies: primer, a tin of the
+colour you picked, or the lacquer or enamel. The line under the tool's name shows how much is left. A
+bigger part takes more, and it comes off the shelf when the part is finished.
 
 If there is too little for the part you point at, the gun says what is short and will not start. Order
-a bag or a tin in the parts book ([[shop]]). A new game starts with none: buy your first bag of grit and tin of primer.
+a tin in the parts book ([[shop]]). A new game starts with none: buy your first tin of primer.
 
 ## The work stays where you did it
 

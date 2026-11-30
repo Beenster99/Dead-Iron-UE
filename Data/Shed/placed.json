@@ -45,11 +45,6 @@
    "set": "shed",
    "tris": 1716
   },
-  "box_cardboard": {
-   "file": "Data/Env/TorqueShed/Props/Blender/box_cardboard.glb",
-   "set": "torqueshed",
-   "tris": 216
-  },
   "cb_aerial": {
    "file": "Data/Upgrades/Models/cb_aerial.glb",
    "set": "upgrades",
@@ -1126,26 +1121,6 @@
      "set": "polyhaven",
      "tags": [
       "DIShelf",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "stock grit",
-     "loc": [
-      1143.06,
-      1730.0,
-      18.86
-     ],
-     "on": "supplies shelves",
-     "overlap_ok": false,
-     "prop": "box_cardboard",
-     "set": "torqueshed",
-     "tags": [
-      "DIShopStock_grit",
       "DIStands"
      ],
      "yaw": 90.0
@@ -4185,26 +4160,6 @@
      "collide": "box",
      "cull": 3000,
      "group": "inside",
-     "label": "stock grit",
-     "loc": [
-      1143.06,
-      1730.0,
-      18.86
-     ],
-     "on": "supplies shelves",
-     "overlap_ok": false,
-     "prop": "box_cardboard",
-     "set": "torqueshed",
-     "tags": [
-      "DIShopStock_grit",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
      "label": "stock primer",
      "loc": [
       1143.04,
@@ -7226,26 +7181,6 @@
      "set": "polyhaven",
      "tags": [
       "DIShelf",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "stock grit",
-     "loc": [
-      1143.06,
-      1730.0,
-      18.86
-     ],
-     "on": "supplies shelves",
-     "overlap_ok": false,
-     "prop": "box_cardboard",
-     "set": "torqueshed",
-     "tags": [
-      "DIShopStock_grit",
       "DIStands"
      ],
      "yaw": 90.0

@@ -135,6 +135,7 @@ FString UDIShopSubsystem::HostTakeSupply(const UObject* WorldContext, const USta
 	UDIShopSubsystem* Shop = Get(WorldContext);
 	if (!Shop || !Shop->IsHost()) return FString();
 	const std::string Key = DeadIronShop::SupplyFor(J);
+	if (Key.empty()) return FString();   // (a blast: grit is endless)
 	const double Had = Shop->OnShelf.Have(Key);
 	const double Took = Shop->OnShelf.Take(J, AreaOf(Part), SupplyRules());
 	if (Took <= 0.0) return FString();
@@ -736,7 +737,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 			Made += B.Count;
 			continue;
 		}
-		// Grit, primer, paint and top coats go straight on the shelf of supplies.
+		// Primer, paint and top coats go straight on the shelf of supplies.
 		if (I.bShelf)
 		{
 			OnShelf.Add(I.Shelf, I.Amount * B.Count);

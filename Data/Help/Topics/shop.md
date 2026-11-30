@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 keys: PageDown, PageUp
 covers: Docs/Shop.md
 ---
@@ -24,7 +24,7 @@ The book opens at its **contents** page: a chapter for each vehicle, with her se
 | **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
-| **Consumables** | Diesel, water, engine oil, charged batteries and steel plates for welding ([[welding]]), and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
+| **Consumables** | Diesel, water, engine oil, charged batteries and steel plates for welding ([[welding]]), and what the sprayers use up: primer, a tin of each colour, lacquers and engine enamels |
 
 The left page is the printed parts list: part number, description, weight and price, a section under each heading. **Next page** and **Previous page** at its foot turn it, as do **Page Down** and **Page Up** or the pad's shoulder buttons.
 
@@ -88,17 +88,17 @@ Diesel comes as a full jerry can, batteries as a charged pair.
 
 If the purse cannot cover the slip, the book says how much it comes to and how much the purse has.
 
-## Grit, primer and paint
+## Primer and paint
 
-The sandblaster, the primer gun and the spray gun use up what is on the shed's shelf of supplies
-([[blast-and-paint]]). The whole team shares it.
+The primer gun and the spray gun use up what is on the shed's shelf of supplies
+([[blast-and-paint]]). The whole team shares it. The sandblaster's grit is endless, so it isn't sold.
 
-- A **25 kg bag of grit** blasts about three doors. A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
+- A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
 - A tin of a colour does any finish of that colour: gloss, matte, metallic, chrome or patina
 - What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
-- The **supplies shelves**, the rack beside the delivery shelves, show what there is: a box of grit, a tin of primer, spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
+- The **supplies shelves**, the rack beside the delivery shelves, show what there is: a tin of primer, spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
 - The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
-- A new game starts with nothing on the shelf. Grit, primer and paint you buy
+- A new game starts with nothing on the shelf. Primer and paint you buy
 
 A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
 short and will not start: order more here.
