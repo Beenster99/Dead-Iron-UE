@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 20550,
+ "triangles": 19266,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -919,7 +919,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 3938,
+   "triangles": 2654,
    "pivot": [
     0,
     0,
@@ -948,9 +948,9 @@
      "finish": "cat_black_metal",
      "paintable": false,
      "color": [
-      0.025,
-      0.029,
-      0.0272
+      0.0251,
+      0.0291,
+      0.0273
      ],
      "metallic": 0.6,
      "roughness": 0.6
@@ -984,9 +984,9 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.4422,
-      0.2569,
-      0.1021
+      0.5191,
+      0.3193,
+      0.0958
      ],
      "metallic": 0,
      "roughness": 0.6
@@ -996,9 +996,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.4759,
-      0.4785,
-      0.4811
+      0.4957,
+      0.4961,
+      0.4964
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -4309,6 +4309,585 @@
    "under": [],
    "open": false,
    "addon": false
+  }
+ ],
+ "levers": [
+  {
+   "id": "gear",
+   "control": "stick",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "planeAngle": 0.16,
+   "depthAngle": 0.19,
+   "forward": 5,
+   "mesh": "lever_gear",
+   "file": "parts/lever_gear.glb",
+   "triangles": 200,
+   "pivot": [
+    0.08,
+    0.72,
+    0.17
+   ],
+   "pivotUE": [
+    17,
+    -8,
+    72
+   ],
+   "bounds": {
+    "min": [
+     0.0559,
+     0.72,
+     0.1459
+    ],
+    "max": [
+     0.1041,
+     1.0441,
+     0.1941
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.007,
+      0.008,
+      0.0103
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "range",
+   "control": "notch",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "notches": [
+    {
+     "angle": -0.35,
+     "value": 1
+    },
+    {
+     "angle": 0.35,
+     "value": 0
+    }
+   ],
+   "mesh": "lever_range",
+   "file": "parts/lever_range.glb",
+   "triangles": 200,
+   "pivot": [
+    -0.07,
+    0.72,
+    0.02
+   ],
+   "pivotUE": [
+    2,
+    7,
+    72
+   ],
+   "bounds": {
+    "min": [
+     -0.0924,
+     0.72,
+     -0.0024
+    ],
+    "max": [
+     -0.0476,
+     1.0224,
+     0.0424
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.6939,
+      0.4508,
+      0.0203
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "fourWD",
+   "control": "notch",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "notches": [
+    {
+     "angle": -0.35,
+     "value": 0
+    },
+    {
+     "angle": 0.35,
+     "value": 1
+    }
+   ],
+   "mesh": "lever_fourWD",
+   "file": "parts/lever_fourWD.glb",
+   "triangles": 200,
+   "pivot": [
+    -0.17,
+    0.72,
+    0.02
+   ],
+   "pivotUE": [
+    2,
+    17,
+    72
+   ],
+   "bounds": {
+    "min": [
+     -0.1924,
+     0.72,
+     -0.0024
+    ],
+    "max": [
+     -0.1476,
+     1.0224,
+     0.0424
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4793,
+      0.0513,
+      0.0252
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "diffLock",
+   "control": "notch",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "notches": [
+    {
+     "angle": -0.35,
+     "value": 0
+    },
+    {
+     "angle": 0.35,
+     "value": 1
+    }
+   ],
+   "mesh": "lever_diffLock",
+   "file": "parts/lever_diffLock.glb",
+   "triangles": 200,
+   "pivot": [
+    -0.27,
+    0.72,
+    0.02
+   ],
+   "pivotUE": [
+    2,
+    27,
+    72
+   ],
+   "bounds": {
+    "min": [
+     -0.2924,
+     0.72,
+     -0.0024
+    ],
+    "max": [
+     -0.2476,
+     0.9824,
+     0.0424
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0467,
+      0.159,
+      0.3916
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "handbrake",
+   "control": "carHandbrake",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "rest": 0.12,
+   "top": 0.72,
+   "teeth": 7,
+   "mesh": "lever_handbrake",
+   "file": "parts/lever_handbrake.glb",
+   "triangles": 84,
+   "pivot": [
+    0,
+    0.8,
+    -0.46
+   ],
+   "pivotUE": [
+    -46,
+    0,
+    80
+   ],
+   "bounds": {
+    "min": [
+     -0.0162,
+     0.787,
+     -0.46
+    ],
+    "max": [
+     0.0162,
+     0.821,
+     -0.169
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0232,
+      0.0242,
+      0.0252
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.283,
+      0.3085,
+      0.3353
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "handThrottle",
+   "control": "notch",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "notches": [
+    {
+     "angle": -0.4,
+     "value": 0
+    },
+    {
+     "angle": -0.2,
+     "value": 0.25
+    },
+    {
+     "angle": 0,
+     "value": 0.5
+    },
+    {
+     "angle": 0.2,
+     "value": 0.75
+    },
+    {
+     "angle": 0.4,
+     "value": 1
+    }
+   ],
+   "mesh": "lever_handThrottle",
+   "file": "parts/lever_handThrottle.glb",
+   "triangles": 200,
+   "pivot": [
+    -0.22,
+    0.95,
+    0.34
+   ],
+   "pivotUE": [
+    34,
+    22,
+    95
+   ],
+   "bounds": {
+    "min": [
+     -0.2424,
+     0.95,
+     0.3176
+    ],
+    "max": [
+     -0.1976,
+     1.0924,
+     0.3624
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.2542,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "winch",
+   "control": "notch",
+   "axes": {
+    "x": [
+     -1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     -1
+    ]
+   },
+   "notches": [
+    {
+     "angle": -0.4,
+     "value": -1
+    },
+    {
+     "angle": 0,
+     "value": 0
+    },
+    {
+     "angle": 0.4,
+     "value": 1
+    }
+   ],
+   "home": 1,
+   "mesh": "lever_winch",
+   "file": "parts/lever_winch.glb",
+   "triangles": 200,
+   "pivot": [
+    -0.48,
+    0.95,
+    0.34
+   ],
+   "pivotUE": [
+    34,
+    48,
+    95
+   ],
+   "bounds": {
+    "min": [
+     -0.5024,
+     0.95,
+     0.3176
+    ],
+    "max": [
+     -0.4576,
+     1.1024,
+     0.3624
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.6939,
+      0.1912,
+      0.0232
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
   }
  ]
 }

@@ -369,9 +369,9 @@
     "reach": 0.1123
    },
    {"id": "handbrake",
-    "label": "Handbrake: back ON",
-    "at": [0, 1.08, 0.46],
-    "reach": 0.126
+    "label": "Handbrake: pull UP",
+    "at": [0, 0.8897, 0.2591],
+    "reach": 0.11
    },
    {"id": "handThrottle",
     "label": "Hand throttle: back for more revs",
