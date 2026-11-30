@@ -93,7 +93,14 @@ double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kin
 	if (Poured <= 0) return 0;
 	DeadIronSim::SystemsState& s = T.Systems;
 	if (Kind == "jerry") s.Tank += Poured;
-	else if (Kind == "water") s.Coolant = std::min(1.0, s.Coolant + Poured / S.Tools.Radiator);
+	else if (Kind == "water")
+	{
+		// Fresh water mixed with what is left in her: her coolant is as worn as the mix (Sim/Fix/Drain.h).
+		const double Add = Poured / S.Tools.Radiator;
+		const double Left = std::max(0.0, s.Coolant);
+		s.CoolantAge = Left + Add > 0 ? (s.CoolantAge * Left) / (Left + Add) : 0;
+		s.Coolant = std::min(1.0, s.Coolant + Add);
+	}
 	else
 	{
 		// Fresh oil mixed with what is left in her: her oil is as worn as the mix.

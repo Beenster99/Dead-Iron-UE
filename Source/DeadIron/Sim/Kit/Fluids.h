@@ -50,6 +50,8 @@ enum class EShape
 	JerryCan,    // diesel: a plastic jerry can, a bridge handle on top, the spout at the front corner
 	WaterBottle, // water: a big square clear bottle, its neck at the front and a handle moulded in at the back
 	OilBottle,   // engine oil: a bottle with a label round it and a clear strip down its side
+	DrainTub,    // the drain tub: a low, wide open tub with a rolled lip, slid under a truck to catch her oil or coolant
+	WasteDrum,   // the waste oil drum: an upright drum with a wide funnel moulded in its top, the tubs tipped into it
 };
 
 // A can as drawn.
@@ -68,7 +70,9 @@ struct Vessel
 	double InnerLitres = 0.0; // what the inside holds full (litres)
 };
 
-// The shape a kit kind is drawn as ("jerry", "water", "engineOil"); None for anything else.
+// The shape a kit kind is drawn as ("jerry", "water", "engineOil", "drainTub", "wasteDrum"); None for
+// anything else. (The tub and the drum have no cap: Cap is empty. Their Spout is the lip they are tipped
+// over, and the drum's the mouth of its funnel, where a tub is tipped into it.)
 EShape ShapeOf(const std::string& Kind);
 // Builds a kind's can for Litres of fluid. False for a kind that isn't a fluid can.
 bool Build(const std::string& Kind, double Litres, Vessel& Out);

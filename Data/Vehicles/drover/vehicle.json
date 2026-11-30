@@ -1291,6 +1291,83 @@
    "fuel": "diesel"
   },
   {
+   "id": "sumpPlug",
+   "group": "part",
+   "label": "Sump plug",
+   "file": "parts/sumpPlug.glb",
+   "triangles": 1504,
+   "pivot": [
+    -0.11,
+    0.6,
+    1.64
+   ],
+   "pivotUE": [
+    164.0,
+    11.0,
+    60.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1235,
+     0.5872,
+     1.6265
+    ],
+    "max": [
+     -0.0965,
+     0.617,
+     1.6535
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.72,
+      0.42,
+      0.25
+     ],
+     "metallic": 1,
+     "roughness": 0.35
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.08,
+   "grip": [
+    0,
+    -0.008,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     -0.008,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "sumpPlug"
+  },
+  {
    "id": "injection",
    "group": "part",
    "label": "Injection pump",

@@ -1,5 +1,5 @@
 {
-  "_note": "Every thing a player can hold, pack or carry (Dead Iron src/sim/items.ts and CONFIG.inventory at 64766a9; Docs/Kit.md). category: tool (always to hand, in the backpack's own place), supply (used up; carried and packed), equipment (heavy, kept on a truck or the bench, never packed), part (goes on a truck), kit (recovery kit). size: small and medium go in the pack, large only in the hands. kg empty; density kg a litre of what it holds; capacity litres (or uses) when full. actor: the class that stands for it in the world (default /Script/DeadIron.DIKitItem). owner: the area whose code uses it (Docs/LAYOUT.md).",
+  "_note": "Every thing a player can hold, pack or carry (Dead Iron src/sim/items.ts and CONFIG.inventory at 64766a9; Docs/Kit.md). category: tool (always to hand, in the backpack's own place), supply (used up; carried and packed), equipment (heavy, kept on a truck or the bench, never packed), part (goes on a truck), kit (recovery kit). size: small and medium go in the pack, large only in the hands. kg empty; density kg a litre of what it holds; capacity litres (or uses) when full; empty: it comes empty (a drain tub, the waste drum), where a can comes full. actor: the class that stands for it in the world (default /Script/DeadIron.DIKitItem). owner: the area whose code uses it (Docs/LAYOUT.md).",
   "packKg": 15,
   "hotbar": ["", "spanner", "screwdriver", "jack", "multimeter", "oilcan", "pump", "blaster", "primerGun", "sprayGun"],
   "items": [
@@ -30,6 +30,8 @@
     { "id": "strap",       "name": "Tree strap and block","category": "kit", "size": "large", "kg": 12, "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "hoistRemote", "name": "Hoist remote",       "category": "equipment", "size": "small", "kg": 0.6, "owner": "hoist", "actor": "/Script/DeadIron.DIHoistRemote" },
     { "id": "kineticRope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
-    { "id": "plate",       "name": "Steel plate",        "category": "supply", "size": "medium", "kg": 1.1, "owner": "weld" }
+    { "id": "plate",       "name": "Steel plate",        "category": "supply", "size": "medium", "kg": 1.1, "owner": "weld" },
+    { "id": "drainTub",    "name": "Drain tub",          "category": "equipment", "size": "large", "kg": 1.4, "density": 0.95, "capacity": 20, "empty": true, "owner": "fix", "actor": "/Script/DeadIron.DIDrainTub" },
+    { "id": "wasteDrum",   "name": "Waste oil drum",     "category": "equipment", "size": "large", "kg": 7, "density": 0.95, "capacity": 60, "empty": true, "owner": "fix", "actor": "/Script/DeadIron.DIDrainTub" }
   ]
 }

@@ -22,6 +22,7 @@ enum class EDIServicePoint : uint8
 	Injectors,  // her injectors' pipe nuts (under the bonnet): the spanner cracks them, to blow a drowned engine clear
 	DrainTap,   // the drain tap under the fuel filter's glass bowl (under the bonnet): hands
 	Starter,    // her starter motor and dynamo (under the bonnet): water dispersant on them when damp
+	RadTap,     // the drain tap at the bottom of her radiator (from outside, low at her front): hands (Docs/Fix.md "Oil changes and coolant flushes")
 	Tyre0, Tyre1, Tyre2, Tyre3, Tyre4, Tyre5, // her tyres' valves: the foot pump
 	Count UMETA(Hidden)
 };
@@ -108,6 +109,15 @@ struct FDIFixView
 	UPROPERTY() EDIOutSeen Spit = EDIOutSeen::Nothing;
 	UPROPERTY() float BowlWater = 0.f;
 	UPROPERTY() float StarterDamp = 0.f;
+	// Oil changes and coolant flushes (Sim/Fix/Drain.h): her radiator's drain tap open, her sump plug undone
+	// or out, what is running out of each now (litres a second, in twentieths), and how worn her oil and
+	// coolant look (0 clean .. 1 spent, in twentieths: the dipstick's and the radiator neck's colour).
+	UPROPERTY() bool bRadTap = false;
+	UPROPERTY() bool bSumpOpen = false;
+	UPROPERTY() float OilRun = 0.f;
+	UPROPERTY() float WaterRun = 0.f;
+	UPROPERTY() float OilDirt = 0.f;
+	UPROPERTY() float WaterDirt = 0.f;
 	// What is wrong with her, by Dead Iron's fault ids (Sim/Fix FaultsOf): only the help's "What's wrong with
 	// her?" page reads it (Sim/Fix/Diagnosis), so a guest's page is the host's. Docs/Diagnosis.md.
 	UPROPERTY() TArray<FName> Faults;

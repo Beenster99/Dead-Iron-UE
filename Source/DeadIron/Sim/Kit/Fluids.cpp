@@ -297,6 +297,52 @@ void OilBottle(double Litres, Vessel& V)
 	Loft(V.Liquid, V.Inner, 72);
 }
 
+void DrainTub(double Litres, Vessel& V)
+{
+	// A round tub (as wide as about four times its height) that slides under a sump: gently sloped sides,
+	// open at the top, a rolled lip round it. What it holds fits below the lip with a hand's breadth to spare.
+	const double Vol = Litres * 1000.0 * 1.45;
+	const double R = std::cbrt(Vol / (Pi * 0.56)), H = 0.56 * R;
+	std::vector<Ring> Up{MakeRing(H * 0.5, R * 0.95, R * 0.95, 2.0), MakeRing(H, R, R, 2.0)};
+	V.Body = Footed(R * 0.9, R * 0.9, 2.0, 1.6, Up);
+	Loft(V.Shell, V.Body, 64, false, true, false);
+	// The lip, rolled round its top.
+	std::vector<Vec> Lip;
+	for (int K = 0; K <= 64; ++K)
+	{
+		const double T = 2.0 * Pi * K / 64.0;
+		Lip.push_back({(R + 0.5) * std::cos(T), (R + 0.5) * std::sin(T), H});
+	}
+	Tube(V.Shell, Lip, 0.7, 8);
+	V.Spout = {R + 0.5, 0.0, H + 0.4};
+	V.SpoutRadius = 3.0;
+	V.Inner = Inset(V.Body, 0.3, 0.3, H - 1.5);
+	Loft(V.Liquid, V.Inner, 64);
+}
+
+void WasteDrum(double Litres, Vessel& V)
+{
+	// An upright drum (a little taller than twice as wide) with a broad funnel moulded into its top, off
+	// to its front, and a bung beside it; two ribs round its middle to hold it by.
+	const double Vol = Litres * 1000.0 * 1.12;
+	const double R = std::cbrt(Vol / (Pi * 2.3)), H = 2.3 * R;
+	std::vector<Ring> Up{MakeRing(H * 0.32, R, R, 2.0), MakeRing(H * 0.335, R + 0.6, R + 0.6, 2.0), MakeRing(H * 0.35, R, R, 2.0),
+		MakeRing(H * 0.65, R, R, 2.0), MakeRing(H * 0.665, R + 0.6, R + 0.6, 2.0), MakeRing(H * 0.68, R, R, 2.0), MakeRing(H - 1.5, R, R, 2.0),
+		MakeRing(H, R - 1.5, R - 1.5, 2.0)};
+	V.Body = Footed(R, R, 2.0, 1.5, Up);
+	Loft(V.Shell, V.Body, 64);
+	// The funnel: a cone opening upward from its neck in the top.
+	const Vec Neck{R * 0.35, 0.0, H - 0.2};
+	const double NeckR = std::max(2.5, R * 0.14), Mouth = std::max(6.0, R * 0.42);
+	Cylinder(V.Shell, Neck, NeckR, 4.0, 32, Mouth);
+	// The bung, at the back.
+	Cylinder(V.Shell, {-R * 0.5, 0.0, H - 0.2}, std::max(1.8, R * 0.09), 1.2, 16);
+	V.Spout = {Neck.X, 0.0, Neck.Z + 4.0};
+	V.SpoutRadius = Mouth - 0.5;
+	V.Inner = Inset(V.Body, 0.35, 0.35, H - 1.6);
+	Loft(V.Liquid, V.Inner, 64);
+}
+
 // The fill to surface height curve of a lofted inside (equal volumes between samples); its volume (cm^3).
 double FillCurve(const std::vector<Ring>& Inner, std::vector<double>& Out)
 {
@@ -416,6 +462,8 @@ EShape ShapeOf(const std::string& Kind)
 	if (K == "jerry") return EShape::JerryCan;
 	if (K == "water") return EShape::WaterBottle;
 	if (K == "engineoil") return EShape::OilBottle;
+	if (K == "draintub") return EShape::DrainTub;
+	if (K == "wastedrum") return EShape::WasteDrum;
 	return EShape::None;
 }
 
@@ -429,6 +477,8 @@ bool Build(const std::string& Kind, double Litres, Vessel& Out)
 	{
 	case EShape::JerryCan: JerryCan(Litres, Out); break;
 	case EShape::WaterBottle: WaterBottle(Litres, Out); break;
+	case EShape::DrainTub: DrainTub(Litres, Out); break;
+	case EShape::WasteDrum: WasteDrum(Litres, Out); break;
 	default: OilBottle(Litres, Out); break;
 	}
 	Out.InnerLitres = FillCurve(Out.Inner, Out.HeightAt) / 1000.0;

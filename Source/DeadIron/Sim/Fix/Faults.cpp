@@ -326,6 +326,7 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 		s.StopLever = 1;
 		if (Condition == "rolled") s.OilLevel = 0.7;
 		s.OilAge = s.FilterAge = FaultsDetail::OilAgeStuck;
+		s.CoolantAge = FaultsDetail::OilAgeStuck;
 	}
 	else
 	{
@@ -333,6 +334,7 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 		s.Coolant = S.CoolantStart;
 		s.OilLevel = S.OilStart;
 		s.OilAge = s.FilterAge = FaultsDetail::OilAgeOther;
+		s.CoolantAge = FaultsDetail::OilAgeOther;
 		s.StopLever = 1;
 		F.FuelSender = S.StuckSender;
 		if (bJumped)

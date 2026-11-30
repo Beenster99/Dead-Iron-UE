@@ -267,6 +267,15 @@
      "price": 6
     }
    }
+  },
+  "sumpPlug": {
+   "name": "Sump plug",
+   "variants": {
+    "any": {
+     "kg": 0.08,
+     "price": 2
+    }
+   }
   }
  },
  "kinds": {
@@ -287,7 +296,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "surveyor": {
@@ -307,7 +317,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "carrier": {
@@ -327,7 +338,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "drover": {
@@ -347,7 +359,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "colossus": {
@@ -367,7 +380,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "scout": {
@@ -392,7 +406,8 @@
     "injection": "injection diesel-light",
     "glow": "glow diesel",
     "fuelPumpDiesel": "fuelPump diesel",
-    "fuelFilterDiesel": "fuelFilter diesel"
+    "fuelFilterDiesel": "fuelFilter diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "wayfarer": {
@@ -412,7 +427,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-light",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "thane": {
@@ -431,7 +447,8 @@
     "fuelPump": "fuelPump diesel",
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
-    "glow": "glow diesel"
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any"
    }
   },
   "sixty": {
@@ -473,7 +490,9 @@
   "plank": 4,
   "shovel": 5,
   "strap": 11,
-  "kineticRope": 18
+  "kineticRope": 18,
+  "drainTub": 6,
+  "wasteDrum": 14
  },
  "kitOther": 5
 }

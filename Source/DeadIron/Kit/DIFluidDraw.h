@@ -34,7 +34,8 @@ UMaterialInstanceDynamic* Solid(UObject* Outer, const FLinearColor& Colour);
 // if M_FluidShell hasn't been built.
 UMaterialInterface* Plastic(UObject* Outer, const FLinearColor& Tint, const FLinearColor& LabelColour, float Opacity, float Roughness, bool& bSeeThrough);
 
-// A fluid's colour: water a faint blue-green, oil amber, diesel straw.
+// A fluid's colour: water a faint blue-green, oil amber, diesel straw; "usedOil" (a drain tub's, the waste
+// drum's) near black, "coolant" (out of a radiator) green.
 FLinearColor FluidColour(FName Kind);
 
 // A can's fluid as drawn: its mesh and material, the level shown and its slosh.

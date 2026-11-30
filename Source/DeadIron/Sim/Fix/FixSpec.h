@@ -39,6 +39,15 @@ struct ToolSpec
 	// Water dispersant sprayed on a damp starter and dynamo: how much of the damp a second of spraying
 	// takes off (Dead Iron UE: Wading.h's damp electrics).
 	double DispersantRate = 0.4;
+	// (Dead Iron UE) Oil and coolant draining (Sim/Fix/Drain.h, Data/Fix/fix.json "drain"): what runs out
+	// of her sump with the plug out and her radiator with its tap open (litres a second when full; it
+	// slows as the level falls), how long her oil and coolant last (seconds of running at idle revs, more
+	// revs wear it faster), and what worn oil and coolant do to her as she runs: her engine wears (a
+	// second at age 1; it goes with the square of the age), her rings go past OilRingsFrom, her
+	// radiator's core furs up.
+	double SumpFlow = 0.35, TapFlow = 0.3;
+	double OilLife = 10800, CoolantLife = 36000;
+	double DirtyWear = 0.00004, DirtyRings = 0.00002, OilRingsFrom = 0.7, CoolantFur = 0.00002;
 
 	bool FromJson(const DeadIronSim::Json& J);
 };

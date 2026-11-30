@@ -14,6 +14,7 @@
 #include "Fix/DIEngineAudio.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Fix/DIFillerLook.h"
+#include "Fix/DIDrainLook.h"
 #include "Fix/DIHandLevers.h"
 #include "Exhaust/DIExhaustComponent.h"
 #include "GameFramework/HUD.h"
@@ -22,6 +23,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Sim/Exhaust/Exhaust.h"
 #include "Sim/Fix/Diagnosis.h"
+#include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
 #include "Sim/Vehicle/EngineModel.h"
@@ -145,6 +147,9 @@ void UDIFixComponent::BeginPlay()
 	// Her filler caps, drawn on her and kept by the host when they're off (Fix/DIFillerLook).
 	Fillers = NewObject<UDIFillerLook>(T, TEXT("FillerLook"));
 	Fillers->RegisterComponent();
+	// Her radiator's drain tap and what runs out of her, caught in a tub or spilt (Fix/DIDrainLook).
+	Drains = NewObject<UDIDrainLook>(T, TEXT("DrainLook"));
+	Drains->RegisterComponent();
 }
 
 void UDIFixComponent::EndPlay(const EEndPlayReason::Type Reason)
@@ -172,6 +177,7 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 	const ADITruck* T = Truck();
 	const FDIKindFix* K = KindFix();
 	if (!T || !K || !T->Sim() || P == EDIServicePoint::None || P >= EDIServicePoint::Count) return false;
+	if (P == EDIServicePoint::RadTap && !K->Works.bRadTap) return false;
 	const int32 Wheel = WheelOf(P);
 	if (Wheel >= 0)
 	{
@@ -275,6 +281,7 @@ FString UDIFixComponent::Reachable(EDIServicePoint P) const
 		if (P == EDIServicePoint::Primer && TD && TD->IsGone(TEXT("fuelPump"))) return TEXT("Her lift pump is off");
 		if (P == EDIServicePoint::StopLever && TD && TD->IsGone(TEXT("injection"))) return TEXT("Her injection pump is off");
 	}
+	if (P == EDIServicePoint::RadTap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
 	if (P == EDIServicePoint::Terminals && !Seen.bLocker) return TEXT("Open the battery locker first");
 	if (P == EDIServicePoint::Starter && TD && TD->IsGone(TEXT("starter"))) return TEXT("Her starter is off");
 	const int32 W = WheelOf(P);
@@ -306,6 +313,16 @@ void UDIFixComponent::HostAfterTick(ADITruck* T)
 		UE_LOG(LogDIFixTruck, Log, TEXT("[DeadIron] %s %s"), *T->GetName(), *Said);
 	}
 	F->bBonnetOpen = BonnetOpen();
+	// Her oil and coolant wear as she runs; her open sump and radiator tap drain into a tub under her, or
+	// onto the ground (Sim/Fix/Drain.h, Fix/DIDrainLook).
+	{
+		constexpr double Tick = 1.0 / 60.0;
+		DeadIronFix::StepFluidAge(K->Spec, *S, Tick);
+		const DeadIronFix::Drained D = DeadIronFix::StepDrain(K->Spec, *S, *F, Tick);
+		OilRunning = float(D.Oil / Tick);
+		WaterRunning = float(D.Coolant / Tick);
+		if (Drains && (D.Oil > 0 || D.Coolant > 0)) Drains->HostCatch(float(D.Oil), float(D.Coolant));
+	}
 	if (DeadIronFix::StepFix(K->Spec, *S, *F))
 		if (ADIKitItem* B = HostBoosterOff()) B->HostDrop();
 	// (The booster's leads off her by hand elsewhere: the item's gone from her.)
@@ -362,6 +379,15 @@ void UDIFixComponent::HostPublish()
 	V.Spit = EDIOutSeen(uint8(DeadIronFix::InjectorSpit(K->Spec, *S, S->Engine.Rpm)));
 	V.BowlWater = FMath::RoundToFloat(float(DeadIronFix::BowlWater(*S)) * 20.f) / 20.f;
 	V.StarterDamp = FMath::RoundToFloat(float(DeadIronFix::StarterDamp(*S)) * 20.f) / 20.f;
+	V.bRadTap = F->bRadTap;
+	V.bSumpOpen = DeadIronFix::SumpOpen(*S);
+	V.OilRun = FMath::RoundToFloat(OilRunning * 20.f) / 20.f;
+	V.WaterRun = FMath::RoundToFloat(WaterRunning * 20.f) / 20.f;
+	// (A trickle at the end still shows.)
+	if (OilRunning > 0.f && V.OilRun <= 0.f) V.OilRun = 0.05f;
+	if (WaterRunning > 0.f && V.WaterRun <= 0.f) V.WaterRun = 0.05f;
+	V.OilDirt = FMath::RoundToFloat(float(DeadIronFix::OilDirt(*S)) * 20.f) / 20.f;
+	V.WaterDirt = FMath::RoundToFloat(float(DeadIronFix::CoolantDirt(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
 	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
 	V.Faults.Reset();
@@ -523,6 +549,30 @@ FString UDIFixComponent::HostSetInjectors(bool bOpen)
 	if (!DeadIronFix::SetInjectors(K->Spec, *S, *F, bOpen)) return FString();
 	HostPublish();
 	return bOpen ? TEXT("Her injectors' pipe nuts cracked: turn her over to blow her through") : TEXT("Her injectors' pipe nuts done up");
+}
+
+FString UDIFixComponent::HostSetRadTap(bool bOpen)
+{
+	ADITruck* T = Truck();
+	DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
+	if (!S || !F) return FString();
+	const FString Why = Reachable(EDIServicePoint::RadTap);
+	if (!Why.IsEmpty()) return Why;
+	if (!DeadIronFix::SetRadTap(*S, *F, bOpen)) return FString();
+	HostPublish();
+	if (!bOpen) return TEXT("The radiator's drain tap shut");
+	return S->Systems.Coolant > 0.01 ? TEXT("The radiator's drain tap open: her coolant runs out") : TEXT("The radiator's drain tap open: she's empty");
+}
+
+bool UDIFixComponent::DrainAt(bool bOil, FVector& Out) const
+{
+	const ADITruck* T = Truck();
+	const FDIKindFix* K = KindFix();
+	if (!T || !K || !T->Sim()) return false;
+	if (!bOil) return K->Works.bRadTap && PointAt(EDIServicePoint::RadTap, Out);
+	if (!K->Works.bSump) return false;
+	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(K->Works.SumpOut - T->Sim()->Kit().Com));
+	return true;
 }
 
 FString UDIFixComponent::HostSetDrain(bool bOpen)

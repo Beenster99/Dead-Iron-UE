@@ -9,6 +9,7 @@
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
 #include "Gear/DICarryPlace.h"
+#include "Kit/DIDrainTub.h"
 #include "Kit/DIKitItem.h"
 #include "Kit/DIKitTable.h"
 #include "Misc/FileHelper.h"
@@ -626,7 +627,8 @@ int32 UDIShopSubsystem::HostDeliverDue(double Now)
 	if (Brought > 0)
 	{
 		// Everyone hears the van has been.
-		const FString Said = FString::Printf(TEXT("The parts van has been: %d thing%s ordered by radio %s in the shed."), Brought, Brought == 1 ? TEXT("") : TEXT("s"), Brought == 1 ? TEXT("is") : TEXT("are"));
+		FString Said = FString::Printf(TEXT("The parts van has been: %d thing%s ordered by radio %s in the shed."), Brought, Brought == 1 ? TEXT("") : TEXT("s"), Brought == 1 ? TEXT("is") : TEXT("are"));
+		if (const float Waste = HostVanTakesWaste(); Waste > 0.f) Said += FString::Printf(TEXT(" It took %.0f l of waste oil from the drum."), Waste);
 		if (UWorld* W = GetWorld())
 			for (TActorIterator<ADICharacter> It(W); It; ++It)
 				if (UDIShopHands* H = It->FindComponentByClass<UDIShopHands>()) H->HostTell(Said);
@@ -782,8 +784,27 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		: Shelved + Racked == Made ? TEXT("On the shelves in the shed now.")
 		: Shelved + Racked > 0 ? TEXT("Some is on the shelves, the rest on the delivery spot in the shed.")
 		: DeliverySpot(Spot) ? TEXT("On the delivery spot in the shed now.") : TEXT("Laid in front of you."));
+	// (Brought now, the van has called: it takes the waste drum's oil away.)
+	if (!bByRadio && Made > 0)
+		if (const float Waste = HostVanTakesWaste(); Waste > 0.f) Say += FString::Printf(TEXT(" The van took %.0f l of waste oil from the drum."), Waste);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s ordered %s for %d (%d made, %d given back)"), By ? *By->GetName() : TEXT("someone"), *What, Total, Made, Back);
 	return Made > 0;
+}
+
+float UDIShopSubsystem::HostVanTakesWaste()
+{
+	UWorld* W = GetWorld();
+	FTransform Spot;
+	if (!IsHost() || !W || !DeliverySpot(Spot)) return 0.f;
+	float Took = 0.f;
+	for (TActorIterator<ADIDrainTub> It(W); It; ++It)
+		if (ADIDrainTub* D = *It)
+			if (D->IsDrum() && Lying(D) && ByDelivery(D, Spot.GetLocation())) Took += D->HostEmpty();
+	if (Took > 0.f)
+	{
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: the van took %.1f l of waste oil"), Took);
+	}
+	return Took;
 }
 
 int32 UDIShopSubsystem::HostSendBack(APawn* By, FString& Say)

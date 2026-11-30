@@ -36,6 +36,10 @@ struct FDIWorks
 	// The winch's own control box outside her, and the way it looks out (None: she has none).
 	DeadIronSim::V3 WinchBox;
 	DeadIronFix::EBoxFace WinchFace = DeadIronFix::EBoxFace::None;
+	// Where her oil runs out of her sump with its plug out (Data/Fix/drains.json; Points[RadTap] is her
+	// radiator's drain tap), and whether she has each.
+	DeadIronSim::V3 SumpOut{0.0, 0.6, -1.7};
+	bool bSump = false, bRadTap = false;
 };
 
 struct FDIKindFix

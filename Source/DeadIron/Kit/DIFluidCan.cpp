@@ -105,6 +105,22 @@ void ADIFluidCan::BuildShape()
 		Opacity = 0.14f;
 		Roughness = 0.12f;
 	}
+	else if (K == TEXT("drainTub"))
+	{
+		// (The drain tub: black plastic, a little see-through at its thin walls; open, so what's in it shows from above.)
+		Tint = FLinearColor(0.035f, 0.035f, 0.04f);
+		LabelColour = Tint;
+		Opacity = 0.82f;
+		Roughness = 0.55f;
+	}
+	else if (K == TEXT("wasteDrum"))
+	{
+		// (The waste oil drum: dark green plastic, the level just showing through it.)
+		Tint = FLinearColor(0.05f, 0.14f, 0.07f);
+		LabelColour = Tint;
+		Opacity = 0.7f;
+		Roughness = 0.5f;
+	}
 	else CapColour = LabelColour;
 	bool bSeeThrough = false;
 	UMaterialInterface* Plastic = DIFluidDraw::Plastic(this, Tint, LabelColour, Opacity, Roughness, bSeeThrough);
@@ -127,6 +143,8 @@ void ADIFluidCan::BuildShape()
 	Stream->RegisterComponent();
 	if (Body) Body->SetWorldTransform(RestPose());
 }
+
+FLinearColor ADIFluidCan::LiquidColour() const { return DIFluidDraw::FluidColour(Kind()); }
 
 FTransform ADIFluidCan::RestPose() const
 {
@@ -179,7 +197,7 @@ void ADIFluidCan::Tick(float DeltaSeconds)
 	// The fluid: its level and its slosh.
 	const DeadIronKit::ItemKind* Row = Info();
 	const float Fill = Row && Row->Capacity > 0 ? Amount() / float(Row->Capacity) : 0.f;
-	DIFluidDraw::Update(Liquid, Fill, DIFluidDraw::FluidColour(Kind()), DeltaSeconds);
+	DIFluidDraw::Update(Liquid, Fill, LiquidColour(), DeltaSeconds);
 	// The stream, from its neck down into the filler, while it pours and has something in it.
 	if (Stream)
 	{

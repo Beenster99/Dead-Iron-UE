@@ -117,6 +117,9 @@ FLinearColor FluidColour(FName Kind)
 	if (Kind == TEXT("water")) return FLinearColor(0.55f, 0.72f, 0.78f);
 	if (Kind == TEXT("engineOil")) return FLinearColor(0.55f, 0.36f, 0.06f);
 	if (Kind == TEXT("jerry")) return FLinearColor(0.62f, 0.5f, 0.2f);
+	// (Used oil, as it comes out of a sump: Kit/DIDrainTub draws a tub's catch between this and coolant's.)
+	if (Kind == TEXT("drainTub") || Kind == TEXT("wasteDrum") || Kind == TEXT("usedOil")) return FLinearColor(0.1f, 0.065f, 0.03f);
+	if (Kind == TEXT("coolant")) return FLinearColor(0.25f, 0.62f, 0.3f);
 	return FLinearColor(0.5f, 0.5f, 0.5f);
 }
 
