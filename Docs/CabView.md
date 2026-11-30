@@ -29,7 +29,9 @@ sat 8 cm under the hull's top plate.
   Dead Iron's "A on a switch you look at") and `SeatWorkBack` (right mouse: a lever the other way).
   `PressCabControl` does what the control's key does (the master switch, stop knob, starter held,
   gears, range, four-wheel drive, diff lock, handbrake, hand throttle, AIR lever, the headlamps' LAMPS switch: `OnLights`). The work
-  lights and winch lever are listed but not in the port yet.
+  lights are listed but not in the port yet. Since 30 Nov 2026 the mouse takes a lever or the steering wheel
+  and drags it, and the winch lever works her winch (Docs/Dash.md, "The mouse in the cab"); the pad's A
+  still presses through `PressCabControl`.
 - Which view: `FDISettings::DrivingView` (Settings > Controller > Driving view), 0 the cab (the
   default, as Dead Iron starts you), 1 from behind. `V` (the pad's View, `EDIKey::View`) switches it
   and saves it, as Dead Iron keeps `deadiron.view`.

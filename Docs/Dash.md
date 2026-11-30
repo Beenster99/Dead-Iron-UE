@@ -37,12 +37,37 @@ and its own needles 1.5 mm in front of the faces.
   The prompts' band is kept above it (`FDIPrompts::ReserveBottom`). The old bottom-left HUD dials
   (`UDIFixComponent::DrawDials`) are gone; its start hint stays.
 
+## The mouse in the cab, and the view from behind
+
+The person (30 Nov 2026): "Lclick for start, ignition, off, lights and hold for all knobs, gear knob, high
+ration, 4WD, Diff, winch controls. Holding on to the steering wheel is the same - hold LClick and drag mouse",
+and from behind her "a zoom in and zoom out on this view (up and down on the Dpad)... it should return to
+centre gently after a few seconds (unless the view is held by the user)".
+
+- `Sim/Dash/CabGrip` (plain C++): `GripOf` (a switch is clicked, the starter held, a lever or the wheel taken
+  and dragged), a lever's notches from forward (0) to back as Dead Iron's `NotchLever`s are laid
+  (`TakeLever`, `DragLever`: a notch per `GripTuning::Notch` of drag; `LetGoLever`: a click without a drag
+  moves it a notch, a sprung lever goes home), `SteerDrag`, `PickWheel` (a look at the rim or spokes);
+  and the view from behind: `ChaseZoom`, `ChaseZoomHeld`, `SettleAngle` (`ChaseTuning`: 3 s still, then eased
+  back behind her).
+- `ADITruck::CabFrame`: the keyboard's `SeatWork` (left mouse) or `SeatWorkBack` (right) takes what the dot
+  is on (`TakeGrip`); while held, `OnLook` hands the mouse's movement to it (`GripDrag`) instead of the head,
+  and `GripFrame` moves the lever (`NotchOf` / `SetNotch` map each lever to her controls) or the wheel
+  (`SteerIn`, left where it is let go). The pad's A still presses (`PressCabControl`). The winch lever is
+  read by `UDIRecoveryHands::Seat` through `CabWinchLever`.
+- `ADITruck::ChaseFrame`: `EDIKey::CamCloser` / `CamFurther` (mouse wheel; the pad's D-pad up / down in the
+  seat, which outside take the place of the range and the unported winch out) zoom the arm
+  (`ChaseLength * ChaseZoom`); the control rotation eases back behind her once `LookIdle()` passes the wait
+  (`OnLook` and `OnPadLook` stamp `LastLookAt`).
+
 ## Checks
 
 - `SimTest/Dash` (`dash_test`, every pull request): the readings and needles, the painted faces (round,
   banded, marked, named), every kind's faces out of her dash and clear of the still needles, facing her
   driver, not over each other, and seen from the seat with nothing of her real model between (the Thane's
-  from Dead Iron's eye, under her hatch), and the panel's words.
+  from Dead Iron's eye, under her hatch), the panel's words, the mouse's levers and wheel, her eye behind her wheel on every kind, and the view
+  from behind's zoom and easing back.
 - `-DIDashTest` (`Tools/dash/dash_test.ps1`, on the PC; run `Tools/dash/ue_build_dash.py` first): a healthy
-  Ranger: her dials fitted, the panel centred and right through the switches, the master on (faces lit, volts
-  up), started (revs and oil up), and from behind her. Pictures in `Saved/DashTest`.
+  Ranger: her dials fitted, the panel centred and right through the switches, her range lever and wheel worked
+  by the mouse (held and dragged), the master on (faces lit, volts
+  up), started (revs and oil up), from behind her, and the camera turned round her coming back. Pictures in `Saved/DashTest`.

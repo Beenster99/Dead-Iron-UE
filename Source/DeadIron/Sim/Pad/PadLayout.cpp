@@ -120,6 +120,10 @@ const std::vector<FBinding>& Layout()
 		{"AirUp", Seat, B::RS, true, false, false, "Tyres up (a big truck's AIR lever)"},
 		{"Lean", Seat, B::LS, false, true, false, "Lean out of the window (held)"},
 		{"LookAhead", Seat, B::RS, false, false, false, "Look straight ahead"},
+		// The view from behind her (the person, 30 Nov 2026: "zoom in and zoom out on this view (up and down on
+		// the Dpad)"): outside only, so the D-pad still works the range (and, when it comes, the winch) in the cab.
+		{"CamCloser", Seat, B::Up, false, true, true, "Outside: the camera nearer (in the cab: high / low range)"},
+		{"CamFurther", Seat, B::Down, false, true, true, "Outside: the camera further off"},
 	};
 	return L;
 }
@@ -133,6 +137,9 @@ bool Clashes(const FBinding& P, const FBinding& Q)
 	// The winch's control box and the hoist remote in hand share the triggers: never both in use.
 	if ((Is(P, "HoistUp") && Is(Q, "WinchIn")) || (Is(P, "WinchIn") && Is(Q, "HoistUp"))) return false;
 	if ((Is(P, "HoistDown") && Is(Q, "WinchOut")) || (Is(P, "WinchOut") && Is(Q, "HoistDown"))) return false;
+	// The D-pad zooms the view from behind her and works the range and the winch in the cab: never both at once.
+	if ((Is(P, "Range") && Is(Q, "CamCloser")) || (Is(P, "CamCloser") && Is(Q, "Range"))) return false;
+	if ((Is(P, "WinchOut") && Is(Q, "CamFurther")) || (Is(P, "CamFurther") && Is(Q, "WinchOut"))) return false;
 	// Recover is View and Menu together, so it shares View with the cameras on purpose.
 	if (Is(P, "Recover") || Is(Q, "Recover")) return false;
 	return true;

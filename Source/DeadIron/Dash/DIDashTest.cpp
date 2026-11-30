@@ -16,8 +16,10 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Sim/Vehicle/Cab.h"
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 ADIDashTest::ADIDashTest()
@@ -63,6 +65,7 @@ void ADIDashTest::Next(EStep S)
 	Step = S;
 	StepAge = 0.0;
 	bShot = false;
+	Sub = 0;
 }
 
 bool ADIDashTest::PanelSays(const TArray<FString>& Want, FString& Why) const
@@ -104,6 +107,17 @@ void ADIDashTest::LookAtDial(int32 Dial)
 	FVector Middle, Tip;
 	if (!T || !D || !PC || !PC->PlayerCameraManager || !D->NeedleWorld(T, Dial, Middle, Tip)) return;
 	const FVector Dir = T->GetActorQuat().Inverse().RotateVector(Middle - PC->PlayerCameraManager->GetCameraLocation());
+	const FRotator R = Dir.Rotation();
+	PC->SetControlRotation(FRotator(R.Pitch, FRotator::NormalizeAxis(R.Yaw + 90.f), 0.f));
+}
+
+void ADIDashTest::LookAtDesign(const FVector& World)
+{
+	// As LookAtDial: the look relative to her nose.
+	ADITruck* T = Truck.Get();
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!T || !PC || !PC->PlayerCameraManager) return;
+	const FVector Dir = T->GetActorQuat().Inverse().RotateVector(World - PC->PlayerCameraManager->GetCameraLocation());
 	const FRotator R = Dir.Rotation();
 	PC->SetControlRotation(FRotator(R.Pitch, FRotator::NormalizeAxis(R.Yaw + 90.f), 0.f));
 }
@@ -205,7 +219,76 @@ void ADIDashTest::Tick(float DeltaSeconds)
 		C.bDiffLock = false;
 		C.bHandbrake = true;
 		C.bMaster = true;
-		return Next(EStep::Volts);
+		return Next(EStep::Mouse);
+	}
+	case EStep::Mouse:
+	{
+		// The person (30 Nov 2026): "hold for all knobs, gear knob, high ration, 4WD, Diff... Holding on to the
+		// steering wheel is the same - hold LClick and drag mouse."
+		if (!T) return Fail(TEXT("dash:mouse"), TEXT("the truck went"));
+		const DeadIronSim::CabSeat* S = T->Seat();
+		const DeadIronSim::CabControl* Range = S ? S->Find("range") : nullptr;
+		if (!S || !Range || !S->Wheel.bHas) return Fail(TEXT("dash:mouse"), TEXT("no range lever or wheel in her seat (Data/Vehicles/cabs.json)"));
+		auto World = [T](const DeadIronSim::V3& P) { return T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(P)); };
+		const DeadIronDash::GripTuning Tune;
+		switch (Sub)
+		{
+		case 0:   // look at the range lever, and take it
+			LookAtDesign(World(Range->At));
+			if (StepAge < 1.0) return;
+			if (!T->AimedCabControl() || T->AimedCabControl()->Id != "range")
+				return Fail(TEXT("dash:mouse"), FString::Printf(TEXT("looking at the range lever, the dot is on %s"), T->AimedCabControl() ? UTF8_TO_TCHAR(T->AimedCabControl()->Label.c_str()) : TEXT("nothing")));
+			T->TestGrip(true);
+			++Sub, StepAge = 0.0;
+			return;
+		case 1:   // dragged back
+			if (StepAge < 0.3) return;
+			if (T->CabGripped() != TEXT("range")) return Fail(TEXT("dash:mouse"), TEXT("the click didn't take the range lever in hand"));
+			T->TestGrip(true, FVector2D(0.0, Tune.Notch * 1.5));
+			++Sub, StepAge = 0.0;
+			return;
+		case 2:   // let go
+			if (StepAge < 0.3) return;
+			T->TestGrip(false);
+			++Sub, StepAge = 0.0;
+			return;
+		case 3:
+			if (StepAge < 0.3) return;
+			if (T->TestControls().Range != 0) return Fail(TEXT("dash:mouse"), TEXT("the range lever dragged back didn't go into LOW"));
+			if (!T->CabGripped().IsEmpty()) return Fail(TEXT("dash:mouse"), TEXT("let go, the lever is still in hand"));
+			Pass(TEXT("dash:mouse range lever held and dragged back: LOW"));
+			StepAge = 0.0;
+			++Sub;
+			return;
+		case 4:   // the wheel's rim at ten o'clock
+			LookAtDesign(World(S->Wheel.Rim(-0.8)));
+			if (StepAge < 1.0) return;
+			T->TestGrip(true);
+			++Sub, StepAge = 0.0;
+			return;
+		case 5:
+			if (StepAge < 0.3) return;
+			if (T->CabGripped() != TEXT("wheel")) return Fail(TEXT("dash:mouse"), TEXT("looking at the wheel's rim, a click didn't take it"));
+			T->TestGrip(true, FVector2D(0.5 / Tune.Steer, 0.0));
+			++Sub, StepAge = 0.0;
+			return;
+		case 6:
+			if (StepAge < 0.3) return;
+			T->TestGrip(false);
+			++Sub, StepAge = 0.0;
+			return;
+		default:
+		{
+			if (StepAge < 0.3) return;
+			const float Steer = T->TestControls().Steer;
+			if (Steer < 0.3f) return Fail(TEXT("dash:mouse"), FString::Printf(TEXT("the wheel dragged right steers %.2f"), Steer));
+			Pass(FString::Printf(TEXT("dash:mouse wheel held and dragged right: steering %.2f"), Steer));
+			T->TestPedals(0.f, 0.f, 0.f);
+			T->TestControls().Steer = 0.f;
+			T->TestControls().Range = 1;
+			return Next(EStep::Volts);
+		}
+		}
 	}
 	case EStep::Volts:
 	{
@@ -254,6 +337,20 @@ void ADIDashTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge < 3.0) return;
 		Pass(TEXT("dash:outside the panel centred from behind her too"));
+		// Turned round to her side and left alone.
+		if (PC) PC->SetControlRotation(FRotator(-10.f, FRotator::NormalizeAxis((T->GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw + 120.f), 0.f));
+		T->TestLooked();
+		return Next(EStep::Chase);
+	}
+	case EStep::Chase:
+	{
+		if (!T || !PC) return Fail(TEXT("dash:chase"), TEXT("the truck went"));
+		const float Behind = (T->GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw;
+		const float Off = FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - Behind));
+		if (StepAge < 1.5 && Off < 100.f) return Fail(TEXT("dash:chase"), FString::Printf(TEXT("turned 120 degrees round her, it came back to %.0f within %.1f s: too soon"), Off, StepAge));
+		if (StepAge < 10.0) return;
+		if (Off > 15.f) return Fail(TEXT("dash:chase"), FString::Printf(TEXT("left 10 s, the camera is still %.0f degrees round from behind her"), Off));
+		Pass(FString::Printf(TEXT("dash:chase back behind her (%.0f degrees off) after being turned round and left"), Off));
 		Pass(TEXT("dash"));
 		Step = EStep::Done;
 		return Quit();
