@@ -1,7 +1,7 @@
 // The parts book's page (Docs/Shop.md "The book"), after Torque Shed UE's parts computer but a printed
 // parts book, open at two pages. It opens at its contents: a chapter for each vehicle with her sections
 // (engine, drivetrain, suspension, chassis...) and their page numbers, then the kit and the consumables.
-// Before the parts comes the vehicles' order sheet (trucks, the trailer and the crane, new or second-hand:
+// Before the parts comes the vehicles' order sheet (trucks in four conditions, the trailer and the crane:
 // the noticeboard is for contracts only). A contents line opens the book there: a printed parts list (number, description, weight, price), so
 // many lines to a page, turned with the buttons at its foot. Three drop-downs tick several vehicles,
 // several sections, and what is shown (side, order, only what is sold); the index box looks a name or a
@@ -73,7 +73,7 @@ public:
 	// What the buttons do (the hands-off check works the page through these).
 	void OpenContents();
 	void OpenVehicles();                        // the vehicles' order sheet
-	bool OrderVehicle(const FString& Kind, bool bSecondHand);   // false: no hands to order with
+	bool OrderVehicle(const FString& Kind, const FString& Condition);   // false: no hands to order with
 	void OpenSection(DeadIronShop::EAisle A, const FString& Kind, const FString& Group);   // a contents line: "" her whole chapter
 	void SetAisle(DeadIronShop::EAisle A);      // that aisle's first chapter
 	void SetKind(const FString& Kind);          // that vehicle alone; "": every vehicle
@@ -159,7 +159,7 @@ private:
 
 	FReply OnContents();
 	FReply OnVehicles();
-	FReply OnVehicle(FString Kind, bool bSecondHand);
+	FReply OnVehicle(FString Kind, FString Condition);
 	FReply OnSection(DeadIronShop::EAisle A, FString Kind, FString Group);
 	FReply OnTurn(int32 By);
 	void OnSoldOnly();

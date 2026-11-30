@@ -99,7 +99,7 @@ bool FDISettings::IsMenuTest()
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) \
-	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, StartFault) X(Bool, bShowPrompts) \
+	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(Bool, bShowPrompts) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
 	X(String, Name) X(Int, Colour)
 
@@ -114,11 +114,6 @@ void FDISettings::Load()
 #undef DI_LOAD
 	GConfig->GetInt(Section, TEXT("ResX"), Resolution.X, Ini);
 	GConfig->GetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
-	// Settings saved before 0.2.1 kept Dead Iron's hidden fault ("random"), the old default, whether or not
-	// it was picked: a new player couldn't start her. Those become "healthy" once; picked again, it stays.
-	int32 Version = 0;
-	GConfig->GetInt(Section, TEXT("Version"), Version, Ini);
-	if (Version < FormatVersion && StartFault == TEXT("random")) StartFault = TEXT("healthy");
 	// The name the title's box kept before Settings > Profile had it.
 	if (Name.IsEmpty()) GConfig->GetString(TEXT("DeadIronCoop"), TEXT("PlayerName"), Name, Ini);
 	Clamp(Quality, 0, 4);
@@ -142,12 +137,6 @@ void FDISettings::Load()
 	if (std::find(DeadIronFront::DayLengths().begin(), DeadIronFront::DayLengths().end(), DayLength) == DeadIronFront::DayLengths().end())
 		DayLength = DeadIronFront::DeadIronDayMinutes;
 	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
-	{
-		static const TCHAR* Faults[] = {TEXT("random"), TEXT("batteries"), TEXT("fuel"), TEXT("stop"), TEXT("forded"), TEXT("healthy")};
-		bool bKnown = false;
-		for (const TCHAR* F : Faults) bKnown |= StartFault == F;
-		if (!bKnown) StartFault = TEXT("random");
-	}
 	Clamp(MouseLook, 0.1f, 10.0f);
 	Clamp(PadLook, 0.25f, 3.0f);
 	Clamp(SteerDeadZone, 0.02f, 0.4f);

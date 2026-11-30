@@ -122,12 +122,13 @@ void UDIShopHands::ServerOrder_Implementation(const TArray<FDIShopLine>& Lines)
 	ClientSay(Say, bOk);
 }
 
-void UDIShopHands::OrderVehicle(FName Kind, bool bSecondHand) { ServerOrderVehicle(Kind, bSecondHand); }
+void UDIShopHands::OrderVehicle(FName Kind, FName Condition) { ServerOrderVehicle(Kind, Condition); }
 
-void UDIShopHands::ServerOrderVehicle_Implementation(FName Kind, bool bSecondHand)
+void UDIShopHands::ServerOrderVehicle_Implementation(FName Kind, FName Condition)
 {
 	// A vehicle from the book's order sheet: stood out by the truck bay by the shed's own order path
-	// (the free first truck, the price, second-hand: Shed/DIShedSubsystem).
+	// (the free first truck, the price, the condition she comes in: Shed/DIShedSubsystem).
+	// (No condition is a new one: a player's order always names one.)
 	APawn* Who = Cast<APawn>(GetOwner());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!Who || !Shed) return;
@@ -137,7 +138,7 @@ void UDIShopHands::ServerOrderVehicle_Implementation(FName Kind, bool bSecondHan
 		return;
 	}
 	FString Say;
-	Shed->HostOrderAny(Kind, Who, Say, bSecondHand);
+	Shed->HostOrderIn(Kind, Who, Say, Condition.IsNone() ? FName(TEXT("new")) : Condition);
 	if (!Say.IsEmpty()) ClientSay(Say, false);
 }
 

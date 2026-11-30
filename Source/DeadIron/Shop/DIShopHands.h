@@ -33,7 +33,8 @@ public:
 	// The owner's machine: order a basket; send back what's unused on the delivery spot.
 	void Order(const TArray<FDIShopLine>& Lines);
 	// A vehicle from the book's order sheet (new, or second-hand from Mr Hughes): the host stands her by the bay.
-	void OrderVehicle(FName Kind, bool bSecondHand);
+	// Condition: an id of UDIShopSubsystem::TradeRules().Conditions ("new", "rough", "dead", "wreck").
+	void OrderVehicle(FName Kind, FName Condition);
 	void SendBack();
 	// The owner's machine: ask what Mr Hughes would give for the parts lying by the delivery spot; and,
 	// while his offer stands (OfferStands), take it.
@@ -67,7 +68,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSendBack();
 	UFUNCTION(Server, Reliable)
-	void ServerOrderVehicle(FName Kind, bool bSecondHand);
+	void ServerOrderVehicle(FName Kind, FName Condition);
 	UFUNCTION(Server, Reliable)
 	void ServerSell(bool bTake);
 	UFUNCTION(Client, Reliable)

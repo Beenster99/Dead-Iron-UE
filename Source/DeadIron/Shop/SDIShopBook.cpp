@@ -10,6 +10,7 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Sim/Shed/Orders.h"
+#include "Sim/Shop/Trade.h"
 #include "Shop/DIShopHands.h"
 #include "Shop/DIShopPreview.h"
 #include "Sim/Contracts/Contracts.h"
@@ -519,11 +520,11 @@ void SDIShopBook::OpenVehicles()
 	RebuildList();
 }
 
-bool SDIShopBook::OrderVehicle(const FString& Kind, bool bSecondHand)
+bool SDIShopBook::OrderVehicle(const FString& Kind, const FString& Condition)
 {
 	UDIShopHands* H = Hands.Get();
 	if (!H || Kind.IsEmpty()) return false;
-	H->OrderVehicle(FName(*Kind), bSecondHand);
+	H->OrderVehicle(FName(*Kind), FName(*Condition));
 	return true;
 }
 
@@ -726,7 +727,7 @@ void SDIShopBook::SendBack()
 
 FReply SDIShopBook::OnContents() { OpenContents(); return FReply::Handled(); }
 FReply SDIShopBook::OnVehicles() { OpenVehicles(); return FReply::Handled(); }
-FReply SDIShopBook::OnVehicle(FString Kind, bool bSecondHand) { OrderVehicle(Kind, bSecondHand); return FReply::Handled(); }
+FReply SDIShopBook::OnVehicle(FString Kind, FString Condition) { OrderVehicle(Kind, Condition); return FReply::Handled(); }
 FReply SDIShopBook::OnSection(DeadIronShop::EAisle A, FString Kind, FString Group) { OpenSection(A, Kind, Group); return FReply::Handled(); }
 FReply SDIShopBook::OnTurn(int32 By) { TurnPage(By); return FReply::Handled(); }
 void SDIShopBook::OnSoldOnly()
@@ -796,7 +797,7 @@ void SDIShopBook::BuildContents()
 			];
 	};
 	// Before the parts: the vehicles themselves, ordered from the book (the noticeboard is for contracts).
-	Columns[0]->AddSlot().AutoHeight()[Line(TEXT("VEHICLES, NEW AND SECOND-HAND"), TEXT("order sheet"), true, FOnClicked::CreateSP(this, &SDIShopBook::OnVehicles))];
+	Columns[0]->AddSlot().AutoHeight()[Line(TEXT("VEHICLES, IN FOUR CONDITIONS"), TEXT("order sheet"), true, FOnClicked::CreateSP(this, &SDIShopBook::OnVehicles))];
 	Columns[0]->AddSlot().AutoHeight()[RuleLine(1.f)];
 	Columns[0]->AddSlot().AutoHeight().Padding(12.f, 0.f, 0.f, 10.f)
 	[SNew(STextBlock).Text(FText::FromString(TEXT("Trucks, the trailer and the engine crane, brought to the yard"))).Font(Font(9)).ColorAndOpacity(Faint).AutoWrapText(true)];
@@ -839,57 +840,71 @@ void SDIShopBook::BuildContents()
 	];
 }
 
-// The vehicles' order sheet: every vehicle the truck sim drives, the trailer and the engine crane, with
-// what she costs new (the first truck is free) and second-hand from Mr Hughes, and a button for each.
-// The host stands her out by the truck bay (UDIShopHands::OrderVehicle, UDIShedSubsystem::HostOrderAny).
+// The vehicles' order sheet: every vehicle the truck sim drives, the trailer and the engine crane. A truck
+// has a button for each condition she can be ordered in (UDIShopSubsystem::TradeRules().Conditions: new,
+// rough runner, won't run, wreck), each with its price (the first truck is free in any of them). The host
+// stands her out by the truck bay (UDIShopHands::OrderVehicle, UDIShedSubsystem::HostOrderIn).
 void SDIShopBook::BuildVehicles()
 {
 	VehicleCount = 0;
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(World());
-	UDIContractSubsystem* Con = UDIContractSubsystem::Get(World());
 	const UDIShopSubsystem* Shop = Sub();
 	const int32 Purse = Shop ? Shop->Purse() : 0;
-	ListBox->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+	const std::vector<DeadIronShop::VehicleCondition>& Conditions = UDIShopSubsystem::TradeRules().Conditions;
+	ListBox->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 	[
 		SNew(STextBlock)
-		.Text(FText::FromString(TEXT("What you order is brought to the yard and stands out by the truck bay. Your first truck is free and sound; after that the purse pays, and contracts fill the purse. A second-hand one from Mr Hughes is cheaper: older and rustier, with something wrong to find.")))
+		.Text(FText::FromString(TEXT("What you order is brought to the yard and stands out by the truck bay. Your first truck is free in any condition; after that the purse pays, and contracts fill the purse. Pick the condition she comes in:")))
 		.Font(Font(10)).ColorAndOpacity(Faint).AutoWrapText(true)
 	];
+	for (const DeadIronShop::VehicleCondition& In : Conditions)
+		ListBox->AddSlot().AutoHeight().Padding(12.f, 0.f, 0.f, 1.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(120.f)[SNew(STextBlock).Text(FText::FromString(S(In.Name))).Font(Font(10, true)).ColorAndOpacity(Ink)]]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Text(FText::FromString(S(In.About))).Font(Font(10)).ColorAndOpacity(Faint).AutoWrapText(true)]
+		];
+	ListBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[SNew(SBox).HeightOverride(1.f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Rule)]];
 	if (!Shed)
 	{
 		ListBox->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("No vehicles are listed here."))).Font(Font(10)).ColorAndOpacity(Faint)];
 		return;
 	}
-	auto Order = [this](const FString& Label, bool bCan, FName Kind, bool bSecondHand)
+	auto Order = [this](const FString& Label, bool bCan, FName Kind, const FString& Condition, bool bFirst)
 	{
 		return SNew(SButton)
 			.IsEnabled(bCan)
-			.ButtonColorAndOpacity(bSecondHand ? Tab : Ink)
+			.ButtonColorAndOpacity(bFirst ? Ink : Tab)
 			.ContentPadding(FMargin(10.f, 3.f))
-			.OnClicked(this, &SDIShopBook::OnVehicle, Kind.ToString(), bSecondHand)
-			[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(10, true)).ColorAndOpacity(bSecondHand ? Ink : Paper)];
+			.OnClicked(this, &SDIShopBook::OnVehicle, Kind.ToString(), Condition)
+			[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(10, true)).ColorAndOpacity(bFirst ? Paper : Ink)];
 	};
+	auto Priced = [](const FString& Name, int32 Price) { return Price <= 0 ? Name + TEXT("   free") : Name + TEXT("   ") + Money(Price); };
 	for (const DeadIronShed::Offer& O : Shed->Offers())
 	{
 		const FName Kind(UTF8_TO_TCHAR(O.Kind.c_str()));
-		const int32 Price = Con ? Con->PriceOf(Kind, !O.bCrane && !O.bTrailer) : 0;
-		const int32 Used = Shed->UsedPriceOf(Kind);
+		const bool bTruck = !O.bCrane && !O.bTrailer;
 		const FString What = O.bCrane ? TEXT("For the shed") : O.bTrailer ? TEXT("Trailer") : TEXT("Truck");
 		TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
-		Buttons->AddSlot().AutoWidth()[Order(Price <= 0 ? FString(TEXT("Order   free")) : FString::Printf(TEXT("Order new   %s"), *Money(Price)), Price <= Purse, Kind, false)];
-		if (Used > 0)
-			Buttons->AddSlot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)[Order(FString::Printf(TEXT("Second-hand   %s"), *Money(Used)), Used <= Purse, Kind, true)];
-		ListBox->AddSlot().AutoHeight().Padding(0.f, 3.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(S(O.Name).ToUpper())).Font(Font(11, true)).ColorAndOpacity(Ink)]
-				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(What + TEXT(". ") + S(O.About))).Font(Font(9)).ColorAndOpacity(Faint).AutoWrapText(true)]
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Buttons]
-		];
+		if (bTruck)
+		{
+			bool bFirst = true;
+			for (const DeadIronShop::VehicleCondition& In : Conditions)
+			{
+				const FName Id(UTF8_TO_TCHAR(In.Id.c_str()));
+				const int32 Price = Shed->PriceIn(Kind, Id);
+				Buttons->AddSlot().AutoWidth().Padding(bFirst ? 0.f : 6.f, 0.f, 0.f, 0.f)[Order(Priced(S(In.Name), Price), Price <= Purse, Kind, Id.ToString(), bFirst)];
+				bFirst = false;
+			}
+		}
+		else
+		{
+			const int32 Price = Shed->PriceIn(Kind, FName());
+			Buttons->AddSlot().AutoWidth()[Order(Priced(TEXT("Order"), Price), Price <= Purse, Kind, FString(TEXT("new")), true)];
+		}
+		ListBox->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)[SNew(STextBlock).Text(FText::FromString(S(O.Name).ToUpper())).Font(Font(11, true)).ColorAndOpacity(Ink)];
+		ListBox->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(What + TEXT(". ") + S(O.About))).Font(Font(9)).ColorAndOpacity(Faint).AutoWrapText(true)];
+		ListBox->AddSlot().AutoHeight().Padding(0.f, 3.f, 0.f, 4.f)[Buttons];
 		ListBox->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(1.f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Rule)]];
 		++VehicleCount;
 	}

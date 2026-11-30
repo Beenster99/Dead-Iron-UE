@@ -1,5 +1,5 @@
 {
- "_note": "Every price in the Shed Shop (Docs/Shop.md), in whole pounds. A part's price: if its place (trailing digits dropped: wheel0 is wheel) is one of its kind's `slots`, the family variant's `price` times `scale`; otherwise its weight times `perKg`, never less than `least`. Reconditioned and used cost `recon` and `used` of new. `trade` (Sim/Shop/Trade.h): the shop's day in seconds of the contract book's clock, how often the makers are short (`newShort`) and a reconditioned or used one is in (`reconIn`, `usedIn`, at most `most`), and what Mr Hughes gives for a part: `sell` of new for a good one, less `rustLoss` for rust and `holeLoss` for holes, never under `scrapPerKg` a kilo. Family prices and weights are original Dead Iron's (CONFIG.catalogue at 64766a9); `scale` brings them into line with what contracts pay (Data/Contracts/types.json: 60 to 3,000 pounds). `kit` is what a piece of kit or a tool costs (Data/Kit/items.json ids). Consumables carry their own price in shop.json. Running gear's `kg` is used where vehicle.json gives a piece no weight. `vehicles`: a second-hand vehicle on the noticeboard costs `used` of what the board charges (Data/Contracts/prices.json stays the one list of vehicle prices) and comes at age `usedAge` (0 sound .. 1 a wreck) with a fault to find; `radioWait`: seconds of play an order made by CB radio takes to reach the shed.",
+ "_note": "Every price in the Shed Shop (Docs/Shop.md), in whole pounds. A part's price: if its place (trailing digits dropped: wheel0 is wheel) is one of its kind's `slots`, the family variant's `price` times `scale`; otherwise its weight times `perKg`, never less than `least`. Reconditioned and used cost `recon` and `used` of new. `trade` (Sim/Shop/Trade.h): the shop's day in seconds of the contract book's clock, how often the makers are short (`newShort`) and a reconditioned or used one is in (`reconIn`, `usedIn`, at most `most`), and what Mr Hughes gives for a part: `sell` of new for a good one, less `rustLoss` for rust and `holeLoss` for holes, never under `scrapPerKg` a kilo. Family prices and weights are original Dead Iron's (CONFIG.catalogue at 64766a9); `scale` brings them into line with what contracts pay (Data/Contracts/types.json: 60 to 3,000 pounds). `kit` is what a piece of kit or a tool costs (Data/Kit/items.json ids). Consumables carry their own price in shop.json. Running gear's `kg` is used where vehicle.json gives a piece no weight. `vehicles`: the `conditions` a truck can be ordered in from the parts book's order sheet, each with its `share` of the list price (Data/Contracts/prices.json stays the one list of vehicle prices), the `age` her body comes at (0 sound .. 1 a wreck) and the `fix` condition her engine is found in (Sim/Fix/Faults.h; random is a fault to find); `radioWait`: seconds of play an order made by CB radio takes to reach the shed.",
  "scale": 0.25,
  "perKg": 0.5,
  "least": 2,
@@ -17,9 +17,13 @@
   "holeLoss": 0.7
  },
  "vehicles": {
-  "used": 0.55,
-  "usedAge": 0.85,
-  "radioWait": 600
+  "radioWait": 600,
+  "conditions": [
+   {"id": "new", "name": "New", "about": "As she left the works: fresh paint, nothing wrong. Start her and drive", "share": 1.0, "age": 0.0, "fix": "healthy"},
+   {"id": "rough", "name": "Rough runner", "about": "Worn and going rusty, low on oil and water, but she starts and drives", "share": 0.75, "age": 0.6, "fix": "neglected"},
+   {"id": "dead", "name": "Won't run", "about": "Old and rusty, and she won't start: something is wrong, for you to find", "share": 0.55, "age": 0.85, "fix": "random"},
+   {"id": "wreck", "name": "Wreck", "about": "A fixer-upper: rusted through in places, stood for years and seized up", "share": 0.3, "age": 0.97, "fix": "abandoned"}
+  ]
  },
  "families": {
   "engine": {

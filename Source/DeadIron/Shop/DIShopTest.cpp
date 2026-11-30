@@ -19,7 +19,10 @@
 #include "Components/StaticMeshComponent.h"
 #include "Sim/Shop/Supplies.h"
 #include "Sim/Shop/Trade.h"
+#include "Fix/DIFixComponent.h"
+#include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
+#include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
 
 namespace
@@ -157,6 +160,18 @@ void ADIShopTest::TickHost()
 		UDIShedSubsystem* YardShed = UDIShedSubsystem::Get(this);
 		const int32 OnOffer = YardShed ? int32(YardShed->Offers().size()) : 0;
 		if (!Page->AtVehicles() || Page->VehicleLines() != OnOffer || OnOffer < 2) { Fail(TEXT("vehicles"), FString::Printf(TEXT("the order sheet lists %d vehicles, the shed offers %d"), Page->VehicleLines(), OnOffer)); return; }
+		// A price for each condition a truck comes in, none dearer than the one before.
+		if (YardShed)
+		{
+			int32 Before = MAX_int32;
+			for (const DeadIronShop::VehicleCondition& In : UDIShopSubsystem::TradeRules().Conditions)
+			{
+				const int32 Costs = YardShed->PriceIn(TEXT("ranger"), FName(UTF8_TO_TCHAR(In.Id.c_str())));
+				if (Costs > Before) { Fail(TEXT("vehicles"), FString::Printf(TEXT("a %s Ranger costs %d, more than the condition above it"), UTF8_TO_TCHAR(In.Id.c_str()), Costs)); return; }
+				Before = Costs;
+			}
+			if (UDIShopSubsystem::TradeRules().Conditions.size() != 4) { Fail(TEXT("vehicles"), TEXT("the order sheet does not offer four conditions")); return; }
+		}
 		if (!DIBoardPages::IsUnpinned(TEXT("vehicles"))) { Fail(TEXT("vehicles"), TEXT("the noticeboard still carries its own vehicles page")); return; }
 		for (const FDIBoardPage& P : DIBoardPages::All())
 			if (P.Id == FName(TEXT("parts"))) { Fail(TEXT("vehicles"), TEXT("the parts book still has a page on the noticeboard")); return; }
@@ -467,6 +482,32 @@ void ADIShopTest::TickHost()
 	case 8:
 		// Give the guest time to see it, then done.
 		if (Role == TEXT("host") && In < 15.0) return;
+		if (Role == TEXT("host"))
+		{
+			// A truck comes in the condition picked on the order sheet (the person, 2026-11-30): a new one
+			// sound and unrusted, a wreck old and with something to find; an unknown condition is refused.
+			UDIShedSubsystem* YardShed = UDIShedSubsystem::Get(this);
+			APawn* Buyer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+			FString Told;
+			if (!YardShed) { Fail(TEXT("conditions"), TEXT("no shed to order from")); return; }
+			if (YardShed->HostOrderIn(TEXT("ranger"), Buyer, Told, TEXT("mint"))) { Fail(TEXT("conditions"), TEXT("a Ranger was stood in a condition the sheet does not list")); return; }
+			static const TCHAR* Ids[] = {TEXT("new"), TEXT("wreck")};
+			for (const TCHAR* Id : Ids)
+			{
+				const DeadIronShop::VehicleCondition* Want = DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), std::string(TCHAR_TO_UTF8(Id)));
+				if (!Want || !YardShed->HostOrderIn(TEXT("ranger"), Buyer, Told, Id)) { Fail(TEXT("conditions"), FString::Printf(TEXT("a %s Ranger: %s"), Id, *Told)); return; }
+				ADITruck* Her = UDIShedSubsystem::LastStood(this);
+				const UDITeardownComponent* Body = Her ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr;
+				const UDIFixComponent* Found = Her ? Her->FindComponentByClass<UDIFixComponent>() : nullptr;
+				if (!Body || !Found || FMath::Abs(Body->Age - float(Want->Age)) > 0.01f || (Want->Fix == "healthy") != (Found->Condition == TEXT("healthy")))
+				{
+					Fail(TEXT("conditions"), FString::Printf(TEXT("the %s Ranger came at age %.2f found '%s' (wanted age %.2f, '%s')"), Id, Body ? Body->Age : -1.f,
+						Found ? *Found->Condition : TEXT("nothing"), float(Want->Age), UTF8_TO_TCHAR(Want->Fix.c_str())));
+					return;
+				}
+			}
+			Pass(TEXT("conditions: a new Ranger sound, a wreck old and seized"));
+		}
 		Pass(TEXT("host-done"));
 		Quit();
 		return;
