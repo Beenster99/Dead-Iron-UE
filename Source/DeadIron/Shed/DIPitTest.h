@@ -7,7 +7,8 @@
 //            DIPitWork) and its two lamps are there; the bay lines and the pit's edge are painted (decals
 //            tagged DIFloorPaint, each with its paint)
 //   open     a trace down the middle of the pit meets its concrete floor, not the map's ground (the estate's
-//            tiles, or a baked map's ground, cut away under it) or anything else
+//            tiles, or a baked map's ground, cut away under it) or anything else; and the rut patch (drawn
+//            ground round the player, no collision) has a hole there too (0.5.0's pit was full of it)
 //   truck    a truck stands on the truck bay over the pit (the Ranger a test run starts with, or one ordered
 //            at the board), upright and level: her wheels are on the floor either side
 //   down     the player, at the top of the steps, walks forward (crouched, to duck under her axles as a

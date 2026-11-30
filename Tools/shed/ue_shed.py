@@ -967,6 +967,14 @@ def build_pit(name, shed, world, ayaw, ground_z, skins):
     p = shed.get("pit")
     if not p:
         return 0
+    if not shed.get("rig_tag"):
+        # The estate's own tiles must have the ground under it left out (a baked map's is cut at load).
+        import bays
+        ok, why = bays.terrain_cut_ok(ROOT)
+        if ok:
+            log("%s: pit: %s" % (name, why))
+        else:
+            problem("%s: the pit would be full of ground: %s" % (name, why))
     n = build_shell(name, shed, world, ayaw, ground_z, skins, blocks=p["blocks"], folder="Shed/Pit", tags=("DIShedPit",))
     for l in p["lights"]:
         a = actors_sub.spawn_actor_from_class(unreal.PointLight, world(*l["at"]), unreal.Rotator(0.0, 0.0, ayaw))
