@@ -275,6 +275,12 @@ public:
 	DeadIronSim::TruckState* SimState() { return State.Get(); }
 	const DeadIronSim::TruckState* SimState() const { return State.Get(); }
 	const DeadIronSim::TruckSim* Sim() const { return SimPtr; }
+	// Her own sim in place of her kind's (both sides): the vehicle upgrades on her change her tuning
+	// (VehicleUpgrades/DIVehicleUpgradeSubsystem, Docs/VehicleUpgrades.md). Null goes back to her kind's.
+	// Its centre of mass must be her kind's (her model is hung about it), it must outlive her use of it,
+	// and it is only changed on the game thread outside the trucks' step.
+	void UseSim(const DeadIronSim::TruckSim* Own);
+	bool HasOwnSim() const { return bOwnSim; }
 	void BeginSimTick();
 	void EndSimTick(int32 Tick);
 	void ShowHost(float Alpha);
@@ -332,6 +338,7 @@ private:
 	void Build();
 	const DeadIronSim::TruckSim* SimPtr = nullptr;
 	bool bBuilt = false;
+	bool bOwnSim = false;
 
 	// Host.
 	TUniquePtr<DeadIronSim::TruckState> State;

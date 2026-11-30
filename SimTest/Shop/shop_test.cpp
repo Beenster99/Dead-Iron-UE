@@ -210,11 +210,27 @@ int main()
 		SIMTEST_CHECK(C.Groups(EAisle::Kit).size() == 3, "the kit aisle's three groups");
 	}
 
+	SIMTEST_SECTION("Vehicle upgrades: one line each, for every vehicle it fits (Docs/VehicleUpgrades.md)");
+	{
+		const Item* H = C.Find("upgrade/helperSprings");
+		SIMTEST_CHECK(H && H->Aisle == EAisle::Upgrades && H->bSold && H->Price == 140 && H->Places.size() == 1 && H->Places[0] == "upg_helperSprings", "helper springs are sold, 140 pounds, for their place");
+		SIMTEST_CHECK(H && H->FitsKinds.size() >= 6 && H->Kind == "ranger", "one line, fitting the Ranger and the other wheeled trucks");
+		SIMTEST_CHECK(!C.Find("ranger/upg_helperSprings") && !C.Find("scout/upg_helperSprings"), "and not again in each vehicle's own chapter");
+		SIMTEST_CHECK(C.ForPlace("scout", "upg_helperSprings") == H, "a loose one is known from its place on any kind");
+		bool bFits = false, bPaint = false;
+		for (const std::string& L : C.Details(*H)) bFits = bFits || L.rfind("Fits: Ranger", 0) == 0, bPaint = bPaint || L.rfind("Takes paint", 0) == 0;
+		SIMTEST_CHECK(bFits && bPaint, "the book says what it fits and that it takes paint");
+		SIMTEST_CHECK(C.Price(*H, EGrade::Used) == H->Price, "only comes new");
+		Line L{"upgrade/helperSprings", 1, EGrade::New, ""};
+		SIMTEST_CHECK(C.CanOrder({L}, 139) == ERefusal::CantAfford && C.CanOrder({L}, 140) == ERefusal::None && C.PlaceOf(L) == "upg_helperSprings", "ordered from the purse like a part");
+	}
+
 	SIMTEST_SECTION("The book's contents and its drop-downs");
 	{
 		const int PerPage = 30;
 		const std::vector<Chapter> Book = C.Contents(PerPage);
-		SIMTEST_CHECK(Book.size() == C.Kinds().size() + 2 && Book.front().Kind == "ranger", "a chapter for every vehicle, the Ranger first, then the kit and the consumables");
+		SIMTEST_CHECK(Book.size() == C.Kinds().size() + 3 && Book.front().Kind == "ranger", "a chapter for every vehicle, the Ranger first, then the vehicle upgrades, the kit and the consumables");
+		SIMTEST_CHECK(Book[C.Kinds().size()].Aisle == EAisle::Upgrades && Book[C.Kinds().size() + 1].Aisle == EAisle::Kit, "the upgrades' chapter after the vehicles' and before the kit");
 		int Lines = 0, Last = 1;
 		bool bPages = true, bNamed = true;
 		std::set<std::string> RangerSections;

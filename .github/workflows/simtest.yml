@@ -22,3 +22,5 @@ jobs:
         run: |
           python3 -m pip install --quiet numpy
           python3 Tools/vehicles/ancillaries.py --check
+      - name: Vehicle upgrades worked into every vehicle
+        run: python3 Tools/vehicle_upgrades/upgrades.py --check

@@ -1,0 +1,104 @@
+{
+ "kind": "sixty",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 3500,
+ "points": [
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "deck",
+   "at": [
+    0.0,
+    1.15,
+    -0.175
+   ],
+   "size": [
+    3.3,
+    2.0,
+    9.55
+   ],
+   "strengthKg": 20000
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.8,
+    -5.08
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 500
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.55,
+    -0.25
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 300
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    0.8,
+    3.6
+   ],
+   "size": [
+    1.651,
+    0.3,
+    0.7
+   ],
+   "strengthKg": 1500
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "middle axle",
+   "at": [
+    0.0,
+    0.8,
+    -2.9
+   ],
+   "size": [
+    1.651,
+    0.3,
+    0.7
+   ],
+   "strengthKg": 1500
+  },
+  {
+   "id": "axle2",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    0.8,
+    -4.1
+   ],
+   "size": [
+    1.651,
+    0.3,
+    0.7
+   ],
+   "strengthKg": 1500
+  }
+ ]
+}

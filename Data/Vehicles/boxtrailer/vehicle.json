@@ -2421,6 +2421,126 @@
    "under": [],
    "open": false,
    "addon": false
+  },
+  {
+   "id": "upg_helperSprings",
+   "group": "part",
+   "label": "Helper springs",
+   "file": "parts/upg_helperSprings.glb",
+   "triangles": 288,
+   "pivot": [
+    0.0,
+    0.4124,
+    -0.4
+   ],
+   "pivotUE": [
+    -40.0,
+    0.0,
+    41.24
+   ],
+   "bounds": {
+    "min": [
+     -0.586,
+     0.3224,
+     -0.6065
+    ],
+    "max": [
+     0.586,
+     0.4874,
+     -0.1935
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0276,
+      0.0299,
+      0.0312
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 56,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.487,
+     0.065,
+     -0.055
+    ],
+    [
+     0.573,
+     0.065,
+     -0.055
+    ],
+    [
+     0.487,
+     0.065,
+     0.055
+    ],
+    [
+     0.573,
+     0.065,
+     0.055
+    ],
+    [
+     -0.573,
+     0.065,
+     -0.055
+    ],
+    [
+     -0.487,
+     0.065,
+     -0.055
+    ],
+    [
+     -0.573,
+     0.065,
+     0.055
+    ],
+    [
+     -0.487,
+     0.065,
+     0.055
+    ]
+   ],
+   "on": [
+    "spring2",
+    "spring3"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "helperSprings",
+   "point": "axle1",
+   "pointLabel": "rear axle",
+   "price": 140,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty."
   }
- ]
+ ],
+ "upgradeAllowanceKg": 150
 }

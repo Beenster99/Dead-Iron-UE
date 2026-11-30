@@ -26,8 +26,11 @@ struct Json;
 
 namespace DeadIronShop
 {
-enum class EAisle { Parts, Kit, Consumables };
+// (Upgrades last in the enum so stored values keep their meaning; the book binds them after the
+// vehicles' parts and before the kit: AisleOrder.)
+enum class EAisle { Parts, Kit, Consumables, Upgrades };
 const char* AisleName(EAisle A);
+int AisleOrder(EAisle A);
 
 // The three ways a part comes (Dead Iron): new from the makers, reconditioned (sound, aged), or used
 // (cheap, worn, with something wrong). What there is of each on a day, how a second-hand one arrives
@@ -65,6 +68,13 @@ struct Item
 	bool bAddon = false;               // not on her as she comes
 	std::vector<std::string> Paints;   // the surfaces that take paint ("paint", "paint_frame")
 	std::vector<std::string> Bare;     // the rest ("glass", "rubber")
+
+	// A vehicle upgrade (Docs/VehicleUpgrades.md), on its own aisle: one line for every kind it goes on
+	// (a loose one goes on any of them). Kind is the first of them (its model in the picture and on the
+	// pallet); Places its place "upg_<id>", the same on each.
+	std::string Upgrade;
+	std::vector<std::string> FitsKinds;   // the vehicles' names
+	std::string PointLabel, About;
 
 	// Kit: its Data/Kit/items.json id. A consumable: the kit thing it comes as ("" if none), the tool
 	// it feeds, what is in a pack, and its spray colour or coat.
@@ -173,7 +183,7 @@ private:
 	std::vector<Item> Items;
 	std::map<std::string, size_t> BySku;
 	std::vector<std::pair<std::string, std::string>> KindList;
-	std::vector<Group> PartGroups, KitGroups;
+	std::vector<Group> PartGroups, KitGroups, UpgradeGroups;
 	double PriceScale = 1, Recon = 0.45, Used = 0.25;
 };
 

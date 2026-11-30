@@ -312,6 +312,14 @@ void UDITeardownComponent::HostStart()
 	for (const DeadIronWorkshop::Place& P : R->Places)
 		if (P.Paintable() && !Rules.IsGone(P.Id)) HostFinish.Add(Un(P.Id), DIWorkshopLook::Starting(Un(P.Id), Age).ToSim());
 	for (const DeadIronWorkshop::Fixed& F : R->Shells) HostFinish.Add(Un(F.Id), DIWorkshopLook::Starting(Un(F.Id), Age).ToSim());
+	// What was asked on before she started (a vehicle upgrade she arrives with): on her as she comes.
+	for (FName On : OnAtStart)
+		if (const DeadIronWorkshop::Place* P = R->Find(Std(On)))
+		{
+			Rules.Gone.erase(std::remove(Rules.Gone.begin(), Rules.Gone.end(), P->Id), Rules.Gone.end());
+			if (P->Paintable()) HostFinish.Add(On, DIWorkshopLook::Starting(On, Age).ToSim());
+		}
+	OnAtStart.Reset();
 	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
 	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
 	HostPublish(true);
@@ -420,6 +428,25 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose)
 		WorkPaint.RemoveAll([&](const FDIWorkPaint& W) { return W.Part == Part; });
 	}
 	Loose->Destroy();
+	HostPublish(true);
+	HostToSim();
+	return FString();
+}
+
+FString UDITeardownComponent::HostPutOn(FName Part)
+{
+	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
+	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
+	if (!P) return Why(ERefusal::NoSuchPart, {}, Kind());
+	if (!bStarted)
+	{
+		OnAtStart.AddUnique(Part);
+		return FString();
+	}
+	if (!Rules.IsGone(P->Id)) return FString();
+	Rules.Gone.erase(std::remove(Rules.Gone.begin(), Rules.Gone.end(), P->Id), Rules.Gone.end());
+	Rules.Unbolted.erase(P->Id);
+	if (P->Paintable()) HostFinish.Add(Part, DIWorkshopLook::Starting(Part, Age).ToSim());
 	HostPublish(true);
 	HostToSim();
 	return FString();

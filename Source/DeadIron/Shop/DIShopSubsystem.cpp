@@ -359,7 +359,8 @@ int32 UDIShopSubsystem::Purse() const
 
 bool UDIShopSubsystem::CanDeliver(const DeadIronShop::Item& I, FString* Why)
 {
-	if (I.Aisle == DeadIronShop::EAisle::Parts)
+	// (A vehicle upgrade comes as a loose part too: the first kind it fits's model, Docs/VehicleUpgrades.md.)
+	if (I.Aisle == DeadIronShop::EAisle::Parts || I.Aisle == DeadIronShop::EAisle::Upgrades)
 	{
 		if (!I.Places.empty() && ADITruck::PartMeshOf(TitleOf(I.Kind), S(I.Places.front()))) return true;
 		if (Why) *Why = TEXT("Her model for that part isn't in this build yet.");
@@ -408,7 +409,7 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 {
 	UWorld* W = GetWorld();
 	if (!W) return nullptr;
-	if (I.Aisle == DeadIronShop::EAisle::Parts)
+	if (I.Aisle == DeadIronShop::EAisle::Parts || I.Aisle == DeadIronShop::EAisle::Upgrades)
 	{
 		UStaticMesh* Mesh = ADITruck::PartMeshOf(TitleOf(I.Kind), Place);
 		if (!Mesh) return nullptr;

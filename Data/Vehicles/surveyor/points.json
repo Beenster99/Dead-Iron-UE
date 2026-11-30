@@ -1,0 +1,184 @@
+{
+ "kind": "surveyor",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 925,
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "front bumper",
+   "at": [
+    0.0,
+    0.85,
+    3.42
+   ],
+   "size": [
+    2.34,
+    0.8,
+    0.5
+   ],
+   "strengthKg": 150
+  },
+  {
+   "id": "roof",
+   "type": "roof",
+   "label": "roof",
+   "at": [
+    0.0,
+    2.8002,
+    0.61
+   ],
+   "size": [
+    2.26,
+    0.6,
+    1.58
+   ],
+   "strengthKg": 80
+  },
+  {
+   "id": "cab",
+   "type": "cab",
+   "label": "cab",
+   "at": [
+    0.0,
+    2.0863,
+    0.61
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.4
+   ],
+   "strengthKg": 25
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "bed",
+   "at": [
+    0.0,
+    1.47,
+    -2.4
+   ],
+   "size": [
+    2.2,
+    2.0,
+    4.2
+   ],
+   "strengthKg": 2000
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.7557,
+    -4.68
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 400
+  },
+  {
+   "id": "bay",
+   "type": "bay",
+   "label": "engine bay",
+   "at": [
+    0.466,
+    1.2816,
+    2.13
+   ],
+   "size": [
+    0.3,
+    0.45,
+    0.7
+   ],
+   "strengthKg": 70
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.5057,
+    -0.685
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 200
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    0.9027,
+    1.885
+   ],
+   "size": [
+    1.34,
+    0.3,
+    1.392
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "middle axle",
+   "at": [
+    0.0,
+    0.9027,
+    -1.985
+   ],
+   "size": [
+    1.34,
+    0.3,
+    1.392
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "axle2",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    0.9027,
+    -3.255
+   ],
+   "size": [
+    1.34,
+    0.3,
+    1.392
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "pto",
+   "type": "pto",
+   "label": "power take-off",
+   "at": [
+    0.0,
+    0.78,
+    1.12
+   ],
+   "size": [
+    0.35,
+    0.3,
+    0.35
+   ],
+   "strengthKg": 60
+  }
+ ]
+}

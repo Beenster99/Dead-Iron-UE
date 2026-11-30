@@ -1,0 +1,168 @@
+{
+ "kind": "wayfarer",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 584,
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "front bumper",
+   "at": [
+    0.0,
+    0.56,
+    2.138
+   ],
+   "size": [
+    1.84,
+    0.8,
+    0.5
+   ],
+   "strengthKg": 70
+  },
+  {
+   "id": "roof",
+   "type": "roof",
+   "label": "roof",
+   "at": [
+    0.0,
+    1.8733,
+    -1.135
+   ],
+   "size": [
+    1.7,
+    0.6,
+    2.98
+   ],
+   "strengthKg": 90
+  },
+  {
+   "id": "cab",
+   "type": "cab",
+   "label": "cab",
+   "at": [
+    0.0,
+    1.2525,
+    -1.135
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.4
+   ],
+   "strengthKg": 20
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "bed",
+   "at": [
+    0.0,
+    0.74,
+    -1.15
+   ],
+   "size": [
+    1.5,
+    2.0,
+    2.3
+   ],
+   "strengthKg": 300
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.61,
+    -2.68
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 150
+  },
+  {
+   "id": "bay",
+   "type": "bay",
+   "label": "engine bay",
+   "at": [
+    0.5582,
+    0.7725,
+    1.355
+   ],
+   "size": [
+    0.3,
+    0.45,
+    0.7
+   ],
+   "strengthKg": 35
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.36,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 80
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    0.6217,
+    1.3092
+   ],
+   "size": [
+    1.11,
+    0.3,
+    1.352
+   ],
+   "strengthKg": 180
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    0.6217,
+    -1.3092
+   ],
+   "size": [
+    1.11,
+    0.3,
+    1.352
+   ],
+   "strengthKg": 180
+  },
+  {
+   "id": "pto",
+   "type": "pto",
+   "label": "power take-off",
+   "at": [
+    0.0,
+    0.52,
+    0.53
+   ],
+   "size": [
+    0.35,
+    0.3,
+    0.35
+   ],
+   "strengthKg": 30
+  }
+ ]
+}

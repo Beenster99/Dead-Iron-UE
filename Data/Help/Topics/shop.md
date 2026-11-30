@@ -17,7 +17,7 @@ over it. Look at it and click (**Left mouse**, or **E**; the pad's **A**).
 
 ## Finding something
 
-The book opens at its **contents** page: a chapter for each vehicle, with her sections under her (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
+The book opens at its **contents** page: a chapter for each vehicle, with her sections under her (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the **vehicle upgrades** ([[vehicle-upgrades]]), the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
 
 | Chapter | What is in it |
 |---|---|

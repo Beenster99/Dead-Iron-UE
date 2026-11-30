@@ -88,6 +88,8 @@ def main():
     # shafts, as parts that come off (Dead Iron never takes them off).
     subprocess.run([sys.executable, os.path.join(HERE, 'ancillaries.py'), '--out', out], check=True)
     subprocess.run([sys.executable, os.path.join(HERE, 'running_gear.py'), '--out', out], check=True)
+    # Each kind's fitting points, and the vehicle upgrades her points take as add-on places (Docs/VehicleUpgrades.md).
+    subprocess.run([sys.executable, os.path.join(HERE, '..', 'vehicle_upgrades', 'upgrades.py'), '--out', out], check=True)
     # The index: every kind there is now (not only those just made), and the surface tags.
     SURFACES = json.load(open(os.path.join(out, 'surfaces.json')))
     os.remove(os.path.join(out, 'surfaces.json'))
