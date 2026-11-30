@@ -117,6 +117,22 @@
    "strengthKg": 150
   },
   {
+   "id": "sills",
+   "type": "sills",
+   "label": "sills",
+   "at": [
+    0.0,
+    1.03,
+    0.0
+   ],
+   "size": [
+    2.58,
+    0.3,
+    2.57
+   ],
+   "strengthKg": 150
+  },
+  {
    "id": "axle0",
    "type": "axle",
    "label": "front axle",

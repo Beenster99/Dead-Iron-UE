@@ -107,6 +107,53 @@ come off after it). 56 kg, £140. Rear springs 35 % stiffer and damped 25 % more
 a Ranger standing still sits about 2.5 cm higher at the back (SimTest). Fits every wheeled kind and
 the box trailer; not the Thane (no axles) or the Sixty (her springs are too short for it).
 
+## Recovery gear (V3)
+
+Twelve rows in family `recovery`, their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
+into the tool's `MODELS`), the rules that aren't tuning edits in `Sim/VehicleUpgrades/RecoveryGear.*`,
+tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
+
+| Upgrade | Point, slot | What it changes |
+|---|---|---|
+| `winchUprated` | front, `winchDrum` | `winch.pull` x1.4, `speed` x0.95 |
+| `winchHeavy` | front, `winchDrum` | `pull` x2, `speed` x0.8, `maxCable` +10 m (110 kg: not on the Scout or Wayfarer) |
+| `winchElectric` | front, `winchDrum` | `winch.electric` 1, `pull` x1.1 (below) |
+| `capstan` | front, `winchDrum`; home: Scout | `pull` x1.5, `speed` x0.6, `maxCable` +35 m |
+| `twinWinch` | front, `winchDrum`; home: Colossus | `pull` x2, `maxCable` +20 m |
+| `ropeSynthetic` | front, `winchLine` | `maxCable` +15 m, `stiffness` x0.55, `damping` x0.8 |
+| `cableLong` | front, `winchLine` | `maxCable` +25 m |
+| `ptoDrive` | pto | `speed` x1.35, `efficiency` x1.2 (more drag on her crank; nothing to an electric winch) |
+| `bullbar` | front | guard, zone `front`, takes 85 % |
+| `sumpGuard` | under | guard, zone `under`, takes 90 % (her track rod too) |
+| `rockSliders` | `sills` (new point, below) | guard, zone `sills`, takes 85 % |
+| `plankMounts` | rear | `kit`: two more planks |
+
+**Her own winch numbers.** Sim/Recovery's `RecoverySpec` is read from her tuning JSON like her
+`VehicleSpec`, so `winch.*` edits are ordinary edits. `UDIVehicleUpgradeSubsystem` builds her a
+`RecoverySpec` beside her own sim (`RecoveryOf`), with `ExtraKit` from her upgrades' `kit` (a mount worn
+past half carries none). `UDIRecoverySubsystem::SpecFor(Truck)` gives hers, else her kind's; its `Sync`
+calls `RecoveryWorld::Retarget` when her sim or numbers change, which also swaps the sim the recovery
+world steps her winch with (before V3 it kept her kind's), lays on extra kit or retires stowed extras.
+Replaced sims and specs are kept two seconds before they are freed, so nothing reads a freed one.
+
+**Electric winch** (`WinchSpec::Electric`, Recovery.cpp, not Dead Iron's): winds at `electricSpeed`
+(0.16 m/s) with or without her engine, takes nothing off her crank, and takes `drain` (0.0025) of her
+battery's charge a second at full pull (a quarter of that light), slowing as the charge falls under
+30 % and stopping at 5 %. Every kind's `winch` block has `electric` 0, `electricSpeed`, `drain`.
+
+**Guards** (`guard: {zone, share}`): `Outline` reads her `body.rub`; `InZone` says whether a knock is
+in a zone (front: within 0.6 m of her front, hit from ahead; under: below her rub line, hit from below;
+sills: along her sides between her ends, low, hit from the side). In `UDIConditionSubsystem::PutKnock`,
+`UDIVehicleUpgradeSubsystem::HostGuard` takes `share` x its effect of each knock in its zone and bends
+the guard by `GuardBend` (4 x the depth it took); her panels, and her track rod, get what's left; the
+guard itself is dented by the whole knock where its shape is hit.
+
+**Sills point**: a truck with a cab, doors and two or more axles gets `sills` (under her doors, between
+her first two axles, as wide as her doors plus 0.3 m; strength her underside's).
+
+Left for later: a second, separate winch (one each end) needs a second hook in the recovery world; the
+ground anchor goes with the Thane's recovery spade in V5.
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
@@ -115,8 +162,15 @@ the box trailer; not the Thane (no axles) or the Sixty (her springs are too shor
   her tuning changing and changing back, worn halfway, edits to what she's built as refused; her rear
   sitting up on the proving ground; wear; arrivals (about 20 % of old trucks, never a new one).
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
+- SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
+  `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving
+  her in the bog, the heavy winch dragging her onto firm ground; the electric winch winding her to a
+  post with her engine stopped and drawing her battery (not with a flat one); plank mounts and
+  `Retarget`; a tree's knock at 7 m/s denting a bare bumper 16 cm and, behind a bullbar, 2.4 cm, the
+  bullbar bent; the sump guard's and sliders' zones.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
-  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save.
+  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save;
+  a heavy winch on her and the recovery world's numbers for her twice her kind's pull.
 - CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
 
 ## Adding an upgrade (V1 onwards)

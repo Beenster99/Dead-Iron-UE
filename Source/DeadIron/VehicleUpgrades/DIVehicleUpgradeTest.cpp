@@ -10,6 +10,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Recovery/DIRecoverySubsystem.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Sim/Vehicle/Truck.h"
@@ -192,11 +193,31 @@ void ADIVehicleUpgradeTest::TickHost()
 		Ups->HostLoad(Text);
 		if (Ups->SaveText() != Text) { Fail(TEXT("save"), TEXT("the save didn't read back the same")); return; }
 		Pass(TEXT("save"));
-		Pass(TEXT("host-done"));
 		Next();
 		return;
 	}
 	case 9:
+		// Recovery gear (V3): a heavy winch on her, and the recovery world winds with her own numbers.
+		Tear->HostPutOn(FName(TEXT("upg_winchHeavy")));
+		Next();
+		return;
+	case 10:
+	{
+		if (In < 1.0) return;
+		UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+		const DeadIronSim::RecoverySpec* Hers = Rec ? Rec->SpecFor(T) : nullptr;
+		const DeadIronSim::RecoverySpec* Kinds = Rec ? Rec->SpecOf(T->Kind) : nullptr;
+		if (!Hers || !Kinds || Hers == Kinds || FMath::Abs(Hers->Winch.Pull - 2.0 * Kinds->Winch.Pull) > 1.0)
+		{
+			if (In > 5.0) Fail(TEXT("winch"), FString::Printf(TEXT("her winch pulls %.0f N, wanted twice her kind's %.0f"), Hers ? Hers->Winch.Pull : 0.0, Kinds ? Kinds->Winch.Pull : 0.0));
+			return;
+		}
+		Pass(FString::Printf(TEXT("winch %.0f -> %.0f N"), Kinds->Winch.Pull, Hers->Winch.Pull));
+		Pass(TEXT("host-done"));
+		Next();
+		return;
+	}
+	case 11:
 		if (In < (Role == TEXT("host") ? 10.0 : 1.0)) return;
 		Quit();
 		return;

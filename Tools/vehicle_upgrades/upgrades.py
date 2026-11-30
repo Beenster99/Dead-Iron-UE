@@ -29,6 +29,9 @@ import argparse, json, math, os, struct, sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shed'))
+from meshkit import check_coplanar  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 
@@ -58,7 +61,7 @@ POINTS = {
                    'bedAt': (0.64, 1.45, -1.45, 1.2)},
 }
 LABELS = {'front': 'front bumper', 'roof': 'roof', 'cab': 'cab', 'bed': 'bed', 'rear': 'chassis rear', 'bay': 'engine bay',
-          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off'}
+          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'sills': 'sills'}
 
 
 def r4(v):
@@ -122,6 +125,14 @@ def points_of(m):
     axles = sorted((p for p in m['parts'] if p['id'].startswith('axle') and p['id'][4:].isdigit()), key=lambda p: int(p['id'][4:]))
     zs = [p['pivot'][2] for p in axles] or [flo[2] / 2, fhi[2] / 2]
     add('under', 'under', (0, flo[1] + 0.1, (max(zs) + min(zs)) / 2), (0.8, 0.3, 1.2), LABELS['under'])
+    # Her sills (V3: rock sliders): along her sides under her doors, between her first two axles. Only a
+    # truck with a cab and doors on at least two axles (not a trailer, not the tank).
+    door = part(m, 'doorL')
+    if door and 'cab' in t and len(axles) >= 2 and 'under' in t:
+        dlo, dhi = bounds(door)
+        z0, z1 = axles[1]['pivot'][2] + 0.6, axles[0]['pivot'][2] - 0.6
+        out.append({'id': 'sills', 'type': 'sills', 'label': LABELS['sills'], 'at': r4((0, dlo[1] - 0.1, (z0 + z1) / 2)),
+                    'size': r4((2 * dhi[0] + 0.3, 0.3, z1 - z0)), 'strengthKg': t.get('sills', t['under'])})
     for i, a in enumerate(axles):
         springs = [part(m, s) for s in a.get('on', [])]
         springs = [s for s in springs if s]
@@ -299,15 +310,27 @@ def helper_springs(m, u, p):
 
 
 MODELS = {'helperSprings': helper_springs}
+# V3 recovery gear's models live in their own file (winch drums, line, bullbar, guards, mounts, PTO).
+from recovery_models import models as recovery_models  # noqa: E402
+MODELS.update(recovery_models(Model, part, bounds, r4))
 
 
 def place_of(m, u, p, kind, out_dir, write, fam):
     pid = 'upg_' + u['id']
     md, bolts, on = MODELS[u['id']](m, u, p)
+    # Nothing in its model z-fights: no two faces in one plane, facing the same way, overlapping.
+    bad = check_coplanar(np.array([t for _, ts in md.pieces for t in ts], float))
+    if bad:
+        sys.exit('%s: %s has %d pairs of coplanar faces (they would z-fight)' % (kind, pid, bad))
     frame = None
     for s in on:
         sp = part(m, s)
         for f in sp.get('surfaces', []):
+            if f['tag'] == 'paint_frame':
+                frame = f['color']
+    # (Not hung on a part of hers: her frame's paint, as her chassis is.)
+    for s in ([] if frame else ['fixed']):
+        for f in (part(m, s) or {}).get('surfaces', []):
             if f['tag'] == 'paint_frame':
                 frame = f['color']
     frame = frame or [0.0276, 0.0299, 0.0312]

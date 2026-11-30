@@ -33,6 +33,209 @@
     {"path": "suspension.rear.damping", "mul": 1.25}
    ],
    "home": []
+  },
+  {
+   "id": "winchUprated",
+   "label": "Uprated winch drum",
+   "family": "recovery",
+   "about": "A bigger drum and stronger gearing on her winch. Pulls 40 % harder before the clutch slips, a touch slower.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchDrum",
+   "size": [0.6, 0.35, 0.3],
+   "mass": 45,
+   "price": 420,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.pull", "mul": 1.4},
+    {"path": "winch.speed", "mul": 0.95}
+   ],
+   "home": []
+  },
+  {
+   "id": "winchHeavy",
+   "label": "Heavy-duty winch",
+   "family": "recovery",
+   "about": "A heavy two-speed winch with ten metres more cable. Twice her winch's pull, slower winding, and a lot of weight on her nose.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchDrum",
+   "size": [0.7, 0.4, 0.3],
+   "mass": 110,
+   "price": 900,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.pull", "mul": 2.0},
+    {"path": "winch.speed", "mul": 0.8},
+    {"path": "winch.maxCable", "add": 10}
+   ],
+   "home": []
+  },
+  {
+   "id": "winchElectric",
+   "label": "Electric winch",
+   "family": "recovery",
+   "about": "Its own motor: winds with her engine stopped and takes nothing off it, but draws her battery hard and slows as the battery tires.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchDrum",
+   "size": [0.65, 0.35, 0.3],
+   "mass": 55,
+   "price": 650,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.electric", "set": 1},
+    {"path": "winch.pull", "mul": 1.1}
+   ],
+   "home": []
+  },
+  {
+   "id": "capstan",
+   "label": "Capstan winch",
+   "family": "recovery",
+   "about": "A rope capstan on the Scout's nose: as much rope as she carries, half again her winch's pull, slow and steady.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchDrum",
+   "size": [0.4, 0.35, 0.3],
+   "mass": 30,
+   "price": 380,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.pull", "mul": 1.5},
+    {"path": "winch.speed", "mul": 0.6},
+    {"path": "winch.maxCable", "add": 35}
+   ],
+   "home": ["scout"]
+  },
+  {
+   "id": "twinWinch",
+   "label": "Twin winch drums",
+   "family": "recovery",
+   "about": "Two drums geared together on the Colossus's nose, each with its own line to a two-sheave hook: twice the pull, twenty metres more line.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchDrum",
+   "size": [1.2, 0.4, 0.3],
+   "mass": 240,
+   "price": 1800,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.pull", "mul": 2.0},
+    {"path": "winch.maxCable", "add": 20}
+   ],
+   "home": ["colossus"]
+  },
+  {
+   "id": "ropeSynthetic",
+   "label": "Synthetic winch rope",
+   "family": "recovery",
+   "about": "Light rope in place of her wire, with a smooth hawse to run through: fifteen metres longer, and it stretches, so a snatch is gentler.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchLine",
+   "size": [0.3, 0.12, 0.08],
+   "mass": 8,
+   "price": 260,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.maxCable", "add": 15},
+    {"path": "winch.stiffness", "mul": 0.55},
+    {"path": "winch.damping", "mul": 0.8}
+   ],
+   "home": []
+  },
+  {
+   "id": "cableLong",
+   "label": "Long winch cable",
+   "family": "recovery",
+   "about": "Twenty-five metres more wire cable on her drum, with a roller fairlead to lay it: reach an anchor much further off.",
+   "point": "front",
+   "needs": "engine",
+   "slot": "winchLine",
+   "size": [0.3, 0.12, 0.08],
+   "mass": 25,
+   "price": 180,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.maxCable", "add": 25}
+   ],
+   "home": []
+  },
+  {
+   "id": "bullbar",
+   "label": "Bullbar",
+   "family": "recovery",
+   "about": "Steel tube ahead of her bumper and grille. Takes most of a knock at her front instead of her panels, and is bent by it.",
+   "point": "front",
+   "needs": "engine",
+   "size": [1.6, 0.8, 0.4],
+   "mass": 55,
+   "price": 320,
+   "fixing": "bolts",
+   "guard": {"zone": "front", "share": 0.85},
+   "edits": [],
+   "home": []
+  },
+  {
+   "id": "sumpGuard",
+   "label": "Sump guard",
+   "family": "recovery",
+   "about": "A steel plate under her engine. Takes most of a knock from below (a rock, a stump, a ridge), her track rod included.",
+   "point": "under",
+   "needs": "engine",
+   "size": [0.8, 0.1, 1.0],
+   "mass": 40,
+   "price": 240,
+   "fixing": "bolts",
+   "guard": {"zone": "under", "share": 0.9},
+   "edits": [],
+   "home": []
+  },
+  {
+   "id": "rockSliders",
+   "label": "Rock sliders",
+   "family": "recovery",
+   "about": "Steel rails along her sills, bolted to her chassis. Take most of a knock along her sides below her doors.",
+   "point": "sills",
+   "size": [1.9, 0.2, 0.9],
+   "mass": 60,
+   "price": 380,
+   "fixing": "bolts",
+   "guard": {"zone": "sills", "share": 0.85},
+   "edits": [],
+   "home": []
+  },
+  {
+   "id": "plankMounts",
+   "label": "Plank mounts",
+   "family": "recovery",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground.",
+   "point": "rear",
+   "size": [1.4, 0.3, 0.2],
+   "mass": 15,
+   "price": 150,
+   "fixing": "bolts",
+   "kit": {"plank": 2},
+   "edits": [],
+   "home": []
+  },
+  {
+   "id": "ptoDrive",
+   "label": "Power take-off winch drive",
+   "family": "recovery",
+   "about": "Her winch driven straight off her gearbox: winds a third faster and wastes less, but loads her engine harder while it does. (An electric winch has its own motor: none of this.)",
+   "point": "pto",
+   "needs": "engine",
+   "size": [0.3, 0.25, 0.3],
+   "mass": 28,
+   "price": 480,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "winch.speed", "mul": 1.35},
+    {"path": "winch.efficiency", "mul": 1.2}
+   ],
+   "home": []
   }
  ]
 }

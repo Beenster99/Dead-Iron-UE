@@ -4878,6 +4878,198 @@
    "under": [],
    "open": true,
    "addon": false
+  },
+  {
+   "id": "upg_sumpGuard",
+   "group": "part",
+   "label": "Sump guard",
+   "file": "parts/upg_sumpGuard.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.4885,
+    -0.0025
+   ],
+   "pivotUE": [
+    -0.25,
+    0.0,
+    48.85
+   ],
+   "bounds": {
+    "min": [
+     -0.4,
+     0.6965,
+     -0.5025
+    ],
+    "max": [
+     0.4,
+     0.8285,
+     0.4975
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0462,
+      0.0502,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 40,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.3,
+     0.214,
+     -0.44
+    ],
+    [
+     -0.3,
+     0.214,
+     0.44
+    ],
+    [
+     0.3,
+     0.214,
+     -0.44
+    ],
+    [
+     0.3,
+     0.214,
+     0.44
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "sumpGuard",
+   "point": "under",
+   "pointLabel": "underside",
+   "price": 240,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A steel plate under her engine. Takes most of a knock from below (a rock, a stump, a ridge), her track rod included."
+  },
+  {
+   "id": "upg_plankMounts",
+   "group": "part",
+   "label": "Plank mounts",
+   "file": "parts/upg_plankMounts.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.7385,
+    -3.83
+   ],
+   "pivotUE": [
+    -383.0,
+    0.0,
+    73.85
+   ],
+   "bounds": {
+    "min": [
+     -0.56,
+     0.6885,
+     -3.965
+    ],
+    "max": [
+     0.56,
+     1.0185,
+     -3.834
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0462,
+      0.0502,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 15,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.472,
+     0.0,
+     -0.069
+    ],
+    [
+     -0.472,
+     0.18,
+     -0.069
+    ],
+    [
+     0.528,
+     0.0,
+     -0.069
+    ],
+    [
+     0.528,
+     0.18,
+     -0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "plankMounts",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 150,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
   }
  ],
  "levers": [

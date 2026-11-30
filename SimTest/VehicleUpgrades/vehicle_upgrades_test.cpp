@@ -33,7 +33,8 @@ int main()
 	for (const Upgrade& U : B.List)
 	{
 		SIMTEST_CHECK(B.FamilyOf(U) != nullptr, (U.Id + ": its family is listed").c_str());
-		SIMTEST_CHECK(!U.Edits.empty(), (U.Id + ": it changes something (nothing purely cosmetic)").c_str());
+		// (A guard's work is taking knocks, a mount's carrying kit: Sim/VehicleUpgrades/RecoveryGear.h.)
+		SIMTEST_CHECK(!U.Edits.empty() || U.GuardShare > 0 || !U.Kit.empty(), (U.Id + ": it changes something (nothing purely cosmetic)").c_str());
 		SIMTEST_CHECK(U.Mass > 0 && U.Price > 0, (U.Id + ": it weighs something and costs something").c_str());
 		for (const Edit& E : U.Edits) SIMTEST_CHECK(!Forbidden(E.Path), (U.Id + ": " + E.Path + " is a number an upgrade may change").c_str());
 	}

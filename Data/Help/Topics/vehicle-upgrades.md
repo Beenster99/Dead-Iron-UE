@@ -44,6 +44,9 @@ with the tools that straighten and fill any part ([[dent-and-bend-repair]]).
 A truck ordered new never has one. Fewer than one in four of the others arrives with an old upgrade
 already on her.
 
+Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
+[[recovery-gear]].
+
 ## On sale now
 
 | Upgrade | Price | Goes on | What it does |

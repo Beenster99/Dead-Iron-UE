@@ -16,6 +16,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -75,6 +76,11 @@ struct Upgrade
 	int Price = 0;
 	std::vector<Edit> Edits;
 	std::vector<std::string> Home;   // the kinds it is only for (a truck's home upgrades); empty: any
+	// Recovery gear (V3, RecoveryGear.h): a guard takes the knocks in its zone ("front", "under",
+	// "sills") instead of her panels, GuardShare of each; kit her mounts carry over her kind's loadout.
+	std::string GuardZone;
+	double GuardShare = 0;
+	std::map<std::string, int> Kit;
 	std::string PlaceId() const { return "upg_" + Id; }
 };
 
