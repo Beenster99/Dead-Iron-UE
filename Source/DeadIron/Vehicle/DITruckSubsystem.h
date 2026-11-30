@@ -67,7 +67,7 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 	// A kind's sim (its tuning loaded on first asking), or nullptr if it is not there or not ported
-	// (tracked kinds, and trailers with no coupling ported: Dead Iron's Sixty has no tuning here yet).
+	// (Every kind of Dead Iron's has her tuning now: the Sixty's came with V5's hauling kits).
 	// Clients load it too, to draw her.
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
 	// A kind's hook and coupling (Sim/Vehicle/Hitch.h), loaded with her sim; null if she isn't loaded.

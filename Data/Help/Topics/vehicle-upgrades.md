@@ -64,7 +64,8 @@ already on her.
 
 Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
 [[recovery-gear]]. The Carrier's hauling kits (deck winch, hydraulic ramps, tilt bed, deck extensions,
-lashing points) are on [[carrier-deck]].
+lashing points) are on [[carrier-deck]]; the towing kits on [[towing-kits]]; the Sixty low trailer's on
+[[low-trailer]].
 
 ## On sale now
 
@@ -157,7 +158,7 @@ wedge on your map is about a third as wide.
 The **kit locker** and **roof rack** carry extra recovery kit: it is with her kit wherever she goes
 ([[recovery-kit]]).
 
-The Carrier's hauling kits are in: [[carrier-deck]].
+The Carrier's hauling kits are in: [[carrier-deck]]. The Sixty's: [[low-trailer]].
 
 ## Role kits
 

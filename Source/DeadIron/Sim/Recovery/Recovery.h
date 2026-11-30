@@ -187,6 +187,9 @@ public:
 	// an electric one on her battery), and the pull it holds before its clutch slips (N).
 	double DrumSpeed(int Slot) const;
 	double DrumPull(int Slot) const;
+	// (V5) The truck towing her now (null: none), whose engine drives her winch if it is tug-driven (a
+	// trailer's: WinchSpec::Tug). Set before each tick; the state must outlive the tick.
+	void SetDrive(int Slot, const TruckState* Tug);
 
 	// ---- the tick ----
 	void BeginTick(double Dt, IDig* Dig);
