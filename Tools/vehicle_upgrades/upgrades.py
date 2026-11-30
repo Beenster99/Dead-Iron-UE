@@ -333,6 +333,9 @@ def place_of(m, u, p, kind, out_dir, write, fam):
         # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
         'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
+    if u.get('slot'):
+        # One upgrade of a slot on her at a time (Sim/Workshop Teardown::CanFit, ERefusal::SlotTaken).
+        entry['slot'] = u['slot']
     return entry, changed
 
 
