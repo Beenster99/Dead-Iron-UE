@@ -89,9 +89,10 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("SeatWork"), TEXT("Press the switch, or take the lever, you look at"), D, Cab, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("SeatWorkBack"), TEXT("Move the lever you look at the other way (gear down, less)"), D, Cab, {EKeys::RightMouseButton, FKey()}, {NO_, NO_}},
 	{TEXT("Horn"), TEXT("Horn (hold; it sounds with the master switch on, weaker on flat batteries)"), D, Cab, {EKeys::H, FKey()}, {LB_(Gamepad_RightShoulder), NO_}},
+	{TEXT("Lights"), TEXT("Headlamps on / off (they want the master switch on)"), D, Cab, {EKeys::L, FKey()}, {LB_(Gamepad_FaceButton_Left), NO_}},
 	{TEXT("Help"), TEXT("Help (the in-game manual)"), FD, Anywhere, {EKeys::F1, FKey()}, {PAD_(Gamepad_DPad_Up), PAD_(Gamepad_Special_Right)}},
 	{TEXT("Menu"), TEXT("The Esc menu (Esc on the keyboard always opens it)"), FD, Anywhere, {FKey(), FKey()}, {PAD_(Gamepad_Special_Right), LB_(Gamepad_Special_Right)}},
-	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::L, FKey()}, {NO_, NO_}},
+	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::BackSpace, FKey()}, {NO_, NO_}},
 	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");

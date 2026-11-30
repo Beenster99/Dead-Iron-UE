@@ -1,0 +1,76 @@
+// The lamps, the engine bay and towing, hands off, in the packaged game or the editor (-DIBayTest;
+// Tools/bay_test.ps1). 0.4.0's player found no lamps, could not lean into an engine bay or work its
+// levers, and could not find a winch to tow with (the person, 30 Nov 2026). It does what a player does,
+// on the estate, through the player's own keys where a key does it (Game/DIKeys.h, as key events):
+//   bay:order        a Ranger ordered at the shed's noticeboard, and a Scout stood ahead of her
+//   bay:lamps        master switch and lamps on: two headlamp beams lit, their glass and her tail lamps glow
+//   bay:brake-lamps  her foot brake down: her red glass bright; up again: dim
+//   bay:part-boxes   people bump into her parts, not one box: her body box cut behind her engine; her
+//                    left wing's box goes when the wing is off (Vehicle/DITruckReach)
+//   bay:stand-in     wing and inner wing off, bonnet side up: the player stands nearer her stop lever
+//                    than the old whole-truck box allowed (StandInCm)
+//   bay:lean         looking down into the bay, the eyes lean in (Game/DICharacter Lean)
+//   bay:stop-lever   looking at her injection pump's stop lever: the fix hands have it (not the
+//                    workshop's "take this part off"), and the prompt names it
+//   bay:primer       the same at her lift pump's primer
+//   bay:hook-seen    in front of her bumper, looking at her winch's hook on its rest: the prompt offers it
+//   bay:take-hook    the Hook key takes it
+//   bay:hook-on      the Hook key puts it on the Scout's rear tow point
+//   bay:tow          her engine running and brakes on, the Scout's handbrake off: the WinchIn key held at
+//                    her control box draws the Scout at least a metre toward her
+// Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", then "DI TEST PASS bay" if all passed.
+// It quits. Started by ADIGameMode::BeginPlay.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Game/DIKeys.h"
+#include "DIBayTest.generated.h"
+
+class ADITruck;
+class APlayerController;
+
+UCLASS(NotPlaceable, Transient)
+class ADIBayTest : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIBayTest();
+	virtual void Tick(float DeltaSeconds) override;
+
+	static void StartIfAsked(UWorld* World);
+
+	static constexpr double Timeout = 300.0;
+	// The nearest the old box let anyone stand to her stop lever was her half width and a person's; with
+	// her wing off they must get this close (cm, level).
+	static constexpr float StandInCm = 100.f;
+
+private:
+	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, HookSeen, TakeHook, HookOn, Tow, Done };
+	EStep Step = EStep::Arrive;
+	bool bDone = false, bAll = true;
+	double Age = 0.0, StepAge = 0.0;
+	TWeakObjectPtr<ADITruck> Her, Other;
+	TSet<EDIKey> Held;
+	TArray<TPair<EDIKey, int32>> Taps;
+	FVector Look = FVector::ZeroVector;   // re-aimed every frame from the eyes as they are (they lean)
+	bool bLooking = false;
+	float StartGap = 0.f;
+	int32 TowAt = -1;
+
+	void Go(EStep Next);
+	void Pass(const FString& S);
+	void Fail(const FString& S, const FString& Why);
+	void Quit();
+	APlayerController* PC() const;
+	void Key(EDIKey K, bool bDown);
+	void Tap(EDIKey K);
+	bool HintSays(const FString& Part) const;
+	FString Hints() const;
+	// Stands the player at From (on the ground there, if nothing is in the way: false if something was),
+	// looking at At.
+	bool StandAt(APawn* Me, const FVector& From, const FVector& At, bool bForce = true);
+	void LookAt(const FVector& At);
+	ADITruck* StandScout(ADITruck* T);
+};

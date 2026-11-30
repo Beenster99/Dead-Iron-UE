@@ -12,9 +12,11 @@
 //   start:got-in      the Board key put the player in her seat
 //   start:hint        the cab says what to do next (the master switch first)
 //   start:master      the Master key turned the master switch on
+//   start:lamps       the Lights key put her headlamps on: beams lit, their glass and her tail lamps glow
 //   start:runs        holding the Starter key started her
 //   start:keeps-running  she is still running a few seconds later
 //   start:drove       Handbrake off, Gear Up, Throttle held: she went 8 m or more
+//   start:brake-lamps the Brake key held lights her brake lamps
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", then "DI TEST PASS start" if all
 // passed. It quits. Started by ADIGameMode::BeginPlay on the title and again after travel.
 #pragma once
@@ -43,7 +45,7 @@ public:
 	static constexpr float DriveCm = 800.f;
 
 private:
-	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done };
+	enum class EStep : uint8 { Title, Arrive, Truck, JackHand, JackSet, JackUp, JackDown, JackAway, Door, Board, Master, Lamps, Stop, Crank, Settle, Off, Gear, Drive, Brake, Done };
 	EStep Step = EStep::Title;
 	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
 	double Age = 0.0, StepAge = 0.0;

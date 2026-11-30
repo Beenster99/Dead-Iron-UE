@@ -3,18 +3,18 @@ id: right-a-truck
 title: Standing a truck back on her wheels
 section: Driving
 order: 40
-keys: L
+keys: Backspace
 keywords: rolled, roll, over, tipped, side, roof, upside down, flip, unflip, right, upright, stuck, start, shed, barn, spawn
 covers: Docs/Spawn.md
 ---
-If a truck ends up on her side or her roof, walk up to her and press **L**: she is stood back on her wheels where she lies, facing the way she pointed.
+If a truck ends up on her side or her roof, walk up to her and press **Backspace**: she is stood back on her wheels where she lies, facing the way she pointed.
 
 ## How
 
-- Within about 9 m of a truck that is over, the prompt at the bottom of the screen says "**L**: stand the truck back on her wheels".
-- Press **L** on foot near her, or in her seat if you are still in it.
+- Within about 9 m of a truck that is over, the prompt at the bottom of the screen says "**Backspace**: stand the truck back on her wheels".
+- Press **Backspace** on foot near her, or in her seat if you are still in it.
 - Anyone in a co-op game can do it; everyone sees her come back up.
-- **L** can be changed in **Settings > Controller > Keys** ("Stand a truck on her side or roof back on her wheels").
+- **Backspace** can be changed in **Settings > Controller > Keys** ("Stand a truck on her side or roof back on her wheels").
 
 > Righting her is free and instant. A truck that is only leaning on a slope, still on her wheels, is not "over": use the winch ([[winch]]) to pull her round instead.
 

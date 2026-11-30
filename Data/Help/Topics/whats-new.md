@@ -16,6 +16,9 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## 0.4.0
 
+- **Lamps**: **L** (a controller's **LB + X**, or the **LAMPS** switch in the cab) puts a truck's headlamps on, her tail lamps with them, and her brake lamps light when you brake ([[driving]]). Standing a rolled truck back up moved to **Backspace** ([[right-a-truck]]).
+- **Lean into the engine bay**: you bump into a truck's parts now, not one big box round her, so with a wing off you stand right up to her engine; looking down into it you lean in. Her stop lever and primer answer the click again ([[fix-at-her]]).
+- **A winch you can see**: each truck's hook hangs on her front bumper, ready to take and put on another truck to tow her ([[winch]]).
 - **Every sound of Dead Iron**: her exhaust's pipes over the recorded engine, the engine bay's whine, fan, rattle and ticks, the brakes' squeal, gravel, mud and grass under her tyres, her springs and creaking joints, and the tools' own sounds. And a **horn**: **H**, or **LB + RB** on a controller ([[sound]]).
 - **A body of your own**: you are a worker in a jacket of your colour. Look down to see your arms and legs; the others see you walk, crouch and sit at the wheel, your hands going round it as you steer and to the gear stick and handbrake as you use them ([[your-body]]).
 - **Work lights in the field**: the shed's generator is now the **Generator** upgrade. Carry it and the work lights out on a truck's bed, start it with **E**, and any light within 25 m of it plugs in and shines, its lead lying across the ground. Fill it from a jerry can of diesel ([[work-lights]]).

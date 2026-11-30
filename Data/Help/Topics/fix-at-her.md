@@ -4,10 +4,14 @@ title: Working on her engine
 section: Find, fix and start
 order: 10
 keys: Left mouse, E
-keywords: bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
+keywords: lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
 covers: Docs/Fix.md
 ---
 Open a bonnet side with empty hands and **E** first: the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
+
+## Leaning in
+
+Stand up to her and look down into her engine bay: you lean in toward what you look at, over a wheel, as far as nothing is in the way. Take a wing and an inner wing off ([[teardown]]) and you can stand right up to her engine. A lever or a screw you look straight at is the hands' to work; look at the part around it to take that part off instead.
 
 ## With empty hands
 

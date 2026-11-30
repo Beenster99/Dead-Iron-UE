@@ -67,12 +67,13 @@ struct FDITruckControls
 	UPROPERTY() bool bStarter = false;
 	UPROPERTY() bool bStop = false;
 	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
+	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -227,6 +228,8 @@ public:
 	// press it through here, as a click does.
 	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
 	bool PressCabControl(const FString& Id, bool bBack = false);
+	// Her headlamps' switch thrown, on her driver's machine (the Lights key, LB + X, the LAMPS switch in the cab).
+	void OnLights();
 	// Hands-off tests: whether the camera is at her seat's eye now (Why says what is wrong).
 	bool CheckCabView(FString& Why) const;
 
@@ -234,6 +237,8 @@ public:
 	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
 	// How many of her model's part meshes are drawn (0: she is drawn as boxes, her meshes not found).
 	int32 ModelParts() const { return Parts.Num(); }
+	// Her part meshes by id (Vehicle/DITruckLamps, DITruckReach).
+	const TMap<FName, TObjectPtr<UStaticMeshComponent>>& PartMeshes() const { return Parts; }
 	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
 	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
 	TArray<FString> PartsNotShown() const;
