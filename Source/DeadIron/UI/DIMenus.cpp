@@ -1109,6 +1109,9 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
 			if (bClient) Disable(HostOnly);
 		}
+		Heading(TEXT("ON SCREEN"));
+		Toggle(TEXT("Hints and prompts"), S.bShowPrompts,
+			TEXT("The box above the tools that says which key or button does what, in the keys of whatever you touched last (keyboard, Xbox or PlayStation pad). Off: hidden"));
 		Back();
 		break;
 	}

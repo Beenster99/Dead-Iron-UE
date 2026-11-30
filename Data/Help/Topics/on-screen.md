@@ -14,7 +14,7 @@ The screen is kept clear. What you see over the game:
 | Top left | The frame rate, green at 60 fps or better, amber below. The purse and the contracts the team has on, each with its time left ([[contracts]]). On the proving ground, the recovery jobs, ticked when done ([[recovery-jobs]]). |
 | Top right | While you host, for the first minute, what to tell friends so they can join ([[coop]]). |
 | Top | In a seat: her speed, revs, gear, range and switches ([[driving]]). |
-| Bottom, just above the hot bar | Every hint and prompt, on a dark band: what your hands can do at what you look at, what was done, and in a seat what to do next to start her and drive off. |
+| Bottom, just above the hot bar | Every hint and prompt, in a dark box outlined in amber: what your hands can do at what you look at, what was done, and in a seat what to do next to start her and drive off. |
 | Bottom | The hot bar of tools and packed things, keys 1 to 0 ([[hot-bar]]). |
 | Bottom right | **F1 help**: a reminder of where this help is (its button on a controller). |
 
@@ -26,4 +26,4 @@ The prompts show the controls of whatever you used last, and change the moment y
 
 If you change a key or button in Settings > Controller > Key bindings, the prompts show your choice. The spray gun's colour, finish and coat keys (**Z**, **X**, **B**, **N**) have no controller button yet, so they are shown by their key ([[controller]]).
 
-The prompts' text is a little larger than before, on a darker band, so it reads against a bright sky or snow.
+The prompts always sit at the bottom of the screen, just above the tools, in a near-black box outlined in amber, in large text, so they stand out against a bright sky or snow. To hide them, turn off **Hints and prompts** in Settings > Gameplay ([[settings]]).
