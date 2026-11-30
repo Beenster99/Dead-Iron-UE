@@ -34,6 +34,7 @@
 #include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Sim/Vehicle/TrackRun.h"
 #include <memory>
 #include <string>
 #include "DITruck.generated.h"
@@ -51,6 +52,7 @@ class UInputMappingContext;
 class USpringArmComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 struct FInputActionValue;
 
 // What her driver sets (Dead Iron TruckState's controls).
@@ -62,6 +64,10 @@ struct FDITruckControls
 	UPROPERTY() float Throttle = 0.f;
 	UPROPERTY() float Brake = 0.f;
 	UPROPERTY() float Steer = 0.f;
+	// (A tracked vehicle) her two steering levers held back by hand, 0..1: either one back wins over Steer
+	// (DeadIronSim::SteerFromControls); both forward, Steer moves them (the keys, a stick, a pad).
+	UPROPERTY() float LeverL = 0.f;
+	UPROPERTY() float LeverR = 0.f;
 	UPROPERTY() float HandThrottle = 0.f;
 	UPROPERTY() int8 Gear = 0;
 	UPROPERTY() uint8 Range = 1;
@@ -81,7 +87,7 @@ struct FDITruckControls
 
 	bool operator==(const FDITruckControls& O) const
 	{
-		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
+		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && LeverL == O.LeverL && LeverR == O.LeverR && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
 			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
 			   bBlade == O.bBlade && bSpade == O.bSpade;
@@ -405,6 +411,25 @@ private:
 	};
 	TArray<FAxleDraw> Axles;
 	TArray<DeadIronSim::V3> WheelRest; // each wheel's hub at rest (design frame about her centre, m)
+	// A tracked vehicle's running gear (vehicle.json parts with `instances`: her road wheels and track
+	// plates, one instanced mesh each): which sim wheel each road wheel copy is and its own turn (design
+	// frame); each plate copy's track (0 her left) and place round it; each track's loop
+	// (Sim/Vehicle/TrackRun.h), the sim wheels along it, and how far it has run (m).
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> RoadWheelCopies;
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> PlateCopies;
+	TArray<int32> RoadWheelOf;
+	TArray<DeadIronSim::V3> RoadWheelRest; // (about her centre, as WheelRest)
+	TArray<DeadIronSim::Quat> RoadWheelTurn;
+	TArray<int32> PlateSide, PlateAt;
+	DeadIronSim::TrackRun Runs[2];
+	TArray<int32> RunWheels[2]; // (sim wheels, in the order their rise is handed to Runs)
+	TArray<FTransform> CopyScratch;
+	double TrackTravel[2] = {0, 0};
+	// Lays her running gear's copies from her model (BuildModel), and moves them (Draw).
+	void BuildTrackGear(const TSharedPtr<FJsonObject>& Part, const FString& Id, UInstancedStaticMeshComponent* C);
+	void DrawTrackGear(TArrayView<const DeadIronSim::V3> Centres, TArrayView<const float> Spin, float Dt);
 	UStaticMeshComponent* Fan = nullptr; // (kept alive by Parts)
 	// Her levers as drawn: each one's place, its mesh, and how it stands now (eased to how it is set).
 	struct FLeverDraw
