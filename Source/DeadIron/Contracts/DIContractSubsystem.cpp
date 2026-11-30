@@ -486,9 +486,12 @@ void UDIContractSubsystem::SetCustomFacts(FName Key, TFunction<bool(const DeadIr
 int32 UDIContractSubsystem::PriceOf(FName Kind, bool bTruck) const
 {
 	const ADIContractState* S = FindState();
-	if (!S || !S->bCharging) return 0;
+	// (The host asks its own book, as Purse does; a guest what the host last sent.)
+	const bool bCharges = Book ? bCharging : (S && S->bCharging);
+	if ((!Book && !S) || !bCharges) return 0;
+	const bool bFreeUsed = Book ? Book->WasAwarded(DeadIronContracts::FreeTruckId()) : S->bFreeTruckUsed;
 	const_cast<UDIContractSubsystem*>(this)->ReadData();
-	return DeadIronContracts::PriceNow(PriceList, ConStd(Kind.ToString()), bTruck, S->bFreeTruckUsed);
+	return DeadIronContracts::PriceNow(PriceList, ConStd(Kind.ToString()), bTruck, bFreeUsed);
 }
 
 void UDIContractSubsystem::HostBought(FName Kind, bool bTruck, const FString& Name)
@@ -502,6 +505,10 @@ void UDIContractSubsystem::HostBought(FName Kind, bool bTruck, const FString& Na
 
 int32 UDIContractSubsystem::Purse() const
 {
+	// On the host the book itself: it is what HostCharge takes from, so nothing that asks "can the purse
+	// cover it" (the parts book, the order sheet, upgrades) can be a step behind the money or read a state
+	// that was never written (0.5.0: the parts book read 0 with 999,352 on the screen's own line).
+	if (Book) return Book->Purse();
 	const ADIContractState* S = FindState();
 	return S ? S->Purse : 0;
 }
@@ -557,7 +564,7 @@ void UDIContractSubsystem::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	};
 	// (Under the frame counter's line.)
 	float Y = 30.f;
-	Line(FString::Printf(TEXT("Contracts   purse %s"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(S->Purse).c_str())), 20.f, Y, FColor(255, 220, 120));
+	Line(FString::Printf(TEXT("Contracts   purse %s"), UTF8_TO_TCHAR(DeadIronContracts::Pounds(Purse()).c_str())), 20.f, Y, FColor(255, 220, 120));
 	Y += 22.f;
 	if (Taken == 0)
 	{

@@ -540,6 +540,32 @@ void ADIShopTest::TickHost()
 				return;
 			}
 			Pass(TEXT("conditions: each of the Ranger's four buttons stood her, a new one sound, a wreck old and seized"));
+			// Max my money (Settings > Debug), then buy from the book (the person, 0.5.0: the book said the
+			// purse had nothing after the debug button filled it). The button's own call; the book must then
+			// show that purse, let a part on the slip and be charged from it.
+			UDIContractSubsystem* Bank = UDIContractSubsystem::Get(this);
+			const DeadIronShop::Item* Door = UDIShopSubsystem::Catalogue().Find("ranger/doorL");
+			if (!Bank || !Door) { Fail(TEXT("max-money"), TEXT("no purse, or no Ranger door in the book")); return; }
+			Bank->HostMaxPurse();
+			if (Bank->Purse() != UDIContractSubsystem::DebugPurse || BookShop->Purse() != Bank->Purse())
+			{
+				Fail(TEXT("max-money"), FString::Printf(TEXT("after Max my money the purse holds %d and the book reads %d (wanted %d in both)"), Bank->Purse(), BookShop->Purse(), UDIContractSubsystem::DebugPurse));
+				return;
+			}
+			const int32 DoorCosts = UDIShopSubsystem::Catalogue().Price(*Door);
+			Sheet->OpenSection(DeadIronShop::EAisle::Parts, TEXT("ranger"), FString());
+			if (!Sheet->Pick(TEXT("ranger/doorL")) || !Sheet->AddPicked() || Sheet->BasketTotal() != DoorCosts)
+			{
+				Fail(TEXT("max-money"), FString::Printf(TEXT("a Ranger door would not go on the slip with %d in the purse (slip %d, door %d)"), BookShop->Purse(), Sheet->BasketTotal(), DoorCosts));
+				return;
+			}
+			Sheet->SendOrder();
+			if (Bank->Purse() != UDIContractSubsystem::DebugPurse - DoorCosts || BookShop->Purse() != Bank->Purse())
+			{
+				Fail(TEXT("max-money"), FString::Printf(TEXT("a %d door ordered from the book left %d in the purse of %d: %s"), DoorCosts, Bank->Purse(), UDIContractSubsystem::DebugPurse, *BuyerHands->LastSaid));
+				return;
+			}
+			Pass(FString::Printf(TEXT("max-money: the book read %d and a door ordered from it was charged to the same purse"), UDIContractSubsystem::DebugPurse));
 		}
 		Pass(TEXT("host-done"));
 		Quit();
