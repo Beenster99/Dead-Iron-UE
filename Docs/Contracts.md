@@ -84,15 +84,23 @@ the current contracts. So:
   place first and the rest wait. Redrawn when the list changes and every half minute. The board's facing
   is read off its mesh (thin front to back, its back at its origin), as `ue_shed.py` reads the
   importer's frame. Paper is the engine's cube, text is `UTextRenderComponent`; nothing collides.
-- **The panel** (`Shed/SDINoticeboard`) opens on the contracts, drawn as the same notes
-  (`SDIContractsPage`): pick a note to take it.
-- **The other pages are moving off the board.** `Shed/DIBoardPages.h` is still the registry, and a page
-  that has not yet found its new home stays as a tab behind the contracts, so nothing is out of reach
-  meanwhile: Vehicles (the board's own) and the shop's go to the shop catalogue, Upgrades and Reports to
-  a book beside it. An owner moves by no longer calling `Register`; the shop takes Vehicles away with
-  `DIBoardPages::Unpin("vehicles")` once the catalogue orders them. With the last gone the board has no
-  tabs. Taking a card goes to the host through `UDINoticeboardHands::TakeContract` (checked within 6 m
-  of a board for a board card).
+- **The panel** (`Shed/SDINoticeboard`) at the board shows the contracts and nothing else, drawn as the
+  same notes (`SDIContractsPage`): pick a note to take it. No tabs.
+- **The order book** holds every other page. It is a ledger on a shelf under the board (`order_book`,
+  our own model, tagged `DIOrderBook`; `UDIShedSubsystem::Books()`), read with Interact
+  (`UDINoticeboardHands::OpenBook`): the same panel, headed THE ORDER BOOK, with a tab for Vehicles
+  (the board's old page) and for each page registered in `Shed/DIBoardPages.h` but the contracts
+  (Reports, Upgrades, the shop's). Nobody's page changed: registering is as it was. Looking between
+  the board and the book, the hands take the one the eyes are more squarely on. `HostNearBoard()` is
+  true near either.
+- **Where the pages go from here.** The shop catalogue is to order vehicles and parts (the person's
+  choice, 30 Nov); when it does, the shop stops registering its page and calls
+  `DIBoardPages::Unpin("vehicles")`. Upgrades and Reports stay in the order book. When the book holds
+  no pages it gives no prompt.
+- **A level dressed before the order book came in** (no `DIOrderBook` actor) keeps every page on the
+  board as tabs behind the contracts, so nothing is out of reach until `Tools/shed/ue_shed.py` is run.
+- Taking a card goes to the host through `UDINoticeboardHands::TakeContract` (checked within 6 m of a
+  board for a board card).
 
 Ordering a vehicle (`UDIShedSubsystem::HostOrderAny`) asks `PriceOf` first and refuses, in words, when
 the purse can't cover it; `HostBought` takes the money or uses up the free truck. Hands-off test runs
@@ -110,7 +118,8 @@ powershell -ExecutionPolicy Bypass -File Tools\contract_test.ps1 -Editor "<Unrea
 ```
 
 Two copies on one PC, in the yard (it needs its noticeboard: `Tools/shed/ue_shed.py`). Host passes:
-`contract:joined`, `board-page`, `tiers` (a tier 3 card refused), `first-truck-free`, `cant-afford`,
+`contract:joined`, `board-page`, `order-book` (the ledger is under the board and holds the other
+pages), `tiers` (a tier 3 card refused), `first-truck-free`, `cant-afford`,
 `posted`, `guest-took` (the guest took the card at the board from its own machine), `pinned` (the
 board in the shed has a note for that card, with its title, stamped TAKEN), `paid` (nothing
 before the work is done, then the pay with the early bonus, the purse and reputation), `bought` (the

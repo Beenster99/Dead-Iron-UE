@@ -48,4 +48,12 @@ void Unpin(FName Id)
 bool IsUnpinned(FName Id) { return Gone().Contains(Id); }
 
 const TArray<FDIBoardPage>& All() { return Pages(); }
+
+int32 BookPages()
+{
+	int32 N = Gone().Contains(FName(TEXT("vehicles"))) ? 0 : 1;
+	for (const FDIBoardPage& P : Pages())
+		if (P.Id != ContractsPage) ++N;
+	return N;
+}
 } // namespace DIBoardPages

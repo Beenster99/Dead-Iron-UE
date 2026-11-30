@@ -322,6 +322,36 @@ def noticeboard():
     return m
 
 
+def order_book():
+    """The shed's order book (Source/DeadIron/Shed: where vehicles, the shed's upgrades and the scouts'
+    reports are, now the noticeboard is kept for contracts): a plywood backboard 40 cm wide with a timber
+    shelf on two steel brackets, a fat ledger lying shut on it with a white label on its cover and a red
+    ribbon out of its pages, a second ledger stood against the board, and a pencil. Hung on a wall:
+    origin at the middle of its bottom edge, its back on the wall (z 0), its front +z."""
+    m = Mesh()
+    W = 0.20
+    m.box("plywood", (-W, 0.0, 0.0), (W, 0.46, 0.018))                                   # the backboard
+    sy0, sy1, sz = 0.10, 0.125, 0.26
+    m.box("crate_wood_dark", (-W + 0.001, sy0, 0.0185), (W - 0.001, sy1, sz))           # the shelf
+    for x in (-0.14, 0.14):                                                              # its brackets
+        m.box("steel_dark", (x - 0.012, 0.012, 0.0185), (x + 0.012, sy0 - 0.001, 0.0235))
+        m.box("steel_dark", (x - 0.011, sy0 - 0.006, 0.024), (x + 0.011, sy0 - 0.0005, sz - 0.02))
+    # The ledger, shut: boards a hair bigger than its block of pages, a label on the cover.
+    bx0, bx1, bz0, bz1 = -0.16, 0.06, 0.05, 0.245
+    m.box("leather_brown", (bx0, sy1 + 0.0005, bz0), (bx1, sy1 + 0.005, bz1))
+    m.box("paper", (bx0 + 0.004, sy1 + 0.0055, bz0 + 0.005), (bx1 - 0.005, sy1 + 0.050, bz1 - 0.005))
+    m.box("leather_brown", (bx0, sy1 + 0.0505, bz0), (bx1, sy1 + 0.055, bz1))
+    m.box("leather_brown", (bx0 - 0.004, sy1 + 0.001, bz0 + 0.001), (bx0 + 0.0035, sy1 + 0.0545, bz1 - 0.001))   # the spine
+    m.box("label_white", (bx0 + 0.04, sy1 + 0.0552, bz0 + 0.06), (bx1 - 0.04, sy1 + 0.0558, bz1 - 0.06))
+    m.box("cloth_red", (bx1 - 0.006, sy1 + 0.030, bz0 + 0.07), (bx1 + 0.03, sy1 + 0.031, bz0 + 0.08))                # the ribbon
+    # Last year's ledger, stood on its foot against the board.
+    m.box("leather_brown", (0.09, sy1 + 0.0005, 0.02), (0.17, sy1 + 0.25, 0.064))
+    m.box("paper", (0.094, sy1 + 0.2505, 0.024), (0.166, sy1 + 0.2525, 0.060))
+    # A pencil on the shelf.
+    m.cylinder("label_yellow", (0.08, sy1 + 0.004, 0.10), (0.08, sy1 + 0.004, 0.24), 0.0035, segs=6)
+    return m
+
+
 def light_switch():
     """The shed's light switch (Source/DeadIron/Shed: the lamps on and off): a galvanised surface box with
     a grey plate and a black rocker, its conduit running 0.6 m up the wall, and a label under the rocker.
@@ -409,6 +439,7 @@ MODELS = {
     "hoist_cradle": hoist_cradle,
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
+    "order_book": order_book,
     "light_switch": light_switch,
     "body_press": body_press,
 }

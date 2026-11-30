@@ -7,7 +7,7 @@ keys: E, Left mouse, Right mouse, H, 1
 keywords: crane, engine crane, hoist, lift, lower, engine, gearbox, heavy, chain, hook, castors, push, pump, ram, hydraulic, release, button, boom, leveller
 covers: Docs/Workshop.md, Docs/Crane.md
 ---
-The folding hydraulic crane on castors lifts what is too heavy to carry (over 150 kg: the engine, the gearbox). Order it at the shed's noticeboard when you need it: it stands by the truck bay ([[noticeboard]]).
+The folding hydraulic crane on castors lifts what is too heavy to carry (over 150 kg: the engine, the gearbox). Order it from the order book under the shed's noticeboard when you need it: it stands by the truck bay ([[noticeboard]]).
 
 ![engine-crane] The engine crane beside the Ranger.
 

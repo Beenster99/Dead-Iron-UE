@@ -8,7 +8,7 @@ covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
 noticeboard, the light switch and the parts book. Everything else is an upgrade you
-buy on the noticeboard's **Upgrades** page ([[noticeboard]]).
+buy on the **Upgrades** page of the order book under the noticeboard ([[noticeboard]]).
 
 Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
 the shed at once, and it is kept when the game is saved. Some need another first (the tool board and

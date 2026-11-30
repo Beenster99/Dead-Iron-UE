@@ -11,11 +11,13 @@
 #include "Kit/DIKitComponent.h"
 #include "Shed/DIShedLights.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Shed/DIBoardPages.h"
 #include "Shed/SDINoticeboard.h"
 
 namespace
 {
 const FName BoardClaim(TEXT("noticeboard"));
+const FName BookClaim(TEXT("orderbook"));
 const FName SwitchClaim(TEXT("lightswitch"));
 }
 
@@ -39,6 +41,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	Board = nullptr;
 	Switch = nullptr;
+	Book = nullptr;
 	APlayerController* PC = LocalPC();
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
@@ -52,6 +55,22 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	Board = LookedAt(Shed->Boards(), Eye, Dir, BoardD);
 	Switch = LookedAt(Shed->Switches(), Eye, Dir, SwitchD);
 	if (Board.IsValid() && Switch.IsValid()) (BoardD <= SwitchD ? Switch : Board) = nullptr;
+	// The order book hangs just under the board: of the two, the one the eyes are more squarely on.
+	float BookD = Reach;
+	Book = DIBoardPages::BookPages() > 0 ? LookedAt(Shed->Books(), Eye, Dir, BookD) : nullptr;
+	if (Book.IsValid() && Board.IsValid()) (OnIt(Book.Get(), Eye, Dir) > OnIt(Board.Get(), Eye, Dir) ? Board : Book) = nullptr;
+	if (Book.IsValid() && Switch.IsValid()) (BookD <= SwitchD ? Switch : Book) = nullptr;
+	if (Book.IsValid())
+	{
+		if (K)
+		{
+			K->ClaimAim(BookD, BookClaim);
+			if (K->ClaimedBy() != BookClaim) return;
+			K->SetPrompt(FString::Printf(TEXT("%s: the order book: vehicles, upgrades and reports"), *FDIPrompts::Key(EDIKey::Interact)));
+		}
+		if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();
+		return;
+	}
 	if (!Board.IsValid() && !Switch.IsValid()) return;
 	if (K)
 	{
@@ -90,6 +109,14 @@ AActor* UDINoticeboardHands::LookedAt(const TArray<TWeakObjectPtr<AActor>>& Of, 
 	return Out;
 }
 
+float UDINoticeboardHands::OnIt(const AActor* A, const FVector& Eye, const FVector& Dir)
+{
+	if (!A) return -1.f;
+	FVector Mid, Half;
+	A->GetActorBounds(true, Mid, Half);
+	return float(FVector::DotProduct((Mid - Eye).GetSafeNormal(), Dir));
+}
+
 void UDINoticeboardHands::FlipLights() { ServerSwitch(); }
 
 void UDINoticeboardHands::ServerSwitch_Implementation()
@@ -110,7 +137,18 @@ void UDINoticeboardHands::OpenBoard(FName Page)
 	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!PC || !Shed || PC->IsMenuUp()) return;
+	// (A page kept in the order book opens there, wherever it was asked for.)
+	if (!Page.IsNone() && Page != DIBoardPages::ContractsPage && Shed->Books().Num() > 0) return OpenBook(Page);
 	TSharedRef<SDINoticeboard> Panel = SNew(SDINoticeboard).Hands(this).Offers(Shed->Offers()).Page(Page);
+	PC->OpenPanel(Panel, Panel->FirstButton());
+}
+
+void UDINoticeboardHands::OpenBook(FName Page)
+{
+	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!PC || !Shed || PC->IsMenuUp()) return;
+	TSharedRef<SDINoticeboard> Panel = SNew(SDINoticeboard).Hands(this).Offers(Shed->Offers()).Page(Page).Book(true);
 	PC->OpenPanel(Panel, Panel->FirstButton());
 }
 
@@ -126,6 +164,8 @@ bool UDINoticeboardHands::HostNearBoard() const
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!Who || !Shed) return false;
 	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
+		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
+	for (const TWeakObjectPtr<AActor>& A : Shed->Books())
 		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
 	return false;
 }

@@ -24,32 +24,39 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	Hands = InArgs._Hands;
 	Offers = InArgs._Offers;
 
-	// The tabs: the contracts first, then whatever else has not yet moved off the board (the board's own
-	// Vehicles page among them). With only the contracts left there is no row of tabs at all.
+	// The board shows the contracts and nothing else; the order book under it holds every other page
+	// (Shed/DIBoardPages.h). In a level with no order book the board still carries them all, the
+	// contracts first.
+	UDIShedSubsystem* ShedNow = Hands.IsValid() ? UDIShedSubsystem::Get(Hands.Get()) : nullptr;
+	const bool bBook = InArgs._Book;
+	const bool bHasBook = ShedNow && ShedNow->Books().Num() > 0;
+	const bool bWantContracts = !bBook, bWantRest = bBook || !bHasBook;
 	TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
 	int32 TabCount = 0;
-	auto AddTab = [this, &Tabs, &TabCount](FName Id, const FText& Title) {
+	FName FirstPage;
+	auto AddTab = [this, &Tabs, &TabCount, &FirstPage](FName Id, const FText& Title) {
 		TSharedRef<SButton> B = SNew(SButton)
 			.ButtonColorAndOpacity_Lambda([this, Id]() -> FSlateColor { return FSlateColor(Shown == Id ? DIBoardPages::Paper : FLinearColor(0.78f, 0.74f, 0.66f)); })
 			.ContentPadding(FMargin(16.f, 6.f))
 			.OnClicked(this, &SDINoticeboard::Show, Id)
 			[SNew(STextBlock).Text(Title).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(DIBoardPages::Ink)];
 		if (!First.IsValid()) First = B;
+		if (FirstPage.IsNone()) FirstPage = Id;
 		Tabs->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)[B];
 		++TabCount;
 	};
-	const bool bVehicles = !DIBoardPages::IsUnpinned(VehiclesPage);
-	bool bContracts = false;
-	for (const FDIBoardPage& P : DIBoardPages::All())
-		if (P.Id == DIBoardPages::ContractsPage)
-		{
-			AddTab(P.Id, P.Title);
-			bContracts = true;
-		}
-	if (bVehicles) AddTab(VehiclesPage, FText::FromString(TEXT("Vehicles")));
-	for (const FDIBoardPage& P : DIBoardPages::All())
-		if (P.Id != DIBoardPages::ContractsPage) AddTab(P.Id, P.Title);
-	const FName Opening = !InArgs._Page.IsNone() ? InArgs._Page : bContracts ? DIBoardPages::ContractsPage : VehiclesPage;
+	if (bWantContracts)
+		for (const FDIBoardPage& P : DIBoardPages::All())
+			if (P.Id == DIBoardPages::ContractsPage) AddTab(P.Id, P.Title);
+	if (bWantRest)
+	{
+		if (!DIBoardPages::IsUnpinned(VehiclesPage)) AddTab(VehiclesPage, FText::FromString(TEXT("Vehicles")));
+		for (const FDIBoardPage& P : DIBoardPages::All())
+			if (P.Id != DIBoardPages::ContractsPage) AddTab(P.Id, P.Title);
+	}
+	// (With one page there is no row of tabs; the button still takes the focus for a pad.)
+	const FName Opening = !InArgs._Page.IsNone() ? InArgs._Page : FirstPage;
+	const FString Heading = bBook ? TEXT("THE ORDER BOOK") : TEXT("THE NOTICEBOARD");
 
 	TSharedRef<SButton> CloseButton = SNew(SButton)
 		.ButtonColorAndOpacity(DIBoardPages::Paper)
@@ -78,7 +85,7 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Text(FText::FromString(TEXT("THE NOTICEBOARD"))).Font(DIBoardPages::Font(22, true)).ColorAndOpacity(DIBoardPages::Paper)]
+					+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Text(FText::FromString(Heading)).Font(DIBoardPages::Font(22, true)).ColorAndOpacity(DIBoardPages::Paper)]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(this, &SDINoticeboard::PurseText).Font(DIBoardPages::Font(16, true)).ColorAndOpacity(DIBoardPages::Paper)]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 10.f)[SNew(SBox).Visibility(TabCount > 1 ? EVisibility::Visible : EVisibility::Collapsed)[Tabs]]
@@ -181,9 +188,8 @@ FReply SDINoticeboard::Show(FName Page)
 		}
 	if (!Content.IsValid())
 	{
-		if (DIBoardPages::IsUnpinned(VehiclesPage))
-			Content = SNew(STextBlock).Text(FText::FromString(TEXT("Nothing is pinned here."))).Font(DIBoardPages::Font(13)).ColorAndOpacity(DIBoardPages::Paper);
-		else Content = Vehicles();
+		if (Page == VehiclesPage && !DIBoardPages::IsUnpinned(VehiclesPage)) Content = Vehicles();
+		else Content = SNew(STextBlock).Text(FText::FromString(TEXT("Nothing is kept here just now."))).Font(DIBoardPages::Font(13)).ColorAndOpacity(DIBoardPages::Paper);
 	}
 	Body->SetContent(Content.ToSharedRef());
 	return FReply::Handled();
