@@ -1,4 +1,5 @@
 #include "Game/DIPlayerController.h"
+#include "DeadIron.h"
 #include "Vehicle/DITruck.h"
 
 #include "EngineUtils.h"

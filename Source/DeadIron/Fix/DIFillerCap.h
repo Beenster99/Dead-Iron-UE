@@ -68,7 +68,7 @@ private:
 	FVector_NetQuantizeNormal OffUp = FVector::UpVector;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UProceduralMeshComponent> Look;
+	TObjectPtr<UProceduralMeshComponent> CapLook;
 	float Height = 3.f;
 	FName DrawnFor;
 	double Now() const;

@@ -1372,7 +1372,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			[this]() {
 				if (!Picker || !Picker->HasPick()) return;
 				BakePlace = Picker->GridRef();
-				Back();
+				this->Back();
 			});
 		if (!(P && P->HasPick())) Disable(TEXT(""));
 		Back();

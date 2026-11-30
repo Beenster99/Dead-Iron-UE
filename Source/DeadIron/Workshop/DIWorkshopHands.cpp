@@ -1006,7 +1006,7 @@ void UDIWorkshopHands::UseCrane(bool bHookKey, bool bClick, bool bPumpHeld, bool
 	if (ADILoosePart* L = C->Load())
 	{
 		// On the hook: lowered onto its place on a truck, or let down where it is.
-		UDITeardownComponent* FitTo = nullptr;
+		UDITeardownComponent* FitHere = nullptr;
 		FString Why;
 		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
 			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
@@ -1016,12 +1016,12 @@ void UDIWorkshopHands::UseCrane(bool bHookKey, bool bClick, bool bPumpHeld, bool
 				if (!T || !EyeOf(L->Kind(), L->Part(), T->PlaceTransform(L->Part()), Eye)) continue;
 				if (FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach * 1.5f) continue;
 				const FString R = T->FitRefusal(L->Kind(), L->Part());
-				if (R.IsEmpty()) FitTo = T;
+				if (R.IsEmpty()) FitHere = T;
 				else Why = R;
 			}
-		if (FitTo) Lines.Add(FString::Printf(TEXT("Left mouse on the hook: unhook the %s into her"), *L->Label()));
+		if (FitHere) Lines.Add(FString::Printf(TEXT("Left mouse on the hook: unhook the %s into her"), *L->Label()));
 		else Lines.Add(FString::Printf(TEXT("Left mouse on the hook: unhook the %s and set it down here%s"), *L->Label(), Why.IsEmpty() ? TEXT("") : *(TEXT("   (") + Why + TEXT(")"))));
-		if (bHook) ServerUnhook(FitTo);
+		if (bHook) ServerUnhook(FitHere);
 	}
 	else
 	{
@@ -1652,16 +1652,16 @@ void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName 
 	}
 }
 
-void UDIWorkshopHands::ServerUnhook_Implementation(UDITeardownComponent* FitTo)
+void UDIWorkshopHands::ServerUnhook_Implementation(UDITeardownComponent* FitInto)
 {
 	ADIEngineCrane* C = Crane;
 	ADILoosePart* L = C ? C->Load() : nullptr;
 	if (!L) return;
 	const FVector Hook = C->HookPoint()->GetComponentLocation();
 	FVector Eye;
-	if (FitTo && EyeOf(L->Kind(), L->Part(), FitTo->PlaceTransform(L->Part()), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach * 1.8f)
+	if (FitInto && EyeOf(L->Kind(), L->Part(), FitInto->PlaceTransform(L->Part()), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach * 1.8f)
 	{
-		const FString Why = FitTo->HostFit(L);
+		const FString Why = FitInto->HostFit(L);
 		if (Why.IsEmpty())
 		{
 			C->HostSetLoad(nullptr);

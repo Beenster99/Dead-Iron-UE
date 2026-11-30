@@ -93,12 +93,12 @@ void ADIFillerCap::BuildShape()
 	Mesh->SetVisibility(false);
 	Mesh->SetCastShadow(false);
 	if (GetNetMode() == NM_DedicatedServer) return;
-	Look = DIFluidDraw::Make(this, Mesh, DIFluidDraw::CapOf(R), DIFluidDraw::Solid(this, ColourOf(P)), TEXT("CapLook"));
-	if (Look)
+	CapLook = DIFluidDraw::Make(this, Mesh, DIFluidDraw::CapOf(R), DIFluidDraw::Solid(this, ColourOf(P)), TEXT("CapLook"));
+	if (CapLook)
 	{
-		Look->SetUsingAbsoluteScale(true);
-		Look->SetCastShadow(true);
-		Look->SetWorldTransform(RestPose());
+		CapLook->SetUsingAbsoluteScale(true);
+		CapLook->SetCastShadow(true);
+		CapLook->SetWorldTransform(RestPose());
 	}
 }
 
@@ -109,17 +109,17 @@ FTransform ADIFillerCap::RestPose() const
 	return FTransform(Box.GetRotation(), Box.GetLocation() - Box.GetRotation().RotateVector(FVector(0, 0, Height * 0.5f)), FVector::OneVector);
 }
 
-FVector ADIFillerCap::DrawnAt() const { return Look ? Look->GetComponentLocation() : GetActorLocation(); }
+FVector ADIFillerCap::DrawnAt() const { return CapLook ? CapLook->GetComponentLocation() : GetActorLocation(); }
 
 void ADIFillerCap::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!Look || !Mesh) return;
+	if (!CapLook || !Mesh) return;
 	const FTransform Rest = RestPose();
 	const float T = float(Now() - OffAt);
 	if (T < 0.f || T >= UnscrewTime + ToHandTime)
 	{
-		Look->SetWorldTransform(Rest);
+		CapLook->SetWorldTransform(Rest);
 		return;
 	}
 	// Unscrewing on her neck: a turn and a half the undoing way, rising off its thread; then up to the hand.
@@ -130,12 +130,12 @@ void ADIFillerCap::Tick(float DeltaSeconds)
 	const FTransform OnNeck(Turned, FVector(OffFrom) + Up * (Rise * U), FVector::OneVector);
 	if (T < UnscrewTime)
 	{
-		Look->SetWorldTransform(OnNeck);
+		CapLook->SetWorldTransform(OnNeck);
 		return;
 	}
 	const float A = FMath::SmoothStep(0.f, 1.f, (T - UnscrewTime) / ToHandTime);
 	FTransform X;
 	X.Blend(OnNeck, Rest, A);
 	X.SetScale3D(FVector::OneVector);
-	Look->SetWorldTransform(X);
+	CapLook->SetWorldTransform(X);
 }

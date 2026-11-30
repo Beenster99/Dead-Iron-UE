@@ -344,7 +344,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerHook(UDITeardownComponent* T, FName Part, ADILoosePart* L);
 	UFUNCTION(Server, Reliable)
-	void ServerUnhook(UDITeardownComponent* FitTo);
+	void ServerUnhook(UDITeardownComponent* FitInto);
 	UFUNCTION(Server, Reliable)
 	void ServerApplyJob(UDITeardownComponent* T, FName Part, ADILoosePart* L, uint8 Act, int32 InColour, FName InFinish, float Quality, float Runs);
 	UFUNCTION(Server, Reliable)
