@@ -236,6 +236,20 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: the state every machine reads had gone from the level; made again, the purse at %d."), Book->Purse());
 		Write();
 	}
+	// And there is one state only: another in the level (one baked into a map, or left by a level coming
+	// back in) would stand at its defaults, a purse of nothing and every truck free, and a reader could
+	// find it first. Looked for once a second.
+	SinceStates += DeltaTime;
+	if (SinceStates >= 1.f)
+	{
+		SinceStates = 0.f;
+		for (TActorIterator<ADIContractState> It(W); It; ++It)
+			if (*It != State)
+			{
+				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: a second contract state (%s, purse %d) was in the level; removed."), *It->GetName(), It->Purse);
+				It->Destroy();
+			}
+	}
 	Book->Advance(DeltaTime);
 	PostFixed(DeltaTime);
 	SinceStep += DeltaTime;
