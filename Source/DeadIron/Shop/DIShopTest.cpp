@@ -164,10 +164,10 @@ void ADIShopTest::TickHost()
 		if (YardShed)
 		{
 			int32 Before = MAX_int32;
-			for (const DeadIronShop::VehicleCondition& In : UDIShopSubsystem::TradeRules().Conditions)
+			for (const DeadIronShop::VehicleCondition& Cond : UDIShopSubsystem::TradeRules().Conditions)
 			{
-				const int32 Costs = YardShed->PriceIn(TEXT("ranger"), FName(UTF8_TO_TCHAR(In.Id.c_str())));
-				if (Costs > Before) { Fail(TEXT("vehicles"), FString::Printf(TEXT("a %s Ranger costs %d, more than the condition above it"), UTF8_TO_TCHAR(In.Id.c_str()), Costs)); return; }
+				const int32 Costs = YardShed->PriceIn(TEXT("ranger"), FName(UTF8_TO_TCHAR(Cond.Id.c_str())));
+				if (Costs > Before) { Fail(TEXT("vehicles"), FString::Printf(TEXT("a %s Ranger costs %d, more than the condition above it"), UTF8_TO_TCHAR(Cond.Id.c_str()), Costs)); return; }
 				Before = Costs;
 			}
 			if (UDIShopSubsystem::TradeRules().Conditions.size() != 4) { Fail(TEXT("vehicles"), TEXT("the order sheet does not offer four conditions")); return; }
