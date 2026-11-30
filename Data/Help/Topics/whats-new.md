@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **The winch cable links to its hook**: the cable now ends in a loop that passes through the hook's swivel eye, like two chain links, rather than running into it.
+
 ## 0.7.0
 
 - **Push a vehicle by hand**: face her with empty hands and press **P** (a controller's **LB + Menu**) to lean on her, then walk into her. Let her handbrake off and put her in neutral first. One person pushes a Scout or a Wayfarer, two push the bigger trucks, and it works best on the shed's floor ([[pushing]]).

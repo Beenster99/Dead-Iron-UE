@@ -2,6 +2,7 @@
 // person, 0.5.0: "Make the hooks on the trucks into actual hooks"). Each piece closed (every edge shared
 // by two faces, one each way), every face turned out, the eye with a hole a thimble goes through, the
 // throat open wide enough for a towing eye's bar, and about the size the box was. Docs/Recovery.md.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -99,6 +100,24 @@ int main()
 		SIMTEST_CHECK(H.TipAt.z > H.Seat.z + 0.03, "its point is turned up, well above where a ring sits");
 		SIMTEST_CHECK(H.Seat.x > 0.02 && H.Seat.z < -0.1, "the seat is down in the bight, beside the shank");
 		SIMTEST_CHECK(H.Body.Tri.size() / 3 < 2000, "under 2000 triangles: cheap enough for every truck");
+		// The cable's loop links through the swivel eye, as chain links do (the person, 2026-11-30: "they
+		// intersect but don't link"): the two rings' wires never meet, and the loop's bottom wire passes
+		// through the eye's hole.
+		SIMTEST_CHECK(OpenEdges(H.Loop) == 0 && FacesIn(H.Loop) == 0, "the cable's loop is a closed ring, faces out");
+		double Closest = 1e9;
+		for (int i = 0; i < 360; i++)
+			for (int j = 0; j < 360; j++)
+			{
+				const double a = i * 3.14159265358979 / 180.0, b = j * 3.14159265358979 / 180.0;
+				// The loop's wire middle (in x-z, about LoopC) and the eye's (in y-z, about EyeC).
+				const double lx = H.LoopC.x + H.LoopR * std::cos(a), lz = H.LoopC.z + H.LoopR * std::sin(a);
+				const double ey = H.EyeC.y + H.EyeR * std::cos(b), ez = H.EyeC.z + H.EyeR * std::sin(b);
+				Closest = std::min(Closest, std::sqrt(lx * lx + ey * ey + (lz - ez) * (lz - ez)));
+			}
+		SIMTEST_CHECK(Closest >= H.LoopBar + H.EyeBar, "the loop's wire and the eye's bar never meet");
+		const double Bottom = H.LoopC.z - H.LoopR;
+		SIMTEST_CHECK(std::fabs(Bottom - H.EyeC.z) + H.LoopBar < H.EyeR - H.EyeBar, "the loop's bottom wire runs through the eye's hole: linked, not beside it");
+		SIMTEST_CHECK(H.LoopC.z + H.LoopR > 0.0 && H.LineAt.z > 0.0, "the loop stands above the eye, the line coming into its top");
 	}
 	return SimTest::Finish("hook_shape_test");
 }
