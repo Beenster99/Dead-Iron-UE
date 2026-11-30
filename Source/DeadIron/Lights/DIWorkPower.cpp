@@ -434,7 +434,7 @@ bool ADIWorkPower::CanPlugThing(const AActor* Thing, int32 S, const AActor* Gen,
 		Why = TEXT("Nothing to plug it into there");
 		return false;
 	}
-	// The lights as the rules see them: where each stands and where its plug is (the generators by their order here).
+	// Everything with a lead as the rules see it: where each stands and where its plug is (the generators by their order here).
 	TArray<AActor*> GenActors = Generators();
 	std::vector<DeadIronLights::Lamp> Lamps;
 	size_t Which = 0;
@@ -446,11 +446,11 @@ bool ADIWorkPower::CanPlugThing(const AActor* Thing, int32 S, const AActor* Gen,
 		Lp.X = P.X;
 		Lp.Y = P.Y;
 		Lp.Z = P.Z;
-		Lp.P.At = DeadIronLights::EPlugAt(It->PlugAt());
-		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It->PlugGenerator()) : -1);
-		if (*It == L) Which = Lamps.size();
-		else if ((Gen && It->PlugGenerator() == Gen && Lp.P.At == DeadIronLights::EPlugAt::Generator) || (!Gen && Lp.P.At == DeadIronLights::EPlugAt::Wall && It->PlugSocket() == S))
-			Taken.Add(It->PlugOutlet());
+		Lp.P.At = DeadIronLights::EPlugAt(It.PlugAt());
+		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It.PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It.PlugGenerator()) : -1);
+		if (It.Actor() == Thing) Which = Lamps.size();
+		else if ((Gen && It.PlugGenerator() == Gen && Lp.P.At == DeadIronLights::EPlugAt::Generator) || (!Gen && Lp.P.At == DeadIronLights::EPlugAt::Wall && It.PlugSocket() == S))
+			Taken.Add(It.PlugOutlet());
 		Lamps.push_back(Lp);
 	}
 	const int32 Index = Gen ? GenActors.IndexOfByKey(const_cast<AActor*>(Gen)) : S;
