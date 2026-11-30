@@ -148,12 +148,15 @@ void UDIWorkLightSubsystem::StandLights(UWorld& World)
 	for (const DeadIronLights::Spot& S : *Spots)
 	{
 		// On the shed's floor: traced down from 1.5 m over the spot (its z is the floor's, in case the trace misses).
-		FVector At(S.X, S.Y, S.Z);
+		// (A baked map's shed is carried to its own yard at load: its lights with it.)
+		double X = S.X, Y = S.Y, Z = S.Z, Yaw = S.Yaw;
+		ADIWorkPower::CarryToYard(&World, X, Y, Z, Yaw);
+		FVector At(X, Y, Z);
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightStand), false);
 		if (World.LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 150), ECC_WorldStatic, Q)) At.Z = Hit.ImpactPoint.Z;
 		At.Z += ADIWorkLight::FloorLift;
-		if (ADIWorkLight* L = ADIWorkLight::SpawnKind(&World, FName(UTF8_TO_TCHAR(S.Kind.c_str())), At, float(S.Yaw), bOn))
+		if (ADIWorkLight* L = ADIWorkLight::SpawnKind(&World, FName(UTF8_TO_TCHAR(S.Kind.c_str())), At, float(Yaw), bOn))
 		{
 			Stood.Add(L);
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: the %s stands at %s"), *L->Label(), *At.ToCompactString());

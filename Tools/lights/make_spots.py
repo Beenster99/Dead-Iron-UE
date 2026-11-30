@@ -65,6 +65,11 @@ def main():
                     "walls, whose sockets power the lights inside them (Sim/Lights/Power.h ShedBox): the shed frame's origin 'at' and "
                     "'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm).", "maps": {}, "sheds": {}}
     for name, shed in layout["sheds"].items():
+        like = shed.get("like")
+        if like:
+            # Another map's copy of a shed whole, as make_layout.py reads it (the baked maps' is the estate's:
+            # placed round the estate's yard in its level, and carried to the map's own yard at load).
+            shed = dict({k: v for k, v in layout["sheds"][like].items() if k not in ("about", "map")}, **shed)
         base_name = shed.get("items_from", name)
         base = layout["sheds"][base_name]
         if base_name not in spots:

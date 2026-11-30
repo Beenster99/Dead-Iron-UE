@@ -108,6 +108,11 @@ it runs.
   spawns the level's `ADIWorkPower`, saves them, and gives every character the hands. Hands-off checks other than this one don't get the lights (they
   walk players across that floor); the help's pictures (`-DIHelpShots`) get them switched on, and the
   packaged game's prop check (`-DIPropCheck`) gets them too, so a release without their meshes fails.
+- Baked maps (the map baker's): their level holds the estate's shed round the estate's yard, which
+  `ADIBakedGround` carries to the map's own yard at load. `placed.json` has the same lights and shed walls for
+  `/Game/Maps/Baked` (`make_spots.py` follows the shed layout's `like`), and `ADIWorkPower::CarryToYard` carries
+  each light's spot and the shed's walls the same way (`Sim/Map/YardRig.h`), so they stand in the carried shed and
+  its sockets work there.
 
 ## Keeping 60 fps
 
