@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
+#include <string>
 #include <vector>
 
 #include "simtest.h"
@@ -368,6 +370,108 @@ void Pools()
 	F.ForgetUnseen();
 	SIMTEST_CHECK(F.Load(3) == 0, "wheels not seen are forgotten");
 }
+// Data/Mud's OBJ (Tools/mud/make_mud_meshes.py): positions, normals, faces (v//vn).
+struct FObj
+{
+	std::vector<V3> V, N;
+	std::vector<int> F, FN; // three a face
+	bool bRead = false;
+};
+
+FObj ReadObj(const char* Path)
+{
+	FObj O;
+	FILE* F = std::fopen(Path, "r");
+	if (!F) return O;
+	char Line[256];
+	while (std::fgets(Line, sizeof(Line), F))
+	{
+		double X, Y, Z;
+		int A, An, B, Bn, C, Cn;
+		if (std::sscanf(Line, "v %lf %lf %lf", &X, &Y, &Z) == 3) O.V.push_back(V3(X, Y, Z));
+		else if (std::sscanf(Line, "vn %lf %lf %lf", &X, &Y, &Z) == 3) O.N.push_back(V3(X, Y, Z));
+		else if (std::sscanf(Line, "f %d//%d %d//%d %d//%d", &A, &An, &B, &Bn, &C, &Cn) == 6)
+		{
+			O.F.insert(O.F.end(), {A - 1, B - 1, C - 1});
+			O.FN.insert(O.FN.end(), {An - 1, Bn - 1, Cn - 1});
+		}
+	}
+	std::fclose(F);
+	O.bRead = !O.V.empty();
+	return O;
+}
+
+// What the user saw as "low poly": few faceted triangles. Each mesh must be round enough and smooth-shaded.
+void Meshes()
+{
+	SIMTEST_SECTION("Meshes: smooth, closed, lumpy globs and round droplets (Data/Mud)");
+	const char* Names[] = {"Data/Mud/glob0.obj", "Data/Mud/glob1.obj", "Data/Mud/glob2.obj", "Data/Mud/fleck.obj"};
+	std::vector<double> Spreads;
+	for (int K = 0; K < 4; ++K)
+	{
+		const bool bGlob = K < 3;
+		FObj O = ReadObj(Names[K]);
+		SIMTEST_CHECK(O.bRead, Names[K]);
+		if (!O.bRead) continue;
+		const size_t Tris = O.F.size() / 3;
+		SIMTEST_CHECK(Tris == (bGlob ? 320u : 80u), bGlob ? "a glob is 320 triangles" : "a droplet is 80 triangles");
+		SIMTEST_CHECK(O.N.size() == O.V.size(), "a normal for every vertex (smooth shading, not faceted)");
+		// Closed: every edge in exactly two faces, once each way (wound the same way round).
+		std::map<std::pair<int, int>, int> Edges;
+		bool bIndices = true;
+		for (size_t I = 0; I < O.F.size(); I += 3)
+			for (int E = 0; E < 3; ++E)
+			{
+				const int A = O.F[I + E], B = O.F[I + (E + 1) % 3];
+				bIndices &= A >= 0 && B >= 0 && A < int(O.V.size()) && B < int(O.V.size()) && O.FN[I + E] == A;
+				++Edges[{A, B}];
+			}
+		SIMTEST_CHECK(bIndices, "faces name real vertices and their own normals");
+		bool bClosed = true;
+		for (const auto& E : Edges) bClosed &= E.second == 1 && Edges.count({E.first.second, E.first.first}) == 1;
+		SIMTEST_CHECK(bClosed, "closed, every edge shared once each way");
+		// Normals: unit, outward, near the faces round them (smooth), and the faces wind outward.
+		V3 Mid;
+		for (const V3& P : O.V) Mid = Mid + P;
+		Mid = Mid * (1.0 / double(O.V.size()));
+		double WorstDot = 1, WorstLen = 0;
+		int Inward = 0;
+		for (size_t I = 0; I < O.F.size(); I += 3)
+		{
+			const V3 &A = O.V[O.F[I]], &B = O.V[O.F[I + 1]], &C = O.V[O.F[I + 2]];
+			V3 Fn = (B - A).Cross(C - A);
+			Fn = Fn * (1.0 / std::sqrt(Fn.LengthSq()));
+			if (Fn.Dot((A + B + C) * (1.0 / 3) - Mid) <= 0) ++Inward;
+			for (int E = 0; E < 3; ++E)
+			{
+				const V3& N = O.N[O.FN[I + E]];
+				WorstLen = std::max(WorstLen, std::fabs(std::sqrt(N.LengthSq()) - 1.0));
+				WorstDot = std::min(WorstDot, N.Dot(Fn));
+			}
+		}
+		SIMTEST_CHECK(Inward == 0, "every face winds outward");
+		SIMTEST_CHECK(WorstLen < 1e-3, "unit normals");
+		SIMTEST_CHECK(WorstDot > 0.7, "each normal within 45 degrees of its faces (smooth, no creases)");
+		// Size and shape: 100 cm across; a glob bulges (its radius varies), a droplet is round.
+		double Lo = 1e9, Hi = 0, Top = 0, Side = 0;
+		for (const V3& P : O.V)
+		{
+			const double R = std::sqrt((P - Mid).LengthSq());
+			Lo = std::min(Lo, R), Hi = std::max(Hi, R);
+			Top = std::max(Top, std::fabs(P.z - Mid.z)), Side = std::max(Side, std::fabs(P.x - Mid.x));
+		}
+		if (bGlob)
+		{
+			SIMTEST_CHECK(Hi < 75 && Lo > 25, "a glob is about a metre across (scaled to its size in the game)");
+			SIMTEST_CHECK(Hi / Lo > 1.3, "and lumpy: its widest a third more than its narrowest");
+			SIMTEST_CHECK(Top < Side, "and sagged (less tall than wide)");
+			Spreads.push_back(Hi / Lo);
+		}
+		else
+			SIMTEST_CHECK(Hi < 50.5 && Lo > 47, "a droplet is round, 100 cm across");
+	}
+	SIMTEST_CHECK(Spreads.size() == 3 && Spreads[0] != Spreads[1] && Spreads[1] != Spreads[2] && Spreads[0] != Spreads[2], "three shapes, each its own");
+}
 } // namespace
 
 int main()
@@ -380,5 +484,6 @@ int main()
 	ShaderMatches();
 	Bog();
 	Pools();
+	Meshes();
 	return SimTest::Finish("mud_test");
 }
