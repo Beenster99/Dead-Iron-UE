@@ -525,6 +525,14 @@ void UDIWetSubsystem::Tracks(float Dt)
 		TrackTex->Filter = TF_Bilinear;
 		TrackTex->SRGB = false;
 		TrackTex->NeverStream = true;
+		// (A transient texture's memory is not cleared, and only laid prints are uploaded: zeroed here, or
+		// what was left in it drew as hard-edged black and white squares round the player, 0.4.0.)
+		if (FTexturePlatformData* Pd = TrackTex->GetPlatformData())
+			for (FTexture2DMipMap& Mip : Pd->Mips)
+			{
+				if (void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE)) FMemory::Memzero(Data, Mip.BulkData.GetBulkDataSize());
+				Mip.BulkData.Unlock();
+			}
 		TrackTex->UpdateResource();
 	}
 	if (!bTexRegistered)
