@@ -1,4 +1,5 @@
 #include "Diagnosis/SDIDiagnosisPanel.h"
+#include "Sim/Diagnosis/Recorder.h"
 
 #include "Diagnosis/DIDiagnosisHands.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
@@ -251,6 +252,8 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 		FString Where = PanelUtf(Ch.Where);
 		if (!Ch.Tool.empty()) Where += FString::Printf(TEXT(" (with the %s)"), *PanelUtf(Ch.Tool));
 		if (!Where.IsEmpty()) Line(Words(TEXT("Where: ") + Where, 12, false, &PanelGrey));
+		// (D2: a test done on her writes its own answer here.)
+		if (const char* On = DeadIronDiagnosis::TestOnHer(Ch.Id)) Line(Words(TEXT("On her: ") + PanelUtf(On) + TEXT(" It writes itself in."), 12, true, &PanelGrey));
 		TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true);
 		for (const Answer& A : Ch.Answers)
 		{

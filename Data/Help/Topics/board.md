@@ -21,7 +21,17 @@ Nothing on the board can harm a truck. Any answer can be changed, any test done 
 
 ## Tests fill themselves in
 
-Do a test on the truck and its answer goes on that truck's card by itself, marked with who did it: the multimeter on her batteries, a look in the filter's bowl, the bleed screw, the starter, a walk round her tyres, the foot pump, the dipstick. You can always answer by hand too.
+Do a test on the truck and its answer goes on that truck's card by itself, marked with who did it. Under each question the board says what to do on her:
+
+- the multimeter's probes on her battery terminals for a moment
+- a look at the glass bowl under her fuel filter, or a hand on her starter (bonnet up)
+- a look in her tank with the filler cap off
+- the foot pump's gauge on every one of her tyres
+- a stroke of the primer with the bleed screw open
+- a crank of a good few seconds (keep the meter on her terminals while someone cranks, and the board learns how far the volts fall too); a quick tap of the key says nothing
+- her spark plugs out in your hand, or a burnt-out glow plug
+
+You can always answer by hand too, and a test done again only changes the card if it reads differently.
 
 ## Together
 

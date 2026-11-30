@@ -4,6 +4,8 @@
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "Diagnosis/SDIDiagnosisPanel.h"
 #include "Engine/World.h"
+#include "Fix/DIFixComponent.h"
+#include "Fix/DIFixHands.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -17,6 +19,22 @@ namespace DIDiagnosisHandsDetail
 {
 const FName DiagBoardClaim(TEXT("diagnosisboard"));
 const FName DiagFieldClaim(TEXT("diagnosisfield"));
+
+// The test a place on her makes with what's in your hands, as the recorder names it (Sim/Diagnosis/Recorder.h
+// ReadAt), or empty: none.
+FString DiagPlaceTest(EDIServicePoint P, FName Tool, bool bHandsEmpty, const FDIFixView& V)
+{
+	const int32 Wheel = UDIFixComponent::WheelOf(P);
+	if (Wheel >= 0) return Tool == TEXT("pump") ? FString::Printf(TEXT("tyre%d"), Wheel) : FString();
+	switch (P)
+	{
+	case EDIServicePoint::Terminals: return Tool == TEXT("multimeter") ? FString(TEXT("terminals")) : FString();
+	case EDIServicePoint::DrainTap: return bHandsEmpty ? FString(TEXT("bowl")) : FString();
+	case EDIServicePoint::Starter: return bHandsEmpty || Tool == TEXT("dispersant") ? FString(TEXT("starter")) : FString();
+	case EDIServicePoint::FuelCap: return V.bFuelCap && bHandsEmpty ? FString(TEXT("tank")) : FString();
+	default: return FString();
+	}
+}
 } // namespace DIDiagnosisHandsDetail
 using namespace DIDiagnosisHandsDetail;
 
@@ -52,6 +70,7 @@ void UDIDiagnosisHands::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	const APawn* Me = Cast<APawn>(GetOwner());
 	if (!PC || !D || !Me || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
+	WatchTests(DeltaTime);
 	const bool bClip = HoldsClipboard();
 	// (Hands full of anything but the clipboard: put it down first.)
 	if (K && (!K->HandsBusyWith().IsNone() || (K->Carrying() && !bClip))) return;
@@ -133,6 +152,40 @@ void UDIDiagnosisHands::ServerCommand_Implementation(const FString& Line)
 	const FString Name = Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone"));
 	FString Why;
 	if (!D->HostApply(Line, Name, &Why) && !Why.IsEmpty()) ClientSay(Why);
+}
+
+void UDIDiagnosisHands::WatchTests(float Dt)
+{
+	const UDIFixHands* FH = GetOwner() ? GetOwner()->FindComponentByClass<UDIFixHands>() : nullptr;
+	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	UDIFixComponent* F = FH ? FH->AimedTruck() : nullptr;
+	const EDIServicePoint P = FH ? FH->Aimed() : EDIServicePoint::None;
+	const bool bTest = F && K && !K->Carrying() && F->Reachable(P).IsEmpty() && !DiagPlaceTest(P, K->InHand(), K->HandsEmpty(), F->View()).IsEmpty();
+	if (!bTest || LookOn.Get() != F || LookAt != P)
+	{
+		LookOn = bTest ? F : nullptr;
+		LookAt = bTest ? P : EDIServicePoint::None;
+		LookHeld = 0.f;
+		return;
+	}
+	// Held a moment, then told; the meter again each second it stays on (her volts while she cranks).
+	const float Was = LookHeld;
+	LookHeld += Dt;
+	if (Was < LookFor && LookHeld >= LookFor) ServerLooked(F, P);
+	else if (P == EDIServicePoint::Terminals && FMath::FloorToInt(Was / LookFor) != FMath::FloorToInt(LookHeld / LookFor)) ServerLooked(F, P);
+}
+
+void UDIDiagnosisHands::ServerLooked_Implementation(UDIFixComponent* F, EDIServicePoint P)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this);
+	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	ADITruck* T = F ? F->Truck() : nullptr;
+	FVector At;
+	if (!Who || !D || !K || !T || K->Carrying() || !F->PointAt(P, At) || FVector::Dist(Who->GetActorLocation(), At) > UDIFixHands::HostNear) return;
+	const FString Place = DiagPlaceTest(P, K->InHand(), K->HandsEmpty(), F->View());
+	if (Place.IsEmpty() || !F->Reachable(P).IsEmpty()) return;
+	D->HostLookedAt(T, Place, Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
 }
 
 void UDIDiagnosisHands::ClientSay_Implementation(const FString& S)

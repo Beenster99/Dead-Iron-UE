@@ -152,3 +152,33 @@ whole board as text.
 `Diagnosis/DIDiagnosisTest.h`): the two work a flat-battery card on the Ranger in bay 3, a question each in
 turn, both see it found, then the casebook, the save, the clipboard's card by the truck and the clipboard
 back on its hook.
+
+### Tests fill themselves in (stage D2)
+
+A test a player really does on a truck writes its own answer on her card, read from her state as it is at
+that moment with the same observers and classifiers the solver uses (`Sim/Diagnosis/Recorder.h`, plain C++),
+so the board and its proof can't disagree. Never her fault list. The answer carries who did it and is marked
+as written by a test; a hand-typed answer can still change it, and the same test again only writes when it
+reads differently.
+
+| Test on her | Writes | How |
+| --- | --- | --- |
+| The multimeter's probes on her terminals (locker open) a moment, not cranking | `volts-rest` | `UDIDiagnosisHands` watches the fix hands' aim; after 1 s it tells the host (`ServerLooked`), which checks the player is by her with the tool and calls `HostLookedAt` |
+| A look at the glass bowl (drain tap), hands empty, bonnet up | `bowl` | same |
+| A hand on her starter (or the dispersant at it), bonnet up | `starter-damp` | same |
+| A look in her tank with the filler cap off | `tank` | same |
+| The foot pump's gauge on every one of her tyres in turn | `tyres-look` (the worst) | same, once every wheel has had it |
+| A stroke of the primer with the bleed screw open | `bleed` | `UDIFixHands::ServerPrime` → `HostBled` |
+| A crank of a good few seconds (or till she fires), then 3 s to settle | `crank`, `smoke-crank`; `volts-crank` if a meter was on her terminals all the while | `CrankWatch` per truck in the subsystem's tick, fed her starter; a tap of the key (under 4 s, not fired) says nothing |
+| Her spark plugs out in the hand (Workshop) | `plug-look`: "fouled" at the first fouled one, "clean" once every one has been out clean | `UDIWorkshopHands::ServerTakeOff` → `HostPartOut` (`PlugWatch`) |
+| A burnt-out glow plug out in the hand | `glow-test` "dead" | same |
+
+Under each question the panel says what to do on her for it to write itself in (`TestOnHer`). The rest
+(the bar on the pulley, compression, a drive...) are answered by hand.
+
+**The proof:** `SimTest/Diagnosis/recorder_test` works every chart card on every kind doing the tests the
+board asks for: every answer a test writes agrees with the solver's observer, every card is still found, and
+117 of 245 cards are solved with no typed answer at all (the Ranger's flat batteries among them). In the game
+the host's half of `diagnosis_test.ps1` flattens the Ranger's batteries, begins a new card, and the meter on
+her terminals, a hand on her starter and one crank find the flat batteries with nothing typed
+(`diag:tests-wrote`, `diag:found-by-tests`).

@@ -3,15 +3,19 @@
 // line says so and Interact (left mouse or E, the pad's A) opens the board's panel (SDIDiagnosisPanel) at the
 // card of the truck in the bay its drop-down points at. With the clipboard in hand near a truck anywhere,
 // Interact opens her card instead (the field). Every choice on the panel goes to the host as one command
-// (Sim/Diagnosis/Board.h), which checks the player is at the board or has the clipboard by her.
+// (Sim/Diagnosis/Board.h), which checks the player is at the board or has the clipboard by her. And a test a
+// player does on a truck (the meter on her terminals, a look in her bowl...) is told to the host, which writes
+// what it shows on her card (stage D2).
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Fix/DIFixTypes.h"
 #include "DIDiagnosisHands.generated.h"
 
 class ADITruck;
 class APlayerController;
+class UDIFixComponent;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIDiagnosisHands : public UActorComponent
@@ -51,6 +55,15 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerCommand(const FString& Line);
 	FString Said;
+	// D2, tests fill themselves in: a look or a tool held at a place on a truck (the fix hands' aim) for a moment,
+	// told to the host, which reads her and writes the answers on her card (UDIDiagnosisSubsystem::HostLookedAt).
+	static constexpr float LookFor = 1.f;
+	TWeakObjectPtr<UDIFixComponent> LookOn;
+	EDIServicePoint LookAt = EDIServicePoint::None;
+	float LookHeld = 0.f;
+	void WatchTests(float Dt);
+	UFUNCTION(Server, Unreliable)
+	void ServerLooked(UDIFixComponent* F, EDIServicePoint P);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 };

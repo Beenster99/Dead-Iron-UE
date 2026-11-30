@@ -8,6 +8,7 @@
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "Diagnosis/SDIDiagnosisPanel.h"
 #include "Engine/World.h"
+#include "Fix/DIFixComponent.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
 #include "Game/DIPlayerController.h"
@@ -305,6 +306,52 @@ void ADIDiagnosisTest::HostTick()
 		}
 		if (!Clip->OnHook()) return Fail(TEXT("clipboard-back"), TEXT("put down by the hook, it didn't hang on it"));
 		Pass(TEXT("clipboard-back"));
+		Next();
+		return;
+	}
+	case 9:   // D2: her batteries really flat now, and a new card for her
+	{
+		UDIFixComponent* F = Truck.IsValid() ? Truck->FindComponentByClass<UDIFixComponent>() : nullptr;
+		if (!F) return Fail(TEXT("tests-wrote"), TEXT("the Ranger has no fixing"));
+		if (StepAge < 1.0) return;
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] diagnosis test: the Ranger %s"), *F->HostDeal(TEXT("batteries")));
+		H->Send(TestUtf(Command({"symptom", TestU8(D->KeyOf(Truck.Get())), "ranger", "flat-batteries"})));
+		Next();
+		return;
+	}
+	case 10:   // D2: the tests done on her, nothing typed: the meter on her terminals, a hand on her starter, a crank
+	{
+		if (!Truck.IsValid() || !Card || Card->K.Symptom != "flat-batteries") return;
+		const FString Name = C->GetPlayerState() ? C->GetPlayerState()->GetPlayerName() : FString(TEXT("host"));
+		FDITruckControls& W = Truck->TestControls();
+		// (The meter stays on her terminals all the while, as a player holding it would.)
+		D->HostLookedAt(Truck.Get(), TEXT("terminals"), Name);
+		if (StepAge < 1.0) return;
+		if (StepAge < 1.5)
+		{
+			D->HostLookedAt(Truck.Get(), TEXT("starter"), Name);
+			W.bMaster = true;
+			W.bStop = false;
+			W.bHandbrake = true;
+			W.Gear = 0;
+			W.bStarter = true;
+			return;
+		}
+		if (StepAge < 7.5) return;
+		W.bStarter = false;
+		const CardView View = Evaluate(UDIDiagnosisSubsystem::Charts(), Card->K, UDIDiagnosisSubsystem::VehicleOf(Truck.Get()));
+		if (View.State != ECardState::Found)
+		{
+			if (StepAge < 20.0) return;
+			return Fail(TEXT("found-by-tests"), FString::Printf(TEXT("the tests wrote %d answers and the card still asks"), int32(Card->K.Answers.size())));
+		}
+		for (const Given& G : Card->K.Answers)
+			if (!G.bByTest) return Fail(TEXT("tests-wrote"), TEXT("an answer on the card wasn't written by a test: ") + TestUtf(G.Check));
+		if (Card->K.Answers.empty()) return Fail(TEXT("tests-wrote"), TEXT("no answers"));
+		Pass(TEXT("tests-wrote"));
+		if (!View.Found || View.Found->Fault != "flatBatteries") return Fail(TEXT("found-by-tests"), TEXT("the card blames ") + (View.Found ? TestUtf(View.Found->Fault) : FString(TEXT("nothing"))));
+		Pass(TEXT("found-by-tests"));
+		W.bMaster = false;
 		Next();
 		return;
 	}

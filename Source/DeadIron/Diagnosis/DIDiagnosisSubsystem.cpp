@@ -7,6 +7,9 @@
 #include "Diagnosis/DIDiagnosisState.h"
 #include "Diagnosis/DIDiagnosisTest.h"
 #include "Engine/World.h"
+#include "Fix/DIFixComponent.h"
+#include "Fix/DIFixSubsystem.h"
+#include "GameFramework/PlayerState.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
@@ -193,6 +196,7 @@ void UDIDiagnosisSubsystem::Tick(float DeltaTime)
 			if (Now != State->Trucks) State->Trucks = Now;
 		}
 		HostHangClipboard();
+		HostWatchCranks(DeltaTime);
 		if (bDirty) HostPublish();
 	}
 	ReadShown();
@@ -293,6 +297,94 @@ bool UDIDiagnosisSubsystem::HostTestAnswer(const ADITruck* Truck, const FString&
 	UE_LOG(LogDeadIron, Log, TEXT("DI DIAG: test by %s on %s: %s = %s"), *Who, *KeyOf(Truck), *CheckId, *AnswerId);
 	bDirty = true;
 	return true;
+}
+
+namespace DIDiagnosisDetail
+{
+// A truck as the recorder reads her: her kind's numbers and her live state (host). False if she has no sim yet.
+bool DiagBench(ADITruck* Truck, Bench& Out)
+{
+	const UDIFixComponent* F = Truck ? Truck->FindComponentByClass<UDIFixComponent>() : nullptr;
+	const DeadIronSim::TruckSim* S = Truck ? Truck->Sim() : nullptr;
+	const DeadIronSim::TruckState* T = Truck ? Truck->SimState() : nullptr;
+	const FDIKindFix* KF = F ? F->KindFix() : nullptr;
+	const DeadIronFix::FixState* FS = F ? F->HostFixState() : nullptr;
+	if (!S || !T || !KF || !FS) return false;
+	Out.Spec = &S->Spec();
+	Out.Fix = &KF->Spec;
+	Out.T = *T;
+	Out.F = *FS;
+	return true;
+}
+} // namespace DIDiagnosisDetail
+
+void UDIDiagnosisSubsystem::HostWrite(ADITruck* Truck, const std::vector<Recorded>& R, const FString& Who)
+{
+	for (const Recorded& Rc : R) HostTestAnswer(Truck, DiagUtf(Rc.Check), DiagUtf(Rc.Answer), Who);
+}
+
+void UDIDiagnosisSubsystem::HostLookedAt(ADITruck* Truck, const FString& Place, const FString& Who)
+{
+	if (!IsHost() || !CardOf(Truck)) return;
+	Bench B;
+	if (!DiagBench(Truck, B)) return;
+	if (Place.StartsWith(TEXT("tyre")))
+	{
+		// The gauge on every wheel of hers in turn, then the worst of them.
+		FTruckTests& Te = Tests.FindOrAdd(Truck);
+		Te.Tyres.Add(FCString::Atoi(*Place.Mid(4)));
+		if (B.T.Wheels.empty() || Te.Tyres.Num() < int32(B.T.Wheels.size())) return;
+		Te.Tyres.Reset();
+		HostWrite(Truck, ReadAt("tyres", B), Who);
+		return;
+	}
+	if (Place == TEXT("terminals")) HostMeterOn(Truck);
+	HostWrite(Truck, ReadAt(DiagU8(Place), B), Who);
+}
+
+void UDIDiagnosisSubsystem::HostBled(ADITruck* Truck, uint8 Bleed, const FString& Who)
+{
+	if (!IsHost() || !CardOf(Truck)) return;
+	HostWrite(Truck, {Bled(DeadIronFix::EBleed(Bleed))}, Who);
+}
+
+void UDIDiagnosisSubsystem::HostPartOut(ADITruck* Truck, const FString& Slot, bool bFouled, bool bBurnt, const FString& Who)
+{
+	if (!IsHost() || !Truck || !Truck->Sim()) return;
+	std::vector<Recorded> R;
+	// (Watched whether she has a card or not: the plugs that came out before the card was begun still count.)
+	if (!Tests.FindOrAdd(Truck).Plugs.Out(Truck->Sim()->Spec(), DiagU8(Slot), bFouled, bBurnt, R)) return;
+	if (CardOf(Truck)) HostWrite(Truck, R, Who);
+}
+
+void UDIDiagnosisSubsystem::HostMeterOn(ADITruck* Truck)
+{
+	if (IsHost() && Truck) Tests.FindOrAdd(Truck).MeterAt = GetWorld()->GetTimeSeconds();
+}
+
+void UDIDiagnosisSubsystem::HostWatchCranks(float Dt)
+{
+	const UDITruckSubsystem* TS = UDITruckSubsystem::Get(this);
+	if (!TS) return;
+	const double Now = GetWorld()->GetTimeSeconds();
+	for (ADITruck* T : TS->AllTrucks())
+	{
+		const DeadIronSim::TruckState* S = IsValid(T) ? T->SimState() : nullptr;
+		if (!S || !T->Sim()) continue;
+		FTruckTests* Te = Tests.Find(T);
+		if (!Te && !S->Starter) continue;
+		if (!Te) Te = &Tests.Add(T);
+		const UDIFixComponent* F = T->FindComponentByClass<UDIFixComponent>();
+		const FDIKindFix* KF = F ? F->KindFix() : nullptr;
+		if (!KF) continue;
+		// (The meter counts as on her terminals while someone looked at it within the last second and a half.)
+		std::vector<Recorded> R;
+		if (!Te->Crank.Step(T->Sim()->Spec(), KF->Spec, *S, S->Starter, Now - Te->MeterAt < 1.5, Dt, R)) continue;
+		const APlayerState* PS = T->GetPlayerState();
+		if (CardOf(T)) HostWrite(T, R, PS ? PS->GetPlayerName() : FString(TEXT("the driver")));
+	}
+	for (auto It = Tests.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
 }
 
 FString UDIDiagnosisSubsystem::HostSaveText() const { return DiagUtf(Hosted.Save()); }

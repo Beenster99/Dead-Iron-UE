@@ -16,6 +16,7 @@
 #include "CoreMinimal.h"
 #include "Sim/Diagnosis/Board.h"
 #include "Sim/Diagnosis/Chart.h"
+#include "Sim/Diagnosis/Recorder.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DIDiagnosisSubsystem.generated.h"
 
@@ -74,6 +75,17 @@ public:
 	// A test done on a truck (D2: the meter on her batteries, the dipstick...): its answer written on her
 	// card by the test itself, if she has a card open and the check is on it. Whether it was written.
 	bool HostTestAnswer(const ADITruck* Truck, const FString& CheckId, const FString& AnswerId, const FString& Who);
+	// D2, tests fill themselves in (Sim/Diagnosis/Recorder): a look or a measurement a player made at a place
+	// on a truck ("terminals" with the meter, "bowl", "starter", "tank" with her cap off, "tyre<n>" with the
+	// pump), read from her as she is at that moment and written on her card under their name. The tyres
+	// answer once every wheel of hers has had the gauge on it.
+	void HostLookedAt(ADITruck* Truck, const FString& Place, const FString& Who);
+	// A stroke of her primer with the bleed screw open: what came out (DeadIronFix::EBleed).
+	void HostBled(ADITruck* Truck, uint8 Bleed, const FString& Who);
+	// A part out of her (Workshop: her spark and glow plugs show what's wrong with them in the hand).
+	void HostPartOut(ADITruck* Truck, const FString& Slot, bool bFouled, bool bBurnt, const FString& Who);
+	// A player's meter on her terminals now: while she cranks, the meter shows how far the volts fall.
+	void HostMeterOn(ADITruck* Truck);
 	FString HostSaveText() const;
 	void HostLoad(const FString& Text);
 	// Host: the clipboard (null if it isn't in the world yet).
@@ -85,6 +97,8 @@ private:
 	void HostPublish();
 	void HostHangClipboard();
 	void ReadShown();
+	void HostWatchCranks(float Dt);
+	void HostWrite(ADITruck* Truck, const std::vector<DeadIronDiagnosis::Recorded>& R, const FString& Who);
 
 	UPROPERTY() TObjectPtr<ADIDiagnosisState> State;
 	DeadIronDiagnosis::Board Hosted;    // (host)
@@ -97,4 +111,14 @@ private:
 	TArray<TWeakObjectPtr<AActor>> Arrived;   // (host) characters to give hands to
 	FDelegateHandle SpawnedHandle;
 	float SinceTrucks = 0.f, SinceViews = 0.f;
+	// (host) Per truck: her starter watched, when a meter was last on her terminals; her plugs as they come
+	// out; the wheels the gauge has been on.
+	struct FTruckTests
+	{
+		DeadIronDiagnosis::CrankWatch Crank;
+		DeadIronDiagnosis::PlugWatch Plugs;
+		double MeterAt = -100.0;
+		TSet<int32> Tyres;
+	};
+	TMap<TWeakObjectPtr<ADITruck>, FTruckTests> Tests;
 };

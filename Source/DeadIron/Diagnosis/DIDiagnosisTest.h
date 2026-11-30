@@ -16,6 +16,9 @@
 //   saved          the board's save gives the same board back
 //   field          with the clipboard in hand by the Ranger (away from the board), her card is worked from it
 //   clipboard-back put down by its hook, the clipboard hangs itself back on it
+//   tests-wrote    (D2) her batteries really flat, a new card: the meter on her terminals, a hand on her
+//                  starter and a crank of her write every answer on it, nothing typed
+//   found-by-tests and the card finds the flat batteries from them
 //   host-done
 // Guest:
 //   have-board     the board's text has arrived and the writing is on the guest's whiteboard
