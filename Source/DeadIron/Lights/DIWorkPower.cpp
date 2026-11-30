@@ -231,17 +231,17 @@ void ADIWorkPower::PutUpSockets()
 	const DeadIronLights::ShedBox* B = Shed();
 	// Planned: where placed.json has the floor; found: where it is (they go up from the found one). Tried for
 	// a few seconds while the level streams in, then put up where planned.
-	double Planned = 0.0, Found = 0.0;
+	double Planned = 0.0, FoundZ = 0.0;
 	if (B)
 	{
 		double X, Y;
 		const double OZ = B->OZ;
 		B->ToLevel(B->FloorX, B->FloorY, B->Floor, X, Y, Planned);
-		if (!ShedFloor(Found))
+		if (!ShedFloor(FoundZ))
 		{
 			if (SocketsTried <= 0.0) SocketsTried = W->GetTimeSeconds();
 			if (W->GetTimeSeconds() - SocketsTried < 10.0) return;
-			Found = Planned;
+			FoundZ = Planned;
 		}
 		else Planned = OZ + B->Floor;   // (the box's own height before the floor was found)
 	}
@@ -254,7 +254,7 @@ void ADIWorkPower::PutUpSockets()
 	{
 		double X = S.X, Y = S.Y, Z = S.Z, Yaw = S.Yaw;
 		CarryToYard(this, X, Y, Z, Yaw);
-		Z += Found - Planned;
+		Z += FoundZ - Planned;
 		SocketAt.Add(FVector(X, Y, Z));
 		SocketRot.Add(FRotator(0.f, float(Yaw), 0.f));
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
@@ -347,7 +347,7 @@ bool ADIWorkPower::CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, in
 		return false;
 	}
 	// The lights as the rules see them: where each stands and where its plug is (the generators by their order here).
-	TArray<AActor*> Gens = Generators();
+	TArray<AActor*> GenActors = Generators();
 	std::vector<DeadIronLights::Lamp> Lamps;
 	size_t Which = 0;
 	TArray<int32> Taken;
@@ -360,13 +360,13 @@ bool ADIWorkPower::CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, in
 		Lp.Y = P.Y;
 		Lp.Z = P.Z;
 		Lp.P.At = DeadIronLights::EPlugAt(It->PlugAt());
-		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? Gens.IndexOfByKey(It->PlugGenerator()) : -1);
+		Lp.P.Index = Lp.P.At == DeadIronLights::EPlugAt::Wall ? It->PlugSocket() : (Lp.P.At == DeadIronLights::EPlugAt::Generator ? GenActors.IndexOfByKey(It->PlugGenerator()) : -1);
 		if (*It == L) Which = Lamps.size();
 		else if ((Gen && It->PlugGenerator() == Gen && Lp.P.At == DeadIronLights::EPlugAt::Generator) || (!Gen && Lp.P.At == DeadIronLights::EPlugAt::Wall && It->PlugSocket() == S))
 			Taken.Add(It->PlugOutlet());
 		Lamps.push_back(Lp);
 	}
-	const int32 Index = Gen ? Gens.IndexOfByKey(const_cast<AActor*>(Gen)) : S;
+	const int32 Index = Gen ? GenActors.IndexOfByKey(const_cast<AActor*>(Gen)) : S;
 	FVector To;
 	FRotator Rot;
 	if (Gen) GenOutlet(Gen, 0, To, Rot);
