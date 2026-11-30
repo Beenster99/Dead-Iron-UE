@@ -1,5 +1,7 @@
 #include "Vehicle/DITruckLamps.h"
 
+#include "Fix/DIMachineLook.h"
+
 #include "DeadIron.h"
 
 #include "Components/SpotLightComponent.h"
@@ -203,7 +205,9 @@ void UDITruckLamps::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		From = Tr ? Tr->Tug() : nullptr;
 	}
 	const FDITruckControls* C = From ? &From->ShownControls() : nullptr;
-	const bool bPower = C && C->bMaster;
+	// (D5) A trailer's lamps through her seven-pin plug: corroded green pins pass nothing (Fix/DIMachineLook).
+	const UDIMachineLook* ML = T->IsTrailer() ? UDIMachineLook::Of(T) : nullptr;
+	const bool bPower = C && C->bMaster && (!ML || ML->PlugPasses());
 	bHead = bPower && C->bLights;
 	bBrake = bPower && C->Brake > 0.05f;
 	bTail = bHead;

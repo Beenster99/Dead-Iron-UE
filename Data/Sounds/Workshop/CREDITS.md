@@ -30,3 +30,14 @@ Tools/shop/make_shop_sounds.py; no recording.
 A part put down or dropped (metal_drop_0..3.wav: a steel part landing on concrete, its ring, a bounce
 and a rattle) is made by Tools/workshop/make_drop_sounds.py from Dead Iron's CC0 hit-A and clink-A
 recordings, with a synthesised plate ring.
+
+The special machines' fault sounds (fault-finding stage D5), each an extra layer over her own sounds
+while the fault is there, made from Dead Iron's CC0 tool recordings by Tools/fix/make_machine_sounds.py:
+
+| File | For |
+|---|---|
+| sprocket_clack_0..1.wav | a worn sprocket: the track jumping a tooth under a hard pull |
+| coupling_clunk_0..1.wav | a worn towing eye: the drawbar's play taken up pulling away or stopping |
+| winch_squeal_0.wav | a slipping winch safety clutch |
+| air_hiss_0.wav | a split air line palm coupling, with her engine running (loops) |
+| cable_ping_0.wav | a frayed winch cable: a strand going under load |
