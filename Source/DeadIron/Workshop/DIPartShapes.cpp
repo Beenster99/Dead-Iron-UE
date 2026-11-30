@@ -5,6 +5,8 @@
 #include "Misc/Paths.h"
 #include "Sim/Workshop/Glb.h"
 
+#include <cmath>
+
 DEFINE_LOG_CATEGORY(LogDIWorkshop);
 
 namespace DIPartShapesDetail
@@ -20,6 +22,18 @@ FVector Swap(int32 Map, const V3& G)
 	case 2: return FVector(-G.x, G.z, G.y);
 	case 3: return FVector(-G.x, -G.z, G.y);
 	default: return FVector(G.x, G.z, G.y);
+	}
+}
+
+// Swap's inverse (each swap is its own kind of turn: a mirror and a swap of y and z).
+V3 Unswap(int32 Map, const FVector& F)
+{
+	switch (Map)
+	{
+	case 1: return V3(F.X, F.Z, -F.Y);
+	case 2: return V3(-F.X, F.Z, F.Y);
+	case 3: return V3(-F.X, F.Z, -F.Y);
+	default: return V3(F.X, F.Z, F.Y);
 	}
 }
 
@@ -90,6 +104,13 @@ const DeadIronWorkshop::Place* PlaceOf(FName Kind, FName Part)
 
 FVector ToMesh(FName Kind, const V3& G) { return Swap(DataOf(Kind).Map, G) * 100.0; }
 FVector DirToMesh(FName Kind, const V3& G) { return Swap(DataOf(Kind).Map, G).GetSafeNormal(); }
+V3 FromMesh(FName Kind, const FVector& M) { return Unswap(DataOf(Kind).Map, M / 100.0); }
+V3 DirFromMesh(FName Kind, const FVector& M)
+{
+	const V3 G = Unswap(DataOf(Kind).Map, M);
+	const double L = std::sqrt(G.x * G.x + G.y * G.y + G.z * G.z);
+	return L > 1e-12 ? V3(G.x / L, G.y / L, G.z / L) : G;
+}
 
 const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 {

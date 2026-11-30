@@ -221,13 +221,14 @@ void ADIUpgradeTest::TickHost()
 		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -500, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
 		if (B < 3.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f (the impact wrench's 4), stands x%.2f"), B, St)); return; }
-		// The shed tools: the panel beating kit's dents, the welder's holes, the tyre rack's wheel nuts.
+		// The shed tools: the panel beating kit's dents, the tyre rack's wheel nuts. (The welder is a machine of its
+		// own now, plates welded over holes: Weld/, Docs/Weld.md.)
 		auto By = [&](const TCHAR* Id, const TCHAR* What) {
 			TArray<AActor*> P = Sub->PropsOf(Id);
 			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
 		};
-		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Fill = By(TEXT("welder"), TEXT("fill")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
-		if (Dent < 1.99f || Fill < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, holes x%.2f, wheel nuts x%.2f"), Dent, Fill, Nut)); return; }
+		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
+		if (Dent < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, wheel nuts x%.2f"), Dent, Nut)); return; }
 		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
 		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
 		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }

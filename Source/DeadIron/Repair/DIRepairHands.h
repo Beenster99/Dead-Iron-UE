@@ -2,8 +2,8 @@
 // UDIRepairSubsystem. The owner's machine looks where they look, shows what there is to do and asks
 // the host, which checks they're near and does it by Sim/Repair's rules (work only makes a part better).
 //
-//   Body hammer in hand ("hammer", the kit's): every dent near you is marked on the metal (warm where
-//     deep, yellow where nearly out). Left mouse held taps steadily at the dent you look at; clicking in
+//   Body hammer in hand ("hammer", the kit's): every dent near you is outlined on the metal in contour
+//     lines (green round its edge, orange while there's a fair bit left, red while it's deep). Left mouse held taps steadily at the dent you look at; clicking in
 //     time with the ring (about three a second) taps harder, and harder again for each in time in a row.
 //     A deep dent thuds; the ring rises as it comes out, and a bright ding says it's out. A panel nearly
 //     there finishes itself. The paint knocked off round a dent stays off (prime and spray it after).
@@ -81,10 +81,12 @@ private:
 	FString Prompt, Said;
 	double SaidUntil = 0;
 	void Say(const FString& S, float For = 3.f);
-	// The hammer's marks: each dent near you, where it is on screen and how deep (found every 0.1 s).
+	// The hammer's marks: each dent near you, where it is on the metal and how deep (found every 0.1 s), drawn
+	// as contour lines on the panel: green round its edge, orange inside, red at the deep middle.
 	struct FMark
 	{
 		FVector At = FVector::ZeroVector;   // world, on the metal
+		FVector In = FVector::ForwardVector; // world, the way it goes in (its contours lie square to it)
 		float Radius = 0.f;                 // cm
 		float Share = 0.f;                  // how much is left, 0..1 of a deep dent
 		bool bAimed = false;

@@ -115,7 +115,22 @@ int main()
 	Power Pw;
 	SIMTEST_CHECK(ReadPower(J, Pw, &Err), "the power block reads");
 	if (!Err.empty()) std::printf("       %s\n", Err.c_str());
-	SIMTEST_CHECK(Pw.GeneratorProp == "portable_generator", "the generator is the shed's portable_generator prop");
+	SIMTEST_CHECK(Pw.GeneratorProp == "small_generator", "the small generator is the shed's small_generator prop (our own model)");
+	SIMTEST_CHECK(Pw.Kinds.size() == 2 && Pw.Kinds[0].Id == "small" && Pw.KindById("field") == 1, "two kinds: the small generator and the field generator");
+	SIMTEST_CHECK(Pw.KindOfProp("field_generator") == 1 && Pw.KindOfProp("small_generator") == 0 && Pw.KindOfProp("portable_generator") == -1,
+		"each kind is found by its prop");
+	if (Pw.Kinds.size() == 2)
+	{
+		const GenKind& Field = Pw.Kinds[1];
+		SIMTEST_CHECK(Field.RatedW >= 2 * Pw.RatedW && Field.TankL > Pw.TankL, "the field generator is the bigger: more power, a bigger tank");
+		Generator G;
+		G.Kind = 1;
+		SIMTEST_NEAR(Pour(Pw, G, 100.0, 1000.0), Field.TankL, 1e-9, "its tank fills to its own size");
+		G.bRunning = true;
+		SIMTEST_CHECK(Run(Pw, G, Pw.RatedW + 500, 1.0) == EGenEvent::None && G.bRunning, "it carries more than the small one's rated load");
+		SIMTEST_CHECK(Run(Pw, G, Field.RatedW + 1, 1.0) == EGenEvent::Overloaded, "and trips past its own");
+		SIMTEST_CHECK(BurnLph(Field, 0) == Field.IdleLph && BurnLph(Field, Field.RatedW) == Field.FullLph, "it burns by its own numbers");
+	}
 	SIMTEST_CHECK(Tripod->Watts + Trolley->Watts + Under->Watts <= Pw.RatedW, "the generator runs all three lights");
 	SIMTEST_CHECK(Pw.Outlets >= 3, "with an outlet for each");
 	SIMTEST_NEAR(BurnLph(Pw, 0), Pw.IdleLph, 1e-9, "idling burns the idle rate");
