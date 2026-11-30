@@ -134,6 +134,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.bAddon = E.Bool("addon");
 		P.bLeftOff = E.Bool("leftOff");
 		P.Upgrade = E.Str("upgrade");
+		P.Ballast = E.Bool("ballast");
 		P.Point = E.Str("point");
 		P.Slot = E.Str("slot");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
@@ -160,7 +161,7 @@ double Register::UpgradeMass(const std::vector<std::string>& Gone) const
 {
 	double M = 0;
 	for (const Place& P : Places)
-		if (!P.Upgrade.empty() && !Has(Gone, P.Id)) M += P.Mass;
+		if (!P.Upgrade.empty() && !P.Ballast && !Has(Gone, P.Id)) M += P.Mass;
 	return M;
 }
 
@@ -394,7 +395,7 @@ ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, st
 	// that has its place: the place is only there where her fitting point takes it.)
 	if (FromKind != Reg->Kind && P->Upgrade.empty()) return ERefusal::WrongKind;
 	if (!IsGone(Id)) return ERefusal::NotOff;
-	if (!P->Upgrade.empty() && Reg->UpgradeAllowanceKg >= 0 && Reg->UpgradeMass(Gone) + P->Mass > Reg->UpgradeAllowanceKg + 1e-9)
+	if (!P->Upgrade.empty() && !P->Ballast && Reg->UpgradeAllowanceKg >= 0 && Reg->UpgradeMass(Gone) + P->Mass > Reg->UpgradeAllowanceKg + 1e-9)
 		return ERefusal::OverAllowance;
 	if (!P->Slot.empty())
 		for (const Place& Q : Reg->Places)

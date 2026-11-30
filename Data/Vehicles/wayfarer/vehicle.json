@@ -10232,6 +10232,203 @@
    "family": "role",
    "familyName": "Role kits",
    "about": "Racking down both sides of the Wayfarer's load space and a drawer unit at its front: spare straps and a kinetic rope stowed for the crew, and parts kept on her floor between the racks."
+  },
+  {
+   "id": "upg_towPack",
+   "group": "part",
+   "label": "Tow pack",
+   "file": "parts/upg_towPack.glb",
+   "triangles": 84,
+   "pivot": [
+    0.0,
+    0.61,
+    -2.68
+   ],
+   "pivotUE": [
+    -268.0,
+    0.0,
+    61.0
+   ],
+   "bounds": {
+    "min": [
+     -0.3,
+     0.265,
+     -2.975
+    ],
+    "max": [
+     0.3,
+     0.342,
+     -2.725
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.25,
+     -0.271,
+     -0.095
+    ],
+    [
+     0.25,
+     -0.271,
+     -0.095
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "towPack",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 180,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A rated tow bracket with its own electrics and brake line in place of her plain hook: she pulls a heavier trailer, and its brakes come on harder with hers.",
+   "slot": "towHitch"
+  },
+  {
+   "id": "upg_winchBar",
+   "group": "part",
+   "label": "Winch bar",
+   "file": "parts/upg_winchBar.glb",
+   "triangles": 228,
+   "pivot": [
+    0.0,
+    0.74,
+    -1.15
+   ],
+   "pivotUE": [
+    -115.0,
+    0.0,
+    74.0
+   ],
+   "bounds": {
+    "min": [
+     -0.56,
+     -0.16,
+     -2.2
+    ],
+    "max": [
+     0.56,
+     -0.09,
+     -1.35
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 40,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.4,
+     -0.895,
+     -1.01
+    ],
+    [
+     0.4,
+     -0.895,
+     -1.01
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "winchBar",
+   "point": "bed",
+   "pointLabel": "bed",
+   "price": 220,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A rigid steel A-frame that pins to her tow hook and a broken-down car's front: towed on all four wheels, she follows and steers with the bar, and nobody needs to sit in her."
   }
  ],
  "levers": [

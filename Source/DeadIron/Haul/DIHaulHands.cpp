@@ -8,6 +8,8 @@
 #include "Haul/DIHaulSubsystem.h"
 #include "Haul/DITruckRamps.h"
 #include "Kit/DIKitComponent.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Sim/Recovery/RecoveryTuning.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -71,7 +73,12 @@ void UDIHaulHands::Local()
 			Near = R;
 		}
 	}
-	if (!Near || PC->bShowMouseCursor || K->PanelOpen() || !K->HandsEmpty()) return;
+	if (PC->bShowMouseCursor || K->PanelOpen() || !K->HandsEmpty()) return;
+	if (!Near)
+	{
+		LocalTow(PC, K);
+		return;
+	}
 	// Looking at her tail's corner (the crank or the hydraulic lever).
 	FVector Eye;
 	FRotator View;
@@ -94,6 +101,68 @@ void UDIHaulHands::Local()
 		K->TakeWorkPress(TEXT("ramps"));
 		ServerToggle(Near);
 	}
+}
+
+bool UDIHaulHands::LocalTow(APlayerController* PC, UDIKitComponent* K)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+	if (!Trucks || !Rec) return false;
+	FVector Eye;
+	FRotator View;
+	PC->GetPlayerViewPoint(Eye, View);
+	const FVector Feet = GetOwner()->GetActorLocation();
+	// The truck whose front (between her front tow points) they stand at and look at.
+	ADITruck* Best = nullptr;
+	FVector BestAt = FVector::ZeroVector;
+	double BestD = AtControl;
+	for (ADITruck* T : Trucks->All())
+	{
+		if (!IsValid(T) || T->IsTrailer()) continue;
+		const DeadIronSim::RecoverySpec* S = Rec->SpecFor(T);
+		if (!S) continue;
+		FVector A, B;
+		const int32 Pa = S->Point("front"), Pb = S->Point("frontLeft");
+		const bool bA = Pa >= 0 && Rec->TowPoint(T, Pa, A), bB = Pb >= 0 && Rec->TowPoint(T, Pb, B);
+		if (!bA && !bB) continue;
+		const FVector At = bA && bB ? (A + B) * 0.5 : (bA ? A : B);
+		const double D = FVector::Dist2D(Feet, At);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = T;
+			BestAt = At;
+		}
+	}
+	if (!Best) return false;
+	const FVector To = BestAt - Eye;
+	if (To.Size() > 350.f || FVector::DotProduct(To.GetSafeNormal(), View.Vector()) < 0.6f) return false;
+	ADITruck* Tug = Trucks->TowKitNear(Best, 1200.f);
+	if (!Tug) return false;
+	const FString Use = FDIPrompts::Key(EDIKey::Work);
+	K->ClaimAim(FMath::Max(1.f, float(To.Size()) - 40.f), TEXT("tow"));
+	K->SetPrompt(FString::Printf(TEXT("%s: put her on the tow truck's underlift or winch bar, or let her down off it"), *Use));
+	if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work))
+	{
+		K->TakeWorkPress(TEXT("tow"));
+		ServerTow(Best);
+	}
+	return true;
+}
+
+void UDIHaulHands::ServerTow_Implementation(ADITruck* Truck)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Who || !IsValid(Truck) || !Trucks) return;
+	// (Near her: within her length of her middle.)
+	if (FVector::Dist(Who->GetActorLocation(), Truck->GetActorLocation()) > 900.f)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] haul hands: %s too far from %s to tow her"), *Who->GetName(), *Truck->GetName());
+		return;
+	}
+	const FString Why = Trucks->ToggleTow(Truck);
+	ClientSay(Why.IsEmpty() ? (Truck->Hitch.IsTowed ? FString(TEXT("On the tow truck. Drive off gently.")) : FString(TEXT("Let down: her handbrake is on."))) : Why);
 }
 
 void UDIHaulHands::ServerToggle_Implementation(UDITruckRamps* Ramps)

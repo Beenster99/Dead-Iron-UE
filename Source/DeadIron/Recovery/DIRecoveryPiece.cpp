@@ -77,6 +77,19 @@ void ADIRecoveryPiece::BuildShape()
 	const FName Key(*FString::Printf(TEXT("%s_%d"), *K.ToString(), PieceHealth > 0.f ? 1 : 0));
 	if (Built == Key) return;
 	Built = Key;
+	// Its real model (Tools/tools/blender_hand_tools.py, /Game/Tools/SM_<Kind>: the shovel, the plank and
+	// a broken one, the strap and block, the kinetic rope), its own material, size and collision. (The
+	// plank's is the sim's size.)
+	const bool bBrokenPlank = K == FName(TEXT("plank")) && PieceHealth <= 0.f;
+	if (UStaticMesh* Model = ModelOf(bBrokenPlank ? FName(TEXT("plankBroken")) : K))
+	{
+		Mesh->SetStaticMesh(Model);
+		Mesh->EmptyOverrideMaterials();
+		Mesh->SetWorldScale3D(FVector::OneVector);
+		Look = nullptr;
+		if (HasAuthority() && Mesh->IsSimulatingPhysics()) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(0.5f, Mass()), true);
+		return;
+	}
 	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
 	const TCHAR* Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
 	const TCHAR* Cyl = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");

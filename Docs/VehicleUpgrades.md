@@ -314,9 +314,9 @@ lane it keeps to in the point for `check_room`; where its model sits is the poin
 
 ## V5 role kits: hauling and towing (part B)
 
-Family `role`. The Carrier's deck kits first (PR 1); the Drover's underlift, the Wayfarer's tow pack and
-winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes, and the low trailer's kits
-follow. The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
+Family `role`. The Carrier's deck kits (PR 1), the towing kits: the Drover's underlift, the Wayfarer's tow pack
+and winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes (PR 2); the low trailer's
+kits follow. The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
 
 | Upgrade | Point | What it does |
 |---|---|---|
@@ -325,6 +325,12 @@ follow. The deck itself (ramps, rails, the winch taking a truck up to the headbo
 | Tilt bed `tiltBed` | bed, the rams under her middle | `deck.tilt` 1: let down, one straight slope foot to headboard |
 | Deck extensions `deckExtensions` | bed, channels under her tail | `deck.overhang` +1, `deck.capacity` +2000 |
 | Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1 |
+| Underlift `underlift` | rear (slot `towHitch`), folded under her tail | Drover: `underlift.on` 1 |
+| Tow pack `towPack` | rear (slot `towHitch`) | Wayfarer: `tow.rating` +1500, `tow.trailerBrake` 1.3 |
+| Winch bar `winchBar` | bed, lying on her floor | Wayfarer: `winchBar.on` 1 |
+| Ballast blocks `ballastBlocks` | bed, in her ballast box | Colossus: 6000 kg, `ballast` (outside her allowance) |
+| Heavy drawbar `heavyDrawbar` | rear (slot `towHitch`) | Colossus: `tow.rating` +40000 |
+| Trailer air brakes `trailerAirBrakes` | sills, a tank each side | Colossus: `tow.trailerBrake` 1.6; needs an engine |
 
 All five are `home` the Carrier (a deck is hers). Their models (`Tools/vehicle_upgrades/haul_models.py`)
 sit under her deck's floor or in its edge rails, so a carried truck never stands in one. Her own deck
@@ -504,6 +510,8 @@ V4 part 2's wireless) come in a later part.
   compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
   picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
 - SimTest `deck_test` (V5, Docs/Haul.md): each Carrier kit doing its job against her plain deck.
+- SimTest `tow_test` (V5, Docs/Haul.md "Towing"): the underlift, winch bar, tow pack, heavy drawbar,
+  trailer air brakes and ballast blocks.
 - `Tools/haul_test.ps1` on the PC (solo): a dead Ranger winched up a Carrier's hydraulic ramps and home.
 
 - SimTest `role_kits_test` (V5 part C): the blade, spade, loads, lamps, cage, store and fit-out above.

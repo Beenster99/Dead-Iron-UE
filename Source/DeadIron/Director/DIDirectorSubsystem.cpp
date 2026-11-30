@@ -196,12 +196,7 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 	// A truck fitting out in her condition: once her fixing has it, the next may be stood.
 	if (Fitting.IsValid())
 	{
-		if (const UDIFixComponent* F = Fitting->FindComponentByClass<UDIFixComponent>())
-		{
-			(void)F;
-			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->NextCondition = ConditionBefore;
-			Fitting = nullptr;
-		}
+		if (Fitting->FindComponentByClass<UDIFixComponent>()) Fitting = nullptr;
 	}
 	else if (!Queue.IsEmpty())
 	{
@@ -608,18 +603,17 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this);
 	if (!S || !Trucks || !GroundView) return;
 	auto OnGround = [this](double X, double Z) { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView->Height(X, Z), Z)); };
-	// Her condition is dealt as she's fitted out, here and now (HostFitOutAs), not by setting the fixing's
-	// NextCondition for a tick: a truck a player ordered in that tick would be found in her condition too
-	// (0.6.0's start check: a new game's truck found with water in her filter).
-	if (Fix) ConditionBefore = Fix->NextCondition;
 	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), UDIRecoverySubsystem::UnrealYaw(S->Yaw));
-	if (T && Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	if (!T)
 	{
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s): her truck could not be stood at %.0f, %.0f."), D.N, *Un(D.Type), S->X, S->Z);
 		Dir.Ended(D.N, Now());
 		return;
 	}
+	// Her condition is dealt now, on her alone. (It used to be set as the fixing's NextCondition until she
+	// was fitted out a tick later: a truck ordered from the noticeboard in that tick came with this deal's
+	// faults, the 0.6.0 start check's "waterInFilter" on a new game's Ranger.)
+	if (Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	Fitting = T;
 	if (!D.Job.empty())
 		if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))

@@ -384,13 +384,8 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			if (!bCutPrice && Con) Con->HostBought(Kind, bTruck, Name);
 			return true;
 		}
-		// (Rights herself if she lands over in her first seconds, as the start's truck does.) No condition
-		// asked for: she is sound, fitted out so now, whatever else is being stood this tick.
-		if (!T->IsTrailer())
-		{
-			T->bRightIfPlacedOver = true;
-			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->HostFitOutAs(T, TEXT("healthy"));
-		}
+		// (Rights herself if she lands over in her first seconds, as the start's truck does.)
+		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
 		Ordered.Add(T);
 		LastOrdered = T;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), *At.ToString(), Yaw);

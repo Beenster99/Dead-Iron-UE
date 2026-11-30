@@ -21,6 +21,7 @@ class ADITruck;
 class AHUD;
 class UCanvas;
 class UDIEngineAudio;
+class UDIFillerLook;
 class UDITruckSound;
 class UDIExhaustComponent;
 struct FDIExhaustFeed;
@@ -41,6 +42,8 @@ class UDIFixComponent : public UActorComponent
 public:
 	// Every sound of her beyond the recorded engine (null on a dedicated server, or before she is drawn).
 	UDITruckSound* TruckSound() const { return Sound; }
+	// Her filler caps: drawn on her, and the ones off her kept by the host (Fix/DIFillerLook).
+	UDIFillerLook* FillerLook() const { return Fillers; }
 	UDIFixComponent();
 	// (Defined where FixState is whole, for the TUniquePtr: the generated vtable helper uses this one.)
 	UDIFixComponent(FVTableHelper& Helper);
@@ -129,6 +132,8 @@ private:
 	TObjectPtr<UDIExhaustComponent> Smoke;
 	UPROPERTY(Transient)
 	TObjectPtr<UDIEngineAudio> Audio;
+	UPROPERTY(Transient)
+	TObjectPtr<UDIFillerLook> Fillers;
 	// Every sound of her beyond the recorded engine: pipes, engine bay, horn, tools, ground and body.
 	UPROPERTY(Transient)
 	TObjectPtr<UDITruckSound> Sound;
