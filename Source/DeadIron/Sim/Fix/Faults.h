@@ -100,4 +100,11 @@ std::string PickCondition(const std::string& Condition, const VehicleSpec& Kind,
 
 // The faults she has now, by id (for the tests and the host's log; the game never names them).
 std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const FixSpec& S);
+
+// (D4, Docs/RunningGear.md) The running gear's faults (charging and lamps, clutch and gearbox, axles, brakes,
+// steering and suspension), by id; the ones an old truck has picked up with age (Age 0 new .. 1 a wreck: none
+// below 0.5, one or two from 0.8, two or three on a wreck), only those her kind can have; and dealing them.
+const std::vector<std::string>& RunningGearFaults();
+std::vector<std::string> GearWear(const VehicleSpec& Kind, double Age, const Random& R);
+void DealGearWear(TruckState& T, FixState& F, const FixSpec& S, double Age, const Random& R);
 } // namespace DeadIronFix

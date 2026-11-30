@@ -13,3 +13,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check the help
         run: python3 Tools/help/check_help.py
+      - name: The fault-finding board's chart pages match its charts (Docs/Diagnosis.md)
+        run: python3 Tools/diagnosis/make_help.py --check

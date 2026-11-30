@@ -9,6 +9,12 @@ namespace DeadIronFix
 {
 void AddEngineFaults(std::vector<FaultDef>& L);
 const std::vector<std::pair<const char*, const char*>>& EngineConditionTable();
+// (D4: the running gear's faults and conditions, GearFaults.inl at the end of this file.)
+namespace GearFaultsDetail
+{
+void AddGearFaults(std::vector<FaultDef>& L);
+std::vector<std::pair<const char*, std::vector<std::string>>> GearConditions();
+} // namespace GearFaultsDetail
 
 namespace FaultsDetail
 {
@@ -191,6 +197,8 @@ std::vector<FaultDef> MakeFaults()
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("radiator") ? 0.0 : T.FaultIn("radiator", "leak"); }});
 	// ---- fault-finding stage D3: air, oil pressure, fuel, ignition, engine health, cooling (EngineFaults.inl) ----
 	AddEngineFaults(L);
+	// (D4) Charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
+	GearFaultsDetail::AddGearFaults(L);
 	return L;
 }
 
@@ -245,6 +253,8 @@ const std::vector<CondFaults>& CondTable()
 		std::vector<CondFaults> R = C;
 		// (D3: one condition per engine fault, EngineFaults.inl.)
 		for (const auto& E : EngineConditionTable()) R.push_back({E.first, {E.second}});
+		// (D4) One condition per running gear fault: GearFaults.inl.
+		for (const auto& G : GearFaultsDetail::GearConditions()) R.push_back({G.first, G.second});
 		return R;
 	}();
 	return All;
@@ -395,7 +405,7 @@ const std::vector<std::string>& WontRunConditions()
 {
 	// Dead Iron's yard three, then everything else that stops her starting or keeping running.
 	static const std::vector<std::string> L = {"batteries", "fuel", "stop", "starter", "weakStarter", "water", "plugs", "glow", "coil", "points",
-		"cap", "rotor", "gummed", "fuelLine", "timing", "snappedBelt", "thermostatShut"};
+		"cap", "rotor", "gummed", "fuelLine", "timing"};
 	return L;
 }
 
@@ -419,3 +429,5 @@ std::string PickCondition(const std::string& Condition, const VehicleSpec& Kind,
 
 // The engine faults of fault-finding stage D3.
 #include "Fix/EngineFaults.inl"
+// (D4) The running gear's faults (Docs/RunningGear.md).
+#include "Fix/GearFaults.inl"

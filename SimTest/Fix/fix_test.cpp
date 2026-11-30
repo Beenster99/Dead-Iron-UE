@@ -117,7 +117,7 @@ int main()
 
 	SIMTEST_SECTION("The fault list and the conditions");
 	{
-		SIMTEST_CHECK(Faults().size() == 30, "30 faults: Dead Iron's 28, the damp starter and burnt glow plugs");
+		SIMTEST_CHECK(Faults().size() - RunningGearFaults().size() == 30, "30 faults: Dead Iron's 28, the damp starter and burnt glow plugs (and D4's running gear: gear_faults_test)");
 		SIMTEST_CHECK(FaultById("seizedStop") && FaultById("seizedStop")->Needs == 1, "the seized stop lever is a quick fix");
 		SIMTEST_CHECK(ConditionFits("batteries", R.Spec) && ConditionFits("fuel", R.Spec) && ConditionFits("stop", R.Spec), "the yard's three conditions fit the Ranger");
 		SIMTEST_CHECK(!ConditionFits("coil", R.Spec), "a diesel has no coil");
