@@ -2,7 +2,8 @@
 # DIVehicleUpgradeTest.h), on one PC: one copy hosts the estate, a second joins it at 127.0.0.1. The host
 # orders a Ranger, is paid, buys the helper springs from the parts book's Vehicle upgrades chapter, fits
 # them (her own sim's rear springs 35 % stiffer), is told why they won't go on a Thane, takes them off
-# (back to her kind's), and checks the save names them on her; the guest checks it sees her springs
+# (back to her kind's), checks the save names them on her, and bolts on a heavy winch (recovery gear:
+# the recovery world's numbers for her winch twice her kind's pull); the guest checks it sees her springs
 # stiffen and go back on its own machine. Each copy logs "DI TEST PASS" / "DI TEST FAILED" lines and
 # quits; this script prints them. Exit code 0 only if every step passed on both. About 3 minutes; leave
 # the windows alone.
@@ -58,7 +59,7 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-$HostExpect = @("vupgrades:joined", "vupgrades:book", "vupgrades:order", "vupgrades:bought", "vupgrades:delivered", "vupgrades:fitted", "vupgrades:refused", "vupgrades:removed", "vupgrades:save", "vupgrades:tyres", "vupgrades:host-done")
+$HostExpect = @("vupgrades:joined", "vupgrades:book", "vupgrades:order", "vupgrades:bought", "vupgrades:delivered", "vupgrades:fitted", "vupgrades:refused", "vupgrades:removed", "vupgrades:save", "vupgrades:tyres", "vupgrades:winch", "vupgrades:host-done")
 $GuestExpect = @("vupgrades:guest-sees-on", "vupgrades:guest-sees-off", "vupgrades:guest-done")
 Check "Host" $HostLog $HostExpect
 Check "Guest" $GuestLog $GuestExpect

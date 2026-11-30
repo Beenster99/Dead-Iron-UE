@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "Ground/DigMap.h"
 
@@ -29,6 +30,7 @@ struct RecoveryWorld::Truck
 	bool HasPulled = false, HasSnatch = false;
 	OutsideForce Pulled, Snatch;
 	std::unique_ptr<Winch_> Iface;
+	bool WithKit = false;
 };
 
 // ---- the planks, as the wheels need them (Dead Iron plankLines, plankTop) ----
@@ -120,7 +122,7 @@ public:
 		const Truck& Tk = *World.Trucks[size_t(Slot)];
 		const WinchSpec& W = Tk.Spec->Winch;
 		const WinchState& w = Tk.W;
-		if (!W.Has || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
+		if (!W.Has || W.Electric || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
 		return (w.Tension * W.Speed * RpmPerRad) / (W.SpeedRpm * W.Efficiency);
 	}
 
@@ -139,6 +141,9 @@ public:
 		const bool Tow = w.Hook == EHook::Anchored && w.On.IsTruck() && World.TowPoint(w.On, TowAt, TowVel, w.Via >= 0 ? -1 : Slot);
 		V3 Force, HookForce;
 		Step(t, w, W, dt, Hp, FVel, Force, Tow ? &TowAt : nullptr, Tow ? &TowVel : nullptr, HookForce);
+		// An electric winch draws her battery while its drum turns (more the harder it pulls).
+		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W) > 0)
+			t.Systems.Charge = std::fmax(0.0, t.Systems.Charge - W.Drain * dt * (0.25 + 0.75 * std::fmin(1.0, w.Tension / std::fmax(1.0, W.Pull))));
 		if (Force.LengthSq() > 0) Out.push_back({Force, Hp});
 		// What the hook's end pulls on: another truck (told for her own step), or this one.
 		if (Tow)
@@ -159,7 +164,12 @@ public:
 
 private:
 	// How fast the drum winds now (m/s): nothing with the engine stopped (winchSpeed).
-	static double Speed(const TruckState& t, const WinchSpec& W) { return t.Engine.Running ? (W.Speed * t.Engine.Rpm) / W.SpeedRpm : 0; }
+	static double Speed(const TruckState& t, const WinchSpec& W)
+	{
+		// (An electric one: its own motor, slowing as her battery goes flat.)
+		if (W.Electric) return W.ElectricSpeed * Clamp((t.Systems.Charge - 0.05) / 0.25, 0.0, 1.0);
+		return t.Engine.Running ? (W.Speed * t.Engine.Rpm) / W.SpeedRpm : 0;
+	}
 
 	void Step(const TruckState& t, WinchState& w, const WinchSpec& W, double dt, const V3& FairleadAt, const V3& FairleadVel, V3& Out, const V3* TowAt, const V3* TowVel, V3& OutHook)
 	{
@@ -316,6 +326,7 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 		Trucks.emplace_back();
 	}
 	T->Iface = std::make_unique<Winch_>(*this, Slot);
+	T->WithKit = WithKit;
 	Trucks[size_t(Slot)] = std::move(T);
 	if (WithKit)
 	{
@@ -337,6 +348,7 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 			}
 		}
 	}
+	SyncExtraKit(Slot);
 	return Slot;
 }
 
@@ -365,6 +377,60 @@ void RecoveryWorld::RemoveTruck(int Slot)
 			k.Ends[0] = k.Ends[1] = HookRef();
 			if (k.Place == EKitPlace::Rigged) k.Place = EKitPlace::Laid;
 		}
+}
+
+void RecoveryWorld::Retarget(int Slot, const TruckSim* Sim, const RecoverySpec* Spec)
+{
+	if (!Has(Slot) || !Sim || !Spec) return;
+	Truck& T = *Trucks[size_t(Slot)];
+	T.Sim = Sim;
+	T.Spec = Spec;
+	T.W.Cable = Clamp(T.W.Cable, Spec->Winch.MinCable, Spec->Winch.MaxCable);
+	SyncExtraKit(Slot);
+}
+
+void RecoveryWorld::SyncExtraKit(int Slot)
+{
+	if (!Has(Slot)) return;
+	const Truck& T = *Trucks[size_t(Slot)];
+	if (!T.WithKit) return;
+	static const char* const Kinds[] = {"plank", "shovel", "strap", "rope"};
+	static const EKit Enums[] = {EKit::Plank, EKit::Shovel, EKit::Strap, EKit::Rope};
+	const auto& Counts = K.KitOf(T.Spec->Kind);
+	for (int j = 0; j < 4; j++)
+	{
+		const auto B = Counts.find(Kinds[j]);
+		const auto E = T.Spec->ExtraKit.find(Kinds[j]);
+		const int Want = (B == Counts.end() ? 0 : B->second) + (E == T.Spec->ExtraKit.end() ? 0 : std::max(0, E->second));
+		// Hers now (her own and extra, out or stowed, broken too: a broken one is not made good by this),
+		// and the highest number given.
+		const std::string Tail = "@" + T.S->Id;
+		int Have = 0, Top = 0;
+		for (const KitPiece& P : Kit)
+			if (P.On == Slot && P.Kind == Enums[j])
+			{
+				Have++;
+				const size_t Dash = P.Id.find('-'), At = P.Id.find('@');
+				if (Dash != std::string::npos && At != std::string::npos && At > Dash) Top = std::max(Top, std::atoi(P.Id.substr(Dash + 1, At - Dash - 1).c_str()));
+			}
+		for (; Have < Want; Have++)
+		{
+			KitPiece P;
+			P.Id = std::string(Kinds[j]) + "-" + std::to_string(++Top) + Tail;
+			P.Kind = Enums[j];
+			P.On = Slot;
+			Kit.push_back(P);
+		}
+		// Too many: the highest-numbered stowed ones go with their mount (as a truck's do when she goes:
+		// no longer hers, and no use). (Pieces keep their places in Kit: a strap's index is held by a block.)
+		for (auto It = Kit.rbegin(); It != Kit.rend() && Have > Want; ++It)
+			if (It->On == Slot && It->Kind == Enums[j] && It->Health > 0 && It->Place == EKitPlace::Stowed)
+			{
+				It->On = -1;
+				It->Health = 0;
+				Have--;
+			}
+	}
 }
 
 int RecoveryWorld::SlotOf(const TruckState* S) const
