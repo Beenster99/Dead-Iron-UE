@@ -33,15 +33,17 @@ the air taking their top off. Everything is at the World volume (Settings, Sound
 
 ## The sound check
 
-`DeadIron.exe /Game/Maps/Yard -DISoundCheck[=<seconds>]` (default 12 s): listens to the main submix (what
+`DeadIron.exe /Game/Maps/Estate -DISoundCheck[=<seconds>]` (default 12 s): listens to the main submix (what
 actually goes to the speakers), loads every recorded sound the code plays by path (`ADISoundCheck::Required`:
 the engine's loops, starter, gears, knocks, the workshop's tools), plays the idle loop, a clink and a bird,
 then logs `DI TEST PASS sound:<map>: output rms ...` or `DI TEST FAILED sound:<map>: <why>` and quits. It also plays a truck's computed pipes at idle and checks that the recorded creaks and hits were read and
-that every truck in the level made her two voices. It fails on no audio device, a sound missing from the
+that every truck within earshot (50 m) made her two voices; a far truck's voices never run. It hears the game as
+if its window were in front: a packaged game is otherwise silent behind another window (Unreal's
+`UnfocusedVolumeMultiplier`), which failed 0.4.0's hands-off check with "nothing reached the speakers". It fails on no audio device, a sound missing from the
 package, the world voice or the pipes never running, the creaks not read, a truck silent, or silence at the
 output.
 
-`Tools/sound_test.ps1 -Exe <packaged exe>` runs it on the Yard and the Estate and ends `SOUND TEST: PASS` or
+`Tools/sound_test.ps1 -Exe <packaged exe>` runs it on the Estate (the Yard is editor-only now) and ends `SOUND TEST: PASS` or
 `SOUND TEST: FAILED: <maps>`. `Tools/release/package.ps1` runs it after the placeholder check on every
 package, and a failure fails the release. SimTest's `nature_sound_test` checks the voices in the cloud on
 every pull request (never silent when they should be heard, follow the weather, cheap enough).

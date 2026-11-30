@@ -14,6 +14,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIFoliage.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -382,6 +383,11 @@ const TArray<FString>& ADISoundCheck::Required()
 void ADISoundCheck::BeginPlay()
 {
 	Super::BeginPlay();
+	// A packaged game is silent while its window is not in front (Unreal's UnfocusedVolumeMultiplier, 0 by default):
+	// the release runs this check hands off, often with another window in front, which read as "nothing reached the
+	// speakers" (0.4.0, build 7). The check hears the game as if it were in front.
+	bFocusedAtStart = FApp::HasFocus();
+	FApp::SetUnfocusedVolumeMultiplier(1.0f);
 	FAudioDeviceHandle Dev = GetWorld()->GetAudioDevice();
 	if (Dev.IsValid())
 	{
@@ -462,9 +468,22 @@ void ADISoundCheck::Run()
 	if (PieceCount == 0) Bad.Add(TEXT("the recorded creaks and hits (Data/Sounds/DeadIron/Chassis) were not read"));
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
 	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's computed pipes made nothing"));
-	int32 Trucks = 0, TrucksHeard = 0;
+	// (Only trucks within earshot: Unreal makes no sound beyond its falloff, so a far truck's voices never run.)
+	FVector Ear = FVector::ZeroVector, Front, Right;
+	bool bEar = false;
+	if (APlayerController* PC = World->GetFirstPlayerController())
+	{
+		PC->GetAudioListenerPosition(Ear, Front, Right);
+		bEar = true;
+	}
+	int32 Trucks = 0, TrucksHeard = 0, TrucksFar = 0;
 	for (TActorIterator<ADITruck> It(World); It; ++It)
 	{
+		if (bEar && FVector::Dist(It->GetActorLocation(), Ear) > EarshotCm)
+		{
+			++TrucksFar;
+			continue;
+		}
 		// (A truck whose sound is built: every drawn truck with her engine's numbers, Fix/DIFixComponent.)
 		const UDITruckSound* TS = It->FindComponentByClass<UDITruckSound>();
 		if (!TS || !TS->EngineVoice()) continue;
@@ -481,8 +500,10 @@ void ADISoundCheck::Run()
 	const FDISettings& S = FDISettings::Get();
 	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
 	if (S.Master <= 0.f) { UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)")); }
-	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks heard; %s"),
-		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, *Volumes);
+	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks in earshot heard (%d further off), window %s; %s"),
+		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), *Volumes);
+	// (Had the window gone behind another during the check: a silent output then says it was the focus, not the sound.)
+	if (!FApp::HasFocus()) { UE_LOG(LogDeadIron, Display, TEXT("sound: the check's window was behind another window when it ended")); }
 	if (Bad.Num() == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail); }
 	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: %s; %s"), *Map, *FString::Join(Bad, TEXT("; ")), *Detail); }
 }
