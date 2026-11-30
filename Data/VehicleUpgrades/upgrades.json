@@ -1783,7 +1783,7 @@
    "id": "workshopFitOut",
    "label": "Workshop fit-out",
    "family": "role",
-   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed.",
+   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side, a generator strapped down on her other side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed; plug your work lights into her generator (its tank comes empty: fill it from a jerry can).",
    "slot": "bedFitting",
    "point": "bed",
    "size": [
@@ -1796,11 +1796,12 @@
     0.5,
     0
    ],
-   "mass": 140,
-   "price": 2600,
+   "mass": 145,
+   "price": 3050,
    "fixing": "bolts",
    "edits": [],
    "press": true,
+   "generator": true,
    "takes": [
     [
      -0.69,
@@ -1819,6 +1820,12 @@
      0.08,
      0.98,
      1.49
+    ],
+    [
+     -0.6,
+     -0.07,
+     -0.72,
+     -0.28
     ]
    ],
    "home": [
@@ -2002,6 +2009,69 @@
    ],
    "home": [
     "colossus"
+   ]
+  },
+  {
+   "id": "teaStove",
+   "label": "Tea stove",
+   "family": "role",
+   "about": "A paraffin stove in a steel box bolted to the Wayfarer's floor, a kettle on it. Out on a job at night, everyone gathers at it with a brew and waits for first light, wherever she is parked.",
+   "point": "bed",
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "offset": [
+    0,
+    0.175,
+    0.55
+   ],
+   "mass": 18,
+   "price": 140,
+   "fixing": "bolts",
+   "edits": [],
+   "use": "morning",
+   "takes": [
+    [
+     -0.17,
+     0.17,
+     0.43,
+     0.77
+    ]
+   ],
+   "home": [
+    "wayfarer"
+   ]
+  },
+  {
+   "id": "longRangeWireless",
+   "label": "Long-range wireless",
+   "family": "role",
+   "about": "A tall whip aerial at the back of the Scout's roof, led into her wireless set. A bearing taken from her cab also says roughly how far off the caller is, so one bearing narrows the search to a stretch of country instead of a long wedge.",
+   "point": "roof",
+   "size": [
+    0.12,
+    0.3,
+    0.12
+   ],
+   "offset": [
+    -0.7,
+    0.15,
+    0.3
+   ],
+   "mass": 9,
+   "price": 420,
+   "fixing": "bolts",
+   "requires": "wirelessSet",
+   "edits": [
+    {
+     "path": "radio.range",
+     "set": 0.25
+    }
+   ],
+   "home": [
+    "scout"
    ]
   }
  ]

@@ -780,6 +780,8 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
         entry['controls'] = [dict(c, at=r4(a)) for c, a in zip(u['controls'], places)]
     if made.get('press'):
         entry['press'] = r4(np.array(made['press']) + np.array(at))
+    if made.get('generator'):
+        entry['generator'] = r4(np.array(made['generator']) + np.array(at))
     if u.get('requires'):
         entry['requires'] = u['requires']
     if u.get('slot'):

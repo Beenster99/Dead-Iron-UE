@@ -9,6 +9,8 @@
 #include "Kit/DIKitComponent.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Weather/DIWeather.h"
 
 namespace
@@ -63,6 +65,21 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 			BestUse = UTF8_TO_TCHAR(U.Use.c_str());
 		}
 	}
+	// (Vehicle upgrades V5) What an upgrade on a truck does when Interact is pressed at it: the tea stove.
+	TWeakObjectPtr<ADITruck> OnTruck;
+	FName OnPart;
+	if (const UDIVehicleUpgradeSubsystem* VU = UDIVehicleUpgradeSubsystem::Get(this))
+		for (const UDIVehicleUpgradeSubsystem::FUsable& U : VU->Usables())
+		{
+			const FVector To = U.Mid - Eye;
+			const float D = float(To.Size());
+			if (D >= Best || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.8f) continue;
+			Best = D;
+			BestId = TEXT("truck:") + U.Part.ToString();
+			BestUse = U.Use;
+			OnTruck = U.Truck;
+			OnPart = U.Part;
+		}
 	if (BestId.IsEmpty()) return;
 	if (K)
 	{
@@ -81,7 +98,11 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	}
 	Looking = BestId;
-	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) Use(BestId);
+	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+	{
+		if (OnTruck.IsValid()) ServerUseOnTruck(OnTruck.Get(), OnPart);
+		else Use(BestId);
+	}
 }
 
 void UDIUpgradeHands::Buy(const FString& Id) { ServerBuy(Id); }
@@ -119,6 +140,16 @@ void UDIUpgradeHands::ServerUse_Implementation(const FString& Id)
 	if (!Who || !Sub) return;
 	FString Say;
 	Sub->HostUse(Id, Who, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIUpgradeHands::ServerUseOnTruck_Implementation(ADITruck* Truck, FName Part)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIVehicleUpgradeSubsystem* Sub = UDIVehicleUpgradeSubsystem::Get(this);
+	if (!Who || !Sub || !IsValid(Truck)) return;
+	FString Say;
+	Sub->HostUse(Truck, Part, Who, Say);
 	if (!Say.IsEmpty()) ClientSay(Say);
 }
 

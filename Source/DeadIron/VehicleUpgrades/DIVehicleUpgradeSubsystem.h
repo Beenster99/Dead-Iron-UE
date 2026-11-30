@@ -99,6 +99,18 @@ public:
 	// (V5) Host: the field press riding in her (null: none), and what her blade and spade have done (the
 	// tests; null if she has neither).
 	AActor* FieldPressOn(const ADITruck* Truck) const;
+	AActor* GeneratorOn(const ADITruck* Truck) const;
+	// (V5) Every machine: the upgrades on trucks that do something when Interact is pressed at them (the tea
+	// stove: "morning"), working now, and where each is (its part's middle). Host: Interact at one by By.
+	struct FUsable
+	{
+		TWeakObjectPtr<ADITruck> Truck;
+		FName Part;
+		FString Use;
+		FVector Mid = FVector::ZeroVector;
+	};
+	TArray<FUsable> Usables() const;
+	bool HostUse(ADITruck* Truck, FName Part, APawn* By, FString& Say);
 	const DeadIronVehicleUpgrades::GroundKitState* GroundKitStateOf(const ADITruck* Truck) const;
 
 	FString SaveText() const;
@@ -123,6 +135,7 @@ private:
 	// and each lowered part's place as her model has it (every machine) with how far it is let down now.
 	TMap<TWeakObjectPtr<ADITruck>, DeadIronVehicleUpgrades::GroundKitState> KitStates;
 	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<AActor>> FieldPresses;
+	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<AActor>> FitGenerators;
 	struct FLowered
 	{
 		FVector Rest = FVector::ZeroVector;
@@ -132,6 +145,7 @@ private:
 	bool bPulling = false;
 	void DrawGroundKit(ADITruck* Truck, const TSet<FName>& Working, float DeltaTime);
 	void HostFieldPress(ADITruck* Truck, const TSet<FName>& Working);
+	void HostFitGenerator(ADITruck* Truck, const TSet<FName>& Working);
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
 	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
 	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;

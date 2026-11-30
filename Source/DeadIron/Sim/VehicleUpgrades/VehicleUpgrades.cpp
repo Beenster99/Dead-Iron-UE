@@ -246,6 +246,8 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.CraneMoment = E.Num("craneMoment");
 		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
 		U.Rim = E.Num("rim", 0.0);
+		if (const Json* G = E.Get("generator")) U.Generator = G->T == Json::Type::Bool ? G->B : G->N != 0;
+		U.Use = E.Str("use", "");
 		if (const Json* Tk = E.Get("takes"))
 			if (Tk->IsArray())
 				for (const Json& R : Tk->A) U.Takes.push_back({R.At(0), R.At(1), R.At(2), R.At(3)});

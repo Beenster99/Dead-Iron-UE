@@ -886,7 +886,8 @@ bool UDIDirectorSubsystem::HostBearing(APawn* By, int32 N, FString& Said)
 	// (A wireless set on her cab narrows the wedge: Docs/VehicleUpgrades.md "V4".)
 	const ADITruck* Cab = Cast<ADITruck>(By);
 	const double Sharp = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioBearing : 1.0;
-	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp);
+	const double Range = Cab && Cab->Sim() ? Cab->Sim()->Spec().RadioRange : 0.0;   // (a long-range wireless: Vehicle upgrades V5)
+	const DeadIronRadio::Call C = Radio.Bearing(*D, *S, At, L->Bearings.Num(), Sharp, Range);
 	L->Bearings.Add(At);
 	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
 	Publish();
