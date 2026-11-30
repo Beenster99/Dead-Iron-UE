@@ -130,7 +130,7 @@ water read its `/Game/Weather/MPC_Weather`.)
 | `Far_<NW,NE,SW,SE>.glb` | the hills out to 25 km (Arran, Gigha, Kintyre) at 50 m, a hole for the field, its inner edge 0.5 m under the field's edge | Nanite, no collision, always loaded |
 | `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey within 10 m but no more than 2 m under it, sunk 0.3 m (0.2.0 showed sky through the hills, and trees standing on nothing, where tiles weren't streamed in) | `M_EstateFieldFar`: the ground's own look from the weight pictures, masked out within 600 m of the camera (where the tiles always are); Nanite, no collision, always loaded |
 | `Weights_A.png`, `Weights_B.png` | the eight layer weights over the field (A: layers 0-3, B: 4-7, RGBA, 4096 px, row 0 north) | `T_EstateWeights_A/B`, linear BC7; the ground material reads its weights from these by world position (0.2.0's tiles lost their vertex colours on import and drew no layers) |
-| `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets | Nanite, collision |
+| `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets; a band of mud (slot `BridgeMud`) along the parapets' foot and up to the burn's spate line on the abutments | Nanite, collision; `M_EstateStone` (old concrete, world-planar: ambientCG Concrete032 walls, Concrete035 deck) and `M_EstateBridgeMud` (Ground051) |
 | `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
 
 The water's edges are sunk 5 cm under the lowest ground beside them, so the banks cut across the water
