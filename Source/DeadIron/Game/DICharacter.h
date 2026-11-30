@@ -39,6 +39,12 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+	// Jump: up the side of a truck in front of you if there is a ledge to climb onto (a wing, a tyre, a
+	// bumper: Sim/Vehicle/BodyReach FClimb), else an ordinary hop.
+	virtual void Jump() override;
+	// Where a climb up the truck in front would put them (capsule centre), false if none (the tests look).
+	bool FindClimb(FVector& OutTo) const;
+
 	// Walking and running speeds, cm/s.
 	static constexpr float WalkSpeed = 450.f;
 	static constexpr float RunSpeed = 700.f;
@@ -115,6 +121,9 @@ private:
 	void Board(const FInputActionValue& Value);
 	UFUNCTION(Server, Reliable)
 	void ServerBoard();
+	UFUNCTION(Server, Reliable)
+	void ServerClimb(FVector_NetQuantize To);
+	bool RoomAt(const FVector& At) const;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Running)
 	bool bRunning = false;

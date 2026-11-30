@@ -14,6 +14,9 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 - **The parts book is a printed book**: it opens at a contents page, a chapter for each vehicle with her sections (drivetrain, suspension, chassis...), and the parts list is printed a page at a time. Drop-down lists you can tick several lines in replace the rows of buttons, and the book fills the screen with smaller type so far more fits ([[shop]]).
 - **Vehicles are ordered from the parts book**: its first chapter is the order sheet for trucks, the trailer and the engine crane. The noticeboard now shows only the contracts ([[noticeboard]]).
+- **Use the winch hook with left click**: taking the hook, putting it on a tow point, rigging a strap or a rope and the recovery kit at her tail are all **Left mouse** now (**H** still works) ([[winch]], [[recovery-kit]]).
+- **Climb up her side**: press **Space** facing a wing, a tyre or her bumper to climb up onto it and look into her engine from above ([[fix-at-her]]).
+- **Push the box trailer by hand**: click **Left mouse** at her coupling to take her, walk her about, and click again to let her go. Her jockey wheel is bolted on now, so it no longer comes off when you take hold of her ([[trailer]]).
 - **No more stray winch cable**: a truck now arrives with her cable wound in and her hook on the bumper. Before, every line (winch cable, rope or strap) was drawn running off to a far corner of the map ([[winch]]).
 - **Pick her condition when you order her**: each truck comes **New**, as a **Rough runner**, as one that **Won't run**, or as a **Wreck** to do up, cheaper the worse she is. The old Settings > Gameplay > How she's found is gone ([[noticeboard]]).
 

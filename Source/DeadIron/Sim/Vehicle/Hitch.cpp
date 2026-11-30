@@ -61,6 +61,10 @@ bool HitchSpec::FromJson(const Json& J)
 		JockeyDrag = T->Num("jockeyDrag");
 		JockeyRaise = T->Num("jockeyRaise", JockeyRaise);
 	}
+	HandStiffness = T->Num("handStiffness", HandStiffness);
+	HandDamping = T->Num("handDamping", HandDamping);
+	HandMost = T->Num("handMost", HandMost);
+	HandLift = T->Num("handLift", HandLift);
 	// A coupling that can't do anything (Dead Iron's engine crane: never coupled) is no trailer to tow.
 	if (Stiffness <= 0 || Reach <= 0) IsTrailer = false;
 	return true;
@@ -227,8 +231,16 @@ void HitchTick(std::vector<HitchMember>& M, double Dt)
 			const TruckState& G = *M[size_t(Now)].S;
 			T.S->Brake = std::max(G.Brake, HitchTugHandbrake(G) ? 1.0 : 0.0);
 			T.S->Handbrake = false;
+			H.Hand = false;
 		}
-		else T.S->Brake = 0;
+		else
+		{
+			T.S->Brake = 0;
+			// By hand at her drawbar: her handbrake off to move her, on again when she is let go.
+			if (H.Hand) T.S->Handbrake = false;
+			else if (H.WasHand) T.S->Handbrake = true;
+		}
+		H.WasHand = H.Hand;
 	}
 }
 
@@ -278,7 +290,29 @@ void HitchForces(const std::vector<HitchMember>& M, size_t I, const ITerrain& Gr
 				T.S->Steer = MaxRad > 0 ? HitchClamp(std::atan2(D.Dot(Right), D.Dot(Fwd)) / MaxRad, -1, 1) : 0;
 			}
 		}
-		else if (T.Spec->HasJockey && !T.S->IsGone("jockey"))
+		else if (T.H->Hand)
+		{
+			// By hand: her head drawn across the ground to the hands, as hard as a person shoves.
+			const HitchSpec& Sp = *T.Spec;
+			const V3 Head = HitchHeadWorld(T);
+			const V3 V = HitchVelocityAt(*T.S, Head);
+			V3 F((T.H->HandAt.x - Head.x) * Sp.HandStiffness - V.x * Sp.HandDamping, 0,
+				(T.H->HandAt.z - Head.z) * Sp.HandStiffness - V.z * Sp.HandDamping);
+			const double L = std::sqrt(F.x * F.x + F.z * F.z);
+			if (L > Sp.HandMost && L > 0)
+			{
+				F.x *= Sp.HandMost / L;
+				F.z *= Sp.HandMost / L;
+			}
+			// (And her nose held up at its coupled height if she has no jockey wheel to stand on.)
+			if (!Sp.HasJockey || T.S->IsGone("jockey"))
+			{
+				const double Want = Ground.Height(Head.x, Head.z) + Sp.Pivot.y;
+				F.y = std::clamp((Want - Head.y) * Sp.HandStiffness * 2.0 - V.y * Sp.HandDamping, 0.0, Sp.HandLift);
+			}
+			Out.push_back({F, Head});
+		}
+		if (Tug < 0 && T.Spec->HasJockey && !T.S->IsGone("jockey"))
 		{
 			// Let go: her nose on the jockey wheel, a stiff prop where it meets the ground that rolls.
 			const V3 P = T.Sim->DesignToWorld(*T.S, T.Spec->Jockey + V3(0, T.H->Jockey, 0));

@@ -41,6 +41,27 @@ BodyCut CutBodyAtBay(const V3& BodyLo, const V3& BodyHi, const std::vector<Reach
 // every box (the cut body and the parts that are on her). For the tests and the hands-off checks.
 bool StandsClear(double X, double Z, double Radius, double Height, const BodyCut& Body, const std::vector<ReachBox>& Parts);
 
+// The same, standing on Floor (m up her design frame) instead of her ground line: up on a wing or a tyre.
+bool StandsClearAt(double X, double Floor, double Z, double Radius, double Height, const BodyCut& Body, const std::vector<ReachBox>& Parts);
+
+// Climbing up her side (Game/DICharacter, the Jump key at her): onto the top of a part (a wing, a tyre, a
+// bumper, a step) between MinRise and MostRise above the feet, Reach or less ahead of where you stand,
+// with room for you on top (0.5.0, the person: "a clip box ... stopping me from climbing up the side of a
+// vehicle to access the engine from a different place").
+struct FClimb
+{
+	static constexpr double MinRise = 0.35;   // m: lower is a step (walked up)
+	static constexpr double MostRise = 1.6;   // m: a tyre or a wing top, not her roof
+	static constexpr double Reach = 0.8;      // m ahead of you to the ledge
+};
+struct ClimbSpot
+{
+	V3 Feet;          // standing there (design frame, on the part's top)
+	std::string On;   // the part
+};
+// Every place a person (Radius, Height) can climb up onto from her ground line round her, Step m apart.
+std::vector<ClimbSpot> ClimbSpots(const BodyCut& Body, const std::vector<ReachBox>& Parts, double Radius, double Height, double Step = 0.05);
+
 // Leaning in (Game/DICharacter): looking down past FromPitch degrees INTO A TRUCK within LookFor (her
 // engine bay, over a wheel), the eyes go forward ALONG THE LOOK (so what is looked at stays under the
 // dot), Reach at FullPitch, as far as nothing a person bumps into is in the way (a wing still on, her
