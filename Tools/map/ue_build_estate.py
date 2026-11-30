@@ -105,6 +105,21 @@ def terrain_dir():
     return os.path.join(project(), "build", "map", "terrain")
 
 
+def must_compile(m):
+    """Raise unless material `m` compiled: one that doesn't has no pixel shader, and the game draws Unreal's
+    grey checker in its place (0.5.1's estate ground, the person 2026-11-30)."""
+    try:
+        n = mel.get_statistics(m).get_editor_property("num_pixel_shader_instructions")
+    except Exception as e:
+        warn("couldn't read %s's statistics (%s)" % (m.get_name(), e))
+        return m
+    log("%s: %d pixel shader instructions" % (m.get_name(), n))
+    if n <= 0:
+        raise RuntimeError("%s doesn't compile (no pixel shader; open it in the editor for the error): the game "
+                           "would draw the grey checker in its place" % m.get_name())
+    return m
+
+
 def fresh(name, folder, cls, factory):
     path = folder + "/" + name
     if eal.does_asset_exist(path):
@@ -583,6 +598,9 @@ def surface_function(tex, spec, weights, mpc, mpc_names):
     mf = unreal.load_asset(path) if eal.does_asset_exist(path) else None
     if isinstance(mf, unreal.MaterialFunction):
         mel.delete_all_material_expressions_in_function(mf)
+        # (What UE 5.8 leaves behind: see Tools/ue_build_ground.py fresh().)
+        for e in list(mel.get_material_function_expressions(mf)):
+            mel.delete_material_expression_in_function(mf, e)
     else:
         mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
@@ -1241,6 +1259,8 @@ def build():
     bridge = {"BridgeMud": bridge_mud_material(tex, spec), "": stone}
     waters = water_material(mpc, mpc_names)
     hlod = hlod_layer()
+    for m_ in (ground, farm, field_far, stone, bridge["BridgeMud"]):
+        must_compile(m_)
 
     partitioned = new_level()
     place_meshes(man["tiles"], tiles, frame, "Terrain", ground, tag=TERRAIN_TAG, collision=True,
