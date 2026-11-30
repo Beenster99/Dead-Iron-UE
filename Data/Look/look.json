@@ -149,6 +149,10 @@
    "name": "Oil drum",
    "about": "A steel drum of oil"
   },
+  "prop:creeper": {
+   "name": "Creeper",
+   "about": "A low board on castors: lie on it and slide about under a truck"
+  },
   "prop:axle_stand": {
    "name": "Axle stand",
    "about": "Holds a raised truck up safely: set it under her, then let her down"

@@ -20,7 +20,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 43, "forty upgrades, as the plan has, the press and the work lights that stood in the shed, and the generator");
+		SIMTEST_CHECK(C.All().size() == 44, "forty upgrades, as the plan has, the press and the work lights that stood in the shed, the generator and the creeper");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");

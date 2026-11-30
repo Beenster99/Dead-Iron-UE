@@ -14,6 +14,7 @@
 #include "Gear/DICarryPlace.h"
 #include "Gear/DIGearState.h"
 #include "Gear/DIGearTest.h"
+#include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
 #include "Misc/Paths.h"
@@ -126,6 +127,7 @@ void UDIGearSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<ADICharacter> It(&InWorld); It; ++It) Arrived.Add(*It);
 	ADIGearTest::StartIfAsked(&InWorld);
+	ADILieTest::StartIfAsked(&InWorld);   // (-DILieTest: lying down and the creeper, Docs/Lie.md)
 }
 
 void UDIGearSubsystem::Deinitialize()

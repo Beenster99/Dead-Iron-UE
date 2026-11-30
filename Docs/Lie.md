@@ -59,6 +59,9 @@ frame.
   under them (only looked at, never bumped into) and no one can take it meanwhile. Getting up
   (`HostUnride`) leaves it where it is; the save keeps where it was. Rolling on it is `CreeperPace`,
   220 cm/s, and the eyes are the pad's height higher.
+- **Axle stands from underneath**: lying (on a creeper or the floor) you can't pick anything up, and the
+  look sees only axle stands (`UDICarryHands`): the mouse wheel winds the one you look at up or down, as
+  standing (Docs/Gear.md). The creeper never uses the wheel itself, so it never takes it from a stand.
 
 ## Checks
 
