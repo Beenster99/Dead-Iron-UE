@@ -88,6 +88,23 @@ void ADIBayTest::Tap(EDIKey K)
 
 FString ADIBayTest::Hints() const { return FString::Join(FDIPrompts::LastDrawn(), TEXT(" | ")); }
 
+namespace
+{
+	// Empty when her drawn winch line ends within EndCm of End and no point of it strays more than SpanCm from
+	// End; else what is wrong (0.5.0: every new truck's line ran off to the world's origin).
+	FString LineFault(const ADIRecoveryState* RS, const ADITruck* T, const FVector& End, double EndCm, double SpanCm)
+	{
+		TArray<FVector> Line;
+		if (!RS->WinchLineDrawn(T, Line)) return TEXT("no winch line is drawn");
+		if (FVector::Dist(Line.Last(), End) > EndCm)
+			return FString::Printf(TEXT("the line ends %.0f cm from where it should (at %s)"), float(FVector::Dist(Line.Last(), End)), *Line.Last().ToCompactString());
+		double Far = 0.0;
+		for (const FVector& P : Line) Far = FMath::Max(Far, FVector::Dist(P, End));
+		if (Far > SpanCm) return FString::Printf(TEXT("the line strays %.0f cm from its hook (allowed %.0f)"), float(Far), float(SpanCm));
+		return FString();
+	}
+}
+
 bool ADIBayTest::HintSays(const FString& Part) const
 {
 	for (const FString& L : FDIPrompts::LastDrawn())
@@ -357,6 +374,19 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		LookAt(Rest);
 		if (StepAge < 1.5) return;
+		// A truck just ordered: her cable spooled, only its last few centimetres out to the hook on her bumper.
+		{
+			const FString Bad = LineFault(RS, T, Rest - FVector(0.f, 0.f, 7.f), 20.0, 150.0);
+			if (!Bad.IsEmpty()) return Fail(TEXT("bay:hook-line"), TEXT("the Ranger's hook is home but ") + Bad);
+			FVector ScoutRest;
+			TArray<FVector> Line;
+			if (Rec->HookRest(S, ScoutRest) && RS->WinchLineDrawn(S, Line))
+			{
+				const FString BadScout = LineFault(RS, S, ScoutRest - FVector(0.f, 0.f, 7.f), 20.0, 150.0);
+				if (!BadScout.IsEmpty()) return Fail(TEXT("bay:hook-line"), TEXT("the Scout's hook is home but ") + BadScout);
+			}
+			Pass(TEXT("bay:hook-line"));
+		}
 		if (!HintSays(TEXT("hook"))) return Fail(TEXT("bay:hook-seen"), TEXT("in front of her bumper, looking at her winch's hook, nothing offers it"));
 		Pass(TEXT("bay:hook-seen (") + Hints() + TEXT(")"));
 		Tap(EDIKey::Hook);
@@ -395,6 +425,14 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		const FDIWinchSnap* W = RS->WinchOf(T);
 		if (W && W->OnTruck == S)
 		{
+			{
+				// Paid out to the Scout: the line ends at her hook and sags no further than its own length.
+				FVector Fair, HookAt;
+				Rec->Fairlead(T, Fair);
+				if (!RS->HookDrawnAt(*W, HookAt)) HookAt = Pt;
+				const FString Bad = LineFault(RS, T, HookAt, 30.0, FVector::Dist(Fair, HookAt) * 1.2 + 100.0);
+				if (!Bad.IsEmpty()) return Fail(TEXT("bay:hook-on"), TEXT("hooked to the Scout but ") + Bad);
+			}
 			Pass(FString::Printf(TEXT("bay:hook-on (the Scout's tow point %d)"), TowAt));
 			FVector Fair;
 			Rec->Fairlead(T, Fair);

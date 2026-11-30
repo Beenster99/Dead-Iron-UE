@@ -14,6 +14,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 - **The parts book is a printed book**: it opens at a contents page, a chapter for each vehicle with her sections (drivetrain, suspension, chassis...), and the parts list is printed a page at a time. Drop-down lists you can tick several lines in replace the rows of buttons, and the book fills the screen with smaller type so far more fits ([[shop]]).
 - **Vehicles are ordered from the parts book**: its first chapter is the order sheet for trucks, the trailer and the engine crane. The noticeboard now shows only the contracts ([[noticeboard]]).
+- **No more stray winch cable**: a truck now arrives with her cable wound in and her hook on the bumper. Before, every line (winch cable, rope or strap) was drawn running off to a far corner of the map ([[winch]]).
 - **Pick her condition when you order her**: each truck comes **New**, as a **Rough runner**, as one that **Won't run**, or as a **Wreck** to do up, cheaper the worse she is. The old Settings > Gameplay > How she's found is gone ([[noticeboard]]).
 
 ## 0.4.0, 30 November 2026
