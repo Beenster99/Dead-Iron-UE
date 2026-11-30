@@ -221,6 +221,11 @@ bool Book::Load(const Json& J, std::string* Error)
 		if (const Json* K = E.Get("kit"))
 			if (K->IsObject())
 				for (const auto& KV : K->O) U.Kit[KV.first] = int(KV.second.N);
+		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
+		U.Rim = E.Num("rim", 0.0);
+		if (const Json* Tk = E.Get("takes"))
+			if (Tk->IsArray())
+				for (const Json& R : Tk->A) U.Takes.push_back({R.At(0), R.At(1), R.At(2), R.At(3)});
 		if (const Json* Ed = E.Get("edits"))
 			if (Ed->IsArray())
 				for (const Json& X : Ed->A)
@@ -301,7 +306,7 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 	if (C.empty())
 	{
 		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}, {"wheel", "wheel"},
-			{"axle", "axle"}};
+			{"axle", "axle"}, {"nose", "blade mounts"}, {"tail", "spade mounts"}, {"cover", "bed sides"}, {"cage", "cab inside"}};
 		std::string Name = U.Point;
 		for (auto& T : Types)
 			if (U.Point == T[0]) Name = T[1];
@@ -366,7 +371,14 @@ bool Overlap(const Upgrade& A, const Upgrade& B)
 	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
 	for (int I = 0; I < 3; ++I)
 		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
-	return true;
+	// (A ring round the rim of its box, V5's spotlight ring: one wholly inside its open middle is clear of it.)
+	const auto Inside = [](const Upgrade& R, const Upgrade& O) {
+		if (R.Rim <= 0) return false;
+		for (int I : {0, 2})
+			if (std::fabs(O.Offset[I] - R.Offset[I]) + O.Size[I] / 2 > R.Size[I] / 2 - R.Rim + 1e-6) return false;
+		return true;
+	};
+	return !Inside(A, B) && !Inside(B, A);
 }
 
 double PeakKw(const Json& Sim)

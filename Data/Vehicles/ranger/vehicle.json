@@ -28,7 +28,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 7000,
- "triangles": 32218,
+ "triangles": 32010,
  "zFighting": {
   "found": 24,
   "foundArea": 0.17845,
@@ -1730,7 +1730,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2894,
+   "triangles": 2686,
    "pivot": [
     0,
     0,
@@ -1760,7 +1760,7 @@
      "paintable": false,
      "color": [
       0.0246,
-      0.0285,
+      0.0286,
       0.0268
      ],
      "metallic": 0.6,
@@ -1819,9 +1819,9 @@
      "finish": "cat_raw_steel",
      "paintable": false,
      "color": [
-      0.4903,
-      0.4906,
-      0.4908
+      0.4917,
+      0.4919,
+      0.4922
      ],
      "metallic": 1,
      "roughness": 0.55
@@ -10875,7 +10875,8 @@
    "price": 110,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
   },
   {
    "id": "upg_roofRack",
@@ -10972,6 +10973,410 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+  },
+  {
+   "id": "upg_canvasTilt",
+   "group": "part",
+   "label": "Canvas tilt",
+   "file": "parts/upg_canvasTilt.glb",
+   "triangles": 264,
+   "pivot": [
+    0.0,
+    2.27,
+    -1.825
+   ],
+   "pivotUE": [
+    -182.5,
+    0.0,
+    227.0
+   ],
+   "bounds": {
+    "min": [
+     -1.096,
+     1.49,
+     -3.3
+    ],
+    "max": [
+     1.096,
+     3.05,
+     -0.35
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.092,
+      0.1081,
+      0.0592
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 75,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -1.065,
+     -0.76,
+     -1.415
+    ],
+    [
+     1.065,
+     -0.76,
+     -1.415
+    ],
+    [
+     -1.065,
+     -0.76,
+     0.0
+    ],
+    [
+     1.065,
+     -0.76,
+     0.0
+    ],
+    [
+     -1.065,
+     -0.76,
+     1.415
+    ],
+    [
+     1.065,
+     -0.76,
+     1.415
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "canvasTilt",
+   "point": "cover",
+   "pointLabel": "bed sides",
+   "price": 380,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Steel hoops and a canvas sheet over the Ranger's bed. Her load is held in by it, so it stacks up to the hoops (1.5 m over her floor) instead of 1.2 m, out of the rain.",
+   "slot": "bedBody"
+  },
+  {
+   "id": "upg_hardBody",
+   "group": "part",
+   "label": "Hard body",
+   "file": "parts/upg_hardBody.glb",
+   "triangles": 228,
+   "pivot": [
+    0.0,
+    2.27,
+    -1.825
+   ],
+   "pivotUE": [
+    -182.5,
+    0.0,
+    227.0
+   ],
+   "bounds": {
+    "min": [
+     -1.154,
+     1.486,
+     -3.306
+    ],
+    "max": [
+     1.154,
+     3.05,
+     -0.344
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.092,
+      0.1081,
+      0.0592
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 340,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -1.085,
+     -0.76,
+     -1.275
+    ],
+    [
+     1.085,
+     -0.76,
+     -1.275
+    ],
+    [
+     -1.085,
+     -0.76,
+     0.0
+    ],
+    [
+     1.085,
+     -0.76,
+     0.0
+    ],
+    [
+     -1.085,
+     -0.76,
+     1.275
+    ],
+    [
+     1.085,
+     -0.76,
+     1.275
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "hardBody",
+   "point": "cover",
+   "pointLabel": "bed sides",
+   "price": 1400,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A steel box body on the Ranger's bed with rear doors and a locker each side. Her load stacks to its roof (1.6 m), and the lockers carry a strap and a shovel more. Heavier than the tilt.",
+   "slot": "bedBody"
+  },
+  {
+   "id": "upg_spotlightRing",
+   "group": "part",
+   "label": "Spotlight ring",
+   "file": "parts/upg_spotlightRing.glb",
+   "triangles": 288,
+   "pivot": [
+    0.0,
+    2.8002,
+    0.61
+   ],
+   "pivotUE": [
+    61.0,
+    0.0,
+    280.02
+   ],
+   "bounds": {
+    "min": [
+     -1.117,
+     2.7962,
+     -0.177
+    ],
+    "max": [
+     1.117,
+     3.2512,
+     1.397
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.092,
+      0.1081,
+      0.0592
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 28,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -1.055,
+     0.0,
+     -0.725
+    ],
+    [
+     -1.055,
+     0.0,
+     0.725
+    ],
+    [
+     1.055,
+     0.0,
+     -0.725
+    ],
+    [
+     1.055,
+     0.0,
+     0.725
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "spotlightRing",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 380,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A tube ring round the Ranger's cab roof with a lamp on each side looking out, on her work lamps switch: the ground all round her lit for a night's work. A drain on her batteries with the engine off.",
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 0,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50,
+     "at": [
+      0.0,
+      3.1812,
+      1.397
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50,
+     "at": [
+      0.0,
+      3.1812,
+      -0.177
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": -90,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50,
+     "at": [
+      1.117,
+      3.1812,
+      0.61
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": 90,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50,
+     "at": [
+      -1.117,
+      3.1812,
+      0.61
+     ]
+    }
+   ]
   }
  ],
  "levers": [

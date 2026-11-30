@@ -3776,7 +3776,166 @@
    "price": 110,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery."
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
+  },
+  {
+   "id": "upg_workshopFitOut",
+   "group": "part",
+   "label": "Workshop fit-out",
+   "file": "parts/upg_workshopFitOut.glb",
+   "triangles": 300,
+   "pivot": [
+    0.0,
+    0.64,
+    0.0
+   ],
+   "pivotUE": [
+    0.0,
+    0.0,
+    64.0
+   ],
+   "bounds": {
+    "min": [
+     -0.6,
+     0.65,
+     -1.44
+    ],
+    "max": [
+     0.6,
+     1.65,
+     1.43
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1001,
+      0.117,
+      0.0629
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0276,
+      0.0299,
+      0.0312
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.33,
+      0.33,
+      0.31
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 140,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.42,
+     0.872,
+     0.95
+    ],
+    [
+     -0.28,
+     0.872,
+     0.95
+    ],
+    [
+     -0.42,
+     0.872,
+     1.1
+    ],
+    [
+     -0.28,
+     0.872,
+     1.1
+    ],
+    [
+     -0.585,
+     0.01,
+     -0.485
+    ],
+    [
+     -0.585,
+     0.01,
+     0.835
+    ],
+    [
+     -0.12,
+     0.05,
+     -1.05
+    ],
+    [
+     0.54,
+     0.05,
+     -1.05
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "workshopFitOut",
+   "point": "bed",
+   "pointLabel": "bed",
+   "price": 2600,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed.",
+   "press": [
+    0.21,
+    1.07,
+    -1.37
+   ],
+   "slot": "bedFitting"
   }
  ],
  "upgradeAllowanceKg": 150

@@ -31,6 +31,7 @@
 #include "GameFramework/Pawn.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
+#include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include <memory>
@@ -75,12 +76,15 @@ struct FDITruckControls
 	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
 	UPROPERTY() bool bWorkLights = false; // the work lamps' switch (her cab's, or the one rear work lamps bring: Docs/VehicleUpgrades.md)
 	UPROPERTY() bool bHeater = false;     // (V4) a heater and demister's switch, on its panel on her console
+	UPROPERTY() bool bBlade = false;      // (V5) her dozer blade's switch: down (Sim/VehicleUpgrades/GroundKit)
+	UPROPERTY() bool bSpade = false;      // (V5) her recovery spade's switch: down
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
+			   bBlade == O.bBlade && bSpade == O.bSpade;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -263,6 +267,9 @@ public:
 	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
 	const TArray<FDIUpgradeControl>& UpgradeControls() const { return UpControls; }
 	const TArray<FDIUpgradeGauge>& UpgradeGauges() const { return UpGauges; }
+	// (V5) Where the field press an upgrade part carries has its bed ("press" on its place, vehicle.json's
+	// frame), by part: the workshop fit-out's.
+	const TMap<FName, DeadIronSim::V3>& UpgradePresses() const { return UpPresses; }
 	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
 	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
 	// compressor on her to work"), said on its line. Every machine.
@@ -274,6 +281,8 @@ public:
 	// button, a lever the other way; bHeld: the button is still down, for the starter). Hands-off tests
 	// press it through here, as a click does.
 	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
+	// A cab control of hers as the pick sees it now (a lever's knob where it stands), for the checks.
+	bool CabControlNow(const std::string& Id, DeadIronSim::CabControl& Out) const;
 	bool PressCabControl(const FString& Id, bool bBack = false);
 	// Her headlamps' switch thrown, on her driver's machine (the Lights key, LB + X, the LAMPS switch in the cab).
 	void OnLights();
@@ -435,6 +444,7 @@ private:
 	TArray<FDIUpgradeBeam> UpBeams;
 	TArray<FDIUpgradeControl> UpControls;
 	TArray<FDIUpgradeGauge> UpGauges;
+	TMap<FName, DeadIronSim::V3> UpPresses;
 	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
 	TMap<FString, FString> UpLacking;
 	bool bWorkLampsOn = false;
@@ -451,6 +461,9 @@ private:
 	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
 	void CabFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
+	// Her seat with her levers where they stand now (each lever's knob and shaft, Sim/Dash/Levers
+	// LiveLever), for the pick: AimedCab points into it.
+	DeadIronSim::CabSeat LiveSeat;
 	bool bCabStarterHeld = false;
 	// The mouse's hand in the cab: what it holds, the lever's grip, the drag waiting to be worked in.
 	FString GripId;

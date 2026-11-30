@@ -10,13 +10,13 @@ covers: Docs/Haul.md
 Towing kits from the Vehicle upgrades chapter of the parts book ([[vehicle-upgrades]]). Bolt them on like
 any part.
 
-## Towing a truck on an underlift or winch bar
+## Towing a truck by her front
 
 1. Back the tow truck up to the broken-down truck's nose: the underlift's cradle, or the end of the
-   winch bar, within a couple of metres of her front tow points, both facing the same way.
+   A-frame bar, within a couple of metres of her front tow points, both facing the same way.
 2. Walk to the broken-down truck's front, look at it with empty hands and click **Left mouse** (a
    controller's **A**). She goes on with a clunk and her handbrake comes off.
-3. Drive off gently. On the underlift her front wheels come up off the ground; on the winch bar she rolls
+3. Drive off gently. On the underlift her front wheels come up off the ground; on the bar she rolls
    on all her wheels and steers herself after you.
 4. Click her front again to let her down. Her handbrake goes on.
 

@@ -13,3 +13,6 @@ set(DI_FIX
 di_sim_test(fix_test fix_test.cpp ${DI_FIX})
 # Her hand levers outside the cab, as they are drawn turning (Fix/HandLevers).
 di_sim_test(hand_levers_test hand_levers_test.cpp ${DI_SIM}/Fix/HandLevers.cpp ${DI_SIM}/Vehicle/SimJson.cpp)
+# Diagnosis: every fault's player diagnosis, the help's "Diagnosing faults" topics, and the cheat page
+# "What's wrong with her?" for real dealt trucks (Fix/Diagnosis, read by the game's help parser).
+di_sim_test(diagnosis_test diagnosis_test.cpp ${DI_FIX} ${DI_SIM}/Fix/Diagnosis.cpp ${DI_SIM}/Help/Help.cpp)

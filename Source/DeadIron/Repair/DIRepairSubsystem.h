@@ -36,6 +36,8 @@ public:
 	// The bench presses in the level (found once, and again if one goes).
 	const TArray<TWeakObjectPtr<AActor>>& Presses();
 	static bool IsPress(const AActor* A);
+	// (A press made or taken away after the level began: a trailer's field press, Vehicle upgrades V5.)
+	void PressesChanged() { bPressesFound = false; }
 	// Where a part lies on a press's bed (its bottom's middle, its long way front to back).
 	static FTransform BedOf(const AActor* Press);
 	// What lies in a press (every machine: the loose part stowed on it), or null.

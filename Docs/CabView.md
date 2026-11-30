@@ -19,7 +19,13 @@ sat 8 cm under the hull's top plate.
 ## In the game
 
 - `Sim/Vehicle/Cab.h` reads the file (`ReadCabs`) and picks the control looked at (`PickCabControl`:
-  the one the look passes nearest, as a share of its reach, within 1.6 m).
+  the one the look passes nearest, as a share of its reach, within 1.6 m). A floor lever or gear stick
+  is taken where it stands now, not where it stood upright: `ADITruck` turns each lever's knob with its
+  pose (`LiveLever` in `Sim/Dash/Levers.h`) and the look is measured to the nearest point of its shaft,
+  pivot to knob, within 5 cm (`KnobReach`). Before, a lever was a 17 cm ball round its upright knob, and
+  the Ranger's levers stand 11 cm apart, so looking at the blue diff lock often took the red front-axle
+  lever. `SimTest/Dash/dash_test.cpp` section 9 looks at every lever's knob, the middle and most of its
+  shaft in every notch of every kind and checks that lever is taken.
 - `ADITruck::ApplyView` puts the camera on her spring arm at the eye (less her centre of mass, which is
   her root), with no arm length, lag or collision, and turns it with her: in the cab the controller's
   rotation is the head's turn relative to her nose (yaw within 160 degrees, pitch -75 to 70), so she
