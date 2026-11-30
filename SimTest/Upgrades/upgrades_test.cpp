@@ -20,7 +20,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 44, "forty upgrades, as the plan has, the press and the work lights that stood in the shed, the generator and the creeper");
+		SIMTEST_CHECK(C.All().size() == 39, "the plan's forty, the press, the work lights, the generator and the creeper, less the five dropped (engine crane, winch cable and motor: sold elsewhere; concrete floor, second bay: the shed has them)");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -109,7 +109,7 @@ int main()
 			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there;
 			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md.)
 			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper")
-				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight, (U.Id + " does something").c_str());
+				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds, (U.Id + " does something").c_str());
 	}
 	{
 		FOwned O;

@@ -5,16 +5,32 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.5.2 (next build)
+## 0.6.0 (next build)
+
+New to play since 0.5.2:
+- Vehicle upgrades V0 to V4: fitting points, wheels and running gear, engine, fuel, electrics and the
+  wading kit, recovery gear, a cab kit; real hooks and steel lifting eyes.
+- Tools and shed: a digital torque wrench replaces the spanner; axle stands; lie on the floor and roll
+  about on a creeper; delivery shelves, a Shelving upgrade and a ringing telephone; work lights plug
+  into wall sockets or the generator; the sandblaster stops when let go; wheel nuts; hoist chains meet
+  bumpers and the engine eye.
+- What you look at is named in the prompt box; every sound carries only so far.
+- Fixes: dash needles drawn properly; the pit; a new game has no free grit or primer; the upgrades
+  page lists only what is on sale; in co-op, parts put down lie on the floor for the guest.
+
+## 0.5.2 (30 November 2026)
+
+Build 11, from main e5687de. Exe built 13:21 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.5.2\Windows\DeadIronUE-0.5.2.exe`, 4.56 GB.
+Known issues: the gate was stopped early while the person played; props failed on the dash needles
+(fixed by #222), the pit test failed, and the co-op check failed because the test itself hosted an
+uncooked map on a busy port (fixed by #231).
 
 Fixes to 0.5.1:
 - The estate ground draws properly again. 0.5.1's ground material didn't compile, so it showed the
   grey checker, the pit looked filled and trucks looked sunk.
 - Water colour and the restored bridges; cab dial faces and the chase camera coming back behind her;
   engine and winch levers that move; the pit check.
-- A digital torque wrench replaces the spanner on key 2 (a new model from the person's pictures): set up
-  and down with the mouse wheel or D-pad, it shows its reading on its LCD, lights its LEDs and beeps at
-  the torque it's set to. Bolts done up short of their torque are left slack until pulled up.
 
 ## 0.5.1 (30 November 2026)
 
