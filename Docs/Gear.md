@@ -36,6 +36,14 @@ clear, red where it hits something (`ECC_PhysicsBody`); a notch on its far side.
 The workshop's loose parts, the kit's things (`Gear/DICarryHands`) and the equipment all use it. The host
 checks a put-down is within the furthest the square reaches (`DeadIronGear::HostCanPutDown`).
 
+On a shelf (the person, 2026-11-30: "Items should be placeable on these shelves"): when the look lands on
+a shed prop tagged `DIShelf` (every steel rack: the delivery and supplies shelves and the Shelving
+upgrade's, `"collide": "complex"` in `Data/Shed/layout.json` so each board is hit), the square goes on the
+board looked at (`FDICarryPlace::bShelf`), or the board just behind a front edge or an upright, if it is
+within `ShelfReach` (220 cm) across the floor and `ShelfTop` (200 cm) up (`Sim/Gear CanReachShelf`). The
+same box test turns it red where the thing is too tall for the gap. The host's `HostCanPutDown` already
+allows the height. Checked on the PC by `shop_test`'s `shelf-place` step.
+
 ## The shed's equipment
 
 `Data/Gear/gear.json` names the shed props that move (by `prop`: the actor tag `Prop:<prop>` that

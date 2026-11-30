@@ -372,7 +372,7 @@ const TArray<FString>& ADISoundCheck::Required()
 		R.Add(FString::Printf(TEXT("Fix/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
 	// The workshop's tools (Workshop/DIWorkshopHands.cpp) and the solenoid's click and the lift pump.
-	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C"), TEXT("torque_beep_0")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
+	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C"), TEXT("torque_beep_0"), TEXT("telephone_ring_0")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/ratchet_A_%02d"), I));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/pump_C_%02d"), I));
 	for (int32 I = 0; I <= 7; ++I) R.Add(FString::Printf(TEXT("Workshop/clink_A_%02d"), I));

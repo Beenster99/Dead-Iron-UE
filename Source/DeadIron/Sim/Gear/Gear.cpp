@@ -61,6 +61,8 @@ bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth)
 	return std::sqrt(Dx * Dx + Dy * Dy) <= Far && std::fabs(Dz) <= 250.0;
 }
 
+bool CanReachShelf(double Dx, double Dy, double Dz) { return std::sqrt(Dx * Dx + Dy * Dy) <= ShelfReach && Dz >= -5.0 && Dz <= ShelfTop; }
+
 double Wrap(double Deg)
 {
 	double D = std::fmod(Deg + 180.0, 360.0);

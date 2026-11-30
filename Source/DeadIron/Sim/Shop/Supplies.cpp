@@ -94,6 +94,14 @@ double Shelf::Have(const std::string& Key) const
 	return It == Amounts.end() ? 0.0 : It->second;
 }
 
+double Shelf::HaveOf(const std::string& Class) const
+{
+	double Sum = 0.0;
+	for (const auto& KV : Amounts)
+		if (KV.first.compare(0, Class.size(), Class) == 0) Sum += KV.second;
+	return Sum;
+}
+
 void Shelf::Add(const std::string& Key, double Amount) { Set(Key, Have(Key) + Amount); }
 void Shelf::Set(const std::string& Key, double Amount) { Amounts[Key] = std::max(0.0, Amount); }
 

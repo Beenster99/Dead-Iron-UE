@@ -181,6 +181,10 @@
    "name": "Bench press",
    "about": "Presses bent parts straight: carry a part to it to lay it in"
   },
+  "prop:box_cardboard": {
+   "name": "Box of blast grit",
+   "about": "The grit in stock for the sandblaster"
+  },
   "prop:cardboard_box_01": {
    "name": "Cardboard box",
    "about": "Odds and ends in a box"

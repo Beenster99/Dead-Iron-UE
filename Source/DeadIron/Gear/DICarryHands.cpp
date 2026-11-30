@@ -134,7 +134,7 @@ void UDICarryHands::Local()
 			K->TakeWorkPress(Claim);
 			if (Place.bShown && Place.bOk) ServerLayKit(Place.ActorAt.GetLocation(), Place.Yaw);
 			else if (bDropJust) ServerDropKit();
-			else K->Say(TEXT("No room there: move the square (mouse wheel, or look at the floor)"));
+			else K->Say(TEXT("No room there: move the square (mouse wheel, or look at the floor or a shelf)"));
 		}
 		return;
 	}

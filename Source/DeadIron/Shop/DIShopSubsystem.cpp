@@ -8,6 +8,7 @@
 #include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
+#include "Gear/DICarryPlace.h"
 #include "Kit/DIKitItem.h"
 #include "Kit/DIKitTable.h"
 #include "Misc/FileHelper.h"
@@ -31,6 +32,9 @@
 
 const FName UDIShopSubsystem::BookTag(TEXT("DIShopBook"));
 const FName UDIShopSubsystem::DeliveryTag(TEXT("DIShopDelivery"));
+const FName UDIShopSubsystem::ShelfTag(TEXT("DIShopShelf"));
+const FName UDIShopSubsystem::FirstShelfTag(TEXT("DIShopShelfFirst"));
+const TCHAR* UDIShopSubsystem::StockTagStart = TEXT("DIShopStock_");
 
 namespace
 {
@@ -351,6 +355,161 @@ bool UDIShopSubsystem::DeliverySpot(FTransform& Out)
 	return true;
 }
 
+TArray<AActor*> UDIShopSubsystem::Racks()
+{
+	Tagged(ShelfTag, RackList, RacksLookedAt);
+	TArray<AActor*> Out;
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+		for (const TWeakObjectPtr<AActor>& W : RackList)
+		{
+			AActor* A = W.Get();
+			// (A rack of the shelves upgrade stands hidden, without collision, until it is bought.)
+			if (!A || A->IsHidden() || !A->GetActorEnableCollision()) continue;
+			if (A->ActorHasTag(FirstShelfTag) == (Pass == 0)) Out.Add(A);
+		}
+	return Out;
+}
+
+int32 UDIShopSubsystem::StockProps()
+{
+	UWorld* W = GetWorld();
+	if (!W) return 0;
+	StockList.RemoveAll([](const TWeakObjectPtr<AActor>& A) { return !A.IsValid(); });
+	if (StockList.Num() > 0 || (StockLookedAt >= 0.0 && W->GetTimeSeconds() - StockLookedAt < 2.0)) return StockList.Num();
+	StockLookedAt = W->GetTimeSeconds();
+	for (TActorIterator<AActor> It(W); It; ++It)
+		for (const FName& T : It->Tags)
+			if (T.ToString().StartsWith(StockTagStart, ESearchCase::IgnoreCase))
+			{
+				StockList.Add(*It);
+				break;
+			}
+	return StockList.Num();
+}
+
+void UDIShopSubsystem::ShowStock()
+{
+	// (Again only when the shelf has changed here, or the props have just been found.)
+	const int32 Props = StockProps();
+	if (Props == 0 || (StockFor == ShelfCount && StockSeen == Props)) return;
+	StockFor = ShelfCount;
+	StockSeen = Props;
+	const int32 Start = FCString::Strlen(StockTagStart);
+	for (const TWeakObjectPtr<AActor>& W : StockList)
+	{
+		AActor* A = W.Get();
+		if (!A) continue;
+		bool bShow = false;
+		// (A tag's letters may come back in another case: classes are lower case, compared so.)
+		for (const FName& T : A->Tags)
+			if (T.ToString().StartsWith(StockTagStart, ESearchCase::IgnoreCase)) bShow = bShow || OnShelf.HaveOf(U8(T.ToString().Mid(Start).ToLower())) > 0.001;
+		A->SetActorHiddenInGame(!bShow);
+		A->SetActorEnableCollision(bShow);
+	}
+}
+
+int32 UDIShopSubsystem::StockShown()
+{
+	ShowStock();
+	int32 N = 0;
+	for (const TWeakObjectPtr<AActor>& W : StockList)
+		if (W.IsValid() && !W->IsHidden()) ++N;
+	return N;
+}
+
+bool UDIShopSubsystem::ShelfPlace(const FVector& Size, FVector& OutFoot, FQuat& OutTurn)
+{
+	UWorld* W = GetWorld();
+	if (!W) return false;
+	if (ShelvedFrame != GFrameCounter)
+	{
+		ShelvedFrame = GFrameCounter;
+		ShelvedNow.Reset();
+	}
+	StockProps();
+	// It takes a square of a board as wide as its longer side (so it may lie either way round).
+	const double Side = FMath::Max3(Size.X, Size.Y, 8.0);
+	const double Tall = FMath::Max(Size.Z, 4.0);
+	for (AActor* Rack : Racks())
+	{
+		const FBox Box = FDICarryPlace::LocalBox(Rack);
+		const FTransform T = Rack->GetActorTransform();
+		const FVector Ext = Box.GetExtent(), Mid = Box.GetCenter();
+		const bool bAlongX = Ext.X >= Ext.Y;
+		const double Wide = 2.0 * (bAlongX ? Ext.X : Ext.Y) * FMath::Abs(bAlongX ? T.GetScale3D().X : T.GetScale3D().Y);
+		const double Deep = 2.0 * (bAlongX ? Ext.Y : Ext.X) * FMath::Abs(bAlongX ? T.GetScale3D().Y : T.GetScale3D().X);
+		// (8 cm for its uprights, 4 cm between things.)
+		const int32 Columns = FMath::FloorToInt32((Wide - 8.0) / (Side + 4.0));
+		if (Columns < 1 || Side > Deep) continue;
+		const FVector Along = T.GetRotation().RotateVector(bAlongX ? FVector::ForwardVector : FVector::RightVector);
+		const FVector Top = T.TransformPosition(FVector(Mid.X, Mid.Y, Box.Max.Z)), Bottom = T.TransformPosition(FVector(Mid.X, Mid.Y, Box.Min.Z));
+		// Its boards: every flat top under its middle, by its own triangles (the top of the rack too).
+		TArray<double> Boards;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIShopShelf), true);
+		double From = Top.Z + 5.0;
+		for (int32 N = 0; N < 12 && From > Bottom.Z + 2.0; ++N)
+		{
+			FHitResult Hit;
+			if (!Rack->ActorLineTraceSingle(Hit, FVector(Top.X, Top.Y, From), FVector(Top.X, Top.Y, Bottom.Z - 1.0), ECC_Visibility, Q)) break;
+			if (Hit.ImpactNormal.Z > 0.7 && (Boards.Num() == 0 || Boards.Last() - Hit.ImpactPoint.Z > 8.0)) Boards.Add(Hit.ImpactPoint.Z);
+			From = Hit.ImpactPoint.Z - 2.0;
+		}
+		// Within reach, the ones nearest the waist first.
+		Boards.RemoveAll([&](double Z) { return Z - Bottom.Z > 175.0; });
+		Boards.Sort([&](double A, double B) { return FMath::Abs(A - Bottom.Z - 100.0) < FMath::Abs(B - Bottom.Z - 100.0); });
+		const double Step = (Wide - 8.0) / Columns;
+		for (const double Z : Boards)
+			for (int32 C = 0; C < Columns; ++C)
+			{
+				const FVector Mid2 = Top + Along * (-0.5 * (Wide - 8.0) + Step * (C + 0.5));
+				const FVector Foot(Mid2.X, Mid2.Y, Z);
+				bool bTaken = false;
+				for (const FVector& P : ShelvedNow) bTaken = bTaken || (FVector::Dist2D(P, Foot) < Side && FMath::Abs(P.Z - Z) < 30.0);
+				// (Never where the stock of supplies stands, shown or not yet.)
+				for (const TWeakObjectPtr<AActor>& St : StockList)
+					if (St.IsValid()) bTaken = bTaken || St->GetComponentsBoundingBox(true).ExpandBy(FVector(Side * 0.5, Side * 0.5, 4.0)).IsInside(Foot + FVector(0.0, 0.0, 2.0));
+				if (bTaken) continue;
+				const FVector Half(Side * 0.45, Side * 0.45, Tall * 0.45);
+				if (W->OverlapBlockingTestByChannel(Foot + FVector(0.0, 0.0, Tall * 0.5 + 3.0), T.GetRotation(), ECC_PhysicsBody, FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(DIShopShelfRoom), false)))
+					continue;
+				OutFoot = Foot;
+				OutTurn = T.GetRotation();
+				return true;
+			}
+	}
+	return false;
+}
+
+bool UDIShopSubsystem::HostShelve(ADIKitItem* Item)
+{
+	if (!IsHost() || !Item) return false;
+	const FVector Scale = Item->GetActorScale3D();
+	FBox Box = FDICarryPlace::LocalBox(Item);
+	Box = FBox(Box.Min * Scale, Box.Max * Scale);
+	Box = FBox(Box.Min.ComponentMin(Box.Max), Box.Min.ComponentMax(Box.Max));
+	FVector Foot;
+	FQuat Turn;
+	if (!ShelfPlace(Box.GetSize(), Foot, Turn)) return false;
+	// The middle of its bottom on the board (half a centimetre proud: it settles by its own weight).
+	const FVector Mid = Box.GetCenter();
+	Item->HostLay(FTransform(Turn, Foot - Turn.RotateVector(FVector(Mid.X, Mid.Y, Box.Min.Z)) + FVector(0.0, 0.0, 0.5), Scale));
+	ShelvedNow.Add(Foot);
+	return true;
+}
+
+bool UDIShopSubsystem::ByDelivery(const AActor* A, const FVector& Near)
+{
+	if (!A) return false;
+	const FVector At = A->GetComponentsBoundingBox().GetCenter();
+	if (FVector::Dist2D(At, Near) <= 400.0) return true;
+	for (const AActor* Rack : Racks())
+	{
+		const FBox B = Rack->GetComponentsBoundingBox().ExpandBy(FVector(40.0, 40.0, 60.0));
+		if (B.IsInside(At)) return true;
+	}
+	return false;
+}
+
 int32 UDIShopSubsystem::Purse() const
 {
 	const UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
@@ -450,6 +609,8 @@ int32 UDIShopSubsystem::HostDeliverDue(double Now)
 		const DeadIronShop::EGrade Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(D.Grade, 0, 2));
 		AActor* A = HostMake(*I, D.Place, NextPlace(nullptr), true, FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(*I, Grade, D.Day)));
 		if (!A) { Back += D.Paid; continue; }
+		// (A can or a pair of batteries: on the shelves while there is room, the floor slot kept for the next.)
+		if (I->Aisle == DeadIronShop::EAisle::Consumables && HostShelve(Cast<ADIKitItem>(A))) --NextSlot;
 		FGoods G;
 		G.Thing = A;
 		G.Sku = D.Sku;
@@ -537,7 +698,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		Say = Why.IsEmpty() ? TEXT("The team's money isn't here.") : Why;
 		return false;
 	}
-	int32 Made = 0, Back = 0, Shelved = 0;
+	int32 Made = 0, Back = 0, Shelved = 0, Racked = 0;
 	for (const DeadIronShop::Line& B : Basket)
 	{
 		const DeadIronShop::Item& I = *C.Find(B.Sku);
@@ -579,6 +740,13 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		{
 			AActor* A = HostMake(I, Place, NextPlace(By), true, Finish);
 			if (!A) { Back += Each; continue; }
+			// A consumable that comes as a thing (a can, a pair of batteries) goes on the shelves while they
+			// have room (the person, 2026-11-30); the floor slot is kept for the next thing.
+			if (I.Aisle == DeadIronShop::EAisle::Consumables && HostShelve(Cast<ADIKitItem>(A)))
+			{
+				--NextSlot;
+				++Racked;
+			}
 			if (B.Grade != DeadIronShop::EGrade::New)
 			{
 				++Bought.FindOrAdd(BoughtKey(I.Sku, B.Grade));
@@ -602,7 +770,8 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	Say = FString::Printf(TEXT("Ordered: %s, %s. %s"), *What, *Money(Total - Back),
 		bByRadio ? *FString::Printf(TEXT("The van will have it on the shed's delivery spot in about %d minutes."), FMath::RoundToInt(float(TradeRules().RadioWait / 60.0)))
 		: Shelved == Made ? TEXT("On the shelf of supplies in the shed now.")
-		: Shelved > 0 ? TEXT("The supplies are on the shelf, the rest on the delivery spot in the shed.")
+		: Shelved + Racked == Made ? TEXT("On the shelves in the shed now.")
+		: Shelved + Racked > 0 ? TEXT("Some is on the shelves, the rest on the delivery spot in the shed.")
 		: DeliverySpot(Spot) ? TEXT("On the delivery spot in the shed now.") : TEXT("Laid in front of you."));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s ordered %s for %d (%d made, %d given back)"), By ? *By->GetName() : TEXT("someone"), *What, Total, Made, Back);
 	return Made > 0;
@@ -618,7 +787,7 @@ int32 UDIShopSubsystem::HostSendBack(APawn* By, FString& Say)
 	for (FGoods& G : Goods)
 	{
 		AActor* A = G.Thing.Get();
-		if (!A || !Lying(A) || FVector::Dist2D(A->GetComponentsBoundingBox().GetCenter(), Near) > 400.0) continue;
+		if (!A || !Lying(A) || !ByDelivery(A, Near)) continue;
 		// (A can that's been poured from stays: it's used.)
 		if (const ADIKitItem* K = Cast<ADIKitItem>(A))
 			if (K->Amount() < G.Amount - 0.01f) continue;
@@ -633,7 +802,7 @@ int32 UDIShopSubsystem::HostSendBack(APawn* By, FString& Say)
 	Goods.RemoveAll([](const FGoods& G) { return !G.Thing.IsValid(); });
 	if (Count == 0)
 	{
-		Say = TEXT("Nothing unused is lying by the delivery spot to send back.");
+		Say = TEXT("Nothing unused is lying by the delivery spot or on the shelves to send back.");
 		return 0;
 	}
 	if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostRefund(TEXT("Parts book: sent back"), Pounds);
@@ -742,7 +911,10 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 void UDIShopSubsystem::Tick(float DeltaTime)
 {
 	UWorld* W = GetWorld();
-	if (!W || !IsHost()) return;
+	if (!W) return;
+	// Every machine: the stock on the supplies shelves follows the shelf of supplies.
+	ShowStock();
+	if (!IsHost()) return;
 	// Every player on foot gets their hands at the book.
 	HandsClock += DeltaTime;
 	if (HandsClock < 1.0) return;

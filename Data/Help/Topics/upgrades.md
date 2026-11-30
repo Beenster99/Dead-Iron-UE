@@ -31,7 +31,7 @@ the battery charger go on the workbench). Others are listed as coming later, wit
 | **Work lights** | £160 | Three portable lights for working late: tripod, wheeled flood and a low one for underneath ([[work-lights]]) |
 | **Generator** | £240 | A 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]) |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
-| **Shelving** | £160 | A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
+| **Shelving** | £160 | Empty steel racks along the walls to put your own things on ([[carrying]]); deliveries go on them when the delivery shelves are full ([[shop]]). A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
 | **Roof gutters and water butt** | £120 | A can of water always under the butt's tap, outside the front corner |
 | **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |

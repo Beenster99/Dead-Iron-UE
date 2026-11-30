@@ -53,6 +53,9 @@ class Shelf
 {
 public:
 	double Have(const std::string& Key) const;
+	// All there is of a class of supplies: every name that starts with Class ("paint": all sixteen colours;
+	// "coat": the four top coats; "grit", "primer"). What the stock on the shed's supplies shelves shows.
+	double HaveOf(const std::string& Class) const;
 	void Add(const std::string& Key, double Amount);
 	void Set(const std::string& Key, double Amount);
 	// "" if there is enough for the job on that much area, else what to say ("Not enough red paint on

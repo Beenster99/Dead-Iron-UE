@@ -10,6 +10,7 @@
 
 #include <cctype>
 #include <cstdio>
+#include <fstream>
 #include <set>
 #include <string>
 
@@ -343,6 +344,34 @@ int main()
 		for (int N = 0; N < Palette::Count; ++N) { J.Act = EAct::Paint; J.Colour = N; J.Finish = Palette::Finish(N % Palette::FinishCount); Keys.insert(SupplyFor(J)); }
 		for (int N = 0; N < Palette::CoatCount; ++N) { J.Act = EAct::Coat; J.Finish = Palette::Coat(N); Keys.insert(SupplyFor(J)); }
 		SIMTEST_CHECK(Keys.size() == 22, "22 things the tools use");
+		// The stock on the supplies shelves (the person, 2026-11-30): four props, one a class of supplies
+		// (Data/Shed/layout.json tags DIShopStock_grit, _primer, _paint, _coat). Every supply is in just one.
+		{
+			Shelf Stock;
+			for (const std::string& K : Keys)
+			{
+				int In = 0;
+				for (const char* Class : {"grit", "primer", "paint", "coat"}) In += K.compare(0, std::string(Class).size(), Class) == 0 ? 1 : 0;
+				if (In != 1) { std::printf("    %s is in %d classes of stock\n", K.c_str(), In); SIMTEST_CHECK(false, "every supply shows as one class of stock on the supplies shelves"); }
+			}
+			SIMTEST_CHECK(Stock.HaveOf("paint") == 0 && Stock.HaveOf("grit") == 0, "an empty shelf shows no stock");
+			Stock.Add("paint3", 2.5);
+			Stock.Add("paint11", 1.0);
+			Stock.Add("primer", 0.5);
+			SIMTEST_CHECK(Stock.HaveOf("paint") == 3.5 && Stock.HaveOf("primer") == 0.5 && Stock.HaveOf("coat") == 0 && Stock.HaveOf("grit") == 0, "the paint prop stands for all the colours together");
+			std::string Layout, Row;
+			std::ifstream File("Data/Shed/layout.json");
+			while (std::getline(File, Row)) Layout += Row + "\n";
+			for (const char* Tag : {"DIShopStock_grit", "DIShopStock_primer", "DIShopStock_paint", "DIShopStock_coat", "DIShopShelfFirst"})
+				if (Layout.find(Tag) == std::string::npos) { std::printf("    no %s in Data/Shed/layout.json\n", Tag); SIMTEST_CHECK(false, "the shed has the delivery shelves and the four stock props"); }
+			// The shelves upgrade arrives empty (the person, 2026-11-30): nothing in the layout stands on a
+			// rack but the stock on the supplies shelves.
+			int Dressed = 0;
+			for (size_t At = Layout.find("shelves"); At != std::string::npos; At = Layout.find("shelves", At + 1))
+				if (Layout.compare(At, 8, "shelves@") == 0 && (At < 9 || Layout.compare(At - 9, 9, "supplies ") != 0)) ++Dressed;
+			SIMTEST_CHECK(Dressed == 0, "nothing stands on the shelves upgrade's racks: they come empty");
+			SIMTEST_CHECK(Layout.find("\"on\": \"supplies shelves@") != std::string::npos, "the stock stands on the supplies shelves");
+		}
 		int Missing = 0, Stray = 0;
 		for (const std::string& K : Keys)
 		{

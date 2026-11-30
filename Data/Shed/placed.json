@@ -56,17 +56,10 @@
    "set": "shed",
    "tris": 1716
   },
-  "cardboard_box_01": {
-   "file": "build/shed/cardboard_box_01/cardboard_box_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 16952
-  },
-  "cement_bag": {
-   "file": "build/shed/cement_bag/cement_bag.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 844
+  "box_cardboard": {
+   "file": "Data/Env/TorqueShed/Props/Blender/box_cardboard.glb",
+   "set": "torqueshed",
+   "tris": 216
   },
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
@@ -128,18 +121,6 @@
    "set": "polyhaven",
    "tris": 5476
   },
-  "metal_jerrycan": {
-   "file": "build/shed/metal_jerrycan/metal_jerrycan.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 20022
-  },
-  "metal_jerrycan_green": {
-   "file": "build/shed/metal_jerrycan_green/metal_jerrycan_green.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 9636
-  },
   "metal_tool_chest": {
    "file": "build/shed/metal_tool_chest/metal_tool_chest.gltf",
    "res": "2k",
@@ -157,12 +138,6 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 17820
-  },
-  "multi_cleaner_5_litre": {
-   "file": "build/shed/multi_cleaner_5_litre/multi_cleaner_5_litre.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 4332
   },
   "noticeboard": {
    "file": "Data/Shed/Models/noticeboard.glb",
@@ -218,18 +193,6 @@
    "res": "1k",
    "set": "polyhaven",
    "tris": 18736
-  },
-  "plastic_crate_01": {
-   "file": "build/shed/plastic_crate_01/plastic_crate_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 18320
-  },
-  "plastic_jerrycan": {
-   "file": "build/shed/plastic_jerrycan/plastic_jerrycan.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 7348
   },
   "portable_generator": {
    "file": "build/shed/portable_generator/portable_generator.gltf",
@@ -375,12 +338,6 @@
    "file": "Data/Upgrades/Models/weather_glass.glb",
    "set": "upgrades",
    "tris": 1232
-  },
-  "wooden_crate_01": {
-   "file": "build/shed/wooden_crate_01/wooden_crate_01.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 6576
   }
  },
  "sheds": {
@@ -743,7 +700,7 @@
      "yaw": 90.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "west shelves",
@@ -757,210 +714,12 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 1",
-     "loc": [
-      -1133.29,
-      1400.1,
-      236.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 2",
-     "loc": [
-      -1135.28,
-      1459.76,
-      236.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -84.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf crate",
-     "loc": [
-      -1130.0,
-      1540.0,
-      235.32
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf jerry 1",
-     "loc": [
-      -1128.0,
-      1429.21,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf jerry 2",
-     "loc": [
-      -1128.0,
-      1474.21,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf tin 1",
-     "loc": [
-      -1125.04,
-      1524.06,
-      113.89
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -100.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf tin 2",
-     "loc": [
-      -1124.71,
-      1549.1,
-      113.89
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -80.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf cleaner",
-     "loc": [
-      -1130.0,
-      1579.49,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "multi_cleaner_5_litre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf crate 2",
-     "loc": [
-      -1130.0,
-      1430.0,
-      71.32
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 3",
-     "loc": [
-      -1133.26,
-      1520.39,
-      72.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -95.0
     },
     {
      "collide": "box",
@@ -1083,7 +842,7 @@
      "yaw": -15.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "back shelves",
@@ -1097,146 +856,8 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf box 1",
-     "loc": [
-      60.1,
-      1838.29,
-      236.0
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf box 2",
-     "loc": [
-      120.56,
-      1835.24,
-      236.0
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 172.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf crate",
-     "loc": [
-      200.0,
-      1830.84,
-      236.11
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "wooden_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf jerry",
-     "loc": [
-      59.94,
-      1830.38,
-      113.83
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "plastic_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf can",
-     "loc": [
-      110.5,
-      1837.72,
-      113.82
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf tin",
-     "loc": [
-      159.06,
-      1830.04,
-      113.89
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 170.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf cement",
-     "loc": [
-      100.23,
-      1832.16,
-      71.19
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cement_bag",
-     "set": "polyhaven",
-     "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
@@ -1358,7 +979,7 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "narrow shelves 1",
@@ -1372,13 +993,15 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "narrow shelves 2",
@@ -1392,90 +1015,12 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf can 1",
-     "loc": [
-      820.5,
-      1844.72,
-      18.91
-     ],
-     "on": "narrow shelves 1",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf can 2",
-     "loc": [
-      885.0,
-      1845.39,
-      18.92
-     ],
-     "on": "narrow shelves 2",
-     "overlap_ok": false,
-     "prop": "plastic_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 170.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf tins",
-     "loc": [
-      819.07,
-      1844.88,
-      119.98
-     ],
-     "on": "narrow shelves 1",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "narrow shelf box",
-     "loc": [
-      888.28,
-      1844.9,
-      171.09
-     ],
-     "on": "narrow shelves 2",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1630,7 +1175,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "east shelves 1",
@@ -1644,13 +1189,15 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "east shelves 2",
@@ -1664,70 +1211,12 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf jerry",
-     "loc": [
-      1140.0,
-      1520.79,
-      18.91
-     ],
-     "on": "east shelves 1",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf crate",
-     "loc": [
-      1145.0,
-      1600.0,
-      69.41
-     ],
-     "on": "east shelves 2",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf spray",
-     "loc": [
-      1144.98,
-      1520.0,
-      119.91
-     ],
-     "on": "east shelves 1",
-     "overlap_ok": false,
-     "prop": "spray_paint_bottles",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 95.0
     },
     {
      "collide": "box",
@@ -1736,7 +1225,7 @@
      "label": "bin",
      "loc": [
       1127.0,
-      1720.0,
+      1800.0,
       5.2
      ],
      "on": "",
@@ -1958,6 +1447,128 @@
       "DIShopDelivery"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "delivery shelves",
+     "loc": [
+      1143.0,
+      1668.0,
+      5.31
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_02",
+     "set": "polyhaven",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIShopShelfFirst",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "supplies shelves",
+     "loc": [
+      1143.0,
+      1730.0,
+      5.31
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_02",
+     "set": "polyhaven",
+     "tags": [
+      "DIShelf",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock grit",
+     "loc": [
+      1143.06,
+      1730.0,
+      18.86
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "box_cardboard",
+     "set": "torqueshed",
+     "tags": [
+      "DIShopStock_grit",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock primer",
+     "loc": [
+      1143.04,
+      1730.94,
+      69.48
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_primer",
+      "DIStands"
+     ],
+     "yaw": 80.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock paint",
+     "loc": [
+      1142.98,
+      1730.0,
+      119.91
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "spray_paint_bottles",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_paint",
+      "DIStands"
+     ],
+     "yaw": 95.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock coat",
+     "loc": [
+      1142.71,
+      1730.9,
+      170.48
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_coat",
+      "DIStands"
+     ],
+     "yaw": 100.0
     },
     {
      "collide": "none",
@@ -3731,7 +3342,7 @@
      "yaw": 90.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "west shelves",
@@ -3745,210 +3356,12 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 1",
-     "loc": [
-      -1133.29,
-      1400.1,
-      236.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 2",
-     "loc": [
-      -1135.28,
-      1459.76,
-      236.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -84.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf crate",
-     "loc": [
-      -1130.0,
-      1540.0,
-      235.32
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf jerry 1",
-     "loc": [
-      -1128.0,
-      1429.21,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf jerry 2",
-     "loc": [
-      -1128.0,
-      1474.21,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf tin 1",
-     "loc": [
-      -1125.04,
-      1524.06,
-      113.89
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -100.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf tin 2",
-     "loc": [
-      -1124.71,
-      1549.1,
-      113.89
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -80.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf cleaner",
-     "loc": [
-      -1130.0,
-      1579.49,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "multi_cleaner_5_litre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf crate 2",
-     "loc": [
-      -1130.0,
-      1430.0,
-      71.32
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 3",
-     "loc": [
-      -1133.26,
-      1520.39,
-      72.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -95.0
     },
     {
      "collide": "box",
@@ -4071,7 +3484,7 @@
      "yaw": -15.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "back shelves",
@@ -4085,146 +3498,8 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf box 1",
-     "loc": [
-      60.1,
-      1838.29,
-      236.0
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf box 2",
-     "loc": [
-      120.56,
-      1835.24,
-      236.0
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 172.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf crate",
-     "loc": [
-      200.0,
-      1830.84,
-      236.11
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "wooden_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf jerry",
-     "loc": [
-      59.94,
-      1830.38,
-      113.83
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "plastic_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf can",
-     "loc": [
-      110.5,
-      1837.72,
-      113.82
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf tin",
-     "loc": [
-      159.06,
-      1830.04,
-      113.89
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 170.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf cement",
-     "loc": [
-      100.23,
-      1832.16,
-      71.19
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cement_bag",
-     "set": "polyhaven",
-     "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
@@ -4346,7 +3621,7 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "narrow shelves 1",
@@ -4360,13 +3635,15 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "narrow shelves 2",
@@ -4380,90 +3657,12 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf can 1",
-     "loc": [
-      820.5,
-      1844.72,
-      18.91
-     ],
-     "on": "narrow shelves 1",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf can 2",
-     "loc": [
-      885.0,
-      1845.39,
-      18.92
-     ],
-     "on": "narrow shelves 2",
-     "overlap_ok": false,
-     "prop": "plastic_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 170.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf tins",
-     "loc": [
-      819.07,
-      1844.88,
-      119.98
-     ],
-     "on": "narrow shelves 1",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "narrow shelf box",
-     "loc": [
-      888.28,
-      1844.9,
-      171.09
-     ],
-     "on": "narrow shelves 2",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -4618,7 +3817,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "east shelves 1",
@@ -4632,13 +3831,15 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "east shelves 2",
@@ -4652,70 +3853,12 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf jerry",
-     "loc": [
-      1140.0,
-      1520.79,
-      18.91
-     ],
-     "on": "east shelves 1",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf crate",
-     "loc": [
-      1145.0,
-      1600.0,
-      69.41
-     ],
-     "on": "east shelves 2",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf spray",
-     "loc": [
-      1144.98,
-      1520.0,
-      119.91
-     ],
-     "on": "east shelves 1",
-     "overlap_ok": false,
-     "prop": "spray_paint_bottles",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 95.0
     },
     {
      "collide": "box",
@@ -4724,7 +3867,7 @@
      "label": "bin",
      "loc": [
       1127.0,
-      1720.0,
+      1800.0,
       5.2
      ],
      "on": "",
@@ -4946,6 +4089,128 @@
       "DIShopDelivery"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "delivery shelves",
+     "loc": [
+      1143.0,
+      1668.0,
+      5.31
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_02",
+     "set": "polyhaven",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIShopShelfFirst",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "supplies shelves",
+     "loc": [
+      1143.0,
+      1730.0,
+      5.31
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_02",
+     "set": "polyhaven",
+     "tags": [
+      "DIShelf",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock grit",
+     "loc": [
+      1143.06,
+      1730.0,
+      18.86
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "box_cardboard",
+     "set": "torqueshed",
+     "tags": [
+      "DIShopStock_grit",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock primer",
+     "loc": [
+      1143.04,
+      1730.94,
+      69.48
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_primer",
+      "DIStands"
+     ],
+     "yaw": 80.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock paint",
+     "loc": [
+      1142.98,
+      1730.0,
+      119.91
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "spray_paint_bottles",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_paint",
+      "DIStands"
+     ],
+     "yaw": 95.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock coat",
+     "loc": [
+      1142.71,
+      1730.9,
+      170.48
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_coat",
+      "DIStands"
+     ],
+     "yaw": 100.0
     },
     {
      "collide": "none",
@@ -6717,7 +5982,7 @@
      "yaw": 90.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "west shelves",
@@ -6731,210 +5996,12 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 1",
-     "loc": [
-      -1133.29,
-      1400.1,
-      236.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 2",
-     "loc": [
-      -1135.28,
-      1459.76,
-      236.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -84.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf crate",
-     "loc": [
-      -1130.0,
-      1540.0,
-      235.32
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf jerry 1",
-     "loc": [
-      -1128.0,
-      1429.21,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf jerry 2",
-     "loc": [
-      -1128.0,
-      1474.21,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf tin 1",
-     "loc": [
-      -1125.04,
-      1524.06,
-      113.89
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -100.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf tin 2",
-     "loc": [
-      -1124.71,
-      1549.1,
-      113.89
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -80.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf cleaner",
-     "loc": [
-      -1130.0,
-      1579.49,
-      113.82
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "multi_cleaner_5_litre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "west shelf crate 2",
-     "loc": [
-      -1130.0,
-      1430.0,
-      71.32
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "west shelf box 3",
-     "loc": [
-      -1133.26,
-      1520.39,
-      72.0
-     ],
-     "on": "west shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": -95.0
     },
     {
      "collide": "box",
@@ -7057,7 +6124,7 @@
      "yaw": -15.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "back shelves",
@@ -7071,146 +6138,8 @@
      "prop": "steel_frame_shelves_03",
      "set": "polyhaven",
      "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf box 1",
-     "loc": [
-      60.1,
-      1838.29,
-      236.0
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf box 2",
-     "loc": [
-      120.56,
-      1835.24,
-      236.0
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 172.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf crate",
-     "loc": [
-      200.0,
-      1830.84,
-      236.11
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "wooden_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf jerry",
-     "loc": [
-      59.94,
-      1830.38,
-      113.83
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "plastic_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf can",
-     "loc": [
-      110.5,
-      1837.72,
-      113.82
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "back shelf tin",
-     "loc": [
-      159.06,
-      1830.04,
-      113.89
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 170.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "back shelf cement",
-     "loc": [
-      100.23,
-      1832.16,
-      71.19
-     ],
-     "on": "back shelves",
-     "overlap_ok": false,
-     "prop": "cement_bag",
-     "set": "polyhaven",
-     "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
@@ -7332,7 +6261,7 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "narrow shelves 1",
@@ -7346,13 +6275,15 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "narrow shelves 2",
@@ -7366,90 +6297,12 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf can 1",
-     "loc": [
-      820.5,
-      1844.72,
-      18.91
-     ],
-     "on": "narrow shelves 1",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf can 2",
-     "loc": [
-      885.0,
-      1845.39,
-      18.92
-     ],
-     "on": "narrow shelves 2",
-     "overlap_ok": false,
-     "prop": "plastic_jerrycan",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 170.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "narrow shelf tins",
-     "loc": [
-      819.07,
-      1844.88,
-      119.98
-     ],
-     "on": "narrow shelves 1",
-     "overlap_ok": false,
-     "prop": "oil_tin",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "narrow shelf box",
-     "loc": [
-      888.28,
-      1844.9,
-      171.09
-     ],
-     "on": "narrow shelves 2",
-     "overlap_ok": false,
-     "prop": "cardboard_box_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -7604,7 +6457,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "east shelves 1",
@@ -7618,13 +6471,15 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "east shelves 2",
@@ -7638,70 +6493,12 @@
      "prop": "steel_frame_shelves_02",
      "set": "polyhaven",
      "tags": [
+      "DIShelf",
+      "DIShopShelf",
       "DIUpgrade_shelving",
       "DIStands"
      ],
      "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf jerry",
-     "loc": [
-      1140.0,
-      1520.79,
-      18.91
-     ],
-     "on": "east shelves 1",
-     "overlap_ok": false,
-     "prop": "metal_jerrycan_green",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf crate",
-     "loc": [
-      1145.0,
-      1600.0,
-      69.41
-     ],
-     "on": "east shelves 2",
-     "overlap_ok": false,
-     "prop": "plastic_crate_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "none",
-     "cull": 3000,
-     "group": "inside",
-     "label": "east shelf spray",
-     "loc": [
-      1144.98,
-      1520.0,
-      119.91
-     ],
-     "on": "east shelves 1",
-     "overlap_ok": false,
-     "prop": "spray_paint_bottles",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 95.0
     },
     {
      "collide": "box",
@@ -7710,7 +6507,7 @@
      "label": "bin",
      "loc": [
       1127.0,
-      1720.0,
+      1800.0,
       5.2
      ],
      "on": "",
@@ -7932,6 +6729,128 @@
       "DIShopDelivery"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "delivery shelves",
+     "loc": [
+      1143.0,
+      1668.0,
+      5.31
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_02",
+     "set": "polyhaven",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIShopShelfFirst",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "supplies shelves",
+     "loc": [
+      1143.0,
+      1730.0,
+      5.31
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "steel_frame_shelves_02",
+     "set": "polyhaven",
+     "tags": [
+      "DIShelf",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock grit",
+     "loc": [
+      1143.06,
+      1730.0,
+      18.86
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "box_cardboard",
+     "set": "torqueshed",
+     "tags": [
+      "DIShopStock_grit",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock primer",
+     "loc": [
+      1143.04,
+      1730.94,
+      69.48
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_primer",
+      "DIStands"
+     ],
+     "yaw": 80.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock paint",
+     "loc": [
+      1142.98,
+      1730.0,
+      119.91
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "spray_paint_bottles",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_paint",
+      "DIStands"
+     ],
+     "yaw": 95.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "stock coat",
+     "loc": [
+      1142.71,
+      1730.9,
+      170.48
+     ],
+     "on": "supplies shelves",
+     "overlap_ok": false,
+     "prop": "oil_tin",
+     "set": "polyhaven",
+     "tags": [
+      "DIShopStock_coat",
+      "DIStands"
+     ],
+     "yaw": 100.0
     },
     {
      "collide": "none",
