@@ -77,7 +77,7 @@ void UDIWaterSubsystem::TryLoad()
 	W->Config.Rise = DeadIronSim::WeatherConfig().FloodRise;
 	W->Config.Widen = DeadIronSim::WeatherConfig().FloodWiden;
 	std::string Err;
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Estate->GroundDir);
+	const FString Dir = Estate->DataDir();
 	if (!W->Load(TCHAR_TO_UTF8(*Dir), *T, &Err))
 	{
 		UE_LOG(LogDIWater, Error, TEXT("The estate's water didn't load from %s: %s"), *Dir, UTF8_TO_TCHAR(Err.c_str()));

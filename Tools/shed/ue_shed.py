@@ -31,6 +31,7 @@ ROOT = os.path.abspath(unreal.Paths.project_dir())
 HERE = os.path.join(ROOT, "Tools", "shed")
 sys.path.insert(0, HERE)
 import fetch_shed  # noqa: E402
+import gltf_flatten  # noqa: E402
 
 TS = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props")
 SHED = os.path.join(ROOT, "Data", "Shed")
@@ -509,8 +510,17 @@ def static_only():
     (Poly Haven's rusted wheel rim does on UE 5.8): every mesh static, no animations."""
     try:
         p = unreal.InterchangeGenericAssetsPipeline()
-        mp = p.get_editor_property("mesh_pipeline")
-        mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        # (UE 5.8 keeps the mesh type on the common meshes properties, not the mesh pipeline.)
+        try:
+            p.get_editor_property("common_meshes_properties").set_editor_property(
+                "force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        except Exception:  # noqa: BLE001 - older engines: on the mesh pipeline
+            mp = p.get_editor_property("mesh_pipeline")
+            mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        try:
+            p.get_editor_property("mesh_pipeline").set_editor_property("import_skeletal_meshes", False)
+        except Exception:  # noqa: BLE001
+            pass
         try:
             p.get_editor_property("animation_pipeline").set_editor_property("import_animations", False)
         except Exception:  # noqa: BLE001 - only the mesh type matters
@@ -523,9 +533,14 @@ def static_only():
         return None
 
 
+# Bumped when the way a prop is imported changes, so the next run imports the scans again by itself.
+# flat1: a model of several nodes comes in as one mesh (gltf_flatten.py), not just its first piece.
+IMPORT_VERSION = "flat1"
+
+
 def import_mesh(path, pid):
     dest = "%s/%s" % (DEST, pid)
-    static = unskinned(path)
+    static = gltf_flatten.flatten(unskinned(path))   # one node, one mesh: one static mesh, not one per node
     if static != path and eal.does_directory_exist(dest):
         eal.delete_directory(dest)
     mesh = None
@@ -548,11 +563,15 @@ def import_mesh(path, pid):
         if options is not None:
             t.set_editor_property("options", options)
         asset_tools.import_asset_tasks([t])
+        # The biggest static mesh it made, should a model still come in as several.
+        best = 0.0
         for p in list(t.get_editor_property("imported_object_paths") or []) + list(eal.list_assets(dest, recursive=True)):
             a = unreal.load_asset(p)
             if isinstance(a, unreal.StaticMesh):
-                mesh = a
-                break
+                b = a.get_bounding_box()
+                size = (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z)
+                if mesh is None or size > best:
+                    mesh, best = a, size
         if mesh is not None:
             break
     if mesh is None:
@@ -664,7 +683,9 @@ def import_props(placed, force, mats):
     for pid, p in sorted(wanted.items()):
         src = os.path.join(ROOT, p["file"])
         try:
-            if force or not eal.does_asset_exist(mesh_path(pid)):
+            stale = eal.does_asset_exist(mesh_path(pid)) and p["set"] == "polyhaven" and \
+                eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Import") != IMPORT_VERSION
+            if force or stale or not eal.does_asset_exist(mesh_path(pid)):
                 if not os.path.exists(src):
                     problem("%s: %s isn't here%s" % (pid, p["file"], " (the Poly Haven fetch failed?)" if p["set"] == "polyhaven" else ""))
                     continue
@@ -678,6 +699,7 @@ def import_props(placed, force, mats):
             nanite(mesh, pid, not translucent(mesh))
             collision(mesh, pid, collide.get(pid, "box"))
             eal.set_metadata_tag(mesh, "DeadIron.Id", pid)
+            eal.set_metadata_tag(mesh, "DeadIron.Import", IMPORT_VERSION)
             eal.save_loaded_asset(mesh)
             if slots_ok(mesh, pid):
                 ready[pid] = mesh
@@ -758,6 +780,9 @@ def anchor_of(shed, level):
     return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
 
 
+_SHELL_SKINS = {}
+
+
 def shell_skin(skin, shed_name, ground_z, skins):
     """The skin for a shell block: skins.json's, or for one with a lower scan (the blockwork dado, below a
     world height), MI_Skin_<skin>_<shed>: the same with its LowerTop raised to this shed's ground (the
@@ -766,7 +791,15 @@ def shell_skin(skin, shed_name, ground_z, skins):
     base = skins.get(skin)
     if base is None or not s.get("lower") or abs(ground_z) < 0.5:
         return base
+    # Reused, not made afresh per block: new_asset deletes the old one, and every block already given it
+    # was left on no material (the engine's grid: the packaged props test's checker).
+    path = MATS + "/MI_Skin_%s_%s" % (skin, shed_name)
+    if path in _SHELL_SKINS:
+        return _SHELL_SKINS[path]
     mi = new_asset("MI_Skin_%s_%s" % (skin, shed_name), MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    if mi is None and eal.does_asset_exist(path):
+        mi = unreal.load_asset(path)
+    _SHELL_SKINS[path] = mi
     mi.set_editor_property("parent", base)
     mel.set_material_instance_scalar_parameter_value(mi, "LowerTop", ground_z + float(s["lower"]["top"]))
     eal.save_loaded_asset(mi)

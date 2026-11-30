@@ -1,4 +1,5 @@
 #include "Map/DIFoliageCover.h"
+#include "Map/DIMaps.h"
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
@@ -22,7 +23,7 @@ static TAutoConsoleVariable<float> CVarFoliageDensity(
 	TEXT("Share of the ground plants kept (0..1), times the actor's Density. Takes effect as squares are rebuilt."));
 static TAutoConsoleVariable<float> CVarFoliageCull(
 	TEXT("di.FoliageCull"), 1.0f,
-	TEXT("Multiplies every ground plant's draw distance (0.7 draws them 30% less far). Read when the level starts."));
+	TEXT("Multiplies every ground plant's draw distance (0.7 draws them 30% less far); Settings > Graphics > Draw distance sets it. Live."));
 
 namespace
 {
@@ -50,7 +51,8 @@ void ADIFoliageCover::BeginPlay()
 	CullMul = FMath::Clamp(CullScale * CVarFoliageCull.GetValueOnGameThread(), 0.1f, 4.0f);
 	bOff = GetNetMode() == NM_DedicatedServer || KeepDensity <= 0.0f;
 	if (bOff) return;
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), FoliageDir));
+	// "Foliage": in the current map's pack (Docs/Map.md "Map packs"); "Data/...": project-relative, as before.
+	const FString Dir = FoliageDir.StartsWith(TEXT("Data/")) ? FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), FoliageDir)) : FDIMaps::DataFile(this, FoliageDir);
 	TWeakObjectPtr<ADIFoliageCover> Self(this);
 	const double T0 = FPlatformTime::Seconds();
 	Async(EAsyncExecution::ThreadPool, [Self, Dir, T0]()
@@ -76,8 +78,8 @@ void ADIFoliageCover::Loaded(TSharedPtr<DeadIronSim::FGroundCover> InCover, doub
 	LayerReachM.Reset();
 	for (const DeadIronSim::FCoverLayer& L : Cover->Layers) LayerReachM.Add(float(L.Reach) * CullMul);
 	if (Species.Num() != int32(Cover->Species.size()))
-		UE_LOG(LogDIFoliageCover, Warning, TEXT("[DeadIron] foliage.json lists %d species, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
-			int32(Cover->Species.size()), Species.Num());
+		{ UE_LOG(LogDIFoliageCover, Warning, TEXT("[DeadIron] foliage.json lists %d species, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
+			int32(Cover->Species.size()), Species.Num()); }
 	UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: %d layers, %d species, %d communities, loaded in %.2f s (density %.2f, cull x%.2f)"),
 		int32(Cover->Layers.size()), int32(Cover->Species.size()), int32(Cover->Communities.size()), Seconds, KeepDensity, CullMul);
 }
@@ -123,6 +125,22 @@ void ADIFoliageCover::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bOff || !Cover) return;
+	// Settings > Graphics > Draw distance (di.FoliageCull) changed: the reaches again, and every built
+	// square dropped so it comes back with the new cull distances (nearest first, as on arrival).
+	const float Mul = FMath::Clamp(CullScale * CVarFoliageCull.GetValueOnGameThread(), 0.1f, 4.0f);
+	if (!FMath::IsNearlyEqual(Mul, CullMul, 0.01f))
+	{
+		UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: draw distance x%.2f (was x%.2f)"), Mul, CullMul);
+		CullMul = Mul;
+		LayerReachM.Reset();
+		for (const DeadIronSim::FCoverLayer& L : Cover->Layers) LayerReachM.Add(float(L.Reach) * CullMul);
+		for (auto It = Cells.CreateIterator(); It; ++It)
+			if (!It.Value().bPending)
+			{
+				Drop(It.Value());
+				It.RemoveCurrent();
+			}
+	}
 	Update();
 }
 

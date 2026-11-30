@@ -78,7 +78,7 @@ void UDIMudSubsystem::Begin()
 	Drawn = World->SpawnActor<ADIFlungMud>(ADIFlungMud::StaticClass(), FTransform::Identity, Params);
 	Atlas = LoadObject<UTextureRenderTarget2D>(nullptr, AtlasPath);
 	if (!Atlas)
-		UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Mud is flung but doesn't stick to the trucks."), AtlasPath);
+		{ UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Mud is flung but doesn't stick to the trucks."), AtlasPath); }
 	else if (Atlas->SizeX != AtlasSize || Atlas->SizeY != AtlasSize || Atlas->RenderTargetFormat != RTF_RGBA8)
 	{
 		UE_LOG(LogDIMud, Warning, TEXT("[DeadIron] %s is %dx%d, not %d square RGBA8: run Tools/ue_build_mud.py again. No mud coat."), AtlasPath,

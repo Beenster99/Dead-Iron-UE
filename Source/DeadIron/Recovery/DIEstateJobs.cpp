@@ -1,4 +1,5 @@
 #include "Recovery/DIEstateJobs.h"
+#include "Map/DIMaps.h"
 
 #include <vector>
 
@@ -41,7 +42,7 @@ void ADIEstateJobs::Tick(float DeltaSeconds)
 	const ADIFoliage* Foliage = ADIFoliage::Find(this);
 	const bool bTrees = Foliage && Foliage->Trees() && Foliage->Trees()->IsLoaded();
 	if (!bTrees && Waited < 20.f) return;
-	if (!bTrees) UE_LOG(LogDIEstateJobs, Warning, TEXT("The estate's trees did not load: the recovery jobs have their posts only."));
+	if (!bTrees) { UE_LOG(LogDIEstateJobs, Warning, TEXT("The estate's trees did not load: the recovery jobs have their posts only.")); }
 	SetActorTickEnabled(false);
 	Place(bTrees);
 }
@@ -56,7 +57,13 @@ void ADIEstateJobs::Place(bool bTrees)
 	// The posts: drawn, and anchors (first, so every machine numbers them alike).
 	FString Text;
 	TArray<TSharedPtr<FJsonValue>> List;
-	const FString PostsPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / PostsFile);
+	// The map's own (map.json "extra" posts and jobs, Docs/Map.md "Map packs"): a map without them has none.
+	const FString PostsPath = FDIMaps::ExtraFile(this, TEXT("posts"));
+	if (PostsPath.IsEmpty())
+	{
+		UE_LOG(LogDIEstateJobs, Log, TEXT("This map has no winch posts or recovery jobs of its own"));
+		return;
+	}
 	if (FFileHelper::LoadFileToString(Text, *PostsPath) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), List))
 	{
 		if (UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"))) Posts->SetStaticMesh(Cyl);
@@ -76,10 +83,10 @@ void ADIEstateJobs::Place(bool bTrees)
 		}
 		R->AddAnchorsFrom(PostsPath, GroundY);
 	}
-	else UE_LOG(LogDIEstateJobs, Error, TEXT("The estate's winch posts did not load from %s"), *PostsPath);
+	else { UE_LOG(LogDIEstateJobs, Error, TEXT("The estate's winch posts did not load from %s"), *PostsPath); }
 
 	// The solid trees near each job, in the trees' own order.
-	const FString JobsPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / JobsFile);
+	const FString JobsPath = FDIMaps::ExtraFile(this, TEXT("jobs"));
 	TSharedPtr<FJsonObject> Root;
 	if (!FFileHelper::LoadFileToString(Text, *JobsPath) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root)
 	{
@@ -109,5 +116,5 @@ void ADIEstateJobs::Place(bool bTrees)
 	}
 
 	if (HasAuthority() && GetNetMode() != NM_Client)
-		UE_LOG(LogDIEstateJobs, Log, TEXT("%d recovery jobs stood on the estate."), R->StandJobsFrom(JobsPath, GroundY));
+		{ UE_LOG(LogDIEstateJobs, Log, TEXT("%d recovery jobs stood on the estate."), R->StandJobsFrom(JobsPath, GroundY)); }
 }

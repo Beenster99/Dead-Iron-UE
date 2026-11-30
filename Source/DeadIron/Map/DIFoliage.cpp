@@ -1,4 +1,5 @@
 #include "Map/DIFoliage.h"
+#include "Map/DIMaps.h"
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
@@ -23,6 +24,9 @@ DEFINE_LOG_CATEGORY_STATIC(LogDIFoliage, Log, All);
 static TAutoConsoleVariable<float> CVarTreeNear(
 	TEXT("di.TreeNear"), -1.0f,
 	TEXT("cm: chunks of trees nearer the camera than this draw the full models (-1: the actor's NearDistance)."));
+static TAutoConsoleVariable<float> CVarTreeNearScale(
+	TEXT("di.TreeNearScale"), 1.0f,
+	TEXT("Times the full models' distance (Settings > Graphics > Draw distance sets it). Live."));
 static TAutoConsoleVariable<float> CVarTreeFarKeep(
 	TEXT("di.TreeFarKeep"), -1.0f,
 	TEXT("Share of the far chunks' trees drawn, 0..1 (-1: the actor's FarKeep). Takes effect as chunks are rebuilt."));
@@ -61,7 +65,8 @@ void ADIFoliage::BeginPlay()
 	Super::BeginPlay();
 	int32 Cmd = 1;
 	bDraw = GetNetMode() != NM_DedicatedServer && !(FParse::Value(FCommandLine::Get(), TEXT("DITrees="), Cmd) && Cmd == 0);
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TreesDir));
+	// "Trees": in the current map's pack (Docs/Map.md "Map packs"); "Data/...": project-relative, as before.
+	const FString Dir = TreesDir.StartsWith(TEXT("Data/")) ? FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TreesDir)) : FDIMaps::DataFile(this, TreesDir);
 	TWeakObjectPtr<ADIFoliage> Self(this);
 	const double T0 = FPlatformTime::Seconds();
 	Async(EAsyncExecution::ThreadPool, [Self, Dir, T0]()
@@ -89,8 +94,8 @@ void ADIFoliage::Loaded(TSharedPtr<DeadIronSim::FEstateTrees> InTrees, double Se
 		int32(TreesPtr->Trees.size()), int32(TreesPtr->NumSolid()), int32(TreesPtr->Models.size()), Seconds,
 		bDraw ? TEXT("") : TEXT(" (not drawn)"));
 	if (Models.Num() != int32(TreesPtr->Models.size()))
-		UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] trees.json lists %d models, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
-			int32(TreesPtr->Models.size()), Models.Num());
+		{ UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] trees.json lists %d models, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
+			int32(TreesPtr->Models.size()), Models.Num()); }
 	HookObstacles();
 	UpdateClock = 1.0f;
 }
@@ -158,7 +163,7 @@ void ADIFoliage::Update()
 	FVector View;
 	const bool bView = bDraw && ViewPoint(View);
 	const float NearCvar = CVarTreeNear.GetValueOnGameThread();
-	const float Near = NearCvar >= 0.0f ? NearCvar : NearDistance;
+	const float Near = (NearCvar >= 0.0f ? NearCvar : NearDistance) * FMath::Clamp(CVarTreeNearScale.GetValueOnGameThread(), 0.25f, 2.0f);
 	// The pawns, for the colliders (every pawn this machine knows: on the host, everyone's).
 	TArray<FVector, TInlineAllocator<16>> Pawns;
 	if (CollisionReach > 0.0f && TrunkCollider)

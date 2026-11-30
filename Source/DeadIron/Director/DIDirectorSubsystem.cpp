@@ -1,4 +1,5 @@
 #include "Director/DIDirectorSubsystem.h"
+#include "Map/DIMaps.h"
 
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -216,7 +217,8 @@ void UDIDirectorSubsystem::TryReady()
 	const bool bTrees = Foliage && Foliage->Trees() && Foliage->Trees()->IsLoaded();
 	if (!bTrees && Waited < 20.f) return;
 	std::string Err;
-	if (!Feat.Load(Std(Path(TEXT("Data/Maps/Estate/features.json"))), Std(Path(TEXT("Data/Director/landmarks.json"))), &Err))
+	// The current map's pack (Docs/Map.md "Map packs"): its features, and its named landmarks if it has any.
+	if (!Feat.Load(Std(FDIMaps::DataFile(this, TEXT("features.json"))), Std(FDIMaps::ExtraFile(this, TEXT("landmarks"))), &Err))
 	{
 		UE_LOG(LogDIDirector, Error, TEXT("The map's features did not load: %s. No director on this map."), *Un(Err));
 		bReady = true;
@@ -395,7 +397,7 @@ void UDIDirectorSubsystem::HangCabSets()
 		if (!M) M = SetMesh(TEXT("SM_CBCab"));
 		if (!M)
 		{
-			if (!bWarnedCabSet) UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBCab is missing (Tools/radio/ue_import_radio.py): no sets in the cabs."));
+			if (!bWarnedCabSet) { UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBCab is missing (Tools/radio/ue_import_radio.py): no sets in the cabs.")); }
 			bWarnedCabSet = true;
 			return;
 		}
@@ -526,7 +528,7 @@ FString UDIDirectorSubsystem::PlaceName(const DeadIronDirector::Site& S) const
 	double BestD = 1e18;
 	for (const DeadIronDirector::Landmark& L : Feat.Landmarks)
 	{
-		if (L.Kind == TEXT("road") || L.Name.empty()) continue;
+		if (L.Kind == "road" || L.Name.empty()) continue;
 		const double D = DeadIronDirector::DistanceTo(L.X, L.Z, S.X, S.Z);
 		if (D < BestD)
 		{
@@ -1002,3 +1004,5 @@ void UDIDirectorSubsystem::LoadFrom(const TArray<uint8>& In)
 		bHostBegun = false;
 	}
 }
+
+UDIDirectorSubsystem::~UDIDirectorSubsystem() = default;

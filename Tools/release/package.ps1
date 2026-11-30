@@ -77,33 +77,34 @@ if (-not $NoLaunch) {
         Select-String -Path $GameLog -Pattern "DI TEST|Net: network version|Error:" | Select-Object -First 40 | ForEach-Object { Write-Output "game: $($_.Line)" }
     } else { Write-Output "release: no game log at $GameLog" }
 }
+$Failed = New-Object System.Collections.Generic.List[string]
 if (-not $NoLaunch) {
     # Nothing ships as a placeholder: every shipped map (only the Estate) opened once, every visible mesh looked at
     # (Tools/shed/props_test.ps1, Docs/Shed.md). A grey box, a missing mesh or the checker fails the release.
     $Props = & (Join-Path $Repo "Tools\shed\props_test.ps1") -Exe $Exe -Maps @("Estate")
     $Props | ForEach-Object { Write-Output $_ }
-    if ($LASTEXITCODE -ne 0) { Fail "placeholders in the package ($(($Props | Select-Object -Last 1)))" }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("placeholders in the package ($(($Props | Select-Object -Last 1)))") }
 }
 if (-not $NoLaunch) {
     # A new player can get her going: Start Solo, to her door, the real keys to get in, start and drive
     # (Tools/start_test.ps1, Game/DIStartTest.h). 0.2.0 shipped a truck nobody could start.
     $Start = & (Join-Path $Repo "Tools\start_test.ps1") -Game $Exe -Maps @("Estate")
     $Start | ForEach-Object { Write-Output $_ }
-    if ($LASTEXITCODE -ne 0) { Fail "the truck can't be started and driven in the package ($(($Start | Select-Object -Last 1)))" }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the truck can't be started and driven in the package ($(($Start | Select-Object -Last 1)))") }
 }
 if (-not $NoLaunch) {
     # The game makes sound: every recorded sound the code plays is in the package, the world's wind, rain
     # and birds run, and something actually reaches the speakers (Tools/sound_test.ps1, Docs/Sound.md).
     $Sound = & (Join-Path $Repo "Tools\sound_test.ps1") -Exe $Exe
     $Sound | ForEach-Object { Write-Output $_ }
-    if ($LASTEXITCODE -ne 0) { Fail "no sound in the package ($(($Sound | Select-Object -Last 1)))" }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("no sound in the package ($(($Sound | Select-Object -Last 1)))") }
 }
 if (-not $NoLaunch) {
     # The shed's overhead hoist works from its remote: the remote taken, the Ranger's back lifted by her
     # bumper and let down, the remote hung back (Tools/hoist_test.ps1, Hoist/DIHoistTest.h).
     $Hoist = & (Join-Path $Repo "Tools\hoist_test.ps1") -Game $Exe -Maps @("Estate")
     $Hoist | ForEach-Object { Write-Output $_ }
-    if ($LASTEXITCODE -ne 0) { Fail "the overhead hoist doesn't work in the package ($(($Hoist | Select-Object -Last 1)))" }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the overhead hoist doesn't work in the package ($(($Hoist | Select-Object -Last 1)))") }
 }
 if (-not $NoLaunch) {
     # The controller plays the game (Tools/pad_test.ps1, Pad/DIPadTest.h): the title, walking, the menus,
@@ -111,6 +112,11 @@ if (-not $NoLaunch) {
     # DualSense doing nothing.
     $Pad = & (Join-Path $Repo "Tools\pad_test.ps1") -Game $Exe -Maps @("Estate")
     $Pad | ForEach-Object { Write-Output $_ }
-    if ($LASTEXITCODE -ne 0) { Fail "the controller doesn't play the package ($(($Pad | Select-Object -Last 1)))" }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the controller doesn't play the package ($(($Pad | Select-Object -Last 1)))") }
+}
+# Every check runs even when an earlier one fails, so one run reports everything that is wrong.
+if ($Failed.Count -gt 0) {
+    $Failed | ForEach-Object { Write-Output "release check failed: $_" }
+    Fail "$($Failed -join '; ') (the exe is still at $Exe, $GB GB)"
 }
 Write-Output "DI RELEASE PASS: $Exe $GB GB"

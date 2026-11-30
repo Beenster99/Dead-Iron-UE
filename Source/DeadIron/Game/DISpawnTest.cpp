@@ -210,5 +210,5 @@ void ADISpawnTest::Finish(ACharacter* Me)
 		bAll = false;
 	}
 	if (bAll) Pass(TEXT("spawn"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED spawn: see the lines above"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED spawn: see the lines above")); }
 }

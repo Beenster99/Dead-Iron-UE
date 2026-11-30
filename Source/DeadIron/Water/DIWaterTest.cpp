@@ -2,7 +2,10 @@
 #include "Water/DIWaterTest.h"
 
 #include "DeadIron.h"
+#include "Camera/CameraActor.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Sim/Water/EstateWater.h"
 #include "Fix/DIFixComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -68,7 +71,7 @@ bool ADIWaterTest::FindWay()
 		if (!F || FMath::Square(Fo.X - Yx) + FMath::Square(Fo.Z - Yz) < FMath::Square(F->X - Yx) + FMath::Square(F->Z - Yz)) F = &Fo;
 	DeadIronSim::Json J;
 	std::string Err;
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Estate->GroundDir / TEXT("features.json"));
+	const FString Path = Estate->DataDir() / TEXT("features.json");
 	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) return false;
 	const DeadIronSim::Json* Ways = J.Get("ways");
 	if (!Ways || !Ways->IsArray()) return false;
@@ -129,6 +132,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 	case 0:   // the estate, its water and a player
 		if (Age > 120.0) return Fail(TEXT("water:setup"), TEXT("no estate water after 2 minutes (is this the Estate level?)"));
 		if (In < 5.0 || !Trucks || !Ripples || !FindWay() || !GetWorld()->GetFirstPlayerController() || !GetWorld()->GetFirstPlayerController()->GetPawn()) return;
+		if (!bClearDone) return Next(10);   // first, the plain burn: clear water over its bed
 		{
 			const FVector D = FordAt - From;   // (the way bends at the ford: she faces the ford)
 			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
@@ -302,7 +306,117 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			Quit();
 		}
 		return;
+	case 10:   // a plain burn, from just above: the camera over it, a dry midday, the water hidden
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		FVector At, Along;
+		if (!PickBurn(At, Along))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no plain burn 15 to 60 cm deep near the yard"));
+			bClearDone = true;
+			return Next(0);
+		}
+		GEngine->Exec(GetWorld(), TEXT("di.Weather dry 2"));
+		GEngine->Exec(GetWorld(), TEXT("di.Clock 13"));
+		const FRotator Look(-80.f, Along.Rotation().Yaw, 0.f);
+		ACameraActor* Cam = GetWorld()->SpawnActor<ACameraActor>(At + FVector(0, 0, 250) - Along * 40.0, Look);
+		ClearCam = Cam;
+		if (PC && Cam) PC->SetViewTargetWithBlend(Cam, 0.f);
+		Ripples->SetWaterShown(false);
+		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: a burn at %s, %d water meshes"), *At.ToString(), Ripples->WaterMeshCount());
+		return Next(11);
+	}
+	case 11:   // the bed alone
+		if (In < 4.0) return;
+		ReadView(BedShot);
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_bed.png"), false, false);
+		Ripples->SetWaterShown(true);
+		return Next(12);
+	case 12:   // the water over it: the bed must show through, tinted
+	{
+		if (In < 4.0) return;
+		TArray<FColor> Wet;
+		ReadView(Wet);
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_clear.png"), false, false);
+		double R = 0, Change = 0, BedLum = 0, WetLum = 0;
+		const bool bHave = Compare(BedShot, Wet, R, Change, BedLum, WetLum);
+		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
+			R, Change, BedLum, WetLum);
+		if (!bHave) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: couldn't read the view"));
+		else if (R < 0.45) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R);
+		else if (Change < 2.0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change);
+		else Pass(FString::Printf(TEXT("water:clear r %.2f, tint %.1f"), R, Change));
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTargetWithBlend(PC->GetPawn(), 0.f);
+		if (ClearCam.IsValid()) ClearCam->Destroy();
+		bClearDone = true;
+		return Next(0);
+	}
 	default:
 		return;
 	}
+}
+
+// A plain burn near the yard, away from the fords, 15 to 60 cm deep as designed: where (on its water,
+// Unreal cm) and which way it runs.
+bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
+{
+	const UDIWaterSubsystem* Sub = UDIWaterSubsystem::Get(this);
+	const DeadIronSim::FEstateWater* W = Sub ? Sub->Estate() : nullptr;
+	if (!W) return false;
+	const double Fx = FordAt.X / 100.0, Fz = FordAt.Y / 100.0;
+	double Best = 1e18;
+	for (const DeadIronSim::FWaterStream& St : W->Streams)
+	{
+		if (St.Width < 1.5 || St.Bed.size() != St.Water.size()) continue;
+		for (size_t P = 1; P + 1 < St.X.size(); ++P)
+		{
+			const double Depth = St.Water[P] - St.Bed[P];
+			if (Depth < 0.15 || Depth > 0.6) continue;
+			bool bNearFord = false;
+			for (const DeadIronSim::FWaterFord& F : W->Fords)
+				bNearFord |= FMath::Square(F.X - St.X[P]) + FMath::Square(F.Z - St.Z[P]) < 40.0 * 40.0;
+			if (bNearFord) continue;
+			const double D = FMath::Square(St.X[P] - Fx) + FMath::Square(St.Z[P] - Fz);
+			if (D >= Best) continue;
+			Best = D;
+			OutAt = FVector(St.X[P] * 100.0, St.Z[P] * 100.0, St.Water[P] * 100.0);
+			OutAlong = FVector((St.X[P + 1] - St.X[P - 1]) * 100.0, (St.Z[P + 1] - St.Z[P - 1]) * 100.0, 0.0).GetSafeNormal();
+		}
+	}
+	return Best < 1e18;
+}
+
+void ADIWaterTest::ReadView(TArray<FColor>& Out)
+{
+	Out.Reset();
+	FViewport* VP = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
+	if (!VP) return;
+	ViewSize = VP->GetSizeXY();
+	VP->ReadPixels(Out);
+}
+
+// The middle of the view (a third each way), bare bed against the water over it: how alike their
+// patterns are (the correlation of their brightness: 1 the bed seen plainly, 0 nothing of it), how
+// much the water changes it (mean difference, of 255), and each one's mean brightness.
+bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const
+{
+	const int32 Wd = ViewSize.X, Ht = ViewSize.Y;
+	if (Wd <= 0 || A.Num() != Wd * Ht || B.Num() != A.Num()) return false;
+	auto Lum = [](const FColor& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; };
+	double Sa = 0, Sb = 0, Saa = 0, Sbb = 0, Sab = 0, Sd = 0;
+	int32 N = 0;
+	for (int32 Y = Ht / 3; Y < Ht * 2 / 3; Y += 3)
+		for (int32 X = Wd / 3; X < Wd * 2 / 3; X += 3)
+		{
+			const double La = Lum(A[Y * Wd + X]), Lb = Lum(B[Y * Wd + X]);
+			Sa += La, Sb += Lb, Saa += La * La, Sbb += Lb * Lb, Sab += La * Lb, Sd += FMath::Abs(La - Lb);
+			++N;
+		}
+	if (N < 100) return false;
+	OutA = Sa / N;
+	OutB = Sb / N;
+	const double Va = Saa / N - OutA * OutA, Vb = Sbb / N - OutB * OutB;
+	OutR = Va > 1e-6 && Vb > 1e-6 ? (Sab / N - OutA * OutB) / FMath::Sqrt(Va * Vb) : 0.0;
+	OutChange = Sd / N;
+	return true;
 }

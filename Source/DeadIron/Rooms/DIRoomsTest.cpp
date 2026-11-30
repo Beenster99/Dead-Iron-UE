@@ -44,7 +44,7 @@ void ADIRoomsTest::StartIfAsked(UWorld* World)
 	for (TActorIterator<ADIRoomsTest> It(World); It; ++It) return;
 	FActorSpawnParameters SP;
 	SP.ObjectFlags |= RF_Transient;
-	if (World->SpawnActor<ADIRoomsTest>(ADIRoomsTest::StaticClass(), FTransform::Identity, SP)) UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: rooms"));
+	if (World->SpawnActor<ADIRoomsTest>(ADIRoomsTest::StaticClass(), FTransform::Identity, SP)) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: rooms")); }
 }
 
 void ADIRoomsTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS rooms:%s"), *S); }
@@ -238,7 +238,7 @@ void ADIRoomsTest::Tick(float DeltaSeconds)
 			bOrdered = true;
 			FString Why;
 			if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), nullptr, &Why))
-				UE_LOG(LogDeadIron, Warning, TEXT("rooms test: the noticeboard couldn't order the Ranger: %s"), *Why);
+				{ UE_LOG(LogDeadIron, Warning, TEXT("rooms test: the noticeboard couldn't order the Ranger: %s"), *Why); }
 			return;
 		}
 		if (!T)

@@ -45,9 +45,9 @@ class ADIFoliageCover : public AActor
 public:
 	ADIFoliageCover();
 
-	/** From the project's folder. */
+	/** In the current map's pack (FDIMaps), or project-relative if it starts "Data/". */
 	UPROPERTY(EditAnywhere, Category = "Foliage")
-	FString FoliageDir = TEXT("Data/Maps/Estate/Foliage");
+	FString FoliageDir = TEXT("Foliage");
 
 	UPROPERTY(EditAnywhere, Category = "Foliage")
 	TArray<FDICoverSpecies> Species;

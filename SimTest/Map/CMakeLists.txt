@@ -7,3 +7,16 @@ di_sim_test(map_test map_test.cpp
   ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp
   ${DI_SIM}/Vehicle/Truck.cpp)
+
+# Map packs (Sim/Map/MapPack, Docs/Map.md "Map packs"): every map.json under Data/Maps reads, the estate's
+# is the estate, ids, and the fingerprint the map baker's hosting checks a sent map by.
+di_sim_test(map_pack_test map_pack_test.cpp
+  ${DI_SIM}/Map/MapPack.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# The ground as meshes built in the game (Sim/Map/GroundMesher, map baker M1): at full detail exactly the
+# ground contract, coarser chunks on the same points, skirts, the layer weights.
+di_sim_test(ground_mesher_test ground_mesher_test.cpp
+  ${DI_SIM}/Map/GroundMesher.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)

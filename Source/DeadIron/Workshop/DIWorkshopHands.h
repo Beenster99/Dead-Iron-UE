@@ -70,8 +70,6 @@ public:
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
 
-	// The spray or blast job in this player's hands now (their own machine), or null.
-	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	// Host: a job's result onto a part's finish as a whole (one of her parts, or a loose one): from the
 	// sprayer's "that'll do", or the part's work map filling up. Given once for the same job until other
 	// work is laid on it. False (OutText: why) if it won't go on.
@@ -212,7 +210,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPump(UDITeardownComponent* T, int32 Wheel, float Rate);
 	UFUNCTION(Server, Reliable)
-	void ServerFill(UDITeardownComponent* T, FName Part, ADILoosePart* L, float Held);
+	void ServerFill(UDITeardownComponent* T, FName Part, ADILoosePart* L, float HeldFor);
 	UFUNCTION(Server, Reliable)
 	void ServerPush(ADIEngineCrane* C);
 	UFUNCTION(Server, Reliable)

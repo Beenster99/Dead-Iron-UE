@@ -7,8 +7,8 @@ keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start,
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
-walls, the noticeboard, the light switch, an engine stand and two axle stands. The rest of what's below
-is bought with the team's money as upgrades on the noticeboard ([[upgrades]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
+walls, the noticeboard, the light switch and the parts book. There are no tools standing about, no lights and no cans. The rest of what's below
+is bought with the team's money as upgrades on the noticeboard ([[upgrades]]), and cans, batteries and the booster pack come from the parts book ([[shop]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
 
 The shed is a working one: a steel frame under a tin roof, block walls with sheeting above, and lamps
 hanging from the purlins. It is lit day and night.
@@ -19,7 +19,7 @@ hanging from the purlins. It is lit day and night.
 |---|---|
 | **Back wall, left** | The long workbench with its pegboard of spanners, sockets, pliers and hammers, a vice, a toolbox and cans of oil and spray |
 | **Left wall** | Steel shelving with boxes, jerry cans and oil, the red tool chest, a ladder, a sledgehammer, a crowbar and a spade |
-| **Left of the floor** | An engine stand, a pillar drill and axle stands (blasting has its own room) |
+| **Left of the floor** | The bench press, an engine stand, a pillar drill, axle stands and the work lights (blasting has its own room) |
 | **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, oil drums and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, a generator, the noticeboard, more shelves and the metal bin |

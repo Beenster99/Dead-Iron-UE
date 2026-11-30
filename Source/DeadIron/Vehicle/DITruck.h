@@ -207,6 +207,7 @@ public:
 	// Hands-off tests (Fix/DIFixTest), on her driver's own machine: her switches and levers as the keys
 	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
 	FDITruckControls& TestControls() { return Want; }
+	void TestView(bool bCab) { ApplyView(bCab); }   // (Pad/DIPadTest: the chase camera's look)
 	void TestPedals(float Throttle, float Brake, float Steer) { ThrottleIn = Throttle; BrakeIn = Brake; SteerIn = Steer; }
 	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
