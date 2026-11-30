@@ -9,6 +9,12 @@
 
 namespace DeadIronFix
 {
+// (D4: the running gear's diagnoses, GearDiagnosis.inl at the end of this file.)
+namespace GearDiagnosisDetail
+{
+void AddGearDiagnoses(std::vector<Diagnosis>& L);
+} // namespace GearDiagnosisDetail
+
 namespace
 {
 std::vector<Diagnosis> MakeDiagnoses()
@@ -143,6 +149,8 @@ std::vector<Diagnosis> MakeDiagnoses()
 		{"Keep her topped up: oil cap off, pour from a can of engine oil, check the dipstick.",
 			"The cure is a new engine from the parts book, put in with the engine crane."}});
 	std::stable_sort(L.begin(), L.end(), [](const Diagnosis& A, const Diagnosis& B) { return A.Order < B.Order; });
+	// (D4) Charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
+	GearDiagnosisDetail::AddGearDiagnoses(L);
 	return L;
 }
 
@@ -242,3 +250,6 @@ std::string HerFaultsTopic(const HerLook& Her)
 	return T;
 }
 } // namespace DeadIronFix
+
+// (D4) The running gear's diagnoses (Docs/RunningGear.md).
+#include "Fix/GearDiagnosis.inl"
