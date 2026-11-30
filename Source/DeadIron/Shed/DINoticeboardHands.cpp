@@ -66,7 +66,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		{
 			K->ClaimAim(BookD, BookClaim);
 			if (K->ClaimedBy() != BookClaim) return;
-			K->SetPrompt(FString::Printf(TEXT("%s: the order book: vehicles, upgrades and reports"), *FDIPrompts::Key(EDIKey::Interact)));
+			K->SetPrompt(FString::Printf(TEXT("%s: the order book: upgrades and reports"), *FDIPrompts::Key(EDIKey::Interact)));
 		}
 		if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();
 		return;

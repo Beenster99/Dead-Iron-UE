@@ -47,7 +47,7 @@ The purse and what the team has on show at the top left of the screen, each with
 
 ## What the purse buys
 
-Your first truck is free. After that vehicles are bought from the order book under the noticeboard, and each shows its price. If the purse can't cover it the book says so.
+Your first truck is free. After that vehicles are bought from the parts book's **Vehicles** chapter ([[noticeboard]]), and each shows its price. A button the purse can't cover is greyed out.
 
 ## Tiers and reputation
 

@@ -82,11 +82,10 @@ engine crane and no trailer in the yard.
 ## The noticeboard
 
 The board is for contracts (Docs/Contracts.md "The board is for contracts"): it shows them and nothing else,
-and the notes pinned to it in the world are the live contracts. Everything else that was on it (Vehicles, with each
-price from the team's purse and the first truck of a game free; Reports; Upgrades; the shop's page) is in the
+and the notes pinned to it in the world are the live contracts. Vehicles (each price from the team's purse, the first truck of a game free) are ordered from the
+parts book's Vehicles chapter (Docs/Shop.md). Reports and Upgrades are in the
 **order book**, a ledger on a shelf under the board (`order_book`, our own model, tagged `DIOrderBook`): the same
-panel, opened there (`UDINoticeboardHands::OpenBook`). Vehicles and parts go on to the shop catalogue
-(`DIBoardPages::Unpin`). `UDINoticeboardHands::HostNearBoard()` is the check every page's server call makes
+panel, opened there (`UDINoticeboardHands::OpenBook`). `UDINoticeboardHands::HostNearBoard()` is the check every page's server call makes
 (near the board or the book).
 
 On a wall in each shed (`noticeboard`, our own model: a bare cork board in a dark timber frame under a painted header; the game pins a note to it for each contract; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)

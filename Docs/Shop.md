@@ -20,8 +20,8 @@ supplies and are used up by the blaster and the sprayers (S3, "The shelf of supp
   marker `DIShopDelivery` on the floor west of the truck bay. `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
-  book within reach, Interact opens it. The noticeboard's **Parts** tab (page order 40) says where the
-  book is and opens it too, so it is always reachable from a menu button.
+  book within reach, Interact opens it. It has no page on the noticeboard or in the order book any more (the
+  person, 2026-11-30: the board is for contracts only).
 - **The page** (`SDIShopBook`), a printed parts book open at two pages (the person, 2026-11-30: like a
   printed manual, a contents page by vehicle and section, drop-downs in place of rows of buttons,
   bigger on the screen with smaller type). It is drawn 1840 x 1040 for a 1920 x 1080 screen and scaled
@@ -35,6 +35,14 @@ supplies and are used up by the blaster and the sprayers (S3, "The shelf of supp
   the thing picked with its picture, its number, its price and every
   line of `Catalogue::Details`. A road wheel is one line for all her corners: the page asks which place
   it is for. Everything is a button, for mouse, keyboard or pad.
+- **The Vehicles chapter** (the person, 2026-11-30: vehicles are ordered from the catalogue, the
+  noticeboard shows only contracts). The contents' first line, "Vehicles, new and second-hand", opens
+  an order sheet (`SDIShopBook::OpenVehicles`): a row for each of `UDIShedSubsystem::Offers()` (the
+  trucks, the trailer, the engine crane) with "Order new" at `UDIContractSubsystem::PriceOf` (free for
+  a game's first truck) and, where `UsedPriceOf` gives one, "Second-hand". A press goes to the host
+  through `UDIShopHands::ServerOrderVehicle` (the player must be at the book), which ends in
+  `UDIShedSubsystem::HostOrderAny`, the same call the board's old page made. `UDIShopSubsystem` calls
+  `DIBoardPages::Unpin("vehicles")` on every machine, so the board's old Vehicles page is gone.
 - **The picture** (`ADIShopPreview`, `DIShopStudio`), after Torque Shed's shop preview and studio: the
   part's own mesh on a turntable 1.5 km over the level, filmed by a scene capture that shows only the
   studio, with every post-process setting its own, a fixed manual exposure, six soft boxes on lighting
@@ -125,8 +133,8 @@ the day and its used parts from Mr Hughes's yard.
 
 Tuned by `"vehicles"` in `Data/Shop/prices.json` (read into `TradeTuning`).
 
-- **Second-hand vehicles.** Under each truck on the noticeboard's Vehicles page is a second button,
-  "second-hand from Mr Hughes", at `used` (55 %) of what the board charges for her new
+- **Second-hand vehicles.** Beside each truck on the parts book's Vehicles order sheet is a second
+  button, "Second-hand" (from Mr Hughes), at `used` (55 %) of what the board charges for her new
   (`DeadIronShop::SecondHandVehicle`, `UDIShedSubsystem::UsedPriceOf`). Vehicle prices stay in
   `Data/Contracts/prices.json`; only the share is here. `HostOrderAny(Kind, For, Said, bSecondHand)`
   charges through `HostCharge`, then fits her out old (`UDIWorkshopSubsystem::HostFitOutAged` at

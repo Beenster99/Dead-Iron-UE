@@ -10,6 +10,8 @@
 #include "Kit/DIKitItem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Shed/DIBoardPages.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Shop/DIShopHands.h"
 #include "Shop/DIShopPreview.h"
 #include "Shop/DIShopSubsystem.h"
@@ -146,11 +148,20 @@ void ADIShopTest::TickHost()
 		const int32 Ranger = int32(C.List(F).size());
 		// It opens at its contents: a line for every chapter and section. The Ranger's line opens her chapter
 		// on page 2, a page of it at a time; her drivetrain is a section of it.
-		int32 ContentsWant = 0;
+		// (One more line before the chapters: the vehicles' order sheet.)
+		int32 ContentsWant = 1;
 		for (const DeadIronShop::Chapter& Ch : C.Contents(SDIShopBook::LinesPerPage)) ContentsWant += 1 + int32(Ch.Sections.size());
 		if (!Page->AtContents() || Page->ContentsLines() != ContentsWant || ContentsWant < 30) { Fail(TEXT("contents"), FString::Printf(TEXT("the book opens %s with %d lines (%d chapters and sections)"), Page->AtContents() ? TEXT("at its contents") : TEXT("past its contents"), Page->ContentsLines(), ContentsWant)); return; }
+		// The vehicles' order sheet: a line for everything the shed can have brought to the yard.
+		Page->OpenVehicles();
+		UDIShedSubsystem* YardShed = UDIShedSubsystem::Get(this);
+		const int32 OnOffer = YardShed ? int32(YardShed->Offers().size()) : 0;
+		if (!Page->AtVehicles() || Page->VehicleLines() != OnOffer || OnOffer < 2) { Fail(TEXT("vehicles"), FString::Printf(TEXT("the order sheet lists %d vehicles, the shed offers %d"), Page->VehicleLines(), OnOffer)); return; }
+		if (!DIBoardPages::IsUnpinned(TEXT("vehicles"))) { Fail(TEXT("vehicles"), TEXT("the noticeboard still carries its own vehicles page")); return; }
+		for (const FDIBoardPage& P : DIBoardPages::All())
+			if (P.Id == FName(TEXT("parts"))) { Fail(TEXT("vehicles"), TEXT("the parts book still has a page on the noticeboard")); return; }
 		Page->OpenSection(DeadIronShop::EAisle::Parts, TEXT("ranger"), FString());
-		if (Page->AtContents() || Page->PageNumber() != 2 || Page->ShownRows() < 1 || Page->ShownRows() > SDIShopBook::LinesPerPage || Page->Sheets() < 2)
+		if (Page->AtContents() || Page->AtVehicles() || Page->PageNumber() != 2 || Page->ShownRows() < 1 || Page->ShownRows() > SDIShopBook::LinesPerPage || Page->Sheets() < 2)
 		{
 			Fail(TEXT("contents"), FString::Printf(TEXT("the Ranger's chapter: page %d (2), %d lines on the sheet (%d at most), %d sheets"), Page->PageNumber(), Page->ShownRows(), SDIShopBook::LinesPerPage, Page->Sheets()));
 			return;

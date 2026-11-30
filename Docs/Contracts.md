@@ -88,14 +88,12 @@ the current contracts. So:
   same notes (`SDIContractsPage`): pick a note to take it. No tabs.
 - **The order book** holds every other page. It is a ledger on a shelf under the board (`order_book`,
   our own model, tagged `DIOrderBook`; `UDIShedSubsystem::Books()`), read with Interact
-  (`UDINoticeboardHands::OpenBook`): the same panel, headed THE ORDER BOOK, with a tab for Vehicles
-  (the board's old page) and for each page registered in `Shed/DIBoardPages.h` but the contracts
-  (Reports, Upgrades, the shop's). Nobody's page changed: registering is as it was. Looking between
+  (`UDINoticeboardHands::OpenBook`): the same panel, headed THE ORDER BOOK, with a tab for each page registered in `Shed/DIBoardPages.h` but the contracts
+  (Reports, Upgrades). Nobody's page changed: registering is as it was. Looking between
   the board and the book, the hands take the one the eyes are more squarely on. `HostNearBoard()` is
   true near either.
-- **Where the pages go from here.** The shop catalogue is to order vehicles and parts (the person's
-  choice, 30 Nov); when it does, the shop stops registering its page and calls
-  `DIBoardPages::Unpin("vehicles")`. Upgrades and Reports stay in the order book. When the book holds
+- **Vehicles and parts** are ordered from the shop catalogue (the person's choice, 30 Nov; Docs/Shop.md
+  "The Vehicles chapter"): the shop registers no page and calls `DIBoardPages::Unpin("vehicles")`. Upgrades and Reports stay in the order book. When the book holds
   no pages it gives no prompt.
 - **A level dressed before the order book came in** (no `DIOrderBook` actor) keeps every page on the
   board as tabs behind the contracts, so nothing is out of reach until `Tools/shed/ue_shed.py` is run.

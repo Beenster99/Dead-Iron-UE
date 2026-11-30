@@ -67,7 +67,7 @@ void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		InWorld.SpawnActor<ADIShedLights>(ADIShedLights::StaticClass(), FTransform::Identity, P);
 	}
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: %d noticeboard(s), %d light switch(es); the yard starts %s."), Boards().Num(), Switches().Num(),
-		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle at the board)") : TEXT("with the Ranger in the truck bay"));
+		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle from the parts book)") : TEXT("with the Ranger in the truck bay"));
 }
 
 void UDIShedSubsystem::Deinitialize()

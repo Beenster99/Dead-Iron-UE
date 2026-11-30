@@ -13,8 +13,8 @@ Owner: the spawn thread ("Fix truck and player spawn"); the empty start and the 
   The title's camera start (tagged `Title`) is never used for a character: `ADIGameMode::ShouldSpawnAtStartSpot`
   refuses it once playing, and Start Solo clears the controller's old start spot. (0.1.0 dropped the
   player from the title camera's height, 9 m up.)
-- An empty yard: a lonely shed, as in Dead Iron. The player walks up to the shed's noticeboard and orders
-  the vehicle they start in (Docs/Shed.md "The noticeboard"); it stands in the truck bay, drawn from her
+- An empty yard: a lonely shed, as in Dead Iron. The player walks up to the parts book beside the shed's noticeboard and orders
+  the vehicle they start in (Docs/Shop.md "The Vehicles chapter"); it stands in the truck bay, drawn from her
   imported model, on her wheels. A level whose shed has no noticeboard yet (not dressed since) still gets
   the Ranger in the bay at the start, and so do the hands-off tests, all but the spawn check and the start
   check (`-DISpawnTest`, `-DIStartTest`), which order theirs at the board.

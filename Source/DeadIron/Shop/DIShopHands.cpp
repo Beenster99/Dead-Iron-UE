@@ -122,6 +122,25 @@ void UDIShopHands::ServerOrder_Implementation(const TArray<FDIShopLine>& Lines)
 	ClientSay(Say, bOk);
 }
 
+void UDIShopHands::OrderVehicle(FName Kind, bool bSecondHand) { ServerOrderVehicle(Kind, bSecondHand); }
+
+void UDIShopHands::ServerOrderVehicle_Implementation(FName Kind, bool bSecondHand)
+{
+	// A vehicle from the book's order sheet: stood out by the truck bay by the shed's own order path
+	// (the free first truck, the price, second-hand: Shed/DIShedSubsystem).
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!Who || !Shed) return;
+	if (!HostNearBook())
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %s ordered a %s from away from the parts book"), *Who->GetName(), *Kind.ToString());
+		return;
+	}
+	FString Say;
+	Shed->HostOrderAny(Kind, Who, Say, bSecondHand);
+	if (!Say.IsEmpty()) ClientSay(Say, false);
+}
+
 void UDIShopHands::ServerSendBack_Implementation()
 {
 	APawn* Who = Cast<APawn>(GetOwner());

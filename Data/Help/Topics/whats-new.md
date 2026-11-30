@@ -13,6 +13,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 ## Next build
 
 - **The parts book is a printed book**: it opens at a contents page, a chapter for each vehicle with her sections (drivetrain, suspension, chassis...), and the parts list is printed a page at a time. Drop-down lists you can tick several lines in replace the rows of buttons, and the book fills the screen with smaller type so far more fits ([[shop]]).
+- **Vehicles are ordered from the parts book**: its first chapter is the order sheet for trucks, the trailer and the engine crane, new or second-hand. The noticeboard now shows only the contracts ([[noticeboard]]).
 
 ## 0.4.0
 
