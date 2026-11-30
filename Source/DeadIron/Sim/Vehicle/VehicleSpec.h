@@ -63,6 +63,9 @@ struct VehicleSpec
 		double ExhaustBrake = 0;
 		int Cylinders = 6;
 		bool Petrol = false;
+		// (Dead Iron UE, vehicle upgrades: her torque curve scaled by this; 1 as she comes. A pump tune or
+		// a turbo kit raises it. Her radiator stays sized for her own curve, so she runs hotter.)
+		double Power = 1;
 		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; } Turbo;
 		struct { double Torque = 0, FreeRpm = 0, FireRpm = 0, FireTime = 0; } Starter;
 		struct { double WarmTime = 1, MissCold = 0, CoolTime = 1; } FirstStart;
@@ -78,6 +81,8 @@ struct VehicleSpec
 	} Electrics;
 	struct
 	{
+		// (Dead Iron UE: her tank's litres; a long-range tank or reserve cans raise it. Sim/Fix reads it.)
+		double Capacity = 0;
 		double Start = 0, Line = 1, FireAt = 0, SolidAt = 1, SelfPurge = 0, DryDraw = 0, Bsfc = 0, IdleBurn = 0;
 		struct { double MissBase = 0, MissLoad = 0, Spell = 1; } Air;
 		struct { double Reach = 0, Drowned = 1, MissBase = 0, MissLoad = 0, Drain = 0, DrainFuel = 0, DrainAir = 0; } Water;
@@ -90,6 +95,9 @@ struct VehicleSpec
 		double Worn = 0, WornShare = 0, OilShare = 0, OldOilFriction = 0, Clogged = 0, StoppedUa = 0;
 		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
 		double SeizeAt = 0, RestartBelow = 0, LeakCold = 0, LeakHot = 0;
+		// (Dead Iron UE, vehicle upgrades: her radiator's share of the one sized for her engine; 1 as she
+		// comes, more with an auxiliary radiator or an oil cooler.)
+		double Radiator = 1;
 	} Cooling;
 	struct
 	{
@@ -142,6 +150,11 @@ struct VehicleSpec
 	struct
 	{
 		double Float = 0, Bottom = 0, Top = 0, Drag = 0, Bow = 0, BowDepth = 1;
+		// (Dead Iron UE's water model only, Wading.h.) Vent: how far her fuel tank's vent stands above
+		// her filler (0 as she comes; raised breathers lift it). Exhaust: her exhaust's outlet (m up her
+		// design frame; HasExhaust false for none), lifted by a stack exhaust.
+		double Vent = 0, Exhaust = 0;
+		bool HasExhaust = false;
 	} Water;
 	// (W2) Where her engine takes its air (design frame; Dead Iron view/truck/works.ts engine.intake),
 	// and her snorkel's head where one is made for her (an add-on part, slot "snorkel").

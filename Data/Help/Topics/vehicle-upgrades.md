@@ -3,7 +3,7 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: vehicle upgrades, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy
+keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -67,18 +67,48 @@ already on her.
 | Upgrade | Price | Goes on | What it does |
 |---|---|---|---|
 | **Helper springs** | £140 | Her rear axle, on her own springs | Rear springs a third stiffer, so she sits up under a load and rolls less. She rides harder empty. |
+| **Injection pump tune** | £180 | Engine bay, on her engine | About an eighth more pull everywhere. She burns more fuel and runs hotter. |
+| **Turbo kit** | £420 | Engine bay, on her engine | About a fifth more pull once it spools up, but slow to answer below it. More fuel and heat. A bigger turbo on a truck that has one. |
+| **Auxiliary radiator** | £210 | Engine bay | Sheds about a third more heat, so a tuned or hard-worked truck keeps cool. |
+| **Oil cooler** | £150 | Front bumper | Her oil keeps its pressure when she is hot, and a little heat comes off her water. |
+| **Long-range tanks** | £260 | Underside | Three quarters more fuel in two saddle tanks either side of her propshaft. |
+| **Reserve can rack** | £95 | Chassis rear | Forty litres more: two cans with a hand pump into her tank. |
+| **Second battery** | £120 | Underside | She cranks harder and for longer before she goes flat. Helps lamps and an electric winch. |
+| **Heavy-duty dynamo** | £140 | Engine bay, on her engine | Charges nearly twice as fast, and starts charging nearer her tickover. |
+| **Cold-start heater** | £85 | Engine bay, on her engine | A cold engine catches sooner, even on a tired battery. Takes a little more from her batteries. |
+| **Fuel water trap** | £60 | Engine bay | Water has to build up much further before it reaches her engine. Drain it at the tap. |
+| **Raised breathers** | £70 | Engine bay | Water stays out of her fuel in a ford a metre deeper than her filler. |
+| **Stack exhaust** | £130 | Roof | Her exhaust's outlet goes up above her roof. Water can't run back into a stopped engine. A touch less pull. |
 | **Road tyres** | £180 | Every wheel | More grip on tarmac and less to push along it. They bog down in mud. |
 | **All-terrain tyres** | £260 | Every wheel | A little better in mud than her own and a little worse on tarmac. |
 | **Mud tyres** | £340 | Every wheel | Bite through mud that stops her own tyres. Less grip on tarmac, longer stops there, and they wander in a bend. |
 | **Tyre chains** | £90 | Every wheel, over any tyres | The most grip in deep mud. They skate on a tarmac hill and drag on the road. |
-| **Twin rear wheels** | £420 | Her rear wheels (not the Scout or Wayfarer: too heavy for them) | A second wheel outside each rear wheel: she sinks less in soft ground and gets further. Heavy. |
+| **Twin rear wheels** | £420 | Her rear wheels (not the Scout: too heavy for hers) | A second wheel outside each rear wheel: she sinks less in soft ground and gets further. Heavy. |
 | **Front diff locker** | £380 | Her front axle (trucks whose lock is only at the back) | Her diff lock locks both ends. Both front wheels turn together, so locked she fights you in a bend. |
 | **Crawler box** | £520 | Her underside, on her gearbox | Low range 60 % lower, for creeping up rock or out of a bog. |
 | **Overdrive** | £450 | Her underside, on her gearbox | Top gear 22 % taller, for running between jobs at fewer revs. Change down for hills. |
 | **Lift blocks** | £160 | Every axle, under her springs | She stands 8 cm higher and clears rocks that would ground her. Higher, she rolls more. |
 | **Heavy-duty springs** | £260 | Every axle, on her own springs | Springs nearly half as stiff again: she settles less under a heavy load and rides hard empty. |
 | **Brake servo** | £150 | Her engine bay | Her foot brake bites 40 % harder: she stops shorter, and locks her wheels sooner in mud. |
-| **Exhaust brake** | £240 | Her underside | With your foot off, her engine holds her back, hardest at high revs. Spares her brakes downhill; does nothing at idle. |
+| **Exhaust brake** | £240 | Chassis rear, in her exhaust | With your foot off, her engine holds her back, hardest at high revs. Spares her brakes downhill; does nothing at idle. |
 
-More come in later stages: engine and fuel, recovery gear, cab, lights and air, then the big role kits
-like cranes and dozer blades.
+Engine bay upgrades need her bonnet open, and the ones that sit on her engine come off before her
+engine does. Several can share one fitting point: each has its own place in it.
+
+## The wading kit
+
+Three things decide how deep a ford a truck can take:
+
+- **Her air intake.** Water drawn in locks her engine solid. Her **snorkel** (in the parts book with her
+  engine parts) takes her air from up by her roof.
+- **Her exhaust.** While her engine runs it blows the water out. If she stalls or you stop her with her
+  exhaust under water, water runs back up the pipe into her engine, and after a while she is locked
+  solid and won't start. A **stack exhaust** lifts the outlet above her roof.
+- **Her fuel tank's vent.** Water in over her filler gets into her fuel and she misses. **Raised
+  breathers** lift the vent out of the way.
+
+With all three on, a truck crosses a ford well over her bonnet that drowns a standard one. Her starter
+and dynamo still get damp, so she may crank weakly until they dry.
+
+More come in later stages: recovery gear, cab, lights and air, then the big
+role kits like cranes and dozer blades.

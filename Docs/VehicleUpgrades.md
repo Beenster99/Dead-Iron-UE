@@ -125,12 +125,12 @@ Dead Iron's traces are as they were):
 | `tyreChains` | `wheel`, all | `chains` | the same three: least loss in mud, least grip and most drag on tarmac | |
 | `twinRears` | `wheel`, rears | `twins` | `tyre.rearSpread` 1.7, `tyre.rolling` | `tyre.rearSpread`: a rear wheel's load spread wider (its `Spread`): less grip lost and less sinking in soft ground |
 | `frontLocker` | `axle`, front | | `diffLock.front` set 1 | (none: a switch every kind has) |
-| `crawlerBox` | `under` | | `gearbox.lowRange` x1.6 | |
-| `overdrive` | `under` | | `gearbox.gears.last` x0.78 | |
+| `crawlerBox` | `under`, its left front | | `gearbox.lowRange` x1.6 | |
+| `overdrive` | `under`, beside the crawler box | | `gearbox.gears.last` x0.78 | |
 | `liftBlocks` | `axle`, all | | `suspension.lift` +0.08 | `suspension.lift`: max and min spring length longer, her springs' mounts where they were, so she stands that much higher |
 | `heavySprings` | `axle`, all | `springs` (with `helperSprings`) | front and rear stiffness x1.45, damping x1.3 | |
 | `brakeServo` | `bay` | | `brakes.front`, `brakes.rear` x1.4 | |
-| `exhaustBrake` | `under` | | `engine.exhaustBrake` +0.45 | `engine.exhaustBrake`: a share of her best torque, added to her engine's drag while she runs with her foot off, from none at idle to all at her governed speed |
+| `exhaustBrake` | `rear`, her right | | `engine.exhaustBrake` +0.45 | `engine.exhaustBrake`: a share of her best torque, added to her engine's drag while she runs with her foot off, from none at idle to all at her governed speed |
 
 **Riding her wheels.** A tread, chains or twin rears is one place (one part to buy, carry and fit) on
 all the wheels its point stands for. The tool makes its model for each wheel in that wheel's own frame
@@ -142,6 +142,42 @@ turns, steers and rises with its wheel; `ShowPart` shows and hides them together
 that is on her (a wheel off takes its tread, and brings it back on). The hands aim at, bolt and paint
 the first wheel's. They are not hung on her wheels (`on` is empty), so a wheel still comes off with
 its tread on.
+
+Each has its own `offset` in its point (V2's room rule). The wheel point's upgrades ride the tyre
+itself and are made to go together (one tread, chains over it, twins outside), so the room rule leaves
+that point out; their slots keep one of each on her.
+
+## V2: engine, fuel, electrics and the wading kit
+
+Twelve upgrades in the family `engine`, all for a vehicle with an engine (`needs`), so never a trailer.
+Each against the same Ranger without it in SimTest `engine_upgrades_test`:
+
+| Upgrade | Point | What it changes in her tuning | Checked |
+|---|---|---|---|
+| Injection pump tune `pumpTune` | bay, on her engine | `engine.power` x1.12, `fuelSystem.bsfc` x1.05 | further against the same brakes, more fuel, more heat |
+| Turbo kit `turboKit` | bay, on her engine | `engine.power` x1.22, `engine.turbo.gain` +0.45 (lag below full boost) | the same, and slower to answer while it spools |
+| Auxiliary radiator `auxRadiator` | bay | `cooling.radiator` x1.35 | a tuned Ranger's pull, cooler |
+| Oil cooler `oilCooler` | front | `oil.hotThin` x0.4, `cooling.radiator` x1.08 | more oil pressure hot |
+| Long-range tanks `longRangeTank` | under | `fuelSystem.capacity` x1.75 | 210 l; the fix rules fill to and read her gauge against it |
+| Reserve can rack `jerryRack` | rear | `fuelSystem.capacity` +40 | 160 l |
+| Second battery `secondBattery` | under | `electrics.internal` x0.6, `electrics.crankDrain` x0.55 | cranks faster half-flat, drains slower |
+| Heavy-duty dynamo `bigDynamo` | bay, on her engine | `electrics.chargeRate` x1.8, `electrics.chargeRpm` x0.9 | charges faster |
+| Cold-start heater `coldStart` | bay, on her engine | `engine.firstStart.missCold` x0.35, `engine.starter.fireRpm` x0.85, `electrics.crankDrain` x1.1 | a cold Ranger on a tired battery catches |
+| Fuel water trap `waterTrap` | bay | `fuelSystem.water.reach` +0.25 | water at 0.6 in her filter doesn't reach her engine |
+| Raised breathers `breathers` | bay | `water.vent` +1 m | no water in her fuel standing over her filler |
+| Stack exhaust `stackExhaust` | roof | `water.exhaust` +1.6 m, `engine.power` x0.98 | stopped 90 s in water over her exhaust: dry, starts |
+
+The wading kit is her snorkel (Dead Iron's own add-on part, in the book with her engine parts), the
+raised breathers and the stack exhaust: with all three a Ranger crosses a ford 15 cm over her intake
+that drowns a standard one, engine and fuel dry (SimTest).
+
+What V2 added to the truck sim, each 1 or 0 as she comes so nothing changes without an upgrade (the
+Dead Iron traces still match): `engine.power` (her torque curve's scale; `FullTorqueOf`, her radiator
+still sized for her own curve, `CurveTorque`), `cooling.radiator` (her radiator's share), `fuelSystem.
+capacity` read into `VehicleSpec` (and `DeadIronFix::TankLitres`: the fix rules use her own sim's tank;
+`ADITruck::UseSim` points her state at the spec she is stepped with), `water.vent` and `water.exhaust`
+(Docs/VehicleSim.md "Water"). The exhaust rule is new for every truck in the game's water model: stall
+or stop with her exhaust under and she fills, as a real one would.
 
 ## Checks
 
@@ -159,6 +195,7 @@ its tread on.
   locker turns both front wheels together; the crawler box and overdrive gearing; the exhaust brake
   slowing her with her foot off, nothing at idle; heavy springs settling less under three tonnes; one
   set of tyres at a time; "she has that already"; a tread riding each of her four wheels.
+- SimTest `engine_upgrades_test` (V2): the table above.
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
   book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save.
@@ -167,7 +204,12 @@ its tread on.
 ## Adding an upgrade (V1 onwards)
 
 1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits (and a
-   `slot` if it can't be on her with another of its kind).
+   `slot` if it can't be on her with another of its kind), and its `offset` in the point (m: across, up,
+   along from its middle): its box (size about offset) must lie in the point's box (else "no room for it
+   on her ...") and share none of it with another upgrade at that point, unless the two share a slot
+   (the tool and SimTest refuse an overlap), so any set of them can be on her with nothing drawn through
+   anything else. Keys a row may also have: `needs` ("engine"), `on` ("springs", "engine": what it hangs
+   on), `open` (her bonnet must be open to reach it).
 2. Its model: a function in the tool's `MODELS` that builds it from her parts (boxes in her style; paint
    surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar). It may give the
    tuple `(model, bolts, on)` (her frame colour and bare steel) or a dict (`running.py` says what it

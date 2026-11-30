@@ -73,10 +73,15 @@ bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount)
 	return true;
 }
 
+double TankLitres(const FixSpec& S, const TruckState& T)
+{
+	return T.Spec && T.Spec->FuelSystem.Capacity > 0 ? T.Spec->FuelSystem.Capacity : S.Capacity;
+}
+
 double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind)
 {
 	const DeadIronSim::SystemsState& s = T.Systems;
-	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, S.Capacity - s.Tank);
+	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, TankLitres(S, T) - s.Tank);
 	if (Kind == "water" && F.bRadCap && ServiceDetail::HasRadiator(T)) return std::max(0.0, (1 - s.Coolant) * S.Tools.Radiator);
 	if (Kind == "engineOil" && F.bOilCap && !T.IsGone("engine")) return std::max(0.0, (1 - s.OilLevel) * S.Tools.Sump);
 	return 0;
@@ -192,7 +197,7 @@ Gauges GaugeReadings(const FixSpec& S, const TruckState& T, const FixState& F)
 	if (!T.Master) return G;
 	G.Coolant = std::max(40.0, s.Temp);
 	G.Volts = s.Volts;
-	G.Fuel = F.FuelSender >= 0 ? F.FuelSender : s.Tank / S.Capacity;
+	G.Fuel = F.FuelSender >= 0 ? F.FuelSender : s.Tank / TankLitres(S, T);
 	G.LampOil = s.OilPressure < S.Tools.OilWarn;
 	G.LampTemp = s.Temp >= S.Tools.TempWarn;
 	G.LampCharge = !T.Engine.Running;

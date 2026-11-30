@@ -93,6 +93,7 @@
     400
    ]
   ],
+  "power": 1,
   "idleRpm": 500,
   "maxRpm": 2200,
   "droopRpm": 130,
@@ -273,6 +274,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -544,6 +546,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.95,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,

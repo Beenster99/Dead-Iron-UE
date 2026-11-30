@@ -277,55 +277,57 @@ def front_locker(m, u, p):
     return {'model': md, 'bolts': bolts, 'on': [axle['id']]}
 
 
-def gearbox_box(m, p):
-    g = part(m, 'gearbox')
-    if g:
-        return box_of(g)
-    at = np.array(p['at'], float)
-    return at + np.array((-0.2, 0.15, -0.4)), at + np.array((0.2, 0.55, 0.4))
-
-
-def beside_gearbox(where):
-    """A box bolted to her gearbox's flank: a crawler box on her left, an overdrive on her right; an
-    exhaust brake's valve further back on her right, in her exhaust's run."""
+def in_its_box(pieces, bolts_at, on_gearbox):
+    """A unit drawn about its own box's middle (the upgrade's offset in its point: V2's room rule keeps
+    each upgrade at a point to its own box, so nothing draws through anything else on her)."""
     def model(m, u, p):
         md = Model()
-        piv = np.array(p['at'], float)
-        lo, hi = gearbox_box(m, p)
-        size = hi - lo
-        if where == 'crawler':
-            b0 = np.array((lo[0] - 0.03 - 0.55 * size[0], lo[1] + 0.04, lo[2] + 0.04))
-            b1 = np.array((lo[0] - 0.03, lo[1] + 0.04 + 0.55 * size[1], lo[2] + 0.04 + 0.45 * size[2]))
-            link = (np.array((lo[0] - 0.034, (b0[1] + b1[1]) / 2 - 0.035, (b0[2] + b1[2]) / 2 - 0.035)), np.array((lo[0] + 0.01, (b0[1] + b1[1]) / 2 + 0.035, (b0[2] + b1[2]) / 2 + 0.035)))
-            rod = (np.array((b0[0] + 0.03, b1[1] + 0.002, b1[2] - 0.05)), np.array((b0[0] + 0.045, b1[1] + 0.3 * size[1] + 0.1, b1[2] - 0.035)))
-        elif where == 'overdrive':
-            b0 = np.array((hi[0] + 0.03, lo[1] + 0.06, lo[2] + 0.02))
-            b1 = np.array((hi[0] + 0.03 + 0.45 * size[0], lo[1] + 0.06 + 0.4 * size[1], lo[2] + 0.02 + 0.35 * size[2]))
-            link = (np.array((hi[0] - 0.01, (b0[1] + b1[1]) / 2 - 0.03, (b0[2] + b1[2]) / 2 - 0.03)), np.array((hi[0] + 0.034, (b0[1] + b1[1]) / 2 + 0.03, (b0[2] + b1[2]) / 2 + 0.03)))
-            rod = (np.array((b1[0] - 0.04, b1[1] + 0.002, b0[2] + 0.03)), np.array((b1[0] - 0.028, b1[1] + 0.12, b0[2] + 0.042)))
-        else:
-            z = lo[2] - 0.45
-            y = lo[1] + 0.02
-            x = hi[0] + 0.12
-            b0, b1 = np.array((x - 0.06, y, z - 0.07)), np.array((x + 0.06, y + 0.12, z + 0.07))
-            link = (np.array((x - 0.035, y + 0.025, z - 0.2)), np.array((x + 0.035, y + 0.095, z + 0.2)))
-            rod = (np.array((x + 0.062, y + 0.03, z - 0.05)), np.array((x + 0.16, y + 0.11, z + 0.05)))
-        md.box('paint_engine', tuple(b0 - piv), tuple(b1 - piv))
-        md.box('black_metal', tuple(link[0] - piv), tuple(link[1] - piv))
-        md.box('raw_steel', tuple(rod[0] - piv), tuple(rod[1] - piv))
-        bolts = [[round(float(v), 4) for v in np.array((bx, b1[1], bz)) - piv] for bx in (b0[0] + 0.015, b1[0] - 0.015) for bz in (b0[2] + 0.015, b1[2] - 0.015)]
-        return {'model': md, 'bolts': bolts, 'on': [] if not part(m, 'gearbox') or where == 'exhaust' else ['gearbox']}
+        o = np.array(u.get('offset') or (0, 0, 0), float)
+        for surface, lo, hi in pieces:
+            md.box(surface, tuple(np.array(lo) + o), tuple(np.array(hi) + o))
+        bolts = [[round(float(v), 4) for v in np.array(b) + o] for b in bolts_at]
+        return {'model': md, 'bolts': bolts, 'on': ['gearbox'] if on_gearbox and part(m, 'gearbox') else []}
     return model
 
 
+def corners(x, y, z):
+    return [(sx * x, y, sz * z) for sx in (-1, 1) for sz in (-1, 1)]
+
+
+# A crawler box: a reduction case bolted under her gearbox, its flange on top and its shift rod.
+crawler_box = in_its_box([
+    ('paint_engine', (-0.09, -0.12, -0.14), (0.09, 0.08, 0.14)),
+    ('black_metal', (-0.1, 0.08, -0.15), (0.1, 0.1, 0.15)),
+    ('raw_steel', (-0.012, -0.02, 0.14), (0.012, 0.012, 0.15)),
+    ('raw_steel', (0.05, 0.1, -0.12), (0.07, 0.13, -0.08)),
+], corners(0.085, 0.1, 0.135), True)
+
+# An overdrive: a smaller case behind her gearbox with its switching solenoid on the side.
+overdrive = in_its_box([
+    ('paint_engine', (-0.08, -0.11, -0.13), (0.08, 0.06, 0.13)),
+    ('black_metal', (-0.1, 0.06, -0.15), (0.1, 0.08, 0.15)),
+    ('black_metal', (0.08, -0.07, -0.06), (0.1, -0.01, 0.06)),
+    ('raw_steel', (-0.012, -0.03, 0.13), (0.012, 0.0, 0.15)),
+], corners(0.085, 0.08, 0.135), True)
+
+# An exhaust brake: a butterfly valve in her tailpipe's run, its air can and its hanger.
+exhaust_brake = in_its_box([
+    ('raw_steel', (-0.04, -0.04, -0.2), (0.04, 0.04, 0.2)),
+    ('paint_engine', (-0.07, -0.07, -0.07), (0.07, 0.07, 0.07)),
+    ('black_metal', (0.07, -0.03, -0.04), (0.12, 0.07, 0.04)),
+    ('raw_steel', (-0.05, 0.07, -0.05), (0.05, 0.1, 0.05)),
+], corners(0.035, 0.1, 0.035), False)
+
+
 def brake_servo(m, u, p):
-    """A vacuum servo in her engine bay: its drum, the master cylinder on its front, its bracket."""
+    """A vacuum servo in her engine bay: its drum, the master cylinder stub on its face, its bracket."""
     md = Model()
-    r = min(0.11, p['size'][1] / 2 - 0.02, p['size'][0] / 2 - 0.02)
-    ring(md, 'paint_engine', -0.07, 0.07, 0.01, r, 16, axis='z', inner=False)
-    md.box('raw_steel', (-0.03, -0.03, 0.072), (0.03, 0.03, 0.22))
-    md.box('black_metal', (-r - 0.004, -r - 0.03, -0.09), (r + 0.004, -r - 0.012, -0.075))
-    bolts = [[round(sx * (r - 0.02), 4), round(-r - 0.012, 4), -0.082] for sx in (-1, 1)]
+    o = np.array(u.get('offset') or (0, 0, 0), float)
+    r = 0.088
+    ring(md, 'paint_engine', -0.035, 0.025, 0.01, r, 16, at=tuple(o), axis='z', inner=False)
+    md.box('raw_steel', tuple(o + (-0.03, -0.03, 0.025)), tuple(o + (0.03, 0.03, 0.045)))
+    md.box('black_metal', tuple(o + (-r, -0.1, -0.045)), tuple(o + (r, -0.09, -0.035)))
+    bolts = [[round(float(v), 4) for v in o + (sx * (r - 0.02), -0.09, -0.04)] for sx in (-1, 1)]
     return {'model': md, 'bolts': bolts, 'on': []}
 
 
@@ -336,10 +338,10 @@ MODELS = {
     'tyreChains': on_wheels(tread('chains')),
     'twinRears': on_wheels(twin),
     'frontLocker': front_locker,
-    'crawlerBox': beside_gearbox('crawler'),
-    'overdrive': beside_gearbox('overdrive'),
+    'crawlerBox': crawler_box,
+    'overdrive': overdrive,
     'liftBlocks': lift_blocks,
     'heavySprings': heavy_springs,
     'brakeServo': brake_servo,
-    'exhaustBrake': beside_gearbox('exhaust'),
+    'exhaustBrake': exhaust_brake,
 }

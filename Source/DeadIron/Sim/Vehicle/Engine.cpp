@@ -121,7 +121,8 @@ double HeatDerate(const VehicleSpec& T, const SystemsState& s)
 	return 1 - (1 - Kc.DerateTo) * Clamp((s.Temp - Kc.Derate0) / (Kc.Derate1 - Kc.Derate0), 0, 1);
 }
 
-double FullTorqueOf(const VehicleSpec& T, double rpm)
+// Her own curve (Dead Iron's), as she comes.
+double CurveTorque(const VehicleSpec& T, double rpm)
 {
 	const auto& c = T.Engine.TorqueCurve;
 	if (rpm <= c[0][0]) return c[0][1];
@@ -137,6 +138,9 @@ double FullTorqueOf(const VehicleSpec& T, double rpm)
 	const auto& last = c.back();
 	return std::fmax(0.0, last[1] * (1 - (rpm - last[0]) / 400));
 }
+
+// (Dead Iron UE: times her power, 1 as she comes; a pump tune or a turbo kit raises it.)
+double FullTorqueOf(const VehicleSpec& T, double rpm) { return CurveTorque(T, rpm) * T.Engine.Power; }
 
 double GovernedRpm(const VehicleSpec& T, const TruckState& t)
 {
