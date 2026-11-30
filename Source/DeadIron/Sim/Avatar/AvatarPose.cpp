@@ -1,0 +1,423 @@
+// Docs/Avatar.md. The avatar's pose in code (AvatarPose.h).
+#include "Avatar/AvatarPose.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace DeadIronAvatar
+{
+namespace
+{
+constexpr double Pi = 3.14159265358979323846;
+constexpr double Deg = Pi / 180.0;
+const V3 Up(0, 0, 1), Fwd(1, 0, 0), Right(0, 1, 0);
+
+double Clamp01(double X) { return std::max(0.0, std::min(1.0, X)); }
+double Smooth(double T)
+{
+	T = Clamp01(T);
+	return T * T * (3.0 - 2.0 * T);
+}
+double Ease(double Rate, double Dt) { return 1.0 - std::exp(-Rate * Dt); }
+V3 Lerp(const V3& A, const V3& B, double T) { return A + (B - A) * T; }
+double Frac(double X) { return X - std::floor(X); }
+} // namespace
+
+FPoser::FPoser(const FBody& InBody) : Body_(InBody)
+{
+	std::string Why;
+	bOk = Body_.Valid(&Why);
+	if (!bOk) return;
+	auto F = [&](const std::string& N) { return Body_.Find(N); };
+	Root = F("root");
+	Pelvis = F("pelvis");
+	Head = F("head");
+	const char* SpineNames[] = {"spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "neck_02"};
+	const double Share[] = {0.0, 0.04, 0.08, 0.08, 0.1, 0.2, 0.15};
+	double Sum = 0.3;   // the head's own
+	for (int i = 0; i < 7; ++i)
+		if (const int B = F(SpineNames[i]); B >= 0)
+		{
+			Spine.push_back(B);
+			PitchShare.push_back(Share[i]);
+			Sum += Share[i];
+		}
+	PitchShare.push_back(0.3);
+	for (double& S : PitchShare) S /= Sum;
+	const char* Fn[5] = {"thumb", "index", "middle", "ring", "pinky"};
+	for (int s = 0; s < 2; ++s)
+	{
+		const std::string X = s ? "_r" : "_l";
+		Clav[s] = F("clavicle" + X);
+		Upper[s] = F("upperarm" + X);
+		Lower[s] = F("lowerarm" + X);
+		Twist[s] = F("lowerarm_twist_01" + X);
+		Hand[s] = F("hand" + X);
+		Thigh_[s] = F("thigh" + X);
+		Calf[s] = F("calf" + X);
+		Foot[s] = F("foot" + X);
+		Ball[s] = F("ball" + X);
+		for (int f = 0; f < 5; ++f)
+		{
+			Finger[s][f][0] = F(std::string(Fn[f]) + "_metacarpal" + X);
+			for (int j = 1; j < 4; ++j) Finger[s][f][j] = F(std::string(Fn[f]) + "_0" + std::to_string(j) + X);
+		}
+		const V3 Wr = Body_.Rest[Hand[s]];
+		const int Mid = Finger[s][2][1] >= 0 ? Finger[s][2][1] : Finger[s][1][1];
+		const V3 Knuckles = Body_.Rest[Mid];
+		HandDir[s] = (Knuckles - Wr).Normalized();
+		const V3 AcrossV = (Body_.Rest[Finger[s][1][1]] - Body_.Rest[Finger[s][4][1]]).Normalized();
+		V3 N = AcrossV.Cross(HandDir[s]).Normalized();
+		const int T2 = Finger[s][0][2] >= 0 ? Finger[s][0][2] : Finger[s][0][1];
+		if ((Body_.Rest[T2] - Wr).Dot(N) < 0.0) N = -N;   // (the thumb is on the palm's side)
+		HandPalm[s] = N;
+		ThumbDir[s] = Finger[s][0][2] >= 0 ? (Body_.Rest[Finger[s][0][2]] - Body_.Rest[Finger[s][0][1]]).Normalized() : HandDir[s];
+		FootDir[s] = (Body_.Rest[Ball[s]] - Body_.Rest[Foot[s]]).Normalized();
+		AnkleHeight[s] = Body_.Rest[Foot[s]].z;
+		HandGrip[s] = 0.3;
+	}
+	UpperArm = (Body_.Rest[Lower[1]] - Body_.Rest[Upper[1]]).Length();
+	ForeArm = (Body_.Rest[Hand[1]] - Body_.Rest[Lower[1]]).Length();
+	Thigh = (Body_.Rest[Calf[1]] - Body_.Rest[Thigh_[1]]).Length();
+	Shin = (Body_.Rest[Foot[1]] - Body_.Rest[Calf[1]]).Length();
+	PalmAlong = 0.8 * (Body_.Rest[Finger[1][2][1] >= 0 ? Finger[1][2][1] : Finger[1][1][1]] - Body_.Rest[Hand[1]]).Length();
+}
+
+void FPoser::Fk(FPose& P, std::vector<char>& Set, int Bone, const Quat& Local) const
+{
+	const int Pa = Body_.Parent[Bone];
+	if (Pa < 0)
+	{
+		P.W[Bone] = Local;
+		P.Pos[Bone] = Body_.Rest[Bone];
+	}
+	else
+	{
+		P.W[Bone] = Mul(P.W[Pa], Local);
+		P.Pos[Bone] = P.Pos[Pa] + Rotate(P.W[Pa], Body_.Rest[Bone] - Body_.Rest[Pa]);
+	}
+	Set[Bone] = 1;
+}
+
+V3 FPoser::WristFor(int Side, const V3& At, const V3& Fingers, const V3& Palm) const
+{
+	const V3 F = Fingers.Normalized();
+	const V3 N = Across(Palm, F, HandPalm[Side]);
+	return At - F * PalmAlong - N * PalmOut;
+}
+
+void FPoser::Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double PelvisDrop, double LeanDeg, double Bob, double Sway, double TwistDeg)
+{
+	// The pelvis: lowered, tipped forward by part of the lean, turned with the stride.
+	Fk(P, Set, Root, Quat());
+	const Quat PelvisTurn = Mul(AxisAngle(Up, TwistDeg * Deg), AxisAngle(Right, (In.bSeated ? -10.0 + LeanDeg * 0.5 : LeanDeg * 0.4) * Deg));
+	P.W[Pelvis] = PelvisTurn;
+	P.Pos[Pelvis] = Body_.Rest[Pelvis] + V3(0, Sway, -PelvisDrop + Bob);
+	Set[Pelvis] = 1;
+	// Up the back: the rest of the lean, the look up and down (+ pitch up is a turn back about his right)
+	// and round (+ yaw right about up), each bone its share; the shoulders turn back against the hips.
+	// (The eyes take a fifth of a look: the head and back turn the rest.)
+	const double Pitch = -0.8 * std::max(-75.0, std::min(75.0, In.LookPitch));
+	const double Yaw = std::max(-100.0, std::min(100.0, In.LookYaw));
+	const double SpineLean = In.bSeated ? 6.0 + LeanDeg * 0.5 : LeanDeg * 0.6;
+	const int NS = static_cast<int>(Spine.size());
+	for (int i = 0; i < NS; ++i)
+	{
+		const std::string& N = Body_.Name[Spine[i]];
+		const bool bNeck = N.rfind("neck", 0) == 0;
+		const double Lean_ = bNeck ? -SpineLean * 0.5 / 2.0 : SpineLean / std::max(1, NS - 2);
+		const double YawShare = bNeck ? 0.2 : (i >= 2 ? 0.08 : 0.0);
+		const double Counter = (i == 2) ? -TwistDeg * 1.5 : 0.0;
+		const Quat L = Mul(AxisAngle(Up, (Yaw * YawShare + Counter) * Deg), AxisAngle(Right, (Pitch * PitchShare[i] + Lean_) * Deg));
+		Fk(P, Set, Spine[i], L);
+	}
+	const double HeadYaw = Yaw * std::max(0.0, 1.0 - 0.2 * 2 - 0.08 * std::max(0, NS - 4));
+	Fk(P, Set, Head, Mul(AxisAngle(Up, HeadYaw * Deg), AxisAngle(Right, Pitch * PitchShare.back() * Deg)));
+	P.Eye = P.Pos[Head] + Rotate(P.W[Head], Body_.Eye - Body_.Rest[Head]);
+	for (int s = 0; s < 2; ++s) Fk(P, Set, Clav[s], Quat());
+}
+
+void FPoser::SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& WristIn, const V3& FingersIn, const V3& PalmIn, double Grip, const V3& Pole, const V3* PalmAt)
+{
+	const int U = Upper[Side], L = Lower[Side], H = Hand[Side], Cl = Clav[Side];
+	const double L1 = UpperArm, L2 = ForeArm;
+	// A far reach brings the shoulder forward to it (the collarbone turns up to 14 degrees).
+	{
+		const V3 S0 = P.Pos[Cl] + Rotate(P.W[Cl], Body_.Rest[U] - Body_.Rest[Cl]);
+		const double Over = ((WristIn - S0).Length() - 0.85 * (L1 + L2)) / (0.2 * (L1 + L2));
+		if (Over > 0.0)
+		{
+			const V3 RestDir = Body_.Rest[U] - Body_.Rest[Cl];
+			const V3 ToT = Rotate(Inverse(P.W[Cl]), (WristIn - S0).Normalized());
+			const double A = std::min(1.0, Over) * 14.0 * Deg;
+			const V3 Ax = RestDir.Normalized().Cross(ToT);
+			if (Ax.Length() > 1e-6)
+			{
+				const Quat Turn = AxisAngle(Ax, std::min(A, AngleBetween(RestDir, ToT)));
+				P.W[Cl] = Mul(P.W[Cl], Turn);
+			}
+		}
+	}
+	const V3 S = P.Pos[Cl] + Rotate(P.W[Cl], Body_.Rest[U] - Body_.Rest[Cl]);
+	V3 Wrist = WristIn;
+	V3 Fi = FingersIn.Normalized();
+	// (Twice with a palm target: once to find the forearm, again with the wrist bent no further than it can.)
+	for (int Pass = 0; Pass < (PalmAt ? 2 : 1); ++Pass)
+	{
+		if (PalmAt) Wrist = WristFor(Side, *PalmAt, Fi, PalmIn);
+		const V3 D0 = Wrist - S;
+		const double Di = std::max(std::fabs(L1 - L2) + 1.0, std::min(D0.Length(), (L1 + L2) * 0.999));
+		const V3 Dr = D0.Length() > 1e-6 ? D0.Normalized() : V3(0, 0, -1);
+		const double A0 = (L1 * L1 - L2 * L2 + Di * Di) / (2.0 * Di);
+		const V3 Pp = Across(Pole, Dr, Across(V3(-1, 0, -0.3), Dr, V3(0, 0, -1)));
+		const V3 E0 = S + Dr * A0 + Pp * std::sqrt(std::max(0.0, L1 * L1 - A0 * A0));
+		const V3 Fore0 = (S + Dr * Di - E0).Normalized();
+		Fi = FingersIn.Normalized();
+		for (int i = 0; i < 8 && AngleBetween(Fore0, Fi) > 75.0 * Deg; ++i) Fi = Lerp(Fi, Fore0, 0.25).Normalized();
+	}
+	V3 D = Wrist - S;
+	const double Dist = std::max(std::fabs(L1 - L2) + 1.0, std::min(D.Length(), (L1 + L2) * 0.999));
+	const V3 Dir = D.Length() > 1e-6 ? D.Normalized() : V3(0, 0, -1);
+	const double A = (L1 * L1 - L2 * L2 + Dist * Dist) / (2.0 * Dist);
+	const double Hh = std::sqrt(std::max(0.0, L1 * L1 - A * A));
+	const V3 PoleP = Across(Pole, Dir, Across(V3(-1, 0, -0.3), Dir, V3(0, 0, -1)));
+	const V3 E = S + Dir * A + PoleP * Hh;
+	const V3 Wr = S + Dir * Dist;
+	const V3 RestK(-1, 0, 0);   // in the A pose the elbow points back
+	const V3 RU = Body_.Rest[L] - Body_.Rest[U], RL = Body_.Rest[H] - Body_.Rest[L];
+	P.W[U] = Align(RU, RestK, E - S, PoleP);
+	P.Pos[U] = S;
+	P.W[L] = Align(RL, RestK, Wr - E, PoleP);
+	P.Pos[L] = E;
+	Set[U] = Set[L] = 1;
+	// The wrist: the hand turned to its fingers and palm, bent no more than 75 degrees off the forearm.
+	const V3 Fore = (Wr - E).Normalized();
+	for (int i = 0; i < 8 && AngleBetween(Fore, Fi) > 76.0 * Deg; ++i) Fi = Lerp(Fi, Fore, 0.25).Normalized();
+	const Quat WH = Align(HandDir[Side], HandPalm[Side], Fi, PalmIn);
+	P.W[H] = WH;
+	P.Pos[H] = Wr;
+	Set[H] = 1;
+	if (Twist[Side] >= 0)
+	{
+		const Quat Rel = Mul(Inverse(P.W[L]), WH);
+		const Quat Half = Slerp(Quat(), TwistAbout(Rel, RL.Normalized()), 0.5);
+		P.W[Twist[Side]] = Mul(P.W[L], Half);
+		P.Pos[Twist[Side]] = E + Rotate(P.W[L], Body_.Rest[Twist[Side]] - Body_.Rest[L]);
+		Set[Twist[Side]] = 1;
+	}
+	Fingers(P, Set, Side, Grip);
+}
+
+void FPoser::Fingers(FPose& P, std::vector<char>& Set, int Side, double Grip)
+{
+	const V3 CurlAxis = HandDir[Side].Cross(HandPalm[Side]).Normalized();
+	const V3 ThumbAxis = ThumbDir[Side].Cross(HandPalm[Side]).Normalized();
+	const double Fing[4] = {0.0, 8.0 + 62.0 * Grip, 10.0 + 75.0 * Grip, 6.0 + 50.0 * Grip};
+	const double Thumb[4] = {0.0, 4.0 + 14.0 * Grip, 4.0 + 28.0 * Grip, 4.0 + 32.0 * Grip};
+	for (int f = 0; f < 5; ++f)
+		for (int j = 0; j < 4; ++j)
+		{
+			const int B = Finger[Side][f][j];
+			if (B < 0) continue;
+			const double A = f == 0 ? Thumb[j] : Fing[j];
+			Fk(P, Set, B, j == 0 ? Quat() : AxisAngle(f == 0 ? ThumbAxis : CurlAxis, A * Deg));
+		}
+}
+
+void FPoser::SolveLeg(FPose& P, std::vector<char>& Set, int Side, const V3& Ankle, const V3& FootFwd, const V3& Pole, double ToeBend)
+{
+	const int T = Thigh_[Side], C = Calf[Side], F = Foot[Side];
+	const V3 S = P.Pos[Pelvis] + Rotate(P.W[Pelvis], Body_.Rest[T] - Body_.Rest[Pelvis]);
+	const double L1 = Thigh, L2 = Shin;
+	const V3 D = Ankle - S;
+	const double Dist = std::max(std::fabs(L1 - L2) + 1.0, std::min(D.Length(), (L1 + L2) * 0.9995));
+	const V3 Dir = D.Length() > 1e-6 ? D.Normalized() : V3(0, 0, -1);
+	const double A = (L1 * L1 - L2 * L2 + Dist * Dist) / (2.0 * Dist);
+	const double Hh = std::sqrt(std::max(0.0, L1 * L1 - A * A));
+	const V3 PoleP = Across(Pole, Dir, Across(Fwd, Dir, V3(1, 0, 0)));
+	const V3 K = S + Dir * A + PoleP * Hh;
+	const V3 An = S + Dir * Dist;
+	const V3 RestK(1, 0, 0);   // knees point forward
+	P.W[T] = Align(Body_.Rest[C] - Body_.Rest[T], RestK, K - S, PoleP);
+	P.Pos[T] = S;
+	P.W[C] = Align(Body_.Rest[F] - Body_.Rest[C], RestK, An - K, PoleP);
+	P.Pos[C] = K;
+	P.W[F] = Align(FootDir[Side], Up, FootFwd, Up);
+	P.Pos[F] = An;
+	Set[T] = Set[C] = Set[F] = 1;
+	Fk(P, Set, Ball[Side], AxisAngle(FootDir[Side].Cross(Up), ToeBend * Deg));
+}
+
+void FPoser::Step(const FAvatarIn& In, FPose& Out)
+{
+	const int N = Body_.Num();
+	Out.W.assign(N, Quat());
+	Out.Pos = Body_.Rest;
+	Out.HandMiss[0] = Out.HandMiss[1] = Out.FootMiss[0] = Out.FootMiss[1] = 0.0;
+	if (!bOk) return;
+	std::vector<char> Set(N, 0);
+	const double Dt = std::max(0.0, std::min(0.1, In.Dt));
+	if (In.bSeated != bWasSeated) bFirst = true;   // (a new posture: no easing from the old one)
+	bWasSeated = In.bSeated;
+
+	V3 Wrist[2], Fingers[2], Palm[2], Pole[2];
+	double Grip[2];
+	if (In.bSeated)
+	{
+		// (His eye is the cab's eye, the camera's: he sits upright, as Dead Iron's driver does.)
+		Spine_(Out, Set, In, 0.0, 0.0, 0.0, 0.0, 0.0);
+		for (int s = 0; s < 2; ++s)
+		{
+			const double Sg = s ? 1.0 : -1.0;
+			V3 Want = Out.Eye + In.Foot[s];
+			if (In.bFeetOnFloor)
+			{
+				// The heel forward of the hip as far as a comfortable knee lets it (In.Foot's x is a pedal's push).
+				const V3 Hip = Out.Pos[Pelvis] + Rotate(Out.W[Pelvis], Body_.Rest[Thigh_[s]] - Body_.Rest[Pelvis]);
+				const double Dz = Hip.z - Want.z;
+				const double Reach = 0.82 * (Thigh + Shin);
+				Want.x = Hip.x + std::sqrt(std::max(0.0, Reach * Reach - Dz * Dz)) + In.Foot[s].x;
+			}
+			FootAt[s] = bFirst ? Want : Lerp(FootAt[s], Want, Ease(14.0, Dt));
+			const V3 KneePole(1.0, 0.15 * Sg, 0.6);
+			SolveLeg(Out, Set, s, FootAt[s], V3(0.87, 0.06 * Sg, 0.5).Normalized(), KneePole, 0.0);
+			Out.FootMiss[s] = (Out.Pos[Foot[s]] - Want).Length();
+		}
+	}
+	else
+	{
+		// The gait.
+		const V3 Flat(In.Velocity.x, In.Velocity.y, 0.0);
+		const double S = Flat.Length();
+		Speed = bFirst ? S : Speed + (S - Speed) * Ease(8.0, Dt);
+		const double Move = Smooth((Speed - 5.0) / 35.0);
+		const double Run = Clamp01((Speed - 480.0) / 180.0);
+		const double Cycle = std::max(100.0, std::min(360.0, 100.0 + 0.42 * Speed));
+		Phase = Frac(Phase + Speed * Dt / Cycle);
+		const V3 Dir = S > 1.0 ? Flat * (1.0 / S) : LastDir;
+		LastDir = Dir;
+		const double Stance = 0.6 - 0.22 * Run;
+		const double Lift = (9.0 + 13.0 * Run) * Move;
+		AirTuck = AirTuck + ((In.bInAir ? 1.0 : 0.0) - AirTuck) * Ease(10.0, Dt);
+		double Along[2], Up_[2], Toe[2];
+		for (int s = 0; s < 2; ++s)
+		{
+			const double U = Frac(Phase + (s ? 0.5 : 0.0));
+			if (U < Stance)
+			{
+				const double T = U / Stance;
+				Along[s] = (0.5 - T) * Stance * Cycle;
+				Up_[s] = 0.0;
+				Toe[s] = T > 0.7 ? (T - 0.7) / 0.3 * 25.0 : 0.0;
+			}
+			else
+			{
+				const double T = (U - Stance) / (1.0 - Stance);
+				Along[s] = -0.5 * Stance * Cycle + Stance * Cycle * Smooth(T);
+				Up_[s] = Lift * std::sin(Pi * T);
+				Toe[s] = (1.0 - T) * 15.0;
+			}
+			Along[s] *= Move;
+			Toe[s] *= Move;
+		}
+		const double Bob = -Move * (2.0 + 2.5 * Run) * (0.5 + 0.5 * std::cos(4.0 * Pi * Phase)) - 4.0 * Run;
+		const double TwistDeg = 6.0 * Move * std::sin(2.0 * Pi * Phase);
+		const double GroundDrop = std::max(0.0, -std::min(In.GroundL, In.GroundR));
+		// The crouch: lower and lean until the eye is at the camera's height (twice: a lean lowers it too).
+		double WantLean = 3.0 * Move + 7.0 * Run;
+		double WantDrop = Drop;
+		for (int Pass = 0; Pass < 3; ++Pass)
+		{
+			const double L = WantLean + std::max(0.0, WantDrop - 6.0) * 0.45;
+			Spine_(Out, Set, In, WantDrop + GroundDrop, L, Bob, 0.0, TwistDeg);
+			const double Err = (Out.Eye.z + GroundDrop) - In.EyeHeight;
+			WantDrop = std::max(-1.0, std::min(62.0, WantDrop + Err));
+		}
+		if (In.bInAir) WantDrop = std::min(WantDrop, 4.0);
+		Drop = bFirst ? WantDrop : Drop + (WantDrop - Drop) * Ease(10.0, Dt);
+		Lean = WantLean + std::max(0.0, Drop - 6.0) * 0.45;
+		Spine_(Out, Set, In, Drop + GroundDrop, Lean, Bob, 0.0, TwistDeg);
+		for (int s = 0; s < 2; ++s)
+		{
+			const double Sg = s ? 1.0 : -1.0;
+			const V3 R = Body_.Rest[Foot[s]];
+			const double Ground = s ? In.GroundR : In.GroundL;
+			// A deep crouch spreads the feet and sets one back; in the air both tuck up.
+			const double Crouch = Clamp01((Drop - 10.0) / 40.0);
+			V3 G(R.x * (1.0 - Move) + (s ? -8.0 : 4.0) * Crouch, R.y * (1.0 - 0.25 * Move) + Sg * 6.0 * Crouch, Ground);
+			G += Dir * Along[s];
+			G.z += Up_[s] + AirTuck * 16.0;
+			G.x += AirTuck * 6.0;
+			const V3 Ankle = G + V3(0, 0, AnkleHeight[s]);
+			const V3 FootFwd = Across(V3(1.0, 0.08 * Sg, 0.0), Up, Fwd);
+			SolveLeg(Out, Set, s, Ankle, Rotate(AxisAngle(Right, -Toe[s] * 0.4 * Deg), FootFwd), V3(1, 0.1 * Sg, 0), Toe[s] + Crouch * 20.0);
+			Out.FootMiss[s] = (Out.Pos[Foot[s]] - Ankle).Length();
+		}
+		// The arms' own swing (bent when running), against the legs.
+		for (int s = 0; s < 2; ++s)
+		{
+			const double Sg = s ? 1.0 : -1.0;
+			const V3 Sh = Out.Pos[Clav[s]] + Rotate(Out.W[Clav[s]], Body_.Rest[Upper[s]] - Body_.Rest[Clav[s]]);
+			const double Swing = -Along[s] * (0.3 + 0.15 * Run);
+			const double Reach = UpperArm + ForeArm;
+			const V3 Hang = Sh + Rotate(Out.W[Spine.empty() ? Pelvis : Spine[std::min<size_t>(2, Spine.size() - 1)]], V3(3.0, 5.0 * Sg, -Reach * 0.95)) + Dir * Swing;
+			const V3 Pump = Sh + V3(12.0, 7.0 * Sg, -Reach * 0.55) + Dir * (Swing * 1.3);
+			Wrist[s] = Lerp(Hang, Pump, Run);
+			Fingers[s] = Lerp(V3(0.15, 0.0, -1.0), V3(1.0, -0.2 * Sg, -0.2), Run).Normalized();
+			Palm[s] = V3(0.1, -Sg, 0.0).Normalized();
+			Grip[s] = 0.3 + 0.35 * Run;
+			Pole[s] = V3(-1.0, 0.35 * Sg, -0.2 * (1.0 - Run));
+		}
+	}
+	// Hands given a target ease in and out of it.
+	for (int s = 0; s < 2; ++s)
+	{
+		const FHandTarget& T = In.Hand[s];
+		const double Sg = s ? 1.0 : -1.0;
+		if (In.bSeated)
+		{
+			// On his thigh, above the knee.
+			const V3 Knee = Out.Pos[Calf[s]];
+			Wrist[s] = Knee + V3(-14.0, 0.0, 7.0);
+			Fingers[s] = V3(1.0, 0.0, -0.2).Normalized();
+			Palm[s] = V3(0, 0, -1);
+			Grip[s] = 0.35;
+			Pole[s] = V3(-0.3, 0.8 * Sg, -0.6);
+		}
+		if (T.bOn)
+		{
+			const V3 At = In.bSeated ? Out.Eye + T.At : T.At;
+			const double K = bFirst || HandBlend[s] <= 0.0 ? 1.0 : Ease(18.0, Dt);
+			HandAt[s] = Lerp(HandAt[s], At, K);
+			HandFingers[s] = Lerp(HandFingers[s], T.Fingers.Normalized(), K).Normalized();
+			HandPalmS[s] = Lerp(HandPalmS[s], T.Palm.Normalized(), K).Normalized();
+			HandGrip[s] = HandGrip[s] + (T.Grip - HandGrip[s]) * K;
+		}
+		HandBlend[s] = bFirst ? (T.bOn ? 1.0 : 0.0) : HandBlend[s] + ((T.bOn ? 1.0 : 0.0) - HandBlend[s]) * Ease(9.0, Dt);
+		if (HandBlend[s] > 0.001)
+		{
+			const V3 W = WristFor(s, HandAt[s], HandFingers[s], HandPalmS[s]);
+			const double B = HandBlend[s];
+			Wrist[s] = Lerp(Wrist[s], W, B);
+			Fingers[s] = Lerp(Fingers[s], HandFingers[s], B).Normalized();
+			Palm[s] = Lerp(Palm[s], HandPalmS[s], B).Normalized();
+			Grip[s] = Grip[s] + (HandGrip[s] - Grip[s]) * B;
+			// The elbow down and out, as a man holds a wheel or a tool.
+			Pole[s] = Lerp(Pole[s], V3(-0.4, 0.9 * Sg, -1.0), B);
+		}
+		const V3 Want = In.bSeated ? Out.Eye + T.At : T.At;
+		const bool bFull = T.bOn && HandBlend[s] > 0.999;
+		SolveArm(Out, Set, s, Wrist[s], Fingers[s], Palm[s], Grip[s], Pole[s], bFull ? &HandAt[s] : nullptr);
+		if (T.bOn)
+		{
+			const V3 Got = Out.Pos[Hand[s]] + Rotate(Out.W[Hand[s]], HandDir[s] * PalmAlong + HandPalm[s] * PalmOut);
+			Out.HandMiss[s] = (Got - Want).Length();
+		}
+	}
+	// Everything not posed above follows its parent.
+	for (int B = 0; B < N; ++B)
+		if (!Set[B]) Fk(Out, Set, B, Quat());
+	bFirst = false;
+}
+} // namespace DeadIronAvatar
