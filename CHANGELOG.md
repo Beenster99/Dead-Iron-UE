@@ -5,7 +5,19 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.5.0 (next build)
+## 0.5.1 (next build)
+
+Fixes to 0.5.0 for co-op play:
+- The parts book orders New and Rough runner trucks again (not only "Won't run").
+- The contract pinboard's notes and pins are the shed's own models, not grey shapes; the cab dials
+  have their faces (cooked).
+- The inspection pit is open (no ground drawn in it).
+- Workshop: one click picks a part up and the next puts it down. Push the trailer by hand, climb a
+  truck's side, the winch hook on left click.
+- The release now checks that a friend can join (host and joiner) and that the parts book sells, for
+  both, in the packaged game.
+
+## 0.5.0 (30 November 2026)
 
 - Cabs: working dials in every cab and a centred driving panel; truck lamps and brake lamps; cab
   mouse controls; the chase camera's zoom and ease back.
