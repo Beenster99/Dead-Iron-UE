@@ -163,6 +163,11 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Mass = E.Num("mass");
 		U.Price = int(E.Num("price"));
 		U.Home = Strings(E.Get("home"));
+		if (const Json* G = E.Get("guard"))
+			if (G->IsObject()) U.GuardZone = G->Str("zone"), U.GuardShare = G->Num("share");
+		if (const Json* K = E.Get("kit"))
+			if (K->IsObject())
+				for (const auto& KV : K->O) U.Kit[KV.first] = int(KV.second.N);
 		if (const Json* Ed = E.Get("edits"))
 			if (Ed->IsArray())
 				for (const Json& X : Ed->A)

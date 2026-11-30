@@ -3433,6 +3433,102 @@
    "familyName": "Wheels and running gear",
    "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
    "slot": "springs"
+  },
+  {
+   "id": "upg_plankMounts",
+   "group": "part",
+   "label": "Plank mounts",
+   "file": "parts/upg_plankMounts.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.735,
+    -1.55
+   ],
+   "pivotUE": [
+    -155.0,
+    0.0,
+    73.5
+   ],
+   "bounds": {
+    "min": [
+     -0.66,
+     0.685,
+     -1.685
+    ],
+    "max": [
+     0.66,
+     1.077,
+     -1.554
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 15,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     -0.628,
+     0.18,
+     -0.069
+    ],
+    [
+     0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     0.628,
+     0.18,
+     -0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "plankMounts",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 150,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
   }
  ],
  "upgradeAllowanceKg": 150

@@ -4813,12 +4813,12 @@
    "bounds": {
     "min": [
      -0.24,
-     0.402,
+     0.612,
      1.93
     ],
     "max": [
      0.24,
-     0.68,
+     0.89,
      1.986
     ]
    },
@@ -4883,12 +4883,12 @@
    "bolts": [
     [
      -0.185,
-     0.0,
+     0.21,
      0.035
     ],
     [
      0.185,
-     0.0,
+     0.21,
      0.035
     ]
    ],
@@ -7006,6 +7006,981 @@
    "family": "running",
    "familyName": "Wheels and running gear",
    "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
+  },
+  {
+   "id": "upg_winchUprated",
+   "group": "part",
+   "label": "Uprated winch drum",
+   "file": "parts/upg_winchUprated.glb",
+   "triangles": 108,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.28,
+     0.265,
+     1.904
+    ],
+    "max": [
+     0.28,
+     0.465,
+     2.074
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.168,
+     -0.225,
+     0.168
+    ],
+    [
+     -0.168,
+     -0.125,
+     0.168
+    ],
+    [
+     0.168,
+     -0.225,
+     0.168
+    ],
+    [
+     0.168,
+     -0.125,
+     0.168
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "winchUprated",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 420,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A bigger drum and stronger gearing on her winch. Pulls 40 % harder before the clutch slips, a touch slower.",
+   "slot": "winchDrum"
+  },
+  {
+   "id": "upg_winchElectric",
+   "group": "part",
+   "label": "Electric winch",
+   "file": "parts/upg_winchElectric.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.25,
+     0.265,
+     1.904
+    ],
+    "max": [
+     0.43,
+     0.465,
+     2.074
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 55,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.15,
+     -0.225,
+     0.168
+    ],
+    [
+     -0.15,
+     -0.125,
+     0.168
+    ],
+    [
+     0.15,
+     -0.225,
+     0.168
+    ],
+    [
+     0.15,
+     -0.125,
+     0.168
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "winchElectric",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 650,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Its own motor: winds with her engine stopped and takes nothing off it, but draws her battery hard and slows as the battery tires.",
+   "slot": "winchDrum"
+  },
+  {
+   "id": "upg_capstan",
+   "group": "part",
+   "label": "Capstan winch",
+   "file": "parts/upg_capstan.glb",
+   "triangles": 96,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.18,
+     0.265,
+     1.904
+    ],
+    "max": [
+     0.18,
+     0.543,
+     2.07
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.15,
+     -0.265,
+     0.03
+    ],
+    [
+     -0.15,
+     -0.265,
+     0.14
+    ],
+    [
+     0.15,
+     -0.265,
+     0.03
+    ],
+    [
+     0.15,
+     -0.265,
+     0.14
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "capstan",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 380,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A rope capstan on the Scout's nose: as much rope as she carries, half again her winch's pull, slow and steady.",
+   "slot": "winchDrum"
+  },
+  {
+   "id": "upg_ropeSynthetic",
+   "group": "part",
+   "label": "Synthetic winch rope",
+   "file": "parts/upg_ropeSynthetic.glb",
+   "triangles": 84,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.17,
+     0.3,
+     2.074
+    ],
+    "max": [
+     0.17,
+     0.45,
+     2.112
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 8,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.1,
+     -0.175,
+     0.206
+    ],
+    [
+     0.1,
+     -0.175,
+     0.206
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "ropeSynthetic",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 260,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Light rope in place of her wire, with a smooth hawse to run through: fifteen metres longer, and it stretches, so a snatch is gentler.",
+   "slot": "winchLine"
+  },
+  {
+   "id": "upg_cableLong",
+   "group": "part",
+   "label": "Long winch cable",
+   "file": "parts/upg_cableLong.glb",
+   "triangles": 84,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.17,
+     0.295,
+     2.074
+    ],
+    "max": [
+     0.17,
+     0.455,
+     2.094
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.135,
+     -0.175,
+     0.188
+    ],
+    [
+     0.135,
+     -0.175,
+     0.188
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "cableLong",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 180,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Twenty-five metres more wire cable on her drum, with a roller fairlead to lay it: reach an anchor much further off.",
+   "slot": "winchLine"
+  },
+  {
+   "id": "upg_bullbar",
+   "group": "part",
+   "label": "Bullbar",
+   "file": "parts/upg_bullbar.glb",
+   "triangles": 228,
+   "pivot": [
+    0.0,
+    0.55,
+    1.9
+   ],
+   "pivotUE": [
+    190.0,
+    0.0,
+    55.0
+   ],
+   "bounds": {
+    "min": [
+     -0.75,
+     0.48,
+     1.904
+    ],
+    "max": [
+     0.75,
+     0.93,
+     2.15
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 55,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.713,
+     -0.04,
+     0.02
+    ],
+    [
+     -0.713,
+     0.04,
+     0.02
+    ],
+    [
+     -0.647,
+     -0.04,
+     0.02
+    ],
+    [
+     -0.647,
+     0.04,
+     0.02
+    ],
+    [
+     0.647,
+     -0.04,
+     0.02
+    ],
+    [
+     0.647,
+     0.04,
+     0.02
+    ],
+    [
+     0.713,
+     -0.04,
+     0.02
+    ],
+    [
+     0.713,
+     0.04,
+     0.02
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "bullbar",
+   "point": "front",
+   "pointLabel": "front bumper",
+   "price": 320,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Steel tube ahead of her bumper and grille. Takes most of a knock at her front instead of her panels, and is bent by it."
+  },
+  {
+   "id": "upg_sumpGuard",
+   "group": "part",
+   "label": "Sump guard",
+   "file": "parts/upg_sumpGuard.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.38,
+    1.5761
+   ],
+   "pivotUE": [
+    157.61,
+    0.0,
+    38.0
+   ],
+   "bounds": {
+    "min": [
+     -0.4,
+     0.368,
+     1.3272
+    ],
+    "max": [
+     0.4,
+     0.5,
+     1.825
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 40,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.3,
+     -0.006,
+     -0.1889
+    ],
+    [
+     -0.3,
+     -0.006,
+     0.1889
+    ],
+    [
+     0.3,
+     -0.006,
+     -0.1889
+    ],
+    [
+     0.3,
+     -0.006,
+     0.1889
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "sumpGuard",
+   "point": "sump",
+   "pointLabel": "sump",
+   "price": 240,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A steel plate under her engine. Takes most of a knock from below (a rock, a stump, a ridge), her track rod included."
+  },
+  {
+   "id": "upg_rockSliders",
+   "group": "part",
+   "label": "Rock sliders",
+   "file": "parts/upg_rockSliders.glb",
+   "triangles": 168,
+   "pivot": [
+    0.0,
+    0.51,
+    0.0
+   ],
+   "pivotUE": [
+    0.0,
+    0.0,
+    51.0
+   ],
+   "bounds": {
+    "min": [
+     -0.927,
+     0.466,
+     -0.4886
+    ],
+    "max": [
+     0.927,
+     0.53,
+     0.4886
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 60,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.677,
+     -0.038,
+     -0.3686
+    ],
+    [
+     -0.677,
+     -0.038,
+     0.0
+    ],
+    [
+     -0.677,
+     -0.038,
+     0.3686
+    ],
+    [
+     0.677,
+     -0.038,
+     -0.3686
+    ],
+    [
+     0.677,
+     -0.038,
+     0.0
+    ],
+    [
+     0.677,
+     -0.038,
+     0.3686
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "rockSliders",
+   "point": "sills",
+   "pointLabel": "sills",
+   "price": 380,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Steel rails along her sills, bolted to her chassis. Take most of a knock along her sides below her doors."
+  },
+  {
+   "id": "upg_plankMounts",
+   "group": "part",
+   "label": "Plank mounts",
+   "file": "parts/upg_plankMounts.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.67,
+    -1.8736
+   ],
+   "pivotUE": [
+    -187.36,
+    0.0,
+    67.0
+   ],
+   "bounds": {
+    "min": [
+     -0.66,
+     0.62,
+     -2.0086
+    ],
+    "max": [
+     0.66,
+     1.012,
+     -1.8776
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 15,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     -0.628,
+     0.18,
+     -0.069
+    ],
+    [
+     0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     0.628,
+     0.18,
+     -0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "plankMounts",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 150,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+  },
+  {
+   "id": "upg_ptoDrive",
+   "group": "part",
+   "label": "Power take-off winch drive",
+   "file": "parts/upg_ptoDrive.glb",
+   "triangles": 72,
+   "pivot": [
+    0.0,
+    0.52,
+    0.49
+   ],
+   "pivotUE": [
+    49.0,
+    0.0,
+    52.0
+   ],
+   "bounds": {
+    "min": [
+     0.104,
+     0.54,
+     0.39
+    ],
+    "max": [
+     0.234,
+     0.72,
+     1.09
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 28,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.228,
+     0.05,
+     -0.07
+    ],
+    [
+     0.228,
+     0.05,
+     0.07
+    ],
+    [
+     0.228,
+     0.17,
+     -0.07
+    ],
+    [
+     0.228,
+     0.17,
+     0.07
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "ptoDrive",
+   "point": "pto",
+   "pointLabel": "power take-off",
+   "price": 480,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Her winch driven straight off her gearbox: winds a third faster and wastes less, but loads her engine harder while it does. (An electric winch has its own motor: none of this.)"
   }
  ],
  "levers": [

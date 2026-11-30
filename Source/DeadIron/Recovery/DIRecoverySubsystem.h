@@ -68,6 +68,9 @@ public:
 	// ---- both sides ----
 	// A kind's winch and tow points (loaded on first asking), or null.
 	const DeadIronSim::RecoverySpec* SpecOf(FName Kind);
+	// A truck's own: her kind's, or hers with vehicle upgrades on (a heavier winch, a longer line, the
+	// kit her mounts carry: UDIVehicleUpgradeSubsystem::RecoveryOf).
+	const DeadIronSim::RecoverySpec* SpecFor(const ADITruck* Truck);
 	const DeadIronSim::KitTuning& KitTuning() const { return Kit; }
 	// A post or tree. Call it in the same order on every machine (the index is what is sent).
 	int32 AddAnchor(FName Id, bool bTree, double SimX, double SimZ, double GroundY);

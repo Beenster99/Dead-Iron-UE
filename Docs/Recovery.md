@@ -68,6 +68,11 @@ snatches; pulled too hard it frays, then parts. A plank spans a hollow, gives gr
 soft ground and cracks over its strength. The shovel takes spadefuls out of the dig map and throws
 them aside. Nothing here decides that a truck comes free: the truck model does.
 
+Vehicle upgrades (Docs/VehicleUpgrades.md "Recovery gear") give a truck her own `RecoverySpec`
+(a heavier winch, a longer line, an electric winch, extra planks): `UDIRecoverySubsystem::SpecFor(Truck)`
+and `RecoveryWorld::Retarget`. `WinchSpec::Electric` (not Dead Iron's) is off on every kind as she comes,
+so the traces below are untouched.
+
 ## The tests: traces from Dead Iron
 
 `SimTest/Recovery/data/traces/*.json`, recorded on Dead Iron's proving ground: `winch_post` (she
