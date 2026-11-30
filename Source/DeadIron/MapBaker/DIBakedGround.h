@@ -20,6 +20,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "HAL/ThreadSafeBool.h"
+#include <array>
+#include <vector>
 #include "DIBakedGround.generated.h"
 
 namespace DeadIronSim
@@ -115,6 +117,8 @@ private:
 	};
 
 	bool Start();
+	// Before anyone logs in: the yard rig from the estate's yard to this map's (Sim/Map/YardRig).
+	void CarryYardRig();
 	void Plan();
 	void Apply(const FBuilt& B);
 	void BuildWeights();
@@ -125,6 +129,8 @@ private:
 
 	TSharedPtr<DeadIronSim::FEstateGround> Ground;
 	TArray<FChunk> Chunks;
+	// Where no ground is drawn (sim metres: the shed's inspection pit), handed to each chunk's build.
+	std::vector<std::array<double, 4>> Holes;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UProceduralMeshComponent>> Held;   // (kept from garbage collection)
 	TSharedPtr<FCriticalSection, ESPMode::ThreadSafe> Lock;

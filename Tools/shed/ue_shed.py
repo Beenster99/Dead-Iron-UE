@@ -821,16 +821,19 @@ def mobility_of(shed):
     return unreal.ComponentMobility.MOVABLE if shed.get("rig_tag") else unreal.ComponentMobility.STATIC
 
 
-def build_shell(name, shed, world, ayaw, ground_z, skins):
+def build_shell(name, shed, world, ayaw, ground_z, skins, blocks=None, folder="Shed/Shell", tags=()):
     """The shed's walls, roof and floor where no level builder made them (the estate's: the Yard map's
-    barn again): engine cubes at 'centre', 'size' (cm, the shed's frame), skinned as the Yard's blocks."""
+    barn again): engine cubes at 'centre', 'size' (cm, the shed's frame), skinned as the Yard's blocks.
+    (Also the inspection pit's walls, floor and steps: blocks, with their own folder and tags.)"""
     cube = unreal.load_asset(CUBE)
     n = 0
-    for b in shed.get("shell", []):
+    for b in (shed.get("shell", []) if blocks is None else blocks):
         a = actors_sub.spawn_actor_from_class(unreal.StaticMeshActor, world(*b["centre"]), unreal.Rotator(0.0, 0.0, ayaw))
         a.set_actor_label("Shed " + b["label"])
-        a.set_folder_path("Shed/Shell")
+        a.set_folder_path(folder)
         tag(a, TAG)
+        for t in tags:
+            tag(a, t)
         try_set(a, "is_spatially_loaded", False)
         c = a.static_mesh_component
         c.set_static_mesh(cube)
@@ -843,6 +846,147 @@ def build_shell(name, shed, world, ayaw, ground_z, skins):
         c.set_editor_property("mobility", mobility_of(shed))
         c.set_collision_profile_name("BlockAll")
         n += 1
+    return n
+
+
+# --- The painted bays and the inspection pit (Tools/shed/bays.py, Docs/Shed.md "Painted bays and the pit") ---
+
+PAINT_YELLOW = (0.80, 0.55, 0.04)   # (linear) traffic yellow, a little dulled by the floor's grime
+HATCH_PERIOD = 20.0                 # cm: a yellow and a black stripe
+PAINT_DEPTH = 2.0                   # cm the decal reaches above and below the floor (bays.PAINT_DEPTH)
+# The paint's colour, worn by the floor's own scan, and for the pit's edge yellow and black stripes at 45
+# degrees to the shed's walls, all from the floor's world position (so nothing stretches whatever a decal's
+# size). Yaw is the shed's yaw on its map. RGB the colour, A how much paint is left.
+PAINT_CODE = """
+float a = radians(Yaw);
+float2 l = float2(cos(a) * WP.x + sin(a) * WP.y, -sin(a) * WP.x + cos(a) * WP.y);
+float band = frac((l.x + l.y) / Period);
+float k = step(0.5, band) * Hatch;
+float3 col = lerp(Paint, float3(0.015, 0.015, 0.015), k);
+float left = lerp(0.55, 0.95, saturate((Wear - 0.35) * 3.0));
+return float4(col * lerp(0.8, 1.0, Wear), left);
+"""
+
+
+def paint_master():
+    """M_FloorPaint: a deferred decal (paint on the floor, nothing standing proud of it)."""
+    m = new_asset("M_FloorPaint", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    wpos = expr(m, unreal.MaterialExpressionWorldPosition, -1600, 0)
+    white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    lin = linear_white(white)
+    uvs = expr(m, unreal.MaterialExpressionComponentMask, -1400, 300, r=True, g=True, b=False, a=False)
+    link(wpos, "", uvs, "")
+    scale = expr(m, unreal.MaterialExpressionDivide, -1250, 300, const_b=150.0)
+    link(uvs, "", scale, "A")
+    wear = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, -1050, 300, parameter_name="Wear", texture=lin,
+                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    link(scale, "", wear, "UVs")
+    hatch = expr(m, unreal.MaterialExpressionScalarParameter, -1050, 550, parameter_name="Hatch", default_value=0.0)
+    yaw = expr(m, unreal.MaterialExpressionScalarParameter, -1050, 650, parameter_name="Yaw", default_value=0.0)
+    period = expr(m, unreal.MaterialExpressionScalarParameter, -1050, 750, parameter_name="Period", default_value=HATCH_PERIOD)
+    colour = expr(m, unreal.MaterialExpressionVectorParameter, -1050, 850, parameter_name="Paint", default_value=unreal.LinearColor(*PAINT_YELLOW, 1.0))
+    c = custom(m, -700, 300, PAINT_CODE, ("WP", "Wear", "Hatch", "Yaw", "Period", "Paint"), unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    link(wpos, "", c, "WP")
+    link(wear, "R", c, "Wear")
+    link(hatch, "", c, "Hatch")
+    link(yaw, "", c, "Yaw")
+    link(period, "", c, "Period")
+    link(colour, "", c, "Paint")
+    rgb = expr(m, unreal.MaterialExpressionComponentMask, -400, 250, r=True, g=True, b=True, a=False)
+    link(c, "", rgb, "")
+    alpha = expr(m, unreal.MaterialExpressionComponentMask, -400, 400, r=False, g=False, b=False, a=True)
+    link(c, "", alpha, "")
+    rough = expr(m, unreal.MaterialExpressionConstant, -400, 550, r=0.62)
+    mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+_PAINT = {}
+
+
+def paint_material(kind, shed_name, ayaw):
+    """MI_FloorPaint_<kind>_<shed>: the line's or the hatch's paint, its stripes square to this shed."""
+    key = "MI_FloorPaint_%s_%s" % (kind, shed_name)
+    if key in _PAINT:
+        return _PAINT[key]
+    if "master" not in _PAINT:
+        _PAINT["master"] = paint_master()
+    mi = new_asset(key, MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", _PAINT["master"])
+    maps = scan(json.load(open(os.path.join(SHED, "skins.json")))["skins"]["yard_concrete"]["texture"])
+    if maps:
+        mel.set_material_instance_texture_parameter_value(mi, "Wear", maps["rough"])
+    else:
+        warn("the floor's scan isn't here: the paint is unworn")
+    mel.set_material_instance_scalar_parameter_value(mi, "Hatch", 1.0 if kind == "hatch" else 0.0)
+    # The stripes run at 45 degrees to the shed's own x; the shed stands at ayaw on its map.
+    mel.set_material_instance_scalar_parameter_value(mi, "Yaw", float(ayaw))
+    eal.save_loaded_asset(mi)
+    _PAINT[key] = mi
+    return mi
+
+
+def build_paint(name, shed, world, ayaw):
+    """Each bay line and the pit's edge as a decal pointing down at the floor ('paint' in placed.json)."""
+    n = 0
+    for d in shed.get("paint", []):
+        (cx, cy), (sx, sy) = d["centre"], d["size"]
+        # Pitch -90: the decal's own x (what it projects along) points down, its y stays the shed's y and
+        # its z turns to the shed's x. decal_size is half of each.
+        a = actors_sub.spawn_actor_from_class(unreal.DecalActor, world(cx, cy, d["z"]), unreal.Rotator(0.0, -90.0, ayaw))
+        a.set_actor_label("Shed paint " + d["label"])
+        a.set_folder_path("Shed/Paint")
+        tag(a, TAG)
+        tag(a, "DIFloorPaint")
+        try_set(a, "is_spatially_loaded", False)
+        a.set_decal_material(paint_material(d["kind"], name, ayaw))
+        c = a.get_component_by_class(unreal.DecalComponent)
+        if c is None:
+            problem("%s: %s has no decal" % (name, d["label"]))
+            continue
+        c.set_editor_property("decal_size", unreal.Vector(PAINT_DEPTH, sy / 2.0, sx / 2.0))
+        try_set(c, "fade_screen_size", 0.0)
+        try_set(c, "mobility", mobility_of(shed))
+        n += 1
+    return n
+
+
+def build_pit(name, shed, world, ayaw, ground_z, skins):
+    """The inspection pit: its walls, floor and steps (tagged DIShedPit: a baked map's ground leaves them a
+    hole), its lamps (on the shed's switch) and its two spots (DIPitSteps, DIPitWork: the game's check)."""
+    p = shed.get("pit")
+    if not p:
+        return 0
+    n = build_shell(name, shed, world, ayaw, ground_z, skins, blocks=p["blocks"], folder="Shed/Pit", tags=("DIShedPit",))
+    for l in p["lights"]:
+        a = actors_sub.spawn_actor_from_class(unreal.PointLight, world(*l["at"]), unreal.Rotator(0.0, 0.0, ayaw))
+        a.set_actor_label("Shed " + l["label"])
+        a.set_folder_path("Shed/Pit")
+        tag(a, TAG)
+        tag(a, "DIShedLamp")
+        try_set(a, "is_spatially_loaded", False)
+        lc = a.get_component_by_class(unreal.PointLightComponent)
+        try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
+        try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
+        try_set(lc, "intensity", float(l["lumens"]))
+        try_set(lc, "attenuation_radius", 320.0)
+        try_set(lc, "source_radius", 6.0)
+        try_set(lc, "use_temperature", True)
+        try_set(lc, "temperature", 4000.0)
+        try_set(lc, "cast_shadows", False)   # (two small lamps: no shadow cost)
+    for sp in p["spots"]:
+        a = actors_sub.spawn_actor_from_class(unreal.TargetPoint, world(*sp["at"]), unreal.Rotator(0.0, 0.0, sp["yaw"] + ayaw))
+        a.set_actor_label("Shed " + sp["label"])
+        a.set_folder_path("Shed/Pit")
+        tag(a, TAG)
+        tag(a, sp["tag"])
+        try_set(a, "is_spatially_loaded", False)
     return n
 
 
@@ -887,6 +1031,8 @@ def dress(name, shed, ready, frame, skins):
         return unreal.Vector(origin.x + x * ca - y * sa, origin.y + x * sa + y * ca, origin.z + z)
 
     built = build_shell(name, shed, world, ayaw, origin.z, skins)
+    pit = build_pit(name, shed, world, ayaw, origin.z, skins)
+    painted = build_paint(name, shed, world, ayaw)
 
     placed = 0
     for it in shed["actors"]:
@@ -960,7 +1106,7 @@ def dress(name, shed, ready, frame, skins):
     levels.save_current_level()
     # A World Partition level (the estate) keeps each actor in its own package: save those too.
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-    log("%s: %d props, %d lights, %d shell blocks built, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, built, skinned, removed, shed["map"]))
+    log("%s: %d props, %d lights, %d shell blocks built, %d pit blocks, %d floor paint decals, %d blocks skinned, %d grey boxes taken out, saved %s" % (name, placed, lit, built, pit, painted, skinned, removed, shed["map"]))
     return placed
 
 

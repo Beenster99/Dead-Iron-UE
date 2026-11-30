@@ -3,7 +3,7 @@ id: shed
 title: The shed
 section: The workshop
 order: 5
-keywords: shed, barn, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
+keywords: shed, barn, bays, bay lines, floor paint, pit, inspection pit, underneath, under the truck, steps, walls, lonely, noticeboard, estate, workshop, yard, start, bench, vice, pegboard, shelves, tool chest, drill press, compressor, welder, generator, hoist, overhead hoist, hoist remote, chain block, axle stands, lights, light switch, switch, lamps, dark, night
 covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
@@ -29,6 +29,25 @@ open front to the yard.
 
 The shed's things are dressing: they stand where they are and you can't pick them up. What you
 can carry is on the hot bar and the bench's things on the shed floor ([[bench]], [[hot-bar]]).
+
+## The bays and the pit
+
+Three bays are painted on the floor in yellow, side by side, nose out to the yard. The middle one is the
+truck bay: whatever you order at the noticeboard stands there first, and the next two stand in the bays
+either side of it.
+
+Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
+work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it.
+
+- **Getting in**: the steps are at the end nearest the open front. Walk to the striped end and straight on
+  down the steps.
+- **Under her**: stand and look up at her underside. Her axles hang low, so crouch (**C** or **Left Ctrl**; on a controller, click the right stick) to duck under
+  them as you walk along.
+- **Getting out**: walk back to the steps and up them. Mind the edge when you walk round a truck in the bay:
+  you can step off into the pit.
+- The pit has two lamps in its wall; the shed's light switch turns them off and on with the rest.
+
+![shed-pit] The inspection pit down the middle of the truck bay, its steps at the near end.
 
 ## The lights
 
