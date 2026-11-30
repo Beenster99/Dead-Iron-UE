@@ -59,7 +59,7 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		K->ClaimAim(Board.IsValid() ? BoardD : SwitchD, Claim);
 		if (K->ClaimedBy() != Claim) return;
 		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
-		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: contracts, vehicles and the shed"), *Keys));
+		if (Board.IsValid()) K->SetPrompt(FString::Printf(TEXT("%s: the noticeboard: work for the team"), *Keys));
 		else
 		{
 			const ADIShedLights* L = ADIShedLights::Find(this);

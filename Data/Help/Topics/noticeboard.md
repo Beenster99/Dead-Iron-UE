@@ -13,9 +13,10 @@ You start alone in the shed with nothing in the yard. Your first vehicle comes f
 
 1. Walk up to the board and look at it. The prompt says so.
 2. Press **E** (on a controller, **A**) to read it.
-3. The board opens at **Vehicles**. Pick one with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** puts the board back.
+3. The board opens on its pinned notes, the paid work going just now ([[contracts]]). Pick the **Vehicles** tab.
+4. Pick one with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** puts the board back.
 
-The tabs along the top are the board's pages: **Vehicles**, and **Contracts** for paid work ([[contracts]]). The team's purse shows at the top right.
+The board is for contracts. Vehicles and the other tabs behind the notes are moving to the shop's catalogue, and each tab goes from the board when it has. The team's purse shows at the top right.
 
 The first one you order to drive is free. After that each vehicle has a price, paid from the purse that contracts fill. The board says if the purse can't cover it.
 

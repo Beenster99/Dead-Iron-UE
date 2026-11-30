@@ -300,8 +300,8 @@ def axle_stand():
 
 def noticeboard():
     """The shed's noticeboard (where the players order a vehicle to start in, Source/DeadIron/Shed): a
-    cork board in a dark timber frame, 1.2 x 0.9 m, with notices and photos pinned to it and a painted
-    header board. Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0),
+    cork board in a dark timber frame, 1.2 x 0.9 m, bare (the game pins a note for each contract), with a
+    painted header board. Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0),
     its front +z."""
     m = Mesh()
     W, H = 0.60, 0.90
@@ -317,14 +317,8 @@ def noticeboard():
     m.box("paint_cream", (-0.45, H + 0.03, 0.006), (0.45, H + 0.19, 0.026))
     for x in (-0.35, 0.35):
         m.box(wood, (x - 0.02, H - 0.002, 0.001), (x + 0.02, H + 0.031, 0.020))
-    # Notices: sheets and cards, each a hair proud of the last so none share a plane.
-    sheets = (("paper", -0.47, 0.42, 0.21, 0.297), ("paper", -0.22, 0.47, 0.21, 0.297), ("label_white", 0.05, 0.50, 0.30, 0.21),
-              ("paper", 0.33, 0.40, 0.21, 0.297), ("sticky_note", -0.40, 0.16, 0.076, 0.076), ("courier_label", -0.15, 0.12, 0.15, 0.10),
-              ("paper", 0.10, 0.10, 0.297, 0.21), ("sticky_note", 0.45, 0.20, 0.076, 0.076), ("label_yellow", -0.50, 0.72, 0.14, 0.09))
-    for k, (slot, x, y, w, h) in enumerate(sheets):
-        z0 = 0.0225 + 0.0013 * k
-        m.box(slot, (x, y, z0), (x + w, y + h, z0 + 0.0008))
-        m.cylinder("plastic_red", (x + w / 2, y + h - 0.02, z0 + 0.0008), (x + w / 2, y + h - 0.02, z0 + 0.012), 0.005, segs=10)
+    # No notices are modelled: what hangs on the cork is the live contracts, pinned by the game
+    # (Source/DeadIron/Contracts/DIContractPinboard, laid out by Sim/Contracts/Pinboard on this cork).
     return m
 
 

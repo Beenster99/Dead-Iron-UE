@@ -1,5 +1,7 @@
 #include "Contracts/DIContractTest.h"
 
+#include "Contracts/DIContractPinboard.h"
+
 #include "Contracts/DIContractState.h"
 #include "Components/SceneComponent.h"
 #include "Contracts/DIContractSubsystem.h"
@@ -161,7 +163,22 @@ void ADIContractTest::TickHost(float)
 		if (C->At != DeadIronContracts::Stage::Taken) return;
 		const FString GuestName = Guest.IsValid() && Guest->GetPlayerState() ? Guest->GetPlayerState()->GetPlayerName() : FString();
 		if (FString(UTF8_TO_TCHAR(C->TakenBy.c_str())) != GuestName) return Fail(TEXT("contract:guest-took"), FString::Printf(TEXT("taken by '%s', not the guest '%s'"), UTF8_TO_TCHAR(C->TakenBy.c_str()), *GuestName));
-		Pass(TEXT("contract:guest-took"));
+		// What hangs on the board in the shed is this contract: its note is up, with its title, stamped TAKEN.
+		ADIContractPinboard* Pins = Shed->Boards().Num() ? ADIContractPinboard::Of(Shed->Boards()[0].Get()) : nullptr;
+		if (!Pins || !Pins->Shows(Card, TEXT("check's card")) || !Pins->ShowsTaken(Card))
+		{
+			const double T = GetWorld()->GetTimeSeconds();
+			if (PinWaitFrom < 0.0) PinWaitFrom = T;
+			if (T - PinWaitFrom > 20.0)
+				return Fail(TEXT("contract:pinned"), !Pins ? FString(TEXT("no pinned notes on the noticeboard")) : FString::Printf(TEXT("%d note(s) up, but none for the taken card with its title and TAKEN on it"), Pins->Pinned()));
+			return;
+		}
+		if (!bTookPassed)
+		{
+			bTookPassed = true;
+			Pass(TEXT("contract:guest-took"));
+			Pass(FString::Printf(TEXT("contract:pinned %d note(s) on the board, the check's stamped TAKEN"), Pins->Pinned()));
+		}
 		PurseBefore = Con->Purse();
 		Next();
 		return;

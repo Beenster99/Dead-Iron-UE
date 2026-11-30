@@ -1,6 +1,10 @@
-// The noticeboard's pages (Docs/Shed.md "The noticeboard", Docs/Contracts.md): the board is one panel
-// with a tab for each page. "Vehicles" is the board's own; other areas add theirs here, so nobody edits
-// anybody else's panel: Contracts (the contract core), Upgrades (the shed's upgrades), Parts (the shop).
+// The noticeboard's pages (Docs/Shed.md "The noticeboard", Docs/Contracts.md). The board is for
+// contracts: it opens on the pinned jobs, and that is all it is meant to show (the person, 30 Nov:
+// "only contracts are available on the noticeboard"). The other pages that grew on it (Vehicles, the
+// board's own; Reports; Upgrades; the shop's) are each moving to the shop catalogue or a book beside it.
+// Until a page has its new home it stays as a tab behind the contracts, so nothing is ever out of
+// reach; when it has moved, its owner stops calling Register (or, for Vehicles, calls
+// Unpin("vehicles")), and when the last has gone the board has no tabs at all.
 //
 //   DIBoardPages::Register({TEXT("upgrades"), FText::FromString(TEXT("Upgrades")), 30,
 //       [](UDINoticeboardHands* Hands) { return SNew(SMyPage).Hands(Hands); }});
@@ -27,8 +31,16 @@ struct FDIBoardPage
 namespace DIBoardPages
 {
 void Register(const FDIBoardPage& Page);
-// In tab order.
+// Takes a page off the board for good (it has a home elsewhere now): "vehicles" for the board's own
+// vehicles page, or a registered page's id. Call it on every machine, as Register.
+void Unpin(FName Id);
+bool IsUnpinned(FName Id);
+// In tab order, without the unpinned.
 const TArray<FDIBoardPage>& All();
+// The id of the contract core's page, the one the board opens on.
+extern const FName ContractsPage;
+// A sheet of paper for a page to write on, and the red of a pin or a stamp.
+extern const FLinearColor Slip, Stamp;
 // The board's colours and lettering, so every page looks pinned to the same cork.
 FSlateFontInfo Font(int32 Size, bool bBold = false);
 extern const FLinearColor Ink, Cork, Paper, Faint, Good, Bad;

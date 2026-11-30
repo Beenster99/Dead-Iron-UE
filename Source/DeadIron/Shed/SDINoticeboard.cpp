@@ -24,9 +24,11 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	Hands = InArgs._Hands;
 	Offers = InArgs._Offers;
 
-	// The tabs: the board's own page first, then every other area's in order.
+	// The tabs: the contracts first, then whatever else has not yet moved off the board (the board's own
+	// Vehicles page among them). With only the contracts left there is no row of tabs at all.
 	TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
-	auto AddTab = [this, &Tabs](FName Id, const FText& Title) {
+	int32 TabCount = 0;
+	auto AddTab = [this, &Tabs, &TabCount](FName Id, const FText& Title) {
 		TSharedRef<SButton> B = SNew(SButton)
 			.ButtonColorAndOpacity_Lambda([this, Id]() -> FSlateColor { return FSlateColor(Shown == Id ? DIBoardPages::Paper : FLinearColor(0.78f, 0.74f, 0.66f)); })
 			.ContentPadding(FMargin(16.f, 6.f))
@@ -34,18 +36,20 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 			[SNew(STextBlock).Text(Title).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(DIBoardPages::Ink)];
 		if (!First.IsValid()) First = B;
 		Tabs->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)[B];
+		++TabCount;
 	};
-	bool bOwnAdded = false;
+	const bool bVehicles = !DIBoardPages::IsUnpinned(VehiclesPage);
+	bool bContracts = false;
 	for (const FDIBoardPage& P : DIBoardPages::All())
-	{
-		if (!bOwnAdded && P.Order > 10)
+		if (P.Id == DIBoardPages::ContractsPage)
 		{
-			AddTab(VehiclesPage, FText::FromString(TEXT("Vehicles")));
-			bOwnAdded = true;
+			AddTab(P.Id, P.Title);
+			bContracts = true;
 		}
-		AddTab(P.Id, P.Title);
-	}
-	if (!bOwnAdded) AddTab(VehiclesPage, FText::FromString(TEXT("Vehicles")));
+	if (bVehicles) AddTab(VehiclesPage, FText::FromString(TEXT("Vehicles")));
+	for (const FDIBoardPage& P : DIBoardPages::All())
+		if (P.Id != DIBoardPages::ContractsPage) AddTab(P.Id, P.Title);
+	const FName Opening = !InArgs._Page.IsNone() ? InArgs._Page : bContracts ? DIBoardPages::ContractsPage : VehiclesPage;
 
 	TSharedRef<SButton> CloseButton = SNew(SButton)
 		.ButtonColorAndOpacity(DIBoardPages::Paper)
@@ -54,14 +58,16 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 		.OnClicked(this, &SDINoticeboard::Close)
 		[SNew(STextBlock).Text(FText::FromString(TEXT("Close"))).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(DIBoardPages::Ink)];
 
+	if (!First.IsValid()) First = CloseButton;
+
 	// (A fixed size, so the board doesn't jump as pages change.)
 	ChildSlot
 	.HAlign(HAlign_Center)
 	.VAlign(VAlign_Center)
 	[
 		SNew(SBox)
-		.WidthOverride(720.f)
-		.HeightOverride(780.f)
+		.WidthOverride(1040.f)
+		.HeightOverride(800.f)
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
@@ -75,13 +81,13 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 					+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Text(FText::FromString(TEXT("THE NOTICEBOARD"))).Font(DIBoardPages::Font(22, true)).ColorAndOpacity(DIBoardPages::Paper)]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(this, &SDINoticeboard::PurseText).Font(DIBoardPages::Font(16, true)).ColorAndOpacity(DIBoardPages::Paper)]
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 10.f)[Tabs]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 10.f)[SNew(SBox).Visibility(TabCount > 1 ? EVisibility::Visible : EVisibility::Collapsed)[Tabs]]
 				+ SVerticalBox::Slot().FillHeight(1.f)[SAssignNew(Body, SBox)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 12.f, 0.f, 0.f)[CloseButton]
 			]
 		]
 	];
-	Show(InArgs._Page.IsNone() ? VehiclesPage : InArgs._Page);
+	Show(Opening);
 }
 
 FText SDINoticeboard::PurseText() const
@@ -173,7 +179,12 @@ FReply SDINoticeboard::Show(FName Page)
 			Content = P.Make(Hands.Get());
 			Shown = Page;
 		}
-	if (!Content.IsValid()) Content = Vehicles();
+	if (!Content.IsValid())
+	{
+		if (DIBoardPages::IsUnpinned(VehiclesPage))
+			Content = SNew(STextBlock).Text(FText::FromString(TEXT("Nothing is pinned here."))).Font(DIBoardPages::Font(13)).ColorAndOpacity(DIBoardPages::Paper);
+		else Content = Vehicles();
+	}
 	Body->SetContent(Content.ToSharedRef());
 	return FReply::Handled();
 }

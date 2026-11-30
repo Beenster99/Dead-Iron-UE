@@ -81,13 +81,13 @@ engine crane and no trailer in the yard.
 
 ## The noticeboard
 
-Since the contracts came in (Docs/Contracts.md) the board is tabbed: its own page, Vehicles, shows each
-vehicle's price from the team's purse (the first truck of a game is free), and other areas add pages through
-`Shed/DIBoardPages.h` (Contracts, then Upgrades and Parts). `UDINoticeboardHands::HostNearBoard()` is the
-check every page's server call makes.
+The board is for contracts (Docs/Contracts.md "The board is for contracts"): it opens on them, and the
+notes pinned to it in the world are the live contracts. Its other pages (Vehicles, the board's own, with each
+price from the team's purse and the first truck of a game free; Reports; Upgrades; the shop's) are moving to
+the shop catalogue and a book beside it, and stay as tabs behind the contracts only until each has moved
+(`Shed/DIBoardPages.h`: `Unpin`). `UDINoticeboardHands::HostNearBoard()` is the check every page's server call makes.
 
-On a wall in each shed (`noticeboard`, our own model: a cork board in a dark timber frame with notices
-pinned to it, under a painted header; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)
+On a wall in each shed (`noticeboard`, our own model: a bare cork board in a dark timber frame under a painted header; the game pins a note to it for each contract; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)
 and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a panel
 (`Shed/SDINoticeboard`) lists everything that can be ordered, mouse, keyboard or pad.
 

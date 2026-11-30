@@ -4,8 +4,10 @@
 
 #include "Contracts/Contracts.h"
 #include "Contracts/Fixed.h"
+#include "Contracts/Pinboard.h"
 #include "Vehicle/SimJson.h"
 
+#include <cmath>
 #include <set>
 #include <string>
 
@@ -362,6 +364,90 @@ int main()
 		SIMTEST_CHECK(PriceNow(P, "boxtrailer", false, false) == P.Of("boxtrailer") && PriceNow(P, "crane", false, false) == P.Of("crane"), "a trailer or the crane is never the free truck");
 		// The first evening: tier 1 jobs must buy something. Two of the cheapest jobs buy the cheapest vehicle.
 		SIMTEST_CHECK(2 * Least[1] >= P.Of("boxtrailer") && Most[1] * 2 >= P.Of("ranger"), "tier 1 pay is in reach of the cheapest things");
+	}
+
+	// The pinned notes: what hangs on the cork is the contracts on offer or taken, and nothing else.
+	{
+		Pinboard PB;
+		const PinTuning& PT = PB.Tuning();
+		auto In = [](int Id, Stage At, Source From = Source::Board) {
+			PinIn P;
+			P.Id = Id;
+			P.At = At;
+			P.From = From;
+			P.Tier = 2;
+			P.Pay = 120;
+			P.Title = "Pull her out of the peat";
+			P.Brief = "A Ranger is down to her axles in the peat hag north of the loch. Winch her back onto the firm track.";
+			P.Caller = "Mr Hughes";
+			P.Where = "north of the loch";
+			P.BoardLeft = 1500.0;
+			P.WorkSeconds = 2700.0;
+			P.WorkLeft = 2000.0;
+			return P;
+		};
+		SIMTEST_CHECK(PB.Pin({}).empty() && PB.LeftOff() == 0, "no contracts: a bare cork");
+		std::vector<PinIn> L = {In(1, Stage::Offered), In(2, Stage::Taken, Source::CB), In(3, Stage::Done), In(4, Stage::Expired), In(5, Stage::Offered, Source::Chance)};
+		L[1].TakenBy = "Simon";
+		const std::vector<PinNote> A = PB.Pin(L);
+		SIMTEST_CHECK(A.size() == 3, "a note for each contract on offer or taken, none for those over");
+		bool bIn = true, bText = true;
+		for (const PinNote& N : A)
+		{
+			// (Its corners, tilted, stay on the cork.)
+			const double R = 0.5 * N.W + 0.5 * N.H * std::sin(std::fabs(N.Tilt) * 3.14159265 / 180.0);
+			const double U = 0.5 * N.H + 0.5 * N.W * std::sin(std::fabs(N.Tilt) * 3.14159265 / 180.0);
+			if (N.X - R < 0.0 || N.X + R > PT.CorkW || N.Y - U < 0.0 || N.Y + U > PT.CorkH) bIn = false;
+			if (N.Title.empty() || N.Title.size() > size_t(PT.TitleLines) || N.Body.size() < 4) bText = false;
+			for (const std::string& Ln : N.Title)
+				if (int(Ln.size()) > PT.TitleChars + 3) bText = false;
+			for (const std::string& Ln : N.Body)
+				if (int(Ln.size()) > PT.BodyChars + 4) bText = false;
+		}
+		SIMTEST_CHECK(bIn, "every note lies wholly on the cork");
+		SIMTEST_CHECK(bText, "every note has its title and lines, wrapped to the paper");
+		const PinNote* Taken = nullptr;
+		const PinNote* Offered = nullptr;
+		for (const PinNote& N : A)
+		{
+			if (N.Id == 2) Taken = &N;
+			if (N.Id == 1) Offered = &N;
+		}
+		SIMTEST_CHECK(Taken && Taken->bTaken && Taken->bSlip && Taken->Stamp == "TAKEN: Simon" && Taken->Body.back() == "33 min left", "a taken CB job is a slip stamped with who took it and the time left");
+		SIMTEST_CHECK(Offered && !Offered->bTaken && !Offered->bSlip && Offered->Stamp.empty() && Offered->Body[0] == "Pays 120 pounds, tier 2" && Offered->Body.back() == "Up for 25 min more", "a card on offer is a sheet with its pay, tier and both clocks");
+		// A note keeps its place while others come and go.
+		const int Slot1 = Offered ? Offered->Slot : -1, Slot5 = A.back().Id == 5 ? A.back().Slot : -1;
+		L.erase(L.begin() + 1);
+		L.push_back(In(6, Stage::Offered));
+		L[0].At = Stage::Taken;
+		L[0].WorkLeft = -5.0;
+		const std::vector<PinNote> B = PB.Pin(L);
+		bool bKept = B.size() == 3, bNewInFreed = false, bLate = false;
+		for (const PinNote& N : B)
+		{
+			if (N.Id == 1 && N.Slot != Slot1) bKept = false;
+			if (N.Id == 5 && N.Slot != Slot5) bKept = false;
+			if (N.Id == 6 && Taken && N.Slot == Taken->Slot) bNewInFreed = true;
+			if (N.Id == 1 && N.bLate && N.Body.back().rfind("LATE", 0) == 0) bLate = true;
+		}
+		SIMTEST_CHECK(bKept, "a note keeps its place while its contract lives");
+		SIMTEST_CHECK(bNewInFreed, "a new note takes the place of one taken down");
+		SIMTEST_CHECK(bLate, "a taken job past its time says LATE");
+		// Too many for the cork: taken ones first, the rest counted.
+		Pinboard Full;
+		std::vector<PinIn> Many;
+		for (int I = 1; I <= Full.Slots() + 3; ++I) Many.push_back(In(I, I > Full.Slots() ? Stage::Taken : Stage::Offered));
+		const std::vector<PinNote> C = Full.Pin(Many);
+		int TakenUp = 0;
+		std::set<int> SlotsUsed;
+		for (const PinNote& N : C)
+		{
+			SlotsUsed.insert(N.Slot);
+			if (N.bTaken) ++TakenUp;
+		}
+		SIMTEST_CHECK(int(C.size()) == Full.Slots() && int(SlotsUsed.size()) == Full.Slots() && Full.LeftOff() == 3 && TakenUp == 3, "a full cork: one note a place, the taken jobs first, the rest counted");
+		const std::vector<std::string> W = PinWrap("one two three four five six seven", 9, 2);
+		SIMTEST_CHECK(W.size() == 2 && W[0] == "one two" && W[1] == "three...", "long words wrap, and a cut line ends in dots");
 	}
 
 	return SimTest::Finish("contracts_test");

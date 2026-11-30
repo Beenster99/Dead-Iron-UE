@@ -11,9 +11,18 @@ Contracts are paid work for the team. Take a card at the shed's noticeboard, do 
 
 ## Taking a contract
 
-1. Walk up to the noticeboard in the shed and press **E** (on a controller, **A**) ([[noticeboard]]).
-2. Pick the **Contracts** tab.
-3. Each card says who is asking, where, what it pays and its two times. Pick a card to take it.
+The notes pinned to the noticeboard in the shed are the contracts going just now, and nothing else. You can read them from where you stand.
+
+| On the cork | What it is |
+|---|---|
+| **A white sheet** | Work that came to the board |
+| **A yellow slip** | A message taken down from the CB, or a job you came upon |
+| **TAKEN in red** | A job the team has on, with the time left |
+| **LATE in red** | A job past its time. It pays less by the minute |
+
+1. Walk up to the noticeboard and press **E** (on a controller, **A**) ([[noticeboard]]).
+2. The board opens on the same notes. Each says who is asking, where, what it pays and its two times.
+3. Pick a note to take it.
 
 The job is then the whole team's. You can hold four at once.
 
