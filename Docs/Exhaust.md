@@ -30,12 +30,17 @@ per kind. Now: Scout and Wayfarer 0.0, Surveyor 0.4, Ranger and Carrier 0.5, Dro
 
 1. **The puffs** (`Sim/Exhaust/Plume`): up to 80 from the stack and 24 of radiator steam, leaving with her
    exhaust's push and her own speed, rising while hot (cooling as they go), spreading, drifting on the
-   weather's wind (`MPC_Weather` `Wind`, `WindX`, `WindY`) and stirred by a little turbulence. One instanced
-   mesh of spheres for both (one draw), wearing `/Game/Exhaust/M_DIExhaustSmoke`: lit translucency with the
-   sun's direction (so soot reads black in sunlight, not glowing grey), a soft rim, two octaves of drifting 3D
-   noise to break the spheres up, and a depth fade where it meets the ground or the truck. Each instance's
-   custom data: opacity, colour (linear albedo, 3), seed.
-2. **The plume's body**: the older puffs gathered (`Plume::Gather`) into up to 3 **Local Fog Volumes** (and 1
+   weather's wind (`MPC_Weather` `Wind`, `WindX`, `WindY`) and stirred by a little turbulence. Drawn as soft
+   **sprites**: one instanced mesh of flat squares (the engine's basic plane), each turned to the camera every
+   frame, 3.2 times the puff's radius across (one draw for both plumes), wearing
+   `/Game/Exhaust/M_DIExhaustSmoke`: lit translucency with the sun's direction per pixel (so soot reads black in
+   sunlight, not glowing grey), a soft round body eaten away at its edge by three octaves of slowly churning
+   noise turned by each puff's seed (billows, no two alike), thick middles a touch darker than the wisps, and a
+   depth fade where it meets the ground or the truck. Each instance's custom data: opacity, colour (linear
+   albedo, 3), seed. **Without that material** (not built, not cooked, or its shaders not compiled) the puffs
+   are hidden, never drawn with the engine's checker-board: the smoke is its fog volumes alone and the log says
+   why (`[DeadIron] exhaust: M_DIExhaustSmoke is ...`). In the editor it looks again every 2 s while shaders compile.
+2. **The plume's body**: the older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
    for steam). These are the engine's own volumetric fog, so the sun lights the smoke through, shadows fall
    through it, the sky light and the weather's height fog mix with it, and standing in the smoke looks right.
    Each volume's radial extinction comes from the puffs' thickness and spread, its albedo from their colour,
@@ -53,6 +58,15 @@ built by script on the PC with nobody at the editor. The puffs are simulated on 
 in SimTest) and drawn with the engine's instancing, volumetric fog and refraction, which is what a Niagara
 smoke system would render with anyway. Heterogeneous Volumes (sparse volume textures) were left out: they
 cost several ms per plume and the 60 fps floor comes first.
+
+## 0.3.0: why the smoke was balls with the checker-board
+
+The first version drew each puff as a sphere, and its material's noise read the world position. A large-world
+position is a double in a Custom node and doesn't compile there, so in 0.3.0 the puffs fell back to the engine's
+default checker material, as grey checked balls (and `/Game/Exhaust` was briefly missing from the cook list
+too, fixed in #126). Now the noise uses only the sprite's UV, the time and the puff's seed (checked by compiling
+the HLSL with glslang), the puffs are camera-facing sprites, and a puff without its own compiled material is
+never drawn.
 
 ## Files
 
@@ -79,8 +93,9 @@ old `DIStackSmoke` (grey spheres) is gone. `/Game/Fix/M_StackSmoke` is no longer
   steam boiling, the radiator still shimmering after she stops; the plume rises, drifts downwind, never
   passes its cap, is the same for a seed, clears when she stops, thins far away, and gathers into at most
   three sane fog volumes.
-- **On the PC** (`Tools/exhaust_test.ps1 -Editor ...`, after `ue_build_exhaust.py` and the yard): a camera by
-  the first truck's stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs,
+- **On the PC**, in the editor or **the packaged game** (`Tools/exhaust_test.ps1 -Editor ...` or `-Game <exe>`,
+  estate by default, after `ue_build_exhaust.py`): a Ranger is stood in front of the player; `exhaust:material`
+  needs her puffs drawn with `M_DIExhaustSmoke`, compiled (never the checker-board); then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs,
   lit fog volumes and the right colour (haze and steam for hot), with a screenshot each
   (`Saved/Screenshots/exhaust_<look>.png`); `exhaust:perf` needs 60 fps or better with black smoke at
   2560x1440 and the smoke to cost under 2 ms a frame against none. Ends `EXHAUST TEST: PASS`.
