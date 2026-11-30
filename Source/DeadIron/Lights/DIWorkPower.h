@@ -61,6 +61,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual ~ADIWorkPower();
 
 	// The level's (null until the host has spawned it and it has replicated).
 	static ADIWorkPower* Find(const UObject* WorldContext);
@@ -74,6 +75,10 @@ public:
 	const FDIGenerator* StateOf(const AActor* Gen) const;
 	// Whether a point is inside this level's shed (on its sockets).
 	bool InShed(const FVector& At) const;
+	// A baked map's shed is placed round the estate's yard in its level and carried to the map's own yard at
+	// load (MapBaker/ADIBakedGround, Sim/Map/YardRig.h); a place from placed.json is carried the same way
+	// here (X, Y, Z cm and Yaw in degrees, the level's frame). False: nothing to carry (the estate itself).
+	static bool CarryToYard(const UObject* WorldContext, double& X, double& Y, double& Z, double& Yaw);
 	// "The generator: running, 4.2 l of 6 (2 lights, 160 W)".
 	FString Describe(const AActor* Gen) const;
 
@@ -105,6 +110,9 @@ private:
 	TMap<FName, TWeakObjectPtr<UAudioComponent>> Engines;
 	TMap<FName, TWeakObjectPtr<UAudioComponent>> Pulls;
 
+	// This level's shed walls, carried to a baked map's yard (read once).
+	mutable DeadIronLights::ShedBox* ShedNow = nullptr;
+	mutable bool bShedRead = false;
 	FDIGenerator& HostGen(const AActor* Gen);
 	const DeadIronLights::ShedBox* Shed() const;
 	void HostStep(float Dt);

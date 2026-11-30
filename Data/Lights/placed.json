@@ -1,6 +1,35 @@
 {
  "about": "Written by Tools/lights/make_spots.py from spots.json: don't edit. Each level's work lights in its own frame: 'at' is the light's origin (cm, z the shed floor's height), 'yaw' its beam's heading. 'sheds': each level's shed walls, whose sockets power the lights inside them (Sim/Lights/Power.h ShedBox): the shed frame's origin 'at' and 'yaw' in the level, and in that frame the inside 'box' [x0, y0, x1, y1], 'floor' and 'roof' (cm).",
  "maps": {
+  "/Game/Maps/Baked": [
+   {
+    "at": [
+     308190.6,
+     -185650.1,
+     3946.0
+    ],
+    "kind": "tripod",
+    "yaw": -70.02
+   },
+   {
+    "at": [
+     307946.2,
+     -185739.0,
+     3946.0
+    ],
+    "kind": "trolley",
+    "yaw": -70.02
+   },
+   {
+    "at": [
+     308089.8,
+     -185782.6,
+     3946.0
+    ],
+    "kind": "under",
+    "yaw": -70.02
+   }
+  ],
   "/Game/Maps/Estate": [
    {
     "at": [
@@ -61,6 +90,22 @@
   ]
  },
  "sheds": {
+  "/Game/Maps/Baked": {
+   "at": [
+    306811.6,
+    -186598.4,
+    3941.0
+   ],
+   "box": [
+    -1170.0,
+    700.0,
+    1170.0,
+    1870.0
+   ],
+   "floor": 5.0,
+   "roof": 604.0,
+   "yaw": -70.02
+  },
   "/Game/Maps/Estate": {
    "at": [
     306811.6,

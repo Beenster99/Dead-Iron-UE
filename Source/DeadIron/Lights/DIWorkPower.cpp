@@ -11,6 +11,8 @@
 #include "Lights/DIWorkLightHands.h"
 #include "Lights/DIWorkLightSubsystem.h"
 #include "Lights/Power.h"
+#include "Map/DIMaps.h"
+#include "Sim/Map/YardRig.h"
 #include "Lights/WorkLights.h"
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
@@ -148,9 +150,46 @@ FDIGenerator& ADIWorkPower::HostGen(const AActor* Gen)
 	return G;
 }
 
+ADIWorkPower::~ADIWorkPower() { delete ShedNow; }
+
+bool ADIWorkPower::CarryToYard(const UObject* WorldContext, double& X, double& Y, double& Z, double& Yaw)
+{
+	const FDIMapInfo* Map = FDIMaps::ForWorld(WorldContext);
+	const FDIMapInfo* Estate = FDIMaps::Find(FDIMaps::EstateId);
+	if (!Map || !Estate || Map->Dir == Estate->Dir) return false;
+	// (Each map's frames read once.)
+	static FString ReadFor;
+	static bool bOk = false;
+	static DeadIronSim::FYardFrame From, To;
+	if (ReadFor != Map->Dir)
+	{
+		ReadFor = Map->Dir;
+		std::string Err;
+		bOk = From.Read(TCHAR_TO_UTF8(*(Estate->Dir / TEXT("features.json"))), &Err) && To.Read(TCHAR_TO_UTF8(*(Map->Dir / TEXT("features.json"))), &Err);
+		if (!bOk) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: the shed stays at the estate's yard on this map (%s)"), UTF8_TO_TCHAR(Err.c_str()));
+	}
+	if (!bOk) return false;
+	const DeadIronSim::FRigPlace P = DeadIronSim::CarryRig(From, To, {X, Y, Z, Yaw});
+	X = P.X;
+	Y = P.Y;
+	Z = P.Z;
+	Yaw = P.YawDeg;
+	return true;
+}
+
 const DeadIronLights::ShedBox* ADIWorkPower::Shed() const
 {
-	return PlacedSpots().ShedOf(TCHAR_TO_UTF8(*UDIWorkLightSubsystem::MapOf(GetWorld())));
+	if (!bShedRead)
+	{
+		bShedRead = true;
+		if (const DeadIronLights::ShedBox* B = PlacedSpots().ShedOf(TCHAR_TO_UTF8(*UDIWorkLightSubsystem::MapOf(GetWorld()))))
+		{
+			ShedNow = new DeadIronLights::ShedBox(*B);
+			// (A baked map's: carried with the shed to the map's yard, its frame's origin and heading.)
+			CarryToYard(this, ShedNow->OX, ShedNow->OY, ShedNow->OZ, ShedNow->Yaw);
+		}
+	}
+	return ShedNow;
 }
 
 bool ADIWorkPower::InShed(const FVector& At) const
