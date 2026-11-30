@@ -19,7 +19,7 @@
 
 namespace DIGearTestDetail
 {
-const TCHAR* Tag = TEXT("gear");
+const TCHAR* TestTag = TEXT("gear");
 constexpr double MostSeconds = 180.0;
 } // namespace DIGearTestDetail
 using namespace DIGearTestDetail;
@@ -51,12 +51,12 @@ UDICarryHands* ADIGearTest::Hands() const
 	return P ? P->FindComponentByClass<UDICarryHands>() : nullptr;
 }
 
-void ADIGearTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), Tag, *S); }
+void ADIGearTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
 
 void ADIGearTest::Fail(const FString& S, const FString& Why)
 {
 	bAll = false;
-	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), Tag, *S, *Why);
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestTag, *S, *Why);
 	Quit();
 }
 
@@ -65,7 +65,7 @@ void ADIGearTest::Quit()
 	if (bDone) return;
 	bDone = true;
 	for (EDIKey K : Held.Array()) Key(K, false);
-	if (bAll) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), Tag);
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
 

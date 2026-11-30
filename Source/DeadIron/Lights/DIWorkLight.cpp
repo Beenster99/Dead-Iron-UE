@@ -414,7 +414,7 @@ void ADIWorkLight::HostFeed(AActor* Gen, bool bNewPowered)
 	ApplyFeed();
 	ApplyLook();
 	if (bWasLit != IsLit())
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), IsLit() ? TEXT("has power: lit") : TEXT("lost its power"));
+		{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), IsLit() ? TEXT("has power: lit") : TEXT("lost its power")); }
 }
 
 void ADIWorkLight::ApplyFeed()

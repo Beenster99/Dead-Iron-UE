@@ -21,7 +21,7 @@ public:
 	UDIMapTransfer();
 
 	/** The joiner: the host's map is this (ADIBakedGround's replicated map). */
-	void HostMapIs(const FString& Id, const FString& Name, const FString& Fingerprint, int64 Bytes);
+	void HostMapIs(const FString& Id, const FString& Name, const FString& InFp, int64 Bytes);
 
 	/** The host: a map packed for sending (Sim/Map/MapTransfer), made once. */
 	static TSharedPtr<TArray<uint8>> HostBlob(const struct FDIMapInfo& M);
@@ -35,7 +35,7 @@ public:
 
 protected:
 	UFUNCTION(Server, Reliable)
-	void ServerWant(int64 Offset, int32 Pieces, const FString& Fingerprint);
+	void ServerWant(int64 Offset, int32 Pieces, const FString& InFp);
 	UFUNCTION(Client, Reliable)
 	void ClientPiece(int64 Offset, const TArray<uint8>& Bytes);
 	UFUNCTION(Client, Reliable)

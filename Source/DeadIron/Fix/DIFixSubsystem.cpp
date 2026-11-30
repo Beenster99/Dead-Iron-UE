@@ -280,3 +280,6 @@ void UDIFixSubsystem::LayBench(const FVector& At, float Yaw)
 		ADIKitItem::SpawnKind(W, FName(Things[i]), FTransform(R, P));
 	}
 }
+
+void UDIFixSubsystem::Register(UDIFixComponent* C) { Fixes.AddUnique(C); }
+void UDIFixSubsystem::Unregister(UDIFixComponent* C) { Fixes.Remove(C); }

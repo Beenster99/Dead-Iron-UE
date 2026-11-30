@@ -108,7 +108,7 @@ bool ADIExhaustTest::FindTruck()
 				if (Own.IsValid()) break;
 			}
 			if (!Own.IsValid()) Own = S->Spawn(TEXT("ranger"), Me->GetActorLocation() + Fwd * 1500.f + FVector(0, 0, 100.f), float(Fwd.Rotation().Yaw + 90.0));
-			if (Own.IsValid()) UE_LOG(LogDeadIron, Display, TEXT("exhaust test: stood a Ranger at %s"), *Own->GetActorLocation().ToString());
+			if (Own.IsValid()) { UE_LOG(LogDeadIron, Display, TEXT("exhaust test: stood a Ranger at %s"), *Own->GetActorLocation().ToString()); }
 		}
 	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
 	{

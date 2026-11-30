@@ -38,7 +38,7 @@ const DeadIronLights::Placed& PlacedSpots()
 		DeadIronSim::Json J;
 		std::string Err;
 		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadPlaced(J, P, &Err))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: can't read %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return P;
 }
@@ -99,7 +99,7 @@ const DeadIronLights::Power& ADIWorkPower::Rules()
 		DeadIronSim::Json J;
 		std::string Err;
 		if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err) || !DeadIronLights::ReadPower(J, P, &Err))
-			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: no power rules in %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] work lights: no power rules in %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	return P;
 }
@@ -166,7 +166,7 @@ bool ADIWorkPower::CarryToYard(const UObject* WorldContext, double& X, double& Y
 		ReadFor = Map->Dir;
 		std::string Err;
 		bOk = From.Read(TCHAR_TO_UTF8(*(Estate->Dir / TEXT("features.json"))), &Err) && To.Read(TCHAR_TO_UTF8(*(Map->Dir / TEXT("features.json"))), &Err);
-		if (!bOk) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: the shed stays at the estate's yard on this map (%s)"), UTF8_TO_TCHAR(Err.c_str()));
+		if (!bOk) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: the shed stays at the estate's yard on this map (%s)"), UTF8_TO_TCHAR(Err.c_str())); }
 	}
 	if (!bOk) return false;
 	const DeadIronSim::FRigPlace P = DeadIronSim::CarryRig(From, To, {X, Y, Z, Yaw});
@@ -347,8 +347,8 @@ void ADIWorkPower::HostStep(float Dt)
 		if (E == DeadIronLights::EGenEvent::RanDry) Tell(GenActors[I], TEXT("The generator splutters and stops: its tank is dry (fill it from a jerry can)"));
 		if (E == DeadIronLights::EGenEvent::Overloaded) Tell(GenActors[I], TEXT("The generator trips: too much plugged in"));
 		if (E != DeadIronLights::EGenEvent::None)
-			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s stopped (%s)"), *GenActors[I]->GetName(),
-				E == DeadIronLights::EGenEvent::RanDry ? TEXT("dry") : TEXT("overloaded"));
+			{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s stopped (%s)"), *GenActors[I]->GetName(),
+				E == DeadIronLights::EGenEvent::RanDry ? TEXT("dry") : TEXT("overloaded")); }
 	}
 }
 
