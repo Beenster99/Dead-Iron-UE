@@ -11248,6 +11248,633 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+  },
+  {
+   "id": "upg_deckWinch",
+   "group": "part",
+   "label": "Two-speed deck winch",
+   "file": "parts/upg_deckWinch.glb",
+   "triangles": 156,
+   "pivot": [
+    0.0,
+    1.35,
+    -3.875
+   ],
+   "pivotUE": [
+    -387.5,
+    0.0,
+    135.0
+   ],
+   "bounds": {
+    "min": [
+     -0.44,
+     0.76,
+     -1.265
+    ],
+    "max": [
+     0.44,
+     1.13,
+     -0.685
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0254,
+      0.0276,
+      0.0287
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 160,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.38,
+     -0.224,
+     2.65
+    ],
+    [
+     -0.38,
+     -0.224,
+     3.15
+    ],
+    [
+     0.38,
+     -0.224,
+     2.65
+    ],
+    [
+     0.38,
+     -0.224,
+     3.15
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "deckWinch",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 900,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A bigger two-speed winch slung under the front of her deck, its cable led up over a sheave at the headboard. It drags a dead truck up her ramps and home faster, and harder.",
+   "slot": "winchDrum"
+  },
+  {
+   "id": "upg_hydraulicRamps",
+   "group": "part",
+   "label": "Hydraulic ramps",
+   "file": "parts/upg_hydraulicRamps.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.7557,
+    -7.36
+   ],
+   "pivotUE": [
+    -736.0,
+    0.0,
+    75.57
+   ],
+   "bounds": {
+    "min": [
+     -0.78,
+     0.4107,
+     -7.64
+    ],
+    "max": [
+     -0.44,
+     0.9407,
+     -7.07
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0254,
+      0.0276,
+      0.0287
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 190,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.75,
+     -0.321,
+     -0.25
+    ],
+    [
+     -0.75,
+     -0.321,
+     0.25
+    ],
+    [
+     -0.47,
+     -0.321,
+     -0.25
+    ],
+    [
+     -0.47,
+     -0.321,
+     0.25
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "hydraulicRamps",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 1600,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Longer ramps on two hydraulic rams, with a pump and tank at her tail. They come down and fold up at a touch instead of being wound with the crank, and their gentler slope takes less pull to winch a truck up."
+  },
+  {
+   "id": "upg_tiltBed",
+   "group": "part",
+   "label": "Tilt bed",
+   "file": "parts/upg_tiltBed.glb",
+   "triangles": 204,
+   "pivot": [
+    0.0,
+    1.35,
+    -3.875
+   ],
+   "pivotUE": [
+    -387.5,
+    0.0,
+    135.0
+   ],
+   "bounds": {
+    "min": [
+     -0.43,
+     0.63,
+     -5.175
+    ],
+    "max": [
+     0.45,
+     1.125,
+     -3.775
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0254,
+      0.0276,
+      0.0287
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 320,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.36,
+     -0.229,
+     -0.06
+    ],
+    [
+     -0.36,
+     -0.229,
+     0.06
+    ],
+    [
+     0.36,
+     -0.229,
+     -0.06
+    ],
+    [
+     0.36,
+     -0.229,
+     0.06
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "tiltBed",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 2400,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Two rams under her deck and a hinge at her tail: let down, her whole deck tips to one long gentle slope from the ground to the headboard, so a weak winch or a low truck goes up where her steep ramps would stop it. Raised, it lies level again."
+  },
+  {
+   "id": "upg_deckExtensions",
+   "group": "part",
+   "label": "Deck extensions",
+   "file": "parts/upg_deckExtensions.glb",
+   "triangles": 96,
+   "pivot": [
+    0.0,
+    1.35,
+    -3.875
+   ],
+   "pivotUE": [
+    -387.5,
+    0.0,
+    135.0
+   ],
+   "bounds": {
+    "min": [
+     -0.98,
+     1.15,
+     -7.165
+    ],
+    "max": [
+     0.98,
+     1.24,
+     -6.485
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0254,
+      0.0276,
+      0.0287
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 210,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.94,
+     -0.12,
+     -2.68
+    ],
+    [
+     -0.94,
+     -0.15,
+     -3.22
+    ],
+    [
+     0.94,
+     -0.12,
+     -2.68
+    ],
+    [
+     0.94,
+     -0.15,
+     -3.22
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "deckExtensions",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 1300,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Two steel extensions that slide out of her tail on bearers, with a pair of props. Her deck takes a truck a metre longer and two tonnes heavier: a Surveyor."
+  },
+  {
+   "id": "upg_lashingPoints",
+   "group": "part",
+   "label": "Lashing points",
+   "file": "parts/upg_lashingPoints.glb",
+   "triangles": 552,
+   "pivot": [
+    0.0,
+    1.35,
+    -3.875
+   ],
+   "pivotUE": [
+    -387.5,
+    0.0,
+    135.0
+   ],
+   "bounds": {
+    "min": [
+     -1.15,
+     1.27,
+     -6.325
+    ],
+    "max": [
+     1.15,
+     1.328,
+     -1.425
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0254,
+      0.0276,
+      0.0287
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -1.12,
+     -0.052,
+     -2.4
+    ],
+    [
+     -1.12,
+     -0.052,
+     -1.6
+    ],
+    [
+     -1.12,
+     -0.052,
+     -0.8
+    ],
+    [
+     -1.12,
+     -0.052,
+     0.0
+    ],
+    [
+     -1.12,
+     -0.052,
+     0.8
+    ],
+    [
+     -1.12,
+     -0.052,
+     1.6
+    ],
+    [
+     -1.12,
+     -0.052,
+     2.4
+    ],
+    [
+     1.12,
+     -0.052,
+     -2.4
+    ],
+    [
+     1.12,
+     -0.052,
+     -1.6
+    ],
+    [
+     1.12,
+     -0.052,
+     -0.8
+    ],
+    [
+     1.12,
+     -0.052,
+     0.0
+    ],
+    [
+     1.12,
+     -0.052,
+     0.8
+    ],
+    [
+     1.12,
+     -0.052,
+     1.6
+    ],
+    [
+     1.12,
+     -0.052,
+     2.4
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "lashingPoints",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 380,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean."
   }
  ],
  "levers": [

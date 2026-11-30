@@ -1,7 +1,8 @@
 # Stage 0's co-op check, hands off, on one PC: one copy hosts the estate (the map players play co-op on),
 # a second joins it at 127.0.0.1, walks its character, and each checks the other
 # (Source/DeadIron/Game/DIAutoTest.h). The host also carries a loose part and puts it down on the floor,
-# and the guest checks it lies on the floor there too, not in the air. Each copy logs "DI TEST PASS" / "DI TEST FAILED" lines and quits;
+# and the guest checks it lies on the floor there too, not in the air. Then each crouches and stands three
+# times and checks every body stands on the floor (coop:crouch). Each copy logs "DI TEST PASS" / "DI TEST FAILED" lines and quits;
 # this script prints them. Exit code 0 only if every step passed on both.
 #
 # It hosts on its own port (-Port, 17777 or the next free one), never the game's 7777, so a copy of the
@@ -100,8 +101,8 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 		Get-Content $Path -Tail 25 | ForEach-Object { Write-Host "    $_" }
 	}
 }
-$HostExpect = @("coop:joined", "coop:seen-guest-walk", "coop:part-down", "coop:host-done")
+$HostExpect = @("coop:joined", "coop:seen-guest-walk", "coop:part-down", "coop:crouch", "coop:host-done")
 if ($Perf -gt 0) { $HostExpect += "perf:60fps" }
 Check "Host" $HostLog $HostExpect
-Check "Guest" $GuestLog @("coop:have-character", "coop:guest-sees-part-down", "coop:walked-and-see-host")
+Check "Guest" $GuestLog @("coop:have-character", "coop:guest-sees-part-down", "coop:walked-and-see-host", "coop:crouch")
 if ($Ok) { Write-Host "COOP TEST: PASS"; exit 0 } else { Write-Host "COOP TEST: FAILED"; exit 1 }

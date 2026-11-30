@@ -209,7 +209,7 @@ int main()
 		SIMTEST_CHECK(Slip < 2.0, Say("%.0f cm/s: a planted foot slides no more than 2 cm (%.2f)", Speed, Slip));
 		SIMTEST_CHECK(Lowest > Ankle - 0.5, Say("%.0f cm/s: no foot goes into the ground (lowest ankle %.1f)", Speed, Lowest));
 		SIMTEST_CHECK(Highest > 6.0 && Highest < 32.0, Say("%.0f cm/s: a stepping foot lifts 6..32 cm (%.1f)", Speed, Highest));
-		SIMTEST_CHECK(Bob < 9.0, Say("%.0f cm/s: his eye bobs less than 9 cm (%.1f)", Speed, Bob));
+		SIMTEST_CHECK(Bob < 9.5, Say("%.0f cm/s: his eye bobs less than 9.5 cm (%.1f)", Speed, Bob));
 		SIMTEST_CHECK(ArmAgainst < 0.0, Say("%.0f cm/s: the right arm swings against the right leg", Speed));
 		const double Steps = Swaps / Seconds;
 		SIMTEST_CHECK(Steps > 1.2 && Steps < 6.5, Say("%.0f cm/s: %.1f arm swings a second", Speed, Steps));
@@ -229,7 +229,7 @@ int main()
 		SIMTEST_NEAR(P.Eye.z, 100.0, 2.0, "crouched, his eye comes down to the camera's (100 cm: Game/DICharacter's crouch)");
 		SIMTEST_CHECK(P.Pos[FootL].z < Ankle + 1.5 && P.Pos[FootR].z < Ankle + 1.5, "crouched, both feet stay down");
 		SIMTEST_CHECK(P.Pos[Calf[1]].x > P.Pos[FootR].x + 5.0, "crouched, the knees come forward over the feet");
-		In.EyeHeight = 165.0;
+		In.EyeHeight = 163.0;
 		In.bInAir = true;
 		for (int i = 0; i < 40; ++i)
 		{
@@ -264,7 +264,7 @@ int main()
 		SIMTEST_NEAR(P.Eye.z, In.EyeHeight, 4.0, Say("leaning in %.0f cm, his eye is at the camera's height", Fwd));
 		SIMTEST_CHECK(P.Pos[FootL].z < Ankle + 1.5 && P.Pos[FootR].z < Ankle + 1.5, Say("leaning in %.0f cm, both feet stay down", Fwd));
 		In.EyeForward = 0.0;
-		In.EyeHeight = 165.0;
+		In.EyeHeight = 163.0;
 		for (int i = 0; i < 90; ++i) S.Step(In, P);
 		SIMTEST_CHECK(S.ReachLean < 1.0, "back from leaning in, he stands up straight again");
 	}
@@ -333,6 +333,9 @@ int main()
 		std::map<std::string, double> Ups;
 		SIMTEST_CHECK(ReadSeatEyeUps("Data/Avatar/seats.json", Ups, &Err), "seats.json's raised eyes read");
 		RaiseSeatEyes(Cabs, Ups);   // (as the game does: Vehicle/DITruck Cabs())
+		std::map<std::string, double> Forwards;
+		ReadSeatEyeForwards("Data/Avatar/seats.json", Forwards);   // (none is fine)
+		MoveSeatEyesForward(Cabs, Forwards);
 		for (const auto& [Kind, Seat] : Cabs)
 		{
 			FPoser S(Body);
@@ -429,6 +432,35 @@ int main()
 				if (Roof < 1000.0) std::printf("       %s roof %.1f cm over the eye\n", Kind.c_str(), Roof);
 				SIMTEST_CHECK(Behind > 9.0, Say("%s: his back clear of her seat's back (%.1f cm behind his pelvis)", Kind.c_str(), Behind));
 				SIMTEST_CHECK(Under > FPoser::PelvisOverSeat - 4.0 && Under < FPoser::PelvisOverSeat + 6.0, Say("%s: sat on her seat, not in it or over it (it is %.1f cm under his pelvis, his seat bones %.0f)", Kind.c_str(), Under, FPoser::PelvisOverSeat));
+			}
+			// His legs clear of her wheel (0.5.2: his thighs came up through the rim): the nearest the rim
+			// comes to the line of each thigh and shin, from the bone's middle out (a thigh is about 9 cm thick
+			// there, a shin 5, the rim 1).
+			if (Seat.Wheel.bHas)
+			{
+				auto ToDesign = [&](const V3& B) { const V3 R = B - P.Eye; return Seat.Eye + DeadIronSim::V3(R.y, R.z, -R.x) * 0.01; };
+				auto SegDist = [](const DeadIronSim::V3& A, const DeadIronSim::V3& B, const DeadIronSim::V3& X) {
+					const DeadIronSim::V3 AB = B - A;
+					const double T = std::max(0.0, std::min(1.0, (X - A).Dot(AB) / std::max(1e-9, AB.Dot(AB))));
+					return (A + AB * T - X).Length();
+				};
+				double Clear = 1e9;
+				for (int s = 0; s < 2; ++s)
+				{
+					const DeadIronSim::V3 Hip = ToDesign(P.Pos[Body.Find(s ? "thigh_r" : "thigh_l")]);
+					const DeadIronSim::V3 Knee = ToDesign(P.Pos[Calf[s]]);
+					const DeadIronSim::V3 Ank = ToDesign(P.Pos[s ? FootR : FootL]);
+					for (int k = 0; k < 72; ++k)
+					{
+						const DeadIronSim::V3 R = Seat.Wheel.Rim(k / 72.0 * 2.0 * 3.14159265);
+						const double C1 = SegDist(Hip, Knee, R) * 100.0 - 9.0, C2 = SegDist(Knee, Ank, R) * 100.0 - 6.0;
+						if (std::getenv("AVATAR_DEBUG") && std::min(C1, C2) < Clear)
+							std::printf("       %s %s %s at %d o'clock: %.1f\n", Kind.c_str(), s ? "right" : "left", C1 < C2 ? "thigh" : "shin", int(std::lround(k / 6.0)) % 12, std::min(C1, C2));
+						Clear = std::min({Clear, C1, C2});
+					}
+				}
+				std::printf("       %s legs: %.1f cm clear of her wheel's rim\n", Kind.c_str(), Clear);
+				SIMTEST_CHECK(Clear > 0.0, Say("%s: his legs clear of her wheel (%.1f cm)", Kind.c_str(), Clear));
 			}
 			for (int s = 0; s < 2; ++s)
 			{

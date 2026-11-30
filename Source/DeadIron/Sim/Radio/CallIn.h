@@ -39,6 +39,10 @@ bool InWedge(const Wedge& W, double X, double Z);
 std::vector<Point> Outline(const Wedge& W, int Steps = 16);
 // Its area (m^2), for the tests: a call back makes it smaller.
 double Area(const Wedge& W);
+// The wall map's plot (the shed upgrade, Docs/Upgrades.md): where every wedge and bearing given for a job
+// agrees, as a ring: its middle and radius (sim m). Sampled over the first (the latest call-in's wedge).
+// False if they don't meet anywhere.
+bool Plot(const std::vector<Wedge>& All, Point& At, double& Radius, int Grid = 48);
 
 // A bearing as a person says it ("north-west"), and a distance ("maybe 600 yards", "a mile and a half").
 std::string Compass(double Deg);
@@ -99,6 +103,10 @@ public:
 	bool Read(const DeadIronSim::Json& Tune, const DeadIronSim::Json& LinesJson, std::string* Error = nullptr);
 	bool Load(const std::string& TuningPath, const std::string& LinesPath, std::string* Error = nullptr);
 	const Tuning& Tune() const { return T; }
+	// The shed's radio upgrades (Docs/Upgrades.md): the call-ins' wedges (spread, depth and the caller's
+	// words) and the cabs' bearings this many times as wide; 1 as director.json has them.
+	void SetClear(double Wedges, double Bearings) { WedgeTimes = Wedges; BearingTimes = Bearings; }
+	double WedgeClear() const { return WedgeTimes; }
 	const Lines& Said() const { return L; }
 
 	// Who is calling for a deal (the same every time for the deal).
@@ -120,6 +128,7 @@ public:
 private:
 	Tuning T;
 	Lines L;
+	double WedgeTimes = 1, BearingTimes = 1;
 	Wedge Around(const DeadIronDirector::Deal& D, double TrueX, double TrueZ, Point From, int N, double& SaidBearing, double& SaidDist) const;
 };
 } // namespace DeadIronRadio

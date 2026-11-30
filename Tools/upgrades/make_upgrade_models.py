@@ -452,6 +452,111 @@ def hardstanding():
     return m
 
 
+def cb_aerial():
+    """The base CB's tall aerial: a galvanised scaffold pole on two stand-off brackets up the barn's back
+    wall, a white fibreglass whip on top (a 5/8 wave, 6.9 m) over three ground-plane radials, and its coax
+    clipped down the pole. Wall prop: origin at the middle of its bottom bracket's foot, back on the wall."""
+    m = Mesh()
+    zp = 0.16                                                                                   # the pole's axis off the wall
+    for y in (0.0, 2.6):
+        m.box("galvanised", (-0.09, y, 0.0), (0.09, y + 0.20, 0.012))                           # wall plate
+        m.box("galvanised", (-0.02, y + 0.07, 0.012), (0.02, y + 0.13, zp - 0.025))             # stand-off arm
+        m.cylinder("galvanised", (0.0, y + 0.03, zp), (0.0, y + 0.17, zp), 0.035, segs=20)      # clamp
+    m.cylinder("galvanised", (0.0, -0.30, zp), (0.0, 4.80, zp), 0.024, segs=20)                 # the pole
+    m.cylinder("plastic_black", (0.0, 4.79, zp), (0.0, 4.92, zp), 0.030, segs=20)               # the aerial's base
+    m.cylinder("paint_white", (0.0, 4.92, zp), (0.0, 11.8, zp), 0.011, segs=12)                 # the whip
+    for k in range(3):
+        a = math.radians(25.0 + 65.0 * k)                                                        # (out from the wall, not into it)
+        m.cylinder("steel", (0.0, 4.86, zp), (0.75 * math.cos(a), 4.55, zp + 0.75 * math.sin(a)), 0.005, segs=8)
+    m.cylinder("plastic_black", (0.045, -0.25, zp), (0.045, 4.82, zp), 0.0055, segs=8)          # coax down the pole
+    return m
+
+
+def df_loop():
+    """The direction-finding loop: a square loop of copper tube, 0.6 m across, on a turned mast over a
+    compass rose, on its own wall shelf over the CB set. Wall prop: origin at the middle of the shelf's
+    back edge underneath, back on the wall."""
+    m = Mesh()
+    m.box("plywood", (-0.25, 0.0, 0.0), (0.25, 0.022, 0.30))                                    # the shelf
+    for x in (-0.20, 0.20):
+        m.box("steel_dark", (x - 0.012, -0.20, 0.0), (x + 0.012, -0.002, 0.025))                # bracket's upright
+        m.box("steel_dark", (x - 0.010, -0.024, 0.026), (x + 0.010, -0.001, 0.27))              # bracket's arm
+    m.cylinder("crate_wood_dark", (0.0, 0.022, 0.16), (0.0, 0.06, 0.16), 0.11, segs=32)         # the turntable
+    m.cylinder("paint_cream", (0.0, 0.06, 0.16), (0.0, 0.063, 0.16), 0.10, segs=32)             # its compass rose
+    m.box("ink_black", (-0.004, 0.063, 0.07), (0.004, 0.0645, 0.25))                           # north-south line
+    m.cylinder("brass", (0.0, 0.0648, 0.16), (0.0, 0.16, 0.16), 0.012, segs=12)                 # the mast
+    m.box("paint_red", (-0.003, 0.0646, 0.16), (0.003, 0.066, 0.25))                            # the pointer
+    c, h = 0.16 + 0.30, 0.16                                                                    # loop's corners: y 0.16 .. 0.76
+    e = 0.0106                                                                                  # (each side stops at its elbows)
+    for y in (0.16, 0.76):
+        m.cylinder("brass", (-0.30 + e, y, 0.16), (0.30 - e, y, 0.16), 0.008, segs=10, caps=False)
+    for x in (-0.30, 0.30):
+        m.cylinder("brass", (x, 0.16 + 0.013, 0.16), (x, 0.76 - 0.013, 0.16), 0.008, segs=10, caps=False)
+    for (x, y) in ((-0.30, 0.16), (0.30, 0.16), (0.30, 0.76), (-0.30, 0.76)):
+        m.cylinder("brass", (x, y - 0.012, 0.16), (x, y + 0.012, 0.16), 0.0105, segs=10)        # elbows
+    m.box("plastic_black", (-0.035, 0.12, 0.13), (0.035, 0.185, 0.19))                          # coupling box
+    return m
+
+
+def wall_map():
+    """The estate's map on the wall: a 1.2 x 0.85 m sheet behind glass in a timber frame, woods and burns
+    and tracks on it, a few pins in, and a pencil on a string. Wall prop: origin at the middle of its
+    bottom edge, back on the wall."""
+    m = Mesh()
+    W, H = 0.60, 0.85
+    wood = "crate_wood_dark"
+    m.box(wood, (-W, 0.0, 0.0), (W, 0.045, 0.035))
+    m.box(wood, (-W, H - 0.045, 0.0), (W, H, 0.035))
+    for x0 in (-W, W - 0.045):
+        m.box(wood, (x0 + 0.001, 0.045, 0.001), (x0 + 0.044, H - 0.045, 0.034))
+    m.box("paint_cream", (-W + 0.044, 0.044, 0.002), (W - 0.044, H - 0.044, 0.012))             # the sheet
+    # Woods (green), the burns (blue), the tracks and the road (ink), the grid (faint ink).
+    for (x0, y0, x1, y1) in ((-0.48, 0.52, -0.22, 0.74), (0.10, 0.10, 0.36, 0.30), (0.30, 0.55, 0.50, 0.76)):
+        m.box("paint_green", (x0, y0, 0.012), (x1, y1, 0.0128))
+    for k, (x0, y0, x1, y1) in enumerate(((-0.55, 0.40, 0.05, 0.415), (0.04, 0.40, 0.055, 0.80), (0.20, 0.06, 0.212, 0.45))):
+        m.box("paint_blue", (x0, y0, 0.0129 + 0.001 * k), (x1, y1, 0.0135 + 0.001 * k))         # (each a hair proud of the last)
+    for k, (x0, y0, x1, y1) in enumerate(((-0.55, 0.20, 0.55, 0.208), (-0.10, 0.06, -0.093, 0.80))):
+        m.box("ink_black", (x0, y0, 0.0160 + 0.001 * k), (x1, y1, 0.0165 + 0.001 * k))
+    for (x, y) in ((-0.30, 0.62), (0.22, 0.20), (0.40, 0.66)):
+        m.cylinder("paint_red", (x, y, 0.0128), (x, y, 0.030), 0.0012, segs=6)                  # pin shank
+        m.cylinder("paint_red", (x, y, 0.030), (x, y, 0.040), 0.006, segs=12)                    # pin head
+    m.box("glass", (-W + 0.046, 0.046, 0.0185), (W - 0.046, H - 0.046, 0.0195))                 # the glass
+    m.cylinder("wood_top", (W - 0.02, 0.10, 0.045), (W - 0.02, 0.26, 0.045), 0.0035, segs=6)     # the pencil
+    return m
+
+
+def job_blackboard():
+    """A blackboard for more jobs: slate black in a timber frame, 1.0 x 0.75 m, with chalked lines and a
+    chalk ledge. Wall prop: origin at the middle of its bottom edge, back on the wall."""
+    m = Mesh()
+    W, H = 0.50, 0.75
+    wood = "crate_wood"
+    m.box(wood, (-W, 0.04, 0.0), (W, 0.08, 0.03))
+    m.box(wood, (-W, H - 0.04, 0.0), (W, H, 0.03))
+    for x0 in (-W, W - 0.04):
+        m.box(wood, (x0 + 0.001, 0.081, 0.001), (x0 + 0.039, H - 0.041, 0.029))
+    m.box("paint_black", (-W + 0.039, 0.079, 0.002), (W - 0.039, H - 0.039, 0.010))             # the slate
+    m.box(wood, (-W + 0.02, 0.0, 0.0), (W - 0.02, 0.039, 0.065))                                # the chalk ledge
+    for k, y in enumerate((0.62, 0.52, 0.42, 0.32, 0.22)):
+        m.box("paint_white", (-0.40, y, 0.010), (0.40 - 0.09 * (k % 3), y + 0.008, 0.0106))      # chalked lines
+    m.box("paint_white", (-0.10, 0.039, 0.020), (-0.04, 0.050, 0.031))                          # a stick of chalk
+    return m
+
+
+def phone_bell():
+    """The telephone line's yard bell: a red steel box with two chromed gongs, on its junction box, the
+    line's wire up to it. Wall prop: origin at the middle of the junction box's bottom, back on the wall."""
+    m = Mesh()
+    m.box("plastic_grey", (-0.06, 0.0, 0.0), (0.06, 0.10, 0.045))                               # junction box
+    m.box("paint_red", (-0.11, 0.12, 0.0), (0.11, 0.30, 0.07))                                  # the bell's box
+    for x in (-0.055, 0.055):
+        m.cylinder("steel", (x, 0.21, 0.07), (x, 0.21, 0.085), 0.050, segs=28)                  # the gongs
+        m.cylinder("steel_dark", (x, 0.21, 0.085), (x, 0.21, 0.093), 0.008, segs=12)
+    m.cylinder("steel_dark", (0.0, 0.10, 0.02), (0.0, 0.12, 0.02), 0.006, segs=8)               # cable to the bell
+    m.cylinder("plastic_black", (0.0, 0.30, 0.02), (0.0, 0.70, 0.02), 0.003, segs=8)            # the line up
+    return m
+
+
 MODELS = {
     "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
@@ -470,6 +575,11 @@ MODELS = {
     "fourth_wall": fourth_wall,
     "lean_to": lean_to,
     "hardstanding": hardstanding,
+    "cb_aerial": cb_aerial,
+    "df_loop": df_loop,
+    "wall_map": wall_map,
+    "job_blackboard": job_blackboard,
+    "phone_bell": phone_bell,
 }
 
 

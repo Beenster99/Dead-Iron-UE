@@ -12,10 +12,10 @@ and is saved with the game.
 
 ## The catalogue
 
-`Data/Upgrades/upgrades.json`: 39 upgrades in seven groups (comfort and light, tools and bench,
+`Data/Upgrades/upgrades.json`: 39 upgrades, all on sale, in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
-The ones not built yet are not listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
+Every row of the plan is built now. Any not built (`built` false) would not be listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
 the core's Vehicles page sells them.
 
 On sale now (stage C0), with what each does in the game:
@@ -54,6 +54,12 @@ On sale now (stage C0), with what each does in the game:
 | Inspection pit | £3000 | | The pit (`unlocks` "pit"): until it's bought, chequer plate covers it (`pit_cover`, `instead_of`) |
 | Blasting room | £4000 | | The blast room (`unlocks` "rooms"): its fittings and blast pot tagged; until it's bought its doorway is boarded (`door_boards`, `instead_of`) |
 | Paint room | £4000 | Blasting room | The paint room likewise: its fittings and extractor tagged, its doorway boarded until then |
+| Base CB with a tall aerial | £500 | | `cb_aerial` up the back wall outside: the director's CB deals reach 1.4 times a tier's reach (`DealExtras::CBFar`) and the call-ins' wedges are 0.8 as wide (`Radio::SetClear`) |
+| Direction-finding loop | £800 | Base CB | `df_loop` on its shelf over the shed's set: wedges and the cabs' bearings half as wide |
+| Wall map | £150 | | `wall_map` on the west wall: the chart (`Chart/SDIChart`) plots each job not yet found in green, a ring where its latest call-in and every bearing on it agree (`DeadIronRadio::Plot`), on every machine |
+| Job blackboard | £400 | | `job_blackboard` on the west wall: two more board cards live at once (`DealExtras::Open`; the cork has room for 15 notes) |
+| Telephone line and bell | £600 | | `phone_bell` over the parts book: board cards come twice as often (`DealExtras::EveryTimes`) |
+| CB set for each truck | £300 | Base CB | The cabs' sets (`UDIDirectorSubsystem::ShowCabSets`) shown, and `AtSet`/`InCabAway` true in a cab, only once it's bought (with no upgrades in a world, as before). No shed prop |
 | Wash-down bay | £2500 | | The pressure washer and hose, tagged: `use` "hose" soaks the nearest truck within 8 m and takes off all her mud (`UDIWetSubsystem::HostHoseDown`: every dirt band to its cleanest; the mud coat follows the bands on every machine) |
 
 Dropped from the contract plan's forty (the person, 2026-11-30, "please work through the whole plan for the
@@ -104,6 +110,8 @@ Other areas ask for a boost where their work happens: `Workshop/DIWorkshopHands`
 pumping by `Boost("jack", where the player stands)`, `Fix/DIFixHands` the tyre pump's by
 `Boost("tyrePump", where the truck is)`, the bolt's hold time by `Boost("bolt", where the player stands)`;
 `Workshop/DITeardownComponent::HostJack` lets a truck be held up at `2 x Boost("stands", where she is)` places.
+The radio and board upgrades work through `Director/UDIDirectorSubsystem::ApplyUpgrades` (host, each step, when
+the owned list changes): `Director::SetExtras` over director.json's numbers and `Radio::SetClear`.
 
 ## Co-op
 

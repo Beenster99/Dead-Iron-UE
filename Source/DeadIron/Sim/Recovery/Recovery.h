@@ -80,6 +80,9 @@ struct WinchState
 	double Tension = 0;  // N
 	bool Slipping = false;
 	int Lever = 0;       // the control box: +1 wind in, -1 pay out, 0 hold
+	// (Dead Iron UE, Sim/Haul/Deck.h) The truck the hook is on is on this lorry's deck rails: the deck moves
+	// her by the drum's speed, and the cable only follows her (no pull either way). Set each tick by DeckTick.
+	bool Slack = false;
 };
 
 enum class EKit : uint8_t
@@ -180,6 +183,10 @@ public:
 	V3 HookHome(int Slot) const;
 	// The cable's run from her fairlead to `P`: straight, or by way of the block it runs through.
 	double Run(int Slot, const V3& P) const;
+	// (Dead Iron UE, Sim/Haul/Deck.h) How fast her drum winds now (m/s: nothing with her engine stopped,
+	// an electric one on her battery), and the pull it holds before its clutch slips (N).
+	double DrumSpeed(int Slot) const;
+	double DrumPull(int Slot) const;
 
 	// ---- the tick ----
 	void BeginTick(double Dt, IDig* Dig);

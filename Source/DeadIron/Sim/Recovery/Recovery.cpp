@@ -162,7 +162,7 @@ public:
 		if (w.Slipping && !WasSlipping) t.Events |= EvWinchSlip;
 	}
 
-private:
+public:
 	// How fast the drum winds now (m/s): nothing with the engine stopped (winchSpeed).
 	static double Speed(const TruckState& t, const WinchSpec& W)
 	{
@@ -171,6 +171,7 @@ private:
 		return t.Engine.Running ? (W.Speed * t.Engine.Rpm) / W.SpeedRpm : 0;
 	}
 
+private:
 	void Step(const TruckState& t, WinchState& w, const WinchSpec& W, double dt, const V3& FairleadAt, const V3& FairleadVel, V3& Out, const V3* TowAt, const V3* TowVel, V3& OutHook)
 	{
 		Out = V3();
@@ -227,6 +228,12 @@ private:
 			w.Cable = Clamp(d, W.MinCable, W.MaxCable);
 			return;
 		}
+		if (w.Slack && w.Hook == EHook::Anchored)
+		{
+			// (Sim/Haul/Deck.h) Her hook's truck is on the rails: the deck moves her at the drum's speed.
+			w.Cable = Clamp(d, W.MinCable, W.MaxCable);
+			return;
+		}
 		const double Run = Sp;
 		if (w.Lever > 0) w.Cable = std::fmax(W.MinCable, w.Cable - Run * dt);
 		else if (w.Lever < 0) w.Cable = std::fmin(W.MaxCable, w.Cable + Run * dt);
@@ -279,6 +286,20 @@ RecoveryWorld::RecoveryWorld(const KitTuning& InKit, const ITerrain& InGround) :
 RecoveryWorld::~RecoveryWorld() = default;
 
 bool RecoveryWorld::Has(int Slot) const { return Slot >= 0 && Slot < int(Trucks.size()) && Trucks[size_t(Slot)]; }
+double RecoveryWorld::DrumSpeed(int Slot) const
+{
+	if (!Has(Slot)) return 0;
+	const Truck& T = *Trucks[size_t(Slot)];
+	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch) : 0;
+}
+
+double RecoveryWorld::DrumPull(int Slot) const
+{
+	if (!Has(Slot)) return 0;
+	const Truck& T = *Trucks[size_t(Slot)];
+	return T.Spec && T.Spec->Winch.Has ? T.Spec->Winch.Pull : 0;
+}
+
 TruckState* RecoveryWorld::State(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->S : nullptr; }
 const RecoverySpec* RecoveryWorld::SpecOf(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->Spec : nullptr; }
 const TruckSim* RecoveryWorld::SimOf(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->Sim : nullptr; }

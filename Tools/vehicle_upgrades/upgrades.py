@@ -669,6 +669,9 @@ MODELS.update(running.MODELS)
 CAB_MODELS = cab_models.models(Model)
 MODELS.update(CAB_MODELS)
 
+# V5 part B, hauling and towing kits (Tools/vehicle_upgrades/haul_models.py).
+from haul_models import models as haul_models  # noqa: E402
+MODELS.update(haul_models(Model, At))
 # V5 part C, ground, crew and workshop kits (Tools/vehicle_upgrades/role_models.py).
 import role_models  # noqa: E402
 role_models.Model = Model

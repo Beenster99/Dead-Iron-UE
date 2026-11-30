@@ -19,7 +19,7 @@ V4 cab, lights and air, V5 role kits, V6 balance and paths.
 | Each upgrade on each kind that takes it: an add-on place `upg_<id>` with its model `parts/upg_<id>.glb` | `Data/Vehicles/<kind>/vehicle.json` (written by the tool) |
 | The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (run by `Tools/vehicles/export_vehicles.py` after `running_gear.py`; `--check` in CI) |
 | The rules, plain C++ | `Source/DeadIron/Sim/VehicleUpgrades/VehicleUpgrades.*`, tested in `SimTest/VehicleUpgrades` |
-| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1` |
+| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1`; the hauling kits' deck `Source/DeadIron/Haul/` (Docs/Haul.md) |
 | V4's models, the cab console point and the clash check | `Tools/vehicle_upgrades/cab_models.py`, `Tools/vehicle_upgrades/clearance.py`; lamps' light in `Source/DeadIron/Sim/VehicleUpgrades/Lamps.*`, drawn by `Vehicle/DITruckLamps` |
 
 ## Fitting points
@@ -312,6 +312,25 @@ her bed's frame. If no way is clear, the kind has no room for it: the tool write
 lane it keeps to in the point for `check_room`; where its model sits is the point (or
 `cab_models.shift`) plus the variant.
 
+## V5 role kits: hauling and towing (part B)
+
+Family `role`. The Carrier's deck kits first (PR 1); the Drover's underlift, the Wayfarer's tow pack and
+winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes, and the low trailer's kits
+follow. The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
+
+| Upgrade | Point | What it does |
+|---|---|---|
+| Deck winch `deckWinch` | bed, slung under the headboard (slot `winchDrum`) | `winch.pull`, `winch.speed` x1.6; needs an engine |
+| Hydraulic ramps `hydraulicRamps` | rear, the power pack on her left | `deck.rampLength` +1.2, `deck.rampTime` 2.5, `deck.powered` 1 |
+| Tilt bed `tiltBed` | bed, the rams under her middle | `deck.tilt` 1: let down, one straight slope foot to headboard |
+| Deck extensions `deckExtensions` | bed, channels under her tail | `deck.overhang` +1, `deck.capacity` +2000 |
+| Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1 |
+
+All five are `home` the Carrier (a deck is hers). Their models (`Tools/vehicle_upgrades/haul_models.py`)
+sit under her deck's floor or in its edge rails, so a carried truck never stands in one. Her own deck
+numbers come from her own tuning (`UDIVehicleUpgradeSubsystem::HaulOf`, `HaulSpec` beside her
+`RecoverySpec`). Checked in SimTest `deck_test` and on the PC by `Tools/haul_test.ps1`.
+
 ## V5: ground, crew and workshop kits
 
 Part C of stage V5 (parts A and B, the hauling and towing kits, are their own). Nine upgrades in the
@@ -425,6 +444,9 @@ V4 part 2's wireless) come in a later part.
 - `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
   compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
   picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
+- SimTest `deck_test` (V5, Docs/Haul.md): each Carrier kit doing its job against her plain deck.
+- `Tools/haul_test.ps1` on the PC (solo): a dead Ranger winched up a Carrier's hydraulic ramps and home.
+
 - SimTest `role_kits_test` (V5 part C): the blade, spade, loads, lamps, cage, store and fit-out above.
 - `Tools/role_kits_test.ps1` on the PC (solo): the trailer's field press straightening a bent wing, the
   Drover's blade levelling and spade digging in.
