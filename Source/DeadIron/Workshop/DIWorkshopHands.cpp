@@ -455,14 +455,14 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 			}
 		if (Best)
 		{
-			Prompt = FString::Printf(TEXT("Left mouse: put the %s on   G: put it down at the square   Wheel: further / nearer"), *Held->Label());
+			Prompt = FString::Printf(TEXT("Left mouse: put the %s on   {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label());
 			if (bUse)
 			{
 				bWorkUsed = true;
 				ServerFit(Best);
 			}
 		}
-		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse or G: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
+		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse or {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
 			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
 		return;
 	}
@@ -1357,7 +1357,7 @@ bool UDIWorkshopHands::UseHooks(bool bUse)
 	const bool bWire = Rooms->RoomOf(R) && Rooms->RoomOf(R)->Room.Hooks[size_t(H)].Kind == DeadIronRooms::EHook::Wire;
 	if (Why.IsEmpty())
 	{
-		Prompt = FString::Printf(TEXT("Left mouse: hang the %s on the %s   G: put it down at the square"), *Held->Label(), bWire ? TEXT("wire") : TEXT("wall hook"));
+		Prompt = FString::Printf(TEXT("Left mouse: hang the %s on the %s   {Drop}: put it down at the square"), *Held->Label(), bWire ? TEXT("wire") : TEXT("wall hook"));
 		if (bUse)
 		{
 			bWorkUsed = true;
@@ -1367,7 +1367,7 @@ bool UDIWorkshopHands::UseHooks(bool bUse)
 	else
 	{
 		// (Not a free hook: left mouse puts it down at the square, as anywhere.)
-		Prompt = FString::Printf(TEXT("Carrying the %s: %s   Left mouse or G: put it down at the square"), *Held->Label(), *Why);
+		Prompt = FString::Printf(TEXT("Carrying the %s: %s   Left mouse or {Drop}: put it down at the square"), *Held->Label(), *Why);
 	}
 	return true;
 }

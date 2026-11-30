@@ -47,6 +47,9 @@ private:
 	EStep Step = EStep::Title;
 	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
 	double Age = 0.0, StepAge = 0.0;
+	// At her door: the hint read for the keyboard, then as a PlayStation and an Xbox pad show it (UI/DIInputDevice).
+	uint8 PadPhase = 0;
+	double PadAt = 0.0;
 	TWeakObjectPtr<ADITruck> Her;
 	FVector DriveFrom = FVector::ZeroVector;
 	// Keys tapped: let go after a few frames.

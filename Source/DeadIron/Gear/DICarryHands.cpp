@@ -20,7 +20,7 @@ namespace DICarryHandsDetail
 {
 // Areas whose look means left mouse is theirs, not a put-down (they use what you carry there).
 bool OthersUseTheClick(FName By) { return By == TEXT("fix") || By == TEXT("repair") || By == TEXT("recovery"); }
-FString WorkKey() { return FDIKeys::Text(EDIKey::Work); }
+FString WorkKey() { return FDIPrompts::Key(EDIKey::Work); }
 } // namespace DICarryHandsDetail
 using namespace DICarryHandsDetail;
 
@@ -151,7 +151,7 @@ void UDICarryHands::Local()
 		Holding = EHolding::Gear;
 		Place.Update(P, PC, Held, G->BoxOf(Held), Held->GetActorScale3D(), G->KeepYawOf(Held), Wheel);
 		if (K)
-			K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s or G: put it down at the square   Wheel: further / nearer"), *Name, *WorkKey()));
+			K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s or {Drop}: put it down at the square   Wheel: further / nearer"), *Name, *WorkKey()));
 		if (bDropJust || bClickFree)
 		{
 			if (K) K->TakeWorkPress(Claim);

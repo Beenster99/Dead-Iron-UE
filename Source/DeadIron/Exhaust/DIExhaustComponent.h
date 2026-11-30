@@ -4,16 +4,17 @@
 // UDIFixComponent from what the host replicates.
 //
 // Drawn three ways, all cheap enough for 60 fps with several trucks in view:
-//   - the puffs (Sim/Exhaust Plume), one instanced mesh for both plumes (one draw), wearing
-//     /Game/Exhaust/M_DIExhaustSmoke: lit translucent, soft against the ground and the truck, broken up
-//     by noise, each puff's colour and opacity in its custom data;
+//   - the puffs (Sim/Exhaust Plume) as soft billowing sprites turned to the camera, one instanced mesh
+//     for both plumes (one draw), wearing /Game/Exhaust/M_DIExhaustSmoke: lit translucent (the sun's
+//     direction), a soft round body eaten away at the edge by drifting noise, soft against the ground and
+//     the truck, each puff's colour, opacity and seed in its custom data;
 //   - the plume's body as a few Local Fog Volumes (the engine's own volumetric fog: the sun lights them,
 //     shadows fall through them, the weather's fog and the sky light mix with them), gathered from the
 //     older puffs (Plume::Gather), only near the camera;
 //   - heat haze: camera-facing panes over her stack and her radiator wearing /Game/Exhaust/M_DIHeatHaze
 //     (refraction only), shown only when she runs hot.
-// Without the materials (Tools/ue_build_exhaust.py not run yet) the puffs are grey spheres that shrink away
-// and there is no haze.
+// Without its material (not built, not cooked, or not compiled) the puffs are hidden, never drawn as
+// checker-board shapes: the smoke is then its fog volumes alone, and the log and the check say why.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -25,6 +26,7 @@ class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class USceneComponent;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 
 namespace DeadIronExhaust
 {
@@ -66,10 +68,15 @@ public:
 	const DeadIronExhaust::ExhaustLook& LookNow() const { return Look; }
 	int32 PuffsShown() const;
 	int32 FogVolumesShown() const { return FogShown; }
+	// Why the puffs' material can't be used ("" when it can): missing, not cooked, not compiled.
+	const FString& PuffProblem() const { return SmokeProblem; }
+	bool PuffsDrawn() const { return bFades; }
+	static UMaterialInterface* SmokeMaterial();
+	static FString MaterialProblem(UMaterialInterface* Mat, UWorld* World);
 	float HazeShown() const { return HazeNow; }
 
 	// Puffs at most in her stack's plume and her radiator's steam; fog volumes at most for each.
-	static constexpr int32 StackPuffs = 80, SteamPuffs = 24, StackFog = 3, SteamFog = 1;
+	static constexpr int32 StackPuffs = 80, SteamPuffs = 24, StackFog = 4, SteamFog = 1;
 
 private:
 	TUniquePtr<DeadIronExhaust::Plume> Stack, Steam;
@@ -77,6 +84,8 @@ private:
 	bool bPreview = false;
 	DeadIronExhaust::ExhaustIn PreviewIn;
 	bool bFades = false;
+	FString SmokeProblem;
+	float RecheckIn = 2.f;
 	int32 FogShown = 0;
 	float HazeNow = 0.f;
 	float FogUnitCm = 0.f; // a fog volume's radius at scale 1 (read off its bounds)
@@ -93,7 +102,7 @@ private:
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> HazeMids;
 
 	void MakeParts();
-	void ShowPuffs();
+	void ShowPuffs(const FVector& Eye);
 	void ShowFog(const FVector& Eye, float Dist);
 	void ShowHaze(UStaticMeshComponent* Pane, UMaterialInstanceDynamic* Mid, const FVector& At, float Strength, float Height, const FVector& Eye);
 	bool EyeAt(FVector& Out) const;

@@ -1,4 +1,5 @@
 #include "Kit/DIKitComponent.h"
+#include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "EngineUtils.h"
 #include "Vehicle/DITruck.h"
@@ -210,7 +211,7 @@ void UDIKitComponent::UseKey(int32 Key)
 	const FName Want = HotBar.IsValidIndex(Key) ? HotBar[Key] : NAME_None;
 	if (Want.IsNone())
 	{
-		Say(FString::Printf(TEXT("Nothing on key %s: put something there from your backpack (%s)"), *KeyLabel(Key), *FDIKeys::Text(EDIKey::Backpack)));
+		Say(FString::Printf(TEXT("Nothing on key %s: put something there from your backpack (%s)"), *KeyLabel(Key), *FDIPrompts::Key(EDIKey::Backpack)));
 		return;
 	}
 	if (!BusyBy.IsNone())
@@ -345,7 +346,7 @@ void UDIKitComponent::Local(float Dt)
 	}
 	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix"))
 		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s: put it down at the square   Wheel: further / nearer%s"), *Carried->Label().ToLower(), Carried->Mass(),
-			*FDIKeys::Text(EDIKey::Work),
+			*FDIPrompts::Key(EDIKey::Work),
 			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
 	// By a truck with nothing else to say: how to get in (0.2.0's players never found the key).
 	if (Prompt.IsEmpty() && ClaimedBy().IsNone() && !Carried && Pawn())
@@ -363,8 +364,8 @@ void UDIKitComponent::Local(float Dt)
 				Near = *It;
 			}
 		}
-		if (Near && Near->NearDoor(At)) Prompt = FString::Printf(TEXT("%s: get in the driving seat"), *FDIKeys::Text(EDIKey::Board));
-		else if (Near) Prompt = FString::Printf(TEXT("Her driver's door is on her left, beside the cab: stand there and press %s"), *FDIKeys::Text(EDIKey::Board));
+		if (Near && Near->NearDoor(At)) Prompt = FString::Printf(TEXT("%s: get in the driving seat"), *FDIPrompts::Key(EDIKey::Board));
+		else if (Near) Prompt = FString::Printf(TEXT("Her driver's door is on her left, beside the cab: stand there and press %s"), *FDIPrompts::Key(EDIKey::Board));
 	}
 }
 
@@ -437,6 +438,17 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	const float Cell = 96.f, Gap = 6.f;
 	const float X0 = (Canvas->ClipX - (Cell + Gap) * 10.f) * 0.5f, Y0 = Canvas->ClipY - 58.f;
 	const FName Holding = Carried ? Carried->Kind() : Tool;
+	// With a pad the bar is stepped along by its shoulder buttons (RB / LB tapped), so they are shown at
+	// its ends in place of the number keys (UI/DIPrompts draws them for the pad in use).
+	const bool bPad = FDIInputDevice::IsPad();
+	if (bPad)
+	{
+		const float S = FMath::Max(1.f, FDIPrompts::ScaleFor(Canvas->ClipY) * 0.8f);
+		const FString Prev = FDIPrompts::Key(EDIKey::HotPrev), Next = FDIPrompts::Key(EDIKey::HotNext);
+		const float Pw = FDIPrompts::DrawLine(Canvas, Small, Prev, 0.f, 0.f, FLinearColor::White, S, false);
+		FDIPrompts::DrawLine(Canvas, Small, Prev, X0 - Pw - 8.f, Y0 + 8.f, FLinearColor::White, S);
+		FDIPrompts::DrawLine(Canvas, Small, Next, X0 + (Cell + Gap) * 10.f + 2.f, Y0 + 8.f, FLinearColor::White, S);
+	}
 	for (int32 i = 0; i < 10; i++)
 	{
 		const float X = X0 + i * (Cell + Gap);
@@ -450,11 +462,12 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 		int32 Count = 0;
 		if (!K.IsNone() && !DIKit::IsTool(K))
 			for (const FDIPacked& Pk : Packed) Count += Pk.Kind == K ? 1 : 0;
-		Shadowed(Canvas, Small, KeyLabel(i), X + 4.f, Y0 + 2.f, FColor(200, 200, 200));
+		if (!bPad) Shadowed(Canvas, Small, KeyLabel(i), X + 4.f, Y0 + 2.f, FColor(200, 200, 200));
 		Shadowed(Canvas, Small, Name, X + 4.f, Y0 + 22.f, bOn ? FColor(255, 230, 160) : FColor(220, 220, 220));
 		if (Count > 1) Shadowed(Canvas, Small, FString::Printf(TEXT("x%d"), Count), X + Cell - 22.f, Y0 + 2.f, FColor(220, 220, 220));
 	}
-	Shadowed(Canvas, Small, FString::Printf(TEXT("Pack %.1f / %.0f kg   Tab: backpack"), PackKg(), DIKit::Table().PackKg()), X0, Y0 - 18.f, FColor(200, 200, 200));
+	FDIPrompts::DrawLine(Canvas, Small, FString::Printf(TEXT("Pack %.1f / %.0f kg   %s: backpack"), PackKg(), DIKit::Table().PackKg(), *FDIPrompts::Key(EDIKey::Backpack)),
+		X0, Y0 - 20.f, FLinearColor(FColor(215, 215, 215)), 1.f);
 	// What you're at, and what was said back: in the band just above the hot bar (UI/DIPrompts.h).
 	if (!Prompt.IsEmpty()) FDIPrompts::Add(Prompt);
 	if (!Said.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() < SaidUntil) FDIPrompts::Said(Said);
@@ -472,7 +485,8 @@ void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 	Back.BlendMode = SE_BLEND_Translucent;
 	Canvas->DrawItem(Back);
 	Shadowed(Canvas, Font, TEXT("Backpack"), X0 + 16.f, Y0 + 10.f, FColor(255, 230, 160));
-	Shadowed(Canvas, Small, TEXT("Click to take in hand.  Point and press 2-9 or 0 to put it on that key.  Tab: shut"), X0 + 140.f, Y0 + 16.f, FColor(200, 200, 200));
+	Shadowed(Canvas, Small, FDIPrompts::Resolve(FString::Printf(TEXT("%s: take in hand.  Point and press 2-9 or 0 to put it on that key.  %s: shut"),
+		*FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Backpack))), X0 + 140.f, Y0 + 16.f, FColor(200, 200, 200));
 	const float Cell = 130.f, CellH = 56.f, Gap = 8.f;
 	const int32 Per = FMath::Max(1, int32((W - 32.f + Gap) / (Cell + Gap)));
 	auto Row = [&](const FString& Head, float& Y, const TArray<FTile>& Add) {
@@ -510,7 +524,9 @@ void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 	for (int32 i = 0; i < Packed.Num(); i++) PackTiles.Add({Packed[i].Kind, i, FBox2D()});
 	Row(TEXT("Tools"), Y, ToolTiles);
 	Row(FString::Printf(TEXT("Pack  %.1f / %.0f kg"), PackKg(), DIKit::Table().PackKg()), Y, PackTiles);
-	if (Carried) Shadowed(Canvas, Small, FString::Printf(TEXT("In your hands: %s   (G puts it down, Q packs it)"), *Carried->Label()), X0 + 16.f, Y, FColor(220, 220, 220));
+	if (Carried)
+		Shadowed(Canvas, Small, FDIPrompts::Resolve(FString::Printf(TEXT("In your hands: %s   (%s puts it down, %s packs it)"), *Carried->Label(),
+			*FDIPrompts::Key(EDIKey::Drop), *FDIPrompts::Key(EDIKey::Pack))), X0 + 16.f, Y, FColor(220, 220, 220));
 }
 
 // ---- host ----

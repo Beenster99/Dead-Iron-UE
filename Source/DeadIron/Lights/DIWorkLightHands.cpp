@@ -1,4 +1,5 @@
 #include "Lights/DIWorkLightHands.h"
+#include "UI/DIPrompts.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -16,10 +17,7 @@ namespace DIWorkLightHandsDetail
 {
 FString Keys(EDIKey A)
 {
-	FString K = FDIKeys::Text(A);
-	const FString Pad = FDIKeys::PadText(A);
-	if (!Pad.IsEmpty()) K += TEXT(" / ") + Pad;
-	return K;
+	return FDIPrompts::Key(A);   // (its key or pad button, as used: UI/DIPrompts)
 }
 } // namespace DIWorkLightHandsDetail
 using namespace DIWorkLightHandsDetail;
@@ -119,7 +117,7 @@ void UDIWorkLightHands::Local()
 		{
 			K->ClaimAim(0.f, Claim);
 			K->SetPrompt(FString::Printf(TEXT("Pushing the %s   Let go of %s: leave it here   Wheel / D-pad left-right: push it further or nearer (%.1f m)"),
-				*Held->Label(), *FDIKeys::Text(EDIKey::Work), Held->ReachCm() / 100.f));
+				*Held->Label(), *FDIPrompts::Key(EDIKey::Work), Held->ReachCm() / 100.f));
 		}
 		if (!bWorkDown || FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop)) LetGo();
 		else if (Wheel != 0) Adjust(Held, Wheel);
@@ -143,9 +141,9 @@ void UDIWorkLightHands::Local()
 	Aim = L;
 	const bool bFree = !K || K->HandsEmpty();
 	if (K)
-		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel / D-pad left-right: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
+		K->SetPrompt(FString::Printf(TEXT("%s: switch the %s %s   %s   Wheel: tilt the lamp"), *Keys(EDIKey::Interact), *L->Label(),
 			L->IsOn() ? TEXT("off") : TEXT("on"),
-			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIKeys::Text(EDIKey::Work)) : TEXT("(empty your hands with 1 to push it)")));
+			bFree ? *FString::Printf(TEXT("Hold %s: push it"), *FDIPrompts::Key(EDIKey::Work)) : TEXT("(empty your hands with 1 to push it)")));
 	// On a pad Work and Interact are both A: a tap of it switches, a hold (a third of a second) pushes.
 	const bool bShared = bInteractJust && bWorkJust;
 	if (PressedAt.IsValid())
