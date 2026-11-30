@@ -491,22 +491,55 @@ void ADIShopTest::TickHost()
 			FString Told;
 			if (!YardShed) { Fail(TEXT("conditions"), TEXT("no shed to order from")); return; }
 			if (YardShed->HostOrderIn(TEXT("ranger"), Buyer, Told, TEXT("mint"))) { Fail(TEXT("conditions"), TEXT("a Ranger was stood in a condition the sheet does not list")); return; }
-			static const TCHAR* Ids[] = {TEXT("new"), TEXT("wreck")};
-			for (const TCHAR* Id : Ids)
+			// Through the book's own buttons, as a player clicks them (0.5.0: "New" was refused, the id's case
+			// changed on its way to the host): the host stands at the book, opens the order sheet and presses
+			// each of the Ranger's conditions; each press stands a truck at once, of that age and state.
+			UDIShopSubsystem* BookShop = UDIShopSubsystem::Get(this);
+			AActor* BookAt = nullptr;
+			if (BookShop)
+				for (const TWeakObjectPtr<AActor>& A : BookShop->Books())
+					if (A.IsValid()) { BookAt = A.Get(); break; }
+			UDIShopHands* BuyerHands = Buyer ? UDIShopHands::Of(Buyer) : nullptr;
+			if (!BookAt || !BuyerHands) { Fail(TEXT("conditions"), TEXT("no parts book, or no hands to press its buttons with")); return; }
 			{
-				const DeadIronShop::VehicleCondition* Want = DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), std::string(TCHAR_TO_UTF8(Id)));
-				if (!Want || !YardShed->HostOrderIn(TEXT("ranger"), Buyer, Told, Id)) { Fail(TEXT("conditions"), FString::Printf(TEXT("a %s Ranger: %s"), Id, *Told)); return; }
+				FVector Off = Buyer->GetActorLocation() - BookAt->GetActorLocation();
+				Off.Z = 0.f;
+				if (Off.Size() > 250.f) Buyer->SetActorLocation(BookAt->GetActorLocation() + Off.GetSafeNormal() * 200.f + FVector(0.f, 0.f, Buyer->GetActorLocation().Z - BookAt->GetActorLocation().Z), false, nullptr, ETeleportType::TeleportPhysics);
+			}
+			TSharedRef<SDIShopBook> Sheet = SNew(SDIShopBook).Hands(BuyerHands).Context(this);
+			Sheet->OpenVehicles();
+			const std::vector<DeadIronShop::VehicleCondition>& Offered = UDIShopSubsystem::TradeRules().Conditions;
+			int32 Stood = 0;
+			for (const DeadIronShop::VehicleCondition& Want : Offered)
+			{
+				const FString Id = UTF8_TO_TCHAR(Want.Id.c_str());
+				ADITruck* Was = UDIShedSubsystem::LastStood(this);
+				const int32 Button = Sheet->VehicleButtonOf(TEXT("ranger"), Id);
+				if (Button == INDEX_NONE || !Sheet->PressVehicleButton(Button))
+				{
+					Fail(TEXT("conditions"), FString::Printf(TEXT("the Ranger's '%s' button %s (%d buttons on the sheet)"), *Id, Button == INDEX_NONE ? TEXT("is not on the order sheet") : TEXT("is disabled"), Sheet->VehicleButtons_Num()));
+					return;
+				}
 				ADITruck* Her = UDIShedSubsystem::LastStood(this);
 				const UDITeardownComponent* Body = Her ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr;
 				const UDIFixComponent* Found = Her ? Her->FindComponentByClass<UDIFixComponent>() : nullptr;
-				if (!Body || !Found || FMath::Abs(Body->Age - float(Want->Age)) > 0.01f || (Want->Fix == "healthy") != (Found->Condition == TEXT("healthy")))
+				if (!Her || Her == Was) { Fail(TEXT("conditions"), FString::Printf(TEXT("pressing the Ranger's '%s' button stood no truck: %s"), *Id, *BuyerHands->LastSaid)); return; }
+				if (!Body || !Found || FMath::Abs(Body->Age - float(Want.Age)) > 0.01f || (Want.Fix == "healthy") != (Found->Condition == TEXT("healthy")))
 				{
-					Fail(TEXT("conditions"), FString::Printf(TEXT("the %s Ranger came at age %.2f found '%s' (wanted age %.2f, '%s')"), Id, Body ? Body->Age : -1.f,
-						Found ? *Found->Condition : TEXT("nothing"), float(Want->Age), UTF8_TO_TCHAR(Want->Fix.c_str())));
+					Fail(TEXT("conditions"), FString::Printf(TEXT("the %s Ranger came at age %.2f found '%s' (wanted age %.2f, '%s')"), *Id, Body ? Body->Age : -1.f,
+						Found ? *Found->Condition : TEXT("nothing"), float(Want.Age), UTF8_TO_TCHAR(Want.Fix.c_str())));
 					return;
 				}
+				++Stood;
 			}
-			Pass(TEXT("conditions: a new Ranger sound, a wreck old and seized"));
+			if (Stood != 4) { Fail(TEXT("conditions"), FString::Printf(TEXT("%d of the Ranger's four conditions stood a truck"), Stood)); return; }
+			// (And straight to the host by the id as an Unreal name gives it back: "New" for "new".)
+			if (YardShed->PriceIn(TEXT("ranger"), TEXT("NEW")) != YardShed->PriceIn(TEXT("ranger"), TEXT("new")) || !DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), "New"))
+			{
+				Fail(TEXT("conditions"), TEXT("a condition is not found when its id comes in another case"));
+				return;
+			}
+			Pass(TEXT("conditions: each of the Ranger's four buttons stood her, a new one sound, a wreck old and seized"));
 		}
 		Pass(TEXT("host-done"));
 		Quit();
