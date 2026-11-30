@@ -145,7 +145,8 @@ def raise_kind(kind, cut, up):
         write_glb(apath, j, bin_)
     v["cabRaised"] = up
     v["cabRaisedOver"] = cut
-    json.dump(v, open(vpath, "w"), indent=1)
+    with open(vpath, "w") as fh:   # as running_gear.py writes it (its --check compares)
+        fh.write(json.dumps(v, indent=1) + "\n")
     # Upgrade points over the cut (the roof's).
     ppath = os.path.join(folder, "points.json")
     if os.path.exists(ppath):
