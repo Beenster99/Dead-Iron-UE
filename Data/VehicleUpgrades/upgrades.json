@@ -27,6 +27,7 @@
    "size": [1.0, 0.2, 0.75],
    "mass": 56,
    "price": 140,
+   "tier": 1,
    "fixing": "bolts",
    "on": "springs",
    "edits": [
@@ -45,6 +46,7 @@
    "size": [0.2, 0.18, 0.2],
    "mass": 11,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -65,6 +67,7 @@
    "size": [0.28, 0.2, 0.22],
    "mass": 26,
    "price": 420,
+   "tier": 3,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -85,6 +88,7 @@
    "size": [0.26, 0.4, 0.1],
    "mass": 18,
    "price": 210,
+   "tier": 2,
    "fixing": "bolts",
    "open": true,
    "needs": "engine",
@@ -103,6 +107,7 @@
    "size": [0.5, 0.3, 0.08],
    "mass": 9,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -121,6 +126,7 @@
    "size": [0.8, 0.28, 0.85],
    "mass": 58,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -138,6 +144,7 @@
    "size": [0.75, 0.5, 0.24],
    "mass": 48,
    "price": 95,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -155,6 +162,7 @@
    "size": [0.3, 0.26, 0.3],
    "mass": 30,
    "price": 120,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -173,6 +181,7 @@
    "size": [0.2, 0.2, 0.22],
    "mass": 14,
    "price": 140,
+   "tier": 1,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -193,6 +202,7 @@
    "size": [0.14, 0.14, 0.1],
    "mass": 4,
    "price": 85,
+   "tier": 1,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -214,6 +224,7 @@
    "size": [0.12, 0.2, 0.08],
    "mass": 3,
    "price": 60,
+   "tier": 1,
    "fixing": "bolts",
    "open": true,
    "needs": "engine",
@@ -232,6 +243,7 @@
    "size": [0.14, 0.2, 0.1],
    "mass": 4,
    "price": 70,
+   "tier": 1,
    "fixing": "bolts",
    "open": true,
    "needs": "engine",
@@ -250,6 +262,7 @@
    "size": [0.14, 0.28, 0.14],
    "mass": 16,
    "price": 130,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -269,6 +282,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 40,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.hardGrip", "mul": 1.12},
@@ -288,6 +302,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 60,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.hardGrip", "mul": 0.97},
@@ -307,6 +322,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 90,
    "price": 340,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.hardGrip", "mul": 0.85},
@@ -327,6 +343,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 60,
    "price": 90,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.softLoss", "mul": 0.5},
@@ -346,6 +363,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 170,
    "price": 420,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.rearSpread", "mul": 1.7},
@@ -364,6 +382,7 @@
    "needs": "engine",
    "mass": 18,
    "price": 380,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "diffLock.front", "set": 1}
@@ -381,6 +400,7 @@
    "needs": "engine",
    "mass": 55,
    "price": 520,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "gearbox.lowRange", "mul": 1.6}
@@ -398,6 +418,7 @@
    "needs": "engine",
    "mass": 45,
    "price": 450,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "gearbox.gears.last", "mul": 0.78}
@@ -415,6 +436,7 @@
    "size": [0.3, 0.1, 0.2],
    "mass": 28,
    "price": 160,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "suspension.lift", "add": 0.08}
@@ -433,6 +455,7 @@
    "size": [1.0, 0.1, 0.75],
    "mass": 110,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "on": "springs",
    "edits": [
@@ -454,6 +477,7 @@
    "needs": "engine",
    "mass": 14,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "brakes.front", "mul": 1.4},
@@ -472,6 +496,7 @@
    "needs": "engine",
    "mass": 22,
    "price": 240,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "engine.exhaustBrake", "add": 0.45}
@@ -490,6 +515,7 @@
    "size": [0.6, 0.22, 0.17],
    "mass": 45,
    "price": 420,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 1.4},
@@ -509,6 +535,7 @@
    "size": [0.7, 0.22, 0.17],
    "mass": 110,
    "price": 900,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 2.0},
@@ -529,6 +556,7 @@
    "size": [0.9, 0.22, 0.17],
    "mass": 55,
    "price": 650,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.electric", "set": 1},
@@ -548,6 +576,7 @@
    "size": [0.4, 0.29, 0.17],
    "mass": 30,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 1.5},
@@ -568,6 +597,7 @@
    "size": [1.2, 0.22, 0.17],
    "mass": 240,
    "price": 1800,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 2.0},
@@ -587,6 +617,7 @@
    "size": [0.36, 0.17, 0.026],
    "mass": 8,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.maxCable", "add": 15},
@@ -607,6 +638,7 @@
    "size": [0.36, 0.17, 0.026],
    "mass": 25,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.maxCable", "add": 25}
@@ -624,6 +656,7 @@
    "size": [1.6, 0.8, 0.05],
    "mass": 55,
    "price": 320,
+   "tier": 2,
    "fixing": "bolts",
    "guard": {"zone": "front", "share": 0.85},
    "edits": [],
@@ -639,6 +672,7 @@
    "size": [0.8, 0.15, 0.3],
    "mass": 40,
    "price": 240,
+   "tier": 2,
    "fixing": "bolts",
    "guard": {"zone": "under", "share": 0.9},
    "edits": [],
@@ -653,6 +687,7 @@
    "size": [1.9, 0.2, 0.9],
    "mass": 60,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "guard": {"zone": "sills", "share": 0.85},
    "edits": [],
@@ -668,6 +703,7 @@
    "size": [1.4, 0.1, 0.14],
    "mass": 15,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "kit": {"plank": 2},
    "edits": [],
@@ -685,6 +721,7 @@
    "size": [0.7, 0.23, 0.24],
    "mass": 90,
    "price": 1100,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "rearWinch.on", "set": 1}
@@ -701,6 +738,7 @@
    "size": [0.3, 0.25, 0.3],
    "mass": 28,
    "price": 480,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.speed", "mul": 1.35},
@@ -719,6 +757,7 @@
    "slot": "bumperLamps",
    "mass": 12,
    "price": 95,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -765,6 +804,7 @@
    "slot": "bumperLamps",
    "mass": 10,
    "price": 80,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -810,6 +850,7 @@
    "offset": [0, 0.14, 0.5],
    "mass": 22,
    "price": 210,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -873,6 +914,7 @@
    "offset": [0, 0.3, 0.1],
    "mass": 9,
    "price": 70,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -912,6 +954,7 @@
    "offset": [-0.4, 0.2, 0.55],
    "mass": 24,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -936,6 +979,7 @@
    "offset": [-0.6, 0.06, 0.0],
    "mass": 6,
    "price": 75,
+   "tier": 1,
    "fixing": "bolts",
    "requires": "compressor",
    "edits": [
@@ -970,6 +1014,7 @@
    "offset": [0.09, 0, 0],
    "mass": 9,
    "price": 340,
+   "tier": 3,
    "fixing": "bolts",
    "requires": "compressor",
    "edits": [
@@ -1017,6 +1062,7 @@
    "offset": [-0.035, 0, 0],
    "mass": 1,
    "price": 45,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [],
    "gauges": [{"dial": "tilt"}],
@@ -1036,6 +1082,7 @@
    "offset": [-0.09, 0, 0],
    "mass": 1,
    "price": 40,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [],
@@ -1052,6 +1099,7 @@
    "offset": [-0.145, 0, 0],
    "mass": 1,
    "price": 55,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [],
    "gauges": [{"dial": "wade"}],
@@ -1067,6 +1115,7 @@
    "offset": [-0.21, 0, 0],
    "mass": 6,
    "price": 120,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [{
@@ -1087,6 +1136,7 @@
    "offset": [0.55, 0.15, -0.15],
    "mass": 14,
    "price": 230,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [{
    "path": "radio.bearing",
@@ -1107,6 +1157,7 @@
    "offset": [0.4, 0.18, 0.55],
    "mass": 30,
    "price": 110,
+   "tier": 1,
    "fixing": "bolts",
    "kit": {
    "strap": 2,
@@ -1124,6 +1175,7 @@
    "offset": [-0.05, 0.06, -0.2],
    "mass": 28,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "kit": {
    "plank": 2,
@@ -1153,6 +1205,7 @@
    ],
    "mass": 160,
    "price": 900,
+   "tier": 3,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1187,6 +1240,7 @@
    ],
    "mass": 190,
    "price": 1600,
+   "tier": 3,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1225,6 +1279,7 @@
    ],
    "mass": 320,
    "price": 2400,
+   "tier": 3,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1255,6 +1310,7 @@
    ],
    "mass": 210,
    "price": 1300,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {
@@ -1288,6 +1344,7 @@
    ],
    "mass": 45,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -1310,7 +1367,8 @@
    "offset": [0, 0.2, 1.15],
    "size": [0.6, 0.4, 0.6],
    "mass": 420,
-   "price": 2400,
+   "price": 1600,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 1.25, "reach": [1.6, 3.6], "stages": 2, "slew": 130, "momentKgm": 2200, "maxKg": 900, "noLegs": 0.5, "rigs": false, "boom": [0.2, 0.22], "column": 0.26, "base": 0.6},
@@ -1328,6 +1386,7 @@
    "size": [0.3, 0.35, 0.3],
    "mass": 45,
    "price": 650,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 1.4, "reach": [0.9, 1.3], "stages": 1, "slew": 100, "momentKgm": 300, "maxKg": 250, "noLegs": 1.0, "rigs": false, "boom": [0.09, 0.1], "column": 0.1, "base": 0.3},
@@ -1344,7 +1403,8 @@
    "offset": [0, 0.25, 1.2],
    "size": [0.7, 0.5, 0.7],
    "mass": 950,
-   "price": 7800,
+   "price": 4400,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 1.45, "reach": [1.9, 6.0], "stages": 3, "slew": 140, "momentKgm": 9000, "maxKg": 3000, "noLegs": 0.45, "rigs": false, "boom": [0.3, 0.34], "column": 0.38, "base": 0.7},
@@ -1361,7 +1421,8 @@
    "offset": [0, 0.045, 0.13],
    "size": [0.7, 0.31, 0.3],
    "mass": 380,
-   "price": 5200,
+   "price": 3600,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 1.45, "reach": [1.7, 4.5], "stages": 2, "slew": 140, "momentKgm": 3600, "maxKg": 1200, "noLegs": 0.5, "rigs": false, "boom": [0.24, 0.28], "column": 0.32, "base": 0.7},
@@ -1378,7 +1439,8 @@
    "offset": [0, 0.045, 0.13],
    "size": [0.8, 0.31, 0.3],
    "mass": 700,
-   "price": 6400,
+   "price": 3800,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 2.2, "reach": [1.6, 4.0], "stages": 2, "slew": 30, "momentKgm": 14000, "maxKg": 6000, "noLegs": 0.6, "rigs": true, "boom": [0.32, 0.36], "column": 0.4, "base": 0.8},
@@ -1395,7 +1457,8 @@
    "offset": [0, 0.045, 0.13],
    "size": [0.8, 0.31, 0.3],
    "mass": 1000,
-   "price": 9800,
+   "price": 5200,
+   "tier": 5,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 2.4, "reach": [1.5, 3.25], "stages": 2, "slew": 35, "momentKgm": 24000, "maxKg": 10000, "noLegs": 0.6, "rigs": true, "twin": true, "boom": [0.26, 0.32], "column": 0.34, "base": 0.8},
@@ -1412,7 +1475,8 @@
    "offset": [0, 0.045, 0.13],
    "size": [0.8, 0.31, 0.3],
    "mass": 1100,
-   "price": 8600,
+   "price": 4800,
+   "tier": 5,
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 2.6, "reach": [1.8, 2.7], "stages": 1, "slew": 0, "momentKgm": 30000, "maxKg": 12000, "noLegs": 1.0, "rigs": true, "aFrame": true, "boom": [0.3, 0.3], "column": 0.3, "base": 0.8},
@@ -1429,6 +1493,7 @@
    "size": [2.4, 0.2, 0.3],
    "mass": 140,
    "price": 1100,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [],
    "legs": {"share": 1.0, "out": 0.9, "drop": 0.8},
@@ -1445,6 +1510,7 @@
    "size": [2.4, 0.25, 0.3],
    "mass": 200,
    "price": 1900,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [],
    "legs": {"share": 1.25, "out": 1.4, "drop": 1.2},
@@ -1460,6 +1526,7 @@
    "size": [1.6, 0.1, 0.2],
    "mass": 240,
    "price": 1600,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [],
    "craneMoment": 1.25,
@@ -1483,6 +1550,7 @@
    ],
    "mass": 650,
    "price": 2400,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {
@@ -1528,6 +1596,7 @@
    ],
    "mass": 420,
    "price": 1900,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {
@@ -1574,6 +1643,7 @@
    ],
    "mass": 75,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -1604,6 +1674,7 @@
    ],
    "mass": 340,
    "price": 1400,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {
@@ -1638,6 +1709,7 @@
    ],
    "mass": 28,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -1705,6 +1777,7 @@
    ],
    "mass": 14,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -1745,6 +1818,7 @@
    ],
    "mass": 45,
    "price": 520,
+   "tier": 3,
    "fixing": "bolts",
    "guard": {
     "zone": "roof",
@@ -1773,6 +1847,7 @@
    ],
    "mass": 60,
    "price": 450,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [],
    "kit": {
@@ -1815,7 +1890,8 @@
     0
    ],
    "mass": 145,
-   "price": 3050,
+   "price": 2400,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [],
    "press": true,
@@ -1868,7 +1944,8 @@
     0.27
    ],
    "mass": 650,
-   "price": 3200,
+   "price": 2400,
+   "tier": 4,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1900,6 +1977,7 @@
    ],
    "mass": 25,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -1933,6 +2011,7 @@
    ],
    "mass": 40,
    "price": 220,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -1962,6 +2041,7 @@
    ],
    "mass": 6000,
    "price": 900,
+   "tier": 4,
    "fixing": "bolts",
    "ballast": true,
    "edits": [],
@@ -1988,6 +2068,7 @@
    ],
    "mass": 180,
    "price": 1400,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {
@@ -2017,6 +2098,7 @@
    ],
    "mass": 120,
    "price": 850,
+   "tier": 4,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -2046,7 +2128,8 @@
     1.05
    ],
    "mass": 900,
-   "price": 3800,
+   "price": 2600,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {
@@ -2081,6 +2164,7 @@
    ],
    "mass": 260,
    "price": 2400,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {
@@ -2111,6 +2195,7 @@
    ],
    "mass": 280,
    "price": 1600,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {
@@ -2140,6 +2225,7 @@
    ],
    "mass": 18,
    "price": 140,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [],
    "use": "morning",
@@ -2173,6 +2259,7 @@
    ],
    "mass": 9,
    "price": 420,
+   "tier": 3,
    "fixing": "bolts",
    "requires": "wirelessSet",
    "edits": [

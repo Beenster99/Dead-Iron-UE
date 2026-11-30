@@ -50,6 +50,8 @@ public:
 	// given the keyboard and pad. The game carries on (it doesn't pause); Esc closes it, as ClosePanel does.
 	void OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus = nullptr);
 	void ClosePanel();
+	// Your trucks (Tab, LB + View: VehicleUpgrades/SDITruckSheets): every truck's build sheet, as a panel.
+	void OpenTrucks();
 	bool IsPanelUp() const { return bPanel && Menu.IsValid(); }
 	// The truck the help's "What's wrong with her?" is about: the one you're in, else the nearest within 8 m.
 	const UDIFixComponent* HelpTruckFix() const;

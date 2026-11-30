@@ -173,6 +173,7 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Offset[2] = O.z;
 		U.Mass = E.Num("mass");
 		U.Price = int(E.Num("price"));
+		U.Tier = int(E.Num("tier", 1));
 		U.Home = Strings(E.Get("home"));
 		if (const Json* No = E.Get("notOn"))
 		{
@@ -265,6 +266,11 @@ bool Book::Load(const Json& J, std::string* Error)
 		if (U.Id.empty() || U.Point.empty())
 		{
 			if (Error) *Error = "an upgrade with no id or point";
+			return false;
+		}
+		if (U.Tier < 1 || U.Tier > 5)
+		{
+			if (Error) *Error = U.Id + ": its tier must be 1 to 5 (the contract tier it is sold from)";
 			return false;
 		}
 		List.push_back(U);

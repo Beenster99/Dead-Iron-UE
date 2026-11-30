@@ -192,6 +192,12 @@ DeadIronVehicleUpgrades::Fitted UDIVehicleUpgradeSubsystem::FittedOn(const ADITr
 	return F;
 }
 
+DeadIronVehicleUpgrades::Sheet UDIVehicleUpgradeSubsystem::SheetOf(const ADITruck* Truck) const
+{
+	const DeadIronVehicleUpgrades::Points* P = Truck ? PointsOf(Truck->Kind) : nullptr;
+	return DeadIronVehicleUpgrades::BuildSheet(Upgrades(), FittedOn(Truck), P ? P->AllowanceKg : 0.0);
+}
+
 TSet<FName> UDIVehicleUpgradeSubsystem::WorkingParts(const ADITruck* Truck) const
 {
 	TSet<FName> Out;

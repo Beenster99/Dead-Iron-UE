@@ -726,7 +726,7 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': made['bolts'],
         'on': made.get('on', []), 'under': [], 'open': False, 'addon': True,
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
-        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+        'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
     if made.get('wheels'):
         # It rides her wheels: its own model on the first, a copy made for each of the others (the game
@@ -865,7 +865,7 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
         'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': True,
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
-        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+        'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
     if u.get('slot'):
         # One upgrade of a slot on her at a time (Sim/Workshop Teardown::CanFit, ERefusal::SlotTaken).
@@ -909,7 +909,7 @@ def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
         'on': on, 'under': [], 'open': False, 'addon': True,
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
-        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+        'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
     # Its lamps (each beam's place on her, vehicle.json's frame, and its light) and its cab controls.
     if u.get('beams'):

@@ -36,6 +36,6 @@ From the Vehicle upgrades chapter of the parts book ([[vehicle-upgrades]]), for 
 
 | Kit | Price | What it does |
 |---|---|---|
-| **Extra bogie axle** | £3800 | Another axle with twin wheels: 15 tonnes more on her deck, and her tyres sink less in soft ground. |
+| **Extra bogie axle** | £2600 | Another axle with twin wheels: 15 tonnes more on her deck, and her tyres sink less in soft ground. |
 | **Steering dolly** | £2400 | Her back axle steers against her front: her tail follows the truck round a bend instead of cutting the corner. |
 | **Loading winch** | £1600 | A small engine of her own on the drum: she loads a truck standing on her own, with no truck coupled. |
