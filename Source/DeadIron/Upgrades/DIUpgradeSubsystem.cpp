@@ -12,22 +12,28 @@
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitItem.h"
+#include "Map/DIEstate.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DIShedLights.h"
+#include "Sim/Map/EstateGround.h"
 #include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "Upgrades/DIUpgradeHands.h"
 #include "Upgrades/DIUpgradeState.h"
 #include "Upgrades/DIUpgradeTest.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
+#include "Wet/DIWetSubsystem.h"
 #include "Workshop/DILoosePart.h"
 
 namespace
 {
 const TCHAR* PropTag = TEXT("DIUpgrade_");
 const TCHAR* TapTag = TEXT("DIUpgradeTap_");
+const TCHAR* NotTag = TEXT("DIUpgradeNot_");
 
 FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 std::string U8(const FString& In) { return TCHAR_TO_UTF8(*In); }
@@ -142,6 +148,7 @@ void UDIUpgradeSubsystem::FindProps()
 	PropsLookedAt = W->GetTimeSeconds();
 	++Looks;
 	Props.Reset();
+	NotProps.Reset();
 	TapSpots.Reset();
 	for (TActorIterator<AActor> It(W); It; ++It)
 		for (const FName& T : It->Tags)
@@ -149,7 +156,30 @@ void UDIUpgradeSubsystem::FindProps()
 			const FString Tag = T.ToString();
 			if (Tag.StartsWith(TapTag)) TapSpots.Add(Tag.RightChop(FCString::Strlen(TapTag)), *It);
 			else if (Tag.StartsWith(PropTag)) Props.FindOrAdd(Tag.RightChop(FCString::Strlen(PropTag))).Add(*It);
+			else if (Tag.StartsWith(NotTag)) NotProps.FindOrAdd(Tag.RightChop(FCString::Strlen(NotTag))).Add(*It);
 		}
+}
+
+void UDIUpgradeSubsystem::Adopt(AActor* A, const FString& Id)
+{
+	if (!A || Id.IsEmpty()) return;
+	const FName Tag(*(FString(PropTag) + Id));
+	if (!A->Tags.Contains(Tag)) A->Tags.Add(Tag);
+	Props.FindOrAdd(Id).AddUnique(A);
+	const bool bShow = Owns(Id);
+	A->SetActorHiddenInGame(!bShow);
+	// (A thing that falls under physics keeps its collision, or it would fall through the floor.)
+	const UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(A->GetRootComponent());
+	A->SetActorEnableCollision(bShow || (Root && Root->IsSimulatingPhysics()));
+}
+
+TArray<AActor*> UDIUpgradeSubsystem::NotPropsOf(const FString& Id)
+{
+	TArray<AActor*> Out;
+	if (const TArray<TWeakObjectPtr<AActor>>* L = NotProps.Find(Id))
+		for (const TWeakObjectPtr<AActor>& A : *L)
+			if (A.IsValid()) Out.Add(A.Get());
+	return Out;
 }
 
 TArray<AActor*> UDIUpgradeSubsystem::PropsOf(const FString& Id)
@@ -251,14 +281,50 @@ void UDIUpgradeSubsystem::Apply()
 			AActor* A = W.Get();
 			if (!A) continue;
 			A->SetActorHiddenInGame(!bShow);
-			A->SetActorEnableCollision(bShow);
+			const UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(A->GetRootComponent());
+			A->SetActorEnableCollision(bShow || (Root && Root->IsSimulatingPhysics()));
 			if (bShow && U && U->bHasLight) LightUp(KV.Key, A, *U);
 		}
+	}
+	// What stands in an upgrade's place until it is bought (the pit's cover plates, the boards over the
+	// rooms' doorways): shown with its collision when not owned, gone once it is.
+	for (auto& KV : NotProps)
+	{
+		const bool bShow = !Owns(KV.Key);
+		for (const TWeakObjectPtr<AActor>& W : KV.Value)
+			if (AActor* A = W.Get())
+			{
+				A->SetActorHiddenInGame(!bShow);
+				A->SetActorEnableCollision(bShow);
+			}
 	}
 	for (FLit& L : Lights)
 		if (ULightComponent* C = L.Light.Get()) C->SetVisibility(Owns(L.Upgrade) && (!L.bSwitched || bSwitchOn));
 	if (IsHost()) MakeTaps();
 	OnChanged.Broadcast();
+}
+
+void UDIUpgradeSubsystem::FirmGround()
+{
+	// A hardstanding ("firm" in the catalogue), once bought: the estate's ground has no softness under its
+	// slab, on every machine (the trucks' sim on the host, the ruts' look everywhere).
+	ADIEstate* Estate = ADIEstate::Find(this);
+	DeadIronSim::FEstateGround* G = Estate ? Estate->MutableGround() : nullptr;
+	if (!G || (G == FirmOn && FirmAt == Changes)) return;
+	FirmOn = G;
+	FirmAt = Changes;
+	std::vector<std::array<double, 4>> Firm;
+	for (const DeadIronUpgrades::FUpgrade& U : Catalogue().All())
+	{
+		if (!U.bFirm || !Owns(S(U.Id))) continue;
+		for (AActor* A : PropsOf(S(U.Id)))
+		{
+			const FBox B = A->GetComponentsBoundingBox(true);
+			if (B.IsValid) Firm.push_back({B.Min.X / 100.0, B.Min.Y / 100.0, B.Max.X / 100.0, B.Max.Y / 100.0});
+		}
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d firm patch%s on the estate's ground"), int32(Firm.size()), Firm.size() == 1 ? TEXT("") : TEXT("es"));
+	G->SetFirm(MoveTemp(Firm));
 }
 
 void UDIUpgradeSubsystem::LightUp(const FString& Id, AActor* A, const DeadIronUpgrades::FUpgrade& U)
@@ -418,6 +484,32 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 		                 : TEXT("Lay a dirty part by the parts washer to wash it.");
 		return Washed > 0;
 	}
+	if (U->Use == "hose")
+	{
+		// The wash bay: the nearest truck within 8 m of the pressure washer or its hose is hosed down, all
+		// her mud off (the wetness system's dirt bands, which the mud coat follows on every machine).
+		ADITruck* Best = nullptr;
+		double BestD = 800.0;
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			for (ADITruck* T : Trucks->AllTrucks())
+			{
+				if (!IsValid(T)) continue;
+				for (AActor* A : L)
+				{
+					const double D = FVector::Dist2D(A->GetActorLocation(), T->GetActorLocation());
+					if (D < BestD) { BestD = D; Best = T; }
+				}
+			}
+		UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
+		if (!Best || !Wet || !Wet->HostHoseDown(Best))
+		{
+			Say = TEXT("Bring a truck up to the wash bay to hose her down.");
+			return false;
+		}
+		Say = TEXT("Hosed her down: the mud's off and she's dripping wet.");
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: hosed down %s at the wash bay"), *Best->GetName());
+		return true;
+	}
 	if (U->Use == "morning")
 	{
 		if (!Wx) { Say = TEXT("There's no clock to wait on here."); return false; }
@@ -461,6 +553,7 @@ void UDIUpgradeSubsystem::Tick(float DeltaTime)
 		FindProps();
 		if (PropCount() != Before) Apply();
 	}
+	FirmGround();
 	// The shed's switch: the lights that are on it follow it.
 	const ADIShedLights* Sw = ADIShedLights::Find(this);
 	const bool bOn = !Sw || Sw->IsOn();

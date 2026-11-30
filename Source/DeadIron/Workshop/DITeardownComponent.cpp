@@ -758,10 +758,13 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			if (WeatherWait >= WeatherEvery)
 			{
 				bool bChanged = false;
+				// (Out of the weather, behind the shed's fourth wall or under its lean-to, bare steel rusts
+				// slower: Upgrades/, Docs/Upgrades.md "dry".)
+				const float Dry = UDIUpgradeSubsystem::Boost(this, TEXT("dry"), GetOwner()->GetActorLocation());
 				for (auto& KV : HostFinish)
 				{
 					const FDIPartFinish Was = FDIPartFinish::FromSim(KV.Key, KV.Value);
-					DeadIronWorkshop::Weather(KV.Value, WeatherWait);
+					DeadIronWorkshop::Weather(KV.Value, WeatherWait / Dry);
 					if (!Was.SameLook(FDIPartFinish::FromSim(KV.Key, KV.Value)))
 					{
 						bChanged = true;

@@ -7,7 +7,7 @@ keys: Left mouse, Mouse wheel, G, 8, 9, 0
 keywords: blast room, paint room, paint booth, booth, spray booth, dust, haze, wire, hook, hooks, hang, hanging, wall hook, turn, overspray, extractor, fan, mini game, gauge, sweet spot
 covers: Docs/Rooms.md
 ---
-Two rooms behind the shed's back wall, through the doors either side of the bench: the **blast room** (yellow sign) to take parts back to bare metal, and the **paint room** (white sign) to prime and paint them. Each has a wire across it on S-hooks and a row of hooks on its back wall to hang parts on, so you can get at every side.
+Two rooms behind the shed's back wall, each bought on the Upgrades page ([[upgrades]]): until then its doorway is boarded up. They are through the doors either side of the bench: the **blast room** (yellow sign) to take parts back to bare metal, and the **paint room** (white sign) to prime and paint them. Each has a wire across it on S-hooks and a row of hooks on its back wall to hang parts on, so you can get at every side.
 
 ![rooms-doors] The two doors in the back wall: the blast room on the left, the paint room on the right.
 
