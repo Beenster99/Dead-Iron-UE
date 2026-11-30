@@ -25,7 +25,7 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 
 ## With a tool in hand (hold Left mouse)
 
-- **Spanner** (2): crack the bleed screw open, or do it up; crack the injectors' pipe nuts, or do them up.
+- **Torque wrench** (2): crack the bleed screw open, or do it up; crack the injectors' pipe nuts, or do them up.
 - **Multimeter** (5): just look at the battery terminals; the reading shows.
 - **Penetrating oil** (6): oil on the stop lever.
 - **Foot pump** (7): pump a tyre up.

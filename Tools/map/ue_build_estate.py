@@ -212,6 +212,15 @@ def import_glbs(entries, dest, want_slot=None):
     return meshes, set(n for n, _ in tasks)
 
 
+def bay_at():
+    """Where the truck stands in the shed (cm, the shed's frame): over the pit, its nose clear of the steps
+    (Data/Shed/layout.json, the estate shed's pit "bay_at"; Tools/shed/bays.py checks it)."""
+    with open(os.path.join(project(), "Data", "Shed", "layout.json")) as f:
+        pit = json.load(f)["sheds"]["estate"].get("pit") or {}
+    x, y = pit.get("bay_at") or (500.0, 1300.0)
+    return float(x), float(y)
+
+
 def file_sum(path):
     """The file's SHA-1, or "" when it isn't there."""
     h = hashlib.sha1()
@@ -1221,7 +1230,7 @@ def starts(feats):
             x, y = local(lx, ly)
             s = spawn(unreal.PlayerStart, (x, y, floor + 92.0), (0.0, 0.0, yaw_shed), "Start %d" % k, "Starts")
             always_loaded(s)
-    x, y = local(500.0, 1300.0)
+    x, y = local(*bay_at())
     bay = spawn(unreal.TargetPoint, (x, y, floor), (0.0, 0.0, yaw_shed - 90.0), "Truck bay", "Starts")
     bay.set_editor_property("tags", [unreal.Name("DITruckBay")])
     always_loaded(bay)

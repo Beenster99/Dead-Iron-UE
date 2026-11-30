@@ -75,6 +75,10 @@ def materials():
     M["hickory"] = K.m_plastic("hickory", (0.46, 0.29, 0.13), 0.62, var=0.22, grime=0.45, texture=0.35, scale=160.0)
     M["polished"] = K.m_metal("polished", (0.80, 0.80, 0.81), 0.16, var=0.05, grime=0.2, scratches=0.8, bump=0.03)
     M["orange"] = K.m_paint("orange", (0.70, 0.22, 0.03), 0.45, wear=0.55)
+    M["wrenchred"] = K.m_plastic("wrenchred", (0.66, 0.035, 0.025), 0.32, var=0.05, grime=0.35)
+    M["orangeplastic"] = K.m_plastic("orangeplastic", (0.86, 0.26, 0.03), 0.38, var=0.05, grime=0.4)
+    M["wrenchlcd"] = K.m_flat("wrenchlcd", (0.56, 0.66, 0.72), 0.12)
+    M["ledlens"] = K.m_flat("ledlens", (0.03, 0.04, 0.035), 0.08)
     return M
 
 
@@ -118,6 +122,138 @@ def build_spanner(M):
     K.bake_mods(shank)
     K.smooth_by_angle(shank, 32)
     return [shank], {"name": "Spanner", "grip": "the middle of the shank", "lying": "flat", "zoom": 1.25}
+
+
+# ---------------------------------------------------------------------------------------------
+# Torque wrench (the hot bar's "spanner" since 30 Nov 2026, from the person's pictures): a digital
+# torque wrench with a 1/2" square drive. A satin ratchet head with an orange direction dial, a chrome
+# shaft with a black O-ring, a red housing with a black control panel (a backlit LCD, two strips of
+# LEDs, five red buttons C, U, M, up and down, a speaker grille) and a black rubber handle with red
+# sides and a red end cap. No maker's name. The LCD is left blank: the game draws the reading and lights
+# the LEDs (Workshop/DITorqueWrenchLook), at the sockets this writes into tools.json ("Lcd", "LedL",
+# "LedR": their x out of the glass, their z the way the digits stand up, toward the head).
+
+WR_PANEL = (0.085, 0.215, 0.01525)      # the panel's x from, x to, half width (y)
+WR_PANEL_TOP = 0.0188
+WR_LCD = (0.178, 0.040, 0.020)          # its middle (x), length (x), width (y)
+WR_LED_Y = 0.0124
+WR_BUTTONS = (("C", 0.099, 0.0), ("U", 0.111, 0.0072), ("M", 0.111, -0.0072),
+              ("down", 0.124, 0.0072), ("up", 0.124, -0.0072))
+
+
+def wrench_panel_art():
+    """The control panel's print (black, the buttons' red tops and letters, the speaker grille). u runs
+    across the panel from her left (+y) to right, v along it from the handle end (as you read it, holding
+    her by the handle)."""
+    x0, x1, hw = WR_PANEL
+    w, h = 2 * hw, x1 - x0
+    uv = lambda x, y: (hw - y, x - x0)
+    wht, red, grey = (0.92, 0.92, 0.9), (0.62, 0.035, 0.025), (0.16, 0.16, 0.17)
+    items = [("rect", (0, 0, w, h), (0.018, 0.018, 0.02))]
+    for (name, x, y) in WR_BUTTONS:
+        u, v = uv(x, y)
+        items.append(("disc", (u, v), 0.0046, red))
+        if name in ("up", "down"):
+            # A chevron: two strokes from its point (v up for "up", down for "down").
+            s = 1 if name == "up" else -1
+            tip = (u, v + s * 0.0016)
+            for side in (1, -1):
+                ang = math.degrees(math.atan2(-s * 0.0028, side * 0.0024))
+                items.append(("tick", tip, 0.0, 0.0037, ang, 0.0010, wht))
+        else:
+            items.append(("text", name, (u, v), 0.0052, wht, True))
+    # The speaker grille: a round of short slots.
+    gu, gv = uv(0.141, -0.0055)
+    for k in range(5):
+        items.append(("rect", (gu - 0.0032, gv - 0.0022 + k * 0.0011, gu + 0.0032, gv - 0.0022 + k * 0.0011 + 0.0005), grey))
+    # A thin rule round the glass.
+    lu, lv = uv(WR_LCD[0], 0.0)
+    L, W = WR_LCD[1], WR_LCD[2]
+    for (a, b, c, d) in ((lu - W / 2 - 0.0012, lv - L / 2 - 0.0012, lu + W / 2 + 0.0012, lv - L / 2 - 0.0008),
+                         (lu - W / 2 - 0.0012, lv + L / 2 + 0.0008, lu + W / 2 + 0.0012, lv + L / 2 + 0.0012)):
+        items.append(("rect", (a, b, c, d), grey))
+    return items, w, h
+
+
+def build_torque_wrench(M):
+    parts = []
+    superell = lambda n: (lambda t, h, r: r / (abs(math.cos(t)) ** n + abs(math.sin(t)) ** n) ** (1.0 / n))
+    # The handle: black rubber, a squarish round, red down both sides, a red end cap.
+    hp = [(0, -0.104), (0.0175, -0.104), (0.0188, -0.098), (0.019, -0.04), (0.0186, 0.02), (0.0182, 0.06), (0.0178, 0.075), (0, 0.075)]
+    grip = K.lathe("grip", hp, 64, M["rubber"], axis="X", rfunc=superell(2.6), smooth=40)
+    K.paint_faces(grip, M["wrenchred"], lambda c: abs(c.z) < 0.0042 and abs(c.y) > 0.012)
+    cap = K.lathe("cap", [(0, -0.1145), (0.0150, -0.1145), (0.0186, -0.1125), (0.0198, -0.108), (0.0198, -0.100), (0.0185, -0.097), (0, -0.097)], 64,
+                  M["wrenchred"], axis="X", rfunc=superell(2.6), smooth=40)
+    K.paint_faces(cap, M["rubber"], lambda c: c.x < -0.1140)
+    parts += [grip, cap]
+    # The red housing, the panel's pocket cut out of its top.
+    bp = [(0, 0.052), (0.0196, 0.052), (0.0214, 0.055), (0.0219, 0.070), (0.0210, 0.074), (0.0236, 0.082), (0.0255, 0.094),
+          (0.0256, 0.205), (0.0238, 0.222), (0.0172, 0.243), (0.0122, 0.257), (0, 0.258)]
+    body = K.lathe("body", bp, 72, M["wrenchred"], axis="X", rfunc=superell(2.4), smooth=40)
+    x0, x1, hw = WR_PANEL
+    pocket = K.extrude_outline("pocket", K.rounded_rect(x1 - x0 + 0.004, 2 * hw + 0.0015, 0.006, cx=(x0 + x1) / 2), 0.03, M["wrenchred"],
+                               at=(0, 0, 0.0175 + 0.015))
+    K.boolean(body, pocket)
+    K.smooth_by_angle(body, 40)
+    parts.append(body)
+    # The panel, 1.1 mm under the pocket's rim, and its glass let into it.
+    panel = K.extrude_outline("panel", K.rounded_rect(x1 - x0, 2 * hw, 0.005, cx=(x0 + x1) / 2), 0.004, M["plastic"],
+                              at=(0, 0, WR_PANEL_TOP - 0.002), bev=0.0004)
+    lx, L, W = WR_LCD
+    win = K.extrude_outline("win", K.rounded_rect(L + 0.0006, W + 0.0006, 0.002, cx=lx), 0.004, M["plastic"], at=(0, 0, WR_PANEL_TOP - 0.0007 + 0.002))
+    K.boolean(panel, win)
+    glass = K.extrude_outline("lcd", K.rounded_rect(L, W, 0.0018, cx=lx), 0.0016, M["wrenchlcd"], at=(0, 0, WR_PANEL_TOP - 0.0004 - 0.0008))
+    art, aw, ah = wrench_panel_art()
+    img = K.label_image("wrench_panel", 360, int(360 * ah / aw), aw, ah, (0.018, 0.018, 0.02), art, os.path.join(LABELS, "wrench_panel.png"))
+    face = K.m_image("wrenchface", img, "Label", rough=0.45, scuffs=0.06)
+    on_top = lambda c: c.z > WR_PANEL_TOP - 0.0002
+    K.paint_faces(panel, face, on_top)
+    K.uv_planar(panel, "Label", (x0, hw, 0), (0, -1, 0), (1, 0, 0), aw, ah, on_top)
+    parts += [panel, glass]
+    # The buttons: red domes, their tops printed.
+    for (name, x, y) in WR_BUTTONS:
+        top = WR_PANEL_TOP + 0.0019
+        b = K.lathe("btn", [(0, top), (0.0030, top - 0.0002), (0.0040, top - 0.0008), (0.0043, top - 0.0016), (0.0043, WR_PANEL_TOP - 0.001),
+                            (0, WR_PANEL_TOP - 0.001)], 32, M["wrenchred"], smooth=50)
+        K.place(b, loc=(x, y, 0))
+        btop = lambda c, t=top: c.z > t - 0.0009
+        K.paint_faces(b, face, btop)
+        K.uv_planar(b, "Label", (x0, hw, 0), (0, -1, 0), (1, 0, 0), aw, ah, btop)
+        parts.append(b)
+    # Two strips of four LEDs beside the glass, dark until the game lights them.
+    for s in (1, -1):
+        for k in range(4):
+            parts.append(K.box("led", (0.0042, 0.0016, 0.0008), at=(lx - 0.0135 + k * 0.009, s * WR_LED_Y, WR_PANEL_TOP), mat=M["ledlens"], bev=0.0002))
+    # The chrome shaft, a black O-ring and the neck into the head.
+    parts.append(K.cyl("shaft", 0.0095, 0.111, 64, M["chrome"], axis="X", at=(0.3005, 0, 0)))
+    parts.append(K.tube_ring("oring", 0.0106, 0.0090, 0.0026, 48, M["rubber"], axis="X", at=(0.3485, 0, 0)))
+    neck = K.lathe("neck", [(0, 0.3515), (0.0099, 0.3515), (0.0108, 0.3555), (0.0108, 0.3655), (0.0094, 0.370), (0.0089, 0.3845), (0, 0.386)], 64,
+                   M["satin"], axis="X", smooth=40)
+    parts.append(neck)
+    # The ratchet head: a flat teardrop, the dial on top, the square drive under.
+    hx = 0.408
+    outline = [(hx + 0.021 * math.cos(math.radians(a)), 0.021 * math.sin(math.radians(a))) for a in range(-118, 119, 6)]
+    outline += [(0.380, 0.0125), (0.380, -0.0125)]
+    head = K.extrude_outline("head", outline, 0.019, M["satin"], bev=0.0018, segs=3)
+    parts.append(head)
+    knurl = lambda t, h, r: r * (1.0 - 0.07 * max(0.0, math.cos(16 * t)) ** 2) if h < 0.0138 else r
+    dial = K.lathe("dial", [(0, 0.009), (0.0128, 0.009), (0.0128, 0.0132), (0.0122, 0.0142), (0.0070, 0.0146), (0, 0.0146)], 96,
+                   M["orangeplastic"], rfunc=knurl, smooth=40)
+    K.place(dial, loc=(hx, 0, 0))
+    hub = K.lathe("hub", [(0, 0.0140), (0.0048, 0.0140), (0.0046, 0.0156), (0.0036, 0.0161), (0, 0.0162)], 48, M["orangeplastic"], smooth=50)
+    K.place(hub, loc=(hx, 0, 0))
+    boss = K.cyl("boss", 0.0105, 0.0032, 64, M["satin"], at=(hx, 0, -0.0106), chamfer=0.0005)
+    drive = K.box("drive", (0.0127, 0.0127, 0.0115), at=(hx, 0, -0.0172), mat=M["satin"], bev=0.0009)
+    ball = K.lathe("ball", [(0, -0.0019), (0.0012, -0.0012), (0.0016, 0), (0.0012, 0.0012), (0, 0.0019)], 16, M["chrome"], axis="Y")
+    K.place(ball, loc=(hx, 0.0063, -0.0185))
+    parts += [dial, hub, boss, drive, ball]
+    # Where the game draws on her: the glass (just over it) and the two LED strips.
+    sockets = {
+        "Lcd": {"at": [lx, 0.0, round(WR_PANEL_TOP - 0.0004 + 0.0003, 5)], "x": [0, 0, 1], "z": [1, 0, 0]},
+        "LedL": {"at": [lx, WR_LED_Y, round(WR_PANEL_TOP + 0.0006, 5)], "x": [0, 0, 1], "z": [1, 0, 0]},
+        "LedR": {"at": [lx, -WR_LED_Y, round(WR_PANEL_TOP + 0.0006, 5)], "x": [0, 0, 1], "z": [1, 0, 0]},
+    }
+    return parts, {"name": "Torque wrench", "grip": "the rubber handle", "lying": "on its side", "zoom": 1.15, "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -828,7 +964,7 @@ def build_filler(M):
 
 
 TOOLS = {
-    "spanner": (build_spanner, 1024, 0.4),
+    "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
     "jack": (build_jack, 2048, 12.0),
     "multimeter": (build_multimeter, 1024, 0.5),
@@ -903,6 +1039,8 @@ def make(tool_id, quick=False, render=True):
            "triangles": [tris, K.triangles(l1), K.triangles(l2)],
            "bounds_blender_m": {"min": [round(v, 4) for v in lo], "max": [round(v, 4) for v in hi]},
            "grip": info["grip"], "zFighting": 0}
+    if info.get("sockets"):
+        rec["sockets"] = info["sockets"]
     bpy.data.objects.remove(l1)
     bpy.data.objects.remove(l2)
     if render:

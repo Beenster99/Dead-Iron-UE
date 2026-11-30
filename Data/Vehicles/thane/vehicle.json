@@ -6588,6 +6588,102 @@
    "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
   },
   {
+   "id": "upg_plankMounts",
+   "group": "part",
+   "label": "Plank mounts",
+   "file": "parts/upg_plankMounts.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.7385,
+    -3.83
+   ],
+   "pivotUE": [
+    -383.0,
+    0.0,
+    73.85
+   ],
+   "bounds": {
+    "min": [
+     -0.66,
+     0.6885,
+     -3.965
+    ],
+    "max": [
+     0.66,
+     1.0805,
+     -3.834
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0462,
+      0.0502,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 15,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     -0.628,
+     0.18,
+     -0.069
+    ],
+    [
+     0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     0.628,
+     0.18,
+     -0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "plankMounts",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 150,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+  },
+  {
    "id": "upg_roofLampBar",
    "group": "part",
    "label": "Roof lamp bar",
@@ -6774,10 +6870,10 @@
    "pivot": [
     0.0,
     0.8385,
-    -3.93
+    -3.98
    ],
    "pivotUE": [
-    -393.0,
+    -398.0,
     0.0,
     83.85
    ],
@@ -6785,12 +6881,12 @@
     "min": [
      -0.629,
      0.9385,
-     -4.0626
+     -4.1126
     ],
     "max": [
      0.629,
      1.2021,
-     -3.9174
+     -3.9674
     ]
    },
    "surfaces": [
@@ -6886,7 +6982,7 @@
      "at": [
       -0.55,
       1.1085,
-      -4.024
+      -4.074
      ]
     },
     {
@@ -6900,7 +6996,7 @@
      "at": [
       0.55,
       1.1085,
-      -4.024
+      -4.074
      ]
     }
    ]

@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## 0.5.2
 
+- **A digital torque wrench** takes the spanner's place on key **2**: set it up or down with the mouse wheel, and it beeps and lights up when a bolt reaches its torque. A bolt done up too loose is left slack until you pull it up ([[torque-wrench]]).
 - **The ground is back**: the estate's ground, ruts and inspection pit draw properly again, so trucks sit on the ground instead of sinking into it.
 
 ## 0.5.1

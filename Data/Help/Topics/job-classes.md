@@ -11,7 +11,7 @@ Before the team kits up for a job, someone goes and looks. Every truck in troubl
 | Class | What it means | What to bring |
 |---|---|---|
 | Quick fixes | Mended with what a truck carries | The tools in your backpack and her kit: fuel, water, oil, starting spray, the pump. |
-| Carried parts | A part or two carried out to her | The part she needs, from the board or off a truck of her size, and the spanner. |
+| Carried parts | A part or two carried out to her | The part she needs, from the board or off a truck of her size, and the torque wrench. |
 | A crane job | A major part lifted in by a crane | The Drover and her crane, the new part on a truck that can carry it, and two of you. |
 | Low loader or tow | Not mended out there | The Carrier to winch her onto its deck, or a tow home. |
 

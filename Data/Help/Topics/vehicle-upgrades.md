@@ -13,8 +13,8 @@ on sale is only for looks.
 ## Where they go
 
 Every vehicle has **fitting points**: her front bumper, roof, cab, bed or deck, chassis rear, engine
-bay, underside, each axle and her power take-off. Each takes so much size and so much weight, and the
-bigger trucks take more. Any truck can take any upgrade her points allow, so a truck can borrow
+bay, underside, sills, sump, each axle and her power take-off. Each takes so much size and so much
+weight, and the bigger trucks take more. Any truck can take any upgrade her points allow, so a truck can borrow
 another's job. An upgrade bought for one truck goes on any other truck that can take it.
 
 Carry an upgrade to a truck that can't take it and the line at the bottom of the screen says why, for
@@ -61,6 +61,9 @@ with the tools that straighten and fill any part ([[dent-and-bend-repair]]).
 
 A truck ordered new never has one. Fewer than one in four of the others arrives with an old upgrade
 already on her.
+
+Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
+[[recovery-gear]].
 
 ## On sale now
 

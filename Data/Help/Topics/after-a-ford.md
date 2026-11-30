@@ -12,7 +12,7 @@ A ford taken too deep or too fast leaves its marks on her engine. Open the bonne
 
 | What she does, or what you see | What it is | The fix |
 |---|---|---|
-| The starter will not turn her at all: a clunk and nothing | A **drowned engine**: water in her cylinders | Crack her **injectors** with the **spanner** (2), turn her over on the starter until fuel spits instead of water, then do them up |
+| The starter will not turn her at all: a clunk and nothing | A **drowned engine**: water in her cylinders | Crack her **injectors** with the **torque wrench** (2), turn her over on the starter until fuel spits instead of water, then do them up |
 | Water spurts at the injectors, and once she runs she is down on compression and power | She drowned at speed and **bent a rod** | Nothing at the roadside: she runs, weakly |
 | She misfires, or cranks and never fires; the filter's glass bowl shows clear water under the diesel | **Water in the fuel** | Open the bowl's **drain tap** (empty hands, **Left mouse**) until diesel runs, shut it, then bleed her like air in the line ([[wont-start]]) |
 | A slow, weak starter; beads of water on the starter and dynamo | A **damp starter** | Hold **Left mouse** with the **water dispersant** at them until they read dry |

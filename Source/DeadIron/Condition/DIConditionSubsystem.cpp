@@ -10,6 +10,7 @@
 #include "Sim/Workshop/Finish.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -84,13 +85,21 @@ bool UDIConditionSubsystem::PutKnock(ADITruck* T, const DeadIronCondition::Knock
 	UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
 	if (!Td) return false;
 	bool bAny = false;
+	// A guard on her (a bullbar, a sump guard, rock sliders: vehicle upgrades) takes its share of a
+	// knock in its zone, and is bent by it; her panels behind it get what is left.
+	FName Guard;
+	DeadIronCondition::Knock Left = K;
+	if (UDIVehicleUpgradeSubsystem* VU = UDIVehicleUpgradeSubsystem::Get(T))
+		Left.Depth = K.Depth * (1.0 - VU->HostGuard(T, K.At, K.Into, K.Depth, Guard));
+	const bool bPanels = Left.Depth >= DeadIronCondition::Damage().Least;
 	for (const FName& P : DIConditionDetail::DentableParts(T->Kind))
 	{
 		if (Td->IsGone(P)) continue;
+		if (P != Guard && !bPanels) continue;
 		DeadIronWorkshop::PartFinish* F = Td->HostFinishFor(P);
 		const FDIConditionShape* S = F ? DIConditionShapes::ShapeOf(T->Kind, P) : nullptr;
 		DeadIronCondition::PartDent D;
-		if (!S || !DeadIronCondition::DentOn(K, S->Geom, D)) continue;
+		if (!S || !DeadIronCondition::DentOn(P == Guard ? K : Left, S->Geom, D)) continue;
 		D.Since = 0;
 		DeadIronCondition::AddDent(*F, D);
 		// (A hard enough knock bends it too: Sim/Repair.)
@@ -98,8 +107,8 @@ bool UDIConditionSubsystem::PutKnock(ADITruck* T, const DeadIronCondition::Knock
 		bAny = true;
 	}
 	// Her track rod, if the knock was low at her front.
-	if (UDIRepairSubsystem* R = UDIRepairSubsystem::Get(T)) R->HostKnock(T, K);
-	if (bAny) Td->HostFinishChanged();
+	if (UDIRepairSubsystem* R = UDIRepairSubsystem::Get(T)) R->HostKnock(T, Left);
+	if (bAny || !Guard.IsNone()) Td->HostFinishChanged();
 	return bAny;
 }
 

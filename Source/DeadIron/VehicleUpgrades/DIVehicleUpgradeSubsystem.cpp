@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "Game/DISaveGames.h"
 #include "Misc/Paths.h"
+#include "Sim/VehicleUpgrades/RecoveryGear.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "VehicleUpgrades/DICabKitTest.h"
@@ -103,6 +104,25 @@ void UDIVehicleUpgradeSubsystem::ReleaseAll()
 	for (auto& KV : Own)
 		if (ADITruck* T = KV.Key.Get()) T->UseSim(nullptr);
 	Own.Reset();
+	Retired.Reset();
+}
+
+void UDIVehicleUpgradeSubsystem::Retire(ADITruck* Truck)
+{
+	TUniquePtr<FOwnSim>* Have = Own.Find(Truck);
+	if (!Have) return;
+	if (*Have)
+	{
+		const UWorld* W = GetWorld();
+		Retired.Emplace(W ? W->GetTimeSeconds() : 0.0, MoveTemp(*Have));
+	}
+	Own.Remove(Truck);
+}
+
+const DeadIronSim::RecoverySpec* UDIVehicleUpgradeSubsystem::RecoveryOf(const ADITruck* Truck) const
+{
+	const TUniquePtr<FOwnSim>* Have = Truck ? Own.Find(const_cast<ADITruck*>(Truck)) : nullptr;
+	return Have && *Have && (*Have)->bRecovery ? &(*Have)->Recovery : nullptr;
 }
 
 const DeadIronSim::Json* UDIVehicleUpgradeSubsystem::BaseOf(FName Kind)
@@ -173,7 +193,15 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 	if (!Trucks) return;
 	// Trucks gone: their own sims go with them (nothing steps a truck that has gone).
 	for (auto It = Own.CreateIterator(); It; ++It)
-		if (!It.Key().IsValid()) It.RemoveCurrent();
+		if (!It.Key().IsValid())
+		{
+			// (Kept a moment: the recovery world lets her go on its next tick.)
+			if (It.Value()) Retired.Emplace(GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0, MoveTemp(It.Value()));
+			It.RemoveCurrent();
+		}
+	// Replaced ones, freed once everything has moved to the new (two seconds is many ticks).
+	if (const UWorld* W = GetWorld())
+		Retired.RemoveAll([Now = W->GetTimeSeconds()](const TPair<double, TUniquePtr<FOwnSim>>& R) { return Now - R.Key > 2.0; });
 	for (auto It = CabSigs.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 	const bool bHost = GetWorld() && GetWorld()->GetNetMode() != NM_Client;
@@ -217,7 +245,7 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	if (F.empty() || !Kinds || !B)
 	{
 		Truck->UseSim(nullptr);
-		Own.Remove(Truck);
+		Retire(Truck);
 		if (!F.empty() && Kinds && !B) Own.Add(Truck, MakeUnique<FOwnSim>())->Signature = Signature;   // (no tuning: noted, not tried again)
 		return;
 	}
@@ -237,16 +265,40 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] vehicle upgrades: %s's tuning with her upgrades doesn't read (%s): her kind's kept"), *Truck->GetName(), *S(Err));
 		Truck->UseSim(nullptr);
-		Own.Remove(Truck);
+		Retire(Truck);
 		return;
 	}
+	// Her own winch and tow numbers, and the kit her upgrades carry (a worn mount carries none).
+	New->bRecovery = New->Recovery.FromJson(J, &Err);
+	if (New->bRecovery)
+		for (const auto& E : F)
+			if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first))
+				if (E.second >= 0.5)
+					for (const auto& KV : U->Kit) New->Recovery.ExtraKit[KV.first] += KV.second;
 	New->Sim = MakeUnique<DeadIronSim::TruckSim>(New->Spec, Kinds->World());
 	New->Sim->SetWater(Kinds->Water());
 	New->Signature = Signature;
 	// (Hers first, then the old one goes: she is never left pointing at a freed one.)
 	Truck->UseSim(New->Sim.Get());
+	Retire(Truck);
 	Own.Add(Truck, MoveTemp(New));
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
+}
+
+double UDIVehicleUpgradeSubsystem::HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard)
+{
+	Guard = NAME_None;
+	const DeadIronSim::Json* B = Truck ? BaseOf(Truck->Kind) : nullptr;
+	DeadIronVehicleUpgrades::Outline O;
+	if (!B || !O.Read(*B)) return 0.0;
+	const DeadIronVehicleUpgrades::Guarded G = DeadIronVehicleUpgrades::GuardKnock(Upgrades(), FittedOn(Truck), O, At, Into);
+	if (G.Taken <= 0) return 0.0;
+	Guard = FName(S("upg_" + G.By));
+	if (UDITeardownComponent* C = Truck->FindComponentByClass<UDITeardownComponent>())
+		if (DeadIronWorkshop::PartFinish* F = C->HostFinishFor(Guard))
+			F->Bend = FMath::Min(1.0, F->Bend + DeadIronVehicleUpgrades::GuardBend(Depth * G.Taken));
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s's %s took %.0f %% of a knock"), *Truck->GetName(), *S(G.By), 100.0 * G.Taken);
+	return G.Taken;
 }
 
 FString UDIVehicleUpgradeSubsystem::WhyNotOn(FName Kind, FName Part)

@@ -46,8 +46,13 @@ stick to look. Others see you as a figure in your colour with your name over you
 
 ## Checking it hands off
 
-`Tools/coop_test.ps1` starts two copies on one PC, one hosting and one joined at 127.0.0.1, and passes
-when each has seen the other's character move (`Game/DIAutoTest.h`). `-DIPerf=30` on any run measures
+`Tools/coop_test.ps1` starts two copies on one PC, one hosting the estate and one joined at 127.0.0.1,
+and passes when each has seen the other's character move (`Game/DIAutoTest.h`). It hosts on its own
+port (17777, or the next free one) so a copy of the game left open on the PC, which holds 7777, can't
+clash with it, and the guest joins once the host's log says it is up. A packaged build only has the
+estate (and the baked level), so the estate is what it hosts; `-Map /Game/Maps/Yard` with `-Editor` for
+the grey-box yard. A guest that walks into a wall turns a quarter and tries another way, and one still
+waiting for a character logs what it has every 30 s (`DI TEST waiting`). `-DIPerf=30` on any run measures
 the frame rate over 30 s and passes at 60 fps or better.
 
 ## Code

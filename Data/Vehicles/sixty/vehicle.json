@@ -922,11 +922,11 @@
    "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
   },
   {
-   "id": "upg_workLamps",
+   "id": "upg_plankMounts",
    "group": "part",
-   "label": "Rear work lamps",
-   "file": "parts/upg_workLamps.glb",
-   "triangles": 180,
+   "label": "Plank mounts",
+   "file": "parts/upg_plankMounts.glb",
+   "triangles": 132,
    "pivot": [
     0.0,
     0.8,
@@ -939,14 +939,110 @@
    ],
    "bounds": {
     "min": [
+     -0.66,
+     0.75,
+     -5.215
+    ],
+    "max": [
+     0.66,
+     1.142,
+     -5.084
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 15,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     -0.628,
+     0.18,
+     -0.069
+    ],
+    [
+     0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     0.628,
+     0.18,
+     -0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "plankMounts",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 150,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+  },
+  {
+   "id": "upg_workLamps",
+   "group": "part",
+   "label": "Rear work lamps",
+   "file": "parts/upg_workLamps.glb",
+   "triangles": 180,
+   "pivot": [
+    0.0,
+    0.8,
+    -5.23
+   ],
+   "pivotUE": [
+    -523.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
      -0.629,
      0.9,
-     -5.2126
+     -5.3626
     ],
     "max": [
      0.629,
      1.1636,
-     -5.0674
+     -5.2174
     ]
    },
    "surfaces": [
@@ -1042,7 +1138,7 @@
      "at": [
       -0.55,
       1.07,
-      -5.174
+      -5.324
      ]
     },
     {
@@ -1056,7 +1152,7 @@
      "at": [
       0.55,
       1.07,
-      -5.174
+      -5.324
      ]
     }
    ]

@@ -423,9 +423,9 @@ void UDIFixHands::Describe()
 	else if (P == EDIServicePoint::StopLever)
 		Line += V.bStopWet ? TEXT(" (wet with oil)   Hold left mouse: work it") : TEXT("   Hold left mouse: work it");
 	else if (P == EDIServicePoint::BleedScrew)
-		Line += V.bBleedOpen ? TEXT(" (cracked open): the spanner does it up") : TEXT(": it wants the spanner");
+		Line += V.bBleedOpen ? TEXT(" (cracked open): the torque wrench does it up") : TEXT(": it wants the torque wrench");
 	else if (P == EDIServicePoint::Injectors)
-		Line += V.bCracked ? TEXT(" (cracked): turn her over to blow her through; the spanner does them up") : TEXT(": the spanner cracks them");
+		Line += V.bCracked ? TEXT(" (cracked): turn her over to blow her through; the torque wrench does them up") : TEXT(": the torque wrench cracks them");
 	else if (P == EDIServicePoint::DrainTap)
 		Line += V.bDrainOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: open it");
 	else if (P == EDIServicePoint::Starter)

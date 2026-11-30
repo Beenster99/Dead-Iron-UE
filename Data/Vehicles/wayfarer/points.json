@@ -118,6 +118,38 @@
    "strengthKg": 80
   },
   {
+   "id": "sills",
+   "type": "sills",
+   "label": "sills",
+   "at": [
+    0.0,
+    0.53,
+    0.0
+   ],
+   "size": [
+    2.15,
+    0.3,
+    1.4184
+   ],
+   "strengthKg": 80
+  },
+  {
+   "id": "sump",
+   "type": "sump",
+   "label": "sump",
+   "at": [
+    0.0,
+    0.34,
+    1.7134
+   ],
+   "size": [
+    0.9,
+    0.3,
+    0.3
+   ],
+   "strengthKg": 80
+  },
+  {
    "id": "axle0",
    "type": "axle",
    "label": "front axle",

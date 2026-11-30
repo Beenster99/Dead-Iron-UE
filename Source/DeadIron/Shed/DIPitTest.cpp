@@ -261,7 +261,20 @@ void ADIPitTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (StepAge > 12.0)
-			return Fail(TEXT("down"), FString::Printf(TEXT("after 12 s the player is %.0f cm along and %.0f cm under the floor (not down the steps)"), Along, FloorZ - FeetZ()));
+		{
+			// Name what stops them: the capsule swept on 40 cm.
+			FString What = TEXT("nothing in the way");
+			if (const UCapsuleComponent* Cap = P->GetCapsuleComponent())
+			{
+				FHitResult Hit;
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPitTestDown), false, P);
+				const FVector From = P->GetActorLocation();
+				if (W->SweepSingleByChannel(Hit, From, From + Fwd * 40.0, FQuat::Identity, ECC_Pawn, Cap->GetCollisionShape(), Q) && Hit.GetActor())
+					What = FString::Printf(TEXT("blocked by %s (%s) %.0f cm over the shed's floor"), *Hit.GetActor()->GetActorNameOrLabel(),
+						Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("?"), Hit.ImpactPoint.Z - FloorZ);
+			}
+			return Fail(TEXT("down"), FString::Printf(TEXT("after 12 s the player is %.0f cm along and %.0f cm under the floor, %s"), Along, FloorZ - FeetZ(), *What));
+		}
 		if (Along < Need) P->AddMovementInput(Fwd, 1.f);
 		return;
 	}

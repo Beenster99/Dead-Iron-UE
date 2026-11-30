@@ -126,6 +126,20 @@ int32 UDITeardownComponent::BoltsOut(FName Part) const
 	return 0;
 }
 
+int32 UDITeardownComponent::SlackOf(FName Part) const
+{
+	for (const FDIBoltsOut& B : Bolts)
+		if (B.Part == Part) return B.Slack;
+	return 0;
+}
+
+double UDITeardownComponent::SpecTorque(FName Part) const
+{
+	const DeadIronWorkshop::Register* R = Reg();
+	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
+	return P ? DeadIronWorkshop::SpecTorque(*P) : 0.0;
+}
+
 float UDITeardownComponent::JackLift(int32 Wheel) const
 {
 	for (const FDIJackAt& J : Jacks)
@@ -195,7 +209,12 @@ void UDITeardownComponent::MirrorRules()
 	Rules.Gone.clear();
 	for (FName G : Gone) Rules.Gone.push_back(Std(G));
 	Rules.Unbolted.clear();
-	for (const FDIBoltsOut& B : Bolts) Rules.Unbolted[Std(B.Part)] = uint32(B.Mask);
+	Rules.Slack.clear();
+	for (const FDIBoltsOut& B : Bolts)
+	{
+		if (B.Mask) Rules.Unbolted[Std(B.Part)] = uint32(B.Mask);
+		if (B.Slack) Rules.Slack[Std(B.Part)] = uint32(B.Slack);
+	}
 	Rules.Opened.clear();
 	for (FName O : Opened) Rules.Opened.insert(Std(O));
 	Rules.bCabUp = bCabUp;
@@ -331,14 +350,20 @@ void UDITeardownComponent::HostPublish(bool bFinishes)
 	Gone.Reset();
 	for (const std::string& G : Rules.Gone) Gone.Add(Un(G));
 	Bolts.Reset();
+	// (One row a place with bolts out or slack.)
+	std::set<std::string> Places;
 	for (const auto& KV : Rules.Unbolted)
-		if (KV.second)
-		{
-			FDIBoltsOut B;
-			B.Part = Un(KV.first);
-			B.Mask = int32(KV.second);
-			Bolts.Add(B);
-		}
+		if (KV.second) Places.insert(KV.first);
+	for (const auto& KV : Rules.Slack)
+		if (KV.second) Places.insert(KV.first);
+	for (const std::string& Id : Places)
+	{
+		FDIBoltsOut B;
+		B.Part = Un(Id);
+		B.Mask = int32(Rules.BoltsOut(Id));
+		B.Slack = int32(Rules.SlackOf(Id));
+		Bolts.Add(B);
+	}
 	Opened.Reset();
 	for (const std::string& O : Rules.Opened) Opened.Add(Un(O));
 	bCabUp = Rules.bCabUp;
@@ -364,10 +389,19 @@ void UDITeardownComponent::HostToSim()
 	S->MassOff = Rules.MassOff();
 }
 
-FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool)
+FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool, double Nm)
 {
 	if (!bStarted) return TEXT("Not ready");
-	const ERefusal R = Rules.TurnBolt(Std(Part), Bolt, bOut, Tool);
+	const ERefusal R = Rules.TurnBolt(Std(Part), Bolt, bOut, Tool, Nm);
+	if (R != ERefusal::None) return Why(R, {}, Kind());
+	HostPublish(false);
+	return FString();
+}
+
+FString UDITeardownComponent::HostTighten(FName Part, int32 Bolt, double Nm)
+{
+	if (!bStarted) return TEXT("Not ready");
+	const ERefusal R = Rules.Tighten(Std(Part), Bolt, Nm);
 	if (R != ERefusal::None) return Why(R, {}, Kind());
 	HostPublish(false);
 	return FString();

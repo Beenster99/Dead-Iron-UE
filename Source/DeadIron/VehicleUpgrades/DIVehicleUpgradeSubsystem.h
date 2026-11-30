@@ -17,6 +17,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Recovery/RecoveryTuning.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
@@ -58,6 +59,14 @@ public:
 	FString HostArrival(ADITruck* Truck, float Age);
 	// How many trucks drive on tuning of their own now (the tests).
 	int32 OwnSims() const { return Own.Num(); }
+	// Every machine: her own winch and tow numbers (recovery gear: a heavier winch, an electric one, a
+	// longer line, the kit her mounts carry), made with her own tuning; null if she has no upgrades on
+	// (her kind's, UDIRecoverySubsystem::SpecOf). Kept alive a while after she is retuned again, so
+	// whoever still holds it this frame never reads a freed one.
+	const DeadIronSim::RecoverySpec* RecoveryOf(const ADITruck* Truck) const;
+	// Host: a knock At her (design frame), pushed Into her, Depth deep: the share of it a guard on her
+	// takes (0 none: Sim/VehicleUpgrades/RecoveryGear), the guard bent by it. Guard: that guard's place.
+	double HostGuard(ADITruck* Truck, const DeadIronSim::V3& At, const DeadIronSim::V3& Into, double Depth, FName& Guard);
 
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
@@ -68,11 +77,16 @@ private:
 		DeadIronSim::VehicleSpec Spec;
 		TUniquePtr<DeadIronSim::TruckSim> Sim;
 		std::string Signature;
+		DeadIronSim::RecoverySpec Recovery;
+		bool bRecovery = false;
 	};
 	TMap<TWeakObjectPtr<ADITruck>, TUniquePtr<FOwnSim>> Own;
 	// (V4) What each truck's cab was last made with (ADITruck::SetUpgradeCab), by signature.
 	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;
 	void Recab(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F);
+	// Ones replaced, freed a little later (the recovery world swaps to the new one on its next tick).
+	TArray<TPair<double, TUniquePtr<FOwnSim>>> Retired;
+	void Retire(ADITruck* Truck);
 	// Each kind's tuning as read (the edits are made on a copy), and what didn't read.
 	TMap<FName, DeadIronSim::Json> Base;
 	TSet<FName> NoBase;

@@ -3,7 +3,7 @@
   "packKg": 15,
   "hotbar": ["", "spanner", "screwdriver", "jack", "multimeter", "oilcan", "pump", "blaster", "primerGun", "sprayGun"],
   "items": [
-    { "id": "spanner",     "name": "Spanner",            "category": "tool", "size": "small",  "kg": 0.4, "owner": "workshop" },
+    { "id": "spanner",     "name": "Torque wrench",      "category": "tool", "size": "small",  "kg": 1.1, "owner": "workshop" },
     { "id": "screwdriver", "name": "Screwdriver",        "category": "tool", "size": "small",  "kg": 0.2, "owner": "workshop" },
     { "id": "jack",        "name": "Jack",               "category": "tool", "size": "large",  "kg": 12,  "owner": "workshop" },
     { "id": "blaster",     "name": "Sandblaster",        "category": "tool", "size": "medium", "kg": 2.5, "owner": "workshop" },

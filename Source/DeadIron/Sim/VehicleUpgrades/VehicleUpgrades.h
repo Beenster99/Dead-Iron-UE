@@ -16,6 +16,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -111,6 +112,11 @@ struct Upgrade
 	std::string Requires;
 	std::vector<Beam> Beams;
 	std::vector<UpgradeControl> Controls;
+	// Recovery gear (V3, RecoveryGear.h): a guard takes the knocks in its zone ("front", "under",
+	// "sills") instead of her panels, GuardShare of each; kit her mounts carry over her kind's loadout.
+	std::string GuardZone;
+	double GuardShare = 0;
+	std::map<std::string, int> Kit;
 	std::string PlaceId() const { return "upg_" + Id; }
 };
 

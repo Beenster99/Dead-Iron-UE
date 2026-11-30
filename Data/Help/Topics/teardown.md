@@ -16,7 +16,7 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 | Key | Tool | Left mouse (hold) | Right mouse (hold) |
 |---|---|---|---|
 | **1** | Hands | Take off a part held by nothing, pick up a part | |
-| **2** | Spanner | Undo a bolt | Do a bolt up |
+| **2** | Torque wrench | Undo a bolt | Do a bolt up, to the torque it's set to ([[torque-wrench]]) |
 | **3** | Screwdriver | Undo a screw | Do a screw up |
 | **4** | Jack | Pump her corner up | Let it down |
 
@@ -29,10 +29,11 @@ While you carry a part, an **orange square** on the floor shows where it will go
 
 ## Which bolts you can turn
 
-With the **spanner** or **screwdriver** in your hand, every bolt or screw near you that it can turn right now is ringed:
+With the **torque wrench** or **screwdriver** in your hand, every bolt or screw near you that it can turn right now is ringed:
 
 - **Green**: it's in. Undo it with **Left mouse**.
 - **Amber**: it's out. Do it back up with **Right mouse**.
+- **Red** (the torque wrench): it's in but slack, done up short of its torque. Set the wrench higher and pull it up with **Right mouse** ([[torque-wrench]]).
 - The one you're pointing at gets a bigger ring, and a white ring fills round it as you turn it.
 
 A bolt without a ring is either the other tool's job, or under something still on her (or behind her shut bonnet). Clear what's in its way first.
@@ -51,7 +52,7 @@ She can be held up at two places at once. With the shed's **Axle stands and engi
 
 ## Axles, springs and propeller shafts
 
-Her running gear comes off too, with the spanner, in this order:
+Her running gear comes off too, with the torque wrench, in this order:
 
 1. **Wheels**: jack her up and take off both wheels of the axle.
 2. **Propeller shaft**: four bolts in the flange at each end. It weighs little: lift it away by hand.
@@ -64,7 +65,7 @@ New axles, springs and shafts are in the parts book ([[shop]]).
 
 ## The engine's fittings
 
-Under her bonnet, bolted to her engine, are parts of their own. Each comes off with the spanner and lifts away in your hands:
+Under her bonnet, bolted to her engine, are parts of their own. Each comes off with the torque wrench and lifts away in your hands:
 
 | Part | What happens without it |
 |---|---|
