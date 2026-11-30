@@ -48,3 +48,60 @@ In the game:
 and has its `## <Name>` heading; the page parses with the game's help parser for every fault alone, all
 at once, low fluids and a healthy truck, and links only to topics that exist; faults come in order; a
 dealt truck's real faults (each condition, from `DealCondition`) are all on its page.
+
+## The fault-finding board
+
+Asked for by the person on 30 Nov 2026 (plan: "Dead Iron UE: fault-finding board plan"). One whiteboard on
+the shed wall, a bay drop-down at its top (1 to 4), and a job card for the vehicle standing in that bay.
+The card asks what she does (a symptom), then one question at a time, each usually a test done on the
+truck; the suspects narrow until one is left and confirmed. It only knows what players found out: it
+never reads her faults. The cheat page above stays the cheat.
+
+### The charts (stage D0)
+
+`Data/Diagnosis/*.json`, one file per area, merged (ids are unique across files, compared
+case-insensitively): `core.json` (the board's: every symptom a card starts from, the shared checks and
+the 22 faults the game had before the board), `leaks.json` (the oil leaks), `engine.json`, `running.json`
+and `machines.json` (the fault threads'). Each has `symptoms`, `checks` and `suspects`:
+
+| | Fields |
+|---|---|
+| symptom | `id` (kebab-case), `title` (the player's words), `say`, `order` (core 10-90, engine 100-199, leaks 200-249, running gear 300-399, machines 500-599), `needs` |
+| check | `id`, `ask` (what to do), `why` (the "why we ask" line), `tool` (a kit item id or ""), `where` (the slot or place the board points at), `order`, `needs`, `answers` (2-6: `id`, `say`, exactly one `ok`: a sound truck's) |
+| suspect | `fault` (Sim/Fix's id), `symptoms`, `part` (what the part does), `needs`, `expect`, `comesAndGoes` |
+
+`expect` maps a check to every answer the fault can give there; a check left out means the fault gives
+the sound truck's answer, and `["*"]` means "can't tell". **needs** words: `engine`, `trailer`, `diesel`,
+`petrol`, `wheels`, `tracks`, `slot:<id>`, `kind:<id>`, `upgrade:<id>` (or `upgrade:<a>|<b>|<c>`: any one of them fitted) (all must hold). A suspect also needs
+`FaultApplies` (her kind has its slot).
+
+**A card** (`Sim/Diagnosis/Chart.h`, plain C++, shared by the board and the tests): the symptom, the answers
+(who gave each, typed or by a test), the checks skipped ("can't do this now") and the faults put right.
+`Evaluate` says which suspects are in and out (and which answer ruled each out), the next question and
+every useful one (the whole-chart view):
+
+- An answer rules out every suspect that can't give it. Answers can be changed or taken back at any time.
+- Guided: the next question is the applicable, unanswered check that splits the suspects still in, scored by
+  the most any likely answer leaves in, then the total, then the chart's order.
+- One suspect left is **found** once an answer it gives and a sound truck wouldn't has been seen; until then
+  the card asks the check that would show it. All ruled out: **nothing on this chart**.
+- Put right and she still does it: `FixedAndAgain` clears the answers, keeps that suspect out and starts
+  again (several faults at once).
+
+**Observers** (`Sim/Diagnosis/Observe.h`): each check has one, which does the test on a bench copy of the
+truck (`Bench`: her kind, state and fixing, crank and run helpers) and says the answer. An observer reads
+only what the test shows (the meter's volts, the bowl, whether the engine turns by hand), never her fault
+list. Each area keeps its own in `Observe<Area>.cpp`. The small classifiers (`VoltsAnswer`, `BowlAnswer`...)
+are what the game calls when a player really does the test (stage D2).
+
+**The solver** (`SimTest/Diagnosis/solver_test`, CI): the charts load and keep their rules; every check has
+an observer; every modelled fault has a suspect; for every vehicle kind (trailers too), every fault she can
+have and every symptom it shows under, a truck as the game finds one (stood, then that fault dealt) is
+worked in guided mode with every answer from the observers, and must end found at that fault. A sound truck
+must end "nothing" on every card. It prints how many questions the cards took (D0: 245 cards, at most 6,
+2.5 on average).
+
+**Help from the charts:** `python3 Tools/diagnosis/make_help.py` writes `Data/Help/Topics/board-charts.md`
+(every chart whole, one section per symptom: suspects, what each part does, every question with its "why
+we ask" and what each answer leaves in; one page, so it never outranks the hand-written topics in search). The Help CI runs it with `--check`, so the board and help can't disagree.
+Suspects' names are their Fix/Diagnosis rows' (`Name`), which keep their `## ` headings (diagnosis_test).
