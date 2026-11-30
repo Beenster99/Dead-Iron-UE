@@ -127,6 +127,56 @@ lamps, tagged `DIShedLamp`.
 
 The lamps' brightness is the lighting thread's (`lights` in `layout.json`, lumens).
 
+## Painted bays and the pit
+
+The person's ask (2026-11-30): "Please can you paint bays on the floor (not with 3D strips but paint on the
+floor) - Can you add a working pit in one of the bays which can be accessed for working underneath a
+vehicle". Worked out by `Tools/shed/bays.py` from `layout.json`, checked by `make_layout.py --check` (the
+**Shed** workflow), written into `placed.json` and built by `ue_shed.py`.
+
+**The bays** (`bays` in the Yard shed's entry; the estate's and the baked maps' take them with its items):
+yellow side lines 10 cm wide at x -105, 275 and 725 from y 760 to a stop line across the back at y 1780 (on
+to x 1050). Three bays: the middle one the truck bay (an ordered vehicle stands at x 500), the others where
+the next two stand, 4.5 m either side (`Sim/Shed/Orders` `SpotsRound`); the east bay's far side is the wall's
+things. They are paint, nothing standing proud of the floor: decals (`DecalActor`, tagged `DIFloorPaint`,
+projecting 2 cm either side of the floor so a tyre on a line barely takes it). Their material,
+`M_FloorPaint` (a deferred decal), wears the paint with the floor scan's own roughness and draws the pit
+edge's yellow and black stripes from the floor's world position, square to the shed, so nothing stretches
+whatever a decal's size. The check fails a line that runs under anything standing on the floor (bought or
+not: the paint would be projected onto it) or across the pit.
+
+**The pit** (`pit` in the estate's entry; the baked maps' takes it whole): inside 0.9 m wide, 6.9 m long and
+1.4 m deep, x 455..545, y 950..1640, down the middle of the truck bay under where an ordered truck stands
+(the DITruckBay at (500, 1300)). Concrete walls and floor 20 cm thick (skin `pit_concrete`, the floor's scan
+a little darker), seven steps (17.5 cm risers on 25 cm treads) down from its front end, two lamps in its
+west wall (point lights tagged `DIShedLamp`, no shadows: the shed's switch turns them with the rest), all
+engine cubes tagged `DIShedPit` (folder Shed/Pit). Two spots: `DIPitSteps` on the floor at the top of the
+steps facing in, `DIPitWork` on the pit's floor past the steps. Its edge (the walls' tops) is painted in
+stripes.
+
+- **The floor**: the shell block `cut` names ("Barn floor") is built as four pieces round the pit's outside.
+- **The ground**: the estate's ground would fill the pit, so `Tools/map/make_terrain.py` leaves out every
+  2 m cell of the tiles that touches the pit (`bays.estate_ground_holes`, from `placed.json` and the shed's
+  spot in `sites.json`); the slab covers the ragged edge, and the check proves every cut cell is under it,
+  20 cm in. A baked map's ground is built in the game (`MapBaker/ADIBakedGround`): once the yard rig is
+  carried, the pit blocks' bounds become a hole its full-detail chunks leave out
+  (`Sim/Map/GroundMesher` `GroundChunkSpec::Holes`, `SimTest/Map/ground_mesher_test`).
+- **Trucks**: the estate's and a baked map's trucks drive on the map's own ground (`FEstateGround`), so a
+  wheel never drops in; the check makes sure every truck's tyres stand on the floor either side of it at the
+  bay (her narrowest axle's half track less half her tyre, wider than half the pit by 5 cm).
+- **The player**: 90 cm leaves 11 cm either side of the capsule; the steps are well under the 40 cm step-up.
+  Standing on the pit floor the eye is about 30 cm over the shed's floor, under a truck's frame; her axles
+  hang lower, so a player crouches to pass them.
+- **Not on the Yard test map**: its pad and field are level-builder blocks the pit can't be cut through
+  without rebuilding them; the Yard has the paint only.
+
+The game's check: `Shed/ADIPitTest` with `-DIPitTest`, run by `Tools/shed/pit_test.ps1 -Game <exe>` (or
+`-Editor`) on the estate. It ends `PIT TEST: PASS` when: the pit's blocks, spots and lamps and the paint are
+there (`pit:built`); a trace down the pit meets its own concrete, not the map's ground (`pit:open`); a truck
+stands level over it (`pit:truck`); the player walks down the steps onto its floor (`pit:down`), looks up
+at her underside within 1.6 m (`pit:under`), and walks back up and out (`pit:out`).
+
+## On the PC
 ## On the PC
 
 After the level builders (`Tools/ue_build_yard.py`, the estate's) and before packaging:

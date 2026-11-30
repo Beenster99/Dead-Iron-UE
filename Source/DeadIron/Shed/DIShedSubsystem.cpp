@@ -12,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "Net/DISession.h"
 #include "Shed/DINoticeboardHands.h"
+#include "Shed/DIPitTest.h"
 #include "Shed/DIShedLights.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/SimJson.h"
@@ -69,6 +70,7 @@ void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: %d noticeboard(s), %d light switch(es); the yard starts %s."), Boards().Num(), Switches().Num(),
 		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle from the parts book)") : TEXT("with the Ranger in the truck bay"));
+	ADIPitTest::StartIfAsked(&InWorld);   // (-DIPitTest: the inspection pit and the painted bays, Docs/Shed.md)
 }
 
 void UDIShedSubsystem::Deinitialize()

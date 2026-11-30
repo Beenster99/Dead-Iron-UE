@@ -189,13 +189,13 @@ TSharedRef<SWidget> SDIShopBook::TickLine(const FString& Label, TFunction<bool()
 		[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(10)).ColorAndOpacity(Ink)];
 }
 
-TSharedRef<SWidget> SDIShopBook::MenuOf(TSharedRef<SVerticalBox> Lines)
+TSharedRef<SWidget> SDIShopBook::MenuOf(TSharedRef<SVerticalBox> Rows)
 {
 	return SNew(SBorder)
 		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 		.BorderBackgroundColor(Paper)
 		.Padding(FMargin(8.f, 6.f))
-		[SNew(SBox).MinDesiredWidth(210.f).MaxDesiredHeight(520.f)[SNew(SScrollBox) + SScrollBox::Slot()[Lines]]];
+		[SNew(SBox).MinDesiredWidth(210.f).MaxDesiredHeight(520.f)[SNew(SScrollBox) + SScrollBox::Slot()[Rows]]];
 }
 
 TSharedRef<SWidget> SDIShopBook::KindsMenu()
@@ -775,8 +775,8 @@ void SDIShopBook::BuildContents()
 	const std::vector<DeadIronShop::Chapter> Book = C.Contents(LinesPerPage);
 	ContentsCount = 0;
 	// Three columns, filled down each in turn (the chapters are kept whole).
-	int32 Lines = 0;
-	for (const DeadIronShop::Chapter& Ch : Book) Lines += 2 + int32(Ch.Sections.size());
+	int32 NumLines = 0;
+	for (const DeadIronShop::Chapter& Ch : Book) NumLines += 2 + int32(Ch.Sections.size());
 	TSharedRef<SVerticalBox> Columns[3] = {SNew(SVerticalBox), SNew(SVerticalBox), SNew(SVerticalBox)};
 	int32 Col = 0, InCol = 0;
 	auto Line = [](const FString& Name, const FString& Page, bool bChapter, FOnClicked Do)
@@ -806,7 +806,7 @@ void SDIShopBook::BuildContents()
 	for (const DeadIronShop::Chapter& Ch : Book)
 	{
 		const int32 Takes = 2 + int32(Ch.Sections.size());
-		if (Col < 2 && InCol > 0 && InCol + Takes > (Lines + 2) / 3 + 2)
+		if (Col < 2 && InCol > 0 && InCol + Takes > (NumLines + 2) / 3 + 2)
 		{
 			++Col;
 			InCol = 0;

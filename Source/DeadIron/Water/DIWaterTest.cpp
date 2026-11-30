@@ -358,20 +358,20 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		bAsked = bGot = false;
 		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: %d x %d captured; bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
 			ShotSize.X, ShotSize.Y, R, Change, BedLum, WetLum);
-		if (!bHave) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no picture captured to compare"));
-		else if (BedLum < 5.0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the picture is black (brightness %.0f)"), BedLum);
-		else if (R < 0.45) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R);
-		else if (Change < 2.0) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change);
+		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no picture captured to compare")); }
+		else if (BedLum < 5.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the picture is black (brightness %.0f)"), BedLum); }
+		else if (R < 0.45) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R); }
+		else if (Change < 2.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change); }
 		else Pass(FString::Printf(TEXT("water:clear r %.2f, tint %.1f"), R, Change));
 		double Detail = 0, Repeat = 0;
 		if (bHave && Surface(BedShot, Got, Detail, Repeat))
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("water test: surface: the water's own small detail %.2f of 255, its strongest repeat across the view %.2f"), Detail, Repeat);
-			if (Detail < 0.6) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: the water is a flat sheet (detail %.2f, want 0.6): no small waves drawn"), Detail);
-			else if (Repeat > 0.8) UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: the waves repeat in a pattern (%.2f, want under 0.8)"), Repeat);
+			if (Detail < 0.6) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: the water is a flat sheet (detail %.2f, want 0.6): no small waves drawn"), Detail); }
+			else if (Repeat > 0.8) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: the waves repeat in a pattern (%.2f, want under 0.8)"), Repeat); }
 			else Pass(FString::Printf(TEXT("water:surface detail %.2f, repeat %.2f"), Detail, Repeat));
 		}
-		else UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: no picture captured to look at"));
+		else { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: no picture captured to look at")); }
 		Got.Reset();
 		// Then the burn as a player sees it, low down and looking along it, for the record.
 		if (ClearCam.IsValid()) ClearCam->SetActorLocationAndRotation(ClearAt - ClearAlong * 900.0 + FVector(0, 0, 170), FRotator(-9.f, ClearAlong.Rotation().Yaw, 0.f));
