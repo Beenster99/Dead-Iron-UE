@@ -20,8 +20,8 @@ supplies and are used up by the blaster and the sprayers (S3, "The shelf of supp
   marker `DIShopDelivery` on the floor west of the truck bay. `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
-  book within reach, Interact opens it. The noticeboard's **Parts** tab (page order 40) says where the
-  book is and opens it too, so it is always reachable from a menu button.
+  book within reach, Interact opens it. It has no page on the noticeboard or in the order book any more (the
+  person, 2026-11-30: the board is for contracts only).
 - **The page** (`SDIShopBook`), a printed parts book open at two pages (the person, 2026-11-30: like a
   printed manual, a contents page by vehicle and section, drop-downs in place of rows of buttons,
   bigger on the screen with smaller type). It is drawn 1840 x 1040 for a 1920 x 1080 screen and scaled
@@ -35,6 +35,32 @@ supplies and are used up by the blaster and the sprayers (S3, "The shelf of supp
   the thing picked with its picture, its number, its price and every
   line of `Catalogue::Details`. A road wheel is one line for all her corners: the page asks which place
   it is for. Everything is a button, for mouse, keyboard or pad.
+- **The Vehicles chapter** (the person, 2026-11-30: vehicles are ordered from the catalogue, the
+  noticeboard shows only contracts; and the condition she comes in is picked when she is ordered, not
+  in Settings). The contents' first line, "Vehicles, in four conditions", opens an order sheet
+  (`SDIShopBook::OpenVehicles`): the four conditions in words, then a row for each of
+  `UDIShedSubsystem::Offers()`. A truck has a button for each of `TradeTuning::Conditions`
+  (`Data/Shop/prices.json` "vehicles" "conditions") with its price, `UDIShedSubsystem::PriceIn`; the
+  trailer and the crane have one Order button. A press goes to the host through
+  `UDIShopHands::ServerOrderVehicle(Kind, Condition)` (the player must be at the book), which ends in
+  `UDIShedSubsystem::HostOrderIn`. `UDIShopSubsystem` calls `DIBoardPages::Unpin("vehicles")` on every
+  machine, so the board's old Vehicles page is gone.
+
+  | Id | On the sheet | Share of the list price | Body age | Found (`Sim/Fix` condition) |
+  |---|---|---|---|---|
+  | `new` | New | 1 | 0 | `healthy` |
+  | `rough` | Rough runner | 0.75 | 0.6 | `neglected`: stood, low on oil and coolant, no fault dealt |
+  | `dead` | Won't run | 0.55 | 0.85 | `random`: one of the yard's faults to find |
+  | `wreck` | Wreck | 0.3 | 0.97 | `abandoned`: seized stop, air in the line, a low tank |
+
+  `HostOrderIn` charges her share (`DeadIronShop::VehiclePriceIn`; a game's free first truck is free in
+  any condition, and `HostBought` marks it taken; a cut price goes through `HostCharge`), then fits her
+  out at that age (`UDIWorkshopSubsystem::HostFitOutAged`) and found in that state
+  (`UDIFixSubsystem::HostFitOutAs`; a state her kind can't be found in becomes `random`, or `healthy`
+  for a runner). `HostOrderAny(Kind, For, Said, bSecondHand)` stays for the hands-off tests: without
+  second-hand it stands her as the yard stands any truck (the list price, `NewTruckAge`, sound); with
+  it, the `dead` condition. A truck stood with no condition asked for is sound: Settings > Gameplay >
+  "How she's found" and `FDISettings::StartFault` are gone.
 - **The picture** (`ADIShopPreview`, `DIShopStudio`), after Torque Shed's shop preview and studio: the
   part's own mesh on a turntable 1.5 km over the level, filmed by a scene capture that shows only the
   studio, with every post-process setting its own, a fixed manual exposure, six soft boxes on lighting
@@ -125,15 +151,11 @@ the day and its used parts from Mr Hughes's yard.
 
 Tuned by `"vehicles"` in `Data/Shop/prices.json` (read into `TradeTuning`).
 
-- **Second-hand vehicles.** Under each truck on the noticeboard's Vehicles page is a second button,
-  "second-hand from Mr Hughes", at `used` (55 %) of what the board charges for her new
-  (`DeadIronShop::SecondHandVehicle`, `UDIShedSubsystem::UsedPriceOf`). Vehicle prices stay in
-  `Data/Contracts/prices.json`; only the share is here. `HostOrderAny(Kind, For, Said, bSecondHand)`
-  charges through `HostCharge`, then fits her out old (`UDIWorkshopSubsystem::HostFitOutAged` at
-  `usedAge`, 0.85: rust, grime, holes) with something wrong to find (`UDIFixSubsystem::HostFitOutAs`
-  "random"), whatever the Gameplay setting says. Nothing free is offered second-hand: not the first
-  truck, the trailer or the crane. SimTest holds each vehicle's parts, sold as new, under nine tenths
-  of her second-hand price.
+- **Second-hand vehicles** became the four conditions on the order sheet ("The Vehicles chapter"
+  above): the old second-hand truck is the `dead` condition, and `used`/`usedAge` are its share and
+  age (`TradeTuning::VehicleUsed`, `UDIShedSubsystem::UsedPriceOf`). Vehicle prices stay in
+  `Data/Contracts/prices.json`; only the shares are here. SimTest holds each vehicle's parts, sold as
+  new, under nine tenths of that price, and a wreck's rotten parts under what the wreck costs.
 - **Parts by radio.** The CB has a "Parts order" page (`SDIShopRadioPage`, registered through
   `Radio/DIRadioPages.h`): aisles, a vehicle, a search box and up to forty rows, new parts only. The
   order goes to the host through `UDIShopRadio` on the player's controller, which checks the player is

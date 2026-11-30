@@ -3,7 +3,7 @@
 // does, through the same keys (the player's own bindings, Game/DIKeys.h, pressed as real key events):
 //   start:play        Start Solo from the title gave a character
 //   start:truck       a truck to drive (ordered as the player would: OrderTruck)
-//   start:healthy     she is found with nothing wrong (Settings > Gameplay > How she's found, its default)
+//   start:healthy     she is found with nothing wrong (a truck stood with no condition asked for is sound)
 //   start:jack-in-hand  the trolley jack in hand is drawn where the player can see it
 //   start:jack-set    looking under her left sill, E sets the jack there (the prompt names the place)
 //   start:jack-up     Left mouse held pumps her up on it; it is the real model, clear of her tyres

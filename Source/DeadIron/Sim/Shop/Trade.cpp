@@ -40,6 +40,16 @@ double Roll(const std::string& Sku, int Grade, int Day, int Ask)
 double Lerp(double A, double B, double T) { return A + (B - A) * T; }
 } // namespace
 
+std::vector<VehicleCondition> StockConditions()
+{
+	return {
+		{"new", "New", "As she left the works: fresh paint, nothing wrong. Start her and drive", "healthy", 1.0, 0.0},
+		{"rough", "Rough runner", "Worn and going rusty, low on oil and water, but she starts and drives", "neglected", 0.75, 0.6},
+		{"dead", "Won't run", "Old and rusty, and she won't start: something is wrong, for you to find", "random", 0.55, 0.85},
+		{"wreck", "Wreck", "A fixer-upper: rusted through in places, stood for years and seized up", "abandoned", 0.3, 0.97},
+	};
+}
+
 void TradeTuning::Read(const DeadIronSim::Json& Prices)
 {
 	if (const DeadIronSim::Json* V = Prices.Get("vehicles"))
@@ -47,6 +57,29 @@ void TradeTuning::Read(const DeadIronSim::Json& Prices)
 		VehicleUsed = V->Num("used", VehicleUsed);
 		VehicleUsedAge = V->Num("usedAge", VehicleUsedAge);
 		RadioWait = V->Num("radioWait", RadioWait);
+		const DeadIronSim::Json* L = V->Get("conditions");
+		if (L && L->IsArray() && L->Size() > 0)
+		{
+			Conditions.clear();
+			for (const DeadIronSim::Json& J : L->A)
+			{
+				VehicleCondition C;
+				C.Id = J.Str("id");
+				C.Name = J.Str("name", C.Id);
+				C.About = J.Str("about");
+				C.Fix = J.Str("fix", "healthy");
+				C.Share = std::min(1.0, std::max(0.05, J.Num("share", 1.0)));
+				C.Age = std::min(1.0, std::max(0.0, J.Num("age", 0.0)));
+				if (!C.Id.empty()) Conditions.push_back(C);
+			}
+			if (Conditions.empty()) Conditions = StockConditions();
+		}
+		// (The old second-hand truck is the one that won't run.)
+		if (const VehicleCondition* Dead = ConditionOf(*this, "dead"))
+		{
+			VehicleUsed = Dead->Share;
+			VehicleUsedAge = Dead->Age;
+		}
 	}
 	const DeadIronSim::Json* J = Prices.Get("trade");
 	if (!J) return;
@@ -65,6 +98,19 @@ int SecondHandVehicle(int BoardPrice, const TradeTuning& T)
 {
 	if (BoardPrice <= 0) return 0;
 	return std::max(1, static_cast<int>(std::lround(BoardPrice * T.VehicleUsed)));
+}
+
+const VehicleCondition* ConditionOf(const TradeTuning& T, const std::string& Id)
+{
+	for (const VehicleCondition& C : T.Conditions)
+		if (C.Id == Id) return &C;
+	return nullptr;
+}
+
+int VehiclePriceIn(int BoardPrice, const VehicleCondition& In)
+{
+	if (BoardPrice <= 0) return 0;
+	return std::max(1, static_cast<int>(std::lround(BoardPrice * In.Share)));
 }
 
 int DayOf(double BookSeconds, const TradeTuning& T) { return static_cast<int>(std::floor(std::max(0.0, BookSeconds) / T.DaySeconds)); }

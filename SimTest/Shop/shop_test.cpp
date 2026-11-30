@@ -500,7 +500,7 @@ int main()
 		SIMTEST_CHECK(Pumps == 0, "nothing sells for as much as it costs");
 		// Stripping a vehicle the board sells never pays: all her parts, good as new, come to less than she costs.
 		const DeadIronSim::Json* Kinds = Fleet.Get("kinds");
-		int Pays = 0, Priced = 0;
+		int Pays = 0, Priced = 0, WreckPays = 0;
 		for (const auto& K : C.Kinds())
 		{
 			int Sum = 0;
@@ -512,8 +512,40 @@ int main()
 			// (Bought second-hand she is cheaper still, and her parts must not fetch that either.)
 			const int Used = SecondHandVehicle(Costs, T);
 			Pays += (Sum >= Costs * 0.8 || Sum >= Used * 0.9 || Used >= Costs || Used < 1) ? 1 : 0;
+			// (A wreck is cheapest of all, and her parts are rusted through: sold as she comes they must not fetch her price.)
+			if (const VehicleCondition* WreckIn = ConditionOf(T, "wreck"))
+			{
+				PartFinish Rotten;
+				Rotten.Rust = 1.0;
+				Rotten.Holes = 0.5;
+				int Scrap = 0;
+				for (const Item& I : C.All())
+					if (I.Aisle == EAisle::Parts && I.Kind == K.first) Scrap += SellPrice(C, I, Rotten, T) * static_cast<int>(std::max<size_t>(1, I.Places.size()));
+				WreckPays += Scrap >= VehiclePriceIn(Costs, *WreckIn) ? 1 : 0;
+			}
 		}
 		SIMTEST_CHECK(Priced >= 9 && Pays == 0, "every vehicle's parts, sold as good as new, fetch less than she costs second-hand");
+		SIMTEST_CHECK(WreckPays == 0, "a wreck's rotten parts fetch less than she costs");
+		// The four conditions a truck is ordered in (the person, 2026-11-30).
+		SIMTEST_CHECK(T.Conditions.size() == 4 && T.Conditions[0].Id == "new" && T.Conditions[1].Id == "rough" && T.Conditions[2].Id == "dead" && T.Conditions[3].Id == "wreck",
+			"four conditions: new, rough runner, won't run, wreck");
+		{
+			bool bDown = true, bKnown = true;
+			for (size_t K = 0; K < T.Conditions.size(); ++K)
+			{
+				const VehicleCondition& V = T.Conditions[K];
+				if (K > 0 && (V.Share >= T.Conditions[K - 1].Share || V.Age <= T.Conditions[K - 1].Age)) bDown = false;
+				if (V.Name.empty() || V.About.empty() || V.Fix.empty()) bKnown = false;
+				SIMTEST_CHECK(VehiclePriceIn(0, V) == 0, "the free first truck is free in any condition");
+			}
+			SIMTEST_CHECK(bDown, "each condition is cheaper and older than the one before");
+			SIMTEST_CHECK(bKnown, "each has a name, a line about it and a state to be found in");
+			const VehicleCondition* New = ConditionOf(T, "new");
+			const VehicleCondition* Rough = ConditionOf(T, "rough");
+			SIMTEST_CHECK(New && New->Share == 1.0 && New->Age == 0.0 && New->Fix == "healthy" && VehiclePriceIn(250, *New) == 250, "a new one is sound, at the list price");
+			SIMTEST_CHECK(Rough && Rough->Fix == "neglected" && VehiclePriceIn(250, *Rough) == 188, "a rough runner has stood but has no fault (fix_test); a Ranger at 250 is 188");
+			SIMTEST_CHECK(ConditionOf(T, "dead") && T.VehicleUsed == ConditionOf(T, "dead")->Share && !ConditionOf(T, "mint"), "the old second-hand truck is the one that won't run");
+		}
 		SIMTEST_CHECK(SecondHandVehicle(0, T) == 0 && SecondHandVehicle(250, T) == 138, "no second-hand one of a free truck; a Ranger at 250 is 138 second-hand");
 	}
 

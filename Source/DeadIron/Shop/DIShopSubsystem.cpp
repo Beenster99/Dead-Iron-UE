@@ -13,7 +13,6 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Shed/DIBoardPages.h"
-#include "Shed/DINoticeboardHands.h"
 #include "Shop/DIShopHands.h"
 #include "Shop/DIShopRadio.h"
 #include "Shop/SDIShopRadioPage.h"
@@ -56,46 +55,6 @@ bool ReadJson(const FString& Rel, DeadIronSim::Json& Out, FString& Why)
 	return true;
 }
 
-// The noticeboard's Parts tab: a word on the book, and a button that opens it.
-class SDIShopBoardPage : public SCompoundWidget
-{
-public:
-	SLATE_BEGIN_ARGS(SDIShopBoardPage) : _Hands(nullptr) {}
-	SLATE_ARGUMENT(UDINoticeboardHands*, Hands)
-	SLATE_END_ARGS()
-
-	void Construct(const FArguments& InArgs)
-	{
-		Hands = InArgs._Hands;
-		ChildSlot
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)
-			[
-				SNew(STextBlock)
-				.Text(FText::FromString(TEXT("Parts for every vehicle, kit and supplies are ordered from the parts book, on its shelf under the telephone beside this board. Each part has its picture, what it weighs, what holds it on and what it costs. What you order is laid on the delivery spot in the shed straight away, and the purse pays.")))
-				.Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper).AutoWrapText(true)
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
-			[
-				SNew(SButton)
-				.ButtonColorAndOpacity(DIBoardPages::Paper)
-				.ContentPadding(FMargin(16.f, 8.f))
-				.OnClicked(this, &SDIShopBoardPage::Open)
-				[SNew(STextBlock).Text(FText::FromString(TEXT("Open the parts book"))).Font(DIBoardPages::Font(15, true)).ColorAndOpacity(DIBoardPages::Ink)]
-			]
-		];
-	}
-
-private:
-	TWeakObjectPtr<UDINoticeboardHands> Hands;
-	FReply Open()
-	{
-		if (const UDINoticeboardHands* H = Hands.Get())
-			if (UDIShopHands* SH = UDIShopHands::Of(H->GetOwner())) SH->OpenBook();
-		return FReply::Handled();
-	}
-};
 } // namespace
 
 UDIShopSubsystem* UDIShopSubsystem::Get(const UObject* WorldContext)
@@ -347,13 +306,9 @@ void UDIShopSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UDIShopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	// The noticeboard's Parts tab (vehicles 10, contracts 20, upgrades 30, parts 40), on every machine.
-	FDIBoardPage Page;
-	Page.Id = TEXT("parts");
-	Page.Title = NSLOCTEXT("DeadIron", "PartsPage", "Parts");
-	Page.Order = 40;
-	Page.Make = [](UDINoticeboardHands* Hands) -> TSharedRef<SWidget> { return SNew(SDIShopBoardPage).Hands(Hands); };
-	DIBoardPages::Register(Page);
+	// Vehicles are ordered from the parts book's Vehicles chapter (SDIShopBook), so the board's own
+	// vehicles page comes off, on every machine. The book has no page on the board or in the order book.
+	DIBoardPages::Unpin(TEXT("vehicles"));
 	// The CB's "Parts order" page (Radio/DIRadioPages), on every machine.
 	FDIRadioPage Radio;
 	Radio.Id = TEXT("parts");

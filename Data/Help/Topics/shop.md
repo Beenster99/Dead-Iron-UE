@@ -7,14 +7,13 @@ keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain
 keys: PageDown, PageUp
 covers: Docs/Shop.md
 ---
-The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
-and supplies. Shed upgrades are bought separately, in the order book under the noticeboard ([[upgrades]]).
+The parts book is the shed's shop: the place to order your vehicles ([[noticeboard]]) and to spend what
+contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are bought separately, in the order book under the noticeboard ([[upgrades]]).
 
 ## Where it is
 
 On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
-over it. Look at it and press **E** (the pad's **A**). The order book's **Parts** tab opens it too
-([[noticeboard]]).
+over it. Look at it and press **E** (the pad's **A**).
 
 ## Finding something
 
@@ -22,6 +21,7 @@ The book opens at its **contents** page: a chapter for each vehicle, with her se
 
 | Chapter | What is in it |
 |---|---|
+| **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
 | **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |

@@ -1,7 +1,8 @@
 // The parts book's page (Docs/Shop.md "The book"), after Torque Shed UE's parts computer but a printed
 // parts book, open at two pages. It opens at its contents: a chapter for each vehicle with her sections
 // (engine, drivetrain, suspension, chassis...) and their page numbers, then the kit and the consumables.
-// A contents line opens the book there: a printed parts list (number, description, weight, price), so
+// Before the parts comes the vehicles' order sheet (trucks in four conditions, the trailer and the crane:
+// the noticeboard is for contracts only). A contents line opens the book there: a printed parts list (number, description, weight, price), so
 // many lines to a page, turned with the buttons at its foot. Three drop-downs tick several vehicles,
 // several sections, and what is shown (side, order, only what is sold); the index box looks a name or a
 // number up through the whole book. The right page is the thing picked with its picture (Shop/DIShopPreview: drag to turn, wheel to
@@ -71,6 +72,8 @@ public:
 
 	// What the buttons do (the hands-off check works the page through these).
 	void OpenContents();
+	void OpenVehicles();                        // the vehicles' order sheet
+	bool OrderVehicle(const FString& Kind, const FString& Condition);   // false: no hands to order with
 	void OpenSection(DeadIronShop::EAisle A, const FString& Kind, const FString& Group);   // a contents line: "" her whole chapter
 	void SetAisle(DeadIronShop::EAisle A);      // that aisle's first chapter
 	void SetKind(const FString& Kind);          // that vehicle alone; "": every vehicle
@@ -96,6 +99,8 @@ public:
 	int32 Rows() const { return RowCount; }
 	int32 ShownRows() const { return ShownCount; }
 	bool AtContents() const { return bContents; }
+	bool AtVehicles() const { return bVehicles; }
+	int32 VehicleLines() const { return VehicleCount; }
 	int32 ContentsLines() const { return ContentsCount; }
 	int32 Sheets() const { return SheetStart.Num(); }
 	int32 SheetOpen() const { return Sheet; }
@@ -121,7 +126,8 @@ private:
 	int32 SeenOffers = 0, SeenDay = -1;
 	bool bOfferUp = false;
 	TArray<FDIShopLine> Lines;
-	bool bContents = true;
+	bool bContents = true, bVehicles = false;
+	int32 VehicleCount = 0;
 	int32 Sheet = 0, ShownCount = 0, ContentsCount = 0, PageShown = 0;
 	TArray<int32> SheetStart;
 	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0, SeenShelf = -1;
@@ -135,6 +141,7 @@ private:
 	TSharedPtr<SEditableTextBox> SearchBox;
 
 	void BuildContents();
+	void BuildVehicles();
 	void RebuildList();
 	void RebuildDetail();
 	void RebuildSlip();
@@ -151,6 +158,8 @@ private:
 	FText ShowWords() const;
 
 	FReply OnContents();
+	FReply OnVehicles();
+	FReply OnVehicle(FString Kind, FString Condition);
 	FReply OnSection(DeadIronShop::EAisle A, FString Kind, FString Group);
 	FReply OnTurn(int32 By);
 	void OnSoldOnly();

@@ -25,6 +25,18 @@
 
 namespace DeadIronShop
 {
+// The condition a vehicle is ordered in (the person, 2026-11-30: every condition is offered when the
+// vehicle is ordered, not in Settings): what the order sheet calls it, her share of the list price, how
+// old her body comes (0 sound .. 1 a wreck: the workshop's age) and the state her engine and systems are
+// found in (a condition of Sim/Fix/Faults.h; "random" is one of the yard's faults to find).
+struct VehicleCondition
+{
+	std::string Id, Name, About, Fix;
+	double Share = 1.0, Age = 0.0;
+};
+// The four as they stand without prices.json: new, rough (a rough runner), dead (won't run), wreck.
+std::vector<VehicleCondition> StockConditions();
+
 struct TradeTuning
 {
 	double DaySeconds = 1800;   // the contract book's seconds in a shop day
@@ -40,6 +52,9 @@ struct TradeTuning
 	// she comes at (0 sound .. 1 a wreck), and how long an order made by CB radio takes to reach the shed
 	// (seconds of the contract book's clock).
 	double VehicleUsed = 0.55, VehicleUsedAge = 0.85, RadioWait = 600;
+	// The conditions a truck can be ordered in, in the order sheet's order (prices.json "vehicles"
+	// "conditions"). "dead" is the old second-hand one: VehicleUsed and VehicleUsedAge follow it.
+	std::vector<VehicleCondition> Conditions = StockConditions();
 	// From prices.json's "trade" and "vehicles" (missing values keep the defaults above).
 	void Read(const DeadIronSim::Json& Prices);
 };
@@ -47,6 +62,11 @@ struct TradeTuning
 // What a second-hand one costs when the board charges BoardPrice for her now. 0: none offered (she is
 // the free first truck, or the board charges nothing).
 int SecondHandVehicle(int BoardPrice, const TradeTuning& T = TradeTuning());
+// The condition of that id; null if there is none.
+const VehicleCondition* ConditionOf(const TradeTuning& T, const std::string& Id);
+// What she costs in a condition when the list charges BoardPrice for her now: 0 for the free first
+// truck whatever the condition, otherwise her share, never under a pound.
+int VehiclePriceIn(int BoardPrice, const VehicleCondition& In);
 
 constexpr int Plenty = 99;      // new from the makers, in stock
 

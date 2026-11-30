@@ -1105,21 +1105,6 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			});
 			if (bClient) Disable(HostOnly);
 		}
-		Heading(TEXT("THE TRUCK"));
-		{
-			// The condition the yard's truck is found in (Dead Iron's ?fault=, here a menu item).
-			static const TCHAR* Keys[] = {TEXT("random"), TEXT("batteries"), TEXT("fuel"), TEXT("stop"), TEXT("forded"), TEXT("healthy")};
-			static const TCHAR* Names[] = {TEXT("Won't start: find out why"), TEXT("Flat batteries"), TEXT("Out of fuel"), TEXT("Stop lever stuck"),
-				TEXT("Drowned in a ford"), TEXT("Nothing wrong")};
-			const int32 N = (int32)UE_ARRAY_COUNT(Keys);
-			int32 At = 0;
-			for (int32 I = 0; I < N; ++I)
-				if (S.StartFault == Keys[I]) At = I;
-			Setting(TEXT("How she's found"), Names[At],
-				TEXT("The state the truck is in when a game starts. Nothing wrong (the default) lets you just drive. Won't start is Dead Iron's own: a hidden fault to find and fix (F1: Why won't she start?); picking a fault tells you what it is. From the next game or map"),
-				[&S, At, N](int32 D) { S.StartFault = Keys[Wrap(At + D, N)]; });
-			if (bClient) Disable(HostOnly);
-		}
 		Heading(TEXT("ON SCREEN"));
 		Toggle(TEXT("Hints and prompts"), S.bShowPrompts,
 			TEXT("The box above the tools that says which key or button does what, in the keys of whatever you touched last (keyboard, Xbox or PlayStation pad). Off: hidden"));
