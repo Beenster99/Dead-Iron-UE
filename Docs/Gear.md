@@ -48,8 +48,9 @@ allows the height. Checked on the PC by `shop_test`'s `shelf-place` step.
 
 `Data/Gear/gear.json` names the shed props that move (by `prop`: the actor tag `Prop:<prop>` that
 `Tools/shed/ue_shed.py` gives each one, or a level actor tagged `DIGearKind_<prop>`), what the prompt calls
-each, and whether it is carried or pushed. Carried: axle stands, the bench press, generator, gas bottle,
-tyres, wheel rim, bin, ladder. Pushed (castors or wheels): tool chest, engine stand, trolley jack, welder,
+each, and whether it is carried or pushed. Carried: axle stands, the bench press, the small and field generators,
+the welder (so it rides a truck out to a job: Docs/Weld.md), gas bottle, tyres, wheel rim, bin, ladder. Pushed
+(castors or wheels): tool chest, engine stand, trolley jack,
 compressor, pressure washer, oil drums. A prop that is hidden (an upgrade or shop item the team doesn't own:
 the Shed Shop's and Upgrades' `DIUpgrade_<id>`) can't be moved, and is let go of if it is hidden while held.
 

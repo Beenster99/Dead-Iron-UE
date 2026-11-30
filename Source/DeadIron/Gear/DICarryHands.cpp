@@ -25,7 +25,7 @@ const FName UDICarryHands::Claim(TEXT("gear"));
 namespace DICarryHandsDetail
 {
 // Areas whose look means left mouse is theirs, not a put-down (they use what you carry there).
-bool OthersUseTheClick(FName By) { return By == TEXT("fix") || By == TEXT("repair") || By == TEXT("recovery"); }
+bool OthersUseTheClick(FName By) { return By == TEXT("fix") || By == TEXT("repair") || By == TEXT("recovery") || By == TEXT("weld"); }
 FString WorkKey() { return FDIPrompts::Key(EDIKey::Work); }
 } // namespace DICarryHandsDetail
 using namespace DICarryHandsDetail;

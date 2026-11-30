@@ -500,7 +500,7 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	Prompt = FString::Printf(TEXT("The %s: %s %.0f %%   Hold Left mouse"), *What, bFill ? TEXT("filling its holes") : TEXT("sanding the filler smooth"), Done * 100.f);
 	if (!bHeld) return;
 	// (What's held goes to the host a few times a second; the host's finish comes back to everyone.)
-	// (The shed's welder: rust holes close twice as fast near it. Upgrades/, Docs/Upgrades.md.)
+	// (An upgrade boosting "fill" would speed it here: Upgrades/, Docs/Upgrades.md. The welder doesn't: it welds plates, Weld/.)
 	FillHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("fill"), GetOwner()->GetActorLocation());
 	if (FillHeld >= 0.2f)
 	{

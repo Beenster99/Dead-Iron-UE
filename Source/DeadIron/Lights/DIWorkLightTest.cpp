@@ -632,7 +632,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		if (!Pw) return Fail(TEXT("power"), TEXT("no ADIWorkPower in the level"));
 		TArray<AActor*> Gens = Pw->Generators();
-		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's portable_generator tagged DIUpgrade_generator?)"));
+		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's small_generator tagged DIUpgrade_generator?)"));
 		Generator = Gens[0];
 		ADIWorkLight* L = Light(TEXT("trolley"));
 		if (!L->HasPower()) return Fail(TEXT("power"), TEXT("in the shed the trolley light has no power (plugged into the wall)"));

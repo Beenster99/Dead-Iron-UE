@@ -117,6 +117,8 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("filler")) { OutMesh = Cyl; OutSize = FVector(11.f, 11.f, 9.f); OutColour = FLinearColor(0.8f, 0.78f, 0.7f); }
 	else if (K == TEXT("hammer")) { OutSize = FVector(4.f, 13.f, 32.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
 	else if (K == TEXT("ram")) { OutSize = FVector(40.f, 20.f, 18.f); OutColour = FLinearColor(0.85f, 0.35f, 0.05f); }
+	// (A steel plate as bought: a 30 cm square of 1.5 mm sheet, cut to the hole it goes over: Weld/, Docs/Weld.md.)
+	else if (K == TEXT("plate")) { OutSize = FVector(30.f, 30.f, 0.15f); OutColour = FLinearColor(0.36f, 0.37f, 0.38f); }
 }
 
 UStaticMesh* ADIKitItem::ModelOf(FName Kind)

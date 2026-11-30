@@ -399,6 +399,17 @@
    "shelf": true
   },
   {
+   "id": "steel_plate",
+   "name": "Steel plate",
+   "pack": "30 x 30 cm sheet, 1.5 mm",
+   "unit": "plate",
+   "amount": 1,
+   "kg": 1.1,
+   "price": 4,
+   "kit": "plate",
+   "for": "Welding over a rust hole: it is cut to fit the hole you point it at"
+  },
+  {
    "id": "filler",
    "name": "Body filler and patches",
    "pack": "Tin",

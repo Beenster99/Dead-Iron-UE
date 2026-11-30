@@ -75,6 +75,11 @@
    "set": "torqueshed",
    "tris": 8132
   },
+  "field_generator": {
+   "file": "Data/Upgrades/Models/field_generator.glb",
+   "set": "upgrades",
+   "tris": 2436
+  },
   "fourth_wall": {
    "file": "Data/Upgrades/Models/fourth_wall.glb",
    "set": "upgrades",
@@ -206,12 +211,6 @@
    "set": "upgrades",
    "tris": 8880
   },
-  "portable_generator": {
-   "file": "build/shed/portable_generator/portable_generator.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 26419
-  },
   "portable_welding_cart": {
    "file": "build/shed/portable_welding_cart/portable_welding_cart.gltf",
    "res": "2k",
@@ -259,6 +258,11 @@
    "file": "Data/Env/TorqueShed/Props/Blender/shed_workbench.glb",
    "set": "torqueshed",
    "tris": 16060
+  },
+  "small_generator": {
+   "file": "Data/Upgrades/Models/small_generator.glb",
+   "set": "upgrades",
+   "tris": 1512
   },
   "spray_paint_bottles": {
    "file": "build/shed/spray_paint_bottles/spray_paint_bottles.gltf",
@@ -911,13 +915,13 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.54,
-      5.19
+      1310.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "portable_generator",
-     "set": "polyhaven",
+     "prop": "small_generator",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_generator",
       "DIStands"
@@ -2105,6 +2109,26 @@
       "DIUpgrade_telephone"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "field generator",
+     "loc": [
+      -156.5,
+      1100.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "field_generator",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_field_generator",
+      "DIStands"
+     ],
+     "yaw": 0.0
     }
    ],
    "anchor": {
@@ -3942,13 +3966,13 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.54,
-      5.19
+      1310.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "portable_generator",
-     "set": "polyhaven",
+     "prop": "small_generator",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_generator",
       "DIStands"
@@ -5136,6 +5160,26 @@
       "DIUpgrade_telephone"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "field generator",
+     "loc": [
+      -156.5,
+      1100.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "field_generator",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_field_generator",
+      "DIStands"
+     ],
+     "yaw": 0.0
     }
    ],
    "anchor": {
@@ -6971,13 +7015,13 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.54,
-      5.19
+      1310.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "portable_generator",
-     "set": "polyhaven",
+     "prop": "small_generator",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_generator",
       "DIStands"
@@ -8165,6 +8209,26 @@
       "DIUpgrade_telephone"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "field generator",
+     "loc": [
+      -156.5,
+      1100.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "field_generator",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_field_generator",
+      "DIStands"
+     ],
+     "yaw": 0.0
     }
    ],
    "clear": [

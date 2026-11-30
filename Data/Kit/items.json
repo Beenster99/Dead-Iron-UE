@@ -29,6 +29,7 @@
     { "id": "shovel",      "name": "Shovel",             "category": "kit", "size": "large", "kg": 3,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "strap",       "name": "Tree strap and block","category": "kit", "size": "large", "kg": 12, "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "hoistRemote", "name": "Hoist remote",       "category": "equipment", "size": "small", "kg": 0.6, "owner": "hoist", "actor": "/Script/DeadIron.DIHoistRemote" },
-    { "id": "kineticRope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" }
+    { "id": "kineticRope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
+    { "id": "plate",       "name": "Steel plate",        "category": "supply", "size": "medium", "kg": 1.1, "owner": "weld" }
   ]
 }

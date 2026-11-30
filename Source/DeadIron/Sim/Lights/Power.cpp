@@ -17,6 +17,7 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	}
 	Out = Power{};
 	Out.GeneratorProp = J->Str("generatorProp", Out.GeneratorProp);
+	Out.GeneratorName = J->Str("generatorName", Out.GeneratorName);
 	Out.RatedW = J->Num("ratedW", Out.RatedW);
 	Out.TankL = J->Num("tankL", Out.TankL);
 	Out.IdleLph = J->Num("idleLph", Out.IdleLph);
@@ -26,8 +27,24 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	Out.SocketOutlets = int(J->Num("socketOutlets", Out.SocketOutlets));
 	Out.PourLps = J->Num("pourLps", Out.PourLps);
 	Out.StartSeconds = J->Num("startSeconds", Out.StartSeconds);
+	// The kinds: the small one from the numbers above, then each of "generators".
+	Out.Kinds.clear();
+	Out.Kinds.push_back(GenKind{"small", Out.GeneratorProp, Out.GeneratorName, Out.RatedW, Out.TankL, Out.IdleLph, Out.FullLph});
 	std::string Bad;
-	if (Out.GeneratorProp.empty()) Bad = "no generatorProp";
+	if (const DeadIronSim::Json* Gs = J->Get("generators"); Gs && Gs->IsObject())
+		for (const auto& [Id, G] : Gs->O)
+		{
+			if (!G.IsObject()) continue;
+			GenKind K{Id, G.Str("prop"), G.Str("name", Id + " generator"), G.Num("ratedW"), G.Num("tankL"), G.Num("idleLph"), G.Num("fullLph")};
+			if (Bad.empty() && !(K.RatedW > 0 && K.TankL > 0 && K.IdleLph > 0 && K.IdleLph <= K.FullLph))
+				Bad = "generators." + Id + ": ratedW, tankL and burn (0 < idleLph <= fullLph) must be set";
+			Out.Kinds.push_back(K);
+		}
+	if (!Bad.empty())
+	{
+		// (A field generator's numbers missing: said above.)
+	}
+	else if (Out.GeneratorProp.empty()) Bad = "no generatorProp";
 	else if (Out.RatedW <= 0) Bad = "ratedW not above 0";
 	else if (Out.TankL <= 0) Bad = "tankL not above 0";
 	else if (!(Out.IdleLph > 0 && Out.IdleLph <= Out.FullLph)) Bad = "burn out of order (0 < idleLph <= fullLph)";
@@ -44,21 +61,47 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	return true;
 }
 
-double BurnLph(const Power& P, double LoadW)
+int Power::KindOfProp(const std::string& Prop) const
 {
-	const double F = std::clamp(LoadW / P.RatedW, 0.0, 1.0);
-	return P.IdleLph + (P.FullLph - P.IdleLph) * F;
+	for (size_t I = 0; I < Kinds.size(); ++I)
+		if (!Prop.empty() && Kinds[I].Prop == Prop) return int(I);
+	return -1;
 }
+
+int Power::KindById(const std::string& Id) const
+{
+	for (size_t I = 0; I < Kinds.size(); ++I)
+		if (Kinds[I].Id == Id) return int(I);
+	return -1;
+}
+
+const GenKind& Power::Kind(int I) const
+{
+	if (I >= 0 && size_t(I) < Kinds.size()) return Kinds[size_t(I)];
+	if (!Kinds.empty()) return Kinds[0];
+	static GenKind Small;
+	Small = GenKind{"small", GeneratorProp, GeneratorName, RatedW, TankL, IdleLph, FullLph};
+	return Small;
+}
+
+double BurnLph(const GenKind& K, double LoadW)
+{
+	const double F = std::clamp(LoadW / K.RatedW, 0.0, 1.0);
+	return K.IdleLph + (K.FullLph - K.IdleLph) * F;
+}
+
+double BurnLph(const Power& P, double LoadW) { return BurnLph(P.Kind(0), LoadW); }
 
 EGenEvent Run(const Power& P, Generator& G, double LoadW, double Dt)
 {
 	if (!G.bRunning) return EGenEvent::None;
-	if (LoadW > P.RatedW + 1e-6)
+	const GenKind& K = P.Kind(G.Kind);
+	if (LoadW > K.RatedW + 1e-6)
 	{
 		G.bRunning = false;
 		return EGenEvent::Overloaded;
 	}
-	G.FuelL = std::max(0.0, G.FuelL - BurnLph(P, LoadW) * Dt / 3600.0);
+	G.FuelL = std::max(0.0, G.FuelL - BurnLph(K, LoadW) * Dt / 3600.0);
 	if (G.FuelL <= 0)
 	{
 		G.bRunning = false;
@@ -84,7 +127,7 @@ bool CanStart(const Generator& G, std::string* Why)
 
 double Pour(const Power& P, Generator& G, double CanL, double Dt)
 {
-	const double Moved = std::max(0.0, std::min({P.PourLps * Dt, CanL, P.TankL - G.FuelL}));
+	const double Moved = std::max(0.0, std::min({P.PourLps * Dt, CanL, P.Kind(G.Kind).TankL - G.FuelL}));
 	G.FuelL += Moved;
 	return Moved;
 }
