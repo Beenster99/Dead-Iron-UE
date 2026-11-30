@@ -170,12 +170,30 @@ bool ADIStartTest::OnScreen(const UPrimitiveComponent* C) const
 FString ADIStartTest::TyreClash(const UStaticMeshComponent* Jack) const
 {
 	UDITeardownComponent* TD = Teardown();
-	if (!TD || !Jack) return TEXT("no jack drawn");
-	// Its box against each tyre's, a few centimetres in (a box is a little bigger than what it holds).
-	const FBox J = Jack->Bounds.GetBox().ExpandBy(-2.0);
+	if (!TD || !Jack || !Her.IsValid()) return TEXT("no jack drawn");
+	// Each mesh's own box, turned into her frame (the jack lies along her, the tyres turn in it), a few
+	// centimetres in. (Boxes along the world's axes grow when she stands at an angle, as on the Estate:
+	// build 8 failed here on world boxes.)
+	const FTransform Frame = Her->GetActorTransform();
+	auto InHer = [&Frame](const UStaticMeshComponent* C, double In) {
+		FBox Out(ForceInit);
+		const FBox L = C->GetStaticMesh() ? C->GetStaticMesh()->GetBoundingBox() : FBox(ForceInit);
+		if (!L.IsValid) return Out;
+		const FTransform& X = C->GetComponentTransform();
+		for (int32 c = 0; c < 8; c++)
+			Out += Frame.InverseTransformPosition(X.TransformPosition(FVector(c & 1 ? L.Max.X : L.Min.X, c & 2 ? L.Max.Y : L.Min.Y, c & 4 ? L.Max.Z : L.Min.Z)));
+		return Out.IsValid ? Out.ExpandBy(-In) : Out;
+	};
+	const FBox J = InHer(Jack, 2.0);
+	if (!J.IsValid) return TEXT("the jack has no model");
 	for (int32 w = 0; w < 8; w++)
 		if (const UStaticMeshComponent* M = TD->MeshOf(FName(*FString::Printf(TEXT("wheel%d"), w))))
-			if (M->IsVisible() && M->Bounds.GetBox().ExpandBy(-3.0).Intersect(J)) return FString::Printf(TEXT("the jack's box runs into wheel%d's"), w);
+			if (M->IsVisible())
+			{
+				const FBox Tyre = InHer(M, 3.0);
+				if (Tyre.IsValid && Tyre.Intersect(J))
+					return FString::Printf(TEXT("the jack runs into wheel%d (in her frame, jack %s, tyre %s; she faces %s)"), w, *J.ToString(), *Tyre.ToString(), *Frame.Rotator().ToString());
+			}
 	return FString();
 }
 

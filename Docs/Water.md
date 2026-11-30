@@ -114,6 +114,11 @@ vertex also carries TEXCOORD_1 = (the burn's current there as designed, m/s; the
 TEXCOORD_2.x = 1 on a ford's dense stretch (0 at its end rows, so it meets the plain ribbon edge to edge),
 and TEXCOORD_2.y its class for the spate (1 a burn, 2 the river; the lochs' mesh 3).
 
+No burn or loch triangle stands steeper than about 60 degrees (`STEEP_WATER`, up-normal 0.5): where a
+fall or a steep shore would stand a slab of water on end, make_terrain leaves the triangle out and the bed
+shows through. A standing slab of mirror-like Single Layer Water shows the hillside behind it upside down
+(build 8's "hills in the sky" near Bridge_04). The water check fails on any such triangle.
+
 ### The water's look: M_EstateWater
 
 Built by `Tools/water/water_material.py`, called from the estate builder (`ue_build_estate.py`
