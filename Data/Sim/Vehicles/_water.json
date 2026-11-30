@@ -1,5 +1,5 @@
 {
- "_comment": "Dead Iron UE's water model for the truck sim (Source/DeadIron/Sim/Vehicle/Wading.h, Docs/VehicleSim.md \"Water\"). Not Dead Iron's: the wading traces run without it. Per kind: bottom/top m up her design frame of the part of her that floats (Dead Iron's 0.45..1.95 where not given), sealed the share of that box that keeps water out (the heavy kinds' chosen to float as Dead Iron's do, 0.45 of her weight wholly under), floodRate/drainRate how fast her cab fills and empties (per s), filler her fuel filler (design frame, from Data/Fix/works.json), electrics her starter's height (0.55 of her intake's where not given).",
+ "_comment": "Dead Iron UE's water model for the truck sim (Source/DeadIron/Sim/Vehicle/Wading.h, Docs/VehicleSim.md \"Water\"). Not Dead Iron's: the wading traces run without it. Per kind: bottom/top m up her design frame of the part of her that floats (Dead Iron's 0.45..1.95 where not given), sealed the share of that box that keeps water out (the heavy kinds' chosen to float as Dead Iron's do, 0.45 of her weight wholly under), floodRate/drainRate how fast her cab fills and empties (per s), filler her fuel filler (design frame, from Data/Fix/works.json), electrics her starter's height (0.55 of her intake's where not given). exhaust.seep: water up a stopped engine's exhaust into her cylinders, per s per m its outlet (each kind's water.exhaust) is under.",
  "rho": 1000,
  "cd": {
   "front": 0.9,
@@ -26,6 +26,9 @@
  },
  "fuel": {
   "ingest": 0.02
+ },
+ "exhaust": {
+  "seep": 0.012
  },
  "wadeShare": 0.8,
  "kinds": {

@@ -107,6 +107,38 @@ come off after it). 56 kg, £140. Rear springs 35 % stiffer and damped 25 % more
 a Ranger standing still sits about 2.5 cm higher at the back (SimTest). Fits every wheeled kind and
 the box trailer; not the Thane (no axles) or the Sixty (her springs are too short for it).
 
+## V2: engine, fuel, electrics and the wading kit
+
+Twelve upgrades in the family `engine`, all for a vehicle with an engine (`needs`), so never a trailer.
+Each against the same Ranger without it in SimTest `engine_upgrades_test`:
+
+| Upgrade | Point | What it changes in her tuning | Checked |
+|---|---|---|---|
+| Injection pump tune `pumpTune` | bay, on her engine | `engine.power` x1.12, `fuelSystem.bsfc` x1.05 | further against the same brakes, more fuel, more heat |
+| Turbo kit `turboKit` | bay, on her engine | `engine.power` x1.22, `engine.turbo.gain` +0.45 (lag below full boost) | the same, and slower to answer while it spools |
+| Auxiliary radiator `auxRadiator` | bay | `cooling.radiator` x1.35 | a tuned Ranger's pull, cooler |
+| Oil cooler `oilCooler` | front | `oil.hotThin` x0.4, `cooling.radiator` x1.08 | more oil pressure hot |
+| Long-range tanks `longRangeTank` | under | `fuelSystem.capacity` x1.75 | 210 l; the fix rules fill to and read her gauge against it |
+| Reserve can rack `jerryRack` | rear | `fuelSystem.capacity` +40 | 160 l |
+| Second battery `secondBattery` | under | `electrics.internal` x0.6, `electrics.crankDrain` x0.55 | cranks faster half-flat, drains slower |
+| Heavy-duty dynamo `bigDynamo` | bay, on her engine | `electrics.chargeRate` x1.8, `electrics.chargeRpm` x0.9 | charges faster |
+| Cold-start heater `coldStart` | bay, on her engine | `engine.firstStart.missCold` x0.35, `engine.starter.fireRpm` x0.85, `electrics.crankDrain` x1.1 | a cold Ranger on a tired battery catches |
+| Fuel water trap `waterTrap` | bay | `fuelSystem.water.reach` +0.25 | water at 0.6 in her filter doesn't reach her engine |
+| Raised breathers `breathers` | bay | `water.vent` +1 m | no water in her fuel standing over her filler |
+| Stack exhaust `stackExhaust` | roof | `water.exhaust` +1.6 m, `engine.power` x0.98 | stopped 90 s in water over her exhaust: dry, starts |
+
+The wading kit is her snorkel (Dead Iron's own add-on part, in the book with her engine parts), the
+raised breathers and the stack exhaust: with all three a Ranger crosses a ford 15 cm over her intake
+that drowns a standard one, engine and fuel dry (SimTest).
+
+What V2 added to the truck sim, each 1 or 0 as she comes so nothing changes without an upgrade (the
+Dead Iron traces still match): `engine.power` (her torque curve's scale; `FullTorqueOf`, her radiator
+still sized for her own curve, `CurveTorque`), `cooling.radiator` (her radiator's share), `fuelSystem.
+capacity` read into `VehicleSpec` (and `DeadIronFix::TankLitres`: the fix rules use her own sim's tank;
+`ADITruck::UseSim` points her state at the spec she is stepped with), `water.vent` and `water.exhaust`
+(Docs/VehicleSim.md "Water"). The exhaust rule is new for every truck in the game's water model: stall
+or stop with her exhaust under and she fills, as a real one would.
+
 ## Recovery gear (V3)
 
 Twelve rows in family `recovery`, their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
@@ -124,7 +156,7 @@ tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
 | `cableLong` | front, `winchLine` | `maxCable` +25 m |
 | `ptoDrive` | pto | `speed` x1.35, `efficiency` x1.2 (more drag on her crank; nothing to an electric winch) |
 | `bullbar` | front | guard, zone `front`, takes 85 % |
-| `sumpGuard` | under | guard, zone `under`, takes 90 % (her track rod too) |
+| `sumpGuard` | `sump` (new point, below) | guard, zone `under`, takes 90 % (her track rod too) |
 | `rockSliders` | `sills` (new point, below) | guard, zone `sills`, takes 85 % |
 | `plankMounts` | rear | `kit`: two more planks |
 
@@ -148,8 +180,16 @@ sills: along her sides between her ends, low, hit from the side). In `UDIConditi
 the guard by `GuardBend` (4 x the depth it took); her panels, and her track rod, get what's left; the
 guard itself is dented by the whole knock where its shape is hit.
 
-**Sills point**: a truck with a cab, doors and two or more axles gets `sills` (under her doors, between
-her first two axles, as wide as her doors plus 0.3 m; strength her underside's).
+**Sills and sump points**: a truck with a cab, doors and two or more axles gets `sills` (under her doors,
+between her first two axles, as wide as her doors plus 0.3 m; strength her underside's). A truck with an
+engine and axles gets `sump` (under her engine's front, between her front axle and her bumper, at least
+0.3 m long; strength her underside's).
+
+**Room at her front and tail** (`offset`, upgrades.py `check_room`): a winch drum low ahead of her bumper
+face (z 0 to 0.17 m, y -0.29 to -0.07 m about her bumper's middle), its line just ahead of it (to 0.2 m),
+the bullbar's rails ahead of that (0.2 to 0.25 m, the low rail parted for the line, its two legs back to
+her bumper at the outer ends), and V2's oil cooler raised above the winch (y 0.06 to 0.36 m). At her
+tail the plank mounts' rail runs across the top of the reserve can rack, on two brackets outboard of it.
 
 Left for later: a second, separate winch (one each end) needs a second hook in the recovery world; the
 ground anchor goes with the Thane's recovery spade in V5.
@@ -161,6 +201,7 @@ ground anchor goes with the Thane's recovery spade in V5.
   no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;
   her tuning changing and changing back, worn halfway, edits to what she's built as refused; her rear
   sitting up on the proving ground; wear; arrivals (about 20 % of old trucks, never a new one).
+- SimTest `engine_upgrades_test` (V2): the table above.
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
   `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving
@@ -176,7 +217,12 @@ ground anchor goes with the Thane's recovery spade in V5.
 ## Adding an upgrade (V1 onwards)
 
 1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits (and a
-   `slot` if it can't be on her with another of its kind).
+   `slot` if it can't be on her with another of its kind), and its `offset` in the point (m: across, up,
+   along from its middle): its box (size about offset) must lie in the point's box (else "no room for it
+   on her ...") and share none of it with another upgrade at that point, unless the two share a slot
+   (the tool and SimTest refuse an overlap), so any set of them can be on her with nothing drawn through
+   anything else. Keys a row may also have: `needs` ("engine"), `on` ("springs", "engine": what it hangs
+   on), `open` (her bonnet must be open to reach it).
 2. Its model: a function in the tool's `MODELS` that builds it from her parts (boxes in her style; paint
    surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar).
 3. Run the tool, then SimTest; if it needs a new effect the sim doesn't have, that comes first.

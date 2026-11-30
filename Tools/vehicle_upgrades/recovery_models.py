@@ -6,13 +6,17 @@ the part's frame: glTF metres, x her left, y up, z forward, with the fitting poi
 surfaces are paint_frame, bare steel raw_steel. No two faces share a plane (every touching box is set in or
 out by a few millimetres), so nothing z-fights.
 
-Where they sit on her front, so they never cut each other (and the cab and lights upgrades' lamps stay
-clear on top of her bumper): a winch drum (slot winchDrum) hangs ahead of her bumper face, from 4 mm out
-to D (0.224 m); its line (slot winchLine: a hawse or a roller fairlead) just ahead of the drum, to
-0.248 m; the bullbar's rails from 0.25 m out.
+Where they sit on her front, inside her front point's box (0.25 m either side of her bumper face) and each
+inside its own row's box (offset and size, so upgrades.py check_room keeps them clear of each other and of
+the oil cooler above): a winch drum (slot winchDrum) low ahead of her bumper face, from 4 mm out to D; its
+line (slot winchLine: a hawse or a roller fairlead) just ahead of the drum; the bullbar's rails from BAR
+out, its low rail parted in the middle for the line. The bullbar's two legs back to her bumper sit at its
+outer ends, clear of everything in the middle. The cab and lights upgrades' lamps stay clear on top of her
+bumper.
 """
-D = 0.224          # how far ahead of her bumper face a winch drum reaches
-BAR = 0.25         # where the bullbar's rails start
+D = 0.17           # how far ahead of her bumper face a winch drum reaches
+BAR = 0.2          # where the bullbar's rails start (to 0.25: the front of her front point)
+Y0 = -0.285        # a winch's cradle floor, below the middle of her bumper (rows' boxes: -0.29 up)
 
 
 def models(Model, part, bounds, r4):
@@ -38,8 +42,7 @@ def models(Model, part, bounds, r4):
             bolts.append(r4((x + 0.006 * s, y, z)))
 
     def drum_y(m, p):
-        by, ty, _ = front(m, p)
-        return by - 0.04    # the cradle's floor: just under her bumper
+        return Y0
 
     def drum(m, u, p, width, motor=False, twin=False):
         """A winch: a cradle plate, an end housing each side, the drum between (two drums and a middle
@@ -127,8 +130,9 @@ def models(Model, part, bounds, r4):
         W = min(bw, u['size'][0])
         a = W / 2 - 0.12
         z0, z1 = BAR, BAR + 0.05
-        md.box('paint_frame', (-(W / 2 - 0.05), by - 0.02, z0), (W / 2 - 0.05, by + 0.04, z1))
-        top = ty + 0.28
+        for s in (-1, 1):   # (parted in the middle, where the winch's line comes out)
+            md.box('paint_frame', (min(s * 0.2, s * (W / 2 - 0.05)), by - 0.02, z0), (max(s * 0.2, s * (W / 2 - 0.05)), by + 0.04, z1))
+        top = min(ty + 0.28, 0.345)
         md.box('paint_frame', (-(a + 0.025), top, z0), (a + 0.025, top + 0.05, z1))
         for x in (-a, a):
             md.box('paint_frame', (x - 0.03, by + 0.03, z0 + 0.005), (x + 0.03, top + 0.045, z1 - 0.005))
@@ -145,20 +149,11 @@ def models(Model, part, bounds, r4):
         return md, bolts, []
 
     def sump_guard(m, u, p):
-        """A plate under her engine's front, ahead of her front axle, turned up at its sides, on four
-        brackets bolted up to her frame."""
+        """A plate under her engine's front, ahead of her front axle (her sump point), turned up at its
+        sides, on four brackets bolted up to her frame."""
         md, bolts = Model(), []
-        at = p['at']
-        eng = part(m, 'engine')
-        ax = sorted((q for q in m['parts'] if q['id'].startswith('axle') and q['id'][4:].isdigit()), key=lambda q: -q['pivot'][2])
-        bump = part(m, 'bumper')
-        elo, ehi = bounds(eng) if eng else ((-0.3, at[1] + 0.3, at[2] - 0.5), (0.3, at[1] + 0.8, at[2] + 0.5))
-        z0 = (bounds(ax[0])[1][2] + 0.03) if ax else elo[2]
-        z1 = (bounds(bump)[0][2] - 0.03) if bump else ehi[2]
-        if z1 - z0 < 0.3:
-            z1 = z0 + 0.3
-        y = elo[1] - 0.08
-        z0, z1, y = z0 - at[2], z1 - at[2], y - at[1]
+        z1 = p['size'][2] / 2
+        z0, y = -z1, 0.0
         md.box('paint_frame', (-0.4, y, z0), (0.4, y + 0.008, z1))
         for s in (-1, 1):
             x0, x1 = (0.388, 0.396) if s > 0 else (-0.396, -0.388)
@@ -186,16 +181,19 @@ def models(Model, part, bounds, r4):
         return md, bolts, []
 
     def plank_mounts(m, u, p):
-        """Two brackets at her tail, a rail across them, a clamp on each: where her extra planks ride."""
+        """Two brackets at her tail, outboard of a reserve can rack, a rail across their tops and a clamp on
+        each: her extra planks ride across the top, over the rack."""
         md, bolts = Model(), []
-        for x in (-0.5, 0.5):
-            md.box('paint_frame', (x - 0.02, -0.05, -0.12), (x + 0.02, 0.25, -0.004))
-            md.box('paint_frame', (x - 0.05, 0.252, -0.135), (x + 0.05, 0.264, -0.01))
-            md.box('raw_steel', (x - 0.035, 0.266, -0.1), (x + 0.035, 0.28, -0.03))
+        for x in (-0.6, 0.6):
+            md.box('paint_frame', (x - 0.02, -0.05, -0.12), (x + 0.02, 0.27, -0.004))
+            md.box('paint_frame', (x - 0.05, 0.314, -0.135), (x + 0.05, 0.326, -0.01))
+            md.box('raw_steel', (x - 0.035, 0.328, -0.1), (x + 0.035, 0.342, -0.03))
+            s = 1 if x > 0 else -1
             for y in (0.0, 0.18):
-                md.box('raw_steel', (x + 0.022, y - 0.011, -0.08), (x + 0.034, y + 0.011, -0.058))
-                bolts.append(r4((x + 0.028, y, -0.069)))
-        md.box('paint_frame', (-0.56, 0.08, -0.105), (0.56, 0.12, -0.075))
+                xb = x + 0.022 * s
+                md.box('raw_steel', (min(xb, xb + 0.012 * s), y - 0.011, -0.08), (max(xb, xb + 0.012 * s), y + 0.011, -0.058))
+                bolts.append(r4((x + 0.028 * s, y, -0.069)))
+        md.box('paint_frame', (-0.66, 0.272, -0.105), (0.66, 0.312, -0.075))
         return md, bolts, []
 
     def pto_drive(m, u, p):

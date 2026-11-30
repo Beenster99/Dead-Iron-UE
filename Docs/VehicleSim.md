@@ -118,6 +118,12 @@ truck sim needs another file). Two models:
     leak down), drying over `dryTime` s, faster running warm;
   - water in her fuel: her filler (per kind, from Data/Fix/works.json) under water adds to the fault
     `fuelFilter.water` Dead Iron already has.
+    Her tank's vent stands `water.vent` (her own JSON, 0 as she comes) above her filler: raised
+    breathers (a vehicle upgrade) lift it;
+  - her exhaust: her outlet (`water.exhaust`, m up her design frame, per kind) under water while her
+    engine is stopped (not turning, not on the starter) lets water run back up into her cylinders, the
+    same `engine.water` as her intake drinks (`exhaust.seep` per s per m under). Running, it blows clear.
+    A stack exhaust (a vehicle upgrade) lifts the outlet.
   `SafeWadeDepth(spec, snorkel)` is her safe ford at a walk (intake height times `wadeShare`, Dead Iron's
   `access.ts`), for anything that grades fords. `SimTest/Vehicle/wading_test.cpp` checks each kind's safe
   ford and drowning depth, a car floated off in spate (and a Ranger not), broadside against nose-on

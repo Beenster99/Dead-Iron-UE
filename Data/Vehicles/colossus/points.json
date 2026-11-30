@@ -133,6 +133,22 @@
    "strengthKg": 400
   },
   {
+   "id": "sump",
+   "type": "sump",
+   "label": "sump",
+   "at": [
+    0.0,
+    1.07,
+    3.35
+   ],
+   "size": [
+    0.9,
+    0.3,
+    0.84
+   ],
+   "strengthKg": 400
+  },
+  {
    "id": "axle0",
    "type": "axle",
    "label": "front axle",
