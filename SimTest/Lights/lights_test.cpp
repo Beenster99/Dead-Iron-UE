@@ -216,7 +216,9 @@ int main()
 		bool bIn = true, bReach = true, bHigh = true;
 		for (const SocketSpot& K : *So)
 		{
-			bIn = bIn && B->Inside(K.X, K.Y, K.Z);
+			// (Its face, a few cm out from the wall it's on.)
+			const double A = K.Yaw * 3.14159265358979 / 180.0;
+			bIn = bIn && B->Inside(K.X + 5.0 * std::cos(A), K.Y + 5.0 * std::sin(A), K.Z);
 			const double Up = K.Z - (B->OZ + B->Floor);
 			bHigh = bHigh && Up > 60 && Up < 200;
 		}
