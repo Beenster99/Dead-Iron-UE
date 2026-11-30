@@ -37,7 +37,9 @@ public:
 	void HostDrop();
 	// Host: put down with its bottom's middle at Where (its rotation the way it faces).
 	void HostPutDown(const FTransform& Where);
-	void HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal);
+	// bSnap: its eye brought to the hook (the engine crane's); else it stays where it is, hung from the hook
+	// on a sling to its eye (the overhead hoist's, which takes hold from a little way off).
+	void HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap = true);
 	// Host: hung on a hook in the blast or paint room (Rooms/DIRoomsSubsystem: Room, its Hook, turned
 	// Turn eighths of a turn), standing still at Where. Picked up again with HostHold.
 	void HostHang(int32 Room, int32 OnHook, uint8 Turn, const FTransform& Where);

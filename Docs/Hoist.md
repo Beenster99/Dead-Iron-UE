@@ -24,10 +24,26 @@ mouse will do. The remote works from anywhere (radio), but you must be near the 
 
 What the hook takes:
 
+The hook takes hold by a short sling, so it needn't be dead on (0.5.2: the person couldn't get it to meet
+a bumper or the engine's eye when it had to be within 35 to 60 cm of each). The beam runs across the bay,
+so the trolley and the chain bring the hook along the beam and up or down, and the truck must be parked
+roughly under it. While nothing is in reach the prompt names the nearest thing it could take and says
+what to do: "The hook to her engine's lifting eye: trolley 0.4 m left, hook 0.6 m down", and "it's 0.3 m
+too far from under the beam: move her under it" when the truck must be moved. Sim/Hoist's `Reach`:
+
+| What | Across the floor | Under it | Over it |
+|---|---|---|---|
+| An engine's or gearbox's lifting eye (`EyeReach`) | 0.6 m | 0.25 m | 1.2 m |
+| The middle of a bumper (`BumperReach`) | 1.0 m | 0.3 m | 1.8 m |
+
+A part hooked from a little way off stays where it is, hung on a chain sling drawn from the hook to its
+eye (the engine crane's hook still brings the eye to the hook). It goes into its place in a truck when its
+eye comes within 50 cm of where the eye sits there. A truck's front bumper taken off her takes no bridle.
+
 - **An engine or gearbox by its lifting eye.** In a truck, once its bolts are out (Docs/Workshop.md), it lifts
   out (the same rules as the engine crane's hook); lying loose, it is picked up. Lowered onto its place in
   a truck, it goes back in, loose, for its bolts. Anywhere else, Left mouse lets it down where it hangs.
-- **A truck by her front or back bumper.** Bring the hook to within 60 cm of the middle of her bumper:
+- **A truck by her front or back bumper.** Bring the hook near the middle of her bumper (table above):
   a two-leg bridle goes to its ends and that end comes up as you lift. Her other wheels stay on the floor.
 - **A truck whole.** Bring the hook over her middle (within 1.2 m) and 0.1 to 2.6 m above her roof: a
   four-leg sling to her frame over her front and back axles lifts her level. (A Ranger has the headroom
@@ -66,7 +82,11 @@ OVERLOAD. A load of 2.5 times the rating tears the hook off.
 ## The hands-off check
 
 `Tools/hoist_test.ps1` (`-DIHoistTest`, `Hoist/DIHoistTest.h`) plays the Yard and the estate as a player
-would, with the real keys: takes the remote from its cradle, runs the hook over the Ranger's back bumper
-(she is first moved so that bumper is under the runway, as a player would back her there: in the bay the
-beam is over her engine), hooks her, lifts her back wheels off the floor, checks she hangs still under 10 t, lets her down, unhooks her and hangs the
-remote back. `Tools/release/package.ps1` runs it on every release.
+would, with the real keys: takes the remote from its cradle, then for her back bumper, her front bumper
+and her engine's lifting eye in turn parks the Ranger roughly under the runway (the bumpers 40 and 80 cm
+off its line, as a player would; the check moves her), runs the trolley over the point, lets the hook down
+to a little way over it and hooks it with Left mouse. Each bumper: her wheels at that end come off the
+floor, she hangs still under 10 t, Down lets her down and Left mouse unhooks her. Her engine, bolted in as
+she comes: the hook meeting its eye says what still holds it (unbolted, it lifts it out). Then it hangs
+the remote back. `SimTest/Hoist` checks the reach, and every truck's bumpers with the runway 0.7 m off
+them. `Tools/release/package.ps1` runs it on every release.

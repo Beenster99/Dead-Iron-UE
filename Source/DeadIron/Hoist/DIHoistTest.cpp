@@ -16,6 +16,8 @@
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Workshop/DIPartShapes.h"
+#include "Workshop/DITeardownComponent.h"
 
 using DeadIronHoist::ERig;
 
@@ -108,26 +110,72 @@ bool ADIHoistTest::StandAndLook(APawn* Me, const FVector& Look, const FVector& F
 	return bMoved;
 }
 
-FVector ADIHoistTest::Bumper() const
+FVector ADIHoistTest::Point() const
 {
 	const ADITruck* T = Her.Get();
 	if (!T || !T->Sim()) return FVector::ZeroVector;
-	const auto& B = T->Sim()->Spec().Body;
-	return T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronSim::V3(0, B.RubY, FMath::Max(B.RubEnds0, B.RubEnds1))));
+	if (Target == ETarget::Engine)
+	{
+		// Her engine's lifting eye, where the hoist sees it (her drawn engine).
+		const UDITeardownComponent* TD = T->FindComponentByClass<UDITeardownComponent>();
+		const DeadIronWorkshop::Register* Reg = TD ? TD->Reg() : nullptr;
+		if (!Reg) return FVector::ZeroVector;
+		for (const DeadIronWorkshop::Place& P : Reg->Places)
+		{
+			const FName N(UTF8_TO_TCHAR(P.Id.c_str()));
+			if (!P.bEye || !N.ToString().Contains(TEXT("engine")) || TD->IsGone(N)) continue;
+			if (const UStaticMeshComponent* M = TD->MeshOf(N)) return M->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(TD->Kind(), P.Eye));
+		}
+		return FVector::ZeroVector;
+	}
+	return T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronHoist::BumperMiddle(T->Sim()->Spec(), Target == ETarget::Front)));
 }
 
-int32 ADIHoistTest::BackWheelsDown() const
+FString ADIHoistTest::PointName() const
+{
+	return Target == ETarget::Front ? TEXT("her front bumper") : Target == ETarget::Back ? TEXT("her back bumper") : TEXT("her engine's lifting eye");
+}
+
+FString ADIHoistTest::Tag(const TCHAR* Step) const
+{
+	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), Step);
+}
+
+int32 ADIHoistTest::WheelsDown(bool bFrontEnd) const
 {
 	const ADITruck* T = Her.Get();
 	if (!T) return 0;
-	// Her nose is her design frame's -Y; a back wheel is behind her middle.
+	// Her nose is her design frame's -Y; a front wheel is ahead of her middle, a back one behind.
 	const FTransform F = T->DesignFrame();
 	const FVector Nose = -F.GetUnitAxis(EAxis::Y);
 	int32 N = 0;
 	for (const FDIDrawnWheel& W : T->Wheels())
-		if (FVector::DotProduct(W.Foot - F.GetLocation(), Nose) < 0.0 && W.bContact) N++;
+		if ((FVector::DotProduct(W.Foot - F.GetLocation(), Nose) > 0.0) == bFrontEnd && W.bContact) N++;
 	return N;
 }
+
+FVector ADIHoistTest::OffLine(const FVector& At) const
+{
+	const ADIOverheadHoist* H = Hoist.Get();
+	if (!H) return FVector::ZeroVector;
+	const FVector Rail = H->RailDir().GetSafeNormal2D();
+	const FVector Off = (At - H->GetActorLocation()) * FVector(1, 1, 0);
+	return Off - Rail * FVector::DotProduct(Off, Rail);
+}
+
+FVector ADIHoistTest::WantOff() const
+{
+	// Parked roughly, as a player would: her front bumper 80 cm off the beam's line toward her nose (her
+	// back then clears the drums at the shed's back), her back bumper 40 cm off behind her, her engine's eye
+	// under it.
+	const ADITruck* T = Her.Get();
+	if (!T) return FVector::ZeroVector;
+	const FVector Nose = (-T->DesignFrame().GetUnitAxis(EAxis::Y)).GetSafeNormal2D();
+	const float Cm = Target == ETarget::Front ? 80.f : Target == ETarget::Back ? -40.f : 0.f;
+	return Nose * Cm;
+}
+
+float ADIHoistTest::HookOver() const { return Target == ETarget::Front ? 100.f : Target == ETarget::Back ? 60.f : 40.f; }
 
 bool ADIHoistTest::Toward(float Now, float Want, float Near, EDIKey Less, EDIKey More)
 {
@@ -149,11 +197,16 @@ void ADIHoistTest::StandByHook(APawn* Me)
 	// A couple of metres off her tail, under the runway's line, the beam running to the right as you look.
 	const FVector Rail = H->RailDir().GetSafeNormal2D();
 	const FVector Ahead(-Rail.Y, Rail.X, 0.0);   // the rail turned 90 degrees left: right is along the rail
-	const FVector B = Bumper();
+	const FVector B = Point();
 	const FVector Look = B + FVector(0, 0, 80);
 	FVector From = B - Ahead * 260.f;
-	// (The side of the runway away from her.)
-	if (Her.IsValid() && FVector::DotProduct(Her->GetActorLocation() - B, -Ahead) > 0.0) From = B + Ahead * 260.f;
+	// (The side of the runway away from her; for her engine, beside her along the beam.)
+	if (Target == ETarget::Engine)
+	{
+		From = B + Rail * 260.f;
+		if (FVector::DotProduct(From - H->GetActorLocation(), Rail) > H->RailLength()) From = B - Rail * 260.f;
+	}
+	else if (Her.IsValid() && FVector::DotProduct(Her->GetActorLocation() - B, -Ahead) > 0.0) From = B + Ahead * 260.f;
 	StandAndLook(Me, Look, From);
 	// The eyes along the line square to the rail, so the remote's right is the beam's east.
 	if (AController* C = Me->GetController())
@@ -236,49 +289,48 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 	}
 	case EStep::Under:
 	{
-		// Her back bumper under the runway's line, as a player would back her there: she's moved square
-		// to the rail, on the floor as she stands. (In the bay the beam is over her engine: her front bumper
-		// would need her backed into the shed's back wall, her back one has her nose out of the door.)
-		const FVector B = Bumper();
-		const FVector Rail = H->RailDir().GetSafeNormal2D();
-		const FVector Off = B - H->GetActorLocation();
-		const FVector Across = (Off - Rail * FVector::DotProduct(Off, Rail)) * FVector(1, 1, 0);
-		const float Along = FVector::DotProduct(Off, Rail);
+		// The point brought under the runway's line roughly, as a player would park her: she's moved across
+		// the floor, square to the rail, and left to settle.
+		const FVector B = Point();
+		if (B.IsZero())
+		{
+			Fail(Tag(TEXT("under")), FString::Printf(TEXT("she has no %s"), *PointName()));
+			return;
+		}
+		const float Along = FVector::DotProduct(B - H->GetActorLocation(), H->RailDir().GetSafeNormal2D());
 		if (Along < 50.f || Along > H->RailLength() - 50.f)
 		{
-			Fail(TEXT("hoist:drive-under"), FString::Printf(TEXT("her bumper is %.0f cm along a %.0f cm runway: out of its reach"), Along, H->RailLength()));
+			Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s is %.0f cm along a %.0f cm runway: out of its reach"), *PointName(), Along, H->RailLength()));
 			return;
 		}
 		DeadIronSim::TruckState* S = T->SimState();
-		const DeadIronSim::V3 D = DITruckFrame::FromUnreal(-Across);
+		const DeadIronSim::V3 D = DITruckFrame::FromUnreal(WantOff() - OffLine(B));
 		S->Pos.x += D.x;
 		S->Pos.z += D.z;
 		S->Vel = DeadIronSim::V3(0, 0, 0);
 		S->AngVel = DeadIronSim::V3(0, 0, 0);
-		UE_LOG(LogDeadIron, Log, TEXT("hoist: her bumper was %.0f cm off the runway's line; moved under it"), Across.Size());
+		UE_LOG(LogDeadIron, Log, TEXT("hoist: %s was %.0f cm off the runway's line; parked %.0f cm off it"), *PointName(), OffLine(B).Size(), WantOff().Size());
 		Go(EStep::Settle);
 		return;
 	}
 	case EStep::Settle:
 	{
 		if (StepAge < 3.0) return;
-		const FVector B = Bumper();
-		const FVector Off = B - H->GetActorLocation();
-		const FVector Rail = H->RailDir().GetSafeNormal2D();
-		const float Across = ((Off - Rail * FVector::DotProduct(Off, Rail)) * FVector(1, 1, 0)).Size();
-		if (Across > 25.f)
+		const FVector B = Point();
+		const float Err = (OffLine(B) - WantOff()).Size();
+		if (Err > 25.f)
 		{
-			Fail(TEXT("hoist:drive-under"), FString::Printf(TEXT("her bumper settled %.0f cm off the runway's line"), Across));
+			Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s settled %.0f cm from where she was put"), *PointName(), Err));
 			return;
 		}
-		if (BackWheelsDown() < 2)
+		if (WheelsDown(true) < 2 || WheelsDown(false) < 2)
 		{
-			Fail(TEXT("hoist:drive-under"), FString::Printf(TEXT("only %d back wheels on the floor before lifting"), BackWheelsDown()));
+			Fail(Tag(TEXT("under")), FString::Printf(TEXT("not on her wheels before lifting (%d front, %d back down)"), WheelsDown(true), WheelsDown(false)));
 			return;
 		}
-		BumperWas = B;
-		Pass(TEXT("hoist:drive-under"));
-		Go(EStep::Take);
+		PointWas = B;
+		Pass(Tag(TEXT("under")));
+		Go(Kit->Carrying() == R ? EStep::Travel : EStep::Take);
 		return;
 	}
 	case EStep::Take:
@@ -312,61 +364,101 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge > 0.5 && !HintSays(TEXT("Hoist remote")))
 		{
-			Fail(TEXT("hoist:travel"), TEXT("no remote prompt with the remote in hand"));
+			Fail(Tag(TEXT("travel")), TEXT("no remote prompt with the remote in hand"));
 			return;
 		}
-		const float Want = FVector::DotProduct(Bumper() - H->GetActorLocation(), H->RailDir());
+		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
 		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > 1.0)
 		{
 			if (StepAge < 2.0) return;   // (stopped, the swing settling)
 			if (FMath::Abs(H->TrolleyX() - Want) > 25.f)
 			{
-				Fail(TEXT("hoist:travel"), FString::Printf(TEXT("the trolley stopped %.0f cm from over her back bumper"), H->TrolleyX() - Want));
+				Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley stopped %.0f cm from over %s"), H->TrolleyX() - Want, *PointName()));
 				return;
 			}
-			Pass(TEXT("hoist:travel"));
+			Pass(Tag(TEXT("travel")));
 			Go(EStep::Lower);
 			return;
 		}
-		if (StepAge > 60.0) Fail(TEXT("hoist:travel"), FString::Printf(TEXT("the trolley at %.0f cm, wanted %.0f"), H->TrolleyX(), Want));
+		if (StepAge > 60.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley at %.0f cm, wanted %.0f"), H->TrolleyX(), Want));
 		return;
 	}
 	case EStep::Lower:
 	{
-		const float Want = Bumper().Z + 15.f;
+		// On the way down, before it's in reach, the prompt says how to bring the hook to it.
+		if (StepAge > 0.5 && StepAge < 0.6 && H->Offer().What == FDIHoistOffer::EWhat::Nothing && !HintSays(TEXT("The hook to")) && !HintSays(TEXT("The hook:")))
+		{
+			Fail(Tag(TEXT("lower")), TEXT("no hook line in the prompt"));
+			return;
+		}
+		const float Want = Point().Z + HookOver();
 		if (Toward(H->HookWorld().Z, Want, 6.f, EDIKey::HoistDown, EDIKey::HoistUp))
 		{
 			if (StepAge < 1.5) return;
-			Pass(TEXT("hoist:lower"));
+			Pass(Tag(TEXT("lower")));
 			Go(EStep::Rig);
 			return;
 		}
-		if (StepAge > 60.0) Fail(TEXT("hoist:lower"), FString::Printf(TEXT("the hook at %.0f cm, wanted %.0f"), H->HookWorld().Z, Want));
+		if (StepAge > 60.0) Fail(Tag(TEXT("lower")), FString::Printf(TEXT("the hook at %.0f cm, wanted %.0f"), H->HookWorld().Z, Want));
 		return;
 	}
 	case EStep::Rig:
 	{
-		if (H->RiggedTruck() == T)
+		const FDIHoistOffer O = H->Offer();
+		if (Target == ETarget::Engine)
 		{
-			if (H->RigKind() != ERig::Rear)
+			// The hook meets her engine's eye: it offers to lift it out, or says what's still holding it in.
+			if (H->Hung())
 			{
-				Fail(TEXT("hoist:rig"), FString::Printf(TEXT("rigged by %s, not her back bumper"), UTF8_TO_TCHAR(DeadIronHoist::RigName(H->RigKind()))));
+				PointWas = H->Hung()->GetActorLocation();
+				Pass(Tag(TEXT("rig")));
+				Go(EStep::Lift);
 				return;
 			}
-			Pass(TEXT("hoist:rig"));
+			if (StepAge < 0.3) return;
+			if (O.What == FDIHoistOffer::EWhat::TakePart && O.Part.ToString().Contains(TEXT("engine")))
+			{
+				if (!bTapped)
+				{
+					bTapped = true;
+					Tap(EDIKey::Work);
+				}
+				if (StepAge > 4.0) Fail(Tag(TEXT("rig")), TEXT("Left mouse at her engine's eye didn't hook it"));
+				return;
+			}
+			if (O.What == FDIHoistOffer::EWhat::Nothing && O.Text.StartsWith(TEXT("the engine")))
+			{
+				// (Still bolted in, as she comes: the hook has met the eye, which is what's checked here.)
+				UE_LOG(LogDeadIron, Log, TEXT("hoist: at her engine's eye the hook says: %s"), *O.Text);
+				Pass(Tag(TEXT("rig")));
+				Go(EStep::Stow);
+				return;
+			}
+			Fail(Tag(TEXT("rig")), FString::Printf(TEXT("the hook %.0f cm over her engine's eye doesn't meet it (it says: %s; %s)"), H->HookWorld().Z - Point().Z, *O.Text, *Hints()));
+			return;
+		}
+		const ERig Want = Target == ETarget::Front ? ERig::Front : ERig::Rear;
+		if (H->RiggedTruck() == T)
+		{
+			if (H->RigKind() != Want)
+			{
+				Fail(Tag(TEXT("rig")), FString::Printf(TEXT("rigged by %s, not %s"), UTF8_TO_TCHAR(DeadIronHoist::RigName(H->RigKind())), *PointName()));
+				return;
+			}
+			Pass(Tag(TEXT("rig")));
 			Go(EStep::Lift);
 			return;
 		}
 		if (StepAge < 0.3) return;
-		const FDIHoistOffer O = H->Offer();
-		if (O.What != FDIHoistOffer::EWhat::RigTruck || O.Rig != ERig::Rear)
+		if (O.What != FDIHoistOffer::EWhat::RigTruck || O.Rig != Want)
 		{
-			Fail(TEXT("hoist:rig"), FString::Printf(TEXT("the hook doesn't offer her back bumper (it says: %s)"), *O.Text));
+			Fail(Tag(TEXT("rig")), FString::Printf(TEXT("the hook doesn't offer %s from %.0f cm off it and %.0f cm over (it says: %s)"), *PointName(), OffLine(Point()).Size(),
+				H->HookWorld().Z - Point().Z, *O.Text));
 			return;
 		}
-		if (!HintSays(TEXT("hook her back bumper")))
+		if (!HintSays(FString::Printf(TEXT("hook %s"), *PointName())))
 		{
-			Fail(TEXT("hoist:rig"), TEXT("the prompt doesn't say Left mouse hooks her back bumper"));
+			Fail(Tag(TEXT("rig")), FString::Printf(TEXT("the prompt doesn't say Left mouse hooks %s"), *PointName()));
 			return;
 		}
 		if (!bTapped)
@@ -374,79 +466,97 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			bTapped = true;
 			Tap(EDIKey::Work);
 		}
-		if (StepAge > 4.0) Fail(TEXT("hoist:rig"), TEXT("Left mouse at her back bumper didn't hook her"));
+		if (StepAge > 4.0) Fail(Tag(TEXT("rig")), FString::Printf(TEXT("Left mouse at %s didn't hook her"), *PointName()));
 		return;
 	}
 	case EStep::Lift:
 		Key(EDIKey::HoistUp, true);
 		PeakKg = FMath::Max(PeakKg, H->LoadKg());
-		if (BackWheelsDown() == 0 && Bumper().Z - BumperWas.Z > 20.f)
+		if (Target == ETarget::Engine)
+		{
+			if (StepAge < 3.0) return;
+			Key(EDIKey::HoistUp, false);
+			const float Up = H->Hung() ? float(H->Hung()->GetActorLocation().Z - PointWas.Z) : 0.f;
+			if (Up < 15.f)
+			{
+				Fail(Tag(TEXT("lift")), FString::Printf(TEXT("her engine came up %.0f cm"), Up));
+				return;
+			}
+			Pass(Tag(TEXT("lift")));
+			Go(EStep::Stow);
+			return;
+		}
+		if (WheelsDown(Target == ETarget::Front) == 0 && Point().Z - PointWas.Z > 20.f)
 		{
 			Key(EDIKey::HoistUp, false);
-			UE_LOG(LogDeadIron, Log, TEXT("hoist: her back up %.0f cm, %.0f kg on the hook"), Bumper().Z - BumperWas.Z, H->LoadKg());
-			Pass(TEXT("hoist:lift"));
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: %s up %.0f cm, %.0f kg on the hook"), *PointName(), Point().Z - PointWas.Z, H->LoadKg());
+			Pass(Tag(TEXT("lift")));
 			Go(EStep::Hold);
 			return;
 		}
 		if (H->RiggedTruck() != T)
 		{
-			Fail(TEXT("hoist:lift"), TEXT("the hook let go of her while lifting"));
+			Fail(Tag(TEXT("lift")), TEXT("the hook let go of her while lifting"));
 			return;
 		}
 		if (StepAge > 45.0)
-			Fail(TEXT("hoist:lift"), FString::Printf(TEXT("after 45 s her bumper up %.0f cm, %d back wheels still down, %.0f kg on the hook%s"), Bumper().Z - BumperWas.Z, BackWheelsDown(),
-				H->LoadKg(), H->Overloaded() ? TEXT(" (OVERLOAD)") : TEXT("")));
+			Fail(Tag(TEXT("lift")), FString::Printf(TEXT("after 45 s %s up %.0f cm, %d wheels at that end still down, %.0f kg on the hook%s"), *PointName(), Point().Z - PointWas.Z,
+				WheelsDown(Target == ETarget::Front), H->LoadKg(), H->Overloaded() ? TEXT(" (OVERLOAD)") : TEXT("")));
 		return;
 	case EStep::Hold:
 	{
 		if (StepAge < 4.0) return;
 		const float Speed = T->SimState() ? float(T->SimState()->Vel.Length() * 100.0) : 0.f;
-		const float Up = Bumper().Z - BumperWas.Z;
-		if (BackWheelsDown() > 0 || Up < 15.f)
+		const float Up = Point().Z - PointWas.Z;
+		const int32 Down = WheelsDown(Target == ETarget::Front);
+		if (Down > 0 || Up < 15.f)
 		{
-			Fail(TEXT("hoist:hold"), FString::Printf(TEXT("she came down by herself (%.0f cm up, %d back wheels down)"), Up, BackWheelsDown()));
+			Fail(Tag(TEXT("hold")), FString::Printf(TEXT("she came down by herself (%.0f cm up, %d wheels at that end down)"), Up, Down));
 			return;
 		}
 		if (H->LoadKg() < 200.f || H->LoadKg() > H->RatingKg())
 		{
-			Fail(TEXT("hoist:hold"), FString::Printf(TEXT("the hook says %.0f kg (her back end should be a share of her weight, under its %.0f)"), H->LoadKg(), H->RatingKg()));
+			Fail(Tag(TEXT("hold")), FString::Printf(TEXT("the hook says %.0f kg (that end should be a share of her weight, under its %.0f)"), H->LoadKg(), H->RatingKg()));
 			return;
 		}
 		if (!HintSays(TEXT("On the hook")))
 		{
-			Fail(TEXT("hoist:hold"), TEXT("the prompt doesn't say what's on the hook"));
+			Fail(Tag(TEXT("hold")), TEXT("the prompt doesn't say what's on the hook"));
 			return;
 		}
 		UE_LOG(LogDeadIron, Log, TEXT("hoist: hanging %.0f cm up, %.0f kg on the hook (peak %.0f), moving %.1f cm/s"), Up, H->LoadKg(), PeakKg, Speed);
 		if (Speed > 15.f)
 		{
-			Fail(TEXT("hoist:hold"), FString::Printf(TEXT("she's still moving %.0f cm/s"), Speed));
+			Fail(Tag(TEXT("hold")), FString::Printf(TEXT("she's still moving %.0f cm/s"), Speed));
 			return;
 		}
-		Pass(TEXT("hoist:hold"));
+		Pass(Tag(TEXT("hold")));
 		Go(EStep::LetDown);
 		return;
 	}
 	case EStep::LetDown:
 	{
 		Key(EDIKey::HoistDown, true);
-		if (BackWheelsDown() >= 2 && H->Offer().What == FDIHoistOffer::EWhat::Unrig && StepAge > 1.0)
+		if (WheelsDown(Target == ETarget::Front) >= 2 && H->Offer().What == FDIHoistOffer::EWhat::Unrig && StepAge > 1.0)
 		{
 			Key(EDIKey::HoistDown, false);
-			Pass(TEXT("hoist:let-down"));
+			Pass(Tag(TEXT("let-down")));
 			Go(EStep::Unrig);
 			return;
 		}
 		if (StepAge > 45.0)
-			Fail(TEXT("hoist:let-down"), FString::Printf(TEXT("%d back wheels down, %.0f kg on the hook, the hook offers: %s"), BackWheelsDown(), H->LoadKg(), *H->Offer().Text));
+			Fail(Tag(TEXT("let-down")), FString::Printf(TEXT("%d wheels at that end down, %.0f kg on the hook, the hook offers: %s"), WheelsDown(Target == ETarget::Front), H->LoadKg(), *H->Offer().Text));
 		return;
 	}
 	case EStep::Unrig:
 		if (StepAge < 0.5) return;
 		if (!H->RiggedTruck())
 		{
-			Pass(TEXT("hoist:unrig"));
-			Go(EStep::Stow);
+			Pass(Tag(TEXT("unrig")));
+			// Then the next point: her back bumper, her front bumper, her engine's eye.
+			Target = Target == ETarget::Back ? ETarget::Front : ETarget::Engine;
+			// (The hook back up out of her way first.)
+			Go(EStep::Clear);
 			return;
 		}
 		if (!bTapped)
@@ -454,7 +564,12 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			bTapped = true;
 			Tap(EDIKey::Work);
 		}
-		if (StepAge > 4.0) Fail(TEXT("hoist:unrig"), FString::Printf(TEXT("Left mouse didn't unhook her (the hook offers: %s)"), *H->Offer().Text));
+		if (StepAge > 4.0) Fail(Tag(TEXT("unrig")), FString::Printf(TEXT("Left mouse didn't unhook her (the hook offers: %s)"), *H->Offer().Text));
+		return;
+	case EStep::Clear:
+		Key(EDIKey::HoistUp, StepAge < 8.0);
+		if (StepAge < 8.5) return;
+		Go(EStep::Under);
 		return;
 	case EStep::Stow:
 		if (StepAge < 0.1)

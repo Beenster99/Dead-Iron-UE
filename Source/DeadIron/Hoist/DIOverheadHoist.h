@@ -52,6 +52,12 @@ struct FDIHoistOffer
 	FName Part;
 	DeadIronHoist::ERig Rig = DeadIronHoist::ERig::None;
 	FString Text;   // "Left mouse: hook her front bumper"; or why not
+	// Nothing in reach: the nearest thing it could take (within a few metres), and what would bring the
+	// hook to it (cm): X the trolley along the runway (+ toward its east end, RailDir), Z the hook up (+) or
+	// down (-), Y how far it is too far off the runway's line for the hook ever to reach (move it or her).
+	bool bMiss = false;
+	FString Target;   // "the engine's lifting eye", "her front bumper"
+	FVector Miss = FVector::ZeroVector;
 };
 
 UCLASS()
@@ -107,8 +113,9 @@ public:
 	static FTransform ModelFix(const UStaticMesh* Trolley);
 	static UStaticMesh* Model(const TCHAR* Id);
 
-	// How near the hook must be to a part's lifting eye to take it (cm), and a person to the hook to rig it.
-	static constexpr float HookReach = 35.f;
+	// Where the hook takes hold is Sim/Hoist's reach (EyeReach, BumperReach). A part on the hook goes into
+	// its place in a truck when its eye comes within this of where its eye would be there (cm).
+	static constexpr float FitReach = 50.f;
 
 private:
 	UPROPERTY(VisibleAnywhere)
