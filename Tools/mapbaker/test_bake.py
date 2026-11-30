@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""The map baker's own checks, offline (CI's mapbaker job; Docs/MapBaker.md):
+
+  - the National Grid letters and the survey tiles' names give the right boxes, best survey first;
+  - the shortening squashes and unsquashes exactly, and only the sizes and shortenings the menu offers bake;
+  - a survey tile is sampled exactly (a plane stays a plane) and its no-data stays no survey;
+  - the seam between LiDAR and the 30 m fill fades from 0 to 1 over SEAM metres;
+  - the seed's detail is the same for the same seed and different for another;
+  - the yard lands on level ground beside a track, not on it;
+  - a whole bake, with the downloads stood in for by a made-up hillside, ends in a map pack the game reads:
+    map.json baked into /Game/Maps/Baked, every ground chunk, the yard where the baker put it.
+
+    python3 Tools/mapbaker/test_bake.py [--keep <dir>]
+
+--keep leaves the whole bake's pack in <dir>/test-hill, for SimTest/Map/baked_pack_check.cpp to load with the
+game's own readers (CI does).
+"""
+import json
+import os
+import sys
+import tempfile
+import types
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bake as B  # noqa: E402
+
+FAILS = []
+
+
+def check(ok, what):
+    print(("  ok    " if ok else "  FAIL  ") + what, flush=True)
+    if not ok:
+        FAILS.append(what)
+
+
+def grid():
+    print("National Grid and survey tiles")
+    check(B.square_origin("NR") == (100000, 600000), "NR is at 100 km, 600 km")
+    check(B.square_origin("NO") == (300000, 700000), "NO is at 300 km, 700 km")
+    check(B.square_origin("HY") == (300000, 1000000), "HY is at 300 km, 1000 km")
+    check(B.tile_box("x/NR7633_50cm_DTM_ScotlandNationalLiDAR.tif") == (176000, 633000, 177000, 634000),
+          "a national 1 km tile")
+    check(B.tile_box("x/NN80SW_50CM_DTM_PHASE4.tif") == (280000, 700000, 285000, 705000), "a 5 km quarter")
+    check(B.tile_box("x/HY20_1M_DTM_PHASE1.tif") == (320000, 1000000, 330000, 1010000), "a 10 km tile")
+    check(B.tile_box("x/readme.txt") is None, "not a tile")
+    check(B.tile_rank("lidar/national-lidar-programme/a.tif") < B.tile_rank("lidar/phase-4/NN80SW_50CM_DTM_PHASE4.tif")
+          < B.tile_rank("lidar/phase-1/HY20_1M_DTM_PHASE1.tif"), "national first, then 50 cm, then 1 m")
+
+
+def plan():
+    print("The square and the shortening")
+    p = B.Plan(315234, 791777, 6000, 0.5)
+    check((p.ec, p.nc) == (315000, 792000), "centred on whole kilometres")
+    check((p.e1 - p.e0, p.re1 - p.re0) == (6000, 12000), "6 km of game is 12 km of Britain at a half")
+    e, n = p.squash(*p.real(317000.0, 790500.0))
+    check(abs(e - 317000) < 1e-9 and abs(n - 790500) < 1e-9, "squash undoes real")
+    check(p.squash(p.re1, p.rn0) == (p.e1, p.n0), "the real square's corner is the game square's")
+    for size, k in ((5000, 1.0), (6000, 0.6)):
+        try:
+            B.Plan(300000, 700000, size, k)
+            check(False, "%d m at %g refused" % (size, k))
+        except B.Failed:
+            check(True, "%d m at %g refused" % (size, k))
+    check(B.ident_from("  My Grampians! ") == "my-grampians", "a map's id from its name")
+    check(B.ident_from("!!!") == "map", "a name with no letters")
+    check(len(B.ident_from("a" * 60)) == 40, "ids are at most 40 long")
+
+
+def sampling():
+    print("Sampling a survey tile")
+    # A plane on a 2 m tile: bilinear is exact on it.
+    yy, xx = np.mgrid[0:50, 0:60].astype(np.float32)
+    arr = 100 + 0.5 * xx * 2 - 0.25 * yy * 2
+    tie_e, tie_n = 1000.0, 2000.0
+    E = np.array([1010.0, 1050.3, 1101.0]); N = np.array([1990.0, 1951.7, 1910.0])
+    v = B.sample_tile(arr, tie_e, tie_n, 2.0, E, N)
+    want = 100 + 0.5 * ((E - tie_e) - 1) - 0.25 * ((tie_n - N) - 1)
+    check(np.allclose(v, want, atol=1e-3), "a plane stays a plane")
+    off = B.sample_tile(arr, tie_e, tie_n, 2.0, np.array([900.0, 1300.0]), np.array([1990.0, 1990.0]))
+    check(np.isnan(off).all(), "off the tile: no survey")
+    arr[20, 20] = -9999
+    hole = B.sample_tile(arr, tie_e, tie_n, 2.0, np.array([1041.5]), np.array([1958.5]))
+    check(np.isnan(hole).all(), "next to no-data: no survey")
+    # Wider than tall (Copernicus north of 50 degrees).
+    w = B.sample_tile(arr, 0.0, 0.0, 2.0, np.array([21.0]), np.array([-5.0]), 1.0)
+    check(abs(w[0] - (100 + 0.5 * 2 * 10 - 0.25 * 2 * 4.5)) < 1e-3, "pixels wider than tall")
+
+
+def seam():
+    print("The seam between survey and fill")
+    gap = np.zeros((600, 600), bool)
+    gap[:, 300:] = True
+    t = B.seam_fade(gap)
+    check((t[gap] == 0).all(), "nothing of the survey in the gap")
+    check((t[:, :150] == 1).all(), "all survey well away from it")
+    row = t[300, :300][::-1]
+    check(bool(np.all(np.diff(row) >= -1e-6)), "rises steadily away from the gap")
+    mid = t[300, 300 - int(B.SEAM / 2) - 10]
+    check(0.2 < mid < 0.8, "half way across the seam, about half (%.2f)" % mid)
+    step = np.abs(np.diff(t[300, :300])).max()
+    check(step < 0.05, "no step anywhere in it (largest %.3f per metre)" % step)
+
+
+def detail():
+    print("Detail from the seed")
+    a, b, c = B.detail((300, 400), 5), B.detail((300, 400), 5), B.detail((300, 400), 6)
+    check(np.array_equal(a, b), "the same seed, the same ground")
+    check(not np.allclose(a, c), "another seed, other ground")
+    check(0.2 < a.std() < 3.0 and np.abs(a).max() < 8, "metres of it, not tens (sd %.2f)" % a.std())
+    check(np.abs(np.diff(a, axis=1)).max() < 0.5, "smooth: under 0.5 m from one metre to the next")
+
+
+def hillside(p, seed=3):
+    """A made-up square: a slope with a level shelf beside a track, a burn down it."""
+    W = int(p.size)
+    yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
+    H = 80 + 0.06 * xx + 0.04 * yy + B.detail((W, W), seed) * 4
+    cx, cy = W // 2 + 200, W // 2 - 150
+    shelf = (np.abs(xx - cx) < 90) & (np.abs(yy - cy) < 90)
+    H[shelf] = 80 + 0.06 * cx + 0.04 * cy
+    track = [(p.e0 + 300 + k * 20.0, p.n1 - (cy + 52.0)) for k in range(int((W - 600) / 20))]
+    burn = [(p.e0 + 400.0, p.n1 - 300 - k * 20.0) for k in range(int((W - 600) / 20))]
+    osm = {"credits": "test", "ways": [
+        {"id": 1, "tags": {"highway": "track"}, "pts": track, "closed": False},
+        {"id": 2, "tags": {"waterway": "stream"}, "pts": burn, "closed": False}],
+        "relations": [], "nodes": []}
+    return H, osm, (p.e0 + cx, p.n1 - cy)
+
+
+def yard():
+    print("The yard")
+    p = B.Plan(250000, 750000, 4000, 1.0)
+    H, osm, (se, sn) = hillside(p)
+    ye, yn, toward, fall = B.find_yard(p, H, osm)
+    check(abs(ye - se) < 100 and abs(yn - sn) < 100, "on the level shelf (%.0f, %.0f from its middle)" % (ye - se, yn - sn))
+    d = min(np.hypot(e - ye, n - yn) for e, n in osm["ways"][0]["pts"])
+    check(40 <= d <= 65, "beside the track, not on it (%.0f m)" % d)
+    check(fall < 2.0, "level across its pad (%.1f m)" % fall)
+    check(abs(toward[1] - (sn - 52)) < 15, "facing the way out onto the track")
+
+
+def whole_bake(keep=None):
+    print("A whole bake (downloads stood in for)")
+    with tempfile.TemporaryDirectory() as tmp:
+        maps = keep or os.path.join(tmp, "Maps")
+        p0 = B.Plan(250000, 750000, 4000, 1.0)
+        H, osm, _ = hillside(p0)
+
+        def fake_osm(plan, cache):
+            d = os.path.join(cache, "osm")
+            os.makedirs(d, exist_ok=True)
+            json.dump(osm, open(os.path.join(d, "osm.json"), "w"))
+            return osm
+
+        def fake_survey(plan, cache, seed, progress):
+            C = np.ones(H.shape, np.uint8)
+            return H.copy(), C, {"national"}
+        real = (B.fetch_osm, B.survey)
+        B.fetch_osm, B.survey = fake_osm, fake_survey
+        try:
+            args = types.SimpleNamespace(lat=None, lon=None, e=250000.0, n=750000.0, size=4000, shorten=1.0, seed=11,
+                                         name="Test Hill", place="", id="", out=maps,
+                                         cache=os.path.join(tmp, "cache"))
+            out = B.bake(args)
+        finally:
+            B.fetch_osm, B.survey = real
+        check(os.path.basename(out) == "test-hill" and not os.path.exists(out + ".baking"), "landed in Maps/test-hill")
+        mp = json.load(open(os.path.join(out, "map.json")))
+        check(mp["id"] == "test-hill" and mp["baked"] and mp["level"] == "/Game/Maps/Baked" and mp["format"] == 1,
+              "map.json: a baked map drawn in /Game/Maps/Baked")
+        check(mp["seed"] == 11 and mp["shorten"] == 1.0 and mp["place"]["size"] == 4000, "keeps its seed and square")
+        check(any("LiDAR" in c for c in mp["credits"]) and any("OpenStreetMap" in c for c in mp["credits"]),
+              "credits the survey and OpenStreetMap")
+        g = json.load(open(os.path.join(out, "estate_ground.json")))
+        chunks = sorted(os.listdir(os.path.join(out, "Ground")))
+        check(len(chunks) == 16 and "g_3_3.bin" in chunks, "16 ground chunks for 4 km")
+        check(g.get("heightQuantum") in (0.01, 0.02), "says its height step")
+        f = json.load(open(os.path.join(out, "features.json")))
+        y = f.get("sites", {}).get("yard") or {}
+        ye, yn = B.find_yard(p0, H, osm)[:2]
+        check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
+              "the yard is in features.json where the baker put it")
+
+
+def main():
+    keep = sys.argv[sys.argv.index("--keep") + 1] if "--keep" in sys.argv else None
+    for f in (grid, plan, sampling, seam, detail, yard):
+        f()
+    whole_bake(keep)
+    print("map baker: %s" % ("PASS" if not FAILS else "FAIL (%d)" % len(FAILS)))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
