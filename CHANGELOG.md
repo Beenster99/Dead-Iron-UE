@@ -5,7 +5,7 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.4.0 (next build)
+## 0.4.0 (30 November 2026)
 
 - Make a Map: the map baker bakes a real square of Britain into a map pack (ground, bridges, water,
   trees and ground plants, the shed and its yard), from a menu in the game; host a made map and
@@ -22,6 +22,19 @@ can still be told apart. The player's side of this list is the F1 help's "What's
 - Controller: buttons for the second work, the hook, the foot winch and the backpack; right stick lifts
   the chase camera; prompts show the keys or buttons of the device in use.
 - The PC's 0.3.0 compile and build fixes; the floating generator.
+
+Build 7: commit d889c84 plus two tool-script fixes (#155), packaged on Si-Beast 30 November 2026 to
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.4.0-b7\Windows\DeadIronUE-0.4.0-b7.exe` (4.52 GB, 5,223
+packages). Build 6 (`DeadIronUE-0.4.0`) failed the placeholder check on the mud globs. 81 fps average
+on the estate at 1440p (worst frame 33 ms); the baked map's 1% low is 68 fps.
+
+Known issues (the release's packaged checks failed):
+- Start: the jack doesn't come to hand, so the start-and-drive check stops there; she may not start.
+- Sound: 6 of 7 trucks make none of their own sounds and nothing reaches the speakers on the estate.
+- Hoist: the hook reads 0 kg when holding.
+- Pad: looking up is inverted; the DualSense step needs one plugged in.
+- Also: the Ranger has 4 parts hidden, the avatar's eye is 22 cm off the camera, 2 work lights stand
+  instead of 3, pushing fails, the water is still opaque, the rut patch reads back black.
 
 ## 0.3.0 (29 November 2026)
 
