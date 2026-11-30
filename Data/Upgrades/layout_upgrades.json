@@ -3,7 +3,14 @@
  "sheds": {
   "yard": {
    "tag": {
-    "body press": "body_press", "engine stand": "axle_stands", "axle stand 1": "axle_stands", "axle stand 2": "axle_stands", "tool chest": "workbench", "ladder": "shelving", "crowbar": "shelving", "bench": "workbench",
+    "body press": "body_press",
+    "engine stand": "axle_stands",
+    "axle stand 1": "axle_stands",
+    "axle stand 2": "axle_stands",
+    "tool chest": "workbench",
+    "ladder": "shelving",
+    "crowbar": "shelving",
+    "bench": "workbench",
     "vice": "workbench",
     "toolbox": "workbench",
     "bench oil can": "workbench",
@@ -21,7 +28,13 @@
     "drum 1": "oil_drums",
     "drum 2": "oil_drums",
     "drum 3": "oil_drums",
-    "generator": "generator", "compressor": "compressor"
+    "generator": "generator",
+    "compressor": "compressor",
+    "welder": "welder",
+    "tyres": "tyre_rack",
+    "old tyre 1": "tyre_rack",
+    "old tyre 2": "tyre_rack",
+    "wheel rim": "tyre_rack"
    },
    "items": [
     {
@@ -310,6 +323,55 @@
      "yaw": -90,
      "z": 160,
      "collide": "box"
+    },
+    {
+     "upgrade": "impact_wrench",
+     "label": "impact wrench",
+     "prop": "impact_reel",
+     "at": [
+      1157,
+      960
+     ],
+     "yaw": 90,
+     "z": 135,
+     "collide": "box"
+    },
+    {
+     "upgrade": "panel_kit",
+     "label": "panel beating kit",
+     "prop": "panel_kit",
+     "at": [
+      -360,
+      1863
+     ],
+     "yaw": 180,
+     "z": 110,
+     "collide": "box"
+    },
+    {
+     "upgrade": "parts_washer",
+     "label": "parts washer",
+     "prop": "parts_washer",
+     "at": [
+      -60,
+      1824
+     ],
+     "yaw": 180
+    },
+    {
+     "upgrade": "parts_racking",
+     "label": "parts racking",
+     "prop": "parts_racking",
+     "at": [
+      -235,
+      765
+     ],
+     "yaw": 180,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
     }
    ]
   }

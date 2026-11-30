@@ -12,7 +12,7 @@ and is saved with the game.
 
 ## The catalogue
 
-`Data/Upgrades/upgrades.json`: 43 upgrades in seven groups (comfort and light, tools and bench,
+`Data/Upgrades/upgrades.json`: 39 upgrades in seven groups (comfort and light, tools and bench,
 lifting, stores, finding work, fleet, rooms behind). Each has a price (whole pounds), a stage of the
 contract plan (`c0` now, `c1`..`c5` later), `built` (on sale now) and `needs` (upgrades owned first).
 The ones not built yet are not listed on the page at all (the person's 0.5.2 test: listed with a price and no Buy, they read as refusing to be bought); they appear once `built` is true. Further vehicles aren't upgrades:
@@ -41,6 +41,18 @@ On sale now (stage C0), with what each does in the game:
 | Fuel tank and hand pump | £450 | | A bunded diesel tank; a full jerry can always to hand on it |
 | Timber stack | £100 | | Planks and blocks; a plank always to hand on the stack |
 | Weather glass and wireless | £180 | | A barometer and a wireless on the left wall; Interact at the wireless reads the forecast |
+| Panel beating kit | £250 | Tool board | Hammers and dollies on a board by the bench (`panel_kit`): every body hammer tap within 15 m takes twice as much (`boost` "dent", `Repair/DIRepairHands::ServerTap`) |
+| Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): bolts turn four times as fast within 18 m (`boost` "bolt"; the best owned boost wins) |
+| Welder | £700 | Workbench | The welding cart (the shed's own, tagged): rust holes fill twice as fast within 15 m (`boost` "fill", `Workshop/DIWorkshopHands::UseFiller`) |
+| Parts washer | £350 | Workbench | A solvent tub on a drum (`parts_washer`): `use` "wash" takes the grime off every loose part within 2.5 m (the parts book's trade reads grime) |
+| Parts racking | £400 | Shelving | Pallet racking by the front (`parts_racking`), `holds`: tagged `DIShelf`, `DIShopShelf` with complex collision, so carried parts and deliveries go on its decks |
+| Tyre rack | £600 | Compressor | The shed's tyres, old tyres and wheel rim, tagged: a road wheel's nuts turn three times as fast within 15 m (`boost` "wheelNut") |
+
+Dropped from the contract plan's forty (the person, 2026-11-30, "please work through the whole plan for the
+upgrades"; told in the thread): the engine crane (the parts book sells it), the winch cable and winch motor
+(each truck buys them as vehicle upgrades, Docs/VehicleUpgrades.md), the concrete floor (the shed's floor is
+concrete already) and the second bay (the shed has three painted bays). The second tool set became the panel
+beating kit (two players could always spanner at once).
 
 "Always to hand" (`taps`): the host keeps one of that kit laid at the upgrade's spot; when it's taken
 away (more than 1.5 m), another is laid 5 s later. Nothing piles up: a spot with one already there is

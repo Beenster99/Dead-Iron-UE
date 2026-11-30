@@ -70,6 +70,7 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		if (K->ClaimedBy() != UseClaim) return;
 		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
+		else if (BestUse == TEXT("wash")) K->SetPrompt(FString::Printf(TEXT("%s: the parts washer: wash the parts laid by it"), *Keys));
 		else
 		{
 			const ADIWeather* Wx = ADIWeather::Get(this);

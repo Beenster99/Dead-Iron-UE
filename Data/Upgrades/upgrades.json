@@ -311,72 +311,68 @@
    "built": false
   },
   {
-   "id": "concrete_floor",
-   "name": "Power-floated floor",
-   "group": "Comfort and light",
-   "price": 800,
-   "gives": "A smooth new floor: jacks and stands sit firm, and trolleys roll.",
-   "stage": "c3",
-   "needs": [],
-   "built": false
-  },
-  {
-   "id": "second_tools",
-   "name": "Second set of hand tools",
+   "id": "panel_kit",
+   "name": "Panel beating kit",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "Two players can spanner at once.",
+   "gives": "Planishing hammers and dollies on a board by the bench: every tap of the body hammer takes out twice as much of a dent in the shed.",
    "stage": "c3",
    "needs": [
     "tool_board"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "dent",
+    "x": 2,
+    "reach": 1500
+   }
   },
   {
    "id": "impact_wrench",
    "name": "Air impact wrench",
    "group": "Tools and bench",
    "price": 450,
-   "gives": "Bolts out much faster.",
+   "gives": "An air impact gun on a hose reel by the compressor: bolts come undone and go in four times as fast anywhere in the shed.",
    "stage": "c3",
    "needs": [
     "compressor"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "bolt",
+    "x": 4,
+    "reach": 1800
+   }
   },
   {
    "id": "welder",
    "name": "Welder",
    "group": "Tools and bench",
    "price": 700,
-   "gives": "Mend cracked brackets and bent tow points.",
+   "gives": "A MIG welder on its cart: patches go into rusted-through panels, so their holes close twice as fast in the shed.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "fill",
+    "x": 2,
+    "reach": 1500
+   }
   },
   {
    "id": "parts_washer",
    "name": "Parts washer",
    "group": "Tools and bench",
    "price": 350,
-   "gives": "Clean a part before judging if it is worth keeping.",
+   "gives": "A solvent parts washer on a drum: lay dirty parts by it and wash them clean, so their rust and paint show, and the parts book pays more for a clean part.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": false
-  },
-  {
-   "id": "engine_crane",
-   "name": "Engine crane",
-   "group": "Lifting",
-   "price": 900,
-   "gives": "The engine crane, yours to keep.",
-   "stage": "c4",
-   "needs": [],
-   "built": false
+   "built": true,
+   "use": "wash"
   },
   {
    "id": "overhead_hoist",
@@ -397,21 +393,7 @@
    "price": 3000,
    "gives": "Work underneath standing up.",
    "stage": "c4",
-   "needs": [
-    "concrete_floor"
-   ],
-   "built": false
-  },
-  {
-   "id": "second_bay",
-   "name": "Second work bay",
-   "group": "Lifting",
-   "price": 5000,
-   "gives": "Two trucks stripped at once.",
-   "stage": "c5",
-   "needs": [
-    "fourth_wall"
-   ],
+   "needs": [],
    "built": false
   },
   {
@@ -419,24 +401,30 @@
    "name": "Parts racking",
    "group": "Stores",
    "price": 400,
-   "gives": "Keep used parts stripped from donors.",
+   "gives": "Pallet racking by the front: three more shelves for parts stripped from donors and for deliveries.",
    "stage": "c3",
    "needs": [
     "shelving"
    ],
-   "built": false
+   "built": true,
+   "holds": true
   },
   {
    "id": "tyre_rack",
    "name": "Tyre rack and tyre machine",
    "group": "Stores",
    "price": 600,
-   "gives": "Keep spare wheels, and change a tyre on the rim.",
+   "gives": "Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed.",
    "stage": "c3",
    "needs": [
     "compressor"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "wheelNut",
+    "x": 3,
+    "reach": 1500
+   }
   },
   {
    "id": "base_cb",
@@ -520,28 +508,6 @@
    "gives": "Somewhere to park trailers and wrecks that does not turn to mud.",
    "stage": "c3",
    "needs": [],
-   "built": false
-  },
-  {
-   "id": "winch_cable",
-   "name": "Longer winch cable",
-   "group": "Fleet",
-   "price": 400,
-   "gives": "More cable on every truck's winch.",
-   "stage": "c4",
-   "needs": [],
-   "built": false
-  },
-  {
-   "id": "winch_motor",
-   "name": "Stronger winch and a second block",
-   "group": "Fleet",
-   "price": 900,
-   "gives": "A stronger winch motor, and a second snatch block.",
-   "stage": "c4",
-   "needs": [
-    "winch_cable"
-   ],
    "built": false
   },
   {
