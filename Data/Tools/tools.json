@@ -112,6 +112,34 @@
    "grip": "the carry handle",
    "zFighting": 0
   },
+  "kineticRope": {
+   "id": "kineticRope",
+   "name": "Kinetic rope",
+   "kg": 9.0,
+   "texture": 1024,
+   "lod0": "kineticRope/kineticRope_LOD0.glb",
+   "lod1": "kineticRope/kineticRope_LOD1.glb",
+   "lod2": "kineticRope/kineticRope_LOD2.glb",
+   "triangles": [
+    8240,
+    4120,
+    1648
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.162,
+     -0.162,
+     -0.0594
+    ],
+    "max": [
+     0.2773,
+     0.162,
+     0.082
+    ]
+   },
+   "grip": "the coil",
+   "zFighting": 0
+  },
   "multimeter": {
    "id": "multimeter",
    "name": "Multimeter",
@@ -166,6 +194,62 @@
     ]
    },
    "grip": "the middle of the can",
+   "zFighting": 0
+  },
+  "plank": {
+   "id": "plank",
+   "name": "Recovery plank",
+   "kg": 22.0,
+   "texture": 2048,
+   "lod0": "plank/plank_LOD0.glb",
+   "lod1": "plank/plank_LOD1.glb",
+   "lod2": "plank/plank_LOD2.glb",
+   "triangles": [
+    2324,
+    1162,
+    464
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -1.277,
+     -0.1615,
+     -0.0315
+    ],
+    "max": [
+     1.277,
+     0.1615,
+     0.0315
+    ]
+   },
+   "grip": "its middle",
+   "zFighting": 0
+  },
+  "plankBroken": {
+   "id": "plankBroken",
+   "name": "Broken plank",
+   "kg": 22.0,
+   "texture": 2048,
+   "lod0": "plankBroken/plankBroken_LOD0.glb",
+   "lod1": "plankBroken/plankBroken_LOD1.glb",
+   "lod2": "plankBroken/plankBroken_LOD2.glb",
+   "triangles": [
+    768,
+    384,
+    152
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -1.1997,
+     -0.1615,
+     -0.0496
+    ],
+    "max": [
+     1.1997,
+     0.1615,
+     0.0746
+    ]
+   },
+   "grip": "its middle",
    "zFighting": 0
   },
   "primerGun": {
@@ -280,6 +364,34 @@
    "grip": "the handle",
    "zFighting": 0
   },
+  "shovel": {
+   "id": "shovel",
+   "name": "Shovel",
+   "kg": 3.0,
+   "texture": 1024,
+   "lod0": "shovel/shovel_LOD0.glb",
+   "lod1": "shovel/shovel_LOD1.glb",
+   "lod2": "shovel/shovel_LOD2.glb",
+   "triangles": [
+    5144,
+    2572,
+    1028
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.6082,
+     -0.114,
+     -0.0212
+    ],
+    "max": [
+     0.605,
+     0.114,
+     0.0245
+    ]
+   },
+   "grip": "the middle of its shaft",
+   "zFighting": 0
+  },
   "spanner": {
    "id": "spanner",
    "name": "Torque wrench",
@@ -387,6 +499,34 @@
     ]
    },
    "grip": "the handle",
+   "zFighting": 0
+  },
+  "strap": {
+   "id": "strap",
+   "name": "Tree strap and block",
+   "kg": 12.0,
+   "texture": 1024,
+   "lod0": "strap/strap_LOD0.glb",
+   "lod1": "strap/strap_LOD1.glb",
+   "lod2": "strap/strap_LOD2.glb",
+   "triangles": [
+    6744,
+    3372,
+    1348
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1403,
+     -0.11,
+     -0.0375
+    ],
+    "max": [
+     0.199,
+     0.11,
+     0.0854
+    ]
+   },
+   "grip": "the roll",
    "zFighting": 0
   }
  },

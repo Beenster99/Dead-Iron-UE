@@ -437,12 +437,12 @@ void UDITeardownComponent::HostPublish(bool bFinishes)
 	for (const std::string& G : Rules.Gone) Gone.Add(Un(G));
 	Bolts.Reset();
 	// (One row a place with bolts out or slack.)
-	std::set<std::string> Places;
+	std::set<std::string> PlaceIds;
 	for (const auto& KV : Rules.Unbolted)
-		if (KV.second) Places.insert(KV.first);
+		if (KV.second) PlaceIds.insert(KV.first);
 	for (const auto& KV : Rules.Slack)
-		if (KV.second) Places.insert(KV.first);
-	for (const std::string& Id : Places)
+		if (KV.second) PlaceIds.insert(KV.first);
+	for (const std::string& Id : PlaceIds)
 	{
 		FDIBoltsOut B;
 		B.Part = Un(Id);
