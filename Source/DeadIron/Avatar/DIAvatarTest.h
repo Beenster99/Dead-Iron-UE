@@ -52,6 +52,7 @@ private:
 	int32 Frames = 0, Missed = 0;
 	double CostSum = 0.0, MostMiss = 0.0;
 	bool bShot = false;
+	double LevelEyeOff = 0.0;   // avatar:stand, measured looking level
 
 	void Pass(const FString& Name);
 	void Fail(const FString& Name, const FString& Why);
