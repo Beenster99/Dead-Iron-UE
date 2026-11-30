@@ -455,7 +455,11 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 
 	// Stopped, she is harder to turn (compression); nipped up hot, much harder; seized or locked with water, solid.
 	const bool seizedSolid = t.FaultIn("engine", "seized") > 0.5 || locked;
-	const double drag = seizedSolid ? E.SeizedDrag : friction + (e.Running ? 0 : E.StoppedDrag * (open ? 0.2 : 1) * (1 - Wn.DragLess * comp) * (e.Seized ? 4 : 1)) + extraDrag;
+	// (Dead Iron UE, vehicle upgrades) An exhaust brake shuts her exhaust while she runs with her foot
+	// off: it holds her back hardest at the top of her revs, and not at all at her idle.
+	const bool footOff = std::fmax(t.Throttle, t.HandThrottle) <= T.Clutch.ThrottleOn;
+	const double exhaust = E.ExhaustBrake > 0 && e.Running && footOff ? E.ExhaustBrake * Clamp((rpm - E.IdleRpm) / std::fmax(1.0, E.MaxRpm - E.IdleRpm), 0, 1) : 0;
+	const double drag = seizedSolid ? E.SeizedDrag : friction + (e.Running ? 0 : E.StoppedDrag * (open ? 0.2 : 1) * (1 - Wn.DragLess * comp) * (e.Seized ? 4 : 1)) + extraDrag + exhaust;
 	return {drive, drag};
 }
 

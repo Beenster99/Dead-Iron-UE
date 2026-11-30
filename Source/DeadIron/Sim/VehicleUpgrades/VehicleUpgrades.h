@@ -58,8 +58,8 @@ struct Points
 struct Edit
 {
 	enum class EOp : uint8_t { Add, Mul, Set };
-	std::string Path;
-	EOp Op = EOp::Mul;
+	std::string Path;             // dotted; a list's element by number or "last" ("gearbox.gears.last")
+	EOp Op = EOp::Mul;            // (Set also sets a true/false switch: 1 true)
 	double Value = 1;
 };
 
@@ -67,7 +67,8 @@ struct Upgrade
 {
 	std::string Id, Label, Family, About;
 	std::string Point;            // the type of point it bolts to
-	std::string Axle;             // an axle upgrade: "rear" (her last axle), "front" (her first), "" any
+	std::string Axle;             // an axle or wheel upgrade: "front" (her first), "rear" (her last), "rears" (all but her
+	                              // first), "all" (every one, its weight shared), "" (her first)
 	std::string Needs;            // "engine": only on a vehicle with one
 	std::string Slot;             // one upgrade of a slot on her at a time ("winchDrum"); "" none
 	double Size[3] = {0, 0, 0};
@@ -115,7 +116,9 @@ struct FitResult
 	std::string Why;
 	explicit operator bool() const { return At != nullptr; }
 };
-FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine);
+// Sim: her kind's tuning, when known: one whose edits only set what she has already is refused ("she
+// has that already"). The tool writes places by the same rule.
+FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine, const Json* Sim = nullptr);
 
 // Her engine's best power (kW) from her tuning's torque curve up to her governed speed; 0 if none.
 double PeakKw(const Json& Sim);

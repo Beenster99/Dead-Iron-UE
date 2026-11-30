@@ -168,7 +168,8 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 			const bool Front = A == &T.Front;
 			const SpringSpec& Spring = Front ? Su.Front : Su.Rear;
 			const double Load = (T.Mass * G * (Front ? FrontShare : (1 - FrontShare) / double(Rears.size()))) / 2;
-			const double Length = Su.MaxLength - Load / Spring.Stiffness;
+			// (Lift blocks leave her mounts where they were: she stands higher on them.)
+			const double Length = Su.MaxLength - Su.Lift - Load / Spring.Stiffness;
 			for (int Side : {-1, 1})
 				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping});
 		}
@@ -203,7 +204,7 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 double TruckSim::RestLength(bool Front) const
 {
 	const TruckKit::Mount& M = K.Mounts[Front ? 0 : 2];
-	return M.P.y + K.Com.y - K.R;
+	return M.P.y + K.Com.y - K.R + T.Suspension.Lift;
 }
 
 double TruckSim::OverallRatio(int Gear, int Range) const
@@ -454,9 +455,13 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		c.Soft = w.Soft * (1 - DG.Compact * Kept * Clamp(w.Dug / DG.CompactDepth, 0, 1));
 		// The ground here: softer means less grip, and grip that needs more slip to build. (A tyre let
 		// down spreads over more ground: soft ground costs it less grip. Down on its rim, it has little.)
-		const double Spread = 1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim));
+		// (Vehicle upgrades, Docs/VehicleUpgrades.md: twin rears spread a rear wheel's load wider; a tread
+		// for mud loses less grip in it (SoftLoss) and may hold less, or more, on tarmac (HardGrip). Her
+		// own tyres are 1, 1, 1, and change nothing.)
+		const double Spread = (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (m.Front ? 1.0 : TY.RearSpread);
 		const double OnRim = 1 - TY.FlatGripLoss * Clamp((TY.Rim - w.Pressure) / TY.Rim, 0, 1);
-		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu - (M.MuLoss * c.Soft) / Spread) * OnRim;
+		const double Hard = TY.HardGrip != 1 && Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip : 1.0;
+		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu * Hard - (M.MuLoss * TY.SoftLoss * c.Soft) / Spread) * OnRim;
 		c.SlipPeak = Lerp(TY.SlipPeak, M.SlipPeakSoft, c.Soft);
 		c.AnglePeak = Lerp(TY.AnglePeak, M.AnglePeakSoft, c.Soft);
 		// A hole spun out of grass: how far she is down in it, below the rut ahead and below what the
@@ -846,7 +851,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Digs = Clamp((c.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);
 		// How far she simply settles: by how hard the tyre presses the ground (its load over its
 		// footprint), against the Ranger's standing. A light vehicle on small tyres settles less.
-		const double Spread = 1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim));
+		const double Spread = (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (K.Mounts[size_t(i)].Front ? 1.0 : TY.RearSpread);
 		const double Settled = M.StaticSink * w.Soft * Clamp(c.Load / (K.Bearing * Spread), 0, 1.5);
 		// On grass a spinning (or dragged) tyre tears the turf even where the ground is too firm to dig.
 		const auto& TF = M.Turf;

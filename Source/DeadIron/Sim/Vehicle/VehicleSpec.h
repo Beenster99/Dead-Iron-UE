@@ -42,6 +42,9 @@ struct VehicleSpec
 	struct
 	{
 		double Sideways = 0, MaxLength = 0, MinLength = 0;
+		// (Dead Iron UE, vehicle upgrades) Lift blocks: her springs mounted this much further from her
+		// axles, so she stands this much higher on them (MaxLength and MinLength already include it).
+		double Lift = 0;
 		SpringSpec Front, Rear;
 		double BumpStiffness = 0, BumpDamping = 0;
 	} Suspension;
@@ -54,6 +57,10 @@ struct VehicleSpec
 		std::vector<std::array<double, 2>> TorqueCurve;
 		double IdleRpm = 0, MaxRpm = 0, DroopRpm = 0, StallRpm = 0, Inertia = 0, Friction = 0, FrictionPerRpm = 0;
 		double StoppedDrag = 0, SeizedDrag = 0;
+		// (Dead Iron UE, vehicle upgrades.) An exhaust brake: this much more drag (Nm at the crank, at her
+		// governed speed, less with the revs) while she runs with her foot off. 0: none. Read from
+		// engine.exhaustBrake, a share of her best torque.
+		double ExhaustBrake = 0;
 		int Cylinders = 6;
 		bool Petrol = false;
 		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; } Turbo;
@@ -107,6 +114,10 @@ struct VehicleSpec
 	{
 		double Mu = 0, SlipPeak = 0, AnglePeak = 0, LowSpeed = 1, MinSide = 0, BristleStiffness = 0, BristleRelax = 1, Rolling = 0;
 		double FlatDrop = 0, FlatGripLoss = 0, FlatDrag = 0, Footprint = 0, Rim = 0;
+		// (Dead Iron UE, vehicle upgrades: Docs/VehicleUpgrades.md.) The share of the soft ground's grip
+		// loss this tread suffers, its grip on tarmac and concrete as a share of Mu, and how much wider a
+		// rear wheel spreads its load (twin rears). 1, 1, 1: her own tyres, as Dead Iron's.
+		double SoftLoss = 1, HardGrip = 1, RearSpread = 1;
 	} Tyre;
 	struct
 	{
