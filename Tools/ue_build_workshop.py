@@ -29,6 +29,13 @@ ignored); this script is their source.
   /Game/Workshop/SM_WheelNut
         the wheel nut (Data/Workshop/WheelNut/wheel_nut.glb, Tools/workshop/make_wheel_nut.py), drawn
         on every wheel stud done up (DITeardownComponent::ShowNuts). No collision, Nanite off.
+  /Game/Workshop/SM_BoltHead, SM_Bolt, SM_ScrewHead, SM_Screw
+        the bolts and screws (Data/Workshop/Bolts, Tools/workshop/make_bolt_heads.py): heads drawn on every
+        fixing done up (DITeardownComponent::ShowBolts), turning out as they are undone, and the whole bolt
+        falling to the ground once out (Workshop/DIFallenBolt). Ends "bolts PASS: 4 models".
+  /Game/Workshop/Materials/M_FitGlow
+        the see-through highlight over a part you are on, and over the place a part you carry goes on
+        (DIWorkshopHands: FitGlow).
 """
 
 import glob
@@ -733,9 +740,9 @@ def sounds():
     log("%d sounds imported to %s" % (len(tasks), SOUND_DIR))
 
 
-def wheel_nut():
-    src = os.path.join(PROJECT, "Data", "Workshop", "WheelNut", "wheel_nut.glb")
-    dest, name = "/Game/Workshop", "SM_WheelNut"
+def import_small(src, dest, name, what):
+    """A small glTF model (Tools/workshop: the wheel nut, the bolts and screws) imported as dest/name, with
+    no collision and Nanite off (they are tiny and drawn many times over)."""
     t = unreal.AssetImportTask()
     t.set_editor_property("filename", src)
     t.set_editor_property("destination_path", dest)
@@ -748,7 +755,8 @@ def wheel_nut():
     mesh = unreal.load_asset(path)
     if not isinstance(mesh, unreal.StaticMesh):
         # (Interchange makes a folder of assets for a glb: <dest>/<file>/StaticMeshes/...)
-        found = [a for a in (unreal.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(dest + "/wheel_nut", recursive=True, include_folder=False))
+        stem = os.path.splitext(os.path.basename(src))[0]
+        found = [a for a in (unreal.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(dest + "/" + stem, recursive=True, include_folder=False))
                  if isinstance(a, unreal.StaticMesh)]
         if len(found) != 1:
             raise RuntimeError("no static mesh from " + src)
@@ -762,14 +770,82 @@ def wheel_nut():
             ns.set_editor_property("enabled", False)
             unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, ns, True)
     except Exception as e:
-        log("wheel nut: couldn't turn Nanite off (%s)" % e)
+        log("%s: couldn't turn Nanite off (%s)" % (what, e))
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     b = mesh.get_bounding_box()
-    log("wheel nut -> %s: %.1f x %.1f x %.1f cm" % (path, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z))
+    log("%s -> %s: %.1f x %.1f x %.1f cm" % (what, path, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z))
+    return mesh
+
+
+def wheel_nut():
+    import_small(os.path.join(PROJECT, "Data", "Workshop", "WheelNut", "wheel_nut.glb"), "/Game/Workshop", "SM_WheelNut", "wheel nut")
+
+
+# The bolts and screws (Tools/workshop/make_bolt_heads.py): heads drawn on every part's fixings done up, and
+# the whole bolt or screw once it is out, falling to the ground (DITeardownComponent, DIFallenBolt).
+BOLTS = (("bolt_head", "SM_BoltHead"), ("bolt", "SM_Bolt"), ("screw_head", "SM_ScrewHead"), ("screw", "SM_Screw"))
+
+
+def bolts():
+    for stem, name in BOLTS:
+        import_small(os.path.join(PROJECT, "Data", "Workshop", "Bolts", stem + ".glb"), "/Game/Workshop", name, stem.replace("_", " "))
+    log("bolts PASS: %d models" % len(BOLTS))
+
+
+# --- M_FitGlow ----------------------------------------------------------------------------------------
+
+def fit_glow_material():
+    """M_FitGlow: the highlight drawn over a part (Workshop/DIWorkshopHands: the part you are on with the
+    torque wrench or screwdriver, one ready to lift off, and the place a part you carry goes on). Unlit,
+    translucent, two-sided, seen through whatever is in front of it (as Dead Iron's glow), its rim brighter
+    than its face, pulsing gently when Pulse is 1. Parameters Colour, Opacity, Pulse."""
+    m = new_material("M_FitGlow")
+    translucent(m, None)
+    try_set(m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    try_set(m, "two_sided", True)
+    try_set(m, "disable_depth_test", True)
+    col = expr(m, unreal.MaterialExpressionVectorParameter, -900, -200, parameter_name="Colour", default_value=unreal.LinearColor(0.95, 0.83, 0.42, 1.0))
+    opa = expr(m, unreal.MaterialExpressionScalarParameter, -900, 100, parameter_name="Opacity", default_value=0.3)
+    pulse = expr(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name="Pulse", default_value=0.0)
+    # Pulse: 1 + Pulse * 0.35 * sin(time * 5).
+    tm = expr(m, unreal.MaterialExpressionTime, -1100, 450)
+    tsc = expr(m, unreal.MaterialExpressionMultiply, -950, 450, const_b=5.0)
+    mel.connect_material_expressions(tm, "", tsc, "A")
+    sn = expr(m, unreal.MaterialExpressionSine, -800, 450, period=6.2831853)
+    mel.connect_material_expressions(tsc, "", sn, "")
+    amp = expr(m, unreal.MaterialExpressionMultiply, -650, 350, const_b=0.35)
+    mel.connect_material_expressions(pulse, "", amp, "A")
+    wob = expr(m, unreal.MaterialExpressionMultiply, -500, 400)
+    mel.connect_material_expressions(amp, "", wob, "A")
+    mel.connect_material_expressions(sn, "", wob, "B")
+    beat = expr(m, unreal.MaterialExpressionAdd, -350, 400, const_a=1.0)
+    mel.connect_material_expressions(wob, "", beat, "B")
+    # Rim: the faces seen side-on brighter (Fresnel), 0.55 .. 1.
+    fres = expr(m, unreal.MaterialExpressionFresnel, -900, 600, exponent=2.0)
+    rim = expr(m, unreal.MaterialExpressionLinearInterpolate, -650, 600, const_a=0.55, const_b=1.0)
+    mel.connect_material_expressions(fres, "", rim, "Alpha")
+    shade = expr(m, unreal.MaterialExpressionMultiply, -350, 600)
+    mel.connect_material_expressions(rim, "", shade, "A")
+    mel.connect_material_expressions(beat, "", shade, "B")
+    glow = expr(m, unreal.MaterialExpressionMultiply, -200, -100, const_b=2.5)
+    mel.connect_material_expressions(col, "", glow, "A")
+    lit = expr(m, unreal.MaterialExpressionMultiply, -50, -50)
+    mel.connect_material_expressions(glow, "", lit, "A")
+    mel.connect_material_expressions(shade, "", lit, "B")
+    op = expr(m, unreal.MaterialExpressionMultiply, -200, 150)
+    mel.connect_material_expressions(opa, "", op, "A")
+    mel.connect_material_expressions(shade, "", op, "B")
+    opc = expr(m, unreal.MaterialExpressionSaturate, -50, 150)
+    mel.connect_material_expressions(op, "", opc, "")
+    mel.connect_material_property(lit, "", M.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(opc, "", M.MP_OPACITY)
+    finish(m)
+    log("M_FitGlow -> %s/M_FitGlow" % MAT_DIR)
 
 
 def build():
-    for name, fn in (("paint", paint_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut)):
+    for name, fn in (("paint", paint_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut),
+                     ("bolts", bolts), ("fit glow", fit_glow_material)):
         try:
             fn()
             log("%s done" % name)

@@ -43,13 +43,13 @@ std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::functio
 void SplitName(const std::string& Full, std::string& Name, std::string& About);
 
 // Where an ordered vehicle may stand, in the order to try them: the bay itself, then places side by side
-// with it (to its right and left, one vehicle's width and a gap apart), then rows ahead of and behind
+// with it (to its right and left, one painted bay apart: 3 m, Data/Shed/layout.json "bays"), then rows ahead of and behind
 // those. In the bay's frame, metres: Ahead along its nose, Right to its right.
 struct Spot
 {
 	double Ahead = 0.0, Right = 0.0;
 };
-std::vector<Spot> SpotsRound(double Gap = 4.5, double Row = 9.0, int Beside = 3, int Rows = 1);
+std::vector<Spot> SpotsRound(double Gap = 3.0, double Row = 9.0, int Beside = 3, int Rows = 1);
 
 // How many ordered vehicles may stand about at once (a full yard: the board says so until one goes).
 constexpr int MostOrdered = 6;

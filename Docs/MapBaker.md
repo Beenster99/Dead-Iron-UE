@@ -11,6 +11,7 @@ the parts in the repository fit.
 | The bake: real data to a pack | `Tools/mapbaker/bake.py` | M2 |
 | The Make a Map menu, map files, the game's Python | `MapBaker/DIMapBakeJob`, `UI/DIMenus` (Make a Map pages), `Tools/mapbaker/mapfile.py`, `Tools/release/package.ps1` | M3 |
 | Hosting: joiners fetch the host's map | `Sim/Map/MapTransfer`, `MapBaker/DIMapTransfer`, `MapBaker/DIBakedGround` (replicated map) | M4 |
+| Picking the place on a map | `UI/SDIMapPicker`, `Sim/Map/MapPicker` (SimTest map_picker_test) | after M5 |
 | The shed on a baked map, the tree regions | `Data/Shed/layout.json` (`baked`), `Tools/shed/ue_shed.py`, `Tools/map/make_trees.py` (`region_of`) | M5 |
 
 ## A bake
@@ -18,7 +19,14 @@ the parts in the repository fit.
     python -I Tools/mapbaker/bake.py --name "My Grampians" --lat 57.0 --lon -3.4 --size 6000 --shorten 0.75
 
 The game will run this from the Make a map menu with the Python it ships with. Progress comes out as
-`BAKE <percent> <what>` lines, then `BAKE DONE <folder>` or `BAKE FAILED <why>`.
+`BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: eight steps,
+a line whenever anything happens and at least every two seconds while a download waits or a tool thinks,
+the step's percentage creeping on by how long that step usually takes, downloads saying their megabytes),
+then `BAKE DONE <folder>` or `BAKE FAILED <why>`. The menu shows the step, a bar for the step and one for the
+bake, the time so far and a spinner that turns; after 20 s with no line it says the baker may be stuck.
+OpenStreetMap is asked only for what the map tools keep (`fetch_osm.py` KEEP), of overpass-api.de and then
+overpass.kumi.systems (150 s, then 90 s), before OpenStreetMap's own API in counted pieces (the 0.4.0 bake that sat on 4% was
+asking Overpass for everything in the square, silently, for many minutes).
 
 1. **The square.** 4, 6, 8 or 10 km of game, centred on the place's whole kilometre. A shortening of
    0.75 or 0.5 draws a real square 1/0.75 or 2 times as wide into it (heights kept), for less empty driving.
@@ -63,6 +71,16 @@ Nominatim, a grid reference, or "lat, lon"), Size, Distances, Seed, Bake. `FDIMa
 shows the percentage and step, and can stop it. A finished map is in Start Solo's Map choice: the choice
 is `/Game/Maps/Baked?DIMap=<id>` (`FDIMaps::ChoicePath`), which `FDIMaps::ForWorld` reads back from the
 travel URL, and a save remembers it the same way. Host Game offers them too (below).
+
+**Picking the place** (the person, 2026-11-30): Make a Map > **Pick on a map** opens OpenStreetMap's map of
+Britain to the right of the panel (`SDIMapPicker`). Drag or the left stick or W A S D moves it, the wheel, the
+shoulder buttons or the Zoom row zooms (5 to 15). A click (or "Pick the middle of the view", the small cross)
+puts the middle there, on whole kilometres as `bake.py`'s Plan does, and draws the real square each size
+covers at the chosen distances (size / shortening across), the chosen one bold. **Use this place** writes
+the grid reference to the metre ("NO 15000 91000", `MapPicker::GridRef`) into Place, which `bake.py --find`
+reads back to the same kilometre. Tiles come from tile.openstreetmap.org as the view needs them, two at a
+time, with the game's name as User-Agent (OpenStreetMap's tile usage policy), and are kept a week in
+`Saved/MapTiles`; the map shows "© OpenStreetMap contributors".
 
 **The game's Python**: `Tools/release/package.ps1` makes `Python/` (Python's embeddable build with numpy and
 Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/DefaultGame.ini` stages

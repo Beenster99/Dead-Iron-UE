@@ -2,7 +2,7 @@
  "kind": "scout",
  "source": "Tools/vehicle_upgrades/upgrades.py",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
- "allowanceKg": 440,
+ "allowanceKg": 304,
  "points": [
   {
    "id": "front",

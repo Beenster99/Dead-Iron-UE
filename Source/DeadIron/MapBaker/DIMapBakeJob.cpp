@@ -2,6 +2,7 @@
 
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
+#include "HAL/PlatformTime.h"
 #include "HAL/PlatformProperties.h"
 #include "Map/DIMaps.h"
 #include "Misc/Paths.h"
@@ -52,6 +53,11 @@ bool FDIMapBakeJob::Launch(EKind K, const FString& Args)
 	Kind = K;
 	Percent = 0.f;
 	What.Reset();
+	Step = Steps = 0;
+	StepPercent = 0.f;
+	StepName.Reset();
+	Detail.Reset();
+	StartedAt = LastNewsAt = FPlatformTime::Seconds();
 	Result.Reset();
 	Pending.Reset();
 	Tail.Reset();
@@ -133,7 +139,18 @@ void FDIMapBakeJob::Line(const FString& L)
 		{
 			Percent = FCString::Atof(*Pct);
 			What = Words;
+			// "[3/8 48] Heights: LiDAR tile 5 of 12"
+			FString In, After, A, B, N, D;
+			if (Words.StartsWith(TEXT("[")) && Words.Mid(1).Split(TEXT("] "), &In, &After) && In.Split(TEXT(" "), &A, &B) && A.Split(TEXT("/"), &N, &D))
+			{
+				Step = FCString::Atoi(*N);
+				Steps = FCString::Atoi(*D);
+				StepPercent = FCString::Atof(*B);
+				if (!After.Split(TEXT(": "), &StepName, &Detail)) StepName = After, Detail.Reset();
+				What = After;
+			}
 		}
+		LastNewsAt = FPlatformTime::Seconds();
 	}
 }
 

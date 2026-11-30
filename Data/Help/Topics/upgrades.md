@@ -21,7 +21,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
 | **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
 | **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, a click (**Left mouse** or **E**) waits for morning |
-| **Workbench and vice** | £250 | The bench, a vice, a toolbox, the red tool chest and a pillar drill, and a booster pack always to hand by it |
+| **Workbench** | £250 | The bench to lay parts and tools on, and a booster pack always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
 | **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |

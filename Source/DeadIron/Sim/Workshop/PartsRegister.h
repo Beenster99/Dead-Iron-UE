@@ -74,6 +74,9 @@ struct Place
 	// An upgrade's slot ("winchDrum", "tyres"): two upgrades with the same slot are never on her at once
 	// (one winch drum, one set of tyres). "" for none. The second is refused (ERefusal::SlotTaken).
 	std::string Slot;
+	// A part any of her like places takes (Docs/SparkPlugs.md): "plug" (a spark plug), "glow" (a glow plug).
+	// A loose one goes in whichever hole of hers for it is empty, and from any kind. "" for none.
+	std::string Swap;
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;
@@ -222,6 +225,10 @@ public:
 	ERefusal CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking = nullptr) const;
 	// Puts it on, loose: every bolt out, to be turned in.
 	ERefusal Fit(const std::string& FromKind, const std::string& Id);
+	// The place a loose part of place Id goes into on her: Id itself, except for a `swap` part (a plug):
+	// the empty hole of hers for it nearest Near (her vehicle frame, m), or the first; "" if every one
+	// of them is full.
+	std::string SwapInto(const std::string& Id, const V3* Near = nullptr) const;
 	// A hinged part swung open or shut (doors, bonnet panels, lid, tailgate).
 	bool SetOpen(const std::string& Id, bool bOpen);
 	// Whether any part on her has bolts out or slack (rattles; the drive is hers).

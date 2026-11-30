@@ -182,7 +182,7 @@ or stop with her exhaust under and she fills, as a real one would.
 
 ## Recovery gear (V3)
 
-Twelve rows in family `recovery`, their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
+Thirteen rows in family `recovery` (twelve from V3, the rear winch from V5), their models in `Tools/vehicle_upgrades/recovery_models.py` (merged
 into the tool's `MODELS`), the rules that aren't tuning edits in `Sim/VehicleUpgrades/RecoveryGear.*`,
 tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
 
@@ -200,6 +200,7 @@ tested in `SimTest/VehicleUpgrades/recovery_gear_test.cpp`.
 | `sumpGuard` | `sump` (new point, below) | guard, zone `under`, takes 90 % (her track rod too) |
 | `rockSliders` | `sills` (new point, below) | guard, zone `sills`, takes 85 % |
 | `plankMounts` | rear | `kit`: two more planks |
+| `rearWinch` (V5) | rear, `rearWinch` | `rearWinch.on` 1: a second winch with its own hook (below) |
 
 **Her own winch numbers.** Sim/Recovery's `RecoverySpec` is read from her tuning JSON like her
 `VehicleSpec`, so `winch.*` edits are ordinary edits. `UDIVehicleUpgradeSubsystem` builds her a
@@ -232,8 +233,43 @@ the bullbar's rails ahead of that (0.2 to 0.25 m, the low rail parted for the li
 her bumper at the outer ends), and V2's oil cooler raised above the winch (y 0.06 to 0.36 m). At her
 tail the plank mounts' rail runs across the top of the reserve can rack, on two brackets outboard of it.
 
-Left for later: a second, separate winch (one each end) needs a second hook in the recovery world; the
-ground anchor goes with the Thane's recovery spade in V5.
+The ground anchor goes with the Thane's recovery spade in V5.
+
+### The rear winch (V5)
+
+`rearWinch` (£1,100, 90 kg, needs an engine, slot `rearWinch`) is a second winch slung under her tail,
+with its own cable and hook, on every kind with an engine. Its model (`recovery_models.py` `rear_winch`)
+sits inboard of her rear bumper face, below its middle (offset [0, -0.235, 0.13], size [0.7, 0.23, 0.24]
+in the rear point's box), clear of the reserve can rack and the tow hitch slot outboard of it and the
+hydraulic ramps' pump to her left.
+
+**Her tuning.** Every kind with an engine has a `rearWinch` block beside `winch`: `on` 0 (the upgrade sets
+it 1), `fairlead` 0.2 m below her rear point's middle and 0.02 m behind her bumper face, `hookRest` 0.15 m
+behind that, `maxCable` 30 m, her front winch's `speed`, and `pull` 0.6 x her kind's own winch's.
+`RecoverySpec` reads it into `HasRear` and `RearWinch` (an engine-driven drum whatever her front one is:
+a front drum upgrade doesn't change it).
+
+**In the recovery world** (`Sim/Recovery/Recovery.*`) her rear winch is a slot of its own, made by
+`AddTruck` and `Retarget` (`SyncRear`) and dropped with her by `RemoveTruck`, or by `Retarget` when the
+upgrade comes off (its hook goes with it). It shares her `TruckState` and sim and holds its own
+`WinchState`, so the hands (`TakeHook`, `AttachHook`, `DropHook`, `Reeve`, `LetGo`) work on it by its
+slot as on any winch. It is never a truck to hook on or to step: `SlotOf` and `Find` give her own slot,
+`MainOf` and `RearOf` go between the two, `WinchOf(her slot)` steps both drums (their pulls on her and
+on what each is hooked to, their drag on her crank summed), and `WinchOf(the rear slot)` is null. A
+truck's pull on another is now kept by the pulling winch's slot (`Truck::Pulled`), so two winches on one
+truck both pull. `UDIRecoverySubsystem` gives the rear slot her truck too (`MapRear`), `SlotOf` skips it,
+and `WinchSlot(T, Which)`, `HookRest`/`Fairlead(T, Out, Which)`, `HostTakeHook(..., Which)` and
+`HostLever(..., Which)` take 0 for her front winch, 1 for the rear; `HeldSlot(P)` is the hook a player
+holds. `FDIWinchSnap::Which` tells the clients which it is: `ADIRecoveryState` draws each cable and
+hook (the rear one's hook turned to face away from her tail), and `UDIRecoveryHands` offers both hooks,
+works U and Y at the nearer fairlead, and in her seat works the rear winch while its hook is out and her
+front one's is home.
+
+Tests: `recovery_gear_test` (a Ranger with the rear winch draws a free-rolling Ranger 7 m in to her
+tail while her front winch drags her 13 m to a post, both lines taut at once; her own tow hook refused
+for the rear hook; refused on the Sixty with no engine; unbolted and bolted on again; she goes and it
+goes with her), and on the PC `Tools/haul_test.ps1` step `haul:rear-winch` (bolted on the Carrier, its
+hook taken from its rest at her tail and put back).
 
 ## V4: cab, lights and air
 

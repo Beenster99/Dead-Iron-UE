@@ -60,6 +60,14 @@ public:
 	void HostTakeWork(FName FromPart, TArray<FDIWorkChunk>& FromC, TArray<FDIWorkPaint>& FromP);
 	void HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>& ToP);
 
+	// Host: its own record off the truck (Sim's FittedPart: its wear, 0..1, and its faults: a fouled plug).
+	// A part new from the parts book has none: wear 0, nothing wrong. It goes into the truck it is fitted to.
+	void HostSetRecord(float InWear, const TArray<FDIPartFault>& InFaults);
+	float Wear() const { return PartWear; }
+	const TArray<FDIPartFault>& Faults() const { return PartFaults; }
+	// A fault it carries (0: none).
+	float FaultOf(FName Fault) const;
+
 	FName Kind() const { return PartKind; }
 	FName Part() const { return PartId; }
 	float Mass() const { return PartMass; }
@@ -89,6 +97,10 @@ private:
 	FName PartId;
 	UPROPERTY(Replicated)
 	float PartMass = 0.f;
+	UPROPERTY(Replicated)
+	float PartWear = 0.f;
+	UPROPERTY(Replicated)
+	TArray<FDIPartFault> PartFaults;
 	UPROPERTY(ReplicatedUsing = OnRep_Mesh)
 	TObjectPtr<UStaticMesh> MeshAsset;
 	UPROPERTY(ReplicatedUsing = OnRep_Finish)

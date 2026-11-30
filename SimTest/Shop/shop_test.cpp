@@ -133,9 +133,19 @@ int main()
 		const Item* Fan = C.Find("ranger/fan");
 		SIMTEST_CHECK(Fan && Fan->bSold && Fan->Name == "Cooling fan" && Fan->Kg == 5 && Fan->bBonnet, "her fan is sold, weighed by its family, fitted with her bonnet open");
 		const Item* Pump = C.Find("ranger/injection");
-		const Item* Light = C.Find("scout/injection");
+		// (The Scout is a petrol engine now, with a carburettor: the Wayfarer's is the light diesel's pump.)
+		const Item* Light = C.Find("wayfarer/injection");
 		SIMTEST_CHECK(Pump && Pump->bSold && Pump->Name == "Injection pump" && Pump->Kg == 28 && Pump->Price == 140 && Pump->On.size() == 1 && Pump->On[0] == "Engine", "an injection pump: Dead Iron's weight and a quarter of its price, bolted to her engine");
 		SIMTEST_CHECK(Light && Light->Price < Pump->Price, "a light engine's pump costs less");
+		// Spark and glow plugs (Docs/SparkPlugs.md): one line each, a place for every cylinder, in her electrics.
+		const Item* Plug = C.Find("scout/plug");
+		SIMTEST_CHECK(Plug && Plug->bSold && Plug->Name == "Spark plug" && Plug->Places.size() == 4 && Plug->Group == "electrics" && Plug->bBonnet && !Plug->bTwoHands && Plug->Price >= 1,
+			"the Scout's spark plug is sold: one line for her four cylinders, in her electrics, fitted with her bonnet open");
+		const Item* Glow = C.Find("ranger/glow");
+		const Item* Glow8 = C.Find("colossus/glow");
+		SIMTEST_CHECK(Glow && Glow->bSold && Glow->Name == "Glow plug" && Glow->Places.size() == 6 && Glow8 && Glow8->Places.size() == 8, "a diesel's glow plug: six places on the Ranger, eight on the Colossus");
+		SIMTEST_CHECK(!C.Find("ranger/plug") && !C.Find("scout/glow"), "no spark plugs on a diesel, no glow plugs on the petrol Scout");
+		SIMTEST_CHECK(C.Find("scout/carburettor") && !C.Find("scout/injection"), "the Scout has a carburettor, not an injection pump");
 		const Item* Dynamo = C.Find("ranger/charging");
 		const Item* Alternator = C.Find("drover/charging");
 		SIMTEST_CHECK(Dynamo && Dynamo->Name == "Dynamo" && Alternator && Alternator->Name == "Alternator" && Alternator->Kg == 7, "a dynamo on one kind, an alternator on another");

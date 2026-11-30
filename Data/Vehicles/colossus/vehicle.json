@@ -700,6 +700,526 @@
    "foot": 1.15
   },
   {
+   "id": "glow0",
+   "group": "part",
+   "label": "Glow plug 1",
+   "file": "parts/glow0.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    2.9634
+   ],
+   "pivotUE": [
+    296.34,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     2.956
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     2.9708
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow1",
+   "group": "part",
+   "label": "Glow plug 2",
+   "file": "parts/glow1.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    2.9634
+   ],
+   "pivotUE": [
+    296.34,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     2.956
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     2.9708
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow2",
+   "group": "part",
+   "label": "Glow plug 3",
+   "file": "parts/glow2.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    2.5645
+   ],
+   "pivotUE": [
+    256.45,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     2.5571
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     2.5719
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow3",
+   "group": "part",
+   "label": "Glow plug 4",
+   "file": "parts/glow3.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    2.5645
+   ],
+   "pivotUE": [
+    256.45,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     2.5571
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     2.5719
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow4",
+   "group": "part",
+   "label": "Glow plug 5",
+   "file": "parts/glow4.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    2.1655
+   ],
+   "pivotUE": [
+    216.55,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     2.1581
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     2.1729
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow5",
+   "group": "part",
+   "label": "Glow plug 6",
+   "file": "parts/glow5.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    2.1655
+   ],
+   "pivotUE": [
+    216.55,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     2.1581
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     2.1729
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow6",
+   "group": "part",
+   "label": "Glow plug 7",
+   "file": "parts/glow6.glb",
+   "triangles": 1744,
+   "pivot": [
+    0.186,
+    1.95,
+    1.7666
+   ],
+   "pivotUE": [
+    176.66,
+    -18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     0.1792,
+     1.91,
+     1.7592
+    ],
+    "max": [
+     0.1928,
+     1.9925,
+     1.774
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
+   "id": "glow7",
+   "group": "part",
+   "label": "Glow plug 8",
+   "file": "parts/glow7.glb",
+   "triangles": 1744,
+   "pivot": [
+    -0.186,
+    1.95,
+    1.7666
+   ],
+   "pivotUE": [
+    176.66,
+    18.6,
+    195.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1928,
+     1.91,
+     1.7592
+    ],
+    "max": [
+     -0.1792,
+     1.9925,
+     1.774
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.04,
+   "grip": [
+    0,
+    0.02,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.005,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "glow"
+  },
+  {
    "id": "injection",
    "group": "part",
    "label": "Injection pump",
@@ -8108,6 +8628,103 @@
    "family": "recovery",
    "familyName": "Recovery gear",
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+  },
+  {
+   "id": "upg_rearWinch",
+   "group": "part",
+   "label": "Rear winch",
+   "file": "parts/upg_rearWinch.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    1.09,
+    -4.3528
+   ],
+   "pivotUE": [
+    -435.28,
+    0.0,
+    109.0
+   ],
+   "bounds": {
+    "min": [
+     -0.35,
+     0.75,
+     -4.3468
+    ],
+    "max": [
+     0.35,
+     0.978,
+     -4.1088
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 90,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     -0.245,
+     -0.118,
+     0.2
+    ],
+    [
+     0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     0.245,
+     -0.118,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "rearWinch",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 1100,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "slot": "rearWinch"
   },
   {
    "id": "upg_ptoDrive",
