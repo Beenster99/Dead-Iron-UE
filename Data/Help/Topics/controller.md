@@ -75,9 +75,8 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 | **LB + D-pad down** | Hand throttle down |
 | **LB + RB** | Horn (held) |
 | **LB + X** | Headlamps on / off |
-| **LB + View** | The paper map and the CB radio |
 
-In the seat the map is **LB + View**, not D-pad down: with the camera outside, **D-pad up** / **D-pad down** bring it nearer and further off. **M** on the keyboard opens the map anywhere.
+In the seat **D-pad down** is not the map: with the camera outside, **D-pad up** / **D-pad down** bring it nearer and further off. Open the map with **M** on the keyboard, or give it a seat button in **Settings > Controller > Key bindings**.
 
 Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turned round her, it comes gently back behind her a few seconds after you stop turning it; keep the stick moving to hold the view.
 

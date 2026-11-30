@@ -11,7 +11,7 @@ Work comes to the team three ways: cards on the shed's **noticeboard** ([[contra
 
 ## The paper map and the compass
 
-Press **M** (on a controller, **D-pad down** on foot, **LB + View** in the seat) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, tracks black, the road red, burns blue, and a grid of kilometre squares. The red arrow is you, the way you face; red dots are the rest of the team.
+Press **M** (on a controller, **D-pad down** on foot; in a truck use **M**, as D-pad down moves the camera) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, tracks black, the road red, burns blue, and a grid of kilometre squares. The red arrow is you, the way you face; red dots are the rest of the team.
 
 | On the map | What it does |
 |---|---|

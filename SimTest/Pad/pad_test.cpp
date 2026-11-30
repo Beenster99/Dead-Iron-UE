@@ -74,7 +74,7 @@ int main()
 	const FBinding* MapSeat = Find("Map", Seat);
 	const FBinding* MapFoot = Find("Map", Foot);
 	SIMTEST_CHECK(MapFoot && MapFoot->Button == EButton::Down && !MapFoot->bWithLB, "the map is D-pad down on foot");
-	SIMTEST_CHECK(MapSeat && MapSeat->Button == EButton::View && MapSeat->bWithLB, "the map is LB + View in the seat, off the D-pad");
+	SIMTEST_CHECK(!MapSeat, "no map button in the seat: D-pad down is the camera there (M on the keyboard)");
 	const FBinding* Further = Find("CamFurther", Seat);
 	SIMTEST_CHECK(Further && Further->Button == EButton::Down && !Further->bWithLB, "D-pad down in the seat moves the camera further off");
 
