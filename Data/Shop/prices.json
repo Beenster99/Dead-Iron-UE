@@ -276,6 +276,224 @@
      "price": 2
     }
    }
+  },
+  "regulator": {
+   "name": "Control box (voltage regulator)",
+   "variants": {
+    "heavy": {
+     "kg": 1.2,
+     "price": 40
+    },
+    "light": {
+     "kg": 0.8,
+     "price": 30
+    }
+   }
+  },
+  "fuseBox": {
+   "name": "Fuse box",
+   "variants": {
+    "any": {
+     "kg": 0.4,
+     "price": 12
+    }
+   }
+  },
+  "fuse": {
+   "name": "Fuse",
+   "variants": {
+    "any": {
+     "kg": 0.01,
+     "price": 1
+    }
+   }
+  },
+  "bulb": {
+   "name": "Headlamp bulb",
+   "variants": {
+    "any": {
+     "kg": 0.05,
+     "price": 3
+    }
+   }
+  },
+  "earthStrap": {
+   "name": "Earth strap",
+   "variants": {
+    "any": {
+     "kg": 0.3,
+     "price": 6
+    }
+   }
+  },
+  "clutch": {
+   "name": "Clutch",
+   "variants": {
+    "heavy": {
+     "kg": 18,
+     "price": 160
+    },
+    "light": {
+     "kg": 8,
+     "price": 90
+    }
+   }
+  },
+  "releaseBearing": {
+   "name": "Clutch release bearing",
+   "variants": {
+    "heavy": {
+     "kg": 1.2,
+     "price": 30
+    },
+    "light": {
+     "kg": 0.6,
+     "price": 18
+    }
+   }
+  },
+  "joint": {
+   "name": "Universal joint",
+   "variants": {
+    "heavy": {
+     "kg": 3,
+     "price": 35
+    },
+    "light": {
+     "kg": 1.5,
+     "price": 22
+    }
+   }
+  },
+  "hub": {
+   "name": "Wheel bearing",
+   "variants": {
+    "heavy": {
+     "kg": 2.5,
+     "price": 40
+    },
+    "light": {
+     "kg": 1.2,
+     "price": 25
+    }
+   }
+  },
+  "halfShaft": {
+   "name": "Half shaft",
+   "variants": {
+    "heavy": {
+     "kg": 14,
+     "price": 120
+    },
+    "light": {
+     "kg": 6,
+     "price": 70
+    }
+   }
+  },
+  "drum": {
+   "name": "Brake drum",
+   "variants": {
+    "heavy": {
+     "kg": 24,
+     "price": 90
+    },
+    "light": {
+     "kg": 10,
+     "price": 50
+    }
+   }
+  },
+  "shoes": {
+   "name": "Brake shoes (pair)",
+   "variants": {
+    "heavy": {
+     "kg": 6,
+     "price": 45
+    },
+    "light": {
+     "kg": 3,
+     "price": 28
+    }
+   }
+  },
+  "brakeHose": {
+   "name": "Brake hose",
+   "variants": {
+    "heavy": {
+     "kg": 0.25,
+     "price": 12
+    },
+    "light": {
+     "kg": 0.18,
+     "price": 9
+    }
+   }
+  },
+  "masterCylinder": {
+   "name": "Brake master cylinder",
+   "variants": {
+    "heavy": {
+     "kg": 2.5,
+     "price": 70
+    },
+    "light": {
+     "kg": 1.5,
+     "price": 45
+    }
+   }
+  },
+  "trackRodEnd": {
+   "name": "Track rod end",
+   "variants": {
+    "heavy": {
+     "kg": 1.6,
+     "price": 28
+    },
+    "light": {
+     "kg": 0.8,
+     "price": 18
+    }
+   }
+  },
+  "steeringBox": {
+   "name": "Steering box",
+   "variants": {
+    "heavy": {
+     "kg": 22,
+     "price": 300
+    },
+    "light": {
+     "kg": 10,
+     "price": 170
+    }
+   }
+  },
+  "damper": {
+   "name": "Damper",
+   "variants": {
+    "heavy": {
+     "kg": 4,
+     "price": 50
+    },
+    "light": {
+     "kg": 2.2,
+     "price": 30
+    }
+   }
+  },
+  "shackle": {
+   "name": "Spring shackle",
+   "variants": {
+    "heavy": {
+     "kg": 2,
+     "price": 20
+    },
+    "light": {
+     "kg": 1,
+     "price": 12
+    }
+   }
   }
  },
  "kinds": {
@@ -297,7 +515,26 @@
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator heavy",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch heavy",
+    "releaseBearing": "releaseBearing heavy",
+    "joint": "joint heavy",
+    "hub": "hub heavy",
+    "halfShaft": "halfShaft heavy",
+    "drum": "drum heavy",
+    "shoes": "shoes heavy",
+    "brakeHose": "brakeHose heavy",
+    "masterCylinder": "masterCylinder heavy",
+    "trackRodEnd": "trackRodEnd heavy",
+    "steeringBox": "steeringBox heavy",
+    "damper": "damper heavy",
+    "shackle": "shackle heavy"
    }
   },
   "surveyor": {
@@ -318,7 +555,26 @@
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator heavy",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch heavy",
+    "releaseBearing": "releaseBearing heavy",
+    "joint": "joint heavy",
+    "hub": "hub heavy",
+    "halfShaft": "halfShaft heavy",
+    "drum": "drum heavy",
+    "shoes": "shoes heavy",
+    "brakeHose": "brakeHose heavy",
+    "masterCylinder": "masterCylinder heavy",
+    "trackRodEnd": "trackRodEnd heavy",
+    "steeringBox": "steeringBox heavy",
+    "damper": "damper heavy",
+    "shackle": "shackle heavy"
    }
   },
   "carrier": {
@@ -339,7 +595,26 @@
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator heavy",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch heavy",
+    "releaseBearing": "releaseBearing heavy",
+    "joint": "joint heavy",
+    "hub": "hub heavy",
+    "halfShaft": "halfShaft heavy",
+    "drum": "drum heavy",
+    "shoes": "shoes heavy",
+    "brakeHose": "brakeHose heavy",
+    "masterCylinder": "masterCylinder heavy",
+    "trackRodEnd": "trackRodEnd heavy",
+    "steeringBox": "steeringBox heavy",
+    "damper": "damper heavy",
+    "shackle": "shackle heavy"
    }
   },
   "drover": {
@@ -360,7 +635,26 @@
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator heavy",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch heavy",
+    "releaseBearing": "releaseBearing heavy",
+    "joint": "joint heavy",
+    "hub": "hub heavy",
+    "halfShaft": "halfShaft heavy",
+    "drum": "drum heavy",
+    "shoes": "shoes heavy",
+    "brakeHose": "brakeHose heavy",
+    "masterCylinder": "masterCylinder heavy",
+    "trackRodEnd": "trackRodEnd heavy",
+    "steeringBox": "steeringBox heavy",
+    "damper": "damper heavy",
+    "shackle": "shackle heavy"
    }
   },
   "colossus": {
@@ -381,7 +675,26 @@
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator heavy",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch heavy",
+    "releaseBearing": "releaseBearing heavy",
+    "joint": "joint heavy",
+    "hub": "hub heavy",
+    "halfShaft": "halfShaft heavy",
+    "drum": "drum heavy",
+    "shoes": "shoes heavy",
+    "brakeHose": "brakeHose heavy",
+    "masterCylinder": "masterCylinder heavy",
+    "trackRodEnd": "trackRodEnd heavy",
+    "steeringBox": "steeringBox heavy",
+    "damper": "damper heavy",
+    "shackle": "shackle heavy"
    }
   },
   "scout": {
@@ -407,7 +720,26 @@
     "glow": "glow diesel",
     "fuelPumpDiesel": "fuelPump diesel",
     "fuelFilterDiesel": "fuelFilter diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator light",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch light",
+    "releaseBearing": "releaseBearing light",
+    "joint": "joint light",
+    "hub": "hub light",
+    "halfShaft": "halfShaft light",
+    "drum": "drum light",
+    "shoes": "shoes light",
+    "brakeHose": "brakeHose light",
+    "masterCylinder": "masterCylinder light",
+    "trackRodEnd": "trackRodEnd light",
+    "steeringBox": "steeringBox light",
+    "damper": "damper light",
+    "shackle": "shackle light"
    }
   },
   "wayfarer": {
@@ -428,7 +760,26 @@
     "fuelFilter": "fuelFilter diesel",
     "injection": "injection diesel-light",
     "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
+    "sumpPlug": "sumpPlug any",
+    "regulator": "regulator light",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch light",
+    "releaseBearing": "releaseBearing light",
+    "joint": "joint light",
+    "hub": "hub light",
+    "halfShaft": "halfShaft light",
+    "drum": "drum light",
+    "shoes": "shoes light",
+    "brakeHose": "brakeHose light",
+    "masterCylinder": "masterCylinder light",
+    "trackRodEnd": "trackRodEnd light",
+    "steeringBox": "steeringBox light",
+    "damper": "damper light",
+    "shackle": "shackle light"
    }
   },
   "thane": {

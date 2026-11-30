@@ -89,6 +89,8 @@ double EarthDrag(const TruckState& t);
 // Whether her headlamp on that side (0 left, 1 right) lights with her lamps switched on, and how bright
 // her lamps are 0..1 (her volts and earth). Work lamps: fuse1.
 bool LampLit(const TruckState& t, int Side);
+// Whether that headlamp would light when switched on: its fuse, bulb and lamp (the game's lamps, Vehicle/DITruckLamps).
+bool LampWorks(const TruckState& t, int Side);
 bool WorkLampsLit(const TruckState& t);
 double LampBright(const VehicleSpec& T, const TruckState& t);
 

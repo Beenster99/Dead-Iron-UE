@@ -21,6 +21,7 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Sim/Fix/FixSpec.h"
+#include "Sim/Vehicle/RunningGear.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
 #include "Vehicle/DIShapeLook.h"
@@ -338,6 +339,31 @@ void UDILeakSubsystem::HostStep(float Dt)
 			const DeadIronFix::ToolSpec Tools = K ? K->Spec.Tools : DeadIronFix::ToolSpec();
 			const LeakRates R = DeadIronLeak::RatesOf(T->Sim()->Spec(), *T->SimState(), Tools.Sump, Tools.Radiator, L.BowlLitres);
 			FHostTruck& H = Hosted.FindOrAdd(T);
+			// The running gear's drips at her wheels (brake fluid drawn as the clear "fuel" puddle: it has no
+			// colour of its own yet).
+			{
+				const TArray<FDIDrawnWheel>& Ws = T->Wheels();
+				for (int32 i = 0; i < FMath::Min(Ws.Num(), 6); ++i)
+				{
+					const double Gear = DeadIronSim::RunningGear::GearOilLeakAt(T->Sim()->Spec(), *T->SimState(), i);
+					const double Brake = DeadIronSim::RunningGear::BrakeFluidLeakAt(T->Sim()->Spec(), *T->SimState(), i);
+					H.GearOil[i] += Gear * Dt;
+					H.BrakeFluid[i] += Brake * Dt;
+					// (Just inside the wheel, under its hub.)
+					const FVector At = Ws[i].Hub - FVector(0, 0, Ws[i].Radius * 60.f);
+					if (H.GearOil[i] >= L.Fluids[int32(EFluid::Oil)].DropMl / 1000.0)
+					{
+						// (Landed, or nowhere to land: it runs off either way.)
+						HostLand(At, T->GetVelocity(), float(H.GearOil[i]), EFluid::Oil, T);
+						H.GearOil[i] = 0;
+					}
+					if (H.BrakeFluid[i] >= L.Fluids[int32(EFluid::Fuel)].DropMl / 1000.0)
+					{
+						HostLand(At, T->GetVelocity(), float(H.BrakeFluid[i]), EFluid::Fuel, T);
+						H.BrakeFluid[i] = 0;
+					}
+				}
+			}
 			if (!R.Any())
 			{
 				for (double& G : H.Gathered) G = 0;

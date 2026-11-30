@@ -3,9 +3,10 @@
  "groups": [
   {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug"]},
   {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*"]},
-  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*"]},
-  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
-  {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*", "regulator", "fuseBox", "fuse*", "bulb*", "earthStrap"]},
+  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*", "clutch", "releaseBearing", "joint*", "halfShaft*", "hub*"]},
+  {"id": "brakes", "name": "Brakes and steering", "match": ["drum*", "shoes*", "brakeHose*", "masterCylinder", "trackRodEnd*", "steeringBox"]},
+  {"id": "suspension", "name": "Suspension", "match": ["spring*", "damper*", "shackle*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
   {"id": "chassis", "name": "Chassis and bumpers", "match": ["bumper", "guard*", "drawbar", "hitch", "jockey", "skirt*", "kerb*"]},
   {"id": "cab", "name": "Cab", "match": ["cab*", "roof", "scuttle", "floor", "front"]},

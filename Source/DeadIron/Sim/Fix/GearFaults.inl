@@ -255,6 +255,17 @@ std::vector<std::string> GearWear(const VehicleSpec& Kind, double Age, const Ran
 	return Out;
 }
 
+double ConditionAge(const std::string& Condition)
+{
+	// (As the parts book's order sheet has them, Data/Shop/prices.json `vehicles`: a rough runner 0.6, one
+	// that won't run 0.85 (the yard's starting faults), a wreck 0.97. A sound truck, and the recovery and
+	// estate jobs' trucks that were working until they stuck, have none.)
+	if (Condition == "neglected") return 0.6;
+	if (Condition == "abandoned") return 0.97;
+	if (Condition == "batteries" || Condition == "fuel" || Condition == "stop") return 0.85;
+	return 0;
+}
+
 void DealGearWear(TruckState& T, FixState& F, const FixSpec& S, double Age, const Random& R)
 {
 	if (!S.Truck) return;
