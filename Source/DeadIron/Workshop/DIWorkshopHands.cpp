@@ -801,7 +801,7 @@ void UDIWorkshopHands::UseCrane(bool bHookKey, bool bClick, bool bPumpHeld, bool
 		if (bHook && (OnT || OnL)) ServerHook(OnT, OnP, OnL);
 		else if (bHook) Say(TEXT("Nothing under the hook to hook on: bring it to an engine's or gearbox's lifting eye"));
 	}
-	if (!bAtHook) Lines.Add(TEXT("(Look at the hook to hook on or off with a click)"));
+	if (!bAtHook) Lines.Add(TEXT("(Look at the hook, then {Work} hooks on or off)"));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
 
