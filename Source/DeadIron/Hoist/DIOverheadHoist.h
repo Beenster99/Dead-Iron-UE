@@ -88,6 +88,8 @@ public:
 
 	// The hook's bowl (world), where loads hang; the runway's direction (world, unit).
 	FVector HookWorld() const;
+	// Where the hook is drawn (what Offer measures from).
+	FVector HookComponentWorld() const;
 	USceneComponent* HookPoint() const { return Hook; }
 	FVector RailDir() const;
 	// The trolley along the runway (cm from the west stop), the runway's length between its stops (cm).
