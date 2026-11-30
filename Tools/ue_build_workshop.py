@@ -68,6 +68,24 @@ def enum(cls_name, *names):
     return None
 
 
+def emptied(m):
+    """True if the material has no expressions left. (UE 5.8 can leave nodes behind when a graph is
+    emptied in place: on material functions it leaves FunctionInputs, which broke the estate ground.)"""
+    try:
+        return mel.get_num_material_expressions(m) == 0
+    except Exception:
+        return True
+
+
+def compiles(m):
+    """Whether the material compiled: a failed one draws the default checker in the game."""
+    try:
+        st = mel.get_statistics(m)
+        return st.get_editor_property("num_pixel_shader_instructions") > 0
+    except Exception:
+        return True
+
+
 def new_material(name):
     """The material at MAT_DIR/name, emptied for rebuilding in place (so the part meshes' paint instances,
     Tools/ue_build_vehicle_materials.py, keep their parent), or new."""
@@ -76,7 +94,10 @@ def new_material(name):
         m = unreal.load_asset(path)
         if isinstance(m, unreal.Material):
             mel.delete_all_material_expressions(m)
-            return m
+            if emptied(m):
+                return m
+            unreal.log_warning("[DeadIron] workshop: %s: emptying left nodes behind; making it afresh "
+                               "(run Tools/ue_build_vehicle_materials.py after this to re-parent the paint instances)" % name)
         unreal.EditorAssetLibrary.delete_asset(path)
     return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
 
@@ -91,6 +112,8 @@ def expr(m, cls, x, y, **props):
 def finish(m):
     mel.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m)
+    if not compiles(m):
+        unreal.log_error("[DeadIron] workshop: %s doesn't compile (see LogMaterial / LogShaderCompilers above)" % m.get_name())
     return m
 
 
