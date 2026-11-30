@@ -147,7 +147,9 @@ def check(name, shed, actors, shell_before, errors):
     ins = shed["inside"]
     F = shed["floor"]
     # What stands on the floor: anything whose bottom is within 3 cm of it, but the shed's own frame.
-    standing = [a for a in actors if a["box"][2] < F + 3.0 and a["group"] == "inside" and not a["prop"].startswith("shed_frame")]
+    # (The pit's cover plates lie over it until the pit is bought: Data/Upgrades, "instead_of".)
+    standing = [a for a in actors if a["box"][2] < F + 3.0 and a["group"] == "inside" and not a["prop"].startswith("shed_frame")
+                and "DIUpgradeNot_inspection_pit" not in a.get("tags", [])]
     decals = paint(shed)
     built = pit(shed)
     for d in decals:

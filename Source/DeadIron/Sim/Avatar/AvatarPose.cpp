@@ -329,11 +329,11 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 				// The heel forward of the hip as far as a comfortable knee lets it (In.Foot's x is a pedal's push).
 				const V3 Hip = Out.Pos[Pelvis] + Rotate(Out.W[Pelvis], Body_.Rest[Thigh_[s]] - Body_.Rest[Pelvis]);
 				const double Dz = Hip.z - Want.z;
-				const double Reach = 0.82 * (Thigh + Shin);
+				const double Reach = 0.86 * (Thigh + Shin);
 				Want.x = Hip.x + std::sqrt(std::max(0.0, Reach * Reach - Dz * Dz)) + In.Foot[s].x;
 			}
 			FootAt[s] = bFirst ? Want : Lerp(FootAt[s], Want, Ease(14.0, Dt));
-			const V3 KneePole(1.0, 0.15 * Sg, 0.6);
+			const V3 KneePole(1.0, 0.05 * Sg, 0.6);
 			SolveLeg(Out, Set, s, FootAt[s], V3(0.87, 0.06 * Sg, 0.5).Normalized(), KneePole, 0.0);
 			Out.FootMiss[s] = (Out.Pos[Foot[s]] - Want).Length();
 		}

@@ -247,6 +247,7 @@ TruckState TruckSim::NewTruck(const std::string& Id, double X, double Z, double 
 	s.OilLevel = 0.9;
 	s.Coolant = 1;
 	s.Temp = T.Cooling.Ambient;
+	s.OilTemp = s.Temp;
 	s.Volts = RestVolts(T, s);
 	t.OwnWear = W.OwnWear;
 	for (size_t i = 0; i < K.Mounts.size(); i++)

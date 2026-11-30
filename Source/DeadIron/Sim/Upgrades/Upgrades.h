@@ -40,7 +40,10 @@ struct FUpgrade
 	std::vector<std::string> Taps;       // kit kinds always to hand by its props (Data/Kit/items.json)
 	std::string BoostWhat;               // "jack", "tyrePump"...
 	double BoostX = 1.0, BoostReach = 0.0;   // the rate's multiple within BoostReach cm of its props
-	std::string Use;                     // "morning", "forecast": what Interact at its props does
+	std::string Use;                     // "morning", "forecast", "wash": what Interact at its props does
+	bool bHolds = false;                 // its props are shelves (tagged DIShelf, DIShopShelf): parts and deliveries go on them
+	bool bFirm = false;                  // its props are firm ground (tagged DIFirmGround): no ruts, no bog (Map/DIEstate)
+	std::string Unlocks;                 // another area's thing it opens up once bought: "pit", "hoist", "rooms"
 	bool bHasLight = false;
 	FLight Light;
 };

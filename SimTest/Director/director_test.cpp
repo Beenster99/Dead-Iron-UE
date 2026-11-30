@@ -301,7 +301,7 @@ int main()
 		"distances as people say them");
 	{
 		const double YardY = Ground.Height(Yard.X, Yard.Z);
-		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true;
+		bool bHolds = true, bNarrows = true, bBearing = true, bWords = true, bSame = true, bCross = true, bSharp = true;
 		int N = 0;
 		for (size_t I = 0; I < Pool.size(); I += 7, ++N)
 		{
@@ -329,6 +329,9 @@ int main()
 			const Point Cab1 = {S.X + 1500, S.Z + 400}, Cab2 = {S.X - 600, S.Z + 1400};
 			const DeadIronRadio::Call B1 = R.Bearing(X, S, Cab1, 0), B2 = R.Bearing(X, S, Cab2, 1);
 			if (!DeadIronRadio::InWedge(B1.W, S.X, S.Z) || !DeadIronRadio::InWedge(B2.W, S.X, S.Z)) bBearing = false;
+			// (A wireless set upgrade's direction-finding aerial: a narrower wedge that still holds her.)
+			const DeadIronRadio::Call B1s = R.Bearing(X, S, Cab1, 0, 0.35);
+			if (!DeadIronRadio::InWedge(B1s.W, S.X, S.Z) || B1s.W.BearingMax - B1s.W.BearingMin > 0.5 * (B1.W.BearingMax - B1.W.BearingMin)) bSharp = false;
 			// (Their crossing is much smaller than the call-in's wedge.)
 			int In = 0, InBoth = 0;
 			for (double Gx = -800; Gx <= 800; Gx += 20)
@@ -348,6 +351,7 @@ int main()
 		SIMTEST_CHECK(bNarrows, "each call back narrows it");
 		SIMTEST_CHECK(bBearing, "a cab's bearing points at her");
 		SIMTEST_CHECK(bCross, "two cabs' bearings cross in less than the call-in's wedge");
+		SIMTEST_CHECK(bSharp, "a wireless set's bearing: under half as wide, and still on her");
 		SIMTEST_CHECK(bWords, "every call says who, what and roughly where");
 		SIMTEST_CHECK(bSame, "the same deal says the same thing (every machine hears alike)");
 		SIMTEST_CHECK(R.PayAfter(200, 0) == 200 && R.PayAfter(200, 2) == 160, "each call back costs a little of the pay");
@@ -359,6 +363,75 @@ int main()
 		std::printf("       e.g. \"%s\"\n", R.First(X, Pool[40], F, Yard, YardY).Text.c_str());
 		std::printf("       then \"%s\"\n", R.Back(X, Pool[40], F, Yard, 1).Text.c_str());
 		std::printf("       then \"%s\"\n", R.Back(X, Pool[40], F, Yard, 2).Text.c_str());
+	}
+
+	SIMTEST_SECTION("The shed's radio and board upgrades");
+	{
+		// The base CB and the direction-finding loop: narrower wedges, still holding her; the loop's
+		// cab bearings narrower too.
+		const double YardY = Ground.Height(Yard.X, Yard.Z);
+		bool bHolds = true, bNarrower = true;
+		for (size_t I = 3; I < Pool.size(); I += 11)
+		{
+			const Site& S = Pool[I];
+			Deal X;
+			X.Type = D.Rules()[I % D.Rules().size()].Type;
+			X.Site = S.Id;
+			X.Luck = Mix(17, uint32_t(I));
+			R.SetClear(1, 1);
+			const double Plain = DeadIronRadio::Area(R.First(X, S, F, Yard, YardY).W);
+			const DeadIronRadio::Call B0 = R.Bearing(X, S, {S.X + 1500, S.Z + 400}, 0);
+			R.SetClear(0.5, 0.5);
+			const DeadIronRadio::Call C = R.First(X, S, F, Yard, YardY), B = R.Bearing(X, S, {S.X + 1500, S.Z + 400}, 0);
+			if (!DeadIronRadio::InWedge(C.W, S.X, S.Z) || !DeadIronRadio::InWedge(B.W, S.X, S.Z)) bHolds = false;
+			if (DeadIronRadio::Area(C.W) >= Plain || B.W.BearingMax - B.W.BearingMin >= B0.W.BearingMax - B0.W.BearingMin) bNarrower = false;
+		}
+		R.SetClear(1, 1);
+		SIMTEST_CHECK(bHolds, "the loop's narrower wedges and bearings still hold her");
+		// The wall map's plot: the call-in and two cabs' bearings agree in a ring round her, smaller than the wedge.
+		bool bPlot = true;
+		for (size_t I = 5; I < Pool.size(); I += 13)
+		{
+			const Site& S = Pool[I];
+			if (S.FromYard < 1000) continue;
+			Deal X;
+			X.Type = D.Rules()[I % D.Rules().size()].Type;
+			X.Site = S.Id;
+			X.Luck = Mix(23, uint32_t(I));
+			const DeadIronRadio::Wedge W0 = R.First(X, S, F, Yard, YardY).W;
+			const std::vector<DeadIronRadio::Wedge> All = {W0, R.Bearing(X, S, {S.X + 1500, S.Z + 400}, 0).W, R.Bearing(X, S, {S.X - 600, S.Z + 1400}, 1).W};
+			Point At;
+			double Ring = 0;
+			if (!DeadIronRadio::Plot(All, At, Ring) || DistanceTo(At.X, At.Z, S.X, S.Z) > Ring || 3.14159 * Ring * Ring >= DeadIronRadio::Area(W0))
+			{
+				bPlot = false;
+				std::printf("       plot at %.0f m: %.0f m off, ring %.0f m\n", S.FromYard, DistanceTo(At.X, At.Z, S.X, S.Z), Ring);
+			}
+		}
+		SIMTEST_CHECK(bPlot, "the wall map plots her inside a ring smaller than the call-in's wedge");
+		SIMTEST_CHECK(bNarrower, "the loop narrows the call-ins' wedges and the cabs' bearings");
+		// The second noticeboard: two more cards up at once; the phone line: new ones twice as soon;
+		// the base CB: call-ins from further off.
+		Director E;
+		E.Load("Data/Director/director.json");
+		DealExtras X;
+		X.Open[int(Source::Board)] = 2;
+		X.EveryTimes[int(Source::Board)] = 0.5;
+		X.CBFar = 1.4;
+		E.SetExtras(X);
+		E.Begin(42, Pool, Yard);
+		SIMTEST_CHECK(E.Tuning().Open[int(Source::Board)] == D.Tuning().Open[int(Source::Board)] + 2 && E.Step(0, AtYard, 1).size() == size_t(E.Tuning().Open[int(Source::Board)]),
+			"the second noticeboard: two more cards up at once");
+		SIMTEST_NEAR(E.Tuning().Every[int(Source::Board)], D.Tuning().Every[int(Source::Board)] * 0.5, 1e-9, "the phone line: new cards twice as soon");
+		E.SetExtras(X);
+		SIMTEST_CHECK(E.Tuning().Open[int(Source::Board)] == D.Tuning().Open[int(Source::Board)] + 2, "the same extras again change nothing");
+		E.SetExtras({});
+		SIMTEST_CHECK(E.Tuning().Open[int(Source::Board)] == D.Tuning().Open[int(Source::Board)] && E.Tuning().CBFar == 1.0, "and without them it's as director.json has it");
+		// Further: some CB place fits only with the base CB's reach.
+		int OnlyFar = 0;
+		for (const Site& S : Pool)
+			if (S.FromYard > D.Tuning().TierFar[0] && S.FromYard <= D.Tuning().TierFar[0] * 1.4) ++OnlyFar;
+		SIMTEST_CHECK(OnlyFar > 0, "the base CB's reach takes in places tier 1 didn't reach");
 	}
 
 	SIMTEST_SECTION("The paper map");

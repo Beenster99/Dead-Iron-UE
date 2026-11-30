@@ -86,9 +86,10 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
 		// The driver's eye where the player's body sits (Data/Avatar/seats.json "eyeUp", Docs/Avatar.md):
 		// Dead Iron's eye had no body under it, and a man's on her seat is a little higher.
-		std::map<std::string, double> Ups;
-		if (DeadIronAvatar::ReadSeatEyeUps(TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json"))), Ups))
-			DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		const std::string SeatsPath = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json")));
+		std::map<std::string, double> Ups, Forwards;
+		if (DeadIronAvatar::ReadSeatEyeUps(SeatsPath, Ups)) DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		if (DeadIronAvatar::ReadSeatEyeForwards(SeatsPath, Forwards)) DeadIronAvatar::MoveSeatEyesForward(Seats, Forwards);
 	}
 	return Seats;
 }
@@ -325,6 +326,7 @@ bool ADITruck::BuildModel()
 	ComesWith.Reset();
 	UpBeams.Reset();
 	UpControls.Reset();
+	UpGauges.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -553,6 +555,7 @@ void ADITruck::BeginSimTick()
 	S.CtisLever = FMath::Clamp(int32(Applied.Ctis), -1, 1);
 	S.Lights = Applied.bLights;
 	S.WorkLights = Applied.bWorkLights;
+	S.Heater = Applied.bHeater;
 	S.Handbrake = Applied.bHandbrake;
 	S.FourWD = Applied.bFourWD;
 	S.DiffLock = Applied.bDiffLock;
@@ -1286,6 +1289,20 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			C->TryGetNumberField(TEXT("reach"), K.Reach);
 			UpControls.Add(K);
 		}
+	if (P->TryGetArrayField(TEXT("gauges"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject> G = V->AsObject();
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			FString Dial;
+			if (!G || !G->TryGetArrayField(TEXT("at"), At) || !G->TryGetStringField(TEXT("dial"), Dial)) continue;
+			FDIUpgradeGauge K;
+			K.Part = FName(*Id);
+			K.Dial = TCHAR_TO_UTF8(*Dial);
+			K.At = GltfOf(*At);
+			G->TryGetNumberField(TEXT("radius"), K.Radius);
+			UpGauges.Add(K);
+		}
 }
 
 const DeadIronSim::CabSeat* ADITruck::Seat() const
@@ -1422,6 +1439,8 @@ void ADITruck::CabFrame()
 		FString Line;
 		if (Id == TEXT("workLights"))
 			Line = FString::Printf(TEXT("%s   %s: %s%s"), *Label, *Click, Want.bWorkLights ? TEXT("off") : TEXT("on"), bWorkLampsOn ? TEXT("") : TEXT("   (no work lamps on her: rear work lamps are a vehicle upgrade)"));
+		else if (Id == TEXT("heater"))
+			Line = FString::Printf(TEXT("%s   %s: %s"), *Label, *Click, Want.bHeater ? TEXT("off") : TEXT("on (warm air on her glass, her water's heat into her cab)"));
 		else if (G == DeadIronDash::EGrip::Wheel) Line = FString::Printf(TEXT("%s   hold %s and drag left / right to steer"), *Label, *Click);
 		else if (G == DeadIronDash::EGrip::Lever)
 		{
@@ -1636,6 +1655,7 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("lamps")) OnLights();
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
 	else if (Id == TEXT("workLights")) Want.bWorkLights = !Want.bWorkLights;   // (the work lamps an upgrade brings: Docs/VehicleUpgrades.md)
+	else if (Id == TEXT("heater")) Want.bHeater = !Want.bHeater;   // (V4: a heater and demister's switch)
 	else return false;   // (the winch lever: not in the port yet)
 	return true;
 }

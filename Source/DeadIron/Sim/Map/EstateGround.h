@@ -108,6 +108,15 @@ public:
 	// The trucks' ground is whole: a wheel never drops into it.
 	void SetHoles(std::vector<std::array<double, 4>> In) { Holes = std::move(In); }
 	const std::vector<std::array<double, 4>>& HoleList() const { return Holes; }
+	// Where the ground is made firm (sim metres {MinX, MinZ, MaxX, MaxZ}): a hardstanding bought for the
+	// yard (Docs/Upgrades.md). No softness there, in any weather: no ruts, no bogging.
+	void SetFirm(std::vector<std::array<double, 4>> In) { Firm = std::move(In); }
+	bool InFirm(double X, double Z) const
+	{
+		for (const std::array<double, 4>& F : Firm)
+			if (X >= F[0] && X <= F[2] && Z >= F[1] && Z <= F[3]) return true;
+		return false;
+	}
 	// Whether the ground cell (x, z) lies in touches a hole.
 	bool InHole(double X, double Z) const
 	{
@@ -148,6 +157,7 @@ public:
 	int Nx = 0, Nz = 0;
 	double X0 = 0, Z0 = 0, CellSize = 2.0;
 	std::vector<std::array<double, 4>> Holes;
+	std::vector<std::array<double, 4>> Firm;
 	double BaseHeight = 0, Quantum = 0.01;
 	double SeaLevel = -1000.0;   // no sea: far below
 	bool bHasSea = false;

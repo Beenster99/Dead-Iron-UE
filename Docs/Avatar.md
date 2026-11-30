@@ -20,7 +20,9 @@ python3 Tools/avatar/blender_avatar.py --quick   # shapes and weights only, with
 
 - **Skeleton:** the UE5 mannequin's 66 bone names and parents (root, pelvis, spine_01-03, neck_01,
   head, clavicles, arms with their twist bones, every finger's three bones and metacarpals, thighs,
-  calves, feet, balls), in an A pose, 1.81 m tall, the eye at 1.68 m.
+  calves, feet, balls), in an A pose, 1.81 m tall, the eye at 1.68 m. The game draws and poses him at
+  0.97 of that (`Sim/Avatar` `BodyScale`: 1.75 m, the eye at 1.63 m, where `DICharacter`'s camera is;
+  0.5.2 asked for him a bit shorter). The mesh's scale follows from the rest bones, so nothing is re-made.
 - **Shapes:** lofted egg-shaped sections, not spheres and cylinders: limbs taper into each other at
   the joints and nothing is a ball at an elbow or knee. Each piece of clothing (jacket, trousers,
   boots, gloves, head, hat, eyes, brows) is its own shell, voxel-remeshed, smoothed and cut down to its
@@ -70,13 +72,15 @@ player, so nothing more goes over the network and it is the same for everyone.
   it), and `eyeUp`: how far her driver's eye is raised over Dead Iron's (`cabs.json`). Dead Iron's eye
   had no body under it and sat lower than a 1.8 m man's on her seat, so in 0.4.0 he sat through it; the
   raised eye is used by everything (the cab view's camera, clicking her controls, the pose) through
-  `Vehicle/DITruck` `Cabs()`. Ranger, surveyor, carrier, drover and colossus +12 cm, wayfarer +18, scout +28.
+  `Vehicle/DITruck` `Cabs()`. Ranger, surveyor, carrier, drover and colossus +12 cm, wayfarer +9, scout +26.
+  `eyeForward` moves it forward too where her wheel would otherwise be in his lap (0.5.2: the wayfarer's
+  thighs came up through her rim): wayfarer +12 cm, scout -2.
 
 `SimTest/Avatar` checks it on every kind of truck: standing, walking and running (no foot slipping
 while it bears, the step lifting, the arms swinging), crouching, in the air, looking, hands reaching
 targets (elbow down, wrist within limits), the wheel through lock to lock, every control, heels on
 each cab's floor, his seat on each cushion and clear of its back (rays down and back from his pelvis
-into her model).
+into her model), his thighs and shins clear of her wheel's rim.
 
 ## In the game (`Avatar/DIAvatarComponent`)
 
@@ -93,6 +97,10 @@ right still his right), so the importer's axes don't matter.
 - Getting in no longer hides you: you sit in her seat with your hands on her wheel, and nothing of you
   (name, tool) is left standing at her door.
 - Bodies over 40 m from the camera are posed 20 times a second.
+- Someone else's body stands on the floor under his capsule, whatever this machine's copy of the capsule
+  says (0.5.2 co-op: the friend's body sank a little more after each crouch). `Tools/coop_test.ps1`'s
+  `coop:crouch` crouches and stands both players three times and checks every body is on the floor,
+  logging how far each capsule was off.
 - Until `SK_Worker` is imported, the old stand-in shapes show instead.
 
 ## The check (`-DIAvatarTest`, `Tools/avatar_test.ps1`)

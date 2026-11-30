@@ -126,7 +126,7 @@ int main()
 	SIMTEST_SECTION("2. the faces painted");
 	Atlas A;
 	Paint(D, A, 256);
-	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 512 && A.Rgba.size() == size_t(768 * 512 * 4), "three faces a row, two rows, 256 px each");
+	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 768 && A.Rgba.size() == size_t(768 * 768 * 4), "three faces a row, three rows, 256 px each");
 	for (int i = 0; i <= JewelTile; i++)
 	{
 		const int X0 = (i % 3) * 256, Y0 = (i / 3) * 256;
@@ -161,7 +161,7 @@ int main()
 	{
 		std::vector<uint8_t> Half;
 		HalfSize(A.Rgba, A.Width(), A.Height(), Half);
-		SIMTEST_CHECK(Half.size() == size_t(384 * 256 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
+		SIMTEST_CHECK(Half.size() == size_t(384 * 384 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
 		Atlas S;
 		Paint(Tune.For("scout"), S, 128);
 		SIMTEST_CHECK(S.Width() == 384 && Alpha(S.Pixel(64, 64)) == 255, "a smaller picture paints the same faces");

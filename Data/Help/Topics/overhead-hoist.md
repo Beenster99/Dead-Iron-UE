@@ -7,7 +7,7 @@ keys: Up, Down, Left, Right, Left mouse, E, G, RT, LT, LB
 keywords: hoist, overhead, crane, chain, hook, remote, pendant, radio, cradle, trolley, beam, rail, runway, lift, engine, gearbox, bumper, frame, sling, bridle, lift her, whole, limiter, overload, 10 t
 covers: Docs/Hoist.md
 ---
-A 10 t electric chain hoist runs on a trolley along the beam across the truck bay, over her engine. Its yellow radio remote hangs in a cradle on the shed's east wall, under the HOIST sign.
+The hoist is an upgrade: it is in the shed once bought on the Upgrades page ([[upgrades]]). A 10 t electric chain hoist runs on a trolley along the beam across the truck bay, over her engine. Its yellow radio remote hangs in a cradle on the shed's east wall, under the HOIST sign.
 
 - With empty hands, **Left mouse** at the remote takes it from its cradle. It works from anywhere in the shed.
 - **Up** / **Down** arrows, held, run the hook up and down (**RT** / **LT** on a controller).
