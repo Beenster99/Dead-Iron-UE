@@ -23,6 +23,46 @@ enum class EDIWorkTool : uint8
 	Count UMETA(Hidden)
 };
 
+class UDITeardownComponent;
+
+// A bolt (screw, wheel nut) someone is turning, as the others see it (UDIWorkshopHands::Turn): which, and
+// which way, so every machine draws it turning out of its hole or into it (the person, 30 Nov 2026: "actually
+// animated as real bolts (like Dead Iron original)").
+UENUM()
+enum class EDIBoltTurnWay : uint8
+{
+	None,
+	Out,      // being undone: turns out, rising from its hole
+	In,       // being done up: turns in, sinking home
+	PullUp,   // in but slack, pulled up with the torque wrench: turns a little, in place
+};
+
+USTRUCT()
+struct FDIBoltTurn
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<UDITeardownComponent> Truck;
+	UPROPERTY() FName Part;
+	UPROPERTY() int8 Bolt = -1;
+	UPROPERTY() EDIBoltTurnWay Way = EDIBoltTurnWay::None;
+
+	bool IsOn() const { return Way != EDIBoltTurnWay::None && Bolt >= 0 && Truck != nullptr; }
+	bool Same(const FDIBoltTurn& O) const { return Truck == O.Truck && Part == O.Part && Bolt == O.Bolt && Way == O.Way; }
+};
+
+// A fault a loose part carries off the truck it came from (Sim TruckState::TakePart: a fouled spark plug,
+// a seized starter), back into whichever truck it goes on. Docs/SparkPlugs.md.
+USTRUCT()
+struct FDIPartFault
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FName Name;
+	UPROPERTY()
+	float Amount = 0.f;
+};
+
 // A dent in a part as replicated (Sim/Condition/PartDent.h: its own frame, glTF axes, m).
 USTRUCT()
 struct FDIPartDent
@@ -61,6 +101,47 @@ struct FDIPartDent
 	}
 };
 
+// A steel plate welded over a rust hole, as replicated (Sim/Weld/PartPlate.h: its own frame, glTF axes, m).
+USTRUCT()
+struct FDIPartPlate
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FVector3f C = FVector3f::ZeroVector;
+	UPROPERTY() FVector3f N = FVector3f::ZeroVector;
+	UPROPERTY() FVector3f U = FVector3f::ZeroVector;
+	UPROPERTY() FVector3f Seed = FVector3f::ZeroVector;
+	UPROPERTY() float HalfU = 0.f;
+	UPROPERTY() float HalfV = 0.f;
+	UPROPERTY() uint32 Welded = 0;
+	UPROPERTY() int32 Sig = 0;
+
+	DeadIronWeld::PartPlate ToSim() const
+	{
+		DeadIronWeld::PartPlate P;
+		P.C = DeadIronSim::V3(C.X, C.Y, C.Z);
+		P.N = DeadIronSim::V3(N.X, N.Y, N.Z);
+		P.U = DeadIronSim::V3(U.X, U.Y, U.Z);
+		P.Seed = DeadIronSim::V3(Seed.X, Seed.Y, Seed.Z);
+		P.HalfU = HalfU, P.HalfV = HalfV, P.Welded = Welded, P.Sig = Sig;
+		return P;
+	}
+	static FDIPartPlate FromSim(const DeadIronWeld::PartPlate& P)
+	{
+		FDIPartPlate O;
+		O.C = FVector3f(float(P.C.x), float(P.C.y), float(P.C.z));
+		O.N = FVector3f(float(P.N.x), float(P.N.y), float(P.N.z));
+		O.U = FVector3f(float(P.U.x), float(P.U.y), float(P.U.z));
+		O.Seed = FVector3f(float(P.Seed.x), float(P.Seed.y), float(P.Seed.z));
+		O.HalfU = float(P.HalfU), O.HalfV = float(P.HalfV), O.Welded = P.Welded, O.Sig = P.Sig;
+		return O;
+	}
+	bool operator==(const FDIPartPlate& O) const
+	{
+		return C == O.C && N == O.N && U == O.U && Seed == O.Seed && HalfU == O.HalfU && HalfV == O.HalfV && Welded == O.Welded && Sig == O.Sig;
+	}
+};
+
 // PartFinish as replicated.
 USTRUCT()
 struct FDIPartFinish
@@ -88,6 +169,8 @@ struct FDIPartFinish
 	UPROPERTY() float Sanded = 0.f;
 	// How bent it is (0 straight .. 1; Sim/Repair): straightened by the winch, jack, press or ram.
 	UPROPERTY() float Bend = 0.f;
+	// Steel plates stuck over its holes and welded round (Sim/Weld/Plate.h).
+	UPROPERTY() TArray<FDIPartPlate> Plates;
 
 	DeadIronWorkshop::PartFinish ToSim() const
 	{
@@ -109,6 +192,7 @@ struct FDIPartFinish
 		F.Filled = Filled;
 		F.Sanded = Sanded;
 		F.Bend = Bend;
+		for (const FDIPartPlate& P : Plates) F.Plates.push_back(P.ToSim());
 		return F;
 	}
 	static FDIPartFinish FromSim(FName InPart, const DeadIronWorkshop::PartFinish& F)
@@ -132,12 +216,13 @@ struct FDIPartFinish
 		R.Filled = float(F.Filled);
 		R.Sanded = float(F.Sanded);
 		R.Bend = float(F.Bend);
+		for (const DeadIronWeld::PartPlate& P : F.Plates) R.Plates.Add(FDIPartPlate::FromSim(P));
 		return R;
 	}
 	bool SameLook(const FDIPartFinish& O) const
 	{
 		return Part == O.Part && FMath::IsNearlyEqual(Rust, O.Rust, 0.002f) && Grime == O.Grime && bBlasted == O.bBlasted && BlastQ == O.BlastQ &&
-			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && Filled == O.Filled && Sanded == O.Sanded && Bend == O.Bend && SameDents(O);
+			   Colour == O.Colour && Finish == O.Finish && PaintQ == O.PaintQ && Primer == O.Primer && bPrimerTop == O.bPrimerTop && Coat == O.Coat && Holes == O.Holes && Filled == O.Filled && Sanded == O.Sanded && Bend == O.Bend && SameDents(O) && Plates == O.Plates;
 	}
 	bool SameDents(const FDIPartFinish& O) const
 	{

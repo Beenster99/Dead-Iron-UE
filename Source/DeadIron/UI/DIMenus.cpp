@@ -38,6 +38,8 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "UI/SDIMapPicker.h"
+#include "Sim/Map/MapPicker.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -428,16 +430,32 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 			})
 		];
 
+	// Make a Map > Pick on a map: OpenStreetMap's Britain to the right of the panel (UI/SDIMapPicker).
+	SAssignNew(Picker, SDIMapPicker)
+		.SizeM([this]() { return BakeSize; })
+		.Shorten([this]() { return BakeShorten; })
+		.OnPick([this]() { Refresh(); });
 	ChildSlot
 		[
-			SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
+			SNew(SBox).HAlign(HAlign_Fill).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
 			[
-				SAssignNew(PanelBox, SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(Panel)
-				.Padding(FMargin(32.f, 26.f))
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					Col
+					SAssignNew(PanelBox, SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.BorderBackgroundColor(Panel)
+					.Padding(FMargin(32.f, 26.f))
+					[
+						Col
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(FMargin(24.f, 0.f, 0.f, 0.f))
+				[
+					SNew(SBox).HeightOverride(760.f).Visibility_Lambda([this]() { return Page == EPage::PickPlace ? EVisibility::Visible : EVisibility::Collapsed; })
+					[
+						Picker.ToSharedRef()
+					]
 				]
 			]
 		];
@@ -469,6 +487,7 @@ FString SDIFrontMenu::PageTitle() const
 	case EPage::Debug: return TEXT("SETTINGS  ·  DEBUG");
 	case EPage::MakeMap: return TEXT("MAKE A MAP");
 	case EPage::MyMaps: return TEXT("MAKE A MAP  ·  MY MAPS");
+	case EPage::PickPlace: return TEXT("MAKE A MAP  ·  PICK THE PLACE");
 	case EPage::MapOne:
 	{
 		const FDIMapInfo* M = FDIMaps::Find(MapId);
@@ -501,6 +520,12 @@ void SDIFrontMenu::GoTo(EPage To)
 		Selected = 0;
 	}
 	else if (To == EPage::Confirm) Selected = 1;   // on "Keep it"
+	if (To == EPage::PickPlace && Picker && !Picker->HasPick())
+	{
+		// (A place picked before, as a grid reference: start there.)
+		double E, N;
+		if (DeadIronSim::MapPicker::ParseGridRef(TCHAR_TO_UTF8(*BakePlace), E, N)) Picker->LookAtPick(E, N);
+	}
 	else Selected = SelectedOn.FindRef((uint8)To);
 	if (UDISession* S = Session()) S->Status.Reset();
 	Refresh();
@@ -1235,6 +1260,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Row.MaxLen = 60;
 			Row.Commit = [this]() { Refresh(); };
 		}
+		Action(TEXT("Pick on a map"), TEXT("Find the place on OpenStreetMap's map of Britain, click where the middle goes and see how much each size covers"),
+			[this]() { GoTo(EPage::PickPlace); });
 		{
 			static const int32 Sizes[] = {4000, 6000, 8000, 10000};
 			int32 At = 1;
@@ -1264,7 +1291,26 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		const bool bReady = !BakeName.TrimStartAndEnd().IsEmpty() && !BakePlace.TrimStartAndEnd().IsEmpty();
 		if (bBusy && Job.Kind == FDIMapBakeJob::EKind::Bake)
 		{
-			Info(FString::Printf(TEXT("Baking: %.0f%%  %s"), Job.Percent, *Job.What));
+			// What it's doing, a bar for the whole bake and one for this step, the time so far and a spinner
+			// that turns with every line the baker sends (it sends one every two seconds at least).
+			const double NowS = FPlatformTime::Seconds();
+			const int32 Took = int32(NowS - Job.StartedAt), Quiet = int32(NowS - Job.LastNewsAt);
+			auto Bar = [](float Pct, int32 Width) {
+				const int32 N = FMath::Clamp(FMath::RoundToInt(Pct / 100.f * Width), 0, Width);
+				return TEXT("[") + FString::ChrN(N, TEXT('#')) + FString::ChrN(Width - N, TEXT('.')) + TEXT("]");
+			};
+			static const TCHAR Spin[] = {TEXT('|'), TEXT('/'), TEXT('-'), TEXT('\\')};
+			const TCHAR Turn = Spin[int32(NowS * 4.0) % 4];
+			if (Job.Steps > 0)
+			{
+				Info(FString::Printf(TEXT("Step %d of %d: %s   %c"), Job.Step, Job.Steps, *Job.StepName, Turn));
+				Info(FString::Printf(TEXT("This step  %s %3.0f%%"), *Bar(Job.StepPercent, 30), Job.StepPercent));
+				Info(FString::Printf(TEXT("The bake    %s %3.0f%%   %d:%02d so far"), *Bar(Job.Percent, 30), Job.Percent, Took / 60, Took % 60));
+				if (!Job.Detail.IsEmpty()) Info(Job.Detail);
+			}
+			else
+				Info(FString::Printf(TEXT("Baking: %.0f%%  %s   %c   %d:%02d so far"), Job.Percent, *Job.What, Turn, Took / 60, Took % 60));
+			if (Quiet >= 20) Info(FString::Printf(TEXT("Nothing heard from the baker for %d s: it may be stuck (Stop baking, then Bake again carries on from what it downloaded)"), Quiet));
 			Action(TEXT("Stop baking"), TEXT("Stops the bake; what it downloaded is kept for next time"), [this]() { FDIMapBakeJob::Get().Cancel(); JobNote = TEXT("Stopped."); Refresh(); });
 		}
 		else
@@ -1288,6 +1334,47 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Action(TEXT("My maps"), TEXT("The maps you've made or been sent: play one, export it to send to a friend, or delete it"), [this]() { GoTo(EPage::MyMaps); });
 		Action(TEXT("Import a map"), FString::Printf(TEXT("A map a friend sent you: put its .dimap file in %s"), *FDIMapBakeJob::MapFilesDir()), [this]() { GoTo(EPage::ImportMap); });
 		Action(TEXT("Help"), TEXT("How map baking works"), [this]() { OpenHelp(TEXT("baked-maps")); });
+		Back();
+		break;
+	}
+	case EPage::PickPlace:
+	{
+		SDIMapPicker* P = Picker.Get();
+		Info(P && P->HasPick() ? FString::Printf(TEXT("The middle: %s"), *P->PickText())
+							   : FString(TEXT("Drag the map about and zoom in, then click where the middle of your map goes")));
+		if (P && !P->Problem().IsEmpty()) Info(P->Problem());
+		{
+			static const int32 Sizes[] = {4000, 6000, 8000, 10000};
+			int32 At = 1;
+			for (int32 I = 0; I < 4; ++I)
+				if (Sizes[I] == BakeSize) At = I;
+			Setting(TEXT("Size"), FString::Printf(TEXT("%d km across"), BakeSize / 1000),
+				TEXT("The bold square on the map is what this size covers; the faint ones are the other sizes"),
+				[this, At](int32 D) { BakeSize = Sizes[Wrap(At + D, 4)]; });
+		}
+		{
+			static const double Shortens[] = {1.0, 0.75, 0.5};
+			static const TCHAR* Names[] = {TEXT("Real distances"), TEXT("Three quarters"), TEXT("Half")};
+			int32 At = 0;
+			for (int32 I = 0; I < 3; ++I)
+				if (FMath::IsNearlyEqual(Shortens[I], BakeShorten)) At = I;
+			Setting(TEXT("Distances"), Names[At],
+				TEXT("Closer together covers more of the real land in the same size of map: the squares grow to show it"),
+				[this, At](int32 D) { BakeShorten = Shortens[Wrap(At + D, 3)]; });
+		}
+		Setting(TEXT("Zoom"), FString::Printf(TEXT("%d"), P ? P->GetZoom() : 6),
+			TEXT("Left and right zoom out and in (or the mouse wheel over the map). W A S D or the left stick move the map"),
+			[this](int32 D) { if (Picker) Picker->ZoomBy(D); });
+		Action(TEXT("Pick the middle of the view"), TEXT("Puts the middle of your map at the small cross in the middle of the view"),
+			[this]() { if (Picker) Picker->PickMiddle(); Refresh(); });
+		Action(TEXT("Use this place"), P && P->HasPick() ? FString::Printf(TEXT("Back to Make a Map with the place set to %s"), *P->GridRef())
+														 : FString(TEXT("Pick the middle on the map first")),
+			[this]() {
+				if (!Picker || !Picker->HasPick()) return;
+				BakePlace = Picker->GridRef();
+				Back();
+			});
+		if (!(P && P->HasPick())) Disable(TEXT(""));
 		Back();
 		break;
 	}
@@ -1733,6 +1820,16 @@ FReply SDIFrontMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InK
 		OpenHelp(Page == EPage::Main || Page == EPage::Pause ? TEXT("menus") : TEXT("settings"));
 		return FReply::Handled();
 	}
+	if (Page == EPage::PickPlace && Picker)
+	{
+		// (The left stick moves the map, in Tick; W A S D a step at a time.)
+		if (K == EKeys::Gamepad_LeftStick_Up || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Gamepad_LeftStick_Left || K == EKeys::Gamepad_LeftStick_Right) return FReply::Handled();
+		if (K == EKeys::W) { Picker->PanBy(FVector2D(0, -160)); return FReply::Handled(); }
+		if (K == EKeys::S) { Picker->PanBy(FVector2D(0, 160)); return FReply::Handled(); }
+		if (K == EKeys::A) { Picker->PanBy(FVector2D(-160, 0)); return FReply::Handled(); }
+		if (K == EKeys::D) { Picker->PanBy(FVector2D(160, 0)); return FReply::Handled(); }
+		if (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder) { Picker->ZoomBy(K == EKeys::Gamepad_RightShoulder ? 1 : -1); Refresh(); return FReply::Handled(); }
+	}
 	if (K == EKeys::Up || K == EKeys::Gamepad_DPad_Up || K == EKeys::Gamepad_LeftStick_Up) { Move(-1); return FReply::Handled(); }
 	if (K == EKeys::Down || K == EKeys::Gamepad_DPad_Down || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Tab) { Move(1); return FReply::Handled(); }
 	if (K == EKeys::Left || K == EKeys::Gamepad_DPad_Left || K == EKeys::Gamepad_LeftStick_Left) { StepRow(Selected, -1); return FReply::Handled(); }
@@ -1794,6 +1891,20 @@ void SDIFrontMenu::Tick(const FGeometry& AllottedGeometry, const double InCurren
 			if (Page == EPage::MakeMap || Page == EPage::MyMaps || Page == EPage::MapOne || Page == EPage::ImportMap) Refresh();
 		}
 	}
+	// Make a Map > Pick on a map: the left stick moves the map; its zoom and any problem shown on the page.
+	if (Page == EPage::PickPlace && Picker)
+	{
+		if (const APlayerController* PC = Owner.Get())
+		{
+			const float SX = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), SY = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+			if (FMath::Abs(SX) > 0.2f || FMath::Abs(SY) > 0.2f) Picker->PanBy(FVector2D(SX, -SY) * 700.0 * InDeltaTime);
+		}
+		if (InCurrentTime >= NextRefresh)
+		{
+			NextRefresh = InCurrentTime + 0.5;
+			Refresh();
+		}
+	}
 	// Pages that show live numbers (the pad, the network's games, the clock) read again a few times a second.
 	if (InCurrentTime >= NextRefresh && (Page == EPage::PadCheck || Page == EPage::Join || Page == EPage::Gameplay || Page == EPage::Pause))
 	{
@@ -1833,7 +1944,8 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 		{TEXT("maxmoney"), TEXT("Max my money")}, {TEXT("maxrep"), TEXT("Max my rep")}, {TEXT("help"), TEXT("Help")},
 		{TEXT("new"), TEXT("New Game")}, {TEXT("yes"), TEXT("Delete it")}, {TEXT("keep"), TEXT("Keep it")}, {TEXT("save"), TEXT("Save game")},
 		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}, {TEXT("makemap"), TEXT("Make a Map")},
-		{TEXT("mymaps"), TEXT("My maps")}, {TEXT("importmap"), TEXT("Import a map")}};
+		{TEXT("mymaps"), TEXT("My maps")}, {TEXT("importmap"), TEXT("Import a map")}, {TEXT("pickplace"), TEXT("Pick on a map")},
+		{TEXT("pickmiddle"), TEXT("Pick the middle of the view")}, {TEXT("useplace"), TEXT("Use this place")}};
 	if (const FString* Label = Labels.Find(Key)) return Choose(*Label);
 	if (Key == TEXT("back")) { Back(); return FString(); }
 	if (Key == TEXT("still"))

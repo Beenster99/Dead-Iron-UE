@@ -7,17 +7,7 @@
     "engine stand": "axle_stands",
     "axle stand 1": "axle_stands",
     "axle stand 2": "axle_stands",
-    "tool chest": "workbench",
-    "ladder": "shelving",
-    "crowbar": "shelving",
     "bench": "workbench",
-    "vice": "workbench",
-    "toolbox": "workbench",
-    "bench oil can": "workbench",
-    "bench oil tin": "workbench",
-    "bench spray": "workbench",
-    "bench paint": "workbench",
-    "drill press": "workbench",
     "pegboard": "tool_board",
     "west shelves": "shelving",
     "back shelves": "shelving",
@@ -523,6 +513,16 @@
      "yaw": 90,
      "z": 250,
      "collide": "box"
+    },
+    {
+     "upgrade": "field_generator",
+     "label": "field generator",
+     "prop": "field_generator",
+     "at": [
+      -150,
+      1100
+     ],
+     "yaw": 0
     }
    ]
   }

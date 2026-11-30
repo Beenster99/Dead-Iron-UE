@@ -16,3 +16,6 @@ di_sim_test(hand_levers_test hand_levers_test.cpp ${DI_SIM}/Fix/HandLevers.cpp $
 # Diagnosis: every fault's player diagnosis, the help's "Diagnosing faults" topics, and the cheat page
 # "What's wrong with her?" for real dealt trucks (Fix/Diagnosis, read by the game's help parser).
 di_sim_test(diagnosis_test diagnosis_test.cpp ${DI_FIX} ${DI_SIM}/Fix/Diagnosis.cpp ${DI_SIM}/Help/Help.cpp)
+# Oil changes and coolant flushes: her oil and coolant wearing, what worn ones do to her, the sump plug and
+# the radiator's tap draining her, and every kind's plug and points (Fix/Drain, Docs/Fix.md).
+di_sim_test(drain_test drain_test.cpp ${DI_FIX} ${DI_SIM}/Fix/Drain.cpp)

@@ -12,6 +12,7 @@
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -326,7 +327,19 @@ bool ADITruck::BuildModel()
 	ComesWith.Reset();
 	UpBeams.Reset();
 	UpControls.Reset();
+	UpRigs.Reset();
 	UpGauges.Reset();
+	UpPresses.Reset();
+	UpGenerators.Reset();
+	RoadWheelCopies = nullptr;
+	PlateCopies = nullptr;
+	PlateRiderL = PlateRiderR = nullptr;
+	RoadWheelOf.Reset();
+	RoadWheelRest.Reset();
+	RoadWheelTurn.Reset();
+	PlateSide.Reset();
+	PlateAt.Reset();
+	TrackTravel[0] = TrackTravel[1] = 0;
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> P = V->AsObject();
@@ -347,14 +360,37 @@ bool ADITruck::BuildModel()
 		}
 		const TArray<TSharedPtr<FJsonValue>>* Pivot = nullptr;
 		const V3 At = P->TryGetArrayField(TEXT("pivot"), Pivot) ? DesignOfGltf(*Pivot) - K.Com : -K.Com;
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, FName(*Id));
+		// (A part drawn many times over, a tank's road wheels and track plates: one instanced mesh, its
+		// copies laid where her model has them.)
+		bool bOnPlates = false;
+		P->TryGetBoolField(TEXT("onPlates"), bOnPlates);
+		const bool bCopies = P->HasField(TEXT("instances")) || bOnPlates;
+		UStaticMeshComponent* C = bCopies ? NewObject<UInstancedStaticMeshComponent>(this, FName(*Id)) : NewObject<UStaticMeshComponent>(this, FName(*Id));
 		C->SetStaticMesh(Mesh);
 		// (What people bump into is her body's box; the wheels stand on the sim's ground, not these.)
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetupAttachment(Root);
-		C->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(At), HalfRound);
+		if (bCopies) C->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
+		else C->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(At), HalfRound);
 		C->RegisterComponent();
-		if (bAddon) C->SetVisibility(false);
+		if (bCopies)
+		{
+			UInstancedStaticMeshComponent* Copies = Cast<UInstancedStaticMeshComponent>(C);
+			BuildTrackGear(P, Id, Copies);
+			if (Id == TEXT("roadWheel")) RoadWheelCopies = Copies;
+			else if (Id == TEXT("trackPlate")) PlateCopies = Copies;
+		}
+		if (bOnPlates)
+		{
+			// (Its copies on her left track's plates; a child of it carries those on her right.)
+			PlateRiderL = Cast<UInstancedStaticMeshComponent>(C);
+			PlateRiderR = NewObject<UInstancedStaticMeshComponent>(this, FName(*(Id + TEXT("_r"))));
+			PlateRiderR->SetStaticMesh(Mesh);
+			PlateRiderR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			PlateRiderR->SetupAttachment(C);
+			PlateRiderR->RegisterComponent();
+		}
+		if (bAddon) C->SetVisibility(false, true);
 		Parts.Add(FName(*Id), C);
 		bAny = true;
 		int32 Wheel = -1;
@@ -401,7 +437,7 @@ bool ADITruck::BuildModel()
 		WheelSquashes.Add(WheelModels[i] != nullptr);
 		// (A flat tyre's walls bulge a few cm past the mesh's own box: keep it from being culled early.)
 		if (WheelModels[i]) WheelModels[i]->SetBoundsScale(1.4f);
-		if (!WheelModels[i]) WheelRest[i] = K.Mounts[size_t(i)].P - V3(0.0, SimPtr->RestLength(K.Mounts[size_t(i)].Front), 0.0);
+		if (!WheelModels[i]) WheelRest[i] = K.Mounts[size_t(i)].P - V3(0.0, SimPtr->RestLengthOf(size_t(i)), 0.0);
 	}
 	// Upgrades on her wheels: each model is made about its wheel's hub, in the wheel's own frame, so it
 	// turns, steers and rises with it. The place's own mesh (the one the hands aim at, bolt and paint)
@@ -548,7 +584,9 @@ void ADITruck::BeginSimTick()
 	const int32 Top = int32(SimPtr->Spec().Gearbox.Gears.size()) - 2;
 	S.Throttle = FMath::Clamp(double(Applied.Throttle), 0.0, 1.0);
 	S.Brake = FMath::Clamp(double(Applied.Brake), 0.0, 1.0);
+	// (On tracks the wheel's steer moves her two levers, unless one is held back by hand: Truck.h.)
 	S.Steer = FMath::Clamp(double(Applied.Steer), -1.0, 1.0);
+	DeadIronSim::SteerFromControls(S, S.Steer, FMath::Clamp(double(Applied.LeverL), 0.0, 1.0), FMath::Clamp(double(Applied.LeverR), 0.0, 1.0));
 	S.HandThrottle = FMath::Clamp(double(Applied.HandThrottle), 0.0, 1.0);
 	S.Gear = FMath::Clamp(int32(Applied.Gear), -1, FMath::Max(Top, 0));
 	S.Range = Applied.Range ? 1 : 0;
@@ -556,6 +594,8 @@ void ADITruck::BeginSimTick()
 	S.Lights = Applied.bLights;
 	S.WorkLights = Applied.bWorkLights;
 	S.Heater = Applied.bHeater;
+	S.Blade = Applied.bBlade;
+	S.Spade = Applied.bSpade;
 	S.Handbrake = Applied.bHandbrake;
 	S.FourWD = Applied.bFourWD;
 	S.DiffLock = Applied.bDiffLock;
@@ -684,7 +724,7 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	const FVector Down = -Rot.GetUpVector();
 	for (int32 i = 0; i < NW; i++)
 	{
-		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLength(K.Mounts[size_t(i)].Front));
+		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLengthOf(size_t(i)));
 		const float St = i < Steer.Num() ? Steer[i] : 0.f;
 		if (i < Spin.Num() && i < SpinAngle.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
 		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
@@ -751,7 +791,151 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		FanAngle = FMath::Fmod(FanAngle + Rpm * (float(UE_TWO_PI) / 60.f) * Dt, float(UE_TWO_PI));
 		Fan->SetRelativeRotation(DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(0, 0, 1), FanAngle)) * HalfRound);
 	}
+	DrawTrackGear(TArrayView<const V3>(Centres.GetData(), NW), Spin, Dt);
 	DrawLevers(Dt);
+}
+
+// ---- a tracked vehicle's running gear (Sim/Vehicle/TrackRun.h) ----
+
+void ADITruck::BuildTrackGear(const TSharedPtr<FJsonObject>& Part, const FString& Id, UInstancedStaticMeshComponent* C)
+{
+	if (!C || !SimPtr || !Part) return;
+	const TSharedPtr<FJsonObject>* In = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* Ms = nullptr;
+	if (!Part->TryGetObjectField(TEXT("instances"), In) || !In || !(*In)->TryGetArrayField(TEXT("matrices"), Ms)) return;
+	const DeadIronSim::TruckKit& K = SimPtr->Kit();
+	const bool bWheels = Id == TEXT("roadWheel"), bPlates = Id == TEXT("trackPlate");
+	std::vector<V3> Plates[2];
+	std::vector<double> Pitch[2];
+	for (const TSharedPtr<FJsonValue>& MV : *Ms)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* MA = nullptr;
+		if (!MV->TryGetArray(MA) || MA->Num() < 16) continue;
+		double m[16];
+		for (int32 i = 0; i < 16; i++) m[i] = (*MA)[i]->AsNumber();
+		// (glTF to her design frame: x and z reversed; a copy's turn about glTF's y is the same about hers.)
+		const V3 Design(-m[12], m[13], -m[14]);
+		const V3 At = Design - K.Com;
+		if (bPlates)
+		{
+			const int32 S = Design.x < 0 ? 0 : 1; // (her left is the design frame's -x)
+			Plates[S].push_back(Design);
+			Pitch[S].push_back(DeadIronSim::PlatePitchFromGltf(m));
+			PlateSide.Add(S);
+			PlateAt.Add(int32(Plates[S].size()) - 1);
+			C->AddInstance(FTransform(DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(1, 0, 0), Pitch[S].back())) * HalfRound, DITruckFrame::ToUnreal(At)));
+			continue;
+		}
+		const Quat Turn = Quat::FromAxisAngle(V3(0, 1, 0), FMath::Atan2(-m[2], m[0]));
+		C->AddInstance(FTransform(DITruckFrame::ToUnreal(Turn) * HalfRound, DITruckFrame::ToUnreal(At)));
+		if (!bWheels) continue;
+		// Which of the sim's wheels it is: the nearest along her and on her side.
+		int32 Best = -1;
+		double BestD = 1e9;
+		for (int32 i = 0; i < int32(K.Mounts.size()); i++)
+		{
+			const V3& Mp = K.Mounts[size_t(i)].P;
+			if ((Mp.x < 0) != (At.x < 0)) continue;
+			const double D = FMath::Abs(Mp.z - At.z);
+			if (D < BestD) { BestD = D; Best = i; }
+		}
+		RoadWheelOf.Add(Best);
+		RoadWheelRest.Add(At);
+		RoadWheelTurn.Add(Turn);
+	}
+	if (!bPlates) return;
+	// Each track's loop, about the sim's own road wheels on that side at rest (design frame from the ground).
+	for (int32 S = 0; S < 2; S++)
+	{
+		std::vector<V3> Wheels;
+		RunWheels[S].Reset();
+		for (int32 i = 0; i < int32(K.Mounts.size()); i++)
+		{
+			const V3& Mp = K.Mounts[size_t(i)].P;
+			if ((Mp.x < 0) != (S == 0)) continue;
+			RunWheels[S].Add(i);
+			Wheels.push_back(Mp + K.Com - V3(0.0, SimPtr->RestLengthOf(size_t(i)), 0.0));
+		}
+		if (!Runs[S].Build(Plates[S], Pitch[S], Wheels))
+			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: her %s track's plates make no loop (%d plates)"), *Kind.ToString(), S ? TEXT("right") : TEXT("left"), int32(Plates[S].size())); }
+	}
+}
+
+void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const float> Spin, float Dt)
+{
+	if (!SimPtr || (!RoadWheelCopies && !PlateCopies)) return;
+	const DeadIronSim::TruckKit& K = SimPtr->Kit();
+	const double Radius = SimPtr->Spec().Wheel.Radius;
+	// Each road wheel: risen as its sim wheel has from rest, turning at its spin.
+	if (RoadWheelCopies && RoadWheelOf.Num() == RoadWheelCopies->GetInstanceCount())
+	{
+		CopyScratch.SetNum(RoadWheelOf.Num());
+		for (int32 c = 0; c < RoadWheelOf.Num(); c++)
+		{
+			const int32 W = RoadWheelOf[c];
+			V3 At = RoadWheelRest[c];
+			double Angle = 0;
+			if (Centres.IsValidIndex(W))
+			{
+				At.y += Centres[W].y - (K.Mounts[size_t(W)].P.y - SimPtr->RestLengthOf(size_t(W)));
+				Angle = SpinAngle.IsValidIndex(W) ? SpinAngle[W] : 0.f;
+			}
+			const Quat Q = Quat::Mul(Quat::FromAxisAngle(V3(1, 0, 0), -Angle), RoadWheelTurn[c]);
+			CopyScratch[c] = FTransform(DITruckFrame::ToUnreal(Q) * HalfRound, DITruckFrame::ToUnreal(At));
+		}
+		RoadWheelCopies->BatchUpdateInstancesTransforms(0, CopyScratch, false, true, false);
+	}
+	if (!PlateCopies || PlateSide.Num() != PlateCopies->GetInstanceCount()) return;
+	// Each track runs at its road wheels' mean surface speed (one track, one speed), its lower run on them.
+	std::vector<double> Rise[2];
+	for (int32 S = 0; S < 2; S++)
+	{
+		double Sum = 0;
+		int32 N = 0;
+		for (int32 W : RunWheels[S])
+		{
+			const bool bOk = Centres.IsValidIndex(W);
+			Rise[S].push_back(bOk ? Centres[W].y - (K.Mounts[size_t(W)].P.y - SimPtr->RestLengthOf(size_t(W))) : 0.0);
+			if (Spin.IsValidIndex(W))
+			{
+				Sum += Spin[W];
+				N++;
+			}
+		}
+		const double Loop = Runs[S].Length();
+		if (N && Loop > 0) TrackTravel[S] = FMath::Fmod(TrackTravel[S] + Sum / N * Radius * Dt, Loop);
+	}
+	// (What rides the plates, while it is on her: the right track's turned round about the plate's own y.)
+	UInstancedStaticMeshComponent* Riders[2] = {PlateRiderL, PlateRiderR};
+	const bool bRiders = PlateRiderL && PlateRiderL->GetVisibleFlag();
+	RiderScratch[0].Reset();
+	RiderScratch[1].Reset();
+	const Quat Round = Quat::FromAxisAngle(V3(0, 1, 0), UE_DOUBLE_PI);
+	CopyScratch.SetNum(PlateSide.Num());
+	for (int32 c = 0; c < PlateSide.Num(); c++)
+	{
+		const int32 S = PlateSide[c];
+		V3 At;
+		double Pitch = 0;
+		Runs[S].Pose(PlateAt[c], TrackTravel[S], Rise[S], At, Pitch);
+		const Quat Q = Quat::FromAxisAngle(V3(1, 0, 0), Pitch);
+		const FVector Loc = DITruckFrame::ToUnreal(At - K.Com);
+		CopyScratch[c] = FTransform(DITruckFrame::ToUnreal(Q) * HalfRound, Loc);
+		if (bRiders) RiderScratch[S].Add(FTransform(DITruckFrame::ToUnreal(S ? Quat::Mul(Q, Round) : Q) * HalfRound, Loc));
+	}
+	PlateCopies->BatchUpdateInstancesTransforms(0, CopyScratch, false, true, false);
+	for (int32 S = 0; bRiders && S < 2; S++)
+	{
+		UInstancedStaticMeshComponent* R = Riders[S];
+		if (!R) continue;
+		// (Made as many as her plates on that track the first time it is drawn; laid at her root, as hers are.)
+		if (R->GetInstanceCount() != RiderScratch[S].Num())
+		{
+			R->ClearInstances();
+			R->AddInstances(RiderScratch[S], false);
+		}
+		else R->BatchUpdateInstancesTransforms(0, RiderScratch[S], false, true, false);
+	}
 }
 
 // ---- her levers (Sim/Dash/Levers.h, Docs/Dash.md) ----
@@ -805,8 +989,9 @@ double ADITruck::LeverValue(const DeadIronDash::CabLever& L) const
 	if (Id == "handThrottle") return C.HandThrottle;
 	if (Id == "ctis") return C.Ctis;
 	if (Id == "winch") return GripWinch;
-	if (Id == "leverL") return FMath::Max(0.f, -C.Steer);
-	if (Id == "leverR") return FMath::Max(0.f, C.Steer);
+	// (A tank's steering levers: as held by hand, else as the steer moves them, Dead Iron's `steer` intent.)
+	if (Id == "leverL") return C.LeverL > 0.f || C.LeverR > 0.f ? C.LeverL : FMath::Max(0.f, -C.Steer);
+	if (Id == "leverR") return C.LeverL > 0.f || C.LeverR > 0.f ? C.LeverR : FMath::Max(0.f, C.Steer);
 	return 0.0;
 }
 
@@ -930,6 +1115,8 @@ void ADITruck::Tick(float DeltaSeconds)
 		if (bWantCab != bCabView) ApplyView(bWantCab);
 		if (bCabView) CabFrame();
 		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
+		// (A tank's levers let go spring forward: the keys and the pad then steer her through them.)
+		if (GripId != TEXT("leverL") && GripId != TEXT("leverR")) Want.LeverL = Want.LeverR = 0.f;
 		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
 		if (HasAuthority()) Applied = Want;
 		else
@@ -990,7 +1177,14 @@ void ADITruck::Leave()
 		if (H > FDITraceGround::NoGround) Door.y = H;
 	}
 	Walker->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	Walker->SetActorLocation(DITruckFrame::ToUnreal(Door) + FVector(0.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// Stood up straight at her door, facing her way (0.6.0: out of her on her side, he kept her roll).
+	const float Heading = Walker->GetActorRotation().Yaw;
+	Walker->SetActorLocationAndRotation(DITruckFrame::ToUnreal(Door) + FVector(0.f, 0.f, 100.f), FRotator(0.f, Heading, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	if (C)
+	{
+		const FRotator Look = C->GetControlRotation();
+		C->SetControlRotation(FRotator(FMath::ClampAngle(Look.Pitch, -60.f, 60.f), Look.Yaw, 0.f));
+	}
 	Walker->SetActorHiddenInGame(false);
 	Walker->SetActorEnableCollision(true);
 	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
@@ -1273,6 +1467,48 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			L.bWork = B->TryGetStringField(TEXT("switch"), Switch) && Switch == TEXT("work");
 			UpBeams.Add(L);
 		}
+	// (V5) A crane's or legs' moving meshes and numbers.
+	const TArray<TSharedPtr<FJsonValue>>* Moves = nullptr;
+	if (P->TryGetArrayField(TEXT("moving"), Moves))
+	{
+		FDIUpgradeRig R;
+		R.Part = FName(*Id);
+		for (const TSharedPtr<FJsonValue>& V : *Moves)
+		{
+			const TSharedPtr<FJsonObject> M = V->AsObject();
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			FString Name, Mesh;
+			if (!M || !M->TryGetStringField(TEXT("name"), Name) || !M->TryGetStringField(TEXT("mesh"), Mesh) || !M->TryGetArrayField(TEXT("pivot"), At)) continue;
+			R.Moving.Add({FName(*Name), Mesh, GltfOf(*At)});
+		}
+		const TSharedPtr<FJsonObject>* Block = nullptr;
+		if (P->TryGetObjectField(TEXT("crane"), Block) && Block->IsValid())
+		{
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("pivot"), At)) R.Pivot = GltfOf(*At);
+			(*Block)->TryGetNumberField(TEXT("pinHeight"), R.PinHeight);
+			(*Block)->TryGetNumberField(TEXT("drop"), R.Drop);
+			(*Block)->TryGetNumberField(TEXT("travel"), R.Travel);
+			(*Block)->TryGetNumberField(TEXT("post"), R.Post);
+		}
+		else if (P->TryGetObjectField(TEXT("legs"), Block) && Block->IsValid())
+		{
+			R.bLegs = true;
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("pivot"), At)) R.Pivot = GltfOf(*At);
+			(*Block)->TryGetNumberField(TEXT("drop"), R.Drop);
+			const TArray<TSharedPtr<FJsonValue>>* Feet = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("feet"), Feet))
+				for (const TSharedPtr<FJsonValue>& F : *Feet)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Xyz = nullptr;
+					if (F->TryGetArray(Xyz)) R.Feet.Add(GltfOf(*Xyz));
+				}
+		}
+		if (R.Moving.Num()) UpRigs.Add(MoveTemp(R));
+	}
+	if (P->TryGetArrayField(TEXT("press"), List)) UpPresses.Add(FName(*Id), GltfOf(*List));
+	if (P->TryGetArrayField(TEXT("generator"), List)) UpGenerators.Add(FName(*Id), GltfOf(*List));
 	if (P->TryGetArrayField(TEXT("controls"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List)
 		{
@@ -1303,6 +1539,28 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			G->TryGetNumberField(TEXT("radius"), K.Radius);
 			UpGauges.Add(K);
 		}
+}
+
+const FDIUpgradeRig* ADITruck::UpgradeRig(FName Part) const
+{
+	for (const FDIUpgradeRig& R : UpRigs)
+		if (R.Part == Part) return &R;
+	return nullptr;
+}
+
+FVector ADITruck::PartLocal(const DeadIronSim::V3& Gltf) const
+{
+	const DeadIronSim::V3 Com = SimPtr ? SimPtr->Kit().Com : DeadIronSim::V3();
+	return DITruckFrame::ToUnreal(DeadIronSim::V3(-Gltf.x, Gltf.y, -Gltf.z) - Com);
+}
+
+FQuat ADITruck::PartTurn() { return HalfRound; }
+
+FString ADITruck::KindTitle() const
+{
+	FString Title = Kind.ToString();
+	if (Title.Len() > 0) Title[0] = FChar::ToUpper(Title[0]);
+	return Title;
 }
 
 const DeadIronSim::CabSeat* ADITruck::Seat() const
@@ -1441,6 +1699,10 @@ void ADITruck::CabFrame()
 			Line = FString::Printf(TEXT("%s   %s: %s%s"), *Label, *Click, Want.bWorkLights ? TEXT("off") : TEXT("on"), bWorkLampsOn ? TEXT("") : TEXT("   (no work lamps on her: rear work lamps are a vehicle upgrade)"));
 		else if (Id == TEXT("heater"))
 			Line = FString::Printf(TEXT("%s   %s: %s"), *Label, *Click, Want.bHeater ? TEXT("off") : TEXT("on (warm air on her glass, her water's heat into her cab)"));
+		else if (Id == TEXT("blade"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bBlade ? TEXT("down") : TEXT("up"), *Click, Want.bBlade ? TEXT("raise it to drive") : TEXT("lower it to level the ground ahead"));
+		else if (Id == TEXT("spade"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bSpade ? TEXT("dug in") : TEXT("up"), *Click, Want.bSpade ? TEXT("lift it") : TEXT("let it down to hold her against a winch's pull"));
 		else if (G == DeadIronDash::EGrip::Wheel) Line = FString::Printf(TEXT("%s   hold %s and drag left / right to steer"), *Label, *Click);
 		else if (G == DeadIronDash::EGrip::Lever)
 		{
@@ -1467,6 +1729,8 @@ void ADITruck::LeverWords(const FString& Id, FString& Fwd, FString& Bk) const
 	else if (Id == TEXT("handThrottle")) Fwd = TEXT("fewer revs"), Bk = TEXT("more revs");
 	else if (Id == TEXT("ctis")) Fwd = TEXT("tyres DOWN"), Bk = TEXT("tyres UP");
 	else if (Id == TEXT("winch")) Fwd = TEXT("pay out"), Bk = TEXT("wind in (held)");
+	else if (Id == TEXT("leverL")) Fwd = TEXT("let her left track run"), Bk = TEXT("slow her left track (turn left)");
+	else if (Id == TEXT("leverR")) Fwd = TEXT("let her right track run"), Bk = TEXT("slow her right track (turn right)");
 }
 
 int32 ADITruck::NotchOf(const FString& Id, int32& Last, int32& Home) const
@@ -1500,6 +1764,13 @@ int32 ADITruck::NotchOf(const FString& Id, int32& Last, int32& Home) const
 		Home = 1;
 		return 1;
 	}
+	if (Id == TEXT("leverL") || Id == TEXT("leverR"))
+	{
+		// A tank's steering lever: pulled back by tenths, sprung forward when let go.
+		Last = 10;
+		Home = 0;
+		return FMath::RoundToInt((Id == TEXT("leverL") ? Want.LeverL : Want.LeverR) * 10.f);
+	}
 	return 0;
 }
 
@@ -1517,6 +1788,12 @@ void ADITruck::SetNotch(const FString& Id, int32 Notch)
 	else if (Id == TEXT("handThrottle")) Want.HandThrottle = FMath::Clamp(Notch / 10.f, 0.f, 1.f);
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(Notch - 1, -1, 1));
 	else if (Id == TEXT("winch")) GripWinch = FMath::Clamp(Notch - 1, -1, 1);
+	else if (Id == TEXT("leverL") || Id == TEXT("leverR"))
+	{
+		(Id == TEXT("leverL") ? Want.LeverL : Want.LeverR) = FMath::Clamp(Notch / 10.f, 0.f, 1.f);
+		// (Her steer is right less left, as Dead Iron's: what the dash and the sound read.)
+		Want.Steer = SteerIn = Want.LeverR - Want.LeverL;
+	}
 }
 
 void ADITruck::TakeGrip(const FString& Id, bool bBack)
@@ -1656,6 +1933,8 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
 	else if (Id == TEXT("workLights")) Want.bWorkLights = !Want.bWorkLights;   // (the work lamps an upgrade brings: Docs/VehicleUpgrades.md)
 	else if (Id == TEXT("heater")) Want.bHeater = !Want.bHeater;   // (V4: a heater and demister's switch)
+	else if (Id == TEXT("blade")) Want.bBlade = !Want.bBlade;   // (V5: the dozer blade, up or down)
+	else if (Id == TEXT("spade")) Want.bSpade = !Want.bSpade;   // (V5: the recovery spade, up or down)
 	else return false;   // (the winch lever: not in the port yet)
 	return true;
 }

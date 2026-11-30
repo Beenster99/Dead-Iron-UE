@@ -27,6 +27,7 @@
    "size": [1.0, 0.2, 0.75],
    "mass": 56,
    "price": 140,
+   "tier": 1,
    "fixing": "bolts",
    "on": "springs",
    "edits": [
@@ -45,6 +46,7 @@
    "size": [0.2, 0.18, 0.2],
    "mass": 11,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -65,6 +67,7 @@
    "size": [0.28, 0.2, 0.22],
    "mass": 26,
    "price": 420,
+   "tier": 3,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -85,6 +88,7 @@
    "size": [0.26, 0.4, 0.1],
    "mass": 18,
    "price": 210,
+   "tier": 2,
    "fixing": "bolts",
    "open": true,
    "needs": "engine",
@@ -103,6 +107,7 @@
    "size": [0.5, 0.3, 0.08],
    "mass": 9,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -121,6 +126,7 @@
    "size": [0.8, 0.28, 0.85],
    "mass": 58,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -138,6 +144,7 @@
    "size": [0.75, 0.5, 0.24],
    "mass": 48,
    "price": 95,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -155,6 +162,7 @@
    "size": [0.3, 0.26, 0.3],
    "mass": 30,
    "price": 120,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -173,6 +181,7 @@
    "size": [0.2, 0.2, 0.22],
    "mass": 14,
    "price": 140,
+   "tier": 1,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -193,6 +202,7 @@
    "size": [0.14, 0.14, 0.1],
    "mass": 4,
    "price": 85,
+   "tier": 1,
    "fixing": "bolts",
    "on": "engine",
    "open": true,
@@ -214,6 +224,7 @@
    "size": [0.12, 0.2, 0.08],
    "mass": 3,
    "price": 60,
+   "tier": 1,
    "fixing": "bolts",
    "open": true,
    "needs": "engine",
@@ -232,6 +243,7 @@
    "size": [0.14, 0.2, 0.1],
    "mass": 4,
    "price": 70,
+   "tier": 1,
    "fixing": "bolts",
    "open": true,
    "needs": "engine",
@@ -250,6 +262,7 @@
    "size": [0.14, 0.28, 0.14],
    "mass": 16,
    "price": 130,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -269,6 +282,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 40,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.hardGrip", "mul": 1.12},
@@ -288,6 +302,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 60,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.hardGrip", "mul": 0.97},
@@ -307,6 +322,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 90,
    "price": 340,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.hardGrip", "mul": 0.85},
@@ -327,6 +343,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 60,
    "price": 90,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.softLoss", "mul": 0.5},
@@ -346,6 +363,7 @@
    "size": [0.3, 0.6, 0.6],
    "mass": 170,
    "price": 420,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "tyre.rearSpread", "mul": 1.7},
@@ -364,6 +382,7 @@
    "needs": "engine",
    "mass": 18,
    "price": 380,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "diffLock.front", "set": 1}
@@ -381,6 +400,7 @@
    "needs": "engine",
    "mass": 55,
    "price": 520,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "gearbox.lowRange", "mul": 1.6}
@@ -398,6 +418,7 @@
    "needs": "engine",
    "mass": 45,
    "price": 450,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "gearbox.gears.last", "mul": 0.78}
@@ -415,6 +436,7 @@
    "size": [0.3, 0.1, 0.2],
    "mass": 28,
    "price": 160,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "suspension.lift", "add": 0.08}
@@ -433,6 +455,7 @@
    "size": [1.0, 0.1, 0.75],
    "mass": 110,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "on": "springs",
    "edits": [
@@ -454,6 +477,7 @@
    "needs": "engine",
    "mass": 14,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "brakes.front", "mul": 1.4},
@@ -472,11 +496,31 @@
    "needs": "engine",
    "mass": 22,
    "price": 240,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "engine.exhaustBrake", "add": 0.45}
    ],
    "home": []
+  },
+  {
+   "id": "wideTracks",
+   "label": "Wide tracks",
+   "family": "running",
+   "about": "Steel extensions bolted to the outer end of every one of her track plates, widening each track by a quarter of a metre. Her weight is spread over more ground, so she sinks less and drags less in bog and soft snow; she grips a little harder sideways, so she turns a little more heavily. For the Thane.",
+   "point": "tracks",
+   "offset": [0, 0, 0],
+   "size": [0.25, 0.12, 0.15],
+   "mass": 1100,
+   "price": 1800,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "track.width", "mul": 1.4},
+    {"path": "track.spread", "mul": 1.25},
+    {"path": "track.sideMu", "mul": 1.08}
+   ],
+   "home": ["thane"]
   },
   {
    "id": "winchUprated",
@@ -490,6 +534,7 @@
    "size": [0.6, 0.22, 0.17],
    "mass": 45,
    "price": 420,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 1.4},
@@ -509,6 +554,7 @@
    "size": [0.7, 0.22, 0.17],
    "mass": 110,
    "price": 900,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 2.0},
@@ -529,6 +575,7 @@
    "size": [0.9, 0.22, 0.17],
    "mass": 55,
    "price": 650,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.electric", "set": 1},
@@ -548,6 +595,7 @@
    "size": [0.4, 0.29, 0.17],
    "mass": 30,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 1.5},
@@ -568,6 +616,7 @@
    "size": [1.2, 0.22, 0.17],
    "mass": 240,
    "price": 1800,
+   "tier": 4,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.pull", "mul": 2.0},
@@ -587,6 +636,7 @@
    "size": [0.36, 0.17, 0.026],
    "mass": 8,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.maxCable", "add": 15},
@@ -607,6 +657,7 @@
    "size": [0.36, 0.17, 0.026],
    "mass": 25,
    "price": 180,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.maxCable", "add": 25}
@@ -624,6 +675,7 @@
    "size": [1.6, 0.8, 0.05],
    "mass": 55,
    "price": 320,
+   "tier": 2,
    "fixing": "bolts",
    "guard": {"zone": "front", "share": 0.85},
    "edits": [],
@@ -639,6 +691,7 @@
    "size": [0.8, 0.15, 0.3],
    "mass": 40,
    "price": 240,
+   "tier": 2,
    "fixing": "bolts",
    "guard": {"zone": "under", "share": 0.9},
    "edits": [],
@@ -653,6 +706,7 @@
    "size": [1.9, 0.2, 0.9],
    "mass": 60,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "guard": {"zone": "sills", "share": 0.85},
    "edits": [],
@@ -668,9 +722,29 @@
    "size": [1.4, 0.1, 0.14],
    "mass": 15,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "kit": {"plank": 2},
    "edits": [],
+   "home": []
+  },
+  {
+   "id": "rearWinch",
+   "label": "Rear winch",
+   "family": "recovery",
+   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "rearWinch",
+   "offset": [0, -0.235, 0.13],
+   "size": [0.7, 0.23, 0.24],
+   "mass": 90,
+   "price": 1100,
+   "tier": 3,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "rearWinch.on", "set": 1}
+   ],
    "home": []
   },
   {
@@ -683,6 +757,7 @@
    "size": [0.3, 0.25, 0.3],
    "mass": 28,
    "price": 480,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {"path": "winch.speed", "mul": 1.35},
@@ -701,6 +776,7 @@
    "slot": "bumperLamps",
    "mass": 12,
    "price": 95,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -747,6 +823,7 @@
    "slot": "bumperLamps",
    "mass": 10,
    "price": 80,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -792,6 +869,7 @@
    "offset": [0, 0.14, 0.5],
    "mass": 22,
    "price": 210,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -855,6 +933,7 @@
    "offset": [0, 0.3, 0.1],
    "mass": 9,
    "price": 70,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [
     {
@@ -894,6 +973,7 @@
    "offset": [-0.4, 0.2, 0.55],
    "mass": 24,
    "price": 260,
+   "tier": 2,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -918,6 +998,7 @@
    "offset": [-0.6, 0.06, 0.0],
    "mass": 6,
    "price": 75,
+   "tier": 1,
    "fixing": "bolts",
    "requires": "compressor",
    "edits": [
@@ -952,6 +1033,7 @@
    "offset": [0.09, 0, 0],
    "mass": 9,
    "price": 340,
+   "tier": 3,
    "fixing": "bolts",
    "requires": "compressor",
    "edits": [
@@ -999,6 +1081,7 @@
    "offset": [-0.035, 0, 0],
    "mass": 1,
    "price": 45,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [],
    "gauges": [{"dial": "tilt"}],
@@ -1018,6 +1101,7 @@
    "offset": [-0.09, 0, 0],
    "mass": 1,
    "price": 40,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [],
@@ -1034,6 +1118,7 @@
    "offset": [-0.145, 0, 0],
    "mass": 1,
    "price": 55,
+   "tier": 1,
    "fixing": "bolts",
    "edits": [],
    "gauges": [{"dial": "wade"}],
@@ -1049,6 +1134,7 @@
    "offset": [-0.21, 0, 0],
    "mass": 6,
    "price": 120,
+   "tier": 1,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [{
@@ -1069,6 +1155,7 @@
    "offset": [0.55, 0.15, -0.15],
    "mass": 14,
    "price": 230,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [{
    "path": "radio.bearing",
@@ -1083,11 +1170,13 @@
    "label": "Kit locker",
    "family": "cab",
    "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting",
    "point": "bed",
    "size": [0.36, 0.36, 0.56],
    "offset": [0.4, 0.18, 0.55],
    "mass": 30,
    "price": 110,
+   "tier": 1,
    "fixing": "bolts",
    "kit": {
    "strap": 2,
@@ -1105,6 +1194,7 @@
    "offset": [-0.05, 0.06, -0.2],
    "mass": 28,
    "price": 150,
+   "tier": 1,
    "fixing": "bolts",
    "kit": {
    "plank": 2,
@@ -1134,6 +1224,7 @@
    ],
    "mass": 160,
    "price": 900,
+   "tier": 3,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1168,6 +1259,7 @@
    ],
    "mass": 190,
    "price": 1600,
+   "tier": 3,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1206,6 +1298,7 @@
    ],
    "mass": 320,
    "price": 2400,
+   "tier": 3,
    "fixing": "bolts",
    "needs": "engine",
    "edits": [
@@ -1236,6 +1329,7 @@
    ],
    "mass": 210,
    "price": 1300,
+   "tier": 3,
    "fixing": "bolts",
    "edits": [
     {
@@ -1269,6 +1363,7 @@
    ],
    "mass": 45,
    "price": 380,
+   "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
@@ -1278,6 +1373,922 @@
    ],
    "home": [
     "carrier"
+   ]
+  },
+  {
+   "id": "loadingCrane",
+   "label": "Loading crane",
+   "family": "role",
+   "about": "A small hydraulic loading crane bolted to the front of her bed, worked by its radio remote: it turns, its boom runs out in two stages and its hook goes up and down. It lifts 900 kg close in and less the further out its hook is; with stabiliser legs down it lifts twice as much at a reach. Enough to lift an engine out of a truck parked behind her and onto her bed.",
+   "point": "bed",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0, 0.2, 1.15],
+   "size": [0.6, 0.4, 0.6],
+   "mass": 420,
+   "price": 1600,
+   "tier": 3,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 1.25, "reach": [1.6, 3.6], "stages": 2, "slew": 130, "momentKgm": 2200, "maxKg": 900, "noLegs": 0.5, "rigs": false, "boom": [0.2, 0.22], "column": 0.26, "base": 0.6},
+   "home": []
+  },
+  {
+   "id": "partsDavit",
+   "label": "Parts davit",
+   "family": "role",
+   "about": "A light swinging davit on her chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of her load space. A small truck's engine, not a big one's.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0.6, 0.075, 0.1],
+   "size": [0.3, 0.35, 0.3],
+   "mass": 45,
+   "price": 650,
+   "tier": 2,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 1.4, "reach": [0.9, 1.3], "stages": 1, "slew": 100, "momentKgm": 300, "maxKg": 250, "noLegs": 1.0, "rigs": false, "boom": [0.09, 0.1], "column": 0.1, "base": 0.3},
+   "home": []
+  },
+  {
+   "id": "heavyCrane",
+   "label": "Heavy deck crane",
+   "family": "role",
+   "about": "A big hydraulic crane behind her cab, with three boom stages out to six metres: up to three tonnes close in. Use it with stabiliser legs or outriggers down for its full lift; without them it gives less than half.",
+   "point": "bed",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0, 0.25, 1.2],
+   "size": [0.7, 0.5, 0.7],
+   "mass": 950,
+   "price": 4400,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 1.45, "reach": [1.9, 6.0], "stages": 3, "slew": 140, "momentKgm": 9000, "maxKg": 3000, "noLegs": 0.45, "rigs": false, "boom": [0.3, 0.34], "column": 0.38, "base": 0.7},
+   "home": ["carrier", "colossus"]
+  },
+  {
+   "id": "surveyorJib",
+   "label": "Hydraulic jib",
+   "family": "role",
+   "about": "Her jib made hydraulic and long, on a bracket at her tail: two stages out to four and a half metres, a tonne and a fifth close in. Long enough to lift from a truck stuck off the track while she stands on it.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0, 0.045, 0.13],
+   "size": [0.7, 0.31, 0.3],
+   "mass": 380,
+   "price": 3600,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 1.45, "reach": [1.7, 4.5], "stages": 2, "slew": 140, "momentKgm": 3600, "maxKg": 1200, "noLegs": 0.5, "rigs": false, "boom": [0.24, 0.28], "column": 0.32, "base": 0.7},
+   "home": ["surveyor"]
+  },
+  {
+   "id": "longBoom",
+   "label": "Long wrecker boom",
+   "family": "role",
+   "about": "A heavy wrecker's boom over her back, out to four metres, with a sling for a truck's bumper or frame as well as the hook: six tonnes close in. It turns only a little either way. She lifts a truck's front or back to tow it, or a whole small truck.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0, 0.045, 0.13],
+   "size": [0.8, 0.31, 0.3],
+   "mass": 700,
+   "price": 3800,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 2.2, "reach": [1.6, 4.0], "stages": 2, "slew": 30, "momentKgm": 14000, "maxKg": 6000, "noLegs": 0.6, "rigs": true, "boom": [0.32, 0.36], "column": 0.4, "base": 0.8},
+   "home": ["drover", "colossus"]
+  },
+  {
+   "id": "twinBoom",
+   "label": "Twin wrecker booms",
+   "family": "role",
+   "about": "Two booms side by side over her back, worked as one, out to three and a quarter metres: ten tonnes close in, enough for a big truck by her bumper. Heavier than the long boom and shorter.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0, 0.045, 0.13],
+   "size": [0.8, 0.31, 0.3],
+   "mass": 1000,
+   "price": 5200,
+   "tier": 5,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 2.4, "reach": [1.5, 3.25], "stages": 2, "slew": 35, "momentKgm": 24000, "maxKg": 10000, "noLegs": 0.6, "rigs": true, "twin": true, "boom": [0.26, 0.32], "column": 0.34, "base": 0.8},
+   "home": ["drover"]
+  },
+  {
+   "id": "aFrame",
+   "label": "A-frame",
+   "family": "role",
+   "about": "A tall steel A-frame over her back with a heavy hook block, which tilts its hook out from two to nearly three metres behind her. It does not turn. Twelve tonnes: she lifts the end of almost anything.",
+   "point": "rear",
+   "needs": "engine",
+   "slot": "crane",
+   "offset": [0, 0.045, 0.13],
+   "size": [0.8, 0.31, 0.3],
+   "mass": 1100,
+   "price": 4800,
+   "tier": 5,
+   "fixing": "bolts",
+   "edits": [],
+   "crane": {"post": 2.6, "reach": [1.8, 2.7], "stages": 1, "slew": 0, "momentKgm": 30000, "maxKg": 12000, "noLegs": 1.0, "rigs": true, "aFrame": true, "boom": [0.3, 0.3], "column": 0.3, "base": 0.8},
+   "home": ["thane"]
+  },
+  {
+   "id": "stabiliserLegs",
+   "label": "Stabiliser legs",
+   "family": "role",
+   "about": "A pair of legs under her sills that run out either side and jack down to the ground when her crane's remote is taken from its cradle (stood still), and come up when it goes back. With them down her crane lifts its full rating at a reach, and she doesn't lean.",
+   "point": "sills",
+   "slot": "legs",
+   "offset": [0, 0, -0.95],
+   "size": [2.4, 0.2, 0.3],
+   "mass": 140,
+   "price": 1100,
+   "tier": 3,
+   "fixing": "bolts",
+   "edits": [],
+   "legs": {"share": 1.0, "out": 0.9, "drop": 0.8},
+   "home": []
+  },
+  {
+   "id": "outriggers",
+   "label": "Outriggers",
+   "family": "role",
+   "about": "Heavy outriggers that run a long way out either side and jack down with big pads: a quarter more than her crane's or boom's rating at a reach, and she stands firm on soft ground.",
+   "point": "sills",
+   "slot": "legs",
+   "offset": [0, 0, -0.95],
+   "size": [2.4, 0.25, 0.3],
+   "mass": 200,
+   "price": 1900,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [],
+   "legs": {"share": 1.25, "out": 1.4, "drop": 1.2},
+   "home": ["drover", "colossus"]
+  },
+  {
+   "id": "counterweight",
+   "label": "Counterweight",
+   "family": "role",
+   "about": "Iron blocks low on her front, under her bumper, that hold her nose down against a boom at her tail: her crane's or boom's rating at a reach goes up by a quarter. Heavy, so it costs her a lot of her allowance.",
+   "point": "front",
+   "offset": [0, -0.35, 0.1],
+   "size": [1.6, 0.1, 0.2],
+   "mass": 240,
+   "price": 1600,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [],
+   "craneMoment": 1.25,
+   "home": ["drover"]
+  },
+  {
+   "id": "dozerBlade",
+   "label": "Dozer blade",
+   "family": "role",
+   "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "point": "nose",
+   "size": [
+    2.3,
+    0.8,
+    0.5
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "mass": 650,
+   "price": 2400,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "blade.on",
+     "set": 1
+    },
+    {
+     "path": "blade.drag",
+     "set": 26000
+    },
+    {
+     "path": "blade.ahead",
+     "set": 0.62
+    },
+    {
+     "path": "blade.drop",
+     "set": 0.28
+    }
+   ],
+   "controls": [
+    {
+     "id": "blade",
+     "label": "Dozer blade"
+    }
+   ],
+   "home": []
+  },
+  {
+   "id": "recoverySpade",
+   "label": "Recovery spade",
+   "family": "role",
+   "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "point": "tail",
+   "size": [
+    1.6,
+    0.7,
+    0.5
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "mass": 420,
+   "price": 1900,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "spade.on",
+     "set": 1
+    },
+    {
+     "path": "spade.hold",
+     "set": 320000
+    },
+    {
+     "path": "spade.behind",
+     "set": 0.6
+    },
+    {
+     "path": "spade.drop",
+     "set": 0.35
+    }
+   ],
+   "controls": [
+    {
+     "id": "spade",
+     "label": "Recovery spade"
+    }
+   ],
+   "home": []
+  },
+  {
+   "id": "canvasTilt",
+   "label": "Canvas tilt",
+   "family": "role",
+   "about": "Steel hoops and a canvas sheet over the Ranger's bed. Her load is held in by it, so it stacks up to the hoops (1.5 m over her floor) instead of 1.2 m, out of the rain.",
+   "point": "cover",
+   "slot": "bedBody",
+   "size": [
+    2.2,
+    1.6,
+    2.9
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "mass": 75,
+   "price": 380,
+   "tier": 2,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "loadFloor.high",
+     "set": 1.5
+    }
+   ],
+   "home": [
+    "ranger"
+   ]
+  },
+  {
+   "id": "hardBody",
+   "label": "Hard body",
+   "family": "role",
+   "about": "A steel box body on the Ranger's bed with rear doors and a locker each side. Her load stacks to its roof (1.6 m), and the lockers carry a strap and a shovel more. Heavier than the tilt.",
+   "point": "cover",
+   "slot": "bedBody",
+   "size": [
+    2.2,
+    1.6,
+    2.9
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "mass": 340,
+   "price": 1400,
+   "tier": 3,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "loadFloor.high",
+     "set": 1.6
+    }
+   ],
+   "kit": {
+    "strap": 1,
+    "shovel": 1
+   },
+   "home": [
+    "ranger"
+   ]
+  },
+  {
+   "id": "spotlightRing",
+   "label": "Spotlight ring",
+   "family": "role",
+   "about": "A tube ring round the Ranger's cab roof with a lamp on each side looking out, on her work lamps switch: the ground all round her lit for a night's work. A drain on her batteries with the engine off.",
+   "rim": 0.15,
+   "point": "roof",
+   "size": [
+    2.0,
+    0.008,
+    1.4
+   ],
+   "offset": [
+    0,
+    0.296,
+    0
+   ],
+   "mass": 28,
+   "price": 380,
+   "tier": 2,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.work",
+     "add": 0.8
+    }
+   ],
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 0,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50
+    },
+    {
+     "switch": "work",
+     "yaw": -90,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50
+    },
+    {
+     "switch": "work",
+     "yaw": 90,
+     "dip": 10,
+     "lumens": 2200,
+     "reach": 45,
+     "inner": 25,
+     "outer": 50
+    }
+   ],
+   "home": [
+    "ranger"
+   ]
+  },
+  {
+   "id": "searchlight",
+   "label": "Searchlight",
+   "family": "role",
+   "about": "A big lamp on a turntable on the Scout's roof, on her lamps switch: a narrow beam that reaches 300 m, to find a truck in the dark from across a glen.",
+   "point": "roof",
+   "size": [
+    0.2,
+    0.3,
+    0.24
+   ],
+   "offset": [
+    0.55,
+    0.15,
+    0.25
+   ],
+   "mass": 14,
+   "price": 260,
+   "tier": 2,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.extra",
+     "add": 0.5
+    }
+   ],
+   "beams": [
+    {
+     "switch": "lights",
+     "yaw": 0,
+     "dip": 0.5,
+     "lumens": 6000,
+     "reach": 300,
+     "inner": 2,
+     "outer": 5
+    }
+   ],
+   "home": [
+    "scout"
+   ]
+  },
+  {
+   "id": "rollCage",
+   "label": "Roll cage",
+   "family": "role",
+   "about": "A steel cage bolted in under the Scout's roof. If she goes over, or something comes down on her, it takes most of the knock instead of her roof, and is bent by it.",
+   "point": "cage",
+   "size": [
+    1.3,
+    0.9,
+    1.9
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "mass": 45,
+   "price": 520,
+   "tier": 3,
+   "fixing": "bolts",
+   "guard": {
+    "zone": "roof",
+    "share": 0.8
+   },
+   "edits": [],
+   "home": [
+    "scout"
+   ]
+  },
+  {
+   "id": "partsStore",
+   "label": "Parts store",
+   "family": "role",
+   "about": "Racking down both sides of the Wayfarer's load space and a drawer unit at its front: spare straps and a kinetic rope stowed for the crew, and parts kept on her floor between the racks.",
+   "point": "bed",
+   "size": [
+    1.5,
+    1.0,
+    1.3
+   ],
+   "offset": [
+    0,
+    0.5,
+    -0.45
+   ],
+   "mass": 60,
+   "price": 450,
+   "tier": 2,
+   "fixing": "bolts",
+   "edits": [],
+   "kit": {
+    "strap": 2,
+    "kineticRope": 1
+   },
+   "takes": [
+    [
+     -0.76,
+     -0.42,
+     0.93,
+     2.27
+    ],
+    [
+     0.42,
+     0.76,
+     0.93,
+     2.27
+    ]
+   ],
+   "home": [
+    "wayfarer"
+   ]
+  },
+  {
+   "id": "workshopFitOut",
+   "label": "Workshop fit-out",
+   "family": "role",
+   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side, a generator strapped down on her other side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed; plug your work lights into her generator (its tank comes empty: fill it from a jerry can).",
+   "slot": "bedFitting",
+   "point": "bed",
+   "size": [
+    1.2,
+    1.0,
+    2.9
+   ],
+   "offset": [
+    0,
+    0.5,
+    0
+   ],
+   "mass": 145,
+   "price": 2400,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [],
+   "press": true,
+   "generator": true,
+   "takes": [
+    [
+     -0.69,
+     0.69,
+     -1.49,
+     -0.88
+    ],
+    [
+     0.38,
+     0.69,
+     -0.36,
+     0.52
+    ],
+    [
+     -0.69,
+     0.08,
+     0.98,
+     1.49
+    ],
+    [
+     -0.6,
+     -0.07,
+     -0.72,
+     -0.28
+    ]
+   ],
+   "home": [
+    "boxtrailer"
+   ]
+  },
+  {
+   "id": "underlift",
+   "label": "Underlift",
+   "family": "role",
+   "about": "A hydraulic boom folded under her tail with a cradle on its end. Backed up to a truck's nose, it takes her by the front and lifts her front wheels off the ground, and she is towed on her back wheels.",
+   "point": "rear",
+   "slot": "towHitch",
+   "offset": [
+    0,
+    -0.31,
+    -0.165
+   ],
+   "size": [
+    0.7,
+    0.08,
+    0.27
+   ],
+   "mass": 650,
+   "price": 2400,
+   "tier": 4,
+   "fixing": "bolts",
+   "needs": "engine",
+   "edits": [
+    {
+     "path": "underlift.on",
+     "set": 1
+    }
+   ],
+   "home": [
+    "drover"
+   ]
+  },
+  {
+   "id": "towPack",
+   "label": "Tow pack",
+   "family": "role",
+   "about": "A rated tow bracket with its own electrics and brake line in place of her plain hook: she pulls a heavier trailer, and its brakes come on harder with hers.",
+   "point": "rear",
+   "slot": "towHitch",
+   "offset": [
+    0,
+    -0.31,
+    -0.165
+   ],
+   "size": [
+    0.7,
+    0.08,
+    0.27
+   ],
+   "mass": 25,
+   "price": 180,
+   "tier": 1,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "tow.rating",
+     "add": 1500
+    },
+    {
+     "path": "tow.trailerBrake",
+     "set": 1.3
+    }
+   ],
+   "home": [
+    "wayfarer"
+   ]
+  },
+  {
+   "id": "winchBar",
+   "label": "Winch bar",
+   "family": "role",
+   "about": "A rigid steel A-frame that pins to her tow hook and a broken-down car's front: towed on all four wheels, she follows and steers with the bar, and nobody needs to sit in her.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.85,
+    -0.6
+   ],
+   "size": [
+    1.2,
+    0.1,
+    0.9
+   ],
+   "mass": 40,
+   "price": 220,
+   "tier": 2,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "winchBar.on",
+     "set": 1
+    }
+   ],
+   "home": [
+    "wayfarer"
+   ]
+  },
+  {
+   "id": "ballastBlocks",
+   "label": "Ballast blocks",
+   "family": "role",
+   "about": "Six tonnes of cast iron blocks chained down in her ballast box. More weight on her driven wheels: she pulls a heavier load without spinning, but climbs and stops worse. Ballast doesn't count against the weight her engine can carry.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.6,
+    0.75
+   ],
+   "size": [
+    2.0,
+    0.7,
+    1.2
+   ],
+   "mass": 6000,
+   "price": 900,
+   "tier": 4,
+   "fixing": "bolts",
+   "ballast": true,
+   "edits": [],
+   "home": [
+    "colossus"
+   ]
+  },
+  {
+   "id": "heavyDrawbar",
+   "label": "Heavy drawbar",
+   "family": "role",
+   "about": "A forged drawbar jaw on a deeper crossmember, rated for a laden low loader: her drawbar's rating goes from 40 to 80 tonnes.",
+   "point": "rear",
+   "slot": "towHitch",
+   "offset": [
+    0,
+    -0.31,
+    -0.165
+   ],
+   "size": [
+    0.7,
+    0.08,
+    0.27
+   ],
+   "mass": 180,
+   "price": 1400,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "tow.rating",
+     "add": 40000
+    }
+   ],
+   "home": [
+    "colossus"
+   ]
+  },
+  {
+   "id": "trailerAirBrakes",
+   "label": "Trailer air brakes",
+   "family": "role",
+   "about": "Air tanks along her sills and a red and yellow line to her trailer: its brakes bite hard as soon as hers do, so a heavy trailer stops with her instead of pushing her on.",
+   "point": "sills",
+   "offset": [
+    0,
+    0,
+    1.1
+   ],
+   "size": [
+    2.6,
+    0.2,
+    0.4
+   ],
+   "mass": 120,
+   "price": 850,
+   "tier": 4,
+   "fixing": "bolts",
+   "needs": "engine",
+   "edits": [
+    {
+     "path": "tow.trailerBrake",
+     "set": 1.6
+    }
+   ],
+   "home": [
+    "colossus"
+   ]
+  },
+  {
+   "id": "extraAxle",
+   "label": "Extra bogie axle",
+   "family": "role",
+   "about": "A third axle on air bags ahead of her bogie, with its own twin wheels, let down when she is laden. It carries a share of the load: her deck takes fifteen tonnes more, and her tail sinks less in soft ground.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.5,
+    -1.525
+   ],
+   "size": [
+    3.2,
+    0.98,
+    1.05
+   ],
+   "mass": 900,
+   "price": 2600,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "deck.capacity",
+     "add": 15000
+    },
+    {
+     "path": "tyre.rearSpread",
+     "mul": 1.5
+    },
+    {
+     "path": "suspension.rear.stiffness",
+     "mul": 1.3
+    }
+   ],
+   "home": [
+    "sixty"
+   ]
+  },
+  {
+   "id": "steeringDolly",
+   "label": "Steering dolly",
+   "family": "role",
+   "about": "Steering arms and a track rod on her last axle, worked by a ram from her turntable: her back wheels turn against her front ones, so her tail follows the truck round a bend instead of cutting the corner.",
+   "point": "axle",
+   "axle": "rear",
+   "slot": "steering",
+   "size": [
+    1.6,
+    0.28,
+    0.6
+   ],
+   "mass": 260,
+   "price": 2400,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "steering.rear",
+     "set": 0.6
+    }
+   ],
+   "home": [
+    "sixty"
+   ]
+  },
+  {
+   "id": "loadingWinch",
+   "label": "Loading winch",
+   "family": "role",
+   "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
+   "point": "bed",
+   "slot": "winchDrum",
+   "offset": [
+    0,
+    -0.43,
+    2.575
+   ],
+   "size": [
+    1.2,
+    0.55,
+    0.8
+   ],
+   "mass": 280,
+   "price": 1600,
+   "tier": 3,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "winch.pony",
+     "set": 0.16
+    }
+   ],
+   "home": [
+    "sixty"
+   ]
+  },
+  {
+   "id": "teaStove",
+   "label": "Tea stove",
+   "family": "role",
+   "about": "A paraffin stove in a steel box bolted to the Wayfarer's floor, a kettle on it. Out on a job at night, everyone gathers at it with a brew and waits for first light, wherever she is parked.",
+   "point": "bed",
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "offset": [
+    0,
+    0.175,
+    0.55
+   ],
+   "mass": 18,
+   "price": 140,
+   "tier": 1,
+   "fixing": "bolts",
+   "edits": [],
+   "use": "morning",
+   "takes": [
+    [
+     -0.17,
+     0.17,
+     0.43,
+     0.77
+    ]
+   ],
+   "home": [
+    "wayfarer"
+   ]
+  },
+  {
+   "id": "longRangeWireless",
+   "label": "Long-range wireless",
+   "family": "role",
+   "about": "A tall whip aerial at the back of the Scout's roof, led into her wireless set. A bearing taken from her cab also says roughly how far off the caller is, so one bearing narrows the search to a stretch of country instead of a long wedge.",
+   "point": "roof",
+   "size": [
+    0.12,
+    0.3,
+    0.12
+   ],
+   "offset": [
+    -0.7,
+    0.15,
+    0.3
+   ],
+   "mass": 9,
+   "price": 420,
+   "tier": 3,
+   "fixing": "bolts",
+   "requires": "wirelessSet",
+   "edits": [
+    {
+     "path": "radio.range",
+     "set": 0.25
+    }
+   ],
+   "home": [
+    "scout"
    ]
   }
  ]

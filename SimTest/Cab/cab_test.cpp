@@ -214,8 +214,9 @@ int main()
 					break;
 				}
 			}
-			std::snprintf(What, sizeof What, "%s: %s is seen from the seat (%.2f m; a look at its middle first meets her at %.2f)", Kind.c_str(), C.Id.c_str(), Dist, FirstMet);
-			SIMTEST_CHECK(bSeen, What);
+			std::snprintf(What, sizeof What, "%s: %s is seen from the seat (%.2f m; a look at its middle first meets her at %.2f)%s", Kind.c_str(), C.Id.c_str(), Dist, FirstMet,
+				C.bByFeel ? " or worked by feel, under a head out of her hatch" : "");
+			SIMTEST_CHECK(bSeen || (C.bByFeel && HeadOut(Kind)), What);
 			if (bSeen)
 			{
 				const CabControl* SeenPick = PickCabControl(Seat, Eye, SeenDir);

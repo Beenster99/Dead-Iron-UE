@@ -69,6 +69,15 @@ ADIWorkLight::ADIWorkLight()
 	Spot->SetupAttachment(Tilter);
 	Spot->SetMobility(EComponentMobility::Movable);
 	Spot->SetVisibility(false);
+	// The beam in the air: a cone along the lamp's X from the lamp, additive and unlit (shaped in Build).
+	Beam = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beam"));
+	Beam->SetupAttachment(Spot);
+	Beam->SetMobility(EComponentMobility::Movable);
+	Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beam->SetCastShadow(false);
+	Beam->SetVisibility(false);
+	Beam->bVisibleInRayTracing = false;
+	Beam->bVisibleInReflectionCaptures = false;
 	// Its 3-pin plug (Tools/lights/blender_work_lights.py's, /Game/Lights/SM_DIPlug), placed by the game each
 	// frame (by its foot, in a hand, in a socket): looked at to take it, never bumped into.
 	Plug = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plug"));
@@ -227,7 +236,7 @@ void ADIWorkLight::Build()
 	Spot->SetSourceRadius(float(K->SourceRadiusCm));
 	Spot->SetSourceLength(float(K->SourceLengthCm));
 	Spot->SetCastShadows(K->bShadows);
-	Spot->SetVolumetricScatteringIntensity(0.25f);
+	Spot->SetVolumetricScatteringIntensity(1.0f);   // (in volumetric fog too, where Settings has it)
 	Spot->bCastVolumetricShadow = false;
 	Spot->MaxDrawDistance = 6000.f;
 	Spot->MaxDistanceFadeRange = 1500.f;
@@ -238,6 +247,22 @@ void ADIWorkLight::Build()
 	{
 		LensLook = UMaterialInstanceDynamic::Create(M, this);
 		for (int32 i = 0; i < Lens->GetNumMaterials(); i++) Lens->SetMaterial(i, LensLook);
+	}
+	// The beam: the engine's cone (apex +Z, base -Z, 100 cm each way) turned so its apex is at the lamp and it opens
+	// along the beam, as wide as the outer cone, as long as the light's reach (to BeamMostCm).
+	if (UStaticMesh* ConeM = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Beam->SetStaticMesh(ConeM);
+		const float L = FMath::Min(BeamMostCm, float(K->RadiusCm) * 0.35f);
+		const float R = L * FMath::Tan(FMath::DegreesToRadians(float(K->OuterCone) * 0.5f)) * 0.85f;
+		Beam->SetRelativeLocationAndRotation(FVector(L * 0.5f + 2.f, 0.f, 0.f), FRotator(90.f, 0.f, 0.f));
+		Beam->SetRelativeScale3D(FVector(R / 50.f, R / 50.f, L / 100.f));
+		if (UMaterialInterface* BM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DIWorkBeam.M_DIWorkBeam"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			BeamLook = UMaterialInstanceDynamic::Create(BM, this);
+			for (int32 i = 0; i < Beam->GetNumMaterials(); i++) Beam->SetMaterial(i, BeamLook);
+		}
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/M_DIWorkBeam isn't imported (run Tools/lights/ue_import_lights.py): no beam")); }
 	}
 	// The under light rolls over feet and under trucks: players aren't stopped by it.
 	if (K->bUnderTrucks) Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
@@ -269,6 +294,12 @@ void ADIWorkLight::ApplyLook()
 	Tilter->SetRelativeRotation(FRotator(Tilt, 0.f, 0.f));
 	// (Switched on with no power: dark, its switch on; it lights as soon as it's plugged into a running generator.)
 	Spot->SetVisibility(IsLit());
+	Beam->SetVisibility(IsLit() && BeamLook != nullptr);
+	if (BeamLook)
+	{
+		BeamLook->SetScalarParameterValue(TEXT("Strength"), IsLit() ? BeamOn : 0.f);
+		if (const DeadIronLights::Kind* K = Info()) BeamLook->SetVectorParameterValue(TEXT("Colour"), FLinearColor::MakeFromColorTemperature(float(K->TemperatureK)));
+	}
 	if (LensLook)
 	{
 		LensLook->SetScalarParameterValue(TEXT("Glow"), IsLit() ? GlowOn : 0.f);
@@ -488,9 +519,11 @@ void ADIWorkLight::PlugPlace(FVector& At, FRotator& Rot) const
 	default:
 		break;
 	}
-	// Coiled: lying on its side on the floor (or the truck's bed) by where its lead leaves the light.
-	const FVector Out = LeadOut();
-	At = FVector(Out.X, Out.Y, GetActorLocation().Z) - GetActorForwardVector() * 14.0 + GetActorRightVector() * 12.0 + FVector(0, 0, 2.7);
+	// Coiled: lying on its side on the floor (or the truck's bed) just clear of the light's back, where you stand
+	// to push it, so it is seen and clicked (0.6.0 tucked the trolley's under its frame, hard to pick up).
+	double Back = -30.0;
+	if (const UStaticMesh* BM = Body->GetStaticMesh()) Back = FMath::Min(Back, double(BM->GetBoundingBox().Min.X));
+	At = GetActorLocation() + GetActorForwardVector() * (Back - 22.0) + GetActorRightVector() * 18.0 + FVector(0, 0, 2.7);
 	Rot = FRotator(0.f, GetActorRotation().Yaw + 150.f, 90.f);
 }
 

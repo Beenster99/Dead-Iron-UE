@@ -35,6 +35,12 @@ struct WinchSpec
 	bool Electric = false;
 	double ElectricSpeed = 0.16; // m/s
 	double Drain = 0.0025;
+	// (V5, the Cromarty Sixty: Docs/Haul.md "The low trailer") A trailer has no engine of her own. Dead
+	// Iron's Sixty winds her deck winch off the truck that tows her (`"drive": "tug"`: Speed at her tug's
+	// revs, nothing uncoupled or with the tug's engine stopped); the loading winch upgrade gives her a
+	// small engine of her own on the winch (`"pony"`: PonySpeed m/s whatever is towing her, or nothing).
+	bool Tug = false;
+	double PonySpeed = 0; // m/s (0: none)
 };
 
 struct TowPointSpec
@@ -50,6 +56,12 @@ struct RecoverySpec
 	std::string Kind;
 	WinchSpec Winch;
 	std::vector<TowPointSpec> TowPoints;
+	// (V5, the rear winch upgrade: Docs/VehicleUpgrades.md "The rear winch") A second winch at her tail with
+	// its own cable and hook, wound off her engine as her own is. Not Dead Iron's: her tuning's `rearWinch`
+	// block (`on` 0 on every kind with an engine until the upgrade sets it 1), its fairlead and hook rest in
+	// her design frame (+z her tail), and its pull, speed and cable. The rest of it is a plain drum's.
+	bool HasRear = false;
+	WinchSpec RearWinch;
 	// Kit she carries over her kind's loadout (vehicle upgrades: plank mounts), by Dead Iron's kit names.
 	std::map<std::string, int> ExtraKit;
 	int Point(const std::string& Name) const; // index, or -1

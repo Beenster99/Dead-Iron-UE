@@ -91,6 +91,45 @@ Assets: run `Tools/ue_build_fix.py` in the editor once (after `Tools/ue_build_wo
 the engine recordings to `/Game/Fix/Sounds` (and the old, now unused, `/Game/Fix/M_StackSmoke`; the smoke is Docs/Exhaust.md).
 Without them the game runs silent.
 
+## Caps, cans and pouring
+
+The person, 2026-11-30: "When I remove a cap from a radiator or the engine oil I need to see it animate,
+the cap will be in hand and I need to put it down somewhere, then I can fill with water or oil. Please
+make the fluid (oil and water) slosh about in the semi-transparent container (same as Torque Shed UE).
+Please create an animation for the water and oil pouring in to the radiator or engine."
+
+- **Her caps** (`Fix/DIFillerLook`, on every truck): the tank's filler cap, the radiator's and the oil
+  filler's are drawn on her (Dead Iron's `liveParts.ts` caps: a brass drum and the bar across it, the oil
+  filler's gold; sizes 5.8, 5 and 4.5 cm). A cap put back screws down onto its neck (a turn and a half,
+  0.6 s); with it off the open neck is a dark disc, the radiator's showing its water when it is near the top.
+- **A cap off is a thing in the hands** (`Fix/ADIFillerCap`, kit kinds `fuelCap`, `radCap`, `oilCap`,
+  category part so never packed). Left mouse at a cap with empty hands: the host sets it off and spawns the
+  cap, which unscrews on her neck (a turn and a half and 2.2 cm up, 0.75 s) and comes up into the hand
+  (0.35 s), on every machine (it carries where and when it came off). Then the one rule (Docs/Gear.md):
+  left mouse puts it down at the orange square, left mouse picks it up. Carried back to her open filler,
+  left mouse screws it on. One thing in the hands at a time, so the cap is put down before the can is
+  carried. Only her own cap goes back on her. The host keeps them: a cap off with no cap of hers about
+  (lost, or the game loaded with it off) is laid on the ground by her filler; a loose cap of a filler capped
+  some other way is taken away.
+- **The cans** (`Kit/ADIFluidCan`, the `actor` of `jerry`, `water` and `engineOil`): the shapes are
+  `Sim/Kit/Fluids` (plain C++, ported from the person's Torque Shed UE `TorqueFluidModels.cpp`): diesel in a
+  green plastic jerry can, water in a big clear bottle, oil in a bottle with its label and a clear strip.
+  The plastic is see-through (`/Game/Fix/M_FluidShell`) and the fluid inside is a solid cut flat at its
+  surface (`/Game/Fix/M_FluidLiquid`): the level shows what is left, and the surface leans against how the
+  can is swung and settles (a damped spring, `StepSlosh`). The fluid is always a wall's thickness inside
+  the plastic (no z-fighting; SimTest checks it). The materials are made by `Tools/ue_build_fix.py`; without
+  them the cans are drawn opaque.
+- **Pouring**: hold left mouse with the can at its open filler. Each time the host lets some in
+  (`UDIFixHands::ServerPour`) it tells the can (`HostPourAt`, replicated), and on every machine the can tips
+  over her neck (its cap off, its spout 9 cm above the neck) and a stream of the fluid runs from its spout
+  into the filler; it rights itself when the pouring stops.
+- **Checks**: `SimTest/Fluids` (the shapes face out, the fluid fits and never touches the plastic, the level
+  rises as it fills, the slosh leans, swings back and settles, a jump across the shed doesn't fling it, the
+  caps). The exit test (below): `cap-in-hand` (the radiator's cap unscrewing, in the host's hands, none
+  drawn on her), `cap-to-hand`, `top-up <can>:cap-put-down`, `:pour-shown` (tipped, stream), `:cap-on`;
+  the guest's fuel round `fuel-cap-in-hand`, `pour-seen` (the host's word seen on the guest's machine) and
+  `fuel-cap-on`.
+
 ## The exit test: two players, four rounds, drive out
 
 `Tools/fix_test.ps1 -Editor <UnrealEditor.exe>` runs a host and a guest on one PC

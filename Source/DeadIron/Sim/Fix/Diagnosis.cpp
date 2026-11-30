@@ -20,7 +20,7 @@ std::vector<Diagnosis> MakeDiagnoses()
 		"Water got into her cylinders through the air intake. The engine is hydraulically locked.",
 		{"Open the bonnet and take the torque wrench (2) to her injectors' pipe nuts to crack them.",
 			"Get in and turn her over: water spurts from the injectors. Keep turning until fuel or air comes instead.",
-			"Do the pipe nuts up again with the torque wrench (2), then start her."}});
+			"Do the pipe nuts up again with the torque wrench (2), then start her. (A petrol engine, the Scout: screw her spark plugs out instead, and back in after.)"}});
 	L.push_back({"seizedEngine", "Seized engine", "diagnose-engine", 11,
 		"The starter clunks in and strains, the volts dip and hold, nothing turns. In gear her wheels won't roll.",
 		"Her engine has seized solid. Nothing at the roadside frees it.",
@@ -51,6 +51,19 @@ std::vector<Diagnosis> MakeDiagnoses()
 		{"Open the bonnet and look at the starter and dynamo: beads of water.",
 			"Take the water dispersant and hold Left mouse at them until they read dry.",
 			"If her batteries are down too, use the booster pack to start her."}});
+	// ---- her plugs (Dead Iron UE: each a part of its own, Docs/SparkPlugs.md) ----
+	L.push_back({"fouledPlugs", "Fouled spark plugs", "diagnose-electrics", 24,
+		"A petrol engine (the Scout) cranks well with the ignition on, smells of petrol, and won't fire, or coughs on one cylinder.",
+		"Her spark plugs are fouled with oil and soot: the spark won't jump them.",
+		{"Bonnet open: screw a plug out with the torque wrench (2) and look at it: black and oily.",
+			"Order new spark plugs from the parts book (one for each fouled plug).",
+			"Take each fouled plug out (a click lifts it into your hand), put a new one in its hole and screw it down with the torque wrench (2)."}});
+	L.push_back({"burntGlowPlugs", "Burnt-out glow plugs", "diagnose-electrics", 25,
+		"A diesel from cold cranks and cranks with white smoke and won't fire; warm, or on starting spray, she goes.",
+		"Her glow plugs are burnt out: nothing warms her cylinders for a cold start.",
+		{"Starting spray in her air intake gets her going today.",
+			"Order new glow plugs from the parts book, one per cylinder.",
+			"Bonnet open: screw each old glow plug out with the torque wrench (2), put a new one in and screw it down."}});
 	// ---- what stops her firing ----
 	L.push_back({"emptyTank", "Dry tank", "diagnose-fuel", 30,
 		"She cranks strongly but never fires, and there is no smoke at all.",
@@ -194,7 +207,8 @@ std::string HerFaultsTopic(const HerLook& Her)
 		if (!Her.bRunning)
 		{
 			if (Her.bMasterOff) T += "- Her master switch is off: turn it on before you try the starter.\n";
-			if (Her.bStopPulled) T += "- Her stop knob is pulled out: push it in, or she will never fire.\n";
+			if (Her.bPetrol) T += "- She's a petrol engine: from cold pull her choke out (the stop knob) to start her, and push it in once she's warm.\n";
+			else if (Her.bStopPulled) T += "- Her stop knob is pulled out: push it in, or she will never fire.\n";
 			T += "- Hold the starter until she fires ([[driving]]).\n\n";
 		}
 		T += "To learn how to find faults for yourself, see [[diagnose]].\n";

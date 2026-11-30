@@ -21,7 +21,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
 | **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
 | **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, a click (**Left mouse** or **E**) waits for morning |
-| **Workbench and vice** | £250 | The bench, a vice, a toolbox, the red tool chest and a pillar drill, and a booster pack always to hand by it |
+| **Workbench** | £250 | The bench to lay parts and tools on, and a booster pack always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
 | **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
@@ -29,7 +29,8 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Creepers** | £60 | Two padded boards on castors to lie on and roll about under a truck ([[lying-down]]) |
 | **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
 | **Work lights** | £160 | Three portable lights for working late: tripod, wheeled flood and a low one for underneath ([[work-lights]]) |
-| **Generator** | £240 | A 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]) |
+| **Generator** | £240 | A small 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]). Too small for the welder |
+| **Field generator** | £900 | A 6 kW diesel set on two wheels: big enough for the welder and the work lights out on a job ([[welding]]) |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
 | **Shelving** | £160 | Empty steel racks along the walls to put your own things on ([[carrying]]); deliveries go on them when the delivery shelves are full ([[shop]]). A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
@@ -39,7 +40,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Weather glass and wireless** | £180 | Look at the wireless and click it (or **E**) for the forecast |
 | **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out twice as much of a dent in the shed (needs the tool board; [[dent-and-bend-repair]]) |
 | **Impact wrench** | £450 | An air gun on a hose reel over the compressor: bolts come out and go in four times as fast in the shed (needs the compressor) |
-| **Welder** | £700 | The welder on its cart: rust holes close twice as fast in the shed (needs the workbench) |
+| **Welder** | £700 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |
 | **Parts washer** | £350 | Lay dirty parts by it, look at it and click (or **E**): they come out clean, so their rust and paint show and the parts book pays more (needs the workbench) |
 | **Parts racking** | £400 | Pallet racking by the front: three more shelves for stripped parts and deliveries (needs the shelving) |
 | **Tyre rack** | £600 | Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed (needs the compressor) |

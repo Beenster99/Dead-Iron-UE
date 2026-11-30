@@ -240,6 +240,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 					I.Places.push_back(Id);
 					I.Kg = P.Num("mass", 0.0);
 					I.Price = static_cast<int>(P.Num("price", 0));
+					I.Tier = static_cast<int>(P.Num("tier", 1));
 					I.Model = "Vehicles/" + Kind + "/" + P.Str("file");
 					I.Fixing = P.Str("fixing", "bolts");
 					if (const Json* B = P.Get("bolts")) I.Fixings = static_cast<int>(B->A.size());
@@ -275,9 +276,11 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 				if (I.Kg <= 0) I.Kg = FamKg;
 				I.Family = bFamily ? Slot : std::string();
 				// A road wheel like one already listed (the same weight) is the same part: one line, more places.
-				if (!bRunning && Stem == "wheel")
+				// So is a spark or glow plug (Docs/SparkPlugs.md): one line, a place for each cylinder.
+				const bool bPlug = Stem == "plug" || Stem == "glow";
+				if (!bRunning && (Stem == "wheel" || bPlug))
 				{
-					const std::string Key = Trim1(I.Kg);
+					const std::string Key = bPlug ? Stem : Trim1(I.Kg);
 					const auto Found = Wheels.find(Key);
 					if (Found != Wheels.end())
 					{
@@ -285,9 +288,19 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 						continue;
 					}
 					Wheels[Key] = Items.size();
-					I.Sku = Kind + "/wheel" + (Wheels.size() > 1 ? "-" + Key : std::string());
-					I.Name = FamName.empty() ? std::string("Wheel and tyre") : FamName;
-					I.bJack = true;
+					if (bPlug)
+					{
+						I.Sku = Kind + "/" + Stem;
+						I.Name = FamName.empty() ? (Stem == "plug" ? std::string("Spark plug") : std::string("Glow plug")) : FamName;
+					}
+					else
+					{
+						size_t NWheels = 0;
+						for (const auto& KV : Wheels) NWheels += KV.first != "plug" && KV.first != "glow";
+						I.Sku = Kind + "/wheel" + (NWheels > 1 ? "-" + Key : std::string());
+						I.Name = FamName.empty() ? std::string("Wheel and tyre") : FamName;
+						I.bJack = true;
+					}
 				}
 				else
 				{
@@ -602,12 +615,19 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 	{
 		std::string Fits = I.KindName;
 		if (I.Side >= 0) Fits += I.Side == 0 ? ", her left side" : ", her right side";
-		if (I.Places.size() > 1) Fits += ", any of her " + std::to_string(I.Places.size()) + " wheels";
+		if (I.Places.size() > 1)
+		{
+			const std::string Stem = PlaceStem(I.Places.front());
+			Fits += Stem == "plug" || Stem == "glow" ? ", any of her " + std::to_string(I.Places.size()) + " cylinders (and any " + (Stem == "plug" ? "petrol" : "diesel") + " engine's)"
+				: ", any of her " + std::to_string(I.Places.size()) + " wheels";
+		}
 		D.push_back("Fits: " + Fits);
 		std::string Weight = Trim1(I.Kg) + " kg";
 		Weight += I.bCrane ? ", a job for the crane or the hoist" : (I.bTwoHands ? ", carried in both hands" : ", carried in one hand");
 		D.push_back("Weight: " + Weight);
 		if (I.Fixing == "hand" || I.Fixings == 0) D.push_back(I.Fixing == "hand" ? "Held by: its own weight, lifts off by hand" : "Held by: " + I.Fixing);
+		else if (PlaceStem(I.Places.empty() ? std::string() : I.Places.front()) == "plug" || PlaceStem(I.Places.empty() ? std::string() : I.Places.front()) == "glow")
+			D.push_back("Held by: its own thread, screwed into her head with the torque wrench");
 		else D.push_back("Held by: " + std::to_string(I.Fixings) + " " + I.Fixing + (I.Fixing == "screws" ? ", the screwdriver" : ", the torque wrench"));
 		if (!I.Under.empty()) D.push_back("Off first: " + Join(I.Under));
 		if (!I.On.empty()) D.push_back("Hangs on: " + Join(I.On));
@@ -623,6 +643,7 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 	{
 		if (!I.About.empty()) D.push_back("Does: " + I.About);
 		D.push_back("Fits: " + Join(I.FitsKinds) + (I.PointLabel.empty() ? std::string() : ", on her " + I.PointLabel));
+		D.push_back("On sale: " + (I.Tier <= 1 ? std::string("from the start") : "once tier " + std::to_string(I.Tier) + " contracts are open"));
 		std::string Weight = Trim1(I.Kg) + " kg";
 		Weight += I.bCrane ? ", a job for the crane or the hoist" : (I.bTwoHands ? ", carried in both hands" : ", carried in one hand");
 		D.push_back("Weight: " + Weight + "; counts against what her engine can carry");
@@ -683,5 +704,11 @@ int Catalogue::RefundFor(const Line& L) const
 {
 	const Item* I = Find(L.Sku);
 	return I ? Price(*I, L.Grade) * std::max(0, L.Count) : 0;
+}
+
+std::string TierWhy(const Item& I, int TierOpen)
+{
+	if (I.Tier <= TierOpen) return std::string();
+	return "Not sold to you yet: it comes on sale once tier " + std::to_string(I.Tier) + " contracts are open (your reputation opens tiers).";
 }
 } // namespace DeadIronShop

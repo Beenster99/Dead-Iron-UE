@@ -3,7 +3,8 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room
+keywords: wide tracks, track extensions, grousers, crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
+keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB, Tab, View
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -64,7 +65,36 @@ already on her.
 
 Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
 [[recovery-gear]]. The Carrier's hauling kits (deck winch, hydraulic ramps, tilt bed, deck extensions,
-lashing points) are on [[carrier-deck]].
+lashing points) are on [[carrier-deck]]; the towing kits on [[towing-kits]]; the Sixty low trailer's on
+[[low-trailer]].
+
+## When they come on sale
+
+Upgrades open with the work. Each one is sold from a contract **tier**: the simple bolt-ons (helper
+springs, lamps, gauges, road tyres, the tea stove) straight away; the bigger kit as your reputation
+opens tiers 2, 3 and 4; the Drover's twin wrecker booms and the Thane's A-frame only at tier 5. The
+parts book shows a locked upgrade's line, **On sale: once tier N contracts are open**, and won't add it
+to the order until then. Your reputation, and the tier it has opened, are on the noticeboard
+([[contracts]]).
+
+Prices follow the pay: no upgrade costs more than about a dozen hours of the work that opens it, and
+whatever a contract needs (lamps for a night callout, a crane for an engine out, a boom for a big
+incident) is on sale by the time that contract is offered.
+
+## Your trucks: the build sheet
+
+**Tab** (on a pad **LB + View**) opens **Your trucks**, a screen of its own that lists every truck
+with her build sheet: the weight of her upgrades against
+what her engine can carry, then one line for each upgrade with what it does in words ("rear springs
+35 % stiffer", "lifts 900 kg close in, out to 3.6 m") and its state:
+
+- **sound**: doing all of it;
+- **worn: gives 60 % of it**: bent or rusted, and doing that much until it is repaired;
+- **worn out**: doing nothing until it is repaired;
+- **does nothing**: it needs another upgrade on her to work, and says which (air horns without the
+  onboard compressor).
+
+The game carries on behind it. **Tab** again, **B** or **Esc** shuts it.
 
 ## On sale now
 
@@ -95,6 +125,7 @@ lashing points) are on [[carrier-deck]].
 | **Heavy-duty springs** | £260 | Every axle, on her own springs | Springs nearly half as stiff again: she settles less under a heavy load and rides hard empty. |
 | **Brake servo** | £150 | Her engine bay | Her foot brake bites 40 % harder: she stops shorter, and locks her wheels sooner in mud. |
 | **Exhaust brake** | £240 | Chassis rear, in her exhaust | With your foot off, her engine holds her back, hardest at high revs. Spares her brakes downhill; does nothing at idle. |
+| **Wide tracks** | £1,800 | The Thane's tracks, on every plate | A steel extension on the outer end of every track plate: each track a quarter of a metre wider. She sinks less and drags less in bog and snow, and turns a little more heavily. Their four bolts are on her left track's bottom run, by her middle ([[thane]]). |
 | **Spot lamps** | £95 | Front bumper, on top | Two narrow beams about three times as far as her headlamps, on her lamps switch. |
 | **Flood lamps** | £80 | Front bumper, on top | Two wide beams that light the verges and ditches close in, on her lamps switch. One set of bumper lamps at a time: spot or flood. |
 | **Roof lamp bar** | £210 | Roof, front edge | Two long-range lamps and a wide one at each end turned out. The farthest and widest light, and the hungriest on her batteries. |
@@ -157,5 +188,72 @@ wedge on your map is about a third as wide.
 The **kit locker** and **roof rack** carry extra recovery kit: it is with her kit wherever she goes
 ([[recovery-kit]]).
 
-The big role kits like cranes and dozer blades come next. The Carrier's hauling kits are already in:
-[[carrier-deck]].
+## Cranes and lifting
+
+A crane on her lifts an engine or a gearbox out of a truck beside her, a part off the ground, or a
+load onto her bed. The **loading crane** sits at the front of her bed and goes on a Ranger, the
+Carrier or the Colossus; the **parts davit** is a small swinging arm on her tail that any truck takes.
+The heavy trucks have their own: the Carrier's and Colossus's **heavy crane**, the Surveyor's
+**hydraulic jib**, the Drover's **long** and **twin wrecker booms**, and the Thane's **A-frame**. A
+wrecker boom can also lift a truck by her bumper. The small trucks can't carry the loading crane: the
+line at the bottom says why.
+
+Its controls rest on her by the crane's base. Take them with empty hands (**Left mouse**, **A** on a
+controller) and, from anywhere near her, work it as the shed's [[overhead-hoist]]:
+
+- **Up** / **Down** arrows, held: the hook up and down (**RT** / **LT**).
+- **Left** / **Right** arrows, held: the crane turns, its hook toward your left or right (hold **LB**
+  with **LT** / **RT**).
+- **Page Up** / **Page Down**, held: the boom out and in (hold **LB** with **D-pad down** / **left
+  stick click**).
+- **Left mouse** (**A**): hook what the hook is at (an engine's lifting eye, a part), or let it down.
+  Looking at the controls' rest, it puts them back.
+
+What a crane lifts falls off as its boom runs out: the line at the bottom says how much it takes at
+the reach the hook is at now. Ask it for more and it won't lift (it will still let down).
+
+**Stabiliser legs** on her sills (the Drover's and Colossus's **outriggers** reach further) run out
+and down onto the ground when you take the crane's controls from their rest with her stood still, and
+come up when you put them back. With them down her crane lifts about twice as much at any reach, and
+she hardly leans under a load out to her side. Without them she leans, and the crane lifts only half.
+A **counterweight** low on the Drover's nose holds her down against her boom: it lifts a quarter more.
+
+The Carrier's hauling kits are in: [[carrier-deck]]. The Sixty's: [[low-trailer]].
+
+## Role kits
+
+Role kits give a truck a job. Each one does it whether or not it is the truck it was made for, but a
+truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt it to").
+
+- **Dozer blade** (Drover, Colossus, Thane): bolts across her front with a switch in her cab. Left click
+  the switch to let the blade down and drive forward at a walk: it fills the ruts and cuts the mud pushed
+  up beside them, so a churned track rides smooth again. It drags while it cuts. Left click again to
+  lift it before driving anywhere.
+- **Recovery spade** (Drover, Colossus, Thane): hangs behind her with a switch in her cab. Stop, left
+  click the switch, and its teeth dig in where it drops. It then holds her against a winch's pull that
+  would drag her across wet grass. If the pull is more than it holds, it ploughs. Lift it before driving.
+- **Canvas tilt** or **hard body** (Ranger): goes over her bed. A load inside stacks up to 1.5 m, or
+  1.6 m under the hard body, instead of 1.2 m. The hard body also carries a strap and a shovel. She
+  takes one of the two at a time.
+- **Spotlight ring** (Ranger): a lamp ring round her roof that lights the ground all round her on her
+  work lamps switch.
+- **Searchlight** (Scout): a narrow beam on her lamps switch that reaches far past her headlamps.
+- **Roll cage** (Scout): takes most of a knock on her roof if she goes over or something falls on her.
+  The cage is bent instead of her roof.
+- **Parts store** (Wayfarer): racks down both sides of her load space that carry straps and a rope.
+  Parts still go on the floor between them.
+- **Workshop fit-out** (box trailer): a bench and vice, shelving, a **generator** and a **field press**.
+  Park the trailer wherever the job is and open her doors. Carry a bent part that's off a truck (up to
+  45 kg) in and left click the press to lay it in, then left click the press to pump its handle until
+  the part is straight, the same as the shed's bench press ([[dent-and-bend-repair]]). The generator
+  comes with an empty tank: fill it from a jerry can of diesel, start it, and plug work lights into it
+  just like the shed's generator.
+- **Tea stove** (Wayfarer): a small stove in her load space. At night, with everyone gathered at it,
+  press **E** (Interact) at it to wait for morning, like the shed's stove.
+- **Long-range wireless** (Scout): a tall whip aerial that goes with her **wireless set** (fit that
+  first). A job heard on her set also says roughly how far off it is from the signal's strength, so
+  the area to search is much smaller.
+
+The Thane drives on her tracks ([[thane]]), so her blade and spade work as on any other vehicle.
+
+Crew benches come later, once a second player can ride in the back of a truck.

@@ -236,6 +236,7 @@ bool FDigMap::ApplyOp(const FDigOp& Op)
 	case FDigOp::EKind::Press: return ApplyPress(Op.Xc, Op.Zc, Op.Code);
 	case FDigOp::EKind::Dig: return ApplySpade(Op.Xc, Op.Zc, Op.Code, false);
 	case FDigOp::EKind::Fill: return ApplySpade(Op.Xc, Op.Zc, Op.Code, true);
+	case FDigOp::EKind::Level: return ApplyLevel(Op.Xc, Op.Zc, Op.Code);
 	case FDigOp::EKind::Forget:
 	{
 		const bool bHad = Tiles.count(Op.Key) != 0;
@@ -334,6 +335,58 @@ bool FDigMap::ApplySpade(int32_t Xc, int32_t Zc, int Units, bool bFill)
 		const double X = Xc / 100.0;
 		const double Z = Zc / 100.0;
 		const double O = Cfg.ShovelRadius * 0.6;
+		const double Pts[10] = {X, Z, X - O, Z, X + O, Z, X, Z - O, X, Z + O};
+		Touched.insert(Touched.end(), Pts, Pts + 10);
+	}
+	return bChanged;
+}
+
+bool FDigMap::Level(double X, double Z, double Radius)
+{
+	const int32_t Xc = JsRound(X * 100);
+	const int32_t Zc = JsRound(Z * 100);
+	const int R = std::clamp(JsRound(Radius * 100), 1, 255);
+	if (!ApplyLevel(Xc, Zc, R)) return false;
+	FDigOp Op;
+	Op.Kind = FDigOp::EKind::Level;
+	Op.Xc = Xc;
+	Op.Zc = Zc;
+	Op.Code = static_cast<uint16_t>(R);
+	Emit(Op);
+	return true;
+}
+
+bool FDigMap::ApplyLevel(int32_t Xc, int32_t Zc, int RadiusCm)
+{
+	// Every point within the blade's reach back to the survey: no depth pressed, no mud pushed up. Only
+	// tiles there are already (where nothing was ever pressed there is nothing to level).
+	const double Cx = Xc / 100.0 / Cfg.Cell - 0.5;
+	const double Cz = Zc / 100.0 / Cfg.Cell - 0.5;
+	const double R = RadiusCm / 100.0 / Cfg.Cell;
+	bool bChanged = false;
+	for (int J = static_cast<int>(std::ceil(Cz - R)); J <= static_cast<int>(std::floor(Cz + R)); ++J)
+	{
+		for (int I = static_cast<int>(std::ceil(Cx - R)); I <= static_cast<int>(std::floor(Cx + R)); ++I)
+		{
+			if ((I - Cx) * (I - Cx) + (J - Cz) * (J - Cz) > R * R) continue;
+			const int Ti = FloorDiv(I, N);
+			const int Tj = FloorDiv(J, N);
+			FTile* T = Find(Ti, Tj);
+			if (!T) continue;
+			const int K = (J - Tj * N) * N + (I - Ti * N);
+			if (T->Data[K] || T->Data[DigTilePoints + K])
+			{
+				T->Data[K] = 0;
+				T->Data[DigTilePoints + K] = 0;
+				bChanged = true;
+			}
+		}
+	}
+	if (bChanged)
+	{
+		const double X = Xc / 100.0;
+		const double Z = Zc / 100.0;
+		const double O = RadiusCm / 100.0 * 0.6;
 		const double Pts[10] = {X, Z, X - O, Z, X + O, Z, X, Z - O, X, Z + O};
 		Touched.insert(Touched.end(), Pts, Pts + 10);
 	}

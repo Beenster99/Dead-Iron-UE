@@ -49,13 +49,14 @@ pressure and flats; the diesel with its starter, batteries, governor, misfires, 
 the automatic clutch; gearbox and range; four-wheel drive, the six-wheeler's bogie, diff locks (front too
 on a kind that has one); brakes, handbrake (a car's part-way pull too), seized brakes; mud, grass and turf,
 sinkage and digging in; the dig map's ruts through `IDig`; her body, axle ends and tyre faces on the
-ground; posts and trees; air drag; central tyre inflation; water and wading (below).
+ground; posts and trees; air drag; central tyre inflation; water and wading (below); tracks (the Thane:
+Docs/Tracks.md).
 
-Not yet: tracks (the Thane), the soft shell (`softBody.ts`: her rigid body points are used, as Dead Iron
+Not yet: the soft shell (`softBody.ts`: her rigid body points are used, as Dead Iron
 does while it sleeps), transporter decks, drive-up
 ramps, bridges, a petrol engine's ignition. The winch and planks are stepped through `Step`'s `IWinch` and
 `IBoards` (Sim/Recovery, Docs/Recovery.md). Trailers on a drawbar or a ball coupling are ported
-in `Hitch.h` (Docs/Trailer.md); Dead Iron's Sixty has no tuning here yet. Where `stepTruck` does one of these, `Truck.cpp`
+in `Hitch.h` (Docs/Trailer.md); Dead Iron's Sixty has her tuning since V5 (Docs/Haul.md). Where `stepTruck` does one of these, `Truck.cpp`
 says "(Not ported: ...)" at that place.
 
 ## The tests: traces from Dead Iron

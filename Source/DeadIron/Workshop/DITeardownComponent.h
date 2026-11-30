@@ -81,6 +81,10 @@ public:
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
 	FString TakeOffRefusal(FName Part, bool bCrane) const;
 	FString FitRefusal(FName FromKind, FName Part) const;
+	// The place a loose part of FromKind's Part goes into on her: Part itself, except a spark or glow plug,
+	// which goes in whichever of her holes for one is empty, the nearest to Near (world) or the first
+	// (NAME_None: every one has a plug in). Docs/SparkPlugs.md.
+	FName FitPlace(FName FromKind, FName Part, const FVector* Near) const;
 	// Where a part sits on her (world), for offering a loose one up to its place.
 	FTransform PlaceTransform(FName Part) const;
 
@@ -92,10 +96,21 @@ public:
 	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
 	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
 	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.
-	FString HostFit(ADILoosePart* Loose);
+	// Into: the place for a plug (FitPlace); NAME_None, its own (or, for a plug, the first empty hole).
+	// What the loose part carries (its wear, its faults) goes into her slot.
+	FString HostFit(ADILoosePart* Loose, FName Into = NAME_None);
 	// Host: a part put on her whole, bolted up, with no loose one (a vehicle upgrade she arrives with or
 	// that a save had on her, Docs/VehicleUpgrades.md). Before she has started it waits until she does.
 	FString HostPutOn(FName Part);
+	// (Docs/DieselConversion.md) Every machine: the engine place in her now when it isn't her own "engine"
+	// (the Scout's "engineDiesel"), else NAME_None; and whether every part for its fuel is on her, done up.
+	FName EngineOn() const;
+	bool FuelPartsOn() const;
+	// No engine in her at all (her own out and none in instead): what "her engine is out" checks ask.
+	bool NoEngine() const;
+	// Host: her built with that engine place, as if she came so (DeadIronWorkshop::Teardown::SetEngine): a
+	// saved game's converted truck, the tests. Before she has started it waits until she does.
+	FString HostSetEngine(FName Engine);
 	bool HasStarted() const { return bStarted; }
 	FString HostSetOpen(FName Part, bool bOpen);
 	FString HostSetCabUp(bool bUp);
@@ -166,6 +181,7 @@ private:
 	TArray<FName> OnAtStart;
 	double WeatherWait = 0;
 	void HostStart();
+	FName PendingEngine;
 	void HostPublish(bool bFinishes);
 	void HostToSim();
 
@@ -194,7 +210,47 @@ private:
 	TMap<FName, TObjectPtr<class UInstancedStaticMeshComponent>> Nuts;
 	TMap<FName, int32> NutShown;
 	void ShowNuts();
+	// Her bolts and screws (the person, 30 Nov 2026: "the bolts need to be easier to see and actually animated
+	// as real bolts (like Dead Iron original). When we undo a bolt it should fall to the ground"): a steel
+	// head (Workshop/DIFallenBolt.h, DIBoltLook) on every bolt or screw of every part of hers that is done
+	// up, each part's drawn by one instanced mesh riding on it (a door's swing with the door). Every machine,
+	// from the replicated bolt lists. HeadShown: what each part's mesh has drawn (bit i: bolt i).
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<class UInstancedStaticMeshComponent>> Heads;
+	TMap<FName, int32> HeadShown;
+	void ShowBolts();
+	// Bolts being turned by someone's hands (they draw it turning, DIWorkshopHands): left out of the heads
+	// and nuts. By part, bit i: bolt i.
+	TMap<FName, int32> Turning;
+	bool bHeadsDirty = false;
+	float HeadsWait = 0.f;
+	// The bolts in as last seen (by part, bit i: bolt i), to see one come out (it drops to the ground: an
+	// ADIFallenBolt) or go back in (the one lying there is taken up). None noted until she has stood a moment
+	// (what she arrives with, or a guest joining late, drops nothing).
+	TMap<FName, int32> InSeen;
+	double BornAt = -1.0;
+	struct FFallen
+	{
+		FName Part;
+		int32 Bolt = -1;
+		TWeakObjectPtr<class ADIFallenBolt> Bolt3D;
+	};
+	TArray<FFallen> Fallen;
+	void NoteFalls(const DeadIronWorkshop::Place& P, FName N);
+	// Her middle in a part mesh's own frame (which way its bolts face out).
+	FVector MidInMesh(const UStaticMeshComponent* C) const;
 public:
 	// How many wheel nuts are drawn on her now (the checks), and on one wheel.
 	int32 NutsDrawn(FName Wheel = NAME_None) const;
+	// How many bolt and screw heads are drawn on her now (the checks), and on one part.
+	int32 BoltHeadsDrawn(FName Part = NAME_None) const;
+	// Where bolt Bolt of Part sits on her now (world): on the part's face, its up (Z) the way out of the hole,
+	// its scale the model's; and which models draw it in its hole and once out. False if she has no such
+	// bolt or its part isn't drawn.
+	bool BoltSeat(FName Part, int32 Bolt, FTransform& OutSeat, uint8& OutHeadModel, uint8& OutLooseModel) const;
+	// Someone's hands are turning this bolt (bTurning) or have stopped: it's left out of the heads meanwhile
+	// (this machine).
+	void SetTurning(FName Part, int32 Bolt, bool bTurning);
+	// The bolt lying where bolt Bolt of Part fell (this machine), or null.
+	class ADIFallenBolt* FallenFrom(FName Part, int32 Bolt) const;
 };

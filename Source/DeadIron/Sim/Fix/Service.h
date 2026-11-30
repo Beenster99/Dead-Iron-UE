@@ -39,6 +39,8 @@ struct FixState
 	bool bBooster = false;
 	// Her bonnet open on either side (the teardown's hinged panels: the Unreal side sets this).
 	bool bBonnetOpen = false;
+	// (Dead Iron UE) The drain tap at the bottom of her radiator, open (Sim/Fix/Drain.h).
+	bool bRadTap = false;
 };
 
 // What came out at the bleed screw on a stroke of the primer, or how the primer felt.

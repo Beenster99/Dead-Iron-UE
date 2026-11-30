@@ -9,6 +9,7 @@
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
 #include "Gear/DICarryPlace.h"
+#include "Kit/DIDrainTub.h"
 #include "Kit/DIKitItem.h"
 #include "Kit/DIKitTable.h"
 #include "Misc/FileHelper.h"
@@ -135,6 +136,7 @@ FString UDIShopSubsystem::HostTakeSupply(const UObject* WorldContext, const USta
 	UDIShopSubsystem* Shop = Get(WorldContext);
 	if (!Shop || !Shop->IsHost()) return FString();
 	const std::string Key = DeadIronShop::SupplyFor(J);
+	if (Key.empty()) return FString();   // (a blast: grit is endless)
 	const double Had = Shop->OnShelf.Have(Key);
 	const double Took = Shop->OnShelf.Take(J, AreaOf(Part), SupplyRules());
 	if (Took <= 0.0) return FString();
@@ -564,6 +566,13 @@ FTransform UDIShopSubsystem::NextPlace(APawn* By)
 	return FTransform(Spot.GetRotation(), Spot.GetLocation() + Spot.GetRotation().RotateVector(Off));
 }
 
+AActor* UDIShopSubsystem::HostMakeSample(const DeadIronShop::Item& I, const FTransform& At)
+{
+	if (I.bShelf) return nullptr;
+	const FString Place = I.Places.empty() ? FString() : S(I.Places.front());
+	return HostMake(I, Place, At, false);
+}
+
 AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish)
 {
 	UWorld* W = GetWorld();
@@ -626,7 +635,8 @@ int32 UDIShopSubsystem::HostDeliverDue(double Now)
 	if (Brought > 0)
 	{
 		// Everyone hears the van has been.
-		const FString Said = FString::Printf(TEXT("The parts van has been: %d thing%s ordered by radio %s in the shed."), Brought, Brought == 1 ? TEXT("") : TEXT("s"), Brought == 1 ? TEXT("is") : TEXT("are"));
+		FString Said = FString::Printf(TEXT("The parts van has been: %d thing%s ordered by radio %s in the shed."), Brought, Brought == 1 ? TEXT("") : TEXT("s"), Brought == 1 ? TEXT("is") : TEXT("are"));
+		if (const float Waste = HostVanTakesWaste(); Waste > 0.f) Said += FString::Printf(TEXT(" It took %.0f l of waste oil from the drum."), Waste);
 		if (UWorld* W = GetWorld())
 			for (TActorIterator<ADICharacter> It(W); It; ++It)
 				if (UDIShopHands* H = It->FindComponentByClass<UDIShopHands>()) H->HostTell(Said);
@@ -689,6 +699,15 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		FString Why;
 		if (!CanDeliver(*C.Find(B.Sku), &Why)) { Say = S(C.Find(B.Sku)->Name) + TEXT(": ") + Why; return false; }
 	}
+	// (V6) Nothing above the team's open contract tier (a vehicle upgrade's, Docs/VehicleUpgrades.md).
+	{
+		const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+		for (const DeadIronShop::Line& B : Basket)
+		{
+			const std::string Why = DeadIronShop::TierWhy(*C.Find(B.Sku), Con ? Con->TierOpen() : 1);
+			if (!Why.empty()) { Say = S(C.Find(B.Sku)->Name) + TEXT(": ") + S(Why); return false; }
+		}
+	}
 	const int32 Total = C.Total(Basket);
 	const FString What = Things == 1 ? S(C.Find(Basket[0].Sku)->Name) : FString::Printf(TEXT("%d things"), Things);
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
@@ -727,7 +746,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 			Made += B.Count;
 			continue;
 		}
-		// Grit, primer, paint and top coats go straight on the shelf of supplies.
+		// Primer, paint and top coats go straight on the shelf of supplies.
 		if (I.bShelf)
 		{
 			OnShelf.Add(I.Shelf, I.Amount * B.Count);
@@ -773,8 +792,27 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		: Shelved + Racked == Made ? TEXT("On the shelves in the shed now.")
 		: Shelved + Racked > 0 ? TEXT("Some is on the shelves, the rest on the delivery spot in the shed.")
 		: DeliverySpot(Spot) ? TEXT("On the delivery spot in the shed now.") : TEXT("Laid in front of you."));
+	// (Brought now, the van has called: it takes the waste drum's oil away.)
+	if (!bByRadio && Made > 0)
+		if (const float Waste = HostVanTakesWaste(); Waste > 0.f) Say += FString::Printf(TEXT(" The van took %.0f l of waste oil from the drum."), Waste);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s ordered %s for %d (%d made, %d given back)"), By ? *By->GetName() : TEXT("someone"), *What, Total, Made, Back);
 	return Made > 0;
+}
+
+float UDIShopSubsystem::HostVanTakesWaste()
+{
+	UWorld* W = GetWorld();
+	FTransform Spot;
+	if (!IsHost() || !W || !DeliverySpot(Spot)) return 0.f;
+	float Took = 0.f;
+	for (TActorIterator<ADIDrainTub> It(W); It; ++It)
+		if (ADIDrainTub* D = *It)
+			if (D->IsDrum() && Lying(D) && ByDelivery(D, Spot.GetLocation())) Took += D->HostEmpty();
+	if (Took > 0.f)
+	{
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: the van took %.1f l of waste oil"), Took);
+	}
+	return Took;
 }
 
 int32 UDIShopSubsystem::HostSendBack(APawn* By, FString& Say)

@@ -26,7 +26,8 @@ struct Outline
 // Whether a knock at At, pushed Into her (unit), lands in a guard's zone:
 //  - "front": within 0.6 m of her front, below 0.9 m over her rub line, hit from ahead;
 //  - "under": low (below her rub line) and pushed up into her from below;
-//  - "sills": along her sides between her ends, below 0.4 m over her rub line, hit from the side.
+//  - "sills": along her sides between her ends, below 0.4 m over her rub line, hit from the side;
+//  - "roof" (V5, the roll cage): more than 0.7 m over her rub line, hit from above or the side.
 bool InZone(const std::string& Zone, const Outline& O, const V3& At, const V3& Into);
 
 // What the guards on her do with a knock: Taken, the share of its depth they take (0 none; the most of

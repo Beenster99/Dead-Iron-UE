@@ -358,6 +358,10 @@ def plan(est, C):
     com[vg & ~np.isin(com, (CID["bog"], CID["rush"]))] = CID["verge"]
     bare = np.isin(K, FL.BARE) | burns | (H < est.sea + 0.3)
     com[bare] = CID["none"]
+    # Nothing under a roof: a made map's buildings (features.json sites with a "bare" radius, Tools/mapbaker/make_places.py).
+    for st in est.features.get("sites", {}).values():
+        if st.get("bare"):
+            com[np.hypot(X - st["x"], Z - st["z"]) < st["bare"]] = CID["none"]
     # Density: patchy at a few metres, thin at the very edge of a way, thinner on steep ground.
     # (In 16 steps, so the runs stay long: the game adds its own small-scale scatter.)
     dens = (0.75 + 0.25 * smooth_patches(noise, X, Z)) * np.clip(1.1 - np.maximum(slope - 0.6, 0) * 0.8, 0.3, 1.0)

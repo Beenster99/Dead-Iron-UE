@@ -47,7 +47,8 @@ void UDIHoistSubsystem::StandHoists(UWorld& World)
 		if (It->ActorHasTag(TEXT("DIHoistWest"))) Wests.Add(*It);
 		if (It->ActorHasTag(TEXT("DIHoistEast"))) Easts.Add(*It);
 	}
-	if (TActorIterator<ADIOverheadHoist>(&World)) return;   // (a level saved with its own)
+	for (TActorIterator<ADIOverheadHoist> It(&World); It; ++It)
+		if (!It->IsCrane()) return;   // (a level saved with its own)
 	for (AActor* W : Wests)
 	{
 		AActor* E = nullptr;
@@ -98,6 +99,7 @@ TArray<ADIOverheadHoist*> UDIHoistSubsystem::Hoists() const
 {
 	TArray<ADIOverheadHoist*> Out;
 	if (const UWorld* W = GetWorld())
-		for (TActorIterator<ADIOverheadHoist> It(W); It; ++It) Out.Add(*It);
+		for (TActorIterator<ADIOverheadHoist> It(W); It; ++It)
+			if (!It->IsCrane()) Out.Add(*It);   // (the shed's: a truck's crane is hers, VehicleUpgrades/DITruckCrane)
 	return Out;
 }

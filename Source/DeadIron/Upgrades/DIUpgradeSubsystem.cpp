@@ -512,33 +512,42 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 	}
 	if (U->Use == "morning")
 	{
-		if (!Wx) { Say = TEXT("There's no clock to wait on here."); return false; }
-		const double H = Wx->ClockHour();
-		if (H >= 6.0 && H < 17.0)
-		{
-			Say = TEXT("It's day: no need to wait for morning. The stove's warm, though.");
-			return false;
-		}
-		// Everyone at the stove: nobody is left out on the estate while the night goes by.
-		int32 Away = 0;
-		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
-		{
-			if (!It->GetController()) continue;
-			bool bHere = false;
-			for (AActor* A : L) bHere = bHere || FVector::Dist(A->GetActorLocation(), It->GetActorLocation()) < 800.0;
-			Away += bHere ? 0 : 1;
-		}
-		if (Away > 0)
-		{
-			Say = FString::Printf(TEXT("Everyone needs to be at the stove to wait for morning (%d not here)."), Away);
-			return false;
-		}
-		Wx->SetClockHour(7.0);
-		Say = TEXT("You sit by the stove with a brew until morning. It's 7 o'clock.");
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: waited by the stove from %.2f to 7:00"), H);
-		return true;
+		TArray<FVector> At;
+		for (AActor* A : L) At.Add(A->GetActorLocation());
+		return HostWaitForMorning(this, At, Say);
 	}
 	return false;
+}
+
+bool UDIUpgradeSubsystem::HostWaitForMorning(const UObject* WorldContext, const TArray<FVector>& Stoves, FString& Say)
+{
+	UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	ADIWeather* Wx = ADIWeather::Get(WorldContext);
+	if (!W || !Wx) { Say = TEXT("There's no clock to wait on here."); return false; }
+	const double H = Wx->ClockHour();
+	if (H >= 6.0 && H < 17.0)
+	{
+		Say = TEXT("It's day: no need to wait for morning. The stove's warm, though.");
+		return false;
+	}
+	// Everyone at the stove: nobody is left out on the estate while the night goes by.
+	int32 Away = 0;
+	for (TActorIterator<ADICharacter> It(W); It; ++It)
+	{
+		if (!It->GetController()) continue;
+		bool bHere = false;
+		for (const FVector& A : Stoves) bHere = bHere || FVector::Dist(A, It->GetActorLocation()) < 800.0;
+		Away += bHere ? 0 : 1;
+	}
+	if (Away > 0)
+	{
+		Say = FString::Printf(TEXT("Everyone needs to be at the stove to wait for morning (%d not here)."), Away);
+		return false;
+	}
+	Wx->SetClockHour(7.0);
+	Say = TEXT("You sit by the stove with a brew until morning. It's 7 o'clock.");
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: waited by the stove from %.2f to 7:00"), H);
+	return true;
 }
 
 void UDIUpgradeSubsystem::Tick(float DeltaTime)

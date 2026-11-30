@@ -16,6 +16,8 @@
 #include "Gear/DIGearSubsystem.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "Lights/DIWorkPower.h"
 #include "Lights/Power.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -382,6 +384,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		{
 			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(W->Label() == Light(TEXT("trolley"))->Label() ? TEXT("click") : TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
 			if (W->LensGlow() <= 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lens doesn't glow (/Game/Lights/M_DIWorkLens?)"), *W->Label()));
+			if (!W->BeamMesh() || !W->BeamMesh()->IsVisible() || !W->BeamMesh()->GetStaticMesh() || !W->BeamMesh()->GetMaterial(0) || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial() || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial()->GetName().Contains(TEXT("DIWorkBeam")))
+				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s shows no beam in the air (/Game/Lights/M_DIWorkBeam?)"), *W->Label()));
 			if (!W->Lamp()->CastShadows || W->Lamp()->AttenuationRadius > DeadIronLights::MostRadiusCm)
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lamp isn't set from lights.json"), *W->Label()));
 			StandPlayer(W->GetActorLocation() - W->GetActorForwardVector() * 150.f, W->GetActorRotation().Yaw);
@@ -392,7 +396,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 11:
 		if (StepAge < 0.5) return;
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
-			if (W->IsOn() || W->Lamp()->IsVisible() || W->LensGlow() > 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't go off"), *W->Label()));
+			if (W->IsOn() || W->Lamp()->IsVisible() || W->LensGlow() > 0.f || W->BeamMesh()->IsVisible()) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't go off"), *W->Label()));
 		Pass(TEXT("click (on the lamp head: switched, not taken)"));
 		Pass(TEXT("switch"));
 		Next();
@@ -628,7 +632,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		if (!Pw) return Fail(TEXT("power"), TEXT("no ADIWorkPower in the level"));
 		TArray<AActor*> Gens = Pw->Generators();
-		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's portable_generator tagged DIUpgrade_generator?)"));
+		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's small_generator tagged DIUpgrade_generator?)"));
 		Generator = Gens[0];
 		ADIWorkLight* L = Light(TEXT("trolley"));
 		if (!L->HasPower()) return Fail(TEXT("power"), TEXT("in the shed the trolley light has no power (plugged into the wall)"));

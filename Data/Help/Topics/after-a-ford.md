@@ -27,4 +27,4 @@ A ford taken too deep or too fast leaves its marks on her engine. Open the bonne
 3. Crack the injectors and turn her over a few seconds. Water spurts, then fuel.
 4. Do the injectors up and start her.
 
-The places: the **injectors' pipe nuts** along the top of her engine, the **drain tap** under the filter's glass bowl beside the bleed screw, the **starter and dynamo** low on her engine's side ([[fix-at-her]]). The dispersant is a tool, always to hand: pick it from the backpack (**Tab**) or put it on a hot bar key ([[hot-bar]]).
+The places: the **injectors' pipe nuts** along the top of her engine, the **drain tap** under the filter's glass bowl beside the bleed screw, the **starter and dynamo** low on her engine's side ([[fix-at-her]]). The dispersant is a tool, always to hand: pick it from the backpack (**I**) or put it on a hot bar key ([[hot-bar]]).

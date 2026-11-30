@@ -2,6 +2,8 @@
 // turbo.ts. Used by TruckSim::Step; exposed for the gauges, the sound and the tests.
 #pragma once
 
+#include <string>
+
 #include "Truck.h"
 
 namespace DeadIronSim
@@ -34,12 +36,46 @@ double WaterInFuel(const VehicleSpec& T, const TruckState& t);
 double AirInLine(const VehicleSpec& T, const SystemsState& S);
 // The share of her power she still has at this temperature (1 until she is far too hot).
 double HeatDerate(const VehicleSpec& T, const SystemsState& S);
+// Her leaks (Docs/Leaks.md), shares of full a second: the sump plug's weep (the engine's fault `leak`),
+// faster running and with her revs; the radiator's (its fault `leak`), a weep cold, running once her
+// water is hot and under pressure. StepSystems takes these off her levels; Sim/Leak draws them as drips.
+double OilLeakShare(const VehicleSpec& T, const TruckState& t);
+double CoolantLeakShare(const VehicleSpec& T, const TruckState& t);
 // Full-fuel torque at the flywheel at these revs (N m).
 double FullTorqueOf(const VehicleSpec& T, double Rpm);
 // Her own torque curve as she comes (Dead Iron's), before her power (an upgrade's tune) scales it.
 double CurveTorque(const VehicleSpec& T, double Rpm);
 // The revs the governor is asked to hold.
 double GovernedRpm(const VehicleSpec& T, const TruckState& t);
+
+// ---- a petrol engine's ignition (Dead Iron sim/ignition.ts; Docs/SparkPlugs.md) ----
+// batteries --(ignition: the master switch)--> coil --> distributor (points, cap) --> lead --> PLUG.
+// Dead Iron UE: each cylinder's plug is a part of its own, `plug0`, `plug1`... (Workshop: it screws out
+// with the torque wrench and is carried and sold like any part); a fouled one carries its fault with it.
+bool IsPetrol(const VehicleSpec& T);
+// The place of cylinder Cyl's spark plug ("plug0"...).
+std::string PlugPlace(int Cyl);
+// How strong a spark reaches each plug lead, 0..1, at these volts (none with the ignition off).
+double SparkAtLead(const VehicleSpec& T, const TruckState& t, double Volts);
+// Whether cylinder Cyl's plug sparks when its spark arrives: in her, screwed down, not fouled.
+bool PlugFires(const VehicleSpec& T, const TruckState& t, int Cyl);
+// The share of her firings that could fire now (0: none, she cannot catch).
+double SparkShare(const VehicleSpec& T, const TruckState& t, double Volts);
+// Whether any plug is out of her or screwed out (her cylinders open: water blows out, W2).
+bool PlugsOpen(const VehicleSpec& T, const TruckState& t);
+// Cold with the choke in: too thin to catch. Warm with it still out: too rich.
+bool ChokeWanted(const VehicleSpec& T, const TruckState& t);
+bool TooRich(const VehicleSpec& T, const TruckState& t);
+
+// ---- a diesel's glow plugs (Dead Iron UE; Docs/SparkPlugs.md) ----
+std::string GlowPlace(int Cyl);
+// Whether cylinder Cyl's glow plug is in her and screwed down (out, the cylinder is open: it can't fire).
+bool GlowSealed(const VehicleSpec& T, const TruckState& t, int Cyl);
+// Whether cylinder Cyl's glow plug heats (in her, not burnt out). True for a kind without glow plugs.
+bool GlowWorks(const VehicleSpec& T, const TruckState& t, int Cyl);
+// The share of her glow plugs that don't heat (0 all good, 1 none).
+double GlowDead(const VehicleSpec& T, const TruckState& t);
+bool GlowOpen(const VehicleSpec& T, const TruckState& t);
 
 // One step of everything but the crank (systems.ts stepSystems). StarterVolts may be null.
 void StepSystems(const VehicleSpec& T, const SimWorld& W, TruckState& t, double Dt, double ShaftPower, double StarterCurrent, const double* StarterVolts);

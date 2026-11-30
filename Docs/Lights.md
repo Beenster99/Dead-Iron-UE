@@ -67,6 +67,9 @@ The plug is in one of four places (`DeadIronLights::EPlugAt`, replicated on the 
   `spots.json`'s `sockets` (four in the yard shed: two on the back wall, one on each side), carried to each
   level by `make_spots.py` into `placed.json`; mains power;
 - **in the generator**: one of its `outlets` (4), on its side; power while it runs.
+  A box trailer's workshop fit-out has its own generator (`ADIFitGenerator`, tagged `DIGenerator`, known by
+  its replicated Key through `ADIWorkPower::KeyOf`); it works the same, its tank starting empty
+  (Docs/VehicleUpgrades.md, V5 part C).
 
 A light **switches only with power** (`ADIWorkLight::HostSwitch` refuses with none, and the player is told
 "no power: plug it in"), and shines only while it has it (`IsLit`). Switched on and then unplugged (or the
@@ -81,13 +84,19 @@ plug comes out. `Sim/Lights/Power.*` has the rules (`Feed`, `CanPlug`, `Reaches`
 | Holding it: left mouse on a wall socket or the generator (A) | Plug it in (a free outlet, if the lead reaches) |
 | Holding it: left mouse anywhere else, G or 1 | Let it go: it coils back by the light's foot |
 
-Taking a plug is the one-click rule (Docs/Gear.md, carrying.md): one click takes it, the next click puts it
+A coiled plug lies on the floor just clear of the light's back (where you stand to push it), not under it
+(0.6.0 tucked the trolley's under its frame). Looking anywhere within 22 cm of it (`UDIWorkLightHands::
+PlugGrab`) takes the look, ahead of the light's own body. Taking a plug is the one-click rule (Docs/Gear.md, carrying.md): one click takes it, the next click puts it
 in (or down). The kit counts your hands busy while you hold one (`PlugBusyName`). The prompt says how much
 of the lead is out.
 
-The generator is the shed's `portable_generator` prop (a Poly Haven scan), now the **Generator** upgrade
+The small generator is the shed's `small_generator` prop (our own model, `Tools/upgrades/make_upgrade_models.py`;
+the Poly Haven `portable_generator` scan it replaced was only a static part), the **Generator** upgrade
 (`Data/Upgrades/upgrades.json`, £240; tagged in `layout_upgrades.json`, so a new shed doesn't have it until
-it's bought, as the person's empty-shed rule wants). It is shed equipment (`Data/Gear/gear.json`: carried),
+it's bought, as the person's empty-shed rule wants). A bigger **field generator** (`field_generator`, 6 kW, a
+20 litre tank, the **Field generator** upgrade, £900) carries the welder too; each generator is a kind of
+`lights.json`'s `power` (the flat numbers are the small one's, `generators` the rest). The welder plugs in as a
+light does, and its arc (3.5 kW) trips the small one (Docs/Weld.md). It is shed equipment (`Data/Gear/gear.json`: carried),
 so it is picked up and put down as everything else (Docs/Gear.md). The numbers are `lights.json`'s
 `power` block: 2,000 W, a 6 litre diesel tank (the jerry cans are diesel), 0.3 litres an hour idling to 0.9
 at its full load, so all three lights (175 W) run about 17 hours on a tank. `Sim/Lights/Power.*` has the
@@ -144,6 +153,24 @@ it runs. Older saves load with the plugs coiled.
   `/Game/Maps/Baked` (`make_spots.py` follows the shed layout's `like`), and `ADIWorkPower::CarryToYard` carries
   each light's spot and the shed's walls the same way (`Sim/Map/YardRig.h`), so they stand in the carried shed and
   its sockets work there.
+
+## Seeing it lit
+
+The person (0.6.0): "the light lights but we dont see a beam nor do we see the actual LED light on". Two causes,
+both fixed:
+
+- **The lens**: `M_DIWorkLens` glowed at a plain 24 emissive units, which the shed's exposure (up to 13.5 EV,
+  Docs/Weather.md) shows as black. It now multiplies by `EyeAdaptationInverse`, so `Glow` is in times the
+  screen's white whatever the exposure (`ADIWorkLight::GlowOn`, 4: a bright white panel with a little bloom).
+- **The beam**: a spot light only shows in the air through volumetric fog, which is thin in the shed (and off on
+  low settings). Each light now has a beam cone, `/Engine/BasicShapes/Cone` wearing `M_DIWorkBeam` (made by
+  `ue_import_lights.py`): unlit, additive, two-sided, `Strength` (`BeamOn`, 0.09 of the screen's white, also
+  exposure-independent) at the lamp, fading to nothing along its length (35% of the light's reach, at most
+  `BeamMostCm` 5.2 m) and towards its edges. Shown only while lit. The spot's volumetric scattering is also
+  raised to 1, so in fog the real beam shows as well.
+
+The worklight test's `switch` step checks the lens glows and the beam shows (wearing `M_DIWorkBeam`) when on,
+and both go when off.
 
 ## Keeping 60 fps
 

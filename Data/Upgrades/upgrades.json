@@ -94,10 +94,10 @@
   },
   {
    "id": "workbench",
-   "name": "Workbench and vice",
+   "name": "Workbench",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "A proper bench with a vice, a toolbox and a pillar drill, and a booster pack always to hand by it for a flat battery. The battery charger and the tool board go on it.",
+   "gives": "A proper bench to lay parts and tools on, with a booster pack always to hand by it for a flat battery. The battery charger and tool board go on it.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -199,11 +199,21 @@
   },
   {
    "id": "generator",
-   "name": "Generator",
+   "name": "Small generator",
    "group": "Comfort and light",
    "price": 240,
-   "gives": "A 2 kW diesel generator on a frame, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night.",
+   "gives": "A small 2 kW diesel generator in a tube cage, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night. Too small for the welder: its arc trips it.",
    "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "field_generator",
+   "name": "Field generator",
+   "group": "Comfort and light",
+   "price": 900,
+   "gives": "An ex-army 6 kW diesel welder-set on a frame with two wheels and lifting handles. Big enough for the welder and the work lights together out on a job. A 20 litre tank, filled from a jerry can.",
+   "stage": "c1",
    "needs": [],
    "built": true
   },
@@ -354,17 +364,12 @@
    "name": "Welder",
    "group": "Tools and bench",
    "price": 700,
-   "gives": "A MIG welder on its cart: patches go into rusted-through panels, so their holes close twice as fast in the shed.",
+   "gives": "A MIG welder on its cart, its own 3-pin lead and a torch on a 4 m lead. Plug it into a wall socket, or the field generator out on a job (it trips the small generator), and weld steel plates over rust holes: an alternative to filler. Carried out on a truck like any shed kit.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": true,
-   "boost": {
-    "what": "fill",
-    "x": 2,
-    "reach": 1500
-   }
+   "built": true
   },
   {
    "id": "parts_washer",

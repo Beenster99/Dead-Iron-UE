@@ -26,6 +26,9 @@ struct CabControl
 	// knob, where it is now), and a look within Reach of any of it takes it. Off: a point, as read.
 	bool bShaft = false;
 	V3 Base;
+	// Worked by feel: down out of sight of an eye out of a hatch (the Thane's steering levers, inside her
+	// hull under her driver's head), picked and reached as any other but not seen (SimTest/Cab).
+	bool bByFeel = false;
 };
 
 // Her steering wheel as Dead Iron draws it (controls/Wheel.ts: a torus in its own x-y plane, turned

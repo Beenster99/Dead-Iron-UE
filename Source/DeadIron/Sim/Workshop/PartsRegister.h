@@ -69,9 +69,25 @@ struct Place
 	// Its place has the same id on every kind that takes it ("upg_<id>"), and a loose one from any kind
 	// goes on any of them.
 	std::string Upgrade, Point;
+	// (V5) Ballast: an upgrade whose weight doesn't count against her allowance (ballast blocks).
+	bool Ballast = false;
 	// An upgrade's slot ("winchDrum", "tyres"): two upgrades with the same slot are never on her at once
 	// (one winch drum, one set of tyres). "" for none. The second is refused (ERefusal::SlotTaken).
 	std::string Slot;
+	// A part any of her like places takes (Docs/SparkPlugs.md): "plug" (a spark plug), "glow" (a glow plug).
+	// A loose one goes in whichever hole of hers for it is empty, and from any kind. "" for none.
+	std::string Swap;
+	// (Docs/DieselConversion.md) A part one fuel's engine takes: "petrol" (a spark plug, the carburettor,
+	// a petrol engine itself), "diesel" (a glow plug, the injection pump, a diesel engine), "" for any. It
+	// goes on her only with an engine of that fuel in her (or none yet), and the truck sim sees it only
+	// then: a petrol Scout has no injection pump to miss.
+	std::string Fuel;
+	// Places it goes in instead of (the diesel engine instead of her petrol one, in the same bay): it goes
+	// on only once they are off, and they only once it is. What hangs on one of them hangs on it too.
+	std::vector<std::string> Instead;
+	// The truck sim's slot it stands for (the diesel engine is her "engine" to the sim, its fuel filter her
+	// "fuelFilter"); "" for its own id. Her record of the part (wear, faults) is kept under it.
+	std::string As;
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;
@@ -113,6 +129,19 @@ public:
 	double GoneMass(const std::vector<std::string>& Gone) const;
 	// kg of vehicle upgrades on her (their places not in Gone).
 	double UpgradeMass(const std::vector<std::string>& Gone) const;
+
+	// (Docs/DieselConversion.md) Her engine places: "engine" and whatever goes in instead of it.
+	bool IsEngine(const Place& P) const;
+	std::vector<std::string> Engines() const;
+	// The engine place on her now ("" for none), and its fuel ("" for none, or an engine of no stated fuel).
+	std::string EngineOn(const std::vector<std::string>& Gone) const;
+	std::string FuelOn(const std::vector<std::string>& Gone) const;
+	// The truck sim's slot for a place (its As, else its id).
+	std::string SimSlot(const std::string& Id) const;
+	// What the truck sim is told is gone from her: Gone, less the slots a place on her stands for (the
+	// diesel engine is her "engine"), less every place of the other fuel to the engine in her (a petrol
+	// Scout has no injection pump to miss; a converted one no carburettor).
+	std::vector<std::string> SimGone(const std::vector<std::string>& Gone) const;
 };
 
 // Dead Iron CONFIG.parts.
@@ -143,6 +172,8 @@ enum class ERefusal : uint8_t
 	WrongTool,
 	OverAllowance,   // fitting: an upgrade that takes her over the weight her engine can carry
 	SlotTaken,       // fitting: an upgrade of the same slot is on her (Blocking names it)
+	InsteadOn,       // fitting: what it goes in instead of (or what goes in instead of it) is on her (Blocking names it)
+	WrongFuel,       // fitting: a part for the other fuel's engine (a spark plug in a diesel)
 };
 
 const char* RefusalText(ERefusal R);
@@ -220,6 +251,15 @@ public:
 	ERefusal CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking = nullptr) const;
 	// Puts it on, loose: every bolt out, to be turned in.
 	ERefusal Fit(const std::string& FromKind, const std::string& Id);
+	// The place a loose part of place Id goes into on her: Id itself, except for a `swap` part (a plug):
+	// the empty hole of hers for it nearest Near (her vehicle frame, m), or the first; "" if every one
+	// of them is full.
+	std::string SwapInto(const std::string& Id, const V3* Near = nullptr) const;
+	// (Docs/DieselConversion.md) Her built with the engine place EngineId, as if she came so: every other
+	// engine place, and every place for the other fuel, off her (their bolts' records gone); every place for
+	// its fuel (not an upgrade) on her, done up. A saved game's converted truck, and the tests. False if
+	// EngineId is not one of her engines.
+	bool SetEngine(const std::string& EngineId);
 	// A hinged part swung open or shut (doors, bonnet panels, lid, tailgate).
 	bool SetOpen(const std::string& Id, bool bOpen);
 	// Whether any part on her has bolts out or slack (rattles; the drive is hers).

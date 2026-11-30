@@ -77,7 +77,8 @@ public:
 	// its hook's lowest a hand's breadth over FloorZ.
 	void HostSetup(const FVector& West, const FVector& East, float FloorZ);
 	// Host: the remote's buttons (-1, 0, +1 each). They hold for a moment: the remote resends while held.
-	void HostControl(int8 Travel, int8 Lift);
+	// (Turn: a truck crane's slew, ADITruckCrane; the shed's hoist has none.)
+	virtual void HostControl(int8 Travel, int8 Lift, int8 Turn = 0);
 	// Host: the remote's Use button: does what Offer() says. Returns what was done (or why not).
 	FString HostUse();
 	// Host: lets go of whatever is rigged or hung (the hook comes away).
@@ -88,6 +89,8 @@ public:
 
 	// The hook's bowl (world), where loads hang; the runway's direction (world, unit).
 	FVector HookWorld() const;
+	// Where the hook is drawn (what Offer measures from).
+	FVector HookComponentWorld() const;
 	USceneComponent* HookPoint() const { return Hook; }
 	FVector RailDir() const;
 	// The trolley along the runway (cm from the west stop), the runway's length between its stops (cm).
@@ -113,11 +116,20 @@ public:
 	static FTransform ModelFix(const UStaticMesh* Trolley);
 	static UStaticMesh* Model(const TCHAR* Id);
 
+	// (V5) What the remote in hand works and says: the shed's hoist, or a truck's crane (ADITruckCrane).
+	virtual bool IsCrane() const { return false; }
+	// Which way (world, across the floor) the hook moves for Turn +1; zero for none.
+	virtual FVector TurnDir() const { return FVector::ZeroVector; }
+	// Whether its hook may rig this truck (a crane never its own; most cranes none at all).
+	virtual bool CanRigTruck(const ADITruck* T) const { return true; }
+	// Where its remote rests when stowed, if not on a shed cradle (a crane's on her, by its base).
+	virtual bool RemoteRest(FTransform& Out) const { return false; }
+
 	// Where the hook takes hold is Sim/Hoist's reach (EyeReach, BumperReach). A part on the hook goes into
 	// its place in a truck when its eye comes within this of where its eye would be there (cm).
 	static constexpr float FitReach = 50.f;
 
-private:
+protected:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> Root;
 	UPROPERTY(VisibleAnywhere)
@@ -149,7 +161,7 @@ private:
 	TObjectPtr<ADIHoistRemote> RemoteActor;
 
 	UFUNCTION()
-	void OnRep_Setup();
+	virtual void OnRep_Setup();
 	UFUNCTION()
 	void OnRep_Snap();
 
@@ -173,8 +185,8 @@ private:
 	TWeakObjectPtr<AActor> WasOn;
 	uint32 DrawnHash = 0;
 
-	void BuildLook();
-	void Place();          // the trolley, block and chain where Snap says
+	virtual void BuildLook();
+	virtual void Place();  // the trolley, block and chain where Snap says
 	void DrawLinks();
 	FVector LocalToWorld(const DeadIronSim::V3& L) const;   // the hoist's frame (m) to the world (cm)
 	void SpawnRemote();

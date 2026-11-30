@@ -1,6 +1,7 @@
 name: Tools
 # The hand tools' baked looks (Docs/Tools.md): every tool's .glb carries its colour, ORM and normal
-# maps, and the colour isn't blank white.
+# maps, and the colour isn't blank white; and every thing the game spawns or the shop sells has a real
+# model (Tools/ci/check_models.py).
 on:
   pull_request:
   push:
@@ -13,6 +14,8 @@ jobs:
       - run: python3 -m pip install --quiet pillow numpy
       - name: Check the tool textures
         run: python3 Tools/tools/check_tool_textures.py
+      - name: Nothing spawned, sold or delivered is an engine box (every kit kind has its model)
+        run: python3 Tools/ci/check_models.py
       - name: Lint the tool scripts (undefined names, missing imports)
         run: |
           python3 -m pip install --quiet pyflakes

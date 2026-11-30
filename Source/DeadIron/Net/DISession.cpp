@@ -1,4 +1,5 @@
 #include "Net/DISession.h"
+#include "UI/DILoadingScreen.h"
 #include "Map/DIMaps.h"
 
 #include "Game/DISettings.h"
@@ -169,6 +170,8 @@ void UDISession::Travel(const FString& Url)
 	UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
 	if (!World || !GEngine) return;
 	UE_LOG(LogDeadIron, Log, TEXT("Net: travel to %s"), *Url);
+	// The splash while the map loads (UI/DILoadingScreen.h).
+	if (UDILoadingScreen* Loading = GetGameInstance()->GetSubsystem<UDILoadingScreen>()) Loading->PrepareForLoad();
 	GEngine->SetClientTravel(World, *Url, TRAVEL_Absolute);
 }
 
@@ -195,6 +198,8 @@ void UDISession::PlaySolo()
 				Old->Destroy();
 			}
 			Mode->RestartPlayer(PC);
+			// The splash over the yard until it has streamed in and its shaders are ready (UI/DILoadingScreen.h).
+			if (UDILoadingScreen* Loading = UDILoadingScreen::Get(World)) Loading->Begin(FText::FromString(TEXT("Getting ready")));
 			return;
 		}
 	}

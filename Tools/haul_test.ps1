@@ -2,8 +2,9 @@
 # the estate on its own, stands a Carrier on clear ground with a dead Ranger behind her, bolts on her
 # hydraulic ramps, starts her, lets the ramps down at a touch, puts her winch hook on the Ranger's front
 # tow point and winds in: the ramps take the Ranger, she goes up to the headboard and stands on the deck,
-# and the ramps fold up with her home. A picture is saved (Saved/Screenshots/.../haul_home.png). Exit code
-# 0 only if every step passed. About 3 minutes; leave the window alone.
+# and the ramps fold up with her home. A picture is saved (Saved/Screenshots/.../haul_home.png). Then a
+# Sixty low trailer is stood near by and her ramps let down by hand (haul_sixty.png). Exit code 0 only if
+# every step passed. About 4 minutes; leave the window alone.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\haul_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #   powershell -ExecutionPolicy Bypass -File Tools\haul_test.ps1 -Game <packaged DeadIron.exe>
@@ -38,7 +39,7 @@ if (-not (Test-Path $Log)) { Write-Host "NO LOG ($Log)"; Write-Host "HAUL TEST: 
 $Lines = Select-String -Path $Log -Pattern "DI TEST|haul" | ForEach-Object { $_.Line }
 $Lines | ForEach-Object { Write-Host "  $_" }
 $Ok = $true
-$Expect = @("haul:ramps", "haul:start", "haul:ramps-down", "haul:hook", "haul:taken", "haul:home", "haul:on-deck", "haul:ramps-up", "haul:done")
+$Expect = @("haul:ramps", "haul:start", "haul:ramps-down", "haul:hook", "haul:taken", "haul:home", "haul:on-deck", "haul:ramps-up", "haul:sixty", "haul:sixty-ramps", "haul:rear-winch", "haul:done")
 foreach ($E in $Expect)
 {
 	if (-not ($Lines | Where-Object { $_ -match ("DI TEST PASS " + [regex]::Escape($E)) })) { Write-Host "  MISSING PASS: $E"; $Ok = $false }

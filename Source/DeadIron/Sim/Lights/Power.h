@@ -24,13 +24,35 @@ struct Json;
 
 namespace DeadIronLights
 {
-struct Power
+// A kind of generator (the person, 2026-11-30: the welder "can be plugged into the mains at the yard and also
+// into the bigger generator in the field (it shorts out the small generator)"). Kind 0 is the small one, the
+// "generator" upgrade (the flat numbers of the "power" block); the others are the block's "generators".
+struct GenKind
 {
-	std::string GeneratorProp = "portable_generator";   // the shed prop that is the generator
+	std::string Id;            // "small", "field"
+	std::string Prop;          // the shed prop that is one ("" for one made at run time: a trailer fit-out's)
+	std::string Name;          // what the prompt calls it
 	double RatedW = 2000;      // what it gives before it trips
 	double TankL = 6;          // its tank
 	double IdleLph = 0.3;      // diesel burnt an hour powering nothing
 	double FullLph = 0.9;      // ... at its rated load (in between: a straight line)
+};
+
+struct Power
+{
+	std::string GeneratorProp = "small_generator";   // the shed prop that is the small generator
+	std::string GeneratorName = "small generator";
+	double RatedW = 2000;      // the small generator: what it gives before it trips
+	double TankL = 6;          // its tank
+	double IdleLph = 0.3;      // diesel burnt an hour powering nothing
+	double FullLph = 0.9;      // ... at its rated load (in between: a straight line)
+	// Every kind: [0] the small one (the numbers above), then the "generators" block's (the field generator).
+	std::vector<GenKind> Kinds;
+	// The kind whose prop this is, or whose id (-1: none).
+	int KindOfProp(const std::string& Prop) const;
+	int KindById(const std::string& Id) const;
+	// Kind I (the small one for any I out of range).
+	const GenKind& Kind(int I) const;
 	double CableCm = 2500;     // each light's lead: how far its plug reaches from the light
 	int Outlets = 4;           // the generator's outlets: lights it powers at once
 	int SocketOutlets = 2;     // a wall socket's (a double socket)
@@ -41,8 +63,9 @@ struct Power
 // Reads the "power" block of lights.json; false (and why) if it is missing or out of range.
 bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why = nullptr);
 
-// Diesel burnt an hour powering LoadW (to its rated load; idling when 0).
+// Diesel burnt an hour powering LoadW (to its rated load; idling when 0): the small generator's, or kind K's.
 double BurnLph(const Power& P, double LoadW);
+double BurnLph(const GenKind& K, double LoadW);
 
 // A generator as its host keeps it.
 struct Generator
@@ -50,6 +73,7 @@ struct Generator
 	double X = 0, Y = 0, Z = 0;   // cm, where it stands
 	bool bRunning = false;
 	double FuelL = 0;
+	int Kind = 0;                 // Power::Kinds
 };
 
 // What happened to a generator in a step.
@@ -60,13 +84,14 @@ enum class EGenEvent
 	Overloaded,  // it was asked for more than its rated load: it trips and stops
 };
 
-// One step of a running generator powering LoadW for Dt seconds: burns its fuel, stops it when dry or overloaded.
+// One step of a running generator powering LoadW for Dt seconds: burns its fuel, stops it when dry or overloaded
+// (more than its kind's rated load: the welder's arc trips the small one).
 EGenEvent Run(const Power& P, Generator& G, double LoadW, double Dt);
 
 // Whether it can be started now (and why not).
 bool CanStart(const Generator& G, std::string* Why = nullptr);
 
-// Pours from a can holding CanL into its tank for Dt seconds; returns the litres moved (to a full tank).
+// Pours from a can holding CanL into its tank for Dt seconds; returns the litres moved (to its kind's full tank).
 double Pour(const Power& P, Generator& G, double CanL, double Dt);
 
 // Where a light's plug is.

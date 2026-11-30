@@ -48,6 +48,7 @@ bool ItemTable::FromJson(const Json& J, std::string* Error)
 		K.Kg = R.Num("kg", 1);
 		K.Density = R.Num("density", 0);
 		K.Capacity = R.Num("capacity", 0);
+		K.bEmpty = R.Bool("empty");
 		K.bBackpack = K.Category == ECategory::Tool;
 		Kinds.push_back(K);
 	}

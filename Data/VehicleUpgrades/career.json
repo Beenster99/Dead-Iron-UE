@@ -1,0 +1,33 @@
+{
+ "about": "V6 balance (Docs/VehicleUpgrades.md \"Balance and paths\"): a scripted career that SimTest career_test runs (Sim/VehicleUpgrades/Career). A team starts with the free Ranger and an empty purse, works the contracts open to it (Data/Contracts: types, tuning) and buys down `fleet` in order as soon as each thing is affordable and on sale (an upgrade's `tier` in upgrades.json; trucks are always on the noticeboard, prices.json). Each stretch of work is the average of the contract types it can do at its top two open tiers: a type's pay, its reputation, and `workShare` of its work clock plus `travelHours`. `needs`: what a contract type takes (any one of its lists, all of a list): kind:<truck>, upg:<upgrade>, trucks:<n>, cap:<lamps|crane|bigCrane|boom>. A type not listed takes any truck. `limits`: the hours the whole fleet may take and the longest wait for one purchase.",
+ "workShare": 0.8,
+ "travelHours": 0.25,
+ "caps": {
+  "lamps": ["spotLamps", "floodLamps", "roofLampBar", "spotlightRing", "searchlight"],
+  "crane": ["partsDavit", "loadingCrane", "heavyCrane", "surveyorJib", "longBoom", "twinBoom", "aFrame"],
+  "bigCrane": ["loadingCrane", "heavyCrane", "surveyorJib", "longBoom", "twinBoom", "aFrame"],
+  "boom": ["heavyCrane", "longBoom", "twinBoom", "aFrame"]
+ },
+ "needs": {
+  "trailerCollect": [["trucks:1"]],
+  "twoTruckPull": [["trucks:2"]],
+  "lowLoader": [["kind:carrier"], ["kind:sixty"]],
+  "nightCallout": [["cap:lamps"]],
+  "liftAndRight": [["cap:crane"]],
+  "engineOut": [["cap:bigCrane"]],
+  "dieselConversion": [["kind:scout"], ["cap:crane"]],
+  "tankRecovery": [["upg:twinWinch"], ["upg:aFrame"], ["upg:twinBoom"]],
+  "abnormalLoad": [["kind:sixty"]],
+  "incident": [["trucks:3", "cap:boom"]],
+  "stormNight": [["trucks:3", "cap:lamps"]],
+  "restoration": [["upg:workshopFitOut"]]
+ },
+ "fleet": [
+  "kind:ranger", "upg:helperSprings", "upg:spotLamps", "upg:winchUprated", "kind:scout", "kind:wayfarer",
+  "upg:canvasTilt", "upg:loadingCrane", "upg:stabiliserLegs", "kind:boxtrailer", "kind:carrier", "upg:deckWinch",
+  "upg:hydraulicRamps", "kind:surveyor", "upg:surveyorJib", "kind:drover", "upg:longBoom", "upg:outriggers",
+  "upg:underlift", "kind:sixty", "upg:loadingWinch", "kind:colossus", "upg:twinWinch", "upg:heavyCrane",
+  "upg:workshopFitOut", "kind:thane", "upg:aFrame", "upg:twinBoom", "upg:extraAxle"
+ ],
+ "limits": {"hours": 90, "waitHours": 12}
+}

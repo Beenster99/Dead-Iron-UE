@@ -559,7 +559,8 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": null,
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel"
  },
  "ctis": null,
  "deckGrip": 0.85,
@@ -586,6 +587,23 @@
   "electric": 0,
   "electricSpeed": 0.16,
   "drain": 0.0025
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.556,
+   3.536
+  ],
+  "hookRest": [
+   0,
+   0.556,
+   3.686
+  ],
+  "maxCable": 30,
+  "speed": 0.22,
+  "speedRpm": 1000,
+  "pull": 48000
  },
  "towPoints": {
   "front": [
