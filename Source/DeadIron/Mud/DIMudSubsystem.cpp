@@ -4,6 +4,10 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UnrealClient.h"
 #include "Ground/GroundMemorySubsystem.h"
 #include "Mud/DIFlungMud.h"
 #include "RHICommandList.h"
@@ -87,6 +91,91 @@ void UDIMudSubsystem::Begin()
 	}
 	else
 		Atlas->UpdateResourceImmediate(true); // clean: the last game's mud is not this one's
+
+	// The packaged game's check rides on the props check (Tools/shed/props_test.ps1), which quits after its wait.
+	const TCHAR* Cmd = FCommandLine::Get();
+	if ((FParse::Param(Cmd, TEXT("DIPropCheck")) || FCString::Strifind(Cmd, TEXT("-DIPropCheck="))) && World->GetNetMode() != NM_Client)
+	{
+		float Wait = 15.f;
+		FParse::Value(Cmd, TEXT("DIPropCheck="), Wait);
+		CheckAt = FMath::Max(7.0, double(Wait) - 1.5);
+		UE_LOG(LogDIMud, Log, TEXT("DI TEST start: mud in %.0f s"), CheckAt);
+	}
+}
+
+void UDIMudSubsystem::Check(UWorld* World, double Dt)
+{
+	CheckClock += Dt;
+	if (bChecked || CheckAt < 0) return;
+	// Frames timed before any mud (from 2 s, past the first hitches) and while the pools are full (the last 3 s).
+	const double FlingFrom = CheckAt - 6.0, BusyFrom = CheckAt - 3.0;
+	if (CheckClock >= 2.0 && CheckClock < FlingFrom)
+	{
+		QuietTime += Dt;
+		++QuietFrames;
+	}
+	if (CheckClock >= BusyFrom)
+	{
+		BusyTime += Dt;
+		++BusyFrames;
+		BusyBits = FMath::Max(BusyBits, MudFling.GlobsFlying() + MudFling.SpecksFlying());
+	}
+	if (CheckClock >= FlingFrom)
+	{
+		// Four tyres spinning in a bog, 6 m in front of the eye, rolling across the view.
+		APlayerController* PC = World->GetFirstPlayerController();
+		FVector Eye = FVector::ZeroVector;
+		FRotator Look = FRotator::ZeroRotator;
+		if (PC) PC->GetPlayerViewPoint(Eye, Look);
+		const FVector Ahead = FVector(Look.Vector().X, Look.Vector().Y, 0).GetSafeNormal(1e-4, FVector::XAxisVector);
+		const FVector Across(-Ahead.Y, Ahead.X, 0);
+		for (int32 I = 0; I < 4; ++I)
+		{
+			FMudWheelIn In;
+			In.Id = -1 - I;
+			In.Hub = DITruckFrame::FromUnreal(Eye + Ahead * (500.0 + 120.0 * (I / 2)) + Across * (I % 2 ? 90.0 : -90.0) - FVector(0, 0, 110));
+			In.Up = V3(0, 1, 0);
+			In.Forward = DirFromUnreal(Across);
+			In.Radius = 0.45;
+			In.Width = 0.3;
+			In.Spin = 40.0;
+			In.bContact = true;
+			In.Soft = 1.0;
+			MudFling.Wheel(In, FMath::Min(Dt, 0.05));
+		}
+	}
+	if (CheckClock >= CheckAt - 0.8 && !bShot)
+	{
+		bShot = true;
+		FScreenshotRequest::RequestScreenshot(TEXT("mud_fling.png"), false, false);
+	}
+	if (CheckClock < CheckAt) return;
+	bChecked = true;
+
+	TArray<FString> Bad;
+	const FString What = Drawn ? Drawn->Describe() : FString(TEXT("nothing drawn"));
+	if (!Drawn)
+		Bad.Add(TEXT("no flung mud actor"));
+	else
+	{
+		if (Drawn->UsesStandIns()) Bad.Add(TEXT("stand-in meshes or material (run Tools/ue_build_mud.py)"));
+		for (int32 S = 0; S < ADIFlungMud::GlobShapes; ++S)
+			if (Drawn->Triangles(S) < 300) Bad.Add(FString::Printf(TEXT("glob %d has %d triangles, not 320"), S, Drawn->Triangles(S)));
+		if (Drawn->Triangles(ADIFlungMud::GlobShapes) < 80) Bad.Add(FString::Printf(TEXT("fleck has %d triangles, not 80"), Drawn->Triangles(ADIFlungMud::GlobShapes)));
+	}
+	if (!Atlas) Bad.Add(TEXT("no mud coat atlas"));
+	if (BusyBits < 2000) Bad.Add(FString::Printf(TEXT("only %d bits flew"), BusyBits));
+	const double QuietMs = QuietFrames ? 1000.0 * QuietTime / QuietFrames : 0;
+	const double BusyMs = BusyFrames ? 1000.0 * BusyTime / BusyFrames : 0;
+	// The mud's own cost is what fails it: under 60 fps (58 allows for a vsync'd 60) and over 1.5 ms dearer than before it flew.
+	if (BusyMs > 1000.0 / 58.0 && BusyMs - QuietMs > 1.5)
+		Bad.Add(FString::Printf(TEXT("%.0f fps with the mud flying, the mud costing %.1f ms"), 1000.0 / BusyMs, BusyMs - QuietMs));
+	const FString Fps = FString::Printf(TEXT("%d bits flying at %.0f fps (%.0f before, %.2f ms for the mud); screenshot mud_fling.png"), BusyBits,
+		BusyMs > 0 ? 1000.0 / BusyMs : 0.0, QuietMs > 0 ? 1000.0 / QuietMs : 0.0, BusyMs - QuietMs);
+	if (Bad.Num() == 0)
+		UE_LOG(LogDIMud, Display, TEXT("DI TEST PASS mud: %s; %s"), *What, *Fps);
+	else
+		UE_LOG(LogDIMud, Error, TEXT("DI TEST FAILED mud: %s; %s; %s"), *FString::Join(Bad, TEXT("; ")), *What, *Fps);
 }
 
 int32 UDIMudSubsystem::FreeTile() const
@@ -249,14 +338,16 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	if (!World || World->GetNetMode() == NM_DedicatedServer || !World->HasBegunPlay()) return;
 	if (!bBegun) Begin();
 	UDITruckSubsystem* TruckSys = UDITruckSubsystem::Get(this);
-	if (!TruckSys) return;
+	if (!TruckSys && CheckAt < 0) return;
+	if (DeltaTime <= 0) return;
+	if (CheckAt >= 0) Check(World, DeltaTime); // the real frame time, for its fps
 	const double Dt = FMath::Min<double>(DeltaTime, 0.05);
-	if (Dt <= 0) return;
 	Clock += Dt;
 
 	std::vector<FMudBody*> Bodies;
 	TArray<ADITruck*, TInlineAllocator<16>> Seen;
-	for (const TObjectPtr<ADITruck>& TruckPtr : TruckSys->AllTrucks())
+	static const TArray<TObjectPtr<ADITruck>> NoTrucks;
+	for (const TObjectPtr<ADITruck>& TruckPtr : TruckSys ? TruckSys->AllTrucks() : NoTrucks)
 	{
 		ADITruck* Truck = TruckPtr.Get();
 		if (!IsValid(Truck) || Truck->Wheels().Num() == 0) continue;
