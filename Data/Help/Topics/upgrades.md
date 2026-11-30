@@ -8,7 +8,7 @@ covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
 noticeboard, the light switch and the parts book. Everything else is an upgrade you
-buy on the noticeboard's **Upgrades** page ([[noticeboard]]).
+buy on the **Upgrades** page of the order book under the noticeboard ([[noticeboard]]).
 
 Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
 the shed at once, and it is kept when the game is saved. Some need another first (the tool board and
@@ -20,7 +20,7 @@ the battery charger go on the workbench). Others are listed as coming later, wit
 |---|---|---|
 | **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
 | **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
-| **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, **E** waits for morning |
+| **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, a click (**Left mouse** or **E**) waits for morning |
 | **Workbench and vice** | £250 | The bench, a vice, a toolbox, the red tool chest and a pillar drill, and a booster pack always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
@@ -35,7 +35,7 @@ the battery charger go on the workbench). Others are listed as coming later, wit
 | **Roof gutters and water butt** | £120 | A can of water always under the butt's tap, outside the front corner |
 | **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
 | **Timber stack** | £100 | A plank always to hand on the stack |
-| **Weather glass and wireless** | £180 | Look at the wireless and press **E** for the forecast |
+| **Weather glass and wireless** | £180 | Look at the wireless and click it (or **E**) for the forecast |
 
 "Always to hand": take it away and another is put there a few seconds later, free.
 

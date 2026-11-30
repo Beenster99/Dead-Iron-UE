@@ -31,6 +31,8 @@ public:
 	// What the host asks of the guest now: 1 take Card at the board, 9 check what you see and finish.
 	UPROPERTY(Replicated) int32 Phase = 0;
 	UPROPERTY(Replicated) int32 Card = 0;
+	double PinWaitFrom = -1.0;
+	bool bTookPassed = false;
 	// The purse the guest should see at the end.
 	UPROPERTY(Replicated) int32 PurseAtEnd = 0;
 

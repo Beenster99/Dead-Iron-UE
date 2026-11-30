@@ -574,7 +574,14 @@ def surface_function(tex, spec, weights, mpc, mpc_names):
     so the rut patch and the ground beside it match at the rim; plain earth without the weight pictures.
     (Until 0.3.0 it read RVT_EstateGround. In the packaged game that texture's pages came back unwritten,
     black and glossy, and the patch round a truck showed as black and mirror-like polygons.)"""
-    mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    # Rebuilt in place, never deleted: the rut patch's M_GroundPatch calls it, and a deleted function leaves
+    # that call pointing at nothing ("Missing function input 'BaseColor'").
+    path = DEST + "/MF_GroundSurface"
+    mf = unreal.load_asset(path) if eal.does_asset_exist(path) else None
+    if isinstance(mf, unreal.MaterialFunction):
+        mel.delete_all_material_expressions_in_function(mf)
+    else:
+        mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
     g = Graph(mf, True)
     if weights:
@@ -596,7 +603,14 @@ def weights_by_position(g, weights):
     weights: (Weights_A, Weights_B, info) from import_weights, or "params": the pictures and the field's corner
     and size as parameters WeightsA, WeightsB, FieldX0, FieldZ0, FieldSize, set at run time (a baked map)."""
     if weights == "params":
-        black = unreal.load_asset(BLACK)
+        # (A Linear Color sampler needs a linear default: UE 5.8 refuses the engine's sRGB black there.)
+        lin_path = DEST + "/T_LinearBlack"
+        black = unreal.load_asset(lin_path) if eal.does_asset_exist(lin_path) else eal.duplicate_asset(BLACK.split(".")[0], lin_path)
+        if black:
+            black.set_editor_property("srgb", False)
+            eal.save_loaded_asset(black)
+        else:
+            black = unreal.load_asset(BLACK)
         wa, wb = black, black
         corner = g.node(unreal.MaterialExpressionAppendVector)
         g.link(g.scalar_param("FieldX0", 0.0), corner, "A")
@@ -647,11 +661,15 @@ def ground_look(g, tex, spec, w, mpc, mpc_names):
         bare = g.custom(BARE, ["W0", "W1", "W2"], F1, "Bare ground share")
         for i, src in enumerate(w):
             g.link(src[0], bare, "W%d" % i, src[1])
-        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete.)
+        # (0.3.0: every layer went glossy in the rain, and the grass looked like wet concrete. Build 8: wet
+        # grass and moor read pale and silvery; a grassy bog in rain is darker and only a little sheened.)
         wet_bare = g.mul(wet, bare)
-        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.35), g.const(1.0), bare)))
+        dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.75), g.const(1.0), bare)))
         base = g.mul(base, dark, a_out=base_out); base_out = ""
+        # Bare ground shines (down to 0.35); grass and moor keep their roughness, at most down to 0.7.
         r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet_bare, a_out=r_out); r_out = ""
+        sheen = g.mul(wet, g.lerp(g.const(1.0), g.const(0.0), bare))
+        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.7)), sheen)
     return base, base_out, r_, r_out, normal_ts, colour, rough1
 
 
@@ -829,9 +847,13 @@ def water_material(mpc, mpc_names):
     try:
         sys.path.insert(0, os.path.join(project(), "Tools", "water"))
         import water_material as wm
-        return wm.build(sys.modules[__name__], mpc, mpc_names)
+        # (This file's own names, handed over as they are: run by -ExecutePythonScript it is __main__, and
+        # sys.modules["__main__"] is then the editor's, not this file, so it had none of them.)
+        import types
+        return wm.build(types.SimpleNamespace(**globals()), mpc, mpc_names)
     except Exception as e:  # noqa: BLE001
-        warn("the water's own material failed (%s); building the plain one" % e)
+        import traceback
+        warn("the water's own material failed (%s); building the plain one:\n%s" % (e, traceback.format_exc()))
     m = fresh("M_EstateWater", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     water = enum("MaterialShadingModel.MSM_SINGLE_LAYER_WATER")
     if water is not None:
@@ -856,6 +878,8 @@ def water_material(mpc, mpc_names):
     mel.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(g.const(0.06), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_METALLIC)
+    # (Clear: Single Layer Water's Opacity is how much of the base colour covers the water; unwired it is 1.)
+    mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_OPACITY)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
         g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")
@@ -1134,6 +1158,15 @@ def build():
     mpc, mpc_names = weather_mpc()
     rvt, kind = ground_rvt()
     surface = surface_function(tex, spec, weights, mpc, mpc_names)
+    # The ground builder (MF_GroundRuts, M_GroundPatch) runs here, BEFORE the ground's material: it makes
+    # MF_GroundRuts afresh, and run after M_EstateGround it left that material calling a deleted function, so
+    # the ground drew base colour 0 and roughness 0 (black and glossy: the sky's pale grey-white in it, Si-Beast
+    # 0.4.0). MF_GroundSurface is rebuilt in place above, so the patch's call to it survives either way.
+    ground_builder = os.path.join(project(), "Tools", "ue_build_ground.py")
+    if os.path.exists(ground_builder):
+        log("running Tools/ue_build_ground.py first, so the ground's material calls the MF_GroundRuts it makes")
+        import runpy
+        runpy.run_path(ground_builder, run_name="__main__")
     ground = ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights)
     farm = far_material(tex, spec)
     field_far = ground_material(tex, spec, None, None, None, mpc, mpc_names, weights, far=True) if weights else farm
@@ -1184,14 +1217,8 @@ def build():
     log("estate built: %d tiles, %d far pieces, %d bridges, %d water pieces; %s" % (
         len(tiles), len(far), len(bridges), len(water),
         "now build its HLODs (the WorldPartitionHLODsBuilder line in this file's notes)" if partitioned else "not partitioned"))
-    # The rut patch's material calls MF_GroundSurface, which was just made afresh: a call to the old one comes
-    # out unwired ("(Function MF_GroundRuts) Missing function input 'BaseColor'" on M_GroundPatch, Si-Beast
-    # 0.3.0). So the ground builder is run again here, rather than hanging on someone remembering to.
-    ground = os.path.join(project(), "Tools", "ue_build_ground.py")
-    if os.path.exists(ground):
-        log("running Tools/ue_build_ground.py again, so the rut patch takes this MF_GroundSurface")
-        import runpy
-        runpy.run_path(ground, run_name="__main__")
+    # (The ground builder ran before the ground's material, above. Don't run it again after: it makes
+    # MF_GroundRuts afresh, which leaves M_EstateGround calling a deleted function.)
 
 
 # (Tools/mapbaker/ue_build_baked.py borrows this file's makers with DI_ESTATE_LIBRARY=1: no estate built then.)

@@ -3,8 +3,15 @@
 
 #include "DeadIron.h"
 #include "Ground/GroundMemorySubsystem.h"
+#include "Sim/Water/Water.h"
+#include "Water/DIWaterSubsystem.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "TextureResource.h"
+#include "Kismet/KismetRenderingLibrary.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -26,6 +33,9 @@ namespace
 {
 // The two ruts pressed in view: a truck's track, 10 m long, 1.8 m apart, 12 cm deep.
 constexpr double RutLength = 1000.0, RutGauge = 180.0, RutDepth = 0.12;
+// The picture: its size and the lens's horizontal field of view (degrees).
+constexpr int32 PicW = 1280, PicH = 720;
+constexpr float PicFov = 90.f;
 
 void SetPatchMode(int32 Mode)
 {
@@ -87,21 +97,91 @@ void ADIGroundLookTest::Capture(const FString& Name)
 
 bool ADIGroundLookTest::Take(const FString& Name)
 {
-	UGameViewportClient* VC = GEngine ? GEngine->GameViewport : nullptr;
-	FViewport* Vp = VC ? VC->Viewport : nullptr;
-	if (!Vp) return false;
+	FTextureRenderTargetResource* R = Target ? Target->GameThread_GetRenderTargetResource() : nullptr;
+	if (!R) return false;
 	FShot S;
 	FlushRenderingCommands();
-	if (!Vp->ReadPixels(S.Px) || S.Px.Num() == 0) return false;
-	S.W = Vp->GetSizeXY().X;
-	S.H = Vp->GetSizeXY().Y;
-	for (FColor& C : S.Px) C.A = 255;
+	if (!R->ReadPixels(S.Px) || S.Px.Num() == 0) return false;
+	S.W = Target->SizeX;
+	S.H = Target->SizeY;
+	int64 Lit = 0;
+	for (FColor& C : S.Px)
+	{
+		C.A = 255;
+		Lit += (C.R + C.G + C.B) > 15;
+	}
 	TArray64<uint8> Png;
 	FImageUtils::PNGCompressImageArray(S.W, S.H, TArrayView64<const FColor>(S.Px.GetData(), S.Px.Num()), Png);
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("GroundTest");
 	FFileHelper::SaveArrayToFile(Png, *(Dir / Name + TEXT(".png")));
+	// A black picture would pass "nothing changed" checks while seeing nothing: say so at once.
+	if (Lit < S.Px.Num() / 10)
+		Fail(TEXT("ground:capture"), FString::Printf(TEXT("%s is nearly black (%lld of %d pixels lit): the capture saw nothing"), *Name, Lit, S.Px.Num()));
 	Shots.Add(Name, MoveTemp(S));
 	return true;
+}
+
+bool ADIGroundLookTest::ToPicture(const FVector& P, int32 W, int32 H, FVector2D& Px) const
+{
+	// The lens's own projection (a plain perspective, horizontal field of view PicFov), in its local frame:
+	// X forward, Y right, Z up.
+	const FVector L = Look.UnrotateVector(P - Eye);
+	if (L.X < 1.0) return false;
+	const double F = (W * 0.5) / FMath::Tan(FMath::DegreesToRadians(PicFov * 0.5));
+	Px.X = W * 0.5 + L.Y / L.X * F;
+	Px.Y = H * 0.5 - L.Z / L.X * F;
+	return true;
+}
+
+bool ADIGroundLookTest::FindSpot(const FVector& From, const FVector& Ahead)
+{
+	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	UWorld* World = GetWorld();
+	if (!Ground || !World) return false;
+	const DeadIronSim::IWater* Water = UDIWaterSubsystem::WaterOf(this);
+	const FVector Fwd = Ahead.IsNearlyZero() ? FVector::ForwardVector : Ahead;
+	// Whether a point (cm) is the map's own terrain from above: the first thing a ray down meets is a tile
+	// tagged DIEstateGround, at the survey's height (so not a building, tree, bridge or plant), with ground
+	// drawn there.
+	auto Open = [&](const FVector& P) {
+		const double Sx = DIGround::SimX(P), Sz = DIGround::SimZ(P);
+		if (!Ground->Survey().Drawn(Sx, Sz)) return false;
+		DeadIronSim::WaterHere Wh;
+		if (Water && Water->At(Sx, Sz, Wh)) return false; // (a burn, the sea, a loch)
+		const double H = Ground->Survey().Height(Sx, Sz) * 100.0;
+		FHitResult Hit;
+		FCollisionQueryParams Q(TEXT("DIGroundSpot"), true);
+		if (!World->LineTraceSingleByChannel(Hit, FVector(P.X, P.Y, H + 3000.0), FVector(P.X, P.Y, H - 300.0), ECC_Visibility, Q)) return false;
+		const UPrimitiveComponent* C = Hit.GetComponent();
+		return C && C->ComponentHasTag(TEXT("DIEstateGround")) && FMath::Abs(Hit.ImpactPoint.Z - H) < 40.0;
+	};
+	for (const double R : {2500.0, 3500.0, 4500.0, 5500.0, 7000.0})
+		for (int32 K = 0; K < 16; ++K)
+		{
+			// Round from straight ahead, alternating sides.
+			const double Yaw = (K % 2 ? -1.0 : 1.0) * ((K + 1) / 2) * 22.5;
+			const FVector Dir = Fwd.RotateAngleAxis(Yaw, FVector::UpVector);
+			const FVector C = From + Dir * R;
+			const FVector Side(-Dir.Y, Dir.X, 0.0);
+			bool bOk = true;
+			double Lo = 1e9, Hi = -1e9;
+			// The ruts' strip (10 m by 1.8 m) and a margin round it, and the camera's ground.
+			for (double T = -700.0; T <= 700.0 && bOk; T += 175.0)
+				for (double U = -300.0; U <= 300.0 && bOk; U += 150.0)
+				{
+					const FVector P = C + Dir * T + Side * U;
+					bOk = Open(P);
+					const double H = Ground->Survey().Height(DIGround::SimX(P), DIGround::SimZ(P));
+					Lo = FMath::Min(Lo, H);
+					Hi = FMath::Max(Hi, H);
+				}
+			if (!bOk || Hi - Lo > 2.0) continue; // (not a crag: the camera must see the strip whole)
+			Along = Dir;
+			const double Sx = DIGround::SimX(C), Sz = DIGround::SimZ(C);
+			Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
+			return true;
+		}
+	return false;
 }
 
 void ADIGroundLookTest::Plan()
@@ -119,16 +199,34 @@ void ADIGroundLookTest::Plan()
 			Finish();
 			return false;
 		}
-		// The spot: 12 m out from the player, off the yard's buildings if he stands in the barn.
-		Along = Me->GetActorForwardVector().GetSafeNormal2D();
-		FVector At = Me->GetActorLocation() + Along * 1200.0;
-		const double Sx = DIGround::SimX(At), Sz = DIGround::SimZ(At);
-		Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
+		// The spot: open terrain of the map's own, clear of buildings, trees and water, 25 to 70 m out from
+		// the player (0.4.0-b8: 12 m ahead of a player in the shed fell on the shed's floor and yard, where no
+		// rut shows, and the check failed while the ruts were fine).
+		if (!FindSpot(Me->GetActorLocation(), Me->GetActorForwardVector().GetSafeNormal2D()))
+		{
+			Fail(TEXT("ground:spot"), TEXT("no open terrain found within 70 m of the player"));
+			Steps.Reset();
+			Finish();
+			return false;
+		}
 		// A fixed camera 7 m behind and 5 m above the spot, looking down at it.
-		const FVector Eye = Spot - Along * 700.0 + FVector(0, 0, 500.0);
-		Camera = GetWorld()->SpawnActor<ACameraActor>(Eye, (Spot - Eye).Rotation());
+		Eye = Spot - Along * 700.0 + FVector(0, 0, 500.0);
+		Look = (Spot - Eye).Rotation();
+		Camera = GetWorld()->SpawnActor<ACameraActor>(Eye, Look);
 		if (!Camera) return false;
 		Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		Camera->GetCameraComponent()->SetFieldOfView(PicFov);
+		Target = UKismetRenderingLibrary::CreateRenderTarget2D(this, PicW, PicH, RTF_RGBA8);
+		Lens = NewObject<USceneCaptureComponent2D>(Camera);
+		if (!Target || !Lens) return false;
+		Lens->SetupAttachment(Camera->GetRootComponent());
+		Lens->FOVAngle = PicFov;
+		Lens->TextureTarget = Target;
+		Lens->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
+		Lens->bCaptureEveryFrame = false; // (captured from Tick, which runs while paused)
+		Lens->bCaptureOnMovement = false;
+		Lens->bAlwaysPersistRenderingState = true;
+		Lens->RegisterComponent();
 		PC->SetViewTarget(Camera);
 		PC->SetIgnoreMoveInput(true);
 		PC->SetIgnoreLookInput(true);
@@ -163,8 +261,6 @@ TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
 {
 	TArray<bool> M;
 	M.Init(false, W * H);
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (!PC) return M;
 	const FVector Side(-Along.Y, Along.X, 0.0);
 	// Points over each rut's strip, out to the margin, projected to the screen; each marks a block of pixels.
 	for (const double Off : {-RutGauge / 2, RutGauge / 2})
@@ -173,8 +269,8 @@ TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
 			{
 				FVector2D Px;
 				const FVector P = Spot + Along * T + Side * (Off + U);
-				if (!PC->ProjectWorldLocationToScreen(P, Px, false)) continue;
-				const int32 Cx = FMath::RoundToInt(Px.X); // (viewport pixels, as the picture read back)
+				if (!ToPicture(P, W, H, Px)) continue;
+				const int32 Cx = FMath::RoundToInt(Px.X); // (the captured picture's pixels)
 				const int32 Cy = FMath::RoundToInt(Px.Y);
 				for (int32 Y = Cy - 6; Y <= Cy + 6; ++Y)
 					for (int32 X = Cx - 6; X <= Cx + 6; ++X)
@@ -251,6 +347,7 @@ void ADIGroundLookTest::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bDone) return;
+	if (Lens) Lens->CaptureScene();
 	Age += DeltaSeconds;
 	StepAge += DeltaSeconds;
 	if (Age > 240.0)

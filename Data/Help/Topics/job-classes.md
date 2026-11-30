@@ -20,7 +20,7 @@ A part missing from her counts too: her engine or a heavy gearbox gone is a cran
 ## Making a report
 
 1. Find her and look her over.
-2. At the shed's noticeboard ([[noticeboard]]), open the **Reports** page. Every truck in trouble the team has found is there.
+2. In the order book under the shed's noticeboard ([[noticeboard]]), open the **Reports** page. Every truck in trouble the team has found is there.
 3. Pick the class you judge her. The board then says what that class needs brought out, for everyone to see.
 
 - **Not sure yet** takes your report back. Anyone in the team can change it.

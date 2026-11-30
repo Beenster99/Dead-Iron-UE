@@ -14,54 +14,83 @@ Single Layer Water. On top of the map's first water (travelling waves, peat-brow
   wave and wake stand up), never on the plain ribbon or at a stretch's ends, so nothing opens a gap.
 The ripples' actor gives the water meshes a dynamic instance and sets those five each frame.
 """
+import os
+
 import unreal
 
 DEFAULT_RIPPLES = "/Engine/EngineResources/Black"
 
 WATER = """
+// (Unreal cm in WP; UV0 is the burn's own metres: x down it, y across it.)
 float2 p = WP.xy / 100.0;
 float2 wind = normalize(float2(WindX, WindY) + 1e-4);
 float2 grad = 0;
 float foam = 0;
+// Far off the small waves blur together: their slopes fade and the water turns to a smooth sheen
+// (no shimmer, and no tile to be seen repeating across a loch).
+float nearK = 1.0 - 0.65 * saturate((Dist - 1500.0) / 9000.0);
+float fineK = 1.0 - saturate((Dist - 600.0) / 2400.0);
 if (Burn > 0.5)
 {
-    // Down the burn at its own current: two phases, each running 6 s then fading as the other comes in.
+    // Which way is downstream on the ground: the burn's x, worked out from how UV0 and the position
+    // change across the pixel (so the waves and foam run with the water wherever it bends).
+    float3 dpx = ddx(WP), dpy = ddy(WP);
+    float2 dux = ddx(UV0), duy = ddy(UV0);
+    float det = dux.x * duy.y - dux.y * duy.x;
+    float2 T = abs(det) > 1e-12 ? (dpx.xy * duy.y - dpy.xy * dux.y) / det : float2(1.0, 0.0);
+    T = normalize(T + 1e-6);
+    float2 B = float2(-T.y, T.x);
     float spd = max(UV1.x, 0.08);
+    // Choppier the faster it runs; a slow pool is nearly a mirror, the wind just roughening it.
+    float chop = (0.25 + 0.95 * saturate(spd / 1.1)) * (0.75 + 0.35 * Wind);
+    float2 g = 0;
+    float fm = 0;
+    // Down the burn at its own current: two phases, each running 5 s then fading as the other comes in,
+    // so a varying speed never tears the pattern.
     [unroll] for (int ph = 0; ph < 2; ++ph)
     {
-        float t = frac(Time / 6.0 + 0.5 * ph);
+        float t = frac(Time / 5.0 + 0.5 * ph);
         float w = 1.0 - abs(2.0 * t - 1.0);
-        float sx = UV0.x - spd * t * 6.0 + ph * 3.7;
-        float lens[3] = {1.1, 0.55, 0.3};
-        [unroll] for (int k = 0; k < 3; ++k)
-        {
-            float kk = 6.2831853 / lens[k];
-            float ph2 = sx * kk + UV0.y * kk * 0.35 * (k - 1.0) + k * 1.7;
-            float a = 0.01 * lens[k] * (0.6 + 0.6 * saturate(spd / 1.2)) * (0.7 + 0.3 * Wind);
-            float dd = a * kk * cos(ph2);
-            grad += w * float2(dd, dd * 0.35 * (k - 1.0));
-        }
+        float run = spd * t * 5.0;
+        float2 o = float2(ph * 0.37, ph * 0.61);
+        float2 u1 = float2(UV0.x - run, UV0.y) / float2(1.9, 1.3) + o;
+        float2 u2 = float2(UV0.x - run * 1.05, UV0.y) / 0.62 + o.yx;
+        float2 u3 = float2(UV0.x - run * 1.1, UV0.y) / 0.23 + o;
+        float2 n1 = Texture2DSample(NTex, NTexSampler, u1).xy * 2.0 - 1.0;
+        float2 n2 = Texture2DSample(NTex, NTexSampler, float2(u2.x * 0.8 - u2.y * 0.6, u2.x * 0.6 + u2.y * 0.8)).xy * 2.0 - 1.0;
+        float2 n3 = Texture2DSample(NTex, NTexSampler, u3.yx).yx * 2.0 - 1.0;
+        g += w * (n1 * 0.9 + n2 * 0.7 + n3 * 0.55 * fineK);
+        float2 f1 = float2(UV0.x - run, UV0.y) / float2(1.4, 0.9) + o;
+        float2 f2 = float2(UV0.x - run * 1.08, UV0.y) / 0.45 + o.yx;
+        fm += w * (0.6 * Texture2DSample(FTex, FTexSampler, f1).r + 0.4 * Texture2DSample(FTex, FTexSampler, f2).r);
     }
-    // Foam: fast water over stones, the shallows, the banks; broken up by a noise carried downstream.
-    float2 q = float2(UV0.x - spd * Time, UV0.y) * float2(1.3, 2.6);
-    float n = frac(sin(dot(floor(q), float2(12.9898, 78.233))) * 43758.5453);
-    float n2 = frac(sin(dot(floor(q * 2.1 + 0.5), float2(39.346, 11.135))) * 24634.6345);
-    float fast = saturate((spd - 0.5) * 0.9) * saturate(1.0 - UV1.y / 0.45);
-    // (No foam line along the banks: the water just thins out to nothing over the stones there.)
-    foam = saturate(fast * 0.8 * (0.35 + 0.65 * n * n2) + Flood * 0.25 * n);
+    g *= chop * nearK;
+    // (The texture holds normals; grad is the height's slope, so it goes in turned round.)
+    grad -= T * g.x + B * g.y;
+    // Foam: only white water, where it runs fast and shallow over the stones (a riffle), a little more in
+    // spate; lace and streaks carried down (the foam texture), never a sheet (build 8 had half the burn
+    // under foam: it came in from 0.45 m/s and the whole flood).
+    float fast = saturate((spd - 0.9) / 1.2) * saturate(1.0 - UV1.y / 0.3);
+    float want = saturate(fast * 0.55 + Flood * 0.12);
+    float th = 1.0 - want * 0.55;
+    foam = smoothstep(th, th + 0.15, fm) * saturate(want * 4.0);
 }
 else
 {
-    float2 dirs[4] = {wind, float2(wind.y, -wind.x) * 0.7 + wind * 0.7, float2(-wind.y, wind.x) * 0.6 + wind * 0.8, float2(0.8, 0.6)};
-    float lens[4] = {4.0, 2.3, 1.3, 0.7};
-    [unroll] for (int k = 0; k < 4; ++k)
-    {
-        float kk = 6.2831853 / lens[k];
-        float c = sqrt(9.81 / kk);
-        float2 d = normalize(dirs[k]);
-        float a = 0.012 * lens[k] * (0.5 + 0.5 * Wind);
-        grad += d * (a * kk * cos(dot(d, p) * kk - Time * c * kk));
-    }
+    // The sea and the lochs: three sizes of wave driven down the wind, at three angles to it.
+    float2 g = 0;
+    float drift = Time * (0.35 + 0.5 * Wind);
+    float2 side = float2(-wind.y, wind.x);
+    float2 a1 = float2(dot(p, wind), dot(p, side)) / 7.5 - float2(drift / 7.5, 0.0);
+    float2 a2 = float2(dot(p, wind * 0.8 + side * 0.6), dot(p, side * 0.8 - wind * 0.6)) / 2.9 - float2(drift * 0.8 / 2.9, 0.0);
+    float2 a3 = float2(dot(p, wind * 0.8 - side * 0.6), dot(p, side * 0.8 + wind * 0.6)) / 1.1 - float2(drift * 0.6 / 1.1, 0.0);
+    g += (Texture2DSample(NTex, NTexSampler, a1).xy * 2.0 - 1.0) * 0.8;
+    g += (Texture2DSample(NTex, NTexSampler, a2).yx * 2.0 - 1.0) * 0.6;
+    g += (Texture2DSample(NTex, NTexSampler, a3).xy * 2.0 - 1.0) * 0.45 * fineK;
+    g *= (0.35 + 0.9 * Wind) * nearK;
+    grad -= wind * g.x + side * g.y;
+    float wc = Texture2DSample(FTex, FTexSampler, a1 * 0.7).r;
+    foam = smoothstep(0.75, 0.95, wc) * saturate(Wind - 0.6) * 0.6;
 }
 // Rain rings: a drop a while in each 40 cm square, its ring spreading and fading.
 if (Rain > 0.01)
@@ -79,7 +108,7 @@ if (Rain > 0.01)
         float rr = t * 0.16;
         float x = (r - rr) / 0.012;
         float ring = -2.0 * x * exp(-x * x) * (1.0 - t) * 0.08 * (h1 < Rain ? 1.0 : 0.0);
-        grad += ring * d / max(length(d), 1e-3);
+        grad += ring * d / max(length(d), 1e-3) * fineK;
     }
 }
 // The ripples round the action.
@@ -91,6 +120,7 @@ if (RO.w > 0.5 && all(ru > 0.0) && all(ru < 1.0))
     grad += s.yz * edge;
     foam = saturate(foam + s.w * edge);
 }
+grad = clamp(grad, -0.9, 0.9);
 float3 nn = normalize(float3(-grad.x, -grad.y, 1.0));
 return float4(nn.x, nn.y, foam, 0.0);
 """
@@ -107,7 +137,9 @@ LIFT = """
 float cls = UV2.y;
 float2 rise = HasSpate > 0.5 ? Spate.xy : float2(FloodRise, FloodRise);
 float r = cls < 0.5 ? 0.0 : (cls < 1.5 ? rise.x : (cls < 2.5 ? rise.y : 0.5 * (rise.x + rise.y)));
-float z = r * 100.0;
+// (The edges, where the design depth runs out on the banks, stay put: lifted, they stood the ribbon proud
+// of low banks in build 8's rain. The water rises in the middle and meets the banks where it did.)
+float z = r * 100.0 * saturate(UV1.y / 0.1);
 float2 ru = (WP.xy - RO.xy) / max(RO.z, 1.0);
 if (RO.w > 0.5 && UV2.x > 0.0 && all(ru > 0.0) && all(ru < 1.0))
 {
@@ -120,6 +152,43 @@ return float3(0.0, 0.0, z);
 
 
 GROUND_MPC = "/Game/Ground/MPC_Ground"
+
+# The water's own textures (Tools/water/make_water_textures.py, kept in Data/Water).
+TEXTURES = (("T_WaterNormal", True), ("T_WaterFoam", False))
+
+
+def water_textures(est):
+    """{name: texture} imported from Data/Water into the map's material folder; missing ones are warned of."""
+    out = {}
+    folder = os.path.join(est.project(), "Data", "Water")
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    for name, normal in TEXTURES:
+        path = os.path.join(folder, name + ".png")
+        if not os.path.exists(path):
+            est.warn("no %s: run Tools/water/make_water_textures.py" % path)
+            continue
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", path)
+        t.set_editor_property("destination_path", est.MAT_DIR)
+        t.set_editor_property("destination_name", name)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", False)
+        tools.import_asset_tasks([t])
+        tex = unreal.load_asset(est.MAT_DIR + "/" + name)
+        if not tex:
+            est.warn("couldn't import " + path)
+            continue
+        tex.set_editor_property("srgb", False)
+        if normal:
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            est.try_set(tex, "flip_green_channel", True)   # (made OpenGL's way, green up)
+        else:
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+        eal = est.eal
+        eal.save_loaded_asset(tex)
+        out[name] = tex
+    return out
 
 
 def ground_spate(g, est):
@@ -177,12 +246,18 @@ def build(est, mpc, mpc_names):
     uv2 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=2)
     time = g.node(unreal.MaterialExpressionTime)
 
+    texs = water_textures(est)
+    if len(texs) < len(TEXTURES):
+        raise RuntimeError("the water's textures are missing (Data/Water): %s" % ", ".join(n for n, _ in TEXTURES if n not in texs))
     code = WATER if tex is not None else WATER.replace("Texture2DSampleLevel(Tex, TexSampler, ru, 0)", "float4(0, 0, 0, 0)")
-    ins = ["WP", "UV0", "UV1", "Time", "Wind", "WindX", "WindY", "Burn", "Rain", "Flood", "RO"] + (["Tex"] if tex is not None else [])
+    ins = ["WP", "UV0", "UV1", "Time", "Wind", "WindX", "WindY", "Burn", "Rain", "Flood", "RO", "Dist", "NTex", "FTex"] + (["Tex"] if tex is not None else [])
     e = g.custom(code, ins, F4, "Water")
     for name, node in (("WP", wp), ("UV0", uv0), ("UV1", uv1), ("Time", time), ("Wind", mpc_or("Wind", 1.0)),
                        ("WindX", mpc_or("WindX", 0.71)), ("WindY", mpc_or("WindY", -0.71)), ("Burn", burn),
-                       ("Rain", mpc_or("Rain", 0.0)), ("Flood", mpc_or("Flood", 0.0)), ("RO", ro)):
+                       ("Rain", mpc_or("Rain", 0.0)), ("Flood", mpc_or("Flood", 0.0)), ("RO", ro),
+                       ("Dist", g.node(unreal.MaterialExpressionPixelDepth)),
+                       ("NTex", g.node(unreal.MaterialExpressionTextureObject, texture=texs["T_WaterNormal"])),
+                       ("FTex", g.node(unreal.MaterialExpressionTextureObject, texture=texs["T_WaterFoam"]))):
         g.link(node, e, name)
     if tex is not None:
         g.link(tex, e, "Tex")
@@ -194,27 +269,36 @@ def build(est, mpc, mpc_names):
 
     # Peaty brown in the burns, the sea's grey-green, whitened by foam; the single layer water's own
     # scattering and absorption do the depth (shallow peat water amber, deep pools near black).
-    colour = g.lerp(g.const((0.02, 0.05, 0.05)), g.const((0.06, 0.035, 0.015)), burn)
-    mel.connect_material_property(g.lerp(colour, g.const((0.75, 0.72, 0.66)), foam), "", unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(g.lerp(g.const(0.06), g.const(0.55), foam), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # The lit surface is only ever foam (Opacity is the foam below), so its colour is the foam's: a creamy
+    # off-white over peat, whiter at sea. (Build 8 blended a dark brown into it, so thin foam drew as
+    # orange flakes.) The water's own colour is its absorption and scattering, from its real depth.
+    froth = g.lerp(g.const((0.8, 0.8, 0.78)), g.const((0.78, 0.74, 0.66)), burn)
+    mel.connect_material_property(froth, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # Water itself is near a mirror (its waves do the roughening), a touch rougher in rain; foam is matt.
+    wet = g.lerp(g.const(0.035), g.const(0.085), mpc_or("Rain", 0.0))
+    mel.connect_material_property(g.lerp(wet, g.const(0.6), foam), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_METALLIC)
     # CLEAR WATER (0.3.0-b5: the burns drew as an opaque brown ribbon). In Single Layer Water the
     # Opacity pin is how much of the base colour's own lit surface covers the water; left unwired it is
     # 1, a solid painted surface. Only the foam is surface: the rest is the water itself, its colour from
     # absorbing and scattering the light through its real depth, so the stony bed shows through, amber
     # in the shallows, dark in the pools.
-    mel.connect_material_property(g.mul(foam, g.const(0.85)), "", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(g.mul(foam, g.const(0.9)), "", unreal.MaterialProperty.MP_OPACITY)
     # Soft banks: the burn's depth (TEXCOORD_1.y) runs out at its edges; there its glint fades too, so
     # the ground's own shapes never show as a hard shining line (the sea keeps its full glint).
-    edge = g.custom("return lerp(0.5, 0.5 * smoothstep(0.0, 0.08, UV1.y), Burn);", ["UV1", "Burn"],
+    edge = g.custom("return lerp(0.255, 0.255 * smoothstep(0.0, 0.08, UV1.y), Burn);", ["UV1", "Burn"],
                     unreal.CustomMaterialOutputType.CMOT_FLOAT1, "EdgeGlint")
     g.link(uv1, edge, "UV1")
     g.link(burn, edge, "Burn")
     mel.connect_material_property(edge, "", unreal.MaterialProperty.MP_SPECULAR)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
-        g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")
-        g.link(g.lerp(g.const((0.35, 0.12, 0.07)), g.const((1.6, 2.2, 3.2)), burn), so, "AbsorptionCoefficients")
+        # (Per metre. A peaty burn is clear tea: next to no silt to scatter (and what there is scatters
+        # every colour about alike, so the water itself is never painted a colour), strongly absorbing blue, so a
+        # hand's depth is pale amber over the stones and a pool a metre deep goes whisky brown. The sea and
+        # lochs absorb the red first, grey-green with a little scattering.)
+        g.link(g.lerp(g.const((0.02, 0.045, 0.04)), g.const((0.008, 0.007, 0.006)), burn), so, "ScatteringCoefficients")
+        g.link(g.lerp(g.const((0.45, 0.09, 0.07)), g.const((0.8, 1.7, 3.6)), burn), so, "AbsorptionCoefficients")
     except Exception as e2:  # noqa: BLE001
         est.warn("single layer water output not set: %s" % e2)
 
@@ -236,6 +320,6 @@ def build(est, mpc, mpc_names):
         mel.set_material_instance_scalar_parameter_value(mi, "Burn", b)
         eal.save_loaded_asset(mi)
         insts[name] = mi
-    est.log("water: M_EstateWater with the ripples%s, flow, foam and rain rings, spate from %s" % (
+    est.log("water: M_EstateWater with the ripples%s, wave and foam textures, flow, rain rings, spate from %s" % (
         "" if tex is not None else " (NOT: no default texture)", "MPC_Ground Spate" if has_spate else "MPC_Weather FloodRise"))
     return insts

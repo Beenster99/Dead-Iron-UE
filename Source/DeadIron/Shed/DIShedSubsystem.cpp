@@ -12,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "Net/DISession.h"
 #include "Shed/DINoticeboardHands.h"
+#include "Shed/DIPitTest.h"
 #include "Shed/DIShedLights.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/SimJson.h"
@@ -21,9 +22,11 @@
 #include "Workshop/DIWorkshopSubsystem.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Shop/DIShopSubsystem.h"
+#include "Sim/Fix/Faults.h"
 #include "Sim/Shop/Trade.h"
 
 const FName UDIShedSubsystem::BoardTag(TEXT("DINoticeboard"));
+const FName UDIShedSubsystem::BookTag(TEXT("DIOrderBook"));
 
 UDIShedSubsystem* UDIShedSubsystem::Get(const UObject* WorldContext)
 {
@@ -66,7 +69,8 @@ void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		InWorld.SpawnActor<ADIShedLights>(ADIShedLights::StaticClass(), FTransform::Identity, P);
 	}
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: %d noticeboard(s), %d light switch(es); the yard starts %s."), Boards().Num(), Switches().Num(),
-		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle at the board)") : TEXT("with the Ranger in the truck bay"));
+		StartsEmpty(&InWorld) ? TEXT("empty (order a vehicle from the parts book)") : TEXT("with the Ranger in the truck bay"));
+	ADIPitTest::StartIfAsked(&InWorld);   // (-DIPitTest: the inspection pit and the painted bays, Docs/Shed.md)
 }
 
 void UDIShedSubsystem::Deinitialize()
@@ -108,6 +112,12 @@ const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Boards()
 {
 	Tagged(BoardTag, BoardList, BoardsLookedAt);
 	return BoardList;
+}
+
+const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Books()
+{
+	Tagged(BookTag, BookList, BooksLookedAt);
+	return BookList;
 }
 
 const TArray<TWeakObjectPtr<AActor>>& UDIShedSubsystem::Switches()
@@ -209,7 +219,31 @@ int32 UDIShedSubsystem::UsedPriceOf(FName Kind)
 	return DeadIronShop::SecondHandVehicle(Con->PriceOf(Kind, true), UDIShopSubsystem::TradeRules());
 }
 
+int32 UDIShedSubsystem::PriceIn(FName Kind, FName Condition)
+{
+	const DeadIronShed::Offer* O = Find(Kind);
+	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	if (!O || !Con) return 0;
+	const bool bTruck = !O->bCrane && !O->bTrailer;
+	const int32 List = Con->PriceOf(Kind, bTruck);
+	const DeadIronShop::VehicleCondition* In = bTruck ? DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), std::string(TCHAR_TO_UTF8(*Condition.ToString()))) : nullptr;
+	return In ? DeadIronShop::VehiclePriceIn(List, *In) : List;
+}
+
 bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said, bool bSecondHand)
+{
+	if (bSecondHand && UsedPriceOf(Kind) <= 0)
+	{
+		const DeadIronShed::Offer* O = Find(Kind);
+		const FString Name = O ? FString(UTF8_TO_TCHAR(O->Name.c_str())) : Kind.ToString();
+		LastOrdered.Reset();
+		Said = O && (O->bCrane || O->bTrailer) ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Your first truck comes free and sound: there's no second-hand one of her yet"));
+		return false;
+	}
+	return HostOrderIn(Kind, For, Said, bSecondHand ? FName(TEXT("dead")) : FName());
+}
+
+bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName Condition)
 {
 	UWorld* W = GetWorld();
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
@@ -222,21 +256,29 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said, bool 
 	const DeadIronShed::Offer* O = Find(Kind);
 	if (!O)
 	{
-		Said = FString::Printf(TEXT("The board has no %s on it"), *Kind.ToString());
+		Said = FString::Printf(TEXT("The order sheet has no %s on it"), *Kind.ToString());
 		return false;
 	}
 	const FString Name = UTF8_TO_TCHAR(O->Name.c_str());
 	// What she costs from the team's purse (Contracts/DIContractSubsystem: the first truck of a game is
-	// free; hands-off test runs are charged nothing).
+	// free; hands-off test runs are charged nothing), and the condition she was asked for.
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	const bool bTruck = !O->bCrane && !O->bTrailer;
-	const int32 UsedPrice = bSecondHand ? UsedPriceOf(Kind) : 0;
-	if (bSecondHand && UsedPrice <= 0)
+	const DeadIronShop::VehicleCondition* In = nullptr;
+	if (bTruck && !Condition.IsNone())
 	{
-		Said = !bTruck ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Your first truck comes free and sound: there's no second-hand one of her yet"));
-		return false;
+		In = DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), std::string(TCHAR_TO_UTF8(*Condition.ToString())));
+		if (!In)
+		{
+			Said = FString::Printf(TEXT("The order sheet has no %s in that condition"), *Name);
+			return false;
+		}
 	}
-	const int32 Price = bSecondHand ? UsedPrice : (Con ? Con->PriceOf(Kind, bTruck) : 0);
+	const int32 ListPrice = Con ? Con->PriceOf(Kind, bTruck) : 0;
+	const int32 Price = In ? DeadIronShop::VehiclePriceIn(ListPrice, *In) : ListPrice;
+	// (Under the list price she is paid for by HostCharge, as Mr Hughes's second-hand trucks were; at
+	// the list price, or free, by HostBought, which also marks the free first truck taken.)
+	const bool bCutPrice = In && Price < ListPrice;
 	if (Con && Price > Con->Purse())
 	{
 		Said = FString::Printf(TEXT("The %s costs %s and the purse holds %s. Contracts fill the purse"), *Name, UTF8_TO_TCHAR(DeadIronContracts::Pounds(Price).c_str()),
@@ -308,24 +350,35 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said, bool 
 		if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
 		ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
 		if (!T) break;
-		if (bSecondHand)
+		if (In)
 		{
-			// From Mr Hughes's yard: paid for at his price (through the purse's own HostCharge, so the
-			// ledger and the save hold it), old and rusty, and with something wrong to find.
+			const FString InWords = FString(UTF8_TO_TCHAR(In->Name.c_str())).ToLower();
 			FString Why;
-			if (Con && !Con->HostCharge(Name + TEXT(", second-hand"), UsedPrice, &Why))
+			if (bCutPrice && Con && !Con->HostCharge(Name + TEXT(", ") + InWords, Price, &Why))
 			{
 				T->Destroy();
 				Said = Why.IsEmpty() ? FString(TEXT("The purse can't pay for her")) : Why;
 				return false;
 			}
-			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(UDIShopSubsystem::TradeRules().VehicleUsedAge));
-			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this)) Fix->HostFitOutAs(T, TEXT("random"));
+			// Her body at the condition's age, and her engine and systems found in its state (one her kind
+			// can be found in: otherwise one of the yard's faults, or sound for a runner).
+			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(In->Age));
+			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this))
+			{
+				FString Found = UTF8_TO_TCHAR(In->Fix.c_str());
+				const bool bRuns = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
+				if (In->Fix != "random" && T->Sim() && !DeadIronFix::ConditionFits(In->Fix, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
+				Fix->HostFitOutAs(T, Found);
+			}
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);
 			LastOrdered = T;
-			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a second-hand %s for %d: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), UsedPrice, *At.ToString(), Yaw);
-			Said = FString::Printf(TEXT("The second-hand %s stands out in the yard%s. She's as Mr Hughes had her: find what's wrong"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
+			const bool bSound = In->Fix == "healthy";
+			const bool bRunner = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
+			Said = FString::Printf(TEXT("The %s stands out in the yard%s%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""),
+				bSound ? TEXT("") : bRunner ? TEXT(". She has stood a while: check her oil and water") : TEXT(". She won't start as she is: find what's wrong"));
+			if (!bCutPrice && Con) Con->HostBought(Kind, bTruck, Name);
 			return true;
 		}
 		// (Rights herself if she lands over in her first seconds, as the start's truck does.)

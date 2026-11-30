@@ -342,15 +342,20 @@ void UDIRepairHands::UsePress(bool bClick, bool bE)
 		else if (const ADILoosePart* In = Sub->InPress(Press)) Prompt = FString::Printf(TEXT("The press has the %s in it: take it out first"), *In->Label());
 		else
 		{
-			Prompt = FString::Printf(TEXT("E: lay the %s in the press"), *L->Label());
-			if (bE) ServerLayInPress(Press);
+			Prompt = FString::Printf(TEXT("Left mouse: lay the %s in the press"), *L->Label());
+			if (bE || bClick)
+			{
+				// (The press takes it: not a put-down at the square as well. These hands tick first.)
+				if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->TakeWorkPress(TEXT("repair"));
+				ServerLayInPress(Press);
+			}
 		}
 		return;
 	}
 	const ADILoosePart* In = Sub->InPress(Press);
 	if (!In)
 	{
-		Prompt = TEXT("The bench press: carry a bent part here and press E to lay it in");
+		Prompt = TEXT("The bench press: carry a bent part here and press Left mouse to lay it in");
 		return;
 	}
 	if (In->Finish().Bend <= 0.f)
@@ -379,7 +384,7 @@ void UDIRepairHands::FindMarks()
 	Q.AddIgnoredActors(Trucks);
 	const DeadIronSim::V3 AimP = Target.IsSet() && At == EAt::Dent ? DIRepair::PartPoint(Target.Kind(), Target.Mesh(), HitWorld) : DeadIronSim::V3();
 	auto Add = [&](FName Kind, const UStaticMeshComponent* C, const FDIPartFinish& F, bool bAimedPart, const AActor* Ignore) {
-		if (!C || !C->IsVisible()) return;
+		if (!ADITruck::PartShown(C)) return;
 		const DeadIronWorkshop::PartFinish Sim = bAimedPart ? F.ToSim() : DeadIronWorkshop::PartFinish();
 		const int32 Aimed = bAimedPart ? DeadIronRepair::DentAt(Sim, AimP) : -1;
 		for (int32 I = 0; I < F.Dents.Num() && Marks.Num() < 48; ++I)

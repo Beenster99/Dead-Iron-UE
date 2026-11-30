@@ -28,8 +28,10 @@ sat 8 cm under the hull's top plate.
   (its name at the top of the screen), and the clicks: `EDIKey::SeatWork` (left mouse, the pad's A,
   Dead Iron's "A on a switch you look at") and `SeatWorkBack` (right mouse: a lever the other way).
   `PressCabControl` does what the control's key does (the master switch, stop knob, starter held,
-  gears, range, four-wheel drive, diff lock, handbrake, hand throttle, AIR lever). The headlamps, work
-  lights and winch lever are listed but not in the port yet.
+  gears, range, four-wheel drive, diff lock, handbrake, hand throttle, AIR lever, the headlamps' LAMPS switch: `OnLights`). The work
+  lights are listed but not in the port yet. Since 30 Nov 2026 the mouse takes a lever or the steering wheel
+  and drags it, and the winch lever works her winch (Docs/Dash.md, "The mouse in the cab"); the pad's A
+  still presses through `PressCabControl`.
 - Which view: `FDISettings::DrivingView` (Settings > Controller > Driving view), 0 the cab (the
   default, as Dead Iron starts you), 1 from behind. `V` (the pad's View, `EDIKey::View`) switches it
   and saves it, as Dead Iron keeps `deadiron.view`.
@@ -49,3 +51,5 @@ switches' state shows on the readout and the gauges.
 - The fix check (`-DIFixTest`, `Tools/fix_test.ps1`, on the PC in the stage-end run): once in her seat,
   the camera is at her seat's eye (`ADITruck::CheckCabView`), and a click on the master switch (through
   `PressCabControl`, as the mouse does) turns it on.
+
+The driver's eye in the game is `cabs.json`'s raised by `Data/Avatar/seats.json` `eyeUp` (Docs/Avatar.md): the player's body sits on her seat behind it.

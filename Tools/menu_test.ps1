@@ -47,13 +47,14 @@ $Run1 = @(
 	"help", "wait:3", "closehelp",
 	"solo", "map:Estate", "new", "wait:30",
 	"expect:playing=yes", "expect:weather=fog", "expect:timescale=0.5", "expect:date=8_September_2026", "expect:clock=12",
-	"pause", "settings", "gameplay", "set:Weather=-1", "back", "back", "save", "expect:saves=1", "resume", "wait:3",
+	"pause", "settings", "debug", "maxmoney", "maxrep", "expect:purse=1000000", "expect:tier=5", "back",
+	"gameplay", "set:Weather=-1", "back", "back", "save", "expect:saves=1", "resume", "wait:3",
 	"expect:weather=heavy",
 	"quit") -join ","
 $Run2 = @(
 	"expect:saves=1",
 	"solo", "load:1", "wait:30",
-	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.5", "expect:date=8_September_2026",
+	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.5", "expect:date=8_September_2026", "expect:purse=1000000", "expect:tier=5",
 	"pause", "totitle", "wait:30",
 	"solo", "delete:1", "yes", "expect:saves=0",
 	"quit") -join ","

@@ -9,7 +9,7 @@
 # Ends with "SOUND TEST: PASS" or "SOUND TEST: FAILED: <maps>", after one "sound: ..." line per map.
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
-    [string[]]$Maps = @("Yard", "Estate"),
+    [string[]]$Maps = @("Estate"),   # (the Yard is editor-only now, not packaged)
     [int]$Wait = 12
 )
 $ErrorActionPreference = "Stop"

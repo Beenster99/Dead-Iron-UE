@@ -6,7 +6,8 @@
 Writes:
     T_<i>_<j>.glb      the field in 500 m tiles (20 x 20), every 2 m point of the survey, each cell split
                        as the ground contract says (Docs/Map.md), with a 3 m skirt round each tile so
-                       neighbours at different LODs never show a crack;
+                       neighbours at different LODs never show a crack; the cells under the shed's
+                       inspection pit left out (Tools/shed/bays.py, Docs/Shed.md "Painted bays and the pit");
     Far_<k>.glb        the hills beyond the field out to 25 km (Arran, Gigha, the rest of Kintyre), 50 m,
                        from Copernicus GLO-30, with a hole the field's tiles fill (its inner edge on the
                        field's own edge heights); in 4 pieces round the field;
@@ -43,6 +44,8 @@ from build_ground import unpack_chunk, CLASSES  # noqa: E402
 from geo import osgb_to_wgs  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, "Tools", "water"))
 import ford_water  # noqa: E402  (the water's own: Docs/Water.md)
+sys.path.insert(0, os.path.join(REPO, "Tools", "shed"))
+import bays as shed_bays  # noqa: E402  (the shed's inspection pit: Docs/Shed.md)
 
 TILE = 250            # cells per tile (500 m)
 SKIRT = 3.0           # m
@@ -125,7 +128,8 @@ def skirt(pos_edge, nrm_edge, outward, base_index, depth):
     return pos, nrm, np.array(tris) + base_index
 
 
-def tile_mesh(meta, H, N, W, ti, tj):
+def tile_mesh(meta, H, N, W, ti, tj, cut=frozenset()):
+    """One tile; cut is the set of (i, j) cells left out (the ground under the shed's inspection pit)."""
     cell = meta["cell"]
     i0, j0 = ti * TILE, tj * TILE
     sl = (slice(j0, j0 + TILE + 1), slice(i0, i0 + TILE + 1))
@@ -139,7 +143,13 @@ def tile_mesh(meta, H, N, W, ti, tj):
     col = np.clip(np.stack([w[0], w[1], w[2], w[3]], -1).reshape(-1, 4) * 255 + 0.5, 0, 255).astype(np.uint8)
     uv1 = np.stack([w[4], w[5]], -1).reshape(-1, 2).astype(np.float32)
     uv2 = np.stack([w[6], w[7]], -1).reshape(-1, 2).astype(np.float32)
-    idx = grid_indices(cols, rows)
+    keep = None
+    mine = [(i - i0, j - j0) for i, j in cut if i0 <= i < i0 + cols - 1 and j0 <= j < j0 + rows - 1]
+    if mine:
+        keep = np.ones((rows - 1, cols - 1), bool)
+        for i, j in mine:
+            keep[j, i] = False
+    idx = grid_indices(cols, rows, keep)
     # Skirt round the tile's edge (one loop: north, east, south, west).
     edge = [(0, c) for c in range(cols)] + [(r, cols - 1) for r in range(1, rows)] + \
            [(rows - 1, c) for c in range(cols - 2, -1, -1)] + [(r, 0) for r in range(rows - 2, -1, -1)]
@@ -342,6 +352,7 @@ def bridge_mesh(b, H, meta):
 
 WATER_SINK = 0.05     # m: water edges under the ground beside them
 JOIN_DROP = 0.03      # m: a burn under the water it runs into
+STEEP_WATER = 0.5     # the least up-normal a burn's triangle keeps (about 60 degrees from flat)
 
 
 def _hmin(H, i, j, r):
@@ -352,6 +363,13 @@ def _hmin(H, i, j, r):
         for di in range(-r, r + 1):
             out = np.minimum(out, H[np.clip(j + dj, 0, H.shape[0] - 1), np.clip(i + di, 0, H.shape[1] - 1)])
     return out
+
+
+def _water_up(pos, tris):
+    """Each triangle's normal's up (y) part, 0 for a vertical triangle, 1 for a flat one (either facing)."""
+    p0, p1, p2 = pos[tris[:, 0]], pos[tris[:, 1]], pos[tris[:, 2]]
+    n = np.cross(p1 - p0, p2 - p0)
+    return np.abs(n[:, 1]) / np.maximum(np.linalg.norm(n, axis=1), 1e-12)
 
 
 def _flat_prim(name, pos, idx, uv_scale=1.0):
@@ -404,6 +422,9 @@ def water_meshes(meta, H, K, feats):
         yv = np.where(h < l["level"], l["level"], yv)
         pos = np.stack([x0 + vi * cell, yv, z0 + vj * cell], -1).reshape(-1, 3)
         idx = grid_indices(i1 - i0 + 1, j1 - j0 + 1, cells)
+        idx = idx[_water_up(pos, idx) >= STEEP_WATER]      # no standing slabs at a steep shore
+        if not len(idx):
+            continue
         used = np.unique(idx); remap = np.full(len(pos), -1); remap[used] = np.arange(len(used))
         base = sum(len(p) for p in lpos)
         lpos.append(pos[used]); lidx.append(remap[idx] + base)
@@ -466,6 +487,11 @@ def water_meshes(meta, H, K, feats):
             p0, p1, p2 = pos[tris[:, 0]], pos[tris[:, 1]], pos[tris[:, 2]]
             up = (p1[:, 2] - p0[:, 2]) * (p2[:, 0] - p0[:, 0]) - (p1[:, 0] - p0[:, 0]) * (p2[:, 2] - p0[:, 2])
             tris = np.where((up < 0)[:, None], tris[:, [0, 2, 1]], tris)
+            # No standing slabs: a triangle steeper than STEEP_WATER (a fall, or a bank edge dropped to the
+            # ground) would mirror the hillside behind it upside down. The bed shows through the gap instead.
+            tris = tris[_water_up(pos, tris) >= STEEP_WATER]
+            if not len(tris):
+                continue
             mid = P[len(P) // 2]
             key = (min(int((mid[0] - x0) / (meta["sizeX"] / Q)), Q - 1), min(int((mid[1] - z0) / (meta["sizeZ"] / Q)), Q - 1))
             pc = pieces.setdefault(key, {"P": [], "U": [], "U1": [], "U2": [], "I": [], "n": 0})
@@ -514,7 +540,7 @@ def survey_at(meta, H, x, z):
 def check_water(out, man, meta, H):
     """No water triangle lies in the ground's plane: none has its corners and middle all within 2 cm of it."""
     from glb import read_glb, accessor
-    flat, total = 0, 0
+    flat, total, steep = 0, 0, 0
     for w in man["water"]:
         js, b = read_glb(os.path.join(out, w["file"]))
         pr = js["meshes"][0]["primitives"][0]
@@ -526,8 +552,11 @@ def check_water(out, man, meta, H):
         for k in range(3):
             near &= np.abs(T[:, k, 1] - survey_at(meta, H, T[:, k, 0], T[:, k, 2])) < 0.02
         flat += int(near.sum()); total += len(c)
+        n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        steep += int((np.abs(n[:, 1]) < STEEP_WATER * np.maximum(np.linalg.norm(n, axis=1), 1e-12)).sum())
     assert flat == 0, "%d water triangles lie in the ground's plane" % flat
-    print("check: none of %d water triangles lies in the ground's plane" % total)
+    assert steep == 0, "%d water triangles stand steeper than 60 degrees (they mirror the hills upside down)" % steep
+    print("check: none of %d water triangles lies in the ground's plane or stands steep" % total)
 
 
 def check_terrain(out, man, meta, H):
@@ -585,9 +614,13 @@ def main():
             man["weights"] = prev["weights"]
     nt = (meta["nx"] - 1) // TILE
     if a.only in ("", "tiles"):
+        # The ground under the shed's inspection pit is left out, or it would fill the pit (Tools/shed/bays.py;
+        # the shed's floor slab covers the cells' ragged edge).
+        cut = shed_bays.cells_cut(meta, shed_bays.estate_ground_holes(REPO))
+        print("pit: %d ground cells left out under the shed's inspection pit" % len(cut))
         for tj in range(nt):
             for ti in range(nt):
-                prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj)
+                prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj, cut)
                 name = "T_%02d_%02d" % (ti, tj)
                 write_glb(os.path.join(a.out, name + ".glb"), name, [prim])
                 man["tiles"].append({"name": name, "file": name + ".glb", "at": [ox * 100, oz * 100, 0.0],

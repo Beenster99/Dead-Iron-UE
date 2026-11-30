@@ -31,6 +31,13 @@ int GroundLayerOf(int C)
 	}
 }
 
+bool GroundCellInHole(const std::vector<std::array<double, 4>>& Holes, double X, double Z, double Size)
+{
+	for (const std::array<double, 4>& H : Holes)
+		if (X <= H[2] && X + Size >= H[0] && Z <= H[3] && Z + Size >= H[1]) return true;
+	return false;
+}
+
 int GroundStepFor(double Distance, double Near, int MaxStep)
 {
 	int Step = 1;
@@ -79,6 +86,7 @@ void BuildGroundChunk(const FEstateGround& G, const GroundChunkSpec& S, GroundCh
 		for (int Q = 0; Q + 1 < Cols; ++Q)
 		{
 			if (Step == 1 && G.ClassAtPoint(Is[Q], Js[R]) == ClassBridge) continue;   // (the deck is drawn over it)
+			if (Step == 1 && !S.Holes.empty() && GroundCellInHole(S.Holes, G.X0 + Is[Q] * C, G.Z0 + Js[R] * C, C)) continue;   // (the pit's)
 			const int32_t A = R * Cols + Q, B = A + 1, Cc = A + Cols, D = Cc + 1;
 			Out.Tri.insert(Out.Tri.end(), {A, Cc, B, B, Cc, D});
 		}

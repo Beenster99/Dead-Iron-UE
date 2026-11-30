@@ -117,6 +117,8 @@ void ADIAvatarTest::Tick(float DeltaSeconds)
 		if (A->RestFit() > 3.f) return Fail(TEXT("avatar:mesh"), FString::Printf(TEXT("rest bones %.1f cm off"), A->RestFit()));
 		Pass(FString::Printf(TEXT("avatar:mesh rest bones within %.2f cm"), A->RestFit()));
 		ViewMine();
+		// Looking level (a look down rightly takes his eye forward over his toes).
+		if (AController* C = M->GetController()) C->SetControlRotation(FRotator(0.f, M->GetActorRotation().Yaw, 0.f));
 		return Next(EStep::Stand);
 	}
 	case EStep::Stand:
@@ -125,8 +127,14 @@ void ADIAvatarTest::Tick(float DeltaSeconds)
 		if (!A->IsFirstPerson()) return Fail(TEXT("avatar:stand"), TEXT("not seen from his own eyes in his own view"));
 		if (!A->SelfMesh()->IsVisible() || A->BodyMesh()->IsVisible()) return Fail(TEXT("avatar:stand"), TEXT("his own view draws the wrong copy"));
 		if (!A->BodyMesh()->bCastHiddenShadow) return Fail(TEXT("avatar:stand"), TEXT("no shadow of his own"));
-		const double EyeOff = Eyes ? (Eyes->GetComponentLocation() - A->WorldEye()).Size() : 999.0;
-		if (EyeOff > 12.0) return Fail(TEXT("avatar:stand"), FString::Printf(TEXT("his eye %.0f cm from the camera"), EyeOff));
+		// (Measured looking level, before the look down for the picture: build 8 measured it again looking
+		// down, where his eye rightly goes forward over his toes.)
+		const FVector Off = Eyes ? A->BodyFrame().GetRotation().UnrotateVector(A->WorldEye() - Eyes->GetComponentLocation()) : FVector(999.0);
+		if (!bShot) LevelEyeOff = Off.Size();
+		const double EyeOff = LevelEyeOff;
+		if (!bShot && EyeOff > 12.0)
+			return Fail(TEXT("avatar:stand"), FString::Printf(TEXT("his eye %.0f cm from the camera (%.1f forward, %.1f right, %.1f up; ground under his feet %.1f, %.1f; pitch %.0f; eye wanted %.0f up)"),
+				EyeOff, Off.X, Off.Y, Off.Z, A->PoseIn().GroundL, A->PoseIn().GroundR, A->PoseIn().LookPitch, A->PoseIn().EyeHeight));
 		if (!bShot)
 		{
 			// Looking down at himself.

@@ -75,6 +75,8 @@ public:
 	const FDIGenerator* StateOf(const AActor* Gen) const;
 	// Whether a point is inside this level's shed (on its sockets).
 	bool InShed(const FVector& At) const;
+	// Out of the shed's open front, level (the shed frame's -Y; the level's -Y with no shed).
+	FVector OutOfShed() const;
 	// A baked map's shed is placed round the estate's yard in its level and carried to the map's own yard at
 	// load (MapBaker/ADIBakedGround, Sim/Map/YardRig.h); a place from placed.json is carried the same way
 	// here (X, Y, Z cm and Yaw in degrees, the level's frame). False: nothing to carry (the estate itself).

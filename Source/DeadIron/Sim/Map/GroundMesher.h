@@ -14,6 +14,7 @@
 // c (-x,+z), d (+x,+z). Plain C++17.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -27,7 +28,14 @@ struct GroundChunkSpec
 	int Cells = 125;	  // grid cells across (both ways); the chunk ends at the field's edge
 	int Step = 1;		  // 1, 2, 4, 8...: every Step-th point
 	double Skirt = 3.0;	  // m the skirt hangs under the edge (0: none)
+	// Where the ground must not be drawn, sim metres {MinX, MinZ, MaxX, MaxZ}: the shed's inspection pit
+	// (Docs/Shed.md "Painted bays and the pit"), whose floor slab covers the ragged edge. At step 1 every cell
+	// that touches one is left out (as make_terrain.py leaves them out of the estate's tiles).
+	std::vector<std::array<double, 4>> Holes;
 };
+
+// Whether the ground cell with its north-west corner at (X, Z), Size metres across, touches a hole.
+bool GroundCellInHole(const std::vector<std::array<double, 4>>& Holes, double X, double Z, double Size);
 
 struct GroundChunkMesh
 {

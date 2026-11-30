@@ -114,27 +114,54 @@ vertex also carries TEXCOORD_1 = (the burn's current there as designed, m/s; the
 TEXCOORD_2.x = 1 on a ford's dense stretch (0 at its end rows, so it meets the plain ribbon edge to edge),
 and TEXCOORD_2.y its class for the spate (1 a burn, 2 the river; the lochs' mesh 3).
 
+No burn or loch triangle stands steeper than about 60 degrees (`STEEP_WATER`, up-normal 0.5): where a
+fall or a steep shore would stand a slab of water on end, make_terrain leaves the triangle out and the bed
+shows through. A standing slab of mirror-like Single Layer Water shows the hillside behind it upside down
+(build 8's "hills in the sky" near Bridge_04). The water check fails on any such triangle.
+
 ### The water's look: M_EstateWater
 
 Built by `Tools/water/water_material.py`, called from the estate builder (`ue_build_estate.py`
-`water_material`; it falls back to the map's plain water if this fails). Single Layer Water:
+`water_material`, which hands it its own names; it falls back to the map's plain water, also clear, if this fails, and logs why with the traceback). Single Layer Water:
 
-- burns' waves run downstream at each burn's own current (two phases cross-faded every 6 s, so a
-  changing speed never tears the pattern): quick and broken in the narrows and steep runs, slow in pools;
-- foam on fast shallow water, along the banks, more in spate, and wherever the ripples churn it;
+- THE WAVES ARE TEXTURES, not sums of sines (those drew a regular diamond pattern in 0.4.0):
+  `Data/Water/T_WaterNormal.png`, a tiling height field of a few thousand random waves (a power-law
+  spectrum, every wavelength a whole number of times across the tile) as normals, and
+  `Data/Water/T_WaterFoam.png`, foam's bubbles and lacy holes in three sizes, made by
+  `Tools/water/make_water_textures.py` (no photographs; `--check` in CI: they tile, lean 4 to 20 degrees
+  on average, don't repeat inside a tile, and the foam has bubbles and holes). The material imports them
+  from Data/Water itself and stops (the fallback, with the reason logged) if they are missing;
+- burns: the normals are sampled three times (1.9 x 1.3 m, 0.62 m turned 37 degrees, 0.23 m) and
+  carried downstream at each burn's own current (TEXCOORD_1.x) along the burn's own direction, worked
+  out per pixel from how UV0 changes (two phases cross-faded every 5 s, so a changing speed never
+  tears the pattern); choppier the faster it runs, pools nearly a mirror;
+- the sea and lochs: three sizes (7.5, 2.9 and 1.1 m) driven down the wind at three angles, by its
+  strength;
+- far off (from 15 m, by 105 m) the small waves fade to a smooth sheen and the finest go from 6 m, so
+  nothing shimmers or shows a tile repeating;
+- foam only on white water: lace and streaks (the foam texture, carried with the current) where a burn
+  runs faster than 0.9 m/s and shallower than 30 cm, a little more in spate, and wherever the ripples
+  churn it (build 8 foamed half the burn: from 0.45 m/s and the whole flood); the lit surface is only
+  ever the foam, creamy over peat, whiter at sea (blending the water's brown into thin foam drew orange
+  flakes in build 8);
 - rain rings (`MPC_Weather` Rain) everywhere on the water;
 - the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
   height lifts the surface (scaled down in the last 12 cm of depth);
 - the spate lifts each water by its own class (TEXCOORD_2.y, baked by `make_terrain.py`: 1 a burn, 2 the
   river, 3 a loch, 0 the sea), from `MPC_Ground` Spate (the burns' and river's rise, written each frame by
   the wetness thread's `UDIWetSubsystem`, Docs/Wet.md); a loch takes the mean of the two. Built before
-  MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which;
+  MPC_Ground has Spate, it follows `MPC_Weather` FloodRise, and its log line says which. Only where the
+  water has depth (its edges on the banks stay put, over the first 10 cm of depth): lifted whole, the
+  ribbon stood proud of low banks in build 8's rain;
 - clear: only the foam is a lit surface (Single Layer Water's Opacity pin is the foam; unwired it is 1,
   which drew the burns as an opaque painted ribbon in 0.3.0-b5); the rest is the water itself, so the
   stony bed shows through; no foam line along the banks, and the glint fades where the depth
   (TEXCOORD_1.y) runs out at the edges, so the banks are soft;
-- peat brown: the burns' absorption (1.6, 2.2, 3.2 per m) and scattering make shallow water amber over
-  the gravel and deep pools near black, from the real depth behind the surface.
+- peat brown: the burns' absorption (0.8, 1.7, 3.6 per m, red, green, blue) with next to no scattering,
+  and that grey (0.008, 0.007, 0.006), make shallow water clear amber over the gravel and deep pools whisky brown to
+  near black, from the real depth behind the surface; the sea absorbs red first (0.45, 0.09, 0.07);
+- a real water's reflection: specular 0.255 (water's 2% straight on, rising to a mirror at a low angle),
+  roughness 0.035 (0.085 in rain), the foam matt.
 
 ## Spray, splash and drips (W3)
 
@@ -209,7 +236,12 @@ On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `W
 on the estate: first "DI TEST PASS water:clear": a plain burn near the yard, 15 to 60 cm deep, seen
 from 2.5 m above at a dry midday with its water hidden and then shown (`water_burn_bed.png`,
 `water_burn_clear.png`); it passes when the bed's pattern shows through the water (their brightness
-correlates 0.45 or more) and the water tints it. Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
+correlates 0.45 or more) and the water tints it (the pixels are the screenshot's own, taken with the capture
+hooked, not the viewport's read-back, which is black on some machines). From the same two pictures,
+"DI TEST PASS water:surface": what the water adds over the bed, less its broad changes, has small waves
+in it (the mean size of its Laplacian 0.6 of 255 or more: a flat sheet fails) and doesn't repeat (its
+autocorrelation at shifts of 12 to 60 pixels stays under 0.8: the old diamonds would fail). Then
+`water_burn_look.png`: the same burn from 9 m upstream at a player's height, for the record. Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
 first, steered along the way (it bends at the ford; held up 20 s, she takes low range, 4WD and the diff
 lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and

@@ -246,7 +246,7 @@ FName UDITeardownComponent::PartAt(const FVector& Start, const FVector& Dir, dou
 		const FName N = Un(Id);
 		if (IsGone(N)) return;
 		const UStaticMeshComponent* C = MeshOf(N);
-		if (!C || !C->IsVisible()) return;
+		if (!ADITruck::PartShown(C)) return;
 		// (Its bounds first: most parts are nowhere near the line.)
 		const FBoxSphereBounds B = C->Bounds;
 		const FVector ToMid = B.Origin - Start;
@@ -466,7 +466,7 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 			const UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this);
 			if (Most > 2 || (U && U->Owns(TEXT("axle_stands"))))
 				return FString::Printf(TEXT("She's held up at %d places already: let one down first%s"), Most, Most > 2 ? TEXT("") : TEXT(" (the axle stands are in the shed)"));
-			return TEXT("She's held up at two places already: let one down first. Axle stands and engine stand (the noticeboard's Upgrades page) hold her at four");
+			return TEXT("She's held up at two places already: let one down first. Axle stands and engine stand (the order book's Upgrades page) hold her at four");
 		}
 		FDIJackAt J;
 		J.Wheel = int8(Wheel);

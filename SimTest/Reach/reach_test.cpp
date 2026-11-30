@@ -1,0 +1,138 @@
+// Her engine bay, leaned into (Sim/Vehicle/BodyReach; the person, 30 Nov 2026: "a clip box stops you
+// leaning into the engine bay, even when you remove the wings"). On every kind with a bonnet, from her
+// own part boxes (Data/Vehicles/<kind>/vehicle.json, the bounds the truck hangs them at):
+//   1. her body box is cut back behind her engine, and her primer and stop lever (Data/Fix/works.json)
+//      are not inside what is left;
+//   2. with her wings, inner wings and bonnet panels on, someone standing beside her reaches the stop
+//      lever (the hands' 2 m, Fix/DIFixHands Reach);
+//   3. with them off, standing up to her and leaning in (FLean, as Game/DICharacter leans looking down)
+//      brings the eye at least 25 cm nearer it than the old whole-body box let it come, and within a
+//      metre of it.
+#include <cmath>
+#include <cstdio>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "simtest.h"
+#include "Vehicle/BodyReach.h"
+#include "Vehicle/SimJson.h"
+
+using namespace DeadIronSim;
+
+namespace
+{
+constexpr double Radius = 0.34, Height = 1.8, EyeUp = 1.6, Reach = 2.0;
+
+bool LoadBoxes(const std::string& Kind, std::vector<ReachBox>& Parts, V3& BodyLo, V3& BodyHi)
+{
+	Json V;
+	if (!Json::ParseFile("Data/Vehicles/" + Kind + "/vehicle.json", V)) return false;
+	const Json* List = V.Get("parts");
+	if (!List || !List->IsArray()) return false;
+	bool bFirst = true;
+	for (const Json& P : List->A)
+	{
+		if (P.Bool("leftOff") || P.Bool("addon")) continue;
+		const Json* B = P.Get("bounds");
+		const Json* Lo = B ? B->Get("min") : nullptr;
+		const Json* Hi = B ? B->Get("max") : nullptr;
+		if (!Lo || !Hi) continue;
+		// (glTF frame, x left, z forward: her design frame is (-x, y, -z).)
+		ReachBox R;
+		R.Part = P.Str("id");
+		R.Lo = V3(-Hi->At(0), Lo->At(1), -Hi->At(2));
+		R.Hi = V3(-Lo->At(0), Hi->At(1), -Lo->At(2));
+		const bool bWheel = R.Part.rfind("wheel", 0) == 0;
+		if (!bWheel)
+		{
+			BodyLo = bFirst ? R.Lo : V3(std::fmin(BodyLo.x, R.Lo.x), std::fmin(BodyLo.y, R.Lo.y), std::fmin(BodyLo.z, R.Lo.z));
+			BodyHi = bFirst ? R.Hi : V3(std::fmax(BodyHi.x, R.Hi.x), std::fmax(BodyHi.y, R.Hi.y), std::fmax(BodyHi.z, R.Hi.z));
+			bFirst = false;
+		}
+		if (!IsWholeBodyPart(R.Part)) Parts.push_back(R);
+	}
+	return !bFirst;
+}
+
+bool WorksPoint(const Json& Works, const std::string& Kind, const char* Key, V3& Out)
+{
+	const Json* K = Works.Get(Kind);
+	const Json* E = K ? K->Get("engine") : nullptr;
+	const Json* P = E ? E->Get(Key) : nullptr;
+	if (!P || P->Size() < 3) return false;
+	Out = V3(P->At(0), P->At(1), P->At(2));
+	return true;
+}
+
+bool InsideAny(const V3& P, const BodyCut& Body, const std::vector<ReachBox>& Parts)
+{
+	const double R = FLean::HeadRadius;
+	auto In = [&](const V3& Lo, const V3& Hi) { return P.x > Lo.x - R && P.x < Hi.x + R && P.y > Lo.y - R && P.y < Hi.y + R && P.z > Lo.z - R && P.z < Hi.z + R; };
+	if (In(Body.Lo, Body.Hi)) return true;
+	for (const ReachBox& B : Parts)
+		if (In(B.Lo, B.Hi)) return true;
+	return false;
+}
+
+// The nearest an eye gets to Point from anywhere a person can stand clear of the boxes (a 2 cm grid
+// round her), or a big number.
+double NearestEye(const V3& Point, const BodyCut& Body, const std::vector<ReachBox>& Parts, bool bLean = true)
+{
+	double Best = 1e9;
+	for (double x = Point.x - 2.5; x <= Point.x + 2.5; x += 0.02)
+		for (double z = Point.z - 2.5; z <= Point.z + 2.5; z += 0.02)
+		{
+			if (!StandsClear(x, z, Radius, Height, Body, Parts)) continue;
+			// Looking at it and leaning in along the look, as far as the head goes clear (bLean), in 5 cm steps.
+			const V3 Eye0(x, EyeUp, z);
+			const V3 To = Point - Eye0;
+			const double Dist = To.Length();
+			const double PitchDown = std::atan2(EyeUp - Point.y, std::sqrt(To.x * To.x + To.z * To.z)) * 57.29577951308232;
+			const double Lean = bLean ? FLean::Reach * FLean::Amount(PitchDown) : 0.0;
+			double D = Dist;
+			for (double L = 0.05; L <= Lean + 1e-9 && L < Dist; L += 0.05)
+			{
+				if (InsideAny(Eye0 + To * (L / Dist), Body, Parts)) break;
+				D = Dist - L;
+			}
+			if (D < Best) Best = D;
+		}
+	return Best;
+}
+} // namespace
+
+int main()
+{
+	Json Works;
+	SIMTEST_CHECK(Json::ParseFile("Data/Fix/works.json", Works), "Data/Fix/works.json reads");
+	const std::set<std::string> Opens = {"wingL", "wingR", "innerWingL", "innerWingR", "bonnetL", "bonnetR", "bonnetTop", "lid"};
+	for (const char* Kind : {"ranger", "surveyor", "carrier", "scout", "wayfarer"})
+	{
+		char Name[160];
+		std::snprintf(Name, sizeof Name, "%s's engine bay", Kind);
+		SIMTEST_SECTION(Name);
+		std::vector<ReachBox> Parts;
+		V3 Lo, Hi;
+		if (!SIMTEST_CHECK(LoadBoxes(Kind, Parts, Lo, Hi), "her part boxes read")) continue;
+		const BodyCut Cut = CutBodyAtBay(Lo, Hi, Parts);
+		SIMTEST_CHECK(Cut.bCut, "her body box is cut back behind her engine");
+		V3 Stop, Primer;
+		if (!SIMTEST_CHECK(WorksPoint(Works, Kind, "stop", Stop) && WorksPoint(Works, Kind, "primer", Primer), "her stop lever and primer are in works.json")) continue;
+		const ReachBox CutBox{"body", Cut.Lo, Cut.Hi};
+		SIMTEST_CHECK(!CutBox.Contains(Stop), "her stop lever is not inside her body box");
+		SIMTEST_CHECK(!CutBox.Contains(Primer), "her primer is not inside her body box");
+
+		const double Whole = NearestEye(Stop, BodyCut{Lo, Hi, false}, {}, false);
+		const double Closed = NearestEye(Stop, Cut, Parts);
+		std::vector<ReachBox> Open;
+		for (const ReachBox& B : Parts)
+			if (!Opens.count(B.Part)) Open.push_back(B);
+		const double Leaned = NearestEye(Stop, Cut, Open);
+		std::printf("    stop lever: eye %.2f m off with the old box, %.2f m with her panels on, %.2f m with them off\n", Whole, Closed, Leaned);
+		SIMTEST_CHECK(Closed <= Reach, "with her panels on, her stop lever is in a hand's reach from beside her");
+		SIMTEST_CHECK(Leaned <= Whole - 0.25, "with her wings and bonnet off, she can be leaned into (25 cm nearer than the old box)");
+		SIMTEST_CHECK(Leaned <= 1.0, "with her wings and bonnet off, the eye is within a metre of her stop lever");
+	}
+	return SimTest::Finish("reach_test");
+}

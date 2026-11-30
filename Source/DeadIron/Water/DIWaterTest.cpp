@@ -234,14 +234,31 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const double Past = PastFord(T->GetActorLocation());   // cm, + beyond the ford
 		if (Ripples->IsOn()) MaxEnergy = FMath::Max(MaxEnergy, Ripples->LastEnergy());
 		for (const FDIDrawnWheel& W : T->Wheels())
-			BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * 45.0));
+			for (double Ahead = 30.0; Ahead <= 90.0; Ahead += 15.0)   // (the crest's place ahead of her tyre varies with speed)
+				BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * Ahead));
 		if (FMath::Abs(Past) < 1000.0) Frame(DeltaSeconds);   // within 10 m of the ford's middle
 		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
 		if (!bShotMid && FMath::Abs(Past) < 150.0)
 		{
 			bShotMid = true;
 			FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_ford_mid.png"), false, false);
-			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford, ripples %s, energy %.4f, bow %.3f m"), Ripples->IsOn() ? TEXT("on") : TEXT("off"), Ripples->LastEnergy(), BestBow);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford, ripples %s, energy %.4f, bow %.3f m; the field's middle %.1f m from her, %.2f m/s, front wheel %.2f m deep, height there %.3f m"),
+				Ripples->IsOn() ? TEXT("on") : TEXT("off"), Ripples->LastEnergy(), BestBow, FVector::Dist2D(Ripples->FieldCentre(), T->GetActorLocation()) / 100.0,
+				T->GetVelocity().Size() / 100.0, T->Wheels().Num() ? T->Wheels()[0].WaterDepth : 0.f, T->Wheels().Num() ? Ripples->HeightAt(T->Wheels()[0].Foot) : 0.f);
+			// (0.4.0 and build 8 read 0.00 m at her wheel mid-ford: what the water says there, wheel by wheel.)
+			const DeadIronSim::IWater* Wt = UDIWaterSubsystem::WaterOf(this);
+			FString Each;
+			for (const FDIDrawnWheel& W : T->Wheels())
+			{
+				DeadIronSim::WaterHere H;
+				const bool bWet = Wt && Wt->At(UDIWaterSubsystem::SimX(W.Foot), UDIWaterSubsystem::SimZ(W.Foot), H);
+				Each += FString::Printf(TEXT(" [foot z %.2f, drawn depth %.2f, water %s]"), W.Foot.Z / 100.0, W.WaterDepth,
+					bWet ? *FString::Printf(TEXT("surface %.2f depth %.2f"), H.Surface, H.Depth) : TEXT("none"));
+			}
+			DeadIronSim::WaterHere F;
+			const bool bFord = Wt && Wt->At(FordAt.X / 100.0, FordAt.Y / 100.0, F);
+			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford water: at the ford's middle %s, its design %.2f m; wheels%s"),
+				bFord ? *FString::Printf(TEXT("surface %.2f m, %.2f m deep"), F.Surface, F.Depth) : TEXT("NO WATER"), FordAt.Z / 100.0, *Each);
 		}
 		if (!bShotWake && Past > 700.0)
 		{
@@ -321,36 +338,69 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const FRotator Look(-80.f, Along.Rotation().Yaw, 0.f);
 		ACameraActor* Cam = GetWorld()->SpawnActor<ACameraActor>(At + FVector(0, 0, 250) - Along * 40.0, Look);
 		ClearCam = Cam;
+		ClearAt = At, ClearAlong = Along;
 		if (PC && Cam) PC->SetViewTargetWithBlend(Cam, 0.f);
 		Ripples->SetWaterShown(false);
 		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: a burn at %s, %d water meshes"), *At.ToString(), Ripples->WaterMeshCount());
 		return Next(11);
 	}
-	case 11:   // the bed alone
+	case 11:   // the bed alone: its picture to a file, then its pixels
 		if (In < 4.0) return;
-		ReadView(BedShot);
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_bed.png"), false, false);
-		Ripples->SetWaterShown(true);
 		return Next(12);
-	case 12:   // the water over it: the bed must show through, tinted
-	{
+	case 12:
+		if (In < 1.0) return;
+		if (!bAsked) return Capture();
+		if (!bGot && In < 10.0) return;
+		BedShot = MoveTemp(Got);   // (empty if nothing came: the comparison then says so)
+		Got.Reset();
+		ShotSize = GotSize;
+		bAsked = bGot = false;
+		Ripples->SetWaterShown(true);
+		return Next(13);
+	case 13:   // the water over it: its picture, then its pixels
 		if (In < 4.0) return;
-		TArray<FColor> Wet;
-		ReadView(Wet);
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_clear.png"), false, false);
+		return Next(14);
+	case 14:   // the bed must show through, tinted
+	{
+		if (In < 1.0) return;
+		if (!bAsked) return Capture();
+		if (!bGot && In < 10.0) return;
 		double R = 0, Change = 0, BedLum = 0, WetLum = 0;
-		const bool bHave = Compare(BedShot, Wet, R, Change, BedLum, WetLum);
-		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
-			R, Change, BedLum, WetLum);
-		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: couldn't read the view")); }
+		const bool bHave = bGot && Compare(BedShot, Got, R, Change, BedLum, WetLum);
+		bAsked = bGot = false;
+		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: %d x %d captured; bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
+			ShotSize.X, ShotSize.Y, R, Change, BedLum, WetLum);
+		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no picture captured to compare")); }
+		else if (BedLum < 5.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the picture is black (brightness %.0f)"), BedLum); }
 		else if (R < 0.45) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R); }
 		else if (Change < 2.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the water changes nothing (%.1f of 255): is it drawn at all?"), Change); }
 		else Pass(FString::Printf(TEXT("water:clear r %.2f, tint %.1f"), R, Change));
+		double Detail = 0, Repeat = 0;
+		if (bHave && Surface(BedShot, Got, Detail, Repeat))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("water test: surface: the water's own small detail %.2f of 255, its strongest repeat across the view %.2f"), Detail, Repeat);
+			if (Detail < 0.6) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: the water is a flat sheet (detail %.2f, want 0.6): no small waves drawn"), Detail); }
+			else if (Repeat > 0.8) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: the waves repeat in a pattern (%.2f, want under 0.8)"), Repeat); }
+			else Pass(FString::Printf(TEXT("water:surface detail %.2f, repeat %.2f"), Detail, Repeat));
+		}
+		else { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:surface: no picture captured to look at")); }
+		Got.Reset();
+		// Then the burn as a player sees it, low down and looking along it, for the record.
+		if (ClearCam.IsValid()) ClearCam->SetActorLocationAndRotation(ClearAt - ClearAlong * 900.0 + FVector(0, 0, 170), FRotator(-9.f, ClearAlong.Rotation().Yaw, 0.f));
+		return Next(15);
+	}
+	case 15:
+		if (In < 3.0) return;
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_burn_look.png"), false, false);
+		return Next(16);
+	case 16:
+		if (In < 1.0) return;
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTargetWithBlend(PC->GetPawn(), 0.f);
 		if (ClearCam.IsValid()) ClearCam->Destroy();
 		bClearDone = true;
 		return Next(0);
-	}
 	default:
 		return;
 	}
@@ -386,13 +436,23 @@ bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
 	return Best < 1e18;
 }
 
-void ADIWaterTest::ReadView(TArray<FColor>& Out)
+// The view's pixels, as the screenshot takes them (the viewport's own read-back is black on some
+// machines): one screenshot is asked for with the capture hooked, which hands its pixels here instead
+// of to a file.
+void ADIWaterTest::Capture()
 {
-	Out.Reset();
-	FViewport* VP = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
-	if (!VP) return;
-	ViewSize = VP->GetSizeXY();
-	VP->ReadPixels(Out);
+	bAsked = true;
+	bGot = false;
+	CaptureHook = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &ADIWaterTest::Captured);
+	FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("water_capture.png"), false, false);
+}
+
+void ADIWaterTest::Captured(int32 Width, int32 Height, const TArray<FColor>& Colors)
+{
+	UGameViewportClient::OnScreenshotCaptured().Remove(CaptureHook);
+	Got = Colors;
+	GotSize = FIntPoint(Width, Height);
+	bGot = true;
 }
 
 // The middle of the view (a third each way), bare bed against the water over it: how alike their
@@ -400,7 +460,7 @@ void ADIWaterTest::ReadView(TArray<FColor>& Out)
 // much the water changes it (mean difference, of 255), and each one's mean brightness.
 bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const
 {
-	const int32 Wd = ViewSize.X, Ht = ViewSize.Y;
+	const int32 Wd = ShotSize.X, Ht = ShotSize.Y;
 	if (Wd <= 0 || A.Num() != Wd * Ht || B.Num() != A.Num()) return false;
 	auto Lum = [](const FColor& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; };
 	double Sa = 0, Sb = 0, Saa = 0, Sbb = 0, Sab = 0, Sd = 0;
@@ -418,5 +478,67 @@ bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, dou
 	const double Va = Saa / N - OutA * OutA, Vb = Sbb / N - OutB * OutB;
 	OutR = Va > 1e-6 && Vb > 1e-6 ? (Sab / N - OutA * OutB) / FMath::Sqrt(Va * Vb) : 0.0;
 	OutChange = Sd / N;
+	return true;
+}
+
+// What the water adds over the bed (water minus bare bed, the middle third, every 2nd pixel), with its
+// broad changes taken off (less a 9 x 9 average: the light falling across the view isn't the water's):
+// its small detail (the mean size of its Laplacian: the waves' glints and bends; a flat sheet has next
+// to none), and how strongly it repeats (its autocorrelation at shifts of 12 to 60 pixels, the most
+// found: the old sums of sines drew a regular diamond pattern that matched itself one wave along).
+bool ADIWaterTest::Surface(const TArray<FColor>& Bed, const TArray<FColor>& Wet, double& OutDetail, double& OutRepeat) const
+{
+	const int32 Wd = ShotSize.X, Ht = ShotSize.Y;
+	if (Wd <= 0 || Bed.Num() != Wd * Ht || Wet.Num() != Bed.Num()) return false;
+	auto Lum = [](const FColor& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; };
+	const int32 X0 = Wd / 3, Y0 = Ht / 3, M = FMath::Min(Wd, Ht) / 3 / 2;
+	if (M < 80) return false;
+	TArray<double> Raw, D;
+	Raw.SetNumZeroed(M * M);
+	D.SetNumZeroed(M * M);
+	for (int32 J = 0; J < M; ++J)
+		for (int32 I = 0; I < M; ++I)
+		{
+			const int32 K = (Y0 + J * 2) * Wd + X0 + I * 2;
+			Raw[J * M + I] = Lum(Wet[K]) - Lum(Bed[K]);
+		}
+	for (int32 J = 0; J < M; ++J)
+		for (int32 I = 0; I < M; ++I)
+		{
+			double Sum = 0;
+			int32 N = 0;
+			for (int32 B = FMath::Max(0, J - 4); B <= FMath::Min(M - 1, J + 4); ++B)
+				for (int32 A = FMath::Max(0, I - 4); A <= FMath::Min(M - 1, I + 4); ++A)
+					Sum += Raw[B * M + A], ++N;
+			D[J * M + I] = Raw[J * M + I] - Sum / N;
+		}
+	double Lap = 0, Var = 0;
+	int32 NL = 0;
+	for (int32 J = 1; J + 1 < M; ++J)
+		for (int32 I = 1; I + 1 < M; ++I)
+		{
+			const double V = D[J * M + I];
+			Lap += FMath::Abs(4.0 * V - D[J * M + I - 1] - D[J * M + I + 1] - D[(J - 1) * M + I] - D[(J + 1) * M + I]);
+			Var += V * V;
+			++NL;
+		}
+	OutDetail = NL > 0 ? Lap / NL : 0.0;
+	Var = NL > 0 ? Var / NL : 0.0;
+	OutRepeat = 0;
+	if (Var < 1e-6) return true;
+	for (int32 Sy = 0; Sy <= 30; Sy += 2)
+		for (int32 Sx = -30; Sx <= 30; Sx += 2)
+		{
+			if (Sx * Sx + Sy * Sy < 6 * 6 || (Sy == 0 && Sx < 0)) continue;
+			double C = 0;
+			int32 N = 0;
+			for (int32 J = 1; J + Sy + 1 < M; J += 2)
+				for (int32 I = FMath::Max(1, 1 - Sx); I + 1 < M && I + Sx + 1 < M; I += 2)
+				{
+					C += D[J * M + I] * D[(J + Sy) * M + I + Sx];
+					++N;
+				}
+			if (N > 100) OutRepeat = FMath::Max(OutRepeat, C / N / Var);
+		}
 	return true;
 }

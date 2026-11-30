@@ -111,8 +111,13 @@ UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\env\ue_imp
 UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"
 UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\map\ue_build_estate.py"
 UnrealEditor-Cmd DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering
-UnrealEditor-Cmd DeadIron.uproject -ExecutePythonScript="<repo>\Tools\ue_build_ground.py"   # again (ue_build_estate.py now does this itself at its end; harmless to repeat)
 ```
+
+(Don't run `Tools/ue_build_ground.py` after `ue_build_estate.py`: the estate builder runs it itself, before
+it builds `M_EstateGround`. The ground script makes `MF_GroundRuts` afresh, and run afterwards it leaves the
+ground's material calling a deleted function: base colour 0 and roughness 0, black glossy ground that shows
+the sky as a pale grey-white sheet (0.4.0 build 7). Tools/shed/ue_shed.py goes after both the estate and the
+baked map.)
 
 (The weather's `Tools/ue_build_weather.py`, when there, goes before `ue_build_estate.py`: the ground and
 water read its `/Game/Weather/MPC_Weather`.)

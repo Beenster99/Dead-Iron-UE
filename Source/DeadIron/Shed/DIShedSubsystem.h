@@ -44,6 +44,10 @@ public:
 
 	// Every machine: the noticeboards in the level (looked for again while there are none).
 	const TArray<TWeakObjectPtr<AActor>>& Boards();
+	// Every machine: the order books (props tagged DIOrderBook): where the pages that are not contracts
+	// are kept, now the board is for contracts (Shed/DIBoardPages.h).
+	static const FName BookTag;
+	const TArray<TWeakObjectPtr<AActor>>& Books();
 	// Every machine: the shed's light switches (props tagged DILightSwitch; Shed/DIShedLights).
 	const TArray<TWeakObjectPtr<AActor>>& Switches();
 	// Every machine: what the board offers (Data/Vehicles/index.json, the kinds the truck sim drives).
@@ -58,14 +62,24 @@ public:
 	// board's price (UsedPriceOf): older and rustier, and found with one of the yard's faults whatever the
 	// Gameplay setting. Never the free first truck, a trailer or the crane.
 	bool HostOrderAny(FName Kind, APawn* For, FString& Said, bool bSecondHand = false);
+	// Host: a vehicle in the condition picked on the parts book's order sheet (the person, 2026-11-30:
+	// the condition is chosen when she is ordered, not in Settings): an id of
+	// UDIShopSubsystem::TradeRules().Conditions ("new", "rough", "dead", "wreck"). She costs that
+	// condition's share of the list price (PriceIn; the first truck of a game is free in any of them),
+	// and comes at its age with her engine found in its state. A trailer and the crane only come new.
+	// None: as HostOrderAny without second-hand (the list price, fitted out as the yard stands a truck:
+	// the hands-off tests' way in).
+	bool HostOrderIn(FName Kind, APawn* For, FString& Said, FName Condition);
+	// Every machine: what a kind costs now in a condition (0: free, or nothing is charged).
+	int32 PriceIn(FName Kind, FName Condition);
 	// Host: the vehicle the board stood last (null: none, or she is gone).
 	static ADITruck* LastStood(const UObject* WorldContext);
 	// Every machine: what a second-hand one of a kind costs now (0: none offered).
 	int32 UsedPriceOf(FName Kind);
 
 private:
-	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList;
-	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0;
+	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList, BookList;
+	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0, BooksLookedAt = -1.0;
 	// The level's actors tagged Tag, looked for again every 2 s while there are none.
 	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	std::vector<DeadIronShed::Offer> OfferList;

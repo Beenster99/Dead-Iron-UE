@@ -426,7 +426,7 @@ void ADIPadTest::Tick(float DeltaSeconds)
 		}
 		return;
 	case PChaseLook:
-		// Up on the stick lifts the chase camera over her, looking down (0.3.0-b5 had it the other way).
+		// Up on the stick looks up round her from outside too (the owner, 0.4.0: up looks up in every view).
 		if (!InTruck) return;
 		if (T > 0.5 && T - Dt <= 0.5)
 		{
@@ -436,10 +436,10 @@ void ADIPadTest::Tick(float DeltaSeconds)
 		if (T < 1.3) return;
 		{
 			Stick(K::RightAnalogY, 0.f);
-			const float Lowered = Pitch0 - FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
-			if (Lowered > 3.f) Pass(TEXT("pad:chase-look"));
-			else Fail(TEXT("pad:chase-look"), FString::Printf(TEXT("the right stick up should lift the chase camera and look down; the look moved %.1f degrees down (%.1f to %.1f, look scale y %.2f)"),
-				Lowered, Pitch0, FRotator::NormalizeAxis(PC->GetControlRotation().Pitch), float(FDISettings::Get().LookScale(true).Y)));
+			const float Raised = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch) - Pitch0;
+			if (Raised > 3.f) Pass(TEXT("pad:chase-look"));
+			else Fail(TEXT("pad:chase-look"), FString::Printf(TEXT("the right stick up should look up round her from outside too; the look moved %.1f degrees up (%.1f to %.1f, look scale y %.2f)"),
+				Raised, Pitch0, FRotator::NormalizeAxis(PC->GetControlRotation().Pitch), float(FDISettings::Get().LookScale(true).Y)));
 			InTruck->TestView(bCab0);
 		}
 		Stick(K::RightTriggerAnalog, 1.f);

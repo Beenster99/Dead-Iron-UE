@@ -1,0 +1,85 @@
+// Her lamps (Docs/VehicleSim.md "Lamps"): the headlamps' beams and lit glass, the tail lamps and the brake
+// lamps. Added to every ADITruck by her Build (both sides: every machine draws them from her controls as
+// they arrive, ADITruck::ShownControls).
+//
+//   Headlamps   the Lights key (L; pad LB + X; the LAMPS switch in her cab) with her master switch on:
+//               two spot lights from her headlamps, dipped, and their glass lit (the lamp_lens slots of
+//               lampL / lampR, and of her wings or grille where a kind carries them there). A headlamp
+//               off her (the teardown) is dark.
+//   Tail lamps  lit dimly with the headlamps: her red glass (the lamp_red slots of every part but her
+//               dashboard's fixtures).
+//   Brake lamps the same red glass, bright, while her foot brake is down with her master switch on
+//               (Dead Iron's trucks had none: the person, 30 Nov 2026).
+// A trailer's lamps follow the truck that tows her (her plug), as the truck's own do.
+//
+// The glass glows through the vehicle look's own "Lit" parameter (Tools/ue_build_vehicle_materials.py,
+// bare.hlsl: glow = colour x Lit x 6), on a dynamic instance of each lamp slot's material.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DITruckLamps.generated.h"
+
+class ADITruck;
+class UMaterialInstanceDynamic;
+class USpotLightComponent;
+class UStaticMeshComponent;
+
+UCLASS(ClassGroup = (DeadIron))
+class UDITruckLamps : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDITruckLamps();
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	// As drawn now (for the hands-off checks): her headlamps shining, her tail lamps lit, her brake lamps lit.
+	bool HeadLit() const { return bHead; }
+	bool TailLit() const { return bTail; }
+	bool BrakeLit() const { return bBrake; }
+	// How many lamp glasses and beams she has (0 beams: a kind with no headlamps, or not drawn yet).
+	int32 Beams() const { return Spots.Num(); }
+	int32 Glasses() const { return Glass.Num(); }
+	// The brightest her head / red glass is drawn now (the material's Lit), for the checks.
+	float HeadGlow() const;
+	float RedGlow() const;
+
+	// The look (Lit for the glass; the beams' lumens and cones).
+	static constexpr float HeadLitGlow = 1.5f;
+	static constexpr float TailLitDim = 0.35f;
+	static constexpr float BrakeLitBright = 3.f;
+	static constexpr float BeamLumens = 1400.f;
+	static constexpr float BeamReachCm = 6000.f;
+	static constexpr float BeamInner = 12.f, BeamOuter = 27.f;   // degrees (Dead Iron's angle 27)
+	static constexpr float BeamDip = 5.f;                         // degrees down (Dead Iron's dipDeg)
+
+private:
+	ADITruck* Truck() const;
+	bool Setup();
+	bool bSetUp = false;
+	float SetupWait = 0.f;
+	bool bHead = false, bTail = false, bBrake = false;
+
+	struct FGlass
+	{
+		TWeakObjectPtr<UStaticMeshComponent> Part;
+		int32 Slot = 0;
+		bool bRed = false;
+		TWeakObjectPtr<UMaterialInstanceDynamic> Look;
+		float Shown = -1.f;
+	};
+	TArray<FGlass> Glass;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> Looks;   // (kept alive)
+	struct FSpot
+	{
+		TWeakObjectPtr<UStaticMeshComponent> Lamp;   // the headlamp part it shines from
+		TWeakObjectPtr<USpotLightComponent> Light;
+	};
+	TArray<FSpot> Spots;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USpotLightComponent>> Lights;   // (kept alive)
+	void SetGlow(FGlass& G, float Lit);
+};

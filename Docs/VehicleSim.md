@@ -163,3 +163,27 @@ of the screen shows speed, rpm, gear, range and switches (a debug message, until
 Not yet in Unreal: posts and trees from the level (only other trucks are posts), client-side
 prediction for the driver (a client drives 100 ms behind), doors and bonnets opening on the models, springs and shafts that move, sounds, and staging `Data/Sim/Vehicles` in a packaged build (the editor and
 PIE read it from the project folder).
+
+
+## Lamps
+
+`Vehicle/DITruckLamps` (every machine, from `ADITruck::ShownControls`): `FDITruckControls::bLights` is the
+headlamps' switch (EDIKey::Lights, L; pad LB + X; the cab's `lamps` control). With the master switch on:
+two spot lights from her `lampL` / `lampR` (1400 lm, 27 degree cone, dipped 5 degrees; the left casts
+shadows), their `lamp_lens` glass lit, and her `lamp_red` glass dim (tail lamps). The foot brake over 5 %
+with the master switch on makes the red glass bright (brake lamps; Dead Iron had none). The glass glows
+through the vehicle look's `Lit` parameter (`Tools/ue_build_vehicle_materials.py`, bare.hlsl) on a dynamic
+instance of each lamp slot. A trailer's lamps follow her tug's switches. Checked by `-DIStartTest`
+(start:lamps, start:brake-lamps) and `-DIBayTest` (bay:lamps, bay:brake-lamps).
+
+## What you bump into
+
+People on foot used to meet one box round the whole truck, so nobody could lean in over an engine even
+with the wings off. Now (`Vehicle/DITruckReach`, `Sim/Vehicle/BodyReach`) every part that comes off has a
+box of its own on the Pawn channel, hung on the part (it opens, swings and goes with it: a part hidden by
+the teardown has no box), and her `shell`, `fixed` and `fixtures` are her old body box cut back to start
+behind her engine (`CutBodyAtBay`). Her `Body` box no longer answers to Pawn but still answers every other
+trace. Looking down (8 to 20 degrees and more) into a truck within 2.5 m, the walker's eyes lean in along
+the look up to 55 cm, as far as a 10 cm head goes clear (`Game/DICharacter::Lean`, `FLean`), so the dot
+stays on what is looked at. `SimTest/Reach` checks every bonneted kind from her own part bounds:
+`-DIBayTest` (bay:part-boxes, bay:stand-in, bay:lean) checks it in the game.

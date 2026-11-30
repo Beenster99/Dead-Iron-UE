@@ -122,6 +122,10 @@ int main()
 		SIMTEST_CHECK(ConditionFits("batteries", R.Spec) && ConditionFits("fuel", R.Spec) && ConditionFits("stop", R.Spec), "the yard's three conditions fit the Ranger");
 		SIMTEST_CHECK(!ConditionFits("coil", R.Spec), "a diesel has no coil");
 		SIMTEST_CHECK(!ConditionFits("nonsense", R.Spec), "an unknown condition is refused");
+		// The conditions a truck is ordered in (Data/Shop/prices.json "vehicles"): a rough runner has stood
+		// but nothing stops her; a wreck has stood for years, seized and with air in her line.
+		SIMTEST_CHECK(ConditionFits("healthy", R.Spec) && ConditionFits("neglected", R.Spec) && ConditionFits("abandoned", R.Spec), "new, rough runner and wreck fit the Ranger");
+		SIMTEST_CHECK(ConditionFaults("neglected").empty() && ConditionFaults("abandoned").size() == 2, "a rough runner has no fault dealt; a wreck has two");
 		R.New("healthy");
 		SIMTEST_CHECK(R.TryStart(4), "a healthy truck starts");
 		SIMTEST_CHECK(FaultsOf(R.T, R.F, R.Fix).empty(), "and has no faults");

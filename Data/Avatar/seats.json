@@ -1,12 +1,30 @@
 {
- "_note": "Each kind's cab floor under her driver's heels, cm below his eye (Data/Vehicles/cabs.json eye), measured on her model by SimTest/Avatar (it fails if a heel would sink into her floor or stand more than 9 cm over it). The avatar's feet stand on it (Sim/Avatar/CabHands). Docs/Avatar.md.",
+ "_note": "Each kind's cab floor under her driver's heels, cm below his eye (Data/Vehicles/cabs.json eye), measured on her model by SimTest/Avatar (it fails if a heel would sink into her floor or stand more than 9 cm over it). The avatar's feet stand on it (Sim/Avatar/CabHands). Docs/Avatar.md. \"cushion\": her seat cushion's top, cm below his eye, from her model (Dead Iron's view/truck seats); he leans forward from the hips to sit on it (Sim/Avatar AvatarPose), SimTest/Avatar checks his seat is on it. \"eyeUp\": cm her driver's eye is raised over cabs.json's (Dead Iron's), so a man of the worker's size sits on her seat behind it; floors and cushions here are below the raised eye.",
  "default": 112,
- "ranger": 117.2,
- "surveyor": 117.2,
- "carrier": 117.2,
- "drover": 117.2,
- "colossus": 105.0,
- "scout": 70.0,
- "wayfarer": 87.3,
- "thane": 126.0
+ "ranger": 129.2,
+ "surveyor": 129.2,
+ "carrier": 129.2,
+ "drover": 129.2,
+ "colossus": 117.0,
+ "scout": 98.0,
+ "wayfarer": 105.3,
+ "thane": 126.0,
+ "cushion": {
+  "ranger": 80.5,
+  "surveyor": 80.5,
+  "carrier": 80.5,
+  "drover": 80.2,
+  "colossus": 75.0,
+  "scout": 82.0,
+  "wayfarer": 82.0
+ },
+ "eyeUp": {
+  "ranger": 12,
+  "surveyor": 12,
+  "carrier": 12,
+  "drover": 12,
+  "colossus": 12,
+  "scout": 28,
+  "wayfarer": 18
+ }
 }

@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixComponent.h"
+#include "Game/DICharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
@@ -16,6 +17,7 @@
 #include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckLamps.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "Components/StaticMeshComponent.h"
@@ -168,12 +170,30 @@ bool ADIStartTest::OnScreen(const UPrimitiveComponent* C) const
 FString ADIStartTest::TyreClash(const UStaticMeshComponent* Jack) const
 {
 	UDITeardownComponent* TD = Teardown();
-	if (!TD || !Jack) return TEXT("no jack drawn");
-	// Its box against each tyre's, a few centimetres in (a box is a little bigger than what it holds).
-	const FBox J = Jack->Bounds.GetBox().ExpandBy(-2.0);
+	if (!TD || !Jack || !Her.IsValid()) return TEXT("no jack drawn");
+	// Each mesh's own box, turned into her frame (the jack lies along her, the tyres turn in it), a few
+	// centimetres in. (Boxes along the world's axes grow when she stands at an angle, as on the Estate:
+	// build 8 failed here on world boxes.)
+	const FTransform Frame = Her->GetActorTransform();
+	auto InHer = [&Frame](const UStaticMeshComponent* C, double In) {
+		FBox Out(ForceInit);
+		const FBox L = C->GetStaticMesh() ? C->GetStaticMesh()->GetBoundingBox() : FBox(ForceInit);
+		if (!L.IsValid) return Out;
+		const FTransform& X = C->GetComponentTransform();
+		for (int32 c = 0; c < 8; c++)
+			Out += Frame.InverseTransformPosition(X.TransformPosition(FVector(c & 1 ? L.Max.X : L.Min.X, c & 2 ? L.Max.Y : L.Min.Y, c & 4 ? L.Max.Z : L.Min.Z)));
+		return Out.IsValid ? Out.ExpandBy(-In) : Out;
+	};
+	const FBox J = InHer(Jack, 2.0);
+	if (!J.IsValid) return TEXT("the jack has no model");
 	for (int32 w = 0; w < 8; w++)
 		if (const UStaticMeshComponent* M = TD->MeshOf(FName(*FString::Printf(TEXT("wheel%d"), w))))
-			if (M->IsVisible() && M->Bounds.GetBox().ExpandBy(-3.0).Intersect(J)) return FString::Printf(TEXT("the jack's box runs into wheel%d's"), w);
+			if (M->IsVisible())
+			{
+				const FBox Tyre = InHer(M, 3.0);
+				if (Tyre.IsValid && Tyre.Intersect(J))
+					return FString::Printf(TEXT("the jack runs into wheel%d (in her frame, jack %s, tyre %s; she faces %s)"), w, *J.ToString(), *Tyre.ToString(), *Frame.Rotator().ToString());
+			}
 	return FString();
 }
 
@@ -223,7 +243,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 	switch (Step)
 	{
 	case EStep::Title:
-		if (Me && !Cast<ADITruck>(Me))
+		// (The title's own pawn, its camera over the yard, is not a player: only a character counts.)
+		if (Cast<ADICharacter>(Me))
 		{
 			Go(EStep::Arrive);
 			return;
@@ -239,7 +260,7 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		else Fail(TEXT("start:play"), TEXT("no session to play with"));
 		return;
 	case EStep::Arrive:
-		if (!Me)
+		if (!Cast<ADICharacter>(Me))
 		{
 			if (StepAge > 60.0) Fail(TEXT("start:play"), TEXT("no character after Start Solo"));
 			return;
@@ -277,7 +298,11 @@ void ADIStartTest::Tick(float DeltaSeconds)
 			Pass(FString::Printf(TEXT("start:jack-in-hand (%s)"), K->InHandMesh()->GetStaticMesh() ? *K->InHandMesh()->GetStaticMesh()->GetName() : TEXT("no mesh")));
 		else
 		{
-			Fail(TEXT("start:jack-in-hand"), K && K->InHand() == TEXT("jack") ? TEXT("the jack in hand is off the screen") : TEXT("the jack didn't come to hand"));
+			Fail(TEXT("start:jack-in-hand"), K && K->InHand() == TEXT("jack") ? TEXT("the jack in hand is off the screen")
+				: FString::Printf(TEXT("the jack didn't come to hand (the player is %s; %s)"), Me ? *Me->GetClass()->GetName() : TEXT("nobody"),
+					!K ? TEXT("no kit on them") : *FString::Printf(TEXT("in hand: %s, hands busy with: %s, carrying: %s"),
+						K->InHand().IsNone() ? TEXT("nothing") : *K->InHand().ToString(), K->HandsBusyWith().IsNone() ? TEXT("nothing") : *K->HandsBusyWith().ToString(),
+						K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"))));
 			return;
 		}
 		for (int32 i = 0; TD && i < TD->JackPlaceCount(); i++)
@@ -438,10 +463,30 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (T->ShownControls().bMaster)
 		{
 			Pass(TEXT("start:master"));
-			Go(EStep::Stop);
+			Tap(EDIKey::Lights);
+			Go(EStep::Lamps);
 		}
 		else if (StepAge > 5.0) Fail(TEXT("start:master"), FString::Printf(TEXT("%s didn't turn the master switch on"), *FDIKeys::Text(EDIKey::Master)));
 		return;
+	case EStep::Lamps:
+	{
+		// Her headlamps on with the Lights key (L), as a player does at dusk.
+		if (StepAge < 1.0) return;
+		const UDITruckLamps* Lamps = T->FindComponentByClass<UDITruckLamps>();
+		if (!T->ShownControls().bLights)
+		{
+			Fail(TEXT("start:lamps"), FString::Printf(TEXT("%s didn't switch her headlamps on"), *FDIKeys::Text(EDIKey::Lights)));
+			return;
+		}
+		if (!Lamps || !Lamps->HeadLit() || (Lamps->Beams() > 0 && Lamps->HeadGlow() <= 0.f) || !Lamps->TailLit())
+		{
+			Fail(TEXT("start:lamps"), Lamps ? FString::Printf(TEXT("switched on, but drawn dark (%d beams, %d glasses, head glass %.2f)"), Lamps->Beams(), Lamps->Glasses(), Lamps->HeadGlow()) : FString(TEXT("she has no lamps")));
+			return;
+		}
+		Pass(FString::Printf(TEXT("start:lamps (%d beams, %d glasses)"), Lamps->Beams(), Lamps->Glasses()));
+		Go(EStep::Stop);
+		return;
+	}
 	case EStep::Stop:
 		if (StepAge < 0.5) return;
 		if (T->ShownControls().bStop && StepAge < 0.6) Tap(EDIKey::Stop);
@@ -516,6 +561,13 @@ void ADIStartTest::Tick(float DeltaSeconds)
 	}
 	case EStep::Brake:
 		if (StepAge < 2.0) return;
+		if (const UDITruckLamps* Lamps = T->FindComponentByClass<UDITruckLamps>(); !Lamps || !Lamps->BrakeLit())
+		{
+			Key(EDIKey::Brake, false);
+			Fail(TEXT("start:brake-lamps"), FString::Printf(TEXT("%s held 2 s and her brake lamps stayed dark"), *FDIKeys::Text(EDIKey::Brake)));
+			return;
+		}
+		Pass(TEXT("start:brake-lamps"));
 		Key(EDIKey::Brake, false);
 		Go(EStep::Done);
 		Quit();

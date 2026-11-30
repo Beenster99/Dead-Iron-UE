@@ -15,6 +15,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
+#include "Game/DICharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
@@ -51,6 +52,18 @@ const DeadIronAvatar::FBody* TheBody(FString& Why)
 	}
 	Why = Error;
 	return bOk ? &Body : nullptr;
+}
+
+const std::map<std::string, double>& Cushions()
+{
+	static std::map<std::string, double> Out;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronAvatar::ReadSeatCushions(TCHAR_TO_UTF8(*DataPath(TEXT("Data/Avatar/seats.json"))), Out);
+	}
+	return Out;
 }
 
 const std::map<std::string, double>& Floors()
@@ -287,11 +300,22 @@ void UDIAvatarComponent::Gather(float Dt)
 		In.EyeHeight = FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
 	if (const APawn* P = Cast<APawn>(GetOwner()))
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
+	// Leaning in over an engine bay or a wheel (on his own machine): he bends from the hips to his eyes.
+	if (const ADICharacter* DC = Cast<ADICharacter>(GetOwner()))
+		In.EyeForward = FMath::Max(0.0, (double)DC->LeanOffset().X);
 
-	// The ground under each foot.
-	if (!In.bInAir)
+	// The ground under each foot: what his capsule stands on (its own channel and responses: a floor
+	// that blocks walking but not sight is still a floor), from a little over his feet down a little
+	// under them. The camera doesn't drop into a dip, so neither does he much: a step down of more than
+	// 12 cm is left to the foot (0.4.0: the estate's shed floor read as a 22 cm drop and took his eye
+	// with it).
+	if (!In.bInAir && Cap)
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAvatarFeet), false, GetOwner());
+		FCollisionResponseParams R;
+		Cap->InitSweepCollisionParams(Q, R);
+		Q.AddIgnoredActor(GetOwner());
+		const ECollisionChannel Channel = Cap->GetCollisionObjectType();
 		for (int32 S = 0; S < 2; ++S)
 		{
 			double X = 0.0;
@@ -299,8 +323,8 @@ void UDIAvatarComponent::Gather(float Dt)
 			const FVector At = Frame.TransformPosition(FVector(X, S ? 12.0 : -12.0, 0.0));
 			FHitResult Hit;
 			double G = 0.0;
-			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 45), At - FVector(0, 0, 45), ECC_Visibility, Q))
-				G = FMath::Clamp(Hit.ImpactPoint.Z - Feet.Z, -35.0, 35.0);
+			if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 30), At - FVector(0, 0, 20), Channel, Q, R) && !Hit.bStartPenetrating)
+				G = FMath::Clamp(Hit.ImpactPoint.Z - Feet.Z, -12.0, 25.0);
 			(S ? In.GroundR : In.GroundL) = G;
 		}
 	}
@@ -351,7 +375,9 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt)
 	CC.bMaster = C.bMaster;
 	CC.bStarter = C.bStarter;
 	CC.bStop = C.bStop;
-	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), TCHAR_TO_UTF8(*T->Kind.ToString().ToLower()));
+	const std::string KindId = TCHAR_TO_UTF8(*T->Kind.ToString().ToLower());
+	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), KindId);
+	Hands.CushionBelowEye = DeadIronAvatar::SeatCushion(Cushions(), KindId);   // (he sits on it: 0.4.0 sat through it)
 	Hands.Step(S, CC, Dt, In);
 
 	// Where he looks: his driver's view on his machine, the pitch every pawn sends on the others'.

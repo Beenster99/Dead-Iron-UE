@@ -1,0 +1,158 @@
+// The truck's instruments and the driving HUD, plain C++17 (no Unreal types): what each dial reads and
+// how its needle stands, the faces painted as Dead Iron paints them (src/view/truck/dials.ts: black
+// faces, cream figures, green / amber / red bands), where the faces, needles and warning lamps sit on
+// each kind's dash (from Data/Fix/works.json's "dash", Dead Iron's own layout), and the HUD's line of
+// what she is in (gear, high or low, 2WD / 4WD / 6WD, diff lock, handbrake). Dash/ draws them in the
+// cab and on the HUD; SimTest/Dash checks them (Docs/Dash.md).
+//
+// Her design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles.
+#pragma once
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "Vehicle/VecMath.h"
+
+namespace DeadIronSim
+{
+struct Json;
+}
+
+namespace DeadIronDash
+{
+using DeadIronSim::V3;
+
+// The five dials, in the order Data/Fix/works.json lists them (and the HUD draws them).
+enum EDial : int { Oil = 0, Water = 1, Volts = 2, Fuel = 3, Revs = 4, DialCount = 5 };
+// The three warning lamps over the first three small dials (Sim/Fix GaugeReadings' bits 1, 2, 4).
+enum ELamp : int { LampOil = 0, LampTemp = 1, LampCharge = 2, LampCount = 3 };
+
+// A kind's dial scales (Dead Iron CONFIG.truck.dash, and a kind's own `dash` where it has one).
+struct DialTuning
+{
+	double RevMax = 3000, RevGreenLo = 900, RevGreenHi = 1900, RevAmber = 2300, RevRed = 2550;
+	double TempWarn = 98, OilWarn = 1.0, BoilAt = 106;
+	// The lamps' middles above the small dials' (m up the dash) and their jewels' radius.
+	double LampLift = 0.085, LampRadius = 0.014;
+};
+
+// Where the faces and needles stand out from the dash's face, from Data/Fix/works.json's points (which are
+// 4 mm out): the face 13 mm out, clear of the bezels' fronts (8 mm) and of the still needles the truck's
+// model has (9.5 to 11.5 mm); the needle's middle 14.5 mm out, 1.5 mm proud of its face.
+struct DashTuning
+{
+	DialTuning Default;
+	std::map<std::string, DialTuning> Kinds;
+	double FaceOut = 0.009, NeedleOut = 0.0105;
+	double Ease = 5.0;               // the needles' swing: share of the way per second (Dead Iron's dt * 5)
+	double PanelLit = 1.0;           // how bright the faces glow with the master switch on (the panel lamps)
+	const DialTuning& For(const std::string& Kind) const;
+	bool Read(const DeadIronSim::Json& J);
+};
+bool ReadDashFile(const std::string& Path, DashTuning& Out, std::string* Error = nullptr);
+
+// One dial's scale: its name, what it counts in, the figures round it, its marks and coloured bands
+// (shares of the scale, 0 at the needle's left stop .. 1 at its right).
+struct Band
+{
+	double From = 0, To = 0;
+	uint32_t Rgb = 0;   // 0xRRGGBB
+};
+struct DialScale
+{
+	EDial Id = Oil;
+	std::string Name, Unit;
+	std::vector<std::pair<double, std::string>> Figures;
+	int Marks = 8;
+	std::vector<Band> Bands;
+};
+std::vector<DialScale> Scales(const DialTuning& T);
+
+// What a dial reads as a share of its scale (0..1): oil bar 0..6, water deg C 40..120, volts 16..32,
+// fuel 0..1, revs 0..RevMax.
+double Share(EDial D, double Reading, const DialTuning& T);
+// The needle at a share of its scale points this many radians anticlockwise from straight up, as the
+// driver sees it: 120 degrees either side of the top (dials.ts).
+inline double NeedleAngle(double Share) { return 2.1 - 4.2 * DeadIronSim::Clamp(Share, 0.0, 1.0); }
+// A needle eased toward where it should read (it swings rather than jumps).
+double Ease(double Now, double Want, double Dt, double Rate = 5.0);
+
+// ---- the faces as one picture ----
+// The five faces and a warning lamp's jewel, each a square Tile pixels across, three to a row, two rows
+// (oil, water, volts / fuel, revs, jewel). RGBA, top row of pixels first; outside each round face clear.
+struct Atlas
+{
+	int Tile = 256;
+	int Width() const { return Tile * 3; }
+	int Height() const { return Tile * 2; }
+	std::vector<uint8_t> Rgba;
+	// Where a tile is in the picture's 0..1 (u right, v down).
+	void TileUv(int Index, double& U0, double& V0, double& U1, double& V1) const;
+	uint32_t Pixel(int X, int Y) const;   // 0xRRGGBBAA
+};
+constexpr int JewelTile = 5;
+void Paint(const DialTuning& T, Atlas& Out, int Tile = 256);
+// A picture at half its size (each pixel the mean of four; for the texture's smaller mips). W and H even.
+void HalfSize(const std::vector<uint8_t>& In, int W, int H, std::vector<uint8_t>& Out);
+
+// ---- where they are on her dash ----
+// One dial or lamp: its middle on the face, its radius, and the dash's directions (unit): Right (x),
+// Up (along the dash's face, its twelve o'clock) and Out (towards the driver).
+struct DashSpot
+{
+	V3 Middle;
+	double Radius = 0.05;
+	int Tile = 0;
+};
+struct DashLayout
+{
+	bool bHas = false;
+	V3 Right{1, 0, 0}, Up{0, 1, 0}, Out{0, 0, 1};
+	DashSpot Faces[DialCount];
+	DashSpot Lamps[LampCount];
+	V3 Pivot[DialCount];   // each needle's pivot (its face's middle, NeedleOut proud)
+	double NeedleLength[DialCount] = {};
+};
+// From a kind's entry in Data/Fix/works.json ("dash": oil, water, volts, fuel, rev, radius, revRadius, tilt).
+bool LayoutFrom(const DeadIronSim::Json& WorksKind, const DashTuning& Tuning, const DialTuning& Kind, DashLayout& Out);
+// The faces and lamps as quads (4 corners each, anticlockwise from the bottom left as the driver sees
+// them, with their picture's u, v): what Dash/ hands its mesh.
+struct Quad
+{
+	V3 P[4];
+	double U[4], V[4];
+	bool bLamp = false;
+	int Index = 0;   // the dial, or the lamp
+};
+std::vector<Quad> Quads(const DashLayout& L, const Atlas& A);
+// The needle's tip at a share, in her design frame (tests and the cab check).
+V3 NeedleTip(const DashLayout& L, EDial D, double Share);
+
+// ---- the HUD's line ----
+struct DriveIn
+{
+	int Gear = 0;          // -1 reverse, 0 neutral, 1.. forward
+	int Range = 1;         // 1 high, 0 low
+	bool bFourWD = false;  // her front axle engaged
+	bool bDiffLock = false;
+	bool bHandbrake = true;
+	int Wheels = 4;        // her wheels (4 or 6); a tracked vehicle has 0
+	bool bTracked = false;
+	bool bHasRange = true; // a transfer box (all Dead Iron's trucks)
+};
+// "R", "N", "1"..
+std::string GearName(int Gear);
+// How many of her wheels the engine drives, as a driver says it: "2WD", "4WD", "6WD" (the rear wheels
+// always, her front pair with the front axle in: Sim/Vehicle/Truck.cpp's driveline); "TRACKS".
+std::string DriveName(int Wheels, bool bFourWD, bool bTracked);
+// The HUD's cells, left to right: what each says and whether it wants the driver's eye (amber).
+struct Cell
+{
+	std::string Label;   // small, above: "GEAR", "RATIO", "DRIVE", "DIFF", "HANDBRAKE"
+	std::string Value;   // big: "2", "LOW", "6WD", "LOCKED", "ON"
+	bool bWarn = false;
+};
+std::vector<Cell> Cells(const DriveIn& In);
+} // namespace DeadIronDash

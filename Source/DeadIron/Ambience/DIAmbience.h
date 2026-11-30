@@ -139,7 +139,7 @@ private:
 
 // The packaged game's sound check (Docs/Sound.md "The sound check"):
 //
-//   DeadIron.exe /Game/Maps/Yard -DISoundCheck[=<seconds>]
+//   DeadIron.exe /Game/Maps/Estate -DISoundCheck[=<seconds>]
 //
 // Listens to what the game actually sends to the speakers (the main submix), loads every recorded sound
 // the code plays by path (the engine's loops and clunks, the workshop's tools), plays the engine's idle
@@ -167,7 +167,9 @@ public:
 
 private:
 	double Age = 0.0;
-	bool bPlayed = false, bDone = false;
+	bool bPlayed = false, bDone = false, bFocusedAtStart = true;
+	// How near a truck must be to be heard (her voices' falloff, TruckSound/DITruckSound, less a margin).
+	static constexpr double EarshotCm = 5000.0;
 	TSharedPtr<FDISubmixMeter, ESPMode::ThreadSafe> Meter;
 	// A truck's computed engine (her pipes and engine bay, TruckSound/DITruckSound) idling for a moment, so the
 	// check proves it renders in the package even with no truck in the level.

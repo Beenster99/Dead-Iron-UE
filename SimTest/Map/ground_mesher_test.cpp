@@ -63,6 +63,36 @@ int main()
 		SIMTEST_CHECK(Cx == 0 && Cz > 0 && Bx > 0 && Bz == 0, "the first triangle is a, c, b: a, then south, then east");
 	}
 
+	SIMTEST_SECTION("A hole for the shed's inspection pit");
+	{
+		// A 1.5 x 8 m hole across cell edges: every cell touching it goes (2 x 5 cells), at full detail only;
+		// the points stay.
+		GroundChunkSpec H = S;
+		const double Hx = G.X0 + (I0 + 40) * G.CellSize + 1.3, Hz = G.Z0 + (J0 + 60) * G.CellSize + 0.5;
+		H.Holes.push_back({Hx, Hz, Hx + 1.5, Hz + 8.0});
+		GroundChunkMesh MH;
+		BuildGroundChunk(G, H, MH);
+		SIMTEST_CHECK(MH.Vertices() == M.Vertices(), "the same points");
+		SIMTEST_CHECK(M.Triangles() - MH.Triangles() == 2 * 5 * 2, "2 x 5 cells (two triangles each) left out");
+		SIMTEST_CHECK(GroundCellInHole(H.Holes, Hx - 2.0, Hz, 2.0) && !GroundCellInHole(H.Holes, Hx - 2.4, Hz, 2.0), "a cell touching the hole's edge is in it, one clear of it isn't");
+		// No triangle's middle in the hole.
+		bool Clear = true;
+		for (size_t T = 0; T < MH.Tri.size(); T += 3)
+		{
+			double X = 0, Z = 0;
+			for (int K = 0; K < 3; ++K) X += MH.Pos[size_t(MH.Tri[T + K]) * 3] / 3.0, Z += MH.Pos[size_t(MH.Tri[T + K]) * 3 + 2] / 3.0;
+			Clear = Clear && !(X > Hx && X < Hx + 1.5 && Z > Hz && Z < Hz + 8.0);
+		}
+		SIMTEST_CHECK(Clear, "no ground drawn in the hole");
+		H.Step = 2;
+		BuildGroundChunk(G, H, MH);
+		GroundChunkSpec C2 = S;
+		C2.Step = 2;
+		GroundChunkMesh M2;
+		BuildGroundChunk(G, C2, M2);
+		SIMTEST_CHECK(MH.Triangles() == M2.Triangles(), "coarser steps keep it (far off, nobody sees into it)");
+	}
+
 	SIMTEST_SECTION("Coarser chunks");
 	S.Step = 4;
 	BuildGroundChunk(G, S, M);

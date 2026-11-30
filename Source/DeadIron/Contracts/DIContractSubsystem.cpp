@@ -1,5 +1,7 @@
 #include "Contracts/DIContractSubsystem.h"
 
+#include "Contracts/DIContractPinboard.h"
+
 #include "Contracts/DIContractTest.h"
 #include "Contracts/SDIContractsPage.h"
 #include "DeadIron.h"
@@ -22,6 +24,7 @@
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
@@ -182,6 +185,22 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 {
 	UWorld* W = GetWorld();
 	if (!W) return;
+	// The pinned notes: one set on each noticeboard, on every machine that draws (boards arrive with the
+	// level, and with a guest's copy of it, so they are looked for now and then).
+	SincePins += DeltaTime;
+	if (SincePins >= 1.f && W->GetNetMode() != NM_DedicatedServer)
+	{
+		SincePins = 0.f;
+		if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
+			for (const TWeakObjectPtr<AActor>& B : Shed->Boards())
+				if (B.IsValid() && !ADIContractPinboard::Of(B.Get()))
+				{
+					FActorSpawnParameters PP;
+					PP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+					ADIContractPinboard* Pins = W->SpawnActor<ADIContractPinboard>(ADIContractPinboard::StaticClass(), FTransform::Identity, PP);
+					if (Pins && !Pins->Hang(B.Get())) Pins->Destroy();
+				}
+	}
 	// (The check's guest gives up if the host's check never reaches it.)
 	if (W->GetNetMode() == NM_Client && TestRole() == TEXT("guest"))
 	{
@@ -421,6 +440,22 @@ void UDIContractSubsystem::HostRefund(const FString& Label, int32 Amount)
 	if (!Book || Amount <= 0) return;
 	Book->Refund(ConStd(Label), Amount, Now());
 	if (State) State->MulticastPaid(Label, Amount, Book->Purse());
+	Write();
+}
+
+void UDIContractSubsystem::HostMaxPurse()
+{
+	if (!Book) return;
+	const int32 Was = Book->Purse();
+	Book->MaxPurse(DebugPurse, Now());
+	if (Book->Purse() != Was && State) State->MulticastPaid(TEXT("Debug: max my money"), Book->Purse() - Was, Book->Purse());
+	Write();
+}
+
+void UDIContractSubsystem::HostMaxReputation()
+{
+	if (!Book) return;
+	Book->MaxReputation();
 	Write();
 }
 

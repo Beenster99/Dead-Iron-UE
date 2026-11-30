@@ -63,7 +63,7 @@ void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCom
 	{
 		K->ClaimAim(Best, BookClaim);
 		if (K->ClaimedBy() != BookClaim) return;
-		const FString Keys = FDIPrompts::Key(EDIKey::Interact);   // (its key or pad button, as used: UI/DIPrompts)
+		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		K->SetPrompt(FString::Printf(TEXT("%s: the parts book: order parts, kit and supplies"), *Keys));
 	}
 	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();
@@ -120,6 +120,26 @@ void UDIShopHands::ServerOrder_Implementation(const TArray<FDIShopLine>& Lines)
 	FString Say;
 	const bool bOk = Shop->HostOrder(Lines, Who, Say);
 	ClientSay(Say, bOk);
+}
+
+void UDIShopHands::OrderVehicle(FName Kind, FName Condition) { ServerOrderVehicle(Kind, Condition); }
+
+void UDIShopHands::ServerOrderVehicle_Implementation(FName Kind, FName Condition)
+{
+	// A vehicle from the book's order sheet: stood out by the truck bay by the shed's own order path
+	// (the free first truck, the price, the condition she comes in: Shed/DIShedSubsystem).
+	// (No condition is a new one: a player's order always names one.)
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!Who || !Shed) return;
+	if (!HostNearBook())
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %s ordered a %s from away from the parts book"), *Who->GetName(), *Kind.ToString());
+		return;
+	}
+	FString Say;
+	Shed->HostOrderIn(Kind, Who, Say, Condition.IsNone() ? FName(TEXT("new")) : Condition);
+	if (!Say.IsEmpty()) ClientSay(Say, false);
 }
 
 void UDIShopHands::ServerSendBack_Implementation()

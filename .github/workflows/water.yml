@@ -1,0 +1,22 @@
+name: water
+on:
+  pull_request:
+    paths:
+      - "Tools/water/**"
+      - "Data/Water/**"
+      - ".github/workflows/water.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Tools/water/**"
+      - "Data/Water/**"
+jobs:
+  textures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet numpy pyflakes
+      - name: Water's code
+        run: python3 -m pyflakes Tools/water/make_water_textures.py Tools/water/water_material.py
+      - name: Water's textures
+        run: python3 Tools/water/make_water_textures.py --check

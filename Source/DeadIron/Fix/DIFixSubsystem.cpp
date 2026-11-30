@@ -143,9 +143,10 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (!FParse::Value(FCommandLine::Get(), TEXT("DISeed="), Seed)) Seed = int32(FDateTime::Now().GetTicks() & 0x7fffffff);
 	Stream.Initialize(Seed);
 	FParse::Value(FCommandLine::Get(), TEXT("DIFault="), NextCondition);
-	// [front end] Settings > Gameplay > How she's found (the host's; test runs keep their own).
-	// (A test run keeps the game's own default, as a new player has it: "healthy". The fix test deals its own.)
-	if (NextCondition.IsEmpty()) NextCondition = FDISettings::AppliesThisRun() ? FDISettings::Get().StartFault : FDISettings().StartFault;
+	// A truck stood without a condition asked for is sound. The condition a player's truck is found in
+	// is picked when she is ordered (the parts book's order sheet, UDIShedSubsystem::HostOrderIn); the old
+	// Settings > Gameplay > How she's found is gone (the person, 2026-11-30). The fix test deals its own.
+	if (NextCondition.IsEmpty()) NextCondition = TEXT("healthy");
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
 	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out

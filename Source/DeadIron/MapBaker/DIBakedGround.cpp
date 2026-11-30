@@ -97,6 +97,25 @@ void ADIBakedGround::PostInitializeComponents()
 	// Before anyone logs in (the host's player is placed before BeginPlay): the yard rig to the map's yard.
 	UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld()) return;
+	CarryYardRig();
+	// The shed's inspection pit, where the rig put it: the ground isn't drawn there (Docs/Shed.md "Painted
+	// bays and the pit"; the shed's floor slab covers the cut cells' edge).
+	Holes.clear();
+	static const FName PitTag(TEXT("DIShedPit"));
+	FBox Pit(ForceInit);
+	for (TActorIterator<AActor> It(World); It; ++It)
+		if (It->ActorHasTag(PitTag)) Pit += It->GetComponentsBoundingBox(true);
+	if (Pit.IsValid)
+	{
+		// (A 10 cm margin, as make_terrain.py's; Unreal cm to sim metres: X = x, Y = z.)
+		Holes.push_back({Pit.Min.X / 100.0 - 0.1, Pit.Min.Y / 100.0 - 0.1, Pit.Max.X / 100.0 + 0.1, Pit.Max.Y / 100.0 + 0.1});
+		UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] baked map: no ground drawn under the shed's pit (%.1f, %.1f)..(%.1f, %.1f) m"), Holes[0][0], Holes[0][1], Holes[0][2], Holes[0][3]);
+	}
+}
+
+void ADIBakedGround::CarryYardRig()
+{
+	UWorld* World = GetWorld();
 	const FDIMapInfo* Map = FDIMaps::ForWorld(this);
 	const FDIMapInfo* Estate = FDIMaps::Find(FDIMaps::EstateId);
 	if (!Map || !Estate || Map->Dir == Estate->Dir) return;
@@ -277,6 +296,7 @@ void ADIBakedGround::Plan()
 		S.Cells = ChunkCells;
 		S.Step = C.Want;
 		S.Skirt = 1.5 * C.Want;   // (a coarse neighbour can stand off the fine edge by about its own step's bow)
+		S.Holes = Holes;
 		Async(EAsyncExecution::ThreadPool, [G = Ground, S, Index = O.Value, L = Lock, D = Done, F = InFlight]()
 		{
 			TSharedPtr<DeadIronSim::GroundChunkMesh> M = MakeShared<DeadIronSim::GroundChunkMesh>();

@@ -357,6 +357,9 @@ void UDIWorkshopHands::Local(float Dt)
 	const bool bUseHeld = DI_DOWN(Work);
 	const bool bAltHeld = DI_DOWN(AltWork);
 	const bool bE = DI_PRESSED(Interact);
+	// The left mouse (and the pad's A) is both Work and Interact: one press. E alone is only Interact.
+	const bool bShared = bE && bUse;
+	const bool bPureE = bE && !bUse;
 	const float Wheel = (DI_PRESSED(AdjustUp) ? -1.f : 0.f) + (DI_PRESSED(AdjustDown) ? 1.f : 0.f);
 	bWorkUsed = false;
 	if (Held && !Crane)
@@ -369,7 +372,8 @@ void UDIWorkshopHands::Local(float Dt)
 	else Carry.Hide();
 	if (Crane)
 	{
-		UseCrane(DI_PRESSED(Hook), bUseHeld, bAltHeld, bE);
+		// (Let go with E or {Drop}: the left mouse pumps the handle.)
+		UseCrane(DI_PRESSED(Hook), bUseHeld, bAltHeld, bPureE || DI_PRESSED(Drop));
 		return;
 	}
 	// The mouse wheel at a part hung in the blast or paint room, with anything in hand: turn it on its hook.
@@ -378,13 +382,13 @@ void UDIWorkshopHands::Local(float Dt)
 			if (L->IsHung()) ServerTurnHung(L, Wheel > 0.f ? 1 : -1);
 	switch (InHand)
 	{
-	case EDIWorkTool::Hands: UseHands(bUse, bE); break;
+	case EDIWorkTool::Hands: UseHands(Dt, bUse, bUseHeld, bE, bShared); break;
 	case EDIWorkTool::Spanner:
 	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUseHeld, bAltHeld); break;
-	case EDIWorkTool::Jack: UseJack(bUseHeld, bAltHeld, bE); break;
+	case EDIWorkTool::Jack: UseJack(Dt, bUseHeld, bAltHeld, bE, bShared); break;
 	case EDIWorkTool::Filler: UseFiller(Dt, bUseHeld); break;
 	case EDIWorkTool::Other: break;
-	default: UseSpray(Dt, bUseHeld, bE); break;
+	default: UseSpray(Dt, bUseHeld, bPureE); break;
 	}
 	// Carrying a part: left mouse (not used to fit or hang it) or G puts it down at the square.
 	if (Held && !Crane && (DI_PRESSED(Drop) || (bUse && !bWorkUsed && !(Kit && Kit->WorkPressTaken()))))
@@ -394,8 +398,8 @@ void UDIWorkshopHands::Local(float Dt)
 		else if (Carry.bShown && !DI_PRESSED(Drop)) Say(TEXT("No room there: move the square (mouse wheel, or look at the floor)"));
 		else ServerDrop();
 	}
-	// E at the crane with any tool: take its handle.
-	if (bE && Aim.AtCrane.IsValid() && InHand != EDIWorkTool::Jack && !IsSprayTool(InHand)) ServerPush(Aim.AtCrane.Get());
+	// A click (or E) at the crane with any tool, hands not full: take its handle.
+	if (bE && !Held && !bWorkUsed && Aim.AtCrane.IsValid() && InHand != EDIWorkTool::Jack && !IsSprayTool(InHand)) ServerPush(Aim.AtCrane.Get());
 }
 
 void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
@@ -434,7 +438,7 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	}
 }
 
-void UDIWorkshopHands::UseHands(bool bUse, bool bE)
+void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared)
 {
 	UDITeardownComponent* T = Aim.Truck.Get();
 	if (Held && UseHooks(bUse)) return;
@@ -488,20 +492,57 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 	}
 	if (Aim.AtCrane.IsValid())
 	{
-		Prompt = TEXT("E: take the engine crane's handle (push it about, pump it up, let it down)");
+		Prompt = TEXT("Left mouse: take the engine crane's handle (push it about, pump it up, let it down)");
 		return;
 	}
-	if (!T || Aim.Part.IsNone()) return;
+	if (!T || Aim.Part.IsNone())
+	{
+		HingeHeld = -1.f;
+		return;
+	}
 	const FName P = Aim.Part;
+	if (HingeHeld >= 0.f && (HingeOn.Get() != T || HingePart != P)) HingeHeld = -1.f;   // (looked away)
 	const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), P);
 	const FString Label = TruckLabel(T, P);
 	TArray<FString> Lines;
 	if (Pl && Pl->bHinged)
 	{
-		Lines.Add(FString::Printf(TEXT("E: %s the %s"), T->IsOpen(P) ? TEXT("shut") : TEXT("open"), *Label));
-		if (bE) ServerSetOpen(T, P, !T->IsOpen(P));
+		// A door, the bonnet, a boot lid: a click opens or shuts it; held, it comes off (if it can).
+		const FString Why = T->TakeOffRefusal(P, false);
+		const TCHAR* Verb = T->IsOpen(P) ? TEXT("shut") : TEXT("open");
+		Lines.Add(FString::Printf(TEXT("Left mouse: %s the %s"), Verb, *Label));
+		if (Why.IsEmpty()) Lines.Add(FString::Printf(TEXT("Hold Left mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass));
+		else Lines.Add(FString::Printf(TEXT("The %s: %s"), *Label, *Why));
+		if (bE && !bShared) ServerSetOpen(T, P, !T->IsOpen(P));   // (E alone)
+		if (bShared)
+		{
+			HingeOn = T;
+			HingePart = P;
+			HingeHeld = 0.f;
+			bWorkUsed = true;
+		}
+		else if (HingeHeld >= 0.f)
+		{
+			if (bUseHeld)
+			{
+				HingeHeld += Dt;
+				if (HingeHeld >= HingeHold && Why.IsEmpty())
+				{
+					HingeHeld = -1.f;
+					ServerTakeOff(T, P);
+				}
+			}
+			else
+			{
+				if (HingeHeld < HingeHold) ServerSetOpen(T, P, !T->IsOpen(P));
+				HingeHeld = -1.f;
+			}
+		}
+		Prompt = FString::Join(Lines, TEXT("\n"));
+		return;
 	}
-	else if (!Pl)
+	HingeHeld = -1.f;
+	if (!Pl)
 	{
 		// Her shell: a kind with no bonnet tips her cab for the engine.
 		bool bBonnet = false;
@@ -510,7 +551,7 @@ void UDIWorkshopHands::UseHands(bool bUse, bool bE)
 				bBonnet |= Q.Drawn == DeadIronWorkshop::EDrawn::Bonnet || Q.Drawn == DeadIronWorkshop::EDrawn::Lid;
 		if (!bBonnet)
 		{
-			Lines.Add(FString::Printf(TEXT("E: tip her cab %s"), T->CabUp() ? TEXT("down") : TEXT("up")));
+			Lines.Add(FString::Printf(TEXT("Left mouse: tip her cab %s"), T->CabUp() ? TEXT("down") : TEXT("up")));
 			if (bE) ServerSetCabUp(T, !T->CabUp());
 		}
 		else Lines.Add(FString::Printf(TEXT("Her %s"), *Label));
@@ -586,7 +627,7 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 	}
 }
 
-void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
+void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bShared)
 {
 	// The jacking point nearest where you point (an axle end, an axle's middle, a sill), on a truck near enough.
 	UDITeardownComponent* Best = nullptr;
@@ -621,15 +662,30 @@ void UDIWorkshopHands::UseJack(bool bUp, bool bDown, bool bE)
 		const FString Where = Best->JackPlaceName(BestW);
 		if (Lift < 0.f)
 		{
-			Prompt = FString::Printf(TEXT("Under %s   E: set the jack there"), *Where);
+			Prompt = FString::Printf(TEXT("Under %s   Left mouse: set the jack there"), *Where);
 			if (bE) ServerJack(Best, BestW, true);
+			JackClickHeld = -1.f;   // (the same press, held on, pumps it: not a click to take it away)
 		}
 		else
 		{
-			Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
-				Lift <= 0.01f ? TEXT("   E: take it away") : TEXT(""));
-			if (bE && Lift <= 0.01f) ServerJack(Best, BestW, false);
-			Rate = bUp ? 1.f : (bDown ? -1.f : 0.f);
+			Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Hold Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
+				Lift <= 0.01f ? TEXT("   Left mouse (tapped): take it away") : TEXT(""));
+			// Right down, a click takes it away and a hold pumps (E alone takes it away too).
+			if (bE && !bShared && Lift <= 0.01f) ServerJack(Best, BestW, false);
+			else if (bShared && Lift <= 0.01f) JackClickHeld = 0.f;
+			bool bPump = bUp;
+			if (JackClickHeld >= 0.f)
+			{
+				if (bUp) JackClickHeld += Dt;
+				bPump = bUp && JackClickHeld >= HingeHold;
+				if (!bUp)
+				{
+					if (JackClickHeld < HingeHold && Lift <= 0.01f) ServerJack(Best, BestW, false);
+					JackClickHeld = -1.f;
+				}
+				else if (bPump) JackClickHeld = -1.f;
+			}
+			Rate = bPump ? 1.f : (bDown ? -1.f : 0.f);
 		}
 	}
 	else if (bTruckNear)
@@ -662,7 +718,7 @@ void UDIWorkshopHands::UseCrane(bool bHook, bool bPumpHeld, bool bReleaseHeld, b
 	}
 	const FVector Hook = C->HookPoint()->GetComponentLocation();
 	TArray<FString> Lines;
-	Lines.Add(TEXT("Pushing the engine crane   Walk: push it   E: let go"));
+	Lines.Add(TEXT("Pushing the engine crane   Walk: push it   E or {Drop}: let go"));
 	const bool bOver = C->Rig().Overloaded(C->LoadKg());
 	FString Pumping = bReleaseHeld ? TEXT("Letting the boom down") : bPumpHeld ? (bOver ? TEXT("Too heavy: the pump won't lift it") : C->Rig().AtTop() ? TEXT("Right up") : TEXT("Pumping it up")) : FString();
 	Lines.Add(FString::Printf(TEXT("Left mouse: pump the handle   Right mouse: release button (let it down)   Hook %.2f m up%s%s"),
@@ -935,7 +991,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 			const FName Part(UTF8_TO_TCHAR(M.Place.c_str()));
 			const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Part);
 			const UStaticMeshComponent* C = T->MeshOf(Part);
-			if (!Pl || !C || !C->IsVisible()) continue;
+			if (!Pl || !ADITruck::PartShown(C)) continue;
 			const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, M.Bolt, C);
 			const FVector To = At - Aim.Eye;
 			const double D = To.Size();

@@ -11,6 +11,8 @@ A truck with a winch can pull herself out, pull another truck, or right one lyin
 
 ![ranger-winch] Her winch and hook sit at her front.
 
+Look for the red hook hanging on her front bumper, the cable running into the winch behind it: on the Scout and the Wayfarer it is in the middle of the bumper, on the big trucks between the frame horns.
+
 ## The hook
 
 - **H** with empty hands at her front: take her hook. Walk out with it; the cable pays out behind you.
@@ -28,4 +30,10 @@ A truck with a winch can pull herself out, pull another truck, or right one lyin
 
 ## Towing and righting
 
-Hook another truck's tow point and wind in to tow her. On a truck lying on her side, hook her uppermost rail and wind: she is pulled back onto her wheels.
+To tow another truck:
+
+1. Stop with your nose toward her and your brakes on.
+2. Take your hook (**H** looking at it on your bumper), walk to her and put it on one of her tow points (**H** looking at it: the prompt names it). Her front and rear towing eyes are low on her bumpers.
+3. Let her handbrake off (or someone sits in her and steers), start your engine and hold **U** beside your winch, or in your seat. She is drawn toward you.
+
+For a steady tow behind you as you drive, use the kinetic rope from your kit between your rear tow hook and her front ([[recovery-kit]]). On a truck lying on her side, hook her uppermost rail and wind: she is pulled back onto her wheels.

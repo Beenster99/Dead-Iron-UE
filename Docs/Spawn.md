@@ -13,12 +13,12 @@ Owner: the spawn thread ("Fix truck and player spawn"); the empty start and the 
   The title's camera start (tagged `Title`) is never used for a character: `ADIGameMode::ShouldSpawnAtStartSpot`
   refuses it once playing, and Start Solo clears the controller's old start spot. (0.1.0 dropped the
   player from the title camera's height, 9 m up.)
-- An empty yard: a lonely shed, as in Dead Iron. The player walks up to the shed's noticeboard and orders
-  the vehicle they start in (Docs/Shed.md "The noticeboard"); it stands in the truck bay, drawn from her
+- An empty yard: a lonely shed, as in Dead Iron. The player walks up to the parts book beside the shed's noticeboard and orders
+  the vehicle they start in (Docs/Shop.md "The Vehicles chapter"); it stands in the truck bay, drawn from her
   imported model, on her wheels. A level whose shed has no noticeboard yet (not dressed since) still gets
   the Ranger in the bay at the start, and so do the hands-off tests, all but the spawn check and the start
   check (`-DISpawnTest`, `-DIStartTest`), which order theirs at the board.
-- **L** near a truck on her side or roof (within 9 m), or in her seat, stands her back on her wheels
+- **Backspace** near a truck on her side or roof (within 9 m), or in her seat, stands her back on her wheels
   (`ADITruck::RightHer`, host; `DeadIronSim::TruckSim::Right`). The prompt says so. Rebindable in
   Settings > Controller > Keys. The start's truck (the bay's, or the one placed near the start) rights herself if she goes over in her first 3 to 10 s; other trucks, such as a recovery job's, are left as placed.
 
@@ -60,7 +60,7 @@ It runs once per built map (Yard, and the Estate when built) and ends `SPAWN TES
 `-DIStartTest` (`Game/DIStartTest.*`, `Tools/start_test.ps1`): what a new player does, with the real key
 events of their own bindings. From the title it presses Start Solo, takes the truck by the start
 (`ADIStartTest::OrderTruck`: the shed's noticeboard once that is in), checks she is found healthy (the
-default of Settings > Gameplay > How she's found), then on foot puts the trolley jack under her left
+a truck stood with no condition asked for is sound), then on foot puts the trolley jack under her left
 sill and pumps her up and lets her down (the jack in hand on screen, its model under her clear of the
 tyres), stands at her door, checks the prompt says how to get in, presses Board, checks the cab's hint
 says to turn the master switch on, presses Master, holds Starter until she runs, lets the handbrake off,
