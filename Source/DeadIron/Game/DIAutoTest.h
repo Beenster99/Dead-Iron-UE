@@ -38,6 +38,10 @@ private:
 	// Guest: where our character started.
 	FVector Start = FVector::ZeroVector;
 	bool bHaveStart = false;
+	// Guest: the way it walks, turned a quarter when something stops it (a wall, a bench).
+	FVector WalkDir = FVector::ZeroVector;
+	FVector LastPos = FVector::ZeroVector;
+	double StuckFor = 0.0, NextNote = 30.0;
 	// Perf.
 	double PerfSum = 0.0, PerfWorst = 0.0;
 	int32 PerfFrames = 0;
