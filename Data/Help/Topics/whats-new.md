@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## 0.5.2
+
+- **The ground is back**: the estate's ground, ruts and inspection pit draw properly again, so trucks sit on the ground instead of sinking into it.
+
 ## 0.5.1
 
 - **Fixes for co-op**: the parts book orders every condition of truck again, the pinboard and dials look right, the inspection pit is open, parts pick up and put down with one click each, and you can push the trailer and climb a truck's side ([[shop]], [[coop]]).
