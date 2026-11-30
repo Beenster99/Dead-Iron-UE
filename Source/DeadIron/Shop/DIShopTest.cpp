@@ -186,7 +186,10 @@ void ADIShopTest::TickHost()
 		const int32 DrivePage = C.PageOf(DeadIronShop::EAisle::Parts, "ranger", "drivetrain", SDIShopBook::LinesPerPage);
 		Page->OpenSection(DeadIronShop::EAisle::Parts, TEXT("ranger"), TEXT("drivetrain"));
 		if (Page->PageNumber() != DrivePage || DrivePage < 2 || Page->Rows() < 3) { Fail(TEXT("contents"), FString::Printf(TEXT("the Ranger's drivetrain: page %d (the contents say %d), %d lines"), Page->PageNumber(), DrivePage, Page->Rows())); return; }
-		// Two vehicles ticked in the drop-down list both, and only those.
+		// Two vehicles ticked in the drop-down list both, and only those. (Every section again first: the
+		// drivetrain stays ticked from the line above, as it does for a player, and build 9's check counted
+		// two drivetrains against two whole vehicles.)
+		Page->SetGroup(FString());
 		Page->SetKind(TEXT("ranger"));
 		Page->ToggleKind(TEXT("scout"));
 		DeadIronShop::Filter Two;
