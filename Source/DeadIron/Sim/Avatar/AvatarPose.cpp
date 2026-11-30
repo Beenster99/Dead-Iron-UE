@@ -163,7 +163,7 @@ void FPoser::SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wris
 	V3 Wrist = WristIn;
 	V3 Fi = FingersIn.Normalized();
 	// (Twice with a palm target: once to find the forearm, again with the wrist bent no further than it can.)
-	for (int Pass = 0; Pass < (PalmAt ? 2 : 1); ++Pass)
+	for (int Pass = 0; Pass < (PalmAt ? 4 : 1); ++Pass)
 	{
 		if (PalmAt) Wrist = WristFor(Side, *PalmAt, Fi, PalmIn);
 		const V3 D0 = Wrist - S;
@@ -388,7 +388,7 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 		if (T.bOn)
 		{
 			const V3 At = In.bSeated ? Out.Eye + T.At : T.At;
-			const double K = bFirst || HandBlend[s] <= 0.0 ? 1.0 : Ease(18.0, Dt);
+			const double K = bFirst || HandBlend[s] <= 0.0 ? 1.0 : Ease(In.bSeated ? 30.0 : 18.0, Dt);
 			HandAt[s] = Lerp(HandAt[s], At, K);
 			HandFingers[s] = Lerp(HandFingers[s], T.Fingers.Normalized(), K).Normalized();
 			HandPalmS[s] = Lerp(HandPalmS[s], T.Palm.Normalized(), K).Normalized();

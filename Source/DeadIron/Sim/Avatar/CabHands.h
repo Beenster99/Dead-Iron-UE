@@ -39,7 +39,7 @@ public:
 	// Each hand keeps to its own side of the rim, below the top (Dead Iron's wheel is far from the seat:
 	// over the top is out of a man's reach): from Near to Far radians round from twelve, at quarter to
 	// three when she runs straight; past either end it lets go and takes a new hold.
-	static constexpr double Near = 0.95, Home = 1.57, Far = 2.65, Regrip = 1.3;
+	static constexpr double Near = 1.3, Home = 1.57, Far = 2.75, Regrip = 1.2;
 	// Her cab floor under his heels, below his eye (cm): Data/Avatar/seats.json per kind, checked against
 	// her model by SimTest/Avatar.
 	double FloorBelowEye = 112.0;
