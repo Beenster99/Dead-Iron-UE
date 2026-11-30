@@ -152,7 +152,8 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
   which drew the burns as an opaque painted ribbon in 0.3.0-b5); the rest is the water itself, so the
   stony bed shows through; no foam line along the banks, and the glint fades where the depth
   (TEXCOORD_1.y) runs out at the edges, so the banks are soft;
-- peat brown: the burns' absorption (0.8, 1.7, 3.6 per m, red, green, blue) with next to no scattering,
+- peat brown: the burns' absorption (0.8, 1.7, 3.6 per m, red, green, blue; handed to Single Layer Water
+  per centimetre, times 0.01, as it takes them: given per metre, build 9's 30 cm burn drew solid dark brown) with next to no scattering,
   and that grey (0.008, 0.007, 0.006), make shallow water clear amber over the gravel and deep pools whisky brown to
   near black, from the real depth behind the surface; the sea absorbs red first (0.45, 0.09, 0.07);
 - a real water's reflection: specular 0.255 (water's 2% straight on, rising to a mirror at a low angle),

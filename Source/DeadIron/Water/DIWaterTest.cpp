@@ -259,6 +259,19 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			const bool bFord = Wt && Wt->At(FordAt.X / 100.0, FordAt.Y / 100.0, F);
 			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford water: at the ford's middle %s, its design %.2f m; wheels%s"),
 				bFord ? *FString::Printf(TEXT("surface %.2f m, %.2f m deep"), F.Surface, F.Depth) : TEXT("NO WATER"), FordAt.Z / 100.0, *Each);
+			// (Build 9: her feet stood 0.5 m above the ford's water. What is under the ford's middle and under
+			// her: the drawn ground (a trace down, and what it hit) and the estate's own ground heights.)
+			auto Under = [&](const FVector& P) {
+				FHitResult Hit;
+				FCollisionQueryParams Q(TEXT("DIWaterTestUnder"), true, T);
+				const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, FVector(P.X, P.Y, P.Z + 1000.0), FVector(P.X, P.Y, P.Z - 2000.0), ECC_Visibility, Q);
+				const ADIEstate* Est = ADIEstate::Find(this);
+				return FString::Printf(TEXT("traced %s, estate ground %.2f m"),
+					bHit ? *FString::Printf(TEXT("%.2f m on %s"), Hit.ImpactPoint.Z / 100.0, Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("?")) : TEXT("nothing"),
+					Est ? Est->GroundZ(P) / 100.0 : -1.0);
+			};
+			UE_LOG(LogDeadIron, Display, TEXT("water test: mid-ford ground: the ford's middle %s; under her %s; the way here %s to %s"),
+				*Under(FordAt), *Under(T->GetActorLocation()), *From.ToString(), *To.ToString());
 		}
 		if (!bShotWake && Past > 700.0)
 		{

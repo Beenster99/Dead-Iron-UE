@@ -293,12 +293,16 @@ def build(est, mpc, mpc_names):
     mel.connect_material_property(edge, "", unreal.MaterialProperty.MP_SPECULAR)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
-        # (Per metre. A peaty burn is clear tea: next to no silt to scatter (and what there is scatters
-        # every colour about alike, so the water itself is never painted a colour), strongly absorbing blue, so a
+        # (Written per metre, and handed over per CENTIMETRE, as Single Layer Water takes them (Unreal's
+        # own unit, as the Water plugin's materials scale theirs by 0.01): given per metre they were a
+        # hundred times too strong, and build 9's 30 cm burn drew as solid dark brown with no bed.
+        # A peaty burn is clear tea: next to no silt to scatter (and what there is scatters every colour
+        # about alike, so the water itself is never painted a colour), strongly absorbing blue, so a
         # hand's depth is pale amber over the stones and a pool a metre deep goes whisky brown. The sea and
         # lochs absorb the red first, grey-green with a little scattering.)
-        g.link(g.lerp(g.const((0.02, 0.045, 0.04)), g.const((0.008, 0.007, 0.006)), burn), so, "ScatteringCoefficients")
-        g.link(g.lerp(g.const((0.45, 0.09, 0.07)), g.const((0.8, 1.7, 3.6)), burn), so, "AbsorptionCoefficients")
+        per_cm = g.const(0.01)
+        g.link(g.mul(g.lerp(g.const((0.02, 0.045, 0.04)), g.const((0.008, 0.007, 0.006)), burn), per_cm), so, "ScatteringCoefficients")
+        g.link(g.mul(g.lerp(g.const((0.45, 0.09, 0.07)), g.const((0.8, 1.7, 3.6)), burn), per_cm), so, "AbsorptionCoefficients")
     except Exception as e2:  # noqa: BLE001
         est.warn("single layer water output not set: %s" % e2)
 

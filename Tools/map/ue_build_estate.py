@@ -878,8 +878,10 @@ def water_material(mpc, mpc_names):
     mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_OPACITY)
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
-        g.link(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), so, "ScatteringCoefficients")
-        g.link(g.lerp(g.const((0.35, 0.12, 0.07)), g.const((1.6, 2.2, 3.2)), burn), so, "AbsorptionCoefficients")
+        # (Per centimetre, as Single Layer Water takes them: the per-metre values times 0.01.)
+        per_cm = g.const(0.01)
+        g.link(g.mul(g.lerp(g.const((0.05, 0.09, 0.08)), g.const((0.06, 0.04, 0.02)), burn), per_cm), so, "ScatteringCoefficients")
+        g.link(g.mul(g.lerp(g.const((0.35, 0.12, 0.07)), g.const((1.6, 2.2, 3.2)), burn), per_cm), so, "AbsorptionCoefficients")
     except Exception as e2:  # noqa: BLE001
         warn("single layer water output not set: %s" % e2)
     # A spate raises the burns (MPC_Weather FloodRise, metres).
