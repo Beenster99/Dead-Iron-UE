@@ -135,6 +135,26 @@ gearbox taken off takes its oil with it. Litres: gearbox 4.5 (heavy) / 2.5 (ligh
 fluid 0.6 / 0.4. `TopUpGearbox`, `TopUpAxle`, `TopUpBrakeFluid`, `BleedBrakes`. Leaks run onto the ground
 through the leaks' `HostSpill` (Docs/Leaks.md): `GearOilLeakAt`, `BrakeFluidLeakAt` by wheel.
 
+## Topping up and bleeding
+
+Two bottles in the Shed Shop's consumables (Data/Kit/items.json, Data/Shop/shop.json), drawn as see-through
+bottles like the engine oil's (Sim/Kit/Fluids `OilBottle`, Kit/DIFluidCan): **gear oil** (2 litres, red label)
+and **brake fluid** (half a litre, white with a blue label). Four places on her (Fix/DIFixTypes.h
+`EDIServicePoint`), each found on her own part's mesh (Fix/DIFixComponent `PointAt`), so a kind with the part
+drawn has the place and nothing is listed by hand:
+
+- `GearPlug` on the gearbox's right side and `AxlePlug` on the back of `axle1`: empty hands take the plug out
+  (Sim/Fix `SetCap` "gearPlug"/"axlePlug"), the panel shows the level (`GearPlugLevel`, `AxlePlugLevel`), and
+  gear oil poured there tops that one up (`Pour` "gearOil": the gearbox when its plug is out, else the axle).
+- `BrakeCap` on the master cylinder, under the bonnet: the reservoir is see-through, so its level shows with
+  the cap on; off, brake fluid tops it up (`Pour` "brakeFluid").
+- `BleedNipple` behind `drum2`: the spanner held there is a one-man bleed (`BleedNipple`, `BleedBrakes`), a
+  full bleed in `bleedFull` seconds (8, Data/Fix/fix.json); the panel shows bubbles, then clean fluid. It
+  uses fluid from the reservoir and gives nothing when the reservoir is dry.
+
+Pour rates (litres a second): gear oil 0.25, brake fluid 0.12. SimTest gear_faults_test tops up both oils and
+bleeds air out; the editor fix test's `running-fillers` step finds the four places and works the plug and nipple.
+
 ## Dealt by age
 
 New trucks stay sound. `GearWear(kind, age, random)` picks the running gear faults an old truck has picked up:

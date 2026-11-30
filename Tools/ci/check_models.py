@@ -28,6 +28,8 @@ SELF_DRAWN = {
     "jerry": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "water": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "engineOil": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
+    "gearOil": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
+    "brakeFluid": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     # (The drain tub and waste drum are fluid cans of their own shapes: Fluids DrainTub, WasteDrum.)
     "drainTub": ("DIDrainTub", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "wasteDrum": ("DIDrainTub", "Source/DeadIron/Sim/Kit/Fluids.cpp"),

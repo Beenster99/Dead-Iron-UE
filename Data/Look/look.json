@@ -113,6 +113,14 @@
    "name": "Can of engine oil",
    "about": "Tops up an engine's oil"
   },
+  "kit:gearOil": {
+   "name": "Bottle of gear oil",
+   "about": "Tops up a gearbox or a rear axle at its level plug"
+  },
+  "kit:brakeFluid": {
+   "name": "Bottle of brake fluid",
+   "about": "Tops up the brake fluid reservoir; bleeding the brakes uses it"
+  },
   "kit:drainTub": {
    "name": "Drain tub",
    "about": "Slid under a sump plug or radiator tap, catches the old oil or coolant as it drains"

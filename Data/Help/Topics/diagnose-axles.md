@@ -37,8 +37,8 @@ Noises that follow her road speed, not her revs, come from the axles, shafts and
 **What it is:** Her rear axle is low on oil.
 
 **Find it and fix it**
-1. Under her: take out the rear axle's filler plug with the torque wrench and feel inside: no oil up to the hole.
-2. Pour gear oil in from a can of gear oil until it runs out of the filler hole, then put the plug back.
+1. Under her, at the back of the rear axle's middle: look at the filler plug and **Left mouse** with empty hands to take it out. The panel says how far down the oil is.
+2. Bring a bottle of gear oil (the Shed Shop sells it, 2 litres) and hold **Left mouse** at the hole until she takes no more, then put the bottle down and **Left mouse** to screw the plug back in.
 3. Look at the inside of each rear wheel for oil: a wet backplate means a leaking half shaft seal.
 
 ## Broken half shaft

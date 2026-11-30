@@ -82,6 +82,28 @@
    "for": "The sump"
   },
   {
+   "id": "gearOil",
+   "name": "Gear oil",
+   "pack": "2 litre bottle",
+   "unit": "litre",
+   "amount": 2,
+   "kg": 2,
+   "price": 3,
+   "kit": "gearOil",
+   "for": "The gearbox and the rear axle, at their level plugs"
+  },
+  {
+   "id": "brakeFluid",
+   "name": "Brake fluid",
+   "pack": "Half litre bottle",
+   "unit": "litre",
+   "amount": 0.5,
+   "kg": 0.6,
+   "price": 2,
+   "kit": "brakeFluid",
+   "for": "The brake fluid reservoir, and bleeding the brakes"
+  },
+  {
    "id": "penetratingOil",
    "name": "Penetrating oil",
    "pack": "Half litre can",

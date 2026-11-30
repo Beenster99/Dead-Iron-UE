@@ -105,6 +105,20 @@ void ADIFluidCan::BuildShape()
 		Opacity = 0.14f;
 		Roughness = 0.12f;
 	}
+	else if (K == TEXT("gearOil"))
+	{
+		// (Gear oil: a smaller natural bottle, its label and cap a deep red.)
+		LabelColour = FLinearColor(0.45f, 0.06f, 0.04f);
+		CapColour = LabelColour;
+	}
+	else if (K == TEXT("brakeFluid"))
+	{
+		// (Brake fluid: a small white bottle with a blue label and cap.)
+		Tint = FLinearColor(0.92f, 0.92f, 0.9f);
+		LabelColour = FLinearColor(0.08f, 0.2f, 0.55f);
+		CapColour = LabelColour;
+		Opacity = 0.4f;
+	}
 	else if (K == TEXT("drainTub"))
 	{
 		// (The drain tub: black plastic, a little see-through at its thin walls; open, so what's in it shows from above.)

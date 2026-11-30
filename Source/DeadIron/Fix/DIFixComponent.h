@@ -104,6 +104,8 @@ public:
 	FString HostSetDrain(bool bOpen);
 	// Her radiator's drain tap opened or shut by hand (Docs/Fix.md "Oil changes and coolant flushes").
 	FString HostSetRadTap(bool bOpen);
+	// The spanner held on her bleed nipple for Seconds (Docs/RunningGear.md "Topping up and bleeding").
+	FString HostBleedBrakes(float Seconds);
 	FString HostDryStarter(float Seconds);
 	FString HostInflate(int32 Wheel, float Seconds);
 	// Deals her a condition afresh (DI.Fault, the tests): she is made as found. Says what was dealt.

@@ -1,6 +1,6 @@
 {
   "_note": "Find, fix and start: the tools' numbers (Dead Iron CONFIG.tools and the dash's lamps at 64766a9; Docs/Fix.md). Litres, seconds, bar, deg C, m/s.",
-  "cans": { "jerry": 20, "water": 10, "engineOil": 5, "pour": { "jerry": 2.5, "water": 1.2, "engineOil": 0.5 }, "radiator": 18, "sump": 12 },
+  "cans": { "jerry": 20, "water": 10, "engineOil": 5, "pour": { "jerry": 2.5, "water": 1.2, "engineOil": 0.5, "gearOil": 0.25, "brakeFluid": 0.12 }, "bleedFull": 8, "radiator": 18, "sump": 12 },
   "pump": { "perSecond": 0.11 },
   "boosterSlipSpeed": 1.5,
   "dash": { "tempWarn": 98, "oilWarn": 1.0 },

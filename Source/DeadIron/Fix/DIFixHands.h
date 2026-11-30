@@ -122,6 +122,9 @@ private:
 	// Her radiator's drain tap, by hand (Docs/Fix.md "Oil changes and coolant flushes").
 	UFUNCTION(Server, Reliable)
 	void ServerRadTap(UDIFixComponent* F, bool bOpen);
+	// The spanner held on her bleed nipple for Seconds (Docs/RunningGear.md "Topping up and bleeding").
+	UFUNCTION(Server, Unreliable)
+	void ServerBleedBrakes(UDIFixComponent* F, float Seconds);
 	// The carried drain tub tipped into the waste drum's funnel for Seconds.
 	UFUNCTION(Server, Unreliable)
 	void ServerTipWaste(ADIDrainTub* Drum, float Seconds);
