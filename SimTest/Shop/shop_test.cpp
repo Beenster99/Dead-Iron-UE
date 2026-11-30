@@ -234,6 +234,14 @@ int main()
 		SIMTEST_CHECK(C.Price(*H, EGrade::Used) == H->Price, "only comes new");
 		Line L{"upgrade/helperSprings", 1, EGrade::New, ""};
 		SIMTEST_CHECK(C.CanOrder({L}, 139) == ERefusal::CantAfford && C.CanOrder({L}, 140) == ERefusal::None && C.PlaceOf(L) == "upg_helperSprings", "ordered from the purse like a part");
+		// V6: sold from a contract tier (upgrades.json `tier`).
+		const Item* A = C.Find("upgrade/aFrame");
+		SIMTEST_CHECK(H && H->Tier == 1 && TierWhy(*H, 1).empty(), "helper springs are on sale from the start");
+		SIMTEST_CHECK(A && A->Tier == 5 && !TierWhy(*A, 4).empty() && TierWhy(*A, 5).empty(), "the A-frame only once tier 5 is open, and the book says why");
+		bool bTierLine = false;
+		if (A)
+			for (const std::string& D : C.Details(*A)) bTierLine = bTierLine || D.find("tier 5") != std::string::npos;
+		SIMTEST_CHECK(bTierLine, "its details say when it comes on sale");
 	}
 
 	SIMTEST_SECTION("The book's contents and its drop-downs");

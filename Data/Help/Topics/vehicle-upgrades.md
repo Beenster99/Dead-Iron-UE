@@ -3,7 +3,7 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches
+keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
 keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB
 covers: Docs/VehicleUpgrades.md
 ---
@@ -67,6 +67,31 @@ Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has i
 [[recovery-gear]]. The Carrier's hauling kits (deck winch, hydraulic ramps, tilt bed, deck extensions,
 lashing points) are on [[carrier-deck]]; the towing kits on [[towing-kits]]; the Sixty low trailer's on
 [[low-trailer]].
+
+## When they come on sale
+
+Upgrades open with the work. Each one is sold from a contract **tier**: the simple bolt-ons (helper
+springs, lamps, gauges, road tyres, the tea stove) straight away; the bigger kit as your reputation
+opens tiers 2, 3 and 4; the Drover's twin wrecker booms and the Thane's A-frame only at tier 5. The
+parts book shows a locked upgrade's line, **On sale: once tier N contracts are open**, and won't add it
+to the order until then. Your reputation, and the tier it has opened, are on the noticeboard
+([[contracts]]).
+
+Prices follow the pay: no upgrade costs more than about a dozen hours of the work that opens it, and
+whatever a contract needs (lamps for a night callout, a crane for an engine out, a boom for a big
+incident) is on sale by the time that contract is offered.
+
+## Your trucks: the build sheet
+
+**Esc** > **Your trucks** lists every truck with her build sheet: the weight of her upgrades against
+what her engine can carry, then one line for each upgrade with what it does in words ("rear springs
+35 % stiffer", "lifts 900 kg close in, out to 3.6 m") and its state:
+
+- **sound**: doing all of it;
+- **worn: gives 60 % of it**: bent or rusted, and doing that much until it is repaired;
+- **worn out**: doing nothing until it is repaired;
+- **does nothing**: it needs another upgrade on her to work, and says which (air horns without the
+  onboard compressor).
 
 ## On sale now
 

@@ -31,6 +31,7 @@
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
 #include "Sim/VehicleUpgrades/GroundKit.h"
+#include "Sim/VehicleUpgrades/BuildSheet.h"
 #include "Sim/VehicleUpgrades/VehicleUpgrades.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "DIVehicleUpgradeSubsystem.generated.h"
@@ -60,6 +61,9 @@ public:
 
 	// Every machine: the upgrades on a truck now, with how much of its effect each still gives (1 sound).
 	DeadIronVehicleUpgrades::Fitted FittedOn(const ADITruck* Truck) const;
+	// (V6) Every machine: her build sheet (Sim/VehicleUpgrades/BuildSheet), what is on her and what each
+	// changed, weighed against her allowance: the pause menu's Your trucks page.
+	DeadIronVehicleUpgrades::Sheet SheetOf(const ADITruck* Truck) const;
 	// (V4) Every machine: the upgrade parts on a truck that work now ("upg_spotLamps"): on her, not worn
 	// out, and with what they need on her too (air horns and the tyre pressure kit the compressor).
 	TSet<FName> WorkingParts(const ADITruck* Truck) const;
