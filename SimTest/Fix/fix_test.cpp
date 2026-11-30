@@ -353,6 +353,11 @@ int main()
 		const DeadIronKit::ItemKind* Jerry = Items.Find("jerry");
 		const DeadIronKit::ItemKind* Meter = Items.Find("multimeter");
 		SIMTEST_CHECK(Jerry && Meter, "the jerry can and the multimeter are in it");
+		// An id that has been an Unreal FName may come back in another case ("water" as "Water": the parts
+		// book said "nothing to carry it home in" for water, 0.5.2). Still found, and no two ids differ only by case.
+		const DeadIronKit::ItemKind* Water = Items.Find("water");
+		SIMTEST_CHECK(Water && Items.Find("Water") == Water && Items.Find("WATER") == Water && Items.Find("EngineOil") == Items.Find("engineOil") && !Items.Find("watr"), "a thing of the kit is found whatever the case of its id");
+		SIMTEST_CHECK(Water && Water->Name == "Big bottle of water" && Water->Capacity == 10, "water comes as a big 10 litre bottle");
 		if (Jerry && Meter)
 		{
 			SIMTEST_NEAR(Items.MassOf(*Jerry, Jerry->Capacity), 4 + 0.84 * 20, 1e-9, "a full jerry can weighs 20.8 kg");

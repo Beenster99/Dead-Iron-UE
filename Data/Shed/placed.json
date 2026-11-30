@@ -1510,11 +1510,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -2807,6 +2807,184 @@
       20.0
      ],
      "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
     }
    ],
    "pit": {
@@ -3106,6 +3284,20 @@
      "size": [
       685.0,
       730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "label": "Delivery pad",
+     "size": [
+      300,
+      290,
       25
      ],
      "skin": "yard_concrete"
@@ -4463,11 +4655,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -5759,6 +5951,184 @@
       20.0
      ],
      "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
     }
    ],
    "pit": {
@@ -6057,6 +6427,20 @@
      "size": [
       685.0,
       730.0,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "label": "Delivery pad",
+     "size": [
+      300,
+      290,
       25
      ],
      "skin": "yard_concrete"
@@ -7414,11 +7798,11 @@
     {
      "collide": "none",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
-      1050.0,
+      500.0,
       5.2
      ],
      "marker": "DIShopDelivery",
@@ -8652,6 +9036,184 @@
       1160.0,
       10.0
      ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -336.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge west",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -64.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery edge east",
+     "size": [
+      8.0,
+      280.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      364.0
+     ],
+     "kind": "line",
+     "label": "delivery edge front",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      636.0
+     ],
+     "kind": "line",
+     "label": "delivery edge back",
+     "size": [
+      264.0,
+      8.0
+     ],
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -313.14,
+      613.14
+     ],
+     "kind": "line",
+     "label": "delivery hatch 1",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -284.85,
+      584.85
+     ],
+     "kind": "line",
+     "label": "delivery hatch 2",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -256.57,
+      556.57
+     ],
+     "kind": "line",
+     "label": "delivery hatch 3",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -228.28,
+      528.28
+     ],
+     "kind": "line",
+     "label": "delivery hatch 4",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -200.0,
+      500.0
+     ],
+     "kind": "line",
+     "label": "delivery hatch 5",
+     "size": [
+      8.0,
+      356.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -171.72,
+      471.72
+     ],
+     "kind": "line",
+     "label": "delivery hatch 6",
+     "size": [
+      8.0,
+      276.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -143.43,
+      443.43
+     ],
+     "kind": "line",
+     "label": "delivery hatch 7",
+     "size": [
+      8.0,
+      196.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -115.15,
+      415.15
+     ],
+     "kind": "line",
+     "label": "delivery hatch 8",
+     "size": [
+      8.0,
+      116.87
+     ],
+     "yaw": -45.0,
+     "z": 5.0
+    },
+    {
+     "centre": [
+      -86.86,
+      386.86
+     ],
+     "kind": "line",
+     "label": "delivery hatch 9",
+     "size": [
+      8.0,
+      36.87
+     ],
+     "yaw": -45.0,
      "z": 5.0
     }
    ],
