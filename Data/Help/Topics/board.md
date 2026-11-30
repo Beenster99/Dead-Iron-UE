@@ -10,12 +10,12 @@ The whiteboard on the shed wall walks the team through finding what is wrong wit
 
 ## Using the board
 
-1. Walk up to the whiteboard and look at it: **E** (or **A** on a pad) opens it.
-2. Pick the **bay** from the drop-down at the top (1 to 4). The board shows the job card for the vehicle standing in that bay; each bay keeps its own card.
+1. Walk up to the whiteboard on the shed's west wall and look at it: **Left mouse** or **E** (**A** on a pad) opens it.
+2. Pick the **bay** from the drop-down at the top (1 to 4; bay 3 is the one over the pit). The board shows the job card for the vehicle standing in that bay. Each vehicle keeps her own card, so it follows her if she moves bays.
 3. Pick what she does: **She won't start**, **She runs badly**, **A tyre or wheel is wrong** and so on.
 4. The board asks a question and says where on her to look and what to use. Go and do it, then answer.
-5. Suspects that can't give your answer are struck off, with the answer that did it. When one is left and what you found points to it, the card says **Found**, with a link to how to fix it.
-6. Put it right and try her. Still the same? Press **Fixed it, try again**: the card starts over without that suspect (old trucks often have more than one fault).
+5. Suspects that can't give your answer are struck off, with the answer that did it. When one is left and what you found points to it, the card says **Found**; F1 help has how to put it right.
+6. Put it right, then press **Fixed it: try her again**. The card starts over without that suspect, so if she still won't go the board carries on looking (old trucks often have more than one fault). **New card** starts afresh for something else she does.
 
 Nothing on the board can harm a truck. Any answer can be changed, any test done again, and **Can't do this now** skips a test you can't do yet.
 
@@ -25,7 +25,9 @@ Do a test on the truck and its answer goes on that truck's card by itself, marke
 
 ## Together
 
-Everyone in the shed sees the same card and anyone can answer; each answer shows who gave it. The card goes with the save. Take the **clipboard** off its hook beside the board for a job out on the estate: it carries the same cards.
+Everyone sees the same card, on the whiteboard and on the panel, and anyone can answer; each answer shows who gave it. The cards and the casebook go with the save.
+
+For a truck out on the estate, take the **clipboard** off its hook beside the board (**Left mouse**, like anything you carry). With it in your hands, stand by a truck and press **Left mouse** or **E**: her card opens, the same card the board keeps. Put the clipboard down by its hook and it hangs itself back up.
 
 ## Guided or the whole chart
 
@@ -33,6 +35,6 @@ The board asks one question at a time, best first. **Whole chart** shows every q
 
 ## The casebook
 
-Every card that ends **Found** goes in the casebook on the board: the vehicle, what she did, what it was, and how many questions it took.
+Every fault the team puts right with **Fixed it** goes in the casebook (the **Casebook** button at the top): the vehicle, what she did, what it was, who worked it and how many answers it took.
 
 > The board never peeks: it only knows what you found out. If you're truly stuck, F1 at the truck opens "What's wrong with her?", the cheat ([[diagnose]]).

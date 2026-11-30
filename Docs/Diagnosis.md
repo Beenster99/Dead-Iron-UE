@@ -105,3 +105,50 @@ must end "nothing" on every card. It prints how many questions the cards took (D
 (every chart whole, one section per symptom: suspects, what each part does, every question with its "why
 we ask" and what each answer leaves in; one page, so it never outranks the hand-written topics in search). The Help CI runs it with `--check`, so the board and help can't disagree.
 Suspects' names are their Fix/Diagnosis rows' (`Name`), which keep their `## ` headings (diagnosis_test).
+
+### The board in the shed (stage D1)
+
+**The models** (Blender scripts, committed with their .glb; no engine shapes): the whiteboard,
+`Tools/diagnosis/blender_board.py` → `Data/Diagnosis/Models/fault_board.glb` (1.5 x 1.0 m white enamel in a
+brushed aluminium frame, grey corner caps, a navy header strip, a pen tray with three markers and an eraser,
+two wall brackets, and a steel hook on the wall at its right). It is a shed prop (`fault_board`, set
+`diagnosis` in `Tools/shed/make_layout.py`), placed on the yard shed's west wall in `Data/Shed/layout.json`
+(tag `DIDiagnosisBoard`; the estate inherits the yard's shed) and imported by `Tools/shed/ue_shed.py`. The
+clipboard is a kit thing, `clipboard` in `Data/Kit/items.json` (equipment, small, actor
+`Diagnosis/DIClipboard`), modelled with the hand tools (`Tools/tools/blender_hand_tools.py build_clipboard`:
+hardboard, a printed job card, spring clip, pencil and a moulded carry handle it's held and hung by; its
+hold in `HOLDS`, its view in `Sim/Avatar/ToolGrip`, checked by grip_test).
+
+**The board's state** (`Sim/Diagnosis/Board.h`, plain C++, `SimTest/Diagnosis/board_test`): the bay the
+drop-down points at (1-4; bay 3 is the truck bay over the pit, 1 and 2 west of it, 4 east), guided or whole
+chart, a card for every truck that has had one (kept under her name, so it follows her between bays and onto
+the clipboard), and the casebook (the last 200 faults put right: kind, symptom, fault, who worked it, how
+many answers and how many of them by tests). It changes only by one-line commands (`bay`, `mode`,
+`symptom`, `answer`, `clear`, `skip`, `fixed`, `drop`), checked against the charts; `Save`/`Load` carry the
+whole board as text.
+
+**In the game** (`Source/DeadIron/Diagnosis`):
+
+- `UDIDiagnosisSubsystem` reads the charts from `Data/Diagnosis` (staged as files), holds the board on the
+  host, applies players' commands (`HostApply`, writing who answered and when) and tests' answers
+  (`HostTestAnswer`, D2), saves it (section `diagnosis`) and sends it as text in `ADIDiagnosisState` (with the
+  host's name for each truck, since a guest's copy has its own). It finds the truck in a bay from the
+  `DITruckBay` actor (bays 3 m wide side by side), and hangs the clipboard on the hook at the start.
+- `ADIDiagnosisBoardView` writes on the whiteboard, on every machine: FAULT FINDING and `[ BAY n v ]` on the
+  header, then the bay's truck and what she does, the question being asked or what was found, the answers
+  so far with who gave them, and what is still suspected.
+- `UDIDiagnosisHands` (every character): looking at the board within 2.6 m, Interact (left mouse or E, pad A)
+  opens `SDIDiagnosisPanel`; with the clipboard in hand within 6 m of a truck (away from the board) it opens
+  her card instead (the press doesn't also put the clipboard down). The host takes a command only from a
+  player within 6 m of the board, or, for a card, from one holding the clipboard by that truck; the drop-down
+  and the view mode are the board's alone.
+- `SDIDiagnosisPanel`: the header (the bay drop-down, one question at a time or the whole chart, the
+  casebook), then the card: pick what she does; the question with why we ask it and where, a button per
+  answer and "can't do this now"; found, with "fixed it: try her again"; nothing on this chart; several the
+  tests can't tell apart. Under it the answers so far (each can be taken back) and what's in and out.
+- `ADIClipboard`: put down within 70 cm of the hook, it hangs itself back on it.
+
+**The check:** `Tools/diagnosis/diagnosis_test.ps1` (two copies, `-DIDiagnosisTest=host|guest`,
+`Diagnosis/DIDiagnosisTest.h`): the two work a flat-battery card on the Ranger in bay 3, a question each in
+turn, both see it found, then the casebook, the save, the clipboard's card by the truck and the clipboard
+back on its hook.

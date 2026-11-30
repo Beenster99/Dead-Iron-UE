@@ -1,0 +1,376 @@
+#include "Diagnosis/SDIDiagnosisPanel.h"
+
+#include "Diagnosis/DIDiagnosisHands.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Game/DIPlayerController.h"
+#include "GameFramework/Pawn.h"
+#include "InputCoreTypes.h"
+#include "Shed/DIBoardPages.h"
+#include "Sim/Diagnosis/Board.h"
+#include "Sim/Diagnosis/Chart.h"
+#include "Styling/CoreStyle.h"
+#include "Vehicle/DITruck.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
+
+using namespace DeadIronDiagnosis;
+
+namespace DIDiagnosisPanelDetail
+{
+// The whiteboard's own colours: its white enamel, the navy header strip, marker ink.
+const FLinearColor PanelEnamel(0.90f, 0.90f, 0.88f), PanelNavy(0.05f, 0.09f, 0.22f), PanelMarker(0.07f, 0.16f, 0.48f), PanelRed(0.62f, 0.08f, 0.05f);
+const FLinearColor PanelGrey(0.38f, 0.38f, 0.40f);
+
+FString PanelUtf(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
+std::string PanelU8(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
+} // namespace DIDiagnosisPanelDetail
+using namespace DIDiagnosisPanelDetail;
+
+void SDIDiagnosisPanel::Construct(const FArguments& InArgs)
+{
+	Hands = InArgs._Hands;
+	FieldTruck = InArgs._Truck;
+	bField = InArgs._Truck != nullptr;
+	TSharedRef<SButton> CloseButton = SNew(SButton)
+		.ButtonColorAndOpacity(DIBoardPages::Paper)
+		.HAlign(HAlign_Center)
+		.ContentPadding(FMargin(14.f, 6.f))
+		.OnClicked(this, &SDIDiagnosisPanel::Close)
+		[SNew(STextBlock).Text(FText::FromString(TEXT("Close"))).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(DIBoardPages::Ink)];
+	ChildSlot
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		SNew(SBox)
+		.WidthOverride(1040.f)
+		.HeightOverride(820.f)
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.BorderBackgroundColor(FLinearColor(0.62f, 0.63f, 0.64f))   // (the brushed aluminium frame)
+			.Padding(10.f)
+			[
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(PanelEnamel)
+				.Padding(0.f)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Top, SBox)]
+					+ SVerticalBox::Slot().FillHeight(1.f).Padding(20.f, 12.f)[SAssignNew(Body, SBox)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(20.f, 0.f, 20.f, 14.f)[CloseButton]
+				]
+			]
+		]
+	];
+	Redraw();
+	if (!First.IsValid()) First = CloseButton;
+}
+
+ADITruck* SDIDiagnosisPanel::Truck() const
+{
+	if (bField) return FieldTruck.Get();
+	const UDIDiagnosisSubsystem* D = Hands.IsValid() ? UDIDiagnosisSubsystem::Get(Hands.Get()) : nullptr;
+	return D ? D->TruckInBay(D->Board().Bay) : nullptr;
+}
+
+FString SDIDiagnosisPanel::Key() const
+{
+	const UDIDiagnosisSubsystem* D = Hands.IsValid() ? UDIDiagnosisSubsystem::Get(Hands.Get()) : nullptr;
+	const ADITruck* T = Truck();
+	return FString::Printf(TEXT("%u|%d|%s|%d|%d"), D ? D->Revision() : 0u, D ? D->Board().Bay : 0, T ? *T->GetName() : TEXT("-"), bDropOpen ? 1 : 0, bCasebook ? 1 : 0);
+}
+
+void SDIDiagnosisPanel::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+{
+	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	if (Key() != DrawnKey) Redraw();
+}
+
+void SDIDiagnosisPanel::Redraw()
+{
+	DrawnKey = Key();
+	const bool bHadFocus = FirstInBody.IsValid() && FirstInBody->HasAnyUserFocusOrFocusedDescendants();
+	FirstInBody.Reset();
+	if (Top.IsValid()) Top->SetContent(MakeTop());
+	if (Body.IsValid()) Body->SetContent(SNew(SScrollBox) + SScrollBox::Slot()[bCasebook ? MakeCasebook() : MakeCard()]);
+	if (!First.IsValid()) First = FirstInBody;
+	// (A pad's focus stays on the card as it changes under it.)
+	if (bHadFocus && FirstInBody.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().SetAllUserFocus(FirstInBody, EFocusCause::SetDirectly);
+}
+
+TSharedRef<SWidget> SDIDiagnosisPanel::Words(const FString& S, int32 Size, bool bBold, const FLinearColor* Colour)
+{
+	return SNew(STextBlock).Text(FText::FromString(S)).Font(DIBoardPages::Font(Size, bBold)).ColorAndOpacity(Colour ? *Colour : DIBoardPages::Ink).AutoWrapText(true);
+}
+
+TSharedRef<SWidget> SDIDiagnosisPanel::Button(const FString& Label, TFunction<void()> Do, bool bBold, bool bFirst)
+{
+	TSharedRef<SButton> B = SNew(SButton)
+		.ButtonColorAndOpacity(FLinearColor(0.98f, 0.98f, 0.96f))
+		.ContentPadding(FMargin(12.f, 6.f))
+		.OnClicked_Lambda([Do]() {
+			Do();
+			return FReply::Handled();
+		})
+		[SNew(STextBlock).Text(FText::FromString(Label)).Font(DIBoardPages::Font(13, bBold)).ColorAndOpacity(DIBoardPages::Ink)];
+	if (bFirst && !FirstInBody.IsValid()) FirstInBody = B;
+	return B;
+}
+
+void SDIDiagnosisPanel::Send(const std::vector<std::string>& W)
+{
+	if (UDIDiagnosisHands* H = Hands.Get()) H->Send(PanelUtf(Command(W)));
+}
+
+TSharedRef<SWidget> SDIDiagnosisPanel::MakeTop()
+{
+	const UDIDiagnosisSubsystem* D = Hands.IsValid() ? UDIDiagnosisSubsystem::Get(Hands.Get()) : nullptr;
+	const int32 Bay = D ? D->Board().Bay : 3;
+	const bool bWhole = D && D->Board().bWhole;
+	const ADITruck* T = Truck();
+	auto HeadButton = [this](const FString& Label, TFunction<void()> Do) -> TSharedRef<SWidget> {
+		TSharedRef<SButton> B = SNew(SButton)
+			.ButtonColorAndOpacity(FLinearColor(0.86f, 0.88f, 0.92f))
+			.ContentPadding(FMargin(12.f, 5.f))
+			.OnClicked_Lambda([Do]() {
+				Do();
+				return FReply::Handled();
+			})
+			[SNew(STextBlock).Text(FText::FromString(Label)).Font(DIBoardPages::Font(13, true)).ColorAndOpacity(PanelNavy)];
+		if (!First.IsValid()) First = B;
+		return B;
+	};
+	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	Row->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
+	[
+		SNew(STextBlock).Text(FText::FromString(bField ? TEXT("JOB CARD") : TEXT("FAULT FINDING"))).Font(DIBoardPages::Font(22, true)).ColorAndOpacity(FLinearColor(0.93f, 0.93f, 0.9f))
+	];
+	if (bField)
+	{
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f)
+		[
+			SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("On the clipboard: %s"), *UDIDiagnosisSubsystem::TitleOf(T)))).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(FLinearColor(0.93f, 0.93f, 0.9f))
+		];
+	}
+	else
+	{
+		// The drop-down: which bay the board points at.
+		const ADITruck* InBay = D ? D->TruckInBay(Bay) : nullptr;
+		const FString Shows = InBay ? UDIDiagnosisSubsystem::TitleOf(InBay) : FString(TEXT("empty"));
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f)[HeadButton(FString::Printf(TEXT("Bay %d: %s  %s"), Bay, *Shows, bDropOpen ? TEXT("^") : TEXT("v")), [this]() { bDropOpen = !bDropOpen; })];
+	}
+	Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f)
+	[HeadButton(bWhole ? TEXT("Whole chart") : TEXT("One question at a time"), [this, bWhole]() { Send({"mode", bWhole ? "guided" : "whole"}); })];
+	Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[HeadButton(bCasebook ? TEXT("Back to the card") : TEXT("Casebook"), [this]() { bCasebook = !bCasebook; })];
+
+	TSharedRef<SVerticalBox> Out = SNew(SVerticalBox);
+	Out->AddSlot().AutoHeight()
+	[
+		SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(PanelNavy).Padding(FMargin(20.f, 10.f))[Row]
+	];
+	if (bDropOpen && !bField)
+	{
+		TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+		for (int32 B = 1; B <= Board::Bays; ++B)
+		{
+			const ADITruck* In = D ? D->TruckInBay(B) : nullptr;
+			const FString Label = FString::Printf(TEXT("Bay %d: %s%s"), B, In ? *UDIDiagnosisSubsystem::TitleOf(In) : TEXT("empty"), B == 3 ? TEXT(" (over the pit)") : TEXT(""));
+			List->AddSlot().AutoHeight().Padding(0.f, 2.f)[Button(Label, [this, B]() {
+				bDropOpen = false;
+				Send({"bay", std::to_string(B)});
+			}, B == Bay)];
+		}
+		Out->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(20.f, 4.f)
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.80f, 0.82f, 0.86f)).Padding(6.f)[List]
+		];
+	}
+	return Out;
+}
+
+TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
+{
+	TSharedRef<SVerticalBox> L = SNew(SVerticalBox);
+	const UDIDiagnosisSubsystem* D = Hands.IsValid() ? UDIDiagnosisSubsystem::Get(Hands.Get()) : nullptr;
+	ADITruck* T = Truck();
+	if (!D) return L;
+	const Charts& C = UDIDiagnosisSubsystem::Charts();
+	auto Line = [&L](TSharedRef<SWidget> W, float Above = 4.f) { L->AddSlot().AutoHeight().Padding(0.f, Above, 0.f, 0.f)[W]; };
+	if (!T)
+	{
+		Line(Words(bField ? FString(TEXT("The truck isn't here any more.")) : FString::Printf(TEXT("Bay %d is empty. Bring a truck into its painted lines, or pick another bay from the drop-down."), D->Board().Bay), 15, true));
+		return L;
+	}
+	const FString TruckKey = D->KeyOf(T);
+	const std::string TK = PanelU8(TruckKey), Kind = PanelU8(T->Kind.ToString().ToLower());
+	const Vehicle V = UDIDiagnosisSubsystem::VehicleOf(T);
+	const BoardCard* Card = D->CardOf(T);
+	if (TruckKey.IsEmpty())
+	{
+		Line(Words(TEXT("The board is still reading this truck. A moment..."), 14));
+		return L;
+	}
+	if (!Card || Card->K.Symptom.empty())
+	{
+		Line(Words(FString::Printf(TEXT("%s: what does she do?"), *UDIDiagnosisSubsystem::TitleOf(T)), 18, true, &PanelMarker));
+		Line(Words(TEXT("Pick the trouble she has. The board asks the tests that tell its causes apart, one at a time."), 12, false, &PanelGrey));
+		for (const Symptom* S : C.SymptomsFor(V))
+		{
+			const std::string Id = S->Id;
+			L->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[Button(PanelUtf(S->Title), [this, TK, Kind, Id]() { Send({"symptom", TK, Kind, Id}); }, true)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 2.f, 0.f, 0.f)[Words(PanelUtf(S->Say), 11, false, &PanelGrey)]
+			];
+		}
+		return L;
+	}
+	const Symptom* Sy = C.SymptomById(Card->K.Symptom);
+	const CardView View = Evaluate(C, Card->K, V);
+	const bool bWhole = D->Board().bWhole;
+	{
+		TSharedRef<SHorizontalBox> Head = SNew(SHorizontalBox);
+		Head->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)[Words(FString::Printf(TEXT("%s: %s"), *UDIDiagnosisSubsystem::TitleOf(T), Sy ? *PanelUtf(Sy->Title).ToLower() : *PanelUtf(Card->K.Symptom)), 18, true, &PanelMarker)];
+		Head->AddSlot().AutoWidth()[Button(TEXT("New card"), [this, TK]() { Send({"drop", TK}); }, false, false)];
+		Line(Head);
+		if (Card->K.Round > 0) Line(Words(FString::Printf(TEXT("Put right so far: %d. Tried her again %d time%s."), int32(Card->K.Fixed.size()), Card->K.Round, Card->K.Round == 1 ? TEXT("") : TEXT("s")), 12, false, &PanelGrey));
+	}
+	// A check: its question, why it's asked, where and with what, and a button for each answer.
+	auto Ask = [&](const Check& Ch) {
+		const std::string CheckId = Ch.Id;
+		Line(Words(TEXT("Q: ") + PanelUtf(Ch.Ask), 16, true), 12.f);
+		Line(Words(TEXT("Why we ask: ") + PanelUtf(Ch.Why), 12, false, &PanelGrey));
+		FString Where = PanelUtf(Ch.Where);
+		if (!Ch.Tool.empty()) Where += FString::Printf(TEXT(" (with the %s)"), *PanelUtf(Ch.Tool));
+		if (!Where.IsEmpty()) Line(Words(TEXT("Where: ") + Where, 12, false, &PanelGrey));
+		TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true);
+		for (const Answer& A : Ch.Answers)
+		{
+			const std::string AnswerId = A.Id;
+			Row->AddSlot().Padding(0.f, 4.f, 8.f, 0.f)[Button(PanelUtf(A.Say), [this, TK, CheckId, AnswerId]() { Send({"answer", TK, CheckId, AnswerId}); })];
+		}
+		Row->AddSlot().Padding(0.f, 4.f, 8.f, 0.f)[Button(TEXT("Can't do this now"), [this, TK, CheckId]() { Send({"skip", TK, CheckId}); }, false, false)];
+		Line(Row);
+	};
+	switch (View.State)
+	{
+	case ECardState::Asking:
+		if (bWhole)
+		{
+			Line(Words(TEXT("The whole chart: every test that could still rule something out, in any order."), 12, false, &PanelGrey));
+			for (const Check* Ch : View.Useful) Ask(*Ch);
+		}
+		else if (View.Next) Ask(*View.Next);
+		break;
+	case ECardState::Found:
+		if (View.Found)
+		{
+			const std::string Fault = View.Found->Fault;
+			Line(Words(FString::Printf(TEXT("Found: %s"), *PanelUtf(View.Found->Name)), 18, true, &PanelRed), 12.f);
+			Line(Words(PanelUtf(View.Found->Part), 13));
+			Line(Words(TEXT("F1 help has how to put it right. Once it's done, try her again: anything else wrong with her shows on the same card."), 12, false, &PanelGrey));
+			Line(Button(TEXT("Fixed it: try her again"), [this, TK, Fault]() { Send({"fixed", TK, Fault}); }, true));
+		}
+		break;
+	case ECardState::Nothing:
+		Line(Words(TEXT("Nothing on this chart fits those answers. Take an answer back if one was a guess, or start a new card for something else she does."), 15, true, &PanelRed), 12.f);
+		break;
+	case ECardState::Several:
+		Line(Words(TEXT("The tests can't tell these apart. Look at each part in turn; put right the one that's wrong, then try her again."), 14, true, &PanelRed), 12.f);
+		for (const Suspect* S : View.In)
+		{
+			const std::string Fault = S->Fault;
+			Line(Button(FString::Printf(TEXT("Fixed the %s: try her again"), *PanelUtf(S->Name).ToLower()), [this, TK, Fault]() { Send({"fixed", TK, Fault}); }));
+		}
+		break;
+	default:
+		break;
+	}
+	// The answers so far, who gave them, and how; each can be taken back.
+	if (!Card->K.Answers.empty() || !Card->K.Skipped.empty())
+	{
+		Line(Words(TEXT("Answers so far"), 14, true), 16.f);
+		for (const Given& G : Card->K.Answers)
+		{
+			const Check* Ch = C.CheckById(G.Check);
+			const Answer* A = Ch ? Ch->AnswerById(G.Answer) : nullptr;
+			const std::string CheckId = G.Check;
+			TSharedRef<SHorizontalBox> R = SNew(SHorizontalBox);
+			R->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)[Words(FString::Printf(TEXT("%s  %s  (%s%s)"), Ch ? *PanelUtf(Ch->Ask) : *PanelUtf(G.Check), A ? *PanelUtf(A->Say) : *PanelUtf(G.Answer), *PanelUtf(G.Who),
+				G.bByTest ? TEXT(", the test wrote it") : TEXT("")), 12)];
+			R->AddSlot().AutoWidth()[Button(TEXT("Take back"), [this, TK, CheckId]() { Send({"clear", TK, CheckId}); }, false, false)];
+			Line(R);
+		}
+		for (const std::string& S : Card->K.Skipped)
+		{
+			const Check* Ch = C.CheckById(S);
+			TSharedRef<SHorizontalBox> R = SNew(SHorizontalBox);
+			R->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)[Words(FString::Printf(TEXT("%s  (left for now)"), Ch ? *PanelUtf(Ch->Ask) : *PanelUtf(S)), 12, false, &PanelGrey)];
+			R->AddSlot().AutoWidth()[Button(TEXT("Ask it again"), [this, TK, S]() { Send({"clear", TK, S}); }, false, false)];
+			Line(R);
+		}
+	}
+	// What's still suspected, and what each answer ruled out.
+	FString In;
+	for (const Suspect* S : View.In) In += (In.IsEmpty() ? TEXT("") : TEXT(", ")) + PanelUtf(S->Name);
+	Line(Words(TEXT("Still suspected"), 14, true), 16.f);
+	Line(Words(In.IsEmpty() ? FString(TEXT("nothing")) : In, 13, false, &PanelRed));
+	if (!View.Out.empty())
+	{
+		Line(Words(TEXT("Ruled out"), 14, true), 12.f);
+		for (size_t I = 0; I < View.Out.size(); ++I)
+		{
+			const Check* By = I < View.OutBy.size() ? C.CheckById(View.OutBy[I]) : nullptr;
+			Line(Words(FString::Printf(TEXT("%s: by \"%s\""), *PanelUtf(View.Out[I]->Name), By ? *PanelUtf(By->Ask) : TEXT("its answer")), 12, false, &PanelGrey));
+		}
+	}
+	return L;
+}
+
+TSharedRef<SWidget> SDIDiagnosisPanel::MakeCasebook()
+{
+	TSharedRef<SVerticalBox> L = SNew(SVerticalBox);
+	const UDIDiagnosisSubsystem* D = Hands.IsValid() ? UDIDiagnosisSubsystem::Get(Hands.Get()) : nullptr;
+	if (!D) return L;
+	const Charts& C = UDIDiagnosisSubsystem::Charts();
+	L->AddSlot().AutoHeight()[Words(TEXT("The casebook: every card the team has put right, newest first."), 14, true, &PanelMarker)];
+	const std::vector<CaseEntry>& Book = D->Board().Casebook;
+	if (Book.empty()) L->AddSlot().AutoHeight().Padding(0.f, 8.f)[Words(TEXT("Nothing yet. Each fault found and put right on a card is written here."), 13, false, &PanelGrey)];
+	for (auto It = Book.rbegin(); It != Book.rend(); ++It)
+	{
+		const Symptom* Sy = C.SymptomById(It->Symptom);
+		const Suspect* S = C.SuspectOf(It->Fault);
+		FString Kind = PanelUtf(It->Kind);
+		if (Kind.Len() > 0) Kind = Kind.Left(1).ToUpper() + Kind.Mid(1);
+		L->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[Words(FString::Printf(TEXT("The %s %s: %s"), *Kind, Sy ? *PanelUtf(Sy->Title).ToLower() : *PanelUtf(It->Symptom), S ? *PanelUtf(S->Name) : *PanelUtf(It->Fault)), 13, true)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(FString::Printf(TEXT("%d answer%s (%d by the tests themselves), worked by %s"), It->Asked, It->Asked == 1 ? TEXT("") : TEXT("s"), It->ByTest,
+				It->Who.empty() ? TEXT("the team") : *PanelUtf(It->Who)), 11, false, &PanelGrey)]
+		];
+	}
+	return L;
+}
+
+FReply SDIDiagnosisPanel::Close()
+{
+	if (UDIDiagnosisHands* H = Hands.Get())
+		if (APawn* P = Cast<APawn>(H->GetOwner()))
+			if (ADIPlayerController* PC = Cast<ADIPlayerController>(P->GetController())) PC->ClosePanel();
+	return FReply::Handled();
+}
+
+FReply SDIDiagnosisPanel::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right) return Close();
+	return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
+}
