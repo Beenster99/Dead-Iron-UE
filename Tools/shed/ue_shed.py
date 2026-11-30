@@ -681,6 +681,10 @@ def import_props(placed, force, mats):
     # The overhead hoist's moving parts and its remote: not placed, the game builds them (Hoist/, Docs/Hoist.md).
     for pid in ("hoist_trolley", "hoist_hook", "hoist_link", "hoist_remote"):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
+    # The notes pinned to the noticeboard and their pins: not placed, the game pins one for each live
+    # contract (Contracts/DIContractPinboard, Docs/Contracts.md).
+    for pid in ("note_sheet", "note_slip", "note_pin"):
+        wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:

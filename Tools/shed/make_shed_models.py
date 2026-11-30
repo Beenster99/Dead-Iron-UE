@@ -352,6 +352,32 @@ def order_book():
     return m
 
 
+def note_sheet():
+    """A sheet pinned to the noticeboard for a contract that came to the board (the game pins one for each
+    live contract and writes on it: Source/DeadIron/Contracts/DIContractPinboard): 19 x 24 cm of paper.
+    Origin at its middle; its face +z, its top +y."""
+    m = Mesh()
+    m.box("paper", (-0.095, -0.12, -0.0004), (0.095, 0.12, 0.0004))
+    return m
+
+
+def note_slip():
+    """A message slip pinned to the noticeboard for a job taken down from the CB or come upon: 19 x 21 cm
+    of yellow pad paper. Origin at its middle; its face +z, its top +y."""
+    m = Mesh()
+    m.box("label_yellow", (-0.095, -0.105, -0.0004), (0.095, 0.105, 0.0004))
+    return m
+
+
+def note_pin():
+    """The drawing pin through the head of a pinned note: a steel shank and a red head, 2 cm long.
+    Origin at the shank's point; it sticks out along +z."""
+    m = Mesh()
+    m.cylinder("steel", (0.0, 0.0, 0.0), (0.0, 0.0, 0.0125), 0.0012, segs=6)
+    m.cylinder("plastic_red", (0.0, 0.0, 0.012), (0.0, 0.0, 0.02), 0.0055, segs=12)
+    return m
+
+
 def light_switch():
     """The shed's light switch (Source/DeadIron/Shed: the lamps on and off): a galvanised surface box with
     a grey plate and a black rocker, its conduit running 0.6 m up the wall, and a label under the rocker.
@@ -440,6 +466,9 @@ MODELS = {
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
     "order_book": order_book,
+    "note_sheet": note_sheet,
+    "note_slip": note_slip,
+    "note_pin": note_pin,
     "light_switch": light_switch,
     "body_press": body_press,
 }
