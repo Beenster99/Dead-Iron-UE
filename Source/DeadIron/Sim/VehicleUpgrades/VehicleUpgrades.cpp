@@ -135,6 +135,7 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Point = E.Str("point");
 		U.Axle = E.Str("axle");
 		U.Needs = E.Str("needs");
+		U.Slot = E.Str("slot");
 		const V3 S = Vec(E.Get("size"));
 		U.Size[0] = S.x;
 		U.Size[1] = S.y;
@@ -247,6 +248,7 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 bool Overlap(const Upgrade& A, const Upgrade& B)
 {
 	if (A.Point != B.Point || (A.Point == "axle" && A.Axle != B.Axle)) return false;
+	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
 	for (int I = 0; I < 3; ++I)
 		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
 	return true;

@@ -69,6 +69,7 @@ struct Upgrade
 	std::string Point;            // the type of point it bolts to
 	std::string Axle;             // an axle upgrade: "rear" (her last axle), "front" (her first), "" any
 	std::string Needs;            // "engine": only on a vehicle with one
+	std::string Slot;             // one upgrade of a slot on her at a time ("winchDrum"); "" none
 	double Size[3] = {0, 0, 0};
 	// Where in its point's box it sits (m: across, up, along, from the point's middle). Upgrades at the
 	// same point keep to their own boxes (SimTest and the tool refuse two that overlap), so any number
@@ -120,7 +121,7 @@ struct FitResult
 };
 FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine);
 // Two upgrades whose boxes (Size about Offset) at the same point overlap: they would draw through each
-// other on a truck with both on.
+// other on a truck with both on. (Two of one Slot never are both on: never an overlap.)
 bool Overlap(const Upgrade& A, const Upgrade& B);
 
 // Her engine's best power (kW) from her tuning's torque curve up to her governed speed; 0 if none.

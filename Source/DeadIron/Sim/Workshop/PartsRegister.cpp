@@ -71,6 +71,7 @@ const char* RefusalText(ERefusal R)
 	case ERefusal::MountsGone: return "What it hangs on is off her: put that back first.";
 	case ERefusal::WrongKind: return "That doesn't go there.";
 	case ERefusal::OverAllowance: return "More weight than her engine can carry.";
+	case ERefusal::SlotTaken: return "She has one of those on already: take that off first.";
 	case ERefusal::NoBolt: return "Nothing to turn there.";
 	case ERefusal::WrongTool: return "Wrong tool for that.";
 	}
@@ -134,6 +135,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.bLeftOff = E.Bool("leftOff");
 		P.Upgrade = E.Str("upgrade");
 		P.Point = E.Str("point");
+		P.Slot = E.Str("slot");
 		P.bHinged = E.Get("hinge") && E.Get("hinge")->IsObject();
 		if (P.bHinged)
 		{
@@ -350,6 +352,13 @@ ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, st
 	if (!IsGone(Id)) return ERefusal::NotOff;
 	if (!P->Upgrade.empty() && Reg->UpgradeAllowanceKg >= 0 && Reg->UpgradeMass(Gone) + P->Mass > Reg->UpgradeAllowanceKg + 1e-9)
 		return ERefusal::OverAllowance;
+	if (!P->Slot.empty())
+		for (const Place& Q : Reg->Places)
+			if (&Q != P && Q.Slot == P->Slot && !IsGone(Q.Id))
+			{
+				if (Blocking) *Blocking = {Q.Id};
+				return ERefusal::SlotTaken;
+			}
 	const ERefusal R = Reach(*P, Blocking);
 	if (R != ERefusal::None) return R;
 	if (P->Wheel >= 0 && !Jacked.count(P->Wheel)) return ERefusal::NotJacked;

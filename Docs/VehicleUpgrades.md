@@ -52,6 +52,11 @@ engine if it `needs` one. The same rule in C++ (`DeadIronVehicleUpgrades::Fits`)
 someone carries one to a truck with no place for it (`UDIVehicleUpgradeSubsystem::WhyNotOn`, on the
 hands' line); SimTest checks the two agree for every kind and upgrade.
 
+**One of a slot**: an upgrade with a `slot` (`"winchDrum"`, `"tyres"`) is never on a truck with another
+of the same slot: the tool writes `slot` into its place, and the workshop refuses the second
+(`ERefusal::SlotTaken`, "She has one of those on already: take that off first", naming the one on her).
+Upgrades that would sit in the same space at a point, or replace the same thing, share a slot.
+
 **What it changes**: `edits`, each a dotted path into her kind's tuning (`Data/Sim/Vehicles/<kind>.json`)
 with `mul`, `add` or `set`. They may not touch what she is built as (`Forbidden`: her mass and centre
 of mass, inertia, axles, wheels, tracks, trailer coupling, body points): her drawn model is hung about
@@ -149,12 +154,13 @@ or stop with her exhaust under and she fills, as a real one would.
 
 ## Adding an upgrade (V1 onwards)
 
-1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits, and its
-   `offset` in the point (m: across, up, along from its middle): its box (size about offset) must lie in
-   the point's box (else "no room for it on her ...") and share none of it with another upgrade at that
-   point (the tool and SimTest refuse an overlap), so any set of them can be on her with nothing drawn
-   through anything else. Keys a row may also have: `needs` ("engine"), `on` ("springs", "engine": what
-   it hangs on), `open` (her bonnet must be open to reach it).
+1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits (and a
+   `slot` if it can't be on her with another of its kind), and its `offset` in the point (m: across, up,
+   along from its middle): its box (size about offset) must lie in the point's box (else "no room for it
+   on her ...") and share none of it with another upgrade at that point, unless the two share a slot
+   (the tool and SimTest refuse an overlap), so any set of them can be on her with nothing drawn through
+   anything else. Keys a row may also have: `needs` ("engine"), `on` ("springs", "engine": what it hangs
+   on), `open` (her bonnet must be open to reach it).
 2. Its model: a function in the tool's `MODELS` that builds it from her parts (boxes in her style; paint
    surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar).
 3. Run the tool, then SimTest; if it needs a new effect the sim doesn't have, that comes first.
