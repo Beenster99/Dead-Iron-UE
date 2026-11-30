@@ -11,6 +11,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "Dom/JsonObject.h"
+#include "Fix/DIFixComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Map/DIEstate.h"
@@ -501,8 +502,7 @@ void UDIRecoverySubsystem::BeginTick(double TickDt, DeadIronSim::IDig* Dig)
 		ADITruck* T = TruckAt(It.Key());
 		APawn* By = It.Value().By.Get();
 		DeadIronSim::WinchState* W = RWorld->Has(It.Key()) ? RWorld->Winch(It.Key()) : nullptr;
-		FVector F;
-		const bool bStill = T && By && W && (By == T || (Fairlead(T, F) && Near(By, F, BoxNear)));
+		const bool bStill = T && By && W && (By == T || AtWinchControls(By, T));
 		if (!bStill)
 		{
 			if (W) W->Lever = 0;
@@ -720,6 +720,16 @@ void UDIRecoverySubsystem::Publish()
 
 // ---- host: hands ----
 
+bool UDIRecoverySubsystem::AtWinchControls(const APawn* P, const ADITruck* T)
+{
+	// By her fairlead (U and Y), or at her winch's own control box where it stands apart (the Carrier's at
+	// her tail: Data/Fix/works.json winchBox, drawn by Fix/DIHandLevers).
+	FVector F, Out, Up;
+	if (Fairlead(T, F) && Near(P, F, BoxNear)) return true;
+	const UDIFixComponent* Fx = T ? T->FindComponentByClass<UDIFixComponent>() : nullptr;
+	return Fx && Fx->WinchBoxAt(F, Out, Up) && Near(P, F, BoxNear);
+}
+
 bool UDIRecoverySubsystem::Near(const APawn* P, const FVector& At, float Cm) const
 {
 	return P && FVector::DistSquared(P->GetActorLocation(), At) <= FMath::Square(Cm);
@@ -865,8 +875,7 @@ bool UDIRecoverySubsystem::HostLever(APawn* P, ADITruck* T, int32 Dir)
 	const int32 Slot = SlotOf(T);
 	DeadIronSim::WinchState* W = Slot >= 0 ? RWorld->Winch(Slot) : nullptr;
 	if (!W || !P) return false;
-	FVector F;
-	if (P != T && !(Fairlead(T, F) && Near(P, F, BoxNear))) return false;
+	if (P != T && !AtWinchControls(P, T)) return false;
 	W->Lever = FMath::Clamp(Dir, -1, 1);
 	if (W->Lever == 0) Levers.Remove(Slot);
 	else Levers.Add(Slot, {P, W->Lever});

@@ -58,6 +58,10 @@ public:
 
 	// The owner's machine: what the hands would do with H now (for the HUD and the test).
 	FString PromptNow() const { return Prompt; }
+	// The lever on a winch's own control box in this hand (one click takes it, the wheel works it, the next
+	// click lets go): which truck's, and which way it is held (-1 out, 0 middle, 1 in).
+	ADITruck* WinchBoxHeld() const;
+	int32 WinchBoxDir() const { return BoxDir; }
 
 private:
 	APlayerController* PC() const;
@@ -102,6 +106,11 @@ private:
 	TWeakObjectPtr<ADITruck> LeverTruck;
 	TWeakObjectPtr<class UDIKitComponent> TickAfter;
 	int32 LeverSent = 0;
+	TWeakObjectPtr<ADITruck> BoxHeld;
+	int32 BoxDir = 0;
+	// A winch box's lever looked at now (null for none), and where its knob is.
+	ADITruck* BoxAimed(APawn* P, FVector& Knob, float& Along) const;
+	void LetGoBox();
 	int32 Choice = 0; // the kit kind chosen at a tail (EKit)
 	FString Prompt;
 	FDelegateHandle HudHandle;

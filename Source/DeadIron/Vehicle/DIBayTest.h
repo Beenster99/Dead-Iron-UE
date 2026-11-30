@@ -13,6 +13,13 @@
 //   bay:stop-lever   looking at her injection pump's stop lever: the fix hands have it (not the
 //                    workshop's "take this part off"), and the prompt names it
 //   bay:primer       the same at her lift pump's primer
+//   bay:primer-moves the Work key held on the primer: the drawn lever strokes down and back about its
+//                    pivot (Fix/DIHandLevers), and the host counts the strokes
+//   bay:stop-moves   the Work key held on the stop lever: its drawn arm rocks about its pivot
+//   bay:winch-box    at her front, looking at her winch box's lever: Work takes it, the wheel pushes it
+//                    back (wind in): the drawn lever tilts and the host has her winch lever in; Work again
+//                    lets go and it springs upright (0.5.0, the person: "the levers that I click on
+//                    should move ... on the side of an engine ... and the front of the winch")
 //   bay:hook-seen    in front of her bumper, looking at her winch's hook on its rest: the prompt offers it
 //   bay:take-hook    the Hook key takes it
 //   bay:hook-on      the Hook key puts it on the Scout's rear tow point
@@ -47,7 +54,7 @@ public:
 	static constexpr float StandInCm = 100.f;
 
 private:
-	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, HookSeen, TakeHook, HookOn, Tow, Climb, Trailer, TrailerWalk, TrailerLet, Done };
+	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, PrimerMoves, StopMoves, WinchBox, HookSeen, TakeHook, HookOn, Tow, Climb, Trailer, TrailerWalk, TrailerLet, Done };
 	EStep Step = EStep::Arrive;
 	bool bDone = false, bAll = true;
 	double Age = 0.0, StepAge = 0.0;
@@ -77,4 +84,8 @@ private:
 	FVector BoxFrom = FVector::ZeroVector;
 	FVector ClimbFrom = FVector::ZeroVector;
 	int32 GoneBefore = 0;
+	// The hand levers' checks: where the knob started, the most it swung and moved.
+	FVector KnobFrom = FVector::ZeroVector;
+	float MostSwing = 0.f, MostMove = 0.f, SwingFrom = 0.f;
+	int32 StrokesFrom = 0;
 };

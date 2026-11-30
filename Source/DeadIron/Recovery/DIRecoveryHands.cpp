@@ -1,5 +1,6 @@
 #include "Recovery/DIRecoveryHands.h"
 #include "Contracts/DIContractSubsystem.h"
+#include "Fix/DIHandLevers.h"
 #include "UI/DIPrompts.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
@@ -108,6 +109,7 @@ void UDIRecoveryHands::Local(float Dt)
 
 void UDIRecoveryHands::Seat(ADITruck* T)
 {
+	LetGoBox();
 	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
 	const ADIRecoveryState* S = R ? R->State() : nullptr;
 	const FDIWinchSnap* W = S ? S->WinchOf(T) : nullptr;
@@ -261,6 +263,42 @@ UDIRecoveryHands::FAim UDIRecoveryHands::LookFor(APawn* P, bool bHook, int32 Car
 	return Best;
 }
 
+ADITruck* UDIRecoveryHands::BoxAimed(APawn* P, FVector& Knob, float& Along) const
+{
+	(void)P;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return nullptr;
+	ADITruck* Best = nullptr;
+	float BestOff = 1e9f;
+	for (ADITruck* T : Trucks->All())
+	{
+		const UDIHandLevers* L = IsValid(T) ? T->FindComponentByClass<UDIHandLevers>() : nullptr;
+		FVector At;
+		if (!L || !L->WinchKnob(At)) continue;
+		const FVector To = At - Eye;
+		const float A = float(FVector::DotProduct(To, Dir));
+		if (A < 0.f || A > LookReach) continue;
+		const float Off = float((To - Dir * A).Size());
+		// (A small thing: the look must be on it, give or take a hand's width.)
+		if (Off > 10.f + A * 0.03f || Off >= BestOff) continue;
+		BestOff = Off;
+		Best = T;
+		Knob = At;
+		Along = A;
+	}
+	return Best;
+}
+
+ADITruck* UDIRecoveryHands::WinchBoxHeld() const { return BoxHeld.Get(); }
+
+void UDIRecoveryHands::LetGoBox()
+{
+	if (ADITruck* T = BoxHeld.Get())
+		if (UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>()) L->SetLocalWinch(false, 0);
+	BoxHeld = nullptr;
+	BoxDir = 0;
+}
+
 void UDIRecoveryHands::Foot(APawn* P, float Dt)
 {
 	(void)Dt;
@@ -269,6 +307,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	UDIKitComponent* K = UDIKitComponent::Of(P);
 	if (!S || !K || K->PanelOpen())
 	{
+		LetGoBox();
 		SetLever(nullptr, 0);
 		return;
 	}
@@ -304,7 +343,45 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 			if (D < BestD) BestD = D, Box = T;
 		}
 	}
-	SetLever(Box, Box ? (DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0)) : 0);
+	// Her winch box's lever, taken in the hand: one click takes it, the wheel pushes it back (wind in) or
+	// forward (pay out), the next click lets go and it springs upright (0.5.0, the person: "the levers that I
+	// click on should move ... and the front of the winch"). Drawn turning by Fix/DIHandLevers.
+	FVector Knob = FVector::ZeroVector;
+	float KnobAlong = 0.f;
+	ADITruck* BoxLook = (Held || Carry >= 0 || bOther) ? nullptr : BoxAimed(P, Knob, KnobAlong);
+	if (BoxHeld.IsValid())
+	{
+		FVector HeldKnob;
+		const UDIHandLevers* L = BoxHeld->FindComponentByClass<UDIHandLevers>();
+		if (!L || !L->WinchKnob(HeldKnob) || FVector::Dist(Eye, HeldKnob) > 260.f || !S->WinchOf(BoxHeld.Get())) LetGoBox();
+	}
+	// (The look must be right on its knob, so it wins over a hook or point a little nearer.)
+	const bool bBoxLook = BoxLook && (Aim.What == EAim::None || KnobAlong <= Aim.Dist + 40.f);
+	if (bBoxLook || BoxHeld.IsValid()) Aim = FAim();
+	if (bBoxLook) K->ClaimAim(KnobAlong, By);
+	if (BoxHeld.IsValid())
+	{
+		const int32 Step = DI_PRESSED(AdjustUp) ? 1 : (DI_PRESSED(AdjustDown) ? -1 : 0);
+		BoxDir = FMath::Clamp(BoxDir + Step, -1, 1);
+		if (DI_PRESSED(Work) && !K->WorkPressTaken())
+		{
+			K->TakeWorkPress(By);
+			LetGoBox();
+		}
+		else K->ClaimAim(0.f, By);
+	}
+	else if (bBoxLook && DI_PRESSED(Work) && !K->WorkPressTaken())
+	{
+		K->TakeWorkPress(By);
+		BoxHeld = BoxLook;
+		BoxDir = 0;
+	}
+	if (ADITruck* BH = BoxHeld.Get())
+	{
+		if (UDIHandLevers* L = BH->FindComponentByClass<UDIHandLevers>()) L->SetLocalWinch(true, BoxDir);
+		SetLever(BH, BoxDir);
+	}
+	else SetLever(Box, Box ? (DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0)) : 0);
 
 	TArray<FString> Lines;
 	// Left mouse (the Work key) at what you look at, as everything else is used (the person, 0.5.0: "why do
@@ -396,7 +473,13 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		}
 		break;
 	}
-	if (Box && S->WinchOf(Box) && EHook(S->WinchOf(Box)->Hook) != EHook::Home) Lines.Add(TEXT("U: wind in   ·   Y: pay out"));
+	if (BoxHeld.IsValid())
+	{
+		const TCHAR* Now = BoxDir > 0 ? TEXT("winding in") : (BoxDir < 0 ? TEXT("paying out") : TEXT("in the middle"));
+		Lines.Add(FString::Printf(TEXT("The winch lever, %s   ·   wheel: wind in or pay out   ·   %s: let go"), Now, *Use));
+	}
+	else if (bBoxLook) Lines.Add(Use + TEXT(": take the winch lever"));
+	else if (Box && S->WinchOf(Box) && EHook(S->WinchOf(Box)->Hook) != EHook::Home) Lines.Add(TEXT("U: wind in   ·   Y: pay out"));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	if (Aim.What != EAim::None) K->ClaimAim(Aim.Dist, By);
 	if (!Prompt.IsEmpty()) K->SetPrompt(Prompt);

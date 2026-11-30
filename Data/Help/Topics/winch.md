@@ -3,7 +3,7 @@ id: winch
 title: The winch and hook
 section: Recovery
 order: 1
-keys: H, U, Y, 1
+keys: H, U, Y, 1, Mouse wheel
 keywords: winch, cable, hook, wind in, pay out, pull, stuck, bogged, tow, towing, tree, post, anchor, clutch, control box, right a truck, rescue
 covers: Docs/Recovery.md
 ---
@@ -22,7 +22,8 @@ Look for the red hook hanging on her front bumper, the cable running into the wi
 
 ## Winding
 
-- **U** (hold) beside her winch: the control box winds in. **Y** pays out. Let go and it stops.
+- Her winch has its own control box at her front (on the Carrier at her tail), with a lever on top. **Left mouse** at its knob takes the lever. Then the **mouse wheel** (a controller's **D-pad right** and **left**) pushes it back to wind in, or forward to pay out. **Left mouse** again lets go, and the lever springs upright and the winch stops. You see the lever go over as you work it.
+- **U** (hold) beside her winch does the same as the lever pushed back: the winch winds in. **Y** pays out. Let go and it stops.
 - In the driving seat, **U** and **Y** work her own winch.
 - The winch is driven by her engine: more revs wind faster. Set the hand throttle (**]**) to hold them ([[driving]]).
 
@@ -34,6 +35,6 @@ To tow another truck:
 
 1. Stop with your nose toward her and your brakes on.
 2. Take your hook (**Left mouse** looking at it on your bumper), walk to her and put it on one of her tow points (**Left mouse** looking at it: the prompt names it). Her front and rear towing eyes are low on her bumpers.
-3. Let her handbrake off (or someone sits in her and steers), start your engine and hold **U** beside your winch, or in your seat. She is drawn toward you.
+3. Let her handbrake off (or someone sits in her and steers), start your engine and take the winch box's lever and wheel it back (or hold **U** beside your winch, or in your seat). She is drawn toward you.
 
 For a steady tow behind you as you drive, use the kinetic rope from your kit between your rear tow hook and her front ([[recovery-kit]]). On a truck lying on her side, hook her uppermost rail and wind: she is pulled back onto her wheels.

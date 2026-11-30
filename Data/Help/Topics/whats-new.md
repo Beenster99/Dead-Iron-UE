@@ -13,6 +13,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 ## 0.5.1
 
 - **Fixes for co-op**: the parts book orders every condition of truck again, the pinboard and dials look right, the inspection pit is open, parts pick up and put down with one click each, and you can push the trailer and climb a truck's side ([[shop]], [[coop]]).
+- **Levers you work move**: the primer and the stop lever on the side of her engine are levers of their own now and move as you work them ([[fix-at-her]]). Her winch has a control box at her front whose lever you take with **Left mouse** and push with the mouse wheel; it goes over as she winds ([[winch]]).
 
 ## 0.5.0, 30 November 2026
 

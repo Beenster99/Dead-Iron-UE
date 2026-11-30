@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
+#include "Fix/DIHandLevers.h"
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
@@ -13,6 +14,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Recovery/DIRecoveryHands.h"
 #include "Recovery/DIRecoveryState.h"
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Shed/DIShedSubsystem.h"
@@ -377,7 +379,94 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (Kit->ClaimedBy() != FName(TEXT("fix"))) return Fail(Name, FString::Printf(TEXT("the look went to %s, not the fix hands"), *Kit->ClaimedBy().ToString()));
 		if (!HintSays(bStop ? TEXT("stop lever") : TEXT("primer"))) return Fail(Name, TEXT("the prompt doesn't name it"));
 		Pass(Name + TEXT(" (") + Hints() + TEXT(")"));
-		Go(bStop ? EStep::Primer : EStep::HookSeen);
+		Go(bStop ? EStep::Primer : EStep::PrimerMoves);
+		return;
+	}
+	case EStep::PrimerMoves:
+	case EStep::StopMoves:
+	{
+		// The Work key held on it, as a player would: the drawn lever turns about its pivot.
+		const bool bPrimer = Step == EStep::PrimerMoves;
+		const FString Name = bPrimer ? TEXT("bay:primer-moves") : TEXT("bay:stop-moves");
+		const UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>();
+		if (!L) return Fail(Name, TEXT("she has no hand levers drawn (Fix/DIHandLevers)"));
+		FVector At, Knob;
+		Fix->PointAt(bPrimer ? EDIServicePoint::Primer : EDIServicePoint::StopLever, At);
+		LookAt(At);
+		if (!L->EngineKnob(bPrimer, Knob)) return Fail(Name, TEXT("its lever isn't drawn"));
+		const float Swing = bPrimer ? L->PrimerSwing() : L->StopSwing();
+		if (StepAge < 0.6)
+		{
+			// (Settled and looked at first; where the knob lies at rest.)
+			KnobFrom = Knob;
+			MostMove = 0.f;
+			SwingFrom = Swing;
+			MostSwing = 0.f;
+			StrokesFrom = Fix->View().Strokes;
+			return;
+		}
+		if (FVector::Dist(Knob, At) > 30.f) return Fail(Name, FString::Printf(TEXT("its knob is drawn %.0f cm from where it is worked"), float(FVector::Dist(Knob, At))));
+		Key(EDIKey::Work, true);
+		MostMove = FMath::Max(MostMove, float(FVector::Dist(Knob, KnobFrom)));
+		MostSwing = FMath::Max(MostSwing, FMath::Abs(Swing - SwingFrom));
+		if (StepAge < 2.8) return;
+		Key(EDIKey::Work, false);
+		const int32 Strokes = int32(uint16(Fix->View().Strokes - uint16(StrokesFrom)));
+		if (bPrimer && Strokes < 1) return Fail(Name, TEXT("held two seconds on the primer, the host counted no strokes"));
+		if (MostMove < (bPrimer ? 5.f : 1.5f))
+			return Fail(Name, FString::Printf(TEXT("worked two seconds its knob moved only %.1f cm (swing %.2f)"), MostMove, MostSwing));
+		Pass(FString::Printf(TEXT("%s (knob moved %.1f cm, swung %.2f%s)"), *Name, MostMove, MostSwing, bPrimer ? *FString::Printf(TEXT(", %d strokes"), Strokes) : TEXT("")));
+		Go(bPrimer ? EStep::StopMoves : EStep::WinchBox);
+		return;
+	}
+	case EStep::WinchBox:
+	{
+		const UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>();
+		const UDIRecoveryHands* RH = Me->FindComponentByClass<UDIRecoveryHands>();
+		FVector BoxAt, Out, Up, Knob;
+		if (!L || !RH || !Fix->WinchBoxAt(BoxAt, Out, Up) || !L->WinchKnob(Knob)) return Fail(TEXT("bay:winch-box"), TEXT("no winch box drawn at her front (Data/Fix/works.json winchBox)"));
+		if (StepAge < 0.1)
+		{
+			StandAt(Me, BoxAt + Out * 90.f, Knob);
+			return;
+		}
+		LookAt(Knob);
+		if (StepAge < 1.2)
+		{
+			KnobFrom = Knob;
+			return;
+		}
+		const FDIWinchSnap* W = RS ? RS->WinchOf(T) : nullptr;
+		if (StepAge < 1.3)
+		{
+			if (!HintSays(TEXT("winch lever"))) return Fail(TEXT("bay:winch-box"), TEXT("looking at her winch box's lever, nothing offers it (") + Hints() + TEXT(")"));
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 2.0) return;
+		if (StepAge < 2.1)
+		{
+			if (RH->WinchBoxHeld() != T) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s at her winch box's lever didn't take it"), *FDIKeys::Text(EDIKey::Work)));
+			Tap(EDIKey::AdjustUp);
+			return;
+		}
+		if (StepAge < 3.2) return;
+		if (StepAge < 3.3)
+		{
+			const float Moved = float(FVector::Dist(Knob, KnobFrom));
+			if (RH->WinchBoxDir() != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the wheel didn't push the lever back to wind in (it is at %d)"), RH->WinchBoxDir()));
+			if (L->WinchTilt() < 0.3f || Moved < 3.f) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("held at wind in, the drawn lever tilted %.2f rad and its knob moved %.1f cm"), L->WinchTilt(), Moved));
+			if (!W || W->Lever != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the host has her winch lever at %d, not wind in"), W ? int32(W->Lever) : -9));
+			MostMove = Moved;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 4.4) return;
+		if (RH->WinchBoxHeld()) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s again didn't let the winch lever go"), *FDIKeys::Text(EDIKey::Work)));
+		if (FMath::Abs(L->WinchTilt()) > 0.05f) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("let go, the lever stayed tilted %.2f rad"), L->WinchTilt()));
+		if (W && W->Lever != 0) return Fail(TEXT("bay:winch-box"), TEXT("let go, the host still has her winch lever over"));
+		Pass(FString::Printf(TEXT("bay:winch-box (knob moved %.1f cm back, and upright again let go)"), MostMove));
+		Go(EStep::HookSeen);
 		return;
 	}
 	case EStep::HookSeen:

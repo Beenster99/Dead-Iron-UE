@@ -63,6 +63,12 @@ void ReadWorks(const Json& K, FDIWorks& W)
 		P(EDIServicePoint::Terminals) = V3(Mid.x, W.LockerMax.y - 0.08, Mid.z);
 	}
 	W.Exhaust = V3Of(K.Get("exhaust"), W.Exhaust);
+	if (const Json* B = K.Get("winchBox"))
+		if (B->IsObject())
+		{
+			W.WinchBox = V3Of(B->Get("at"), W.WinchBox);
+			W.WinchFace = DeadIronFix::BoxFaceOf(B->Str("face").c_str());
+		}
 	if (const Json* D = K.Get("dash"))
 	{
 		const char* Names[5] = {"oil", "water", "volts", "fuel", "rev"};
