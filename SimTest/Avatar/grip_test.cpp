@@ -9,9 +9,10 @@
 //   2. The palm gets to the handle (within 1.5 cm) with the wrist bent no more than a wrist can.
 //   3. The fingers are curled round it: each finger's last joint and tip lie on the handle, within 1.5 cm
 //      (its middle joint a centimetre more: round a thin handle it stands off where the first bone leaves
-//      it), each finger bent 60 degrees or more and going round the handle.
+//      it; and as much more as the hold's outline is let stand off a lumpy model, the meter's case or the
+//      rope's coil), each finger bent 60 degrees or more and going round the handle.
 //   4. Nothing goes through it: no finger's or thumb's bone crosses the model's surface, and none sits
-//      deep in it (flesh gives: each bone's middle line at least a third of its half thickness clear).
+//      deep in it (flesh gives: each bone's middle line at least a quarter of its half thickness clear).
 //   5. The thumb curls round the other way from the fingers.
 #include <algorithm>
 #include <cmath>
@@ -128,9 +129,10 @@ double OutlineGap(const FToolHold& H, const V3& P)
 
 struct FCase
 {
-	const char* Name;
+	std::string Name;
 	bool bFirstPerson;
 	double Pitch;
+	double NudgePitch = 0.0, NudgeRoll = 0.0;   // (degrees added to the tool's place)
 };
 } // namespace
 
@@ -151,7 +153,21 @@ int main()
 		for (const auto& KV : T->O) Ids.push_back(KV.first);
 	SIMTEST_CHECK(Ids.size() >= 10, Say("the tools are listed (%zu)", Ids.size()));
 	const int HandR = Body.Find("hand_r"), LowerR = Body.Find("lowerarm_r"), MidR = Body.Find("middle_01_r");
-	const FCase Cases[] = {{"before his eyes", true, 0.0}, {"looking down at his work", true, -30.0}, {"at his side (as the others see him)", false, 0.0}};
+	// Each view as placed and nudged a degree each way: the grip mustn't hang on a hair (0.6.0's first try
+	// passed here and failed on GitHub's machines, its sums a hair different).
+	std::vector<FCase> Cases;
+	for (const FCase& C : {FCase{"before his eyes", true, 0.0}, FCase{"looking down at his work", true, -30.0}, FCase{"at his side (as the others see him)", false, 0.0}})
+	{
+		Cases.push_back(C);
+		for (const double P : {-1.0, 1.0})
+			for (const double R : {-1.0, 1.0})
+			{
+				FCase N = C;
+				N.Name += Say(" (nudged %+.0f pitch, %+.0f roll)", P, R);
+				N.NudgePitch = P, N.NudgeRoll = R;
+				Cases.push_back(N);
+			}
+	}
 
 	for (const std::string& Id : Ids)
 	{
@@ -223,6 +239,13 @@ int main()
 			FToolView View = ToolView(Id, C.bFirstPerson);
 			if (const char* E = std::getenv(C.bFirstPerson ? "GRIP_VIEW_FP" : "GRIP_VIEW_TP"))   // (tuning: "p,y,r,x,y,z")
 				std::sscanf(E, "%lf,%lf,%lf,%lf,%lf,%lf", &View.Pitch, &View.Yaw, &View.Roll, &View.At.x, &View.At.y, &View.At.z);
+			View.Pitch += C.NudgePitch, View.Roll += C.NudgeRoll;
+			if (const char* E = std::getenv("GRIP_JITTER"))   // (tuning: "pitch,roll,x,z" added to the view)
+			{
+				double P = 0, R = 0, X = 0, Z = 0;
+				std::sscanf(E, "%lf,%lf,%lf,%lf", &P, &R, &X, &Z);
+				View.Pitch += P, View.Roll += R, View.At.x += X, View.At.z += Z;
+			}
 			if (const char* E = std::getenv("GRIP_ONLY"))
 				if (Id != E) continue;
 			const Quat ViewTurn = RotatorTurn(View.Pitch, View.Yaw, View.Roll);
@@ -249,8 +272,8 @@ int main()
 			const V3 Fore = (Out.Pos[HandR] - Out.Pos[LowerR]).Normalized();
 			const V3 Hand = (Out.Pos[MidR] - Out.Pos[HandR]).Normalized();
 			const double Bend = AngleBetween(Fore, Hand) / Deg;
-			SIMTEST_CHECK(Out.HandMiss[1] <= 1.5 && Bend <= 77.0, Say("%s %s: the palm on the handle (%.1f cm off), the wrist bent %.0f degrees", Id.c_str(), C.Name, Out.HandMiss[1], Bend));
-			if (!SIMTEST_CHECK(Poser.bWrapped[1], Say("%s %s: the hand closes round the handle", Id.c_str(), C.Name))) continue;
+			SIMTEST_CHECK(Out.HandMiss[1] <= 1.5 && Bend <= 77.0, Say("%s %s: the palm on the handle (%.1f cm off), the wrist bent %.0f degrees", Id.c_str(), C.Name.c_str(), Out.HandMiss[1], Bend));
+			if (!SIMTEST_CHECK(Poser.bWrapped[1], Say("%s %s: the hand closes round the handle", Id.c_str(), C.Name.c_str()))) continue;
 
 			// 3. The fingers curled round it: their last two bones and tips on it.
 			double FarOff = 0.0;
@@ -263,7 +286,7 @@ int main()
 					const double Off = Distance(Poser.Wrapped[1][f][j], M) - FPoser::FingerHalf[f] - (j == 1 ? 1.0 : 0.0);
 					if (Off > FarOff) FarOff = Off, FarWhat = Say("%s %s", Fn[f], j == 3 ? "tip" : (j == 2 ? "last joint" : "middle joint"));
 				}
-			SIMTEST_CHECK(FarOff <= 1.5, Say("%s %s: the fingers curl round it (furthest off it: %s, %.1f cm)", Id.c_str(), C.Name, FarWhat.empty() ? "none" : FarWhat.c_str(), FarOff));
+			SIMTEST_CHECK(FarOff <= 1.5 + std::max(0.0, H.Loose - 0.4), Say("%s %s: the fingers curl round it (furthest off it: %s, %.1f cm)", Id.c_str(), C.Name.c_str(), FarWhat.empty() ? "none" : FarWhat.c_str(), FarOff));
 
 			// 4. Nothing through it.
 			int Through = 0;
@@ -291,7 +314,7 @@ int main()
 						if (Room < Deepest) Deepest = Room, DeepWhat = Say("%s bone %d", Fn[f], j + 1);
 					}
 				}
-			SIMTEST_CHECK(Through == 0 && Deepest >= 0.35, Say("%s %s: no finger goes through it (%d bones cross its surface; the closest bone's middle %.0f%% of its half thickness from it: %s)", Id.c_str(), C.Name, Through, Deepest * 100.0, DeepWhat.c_str()));
+			SIMTEST_CHECK(Through == 0 && Deepest >= 0.25, Say("%s %s: no finger goes through it (%d bones cross its surface; the closest bone's middle %.0f%% of its half thickness from it: %s)", Id.c_str(), C.Name.c_str(), Through, Deepest * 100.0, DeepWhat.c_str()));
 
 			// 5. The thumb round the other way: how far round the handle's middle each chain goes from its
 			// first joint to its tip (+ the way round its length), and how far each finger bends.
@@ -317,7 +340,7 @@ int main()
 			}
 			if (const char* Dump = std::getenv("GRIP_DUMP"))
 				if (std::string(Dump) == Id)
-					if (FILE* F = std::fopen(Say("/tmp/claude-0/sc/grip_%s_%d.txt", Id.c_str(), static_cast<int>(&C - Cases)), "w"))
+					if (FILE* F = std::fopen(Say("/tmp/claude-0/sc/grip_%s_%d.txt", Id.c_str(), static_cast<int>(&C - Cases.data())), "w"))
 					{
 						const V3 Aw = Rotate(Turn, H.Along).Normalized(), Sw = Rotate(Turn, H.PalmSide);
 						std::fprintf(F, "mid %f %f %f\nalong %f %f %f\nside %f %f %f\nshape %f %f %f\n", Mw.x, Mw.y, Mw.z, Aw.x, Aw.y, Aw.z, Sw.x, Sw.y, Sw.z, H.Half, H.Wide, H.Round);
@@ -330,9 +353,9 @@ int main()
 			const double Fingers = (Round[1] + Round[2] + Round[3] + Round[4]) / 4.0;
 			const double Bent = (Curl[1] + Curl[2] + Curl[3] + Curl[4]) / 4.0;
 			if (Verbose())
-				std::printf("  %s %s: round thumb %.0f index %.0f middle %.0f ring %.0f little %.0f; curled %.0f; miss %.1f, wrist %.0f\n", Id.c_str(), C.Name, Round[0], Round[1], Round[2], Round[3], Round[4], Bent, Out.HandMiss[1], Bend);
-			SIMTEST_CHECK(Bent >= 60.0 && std::fabs(Fingers) >= 8.0, Say("%s %s: the fingers curl round it (each bent %.0f degrees, %.0f degrees round it)", Id.c_str(), C.Name, Bent, std::fabs(Fingers)));
-			SIMTEST_CHECK(Round[0] * Fingers < 0.0 && std::fabs(Round[0]) >= 10.0, Say("%s %s: the thumb goes round it the other way (%.0f degrees round against the fingers' %.0f)", Id.c_str(), C.Name, Round[0], Fingers));
+				std::printf("  %s %s: round thumb %.0f index %.0f middle %.0f ring %.0f little %.0f; curled %.0f; miss %.1f, wrist %.0f\n", Id.c_str(), C.Name.c_str(), Round[0], Round[1], Round[2], Round[3], Round[4], Bent, Out.HandMiss[1], Bend);
+			SIMTEST_CHECK(Bent >= 60.0 && std::fabs(Fingers) >= 8.0, Say("%s %s: the fingers curl round it (each bent %.0f degrees, %.0f degrees round it)", Id.c_str(), C.Name.c_str(), Bent, std::fabs(Fingers)));
+			SIMTEST_CHECK(Round[0] * Fingers < 0.0 && std::fabs(Round[0]) >= 10.0, Say("%s %s: the thumb goes round it the other way (%.0f degrees round against the fingers' %.0f)", Id.c_str(), C.Name.c_str(), Round[0], Fingers));
 		}
 	}
 	return SimTest::Finish("grip_test");

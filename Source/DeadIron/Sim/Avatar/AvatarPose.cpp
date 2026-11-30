@@ -22,6 +22,18 @@ double Smooth(double T)
 double Ease(double Rate, double Dt) { return 1.0 - std::exp(-Rate * Dt); }
 V3 Lerp(const V3& A, const V3& B, double T) { return A + (B - A) * T; }
 double Frac(double X) { return X - std::floor(X); }
+// Dir turned toward Axis until it is no more than Max (radians) off it: smoothly, so the hand doesn't jump
+// as a wrist comes to its limit (0.6.0's went there in quarter steps: grip_test came out differently on
+// another machine).
+V3 WithinOf(const V3& Dir, const V3& Axis, double Max)
+{
+	const V3 D = Dir.Normalized(), A = Axis.Normalized();
+	const double C = D.Dot(A);
+	if (C >= std::cos(Max)) return D;
+	V3 Perp = D - A * C;
+	if (Perp.Length() < 1e-9) Perp = Across(V3(0, 0, 1), A, V3(1, 0, 0));
+	return (A * std::cos(Max) + Perp.Normalized() * std::sin(Max)).Normalized();
+}
 } // namespace
 
 FPoser::FPoser(const FBody& InBody) : Body_(InBody)
@@ -183,7 +195,7 @@ void FPoser::SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wris
 		const V3 E0 = S + Dr * A0 + Pp * std::sqrt(std::max(0.0, L1 * L1 - A0 * A0));
 		const V3 Fore0 = (S + Dr * Di - E0).Normalized();
 		Fi = FingersIn.Normalized();
-		for (int i = 0; i < 8 && AngleBetween(Fore0, Fi) > 75.0 * Deg; ++i) Fi = Lerp(Fi, Fore0, 0.25).Normalized();
+		Fi = WithinOf(Fi, Fore0, 75.0 * Deg);
 	}
 	V3 D = Wrist - S;
 	const double Dist = std::max(std::fabs(L1 - L2) + 1.0, std::min(D.Length(), (L1 + L2) * 0.999));
@@ -202,7 +214,7 @@ void FPoser::SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wris
 	Set[U] = Set[L] = 1;
 	// The wrist: the hand turned to its fingers and palm, bent no more than 75 degrees off the forearm.
 	const V3 Fore = (Wr - E).Normalized();
-	for (int i = 0; i < 8 && AngleBetween(Fore, Fi) > 76.0 * Deg; ++i) Fi = Lerp(Fi, Fore, 0.25).Normalized();
+	Fi = WithinOf(Fi, Fore, 76.0 * Deg);
 	const Quat WH = Align(HandDir[Side], HandPalm[Side], Fi, PalmIn);
 	P.W[H] = WH;
 	P.Pos[H] = Wr;

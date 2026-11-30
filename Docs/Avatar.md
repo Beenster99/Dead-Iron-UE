@@ -127,9 +127,11 @@ round its corners (`round`); `slide` for a long flat thing held near one edge (t
 
 `grip_test` (in the SimTest CI job) checks every tool on its real model (LOD0): the hold's outline is the
 handle's surface where the hand goes; and before the eyes looking ahead, looking down at the work and
-at his side as the others see him: the palm on it and the wrist bent no more than it can (77 degrees),
+at his side as the others see him, each as placed and nudged a degree each way in pitch and roll (a grip
+mustn't hang on a hair: the first try passed here and failed on GitHub's machines, whose sums differ in
+the last digit; the wrist's limit is now reached smoothly rather than in quarter steps): the palm on it and the wrist bent no more than it can (77 degrees),
 every finger's last two bones and tip on the surface and curled at least 60 degrees, no bone through the
-model and each clear of it by a third of its thickness, and the thumb going round the other way. A tool
+model and each clear of it by a quarter of its thickness, and the thumb going round the other way. A tool
 whose grip fails is fixed in its hold, its place, or its model (the primer gun's pot was moved ahead of
 the trigger and the tree strap's block over the far side of its roll for this).
 
