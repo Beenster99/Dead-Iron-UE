@@ -146,6 +146,16 @@ def yard():
     check(abs(toward[1] - (sn - 52)) < 15, "facing the way out onto the track")
 
 
+def regions():
+    print("Tree regions")
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "map"))
+    import make_trees as MT
+    for name, e, n, want in (("Saddell", 176000, 632000, "west"), ("Braemar", 315000, 791000, "east"),
+                             ("Aviemore", 289000, 812000, "east"), ("Fort William", 210000, 774000, "west"),
+                             ("Galloway", 250000, 580000, "west"), ("Rannoch", 250000, 750000, "east")):
+        check(MT.region_of(e, n) == want, "%s: %s" % (name, want))
+
+
 def whole_bake(keep=None):
     print("A whole bake (downloads stood in for)")
     with tempfile.TemporaryDirectory() as tmp:
@@ -189,7 +199,10 @@ def whole_bake(keep=None):
         t = json.load(open(os.path.join(out, "Trees", "trees.json")))
         tc = sorted(f for f in os.listdir(os.path.join(out, "Trees")) if f.startswith("t_"))
         check(len(tc) == 16 and t["counts"]["total"] > 1000, "trees in every chunk's file (%d of them)" % t["counts"]["total"])
-        check(t["counts"].get("spruce", 0) > t["counts"]["total"] / 2, "the block planted mostly with spruce")
+        # (The test square is by Loch Rannoch: east of the Great Glen, so pinewood rules.)
+        cn = t["counts"]
+        check(cn.get("spruce", 0) + cn.get("pine", 0) > cn["total"] / 2, "the block planted mostly with conifers")
+        check(cn.get("pine", 0) > cn["total"] / 5, "east of the Great Glen, much of it pine (%d of %d)" % (cn.get("pine", 0), cn["total"]))
         fol = json.load(open(os.path.join(out, "Foliage", "foliage.json")))
         check(len([f for f in os.listdir(os.path.join(out, "Foliage")) if f.startswith("c_")]) == 16 and fol["species"],
               "a ground plant cover map, the estate's plants")
@@ -236,7 +249,7 @@ def mapfiles(pack, tmp):
 
 def main():
     keep = sys.argv[sys.argv.index("--keep") + 1] if "--keep" in sys.argv else None
-    for f in (grid, plan, sampling, seam, detail, yard):
+    for f in (grid, plan, sampling, seam, detail, yard, regions):
         f()
     whole_bake(keep)
     print("map baker: %s" % ("PASS" if not FAILS else "FAIL (%d)" % len(FAILS)))

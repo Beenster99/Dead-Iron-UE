@@ -11,6 +11,7 @@ the parts in the repository fit.
 | The bake: real data to a pack | `Tools/mapbaker/bake.py` | M2 |
 | The Make a Map menu, map files, the game's Python | `MapBaker/DIMapBakeJob`, `UI/DIMenus` (Make a Map pages), `Tools/mapbaker/mapfile.py`, `Tools/release/package.ps1` | M3 |
 | Hosting: joiners fetch the host's map | `Sim/Map/MapTransfer`, `MapBaker/DIMapTransfer`, `MapBaker/DIBakedGround` (replicated map) | M4 |
+| The shed on a baked map, the tree regions | `Data/Shed/layout.json` (`baked`), `Tools/shed/ue_shed.py`, `Tools/map/make_trees.py` (`region_of`) | M5 |
 
 ## A bake
 
@@ -34,7 +35,9 @@ The game will run this from the Make a map menu with the Python it ships with. P
 7. **Trees and ground plants**: `Tools/map/make_trees.py --pack` and `make_foliage.py --pack`, the estate's
    own tree models and plant communities, placed from Meta's 1 m canopy height map over the pack's ground
    and from its seed (`Trees/`, `Foliage/`, read by the same `ADIFoliage` and `ADIFoliageCover`). The species
-   rules are still Kintyre's (mostly Sitka in plantations); Deeside's Scots pine is a later tune.
+   follow the map's region (`region_of`, from where it is): east of the Great Glen and north of the Highland
+   line (Deeside, Speyside, the Cairngorms, Atholl, Rannoch) the old pinewood's rules, plantations half Scots
+   pine, woods pine and birch, pine seeding onto the moor; everywhere else Kintyre's (mostly Sitka).
 
 Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
 to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.
@@ -42,6 +45,15 @@ to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place wh
 Packs stay centred on their square's middle (Tools/map assumes it). The baked level carries its yard rig
 (starts, truck bay, title camera) to the pack's `sites.yard` at load rather than the baker shifting the
 field (Docs/Map.md "The yard rig").
+
+## The shed
+
+Every baked map starts in the estate's shed (Docs/Shed.md): `baked` in `Data/Shed/layout.json` is the
+`estate` entry again (`like`), with its upgrades and its blast and paint rooms, in `/Game/Maps/Baked` round
+the estate's yard where the estate places it. `ue_shed.py` (run after `ue_build_baked.py`) makes every actor
+it places there movable and tags it `DIYardRig` (`rig_tag`), so the shed goes with the starts and the bay
+to the map's own yard at load. The yard's pad (34 m round) holds it, and no tree stands within 38 m.
+The work lights (Data/Lights) aren't stood on baked maps yet.
 
 ## In the game
 

@@ -56,6 +56,10 @@ middle, its open front to the yard. So it works whether or not World Partition h
 starts and the truck bay are the Yard's, in that frame (`Tools/map/ue_build_estate.py` `starts()`). The
 shed's actors are always loaded (not spatially), so a rerun finds and replaces them.
 
+The baked maps' shed (`baked`) is the estate's whole again (`like: "estate"`) in `/Game/Maps/Baked`, every
+actor movable and tagged `DIYardRig` (`rig_tag`) so the map carries it to its own yard at load
+(Docs/MapBaker.md "The shed"). Run `ue_shed.py` after `Tools/mapbaker/ue_build_baked.py`.
+
 ## A lonely shed
 
 The person's ask (2026-11-28): "this is a lonely shed we work at (just like Dead Iron original)". The
