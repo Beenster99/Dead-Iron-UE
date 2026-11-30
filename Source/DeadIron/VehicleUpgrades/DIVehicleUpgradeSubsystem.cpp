@@ -6,12 +6,14 @@
 #include "Components/StaticMeshComponent.h"
 #include "Misc/Paths.h"
 #include "Repair/DIRepairSubsystem.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Sim/VehicleUpgrades/RecoveryGear.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "VehicleUpgrades/DICabKitTest.h"
 #include "VehicleUpgrades/DIFieldPress.h"
+#include "VehicleUpgrades/DIFitGenerator.h"
 #include "VehicleUpgrades/DIRoleKitTest.h"
 #include "VehicleUpgrades/DIVehicleUpgradeTest.h"
 #include "Workshop/DIPartShapes.h"
@@ -237,6 +239,12 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (auto It = Lowered.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = FitGenerators.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid())
+		{
+			if (AActor* G = It.Value().Get()) G->Destroy();
+			It.RemoveCurrent();
+		}
 	// (A trailer gone: her field press goes with her.)
 	for (auto It = FieldPresses.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid())
@@ -265,6 +273,7 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 				if (E.second > 0) Work.Add(FName(S("upg_" + E.first)));
 			DrawGroundKit(T, Work, DeltaTime);
 			if (bHost) HostFieldPress(T, Work);
+			if (bHost) HostFitGenerator(T, Work);
 		}
 		// (V4) Her cab's controls follow what is on her.
 		{
@@ -368,6 +377,76 @@ AActor* UDIVehicleUpgradeSubsystem::FieldPressOn(const ADITruck* Truck) const
 {
 	const TWeakObjectPtr<AActor>* P = Truck ? FieldPresses.Find(const_cast<ADITruck*>(Truck)) : nullptr;
 	return P ? P->Get() : nullptr;
+}
+
+TArray<UDIVehicleUpgradeSubsystem::FUsable> UDIVehicleUpgradeSubsystem::Usables() const
+{
+	TArray<FUsable> Out;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return Out;
+	for (ADITruck* T : Trucks->AllTrucks())
+	{
+		if (!IsValid(T)) continue;
+		for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), FittedOn(T)))
+		{
+			const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first);
+			if (!U || U->Use.empty() || E.second <= 0) continue;
+			const FName Part(S("upg_" + E.first));
+			const UStaticMeshComponent* M = T->PartMesh(Part);
+			if (!M || !M->IsVisible()) continue;
+			Out.Add({T, Part, S(U->Use), M->Bounds.Origin});
+		}
+	}
+	return Out;
+}
+
+bool UDIVehicleUpgradeSubsystem::HostUse(ADITruck* Truck, FName Part, APawn* By, FString& Say)
+{
+	for (const FUsable& U : Usables())
+	{
+		if (U.Truck.Get() != Truck || U.Part != Part) continue;
+		if (!By || FVector::Dist(By->GetActorLocation(), U.Mid) > 600.0) return false;
+		if (U.Use == TEXT("morning")) return UDIUpgradeSubsystem::HostWaitForMorning(this, {U.Mid}, Say);
+	}
+	return false;
+}
+
+AActor* UDIVehicleUpgradeSubsystem::GeneratorOn(const ADITruck* Truck) const
+{
+	const TWeakObjectPtr<AActor>* G = Truck ? FitGenerators.Find(const_cast<ADITruck*>(Truck)) : nullptr;
+	return G ? G->Get() : nullptr;
+}
+
+void UDIVehicleUpgradeSubsystem::HostFitGenerator(ADITruck* Truck, const TSet<FName>& Working)
+{
+	// The fit-out's generator where its model has it, while it works on her: the work lights' power takes
+	// it as a generator (Lights/ADIWorkPower, by its Key). Gone with the fit-out: what was plugged into it
+	// loses its power (the power pulls a plug whose generator has gone).
+	const DeadIronSim::V3* At = nullptr;
+	for (const auto& KV : Truck->UpgradeGenerators())
+		if (Working.Contains(KV.Key)) At = &KV.Value;
+	TWeakObjectPtr<AActor>* Have = FitGenerators.Find(Truck);
+	AActor* G = Have ? Have->Get() : nullptr;
+	if (!At || !Truck->Sim())
+	{
+		if (!Have) return;
+		if (G) G->Destroy();
+		FitGenerators.Remove(Truck);
+		return;
+	}
+	if (G) return;
+	UWorld* W = GetWorld();
+	if (!W) return;
+	FActorSpawnParameters Sp;
+	Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADIFitGenerator* New = W->SpawnActor<ADIFitGenerator>(ADIFitGenerator::StaticClass(), Truck->GetActorTransform(), Sp);
+	if (!New) return;
+	New->Key = FName(*(TEXT("fitgen_") + Truck->GetName()));
+	const DeadIronSim::V3 Design(-At->x, At->y, -At->z);
+	New->AttachToComponent(Truck->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	New->SetActorRelativeTransform(FTransform(DITruckFrame::ToUnreal(Design - Truck->Sim()->Kit().Com)));
+	FitGenerators.Add(Truck, New);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: a generator in %s's fit-out"), *Truck->GetName());
 }
 
 const DeadIronVehicleUpgrades::GroundKitState* UDIVehicleUpgradeSubsystem::GroundKitStateOf(const ADITruck* Truck) const

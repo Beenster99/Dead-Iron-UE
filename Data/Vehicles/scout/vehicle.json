@@ -9958,6 +9958,105 @@
    "family": "role",
    "familyName": "Role kits",
    "about": "A steel cage bolted in under the Scout's roof. If she goes over, or something comes down on her, it takes most of the knock instead of her roof, and is bent by it."
+  },
+  {
+   "id": "upg_longRangeWireless",
+   "group": "part",
+   "label": "Long-range wireless",
+   "file": "parts/upg_longRangeWireless.glb",
+   "triangles": 36,
+   "pivot": [
+    0.0,
+    1.9983,
+    -0.64
+   ],
+   "pivotUE": [
+    -64.0,
+    0.0,
+    199.83
+   ],
+   "bounds": {
+    "min": [
+     -0.76,
+     2.0003,
+     -0.4
+    ],
+    "max": [
+     -0.64,
+     3.4003,
+     -0.28
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0263,
+      0.0223
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5029,
+      0.4233,
+      0.2542
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3712,
+      0.3968,
+      0.402
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.745,
+     0.002,
+     0.255
+    ],
+    [
+     -0.655,
+     0.002,
+     0.345
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "longRangeWireless",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 420,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A tall whip aerial at the back of the Scout's roof, led into her wireless set. A bearing taken from her cab also says roughly how far off the caller is, so one bearing narrows the search to a stretch of country instead of a long wedge.",
+   "requires": "wirelessSet"
   }
  ],
  "levers": [

@@ -38,8 +38,8 @@ if (-not (Test-Path $Log)) { Write-Host "NO LOG ($Log)"; Write-Host "ROLE KITS T
 $Lines = Select-String -Path $Log -Pattern "DI TEST" | ForEach-Object { $_.Line }
 $Lines | ForEach-Object { Write-Host "  $_" }
 $Ok = $true
-$Expect = @("rolekit:order", "rolekit:press-rides", "rolekit:press-lay", "rolekit:press-straight", "rolekit:press-off", "rolekit:drover", "rolekit:blade",
-	"rolekit:spade", "rolekit:done")
+$Expect = @("rolekit:order", "rolekit:press-rides", "rolekit:press-lay", "rolekit:press-straight", "rolekit:generator", "rolekit:press-off", "rolekit:drover", "rolekit:blade",
+	"rolekit:spade", "rolekit:stove", "rolekit:done")
 foreach ($E in $Expect)
 {
 	if (-not ($Lines | Where-Object { $_ -match ("DI TEST PASS " + [regex]::Escape($E)) })) { Write-Host "  MISSING PASS: $E"; $Ok = $false }

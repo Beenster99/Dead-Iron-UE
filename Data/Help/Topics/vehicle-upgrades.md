@@ -3,7 +3,7 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer
+keywords: vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -181,12 +181,19 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
   The cage is bent instead of her roof.
 - **Parts store** (Wayfarer): racks down both sides of her load space that carry straps and a rope.
   Parts still go on the floor between them.
-- **Workshop fit-out** (box trailer): a bench and vice, shelving and a **field press**. Park the trailer
-  wherever the job is and open her doors. Carry a bent part that's off a truck (up to 45 kg) in and
-  left click the press to lay it in, then left click the press to pump its handle until the part is
-  straight, the same as the shed's bench press ([[dent-and-bend-repair]]).
+- **Workshop fit-out** (box trailer): a bench and vice, shelving, a **generator** and a **field press**.
+  Park the trailer wherever the job is and open her doors. Carry a bent part that's off a truck (up to
+  45 kg) in and left click the press to lay it in, then left click the press to pump its handle until
+  the part is straight, the same as the shed's bench press ([[dent-and-bend-repair]]). The generator
+  comes with an empty tank: fill it from a jerry can of diesel, start it, and plug work lights into it
+  just like the shed's generator.
+- **Tea stove** (Wayfarer): a small stove in her load space. At night, with everyone gathered at it,
+  press **E** (Interact) at it to wait for morning, like the shed's stove.
+- **Long-range wireless** (Scout): a tall whip aerial that goes with her **wireless set** (fit that
+  first). A job heard on her set also says roughly how far off it is from the signal's strength, so
+  the area to search is much smaller.
 
 The Thane can't drive yet (her tracks are still to come), so her blade and spade bolt on but wait for
 that.
 
-More role kits come later: crew benches, a tea stove and a long-range wireless.
+Crew benches come later, once a second player can ride in the back of a truck.

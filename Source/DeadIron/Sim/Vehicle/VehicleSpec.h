@@ -127,6 +127,9 @@ struct VehicleSpec
 	} Oil;
 	// (V4) A wireless set's bearing on a caller: her cab set's wedge times this (1 as she comes).
 	double RadioBearing = 1;
+	// (V5) A long-range wireless's aerial: a bearing also says roughly how far off the caller is, within this
+	// share of it either way (0: no idea, as she comes).
+	double RadioRange = 0;
 	struct
 	{
 		double Capacity = 0, TakeUpTime = 1, BiteRpm = 0, BiteBand = 1, ReleaseAboveIdle = 0, ThrottleOn = 0, BrakeOut = 0;

@@ -10145,6 +10145,104 @@
    "family": "role",
    "familyName": "Role kits",
    "about": "A rigid steel A-frame that pins to her tow hook and a broken-down car's front: towed on all four wheels, she follows and steers with the bar, and nobody needs to sit in her."
+  },
+  {
+   "id": "upg_teaStove",
+   "group": "part",
+   "label": "Tea stove",
+   "file": "parts/upg_teaStove.glb",
+   "triangles": 60,
+   "pivot": [
+    0.0,
+    0.74,
+    -1.15
+   ],
+   "pivotUE": [
+    -115.0,
+    0.0,
+    74.0
+   ],
+   "bounds": {
+    "min": [
+     -0.15,
+     0.742,
+     -0.75
+    ],
+    "max": [
+     0.15,
+     1.052,
+     -0.45
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.2551,
+      0.0427,
+      0.0268
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 18,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.12,
+     0.002,
+     0.43
+    ],
+    [
+     0.12,
+     0.002,
+     0.67
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "teaStove",
+   "point": "bed",
+   "pointLabel": "bed",
+   "price": 140,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A paraffin stove in a steel box bolted to the Wayfarer's floor, a kettle on it. Out on a job at night, everyone gathers at it with a brew and waits for first light, wherever she is parked."
   }
  ],
  "levers": [
