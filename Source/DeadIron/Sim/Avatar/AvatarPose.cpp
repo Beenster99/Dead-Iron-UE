@@ -111,7 +111,7 @@ void FPoser::Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, doubl
 {
 	// The pelvis: lowered, tipped forward by part of the lean, turned with the stride.
 	Fk(P, Set, Root, Quat());
-	const Quat PelvisTurn = Mul(AxisAngle(Up, TwistDeg * Deg), AxisAngle(Right, (In.bSeated ? -10.0 + LeanDeg * 0.5 : LeanDeg * 0.4) * Deg));
+	const Quat PelvisTurn = Mul(AxisAngle(Up, TwistDeg * Deg), AxisAngle(Right, (In.bSeated ? -10.0 + LeanDeg : LeanDeg * 0.4) * Deg));
 	P.W[Pelvis] = PelvisTurn;
 	P.Pos[Pelvis] = Body_.Rest[Pelvis] + V3(0, Sway, -PelvisDrop + Bob);
 	Set[Pelvis] = 1;
@@ -120,7 +120,7 @@ void FPoser::Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, doubl
 	// (The eyes take a fifth of a look: the head and back turn the rest.)
 	const double Pitch = -0.8 * std::max(-75.0, std::min(75.0, In.LookPitch));
 	const double Yaw = std::max(-100.0, std::min(100.0, In.LookYaw));
-	const double SpineLean = In.bSeated ? 6.0 + LeanDeg * 0.5 : LeanDeg * 0.6;
+	const double SpineLean = In.bSeated ? 6.0 + LeanDeg * 0.15 : LeanDeg * 0.6;   // (seated, the lean is from the hips)
 	const int NS = static_cast<int>(Spine.size());
 	for (int i = 0; i < NS; ++i)
 	{
@@ -134,6 +134,13 @@ void FPoser::Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, doubl
 	}
 	const double HeadYaw = Yaw * std::max(0.0, 1.0 - 0.2 * 2 - 0.08 * std::max(0, NS - 4));
 	Fk(P, Set, Head, Mul(AxisAngle(Up, HeadYaw * Deg), AxisAngle(Right, Pitch * PitchShare.back() * Deg)));
+	if (In.bSeated)
+	{
+		// Leaning to the wheel his neck takes the lean back out: his face where he looks.
+		const V3 Face = Rotate(P.W[Head], Fwd);
+		const double Got = std::atan2(-Face.z, std::sqrt(Face.x * Face.x + Face.y * Face.y)) / Deg;   // + down
+		P.W[Head] = Mul(AxisAngle(Right, (Pitch - Got) * Deg), P.W[Head]);
+	}
 	P.Eye = P.Pos[Head] + Rotate(P.W[Head], Body_.Eye - Body_.Rest[Head]);
 	for (int s = 0; s < 2; ++s) Fk(P, Set, Clav[s], Quat());
 }
@@ -265,8 +272,32 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 	double Grip[2];
 	if (In.bSeated)
 	{
-		// (His eye is the cab's eye, the camera's: he sits upright, as Dead Iron's driver does.)
-		Spine_(Out, Set, In, 0.0, 0.0, 0.0, 0.0, 0.0);
+		// (His eye is the cab's eye, the camera's.) Upright when her cushion is a sitting man's height under
+		// it; lower, he leans forward from the hips until his seat is on it (0.4.0: upright, he sat through
+		// her seat). The lean found by halving (each try is a few bones' turns).
+		double Lean0 = 0.0;
+		if (In.SeatBelowEye > 0.0)
+		{
+			const double Want = In.SeatBelowEye - PelvisOverSeat;   // his eye over his pelvis's joint
+			auto Over = [&](double L) {
+				Spine_(Out, Set, In, 0.0, L, 0.0, 0.0, 0.0);
+				return Out.Eye.z - Out.Pos[Pelvis].z;
+			};
+			if (Over(0.0) > Want)
+			{
+				double Lo = 0.0, Hi = MaxSeatLean;
+				if (Over(Hi) >= Want) Lo = Hi;
+				else
+					for (int It = 0; It < 14; ++It)
+					{
+						const double M = 0.5 * (Lo + Hi);
+						(Over(M) > Want ? Lo : Hi) = M;
+					}
+				Lean0 = Hi <= Lo ? Lo : 0.5 * (Lo + Hi);
+			}
+		}
+		SeatLean = bFirst ? Lean0 : SeatLean + (Lean0 - SeatLean) * Ease(6.0, Dt);
+		Spine_(Out, Set, In, 0.0, SeatLean, 0.0, 0.0, 0.0);
 		for (int s = 0; s < 2; ++s)
 		{
 			const double Sg = s ? 1.0 : -1.0;

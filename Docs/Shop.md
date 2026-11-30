@@ -22,10 +22,17 @@ supplies and are used up by the blaster and the sprayers (S3, "The shelf of supp
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
   book within reach, Interact opens it. The noticeboard's **Parts** tab (page order 40) says where the
   book is and opens it too, so it is always reachable from a menu button.
-- **The page** (`SDIShopBook`), a paper parts book after Torque Shed's parts computer: three sections
-  (Parts, Kit and tools, Consumables); for parts, which vehicle, which group, her left or right side;
-  a look-up box that goes through the whole book; the list's order (the book's, cheapest, dearest,
-  lightest); only what is sold. The thing picked shows its picture, its number, its price and every
+- **The page** (`SDIShopBook`), a printed parts book open at two pages (the person, 2026-11-30: like a
+  printed manual, a contents page by vehicle and section, drop-downs in place of rows of buttons,
+  bigger on the screen with smaller type). It is drawn 1840 x 1040 for a 1920 x 1080 screen and scaled
+  down on a smaller window. It opens at its **contents** (`Catalogue::Contents`): a chapter for each
+  vehicle with her sections and their page numbers, then the kit and the consumables; a line opens
+  the book there. The left page is then a printed parts list (part number, description, weight,
+  price), 32 lines to a page with each section under its heading, turned with the buttons at its foot,
+  Page Up and Page Down, or the pad's shoulders; its folio is the page the contents give. Three
+  **drop-downs** tick several things at once: vehicles, sections, and what is shown (her side, the
+  order, only what is sold). The index box goes through the whole book. The right page is the plate:
+  the thing picked with its picture, its number, its price and every
   line of `Catalogue::Details`. A road wheel is one line for all her corners: the page asks which place
   it is for. Everything is a button, for mouse, keyboard or pad.
 - **The picture** (`ADIShopPreview`, `DIShopStudio`), after Torque Shed's shop preview and studio: the
@@ -155,9 +162,16 @@ crane, its fixings and tool, what must come off first, what it hangs on, whether
 or the corner jacked, which surfaces take paint, and its model's path. `Details()` gives these as
 "Label: value" lines, as Torque Shed's parts computer does.
 
-`List(Filter)` is the page's list: by aisle, vehicle, group, side, a search (every word must be in the
+The sections of a vehicle's chapter are `shop.json`'s `groups`, in the book's order: engine and cooling,
+fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab,
+doors and glass, bonnet wings and grille, body and bed. `Contents(PerPage)` gives the chapters with
+their sections, counts and page numbers (the contents are page 1; a chapter starts a new page; a
+section's heading takes a line); `PageOf` looks one up.
+
+`List(Filter)` is the page's list, bound as the contents say (a vehicle at a time, her sections in
+order): by aisle, vehicles (`Kinds`, several), sections (`Groups`, several), side, a search (every word must be in the
 name, number, vehicle, group or use; a search looks along every aisle) and an order (the shop's,
-cheapest, dearest, lightest). `Groups()` is the left-hand column with a count each.
+cheapest, dearest, lightest). `Groups()` gives an aisle's sections with a count each.
 
 ## Prices (`Data/Shop/prices.json`)
 

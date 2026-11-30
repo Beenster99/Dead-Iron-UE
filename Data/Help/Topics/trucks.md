@@ -6,7 +6,7 @@ order: 10
 keywords: tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, thane, kinds, vehicles, lorry, wrecker, tank, fleet
 covers: Docs/VEHICLES.md, Docs/VehicleLook.md, Docs/NewTruck.md
 ---
-Every truck is made of real parts that come off: doors, wings, bonnet, wheels, the engine. A truck ordered at the noticeboard comes whole: every part on her but her add-ons (the snorkel), roof and glass included. Each has her own engine, gearbox and weight, and her own winch where she has one.
+Every truck is made of real parts that come off: doors, wings, bonnet, wheels, the engine. A truck ordered from the order book comes whole: every part on her but her add-ons (the snorkel), roof and glass included. Each has her own engine, gearbox and weight, and her own winch where she has one.
 
 | Truck | What she is |
 |---|---|
@@ -20,7 +20,7 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | **Cromarty Sixty** | Drawbar low trailer |
 | **Torridon Thane** | A tank |
 
-Order any of them at the shed's noticeboard ([[noticeboard]]); the Ranger tops the list. How to take one apart is in [[teardown]].
+Order any of them from the order book under the shed's noticeboard ([[noticeboard]]); the Ranger tops the list. How to take one apart is in [[teardown]].
 
 ## What she's made of
 

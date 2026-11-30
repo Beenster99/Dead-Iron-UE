@@ -1,5 +1,5 @@
 {
- "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'tint' multiplies the scan's colour (the moor's olive-khaki and the bog's brown-olive, both on the dry-grass scan: 0.3.0's purple-grey moor and bare black peat read as concrete and slag). A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for.",
+ "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'tint' multiplies the scan's colour (the moor's olive-khaki and the bog's brown-olive, both on the dry-grass scan: 0.3.0's purple-grey moor and bare black peat read as concrete and slag). A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for. Roles with layer -1 are not ground layers: 'far' paints the far hills; 'bridge_wall', 'bridge_deck' and 'bridge_mud' the bridges (old weathered concrete, and the mud along their feet).",
  "roles": {
   "grass": {
    "id": "Grass004",
@@ -71,6 +71,26 @@
    "id": "Grass003",
    "tile_m": 40.0,
    "layer": -1
+  },
+  "bridge_wall": {
+   "id": "Concrete032",
+   "tile_m": 2.5,
+   "layer": -1
+  },
+  "bridge_deck": {
+   "id": "Concrete035",
+   "tile_m": 3.0,
+   "layer": -1
+  },
+  "bridge_mud": {
+   "id": "Ground051",
+   "tile_m": 1.5,
+   "layer": -1,
+   "tint": [
+    0.75,
+    0.68,
+    0.6
+   ]
   }
  }
 }

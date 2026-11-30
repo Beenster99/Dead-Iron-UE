@@ -28,6 +28,7 @@ void FCabHands::Reach(const CabSeat& Seat, const std::string& Id, double Seconds
 void FCabHands::Step(const CabSeat& Seat, const FCabControls& C, double Dt, FAvatarIn& In)
 {
 	In.bSeated = true;
+	In.SeatBelowEye = CushionBelowEye;
 	if (bFirst)
 	{
 		Last = C;
@@ -93,7 +94,7 @@ void FCabHands::Step(const CabSeat& Seat, const FCabControls& C, double Dt, FAva
 		double A = (Hold[s] + Turn) * Sg;   // (measured round from twelve towards this hand's side)
 		if (A > Far) Hold[s] -= Sg * Regrip;
 		if (A < Near) Hold[s] += Sg * Regrip;
-		if (std::fabs(Turn) < 0.12) Hold[s] = Sg * Home;   // (back to quarter to three once she runs straight)
+		if (std::fabs(Turn) < 0.12) Hold[s] = Sg * Home;   // (back to its home hold once she runs straight)
 		A = Hold[s] + Turn;
 		const DeadIronSim::CabWheel& W = Seat.Wheel;
 		const DeadIronSim::V3 Rim = W.Rim(A);
@@ -102,10 +103,12 @@ void FCabHands::Step(const CabSeat& Seat, const FCabControls& C, double Dt, FAva
 		// The palm round the rim from outside it, the fingers through the wheel and curled back.
 		const V3 RimB = FromDesign(Seat, Rim);
 		const V3 OutB = DirFromDesign(Out), FaceB = DirFromDesign(Face);
-		T.At = RimB + OutB * 2.4 + FaceB * 1.0;
-		T.Fingers = (-FaceB * 0.85 + -OutB * 0.35).Normalized();
+		// (The rim across his fingers' roots, not under the middle of his palm: 0.4.0's fingers closed on
+		// air in front of it. So the palm's middle sits back towards him off the rim.)
+		T.At = RimB + OutB * 2.6 + FaceB * 3.5;
+		T.Fingers = (-FaceB * 0.9 + -OutB * 0.25).Normalized();
 		T.Palm = -OutB;
-		T.Grip = 0.9;
+		T.Grip = 1.0;
 	}
 	// Feet: heels on the floor ahead of the seat, the right on a pedal.
 	for (int s = 0; s < 2; ++s)
@@ -131,6 +134,35 @@ bool ReadSeatFloors(const std::string& Path, std::map<std::string, double>& Out,
 	for (const auto& [K, V] : J.O)
 		if (V.IsNumber()) Out[K] = V.N;
 	return !Out.empty();
+}
+
+namespace
+{
+bool ReadSection(const std::string& Path, const char* Key, std::map<std::string, double>& Out, std::string* Error)
+{
+	DeadIronSim::Json J;
+	if (!DeadIronSim::Json::ParseFile(Path, J, Error) || !J.IsObject()) return false;
+	auto It = J.O.find(Key);
+	if (It == J.O.end() || !It->second.IsObject()) return false;
+	for (const auto& [K, V] : It->second.O)
+		if (V.IsNumber()) Out[K] = V.N;
+	return !Out.empty();
+}
+} // namespace
+
+bool ReadSeatCushions(const std::string& Path, std::map<std::string, double>& Out, std::string* Error) { return ReadSection(Path, "cushion", Out, Error); }
+bool ReadSeatEyeUps(const std::string& Path, std::map<std::string, double>& Out, std::string* Error) { return ReadSection(Path, "eyeUp", Out, Error); }
+
+void RaiseSeatEyes(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Ups)
+{
+	for (auto& [Kind, Seat] : Seats)
+		if (auto It = Ups.find(Kind); It != Ups.end()) Seat.Eye.y += It->second / 100.0;
+}
+
+double SeatCushion(const std::map<std::string, double>& Cushions, const std::string& Kind)
+{
+	auto It = Cushions.find(Kind);
+	return It != Cushions.end() ? It->second : 0.0;
 }
 
 double SeatFloor(const std::map<std::string, double>& Floors, const std::string& Kind)

@@ -1,4 +1,6 @@
 #include "Vehicle/DITruck.h"
+
+#include "Avatar/CabHands.h"
 #include "UI/DIPrompts.h"
 #include "Condition/DIConditionLook.h"
 #include "ProceduralMeshComponent.h"
@@ -78,6 +80,11 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 		std::string Error;
 		if (!DeadIronSim::ReadCabsFile(TCHAR_TO_UTF8(*Path), Seats, &Error))
 			{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: %s (no cab view)"), *Path, UTF8_TO_TCHAR(Error.c_str())); }
+		// The driver's eye where the player's body sits (Data/Avatar/seats.json "eyeUp", Docs/Avatar.md):
+		// Dead Iron's eye had no body under it, and a man's on her seat is a little higher.
+		std::map<std::string, double> Ups;
+		if (DeadIronAvatar::ReadSeatEyeUps(TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json"))), Ups))
+			DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
 	}
 	return Seats;
 }
@@ -1008,9 +1015,8 @@ void ADITruck::PadControls()
 
 void ADITruck::OnPadLook(const FInputActionValue& V)
 {
-	// Round her from outside, up on the stick lifts the camera over her and looks down on her, as Dead
-	// Iron's orbit does (and as the player expects of a chase camera). In the cab it is the head: up looks up.
-	FDIPad::Look(this, V.Get<FVector2D>(), !bCabView);
+	// Up looks up, in the cab and round her from outside alike (the owner, 0.4.0).
+	FDIPad::Look(this, V.Get<FVector2D>());
 }
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }

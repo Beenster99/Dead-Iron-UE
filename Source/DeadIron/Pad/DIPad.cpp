@@ -9,7 +9,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 
-void FDIPad::Look(APawn* Pawn, const FVector2D& Raw, bool bOrbit)
+void FDIPad::Look(APawn* Pawn, const FVector2D& Raw)
 {
 	APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
 	UWorld* World = Pawn ? Pawn->GetWorld() : nullptr;
@@ -19,7 +19,11 @@ void FDIPad::Look(APawn* Pawn, const FVector2D& Raw, bool bOrbit)
 	const FVector Scale = FDISettings::Get().LookScale(true);   // the speed, and -Y when Invert look is on
 	const float Rate = DeadIronPad::LookRateDegrees() * World->GetDeltaSeconds();
 	PC->RotationInput.Yaw += DeadIronPad::Shape(float(Raw.X)) * Rate * float(Scale.X);
-	PC->RotationInput.Pitch += DeadIronPad::Shape(float(Raw.Y)) * Rate * float(Scale.Y) * (bOrbit ? -1.f : 1.f);
+	// Up on the stick looks up, in every view (the owner, 0.4.0: "When I push up I should look up").
+	// Written straight to the rotation input, the stick's +Y has to go in negated: 0.4.0's pad check
+	// measured +Y here turning the view 37 degrees DOWN on foot (pad:look-up), and the chase camera's
+	// extra flip (0.3.1, #131) made it feel inverted there too.
+	PC->RotationInput.Pitch -= DeadIronPad::Shape(float(Raw.Y)) * Rate * float(Scale.Y);
 }
 
 FVector2D FDIPad::Walk(const FVector2D& Raw)

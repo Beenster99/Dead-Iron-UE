@@ -62,6 +62,9 @@ struct FDISettings
 	// "random" for Dead Iron's dealt fault to find; "batteries", "fuel", "stop", "forded"); the host's,
 	// from the next map loaded.
 	FString StartFault = TEXT("healthy");
+	// The prompts above the hot bar (which key or button does what); the owner, 0.4.0: "Tooltips should
+	// be a toggle to switch on and off in the gameplay settings menu". Each player's own.
+	bool bShowPrompts = true;
 
 	// --- Controller ---
 	float MouseLook = 1.0f;     // times the default

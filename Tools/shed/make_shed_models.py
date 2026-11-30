@@ -300,8 +300,8 @@ def axle_stand():
 
 def noticeboard():
     """The shed's noticeboard (where the players order a vehicle to start in, Source/DeadIron/Shed): a
-    cork board in a dark timber frame, 1.2 x 0.9 m, with notices and photos pinned to it and a painted
-    header board. Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0),
+    cork board in a dark timber frame, 1.2 x 0.9 m, bare (the game pins a note for each contract), with a
+    painted header board. Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0),
     its front +z."""
     m = Mesh()
     W, H = 0.60, 0.90
@@ -317,14 +317,38 @@ def noticeboard():
     m.box("paint_cream", (-0.45, H + 0.03, 0.006), (0.45, H + 0.19, 0.026))
     for x in (-0.35, 0.35):
         m.box(wood, (x - 0.02, H - 0.002, 0.001), (x + 0.02, H + 0.031, 0.020))
-    # Notices: sheets and cards, each a hair proud of the last so none share a plane.
-    sheets = (("paper", -0.47, 0.42, 0.21, 0.297), ("paper", -0.22, 0.47, 0.21, 0.297), ("label_white", 0.05, 0.50, 0.30, 0.21),
-              ("paper", 0.33, 0.40, 0.21, 0.297), ("sticky_note", -0.40, 0.16, 0.076, 0.076), ("courier_label", -0.15, 0.12, 0.15, 0.10),
-              ("paper", 0.10, 0.10, 0.297, 0.21), ("sticky_note", 0.45, 0.20, 0.076, 0.076), ("label_yellow", -0.50, 0.72, 0.14, 0.09))
-    for k, (slot, x, y, w, h) in enumerate(sheets):
-        z0 = 0.0225 + 0.0013 * k
-        m.box(slot, (x, y, z0), (x + w, y + h, z0 + 0.0008))
-        m.cylinder("plastic_red", (x + w / 2, y + h - 0.02, z0 + 0.0008), (x + w / 2, y + h - 0.02, z0 + 0.012), 0.005, segs=10)
+    # No notices are modelled: what hangs on the cork is the live contracts, pinned by the game
+    # (Source/DeadIron/Contracts/DIContractPinboard, laid out by Sim/Contracts/Pinboard on this cork).
+    return m
+
+
+def order_book():
+    """The shed's order book (Source/DeadIron/Shed: where vehicles, the shed's upgrades and the scouts'
+    reports are, now the noticeboard is kept for contracts): a plywood backboard 40 cm wide with a timber
+    shelf on two steel brackets, a fat ledger lying shut on it with a white label on its cover and a red
+    ribbon out of its pages, a second ledger stood against the board, and a pencil. Hung on a wall:
+    origin at the middle of its bottom edge, its back on the wall (z 0), its front +z."""
+    m = Mesh()
+    W = 0.20
+    m.box("plywood", (-W, 0.0, 0.0), (W, 0.46, 0.018))                                   # the backboard
+    sy0, sy1, sz = 0.10, 0.125, 0.26
+    m.box("crate_wood_dark", (-W + 0.001, sy0, 0.0185), (W - 0.001, sy1, sz))           # the shelf
+    for x in (-0.14, 0.14):                                                              # its brackets
+        m.box("steel_dark", (x - 0.012, 0.012, 0.0185), (x + 0.012, sy0 - 0.001, 0.0235))
+        m.box("steel_dark", (x - 0.011, sy0 - 0.006, 0.024), (x + 0.011, sy0 - 0.0005, sz - 0.02))
+    # The ledger, shut: boards a hair bigger than its block of pages, a label on the cover.
+    bx0, bx1, bz0, bz1 = -0.16, 0.06, 0.05, 0.245
+    m.box("leather_brown", (bx0, sy1 + 0.0005, bz0), (bx1, sy1 + 0.005, bz1))
+    m.box("paper", (bx0 + 0.004, sy1 + 0.0055, bz0 + 0.005), (bx1 - 0.005, sy1 + 0.050, bz1 - 0.005))
+    m.box("leather_brown", (bx0, sy1 + 0.0505, bz0), (bx1, sy1 + 0.055, bz1))
+    m.box("leather_brown", (bx0 - 0.004, sy1 + 0.001, bz0 + 0.001), (bx0 + 0.0035, sy1 + 0.0545, bz1 - 0.001))   # the spine
+    m.box("label_white", (bx0 + 0.04, sy1 + 0.0552, bz0 + 0.06), (bx1 - 0.04, sy1 + 0.0558, bz1 - 0.06))
+    m.box("cloth_red", (bx1 - 0.006, sy1 + 0.030, bz0 + 0.07), (bx1 + 0.03, sy1 + 0.031, bz0 + 0.08))                # the ribbon
+    # Last year's ledger, stood on its foot against the board.
+    m.box("leather_brown", (0.09, sy1 + 0.0005, 0.02), (0.17, sy1 + 0.25, 0.064))
+    m.box("paper", (0.094, sy1 + 0.2505, 0.024), (0.166, sy1 + 0.2525, 0.060))
+    # A pencil on the shelf.
+    m.cylinder("label_yellow", (0.08, sy1 + 0.004, 0.10), (0.08, sy1 + 0.004, 0.24), 0.0035, segs=6)
     return m
 
 
@@ -415,6 +439,7 @@ MODELS = {
     "hoist_cradle": hoist_cradle,
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
+    "order_book": order_book,
     "light_switch": light_switch,
     "body_press": body_press,
 }

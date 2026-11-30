@@ -2,7 +2,7 @@
 // (Avatar/DIAvatarComponent) feeds it the truck's controls as every machine has them (her snapshot's
 // FDITruckControls), SimTest/Avatar checks it on every kind's seat.
 //
-//   The wheel: hands at ten to two on the rim, going round with the steering (the rim's own wheel in the
+//   The wheel: hands low on the rim, going round with the steering (the rim's own wheel in the
 //   cab is drawn fixed, so the hands turn it), each letting go and taking a new hold past a third of a
 //   turn, as a driver shuffles the wheel. A tracked vehicle (no wheel): a hand on each of her levers.
 //   A lever or switch that changes (gear, range, four-wheel drive, diff lock, handbrake, hand throttle,
@@ -39,10 +39,15 @@ public:
 	// Each hand keeps to its own side of the rim, below the top (Dead Iron's wheel is far from the seat:
 	// over the top is out of a man's reach): from Near to Far radians round from twelve, at quarter to
 	// three when she runs straight; past either end it lets go and takes a new hold.
-	static constexpr double Near = 1.3, Home = 1.57, Far = 2.75, Regrip = 1.2;
+	// Low on the rim (0.4.0's quarter to three put his arms across her dash's switches from his own eyes):
+	// at twenty past eight and twenty to four running straight.
+	static constexpr double Near = 1.6, Home = 2.2, Far = 3.0, Regrip = 1.2;
 	// Her cab floor under his heels, below his eye (cm): Data/Avatar/seats.json per kind, checked against
 	// her model by SimTest/Avatar.
 	double FloorBelowEye = 112.0;
+	// Her seat's cushion below his eye (cm; 0 not known): Data/Avatar/seats.json "cushion", checked against
+	// her model by SimTest/Avatar. He leans forward to sit on it (FAvatarIn::SeatBelowEye).
+	double CushionBelowEye = 0.0;
 
 	// Each frame: her seat, her controls now, the time step. Fills In.Hand[], In.Foot[].
 	void Step(const DeadIronSim::CabSeat& Seat, const FCabControls& C, double Dt, FAvatarIn& In);
@@ -65,4 +70,12 @@ private:
 // Data/Avatar/seats.json: each kind's floor below the eye (cm); "default" for a kind not listed.
 bool ReadSeatFloors(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
 double SeatFloor(const std::map<std::string, double>& Floors, const std::string& Kind);
+// Data/Avatar/seats.json "eyeUp": how far a kind's driver's eye is raised over Dead Iron's (cm), so a man
+// of the worker's size sits on her seat with his eye there (Dead Iron's eye had no body under it). The
+// cab view's camera, her controls' clicks and his pose all use the raised eye (Vehicle/DITruck Cabs()).
+bool ReadSeatEyeUps(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
+void RaiseSeatEyes(std::map<std::string, DeadIronSim::CabSeat>& Seats, const std::map<std::string, double>& Ups);
+// Data/Avatar/seats.json "cushion": each kind's seat cushion below the eye (cm); 0 for a kind not listed.
+bool ReadSeatCushions(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
+double SeatCushion(const std::map<std::string, double>& Cushions, const std::string& Kind);
 } // namespace DeadIronAvatar

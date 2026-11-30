@@ -71,7 +71,7 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 | **LB + RB** | Horn (held) |
 | **LB + X** | Headlamps on / off |
 
-In the cab the right stick turns your head, so up looks up, as it does on foot. With the camera outside, up lifts the camera over the truck and looks down on her, the way a chase camera usually works. **Invert look** in Settings flips both.
+Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere.
 
 ## Kept for what is still to come
 

@@ -3,29 +3,38 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keys: PageDown, PageUp
 covers: Docs/Shop.md
 ---
 The parts book is the shed's shop: the place to spend what contracts pay ([[contracts]]) on parts, kit
-and supplies. Shed upgrades are bought separately, on the noticeboard ([[upgrades]]).
+and supplies. Shed upgrades are bought separately, in the order book under the noticeboard ([[upgrades]]).
 
 ## Where it is
 
 On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
-over it. Look at it and press **E** (the pad's **A**). The noticeboard's **Parts** tab opens it too
+over it. Look at it and press **E** (the pad's **A**). The order book's **Parts** tab opens it too
 ([[noticeboard]]).
 
 ## Finding something
 
-| Section | What is in it |
+The book opens at its **contents** page: a chapter for each vehicle, with her sections under her (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
+
+| Chapter | What is in it |
 |---|---|
-| **Parts** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
+| **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
 | **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
 
-For parts, pick the vehicle under **Fits**, then a group (doors, lamps, wheels...) and her left or right
-side if you like. The look-up box searches the whole book by name or part number. The list can run in
-the book's order, cheapest, dearest or lightest first.
+The left page is the printed parts list: part number, description, weight and price, a section under each heading. **Next page** and **Previous page** at its foot turn it, as do **Page Down** and **Page Up** or the pad's shoulder buttons.
+
+Three drop-down lists at the top narrow it down. Tick as many lines as you like in each:
+
+- **Vehicles**: one, several or all
+- **Sections**: one, several or all
+- **Show**: her left or right side only, the order (as printed, cheapest, dearest or lightest first), and only what is sold
+
+The **index** box beside them searches the whole book by name or part number.
 
 ## The picture
 

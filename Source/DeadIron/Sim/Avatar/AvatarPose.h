@@ -51,6 +51,10 @@ struct FAvatarIn
 	// Seated: Foot's z is the ankle's height (her floor's and the ankle's), y its side, x a pedal's push
 	// forward: the heel goes as far forward of his hip as a comfortable knee lets it.
 	bool bFeetOnFloor = true;
+	// Seated: her seat's cushion, cm below his eye (0: not known). Her eye is often lower over the cushion
+	// than a sitting man's (Dead Iron's drivers sit forward, low behind the wheel): he leans forward from
+	// the hips, back kept straight and face level, until his seat is on her cushion (at most MaxSeatLean).
+	double SeatBelowEye = 0.0;
 };
 
 struct FPose
@@ -75,6 +79,10 @@ public:
 	double Phase = 0.0;
 	// Limbs' lengths (cm), from the rest pose.
 	double UpperArm = 0, ForeArm = 0, Thigh = 0, Shin = 0;
+	// Seated: how far his seat bones sit under his pelvis's joint (cm), the most he leans forward to sit on
+	// her cushion (degrees), and the lean he took this frame.
+	static constexpr double PelvisOverSeat = 11.0, MaxSeatLean = 55.0;
+	double SeatLean = 0.0;
 	// The palm's middle from the wrist, along the fingers and out of the palm (cm).
 	double PalmAlong = 0, PalmOut = 2.2;
 

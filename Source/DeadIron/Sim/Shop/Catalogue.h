@@ -91,10 +91,28 @@ struct Filter
 	EAisle Aisle = EAisle::Parts;
 	std::string Kind;      // parts: a vehicle kind, "" for all
 	std::string Group;     // "" for all
+	// Several at once (the book's drop-downs): a part passes if its kind is Kind or one of Kinds, or both
+	// are empty; groups the same.
+	std::vector<std::string> Kinds, Groups;
 	int Side = -1;         // -1 either
 	bool bSoldOnly = false;
 	std::string Search;    // words that must all be in its name, number, kind or group
 	ESort Sort = ESort::Shop;
+};
+
+// The book's contents page: a chapter for each vehicle with parts, then the kit and the consumables;
+// each chapter's sections (shop.json groups, in its order) with how many lines and the page it is on.
+struct Section
+{
+	std::string Id, Name;
+	int Count = 0, Page = 0;
+};
+struct Chapter
+{
+	EAisle Aisle = EAisle::Parts;
+	std::string Kind, Name;    // Kind: a vehicle's ("" for kit and consumables)
+	int Count = 0, Page = 0;
+	std::vector<Section> Sections;
 };
 
 // A basket's line, and what stops an order.
@@ -128,7 +146,12 @@ public:
 	const std::vector<std::pair<std::string, std::string>>& Kinds() const { return KindList; }
 	// The groups an aisle shows (parts: for Kind, "" all kinds), with how many are in each; empty ones left out.
 	std::vector<Group> Groups(EAisle Aisle, const std::string& Kind = std::string()) const;
-	// The list for a filter, in its order.
+	// The contents (PerPage lines to a page, a section's heading taking one; every chapter starts a new
+	// page and her sections follow on down it; the contents themselves are page 1).
+	std::vector<Chapter> Contents(int PerPage) const;
+	// The page a section starts on, 0 if there is no such section.
+	int PageOf(EAisle Aisle, const std::string& Kind, const std::string& Group, int PerPage) const;
+	// The list for a filter, in its order (parts: by vehicle, then by section, as the book is bound).
 	std::vector<const Item*> List(const Filter& F) const;
 
 	// What it costs in a grade (reconditioned and used are a share of new, never under a pound).

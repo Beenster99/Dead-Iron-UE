@@ -45,9 +45,12 @@ as two caps: `L1 + Cross`.
 
 ## Size and reading
 
-The band's text is a little larger than 0.3's (scale 1.32 at 1080p, 1.55 at 1440p, 1.9 at 4K, from 1.15
-and 1.35), on a darker band (74 % black, from 62 %) with a warm edge along its top, and sits clear of
-the pack line over the hot bar.
+0.4.1 (the owner, 0.4.0: "always on the bottom (above the tools), in a highlight box so that they stand out
+and a bigger font ... a toggle to switch on and off in the gameplay settings menu"): the prompts sit in one
+box, centred just above the hot bar and the pack line, 85 % black with an amber outline all round. The text
+scale is 1.55 at 1080p, 1.8 at 1440p and 2.25 at 4K (0.4.0: 1.32 / 1.55 / 1.9). Settings > Gameplay >
+**Hints and prompts** (`FDISettings::bShowPrompts`, on by default) hides the box; `LastDrawn` is still
+filled so the checks read the same either way.
 
 ## Checks
 

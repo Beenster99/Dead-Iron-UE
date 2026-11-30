@@ -8,7 +8,7 @@ covers: Docs/Shed.md
 ---
 You start in the shed by the yard, a lonely shed with nothing else about. It starts nearly bare: three
 walls, the noticeboard, the light switch and the parts book. There are no tools standing about, no lights and no cans. The rest of what's below
-is bought with the team's money as upgrades on the noticeboard ([[upgrades]]), and cans, batteries and the booster pack come from the parts book ([[shop]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
+is bought with the team's money as upgrades in the order book under the noticeboard ([[upgrades]]), and cans, batteries and the booster pack come from the parts book ([[shop]]). Its open side faces the yard; the yard is empty until you order a vehicle at the shed's noticeboard ([[noticeboard]]).
 
 The shed is a working one: a steel frame under a tin roof, block walls with sheeting above, and lamps
 hanging from the purlins. It is lit day and night.

@@ -8,8 +8,11 @@
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
 
@@ -24,6 +27,32 @@ const TCHAR* PageSourceWord(uint8 S)
 	case DeadIronContracts::Source::Chance: return TEXT("come upon");
 	default: return TEXT("on the board");
 	}
+}
+// A steady small tilt for a note, from its contract's id, so each hangs a little askew and stays so.
+float PageTilt(int32 Id)
+{
+	uint32 H = uint32(Id) * 2654435761u;
+	H ^= H >> 15;
+	return (float(H % 2001u) / 1000.f - 1.f) * 1.4f;
+}
+
+// A note pinned to the cork: a sheet (or a message slip) a touch askew, a red pin at its head.
+TSharedRef<SWidget> PageNote(int32 Id, const TSharedRef<SWidget>& Sheet)
+{
+	return SNew(SBox)
+		.WidthOverride(312.f)
+		.Padding(FMargin(8.f, 6.f, 8.f, 12.f))
+		.RenderTransform(FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(PageTilt(Id)))))
+		.RenderTransformPivot(FVector2D(0.5f, 0.f))
+		[
+			SNew(SOverlay)
+			+ SOverlay::Slot()[Sheet]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 3.f, 0.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(11.f).HeightOverride(11.f).Visibility(EVisibility::HitTestInvisible)
+				[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(DIBoardPages::Stamp)]
+			]
+		];
 }
 } // namespace DIContractsPageDetail
 using namespace DIContractsPageDetail;
@@ -104,42 +133,56 @@ void SDIContractsPage::Rebuild()
 			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Clocks)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(ClockColour).AutoWrapText(true)];
 	};
 
+	// The cork: a note for each contract on offer and each the team has on, as they hang on the board
+	// in the shed (Contracts/DIContractPinboard). Printed sheets came to the board; yellow slips are
+	// messages taken down from the CB or jobs come upon.
+	auto PaperOf = [](const FDIContractView& V) { return V.Source == uint8(DeadIronContracts::Source::Board) ? DIBoardPages::Paper : DIBoardPages::Slip; };
 	int32 Offered = 0, Taken = 0;
-	Heading(TEXT("On offer"));
+	Heading(TEXT("Pinned up: take one and it is the whole team's"));
+	TSharedRef<SWrapBox> OnOffer = SNew(SWrapBox).UseAllottedSize(true);
 	for (const FDIContractView& V : S->Contracts)
 	{
 		if (V.Stage != uint8(DeadIronContracts::Stage::Offered)) continue;
 		++Offered;
 		const double Left = V.BoardLeft(S->Now);
-		FString Clocks = V.BoardSeconds > 0.0 ? FString::Printf(TEXT("On the board for %s more."), *PageStr(DeadIronContracts::TimeLeft(FMath::Max(0.0, Left)))) : FString(TEXT("On the board until taken."));
-		Clocks += V.WorkSeconds > 0.0 ? FString::Printf(TEXT("  %s to finish once taken."), *PageStr(DeadIronContracts::TimeLeft(V.WorkSeconds))) : FString(TEXT("  No hurry once taken."));
+		FString Clocks = V.WorkSeconds > 0.0 ? FString::Printf(TEXT("%s to do it once taken."), *PageStr(DeadIronContracts::TimeLeft(V.WorkSeconds))) : FString(TEXT("No hurry once taken."));
+		Clocks += V.BoardSeconds > 0.0 ? FString::Printf(TEXT("  Up for %s more."), *PageStr(DeadIronContracts::TimeLeft(FMath::Max(0.0, Left)))) : FString(TEXT("  Up until taken."));
 		Clocks += FString::Printf(TEXT("  (%s)"), PageSourceWord(V.Source));
-		List->AddSlot().AutoHeight().Padding(0.f, 4.f)
+		OnOffer->AddSlot()
 		[
-			SNew(SButton)
-			.ButtonColorAndOpacity(DIBoardPages::Paper)
-			.ContentPadding(FMargin(14.f, 8.f))
-			.OnClicked(this, &SDIContractsPage::Take, V.Id)
-			[Card(V, Clocks, DIBoardPages::Faint)]
+			PageNote(V.Id, SNew(SButton)
+				.ButtonColorAndOpacity(PaperOf(V))
+				.ContentPadding(FMargin(14.f, 18.f, 14.f, 10.f))
+				.OnClicked(this, &SDIContractsPage::Take, V.Id)
+				[Card(V, Clocks, DIBoardPages::Faint)])
 		];
 	}
+	List->AddSlot().AutoHeight()[OnOffer];
 	if (Offered == 0)
-		List->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Nothing on the board just now. Work comes and goes: look again later."))).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper).AutoWrapText(true)];
+		List->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("The cork is bare just now. Work comes and goes: look again later."))).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper).AutoWrapText(true)];
 
 	Heading(TEXT("The team has on"));
+	TSharedRef<SWrapBox> Ours = SNew(SWrapBox).UseAllottedSize(true);
 	for (const FDIContractView& V : S->Contracts)
 	{
 		if (V.Stage != uint8(DeadIronContracts::Stage::Taken)) continue;
 		++Taken;
 		const double Left = V.WorkLeft(S->Now);
 		const bool bLate = V.WorkSeconds > 0.0 && Left < 0.0;
-		FString Clocks = V.WorkSeconds <= 0.0 ? FString(TEXT("No hurry.")) : bLate ? FString(TEXT("LATE: it pays less by the minute.")) : FString::Printf(TEXT("%s left."), *PageStr(DeadIronContracts::TimeLeft(Left)));
-		if (!V.TakenBy.IsEmpty()) Clocks += FString::Printf(TEXT("  Taken by %s."), *V.TakenBy);
-		List->AddSlot().AutoHeight().Padding(0.f, 4.f)
+		const FString Clocks = V.WorkSeconds <= 0.0 ? FString(TEXT("No hurry.")) : bLate ? FString(TEXT("LATE: it pays less by the minute.")) : FString::Printf(TEXT("%s left."), *PageStr(DeadIronContracts::TimeLeft(Left)));
+		const FString Stamped = V.TakenBy.IsEmpty() ? FString(TEXT("TAKEN")) : FString::Printf(TEXT("TAKEN: %s"), *V.TakenBy);
+		Ours->AddSlot()
 		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(DIBoardPages::Paper).Padding(FMargin(14.f, 8.f))[Card(V, Clocks, bLate ? DIBoardPages::Bad : DIBoardPages::Faint)]
+			PageNote(V.Id, SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(PaperOf(V)).Padding(FMargin(14.f, 18.f, 14.f, 10.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[Card(V, Clocks, bLate ? DIBoardPages::Bad : DIBoardPages::Faint)]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 4.f, 0.f, 0.f)
+					[SNew(STextBlock).Text(FText::FromString(Stamped)).Font(DIBoardPages::Font(15, true)).ColorAndOpacity(DIBoardPages::Stamp)]
+				])
 		];
 	}
+	List->AddSlot().AutoHeight()[Ours];
 	if (Taken == 0) List->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Nothing yet."))).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper)];
 
 	bool bAnyEnded = false;

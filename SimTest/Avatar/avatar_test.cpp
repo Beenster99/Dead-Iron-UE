@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <vector>
@@ -296,13 +297,18 @@ int main()
 	{
 		std::map<std::string, DeadIronSim::CabSeat> Cabs;
 		SIMTEST_CHECK(DeadIronSim::ReadCabsFile("Data/Vehicles/cabs.json", Cabs, &Err), "cabs.json reads");
-		std::map<std::string, double> Floors;
+		std::map<std::string, double> Floors, Cushions;
 		SIMTEST_CHECK(ReadSeatFloors("Data/Avatar/seats.json", Floors, &Err), "Data/Avatar/seats.json reads");
+		SIMTEST_CHECK(ReadSeatCushions("Data/Avatar/seats.json", Cushions, &Err), "seats.json's cushions read");
+		std::map<std::string, double> Ups;
+		SIMTEST_CHECK(ReadSeatEyeUps("Data/Avatar/seats.json", Ups, &Err), "seats.json's raised eyes read");
+		RaiseSeatEyes(Cabs, Ups);   // (as the game does: Vehicle/DITruck Cabs())
 		for (const auto& [Kind, Seat] : Cabs)
 		{
 			FPoser S(Body);
 			FCabHands Hands;
 			Hands.FloorBelowEye = SeatFloor(Floors, Kind);
+			Hands.CushionBelowEye = SeatCushion(Cushions, Kind);
 			FCabControls C;
 			FAvatarIn In;
 			double WheelMiss = 0.0, FootMiss = 0.0, LockMiss = 0.0;
@@ -318,7 +324,11 @@ int main()
 				{
 					// (A hand taking a new hold travels to it for a few frames.)
 					++Frames;
-					if (std::max(P.HandMiss[0], P.HandMiss[1]) > 3.0) ++Off;
+					if (std::max(P.HandMiss[0], P.HandMiss[1]) > 3.0)
+					{
+						++Off;
+						if (std::getenv("AVATAR_DEBUG")) std::printf("       %s frame %d steer %+.2f misses %.1f %.1f\n", Kind.c_str(), i, C.Steer, P.HandMiss[0], P.HandMiss[1]);
+					}
 					if (std::fabs(C.Steer) > 0.995) LockMiss = std::max({LockMiss, P.HandMiss[0], P.HandMiss[1]});
 					WheelMiss = std::max({WheelMiss, P.HandMiss[0], P.HandMiss[1]});
 					FootMiss = std::max({FootMiss, P.FootMiss[0], P.FootMiss[1]});
@@ -376,6 +386,20 @@ int main()
 			// His heels on her floor: a ray down from each heel meets her near it.
 			std::vector<FTri> Tris;
 			if (!LoadKind(Kind, Tris)) continue;
+			// His seat on her cushion (0.4.0: upright, he sat through it): a ray down from his pelvis's joint
+			// meets her seat about where his seat bones are.
+			if (Hands.CushionBelowEye > 0.0)
+			{
+				const V3 Pv = P.Pos[Body.Find("pelvis")] - P.Eye;
+				const DeadIronSim::V3 D = Seat.Eye + DeadIronSim::V3(Pv.y, Pv.z, -Pv.x) * 0.01;
+				const double Under = FirstHit(Tris, D, DeadIronSim::V3(0, -1, 0)) * 100.0;
+				const double Behind = FirstHit(Tris, D, DeadIronSim::V3(0, 0, 1)) * 100.0;   // (to her seat's back)
+				std::printf("       %s seat: leaning %.0f deg, her seat %.1f cm under his pelvis (%.1f under the eye), its back %.1f cm behind it\n", Kind.c_str(), S.SeatLean, Under, -Pv.z + Under, Behind);
+				const double Roof = FirstHit(Tris, Seat.Eye, DeadIronSim::V3(0, 1, 0)) * 100.0;
+				if (Roof < 1000.0) std::printf("       %s roof %.1f cm over the eye\n", Kind.c_str(), Roof);
+				SIMTEST_CHECK(Behind > 9.0, Say("%s: his back clear of her seat's back (%.1f cm behind his pelvis)", Kind.c_str(), Behind));
+				SIMTEST_CHECK(Under > FPoser::PelvisOverSeat - 4.0 && Under < FPoser::PelvisOverSeat + 6.0, Say("%s: sat on her seat, not in it or over it (it is %.1f cm under his pelvis, his seat bones %.0f)", Kind.c_str(), Under, FPoser::PelvisOverSeat));
+			}
 			for (int s = 0; s < 2; ++s)
 			{
 				const V3 Heel = P.Pos[s ? FootR : FootL] - P.Eye;   // relative to the eye, body frame cm

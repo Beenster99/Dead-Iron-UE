@@ -1,91 +1,17 @@
 {
- "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: how a vehicle's parts are sorted on the Parts aisle, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the blast and paint tools use it up (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
+ "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the blast and paint tools use it up (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
  "groups": [
-  {
-   "id": "engine",
-   "name": "Engine bay",
-   "match": [
-    "engine",
-    "starter",
-    "radiator",
-    "gearbox",
-    "snorkel",
-    "fan",
-    "injection*",
-    "fuel*",
-    "dynamo",
-    "alternator",
-    "carburettor",
-    "distributor",
-    "coil",
-    "plugs",
-    "battery*"
-   ]
-  },
-  {
-   "id": "running",
-   "name": "Running gear",
-   "match": [
-    "axle*",
-    "spring*",
-    "shaft*",
-    "roadWheel",
-    "trackPlate"
-   ]
-  },
-  {
-   "id": "wheels",
-   "name": "Wheels and tyres",
-   "match": [
-    "wheel*"
-   ]
-  },
-  {
-   "id": "lamps",
-   "name": "Lamps",
-   "match": [
-    "lamp*"
-   ]
-  },
-  {
-   "id": "doors",
-   "name": "Doors and glass",
-   "match": [
-    "door*",
-    "screen*",
-    "mirror*"
-   ]
-  },
-  {
-   "id": "cab",
-   "name": "Cab",
-   "match": [
-    "cab*",
-    "roof",
-    "scuttle",
-    "floor",
-    "front"
-   ]
-  },
-  {
-   "id": "front",
-   "name": "Bonnet, wings and grille",
-   "match": [
-    "bonnet*",
-    "wing*",
-    "innerWing*",
-    "grille",
-    "bumper",
-    "guard*"
-   ]
-  },
-  {
-   "id": "body",
-   "name": "Body and bed",
-   "match": [
-    "*"
-   ]
-  }
+  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "snorkel", "radiator", "fan", "carburettor"]},
+  {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "battery*", "lamp*"]},
+  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
+  {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
+  {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
+  {"id": "chassis", "name": "Chassis and bumpers", "match": ["bumper", "guard*", "drawbar", "hitch", "jockey", "skirt*", "kerb*"]},
+  {"id": "cab", "name": "Cab", "match": ["cab*", "roof", "scuttle", "floor", "front"]},
+  {"id": "doors", "name": "Doors and glass", "match": ["door*", "screen*", "mirror*", "tailWindow"]},
+  {"id": "front", "name": "Bonnet, wings and grille", "match": ["bonnet*", "wing*", "innerWing*", "rearWing*", "grille"]},
+  {"id": "body", "name": "Body and bed", "match": ["*"]}
  ],
  "kitGroups": [
   {
