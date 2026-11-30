@@ -1,5 +1,7 @@
 #include "Pad/DIPadTest.h"
 
+#include "Game/DISettings.h"
+
 #include "DeadIron.h"
 #include "Pad/DIPlayStationPad.h"
 #include "Engine/World.h"
@@ -300,7 +302,8 @@ void ADIPadTest::Tick(float DeltaSeconds)
 			if (Turned > 45.f) Pass(TEXT("pad:look"));
 			else Fail(TEXT("pad:look"), FString::Printf(TEXT("a second of the right stick turned %.0f degrees"), Turned));
 			if (Raised > 3.f) Pass(TEXT("pad:look-up"));
-			else Fail(TEXT("pad:look-up"), FString::Printf(TEXT("the right stick up should look up on foot; the look moved %.1f degrees"), Raised));
+			else Fail(TEXT("pad:look-up"), FString::Printf(TEXT("the right stick up should look up on foot; the look moved %.1f degrees (%.1f to %.1f, look scale y %.2f)"),
+				Raised, Pitch0, FRotator::NormalizeAxis(PC->GetControlRotation().Pitch), float(FDISettings::Get().LookScale(true).Y)));
 		}
 		Tap(K::FaceButtonLeft);   // X
 		Next();
@@ -435,7 +438,8 @@ void ADIPadTest::Tick(float DeltaSeconds)
 			Stick(K::RightAnalogY, 0.f);
 			const float Lowered = Pitch0 - FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
 			if (Lowered > 3.f) Pass(TEXT("pad:chase-look"));
-			else Fail(TEXT("pad:chase-look"), FString::Printf(TEXT("the right stick up should lift the chase camera and look down; the look moved %.1f degrees down"), Lowered));
+			else Fail(TEXT("pad:chase-look"), FString::Printf(TEXT("the right stick up should lift the chase camera and look down; the look moved %.1f degrees down (%.1f to %.1f, look scale y %.2f)"),
+				Lowered, Pitch0, FRotator::NormalizeAxis(PC->GetControlRotation().Pitch), float(FDISettings::Get().LookScale(true).Y)));
 			InTruck->TestView(bCab0);
 		}
 		Stick(K::RightTriggerAnalog, 1.f);
