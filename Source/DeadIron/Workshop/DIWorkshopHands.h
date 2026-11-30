@@ -76,6 +76,8 @@ public:
 	bool WrenchLcdShown() const { return WrenchText.Num() > 0; }
 	// How many times it has beeped (the tests).
 	int32 WrenchBeeps() const { return Beeps; }
+	// How many ratchet clicks it has made while working a bolt (the tests).
+	int32 WrenchClicks() const { return Clicks; }
 	// Host: the part carried is put somewhere else (a truck's bed: Cargo/DICargoComponent), so these hands
 	// let go of it without dropping it. Returns it, or null if nothing was carried.
 	ADILoosePart* HostHandOver();
@@ -138,8 +140,14 @@ private:
 	float WrenchLitFor = 0.f;
 	float TightenHeld = 0.f;
 	int32 Beeps = 0;
+	int32 Clicks = 0;
+	float RatchetIn = 0.f;
 	static constexpr float TightenTime = 0.6f;
 	void WrenchBeep();
+	// The ratchet clicking while the wrench works a bolt (the person, 30 Nov 2026: "a clear wrenching noise
+	// when you are using the wrench"): a click every so often, slower and heavier as the reading nears the
+	// target, at the bolt.
+	void RatchetTick(float Dt, const FVector& At);
 	// Its LCD and LEDs: text drawn at the model's Lcd, LedL and LedR sockets (Tools/tools: the wrench's
 	// glass is left blank for this), on the owner's machine.
 	UPROPERTY(Transient)
