@@ -504,6 +504,25 @@
    "home": []
   },
   {
+   "id": "wideTracks",
+   "label": "Wide tracks",
+   "family": "running",
+   "about": "Steel extensions bolted to the outer end of every one of her track plates, widening each track by a quarter of a metre. Her weight is spread over more ground, so she sinks less and drags less in bog and soft snow; she grips a little harder sideways, so she turns a little more heavily. For the Thane.",
+   "point": "tracks",
+   "offset": [0, 0, 0],
+   "size": [0.25, 0.12, 0.15],
+   "mass": 1100,
+   "price": 1800,
+   "tier": 4,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "track.width", "mul": 1.4},
+    {"path": "track.spread", "mul": 1.25},
+    {"path": "track.sideMu", "mul": 1.08}
+   ],
+   "home": ["thane"]
+  },
+  {
    "id": "winchUprated",
    "label": "Uprated winch drum",
    "family": "recovery",

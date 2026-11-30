@@ -47,6 +47,11 @@ unseen). Held with the mouse they are notch levers of ten steps, sprung forward 
 (`NotchOf`, `SetNotch`); the keys and the pad steer her through them (`FDITruckControls::LeverL/R`,
 `BeginSimTick`).
 
+## Wide tracks
+
+The V5 upgrade `wideTracks` widens both tracks (Docs/VehicleUpgrades.md "Wide tracks (V5)"): its extensions are
+drawn on every plate, going round with them.
+
 ## Not yet
 
 Mending the tracks' faults by hand (a thrown or broken track, a seized road wheel: their faults are

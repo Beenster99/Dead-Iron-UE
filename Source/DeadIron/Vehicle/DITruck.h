@@ -426,6 +426,13 @@ private:
 	DeadIronSim::TrackRun Runs[2];
 	TArray<int32> RunWheels[2]; // (sim wheels, in the order their rise is handed to Runs)
 	TArray<FTransform> CopyScratch;
+	// What rides every track plate (vehicle.json `onPlates`: wide tracks' extensions), on each track: the
+	// place's own mesh on her left track, a copy (its child, shown and hidden with it) on her right.
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> PlateRiderL;
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> PlateRiderR;
+	TArray<FTransform> RiderScratch[2];
 	double TrackTravel[2] = {0, 0};
 	// Lays her running gear's copies from her model (BuildModel), and moves them (Draw).
 	void BuildTrackGear(const TSharedPtr<FJsonObject>& Part, const FString& Id, UInstancedStaticMeshComponent* C);
