@@ -15,6 +15,7 @@
 #include "CoreMinimal.h"
 #include "Fix/DIFixTypes.h"
 #include "Sim/Fix/FixSpec.h"
+#include "Sim/Fix/HandLevers.h"
 #include "Sim/Vehicle/VecMath.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DIFixSubsystem.generated.h"
@@ -31,6 +32,9 @@ struct FDIWorks
 	// The dash's four small dials (oil, water, volts, fuel) and the rev counter, and their radii.
 	DeadIronSim::V3 Dials[5];
 	double DialRadius = 0.05, RevRadius = 0.085, DashTilt = -0.35;
+	// The winch's own control box outside her, and the way it looks out (None: she has none).
+	DeadIronSim::V3 WinchBox;
+	DeadIronFix::EBoxFace WinchFace = DeadIronFix::EBoxFace::None;
 };
 
 struct FDIKindFix

@@ -19,7 +19,7 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 
 - **Left mouse** at a cap or the battery locker's lid takes it off or puts it back. **E** does the same.
 - **Left mouse** at the dipstick pulls it out to read, or puts it back.
-- Hold **Left mouse** at the primer to pump it, or at the stop lever to work it.
+- Hold **Left mouse** at the primer to pump it, or at the stop lever to work it. You see each lever move on the side of her engine: the primer strokes down and back with every pump, and the stop lever rocks as you work it (a seized one only gives a little until it frees).
 - At the batteries with the booster on, **Left mouse** takes its leads off.
 - **Left mouse** at the drain tap under the fuel filter's glass bowl opens or shuts it; the bowl shows how much is water.
 

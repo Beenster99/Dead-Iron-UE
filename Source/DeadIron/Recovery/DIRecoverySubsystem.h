@@ -115,6 +115,8 @@ public:
 	bool HostReeve(APawn* P, int32 Strap, FString* Why = nullptr);
 	// The control box (+1 wind in, -1 pay out, 0 let go): from her seat, or beside her fairlead.
 	bool HostLever(APawn* P, ADITruck* T, int32 Dir);
+	// Whether a player stands where her winch is worked from outside: by her fairlead or her control box.
+	bool AtWinchControls(const APawn* P, const ADITruck* T);
 	bool HostTakeKit(APawn* P, ADITruck* T, DeadIronSim::EKit Kind, FString* Why = nullptr);
 	bool HostStowKit(APawn* P, ADITruck* T, FString* Why = nullptr);
 	bool HostRigStrap(APawn* P, int32 Anchor, FString* Why = nullptr);

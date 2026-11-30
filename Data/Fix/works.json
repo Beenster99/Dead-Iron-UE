@@ -1,5 +1,5 @@
 {
- "_note": "Where each kind's worked-by-hand places are, in her design frame (metres; x right, y up from the ground, -z forward, origin midway between her axles): Dead Iron src/view/truck/works.ts and each kind's CONFIG exhaust at 64766a9, dumped by Tools/fix/dump_works.ts (Docs/Fix.md). Two more under her bonnet: injectors (the middle of her row of injectors, works.ts engine.injectors; the Wayfarer's left bank) and starter (her starter motor, placed beside her block under the bleed screw: the game prefers her starter part's mesh where she has one).",
+ "_note": "Where each kind's worked-by-hand places are, in her design frame (metres; x right, y up from the ground, -z forward, origin midway between her axles): Dead Iron src/view/truck/works.ts and each kind's CONFIG exhaust at 64766a9, dumped by Tools/fix/dump_works.ts (Docs/Fix.md). Two more under her bonnet: injectors (the middle of her row of injectors, works.ts engine.injectors; the Wayfarer's left bank) and starter (her starter motor, placed beside her block under the bleed screw: the game prefers her starter part's mesh where she has one). winchBox: the winch's own control box outside her (works.ts winchBox; null where her winch is worked from elsewhere), drawn with a lever that moves (Fix/DIHandLevers).",
  "ranger": {
   "engine": {
    "radiatorCap": [
@@ -101,6 +101,14 @@
    "radius": 0.05,
    "revRadius": 0.085,
    "tilt": -0.35
+  },
+  "winchBox": {
+   "at": [
+    0.345,
+    0.84,
+    -3.404
+   ],
+   "face": "fore"
   }
  },
  "surveyor": {
@@ -204,6 +212,14 @@
    "radius": 0.05,
    "revRadius": 0.085,
    "tilt": -0.35
+  },
+  "winchBox": {
+   "at": [
+    -0.5,
+    1.2,
+    4.07
+   ],
+   "face": "aft"
   }
  },
  "carrier": {
@@ -307,6 +323,14 @@
    "radius": 0.05,
    "revRadius": 0.085,
    "tilt": -0.35
+  },
+  "winchBox": {
+   "at": [
+    -1.215,
+    1.05,
+    6.4
+   ],
+   "face": "left"
   }
  },
  "drover": {
@@ -410,7 +434,8 @@
    "radius": 0.05,
    "revRadius": 0.085,
    "tilt": -0.3
-  }
+  },
+  "winchBox": null
  },
  "scout": {
   "engine": {
@@ -513,6 +538,14 @@
    "radius": 0.036,
    "revRadius": 0.055,
    "tilt": -0.2
+  },
+  "winchBox": {
+   "at": [
+    0.58,
+    0.552,
+    -1.905
+   ],
+   "face": "fore"
   }
  },
  "wayfarer": {
@@ -616,6 +649,14 @@
    "radius": 0.032,
    "revRadius": 0.06,
    "tilt": -0.22
+  },
+  "winchBox": {
+   "at": [
+    0.55,
+    0.56,
+    -2.136
+   ],
+   "face": "fore"
   }
  },
  "colossus": {
@@ -719,6 +760,14 @@
    "radius": 0.05,
    "revRadius": 0.085,
    "tilt": -0.35
+  },
+  "winchBox": {
+   "at": [
+    1.0,
+    0.98,
+    -3.905
+   ],
+   "face": "fore"
   }
  },
  "sixty": {
@@ -822,6 +871,14 @@
    "radius": 0.05,
    "revRadius": 0.085,
    "tilt": -0.35
+  },
+  "winchBox": {
+   "at": [
+    -1.735,
+    1.5,
+    -3.9
+   ],
+   "face": "left"
   }
  },
  "thane": {
@@ -925,6 +982,7 @@
    "radius": 0.038,
    "revRadius": 0.058,
    "tilt": -0.5
-  }
+  },
+  "winchBox": null
  }
 }

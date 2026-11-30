@@ -57,6 +57,7 @@ carries `bCracked`, `bDrainOpen`, `DrainOut`, `Spit`, `BowlWater`, `StarterDamp`
 |---|---|
 | `Faults.h/.cpp` | The fault list, the conditions, `DealCondition` (newSystems + faultsAtStart), `FaultsOf` |
 | `Service.h/.cpp` | `FixState` (bleed screw strokes and flow, the stop lever's oil and freeing, the stuck sender, caps, locker, dipstick, booster, bonnet open); `PrimerStroke`, `SetBleed`, `OilStopLever`, `WorkStopLever`, `Pour`, `SetBooster`, `FitBatteries`, `Inflate`, `SetCap`, `StepFix`; readings: `MultimeterVolts`, `GaugeReadings`, `DipstickMark`, `CoolantLevel`, `ExhaustSmoke`, `CompressionAt` |
+| `HandLevers.h/.cpp` | Her levers worked by hand outside the cab as drawn turning: the primer's stroke (`PrimerSwing`), the stop lever lying at run or stop and rocking as it is worked (`StopSwing`), the winch box lever's tilt (`WinchBoxTilt`), and the box's facing. The game draws them in `Fix/DIHandLevers` (a rod and knob each, about the pivot in `Data/Fix/works.json`; the winch box at its `winchBox`). Checked by `SimTest/Fix/hand_levers_test.cpp` and the bay test's `bay:primer-moves`, `bay:stop-moves`, `bay:winch-box` |
 | `FixSpec.h/.cpp` | The numbers: the kind's own (from `Data/Sim/Vehicles/<kind>.json`, Dead Iron's key names) and the tools' (`Data/Fix/fix.json`) |
 
 ## Tests

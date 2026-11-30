@@ -64,6 +64,11 @@ struct FDIFixView
 	UPROPERTY() bool bBonnetOpen = false;
 	// The stop lever on the pump: 0 at run .. 1 at stop.
 	UPROPERTY() float StopLever = 0.f;
+	// Seized there, how far it has been freed (0..1), and a count of the times it has been worked by hand
+	// (each a quarter second's work): what its drawn arm rocks by (Fix/DIHandLevers).
+	UPROPERTY() bool bStopSeized = false;
+	UPROPERTY() float StopFree = 0.f;
+	UPROPERTY() uint8 StopWorks = 0;
 	// What the multimeter would read across her batteries (V).
 	UPROPERTY() float Volts = 0.f;
 	// The dials (as the cab shows them: Sim/Fix GaugeReadings).

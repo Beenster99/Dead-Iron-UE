@@ -66,6 +66,9 @@ public:
 	FString Reachable(EDIServicePoint P) const;
 	// A wheel's place for the foot pump (Tyre0..), or -1.
 	static int32 WheelOf(EDIServicePoint P);
+	// Her winch's own control box outside her (world, cm): where it stands, the way it looks out and up.
+	// False if her winch has none (worked from the cab or a crane box). Fix/DIHandLevers draws it.
+	bool WinchBoxAt(FVector& At, FVector& Out, FVector& Up) const;
 	// The stack's mouth (world, cm).
 	FVector ExhaustAt() const;
 	// What her exhaust smoke, radiator steam and heat haze are drawn from now (Exhaust/DIExhaustComponent).

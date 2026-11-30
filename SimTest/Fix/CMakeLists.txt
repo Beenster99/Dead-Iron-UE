@@ -11,3 +11,5 @@ set(DI_FIX
   ${DI_SIM}/Fix/Service.cpp
   ${DI_SIM}/Kit/Items.cpp)
 di_sim_test(fix_test fix_test.cpp ${DI_FIX})
+# Her hand levers outside the cab, as they are drawn turning (Fix/HandLevers).
+di_sim_test(hand_levers_test hand_levers_test.cpp ${DI_SIM}/Fix/HandLevers.cpp ${DI_SIM}/Vehicle/SimJson.cpp)

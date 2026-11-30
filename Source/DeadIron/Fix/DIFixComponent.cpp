@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
 #include "Fix/DIFixSubsystem.h"
+#include "Fix/DIHandLevers.h"
 #include "Exhaust/DIExhaustComponent.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
@@ -134,6 +135,9 @@ void UDIFixComponent::BeginPlay()
 		Sound->SetupAttachment(T->GetRootComponent());
 		Sound->RegisterComponent();
 		HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIFixComponent::DrawDials);
+		// Her levers worked by hand outside the cab, drawn turning (the engine's primer and stop lever, the winch box).
+		UDIHandLevers* Levers = NewObject<UDIHandLevers>(T, TEXT("HandLevers"));
+		Levers->RegisterComponent();
 	}
 }
 
@@ -192,6 +196,18 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 			}
 	const V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
 	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(D));
+	return true;
+}
+
+bool UDIFixComponent::WinchBoxAt(FVector& At, FVector& Out, FVector& Up) const
+{
+	const ADITruck* T = Truck();
+	const FDIKindFix* K = KindFix();
+	if (!T || !K || !T->Sim() || K->Works.WinchFace == DeadIronFix::EBoxFace::None) return false;
+	const FTransform& X = T->GetActorTransform();
+	At = X.TransformPosition(DITruckFrame::ToUnreal(K->Works.WinchBox - T->Sim()->Kit().Com));
+	Out = X.TransformVectorNoScale(DITruckFrame::DirToUnreal(DeadIronFix::BoxOutward(K->Works.WinchFace))).GetSafeNormal();
+	Up = X.TransformVectorNoScale(FVector::UpVector).GetSafeNormal();
 	return true;
 }
 
@@ -312,6 +328,8 @@ void UDIFixComponent::HostPublish()
 	V.bStopWet = F->bStopOiled;
 	V.bBonnetOpen = F->bBonnetOpen;
 	V.StopLever = FMath::RoundToFloat(float(S->Systems.StopLever) * 50.f) / 50.f;
+	V.bStopSeized = S->Systems.StopSeized;
+	V.StopFree = FMath::RoundToFloat(float(F->StopFree) * 20.f) / 20.f;
 	V.Volts = FMath::RoundToFloat(float(DeadIronFix::MultimeterVolts(*S)) * 20.f) / 20.f;
 	const DeadIronFix::Gauges G = DeadIronFix::GaugeReadings(K->Spec, *S, *F);
 	V.GaugeOil = FMath::RoundToFloat(float(G.Oil) * 20.f) / 20.f;
@@ -402,12 +420,19 @@ FString UDIFixComponent::HostWorkStop(float Amount)
 	if (!S || !F || !K) return FString();
 	const FString Why = Reachable(EDIServicePoint::StopLever);
 	if (!Why.IsEmpty()) return Why;
-	if (!S->Systems.StopSeized) return FString();
+	// (Seen working it: its drawn arm rocks on every machine, seized or free, Fix/DIHandLevers.)
+	Seen.StopWorks++;
+	if (!S->Systems.StopSeized)
+	{
+		HostPublish();
+		return FString();
+	}
 	if (DeadIronFix::WorkStopLever(K->Spec, *S, *F, Amount))
 	{
 		HostPublish();
 		return TEXT("It gives with a clunk, and moves");
 	}
+	HostPublish();
 	return FString();
 }
 

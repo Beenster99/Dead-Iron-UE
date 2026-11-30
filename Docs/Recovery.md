@@ -49,7 +49,12 @@ The hands (host, between ticks; each returns whether it was done, by Dead Iron's
 hand; through a snatch block, back on her own), `DropHook` (on its rest if near it, else on the
 ground), `Reeve` (the cable through a rigged strap's block), `TakeKit`, `LayKit`, `StowKit`,
 `RigStrap`, `HookRope`, `Shovel` (a spadeful out of the dig map, or thrown in), `LetGo`.
-`WinchState::Lever` is the control box: +1 wind in, -1 pay out.
+`WinchState::Lever` is the control box: +1 wind in, -1 pay out. In the game the box is drawn at
+`Data/Fix/works.json` `winchBox` (Dead Iron's works.ts; at her front, the Carrier's at her tail) with a
+lever on top (Fix/DIHandLevers) that tilts as `Lever` says. On foot, **Left mouse** at its knob takes it,
+the wheel pushes it back (in) or forward (out), and **Left mouse** again lets go
+(Recovery/DIRecoveryHands); U and Y by the fairlead still work. The host takes the lever from a player
+by her fairlead or by her box (`AtWinchControls`).
 
 What is modelled, in Dead Iron's words: the cable is a spring that only pulls. Hooked on and wound
 in, the pull builds; at the winch's limit (`pull`, 80 kN on the Ranger) its safety clutch slips and
