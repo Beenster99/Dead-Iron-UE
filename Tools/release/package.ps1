@@ -153,6 +153,13 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the controller doesn't play the package ($(Why $Pad))") }
 }
 if (-not $NoLaunch) {
+    # Two players can play together: a host and a joiner on this PC, each walking and each seeing the other
+    # (Tools/coop_test.ps1, Game/DIAutoTest.h). The person plays co-op with friends from the packaged build.
+    $Coop = & (Join-Path $Repo "Tools\coop_test.ps1") -Game $Exe *>&1
+    $Coop | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("a friend can't join the package ($(Why $Coop))") }
+}
+if (-not $NoLaunch) {
     # The parts book sells: a co-op host and guest order, take delivery and send back, and each of the
     # Ranger's four conditions gives a truck (Tools/shop_test.ps1). 0.5.0 could only order "Won't run".
     $Shop = & (Join-Path $Repo "Tools\shop_test.ps1") -Game $Exe *>&1
