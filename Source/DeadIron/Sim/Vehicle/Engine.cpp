@@ -254,7 +254,19 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	const double air = std::pow(std::sqrt(ra * ra + ram * ram), Kc.AirPower);
 	const double core = 1 - Kc.Clogged * t.PartWear("radiator");
 	const double ua = e.Running ? KC.Ua * air * core * open * std::pow(Clamp(s.Coolant, 0, 1), Kc.LevelPower) + KC.StoppedUa * 0.5 : KC.StoppedUa;
-	s.Temp += ((heatIn - ua * (s.Temp - Kc.Ambient)) / KC.Capacity) * Kc.SpeedUp * dt;
+	// (V4) A cab heater, switched on: her hot water goes through its matrix too (thermostat or not), its
+	// fan blowing her heat into the cab; standing, only what drifts through it.
+	const double heater = t.Heater && Kc.Heater > 0 ? KC.Ua * Kc.Heater * (e.Running ? 1.0 : 0.15) : 0.0;
+	s.Temp += ((heatIn - (ua + heater) * (s.Temp - Kc.Ambient)) / KC.Capacity) * Kc.SpeedUp * dt;
+	// (V4) Her oil follows her water, hotter the harder she works (only a gauge reads it).
+	{
+		// (Her work: her shaft's power over the most her engine makes, from her torque curve.)
+		double peak = 0;
+		for (const auto& P : T.Engine.TorqueCurve) peak = std::fmax(peak, P[0] * P[1] * 2 * 3.14159265358979 / 60);
+		const double work = e.Running && peak > 0 ? Clamp(std::fmax(0.0, shaftPower) / peak, 0, 1) : 0;
+		const double want = s.Temp + O.TempRise * work;
+		s.OilTemp += (want - s.OilTemp) * std::fmin(1.0, dt / std::fmax(1.0, O.TempLag));
+	}
 	if (s.Temp > Kc.BoilAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.BoilAt)) / 10) * dt);
 	// A LEAKING RADIATOR: it weeps standing cold, and runs once the water is hot and under pressure.
 	const double leak = t.FaultIn("radiator", "leak");

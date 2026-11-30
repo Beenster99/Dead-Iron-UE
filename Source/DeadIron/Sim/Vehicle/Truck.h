@@ -121,6 +121,9 @@ struct SystemsState
 	double StopLever = 0;
 	bool StopSeized = false;
 	double OilLevel = 0.9, OilPressure = 0, Coolant = 1, Temp = 0;
+	// (V4, Dead Iron UE) Her oil's temperature, deg C: her water's, more under load, slower to follow. Read
+	// only by an oil temperature gauge; nothing else in her sim turns on it.
+	double OilTemp = 0;
 	double OilAge = 0, FilterAge = 0;
 	bool FilterOff = false;
 	double Ether = 0;
@@ -164,6 +167,7 @@ struct TruckState
 	bool FourWD = false, DiffLock = false, Master = false, Starter = false, Stop = false;
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)
+	bool Heater = false; // (V4) her cab heater's switch: with a heater fitted, her water's heat goes into her cab
 
 	EngineState Engine;
 	SystemsState Systems;

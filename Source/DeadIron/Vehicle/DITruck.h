@@ -74,12 +74,13 @@ struct FDITruckControls
 	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
 	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
 	UPROPERTY() bool bWorkLights = false; // the work lamps' switch (her cab's, or the one rear work lamps bring: Docs/VehicleUpgrades.md)
+	UPROPERTY() bool bHeater = false;     // (V4) a heater and demister's switch, on its panel on her console
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -153,6 +154,15 @@ struct FDIUpgradeControl
 	std::string Id, Label;
 	DeadIronSim::V3 At;   // (vehicle.json's frame)
 	double Reach = 0.06;
+};
+// (V4) A gauge an upgrade part of hers carries ("gauges" on its place): which (Sim/Dash GaugeOf's name),
+// the middle of its pod's face (vehicle.json's frame, looking back at the driver) and its face's radius.
+struct FDIUpgradeGauge
+{
+	FName Part;
+	std::string Dial;
+	DeadIronSim::V3 At;
+	double Radius = 0.021;
 };
 
 UCLASS()
@@ -252,6 +262,7 @@ public:
 	// is her teardown's). Every machine.
 	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
 	const TArray<FDIUpgradeControl>& UpgradeControls() const { return UpControls; }
+	const TArray<FDIUpgradeGauge>& UpgradeGauges() const { return UpGauges; }
 	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
 	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
 	// compressor on her to work"), said on its line. Every machine.
@@ -423,6 +434,7 @@ private:
 	// her kind's own), and what each added control's upgrade lacks.
 	TArray<FDIUpgradeBeam> UpBeams;
 	TArray<FDIUpgradeControl> UpControls;
+	TArray<FDIUpgradeGauge> UpGauges;
 	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
 	TMap<FString, FString> UpLacking;
 	bool bWorkLampsOn = false;

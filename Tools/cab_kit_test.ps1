@@ -3,8 +3,9 @@
 # (a valve in her cab that does nothing without air), then the onboard compressor (her own sim gets air and
 # tyre pressure control), gets in and lets her tyres down from the seat, fits air horns, and at night lights
 # each lamp set in turn: her headlamps, spot lamps, flood lamps, roof lamp bar and rear work lamps. It checks
-# the lamps draw her battery, saves a picture of each set's reach (Saved/Screenshots/.../cabkit_night_*.png)
-# and quits. Exit code 0 only if every step passed. About 3 minutes; leave the window alone.
+# the lamps draw her battery, saves a picture of each set's reach (Saved/Screenshots/.../cabkit_night_*.png),
+# then on a wet night fits her tilt, oil temperature and wading gauges (checked drawn and reading), the
+# heater and demister, wireless set, lockers and roof rack, checks her glass mists with her in it, and quits. Exit code 0 only if every step passed. About 3 minutes; leave the window alone.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\cab_kit_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #   powershell -ExecutionPolicy Bypass -File Tools\cab_kit_test.ps1 -Game <packaged DeadIron.exe>
@@ -40,7 +41,8 @@ $Lines = Select-String -Path $Log -Pattern "DI TEST" | ForEach-Object { $_.Line 
 $Lines | ForEach-Object { Write-Host "  $_" }
 $Ok = $true
 $Expect = @("cabkit:order", "cabkit:valve", "cabkit:air", "cabkit:tyres-down", "cabkit:horns", "cabkit:lamps-lit", "cabkit:lamps-drain",
-	"cabkit:night-headlamps", "cabkit:night-spotLamps", "cabkit:night-floodLamps", "cabkit:night-roofLampBar", "cabkit:night-workLamps", "cabkit:done")
+	"cabkit:night-headlamps", "cabkit:night-spotLamps", "cabkit:night-floodLamps", "cabkit:night-roofLampBar", "cabkit:night-workLamps",
+	"cabkit:gauges", "cabkit:heater-wireless", "cabkit:mist", "cabkit:heater-on", "cabkit:done")
 foreach ($E in $Expect)
 {
 	if (-not ($Lines | Where-Object { $_ -match ("DI TEST PASS " + [regex]::Escape($E)) })) { Write-Host "  MISSING PASS: $E"; $Ok = $false }
