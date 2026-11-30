@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Sounds fade with distance**: a gear change, a tool or a part put down is heard only near it (a cab's levers to about 15 m, tools to 35 m, an engine to 64 m), no longer across the estate ([[sound]]).
 - **Axle stands under her**: jack her up or hoist her, look under her with a stand in your hands, and it goes under that jacking point. Let her down and she rests on it, with the wheel clear of the floor. Turn the mouse wheel at a stand to wind it up or down ([[teardown]]).
 
 ## 0.5.2

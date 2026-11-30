@@ -22,6 +22,7 @@
 #include "Sim/TruckSound/Ground.h"
 #include "Sim/TruckSound/Layers.h"
 #include "Sim/TruckSound/Pipes.h"
+#include "Sim/TruckSound/Reach.h"
 #include "DITruckSound.generated.h"
 
 class ADITruck;
@@ -108,7 +109,7 @@ public:
 
 private:
 	void Build(const ADITruck* T);
-	UAudioComponent* Place(USoundWaveProcedural* Wave, FName Name);
+	UAudioComponent* Place(USoundWaveProcedural* Wave, FName Name, DeadIronSim::EReach Reach);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDITruckEngineVoice> EngineV;
