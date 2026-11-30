@@ -63,8 +63,15 @@ def sky_data_dir():
 
 
 def new_material(name, folder=MAT_DIR):
+    """The material, empty: made if it isn't there, otherwise emptied and filled again in place, never
+    deleted. The levels save M_DICloud on their cloud (and anything may reference the others), and
+    deleting a referenced asset fails ("ForceDeleteObject failed ... potentially corrupt", build 8)."""
     path = folder + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
+        m = unreal.load_asset(path)
+        if isinstance(m, unreal.Material):
+            mel.delete_all_material_expressions(m)
+            return m
         unreal.EditorAssetLibrary.delete_asset(path)
     return asset_tools.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
 
