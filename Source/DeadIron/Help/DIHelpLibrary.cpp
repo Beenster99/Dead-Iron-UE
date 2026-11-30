@@ -46,7 +46,16 @@ TSharedRef<FDIHelpLibrary> FDIHelpLibrary::Get()
 	return Current.ToSharedRef();
 }
 
-void FDIHelpLibrary::Read()
+TSharedRef<FDIHelpLibrary> FDIHelpLibrary::With(const FString& ExtraTopic)
+{
+	if (ExtraTopic.IsEmpty()) return Get();
+	TSharedRef<FDIHelpLibrary> L = MakeShared<FDIHelpLibrary>();
+	L->Stamp = CurrentStamp();
+	L->Read(ExtraTopic);
+	return L;
+}
+
+void FDIHelpLibrary::Read(const FString& ExtraTopic)
 {
 	TArray<FString> Files;
 	IFileManager::Get().FindFiles(Files, *(TopicsDir() / TEXT("*.md")), true, false);
@@ -61,6 +70,12 @@ void FDIHelpLibrary::Read()
 		}
 		DeadIronHelp::ParseResult R = DeadIronHelp::ParseTopic(ToS(Text), ToS(F));
 		if (!R.bOk) Help.Note(R.Error);
+		else Help.Add(std::move(R.T));
+	}
+	if (!ExtraTopic.IsEmpty())
+	{
+		DeadIronHelp::ParseResult R = DeadIronHelp::ParseTopic(ToS(ExtraTopic), std::string());
+		if (!R.bOk) Help.Note(std::string("(made by the game): ") + R.Error);
 		else Help.Add(std::move(R.T));
 	}
 	std::vector<std::string> Order;

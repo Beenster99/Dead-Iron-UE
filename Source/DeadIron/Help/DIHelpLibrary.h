@@ -13,6 +13,10 @@ class FDIHelpLibrary
 public:
 	// The library, read now if its files changed since last time (or never read).
 	static TSharedRef<FDIHelpLibrary> Get();
+	// The library read afresh with one more topic made by the game, not a file: ExtraTopic is a whole topic
+	// file's text ("What's wrong with her?", Sim/Fix/Diagnosis). Its links and search work like any topic's.
+	// Not kept: each help screen that wants it makes its own.
+	static TSharedRef<FDIHelpLibrary> With(const FString& ExtraTopic);
 
 	const DeadIronHelp::Library& Lib() const { return Help; }
 	int32 NumTopics() const { return (int32)Help.Topics().size(); }
@@ -32,5 +36,5 @@ private:
 	DeadIronHelp::Library Help;
 	FString Stamp;   // the files' names, sizes and times when read
 	static FString CurrentStamp();
-	void Read();
+	void Read(const FString& ExtraTopic = FString());
 };
