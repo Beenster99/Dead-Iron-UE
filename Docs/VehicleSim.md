@@ -196,7 +196,15 @@ stays on what is looked at. `SimTest/Reach` checks every bonneted kind from her 
 
 Climbing (0.5.0, the person: "a clip box ... stopping me from climbing up the side of a vehicle"): the
 part boxes can be stepped up onto (`CanCharacterStepUpOn` yes), and the Jump key facing a truck climbs
-onto a ledge 35 cm to 1.6 m up within 80 cm ahead (a wing, a tyre, a bumper) when there is room on top
-(`ADICharacter::Jump`/`FindClimb`, `FClimb`; the host checks and moves them too, `ServerClimb`).
-`SimTest/Reach` checks every bonneted kind has places to climb onto and that from up there, leaning in,
-her stop lever is in a hand's reach; `-DIBayTest` bay:climb climbs her right wing.
+onto a ledge 35 cm to 1.85 m up within 80 cm ahead (a wing, a tyre, a bumper). One press scrambles on
+from there (0.5.2, the person: "I cant jump onto the bonnet to access a vehicle"; the Ranger's bonnet top
+is 1.93 m up, over the old 1.6 m limit): up to three steps, each a knee up of at most 60 cm from a ledge
+you could stand on or 1.1 m from a foothold you could not (a bumper, a tyre under her wing), ending on the
+highest top with room, no more than 2.3 m up (so onto her bonnet, not on to her cab roof). The rule is
+plain C++ (`FindClimbPath` in `Sim/Vehicle/BodyReach`, given a ray and a room test); the game feeds it
+Unreal's traces (`ADICharacter::FindClimb`; the host checks and moves them too, `ServerClimb`), the tests
+her part boxes. `SimTest/Reach` checks every bonneted kind has places to climb onto, that from up there,
+leaning in, her stop lever is in a hand's reach, and that one press beside either front wing or in front
+of her ends on her bonnet (Ranger, Surveyor, Carrier, Scout, Wayfarer, Colossus). `-DIBayTest` bay:climb
+climbs her right wing; bay:climb-bonnet climbs her bonnet from in front with one press; the release gate
+(`Tools/release/package.ps1`) runs it.

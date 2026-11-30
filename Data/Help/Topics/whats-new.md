@@ -10,6 +10,12 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **The right lever, every time**: a cab's floor levers are now taken where they stand, by their knob or shaft. Looking at the blue diff lock no longer moves the red front-axle lever beside it.
+- **No ghost levers in the engine bay**: the old still primer and stop levers are gone from the engine models, so only the moving ones are left.
+- **Up onto her bonnet with one press**: face a truck's front wing or her bumper and press **Space** (a controller's **X**). You scramble up the wing or bumper onto her bonnet, even the tall ones like the Colossus. Before, the climb stopped at 1.6 m, and nobody could get onto a Ranger's bonnet ([[fix-at-her]]).
+
 ## 0.6.0
 
 - **Upgrade your trucks**: wheels and running gear, engine, fuel, electrics, a wading kit, recovery gear and a cab kit, fitted one per slot ([[shop]]).

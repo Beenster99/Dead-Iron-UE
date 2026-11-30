@@ -59,7 +59,10 @@ Besides the parts, each kind has:
 - `fixed`: frame rails, cross members, tank, exhaust, steps, the cab inside: the rest of her that stays on.
 - `fixtures`: the cab's controls, dials, seats and small fittings, in one mesh (they are rebuilt as
   working controls in Unreal; this is their look). Not her levers: those are `parts/lever_<id>.glb`, listed
-  in `levers` (pivot, axes, notches), turned as she is set (Docs/Dash.md, "The levers move").
+  in `levers` (pivot, axes, notches), turned as she is set (Docs/Dash.md, "The levers move"). Nor the
+  engine's hand levers (Dead Iron's `HandLever` controls, the lift pump's primer and the stop lever):
+  `Fix/DIHandLevers` draws those turning, so the exporter leaves them out of `fixtures` (208 triangles
+  on every kind) and no still copy stands beside the moving one.
 - running gear: `axle0..`, `spring0..`, `shaft0..`, `fan` (pivots at their middles, for the sim to move).
   Dead Iron never takes these off, so its export gives them a mesh and a pivot only. Here the axles, springs
   and propeller shafts come off: `Tools/vehicles/running_gear.py` (run by the export, and checked in CI)

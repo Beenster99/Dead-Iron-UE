@@ -741,6 +741,17 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     else Object.assign(entry, { rest: C.steerLever.rest, back: C.steerLever.back, side: c.side });
     leverOut.push({ id: `lever_${c.id}`, tris, pivot, entry });
   }
+  // Her levers worked by hand on her engine (the lift pump's primer, the injection pump's stop lever: Dead
+  // Iron's HandLever, view/truck/liveParts.ts) are drawn and turned by Unreal itself (Fix/DIHandLevers), so
+  // they are left out of the fixtures (the person, 30 Nov 2026: "when I use the levers in the engine bay the
+  // old levers remain in place").
+  let handLevers = 0;
+  for (const c of [...(view.controls as Any[]), ...((view.outside ?? []) as Any[])]) {
+    if (c?.constructor?.name !== 'HandLever' || !c.root) continue;
+    c.root.traverse((o: THREE.Object3D) => used.add(o));
+    handLevers++;
+  }
+  if (process.env.DI_UE_VERBOSE) console.log(kind, 'hand levers left out of the fixtures:', handLevers);
   const skipBase = new Set<THREE.Object3D>([view.body, view.glass, view.baked].filter(Boolean));
   const fixtures = meshTris(view.group, toDesign, PAINTS, (o: Any) => {
     if (used.has(o) || wheelMeshes.has(o) || skipBase.has(o) || o.name === 'truckFar') return true;

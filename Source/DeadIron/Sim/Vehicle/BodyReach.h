@@ -8,6 +8,7 @@
 // one piece each, long as she is) keep the old box only BEHIND her engine bay: CutBodyAtBay.
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -51,9 +52,46 @@ bool StandsClearAt(double X, double Floor, double Z, double Radius, double Heigh
 struct FClimb
 {
 	static constexpr double MinRise = 0.35;   // m: lower is a step (walked up)
-	static constexpr double MostRise = 1.6;   // m: a tyre or a wing top, not her roof
+	static constexpr double MostRise = 1.85;  // m: a tyre or a wing top (the Colossus's, 1.8 m, a foot on her tyre), not a cab roof
 	static constexpr double Reach = 0.8;      // m ahead of you to the ledge
+	// One press scrambles on up from that ledge to what is above and beyond it, a step at a time (a tyre,
+	// her wing, then her bonnet: the person, 0.5.2, "I cant jump onto the bonnet"), while each step rises
+	// at least MinStep (less is walked) and at most MostStepUp from a ledge there is room to stand on (a
+	// knee up: not on from her bonnet onto her cab roof) or MostFromFoothold from one there is not (a
+	// bumper or a tyre under her wing: a foothold), at most MostSteps steps, and the top no more than
+	// MostScramble above the feet.
+	static constexpr double MinStep = 0.1;          // m
+	static constexpr double MostStepUp = 0.6;       // m
+	static constexpr double MostFromFoothold = 1.1; // m (the Colossus's bonnet over her bumper)
+	static constexpr double MostScramble = 2.3; // m: a lorry's bonnet, not her cab roof
+	static constexpr int MostSteps = 3;
+	// Where the side of what is ahead is looked for (m above the feet) and how far past its face its top.
+	static constexpr double SideAt[6] = {0.5, 0.9, 0.2, 1.3, 0.35, 0.12};
+	static constexpr double InAt[6] = {0.25, 0.4, 0.12, 0.55, 0.7, 0.05};
 };
+
+// What a ray met (a frame with y up, metres): where, its face's normal, whether it is a truck's, and
+// whether the ray started inside it.
+struct ClimbHit
+{
+	V3 At, Normal;
+	bool bTruck = false;
+	bool bStartInside = false;
+};
+using ClimbRay = std::function<bool(const V3& From, const V3& To, ClimbHit& Hit)>;
+// Whether a person standing with their feet at Feet fits there.
+using ClimbRoom = std::function<bool(const V3& Feet)>;
+struct ClimbPath
+{
+	V3 Feet;      // where they end up standing
+	int Steps = 0; // ledges climbed on the way
+};
+// The climb from Feet facing Fwd (level, unit): up onto a truck's ledge ahead (MinRise..MostRise) and on
+// up from there (FClimb above), ending on the highest top with room. Radius is the person's. The same
+// rule in the game (Game/DICharacter, Unreal's traces) and the tests (boxes).
+bool FindClimbPath(const V3& Feet, const V3& Fwd, double Radius, const ClimbRay& Ray, const ClimbRoom& Room, ClimbPath& Out);
+// A ray against her boxes (design frame), for the tests.
+bool RayBoxes(const V3& From, const V3& To, const BodyCut& Body, const std::vector<ReachBox>& Parts, ClimbHit& Hit);
 struct ClimbSpot
 {
 	V3 Feet;          // standing there (design frame, on the part's top)
