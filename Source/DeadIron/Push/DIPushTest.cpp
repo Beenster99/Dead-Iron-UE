@@ -22,7 +22,7 @@
 
 namespace DIPushTestDetail
 {
-const TCHAR* Tag = TEXT("push");
+const TCHAR* PushTag = TEXT("push");
 constexpr double MostSeconds = 420.0;
 constexpr float Gap = 48.f;   // cm from her tail to the middle of the player's feet: his capsule just off her
 } // namespace DIPushTestDetail
@@ -69,12 +69,12 @@ APawn* ADIPushTest::GuestPawn() const
 	return nullptr;
 }
 
-void ADIPushTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), Tag, *S); }
+void ADIPushTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), PushTag, *S); }
 
 void ADIPushTest::Fail(const FString& S, const FString& Why)
 {
 	bAll = false;
-	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), Tag, *S, *Why);
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), PushTag, *S, *Why);
 	Quit();
 }
 
@@ -84,7 +84,7 @@ void ADIPushTest::Quit()
 	bDone = true;
 	for (EDIKey K : Held.Array()) Key(K, false);
 	if (Helper.IsValid()) Helper->Destroy();
-	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), Tag); }
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), PushTag); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
 
