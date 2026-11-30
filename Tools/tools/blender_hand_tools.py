@@ -2,7 +2,8 @@
 
 The nine tools on the hot bar (Data/Kit/items.json): spanner, screwdriver, jack, multimeter, oilcan
 (penetrating oil), pump (foot pump), blaster (sandblaster), primerGun and sprayGun; and the body
-filler (filler, for rust holes: in the backpack, put on a key with Tab), and the recovery kit's shovel. Each is modelled
+filler (filler, for rust holes: in the backpack, put on a key with Tab), and the recovery kit (shovel,
+plank and a broken one, tree strap and block, kinetic rope). Each is modelled
 at its real size from turned, extruded and bevelled pieces, given procedural materials (worn paint,
 chrome, cast aluminium, rubber, printed labels), and baked to one PBR texture set (base colour,
 roughness/metallic, normal) so it draws as one mesh and one material. Two decimated LODs go with it.
@@ -78,6 +79,11 @@ def materials():
     M["wrenchred"] = K.m_plastic("wrenchred", (0.66, 0.035, 0.025), 0.32, var=0.05, grime=0.35)
     M["orangeplastic"] = K.m_plastic("orangeplastic", (0.86, 0.26, 0.03), 0.38, var=0.05, grime=0.4)
     M["wrenchlcd"] = K.m_flat("wrenchlcd", (0.56, 0.66, 0.72), 0.12)
+    M["timber"] = K.m_plastic("timber", (0.33, 0.22, 0.12), 0.8, var=0.3, grime=0.6, texture=0.45, scale=90.0)
+    M["darktimber"] = K.m_plastic("darktimber", (0.16, 0.11, 0.06), 0.85, var=0.3, grime=0.7, texture=0.45, scale=90.0)
+    M["hemp"] = K.m_plastic("hemp", (0.55, 0.45, 0.28), 0.9, var=0.15, grime=0.5, texture=0.5, scale=400.0)
+    M["webbing"] = K.m_plastic("webbing", (0.85, 0.66, 0.04), 0.7, var=0.08, grime=0.45, texture=0.4, scale=600.0)
+    M["ropeorange"] = K.m_plastic("ropeorange", (0.85, 0.3, 0.04), 0.75, var=0.08, grime=0.4, texture=0.5, scale=500.0)
     M["ledlens"] = K.m_flat("ledlens", (0.03, 0.04, 0.035), 0.08)
     return M
 
@@ -1030,6 +1036,105 @@ def build_shovel(M):
     return parts, {"name": "Shovel", "grip": "the middle of its shaft", "lying": "on its back", "zoom": 1.7}
 
 
+# ---------------------------------------------------------------------------------------------
+# The rest of the recovery kit (Data/Kit/items.json "plank", "strap", "kineticRope"), each about its
+# middle, lying as it lies on the ground (top +z). The plank is the sim's size exactly (Data/Sim/
+# Recovery/kit.json), so the wheels stand on what you see; "plankBroken" is one cracked under a wheel.
+
+def kit_plank():
+    k = json.load(open(os.path.join(ROOT, "Data", "Sim", "Recovery", "kit.json")))["plank"]
+    return k["length"], k["width"], k["thick"]
+
+
+def plank_bands(M, L, W, T, xs):
+    """Steel bands round a plank's ends (they stop it splitting), a hair proud of the wood."""
+    out = []
+    for x in xs:
+        out.append(K.box("band", (0.035, W + 0.003, T + 0.003), at=(x, 0, 0), mat=M["black"], bev=0.0008))
+    return out
+
+
+def rope_handle(M, x, sx, W, T):
+    """A rope loop through a hole near a plank's end, hanging out past the end: a carry handle."""
+    return K.pipe("handle", [(x, -0.045, 0.0), (x + sx * 0.06, -0.05, 0.0), (x + sx * 0.1, 0.0, 0.0), (x + sx * 0.06, 0.05, 0.0), (x, 0.045, 0.0)],
+                  0.007, M["hemp"], segs_per=8)
+
+
+def build_plank(M):
+    L, W, T = kit_plank()
+    parts = [K.box("board", (L, W, T), mat=M["timber"], bev=0.006, segs=3)]
+    # (Grooves across its top for the tyres to bite: shallow cuts, not cleats, so its top is the sim's.)
+    for i in range(-9, 10):
+        cut = K.box("groove", (0.008, W + 0.02, 0.012), at=(i * 0.11, 0, T / 2 + 0.002))
+        K.boolean(parts[0], cut)
+    parts += plank_bands(M, L, W, T, (-L / 2 + 0.06, L / 2 - 0.06))
+    parts += [rope_handle(M, -L / 2 + 0.03, -1, W, T), rope_handle(M, L / 2 - 0.03, 1, W, T)]
+    return parts, {"name": "Recovery plank", "grip": "its middle", "lying": "flat", "zoom": 1.3}
+
+
+def build_plank_broken(M):
+    L, W, T = kit_plank()
+    parts = []
+    # Two halves split across with a ragged break, sagged where the wheel broke it.
+    rag = [(0.0, -W / 2), (0.03, -W / 2 + 0.05), (-0.02, -W / 2 + 0.1), (0.045, -W / 2 + 0.15), (0.0, 0.03), (0.05, 0.08), (-0.01, W / 2 - 0.06), (0.025, W / 2)]
+    for sx in (-1, 1):
+        # (Anticlockwise; the two halves' broken ends are the same ragged line, 24 mm apart.)
+        brk = [(sx * 0.012 + x, y) for x, y in rag]
+        if sx < 0:
+            pts = [(-L / 2, -W / 2)] + brk + [(-L / 2, W / 2)]
+        else:
+            pts = [brk[0], (L / 2, -W / 2), (L / 2, W / 2)] + list(reversed(brk[1:]))
+        half = K.extrude_outline("half", pts, T, M["darktimber"], plane="XY", bev=0.004)
+        K.place(half, rot=(0, -sx * 3.0, 0), loc=(0, 0, -0.018))
+        parts.append(half)
+    for b, x in zip(plank_bands(M, L, W, T, (-L / 2 + 0.06, L / 2 - 0.06)), (-1, 1)):
+        K.place(b, rot=(0, -x * 3.0, 0), loc=(0, 0, -0.018))
+        parts.append(b)
+    return parts, {"name": "Broken plank", "grip": "its middle", "lying": "flat", "zoom": 1.3}
+
+
+def build_strap(M):
+    parts = []
+    # The tree strap rolled up: yellow webbing 75 mm wide, a hollow roll, its sewn eye standing off it.
+    # (Its turns show on its faces as shallow steps, 5 mm apart.)
+    rs = [0.03 + 0.005 * i for i in range(16)]
+    bottom = [(r, -0.0375 + (0.0022 if i % 2 else 0.0)) for i, r in enumerate(rs)]
+    top = [(r, 0.0375 - (0.0022 if i % 2 else 0.0)) for i, r in reversed(list(enumerate(rs)))]
+    prof = bottom + [(0.108, -0.035), (0.11, -0.031), (0.11, 0.031), (0.108, 0.035)] + top + [(0.03, -0.0375)]
+    roll = K.lathe("roll", prof, 64, M["webbing"], cap=False, smooth=20)
+    parts.append(roll)
+    eye = K.pipe("eye", [(0.104, -0.02, 0.0), (0.15, -0.035, 0.0), (0.19, 0.0, 0.0), (0.15, 0.035, 0.0), (0.104, 0.02, 0.0)], 0.009, M["webbing"], segs_per=8)
+    parts.append(eye)
+    # The snatch block lying on the roll: two side plates, its sheave, the axle bolt and its shackle.
+    bz = 0.0375 + 0.0035
+    outline = [(-0.085, -0.012), (-0.06, -0.045)] + [(0.05 * math.cos(math.radians(a)) - 0.005, 0.05 * math.sin(math.radians(a))) for a in range(-70, 71, 14)] + [(-0.06, 0.045), (-0.085, 0.012)]
+    for z in (bz, bz + 0.036):
+        p = K.extrude_outline("plate", outline, 0.006, M["red"], plane="XY", bev=0.0015)
+        K.place(p, loc=(0, 0, z))
+        parts.append(p)
+    sheave = K.cyl("sheave", 0.04, 0.028, 40, M["steel"], at=(0, 0, bz + 0.018), chamfer=0.006)
+    bolt = K.cyl("axle", 0.009, 0.05, 6, M["steel"], at=(0, 0, bz + 0.018))
+    K.flat(bolt)
+    parts += [sheave, bolt]
+    shackle = K.pipe("shackle", [(-0.085, 0.0, bz - 0.002), (-0.11, -0.022, bz + 0.018), (-0.135, 0.0, bz + 0.018), (-0.11, 0.022, bz + 0.018), (-0.085, 0.0, bz + 0.04)],
+                     0.0055, M["satin"], segs_per=8)
+    parts.append(shackle)
+    return parts, {"name": "Tree strap and block", "grip": "the roll", "lying": "flat", "zoom": 1.6}
+
+
+def build_kinetic_rope(M):
+    parts = []
+    # A kinetic rope coiled flat, five turns of 24 mm rope, its two sleeved eyes lying out over it.
+    coil = K.helix("coil", 0.15, 0.012, 0.096, 4.0, M["ropeorange"], at=(0, 0, 0.0), n=40)
+    parts.append(coil)
+    for sy in (1, -1):
+        eye = K.pipe("eye", [(0.11, sy * 0.04, 0.066), (0.19, sy * 0.06, 0.07), (0.25, sy * 0.03, 0.066), (0.25, sy * 0.1, 0.062), (0.19, sy * 0.09, 0.064), (0.13, sy * 0.075, 0.066)],
+                     0.011, M["ropeorange"], segs_per=8)
+        sleeve = K.cyl("sleeve", 0.016, 0.07, 24, M["black"], axis="X", at=(0.15, sy * 0.062, 0.066))
+        parts += [eye, sleeve]
+    return parts, {"name": "Kinetic rope", "grip": "the coil", "lying": "flat", "zoom": 1.6}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1044,6 +1149,10 @@ TOOLS = {
     "hammer": (build_hammer, 1024, 0.6),
     "ram": (build_ram, 2048, 6.0),
     "shovel": (build_shovel, 1024, 3.0),
+    "plank": (build_plank, 2048, 22.0),
+    "plankBroken": (build_plank_broken, 2048, 22.0),
+    "strap": (build_strap, 1024, 12.0),
+    "kineticRope": (build_kinetic_rope, 1024, 9.0),
 }
 
 

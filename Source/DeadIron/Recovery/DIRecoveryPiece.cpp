@@ -77,9 +77,11 @@ void ADIRecoveryPiece::BuildShape()
 	const FName Key(*FString::Printf(TEXT("%s_%d"), *K.ToString(), PieceHealth > 0.f ? 1 : 0));
 	if (Built == Key) return;
 	Built = Key;
-	// A real model where there is one (the shovel: Tools/tools/blender_hand_tools.py, /Game/Tools/SM_Shovel),
-	// its own material, size and collision.
-	if (UStaticMesh* Model = ModelOf(K))
+	// Its real model (Tools/tools/blender_hand_tools.py, /Game/Tools/SM_<Kind>: the shovel, the plank and
+	// a broken one, the strap and block, the kinetic rope), its own material, size and collision. (The
+	// plank's is the sim's size.)
+	const bool bBrokenPlank = K == FName(TEXT("plank")) && PieceHealth <= 0.f;
+	if (UStaticMesh* Model = ModelOf(bBrokenPlank ? FName(TEXT("plankBroken")) : K))
 	{
 		Mesh->SetStaticMesh(Model);
 		Mesh->EmptyOverrideMaterials();
