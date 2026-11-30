@@ -10,6 +10,8 @@ The whiteboard on the shed wall walks the team through finding what is wrong wit
 
 ## Using the board
 
+![board-wall] The fault-finding board on the shed wall: the bay it points at is at the top.
+
 1. Walk up to the whiteboard on the shed's west wall and look at it: **Left mouse** or **E** (**A** on a pad) opens it.
 2. Pick the **bay** from the drop-down at the top (1 to 4; bay 3 is the one over the pit). The board shows the job card for the vehicle standing in that bay. Each vehicle keeps her own card, so it follows her if she moves bays.
 3. Pick what she does: **She won't start**, **She runs badly**, **A tyre or wheel is wrong** and so on.
@@ -37,11 +39,25 @@ You can always answer by hand too, and a test done again only changes the card i
 
 Everyone sees the same card, on the whiteboard and on the panel, and anyone can answer; each answer shows who gave it. The cards and the casebook go with the save.
 
+![board-clipboard] The clipboard on its hook beside the board.
+
 For a truck out on the estate, take the **clipboard** off its hook beside the board (**Left mouse**, like anything you carry). With it in your hands, stand by a truck and press **Left mouse** or **E**: her card opens, the same card the board keeps. Put the clipboard down by its hook and it hangs itself back up.
 
 ## Guided or the whole chart
 
 The board asks one question at a time, best first. **Whole chart** shows every question that could still help, with **why we ask** under each, if you'd rather choose. [[board-charts]] has every chart whole.
+
+## More than one thing wrong
+
+A truck can have several faults at once. When the card finds one, put it right and press **Fixed it: try her again**: the answers are cleared, that fault is struck off, and the card carries on with whatever else is wrong. When no single fault fits every answer, the board says so and names the **likeliest first** (the one that explains most of what you found wrong); put that right and try her again.
+
+## Faults that come and go
+
+Some faults only show now and then. While one is still suspected the board says so: a test that reads sound may read otherwise later, so do it again when she's playing up and change the answer.
+
+## Find what's wrong jobs
+
+Some callers only want to know what's wrong with their truck (**Find what's wrong** on the noticeboard or over the CB). Take the clipboard out to her, work her card until it finds the fault, and the job's done. Nobody asks you to mend her, and it only pays if the fault is really there.
 
 ## The casebook
 

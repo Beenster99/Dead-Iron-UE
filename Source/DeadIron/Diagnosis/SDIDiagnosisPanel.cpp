@@ -284,7 +284,18 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 		}
 		break;
 	case ECardState::Nothing:
-		Line(Words(TEXT("Nothing on this chart fits those answers. Take an answer back if one was a guess, or start a new card for something else she does."), 15, true, &PanelRed), 12.f);
+		if (View.Likely)
+		{
+			// (D6: more than one thing wrong with her at once.)
+			const std::string Fault = View.Likely->Fault;
+			Line(Words(TEXT("No one fault fits every answer: she may have more than one thing wrong."), 15, true, &PanelRed), 12.f);
+			Line(Words(FString::Printf(TEXT("Likeliest first: %s (it explains %d of what was found wrong%s)."), *PanelUtf(View.Likely->Name), View.LikelyExplains,
+				View.LikelyAgainst > 0 ? *FString::Printf(TEXT("; %d answer%s against it"), View.LikelyAgainst, View.LikelyAgainst == 1 ? TEXT(" is") : TEXT("s are")) : TEXT(""))), 16, true, &PanelRed));
+			Line(Words(PanelUtf(View.Likely->Part), 13));
+			Line(Words(TEXT("Put it right and try her again: the card goes on with the rest. Or take an answer back if one was a guess."), 12, false, &PanelGrey));
+			Line(Button(TEXT("Fixed it: try her again"), [this, TK, Fault]() { Send({"fixed", TK, Fault}); }, true));
+		}
+		else Line(Words(TEXT("Nothing on this chart fits those answers. Take an answer back if one was a guess, or start a new card for something else she does."), 15, true, &PanelRed), 12.f);
 		break;
 	case ECardState::Several:
 		Line(Words(TEXT("The tests can't tell these apart. Look at each part in turn; put right the one that's wrong, then try her again."), 14, true, &PanelRed), 12.f);
@@ -297,6 +308,9 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 	default:
 		break;
 	}
+	// (D6: a suspect still in comes and goes: one sound reading doesn't clear it.)
+	if (View.bComesAndGoes && View.State != ECardState::NoSymptom)
+		Line(Words(TEXT("Something still suspected comes and goes: a test that reads sound may read otherwise later. Do it again when she's playing up, and change the answer."), 12, false, &PanelGrey), 8.f);
 	// The answers so far, who gave them, and how; each can be taken back.
 	if (!Card->K.Answers.empty() || !Card->K.Skipped.empty())
 	{

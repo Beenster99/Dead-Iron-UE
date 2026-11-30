@@ -19,6 +19,7 @@
 //   tests-wrote    (D2) her batteries really flat, a new card: the meter on her terminals, a hand on her
 //                  starter and a crank of her write every answer on it, nothing typed
 //   found-by-tests and the card finds the flat batteries from them
+//   diagnosed      (D6) a "find what's wrong" contract's goal holds for her (custom:diagnosed)
 //   host-done
 // Guest:
 //   have-board     the board's text has arrived and the writing is on the guest's whiteboard

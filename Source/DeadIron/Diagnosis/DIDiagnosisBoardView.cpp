@@ -164,7 +164,8 @@ void ADIDiagnosisBoardView::Draw()
 			if (View.Found) Lines.Add(ViewWrapped(TEXT("FOUND: ") + ViewUtf(View.Found->Name)));
 			break;
 		case ECardState::Nothing:
-			Lines.Add(ViewWrapped(TEXT("Nothing on this chart: take back an answer, or pick another thing she does.")));
+			if (View.Likely) Lines.Add(ViewWrapped(TEXT("MORE THAN ONE FAULT? Likeliest first: ") + ViewUtf(View.Likely->Name)));
+			else Lines.Add(ViewWrapped(TEXT("Nothing on this chart: take back an answer, or pick another thing she does.")));
 			break;
 		case ECardState::Several:
 			Lines.Add(ViewWrapped(TEXT("The tests can't tell these apart: look at each one.")));

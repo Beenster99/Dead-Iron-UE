@@ -56,7 +56,8 @@ struct Suspect
 	bool bComesAndGoes = false;
 	// Whether this fault can give `Answer` to `C`.
 	bool CanGive(const Check& C, const std::string& Answer) const;
-	// Whether a sound truck's answer to C would rule it out (so C confirms it).
+	// Whether C can show it: a sound truck's answer there would rule it out (so C confirms it), or, for a fault that
+	// comes and goes, it can read otherwise there.
 	bool ShowsAt(const Check& C) const;
 };
 
@@ -139,6 +140,13 @@ struct CardView
 	const Check* Next = nullptr;       // guided: the question to ask
 	std::vector<const Check*> Useful;  // whole chart: every check that could still rule something out
 	const Suspect* Found = nullptr;
+	// Nothing fits every answer (more than one thing wrong with her, D6): the suspect that explains the most of
+	// what was found wrong (answers a sound truck wouldn't give), fewest answers against it, then the chart's
+	// order. Put it right and try her again: the card goes on with the rest. Null if nothing was found wrong.
+	const Suspect* Likely = nullptr;
+	int LikelyExplains = 0, LikelyAgainst = 0;
+	// A suspect still in that comes and goes (D6): a sound reading doesn't clear it for good.
+	bool bComesAndGoes = false;
 };
 
 // Works out a card on this vehicle. Guided picks the next question (the applicable, unanswered check

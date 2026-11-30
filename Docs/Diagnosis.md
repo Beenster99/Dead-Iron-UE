@@ -182,3 +182,30 @@ board asks for: every answer a test writes agrees with the solver's observer, ev
 the host's half of `diagnosis_test.ps1` flattens the Ranger's batteries, begins a new card, and the meter on
 her terminals, a hand on her starter and one crank find the flat batteries with nothing typed
 (`diag:tests-wrote`, `diag:found-by-tests`).
+
+### Learning and depth (stage D6)
+
+- **Why we ask:** every check carries `why` in the charts; the panel shows it under each question, in
+  guided and whole-chart mode alike (D1), with where, the tool and how the test writes itself in (D2).
+- **The casebook** (D1): every fault put right with "Fixed it", newest first, from the panel's header.
+- **Guided or whole chart** (D1): `mode` on the board; guided is the default.
+- **Several faults at once:** "Fixed it: try her again" clears the answers and strikes that suspect off
+  (`Card::FixedAndAgain`), so the card goes on with what is left. When no suspect fits every answer,
+  `Evaluate` names the **likeliest** (`CardView::Likely`: the suspect that explains most of what was found
+  wrong, fewest answers against it) and the panel offers "Fixed it: try her again" for it; the whiteboard
+  writes MORE THAN ONE FAULT? Proof: `SimTest/Diagnosis/several_test` deals three faults at once on the Ranger
+  (three sets: batteries, tank and stop; damp starter, water in the filter and tank; batteries, filter and
+  stop), answers every question from what she shows, and puts right each fault the card names: every one is
+  real, all three are cleared one a round, and then she starts.
+- **Faults that come and go:** a suspect with `comesAndGoes` lists the check's ok answer among those it can
+  give, so a sound reading never clears it; `ShowsAt` counts a check where it can read otherwise, so the
+  board still asks there, and while one is in (`CardView::bComesAndGoes`) the panel says to do the test again
+  when she's playing up. (several_test checks a chart of its own with one.)
+- **Diagnosis-only contracts:** `diagnose` in `Data/Contracts/types.json` ("Find what's wrong", tier 2,
+  £160) dealt by the director (`Data/Director/director.json`: on the track, from the board or the CB, the
+  fix-on-site conditions plus flat batteries and a dry tank) with the goal `custom:diagnosed`, which
+  `UDIDiagnosisSubsystem::HostDiagnosed` answers: her card has found a fault and it's one she really has.
+  That is the contract's own check on the host; the board never reads her faults, and there is no bonus for
+  a right diagnosis on any other job (the person's decision). Callers' words in `Data/Radio/lines.json`.
+- **Help pictures:** `board-wall` and `board-clipboard` in `Data/Help/shots.json`, taken by
+  `Tools/help/help_shots.ps1` in the stage-end PC run.

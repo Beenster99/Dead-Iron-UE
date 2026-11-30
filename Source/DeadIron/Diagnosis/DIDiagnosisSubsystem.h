@@ -84,6 +84,10 @@ public:
 	void HostBled(ADITruck* Truck, uint8 Bleed, const FString& Who);
 	// A part out of her (Workshop: her spark and glow plugs show what's wrong with them in the hand).
 	void HostPartOut(ADITruck* Truck, const FString& Slot, bool bFouled, bool bBurnt, const FString& Who);
+	// D6, the "find what's wrong" contracts (Data/Director "diagnose", goal custom:diagnosed): her card has
+	// found a fault, and it's one she really has (the contract's check; the board itself never reads her faults).
+	static const TCHAR* DiagnosedKey() { return TEXT("diagnosed"); }
+	bool HostDiagnosed(const ADITruck* Truck) const;
 	// A player's meter on her terminals now: while she cranks, the meter shows how far the volts fall.
 	void HostMeterOn(ADITruck* Truck);
 	FString HostSaveText() const;

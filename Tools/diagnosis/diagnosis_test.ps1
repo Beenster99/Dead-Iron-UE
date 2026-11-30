@@ -95,7 +95,7 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 		Get-Content $Path -Tail 25 | ForEach-Object { Write-Host "    $_" }
 	}
 }
-$HostExpect = @("diag:board", "diag:truck", "diag:joined", "diag:panel", "diag:card", "diag:host-answered", "diag:found", "diag:casebook", "diag:saved", "diag:field", "diag:clipboard-back", "diag:tests-wrote", "diag:found-by-tests", "diag:host-done")
+$HostExpect = @("diag:board", "diag:truck", "diag:joined", "diag:panel", "diag:card", "diag:host-answered", "diag:found", "diag:casebook", "diag:saved", "diag:field", "diag:clipboard-back", "diag:tests-wrote", "diag:found-by-tests", "diag:diagnosed", "diag:host-done")
 if ($Perf -gt 0) { $HostExpect += "perf:60fps" }
 Check "Host" $HostLog $HostExpect
 Check "Guest" $GuestLog @("diag:have-board", "diag:guest-answered", "diag:guest-sees-found", "diag:guest-done")

@@ -351,6 +351,9 @@ void ADIDiagnosisTest::HostTick()
 		Pass(TEXT("tests-wrote"));
 		if (!View.Found || View.Found->Fault != "flatBatteries") return Fail(TEXT("found-by-tests"), TEXT("the card blames ") + (View.Found ? TestUtf(View.Found->Fault) : FString(TEXT("nothing"))));
 		Pass(TEXT("found-by-tests"));
+		// (D6) A "find what's wrong" job on her would be done now: the card found a fault she really has.
+		if (!D->HostDiagnosed(Truck.Get())) return Fail(TEXT("diagnosed"), TEXT("the contract's goal doesn't hold for a right diagnosis"));
+		Pass(TEXT("diagnosed"));
 		W.bMaster = false;
 		Next();
 		return;

@@ -1,6 +1,7 @@
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 
 #include "DeadIron.h"
+#include "Contracts/DIContractSubsystem.h"
 #include "Diagnosis/DIClipboard.h"
 #include "Diagnosis/DIDiagnosisBoardView.h"
 #include "Diagnosis/DIDiagnosisHands.h"
@@ -102,6 +103,16 @@ void UDIDiagnosisSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 		for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
+		// (D6) The "find what's wrong" contracts' goal (Data/Director "diagnose"): her card has found a fault she has.
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(&InWorld))
+		{
+			TWeakObjectPtr<UDIDiagnosisSubsystem> Self(this);
+			TWeakObjectPtr<UDIContractSubsystem> ConW(Con);
+			Con->SetCustomFacts(DiagnosedKey(), [Self, ConW](const DeadIronContracts::Contract&, const DeadIronContracts::Goal& G) {
+				const ADITruck* T = ConW.IsValid() ? ConW->HostTruckOf(FString(UTF8_TO_TCHAR(G.Who.c_str()))) : nullptr;
+				return Self.IsValid() && T && Self->HostDiagnosed(T);
+			});
+		}
 	}
 	ADIDiagnosisTest::StartIfAsked(&InWorld);
 }
@@ -355,6 +366,17 @@ void UDIDiagnosisSubsystem::HostPartOut(ADITruck* Truck, const FString& Slot, bo
 	// (Watched whether she has a card or not: the plugs that came out before the card was begun still count.)
 	if (!Tests.FindOrAdd(Truck).Plugs.Out(Truck->Sim()->Spec(), DiagU8(Slot), bFouled, bBurnt, R)) return;
 	if (CardOf(Truck)) HostWrite(Truck, R, Who);
+}
+
+bool UDIDiagnosisSubsystem::HostDiagnosed(const ADITruck* Truck) const
+{
+	const BoardCard* B = CardOf(Truck);
+	if (!B || B->K.Symptom.empty()) return false;
+	const CardView View = Evaluate(Charts(), B->K, VehicleOf(Truck));
+	if (View.State != ECardState::Found || !View.Found) return false;
+	// (The contract's own check, not the board's: the board never reads her faults. A wrong answer earns nothing.)
+	const UDIFixComponent* F = Truck->FindComponentByClass<UDIFixComponent>();
+	return F && F->HostFaults().Contains(DiagUtf(View.Found->Fault));
 }
 
 void UDIDiagnosisSubsystem::HostMeterOn(ADITruck* Truck)
