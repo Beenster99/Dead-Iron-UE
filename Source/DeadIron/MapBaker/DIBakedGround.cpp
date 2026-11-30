@@ -2,10 +2,17 @@
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Map/DIEstate.h"
 #include "Map/DIMaps.h"
 #include "MapBaker/DIMapTransfer.h"
@@ -204,6 +211,7 @@ bool ADIBakedGround::Start()
 	{
 		BuildWeights();
 		BuildBridges();
+		BuildPlaces();
 	}
 	return true;
 }
@@ -455,6 +463,52 @@ void ADIBakedGround::BuildBridges()
 	Bridges->CreateMeshSection_LinearColor(0, V, T, N, UV, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), true);
 	if (StoneMaterial) Bridges->SetMaterial(0, StoneMaterial);
 	UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] baked bridges: %d decks"), int32(G.Decks.size()));
+}
+
+void ADIBakedGround::BuildPlaces()
+{
+	const FString Path = FDIMaps::DataFile(this, TEXT("places.json"));
+	FString Text;
+	if (Path.IsEmpty() || !FPaths::FileExists(Path) || !FFileHelper::LoadFileToString(Text, *Path)) return;   // (an older map: none)
+	TSharedPtr<FJsonObject> J;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J) || !J.IsValid())
+	{
+		UE_LOG(LogDIBaked, Warning, TEXT("[DeadIron] places: %s isn't readable"), *Path);
+		return;
+	}
+	const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+	if (!J->TryGetArrayField(TEXT("items"), Items)) return;
+	TMap<FString, UStaticMesh*> Meshes;
+	TSet<FString> Missing;
+	for (const TSharedPtr<FJsonValue>& V : *Items)
+	{
+		const TSharedPtr<FJsonObject> It = V.IsValid() ? V->AsObject() : nullptr;
+		if (!It.IsValid() || It->GetStringField(TEXT("set")) != TEXT("FredDibnah")) continue;
+		// /Game/Env/FredDibnah/<category>/SM_<id> (Tools/env/ue_import_env.py; cooked: DirectoriesToAlwaysCook /Game/Env).
+		const FString Asset = It->GetStringField(TEXT("asset"));
+		const FString Obj = FString::Printf(TEXT("/Game/Env/FredDibnah/%s/%s.%s"), *It->GetStringField(TEXT("category")), *Asset, *Asset);
+		UStaticMesh** Found = Meshes.Find(Obj);
+		UStaticMesh* Mesh = Found ? *Found : Meshes.Add(Obj, LoadObject<UStaticMesh>(nullptr, *Obj, nullptr, LOAD_NoWarn | LOAD_Quiet));
+		if (!Mesh)
+		{
+			Missing.Add(Obj);
+			continue;
+		}
+		// Sim (x, z, y) metres -> Unreal (100 x, 100 z, 100 y) cm; the importer's frame as the estate's sites have it.
+		const FVector Loc(It->GetNumberField(TEXT("x")) * 100.0, It->GetNumberField(TEXT("z")) * 100.0, It->GetNumberField(TEXT("y")) * 100.0);
+		const FRotator Rot(0.0, PlacesYaw + It->GetNumberField(TEXT("yaw")), 0.0);
+		const FVector Scale(PlacesScale, PlacesScale * PlacesMirror, PlacesScale);
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, NAME_None, RF_Transient);
+		C->SetMobility(EComponentMobility::Static);
+		C->SetStaticMesh(Mesh);
+		C->SetRelativeTransform(FTransform(Rot, Loc, Scale));
+		C->SetCollisionProfileName(TEXT("BlockAll"));
+		C->RegisterComponent();
+		AddInstanceComponent(C);
+		Places.Add(C);
+	}
+	UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] places: %d models stood up%s"), Places.Num(),
+		Missing.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(", %d not imported (e.g. %s)"), Missing.Num(), *Missing.Array()[0]));
 }
 
 void ADIBakedGround::BuildWater()
