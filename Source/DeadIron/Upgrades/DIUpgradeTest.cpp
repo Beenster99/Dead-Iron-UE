@@ -114,15 +114,21 @@ void ADIUpgradeTest::TickHost()
 		if (!Money) { Fail(TEXT("purse"), TEXT("no contract subsystem (the purse)")); return; }
 		Cost = 0;
 		for (const DeadIronUpgrades::FUpgrade& U : C.All()) Cost += U.bBuilt ? U.Price : 0;
-		Money->HostAward(TEXT("upgrades-test"), TEXT("Upgrades check"), Cost);
+		// The settings' Debug button's own call ("max my money"), then everything on sale must be bought.
+		Money->HostMaxPurse();
 		PurseBefore = Money->Purse();
 		if (PurseBefore < Cost) { Fail(TEXT("purse"), FString::Printf(TEXT("paid %d but the purse is %d"), Cost, PurseBefore)); return; }
 		{
-			// The board's page, built as the board builds it: all 42, and every one on sale needing nothing yet has its Buy.
+			// The board's page, built as the board builds it: only what is on sale (nothing that can't be
+			// bought is listed), and every one on sale needing nothing yet has its Buy.
 			TSharedRef<SDIUpgradesPage> Page = SNew(SDIUpgradesPage).Hands(nullptr).Context(this);
-			int32 Free = 0;
-			for (const DeadIronUpgrades::FUpgrade& U : C.All()) Free += (U.bBuilt && U.Needs.empty()) ? 1 : 0;
-			if (Page->Rows() != 42 || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (42), %d to buy (%d)"), Page->Rows(), Page->Buyable(), Free)); return; }
+			int32 Free = 0, OnSale = 0;
+			for (const DeadIronUpgrades::FUpgrade& U : C.All())
+			{
+				Free += (U.bBuilt && U.Needs.empty()) ? 1 : 0;
+				OnSale += U.bBuilt ? 1 : 0;
+			}
+			if (Page->Rows() != OnSale || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (%d on sale), %d to buy (%d)"), Page->Rows(), OnSale, Page->Buyable(), Free)); return; }
 			Pass(FString::Printf(TEXT("page %d rows, %d to buy"), Page->Rows(), Page->Buyable()));
 		}
 		APawn* By = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;

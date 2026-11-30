@@ -9,6 +9,9 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Workshop/DILoosePart.h"
 
 namespace
 {
@@ -79,6 +82,7 @@ void ADIAutoTest::TickHost()
 {
 	UWorld* World = GetWorld();
 	const APlayerController* Me = World->GetFirstPlayerController();
+	if (FirstSeen.Num() > 0) TickHostPart();
 	if (!bPassedCoop)
 	{
 		if (Age > CoopTimeout)
@@ -114,6 +118,63 @@ void ADIAutoTest::TickHost()
 		bSawGuestLeave = true;
 		Pass(TEXT("coop:host-done"));
 	}
+}
+
+void ADIAutoTest::TickHostPart()
+{
+	// A loose part in the host's hands for the guest to see carried, then put down on the floor beside
+	// it, as a player puts a bumper down (0.5.2: the guest saw it stay in the air where it left the hands).
+	if (bPartPassed) return;
+	UWorld* World = GetWorld();
+	APlayerController* Me = World->GetFirstPlayerController();
+	APawn* Pawn = Me ? Me->GetPawn() : nullptr;
+	if (!Pawn) return;
+	if (PartAt < 0.0)
+	{
+		// (A few seconds after the guest's character arrives, so it has the world round it.)
+		if (SpawnAt < 0.0) SpawnAt = Age + 3.0;
+		if (Age < SpawnAt) return;
+		// The engine's cylinder: the character's body uses it, so it is in every build.
+		UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ADILoosePart* P = Shape ? World->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), Pawn->GetActorTransform(), SP) : nullptr;
+		if (!P) return Fail(TEXT("coop:part-down"), TEXT("couldn't make a loose part"));
+		P->HostInit(FName(TEXT("test")), FName(TEXT("test")), Shape, 20.f, FDIPartFinish());
+		P->HostHold(Pawn);
+		TestPart = P;
+		PartAt = Age;
+		return;
+	}
+	ADILoosePart* P = TestPart.Get();
+	if (!P) return Fail(TEXT("coop:part-down"), TEXT("the part went"));
+	if (!bPartDown)
+	{
+		if (Age < PartAt + 5.0) return;   // carried a while, so the guest sees it in the hands
+		// Down 1.6 m to one side, the first of right, left, behind, ahead with nothing in the way.
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DICoopPart), false, Pawn);
+		Q.AddIgnoredActor(P);
+		const FVector From = Pawn->GetActorLocation();
+		const FVector Ways[] = {Pawn->GetActorRightVector(), -Pawn->GetActorRightVector(), -Pawn->GetActorForwardVector(), Pawn->GetActorForwardVector()};
+		for (const FVector& W : Ways)
+		{
+			FHitResult Hit;
+			const FVector To = From + W.GetSafeNormal2D() * 160.f;
+			if (World->SweepSingleByChannel(Hit, From, To, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(60.f), Q)) continue;
+			FHitResult Floor;
+			if (!World->LineTraceSingleByChannel(Floor, To + FVector(0, 0, 100), To - FVector(0, 0, 400), ECC_Visibility, Q)) continue;
+			P->HostPutDown(FTransform(FRotator(0.f, Pawn->GetActorRotation().Yaw, 0.f), Floor.ImpactPoint));
+			bPartDown = true;
+			PartAt = Age;
+			UE_LOG(LogDeadIron, Log, TEXT("DI TEST coop: part put down at %s (floor %.1f)"), *Floor.ImpactPoint.ToString(), Floor.ImpactPoint.Z);
+			return;
+		}
+		return Fail(TEXT("coop:part-down"), TEXT("no clear floor beside the host to put it on"));
+	}
+	if (Age < PartAt + 3.0) return;   // settled
+	bPartPassed = true;
+	const FBox B = P->GetComponentsBoundingBox();
+	Pass(FString::Printf(TEXT("coop:part-down (its bottom at %.1f)"), B.Min.Z));
 }
 
 void ADIAutoTest::TickGuest(float DeltaSeconds)
@@ -162,11 +223,49 @@ void ADIAutoTest::TickGuest(float DeltaSeconds)
 	bool bSeeHost = false;
 	for (TActorIterator<ACharacter> It(World); It; ++It)
 		if (*It != Mine) bSeeHost = true;
-	if (bWalked && bSeeHost && Age > 15.0)   // keep walking a while so the host sees it too
+	const bool bPart = TickGuestPart(DeltaSeconds);
+	if (bFailed) return;
+	if (bWalked && bSeeHost && bPart && Age > 15.0)   // keep walking a while so the host sees it too
 	{
 		bPassedCoop = true;
 		Pass(TEXT("coop:walked-and-see-host"));
 	}
+}
+
+bool ADIAutoTest::TickGuestPart(float DeltaSeconds)
+{
+	if (bPartPassed) return true;
+	UWorld* World = GetWorld();
+	// The host's part: seen in someone's hands first, then let go of.
+	if (!TestPart.IsValid())
+		for (TActorIterator<ADILoosePart> It(World); It; ++It)
+			if (It->Holder()) { TestPart = *It; break; }
+	ADILoosePart* P = TestPart.Get();
+	if (!P) return false;
+	if (P->Holder() || P->GetAttachParentActor()) { DownFor = 0.0; return false; }
+	DownFor += DeltaSeconds;
+	if (DownFor < 4.0) return false;   // fallen and settled on the host by now
+	// Its bottom on the floor under it, as this machine sees both.
+	const FBox B = P->GetComponentsBoundingBox();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DICoopPartGuest), false, P);
+	for (TActorIterator<APawn> It(World); It; ++It) Q.AddIgnoredActor(*It);
+	FHitResult Floor;
+	const FVector C = B.GetCenter();
+	if (!World->LineTraceSingleByChannel(Floor, FVector(C.X, C.Y, B.Min.Z + 20.0), FVector(C.X, C.Y, B.Min.Z - 500.0), ECC_Visibility, Q))
+	{
+		Fail(TEXT("coop:guest-sees-part-down"), FString::Printf(TEXT("no floor under the put-down part (its bottom at %.1f)"), B.Min.Z));
+		return false;
+	}
+	const double Gap = B.Min.Z - Floor.ImpactPoint.Z;
+	if (FMath::Abs(Gap) > 15.0)
+	{
+		Fail(TEXT("coop:guest-sees-part-down"), FString::Printf(TEXT("the part the host put down is %.0f cm off the floor here (bottom %.1f, floor %.1f, at %s)"),
+			Gap, B.Min.Z, Floor.ImpactPoint.Z, *C.ToString()));
+		return false;
+	}
+	bPartPassed = true;
+	Pass(FString::Printf(TEXT("coop:guest-sees-part-down (%.1f cm off the floor)"), Gap));
+	return true;
 }
 
 void ADIAutoTest::TickPerf(float DeltaSeconds)

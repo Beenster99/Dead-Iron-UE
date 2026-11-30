@@ -31,6 +31,8 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void OnRep_ReplicatedMovement() override;
+	virtual void OnRep_AttachmentReplication() override;
 
 	// Host: a thing of this kind (its row's `actor` class, or this one) at a place, holding Amount
 	// (below 0: full). Null if the kind is unknown.
@@ -102,4 +104,5 @@ private:
 	UFUNCTION()
 	void OnRep_Place();
 	void SetLying(bool bLying);
+	void FollowHost();
 };

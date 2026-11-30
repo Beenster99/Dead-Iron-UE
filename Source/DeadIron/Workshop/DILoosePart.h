@@ -28,6 +28,8 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void OnRep_ReplicatedMovement() override;
+	virtual void OnRep_AttachmentReplication() override;
 
 	// Host: set up as Part of Kind, drawn with Mesh, weighing Mass kg, with its finish.
 	void HostInit(FName InKind, FName InPart, UStaticMesh* InMesh, float InMass, const FDIPartFinish& InFinish);
@@ -120,4 +122,5 @@ private:
 	UFUNCTION()
 	void OnRep_Held();
 	void SetLying(bool bLying);
+	void FollowHost();
 };

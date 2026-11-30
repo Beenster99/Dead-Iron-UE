@@ -55,6 +55,13 @@ the grey-box yard. A guest that walks into a wall turns a quarter and tries anot
 waiting for a character logs what it has every 30 s (`DI TEST waiting`). `-DIPerf=30` on any run measures
 the frame rate over 30 s and passes at 60 fps or better.
 
+The host also carries a loose part (the engine's cylinder) for a few seconds and puts it down on the
+floor beside it; the guest passes `coop:guest-sees-part-down` when that part lies on its floor, not in
+the air. Loose parts and kit things simulate on the host only: on the others' machines they are put
+where the host's last movement says (`FollowHost` in `Workshop/DILoosePart` and `Kit/DIKitItem`),
+because the engine's physics replication only steers a body the client simulates too. Before that, a
+part put down stayed in the air for a guest where it left the hands (0.5.2).
+
 ## Code
 
 | File | What |

@@ -1,4 +1,5 @@
 #include "TruckSound/DITruckSound.h"
+#include "Game/DISoundReach.h"
 
 #include <cmath>
 #include <string>
@@ -22,8 +23,6 @@ namespace DITruckSoundDetail
 constexpr float PipesGain = 0.6f, TurboShare = 0.7f, Miss = 0.15f;
 constexpr float CabAir = 0.4f, CabCut = 700.f, CabStructure = 1.5f, CabOutside = 0.6f;
 constexpr double RefMass = 7000.0;
-// Heard out to this far (cm), full within the inner (as her recorded engine, Fix/DIEngineAudio).
-constexpr float Inner = 400.f, Falloff = 6000.f;
 
 void LowPass(double C[5], double Hz, double Rate, double QDb)
 {
@@ -196,19 +195,13 @@ const DeadIronSim::FChassisPieces* UDITruckSound::Pieces()
 	return Loaded.Get();
 }
 
-UAudioComponent* UDITruckSound::Place(USoundWaveProcedural* Wave, FName Name)
+UAudioComponent* UDITruckSound::Place(USoundWaveProcedural* Wave, FName Name, DeadIronSim::EReach Reach)
 {
 	if (!Wave || !GetOwner()) return nullptr;
 	UAudioComponent* A = NewObject<UAudioComponent>(GetOwner(), Name);
 	A->SetupAttachment(this);
 	A->bAutoActivate = false;
-	A->bAllowSpatialization = true;
-	A->bOverrideAttenuation = true;
-	A->AttenuationOverrides.bAttenuate = true;
-	A->AttenuationOverrides.bSpatialize = true;
-	A->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
-	A->AttenuationOverrides.AttenuationShapeExtents = FVector(Inner, 0.f, 0.f);
-	A->AttenuationOverrides.FalloffDistance = Falloff;
+	DISoundReach::Apply(A, Reach);
 	A->SetSound(Wave);
 	A->RegisterComponent();
 	A->Play();
@@ -228,8 +221,8 @@ void UDITruckSound::Build(const ADITruck* T)
 	const double Heft = (Sp.Mass > 0 ? Sp.Mass : RefMass) / RefMass;
 	GroundV = NewObject<UDITruckGroundVoice>(this, MakeUniqueObjectName(this, UDITruckGroundVoice::StaticClass(), TEXT("DITruckGround")));
 	GroundV->Setup(FMath::Clamp(std::cbrt(Heft), 0.75, 1.9), FMath::Clamp(std::cbrt(Heft), 0.6, 2.0), Seed * 2246822519u);
-	EngineComp = Place(EngineV, TEXT("TruckSound_Engine"));
-	GroundComp = Place(GroundV, TEXT("TruckSound_Ground"));
+	EngineComp = Place(EngineV, TEXT("TruckSound_Engine"), DeadIronSim::EReach::Engine);
+	GroundComp = Place(GroundV, TEXT("TruckSound_Ground"), DeadIronSim::EReach::Ground);
 	LastAt = T->GetActorLocation();
 }
 
