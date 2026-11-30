@@ -52,7 +52,14 @@ port (17777, or the next free one) so a copy of the game left open on the PC, wh
 clash with it, and the guest joins once the host's log says it is up. A packaged build only has the
 estate (and the baked level), so the estate is what it hosts; `-Map /Game/Maps/Yard` with `-Editor` for
 the grey-box yard. A guest that walks into a wall turns a quarter and tries another way, and one still
-waiting for a character logs what it has every 30 s (`DI TEST waiting`). `-DIPerf=30` on any run measures
+waiting for a character logs what it has every 30 s (`DI TEST waiting`).
+
+The host also carries a loose part (the engine's cylinder) for a few seconds and puts it down on the
+floor beside it; the guest passes `coop:guest-sees-part-down` when that part lies on its floor, not in
+the air. Loose parts and kit things simulate on the host only: on the others' machines they are put
+where the host's last movement says (`FollowHost` in `Workshop/DILoosePart` and `Kit/DIKitItem`),
+because the engine's physics replication only steers a body the client simulates too. Before that, a
+part put down stayed in the air for a guest where it left the hands (0.5.2). `-DIPerf=30` on any run measures
 the frame rate over 30 s and passes at 60 fps or better.
 
 ## Code
