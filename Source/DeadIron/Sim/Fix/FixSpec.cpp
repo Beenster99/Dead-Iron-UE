@@ -72,6 +72,17 @@ bool ToolSpec::FromJson(const Json& J)
 		OilSquirt = D->Num("oilSquirt", OilSquirt);
 		DispersantRate = D->Num("dispersantRate", DispersantRate);
 	}
+	if (const Json* D = J.Get("drain"))
+	{
+		SumpFlow = D->Num("sumpFlow", SumpFlow);
+		TapFlow = D->Num("tapFlow", TapFlow);
+		OilLife = D->Num("oilLife", OilLife);
+		CoolantLife = D->Num("coolantLife", CoolantLife);
+		DirtyWear = D->Num("dirtyWear", DirtyWear);
+		DirtyRings = D->Num("dirtyRings", DirtyRings);
+		OilRingsFrom = D->Num("oilRingsFrom", OilRingsFrom);
+		CoolantFur = D->Num("coolantFur", CoolantFur);
+	}
 	return true;
 }
 

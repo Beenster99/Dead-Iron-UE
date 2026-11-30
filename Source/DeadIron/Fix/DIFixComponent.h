@@ -22,6 +22,7 @@ class AHUD;
 class UCanvas;
 class UDIEngineAudio;
 class UDIFillerLook;
+class UDIDrainLook;
 class UDITruckSound;
 class UDIExhaustComponent;
 struct FDIExhaustFeed;
@@ -44,6 +45,8 @@ public:
 	UDITruckSound* TruckSound() const { return Sound; }
 	// Her filler caps: drawn on her, and the ones off her kept by the host (Fix/DIFillerLook).
 	UDIFillerLook* FillerLook() const { return Fillers; }
+	// Her radiator's drain tap drawn on her, what runs out of her drawn, and caught or spilt (Fix/DIDrainLook).
+	UDIDrainLook* DrainLook() const { return Drains; }
 	UDIFixComponent();
 	// (Defined where FixState is whole, for the TUniquePtr: the generated vtable helper uses this one.)
 	UDIFixComponent(FVTableHelper& Helper);
@@ -73,6 +76,9 @@ public:
 	// Her winch's own control box outside her (world, cm): where it stands, the way it looks out and up.
 	// False if her winch has none (worked from the cab or a crane box). Fix/DIHandLevers draws it.
 	bool WinchBoxAt(FVector& At, FVector& Out, FVector& Up) const;
+	// Where her oil runs out of her sump with its plug out (bOil), or her coolant out of her radiator's
+	// drain tap (world, cm). False if she has none (Data/Fix/drains.json).
+	bool DrainAt(bool bOil, FVector& Out) const;
 	// The stack's mouth (world, cm).
 	FVector ExhaustAt() const;
 	// What her exhaust smoke, radiator steam and heat haze are drawn from now (Exhaust/DIExhaustComponent).
@@ -96,6 +102,8 @@ public:
 	// water dispersant on her starter for Seconds.
 	FString HostSetInjectors(bool bOpen);
 	FString HostSetDrain(bool bOpen);
+	// Her radiator's drain tap opened or shut by hand (Docs/Fix.md "Oil changes and coolant flushes").
+	FString HostSetRadTap(bool bOpen);
 	FString HostDryStarter(float Seconds);
 	FString HostInflate(int32 Wheel, float Seconds);
 	// Deals her a condition afresh (DI.Fault, the tests): she is made as found. Says what was dealt.
@@ -134,6 +142,10 @@ private:
 	TObjectPtr<UDIEngineAudio> Audio;
 	UPROPERTY(Transient)
 	TObjectPtr<UDIFillerLook> Fillers;
+	UPROPERTY(Transient)
+	TObjectPtr<UDIDrainLook> Drains;
+	// (Host) What ran out of her on the last tick, litres a second.
+	float OilRunning = 0.f, WaterRunning = 0.f;
 	// Every sound of her beyond the recorded engine: pipes, engine bay, horn, tools, ground and body.
 	UPROPERTY(Transient)
 	TObjectPtr<UDITruckSound> Sound;

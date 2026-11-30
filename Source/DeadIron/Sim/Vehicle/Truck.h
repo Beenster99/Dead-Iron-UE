@@ -127,6 +127,10 @@ struct SystemsState
 	// only by an oil temperature gauge; nothing else in her sim turns on it.
 	double OilTemp = 0;
 	double OilAge = 0, FilterAge = 0;
+	// (Dead Iron UE: oil and coolant draining, Docs/Fix.md "Oil changes and coolant flushes") How worn her
+	// coolant is, 0 fresh .. 1 rusty and spent, as OilAge is her oil's. The truck sim doesn't read it; the
+	// fixing ages it as she runs (Sim/Fix/Drain) and her radiator clogs with it.
+	double CoolantAge = 0;
 	bool FilterOff = false;
 	double Ether = 0;
 	bool Cracked = false; // injectors cracked open (to blow water out)

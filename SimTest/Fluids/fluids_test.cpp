@@ -186,5 +186,35 @@ int main()
 			SIMTEST_CHECK(Wide <= R * 1.2, "its bar doesn't stick out past a hand's grip");
 		}
 	}
+
+	SIMTEST_SECTION("4. The drain tub and the waste drum (Docs/Fix.md \"Oil changes and coolant flushes\")");
+	for (const char* Kind : {"drainTub", "wasteDrum"})
+	{
+		const std::string N = Kind;
+		const DeadIronKit::ItemKind* K = Items.Find(Kind);
+		if (!SIMTEST_CHECK(K != nullptr, (N + " is in items.json").c_str())) continue;
+		SIMTEST_CHECK(K->Actor == "/Script/DeadIron.DIDrainTub" && K->bEmpty && K->Capacity > 0, (N + ": drawn as a drain tub, comes empty, holds something").c_str());
+		Vessel V;
+		if (!SIMTEST_CHECK(Build(Kind, K->Capacity, V), (N + ": built").c_str())) continue;
+		std::printf("    %s: %.0f l, shell %d tris, fluid %d; holds %.1f l; %.1f cm tall\n", Kind, K->Capacity, V.Shell.Triangles(), V.Liquid.Triangles(), V.InnerLitres,
+			V.Body.back().Z);
+		SIMTEST_CHECK(V.Cap.Empty(), (N + ": has no cap (open, or a funnel)").c_str());
+		SIMTEST_CHECK(Finite(V.Shell) && Finite(V.Liquid), (N + ": every point is a number").c_str());
+		SIMTEST_CHECK(FacesOut(V.Liquid), (N + ": its fluid's triangles face out").c_str());
+		SIMTEST_CHECK(V.InnerLitres >= K->Capacity * 0.98 && V.InnerLitres <= K->Capacity * 1.6, (N + ": what it holds fits inside it, with no great space spare").c_str());
+		SIMTEST_CHECK(LeastGap(V) >= 0.2, (N + ": the fluid never touches the plastic (no z-fighting)").c_str());
+		SIMTEST_CHECK(SurfaceHeight(V, 1.0) < V.Spout.Z && V.SpoutRadius > 2.0, (N + ": full, the level is below its lip or funnel, which is wide").c_str());
+	}
+	{
+		Vessel Tub, Drum;
+		Build("drainTub", 20, Tub);
+		Build("wasteDrum", 60, Drum);
+		double TubWide = 0.0;
+		for (const Ring& R : Tub.Body) TubWide = std::max(TubWide, 2.0 * R.A);
+		std::printf("    the tub is %.0f cm across and %.0f cm tall\n", TubWide, Tub.Body.back().Z);
+		SIMTEST_CHECK(Tub.Body.back().Z <= 18.0, "the tub is low enough to slide under a sump");
+		SIMTEST_CHECK(TubWide >= 40.0, "the tub is wide enough to catch what falls from a plug hole");
+		SIMTEST_CHECK(Drum.Spout.Z > Tub.Body.back().Z * 2.0, "the drum stands tall: a tub is tipped into its funnel from above");
+	}
 	return SimTest::Finish("fluids_test");
 }

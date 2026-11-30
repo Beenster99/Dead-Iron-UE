@@ -9,6 +9,7 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixTest.h"
+#include "Fix/DIDrainTest.h"
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -155,6 +156,7 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (NextCondition.IsEmpty()) NextCondition = TEXT("healthy");
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
+	ADIDrainTest::StartIfAsked(&InWorld);
 	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out
 	// in the yard; Docs/Shed.md). Laid from Tick once the floor there is loaded.
 	// In a game nothing is laid at all (the person, 2026-11-29: the shed starts empty; the booster, charged
@@ -207,6 +209,27 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 		if (Own) DIFixSubsystemDetail::ReadWorks(*Own, K->Works);
 	}
 	else { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *WorksPath, UTF8_TO_TCHAR(Err.c_str())); }
+	// Her sump plug's hole and her radiator's drain tap (Tools/vehicles/drains.py; Docs/Fix.md "Oil changes and coolant flushes").
+	DeadIronSim::Json Drains;
+	const FString DrainsPath = DIFixSubsystemDetail::DataPath(TEXT("Data/Fix/drains.json"));
+	if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*DrainsPath), Drains, &Err))
+	{
+		if (const DeadIronSim::Json* Own = Drains.Get(TCHAR_TO_UTF8(*Kind)))
+		{
+			FDIWorks& W = K->Works;
+			if (const DeadIronSim::Json* P = Own->Get("sumpPlug"))
+			{
+				W.SumpOut = DIFixSubsystemDetail::V3Of(P, W.SumpOut);
+				W.bSump = true;
+			}
+			if (const DeadIronSim::Json* P = Own->Get("radiatorTap"))
+			{
+				W.Points[int32(EDIServicePoint::RadTap)] = DIFixSubsystemDetail::V3Of(P, W.Points[int32(EDIServicePoint::RadTap)]);
+				W.bRadTap = true;
+			}
+		}
+	}
+	else { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *DrainsPath, UTF8_TO_TCHAR(Err.c_str())); }
 	return K->bLoaded ? K.Get() : nullptr;
 }
 

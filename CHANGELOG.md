@@ -18,6 +18,9 @@ New to play since 0.5.2:
 - Spark plugs and glow plugs: the Scout is a petrol four again (choke on the stop knob) with four spark
   plugs; every diesel has a glow plug per cylinder. Each is a part you screw out, carry and put in, sold in
   the parts book; a fouled or burnt-out plug carries its fault, and a new one mends it.
+- Oil changes and coolant flushes: oil and coolant age as she runs, and old oil wears her engine. Undo
+  her sump plug or open her radiator's brass drain tap over a drain tub; tip the full tub into a waste
+  drum, and the parts van takes the drum's waste when it calls. What isn't caught is spilt.
 - Fixes: dash needles drawn properly; the pit; a new game has no free grit or primer; the upgrades
   page lists only what is on sale; in co-op, parts put down lie on the floor for the guest.
 

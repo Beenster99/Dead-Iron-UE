@@ -35,7 +35,7 @@ public:
 	virtual void OnRep_AttachmentReplication() override;
 
 	// Host: a thing of this kind (its row's `actor` class, or this one) at a place, holding Amount
-	// (below 0: full). Null if the kind is unknown.
+	// (below 0: full, or empty for a kind that comes empty). Null if the kind is unknown.
 	static ADIKitItem* SpawnKind(UWorld* World, FName Kind, const FTransform& At, float Amount = -1.f);
 
 	// Host.

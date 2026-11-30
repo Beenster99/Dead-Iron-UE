@@ -113,6 +113,14 @@
    "name": "Can of engine oil",
    "about": "Tops up an engine's oil"
   },
+  "kit:drainTub": {
+   "name": "Drain tub",
+   "about": "Slid under a sump plug or radiator tap, catches the old oil or coolant as it drains"
+  },
+  "kit:wasteDrum": {
+   "name": "Waste oil drum",
+   "about": "Tip full drain tubs into its funnel; the parts van takes the waste from the delivery spot"
+  },
   "kit:fuelCap": {
    "name": "Tank's filler cap",
    "about": "Screws on her fuel tank's filler; off to fill her"

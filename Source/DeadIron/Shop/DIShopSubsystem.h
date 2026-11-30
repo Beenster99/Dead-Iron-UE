@@ -96,6 +96,9 @@ public:
 	// Host: sends back what was delivered and still lies unused by the delivery spot, for all that was
 	// paid for it. The pounds that came back (0: nothing to send, Say says so).
 	int32 HostSendBack(APawn* By, FString& Say);
+	// Host: the van's driver takes the waste away when he calls (Docs/Fix.md "Oil changes and coolant
+	// flushes"): every waste oil drum standing by the delivery spot is emptied. The litres taken.
+	float HostVanTakesWaste();
 	// Host: what was delivered and is still its own thing in the world (not yet fitted or used up).
 	struct FGoods
 	{

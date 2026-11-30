@@ -146,6 +146,16 @@ int main()
 		SIMTEST_CHECK(Glow && Glow->bSold && Glow->Name == "Glow plug" && Glow->Places.size() == 6 && Glow8 && Glow8->Places.size() == 8, "a diesel's glow plug: six places on the Ranger, eight on the Colossus");
 		SIMTEST_CHECK(!C.Find("ranger/plug") && !C.Find("scout/glow"), "no spark plugs on a diesel, no glow plugs on the petrol Scout");
 		SIMTEST_CHECK(C.Find("scout/carburettor") && !C.Find("scout/injection"), "the Scout has a carburettor, not an injection pump");
+		// Oil changes and coolant flushes (Docs/Fix.md): a sump plug for every engine, in her engine's group, no
+		// bonnet wanted; the drain tub and the waste drum on the kit aisle.
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "colossus", "scout", "wayfarer", "thane"})
+		{
+			const Item* Sp = C.Find(std::string(K) + "/sumpPlug");
+			SIMTEST_CHECK(Sp && Sp->bSold && Sp->Name == "Sump plug" && Sp->Group == "engine" && !Sp->bBonnet && Sp->Price >= 1, (std::string(K) + "'s sump plug is sold, in her engine's group").c_str());
+		}
+		const Item* Tub = C.Find("kit/drainTub");
+		const Item* Drum = C.Find("kit/wasteDrum");
+		SIMTEST_CHECK(Tub && Tub->bSold && Tub->Price >= 1 && Drum && Drum->bSold && Drum->Price > Tub->Price, "the drain tub and the waste drum are sold, the drum dearer");
 		const Item* Dynamo = C.Find("ranger/charging");
 		const Item* Alternator = C.Find("drover/charging");
 		SIMTEST_CHECK(Dynamo && Dynamo->Name == "Dynamo" && Alternator && Alternator->Name == "Alternator" && Alternator->Kg == 7, "a dynamo on one kind, an alternator on another");

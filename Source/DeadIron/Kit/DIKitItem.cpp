@@ -52,7 +52,8 @@ ADIKitItem* ADIKitItem::SpawnKind(UWorld* World, FName Kind, const FTransform& A
 	FActorSpawnParameters SP;
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 	ADIKitItem* I = World->SpawnActor<ADIKitItem>(Class, At, SP);
-	if (I) I->HostInit(Kind, Amount < 0.f ? float(K->Capacity) : Amount);
+	// (Full unless said: a can comes full, a drain tub or the waste drum empty.)
+	if (I) I->HostInit(Kind, Amount < 0.f ? (K->bEmpty ? 0.f : float(K->Capacity)) : Amount);
 	return I;
 }
 

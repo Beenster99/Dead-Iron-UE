@@ -47,6 +47,8 @@ public:
 
 protected:
 	virtual void BuildShape() override;
+	// The colour its fluid is drawn in (its kind's; a drain tub's is what it has caught: Kit/DIDrainTub).
+	virtual FLinearColor LiquidColour() const;
 
 private:
 	UPROPERTY(Replicated)
