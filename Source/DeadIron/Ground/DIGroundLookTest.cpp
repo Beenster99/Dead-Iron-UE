@@ -176,10 +176,37 @@ bool ADIGroundLookTest::FindSpot(const FVector& From, const FVector& Ahead)
 					Hi = FMath::Max(Hi, H);
 				}
 			if (!bOk || Hi - Lo > 2.0) continue; // (not a crag: the camera must see the strip whole)
-			Along = Dir;
 			const double Sx = DIGround::SimX(C), Sz = DIGround::SimZ(C);
-			Spot = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
-			return true;
+			const FVector Mid = DIGround::ToUnreal(Sx, Ground->Survey().Height(Sx, Sz), Sz);
+			// The camera stands 7 m back along the strip and 5 m up, from either end: it must see the strip
+			// (0.5.0-b9: from the player's side the shed's roof hid it). Every sight line from the eye to the
+			// strip meets the terrain first, near where it was aimed.
+			for (const double Way : {-1.0, 1.0})
+			{
+				const FVector A = Dir * Way;
+				const FVector EyeAt = Mid - A * 700.0 + FVector(0, 0, 500.0);
+				bool bSeen = true;
+				for (double T = -500.0; T <= 500.0 && bSeen; T += 250.0)
+					for (const double U : {-150.0, 0.0, 150.0})
+					{
+						const FVector P = Mid + A * T + Side * U;
+						const double Pz = Ground->Survey().Height(DIGround::SimX(P), DIGround::SimZ(P)) * 100.0;
+						const FVector Aim(P.X, P.Y, Pz);
+						FHitResult Hit;
+						FCollisionQueryParams Q(TEXT("DIGroundSight"), true);
+						if (!World->LineTraceSingleByChannel(Hit, EyeAt, Aim + (Aim - EyeAt).GetSafeNormal() * 100.0, ECC_Visibility, Q) ||
+							!Hit.GetComponent() || !Hit.GetComponent()->ComponentHasTag(TEXT("DIEstateGround")) ||
+							FVector::Dist(Hit.ImpactPoint, Aim) > 100.0)
+						{
+							bSeen = false;
+							break;
+						}
+					}
+				if (!bSeen) continue;
+				Along = A;
+				Spot = Mid;
+				return true;
+			}
 		}
 	return false;
 }
@@ -201,7 +228,7 @@ void ADIGroundLookTest::Plan()
 		}
 		// The spot: open terrain of the map's own, clear of buildings, trees and water, 25 to 70 m out from
 		// the player (0.4.0-b8: 12 m ahead of a player in the shed fell on the shed's floor and yard, where no
-		// rut shows, and the check failed while the ruts were fine).
+		// rut shows, and the check failed while the ruts were fine), and in plain sight of the camera.
 		if (!FindSpot(Me->GetActorLocation(), Me->GetActorForwardVector().GetSafeNormal2D()))
 		{
 			Fail(TEXT("ground:spot"), TEXT("no open terrain found within 70 m of the player"));
