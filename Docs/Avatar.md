@@ -116,6 +116,10 @@ On the estate, playing the player's own character: `avatar:mesh`, `avatar:stand`
 
 ## Known limits
 
+- The wayfarer's and scout's cab roofs are lower than a 1.75 m man sat on their seats: his hat goes 9 and
+  16 cm into them (SimTest/Avatar prints it; the other kinds check 1 cm clear).
+- Out of a truck he stands upright, whatever her lean (`DICharacter` keeps only his heading off her).
+
 - Dead Iron's dash switches sit further from the seat than an arm reaches; the hand goes towards them
   at full stretch.
 - The truck's own steering wheel model doesn't turn yet; the hands go round its rim with the steering.

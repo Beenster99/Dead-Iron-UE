@@ -78,6 +78,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 
 	Steering.MaxDeg = Obj(J, "steering").Num("maxDeg");
 	Steering.Rate = Obj(J, "steering").Num("rate");
+	Steering.Rear = Obj(J, "steering").Num("rear", 0);
 
 	const Json& E = Obj(J, "engine");
 	Engine.TorqueCurve.clear();

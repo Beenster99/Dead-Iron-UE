@@ -532,6 +532,14 @@ void UDIRecoverySubsystem::BeginTick(double TickDt, DeadIronSim::IDig* Dig)
 			Ground.Around = RWorld->State(i)->Pos.y;
 			break;
 		}
+	// (V5) A trailer's winch wound off the truck towing her (the Sixty's: WinchSpec::Tug), as the
+	// trailers are coupled this tick (UDITruckSubsystem::StepAll's HitchTick runs before this).
+	for (int32 i = 0; i < Slots.Num(); i++)
+		if (RWorld->Has(i))
+		{
+			const ADITruck* T = Slots[i].Get();
+			RWorld->SetDrive(i, T ? T->Hitch.Tug : nullptr);
+		}
 	RWorld->BeginTick(TickDt, Dig);
 }
 

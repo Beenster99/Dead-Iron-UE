@@ -51,6 +51,9 @@ struct VehicleSpec
 	struct
 	{
 		double MaxDeg = 0, Rate = 0;
+		// (V5, Dead Iron UE: the Sixty's steering dolly) Her last axle steered against her front, this
+		// share of it (0: fixed, as every kind as she comes), so her tail follows her front round a bend.
+		double Rear = 0;
 	} Steering;
 	struct
 	{

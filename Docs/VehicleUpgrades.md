@@ -315,8 +315,8 @@ lane it keeps to in the point for `check_room`; where its model sits is the poin
 ## V5 role kits: hauling and towing (part B)
 
 Family `role`. The Carrier's deck kits (PR 1), the towing kits: the Drover's underlift, the Wayfarer's tow pack
-and winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes (PR 2); the low trailer's
-kits follow. The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
+and winch bar, the Colossus's ballast, heavy drawbar and trailer air brakes (PR 2); the Sixty low trailer's
+extra axle, steering dolly and loading winch (PR 3, with her tuning: Docs/Haul.md "The low trailer"). The deck itself (ramps, rails, the winch taking a truck up to the headboard) is Docs/Haul.md.
 
 | Upgrade | Point | What it does |
 |---|---|---|
@@ -331,6 +331,9 @@ kits follow. The deck itself (ramps, rails, the winch taking a truck up to the h
 | Ballast blocks `ballastBlocks` | bed, in her ballast box | Colossus: 6000 kg, `ballast` (outside her allowance) |
 | Heavy drawbar `heavyDrawbar` | rear (slot `towHitch`) | Colossus: `tow.rating` +40000 |
 | Trailer air brakes `trailerAirBrakes` | sills, a tank each side | Colossus: `tow.trailerBrake` 1.6; needs an engine |
+| Extra bogie axle `extraAxle` | bed, under her deck ahead of her bogie | Sixty: `deck.capacity` +15000, `tyre.rearSpread` x1.5, `suspension.rear.stiffness` x1.3 |
+| Steering dolly `steeringDolly` | rear axle (slot `steering`) | Sixty: `steering.rear` 0.6, her last axle steered against her front |
+| Loading winch `loadingWinch` | bed, under the front of her deck (slot `winchDrum`) | Sixty: `winch.pony` 0.16, her winch winds with no tug |
 
 All five are `home` the Carrier (a deck is hers). Their models (`Tools/vehicle_upgrades/haul_models.py`)
 sit under her deck's floor or in its edge rails, so a carried truck never stands in one. Her own deck

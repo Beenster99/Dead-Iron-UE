@@ -1846,6 +1846,99 @@
    ]
   },
   {
+   "id": "extraAxle",
+   "label": "Extra bogie axle",
+   "family": "role",
+   "about": "A third axle on air bags ahead of her bogie, with its own twin wheels, let down when she is laden. It carries a share of the load: her deck takes fifteen tonnes more, and her tail sinks less in soft ground.",
+   "point": "bed",
+   "offset": [
+    0,
+    -0.5,
+    -1.525
+   ],
+   "size": [
+    3.2,
+    0.98,
+    1.05
+   ],
+   "mass": 900,
+   "price": 3800,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "deck.capacity",
+     "add": 15000
+    },
+    {
+     "path": "tyre.rearSpread",
+     "mul": 1.5
+    },
+    {
+     "path": "suspension.rear.stiffness",
+     "mul": 1.3
+    }
+   ],
+   "home": [
+    "sixty"
+   ]
+  },
+  {
+   "id": "steeringDolly",
+   "label": "Steering dolly",
+   "family": "role",
+   "about": "Steering arms and a track rod on her last axle, worked by a ram from her turntable: her back wheels turn against her front ones, so her tail follows the truck round a bend instead of cutting the corner.",
+   "point": "axle",
+   "axle": "rear",
+   "slot": "steering",
+   "size": [
+    1.6,
+    0.28,
+    0.6
+   ],
+   "mass": 260,
+   "price": 2400,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "steering.rear",
+     "set": 0.6
+    }
+   ],
+   "home": [
+    "sixty"
+   ]
+  },
+  {
+   "id": "loadingWinch",
+   "label": "Loading winch",
+   "family": "role",
+   "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
+   "point": "bed",
+   "slot": "winchDrum",
+   "offset": [
+    0,
+    -0.43,
+    2.575
+   ],
+   "size": [
+    1.2,
+    0.55,
+    0.8
+   ],
+   "mass": 280,
+   "price": 1600,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "winch.pony",
+     "set": 0.16
+    }
+   ],
+   "home": [
+    "sixty"
+   ]
+  },
+  {
    "id": "teaStove",
    "label": "Tea stove",
    "family": "role",
