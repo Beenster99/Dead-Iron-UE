@@ -42,8 +42,12 @@ private:
 	TArray<FColor> Got;
 	FIntPoint GotSize = FIntPoint::ZeroValue, ShotSize = FIntPoint::ZeroValue;
 	bool Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const;
+	// The water's own surface ("water:surface"): what the water adds over the bed has small waves in it
+	// (not a flat sheet), and no pattern repeating across the view.
+	bool Surface(const TArray<FColor>& Bed, const TArray<FColor>& Wet, double& OutDetail, double& OutRepeat) const;
 	bool bClearDone = false;
 	TArray<FColor> BedShot;
+	FVector ClearAt = FVector::ZeroVector, ClearAlong = FVector::XAxisVector;
 	TWeakObjectPtr<AActor> ClearCam;
 	void Watch();
 	int32 Stage = 0;
