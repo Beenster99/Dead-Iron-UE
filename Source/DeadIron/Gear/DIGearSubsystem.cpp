@@ -1,11 +1,13 @@
 #include "Gear/DIGearSubsystem.h"
 
+#include "Components/CapsuleComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "Gear/DICarryHands.h"
@@ -286,6 +288,11 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 		Why = TEXT("Someone else has hold of it");
 		return false;
 	}
+	if (RiderOf(A))
+	{
+		Why = TEXT("Someone is lying on it");
+		return false;
+	}
 	if (HeldBy(Who))
 	{
 		Why = TEXT("You've got your hands on something already");
@@ -551,7 +558,7 @@ void UDIGearSubsystem::Apply(float Dt)
 		if (IsValid(T))
 		{
 			ShowHeld(P, false, false, true);
-			const FTransform At = FTransform(S->OnRot, FVector(S->OnLoc)) * T->GetActorTransform();
+			const FTransform At = FTransform(S->OnRot, FVector(S->OnLoc)) * (Cast<APawn>(T) ? FeetFrame(T) : T->GetActorTransform());
 			A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 			continue;
 		}
@@ -611,8 +618,10 @@ FString UDIGearSubsystem::SaveText() const
 		const AActor* A = P ? P->Actor.Get() : nullptr;
 		if (!A) continue;
 		// (Held now: where it is now.)
-		const FVector L = S.By ? A->GetActorLocation() : FVector(S.Loc);
-		const float Y = S.By ? float(A->GetActorRotation().Yaw) : S.Yaw;
+		// (Held now, or under someone lying on it: where it is now.)
+		const bool bNow = S.By || Cast<APawn>(S.On.Get());
+		const FVector L = bNow ? A->GetActorLocation() : FVector(S.Loc);
+		const float Y = bNow ? float(A->GetActorRotation().Yaw) : S.Yaw;
 		Out += FString::Printf(TEXT("%s %.1f %.1f %.1f %.2f\n"), *S.Id.ToString(), L.X, L.Y, L.Z, Y);
 	}
 	return Out;
@@ -643,4 +652,50 @@ void UDIGearSubsystem::HostLoad(const FString& Text)
 	}
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: %d pieces back where they were saved"), N);
+}
+
+// ---- riding on someone (Lie/DICreeper) ----
+
+FTransform UDIGearSubsystem::FeetFrame(const AActor* Who)
+{
+	if (!Who) return FTransform::Identity;
+	float Half = 0.f;
+	if (const ACharacter* C = Cast<ACharacter>(Who))
+		if (const UCapsuleComponent* Cap = C->GetCapsuleComponent()) Half = Cap->GetScaledCapsuleHalfHeight();
+	return FTransform(FRotator(0.f, Who->GetActorRotation().Yaw, 0.f), Who->GetActorLocation() - FVector(0.f, 0.f, Half));
+}
+
+APawn* UDIGearSubsystem::RiderOf(const AActor* A) const
+{
+	const ADIGearState* St = State.Get();
+	const FDIGearSpot* S = St && A ? St->Find(A->GetFName()) : nullptr;
+	return S ? Cast<APawn>(S->On.Get()) : nullptr;
+}
+
+bool UDIGearSubsystem::HostRide(AActor* A, APawn* Rider, const FTransform& Rel)
+{
+	ADIGearState* St = StateNow();
+	if (!St || !A || !Rider || !PieceOf(A) || A->IsHidden() || HolderOf(A) || RiderOf(A)) return false;
+	FDIGearSpot& S = St->HostSpot(A->GetFName());
+	S.By = nullptr;
+	S.bPush = false;
+	S.On = Rider;
+	S.OnLoc = Rel.GetLocation();
+	S.OnRot = Rel.Rotator();
+	S.Loc = A->GetActorLocation();
+	S.Yaw = float(A->GetActorRotation().Yaw);
+	St->HostChanged();
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: %s lies on the %s"), *Rider->GetName(), *Label(A));
+	return true;
+}
+
+void UDIGearSubsystem::HostUnride(AActor* A)
+{
+	ADIGearState* St = StateNow();
+	if (!St || !A || !RiderOf(A)) return;
+	FDIGearSpot& S = St->HostSpot(A->GetFName());
+	S.On = nullptr;
+	S.Loc = A->GetActorLocation();
+	S.Yaw = float(A->GetActorRotation().Yaw);
+	St->HostChanged();
 }

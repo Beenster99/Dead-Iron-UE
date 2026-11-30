@@ -106,8 +106,9 @@ int main()
 	{
 		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
 		for (const FUpgrade& U : C.All())
-			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there.)
-			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator")
+			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there;
+			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md.)
+			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper")
 				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight, (U.Id + " does something").c_str());
 	}
 	{

@@ -90,7 +90,7 @@ const std::vector<FBinding>& Layout()
 		{"WinchOut", Foot, B::LT, false, true, true, "At the winch's control box: pay out (held)"},
 		{"Backpack", Foot, B::Up, true, false, true, "Backpack open / closed (D-pad left / right picks, A takes it)"},
 		{"Hint", Foot, B::B, true, false, false, "Ask the old mechanic"},
-		{"Lie", Foot, B::RS, true, false, false, "Lie down on your back, again to get up"},
+		{"Lie", Foot, B::RS, true, false, true, "Lie down on your back (on a creeper you look at), again to get up"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
 		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
 		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},

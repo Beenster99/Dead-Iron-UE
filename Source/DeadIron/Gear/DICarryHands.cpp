@@ -1,4 +1,6 @@
 #include "Gear/DICarryHands.h"
+#include "Game/DICharacter.h"
+#include "Lie/DICreeper.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -166,7 +168,9 @@ void UDICarryHands::Local()
 		return;
 	}
 
-	// Looking at equipment.
+	// Looking at equipment (not lying on your back: get up to pick things up).
+	if (const ADICharacter* Me = Cast<ADICharacter>(P))
+		if (Me->IsLying()) return;
 	FVector Eye;
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
@@ -182,17 +186,19 @@ void UDICarryHands::Local()
 	const DeadIronGear::Kind* Kd = G->KindOf(A);
 	const bool bPushes = Kd && Kd->Move == DeadIronGear::EMove::Push;
 	const FString Name = G->Label(A);
-	if (G->HolderOf(A))
+	if (G->HolderOf(A) || G->RiderOf(A))
 	{
-		if (K) K->SetPrompt(FString::Printf(TEXT("The %s: someone has hold of it"), *Name));
+		if (K) K->SetPrompt(FString::Printf(G->RiderOf(A) ? TEXT("The %s: someone is lying on it") : TEXT("The %s: someone has hold of it"), *Name));
 		return;
 	}
 	const bool bFree = !K || K->HandsEmpty();
+	// (A creeper is also lain on: Lie/DICreeper, Docs/Lie.md.)
+	const FString LieOn = FDICreeper::Is(A) ? FString::Printf(TEXT("   %s: lie down on it"), *FDIPrompts::Key(EDIKey::Lie)) : FString();
 	if (K)
 	{
-		if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it"), *Name));
-		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("%s: take hold of the %s to push it"), *WorkKey(), *Name));
-		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s"), *WorkKey(), *Name));
+		if (!bFree) K->SetPrompt(FString::Printf(TEXT("The %s: 1 empties your hands to move it%s"), *Name, *LieOn));
+		else if (bPushes) K->SetPrompt(FString::Printf(TEXT("%s: take hold of the %s to push it%s"), *WorkKey(), *Name, *LieOn));
+		else K->SetPrompt(FString::Printf(TEXT("%s: pick up the %s%s"), *WorkKey(), *Name, *LieOn));
 	}
 	if (bClickFree && bFree)
 	{
