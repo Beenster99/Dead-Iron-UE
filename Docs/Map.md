@@ -216,9 +216,11 @@ tiles like the estate. Every baked map plays in one level, `/Game/Maps/Baked` (b
   burns as ribbons on their water line, lochs, the sea round the field;
 - the trees and plants: the same `ADIFoliage` and `ADIFoliageCover`, reading the pack.
 
-**The yard contract.** The level's player starts, truck bay and title camera are the estate's (its
-`features.json` start and `sites.yard`), so every baked map puts its yard at the same spot, height and
-heading as the estate's, the map baker moving the field to fit. The shed is not yet in the baked level
+**The yard rig.** The level's player starts, truck bay and title camera are placed round the estate's
+yard (its `features.json` start and `sites.yard`) and tagged `DIYardRig`. A baked pack stays centred on its
+field; at load (`ADIBakedGround::PostInitializeComponents`, before anyone is placed) the rig is carried to
+the pack's own yard: the same offsets from the yard's middle, turned with its way out, at its height
+(`Sim/Map/YardRig`, SimTest `yard_rig_test`). The shed is not yet in the baked level
 (it comes with the shed's builder learning a second level).
 
 The PC's check: `Tools/mapbaker/baked_test.ps1` runs `/Game/Maps/Baked -DIBakedTest=estate`, the estate's

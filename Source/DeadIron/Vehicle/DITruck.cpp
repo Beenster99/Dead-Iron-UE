@@ -741,7 +741,7 @@ bool ADITruck::Board(APawn* Walker)
 	DriverOnFoot = Walker;
 	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->DisableMovement();
 	Walker->SetActorEnableCollision(false);
-	Walker->SetActorHiddenInGame(true);
+	// Not hidden: his body (Avatar/DIAvatarComponent) sits in her seat while he is attached to her.
 	Walker->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
 	// Looking where she points.
 	C->SetControlRotation(FRotator(-10.f, (CurRot * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));

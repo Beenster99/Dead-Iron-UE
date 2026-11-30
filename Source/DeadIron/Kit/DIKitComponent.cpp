@@ -270,16 +270,29 @@ void UDIKitComponent::Local(float Dt)
 	if (PC->bShowMouseCursor && !bPanel) return;
 	if (bPanel)
 	{
-		if (DI_PRESSED(Backpack) || Pressed(EKeys::Escape))
+		if (DI_PRESSED(Backpack) || Pressed(EKeys::Escape) || (FDIInputDevice::IsPad() && FDIKeys::PadJust(PC, EDIKey::Pack)))
 		{
 			OpenPanel(false);
 			return;
 		}
-		float Mx = 0, My = 0;
-		HoverTile = -1;
-		if (PC->GetMousePosition(Mx, My))
-			for (int32 i = 0; i < Tiles.Num(); i++)
-				if (Tiles[i].Box.IsInside(FVector2D(Mx, My))) HoverTile = i;
+		if (FDIInputDevice::IsPad())
+		{
+			// A controller: the D-pad's left and right (the tool setting's buttons) step through the tiles.
+			if (Tiles.Num() == 0) HoverTile = -1;
+			else
+			{
+				const int32 Step = FDIKeys::PadJust(PC, EDIKey::AdjustUp) ? 1 : FDIKeys::PadJust(PC, EDIKey::AdjustDown) ? -1 : 0;
+				HoverTile = Tiles.IsValidIndex(HoverTile) ? (HoverTile + Step + Tiles.Num()) % Tiles.Num() : 0;
+			}
+		}
+		else
+		{
+			float Mx = 0, My = 0;
+			HoverTile = -1;
+			if (PC->GetMousePosition(Mx, My))
+				for (int32 i = 0; i < Tiles.Num(); i++)
+					if (Tiles[i].Box.IsInside(FVector2D(Mx, My))) HoverTile = i;
+		}
 		if (Tiles.IsValidIndex(HoverTile))
 		{
 			const FTile& T = Tiles[HoverTile];
@@ -372,6 +385,11 @@ void UDIKitComponent::Local(float Dt)
 // ---- drawing ----
 
 void UDIKitComponent::OnRep_Hands() { ShowHands(); }
+
+void UDIKitComponent::HideInHand(bool bHide)
+{
+	if (Shown && Shown->bHiddenInGame != bHide) Shown->SetHiddenInGame(bHide);
+}
 
 void UDIKitComponent::ShowHands()
 {
@@ -485,8 +503,12 @@ void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 	Back.BlendMode = SE_BLEND_Translucent;
 	Canvas->DrawItem(Back);
 	Shadowed(Canvas, Font, TEXT("Backpack"), X0 + 16.f, Y0 + 10.f, FColor(255, 230, 160));
-	Shadowed(Canvas, Small, FDIPrompts::Resolve(FString::Printf(TEXT("%s: take in hand.  Point and press 2-9 or 0 to put it on that key.  %s: shut"),
-		*FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Backpack))), X0 + 140.f, Y0 + 16.f, FColor(200, 200, 200));
+	const FString PanelHint = FDIInputDevice::IsPad()
+		? FString::Printf(TEXT("%s / %s: pick   %s: take in hand   %s: shut"), *FDIPrompts::Key(EDIKey::AdjustDown), *FDIPrompts::Key(EDIKey::AdjustUp),
+			  *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Pack))
+		: FString::Printf(TEXT("%s: take in hand.  Point and press 2-9 or 0 to put it on that key.  %s: shut"), *FDIPrompts::Key(EDIKey::Work),
+			  *FDIPrompts::Key(EDIKey::Backpack));
+	Shadowed(Canvas, Small, FDIPrompts::Resolve(PanelHint), X0 + 140.f, Y0 + 16.f, FColor(200, 200, 200));
 	const float Cell = 130.f, CellH = 56.f, Gap = 8.f;
 	const int32 Per = FMath::Max(1, int32((W - 32.f + Gap) / (Cell + Gap)));
 	auto Row = [&](const FString& Head, float& Y, const TArray<FTile>& Add) {

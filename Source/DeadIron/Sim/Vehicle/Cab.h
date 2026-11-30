@@ -24,11 +24,27 @@ struct CabControl
 	double Reach = 0.05; // how far off it a look still takes it (m)
 };
 
+// Her steering wheel as Dead Iron draws it (controls/Wheel.ts: a torus in its own x-y plane, turned
+// Tilt radians about x): its face points back up at the driver along (0, -sin Tilt, cos Tilt), its
+// twelve o'clock is (0, cos Tilt, sin Tilt) from the centre, three o'clock +x. None on a tracked vehicle.
+struct CabWheel
+{
+	bool bHas = false;
+	V3 Centre;
+	double Tilt = 0.0;
+	double Radius = 0.2;
+	V3 Face() const;     // unit, towards the driver
+	V3 Twelve() const;   // unit, in the wheel's plane
+	V3 Rim(double Clock) const;   // a point of the rim, Clock radians round from twelve towards three
+};
+
 struct CabSeat
 {
 	V3 Eye;           // her driver's eye
 	V3 PassengerEye;
+	CabWheel Wheel;   // (the player's hands hold it: Sim/Avatar/CabHands)
 	std::vector<CabControl> Controls;
+	const CabControl* Find(const std::string& Id) const;
 };
 
 // Every kind's seat in the file's text (a kind with none, a trailer, is left out). False if it doesn't parse.

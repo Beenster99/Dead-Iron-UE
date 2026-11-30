@@ -29,6 +29,11 @@ foreach ($Map in $Maps) {
     }
     if ($Line) { Write-Output "props: $($Line.Line)" } else { Write-Output "props: ${Map}: no verdict in $Log (did the map load?)" }
     if (-not $Line -or $Line.Line -match "FAILED") { $Failed += $Map }
+    # The flung mud's check rides on the same run (Docs/Mud.md; the mud thread's lines): real meshes, triangles, fps.
+    $Mud = $null
+    if (Test-Path $Log) { $Mud = Select-String -Path $Log -Pattern "DI TEST (PASS|FAILED) mud:" | Select-Object -Last 1 }
+    if ($Mud) { Write-Output "mud: ${Map}: $($Mud.Line)" } else { Write-Output "mud: ${Map}: no verdict in $Log" }
+    if (-not $Mud -or $Mud.Line -match "FAILED") { $Failed += "$Map (mud)" }
 }
 if ($Failed.Count) { Write-Output "PROPS TEST: FAILED: $($Failed -join ', ')"; exit 1 }
 Write-Output "PROPS TEST: PASS"
