@@ -1,0 +1,53 @@
+---
+id: carrier-deck
+title: Carrying a truck on the Carrier
+section: Recovery
+order: 25
+keys:
+keywords: carrier, deck, transporter, low loader, ramps, ramp, winch up, winch on, load a truck, carry a truck, dead truck, headboard, crank, hydraulic ramps, tilt bed, tilt, deck extensions, lashing points, lashing, straps, strap down, deck winch, too heavy for her deck, too long for her deck, slid off, haul, hauling
+covers: Docs/Haul.md
+---
+The Carrier carries a dead truck home on her deck. She winches it up her ramps with her own winch,
+whose drum sits behind her cab at the headboard.
+
+## Loading a truck
+
+1. Stand the Carrier on level ground with room behind her.
+2. Go to her tail's right corner, look at it with empty hands, and click **Left mouse** (a controller's
+   **A**): her ramps go down. Wound with the crank they take about 12 seconds.
+3. Get the dead truck's nose to the foot of the ramps, about in line with the Carrier. Push it, tow it
+   or winch it there ([[winch]]).
+4. Take her winch hook back to the dead truck and put it on the truck's front tow point.
+5. Wind in at her winch's control box. Once the truck's front wheels reach the foot of the ramps, the
+   ramps take her: she rolls up them and along the deck until she is home at the headboard.
+6. Click the corner again to fold the ramps up, and drive.
+
+To unload, let the ramps down and pay out: she runs back down and is set down at the foot. Or sit in her,
+handbrake off, select the gear that takes her away from the headboard and give her some throttle.
+
+## What she takes
+
+- Up to **8 tonnes**. A heavier truck is refused at the foot: *Too heavy for her deck*.
+- A truck longer than her deck can hang a little past her tail, but not much: *Too long for her deck*.
+- Not a tracked machine.
+
+## Keeping her on
+
+A carried truck stays on while her own handbrake holds: on fairly level going. Lean the Carrier too far,
+or drive fast with the carried truck's handbrake off, and she slides off the deck. **Lashing points**
+strap her down whatever the lean.
+
+## Hauling kits
+
+From the Vehicle upgrades chapter of the parts book ([[vehicle-upgrades]]), for the Carrier:
+
+| Kit | Price | What it does |
+|---|---|---|
+| **Deck winch** | £900 | A bigger drum under her deck: winds a truck up faster and holds a heavier one on the ramps. |
+| **Hydraulic ramps** | £1600 | Longer ramps, so a gentler slope and less pull, worked at a touch instead of the crank. |
+| **Tilt bed** | £2400 | Let down, her whole deck tips into one long slope to the ground: a light winch gets a heavy truck up. |
+| **Deck extensions** | £1300 | A metre more deck behind her tail and two tonnes more: takes the Surveyor. |
+| **Lashing points** | £380 | Rated rings along her deck's edges: a carried truck stays on however far she leans. |
+
+> A heavy truck on her plain ramps can stall a light winch half way up. The tilt bed or the hydraulic
+> ramps make the slope gentler; the deck winch pulls harder.

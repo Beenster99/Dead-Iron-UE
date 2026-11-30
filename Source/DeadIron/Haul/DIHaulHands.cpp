@@ -57,7 +57,8 @@ void UDIHaulHands::Local()
 	{
 		UDITruckRamps* R = IsValid(T) ? UDITruckRamps::Of(T) : nullptr;
 		if (!R) continue;
-		int32& Seen = Heard.FindOrAdd(R, R->LineCount());
+		const TWeakObjectPtr<UDITruckRamps> Key(R);
+		int32& Seen = Heard.FindOrAdd(Key, R->LineCount());
 		if (Seen != R->LineCount())
 		{
 			Seen = R->LineCount();

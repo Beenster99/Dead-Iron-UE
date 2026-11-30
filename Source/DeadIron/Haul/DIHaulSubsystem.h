@@ -53,7 +53,7 @@ public:
 	// Her ramps now (0 folded up .. 1 down), -1 if she has none.
 	double RampsOpen(const ADITruck* Lorry) const;
 	// What the deck did since the last call (the test reads it).
-	TArray<DeadIronSim::DeckEvent> TakeEvents();
+	std::vector<DeadIronSim::DeckEvent> TakeEvents();
 
 	// IDITruckPulls, IDITruckAfterTick (host).
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) override;
@@ -75,7 +75,7 @@ private:
 	const FHaulTruck* StateOf(const ADITruck* T) const;
 
 	TMap<FName, TOptional<DeadIronSim::HaulSpec>> Kinds;
-	TArray<DeadIronSim::DeckEvent> Events;
+	std::vector<DeadIronSim::DeckEvent> Events; // (std: a DeckEvent holds a std::string)
 	bool bHooked = false;
 
 	TArray<TWeakObjectPtr<AActor>> Arrived;

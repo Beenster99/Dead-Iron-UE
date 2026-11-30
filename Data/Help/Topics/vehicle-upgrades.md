@@ -63,7 +63,8 @@ A truck ordered new never has one. Fewer than one in four of the others arrives 
 already on her.
 
 Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has its own page:
-[[recovery-gear]].
+[[recovery-gear]]. The Carrier's hauling kits (deck winch, hydraulic ramps, tilt bed, deck extensions,
+lashing points) are on [[carrier-deck]].
 
 ## On sale now
 
@@ -135,4 +136,5 @@ Sometimes there is no room for an upgrade on a truck: her own parts are in the w
 go. The line at the bottom says *no room for it on her front bumper* or similar.
 
 More come in later stages: gauges, a wireless set, heater and demister, lockers and a roof rack, then
-the big role kits like cranes and dozer blades.
+the big role kits like cranes and dozer blades. The Carrier's hauling kits are already in:
+[[carrier-deck]].

@@ -183,7 +183,7 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 	const std::vector<DeadIronSim::DeckEvent> E = DeadIronSim::DeckTick(Members, Rec ? Rec->World() : nullptr, TickDt);
 	for (const DeadIronSim::DeckEvent& Ev : E)
 	{
-		Events.Add(Ev);
+		Events.push_back(Ev);
 		ADITruck* L = Ev.Lorry >= 0 && Ev.Lorry < MemberTrucks.Num() ? MemberTrucks[Ev.Lorry] : nullptr;
 		ADITruck* T = Ev.Truck >= 0 && Ev.Truck < MemberTrucks.Num() ? MemberTrucks[Ev.Truck] : nullptr;
 		const UDITruckRamps* R = UDITruckRamps::Of(L);
@@ -203,7 +203,7 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] haul: %s, %s: %s"), L ? *L->GetName() : TEXT("-"), T ? *T->GetName() : TEXT("-"), *Line);
 	}
 	// (Kept for the test only: a long game doesn't grow it.)
-	if (Events.Num() > 256) Events.RemoveAt(0, Events.Num() - 256);
+	if (Events.size() > 256) Events.erase(Events.begin(), Events.end() - 256);
 	for (int32 i = 0; i < MemberTrucks.Num(); i++)
 		if (Members[size_t(i)].Deck) ShowRamps(MemberTrucks[i], Members[size_t(i)]);
 }
@@ -264,9 +264,9 @@ double UDIHaulSubsystem::RampsOpen(const ADITruck* Lorry) const
 	return R ? double(R->Open()) : -1.0;
 }
 
-TArray<DeadIronSim::DeckEvent> UDIHaulSubsystem::TakeEvents()
+std::vector<DeadIronSim::DeckEvent> UDIHaulSubsystem::TakeEvents()
 {
-	TArray<DeadIronSim::DeckEvent> Out = MoveTemp(Events);
-	Events.Reset();
+	std::vector<DeadIronSim::DeckEvent> Out;
+	Out.swap(Events);
 	return Out;
 }

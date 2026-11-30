@@ -188,6 +188,7 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 	case 5:
 	{
 		// Her winch hook taken from its rest and put on the Ranger's front tow point.
+		if (!Me) return;
 		FVector Rest, Tow;
 		const DeadIronSim::RecoverySpec* S = Rec->SpecFor(D);
 		const int32 Point = S ? S->Point("front") : -1;
@@ -208,7 +209,8 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 	{
 		// Wound in (the lever held in, as at her control box).
 		DeadIronSim::RecoveryWorld* RW = Rec->World();
-		DeadIronSim::WinchState* Wn = RW ? RW->Winch(Rec->SlotOf(L)) : nullptr;
+		const int32 Slot = Rec->SlotOf(L);
+		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
 		if (!Wn) { Fail(TEXT("wind"), TEXT("no winch")); return; }
 		Wn->Lever = 1;
 		if (!Haul->CarriedOn(D))
@@ -224,7 +226,8 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 	case 7:
 	{
 		DeadIronSim::RecoveryWorld* RW = Rec->World();
-		DeadIronSim::WinchState* Wn = RW ? RW->Winch(Rec->SlotOf(L)) : nullptr;
+		const int32 Slot = Rec->SlotOf(L);
+		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
 		if (Wn) Wn->Lever = 1;
 		if (!Haul->CarriedOn(D)) { Fail(TEXT("home"), TEXT("let go on the way up")); return; }
 		if (!Haul->IsHome(D))
