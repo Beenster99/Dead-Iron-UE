@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Up onto her bonnet with one press**: face a truck's front wing or her bumper and press **Space** (a controller's **X**). You scramble up the wing or bumper onto her bonnet, even the tall ones like the Colossus. Before, the climb stopped at 1.6 m, and nobody could get onto a Ranger's bonnet ([[fix-at-her]]).
 - **Plug the work lights in**: each work light has a lead with a 3-pin plug. Click the plug to pick it up and click a wall socket in the shed, or the generator, to plug it in. A light only switches on or off with power, and pushing it past its lead's reach pulls the plug out ([[work-lights]]).
 - **Work lights stand on the floor**: lights you order now stand on the shed's floor, clear of benches and racks, not up in the air.
 - **Sounds fade with distance**: a gear change, a tool or a part put down is heard only near it (a cab's levers to about 15 m, tools to 35 m, an engine to 64 m), no longer across the estate ([[sound]]).

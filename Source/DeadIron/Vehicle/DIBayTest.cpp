@@ -2,6 +2,7 @@
 
 #include "DeadIron.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixComponent.h"
@@ -129,6 +130,17 @@ bool ADIBayTest::StandAt(APawn* Me, const FVector& From, const FVector& At, bool
 	if (!bMoved && bForce) Me->TeleportTo(Feet, Face, false, true);
 	LookAt(At);
 	return bMoved;
+}
+
+FString ADIBayTest::StoodOn(ADITruck* T, APawn* Me) const
+{
+	// Which of her part boxes is under their feet (a trace straight down), for the log.
+	FHitResult H;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayStoodOn), false, Me);
+	const FVector At = Me->GetActorLocation();
+	if (!GetWorld()->LineTraceSingleByChannel(H, At, At - FVector(0.f, 0.f, 200.f), ECC_Pawn, Q)) return TEXT("nothing");
+	if (H.GetActor() != T) return H.GetActor() ? H.GetActor()->GetName() : TEXT("ground");
+	return H.GetComponent() ? H.GetComponent()->GetName() : TEXT("truck");
 }
 
 void ADIBayTest::LookAt(const FVector& At)
@@ -628,7 +640,50 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		FVector Eye;
 		FRotator Rot;
 		PC()->GetPlayerViewPoint(Eye, Rot);
-		Pass(FString::Printf(TEXT("bay:climb (up %.0f cm, the eye %.0f cm from her stop lever)"), Rise, bStop ? float(FVector::Dist(Eye, Stop)) : -1.f));
+		Pass(FString::Printf(TEXT("bay:climb (up %.0f cm onto her %s, the eye %.0f cm from her stop lever)"), Rise, *StoodOn(T, Me), bStop ? float(FVector::Dist(Eye, Stop)) : -1.f));
+		ClimbFrom = FVector::ZeroVector;
+		Go(EStep::ClimbBonnet);
+		return;
+	}
+	case EStep::ClimbBonnet:
+	{
+		// 0.5.2, the person: "I cant jump onto the bonnet to access a vehicle". In front of her bumper looking
+		// back along her, one press of Jump scrambles up onto her bonnet's top (Sim/Vehicle/BodyReach
+		// FindClimbPath: her bumper a foothold).
+		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
+		UBoxComponent* Top = Reach ? Reach->BoxOf(TEXT("bonnetTop")) : nullptr;
+		if (!Top && Reach) Top = Reach->BoxOf(TEXT("lid"));
+		UBoxComponent* Bumper = Reach ? Reach->BoxOf(TEXT("bumper")) : nullptr;
+		if (!Top) return Fail(TEXT("bay:climb-bonnet"), TEXT("she has no bonnet top box"));
+		// (How far her front is ahead of her middle: the bumper's box, or her bonnet's, along her nose.)
+		UBoxComponent* Nosemost = Bumper ? Bumper : Top;
+		const FVector E = Nosemost->GetScaledBoxExtent();
+		const FQuat R = Nosemost->GetComponentQuat();
+		const float Depth = float(FMath::Abs(FVector::DotProduct(R.GetAxisX(), Nose)) * E.X + FMath::Abs(FVector::DotProduct(R.GetAxisY(), Nose)) * E.Y + FMath::Abs(FVector::DotProduct(R.GetAxisZ(), Nose)) * E.Z);
+		const float Ahead = float(FVector::DotProduct(Nosemost->GetComponentLocation() - T->GetActorLocation(), Nose)) + Depth;
+		if (StepAge < 0.1)
+		{
+			StandAt(Me, T->GetActorLocation() + Nose * (Ahead + 70.f), T->GetActorLocation(), false);
+			return;
+		}
+		if (StepAge < 1.0) return;
+		if (ClimbFrom.IsZero())
+		{
+			LookAt(Me->GetActorLocation() - Nose * 300.f);
+			ClimbFrom = Me->GetActorLocation();
+			FVector To;
+			if (!Walker->FindClimb(To)) return Fail(TEXT("bay:climb-bonnet"), TEXT("in front of her bumper looking back along her, nothing to climb onto"));
+			Tap(EDIKey::Jump);
+			return;
+		}
+		if (StepAge < 2.5) return;
+		const float FeetZ = float(Me->GetActorLocation().Z - Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		const float TopZ = float(Top->Bounds.Origin.Z + Top->Bounds.BoxExtent.Z);
+		const FString On = StoodOn(T, Me);
+		if (FMath::Abs(FeetZ - TopZ) > 12.f)
+			return Fail(TEXT("bay:climb-bonnet"), FString::Printf(TEXT("one press of %s in front of her: their feet are %.0f cm from her bonnet's top (on her %s, up %.0f cm)"),
+				*FDIKeys::Text(EDIKey::Jump), FeetZ - TopZ, *On, float(Me->GetActorLocation().Z - ClimbFrom.Z)));
+		Pass(FString::Printf(TEXT("bay:climb-bonnet (one press, up %.0f cm onto her %s)"), float(Me->GetActorLocation().Z - ClimbFrom.Z), *On));
 		Go(EStep::Trailer);
 		return;
 	}

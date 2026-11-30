@@ -232,7 +232,7 @@ bool ADICharacter::RoomAt(const FVector& At) const
 
 bool ADICharacter::FindClimb(FVector& OutTo) const
 {
-	using DeadIronSim::FClimb;
+	using DeadIronSim::V3;
 	const UCapsuleComponent* Cap = GetCapsuleComponent();
 	if (!Cap || !Controller || GetAttachParentActor() || bLying) return false;
 	const UCharacterMovementComponent* Move = GetCharacterMovement();
@@ -244,32 +244,25 @@ bool ADICharacter::FindClimb(FVector& OutTo) const
 	TArray<AActor*> Held;
 	GetAttachedActors(Held);
 	Q.AddIgnoredActors(Held);
-	// A truck's side in front of you (her part boxes are what a person bumps into: Vehicle/DITruckReach).
-	const float Out = Cap->GetScaledCapsuleRadius() + float(FClimb::Reach * 100.0);
-	FHitResult Side;
-	bool bSide = false;
-	for (const float Up : {50.f, 90.f, 20.f, 130.f})
-		if (GetWorld()->LineTraceSingleByChannel(Side, Feet + FVector(0.f, 0.f, Up), Feet + FVector(0.f, 0.f, Up) + Fwd * Out, ECC_Pawn, Q) && Cast<ADITruck>(Side.GetActor()))
-		{
-			bSide = true;
-			break;
-		}
-	if (!bSide) return false;
-	// Its top: looked for from above, a little way in past the face you met.
-	for (const float In : {25.f, 40.f, 12.f})
-	{
-		const FVector Over = FVector(Side.ImpactPoint.X, Side.ImpactPoint.Y, Feet.Z) + Fwd * In;
-		FHitResult Top;
-		if (!GetWorld()->LineTraceSingleByChannel(Top, Over + FVector(0.f, 0.f, float(FClimb::MostRise * 100.0) + 20.f), Over + FVector(0.f, 0.f, float(FClimb::MinRise * 100.0) - 5.f), ECC_Pawn, Q)) continue;
-		if (!Cast<ADITruck>(Top.GetActor()) || Top.bStartPenetrating || Top.ImpactNormal.Z < 0.6f) continue;
-		const float Rise = float(Top.ImpactPoint.Z - Feet.Z);
-		if (Rise < FClimb::MinRise * 100.0 || Rise > FClimb::MostRise * 100.0) continue;
-		const FVector At = Top.ImpactPoint + FVector(0.f, 0.f, Half + 2.f);
-		if (!RoomAt(At)) continue;
-		OutTo = At;
+	// The climb is Sim/Vehicle/BodyReach's FindClimbPath (the rule the tests drive on her part boxes), in
+	// a frame with y up in metres: (X, Z, Y) / 100. A truck's part boxes are what a person climbs
+	// (Vehicle/DITruckReach): her wing, her bumper, a tyre, her bonnet.
+	auto ToSim = [](const FVector& P) { return V3(P.X / 100.0, P.Z / 100.0, P.Y / 100.0); };
+	auto ToUE = [](const V3& P) { return FVector(float(P.x * 100.0), float(P.z * 100.0), float(P.y * 100.0)); };
+	const DeadIronSim::ClimbRay Ray = [&](const V3& A, const V3& B, DeadIronSim::ClimbHit& Out) {
+		FHitResult H;
+		if (!GetWorld()->LineTraceSingleByChannel(H, ToUE(A), ToUE(B), ECC_Pawn, Q)) return false;
+		Out.At = ToSim(H.ImpactPoint);
+		Out.Normal = V3(H.ImpactNormal.X, H.ImpactNormal.Z, H.ImpactNormal.Y);
+		Out.bTruck = Cast<ADITruck>(H.GetActor()) != nullptr;
+		Out.bStartInside = H.bStartPenetrating;
 		return true;
-	}
-	return false;
+	};
+	const DeadIronSim::ClimbRoom Room = [&](const V3& On) { return RoomAt(ToUE(On) + FVector(0.f, 0.f, Half + 2.f)); };
+	DeadIronSim::ClimbPath Path;
+	if (!DeadIronSim::FindClimbPath(ToSim(Feet), V3(Fwd.X, 0.0, Fwd.Y).Normalized(), Cap->GetScaledCapsuleRadius() / 100.0, Ray, Room, Path)) return false;
+	OutTo = ToUE(Path.Feet) + FVector(0.f, 0.f, Half + 2.f);
+	return true;
 }
 
 void ADICharacter::Jump()
@@ -298,7 +291,7 @@ void ADICharacter::ServerClimb_Implementation(FVector_NetQuantize To)
 	const UCapsuleComponent* Cap = GetCapsuleComponent();
 	const float Half = Cap ? Cap->GetScaledCapsuleHalfHeight() : 90.f;
 	const FVector From = GetActorLocation();
-	if (FVector::Dist2D(From, To) > 180.f || To.Z - From.Z > float(DeadIronSim::FClimb::MostRise * 100.0) + 10.f || To.Z < From.Z - Half || !RoomAt(To)) return;
+	if (FVector::Dist2D(From, To) > 300.f || To.Z - From.Z > float(DeadIronSim::FClimb::MostScramble * 100.0) + 10.f || To.Z < From.Z - Half || !RoomAt(To)) return;
 	SetActorLocation(To, false, nullptr, ETeleportType::TeleportPhysics);
 	if (UCharacterMovementComponent* Move = GetCharacterMovement()) Move->SetMovementMode(MOVE_Falling);
 }

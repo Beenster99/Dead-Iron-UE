@@ -54,7 +54,7 @@ public:
 	static constexpr float StandInCm = 100.f;
 
 private:
-	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, PrimerMoves, StopMoves, WinchBox, HookSeen, TakeHook, HookOn, Tow, Climb, Trailer, TrailerWalk, TrailerLet, Done };
+	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, PrimerMoves, StopMoves, WinchBox, HookSeen, TakeHook, HookOn, Tow, Climb, ClimbBonnet, Trailer, TrailerWalk, TrailerLet, Done };
 	EStep Step = EStep::Arrive;
 	bool bDone = false, bAll = true;
 	double Age = 0.0, StepAge = 0.0;
@@ -79,6 +79,7 @@ private:
 	// looking at At.
 	bool StandAt(APawn* Me, const FVector& From, const FVector& At, bool bForce = true);
 	void LookAt(const FVector& At);
+	FString StoodOn(class ADITruck* T, APawn* Me) const;
 	ADITruck* StandScout(ADITruck* T, FName Kind = TEXT("scout"));
 	TWeakObjectPtr<ADITruck> Box;   // the box trailer walked by hand
 	FVector BoxFrom = FVector::ZeroVector;
