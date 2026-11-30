@@ -33,6 +33,9 @@ FAB_OUT = os.path.join(ROOT, "build", "fab")
 FAB_VAULT = os.environ.get("TORQUE_FAB_VAULT") or r"C:\ProgramData\Epic\EpicGamesLauncher\VaultCache\FabLibrary"
 DEST = "/Game/Shed/Props"
 MATS = DEST + "/Materials"
+# Glass (glass_master): its tint is darkened by GLASS_BODY and its opacity thinned by GLASS_SEE.
+GLASS_BODY = 0.25
+GLASS_SEE = 0.45
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -280,11 +283,18 @@ def glass_master():
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     try_set(m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
     tint = expr(m, unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name="Tint", default_value=unreal.LinearColor(0.85, 0.9, 0.9, 1.0))
-    mel.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # Clear glass has almost no colour of its own (what shows on it is the reflection), and a pale body
+    # reads as milky under Unreal's translucency: the tint is kept dark (GLASS_BODY) and the opacity
+    # each surface asks for is thinned (GLASS_SEE), so windows read clearly see-through.
+    body = expr(m, unreal.MaterialExpressionMultiply, -300, 0, const_b=GLASS_BODY)
+    link(tint, "", body, "A")
+    mel.connect_material_property(body, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = expr(m, unreal.MaterialExpressionScalarParameter, -500, 150, parameter_name="Rough", default_value=0.03)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     op = expr(m, unreal.MaterialExpressionScalarParameter, -500, 300, parameter_name="Opacity", default_value=0.25)
-    mel.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    see = expr(m, unreal.MaterialExpressionMultiply, -300, 300, const_b=GLASS_SEE)
+    link(op, "", see, "A")
+    mel.connect_material_property(see, "", unreal.MaterialProperty.MP_OPACITY)
     spec = expr(m, unreal.MaterialExpressionConstant, -500, 400, r=1.0)
     mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     mel.recompile_material(m)

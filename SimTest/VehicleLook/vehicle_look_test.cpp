@@ -237,5 +237,28 @@ int main()
 			if (K == 7) SIMTEST_CHECK(bLit, "lamp lens: glows only when lit");
 		}
 	}
+	SIMTEST_SECTION("Glass you can see through");
+	{
+		// The windows read clear (beenster, 29 Nov: "make the glass more transparent"): at the opacity the
+		// build script gives the trucks' glass (the .glb's 0.35 x GLASS_ALPHA 0.3), most of a pane is about
+		// a tenth opaque, its dirtiest patch under half, and its body dark (the reflection does the showing).
+		int Clear = 0, N = 0;
+		float Most = 0, Bright = 0;
+		for (int i = 0; i < 600; i++)
+		{
+			HlslShim::PixelCm() = 0.02f;
+			const float3 P(std::sin(i * 1.3) * 90, std::cos(i * 0.7) * 60, std::sin(i * 0.29) * 50 + i * 0.11);
+			const float3 N3 = HlslShim::normalize(float3(std::sin(i * 1.9), std::cos(i * 0.8), 0.1f));
+			const float4 Look = HlslShim::Bare(P, N3, N3, float3(0.4, 0.55, 0.62), 0.0f, 0.1f, 0.1f, 0.0f, 0.105f, 6.0f, 0.0f);
+			const float4 Glow = HlslShim::Bare(P, N3, N3, float3(0.4, 0.55, 0.62), 0.0f, 0.1f, 0.1f, 0.0f, 0.105f, 6.0f, 2.0f);
+			N++;
+			if (Glow.w <= 0.15f) Clear++;
+			Most = std::max(Most, Glow.w);
+			Bright = std::max(Bright, (Look.x + Look.y + Look.z) / 3);
+		}
+		SIMTEST_CHECK(Clear * 10 >= N * 8, "glass: most of a pane is clear (opacity 0.15 or less)");
+		SIMTEST_CHECK(Most <= 0.5f, "glass: even its dirtiest patch is less than half opaque");
+		SIMTEST_CHECK(Bright <= 0.25f, "glass: its body is dark, so it doesn't read milky");
+	}
 	return SimTest::Finish("vehicle_look_test");
 }

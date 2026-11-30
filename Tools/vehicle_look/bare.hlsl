@@ -190,12 +190,14 @@ else if (Kind < 5.5)
 }
 else if (Kind < 6.5)
 {
-    // Glass: a film of road dirt in patches, the old glass's faint waviness.
+    // Glass: clear, a light film of road dirt in a few patches, the old glass's faint waviness. Clean
+    // glass has almost no colour of its own (what you see on it is the reflection), so its body is
+    // kept dark and smooth: a pale, rough body reads as milky under Unreal's translucency.
     float4 dirt = F.Fbm(p, 0.035, 3, px);
-    float d = saturate(dirt.x * 1.8 - 0.75);
-    col = lerp(col, float3(0.22, 0.2, 0.16), d * 0.6);
-    alpha = lerp(Alpha, 0.8, d * 0.45);
-    rough = lerp(rough, 0.55, d);
+    float d = saturate(dirt.x * 1.8 - 0.95);
+    col = lerp(col * 0.2, float3(0.22, 0.2, 0.16), d * 0.5);
+    alpha = lerp(Alpha, 0.4, d * 0.4);
+    rough = lerp(min(rough, 0.06), 0.45, d);
     metal = 0.0;
     g = g + F.Grad(F.ND(p * 0.05)) * 0.05 * 0.004;
     dustTake = 0.5;
