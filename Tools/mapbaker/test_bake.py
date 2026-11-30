@@ -162,6 +162,7 @@ def whole_bake(keep=None):
         maps = keep or os.path.join(tmp, "Maps")
         p0 = B.Plan(250000, 750000, 4000, 1.0)
         H, osm, _ = hillside(p0)
+        osm = with_buildings(p0, osm)
 
         def fake_osm(plan, cache):
             d = os.path.join(cache, "osm")
@@ -207,6 +208,7 @@ def whole_bake(keep=None):
         check(len([f for f in os.listdir(os.path.join(out, "Foliage")) if f.startswith("c_")]) == 16 and fol["species"],
               "a ground plant cover map, the estate's plants")
         check(any("canopy" in c for c in mp["credits"]), "credits the canopy map")
+        places(out, p0)
         mapfiles(out, tmp)
         g = json.load(open(os.path.join(out, "estate_ground.json")))
         chunks = sorted(os.listdir(os.path.join(out, "Ground")))
@@ -217,6 +219,50 @@ def whole_bake(keep=None):
         ye, yn = B.find_yard(p0, H, osm)[:2]
         check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
               "the yard is in features.json where the baker put it")
+
+
+def rect(e, n, L, W, a=0.3):
+    c, s = np.cos(a), np.sin(a)
+    pts = [(e + u * c - v * s, n + u * s + v * c) for u, v in ((-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2))]
+    return [tuple(round(float(q), 2) for q in pt) for pt in pts + pts[:1]]
+
+
+def with_buildings(p, osm):
+    """The made-up square's buildings: a lone ruin, a fank, a farm (house and barn), a village of twelve."""
+    osm = dict(osm, ways=list(osm["ways"]), nodes=list(osm["nodes"]))
+    w = osm["ways"]
+    w.append({"id": 10, "tags": {"building": "ruins"}, "pts": rect(p.e0 + 800, p.n1 - 1000, 8, 5), "closed": True})
+    w.append({"id": 11, "tags": {"building": "barn"}, "pts": rect(p.e0 + 3000, p.n1 - 3000, 20, 9), "closed": True})
+    w.append({"id": 12, "tags": {"building": "house"}, "pts": rect(p.e0 + 3040, p.n1 - 3010, 9, 7), "closed": True})
+    for k in range(12):
+        w.append({"id": 100 + k, "tags": {"building": "house", "name": "Village"},
+                  "pts": rect(p.e0 + 1200 + (k % 4) * 25, p.n1 - 3200 - (k // 4) * 25, 9, 7), "closed": True})
+    osm["nodes"].append({"id": 20, "tags": {"man_made": "sheepfold", "name": "Fank"}, "pt": (p.e0 + 3200.0, p.n1 - 800.0)})
+    return osm
+
+
+def places(pack, p):
+    print("Places")
+    import make_places as MP
+    pl = json.load(open(os.path.join(pack, "places.json")))["items"]
+    f = json.load(open(os.path.join(pack, "features.json")))
+    st = f["sites"]
+    real = {k: v for k, v in st.items() if k.startswith("place_")}
+    finds = {k: v for k, v in st.items() if k.startswith("find_")}
+    n_places, n_finds = MP.counts(p.size)
+    check(1 <= len(real) <= n_places, "a few places, sparse (%d of at most %d)" % (len(real), n_places))
+    check({v["kind"] for v in real.values()} <= {"ruin", "fold"}, "the ruin and the fank first: %s" % sorted(v["kind"] for v in real.values()))
+    vx, vz = p.e0 + 1240 - p.ec, p.nc - (p.n1 - 3225)
+    check(all(np.hypot(v["x"] - vx, v["z"] - vz) > 300 for v in st.values() if v is not st["yard"]), "nothing in the village")
+    check(1 <= len(finds) <= n_finds, "a few finds by the track (%d)" % len(finds))
+    check(all(v.get("name", "").startswith("the ") for k, v in st.items() if k != "yard"), "each says its name to the director")
+    check(len(pl) > 10 and all(i["set"] == "FredDibnah" and i["asset"].startswith("SM_") for i in pl), "%d models, the environment set's" % len(pl))
+    check(set(i["site"] for i in pl) <= set(st), "every model belongs to a site")
+    ob = json.load(open(os.path.join(pack, "obstacles_places.json")))["obstacles"]
+    check(len(ob) > 0, "the trucks meet them (%d obstacle circles)" % len(ob))
+    yd = st["yard"]
+    check(all(np.hypot(i["x"] - yd["x"], i["z"] - yd["z"]) > 300 for i in pl), "none near the yard")
+    check(MP.counts(4000) == (2, 2) and MP.counts(10000) == (6, 8), "two places and two finds on 4 km, six and eight on 10 km")
 
 
 def mapfiles(pack, tmp):

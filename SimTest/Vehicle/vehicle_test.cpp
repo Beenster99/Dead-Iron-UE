@@ -33,7 +33,9 @@ using namespace DeadIronSim;
 namespace
 {
 const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
-const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond"};
+const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond",
+							  // (The Thane on her tracks: Tools/vehicle_sim/record_tracks.rec.ts.)
+							  "thane_settle", "thane_straight", "thane_pivot", "thane_levers", "thane_reverse", "thane_soft", "thane_grass_pivot", "thane_thrown", "thane_slack_throw", "thane_seized"};
 
 // How close she must stay to Dead Iron's own truck (the worst over the whole trace).
 struct Tolerance
@@ -55,7 +57,10 @@ void ApplyControl(TruckState& t, const std::string& C, const Json& V)
 {
 	const double X = V.T == Json::Type::Bool ? (V.B ? 1 : 0) : V.N;
 	const bool On = X != 0;
-	if (C == "steer") t.Steer = X;
+	// (On a tracked vehicle her steer moves her two levers, and a lever worked by hand sets her steer: Dead Iron's intents.)
+	if (C == "steer") SteerTracked(t, X);
+	else if (C == "leverL") PullLever(t, 0, X);
+	else if (C == "leverR") PullLever(t, 1, X);
 	else if (C == "throttle") t.Throttle = X;
 	else if (C == "brake") t.Brake = X;
 	else if (C == "handThrottle") t.HandThrottle = X;
@@ -95,6 +100,9 @@ bool ApplySetup(TruckState& t, const Json* Setup)
 		}
 	if (const Json* Fa = Setup->Get("faults"))
 		for (const Json& F : Fa->A) t.SetFault(F.A[0].S.c_str(), F.A[1].S.c_str(), F.A[2].N);
+	// (A tracked vehicle's track tensioners backed off.)
+	if (const Json* Sl = Setup->Get("slack"))
+		for (size_t i = 0; i < 2 && i < Sl->Size(); i++) t.Slack[i] = Sl->A[i].B;
 	return Known;
 }
 

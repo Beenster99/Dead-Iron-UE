@@ -253,7 +253,6 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
   first). A job heard on her set also says roughly how far off it is from the signal's strength, so
   the area to search is much smaller.
 
-The Thane can't drive yet (her tracks are still to come), so her blade and spade bolt on but wait for
-that.
+The Thane drives on her tracks ([[thane]]), so her blade and spade work as on any other vehicle.
 
 Crew benches come later, once a second player can ride in the back of a truck.

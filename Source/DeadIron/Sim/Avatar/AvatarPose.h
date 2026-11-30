@@ -32,6 +32,17 @@ struct FHandTarget
 	V3 Fingers = V3(1, 0, 0);
 	V3 Palm = V3(0, 0, -1);
 	double Grip = 0.8;
+	// A handle to close round (Docs/Avatar.md "Tool grips"; 0 Half: none, the fingers closed by Grip). Its
+	// cross-section is a rounded rectangle about Mid, square to Along (the way the hand's thumb side lies
+	// along it): Half deep under the palm (Palm faces into it), Wide across, its corners Round (a round
+	// handle: all three its radius). The palm presses on it at At; Fingers is then worked out (the fingers
+	// go round it one way, the thumb the other).
+	V3 Mid, Along = V3(0, 0, 1);
+	double Half = 0.0, Wide = 0.0, Round = 0.0;
+	// A trigger in front of it: the first and second fingers close round it and the trigger together, the
+	// outline Fore longer across toward ForeDir (a spray gun's two-finger trigger).
+	double Fore = 0.0;
+	V3 ForeDir = V3(1, 0, 0);
 };
 
 struct FAvatarIn
@@ -93,8 +104,18 @@ public:
 	// bends from the hips, and the bend he took this frame.
 	static constexpr double PelvisOverSeat = 11.0, MaxSeatLean = 55.0, MaxReachLean = 70.0;
 	double SeatLean = 0.0, ReachLean = 0.0;
-	// The palm's middle from the wrist, along the fingers and out of the palm (cm).
+	// The palm's middle from the wrist, along the fingers and out of the palm (cm). Round a handle the palm's
+	// skin is PalmSkin out of its bones (Docs/Avatar.md "Tool grips").
 	double PalmAlong = 0, PalmOut = 2.2;
+	static constexpr double PalmSkin = 1.3;
+	// How far a handle slants across the palm from square to the fingers (degrees): the palm's crease runs
+	// from the first finger's root to the heel of the hand (SimTest/Avatar/grip_test).
+	static constexpr double HoldSlant = 25.0;
+	// Each finger's half thickness round a handle (cm): thumb, index, middle, ring, little.
+	static constexpr double FingerHalf[5] = {1.0, 0.85, 0.85, 0.8, 0.72};
+	// The fingers' joints as last posed round a handle: [side][finger][joint 1..3 and the tip] (SimTest).
+	V3 Wrapped[2][5][4];
+	bool bWrapped[2] = {false, false};
 
 private:
 	FBody Body_;
@@ -108,6 +129,8 @@ private:
 	// Rest frames.
 	V3 HandDir[2], HandPalm[2];      // along the hand, out of the palm
 	V3 ThumbDir[2];
+	double ThumbSide[2] = {1.0, 1.0};   // +1 when the thumb's side of the hand is HandDir x HandPalm
+	double HoldOut[2] = {0.0, 0.0};     // round a handle, the palm's middle out of its bones (0: PalmOut)
 	V3 FootDir[2];
 	double AnkleHeight[2] = {8.5, 8.5};
 	// Smoothing.
@@ -132,6 +155,7 @@ private:
 	void SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wrist, const V3& Fingers, const V3& Palm, double Grip, const V3& Pole, const V3* PalmAt);
 	void SolveLeg(FPose& P, std::vector<char>& Set, int Side, const V3& Ankle, const V3& FootFwd, const V3& Pole, double ToeBend);
 	void Fingers(FPose& P, std::vector<char>& Set, int Side, double Grip);
+	void WrapFingers(FPose& P, std::vector<char>& Set, int Side, const FHandTarget& T, const V3& Mid);
 	V3 WristFor(int Side, const V3& At, const V3& Fingers, const V3& Palm) const;
 	void Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double PelvisDrop, double LeanDeg, double Bob, double Sway, double TwistDeg);
 };

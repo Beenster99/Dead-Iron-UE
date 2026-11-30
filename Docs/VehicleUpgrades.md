@@ -523,8 +523,8 @@ still holds the site, says "km off" and covers under a third of the cone's area.
 fit-out's generator rides in the trailer, is found as a generator with an empty tank and goes with the
 fit-out; a Wayfarer's tea stove can be used.
 
-**Waiting**: the Thane's blade and spade fit but she can't drive until her tracks are ported (the
-person's choice: proved on the Drover now). Wide tracks wait for the tracks too. Crew benches wait for a
+**Waiting**: the Thane's tracks are ported (Docs/Tracks.md), so her blade and spade now work on her too;
+wide tracks are next (their own PR). Crew benches wait for a
 way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
 view).
 

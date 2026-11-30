@@ -30,6 +30,7 @@ class FEstateGround;
 struct GroundChunkMesh;
 }
 class UProceduralMeshComponent;
+class UStaticMeshComponent;
 class UMaterialInterface;
 class URuntimeVirtualTexture;
 class UTexture2D;
@@ -57,6 +58,18 @@ public:
 	/** The ground's virtual texture (RVT_BakedGround): the rut patch and the plants read the ground's colour from it. */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	TObjectPtr<URuntimeVirtualTexture> GroundRVT;
+
+	/** The importer's frame for the environment set's models (Tools/mapbaker/ue_build_baked.py finds it as the
+	 *  estate builder does: the yaw, y mirror and scale that turn an imported model into the glb's frame).
+	 *  The made map's places (places.json, Tools/mapbaker/make_places.py) are stood up with it. */
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float PlacesYaw = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float PlacesMirror = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float PlacesScale = 1.f;
+	/** The places' models stood up (the tests' and the log's). */
+	int32 PlacesStood() const { return Places.Num(); }
 
 	/** Full detail within this many metres of a player; each doubling of the distance halves it. */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
@@ -124,6 +137,10 @@ private:
 	void BuildWeights();
 	void ApplyWeights();
 	void BuildBridges();
+	// A made map's few places and finds (ruins, fanks, lone buildings, an old car by a track): places.json's
+	// models, each its own static mesh with its own collision (people walk into them; the trucks meet them
+	// as obstacles_places.json's circles in the sim). Nothing simulates: the same on every machine.
+	void BuildPlaces();
 	void BuildWater();
 	TArray<FVector> Viewers() const;
 
@@ -144,6 +161,8 @@ private:
 	TObjectPtr<UTexture2D> WeightTexB;
 	UPROPERTY(Transient)
 	TObjectPtr<UProceduralMeshComponent> Bridges;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Places;
 	UPROPERTY(Transient)
 	TObjectPtr<UProceduralMeshComponent> Water;
 	bool bStarted = false;

@@ -59,6 +59,37 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	HasRear2 = R2 && R2->IsObject();
 	if (HasRear2) Rear2 = {R2->Num("z"), R2->Num("halfTrack")};
 	Tracked = J.Get("track") && J.Get("track")->IsObject();
+	if (Tracked)
+	{
+		const Json& Tr = *J.Get("track");
+		auto& K = Track;
+		K.Stations.clear();
+		if (const Json* St = Tr.Get("stations"))
+			for (const Json& Z : St->A) K.Stations.push_back(Z.N);
+		if (K.Stations.size() < 2) return Fail("track.stations: two or more");
+		K.HalfTrack = Tr.Num("halfTrack");
+		K.Width = Tr.Num("width");
+		K.Inertia = Tr.Num("inertia");
+		K.SteerRatio = Tr.Num("steerRatio", 1);
+		K.LeverCurve = Tr.Num("leverCurve", 2);
+		K.SteerTorque = Tr.Num("steerTorque");
+		K.TrainDrag = Tr.Num("trainDrag");
+		K.OffRolling = Tr.Num("offRolling", 1);
+		K.WalkOn = Tr.Num("walkOn", 1);
+		K.WalkSteer = Tr.Num("walkSteer");
+		K.WalkSpeed = Tr.Num("walkSpeed");
+		K.ThrowScrub = Tr.Num("throwScrub");
+		K.ThrowTime = Tr.Num("throwTime");
+		K.WheelSeized = Tr.Num("wheelSeized");
+		K.OilFrees = Tr.Num("oilFrees", 1);
+		K.Spread = Tr.Num("spread", 1);
+		K.SideMu = Tr.Num("sideMu", 1);
+		K.Scrub = Tr.Num("scrub");
+		K.Tear = Tr.Num("tear");
+		K.Press = int(Tr.Num("press", 1));
+		K.Brake = Tr.Num("brake");
+		K.Hand = Tr.Num("hand");
+	}
 	Trailer = J.Get("trailer") && J.Get("trailer")->IsObject();
 
 	const Json& Wh = Obj(J, "wheel");
