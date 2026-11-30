@@ -95,6 +95,8 @@ int main()
 	SIMTEST_CHECK(EyeHeight(false) < 30.0 && EyeHeight(true) > EyeHeight(false), "the eyes down by the floor, a pad's height up on a creeper");
 	SIMTEST_CHECK(std::string(Prompt(false, false)).find("no room") != std::string::npos, "under her the prompt says there's no room");
 	SIMTEST_CHECK(std::string(Prompt(true, true)).find("{Lie}") != std::string::npos, "the prompt names the Lie key as a token");
+	SIMTEST_CHECK(ClickLiesOn(FCreeper::Deck) && ClickLiesOn(FCreeper::HeadPad), "a left click on its pad or head rest lies you on it");
+	SIMTEST_CHECK(!ClickLiesOn(5.0) && !ClickLiesOn(1.0), "a left click on its frame or castors picks it up");
 
 	SIMTEST_SECTION("The look lying");
 	SIMTEST_NEAR(StandingPitch(90.0), 0.0, 1e-9, "looking straight up is his face's own way");

@@ -23,7 +23,7 @@ You can't get up while you are under a truck: there is no room. Slide out first;
 
 A mechanic's creeper is a padded board on six castors that you lie on to roll about under a truck, far quicker than shuffling on your back. The shed's **Creepers** upgrade, bought on the noticeboard ([[upgrades]]), stands two of them in the shed (a new shed has none).
 
-- Look at a creeper, or stand over it, and press **L**: you lie down on it with your head on its head rest. It rolls with you wherever you go, turned the way you face.
+- Look at a creeper's pad and **left click**, or look at it (or stand over it) and press **L**: you lie down on it with your head on its head rest. It rolls with you wherever you go, turned the way you face.
 - Get up (**L**, **Space** or **C**) and it stays where you left it.
 - To move one without lying on it, **left click** to pick it up and **left click** again to put it down at the orange square, as everything you carry ([[carrying]]).
 

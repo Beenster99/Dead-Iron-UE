@@ -326,14 +326,14 @@ void ADILieTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (StepAge < 0.5) return;
-		if (StepAge < 0.6) { Tap(EDIKey::Lie); StepAge = 0.6; return; }
+		if (StepAge < 0.6) { Tap(EDIKey::Work); StepAge = 0.6; return; }   // (a left click on its pad: the click rule)
 		if (StepAge < 2.0) return;
-		if (!P->IsLying()) return Fail(TEXT("creeper"), TEXT("the lie key didn't lie them down"));
+		if (!P->IsLying()) return Fail(TEXT("creeper"), TEXT("a left click on its pad didn't lie them down on it"));
 		if (P->LyingOn() != Creeper.Get()) return Fail(TEXT("creeper"), FString::Printf(TEXT("they lay on %s, not the creeper looked at"), P->LyingOn() ? *P->LyingOn()->GetName() : TEXT("the floor")));
 		if (G->RiderOf(Creeper.Get()) != P) return Fail(TEXT("creeper"), TEXT("the gear doesn't know they lie on it"));
 		const float Off = float(FVector::Dist2D(Creeper->GetActorLocation(), P->GetActorLocation()));
 		if (Off > float(DeadIronLie::FCreeper::Length)) return Fail(TEXT("creeper"), FString::Printf(TEXT("it's %.0f cm from them, not under them"), Off));
-		Pass(TEXT("creeper"));
+		Pass(TEXT("creeper (a left click on its pad)"));
 		Way = FreeWay(300.f);
 		if (Way.IsZero()) Way = FreeWay(150.f);
 		if (Way.IsZero()) return Fail(TEXT("roll"), TEXT("no clear floor round the creeper"));

@@ -9,7 +9,7 @@
 //   under     lying under a truck (beside her pit, if she is over it): no room to stand, and the key won't get
 //             them up there
 //   slideout  shuffling out sideways: room again, and the key gets them up
-//   creeper   looking at a creeper, the lie key: lying on it, it under them
+//   creeper   looking at a creeper's pad, a left click: lying on it, it under them
 //   roll      walking on it: they roll along faster than a shuffle, and it comes with them
 //   getoff    the lie key: standing, the creeper free and left where they got off, flat on the floor
 #pragma once

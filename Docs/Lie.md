@@ -51,7 +51,12 @@ frame.
   (`layout_upgrades.json`: west of the engine stand, `DIUpgrade_creeper`), hidden until it is owned, as the
   empty-shed rule wants.
 - **Carried**: it is shed equipment (`Data/Gear/gear.json` kind `creeper`): one left click picks it up, the
-  next puts it down at the orange square, as everything (Docs/Gear.md). Its prompt adds "{Lie}: lie down on it".
+  next puts it down at the orange square, as everything (Docs/Gear.md). That click is on its **frame**
+  (ends, side tubes, castors). A left click on its **pad** (the look meets it within 3 cm of the pad's top
+  or above: `DeadIronLie::ClickLiesOn`) lies you down on it instead, as a work light's head switches it and
+  its stand takes it. The lie key lies you on it wherever you look at it.
+- **Keys**: L on foot (L is also the headlamps, but only in the cab: the bindings' on-foot and driving
+  places never clash, as W and E), the pad's LB + right stick click (Dead Iron's own kept-free "Lie").
 - **Lain on**: `ADICharacter::ToggleLie` finds a free one looked at (2.6 m) or stood over (1.2 m from your
   feet: `FDICreeper::FindFor`). The host moves the player onto it (head at its head rest, facing as they
   faced) and makes it **ride** them: `UDIGearSubsystem::HostRide` sets its gear spot's `On` to the player,

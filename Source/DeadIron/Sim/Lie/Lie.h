@@ -54,6 +54,10 @@ inline double BackHeight(bool bOnCreeper) { return bOnCreeper ? FCreeper::Deck :
 inline double Pace(bool bOnCreeper) { return bOnCreeper ? CreeperPace : FloorPace; }
 // The creeper's middle, back from the rider's eye along the way he faces (cm).
 inline double CreeperMidBehindEye() { return FCreeper::Length * 0.5 - FCreeper::HeadAhead; }
+// A left click on a creeper (the click rule, Docs/Gear.md; as a work light's head and stand): on its pad
+// (the look meets it within 3 cm of the pad's top or above, the head rest included) it lies you down on it;
+// on its frame, ends or castors it picks it up. HitOverBottom: the look's hit above its bottom (cm).
+inline bool ClickLiesOn(double HitOverBottom) { return HitOverBottom >= FCreeper::Deck - 3.0; }
 
 // The keys, on foot (each frame on the player's own machine). Lie: its key (L, the pad's LB + right
 // stick click); Jump; Crouch. bRoom: there is room to stand up where he lies (not under a truck).
