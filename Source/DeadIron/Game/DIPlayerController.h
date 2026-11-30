@@ -10,6 +10,7 @@
 class SDIHelpScreen;
 class SWidget;
 class UGroundSyncComponent;
+class UDIMapTransfer;
 
 UCLASS()
 class ADIPlayerController : public APlayerController
@@ -53,6 +54,10 @@ private:
 	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
 	UPROPERTY()
 	TObjectPtr<UGroundSyncComponent> GroundSync;
+
+	// A map the host made, fetched from the host when this player hasn't got it (MapBaker/DIMapTransfer.h).
+	UPROPERTY()
+	TObjectPtr<UDIMapTransfer> MapTransfer;
 
 	TSharedPtr<SWidget> Menu;
 	TSharedPtr<SWidget> MenuHolder;

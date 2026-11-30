@@ -23,6 +23,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "TruckSound/DITruckSound.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -476,6 +477,18 @@ void UDIFixHands::Use(float Dt)
 		HoldOn = EDIServicePoint::None;
 		return;
 	}
+	// Her tools' computed sounds, at her engine (TruckSound/DITruckSound, as Dead Iron's toolkit says them).
+	auto Say = [F](DeadIronSim::EShot Shot, float Mag)
+	{
+		if (UDITruckSound* S = F->TruckSound()) S->Shot(Shot, Mag);
+	};
+	// A probe's point on a terminal, or the pump's chuck snapped on a valve: once, as it goes on.
+	const bool bProbing = !Carried && (Tool == TEXT("multimeter") || (Tool == TEXT("pump") && UDIFixComponent::WheelOf(P) >= 0));
+	if (bProbing && (ProbedOn.Get() != F || ProbedAt != P || ProbedWith != Tool))
+		Say(DeadIronSim::EShot::Probe, Tool == TEXT("pump") ? 0.8f : 1.f);
+	ProbedOn = bProbing ? F : nullptr;
+	ProbedAt = bProbing ? P : EDIServicePoint::None;
+	ProbedWith = bProbing ? Tool : NAME_None;
 	// A held use starts again on a new place or a new press.
 	if (!bHeld || HoldOn != P || bClick)
 	{
@@ -492,6 +505,7 @@ void UDIFixHands::Use(float Dt)
 		if ((Kd == TEXT("booster") || Kd == TEXT("batteries")) && bClick) ServerTerminals(F);
 		else if (FillerOf(Kd) == P && CapOpen(V, P) && bHeld)
 		{
+			if (UDITruckSound* S = F->TruckSound()) S->NotePouring();
 			SendClock += Dt;
 			if (SendClock >= 0.2f)
 			{
@@ -533,9 +547,17 @@ void UDIFixHands::Use(float Dt)
 	{
 		bHoldDone = true;
 		ServerInjectors(F, !V.bCracked);
+		Say(DeadIronSim::EShot::Clink, 0.8f);
 	}
 	else if (Tool == TEXT("dispersant") && P == EDIServicePoint::Starter && bHeld)
 	{
+		// (A steady aerosol hiss: one of the spray's breaths every 0.15 s, overlapping.)
+		SprayFor -= Dt;
+		if (SprayFor <= 0.f)
+		{
+			Say(DeadIronSim::EShot::Spray, 1.3f);
+			SprayFor = 0.15f;
+		}
 		SendClock += Dt;
 		if (SendClock >= 0.25f)
 		{
@@ -547,14 +569,23 @@ void UDIFixHands::Use(float Dt)
 	{
 		bHoldDone = true;
 		ServerBleed(F, !V.bBleedOpen);
+		Say(DeadIronSim::EShot::Clink, 0.8f);
 	}
 	else if (Tool == TEXT("oilcan") && P == EDIServicePoint::StopLever && bHeld && !bHoldDone && HoldFor >= float(Tl.OilSquirt))
 	{
 		bHoldDone = true;
 		ServerOilStop(F);
+		Say(DeadIronSim::EShot::Squirt, 1.f);
 	}
 	else if (Tool == TEXT("pump") && bHeld)
 	{
+		// A stroke of the foot pump, trodden at a steady beat: air pushed through the barrel and the valve.
+		StrokeFor -= Dt;
+		if (StrokeFor <= 0.f)
+		{
+			Say(DeadIronSim::EShot::Wheeze, 1.f);
+			StrokeFor = 0.7f;
+		}
 		SendClock += Dt;
 		if (SendClock >= 0.25f)
 		{

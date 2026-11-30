@@ -108,7 +108,7 @@ void ADIContractTest::TickHost(float)
 		if (Con->TierOpen() != 1) return Fail(TEXT("contract:tiers"), FString::Printf(TEXT("tier %d open at the start"), Con->TierOpen()));
 		Pass(TEXT("contract:tiers"));
 		if (Con->PriceOf(TEXT("ranger"), true) != 0) return Fail(TEXT("contract:first-truck-free"), TEXT("the first truck has a price"));
-		if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
+		if (Shed)
 		{
 			// (And no second-hand one of the free truck: she comes sound. Shed Shop stage S5.)
 			FString No;
@@ -199,7 +199,6 @@ void ADIContractTest::TickHost(float)
 		{
 			// A second-hand Ranger from Mr Hughes (Shed Shop stage S5, Docs/Shop.md): a share of the board's
 			// price through the purse, and she comes old and with a fault to find whatever the settings say.
-			UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 			const int32 Full = Con->PriceOf(TEXT("ranger"), true);
 			const int32 Used = Shed ? Shed->UsedPriceOf(TEXT("ranger")) : 0;
 			if (Used <= 0 || Used >= Full) return Fail(TEXT("contract:second-hand"), FString::Printf(TEXT("a second-hand Ranger costs %d, a new one %d"), Used, Full));

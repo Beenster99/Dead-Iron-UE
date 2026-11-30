@@ -96,27 +96,39 @@ float %(out)s;
 """ % {"q": q, "out": out}
 
 
-SMOKE_HLSL = """
-float facing = saturate(dot(normalize(N), normalize(V)));
-float soft = facing * facing * (3.0 - 2.0 * facing);
-// Two octaves of drifting noise in the world, so a row of puffs never reads as balls.
-float3 Q = P / 55.0 + float3(Seed, Seed * 1.7, Seed * 0.3) + float3(0.0, 0.0, -T * 0.35);
-""" + noise("Q", "n1") + noise("Q * 2.3 + float3(4.1, 1.3, -T * 0.5)", "n2") + """
-float noise = n1 * 0.65 + n2 * 0.35;
-float a = saturate(Op) * soft * saturate(0.35 + 1.3 * (noise - 0.5) + 0.65 * facing);
-return float4(R, G, B, a);
-"""
+# A puff as a soft billowing sprite: only the sprite's UV, the time and the puff's own numbers go in (no
+# world position: a large-world double in a Custom node won't compile, which is what left 0.3.0's puffs
+# on the engine's checker-board default).
+SMOKE_HLSL = ("""
+float2 c = UV - 0.5;
+// The pattern turned by the puff's seed, so no two look alike.
+float sn = sin(Seed * 6.2831), cs = cos(Seed * 6.2831);
+float2 r = float2(c.x * cs - c.y * sn, c.x * sn + c.y * cs);
+// A soft round body.
+float d = length(c) * 2.0;
+float body = saturate(1.0 - d);
+body = body * body * (3.0 - 2.0 * body);
+// Billows: three octaves of slowly churning noise eat the body away at its edge.
+""" + noise("float3(r * 2.6 + Seed * 7.3, T * 0.16 + Seed)", "n1")
+    + noise("float3(r * 5.4 + Seed * 3.1 + 11.0, T * 0.28)", "n2")
+    + noise("float3(r * 11.0 + Seed * 1.7 + 23.0, T * 0.45)", "n3") + """
+float billow = n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
+float a = saturate(Op) * saturate(body * (0.45 + 1.25 * billow) - 0.08 * (1.0 - body));
+// The thick middles a touch darker than the wisps (light scattered out of them).
+float shade = lerp(1.08, 0.82, saturate(body * billow * 1.6));
+return float4(float3(R, G, B) * shade, a);
+""")
 
 
 def smoke_material():
     m = new_material("M_DIExhaustSmoke")
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL", "TLM_VOLUMETRIC_DIRECTIONAL",
+    mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL",
                 "TLM_VOLUMETRIC_NON_DIRECTIONAL")
     if mode is not None:
         try_set(m, "translucency_lighting_mode", mode)
     try_set(m, "used_with_instanced_static_meshes", True)
-    try_set(m, "two_sided", False)
+    try_set(m, "two_sided", True)
     # (5.8 turns translucent velocity on for new materials: it writes depth, which the depth fade reads.)
     velocity_off = try_set(m, "output_translucent_velocity", False)
 
@@ -125,9 +137,7 @@ def smoke_material():
 
     ins = {"Op": data(0, 0, 0.5), "R": data(1, 100, 0.46), "G": data(2, 200, 0.46), "B": data(3, 300, 0.47),
            "Seed": data(4, 400, 0.0),
-           "N": expr(m, unreal.MaterialExpressionVertexNormalWS, -1300, 500),
-           "V": expr(m, unreal.MaterialExpressionCameraVectorWS, -1300, 600),
-           "P": expr(m, unreal.MaterialExpressionWorldPosition, -1300, 700),
+           "UV": expr(m, unreal.MaterialExpressionTextureCoordinate, -1300, 600),
            "T": expr(m, unreal.MaterialExpressionTime, -1300, 800)}
     c = custom(m, -800, 300, SMOKE_HLSL, list(ins.keys()), unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     for name, e in ins.items():

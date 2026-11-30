@@ -172,7 +172,8 @@ void UDIRepairSubsystem::FitOut(AActor* A)
 	}
 }
 
-bool UDIRepairSubsystem::IsPress(const AActor* A) { return A && A->ActorHasTag(PressTag); }
+// (Hidden: the shed's "Bench press" upgrade isn't bought yet, Upgrades/DIUpgradeSubsystem.)
+bool UDIRepairSubsystem::IsPress(const AActor* A) { return A && A->ActorHasTag(PressTag) && !A->IsHidden(); }
 
 const TArray<TWeakObjectPtr<AActor>>& UDIRepairSubsystem::Presses()
 {
@@ -184,7 +185,7 @@ const TArray<TWeakObjectPtr<AActor>>& UDIRepairSubsystem::Presses()
 		PressList.Reset();
 		if (UWorld* W = GetWorld())
 			for (TActorIterator<AActor> It(W); It; ++It)
-				if (IsPress(*It)) PressList.Add(*It);
+				if (It->ActorHasTag(PressTag)) PressList.Add(*It);
 	}
 	return PressList;
 }

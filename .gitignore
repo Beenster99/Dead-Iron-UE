@@ -22,6 +22,7 @@ Plugins/DLSS*/
 Plugins/Streamline*/
 # Written by the PC packaging step; not tracked
 /Data/build.json
+/Python/
 # Secrets: EOS product IDs and the like
 Config/*.local.ini
 node_modules
@@ -37,3 +38,4 @@ Data/Lights/Previews/
 # CB sets: previews and label art are remade by Tools/radio/blender_cb_sets.py
 Data/Radio/Models/Previews/
 Data/Radio/Models/Labels/
+Data/Avatar/Previews/

@@ -90,6 +90,26 @@ CONIFERS = ("spruce", "larch", "pine")
 COMPARTMENT_M = 320.0
 COMPARTMENTS = (("spruce", 0.74), ("larch", 0.1), ("pine", 0.09), ("broad", 0.07))
 
+# East of the Great Glen (Deeside, Speyside, the Cairngorms, Atholl, the Angus glens) the woods are the
+# old Caledonian pinewood: Scots pine with birch and rowan, juniper under them, and the plantations are
+# far more pine than on the wet west coast. A baked map there (map.json's region, set from where it is:
+# region_of) uses these instead of Kintyre's.
+EAST_COMPARTMENTS = (("pine", 0.5), ("spruce", 0.3), ("larch", 0.12), ("broad", 0.08))
+EAST_WOOD_LOW = (("birch", 0.38), ("pine", 0.3), ("rowan", 0.1), ("alder", 0.06), ("oak", 0.05), ("hazel", 0.04),
+                 ("hawthorn", 0.04), ("ash", 0.03))
+EAST_WOOD_HIGH = (("pine", 0.5), ("birch", 0.38), ("rowan", 0.12))
+EAST_OPEN = (("birch", 0.38), ("pine", 0.24), ("rowan", 0.22), ("hawthorn", 0.08), ("willow", 0.05), ("oak", 0.03))
+
+
+def region_of(e, n):
+    """'east' for the central and eastern Highlands (east of the Great Glen, north of the Highland
+    Boundary Fault, roughly), else 'west' (Kintyre's rules, which suit the west coast and the south)."""
+    if n < 740000 or n > 900000 or e > 420000:
+        return "west"
+    glen = 210000 + (n - 774000) * 0.79      # Fort William (210000, 774000) to Inverness (266000, 845000)
+    return "east" if e > glen + 8000 else "west"
+
+
 
 # --- The canopy map --------------------------------------------------------------------------------
 
@@ -164,9 +184,10 @@ def chm_tile(cache, tx, ty):
     return Tiff(path)
 
 
-def mercator_pixels(est, step=100.0):
+def mercator_pixels(est, step=100.0, shorten=1.0):
     """Functions (x, z) -> the canopy map's global pixel (column, row), from an exact projection on a
-    lattice every `step` m, bilinear between (British National Grid is smooth: well under a pixel)."""
+    lattice every `step` m, bilinear between (British National Grid is smooth: well under a pixel).
+    shorten: a baked map's squash (Tools/mapbaker/bake.py): game metres x are x / shorten real ones."""
     o = est.meta["origin"]
     lx = np.arange(est.x0 - step, est.x0 + (est.nx - 1) * est.cell + 2 * step, step)
     lz = np.arange(est.z0 - step, est.z0 + (est.nz - 1) * est.cell + 2 * step, step)
@@ -174,7 +195,7 @@ def mercator_pixels(est, step=100.0):
     GX = np.zeros((len(lz), len(lx))); GY = np.zeros((len(lz), len(lx)))
     for b, z in enumerate(lz):
         for a, x in enumerate(lx):
-            lat, lon = geo.osgb_to_wgs(o["e"] + x, o["n"] - z)
+            lat, lon = geo.osgb_to_wgs(o["e"] + x / shorten, o["n"] - z / shorten)
             s = math.sin(math.radians(lat))
             GX[b, a] = (lon + 180) / 360 * WORLD_M / px
             GY[b, a] = (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * WORLD_M / px
@@ -188,12 +209,12 @@ def mercator_pixels(est, step=100.0):
             return (G[b, a] * (1 - u) + G[b, a + 1] * u) * (1 - v) + (G[b + 1, a] * (1 - u) + G[b + 1, a + 1] * u) * v
         return bl(GX), bl(GY)
     ground_px = px * math.cos(math.radians(geo.osgb_to_wgs(o["e"], o["n"])[0]))
-    return at, ground_px
+    return at, ground_px * shorten     # (game metres a pixel)
 
 
-def sample_canopy(est, cache):
+def sample_canopy(est, cache, shorten=1.0):
     """The canopy's height (m, u8) at each grid point: the tallest pixel within the point's 2 m square."""
-    at, gpx = mercator_pixels(est)
+    at, gpx = mercator_pixels(est, shorten=shorten)
     # The map's pixels the field covers (with a margin), read into memory once.
     cx, cy = at(np.array([est.x0, est.x0, -est.x0, -est.x0]), np.array([est.z0, -est.z0, est.z0, -est.z0]))
     c0, c1 = int(cx.min()) - 8, int(cx.max()) + 9
@@ -334,7 +355,7 @@ def pick(u, table):
     return np.array(names, object)[np.minimum(np.searchsorted(cum, u, side="right"), len(names) - 1)]
 
 
-def compartments(x, z, seed=11):
+def compartments(x, z, seed=11, table=COMPARTMENTS):
     """Which plantation compartment each point is in (jittered Voronoi cells COMPARTMENT_M across):
     a stable id, and that compartment's crop."""
     g = COMPARTMENT_M
@@ -350,10 +371,11 @@ def compartments(x, z, seed=11):
             m = d < best
             best[m] = d[m]; bid[m] = hsh[m]
     u = (np.sin(bid * 0.000731 + 0.3) * 15731.743) % 1.0
-    return bid, pick(u, COMPARTMENTS)
+    return bid, pick(u, table)
 
 
-def species_for(est, T, rng, near_burn, forest, wood, yard_d):
+def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
+    east = region == "east"
     x, z, h = T[:, 0], T[:, 1], T[:, 2]
     j, i = est.point(x, z)
     elev = est.H[j, i]
@@ -361,7 +383,7 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d):
     out = np.empty(len(T), object)
     burn = near_burn[j, i]
     in_f = forest[j, i]; in_w = wood[j, i] & ~in_f
-    _, crop = compartments(x, z)
+    _, crop = compartments(x, z, table=EAST_COMPARTMENTS if east else COMPARTMENTS)
     # Plantations: the compartment's crop, broadleaves along the burns (the riparian strip the
     # forest standard keeps), a few strays.
     m = in_f
@@ -380,9 +402,9 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d):
     low = elev[m] < 110
     w = np.empty(m.sum(), object)
     uu = u[m]
-    w[low] = pick(uu[low], (("oak", 0.3), ("birch", 0.2), ("hazel", 0.14), ("ash", 0.1), ("rowan", 0.08), ("holly", 0.07),
-                            ("hawthorn", 0.04), ("sycamore", 0.04), ("beech", 0.03)))
-    w[~low] = pick(uu[~low], (("birch", 0.48), ("rowan", 0.2), ("oak", 0.16), ("hawthorn", 0.1), ("hazel", 0.06)))
+    w[low] = pick(uu[low], EAST_WOOD_LOW if east else (("oak", 0.3), ("birch", 0.2), ("hazel", 0.14), ("ash", 0.1), ("rowan", 0.08),
+                                                     ("holly", 0.07), ("hawthorn", 0.04), ("sycamore", 0.04), ("beech", 0.03)))
+    w[~low] = pick(uu[~low], EAST_WOOD_HIGH if east else (("birch", 0.48), ("rowan", 0.2), ("oak", 0.16), ("hawthorn", 0.1), ("hazel", 0.06)))
     wb = burn[m] < 10
     w[wb] = pick(rng.uniform(0, 1, wb.sum()), (("alder", 0.4), ("willow", 0.2), ("ash", 0.15), ("birch", 0.15), ("hazel", 0.1)))
     out[m] = w
@@ -393,10 +415,11 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d):
     o = np.empty(m.sum(), object)
     uu = u[m]
     near_f = forest_near[j[m], i[m]]
-    o[:] = pick(uu, (("birch", 0.32), ("rowan", 0.24), ("hawthorn", 0.26), ("oak", 0.06), ("willow", 0.06), ("ash", 0.06)))
+    o[:] = pick(uu, EAST_OPEN if east else (("birch", 0.32), ("rowan", 0.24), ("hawthorn", 0.26), ("oak", 0.06), ("willow", 0.06), ("ash", 0.06)))
     small = h[m] < 6.5
     o[small & (uu < 0.75)] = pick(uu[small & (uu < 0.75)] / 0.75, (("hawthorn", 0.55), ("rowan", 0.25), ("birch", 0.2)))
-    o[near_f & (uu < 0.6)] = "spruce"
+    # (East, the self-sown seedlings round a plantation are as often its pine.)
+    o[near_f & (uu < 0.6)] = np.where(uu[near_f & (uu < 0.6)] < 0.3, "pine", "spruce") if east else "spruce"
     ob = burn[m] < 10
     o[ob] = pick(rng.uniform(0, 1, ob.sum()), (("alder", 0.4), ("willow", 0.25), ("birch", 0.2), ("rowan", 0.15)))
     shelter = (yard_d[m] < 260) | ((est.K[j[m], i[m]] == FL.GRASS) & (elev[m] < 60))
@@ -497,9 +520,22 @@ def main():
     ap.add_argument("--chm-cache", default=os.path.join(REPO, "build", "canopy"), help="where the canopy tiles are kept")
     ap.add_argument("--models-only", action="store_true", help="just the tree meshes, into build/map/trees")
     ap.add_argument("--placement-only", action="store_true", help="the models as trees.json lists them (no meshes written)")
+    ap.add_argument("--pack", help="a baked map's pack folder (Tools/mapbaker/bake.py): its trees, with the estate's models")
+    ap.add_argument("--canopy-file", help="the canopy on the grid, cached (default build/map/canopy_2m.npy)")
     args = ap.parse_args()
     t_start = time.time()
+    global OUT
+    shorten, seed, est_dir, region = 1.0, 7, FL.ESTATE, "west"
+    if args.pack:
+        # A baked map: the estate's models (shipped), placed over the pack's own ground from its seed.
+        est_dir, OUT = args.pack, os.path.join(args.pack, "Trees")
+        mp = json.load(open(os.path.join(args.pack, "map.json")))
+        shorten, seed = float(mp.get("shorten", 1.0)), int(mp.get("seed", 7))
+        pl = mp.get("place") or {}
+        region = mp.get("region") or (region_of(pl["e"], pl["n"]) if "e" in pl and "n" in pl else "west")
+        args.placement_only = True
     spec_path = os.path.join(OUT, "trees.json")
+    models_path = os.path.join(FL.ESTATE, "Trees", "trees.json") if args.pack else spec_path
     if args.models_only:
         info = build_models(True)
         if os.path.exists(spec_path):
@@ -510,18 +546,18 @@ def main():
                         n, v["height"], listed[n]["height"]))
         print("models in %s, %.0f s" % (MODELS, time.time() - t_start))
         return
-    if args.placement_only and os.path.exists(spec_path):
-        info = {m["name"]: m for m in json.load(open(spec_path))["models"]}
+    if args.placement_only and os.path.exists(models_path):
+        info = {m["name"]: m for m in json.load(open(models_path))["models"]}
     else:
         info = build_models(not args.placement_only)
     names = model_names()
 
-    est = FL.Estate()
-    cache = os.path.join(REPO, "build", "map", "canopy_2m.npy")
+    est = FL.Estate(est_dir)
+    cache = args.canopy_file or os.path.join(REPO, "build", "map", "canopy_2m.npy")
     if os.path.exists(cache):
         C = np.load(cache)
     else:
-        C = sample_canopy(est, args.chm_cache)
+        C = sample_canopy(est, args.chm_cache, shorten)
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         np.save(cache, C)
     print("canopy: %.2f km2 of trees (%.0f s)" % ((C >= TREE_MIN).sum() * est.cell ** 2 / 1e6, time.time() - t_start), flush=True)
@@ -541,11 +577,11 @@ def main():
     # The plantations as a mask on the grid, for the map's ground (build_ground.py: forest floor
     # where OpenStreetMap has open hill): "DIM1", u16 cols, u16 rows, u32 length, runs of
     # (u8 count - 1, u8 0 or 1) row by row from the north-west.
-    pm = FL.rle((blocks | (K == FL.FOREST)).astype(np.uint8))
+    pm = FL.rle((blocks | (K == FL.FOREST)).astype(np.uint8))   # (a baked map's ground is built before its trees: unused there)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "plantation.bin"), "wb") as f:
         f.write(b"DIM1" + struct.pack("<HHI", est.nx, est.nz, len(pm)) + pm)
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(seed)
     T = find_trees(est, C, forest, rng)
     R = restock(est, C, K == FL.FOREST, rng)
     young = np.concatenate([np.zeros(len(T), bool), np.ones(len(R), bool)])
@@ -578,8 +614,11 @@ def main():
     near_burn = FL.distance(burns, 15, est.cell)
     yard = sites.get("yard", {"x": 1e9, "z": 1e9})
     yard_d = np.hypot(T[:, 0] - yard["x"], T[:, 1] - yard["z"])
-    sp = species_for(est, T, rng, near_burn, forest, wood, yard_d)
+    sp = species_for(est, T, rng, near_burn, forest, wood, yard_d, region)
     sp[young] = "spruce"
+    if region == "east":
+        sp[young & (rng.uniform(0, 1, len(sp)) < 0.5)] = "pine"   # (restocked east with pine as often as spruce)
+    print("  region: %s" % region, flush=True)
 
     # Each tree: a variant of its species, scaled to its canopy height, yawed at random (hawthorns lean
     # away from the prevailing south westerly), its foot below the lowest ground under its trunk.
@@ -640,6 +679,8 @@ def main():
         total, flags.sum(), young.sum(), counts, nbytes / 1e6, OUT, time.time() - t_start))
 
     # A picture: green spruce, light green broadleaf, yellow larch, dark pine, on the relief.
+    if args.pack:
+        return
     try:
         sh = np.clip(0.55 + 2.5 * (est.H[:, 1:] - est.H[:, :-1]).mean() + (est.H - est.H.mean()) / 900, 0.3, 0.9)
         img = np.zeros(est.H.shape + (3,), np.float32) + (sh * 200)[..., None] if np.ndim(sh) == 2 else np.full(est.H.shape + (3,), 150, np.float32)

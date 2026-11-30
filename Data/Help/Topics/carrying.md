@@ -1,0 +1,40 @@
+---
+id: carrying
+title: Picking up, carrying and putting down
+section: The workshop
+order: 4
+keys: Left mouse, G, Mouse wheel, 1
+keywords: carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
+covers: Docs/Gear.md
+---
+Everything you can hold goes down the same way: a part off a truck, a jerry can, the hoist's remote, an axle stand. The shed's equipment can be moved about too: picked up and carried, or pushed if it's on wheels.
+
+## Picking up
+
+Look at the thing with empty hands (press **1** to put a tool away). The line above the hot bar says what **Left mouse** does.
+
+| Key | What |
+|---|---|
+| **Left mouse** | Pick it up |
+| **Left mouse** held, on something with wheels | Push it in front of you; let go of the button and it stays where it is |
+| **Mouse wheel** while pushing | Push it further out or bring it nearer |
+
+Carried: axle stands, the bench press, the generator, the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the welder, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
+
+## Putting down
+
+While you carry something, an **orange square** on the floor shows where it will go down: its size, turned as it will stand, with a notch on the side away from you.
+
+| Key | What |
+|---|---|
+| **Left mouse** or **G** | Put it down where the square is |
+| **Mouse wheel** up / down | Move the square further away / nearer |
+| **1** | Let go of it where you stand |
+
+Look down at the floor near you and the square goes where you look. It stops short of walls. A **red** square means something is in the way there (a truck, another part, someone): move it with the wheel or look somewhere else.
+
+Left mouse does what the thing is for first: a part goes on a truck at its place, a part hangs on a free hook in the blast or paint room, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.
+
+> On a controller: **A** picks up and puts down, **LB + A** puts down, the **D-pad right / left** moves the square.
+
+In co-op one person holds a thing at a time, and everyone sees it carried. Where equipment is put down is kept in your saved game ([[shed]], [[teardown]]).

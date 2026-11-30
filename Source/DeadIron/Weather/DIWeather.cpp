@@ -516,5 +516,5 @@ void UDIWeatherSpawner::OnWorldBeginPlay(UWorld& World)
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (World.SpawnActor<ADIWeather>(ADIWeather::StaticClass(), FTransform::Identity, P))
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: the level had none: one spawned"));
+		{ UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: the level had none: one spawned")); }
 }

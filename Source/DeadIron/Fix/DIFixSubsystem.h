@@ -57,8 +57,8 @@ public:
 	// A truck's kind's fixing (null until her kind's sim has loaded).
 	const FDIKindFix* For(const ADITruck* Truck);
 
-	void Register(UDIFixComponent* C) { Fixes.AddUnique(C); }
-	void Unregister(UDIFixComponent* C) { Fixes.Remove(C); }
+	void Register(UDIFixComponent* C);
+	void Unregister(UDIFixComponent* C);
 	const TArray<TWeakObjectPtr<UDIFixComponent>>& All() const { return Fixes; }
 
 	// Host: the condition the next truck is found in ("" for one of the yard's three at random).

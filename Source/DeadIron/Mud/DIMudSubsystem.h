@@ -73,6 +73,8 @@ private:
 	void Upload(FTruckMud& M);
 	void PlaceParts(ADITruck* Truck, FTruckMud& M);
 	int32 FreeTile() const;
+	// The packaged game's check (-DIPropCheck): four bog wheels spun in front of the eye, the fps with the pools full.
+	void Check(UWorld* World, double Dt);
 
 	UPROPERTY() TObjectPtr<ADIFlungMud> Drawn;
 	UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Atlas;
@@ -83,4 +85,8 @@ private:
 	bool bSaidHello = false;
 	double Clock = 0, LogClock = 0;
 	DeadIronSim::FMudFlingStats Logged;
+	double CheckAt = -1; // s of the check's verdict (<0: no check)
+	double CheckClock = 0, QuietTime = 0, BusyTime = 0;
+	int32 QuietFrames = 0, BusyFrames = 0, BusyBits = 0;
+	bool bChecked = false, bShot = false;
 };

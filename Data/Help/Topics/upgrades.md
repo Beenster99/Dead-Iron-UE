@@ -7,7 +7,7 @@ keywords: upgrades, booster, bolts, jacking places, upgrade, buy, money, purse, 
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
-noticeboard, the light switch, an engine stand and two axle stands. Everything else is an upgrade you
+noticeboard, the light switch and the parts book. Everything else is an upgrade you
 buy on the noticeboard's **Upgrades** page ([[noticeboard]]).
 
 Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
@@ -21,11 +21,14 @@ the battery charger go on the workbench). Others are listed as coming later, wit
 | **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
 | **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
 | **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, **E** waits for morning |
-| **Workbench and vice** | £250 | The bench, a vice, a toolbox and a pillar drill, and a booster pack always to hand by it |
+| **Workbench and vice** | £250 | The bench, a vice, a toolbox, the red tool chest and a pillar drill, and a booster pack always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
 | **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
-| **More axle stands** | £150 | Two more axle stands. Without them a truck in the shed can be held up at only two places at once; with them, four |
+| **Axle stands and engine stand** | £150 | Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, four |
+| **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
+| **Work lights** | £160 | Three portable lights for working late: tripod, wheeled flood and a low one for underneath ([[work-lights]]) |
+| **Generator** | £240 | A 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]) |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
 | **Shelving** | £160 | A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |

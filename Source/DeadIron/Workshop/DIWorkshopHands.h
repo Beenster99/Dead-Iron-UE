@@ -22,6 +22,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Gear/DICarryPlace.h"
 #include "Engine/NetSerialization.h"
 #include "Workshop/DISprayJob.h"
 #include "Workshop/DIWorkshopTypes.h"
@@ -70,8 +71,6 @@ public:
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
 
-	// The spray or blast job in this player's hands now (their own machine), or null.
-	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	// Host: a job's result onto a part's finish as a whole (one of her parts, or a loose one): from the
 	// sprayer's "that'll do", or the part's work map filling up. Given once for the same job until other
 	// work is laid on it. False (OutText: why) if it won't go on.
@@ -148,17 +147,14 @@ private:
 	FBoltLight Aimed;   // (Bolt -1: none)
 	void FindBoltLights(float Dt);
 	void DrawBoltLights(UCanvas* Canvas);
-	// Carrying a part, as Torque Shed (walker.gd carry_reach): where it goes down is shown as a square
-	// on the floor, arm's length plus CarryReach ahead (or where you look down at, near you), short of
-	// a wall; the mouse wheel (D-pad right / left) puts it further off or nearer. Orange: it'll go
-	// there; red: something's in the way (it's then put down in front of you).
-	float CarryReach = 0.f;
-	TWeakObjectPtr<ADILoosePart> CarryFor;
-	bool bCarryShown = false, bCarryOk = false;
-	FTransform CarryAt;           // where its bottom's middle goes, facing the way it's carried
-	FVector2D CarryHalf = FVector2D(30.0, 15.0);
-	void FindCarryDrop();
-	void DrawCarry(UCanvas* Canvas) const;
+	// Carrying a part, as Torque Shed (walker.gd carry_reach) and as every held thing (Gear/DICarryPlace):
+	// where it goes down is shown as a square on the floor, arm's length plus a reach ahead (or where you
+	// look down at, near you), short of a wall; the mouse wheel (D-pad right / left) puts it further off
+	// or nearer. Orange: it'll go there; red: something's in the way. Left mouse (or G) puts it down there,
+	// unless left mouse fits it to a truck or hangs it on a hook.
+	FDICarryPlace Carry;
+	// Left mouse was used this frame (fitted, hung): not also a put-down.
+	bool bWorkUsed = false;
 	// Jack pumping asked for (sent on a change).
 	float PumpSent = 0.f;
 	// The spray job and what it's on.
@@ -212,7 +208,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPump(UDITeardownComponent* T, int32 Wheel, float Rate);
 	UFUNCTION(Server, Reliable)
-	void ServerFill(UDITeardownComponent* T, FName Part, ADILoosePart* L, float Held);
+	void ServerFill(UDITeardownComponent* T, FName Part, ADILoosePart* L, float HeldFor);
 	UFUNCTION(Server, Reliable)
 	void ServerPush(ADIEngineCrane* C);
 	UFUNCTION(Server, Reliable)

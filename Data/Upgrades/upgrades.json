@@ -154,10 +154,10 @@
   },
   {
    "id": "axle_stands",
-   "name": "More axle stands",
+   "name": "Axle stands and engine stand",
    "group": "Tools and bench",
    "price": 150,
-   "gives": "Two more axle stands. Without them a truck in the shed can be held up at only two places at once; with them, at four, so even a six-wheeler can have every wheel off.",
+   "gives": "Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, at four, so even a six-wheeler can have every wheel off.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -166,6 +166,36 @@
     "x": 2,
     "reach": 1500
    }
+  },
+  {
+   "id": "body_press",
+   "name": "Bench press",
+   "group": "Tools and bench",
+   "price": 350,
+   "gives": "A 30 ton press with V-blocks: bent parts that are off the truck are pumped straight in it.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "work_lights",
+   "name": "Work lights",
+   "group": "Comfort and light",
+   "price": 160,
+   "gives": "Three portable lights for working late: a tripod light, a wheeled flood light and a low light for underneath. Each has its own switch.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "generator",
+   "name": "Generator",
+   "group": "Comfort and light",
+   "price": 240,
+   "gives": "A 2 kW diesel generator on a frame, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
   },
   {
    "id": "compressor",

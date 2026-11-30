@@ -26,7 +26,9 @@ public class DeadIron : ModuleRules
 			// Weather/DICloudGuard and DIWeatherFx read GRHIGlobals.
 			"RHI",
 			// Pad/DIPlayStationPad: a DualSense or DualShock 4 read as a game input device.
-			"InputDevice" });
+			"InputDevice",
+			// Mud/DIMudSubsystem (ENQUEUE_RENDER_COMMAND) and Ground/DIGroundLookTest (FlushRenderingCommands).
+			"RenderCore" });
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{

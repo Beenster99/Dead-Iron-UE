@@ -133,12 +133,12 @@ void SDIShopRadioPage::RebuildList()
 		const bool bCan = bIn && Price <= Purse;
 		FString Name = RS(I->Name);
 		if (!I->KindName.empty() && F.Kind.empty()) Name += TEXT(", ") + RS(I->KindName);
-		const FString Tag = !bIn ? FString(TEXT("out today")) : RMoney(Price);
+		const FString PriceTag = !bIn ? FString(TEXT("out today")) : RMoney(Price);
 		ListBox->AddSlot().AutoHeight().Padding(0.f, 1.f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(Name)).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper)]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f)[SNew(STextBlock).Text(FText::FromString(Tag)).Font(DIBoardPages::Font(12, true)).ColorAndOpacity(bCan ? DIBoardPages::Good : DIBoardPages::Bad)]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f)[SNew(STextBlock).Text(FText::FromString(PriceTag)).Font(DIBoardPages::Font(12, true)).ColorAndOpacity(bCan ? DIBoardPages::Good : DIBoardPages::Bad)]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
 				SNew(SButton)

@@ -135,6 +135,20 @@ void ADIEstate::OnLevelAdded(ULevel* Level, UWorld* World)
 	}
 }
 
+void ADIEstate::AdoptTerrain(UPrimitiveComponent* Terrain)
+{
+	if (!Terrain) return;
+	if (!GroundMid)
+	{
+		GroundBase = Terrain->GetMaterial(0);
+		if (!GroundBase) return;
+		GroundMid = UMaterialInstanceDynamic::Create(GroundBase, this, TEXT("MID_EstateGround"));
+		if (UGroundMemorySubsystem* Mem = UGroundMemorySubsystem::Get(this)) Mem->AddGroundMaterial(GroundMid);
+		UE_LOG(LogDIEstate, Log, TEXT("The ground's material: shared by the chunks built at run time"));
+	}
+	if (Terrain->GetMaterial(0) != GroundMid) Terrain->SetMaterial(0, GroundMid);
+}
+
 void ADIEstate::ShareWith(AActor* Actor)
 {
 	if (!Actor || !GroundMid) return;

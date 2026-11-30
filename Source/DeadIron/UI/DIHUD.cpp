@@ -2,12 +2,15 @@
 
 #include "UI/DIPrompts.h"
 
+#include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
+#include "MapBaker/DIMapTransfer.h"
 #include "Net/DISession.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "Engine/World.h"
+#include "GameFramework/Character.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/App.h"
 
@@ -42,17 +45,31 @@ void ADIHUD::DrawHUD()
 	const float Cx = Canvas->ClipX * 0.5f, Cy = Canvas->ClipY * 0.5f;
 	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), Cx - 2.f, Cy - 2.f, 4.f, 4.f);
 
-	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu.
+	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu. Its keys
+	// are the seat's while the player drives (a pawn that isn't the walker is a truck).
+	FDIPrompts::SetDriving(PC && PC->GetPawn() && !PC->GetPawn()->IsA(ACharacter::StaticClass()));
 	if (PC && PC->IsMenuUp()) FDIPrompts::Draw(nullptr);
 	else FDIPrompts::Draw(Canvas);
 
 	// Where the help is (Help/SDIHelpScreen.h), small in the bottom right corner.
 	if (!(PC && PC->IsMenuUp()))
 	{
-		const FString HelpHint = TEXT("F1  help");
+		// (Its key or button for the device in use, drawn as the prompts' are.)
+		const FString HelpHint = FDIPrompts::Key(EDIKey::Help) + TEXT("  help");
+		const float HScale = FMath::Max(1.f, FDIPrompts::ScaleFor(Canvas->ClipY) * 0.85f);
 		float HW = 0.f, HH = 0.f;
-		GetTextSize(HelpHint, HW, HH, Small, 1.f);
-		DrawText(HelpHint, FLinearColor(1.f, 1.f, 1.f, 0.45f), Canvas->ClipX - HW - 12.f, Canvas->ClipY - HH - 10.f, Small, 1.f);
+		GetTextSize(TEXT("Ag"), HW, HH, Small, HScale);
+		HW = FDIPrompts::DrawLine(Canvas, Small, HelpHint, 0.f, 0.f, FLinearColor::White, HScale, false);
+		FDIPrompts::DrawLine(Canvas, Small, HelpHint, Canvas->ClipX - HW - 12.f, Canvas->ClipY - HH - 10.f, FLinearColor(1.f, 1.f, 1.f, 0.7f), HScale);
+	}
+
+	// Joining a map the host made: fetching it (MapBaker/DIMapTransfer.h), big in the middle.
+	const FString Fetch = UDIMapTransfer::StatusLine();
+	if (!Fetch.IsEmpty())
+	{
+		float W = 0.f, H = 0.f;
+		GetTextSize(Fetch, W, H, Small, 1.5f);
+		DrawText(Fetch, FLinearColor::White, (Canvas->ClipX - W) * 0.5f, Canvas->ClipY * 0.4f, Small, 1.5f);
 	}
 
 	// Hosting: how friends join, for the first minute (after that, in the Esc menu).

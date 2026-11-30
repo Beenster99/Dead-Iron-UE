@@ -1,0 +1,107 @@
+# The map baker
+
+Players bake a real square of Britain into a Dead Iron map, host it, and their friends' games fetch it.
+The design (stages M0 to M5) is in the map baker PDF the project keeps beside the plan; this page is how
+the parts in the repository fit.
+
+| Part | Where | Stage |
+| --- | --- | --- |
+| Map packs: one map-file format the whole game reads | `Sim/Map/MapPack`, `Map/DIMaps`, Docs/Map.md "Map packs" | M0 |
+| Drawing a baked map at load (ground chunks, water, layer weights) | `Sim/Map/GroundMesher`, `MapBaker/DIBakedGround`, `/Game/Maps/Baked`, Docs/Map.md "Drawing a baked map" | M1 |
+| The bake: real data to a pack | `Tools/mapbaker/bake.py` | M2 |
+| The Make a Map menu, map files, the game's Python | `MapBaker/DIMapBakeJob`, `UI/DIMenus` (Make a Map pages), `Tools/mapbaker/mapfile.py`, `Tools/release/package.ps1` | M3 |
+| Hosting: joiners fetch the host's map | `Sim/Map/MapTransfer`, `MapBaker/DIMapTransfer`, `MapBaker/DIBakedGround` (replicated map) | M4 |
+| The shed on a baked map, the tree regions | `Data/Shed/layout.json` (`baked`), `Tools/shed/ue_shed.py`, `Tools/map/make_trees.py` (`region_of`) | M5 |
+
+## A bake
+
+    python -I Tools/mapbaker/bake.py --name "My Grampians" --lat 57.0 --lon -3.4 --size 6000 --shorten 0.75
+
+The game will run this from the Make a map menu with the Python it ships with. Progress comes out as
+`BAKE <percent> <what>` lines, then `BAKE DONE <folder>` or `BAKE FAILED <why>`.
+
+1. **The square.** 4, 6, 8 or 10 km of game, centred on the place's whole kilometre. A shortening of
+   0.75 or 0.5 draws a real square 1/0.75 or 2 times as wide into it (heights kept), for less empty driving.
+   Everything is on the *game grid*: National Grid squashed about the middle, so Tools/map works unchanged.
+2. **OpenStreetMap** for the real square (Overpass, or OpenStreetMap's own API in pieces when Overpass is
+   busy), squashed onto the game grid as `osm.json`.
+3. **Heights**, best survey first for each metre: Scotland's national LiDAR (50 cm), its earlier phases
+   (50 cm, 1 m), then Copernicus GLO-30 (30 m) with detail from the map's seed wherever no LiDAR covers
+   (most of the Cairngorms). The LiDAR fades into the fill over 100 m (`SEAM`) so no step shows.
+4. **The yard**: level ground near the middle, 44 to 62 m beside a track and not on a burn, facing the track.
+5. **Tools/map/build_ground.py** shapes it with the estate's own tables: burns, tracks, bridges, fords,
+   softness, the yard's pad. Heights are stored in 1 cm steps, or 2 cm where hills span 655 m or more.
+6. **map.json**: baked, drawn in `/Game/Maps/Baked`, with the seed, shortening, place and credits.
+7. **Trees and ground plants**: `Tools/map/make_trees.py --pack` and `make_foliage.py --pack`, the estate's
+   own tree models and plant communities, placed from Meta's 1 m canopy height map over the pack's ground
+   and from its seed (`Trees/`, `Foliage/`, read by the same `ADIFoliage` and `ADIFoliageCover`). The species
+   follow the map's region (`region_of`, from where it is): east of the Great Glen and north of the Highland
+   line (Deeside, Speyside, the Cairngorms, Atholl, Rannoch) the old pinewood's rules, plantations half Scots
+   pine, woods pine and birch, pine seeding onto the moor; everywhere else Kintyre's (mostly Sitka).
+
+Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
+to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.
+
+Packs stay centred on their square's middle (Tools/map assumes it). The baked level carries its yard rig
+(starts, truck bay, title camera) to the pack's `sites.yard` at load rather than the baker shifting the
+field (Docs/Map.md "The yard rig").
+
+## The shed
+
+Every baked map starts in the estate's shed (Docs/Shed.md): `baked` in `Data/Shed/layout.json` is the
+`estate` entry again (`like`), with its upgrades and its blast and paint rooms, in `/Game/Maps/Baked` round
+the estate's yard where the estate places it. `ue_shed.py` (run after `ue_build_baked.py`) makes every actor
+it places there movable and tags it `DIYardRig` (`rig_tag`), so the shed goes with the starts and the bay
+to the map's own yard at load. The yard's pad (34 m round) holds it, and no tree stands within 38 m.
+The work lights (Data/Lights) aren't stood on baked maps yet.
+
+## In the game
+
+**Make a Map** on the title (Docs/Menus.md): Name, Place (a place's name found through OpenStreetMap's
+Nominatim, a grid reference, or "lat, lon"), Size, Distances, Seed, Bake. `FDIMapBakeJob` runs
+`bake.py --find <place>` with the game's own Python in the background and reads its `BAKE` lines; the menu
+shows the percentage and step, and can stop it. A finished map is in Start Solo's Map choice: the choice
+is `/Game/Maps/Baked?DIMap=<id>` (`FDIMaps::ChoicePath`), which `FDIMaps::ForWorld` reads back from the
+travel URL, and a save remembers it the same way. Host Game offers them too (below).
+
+**The game's Python**: `Tools/release/package.ps1` makes `Python/` (Python's embeddable build with numpy and
+Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/DefaultGame.ini` stages
+`Python/`, `Tools/map` and `Tools/mapbaker` beside the packaged game.
+
+## Map files
+
+My maps > **Export** writes `<id>.dimap` (a zip of the pack, `mapfile.py export`) to Documents\Dead Iron
+maps; **Import a map** lists the .dimap files there and adds one (`mapfile.py import`). Import refuses a
+file that isn't one baked map, any path out of its folder, or a different map with the same id.
+
+## Hosting
+
+Host Game offers made maps. The host's `ADIBakedGround` replicates the map's id, name, fingerprint
+(`FDIMaps::FingerprintOf`, FNV-1a 64 of every file but map.json) and packed size to everyone. A joiner arrives
+in `/Game/Maps/Baked` not knowing the map, so it draws no ground, and its controller's `UDIMapTransfer`:
+
+1. finds the map on its own PC (`FDIMaps::FindBaked`: the same id, or `<id>-<fp>` from an earlier fetch,
+   with the same fingerprint), or
+2. fetches it from the host over the game connection: the host packs the folder once (`PackMapFolder`, a
+   simple DIMX blob), the joiner asks for 16 KB pieces, 4 at a time (a channel holds 256 unacknowledged bunches), by reliable RPCs. The screen says
+   "Fetching <name> from the host: n%". At the game's 200 KB/s a 45 MB map takes about four minutes.
+   `UnpackMapFolder` checks every path stays in the folder; the fingerprint is checked before the map is
+   kept in Saved/Maps. A different map of the same id already on the joiner's PC stays: the fetched one is
+   kept as `<id>-<fp>`, named "<name> (a friend's)".
+3. joins again with the map chosen (`FDIMaps::SetBakedMap`, `ClientTravel` to the host), so everything on
+   the joiner reads the right map from the start.
+
+`SimTest/Map/map_transfer_test.cpp` checks the pack and unpack (round trip, bad paths, cut-short blobs).
+
+## Licences
+
+LiDAR for Scotland: Scottish Government, Open Government Licence v3.0. Copernicus DEM GLO-30: ESA, free
+use with credit. OpenStreetMap: ODbL 1.0. Each pack's `credits` lists the ones its bake used, and the game
+shows them with the map.
+
+## Checks
+
+`Tools/mapbaker/test_bake.py` (CI's Map baker job) runs offline: grid letters and tile names, the
+shortening, tile sampling, the seam, the seed's detail, the yard, and a whole bake on a made-up hillside
+(with a made-up canopy), which `SimTest/Map/baked_pack_check.cpp` then reads with the game's own readers:
+ground, trees and ground plants.

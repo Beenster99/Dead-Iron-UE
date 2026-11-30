@@ -38,6 +38,9 @@ SHED = os.path.join(ROOT, "Data", "Shed")
 FETCHED = os.path.join(ROOT, "build", "shed")
 DEST = "/Game/Shed/Props"
 MATS = "/Game/Shed/Materials"
+# Glass (glass_master): its tint is darkened by GLASS_BODY and its opacity thinned by GLASS_SEE.
+GLASS_BODY = 0.25
+GLASS_SEE = 0.45
 TAG = "DIShed"
 CUBE = "/Engine/BasicShapes/Cube"
 
@@ -223,11 +226,18 @@ def glass_master():
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     try_set(m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
     tint = expr(m, unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name="Tint", default_value=unreal.LinearColor(0.85, 0.9, 0.9, 1.0))
-    mel.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # Clear glass has almost no colour of its own (what shows on it is the reflection), and a pale body
+    # reads as milky under Unreal's translucency: the tint is kept dark (GLASS_BODY) and the opacity
+    # each surface asks for is thinned (GLASS_SEE), so windows read clearly see-through.
+    body = expr(m, unreal.MaterialExpressionMultiply, -300, 0, const_b=GLASS_BODY)
+    link(tint, "", body, "A")
+    mel.connect_material_property(body, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = expr(m, unreal.MaterialExpressionScalarParameter, -500, 150, parameter_name="Rough", default_value=0.03)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     op = expr(m, unreal.MaterialExpressionScalarParameter, -500, 300, parameter_name="Opacity", default_value=0.25)
-    mel.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    see = expr(m, unreal.MaterialExpressionMultiply, -300, 300, const_b=GLASS_SEE)
+    link(op, "", see, "A")
+    mel.connect_material_property(see, "", unreal.MaterialProperty.MP_OPACITY)
     spec = expr(m, unreal.MaterialExpressionConstant, -500, 400, r=1.0)
     mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     mel.recompile_material(m)
@@ -510,8 +520,17 @@ def static_only():
     (Poly Haven's rusted wheel rim does on UE 5.8): every mesh static, no animations."""
     try:
         p = unreal.InterchangeGenericAssetsPipeline()
-        mp = p.get_editor_property("mesh_pipeline")
-        mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        # (UE 5.8 keeps the mesh type on the common meshes properties, not the mesh pipeline.)
+        try:
+            p.get_editor_property("common_meshes_properties").set_editor_property(
+                "force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        except Exception:  # noqa: BLE001 - older engines: on the mesh pipeline
+            mp = p.get_editor_property("mesh_pipeline")
+            mp.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+        try:
+            p.get_editor_property("mesh_pipeline").set_editor_property("import_skeletal_meshes", False)
+        except Exception:  # noqa: BLE001
+            pass
         try:
             p.get_editor_property("animation_pipeline").set_editor_property("import_animations", False)
         except Exception:  # noqa: BLE001 - only the mesh type matters
@@ -771,6 +790,9 @@ def anchor_of(shed, level):
     return act.get_actor_location(), act.get_actor_rotation().yaw + float(a.get("yaw", 0.0))
 
 
+_SHELL_SKINS = {}
+
+
 def shell_skin(skin, shed_name, ground_z, skins):
     """The skin for a shell block: skins.json's, or for one with a lower scan (the blockwork dado, below a
     world height), MI_Skin_<skin>_<shed>: the same with its LowerTop raised to this shed's ground (the
@@ -779,11 +801,24 @@ def shell_skin(skin, shed_name, ground_z, skins):
     base = skins.get(skin)
     if base is None or not s.get("lower") or abs(ground_z) < 0.5:
         return base
+    # Reused, not made afresh per block: new_asset deletes the old one, and every block already given it
+    # was left on no material (the engine's grid: the packaged props test's checker).
+    path = MATS + "/MI_Skin_%s_%s" % (skin, shed_name)
+    if path in _SHELL_SKINS:
+        return _SHELL_SKINS[path]
     mi = new_asset("MI_Skin_%s_%s" % (skin, shed_name), MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    if mi is None and eal.does_asset_exist(path):
+        mi = unreal.load_asset(path)
+    _SHELL_SKINS[path] = mi
     mi.set_editor_property("parent", base)
     mel.set_material_instance_scalar_parameter_value(mi, "LowerTop", ground_z + float(s["lower"]["top"]))
     eal.save_loaded_asset(mi)
     return mi
+
+
+def mobility_of(shed):
+    """Static, but movable in a shed the game moves at load (rig_tag: a baked map's, carried to its yard)."""
+    return unreal.ComponentMobility.MOVABLE if shed.get("rig_tag") else unreal.ComponentMobility.STATIC
 
 
 def build_shell(name, shed, world, ayaw, ground_z, skins):
@@ -805,7 +840,7 @@ def build_shell(name, shed, world, ayaw, ground_z, skins):
             problem("%s: no skin %s for %s" % (name, b.get("skin"), b["label"]))
         else:
             c.set_material(0, mat)
-        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        c.set_editor_property("mobility", mobility_of(shed))
         c.set_collision_profile_name("BlockAll")
         n += 1
     return n
@@ -813,6 +848,10 @@ def build_shell(name, shed, world, ayaw, ground_z, skins):
 
 def dress(name, shed, ready, frame, skins):
     if not eal.does_asset_exist(shed["map"]):
+        if shed.get("rig_tag"):
+            # (The baked maps' level comes from Tools/mapbaker/ue_build_baked.py, which runs before this.)
+            warn("%s: no level %s yet (run Tools/mapbaker/ue_build_baked.py, then this again)" % (name, shed["map"]))
+            return 0
         problem("%s: no level %s (build it first)" % (name, shed["map"]))
         return 0
     levels.load_level(shed["map"])
@@ -877,7 +916,7 @@ def dress(name, shed, ready, frame, skins):
             tag(a, t)   # (what the game finds it by: DINoticeboard)
         try_set(a, "is_spatially_loaded", False)   # World Partition: always loaded, so the next run finds it
         c = a.get_component_by_class(unreal.StaticMeshComponent)
-        c.set_editor_property("mobility", unreal.ComponentMobility.STATIC)
+        c.set_editor_property("mobility", mobility_of(shed))
         if it["collide"] == "none":
             c.set_collision_profile_name("NoCollision")
         else:
@@ -906,6 +945,18 @@ def dress(name, shed, ready, frame, skins):
         try_set(lc, "source_radius", 12.0)
         try_set(lc, "cast_shadows", True)
         lit += 1
+    rig = shed.get("rig_tag")
+    if rig:
+        # Everything placed goes with the yard rig: ADIBakedGround carries it to the map's own yard at load.
+        rigged = 0
+        for a in actors_sub.get_all_level_actors():
+            if has_tag(a, TAG):
+                tag(a, rig)
+                root = a.get_editor_property("root_component")
+                if root:
+                    try_set(root, "mobility", unreal.ComponentMobility.MOVABLE)
+                rigged += 1
+        log("%s: %d actors tagged %s (carried to the map's yard at load)" % (name, rigged, rig))
     levels.save_current_level()
     # A World Partition level (the estate) keeps each actor in its own package: save those too.
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

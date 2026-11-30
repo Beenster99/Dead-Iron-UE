@@ -1,0 +1,58 @@
+// Moving things by hand (Source/DeadIron/Sim/Gear/Gear.h) against the real data.
+#include "simtest.h"
+
+#include <cmath>
+#include <string>
+
+#include "Gear/Gear.h"
+#include "Vehicle/SimJson.h"
+
+using namespace DeadIronGear;
+
+int main()
+{
+	SIMTEST_SECTION("Data/Gear/gear.json");
+	DeadIronSim::Json J;
+	std::string Err;
+	SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Gear/gear.json", J, &Err), "gear.json parses");
+	Table T;
+	SIMTEST_CHECK(ReadTable(J, T, &Err), "gear.json reads (every kind named, carry or push)");
+	if (!Err.empty()) std::printf("       %s\n", Err.c_str());
+	const Kind* Stand = T.Find("axle_stand");
+	const Kind* Press = T.Find("body_press");
+	const Kind* Chest = T.Find("metal_tool_chest");
+	const Kind* EngineStand = T.Find("engine_stand");
+	SIMTEST_CHECK(Stand && Stand->Move == EMove::Carry, "axle stands are carried");
+	SIMTEST_CHECK(Press && Press->Move == EMove::Carry, "the bench press is carried");
+	SIMTEST_CHECK(Chest && Chest->Move == EMove::Push, "the tool chest is pushed (castors)");
+	SIMTEST_CHECK(EngineStand && EngineStand->Move == EMove::Push, "the engine stand is pushed (castors)");
+	DeadIronSim::Json Bad;
+	SIMTEST_CHECK(DeadIronSim::Json::Parse("{\"kinds\": {\"x\": {\"name\": \"x\", \"move\": \"throw\"}}}", Bad), "a bad row parses");
+	Table B;
+	SIMTEST_CHECK(!ReadTable(Bad, B), "a move that isn't carry or push is refused");
+
+	SIMTEST_SECTION("The square");
+	SIMTEST_NEAR(StepReach(0, 1), ReachStep, 1e-9, "a notch up puts it a step further");
+	SIMTEST_NEAR(StepReach(0, -5), ReachMin, 1e-9, "never nearer than ReachMin");
+	SIMTEST_NEAR(StepReach(ReachMax, 3), ReachMax, 1e-9, "never further than ReachMax");
+	SIMTEST_NEAR(SquareAhead(20, 0), ArmCm + 20, 1e-9, "at arm's length beyond half its depth");
+	SIMTEST_CHECK(SquareAhead(20, 100) > SquareAhead(20, 0), "the wheel moves the square further away");
+	SIMTEST_CHECK(HostCanPutDown(SquareAhead(30, ReachMax), 0, -40, 30), "the furthest square is allowed");
+	SIMTEST_CHECK(!HostCanPutDown(900, 0, 0, 30), "9 m away is refused");
+	SIMTEST_CHECK(!HostCanPutDown(100, 0, 400, 30), "4 m up is refused");
+
+	SIMTEST_SECTION("Pushing");
+	const Pose Me{100, 200, 90};
+	const Pose Want = PushedAt(Me, 30, 0, 0);
+	SIMTEST_NEAR(Want.X, 100, 1e-6, "pushed straight ahead (x)");
+	SIMTEST_NEAR(Want.Y, 200 + ArmCm + 30, 1e-6, "pushed straight ahead, arm's length beyond half its depth");
+	SIMTEST_NEAR(PushedAt(Me, 30, 0, 45).Yaw, 135, 1e-6, "it keeps the turn it had to you when taken");
+	SIMTEST_CHECK(PushedAt(Me, 30, 100, 0).Y > Want.Y, "the wheel pushes it further out");
+	SIMTEST_NEAR(StepPushReach(PushReachMax, 2), PushReachMax, 1e-9, "push reach kept to its range");
+	Pose P{0, 0, 170};
+	const Pose Goal{100, 0, -170};
+	for (int i = 0; i < 120; ++i) P = Follow(P, Goal, 1.0 / 60.0);
+	SIMTEST_NEAR(P.X, 100, 1.0, "it rolls up to where it's wanted within 2 s");
+	SIMTEST_CHECK(std::fabs(Wrap(P.Yaw - Goal.Yaw)) < 1.0, "turning the short way round");
+	return SimTest::Finish("gear_test");
+}

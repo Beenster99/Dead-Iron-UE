@@ -29,7 +29,7 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
   | Rubber | `rubber` | never quite black, a brownish perished bloom, matt, a fine bumpy skin; **and the tyre squash** |
   | Canvas | `canvas` | a plain weave (3.2 mm threads) on whichever face of the part's box it faces most, soft creases, stains |
   | Wood | `wood` | planks along her length with warped grain, weathered silver-grey, dark seams every 14 cm |
-  | Glass | `glass` | translucent (surface lighting, two sided), patches of road film, the old glass's faint waviness |
+  | Glass | `glass` | translucent (surface lighting, two sided), clear: a dark smooth body (a tenth of its tint), opacity the .glb's 0.35 x `GLASS_ALPHA` 0.3 (about 0.1 a face), a few thin patches of road film (at most 0.4), the old glass's faint waviness. The shed's and estate's glass masters (`M_PropGlass`, `M_EnvGlass`) likewise darken their tint by `GLASS_BODY` 0.25 and thin their opacity by `GLASS_SEE` 0.45 |
   | Lens | `lamp_lens`, `lamp_red`, `lamp_amber` | pressed block-pattern glass (vertical flutes, cross bars), deep and glossy; `Lit` makes it glow its colour |
 
   Each part keeps Dead Iron's own shade: the script makes an instance,

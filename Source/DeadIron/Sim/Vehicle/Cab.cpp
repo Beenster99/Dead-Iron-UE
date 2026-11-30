@@ -1,6 +1,8 @@
 // Docs/CabView.md. A kind's driving seat (Cab.h).
 #include "Vehicle/Cab.h"
 
+#include <cmath>
+
 #include "Vehicle/SimJson.h"
 
 namespace DeadIronSim
@@ -23,6 +25,13 @@ bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out)
 		CabSeat S;
 		S.Eye = Vec(K.Get("eye"));
 		S.PassengerEye = Vec(K.Get("passengerEye"), V3(-S.Eye.x, S.Eye.y, S.Eye.z));
+		if (const Json* W = K.Get("steering"); W && W->IsObject())
+		{
+			S.Wheel.bHas = true;
+			S.Wheel.Centre = Vec(W->Get("centre"));
+			S.Wheel.Tilt = W->Num("tilt");
+			S.Wheel.Radius = W->Num("radius", S.Wheel.Radius);
+		}
 		if (const Json* C = K.Get("controls"); C && C->IsArray())
 			for (const Json& E : C->A)
 			{
@@ -36,6 +45,17 @@ bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out)
 		Out[Kind] = S;
 	}
 	return !Out.empty();
+}
+
+V3 CabWheel::Face() const { return V3(0.0, -std::sin(Tilt), std::cos(Tilt)); }
+V3 CabWheel::Twelve() const { return V3(0.0, std::cos(Tilt), std::sin(Tilt)); }
+V3 CabWheel::Rim(double Clock) const { return Centre + Twelve() * (Radius * std::cos(Clock)) + V3(1.0, 0.0, 0.0) * (Radius * std::sin(Clock)); }
+
+const CabControl* CabSeat::Find(const std::string& Id) const
+{
+	for (const CabControl& C : Controls)
+		if (C.Id == Id) return &C;
+	return nullptr;
 }
 
 bool ReadCabsFile(const std::string& Path, std::map<std::string, CabSeat>& Out, std::string* Error)

@@ -66,12 +66,13 @@ struct FDITruckControls
 	UPROPERTY() bool bMaster = false;
 	UPROPERTY() bool bStarter = false;
 	UPROPERTY() bool bStop = false;
+	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -201,12 +202,14 @@ public:
 	bool ShownRunning() const { return Snap.bRunning; }
 	bool ShownCranking() const { return Snap.bCranking; }
 	const FDITruckControls& ShownControls() const { return Snap.Controls; }
+	const FDITruckSnap& ShownSnap() const { return Snap; }   // (TruckSound/DITruckSound: her springs, wheels, speed)
 	// Every machine: her engine's and her own events as they arrive (DeadIronSim::ETruckEvent bits).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnTruckEvents, int32 /*Events*/);
 	FOnTruckEvents OnEvents;
 	// Hands-off tests (Fix/DIFixTest), on her driver's own machine: her switches and levers as the keys
 	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
 	FDITruckControls& TestControls() { return Want; }
+	void TestView(bool bCab) { ApplyView(bCab); }   // (Pad/DIPadTest: the chase camera's look)
 	void TestPedals(float Throttle, float Brake, float Steer) { ThrottleIn = Throttle; BrakeIn = Brake; SteerIn = Steer; }
 	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
@@ -231,6 +234,9 @@ public:
 	bool IsTrailer() const { return SimPtr && SimPtr->Spec().Trailer; }
 	// How many of her model's part meshes are drawn (0: she is drawn as boxes, her meshes not found).
 	int32 ModelParts() const { return Parts.Num(); }
+	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
+	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
+	TArray<FString> PartsNotShown() const;
 	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
 	DeadIronSim::HitchState Hitch;
 
@@ -259,6 +265,8 @@ private:
 	// Her part meshes by id, and the running gear that moves.
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
+	// The parts on her as she comes (vehicle.json: not add-ons, not left off), mesh or no mesh.
+	TArray<FName> ComesWith;
 	struct FAxleDraw
 	{
 		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)

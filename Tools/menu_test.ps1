@@ -34,7 +34,9 @@ $Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash")
 $Run1 = @(
 	"wipe", "still",
 	"settings", "expect:page=SETTINGS", "still",
-	"graphics", "still", "sweep", "back",
+	"graphics", "still", "sweep",
+	"set:Draw_distance=-4", "expect:cvar=di.FoliageCull/0.80", "expect:cvar=di.TreeNearScale/0.80", "expect:cvar=r.ViewDistanceScale/0.80",
+	"set:Draw_distance=+4", "expect:cvar=di.FoliageCull/1.00", "back",
 	"sound", "sweep", "back",
 	"controller", "sweep",
 	"keys", "still", "bind:Drop=J", "expect:key=Drop/J", "bind:Jump=pad:LB+Gamepad_FaceButton_Top", "expect:pad=Jump/LB_+_Y", "expect:pad=Starter/LB_+_A", "back",

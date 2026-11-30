@@ -16,8 +16,11 @@ constexpr float LoadGain = 0.7f, LoadCurve = 1.3f, LoadRpm = 1500.f, LoadFollow 
 constexpr float StarterRpm = 200.f, StarterMin = 0.3f, StarterMax = 1.3f, StarterGain = 0.55f;
 constexpr float GearClunk = 0.9f;
 constexpr float MissDip = 0.6f;
-constexpr float Click = 0.6f;
 constexpr float Cylinders = 6.f;
+// With her pipes playing (config.audio.engine.pipes.loops, .roar; highFade): how much of the recordings is heard.
+constexpr float PipedLoops = 0.6f, PipedRoar = 0.5f, FadeFrom = 0.95f, FadeTo = 1.18f, FadeKeep = 0.12f;
+// The tone opens with the load (config.audio.engine.tone): a lowpass at 3,200 Hz light, 10,000 at full rack.
+constexpr float ToneLight = 3200.f, ToneFull = 10000.f;
 // Heard out to this far (cm), full within the inner.
 constexpr float Inner = 400.f, Falloff = 6000.f;
 
@@ -92,10 +95,18 @@ void UDIEngineAudio::Build()
 	{
 		UAudioComponent* V = MakeVoice(SoundOf(TEXT("Fix"), L.Name), FName(*FString::Printf(TEXT("Engine_%s"), L.Name)));
 		Voices.Add(V);
-		if (V) V->Play(FMath::FRandRange(0.f, 4.f));
+		if (V)
+		{
+			V->SetLowPassFilterEnabled(true);
+			V->Play(FMath::FRandRange(0.f, 4.f));
+		}
 	}
 	Load = MakeVoice(SoundOf(TEXT("Fix"), TEXT("load")), TEXT("Engine_load"));
-	if (Load) Load->Play(FMath::FRandRange(0.f, 8.f));
+	if (Load)
+	{
+		Load->SetLowPassFilterEnabled(true);
+		Load->Play(FMath::FRandRange(0.f, 8.f));
+	}
 	Starter = MakeVoice(SoundOf(TEXT("Fix"), TEXT("starter")), TEXT("Engine_starter"));
 	if (Starter) Starter->Play();
 }
@@ -165,24 +176,35 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			W[I] = FMath::Cos(U * UE_PI * 0.5f);
 			W[I + 1] = FMath::Sin(U * UE_PI * 0.5f);
 		}
+		// Under the pipes: quieter, and fading out above the top loop's speed (the pipes carry her there).
+		float Share = 1.f, Roar = 1.f;
+		if (bPiped)
+		{
+			const float Hi = FMath::Clamp((Rpm / Loops[3].Rpm - FadeFrom) / (FadeTo - FadeFrom), 0.f, 1.f);
+			Share = PipedLoops * (1.f - Hi * (1.f - FadeKeep));
+			Roar = PipedRoar * (1.f - Hi * (1.f - FadeKeep));
+		}
+		Tone = Toward(Tone, ToneLight + (ToneFull - ToneLight) * (bRunning ? FMath::Clamp(Rack, 0.f, 1.f) : 0.f), 0.08f, Dt);
 		const float Tau = bMiss ? 0.012f : 0.04f;
 		for (int32 I = 0; I < 4 && I < Voices.Num(); ++I)
 		{
-			Vol[I] = Toward(Vol[I], Volume * Loops[I].Gain * Alive * W[I], Tau, Dt);
+			Vol[I] = Toward(Vol[I], Volume * Share * Loops[I].Gain * Alive * W[I], Tau, Dt);
 			Rate[I] = Toward(Rate[I], FMath::Clamp(Rpm / Loops[I].Rpm, RateMin, RateMax), 0.03f, Dt);
 			if (UAudioComponent* V = Voices[I])
 			{
 				V->SetVolumeMultiplier(FMath::Max(Vol[I], 0.001f));
 				V->SetPitchMultiplier(Rate[I]);
+				V->SetLowPassFilterFrequency(Tone);
 			}
 		}
 		// Working hard: the roar that comes with the fuel; mostly noise, so its pitch follows the revs part of the way.
-		Vol[4] = Toward(Vol[4], bRunning ? Volume * LoadGain * FMath::Pow(FMath::Clamp(Rack, 0.f, 1.f), LoadCurve) : 0.f, 0.08f, Dt);
+		Vol[4] = Toward(Vol[4], bRunning ? Volume * Roar * LoadGain * FMath::Pow(FMath::Clamp(Rack, 0.f, 1.f), LoadCurve) : 0.f, 0.08f, Dt);
 		Rate[4] = Toward(Rate[4], FMath::Clamp(FMath::Pow(FMath::Max(Rpm, 1.f) / LoadRpm, LoadFollow), 0.6f, 1.6f), 0.05f, Dt);
 		if (Load)
 		{
 			Load->SetVolumeMultiplier(FMath::Max(Vol[4], 0.001f));
 			Load->SetPitchMultiplier(Rate[4]);
+			Load->SetLowPassFilterFrequency(Tone);
 		}
 	}
 	// The starter turns as fast as the model turns her (its own sound, either way).
@@ -209,14 +231,16 @@ void UDIEngineAudio::PlayShot(const FString& Folder, const FString& Name, float 
 
 void UDIEngineAudio::OnTruckEvents(int32 Events)
 {
-	using namespace DIEngineAudioDetail;
-	// The solenoid's click with nothing behind it (flat batteries): a clink of the tool sounds, short.
-	if (Events & DeadIronSim::EvClick)
-		PlayShot(TEXT("Workshop"), FString::Printf(TEXT("clink_A_%02d"), FMath::RandRange(0, 7)), Click, 1.6f);
-	if (Events & DeadIronSim::EvClunk)
-		PlayShot(TEXT("Fix"), FString::Printf(TEXT("gear%d"), FMath::RandRange(1, 4)), GearClunk, FMath::FRandRange(0.9f, 1.1f));
+	// (A knock of too much starting spray: the recorded hit, low. The solenoid's click and clunk are Dead Iron's computed
+	// ones now, TruckSound/DITruckSound; the gear clunks go with her gear lever, PlayGear.)
 	if (Events & DeadIronSim::EvKnock)
 		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), 0.8f, 0.7f);
+}
+
+void UDIEngineAudio::PlayGear(float Mag)
+{
+	using namespace DIEngineAudioDetail;
+	PlayShot(TEXT("Fix"), FString::Printf(TEXT("gear%d"), FMath::RandRange(1, 4)), GearClunk * Mag, FMath::FRandRange(0.9f, 1.1f));
 }
 
 void UDIEngineAudio::PlayPrime(const FVector& At, EDIBleedSeen Out)

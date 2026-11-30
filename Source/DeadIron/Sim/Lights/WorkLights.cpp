@@ -59,6 +59,7 @@ bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why)
 		K.SlideMaxCm = R.Num("slideMaxCm", K.HoldCm);
 		K.bUnderTrucks = R.Bool("underTrucks", false);
 		K.HeightCm = R.Num("heightCm", 0);
+		K.Watts = R.Num("watts", 0);
 		std::string Bad;
 		if (K.Lumens <= 0) Bad = "no lumens";
 		else if (!(K.InnerCone > 0 && K.InnerCone < K.OuterCone && K.OuterCone <= 89)) Bad = "cones out of order (0 < inner < outer <= 89)";
@@ -66,6 +67,7 @@ bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why)
 		else if (K.TiltStep <= 0) Bad = "tiltStep not above 0";
 		else if (!(K.SlideMinCm <= K.HoldCm && K.HoldCm <= K.SlideMaxCm)) Bad = "holdCm outside slideMinCm..slideMaxCm";
 		else if (K.HeightCm <= 0) Bad = "no heightCm";
+		else if (K.Watts <= 0) Bad = "no watts";
 		else if (K.TemperatureK < 1700 || K.TemperatureK > 12000) Bad = "temperatureK out of range";
 		if (!Bad.empty())
 		{
@@ -117,9 +119,39 @@ const std::vector<Spot>* Placed::Of(const std::string& Map) const
 	return It == Maps.end() ? nullptr : &It->second;
 }
 
+const ShedBox* Placed::ShedOf(const std::string& Map) const
+{
+	auto It = Sheds.find(Map);
+	return It == Sheds.end() ? nullptr : &It->second;
+}
+
 bool ReadPlaced(const DeadIronSim::Json& J, Placed& Out, std::string* Why)
 {
 	Out.Maps.clear();
+	Out.Sheds.clear();
+	if (const DeadIronSim::Json* Sheds = J.Get("sheds"))
+		for (const auto& It : Sheds->O)
+		{
+			const DeadIronSim::Json* At = It.second.Get("at");
+			const DeadIronSim::Json* Box = It.second.Get("box");
+			if (!At || !At->IsArray() || At->Size() != 3 || !Box || !Box->IsArray() || Box->Size() != 4)
+			{
+				if (Why) *Why = It.first + ": a shed needs \"at\" [x, y, z] and \"box\" [x0, y0, x1, y1]";
+				return false;
+			}
+			ShedBox B;
+			B.OX = At->At(0);
+			B.OY = At->At(1);
+			B.OZ = At->At(2);
+			B.Yaw = It.second.Num("yaw");
+			B.X0 = Box->At(0);
+			B.Y0 = Box->At(1);
+			B.X1 = Box->At(2);
+			B.Y1 = Box->At(3);
+			B.Floor = It.second.Num("floor");
+			B.Roof = It.second.Num("roof", B.Floor + 500);
+			Out.Sheds[It.first] = B;
+		}
 	const DeadIronSim::Json* Maps = J.Get("maps");
 	if (!Maps || !Maps->IsObject())
 	{

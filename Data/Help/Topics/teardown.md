@@ -21,11 +21,11 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 | **4** | Jack | Pump her corner up | Let it down |
 
 - **E** opens or shuts a panel (bonnet, doors), tips a cab forward (the Drover), and sets a jack under her or takes it away.
-- **G** puts down the part you carry (**LB + A** on a controller).
+- **Left mouse** or **G** puts down the part you carry at the orange square (**LB + A** on a controller).
 
 ## Carrying a part
 
-While you carry a part, an **orange square** on the floor shows where it will go down: its size, with a notch on the side that will face away from you. Roll the **mouse wheel** up to put it further off, down to bring it nearer (**D-pad right / left** on a controller). Look down at the floor near you and the square goes where you look. It stops short of walls. If the square turns **red**, something is in the way there (the truck, another part, someone): **G** then puts it down in front of you instead.
+While you carry a part, an **orange square** on the floor shows where it will go down: its size, with a notch on the side that will face away from you. Roll the **mouse wheel** up to put it further off, down to bring it nearer (**D-pad right / left** on a controller). Look down at the floor near you and the square goes where you look. It stops short of walls. **Left mouse** (or **G**) puts it down there, unless you're at its place on a truck. If the square turns **red**, something is in the way there (the truck, another part, someone): **G** then puts it down in front of you instead. Every held thing goes down this way ([[carrying]]).
 
 ## Which bolts you can turn
 
@@ -47,7 +47,7 @@ With the jack in hand (**4**), look under her at a jacking point; the prompt nam
 | The middle of an axle | Both wheels on that axle |
 | A sill, behind a front wheel or ahead of a back one | That side, enough to take its wheel off |
 
-She can be held up at two places at once. With the shed's **More axle stands** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
+She can be held up at two places at once. With the shed's **Axle stands and engine stand** upgrade ([[upgrades]]), she can be held up at four while she is in the shed.
 
 ## Axles, springs and propeller shafts
 

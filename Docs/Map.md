@@ -199,6 +199,36 @@ What a pack must hold (`MapPack::Check`): `estate_ground.json`, `Ground/g_*.bin`
 but `map.json`: two machines with the same fingerprint have the same map (the hosting checks a map sent to
 a joining player by it). SimTest `map_pack_test` reads every pack under `Data/Maps`.
 
+## Drawing a baked map
+
+A packaged game can't make Nanite meshes or World Partition cells, so a baked map isn't drawn from cooked
+tiles like the estate. Every baked map plays in one level, `/Game/Maps/Baked` (built by
+`Tools/mapbaker/ue_build_baked.py` after the estate's builders), and `ADIBakedGround`
+(`Source/DeadIron/MapBaker`) builds it from the pack while the game loads:
+
+- the ground in 250 m chunks (`Sim/Map/GroundMesher`, worker threads), every 2 m point within 400 m of a
+  player and halving with each doubling of the distance, down to every 16th point (32 m), each chunk with a
+  skirt so mixed detail shows no cracks. At full detail a chunk is the ground contract itself (SimTest
+  `ground_mesher_test` checks 20,000 points against `SurveyHeight`). Only full-detail chunks collide;
+- its look: `M_BakedGround`, the estate's ground material with its weight pictures and the field's corner
+  and size as parameters (`WeightsA`, `WeightsB`, `FieldX0`, `FieldZ0`, `FieldSize`); the pictures are built
+  from the map's classes as `make_terrain.py` builds the estate's. The chunks are tagged `DIEstateGround`
+  and share `ADIEstate`'s material instance (`AdoptTerrain`), so the ruts and the wetness work as on the estate;
+- the bridges' decks as stone slabs with parapets, and the water once `UDIWaterSubsystem` has the map's:
+  burns as ribbons on their water line, lochs, the sea round the field;
+- the trees and plants: the same `ADIFoliage` and `ADIFoliageCover`, reading the pack.
+
+**The yard rig.** The level's player starts, truck bay and title camera are placed round the estate's
+yard (its `features.json` start and `sites.yard`) and tagged `DIYardRig`. A baked pack stays centred on its
+field; at load (`ADIBakedGround::PostInitializeComponents`, before anyone is placed) the rig is carried to
+the pack's own yard: the same offsets from the yard's middle, turned with its way out, at its height
+(`Sim/Map/YardRig`, SimTest `yard_rig_test`). The shed is not yet in the baked level
+(it comes with the shed's builder learning a second level).
+
+The PC's check: `Tools/mapbaker/baked_test.ps1` runs `/Game/Maps/Baked -DIBakedTest=estate`, the estate's
+own pack drawn this way: `baked:ready`, `baked:match` (2,000 traces within 300 m of the yard land on the
+sim's ground to 2 cm) and `baked:perf` (the 1% low at least 60 fps), and `Saved/Screenshots/baked_yard.png`.
+
 ## Licences
 
 Ground: Scottish Government LiDAR for Scotland (national programme, 50 cm DTM), Open Government
