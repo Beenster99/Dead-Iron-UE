@@ -25,7 +25,9 @@ namespace DeadIronDash
 using DeadIronSim::V3;
 
 // The five dials, in the order Data/Fix/works.json lists them (and the HUD draws them).
-enum EDial : int { Oil = 0, Water = 1, Volts = 2, Fuel = 3, Revs = 4, DialCount = 5 };
+enum EDial : int { Oil = 0, Water = 1, Volts = 2, Fuel = 3, Revs = 4, DialCount = 5,
+	// (V4 vehicle upgrades: gauges bolted to her cab console, each its own face in the picture's third row.)
+	Tilt = 6, OilTemp = 7, Wade = 8, AllDials = 9 };
 // The three warning lamps over the first three small dials (Sim/Fix GaugeReadings' bits 1, 2, 4).
 enum ELamp : int { LampOil = 0, LampTemp = 1, LampCharge = 2, LampCount = 3 };
 
@@ -69,6 +71,9 @@ struct DialScale
 	std::vector<Band> Bands;
 };
 std::vector<DialScale> Scales(const DialTuning& T);
+// (V4) The upgrade gauges' scales: tilt (degrees she leans, her right side down to the right: 40 either
+// way), oil temperature (deg C 40..160) and wading depth (m of water at her deepest wheel, 0..2).
+std::vector<DialScale> GaugeScales();
 
 // What a dial reads as a share of its scale (0..1): oil bar 0..6, water deg C 40..120, volts 16..32,
 // fuel 0..1, revs 0..RevMax.
@@ -86,8 +91,9 @@ struct Atlas
 {
 	int Tile = 256;
 	int Width() const { return Tile * 3; }
-	int Height() const { return Tile * 2; }
+	int Height() const { return Tile * 3; }
 	std::vector<uint8_t> Rgba;
+	// (Three rows: the five dials and the jewel, then the V4 gauges: Tilt, OilTemp and Wade are tiles 6..8.)
 	// Where a tile is in the picture's 0..1 (u right, v down).
 	void TileUv(int Index, double& U0, double& V0, double& U1, double& V1) const;
 	uint32_t Pixel(int X, int Y) const;   // 0xRRGGBBAA
@@ -129,6 +135,22 @@ struct Quad
 std::vector<Quad> Quads(const DashLayout& L, const Atlas& A);
 // The needle's tip at a share, in her design frame (tests and the cab check).
 V3 NeedleTip(const DashLayout& L, EDial D, double Share);
+
+// (V4) A gauge an upgrade bolts to her cab console (vehicle.json "gauges", made by the tool): which, its
+// face's middle (design frame), radius, and its directions as the driver sees it.
+struct GaugeSpot
+{
+	EDial Id = Tilt;
+	V3 Middle;
+	double Radius = 0.022;
+	V3 Right{1, 0, 0}, Up{0, 1, 0}, Out{0, 0, 1};
+};
+// "tilt", "oilTemp", "wade" (else false).
+bool GaugeOf(const std::string& Name, EDial& Out);
+// Its face as a quad (the same corners and u, v as a dash's), its needle's pivot and length.
+Quad GaugeQuad(const GaugeSpot& G, const Atlas& A, const DashTuning& T);
+V3 GaugePivot(const GaugeSpot& G, const DashTuning& T);
+inline double GaugeNeedleLength(const GaugeSpot& G) { return G.Radius * 0.86; }
 
 // ---- the HUD's line ----
 struct DriveIn

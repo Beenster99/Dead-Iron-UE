@@ -194,6 +194,16 @@ bool Book::Load(const Json& J, std::string* Error)
 					B.Outer = X.Num("outer");
 					U.Beams.push_back(B);
 				}
+		if (const Json* Gs = E.Get("gauges"))
+			if (Gs->IsArray())
+				for (const Json& X : Gs->A)
+				{
+					UpgradeGauge G;
+					G.Dial = X.Str("dial");
+					G.At = Vec(X.Get("at"));
+					G.Radius = X.Num("radius", G.Radius);
+					U.Gauges.push_back(G);
+				}
 		if (const Json* Cs = E.Get("controls"))
 			if (Cs->IsArray())
 				for (const Json& X : Cs->A)
@@ -211,6 +221,7 @@ bool Book::Load(const Json& J, std::string* Error)
 			if (K->IsObject())
 				for (const auto& KV : K->O) U.Kit[KV.first] = int(KV.second.N);
 		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
+		U.Rim = E.Num("rim", 0.0);
 		if (const Json* Tk = E.Get("takes"))
 			if (Tk->IsArray())
 				for (const Json& R : Tk->A) U.Takes.push_back({R.At(0), R.At(1), R.At(2), R.At(3)});
@@ -359,7 +370,14 @@ bool Overlap(const Upgrade& A, const Upgrade& B)
 	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
 	for (int I = 0; I < 3; ++I)
 		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
-	return true;
+	// (A ring round the rim of its box, V5's spotlight ring: one wholly inside its open middle is clear of it.)
+	const auto Inside = [](const Upgrade& R, const Upgrade& O) {
+		if (R.Rim <= 0) return false;
+		for (int I : {0, 2})
+			if (std::fabs(O.Offset[I] - R.Offset[I]) + O.Size[I] / 2 > R.Size[I] / 2 - R.Rim + 1e-6) return false;
+		return true;
+	};
+	return !Inside(A, B) && !Inside(B, A);
 }
 
 double PeakKw(const Json& Sim)

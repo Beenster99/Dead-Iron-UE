@@ -101,6 +101,13 @@ Recovery gear (winches, rope and cable, bullbars and guards, plank mounts) has i
 | **Onboard compressor** | £260 | Front of her bed or load space | Air for air horns and a tyre pressure kit away from the shed. Takes a little of her engine's power while she runs. |
 | **Air horns** | £75 | Roof | Twice as loud as her own horn and lower. Needs the onboard compressor and her engine running. |
 | **Tyre pressure kit** | £340 | Her cab's console (trucks without their own) | A valve by the wheel: DOWN lets her tyres down for soft ground, UP pumps them back for the road. Needs the onboard compressor; pumping up needs her engine running. |
+| **Tilt gauge** | £45 | Her cab's console | How far she leans across a slope, either way. The red ends are where most trucks go over. Needs no power. |
+| **Oil temperature gauge** | £40 | Her cab's console | Her oil's heat. It runs above her water when she works hard, and warns of trouble before her water gauge does. |
+| **Wading depth gauge** | £55 | Her cab's console | How deep the water is at her deepest wheel, 0 to 2 m, so you know how near her air intake it is in a ford. |
+| **Heater and demister** | £120 | Her cab's console | A fan heater on its own switch: clears misted glass in seconds once her engine is warm, and takes heat off an overheating engine. |
+| **Wireless set** | £230 | Roof | A direction-finding aerial: a bearing on a caller from her cab is about three times narrower. |
+| **Kit locker** | £110 | Front of her bed or load space, on her left | Two more straps and a shovel for recoveries. |
+| **Roof rack** | £150 | Roof | Two more planks and a rope for recoveries, out of the way of her load. |
 
 Engine bay upgrades need her bonnet open, and the ones that sit on her engine come off before her
 engine does. Several can share one fitting point: each has its own place in it.
@@ -134,6 +141,21 @@ on its lever and drag it forward for DOWN or back for UP, and leave it in the mi
 Sometimes there is no room for an upgrade on a truck: her own parts are in the way wherever it could
 go. The line at the bottom says *no room for it on her front bumper* or similar.
 
+The tilt, oil temperature and wading gauges sit in small pods on her cab console, lit with her panel.
+The tilt gauge hangs on a pendulum and always reads; the other two need her master switch on.
+
+Her windows mist up inside when someone sits in her on a wet day or a cold night, slowly, and clear
+slowly once she is empty. They never mist so far you can't see out. The **heater and demister** has its
+own switch on its face: left click it. Once her engine is warm it clears her glass in seconds, and it
+draws heat out of her water too, so it helps a truck that is running hot. On a cold engine it only blows
+cold air.
+
+The **wireless set** helps when a caller's position is only a bearing: take one from her cab and the
+wedge on your map is about a third as wide.
+
+The **kit locker** and **roof rack** carry extra recovery kit: it is with her kit wherever she goes
+([[recovery-kit]]).
+
 ## Role kits
 
 Role kits give a truck a job. Each one does it whether or not it is the truck it was made for, but a
@@ -164,5 +186,4 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
 The Thane can't drive yet (her tracks are still to come), so her blade and spade bolt on but wait for
 that.
 
-More come in later stages: gauges, a wireless set, heater and demister, lockers, a roof rack, crew
-benches, a tea stove and a long-range wireless.
+More role kits come later: crew benches, a tea stove and a long-range wireless.

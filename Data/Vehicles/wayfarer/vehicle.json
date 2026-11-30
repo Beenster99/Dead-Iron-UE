@@ -8960,23 +8960,23 @@
    "file": "parts/upg_tyrePressureKit.glb",
    "triangles": 264,
    "pivot": [
-    0.174,
+    0.09,
     1.64,
     0.16
    ],
    "pivotUE": [
     16.0,
-    -17.4,
+    -9.0,
     164.0
    ],
    "bounds": {
     "min": [
-     0.094,
+     0.01,
      1.595,
      0.046
     ],
     "max": [
-     0.254,
+     0.17,
      1.758,
      0.185
     ]
@@ -9065,13 +9065,781 @@
      "id": "ctis",
      "label": "Tyre pressure valve",
      "at": [
-      0.139,
+      0.055,
       1.64,
       0.056
      ]
     }
    ],
    "requires": "compressor"
+  },
+  {
+   "id": "upg_tiltGauge",
+   "group": "part",
+   "label": "Tilt gauge",
+   "file": "parts/upg_tiltGauge.glb",
+   "triangles": 276,
+   "pivot": [
+    -0.035,
+    1.64,
+    0.16
+   ],
+   "pivotUE": [
+    16.0,
+    3.5,
+    164.0
+   ],
+   "bounds": {
+    "min": [
+     -0.063,
+     1.612,
+     0.132
+    ],
+    "max": [
+     -0.007,
+     1.758,
+     0.186
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.028
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "tiltGauge",
+   "point": "cab",
+   "pointLabel": "cab console",
+   "price": 45,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A small gauge on her cab console that shows how far she leans across a slope, either way. The red ends are where most trucks go over.",
+   "gauges": [
+    {
+     "dial": "tilt",
+     "at": [
+      -0.035,
+      1.64,
+      0.14
+     ],
+     "radius": 0.021
+    }
+   ]
+  },
+  {
+   "id": "upg_oilTempGauge",
+   "group": "part",
+   "label": "Oil temperature gauge",
+   "file": "parts/upg_oilTempGauge.glb",
+   "triangles": 276,
+   "pivot": [
+    -0.09,
+    1.64,
+    0.14
+   ],
+   "pivotUE": [
+    14.0,
+    9.0,
+    164.0
+   ],
+   "bounds": {
+    "min": [
+     -0.118,
+     1.612,
+     0.112
+    ],
+    "max": [
+     -0.062,
+     1.758,
+     0.166
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.028
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "oilTempGauge",
+   "point": "cab",
+   "pointLabel": "cab console",
+   "price": 40,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A small gauge on her cab console that reads her oil's heat. It climbs above her water's when she works hard and warns of trouble before her water gauge does.",
+   "gauges": [
+    {
+     "dial": "oilTemp",
+     "at": [
+      -0.09,
+      1.64,
+      0.12
+     ],
+     "radius": 0.021
+    }
+   ]
+  },
+  {
+   "id": "upg_wadeGauge",
+   "group": "part",
+   "label": "Wading depth gauge",
+   "file": "parts/upg_wadeGauge.glb",
+   "triangles": 276,
+   "pivot": [
+    -0.145,
+    1.64,
+    0.16
+   ],
+   "pivotUE": [
+    16.0,
+    14.5,
+    164.0
+   ],
+   "bounds": {
+    "min": [
+     -0.173,
+     1.612,
+     0.132
+    ],
+    "max": [
+     -0.117,
+     1.758,
+     0.186
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.028
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "wadeGauge",
+   "point": "cab",
+   "pointLabel": "cab console",
+   "price": 55,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A small gauge on her cab console that reads how deep the water is at her deepest wheel, in metres, so you know how near her air intake it is in a ford.",
+   "gauges": [
+    {
+     "dial": "wade",
+     "at": [
+      -0.145,
+      1.64,
+      0.14
+     ],
+     "radius": 0.021
+    }
+   ]
+  },
+  {
+   "id": "upg_heaterDemister",
+   "group": "part",
+   "label": "Heater and demister",
+   "file": "parts/upg_heaterDemister.glb",
+   "triangles": 256,
+   "pivot": [
+    -0.21,
+    1.64,
+    0.16
+   ],
+   "pivotUE": [
+    16.0,
+    21.0,
+    164.0
+   ],
+   "bounds": {
+    "min": [
+     -0.245,
+     1.59,
+     0.1
+    ],
+    "max": [
+     -0.175,
+     1.758,
+     0.2
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.023000000000000003,
+     -0.035,
+     0.042
+    ],
+    [
+     -0.023000000000000003,
+     0.035,
+     0.042
+    ],
+    [
+     0.023000000000000003,
+     -0.035,
+     0.042
+    ],
+    [
+     0.023000000000000003,
+     0.035,
+     0.042
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "heaterDemister",
+   "point": "cab",
+   "pointLabel": "cab console",
+   "price": 120,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A fan heater on her cab console, on its own switch, blowing her hot water's heat on her screen. It clears misted glass in seconds once her engine is warm, and an overheating engine runs cooler with it on.",
+   "controls": [
+    {
+     "id": "heater",
+     "label": "Heater switch",
+     "at": [
+      -0.21,
+      1.676,
+      0.108
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_wirelessSet",
+   "group": "part",
+   "label": "Wireless set",
+   "file": "parts/upg_wirelessSet.glb",
+   "triangles": 588,
+   "pivot": [
+    0.55,
+    1.8733,
+    -1.285
+   ],
+   "pivotUE": [
+    -128.5,
+    -55.0,
+    187.33
+   ],
+   "bounds": {
+    "min": [
+     0.45,
+     1.8753,
+     -1.425
+    ],
+    "max": [
+     0.65,
+     2.4469,
+     -1.0654
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.08,
+     0.016,
+     -0.12
+    ],
+    [
+     -0.08,
+     0.016,
+     0.12
+    ],
+    [
+     0.08,
+     0.016,
+     -0.12
+    ],
+    [
+     0.08,
+     0.016,
+     0.12
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "wirelessSet",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 230,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down."
+  },
+  {
+   "id": "upg_lockers",
+   "group": "part",
+   "label": "Kit locker",
+   "file": "parts/upg_lockers.glb",
+   "triangles": 100,
+   "pivot": [
+    -0.02,
+    0.802,
+    -0.34
+   ],
+   "pivotUE": [
+    -34.0,
+    2.0,
+    80.2
+   ],
+   "bounds": {
+    "min": [
+     -0.188,
+     0.804,
+     -0.615
+    ],
+    "max": [
+     0.142,
+     1.12,
+     -0.065
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.10999999999999999,
+     0.004,
+     -0.2
+    ],
+    [
+     -0.10999999999999999,
+     0.004,
+     0.2
+    ],
+    [
+     0.10999999999999999,
+     0.004,
+     -0.2
+    ],
+    [
+     0.10999999999999999,
+     0.004,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "lockers",
+   "point": "bed",
+   "pointLabel": "bed",
+   "price": 110,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
+  },
+  {
+   "id": "upg_roofRack",
+   "group": "part",
+   "label": "Roof rack",
+   "file": "parts/upg_roofRack.glb",
+   "triangles": 144,
+   "pivot": [
+    0.0,
+    1.8733,
+    -1.135
+   ],
+   "pivotUE": [
+    -113.5,
+    0.0,
+    187.33
+   ],
+   "bounds": {
+    "min": [
+     -0.42,
+     1.8753,
+     -1.735
+    ],
+    "max": [
+     0.42,
+     1.9933,
+     -0.735
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.5191,
+      0.3193,
+      0.0958
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 28,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.4,
+     0.004,
+     -0.54
+    ],
+    [
+     -0.4,
+     0.004,
+     0.34
+    ],
+    [
+     0.4,
+     0.004,
+     -0.54
+    ],
+    [
+     0.4,
+     0.004,
+     0.34
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "roofRack",
+   "point": "roof",
+   "pointLabel": "roof",
+   "price": 150,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
   },
   {
    "id": "upg_partsStore",

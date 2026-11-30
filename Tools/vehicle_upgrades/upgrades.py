@@ -249,6 +249,15 @@ def offset(u):
     return u.get('offset') or [0, 0, 0]
 
 
+def inside_rim(r, o):
+    """Whether o lies wholly in the open middle of r, a ring round the rim of its box (its row's "rim":
+    the band's width, m, across and along; the spotlight ring round a roof)."""
+    rim = r.get('rim', 0)
+    if rim <= 0:
+        return False
+    return all(abs(offset(o)[i] - offset(r)[i]) + o['size'][i] / 2 <= r['size'][i] / 2 - rim + 1e-6 for i in (0, 2))
+
+
 def check_room(book, together=None):
     """Upgrades at the same point type whose boxes (size about offset) overlap: they would draw through
     each other on a truck with both. (The same rule is in SimTest.) together: (id, id) -> whether some kind
@@ -265,7 +274,8 @@ def check_room(book, together=None):
                 continue   # (a tread, chains and twins ride her wheels, each made to go with the others)
             if a.get('slot') and a.get('slot') == b.get('slot'):
                 continue   # (one or the other: never both on her)
-            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])):
+            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])) \
+                    and not inside_rim(a, b) and not inside_rim(b, a):
                 bad.append('%s and %s overlap at her %s' % (a['id'], b['id'], LABELS.get(a['point'], a['point'])))
     return bad
 
@@ -841,6 +851,9 @@ def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
     if u.get('controls'):
         places = cab_models.controls(m, u, p, made_at)
         entry['controls'] = [dict(c, at=r4(np.array(a) + np.array(at))) for c, a in zip(u['controls'], places)]
+    gs = cab_models.gauges(m, u, p, made_at)
+    if gs:
+        entry['gauges'] = [{'dial': d, 'at': r4(np.array(a) + np.array(at)), 'radius': r} for d, a, r in gs]
     if u.get('requires'):
         entry['requires'] = u['requires']
     if u.get('slot'):

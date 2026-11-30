@@ -325,6 +325,7 @@ bool ADITruck::BuildModel()
 	ComesWith.Reset();
 	UpBeams.Reset();
 	UpControls.Reset();
+	UpGauges.Reset();
 	UpPresses.Reset();
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
@@ -554,6 +555,7 @@ void ADITruck::BeginSimTick()
 	S.CtisLever = FMath::Clamp(int32(Applied.Ctis), -1, 1);
 	S.Lights = Applied.bLights;
 	S.WorkLights = Applied.bWorkLights;
+	S.Heater = Applied.bHeater;
 	S.Blade = Applied.bBlade;
 	S.Spade = Applied.bSpade;
 	S.Handbrake = Applied.bHandbrake;
@@ -1279,6 +1281,20 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			C->TryGetNumberField(TEXT("reach"), K.Reach);
 			UpControls.Add(K);
 		}
+	if (P->TryGetArrayField(TEXT("gauges"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject> G = V->AsObject();
+			const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+			FString Dial;
+			if (!G || !G->TryGetArrayField(TEXT("at"), At) || !G->TryGetStringField(TEXT("dial"), Dial)) continue;
+			FDIUpgradeGauge K;
+			K.Part = FName(*Id);
+			K.Dial = TCHAR_TO_UTF8(*Dial);
+			K.At = GltfOf(*At);
+			G->TryGetNumberField(TEXT("radius"), K.Radius);
+			UpGauges.Add(K);
+		}
 }
 
 const DeadIronSim::CabSeat* ADITruck::Seat() const
@@ -1411,6 +1427,8 @@ void ADITruck::CabFrame()
 		FString Line;
 		if (Id == TEXT("workLights"))
 			Line = FString::Printf(TEXT("%s   %s: %s%s"), *Label, *Click, Want.bWorkLights ? TEXT("off") : TEXT("on"), bWorkLampsOn ? TEXT("") : TEXT("   (no work lamps on her: rear work lamps are a vehicle upgrade)"));
+		else if (Id == TEXT("heater"))
+			Line = FString::Printf(TEXT("%s   %s: %s"), *Label, *Click, Want.bHeater ? TEXT("off") : TEXT("on (warm air on her glass, her water's heat into her cab)"));
 		else if (Id == TEXT("blade"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bBlade ? TEXT("down") : TEXT("up"), *Click, Want.bBlade ? TEXT("raise it to drive") : TEXT("lower it to level the ground ahead"));
 		else if (Id == TEXT("spade"))
@@ -1629,6 +1647,7 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("lamps")) OnLights();
 	else if (Id == TEXT("ctis")) Want.Ctis = int8(FMath::Clamp(int32(Want.Ctis) + (bBack ? -1 : 1), -1, 1));   // (back: pump them UP, +1)
 	else if (Id == TEXT("workLights")) Want.bWorkLights = !Want.bWorkLights;   // (the work lamps an upgrade brings: Docs/VehicleUpgrades.md)
+	else if (Id == TEXT("heater")) Want.bHeater = !Want.bHeater;   // (V4: a heater and demister's switch)
 	else if (Id == TEXT("blade")) Want.bBlade = !Want.bBlade;   // (V5: the dozer blade, up or down)
 	else if (Id == TEXT("spade")) Want.bSpade = !Want.bSpade;   // (V5: the recovery spade, up or down)
 	else return false;   // (the winch lever: not in the port yet)

@@ -273,18 +273,19 @@ Call Radio::Back(const Deal& D, const Site& S, const Features& F, Point Yard, in
 	return C;
 }
 
-Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K) const
+Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K, double Sharp) const
 {
 	Stream R(Mix(D.Luck, 500u + uint32_t(K)));
 	Call C;
 	C.Caller = CallerOf(D);
 	C.Clue = -1;
 	const double TrueDeg = BearingTo(At.X, At.Z, S.X, S.Z);
-	const double Deg = TrueDeg + R.Signed() * T.BearingSkew;
+	Sharp = std::min(1.0, std::max(0.1, Sharp));
+	const double Deg = TrueDeg + R.Signed() * T.BearingSkew * Sharp;
 	C.W.FromX = At.X;
 	C.W.FromZ = At.Z;
-	C.W.BearingMin = std::floor(Deg - T.BearingSpread);
-	C.W.BearingMax = std::ceil(Deg + T.BearingSpread);
+	C.W.BearingMin = std::floor(Deg - T.BearingSpread * Sharp);
+	C.W.BearingMax = std::ceil(Deg + T.BearingSpread * Sharp);
 	if (C.W.BearingMin < 0)
 	{
 		C.W.BearingMin += 360;

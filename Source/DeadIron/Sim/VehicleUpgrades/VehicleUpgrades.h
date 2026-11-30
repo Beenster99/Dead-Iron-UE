@@ -88,6 +88,16 @@ struct UpgradeControl
 	double Reach = 0.06;
 };
 
+// (V4) A gauge an upgrade carries ("tilt", "oilTemp", "wade"): its face's middle on the part (vehicle.json's
+// frame, m from the upgrade's own pivot; the tool writes it on her) and its face's radius. Its face looks
+// back at her driver (Sim/Dash GaugeSpot).
+struct UpgradeGauge
+{
+	std::string Dial;
+	V3 At;
+	double Radius = 0.022;
+};
+
 struct Upgrade
 {
 	std::string Id, Label, Family, About;
@@ -113,6 +123,7 @@ struct Upgrade
 	std::string Requires;
 	std::vector<Beam> Beams;
 	std::vector<UpgradeControl> Controls;
+	std::vector<UpgradeGauge> Gauges;
 	// Recovery gear (V3, RecoveryGear.h): a guard takes the knocks in its zone ("front", "under",
 	// "sills") instead of her panels, GuardShare of each; kit her mounts carry over her kind's loadout.
 	std::string GuardZone;
@@ -122,6 +133,9 @@ struct Upgrade
 	// place's "press" in her vehicle.json), and the rooms it takes on her load floor (her design frame, m:
 	// x0, x1, z0, z1), which her cargo keeps clear of.
 	bool Press = false;
+	// (V5) Its lane is only a band this wide (m) round the rim of its box, across and along: a ring (the
+	// spotlight ring round a roof), clear of what stands inside it. 0: all of its box.
+	double Rim = 0;
 	std::vector<std::array<double, 4>> Takes;
 	std::string PlaceId() const { return "upg_" + Id; }
 };

@@ -453,6 +453,18 @@ bool UDIWetSubsystem::BodyOf(const ADITruck* Truck, FBodyWet& Out) const
 	return false;
 }
 
+bool UDIWetSubsystem::HostHoseDown(ADITruck* Truck)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(Truck);
+	for (double& D : H.Body.Dirt) D = -BodyWetConfig().MostClean;
+	H.Body.Wet = 1.0;
+	H.Body.RainWet = 1.0;
+	H.Body.WetLine = FMath::Max(H.Body.WetLine, BodyWetConfig().Band * WetBands);
+	BodyClock = FMath::Max(BodyClock, BodyStep);   // (sent on the next tick)
+	return true;
+}
+
 void UDIWetSubsystem::DrawTrucks(float Dt)
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
