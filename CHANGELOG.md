@@ -5,7 +5,22 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.5.1 (next build)
+## 0.5.2 (next build)
+
+Fixes to 0.5.1:
+- The estate ground draws properly again. 0.5.1's ground material didn't compile, so it showed the
+  grey checker, the pit looked filled and trucks looked sunk.
+- Water colour and the restored bridges; cab dial faces and the chase camera coming back behind her;
+  engine and winch levers that move; the pit check.
+
+## 0.5.1 (30 November 2026)
+
+Build 10, from main 72f77f8 plus the lever import fixes. Exe built 12:28 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.5.1\Windows\DeadIronUE-0.5.1.exe`, 4.55 GB.
+Known issues: the estate ground is the grey checker (the material didn't compile), so the pit looks
+filled and trucks look sunk; old bridges; the gate failed on props (dash needles counted as boxes),
+hoist, pit and pad.
+
 
 Fixes to 0.5.0 for co-op play:
 - The parts book orders New and Rough runner trucks again (not only "Won't run").
