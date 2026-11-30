@@ -26,7 +26,7 @@ The map needs the internet; the pieces you've looked at are kept for a week so l
 
 The ground comes from Scotland's LiDAR survey (half a metre) where it covers, and a 30 m survey with generated detail elsewhere. Tracks, roads, burns and woods come from OpenStreetMap. The yard is put on level ground beside a track near the middle, with the same shed as the estate's on it ([[shed]]). In the central and eastern Highlands (Deeside, Speyside, the Cairngorms) the woods are the old Scots pine and birch; elsewhere they are planted mostly with Sitka spruce, as on the estate.
 
-Baking takes a few minutes and needs the internet. Your maps are in **Start Solo**'s Map choice.
+Baking takes a few minutes and needs the internet. While it bakes, Make a Map shows which of the eight steps it's on, a bar for that step and one for the whole bake, the time so far, and a little spinner that turns while it's working. Downloads show how many megabytes have come in. If it hears nothing for 20 seconds it says so: **Stop baking** and **Bake** again carries on from what was already downloaded. Your maps are in **Start Solo**'s Map choice.
 
 | My maps | What it does |
 |---|---|

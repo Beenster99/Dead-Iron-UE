@@ -19,7 +19,14 @@ the parts in the repository fit.
     python -I Tools/mapbaker/bake.py --name "My Grampians" --lat 57.0 --lon -3.4 --size 6000 --shorten 0.75
 
 The game will run this from the Make a map menu with the Python it ships with. Progress comes out as
-`BAKE <percent> <what>` lines, then `BAKE DONE <folder>` or `BAKE FAILED <why>`.
+`BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: eight steps,
+a line whenever anything happens and at least every two seconds while a download waits or a tool thinks,
+the step's percentage creeping on by how long that step usually takes, downloads saying their megabytes),
+then `BAKE DONE <folder>` or `BAKE FAILED <why>`. The menu shows the step, a bar for the step and one for the
+bake, the time so far and a spinner that turns; after 20 s with no line it says the baker may be stuck.
+OpenStreetMap is asked only for what the map tools keep (`fetch_osm.py` KEEP), of overpass-api.de and then
+overpass.kumi.systems, before OpenStreetMap's own API in counted pieces (the 0.4.0 bake that sat on 4% was
+asking Overpass for everything in the square, silently, for many minutes).
 
 1. **The square.** 4, 6, 8 or 10 km of game, centred on the place's whole kilometre. A shortening of
    0.75 or 0.5 draws a real square 1/0.75 or 2 times as wide into it (heights kept), for less empty driving.

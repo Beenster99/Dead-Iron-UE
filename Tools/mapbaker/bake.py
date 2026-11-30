@@ -68,6 +68,7 @@ SRSP_PREFIXES = ["lidar/national-lidar-programme/dtm/27700/gridded/"] + \
 COPERNICUS = ("https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/"
               "Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif")
 OVERPASS = "https://overpass-api.de/api/interpreter"
+OVERPASSES = (OVERPASS, "https://overpass.kumi.systems/api/interpreter")
 NODATA = -1000.0
 LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"   # (no I)
 
@@ -76,8 +77,78 @@ class Failed(Exception):
     pass
 
 
+# ---- progress ------------------------------------------------------------------------------------
+# Each line the game reads: "BAKE <whole %> [<step>/<steps> <step %>] <step's name>: <what now>" (old readers
+# take the first number and the rest as words). A line goes out whenever anything happens, and at least
+# every two seconds while nothing does (a download waiting on a server, a tool thinking), with the time
+# so far, so the menu never sits still: the step's own percentage creeps on by how long the step usually
+# takes, never past 95% until it's really done.
+
+STEPS = (("Finding the place", 0, 2, 5), ("OpenStreetMap", 2, 10, 60), ("Heights", 10, 60, 240), ("The yard", 60, 64, 10),
+         ("Shaping the ground", 64, 86, 180), ("Trees", 86, 93, 90), ("Ground plants", 93, 97, 60), ("Writing the map", 97, 100, 5))
+
+
+class Progress:
+    def __init__(self):
+        import threading
+        self.lock = threading.Lock()
+        self.step, self.frac, self.what = 0, 0.0, ""
+        self.t_step = self.t_said = time.time()
+        self.creep = True
+        self.done = False
+        t = threading.Thread(target=self._beat, daemon=True)
+        t.start()
+
+    def _line(self, now):
+        name, lo, hi, _ = STEPS[self.step]
+        pct = lo + (hi - lo) * self.frac
+        took = int(now - self.t_step)
+        what = self.what + (" (%d:%02d)" % (took // 60, took % 60) if took >= 3 else "")
+        print("BAKE %.1f [%d/%d %d] %s: %s" % (pct, self.step + 1, len(STEPS), int(100 * self.frac), name, what), flush=True)
+        self.t_said = now
+
+    def begin(self, step, what=""):
+        with self.lock:
+            self.step, self.frac, self.what, self.creep = step, 0.0, what, True
+            self.t_step = time.time()
+            self._line(self.t_step)
+
+    def at(self, frac=None, what=None, creep=None):
+        """frac: how far through the step (0 to 1), what: what it's doing now; creep: whether the step's
+        own percentage may move on by time while nothing is said (False while counting tiles or pieces)."""
+        with self.lock:
+            if frac is not None:
+                self.frac = max(self.frac, min(1.0, float(frac)))
+            if what is not None:
+                self.what = what
+            if creep is not None:
+                self.creep = creep
+            self._line(time.time())
+
+    def _beat(self):
+        while not self.done:
+            time.sleep(0.5)
+            with self.lock:
+                if self.done:
+                    return
+                now = time.time()
+                if now - self.t_said < 2.0:
+                    continue
+                if self.creep:
+                    usual = STEPS[self.step][3]
+                    self.frac = max(self.frac, min(0.95, 0.95 * (1 - math.exp(-(now - self.t_step) / usual))))
+                self._line(now)
+
+
+PROGRESS = None
+
+
 def say(pct, what):
-    print("BAKE %d %s" % (int(pct), what), flush=True)
+    """A line for the game. With a Progress running (a bake), it says it; else the old plain line."""
+    if PROGRESS is not None:
+        PROGRESS.at(what=what)
+    else:
+        print("BAKE %d %s" % (int(pct), what), flush=True)
 
 
 # ---- the square ---------------------------------------------------------------------------------
@@ -146,20 +217,38 @@ def tile_rank(key):
 
 # ---- downloads ----------------------------------------------------------------------------------
 
-def get(url, path=None, tries=4, data=None):
+def get(url, path=None, tries=4, data=None, timeout=300, what=None):
+    """A download (to path, or returned). what: the words for the menu while it comes ("OpenStreetMap"):
+    the megabytes so far, and the retries."""
     for k in range(tries):
         try:
+            if what and k:
+                say(0, "%s: trying again (%d of %d)" % (what, k + 1, tries))
             rq = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
-            with urllib.request.urlopen(rq, timeout=300) as r:
-                if path is None:
+            with urllib.request.urlopen(rq, timeout=timeout) as r:
+                if path is None and not what:
                     return r.read()
-                tmp = path + ".part"
-                with open(tmp, "wb") as f:
+                tmp = (path or os.devnull) + ".part" if path else None
+                chunks, got, t = [], 0, 0.0
+                f = open(tmp, "wb") if tmp else None
+                try:
                     while True:
-                        b = r.read(1 << 20)
+                        b = r.read(1 << 18)
                         if not b:
                             break
-                        f.write(b)
+                        got += len(b)
+                        if f:
+                            f.write(b)
+                        else:
+                            chunks.append(b)
+                        if what and time.time() - t > 0.5:
+                            t = time.time()
+                            say(0, "%s: %.1f MB in" % (what, got / 1e6))
+                finally:
+                    if f:
+                        f.close()
+                if not path:
+                    return b"".join(chunks)
                 os.replace(tmp, path)
                 return True
         except urllib.error.HTTPError as ex:
@@ -184,7 +273,7 @@ def srsp_index(cache):
             q = "?list-type=2&prefix=" + urllib.parse.quote(prefix)
             if token:
                 q += "&continuation-token=" + urllib.parse.quote(token)
-            x = get(SRSP + q)
+            x = get(SRSP + q, what="listing Scotland's LiDAR survey (once a month)")
             if x is None:
                 break
             x = x.decode("utf8")
@@ -240,9 +329,9 @@ def survey(plan, cache, seed, progress):
     tiles_dir = os.path.join(cache, "lidar", "tiles")
     os.makedirs(tiles_dir, exist_ok=True)
     for k, t in enumerate(want):
-        progress(10 + 45 * k / max(1, len(want)), "survey tile %d of %d" % (k + 1, len(want)))
+        progress(10 + 45 * k / max(1, len(want)), "LiDAR tile %d of %d" % (k + 1, len(want)))
         path = os.path.join(tiles_dir, t["key"].rsplit("/", 1)[-1])
-        if not os.path.exists(path) and get(SRSP + t["key"], path) is None:
+        if not os.path.exists(path) and get(SRSP + t["key"], path, what="LiDAR tile %d of %d" % (k + 1, len(want))) is None:
             continue
         im = Image.open(path)
         arr = np.array(im, dtype=np.float32)
@@ -333,7 +422,7 @@ def copernicus(plan, cache, gap):
         ns, ew = ("N" if lat >= 0 else "S"), ("E" if lon >= 0 else "W")
         name = "%s%02d%s%03d.tif" % (ns, abs(lat), ew, abs(lon))
         path = os.path.join(d, name)
-        if not os.path.exists(path) and get(COPERNICUS.format(ns=ns, lat=abs(lat), ew=ew, lon=abs(lon)), path) is None:
+        if not os.path.exists(path) and get(COPERNICUS.format(ns=ns, lat=abs(lat), ew=ew, lon=abs(lon)), path, what="Copernicus 30 m heights") is None:
             continue
         im = Image.open(path)
         arrays.append((np.array(im, dtype=np.float32), im.tag_v2[33922], im.tag_v2[33550]))
@@ -397,16 +486,27 @@ def fetch_osm(plan, cache):
     texts = [open(os.path.join(raw, f), encoding="utf8").read() for f in sorted(os.listdir(raw)) if f.endswith(".xml")]
     if not texts:
         s, w, n, e = overpass_box(plan)
-        q = "[out:xml][timeout:180];(nwr(%f,%f,%f,%f););(._;>;);out body;" % (s, w, n, e)
-        try:
-            got = get(OVERPASS, os.path.join(raw, "overpass.xml"), tries=2, data=urllib.parse.urlencode({"data": q}).encode())
-        except Failed:
-            got = None
-        if got is None:
+        # Only what the map tools keep (Tools/map/fetch_osm.py KEEP: ways, burns, woods, buildings...), with
+        # the nodes and member ways they need: a tenth of everything, and Overpass answers it far sooner.
+        box = "(%f,%f,%f,%f)" % (s, w, n, e)
+        q = "[out:xml][timeout:150];(" + "".join("nwr[\"%s\"]%s;" % (k, box) for k in FO.KEEP) + ");(._;>;);out body;"
+        got = None
+        for server in OVERPASSES:
+            try:
+                say(0, "asking %s for the square's roads, burns and woods" % server.split("/")[2])
+                got = get(server, os.path.join(raw, "overpass.xml"), tries=1, timeout=170, what="OpenStreetMap",
+                          data=urllib.parse.urlencode({"data": q}).encode())
+            except Failed:
+                got = None
+            if got:
+                break
+        if not got:
             # (Overpass busy or unreachable: OpenStreetMap's own API, in pieces under its node limit.)
             k = max(2, int(math.ceil((plan.re1 - plan.re0) / 2500.0)))
             for i in range(k):
                 for j in range(k):
+                    if PROGRESS is not None:
+                        PROGRESS.at(frac=(i * k + j) / float(k * k), what="Overpass is busy: OpenStreetMap's own map, piece %d of %d" % (i * k + j + 1, k * k), creep=False)
                     FO.fetch_box("https://api.openstreetmap.org/api/0.6/map?bbox={w},{s},{e},{n}", w + (e - w) * i / k, s + (n - s) * j / k,
                                  w + (e - w) * (i + 1) / k, s + (n - s) * (j + 1) / k, texts)
             for i, t in enumerate(texts):
@@ -586,6 +686,18 @@ def find_place(text):
 
 
 def bake(args):
+    global PROGRESS
+    PROGRESS = Progress()
+    try:
+        return _bake(args)
+    finally:
+        PROGRESS.done = True
+        PROGRESS = None
+
+
+def _bake(args):
+    P = PROGRESS
+    P.begin(0, "looking up %s" % (getattr(args, "find", "") or "the place"))
     if getattr(args, "find", ""):
         e, n, what = find_place(args.find)
         args.place = args.place or what
@@ -607,19 +719,21 @@ def bake(args):
     say(2, "the square: %.0f km across, centred at BNG %d, %d%s" % (plan.size / 1000, plan.ec, plan.nc,
         "" if plan.k == 1 else ", shortened to %g" % plan.k))
 
-    say(4, "OpenStreetMap")
+    P.begin(1, "the square's roads, tracks, burns and woods")
     osm = fetch_osm(plan, cache)
-    say(9, "OpenStreetMap: %d ways" % len(osm["ways"]))
+    P.at(1.0, "%d ways" % len(osm["ways"]))
 
-    S, C, used = survey(plan, args.cache, args.seed, say)
+    P.begin(2, "finding the survey tiles")
+    S, C, used = survey(plan, args.cache, args.seed, lambda pct, what: P.at(frac=(pct - 10) / 50.0, what=what, creep=False))
     if not C.any():
         raise Failed("no survey covers this square")
     np.savez(os.path.join(cache, "lidar", "survey_1m.npz"), sum=S, count=C, e0=plan.e0, n1=plan.n1, missing=np.array([]))
     heights = np.where(C > 0, S, np.nan).astype(np.float32)
-    say(60, "the survey: %.0f%% of the square, from %s" % (100 * (C > 0).mean(), ", ".join(sorted(used))))
+    P.at(1.0, "the survey: %.0f%% of the square, from %s" % (100 * (C > 0).mean(), ", ".join(sorted(used))))
 
+    P.begin(3, "level ground beside a track near the middle")
     yard = find_yard(plan, heights, osm)
-    say(62, "the yard: BNG %.0f, %.0f (%.1f m of fall across its pad before levelling)" % (yard[0], yard[1], yard[3]))
+    P.at(1.0, "the yard: BNG %.0f, %.0f (%.1f m of fall across its pad before levelling)" % (yard[0], yard[1], yard[3]))
     del S, C, heights
 
     req = request(plan, args, ident, yard)
@@ -628,7 +742,7 @@ def bake(args):
     json.dump(req, open(req_path, "w"), indent=1)
     tmp = out + ".baking"
     shutil.rmtree(tmp, ignore_errors=True)
-    say(64, "shaping the ground: burns, tracks, bridges, fords, softness (a few minutes)")
+    P.begin(4, "burns, tracks, bridges, fords, softness (a few minutes)")
     run_tool("build_ground.py", [req_path, "--cache", cache, "--out", tmp], "the ground builder")
 
     used.add("canopy")
@@ -644,28 +758,40 @@ def bake(args):
     # The trees and ground plants: the estate's tools on the pack (the estate's models and plants, placed
     # from the canopy map and the pack's own ground and seed).
     canopy = os.path.join(cache, "canopy_2m.npy")
-    for pct, what, tool in ((86, "trees", "make_trees.py"), (93, "ground plants", "make_foliage.py")):
-        say(pct, what)
+    for step, what, tool in ((5, "trees", "make_trees.py"), (6, "ground plants", "make_foliage.py")):
+        P.begin(step, "starting")
         run_tool(tool, ["--pack", tmp, "--canopy-file", canopy, "--chm-cache", os.path.join(args.cache, "canopy")], what)
-    say(97, "writing the map")
+    P.begin(7, "the credits, then into place")
     meta = json.load(open(os.path.join(tmp, "estate_ground.json")))
     meta["credits"] = ". ".join(credits(used)) + "."
     json.dump(meta, open(os.path.join(tmp, "estate_ground.json"), "w"), indent=1)
     shutil.rmtree(out, ignore_errors=True)
     os.replace(tmp, out)
-    say(100, "done")
-    print("BAKE DONE " + out, flush=True)
+    P.at(1.0, "done")
+    with P.lock:
+        P.done = True
+        print("BAKE DONE " + out, flush=True)
     return out
 
 
 def run_tool(tool, argv, what):
-    """One of Tools/map's tools, its output indented under the baker's."""
-    p = subprocess.run([sys.executable, "-I", os.path.join(MAP_TOOLS, tool)] + argv,
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    for line in p.stdout.splitlines():
+    """One of Tools/map's tools, its output indented under the baker's as it comes, its latest line the
+    menu's "what now"."""
+    p = subprocess.Popen([sys.executable, "-I", "-u", os.path.join(MAP_TOOLS, tool)] + argv,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    last = []
+    for line in p.stdout:
+        line = line.rstrip()
+        if not line:
+            continue
         print("  " + line, flush=True)
+        last = (last + [line])[-20:]
+        if PROGRESS is not None:
+            short = re.sub(r"\s+", " ", re.sub(r"^\d\d:\d\d:\d\d\s+", "", line.strip()))
+            PROGRESS.at(what=short[:70] + ("..." if len(short) > 70 else ""))
+    p.wait()
     if p.returncode != 0:
-        raise Failed(what + " stopped: " + (p.stdout.strip().splitlines() or ["?"])[-1])
+        raise Failed(what + " stopped: " + (last or ["?"])[-1])
 
 
 def ident_from(name):
