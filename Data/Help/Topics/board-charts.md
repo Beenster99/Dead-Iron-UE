@@ -436,6 +436,338 @@ Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
 | Dry (a sound truck) | Flat batteries |
 | Beads of water on them | Damp starter |
 
+## Her lamps are wrong
+
+A headlamp is dark, both are, or they are dim and yellow.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| blownFuse | Each lamp circuit runs through a glass fuse in the fuse box on her left inner wing; it blows to save the wiring. |  |
+| deadBulb | Each headlamp's bulb sits in the lamp, its filament lit by her volts. |  |
+| badEarth | The earth strap is the way home for every current to her batteries. |  |
+
+Q: Switch her master and her lamps on, engine off, and look at the headlamps.
+
+> Why we ask: A lamp needs its fuse, its bulb and a good earth: which lamps are out, and how bright the rest are, says which.
+
+| Answer | Still suspected |
+|---|---|
+| Both bright (a sound truck) | none of these |
+| Both lit but dim and yellow | badEarth |
+| One lit, one dark | deadBulb |
+| Both dark | blownFuse |
+
+Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
+
+> Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
+
+| Answer | Still suspected |
+|---|---|
+| Up at her charging volts (a sound truck) | blownFuse, deadBulb, badEarth |
+| Up a little, not all the way | badEarth |
+| No higher than at rest | none of these |
+| Well over her charging volts | none of these |
+
+Q: Look at the earth strap from the back of her engine to her frame.
+
+> Why we ask: Every current goes home through her frame; the engine's way there is one braided strap, and a corroded one starves everything.
+
+| Answer | Still suspected |
+|---|---|
+| Clean and tight (a sound truck) | blownFuse, deadBulb |
+| Green, frayed or eaten through | badEarth |
+
+## Her batteries don't charge
+
+Running, the meter shows no charge, or too much and the batteries boil.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| badEarth | The earth strap is the way home for every current to her batteries. |  |
+| wornDynamo | The dynamo, belted to her engine, makes the current that charges her batteries running. |  |
+| deadRegulator | The control box (regulator) passes the dynamo's charge to the batteries and holds the volts steady. |  |
+| overcharging | The control box's points cut the charge back once the batteries are full; stuck shut, they never do. |  |
+
+Q: Switch her master and her lamps on, engine off, and look at the headlamps.
+
+> Why we ask: A lamp needs its fuse, its bulb and a good earth: which lamps are out, and how bright the rest are, says which.
+
+| Answer | Still suspected |
+|---|---|
+| Both bright (a sound truck) | wornDynamo, deadRegulator, overcharging |
+| Both lit but dim and yellow | badEarth |
+| One lit, one dark | none of these |
+| Both dark | none of these |
+
+Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
+
+> Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
+
+| Answer | Still suspected |
+|---|---|
+| Up at her charging volts (a sound truck) | badEarth |
+| Up a little, not all the way | badEarth |
+| No higher than at rest | wornDynamo, deadRegulator |
+| Well over her charging volts | overcharging |
+
+Q: Running, put the multimeter on the dynamo's own output terminal and her frame.
+
+> Why we ask: If the dynamo makes its volts there, the dynamo is good and the fault is between it and the batteries: the control box.
+
+| Answer | Still suspected |
+|---|---|
+| It makes its volts (a sound truck) | badEarth, deadRegulator, overcharging |
+| Nothing | wornDynamo |
+
+Q: Look at the earth strap from the back of her engine to her frame.
+
+> Why we ask: Every current goes home through her frame; the engine's way there is one braided strap, and a corroded one starves everything.
+
+| Answer | Still suspected |
+|---|---|
+| Clean and tight (a sound truck) | wornDynamo, deadRegulator, overcharging |
+| Green, frayed or eaten through | badEarth |
+
+## Her clutch, gears or drive are wrong
+
+She slips, lurches off and stalls, jumps out of gear, or the engine pulls and the wheels don't.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| stuckClutch | The clutch plate, pressed between flywheel and pressure plate, joins the engine to the gearbox. |  |
+| slippingClutch | The clutch plate's linings grip the flywheel; worn thin, they slip under load. |  |
+| wornSynchro | The gearbox's synchromesh matches speeds as a gear goes in and helps hold it there. |  |
+| brokenHalfShaft | A half shaft takes the drive from the differential out to each rear wheel. |  |
+
+Q: Running, handbrake on and your foot on the brake, put her in first with the clutch down. Does she stay running?
+
+> Why we ask: With the pedal down the clutch should part the engine from the gearbox; a plate rusted to the flywheel can't let go.
+
+| Answer | Still suspected |
+|---|---|
+| She idles on (a sound truck) | slippingClutch, wornSynchro, brokenHalfShaft |
+| She lurches and stalls | stuckClutch |
+
+Q: The stall test: running, both brakes hard on, top gear, clutch up and the throttle down for a few seconds.
+
+> Why we ask: A sound clutch can't slip against the brakes, so it pulls the revs right down or stalls her; a worn one lets the engine race.
+
+| Answer | Still suspected |
+|---|---|
+| The revs are pulled down (a sound truck) | stuckClutch, wornSynchro, brokenHalfShaft |
+| The revs rise and she doesn't stall | slippingClutch, brokenHalfShaft |
+
+Q: Drive her up through second into third, then lift right off the throttle. Does she stay in gear?
+
+> Why we ask: The synchromesh cones and the gears' dogs hold her in gear on the overrun; worn, they push the gear back out.
+
+| Answer | Still suspected |
+|---|---|
+| She stays in gear (a sound truck) | stuckClutch, slippingClutch, brokenHalfShaft |
+| She jumps out of gear | wornSynchro, brokenHalfShaft |
+
+Q: Jack her rear wheels clear, start her and put her in first. Do the rear wheels turn?
+
+> Why we ask: The propeller shaft drives the axle's differential, and a half shaft each side takes it to the wheel; a snapped one turns nothing, and on an open diff neither wheel gets drive.
+
+| Answer | Still suspected |
+|---|---|
+| They turn (a sound truck) | stuckClutch, slippingClutch, wornSynchro |
+| They stay still | brokenHalfShaft |
+
+## A noise from underneath
+
+A squeal, whine, rumble or clunk from under her as she runs or drives.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| wornReleaseBearing | The release bearing pushes on the clutch's fingers when the pedal goes down. |  |
+| lowGearboxOil | The gearbox's gears run in gear oil up to its level plug. |  |
+| lowAxleOil | The rear axle's crown wheel and pinion run in gear oil up to its filler plug. |  |
+| wornJoint | A universal joint at each end of a propeller shaft lets it bend as her axle moves. |  |
+| rumblingBearing | Each wheel turns on its hub's bearings. |  |
+| wornShackle | A shackle hangs each spring's back eye from her frame and lets the spring flex. |  |
+
+Q: Running at a standstill, listen at the bellhousing with the clutch in and out.
+
+> Why we ask: The release bearing turns against the clutch's springs; worn, it squeals or rumbles while it presses.
+
+| Answer | Still suspected |
+|---|---|
+| Quiet (a sound truck) | lowGearboxOil, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
+| A squeal or rumble | wornReleaseBearing |
+
+Q: Take out the gearbox's level plug with a spanner. Does oil come to the hole?
+
+> Why we ask: A gearbox full to its level plug runs quiet; low, its gears and bearings whine and wear.
+
+| Answer | Still suspected |
+|---|---|
+| Up to the plug (a sound truck) | wornReleaseBearing, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
+| Low: nothing at the hole | lowGearboxOil |
+
+Q: Take out each rear axle's filler plug. Does oil come to the hole?
+
+> Why we ask: The axle's crown wheel and pinion run in gear oil; low, they whine, worst off the throttle.
+
+| Answer | Still suspected |
+|---|---|
+| Up to the plug (a sound truck) | wornReleaseBearing, lowGearboxOil, wornJoint, rumblingBearing, wornShackle |
+| Low | lowAxleOil |
+
+Q: Under her, twist each propeller shaft by hand against its axle.
+
+> Why we ask: A universal joint lets the shaft bend as her axle moves; worn, it has slack that clunks as the drive takes up.
+
+| Answer | Still suspected |
+|---|---|
+| No slack (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, rumblingBearing, wornShackle |
+| Slack that clunks | wornJoint |
+
+Q: Jack each wheel clear and rock it top and bottom.
+
+> Why we ask: Her wheel turns on bearings in its hub; worn, they rumble with road speed, run hot and let the wheel rock.
+
+| Answer | Still suspected |
+|---|---|
+| No movement (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, wornShackle |
+| One rocks on its hub | rumblingBearing |
+
+Q: Jack her frame and watch each spring's back eye and its shackle.
+
+> Why we ask: The shackle lets the spring grow longer as it flattens; worn pins clunk over every bump.
+
+| Answer | Still suspected |
+|---|---|
+| Tight (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, rumblingBearing |
+| A shackle moves on its pins | wornShackle |
+
+## Her brakes are wrong
+
+Weak, spongy or sinking brakes, one that drags or pulls, or oil inside a wheel.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| wornShoes | Brake shoes push their linings out against the drum to stop the wheel. |  |
+| seizedShoe | Each shoe pivots at its foot so the springs can pull it off the drum. |  |
+| oilyShoes | The linings grip only dry; oil on them makes them slide. |  |
+| brakeFluidLeak | A flexible rubber hose takes the brake fluid to each wheel's cylinder as the axle moves. |  |
+| airInBrakes | The master cylinder pushes fluid down the pipes to each brake; fluid doesn't squash, air does. |  |
+| leakingAxleSeal | An oil seal at the end of each half shaft keeps the axle's oil in. |  |
+
+Q: Look at the brake fluid in the master cylinder's see-through reservoir.
+
+> Why we ask: The brakes are pushed by fluid; the reservoir drops only when it leaks out somewhere.
+
+| Answer | Still suspected |
+|---|---|
+| Up to the line (a sound truck) | wornShoes, seizedShoe, oilyShoes, airInBrakes, leakingAxleSeal |
+| Below it | brakeFluidLeak |
+
+Q: Sitting in the cab, push the brake pedal hard.
+
+> Why we ask: Fluid doesn't squash, so the pedal should stop firm; air squashes and makes it spongy, and with too little fluid it goes towards the floor.
+
+| Answer | Still suspected |
+|---|---|
+| Firm, high up (a sound truck) | wornShoes, seizedShoe, oilyShoes, brakeFluidLeak, leakingAxleSeal |
+| Spongy | airInBrakes |
+| It sinks towards the floor | none of these |
+
+Q: Take a wheel and its brake drum off at each corner and look at the shoes.
+
+> Why we ask: The shoes' linings rub on the drum to stop her; worn thin they grind and barely bite, and oil on them makes them slide.
+
+| Answer | Still suspected |
+|---|---|
+| Good thick linings (a sound truck) | seizedShoe, brakeFluidLeak, airInBrakes, leakingAxleSeal |
+| Worn to the rivets | wornShoes |
+| Soaked in oil | oilyShoes, leakingAxleSeal |
+
+Q: Jack each wheel clear, out of gear and the handbrake off, and turn it by hand.
+
+> Why we ask: A brake should let go when the pedal does; a shoe seized on its pivot drags all the time, heats its drum and pulls her to that side.
+
+| Answer | Still suspected |
+|---|---|
+| They all turn freely (a sound truck) | wornShoes, oilyShoes, brakeFluidLeak, airInBrakes, leakingAxleSeal |
+| One drags | seizedShoe |
+
+Q: Shine a torch on the inside of each rear wheel, at the brake's backplate.
+
+> Why we ask: The half shaft's oil seal keeps the axle's oil in; past it, gear oil runs down the backplate, drips, and in time soaks that wheel's brake.
+
+| Answer | Still suspected |
+|---|---|
+| Dry (a sound truck) | wornShoes, seizedShoe, oilyShoes, brakeFluidLeak, airInBrakes |
+| Wet with oil | leakingAxleSeal |
+
+## Her steering or springs are wrong
+
+Play in the steering wheel, she wanders or knocks, a corner sits low, or she bounces on.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| wornShackle | A shackle hangs each spring's back eye from her frame and lets the spring flex. |  |
+| wornTrackRodEnd | The track rod ties the two front wheels to steer together, a ball joint each end. |  |
+| wornSteeringBox | The steering box turns the steering wheel's turns into the drop arm's swing. |  |
+| brokenLeaf | Each leaf spring is a stack of steel leaves that carries her corner. |  |
+| leakingDamper | A telescopic damper at each wheel stops the spring bouncing. |  |
+
+Q: Jack her frame and watch each spring's back eye and its shackle.
+
+> Why we ask: The shackle lets the spring grow longer as it flattens; worn pins clunk over every bump.
+
+| Answer | Still suspected |
+|---|---|
+| Tight (a sound truck) | wornTrackRodEnd, wornSteeringBox, brokenLeaf, leakingDamper |
+| A shackle moves on its pins | wornShackle |
+
+Q: Her wheels on the ground, rock the steering wheel to and fro. How far before the road wheels move?
+
+> Why we ask: The steering wheel turns the box, the box the drop arm, the drag link and track rod the wheels; every worn joint adds slack.
+
+| Answer | Still suspected |
+|---|---|
+| They move almost at once (a sound truck) | wornShackle, brokenLeaf, leakingDamper |
+| A lot of slack first | wornTrackRodEnd, wornSteeringBox |
+
+Q: Get a mate to rock the steering wheel while you watch the track rod ends.
+
+> Why we ask: Each track rod end is a ball joint; worn, the rod moves before the wheel does, and it knocks.
+
+| Answer | Still suspected |
+|---|---|
+| They move together (a sound truck) | wornShackle, wornSteeringBox, brokenLeaf, leakingDamper |
+| One knocks and moves first | wornTrackRodEnd |
+
+Q: Get a mate to rock the steering wheel while you watch the steering box's drop arm.
+
+> Why we ask: If the drop arm lags the steering wheel, the slack is inside the box.
+
+| Answer | Still suspected |
+|---|---|
+| It follows at once (a sound truck) | wornShackle, wornTrackRodEnd, brokenLeaf, leakingDamper |
+| It lags | wornSteeringBox |
+
+Q: On the flat, measure from the ground to each wheel arch with a tape.
+
+> Why we ask: Her springs hold each corner up the same; a broken leaf lets its corner sit low.
+
+| Answer | Still suspected |
+|---|---|
+| All the same (a sound truck) | wornShackle, wornTrackRodEnd, wornSteeringBox, leakingDamper |
+| One corner low | brokenLeaf |
+
+Q: Push each corner down hard and let go.
+
+> Why we ask: A damper stops the spring bouncing on; leaked out, the corner bounces two or three times.
+
+| Answer | Still suspected |
+|---|---|
+| It settles at once (a sound truck) | wornShackle, wornTrackRodEnd, wornSteeringBox, brokenLeaf |
+| One bounces on | leakingDamper |
+
 ## A track keeps coming off
 
 A track is off her, or keeps coming off on a turn.
