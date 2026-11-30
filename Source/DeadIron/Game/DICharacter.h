@@ -102,6 +102,7 @@ private:
 	FVector LeanNow = FVector::ZeroVector;   // the eyes' offset from where they stand, capsule frame (cm)
 public:
 	float LeanAmount() const { return LeanNow.Size(); }   // cm (the hands-off checks)
+	FVector LeanOffset() const { return LeanNow; }        // (the avatar bends from the hips to follow it)
 private:
 	void PadMove(const FInputActionValue& Value);
 	void PadMoveOff(const FInputActionValue& Value);
