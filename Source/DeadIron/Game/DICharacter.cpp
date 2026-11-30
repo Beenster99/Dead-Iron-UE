@@ -153,6 +153,19 @@ void ADICharacter::Tick(float DeltaSeconds)
 	if (const APlayerState* PS = GetPlayerState())
 		if (PS->GetPlayerName() != ShownName) RefreshLook();
 	ShowBody();
+	// Upright on his feet (0.6.0: out of a truck on her side he kept her roll, and the view with him):
+	// sat in a truck he turns with her; out, only his heading is kept, and his look has no roll.
+	if (!GetAttachParentActor())
+	{
+		const FRotator R = GetActorRotation();
+		if (!FMath::IsNearlyZero(R.Pitch, 0.01f) || !FMath::IsNearlyZero(R.Roll, 0.01f))
+			if (HasAuthority() || IsLocallyControlled()) SetActorRotation(FRotator(0.f, R.Yaw, 0.f));
+		if (AController* C = IsLocallyControlled() ? GetController() : nullptr)
+		{
+			const FRotator Look = C->GetControlRotation();
+			if (!FMath::IsNearlyZero(Look.Roll, 0.01f)) C->SetControlRotation(FRotator(Look.Pitch, Look.Yaw, 0.f));
+		}
+	}
 	// Lying: any truck that came since is ignored too (host and owner move him; both must agree).
 	if (bLying && (HasAuthority() || IsLocallyControlled()) && GetWorld()->GetTimeSeconds() - TrucksCheckedAt > 1.f) IgnoreTrucks(true);
 	if (IsLocallyControlled())

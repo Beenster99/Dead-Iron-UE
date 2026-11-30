@@ -87,14 +87,15 @@ void UDIRecoveryHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	if (LocalPC()) Local(DeltaTime);
 }
 
-void UDIRecoveryHands::SetLever(ADITruck* T, int32 InDir)
+void UDIRecoveryHands::SetLever(ADITruck* T, int32 InDir, int32 Which)
 {
-	if (LeverTruck.Get() == T && LeverSent == InDir) return;
-	// Let go of the box you were at before taking another.
-	if (LeverTruck.IsValid() && LeverTruck.Get() != T && LeverSent != 0) ServerLever(LeverTruck.Get(), 0);
+	if (LeverTruck.Get() == T && LeverWhich == Which && LeverSent == InDir) return;
+	// Let go of the box you were at before taking another (her other winch's is another).
+	if (LeverTruck.IsValid() && (LeverTruck.Get() != T || LeverWhich != Which) && LeverSent != 0) ServerLever(LeverTruck.Get(), 0, uint8(LeverWhich));
 	LeverTruck = T;
+	LeverWhich = Which;
 	LeverSent = InDir;
-	if (T) ServerLever(T, int8(InDir));
+	if (T) ServerLever(T, int8(InDir), uint8(Which));
 }
 
 void UDIRecoveryHands::Local(float Dt)
@@ -113,6 +114,10 @@ void UDIRecoveryHands::Seat(ADITruck* T)
 	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
 	const ADIRecoveryState* S = R ? R->State() : nullptr;
 	const FDIWinchSnap* W = S ? S->WinchOf(T) : nullptr;
+	// (V5) A rear winch: worked from her seat while its hook is out and her front one's is home.
+	const FDIWinchSnap* Back = S ? S->WinchOf(T, 1) : nullptr;
+	const bool bBack = Back && EHook(Back->Hook) != EHook::Home && (!W || EHook(W->Hook) == EHook::Home);
+	if (bBack) W = Back;
 	if (!W)
 	{
 		SetLever(nullptr, 0);
@@ -120,7 +125,7 @@ void UDIRecoveryHands::Seat(ADITruck* T)
 	}
 	// (Or her cab's winch lever, held back or forward with the mouse: Vehicle/DITruck CabWinchLever.)
 	const int32 Want = DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : T->CabWinchLever());
-	SetLever(T, Want);
+	SetLever(T, Want, bBack ? 1 : 0);
 	if (EHook(W->Hook) != EHook::Home)
 	{
 		Prompt = TEXT("U: wind in   ·   Y: pay out");
@@ -203,16 +208,17 @@ UDIRecoveryHands::FAim UDIRecoveryHands::LookFor(APawn* P, bool bHook, int32 Car
 		if (!IsValid(T)) continue;
 		const DeadIronSim::RecoverySpec* Spec = R->SpecFor(T);
 		if (!Spec) continue;
-		// Her hook: on its rest, lying, or on something (to take it off).
+		// Her hooks (her own, and a rear winch's: End says which): on its rest, lying, or on something (to take it off).
 		if (bEmpty)
-			if (const FDIWinchSnap* W = S->WinchOf(T))
-			{
-				FVector H;
-				const bool bAt = EHook(W->Hook) == EHook::Home ? R->HookRest(T, H) : (EHook(W->Hook) != EHook::Held && S->HookDrawnAt(*W, H));
-				const FAim Was = Best;
-				if (bAt) Offer(Best, EAim::Hook, H);
-				Mark(EAim::Hook, T, -1, 0, -1, -1, Was);
-			}
+			for (int32 Which = 0; Which < 2; Which++)
+				if (const FDIWinchSnap* W = S->WinchOf(T, Which))
+				{
+					FVector H;
+					const bool bAt = EHook(W->Hook) == EHook::Home ? R->HookRest(T, H, Which) : (EHook(W->Hook) != EHook::Held && S->HookDrawnAt(*W, H));
+					const FAim Was = Best;
+					if (bAt) Offer(Best, EAim::Hook, H);
+					Mark(EAim::Hook, T, -1, Which, -1, -1, Was);
+				}
 		// Her tow points: for the hook or a rope's end.
 		if (bHook || Carry == int32(EKit::Rope))
 			for (int32 p = 0; p < int32(Spec->TowPoints.size()); p++)
@@ -330,18 +336,20 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	const bool bOther = !Held && Carry < 0 && !K->HandsEmpty(); // a tool or another thing: nothing here for them
 	Aim = bOther ? FAim() : LookFor(P, Held != nullptr, Carry);
 
-	// The control box: beside any truck's fairlead.
+	// The control box: beside any truck's fairlead (her front winch's, or a rear winch's at her tail).
 	ADITruck* Box = nullptr;
+	int32 BoxWhich = 0;
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
 	{
 		float BestD = 450.f;
 		for (ADITruck* T : Trucks->All())
-		{
-			FVector F;
-			if (!IsValid(T) || !S->WinchOf(T) || !R->Fairlead(T, F)) continue;
-			const float D = float(FVector::Dist(P->GetActorLocation(), F));
-			if (D < BestD) BestD = D, Box = T;
-		}
+			for (int32 Which = 0; Which < 2; Which++)
+			{
+				FVector F;
+				if (!IsValid(T) || !S->WinchOf(T, Which) || !R->Fairlead(T, F, Which)) continue;
+				const float D = float(FVector::Dist(P->GetActorLocation(), F));
+				if (D < BestD) BestD = D, Box = T, BoxWhich = Which;
+			}
 	}
 	// Her winch box's lever, taken in the hand: one click takes it, the wheel pushes it back (wind in) or
 	// forward (pay out), the next click lets go and it springs upright (0.5.0, the person: "the levers that I
@@ -381,7 +389,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		if (UDIHandLevers* L = BH->FindComponentByClass<UDIHandLevers>()) L->SetLocalWinch(true, BoxDir);
 		SetLever(BH, BoxDir);
 	}
-	else SetLever(Box, Box ? (DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0)) : 0);
+	else SetLever(Box, Box ? (DI_DOWN(WinchIn) ? 1 : (DI_DOWN(WinchOut) ? -1 : 0)) : 0, BoxWhich);
 
 	TArray<FString> Lines;
 	// Left mouse (the Work key) at what you look at, as everything else is used (the person, 0.5.0: "why do
@@ -395,8 +403,8 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	switch (Aim.What)
 	{
 	case EAim::Hook:
-		Lines.Add(Use + TEXT(": take her hook"));
-		if (bH) ServerTakeHook(Aim.Truck);
+		Lines.Add(Use + (Aim.End ? TEXT(": take her rear winch's hook") : TEXT(": take her hook")));
+		if (bH) ServerTakeHook(Aim.Truck, uint8(Aim.End));
 		break;
 	case EAim::Point:
 		if (Held)
@@ -467,7 +475,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		if (Held)
 		{
 			FVector Rest;
-			const bool bHome = IsValid(Held->Truck) && R->HookRest(Held->Truck, Rest) && FVector::Dist(UDIRecoverySubsystem::HandOf(P), Rest) < 120.f;
+			const bool bHome = IsValid(Held->Truck) && R->HookRest(Held->Truck, Rest, Held->Which) && FVector::Dist(UDIRecoverySubsystem::HandOf(P), Rest) < 120.f;
 			Lines.Add(Use + (bHome ? TEXT(": hook back on its rest") : TEXT(": put the hook down   ·   1: let go")));
 			if (bH) ServerDropHook();
 		}
@@ -479,7 +487,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		Lines.Add(FString::Printf(TEXT("The winch lever, %s   ·   wheel: wind in or pay out   ·   %s: let go"), Now, *Use));
 	}
 	else if (bBoxLook) Lines.Add(Use + TEXT(": take the winch lever"));
-	else if (Box && S->WinchOf(Box) && EHook(S->WinchOf(Box)->Hook) != EHook::Home) Lines.Add(TEXT("U: wind in   ·   Y: pay out"));
+	else if (Box && S->WinchOf(Box, BoxWhich) && EHook(S->WinchOf(Box, BoxWhich)->Hook) != EHook::Home) Lines.Add(TEXT("U: wind in   ·   Y: pay out"));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	if (Aim.What != EAim::None) K->ClaimAim(Aim.Dist, By);
 	if (!Prompt.IsEmpty()) K->SetPrompt(Prompt);
@@ -530,11 +538,11 @@ void UDIRecoveryHands::ClientSay_Implementation(const FString& S)
 	if (UDIKitComponent* K = P ? UDIKitComponent::Of(P->GetPawn()) : nullptr) K->Say(S);
 }
 
-void UDIRecoveryHands::ServerTakeHook_Implementation(ADITruck* Truck)
+void UDIRecoveryHands::ServerTakeHook_Implementation(ADITruck* Truck, uint8 Which)
 {
 	FString Why;
 	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
-		if (!R->HostTakeHook(HostPawn(), Truck, &Why)) Tell(&Why);
+		if (!R->HostTakeHook(HostPawn(), Truck, &Why, Which ? 1 : 0)) Tell(&Why);
 }
 
 void UDIRecoveryHands::ServerAttachHook_Implementation(const FDIHookTarget& To)
@@ -556,9 +564,9 @@ void UDIRecoveryHands::ServerReeve_Implementation(int32 Strap)
 		if (!R->HostReeve(HostPawn(), Strap, &Why)) Tell(&Why);
 }
 
-void UDIRecoveryHands::ServerLever_Implementation(ADITruck* Truck, int8 InDir)
+void UDIRecoveryHands::ServerLever_Implementation(ADITruck* Truck, int8 InDir, uint8 Which)
 {
-	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this)) R->HostLever(HostPawn(), Truck, InDir);
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this)) R->HostLever(HostPawn(), Truck, InDir, Which ? 1 : 0);
 }
 
 void UDIRecoveryHands::ServerTakeKit_Implementation(ADITruck* Truck, uint8 Kind)

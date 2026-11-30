@@ -3,7 +3,7 @@ id: recovery-gear
 title: Recovery gear upgrades
 section: Recovery
 order: 30
-keywords: recovery gear, winch upgrade, heavy winch, heavy-duty winch, uprated winch, electric winch, capstan, twin winch, synthetic rope, rope, long cable, cable, fairlead, hawse, bullbar, bull bar, sump guard, rock sliders, sliders, plank mounts, power take-off, pto, battery, guard, knock, dent
+keywords: recovery gear, winch upgrade, rear winch, second winch, two winches, winch at the back, heavy winch, heavy-duty winch, uprated winch, electric winch, capstan, twin winch, synthetic rope, rope, long cable, cable, fairlead, hawse, bullbar, bull bar, sump guard, rock sliders, sliders, plank mounts, power take-off, pto, battery, guard, knock, dent
 covers: Docs/VehicleUpgrades.md
 ---
 Recovery gear is a set of vehicle upgrades ([[vehicle-upgrades]]) for getting trucks out of trouble and
@@ -42,6 +42,23 @@ so it wears. A worn guard takes less, until you straighten it ([[dent-and-bend-r
 | **Bullbar** | £320 | Her front: bumper, grille and lamps. |
 | **Sump guard** | £240 | Her underside, and her track rod, from rocks, stumps and ridges. |
 | **Rock sliders** | £380 | Her sills, below her doors. |
+
+## A second winch at her tail
+
+The **Rear winch** (£1,100) is a second winch slung under her tail, with its own cable and its own hook
+hanging on a rest just behind her rear bumper. Every truck with an engine can take one, as well as
+whatever winch she has at her front. It is driven by her engine like her front one, and pulls a little
+over half as hard.
+
+- Take its hook as you take her front one: **Left mouse** with empty hands at her tail. The prompt says
+  "take her rear winch's hook".
+- **U** and **Y** beside her tail wind it in and pay it out.
+- In her seat, **U** and **Y** work her front winch. They work the rear one instead while its hook is out
+  and her front hook is at home.
+- Both winches can pull at once, each on its own hook. Pull a truck out backwards, or tie her to a tree
+  behind while her front winch drags something toward her.
+
+Taking the rear winch off takes its hook with it, wherever the hook was.
 
 ## Carrying more
 

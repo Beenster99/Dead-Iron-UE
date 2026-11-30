@@ -11,3 +11,4 @@ set(DI_VEHICLE
   ${DI_SIM}/Ground/DigMap.cpp)
 di_sim_test(vehicle_test vehicle_test.cpp ${DI_VEHICLE})
 di_sim_test(wading_test wading_test.cpp ${DI_VEHICLE})
+di_sim_test(plugs_test plugs_test.cpp ${DI_VEHICLE})

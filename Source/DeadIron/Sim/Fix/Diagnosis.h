@@ -40,7 +40,8 @@ struct HerLook
 	double Water = 1;                    // her radiator, 0..1 (CoolantLevel)
 	double Oil = 1;                      // on her dipstick, 0..1 (DipstickMark)
 	bool bRunning = false;
-	bool bStopPulled = false;            // the cab's stop knob out
+	bool bStopPulled = false;            // the cab's stop knob out (a petrol engine's: her choke)
+	bool bPetrol = false;                // a petrol engine: her stop knob is her choke (Docs/SparkPlugs.md)
 	bool bMasterOff = false;             // the master switch off
 };
 

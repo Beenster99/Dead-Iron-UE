@@ -474,6 +474,10 @@ void UDITeardownComponent::HostToSim()
 	for (const std::string& G : Rules.Gone) Kept.push_back(G);
 	S->Gone = Kept;
 	S->MassOff = Rules.MassOff();
+	// Her places with a fixing out (the sim reads it for her spark and glow plugs: one screwed out is open).
+	S->Loosened.clear();
+	for (const auto& KV : Rules.Unbolted)
+		if (KV.second && !Rules.IsGone(KV.first)) S->Loosened.push_back(KV.first);
 }
 
 FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool, double Nm)
@@ -516,6 +520,15 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	if (const DeadIronWorkshop::PartFinish* Had = HostFinish.Find(Part)) F = *Had;
 	HostFinish.Remove(Part);
 	L->HostInit(Kind(), Part, C->GetStaticMesh(), float(P->Mass), FDIPartFinish::FromSim(NAME_None, F));
+	// What the sim knew of it (its wear, its faults: a fouled plug, a seized starter) goes with it.
+	if (DeadIronSim::TruckState* S = T->SimState())
+	{
+		const DeadIronSim::FittedPart Rec = S->TakePart(Std(Part).c_str());
+		TArray<FDIPartFault> Faults;
+		for (const auto& Fa : Rec.Faults)
+			if (Fa.Amount > 0) Faults.Add({FName(UTF8_TO_TCHAR(Fa.Name.c_str())), float(Fa.Amount)});
+		L->HostSetRecord(float(Rec.Wear), Faults);
+	}
 	// Its work map goes with it.
 	L->HostTakeWork(Part, Work, WorkPaint);
 	Maps.Remove(Part);
@@ -526,10 +539,18 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	return FString();
 }
 
-FString UDITeardownComponent::HostFit(ADILoosePart* Loose)
+FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 {
 	if (!bStarted || !Loose) return TEXT("Not ready");
-	const FName Part = Loose->Part();
+	// (A spark or glow plug goes into whichever of her holes for one it was offered to: Docs/SparkPlugs.md.)
+	const FName Part = Into.IsNone() ? FitPlace(Loose->Kind(), Loose->Part(), nullptr) : Into;
+	if (Part.IsNone()) return TEXT("Every hole of hers for one has one in");
+	if (Into != NAME_None && Into != Loose->Part())
+	{
+		const DeadIronWorkshop::Place* Own = DIPartShapes::PlaceOf(Loose->Kind(), Loose->Part());
+		const DeadIronWorkshop::Place* There = Rules.Reg ? Rules.Reg->Find(Std(Into)) : nullptr;
+		if (!Own || !There || Own->Swap.empty() || Own->Swap != There->Swap) return TEXT("That doesn't go there");
+	}
 	std::vector<std::string> Blocking;
 	const ERefusal Can = Rules.CanFit(Std(Loose->Kind()), Std(Part), &Blocking);
 	if (Can != ERefusal::None) return Why(Can, Blocking, Kind());
@@ -548,10 +569,42 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose)
 		Work.RemoveAll([&](const FDIWorkChunk& W) { return W.Part == Part; });
 		WorkPaint.RemoveAll([&](const FDIWorkPaint& W) { return W.Part == Part; });
 	}
+	// Its own record into her slot: a new plug in place of a fouled one mends it.
+	if (ADITruck* Tk = Truck())
+		if (DeadIronSim::TruckState* S = Tk->SimState())
+		{
+			DeadIronSim::FittedPart Rec;
+			Rec.Slot = Std(Part);
+			Rec.Wear = Loose->Wear();
+			for (const FDIPartFault& Fa : Loose->Faults()) Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
+			S->PutPart(Rec);
+		}
 	Loose->Destroy();
 	HostPublish(true);
 	HostToSim();
 	return FString();
+}
+
+FName UDITeardownComponent::FitPlace(FName FromKind, FName Part, const FVector* Near) const
+{
+	if (!Rules.Reg) return Part;
+	const DeadIronWorkshop::Place* Own = DIPartShapes::PlaceOf(FromKind, Part);
+	if (!Own || Own->Swap.empty()) return Part;
+	// Her holes for one of these that are empty, the nearest to Near (or the first).
+	FName Best;
+	double BestD = 1e30;
+	for (const DeadIronWorkshop::Place& Q : Rules.Reg->Places)
+	{
+		if (Q.Swap != Own->Swap || !Rules.IsGone(Q.Id)) continue;
+		const FName Id = Un(Q.Id);
+		const double D = Near ? FVector::DistSquared(PlaceTransform(Id).GetLocation(), *Near) : double(&Q - &Rules.Reg->Places[0]);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = Id;
+		}
+	}
+	return Best;
 }
 
 FString UDITeardownComponent::HostPutOn(FName Part)

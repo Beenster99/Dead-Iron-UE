@@ -471,10 +471,318 @@
    "foot": 0.46
   },
   {
-   "id": "injection",
+   "id": "plug0",
    "group": "part",
-   "label": "Injection pump",
-   "file": "parts/injection.glb",
+   "label": "Spark plug 1",
+   "file": "parts/plug0.glb",
+   "triangles": 2736,
+   "pivot": [
+    -0.0994,
+    1.04,
+    1.3178
+   ],
+   "pivotUE": [
+    131.78,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1099,
+     1.0185,
+     1.3057
+    ],
+    "max": [
+     -0.0889,
+     1.124,
+     1.3299
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0,
+    0.04,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.007,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "plug"
+  },
+  {
+   "id": "plug1",
+   "group": "part",
+   "label": "Spark plug 2",
+   "file": "parts/plug1.glb",
+   "triangles": 2736,
+   "pivot": [
+    -0.0994,
+    1.04,
+    1.1493
+   ],
+   "pivotUE": [
+    114.93,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1099,
+     1.0185,
+     1.1371
+    ],
+    "max": [
+     -0.0889,
+     1.124,
+     1.1614
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0,
+    0.04,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.007,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "plug"
+  },
+  {
+   "id": "plug2",
+   "group": "part",
+   "label": "Spark plug 3",
+   "file": "parts/plug2.glb",
+   "triangles": 2736,
+   "pivot": [
+    -0.0994,
+    1.04,
+    0.9807
+   ],
+   "pivotUE": [
+    98.07,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1099,
+     1.0185,
+     0.9686
+    ],
+    "max": [
+     -0.0889,
+     1.124,
+     0.9929
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0,
+    0.04,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.007,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "plug"
+  },
+  {
+   "id": "plug3",
+   "group": "part",
+   "label": "Spark plug 4",
+   "file": "parts/plug3.glb",
+   "triangles": 2736,
+   "pivot": [
+    -0.0994,
+    1.04,
+    0.8122
+   ],
+   "pivotUE": [
+    81.22,
+    9.94,
+    104.0
+   ],
+   "bounds": {
+    "min": [
+     -0.1099,
+     1.0185,
+     0.8001
+    ],
+    "max": [
+     -0.0889,
+     1.124,
+     0.8243
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0,
+    0.04,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.007,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "plug"
+  },
+  {
+   "id": "carburettor",
+   "group": "part",
+   "label": "Carburettor",
+   "file": "parts/carburettor.glb",
    "triangles": 64,
    "pivot": [
     0.22,
@@ -526,7 +834,7 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 14,
+   "mass": 3,
    "grip": [
     0,
     0,
@@ -7887,6 +8195,103 @@
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
+   "id": "upg_rearWinch",
+   "group": "part",
+   "label": "Rear winch",
+   "file": "parts/upg_rearWinch.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.67,
+    -1.8736
+   ],
+   "pivotUE": [
+    -187.36,
+    0.0,
+    67.0
+   ],
+   "bounds": {
+    "min": [
+     -0.35,
+     0.33,
+     -1.8676
+    ],
+    "max": [
+     0.35,
+     0.558,
+     -1.6296
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 90,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     -0.245,
+     -0.118,
+     0.2
+    ],
+    [
+     0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     0.245,
+     -0.118,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "rearWinch",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 1100,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "slot": "rearWinch"
+  },
+  {
    "id": "upg_ptoDrive",
    "group": "part",
    "label": "Power take-off winch drive",
@@ -10922,5 +11327,5 @@
    ]
   }
  ],
- "upgradeAllowanceKg": 440
+ "upgradeAllowanceKg": 304
 }

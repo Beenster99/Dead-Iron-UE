@@ -6684,6 +6684,103 @@
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
+   "id": "upg_rearWinch",
+   "group": "part",
+   "label": "Rear winch",
+   "file": "parts/upg_rearWinch.glb",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    0.7385,
+    -3.83
+   ],
+   "pivotUE": [
+    -383.0,
+    0.0,
+    73.85
+   ],
+   "bounds": {
+    "min": [
+     -0.35,
+     0.3985,
+     -3.824
+    ],
+    "max": [
+     0.35,
+     0.6265,
+     -3.586
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0462,
+      0.0502,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 90,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     -0.245,
+     -0.118,
+     0.2
+    ],
+    [
+     0.245,
+     -0.118,
+     0.06
+    ],
+    [
+     0.245,
+     -0.118,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "rearWinch",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 1100,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "slot": "rearWinch"
+  },
+  {
    "id": "upg_roofLampBar",
    "group": "part",
    "label": "Roof lamp bar",
@@ -8287,27 +8384,27 @@
    "group": "part",
    "label": "A-frame",
    "file": "parts/upg_aFrame.glb",
-   "triangles": 72,
+   "triangles": 96,
    "pivot": [
     0.0,
-    0.4405,
+    0.6305,
     -4.55
    ],
    "pivotUE": [
     -455.0,
     0.0,
-    44.05
+    63.05
    ],
    "bounds": {
     "min": [
      -0.4,
-     0.4405,
+     0.6305,
      -4.95
     ],
     "max": [
      0.4,
-     0.6005,
-     -4.15
+     0.7905,
+     -4.06
     ]
    },
    "surfaces": [
@@ -8411,13 +8508,13 @@
      ],
      "pivot": [
       0.0,
-      0.4405,
+      0.6305,
       -4.55
      ],
      "pivotUE": [
       -455.0,
       0.0,
-      44.05
+      63.05
      ]
     },
     {
@@ -8441,13 +8538,13 @@
      ],
      "pivot": [
       0.0,
-      3.0405,
+      3.2305,
       -4.55
      ],
      "pivotUE": [
       -455.0,
       0.0,
-      304.05
+      323.05
      ]
     },
     {
@@ -8471,13 +8568,13 @@
      ],
      "pivot": [
       0.0,
-      3.0405,
+      3.2305,
       -4.55
      ],
      "pivotUE": [
       -455.0,
       0.0,
-      304.05
+      323.05
      ]
     },
     {
@@ -8513,20 +8610,20 @@
      ],
      "pivot": [
       0.0,
-      3.0405,
+      3.2305,
       -4.55
      ],
      "pivotUE": [
       -455.0,
       0.0,
-      304.05
+      323.05
      ]
     }
    ],
    "crane": {
     "pivot": [
      0.0,
-     0.4405,
+     0.6305,
      -4.55
     ],
     "post": 2.6,
@@ -8542,7 +8639,7 @@
     "noLegs": 1.0,
     "rigs": true,
     "drop": 0.27,
-    "pinHeight": 3.0405,
+    "pinHeight": 3.2305,
     "meshes": {
      "column": "upg_aFrame_column",
      "boom": "upg_aFrame_boom",
