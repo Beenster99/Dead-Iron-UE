@@ -60,6 +60,15 @@ the Shed Shop's and Upgrades' `DIUpgrade_<id>`) can't be moved, and is let go of
 - The kit counts the hands busy (`gear`) while equipment is held; key 1 lets go.
 - Saved with the game (section `gear`): each moved piece's actor name, place and yaw.
 
+## Riding on a truck
+
+Carried equipment put down with its square on a truck (the line down from its foot finds an `ADITruck`:
+her bed, her deck) rides with her: its entry in `ADIGearState` keeps her (`On`) and its place in her own
+frame (`OnLoc`, `OnRot`), and every machine sets it there each frame. While it rides it is only looked at
+(its parts block the look's line and nothing else, their own collision put back when it comes off), as her
+body is the physics. Picked up again, it comes off her. If she is gone, it lies where it was. Saved as
+where it is. The work lights thread added it for taking the generator out to the field (Docs/Lights.md).
+
 ## The work lights
 
 The work lights (Docs/Lights.md) are pushed the same way now: left mouse held pushes (E only switches),

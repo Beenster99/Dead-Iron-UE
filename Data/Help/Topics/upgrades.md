@@ -28,6 +28,7 @@ the battery charger go on the workbench). Others are listed as coming later, wit
 | **Axle stands and engine stand** | £150 | Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, four |
 | **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
 | **Work lights** | £160 | Three portable lights for working late: tripod, wheeled flood and a low one for underneath ([[work-lights]]) |
+| **Generator** | £240 | A 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]) |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
 | **Shelving** | £160 | A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |

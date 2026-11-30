@@ -11,13 +11,20 @@
 // The host owns it and it replicates: whether it's on, the head's tilt, who pushes it and how far out
 // (the under light slides). Pushed, it rolls to stay in front of whoever has it, turned their way, on the
 // floor, swept against the walls and props; the under light passes under trucks.
+//
+// It shines only with power (Lights/DIWorkPower): in the shed, on its sockets; out of it, plugged into a
+// running generator its lead reaches, the lead drawn lying from its foot to the generator. Pushed up to a
+// truck's bed or deck it can be lifted on (Pack: Q, the pad's B) and rides with her; taken hold of there,
+// it comes down to the ground in front of you.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "DIWorkLight.generated.h"
 
+class ADITruck;
 class APawn;
+class UCableComponent;
 class UMaterialInstanceDynamic;
 class UPrimitiveComponent;
 class USceneComponent;
@@ -59,6 +66,13 @@ public:
 	float TiltDeg() const { return Tilt; }
 	float ReachCm() const { return Reach; }
 	APawn* Pusher() const { return PushedBy; }
+	// Power: whether it has any (shining when on), and the generator it is plugged into (null: none, or the shed's sockets).
+	bool HasPower() const { return bPowered; }
+	AActor* FedBy() const { return Feed; }
+	bool IsLit() const { return bOn && bPowered; }
+	// The truck it rides on (null: on the ground).
+	AActor* RidesOn() const { return Riding; }
+	UCableComponent* LeadCable() const { return Lead; }
 	bool Slides() const;
 	// What a player looks at to use it (its body and head).
 	bool IsPart(const UPrimitiveComponent* C) const;
@@ -72,10 +86,18 @@ public:
 	// Host.
 	void HostSwitch(bool bNewOn);
 	void HostAdjust(int32 Notches);   // the mouse wheel: tilts the head (slides the under light while pushed)
+	void HostSetTilt(float Deg);      // (a loaded game) kept to its kind's range
 	bool HostPush(APawn* Who);
 	void HostLetGo();
 	// Laid at a place (the tests; also how a stuck one is let go of where it is).
 	void HostLay(const FVector& At, float Yaw);
+	// Its power (Lights/DIWorkPower's step): plugged into Gen (null: none, or the shed's sockets when bPowered).
+	void HostFeed(AActor* Gen, bool bPowered);
+	// Lifted onto a truck's load floor at At (its origin), turned Yaw: it rides with her. False if not.
+	bool HostLoadOn(ADITruck* Truck, const FVector& At, float Yaw);
+	// Where it would stand on a truck's load floor, lifted on from where it is now by someone at From.
+	// False (and why) when no truck's floor is near enough or there's no room.
+	bool LoadSpot(const FVector& From, ADITruck*& OutTruck, FVector& OutAt, FString& Why) const;
 
 	// What the kit is told has the hands busy while someone pushes one.
 	static const FName BusyName;
@@ -84,6 +106,8 @@ public:
 	static constexpr float FloorLift = 0.5f;
 	// How bright the lens glows when on (emissive, in the lens material's units).
 	static constexpr float GlowOn = 24.f;
+	// How near a truck's load floor a pushed light must be to be lifted on (cm).
+	static constexpr float LoadNear = 160.f;
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -111,6 +135,17 @@ private:
 	TObjectPtr<APawn> PushedBy;
 	UPROPERTY(Replicated)
 	float Reach = 90.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Look)
+	bool bPowered = false;
+	UPROPERTY(ReplicatedUsing = OnRep_Feed)
+	TObjectPtr<AActor> Feed;
+	UPROPERTY(ReplicatedUsing = OnRep_Riding)
+	TObjectPtr<AActor> Riding;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UCableComponent> Lead;
+	// (Host) the truck it came off, ignored by the push for a moment while it comes down.
+	TWeakObjectPtr<AActor> CameOff;
+	float CameOffFor = 0.f;
 
 	FName BuiltFor;
 	float StuckFor = 0.f;
@@ -119,6 +154,13 @@ private:
 	void OnRep_Kind();
 	UFUNCTION()
 	void OnRep_Look();
+	UFUNCTION()
+	void OnRep_Feed();
+	UFUNCTION()
+	void OnRep_Riding();
+	// The lead drawn to its generator (every machine), and its collision while it rides (looked at only).
+	void ApplyFeed();
+	void ApplyRiding();
 	// Meshes, sockets and the lamp's settings from its kind (every machine).
 	void Build();
 	// Tilt and on/off shown.

@@ -12,7 +12,8 @@ Per light <Id> (Tripod, Trolley, Under) it makes:
     where the lamp shines from, its X along the beam;
   * SM_<Id>Lens: the glowing faces, wearing /Game/Lights/M_DIWorkLens (Glow and Colour parameters: the
     game sets them when the light is switched on).
-The head and lens meshes keep their origin on the pivot, so the game turns them about it.
+The head and lens meshes keep their origin on the pivot, so the game turns them about it. It also makes
+/Game/Lights/M_DILead, the plain orange rubber of each light's extension lead to the generator.
 
 It checks every slot wears its own material and ends "[DeadIron] lights PASS: N lights" or
 "[DeadIron] lights FAILED: why". Config/DefaultGame.ini cooks /Game/Lights (the game loads by path).
@@ -35,6 +36,7 @@ DATA = os.path.join(ROOT, "Data", "Lights")
 DEST = "/Game/Lights"
 TEMP = DEST + "/_Import"
 LENS = DEST + "/M_DIWorkLens"
+LEAD = DEST + "/M_DILead"
 HULLS = {"tripod": 8, "trolley": 8, "under": 4}
 
 eal = unreal.EditorAssetLibrary
@@ -71,6 +73,23 @@ def lens_master():
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def lead_master():
+    """M_DILead: the lights' extension leads (Lights/DIWorkLight's cable to the generator): a dull,
+    slightly worn orange rubber, as a site lead's (no texture, so no checkerboard on a thin cable)."""
+    if eal.does_asset_exist(LEAD):
+        m = unreal.load_asset(LEAD)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = T.asset_tools.create_asset("M_DILead", DEST, unreal.Material, unreal.MaterialFactoryNew())
+    base = T.expr(m, unreal.MaterialExpressionConstant3Vector, -500, -200, constant=unreal.LinearColor(0.42, 0.12, 0.02, 1.0))
+    rough = T.expr(m, unreal.MaterialExpressionConstant, -500, 0, r=0.62)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     return m
@@ -124,6 +143,8 @@ def main(argv):
     T.master()   # /Game/Tools/M_DITool, the baked maps' parent (made in /Game/Tools)
     parent = unreal.load_asset(T.MASTER)
     lens_mat = lens_master()
+    if not lead_master():
+        raise RuntimeError("M_DILead not made")
     # The baked textures and instances go in /Game/Lights (the tools' importer writes where DEST says).
     T.DEST, T.TEX = DEST, DEST + "/Textures"
     done = []

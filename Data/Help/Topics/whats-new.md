@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Work lights in the field**: the shed's generator is now the **Generator** upgrade. Carry it and the work lights out on a truck's bed, start it with **E**, and any light within 25 m of it plugs in and shines, its lead lying across the ground. Fill it from a jerry can of diesel ([[work-lights]]).
 - **An empty shed to start**: no cans, booster, work lights, press, stands or tool chest standing about. Cans, batteries and the booster come from the parts book ([[shop]]); the bench press, the stands and the work lights are upgrades on the noticeboard ([[upgrades]]).
 
 ## 0.3.0
