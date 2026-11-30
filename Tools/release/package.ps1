@@ -152,6 +152,13 @@ if (-not $NoLaunch) {
     $Pad | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the controller doesn't play the package ($(Why $Pad))") }
 }
+if (-not $NoLaunch) {
+    # The parts book sells: a co-op host and guest order, take delivery and send back, and each of the
+    # Ranger's four conditions gives a truck (Tools/shop_test.ps1). 0.5.0 could only order "Won't run".
+    $Shop = & (Join-Path $Repo "Tools\shop_test.ps1") -Game $Exe *>&1
+    $Shop | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the parts book doesn't sell in the package ($(Why $Shop))") }
+}
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.
 if ($Failed.Count -gt 0) {
     $Failed | ForEach-Object { Write-Output "release check failed: $_" }
