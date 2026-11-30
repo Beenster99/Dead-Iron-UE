@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # (A Python of its own: the baker runs the ground builder with -I, which can't see pip's user installs.)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: python3 -m pip install --quiet pillow numpy pyflakes
       - name: Lint the baker (undefined names, missing imports)
         run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py
