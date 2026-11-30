@@ -202,9 +202,18 @@ def worker_material(src, parent):
 
 def wear(mesh, mi):
     mats = mesh.get_editor_property("materials")
+    # (UE 5.8: editing the structs read back doesn't stick; a fresh list of fresh structs does.)
+    fresh = []
     for s in mats:
-        s.set_editor_property("material_interface", mi)
-    mesh.set_editor_property("materials", mats)
+        n = unreal.SkeletalMaterial()
+        n.set_editor_property("material_interface", mi)
+        for k in ("material_slot_name", "imported_material_slot_name", "uv_channel_data"):
+            try:
+                n.set_editor_property(k, s.get_editor_property(k))
+            except Exception:  # noqa: BLE001 - not every engine has every field
+                pass
+        fresh.append(n)
+    mesh.set_editor_property("materials", fresh)
     bad = [i for i, s in enumerate(mesh.get_editor_property("materials"))
            if (s.get_editor_property("material_interface") or mi).get_path_name() != mi.get_path_name()
            or s.get_editor_property("material_interface") is None]
