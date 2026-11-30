@@ -140,6 +140,10 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Size[0] = S.x;
 		U.Size[1] = S.y;
 		U.Size[2] = S.z;
+		const V3 O = Vec(E.Get("offset"));
+		U.Offset[0] = O.x;
+		U.Offset[1] = O.y;
+		U.Offset[2] = O.z;
 		U.Mass = E.Num("mass");
 		U.Price = int(E.Num("price"));
 		U.Home = Strings(E.Get("home"));
@@ -226,6 +230,12 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 			R.Why = "too big for her " + At->Label;
 			return R;
 		}
+	for (int I = 0; I < 3; ++I)
+		if (std::fabs(U.Offset[I]) + U.Size[I] / 2 > At->Size[I] / 2 + 1e-6)
+		{
+			R.Why = "no room for it on her " + At->Label;
+			return R;
+		}
 	if (U.Mass > At->StrengthKg)
 	{
 		R.Why = "too heavy for her " + At->Label + " (" + Kg(U.Mass) + " kg; it takes " + Kg(At->StrengthKg) + " kg)";
@@ -233,6 +243,15 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 	}
 	R.At = At;
 	return R;
+}
+
+bool Overlap(const Upgrade& A, const Upgrade& B)
+{
+	if (A.Point != B.Point || (A.Point == "axle" && A.Axle != B.Axle)) return false;
+	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
+	for (int I = 0; I < 3; ++I)
+		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
+	return true;
 }
 
 double PeakKw(const Json& Sim)

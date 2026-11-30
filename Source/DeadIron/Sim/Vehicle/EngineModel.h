@@ -36,6 +36,8 @@ double AirInLine(const VehicleSpec& T, const SystemsState& S);
 double HeatDerate(const VehicleSpec& T, const SystemsState& S);
 // Full-fuel torque at the flywheel at these revs (N m).
 double FullTorqueOf(const VehicleSpec& T, double Rpm);
+// Her own torque curve as she comes (Dead Iron's), before her power (an upgrade's tune) scales it.
+double CurveTorque(const VehicleSpec& T, double Rpm);
 // The revs the governor is asked to hold.
 double GovernedRpm(const VehicleSpec& T, const TruckState& t);
 

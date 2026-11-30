@@ -65,6 +65,9 @@ bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount);
 // at most `Litres`, and no more than there is room for. Returns the litres that went in.
 double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kind, double Litres);
 // Room left for a can's contents at its filler (litres), 0 if the cap is on or there is no filler.
+// Her tank's litres: her own sim's (a long-range tank or reserve cans on her, Docs/VehicleUpgrades.md),
+// else her kind's.
+double TankLitres(const FixSpec& S, const TruckState& T);
 double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind);
 
 // The booster pack's leads put on her batteries (the locker open), or taken off. False if refused.
