@@ -57,6 +57,7 @@ def build():
     rvt, kind = E.ground_rvt()
     # (The estate's MF_GroundSurface, stone and water are reused as they are: the estate's level refers to them.)
     ground = E.ground_material(tex, spec, rvt, kind, None, mpc, mpc_names, weights="params", name="M_BakedGround")
+    E.must_compile(ground)
 
     def have(name):
         p = E.MAT_DIR + "/" + name
