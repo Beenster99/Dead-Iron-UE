@@ -27,7 +27,7 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
     join fetch a hosted one from the host (Docs/MapBaker.md "Hosting").
 - **Esc** in a game: Continue, Save game (host or solo), Settings, Help, how friends join / who's here and
   the date, time and weather, Return to title (saves first), Exit game (saves first).
-- **Settings**: Graphics, Sound, Gameplay, Controller, Profile, Help.
+- **Settings**: Graphics, Sound, Gameplay, Controller, Profile, Debug, Help.
 - **Continue** (on the title once there is a saved game): the newest one, solo, on its own map.
 
 **Everything the person plays is reached from these menus**, never from a command-line switch or the
@@ -68,6 +68,10 @@ where Torque Shed's layout has room for one.
   check** (the pad's sticks, triggers and buttons live).
 - **Profile**: name (shown over you in co-op) and colour (the overalls; sent as `?DIColour=` and given by the
   host's game mode, or the host's next free one).
+- **Debug** (for testing, the person's ask 2026-11-30): **Max my money** (the purse to £1,000,000, a ledger
+  line "Debug: max my money") and **Max my rep** (reputation to the last tier's: every tier open), through
+  `UDIContractSubsystem::HostMaxPurse/HostMaxReputation` (`Book::MaxPurse/MaxReputation`). Host or solo only;
+  disabled at the title and for guests. Buttons only, never a switch.
 
 ## Key bindings
 

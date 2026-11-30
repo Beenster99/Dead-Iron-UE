@@ -253,6 +253,23 @@ int main()
 		SIMTEST_CHECK(!Bad.Load("{ not json", &Why) && !Why.empty() && Bad.Purse() == 5, "rubbish is refused and the book is left alone");
 	}
 
+	SIMTEST_SECTION("Settings > Debug: max my money, max my rep");
+	{
+		Book D(T);
+		D.Award("x", "x", 50, 0.0);
+		const size_t LinesBefore = D.Ledger().size();
+		D.MaxPurse(1000000, 5.0);
+		SIMTEST_CHECK(D.Purse() == 1000000 && D.Ledger().size() == LinesBefore + 1 && D.Ledger().back().Amount == 1000000 - 50, "the purse up to the top, one ledger line for the difference");
+		D.MaxPurse(1000, 6.0);
+		SIMTEST_CHECK(D.Purse() == 1000000 && D.Ledger().size() == LinesBefore + 1, "never lowered");
+		SIMTEST_CHECK(D.TierOpen() == 1, "a new team: tier 1");
+		D.MaxReputation();
+		SIMTEST_CHECK(D.TierOpen() == 5 && D.NextTierAt() == 0 && D.Reputation() == T.TierAt.back(), "every tier open");
+		std::string Why;
+		Book E(T);
+		SIMTEST_CHECK(E.Load(D.Save(), &Why) && E.Purse() == 1000000 && E.TierOpen() == 5, "kept in the save");
+	}
+
 	SIMTEST_SECTION("Words");
 	{
 		SIMTEST_CHECK(TimeLeft(30) == "under a minute" && TimeLeft(25 * 60) == "25 min" && TimeLeft(7800) == "2 h 10 min" && TimeLeft(7200) == "2 h", "minutes and hours");
