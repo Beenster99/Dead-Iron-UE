@@ -1,6 +1,7 @@
 #include "VehicleSpec.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "SimJson.h"
 
@@ -67,8 +68,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 
 	const Json& Su = Obj(J, "suspension");
 	Suspension.Sideways = Su.Num("sideways");
-	Suspension.MaxLength = Su.Num("maxLength");
-	Suspension.MinLength = Su.Num("minLength");
+	Suspension.Lift = Su.Num("lift");
+	Suspension.MaxLength = Su.Num("maxLength") + Suspension.Lift;
+	Suspension.MinLength = Su.Num("minLength") + Suspension.Lift;
 	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping")};
 	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping")};
 	Suspension.BumpStiffness = Su.Num("bumpStiffness");
@@ -90,9 +92,13 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Engine.Friction = E.Num("friction");
 	Engine.FrictionPerRpm = E.Num("frictionPerRpm");
 	Engine.StoppedDrag = E.Num("stoppedDrag");
+	Engine.ExhaustBrake = 0;
+	if (const double Share = E.Num("exhaustBrake"))
+		for (const auto& P : Engine.TorqueCurve) Engine.ExhaustBrake = std::fmax(Engine.ExhaustBrake, Share * P[1]);
 	Engine.SeizedDrag = E.Num("seizedDrag");
 	Engine.Cylinders = int(E.Num("cylinders", 6));
 	Engine.Petrol = E.Str("fuel") == "petrol";
+	Engine.Power = E.Num("power", 1);
 	const Json& Tu = Obj(E, "turbo");
 	Engine.Turbo = {Tu.Num("gain"), Tu.Num("spoolRpm"), Tu.Num("fullRpm", 1), Tu.Num("rise", 1), Tu.Num("fall", 1)};
 	const Json& St = Obj(E, "starter");
@@ -130,6 +136,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	HasAir = Obj(J, "air").Num("on") > 0.5;
 
 	const Json& Fu = Obj(J, "fuelSystem");
+	FuelSystem.Capacity = Fu.Num("capacity");
 	FuelSystem.Start = Fu.Num("start");
 	FuelSystem.Line = Fu.Num("line", 1);
 	FuelSystem.FireAt = Fu.Num("fireAt");
@@ -163,6 +170,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Cooling.OldOilFriction = K.Num("oldOilFriction");
 	Cooling.Clogged = K.Num("clogged");
 	Cooling.StoppedUa = K.Num("stoppedUa");
+	Cooling.Radiator = K.Num("radiator", 1);
 	Cooling.Thermostat0 = Obj(K, "thermostat").At(0);
 	Cooling.Thermostat1 = Obj(K, "thermostat").At(1);
 	Cooling.LevelPower = K.Num("levelPower", 1);
@@ -206,6 +214,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	const Json& Ty = Obj(J, "tyre");
 	Tyre = {Ty.Num("mu"), Ty.Num("slipPeak"), Ty.Num("anglePeak"), Ty.Num("lowSpeed", 1), Ty.Num("minSide"), Ty.Num("bristleStiffness"), Ty.Num("bristleRelax", 1), Ty.Num("rolling"),
 			Ty.Num("flatDrop"), Ty.Num("flatGripLoss"), Ty.Num("flatDrag"), Ty.Num("footprint"), Ty.Num("rim")};
+	Tyre.SoftLoss = Ty.Num("softLoss", 1);
+	Tyre.HardGrip = Ty.Num("hardGrip", 1);
+	Tyre.RearSpread = Ty.Num("rearSpread", 1);
 
 	const Json& Ru = Obj(J, "running");
 	Running.PerishedLeak = Ru.Num("perishedLeak");
@@ -243,7 +254,15 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Body.PostRadius = Bo.Num("postRadius");
 	Drag = J.Num("drag");
 	const Json& Wa = Obj(J, "water");
-	Water = {Wa.Num("float"), Wa.Num("bottom"), Wa.Num("top"), Wa.Num("drag"), Wa.Num("bow"), Wa.Num("bowDepth", 1)};
+	Water.Float = Wa.Num("float");
+	Water.Bottom = Wa.Num("bottom");
+	Water.Top = Wa.Num("top");
+	Water.Drag = Wa.Num("drag");
+	Water.Bow = Wa.Num("bow");
+	Water.BowDepth = Wa.Num("bowDepth", 1);
+	Water.Vent = Wa.Num("vent");
+	Water.HasExhaust = Wa.Get("exhaust") && Wa.Get("exhaust")->IsNumber();
+	Water.Exhaust = Wa.Num("exhaust");
 	Intake = Vec(J.Get("intake"));
 	HasIntake = J.Get("intake") && J.Get("intake")->IsArray();
 	const Json* Sn = J.Get("snorkel");
@@ -276,6 +295,8 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 		const double Friction = (Engine.Friction + Engine.FrictionPerRpm * RatedRpm) * RatedRpm * (Pi / 30);
 		const double Heat = Cooling.ShaftToCoolant * RatedPower + Cooling.FrictionToCoolant * Friction + (IdleHeat * RatedRpm) / Engine.IdleRpm;
 		Cool = {RatedRpm, RatedPower, Scale, Heat / (Cooling.DesignTemp - Cooling.DesignAmbient), Cooling.StoppedUa * Scale, Cooling.Capacity * Scale, IdleHeat};
+		// (Her radiator's own share: 1 as she comes, so her curve's radiator; more with an upgrade.)
+		Cool.Ua *= Cooling.Radiator;
 	}
 	return true;
 }

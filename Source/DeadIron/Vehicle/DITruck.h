@@ -302,6 +302,8 @@ public:
 	// Whether a part of hers is on her and drawn: its own visible flag. Not IsVisible(): in a game world that
 	// is also false for a part hidden in game because its dented twin draws it instead (Condition/DIConditionLook).
 	static bool PartShown(const USceneComponent* C) { return C && C->GetVisibleFlag(); }
+	// (Vehicle upgrades) How many of her wheels show an upgrade that rides them (a tread, chains, twins).
+	int32 RidersShown(FName Id) const;
 	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
 	DeadIronSim::HitchState Hitch;
 
@@ -338,6 +340,14 @@ private:
 	TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
 	// The parts on her as she comes (vehicle.json: not add-ons, not left off), mesh or no mesh.
 	TArray<FName> ComesWith;
+	// Vehicle upgrades that ride her wheels (a set of tyres, chains, twin rears: vehicle.json `onWheels`,
+	// Docs/VehicleUpgrades.md): the place's own mesh rides its first wheel, and these copies the others;
+	// each is shown and hidden with the place. RideShown: whether each such place is on her.
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> WheelRiders;
+	TMap<FName, TArray<int32>> RidersOf;   // place id -> indexes into WheelRiders (its own mesh not among them)
+	TMap<FName, bool> RideShown;
+	void ShowRiders(FName Id, bool bShown);
 	struct FAxleDraw
 	{
 		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)

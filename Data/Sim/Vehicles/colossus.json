@@ -37,6 +37,7 @@
   "sideways": 0.25,
   "maxLength": 0.4,
   "minLength": 0.1,
+  "lift": 0,
   "front": {
    "stiffness": 420000,
    "damping": 26000
@@ -92,6 +93,7 @@
     400
    ]
   ],
+  "power": 1,
   "idleRpm": 500,
   "maxRpm": 2200,
   "droopRpm": 130,
@@ -107,6 +109,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 200,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 900,
    "freeRpm": 250,
@@ -271,6 +274,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -391,7 +395,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -539,6 +546,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.95,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,

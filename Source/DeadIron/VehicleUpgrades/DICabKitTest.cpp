@@ -173,10 +173,10 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 		if (In < 1.5) return;
 		if (!T->Sim()->Spec().Horn.Air) { if (In > 6.0) Fail(TEXT("horns"), TEXT("air horns on, but her horn isn't")); return; }
 		Pass(TEXT("horns"));
-		// Night, dry, and every lamp set on her.
+		// Night, dry, and her lamp sets on (spot and flood lamps share her bumper's top: one set at a time).
 		GEngine->Exec(W, TEXT("di.Weather dry 2"));
 		GEngine->Exec(W, TEXT("di.Clock 23"));
-		OnlyLamps({Spots, Floods, Bar, Work});
+		OnlyLamps({Spots, Bar, Work});
 		Next();
 		return;
 	case 7:
@@ -195,7 +195,7 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 		if (In < 2.0) return;
 		const UDITruckLamps* L = T->FindComponentByClass<UDITruckLamps>();
 		int32 Want = 0;
-		for (const FDIUpgradeBeam& B : T->UpgradeBeams()) Want += B.Part == Spots || B.Part == Floods || B.Part == Bar || B.Part == Work ? 1 : 0;
+		for (const FDIUpgradeBeam& B : T->UpgradeBeams()) Want += B.Part == Spots || B.Part == Bar || B.Part == Work ? 1 : 0;
 		if (!L || Want == 0 || L->UpgradeBeamsLit() != Want || L->WorkBeamsLit() < 1)
 		{
 			if (In > 6.0) Fail(TEXT("lamps-lit"), FString::Printf(TEXT("%d of her %d upgrade lamps shine (%d work lamps)"), L ? L->UpgradeBeamsLit() : 0, Want, L ? L->WorkBeamsLit() : 0));

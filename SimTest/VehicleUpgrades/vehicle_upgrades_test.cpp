@@ -65,7 +65,7 @@ int main()
 		bool bHasEngine = R.Find("engine") != nullptr || Kind == "thane";
 		for (const Upgrade& U : B.List)
 		{
-			const FitResult F = Fits(U, Kind, P, bHasEngine);
+			const FitResult F = Fits(U, Kind, P, bHasEngine, bSim ? &Sim : nullptr);
 			const DeadIronWorkshop::Place* Pl = R.Find(U.PlaceId());
 			SIMTEST_CHECK(bool(F) == (Pl != nullptr), (Kind + ": " + U.Id + (F ? " fits and has its place" : " doesn't fit and has no place (" + F.Why + ")")).c_str());
 			if (F && Pl)
@@ -74,7 +74,8 @@ int main()
 				SIMTEST_NEAR(Pl->Mass, U.Mass, 1e-9, (Kind + ": " + U.Id + " weighs what the list says").c_str());
 				bool bPaint = false;
 				for (const auto& S : Pl->Surfaces) bPaint = bPaint || (S.bPaintable && S.Tag.rfind("paint", 0) == 0);
-				SIMTEST_CHECK(bPaint && !Pl->Bolts.empty(), (Kind + ": " + U.Id + " has paint slots and bolts").c_str());
+				// (A tread or chains over her tyres is all rubber or bare steel: nothing on them to paint.)
+				SIMTEST_CHECK((bPaint || U.Slot == "tyres" || U.Slot == "chains") && !Pl->Bolts.empty(), (Kind + ": " + U.Id + " has paint slots and bolts").c_str());
 				SIMTEST_CHECK(Has(R.GoneAtStart(), Pl->Id), (Kind + ": " + U.Id + " is not on her as she comes").c_str());
 			}
 		}
@@ -133,6 +134,25 @@ int main()
 		S.Start(Small, 0.5);
 		SIMTEST_CHECK(S.CanFit("ranger", Id) == ERefusal::OverAllowance, "refused on a truck whose engine can't carry it");
 		SIMTEST_CHECK(std::string(RefusalText(ERefusal::OverAllowance)).find("engine") != std::string::npos, "and the hands say why");
+
+		// One upgrade of a slot at a time (one winch drum, one set of tyres): a second is refused and
+		// names the first, until it comes off.
+		Register Two = R;
+		Place A = *R.Find(Id), Bp = *R.Find(Id);
+		A.Id = "upg_slotA", Bp.Id = "upg_slotB";
+		A.Upgrade = "slotA", Bp.Upgrade = "slotB";
+		A.Slot = Bp.Slot = "drum";
+		A.On.clear(), Bp.On.clear();
+		Two.Places.push_back(A);
+		Two.Places.push_back(Bp);
+		Teardown D;
+		D.Start(Two, 0.5);
+		SIMTEST_CHECK(D.Fit("ranger", "upg_slotA") == ERefusal::None, "the first of a slot goes on");
+		std::vector<std::string> Blocking;
+		SIMTEST_CHECK(D.CanFit("ranger", "upg_slotB", &Blocking) == ERefusal::SlotTaken && Blocking.size() == 1 && Blocking[0] == "upg_slotA", "a second of the same slot is refused, naming the first");
+		SIMTEST_CHECK(std::string(RefusalText(ERefusal::SlotTaken)).find("already") != std::string::npos, "and the hands say why");
+		for (size_t I = 0; I < A.Bolts.size(); ++I) D.TurnBolt("upg_slotA", int(I), true, ETool::Spanner);
+		SIMTEST_CHECK(D.TakeOff("upg_slotA") == ERefusal::None && D.CanFit("ranger", "upg_slotB") == ERefusal::None, "with the first off, the second goes on");
 	}
 
 	SIMTEST_SECTION("Her numbers change while it is on, and change back");

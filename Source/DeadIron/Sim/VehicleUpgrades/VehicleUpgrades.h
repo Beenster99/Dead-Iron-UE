@@ -61,8 +61,8 @@ struct Points
 struct Edit
 {
 	enum class EOp : uint8_t { Add, Mul, Set };
-	std::string Path;
-	EOp Op = EOp::Mul;
+	std::string Path;             // dotted; a list's element by number or "last" ("gearbox.gears.last")
+	EOp Op = EOp::Mul;            // (Set also sets a true/false switch: 1 true)
 	double Value = 1;
 };
 
@@ -90,9 +90,15 @@ struct Upgrade
 {
 	std::string Id, Label, Family, About;
 	std::string Point;            // the type of point it bolts to
-	std::string Axle;             // an axle upgrade: "rear" (her last axle), "front" (her first), "" any
+	std::string Axle;             // an axle or wheel upgrade: "front" (her first), "rear" (her last), "rears" (all but her
+	                              // first), "all" (every one, its weight shared), "" (her first)
 	std::string Needs;            // "engine": only on a vehicle with one
+	std::string Slot;             // one upgrade of a slot on her at a time ("winchDrum"); "" none
 	double Size[3] = {0, 0, 0};
+	// Where in its point's box it sits (m: across, up, along, from the point's middle). Upgrades at the
+	// same point keep to their own boxes (SimTest and the tool refuse two that overlap), so any number
+	// of them can be on her with nothing drawing through anything else.
+	double Offset[3] = {0, 0, 0};
 	double Mass = 0;
 	int Price = 0;
 	std::vector<Edit> Edits;
@@ -103,8 +109,6 @@ struct Upgrade
 	// (V4) Another upgrade it works through (air horns and the tyre pressure kit need the compressor's
 	// air). It bolts on without it, and does nothing until that is on her too.
 	std::string Requires;
-	// (V4) Where on its point it sits (m from the point, vehicle.json's frame), so several share one.
-	V3 Offset;
 	std::vector<Beam> Beams;
 	std::vector<UpgradeControl> Controls;
 	std::string PlaceId() const { return "upg_" + Id; }
@@ -147,10 +151,14 @@ struct FitResult
 	std::string Why;
 	explicit operator bool() const { return At != nullptr; }
 };
-FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine);
-// Where an upgrade's own pivot is on her when it bolts to At (vehicle.json's frame): the point and its offset.
-V3 PlaceAt(const Upgrade& U, const Point& At);
-// vehicle.json's frame (glTF: x her left, z forward) to her design frame (x right, -z forward), and back.
+// Sim: her kind's tuning, when known: one whose edits only set what she has already is refused ("she
+// has that already"). The tool writes places by the same rule.
+FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine, const Json* Sim = nullptr);
+// Two upgrades whose boxes (Size about Offset) at the same point overlap: they would draw through each
+// other on a truck with both on. (Two of one Slot never are both on: never an overlap. A wheel's ride
+// the tyre itself, one of each slot: never an overlap.)
+bool Overlap(const Upgrade& A, const Upgrade& B);
+// vehicle.json's frame (glTF: x her left, z forward) to her design frame (x right, -z forward).
 inline V3 DesignOf(const V3& Gltf) { return V3(-Gltf.x, Gltf.y, -Gltf.z); }
 
 // Her engine's best power (kW) from her tuning's torque curve up to her governed speed; 0 if none.

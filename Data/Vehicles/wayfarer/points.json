@@ -150,6 +150,38 @@
    "strengthKg": 180
   },
   {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.2945,
+    1.3092
+   ],
+   "size": [
+    0.572,
+    0.8585,
+    0.8586
+   ],
+   "strengthKg": 180
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.3021,
+    -1.3092
+   ],
+   "size": [
+    0.572,
+    0.8585,
+    0.8586
+   ],
+   "strengthKg": 180
+  },
+  {
    "id": "pto",
    "type": "pto",
    "label": "power take-off",
@@ -165,8 +197,5 @@
    ],
    "strengthKg": 30
   }
- ],
- "noRoom": [
-  "floodLamps"
  ]
 }

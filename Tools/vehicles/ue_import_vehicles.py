@@ -211,7 +211,13 @@ def import_kind(kind, force):
     # (Her cab's levers come as meshes of their own, turned as they are worked: Docs/Dash.md. Named by `mesh`,
     # lever_<id>, so the parts' names stay theirs.)
     levers = [dict(l, id=l["mesh"]) for l in manifest.get("levers", [])]
-    for part in manifest["parts"] + levers:
+    # (A vehicle upgrade that rides her wheels, a set of tyres or chains, has a copy made for each other
+    # wheel of another size or side: `onWheels`, Docs/VehicleUpgrades.md. Each is a mesh of its own, with
+    # its place's surfaces and no fixings.)
+    riders = [dict(id=r["mesh"], file=r["file"], triangles=r.get("triangles"), surfaces=p.get("surfaces", []), group="rider")
+              for p in manifest["parts"] for r in p.get("onWheels", []) if r["mesh"] != p["id"]]
+    riders = list({r["id"]: r for r in riders}.values())
+    for part in manifest["parts"] + levers + riders:
         path = mesh_path(kind, part["id"])
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
         # (the Ranger's bed is steel now), is imported again: Docs/Condition.md.)

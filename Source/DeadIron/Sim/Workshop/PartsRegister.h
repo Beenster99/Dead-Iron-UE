@@ -69,6 +69,9 @@ struct Place
 	// Its place has the same id on every kind that takes it ("upg_<id>"), and a loose one from any kind
 	// goes on any of them.
 	std::string Upgrade, Point;
+	// An upgrade's slot ("winchDrum", "tyres"): two upgrades with the same slot are never on her at once
+	// (one winch drum, one set of tyres). "" for none. The second is refused (ERefusal::SlotTaken).
+	std::string Slot;
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;
@@ -139,6 +142,7 @@ enum class ERefusal : uint8_t
 	NoBolt,          // turning: no such bolt, or a part with no fixings
 	WrongTool,
 	OverAllowance,   // fitting: an upgrade that takes her over the weight her engine can carry
+	SlotTaken,       // fitting: an upgrade of the same slot is on her (Blocking names it)
 };
 
 const char* RefusalText(ERefusal R);

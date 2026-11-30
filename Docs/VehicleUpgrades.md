@@ -19,12 +19,15 @@ V4 cab, lights and air, V5 role kits, V6 balance and paths.
 | Each upgrade on each kind that takes it: an add-on place `upg_<id>` with its model `parts/upg_<id>.glb` | `Data/Vehicles/<kind>/vehicle.json` (written by the tool) |
 | The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (run by `Tools/vehicles/export_vehicles.py` after `running_gear.py`; `--check` in CI) |
 | The rules, plain C++ | `Source/DeadIron/Sim/VehicleUpgrades/VehicleUpgrades.*`, tested in `SimTest/VehicleUpgrades` |
-| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`), `Tools/vehicle_upgrades_test.ps1` |
+| The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1` |
+| V4's models, the cab console point and the clash check | `Tools/vehicle_upgrades/cab_models.py`, `Tools/vehicle_upgrades/clearance.py`; lamps' light in `Source/DeadIron/Sim/VehicleUpgrades/Lamps.*`, drawn by `Vehicle/DITruckLamps` |
 
 ## Fitting points
 
 Named places on a vehicle: `front` (bumper), `roof`, `cab`, `bed` (or deck), `rear` (chassis rear),
-`bay` (engine bay), `under` (underside), `axle0`.. (each axle, type `axle`) and `pto` (power take-off).
+`bay` (engine bay), `under` (underside), `axle0`.. (each axle, type `axle`), `wheels0`.. (the wheels on
+each axle, type `wheel`: at her hubs' height over the axle's middle, a box round one wheel with room
+outside it for a twin, carrying what the axle does) and `pto` (power take-off).
 Each has a place in vehicle.json's frame (glTF: m, y up, x her left, z forward), a **size** (the box,
 across, up and along, that an upgrade must fit in) and a **strength** (kg it carries). The tool works
 the places out from her own parts' pivots and bounds (the bumper's front face, the roof's top, the
@@ -46,14 +49,23 @@ painted (its `paint*` surfaces), dented, rusted and straightened like any part. 
 for upgrades: `Place::Upgrade` and `Place::Point`, and its place id is `upg_<id>` on every kind that
 takes it, so a loose one bought for one kind goes on any of them (`Teardown::CanFit` skips `WrongKind`
 for upgrades). The tool writes a place only where `Fits` says it goes: the point type is there (an
-`axle` upgrade with `"axle": "rear"` takes her last axle), the upgrade is no bigger than the point's
-size, no heavier than its strength, the kind is one of its `home` kinds if it has any, and it has an
-engine if it `needs` one. The same rule in C++ (`DeadIronVehicleUpgrades::Fits`) gives the reason when
+`axle` or `wheel` upgrade's `"axle"` picks which: `front` her first, `rear` her last, `rears` all but her
+first, `all` every one with its weight shared among them, none her first), the upgrade is no bigger
+than the point's size (each point's, for `all` and `rears`), no heavier than its strength, the kind is
+one of its `home` kinds if it has any, it has an engine if it `needs` one, and it would change
+something on her: one whose edits only `set` what her tuning has already is refused, "she has that
+already" (a front locker on a Scout, whose lock is both ends). The same rule in C++ (`DeadIronVehicleUpgrades::Fits`) gives the reason when
 someone carries one to a truck with no place for it (`UDIVehicleUpgradeSubsystem::WhyNotOn`, on the
 hands' line); SimTest checks the two agree for every kind and upgrade.
 
+**One of a slot**: an upgrade with a `slot` (`"winchDrum"`, `"tyres"`) is never on a truck with another
+of the same slot: the tool writes `slot` into its place, and the workshop refuses the second
+(`ERefusal::SlotTaken`, "She has one of those on already: take that off first", naming the one on her).
+Upgrades that would sit in the same space at a point, or replace the same thing, share a slot.
+
 **What it changes**: `edits`, each a dotted path into her kind's tuning (`Data/Sim/Vehicles/<kind>.json`)
-with `mul`, `add` or `set`. They may not touch what she is built as (`Forbidden`: her mass and centre
+with `mul`, `add` or `set` (a list's element by its number or `last`: `gearbox.gears.last`; `set` 1 or 0
+also sets a true/false switch: `diffLock.front`). They may not touch what she is built as (`Forbidden`: her mass and centre
 of mass, inertia, axles, wheels, tracks, trailer coupling, body points): her drawn model is hung about
 her kind's centre of mass.
 
@@ -102,6 +114,123 @@ come off after it). 56 kg, £140. Rear springs 35 % stiffer and damped 25 % more
 a Ranger standing still sits about 2.5 cm higher at the back (SimTest). Fits every wheeled kind and
 the box trailer; not the Thane (no axles) or the Sixty (her springs are too short for it).
 
+## V1: wheels and running gear
+
+Family `running`. Models in `Tools/vehicle_upgrades/running.py`, made from her own parts; sim effects
+the truck sim lacked were added first (neutral numbers in every kind's tuning, so her own truck and
+Dead Iron's traces are as they were):
+
+| Upgrade | Point | Slot | What it edits | New in the sim |
+|---|---|---|---|---|
+| `roadTyres`, `allTerrainTyres`, `mudTyres` | `wheel`, all | `tyres` | `tyre.hardGrip`, `tyre.softLoss`, `tyre.rolling` (mud also `tyre.anglePeak`: she wanders) | `tyre.softLoss`: the share of soft ground's grip loss (`mud.muLoss`) this tread suffers; `tyre.hardGrip`: its grip on `SurfaceHard` (tarmac, concrete) as a share of `mu` |
+| `tyreChains` | `wheel`, all | `chains` | the same three: least loss in mud, least grip and most drag on tarmac | |
+| `twinRears` | `wheel`, rears | `twins` | `tyre.rearSpread` 1.7, `tyre.rolling` | `tyre.rearSpread`: a rear wheel's load spread wider (its `Spread`): less grip lost and less sinking in soft ground |
+| `frontLocker` | `axle`, front | | `diffLock.front` set 1 | (none: a switch every kind has) |
+| `crawlerBox` | `under`, its left front | | `gearbox.lowRange` x1.6 | |
+| `overdrive` | `under`, beside the crawler box | | `gearbox.gears.last` x0.78 | |
+| `liftBlocks` | `axle`, all | | `suspension.lift` +0.08 | `suspension.lift`: max and min spring length longer, her springs' mounts where they were, so she stands that much higher |
+| `heavySprings` | `axle`, all | `springs` (with `helperSprings`) | front and rear stiffness x1.45, damping x1.3 | |
+| `brakeServo` | `bay` | | `brakes.front`, `brakes.rear` x1.4 | |
+| `exhaustBrake` | `rear`, her right | | `engine.exhaustBrake` +0.45 | `engine.exhaustBrake`: a share of her best torque, added to her engine's drag while she runs with her foot off, from none at idle to all at her governed speed |
+
+**Riding her wheels.** A tread, chains or twin rears is one place (one part to buy, carry and fit) on
+all the wheels its point stands for. The tool makes its model for each wheel in that wheel's own frame
+(the hub at 0): the place's own model is the first wheel's (its `pivot` is that wheel's), and
+vehicle.json's `onWheels` lists each wheel and its mesh (`upg_<id>` for the first and for any wheel the
+same size and side; `upg_<id>_w<n>` otherwise, imported by `ue_import_vehicles.py` as meshes of their
+own). `ADITruck` hangs the place's own mesh on its first wheel and a copy on each other one, so each
+turns, steers and rises with its wheel; `ShowPart` shows and hides them together, and only on a wheel
+that is on her (a wheel off takes its tread, and brings it back on). The hands aim at, bolt and paint
+the first wheel's. They are not hung on her wheels (`on` is empty), so a wheel still comes off with
+its tread on.
+
+Each has its own `offset` in its point (V2's room rule). The wheel point's upgrades ride the tyre
+itself and are made to go together (one tread, chains over it, twins outside), so the room rule leaves
+that point out; their slots keep one of each on her.
+
+## V2: engine, fuel, electrics and the wading kit
+
+Twelve upgrades in the family `engine`, all for a vehicle with an engine (`needs`), so never a trailer.
+Each against the same Ranger without it in SimTest `engine_upgrades_test`:
+
+| Upgrade | Point | What it changes in her tuning | Checked |
+|---|---|---|---|
+| Injection pump tune `pumpTune` | bay, on her engine | `engine.power` x1.12, `fuelSystem.bsfc` x1.05 | further against the same brakes, more fuel, more heat |
+| Turbo kit `turboKit` | bay, on her engine | `engine.power` x1.22, `engine.turbo.gain` +0.45 (lag below full boost) | the same, and slower to answer while it spools |
+| Auxiliary radiator `auxRadiator` | bay | `cooling.radiator` x1.35 | a tuned Ranger's pull, cooler |
+| Oil cooler `oilCooler` | front | `oil.hotThin` x0.4, `cooling.radiator` x1.08 | more oil pressure hot |
+| Long-range tanks `longRangeTank` | under | `fuelSystem.capacity` x1.75 | 210 l; the fix rules fill to and read her gauge against it |
+| Reserve can rack `jerryRack` | rear | `fuelSystem.capacity` +40 | 160 l |
+| Second battery `secondBattery` | under | `electrics.internal` x0.6, `electrics.crankDrain` x0.55 | cranks faster half-flat, drains slower |
+| Heavy-duty dynamo `bigDynamo` | bay, on her engine | `electrics.chargeRate` x1.8, `electrics.chargeRpm` x0.9 | charges faster |
+| Cold-start heater `coldStart` | bay, on her engine | `engine.firstStart.missCold` x0.35, `engine.starter.fireRpm` x0.85, `electrics.crankDrain` x1.1 | a cold Ranger on a tired battery catches |
+| Fuel water trap `waterTrap` | bay | `fuelSystem.water.reach` +0.25 | water at 0.6 in her filter doesn't reach her engine |
+| Raised breathers `breathers` | bay | `water.vent` +1 m | no water in her fuel standing over her filler |
+| Stack exhaust `stackExhaust` | roof | `water.exhaust` +1.6 m, `engine.power` x0.98 | stopped 90 s in water over her exhaust: dry, starts |
+
+The wading kit is her snorkel (Dead Iron's own add-on part, in the book with her engine parts), the
+raised breathers and the stack exhaust: with all three a Ranger crosses a ford 15 cm over her intake
+that drowns a standard one, engine and fuel dry (SimTest).
+
+What V2 added to the truck sim, each 1 or 0 as she comes so nothing changes without an upgrade (the
+Dead Iron traces still match): `engine.power` (her torque curve's scale; `FullTorqueOf`, her radiator
+still sized for her own curve, `CurveTorque`), `cooling.radiator` (her radiator's share), `fuelSystem.
+capacity` read into `VehicleSpec` (and `DeadIronFix::TankLitres`: the fix rules use her own sim's tank;
+`ADITruck::UseSim` points her state at the spec she is stepped with), `water.vent` and `water.exhaust`
+(Docs/VehicleSim.md "Water"). The exhaust rule is new for every truck in the game's water model: stall
+or stop with her exhaust under and she fills, as a real one would.
+
+## V4: cab, lights and air
+
+Seven upgrades in the family `cab` (part 1; gauges, the wireless set, heater and demister, lockers and
+the roof rack follow). Checked in SimTest `cab_kit_test` and on the PC by `Tools/cab_kit_test.ps1`.
+
+| Upgrade | Point | What it does |
+|---|---|---|
+| Spot lamps `spotLamps` | front, on her bumper's top | two beams, 4000 lm, 200 m, 6 deg cone; `lamps.extra` +0.6 |
+| Flood lamps `floodLamps` | front, on her bumper's top | two beams, 2400 lm, 40 m, 60 deg; `lamps.extra` +0.5. Slot `bumperLamps` with the spots |
+| Roof lamp bar `roofLampBar` | roof, its front edge | two long-range and two wide turned 30 deg out; `lamps.extra` +1.2 |
+| Rear work lamps `workLamps` | rear, behind her chassis' end | two beams tipped 40 deg down, switch `work`; `lamps.work` +0.5 |
+| Onboard compressor `compressor` | bed (or her load space), front corner on her right | `air.on` 1; `engine.friction` +4 |
+| Air horns `airHorns` | roof, her right side | `requires` the compressor; `horn.air`, `horn.level` 2.2, `horn.pitch` 0.72 |
+| Tyre pressure kit `tyrePressureKit` | cab console | `requires` the compressor; sets her `ctis` (floor 0.3, deflate, inflate); a `ctis` valve in her cab. `notOn` the trucks that have their own |
+
+New in a row (V4): `beams` (each lamp: `switch` "lights" or "work", yaw and dip in degrees, lumens,
+reach in m, inner and outer cone; the tool writes each one's `at` on her into her vehicle.json place),
+`controls` (cab controls it adds: an `id` her cab already works, "ctis"; the tool writes where it is
+clicked), `requires` (another upgrade it works through: it bolts on without it and does nothing;
+`Working` zeroes it, `Lacks` says "needs an onboard compressor on her to work" on the hands' line and the
+control's prompt) and `notOn` (`kinds` and `why`: the kinds it is not for, said when carried to one).
+
+New in the truck sim, each off as she comes: `lamps` (head 1, extra 0, work 0, drain: her battery draws
+`(head + extra) * drain` per second with her lamps on and master on, `work * drain` with her work lamps
+on, engine running or not), `horn` (level, pitch, `air`: an air horn sounds only with her engine
+running), `air.on` (`VehicleSpec::HasAir`). `TruckState::Lights` and `WorkLights` carry her switches into
+the sim. A `set` edit worn past half does nothing, and `set` and `add` make a path her tuning lacks
+(`horn`, `lamps`, `air` are not in every kind's file); `mul` still refuses one.
+
+**In the game**: `UDITruckLamps` makes a spot light (no shadows) for each beam of an upgrade on her and
+lights its lens glass with her lamps (work lamps with her work lamps switch; a cab with no such switch
+runs them off her lamps switch). `UDIVehicleUpgradeSubsystem::WorkingParts` says which upgrades work now
+(on her, not worn out, not lacking what they need); `Recab` gives her a copy of her kind's cab seat with
+the controls of the upgrades on her added (`ADITruck::SetUpgradeCab`), so the tyre pressure valve is
+aimed at and worked like the big trucks' own (hold left click and drag).
+
+**The cab console** (point `cab`): `cab_models.console` finds, for each kind with a seat (cabs.json), a
+box 34 x 12 x 10 cm (plus 2 cm round it) ahead of and above her driver's eye, clear of all her meshes,
+seen from the eye and outside 12 degrees of straight ahead, towards her middle; `mount_of` the roof
+lining or shelf it hangs from or stands on (the straps drawn to it).
+
+**The clash check**: each V4 upgrade is tried in the ways `cab_models.variants` gives (lamps spread
+apart, the whole moved), plainest first, until none of its triangles cuts into any of her own parts
+(`clearance.piece_cuts`: an edge through a triangle, either way) nor into an upgrade placed before it
+that can be on her with it. A V4 model that stands on her floor (`STANDS`: the compressor) is set on the
+highest of her under its base, looking down from 0.6 m over its point, so it never sits hidden inside
+her bed's frame. If no way is clear, the kind has no room for it: the tool writes it in points.json
+`noRoom`, and `Fits` says "no room for it on her front bumper". Its row's `offset` and `size` are the
+lane it keeps to in the point for `check_room`; where its model sits is the point (or
+`cab_models.shift`) plus the variant.
+
 ## Checks
 
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
@@ -109,15 +238,42 @@ the box trailer; not the Thane (no axles) or the Sixty (her springs are too shor
   no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;
   her tuning changing and changing back, worn halfway, edits to what she's built as refused; her rear
   sitting up on the proving ground; wear; arrivals (about 20 % of old trucks, never a new one).
+- SimTest `running_gear_test` (V1), on made-up level ground so only the upgrade differs: in a bog
+  rising 15 in 100, mud tyres and chains get more than twice as far as her own, all-terrain between,
+  road tyres bog down; up a tarmac hill of 7 in 10, her own and road tyres climb, mud tyres and chains
+  spin; stopping from 12 m/s on tarmac (with the servo, so the tyres limit it), road shortest, mud and
+  chains longer; coasting, road tyres roll freer and chains drag; twin rears sink less and get further
+  in a bog; lifted, she stands 8 cm higher and clears a 42 cm rock her own underside grounds on; the
+  locker turns both front wheels together; the crawler box and overdrive gearing; the exhaust brake
+  slowing her with her foot off, nothing at idle; heavy springs settling less under three tonnes; one
+  set of tyres at a time; "she has that already"; a tread riding each of her four wheels.
+- SimTest `engine_upgrades_test` (V2): the table above.
+- SimTest `cab_kit_test` (V4): each lamp set's light on the ground at night against her headlamps
+  (spots reach furthest, floods widest, the work lamps behind her), their draw on her battery with the
+  engine off, air horns louder and lower only with the compressor and her engine running, the tyre
+  pressure kit letting a Ranger's tyres down from her seat only with the compressor, which kinds take
+  each and why not, a Ranger's console point ahead of and above her driver's eye within reach. (The tool
+  itself refuses a V4 model cutting into her.)
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
   book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save.
+- `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
+  compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
+  picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
 - CI: `python3 Tools/vehicle_upgrades/upgrades.py --check`.
 
 ## Adding an upgrade (V1 onwards)
 
-1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits.
+1. A row in `upgrades.json` (its family's `stage`), with its point, size, mass, price and edits (and a
+   `slot` if it can't be on her with another of its kind), and its `offset` in the point (m: across, up,
+   along from its middle): its box (size about offset) must lie in the point's box (else "no room for it
+   on her ...") and share none of it with another upgrade at that point, unless the two share a slot
+   (the tool and SimTest refuse an overlap), so any set of them can be on her with nothing drawn through
+   anything else. Keys a row may also have: `needs` ("engine"), `on` ("springs", "engine": what it hangs
+   on), `open` (her bonnet must be open to reach it).
 2. Its model: a function in the tool's `MODELS` that builds it from her parts (boxes in her style; paint
-   surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar).
+   surfaces named `paint*`, bare ones `raw_steel` and the like; nothing coplanar). It may give the
+   tuple `(model, bolts, on)` (her frame colour and bare steel) or a dict (`running.py` says what it
+   holds: any of her own surface tags, a pivot of its own, models that ride her wheels).
 3. Run the tool, then SimTest; if it needs a new effect the sim doesn't have, that comes first.
 4. Its line in the help topic (`Data/Help/Topics/vehicle-upgrades.md`).

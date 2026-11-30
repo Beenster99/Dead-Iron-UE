@@ -61,7 +61,7 @@ POINTS = {
                    'bedAt': (0.64, 1.45, -1.45, 1.2)},
 }
 LABELS = {'front': 'front bumper', 'roof': 'roof', 'cab': 'cab', 'bed': 'bed', 'rear': 'chassis rear', 'bay': 'engine bay',
-          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off'}
+          'under': 'underside', 'axle': 'axle', 'pto': 'power take-off', 'wheel': 'wheel'}
 
 
 def r4(v):
@@ -93,6 +93,8 @@ def points_of(m, out_dir=None, cabs=None):
     """Her fitting points, from her parts (see the top of this file)."""
     kind = m['kind']
     t = POINTS[kind]
+    if 'axle' in t:
+        t = dict(t, wheel=t['axle'])   # (her wheels carry what her axles do)
     out = []
 
     def add(pid, typ, at, size, label):
@@ -142,6 +144,16 @@ def points_of(m, out_dir=None, cabs=None):
             lo, hi = bounds(a)
             sx, top, ln = hi[0] * 0.7, hi[1], 0.6
         add('axle%d' % i, 'axle', (0, top, a['pivot'][2]), (2 * sx + 0.3, 0.3, ln + 0.1), axle_label(i, len(axles)))
+    # Her wheels on each axle (V1: tyres, chains, twin rears ride them): at her hubs' height over the
+    # axle's middle, a box round one wheel with room outside it for a twin; they carry what the axle does.
+    for i, a in enumerate(axles):
+        ws = [w for w in m['parts'] if w.get('wheel') is not None and a['id'] in w.get('on', [])]
+        if not ws:
+            continue
+        lo, hi = bounds(ws[0])
+        hub = sum(w['pivot'][1] for w in ws) / len(ws)
+        add('wheels%d' % i, 'wheel', (0, hub, a['pivot'][2]), (hi[0] - lo[0] + 0.35, hi[1] - lo[1] + 0.06, hi[2] - lo[2] + 0.06),
+            axle_label(i, len(axles)).replace('axle', 'wheels'))
     gearbox = part(m, 'gearbox')
     if gearbox:
         lo, hi = bounds(gearbox)
@@ -169,7 +181,51 @@ def allowance(kind, m, sims, tune):
     return round(tune['trailerShare'] * m['mass'])
 
 
-def fits(u, kind, pts, has_engine):
+def tuning_at(sim, path):
+    """The value at a dotted path in her tuning (a list's element by number or 'last'), or None."""
+    v = sim
+    for k in path.split('.'):
+        if isinstance(v, list):
+            if not v:
+                return None
+            if k == 'last':
+                v = v[-1]
+            elif k.isdigit() and int(k) < len(v):
+                v = v[int(k)]
+            else:
+                return None
+        elif isinstance(v, dict) and k in v:
+            v = v[k]
+        else:
+            return None
+    return v
+
+
+def offset(u):
+    """Where in its point's box it sits (m: across, up, along, from the point's middle). Two upgrades at one
+    point must not share any of it (check_room), so both can be on her with no faces fighting."""
+    return u.get('offset') or [0, 0, 0]
+
+
+def check_room(book):
+    """Upgrades at the same point type whose boxes (size about offset) overlap: they would draw through
+    each other on a truck with both. (The same rule is in SimTest.)"""
+    bad = []
+    us = book['upgrades']
+    for i, a in enumerate(us):
+        for b in us[i + 1:]:
+            if a['point'] != b['point'] or (a['point'] == 'axle' and a.get('axle') != b.get('axle')):
+                continue
+            if a['point'] == 'wheel':
+                continue   # (a tread, chains and twins ride her wheels, each made to go with the others)
+            if a.get('slot') and a.get('slot') == b.get('slot'):
+                continue   # (one or the other: never both on her)
+            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])):
+                bad.append('%s and %s overlap at her %s' % (a['id'], b['id'], LABELS.get(a['point'], a['point'])))
+    return bad
+
+
+def fits(u, kind, pts, has_engine, sim=None):
     """The point it bolts to on her, or why not (Sim/VehicleUpgrades Fits says the same)."""
     if u.get('home') and kind not in u['home']:
         return None, 'only for ' + ', '.join(u['home'])
@@ -178,16 +234,34 @@ def fits(u, kind, pts, has_engine):
     if u.get('needs') == 'engine' and not has_engine:
         return None, 'she has no engine to drive it'
     cands = [p for p in pts if p['type'] == u['point']]
-    if u['point'] == 'axle' and cands:
-        cands = [cands[-1]] if u.get('axle') == 'rear' else [cands[0]] if u.get('axle') == 'front' else cands
+    axled = u['point'] in ('axle', 'wheel')
+    which = u.get('axle', '')
+    if axled and cands:
+        cands = [cands[-1]] if which == 'rear' else [cands[0]] if which == 'front' else cands[1:] if which == 'rears' else cands if which == 'all' else [cands[0]]
     if not cands:
-        return None, 'she has no %s to bolt it to' % LABELS.get(u['point'], u['point'])
-    p = cands[0]
-    if any(a > b + 1e-6 for a, b in zip(u['size'], p['size'])):
-        return None, 'too big for her %s' % p['label']
-    if u['mass'] > p['strengthKg']:
-        return None, 'too heavy for her %s (%d kg; it takes %d kg)' % (p['label'], u['mass'], p['strengthKg'])
-    return p, ''
+        name = LABELS.get(u['point'], u['point'])
+        if axled and which == 'rears':
+            name = 'rear ' + name
+        if u['point'] == 'wheel':
+            name += 's'
+        return None, 'she has no %s to bolt it to' % name
+    each = u['mass'] / len(cands) if axled and which in ('all', 'rears') else u['mass']
+    for p in cands:
+        if any(a > b + 1e-6 for a, b in zip(u['size'], p['size'])):
+            return None, 'too big for her %s' % p['label']
+        if any(abs(o) + a / 2 > b / 2 + 1e-6 for o, a, b in zip(offset(u), u['size'], p['size'])):
+            return None, 'no room for it on her %s' % p['label']
+        if each > p['strengthKg'] + 1e-6:
+            return None, 'too heavy for her %s (%.0f kg; it takes %.0f kg)' % (p['label'], each, p['strengthKg'])
+    # (One that only sets what she has already would do nothing on her.)
+    if sim is not None and u.get('edits'):
+        same = True
+        for e in u['edits']:
+            now = tuning_at(sim, e['path']) if 'set' in e else None
+            same = same and isinstance(now, (bool, int, float)) and float(now) == float(e['set'])
+        if same:
+            return None, 'she has that already'
+    return cands[0], ''
 
 
 # ---- models -------------------------------------------------------------------------------------------
@@ -309,63 +383,316 @@ def helper_springs(m, u, p):
     return md, bolts, [s['id'] for s in springs]
 
 
-MODELS = {'helperSprings': helper_springs}
-MODELS.update(cab_models.models(Model))
+class At:
+    """Draws into a Model about an upgrade's own place in its point's box (its offset), and keeps its bolts."""
 
-# Cuts known and left to the stage that owns the upgrade (clearance.py finds them): V0's helper springs'
-# U-bolts pass through the chassis rails of the trucks whose rails sit low over the axle (stage V1's).
-CUTS_KNOWN = {('helperSprings', 'fixed')}
+    def __init__(self, md, o):
+        self.md, self.o, self.bolts = md, o, []
 
-# The surfaces upgrades are made of (paint ones take her own colours: see place_of).
-SURFACES = {
+    def box(self, surface, lo, hi):
+        o = self.o
+        self.md.box(surface, tuple(a + b for a, b in zip(lo, o)), tuple(a + b for a, b in zip(hi, o)))
+
+    def bolt(self, x, y, z):
+        self.bolts.append(r4((x + self.o[0], y + self.o[1], z + self.o[2])))
+
+
+def corners(d, x, y, z):
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            d.bolt(sx * x, y, sz * z)
+
+
+# The V2 models (engine, fuel, electrics and the wading kit), each about its own box (size about offset,
+# so nothing at one point draws through another). Faces 2 mm or more apart: nothing coplanar.
+
+def pump_tune(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('raw_steel', (-0.09, -0.09, -0.09), (0.09, -0.078, 0.09))
+    d.box('paint_engine', (-0.07, -0.076, -0.08), (0.07, 0.04, 0.08))
+    for z in (-0.04, 0, 0.04):
+        d.box('brass', (-0.008, 0.042, z - 0.008), (0.008, 0.07, z + 0.008))
+    d.box('black_metal', (0.072, -0.03, -0.07), (0.084, -0.012, 0.07))
+    corners(d, 0.075, -0.075, 0.075)
+    return md, d.bolts, ['engine']
+
+
+def turbo_kit(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_engine', (-0.13, -0.098, -0.1), (0.13, -0.088, 0.1))
+    d.box('black_metal', (-0.12, -0.084, -0.06), (-0.012, 0.05, 0.06))
+    d.box('raw_steel', (-0.009, -0.04, -0.035), (0.031, 0.02, 0.035))
+    d.box('raw_steel', (0.034, -0.07, -0.07), (0.13, 0.06, 0.07))
+    d.box('rubber', (0.05, 0.064, -0.03), (0.11, 0.098, 0.105))
+    d.box('black_metal', (-0.1, 0.054, -0.105), (-0.04, 0.09, -0.02))
+    corners(d, 0.115, -0.085, 0.085)
+    return md, d.bolts, ['engine']
+
+
+def aux_radiator(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('brass', (-0.11, -0.17, -0.015), (0.11, 0.17, 0.015))
+    d.box('paint_engine', (-0.125, 0.172, -0.02), (0.125, 0.19, 0.02))
+    d.box('paint_engine', (-0.125, -0.19, -0.02), (0.125, -0.172, 0.02))
+    d.box('paint_engine', (-0.125, -0.17, -0.02), (-0.112, 0.17, 0.02))
+    d.box('paint_engine', (0.112, -0.17, -0.02), (0.125, 0.17, 0.02))
+    d.box('black_metal', (-0.1, -0.15, -0.046), (0.1, 0.15, -0.022))
+    d.box('raw_steel', (-0.03, -0.03, -0.05), (0.03, 0.03, -0.048))
+    corners(d, 0.118, 0.181, 0.0)
+    return md, d.bolts, []
+
+
+def oil_cooler(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('brass', (-0.22, -0.11, -0.012), (0.22, 0.11, 0.012))
+    d.box('paint_frame', (-0.24, 0.112, -0.016), (0.24, 0.13, 0.016))
+    d.box('paint_frame', (-0.24, -0.13, -0.016), (0.24, -0.112, 0.016))
+    d.box('paint_frame', (-0.24, -0.11, -0.016), (-0.222, 0.11, 0.016))
+    d.box('paint_frame', (0.222, -0.11, -0.016), (0.24, 0.11, 0.016))
+    for x in (-0.185, 0.185):
+        d.box('raw_steel', (x - 0.015, -0.02, -0.04), (x + 0.015, 0.02, -0.018))
+        d.bolt(x, 0, -0.035)
+    d.box('rubber', (-0.2, -0.148, -0.03), (-0.17, -0.133, 0.0))
+    d.box('rubber', (0.17, -0.148, -0.03), (0.2, -0.133, 0.0))
+    return md, d.bolts, []
+
+
+def long_range_tank(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    for x0, x1 in ((-0.39, -0.13), (0.13, 0.39)):
+        d.box('paint_frame', (x0, -0.12, -0.4), (x1, 0.12, 0.4))
+        for z in (-0.25, 0.25):
+            d.box('raw_steel', (x0 - 0.004, -0.132, z - 0.02), (x1 + 0.004, -0.124, z + 0.02))
+            d.box('raw_steel', (x0 + 0.02, 0.124, z - 0.02), (x0 + 0.04, 0.138, z + 0.02))
+            d.box('raw_steel', (x1 - 0.04, 0.124, z - 0.02), (x1 - 0.02, 0.138, z + 0.02))
+            d.bolt(x0 + 0.03, 0.134, z)
+            d.bolt(x1 - 0.03, 0.134, z)
+        xo = x0 if x0 < 0 else x1
+        d.box('black_metal', (xo - 0.03 if xo > 0 else xo + 0.0, 0.122, 0.3), (xo if xo > 0 else xo + 0.03, 0.139, 0.34))
+    d.box('rubber', (-0.128, -0.08, 0.3), (0.128, -0.062, 0.318))
+    return md, d.bolts, []
+
+
+def jerry_rack(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.37, -0.245, -0.115), (0.37, -0.226, 0.115))
+    d.box('paint_frame', (-0.37, -0.224, 0.09), (-0.355, 0.2, 0.115))
+    d.box('paint_frame', (0.355, -0.224, 0.09), (0.37, 0.2, 0.115))
+    d.box('paint_frame', (-0.37, 0.202, 0.09), (0.37, 0.222, 0.115))
+    for x0, x1 in ((-0.33, -0.05), (0.05, 0.33)):
+        d.box('paint', (x0, -0.222, -0.075), (x1, 0.17, 0.085))
+        xc = (x0 + x1) / 2
+        d.box('raw_steel', (xc - 0.06, 0.172, -0.02), (xc + 0.06, 0.19, 0.02))
+    d.box('raw_steel', (-0.02, -0.15, -0.02), (0.02, 0.12, 0.02))
+    d.box('rubber', (-0.012, 0.122, -0.012), (0.012, 0.16, 0.012))
+    for x in (-0.3, 0.3):
+        d.bolt(x, -0.236, 0.1)
+    return md, d.bolts, []
+
+
+def second_battery(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.14, -0.13, -0.14), (0.14, -0.115, 0.14))
+    d.box('paint_frame', (-0.14, -0.115, -0.14), (-0.128, 0.0, 0.14))
+    d.box('paint_frame', (0.128, -0.115, -0.14), (0.14, 0.0, 0.14))
+    d.box('paint_frame', (-0.128, -0.115, -0.14), (0.128, 0.0, -0.128))
+    d.box('paint_frame', (-0.128, -0.115, 0.128), (0.128, 0.0, 0.14))
+    d.box('black_metal', (-0.12, -0.113, -0.12), (0.12, 0.09, 0.12))
+    d.box('brass', (-0.08, 0.092, 0.07), (-0.05, 0.115, 0.1))
+    d.box('brass', (0.05, 0.092, 0.07), (0.08, 0.115, 0.1))
+    d.box('raw_steel', (-0.13, 0.092, -0.012), (0.13, 0.104, 0.012))
+    d.box('rubber', (0.055, 0.117, 0.075), (0.075, 0.128, 0.13))
+    corners(d, 0.12, -0.12, 0.12)
+    return md, d.bolts, []
+
+
+def big_dynamo(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('raw_steel', (-0.09, -0.1, -0.1), (0.09, -0.088, 0.1))
+    d.box('paint_engine', (-0.07, -0.084, -0.085), (0.07, 0.056, 0.085))
+    d.box('black_metal', (-0.06, -0.074, 0.087), (0.06, 0.046, 0.098))
+    d.box('raw_steel', (-0.045, -0.059, 0.1), (0.045, 0.031, 0.108))
+    d.box('black_metal', (-0.04, 0.058, -0.06), (0.04, 0.095, 0.0))
+    corners(d, 0.08, -0.09, 0.09)
+    return md, d.bolts, ['engine']
+
+
+def cold_start(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_engine', (-0.068, -0.068, -0.048), (0.068, -0.054, 0.048))
+    d.box('raw_steel', (-0.05, -0.052, -0.04), (0.05, 0.03, 0.04))
+    d.box('brass', (-0.008, 0.032, -0.008), (0.008, 0.068, 0.008))
+    d.box('rubber', (0.032, 0.032, -0.006), (0.046, 0.06, 0.006))
+    corners(d, 0.06, -0.058, 0.04)
+    return md, d.bolts, ['engine']
+
+
+def water_trap(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.058, 0.0, -0.039), (0.058, 0.098, -0.032))
+    d.box('raw_steel', (-0.05, 0.04, -0.03), (0.05, 0.09, 0.03))
+    d.box('glass', (-0.035, -0.07, -0.025), (0.035, 0.038, 0.025))
+    d.box('brass', (-0.008, -0.098, -0.008), (0.008, -0.072, 0.008))
+    for x in (-0.048, 0.048):
+        d.bolt(x, 0.02, -0.036)
+    return md, d.bolts, []
+
+
+def breathers(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_engine', (-0.06, 0.03, -0.04), (0.06, 0.09, 0.04))
+    for x in (-0.04, 0.0, 0.04):
+        d.box('rubber', (x - 0.01, -0.098, -0.01), (x + 0.01, 0.028, 0.01))
+        d.box('black_metal', (x - 0.012, 0.092, -0.012), (x + 0.012, 0.099, 0.012))
+    for x in (-0.05, 0.05):
+        d.bolt(x, 0.06, 0)
+    return md, d.bolts, []
+
+
+def stack_exhaust(m, u, p):
+    md = Model()
+    d = At(md, offset(u))
+    d.box('paint_frame', (-0.065, -0.14, -0.065), (0.065, -0.128, 0.065))
+    d.box('black_metal', (-0.035, -0.126, -0.035), (0.035, 0.12, 0.035))
+    d.box('raw_steel', (-0.045, 0.122, -0.045), (0.045, 0.138, 0.045))
+    d.box('raw_steel', (-0.041, -0.06, -0.041), (0.041, -0.04, 0.041))
+    corners(d, 0.052, -0.134, 0.052)
+    return md, d.bolts, []
+
+
+MODELS = {'helperSprings': helper_springs, 'pumpTune': pump_tune, 'turboKit': turbo_kit, 'auxRadiator': aux_radiator,
+          'oilCooler': oil_cooler, 'longRangeTank': long_range_tank, 'jerryRack': jerry_rack, 'secondBattery': second_battery,
+          'bigDynamo': big_dynamo, 'coldStart': cold_start, 'waterTrap': water_trap, 'breathers': breathers,
+          'stackExhaust': stack_exhaust}
+
+# What each surface is (vehicle.json surfaces: finish, paintable, colour, metallic, roughness). paint* ones
+# take their colour from her own (her frame's, her engine's), so an upgrade arrives in her colours.
+FINISHES = {
+    'paint_frame': ('paint', True, None, 0, 0.7),
+    'paint_engine': ('paint', True, None, 0, 0.6),
+    'paint': ('paint', True, [0.078, 0.093, 0.053], 0, 0.75),
     'raw_steel': ('cat_raw_steel', False, [0.2705, 0.2961, 0.3231], 1, 0.55),
-    'black_metal': ('cat_black_metal', False, [0.0246, 0.0285, 0.0268], 0.6, 0.6),
+    'black_metal': ('cat_black_metal', False, [0.016, 0.018, 0.022], 0.6, 0.6),
+    'rubber': ('cat_rubber', False, [0.016, 0.017, 0.017], 0, 0.9),
+    'brass': ('brass', False, [0.392, 0.242, 0.048], 1, 0.4),
+    'glass': ('glass', False, [0.5, 0.5, 0.5], 0, 0.05),
     'lamp_lens': ('lens', False, [0.8148, 0.7682, 0.5841], 0, 0.1),
-    'rubber': ('cat_rubber', False, [0.0137, 0.0144, 0.0152], 0, 0.9),
-    'brass': ('brass', False, [0.3916, 0.2423, 0.0482], 1, 0.4),
-    'paint_frame': ('paint', True, [0.0276, 0.0299, 0.0312], 0, 0.7),
-    'paint_engine': ('paint', True, [0.1206, 0.1661, 0.1423], 0, 0.6),
-    'paint_trim': ('paint', True, [0.5191, 0.3193, 0.0958], 0, 0.6),
+    'paint_trim': ('paint', True, None, 0, 0.6),
 }
 
 
-def her_colour(m, tag, parts=('fixed', 'bumper', 'engine', 'fixtures')):
-    """Her own colour for a paint surface, from the first of her parts that has it."""
+def her_colour(m, parts, tag, fallback):
     for pid in parts:
-        p = part(m, pid)
-        for f in (p or {}).get('surfaces', []):
+        sp = part(m, pid)
+        for f in (sp or {}).get('surfaces', []):
             if f['tag'] == tag:
                 return f['color']
-    return None
+    return fallback
+
+# V1, wheels and running gear (Tools/vehicle_upgrades/running.py).
+sys.path.insert(0, HERE)
+import running  # noqa: E402
+running.Model = Model
+MODELS.update(running.MODELS)
+
+# V4, cab, lights and air (Tools/vehicle_upgrades/cab_models.py): made about where they sit (the point and
+# their offset), each tried in the ways cab_models.variants gives until it cuts into nothing of hers.
+CAB_MODELS = cab_models.models(Model)
+MODELS.update(CAB_MODELS)
+
+
+def surface_of(m, tag):
+    """Her own parts' surface of this tag (its colour, finish, whether it takes paint), for an upgrade's."""
+    for p in m['parts']:
+        for f in p.get('surfaces', []):
+            if f['tag'] == tag:
+                return dict(f)
+    known = {'raw_steel': ('cat_raw_steel', False, [0.2705, 0.2961, 0.3231], 1, 0.55), 'rubber': ('cat_rubber', False, [0.0137, 0.0144, 0.0152], 0, 0.9),
+             'black_metal': ('cat_black_metal', False, [0.0075, 0.008, 0.0086], 0.6, 0.6)}
+    fin, pt, col, met, rough = known.get(tag, ('paint', True, [0.0276, 0.0299, 0.0312], 0, 0.7))
+    return {'tag': tag, 'finish': fin, 'paintable': pt, 'color': col, 'metallic': met, 'roughness': rough}
+
+
+def write_glb(md, kind, pid, colours, out_dir, write):
+    data = md.write(None, kind, pid, colours)
+    f = os.path.join(out_dir, kind, 'parts', pid + '.glb')
+    changed = not os.path.isfile(f) or open(f, 'rb').read() != data
+    if changed and write:
+        with open(f, 'wb') as fh:
+            fh.write(data)
+    return changed
+
+
+def place_from(m, u, p, kind, out_dir, write, fam, made):
+    """A place from a model function that gives a dict (running.py says what it holds)."""
+    pid = 'upg_' + u['id']
+    md = made['model']
+    tags = sorted({sf for sf, _ in md.pieces} | {sf for _, w in made.get('wheels', [])[1:] for sf, _ in w.pieces})
+    surfaces = [surface_of(m, t) for t in tags]
+    colours = {f['tag']: (f['color'], f['metallic'], f['roughness']) for f in surfaces}
+    changed = write_glb(md, kind, pid, colours, out_dir, write)
+    at = made.get('pivot') or p['at']
+    pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
+    lo, hi = pts.min(0) + np.array(at), pts.max(0) + np.array(at)
+    entry = {
+        'id': pid, 'group': 'part', 'label': u['label'], 'file': 'parts/%s.glb' % pid, 'triangles': md.triangles(),
+        'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
+        'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
+        'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': made['bolts'],
+        'on': made.get('on', []), 'under': [], 'open': False, 'addon': True,
+        'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
+        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+    }
+    if made.get('wheels'):
+        # It rides her wheels: its own model on the first, a copy made for each of the others (the game
+        # draws each on its wheel, turning with it: ADITruck, vehicle.json `onWheels`).
+        # (A copy the same as one made already, a tread on a wheel the size of the first, is that one's mesh.)
+        rides, seen = [], {}
+        for k, (w, wmd) in enumerate(made['wheels']):
+            key = repr(wmd.pieces)
+            mesh = seen.get(key) or (pid if k == 0 else '%s_w%d' % (pid, w))
+            if mesh not in seen.values():
+                if k:
+                    changed |= write_glb(wmd, kind, mesh, colours, out_dir, write)
+                seen[key] = mesh
+            rides.append({'wheel': w, 'mesh': mesh, 'file': 'parts/%s.glb' % mesh, 'triangles': wmd.triangles()})
+        entry['onWheels'] = rides
+    if u.get('slot'):
+        entry['slot'] = u['slot']
+    return entry, changed
 
 
 def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
-    """Its add-on place on her (and its model, written when write), sitting as variant says
-    (cab_models.variants: the model made for the point, then moved as a whole by its move)."""
+    """Its add-on place on her, its model (written when write) and the model: (entry, changed, md). A V4
+    one sits as variant says (cab_models.variants: made for the point, then moved as a whole by its move)."""
+    if u['id'] in CAB_MODELS:
+        return place_cab(m, u, p, kind, out_dir, write, fam, variant)
     pid = 'upg_' + u['id']
-    at = [a + b for a, b in zip(p['at'], u.get('offset', [0, 0, 0]))]
-    cab_models.VARIANT = variant or {}
-    if u['id'] == 'helperSprings':
-        md, bolts, on = MODELS[u['id']](m, u, p)
-    else:
-        md, bolts, on = MODELS[u['id']](m, u, p, at)
-    made_at = list(at)
-    at = [round(a + b, 4) for a, b in zip(at, (variant or {}).get('move', (0, 0, 0)))]
-    frame = None
-    for s in on:
-        sp = part(m, s)
-        for f in sp.get('surfaces', []):
-            if f['tag'] == 'paint_frame':
-                frame = f['color']
-    frame = frame or her_colour(m, 'paint_frame') or [0.0276, 0.0299, 0.0312]
+    made = MODELS[u['id']](m, u, p)
+    if isinstance(made, dict):
+        entry, changed = place_from(m, u, p, kind, out_dir, write, fam, made)
+        return entry, changed, made['model']
+    md, bolts, on = made
+    on = [s for s in on if part(m, s)]
+    # (Her frame's colour from what it hangs on, as the helper springs always took it; else her frame's own.)
+    frame = her_colour(m, on if on else ['fixed', 'shell'], 'paint_frame', [0.0276, 0.0299, 0.0312])
+    engine = her_colour(m, ['engine'], 'paint_engine', [0.059, 0.065, 0.069])
     used = sorted({sf for sf, _ in md.pieces})
-    colours, surfaces = {}, []
+    surfaces, colours = [], {}
     for tag in used:
-        finish, paintable, col, met, rough = SURFACES[tag]
-        if tag == 'paint_frame':
-            col = frame
-        elif paintable:
-            col = her_colour(m, tag) or col
+        finish, paintable, col, met, rough = FINISHES[tag]
+        col = frame if tag == 'paint_frame' else engine if tag == 'paint_engine' else col
         colours[tag] = (col, met, rough)
         surfaces.append({'tag': tag, 'finish': finish, 'paintable': paintable, 'color': col, 'metallic': met, 'roughness': rough})
     data = md.write(None, kind, pid, colours)
@@ -374,6 +701,49 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
     if changed and write:
         with open(f, 'wb') as fh:
             fh.write(data)
+    at = p['at']
+    pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
+    lo, hi = pts.min(0) + np.array(at), pts.max(0) + np.array(at)
+    entry = {
+        'id': pid, 'group': 'part', 'label': u['label'], 'file': 'parts/%s.glb' % pid, 'triangles': md.triangles(),
+        'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
+        'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
+        'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
+        'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': True,
+        'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
+        # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
+        'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
+    }
+    if u.get('slot'):
+        # One upgrade of a slot on her at a time (Sim/Workshop Teardown::CanFit, ERefusal::SlotTaken).
+        entry['slot'] = u['slot']
+    return entry, changed, md
+
+
+def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
+    """(V4) A cab, lights and air upgrade's place: its pivot where it sits (the point and its offset, then
+    the variant's move), its lamps' beams and its cab controls placed on her, and what it works through."""
+    pid = 'upg_' + u['id']
+    # (Its row's offset is the lane it keeps to at the point, for check_room; the model is made about its
+    # point, or where cab_models.shift puts it, and kept off her own parts by the variant search.)
+    at = [a + b for a, b in zip(p['at'], cab_models.shift(m, u, p))]
+    cab_models.VARIANT = variant or {}
+    md, bolts, on = MODELS[u['id']](m, u, p, at)
+    on = [s for s in on if part(m, s)]
+    made_at = list(at)
+    at = [round(a + b, 4) for a, b in zip(at, (variant or {}).get('move', (0, 0, 0)))]
+    frame = her_colour(m, on + ['fixed', 'shell'], 'paint_frame', [0.0276, 0.0299, 0.0312])
+    paints = {'paint_frame': frame,
+              'paint_engine': her_colour(m, ['engine'], 'paint_engine', [0.1206, 0.1661, 0.1423]),
+              'paint_trim': her_colour(m, ['fixed', 'bumper', 'fixtures', 'shell'], 'paint_trim', [0.5191, 0.3193, 0.0958])}
+    used = sorted({sf for sf, _ in md.pieces})
+    surfaces, colours = [], {}
+    for tag in used:
+        finish, paintable, col, met, rough = FINISHES[tag]
+        col = paints.get(tag, col)
+        colours[tag] = (col, met, rough)
+        surfaces.append({'tag': tag, 'finish': finish, 'paintable': paintable, 'color': col, 'metallic': met, 'roughness': rough})
+    changed = write_glb(md, kind, pid, colours, out_dir, write)
     pts = np.array([v for _, t in md.pieces for tri in t for v in tri])
     lo, hi = pts.min(0) + np.array(at), pts.max(0) + np.array(at)
     entry = {
@@ -383,10 +753,9 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
         'on': on, 'under': [], 'open': False, 'addon': True,
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
-        # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
         'price': u['price'], 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
-    # (V4) Its lamps (each beam's place on her, vehicle.json's frame, and its light) and its cab controls.
+    # Its lamps (each beam's place on her, vehicle.json's frame, and its light) and its cab controls.
     if u.get('beams'):
         places = cab_models.beams(m, u, p, made_at)
         if len(places) != len(u['beams']):
@@ -397,8 +766,62 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
         entry['controls'] = [dict(c, at=r4(np.array(a) + np.array(at))) for c, a in zip(u['controls'], places)]
     if u.get('requires'):
         entry['requires'] = u['requires']
+    if u.get('slot'):
+        entry['slot'] = u['slot']
     cab_models.VARIANT = {}
     return entry, changed, md
+
+
+def fit_clear(m, u, p, kind, out_dir, fam, hers, made):
+    """(V4) The first way (cab_models.variants) it can sit that cuts into nothing of hers, nor into another
+    upgrade that can be on her with it: (variant, ''), or (None, why) when none does (no room for it on her:
+    points.json "noRoom", which the game says)."""
+    why_not = ''
+    floor = None
+    built = {}   # (the model for each spread, made once: a move only moves it)
+    for v in cab_models.variants(u['id']):
+        key = v.get('spread', 0)
+        if key not in built:
+            e0, _, md0 = place_of(m, u, p, kind, out_dir, False, fam, {'spread': key})
+            built[key] = ([np.array(ts, float) for _, ts in md0.pieces], np.array(e0['pivot']))
+        rel, piv0 = built[key]
+        piv = piv0 + np.array(v.get('move', (0, 0, 0)))
+        if u['id'] in cab_models.STANDS:
+            # (It stands on her floor where it is: looking down from 0.6 m over its point, the highest of her
+            # under its base, so it never sits inside her bed's frame under the boards.)
+            if floor is None:
+                floor = np.concatenate(list(hers.values()))
+                c, h = np.array(p['at']), np.array(p['size']) / 2 + 0.6
+                flo, fhi = floor.min(1), floor.max(1)
+                floor = floor[(fhi[:, 0] > c[0] - h[0]) & (flo[:, 0] < c[0] + h[0]) & (fhi[:, 2] > c[2] - h[2]) & (flo[:, 2] < c[2] + h[2])]
+            y = cab_models.floor_under(floor, piv[0], p['at'][1] + 0.6, piv[2], cab_models.STANDS[u['id']])
+            if y is None:
+                continue
+            v = dict(v, move=(v['move'][0], round(y + 0.002 - piv0[1], 4), v['move'][2]))
+            piv = piv0 + np.array(v['move'])
+        pieces = [P + piv for P in rel]
+        tris = np.concatenate(pieces)
+        lo, hi = tris.reshape(-1, 3).min(0) - 0.01, tris.reshape(-1, 3).max(0) + 0.01
+        bad = []
+        for pid, ptris in hers.items():
+            if pid == p['id']:
+                continue
+            if not len(clearance._near(ptris, lo, hi)):
+                continue
+            n = clearance.piece_cuts(pieces, ptris)
+            if n:
+                bad.append('%d of its triangles cut into her %s' % (n, pid))
+                break
+        for o, otris in made:
+            if u.get('slot') and u.get('slot') == o.get('slot'):
+                continue
+            n = clearance.piece_cuts(pieces, otris)
+            if n:
+                bad.append('it cuts into her %s (%d triangles)' % (o['id'], n))
+        if not bad:
+            return v, ''
+        why_not = why_not or '; '.join(bad)
+    return None, why_not
 
 
 def main():
@@ -408,6 +831,9 @@ def main():
     a = ap.parse_args()
     book = json.load(open(os.path.join(ROOT, 'Data', 'VehicleUpgrades', 'upgrades.json')))
     tune = book['tuning']
+    crowded = check_room(book)
+    if crowded:
+        sys.exit('vehicle upgrades: ' + '; '.join(crowded) + ' (give each its own offset in its point)')
     sims = {}
     simdir = os.path.join(ROOT, 'Data', 'Sim', 'Vehicles')
     for f in os.listdir(simdir):
@@ -430,61 +856,29 @@ def main():
         notes = []
         models_changed = False
         hers = cab_models.her_parts(m, kind, a.out)
-        made = []   # (upgrade, its triangles in her frame) to check against each other
+        made = []   # (upgrade, its triangles in her frame), for the V4 ones to keep clear of
         no_room = []
         for u in book['upgrades']:
-            p, why = fits(u, kind, pts, has_engine)
+            p, why = fits(u, kind, pts, has_engine, sims.get(kind))
             if not p:
                 notes.append('%s: %s' % (u['id'], why))
                 continue
             fam = next(f for f in book['families'] if f['id'] == u['family'])
-            # The first way it can sit that cuts into nothing of her, nor into another upgrade that can be
-            # on her with it; none: no room for it on her (the game says so: points.json "noRoom").
-            found, why_not = None, ''
-            built = {}   # (the model for each spread, made once: a move only moves it)
-            for v in cab_models.variants(u['id']):
-                key = v.get('spread', 0)
-                if key not in built:
-                    e0, _, md0 = place_of(m, u, p, kind, a.out, False, fam, {'spread': key})
-                    built[key] = ([np.array(ts, float) for _, ts in md0.pieces], np.array(e0['pivot']))
-                rel, piv0 = built[key]
-                piv = piv0 + np.array(v.get('move', (0, 0, 0)))
-                pieces = [P + piv for P in rel]
-                tris = np.concatenate(pieces)
-                lo, hi = tris.reshape(-1, 3).min(0) - 0.01, tris.reshape(-1, 3).max(0) + 0.01
-                bad = []
-                for pid, ptris in hers.items():
-                    # (An axle upgrade clamps round her axle by its U-bolts: that is not a cut.)
-                    if pid == p['id'] or (u['id'], pid) in CUTS_KNOWN:
-                        continue
-                    if not len(clearance._near(ptris, lo, hi)):
-                        continue
-                    n = clearance.piece_cuts(pieces, ptris)
-                    if n:
-                        bad.append('%d of its triangles cut into her %s' % (n, pid))
-                        break
-                for o, otris in made:
-                    if u.get('slot') and u.get('slot') == o.get('slot'):
-                        continue
-                    n = clearance.piece_cuts(pieces, otris)
-                    if n:
-                        bad.append('it cuts into her %s (%d triangles)' % (o['id'], n))
-                if not bad:
-                    found = v
-                    break
-                why_not = why_not or '; '.join(bad)
-            if found is None:
-                if len(cab_models.variants(u['id'])) == 1:
-                    clashes.append('%s on %s: %s' % (u['id'], kind, why_not))
-                else:
-                    no_room.append(u['id'])
-                    notes.append('%s: no room on her %s (%s)' % (u['id'], p['label'], why_not))
-                continue
+            found = {}
+            if u['id'] in CAB_MODELS:
+                found, why_not = fit_clear(m, u, p, kind, a.out, fam, hers, made)
+                if found is None:
+                    if len(cab_models.variants(u['id'])) == 1:
+                        clashes.append('%s on %s: %s' % (u['id'], kind, why_not))
+                    else:
+                        no_room.append(u['id'])
+                        notes.append('%s: no room on her %s (%s)' % (u['id'], p['label'], why_not))
+                    continue
             entry, ch, md = place_of(m, u, p, kind, a.out, not a.check, fam, found)
-            tris = np.concatenate([np.array(ts, float) for _, ts in md.pieces]) + np.array(entry['pivot'])
             models_changed |= ch
             m['parts'].append(entry)
-            made.append((u, tris))
+            if p['type'] != 'wheel':
+                made.append((u, np.concatenate([np.array(ts, float) for _, ts in md.pieces]) + np.array(entry['pivot'])))
             notes.append('%s on her %s' % (u['id'], p['label']))
         pdoc = {'kind': kind, 'source': 'Tools/vehicle_upgrades/upgrades.py', 'frame': m['frame'].split('.')[0] + '.',
                 'allowanceKg': allowance(kind, m, sims, tune), 'points': pts}
@@ -493,7 +887,7 @@ def main():
         pjs = json.dumps(pdoc, indent=1) + '\n'
         m['upgradeAllowanceKg'] = allowance(kind, m, sims, tune)
         now = json.dumps(m, indent=1) + '\n'
-        ids = {p['id'] for p in m['parts']}
+        ids = {p['id'] for p in m['parts']} | {r['mesh'] for p in m['parts'] for r in p.get('onWheels', [])}
         for g in os.listdir(os.path.join(a.out, kind, 'parts')):
             if g.startswith('upg_') and g[:-4] not in ids:
                 models_changed = True

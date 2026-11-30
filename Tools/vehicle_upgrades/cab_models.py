@@ -34,8 +34,8 @@ def variants(uid):
     if uid == 'workLamps':
         return grid([0, -0.1, -0.2, -0.3], [0], [0, -0.1, 0.1, 0.2, -0.2, 0.3, -0.3, -0.4], [0, -0.05, -0.1, -0.15, -0.2, -0.3, -0.4])
     if uid == 'compressor':
-        r = [round(x, 2) for x in np.arange(-0.15, 0.31, 0.05)]
-        return grid([0], [round(x, 2) for x in np.arange(-0.15, 0.21, 0.05)], r, [round(x, 2) for x in np.arange(-0.5, 0.51, 0.05)])
+        # (Along her bed's floor towards her middle and her tail; upgrades.py stands it on her floor there.)
+        return grid([0], [round(x, 2) for x in np.arange(0, 0.71, 0.05)], [0], [round(-z, 2) for z in np.arange(0, 1.01, 0.05)])
     if uid == 'airHorns':
         return grid([0], [0, 0.1, 0.2, 0.3, 0.45], [0, 0.03, 0.08], [0, -0.2, -0.4, 0.2, -0.6])
     if uid == 'tyrePressureKit':
@@ -305,18 +305,36 @@ def air_horns(m, u, p, at):
 
 
 def compressor(m, u, p, at):
-    """A twin-cylinder air compressor on a bracket in her engine bay, with its pulley forward and the
-    air pipe off its head."""
+    """A compressor and its air tank on a base plate at the front corner of her bed, on her right behind
+    the cab: the tank along her on two saddles, the twin-cylinder pump and its motor on top."""
     md = _new()
-    block(md, 'paint_frame', (-0.09, -0.2, -0.16), (0.09, -0.188, 0.16))
-    bolts = [(sx * 0.06, -0.184, sz * 0.12) for sx in (-1, 1) for sz in (-1, 1)]
-    block(md, 'paint_engine', (-0.075, -0.188 + GAP, -0.12), (0.075, -0.04, 0.1))
-    for z in (-0.06, 0.04):
-        cyl(md, 'paint_engine', 0.04, 0, 0.12, 14, rot(pitch=-90), (0, -0.04 + GAP, z))
-        block(md, 'raw_steel', (-0.05, 0.08 + 0.002, z - 0.05), (0.05, 0.1, z + 0.05))
-    cyl(md, 'black_metal', 0.07, 0.0, 0.03, 20, None, (0, -0.09, 0.1 + GAP))
-    cyl(md, 'raw_steel', 0.012, 0.0, 0.18, 10, rot(pitch=-90), (0.06, 0.1, -0.06))
+    L, W = 0.5, 0.34
+    block(md, 'paint_frame', (-W / 2, 0.002, -L / 2), (W / 2, 0.014, L / 2))
+    bolts = [(sx * (W / 2 - 0.03), 0.016, sz * (L / 2 - 0.04)) for sx in (-1, 1) for sz in (-1, 1)]
+    r, ty = 0.09, 0.014 + GAP + 0.03 + 0.09
+    for z in (-0.15, 0.15):
+        block(md, 'paint_frame', (-0.07, 0.014 + GAP, z - 0.02), (0.07, ty - r * 0.6, z + 0.02))
+    cyl(md, 'paint_engine', r, -0.22, 0.22, 20, None, (0, ty, 0))
+    top = ty + r + GAP
+    block(md, 'paint_frame', (-0.08, top - 0.02, -0.17), (0.08, top, 0.05))
+    block(md, 'paint_engine', (-0.06, top + GAP, -0.14), (0.06, top + 0.07, 0.0))
+    for z in (-0.105, -0.035):
+        cyl(md, 'paint_engine', 0.03, 0, 0.08, 14, rot(pitch=-90), (0, top + 0.07 + GAP, z))
+        block(md, 'raw_steel', (-0.04, top + 0.15 + 2 * GAP, z - 0.035), (0.04, top + 0.17, z + 0.035))
+    cyl(md, 'black_metal', 0.055, 0.0, 0.11, 18, None, (0, top + 0.06, 0.0 + GAP))
+    cyl(md, 'raw_steel', 0.01, 0.0, 0.12, 10, rot(pitch=-90), (0.05, ty + r * 0.7, 0.12))
     return md, bolts, []
+
+
+# Where a V4 model is made about, from its point (vehicle.json's frame), when it is not the point itself.
+def shift(m, u, p):
+    """The compressor goes to the front corner of her bed on her right (the bed point is its middle); the
+    tyre kit's panel sits right of the console's middle, its gauge nearer the driver's eye."""
+    if u['id'] == 'compressor':
+        return (-(p['size'][0] / 2 - 0.26), 0.0, p['size'][2] / 2 - 0.34)
+    if u['id'] == 'tyrePressureKit':
+        return (0.09, 0.0, 0.0)
+    return (0.0, 0.0, 0.0)
 
 
 def tyre_kit(m, u, p, at):
@@ -338,11 +356,11 @@ def tyre_kit(m, u, p, at):
 
 def hang_from(md, p, u, w, h, d):
     """Two straps from a console piece (w x h x d about its middle) up to her roof's lining, or down to
-    what it stands on, stopping 2 mm short (p['mount']: from the console's middle; u's offset moves it)."""
+    what it stands on, stopping 2 mm short (p['mount']: from the console's middle; its shift moves it)."""
     mount = p.get('mount')
     if mount is None:
         return
-    dy = mount - (u.get('offset') or [0, 0, 0])[1]
+    dy = mount - shift(None, u, p)[1]
     for sx in (-1, 1):
         x = sx * (w / 2 - 0.02)
         if dy > 0:
@@ -531,6 +549,39 @@ def console(m, kind, out_dir, cabs):
                 break
         if best is not None:
             break
+    return best
+
+
+def _first_hit(T, at, d):
+    """How far along d from at the first of triangles T is, or None."""
+    e1 = T[:, 1] - T[:, 0]
+    e2 = T[:, 2] - T[:, 0]
+    pv = np.cross(d[None, :], e2)
+    det = np.einsum('ij,ij->i', e1, pv)
+    ok = np.abs(det) > 1e-12
+    inv = np.where(ok, 1.0 / np.where(ok, det, 1), 0)
+    tv = at[None, :] - T[:, 0]
+    uu = np.einsum('ij,ij->i', tv, pv) * inv
+    qv = np.cross(tv, e1)
+    vv = np.einsum('j,ij->i', d, qv) * inv
+    tt = np.einsum('ij,ij->i', e2, qv) * inv
+    hit = ok & (uu >= 0) & (vv >= 0) & (uu + vv <= 1) & (tt > 0)
+    return float(tt[hit].min()) if hit.any() else None
+
+
+# What stands on her floor (the compressor on her bed): its base's half size across and along.
+STANDS = {'compressor': (0.15, 0.22)}
+
+
+def floor_under(T, x, y, z, half):
+    """The height of the highest of her floor under a footprint (half: across, along) at x, z, looking down
+    from y; None if nothing is under it within 1.5 m."""
+    best = None
+    for dx in (-half[0], 0.0, half[0]):
+        for dz in (-half[1], 0.0, half[1]):
+            t = _first_hit(T, np.array([x + dx, y, z + dz]), np.array([0.0, -1.0, 0.0]))
+            if t is not None and t < 1.5:
+                best = max(best if best is not None else -1e9, y - t)
     return best
 
 
