@@ -32,7 +32,8 @@ std::string Kg(double V)
 	return B;
 }
 
-// The number at a dotted path ("suspension.rear.stiffness"), or null.
+// The value at a dotted path ("suspension.rear.stiffness"; in a list, an element by its number from 0
+// or "last": "gearbox.gears.last"), or null.
 Json* At(Json& Root, const std::string& Path)
 {
 	Json* J = &Root;
@@ -41,10 +42,25 @@ Json* At(Json& Root, const std::string& Path)
 	{
 		const size_t Dot = Path.find('.', Start);
 		const std::string Key = Path.substr(Start, Dot == std::string::npos ? std::string::npos : Dot - Start);
-		if (!J->IsObject()) return nullptr;
-		auto It = J->O.find(Key);
-		if (It == J->O.end()) return nullptr;
-		J = &It->second;
+		if (J->IsArray())
+		{
+			if (J->A.empty()) return nullptr;
+			size_t I = J->A.size() - 1;
+			if (Key != "last")
+			{
+				if (Key.empty() || Key.find_first_not_of("0123456789") != std::string::npos) return nullptr;
+				I = size_t(std::stoul(Key));
+				if (I >= J->A.size()) return nullptr;
+			}
+			J = &J->A[I];
+		}
+		else
+		{
+			if (!J->IsObject()) return nullptr;
+			auto It = J->O.find(Key);
+			if (It == J->O.end()) return nullptr;
+			J = &It->second;
+		}
 		if (Dot == std::string::npos) break;
 		Start = Dot + 1;
 	}
@@ -193,7 +209,7 @@ const Family* Book::FamilyOf(const Upgrade& U) const
 	return nullptr;
 }
 
-FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine)
+FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool bHasEngine, const Json* Sim)
 {
 	using namespace UpgradesDetail;
 	FitResult R;
@@ -209,45 +225,75 @@ FitResult Fits(const Upgrade& U, const std::string& Kind, const Points& P, bool 
 		return R;
 	}
 	std::vector<const Point*> C = P.OfType(U.Point);
-	if (U.Point == "axle" && !C.empty())
+	// (Her axles and wheels, one point each, first to last: "front", "rear" (her last), "rears" (all
+	// but her first), "all" (every one, its weight shared among them), or "" (the first that is there).)
+	const bool bAxled = U.Point == "axle" || U.Point == "wheel";
+	if (bAxled && !C.empty())
 	{
 		if (U.Axle == "rear") C = {C.back()};
 		else if (U.Axle == "front") C = {C.front()};
+		else if (U.Axle == "rears") C.erase(C.begin());
+		else if (U.Axle != "all") C = {C.front()};
 	}
 	if (C.empty())
 	{
-		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}};
+		static const char* Types[][2] = {{"front", "front bumper"}, {"rear", "chassis rear"}, {"bay", "engine bay"}, {"under", "underside"}, {"pto", "power take-off"}, {"wheel", "wheel"},
+			{"axle", "axle"}};
 		std::string Name = U.Point;
 		for (auto& T : Types)
 			if (U.Point == T[0]) Name = T[1];
+		if (bAxled && U.Axle == "rears") Name = "rear " + Name;
+		if (U.Point == "wheel") Name += "s";
 		R.Why = "she has no " + Name + " to bolt it to";
 		return R;
 	}
-	const Point* At = C.front();
-	for (int I = 0; I < 3; ++I)
-		if (U.Size[I] > At->Size[I] + 1e-6)
-		{
-			R.Why = "too big for her " + At->Label;
-			return R;
-		}
-	for (int I = 0; I < 3; ++I)
-		if (std::fabs(U.Offset[I]) + U.Size[I] / 2 > At->Size[I] / 2 + 1e-6)
-		{
-			R.Why = "no room for it on her " + At->Label;
-			return R;
-		}
-	if (U.Mass > At->StrengthKg)
+	const double Each = bAxled && (U.Axle == "all" || U.Axle == "rears") ? U.Mass / double(C.size()) : U.Mass;
+	for (const Point* At : C)
 	{
-		R.Why = "too heavy for her " + At->Label + " (" + Kg(U.Mass) + " kg; it takes " + Kg(At->StrengthKg) + " kg)";
-		return R;
+		for (int I = 0; I < 3; ++I)
+			if (U.Size[I] > At->Size[I] + 1e-6)
+			{
+				R.Why = "too big for her " + At->Label;
+				return R;
+			}
+		if (Each > At->StrengthKg + 1e-6)
+		{
+			R.Why = "too heavy for her " + At->Label + " (" + Kg(Each) + " kg; it takes " + Kg(At->StrengthKg) + " kg)";
+			return R;
+		}
+		for (int I = 0; I < 3; ++I)
+			if (std::fabs(U.Offset[I]) + U.Size[I] / 2 > At->Size[I] / 2 + 1e-6)
+			{
+				R.Why = "no room for it on her " + At->Label;
+				return R;
+			}
 	}
-	R.At = At;
+	// (One that only sets what she has already would do nothing on her: a front locker on a truck whose
+	// lock is both ends. Nothing on sale is for show.)
+	if (Sim && !U.Edits.empty())
+	{
+		bool bSame = true;
+		Json Copy = *Sim;
+		for (const Edit& E : U.Edits)
+		{
+			const Json* N = E.Op == Edit::EOp::Set ? UpgradesDetail::At(Copy, E.Path) : nullptr;
+			const double Now = !N ? 0 : N->T == Json::Type::Bool ? (N->B ? 1.0 : 0.0) : N->N;
+			bSame = bSame && N && (N->IsNumber() || N->T == Json::Type::Bool) && Now == E.Value;
+		}
+		if (bSame)
+		{
+			R.Why = "she has that already";
+			return R;
+		}
+	}
+	R.At = C.front();
 	return R;
 }
 
 bool Overlap(const Upgrade& A, const Upgrade& B)
 {
-	if (A.Point != B.Point || (A.Point == "axle" && A.Axle != B.Axle)) return false;
+	// (A wheel's upgrades ride it, a tread and a chain on the same tyre: never two at once but by slot.)
+	if (A.Point != B.Point || A.Point == "wheel" || (A.Point == "axle" && A.Axle != B.Axle)) return false;
 	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
 	for (int I = 0; I < 3; ++I)
 		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
@@ -304,6 +350,12 @@ bool ApplyEdits(Json& Tuning, const Upgrade& U, double Scale, std::string* Error
 			return false;
 		}
 		Json* N = At(Tuning, E.Path);
+		if (N && N->T == Json::Type::Bool && E.Op == Edit::EOp::Set)
+		{
+			// (A switch she has or hasn't: "diffLock.front" set 1, a lock at both ends.)
+			if (Scale >= 0.5) N->B = E.Value != 0;
+			continue;
+		}
 		if (!N || !N->IsNumber())
 		{
 			if (Error) *Error = U.Id + ": " + E.Path + " is not a number in her tuning";

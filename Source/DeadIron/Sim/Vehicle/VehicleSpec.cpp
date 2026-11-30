@@ -1,6 +1,7 @@
 #include "VehicleSpec.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "SimJson.h"
 
@@ -67,8 +68,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 
 	const Json& Su = Obj(J, "suspension");
 	Suspension.Sideways = Su.Num("sideways");
-	Suspension.MaxLength = Su.Num("maxLength");
-	Suspension.MinLength = Su.Num("minLength");
+	Suspension.Lift = Su.Num("lift");
+	Suspension.MaxLength = Su.Num("maxLength") + Suspension.Lift;
+	Suspension.MinLength = Su.Num("minLength") + Suspension.Lift;
 	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping")};
 	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping")};
 	Suspension.BumpStiffness = Su.Num("bumpStiffness");
@@ -90,6 +92,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Engine.Friction = E.Num("friction");
 	Engine.FrictionPerRpm = E.Num("frictionPerRpm");
 	Engine.StoppedDrag = E.Num("stoppedDrag");
+	Engine.ExhaustBrake = 0;
+	if (const double Share = E.Num("exhaustBrake"))
+		for (const auto& P : Engine.TorqueCurve) Engine.ExhaustBrake = std::fmax(Engine.ExhaustBrake, Share * P[1]);
 	Engine.SeizedDrag = E.Num("seizedDrag");
 	Engine.Cylinders = int(E.Num("cylinders", 6));
 	Engine.Petrol = E.Str("fuel") == "petrol";
@@ -199,6 +204,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	const Json& Ty = Obj(J, "tyre");
 	Tyre = {Ty.Num("mu"), Ty.Num("slipPeak"), Ty.Num("anglePeak"), Ty.Num("lowSpeed", 1), Ty.Num("minSide"), Ty.Num("bristleStiffness"), Ty.Num("bristleRelax", 1), Ty.Num("rolling"),
 			Ty.Num("flatDrop"), Ty.Num("flatGripLoss"), Ty.Num("flatDrag"), Ty.Num("footprint"), Ty.Num("rim")};
+	Tyre.SoftLoss = Ty.Num("softLoss", 1);
+	Tyre.HardGrip = Ty.Num("hardGrip", 1);
+	Tyre.RearSpread = Ty.Num("rearSpread", 1);
 
 	const Json& Ru = Obj(J, "running");
 	Running.PerishedLeak = Ru.Num("perishedLeak");

@@ -23,6 +23,7 @@
    "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
    "point": "axle",
    "axle": "rear",
+   "slot": "springs",
    "size": [1.0, 0.2, 0.75],
    "mass": 56,
    "price": 140,
@@ -254,6 +255,226 @@
    "edits": [
     {"path": "water.exhaust", "add": 1.6},
     {"path": "engine.power", "mul": 0.98}
+   ],
+   "home": []
+  },
+  {
+   "id": "roadTyres",
+   "label": "Road tyres",
+   "family": "running",
+   "about": "A set of road tyres, four smooth ribs round each, on every wheel. More grip on tarmac and less to push along it; they clog and slither in mud.",
+   "point": "wheel",
+   "axle": "all",
+   "slot": "tyres",
+   "size": [0.3, 0.6, 0.6],
+   "mass": 40,
+   "price": 180,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "tyre.hardGrip", "mul": 1.12},
+    {"path": "tyre.softLoss", "mul": 1.35},
+    {"path": "tyre.rolling", "mul": 0.8}
+   ],
+   "home": []
+  },
+  {
+   "id": "allTerrainTyres",
+   "label": "All-terrain tyres",
+   "family": "running",
+   "about": "Square blocks in two staggered rows on every wheel. A little better in mud than her own and a little worse on tarmac: the safe middle.",
+   "point": "wheel",
+   "axle": "all",
+   "slot": "tyres",
+   "size": [0.3, 0.6, 0.6],
+   "mass": 60,
+   "price": 260,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "tyre.hardGrip", "mul": 0.97},
+    {"path": "tyre.softLoss", "mul": 0.8},
+    {"path": "tyre.rolling", "mul": 1.08}
+   ],
+   "home": []
+  },
+  {
+   "id": "mudTyres",
+   "label": "Mud tyres",
+   "family": "running",
+   "about": "Big open lugs on every wheel that bite through mud and throw it out. On tarmac they grip less, drone, take more pushing and wander in a bend.",
+   "point": "wheel",
+   "axle": "all",
+   "slot": "tyres",
+   "size": [0.3, 0.6, 0.6],
+   "mass": 90,
+   "price": 340,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "tyre.hardGrip", "mul": 0.85},
+    {"path": "tyre.softLoss", "mul": 0.6},
+    {"path": "tyre.rolling", "mul": 1.3},
+    {"path": "tyre.anglePeak", "mul": 1.25}
+   ],
+   "home": []
+  },
+  {
+   "id": "tyreChains",
+   "label": "Tyre chains",
+   "family": "running",
+   "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres she has. The most grip there is in deep mud; slow, and skating, on tarmac.",
+   "point": "wheel",
+   "axle": "all",
+   "slot": "chains",
+   "size": [0.3, 0.6, 0.6],
+   "mass": 60,
+   "price": 90,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "tyre.softLoss", "mul": 0.5},
+    {"path": "tyre.hardGrip", "mul": 0.7},
+    {"path": "tyre.rolling", "mul": 2.0}
+   ],
+   "home": []
+  },
+  {
+   "id": "twinRears",
+   "label": "Twin rear wheels",
+   "family": "running",
+   "about": "A second wheel and tyre outside each rear wheel, on a spacer. Her back end spreads its load over twice the ground: she sinks less and digs out less under a load. Heavy, and more to push.",
+   "point": "wheel",
+   "axle": "rears",
+   "slot": "twins",
+   "size": [0.3, 0.6, 0.6],
+   "mass": 170,
+   "price": 420,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "tyre.rearSpread", "mul": 1.7},
+    {"path": "tyre.rolling", "mul": 1.1}
+   ],
+   "home": []
+  },
+  {
+   "id": "frontLocker",
+   "label": "Front diff locker",
+   "family": "running",
+   "about": "An air-worked locker in her front differential: her diff lock locks both ends, not just the back. Both front wheels turn together, so locked she fights you in a bend.",
+   "point": "axle",
+   "axle": "front",
+   "size": [0.3, 0.3, 0.3],
+   "needs": "engine",
+   "mass": 18,
+   "price": 380,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "diffLock.front", "set": 1}
+   ],
+   "home": []
+  },
+  {
+   "id": "crawlerBox",
+   "label": "Crawler box",
+   "family": "running",
+   "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still.",
+   "point": "under",
+   "offset": [-0.29, 0, 0.43],
+   "size": [0.2, 0.26, 0.3],
+   "needs": "engine",
+   "mass": 55,
+   "price": 520,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "gearbox.lowRange", "mul": 1.6}
+   ],
+   "home": []
+  },
+  {
+   "id": "overdrive",
+   "label": "Overdrive",
+   "family": "running",
+   "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills.",
+   "point": "under",
+   "offset": [-0.06, 0, 0.43],
+   "size": [0.2, 0.24, 0.3],
+   "needs": "engine",
+   "mass": 45,
+   "price": 450,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "gearbox.gears.last", "mul": 0.78}
+   ],
+   "home": []
+  },
+  {
+   "id": "liftBlocks",
+   "label": "Lift blocks",
+   "family": "running",
+   "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more.",
+   "point": "axle",
+   "axle": "all",
+   "offset": [0, -0.1, 0],
+   "size": [0.3, 0.1, 0.2],
+   "mass": 28,
+   "price": 160,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "suspension.lift", "add": 0.08}
+   ],
+   "home": []
+  },
+  {
+   "id": "heavySprings",
+   "label": "Heavy-duty springs",
+   "family": "running",
+   "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
+   "point": "axle",
+   "axle": "all",
+   "slot": "springs",
+   "offset": [0, 0.05, 0],
+   "size": [1.0, 0.1, 0.75],
+   "mass": 110,
+   "price": 260,
+   "fixing": "bolts",
+   "on": "springs",
+   "edits": [
+    {"path": "suspension.front.stiffness", "mul": 1.45},
+    {"path": "suspension.rear.stiffness", "mul": 1.45},
+    {"path": "suspension.front.damping", "mul": 1.3},
+    {"path": "suspension.rear.damping", "mul": 1.3}
+   ],
+   "home": []
+  },
+  {
+   "id": "brakeServo",
+   "label": "Brake servo",
+   "family": "running",
+   "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud.",
+   "point": "bay",
+   "offset": [0, 0.115, -0.3],
+   "size": [0.2, 0.2, 0.09],
+   "needs": "engine",
+   "mass": 14,
+   "price": 150,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "brakes.front", "mul": 1.4},
+    {"path": "brakes.rear", "mul": 1.4}
+   ],
+   "home": []
+  },
+  {
+   "id": "exhaustBrake",
+   "label": "Exhaust brake",
+   "family": "running",
+   "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle.",
+   "point": "rear",
+   "offset": [0.6, -0.2, 0],
+   "size": [0.25, 0.2, 0.4],
+   "needs": "engine",
+   "mass": 22,
+   "price": 240,
+   "fixing": "bolts",
+   "edits": [
+    {"path": "engine.exhaustBrake", "add": 0.45}
    ],
    "home": []
   }

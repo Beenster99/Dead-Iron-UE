@@ -4166,7 +4166,8 @@
    "price": 140,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty."
+   "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
+   "slot": "springs"
   },
   {
    "id": "upg_pumpTune",
@@ -5571,6 +5572,1566 @@
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
    "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit."
+  },
+  {
+   "id": "upg_roadTyres",
+   "group": "part",
+   "label": "Road tyres",
+   "file": "parts/upg_roadTyres.glb",
+   "triangles": 576,
+   "pivot": [
+    1.2,
+    0.6088,
+    2.6
+   ],
+   "pivotUE": [
+    260.0,
+    -120.0,
+    60.88
+   ],
+   "bounds": {
+    "min": [
+     1.011,
+     -0.1024,
+     1.8888
+    ],
+    "max": [
+     1.389,
+     1.32,
+     3.3112
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 40,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.22,
+     -0.3201,
+     0.219
+    ],
+    [
+     0.22,
+     0.3507,
+     0.1658
+    ],
+    [
+     0.22,
+     -0.0339,
+     -0.3864
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "roadTyres",
+   "point": "wheels0",
+   "pointLabel": "front wheels",
+   "price": 180,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A set of road tyres, four smooth ribs round each, on every wheel. More grip on tarmac and less to push along it; they clog and slither in mud.",
+   "onWheels": [
+    {
+     "wheel": 0,
+     "mesh": "upg_roadTyres",
+     "file": "parts/upg_roadTyres.glb",
+     "triangles": 576
+    },
+    {
+     "wheel": 1,
+     "mesh": "upg_roadTyres",
+     "file": "parts/upg_roadTyres.glb",
+     "triangles": 576
+    },
+    {
+     "wheel": 2,
+     "mesh": "upg_roadTyres_w2",
+     "file": "parts/upg_roadTyres_w2.glb",
+     "triangles": 576
+    },
+    {
+     "wheel": 3,
+     "mesh": "upg_roadTyres_w2",
+     "file": "parts/upg_roadTyres_w2.glb",
+     "triangles": 576
+    },
+    {
+     "wheel": 4,
+     "mesh": "upg_roadTyres_w2",
+     "file": "parts/upg_roadTyres_w2.glb",
+     "triangles": 576
+    },
+    {
+     "wheel": 5,
+     "mesh": "upg_roadTyres_w2",
+     "file": "parts/upg_roadTyres_w2.glb",
+     "triangles": 576
+    }
+   ],
+   "slot": "tyres"
+  },
+  {
+   "id": "upg_allTerrainTyres",
+   "group": "part",
+   "label": "All-terrain tyres",
+   "file": "parts/upg_allTerrainTyres.glb",
+   "triangles": 520,
+   "pivot": [
+    1.2,
+    0.6088,
+    2.6
+   ],
+   "pivotUE": [
+    260.0,
+    -120.0,
+    60.88
+   ],
+   "bounds": {
+    "min": [
+     1.011,
+     -0.1084,
+     1.8828
+    ],
+    "max": [
+     1.389,
+     1.326,
+     3.3172
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 60,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.22,
+     -0.3201,
+     0.219
+    ],
+    [
+     0.22,
+     0.3507,
+     0.1658
+    ],
+    [
+     0.22,
+     -0.0339,
+     -0.3864
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "allTerrainTyres",
+   "point": "wheels0",
+   "pointLabel": "front wheels",
+   "price": 260,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "Square blocks in two staggered rows on every wheel. A little better in mud than her own and a little worse on tarmac: the safe middle.",
+   "onWheels": [
+    {
+     "wheel": 0,
+     "mesh": "upg_allTerrainTyres",
+     "file": "parts/upg_allTerrainTyres.glb",
+     "triangles": 520
+    },
+    {
+     "wheel": 1,
+     "mesh": "upg_allTerrainTyres",
+     "file": "parts/upg_allTerrainTyres.glb",
+     "triangles": 520
+    },
+    {
+     "wheel": 2,
+     "mesh": "upg_allTerrainTyres_w2",
+     "file": "parts/upg_allTerrainTyres_w2.glb",
+     "triangles": 520
+    },
+    {
+     "wheel": 3,
+     "mesh": "upg_allTerrainTyres_w2",
+     "file": "parts/upg_allTerrainTyres_w2.glb",
+     "triangles": 520
+    },
+    {
+     "wheel": 4,
+     "mesh": "upg_allTerrainTyres_w2",
+     "file": "parts/upg_allTerrainTyres_w2.glb",
+     "triangles": 520
+    },
+    {
+     "wheel": 5,
+     "mesh": "upg_allTerrainTyres_w2",
+     "file": "parts/upg_allTerrainTyres_w2.glb",
+     "triangles": 520
+    }
+   ],
+   "slot": "tyres"
+  },
+  {
+   "id": "upg_mudTyres",
+   "group": "part",
+   "label": "Mud tyres",
+   "file": "parts/upg_mudTyres.glb",
+   "triangles": 640,
+   "pivot": [
+    1.2,
+    0.6088,
+    2.6
+   ],
+   "pivotUE": [
+    260.0,
+    -120.0,
+    60.88
+   ],
+   "bounds": {
+    "min": [
+     1.011,
+     -0.1224,
+     1.8688
+    ],
+    "max": [
+     1.389,
+     1.34,
+     3.3312
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 90,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.22,
+     -0.3201,
+     0.219
+    ],
+    [
+     0.22,
+     0.3507,
+     0.1658
+    ],
+    [
+     0.22,
+     -0.0339,
+     -0.3864
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "mudTyres",
+   "point": "wheels0",
+   "pointLabel": "front wheels",
+   "price": 340,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "Big open lugs on every wheel that bite through mud and throw it out. On tarmac they grip less, drone, take more pushing and wander in a bend.",
+   "onWheels": [
+    {
+     "wheel": 0,
+     "mesh": "upg_mudTyres",
+     "file": "parts/upg_mudTyres.glb",
+     "triangles": 640
+    },
+    {
+     "wheel": 1,
+     "mesh": "upg_mudTyres",
+     "file": "parts/upg_mudTyres.glb",
+     "triangles": 640
+    },
+    {
+     "wheel": 2,
+     "mesh": "upg_mudTyres_w2",
+     "file": "parts/upg_mudTyres_w2.glb",
+     "triangles": 640
+    },
+    {
+     "wheel": 3,
+     "mesh": "upg_mudTyres_w2",
+     "file": "parts/upg_mudTyres_w2.glb",
+     "triangles": 640
+    },
+    {
+     "wheel": 4,
+     "mesh": "upg_mudTyres_w2",
+     "file": "parts/upg_mudTyres_w2.glb",
+     "triangles": 640
+    },
+    {
+     "wheel": 5,
+     "mesh": "upg_mudTyres_w2",
+     "file": "parts/upg_mudTyres_w2.glb",
+     "triangles": 640
+    }
+   ],
+   "slot": "tyres"
+  },
+  {
+   "id": "upg_tyreChains",
+   "group": "part",
+   "label": "Tyre chains",
+   "file": "parts/upg_tyreChains.glb",
+   "triangles": 484,
+   "pivot": [
+    1.2,
+    0.6088,
+    2.6
+   ],
+   "pivotUE": [
+    260.0,
+    -120.0,
+    60.88
+   ],
+   "bounds": {
+    "min": [
+     0.974,
+     -0.1084,
+     1.913
+    ],
+    "max": [
+     1.426,
+     1.326,
+     3.287
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 60,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.22,
+     -0.3201,
+     0.219
+    ],
+    [
+     0.22,
+     0.3507,
+     0.1658
+    ],
+    [
+     0.22,
+     -0.0339,
+     -0.3864
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "tyreChains",
+   "point": "wheels0",
+   "pointLabel": "front wheels",
+   "price": 90,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres she has. The most grip there is in deep mud; slow, and skating, on tarmac.",
+   "onWheels": [
+    {
+     "wheel": 0,
+     "mesh": "upg_tyreChains",
+     "file": "parts/upg_tyreChains.glb",
+     "triangles": 484
+    },
+    {
+     "wheel": 1,
+     "mesh": "upg_tyreChains",
+     "file": "parts/upg_tyreChains.glb",
+     "triangles": 484
+    },
+    {
+     "wheel": 2,
+     "mesh": "upg_tyreChains_w2",
+     "file": "parts/upg_tyreChains_w2.glb",
+     "triangles": 484
+    },
+    {
+     "wheel": 3,
+     "mesh": "upg_tyreChains_w2",
+     "file": "parts/upg_tyreChains_w2.glb",
+     "triangles": 484
+    },
+    {
+     "wheel": 4,
+     "mesh": "upg_tyreChains_w2",
+     "file": "parts/upg_tyreChains_w2.glb",
+     "triangles": 484
+    },
+    {
+     "wheel": 5,
+     "mesh": "upg_tyreChains_w2",
+     "file": "parts/upg_tyreChains_w2.glb",
+     "triangles": 484
+    }
+   ],
+   "slot": "chains"
+  },
+  {
+   "id": "upg_twinRears",
+   "group": "part",
+   "label": "Twin rear wheels",
+   "file": "parts/upg_twinRears.glb",
+   "triangles": 792,
+   "pivot": [
+    1.2,
+    0.6377,
+    -1.9
+   ],
+   "pivotUE": [
+    -190.0,
+    -120.0,
+    63.77
+   ],
+   "bounds": {
+    "min": [
+     1.396,
+     -0.0814,
+     -2.6191
+    ],
+    "max": [
+     1.876,
+     1.3569,
+     -1.1808
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 170,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.57,
+     -0.1833,
+     0.0
+    ],
+    [
+     0.57,
+     -0.0917,
+     0.1588
+    ],
+    [
+     0.57,
+     0.0917,
+     0.1588
+    ],
+    [
+     0.57,
+     0.1833,
+     0.0
+    ],
+    [
+     0.57,
+     0.0917,
+     -0.1588
+    ],
+    [
+     0.57,
+     -0.0917,
+     -0.1588
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "twinRears",
+   "point": "wheels1",
+   "pointLabel": "middle wheels",
+   "price": 420,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A second wheel and tyre outside each rear wheel, on a spacer. Her back end spreads its load over twice the ground: she sinks less and digs out less under a load. Heavy, and more to push.",
+   "onWheels": [
+    {
+     "wheel": 2,
+     "mesh": "upg_twinRears",
+     "file": "parts/upg_twinRears.glb",
+     "triangles": 792
+    },
+    {
+     "wheel": 3,
+     "mesh": "upg_twinRears_w3",
+     "file": "parts/upg_twinRears_w3.glb",
+     "triangles": 792
+    },
+    {
+     "wheel": 4,
+     "mesh": "upg_twinRears",
+     "file": "parts/upg_twinRears.glb",
+     "triangles": 792
+    },
+    {
+     "wheel": 5,
+     "mesh": "upg_twinRears_w3",
+     "file": "parts/upg_twinRears_w3.glb",
+     "triangles": 792
+    }
+   ],
+   "slot": "twins"
+  },
+  {
+   "id": "upg_frontLocker",
+   "group": "part",
+   "label": "Front diff locker",
+   "file": "parts/upg_frontLocker.glb",
+   "triangles": 24,
+   "pivot": [
+    0.0,
+    1.0499,
+    2.57
+   ],
+   "pivotUE": [
+    257.0,
+    0.0,
+    104.99
+   ],
+   "bounds": {
+    "min": [
+     0.1,
+     1.004,
+     2.52
+    ],
+    "max": [
+     0.2,
+     1.274,
+     2.62
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 18,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.112,
+     0.0241,
+     -0.038
+    ],
+    [
+     0.112,
+     0.0241,
+     0.038
+    ],
+    [
+     0.188,
+     0.0241,
+     -0.038
+    ],
+    [
+     0.188,
+     0.0241,
+     0.038
+    ]
+   ],
+   "on": [
+    "axle0"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "frontLocker",
+   "point": "axle0",
+   "pointLabel": "front axle",
+   "price": 380,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "An air-worked locker in her front differential: her diff lock locks both ends, not just the back. Both front wheels turn together, so locked she fights you in a bend."
+  },
+  {
+   "id": "upg_crawlerBox",
+   "group": "part",
+   "label": "Crawler box",
+   "file": "parts/upg_crawlerBox.glb",
+   "triangles": 48,
+   "pivot": [
+    0.0,
+    0.84,
+    -0.4
+   ],
+   "pivotUE": [
+    -40.0,
+    0.0,
+    84.0
+   ],
+   "bounds": {
+    "min": [
+     -0.39,
+     0.72,
+     -0.12
+    ],
+    "max": [
+     -0.19,
+     0.97,
+     0.18
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1152,
+      0.1564,
+      0.1297
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 55,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.375,
+     0.1,
+     0.295
+    ],
+    [
+     -0.375,
+     0.1,
+     0.565
+    ],
+    [
+     -0.205,
+     0.1,
+     0.295
+    ],
+    [
+     -0.205,
+     0.1,
+     0.565
+    ]
+   ],
+   "on": [
+    "gearbox"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "crawlerBox",
+   "point": "under",
+   "pointLabel": "underside",
+   "price": 520,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still."
+  },
+  {
+   "id": "upg_overdrive",
+   "group": "part",
+   "label": "Overdrive",
+   "file": "parts/upg_overdrive.glb",
+   "triangles": 48,
+   "pivot": [
+    0.0,
+    0.84,
+    -0.4
+   ],
+   "pivotUE": [
+    -40.0,
+    0.0,
+    84.0
+   ],
+   "bounds": {
+    "min": [
+     -0.16,
+     0.73,
+     -0.12
+    ],
+    "max": [
+     0.04,
+     0.92,
+     0.18
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1152,
+      0.1564,
+      0.1297
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 45,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.145,
+     0.08,
+     0.295
+    ],
+    [
+     -0.145,
+     0.08,
+     0.565
+    ],
+    [
+     0.025,
+     0.08,
+     0.295
+    ],
+    [
+     0.025,
+     0.08,
+     0.565
+    ]
+   ],
+   "on": [
+    "gearbox"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "overdrive",
+   "point": "under",
+   "pointLabel": "underside",
+   "price": 450,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills."
+  },
+  {
+   "id": "upg_liftBlocks",
+   "group": "part",
+   "label": "Lift blocks",
+   "file": "parts/upg_liftBlocks.glb",
+   "triangles": 360,
+   "pivot": [
+    0.0,
+    1.0499,
+    2.57
+   ],
+   "pivotUE": [
+    257.0,
+    0.0,
+    104.99
+   ],
+   "bounds": {
+    "min": [
+     -0.681,
+     0.6543,
+     -3.507
+    ],
+    "max": [
+     0.681,
+     1.0762,
+     2.707
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 28,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.566,
+     0.02,
+     -0.07
+    ],
+    [
+     0.674,
+     0.02,
+     -0.07
+    ],
+    [
+     0.566,
+     0.02,
+     0.13
+    ],
+    [
+     0.674,
+     0.02,
+     0.13
+    ],
+    [
+     -0.674,
+     0.02,
+     -0.07
+    ],
+    [
+     -0.566,
+     0.02,
+     -0.07
+    ],
+    [
+     -0.674,
+     0.02,
+     0.13
+    ],
+    [
+     -0.566,
+     0.02,
+     0.13
+    ],
+    [
+     0.566,
+     0.0213,
+     -4.57
+    ],
+    [
+     0.674,
+     0.0213,
+     -4.57
+    ],
+    [
+     0.566,
+     0.0213,
+     -4.37
+    ],
+    [
+     0.674,
+     0.0213,
+     -4.37
+    ],
+    [
+     -0.674,
+     0.0213,
+     -4.57
+    ],
+    [
+     -0.566,
+     0.0213,
+     -4.57
+    ],
+    [
+     -0.674,
+     0.0213,
+     -4.37
+    ],
+    [
+     -0.566,
+     0.0213,
+     -4.37
+    ],
+    [
+     0.566,
+     0.0213,
+     -6.07
+    ],
+    [
+     0.674,
+     0.0213,
+     -6.07
+    ],
+    [
+     0.566,
+     0.0213,
+     -5.87
+    ],
+    [
+     0.674,
+     0.0213,
+     -5.87
+    ],
+    [
+     -0.674,
+     0.0213,
+     -6.07
+    ],
+    [
+     -0.566,
+     0.0213,
+     -6.07
+    ],
+    [
+     -0.674,
+     0.0213,
+     -5.87
+    ],
+    [
+     -0.566,
+     0.0213,
+     -5.87
+    ]
+   ],
+   "on": [
+    "spring0",
+    "spring1",
+    "spring2",
+    "spring3",
+    "spring4",
+    "spring5"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "liftBlocks",
+   "point": "axle0",
+   "pointLabel": "front axle",
+   "price": 160,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
+  },
+  {
+   "id": "upg_heavySprings",
+   "group": "part",
+   "label": "Heavy-duty springs",
+   "file": "parts/upg_heavySprings.glb",
+   "triangles": 648,
+   "pivot": [
+    0.0,
+    1.0499,
+    2.57
+   ],
+   "pivotUE": [
+    257.0,
+    0.0,
+    104.99
+   ],
+   "bounds": {
+    "min": [
+     -0.682,
+     0.6913,
+     -3.8382
+    ],
+    "max": [
+     0.682,
+     1.1472,
+     3.0382
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 110,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.568,
+     0.086,
+     -0.025
+    ],
+    [
+     0.672,
+     0.086,
+     -0.025
+    ],
+    [
+     0.568,
+     0.086,
+     0.085
+    ],
+    [
+     0.672,
+     0.086,
+     0.085
+    ],
+    [
+     -0.672,
+     0.086,
+     -0.025
+    ],
+    [
+     -0.568,
+     0.086,
+     -0.025
+    ],
+    [
+     -0.672,
+     0.086,
+     0.085
+    ],
+    [
+     -0.568,
+     0.086,
+     0.085
+    ],
+    [
+     0.568,
+     0.0873,
+     -4.525
+    ],
+    [
+     0.672,
+     0.0873,
+     -4.525
+    ],
+    [
+     0.568,
+     0.0873,
+     -4.415
+    ],
+    [
+     0.672,
+     0.0873,
+     -4.415
+    ],
+    [
+     -0.672,
+     0.0873,
+     -4.525
+    ],
+    [
+     -0.568,
+     0.0873,
+     -4.525
+    ],
+    [
+     -0.672,
+     0.0873,
+     -4.415
+    ],
+    [
+     -0.568,
+     0.0873,
+     -4.415
+    ],
+    [
+     0.568,
+     0.0873,
+     -6.025
+    ],
+    [
+     0.672,
+     0.0873,
+     -6.025
+    ],
+    [
+     0.568,
+     0.0873,
+     -5.915
+    ],
+    [
+     0.672,
+     0.0873,
+     -5.915
+    ],
+    [
+     -0.672,
+     0.0873,
+     -6.025
+    ],
+    [
+     -0.568,
+     0.0873,
+     -6.025
+    ],
+    [
+     -0.672,
+     0.0873,
+     -5.915
+    ],
+    [
+     -0.568,
+     0.0873,
+     -5.915
+    ]
+   ],
+   "on": [
+    "spring0",
+    "spring1",
+    "spring2",
+    "spring3",
+    "spring4",
+    "spring5"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "heavySprings",
+   "point": "axle0",
+   "pointLabel": "front axle",
+   "price": 260,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
+   "slot": "springs"
+  },
+  {
+   "id": "upg_brakeServo",
+   "group": "part",
+   "label": "Brake servo",
+   "file": "parts/upg_brakeServo.glb",
+   "triangles": 120,
+   "pivot": [
+    0.45,
+    1.5917,
+    2.365
+   ],
+   "pivotUE": [
+    236.5,
+    -45.0,
+    159.17
+   ],
+   "bounds": {
+    "min": [
+     0.362,
+     1.6067,
+     2.02
+    ],
+    "max": [
+     0.538,
+     1.7947,
+     2.11
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1152,
+      0.1564,
+      0.1297
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.068,
+     0.025,
+     -0.34
+    ],
+    [
+     0.068,
+     0.025,
+     -0.34
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "brakeServo",
+   "point": "bay",
+   "pointLabel": "engine bay",
+   "price": 150,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud."
+  },
+  {
+   "id": "upg_exhaustBrake",
+   "group": "part",
+   "label": "Exhaust brake",
+   "file": "parts/upg_exhaustBrake.glb",
+   "triangles": 48,
+   "pivot": [
+    0.0,
+    1.09,
+    -4.2
+   ],
+   "pivotUE": [
+    -420.0,
+    0.0,
+    109.0
+   ],
+   "bounds": {
+    "min": [
+     0.53,
+     0.82,
+     -4.4
+    ],
+    "max": [
+     0.72,
+     0.99,
+     -4.0
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0285,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1152,
+      0.1564,
+      0.1297
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 22,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.565,
+     -0.1,
+     -0.035
+    ],
+    [
+     0.565,
+     -0.1,
+     0.035
+    ],
+    [
+     0.635,
+     -0.1,
+     -0.035
+    ],
+    [
+     0.635,
+     -0.1,
+     0.035
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "exhaustBrake",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 240,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
   }
  ],
  "levers": [

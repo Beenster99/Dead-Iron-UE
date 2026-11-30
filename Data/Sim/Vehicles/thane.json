@@ -65,6 +65,7 @@
   "sideways": 0.25,
   "maxLength": 0.34,
   "minLength": 0.08,
+  "lift": 0,
   "front": {
    "stiffness": 400000,
    "damping": 26000
@@ -136,6 +137,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 320,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 1500,
    "freeRpm": 240,
@@ -421,7 +423,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,

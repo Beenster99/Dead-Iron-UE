@@ -310,6 +310,12 @@ bool ADITruck::BuildModel()
 	WheelRest.Init(V3(), NW);
 	struct FAxleSeen { UStaticMeshComponent* Mesh; V3 At; };
 	TArray<FAxleSeen> AxlesSeen;
+	// (Upgrades that ride her wheels: put on their wheels once all her wheels are made.)
+	struct FRideSeen { FName Id; TArray<TPair<int32, FString>> On; };
+	TArray<FRideSeen> RidesSeen;
+	WheelRiders.Reset();
+	RidersOf.Reset();
+	RideShown.Reset();
 	bool bAny = false;
 	TArray<FString> Missing;
 	ComesWith.Reset();
@@ -349,6 +355,18 @@ bool ADITruck::BuildModel()
 			WheelRest[Wheel] = At;
 		}
 		else if (Id.StartsWith(TEXT("axle"))) AxlesSeen.Add({C, At});
+		const TArray<TSharedPtr<FJsonValue>>* Rides = nullptr;
+		if (bAddon && P->TryGetArrayField(TEXT("onWheels"), Rides) && Rides->Num())
+		{
+			FRideSeen& R = RidesSeen.AddDefaulted_GetRef();
+			R.Id = FName(*Id);
+			for (const TSharedPtr<FJsonValue>& RV : *Rides)
+			{
+				const TSharedPtr<FJsonObject> RO = RV->AsObject();
+				int32 W = -1;
+				if (RO && RO->TryGetNumberField(TEXT("wheel"), W)) R.On.Add({W, RO->GetStringField(TEXT("mesh"))});
+			}
+		}
 		else if (Id == TEXT("fan"))
 		{
 			Fan = C;
@@ -375,6 +393,36 @@ bool ADITruck::BuildModel()
 		// (A flat tyre's walls bulge a few cm past the mesh's own box: keep it from being culled early.)
 		if (WheelModels[i]) WheelModels[i]->SetBoundsScale(1.4f);
 		if (!WheelModels[i]) WheelRest[i] = K.Mounts[size_t(i)].P - V3(0.0, SimPtr->RestLength(K.Mounts[size_t(i)].Front), 0.0);
+	}
+	// Upgrades on her wheels: each model is made about its wheel's hub, in the wheel's own frame, so it
+	// turns, steers and rises with it. The place's own mesh (the one the hands aim at, bolt and paint)
+	// rides the first; a copy of it, made for each other wheel, rides that one.
+	for (const FRideSeen& R : RidesSeen)
+	{
+		UStaticMeshComponent* Own = Parts.FindRef(R.Id);
+		for (int32 k = 0; k < R.On.Num(); k++)
+		{
+			const int32 W = R.On[k].Key;
+			if (!WheelModels.IsValidIndex(W) || !WheelModels[W]) continue;
+			UStaticMeshComponent* C = nullptr;
+			if (k == 0) C = Own;
+			else if (UStaticMesh* Mesh = PartMeshAsset(Title, R.On[k].Value))
+			{
+				// (Named by its place and wheel: copies of one mesh ride several wheels.)
+				C = NewObject<UStaticMeshComponent>(this, FName(*FString::Printf(TEXT("%s_on%d"), *R.Id.ToString(), W)));
+				C->SetStaticMesh(Mesh);
+				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				C->SetupAttachment(WheelModels[W]);
+				C->RegisterComponent();
+				C->SetVisibility(false);
+				RidersOf.FindOrAdd(R.Id).Add(WheelRiders.Add(C));
+			}
+			if (!C) continue;
+			C->AttachToComponent(WheelModels[W], FAttachmentTransformRules::KeepRelativeTransform);
+			C->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
+			C->SetBoundsScale(1.4f);
+		}
+		RideShown.Add(R.Id, false);
 	}
 	// A beam axle rides between the two wheels nearest its ends (its own place along her).
 	for (const FAxleSeen& A : AxlesSeen)
@@ -424,9 +472,40 @@ UStaticMeshComponent* ADITruck::PartMesh(FName Id) const
 	return C ? C->Get() : nullptr;
 }
 
+void ADITruck::ShowRiders(FName Id, bool bShown)
+{
+	// (Each on its wheel only while that wheel is on her: a wheel off takes its tread with it.)
+	auto Show = [bShown](UStaticMeshComponent* C)
+	{
+		if (C) C->SetVisibility(bShown && C->GetAttachParent() && C->GetAttachParent()->GetVisibleFlag(), true);
+	};
+	Show(PartMesh(Id));
+	if (const TArray<int32>* Copies = RidersOf.Find(Id))
+		for (int32 i : *Copies)
+			if (WheelRiders.IsValidIndex(i)) Show(WheelRiders[i]);
+}
+
+int32 ADITruck::RidersShown(FName Id) const
+{
+	int32 N = PartShown(PartMesh(Id)) ? 1 : 0;
+	if (const TArray<int32>* Copies = RidersOf.Find(Id))
+		for (int32 i : *Copies)
+			N += WheelRiders.IsValidIndex(i) && PartShown(WheelRiders[i]) ? 1 : 0;
+	return N;
+}
+
 void ADITruck::ShowPart(FName Id, bool bShown)
 {
+	if (bool* Ride = RideShown.Find(Id))
+	{
+		*Ride = bShown;
+		ShowRiders(Id, bShown);
+		return;
+	}
 	if (UStaticMeshComponent* C = PartMesh(Id)) C->SetVisibility(bShown, true);
+	// (A wheel shown again shows what rides on it: put each upgrade riding her wheels back as it is.)
+	if (bShown && !RideShown.IsEmpty() && Id.ToString().StartsWith(TEXT("wheel")))
+		for (const TPair<FName, bool>& R : RideShown) ShowRiders(R.Key, R.Value);
 }
 
 V3 ADITruck::DoorDesign() const

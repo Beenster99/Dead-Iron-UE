@@ -115,6 +115,38 @@
     0.766
    ],
    "strengthKg": 250
+  },
+  {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.3,
+    0.4
+   ],
+   "size": [
+    0.515,
+    0.66,
+    0.66
+   ],
+   "strengthKg": 250
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.3,
+    -0.4
+   ],
+   "size": [
+    0.515,
+    0.66,
+    0.66
+   ],
+   "strengthKg": 250
   }
  ]
 }
