@@ -610,6 +610,8 @@ def main():
         for k in ("tiles", "far", "bridges", "water"):
             if k != a.only:
                 man[k] = prev.get(k, [])
+        if a.only != "tiles" and "pit_cells" in prev:
+            man["pit_cells"] = prev["pit_cells"]
         if a.only != "tiles" and "weights" in prev:
             man["weights"] = prev["weights"]
     nt = (meta["nx"] - 1) // TILE
@@ -618,6 +620,7 @@ def main():
         # the shed's floor slab covers the cells' ragged edge).
         cut = shed_bays.cells_cut(meta, shed_bays.estate_ground_holes(REPO))
         print("pit: %d ground cells left out under the shed's inspection pit" % len(cut))
+        man["pit_cells"] = sorted([list(c) for c in cut])   # (Tools/shed/ue_shed.py checks the tiles have them out)
         for tj in range(nt):
             for ti in range(nt):
                 prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj, cut)

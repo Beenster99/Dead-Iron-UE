@@ -308,3 +308,18 @@ def check_estate_ground(placed_sheds, errors, root=ROOT):
                     if not (x0 + 20 < lx < x1 - 20 and y0 + 20 < ly < y1 - 20):
                         errors.append("%s: the ground cut away under the pit (cell %d, %d) reaches past the floor slab at (%.0f, %.0f)" % (name, i, j, lx, ly))
                         return
+
+
+def terrain_cut_ok(root=ROOT):
+    """Whether the estate's tiles on this PC (build/map/terrain, Tools/map/make_terrain.py) leave out the
+    ground under the pit as it is now: (ok, why). 0.5.0 shipped a pit full of ground."""
+    path = os.path.join(root, "build", "map", "terrain", "terrain.json")
+    if not os.path.exists(path):
+        return False, "no build/map/terrain/terrain.json: run python Tools/map/make_terrain.py, then the estate builder"
+    meta = json.load(open(os.path.join(root, "Data", "Maps", "Estate", "estate_ground.json")))
+    want = sorted([list(c) for c in cells_cut(meta, estate_ground_holes(root))])
+    have = json.load(open(path)).get("pit_cells")
+    if have != want:
+        return False, ("the estate's ground tiles were made %s: re-run python Tools/map/make_terrain.py, then the estate builder, then this"
+                       % ("before the pit" if have is None else "for a pit somewhere else"))
+    return True, "%d ground cells left out under the pit" % len(want)

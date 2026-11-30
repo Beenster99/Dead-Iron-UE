@@ -137,6 +137,14 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the overhead hoist doesn't work in the package ($(Why $Hoist))") }
 }
 if (-not $NoLaunch) {
+    # The shed's inspection pit is a hole you can walk down into, not ground (0.5.0 shipped it full of the
+    # estate's ground): nothing fills it, a truck stands over it, the player walks down the steps, looks up
+    # at her underside and walks out; the bays are painted (Tools/shed/pit_test.ps1, Shed/DIPitTest.h).
+    $Pit = & (Join-Path $Repo "Tools\shed\pit_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Pit | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the shed's pit isn't a pit in the package ($(Why $Pit))") }
+}
+if (-not $NoLaunch) {
     # The controller plays the game (Tools/pad_test.ps1, Pad/DIPadTest.h): the title, walking, the menus,
     # a truck's pedals and buttons, and a plugged-in DualSense or DualShock 4 read. 0.2.0 shipped with a
     # DualSense doing nothing.

@@ -14,6 +14,8 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -100,6 +102,21 @@ public:
 	// The terrain alone, exactly as its mesh draws it (the ground contract).
 	double SurveyHeight(double X, double Z) const;
 	double Cell() const { return CellSize; }
+	// Where the ground has a hole in it (sim metres {MinX, MinZ, MaxX, MaxZ}): the shed's inspection pit
+	// (Docs/Shed.md "Painted bays and the pit"). Its drawn ground leaves out every whole cell touching one
+	// (make_terrain.py's tiles, a baked map's chunks), and so does the rut patch (FEstateSurvey::Drawn).
+	// The trucks' ground is whole: a wheel never drops into it.
+	void SetHoles(std::vector<std::array<double, 4>> In) { Holes = std::move(In); }
+	const std::vector<std::array<double, 4>>& HoleList() const { return Holes; }
+	// Whether the ground cell (x, z) lies in touches a hole.
+	bool InHole(double X, double Z) const
+	{
+		if (Holes.empty()) return false;
+		const double Cx = X0 + std::floor((X - X0) / CellSize) * CellSize, Cz = Z0 + std::floor((Z - Z0) / CellSize) * CellSize;
+		for (const std::array<double, 4>& H : Holes)
+			if (Cx <= H[2] && Cx + CellSize >= H[0] && Cz <= H[3] && Cz + CellSize >= H[1]) return true;
+		return false;
+	}
 	// The deck at (x, z), or null.
 	const FBridgeDeck* DeckAt(double X, double Z) const;
 	std::vector<FBridgeDeck> Decks;
@@ -130,6 +147,7 @@ public:
 	// The field: points Nx by Nz, from (X0, Z0), CellSize apart.
 	int Nx = 0, Nz = 0;
 	double X0 = 0, Z0 = 0, CellSize = 2.0;
+	std::vector<std::array<double, 4>> Holes;
 	double BaseHeight = 0, Quantum = 0.01;
 	double SeaLevel = -1000.0;   // no sea: far below
 	bool bHasSea = false;
@@ -156,8 +174,9 @@ public:
 	explicit FEstateSurvey(const FEstateGround& InGround) : Ground(InGround) {}
 	double Height(double X, double Z) const override { return Ground.SurveyHeight(X, Z); }
 	double Cell() const override { return Ground.Cell(); }
-	// The terrain is whole everywhere (bridges are drawn over it), so the patch may draw anywhere.
-	bool Drawn(double, double) const override { return true; }
+	// The terrain is drawn everywhere (bridges are drawn over it) but the shed pit's hole: the patch draws
+	// nothing there, or it would fill the pit to the floor (0.5.0).
+	bool Drawn(double X, double Z) const override { return !Ground.InHole(X, Z); }
 	// Softness as the trucks feel it (weather included), off the bridges' decks: the ruts' look follows it.
 	double Softness(double X, double Z) const override { return Ground.Softness(X, Z); }
 

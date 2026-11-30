@@ -91,6 +91,25 @@ int main()
 		GroundChunkMesh M2;
 		BuildGroundChunk(G, C2, M2);
 		SIMTEST_CHECK(MH.Triangles() == M2.Triangles(), "coarser steps keep it (far off, nobody sees into it)");
+		// The rut patch draws nothing there either (0.5.0: it filled the pit to the floor), on the same cells.
+		FEstateGround GH;
+		SIMTEST_CHECK(GH.Load("Data/Maps/Estate", &Err), "the ground loads again");
+		GH.SetHoles(H.Holes);
+		FEstateSurvey Survey(GH);
+		SIMTEST_CHECK(!Survey.Drawn(Hx + 0.7, Hz + 4.0) && !Survey.Drawn(Hx - 0.2, Hz + 1.0), "the patch draws nothing in the hole, nor in a cell touching it");
+		SIMTEST_CHECK(Survey.Drawn(Hx - 3.0, Hz + 4.0) && Survey.Drawn(Hx + 0.7, Hz + 12.0), "and everywhere else as before");
+		const FEstateSurvey Whole(G);
+		SIMTEST_CHECK(Whole.Drawn(Hx + 0.7, Hz + 4.0), "a ground with no hole is drawn there");
+		SIMTEST_CHECK(GH.Height(Hx + 0.7, Hz + 4.0) == G.Height(Hx + 0.7, Hz + 4.0), "the trucks' ground is whole (a wheel never drops in)");
+		// Every cell the mesher leaves out, the patch leaves out; every one it keeps, the patch draws.
+		bool Same = true;
+		for (int J = J0 + 55; J < J0 + 70; ++J)
+			for (int I = I0 + 36; I < I0 + 46; ++I)
+			{
+				const double X = G.X0 + I * G.CellSize, Z = G.Z0 + J * G.CellSize;
+				Same = Same && (GroundCellInHole(H.Holes, X, Z, G.CellSize) == !Survey.Drawn(X + 1.0, Z + 1.0));
+			}
+		SIMTEST_CHECK(Same, "the patch's gap is the drawn ground's, cell for cell");
 	}
 
 	SIMTEST_SECTION("Coarser chunks");
