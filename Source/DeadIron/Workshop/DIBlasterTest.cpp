@@ -104,8 +104,7 @@ void ADIBlasterTest::Tap(EDIKey K)
 
 void ADIBlasterTest::HostSetUp()
 {
-	// Grit on the shelf (a new shed has none: the shop sells it).
-	if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->HostSetSupply(TEXT("grit"), 1000.0);
+	// (Nothing to put on the shelf: grit is endless.)
 	// A Ranger's rear wing (8 kg, Dead Iron's paint and rust on it) on the floor in front of each player.
 	UStaticMesh* Mesh = ADITruck::PartMeshOf(TEXT("Ranger"), TEXT("rearWingL"));
 	if (!Mesh) return Fail(TEXT("blaster"), TEXT("no Ranger rearWingL mesh under /Game/Vehicles/Ranger (Tools/vehicles/ue_import_vehicles.py)"));

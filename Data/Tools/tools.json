@@ -1,5 +1,54 @@
 {
  "tools": {
+  "batteries": {
+   "id": "batteries",
+   "name": "Charged batteries",
+   "kg": 50.0,
+   "texture": 2048,
+   "lod0": "batteries/batteries_LOD0.glb",
+   "lod1": "batteries/batteries_LOD1.glb",
+   "lod2": "batteries/batteries_LOD2.glb",
+   "triangles": [
+    5088,
+    2544,
+    1016
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.257,
+     -0.228,
+     -0.26
+    ],
+    "max": [
+     0.257,
+     0.228,
+     0.0517
+    ]
+   },
+   "grip": "the carry handles",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     -0.116,
+     0.045
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.007,
+    "wide": 0.007,
+    "round": 0.007,
+    "loose": 0.012
+   }
+  },
   "blaster": {
    "id": "blaster",
    "name": "Sandblaster",
@@ -47,6 +96,103 @@
     "wide": 0.0185,
     "round": 0.012,
     "trigger": 0.033
+   }
+  },
+  "booster": {
+   "id": "booster",
+   "name": "Booster pack",
+   "kg": 9.0,
+   "texture": 2048,
+   "lod0": "booster/booster_LOD0.glb",
+   "lod1": "booster/booster_LOD1.glb",
+   "lod2": "booster/booster_LOD2.glb",
+   "triangles": [
+    5820,
+    2910,
+    1163
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1851,
+     -0.1125,
+     -0.287
+    ],
+    "max": [
+     0.1851,
+     0.105,
+     0.0254
+    ]
+   },
+   "grip": "the carry handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.012
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.014,
+    "wide": 0.014,
+    "round": 0.014,
+    "loose": 0.006
+   }
+  },
+  "dispersant": {
+   "id": "dispersant",
+   "name": "Water dispersant",
+   "kg": 0.4,
+   "texture": 1024,
+   "lod0": "dispersant/dispersant_LOD0.glb",
+   "lod1": "dispersant/dispersant_LOD1.glb",
+   "lod2": "dispersant/dispersant_LOD2.glb",
+   "triangles": [
+    5100,
+    2550,
+    1020
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0351,
+     -0.0351,
+     -0.1025
+    ],
+    "max": [
+     0.116,
+     0.04,
+     0.1131
+    ]
+   },
+   "grip": "the middle of the can",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     -0.01
+    ],
+    "along": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0335,
+    "wide": 0.0335,
+    "round": 0.0335
    }
   },
   "filler": {
@@ -433,6 +579,54 @@
     "half": 0.1615,
     "wide": 0.031,
     "round": 0.006
+   }
+  },
+  "plate": {
+   "id": "plate",
+   "name": "Steel plate",
+   "kg": 1.1,
+   "texture": 1024,
+   "lod0": "plate/plate_LOD0.glb",
+   "lod1": "plate/plate_LOD1.glb",
+   "lod2": "plate/plate_LOD2.glb",
+   "triangles": [
+    444,
+    222,
+    88
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.06,
+     -0.15,
+     -0.0688
+    ],
+    "max": [
+     0.24,
+     0.15,
+     0.011
+    ]
+   },
+   "grip": "its magnetic handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.011,
+    "wide": 0.011,
+    "round": 0.011
    }
   },
   "primerGun": {
@@ -874,6 +1068,55 @@
     "half": 0.04,
     "wide": 0.0375,
     "round": 0.006
+   }
+  },
+  "torch": {
+   "id": "torch",
+   "name": "Torch",
+   "kg": 0.3,
+   "texture": 1024,
+   "lod0": "torch/torch_LOD0.glb",
+   "lod1": "torch/torch_LOD1.glb",
+   "lod2": "torch/torch_LOD2.glb",
+   "triangles": [
+    3152,
+    1576,
+    630
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1521,
+     -0.0255,
+     -0.0255
+    ],
+    "max": [
+     0.0995,
+     0.0255,
+     0.0255
+    ]
+   },
+   "grip": "round its middle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.035,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0158,
+    "wide": 0.0158,
+    "round": 0.0158,
+    "loose": 0.004
    }
   }
  },

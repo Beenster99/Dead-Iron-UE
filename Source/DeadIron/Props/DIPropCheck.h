@@ -10,7 +10,11 @@
 // the engine's default), or when it is an engine basic shape (/Engine/BasicShapes) still in grey-box
 // clothes (the basic shape material, an engine material, or the Stage 0 M_GreyBox). Basic shapes with a
 // real material (rain shafts, spray, the star dome) are fine. Things only others see (your own body,
-// owner-no-see) and hidden things are skipped. Every shed prop tagged DIStands (stood on the floor or on a
+// owner-no-see) and hidden things are skipped, but for what is hidden only until it is bought or stocked
+// (a shed upgrade's props, DIUpgrade_<id>; the supplies shelves' stock, DIShopStock_<class>), judged as if
+// shown. Before the sweep it makes one of everything the shop sells (parts, upgrades, kit and consumables,
+// UDIShopSubsystem::HostMakeSample), as the van would bring it, and judges each with no allow-list: a
+// delivery that is an engine box, invisible, or can't be made fails the release. Every shed prop tagged DIStands (stood on the floor or on a
 // top, by Tools/shed/ue_shed.py) must have something within 3 cm under the middle of its bottom, or it
 // fails as floating. Data/Shed/placeholder_allow.json lists the actor classes
 // whose placeholders are known and being replaced, with the thread that owns each: those are counted
@@ -45,6 +49,9 @@ private:
 	double Age = 0.0;
 	bool bDone = false;
 	void Run();
+	// Makes one of everything the shop sells, as the van brings it, and adds any that isn't its real model
+	// to Bad. How many were made.
+	int32 CheckShop(TArray<FString>& Bad);
 };
 
 UCLASS()

@@ -12,6 +12,8 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **Deliveries look like what you ordered**: water dispersant, charged batteries, steel plates, the booster pack and the torch were plain boxes. Each is now its own model: a blue aerosol, a pair of heavy batteries with rope handles, a sheet of steel, a yellow jump pack with its leads and clamps, and a rubber torch.
+- **Grit is endless**: the sandblaster never runs out, so blast grit is no longer sold and no longer stands on the supplies shelves ([[blast-and-paint]]).
 - **The Thane drives**: the tank runs on her two tracks. Steer her with **A D** or the stick as a truck, or pull her two steering levers back with the mouse. In neutral she turns on the spot; her tracks go round and ride her road wheels ([[thane]]).
 - **Wide tracks for the Thane**: a tier 4 vehicle upgrade. Steel extensions on every track plate make her tracks a quarter of a metre wider, so she sinks less in bog and snow ([[vehicle-upgrades]]).
 - **Convert the Scout to diesel**: the parts book sells a diesel engine for the Scout, with its injection pump, glow plugs and diesel lift pump and filter. Swap them in for her petrol parts and she runs as a diesel; put her own back and she's petrol again. A new tier 3 noticeboard job pays for doing it to a customer's Scout ([[diesel-conversion]]).

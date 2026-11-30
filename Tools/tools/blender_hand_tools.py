@@ -85,6 +85,14 @@ def materials():
     M["webbing"] = K.m_plastic("webbing", (0.85, 0.66, 0.04), 0.7, var=0.08, grime=0.45, texture=0.4, scale=600.0)
     M["ropeorange"] = K.m_plastic("ropeorange", (0.85, 0.3, 0.04), 0.75, var=0.08, grime=0.4, texture=0.5, scale=500.0)
     M["ledlens"] = K.m_flat("ledlens", (0.03, 0.04, 0.035), 0.08)
+    M["blueplastic"] = K.m_plastic("blueplastic", (0.05, 0.16, 0.45), 0.25, var=0.04, grime=0.4)
+    M["yellowplastic"] = K.m_plastic("yellowplastic", (0.80, 0.55, 0.03), 0.4, var=0.05, grime=0.5)
+    M["batterycase"] = K.m_plastic("batterycase", (0.03, 0.03, 0.032), 0.55, var=0.06, grime=0.55, texture=0.1)
+    M["lead"] = K.m_metal("lead", (0.42, 0.43, 0.44), 0.55, var=0.12, grime=0.6)
+    M["copper"] = K.m_metal("copper", (0.72, 0.38, 0.22), 0.35, var=0.08, grime=0.5)
+    M["millscale"] = K.m_metal("millscale", (0.28, 0.29, 0.31), 0.52, var=0.16, grime=0.4, scratches=0.9)
+    M["chalk"] = K.m_flat("chalk", (0.82, 0.82, 0.78), 0.9)
+    M["lens"] = K.m_flat("lens", (0.55, 0.57, 0.52), 0.05)
     return M
 
 
@@ -337,40 +345,41 @@ def oil_label():
     return K.label_image("oil_label", 2048, 1264, w, h, red, items, os.path.join(LABELS, "oil_label.png")), w, h
 
 
-def build_oilcan(M):
+def build_oilcan(M, label=None, cap=None, info=None):
     R = 0.0335
     body_lo, body_hi = -0.095, 0.075
-    img, lw, lh = oil_label()
+    img, lw, lh = (label or oil_label)()
     mat_label = K.m_image("label", img, "Label", rough=0.32, metal=0.0)
+    cap = M[cap or "redplastic"]
     # The can: a rolled bottom, the straight body, the shoulder dome, the valve cup.
     prof = [(0, -0.089), (0.026, -0.090), (0.031, -0.0975), (0.0335, -0.0968), (R, -0.094),
             (R, -0.08), (R, 0.06), (R, 0.075), (0.0334, 0.077), (0.0328, 0.0795), (0.031, 0.084), (0.027, 0.090),
             (0.021, 0.0945), (0.0145, 0.0972), (0.0132, 0.0985), (0.0134, 0.1005), (0.0118, 0.1012), (0.0118, 0.0995), (0, 0.0995)]
     can = K.lathe("can", prof, 96, M["satin"], smooth=30)
     K.paint_faces(can, mat_label, lambda c: -0.0805 < c.z < 0.0605 and math.hypot(c.x, c.y) > R - 0.001)
-    K.paint_faces(can, M["red"], lambda c: 0.0605 <= c.z < 0.0985 and math.hypot(c.x, c.y) > 0.012)
+    K.paint_faces(can, M["red"] if cap is M["redplastic"] else M["blue"], lambda c: 0.0605 <= c.z < 0.0985 and math.hypot(c.x, c.y) > 0.012)
     K.uv_cylindrical(can, "Label", -0.0805 + 0.0, -0.0805 + lh * (0.1405 / 0.13), lambda c: -0.0805 < c.z < 0.0605 and math.hypot(c.x, c.y) > R - 0.001, a0=0.0)
     # The valve stem and the actuator (a red button with its spout pointing +x).
     stem = K.cyl("stem", 0.0018, 0.008, 16, M["white"], at=(0, 0, 0.103))
     act_prof = [(0, 0.1035), (0.0105, 0.1035), (0.011, 0.105), (0.0112, 0.114), (0.0105, 0.1165), (0.007, 0.118), (0, 0.1182)]
     def finger(t, h, r):
         return r
-    act = K.lathe("actuator", act_prof, 48, M["redplastic"])
-    dip = K.lathe("dip", [(0, 0.1155), (0.0075, 0.1155), (0.0075, 0.125), (0, 0.125)], 32, M["redplastic"])
+    act = K.lathe("actuator", act_prof, 48, cap)
+    dip = K.lathe("dip", [(0, 0.1155), (0.0075, 0.1155), (0.0075, 0.125), (0, 0.125)], 32, cap)
     K.place(dip, loc=(-0.003, 0, 0.0015))
     K.boolean(act, dip)
-    spout = K.cyl("spout", 0.0026, 0.010, 16, M["redplastic"], axis="X", at=(0.0125, 0, 0.1095))
-    straw_hole = K.cyl("strawhole", 0.0011, 0.03, 12, M["redplastic"], axis="X", at=(0.016, 0, 0.1095))
+    spout = K.cyl("spout", 0.0026, 0.010, 16, cap, axis="X", at=(0.0125, 0, 0.1095))
+    straw_hole = K.cyl("strawhole", 0.0011, 0.03, 12, cap, axis="X", at=(0.016, 0, 0.1095))
     K.boolean(spout, straw_hole)
     # The straw, in the spout as if just used, and a clip round the can holding a spare.
-    straw = K.cyl("straw", 0.001, 0.10, 12, M["redplastic"], axis="X", at=(0.066, 0, 0.1095))
+    straw = K.cyl("straw", 0.001, 0.10, 12, cap, axis="X", at=(0.066, 0, 0.1095))
     band = K.tube_ring("band", R + 0.0016, R + 0.0002, 0.006, 96, M["white"], at=(0, 0, 0.068))
     clip = K.box("clip", (0.004, 0.006, 0.010), at=(0, R + 0.0035, 0.068), mat=M["white"], bev=0.0008)
-    spare = K.cyl("spare", 0.001, 0.105, 12, M["redplastic"], at=(0, R + 0.0046, 0.020))
+    spare = K.cyl("spare", 0.001, 0.105, 12, cap, at=(0, R + 0.0046, 0.020))
     objs = [can, stem, act, spout, straw, band, clip, spare]
     for o in objs:
         K.place(o, loc=(0, 0, -0.005))
-    return objs, {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True}
+    return objs, info or {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1141,6 +1150,164 @@ def build_kinetic_rope(M):
     return parts, {"name": "Kinetic rope", "grip": "the coil", "lying": "flat", "zoom": 1.6}
 
 
+# ---------------------------------------------------------------------------------------------
+# Supplies and equipment sold in the parts book (Data/Shop/shop.json) or kept in the backpack, which
+# were engine boxes until 2026-11-30 (the person: "a grey box has been delivered which should
+# obviously have looked like the item"). Nothing here is dressing: each is a thing the game spawns.
+
+def dispersant_label():
+    w, h = 0.2105, 0.13
+    blue, wht, yel, blk = (0.06, 0.18, 0.50), (0.93, 0.93, 0.90), (0.95, 0.75, 0.10), (0.03, 0.03, 0.03)
+    items = [("rect", (0, 0, w, h), blue),
+             ("rect", (0, 0.070, w, 0.106), wht),
+             ("rect", (0, 0.067, w, 0.070), yel), ("rect", (0, 0.106, w, 0.109), yel),
+             ("text", "KINTYRE", (w * 0.27, 0.119), 0.011, wht, True),
+             ("text", "WATER DISPERSANT", (w * 0.27, 0.088), 0.0088, blue, True),
+             ("text", "DRIVES OUT DAMP FROM", (w * 0.27, 0.056), 0.0062, wht, False),
+             ("text", "STARTERS, PLUGS & LEADS", (w * 0.27, 0.047), 0.0062, wht, False),
+             ("text", "300 ml", (w * 0.27, 0.022), 0.008, wht, True),
+             ("text", "Spray on the wet part, wait a minute,", (w * 0.77, 0.060), 0.0045, wht, False),
+             ("text", "then try her again.", (w * 0.77, 0.053), 0.0045, wht, False),
+             ("text", "Extremely flammable aerosol.", (w * 0.77, 0.040), 0.0042, wht, False),
+             ("rect", (w * 0.69, 0.012, w * 0.85, 0.026), wht)]
+    for k in range(18):
+        items.append(("rect", (w * 0.695 + k * w * 0.0085, 0.014, w * 0.695 + k * w * 0.0085 + w * (0.003 if k % 3 else 0.005), 0.024), blk))
+    return K.label_image("dispersant_label", 2048, 1264, w, h, blue, items, os.path.join(LABELS, "dispersant_label.png")), w, h
+
+
+def build_dispersant(M):
+    # The oil can's aerosol in blue: a can of water dispersant with its straw.
+    return build_oilcan(M, dispersant_label, "blueplastic",
+                        {"name": "Water dispersant", "grip": "the middle of the can", "lying": "on its side", "upright": True})
+
+
+def build_torch(M):
+    """A rubber-armoured inspection torch, 21 cm: a ribbed black grip, a flared head with a chrome
+    bezel round the lens, a rubber switch on top and a lanyard at its tail. Held round the middle,
+    shining +x."""
+    def ribs(t, h, r):
+        return r * (1.0 - 0.06 * (0.5 + 0.5 * math.cos(2 * math.pi * h / 0.008))) if -0.07 < h < 0.035 else r
+    prof = [(0, -0.105), (0.012, -0.105), (0.0165, -0.101), (0.0170, -0.092), (0.0160, -0.088),
+            (0.0160, 0.040), (0.0175, 0.050), (0.0235, 0.074), (0.0245, 0.080), (0.0245, 0.096),
+            (0.0215, 0.098), (0.0200, 0.098), (0.0200, 0.094), (0, 0.094)]
+    body = K.lathe("body", prof, 64, M["blacksteel"], axis="X", rfunc=ribs, smooth=30)
+    K.paint_faces(body, M["rubber"], lambda c: -0.072 < c.x < 0.037)
+    bezel = K.tube_ring("bezel", 0.0255, 0.0198, 0.008, 64, M["chrome"], axis="X", at=(0.0955, 0, 0))
+    lens = K.cyl("lens", 0.0203, 0.002, 48, M["lens"], axis="X", at=(0.0952, 0, 0))
+    led = K.cyl("led", 0.004, 0.003, 16, M["white"], axis="X", at=(0.0945, 0, 0))
+    switch = K.cyl("switch", 0.0065, 0.008, 24, M["rubber"], at=(0.018, 0, 0.0155), chamfer=0.002)
+    loop = K.pipe("lanyard", [(-0.103, 0.0, 0.004), (-0.125, 0.0, 0.018), (-0.15, 0.0, 0.0), (-0.125, 0.0, -0.018), (-0.103, 0.0, -0.004)], 0.0022, M["black"], segs_per=8)
+    return [body, bezel, lens, led, switch, loop], {"name": "Torch", "grip": "round its middle", "lying": "on its side"}
+
+
+def booster_label():
+    w, h = 0.15, 0.05
+    blk, yel, wht = (0.03, 0.03, 0.03), (0.85, 0.6, 0.04), (0.9, 0.9, 0.88)
+    items = [("rect", (0, 0, w, h), blk),
+             ("text", "JUMP START", (w * 0.5, 0.034), 0.010, yel, True),
+             ("text", "12 V  /  24 V   1800 A", (w * 0.5, 0.017), 0.0065, wht, False),
+             ("text", "RED +   BLACK -", (w * 0.5, 0.007), 0.0045, wht, False)]
+    return K.label_image("booster_label", 1200, 400, w, h, blk, items, os.path.join(LABELS, "booster_label.png")), w, h
+
+
+def build_booster(M):
+    """A 12/24 V jump-start pack, 9 kg: a yellow moulded case on a black rubber base, a carry handle
+    on top (the grip), a charge gauge, a switch and a printed panel on its front, and its two heavy
+    leads wound round the hooks at its ends, the red and black clamps parked on them."""
+    parts = []
+    case = K.extrude_outline("case", K.rounded_rect(0.30, 0.20, 0.03), 0.24, M["yellowplastic"], at=(0, 0, -0.155), bev=0.008, segs=3)
+    base = K.extrude_outline("base", K.rounded_rect(0.31, 0.21, 0.035), 0.03, M["rubber"], at=(0, 0, -0.272), bev=0.005)
+    handle = K.pipe("handle", [(-0.09, 0.0, -0.045), (-0.075, 0.0, -0.005), (0.0, 0.0, 0.012), (0.075, 0.0, -0.005), (0.09, 0.0, -0.045)], 0.014, M["plastic"], segs_per=10)
+    parts += [case, base, handle]
+    # The front panel: a black plate set into the case, printed, with the gauge and the switch on it.
+    img, lw, lh = booster_label()
+    label = K.m_image("booster_label", img, "Label", rough=0.45)
+    panel = K.box("panel", (0.17, 0.008, 0.12), at=(0, -0.1005, -0.13), mat=M["plastic"], bev=0.002)
+    K.paint_faces(panel, label, lambda c: c.y < -0.104 and c.z < -0.145)
+    K.uv_planar(panel, "Label", (-lw / 2, -0.1045, -0.188), (1, 0, 0), (0, 0, 1), lw, lh, lambda c: c.y < -0.104 and c.z < -0.145)
+    gauge = K.cyl("gauge", 0.024, 0.008, 40, M["chrome"], axis="Y", at=(-0.04, -0.105, -0.11), chamfer=0.002)
+    dial = K.cyl("dial", 0.019, 0.002, 40, M["white"], axis="Y", at=(-0.04, -0.1085, -0.11))
+    needle = K.box("needle", (0.002, 0.0012, 0.016), at=(-0.04, -0.1098, -0.104), mat=M["red"], rot=(0, 35, 0))
+    rocker = K.box("rocker", (0.022, 0.012, 0.03), at=(0.035, -0.1065, -0.11), mat=M["redplastic"], bev=0.002)
+    socket = K.cyl("socket", 0.011, 0.01, 24, M["plastic"], axis="Y", at=(0.07, -0.1057, -0.11))
+    parts += [panel, gauge, dial, needle, rocker, socket]
+    # The leads: out of the top at each end, wound round a hook on the end, the clamp hung below.
+    for sx, clamp_mat in ((1, M["redplastic"]), (-1, M["plastic"])):
+        hook = K.box("hook", (0.03, 0.08, 0.03), at=(sx * 0.152, 0, -0.07), mat=M["plastic"], bev=0.006)
+        lead = K.pipe("lead", [(sx * 0.11, 0.05, -0.04), (sx * 0.15, 0.06, -0.025), (sx * 0.175, 0.03, -0.06), (sx * 0.175, -0.03, -0.075),
+                                (sx * 0.17, -0.06, -0.055), (sx * 0.178, 0.0, -0.09), (sx * 0.172, 0.02, -0.14)], 0.007, M["rubber"], segs_per=10)
+        jaw_a = K.box("jaw", (0.018, 0.035, 0.10), at=(sx * 0.172, 0.012, -0.19), mat=clamp_mat, bev=0.005, rot=(8, 0, 0))
+        jaw_b = K.box("jaw", (0.018, 0.035, 0.10), at=(sx * 0.172, -0.012, -0.19), mat=clamp_mat, bev=0.005, rot=(-8, 0, 0))
+        teeth = K.box("teeth", (0.014, 0.03, 0.03), at=(sx * 0.172, 0.0, -0.245), mat=M["copper"], bev=0.002)
+        spring = K.cyl("spring", 0.006, 0.05, 16, M["steel"], axis="Y", at=(sx * 0.172, 0, -0.175))
+        parts += [hook, lead, jaw_a, jaw_b, teeth, spring]
+    return parts, {"name": "Booster pack", "grip": "the carry handle", "lying": "upright", "upright": True, "zoom": 1.8}
+
+
+def battery_label():
+    w, h = 0.30, 0.10
+    blk, wht, red = (0.04, 0.04, 0.045), (0.9, 0.9, 0.88), (0.6, 0.06, 0.04)
+    items = [("rect", (0, 0, w, h), wht),
+             ("rect", (0, 0.062, w, 0.092), red),
+             ("text", "KINTYRE HEAVY DUTY", (w * 0.5, 0.075), 0.014, wht, True),
+             ("text", "12 V   143 Ah   900 A", (w * 0.5, 0.042), 0.011, blk, True),
+             ("text", "Commercial and plant. Keep upright. Charge before use.", (w * 0.5, 0.020), 0.0055, blk, False)]
+    return K.label_image("battery_label", 1500, 500, w, h, wht, items, os.path.join(LABELS, "battery_label.png")), w, h
+
+
+def build_batteries(M):
+    """A pair of charged 12 V heavy-duty truck batteries (two in series make the 24 V the big trucks
+    want), side by side: black cases with their lids, six cell caps each, lead posts (the plus under a
+    red cover), a printed label on the outer side and a rope carry handle across each. The grip is
+    between the two handles."""
+    parts = []
+    img, lw, lh = battery_label()
+    label = K.m_image("battery_label", img, "Label", rough=0.45)
+    for k, sy in enumerate((1, -1)):
+        y = sy * 0.116
+        case = K.box("case", (0.51, 0.22, 0.22), at=(0, y, -0.15), mat=M["batterycase"], bev=0.006)
+        outer = lambda c, sy=sy: c.y * sy > 0.224 and -0.24 < c.z < -0.06 and abs(c.x) < 0.17
+        K.paint_faces(case, label, outer)
+        K.uv_planar(case, "Label", (sy * lw / 2, y + sy * 0.11, -0.20), (-sy, 0, 0), (0, 0, 1), lw, lh, outer)
+        lid = K.box("lid", (0.514, 0.224, 0.032), at=(0, y, -0.031), mat=M["darkgrey"], bev=0.004)
+        parts += [case, lid]
+        for i in range(6):
+            parts.append(K.cyl("cellcap", 0.012, 0.008, 20, M["plastic"], at=(-0.15 + 0.06 * i, y, -0.0135), chamfer=0.002))
+        for sx, plus in ((0.215, True), (-0.215, False)):
+            post = K.lathe("post", [(0.0, -0.02), (0.0105, -0.02), (0.0095, 0.004), (0.0, 0.004)], 24, M["lead"])
+            K.place(post, loc=(sx, y - sy * 0.06, 0))
+            parts.append(post)
+            if plus:
+                cover = K.lathe("cover", [(0.0, -0.016), (0.019, -0.016), (0.018, 0.0), (0.012, 0.012), (0.0, 0.014)], 24, M["redplastic"])
+                K.place(cover, loc=(sx, y - sy * 0.06, 0))
+                parts.append(cover)
+        rope = K.pipe("handle", [(0.0, y - 0.09, -0.02), (0.0, y - 0.06, 0.03), (0.0, y, 0.045), (0.0, y + 0.06, 0.03), (0.0, y + 0.09, -0.02)], 0.007, M["hemp"], segs_per=10)
+        lugs = [K.box("lug", (0.03, 0.02, 0.02), at=(0.0, y + d * 0.09, -0.018), mat=M["plastic"], bev=0.004) for d in (1, -1)]
+        parts += [rope] + lugs
+    return parts, {"name": "Charged batteries", "grip": "the carry handles", "lying": "upright", "upright": True, "zoom": 1.7}
+
+
+def build_plate(M):
+    """A steel plate as bought for welding over a rust hole (Weld/, Docs/Weld.md): a 30 cm square of
+    1.5 mm sheet in its mill scale, the edges sheared bright, chalk marks on it, and a welder's magnetic
+    sheet handle stuck near one edge to hold it up to the hole by (a 1.5 mm sheet can't be gripped: the
+    fingers would go through it). The origin is the handle's bar (the grip), the plate ahead (+x)."""
+    t = 0.0015
+    bx, bz = 0.06, 0.068   # the bar, from the plate's near edge and above its top
+    plate = K.box("plate", (0.30, 0.30, t), at=(0.15, 0, 0), mat=M["millscale"], bev=0.0003, segs=1)
+    K.paint_faces(plate, M["satin"], lambda c: abs(c.z) < t * 0.4)
+    marks = [K.box("chalk", (0.11, 0.004, 0.0003), at=(0.16, 0.08, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 8)),
+             K.box("chalk", (0.05, 0.004, 0.0003), at=(0.22, -0.06, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, -50)),
+             K.box("chalk", (0.025, 0.004, 0.0003), at=(0.20, -0.075, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 40))]
+    # The magnet: a red block on the plate (its foot a hair into the sheet), two posts and the bar.
+    magnet = K.box("magnet", (0.05, 0.19, 0.024), at=(bx, 0, t / 2 + 0.0118), mat=M["red"], bev=0.003)
+    posts = [K.cyl("post", 0.006, 0.046, 16, M["satin"], at=(bx, sy * 0.082, t / 2 + 0.044)) for sy in (1, -1)]
+    bar = K.cyl("bar", 0.011, 0.18, 32, M["rubber"], axis="Y", at=(bx, 0, bz))
+    objs = [plate] + marks + [magnet] + posts + [bar]
+    for o in objs:
+        K.place(o, loc=(-bx, 0, -bz))
+    return objs, {"name": "Steel plate", "grip": "its magnetic handle", "lying": "flat", "zoom": 1.6}
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1159,6 +1326,11 @@ TOOLS = {
     "plankBroken": (build_plank_broken, 2048, 22.0),
     "strap": (build_strap, 1024, 12.0),
     "kineticRope": (build_kinetic_rope, 1024, 9.0),
+    "dispersant": (build_dispersant, 1024, 0.4),
+    "torch": (build_torch, 1024, 0.3),
+    "booster": (build_booster, 2048, 9.0),
+    "batteries": (build_batteries, 2048, 50.0),
+    "plate": (build_plate, 1024, 1.1),
 }
 
 
@@ -1209,6 +1381,14 @@ HOLDS = {
     "plank": {"mid": (0.055, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.0315, "round": 0.006},
     "plankBroken": {"mid": (-0.15, 0.0, -0.01), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.031, "round": 0.006},
     # (The pump by its pedal's front end: the palm on top, the fingers round the front edge and under.)
+    # (Modelled 2026-11-30.) The dispersant is the oil can's can; the torch round its ribbed grip behind the
+    # switch; the booster's carry handle, the palm on top; the batteries by the near one's rope handle; the
+    # plate by the bar of its magnetic sheet handle.
+    "dispersant": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "torch": {"mid": (-0.035, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0158, "wide": 0.0158, "round": 0.0158, "loose": 0.004},
+    "booster": {"mid": (0.0, 0.0, 0.012), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.014, "wide": 0.014, "round": 0.014, "loose": 0.006},
+    "batteries": {"mid": (0.0, -0.116, 0.045), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.007, "wide": 0.007, "round": 0.007, "loose": 0.012},
+    "plate": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }

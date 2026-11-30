@@ -66,6 +66,10 @@ public:
 	static UDIShopSubsystem* Get(const UObject* WorldContext);
 	// The catalogue, read once from Data/ (empty, and an error logged, if it doesn't hold together).
 	static const DeadIronShop::Catalogue& Catalogue();
+	// One of an item as the van would bring it, new, for the placeholder check (Props/DIPropCheck: every
+	// thing the shop sells must arrive as its real model, never an engine box). The caller destroys it.
+	// Null for what is never made as a thing (the shelf's tins) or what couldn't be made.
+	AActor* HostMakeSample(const DeadIronShop::Item& I, const FTransform& At);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;

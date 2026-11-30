@@ -63,6 +63,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 		// his arm's reach, 80 cm up (0.6.0's were 50 cm up, out of reach: grip_test).)
 		if (K == "ram") return V(0, 0, 0, 5, 28, -10);
 		if (K == "jack") return V(-50, -30, -40, 15, 20, 0);
+		if (K == "booster" || K == "batteries") return V(-50, -30, -40, 15, 20, 0);
 		// (These hang tipped forward, close in, so his hand reaches round them: grip_test.)
 		if (K == "pump") return V(-40, 0, 0, 15, 30, -10);
 		if (K == "kineticrope") return V(-50, 30, -40, 15, 20, 0);
@@ -90,6 +91,13 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "shovel") return V(-28, -14, 0, 40, 28, -38);   // (by the middle of its shaft, blade ahead and down)
 	if (K == "pump") return V(-10, -15, 0, 48, 20, -24);
 	if (K == "blaster" || K == "primergun" || K == "spraygun") return V(0, -6, 0, 34, 18, -22);
+	// (Modelled 2026-11-30: the booster by its handle and the pair of batteries by their rope handles, low
+	// ahead like the jack; the plate by an edge; the torch shining ahead; the dispersant like the oil can.)
+	if (K == "booster") return V(-10, -15, 0, 46, 24, -30);
+	if (K == "batteries") return V(-10, -10, 0, 46, 18, -32);
+	if (K == "plate") return V(-15, -20, 70, 32, 18, -20);
+	if (K == "torch") return V(-4, -8, 0, 34, 16, -17);
+	if (K == "dispersant") return V(0, -10, 0, 36, 17, -15);
 	return V(-10, 0, 10, 45, 20, -22);
 }
 

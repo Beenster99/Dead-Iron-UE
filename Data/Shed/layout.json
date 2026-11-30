@@ -83,7 +83,6 @@
         {"label": "shop delivery", "marker": "DIShopDelivery", "at": [-200, 500], "yaw": 0, "size": [160, 160], "group": "yard", "clear_ok": true},
         {"label": "delivery shelves", "prop": "steel_frame_shelves_02", "at": [1143, 1668], "yaw": 90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf", "DIShopShelfFirst"]},
         {"label": "supplies shelves", "prop": "steel_frame_shelves_02", "at": [1143, 1730], "yaw": 90, "collide": "complex", "tags": ["DIShelf"]},
-        {"label": "stock grit", "prop": "box_cardboard", "at": [1143, 1730], "yaw": 90, "on": "supplies shelves@0.135", "collide": "box", "tags": ["DIShopStock_grit"]},
         {"label": "stock primer", "prop": "oil_tin", "at": [1143, 1730], "yaw": 80, "on": "supplies shelves@0.64", "collide": "box", "tags": ["DIShopStock_primer"]},
         {"label": "stock paint", "prop": "spray_paint_bottles", "at": [1143, 1730], "yaw": 95, "on": "supplies shelves@1.145", "collide": "box", "tags": ["DIShopStock_paint"]},
         {"label": "stock coat", "prop": "oil_tin", "at": [1143, 1730], "yaw": 100, "on": "supplies shelves@1.65", "collide": "box", "tags": ["DIShopStock_coat"]},

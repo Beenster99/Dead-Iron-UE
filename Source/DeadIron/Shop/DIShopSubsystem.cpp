@@ -136,6 +136,7 @@ FString UDIShopSubsystem::HostTakeSupply(const UObject* WorldContext, const USta
 	UDIShopSubsystem* Shop = Get(WorldContext);
 	if (!Shop || !Shop->IsHost()) return FString();
 	const std::string Key = DeadIronShop::SupplyFor(J);
+	if (Key.empty()) return FString();   // (a blast: grit is endless)
 	const double Had = Shop->OnShelf.Have(Key);
 	const double Took = Shop->OnShelf.Take(J, AreaOf(Part), SupplyRules());
 	if (Took <= 0.0) return FString();
@@ -565,6 +566,13 @@ FTransform UDIShopSubsystem::NextPlace(APawn* By)
 	return FTransform(Spot.GetRotation(), Spot.GetLocation() + Spot.GetRotation().RotateVector(Off));
 }
 
+AActor* UDIShopSubsystem::HostMakeSample(const DeadIronShop::Item& I, const FTransform& At)
+{
+	if (I.bShelf) return nullptr;
+	const FString Place = I.Places.empty() ? FString() : S(I.Places.front());
+	return HostMake(I, Place, At, false);
+}
+
 AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish)
 {
 	UWorld* W = GetWorld();
@@ -738,7 +746,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 			Made += B.Count;
 			continue;
 		}
-		// Grit, primer, paint and top coats go straight on the shelf of supplies.
+		// Primer, paint and top coats go straight on the shelf of supplies.
 		if (I.bShelf)
 		{
 			OnShelf.Add(I.Shelf, I.Amount * B.Count);
