@@ -180,7 +180,9 @@ void UDIHoistHands::Local(float Dt)
 		Lines.Add(FString::Printf(TEXT("The hook to %s: %s"), *O.Target, *FString::Join(Do, TEXT(", "))));
 	}
 	else if (!O.Text.IsEmpty()) Lines.Add(FString::Printf(TEXT("The hook: %s"), *O.Text));
-	if (bAtCradle) Lines.Add(FString::Printf(bCrane ? TEXT("%s: put the crane's controls back in their rest (her legs come up)") : TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
+	if (bAtCradle)
+		Lines.Add(bCrane ? FString::Printf(TEXT("%s: put the crane's controls back in their rest (her legs come up)"), *FDIPrompts::Key(EDIKey::Work))
+						 : FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
 	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or %s: put the remote down at the square   Wheel: further / nearer"), *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Drop)));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	FDIPrompts::Add(Prompt);
