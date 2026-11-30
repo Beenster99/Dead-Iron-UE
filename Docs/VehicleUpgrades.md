@@ -557,8 +557,10 @@ heading (upgrades' weight against her allowance; ballast doesn't count) and a li
 with what it does in words and its state (sound, worn with its share, worn out, or "does nothing" with
 `Lacks`' reason). The words come from a table of every tuning number an upgrade edits (a new edit path
 without words fails `build_sheet_test`), then its crane, legs, guard, kit, gauges, press, generator.
-`UDIVehicleUpgradeSubsystem::SheetOf(Truck)` builds it on any machine, and the pause menu's **Your
-trucks** page (`EPage::Trucks`) lists every truck's.
+`UDIVehicleUpgradeSubsystem::SheetOf(Truck)` builds it on any machine, and **Your trucks**
+(`VehicleUpgrades/SDITruckSheets`), a panel of its own on **Tab** (pad **LB + View**, free in both places;
+the person's ask, 30 Nov 2026, in place of an Esc menu page), lists every truck's. The backpack moved
+from Tab to **I** for it.
 
 Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 

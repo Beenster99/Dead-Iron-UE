@@ -2,9 +2,6 @@
 
 #include "DeadIron.h"
 #include "Contracts/DIContractSubsystem.h"
-#include "EngineUtils.h"
-#include "Vehicle/DITruck.h"
-#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Front/FrontRules.h"
 #include "Game/DIKeys.h"
@@ -488,7 +485,6 @@ FString SDIFrontMenu::PageTitle() const
 	case EPage::PadCheck: return TEXT("CONTROLLER CHECK");
 	case EPage::Profile: return TEXT("SETTINGS  ·  PROFILE");
 	case EPage::Debug: return TEXT("SETTINGS  ·  DEBUG");
-	case EPage::Trucks: return TEXT("YOUR TRUCKS");
 	case EPage::MakeMap: return TEXT("MAKE A MAP");
 	case EPage::MyMaps: return TEXT("MAKE A MAP  ·  MY MAPS");
 	case EPage::PickPlace: return TEXT("MAKE A MAP  ·  PICK THE PLACE");
@@ -840,7 +836,6 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			});
 			Row.Side = Saves->LastSaveNote;
 		}
-		Action(TEXT("Your trucks"), TEXT("Each truck's build sheet: the upgrades on her, what each does, and their wear"), [this]() { GoTo(EPage::Trucks); });
 		Action(TEXT("Settings"), TEXT("Graphics, sound, gameplay, controller and key bindings, profile"), [this]() { GoTo(EPage::Settings); });
 		Action(TEXT("Help"), FString::Printf(TEXT("The game's manual (%s anywhere)"), *FDIKeys::Text(EDIKey::Help)), [this]() { OpenHelp(TEXT("")); });
 		// How friends join (hosting) or who's here.
@@ -1455,36 +1450,6 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			FPlatformProcess::ExploreFolder(*Folder);
 		});
 		if (!JobNote.IsEmpty()) Info(JobNote);
-		Back();
-		break;
-	}
-	case EPage::Trucks:
-	{
-		// Each truck's build sheet (V6): what is on her, what each upgrade changed, sound or worn, and the
-		// weight against what her engine can carry. Every machine reads its own trucks' parts.
-		UDIVehicleUpgradeSubsystem* Up = InGame() ? UDIVehicleUpgradeSubsystem::Get(W) : nullptr;
-		TArray<ADITruck*> Trucks;
-		if (W && Up)
-			for (TActorIterator<ADITruck> It(W); It; ++It)
-				if (IsValid(*It)) Trucks.Add(*It);
-		Trucks.Sort([](const ADITruck& A, const ADITruck& B) { return A.KindTitle() == B.KindTitle() ? A.GetName() < B.GetName() : A.KindTitle() < B.KindTitle(); });
-		if (Trucks.IsEmpty()) Info(InGame() ? TEXT("No trucks yet: order one from the noticeboard in the shed.") : TEXT("Start or load a game first."));
-		TMap<FString, int32> Seen;
-		for (const ADITruck* T : Trucks)
-		{
-			const FString Kind = T->KindTitle();
-			const int32 N = ++Seen.FindOrAdd(Kind);
-			Heading((N > 1 ? FString::Printf(TEXT("%s %d"), *Kind, N) : Kind).ToUpper());
-			const DeadIronVehicleUpgrades::Sheet Sh = Up->SheetOf(T);
-			Info(Utf8(Sh.Heading()));
-			for (const DeadIronVehicleUpgrades::SheetLine& L : Sh.Lines)
-			{
-				FString Does;
-				for (const std::string& D : L.Does) Does += (Does.IsEmpty() ? TEXT("") : TEXT("; ")) + Utf8(D);
-				Info(FString::Printf(TEXT("%s (%s, %.0f kg): %s"), *Utf8(L.Label), *Utf8(L.State), L.Kg, *Does));
-			}
-		}
-		Action(TEXT("Help"), TEXT("Vehicle upgrades: fitting, wear, tiers and the build sheet"), [this]() { OpenHelp(TEXT("vehicle-upgrades")); });
 		Back();
 		break;
 	}

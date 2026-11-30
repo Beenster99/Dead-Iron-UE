@@ -21,7 +21,7 @@ Docs/Condition.md's. This page is what you do about them.
 | Empty hands | the bench press with a bent part in it | Left mouse click | one pump of the handle |
 | (none) | a winch's hook on a truck's tow point, or her own on a post or tree with her brakes on | wind in | pulls the part nearest it straight while the cable is over 2.5 kN |
 
-Both tools are in the backpack (Tab) like the body filler: put them on a hot bar key. Keys are the
+Both tools are in the backpack (I) like the body filler: put them on a hot bar key. Keys are the
 player's bindings (Settings > Controller > Key bindings: Work, Interact). The jack's other work (wheels and
 sills) stays the workshop's; repair claims the aim only when there is something nearer of its own.
 

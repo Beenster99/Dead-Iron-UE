@@ -96,6 +96,8 @@ const std::vector<FBinding>& Layout()
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
 		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
 		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},
+		// (Not Dead Iron's: the build sheets, the person's Tab screen, 30 Nov 2026, on LB + View, free in both places.)
+		{"Trucks", Both, B::View, true, false, true, "Your trucks: each one's upgrades and their wear"},
 		{"Recover", Both, B::View, false, true, false, "Stuck: View and Menu held together for two seconds, back to the yard"},
 		// In the seat (App.ts PAD_SEAT and driveFromSeat's combos).
 		{"Handbrake", Seat, B::B, false, false, true, "Handbrake on / off"},

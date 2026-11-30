@@ -27,7 +27,7 @@ Pick a row with **Up** / **Down** or the mouse, change it with **Left** / **Righ
 
 ## Esc in the game
 
-**Esc** (or a pad's Menu button) brings up: **Continue**, **Save game**, **Your trucks** (each truck's build sheet: [[vehicle-upgrades]]), **Settings**, **Help**, how friends join (when you host) or who is playing, today's date, time and weather, **Return to title** and **Exit game**.
+**Esc** (or a pad's Menu button) brings up: **Continue**, **Save game**, **Settings**, **Help**, how friends join (when you host) or who is playing, today's date, time and weather, **Return to title** and **Exit game**.
 
 > The game saves by itself every five minutes, and when you return to the title or exit. In co-op the host's game is the one saved.
 

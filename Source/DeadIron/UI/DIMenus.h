@@ -49,8 +49,7 @@ public:
 	{
 		Main, Solo, Host, Join, Load, Delete, Confirm, Pause, Settings, Graphics, Sound, Gameplay, Controller, Keys, PadCheck, Profile,
 		MakeMap, MyMaps, MapOne, ImportMap, PickPlace,	// the map baker (Docs/MapBaker.md)
-		Debug,	// Settings > Debug: for testing (max my money, max my rep)
-		Trucks	// Esc > Your trucks: each truck's build sheet (Docs/VehicleUpgrades.md, V6)
+		Debug	// Settings > Debug: for testing (max my money, max my rep)
 	};
 	// A row of a page (Torque Shed's FRow).
 	struct FRow

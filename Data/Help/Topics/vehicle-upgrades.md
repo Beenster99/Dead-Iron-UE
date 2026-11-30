@@ -4,7 +4,7 @@ title: Vehicle upgrades
 section: The workshop
 order: 7
 keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
-keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB
+keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB, Tab, View
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -83,7 +83,8 @@ incident) is on sale by the time that contract is offered.
 
 ## Your trucks: the build sheet
 
-**Esc** > **Your trucks** lists every truck with her build sheet: the weight of her upgrades against
+**Tab** (on a pad **LB + View**) opens **Your trucks**, a screen of its own that lists every truck
+with her build sheet: the weight of her upgrades against
 what her engine can carry, then one line for each upgrade with what it does in words ("rear springs
 35 % stiffer", "lifts 900 kg close in, out to 3.6 m") and its state:
 
@@ -92,6 +93,8 @@ what her engine can carry, then one line for each upgrade with what it does in w
 - **worn out**: doing nothing until it is repaired;
 - **does nothing**: it needs another upgrade on her to work, and says which (air horns without the
   onboard compressor).
+
+The game carries on behind it. **Tab** again, **B** or **Esc** shuts it.
 
 ## On sale now
 

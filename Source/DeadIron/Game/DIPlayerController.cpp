@@ -15,6 +15,7 @@
 #include "Pad/DIPlayStationPad.h"
 #include "UI/DIInputDevice.h"
 #include "UI/DIMenus.h"
+#include "VehicleUpgrades/SDITruckSheets.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -72,6 +73,8 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 		const bool bDriving = Cast<ADITruck>(GetPawn()) != nullptr;
 		if (FDIKeys::Just(this, EDIKey::Help) || FDIKeys::PadJust(this, EDIKey::Help, bDriving)) ToggleHelp();
 		else if (FDIKeys::Just(this, EDIKey::Menu) || FDIKeys::PadJust(this, EDIKey::Menu, bDriving)) TogglePause();
+		// Your trucks (Tab, LB + View): every truck's build sheet; the page shuts itself on the same key.
+		else if (FDIKeys::Just(this, EDIKey::Trucks) || FDIKeys::PadJust(this, EDIKey::Trucks, bDriving)) OpenTrucks();
 	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
 	SoundVolumesIn -= DeltaTime;
@@ -211,6 +214,14 @@ void ADIPlayerController::CloseHelp()
 	if (Back == EHelpReturn::Title) ShowTitle();
 	else if (Back == EHelpReturn::Pause) PutUp(SNew(SDIFrontMenu).Owner(this).Title(false), false);   // still paused if it was
 	else if (IsPaused()) SetPause(false);
+}
+
+void ADIPlayerController::OpenTrucks()
+{
+	if (!IsLocalController() || Menu.IsValid()) return;
+	TSharedRef<SDITruckSheets> Page = SNew(SDITruckSheets).Owner(this);
+	OpenPanel(Page, Page);
+	UE_LOG(LogDeadIron, Display, TEXT("trucks: Your trucks open: %s"), *FString::Join(Page->Lines(), TEXT(" | ")));
 }
 
 void ADIPlayerController::OpenPanel(TSharedRef<SWidget> Panel, TSharedPtr<SWidget> Focus)
