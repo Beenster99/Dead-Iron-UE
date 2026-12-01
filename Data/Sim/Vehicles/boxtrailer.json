@@ -580,7 +580,9 @@
   "carburettor": null,
   "plugs": null,
   "distributor": null,
-  "coil": null
+  "coil": null,
+  "coupling": "coupling eye",
+  "trailerPlug": "trailerPlug sevenPin"
  },
  "ctis": null,
  "deckGrip": 0.85,

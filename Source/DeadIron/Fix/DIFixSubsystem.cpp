@@ -8,6 +8,9 @@
 #include "EngineUtils.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
+#include "Fix/DIMachineHands.h"
+#include "Fix/DIMachineLook.h"
+#include "Fix/DIMachineTest.h"
 #include "Fix/DIFixTest.h"
 #include "Fix/DIDrainTest.h"
 #include "Game/DICharacter.h"
@@ -159,6 +162,7 @@ void UDIFixSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	ADIFixTest::StartIfAsked(&InWorld);
 	ADIDrainTest::StartIfAsked(&InWorld);
+	ADIMachineTest::StartIfAsked(&InWorld);
 	// The bench's things go in the shed, at its supplies spot, when it has one (a lonely shed: nothing out
 	// in the yard; Docs/Shed.md). Laid from Tick once the floor there is loaded.
 	// In a game nothing is laid at all (the person, 2026-11-29: the shed starts empty; the booster, charged
@@ -283,6 +287,13 @@ void UDIFixSubsystem::FitOut(AActor* A)
 {
 	if (ADITruck* T = Cast<ADITruck>(A))
 	{
+		// (D5) Her special machines' faults as they show, trailers' too (Fix/DIMachineLook).
+		if (!T->FindComponentByClass<UDIMachineLook>())
+		{
+			UDIMachineLook* ML = NewObject<UDIMachineLook>(T, TEXT("Machines"));
+			T->AddInstanceComponent(ML);
+			ML->RegisterComponent();
+		}
 		// (A trailer has nothing to fix: no engine, no batteries. Trailer/.)
 		if (T->FindComponentByClass<UDIFixComponent>() || T->IsTrailer()) return;
 		UDIFixComponent* C = NewObject<UDIFixComponent>(T, TEXT("Fix"));
@@ -301,6 +312,13 @@ void UDIFixSubsystem::FitOut(AActor* A)
 	}
 	else if (ADICharacter* P = Cast<ADICharacter>(A))
 	{
+		if (!P->FindComponentByClass<UDIMachineHands>())
+		{
+			// (D5) Hands at a special machine's places (Fix/DIMachineHands).
+			UDIMachineHands* MH = NewObject<UDIMachineHands>(P, TEXT("MachineHands"));
+			P->AddInstanceComponent(MH);
+			MH->RegisterComponent();
+		}
 		if (P->FindComponentByClass<UDIFixHands>()) return;
 		UDIFixHands* H = NewObject<UDIFixHands>(P, TEXT("FixHands"));
 		P->AddInstanceComponent(H);

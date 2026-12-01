@@ -610,7 +610,13 @@
   "wheel": null,
   "trackL": "track tank",
   "trackR": "track tank",
-  "glowPlugs": "glowPlugs diesel"
+  "glowPlugs": "glowPlugs diesel",
+  "winch": "winch front",
+  "pto": "pto",
+  "tensionerL": "tensioner tank",
+  "tensionerR": "tensioner tank",
+  "sprocketL": "sprocket tank",
+  "sprocketR": "sprocket tank"
  },
  "ctis": null,
  "deckGrip": 0.85,
