@@ -60,7 +60,7 @@ void AddEngineFaults(std::vector<FaultDef>& L)
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("engine", "bearings", 0.8 + 0.2 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("engine") ? 0.0 : (T.FaultIn("engine", "bearings") >= 0.5 ? T.FaultIn("engine", "bearings") : 0.0); }});
 	// ---- fuel ----
-	L.push_back({"weakLiftPump", ESystem::Fuel, "fuelPump", 2,
+	L.push_back({"weakLiftPump", ESystem::Fuel, "fuelLine", 2,
 		"Her fuel lift pump's diaphragm is tired: she idles, but splutters and dies away at full load. A new lift pump.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("fuelPump", "weak", 0.85 + 0.15 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("fuelPump") ? 0.0 : T.FaultIn("fuelPump", "weak"); }});
