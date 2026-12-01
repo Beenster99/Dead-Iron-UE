@@ -209,3 +209,67 @@ her terminals, a hand on her starter and one crank find the flat batteries with 
   a right diagnosis on any other job (the person's decision). Callers' words in `Data/Radio/lines.json`.
 - **Help pictures:** `board-wall` and `board-clipboard` in `Data/Help/shots.json`, taken by
   `Tools/help/help_shots.ps1` in the stage-end PC run.
+
+## Special machines (D5)
+
+The tank's tracks, the winches and their power take-off, cranes and their legs, trailers, and the kit
+fitted as upgrades: 17 faults (14 new; the Thane's thrown and parted track and seized road wheel, Dead
+Iron's own, now have hands). Plain C++ rules in `Sim/Fix/MachineRules.h` (header only), the faults in
+`Sim/Fix/MachineFaults.inl` (part of `Faults()`), the rows in `Sim/Fix/MachineDiagnosis.inl`, the chart
+`Data/Diagnosis/machines.json` (orders 500-599), its observers `Sim/Diagnosis/ObserveMachines.cpp`, the
+help topic `diagnose-machines` ("Special machines: tracks, cranes, trailers").
+
+| Fault | Part (slot) | What she does | Clue | Mended with |
+|---|---|---|---|---|
+| thrownTrack | trackL/R | that side drives nothing | the track lies off its sprocket, whole | tensioner slackened (torque wrench), walked on in first, taken up |
+| brokenTrack | trackL/R | the same | parted at a link | **track link and pin**, then as above |
+| seizedRoadWheel | trackL/R | pulls to one side, labours | that side's hubs hot after a run | oil can on the hubs, drive to and fro: it wears free |
+| slackTrack | tensionerL/R | the track keeps coming off on hard turns | sags a hand's breadth; grease weeps when taken up | **track tensioner** |
+| wornSprocket | sprocketL/R | a clack every 2.2 s pulling hard; a slack track comes off it twice as soon | hooked teeth | **sprocket ring** |
+| shearedWinchPin | winch | the lever's worked, the drum doesn't turn | the PTO shaft turns, the drum doesn't | **winch shear pin** |
+| wornPtoSelector | pto | nothing turns | the PTO shaft stands still | **PTO selector fork** |
+| wornWinchClutch | winch | the drum squeals and slips early | the cable's sound | **winch safety clutch** |
+| frayedWinchCable | winch | the cable stretches, pings, gives | broken strands like whiskers | **winch cable** |
+| burntWinchSolenoid | (electric winch upgrade) | the control clicks, the motor never turns | batteries good on the meter | **winch solenoid pack** |
+| leakingCraneRam | the crane upgrade's place | the boom creeps down under a load | ram rod wet with oil | **crane ram seal kit** |
+| wornCranePump | the crane's place | whines, stalls at half its rating | ram dry | **crane hydraulic pump** |
+| stuckLegValve | the legs upgrade's place | legs stay up, the crane lifts its no-legs share | legs don't move off the remote | **leg control valve** |
+| wornTowEye | coupling (trailers) | a clunk at every pull away and stop | the drawbar rocks on its pin | **towing eye** |
+| corrodedTrailerPlug | trailerPlug (trailers) | trailer lamps dark, the tug's lit | green pins | **seven-pin trailer plug** |
+| leakingAirLine | upg_compressor | hiss; horns weak, tyre kit won't pump | hiss at the palm coupling | **air line palm coupling** |
+| blownKitFuse | a lamp kit's place | added lamps dark | fuse holder's glass blackened | **in-line fuse holder** |
+
+**Where they live.** Each fault is a condition on its part (`TruckState::SetFault` by slot). The new slots
+are in `Data/Sim/Vehicles/<kind>.json`: `winch` and `pto` on every truck with a front winch,
+`tensionerL/R` and `sprocketL/R` on the Thane, `coupling` and `trailerPlug` on the Sixty and the box
+trailer. Upgrade faults sit on the upgrade's own place (`upg_<id>`) so they come off with it; their chart
+suspects need `upgrade:<a>|<b>|...`. A crane's ram and pump, the legs' valve and the lamp kits' fuse are
+one system: the one spare mends it.
+
+**Sim.** The winch (`Sim/Recovery`): a sheared pin or worn selector leaves the front drum still; a burnt
+solenoid stops an electric one; a worn clutch or frayed cable lowers what it holds (`WinchHold`). The
+tracks (`Sim/Vehicle/Truck.cpp` StepTracks): a worn sprocket halves a slack track's throw time.
+`StepMachines` (stepped by the host each sim tick): a leaking tensioner lets the track go slack again, a
+worn sprocket jumps a tooth, an oiled road wheel wears free. The coupling (`Sim/Vehicle/Hitch.cpp`): a worn
+eye's play is a dead band, and taking it up clunks.
+
+**Game** (`Source/DeadIron/Fix`):
+- `UDIMachineLook` on every truck and trailer: the host steps the rules and publishes what is seen at each
+  place (`Readings`: title, words and the board's answer id), never the fault list. The crane
+  (`VehicleUpgrades/DITruckCrane`) lifts its pump's share and creeps with a leaking ram; the legs don't come
+  down on a stuck valve; a lamp kit with its fuse blown and the compressor with its coupling split are
+  `DeadParts`, which `FittedOn` gives no effect (so horns and the tyre kit stop too); a trailer's lamps
+  need her plug to pass (`DITruckLamps`).
+- `UDIMachineHands` on every player: empty hands show what is seen; the torque wrench held on a tensioner
+  slackens or takes it up; the oil can held on the road wheels oils the hubs; a spare carried to its place
+  and left clicked is fitted (one not needed is kept).
+- **Sounds**, each an extra layer, never replacing hers (the person, 30 Nov 2026): `sprocket_clack`,
+  `coupling_clunk` (over her own clunk), `winch_squeal` and `cable_ping` (over her winch's slip), and the
+  looping `air_hiss` (`Tools/fix/make_machine_sounds.py`, `Data/Sounds/Workshop`).
+- **Models**: every spare is a Blender model (`Tools/tools/blender_machine_spares.py`, which reuses the hand
+  tools' builder: `Data/Tools/<id>`, `tools.json`, previews); sold in the parts book (`spare_<id>`).
+
+**Tests.** `SimTest/Machines/machines_test` (each fault dealt, its clue, its mend, the winch on the real
+recovery world, a worn sprocket throwing a pivoting track sooner, and the chart worked through for every
+suspect); `solver_test` (the board finds every fault on every kind); `-DIMachineTest`
+(`Tools/machine_test.ps1`): a Thane, a Ranger and a Sixty, faults seen and mended through the hands.

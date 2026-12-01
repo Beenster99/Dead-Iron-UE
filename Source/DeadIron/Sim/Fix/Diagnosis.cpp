@@ -17,6 +17,8 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L);
 
 namespace
 {
+#include "Fix/MachineDiagnosis.inl"
+
 std::vector<Diagnosis> MakeDiagnoses()
 {
 	std::vector<Diagnosis> L;
@@ -183,9 +185,11 @@ std::vector<Diagnosis> MakeDiagnoses()
 			"Rocker cover off, then the head's bolts with the torque wrench, and lift the head with the crane or hoist by its eye.",
 			"Lower it back on: the new gasket goes in. Head bolts back to torque, rocker cover back on.",
 			"Drain and refill her water to clear the sludge."}});
-	std::stable_sort(L.begin(), L.end(), [](const Diagnosis& A, const Diagnosis& B) { return A.Order < B.Order; });
 	// (D4) Charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
 	GearDiagnosisDetail::AddGearDiagnoses(L);
+	// (D5) Special machines: tracks, winch and PTO, cranes and legs, trailers, fitted kit.
+	AddMachineDiagnoses(L);
+	std::stable_sort(L.begin(), L.end(), [](const Diagnosis& A, const Diagnosis& B) { return A.Order < B.Order; });
 	return L;
 }
 

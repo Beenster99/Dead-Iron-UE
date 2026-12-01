@@ -576,7 +576,9 @@
   "steeringBox": "steeringBox light",
   "springs": "springs light",
   "dampers": "dampers light",
-  "shackles": "shackles light"
+  "shackles": "shackles light",
+  "winch": "winch front",
+  "pto": "pto"
  },
  "ctis": null,
  "deckGrip": 0.85,
