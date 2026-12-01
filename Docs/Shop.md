@@ -264,7 +264,7 @@ for as much as it costs; no vehicle's parts sell for what she costs, new or seco
 `Tools/shop/make_shop_models.py --check` (CI, the Shed workflow): the parts book's model is what its
 generator makes and has no faces that z-fight. `Tools/shed/make_layout.py --check` places it.
 
-`Tools/shop_test.ps1` (`-DIShopTest`, on the PC, two windows, about 3 minutes, hands off): the catalogue
+`Tools/shop_test.ps1` (`-DIShopTest`, on the PC, two windows on the Estate and its own port 17791+, about 5 minutes, hands off): the catalogue
 and the book are in the level; the page lists what the catalogue lists; the picture films a door with
 the backdrop at its grey and the turntable turning, then the whole Ranger on her; orders are refused
 when unsold, unaffordable or for a wrong place, with nothing charged; an order is charged to the pound

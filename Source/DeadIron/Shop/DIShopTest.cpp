@@ -83,7 +83,12 @@ void ADIShopTest::StartIfAsked(UWorld* World)
 	if ((R == TEXT("guest")) != bClient) return;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	if (ADIShopTest* T = World->SpawnActor<ADIShopTest>(ADIShopTest::StaticClass(), FTransform::Identity, P)) T->Role = R;
+	if (ADIShopTest* T = World->SpawnActor<ADIShopTest>(ADIShopTest::StaticClass(), FTransform::Identity, P))
+	{
+		T->Role = R;
+		// (Tools/shop_test.ps1 waits for this line before the guest knocks.)
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: shop %s on %s"), *R, *World->GetMapName());
+	}
 }
 
 void ADIShopTest::Pass(const FString& What) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS shop:%s"), *What); }
