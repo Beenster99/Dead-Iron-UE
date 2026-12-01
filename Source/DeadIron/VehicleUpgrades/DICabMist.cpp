@@ -16,9 +16,6 @@ namespace DICabMistDetail
 {
 // How far from the camera her glass is still misted (cm): further off it can't be told.
 constexpr double ShowWithin = 6000.0;
-// Her glass at the most mist: this much more see-through lost and this much more dust (milk) on it.
-constexpr float MoreOpacity = 0.5f;
-constexpr float MoreDust = 0.8f;
 } // namespace DICabMistDetail
 using namespace DICabMistDetail;
 
@@ -89,7 +86,6 @@ void UDICabMistSubsystem::Show(ADITruck* T, FMist& M)
 	}
 	if (FMath::Abs(M.Mist - M.Shown) < 0.01f) return;
 	M.Shown = M.Mist;
-	const float Share = M.Mist;   // (0..0.5)
 	for (FPane& P : M.Panes)
 	{
 		UStaticMeshComponent* C = P.Part.Get();
@@ -98,18 +94,29 @@ void UDICabMistSubsystem::Show(ADITruck* T, FMist& M)
 		// (Made the first time she mists, from the pane's own instance, keeping its see-through and dust.)
 		if (!Mid || C->GetMaterial(P.Slot) != Mid)
 		{
-			if (Share <= 0.f) continue;
+			if (M.Mist <= 0.f) continue;
 			UMaterialInterface* Was = C->GetMaterial(P.Slot);
 			if (!Was) continue;
-			float V = 0.f;
-			if (Was->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Opacity")), V)) P.Opacity = V;
-			if (Was->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Dust")), V)) P.Dust = V;
+			// (Its clean look read once: another look made over it later, an oil MID, may carry this mist's own.)
+			if (!P.bRead)
+			{
+				float V = 0.f;
+				if (Was->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Opacity")), V)) P.Opacity = V;
+				if (Was->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Dust")), V)) P.Dust = V;
+				P.bRead = true;
+			}
 			Mid = C->CreateDynamicMaterialInstance(P.Slot);
 			P.Look = Mid;
 			if (!Mid) continue;
 		}
-		Mid->SetScalarParameterValue(TEXT("Opacity"), FMath::Min(0.6f, P.Opacity + MoreOpacity * Share));
-		Mid->SetScalarParameterValue(TEXT("Dust"), FMath::Min(1.f, P.Dust + MoreDust * Share));
+		// (Sim/VehicleUpgrades/CabMist MistedPane: a little cloudier, never so opaque the sky's reflection whites it out.)
+		DeadIronVehicleUpgrades::PaneLook Clean;
+		Clean.Opacity = P.Opacity;
+		Clean.Dust = P.Dust;
+		const DeadIronVehicleUpgrades::PaneLook Now = DeadIronVehicleUpgrades::MistedPane(Clean, M.Mist, Tuning);
+		P.Shown = float(Now.Opacity);
+		Mid->SetScalarParameterValue(TEXT("Opacity"), P.Shown);
+		Mid->SetScalarParameterValue(TEXT("Dust"), float(Now.Dust));
 	}
 }
 
@@ -117,6 +124,15 @@ float UDICabMistSubsystem::MistOf(const ADITruck* T) const
 {
 	const FMist* M = Trucks.Find(const_cast<ADITruck*>(T));
 	return M ? M->Mist : -1.f;
+}
+
+float UDICabMistSubsystem::PaneOpacityOf(const ADITruck* T) const
+{
+	const FMist* M = Trucks.Find(const_cast<ADITruck*>(T));
+	if (!M) return -1.f;
+	float Most = 0.f;
+	for (const FPane& P : M->Panes) Most = FMath::Max(Most, P.Shown);
+	return Most;
 }
 
 float UDICabMistSubsystem::DemistOf(const ADITruck* T) const

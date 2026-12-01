@@ -306,7 +306,14 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 			Fail(TEXT("mist"), FString::Printf(TEXT("20 s in her on a wet night: her mist went from %.3f to %.3f"), ChargeBefore, Now));
 			return;
 		}
-		Pass(FString::Printf(TEXT("mist %.3f to %.3f in 20 s on a wet night"), ChargeBefore, Now));
+		// (0.8.0: misted panes went to 0.6 opaque a face and her windscreen filled white with the sky.)
+		const float Pane = Mist->PaneOpacityOf(T);
+		if (Pane > float(Mist->GetTuning().PaneMost) + 0.001f)
+		{
+			Fail(TEXT("mist"), FString::Printf(TEXT("her misted glass drawn %.2f opaque a face (at most %.2f, or it whites out)"), Pane, Mist->GetTuning().PaneMost));
+			return;
+		}
+		Pass(FString::Printf(TEXT("mist %.3f to %.3f in 20 s on a wet night, her panes at most %.2f opaque a face"), ChargeBefore, Now, Pane));
 		T->TestControls().bHeater = true;
 		Next();
 		return;
