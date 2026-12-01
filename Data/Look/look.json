@@ -119,7 +119,7 @@
   },
   "kit:blaster": {
    "name": "Sandblaster",
-   "about": "Blasts a part back to bare metal in the blasting room"
+   "about": "Blasts a part back to bare metal, anywhere in the shed"
   },
   "kit:primerGun": {
    "name": "Primer gun",
@@ -127,7 +127,7 @@
   },
   "kit:sprayGun": {
    "name": "Spray gun",
-   "about": "Sprays a part in colour in the paint room"
+   "about": "Sprays a part in colour, anywhere in the shed"
   },
   "kit:filler": {
    "name": "Body filler",
@@ -321,10 +321,6 @@
    "name": "Metal bin",
    "about": "For scrap and rubbish"
   },
-  "prop:blast_pot": {
-   "name": "Blast pot",
-   "about": "Feeds grit to the sandblaster in the blasting room"
-  },
   "prop:body_press": {
    "name": "Bench press",
    "about": "Presses bent parts straight: carry a part to it to lay it in"
@@ -445,10 +441,6 @@
    "name": "Parts book",
    "about": "Parts, supplies and trucks to order"
   },
-  "prop:paint_extractor": {
-   "name": "Paint extractor",
-   "about": "Clears spray from the paint room's air"
-  },
   "prop:pegboard_tools": {
    "name": "Pegboard",
    "about": "Hand tools hung on the wall"
@@ -488,14 +480,6 @@
   "prop:propane_tank": {
    "name": "Gas bottle",
    "about": "A bottle of propane gas"
-  },
-  "prop:room_blast_fittings": {
-   "name": "Blasting room",
-   "about": "Hang a part on a hook here and blast it to bare metal"
-  },
-  "prop:room_paint_fittings": {
-   "name": "Paint room",
-   "about": "Hang a part on a hook here and prime and paint it"
   },
   "prop:rubber_boots": {
    "name": "Wellies",

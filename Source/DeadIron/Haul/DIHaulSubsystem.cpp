@@ -194,6 +194,7 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 		case DeadIronSim::EDeckEvent::Home: Line = TEXT("Home at the headboard. Fold the ramps up before you drive."); break;
 		case DeadIronSim::EDeckEvent::LetGo: Line = TEXT("Set down off the ramps: she's a truck again."); break;
 		case DeadIronSim::EDeckEvent::SlidOff: Line = TEXT("She slid off the deck: nothing held her (lashing points hold her whatever the lean)."); break;
+		case DeadIronSim::EDeckEvent::RolledBack: Line = TEXT("She's rolling back along the deck: leave the winch hook on her, or put her handbrake on."); break;
 		case DeadIronSim::EDeckEvent::Stalled: Line = TEXT("The winch can't hold her weight on the slope."); break;
 		case DeadIronSim::EDeckEvent::Refused: Line = UTF8_TO_TCHAR(Ev.Why.c_str()); break;
 		case DeadIronSim::EDeckEvent::RampsMoved: Line = R && R->Wanted() ? TEXT("Her ramps are down.") : TEXT("Her ramps are up."); break;

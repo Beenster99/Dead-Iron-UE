@@ -705,10 +705,12 @@ def import_props(placed, force, mats):
         try:
             stale = eal.does_asset_exist(mesh_path(pid)) and p["set"] == "polyhaven" and \
                 eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Import") != IMPORT_VERSION
-            # Our own Blender-made props that are still changing (the pressure washer: it was torque-shed-ue's
-            # box until 2026-12-01) come in again whenever their file changes, by its hash.
+            # Our own props (every set but the Poly Haven scans: the pressure washer, the shed's own models, the
+            # fault-finding board, the shop's and the upgrades') come in again whenever their file changes, by its
+            # hash. (Until 2026-12-01 only the washer and the shed's did: 0.8.0 kept the old 1.5 m fault board's
+            # mesh and drew the new 2.4 m chart over it.)
             src_hash = None
-            if p["set"] == "washer" and os.path.exists(src):
+            if p["set"] != "polyhaven" and os.path.exists(src):
                 src_hash = hashlib.sha1(open(src, "rb").read()).hexdigest()
                 stale = stale or (eal.does_asset_exist(mesh_path(pid)) and
                                   eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Source") != src_hash)
@@ -1097,6 +1099,10 @@ def dress(name, shed, ready, frame, skins):
             c.set_collision_profile_name("BlockAll")
         if it["cull"]:
             try_set(c, "ld_max_draw_distance", float(it["cull"]))
+        if "DIShedLampFitting" in it.get("tags", []):
+            # A lamp's own fitting: its spot hangs just under the lens, so the fitting casts no shadow (it
+            # would shade its own light), and the switch dims its lens (Source/DeadIron/Shed/DIShedLights).
+            try_set(c, "cast_shadow", False)
         placed += 1
     lit = 0
     for l in shed.get("lights", []):
@@ -1110,7 +1116,7 @@ def dress(name, shed, ready, frame, skins):
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
         try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # a twin 5 ft LED batten (2600 left 0.2.0's shed dim)
+        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # layout.json's lumens (Tools/shed/check_lamps.py)
         try_set(lc, "attenuation_radius", 1100.0)
         try_set(lc, "outer_cone_angle", 70.0)
         try_set(lc, "inner_cone_angle", 35.0)

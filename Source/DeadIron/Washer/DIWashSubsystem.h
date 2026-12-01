@@ -49,6 +49,7 @@ private:
 	struct FTruckWash
 	{
 		DeadIronWash::WashMap Map;
+		std::array<double, DeadIronSim::WetBands> Seen{};   // her bands' dirt when last sprayed
 		bool bSaidClean = false;
 	};
 	TArray<TWeakObjectPtr<AActor>> Arrived;

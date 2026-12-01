@@ -1,16 +1,16 @@
-// One tool's jet drawn (Sim/Rooms Jet: grit streaks that ricochet into dust, paint droplets that
+// One tool's jet drawn (Sim/Jet Jet: grit streaks that ricochet into dust, paint droplets that
 // stick with a little coloured mist, or the pressure washer's water jet and its mist cloud), on every machine that draws, never replicated: each machine throws
-// its own from the replicated firing and aim (Rooms/DIRoomsSubsystem feeds it). Two instanced meshes,
+// its own from the replicated firing and aim (Workshop/DISprayFx, Washer and Kit/DIOilSquirt feed it). Two instanced meshes,
 // streaks and puffs, so two draw calls, with a pool sized to the jet's caps.
 //
-// Materials /Game/Rooms/M_JetStreak and M_JetPuff (Tools/rooms/ue_rooms.py): translucent, lit by the
-// room, colour and opacity from each instance's custom data (0..2 colour, 3 opacity). Without them it
+// Materials /Game/Rooms/M_JetStreak and M_JetPuff (Tools/jet/ue_jet.py): translucent, lit by the
+// shed, colour and opacity from each instance's custom data (0..2 colour, 3 opacity). Without them it
 // isn't drawn (and says so once).
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "Sim/Rooms/Jet.h"
+#include "Sim/Jet/Jet.h"
 #include "DIJetFx.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -47,17 +47,22 @@ public:
 	int32 PuffsShown() const { return LastPuffs; }
 	// Drops or streaks in the air in its sim (drawn or not).
 	int32 InAir() const { return Sim ? Sim->Streaks() : 0; }
+	// Streaks that met the surface since the last ask (what comes off it piles up: Sim/Jet/Pile).
+	int32 TakeNewHits();
+	bool IsGrit() const { return Kind == DeadIronJet::EJet::Grit; }
+	bool IsPaint() const { return Kind == DeadIronJet::EJet::Paint; }
 
 private:
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Streaks;
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Puffs;
-	TUniquePtr<DeadIronRooms::Jet> Sim;
-	DeadIronRooms::EJet Kind = DeadIronRooms::EJet::Grit;
+	TUniquePtr<DeadIronJet::Jet> Sim;
+	DeadIronJet::EJet Kind = DeadIronJet::EJet::Grit;
 	bool bDrawn = false;
 	FColor Colour = FColor::White;
 	TArray<FTransform> StreakXf, PuffXf;
 	int32 LastStreaks = 0, LastPuffs = 0;
-	void Remake(DeadIronRooms::EJet InKind);
+	long HitsTaken = 0;
+	void Remake(DeadIronJet::EJet InKind);
 };

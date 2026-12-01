@@ -112,6 +112,7 @@ struct CarriedState
 	V3 FromPos;
 	Quat FromRot;
 	bool DrivingOff = false;
+	bool RollingBack = false; // nothing held her as the lorry drove away: rolling back along the rails
 };
 
 // One truck as the decks see her.
@@ -131,7 +132,8 @@ enum class EDeckEvent : uint8_t
 	Taken,      // the rails took her at the foot
 	Home,       // at the headboard
 	LetGo,      // set down at the foot, a truck again
-	SlidOff,    // loose, the lorry went too fast or leant too far: she was let go on her deck
+	SlidOff,    // loose, the lorry leant too far: she tipped off over its low side
+	RolledBack, // loose, the lorry went too fast: she rolls back along the rails to its raised ramps
 	Stalled,    // the winch can't hold her weight up the slope
 	Refused,    // at the foot, but too heavy or too long: Why says
 	RampsMoved, // the ramps reached down or up
@@ -163,5 +165,5 @@ inline bool DeckCarried(const DeckMember& T) { return T.C && T.C->Lorry; }
 int DeckLorryOf(const std::vector<DeckMember>& M, size_t I);
 
 // Where her leading axle sits on the lorry (design frame of the lorry), for placing.
-void DeckPlace(const DeckMember& L, DeckMember& T);
+void DeckPlace(const DeckMember& L, DeckMember& T, double Roll = 0);
 } // namespace DeadIronSim

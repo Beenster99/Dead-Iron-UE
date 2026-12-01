@@ -12,8 +12,21 @@
 //   fire      left mouse held: it blasts, and the prompt has no distance or pace readout
 //   letgo     the button let go: the jet stops, and its sound with it
 //   switch    blasting again, the 1 key (hands) with the button still down: the jet stops and is silent
+// Then the clip-style work (the person, 1 Dec 2026: "create this sort of experience for sandblasting,
+// priming and painting ... from anywhere in the shed"), wherever the player stands:
+//   pickup    left mouse at the wing: carried
+//   hold-up   the 8 key with it in hand: the blaster comes out and the wing comes up in front of the eyes
+//   turn      turned (as right mouse held and the mouse moved do): it turns, and stays held up
+//   aim       looking across it moves the aim over it, not the wing
+//   blast-all left mouse held, the aim swept over it and the wing turned round: it finishes by itself at
+//             80 % bare (a blasted finish, no rust), at 60 fps or better
+//   prime     the 9 key (primer gun): primed all over the same way, finishing at 80 %
+//   paint     the 0 key (spray gun): painted all over, finishing at 80 %
+//   tool-away the 1 key: the gun goes away and the wing is carried again (not dropped)
+//   put-down  G: it goes down
 // And all the while, every player's blaster as this machine sees it (watch): never left going more than
-// 4 s at a time (no hold is longer than 2.5 s), and silent once it has stopped. The host passes "guest"
+// 4 s at a time (no hold is longer than 2.5 s, the sweeps let go every 2 s), and silent once it has stopped;
+// and the other player's wing held up in front of them as this machine draws it. The host passes "guest"
 // once it has seen the guest's blaster start and stop twice and the guest has gone.
 //
 // Logs "DI TEST PASS blaster:<step>" / "DI TEST FAILED blaster:<step>: why", then "DI TEST PASS blaster"
@@ -44,7 +57,12 @@ private:
 	EMode Mode = EMode::Solo;
 	int32 Step = 0;
 	double StepAge = 0.0, Age = 0.0;
-	bool bDone = false, bAll = true, bDriverDone = false, bGuestSeen = false;
+	bool bDone = false, bAll = true, bDriverDone = false, bGuestSeen = false, bGuestHeldUp = false;
+	// Sweeping the aim over the held-up wing: how far through, the frames and time spent (for the fps).
+	double Sweep = 0.0, WorkTime = 0.0;
+	int32 WorkFrames = 0, Turns = 0;
+	FQuat TurnedFrom = FQuat::Identity;
+	FVector UpAt = FVector::ZeroVector;
 	TWeakObjectPtr<ADILoosePart> Target;
 	TSet<TWeakObjectPtr<APawn>> Given;   // (host: the pawns a wing was laid for)
 	TSet<EDIKey> Held;
@@ -71,4 +89,8 @@ private:
 	void Watch(float Dt);
 	void Drive();
 	bool LookAt(AActor* A, float Dist);
+	// One frame of the work on the held-up wing: the aim swept over it, the button let go now and then, the
+	// wing turned round every so often. True once Done says so; fails past Most seconds.
+	bool Work(float Dt, const TCHAR* Step, TFunctionRef<bool()> Done, double Most);
+	static bool HeldUpRight(const UDIWorkshopHands* H, FString& Why);
 };

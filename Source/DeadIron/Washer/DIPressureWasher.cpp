@@ -17,7 +17,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Net/UnrealNetwork.h"
-#include "Rooms/DIJetFx.h"
+#include "Jet/DIJetFx.h"
 #include "Vehicle/DITruck.h"
 #include "Washer/DIWashSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
@@ -426,13 +426,22 @@ FTransform ADIPressureWasher::GunFrame() const
 		const FVector Dir = View.Vector();
 		const FRotator Flat(0.f, View.Yaw, 0.f);
 		const FVector Grip = Eye + Dir * HandAhead + FRotationMatrix(Flat).GetUnitAxis(EAxis::Y) * HandRight - FVector(0, 0, HandDown);
-		const FDIWasherHit H = JetHit(Eye, Dir);
-		const FVector Aim = H.bHit && H.Dist > 120.f ? H.At : Eye + Dir * UDIWashSubsystem::Tune().ReachCm;
+		// Always a point on the look's own line (never past it: close up, the jet would cross below it), and
+		// not nearer than the lance is long.
+		const FDIWasherHit H = AimHit();
+		const double Reach = UDIWashSubsystem::Tune().ReachCm;
+		const FVector Aim = Eye + Dir * FMath::Clamp(H.bHit ? double(H.Dist) : Reach, 110.0, Reach);
 		const FVector Along = (Aim - Grip).GetSafeNormal();
 		return FTransform(FRotationMatrix::MakeFromYZ(Along.IsNearlyZero() ? Dir : Along, FVector::UpVector).ToQuat(), Grip);
 	}
 	// In its holster: the lance down through the clip, the gun's top to the machine's front.
 	return FTransform(FRotationMatrix::MakeFromYZ(-MachineUp(), MachineFront()).ToQuat(), OnMachine(HolsterAt));
+}
+
+FDIWasherHit ADIPressureWasher::AimHit() const
+{
+	if (!IsValid(GunHand)) return FDIWasherHit();
+	return JetHit(GunHand->GetPawnViewLocation(), ViewOf(GunHand).Vector());
 }
 
 FVector ADIPressureWasher::Nozzle() const { return GunPivot->GetComponentTransform().TransformPosition(NozzleOnGun); }
@@ -563,8 +572,9 @@ void ADIPressureWasher::Spraying(float Dt)
 {
 	const bool bJet = bSpraying && IsValid(GunHand) && !IsHidden();
 	const FVector From = Nozzle(), Dir = JetDir();
-	const FDIWasherHit H = bJet || JetFx ? JetHit(From, Dir) : FDIWasherHit();
-	// The jet drawn: fast narrow streaks and the mist cloud (Sim/Rooms Jet, EJet::Water).
+	// (What it meets is where the look meets, the lance aimed at it; let go, the last of the jet carries on.)
+	const FDIWasherHit H = !(bJet || JetFx) ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
+	// The jet drawn: fast narrow streaks and the mist cloud (Sim/Jet Jet, EJet::Water).
 	if (bJet && !JetFx)
 	{
 		FActorSpawnParameters SP;
@@ -596,7 +606,8 @@ void ADIPressureWasher::Spraying(float Dt)
 		{
 			const DeadIronWash::WashTuning& T = UDIWashSubsystem::Tune();
 			const double Keep = FMath::Max(0.0, 1.0 - 1.5 * T.Rate * Dt);
-			const double Took = Mud->ScrubAt(H.Truck.Get(), H.At, H.Normal, T.SpotM + T.FadeM * 0.5, Keep);
+			// (A zero-degree jet's patch: 0.375 m round with the washer's numbers, so a look at her body leaves her wheels.)
+			const double Took = Mud->ScrubAt(H.Truck.Get(), H.At, H.Normal, T.SpotM + T.FadeM * 0.25, Keep);
 			FlecksOwed = FMath::Min(FlecksOwed + Took * T.FlecksPerCoat, 60.0);
 			GlobsOwed = FMath::Min(GlobsOwed + Took * T.GlobsPerCoat, 8.0);
 			// Off the face, back along the jet and spread wide, the speed of a jet's spray (m/s).

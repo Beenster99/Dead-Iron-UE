@@ -16,6 +16,7 @@
 #include "Shed/DIShedSubsystem.h"
 #include "Sim/Workshop/PartsRegister.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -348,6 +349,137 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		if (H->WrenchBeeps() <= BeepsWas) return Fail(TEXT("wheel-up"), TEXT("it didn't beep"));
 		if (Td->NutsDrawn(Part) != NutsWere) return Fail(TEXT("wheel-up"), FString::Printf(TEXT("%d of %d nuts drawn"), Td->NutsDrawn(Part), NutsWere));
 		Pass(FString::Printf(TEXT("wheel-up (%.0f Nm, %d nuts drawn)"), Spec, NutsWere));
+		Step = 8;   // (and the wheel off and on again)
+		StepAge = 0.0;
+		bTapped = false;
+		return;
+	}
+	case 8:   // wheel-stays: every nut out, her corner on the floor: the wrench's click leaves it, and says why
+	{
+		UDITeardownComponent* Td = Teardown();
+		const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(DIPartIds::Std(Part)) : nullptr;
+		if (!Pl) return Fail(TEXT("wheel-stays"), TEXT("she or her wheel is gone"));
+		if (!bTapped)
+		{
+			for (int32 B = 0; B < int32(Pl->Bolts.size()); ++B)
+				if (!((Td->BoltsOut(Part) >> B) & 1)) Td->HostTurnBolt(Part, B, true, DeadIronWorkshop::ETool::Spanner);
+			if (Td->BoltsOut(Part) != (1 << int32(Pl->Bolts.size())) - 1) return Fail(TEXT("wheel-stays"), TEXT("her wheel nuts wouldn't all come out"));
+			bTapped = true;
+			StepAge = 0.0;
+			return;
+		}
+		if (StepAge < 1.0) return;
+		if (!bWheelAimed)
+		{
+			FString Why;
+			if (!ReAim(Why)) return Fail(TEXT("wheel-stays"), Why);
+			bWheelAimed = true;
+			StepAge = 1.0;
+			return;
+		}
+		if (StepAge < 1.6) return;
+		const FString Said = H->PromptNow();
+		if (!bWheelClicked)
+		{
+			if (!Said.Contains(TEXT("Jack that corner up first")))
+				return Fail(TEXT("wheel-stays"), FString::Printf(TEXT("all her nuts out, on the floor, and the line doesn't say to jack her: %s"), *Said));
+			bWheelClicked = true;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 2.5) return;
+		if (Td->IsGone(Part)) return Fail(TEXT("wheel-stays"), TEXT("her wheel came off with her corner on the floor"));
+		Pass(TEXT("wheel-stays (\"Jack that corner up first\")"));
+		Next();
+		bWheelClicked = false;
+		bWheelAimed = false;
+		return;
+	}
+	case 9:   // wheel-jack: a jack under that axle end, pumped till her wheel is clear of the floor
+	{
+		UDITeardownComponent* Td = Teardown();
+		const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(DIPartIds::Std(Part)) : nullptr;
+		if (!Pl) return Fail(TEXT("wheel-jack"), TEXT("she or her wheel is gone"));
+		if (!bTapped)
+		{
+			const FString Why = Td->HostJack(Pl->Wheel, true);
+			if (!Why.IsEmpty()) return Fail(TEXT("wheel-jack"), TEXT("no jack under her: ") + Why);
+			bTapped = true;
+			return;
+		}
+		Td->HostPumpJack(Pl->Wheel, 1.f, DeltaSeconds);
+		if (!Td->WheelClear(Pl->Wheel))
+		{
+			if (StepAge < 30.0) return;
+			return Fail(TEXT("wheel-jack"), FString::Printf(TEXT("jacked %.2f m and her wheel still takes her weight"), Td->JackLift(Pl->Wheel)));
+		}
+		if (StepAge < 1.0) return;   // (a little higher, and she settles)
+		Pass(FString::Printf(TEXT("wheel-jack (%.2f m)"), Td->JackLift(Pl->Wheel)));
+		Next();
+		return;
+	}
+	case 10:   // wheel-off: the wrench still in hand, its left click lifts the wheel off into the player's hands
+	{
+		UDITeardownComponent* Td = Teardown();
+		if (!Td) return Fail(TEXT("wheel-off"), TEXT("she's gone"));
+		if (StepAge < 0.5) return;
+		if (!bTapped)
+		{
+			if (!bWheelAimed)
+			{
+				FString Why;
+				if (!ReAim(Why)) return Fail(TEXT("wheel-off"), Why);
+				bWheelAimed = true;
+				StepAge = 0.5;
+				return;
+			}
+			if (StepAge < 1.2) return;
+			if (H->Tool() != EDIWorkTool::Spanner) return Fail(TEXT("wheel-off"), TEXT("the torque wrench isn't in hand"));
+			const FString Said = H->PromptNow();
+			if (!Said.Contains(TEXT("Left mouse: take off the")))
+				return Fail(TEXT("wheel-off"), FString::Printf(TEXT("jacked clear with every nut out, and the line doesn't offer to take it off: %s"), *Said));
+			bTapped = true;
+			StepAge = 1.2;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (!(Td->IsGone(Part) && H->Carrying()))
+		{
+			if (StepAge < 4.0) return;
+			return Fail(TEXT("wheel-off"), FString::Printf(TEXT("left mouse and her wheel is %s, %s"), Td->IsGone(Part) ? TEXT("off") : TEXT("still on"),
+				H->Carrying() ? TEXT("in hand") : TEXT("not in hand")));
+		}
+		Pass(FString::Printf(TEXT("wheel-off (%s in hand, %.0f kg)"), *H->Carrying()->Label(), H->Carrying()->Mass()));
+		Next();
+		bWheelAimed = false;
+		return;
+	}
+	case 11:   // wheel-on: carried back to her, its place glows, and a left click puts it on (its nuts to go in)
+	{
+		UDITeardownComponent* Td = Teardown();
+		if (!Td) return Fail(TEXT("wheel-on"), TEXT("she's gone"));
+		if (StepAge < 1.0) return;
+		if (!bTapped)
+		{
+			if (H->Tool() != EDIWorkTool::Hands) return Fail(TEXT("wheel-on"), TEXT("carrying her wheel, the hands aren't free of the wrench"));
+			if (!H->PromptNow().Contains(TEXT("(its place glows)")))
+				return Fail(TEXT("wheel-on"), FString::Printf(TEXT("stood at her with the wheel, its place doesn't offer it: %s"), *H->PromptNow()));
+			bTapped = true;
+			StepAge = 1.0;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (Td->IsGone(Part) || H->Carrying())
+		{
+			if (StepAge < 4.0) return;
+			return Fail(TEXT("wheel-on"), TEXT("left mouse and her wheel didn't go back on"));
+		}
+		const DeadIronWorkshop::Place* Pl = Td->Reg()->Find(DIPartIds::Std(Part));
+		if (!Pl || Td->BoltsOut(Part) != (1 << int32(Pl->Bolts.size())) - 1)
+			return Fail(TEXT("wheel-on"), TEXT("back on, but its nuts aren't all waiting to go in"));
+		if (Td->NutsDrawn(Part) != 0) return Fail(TEXT("wheel-on"), FString::Printf(TEXT("back on with no nuts in, and %d drawn"), Td->NutsDrawn(Part)));
+		for (int32 B = 0; B < int32(Pl->Bolts.size()); ++B) Td->HostTurnBolt(Part, B, false, DeadIronWorkshop::ETool::Spanner);
+		Pass(FString::Printf(TEXT("wheel-on (%d nuts to do up)"), int32(Pl->Bolts.size())));
 		Quit();
 		return;
 	}

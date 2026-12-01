@@ -6,9 +6,11 @@
 //   start:healthy     she is found with nothing wrong (a truck stood with no condition asked for is sound)
 //   start:jack-in-hand  the trolley jack in hand is drawn where the player can see it
 //   start:jack-set    looking under her left sill, E sets the jack there (the prompt names the place)
+//   start:prompts-for-tool  with the jack in hand the box has only the jack's lines: no door or CB hint, no "her"
 //   start:jack-up     Left mouse held pumps her up on it; it is the real model, clear of her tyres
 //   start:jack-down   Right mouse held lets her down, E takes it away
 //   start:door-hint   at her door the prompt says which key gets in
+//   start:look-said   looking at her, the pointer names her (the Ranger), and the box doesn't
 //   start:got-in      the Board key put the player in her seat
 //   start:hint        the cab says what to do next (the master switch first)
 //   start:master      the Master key turned the master switch on

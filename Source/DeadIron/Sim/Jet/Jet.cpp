@@ -1,9 +1,9 @@
-#include "Rooms/Jet.h"
+#include "Jet/Jet.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace DeadIronRooms
+namespace DeadIronJet
 {
 namespace
 {
@@ -81,22 +81,24 @@ JetTuning JetTuning::Water()
 	JetTuning T;
 	// A domestic washer's zero-degree nozzle at about 130 bar: water out at well over 100 m/s, drawn
 	// slower so a streak reads; a pencil of a jet that carries 4 m (Data/Washer/washer.json reachCm), and
-	// shatters on what it meets into a spray thrown back and a billow of mist.
-	T.Rate = 1500;
+	// shatters on what it meets into a spray thrown back and a light mist. (0.8.0, the person: "too much spray, I
+	// couldn't see what I was doing": the mist was a wall of 360 puffs swelling past a metre across; now fewer,
+	// smaller and gone sooner, so the panel and its mud show through.)
+	T.Rate = 1100;
 	T.Speed = 3600;
 	T.Cone = 0.022;
 	T.Reach = 400;
-	T.Size = 0.55;
-	T.Restitution = 0.32;
-	T.PuffChance = 0.3;
-	T.PuffSize = 6;
-	T.PuffGrow = 55;
-	T.PuffLife = 2.4;
-	T.PuffDrag = 2.6;
+	T.Size = 0.45;
+	T.Restitution = 0.25;
+	T.PuffChance = 0.1;
+	T.PuffSize = 3;
+	T.PuffGrow = 14;
+	T.PuffLife = 1.2;
+	T.PuffDrag = 3.0;
 	T.PuffFall = -4;
-	T.MaxStreaks = 1100;
-	T.MaxPuffs = 360;
-	T.TrailMist = 0.35;
+	T.MaxStreaks = 800;
+	T.MaxPuffs = 110;
+	T.TrailMist = 0.06;
 	return T;
 }
 
@@ -256,4 +258,4 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 		All.erase(std::remove_if(All.begin(), All.end(), [](const Bit& B) { return B.Age >= B.Life; }), All.end());
 	}
 }
-} // namespace DeadIronRooms
+} // namespace DeadIronJet

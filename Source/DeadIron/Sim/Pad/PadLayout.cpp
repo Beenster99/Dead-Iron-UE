@@ -95,6 +95,7 @@ const std::vector<FBinding>& Layout()
 		{"Lie", Foot, B::RS, true, false, true, "Lie down on your back (on a creeper you look at), again to get up"},
 		// (Not Dead Iron's: pushing a vehicle by hand, the person 30 Nov 2026, on a pair Dead Iron left free on foot.)
 		{"Push", Foot, B::Menu, true, false, true, "Push the vehicle you face (her handbrake off), again to stop"},
+		{"Spray", Foot, B::RT, false, true, true, "Pressure washer gun in hand: spray (held)"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
 		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
 		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},
@@ -144,6 +145,8 @@ bool Clashes(const FBinding& P, const FBinding& Q)
 	if ((Is(P, "Work") && Is(Q, "Interact")) || (Is(P, "Interact") && Is(Q, "Work"))) return false;
 	// The winch's control box and the hoist remote in hand share the triggers: never both in use.
 	if ((Is(P, "HoistUp") && Is(Q, "WinchIn")) || (Is(P, "WinchIn") && Is(Q, "HoistUp"))) return false;
+	// The pressure washer's gun is a hand's tool too: it never sits in a hand with the remote or at the box.
+	if ((Is(P, "Spray") && (Is(Q, "WinchIn") || Is(Q, "HoistUp"))) || (Is(Q, "Spray") && (Is(P, "WinchIn") || Is(P, "HoistUp")))) return false;
 	if ((Is(P, "HoistDown") && Is(Q, "WinchOut")) || (Is(P, "WinchOut") && Is(Q, "HoistDown"))) return false;
 	// The D-pad zooms the view from behind her and works the range and the winch in the cab: never both at once.
 	if ((Is(P, "Range") && Is(Q, "CamCloser")) || (Is(P, "CamCloser") && Is(Q, "Range"))) return false;

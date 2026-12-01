@@ -10,6 +10,10 @@
 #include "Radio/DIRadioState.h"
 #include "Vehicle/DITruck.h"
 #include "UI/DIPrompts.h"
+#include "Prompts/PromptPick.h"
+
+// How square on the set the look must be for its hint (the cosine: within about 30 degrees).
+static constexpr float LookingAtSet = 0.87f;
 
 UDIRadioHands::UDIRadioHands()
 {
@@ -76,20 +80,28 @@ void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	if (ToastLeft > 0.f)
 	{
 		ToastLeft -= DeltaTime;
-		FDIPrompts::Add(Toast, FColor(255, 214, 140));
+		FDIPrompts::Add(Toast, FColor(255, 214, 140), DeadIronPrompts::EKind::Said);
 	}
 	ADIPlayerController* DPC = Cast<ADIPlayerController>(PC);
 	// (The panel itself takes the key while it's up: SDIChart closes on it.)
 	if (!DPC || DPC->IsMenuUp()) return;
 	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
 	if (!D || !D->IsReady()) return;
-	// By the shed's set on foot: say so.
+	// By the shed's set on foot, looking at it: say so. A hint for where the player stands, so only with
+	// nothing in hand (UI/DIPrompts Place; the person, 1 Dec 2026: "they should only show the buttons for the
+	// tool in hand"). The map's key works anywhere; this only says where the set is.
 	FVector Set;
 	const APawn* P = Pawn();
 	if (P && D->SetAt(Set) && FVector::Dist(P->GetActorLocation(), Set) < UDIDirectorSubsystem::SetReach)
 	{
-		const FString Keys = FDIPrompts::Key(EDIKey::Map);   // (its key or pad button, as used: UI/DIPrompts)
-		FDIPrompts::Add(FString::Printf(TEXT("%s: the CB set and the map"), *Keys));
+		FVector Eye;
+		FRotator Rot;
+		PC->GetPlayerViewPoint(Eye, Rot);
+		if (FVector::DotProduct(Rot.Vector(), (Set - Eye).GetSafeNormal()) > LookingAtSet)
+		{
+			const FString Keys = FDIPrompts::Key(EDIKey::Map);   // (its key or pad button, as used: UI/DIPrompts)
+			FDIPrompts::Place(FString::Printf(TEXT("%s: the CB set and the map"), *Keys));
+		}
 	}
 	// The pad's map button is each place's own: D-pad down on foot, none in the seat unless one is set in
 	// Key bindings (there D-pad down moves the camera from behind her further off: the person, 30 Nov 2026).

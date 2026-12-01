@@ -21,4 +21,19 @@ double StepMist(double Mist, const MistIn& In, const MistTuning& T, double Dt)
 	Rate -= T.Clear * Heat;
 	return std::clamp(Mist + Rate * Dt, 0.0, T.Most);
 }
+
+double SeeThrough(double FaceOpacity)
+{
+	const double Pass = 1.0 - std::clamp(FaceOpacity, 0.0, 1.0);
+	return Pass * Pass;
+}
+
+PaneLook MistedPane(const PaneLook& Clean, double Mist, const MistTuning& T)
+{
+	const double Share = T.Most > 0.0 ? std::clamp(Mist / T.Most, 0.0, 1.0) : 0.0;
+	PaneLook Out;
+	Out.Opacity = std::max(Clean.Opacity, std::min(T.PaneMost, Clean.Opacity + T.PaneOpacity * Share));
+	Out.Dust = std::min(1.0, Clean.Dust + T.PaneDust * Share);
+	return Out;
+}
 } // namespace DeadIronVehicleUpgrades

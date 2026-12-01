@@ -74,7 +74,7 @@ field (Docs/Map.md "The yard rig").
 ## The shed
 
 Every baked map starts in the estate's shed (Docs/Shed.md): `baked` in `Data/Shed/layout.json` is the
-`estate` entry again (`like`), with its upgrades and its blast and paint rooms, in `/Game/Maps/Baked` round
+`estate` entry again (`like`), with its upgrades, in `/Game/Maps/Baked` round
 the estate's yard where the estate places it. `ue_shed.py` (run after `ue_build_baked.py`) makes every actor
 it places there movable and tags it `DIYardRig` (`rig_tag`), so the shed goes with the starts and the bay
 to the map's own yard at load. The yard's pad (34 m round) holds it, and no tree stands within 38 m.

@@ -533,30 +533,6 @@
    "firm": true
   },
   {
-   "id": "blasting_room",
-   "name": "Blasting room",
-   "group": "Rooms behind",
-   "price": 4000,
-   "gives": "The blast room behind the back wall opened up: its hooks, rail and blast pot, to sandblast parts to bare metal.",
-   "stage": "c5",
-   "needs": [],
-   "built": true,
-   "unlocks": "rooms"
-  },
-  {
-   "id": "paint_room",
-   "name": "Paint room",
-   "group": "Rooms behind",
-   "price": 4000,
-   "gives": "The paint room behind the back wall opened up: its hooks, rail and extractor, for primer and spray colours.",
-   "stage": "c5",
-   "needs": [
-    "blasting_room"
-   ],
-   "built": true,
-   "unlocks": "rooms"
-  },
-  {
    "id": "wash_bay",
    "name": "Wash-down bay",
    "group": "Rooms behind",

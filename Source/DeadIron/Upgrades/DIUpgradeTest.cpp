@@ -109,12 +109,12 @@ void ADIUpgradeTest::TickHost()
 		return;
 	case 1:
 	{
-		if (C.All().size() != 39) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 39"), int32(C.All().size()))); return; }
+		if (C.All().size() != 38) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 38"), int32(C.All().size()))); return; }
 		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }
-		// What stands in a bought-later upgrade's place (the pit's plates, the rooms' boards): there and solid.
-		for (const TCHAR* Id : {TEXT("inspection_pit"), TEXT("blasting_room"), TEXT("paint_room")})
+		// What stands in a bought-later upgrade's place (the pit's plates): there and solid.
+		for (const TCHAR* Id : {TEXT("inspection_pit")})
 		{
 			TArray<AActor*> Not = Sub->NotPropsOf(Id);
 			bool bUp = Not.Num() > 0;
@@ -171,7 +171,7 @@ void ADIUpgradeTest::TickHost()
 		if (In < 2.0) return;
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), true)) { Fail(TEXT("shown"), S(U.Id) + TEXT(": its props aren't all shown with collision")); return; }
-		for (const TCHAR* Id : {TEXT("inspection_pit"), TEXT("blasting_room"), TEXT("paint_room")})
+		for (const TCHAR* Id : {TEXT("inspection_pit")})
 			for (AActor* A : Sub->NotPropsOf(Id))
 				if (!A->IsHidden() || A->GetActorEnableCollision()) { Fail(TEXT("instead"), FString(Id) + TEXT(": its cover still stands once bought")); return; }
 		// The lamps light, and go off with the switch.

@@ -15,7 +15,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Mud/DIMudSubsystem.h"
-#include "Rooms/DIJetFx.h"
+#include "Jet/DIJetFx.h"
 #include "Sim/Mud/MudBody.h"
 #include "Sim/Wet/BodyWet.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -108,6 +108,21 @@ void ADIWashTest::LookAt(const FVector& At)
 	const FRotator R = (At - P->GetPawnViewLocation()).Rotation();
 	P->SetActorRotation(FRotator(0.f, R.Yaw, 0.f));
 	if (AController* C = P->GetController()) C->SetControlRotation(R);
+}
+
+FString ADIWashTest::Finds(ADIPressureWasher* W, const FVector& At, bool bWantGun)
+{
+	ADICharacter* P = Player();
+	UDIWasherHands* H = Hands();
+	if (!P || !H || !W) return TEXT("no player");
+	LookAt(At);
+	const FVector Eye = P->GetPawnViewLocation();
+	bool bGun = false;
+	float D = 0.f;
+	const ADIPressureWasher* Got = H->LookedAt(Eye, (At - Eye).GetSafeNormal(), bGun, D);
+	if (Got != W) return FString::Printf(TEXT("nothing offered (%.0f cm off)"), FVector::Dist(Eye, At));
+	if (bGun != bWantGun) return FString::Printf(TEXT("it offers its %s, not its %s"), bGun ? TEXT("gun") : TEXT("plug"), bWantGun ? TEXT("gun") : TEXT("plug"));
+	return FString();
 }
 
 FVector ADIWashTest::OnHer(double X, double Y, double Z) const
@@ -244,6 +259,20 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge < 1.0) return;
 		StandPlayer(W->Holster() + W->MachineFront() * 90.f, float((-W->MachineFront()).Rotation().Yaw));
+		// (0.8.0: "click spots very difficult to find". Looked at anywhere on its body, unplugged, it offers its
+		// plug; a look a little off the plug or the gun still finds them.)
+		{
+			const FString Why = Finds(W, W->OnMachine(FVector(0.12, 0.3, 0.1)), false);
+			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at its body unplugged: ") + Why);
+			FVector PlugAt;
+			FRotator PlugRot;
+			W->PlugPlace(PlugAt, PlugRot);
+			const FString WhyPlug = Finds(W, PlugAt + W->MachineUp() * 25.f, false);
+			if (!WhyPlug.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 25 cm above its plug: ") + WhyPlug);
+			const FString WhyGun = Finds(W, W->Holster() + W->MachineUp() * 30.f, true);
+			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 30 cm above its gun: ") + WhyGun);
+			Pass(TEXT("find (its body offers the plug unplugged; the plug and the gun found from a hand's breadth off)"));
+		}
 		H->ServerTakeGun(W);
 		if (W->GunHolder() != P) return Fail(TEXT("nopower"), TEXT("the gun wasn't taken from its holster"));
 		if (K->HandsBusyWith() != ADIPressureWasher::GunBusyName) return Fail(TEXT("nopower"), TEXT("the kit doesn't know their hand holds the gun"));
@@ -294,6 +323,10 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		}
 		Pass(FString::Printf(TEXT("plug (into the wall: power, %.0f W idle)"), W->DrawW()));
 		StandPlayer(W->Holster() + W->MachineFront() * 90.f, float((-W->MachineFront()).Rotation().Yaw));
+		{
+			const FString Why = Finds(W, W->OnMachine(FVector(0.12, 0.3, 0.1)), true);
+			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at its body with power: ") + Why);
+		}
 		H->ServerTakeGun(W);
 		if (W->GunHolder() != P) return Fail(TEXT("jet"), TEXT("the gun wasn't taken again"));
 		Side = 0;
@@ -301,7 +334,56 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 6:   // the jet on her side: it runs, is drawn with its mist, meets her, and her mud comes off
+	case 6:   // aimed at her body: the jet washes there, not her wheels below (0.8.0: "it cleaned the wheels and not the body")
+	{
+		double Z0 = 0, Z1 = 0, HalfX = 1;
+		UDIWashSubsystem::Extent(Truck.Get(), Z0, Z1, HalfX);
+		const double Zm = (Z0 + Z1) * 0.5;
+		// Close to her, as a player stands to wash (the old aim went low within 1.2 m).
+		StandPlayer(OnHer(-(HalfX + 0.9), 0.0, Zm), 0.f);
+		if (StepAge < 0.5)
+		{
+			const FVector High = OnHer(-HalfX * 0.8, 1.05, Zm), Low = OnHer(-HalfX * 0.8, 0.3, Zm);
+			LookAt(Low);
+			const FDIWasherHit L = W->AimHit();
+			LookAt(High);
+			const FDIWasherHit B = W->AimHit();
+			if (!B.bHit || B.Truck.Get() != Truck.Get()) return Fail(TEXT("aim"), TEXT("looking at her side, the jet's aim doesn't meet her"));
+			const double Y = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(B.At)).y;
+			if (FMath::Abs(Y - 1.05) > 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("looked at 1.05 m up her side, the jet meets her %.2f m up"), Y));
+			if (!L.bHit || L.Truck.Get() != Truck.Get()) return Fail(TEXT("aim"), TEXT("looking low on her side, the jet's aim doesn't meet her"));
+			AimAt = B.At;
+			AimN = B.Normal;
+			LowAt = L.At;
+			LowN = L.Normal;
+			Mud->Daub(Truck.Get(), AimAt, AimN);
+			Mud->Daub(Truck.Get(), LowAt, LowN);
+			AimThick0 = Mud->ThickAt(Truck.Get(), AimAt, AimN);
+			LowThick0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
+			if (AimThick0 <= 0.2 || LowThick0 <= 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("couldn't daub mud on her (%.2f up her side, %.2f low)"), AimThick0, LowThick0));
+			StepAge = 0.5;
+			SinceSent = 0.0;
+		}
+		// The trigger held on the high spot for 2 s.
+		LookAt(AimAt);
+		SinceSent += DeltaSeconds;
+		if (SinceSent >= T.SendEvery)
+		{
+			H->ServerSpray(float(FMath::Min(SinceSent, 0.5)));
+			SinceSent = 0.0;
+		}
+		if (StepAge < 2.5) return;
+		const double AimNow = Mud->ThickAt(Truck.Get(), AimAt, AimN), LowNow = Mud->ThickAt(Truck.Get(), LowAt, LowN);
+		if (AimNow > AimThick0 * 0.5) return Fail(TEXT("aim"), FString::Printf(TEXT("2 s of the jet where she's looked at: its mud %.2f, was %.2f"), AimNow, AimThick0));
+		if (LowNow < LowThick0 * 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at 1.05 m took the mud off 0.3 m up as well (%.2f, was %.2f)"), LowNow, LowThick0));
+		Pass(FString::Printf(TEXT("aim (where she's looked at %.2f -> %.2f; below it %.2f -> %.2f)"), AimThick0, AimNow, LowThick0, LowNow));
+		Side = 0;
+		Sweep = SinceSent = WashedFor = 0.0;
+		CoatAtStart = CoatNow();
+		Next();
+		return;
+	}
+	case 7:   // the jet on her side: it runs, is drawn with its mist, meets her, and her mud comes off
 	{
 		SweepStep(DeltaSeconds);
 		WashedFor += DeltaSeconds;
@@ -312,7 +394,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (StepAge < 3.0) return;
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
-		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/rooms/ue_rooms.py)"));
+		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/jet/ue_jet.py)"));
 		if (W->Washing() != Truck.Get())
 		{
 			if (StepAge < 6.0) return;
@@ -329,7 +411,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 7:   // both her sides swept: at 80% the rest comes off
+	case 8:   // both her sides swept: at 80% the rest comes off
 	{
 		WashedFor += DeltaSeconds;
 		const int32 Pct = W->CleanPct();
@@ -364,7 +446,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		StepAge = 0.0;
 		return;
 	}
-	case 8:   // the jet on her again: clean already
+	case 9:   // the jet on her again: clean already
 	{
 		if (StepAge < 2.0) return;
 		Sweep = 0.0;
@@ -375,7 +457,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 9:   // walked off with the gun: the hose won't reach
+	case 10:   // walked off with the gun: the hose won't reach
 	{
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.5)

@@ -307,7 +307,10 @@ work (shaft power over her torque curve's peak power), lag `oil.tempLag` (60 s);
 the weather wet (rain or fog, plus half the night's cold) it rises at 1/300 a second; it falls at 1/400
 otherwise; a demister on with her water from 45 to 75 C clears it at up to 1/15 a second; never past 0.5.
 `UDICabMistSubsystem` steps it on every machine (occupied: a player possesses her) and turns up her
-`glass` slots' Opacity and Dust near the camera.
+`glass` slots' Opacity and Dust near the camera, by `MistedPane`: at the most mist +0.05 opacity a face
+(never past 0.17) and +0.2 dust, so a pane drawn two sided still lets over two thirds of the view
+through. (0.8.0 added up to +0.25 a face, to 0.6: in the rain the Scout's windscreen filled white with
+the sky's reflection, from the seat and from outside.)
 
 **Gauges in the game.** A row's `gauges` (`dial`: tilt, oilTemp or wade) gets a pod (`cab_models.gauge_pod`)
 and the tool writes each face's middle (the pod's front, looking back at her driver) and radius into her
@@ -618,11 +621,12 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
   looks at her driver, within reach, none overlapping; her oil near her water idling and above it in a
   hard pull; the heater taking heat from her water, the switch doing nothing without one; mist rising with
   her driver in on a wet night, capped at half, a cold demister no help, a warm one clearing it in seconds,
-  slowly clearing empty, none on a dry day; the wireless set's bearing; the lockers' and rack's kit; which
+  slowly clearing empty, none on a dry day; every kind's window glass (as the build script makes it)
+  letting over two thirds of the view through at the most mist and a little cloudier than clean; the wireless set's bearing; the lockers' and rack's kit; which
   kinds take each. SimTest `director_test`: a wireless set's bearing under half as wide and still on her.
 - `Tools/cab_kit_test.ps1` (V4, PC): after the night pictures, the three gauges drawn on a Ranger's pods
   (tilt mid-scale, wading at nought), the heater switch and her own sim's heater, a sharper bearing, her
-  glass misting with her driver in on a wet night.
+  glass misting with her driver in on a wet night, no pane drawn more opaque than the mist's cap.
 - SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
 - SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
   `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving

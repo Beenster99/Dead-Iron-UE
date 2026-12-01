@@ -55,12 +55,12 @@ oil can (`oilcan`) in hand, left mouse held anywhere (no menu or pack open, not 
 the host clears it if the can isn't in hand) and every machine but a dedicated server shows it through
 `Kit/DIOilSquirt`:
 
-- a thin amber jet (`Sim/Rooms/Jet`, `EJet::Oil`: narrow, slower than grit, drooping under gravity,
-  sticking where it lands, a little mist), drawn by `Rooms/ADIJetFx`, from the in-hand mesh's `Nozzle`
+- a thin amber jet (`Sim/Jet/Jet`, `EJet::Oil`: narrow, slower than grit, drooping under gravity,
+  sticking where it lands, a little mist), drawn by `Jet/ADIJetFx`, from the in-hand mesh's `Nozzle`
   socket (the straw's end: `Tools/tools/blender_hand_tools.py` writes it into `Data/Tools/tools.json`;
   a mesh imported before that uses the straw's end from its bounds), along the player's aim;
 - its sounds, new layers of their own (`Tools/workshop/make_oil_sounds.py`, `Data/Sounds/Workshop`):
   `oil_squirt_on_0` (the actuator's click), `oil_squirt_0` looped while held, `oil_squirt_off_0`.
 
 What the oil does (the stop lever, a wheel's studs) is still the fix and machine hands'. Checked by
-SimTest/Rooms (the oil jet) and fix_test steps `squirt` and `squirt-stops`.
+SimTest/Jet (the oil jet) and fix_test steps `squirt` and `squirt-stops`.

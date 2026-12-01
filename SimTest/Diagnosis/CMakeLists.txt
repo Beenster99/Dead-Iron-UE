@@ -14,6 +14,7 @@ set(DI_DIAG
   ${DI_SIM}/Diagnosis/Chart.cpp
   ${DI_SIM}/Diagnosis/Board.cpp
   ${DI_SIM}/Diagnosis/Flow.cpp
+  ${DI_SIM}/Diagnosis/FlowFace.cpp
   ${DI_SIM}/Diagnosis/Recorder.cpp
   ${DI_SIM}/Diagnosis/Bench.cpp
   ${DI_SIM}/Diagnosis/ObserveCore.cpp

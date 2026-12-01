@@ -5,8 +5,7 @@
 // consumable with "shelf": true) and go on one shelf the whole team shares. A coat on a part takes what
 // that part's size needs off the shelf. Blasting uses nothing: grit is endless and is never bought (the
 // person, 2026-11-30: "blast grit ... deleted as a concept. It's an infinite resource"). With too little left for the part the
-// tool won't start, and says what to order. The paint rooms keep no amounts of their own (agreed with
-// "Build blasting and paint rooms", 2026-11-29): the shelf is the only store.
+// tool won't start, and says what to order. The shelf is the only store.
 //
 // How much a part needs: its area (both faces of its largest side, from its mesh's box) times a rate for
 // the job (shop.json "supplies"). A tin of a colour does any finish of that colour.

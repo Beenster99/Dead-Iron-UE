@@ -31,15 +31,20 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	static constexpr float Reach = 220.f;
+	static constexpr float Reach = 260.f;
 	static constexpr float HostNear = 450.f;
-	static constexpr float PlugGrab = 22.f;
-	static constexpr float GunGrab = 30.f;
+	// How far off the look may pass the plug, the gun, or the body's middle (cm; 0.8.0 had 22 and 30, too fine).
+	static constexpr float PlugGrab = 38.f;
+	static constexpr float GunGrab = 45.f;
+	static constexpr float BodyGrab = 50.f;
+	static constexpr double BodyMidM = 0.45;   // (its middle's height in the prop's frame, m)
 	static const FName Claim;
 
 	// The washer whose gun, or plug, this player holds (null: none).
 	ADIPressureWasher* GunInHand() const;
 	ADIPressureWasher* PlugInHand() const;
+	// The washer whose plug (bGun false) or gun the look from Eye along Dir picks, and how far (null: none).
+	ADIPressureWasher* LookedAt(const FVector& Eye, const FVector& Dir, bool& bGun, float& Dist) const;
 
 	// ---- what the keys do, sent to the host (the tests call these as the keys would) ----
 	UFUNCTION(Server, Reliable)

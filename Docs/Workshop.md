@@ -90,7 +90,7 @@ gun, **0** spray gun. **Left mouse** uses it: a click takes off or picks up (and
 undoes a bolt, pumps a jack up, sprays. A hinged panel (door, bonnet, boot lid) opens and shuts on a click
 while its fixings are in; once they're out, a click lifts it off into your hands and E opens and shuts it. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
-good enough (90 %; it finishes itself at 99.5 %). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
+good enough (90 % of the job; the part finishes itself at 80 % of its map anyway). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
 colour, **B** finish, **N** a coat instead. With the torque wrench or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
 back up, red in but slack (`Teardown::Workable`, tested in SimTest/Workshop). The torque wrench's **mouse
@@ -105,8 +105,8 @@ parts show as imported, the coat doesn't show going on, and loose parts have no 
 
 What the sandblaster, primer gun and spray gun leave behind stays on the part where it was done, for
 everyone, after the tool is put down. Sim/Workshop/WorkMap keeps each part's paintable surface as
-points (its .glb paint triangles, SampleTriangles about 3 cm apart, coarser on a big part to stay under
-5000: the same points on every machine), each with three amounts 0..255: Bare, Primer and Paint. A
+points (its .glb paint triangles, SampleTriangles about 2 cm apart since the clip-style rework (3 before),
+coarser on a big part to stay under 9000: the same points on every machine), each with three amounts 0..255: Bare, Primer and Paint. A
 blast raises Bare and cuts primer and paint back where it lands; primer covers paint; paint goes over
 all, in the colour sprayed last.
 
@@ -116,10 +116,10 @@ all, in the colour sprayed last.
 - The host lays it on the part's map (FDIWorkMaps::HostLay) and puts the touched 512-point chunks
   (1536 bytes each) in replicated arrays (FDIWorkChunk, FDIWorkPaint) on UDITeardownComponent (her
   parts and shell) or ADILoosePart. Chunks move with a part when it comes off and goes back on.
-- When nine tenths of a part shows the work on top (a blast: eight tenths, `BlastAutoDone` in Sim/Workshop/Finish.h, the person 1 Dec 2026), the host finishes the part as a whole. A blast finished at its mark scores as whole (`AutoDoneQuality`: no rust left) and the host fills the rest of its work map bare
+- When eight tenths of a part shows the work on top (a blast, primer or paint: `AutoDoneShare` in Sim/Workshop/Finish.h, the person 1 Dec 2026), the host finishes the part as a whole. A pass finished at its mark scores as whole (`AutoDoneQuality`: a blast leaves no rust; a primer or paint coat keeps only what its runs and dry spray cost it) and the host fills the rest of its work map done
   (UDIWorkshopHands::HostFinishJob, also the path for the sprayer's E): once per job until other
   work is laid on it, or the weather changes it.
-- Every machine lays the chunks into its own maps and draws them (WorkAtlas: up to 48 cubes a side,
+- Every machine lays the chunks into its own maps and draws them (WorkAtlas: up to 64 cubes a side,
   slices side by side in one BGRA texture). M_DIVehiclePaint reads it (WorkMask, WorkOrigin, WorkDims,
   WorkAtlas, WorkVoxel, WorkOn, PaintColor, PaintRough, PaintMetal, BareColor, PrimerColor) and sets
   bareHere, primedHere and paintedHere (0..1 a pixel) for the rust drawing.
@@ -181,6 +181,52 @@ wrench".
   at half its torque it climbs, lights four LEDs, beeps and leaves the bolt slack; set to its torque and
   held again it beeps and the bolt is done.
 
+## Blasting, priming and painting like the clip (anywhere in the shed)
+
+The person, 1 Dec 2026, with a clip of a restoration game (`/mnt/project-files/Reshine ... .mp4`): "can you
+create this sort of experience for sandblasting, priming and painting? To replace the one we have. We should
+be able to do this from anywhere in the shed", and the blast and paint rooms "can go". In the clip a rusty
+part floats at eye level and is turned freely, and the stream strips it exactly where it lands, in
+soft-edged strokes.
+
+- **Held up to work on.** Carrying a loose part, the kit lets the sandblaster, primer gun and spray gun out
+  with it (`UDIKitComponent::SetHandsBusy`'s Tools; **8**, **9**, **0**), and the part comes up in front of
+  the eyes (`UDIWorkshopHands::WorkHolding`, `ShowHold`; the maths in `Sim/Workshop/HoldPose.h`, tested):
+  its box middle 10 cm under the eye, its broadest face to you, its near face about 38 cm off (55 .. 150 cm).
+  **Right mouse** held and the mouse (or the pad's right stick) turns it about your up and right
+  (`TurnHeld`; look input is ignored meanwhile); the **mouse wheel** brings it nearer or further. The hold
+  faces where you faced when you held it up (`DragYaw`): looking about sweeps the aim over the part, and
+  only turning more than 40 degrees away brings it round with you. **1** puts the gun away (carried again),
+  1 again lets go; **G** puts it down; left mouse sprays and never puts it down. Every machine draws it:
+  the holder's machine sends the turn, distance and yaw ten times a second (`ServerHoldPose`), the others
+  ease to them (`HoldTurnRep`, `HoldDistRep`, `HoldYawRep`, not back to the holder), and each sets the
+  part's place in the holder's hands (`ADILoosePart::SetHeldPose`).
+- **One stroke system.** The primer and spray guns have the blaster's way now (`Tool::Sprayer()`, `bEven`):
+  a soft-edged fan, no sweet spot, no runs, no dry spray; each pass builds the coat. There is no gauge;
+  the prompt says only how far it has got. A part finishes itself at 80 % (all three).
+- **Finer.** Work map points 2 cm apart (up to 9000 a part), the job's cubes 1.5 cm (up to 64 a side),
+  the drawn work map up to 64 cubes a side.
+- **Big parts in place.** Her shell, a cab, a frame, a part still on her or too heavy to lift: the same
+  gun on it where it stands, as before.
+- **The jets** (`Workshop/DISprayFx`, every machine): every firing tool's grit, dust, droplets and mist
+  drawn by `Jet/ADIJetFx` (Sim/Jet), meeting the sprayer's own hit on the part, or a trace elsewhere.
+- **What comes off piles up** (`Sim/Jet/Pile`, drawn by `Workshop/DISprayFx`, `/Game/Rooms/M_JetPile` from
+  `Tools/jet/ue_jet.py`): every grit streak that meets the work drops spent grit and the rust it took off
+  under it on the floor, and every paint droplet a little overspray. The floor is gridded in 6 cm squares,
+  one heap each, which spill into their neighbours past 4 cm high, so a long blast makes a spreading mound.
+  Heaps left alone for 3 minutes go over the next 4. There are never more than 700, drawn as squashed
+  spheres on one instanced mesh and redrawn 4 times a second while they change. They're cosmetic: every
+  machine heaps its own and nothing is saved. SimTest/Jet tests it, and DIBlasterTest checks that a blast
+  leaves a drawn pile.
+- **Richer layers in `M_DIVehiclePaint`** (`Tools/ue_build_workshop.py`): a blast's feathered edge scours
+  the old paint pale; lightly blasted steel keeps rust in its pits until the blast has gone over it enough;
+  a first light pass of primer or paint is a speckled mist; and paint laid on thickest is a touch deeper.
+  The wet gloss while you spray is `M_SprayCoat`'s.
+- **The rooms went**: Sim/Rooms (but its Jet, now Sim/Jet), Rooms/ (but DIJetFx, now Jet/), Tools/rooms,
+  Data/Rooms, their two upgrades and their models, their help topic and `rooms_test.ps1`; the booth's
+  finish (`Job.bBooth`) with them. The barn's back wall is whole again and the estate's obstacles behind
+  it are gone. The jets' materials stay at `/Game/Rooms` (`Tools/jet/ue_jet.py`).
+
 ## Z-fighting
 
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of
@@ -192,8 +238,11 @@ geometry. The wet coat while spraying is an overlay material on the same mesh (T
 `SimTest/Workshop/workshop_test.cpp`: every kind's register reads; the Ranger's door, cab side, wings,
 engine and wheel go by the rules above; **every kind strips to her frame and goes back together**; the
 finish rules; spraying a test plate (good passes cover, close and slow runs, far lands dry) and blasting
-one (the same cut close in and further off, no pitting, nothing dry, nothing past its reach); a real
-part's mesh (the Ranger's door) read from its .glb and set up for a spray job.
+one (the same cut close in and further off, no pitting, nothing dry, nothing past its reach); priming and
+painting it stroke by stroke (no sweet spot, no runs, each pass builds, soft at a stroke's edges, only where
+pointed); holding a part up (its face to you, its middle at the hold point however turned, turning about
+your axes, the wheel's reach, looking about leaves it put); a real part's mesh (the Ranger's door) read
+from its .glb and set up for a spray job.
 
 In the game, `Tools/blaster_test.ps1` (`-DIBlasterTest`, `Workshop/DIBlasterTest.h`) runs a host and a
 guest on one PC: each takes the blaster (8) to a wing, blasts, lets go, blasts and puts it away (1) with
@@ -204,6 +253,13 @@ with the button down left it going for everyone, its loop sounding for good. Now
 stops it any frame no spray tool worked it, `SetTool` stops it, the host stops one left going with no
 spray tool in hand, and `Firing` isn't replicated back to its owner (`COND_SkipOwner`). The loop is
 attenuated (full to 4 m, gone by 30 m).
+
+Since the clip-style rework the same check goes on (each player, wherever they stand): picks the wing up,
+takes the blaster out with it (8: held up in front of the eyes), turns it 90 degrees, looks 20 degrees
+across (the wing stays put), blasts it all over, turning it round, until it finishes itself at 80 %
+(60 fps or better when alone), then primes it (9) and paints it (0) the same way, puts the gun away (1:
+carried again, not dropped) and puts it down (G). The host also fails unless it saw the guest's wing held
+up in front of the guest.
 
 ## Wheel nuts
 
@@ -240,6 +296,22 @@ files use. The torque check's `wheel` step names her wheel `Wheel0` itself.
 by four or more nuts on one circle, its nuts' torque is in the wrench's range, the nut drawn covers the
 wheel model's stud, and no Unreal code hands a part's FName to the rules by its own spelling. The Thane runs
 on tracks, and the Sixty's wheels have no models yet (nothing to take off): both are listed, not failed.
+
+## A wheel off and on
+
+The person (0.8.0): "it seems like the wheels can be unbolted but not removed". With the torque wrench in
+hand, the click did nothing once a wheel's last nut was out. Only empty hands (key 1) could lift a part off,
+and nothing said so, or that the corner had to be jacked clear first. Now, with the wrench or screwdriver in
+hand, once every fixing of a part is out, its line says "Left mouse: take off the ..." and a click lifts it
+off as empty hands do (`UDIWorkshopHands::UseBolts`). Or the line says what stops it: "Jack that corner up
+first", or "Pump the jack higher: her wheel still takes her weight" when it is jacked but not yet clear
+(`UDITeardownComponent::TakeOffRefusal`). Carried back, its place glows and a click puts it on with its nuts
+out, to be done up with the wrench.
+
+Checks: SimTest's "Wheel nuts" takes every road wheel of every machine off and puts it on again (it stays on
+until jacked clear). `Tools/torque_test.ps1` (run by `Tools/release/package.ps1` on every package) plays it
+with the player's own keys on a Ranger: `wheel-stays` (all the nuts out, on the floor, the click leaves it on),
+`wheel-jack`, `wheel-off` (left mouse with the wrench in hand) and `wheel-on`.
 
 ## The name over the ring
 

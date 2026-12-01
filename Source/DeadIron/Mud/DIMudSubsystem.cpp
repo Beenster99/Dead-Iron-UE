@@ -94,6 +94,31 @@ void UDIMudSubsystem::ShedAt(const FVector& WorldAt, const FVector& VelMs, bool 
 	MudFling.Shed(DITruckFrame::FromUnreal(WorldAt), DirFromUnreal(VelMs), bGlob);
 }
 
+bool UDIMudSubsystem::Daub(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal)
+{
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			FMudBody& B = *It.Value.Body;
+			const V3 At = B.ToLocal(DITruckFrame::FromUnreal(WorldAt)), N = B.DirToLocal(DirFromUnreal(WorldNormal));
+			for (int32 I = 0; I < 12; ++I) B.Coat.Strike(At, N, N * -2.0, 0.08, true, 0.8);
+			return true;
+		}
+	return false;
+}
+
+double UDIMudSubsystem::ThickAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			const FMudBody& B = *It.Value.Body;
+			const V3 N = B.DirToLocal(DirFromUnreal(WorldNormal));
+			return B.Coat.ThickAt(DeadIronSim::MudCoatLayout::FaceOf(N), B.ToLocal(DITruckFrame::FromUnreal(WorldAt)));
+		}
+	return -1.0;
+}
+
 bool UDIMudSubsystem::Plaster(const ADITruck* Truck, int32 Globs)
 {
 	for (auto& It : Trucks)
