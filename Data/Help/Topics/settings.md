@@ -33,7 +33,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Start date** / **Date** | Day, month and year: the sun, the moon, the season and the leaves follow it. **Reset** goes back to 7 September 2026 |
 | **Start time** / **Time of day** | Drag for any hour; Left / Right steps half an hour |
 | **Day/night cycle** | Off: the sun stays where it is |
-| **Day length** | Real time for a whole day, 10 minutes to 24 hours (Dead Iron's is 30 minutes) |
+| **Day length** | Real time for a whole day, 10 minutes to 24 hours. The game starts on **24 hours (real time)**; Dead Iron's own is 30 minutes |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
 | **Hints and prompts** | The box above the tools that says which key or button does what, shown in the controls you touched last (keyboard, Xbox or PlayStation pad). On by default; off hides it |
 

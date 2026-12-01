@@ -4,6 +4,7 @@
 #include "Front/FrontRules.h"
 #include "Weather/EstateWeather.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -18,6 +19,8 @@ int main()
 	SIMTEST_NEAR(TimeScaleFor(1440), 30.0 / 1440.0, 1e-9, "a real day's length");
 	for (int M : DayLengths()) SIMTEST_CHECK(DayMinutesFor(TimeScaleFor(M)) == M, "each day length comes back from its speed");
 	SIMTEST_CHECK(DayMinutesFor(1.0) == DeadIronDayMinutes, "speed 1 shows as 30 minutes");
+	SIMTEST_CHECK(DefaultDayMinutes == 1440, "the game's day is 24 real hours by default");
+	SIMTEST_CHECK(std::find(DayLengths().begin(), DayLengths().end(), DefaultDayMinutes) != DayLengths().end(), "the default day length is one the slider offers");
 
 	SIMTEST_SECTION("Dates");
 	SIMTEST_CHECK(DayOfYear(2026, 9, 7) == 250, "7 September 2026 is the calendar's start day (250)");
