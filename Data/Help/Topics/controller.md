@@ -43,6 +43,8 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **RT** | Pressure washer gun in hand: spray (held) |
 | **LT** | At the winch's control box: pay out (held) |
 | **LB + D-pad up** | Backpack open / closed (D-pad left / right picks, A takes it) |
+| **LB + D-pad left** | Spray gun in hand: previous colour |
+| **LB + D-pad right** | Spray gun in hand: next colour |
 | **Menu** | The menu |
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |

@@ -10,10 +10,9 @@ and stay in /Game/Rooms so a PC that has them keeps them. Run in the editor (any
   /Game/Rooms/M_JetPuff     dust, overspray mist and water mist (instanced spheres): the same, soft to
                             its rim and faded where it meets a wall or the floor (depth fade), so no hard
                             edge shows
-  /Game/Rooms/M_JetPile     what comes off the work and piles up under it (Workshop/DISprayFx, Sim/Jet/
-                            Pile: instanced spheres squashed to low domes): opaque, grainy, rough, colour
-                            from custom data 0..2; a thin dusting (3 low) lets a little of the floor's
-                            dull show through its grain (dithered, so it stays opaque)
+  /Game/Rooms/M_JetPile     what comes off the work and lands under it (Workshop/DISprayFx, Sim/Jet/Pile:
+                            one flat disc a heap): a fine speckle of 2 mm specks (masked), as many as
+                            custom data 3 says, thinning to the disc's rim; colour from custom data 0..2
 
 Ends "[DeadIron] rooms assets PASS" or "[DeadIron] rooms assets FAILED: ...".
 """
@@ -123,13 +122,23 @@ PUFF = "\n".join([
 
 
 PILE = "\n".join([
-    # Grit and dust in a heap: grainy (a fine speckle in its colour, from where it lies), and where
-    # it's only a dusting, holes in it (dithered, so it's opaque and casts no sort fight with the floor).
-    "float3 q = floor(P * 0.9);",
-    "float h = frac(sin(dot(q, float3(12.9898, 78.233, 37.719))) * 43758.5453);",
-    "float grain = 0.82 + 0.36 * h;",
-    "float keep = step(h * 0.85, saturate(A) + 0.15);",
-    "return float4(float3(R, G, B) * grain, keep);",
+    # Dust and overspray as a fine speckle (the person, 0.9.0: "super fine spray, not great globs"): the
+    # floor under the disc cut into squares `speck` cm across (Sim/Jet/Pile.h Speck, checked by
+    # SimTest/Jet), a round speck somewhere in each, kept or not by the heap's cover (A), thinning out to
+    # the disc's rim. Squares in the world's frame, so neighbouring discs speckle as one.
+    "float speck = 0.2;",
+    "float2 w = P.xy / speck;",
+    "float2 q = floor(w);",
+    "float h = frac(sin(dot(q, float2(12.9898, 78.233))) * 43758.5453);",
+    "float2 j = frac(sin(float2(dot(q, float2(39.35, 11.13)), dot(q, float2(26.65, 91.71)))) * 24634.6345);",
+    "float2 c = q + 0.3 + 0.4 * j;",
+    "float dot2 = length(w - c);",
+    "float rad = 0.22 + 0.16 * h;",
+    "float rim = saturate(length(UV - 0.5) * 2.0);",
+    "float cover = saturate(A) * (1.0 - rim * rim) * (1.0 - rim);",
+    "float keep = step(h, cover) * step(dot2, rad);",
+    "float shade = 0.8 + 0.4 * frac(h * 7.31);",
+    "return float4(float3(R, G, B) * shade, keep);",
 ])
 
 
@@ -143,10 +152,12 @@ def pile_material():
     try_set(m, "used_with_instanced_static_meshes", True)
     cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(4)]
     wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 520)
-    c = custom(m, -650, 200, PILE, ["R", "G", "B", "A", "P"])
+    uv = expr(m, unreal.MaterialExpressionTextureCoordinate, -1100, 620)
+    c = custom(m, -650, 200, PILE, ["R", "G", "B", "A", "P", "UV"])
     for k, n in enumerate(("R", "G", "B", "A")):
         mel.connect_material_expressions(cd[k], "", c, n)
     mel.connect_material_expressions(wp, "", c, "P")
+    mel.connect_material_expressions(uv, "", c, "UV")
     rgb = expr(m, unreal.MaterialExpressionComponentMask, -350, 100, r=True, g=True, b=True, a=False)
     mel.connect_material_expressions(c, "", rgb, "")
     a = expr(m, unreal.MaterialExpressionComponentMask, -350, 300, r=False, g=False, b=False, a=True)

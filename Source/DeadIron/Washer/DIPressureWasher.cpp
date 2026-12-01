@@ -38,6 +38,8 @@ const FVector NozzleOnGun(0.0, 73.6, 2.2);
 const FVector SwivelOnGun(0.0, -7.5, -15.0);   // where the hose comes into the grip's foot
 // The gun in hand: low and right of the eye.
 constexpr double HandAhead = 34.0, HandRight = 17.0, HandDown = 24.0;
+// (Her band mud washed off a m² at full dirt, as so much full coat: what's thrown off her for it.)
+constexpr double BandMudCoat = 0.35;
 const TCHAR* LancePath = TEXT("/Game/Shed/Props/washer_lance/SM_washer_lance.SM_washer_lance");
 
 FRotator ViewOf(const APawn* P)
@@ -607,7 +609,8 @@ void ADIPressureWasher::Spraying(float Dt)
 			const DeadIronWash::WashTuning& T = UDIWashSubsystem::Tune();
 			const double Keep = FMath::Max(0.0, 1.0 - 1.5 * T.Rate * Dt);
 			// (A zero-degree jet's patch: 0.375 m round with the washer's numbers, so a look at her body leaves her wheels.)
-			const double Took = Mud->ScrubAt(H.Truck.Get(), H.At, H.Normal, T.SpotM + T.FadeM * 0.25, Keep);
+			double Band = 0.0;
+			const double Took = Mud->ScrubAt(H.Truck.Get(), H.At, H.Normal, T.SpotM + T.FadeM * 0.25, Keep, &Band) + Band * BandMudCoat;
 			FlecksOwed = FMath::Min(FlecksOwed + Took * T.FlecksPerCoat, 60.0);
 			GlobsOwed = FMath::Min(GlobsOwed + Took * T.GlobsPerCoat, 8.0);
 			// Off the face, back along the jet and spread wide, the speed of a jet's spray (m/s).

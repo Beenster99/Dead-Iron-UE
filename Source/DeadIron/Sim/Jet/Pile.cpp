@@ -14,8 +14,10 @@ constexpr double Foot = Pile::Cell * Pile::Cell * Fill;
 
 double Heap::Height() const { return std::fmin(Pile::MaxHeight, Amount / Foot); }
 
-// A thin dusting spreads a little past its square; a heap fills it and overlaps its neighbours.
-double Heap::Radius() const { return Pile::Cell * (0.55 + 0.35 * std::fmin(1.0, Height() / Pile::MaxHeight)); }
+// Its disc reaches well past its square, thinning to its rim, so neighbours blend and no grid shows.
+double Heap::Radius() const { return Pile::Cell * (0.9 + 0.3 * std::fmin(1.0, Height() / Pile::MaxHeight)); }
+
+double Heap::Cover() const { return Pile::MostCover * (1.0 - std::exp(-Amount / Pile::DenseAt)); }
 
 double Pile::Rand()
 {

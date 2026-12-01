@@ -68,7 +68,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.34,
  "mass": 55000,
- "triangles": 4318,
+ "triangles": 4114,
  "zFighting": {
   "found": 0,
   "foundArea": 0,
@@ -330,7 +330,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 1422,
+   "triangles": 1218,
    "pivot": [
     0,
     0,
@@ -402,7 +402,19 @@
      "metallic": 1,
      "roughness": 0.55
     }
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -1.907,
+     0.9,
+     -3.77
+    ],
+    "max": [
+     1.93,
+     1.7694,
+     3.0642
+    ]
+   }
   },
   {
    "id": "guardL",

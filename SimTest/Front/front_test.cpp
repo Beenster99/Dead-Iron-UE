@@ -6,7 +6,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <regex>
+#include <sstream>
 #include <string>
+#include <vector>
 
 using namespace DeadIronFront;
 using namespace DeadIronSim;
@@ -114,6 +119,64 @@ int main()
 		SIMTEST_CHECK(Clash(P, 3, {"Work|Interact"}).empty(), "Dead Iron's Work and Interact may share A");
 		P[2].Keys[2] = "padD:Gamepad_Special_Right";
 		SIMTEST_CHECK(Clash(P, 2) == "Help", "a driving button on Help's driving one clashes");
+	}
+
+	SIMTEST_SECTION("The game's default keys: no two actions share one where both are used");
+	{
+		// (0.9.0: the spray gun said Z for its colour, and Z lies you down.) Every action's default keys
+		// and pad buttons, read from Game/DIKeys.cpp's table, by the same rule and the same list of pairs
+		// meant to share as FDIKeys::Clash: walking, lying down, the menus, the hot bar and every tool.
+		std::ifstream F("Source/DeadIron/Game/DIKeys.cpp");
+		std::stringstream SS;
+		SS << F.rdbuf();
+		const std::string Src = SS.str();
+		std::vector<std::string> Allowed;
+		std::smatch AM;
+		if (std::regex_search(Src, AM, std::regex("std::vector<std::string> Allowed = \\{([^}]*)\\}")))
+		{
+			const std::string List = AM[1].str();
+			const std::regex Q("\"([^\"]+)\"");
+			for (std::sregex_iterator It(List.begin(), List.end(), Q), End; It != End; ++It) Allowed.push_back((*It)[1].str());
+		}
+		SIMTEST_CHECK(Allowed.size() >= 5, "read the pairs meant to share");
+		const std::regex Row(
+			"\\{TEXT\\(\"(\\w+)\"\\), TEXT\\(\"(?:[^\"\\\\]|\\\\.)*\"\\), (FD|F|D), \\w+, \\{(?:EKeys::(\\w+)|FKey\\(\\)), (?:EKeys::(\\w+)|FKey\\(\\))\\}, "
+			"\\{(PAD_\\((\\w+)\\)|LB_\\((\\w+)\\)|NO_), (PAD_\\((\\w+)\\)|LB_\\((\\w+)\\)|NO_)\\}\\},");
+		std::vector<FBinding> All;
+		for (std::sregex_iterator It(Src.begin(), Src.end(), Row), End; It != End; ++It)
+		{
+			const std::smatch& M = *It;
+			FBinding B;
+			B.Id = M[1].str();
+			B.Where = M[2].str() == "FD" ? Both : M[2].str() == "D" ? Drive : Foot;
+			for (int S = 0; S < 2; ++S) B.Keys.push_back(M[3 + S].matched ? M[3 + S].str() : std::string());
+			for (int S = 0; S < (B.Where == Both ? 2 : 1); ++S)
+			{
+				const std::string Plain = M[6 + S * 3].str(), Lb = M[7 + S * 3].str();
+				if (Plain.empty() && Lb.empty()) continue;
+				const bool bDriving = B.Where == Drive || S == 1;
+				B.Keys.push_back(std::string(bDriving ? "padD:" : "padF:") + (Lb.empty() ? Plain : "LB+" + Lb));
+			}
+			All.push_back(B);
+		}
+		SIMTEST_CHECK(All.size() > 60, "read the game's action table");
+		int Clashes = 0;
+		for (size_t I = 0; I < All.size(); ++I)
+		{
+			const std::string Other = Clash(All, I, Allowed);
+			if (Other.empty()) continue;
+			std::printf("       %s shares a default key or button with %s\n", All[I].Id.c_str(), Other.c_str());
+			++Clashes;
+		}
+		SIMTEST_CHECK(Clashes == 0, "no clashes");
+		bool bZLies = false, bColourPad = false;
+		for (const FBinding& B : All)
+		{
+			if (B.Id == "Lie") bZLies = B.Keys[0] == "Z";
+			if (B.Id == "ColourNext") bColourPad = B.Keys.size() > 2;
+		}
+		SIMTEST_CHECK(bZLies, "Z lies down, so no tool may use it");
+		SIMTEST_CHECK(bColourPad, "the spray gun's colour has a pad button too");
 	}
 
 	return SimTest::Finish("front_test");

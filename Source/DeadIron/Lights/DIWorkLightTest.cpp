@@ -509,12 +509,18 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADITruck* T = Truck.Get();
 		ADIWorkLight* U = Light(TEXT("under"));
 		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
-		// Beside her (her right, else her left), facing her middle, the light between.
+		// Beside her (one side, else the other: across her shorter axis), facing her middle, the light between. It
+		// goes in under her only as far as beside the shed's inspection pit, which runs down the bay's middle
+		// between her wheels (Data/Shed/layout.json "pit", 90 cm wide): 0.9.0 build 16 slid it out over the pit,
+		// with no floor under it.
 		const FVector Mid = T->GetActorTransform().TransformPosition(B.GetCenter());
-		FVector Side = T->GetActorTransform().TransformVectorNoScale(FVector(1, 0, 0));
+		const bool bAcrossY = B.GetExtent().X >= B.GetExtent().Y;
+		FVector Side = T->GetActorTransform().TransformVectorNoScale(bAcrossY ? FVector(0, 1, 0) : FVector(1, 0, 0));
 		Side.Z = 0;
 		Side.Normalize();
-		const float Half = float(B.GetExtent().X);
+		const float Half = float(bAcrossY ? B.GetExtent().Y : B.GetExtent().X);
+		const float In = FMath::Max(62.f, Half - 35.f);   // from her middle: clear of the pit's edge (45) by the tray's half
+		From = FVector(Half + 120.f - In, In, Half);
 		FVector Stand = FVector::ZeroVector;
 		for (int32 Try = 0; Try < 2; Try++)
 		{
@@ -551,9 +557,9 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		ADIWorkLight* U = Light(TEXT("under"));
 		if (U->Pusher() != P) return Fail(TEXT("under"), TEXT("couldn't take hold of the under light"));
-		H->Adjust(U, 5);
-		H->Adjust(U, 5);
-		H->Adjust(U, 5);
+		// Slid out with the wheel to beside the pit under her (From.X: how far in front of them that is).
+		const int32 Notches = FMath::RoundToInt((From.X - U->ReachCm()) / float(DeadIronLights::SlideStepCm));
+		if (Notches != 0) H->Adjust(U, Notches);
 		Next();
 		return;
 	}
@@ -564,8 +570,9 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADITruck* T = Truck.Get();
 		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
 		const FVector Local = T->GetActorTransform().InverseTransformPosition(U->GetActorLocation());
-		if (U->ReachCm() < U->Info()->SlideMaxCm - 1.0) return Fail(TEXT("under"), FString::Printf(TEXT("it slid only to %.0f cm"), U->ReachCm()));
-		if (FMath::Abs(Local.X - B.GetCenter().X) > B.GetExtent().X - 30.f || FMath::Abs(Local.Y - B.GetCenter().Y) > B.GetExtent().Y - 30.f)
+		if (FMath::Abs(U->ReachCm() - From.X) > float(DeadIronLights::SlideStepCm))
+			return Fail(TEXT("under"), FString::Printf(TEXT("the wheel slid it to %.0f cm, not %.0f"), U->ReachCm(), From.X));
+		if (FMath::Abs(Local.X - B.GetCenter().X) > B.GetExtent().X - 20.f || FMath::Abs(Local.Y - B.GetCenter().Y) > B.GetExtent().Y - 20.f)
 			return Fail(TEXT("under"), FString::Printf(TEXT("it isn't under her (her frame %s, her box %s)"), *Local.ToCompactString(), *B.ToString()));
 		FString Why;
 		if (!Upright(U, Why)) return Fail(TEXT("under"), Why);
@@ -739,7 +746,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (L->HasPower() || L->HostSwitch(false)) return Fail(TEXT("generator"), TEXT("the generator stopped, the light can still be switched"));
 		if (L->PlugAt() != uint8(DeadIronLights::EPlugAt::Generator)) return Fail(TEXT("generator"), TEXT("stopping the generator pulled the plug out"));
 		// Nearly dry, running: it runs dry and stops by itself.
-		Pw->HostSet(G, 0.0004f, true);
+		// (A few seconds' diesel at the light's load: 0.9.0 build 16 gave it 0.0004 l, 4 s at 100 W, and looked at 2 s.)
+		Pw->HostSet(G, 0.0001f, true);
 		Next();
 		return;
 	}
@@ -749,6 +757,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		AActor* G = Generator.Get();
 		const FDIGenerator* GS = Pw->StateOf(G);
+		if (GS && GS->bRunning && StepAge < 10.0) return;   // (it runs dry within a few seconds)
 		if (!GS || GS->bRunning || GS->FuelL > 0.f) return Fail(TEXT("generator"), TEXT("it didn't run dry and stop"));
 		FString Say;
 		if (Pw->HostToggle(G, Say)) return Fail(TEXT("generator"), TEXT("it started with an empty tank"));

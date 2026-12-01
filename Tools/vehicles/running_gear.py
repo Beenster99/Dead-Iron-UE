@@ -33,6 +33,12 @@ def r4(v):
     return [round(float(x), 4) + 0.0 for x in v]
 
 
+def box(p):
+    """Her part's box as Dead Iron drew it (Tools/vehicles/baked_parts.py keeps it as wholeBounds when it
+    takes an old copy of one of our parts out of the mesh)."""
+    return p.get('wholeBounds', p['bounds'])
+
+
 def family_kg(prices, kind, stem, fallback):
     slot = prices.get('kinds', {}).get(kind, {}).get('slots', {}).get(stem)
     if not slot:
@@ -86,20 +92,20 @@ def rework(m, prices):
         mass = family_kg(prices, kind, 'axle', 280)
         more = {'on': [s['id'] for s in own], 'axle': n}
         if mass > 150:
-            more['eye'] = r4([0, (a['bounds']['max'][1] - a['pivot'][1]) * 0.6, 0])
+            more['eye'] = r4([0, (box(a)['max'][1] - a['pivot'][1]) * 0.6, 0])
         base(a, names[n] if not trailer or len(axles) > 1 else 'Axle', mass, bolts, **more)
         for w in wheels:
             if abs(w['pivot'][2] - az) < NEAR and a['id'] not in w.setdefault('on', []):
                 w['on'].append(a['id'])
         for k, s in enumerate(own):
             side = 'left' if s['pivot'][0] > 0 else 'right'
-            b, pv = s['bounds'], s['pivot']
+            b, pv = box(s), s['pivot']
             y = b['max'][1] - pv[1] - 0.02
             base(s, '%s spring, %s' % (names[n].replace(' axle', ''), side), family_kg(prices, kind, 'spring', 45),
                  [[0, y, b['max'][2] - pv[2] - 0.03], [0, y, b['min'][2] - pv[2] + 0.03]], side=side)
 
     for s in shafts:
-        b, pv = s['bounds'], s['pivot']
+        b, pv = box(s), s['pivot']
         # The axle it drives: the one nearest either of its ends.
         ends = [b['max'][2], b['min'][2]]
         best = min(((abs(e - a['pivot'][2]), i, a) for a in axles for i, e in enumerate(ends)), key=lambda t: t[0])

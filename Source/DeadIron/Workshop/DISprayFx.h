@@ -7,7 +7,8 @@
 //
 // What comes off the part lands under it and piles up (the clip's grit and rust on the mat): spent grit
 // with the rust it took off in a red-brown mound under a blast, a dusting of the colour under priming and
-// painting (Sim/Jet/Pile). Low domes on one instanced mesh, opaque /Game/Rooms/M_JetPile
+// painting (Sim/Jet/Pile). A fine speckle of 2 mm specks, flat on the floor: one disc a heap on one
+// instanced mesh, opaque /Game/Rooms/M_JetPile
 // (Tools/jet/ue_jet.py), redrawn a few times a second while it changes; they settle and go a few minutes
 // after the work stops. Every machine heaps its own from the jets it draws; never saved.
 #pragma once
@@ -41,6 +42,18 @@ public:
 	double PiledNow() const { return Piles.Total(); }
 	int32 HeapsNow() const { return int32(Piles.Heaps().size()); }
 	int32 HeapsDrawn() const { return Drawn; }
+	// Every heap lies on the ground (the shed's floor or the yard, never in the air or on her): for the checks.
+	bool PileOnGround(FString& OutWhy) const;
+	// The furthest a heap lies from P across the ground (cm), for the checks; 0 with none.
+	double PileReach(const FVector& P) const
+	{
+		double Most = 0.0;
+		for (const DeadIronJet::Heap& H : Piles.Heaps()) Most = FMath::Max(Most, FVector2D(H.At.x - P.X, H.At.y - P.Y).Size());
+		return Most;
+	}
+	// The world's static ground under At (within MaxFall), facing up: what dust settles on.
+	bool GroundUnder(const FVector& At, double& OutZ) const;
+	static constexpr double MaxFall = 400.0;
 
 private:
 	// Each firing tool's jet (the actors are the world's; these only find them again).

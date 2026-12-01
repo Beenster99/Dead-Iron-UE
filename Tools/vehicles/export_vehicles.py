@@ -50,6 +50,8 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'Data', 'Vehicles'))
     ap.add_argument('--sounds-out', default=os.path.join(ROOT, 'Data', 'Sounds', 'DeadIron'))
     ap.add_argument('--any-commit', action='store_true', help='run on a checkout that is not at the pinned commit')
+    ap.add_argument('--trace', help="also write <kind>.trace.json here: the line of Dead Iron's src/view/truck/*.ts "
+                    'that drew each triangle (for Tools/vehicles/find_baked_copies.py)')
     a = ap.parse_args()
     di = os.path.abspath(a.dead_iron)
     head = subprocess.run(['git', '-C', di, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
@@ -72,6 +74,9 @@ def main():
         if os.path.isdir(os.path.join(out, k)):
             shutil.rmtree(os.path.join(out, k))
     env = dict(os.environ, DI_UE_OUT=out, DI_UE_KINDS=','.join(kinds), DI_UE_AUDIO_OUT=os.path.join(os.path.abspath(a.sounds_out), 'dead_iron_audio_config.json'))
+    if a.trace:
+        os.makedirs(a.trace, exist_ok=True)
+        env['DI_TRACE_OUT'] = os.path.abspath(a.trace)
     npx = 'npx.cmd' if os.name == 'nt' else 'npx'
     try:
         r = subprocess.run([npx, 'vitest', 'run', '--config', 'tools/.ue-export/vitest.config.ts', '--disable-console-intercept'], cwd=di, env=env, capture_output=True, text=True)

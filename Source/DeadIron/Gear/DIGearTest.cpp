@@ -2,6 +2,7 @@
 
 #include "Components/CapsuleComponent.h"
 #include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
@@ -97,6 +98,7 @@ bool ADIGearTest::LookAt(AActor* A, float Dist)
 {
 	ADICharacter* P = Player();
 	if (!P || !A) return false;
+	NoRoom.Reset();
 	FVector Mid, Half;
 	A->GetActorBounds(false, Mid, Half);
 	// From whichever side has room to stand (the four ways round it).
@@ -106,7 +108,13 @@ bool ADIGearTest::LookAt(AActor* A, float Dist)
 	{
 		const FVector Stand(Mid.X + Dir.X * (Dist + FMath::Max(Half.X, Half.Y)), Mid.Y + Dir.Y * (Dist + FMath::Max(Half.X, Half.Y)), Mid.Z - Half.Z + HalfH + 2.f);
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearTestStand), false, P);
-		if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q)) continue;
+		TArray<FOverlapResult> In;
+		if (GetWorld()->OverlapMultiByChannel(In, Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q))
+		{
+			if (NoRoom.IsEmpty() && In.Num() > 0 && In[0].GetActor())
+				NoRoom = FString::Printf(TEXT("%s in the way at %s; its box %s"), *In[0].GetActor()->GetName(), *Stand.ToCompactString(), *FBox(Mid - Half, Mid + Half).ToString());
+			continue;
+		}
 		// And it can be seen from there (0.4.0: a side behind the shed's wall had room to stand, but the wall was in the way).
 		const FVector Eye = Stand + FVector(0, 0, HalfH * 0.8f);
 		FHitResult Sight;
@@ -214,7 +222,7 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		if (!Carried.IsValid()) return Fail(TEXT("found"), FString::Printf(TEXT("nothing to carry among %d pieces"), N));
 		if (!Pushed.IsValid()) return Fail(TEXT("found"), FString::Printf(TEXT("nothing to push among %d pieces"), N));
 		Pass(FString::Printf(TEXT("found (%d pieces; carrying the %s, pushing the %s)"), N, *G->Label(Carried.Get()), *G->Label(Pushed.Get())));
-		if (!LookAt(Carried.Get(), 70.f)) return Fail(TEXT("pickup"), TEXT("no room to stand by it"));
+		if (!LookAt(Carried.Get(), 70.f)) return Fail(TEXT("pickup"), FString::Printf(TEXT("no room to stand by it (%s)"), *NoRoom));
 		Next();
 		return;
 	}
@@ -275,7 +283,7 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		if (!Carried->GetActorEnableCollision()) return Fail(TEXT("putdown"), TEXT("it has no collision put down"));
 		if (!K->HandsEmpty()) return Fail(TEXT("putdown"), TEXT("their hands are still busy"));
 		Pass(TEXT("putdown"));
-		if (!LookAt(Pushed.Get(), 60.f)) return Fail(TEXT("push"), TEXT("no room to stand by it"));
+		if (!LookAt(Pushed.Get(), 60.f)) return Fail(TEXT("push"), FString::Printf(TEXT("no room to stand by it (%s)"), *NoRoom));
 		From = Pushed->GetActorLocation();
 		Next();
 		return;

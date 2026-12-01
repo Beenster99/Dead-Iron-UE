@@ -59,6 +59,12 @@ export function hooksPlugin(): Plugin {
     enforce: 'pre',
     transform(code: string, id: string) {
       const clean = id.replace(/\\/g, '/').split('?')[0];
+      // --trace (export_vehicles.py): each piece remembers the line of src/view/truck/*.ts that drew it.
+      if (process.env.DI_TRACE_OUT && clean.endsWith('/src/view/geometry.ts')) {
+        const from = "g.setAttribute('paint', new THREE.BufferAttribute(new Float32Array(n).fill(paintIndex(paint)), 1));";
+        if (!code.includes(from)) throw new Error('trace: geometry.ts changed');
+        return { code: code.replace(from, from + " g.setAttribute('src', new THREE.BufferAttribute(new Float32Array(n).fill((globalThis as any).__srcId(new Error().stack)), 1));"), map: null };
+      }
       let out = code;
       let changed = false;
       for (const s of SWAPS) {

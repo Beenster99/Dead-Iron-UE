@@ -1216,7 +1216,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		ToolText = CoatIdx >= 0 ? Un(DeadIronWorkshop::Palette::CoatName(Want.Finish))
 							: FString::Printf(TEXT("%s %s"), *Un(DeadIronWorkshop::Palette::Name(Colour)), *Un(DeadIronWorkshop::Palette::FinishName(Want.Finish)));
 	TArray<FString> Lines;
-	Lines.Add(InHand == EDIWorkTool::SprayGun ? FString::Printf(TEXT("%s   Z X: colour   B: finish   N: coat"), *ToolText) : ToolText);
+	Lines.Add(InHand == EDIWorkTool::SprayGun ? FString::Printf(TEXT("%s   {ColourPrev} {ColourNext}: colour   {Finish}: finish   {Coat}: coat"), *ToolText) : ToolText);
 	// What the shed's shelf has of what this uses (Shop/DIShopSubsystem: bought in the parts book).
 	if (const UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
 	{
@@ -1966,12 +1966,14 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 	if (J.Act != DeadIronWorkshop::EAct::Coat && Maps->HostIsDone(Key, J)) return true;
 	const UObject* Ctx = L ? static_cast<const UObject*>(L) : static_cast<const UObject*>(T);
 	// A blast, primer or paint that reached its mark (80 %) counts as all of it: its score as if whole, and
-	// the rest of the part shown done too (its map filled), so nothing is left in patches.
+	// the rest of the part shown done too (its map filled), so nothing is left in patches. The part said
+	// "that'll do" short of it is finished as a whole all the same, so its map fills too: the look never
+	// shows less than the part says it has.
 	const double ShareNow = Maps->Share(Key, J.Act);
-	const bool bWhole = J.Act != DeadIronWorkshop::EAct::Coat && ShareNow >= DeadIronWorkshop::AutoDoneShare(J.Act);
 	J.Quality = (float)DeadIronWorkshop::AutoDoneQuality(J.Act, ShareNow, J.Quality);
-	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
-	if (bDone && bWhole)
+	// (The map first: once the part's finish says it's done, more of the same is refused as "It's already
+	// gloss red", and 0.9.0 left the door's frame white that way.)
+	if (J.Act != DeadIronWorkshop::EAct::Coat)
 		if (const DeadIronWorkshop::WorkMap* M = Maps->Find(Key))
 		{
 			TArray<uint16> AllIdx;
@@ -1981,10 +1983,15 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 				AllIdx.Add(uint16(I));
 				AllAmt.Add(255);
 			}
-			FString Ignore;
-			if (L) L->HostWork(J, AllIdx, AllAmt, Ignore);
-			else T->HostWork(Part, J, AllIdx, AllAmt, Ignore);
+			FString Why;
+			const bool bLaid = L ? L->HostWork(J, AllIdx, AllAmt, Why) : T->HostWork(Part, J, AllIdx, AllAmt, Why);
+			if (!bLaid)
+			{
+				OutText = Why;
+				return false;
+			}
 		}
+	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
 	if (bDone) Maps->HostSetDone(Key, J);
 	// What it used comes off the shed's shelf of supplies (Shop/DIShopSubsystem, Docs/Shop.md).
 	if (bDone)

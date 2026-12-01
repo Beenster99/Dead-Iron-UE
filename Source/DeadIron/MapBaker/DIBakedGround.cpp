@@ -287,7 +287,7 @@ void ADIBakedGround::Plan()
 	{
 		FChunk& C = Chunks[K];
 		const double D = Distance(C.MinX, C.MinZ, C.MaxX, C.MaxZ, Eyes);
-		C.Want = DeadIronSim::GroundStepFor(D, NearMetres);
+		C.Want = DeadIronSim::GroundStepKeep(D, C.Step, NearMetres, KeepMetres);
 		if (C.Want != C.Step && !C.bBuilding) Order.Add({D, K});
 	}
 	Order.Sort([](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key < B.Key; });
@@ -349,10 +349,13 @@ void ADIBakedGround::Apply(const FBuilt& B)
 		UV[K] = FVector2D(M.UV[K * 2], M.UV[K * 2 + 1]);
 	}
 	T.Append(M.Tri.data(), int32(M.Tri.size()));
+	if (C.Step) ++Rebuilds;
 	if (C.Step) Triangles -= C.Comp->GetProcMeshSection(0) ? C.Comp->GetProcMeshSection(0)->ProcIndexBuffer.Num() / 3 : 0;
 	// Collision only at full detail: there are people near it. (The trucks drive on the sim's ground.)
 	C.Comp->CreateMeshSection_LinearColor(0, V, T, N, UV, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), B.Step == 1);
 	Triangles += T.Num() / 3;
+	const bool bShadow = B.Step <= DeadIronSim::GroundStepFor(FMath::Max(0.0, ShadowMetres - 1.0), NearMetres);
+	if (C.Comp->CastShadow != bShadow) C.Comp->SetCastShadow(bShadow);
 	ADIEstate* Estate = ADIEstate::Find(this);
 	// The first chunk brings the base material; ADIEstate makes the shared instance from it and hands it on.
 	if (GroundMaterial && (!Estate || !Estate->GroundMaterial())) C.Comp->SetMaterial(0, GroundMaterial);
