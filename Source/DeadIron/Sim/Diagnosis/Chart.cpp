@@ -177,6 +177,7 @@ bool Charts::AddText(const std::string& FileName, const std::string& Text, std::
 			C.Why = J.Str("why");
 			C.Tool = J.Str("tool");
 			C.Where = J.Str("where");
+			C.Short = J.Str("short");
 			C.Order = int(J.Num("order"));
 			C.Needs = Strings(J.Get("needs"));
 			C.File = FileName;
@@ -186,11 +187,13 @@ bool Charts::AddText(const std::string& FileName, const std::string& Text, std::
 					Answer An;
 					An.Id = AJ.Str("id");
 					An.Say = AJ.Str("say");
+					An.Short = AJ.Str("short");
 					An.bOk = AJ.Bool("ok");
 					C.Answers.push_back(An);
 				}
 			if (!KebabId(C.Id)) Err("check '" + C.Id + "': id must be kebab-case");
 			if (C.Ask.empty() || C.Why.empty()) Err("check " + C.Id + ": needs ask and why");
+			if (C.Short.size() > 26) Err("check " + C.Id + ": short is longer than 26 letters");
 			if (C.Where.empty()) Err("check " + C.Id + ": needs where (the slot or place the board points at)");
 			if (C.Answers.size() < 2 || C.Answers.size() > 6) Err("check " + C.Id + ": wants 2 to 6 answers");
 			int Oks = 0;
@@ -446,5 +449,28 @@ CardView Evaluate(const Charts& C, const Card& K, const Vehicle& V)
 	// (No check left to tell them apart: the board shows them all as suspects; the solver fails it.)
 	Out.State = Best ? ECardState::Asking : ECardState::Several;
 	return Out;
+}
+namespace ChartDetail
+{
+// Cut at a word boundary to at most Most letters, with "..." if anything went.
+std::string ChartCut(const std::string& S, size_t Most)
+{
+	if (S.size() <= Most) return S;
+	size_t At = S.rfind(' ', Most - 3);
+	if (At == std::string::npos || At < Most / 2) At = Most - 3;
+	return S.substr(0, At) + "...";
+}
+} // namespace ChartDetail
+
+std::string ShortAsk(const Check& C) { return C.Short.empty() ? ChartDetail::ChartCut(C.Ask, 26) : C.Short; }
+
+std::string ShortSay(const Answer& A)
+{
+	if (!A.Short.empty()) return A.Short;
+	std::string S = A.Say;
+	const size_t Stop = S.find_first_of(":,(");
+	if (Stop != std::string::npos && Stop > 0) S = S.substr(0, Stop);
+	while (!S.empty() && (S.back() == ' ' || S.back() == '.')) S.pop_back();
+	return ChartDetail::ChartCut(S, 22);
 }
 } // namespace DeadIronDiagnosis

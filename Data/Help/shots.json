@@ -12,7 +12,7 @@
     {"id": "engine-crane", "map": "Yard", "subject": "class:DIEngineCrane", "commands": ["DI.Crane"], "from": [-300, -300, 200], "look": [0, 0, 100], "fov": 60},
     {"id": "noticeboard", "map": "Yard", "subject": "at:", "from": [720, 1360, 190], "look": [1167, 1360, 200], "fov": 60},
     {"id": "work-lights", "map": "Yard", "subject": "at:", "commands": ["di.Clock 23"], "from": [-120, 1080, 175], "look": [-420, 1520, 70], "fov": 65, "wait": 3},
-    {"id": "board-wall", "map": "Estate", "subject": "tag:DIDiagnosisBoard", "from": [0, 230, 60], "look": [0, 0, 50], "fov": 60, "wait": 6},
+    {"id": "board-wall", "map": "Estate", "subject": "tag:DIDiagnosisBoard", "from": [0, 320, 110], "look": [0, 0, 80], "fov": 60, "wait": 6},
     {"id": "board-clipboard", "map": "Estate", "subject": "tag:DIDiagnosisBoard", "from": [70, 120, 75], "look": [88, 0, 60], "fov": 55, "wait": 6},
     {"id": "shed-pit", "map": "Estate", "subject": "tag:DIPitSteps", "from": [-260, 180, 330], "look": [380, 0, -60], "fov": 65, "wait": 4},
     {"id": "estate-yard", "map": "Estate", "subject": "near:DITruck:306000,-187000", "from": [-2500, -2500, 1200], "look": [0, 0, 0], "fov": 70, "wait": 4},

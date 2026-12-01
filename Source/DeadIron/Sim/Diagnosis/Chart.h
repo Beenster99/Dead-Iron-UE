@@ -27,12 +27,14 @@ namespace DeadIronDiagnosis
 struct Answer
 {
 	std::string Id, Say;
+	std::string Short;  // a word or two for the flow chart's arrows (optional: else cut from Say)
 	bool bOk = false;   // what a sound truck gives
 };
 
 struct Check
 {
 	std::string Id, Ask, Why, Tool, Where, File;
+	std::string Short;  // the question in a few words, for the flow chart's diamonds (at most 26 letters)
 	int Order = 0;
 	std::vector<std::string> Needs;
 	std::vector<Answer> Answers;
@@ -153,6 +155,11 @@ struct CardView
 // whose worst answer leaves the fewest suspects in, ties to lower order then id); the whole-chart view
 // is in Useful either way.
 CardView Evaluate(const Charts& C, const Card& K, const Vehicle& V);
+
+// The words for the flow chart: a check's short question (or its ask, cut), an answer's short (or its say,
+// cut at its first ':' or ',', then to a few words).
+std::string ShortAsk(const Check& C);
+std::string ShortSay(const Answer& A);
 
 // Lower case, for ids compared case-insensitively.
 std::string Lower(const std::string& S);

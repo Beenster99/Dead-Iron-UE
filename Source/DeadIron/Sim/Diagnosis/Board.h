@@ -36,7 +36,7 @@ struct Board
 	static constexpr int Bays = 4;
 	static constexpr size_t CasebookMax = 200;
 
-	int Bay = 3;          // the drop-down: bays 1..4 west to east (3 is the truck bay over the pit)
+	int Bay = 2;          // the drop-down: bays 1..4 left to right walking in (2 is the truck bay over the pit)
 	bool bWhole = false;  // the whole chart (advanced), else one question at a time
 	std::vector<BoardCard> Cards;
 	std::vector<CaseEntry> Casebook;   // oldest first

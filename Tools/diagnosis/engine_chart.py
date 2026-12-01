@@ -28,8 +28,38 @@ SYMPTOMS = [
 ]
 
 
+# Each check's few words for the board's flow chart (Docs/Diagnosis.md "The flow chart on the board"; at most
+# 26 letters, SimTest/Diagnosis/flow_test).
+SHORTS = {
+    "spark-coil": "Spark at the coil?",
+    "dist-look": "Cap and rotor?",
+    "lead-look": "Plug leads sound?",
+    "points-look": "Points gap?",
+    "condenser-test": "Condenser on the meter?",
+    "timing-light": "Timing mark?",
+    "carb-strip": "Inside the carb?",
+    "air-filter-look": "Air filter?",
+    "intake-look": "Air hose hissing?",
+    "crack-flow": "Fuel flow at the pipe?",
+    "gauze-look": "Tank gauze?",
+    "injector-bench": "Injector spray?",
+    "oil-gauge": "Oil pressure?",
+    "oil-filter-look": "Inside the oil filter?",
+    "relief-look": "Relief valve free?",
+    "oil-pump-look": "Oil pump gears?",
+    "listen-bottom": "Knock low down?",
+    "listen-top": "Tapping up top?",
+    "listen-exhaust": "Exhaust beat even?",
+    "radiator-bubbles": "Bubbles in the radiator?",
+    "hose-feel": "Hoses hot?",
+    "listen-pump": "Water pump noise?",
+    "belt-give": "Fan belt slack?",
+    "hose-look": "Hoses wet or soft?",
+}
+
+
 def chk(cid, ask, why, tool, where, order, needs, answers):
-    return {"id": cid, "ask": ask, "why": why, "tool": tool, "where": where, "order": order, "needs": needs,
+    return {"id": cid, "ask": ask, "short": SHORTS[cid], "why": why, "tool": tool, "where": where, "order": order, "needs": needs,
             "answers": [dict({"id": a, "say": s}, **({"ok": True} if i == 0 else {})) for i, (a, s) in enumerate(answers)]}
 
 
