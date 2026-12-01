@@ -53,6 +53,12 @@ public:
 
 	// Where a cap sits on its filler (its underside's middle, world, cm) and her up there.
 	bool SeatOf(EDIServicePoint P, FVector& At, FVector& Up) const;
+	// Her open neck with its cap off: a metal rim round a dark bore NeckHeight cm deep (cm), standing NeckLift cm
+	// up from the cap's seat so it shows over her own surface there; and whether it's drawn (for the tests).
+	static constexpr float NeckHeight = 2.6f, NeckLift = 0.3f;
+	static float NeckInner(float CapRadius) { return CapRadius * 0.62f; }
+	static float NeckOuter(float CapRadius) { return CapRadius * 0.76f; }
+	bool NeckShown(EDIServicePoint P) const;
 	// Whether a cap is drawn sat on her now, and whether it is screwing down (for the tests).
 	bool CapShown(EDIServicePoint P) const;
 	bool ScrewingOn(EDIServicePoint P) const;
@@ -67,7 +73,8 @@ private:
 	{
 		EDIServicePoint Point = EDIServicePoint::None;
 		UProceduralMeshComponent* Cap = nullptr;
-		UMeshComponent* Hole = nullptr;
+		UMeshComponent* Hole = nullptr;   // the neck's bore and its floor, dark
+		UMeshComponent* Rim = nullptr;    // the neck's metal rim round it
 		UStaticMeshComponent* Surface = nullptr;
 		UMaterialInstanceDynamic* SurfaceLook = nullptr;
 		bool bWasOpen = false, bSeen = false;
