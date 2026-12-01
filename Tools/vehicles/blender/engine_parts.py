@@ -287,6 +287,75 @@ def bonnet_floor(v, lo, hi):
     return low
 
 
+def body_triangles(kind, names=("fixed", "shell")):
+    """Her frame's and body's triangles as assembled (vehicle.json's frame): what a part must hang clear of."""
+    import struct
+    data = open(os.path.join(VEH, kind, kind + "_assembled.glb"), "rb").read()
+    n = struct.unpack("<I", data[12:16])[0]
+    j = json.loads(data[20:20 + n])
+    off = 20 + n
+    blob = data[off + 8:off + 8 + struct.unpack("<I", data[off:off + 4])[0]]
+
+    def turn(q, v):
+        x, y, z, w = q
+        tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
+        return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+
+    out = []
+
+    def visit(i, at, q):
+        nd = j["nodes"][i]
+        t = turn(q, nd.get("translation", [0, 0, 0]))
+        at2 = (at[0] + t[0], at[1] + t[1], at[2] + t[2])
+        x1, y1, z1, w1 = q
+        x2, y2, z2, w2 = nd.get("rotation", [0, 0, 0, 1])
+        q2 = (w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+              w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2)
+        if "mesh" in nd and nd.get("name") in names:
+            for pr in j["meshes"][nd["mesh"]]["primitives"]:
+                a = j["accessors"][pr["attributes"]["POSITION"]]
+                bv = j["bufferViews"][a["bufferView"]]
+                o, st = bv.get("byteOffset", 0) + a.get("byteOffset", 0), bv.get("byteStride", 12)
+                vs = []
+                for k in range(a["count"]):
+                    r = turn(q2, struct.unpack_from("<3f", blob, o + k * st))
+                    vs.append((at2[0] + r[0], at2[1] + r[1], at2[2] + r[2]))
+                ia = j["accessors"][pr["indices"]]
+                iv = j["bufferViews"][ia["bufferView"]]
+                io = iv.get("byteOffset", 0) + ia.get("byteOffset", 0)
+                fmt, sz = {5121: ("B", 1), 5123: ("H", 2), 5125: ("I", 4)}[ia["componentType"]]
+                idx = [struct.unpack_from("<" + fmt, blob, io + k * sz)[0] for k in range(ia["count"])]
+                out.extend((vs[idx[k]], vs[idx[k + 1]], vs[idx[k + 2]]) for k in range(0, len(idx) - 2, 3))
+        for c in nd.get("children", []):
+            visit(c, at2, q2)
+
+    for i in j["scenes"][0]["nodes"]:
+        visit(i, (0, 0, 0), (0, 0, 0, 1))
+    return out
+
+
+def heights_at(tris, x, z):
+    """Every height (m) at which her surfaces cross the upright line at (x, z), highest first."""
+    ys = []
+    for a, b, c in tris:
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-12:
+            continue
+        u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d
+        v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d
+        if u < 0 or v < 0 or u + v > 1:
+            continue
+        ys.append(a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]))
+    return sorted(ys, reverse=True)
+
+
+def under_tank(kind, f, x, z):
+    """The underside of her fuel tank below its filler f at (x, z): the lowest of her surfaces within 0.9 m
+    under the filler's neck (her tank's bottom skin), or None if nothing is there."""
+    ys = [y for y in heights_at(body_triangles(kind), x, z) if f[1] - 0.9 < y < f[1] - 0.05 and y > 0.3]
+    return min(ys) if ys else None
+
+
 def layout(kind, v, sim, works):
     P = {p["id"]: p for p in v["parts"]}
     E = P["engine"]
@@ -313,7 +382,7 @@ def layout(kind, v, sim, works):
     boxes = [(p["id"], p["bounds"]["min"], p["bounds"]["max"]) for p in v["parts"]
              if p.get("bounds") and not p.get("addon") and p["id"].startswith(solid)]
     return dict(P=P, boxes=boxes, lo=lo, hi=hi, cx=cx, w=w, cyls=cyls, petrol=petrol, s=s, rlo=rlo, rhi=rhi, fan=fan, chg=chg,
-                lift=lift, intake=intake, filler=filler, ep=E["pivot"], cap=bonnet_floor(v, E["bounds"]["min"], E["bounds"]["max"]))
+                lift=lift, intake=intake, filler=filler, kind=kind, ep=E["pivot"], cap=bonnet_floor(v, E["bounds"]["min"], E["bounds"]["max"]))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -457,7 +526,11 @@ def tank_gauze(L):
     s = L["s"]
     f = L["filler"]
     side = 1 if f[0] >= 0 else -1
-    c = (f[0] - side * 0.16, max(0.42, f[1] - 0.48), f[2] + 0.05)
+    x, z = f[0] - side * 0.16, f[2] + 0.05
+    # Hung under her tank's bottom skin, its head's top against it (0.8.0: on the Ranger, Surveyor and Carrier
+    # it was 48 cm under the filler, which is inside the tank, so it and the fuel line's bolt were hidden).
+    under = under_tank(L["kind"], f, x, z)
+    c = (x, max(0.2, under - 0.034) if under is not None else max(0.42, f[1] - 0.48), z)
     p = Part("tankGauze", "Tank gauze", c, 0.6, on=[], opened=False)
     up = (0, 1, 0)
     # The cast head bolted under the tank, the glass bowl, its clamp and the gauze inside the glass.
