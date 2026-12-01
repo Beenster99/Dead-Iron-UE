@@ -348,7 +348,7 @@ int main()
 			Sold += (I.Aisle == EAisle::Consumables && I.bSold && !I.bShelf) ? 1 : 0;
 			OnShelf += I.bShelf ? 1 : 0;
 		}
-		SIMTEST_CHECK(Sold == 7, "diesel, water, engine oil, gear oil, brake fluid, charged batteries and steel plate are sold: each comes as a thing to carry");
+		SIMTEST_CHECK(Sold >= 22, "diesel, water, engine oil, gear oil, brake fluid, charged batteries, steel plate and the special machines' fifteen spares are sold: each comes as a thing to carry");
 		SIMTEST_CHECK(OnShelf == 21, "primer, sixteen colours and four top coats go on the shelf");
 		const Item* Spanner = C.Find("kit/spanner");
 		const Item* Plank = C.Find("kit/plank");

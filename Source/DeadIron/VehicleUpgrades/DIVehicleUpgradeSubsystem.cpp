@@ -1,5 +1,7 @@
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 
+#include "Fix/DIMachineLook.h"
+
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "Game/DISaveGames.h"
@@ -193,6 +195,9 @@ DeadIronVehicleUpgrades::Fitted UDIVehicleUpgradeSubsystem::FittedOn(const ADITr
 	const DeadIronWorkshop::Register* R = C ? C->Reg() : nullptr;
 	if (!R) return F;
 	const DeadIronVehicleUpgrades::Book& B = Upgrades();
+	// (D5) A part that can't work for a fault (a lamp kit's fuse blown, the compressor's coupling split)
+	// gives nothing, on every machine alike (Fix/DIMachineLook's DeadParts): what needs it can't work either.
+	const UDIMachineLook* ML = UDIMachineLook::Of(Truck);
 	for (const DeadIronWorkshop::Place& P : R->Places)
 	{
 		if (P.Upgrade.empty()) continue;
@@ -200,7 +205,8 @@ DeadIronVehicleUpgrades::Fitted UDIVehicleUpgradeSubsystem::FittedOn(const ADITr
 		if (C->IsGone(Part)) continue;
 		const FDIPartFinish* Fin = C->FinishOf(Part);
 		const double W = Fin ? DeadIronVehicleUpgrades::Wear(Fin->Holes, Fin->Bend) : 0.0;
-		F.push_back({P.Upgrade, DeadIronVehicleUpgrades::EffectOf(B.Tune, W)});
+		const bool bDead = ML && ML->DeadParts().Contains(Part);
+		F.push_back({P.Upgrade, bDead ? 0.0 : DeadIronVehicleUpgrades::EffectOf(B.Tune, W)});
 	}
 	return F;
 }

@@ -594,7 +594,9 @@
   "steeringBox": "steeringBox heavy",
   "springs": "springs heavy",
   "dampers": "dampers heavy",
-  "shackles": "shackles heavy"
+  "shackles": "shackles heavy",
+  "winch": "winch front",
+  "pto": "pto"
  },
  "ctis": {
   "inflate": 0.035,

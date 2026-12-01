@@ -1,5 +1,7 @@
 #include "Hitch.h"
 
+#include "Fix/MachineRules.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -321,10 +323,21 @@ static V3 HitchCouplingForce(const HitchMember& T, const HitchMember& O, V3& OnT
 	const V3 Va = HitchVelocityAt(*T.S, A), Vb = HitchVelocityAt(*O.S, B);
 	OnTrailer = A;
 	OnTug = B;
+	// (D5) A worn towing eye's play: the coupling takes no load until it is taken up, then clunks
+	// (Sim/Fix/MachineRules.h CouplingPlay; nothing on a sound one).
+	const double Play = DeadIronFix::Machine::CouplingPlay(*T.S) - DeadIronFix::Machine::SoundPlay;
 	if (Sp.Ball)
 	{
 		// The head held on the ball (as it slides home) by a stiff spring and damper, every way.
-		V3 F = (B + T.H->Slide - A) * Sp.Stiffness + (Vb - Va) * Sp.Damping;
+		V3 Gap = B + T.H->Slide - A;
+		if (Play > 0)
+		{
+			const double G = Gap.Length();
+			if (G <= Play) return V3();
+			if ((Vb - Va).Length() > 0.3) T.S->Events |= EvClunk;
+			Gap = Gap * ((G - Play) / G);
+		}
+		V3 F = Gap * Sp.Stiffness + (Vb - Va) * Sp.Damping;
 		const double L = F.Length();
 		if (L > Sp.Most) F = F * (Sp.Most / L);
 		return F;
@@ -333,7 +346,14 @@ static V3 HitchCouplingForce(const HitchMember& T, const HitchMember& O, V3& OnT
 	const V3 D = B - A;
 	const double Len = D.Length() > 0 ? D.Length() : 1;
 	const double Closing = (Vb - Va).Dot(D) / Len;
-	const double f = HitchClamp(Sp.Stiffness * (Len - (Sp.Bar + T.H->Slide.x)) + Sp.Damping * Closing, -Sp.Most, Sp.Most) / Len;
+	double Stretch = Len - (Sp.Bar + T.H->Slide.x);
+	if (Play > 0)
+	{
+		if (std::fabs(Stretch) <= Play) return V3();
+		if (std::fabs(Closing) > 0.3) T.S->Events |= EvClunk;
+		Stretch -= Stretch > 0 ? Play : -Play;
+	}
+	const double f = HitchClamp(Sp.Stiffness * Stretch + Sp.Damping * Closing, -Sp.Most, Sp.Most) / Len;
 	return D * f;
 }
 

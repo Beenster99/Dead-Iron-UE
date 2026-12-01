@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <map>
 
+#include "Fix/MachineRules.h"
 #include "Ground/DigMap.h"
 
 namespace DeadIronSim
@@ -165,7 +166,7 @@ public:
 		V3 Force, HookForce;
 		Step(t, w, W, dt, Hp, FVel, Force, Tow ? &TowAt : nullptr, Tow ? &TowVel : nullptr, HookForce);
 		// An electric winch draws her battery while its drum turns (more the harder it pulls).
-		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W, Tk.Drive) > 0)
+		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W, Tk.Drive, Tk.Main < 0) > 0)
 			t.Systems.Charge = std::fmax(0.0, t.Systems.Charge - W.Drain * dt * (0.25 + 0.75 * std::fmin(1.0, w.Tension / std::fmax(1.0, W.Pull))));
 		if (Force.LengthSq() > 0) Out.push_back({Force, Hp});
 		// What the hook's end pulls on: another truck (told for her own step), or this one.
@@ -187,8 +188,11 @@ public:
 
 public:
 	// How fast the drum winds now (m/s): nothing with the engine stopped (winchSpeed).
-	static double Speed(const TruckState& t, const WinchSpec& W, const TruckState* Drive)
+	static double Speed(const TruckState& t, const WinchSpec& W, const TruckState* Drive, bool bFront = true)
 	{
+		// (D5: her front winch's own faults, Sim/Fix/MachineRules.h: a sheared pin or a worn PTO selector, a
+		// burnt solenoid on an electric one. Her rear winch and a trailer's have their own gear.)
+		if (bFront && !W.Tug && W.PonySpeed <= 0 && !DeadIronFix::Machine::WinchDriven(t, W.Electric)) return 0;
 		// (A trailer's: her own small engine on the winch, else her tug's revs through the line to her.)
 		if (W.PonySpeed > 0) return W.PonySpeed;
 		if (W.Tug) return Drive && Drive->Engine.Running ? (W.Speed * Drive->Engine.Rpm) / W.SpeedRpm : 0;
@@ -204,7 +208,10 @@ private:
 		OutHook = V3();
 		w.Tension = 0;
 		w.Slipping = false;
-		const double Sp = Speed(t, W, World.Trucks[size_t(Slot)]->Drive);
+		const bool bFront = World.Trucks[size_t(Slot)]->Main < 0;
+		const double Sp = Speed(t, W, World.Trucks[size_t(Slot)]->Drive, bFront);
+		// (D5) A worn safety clutch or a frayed cable gives at a share of her rating.
+		const double Pull = W.Pull * (bFront ? DeadIronFix::Machine::WinchHold(t) : 1.0);
 		if (w.Hook == EHook::Home || !w.HasPos)
 		{
 			w.Via = -1;
@@ -288,11 +295,11 @@ private:
 		// How fast its run is growing: the hook's end moving away (an anchor stands still), and the fairlead's.
 		const double Opening = -(TowVel ? TowVel->x * u2.x + TowVel->y * u2.y + TowVel->z * u2.z : 0) - FairleadVel.Dot(u);
 		double Tension = std::fmax(0.0, W.Stiffness * Stretch + W.Damping * Opening);
-		if (Tension > W.Pull)
+		if (Tension > Pull)
 		{
 			// The safety clutch slips: cable is given back until the pull is at the limit.
-			Tension = W.Pull;
-			w.Cable = std::fmin(W.MaxCable, std::fmax(w.Cable, d - W.Pull / W.Stiffness));
+			Tension = Pull;
+			w.Cable = std::fmin(W.MaxCable, std::fmax(w.Cable, d - Pull / W.Stiffness));
 			w.Slipping = true;
 		}
 		w.Tension = Tension;
@@ -334,14 +341,14 @@ double RecoveryWorld::DrumSpeed(int Slot) const
 {
 	if (!Has(Slot)) return 0;
 	const Truck& T = *Trucks[size_t(Slot)];
-	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch, T.Drive) : 0;
+	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch, T.Drive, T.Main < 0) : 0;
 }
 
 double RecoveryWorld::DrumPull(int Slot) const
 {
 	if (!Has(Slot)) return 0;
 	const Truck& T = *Trucks[size_t(Slot)];
-	return T.Spec && T.Spec->Winch.Has ? T.Spec->Winch.Pull : 0;
+	return T.Spec && T.Spec->Winch.Has ? T.Spec->Winch.Pull * (T.Main < 0 && T.S ? DeadIronFix::Machine::WinchHold(*T.S) : 1.0) : 0;
 }
 
 TruckState* RecoveryWorld::State(int Slot) const { return Has(Slot) ? Trucks[size_t(Slot)]->S : nullptr; }

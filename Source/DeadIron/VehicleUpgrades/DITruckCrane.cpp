@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "Hoist/DIHoistRemote.h"
 #include "Kit/DIKitItem.h"
+#include "Sim/Fix/MachineRules.h"
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
@@ -238,6 +239,8 @@ void ADITruckCrane::HostRigNow()
 	bHasLegs = Rig.Legs && Rig.LegsEffect > 0;
 	// What it lifts at the hook's reach now, legs down or not: the hoist's limiter holds to it.
 	RatedKg = float(DeadIronVehicleUpgrades::Rated(Rig, St.X, LegsDown()));
+	// (D5) A worn hydraulic pump lifts only its share (Sim/Fix/MachineRules.h): it whines and stalls short.
+	if (const DeadIronSim::TruckState* S = MountTruck->SimState()) RatedKg *= float(DeadIronFix::Machine::CraneLiftShare(*S));
 	Sp.RatingKg = FMath::Max(1.0, double(RatedKg));
 	// (The limiter stops lifting at 1.1 of the rating, as the shed's: its plate is the rating.)
 }
@@ -255,7 +258,8 @@ void ADITruckCrane::HostLegs(float Dt)
 	}
 	// Out with her controls out of their rest and her stood still; up with them back in it.
 	const ADIHoistRemote* R = RemoteActor;
-	const bool bWant = (R && !R->InCradle()) || bTestLegs;
+	// (D5) A stuck leg valve: they stay up whatever the remote does (Sim/Fix/MachineRules.h LegsWork).
+	const bool bWant = ((R && !R->InCradle()) || bTestLegs) && DeadIronFix::Machine::LegsWork(*S);
 	const bool bStill = FMath::Abs(S->Speed) < StillSpeed;
 	const float Was = Legs;
 	if (bWant && (bStill || Legs > 0.f)) Legs = FMath::Min(1.f, Legs + Dt / (2.f * LegsTime));
@@ -308,6 +312,13 @@ void ADITruckCrane::Tick(float DeltaSeconds)
 		if (!bMounted) Mount();
 		HostRigNow();
 		HostLegs(DeltaSeconds);
+		// (D5) Leaking ram seals: with a load on the hook the boom creeps down, the hook with it (the chain
+		// let out as far as it sinks).
+		if (HungPart && MountTruck->SimState())
+		{
+			const double Creep = DeadIronFix::Machine::CraneCreep(*MountTruck->SimState(), FMath::Clamp(HungPart->Mass() / FMath::Max(1.0, double(RatedKg)), 0.0, 1.0));
+			if (Creep > 0.0) St.Chain = FMath::Min(St.Chain + Creep * DeltaSeconds, Sp.ChainMax);
+		}
 		// The column's turn: soft-started, inside its slew.
 		TurnAge += DeltaSeconds;
 		if (TurnAge > InputHold) TurnIn = 0;
