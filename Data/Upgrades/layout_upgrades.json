@@ -421,6 +421,7 @@
      "collide": "complex"
     },
     {
+     "upgrade": "fourth_wall",
      "label": "roller doors",
      "marker": "DIRollerDoors",
      "at": [
