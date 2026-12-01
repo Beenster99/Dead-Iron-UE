@@ -9,6 +9,8 @@ covers: Docs/Cargo.md
 ---
 Parts off a truck ride in another truck to where they are needed: a wheel, a starter, a door, a radiator. Carry one out to a job in a truck's bed, on a deck, behind a car's seats or in the box trailer ([[trailer]]).
 
+**The quick way:** with the part in your hands, look into her (her bed, her deck, the boot of the Scout or the Wayfarer). The orange square shows on her floor, and **Left mouse** puts the part in, nearest the square, where it fits ([[carrying]]).
+
 ## Putting a part in
 
 1. Pick the part up (left mouse with empty hands, [[teardown]]).

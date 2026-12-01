@@ -834,5 +834,6 @@
     }
    }
   },
-  "loadFloor": {"x": 0.66, "z": [0.5, 1.7], "y": 0.66, "word": "the floor behind her seats"}
+  "loadFloor": {"x": 0.66, "z": [0.5, 1.7], "y": 0.66, "word": "the floor behind her seats"},
+  "roofLoad": {"x": 0.6, "z": [-0.35, 1.65], "y": 1.95, "word": "her roof"}
 }

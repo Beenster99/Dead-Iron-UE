@@ -120,6 +120,8 @@ double Slide(const Kind& K, double Now, int Notches) { return std::clamp(Now + N
 
 bool FitsUnder(const Kind& K, double ClearanceCm) { return K.bUnderTrucks && K.HeightCm + 2.0 <= ClearanceCm; }
 
+bool ClickSwitches(const Kind& K, bool bPower, bool bOnHead) { return bPower && bOnHead && !K.bUnderTrucks; }
+
 const std::vector<Spot>* Placed::Of(const std::string& Map) const
 {
 	auto It = Maps.find(Map);

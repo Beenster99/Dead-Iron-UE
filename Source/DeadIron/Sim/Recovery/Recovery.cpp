@@ -398,7 +398,8 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 		for (int j = 0; j < 4; j++)
 		{
 			const auto It = Counts.find(Kinds[j]);
-			const int N = It == Counts.end() ? 0 : It->second;
+			// (The game gives no planks or ropes at the start: the player adds them. KitTuning::NotGiven.)
+			const int N = It == Counts.end() || !K.Given(Kinds[j]) ? 0 : It->second;
 			for (int n = 1; n <= N; n++)
 			{
 				KitPiece P;
@@ -512,7 +513,10 @@ void RecoveryWorld::SyncExtraKit(int Slot)
 	{
 		const auto B = Counts.find(Kinds[j]);
 		const auto E = T.Spec->ExtraKit.find(Kinds[j]);
-		const int Want = (B == Counts.end() ? 0 : B->second) + (E == T.Spec->ExtraKit.end() ? 0 : std::max(0, E->second));
+		// (Her kind's own, unless the game gives none of these at the start: KitTuning::NotGiven; what her
+		// upgrades bring, the player added.)
+		const int Base = B == Counts.end() || !K.Given(Kinds[j]) ? 0 : B->second;
+		const int Want = Base + (E == T.Spec->ExtraKit.end() ? 0 : std::max(0, E->second));
 		// Hers now (her own and extra, out or stowed, broken too: a broken one is not made good by this),
 		// and the highest number given.
 		const std::string Tail = "@" + T.S->Id;
