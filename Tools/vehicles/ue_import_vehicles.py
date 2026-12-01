@@ -203,7 +203,7 @@ def add_sockets(mesh, part):
     if "eye" in part:
         want.append(("Eye", part["eye"]))
     if "hinge" in part:
-        want.append(("Hinge", [0.0, 0.0, 0.0]))
+        want.append(("Hinge", part["hinge"].get("at", [0.0, 0.0, 0.0])))
     added = 0
     for name, at in want:
         if mesh.find_socket(name):

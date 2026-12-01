@@ -994,7 +994,11 @@ void UDITeardownComponent::ShowAll()
 		const bool bGone = IsGone(N);
 		T->ShowPart(N, !bGone);
 		// (A panel taken off swung open goes back on shut.)
-		if (bGone && P.bHinged && HingeShown.Remove(N)) T->PartMesh(N)->SetRelativeRotation(HalfRound);
+		if (bGone && P.bHinged && HingeShown.Remove(N))
+		{
+			if (const FVector* Base = HingeBase.Find(N)) T->PartMesh(N)->SetRelativeLocation(*Base);
+			T->PartMesh(N)->SetRelativeRotation(HalfRound);
+		}
 	}
 	for (const FDIPartFinish& F : Finishes)
 	{
@@ -1398,7 +1402,17 @@ void UDITeardownComponent::ShowHinges(float Dt)
 		*Shown = FMath::FInterpConstantTo(*Shown, Want, Dt, HingeRate);
 		// Eased, as a panel on its hinges swings.
 		const float E = FMath::InterpEaseInOut(0.f, 1.f, *Shown, 2.f);
-		C->SetRelativeRotation(HalfRound * SwingInMesh(Kind(), P, P.OpenDeg * E));
+		const FQuat Turn = HalfRound * SwingInMesh(Kind(), P, P.OpenDeg * E);
+		if (P.HingeAt.x == 0.0 && P.HingeAt.y == 0.0 && P.HingeAt.z == 0.0)
+		{
+			C->SetRelativeRotation(Turn);
+			continue;
+		}
+		// Hinged away from its pivot (Docs/CabDoors.md): turned about its hinge line, which stays put.
+		const FVector* Base = HingeBase.Find(N);
+		if (!Base) Base = &HingeBase.Add(N, C->GetRelativeLocation());   // (first swung from shut: where it is placed)
+		const FVector H = DIPartShapes::ToMesh(Kind(), P.HingeAt);
+		C->SetRelativeLocationAndRotation(*Base + HalfRound.RotateVector(H) - Turn.RotateVector(H), Turn);
 	}
 }
 

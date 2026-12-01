@@ -97,6 +97,10 @@ struct Place
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;
+	// The hinge line's point in the part's frame (vehicle.json hinge "at"): (0,0,0), its pivot, for every
+	// part the exporter hinged; set for a door hinged afterwards whose mesh has its pivot elsewhere (the
+	// Wayfarer's drop-down tail door, hinged along its bottom edge: Docs/CabDoors.md).
+	V3 HingeAt;
 	std::string File;              // parts/<id>.glb
 	std::vector<Surface> Surfaces;
 	bool Paintable() const;
