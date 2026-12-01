@@ -41,6 +41,7 @@ PURLIN = "steel"         # galvanised purlins
 HOIST = "paint_yellow"
 DARK = "steel_dark"
 CHAIN = "steel"
+LAMP_LENS = "led_white"  # the shed lamps' glowing diffuser (Tools/shed/check_lamps.py checks it faces down and glows)
 
 
 def shed_frame_yard():
@@ -323,13 +324,15 @@ def hoist_bridge():
 def shed_lamp():
     """A high-bay lamp tight under the roof (2026-12-01: the hanging lamps came down into the travelling
     bridge's way): a clamp on a purlin's bottom lip, a short drop rod, the gear tray, an aluminium dome
-    and its lens. Origin where it hangs from (the purlin's underside); 0.11 m deep, so it clears the bridge."""
+    and its lens. Origin where it hangs from (the purlin's underside); 0.11 m deep, so it clears the bridge.
+    The lens is an opal LED diffuser that glows (led_white; the shed's switch sets its glow, Source/DeadIron/
+    Shed/DIShedLights): 0.8.0 gave it clear glass, and the lamps read as faint see-through discs."""
     m = Mesh()
     m.box("steel", (-0.05, -0.012, -0.03), (0.05, -0.001, 0.03))                   # clamp
     m.cylinder("steel", (0.0, -0.012, 0.0), (0.0, -0.026, 0.0), 0.012, segs=12)     # drop rod
     m.cylinder("paint_grey", (0.0, -0.026, 0.0), (0.0, -0.052, 0.0), 0.11, segs=32)  # gear tray
     m.sweep("aluminium", [(0.0, -0.052, 0.0), (0.0, -0.108, 0.0)], [0.115, 0.25], segs=40, caps=False)   # dome
-    m.cylinder("lamp_lens", (0.0, -0.106, 0.0), (0.0, -0.112, 0.0), 0.235, segs=40)  # lens
+    m.cylinder(LAMP_LENS, (0.0, -0.106, 0.0), (0.0, -0.112, 0.0), 0.235, segs=40)   # lens
     return m
 
 

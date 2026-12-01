@@ -19,12 +19,12 @@
         "Field": "yard_grass"
       },
       "lights": [
-        {"at": [-730, 1000, 575], "kind": "lamp"},
-        {"at": [-730, 1600, 575], "kind": "lamp"},
-        {"at": [250, 1000, 575], "kind": "lamp"},
-        {"at": [250, 1600, 575], "kind": "lamp"},
-        {"at": [800, 1000, 575], "kind": "lamp"},
-        {"at": [800, 1600, 575], "kind": "lamp"}
+        {"at": [-730, 1000, 575], "kind": "lamp", "lumens": 10000},
+        {"at": [-730, 1600, 575], "kind": "lamp", "lumens": 10000},
+        {"at": [250, 1000, 575], "kind": "lamp", "lumens": 10000},
+        {"at": [250, 1600, 575], "kind": "lamp", "lumens": 10000},
+        {"at": [800, 1000, 575], "kind": "lamp", "lumens": 10000},
+        {"at": [800, 1600, 575], "kind": "lamp", "lumens": 10000}
       ],
       "bays": {
         "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to' if given), 'width' cm wide. Four bays 3 m wide (room for any truck but the Thane, 3.5 m, who stands over a line) (the person, 2026-11-30: \"number the bays in yellow paint on the floor (we should have 4 plus working space around the outside)\"), numbered 1 to 4 from east to west (left to right walking in: the frame is left-handed, +x on your left looking in; Tools/shed/bays.py figures_read_right checks it) in yellow paint at the front of each ('numbers': each figure 'height' by 'across' cm, its strokes 'stroke' wide, its middle 'y'). Bay 2 is the truck bay where an ordered truck stands, over the pit (x 500); the next ones stand in the bays beside it, 3 m apart (Sim/Shed/Orders SpotsRound). Working space is left round them: the workshop's floor (bench, presses, stands) to the west, a walkway along the east wall's kit, the shelves along the back, and the open front. The lines keep clear of everything standing on the floor (bought or not).",
@@ -41,12 +41,12 @@
         {"label": "hoist runway east", "marker": "DIHoistEast", "at": [1075, 1170], "zo": 537, "overlap_ok": true, "clear_ok": true},
         {"label": "hoist bridge south end", "marker": "DIHoistBridgeSouth", "at": [-1075, 755.5], "zo": 537, "overlap_ok": true, "clear_ok": true},
         {"label": "hoist bridge north end", "marker": "DIHoistBridgeNorth", "at": [-1075, 1810], "zo": 537, "overlap_ok": true, "clear_ok": true},
-        {"label": "lamp 1", "prop": "shed_lamp", "at": [-730, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none"},
-        {"label": "lamp 2", "prop": "shed_lamp", "at": [-730, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none"},
-        {"label": "lamp 3", "prop": "shed_lamp", "at": [250, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none"},
-        {"label": "lamp 4", "prop": "shed_lamp", "at": [250, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none"},
-        {"label": "lamp 5", "prop": "shed_lamp", "at": [800, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none"},
-        {"label": "lamp 6", "prop": "shed_lamp", "at": [800, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none"},
+        {"label": "lamp 1", "prop": "shed_lamp", "at": [-730, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 2", "prop": "shed_lamp", "at": [-730, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 3", "prop": "shed_lamp", "at": [250, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 4", "prop": "shed_lamp", "at": [250, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 5", "prop": "shed_lamp", "at": [800, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 6", "prop": "shed_lamp", "at": [800, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
 
         {"label": "bench", "prop": "shed_workbench", "at": [-650, 1809], "yaw": 180},
         {"label": "pegboard", "prop": "pegboard_tools", "same_as": "bench", "collide": "none"},
