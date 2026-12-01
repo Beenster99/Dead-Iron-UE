@@ -58,6 +58,11 @@ private:
 	EStep Step = EStep::Arrive;
 	bool bDone = false, bAll = true;
 	double Age = 0.0, StepAge = 0.0;
+	// (The brake-lamp check: the trucks' tick and hers as the pedal went down, and when the lamps lit.)
+	int64 BrakeTick0 = 0;
+	int32 BrakeSnap0 = 0;
+	double BrakeLitAt = -2.0;
+	bool bBrakeMissed = false;
 	TWeakObjectPtr<ADITruck> Her, Other;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
@@ -68,6 +73,8 @@ private:
 
 	void Go(EStep Next);
 	void Pass(const FString& S);
+	// A failure that lets the rest of the test run on (Fail ends it).
+	void Miss(const FString& S, const FString& Why);
 	void Fail(const FString& S, const FString& Why);
 	void Quit();
 	APlayerController* PC() const;
