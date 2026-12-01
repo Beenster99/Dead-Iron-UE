@@ -173,12 +173,3 @@ the air (`Data/Fix/works.json` `locker`), and the multimeter's model had "12.6" 
   `locker-shut` (the host at her locker, looking at her terminals).
 - `Sim/Diagnosis/Recorder` `PartTest` matches tool and part names in any case (a packaged game keeps the first
   spelling of a name made; see `Vehicle/DIPartIds`).
-
-### Open fillers show a hole (1 Dec 2026)
-
-The person: "the engine oil cap and radiator cap should show a hole (not a flat surface)". With a cap off,
-`Fix/UDIFillerLook` draws the filler's open neck from `Sim/Kit/Fluids` `NeckShape`: a metal rim (outside, top,
-a chamfer into the bore) and a near-black throat (the bore's wall facing in, its floor 2.6 cm down; the radiator's
-floor takes her coolant's colour when it is near the top), lifted 0.3 cm off the cap's seat so it shows over her
-own surface. Before, it was a flat dark disc. SimTest `fluids_test` checks the shape faces the right ways;
-`fix_test` step `neck-open` checks it is drawn with her radiator's cap off.
