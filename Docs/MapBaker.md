@@ -101,7 +101,9 @@ time, with the game's name as User-Agent (OpenStreetMap's tile usage policy), an
 
 **The game's Python**: `Tools/release/package.ps1` makes `Python/` (Python's embeddable build with numpy and
 Pillow, not tracked) once on the PC and runs `test_bake.py` with it; `Config/DefaultGame.ini` stages
-`Python/`, `Tools/map` and `Tools/mapbaker` beside the packaged game.
+`Python/`, `Tools/map`, `Tools/mapbaker` and the modules they import (`Tools/water`, `Tools/shed`) beside
+the packaged game. `Tools/mapbaker/test_staged.py` (CI and `package.ps1`) bakes from only those staged folders,
+so a module the bake needs that isn't staged fails before a build ships.
 
 ## Map files
 
