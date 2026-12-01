@@ -108,13 +108,36 @@ FVector ADILieTest::FreeWay(float Dist) const
 
 bool ADILieTest::FloorAt(const FVector& At, float& OutZ) const
 {
+	// What a player stands on (the Pawn channel, as the character movement's floor; Visibility as well,
+	// for a floor that only answers that), from 3 m over the point to 6 m under it: build 16's estate shed
+	// answered neither from 1.5 m over her bounds' middle ("no floor beside her").
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DILieTestFloor), false, Player());
 	if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this))
 		for (ADITruck* Tr : T->All()) Q.AddIgnoredActor(Tr);
-	FHitResult Hit;
-	if (!GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 400), ECC_Visibility, Q)) return false;
-	OutZ = float(Hit.ImpactPoint.Z);
-	return true;
+	if (Creeper.IsValid()) Q.AddIgnoredActor(Creeper.Get());
+	for (const ECollisionChannel Ch : {ECC_Pawn, ECC_Visibility})
+	{
+		FHitResult Hit;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 600), Ch, Q))
+		{
+			OutZ = float(Hit.ImpactPoint.Z);
+			return true;
+		}
+	}
+	return false;
+}
+
+FVector ADILieTest::TruckMiddle() const
+{
+	// Her middle across the floor: between her wheels' hubs when she has them (her bounds can take in a
+	// lamp's or a cable's reach), else her actor's own place; at her actor's height.
+	const ADITruck* T = Truck.Get();
+	if (!T) return FVector::ZeroVector;
+	FVector Mid, Ext;
+	T->GetActorBounds(true, Mid, Ext);
+	const FVector At = T->GetActorLocation();
+	if (FVector::Dist2D(Mid, At) > 250.f) Mid = At;   // (bounds pulled off her by something far)
+	return FVector(Mid.X, Mid.Y, At.Z);
 }
 
 float ADILieTest::EyeOverFeet() const
@@ -230,13 +253,26 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (StepAge < (bOrdered ? 6.0 : 1.0)) return;
 		if (!bTapped)
 		{
-			FVector Mid, Ext;
-			Truck->GetActorBounds(true, Mid, Ext);
+			// Beside her, on whichever side has floor and room to stand (3 m off her middle, nearer if need be).
+			const FVector Mid = TruckMiddle();
 			const FVector Side = Truck->GetActorRightVector().GetSafeNormal2D();
-			const FVector By = Mid + Side * 300.f;
-			float Z;
-			if (!FloorAt(By, Z)) return Fail(TEXT("under"), TEXT("no floor beside her"));
-			P->SetActorLocation(FVector(By.X, By.Y, Z + StandHalf() + 2.f), false, nullptr, ETeleportType::TeleportPhysics);
+			bool bStood = false;
+			for (const float Off : {300.f, -300.f, 250.f, -250.f, 350.f, -350.f, 200.f, -200.f})
+			{
+				const FVector By = Mid + Side * Off;
+				float Z;
+				if (!FloorAt(By, Z)) Z = float(P->GetActorLocation().Z - Half);   // (the shed's floor is flat: where they stand now)
+				const FVector Stand(By.X, By.Y, Z + StandHalf() + 2.f);
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DILieTestBeside), false, P);
+				if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, StandHalf() - 5.f), Q)) continue;
+				P->SetActorLocation(Stand, false, nullptr, ETeleportType::TeleportPhysics);
+				Way = Off > 0.f ? Side : -Side;
+				bStood = true;
+				break;
+			}
+			if (!bStood)
+				return Fail(TEXT("under"), FString::Printf(TEXT("no floor with room to stand within 3.5 m either side of her (her middle %s, she stands at %s)"),
+					*Mid.ToCompactString(), *Truck->GetActorLocation().ToCompactString()));
 			bTapped = true;
 			StepAge = bOrdered ? 6.0 : 1.0;
 			Tap(EDIKey::Lie);
@@ -244,14 +280,12 @@ void ADILieTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge < (bOrdered ? 8.0 : 3.0)) return;
 		if (!P->IsLying()) return Fail(TEXT("under"), TEXT("the lie key didn't lie them down beside her"));
-		FVector Mid, Ext;
-		Truck->GetActorBounds(true, Mid, Ext);
-		const FVector Side = Truck->GetActorRightVector().GetSafeNormal2D();
-		const FVector Under = Mid + Side * 65.f;   // (the pit is 90 cm wide down her middle, when she is over it)
+		// Under her, 65 cm off her middle on the side they lay down (the pit is 90 cm wide down her middle,
+		// when she is over it); sliding out the same way.
+		const FVector Under = TruckMiddle() + Way * 65.f;
 		float Z;
-		if (!FloorAt(Under, Z)) return Fail(TEXT("under"), TEXT("no floor under her"));
+		if (!FloorAt(Under, Z)) Z = float(P->GetActorLocation().Z - Half);   // (the shed's floor is flat: where they lie now)
 		P->SetActorLocation(FVector(Under.X, Under.Y, Z + Half + 1.f), false, nullptr, ETeleportType::TeleportPhysics);
-		Way = Side;
 		Next();
 		return;
 	}
