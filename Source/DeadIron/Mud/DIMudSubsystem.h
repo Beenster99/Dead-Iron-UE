@@ -45,6 +45,16 @@ public:
 	const DeadIronSim::FMudCoat* CoatOf(const ADITruck* Truck) const;
 	/** All the mud off her (a full wash, a new truck). */
 	void CleanTruck(const ADITruck* Truck);
+	/**
+	 * The pressure washer's jet on her (Washer/, Docs/Washer.md) at a world point on the face looking Normal: her
+	 * coat within RadiusM keeps Keep of itself (all of that at the middle), soaked. Returns what it took off
+	 * (full coat x m²). While the jet is on her, her coat isn't washed by her bands' drops as well.
+	 */
+	double ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep);
+	/** Mud knocked off by the jet: a speck or a glob at a world point going Vel (m/s, Unreal's axes); falls, sticks to nothing. */
+	void ShedAt(const FVector& WorldAt, const FVector& VelMs, bool bGlob);
+	/** For the tests: her sides and ends plastered with Globs of mud (as off her wheels), on this machine. False if she has no shape yet. */
+	bool Plaster(const ADITruck* Truck, int32 Globs);
 	const DeadIronSim::FMudFling& Fling() const { return MudFling; }
 
 	static constexpr int32 AtlasSize = 2048;
@@ -62,6 +72,7 @@ private:
 		FVector LastOrigin = FVector::ZeroVector;
 		TArray<FVector> LastHubs;
 		TArray<double> LastDirt; // the wet bands as last seen
+		double ScrubClock = -100; // when the pressure washer's jet last scrubbed her (Clock)
 		TMap<TWeakObjectPtr<UStaticMeshComponent>, FTransform> Placed;
 		bool bPlaceAll = true;
 	};

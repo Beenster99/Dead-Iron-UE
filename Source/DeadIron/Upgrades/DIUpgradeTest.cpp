@@ -13,6 +13,8 @@
 #include "Shed/DIShedLights.h"
 #include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Washer/DIPressureWasher.h"
+#include "Washer/DIWashSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Upgrades/SDIUpgradesPage.h"
@@ -304,20 +306,18 @@ void ADIUpgradeTest::TickHost()
 			Pass(TEXT("wash: ") + Say.Left(80));
 		}
 		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
-		// The wash-down bay: a truck brought up to the pressure washer is hosed down.
-		if (TArray<AActor*> Hose = Sub->PropsOf(TEXT("wash_bay")); Hose.Num())
+		// The wash-down bay: its pressure washer works (Washer/: plugged in, its gun taken, the jet held on a truck;
+		// the whole of it is -DIWashTest's), standing with its machine.
+		if (TArray<AActor*> Bay = Sub->PropsOf(TEXT("wash_bay")); Bay.Num())
 		{
-			UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-			const FVector Bay = Hose[0]->GetActorLocation() + FVector(0, -650, 60);
-			ADITruck* Muddy = Trucks ? Trucks->Spawn(TEXT("ranger"), Bay, 90.f) : nullptr;
-			Me->SetActorLocation(Hose[0]->GetActorLocation() + FVector(150, -150, 60), false, nullptr, ETeleportType::TeleportPhysics);
-			Say.Reset();
-			const bool bHosed = Muddy && Sub->HostUse(TEXT("wash_bay"), Me, Say);
-			if (Muddy) Muddy->Destroy();
-			if (!bHosed) { Fail(TEXT("hose"), TEXT("the wash bay didn't hose down a truck by it: ") + Say); return; }
-			Pass(TEXT("hose: ") + Say.Left(80));
+			bool bWasher = false;
+			if (UDIWashSubsystem* Wash = UDIWashSubsystem::Get(this))
+				for (ADIPressureWasher* W : Wash->Washers())
+					bWasher = bWasher || (W->IsInUse() && Bay.Contains(W->MachineOf()));
+			if (!bWasher) { Fail(TEXT("washer"), TEXT("the wash bay's pressure washer has no washer with it (Washer/UDIWashSubsystem)")); return; }
+			Pass(TEXT("washer: the wash bay's pressure washer is ready to plug in"));
 		}
-		else { Fail(TEXT("hose"), TEXT("no wash-down bay")); return; }
+		else { Fail(TEXT("washer"), TEXT("no wash-down bay")); return; }
 		Say.Reset();
 		Wx->SetClockHour(22.0);
 		const FVector At = Stove[0]->GetActorLocation();

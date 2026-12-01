@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, blasting room, paint room, wash bay, hose
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, blasting room, paint room, wash bay, hose, pressure washer
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -57,7 +57,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Job blackboard** | £400 | Two more jobs on offer on the noticeboard at once |
 | **Telephone line and bell** | £600 | New jobs come to the noticeboard twice as often |
 | **CB set for each truck** | £300 | A set under every truck's dash: the CB, calling back, ordering by radio and bearings from the cab (needs the base CB). Until then only the shed's set works |
-| **Wash-down bay** | £2500 | A pressure washer and hose by the back wall: park a truck by it, look at the washer and click (or **E**) to hose all her mud off ([[mud]]) |
+| **Wash-down bay** | £2500 | A pressure washer by the back wall, fed by the wall hose: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |
 
 "Always to hand": take it away and another is put there a few seconds later, free.
 

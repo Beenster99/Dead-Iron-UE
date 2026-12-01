@@ -391,6 +391,41 @@ void FMudCoat::Wash(double FromY, double ToY, double Keep)
 		}
 }
 
+double FMudCoat::Scrub(const V3& At, const V3& Normal, double RadiusM, double Keep)
+{
+	Keep = Clamp01(Keep);
+	if (Keep >= 1 || RadiusM <= 0) return 0.0;
+	const int Face = MudCoatLayout::FaceOf(Normal);
+	const int Layer = MudCoatLayout::LayerOf(Face, At, Lo, Hi);
+	double A, B;
+	MudCoatLayout::FaceAB(Face, At, Lo, Hi, A, B);
+	const FCellRect R = Rect(Face, Layer);
+	const double Cx = R.X0 + A * R.W, Cy = R.Y0 + B * R.H;
+	const double ReachU = RadiusM / R.MetresU, ReachV = RadiusM / R.MetresV;
+	const int X0 = std::max(R.X0, int(std::floor(Cx - ReachU))), X1 = std::min(R.X0 + R.W - 1, int(std::ceil(Cx + ReachU)));
+	const int Y0 = std::max(R.Y0, int(std::floor(Cy - ReachV))), Y1 = std::min(R.Y0 + R.H - 1, int(std::ceil(Cy + ReachV)));
+	const int T = Cfg.Tile;
+	double Took = 0.0;
+	for (int Y = Y0; Y <= Y1; ++Y)
+		for (int X = X0; X <= X1; ++X)
+		{
+			const double Mu = (X + 0.5 - Cx) * R.MetresU, Mv = (Y + 0.5 - Cy) * R.MetresV;
+			const double D2 = (Mu * Mu + Mv * Mv) / (RadiusM * RadiusM);
+			if (D2 >= 1) continue;
+			const size_t I = size_t(Y) * T + X;
+			if (Thick[I] <= 0) continue;
+			// (All of Keep at the middle, nothing at the edge: the jet's ring of spray.)
+			const double K = 1.0 - (1.0 - Keep) * (1.0 - D2);
+			const double Was = Thick[I];
+			const double Now = Was * K < 0.004 ? 0.0 : Was * K;
+			Thick[I] = float(Now);
+			WetV[I] = 1.f;
+			Took += (Was - Now) * R.MetresU * R.MetresV;
+			Touch(X, Y);
+		}
+	return Took;
+}
+
 void FMudCoat::Dry(double Dt, double Rate)
 {
 	// Worked in steps of 5 s: the wet changes slowly, and each step re-sends what changed.

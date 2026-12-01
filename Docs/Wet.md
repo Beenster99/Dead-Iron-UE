@@ -18,6 +18,9 @@ planes, so there is nothing to z-fight.
   dries over a game hour or so the wet draws down from the top, lingering in runs where water drains.
   Rain wets her all over and beads on what faces the sky. Under a roof (the workshop, a shed, a bridge)
   the rain doesn't reach her.
+- **Wheels wet all round.** A wheel turns, so once the water has reached it the whole tyre and rim are
+  wet, not a level band at the bottom; it dries in patches (the tread's hollows last) with runs down it
+  while she stands (`Tools/wet/tyre_wet.hlsl`, on wheel meshes only: custom primitive data 35 `WetWheel`).
 - **Fords wash her.** Below the water the fresh mud comes off in seconds, faster in a running burn,
   and then some of her old grime and dust (up to 70 %, never all). Above the water it stays.
 - **Mud caked on.** Spinning in soft ground throws mud up her sides, thickest at the sills, up to the
@@ -70,6 +73,7 @@ mesh's custom primitive data 10-24 on every machine:
 | 15 | `WetAmount` | how wet below it |
 | 16 | `WetRain` | wet all over from rain |
 | 17-24 | `WetDirtLo`, `WetDirtHi` | the eight dirt bands |
+| 35 | `WetWheel` | 1 on a wheel's mesh: wet all round by `tyre_wet.hlsl` (fed into STATE as `Tyre`), and mud all round it |
 
 (0-9 are the tyre squash's, `Docs/VehicleLook.md`.) The plane is worked out per part, so the line is
 level with her body whatever the part's own transform; only parts that move on her (wheels, axles) are

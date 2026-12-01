@@ -78,7 +78,7 @@ struct FMudBit
 	double Size = 0;
 	double Life = 0;   // s left; 0: not flying
 	float Wet = 0.5f;
-	int Body = -1;     // the body it came off (-1 none; -2 a splash off the ground)
+	int Body = -1;     // the body it came off (-1 none; -2 a splash off the ground; -3 washed off: sticks to nothing)
 };
 
 struct FMudFlingStats
@@ -99,6 +99,13 @@ public:
 	 * her coat and is gone; one that meets the ground (`Ground(x, z)`, m) is gone.
 	 */
 	void Step(double Dt, const std::function<double(double, double)>& Ground, const std::vector<FMudBody*>& Bodies);
+
+	/**
+	 * Mud knocked off a truck by the pressure washer's jet (Docs/Washer.md): a bit at Pos (world) going Vel,
+	 * a glob or a speck. It falls and is gone where it lands: it sticks to nothing (not back on her) and
+	 * doesn't splash.
+	 */
+	void Shed(const V3& Pos, const V3& Vel, bool bGlob, double Wet = 1.0);
 
 	/** Mud on a wheel's tread (0..1). */
 	double Load(int64_t Id) const;

@@ -13,7 +13,7 @@ namespace DeadIronWorkshop
 {
 struct TorqueWrench
 {
-	static constexpr double Least = 10.0, Most = 400.0;   // Nm, the wrench's range
+	static constexpr double Least = 10.0, Most = 650.0;   // Nm, the wrench's range
 	static constexpr double Start = 50.0;
 	static constexpr int Leds = 4;                       // per strip: three green as it nears, the fourth red
 
@@ -21,7 +21,7 @@ struct TorqueWrench
 	double Applied = 0.0;    // Nm, the reading now
 	bool bBeeped = false;    // this pull has reached the target
 
-	// A notch on the wheel: 5 Nm up to 100, 10 above (so a wheel nut's 350 is 35 notches from the start).
+	// A notch on the wheel: 5 Nm up to 100, 10 above (so a middling truck's wheel nuts, 450, are 45 notches from the start).
 	static double StepFrom(double Nm, bool bUp) { return (bUp ? Nm >= 100.0 : Nm > 100.0) ? 10.0 : 5.0; }
 	void Up(int Notches = 1)
 	{

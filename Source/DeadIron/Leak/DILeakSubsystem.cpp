@@ -1,4 +1,5 @@
 #include "Leak/DILeakSubsystem.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -239,7 +240,7 @@ bool UDILeakSubsystem::HostWipe(ADITruck* T, FName Part)
 	OilWet W;
 	ReadWet(*T->SimState(), W);
 	if (!W.Any()) return false;
-	if (!Wipe(W, DIOilLook::RunsOf(T), std::string(TCHAR_TO_UTF8(*Part.ToString())))) return false;
+	if (!Wipe(W, DIOilLook::RunsOf(T), DIPartIds::Std(Part))) return false;
 	WriteWet(*T->SimState(), W);
 	return true;
 }

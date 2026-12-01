@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkMaps.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Engine/Texture2D.h"
 #include "TextureResource.h"
@@ -11,7 +12,7 @@ namespace DIWorkMapsDetail
 using DeadIronSim::V3;
 using DeadIronWorkshop::WorkMap;
 
-std::string Std(FName N) { return N.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 
 TMap<FName, TSharedPtr<WorkMap>>& Blanks()
 {

@@ -1,4 +1,5 @@
 #include "Workshop/DIPartShapes.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -99,7 +100,7 @@ const DeadIronWorkshop::Register* RegisterOf(FName Kind)
 const DeadIronWorkshop::Place* PlaceOf(FName Kind, FName Part)
 {
 	const DeadIronWorkshop::Register* R = RegisterOf(Kind);
-	return R ? R->Find(std::string(TCHAR_TO_UTF8(*Part.ToString()))) : nullptr;
+	return R ? R->Find(DIPartIds::Std(Part)) : nullptr;
 }
 
 FVector ToMesh(FName Kind, const V3& G) { return Swap(DataOf(Kind).Map, G) * 100.0; }

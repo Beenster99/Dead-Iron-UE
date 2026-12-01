@@ -20,6 +20,7 @@ Where things land (all cooked: Config/DefaultGame.ini cooks /Game/Shed, and the 
 The materials, mesh import and the importer's frame are torque-shed-ue's (Tools/ue_import_props.py at
 commit 456b80e), which builds the same props on the same PC with UE 5.8.
 """
+import hashlib
 import json
 import math
 import os
@@ -687,6 +688,9 @@ def import_props(placed, force, mats):
     # contract (Contracts/DIContractPinboard, Docs/Contracts.md).
     for pid in ("note_sheet", "note_slip", "note_pin"):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
+    # The pressure washer's gun and lance: not placed, the game hands it out of the washer's holster
+    # (Washer/ADIPressureWasher, Docs/Washer.md).
+    wanted.setdefault("washer_lance", {"set": "washer", "file": "Data/Washer/Models/Parts/washer_lance.glb"})
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:
@@ -701,6 +705,13 @@ def import_props(placed, force, mats):
         try:
             stale = eal.does_asset_exist(mesh_path(pid)) and p["set"] == "polyhaven" and \
                 eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Import") != IMPORT_VERSION
+            # Our own Blender-made props that are still changing (the pressure washer: it was torque-shed-ue's
+            # box until 2026-12-01) come in again whenever their file changes, by its hash.
+            src_hash = None
+            if p["set"] == "washer" and os.path.exists(src):
+                src_hash = hashlib.sha1(open(src, "rb").read()).hexdigest()
+                stale = stale or (eal.does_asset_exist(mesh_path(pid)) and
+                                  eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Source") != src_hash)
             if force or stale or not eal.does_asset_exist(mesh_path(pid)):
                 if not os.path.exists(src):
                     problem("%s: %s isn't here%s" % (pid, p["file"], " (the Poly Haven fetch failed?)" if p["set"] == "polyhaven" else ""))
@@ -716,6 +727,8 @@ def import_props(placed, force, mats):
             collision(mesh, pid, collide.get(pid, "box"))
             eal.set_metadata_tag(mesh, "DeadIron.Id", pid)
             eal.set_metadata_tag(mesh, "DeadIron.Import", IMPORT_VERSION)
+            if src_hash:
+                eal.set_metadata_tag(mesh, "DeadIron.Source", src_hash)
             eal.save_loaded_asset(mesh)
             if slots_ok(mesh, pid):
                 ready[pid] = mesh
