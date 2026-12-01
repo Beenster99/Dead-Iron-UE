@@ -8,7 +8,8 @@
 //   bay:part-boxes   people bump into her parts, not one box: her body box cut behind her engine; her
 //                    left wing's box goes when the wing is off (Vehicle/DITruckReach)
 //   bay:stand-in     wing and inner wing off, bonnet side up: the player stands nearer her stop lever
-//                    than the old whole-truck box allowed (StandInCm)
+//                    than the old whole-truck box allowed (10 cm nearer, or within StandInCm), from her
+//                    side or round her front wheel at her front corner; failing, it names what it meets
 //   bay:lean         looking down into the bay, the eyes lean in (Game/DICharacter Lean)
 //   bay:stop-lever   looking at her injection pump's stop lever: the fix hands have it (not the
 //                    workshop's "take this part off"), and the prompt names it

@@ -52,6 +52,8 @@ public:
 	bool IsHome(const ADITruck* Truck) const;
 	// Her ramps now (0 folded up .. 1 down), -1 if she has none.
 	double RampsOpen(const ADITruck* Lorry) const;
+	// Why Lorry's rails aren't taking the truck her winch's hook is on (the haul test's log).
+	FString WhyNotTaken(ADITruck* Lorry);
 	// What the deck did since the last call (the test reads it).
 	std::vector<DeadIronSim::DeckEvent> TakeEvents();
 
