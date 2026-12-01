@@ -214,7 +214,11 @@ tiles like the estate. Every baked map plays in one level, `/Game/Maps/Baked` (b
 - the ground in 250 m chunks (`Sim/Map/GroundMesher`, worker threads), every 2 m point within 400 m of a
   player and halving with each doubling of the distance, down to every 16th point (32 m), each chunk with a
   skirt so mixed detail shows no cracks. At full detail a chunk is the ground contract itself (SimTest
-  `ground_mesher_test` checks 20,000 points against `SurveyHeight`). Only full-detail chunks collide;
+  `ground_mesher_test` checks 20,000 points against `SurveyHeight`). Only full-detail chunks collide. A chunk
+  keeps its detail until it is 40 m past the boundary (`GroundStepKeep`, `KeepMetres`: a camera swinging round
+  its player on a boundary had chunks rebuilt back and forth), and only chunks within 3.2 km cast shadows
+  (`ShadowMetres`): 0.9.0's `baked:perf` had a 1% low of 54.5 fps. The test logs what its slowest frames
+  waited on (game, render, GPU) and how many chunks were redrawn while it measured;
 - its look: `M_BakedGround`, the estate's ground material with its weight pictures and the field's corner
   and size as parameters (`WeightsA`, `WeightsB`, `FieldX0`, `FieldZ0`, `FieldSize`); the pictures are built
   from the map's classes as `make_terrain.py` builds the estate's. The chunks are tagged `DIEstateGround`
