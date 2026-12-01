@@ -118,10 +118,11 @@ class Mesh:
                     else:
                         i.extend([base, base + 2 + k, base + 1 + k])
 
-    def sweep(self, slot, points, radii, segs=16, caps=True, squash=1.0):
+    def sweep(self, slot, points, radii, segs=16, caps=True, squash=1.0, inward=False):
         """A smooth tube along a polyline (a forged hook, a bent rod): rings at each point, turned with
         the path (parallel transport, so it doesn't twist), radius radii[k] there; squash < 1 flattens
-        its section across the path's bend (a hook's sides are flatter than its back)."""
+        its section across the path's bend (a hook's sides are flatter than its back). inward: its
+        faces look in (a lamp shade's white inside), no caps."""
         P = [np.asarray(q, float) for q in points]
         n = len(P)
         tang = []
@@ -149,13 +150,16 @@ class Mesh:
                 d = math.cos(a) * u * squash + math.sin(a) * v
                 nd = math.cos(a) * u / max(squash, 1e-3) + math.sin(a) * v
                 p.append(P[k] + d * radii[k])
-                nn.append(nd / np.linalg.norm(nd))
+                nn.append((-nd if inward else nd) / np.linalg.norm(nd))
         for k in range(n - 1):
             for j in range(segs):
                 q = base + k * (segs + 1) + j
                 q2 = q + segs + 1
-                i.extend([q, q + 1, q2, q + 1, q2 + 1, q2])
-        if caps:
+                if inward:
+                    i.extend([q, q2, q + 1, q + 1, q2, q2 + 1])
+                else:
+                    i.extend([q, q + 1, q2, q + 1, q2 + 1, q2])
+        if caps and not inward:
             for k, sign in ((0, -1.0), (n - 1, 1.0)):
                 c = len(p)
                 p.append(P[k])

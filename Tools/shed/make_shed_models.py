@@ -11,7 +11,8 @@ Frame: torque-shed-ue's prop frame (metres, y up, front +z), so Tools/shed/ue_sh
 places every other prop. shed_frame_yard is laid out in the yard barn's own frame: origin on the floor
 at the barn's middle (Unreal x 0, y 1300, z 5), +x east, +z north (to the back wall), so it goes in at
 that point, yaw 0. The barn (Tools/ue_build_yard.py): walls' inner faces at x = +-11.70 m, the back
-wall's at z = +5.70, open to the south at z = -6.00; the roof's underside 5.99 m above the floor.
+wall's at z = +5.70, open to the south at z = -6.00; the roof's underside 6.99 m above the floor (RAISE: the
+person, 2026-12-01, had the roof and walls lifted a metre for the hanging pendants and the hoist).
 
 Slots are Data/Env/TorqueShed/Props/materials.json keys, so they get its scanned materials.
 """
@@ -32,16 +33,22 @@ FRAME = "paint_grey"     # the portal frame and eaves beam, painted
 RUBBER_FRAME = "rubber"
 # The hoist's wall rails and bridge (Docs/Hoist.md): the rails' x, their ends, the rail's top (on the
 # girder) and height; the bridge beam's underside and depth; the trolley's stops along it.
+# RAISE: the roof, walls and frame went up a metre (2026-12-01, the person: "lift the roof and walls a
+# little to both accommodate the pendant lights and to allow for the big trucks to be lifted"), the runway
+# HOIST_RAISE (the hook's top from 4.08 to 4.58 m), so the pendants hang between the bridge and the purlins.
+RAISE, HOIST_RAISE = 1.0, 0.5
 RAIL_X, RAIL_Z0, RAIL_Z1 = 11.30, -5.99, 5.69
-RAIL_TOP, RAIL_H = 5.12, 0.02
-BRIDGE_UNDER, BRIDGE_DEPTH = 5.32, 0.36
+RAIL_TOP, RAIL_H = 5.12 + HOIST_RAISE, 0.02
+BRIDGE_UNDER, BRIDGE_DEPTH = 5.32 + HOIST_RAISE, 0.36
 BRIDGE_HALF = 11.42
 TROLLEY_STOP = 10.75
 PURLIN = "steel"         # galvanised purlins
+PURLIN_UNDER = 5.82 + RAISE   # their underside (m over the floor): the pendants hang from it
+PURLIN_ZS = (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5)   # where they run (the barn's frame z: Unreal y 1300 + 100 z)
 HOIST = "paint_yellow"
 DARK = "steel_dark"
 CHAIN = "steel"
-LAMP_LENS = "led_white"  # the shed lamps' glowing diffuser (Tools/shed/check_lamps.py checks it faces down and glows)
+LAMP_LENS = "led_white"  # the pendants' glowing bulb (Tools/shed/check_lamps.py checks it glows, seen from under)
 
 
 def shed_frame_yard():
@@ -50,8 +57,8 @@ def shed_frame_yard():
     Columns stand only where the spawn thread's clear boxes allow: none in the truck bay's way out
     (Unreal x 0 to 1050 across the open front), so the eaves beam spans from x -300 to the east wall."""
     m = Mesh()
-    col_top = 5.725          # under the rafters (whose bottom is 5.73)
-    raf_lo, raf_hi = 5.73, 5.98
+    col_top = 5.725 + RAISE  # under the rafters (whose bottom is 5.73 + RAISE)
+    raf_lo, raf_hi = 5.73 + RAISE, 5.98 + RAISE
     back_z = (5.45, 5.69)    # back columns, 1 cm off the back wall (5.70)
     front_z = (-5.98, -5.73)
     xs = (-11.615, -3.0, 4.5, 11.615)
@@ -62,15 +69,15 @@ def shed_frame_yard():
         m.ibeam(FRAME, "y", 0.0, col_top, (x, 0, sum(front_z) / 2), depth=front_z[1] - front_z[0], width=0.15, up="z")
     # Eaves beam: a deep beam along the open front, 1 cm in from the columns' front faces and ends.
     eaves_z = (-5.97, -5.83)
-    m.ibeam(FRAME, "x", -11.68, 11.68, (0, (5.57 + 5.97) / 2, sum(eaves_z) / 2), depth=0.40, width=eaves_z[1] - eaves_z[0], up="y")
+    m.ibeam(FRAME, "x", -11.68, 11.68, (0, (5.57 + 5.97) / 2 + RAISE, sum(eaves_z) / 2), depth=0.40, width=eaves_z[1] - eaves_z[0], up="y")
     # Rafters: from the eaves beam's back face to the back wall less 1 cm, on every frame.
     for x in xs:
         m.ibeam(FRAME, "z", eaves_z[1] + 0.002, 5.69, (x, (raf_lo + raf_hi) / 2, 0), depth=raf_hi - raf_lo, width=0.15, up="y")
     # Purlins: galvanised Z-sections (a web and two lips), every 1.5 m, through the rafters' webs.
-    for z in (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5):
-        m.box(PURLIN, (-11.68, 5.82, z - 0.004), (11.68, 5.965, z + 0.004))
-        m.box(PURLIN, (-11.679, 5.955, z - 0.0035), (11.679, 5.963, z + 0.06))
-        m.box(PURLIN, (-11.679, 5.822, z - 0.06), (11.679, 5.830, z + 0.0035))
+    for z in PURLIN_ZS:
+        m.box(PURLIN, (-11.68, PURLIN_UNDER, z - 0.004), (11.68, 5.965 + RAISE, z + 0.004))
+        m.box(PURLIN, (-11.679, 5.955 + RAISE, z - 0.0035), (11.679, 5.963 + RAISE, z + 0.06))
+        m.box(PURLIN, (-11.679, PURLIN_UNDER + 0.002, z - 0.06), (11.679, 5.830 + RAISE, z + 0.0035))
     # The hoist's wall rails (the person, 2026-12-01: "It would be nice if our ceiling hoist could move on
     # 3 axes"): a crane runway girder along each side wall, on brackets bolted to the wall, a flat rail on
     # its top and rubber-buffered end stops, for the travelling bridge (hoist_bridge) to run on from the
@@ -321,18 +328,28 @@ def hoist_bridge():
     return m
 
 
-def shed_lamp():
-    """A high-bay lamp tight under the roof (2026-12-01: the hanging lamps came down into the travelling
-    bridge's way): a clamp on a purlin's bottom lip, a short drop rod, the gear tray, an aluminium dome
-    and its lens. Origin where it hangs from (the purlin's underside); 0.11 m deep, so it clears the bridge.
-    The lens is an opal LED diffuser that glows (led_white; the shed's switch sets its glow, Source/DeadIron/
-    Shed/DIShedLights): 0.8.0 gave it clear glass, and the lamps read as faint see-through discs."""
+PENDANT_ROD = 0.25       # the dome pendant's drop rod (m): its shade's rim hangs PENDANT_ROD + 0.24 under its top
+PENDANT_LIGHT = -(PENDANT_ROD + 0.20)   # where its light goes (m, its own frame): under the bulb, inside the shade
+
+
+def shed_pendant():
+    """The shed's hanging dome pendant (the person, 2026-12-01: "these were the ceiling lamps I wanted back!",
+    Poly Haven's hanging industrial lamp in 0.7.1): a canopy, a drop rod, the lamp-holder housing, a
+    galvanised dome shade white inside, and its bulb (LAMP_LENS: it glows while the shed's lights are on).
+    Origin where it hangs from, y up; its rim PENDANT_ROD + 0.24 m under that."""
     m = Mesh()
-    m.box("steel", (-0.05, -0.012, -0.03), (0.05, -0.001, 0.03))                   # clamp
-    m.cylinder("steel", (0.0, -0.012, 0.0), (0.0, -0.026, 0.0), 0.012, segs=12)     # drop rod
-    m.cylinder("paint_grey", (0.0, -0.026, 0.0), (0.0, -0.052, 0.0), 0.11, segs=32)  # gear tray
-    m.sweep("aluminium", [(0.0, -0.052, 0.0), (0.0, -0.108, 0.0)], [0.115, 0.25], segs=40, caps=False)   # dome
-    m.cylinder(LAMP_LENS, (0.0, -0.106, 0.0), (0.0, -0.112, 0.0), 0.235, segs=40)   # lens
+    r0 = PENDANT_ROD
+    m.cylinder("galvanised", (0.0, 0.0, 0.0), (0.0, -0.02, 0.0), 0.05, segs=20)                 # canopy
+    m.cylinder("steel_dark", (0.0, -0.02, 0.0), (0.0, -r0 + 0.06, 0.0), 0.012, segs=10)        # drop rod
+    m.cylinder("galvanised", (0.0, -r0 + 0.06, 0.0), (0.0, -r0, 0.0), 0.07, segs=24)           # holder housing
+    ys = [0.0, -0.03, -0.08, -0.14, -0.20, -0.24]
+    rs = [0.07, 0.10, 0.15, 0.20, 0.235, 0.25]
+    pts = [(0.0, -r0 + y, 0.0) for y in ys]
+    m.sweep("galvanised", pts, rs, segs=40, caps=False)                                          # dome
+    m.sweep("paint_white", pts, [r - 0.006 for r in rs], segs=40, caps=False, inward=True)     # its white inside
+    m.torus("galvanised", (0.0, -r0 - 0.24, 0.0), (1, 0, 0), (0, 0, 1), 0.247, 0.0045, segs=40, tube=6)   # rolled rim
+    m.sweep(LAMP_LENS, [(0.0, -r0 - 0.02 - d, 0.0) for d in (0.0, 0.02, 0.06, 0.10, 0.13, 0.15)],
+            [0.018, 0.035, 0.055, 0.05, 0.03, 0.012], segs=20)                                     # bulb
     return m
 
 
@@ -597,7 +614,7 @@ MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "hoist_trolley": hoist_trolley,
     "hoist_bridge": hoist_bridge,
-    "shed_lamp": shed_lamp,
+    "shed_pendant": shed_pendant,
     "hoist_hook": hoist_hook,
     "hoist_link": hoist_link,
     "hoist_remote": hoist_remote,
