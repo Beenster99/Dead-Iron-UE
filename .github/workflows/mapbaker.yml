@@ -18,7 +18,8 @@ jobs:
       - name: Lint the baker (undefined names, missing imports)
         run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py Tools/mapbaker/test_staged.py
       - name: The baker's checks and a whole bake
-        run: python3 Tools/mapbaker/test_bake.py --keep "$RUNNER_TEMP/maps"
+        shell: bash
+        run: python3 Tools/mapbaker/test_bake.py --keep "$RUNNER_TEMP/maps" | tee "$RUNNER_TEMP/bake.log"
       # Only what Config/DefaultGame.ini stages beside the packaged game, baked from there: a module or file
       # the bake needs that isn't staged fails here (0.8.0: "No module named 'ford_water'").
       - name: The baker as the packaged game has it
@@ -30,3 +31,11 @@ jobs:
             $S/Map/EstateGround.cpp $S/Map/MapPack.cpp $S/Vehicle/SimJson.cpp \
             $S/Foliage/EstateTrees.cpp $S/Foliage/GroundCover.cpp -o "$RUNNER_TEMP/baked_pack_check"
           "$RUNNER_TEMP/baked_pack_check" "$RUNNER_TEMP/maps/test-hill"
+      # The bake's own lines played through the game's progress reader (Sim/Map/BakeProgress): the bars move,
+      # never go back, reach every stage and end full; the bake screen's layout is clean.
+      - name: The bake screen's progress
+        run: |
+          S=Source/DeadIron/Sim
+          g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -ISimTest/Harness -I$S SimTest/Map/bake_progress_test.cpp \
+            $S/Map/BakeProgress.cpp -o "$RUNNER_TEMP/bake_progress_test"
+          "$RUNNER_TEMP/bake_progress_test" "$RUNNER_TEMP/bake.log"

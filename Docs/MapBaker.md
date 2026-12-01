@@ -19,11 +19,19 @@ the parts in the repository fit.
     python -I Tools/mapbaker/bake.py --name "My Grampians" --lat 57.0 --lon -3.4 --size 6000 --shorten 0.75
 
 The game will run this from the Make a map menu with the Python it ships with. Progress comes out as
+`BAKE STEPS <name>|<name>|...` once, then
 `BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: nine steps,
 a line whenever anything happens and at least every two seconds while a download waits or a tool thinks,
 the step's percentage creeping on by how long that step usually takes, downloads saying their megabytes),
-then `BAKE DONE <folder>` or `BAKE FAILED <why>`. The menu shows the step, a bar for the step and one for the
-bake, the time so far and a spinner that turns; after 20 s with no line it says the baker may be stuck.
+then `BAKE DONE <folder>` or `BAKE FAILED <why>`. While it bakes, Make a Map shows only the bake: what's being
+baked and the time so far, a drawn bar for the whole bake with its percent, then one bar per stage with its
+name and percent (done stages full, this one filling, the rest empty), what it's doing now, and after 20 s with
+no line that the baker may be stuck; then Stop baking, My maps, Help and Back. `Sim/Map/BakeProgress` reads the
+lines (bars never go back) and fixes the layout; the rows are made once and only their fills and words change,
+so nothing flickers or redraws on top of itself (0.9.0 remade every row four times a second).
+Checks: SimTest `bake_progress_test` (the layout, and test_bake.py's whole bake played through in CI's Map
+baker job) and the menu check's `bakestart` / `bakefeed` / `bakecheck` steps in the game (Tools/menu_test.ps1),
+which measure the bars where they were drawn.
 OpenStreetMap is asked only for what the map tools keep (`fetch_osm.py` KEEP), of overpass-api.de and then
 overpass.kumi.systems (150 s, then 90 s), before OpenStreetMap's own API in counted pieces (the 0.4.0 bake that sat on 4% was
 asking Overpass for everything in the square, silently, for many minutes).

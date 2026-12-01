@@ -79,7 +79,7 @@ class Failed(Exception):
 
 # ---- progress ------------------------------------------------------------------------------------
 # Each line the game reads: "BAKE <whole %> [<step>/<steps> <step %>] <step's name>: <what now>" (old readers
-# take the first number and the rest as words). A line goes out whenever anything happens, and at least
+# take the first number and the rest as words), after one "BAKE STEPS <name>|<name>|..." at the start. A line goes out whenever anything happens, and at least
 # every two seconds while nothing does (a download waiting on a server, a tool thinking), with the time
 # so far, so the menu never sits still: the step's own percentage creeps on by how long the step usually
 # takes, never past 95% until it's really done.
@@ -97,6 +97,8 @@ class Progress:
         self.t_step = self.t_said = time.time()
         self.creep = True
         self.done = False
+        # The stages' names first, so the game can draw a bar for each from the start (Sim/Map/BakeProgress).
+        print("BAKE STEPS " + "|".join(name for name, _, _, _ in STEPS), flush=True)
         t = threading.Thread(target=self._beat, daemon=True)
         t.start()
 
