@@ -187,9 +187,13 @@ if (-not $NoLaunch) {
     # the loading splash over the title and over Start Solo, then the first minute's frame rate. It records the
     # pipeline states met (-logPSO) for the bundled PSO cache the next package cooks in (Tools/release/pso_cache.ps1).
     # Reported, not yet a gate: until its first run on the PC shows what the first minute really is.
-    $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
+    # Measured without PSO logging (it can cost frames: 0.7.1's logged run gave 37 fps against the perf launch's 123),
+    # then once more with -logPSO only to record the cache.
+    $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe *>&1
     $Load | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Write-Output "release: warning, the first minute is slow ($(Why $Load))" }
+    $Rec = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
+    $Rec | Where-Object { "$_" -match "first minute|LOAD TEST" } | ForEach-Object { Write-Output "with -logPSO: $_" }
     & (Join-Path $Repo "Tools\release\pso_cache.ps1") -Game $Exe -Engine $Engine *>&1 | ForEach-Object { Write-Output $_ }
 }
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.

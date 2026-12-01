@@ -41,8 +41,8 @@ title shut. Everything below then happened in play, all at once:
 
 ## The bundled PSO cache
 
-What precaching misses is recorded and shipped. `Tools/release/package.ps1` runs the loading check with
-`-logPSO`; `Tools/release/pso_cache.ps1` expands every recording kept so far against the cook's shader
+What precaching misses is recorded and shipped. `Tools/release/package.ps1` runs the loading check a second time with
+`-logPSO` (the first, measured run goes without it: logging can cost frames); `Tools/release/pso_cache.ps1` expands every recording kept so far against the cook's shader
 stable keys (`[DevOptions.Shaders] NeedsShaderStableKeys=true`) into
 `Build/Windows/PipelineCaches/PSO_DeadIron_PCD3D_SM6.spc` on the PC (not tracked), which the **next**
 package cooks in. `r.ShaderPipelineCache.ExcludePrecachePSO=1` keeps precached states out of the recording.
