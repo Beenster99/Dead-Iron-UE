@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "Jet/Jet.h"
+#include "Jet/Pile.h"
 #include "simtest.h"
 
 using namespace DeadIronJet;
@@ -103,6 +104,53 @@ int main()
 		SIMTEST_CHECK(OilFurthest > 40.0 && OilFurthest < Od.T.Reach * 1.25, "it reaches out about a metre, no further");
 		for (int I = 0; I < 60 * 2; ++I) O.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), false, S);
 		SIMTEST_CHECK(O.Idle(), "let go, it's all landed in two seconds");
+	}
+	SIMTEST_SECTION("What comes off piles up under the part");
+	{
+		// Ten seconds' blast at a part held at 1.5 m: about 600 grit streaks a second meet it.
+		Pile P(3);
+		const V3 At(10, 20, 150);
+		for (int I = 0; I < 600; ++I) P.Drop(EPile::Grit, At, 0.0, 10, 0.62, 0.57, 0.49, 0.8);
+		SIMTEST_NEAR(P.Total(), 600 * 10 * Pile::GritPerHit, 1e-6, "every hit's grit lands");
+		double Top = 0, Far = 0, Wx = 0, Wy = 0;
+		bool bOnFloor = true, bRusty = true;
+		for (const Heap& H : P.Heaps())
+		{
+			Top = std::max(Top, H.Height());
+			Far = std::max(Far, std::hypot(H.At.x - At.x, H.At.y - At.y));
+			Wx += H.At.x * H.Amount;
+			Wy += H.At.y * H.Amount;
+			bOnFloor = bOnFloor && std::fabs(H.At.z) < 1e-9;
+			bRusty = bRusty && H.R > H.B + 0.1;
+		}
+		Wx /= P.Total();
+		Wy /= P.Total();
+		SIMTEST_CHECK(bOnFloor, "on the floor");
+		SIMTEST_CHECK(std::hypot(Wx - At.x, Wy - At.y) < 4.0, "heaped under where it hit");
+		SIMTEST_CHECK(Top > 1.0 && Top <= Pile::MaxHeight + 1e-9, "a mound, never higher than it can stand");
+		SIMTEST_CHECK(Far < 70.0, "not strewn across the shed");
+		SIMTEST_CHECK(int(P.Heaps().size()) > 20, "a spreading mound, not one spike");
+		SIMTEST_CHECK(bRusty, "rusty grit: red-brown");
+
+		Pile S(4);
+		for (int I = 0; I < 600; ++I) S.Drop(EPile::Overspray, At, 0.0, 10, 0.1, 0.3, 0.8);
+		SIMTEST_CHECK(S.Total() < P.Total() * 0.2, "overspray is a dusting next to the grit");
+		bool bBlue = true;
+		for (const Heap& H : S.Heaps()) bBlue = bBlue && H.B > H.R;
+		SIMTEST_CHECK(bBlue, "in the paint's colour");
+
+		P.Taken();
+		for (int I = 0; I < 60; ++I) P.Step(1.0);
+		SIMTEST_CHECK(!P.Heaps().empty(), "still there after a minute");
+		double Before = P.Total();
+		for (int I = 0; I < 60 * 3; ++I) P.Step(1.0);
+		SIMTEST_CHECK(P.Total() < Before, "left alone, it goes down");
+		for (int I = 0; I < 60 * 6; ++I) P.Step(1.0);
+		SIMTEST_CHECK(P.Heaps().empty(), "and is gone (swept away) in under ten minutes");
+
+		Pile Big(5);
+		for (int I = 0; I < 4000; ++I) Big.Drop(EPile::Grit, V3(I % 400 * 7.0, I / 400 * 40.0, 100), 0.0, 5, 0.6, 0.5, 0.4);
+		SIMTEST_CHECK(int(Big.Heaps().size()) <= Pile::MaxHeaps, "never more heaps than the cap");
 	}
 	return SimTest::Finish("jet_test");
 }

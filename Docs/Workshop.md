@@ -210,6 +210,18 @@ soft-edged strokes.
   gun on it where it stands, as before.
 - **The jets** (`Workshop/DISprayFx`, every machine): every firing tool's grit, dust, droplets and mist
   drawn by `Jet/ADIJetFx` (Sim/Jet), meeting the sprayer's own hit on the part, or a trace elsewhere.
+- **What comes off piles up** (`Sim/Jet/Pile`, drawn by `Workshop/DISprayFx`, `/Game/Rooms/M_JetPile` from
+  `Tools/jet/ue_jet.py`): every grit streak that meets the work drops spent grit and the rust it took off
+  under it on the floor, and every paint droplet a little overspray. The floor is gridded in 6 cm squares,
+  one heap each, which spill into their neighbours past 4 cm high, so a long blast makes a spreading mound.
+  Heaps left alone for 3 minutes go over the next 4. There are never more than 700, drawn as squashed
+  spheres on one instanced mesh and redrawn 4 times a second while they change. They're cosmetic: every
+  machine heaps its own and nothing is saved. SimTest/Jet tests it, and DIBlasterTest checks that a blast
+  leaves a drawn pile.
+- **Richer layers in `M_DIVehiclePaint`** (`Tools/ue_build_workshop.py`): a blast's feathered edge scours
+  the old paint pale; lightly blasted steel keeps rust in its pits until the blast has gone over it enough;
+  a first light pass of primer or paint is a speckled mist; and paint laid on thickest is a touch deeper.
+  The wet gloss while you spray is `M_SprayCoat`'s.
 - **The rooms went**: Sim/Rooms (but its Jet, now Sim/Jet), Rooms/ (but DIJetFx, now Jet/), Tools/rooms,
   Data/Rooms, their two upgrades and their models, their help topic and `rooms_test.ps1`; the booth's
   finish (`Job.bBooth`) with them. The barn's back wall is whole again and the estate's obstacles behind
