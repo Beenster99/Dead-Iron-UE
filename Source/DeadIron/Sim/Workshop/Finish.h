@@ -112,7 +112,6 @@ struct FinishTuning
 	double MaxPaintRust = 0.2;    // Torque Shed: too rusty to paint above this
 	double PrimerBonus = 0.08;
 	double LacquerBonus = 0.06;
-	double BoothFinish = 0.12;    // a spray booth: no dust in the wet paint
 	double HandCoat = 0.82;       // a coat with no score sent (a test's)
 	double BlastClean = 0.9;      // a blast this good leaves no rust at all
 	double FlashAfter = 20 * 60;  // seconds bare steel stands before it starts to flash-rust
@@ -128,7 +127,6 @@ struct Job
 	std::string Finish;           // Paint: gloss .. patina; Coat: clear .. enamel_silver
 	double Quality = 0;           // the spray or blast job's score, 0 .. 1 (0: none, a hand coat)
 	double Runs = 0;              // how much ran (paint) or was over-blasted (blast)
-	bool bBooth = false;          // done in the spray booth / blast cabinet
 };
 
 // "" or why it won't go on: too rusty, already in primer, already that colour, lacquer over primer...

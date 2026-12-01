@@ -76,7 +76,7 @@ engine crane and no trailer in the yard.
   placed last time, so a rerun clears them.
 - **Three walls**: the barn's back and both ends, open to the south (the yard), on both maps.
 - No trolleys or stools (the person, 2026-11-28): the tool cart, parts trolley, creeper and sack truck are out of both sheds.
-- No blast cabinet (the person, 2026-11-28): sandblasting moves to its own room off the shed (the blasting and paint rooms thread).
+- No blast cabinet (the person, 2026-11-28). The blast and paint rooms that followed went on 1 Dec 2026: parts are blasted, primed and painted anywhere in the shed, held up in the hands (Docs/Workshop.md).
 - The truck bay stays where the spawn thread put it: what's ordered stands there.
 
 ## The noticeboard

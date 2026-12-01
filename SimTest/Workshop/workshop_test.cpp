@@ -19,6 +19,7 @@
 #include "Workshop/PartsRegister.h"
 #include "Workshop/TorqueWrench.h"
 #include "Workshop/WorkMap.h"
+#include "Workshop/HoldPose.h"
 
 using namespace DeadIronWorkshop;
 using DeadIronSim::V3;
@@ -321,11 +322,11 @@ void FinishTests()
 	PartFinish F;
 	F.Rust = 0.6;
 	F.Grime = 0.4;
-	Job Prime{EAct::Prime, 0, "", 0, 0, false};
+	Job Prime{EAct::Prime, 0, "", 0, 0};
 	SIMTEST_CHECK(!Check(F, Prime).empty(), "too rusty to prime");
 	Job Paint{EAct::Paint, 0, "gloss"};
 	SIMTEST_CHECK(Check(F, Paint).find("Blast") != std::string::npos, "too rusty to paint: blast it first");
-	Job Blast{EAct::Blast, 0, "", 0.95, 0.0, true};
+	Job Blast{EAct::Blast, 0, "", 1.0, 0.0};
 	SIMTEST_CHECK(Check(F, Blast).empty(), "it can be blasted");
 	const std::string Said = Apply(F, Blast, "door");
 	SIMTEST_CHECK(Said.find("Blasted the door") == 0, "says what it did");
@@ -403,7 +404,7 @@ void FinishTests()
 	Rusty.Grime = 0.5;
 	Apply(Rusty, Job{EAct::Blast, 0, "", AutoDoneQuality(EAct::Blast, 0.8, 0.8)}, "wing");
 	SIMTEST_NEAR(Rusty.Rust, 0.0, 1e-12, "finished at 80 % it leaves no rust behind");
-	SIMTEST_CHECK(Rusty.bBlasted && Rusty.Grime == 0 && Check(Rusty, Job{EAct::Prime, 0, "", 0, 0, false}).empty(), "bare, clean and ready for primer");
+	SIMTEST_CHECK(Rusty.bBlasted && Rusty.Grime == 0 && Check(Rusty, Job{EAct::Prime, 0, "", 0, 0}).empty(), "bare, clean and ready for primer");
 }
 
 // A flat steel plate in the part frame: 60 x 60 cm in x, z at y = 0, both faces.
@@ -633,7 +634,7 @@ void CoverageTests()
 	SIMTEST_SECTION("Coverage: spraying a plate");
 	std::vector<V3> P, N;
 	Plate(P, N);
-	SIMTEST_CHECK(P.size() > 300 && P.size() < 500, "about one point per 9 cm2");
+	SIMTEST_CHECK(P.size() > 800 && P.size() < 1000, "about one point per 4 cm2 (2 cm apart since the clip-style rework)");
 	Coverage C;
 	C.T = Tool::Gun();
 	SIMTEST_CHECK(C.Setup(P, N), "set up");
@@ -685,6 +686,87 @@ void CoverageTests()
 	Off.Setup(P, N);
 	S = Sweep(Off, 80, 40, 6, 1);
 	SIMTEST_CHECK(S.Covered > 0.3f && S.Dry < 0.01f, "further off it still strips it, nothing dry");
+
+	// The clip-style rework (the person, 1 Dec 2026): one stroke system for blast, primer and colour.
+	SIMTEST_SECTION("Coverage: priming and painting stroke by stroke");
+	Coverage G;
+	G.T = Tool::Sprayer();
+	G.Setup(P, N);
+	SIMTEST_CHECK(G.FanAt(15).Zone == EZone::Good && G.FanAt(60).Zone == EZone::Good && G.FanAt(150).Zone == EZone::Good, "no too close or too far within its reach");
+	SIMTEST_CHECK(G.FanAt(15).Dry == 0.0 && G.FanAt(150).Dry == 0.0, "nothing lands dry");
+	SIMTEST_NEAR(G.FanAt(20).Flow, G.FanAt(100).Flow, 1e-9, "it lays the same close in as further off");
+	SIMTEST_CHECK(G.FanAt(260).Flow == 0.0, "past its reach it doesn't get there");
+	SIMTEST_CHECK(G.FanAt(60).Radius > B.FanAt(60).Radius, "a fan a little wider than the blaster's");
+	S = Sweep(G, 40, 40, 6, 1);
+	SIMTEST_CHECK(S.Covered > 0.35f && S.Runs < 0.01f, "a pass covers the side facing you, without runs");
+	const float OnePass = S.Coats;
+	S = Sweep(G, 40, 40, 6, 1);
+	SIMTEST_CHECK(S.Coats > OnePass * 1.6f && S.Runs < 0.01f, "each pass builds the coat up, and it never runs");
+	{
+		// Soft-edged strokes: one stroke across the middle, more in the middle of it than at its edges.
+		Coverage One;
+		One.T = Tool::Sprayer();
+		One.Setup(P, N);
+		for (double X = -40; X <= 40; X += 40.0 / 60.0) One.Step(1.0 / 60.0, V3(X, 40, 0), V3(0, -1, 0), std::fabs(X) <= 31, V3(X, 0, 0), true);
+		float Mid = 0, Edge = 0;
+		int NMid = 0, NEdge = 0;
+		const std::vector<V3>& Sp = One.SurfacePoints();
+		for (size_t I = 0; I < Sp.size(); ++I)
+		{
+			if (std::fabs(Sp[I].x) > 20) continue;
+			if (std::fabs(Sp[I].z) < 3) { Mid += One.CoverAt(I); ++NMid; }
+			else if (std::fabs(Sp[I].z) > 10 && std::fabs(Sp[I].z) < 14) { Edge += One.CoverAt(I); ++NEdge; }
+		}
+		SIMTEST_CHECK(NMid > 0 && NEdge > 0 && Mid / NMid > Edge / NEdge + 0.05f, "a stroke is soft at its edges");
+		float Far = 0;
+		for (size_t I = 0; I < Sp.size(); ++I)
+			if (std::fabs(Sp[I].z) > 22) Far = std::max(Far, One.CoverAt(I));
+		SIMTEST_CHECK(Far < 0.05f, "and lands only where it is pointed");
+	}
+}
+
+void HoldTests()
+{
+	using namespace HoldPose;
+	SIMTEST_SECTION("Holding a part up to work on it");
+	// A door: 8 cm thick, 90 long, 70 high, lying as on the truck (thin along y).
+	const V3 Door(90, 8, 70);
+	const Quat Q = StartTurn(Door);
+	const V3 Thin = V3(0, 1, 0).Rotated(Q);
+	SIMTEST_CHECK(std::fabs(std::fabs(Thin.x) - 1.0) < 1e-9, "a door comes up with its face to you");
+	const Quat Flat = StartTurn(V3(100, 120, 6));
+	SIMTEST_CHECK(std::fabs(std::fabs(V3(0, 0, 1).Rotated(Flat).x) - 1.0) < 1e-9, "a bonnet lying flat is stood up like a page");
+	const Quat Face = StartTurn(V3(4, 50, 40));
+	SIMTEST_CHECK(std::fabs(V3(1, 0, 0).Rotated(Face).x - 1.0) < 1e-9, "one already facing you stays as it is");
+	SIMTEST_CHECK(DistFor(V3(10, 10, 10)) == MinDist, "a small part comes up close");
+	SIMTEST_CHECK(DistFor(Door) > MinDist && DistFor(Door) < MaxDist, "a door a little further off");
+	SIMTEST_CHECK(DistFor(V3(400, 200, 150)) == MaxDist, "never out of reach");
+	SIMTEST_CHECK(MaxDist < 150.0 * 1.3, "held well inside the guns' reach");
+	SIMTEST_CHECK(Nearer(MinDist, -3) == MinDist && Nearer(MaxDist, 2) == MaxDist && Nearer(80, 1) == 80 + WheelStep, "the wheel brings it nearer or further, within reach");
+	// Its middle where it is held, however it is turned.
+	const V3 Mid(12, -3, 40);
+	for (const Quat& T : {Q, Turned(Q, 90, 0), Turned(Q, 37, -120)})
+	{
+		const V3 At = OriginFor(Mid, T, 80, 160) + Mid.Rotated(T);
+		SIMTEST_CHECK((At - V3(80, 0, 150)).Length() < 1e-9, "its middle held just under the eye, ahead, turned any way");
+	}
+	// Turning: the mouse across turns it about the up, up and down about the right; it turns right round.
+	Quat T = Quat();
+	for (int I = 0; I < 36; ++I) T = Turned(T, 10, 0);
+	SIMTEST_CHECK(std::fabs(V3(1, 0, 0).Rotated(T).x - 1.0) < 1e-6, "a full turn across comes back round");
+	const V3 Up = V3(0, 0, 1).Rotated(Turned(Quat(), 0, 90));
+	SIMTEST_CHECK(std::fabs(std::fabs(Up.x) - 1.0) < 1e-9, "the mouse up tips it over towards or away from you");
+	const V3 Side = V3(1, 0, 0).Rotated(Turned(Quat(), 90, 0));
+	SIMTEST_CHECK(std::fabs(std::fabs(Side.y) - 1.0) < 1e-9, "the mouse across swings it round");
+	// Looking about moves the aim over it, not the part; turn right away and it comes round with you.
+	SIMTEST_NEAR(DragYaw(10, 35), 10.0, 1e-9, "looking 25 degrees across, the part stays where it is");
+	SIMTEST_NEAR(DragYaw(10, -25), 10.0, 1e-9, "and the other way");
+	SIMTEST_NEAR(DragYaw(10, 80), 40.0, 1e-9, "turned further, it comes round with you");
+	SIMTEST_NEAR(DragYaw(170, -150), 170.0, 1e-9, "across the back of the compass too (40 degrees off)");
+	SIMTEST_NEAR(DragYaw(170, -100), 220.0, 1e-9, "and past it");
+	Quat Many = Q;
+	for (int I = 0; I < 5000; ++I) Many = Turned(Many, 3.7, -2.1);
+	SIMTEST_NEAR(Many.x * Many.x + Many.y * Many.y + Many.z * Many.z + Many.w * Many.w, 1.0, 1e-9, "turned a long while, it stays the same shape");
 }
 
 void WorkMapTests()
@@ -874,6 +956,7 @@ int main()
 	TorqueTests();
 	FinishTests();
 	CoverageTests();
+	HoldTests();
 	WorkMapTests();
 	MeshTests();
 	SIMTEST_SECTION("Spark and glow plugs (Docs/SparkPlugs.md): any plug in any of her holes for one");

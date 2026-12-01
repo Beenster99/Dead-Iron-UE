@@ -1,6 +1,6 @@
 // The pressure washer (Source/DeadIron/Sim/Wash, Docs/Washer.md): Dead Iron's power wash (a fast narrow jet
 // that washes the mud off where it hits) on the wetness system's dirt bands, through a wash map per truck; the
-// person's 80 % mark; the water jet and its mist (Sim/Rooms/Jet); the mud coat scrubbed where the jet hits and
+// person's 80 % mark; the water jet and its mist (Sim/Jet/Jet); the mud coat scrubbed where the jet hits and
 // the mud knocked off falling away (Sim/Mud); and the machine's draw on the generators (Sim/Lights/Power).
 #include <array>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include "Lights/Power.h"
 #include "Mud/MudBody.h"
 #include "Mud/MudFling.h"
-#include "Rooms/Jet.h"
+#include "Jet/Jet.h"
 #include "Vehicle/SimJson.h"
 #include "Wash/Wash.h"
 #include "Wet/BodyWet.h"
@@ -134,11 +134,11 @@ int main()
 
 	SIMTEST_SECTION("The water jet: a pointed stream, a spray off what it hits and a mist cloud");
 	{
-		DeadIronRooms::Jet J(DeadIronRooms::EJet::Water, 7);
-		DeadIronRooms::Jet G(DeadIronRooms::EJet::Grit, 7);
+		DeadIronJet::Jet J(DeadIronJet::EJet::Water, 7);
+		DeadIronJet::Jet G(DeadIronJet::EJet::Grit, 7);
 		SIMTEST_CHECK(J.T.Cone < G.T.Cone, "the washer's zero-degree jet is narrower than the sandblaster's");
 		SIMTEST_CHECK(J.T.Speed > G.T.Speed, "and faster");
-		DeadIronRooms::JetSurface S;
+		DeadIronJet::JetSurface S;
 		S.bHit = true;
 		S.At = V3(250, 0, 100);
 		S.N = V3(-1, 0, 0);
@@ -149,18 +149,18 @@ int main()
 		SIMTEST_CHECK(J.Puffs() > 20, "a mist cloud builds where it strikes");
 		// (0.8.0: "too much spray, I couldn't see what I was doing". A light mist: few puffs, none a wall.)
 		double Biggest = 0;
-		for (const DeadIronRooms::Bit& B : J.Bits())
-			if (B.Kind != DeadIronRooms::EBit::Streak) Biggest = std::max(Biggest, B.Size);
+		for (const DeadIronJet::Bit& B : J.Bits())
+			if (B.Kind != DeadIronJet::EBit::Streak) Biggest = std::max(Biggest, B.Size);
 		SIMTEST_CHECK(J.Puffs() <= J.T.MaxPuffs && J.T.MaxPuffs <= 120, "but a light one: at most 120 puffs");
 		SIMTEST_CHECK(Biggest < 30, "none swells into a wall (its size under 30)");
 		double Wide = 0;
-		for (const DeadIronRooms::Bit& B : J.Bits())
-			if (B.Kind == DeadIronRooms::EBit::Streak && B.P.x > 20 && B.P.x < 240) Wide = std::max(Wide, std::fabs(B.P.y));
+		for (const DeadIronJet::Bit& B : J.Bits())
+			if (B.Kind == DeadIronJet::EBit::Streak && B.P.x > 20 && B.P.x < 240) Wide = std::max(Wide, std::fabs(B.P.y));
 		SIMTEST_CHECK(Wide < 12, "on its way it stays a pencil of a jet (within 12 cm of its line over 2.4 m)");
 		double Rise = 0;
 		int Mist = 0;
-		for (const DeadIronRooms::Bit& B : J.Bits())
-			if (B.Kind == DeadIronRooms::EBit::Mist)
+		for (const DeadIronJet::Bit& B : J.Bits())
+			if (B.Kind == DeadIronJet::EBit::Mist)
 			{
 				++Mist;
 				Rise = std::max(Rise, B.P.z);

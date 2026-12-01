@@ -1,12 +1,13 @@
-"""The blast and paint rooms' materials (Docs/Rooms.md). Run in the editor (any time; the rooms
-themselves are placed by Tools/shed/ue_shed.py from Data/Rooms/layout_rooms.json):
+"""The jets' materials (the sandblaster's, the spray guns', the oil can's and the pressure washer's:
+Jet/DIJetFx, Docs/Workshop.md). They were the blast and paint rooms' until the rooms went (1 Dec 2026),
+and stay in /Game/Rooms so a PC that has them keeps them. Run in the editor (any time):
 
-    UnrealEditor-Cmd.exe G:\\Dev\\Dead-Iron-UE\\DeadIron.uproject -ExecutePythonScript="G:\\Dev\\Dead-Iron-UE\\Tools\\rooms\\ue_rooms.py" -unattended
+    UnrealEditor-Cmd.exe G:\\Dev\\Dead-Iron-UE\\DeadIron.uproject -ExecutePythonScript="G:\\Dev\\Dead-Iron-UE\\Tools\\jet\\ue_jet.py" -unattended
 
-  /Game/Rooms/M_JetStreak   a jet's grit or paint droplets (Rooms/DIJetFx, instanced cylinders along their
-                            flight): translucent, lit by the room's lights through the volume, colour from
+  /Game/Rooms/M_JetStreak   a jet's grit or paint droplets (Jet/DIJetFx, instanced cylinders along their
+                            flight): translucent, lit by the shed's lights through the volume, colour from
                             each instance's custom data 0..2 and opacity from 3, soft across its width
-  /Game/Rooms/M_JetPuff     dust, overspray mist and a room's haze (instanced spheres): the same, soft to
+  /Game/Rooms/M_JetPuff     dust, overspray mist and water mist (instanced spheres): the same, soft to
                             its rim and faded where it meets a wall or the floor (depth fade), so no hard
                             edge shows
 

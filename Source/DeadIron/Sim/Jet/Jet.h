@@ -1,5 +1,5 @@
 // The jet out of a sandblaster's nozzle or a spray gun's cap, as particles, plain C++17 (drawn by
-// Source/DeadIron/Rooms/DIJetFx; Docs/Rooms.md). Cosmetic: what a job covers is the workshop's
+// Source/DeadIron/Jet/DIJetFx; Docs/Workshop.md). Cosmetic: what a job covers is the workshop's
 // Coverage, this is what you see and what makes it feel like a jet.
 //
 //   Grit: a tight, fast cone of streaks; where it meets the surface it ricochets off weakly and turns
@@ -21,7 +21,7 @@
 
 #include "Vehicle/VecMath.h"
 
-namespace DeadIronRooms
+namespace DeadIronJet
 {
 using DeadIronSim::V3;
 
@@ -99,4 +99,4 @@ private:
 	V3 InCone(const V3& Dir, double Half);
 	void Puff(std::vector<Bit>& Into, const V3& At, const V3& N, const V3& In);
 };
-} // namespace DeadIronRooms
+} // namespace DeadIronJet

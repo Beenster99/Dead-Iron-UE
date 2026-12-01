@@ -1,4 +1,4 @@
-#include "Rooms/DIJetFx.h"
+#include "Jet/DIJetFx.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -59,13 +59,13 @@ void ADIJetFx::BeginPlay()
 	}
 	Streaks->SetVisibility(false);
 	Puffs->SetVisibility(false);
-	Remake(DeadIronRooms::EJet::Grit);
+	Remake(DeadIronJet::EJet::Grit);
 }
 
-void ADIJetFx::Remake(DeadIronRooms::EJet InKind)
+void ADIJetFx::Remake(DeadIronJet::EJet InKind)
 {
 	Kind = InKind;
-	Sim = MakeUnique<DeadIronRooms::Jet>(Kind, uint32(GetUniqueID() * 2654435761u));
+	Sim = MakeUnique<DeadIronJet::Jet>(Kind, uint32(GetUniqueID() * 2654435761u));
 	Streaks->ClearInstances();
 	Puffs->ClearInstances();
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
@@ -79,11 +79,11 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 {
 	if (!Sim) return;
 	// Another tool in hand: a new jet (what was in the air of the old one goes with it).
-	const DeadIronRooms::EJet Want = A.bWater ? DeadIronRooms::EJet::Water : A.bOil ? DeadIronRooms::EJet::Oil : (A.bGrit ? DeadIronRooms::EJet::Grit : DeadIronRooms::EJet::Paint);
+	const DeadIronJet::EJet Want = A.bWater ? DeadIronJet::EJet::Water : A.bOil ? DeadIronJet::EJet::Oil : (A.bGrit ? DeadIronJet::EJet::Grit : DeadIronJet::EJet::Paint);
 	if (A.bFiring && Want != Kind) Remake(Want);
-	const bool bGrit = Kind == DeadIronRooms::EJet::Grit, bWater = Kind == DeadIronRooms::EJet::Water, bOil = Kind == DeadIronRooms::EJet::Oil;
+	const bool bGrit = Kind == DeadIronJet::EJet::Grit, bWater = Kind == DeadIronJet::EJet::Water, bOil = Kind == DeadIronJet::EJet::Oil;
 	if (A.bFiring) Colour = A.Colour;
-	DeadIronRooms::JetSurface S;
+	DeadIronJet::JetSurface S;
 	S.bHit = A.bHit;
 	S.At = ToV3(A.At);
 	S.N = ToV3(A.Normal.GetSafeNormal());
@@ -99,10 +99,10 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 	const FLinearColor Grit = bWater ? FLinearColor(0.80f, 0.87f, 0.95f) : bGrit ? FLinearColor(0.78f, 0.7f, 0.56f) : (bOil ? FLinearColor(0.56f, 0.37f, 0.08f) : Base);
 	int32 NS = 0, NP = 0;
 	const int32 WasS = LastStreaks, WasP = LastPuffs;
-	for (const DeadIronRooms::Bit& B : Sim->Bits())
+	for (const DeadIronJet::Bit& B : Sim->Bits())
 	{
 		const float Alpha = float(B.Alpha());
-		if (B.Kind == DeadIronRooms::EBit::Streak)
+		if (B.Kind == DeadIronJet::EBit::Streak)
 		{
 			if (NS >= StreakXf.Num()) continue;
 			const FVector V = ToF(B.V);

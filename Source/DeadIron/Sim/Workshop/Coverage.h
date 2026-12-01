@@ -31,8 +31,8 @@ using DeadIronSim::V3;
 namespace Spray
 {
 // spray_job.gd, in cm and seconds.
-constexpr double Cell = 3.0;
-constexpr int MaxPoints = 5000;
+constexpr double Cell = 2.0;       // (finer than Torque Shed's 3 cm: crisper strokes, 1 Dec 2026)
+constexpr int MaxPoints = 9000;    // (as many as a work map has: every one of its points is worked)
 constexpr float Full = 0.8f;
 constexpr float Done = 0.9f;
 constexpr float AutoDone = 0.995f;
@@ -44,7 +44,7 @@ constexpr double DrySpan = 55.0;
 constexpr double OutPast = 110.0;
 constexpr double Slow = 15.0;
 constexpr double Fast = 220.0;
-constexpr double Voxel = 2.0;
+constexpr double Voxel = 1.5;
 constexpr int MaxDim = 64;
 constexpr float CoatMax = 8.0f;
 constexpr double Skim = 0.08;
@@ -72,6 +72,11 @@ struct Tool
 	// a pass or two) anywhere within its reach, about 1.8 m (the person, 1 Dec 2026: "sandblaster should
 	// work from further away"; it was about a metre): no sweet spot, no pitting (bEven).
 	static Tool Blaster() { return {11.0, 9.0, 0.4, 1.0e6, 1.0, 0.4, 0.8, true}; }
+	// The primer and spray guns since the clip-style rework (the person, 1 Dec 2026: "create this sort of
+	// experience for sandblasting, priming and painting"): one stroke system for all three. A soft-edged
+	// fan, a little wider and slower than the blaster's, laid wherever it lands within its reach: no
+	// sweet spot, no runs, no dry spray (bEven). Each pass builds the coat up.
+	static Tool Sprayer() { return {13.0, 7.5, 0.45, 1.0e6, 1.0, 0.4, 0.8, true}; }
 };
 
 struct Fan

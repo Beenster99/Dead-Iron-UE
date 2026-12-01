@@ -136,7 +136,8 @@ bool FDISprayJob::Begin(UWorld* World, UStaticMeshComponent* C, FName InKind, FN
 	PartId = InPart;
 	JobAsked = J;
 	Cov = DeadIronWorkshop::Coverage();
-	Cov.T = J.Act == EAct::Blast ? Tool::Blaster() : Tool::Gun();
+	// (One stroke system for all three since the clip-style rework: the blaster's nozzle, or the guns' even fan.)
+	Cov.T = J.Act == EAct::Blast ? Tool::Blaster() : Tool::Sprayer();
 	InWorld = World;
 	Ignored.Reset();
 	for (const AActor* A : Ignore) Ignored.Add(A);

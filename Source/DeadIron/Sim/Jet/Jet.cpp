@@ -1,9 +1,9 @@
-#include "Rooms/Jet.h"
+#include "Jet/Jet.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace DeadIronRooms
+namespace DeadIronJet
 {
 namespace
 {
@@ -258,4 +258,4 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 		All.erase(std::remove_if(All.begin(), All.end(), [](const Bit& B) { return B.Age >= B.Life; }), All.end());
 	}
 }
-} // namespace DeadIronRooms
+} // namespace DeadIronJet

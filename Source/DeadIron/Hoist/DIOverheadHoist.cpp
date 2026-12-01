@@ -599,7 +599,7 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 	for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
 	{
 		FVector Eye;
-		if (It->Holder() || It->Hook() || It->IsHung() || !EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye)) continue;
+		if (It->Holder() || It->Hook() || !EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye)) continue;
 		if (!InReachW(Eye, HookW, EyeR))
 		{
 			Near(Eye, EyeR, FString::Printf(TEXT("the %s's lifting eye"), *It->Label().ToLower()));
@@ -670,7 +670,7 @@ FString ADIOverheadHoist::HostUse()
 	{
 		ADILoosePart* L = O.Loose.Get();
 		const DeadIronWorkshop::Place* P = L ? DIPartShapes::PlaceOf(L->Kind(), L->Part()) : nullptr;
-		if (!P || L->Holder() || L->Hook() || L->IsHung()) return FString();
+		if (!P || L->Holder() || L->Hook()) return FString();
 		L->HostHook(this, Hook, DIPartShapes::ToMesh(L->Kind(), P->Eye), false);
 		HungPart = L;
 		Thump(2600.f, 0.45f, 0.07f, HookW);

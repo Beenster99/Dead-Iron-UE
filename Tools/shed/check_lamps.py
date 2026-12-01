@@ -74,8 +74,7 @@ def main():
     ref = floor_lux(REF_LUMENS, REF_DROP_CM, cone)
     bad, n = [], 0
     for name, shed in sorted(placed["sheds"].items()):
-        # The roof lamps: the rooms' ceiling lamps (Data/Rooms, 3 m up under their own ceilings) are merged
-        # into the same list by make_layout.py and aren't these.
+        # The roof lamps.
         roof = shed["inside"][4] - ROOF_ZONE_CM
         lamps = [l for l in shed.get("lights", []) if l.get("kind") == "lamp" and l["at"][2] >= roof]
         fittings = [a for a in shed["actors"] if FITTING_TAG in a.get("tags", [])]

@@ -17,7 +17,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Net/UnrealNetwork.h"
-#include "Rooms/DIJetFx.h"
+#include "Jet/DIJetFx.h"
 #include "Vehicle/DITruck.h"
 #include "Washer/DIWashSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
@@ -574,7 +574,7 @@ void ADIPressureWasher::Spraying(float Dt)
 	const FVector From = Nozzle(), Dir = JetDir();
 	// (What it meets is where the look meets, the lance aimed at it; let go, the last of the jet carries on.)
 	const FDIWasherHit H = !(bJet || JetFx) ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
-	// The jet drawn: fast narrow streaks and the mist cloud (Sim/Rooms Jet, EJet::Water).
+	// The jet drawn: fast narrow streaks and the mist cloud (Sim/Jet Jet, EJet::Water).
 	if (bJet && !JetFx)
 	{
 		FActorSpawnParameters SP;

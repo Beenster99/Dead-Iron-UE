@@ -9,7 +9,7 @@
 // paint where it cuts, primer covers paint, paint goes over all. The painted areas are one colour, the
 // one sprayed last.
 //
-// For drawing, WorkAtlas lays the points into small cubes round the part, two dozen or so a side, and
+// For drawing, WorkAtlas lays the points into small cubes round the part, up to 64 a side, and
 // packs their slices side by side into one BGRA image (as Coverage's own atlas): M_DIVehiclePaint
 // reads it at each pixel in the part's own frame.
 #pragma once
@@ -28,8 +28,8 @@ using DeadIronSim::V3;
 class WorkMap
 {
 public:
-	static constexpr double Cell = 3.0;          // cm between points
-	static constexpr int MaxPoints = 5000;       // a big part is sampled coarser to stay under this
+	static constexpr double Cell = 2.0;          // cm between points (3 before the clip-style rework)
+	static constexpr int MaxPoints = 9000;       // a big part is sampled coarser to stay under this
 	static constexpr int ChunkPoints = 512;      // points in one chunk sent over the wire
 	static constexpr uint8_t Full = 204;         // a point this covered shows the layer fully
 
@@ -63,7 +63,7 @@ public:
 // The map laid into cubes for the material.
 struct WorkAtlas
 {
-	static constexpr int MaxDim = 48;
+	static constexpr int MaxDim = 64;
 	V3 Origin;
 	int Dims[3] = {1, 1, 1};
 	double Vx = 3.0;
