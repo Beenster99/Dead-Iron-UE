@@ -5,6 +5,7 @@
 #include "Shop/Supplies.h"
 #include "Shop/Trade.h"
 #include "Vehicle/SimJson.h"
+#include "Shop/Aim.h"
 #include "Workshop/Finish.h"
 #include "Workshop/PartsRegister.h"
 
@@ -653,6 +654,123 @@ int main()
 		for (const Item* I : C.List(F)) Whole += I->Price * static_cast<int>(I->Places.size());
 		std::printf("    every Ranger part new: %d pounds\n", Whole);
 		SIMTEST_CHECK(Whole > 500, "a whole Ranger in new parts costs more than buying her as found");
+	}
+
+	SIMTEST_SECTION("The parts book takes the click, not the noticeboard beside it");
+	{
+		// The person, 0.7.1: "the click spot for the shop catalogue is very fussy and often selects the
+		// noticeboard". In every shed as laid out (Data/Shed/placed.json, sizes from measured.json): a look
+		// at any part of the book from anywhere within reach is on the book; a look at the noticeboard is
+		// not; and Sim/Shop/Aim.h's rule is the one the game's hands use.
+		DeadIronSim::Json Placed, Measured;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Shed/placed.json", Placed) && DeadIronSim::Json::ParseFile("Data/Shed/measured.json", Measured), "the shed's layout and sizes read");
+		const DeadIronSim::Json* Sizes = Measured.Get("props") ? Measured.Get("props") : &Measured;
+		// A wall-hung prop's box in the level: its back on the wall at loc, its width along the wall, its
+		// model's y up and its model's z out from the wall.
+		const auto BoxOf = [&](const DeadIronSim::Json& Actor, AimBox& Out, AimV& OutDir) {
+			const DeadIronSim::Json* Size = Sizes->Get(Actor.Str("prop"));
+			const DeadIronSim::Json* Loc = Actor.Get("loc");
+			if (!Size || !Loc || !Size->Get("min") || !Size->Get("max")) return false;
+			const DeadIronSim::Json& Lo = *Size->Get("min");
+			const DeadIronSim::Json& Hi = *Size->Get("max");
+			const double Yaw = (Actor.Num("yaw") + 90.0) * 3.14159265358979 / 180.0;
+			OutDir = {std::cos(Yaw), std::sin(Yaw), 0.0};
+			const double X = Loc->At(0), Y = Loc->At(1), Z = Loc->At(2);
+			const double W = std::max(std::fabs(Lo.At(0)), std::fabs(Hi.At(0))) * 100.0, Deep = Hi.At(2) * 100.0;
+			const double Xs[2] = {X + OutDir.y * W, X - OutDir.y * W}, Ys[2] = {Y - OutDir.x * W, Y + OutDir.x * W};
+			Out.Lo = {std::min({Xs[0], Xs[1], Xs[0] + OutDir.x * Deep, Xs[1] + OutDir.x * Deep}), std::min({Ys[0], Ys[1], Ys[0] + OutDir.y * Deep, Ys[1] + OutDir.y * Deep}), Z + Lo.At(1) * 100.0};
+			Out.Hi = {std::max({Xs[0], Xs[1], Xs[0] + OutDir.x * Deep, Xs[1] + OutDir.x * Deep}), std::max({Ys[0], Ys[1], Ys[0] + OutDir.y * Deep, Ys[1] + OutDir.y * Deep}), Z + Hi.At(1) * 100.0};
+			return true;
+		};
+		const auto Towards = [](const AimV& From, const AimV& To, double& Far) {
+			const AimV D{To.x - From.x, To.y - From.y, To.z - From.z};
+			Far = std::sqrt(D.x * D.x + D.y * D.y + D.z * D.z);
+			return AimV{D.x / Far, D.y / Far, D.z / Far};
+		};
+		const double Reach = 260.0;   // UDIShopHands::Reach
+		int Sheds = 0;
+		if (const DeadIronSim::Json* All = Placed.Get("sheds"))
+			for (const auto& Shed : All->O)
+			{
+				const DeadIronSim::Json* Actors = Shed.second.Get("actors");
+				if (!Actors) continue;
+				AimBox Book, Board;
+				AimV Out, BoardOut;
+				bool bBook = false, bBoard = false;
+				for (const DeadIronSim::Json& A : Actors->A)
+				{
+					if (A.Str("label") == "parts book") bBook = BoxOf(A, Book, Out);
+					if (A.Str("label") == "noticeboard") bBoard = BoxOf(A, Board, BoardOut);
+				}
+				if (!bBook && !bBoard) continue;
+				if (!bBook || !bBoard) { std::printf("    %s: the parts book or the noticeboard has no box\n", Shed.first.c_str()); SIMTEST_CHECK(false, "both hang in the shed, with sizes"); continue; }
+				++Sheds;
+				const AimV Mid = Book.Mid();
+				const AimV Along{-Out.y, Out.x, 0.0};   // along the wall
+				const double SideOfBoard = (Board.Mid().x - Mid.x) * Along.x + (Board.Mid().y - Mid.y) * Along.y > 0 ? 1.0 : -1.0;
+				const double HalfW = std::fabs(Along.x) > 0.5 ? (Book.Hi.x - Book.Lo.x) / 2 : (Book.Hi.y - Book.Lo.y) / 2;
+				const double Deep = std::fabs(Out.x) > 0.5 ? Book.Hi.x - Book.Lo.x : Book.Hi.y - Book.Lo.y;
+				int Looks = 0, Missed = 0, BoardLooks = 0, Stolen = 0;
+				for (double Back = 60.0; Back <= 220.0; Back += 20.0)
+					for (double Side = -140.0; Side <= 140.0; Side += 20.0)
+						for (double EyeZ : {120.0, 165.0, 180.0})
+						{
+							const AimV Eye{Mid.x + Out.x * (Back + Deep / 2) + Along.x * Side, Mid.y + Out.y * (Back + Deep / 2) + Along.y * Side, EyeZ};
+							// Every part of the book: across it, up it, from the wall to its front edge.
+							for (double U = -1.0; U <= 1.0; U += 0.5)
+								for (double V = 0.0; V <= 1.0; V += 0.25)
+									for (double Q = -0.5; Q <= 0.5; Q += 0.5)
+									{
+										const AimV To{Mid.x + Along.x * U * HalfW + Out.x * Q * Deep, Mid.y + Along.y * U * HalfW + Out.y * Q * Deep, Book.Lo.z + V * (Book.Hi.z - Book.Lo.z)};
+										double Far = 0.0, Dist = 0.0;
+										bool bSquare = false;
+										const AimV Dir = Towards(Eye, To, Far);
+										if (Far > Reach - 20.0) continue;
+										++Looks;
+										if (!OnBook(Eye, Dir, Reach, Book, &Board, 1, Dist, bSquare) || !bSquare || Dist > Far + 0.01) ++Missed;
+									}
+							// The noticeboard, from in front of it or the far side of it: never the book.
+							if (Side * SideOfBoard < 30.0) continue;
+							for (double U = -0.8; U <= 0.8; U += 0.4)
+								for (double V = 0.15; V <= 0.9; V += 0.25)
+								{
+									const AimV BM = Board.Mid();
+									const double BW = std::fabs(Along.x) > 0.5 ? (Board.Hi.x - Board.Lo.x) / 2 : (Board.Hi.y - Board.Lo.y) / 2;
+									// (Its near edge is left to the book: the click box reaches a hand's width over it.)
+									if (U * BW * -SideOfBoard > BW - 25.0) continue;
+									const AimV To{BM.x + Along.x * U * BW, BM.y + Along.y * U * BW, Board.Lo.z + V * (Board.Hi.z - Board.Lo.z)};
+									double Far = 0.0, Dist = 0.0;
+									bool bSquare = false;
+									const AimV Dir = Towards(Eye, To, Far);
+									if (Far > Reach) continue;
+									++BoardLooks;
+									if (OnBook(Eye, Dir, Reach, Book, &Board, 1, Dist, bSquare)) ++Stolen;
+								}
+						}
+				std::printf("    %s: %d looks at the parts book, %d not on it; %d looks at the noticeboard, %d taken by the book\n", Shed.first.c_str(), Looks, Missed, BoardLooks, Stolen);
+				SIMTEST_CHECK(Looks > 2000 && Missed == 0, "a look at any part of the parts book, from anywhere within reach, is on the book");
+				SIMTEST_CHECK(BoardLooks > 300 && Stolen == 0, "a look at the noticeboard from in front of it is not on the book");
+				// As it went wrong: stood in front of the board's near edge, nearer the board's middle than the
+				// book's, the crosshair on the open book.
+				{
+					const AimV Eye{Mid.x + Out.x * 90.0 + Along.x * SideOfBoard * 60.0, Mid.y + Out.y * 90.0 + Along.y * SideOfBoard * 60.0, 165.0};
+					double Far = 0.0, Dist = 0.0, ToBoard = 0.0;
+					bool bSquare = false;
+					const AimV Dir = Towards(Eye, {Mid.x, Mid.y, Book.Lo.z + 18.0}, Far);
+					Towards(Eye, Board.Mid(), ToBoard);
+					SIMTEST_CHECK(OnBook(Eye, Dir, Reach, Book, &Board, 1, Dist, bSquare) && bSquare, "the crosshair on the open book is the book's click, stood towards the board");
+				}
+				// Out of reach, or looking away: not the book.
+				{
+					double Far = 0.0, Dist = 0.0;
+					bool bSquare = false;
+					const AimV Eye{Mid.x + Out.x * 400.0, Mid.y + Out.y * 400.0, 165.0};
+					SIMTEST_CHECK(!OnBook(Eye, Towards(Eye, Mid, Far), Reach, Book, &Board, 1, Dist, bSquare), "from four metres the book is out of reach");
+					const AimV Near{Mid.x + Out.x * 100.0, Mid.y + Out.y * 100.0, 165.0};
+					SIMTEST_CHECK(!OnBook(Near, AimV{Out.x, Out.y, 0.0}, Reach, Book, &Board, 1, Dist, bSquare), "with your back to it, it is not looked at");
+				}
+			}
+		SIMTEST_CHECK(Sheds >= 2, "the yard's and the estate's sheds both have the book by the board");
 	}
 
 	return SimTest::Finish("shop_test");

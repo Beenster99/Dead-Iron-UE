@@ -20,7 +20,14 @@ supplies and are used up by the sprayers. Blast grit is endless and not sold (th
   marker `DIShopDelivery` at the middle of the yellow hatched delivery area painted on the concrete outside the front of the shed (the person, 2026-11-30; `"delivery"` in `Data/Shed/layout.json`, painted by `Tools/shed/bays.py` `delivery_paint` as line decals, the estate laying a `Delivery pad` slab under it). `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
-  book within reach, Interact opens it. It has no page on the noticeboard or in the order book any more (the
+  book within reach, Interact opens it. What counts as looking at it is `Sim/Shop/Aim.h` (the person,
+  0.7.1: the click was "very fussy and often selects the noticeboard"): a look that passes through the
+  book's own box grown 14 cm every side is on the book, and the noticeboard's hands
+  (`UDINoticeboardHands`) ask `UDIShopHands::BookLookedAt` and stand back when it answers, so the book
+  comes first where the two overlap. A near miss (within about 26 degrees of its middle) still counts
+  unless the look passes through the board itself. The book looked at glows gold (`LightBook`, the
+  workshop's `M_FitGlow`). Checked by SimTest `shop_test` (every look at the book from within reach, in
+  each shed as laid out) and on the PC by `shop_test.ps1`'s `book-click`. It has no page on the noticeboard or in the order book any more (the
   person, 2026-11-30: the board is for contracts only).
 - **The page** (`SDIShopBook`), a printed parts book open at two pages (the person, 2026-11-30: like a
   printed manual, a contents page by vehicle and section, drop-downs in place of rows of buttons,

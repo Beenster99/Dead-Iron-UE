@@ -13,6 +13,7 @@
 #include "Shed/DIShedSubsystem.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/SDINoticeboard.h"
+#include "Shop/DIShopHands.h"
 
 namespace
 {
@@ -54,6 +55,13 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	float BoardD = Reach, SwitchD = Reach;
 	Board = LookedAt(Shed->Boards(), Eye, Dir, BoardD);
 	Switch = LookedAt(Shed->Switches(), Eye, Dir, SwitchD);
+	// The parts book hangs a hand's width from the board and comes first (the person, 0.7.1: the click on
+	// the catalogue "often selects the noticeboard"): with the eyes on the book the board stands back.
+	{
+		float PartsD = Reach;
+		bool bSquare = false;
+		if (Board.IsValid() && UDIShopHands::BookLookedAt(this, Eye, Dir, PartsD, bSquare)) Board = nullptr;
+	}
 	if (Board.IsValid() && Switch.IsValid()) (BoardD <= SwitchD ? Switch : Board) = nullptr;
 	// The order book hangs just under the board: of the two, the one the eyes are more squarely on.
 	float BookD = Reach;
