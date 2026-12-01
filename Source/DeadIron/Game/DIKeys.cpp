@@ -59,9 +59,12 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("WinchIn"), TEXT("Winch in (hold, at the control box)"), F, Workshop, {EKeys::U, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("WinchOut"), TEXT("Winch out (hold, at the control box)"), F, Workshop, {EKeys::Y, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("Hook"), TEXT("Take, hook on or hand over the winch hook; hook a part on the engine crane"), F, Workshop, {EKeys::H, FKey()}, {LB_(Gamepad_RightShoulder), NO_}},
-	// (The person, 1 Dec 2026: Z lies down, so the spray gun's colours went to comma and full stop, < and >.)
-	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Comma, FKey()}, {NO_, NO_}},
-	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::Period, FKey()}, {NO_, NO_}},
+	// (The person, 1 Dec 2026: Z lies down, so the spray gun's colours went to comma and full stop, < and >,
+	// and its prompt names the bound keys, never a written-in "Z X". On a pad: LB + the D-pad's left and
+	// right for the colour (Dead Iron's unported seat-hop keeps them in the seat only). SimTest/Prompts
+	// checks that no two actions share a key or button where both are used.)
+	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Comma, FKey()}, {LB_(Gamepad_DPad_Left), NO_}},
+	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::Period, FKey()}, {LB_(Gamepad_DPad_Right), NO_}},
 	{TEXT("Finish"), TEXT("Spray gun: next finish"), F, Workshop, {EKeys::B, FKey()}, {NO_, NO_}},
 	{TEXT("Coat"), TEXT("Spray gun: next coat (primer, colour, lacquer)"), F, Workshop, {EKeys::N, FKey()}, {NO_, NO_}},
 	{TEXT("HoistUp"), TEXT("Hoist remote: hook up (hold)"), F, Workshop, {EKeys::Up, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
@@ -305,8 +308,9 @@ FString FDIKeys::Clash(EDIKey A)
 	}
 	// Dead Iron's own pair: on foot A both works and opens (its "use" was one button).
 	// And the winch's control box shares the triggers with the hoist remote in hand (never both in use).
+	// And the left click opens and picks up as it sprays the pressure washer (the gun in hand: it sprays).
 	// And the D-pad up: the range in the cab, the view from behind her nearer outside (the person, 30 Nov 2026).
-	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray"};
+	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray", "Interact|Spray"};
 	const std::string Other = DeadIronFront::Clash(All, (size_t)A, Allowed);
 	if (Other.empty()) return FString();
 	for (int32 I = 0; I < (int32)EDIKey::Count; ++I)

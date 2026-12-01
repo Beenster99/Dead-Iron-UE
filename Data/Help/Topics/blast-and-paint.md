@@ -30,12 +30,12 @@ A cab, a chassis, a part still on the truck, or one too heavy to pick up: point 
 |---|---|---|
 | **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel, stroke by stroke. Works from close in to about 1.8 m off the part. |
 | **9** | Primer gun | Primes bare steel flat grey. |
-| **0** | Spray gun | Sprays the colour. **,** and **.** (comma and full stop) change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
+| **0** | Spray gun | Sprays the colour. **,** and **.** (comma and full stop; **LB + D-pad left / right** on a pad) change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
 All three work the same way: no sweet spot to find, no runs, no dry spray. Each pass over a patch builds the coat up.
 
 - Each job **finishes by itself once 80 %** of the part is done: the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
-- **E** says "that'll do" a little before the mark, if you'd rather stop there.
+- **E** says "that'll do" a little before the mark, if you'd rather stop there: the whole part is done all the same, but it counts as a poorer job.
 
 ## Primer and paint run out, grit never does
 

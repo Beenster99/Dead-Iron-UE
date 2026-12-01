@@ -90,7 +90,7 @@ gun, **0** spray gun. **Left mouse** uses it: a click takes off or picks up (and
 undoes a bolt, pumps a jack up, sprays. A hinged panel (door, bonnet, boot lid) opens and shuts on a click
 while its fixings are in; once they're out, a click lifts it off into your hands and E opens and shuts it. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
-good enough (90 % of the job; the part finishes itself at 80 % of its map anyway). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **Z X**
+good enough (90 % of the job; the part finishes itself at 80 % of its map anyway). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **, .** (comma and full stop; LB + D-pad left / right on a pad)
 colour, **B** finish, **N** a coat instead. With the torque wrench or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
 back up, red in but slack (`Teardown::Workable`, tested in SimTest/Workshop). The torque wrench's **mouse
@@ -217,7 +217,11 @@ soft-edged strokes.
   Heaps left alone for 3 minutes go over the next 4. There are never more than 700. They're drawn flat as
   a fine speckle of 2 mm specks: one disc a heap on the engine's plane, on one instanced mesh, overlapping
   its neighbours and thinning to its rim so no grid shows, redrawn 4 times a second while they change.
-  (0.9.0 drew coin-sized domes full of holes; SimTest/Jet now checks the speck size.) They're cosmetic: every
+  (0.9.0 drew coin-sized domes full of holes; SimTest/Jet now checks the speck size. Only a jet on the work (the
+  job's own hit, or a trace that meets a part or a truck) drops anything, and it lands on the world's
+  static ground under the hit (`GroundUnder`: facing up, never a pawn, part or truck), so nothing is left
+  hanging when the truck drives off and nothing is strewn over the bays (0.9.0 did both). DIBlasterTest checks
+  every heap lies on the ground within 1.5 m of the part.) They're cosmetic: every
   machine heaps its own and nothing is saved. SimTest/Jet tests it, and DIBlasterTest checks that a blast
   leaves a drawn pile.
 - **Richer layers in `M_DIVehiclePaint`** (`Tools/ue_build_workshop.py`): a blast's feathered edge scours

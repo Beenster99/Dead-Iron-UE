@@ -100,6 +100,15 @@ int main()
 	SIMTEST_SECTION("The game's actions, read from Game/DIKeys.cpp");
 	SIMTEST_CHECK(GActions.size() > 60, "read the action table");
 
+	SIMTEST_SECTION("The spray gun's colour keys");
+	{
+		SAYS(On(Kb, false, "{ColourPrev} {ColourNext}: colour"), ", .: colour", "the spray gun's colour keys: comma and full stop");
+		SAYS(On(Xb, false, "{ColourPrev} {ColourNext}: colour"), "LB + D-pad left LB + D-pad right: colour", "and on a pad");
+		const std::string Hands = ReadFile("Source/DeadIron/Workshop/DIWorkshopHands.cpp");
+		SIMTEST_CHECK(Hands.find("Z X") == std::string::npos && Hands.find("{ColourPrev} {ColourNext}") != std::string::npos,
+			"the spray gun's prompt names its bound keys, never a written-in Z X");
+	}
+
 	SIMTEST_SECTION("Tokens: the action's key, or its button on the pad in use");
 	SAYS(On(Kb, false, "{Work}: pick up the jack"), "Left mouse: pick up the jack", "keyboard: the key bound to it");
 	SAYS(On(Xb, false, "{Work}: pick up the jack"), "A: pick up the jack", "Xbox pad: its button");
@@ -114,7 +123,7 @@ int main()
 	SAYS(On(Ps, true, "{Steer}: steer"), "Left stick: steer", "steering is the left stick on a pad");
 	SAYS(On(Kb, true, "{Steer}: steer"), "A / D: steer", "and A / D on the keyboard");
 	SAYS(On(Ps, false, "{Backpack}: backpack"), "L1 + D-pad up: backpack", "the backpack is LB + D-pad up");
-	SAYS(On(Ps, false, "{ColourNext}: next colour"), ".: next colour", "no pad button: its key, the only way to do it");
+	SAYS(On(Ps, false, "{Finish}: next finish"), "B: next finish", "no pad button: its key, the only way to do it");
 	SAYS(On(Kb, false, "{NoSuchThing}"), "{NoSuchThing}", "an unknown token is left as written");
 
 	SIMTEST_SECTION("Caps: what each is drawn as");

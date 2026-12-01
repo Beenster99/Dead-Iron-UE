@@ -10,6 +10,7 @@
 #include "Jet/DIJetFx.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DISprayJob.h"
+#include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
 
 UDISprayFxSubsystem* UDISprayFxSubsystem::Get(const UObject* WorldContext)
@@ -88,11 +89,14 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 		A.Colour = H->JetColourNow();
 		const FDISprayJob* J = H->LiveJob();
 		FVector At;
+		// (Whether the jet is on the work, a part or her: only then does anything come off to land.)
+		bool bOnWork = false;
 		if (J && J->Hit(At))
 		{
 			A.bHit = true;
 			A.At = At;
 			A.Normal = -Dir;
+			bOnWork = true;
 		}
 		else
 		{
@@ -104,9 +108,11 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 				A.bHit = true;
 				A.At = Hit.ImpactPoint;
 				A.Normal = Hit.ImpactNormal;
+				const AActor* On = Hit.GetActor();
+				bOnWork = On && (On->IsA<ADILoosePart>() || On->FindComponentByClass<UDITeardownComponent>());
 			}
 		}
-		// (The floor under it, for the dust and grit to settle on.)
+		// (The floor under it, for the jet's dust to settle on.)
 		{
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIJetFloor), false);
 			Q.AddIgnoredActor(*It);
@@ -116,16 +122,19 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			if (W->LineTraceSingleByChannel(Floor, From, From - FVector(0, 0, 400.0), ECC_Visibility, Q)) A.FloorZ = Floor.ImpactPoint.Z;
 		}
 		Fx->Feed(A, Dt);
-		// What came off: grit with the old paint and rust it took off, or a little overspray, falls under it.
+		// What came off: grit with the old paint and rust it took off, or a little overspray, falls to the
+		// ground right under the work. Never onto her, a part or a player (they move away and would leave it
+		// hanging in the air: 0.9.0), and never from a jet that's off the work (that scattered it over the bays).
 		const int32 NewHits = Fx->TakeNewHits();
-		if (NewHits > 0 && A.bHit && A.FloorZ > -1e8 && (Fx->IsGrit() || Fx->IsPaint()))
+		double GroundZ = 0.0;
+		if (NewHits > 0 && A.bHit && bOnWork && (Fx->IsGrit() || Fx->IsPaint()) && GroundUnder(A.At, GroundZ))
 		{
 			const DeadIronSim::V3 HitAt(A.At.X, A.At.Y, A.At.Z);
-			if (Fx->IsGrit()) Piles.Drop(DeadIronJet::EPile::Grit, HitAt, A.FloorZ, NewHits, 0.62, 0.57, 0.49, 0.5);
+			if (Fx->IsGrit()) Piles.Drop(DeadIronJet::EPile::Grit, HitAt, GroundZ, NewHits, 0.62, 0.57, 0.49, 0.5);
 			else
 			{
 				const FLinearColor C(A.Colour);
-				Piles.Drop(DeadIronJet::EPile::Overspray, HitAt, A.FloorZ, NewHits, C.R, C.G, C.B);
+				Piles.Drop(DeadIronJet::EPile::Overspray, HitAt, GroundZ, NewHits, C.R, C.G, C.B);
 			}
 		}
 	}
@@ -211,4 +220,41 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 	}
 	PileMesh->SetVisibility(Xf.Num() > 0);
 	Drawn = Xf.Num();
+}
+
+bool UDISprayFxSubsystem::GroundUnder(const FVector& At, double& OutZ) const
+{
+	// The shed's floor or the yard (the world's static ground, facing up), never anything that moves.
+	const UWorld* W = GetWorld();
+	if (!W) return false;
+	FCollisionObjectQueryParams Obj;
+	Obj.AddObjectTypesToQuery(ECC_WorldStatic);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPileGround), false);
+	TArray<FHitResult> Hits;
+	W->LineTraceMultiByObjectType(Hits, At + FVector(0, 0, 5.0), At - FVector(0, 0, MaxFall), Obj, Q);
+	for (const FHitResult& H : Hits)
+	{
+		const AActor* On = H.GetActor();
+		if (On && (On->IsA<APawn>() || On->IsA<ADILoosePart>() || On->FindComponentByClass<UDITeardownComponent>())) continue;
+		if (H.ImpactNormal.Z < 0.7) continue;
+		OutZ = H.ImpactPoint.Z;
+		return true;
+	}
+	return false;
+}
+
+bool UDISprayFxSubsystem::PileOnGround(FString& OutWhy) const
+{
+	OutWhy.Reset();
+	for (const DeadIronJet::Heap& H : Piles.Heaps())
+	{
+		double Z = 0.0;
+		const FVector P(H.At.x, H.At.y, H.At.z);
+		if (!GroundUnder(P + FVector(0, 0, 30.0), Z) || FMath::Abs(Z - H.At.z) > 1.0)
+		{
+			OutWhy = FString::Printf(TEXT("a heap at (%.0f, %.0f, %.0f) isn't on the ground (the ground there: %.0f)"), P.X, P.Y, P.Z, Z);
+			return false;
+		}
+	}
+	return true;
 }
