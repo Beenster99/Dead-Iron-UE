@@ -35,7 +35,7 @@ the purse. The CB, the job director and encounters are other threads' stages.
 | `Fixed.h/.cpp` | A map's own cards (`ReadFixed`) and the board's prices (`Prices`, `PriceNow`) |
 
 Times are seconds of play on the book's own clock (`Book::Clock`, advanced by the host each frame and
-saved), not the weather's clock: a job takes as long to do whatever the day length, and the default
+saved), not the weather's clock: a job takes as long to do whatever the day length, and Dead Iron's
 30 minute day would make a three hour job under four minutes. Places
 are sim metres (x east, z south). Money is whole pounds.
 

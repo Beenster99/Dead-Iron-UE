@@ -1019,7 +1019,7 @@ bool UDIRecoverySubsystem::HostStowKit(APawn* P, ADITruck* T, FString* Why)
 		if (Why) *Why = TEXT("Too far to reach");
 		return false;
 	}
-	const int32 Piece = A->PieceIndex();
+	const int32 Piece = Adopt(A, P);
 	if (!RWorld->StowKit(Piece, Who(P), Slot)) return false;
 	K->HostReleaseCarried();
 	Pieces.Remove(Piece);
@@ -1048,7 +1048,7 @@ bool UDIRecoverySubsystem::HostRigStrap(APawn* P, int32 Anchor, FString* Why)
 		if (Why) *Why = TEXT("Too far to reach");
 		return false;
 	}
-	const int32 Piece = A->PieceIndex();
+	const int32 Piece = Adopt(A, P);
 	if (!RWorld->RigStrap(Piece, Who(P), Anchor))
 	{
 		if (Why) *Why = StrapOn(Anchor) >= 0 ? TEXT("There's a strap round it already") : TEXT("It won't go on");
@@ -1102,7 +1102,7 @@ bool UDIRecoverySubsystem::HostHookRope(APawn* P, ADITruck* T, int32 Point, FStr
 		if (Why) *Why = TEXT("Too far to reach");
 		return false;
 	}
-	const int32 Piece = A->PieceIndex();
+	const int32 Piece = Adopt(A, P);
 	HookRef R;
 	R.Truck = Slot;
 	R.Point = Point;
@@ -1152,7 +1152,11 @@ bool UDIRecoverySubsystem::HostShovel(APawn* P, const FVector& At, FString* Why)
 	Sync();
 	UDIKitComponent* K = KitOf(P);
 	ADIRecoveryPiece* A = K ? Cast<ADIRecoveryPiece>(K->Carrying()) : nullptr;
-	if (!A || A->PieceIndex() < 0 || A->PieceIndex() >= int32(RWorld->Kit.size())) return false;
+	if (!A || Adopt(A, P) < 0)
+	{
+		if (Why) *Why = TEXT("That shovel won't dig");
+		return false;
+	}
 	const KitPiece& Kp = RWorld->Kit[size_t(A->PieceIndex())];
 	// A spadeful from within a step or two of your feet; thrown up to a few metres.
 	const float Reach = float((Kp.Full ? Kit.Shovel.ThrowReach : Kit.Shovel.DigReach) * 100.0);
@@ -1183,11 +1187,38 @@ bool UDIRecoverySubsystem::HostLayPlank(APawn* P, const FVector& At, float YawDe
 	return K->HostDropCarried() != nullptr;
 }
 
+int32 UDIRecoverySubsystem::Adopt(ADIRecoveryPiece* Piece, APawn* By)
+{
+	if (!RWorld || !Piece || !By) return -1;
+	const int32 Have = Piece->PieceIndex();
+	if (Have >= 0 && Have < int32(RWorld->Kit.size())) return Have;
+	EKit Kind = EKit::Plank;
+	if (!KindOfItem(Piece->Kind(), Kind)) return -1;
+	const std::string Me = Who(By);
+	Players.Add(UTF8_TO_TCHAR(Me.c_str()), By);
+	// One of hers already in this hand with no thing in the world (packed away and taken out again): that one.
+	int32 i = -1;
+	for (int32 n = 0; n < int32(RWorld->Kit.size()) && i < 0; n++)
+	{
+		const KitPiece& Kp = RWorld->Kit[size_t(n)];
+		const TWeakObjectPtr<ADIRecoveryPiece>* Was = Pieces.Find(n);
+		if (Kp.Kind == Kind && Kp.Place == EKitPlace::Held && Kp.Holder == Me && Kp.Health > 0 && !(Was && Was->IsValid() && Was->Get() != Piece)) i = n;
+	}
+	if (i < 0) i = RWorld->AdoptKit(Kind, Me);
+	if (i < 0) return -1;
+	Piece->HostSetPiece(i);
+	Pieces.Add(i, Piece);
+	UE_LOG(LogDIRecovery, Display, TEXT("A loose %s joins the kit in %s's hand (piece %d)"), *Piece->Kind().ToString(), UTF8_TO_TCHAR(Me.c_str()), i);
+	return i;
+}
+
 bool UDIRecoverySubsystem::OnPieceTaken(ADIRecoveryPiece* Piece, APawn* By)
 {
 	if (!RWorld || !Piece || !By) return false;
 	const int32 i = Piece->PieceIndex();
-	if (i < 0 || i >= int32(RWorld->Kit.size())) return false;
+	// (A piece the trucks' kit never had: the shop's shovel, one off a shelf or out of a saved game. It
+	// joins the kit in this player's hand, or the shovel never digs: 0.7.1, "shovel doesn't dig".)
+	if (i < 0 || i >= int32(RWorld->Kit.size())) return Adopt(Piece, By) >= 0;
 	Pieces.Add(i, Piece);
 	const std::string Me = Who(By);
 	Players.Add(UTF8_TO_TCHAR(Me.c_str()), By);

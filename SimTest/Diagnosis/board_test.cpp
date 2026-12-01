@@ -27,9 +27,9 @@ int main()
 
 	SIMTEST_SECTION("One board, a drop-down for the bay");
 	Board B;
-	SIMTEST_CHECK(B.Bay == 3 && !B.bWhole, "a new board points at the truck bay, one question at a time");
-	SIMTEST_CHECK(B.Apply(Command({"bay", "2"}), &C) && B.Bay == 2, "the drop-down picks bay 2");
-	SIMTEST_CHECK(!B.Apply(Command({"bay", "5"}), &C, &E) && B.Bay == 2, "there is no bay 5");
+	SIMTEST_CHECK(B.Bay == 2 && !B.bWhole, "a new board points at the truck bay, one question at a time");
+	SIMTEST_CHECK(B.Apply(Command({"bay", "3"}), &C) && B.Bay == 3, "the drop-down picks bay 3");
+	SIMTEST_CHECK(!B.Apply(Command({"bay", "5"}), &C, &E) && B.Bay == 3, "there is no bay 5");
 	SIMTEST_CHECK(B.Apply(Command({"mode", "whole"}), &C) && B.bWhole, "the whole chart can be shown");
 	B.Apply(Command({"mode", "guided"}), &C);
 

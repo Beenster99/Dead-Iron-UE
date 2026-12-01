@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include <string>
+#include <algorithm>
 #include <vector>
 
 #include "Condition/PartDent.h"
@@ -125,6 +126,19 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 void Weather(PartFinish& F, double Dt, const FinishTuning& T = FinishTuning());
 // "a perfect coat", "patchy, with runs" (Torque Shed JobWord).
 std::string JobWord(double Q, double Overdone = 0);
+
+// When a pass finishes a part as a whole, by itself: the share of the part done. Blasting at 80 % (the
+// person, 1 Dec 2026: "the object should auto complete at 80% coverage"); priming and painting at 90 %.
+constexpr double BlastAutoDone = 0.8;
+constexpr double SprayAutoDone = 0.9;
+inline double AutoDoneShare(EAct A) { return A == EAct::Blast ? BlastAutoDone : SprayAutoDone; }
+// A blast's score once it finishes by itself: 80 % covered counts as all of it (the rest is cleaned off
+// with it), so a blast finished at the mark leaves no rust behind. Others keep their own score.
+inline double AutoDoneQuality(EAct A, double Share, double Q)
+{
+	if (A != EAct::Blast || Share < BlastAutoDone) return Q;
+	return std::max(Q, std::min(1.0, Share / BlastAutoDone));
+}
 
 // How the paintable slots are drawn: colour, metal, roughness, and the rust and bare steel showing
 // (Torque Shed FinishLook for a repainted part; else the factory paint, blasted steel or her rust).

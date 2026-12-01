@@ -8,10 +8,10 @@ const FName ADIClipboard::HookSpot(TEXT("hook"));
 
 namespace DIClipboardDetail
 {
-// The hook on the board's model (Tools/diagnosis/blender_board.py fault_board, metres): its arm 0.880 m to
-// the right of the board's middle, 0.636 m above its foot, from 0.8 to 6 cm off the wall. The handle's bar
+// The hook on the board's model (Tools/diagnosis/blender_board.py fault_board, metres): its arm 1.330 m to
+// the right of the board's middle, 0.386 m above its foot, from 0.8 to 6 cm off the wall. The handle's bar
 // (7.2 mm round) rests on the arm (5 mm round) 3.3 cm out.
-const double ClipHookRight = 88.0, ClipHookUp = 63.6 + 0.5 + 0.72, ClipHookOut = 3.3;
+const double ClipHookRight = 133.0, ClipHookUp = 38.6 + 0.5 + 0.72, ClipHookOut = 3.3;
 } // namespace DIClipboardDetail
 using namespace DIClipboardDetail;
 

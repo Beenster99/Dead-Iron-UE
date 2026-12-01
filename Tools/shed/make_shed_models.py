@@ -29,6 +29,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "Data", "Shed", "Models")
 
 FRAME = "paint_grey"     # the portal frame and eaves beam, painted
+RUBBER_FRAME = "rubber"
+# The hoist's wall rails and bridge (Docs/Hoist.md): the rails' x, their ends, the rail's top (on the
+# girder) and height; the bridge beam's underside and depth; the trolley's stops along it.
+RAIL_X, RAIL_Z0, RAIL_Z1 = 11.30, -5.99, 5.69
+RAIL_TOP, RAIL_H = 5.12, 0.02
+BRIDGE_UNDER, BRIDGE_DEPTH = 5.32, 0.36
+BRIDGE_HALF = 11.42
+TROLLEY_STOP = 10.75
 PURLIN = "steel"         # galvanised purlins
 HOIST = "paint_yellow"
 DARK = "steel_dark"
@@ -37,7 +45,7 @@ CHAIN = "steel"
 
 def shed_frame_yard():
     """The yard barn's portal frame: columns, rafters across the barn's depth, the eaves beam along the
-    open front, purlins under the roof, and a runway beam over the truck bay for the hoist.
+    open front, purlins under the roof, and the wall rails the hoist's travelling bridge runs on.
     Columns stand only where the spawn thread's clear boxes allow: none in the truck bay's way out
     (Unreal x 0 to 1050 across the open front), so the eaves beam spans from x -300 to the east wall."""
     m = Mesh()
@@ -62,18 +70,33 @@ def shed_frame_yard():
         m.box(PURLIN, (-11.68, 5.82, z - 0.004), (11.68, 5.965, z + 0.004))
         m.box(PURLIN, (-11.679, 5.955, z - 0.0035), (11.679, 5.963, z + 0.06))
         m.box(PURLIN, (-11.679, 5.822, z - 0.06), (11.679, 5.830, z + 0.0035))
-    # The hoist's runway: a beam along x over the truck's engine, hung under two rafters by plates.
-    # (Rated for the 10 t hoist, Docs/Hoist.md: its underside 5.35 m up; end stops with rubber buffers
-    # keep the trolley on it, which Data/Shed/layout.json's DIHoistWest and DIHoistEast spots mark.)
-    rz = -1.3
-    m.ibeam(FRAME, "x", -3.0, 7.0, (0, 5.71 - RUNWAY_DEPTH / 2.0, rz), depth=RUNWAY_DEPTH, width=RUNWAY_WIDTH, flange=RUNWAY_FLANGE, web=0.011, up="y")
-    for x in (-3.0, 4.5):
-        m.box(FRAME, (x - 0.08, 5.703, rz - 0.093), (x + 0.08, 5.745, rz + 0.093))
-    under = 5.71 - RUNWAY_DEPTH
-    for x0, x1, b0, b1 in ((-2.99, -2.97, -2.97, -2.91), (6.97, 6.99, 6.91, 6.97)):
-        m.box(FRAME, (x0, under - 0.06, rz - 0.13), (x1, under - 0.001, rz + 0.13))   # end stop plate
-        for s in (-1, 1):
-            m.cylinder("rubber", (b0, under - 0.035, rz + s * 0.107), (b1, under - 0.035, rz + s * 0.107), 0.022, segs=16)
+    # The hoist's wall rails (the person, 2026-12-01: "It would be nice if our ceiling hoist could move on
+    # 3 axes"): a crane runway girder along each side wall, on brackets bolted to the wall, a flat rail on
+    # its top and rubber-buffered end stops, for the travelling bridge (hoist_bridge) to run on from the
+    # open front to the back. Data/Shed/layout.json's DIHoistBridgeSouth and DIHoistBridgeNorth spots mark
+    # the ends of the bridge's run.
+    for s in (-1, 1):
+        x = s * RAIL_X
+        m.ibeam(FRAME, "z", RAIL_Z0, RAIL_Z1, (x, RAIL_TOP - 0.30 / 2.0, 0), depth=0.30, width=0.15, flange=0.014, web=0.009, up="y")
+        m.box("steel_dark", (x - 0.025, RAIL_TOP + 0.001, RAIL_Z0 + 0.02), (x + 0.025, RAIL_TOP + RAIL_H, RAIL_Z1 - 0.02))   # the rail
+        # Brackets: a plate on the wall and an arm under the girder, every 1.5 m clear of the columns.
+        for z in (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5):
+            wall = s * 11.699
+            lo, hi = sorted((x - s * 0.09, wall - s * 0.017))
+            m.box(FRAME, (lo, RAIL_TOP - 0.42, z - 0.06), (hi, RAIL_TOP - 0.301, z + 0.06))                 # arm
+            k0, k1 = sorted((x + s * 0.30, wall - s * 0.017))
+            m.box(FRAME, (k0, RAIL_TOP - 0.70, z - 0.008), (k1, RAIL_TOP - 0.421, z + 0.008))             # gusset
+            plo, phi = sorted((wall - s * 0.016, wall))
+            m.box(FRAME, (plo, RAIL_TOP - 0.72, z - 0.10), (phi, RAIL_TOP - 0.28, z + 0.10))              # wall plate
+            for dy in (-0.66, -0.34):
+                for dz in (-0.065, 0.065):
+                    b0, b1 = sorted((wall - s * 0.016, wall - s * 0.027))
+                    m.cylinder("steel", (b0, RAIL_TOP + dy, z + dz), (b1, RAIL_TOP + dy, z + dz), 0.011, segs=6)
+        # End stops on the rail's ends, each with a rubber buffer facing the bridge's carriage.
+        for z0, z1, b0, b1 in ((RAIL_Z0 + 0.004, RAIL_Z0 + 0.02, RAIL_Z0 + 0.021, RAIL_Z0 + 0.06),
+                               (RAIL_Z1 - 0.02, RAIL_Z1 - 0.004, RAIL_Z1 - 0.06, RAIL_Z1 - 0.021)):
+            m.box(FRAME, (x - 0.09, RAIL_TOP + 0.001, z0), (x + 0.09, RAIL_TOP + 0.16, z1))
+            m.cylinder(RUBBER_FRAME, (x, RAIL_TOP + 0.10, b0), (x, RAIL_TOP + 0.10, b1), 0.035, segs=16)
     return m
 
 
@@ -232,6 +255,81 @@ def hoist_hook():
     # The safety catch: a spring latch from the shank across the throat to the tip.
     m.box("steel", (0.022, -0.392, -0.012), (0.034, -0.376, 0.012))
     m.cylinder("steel", (0.028, -0.384, 0.0), (tip[0] - 0.006, tip[1] - 0.004, 0.0), 0.0035, segs=8)
+    return m
+
+
+def hoist_bridge():
+    """The hoist's travelling bridge: the beam the trolley runs on (the old runway's section), spanning the
+    shed from wall rail to wall rail, its ends seated on two end carriages whose flanged wheels run on the
+    rails (one carriage driven by a geared motor), with the trolley's end stops under the beam and rubber
+    buffers at the carriages' ends. Origin: the beam's underside at its middle; the beam along x, y up,
+    the carriages along z (the way it travels)."""
+    m = Mesh()
+    m.ibeam(HOIST, "x", -BRIDGE_HALF, BRIDGE_HALF, (0, BRIDGE_DEPTH / 2.0, 0), depth=BRIDGE_DEPTH, width=RUNWAY_WIDTH, flange=RUNWAY_FLANGE, web=0.011, up="y")
+    # Stiffeners down the web every 1.5 m, each side.
+    for k in range(-7, 8):
+        x = k * 1.5
+        for s in (-1, 1):
+            z0, z1 = sorted((s * 0.0065, s * 0.07))
+            m.box(HOIST, (x - 0.006, RUNWAY_FLANGE + 0.001, z0), (x + 0.006, BRIDGE_DEPTH - RUNWAY_FLANGE - 0.001, z1))
+    # The trolley's end stops under the beam, with rubber buffers facing in.
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (TROLLEY_STOP + 0.37), s * (TROLLEY_STOP + 0.39)))
+        m.box(HOIST, (x0, -0.06, -0.13), (x1, -0.001, 0.13))
+        b0, b1 = sorted((s * (TROLLEY_STOP + 0.37), s * (TROLLEY_STOP + 0.345)))
+        for zs in (-1, 1):
+            m.cylinder(RUBBER, (b0, -0.035, zs * 0.107), (b1, -0.035, zs * 0.107), 0.022, segs=16)
+    # The end carriages: two side plates either side of the rail, a top plate the beam's end bolts down
+    # to, two flanged wheels on the rail, buffers at each end; the west one's drive motor on its inside.
+    wheel_r = 0.07
+    wy = RAIL_TOP + RAIL_H + wheel_r - BRIDGE_UNDER       # the wheels' centres (below the beam)
+    half = 0.45
+    for s in (-1, 1):
+        x = s * RAIL_X
+        for side in (-1, 1):
+            p0, p1 = sorted((x + side * 0.055, x + side * 0.07))
+            m.box(HOIST, (p0, wy - 0.07, -half + 0.004), (p1, -0.031, half - 0.004))            # side plate
+        m.box(HOIST, (x - 0.11, -0.03, -half), (x + 0.11, -0.001, half))                       # top plate
+        for z in (-0.32, 0.32):
+            m.cylinder("steel_dark", (x - 0.03, wy, z), (x + 0.03, wy, z), wheel_r, segs=28)    # tread
+            for side in (-1, 1):
+                f0, f1 = sorted((x + side * 0.03, x + side * 0.04))
+                m.cylinder("steel_dark", (f0, wy, z), (f1, wy, z), wheel_r + 0.012, segs=28)   # flange
+                a0, a1 = sorted((x + side * 0.041, x + side * 0.085))
+                m.cylinder("steel", (a0, wy, z), (a1, wy, z), 0.02, segs=12)                   # axle
+                n0, n1 = sorted((x + side * 0.0705, x + side * 0.082))
+                m.cylinder("steel", (n0, wy, z), (n1, wy, z), 0.03, segs=6)                    # axle nut
+        for zs in (-1, 1):
+            b0, b1 = sorted((zs * (half + 0.001), zs * (half + 0.036)))
+            m.cylinder(RUBBER, (x, wy, b0), (x, wy, b1), 0.035, segs=16)                       # buffer
+        # Bolts down through the top plate into the beam's end.
+        for dx in (-0.08, 0.08):
+            for z in (-0.06, 0.06):
+                m.cylinder("steel", (x + dx, -0.0335, z), (x + dx, -0.046, z), 0.012, segs=6)
+    # The travel drive: a geared motor on the west carriage's inside plate, at its front wheel.
+    gx = -RAIL_X + 0.071
+    m.box(HOIST, (gx, wy - 0.08, -0.40), (gx + 0.09, wy + 0.06, -0.22))                         # gearbox
+    m.cylinder(HOIST, (gx + 0.09, wy - 0.01, -0.31), (gx + 0.30, wy - 0.01, -0.31), 0.06, segs=24)  # motor
+    for k in range(7):
+        x = gx + 0.11 + k * 0.025
+        m.cylinder(HOIST, (x, wy - 0.01, -0.31), (x + 0.006, wy - 0.01, -0.31), 0.068, segs=24)
+    m.cylinder(DARK, (gx + 0.30, wy - 0.01, -0.31), (gx + 0.32, wy - 0.01, -0.31), 0.045, segs=20)
+    # The rating, on the beam's south face mid-span: SWL 10 t.
+    m.box("label_yellow", (-0.45, 0.06, -RUNWAY_WIDTH / 2.0 - 0.004), (0.45, 0.30, -RUNWAY_WIDTH / 2.0 - 0.001))
+    m.box("ink_black", (-0.38, 0.11, -RUNWAY_WIDTH / 2.0 - 0.0056), (0.38, 0.25, -RUNWAY_WIDTH / 2.0 - 0.0042))
+    return m
+
+
+def shed_lamp():
+    """A high-bay lamp tight under the roof (2026-12-01: the hanging lamps came down into the travelling
+    bridge's way): a clamp on a purlin's bottom lip, a short drop rod, the gear tray, an aluminium dome
+    and its lens. Origin where it hangs from (the purlin's underside); 0.11 m deep, so it clears the bridge."""
+    m = Mesh()
+    m.box("steel", (-0.05, -0.012, -0.03), (0.05, -0.001, 0.03))                   # clamp
+    m.cylinder("steel", (0.0, -0.012, 0.0), (0.0, -0.026, 0.0), 0.012, segs=12)     # drop rod
+    m.cylinder("paint_grey", (0.0, -0.026, 0.0), (0.0, -0.052, 0.0), 0.11, segs=32)  # gear tray
+    m.sweep("aluminium", [(0.0, -0.052, 0.0), (0.0, -0.108, 0.0)], [0.115, 0.25], segs=40, caps=False)   # dome
+    m.cylinder("lamp_lens", (0.0, -0.106, 0.0), (0.0, -0.112, 0.0), 0.235, segs=40)  # lens
     return m
 
 
@@ -459,6 +557,8 @@ def body_press():
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "hoist_trolley": hoist_trolley,
+    "hoist_bridge": hoist_bridge,
+    "shed_lamp": shed_lamp,
     "hoist_hook": hoist_hook,
     "hoist_link": hoist_link,
     "hoist_remote": hoist_remote,

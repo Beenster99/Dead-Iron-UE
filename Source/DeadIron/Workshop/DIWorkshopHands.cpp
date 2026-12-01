@@ -1280,7 +1280,9 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		else
 			Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% covered   %s, %s"), Doing, *On, Done * 100.0, ZoneWord(Job->Zone()), PaceWord(Job->Pace())));
 		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
-		if (Job->Complete() || (bE && Job->Ready())) SendJob();
+		// (A blast finishes by itself at 80 % bare, Finish.h BlastAutoDone; the others when the coverage is full.)
+		const bool bAuto = Want.Act == DeadIronWorkshop::EAct::Blast ? Done >= DeadIronWorkshop::BlastAutoDone : Job->Complete();
+		if (bAuto || (bE && Job->Ready())) SendJob();
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
@@ -1807,7 +1809,26 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 			return false;
 		}
 	}
+	// A blast that reached its mark (80 %) counts as all of it: its score as if whole, and the rest of the
+	// part shown bare too (its map filled), so nothing rusty is left in patches.
+	const double ShareNow = Maps->Share(Key, J.Act);
+	const bool bBlastWhole = J.Act == DeadIronWorkshop::EAct::Blast && ShareNow >= DeadIronWorkshop::BlastAutoDone;
+	J.Quality = (float)DeadIronWorkshop::AutoDoneQuality(J.Act, ShareNow, J.Quality);
 	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
+	if (bDone && bBlastWhole)
+		if (const DeadIronWorkshop::WorkMap* M = Maps->Find(Key))
+		{
+			TArray<uint16> AllIdx;
+			TArray<uint8> AllAmt;
+			for (int32 I = 0; I < (int32)M->Points.size() && I < 65535; ++I)
+			{
+				AllIdx.Add(uint16(I));
+				AllAmt.Add(255);
+			}
+			FString Ignore;
+			if (L) L->HostWork(J, AllIdx, AllAmt, Ignore);
+			else T->HostWork(Part, J, AllIdx, AllAmt, Ignore);
+		}
 	if (bDone) Maps->HostSetDone(Key, J);
 	if (bDone && !RoomNote.IsEmpty()) OutText += FString::Printf(TEXT(" (%s)"), *RoomNote);
 	// What it used comes off the shed's shelf of supplies (Shop/DIShopSubsystem, Docs/Shop.md).
@@ -1842,8 +1863,9 @@ void UDIWorkshopHands::ServerWork_Implementation(UDITeardownComponent* T, FName 
 		Share = T->WorkShare(Part, J.Act);
 	}
 	else return;
-	// Nine tenths of it done (by anyone, over any number of goes): the part is finished as a whole.
-	if (Share >= FDIWorkMaps::FinishShare && HostFinishJob(L ? nullptr : T, Part, L, J, Text) && !Text.IsEmpty()) ClientSay(Text);
+	// Nine tenths of it done (blasting: eight tenths), by anyone over any number of goes: the part is
+	// finished as a whole.
+	if (Share >= FDIWorkMaps::FinishShare(J.Act) && HostFinishJob(L ? nullptr : T, Part, L, J, Text) && !Text.IsEmpty()) ClientSay(Text);
 }
 
 void UDIWorkshopHands::ServerSetJetColour_Implementation(FColor C) { JetColour = C; }

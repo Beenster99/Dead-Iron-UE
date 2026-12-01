@@ -369,6 +369,21 @@ void FinishTests()
 	L = LookOf(PartFinish(), Army);
 	SIMTEST_NEAR(L.Colour.G, 0.117, 1e-9, "as she came she wears her own paint");
 	SIMTEST_CHECK(JobWord(0.97) == "a perfect coat" && JobWord(0.6, 0.2) == "patchy, with runs", "Torque Shed's words");
+
+	SIMTEST_SECTION("Finish: a blast finishes by itself at 80 % covered (the person, 1 Dec 2026)");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Blast), 0.8, 1e-12, "blasting finishes the part at 80 %");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), 0.9, 1e-12, "priming still at 90 %");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Paint), 0.9, 1e-12, "painting still at 90 %");
+	SIMTEST_CHECK(AutoDoneShare(EAct::Blast) < AutoDoneShare(EAct::Prime), "a blast is done sooner than a coat");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.8, 0.8), 1.0, 1e-12, "a blast at the 80 % mark scores as whole");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.79, 0.79), 0.79, 1e-12, "short of the mark it keeps its own score");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.9, 0.85), 0.85, 1e-12, "paint keeps its own score");
+	PartFinish Rusty;
+	Rusty.Rust = 0.7;
+	Rusty.Grime = 0.5;
+	Apply(Rusty, Job{EAct::Blast, 0, "", AutoDoneQuality(EAct::Blast, 0.8, 0.8)}, "wing");
+	SIMTEST_NEAR(Rusty.Rust, 0.0, 1e-12, "finished at 80 % it leaves no rust behind");
+	SIMTEST_CHECK(Rusty.bBlasted && Rusty.Grime == 0 && Check(Rusty, Job{EAct::Prime, 0, "", 0, 0, false}).empty(), "bare, clean and ready for primer");
 }
 
 // A flat steel plate in the part frame: 60 x 60 cm in x, z at y = 0, both faces.
