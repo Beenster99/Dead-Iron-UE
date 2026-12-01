@@ -41,8 +41,8 @@ title shut. Everything below then happened in play, all at once:
 
 ## The bundled PSO cache
 
-What precaching misses is recorded and shipped. `Tools/release/package.ps1` runs the loading check with
-`-logPSO`; `Tools/release/pso_cache.ps1` expands every recording kept so far against the cook's shader
+What precaching misses is recorded and shipped. `Tools/release/package.ps1` runs the loading check a second time with
+`-logPSO` (the first, measured run goes without it: logging can cost frames); `Tools/release/pso_cache.ps1` expands every recording kept so far against the cook's shader
 stable keys (`[DevOptions.Shaders] NeedsShaderStableKeys=true`) into
 `Build/Windows/PipelineCaches/PSO_DeadIron_PCD3D_SM6.spc` on the PC (not tracked), which the **next**
 package cooks in. `r.ShaderPipelineCache.ExcludePrecachePSO=1` keeps precached states out of the recording.
@@ -53,7 +53,8 @@ An out-of-date cache is harmless: states it no longer knows are skipped.
 `Tools/load_test.ps1 -Game <exe>` (`-DILoadTest`): the game started as a player starts it, the title's
 splash waited for, Start Solo, the play splash waited for, then the first minute of play with a slow look
 round the yard, every frame timed. It logs how long each splash took and the minute's average fps, 1% low,
-worst frame and hitches over 50 ms, then `DI TEST PASS load` or `DI TEST FAILED load: <why>`.
+worst frame and hitches over 50 ms (and every 10 s: fps, game thread, render thread and GPU ms, and
+which way the player faced, so a slow minute says what it is bound by), then `DI TEST PASS load` or `DI TEST FAILED load: <why>`.
 
 Passes on: the title within 180 s of starting, play within 60 s of Start Solo, 60 fps average, a 1% low
 of 50 fps or better, at most 3 frames over 50 ms. `package.ps1` runs it after the other checks and reports
