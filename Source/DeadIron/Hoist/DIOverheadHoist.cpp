@@ -509,8 +509,11 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 		O.Miss = FVector(X.Along, X.Across, X.Up) * 100.0;
 	};
 	const DeadIronHoist::Reach EyeR = DeadIronHoist::EyeReach();
-	// An engine or gearbox in a truck, under the hook.
+	// An engine or gearbox in a truck, under the hook. Several eyes can be in reach at once (an engine's
+	// block and its cylinder head sit one over the other, 0.7.0): the hook takes the nearest one that can
+	// come out, and otherwise says what holds the nearest.
 	FString Why;
+	double TakeDist = TNumericLimits<double>::Max(), WhyDist = TNumericLimits<double>::Max();
 	if (W)
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		{
@@ -528,18 +531,28 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 					Near(Eye, EyeR, FString::Printf(TEXT("her %s's lifting eye"), *DIPartShapes::Label(T->Kind(), N).ToLower()));
 					continue;
 				}
+				const double D = FVector::Dist(Eye, HookW);
 				const FString Refusal = T->TakeOffRefusal(N, true);
 				if (Refusal.IsEmpty())
 				{
+					if (D >= TakeDist) continue;
+					TakeDist = D;
 					O.What = FDIHoistOffer::EWhat::TakePart;
 					O.Teardown = T;
 					O.Part = N;
 					O.Text = FString::Printf(TEXT("hook the %s and lift it out"), *DIPartShapes::Label(T->Kind(), N));
-					return O;
+					continue;
 				}
+				if (D >= WhyDist) continue;
+				WhyDist = D;
 				Why = FString::Printf(TEXT("the %s: %s"), *DIPartShapes::Label(T->Kind(), N), *Refusal);
 			}
 		}
+	if (O.What == FDIHoistOffer::EWhat::TakePart)
+	{
+		O.bMiss = false;
+		return O;
+	}
 	// A part lying loose.
 	for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
 	{
