@@ -20,7 +20,7 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 Hold **Left mouse** and sweep across the part.
 
 - **Blasting** finishes by itself once **80 %** of the part is bare: the rest comes clean with it, so the whole part is bare steel with no rust left in it. You don't need to chase the last corners.
-- **Priming and painting**: when it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
+- **Priming and painting** finish by themselves the same way, once **80 %** of the part is covered: the rest of the part gets the coat with it. A clean coat finished there counts as a perfect one; runs and dry spray still cost you.
 
 ## Primer and paint run out, grit never does
 
