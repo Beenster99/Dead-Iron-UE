@@ -268,6 +268,33 @@ int main()
 			std::vector<FTri> M = Model;
 			for (FTri& T : M) T = {World(T.A), World(T.B), World(T.C)};
 
+			// 1b. Seen from his eyes, looking ahead, it is in the frame (90 degrees across, 16:9, kept a fifth in
+			// from its edges): the middle of its box and most of its sides, as the start check's OnScreen sees it
+			// (0.7.0's jack hung below the frame there). Only the tools a game check looks for in hand: the big
+			// things carried low (batteries, the booster) are meant to sit below the view.
+			if (C.bFirstPerson && C.Pitch == 0.0 && C.NudgePitch == 0.0 && C.NudgeRoll == 0.0 && Id == "jack")
+			{
+				const Quat Cam = RotatorTurn(C.Pitch, 0.0, 0.0), Back = Inverse(Cam);
+				V3 Lo(1e9, 1e9, 1e9), Hi(-1e9, -1e9, -1e9);
+				for (const FTri& T : M)
+					for (const V3& P : {T.A, T.B, T.C})
+					{
+						const V3 Q = Rotate(Back, P - Out.Eye);
+						Lo = V3(std::min(Lo.x, Q.x), std::min(Lo.y, Q.y), std::min(Lo.z, Q.z));
+						Hi = V3(std::max(Hi.x, Q.x), std::max(Hi.y, Q.y), std::max(Hi.z, Q.z));
+					}
+				const V3 Mid = (Lo + Hi) * 0.5, Ext = (Hi - Lo) * 0.5;
+				const double Across = 0.8 * std::tan(45.0 * Deg), Up = Across * 9.0 / 16.0;
+				auto InFrame = [&](const V3& Q) { return Q.x > 5.0 && std::fabs(Q.y) <= Across * Q.x && std::fabs(Q.z) <= Up * Q.x; };
+				int In = 0;
+				for (const V3& O : {V3(0, 0, 0), V3(0, Ext.y * 0.7, 0), V3(0, -Ext.y * 0.7, 0), V3(Ext.x * 0.7, 0, 0), V3(-Ext.x * 0.7, 0, 0)})
+					In += InFrame(Mid + O) ? 1 : 0;
+				if (Verbose() || !InFrame(Mid))
+					std::printf("    %s in view: middle (%.0f ahead, %.0f right, %.0f up), %d of 5 points in the frame\n", Id.c_str(), Mid.x, Mid.y, Mid.z, In);
+				SIMTEST_CHECK(InFrame(Mid) && In >= 3, Say("%s %s: you can see it in your hand (its middle %.0f cm ahead, %.0f right, %.0f up; %d of 5 points in the frame)",
+					Id.c_str(), C.Name.c_str(), Mid.x, Mid.y, Mid.z, In));
+			}
+
 			// 2. The palm on it, the wrist bent no more than it can.
 			const V3 Fore = (Out.Pos[HandR] - Out.Pos[LowerR]).Normalized();
 			const V3 Hand = (Out.Pos[MidR] - Out.Pos[HandR]).Normalized();

@@ -209,7 +209,7 @@
   "pit_cover": {
    "file": "Data/Upgrades/Models/pit_cover.glb",
    "set": "upgrades",
-   "tris": 8880
+   "tris": 12000
   },
   "portable_welding_cart": {
    "file": "build/shed/portable_welding_cart/portable_welding_cart.gltf",
