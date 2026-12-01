@@ -147,9 +147,12 @@ Custom primitive data for it, set by `UDIMudSubsystem::PlaceParts` on every part
 | Index | Name | What |
 |---|---|---|
 | 35 | `WetWheel` | (the wet marks', `UDIWetSubsystem`) 1 on a wheel: mud all round it (its lowest band), no flicks |
-| 36-39 | `MudArch` | her wheels along her coat box: front, middle (-1 none), rear (0..1), radius cm |
-| 40-43 | `MudBox` | her coat box's length and width (cm), her hubs' height above her ground line (cm) |
+| 0-3 | `MudArch` | her wheels along her coat box: front, middle (-1 none), rear (0..1), radius cm |
+| 4-7 | `MudBox` | her coat box's length and width (cm), her hubs' height above her ground line (cm) |
 
+(0-7 are the tyre squash's on a wheel; on her other parts they are free, and the squash moves nothing while
+its 8-9 read 0. Unreal draws custom primitive data 0-35 only: 0.8.0 had these at 36-43, which read
+nothing, so there were no streaks round the arches; `Tools/ci/cpd_lint.py` now checks every index.)
 Unset (a 17th truck, a loose part) the flicks just rise up her panels from her ground line. **Co-op**: all
 of it is worked from the replicated bands and wet, her own shape and the coat (each machine flings the
 same mud from the same replicated wheels), with nothing random per frame or per machine.
