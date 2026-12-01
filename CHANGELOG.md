@@ -22,6 +22,13 @@ New to play since 0.6.0:
 - Help: a "What's wrong with her?" page on F1. Hands grip tools properly; a shorter avatar; climb
   onto the bonnet in one press; stand up out of a truck on her side; D-pad down zooms out in the
   truck; a loading screen that waits for the world to be ready.
+- Push a vehicle by hand: one person for a small one, two for a big one.
+- Fault finding: a whiteboard in the shed with a job card and charts. Tests write their own answers,
+  and a truck can have several faults at once. Running gear faults (charging and lamps, clutch and
+  gearbox, axles, brakes, steering and suspension) come with 341 running gear parts modelled on every
+  wheeled truck, plus fault sounds, drips, warning lamps and wear by age. Gear oil and brake fluid,
+  level plugs and brake bleeding. Faults on special machines too (tracks, winches, cranes, trailers,
+  fitted kit).
 - Fixes: a new truck comes sound; taller cab roofs on the Wayfarer and Scout.
 
 ## 0.6.0 (30 November 2026)
