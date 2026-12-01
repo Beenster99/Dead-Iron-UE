@@ -1,6 +1,8 @@
 #include "Workshop/PartsRegister.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
 
 #include "Vehicle/SimJson.h"
 
@@ -124,6 +126,8 @@ bool Register::Load(const Json& J, std::string* Error)
 			if (B->IsArray())
 				for (const Json& V : B->A) P.Bolts.push_back(V3(V.At(0), V.At(1), V.At(2)));
 		P.Grip = Vec(E.Get("grip"));
+		P.bBoltOut = E.Get("boltOut") && E.Get("boltOut")->IsArray();
+		P.BoltOut = Vec(E.Get("boltOut"));
 		P.Pivot = Vec(E.Get("pivot"));
 		P.Under = Strings(E.Get("under"));
 		P.On = Strings(E.Get("on"));
@@ -149,6 +153,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		{
 			P.HingeAxis = Vec(E.Get("hinge")->Get("axis"));
 			P.OpenDeg = E.Get("hinge")->Num("openDeg");
+			if (E.Get("hinge")->Get("at")) P.HingeAt = Vec(E.Get("hinge")->Get("at"));
 		}
 		P.File = E.Str("file");
 		P.Surfaces = Surfaces(E.Get("surfaces"));
@@ -278,11 +283,41 @@ uint32_t Teardown::SlackOf(const std::string& Id) const
 double SpecTorque(const Place& P)
 {
 	if (P.Fixing != EFixing::Bolts || P.Bolts.empty()) return 0.0;
-	if (P.Wheel >= 0) return 350.0;
+	if (P.Wheel >= 0) return WheelNutOf(P).Torque;
 	if (P.bEye) return 120.0;
 	if (P.Mass >= 40.0) return 90.0;
 	if (P.Mass >= 10.0) return 50.0;
 	return 25.0;
+}
+
+double StudCircle(const Place& P)
+{
+	if (P.Bolts.size() < 3) return 0.0;
+	double Spread[3] = {0, 0, 0};
+	for (int A = 0; A < 3; ++A)
+	{
+		double Lo = 1e9, Hi = -1e9;
+		for (const V3& B : P.Bolts)
+		{
+			const double V = A == 0 ? B.x : (A == 1 ? B.y : B.z);
+			Lo = std::min(Lo, V);
+			Hi = std::max(Hi, V);
+		}
+		Spread[A] = Hi - Lo;
+	}
+	const int Ax = Spread[0] <= Spread[1] && Spread[0] <= Spread[2] ? 0 : (Spread[1] <= Spread[2] ? 1 : 2);
+	double R = 0.0;
+	for (const V3& B : P.Bolts)
+		R += std::sqrt((Ax == 0 ? 0.0 : B.x * B.x) + (Ax == 1 ? 0.0 : B.y * B.y) + (Ax == 2 ? 0.0 : B.z * B.z));
+	return R / double(P.Bolts.size());
+}
+
+const WheelNut& WheelNutOf(const Place& P)
+{
+	const double R = StudCircle(P);
+	for (const WheelNut& N : WheelNuts)
+		if (R <= N.UpTo) return N;
+	return WheelNuts[sizeof(WheelNuts) / sizeof(WheelNuts[0]) - 1];
 }
 
 uint32_t Teardown::BoltsOut(const std::string& Id) const
@@ -389,6 +424,54 @@ std::vector<BoltMark> Teardown::Workable(ETool Tool) const
 		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I) Out.push_back({P.Id, I, ((Mask >> I) & 1u) != 0, ((Short >> I) & 1u) != 0});
 	}
 	return Out;
+}
+
+std::vector<BoltMark> Teardown::Blocked(ETool Tool) const
+{
+	std::vector<BoltMark> Out;
+	if (!Reg || Tool == ETool::None) return Out;
+	for (const Place& P : Reg->Places)
+	{
+		if (IsGone(P.Id) || P.Bolts.empty() || ToolFor(P) != Tool) continue;
+		const ERefusal R = CanTurn(P.Id, Tool);
+		if (R != ERefusal::InTheWay && R != ERefusal::BonnetShut && R != ERefusal::CabTipped) continue;
+		const uint32_t Mask = BoltsOut(P.Id);
+		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I)
+			if (!((Mask >> I) & 1u)) Out.push_back({P.Id, I, false, false});
+	}
+	return Out;
+}
+
+std::string Teardown::WhyBlocked(const std::string& Id) const
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P || IsGone(Id)) return "";
+	if (P->bCab && bCabUp) return "lower her cab first";
+	const std::vector<std::string> Way = InTheWay(*P);
+	if (!Way.empty())
+	{
+		// "the left headlamp and the right headlamp", each tool once: "(screwdriver)", "(torque wrench)".
+		std::string Names, Tools;
+		bool bScrews = false, bBolts = false, bHand = false;
+		for (size_t I = 0; I < Way.size(); ++I)
+		{
+			const Place* Q = Reg->Find(Way[I]);
+			std::string L = Q && !Q->Label.empty() ? Q->Label : Way[I];
+			if (!L.empty()) L[0] = char(std::tolower((unsigned char)L[0]));
+			if (I > 0) Names += I + 1 == Way.size() ? " and " : ", ";
+			Names += "the " + L;
+			const ETool T = Q ? ToolFor(*Q) : ETool::None;
+			bScrews = bScrews || T == ETool::Screwdriver;
+			bBolts = bBolts || T == ETool::Spanner;
+			bHand = bHand || T == ETool::None;
+		}
+		if (bScrews) Tools += "screwdriver";
+		if (bBolts) Tools += std::string(Tools.empty() ? "" : ", ") + "torque wrench";
+		if (bHand && Tools.empty()) Tools = "by hand";
+		return "take off " + Names + " first" + (Tools.empty() ? "" : " (" + Tools + ")");
+	}
+	if (P->bOpen && !BonnetOpen()) return "open her bonnet first";
+	return "";
 }
 
 namespace

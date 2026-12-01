@@ -429,6 +429,14 @@
    "name": "Old tyre",
    "about": "A worn-out tyre"
   },
+  "prop:manual_shelf": {
+   "name": "Manual shelf",
+   "about": "A workshop manual for every vehicle"
+  },
+  "prop:manual_book": {
+   "name": "Workshop manual",
+   "about": "One vehicle's book: how to take every part off, mend it and put it back"
+  },
   "prop:order_book": {
    "name": "Order book",
    "about": "Shed upgrades to buy, and reports"
@@ -475,7 +483,7 @@
   },
   "prop:pressure_washer": {
    "name": "Pressure washer",
-   "about": "Blasts the mud off a truck"
+   "about": "Plug it in, take its gun and hold the trigger to jet the mud off a truck"
   },
   "prop:propane_tank": {
    "name": "Gas bottle",
@@ -607,7 +615,7 @@
   },
   "prop:fourth_wall": {
    "name": "Front doors",
-   "about": "The open front closed in, its roller doors rolled up: out of the wind and wet"
+   "about": "The open front closed in: two roller doors, worked from the yellow switch boxes"
   },
   "prop:lean_to": {
    "name": "Lean-to",

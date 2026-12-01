@@ -116,6 +116,12 @@ public:
 
 	/** Washing: the coat between heights Lo and Hi (m above her ground line) keeps `Keep` (0..1) of itself. */
 	void Wash(double FromY, double ToY, double Keep);
+	/**
+	 * A pressure washer's jet (Docs/Washer.md) on the face looking `Normal` at `At` (her frame): the coat within
+	 * `RadiusM` keeps `Keep` (0..1) of itself, all of that at the middle and less toward the edge, and
+	 * what stays is soaked. Returns the mud it took off: full coat x m² (Volume() / Thick).
+	 */
+	double Scrub(const V3& At, const V3& Normal, double RadiusM, double Keep);
 	/** Drying over Dt seconds at `Rate` (1 ordinary, more in sun and wind). */
 	void Dry(double Dt, double Rate = 1);
 	/** Her coat all off (a new truck, a full wash in the workshop). */

@@ -11,7 +11,10 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Shed/DIShedLights.h"
+#include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Washer/DIPressureWasher.h"
+#include "Washer/DIWashSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Upgrades/SDIUpgradesPage.h"
@@ -303,20 +306,18 @@ void ADIUpgradeTest::TickHost()
 			Pass(TEXT("wash: ") + Say.Left(80));
 		}
 		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
-		// The wash-down bay: a truck brought up to the pressure washer is hosed down.
-		if (TArray<AActor*> Hose = Sub->PropsOf(TEXT("wash_bay")); Hose.Num())
+		// The wash-down bay: its pressure washer works (Washer/: plugged in, its gun taken, the jet held on a truck;
+		// the whole of it is -DIWashTest's), standing with its machine.
+		if (TArray<AActor*> Bay = Sub->PropsOf(TEXT("wash_bay")); Bay.Num())
 		{
-			UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-			const FVector Bay = Hose[0]->GetActorLocation() + FVector(0, -650, 60);
-			ADITruck* Muddy = Trucks ? Trucks->Spawn(TEXT("ranger"), Bay, 90.f) : nullptr;
-			Me->SetActorLocation(Hose[0]->GetActorLocation() + FVector(150, -150, 60), false, nullptr, ETeleportType::TeleportPhysics);
-			Say.Reset();
-			const bool bHosed = Muddy && Sub->HostUse(TEXT("wash_bay"), Me, Say);
-			if (Muddy) Muddy->Destroy();
-			if (!bHosed) { Fail(TEXT("hose"), TEXT("the wash bay didn't hose down a truck by it: ") + Say); return; }
-			Pass(TEXT("hose: ") + Say.Left(80));
+			bool bWasher = false;
+			if (UDIWashSubsystem* Wash = UDIWashSubsystem::Get(this))
+				for (ADIPressureWasher* W : Wash->Washers())
+					bWasher = bWasher || (W->IsInUse() && Bay.Contains(W->MachineOf()));
+			if (!bWasher) { Fail(TEXT("washer"), TEXT("the wash bay's pressure washer has no washer with it (Washer/UDIWashSubsystem)")); return; }
+			Pass(TEXT("washer: the wash bay's pressure washer is ready to plug in"));
 		}
-		else { Fail(TEXT("hose"), TEXT("no wash-down bay")); return; }
+		else { Fail(TEXT("washer"), TEXT("no wash-down bay")); return; }
 		Say.Reset();
 		Wx->SetClockHour(22.0);
 		const FVector At = Stove[0]->GetActorLocation();
@@ -354,6 +355,84 @@ void ADIUpgradeTest::TickHost()
 		return;
 	}
 	case 9:
+	{
+		// The fourth wall's roller doors (Docs/RollerDoors.md): the west one, clear of the truck bay.
+		TArray<ADIRollerDoor*> Doors = ADIRollerDoor::All(this);
+		if (Doors.Num() != 2) { Fail(TEXT("doors"), FString::Printf(TEXT("%d roller doors, not 2 (no DIRollerDoors marker? run Tools/shed/ue_shed.py)"), Doors.Num())); return; }
+		ADIRollerDoor* D = Doors[0]->Index() == 0 ? Doors[0] : Doors[1];
+		APawn* Me = GetWorld()->GetFirstPlayerController()->GetPawn();
+		if (!Me) { Fail(TEXT("doors"), TEXT("no player")); return; }
+		const double Run = DeadIronRollerDoor::RunSeconds;
+		const double At = Age - PhaseAt;
+		auto Phase = [this](int32 P) { DoorPhase = P; PhaseAt = Age; };
+		auto Put = [Me](const FVector& Where) { Me->SetActorLocation(Where, false, nullptr, ETeleportType::TeleportPhysics); };
+		const FVector Under = D->DoorwayMid() - FVector(0.0, 0.0, 5.0);
+		FString Say, What;
+		switch (DoorPhase)
+		{
+		case 0:
+			if (In < 1.0) return;
+			MeWas = Me->GetActorLocation();
+			if (!D->Working() || D->IsHidden()) { Fail(TEXT("doors"), TEXT("bought, but the door isn't there")); return; }
+			if (!D->Door().IsOpen() || D->IsSolid()) { Fail(TEXT("doors"), TEXT("it doesn't start up and open")); return; }
+			if (D->HostBlocked(&What)) { Fail(TEXT("doors"), TEXT("something in the west doorway before it starts: ") + What); return; }
+			if (!D->HostPress(Me, Say)) { Fail(TEXT("door-down"), TEXT("refused: ") + Say); return; }
+			Phase(1);
+			return;
+		case 1:
+			if (At < Run + 1.5) return;
+			if (!D->Door().IsShut()) { Fail(TEXT("door-down"), FString::Printf(TEXT("not shut after %.0f s (%.2f up)"), Run + 1.5, D->Door().Up)); return; }
+			if (!D->IsSolid()) { Fail(TEXT("door-down"), TEXT("shut, but players walk through it")); return; }
+			if (D->SlatsDrawn() < 40) { Fail(TEXT("door-down"), FString::Printf(TEXT("shut, but only %d slats drawn"), D->SlatsDrawn())); return; }
+			if (D->TruckCircles() == 0) { Fail(TEXT("door-down"), TEXT("shut, but trucks drive through it")); return; }
+			Pass(FString::Printf(TEXT("door-down %d slats, %d truck circles"), D->SlatsDrawn(), D->TruckCircles()));
+			if (!D->HostPress(Me, Say)) { Fail(TEXT("door-up"), TEXT("refused: ") + Say); return; }
+			Phase(2);
+			return;
+		case 2:
+			if (At < Run + 1.5) return;
+			if (!D->Door().IsOpen() || D->IsSolid() || D->TruckCircles() != 0) { Fail(TEXT("door-up"), TEXT("not back up and open")); return; }
+			Pass(TEXT("door-up"));
+			Put(Under);
+			Phase(3);
+			return;
+		case 3:
+			if (At < 0.5) return;
+			if (D->HostPress(Me, Say) || !D->Door().IsOpen()) { Fail(TEXT("door-refuses"), TEXT("it started down on a player in the doorway")); return; }
+			Pass(TEXT("door-refuses: ") + Say);
+			Put(MeWas);
+			Phase(4);
+			return;
+		case 4:
+			if (At < 0.5) return;
+			if (!D->HostPress(Me, Say)) { Fail(TEXT("door-reverses"), TEXT("refused with the doorway clear: ") + Say); return; }
+			Phase(5);
+			return;
+		case 5:
+			if (At < 3.0) return;
+			Put(Under);
+			Phase(6);
+			return;
+		case 6:
+			if (At < 0.5) return;
+			if (D->Door().Dir <= 0 || D->Door().Up < 0.3) { Fail(TEXT("door-reverses"), FString::Printf(TEXT("it kept coming down on a player (%.2f up, going %d)"), D->Door().Up, D->Door().Dir)); return; }
+			Pass(TEXT("door-reverses"));
+			Put(MeWas);
+			Phase(7);
+			return;
+		default:
+			if (!D->Door().IsOpen())
+			{
+				if (At > Run + 2.0) Fail(TEXT("door-reverses"), TEXT("not back up after turning round"));
+				return;
+			}
+			Pass(TEXT("doors"));
+			Next();
+			break;
+		}
+		return;
+	}
+	case 10:
 		// Give the guest time to see it all, then done.
 		if (Role == TEXT("host") && In < 30.0) return;
 		Pass(TEXT("host-done"));
@@ -378,7 +457,11 @@ void ADIUpgradeTest::TickGuest()
 		if (Sub->Owns(S(U.Id)) && AllShown(Sub, S(U.Id), true)) ++Seen;
 		else NotYet += S(U.Id) + TEXT(" ");
 	}
-	if (Seen == Built && Built > 0)
+	// (The fourth wall's two roller doors, shown here too.)
+	int32 Doors = 0;
+	for (const ADIRollerDoor* D : ADIRollerDoor::All(this)) Doors += D->IsHidden() ? 0 : 1;
+	if (Doors != 2) NotYet += FString::Printf(TEXT("roller doors (%d of 2) "), Doors);
+	if (Seen == Built && Built > 0 && Doors == 2)
 	{
 		Pass(FString::Printf(TEXT("guest-sees %d"), Seen));
 		Pass(TEXT("guest-done"));

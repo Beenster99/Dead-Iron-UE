@@ -72,6 +72,15 @@ public:
 	bool BodyOf(const ADITruck* Truck, DeadIronSim::FBodyWet& Out) const;
 	/** Host: the wash bay's hose over her: every band's mud off, as clean as her paint gets, and soaked. */
 	bool HostHoseDown(ADITruck* Truck);
+	/** Host: her marks as the host has them now (false if she has none yet). */
+	bool HostBody(const ADITruck* Truck, DeadIronSim::FBodyWet& Out);
+	/**
+	 * Host: the pressure washer's jet on her (Washer/, Docs/Washer.md): each band's dirt no more than Dirt (her
+	 * wash map's), and she's wet where it's been.
+	 */
+	bool HostWashed(ADITruck* Truck, const std::array<double, DeadIronSim::WetBands>& Dirt);
+	/** Host, for the tests: her bands' dirt set (a truck just in from the mud), dry. */
+	bool HostSetDirt(ADITruck* Truck, const std::array<double, DeadIronSim::WetBands>& Dirt);
 
 private:
 	struct FHostTruck

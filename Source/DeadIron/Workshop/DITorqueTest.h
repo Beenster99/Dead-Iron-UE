@@ -10,6 +10,12 @@
 //   slack    the wrench set to half the bolt's torque and the right mouse held: the reading climbs, the
 //            LEDs light, it beeps at the target, and the bolt goes in, but slack
 //   pullup   set to the bolt's torque and held again: it beeps and the bolt is no longer slack
+//   label    (pointed at in aim) the bolt's name is written over its ring, from the data's readable label
+//            ("Driver's door: bolt"), and the line above the hot bar doesn't name it again
+//   wheel    a wheel nut of hers (the person, 1 Dec 2026: "please add bolts for all of the wheels"): the
+//            wheel named "Wheel0" as a packaged game spells it, its nut out, stood at and pointed at: named
+//            "Front left wheel: wheel nut" over its ring, one nut fewer drawn on her wheel, and done up
+//            again with the wrench set to the Ranger's wheel nuts' 450 Nm
 #pragma once
 
 #include "CoreMinimal.h"
@@ -45,6 +51,8 @@ private:
 	int32 ClicksWas = 0;
 	int32 MostLit = 0;
 	bool bSawClimb = false;
+	bool bWheel = false;   // FindBolt: a wheel nut (else any other bolt)
+	int32 NutsWere = 0;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 

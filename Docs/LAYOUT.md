@@ -75,6 +75,7 @@ that says why. Everything merges to `main` through a pull request once it builds
 | `CREDITS.md` | Every third-party source and its licence | Everyone adds their own lines |
 | `Tools/avatar/`, `Data/Avatar/`, `Docs/Avatar.md` | The player's body: the worker made in Blender from a script on the UE5 mannequin's bones, baked to one texture set, imported to `/Game/Avatar` | Player avatar |
 | `Source/DeadIron/Sim/Avatar/`, `SimTest/Avatar/`, `Source/DeadIron/Avatar/` | The body's pose made in code (walk, crouch, look, hands to the wheel, levers and tools, seated in a cab), plain C++; its Unreal side (`DIAvatarComponent` on the character, `-DIAvatarTest`) | Player avatar |
+| `Tools/manual/`, `Data/Manuals/`, `Source/DeadIron/Sim/Manuals/`, `Source/DeadIron/Manuals/`, `SimTest/Manuals/`, `Docs/Manuals.md`, `Data/Help/Topics/workshop-manuals.md`, `.github/workflows/manuals.yml`, the shed's `manual_shelf` and `manual_book` props | The workshop manuals: one book per vehicle made from its own parts, faults and pictures (Blender renders laid out as a book, then page pictures), the shelf of them in the shed, hover and click to read, the reader with its contents links and search (Docs/Manuals.md) | Workshop manuals |
 
 Subfolders not listed belong to whoever adds them; add a row here in the same pull request.
 

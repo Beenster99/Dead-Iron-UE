@@ -4,7 +4,7 @@ title: The torque wrench
 section: The workshop
 order: 2
 keys: 2, Left mouse, Right mouse, Mouse wheel
-keywords: torque, torque wrench, wrench, spanner, digital, LCD, display, beep, beeps, LED, LEDs, Nm, newton metres, setting, set, target, adjust, up, down, tighten, pull up, slack, loose, rattle, bolt, bolts, wheel nuts, ratchet
+keywords: name, label, what it is, inspect, torque, torque wrench, wrench, spanner, digital, LCD, display, beep, beeps, LED, LEDs, Nm, newton metres, setting, set, target, adjust, up, down, tighten, pull up, slack, loose, rattle, bolt, bolts, wheel nuts, ratchet
 ---
 Key **2** takes the **torque wrench** in hand: a ratchet with a red body, a little screen (its LCD) and a row of lights (LEDs) down each side of it. It does every bolt the old spanner did, and it does them up to the right tightness.
 
@@ -12,13 +12,16 @@ Key **2** takes the **torque wrench** in hand: a ratchet with a red body, a litt
 
 ## Setting it
 
-Roll the **mouse wheel** up to set it higher and down to set it lower (**D-pad right / left** on a controller). It goes up 5 Nm a notch to 100 Nm, then 10 Nm a notch, from 10 Nm to 400 Nm. Its screen shows what it is set to, and so does the line above your hot bar.
+Roll the **mouse wheel** up to set it higher and down to set it lower (**D-pad right / left** on a controller). It goes up 5 Nm a notch to 100 Nm, then 10 Nm a notch, from 10 Nm to 650 Nm. Its screen shows what it is set to, and so does the line above your hot bar.
 
-What a bolt wants is written beside its ring when you point at it (for example **50 Nm**), and in the line above your hot bar ("The door: 0 of 4 bolts out, 50 Nm"):
+Point at a bolt and **what it is** is written just above its ring, in the ring's colour ("Front left wheel: wheel nut", "Driver's door: bolt"), so you can look over one fixing after another quickly. What it wants is written beside the ring (for example **50 Nm**), and in the line above your hot bar ("0 of 4 bolts out, 50 Nm"):
 
 | Bolts | Want |
 |---|---|
-| Wheel nuts | 350 Nm |
+| A trailer's wheel nuts | 90 Nm |
+| A light 4x4's wheel nuts (the Scout, the Wayfarer) | 130 Nm |
+| A middling truck's wheel nuts (the Ranger, the Carrier, the Surveyor) | 450 Nm |
+| A heavy truck's wheel nuts (the Drover, the Colossus) | 600 Nm |
 | Engine and gearbox mounts | 120 Nm |
 | A heavy part's (40 kg and over) | 90 Nm |
 | A middling part's (10 kg and over) | 50 Nm |

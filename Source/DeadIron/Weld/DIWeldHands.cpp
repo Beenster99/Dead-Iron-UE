@@ -1,4 +1,5 @@
 #include "Weld/DIWeldHands.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -34,7 +35,7 @@ namespace DIWeldHandsDetail
 {
 using DeadIronSim::V3;
 FVector ToF(const V3& V) { return FVector(V.x, V.y, V.z); }
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 FName PlateKind() { return FName(TEXT("plate")); }
 } // namespace DIWeldHandsDetail
 using namespace DIWeldHandsDetail;

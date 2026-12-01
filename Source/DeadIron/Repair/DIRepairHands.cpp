@@ -1,4 +1,5 @@
 #include "Repair/DIRepairHands.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "CanvasItem.h"
 #include "Components/StaticMeshComponent.h"
@@ -34,7 +35,7 @@ const FName RepairClaim(TEXT("repair"));
 const FName HammerTool(TEXT("hammer"));
 const FName RamTool(TEXT("ram"));
 const FName JackTool(TEXT("jack"));
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 int32 Percent(double V) { return FMath::RoundToInt(100.0 * FMath::Clamp(V, 0.0, 1.0)); }
 
 // Every place and shell of hers that can carry a finish.

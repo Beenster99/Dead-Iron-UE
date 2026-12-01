@@ -561,11 +561,10 @@
    "name": "Wash-down bay",
    "group": "Rooms behind",
    "price": 2500,
-   "gives": "The pressure washer and the wall hose by the back wall: look at the washer and use it to hose the mud off a truck standing near it.",
+   "gives": "The pressure washer by the back wall, fed by the wall hose: plug it in, take its gun and jet the mud off a truck (Docs/Washer.md). At 80% clean the rest comes off.",
    "stage": "c5",
    "needs": [],
-   "built": true,
-   "use": "hose"
+   "built": true
   }
  ]
 }

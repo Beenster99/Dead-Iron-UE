@@ -1,0 +1,400 @@
+#include "Washer/DIWashTest.h"
+
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DICharacter.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kit/DIKitComponent.h"
+#include "Lights/DIWorkPower.h"
+#include "Lights/Power.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Mud/DIMudSubsystem.h"
+#include "Rooms/DIJetFx.h"
+#include "Sim/Mud/MudBody.h"
+#include "Sim/Wet/BodyWet.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Washer/DIPressureWasher.h"
+#include "Washer/DIWashSubsystem.h"
+#include "Washer/DIWasherHands.h"
+#include "Wet/DIWetSubsystem.h"
+
+namespace DIWashTestDetail
+{
+const TCHAR* TestTag = TEXT("wash");
+constexpr double MostSeconds = 480.0;
+// The sweep: passes at these heights up her side (m), at this speed (m/s), the player this far off her side (m).
+const double Heights[] = {0.3, 0.75, 1.2, 1.65};
+constexpr int32 Passes = UE_ARRAY_COUNT(Heights);
+constexpr double SweepSpeed = 0.6;
+constexpr double StandOff = 1.5;
+} // namespace DIWashTestDetail
+using namespace DIWashTestDetail;
+
+ADIWashTest::ADIWashTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	SetReplicates(false);
+}
+
+void ADIWashTest::StartIfAsked(UWorld* World)
+{
+	if (!World || World->GetNetMode() == NM_Client || !FParse::Param(FCommandLine::Get(), TEXT("DIWashTest"))) return;
+	for (TActorIterator<ADIWashTest> It(World); It; ++It) return;
+	World->SpawnActor<ADIWashTest>();
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check started"));
+}
+
+ADICharacter* ADIWashTest::Player() const
+{
+	APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	return PC ? Cast<ADICharacter>(PC->GetPawn()) : nullptr;
+}
+
+UDIWasherHands* ADIWashTest::Hands() const
+{
+	ADICharacter* P = Player();
+	return P ? P->FindComponentByClass<UDIWasherHands>() : nullptr;
+}
+
+void ADIWashTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
+
+void ADIWashTest::Fail(const FString& S, const FString& Why)
+{
+	bAll = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestTag, *S, *Why);
+	Quit();
+}
+
+void ADIWashTest::Quit()
+{
+	if (bDone) return;
+	bDone = true;
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
+	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+}
+
+void ADIWashTest::Next()
+{
+	Step++;
+	StepAge = 0.0;
+}
+
+void ADIWashTest::StandPlayer(const FVector& At, float Yaw)
+{
+	ADICharacter* P = Player();
+	if (!P) return;
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWashTestStand), false, P);
+	if (Truck.IsValid()) Q.AddIgnoredActor(Truck.Get());
+	const float Ground = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 400), ECC_WorldStatic, Q) ? float(Hit.ImpactPoint.Z) : float(At.Z);
+	const float Half = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	P->SetActorLocationAndRotation(FVector(At.X, At.Y, Ground + Half + 2.f), FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-10.f, Yaw, 0.f));
+}
+
+void ADIWashTest::LookAt(const FVector& At)
+{
+	ADICharacter* P = Player();
+	if (!P) return;
+	const FRotator R = (At - P->GetPawnViewLocation()).Rotation();
+	P->SetActorRotation(FRotator(0.f, R.Yaw, 0.f));
+	if (AController* C = P->GetController()) C->SetControlRotation(R);
+}
+
+FVector ADIWashTest::OnHer(double X, double Y, double Z) const
+{
+	return Truck.IsValid() ? Truck->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronSim::V3(X, Y, Z))) : FVector::ZeroVector;
+}
+
+double ADIWashTest::CoatNow() const
+{
+	const UDIMudSubsystem* M = UDIMudSubsystem::Get(this);
+	const DeadIronSim::FMudCoat* C = M && Truck.IsValid() ? M->CoatOf(Truck.Get()) : nullptr;
+	return C ? C->Volume() : 0.0;
+}
+
+bool ADIWashTest::SweepStep(float Dt)
+{
+	ADIPressureWasher* W = Washer.Get();
+	UDIWasherHands* H = Hands();
+	if (!W || !H || !Truck.IsValid()) return false;
+	double Z0 = 0, Z1 = 0, HalfX = 1;
+	UDIWashSubsystem::Extent(Truck.Get(), Z0, Z1, HalfX);
+	const double Len = FMath::Max(0.5, Z1 - Z0);
+	const int32 Pass = int32(Sweep / Len);
+	if (Pass >= Passes) return false;
+	// Up and back along her, a pass at each height, the player walking with the jet.
+	const double Along = FMath::Fmod(Sweep, Len);
+	const double Z = Pass % 2 == 0 ? Z0 + Along : Z1 - Along;
+	const double S = Side == 0 ? -1.0 : 1.0;
+	const FVector Aim = OnHer(S * HalfX * 0.8, Heights[Pass], Z);
+	const FVector Stand = OnHer(S * (HalfX + StandOff), 0.0, Z);
+	ADICharacter* P = Player();
+	if (P && FVector::Dist2D(P->GetActorLocation(), Stand) > 40.0) StandPlayer(Stand, float((Aim - Stand).Rotation().Yaw));
+	LookAt(Aim);
+	Sweep += SweepSpeed * Dt;
+	SinceSent += Dt;
+	if (SinceSent >= UDIWashSubsystem::Tune().SendEvery)
+	{
+		H->ServerSpray(float(FMath::Min(SinceSent, 0.5)));
+		SinceSent = 0.0;
+	}
+	return true;
+}
+
+void ADIWashTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bDone) return;
+	StepAge += DeltaSeconds;
+	if (GetWorld()->GetTimeSeconds() > MostSeconds)
+	{
+		Fail(TEXT("time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), MostSeconds, Step));
+		return;
+	}
+	ADICharacter* P = Player();
+	UDIWasherHands* H = Hands();
+	UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this);
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	UDIKitComponent* K = UDIKitComponent::Of(P);
+	UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
+	UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this);
+	const DeadIronWash::WashTuning& T = UDIWashSubsystem::Tune();
+	ADIPressureWasher* W = Washer.Get();
+	switch (Step)
+	{
+	case 0:   // settle; the wash bay owned
+	{
+		if (StepAge < 8.0 || !P || !H || !Up || !Pw || !K || !Wet || !Mud) return;
+		FString Say;
+		if (!Up->Owns(TEXT("wash_bay")) && !Up->HostGrant(TEXT("wash_bay"), Say)) return Fail(TEXT("washer"), TEXT("couldn't have the wash bay upgrade: ") + Say);
+		Next();
+		return;
+	}
+	case 1:   // a washer stands with the machine, unplugged, its gun holstered; a muddy ranger in front of it
+	{
+		if (UDIWashSubsystem* S = UDIWashSubsystem::Get(this))
+			for (ADIPressureWasher* Wa : S->Washers())
+				if (Wa->IsInUse()) Washer = Wa;
+		W = Washer.Get();
+		if (!W)
+		{
+			if (StepAge < 12.0) return;
+			return Fail(TEXT("washer"), TEXT("once the wash bay is owned, no washer stands with its machine (the shed's prop: Prop:pressure_washer)"));
+		}
+		if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled) || W->HasPower() || W->GunHolder() || W->IsSpraying())
+			return Fail(TEXT("washer"), TEXT("it doesn't start unplugged with its gun in its holster"));
+		if (!W->PlugMesh()->GetStaticMesh()) return Fail(TEXT("washer"), TEXT("its plug has no mesh (/Game/Lights/SM_DIPlug)"));
+		if (!W->GunMesh()->GetStaticMesh() || !W->GunMesh()->GetStaticMesh()->GetName().Contains(TEXT("washer_lance")))
+			return Fail(TEXT("washer"), TEXT("its gun isn't the washer_lance model (run Tools/shed/ue_shed.py)"));
+		for (const TCHAR* S : {TEXT("washer_motor_0"), TEXT("washer_jet_0"), TEXT("washer_splash_0"), TEXT("washer_start_0"), TEXT("washer_stop_0")})
+			if (!UDIEngineAudio::SoundOf(TEXT("Workshop"), S)) return Fail(TEXT("washer"), FString::Printf(TEXT("its sound %s isn't imported (run Tools/ue_build_workshop.py)"), S));
+		if (FVector::Dist(W->GetActorLocation(), W->MachineOf()->GetActorLocation()) > 1.f) return Fail(TEXT("washer"), TEXT("it isn't with its machine"));
+		// The holster and the hook on the machine, not off in the air: within its bounds.
+		FVector Mid, Half;
+		W->MachineOf()->GetActorBounds(true, Mid, Half);
+		const FBox Box = FBox::BuildAABB(Mid, Half + FVector(15.0));
+		FVector PlugAt;
+		FRotator Rot;
+		W->PlugPlace(PlugAt, Rot);
+		if (!Box.IsInside(PlugAt) || !Box.IsInside(W->GunFrame().GetLocation()))
+			return Fail(TEXT("washer"), FString::Printf(TEXT("its hook (%s) or holster (%s) is off the machine (%s)"), *PlugAt.ToString(), *W->GunFrame().GetLocation().ToString(), *Box.ToString()));
+		// A ranger brought up in front of it, her side to it.
+		UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+		const FVector Front = W->MachineFront();
+		// (Tried further out until she stands clear: within the hose's reach.)
+		for (const double Out : {4.2, 5.5, 7.0, 9.0})
+		{
+			const FVector Bay = W->OnMachine(FVector(0, 0, Out)) + FVector(0, 0, 60);
+			const float Yaw = float(Front.Rotation().Yaw + 90.0);
+			if (Trucks && (Out == 9.0 || Trucks->ClearFor(TEXT("ranger"), Bay, Yaw))) Truck = Trucks->Spawn(TEXT("ranger"), Bay, Yaw);
+			if (Truck.IsValid()) break;
+		}
+		if (!Truck.IsValid()) return Fail(TEXT("washer"), TEXT("no ranger to wash"));
+		Pass(TEXT("washer (with its machine, unplugged, its gun holstered, plug, lance and sounds loaded)"));
+		Next();
+		return;
+	}
+	case 2:   // she settles, then she's muddy: her bands and her coat
+	{
+		if (StepAge < 4.0) return;
+		std::array<double, DeadIronSim::WetBands> Dirt{};
+		for (int32 B = 0; B < DeadIronSim::WetBands; ++B) Dirt[size_t(B)] = FMath::Lerp(0.9, 0.2, double(B) / (DeadIronSim::WetBands - 1));
+		if (!Wet->HostSetDirt(Truck.Get(), Dirt)) return Fail(TEXT("washer"), TEXT("her bands couldn't be muddied"));
+		if (!Mud->Plaster(Truck.Get(), 500))
+		{
+			if (StepAge < 10.0) return;
+			return Fail(TEXT("washer"), TEXT("her mud coat has no shape to plaster"));
+		}
+		CoatAtStart = CoatNow();
+		if (CoatAtStart <= 0.0) return Fail(TEXT("washer"), TEXT("no mud on her coat after plastering her"));
+		Next();
+		return;
+	}
+	case 3:   // the gun taken; the trigger held with no power: nothing
+	{
+		if (StepAge < 1.0) return;
+		StandPlayer(W->Holster() + W->MachineFront() * 90.f, float((-W->MachineFront()).Rotation().Yaw));
+		H->ServerTakeGun(W);
+		if (W->GunHolder() != P) return Fail(TEXT("nopower"), TEXT("the gun wasn't taken from its holster"));
+		if (K->HandsBusyWith() != ADIPressureWasher::GunBusyName) return Fail(TEXT("nopower"), TEXT("the kit doesn't know their hand holds the gun"));
+		H->ServerSpray(0.1f);
+		if (W->IsSpraying()) return Fail(TEXT("nopower"), TEXT("it sprays unplugged"));
+		Pass(TEXT("nopower (the gun in hand; no jet without power)"));
+		Next();
+		return;
+	}
+	case 4:   // the plug into the nearest wall socket
+	{
+		FVector At;
+		FRotator Rot;
+		W->PlugPlace(At, Rot);
+		int32 Best = -1;
+		double BestD = 1e12;
+		for (int32 S = 0; S < Pw->NumSockets(); ++S)
+		{
+			FVector SA;
+			FRotator SR;
+			if (Pw->SocketOutlet(S, 0, SA, SR) && FVector::Dist(SA, At) < BestD)
+			{
+				BestD = FVector::Dist(SA, At);
+				Best = S;
+			}
+		}
+		if (Best < 0) return Fail(TEXT("plug"), TEXT("no wall socket in the shed"));
+		// (The gun goes back while the plug's in hand: one thing in the hands at a time.)
+		H->ServerHolster();
+		StandPlayer(At + W->MachineFront() * 80.f, float((-W->MachineFront()).Rotation().Yaw));
+		H->ServerTakePlug(W);
+		if (W->PlugHolder() != P) return Fail(TEXT("plug"), TEXT("the plug wasn't taken in hand"));
+		FVector SA;
+		FRotator SR;
+		Pw->SocketOutlet(Best, 0, SA, SR);
+		StandPlayer(SA + SR.Vector() * 90.f, float((-SR.Vector()).Rotation().Yaw));
+		H->ServerPlug(W, Best, nullptr);
+		if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Wall)) return Fail(TEXT("plug"), FString::Printf(TEXT("it didn't go into wall socket %d (%.0f m off: its lead short?)"), Best, BestD / 100.0));
+		Next();
+		return;
+	}
+	case 5:   // power; the gun taken again
+	{
+		if (!W->HasPower())
+		{
+			if (StepAge < 3.0) return;
+			return Fail(TEXT("plug"), TEXT("plugged into the wall, it has no power"));
+		}
+		Pass(FString::Printf(TEXT("plug (into the wall: power, %.0f W idle)"), W->DrawW()));
+		StandPlayer(W->Holster() + W->MachineFront() * 90.f, float((-W->MachineFront()).Rotation().Yaw));
+		H->ServerTakeGun(W);
+		if (W->GunHolder() != P) return Fail(TEXT("jet"), TEXT("the gun wasn't taken again"));
+		Side = 0;
+		Sweep = SinceSent = WashedFor = 0.0;
+		Next();
+		return;
+	}
+	case 6:   // the jet on her side: it runs, is drawn with its mist, meets her, and her mud comes off
+	{
+		SweepStep(DeltaSeconds);
+		WashedFor += DeltaSeconds;
+		const ADIJetFx* Fx = W->Jet();
+		bSawMist = bSawMist || (Fx && Fx->PuffsShown() > 0);
+		bSawMud = bSawMud || (Mud->Fling().Globs().size() + Mud->Fling().Specks().size() > 0);
+		bSawCoatOff = bSawCoatOff || CoatNow() < CoatAtStart * 0.97;
+		if (StepAge < 3.0) return;
+		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
+		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
+		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/rooms/ue_rooms.py)"));
+		if (W->Washing() != Truck.Get())
+		{
+			if (StepAge < 6.0) return;
+			return Fail(TEXT("jet"), TEXT("the jet doesn't meet her"));
+		}
+		if (!bSawMist || !bSawMud || !bSawCoatOff)
+		{
+			if (StepAge < 8.0) return;
+			return Fail(TEXT("jet"), FString::Printf(TEXT("%s mist, %s mud thrown off her, %s coat off (%.4f of %.4f m3 left)"), bSawMist ? TEXT("its") : TEXT("no"),
+				bSawMud ? TEXT("") : TEXT("no"), bSawCoatOff ? TEXT("her") : TEXT("none of her"), CoatNow(), CoatAtStart));
+		}
+		Pass(FString::Printf(TEXT("jet (%d streaks, %d puffs of mist, mud thrown off, her coat %.0f%% off where it's been, %d%% clean)"), Fx->StreaksShown(), Fx->PuffsShown(),
+			100.0 * (1.0 - CoatNow() / CoatAtStart), W->CleanPct()));
+		Next();
+		return;
+	}
+	case 7:   // both her sides swept: at 80% the rest comes off
+	{
+		WashedFor += DeltaSeconds;
+		const int32 Pct = W->CleanPct();
+		if (Pct / 20 > LastPct / 20) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: %d%% clean after %.0f s"), Pct, WashedFor); }
+		if (Pct >= 100 && W->Washing() == Truck.Get())
+		{
+			DeadIronSim::FBodyWet B;
+			Wet->HostBody(Truck.Get(), B);
+			const double Clean = -DeadIronSim::BodyWetConfig().MostClean;
+			for (int32 I = 0; I < DeadIronSim::WetBands; ++I)
+				if (B.Dirt[size_t(I)] > Clean + 0.02) return Fail(TEXT("clean"), FString::Printf(TEXT("finished, but band %d's dirt is %.2f, not %.2f"), I, B.Dirt[size_t(I)], Clean));
+			if (StepAge < 1.0) return;   // (her coat cleared on the next frame)
+			if (CoatNow() > 1e-5) return Fail(TEXT("clean"), FString::Printf(TEXT("finished, but %.4f m3 of mud left on her coat"), CoatNow()));
+			if (WashedFor < 15.0) return Fail(TEXT("clean"), FString::Printf(TEXT("clean in %.0f s: far too quick to be washing her"), WashedFor));
+			Pass(FString::Printf(TEXT("clean (at %.0f%% the rest came off: every band clean, her coat gone, in %.0f s of washing)"), T.AutoDone * 100.0, WashedFor));
+			Next();
+			return;
+		}
+		// (Her clean share only goes up as she's washed.)
+		if (Pct < LastPct - 1) return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%%"), LastPct, Pct));
+		LastPct = Pct;
+		if (!SweepStep(DeltaSeconds))
+		{
+			if (Side == 0)
+			{
+				Side = 1;
+				Sweep = 0.0;
+				return;
+			}
+			return Fail(TEXT("clean"), FString::Printf(TEXT("both her sides swept: only %d%% clean (it finishes at %.0f%%)"), Pct, T.AutoDone * 100.0));
+		}
+		StepAge = 0.0;
+		return;
+	}
+	case 8:   // the jet on her again: clean already
+	{
+		if (StepAge < 2.0) return;
+		Sweep = 0.0;
+		SweepStep(0.2f);
+		H->ServerSpray(0.2f);
+		if (W->CleanPct() < 100) return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%%"), W->CleanPct()));
+		Pass(TEXT("again (she's clean already)"));
+		Next();
+		return;
+	}
+	case 9:   // walked off with the gun: the hose won't reach
+	{
+		if (StepAge < 1.0) return;
+		if (StepAge < 1.5)
+		{
+			StandPlayer(W->GetActorLocation() + W->MachineFront() * (T.HoseCm + 700.0), 0.f);
+			return;
+		}
+		if (W->GunHolder())
+		{
+			if (StepAge < 5.0) return;
+			return Fail(TEXT("hose"), FString::Printf(TEXT("%.0f m off, the gun's still in hand"), (T.HoseCm + 700.0) / 100.0));
+		}
+		if (K->HandsBusyWith() == ADIPressureWasher::GunBusyName) return Fail(TEXT("hose"), TEXT("the gun's back in its holster but the kit thinks it's in hand"));
+		Pass(TEXT("hose (out of reach, the gun's back in its holster)"));
+		if (Truck.IsValid()) Truck->Destroy();
+		Quit();
+		return;
+	}
+	default:
+		return;
+	}
+}

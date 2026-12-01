@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
@@ -80,6 +81,33 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 			OnTruck = U.Truck;
 			OnPart = U.Part;
 		}
+	// (The fourth wall's roller doors: their switches inside and out, or the curtain where it hangs low.)
+	ADIRollerDoor* AtDoor = nullptr;
+	for (ADIRollerDoor* D : ADIRollerDoor::All(this))
+	{
+		float Cm = Best;
+		if (D->LookedAt(Eye, Dir, Best, Cm) && Cm < Best)
+		{
+			Best = Cm;
+			AtDoor = D;
+		}
+	}
+	if (AtDoor)
+	{
+		if (K)
+		{
+			K->ClaimAim(Best, UseClaim);
+			if (K->ClaimedBy() != UseClaim) return;
+			K->SetPrompt(FString::Printf(TEXT("%s: the roller door: %s"), *FDIPrompts::Key(EDIKey::Work), *AtDoor->PressWords()));
+		}
+		Looking = TEXT("roller_door");
+		if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work) || FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+		{
+			if (K) K->TakeWorkPress(UseClaim);
+			ServerDoor(AtDoor);
+		}
+		return;
+	}
 	if (BestId.IsEmpty()) return;
 	if (K)
 	{
@@ -87,7 +115,6 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		if (K->ClaimedBy() != UseClaim) return;
 		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
-		else if (BestUse == TEXT("hose")) K->SetPrompt(FString::Printf(TEXT("%s: the wash bay: hose down the truck beside it"), *Keys));
 		else if (BestUse == TEXT("wash")) K->SetPrompt(FString::Printf(TEXT("%s: the parts washer: wash the parts laid by it"), *Keys));
 		else
 		{
@@ -158,4 +185,21 @@ void UDIUpgradeHands::ClientSay_Implementation(const FString& S)
 	LastSaid = S;
 	if (const UWorld* W = GetWorld()) LastSaidAt = W->GetTimeSeconds();
 	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, 6.f);
+}
+
+void UDIUpgradeHands::ServerDoor_Implementation(ADIRollerDoor* Door)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	if (!Who || !IsValid(Door)) return;
+	// Within reach of one of its switches or its doorway (a little more than the hands' own, for lag).
+	const FVector At = Who->GetActorLocation();
+	const float Near = float(FMath::Min3(FVector::Dist(At, Door->SwitchAt(true)), FVector::Dist(At, Door->SwitchAt(false)), FVector::Dist(At, Door->DoorwayMid())));
+	if (Near > HostNear)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] roller doors: %s asked for door %d from %.0f m away"), *Who->GetName(), Door->Index(), Near / 100.f);
+		return;
+	}
+	FString Say;
+	Door->HostPress(Who, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
 }
