@@ -498,6 +498,6 @@ void ADIBlasterTest::Tick(float DeltaSeconds)
 	if (bGuestHere && Age < BlasterMostSeconds - 5.0) return;
 	if (GuestStarts < 2) return Fail(TEXT("guest"), FString::Printf(TEXT("saw the guest's blaster start %d times, not 2 (did the guest blast?)"), GuestStarts));
 	if (!bGuestHeldUp) return Fail(TEXT("guest"), TEXT("never saw the guest's wing held up in front of them"));
-	Pass(FString::Printf(TEXT("guest (their blaster seen start %d times and stop each time, and silent once stopped)"), GuestStarts));
+	Pass(FString::Printf(TEXT("guest (their wing seen held up in front of them; their blaster seen start %d times and stop each time, and silent once stopped)"), GuestStarts));
 	Quit();
 }
