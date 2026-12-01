@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 33006,
+ "triangles": 32850,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -2540,7 +2540,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2774,
+   "triangles": 2618,
    "pivot": [
     0,
     0,
@@ -2560,7 +2560,7 @@
     "max": [
      1.19,
      3.032,
-     3.08
+     2.1957
     ]
    },
    "surfaces": [
