@@ -1,0 +1,468 @@
+// The automatic visual check of the mud's look on a truck (Docs/Mud.md, "The look"): Tools/mud/mud_look.hlsl,
+// mud_tint.hlsl and Tools/wet/tyre_wet.hlsl compiled here as C++ and rendered over a truck's side panel and
+// round a wheel, pixel by pixel as the GPU would, then measured: crisp edges, flicks thrown out from the
+// wheels (drops with tails, pointing away from the hub), wet and dry patches while it dries, relief in
+// the normal, a clean truck untouched, the whole wheel wet. Writes the pictures to build/mud_look/*.png
+// (the CI keeps them) so a person can look as well.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "simtest.h"
+#include "../VehicleLook/hlsl_shim.h"
+
+namespace HlslShim
+{
+float4 MudLook(float3 P, float3 Nl, float3 Bent, float4 Plane, float4 Cx, float4 Cy, float4 Lo, float4 Hi, float4 Coat,
+	float CoatOn, float Wet, float Whl, float4 Arch, float4 Box, float Mode)
+{
+#include "../../Tools/mud/mud_look.hlsl"
+}
+float4 MudTint(float4 Mud)
+{
+#include "../../Tools/mud/mud_tint.hlsl"
+}
+float TyreWet(float3 P, float4 Plane, float Line, float Wet, float Rain, float Whl)
+{
+#include "../../Tools/wet/tyre_wet.hlsl"
+}
+} // namespace HlslShim
+
+using namespace HlslShim;
+
+namespace
+{
+// ---- A tiny PNG writer (stored deflate blocks: no compression library needed) --------------------
+uint32_t Crc(const uint8_t* D, size_t N, uint32_t C = 0xffffffffu)
+{
+	for (size_t I = 0; I < N; ++I)
+	{
+		C ^= D[I];
+		for (int K = 0; K < 8; ++K) C = (C >> 1) ^ (0xedb88320u & (0u - (C & 1u)));
+	}
+	return C;
+}
+void Be32(std::vector<uint8_t>& O, uint32_t V)
+{
+	for (int S = 24; S >= 0; S -= 8) O.push_back(uint8_t(V >> S));
+}
+void Chunk(std::vector<uint8_t>& O, const char* Type, const std::vector<uint8_t>& Data)
+{
+	Be32(O, uint32_t(Data.size()));
+	std::vector<uint8_t> T(Type, Type + 4);
+	T.insert(T.end(), Data.begin(), Data.end());
+	O.insert(O.end(), T.begin(), T.end());
+	Be32(O, Crc(T.data(), T.size()) ^ 0xffffffffu);
+}
+bool WritePng(const std::string& Path, int W, int H, const std::vector<uint8_t>& Rgb)
+{
+	std::vector<uint8_t> Raw;
+	for (int Y = 0; Y < H; ++Y)
+	{
+		Raw.push_back(0);
+		Raw.insert(Raw.end(), Rgb.begin() + size_t(Y) * W * 3, Rgb.begin() + size_t(Y + 1) * W * 3);
+	}
+	std::vector<uint8_t> Z = {0x78, 0x01};
+	uint32_t A = 1, B = 0;
+	for (uint8_t V : Raw)
+	{
+		A = (A + V) % 65521;
+		B = (B + A) % 65521;
+	}
+	for (size_t I = 0; I < Raw.size(); I += 65535)
+	{
+		const size_t N = std::min<size_t>(65535, Raw.size() - I);
+		Z.push_back(I + N == Raw.size() ? 1 : 0);
+		Z.push_back(uint8_t(N));
+		Z.push_back(uint8_t(N >> 8));
+		Z.push_back(uint8_t(~N));
+		Z.push_back(uint8_t((~N) >> 8));
+		Z.insert(Z.end(), Raw.begin() + I, Raw.begin() + I + N);
+	}
+	Be32(Z, (B << 16) | A);
+	std::vector<uint8_t> O = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
+	std::vector<uint8_t> Hd;
+	Be32(Hd, uint32_t(W));
+	Be32(Hd, uint32_t(H));
+	Hd.insert(Hd.end(), {8, 2, 0, 0, 0});
+	Chunk(O, "IHDR", Hd);
+	Chunk(O, "IDAT", Z);
+	Chunk(O, "IEND", {});
+	FILE* F = std::fopen(Path.c_str(), "wb");
+	if (!F) return false;
+	std::fwrite(O.data(), 1, O.size(), F);
+	std::fclose(F);
+	return true;
+}
+
+// ---- Her left side, as UDIMudSubsystem places it (part frame = her design frame, cm) -------------
+// Unreal axes: X across her (her left side at X = -90, facing -X), Y along (front at 0), Z up from her
+// ground line. A Scout-sized box: 440 cm long, 180 wide; wheels of 38 cm on hubs 40 cm up at 80 and 360.
+const double Len = 440, Wid = 180, HubZ = 40, Rad = 38, FrontY = 80, RearY = 360;
+const double PxCm = 0.25;                        // the panel drawn at a quarter cm a pixel
+const int W = int(Len / PxCm), H = int(170 / PxCm); // 0..170 cm up
+
+struct FScene
+{
+	float4 Lo, Hi;
+	double CoatThick = 0, CoatWet = 0, CoatLump = 0;
+	double Wet = 0;
+};
+
+struct FPixel
+{
+	float4 Mud;   // cover, wet, thick, tone
+	float3 Bent;
+	float3 Colour;
+	double Height = 0; // cm above her ground line
+	double Along = 0;
+};
+
+// The coat as a few glob blots low on the doors and behind the front wheel (what the coat's atlas holds).
+double CoatAt(const FScene& S, double Y, double Z)
+{
+	if (S.CoatThick <= 0) return 0;
+	const double Blobs[][3] = {{130, 55, 9}, {150, 38, 6}, {210, 70, 11}, {300, 50, 7}, {118, 80, 5}, {250, 30, 8}};
+	double T = 0;
+	for (const auto& B : Blobs)
+	{
+		const double D2 = ((Y - B[0]) * (Y - B[0]) + (Z - B[1]) * (Z - B[1])) / (B[2] * B[2]);
+		T += std::exp(-D2) * S.CoatThick;
+	}
+	return std::min(1.0, T);
+}
+
+const float3 PaintC(0.62, 0.52, 0.36);  // her sand paint
+
+std::vector<FPixel> RenderSide(const FScene& S, double Px = PxCm)
+{
+	PixelCm() = float(Px);
+	const int Wp = int(Len / Px), Hp = int(170 / Px);
+	std::vector<FPixel> Out(size_t(Wp) * Hp);
+	const float4 Plane(0, 0, 1, 0);
+	const float4 Cx(1 / Wid, 0, 0, -(-Wid / 2) / Wid);
+	const float4 Cy(0, 1 / Len, 0, 0);
+	const float4 Arch(FrontY / Len, -1, RearY / Len, Rad);
+	const float4 Box(Len, Wid, HubZ, 0);
+	const float3 N(-1, 0, 0);
+	for (int Yp = 0; Yp < Hp; ++Yp)
+		for (int Xp = 0; Xp < Wp; ++Xp)
+		{
+			const double Y = (Xp + 0.5) * Px, Z = 170 - (Yp + 0.5) * Px;
+			const float3 P(-Wid / 2, Y, Z);
+			const double Ct = CoatAt(S, Y, Z);
+			const float4 Coat(Ct, S.CoatWet, S.CoatLump, Ct > 0 ? 1 : 0);
+			FPixel& O = Out[size_t(Yp) * Wp + Xp];
+			O.Mud = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 0);
+			const float4 B = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 1);
+			O.Bent = float3(B.x, B.y, B.z);
+			const float4 T = MudTint(O.Mud);
+			O.Colour = lerp(PaintC, float3(T.x, T.y, T.z), O.Mud.x);
+			O.Height = Z;
+			O.Along = Y;
+		}
+	return Out;
+}
+
+// A picture of the panel lit from up front and above (so relief shows), with her wheels drawn in grey.
+void Save(const std::string& Name, const std::vector<FPixel>& Px, int Wp, int Hp, double PxC = PxCm)
+{
+	std::vector<uint8_t> Rgb(size_t(Wp) * Hp * 3);
+	const float3 L = normalize(float3(-0.6, -0.35, 0.72));
+	for (int I = 0; I < Wp * Hp; ++I)
+	{
+		const FPixel& P = Px[size_t(I)];
+		float3 C = P.Colour;
+		const double Lit = 0.35 + 0.75 * std::max(0.0, double(dot(normalize(P.Bent), L)));
+		// A little gloss where wet.
+		const double Spec = P.Mud.x * P.Mud.y * std::pow(std::max(0.0, double(dot(normalize(P.Bent), normalize(float3(-0.3, -0.2, 0.93))))), 60.0) * 0.6;
+		for (int K = 0; K < 2; ++K)
+		{
+			const double Hy = K == 0 ? FrontY : RearY;
+			if (std::hypot(P.Along - Hy, P.Height - HubZ) < Rad * 0.97) C = float3(0.06, 0.06, 0.065);
+		}
+		const double V[3] = {C.x * Lit + Spec, C.y * Lit + Spec, C.z * Lit + Spec};
+		for (int K = 0; K < 3; ++K) Rgb[size_t(I) * 3 + K] = uint8_t(std::min(255.0, 255.0 * std::pow(std::max(0.0, V[K]), 1 / 2.2)));
+	}
+	(void)PxC;
+	const std::string Path = "build/mud_look/" + Name + ".png";
+	std::printf("       picture %s %s\n", Path.c_str(), WritePng(Path, Wp, Hp, Rgb) ? "written" : "NOT written (no build/mud_look?)");
+}
+
+// The pieces of mud standing on their own (4-connected, cover >= 0.5), each with its area, middle and
+// long axis (by its second moments).
+struct FBlob
+{
+	int Area = 0;
+	double Cx = 0, Cy = 0, Long = 0, Short = 0, AxX = 0, AxY = 0;
+};
+std::vector<FBlob> Blobs(const std::vector<FPixel>& Px, int Wp, int Hp, double MinZ, double MaxZ)
+{
+	std::vector<int> Lab(Px.size(), -1);
+	std::vector<FBlob> Out;
+	std::vector<int> Stack;
+	for (int S = 0; S < Wp * Hp; ++S)
+	{
+		if (Lab[size_t(S)] >= 0 || Px[size_t(S)].Mud.x < 0.5) continue;
+		std::vector<int> Members;
+		Stack.push_back(S);
+		Lab[size_t(S)] = int(Out.size());
+		while (!Stack.empty())
+		{
+			const int I = Stack.back();
+			Stack.pop_back();
+			Members.push_back(I);
+			const int X = I % Wp, Y = I / Wp;
+			const int Nb[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+			for (const auto& D : Nb)
+			{
+				const int Xn = X + D[0], Yn = Y + D[1];
+				if (Xn < 0 || Yn < 0 || Xn >= Wp || Yn >= Hp) continue;
+				const int J = Yn * Wp + Xn;
+				if (Lab[size_t(J)] >= 0 || Px[size_t(J)].Mud.x < 0.5) continue;
+				Lab[size_t(J)] = int(Out.size());
+				Stack.push_back(J);
+			}
+		}
+		FBlob B;
+		B.Area = int(Members.size());
+		for (int I : Members)
+		{
+			B.Cx += Px[size_t(I)].Along;
+			B.Cy += Px[size_t(I)].Height;
+		}
+		B.Cx /= B.Area;
+		B.Cy /= B.Area;
+		double Sxx = 0, Syy = 0, Sxy = 0;
+		for (int I : Members)
+		{
+			const double Dx = Px[size_t(I)].Along - B.Cx, Dy = Px[size_t(I)].Height - B.Cy;
+			Sxx += Dx * Dx;
+			Syy += Dy * Dy;
+			Sxy += Dx * Dy;
+		}
+		Sxx /= B.Area;
+		Syy /= B.Area;
+		Sxy /= B.Area;
+		const double Tr = Sxx + Syy, Det = Sxx * Syy - Sxy * Sxy, Disc = std::sqrt(std::max(0.0, Tr * Tr / 4 - Det));
+		B.Long = std::sqrt(std::max(0.0, Tr / 2 + Disc));
+		B.Short = std::sqrt(std::max(1e-9, Tr / 2 - Disc));
+		const double Ang = 0.5 * std::atan2(2 * Sxy, Sxx - Syy);
+		B.AxX = std::cos(Ang);
+		B.AxY = std::sin(Ang);
+		if (B.Cy >= MinZ && B.Cy <= MaxZ) Out.push_back(B);
+		else Out.push_back(FBlob{}); // (kept for the labels; no area counted)
+	}
+	std::vector<FBlob> Kept;
+	for (const FBlob& B : Out)
+		if (B.Area > 0) Kept.push_back(B);
+	return Kept;
+}
+
+double AngleDeg(float3 A, float3 B) { return std::acos(std::min(1.0, std::max(-1.0, double(dot(normalize(A), normalize(B)))))) * 57.29578; }
+
+FScene Bog(double Wet)
+{
+	FScene S;
+	S.Lo = float4(1.0, 0.85, 0.45, 0.15);
+	S.Hi = float4(0.02, 0, 0, 0);
+	S.CoatThick = 0.9;
+	S.CoatWet = Wet;
+	S.CoatLump = 0.7;
+	S.Wet = 0;
+	return S;
+}
+
+void Clean()
+{
+	SIMTEST_SECTION("A clean truck: no mud, no flicks, her own normal untouched");
+	FScene S;
+	const std::vector<FPixel> Px = RenderSide(S, 1.0);
+	double MaxCov = 0, MaxAng = 0;
+	for (const FPixel& P : Px)
+	{
+		MaxCov = std::max(MaxCov, double(P.Mud.x));
+		MaxAng = std::max(MaxAng, AngleDeg(P.Bent, float3(-1, 0, 0)));
+	}
+	SIMTEST_CHECK(MaxCov == 0 && MaxAng < 1e-3, "nothing on her");
+	// Washed (bands below 0, cleaner than her own grime): still none.
+	S.Lo = float4(-0.5, -0.5, -0.3, 0);
+	const std::vector<FPixel> Px2 = RenderSide(S, 1.0);
+	MaxCov = 0;
+	for (const FPixel& P : Px2) MaxCov = std::max(MaxCov, double(P.Mud.x));
+	SIMTEST_CHECK(MaxCov == 0, "washed: nothing on her");
+}
+
+void Muddy()
+{
+	SIMTEST_SECTION("After a bog: crisp edges, flicks out from the wheels, relief, wet then drying in patches");
+	const std::vector<FPixel> Fresh = RenderSide(Bog(0.9));
+	Save("side_fresh", Fresh, W, H);
+	const std::vector<FPixel> Drying = RenderSide(Bog(0.3), 0.5);
+	Save("side_drying", Drying, W / 2, H / 2);
+	const std::vector<FPixel> Dry = RenderSide(Bog(0.0), 0.5);
+	Save("side_dry", Dry, W / 2, H / 2);
+
+	// Crisp: pixels part way between mud and paint, per pixel of the mud's edge. A soft stain has a wide
+	// band of in-between; mud stuck on has its edge within a pixel or two (a quarter cm each here).
+	int Between = 0, Edge = 0, Covered = 0;
+	for (int Y = 1; Y < H - 1; ++Y)
+		for (int X = 1; X < W - 1; ++X)
+		{
+			const double C = Fresh[size_t(Y) * W + X].Mud.x;
+			if (C > 0.1 && C < 0.9) ++Between;
+			if (C >= 0.5)
+			{
+				++Covered;
+				const double Nb[4] = {Fresh[size_t(Y) * W + X + 1].Mud.x, Fresh[size_t(Y) * W + X - 1].Mud.x, Fresh[size_t(Y + 1) * W + X].Mud.x,
+					Fresh[size_t(Y - 1) * W + X].Mud.x};
+				if (*std::min_element(Nb, Nb + 4) < 0.5) ++Edge;
+			}
+		}
+	const double EdgeWidth = Edge ? double(Between) / Edge : 99;
+	std::printf("       %d px covered, %d px of edge, %d in between: an edge %.2f px (%.2f cm) wide\n", Covered, Edge, Between, EdgeWidth,
+		EdgeWidth * PxCm);
+	SIMTEST_CHECK(Covered > W * H / 20, "plenty of mud on her low down");
+	SIMTEST_CHECK(EdgeWidth < 2.0, "the mud's edges are crisp (under 2 px, half a cm, from paint to mud)");
+
+	// Flicks: small pieces standing on their own between 20 and 130 cm up (the band mud's solid part is
+	// below), round the arches more than in the middle of the door, many drawn out into tails, and those
+	// tails pointing out from the nearest hub.
+	const std::vector<FBlob> Bs = Blobs(Fresh, W, H, 20, 130);
+	int Spots = 0, Tails = 0, NearArch = 0, MidDoor = 0;
+	double Along = 0;
+	for (const FBlob& B : Bs)
+	{
+		if (B.Area < 2 || B.Area > 900) continue;
+		++Spots;
+		const double Df = std::hypot(B.Cx - FrontY, B.Cy - HubZ), Dr = std::hypot(B.Cx - RearY, B.Cy - HubZ);
+		const double D = std::min(Df, Dr);
+		if (D > Rad * 1.05 && D < Rad * 1.9) ++NearArch;
+		if (B.Cx > 190 && B.Cx < 250 && B.Cy > 95) ++MidDoor;
+		if (B.Long > 2.2 * B.Short && B.Long * PxCm > 0.0 && B.Area >= 12)
+		{
+			++Tails;
+			const double Hx = Df < Dr ? FrontY : RearY;
+			const double Rx = B.Cx - Hx, Ry = B.Cy - HubZ, Rl = std::max(1e-6, std::hypot(Rx, Ry));
+			Along += std::fabs((Rx * B.AxX + Ry * B.AxY) / Rl);
+		}
+	}
+	const double Aligned = Tails ? Along / Tails : 0;
+	std::printf("       %d spots on their own, %d round the arches, %d high mid-door; %d with tails, lined up with the way out from the hub %.2f\n",
+		Spots, NearArch, MidDoor, Tails, Aligned);
+	SIMTEST_CHECK(Spots >= 120, "splatter: well over a hundred separate spots of mud");
+	SIMTEST_CHECK(NearArch >= 4 * std::max(1, MidDoor), "the spots gather round the wheel arches");
+	SIMTEST_CHECK(Tails >= 12, "many flicks drawn out into streaks");
+	SIMTEST_CHECK(Aligned > 0.8, "the streaks point out from the wheel that threw them");
+
+	// Relief: the normal bent over mud (by its lumps and its edges), not over paint.
+	double Sum = 0, Max = 0;
+	int Nm = 0;
+	for (const FPixel& P : Fresh)
+		if (P.Mud.x > 0.5)
+		{
+			const double A = AngleDeg(P.Bent, float3(-1, 0, 0));
+			Sum += A;
+			Max = std::max(Max, A);
+			++Nm;
+		}
+	const double Mean = Nm ? Sum / Nm : 0;
+	std::printf("       relief: the normal over mud bent %.1f degrees on average, %.0f at most\n", Mean, Max);
+	SIMTEST_CHECK(Mean > 3.0 && Max < 80.0, "the mud has relief (thickness shows in the light)");
+
+	// Wet and dry: fresh it is all wet; drying it is patchy, wet in places and dry in others; dry, none wet.
+	auto Share = [](const std::vector<FPixel>& Px, double Lo, double Hi) {
+		int N = 0, In = 0;
+		for (const FPixel& P : Px)
+			if (P.Mud.x > 0.5)
+			{
+				++N;
+				if (P.Mud.y >= Lo && P.Mud.y <= Hi) ++In;
+			}
+		return N ? double(In) / N : 0.0;
+	};
+	const double FreshWet = Share(Fresh, 0.6, 1), DryingWet = Share(Drying, 0.6, 1), DryingDry = Share(Drying, 0, 0.25), DryWet = Share(Dry, 0.01, 1);
+	std::printf("       wet (over 0.6): fresh %.0f%%, drying %.0f%% (and %.0f%% dry), dry %.0f%% any wet\n", 100 * FreshWet, 100 * DryingWet,
+		100 * DryingDry, 100 * DryWet);
+	SIMTEST_CHECK(FreshWet > 0.85, "fresh from the bog it is wet nearly all over");
+	SIMTEST_CHECK(DryingWet > 0.1 && DryingDry > 0.1, "drying, it is wet in patches and dry in others");
+	SIMTEST_CHECK(DryWet == 0, "dry, none of it wet");
+	// And wet mud is darker than dry.
+	auto Lum = [](const std::vector<FPixel>& Px) {
+		double S = 0;
+		int N = 0;
+		for (const FPixel& P : Px)
+			if (P.Mud.x > 0.9)
+			{
+				S += P.Colour.x + P.Colour.y + P.Colour.z;
+				++N;
+			}
+		return N ? S / N : 0.0;
+	};
+	SIMTEST_CHECK(Lum(Fresh) < 0.7 * Lum(Dry), "wet mud is darker than dry");
+
+	// Far off (3 cm a pixel), no shimmering drops: flicks become a faint, even tint.
+	const std::vector<FPixel> Far = RenderSide(Bog(0.9), 3.0);
+	const int Wf = int(Len / 3.0), Hf = int(170 / 3.0);
+	Save("side_far", Far, Wf, Hf, 3.0);
+	int Speckle = 0;
+	for (int Y = 1; Y < Hf - 1; ++Y)
+		for (int X = 1; X < Wf - 1; ++X)
+		{
+			const FPixel& P = Far[size_t(Y) * Wf + X];
+			if (P.Height < 75) continue;
+			if (P.Mud.x > 0.5 && Far[size_t(Y) * Wf + X + 1].Mud.x < 0.2 && Far[size_t(Y) * Wf + X - 1].Mud.x < 0.2) ++Speckle;
+		}
+	SIMTEST_CHECK(Speckle < 6, "far off, no single-pixel speckle (it would shimmer)");
+}
+
+void Wheels()
+{
+	SIMTEST_SECTION("Tools/wet/tyre_wet.hlsl: the whole wheel wet, drying in patches");
+	const float4 Plane(0, 0, 1, -40);
+	auto Ring = [&](double Line, double Wet, double Rain, double& Share, double& Mean) {
+		int N = 0, In = 0;
+		double S = 0;
+		for (int A = 0; A < 360; ++A)
+			for (int R = 0; R < 6; ++R)
+				for (int Xs = 0; Xs < 3; ++Xs)
+				{
+					// Round the tread and across the rim's face, a 38 cm wheel 25 cm wide.
+					const double An = A * 3.14159265 / 180, Rr = 14 + R * 4.8;
+					const float3 P(-12.5 + Xs * 12.5, Rr * std::cos(An), Rr * std::sin(An));
+					const double V = TyreWet(P, Plane, float(Line), float(Wet), float(Rain), 1);
+					S += V;
+					++N;
+					if (V > 0.5) ++In;
+				}
+		Share = double(In) / N;
+		Mean = S / N;
+	};
+	double Sh, Mn;
+	Ring(12, 1.0, 0, Sh, Mn);
+	std::printf("       out of a 12 cm puddle: %.0f%% of her wheel wet (mean %.2f)\n", 100 * Sh, Mn);
+	SIMTEST_CHECK(Sh > 0.97, "just out of the water the whole wheel is wet, top too (not a band at the bottom)");
+	Ring(12, 0.12, 0, Sh, Mn);
+	std::printf("       drying: %.0f%% wet (mean %.2f)\n", 100 * Sh, Mn);
+	SIMTEST_CHECK(Sh > 0.1 && Sh < 0.8, "drying, it dries in patches");
+	Ring(12, 0.0, 0, Sh, Mn);
+	SIMTEST_CHECK(Mn == 0, "dry: dry");
+	Ring(0, 0.0, 0.8, Sh, Mn);
+	SIMTEST_CHECK(Sh > 0.97, "rain wets it all");
+	SIMTEST_CHECK(TyreWet(float3(0, 0, 0), Plane, 12, 1, 0, 0) < 0, "any other part: not a wheel (the wet line as before)");
+}
+} // namespace
+
+int main()
+{
+	std::error_code Ec;
+	std::filesystem::create_directories("build/mud_look", Ec);
+	Clean();
+	Muddy();
+	Wheels();
+	return SimTest::Finish("mud_look_test");
+}

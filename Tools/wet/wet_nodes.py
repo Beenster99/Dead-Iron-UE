@@ -20,7 +20,10 @@ Usage, in a builder:
     w = wet_nodes.Wet(m, x, y)                 # the inputs and the state (one custom node)
     grime = w.washed(grime_param)              # a grime or dust amount, less what the water took off
     look, metal = w.apply(look_float4, metal_scalar, porous)   # after the material's own look
-Then connect `look` (rgb colour, a roughness) and `metal` where the material's own went.
+    bent = w.bend(bent_float3)                 # the part-frame normal, flattened and bent by the mud
+Then connect `look` (rgb colour, a roughness) and `metal` where the material's own went, and `bent` (sent
+to the world) to the normal.
+  35     WetWheel   1 on a wheel's mesh: the whole wheel wet (Tools/wet/tyre_wet.hlsl), mud all round it
 """
 
 import os
@@ -122,16 +125,33 @@ class Wet:
         self.pos = _expr(m, unreal.MaterialExpressionLocalPosition, x - 400, y - 100)
         self.nws = _expr(m, unreal.MaterialExpressionVertexNormalWS, x - 400, y - 200)
         plane = vec("WetPlane", CPD_PLANE, 0)
-        ins = [("P", self.pos), ("Nw", self.nws), ("Plane", plane),
-               ("Line", num("WetLine", CPD_LINE, 150)), ("Wet", num("WetAmount", CPD_WET, 250)),
-               ("Rain", num("WetRain", CPD_RAIN, 350)), ("Lo", vec("WetDirtLo", CPD_LO, 450)),
-               ("Hi", vec("WetDirtHi", CPD_HI, 600))]
+        line, wet, rain = num("WetLine", CPD_LINE, 150), num("WetAmount", CPD_WET, 250), num("WetRain", CPD_RAIN, 350)
+        lo, hi = vec("WetDirtLo", CPD_LO, 450), vec("WetDirtHi", CPD_HI, 600)
+        # A wheel (35): wet all round, not to a level line (Tools/wet/tyre_wet.hlsl).
+        whl = mud_nodes.wheel_flag(m, x - 400, y + 750)
+        tyre = _custom(m, x - 200, y + 750, _read("tyre_wet.hlsl"),
+                       [("P", self.pos), ("Plane", plane), ("Line", line), ("Wet", wet), ("Rain", rain), ("Whl", whl)],
+                       "Wet: a wheel's wet (-1 not a wheel)")
+        _set(tyre, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        ins = [("P", self.pos), ("Nw", self.nws), ("Plane", plane), ("Line", line), ("Wet", wet), ("Rain", rain),
+               ("Lo", lo), ("Hi", hi), ("Tyre", tyre)]
         self.state = _custom(m, x, y, _section(self.code, "STATE"), ins, "Wet: state (wet, dirt, rain beads, height)")
         # The mud flung onto her (its own coat); without the coat's atlas, none.
-        self.coat, self.coat_on = mud_nodes.coat(m, x, y + 900, self.pos, plane)
+        parts = {}
+        self.coat, self.coat_on = mud_nodes.coat(m, x, y + 900, self.pos, plane, parts)
         if self.coat is None:
             self.coat = _expr(m, unreal.MaterialExpressionConstant4Vector, x, y + 900, constant=unreal.LinearColor(0, 0, 0, 0))
             self.coat_on = _expr(m, unreal.MaterialExpressionConstant, x, y + 1000, r=0.0)
+            zero = _expr(m, unreal.MaterialExpressionConstant4Vector, x, y + 1100, constant=unreal.LinearColor(0, 0, 0, 0))
+            nl = _expr(m, unreal.MaterialExpressionTransform, x - 200, y + 1100,
+                       transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
+                       transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
+            mel.connect_material_expressions(self.nws, "", nl, "")
+            parts = {"Cx": zero, "Cy": zero, "Nl": nl}
+        # The mud's look over all of it (Tools/mud/mud_look.hlsl): band mud, the coat and the flicks.
+        wet_x = _mask(m, x + 250, y + 1200, self.state, True, False, False, False)
+        self.look = mud_nodes.Look(m, x, y + 1200, self.pos, parts["Nl"], plane, parts["Cx"], parts["Cy"], lo, hi,
+                                   self.coat, self.coat_on, wet_x, whl)
 
     def washed(self, amount):
         """A grime or dust amount less what the water has washed off (Dirt below 0)."""
@@ -141,10 +161,16 @@ class Wet:
     def apply(self, look, metal, porous):
         """The marks over a look (rgb colour, a roughness) and its metalness: (look, metal) out."""
         p = _expr(self.m, unreal.MaterialExpressionConstant, self.x + 200, self.y + 300, r=float(porous))
+        mud = self.look.mud(0)
+        tint = self.look.tint(mud)
         outs = []
         for mode in range(2):
             k = _expr(self.m, unreal.MaterialExpressionConstant, self.x + 200, self.y + 400 + mode * 80, r=float(mode))
             outs.append(_custom(self.m, self.x + 450, self.y + mode * 250, _section(self.code, "APPLY"),
                                 [("Look", look), ("Metal", metal), ("S", self.state), ("P", self.pos),
-                                 ("Porous", p), ("Mode", k), ("Coat", self.coat), ("CoatOn", self.coat_on)], "Wet: marks"))
+                                 ("Porous", p), ("Mode", k), ("Mud", mud), ("Tint", tint)], "Wet: marks"))
         return outs[0], _mask(self.m, self.x + 700, self.y + 250, outs[1], True, False, False, False)
+
+    def bend(self, bent):
+        """The surface's bent normal (float3, the part's frame) flattened under mud and bent by its relief."""
+        return _mask(self.m, self.x + 800, self.y + 1600, self.look.mud(1, bent), True, True, True, False)

@@ -33,6 +33,8 @@ V3 DirFromUnreal(const FVector& D) { return V3(D.X, D.Z, D.Y); }
 
 // Custom primitive data (Tools/mud/mud_nodes.py reads the same numbers).
 constexpr int32 CpdWetPlane = 10, CpdCoatX = 25, CpdCoatZ = 29, CpdTile = 33, CpdHeight = 34;
+// The look's (Tools/mud/mud_look.hlsl): her wheels along her coat box and their radius; the box's size and her hubs' height.
+constexpr int32 CpdArch = 36, CpdBox = 40;
 
 // Each truck's wheels have ids of their own in the fling: her object's id and the wheel's number.
 int64 WheelId(const ADITruck* Truck, int32 I) { return (int64(Truck->GetUniqueID()) << 8) | int64(I); }
@@ -309,6 +311,27 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 	const FVector O = Design.GetLocation();
 	const FVector Ax = Design.GetUnitAxis(EAxis::X), Az = Design.GetUnitAxis(EAxis::Y), Up = Design.GetUnitAxis(EAxis::Z);
 	const double Lx = FMath::Max(1e-3, C.BoxHi().x - C.BoxLo().x), Lz = FMath::Max(1e-3, C.BoxHi().z - C.BoxLo().z);
+	// Her wheels for the flicks (thrown out round each arch): front, rear and a middle axle along her coat box
+	// (0..1, -1 none), their radius and their hubs' height above her ground line, cm.
+	double Front = 2, Rear = -1, Mid = -1, Radius = 0, HubY = 0;
+	int32 NHub = 0;
+	TArray<double, TInlineAllocator<8>> Alongs;
+	for (const FDIDrawnWheel& W : Truck->Wheels())
+	{
+		if (W.Radius <= 0) continue;
+		const V3 L = B.ToLocal(DITruckFrame::FromUnreal(W.Hub));
+		const double A = (L.z - C.BoxLo().z) / Lz;
+		Alongs.Add(A);
+		Front = FMath::Min(Front, A);
+		Rear = FMath::Max(Rear, A);
+		Radius = FMath::Max(Radius, double(W.Radius));
+		HubY += L.y;
+		++NHub;
+	}
+	for (double A : Alongs)
+		if (A > Front + 0.08 && A < Rear - 0.08) Mid = A;
+	const FVector4 Arch = NHub ? FVector4(Front, Mid, Rear, Radius * 100.0) : FVector4(-1, -1, -1, 0);
+	const FVector4 Box(Lz * 100.0, Lx * 100.0, NHub ? HubY / NHub * 100.0 : 0.0, 0.0);
 	TArray<UStaticMeshComponent*> Meshes;
 	Truck->GetComponents<UStaticMeshComponent>(Meshes);
 	for (UStaticMeshComponent* P : Meshes)
@@ -333,6 +356,8 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 		P->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(Cz.X, Cz.Y, Cz.Z, Wz));
 		P->SetCustomPrimitiveDataFloat(CpdTile, float(M.Tile));
 		P->SetCustomPrimitiveDataFloat(CpdHeight, float(C.BoxHi().y * 100.0));
+		P->SetCustomPrimitiveDataVector4(CpdArch, Arch);
+		P->SetCustomPrimitiveDataVector4(CpdBox, Box);
 	}
 	M.bPlaceAll = false;
 }

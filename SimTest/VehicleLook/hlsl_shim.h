@@ -36,6 +36,7 @@ inline float4 operator+(float4 a, float4 b) { return float4(a.x + b.x, a.y + b.y
 inline float4 operator*(float4 a, double s) { return float4(a.x * s, a.y * s, a.z * s, a.w * s); }
 inline float dot(float3 a, float3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline float length(float3 a) { return std::sqrt(dot(a, a)); }
+inline float3 cross(float3 a, float3 b) { return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 inline float3 normalize(float3 a) { return a / std::fmax(length(a), 1e-30f); }
 inline float saturate(double v) { return float(v < 0 ? 0 : (v > 1 ? 1 : v)); }
 inline float clamp(double v, double lo, double hi) { return float(v < lo ? lo : (v > hi ? hi : v)); }

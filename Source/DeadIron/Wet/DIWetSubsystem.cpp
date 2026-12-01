@@ -520,6 +520,8 @@ void UDIWetSubsystem::DrawMarks(ADITruck* Truck, FDrawnTruck& D, bool bForce)
 		C->SetCustomPrimitiveDataFloat(16, float(B.RainWet));
 		C->SetCustomPrimitiveDataVector4(17, FVector4(B.Dirt[0], B.Dirt[1], B.Dirt[2], B.Dirt[3]));
 		C->SetCustomPrimitiveDataVector4(21, FVector4(B.Dirt[4], B.Dirt[5], B.Dirt[6], B.Dirt[7]));
+		// 35 WetWheel: a wheel turns, so its material wets (and muds) it all round (Tools/wet/tyre_wet.hlsl).
+		C->SetCustomPrimitiveDataFloat(35, Truck->IsWheelMesh(C) ? 1.f : 0.f);
 	}
 }
 
