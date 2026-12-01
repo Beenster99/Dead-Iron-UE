@@ -64,6 +64,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 		if (K == "ram") return V(0, 0, 0, 5, 28, -10);
 		if (K == "jack") return V(-50, -30, -40, 15, 20, 0);
 		if (K == "booster" || K == "batteries") return V(-50, -30, -40, 15, 20, 0);
+		if (K == "clipboard") return V(-50, -30, -40, 15, 20, 0);   // (by its carry handle, hanging at his side)
 		// (These hang tipped forward, close in, so his hand reaches round them: grip_test.)
 		if (K == "pump") return V(-40, 0, 0, 15, 30, -10);
 		if (K == "kineticrope") return V(-50, 30, -40, 15, 20, 0);
@@ -95,6 +96,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	// ahead like the jack; the plate by an edge; the torch shining ahead; the dispersant like the oil can.)
 	if (K == "booster") return V(-10, -15, 0, 46, 24, -30);
 	if (K == "batteries") return V(-10, -10, 0, 46, 18, -32);
+	if (K == "clipboard") return V(-10, -10, 0, 46, 18, -32);   // (by its carry handle, low ahead, its card up)
 	if (K == "plate") return V(-15, -20, 70, 32, 18, -20);
 	if (K == "torch") return V(-4, -8, 0, 34, 16, -17);
 	if (K == "dispersant") return V(0, -10, 0, 36, 17, -15);

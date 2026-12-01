@@ -7,6 +7,7 @@
     { "id": "towHome", "tier": 1, "name": "Tow home", "about": "Dead but she rolls. Bring her back to the yard on a rope.", "pay": 150, "boardMinutes": 60, "workMinutes": 40 },
     { "id": "delivery", "tier": 1, "name": "Delivery", "about": "A load for the box trailer, wanted at a farm.", "pay": 90, "boardMinutes": 90, "workMinutes": 40 },
     { "id": "fixOnSite", "tier": 2, "name": "Fix on site", "about": "She won't start and nobody knows why. Find it and mend it where she stands.", "pay": 180, "boardMinutes": 60, "workMinutes": 40 },
+    { "id": "diagnose", "tier": 2, "name": "Find what's wrong", "about": "She won't go and her owner wants to know why before paying for the fix. Take the clipboard out and find the fault on her card. Nobody asks you to mend her.", "pay": 160, "boardMinutes": 60, "workMinutes": 35 },
     { "id": "rightHer", "tier": 2, "name": "Right her", "about": "On her side. Rig to something solid and pull her back onto her wheels.", "pay": 220, "boardMinutes": 60, "workMinutes": 45 },
     { "id": "deadOnHill", "tier": 2, "name": "Dead on the hill", "about": "Stopped on a steep climb. Winch her up to the top.", "pay": 240, "boardMinutes": 75, "workMinutes": 50 },
     { "id": "fordRescue", "tier": 2, "name": "Ford rescue", "about": "Stalled in the water. Get her out, clear the engine and dry her off.", "pay": 260, "boardMinutes": 20, "workMinutes": 30 },

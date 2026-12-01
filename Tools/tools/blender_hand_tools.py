@@ -1308,6 +1308,52 @@ def build_plate(M):
         K.place(o, loc=(-bx, 0, -bz))
     return objs, {"name": "Steel plate", "grip": "its magnetic handle", "lying": "flat", "zoom": 1.6}
 
+def job_card_label():
+    """The job card's print (the fault-finding board's card, Docs/Diagnosis.md): its heading, the truck,
+    what she does, ruled lines for the questions and answers, and tick boxes."""
+    w, h = 0.20, 0.28
+    ink, paper, blue = (0.05, 0.05, 0.06), (0.92, 0.91, 0.86), (0.10, 0.18, 0.40)
+    items = [("rect", (0, 0, w, h), paper),
+             ("rect", (0, h - 0.044, w, h - 0.022), blue),
+             ("text", "JOB CARD", (w * 0.5, h - 0.038), 0.013, paper, True),
+             ("text", "Truck ..........   Bay ....", (w * 0.5, h - 0.060), 0.0075, ink, False),
+             ("text", "She ......................", (w * 0.5, h - 0.075), 0.0075, ink, False)]
+    for k in range(9):
+        y = h - 0.098 - 0.019 * k
+        items.append(("rect", (0.012, y, w - 0.040, y + 0.0008), ink))
+        items.append(("rect", (w - 0.030, y, w - 0.018, y + 0.012), ink))
+        items.append(("rect", (w - 0.0292, y + 0.0008, w - 0.0188, y + 0.0112), paper))
+    items.append(("text", "Found: ..................", (w * 0.5, 0.020), 0.0075, ink, False))
+    return K.label_image("job_card", 1000, 1400, w, h, paper, items, os.path.join(LABELS, "job_card.png")), w, h
+
+
+def build_clipboard(M):
+    """The fault-finding board's clipboard (Docs/Diagnosis.md "The fault-finding board"), the card taken out
+    to a truck in the field: a 23 x 32 cm hardboard clipboard with a printed job card under a steel spring
+    clip, a pencil lying on it, and a moulded black carry handle standing off the clip, as site clipboards
+    have. Held by the handle's bar (the grip, along y), the board ahead of it (-x) lying flat, face up."""
+    parts = []
+    zb = -0.012                         # the board's face
+    board = K.box("board", (0.32, 0.23, 0.004), at=(-0.215, 0, zb - 0.002), mat=M["timber"], bev=0.0015)
+    img, lw, lh = job_card_label()
+    label = K.m_image("job_card", img, "Label", rough=0.7, scuffs=0.2)
+    card = K.box("card", (0.29, 0.205, 0.0006), at=(-0.22, 0, zb + 0.0005), mat=M["white"])
+    top = lambda c: c.z > zb + 0.0007
+    K.paint_faces(card, label, top)
+    K.uv_planar(card, "Label", (-0.362, lw / 2, zb + 0.0008), (0, -1, 0), (1, 0, 0), lw, lh, top)
+    clip = K.box("clip", (0.035, 0.12, 0.003), at=(-0.08, 0, zb + 0.0008 + 0.0017), mat=M["satin"], bev=0.001)
+    roll = K.cyl("roll", 0.005, 0.124, 24, M["chrome"], axis="Y", at=(-0.062, 0, zb + 0.004))
+    pencil = K.cyl("pencil", 0.0036, 0.15, 6, M["yellowplastic"], axis="X", at=(-0.235, 0.088, zb + 0.0008 + 0.0038))
+    tip = K.lathe("tip", [(0.0, 0.0), (0.0036, 0.0), (0.0, 0.016)], 12, M["hickory"], axis="X")
+    K.place(tip, loc=(-0.309, 0.088, zb + 0.0008 + 0.0038), rot=(0, 0, 180))
+    rubber = K.cyl("rubber", 0.0034, 0.012, 12, M["redplastic"], axis="X", at=(-0.1535, 0.088, zb + 0.0008 + 0.0038))
+    handle = K.pipe("handle", [(-0.060, -0.062, zb + 0.004), (-0.032, -0.062, -0.002), (-0.010, -0.060, 0.0), (0.0, -0.048, 0.0),
+                               (0.0, 0.0, 0.0), (0.0, 0.048, 0.0), (-0.010, 0.060, 0.0), (-0.032, 0.062, -0.002), (-0.060, 0.062, zb + 0.004)],
+                    0.0072, M["plastic"], segs_per=8)
+    parts += [board, card, clip, roll, pencil, tip, rubber, handle]
+    return parts, {"name": "Clipboard", "grip": "its carry handle", "lying": "flat, face up", "zoom": 1.6}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1331,6 +1377,7 @@ TOOLS = {
     "booster": (build_booster, 2048, 9.0),
     "batteries": (build_batteries, 2048, 50.0),
     "plate": (build_plate, 1024, 1.1),
+    "clipboard": (build_clipboard, 1024, 0.4),
 }
 
 
@@ -1389,6 +1436,8 @@ HOLDS = {
     "booster": {"mid": (0.0, 0.0, 0.012), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.014, "wide": 0.014, "round": 0.014, "loose": 0.006},
     "batteries": {"mid": (0.0, -0.116, 0.045), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.007, "wide": 0.007, "round": 0.007, "loose": 0.012},
     "plate": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011},
+    # (The fault-finding board's clipboard by the bar of its carry handle, the palm on top, the board ahead.)
+    "clipboard": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }

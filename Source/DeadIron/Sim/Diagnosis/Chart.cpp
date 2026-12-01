@@ -71,7 +71,15 @@ bool Suspect::CanGive(const Check& C, const std::string& Ans) const
 bool Suspect::ShowsAt(const Check& C) const
 {
 	const Answer* Ok = C.Ok();
-	return Ok && !CanGive(C, Ok->Id);
+	if (!Ok) return false;
+	if (!CanGive(C, Ok->Id)) return true;
+	// A fault that comes and goes can read sound anywhere: it shows where it can read otherwise (D6).
+	if (!bComesAndGoes) return false;
+	auto It = Expect.find(Lower(C.Id));
+	if (It == Expect.end()) return false;
+	for (const std::string& A : It->second)
+		if (A != "*" && !Same(A, Ok->Id)) return true;
+	return false;
 }
 
 bool NeedsHold(const std::vector<std::string>& Needs, const Vehicle& V)
@@ -380,9 +388,30 @@ CardView Evaluate(const Charts& C, const Card& K, const Vehicle& V)
 	}
 	std::stable_sort(Scored.begin(), Scored.end(), [](const Score& A, const Score& B) { return A.Worst != B.Worst ? A.Worst < B.Worst : A.Total < B.Total; });
 	for (const Score& P : Scored) Out.Useful.push_back(P.C);
+	for (const Suspect* S : Out.In) Out.bComesAndGoes = Out.bComesAndGoes || S->bComesAndGoes;
 	if (Out.In.empty())
 	{
 		Out.State = ECardState::Nothing;
+		// More than one thing wrong: the best fit among those ruled out.
+		for (const Suspect* S : Out.Out)
+		{
+			int Explains = 0, Against = 0;
+			for (const Given& G : K.Answers)
+			{
+				const Check* Ch = C.CheckById(G.Check);
+				const Answer* Ok = Ch ? Ch->Ok() : nullptr;
+				if (!Ch || !Ok) continue;
+				if (!S->CanGive(*Ch, G.Answer)) Against++;
+				else if (!Same(Ok->Id, G.Answer)) Explains++;
+			}
+			if (Explains == 0) continue;
+			if (!Out.Likely || Explains > Out.LikelyExplains || (Explains == Out.LikelyExplains && Against < Out.LikelyAgainst))
+			{
+				Out.Likely = S;
+				Out.LikelyExplains = Explains;
+				Out.LikelyAgainst = Against;
+			}
+		}
 		return Out;
 	}
 	if (Out.In.size() == 1)
@@ -403,6 +432,10 @@ CardView Evaluate(const Charts& C, const Card& K, const Vehicle& V)
 		// Ask what would show it (a check where a sound truck's answer would rule it out).
 		for (const Score& P : Scored)
 			if (S->ShowsAt(*P.C)) { Out.Next = P.C; break; }
+		// (One that comes and goes: no answer rules it out, so ask where it could show, while any is left.)
+		if (!Out.Next && S->bComesAndGoes)
+			for (const Check& Ch : C.Checks)
+				if (!K.AnswerTo(Ch.Id) && !Has(K.Skipped, Ch.Id) && NeedsHold(Ch.Needs, V) && S->ShowsAt(Ch)) { Out.Next = &Ch; break; }
 		Out.State = Out.Next ? ECardState::Asking : ECardState::Found;
 		if (!Out.Next) Out.Found = S;
 		return Out;
