@@ -57,6 +57,20 @@ inline Quat Turned(const Quat& Q, double YawDeg, double PitchDeg)
 // The wheel: a notch nearer (-1) or further (+1), kept within reach.
 inline double Nearer(double Dist, int Notches) { return DeadIronSim::Clamp(Dist + WheelStep * Notches, MinDist, MaxDist); }
 
+// Which way the hold faces (a yaw, degrees, in the world): where you faced when you held it up. Looking about
+// moves the aim over the part, not the part with it; turn further than Slack either way and it comes round
+// with you (you have turned to face somewhere else).
+constexpr double Slack = 40.0;
+inline double DragYaw(double HoldYaw, double ViewYaw, double InSlack = Slack)
+{
+	double D = std::fmod(ViewYaw - HoldYaw, 360.0);
+	if (D > 180.0) D -= 360.0;
+	if (D < -180.0) D += 360.0;
+	if (D > InSlack) return HoldYaw + (D - InSlack);
+	if (D < -InSlack) return HoldYaw + (D + InSlack);
+	return HoldYaw;
+}
+
 // Where the held point is (the part's box middle goes there): ahead at Dist, just under the eye (EyeZ: the
 // eye's height over the holder's origin).
 inline V3 HeldAt(double Dist, double EyeZ) { return V3(Dist, 0.0, EyeZ - Below); }

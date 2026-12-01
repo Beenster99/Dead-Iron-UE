@@ -758,6 +758,12 @@ void HoldTests()
 	SIMTEST_CHECK(std::fabs(std::fabs(Up.x) - 1.0) < 1e-9, "the mouse up tips it over towards or away from you");
 	const V3 Side = V3(1, 0, 0).Rotated(Turned(Quat(), 90, 0));
 	SIMTEST_CHECK(std::fabs(std::fabs(Side.y) - 1.0) < 1e-9, "the mouse across swings it round");
+	// Looking about moves the aim over it, not the part; turn right away and it comes round with you.
+	SIMTEST_NEAR(DragYaw(10, 35), 10.0, 1e-9, "looking 25 degrees across, the part stays where it is");
+	SIMTEST_NEAR(DragYaw(10, -25), 10.0, 1e-9, "and the other way");
+	SIMTEST_NEAR(DragYaw(10, 80), 40.0, 1e-9, "turned further, it comes round with you");
+	SIMTEST_NEAR(DragYaw(170, -150), 170.0, 1e-9, "across the back of the compass too (40 degrees off)");
+	SIMTEST_NEAR(DragYaw(170, -100), 220.0, 1e-9, "and past it");
 	Quat Many = Q;
 	for (int I = 0; I < 5000; ++I) Many = Turned(Many, 3.7, -2.1);
 	SIMTEST_NEAR(Many.x * Many.x + Many.y * Many.y + Many.z * Many.z + Many.w * Many.w, 1.0, 1e-9, "turned a long while, it stays the same shape");

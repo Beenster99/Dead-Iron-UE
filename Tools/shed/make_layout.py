@@ -31,7 +31,7 @@ lights, inside, clear boxes and floor, in the same frame, at its own anchor. "sh
 (engine cubes: "centre", "size" in cm, a "skin" from skins.json) that ue_shed.py builds as the shed's
 walls, roof and floor where no level builder made them. A shed with "like" is another map's copy of a
 shed entry whole (the baked maps' is the estate's: Docs/MapBaker.md "The shed"): that entry's anchor,
-shell, items_from, upgrades and rooms, with its own "map" and anything else it says. "rig_tag" is an actor
+shell, items_from and upgrades, with its own "map" and anything else it says. "rig_tag" is an actor
 tag ue_shed.py gives everything it places in that shed (DIYardRig: carried to a baked map's own yard).
 
 "bays" are the yellow bay lines painted on the floor and "pit" the inspection pit (Tools/shed/bays.py, which
@@ -312,29 +312,6 @@ def with_upgrades(name, shed, items_from=None):
     return shed
 
 
-def with_rooms(name, shed, like=None):
-    """The blast and paint rooms behind the barn's back wall (Tools/rooms/make_rooms.py writes
-    Data/Rooms/layout_rooms.json, Docs/Rooms.md): their items, lights and clear ways added to this shed,
-    their walls, floor and roof added to its shell, the shell's back wall swapped for the pieces round
-    their doors, the level builder's own back wall taken out."""
-    path = os.path.join(ROOT, "Data", "Rooms", "layout_rooms.json")
-    rooms = json.load(open(path))["sheds"] if os.path.exists(path) else {}
-    add = rooms.get(name) or (rooms.get(like) if like else None)
-    if not add:
-        return shed
-    shed = dict(shed)
-    for k in ("items", "lights", "clear", "remove"):
-        if k in add:
-            shed[k] = list(shed.get(k, [])) + add[k]
-    shell = []
-    for b in shed.get("shell", []):
-        shell.extend(add.get("replace_shell", {}).get(b["label"], [b]))
-    shed["shell"] = shell + add.get("shell", [])
-    if "skins_drop" in add and "skins" in shed:
-        shed["skins"] = {k: v for k, v in shed["skins"].items() if k not in add["skins_drop"]}
-    return shed
-
-
 def main():
     index = props_index()
     if "--measure" in sys.argv:
@@ -356,8 +333,7 @@ def main():
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
             shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays", "delivery") if k in base}, **shed)
-        shed = with_rooms(name, shed, like)
-        shed = with_upgrades(name, shed, shed.get("items_from"))   # (after the rooms: their fittings are upgrades too)
+        shed = with_upgrades(name, shed, shed.get("items_from"))
         for b in shed.get("shell", []):
             if b.get("skin") and b["skin"] not in skins:
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))

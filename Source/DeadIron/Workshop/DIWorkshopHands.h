@@ -16,6 +16,9 @@
 //   Mouse wheel         the torque wrench in hand: its target torque up / down (D-pad right / left)
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
+//   8 / 9 / 0           carrying a part: the sandblaster, primer gun or spray gun out with it, and the part
+//                       comes up in front of you to work on; right mouse held and the mouse turns it, the
+//                       wheel brings it nearer or further; 1 puts the tool away (carrying it again)
 //   G                   put down what you carry, where the square on the floor shows
 //   , / .               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
 //   Mouse wheel         carrying: where it goes down further off or nearer; the crane's chain up
@@ -60,7 +63,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	EDIWorkTool Tool() const { return InHand; }
-	// For the rooms (Rooms/DIRoomsSubsystem): the jet going (0 nothing, 1 spraying, 2 blasting) and its
+	// For the jets (Workshop/DISprayFx): the jet going (0 nothing, 1 spraying, 2 blasting) and its
 	// colour, everyone's; the job on the owner's machine and where they're looking (false elsewhere).
 	uint8 FiringNow() const { return Firing; }
 	// Whether the blaster's or gun's loop is sounding on this machine (the blaster check, DIBlasterTest).
@@ -71,6 +74,16 @@ public:
 	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
+	// The part carried held up in front of the eyes to work on: the sandblaster, primer gun or spray gun out
+	// with it in hand (the person, 1 Dec 2026: the clip-style blasting, priming and painting, "from anywhere
+	// in the shed"). Every machine. Sim/Workshop/HoldPose.h has where it is held.
+	bool WorkHolding() const;
+	// How it is turned and how far off it is held, as this machine draws it (the checks).
+	FQuat HoldTurnNow() const { return HoldQ; }
+	float HoldDistNow() const { return HoldDist; }
+	// The owner's machine: turned by Yaw (across) and Pitch (up and down), degrees, as the right mouse held
+	// and the mouse moved do (the checks turn it the same way).
+	void TurnHeld(float Yaw, float Pitch);
 	// Where what's carried would go down now (the orange square), for the carry check (DIPartCarryTest).
 	const FDICarryPlace& CarrySquare() const { return Carry; }
 	ADIEngineCrane* Pushing() const { return Crane; }
@@ -294,6 +307,29 @@ private:
 	bool bWorkUsed = false;
 	// Jack pumping asked for (sent on a change).
 	float PumpSent = 0.f;
+
+	// ---- the part held up to work on (every machine draws it; its holder's machine turns it) ----
+	// How it is turned (relative to the holder, Sim/Workshop/HoldPose.h) and how far off, as its holder's
+	// machine says (not back to the holder: it has its own).
+	UPROPERTY(Replicated)
+	FRotator HoldTurnRep = FRotator::ZeroRotator;
+	UPROPERTY(Replicated)
+	float HoldDistRep = 0.f;
+	// Which way the hold faces in the world (HoldPose::DragYaw): looking about aims over the part, it doesn't
+	// swing with the view until you turn right away.
+	UPROPERTY(Replicated)
+	float HoldYawRep = 0.f;
+	FQuat HoldQ = FQuat::Identity;
+	float HoldDist = 0.f;
+	float HoldYaw = 0.f;
+	TWeakObjectPtr<ADILoosePart> HoldFor;   // the part the pose was started for
+	TWeakObjectPtr<ADILoosePart> PoseOn;    // the part drawn held up now
+	float HoldSendWait = 0.f;
+	// The right mouse held to turn it: the view as it was (the mouse's look turns the part, not the view).
+	bool bTurning = false;
+	FRotator TurnFrom = FRotator::ZeroRotator;
+	void ShowHold(float Dt);
+	void TurnWithLook(bool bTurnHeld);
 	// The spray job and what it's on.
 	TUniquePtr<FDISprayJob> Job;
 	TWeakObjectPtr<UDITeardownComponent> JobTruck;
@@ -368,12 +404,9 @@ private:
 	void ServerSetFiring(uint8 F);
 	UFUNCTION(Server, Reliable)
 	void ServerSetJetColour(FColor C);
-	// The blast and paint rooms' hooks (Rooms/DIRoomsSubsystem): hang what you carry, turn a hung part.
-	UFUNCTION(Server, Reliable)
-	void ServerHang(int32 Room, int32 Hook);
-	UFUNCTION(Server, Reliable)
-	void ServerTurnHung(ADILoosePart* L, int32 By);
-	bool UseHooks(bool bUse);
+	// The part held up to work on: how it is turned and how far off, from its holder's machine.
+	UFUNCTION(Server, Unreliable)
+	void ServerHoldPose(FRotator InTurn, float InDist, float InYaw);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
