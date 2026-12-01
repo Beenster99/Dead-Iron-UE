@@ -135,6 +135,9 @@ struct SystemsState
 	// coolant is, 0 fresh .. 1 rusty and spent, as OilAge is her oil's. The truck sim doesn't read it; the
 	// fixing ages it as she runs (Sim/Fix/Drain) and her radiator clogs with it.
 	double CoolantAge = 0;
+	// (Docs/OilLeaks.md) Oil in her water from a leaking head gasket, 0 clean .. 1 thick brown sludge under
+	// her radiator cap. Sim/Vehicle/OilLeaks.h raises it; draining her water right out clears it.
+	double OilInCoolant = 0;
 	bool FilterOff = false;
 	double Ether = 0;
 	bool Cracked = false; // injectors cracked open (to blow water out)

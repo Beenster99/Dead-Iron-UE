@@ -206,9 +206,6 @@
     {"fault": "brokenWheel", "symptoms": ["tyre-trouble", "wont-drive"],
      "part": "The steel rim holds the tyre's bead and its air. Cracked and buckled, it can't hold air at all.",
      "expect": {"tyres-look": ["cracked-rim"], "pump-hold": ["wont-take"], "drive": ["drives", "drags"]}},
-    {"fault": "oilLeak", "symptoms": ["on-the-floor"],
-     "part": "The sump holds the engine's oil, sealed by its plug and gasket. A weep there drips oil under her and her level falls.",
-     "expect": {"under": ["oil", "both"]}},
     {"fault": "radiatorLeak", "symptoms": ["on-the-floor", "overheats"],
      "part": "The radiator cools her water through thin tubes. A leak in them drips water under her nose, fast once she is hot.",
      "expect": {"under": ["water", "both"]}}

@@ -277,6 +277,83 @@
     }
    }
   },
+  "oilFilter": {
+   "name": "Oil filter",
+   "variants": {
+    "any": {
+     "kg": 0.7,
+     "price": 9
+    }
+   }
+  },
+  "rockerCover": {
+   "name": "Rocker cover",
+   "variants": {
+    "light": {
+     "kg": 3,
+     "price": 25
+    },
+    "heavy": {
+     "kg": 8,
+     "price": 45
+    },
+    "tank": {
+     "kg": 14,
+     "price": 90
+    }
+   }
+  },
+  "cylinderHead": {
+   "name": "Cylinder head",
+   "variants": {
+    "light": {
+     "kg": 30,
+     "price": 260
+    },
+    "heavy": {
+     "kg": 80,
+     "price": 520
+    },
+    "tank": {
+     "kg": 180,
+     "price": 1400
+    }
+   }
+  },
+  "sump": {
+   "name": "Sump",
+   "variants": {
+    "light": {
+     "kg": 6,
+     "price": 40
+    },
+    "heavy": {
+     "kg": 15,
+     "price": 80
+    },
+    "tank": {
+     "kg": 30,
+     "price": 180
+    }
+   }
+  },
+  "rearSeal": {
+   "name": "Rear crankshaft seal",
+   "variants": {
+    "light": {
+     "kg": 0.2,
+     "price": 8
+    },
+    "heavy": {
+     "kg": 0.35,
+     "price": 14
+    },
+    "tank": {
+     "kg": 0.5,
+     "price": 22
+    }
+   }
+  },
   "regulator": {
    "name": "Control box (voltage regulator)",
    "variants": {
@@ -516,6 +593,11 @@
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover heavy",
+    "cylinderHead": "cylinderHead heavy",
+    "sump": "sump heavy",
+    "rearSeal": "rearSeal heavy",
     "regulator": "regulator heavy",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",
@@ -556,6 +638,11 @@
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover heavy",
+    "cylinderHead": "cylinderHead heavy",
+    "sump": "sump heavy",
+    "rearSeal": "rearSeal heavy",
     "regulator": "regulator heavy",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",
@@ -596,6 +683,11 @@
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover heavy",
+    "cylinderHead": "cylinderHead heavy",
+    "sump": "sump heavy",
+    "rearSeal": "rearSeal heavy",
     "regulator": "regulator heavy",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",
@@ -636,6 +728,11 @@
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover heavy",
+    "cylinderHead": "cylinderHead heavy",
+    "sump": "sump heavy",
+    "rearSeal": "rearSeal heavy",
     "regulator": "regulator heavy",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",
@@ -676,6 +773,11 @@
     "injection": "injection diesel-heavy",
     "glow": "glow diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover heavy",
+    "cylinderHead": "cylinderHead heavy",
+    "sump": "sump heavy",
+    "rearSeal": "rearSeal heavy",
     "regulator": "regulator heavy",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",
@@ -721,6 +823,11 @@
     "fuelPumpDiesel": "fuelPump diesel",
     "fuelFilterDiesel": "fuelFilter diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover light",
+    "cylinderHead": "cylinderHead light",
+    "sump": "sump light",
+    "rearSeal": "rearSeal light",
     "regulator": "regulator light",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",
@@ -761,6 +868,11 @@
     "injection": "injection diesel-light",
     "glow": "glow diesel",
     "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover light",
+    "cylinderHead": "cylinderHead light",
+    "sump": "sump light",
+    "rearSeal": "rearSeal light",
     "regulator": "regulator light",
     "fuseBox": "fuseBox any",
     "fuse": "fuse any",

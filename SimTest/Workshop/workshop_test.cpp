@@ -22,7 +22,9 @@ namespace
 {
 // What Tools/vehicles/ancillaries.py cuts out of her engine's and her frame's meshes as parts of their own.
 // (Her six glow plugs too, Docs/SparkPlugs.md: screwed into her head, out before the engine comes out.)
-const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan", "glow0", "glow1", "glow2", "glow3", "glow4", "glow5", "sumpPlug"};
+// (D3L, Docs/OilLeaks.md: her engine's pieces that seal oil come off it too, the rocker cover first.)
+const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan", "glow0", "glow1", "glow2", "glow3", "glow4", "glow5", "sumpPlug",
+	"rockerCover", "cylinderHead", "oilFilter", "sump"};
 const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"};
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
@@ -82,7 +84,7 @@ void RegisterTests()
 	for (const Place& P : R.Places)
 		if (P.Swap.find('_') != std::string::npos) ++Running;
 	SIMTEST_CHECK(Running == 41, "41 places of the running gear's parts");
-	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running == 60, "60 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs and her sump plug among them)");
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running == 65, "65 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug and the five pieces of her engine that seal oil among them)");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
@@ -179,7 +181,7 @@ void RegisterTests()
 	// (Her bonnet top hangs on her grille and scuttle: neither is in its way.)
 	SIMTEST_CHECK(T.TakeOff("bonnetTop") == ERefusal::None, "bonnet top off");
 	std::vector<std::string> OnHer;
-	SIMTEST_CHECK(T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay && OnHer.size() == 12 && Has(OnHer, "sumpPlug") && Has(OnHer, "glow0") && Has(OnHer, "glow5") && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo, fan glow plugs and sump plug are on her engine");
+	SIMTEST_CHECK(T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay && OnHer.size() == 15 && Has(OnHer, "sumpPlug") && Has(OnHer, "cylinderHead") && Has(OnHer, "sump") && Has(OnHer, "oilFilter") && Has(OnHer, "glow0") && Has(OnHer, "glow5") && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo, fan, glow plugs, sump plug, head, sump and oil filter are on her engine");
 	SIMTEST_CHECK(T.CanTurn("injection", ETool::Spanner) == ERefusal::BonnetShut, "and they want her bonnet open");
 	SIMTEST_CHECK(T.SetOpen("bonnetL", true), "the left side panel swung up");
 	double Fitted = 0;
@@ -190,11 +192,12 @@ void RegisterTests()
 		SIMTEST_CHECK(T.TakeOff(F) == ERefusal::None, (std::string(F) + " off by hand").c_str());
 		Fitted += P->Mass;
 	}
-	SIMTEST_NEAR(Fitted, 28 + 2.5 + 1.5 + 12 + 5 + 6 * 0.04 + 0.08, 1e-9, "49 kg of fittings (Dead Iron's catalogue weights), six glow plugs and her sump plug");
+	SIMTEST_NEAR(Fitted, 28 + 2.5 + 1.5 + 12 + 5 + 6 * 0.04 + 0.08 + R.Find("rockerCover")->Mass + R.Find("cylinderHead")->Mass + R.Find("oilFilter")->Mass + R.Find("sump")->Mass, 1e-9,
+		"49 kg of fittings (Dead Iron's catalogue weights), six glow plugs, her sump plug, and her rocker cover, head, oil filter and sump");
 	SIMTEST_CHECK(T.CanFit("ranger", "charging") == ERefusal::None, "a fitting goes back while her engine is in");
 	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BoltsIn, "the engine mounts are still in");
 	for (int I = 0; I < 4; ++I) T.TurnBolt("engine", I, true, ETool::Spanner);
-	SIMTEST_CHECK(T.CanTakeOff("engine", false) == ERefusal::TooHeavy, "560 kg: not by hand");
+	SIMTEST_CHECK(T.CanTakeOff("engine", false) == ERefusal::TooHeavy, "her block: not by hand");
 	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::None, "on the crane's hook it comes out");
 	for (int I = 0; I < 4; ++I) T.TurnBolt("wheel0", I, true, ETool::Spanner);
 	SIMTEST_CHECK(T.CanTakeOff("wheel0") == ERefusal::NotJacked, "a wheel on the ground stays on");

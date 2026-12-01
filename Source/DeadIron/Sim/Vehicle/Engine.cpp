@@ -6,6 +6,7 @@
 // A petrol engine's ignition and carburettor are Dead Iron's sim/ignition.ts, with a plug per cylinder
 // as a part of its own (Docs/SparkPlugs.md).
 #include "EngineModel.h"
+#include "OilLeaks.h"
 #include "RunningGear.h"
 
 #include <algorithm>
@@ -326,7 +327,9 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	bar *= Clamp(1 - Wd.OilSludge * std::pow(s.OilAge, 2) - Wd.OilClog * std::pow(s.FilterAge, 2), 0, 1);
 	if (s.FilterOff) bar *= 0.1;
 	s.OilPressure += (bar - s.OilPressure) * std::fmin(1.0, dt / O.BuildTime);
-	// AN OIL LEAK (the engine's fault `leak`): the level falls, faster running.
+	// OIL LEAKS (Docs/OilLeaks.md: six of them, each by its own rule): the level falls; the rear seal's oil
+	// soaks her clutch, the head gasket's goes into her water.
+	OilLeaks::Step(T, t, dt);
 	if (s.OilLevel > 0) s.OilLevel = std::fmax(0.0, s.OilLevel - OilLeakShare(T, t) * dt);
 	// OIL STARVATION: running with her oil pressure far down: she heats, her bearings scuff.
 	const double starved = e.Running ? Clamp(1 - s.OilPressure / (O.BarAtIdle * O.StarveBelow), 0, 1) : 0;
@@ -373,10 +376,17 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 double OilLeakShare(const VehicleSpec& T, const TruckState& t)
 {
 	const auto& O = T.Oil;
+	// (Dead Iron's single engine leak: kept for a kind whose engine is not in pieces, and for an old save's
+	// truck until OilLeaks::Step has made it her sump gasket's.)
 	const double leak = t.IsGone("engine") ? 0 : t.FaultIn("engine", "leak");
-	if (leak <= 0 || t.Systems.OilLevel <= 0) return 0;
-	const double rpm = std::fabs(t.Engine.Rpm);
-	return leak * (O.LeakStanding + (t.Engine.Running ? (O.LeakRunning - O.LeakStanding) * Clamp(rpm / T.Engine.IdleRpm, 0.5, 2) : 0));
+	double Old = 0;
+	if (leak > 0 && t.Systems.OilLevel > 0)
+	{
+		const double rpm = std::fabs(t.Engine.Rpm);
+		Old = leak * (O.LeakStanding + (t.Engine.Running ? (O.LeakRunning - O.LeakStanding) * Clamp(rpm / T.Engine.IdleRpm, 0.5, 2) : 0));
+	}
+	// The six leaks of an engine in pieces (Docs/OilLeaks.md).
+	return Old + OilLeaks::Total(T, t);
 }
 
 double CoolantLeakShare(const VehicleSpec& T, const TruckState& t)
@@ -633,7 +643,7 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 		// Engine stopped: in, so she's held in gear and can be bump-started.
 		e.Clutch = std::fmin(1.0, e.Clutch + dt / C.TakeUpTime);
 		e.Locked = true;
-		return e.Clutch * C.Capacity * RunningGear::ClutchGrip(t);
+		return e.Clutch * C.Capacity * RunningGear::ClutchGrip(t) * OilLeaks::ClutchGrip(T, t);
 	}
 	const double throttle = std::fmax(t.Throttle, t.HandThrottle);
 	const double idle = T.Engine.IdleRpm;
@@ -659,7 +669,7 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 	// Locked up: fully in and no longer slipping.
 	if (e.Clutch > 0.98 && std::fabs(slipRpm) < 15) e.Locked = true;
 	if (e.Clutch < 0.5) e.Locked = false;
-	// (D4) A worn plate slips under load.
-	return e.Clutch * C.Capacity * RunningGear::ClutchGrip(t);
+	// (D4) A worn plate slips under load; (D3L) oil from a leaking rear seal on it grips less (Docs/OilLeaks.md).
+	return e.Clutch * C.Capacity * RunningGear::ClutchGrip(t) * OilLeaks::ClutchGrip(T, t);
 }
 } // namespace DeadIronSim

@@ -554,6 +554,12 @@
   "distributor": "distributor petrol",
   "coil": "coil petrol",
   "glowPlugs": null,
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover light",
+  "cylinderHead": "cylinderHead light",
+  "sump": "sump light",
+  "rearSeal": "rearSeal light",
   "regulator": "regulator light",
   "fuses": "fuses any",
   "bulbs": "bulbs any",
@@ -798,7 +804,12 @@
      "plugs": null,
      "distributor": null,
      "coil": null,
-     "glowPlugs": "glowPlugs diesel"
+     "glowPlugs": "glowPlugs diesel",
+     "oilFilter": null,
+     "rockerCover": null,
+     "cylinderHead": null,
+     "sump": null,
+     "rearSeal": null
     }
    }
   },
