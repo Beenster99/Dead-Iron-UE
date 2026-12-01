@@ -484,11 +484,14 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 18:   // under: a truck in the bay (the test keeps the start truck; else ordered)
+	case 18:   // under: a truck in the shed's bay (one standing in the shed, else ordered: it stands in the bay). The
+			   // under light stays in its lead's reach of its wall socket there (0.7.1 build 14 took the estate's
+			   // start truck out in the yard: its plug pulled out, and it lay off the ground there).
 	{
+		const ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
 			for (ADITruck* T : Trucks->All())
-				if (IsValid(T) && !T->IsTrailer()) Truck = T;
+				if (IsValid(T) && !T->IsTrailer() && Pw && Pw->InShed(T->GetActorLocation() + FVector(0, 0, 50))) Truck = T;
 		if (!Truck.IsValid())
 		{
 			FString Why;
@@ -527,8 +530,16 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		}
 		if (Stand.IsZero()) return Fail(TEXT("under"), TEXT("no room beside the truck to stand"));
 		const float Yaw = float((-Side).Rotation().Yaw);
+		// (On the floor there, traced: past her.)
+		{
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
+			Q.AddIgnoredActor(U);
+			Q.AddIgnoredActor(T);
+			if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 150), Stand - FVector(0, 0, 300), ECC_WorldStatic, Q)) Stand.Z = Hit.ImpactPoint.Z;
+		}
 		StandPlayer(Stand, Yaw);
-		U->HostLay(Stand - Side * 70.f, Yaw);
+		U->HostLay(Stand - Side * 70.f + FVector(0, 0, ADIWorkLight::FloorLift), Yaw);
 		H->Push(U);
 		Next();
 		return;
