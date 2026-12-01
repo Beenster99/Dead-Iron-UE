@@ -691,7 +691,7 @@
      "group": "inside",
      "label": "washer",
      "loc": [
-      558.75,
+      758.75,
       1843.44,
       5.2
      ],
@@ -731,7 +731,7 @@
      "group": "inside",
      "label": "drum 3",
      "loc": [
-      732.0,
+      530.0,
       1836.0,
       5.2
      ],
@@ -1036,9 +1036,9 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      -1169.7,
-      1287.6,
-      85
+      517.6,
+      1869.7,
+      115
      ],
      "on": "",
      "overlap_ok": false,
@@ -1047,7 +1047,7 @@
      "tags": [
       "DIDiagnosisBoard"
      ],
-     "yaw": -90.0
+     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -3741,7 +3741,7 @@
      "group": "inside",
      "label": "washer",
      "loc": [
-      558.75,
+      758.75,
       1843.44,
       5.2
      ],
@@ -3781,7 +3781,7 @@
      "group": "inside",
      "label": "drum 3",
      "loc": [
-      732.0,
+      530.0,
       1836.0,
       5.2
      ],
@@ -4086,9 +4086,9 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      -1169.7,
-      1287.6,
-      85
+      517.6,
+      1869.7,
+      115
      ],
      "on": "",
      "overlap_ok": false,
@@ -4097,7 +4097,7 @@
      "tags": [
       "DIDiagnosisBoard"
      ],
-     "yaw": -90.0
+     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -6789,7 +6789,7 @@
      "group": "inside",
      "label": "washer",
      "loc": [
-      558.75,
+      758.75,
       1843.44,
       5.2
      ],
@@ -6829,7 +6829,7 @@
      "group": "inside",
      "label": "drum 3",
      "loc": [
-      732.0,
+      530.0,
       1836.0,
       5.2
      ],
@@ -7134,9 +7134,9 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      -1169.7,
-      1287.6,
-      85
+      517.6,
+      1869.7,
+      115
      ],
      "on": "",
      "overlap_ok": false,
@@ -7145,7 +7145,7 @@
      "tags": [
       "DIDiagnosisBoard"
      ],
-     "yaw": -90.0
+     "yaw": 180.0
     },
     {
      "collide": "box",

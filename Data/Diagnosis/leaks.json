@@ -3,7 +3,7 @@
  "checks": [
   {
    "id": "drip-where",
-   "ask": "Look under her where the oil drops fall, standing and then with her running. Where do they come from?",
+   "ask": "Look under her where the oil drops fall, standing and then with her running. Where do they come from?", "short": "Where do drops fall?",
    "why": "Oil runs down and drops off the lowest point it reaches. Straight under the sump plug, off the engine and sump's edges, or from the bellhousing behind the engine each point to different leaks.",
    "tool": "",
    "where": "under",
@@ -33,7 +33,7 @@
   },
   {
    "id": "highest-wet",
-   "ask": "Clean her engine with the degreaser (or wipe the wet parts with a rag), run her a minute or two, then look. What is the highest part that is wet with fresh, shiny oil?",
+   "ask": "Clean her engine with the degreaser (or wipe the wet parts with a rag), run her a minute or two, then look. What is the highest part that is wet with fresh, shiny oil?", "short": "Highest wet place?",
    "why": "Oil only runs down, so the top of the fresh oil is where it comes out. Cleaning first takes away the old grime and runs from before, so only the leak's own oil shows.",
    "tool": "degreaser",
    "where": "engine",
@@ -71,7 +71,7 @@
   },
   {
    "id": "cap-sludge",
-   "ask": "With her cold, take the radiator cap off and look in the neck. What is there?",
+   "ask": "With her cold, take the radiator cap off and look in the neck. What is there?", "short": "Sludge in the neck?",
    "why": "Her water and her oil are kept apart by the head gasket. Where it has gone between them, oil gets into the water and churns into brown sludge under the cap.",
    "tool": "",
    "where": "radiator",

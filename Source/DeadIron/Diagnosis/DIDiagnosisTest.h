@@ -6,10 +6,10 @@
 //
 // Host:
 //   board          the whiteboard hangs in the shed with its writing up, the charts read, the clipboard on its hook
-//   truck          a Ranger stands in bay 3 (the one the yard starts with, or one ordered at the board)
+//   truck          a Ranger stands in bay 2 (the one the yard starts with, or one ordered at the board)
 //   joined         a second player is in the game; both are stood at the board
 //   panel          the board's panel opens and closes on the host's screen
-//   card           the drop-down points at bay 3 and the card is "flat batteries"
+//   card           the drop-down points at bay 2 and the card is "flat batteries"
 //   host-answered  the host answered a question the board asked
 //   found          the card found the flat batteries, with answers from both players, and the board says so
 //   casebook       "fixed it, try her again": the casebook has the card, the card is cleared for another round
