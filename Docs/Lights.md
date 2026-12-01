@@ -239,7 +239,7 @@ floor, plugs coiled, the wall sockets up), `floor` (each within 5 cm of the shed
 (unplugged, a switch does nothing), `plug` (a click on the trolley's plug takes it, a click on a wall socket
 plugs it in and it has power; the other two plugged in too), `switch` (on and off through the player's hands: the lamp and the lens's glow), `tilt` (a notch,
 and its stop), `push` (the trolley taken hold of and walked 3 m), `under` (the under light pushed at the
-truck's side and slid under her, then lit), `fps` (all on, 60 fps or better), `power` (the generator
+truck's side and slid under her to beside the bay's inspection pit, then lit), `fps` (all on, 60 fps or better), `power` (the generator
 upgrade granted; in the shed the trolley light has wall power; 40 m out on open ground its plug pulls out and
 it is dark and won't switch; the generator stood 6 m off and started, its plug put in: it draws its lead and
 shines, and the generator burns diesel), `generator` (stopped: dark and won't switch; it runs dry and stops; it won't start dry; a jerry can pours in litre
