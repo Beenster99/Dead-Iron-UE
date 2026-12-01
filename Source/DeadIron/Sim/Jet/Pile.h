@@ -7,8 +7,10 @@
 //   Overspray: a fine dusting of the paint or primer's colour, far less of it, spread wider.
 //
 // The floor is gridded in Cell-sized squares; each square holds one heap (how much, what colour). A heap
-// stops growing up past MaxHeight and spills into its neighbours, so a long blast makes a spreading
-// mound rather than a spike. Heaps left alone settle and fade (swept away by feet and air) after a few
+// stops growing up past MaxHeight and spills into its neighbours, so a long blast spreads rather than
+// piling in one spot. It is drawn flat, as a fine speckle (the person, 0.9.0: "super fine spray, not
+// great globs"): specks Speck cm across, as many of them as Cover() says, thinning out to its rim and
+// overlapping its neighbours' so no grid shows. Heaps left alone settle and fade (swept away by feet and air) after a few
 // minutes. Never more than MaxHeaps: the oldest, smallest go first. Cosmetic only: never saved, never
 // replicated (every machine heaps its own from the jets it draws). Units: cm, seconds, +z up.
 #pragma once
@@ -33,6 +35,8 @@ struct Heap
 	double Idle = 0;       // seconds since anything landed on it
 	double Height() const;
 	double Radius() const;
+	// How much of the floor under it its specks cover, 0..1 (a thin mist of them to a dense layer).
+	double Cover() const;
 };
 
 class Pile
@@ -45,6 +49,11 @@ public:
 	static constexpr double SprayPerHit = 0.004; // overspray: a dusting
 	static constexpr double SettleAfter = 180.0; // s left alone before a heap starts to go
 	static constexpr double GoneIn = 240.0;      // s from then to gone
+	// The drawing (Workshop/DISprayFx, /Game/Rooms/M_JetPile): one flat disc a heap, specks in it.
+	static constexpr double Speck = 0.2;          // cm across a speck of dust or overspray (2 mm)
+	static constexpr double DenseAt = 2.0;        // cm^3 in a square for about two thirds of it covered
+	static constexpr double MostCover = 0.85;     // never a solid sheet: some floor shows between specks
+	static constexpr double DrawLift = 0.08;      // cm the disc lies over the floor
 
 	explicit Pile(uint32_t Seed = 1) : Rng(Seed ? Seed : 1) {}
 

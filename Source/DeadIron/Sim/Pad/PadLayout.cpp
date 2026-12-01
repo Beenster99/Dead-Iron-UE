@@ -97,8 +97,12 @@ const std::vector<FBinding>& Layout()
 		{"Push", Foot, B::Menu, true, false, true, "Push the vehicle you face (her handbrake off), again to stop"},
 		{"Spray", Foot, B::RT, false, true, true, "Pressure washer gun in hand: spray (held)"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
-		{"TeleportPrev", Both, B::Left, true, false, false, "Into the previous free seat"},
-		{"TeleportNext", Both, B::Right, true, false, false, "Into the next free seat"},
+		// (Dead Iron's seat-hop, not ported, kept for the seat only: on foot LB + the D-pad's left and right
+		// are the spray gun's colour, the person 1 Dec 2026.)
+		{"TeleportPrev", Seat, B::Left, true, false, false, "Into the previous free seat"},
+		{"TeleportNext", Seat, B::Right, true, false, false, "Into the next free seat"},
+		{"ColourPrev", Foot, B::Left, true, false, true, "Spray gun in hand: previous colour"},
+		{"ColourNext", Foot, B::Right, true, false, true, "Spray gun in hand: next colour"},
 		// (Not Dead Iron's: the build sheets, the person's Tab screen, 30 Nov 2026, on LB + View, free in both places.)
 		{"Trucks", Both, B::View, true, false, true, "Your trucks: each one's upgrades and their wear"},
 		{"Recover", Both, B::View, false, true, false, "Stuck: View and Menu held together for two seconds, back to the yard"},
