@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Workshop manual data for one vehicle kind, from the game's own data.
+
+Everything a page says comes from what the game runs on:
+  Data/Vehicles/<kind>/vehicle.json   parts, fixings, bolts, mass, what is in the way (on/under), bonnet
+  Sim/Workshop/PartsRegister          the torque rule (SpecTorque) and the tool rule (ToolFor), copied below
+  Sim/Fix/Faults + Diagnosis          which faults she can have, what each does and how it is put right
+                                      (read through Tools/manual/dump_faults.cpp, built with g++)
+  Data/Diagnosis/*.json               the fault-finding board's symptoms, checks and suspects
+  Data/VehicleUpgrades/upgrades.json  the upgrades her vehicle.json carries
+  Data/Shop/prices.json               part prices (the parts book's rule)
+  Data/Kit/items.json                 tool names and hot bar keys
+
+Usage: python3 Tools/manual/manual_data.py scout build/manual/scout/data.json
+"""
+import json, os, subprocess, sys
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+
+
+def load(p):
+    with open(os.path.join(REPO, p)) as f:
+        return json.load(f)
+
+
+# ---- The chapters: which of her parts each covers (body panels left out by the person's ask) ----------------
+CHAPTERS = [
+    ('engine', 'Engine', 'The petrol four, her head, sump, oil pump and seals.', [
+        ('engine', ['engine']), ('cylinderHead', ['cylinderHead']), ('rockerCover', ['rockerCover']),
+        ('sump', ['sump']), ('sumpPlug', ['sumpPlug']), ('oilFilter', ['oilFilter']), ('oilPump', ['oilPump']),
+        ('reliefValve', ['reliefValve']), ('rearSeal', ['rearSeal'])]),
+    ('cooling', 'Cooling', 'Radiator, hoses, thermostat, water pump, fan and belt.', [
+        ('radiator', ['radiator']), ('hoses', ['hoseTop', 'hoseBottom']), ('thermostat', ['thermostat']),
+        ('waterPump', ['waterPump']), ('fan', ['fan']), ('fanBelt', ['fanBelt'])]),
+    ('fuel', 'Fuel and air', 'Carburettor, lift pump, filter, fuel line, tank gauze and the air side.', [
+        ('carburettor', ['carburettor']), ('fuelPump', ['fuelPump']), ('fuelFilter', ['fuelFilter']),
+        ('fuelLine', ['fuelLine']), ('tankGauze', ['tankGauze']), ('airFilter', ['airFilter']),
+        ('intakeHose', ['intakeHose'])]),
+    ('ignition', 'Ignition', 'Coil, distributor, cap, rotor, points, condenser, leads and plugs.', [
+        ('coil', ['coil']), ('distributor', ['distributor']), ('distCap', ['distCap']), ('rotor', ['rotor']),
+        ('points', ['points']), ('condenser', ['condenser']), ('leads', ['lead0', 'lead1', 'lead2', 'lead3']),
+        ('plugs', ['plug0', 'plug1', 'plug2', 'plug3'])]),
+    ('transmission', 'Clutch, gearbox and shafts', 'Gearbox, clutch, release bearing, propeller shafts and their joints.', [
+        ('gearbox', ['gearbox']), ('clutch', ['clutch']), ('releaseBearing', ['releaseBearing']),
+        ('shafts', ['shaft0', 'shaft1']), ('joints', ['joint0', 'joint1'])]),
+    ('axles', 'Axles, hubs and springs', 'Both axles, half shafts, wheel bearings, leaf springs, shackles and dampers.', [
+        ('axles', ['axle0', 'axle1']), ('halfShafts', ['halfShaft2', 'halfShaft3']),
+        ('hubs', ['hub0', 'hub1', 'hub2', 'hub3']), ('springs', ['spring0', 'spring1', 'spring2', 'spring3']),
+        ('shackles', ['shackle0', 'shackle1', 'shackle2', 'shackle3']),
+        ('dampers', ['damper0', 'damper1', 'damper2', 'damper3'])]),
+    ('brakes', 'Brakes', 'Drums, shoes, hoses and the master cylinder.', [
+        ('drums', ['drum0', 'drum1', 'drum2', 'drum3']), ('shoes', ['shoes0', 'shoes1', 'shoes2', 'shoes3']),
+        ('brakeHoses', ['brakeHose0', 'brakeHose1', 'brakeHose2', 'brakeHose3']),
+        ('masterCylinder', ['masterCylinder'])]),
+    ('steering', 'Steering', 'The steering box and track rod ends.', [
+        ('steeringBox', ['steeringBox']), ('trackRodEnds', ['trackRodEnd0', 'trackRodEnd1'])]),
+    ('electrics', 'Electrics and lamps', 'Starter, dynamo, control box, fuses, earth strap, headlamps and bulbs.', [
+        ('starter', ['starter']), ('charging', ['charging']), ('regulator', ['regulator']),
+        ('fuseBox', ['fuseBox']), ('fuses', ['fuse0', 'fuse1']), ('earthStrap', ['earthStrap']),
+        ('lamps', ['lampL', 'lampR']), ('bulbs', ['bulbL', 'bulbR'])]),
+    ('wheels', 'Wheels and tyres', 'Taking a wheel off, and what can be wrong with one.', [
+        ('wheels', ['wheel0', 'wheel1', 'wheel2', 'wheel3'])]),
+]
+
+# Fault slots (Sim/Fix/Faults) to the job that mends them.
+SLOT_JOB = {
+    'battery': 'starter', 'starter': 'starter', 'fuelFilter': 'fuelFilter', 'engine': 'engine', 'coil': 'coil',
+    'points': 'points', 'distCap': 'distCap', 'plugs': 'plugs', 'carburettor': 'carburettor', 'gearbox': 'gearbox',
+    'axleRear': 'shoes', 'wheel0': 'wheels', 'wheel1': 'wheels', 'wheel2': 'wheels', 'wheel3': 'wheels',
+    'sumpPlug': 'sumpPlug', 'oilFilter': 'oilFilter', 'rockerCover': 'rockerCover', 'sump': 'sump',
+    'rearSeal': 'rearSeal', 'cylinderHead': 'cylinderHead', 'radiator': 'radiator', 'airFilter': 'airFilter',
+    'intakeHose': 'intakeHose', 'oilPump': 'oilPump', 'reliefValve': 'reliefValve', 'fuelLine': 'fuelLine',
+    'tankGauze': 'tankGauze', 'condenser': 'condenser', 'rotor': 'rotor', 'leads': 'leads',
+    'distributor': 'distributor', 'thermostat': 'thermostat', 'waterPump': 'waterPump', 'fanBelt': 'fanBelt',
+    'hoseTop': 'hoses', 'charging': 'charging', 'regulator': 'regulator', 'fuses': 'fuses', 'bulbs': 'bulbs',
+    'earthStrap': 'earthStrap', 'clutch': 'clutch', 'releaseBearing': 'releaseBearing', 'joints': 'joints',
+    'hubs': 'hubs', 'halfShafts': 'halfShafts', 'brakes': 'shoes', 'brakeHoses': 'brakeHoses',
+    'masterCylinder': 'masterCylinder', 'trackRodEnds': 'trackRodEnds', 'steeringBox': 'steeringBox',
+    'springs': 'springs', 'dampers': 'dampers', 'shackles': 'shackles',
+}
+# Faults whose own slot is elsewhere but are best mended at another job.
+FAULT_JOB = {'emptyTank': 'fuelFilter', 'airInLine': 'fuelFilter', 'waterInFilter': 'fuelFilter',
+             'drownedEngine': 'plugs', 'fouledPlugs': 'plugs', 'stuckBrakes': 'shoes', 'slackHandbrake': 'shoes',
+             'lowAxleOil': 'axles', 'weakLiftPump': 'fuelPump', 'perishedHose': 'hoses'}
+
+# Supplies a part takes as it goes back on (Docs/OilLeaks.md).
+SUPPLIES = {'sumpPlug': 'copperWasher', 'rockerCover': 'rockerGasket', 'sump': 'sumpGasket',
+            'cylinderHead': 'headGasketSet'}
+
+# The Scout is petrol: the shared fault text says diesel in a few places (it is written for every kind).
+PETROL_WORDS = [("pour in diesel from a jerry can", "pour in petrol from a jerry can"),
+                ("Take her fuel cap off and pour in diesel", "Take her fuel cap off and pour in petrol")]
+
+BODY = {'bumper', 'doorL', 'doorR', 'grille', 'innerWingL', 'innerWingR', 'lid', 'mirrorL', 'mirrorR', 'roof',
+        'screen', 'screenFrame', 'scuttle', 'sideL', 'sideR', 'tailgate', 'wingL', 'wingR', 'snorkel'}
+
+
+def spec_torque(p):
+    """Sim/Workshop/PartsRegister.cpp SpecTorque."""
+    if p.get('fixing') != 'bolts' or not p.get('bolts'):
+        return 0
+    if 'wheel' in p:
+        return 350
+    if 'eye' in p:
+        return 120
+    m = p.get('mass', 0)
+    return 90 if m >= 40 else 50 if m >= 10 else 25
+
+
+def dump_faults(kind, out_dir):
+    exe = os.path.join(out_dir, 'dump_faults')
+    d = os.path.join(REPO, 'Source', 'DeadIron')
+    s = os.path.join(d, 'Sim')
+    srcs = ['Vehicle/SimJson.cpp', 'Vehicle/VehicleSpec.cpp', 'Vehicle/Driveline.cpp', 'Vehicle/Engine.cpp',
+            'Vehicle/Truck.cpp', 'Fix/FixSpec.cpp', 'Fix/Faults.cpp', 'Fix/Service.cpp', 'Fix/Diagnosis.cpp']
+    if not os.path.exists(exe):
+        subprocess.check_call(['g++', '-std=c++17', '-O1', '-I' + s, '-I' + d,
+                               os.path.join(os.path.dirname(__file__), 'dump_faults.cpp')]
+                              + [os.path.join(s, x) for x in srcs] + ['-o', exe])
+    return json.loads(subprocess.check_output([exe, kind], cwd=REPO))
+
+
+def main(kind, out):
+    out_dir = os.path.dirname(os.path.abspath(out))
+    os.makedirs(out_dir, exist_ok=True)
+    v = load(f'Data/Vehicles/{kind}/vehicle.json')
+    parts = {p['id']: p for p in v['parts']}
+    sim = load(f'Data/Sim/Vehicles/{kind}.json')
+    prices = load('Data/Shop/prices.json')
+    kit = {i['id']: i for i in load('Data/Kit/items.json')['items']}
+    hotbar = load('Data/Kit/items.json')['hotbar']
+    fd = dump_faults(kind, out_dir)
+    faults = {f['id']: f for f in fd['faults'] if f['applies'] and f['modelled']}
+    diag = {g['fault']: g for g in fd['diagnoses']}
+
+    charts = [load(f'Data/Diagnosis/{n}.json') for n in ('core', 'engine', 'leaks', 'running')]
+    checks = {c['id']: c for ch in charts for c in ch['checks']}
+    suspects = {s['fault']: s for ch in charts for s in ch['suspects']}
+    symptoms = [s for ch in charts for s in ch['symptoms']]
+
+    def key_of(tool):
+        return str((hotbar.index(tool) + 1) % 10) if tool in hotbar else ''
+
+    def tool_name(t):
+        return kit[t]['name'] if t in kit else t
+
+    def price(pid):
+        p = parts[pid]
+        slots = prices['kinds'][kind]['slots']
+        for key in (pid, pid.rstrip('0123456789')):
+            if key in slots:
+                fam, var = slots[key].split()
+                try:
+                    return max(1, round(prices['families'][fam]['variants'][var]['price'] * prices['scale']))
+                except KeyError:
+                    break
+        return max(prices['least'], round(p.get('mass', 0) * prices['perKg']))
+
+    def first_off(pid, seen=None):
+        """What must come off before pid can (its `under`, and whatever hangs `on` it), in order."""
+        seen = seen if seen is not None else set()
+        need = []
+        for u in parts[pid].get('under', []):
+            if u in parts and u not in seen and not parts[u].get('addon'):
+                seen.add(u)
+                need += first_off(u, seen) + [u]
+        for q in v['parts']:
+            if pid in q.get('on', []) and q['id'] not in seen and q.get('group') == 'part' and not q.get('addon') \
+                    and not q.get('upgrade') and not q.get('instead') and q.get('fuel') != 'diesel':
+                seen.add(q['id'])
+                need += first_off(q['id'], seen) + [q['id']]
+        return need
+
+    jobs, chapters, part_job = {}, [], {}
+    for ci, (cid, title, blurb, jl) in enumerate(CHAPTERS, start=1):
+        ids = []
+        for ji, (jid, pids) in enumerate(jl, start=1):
+            pids = [p for p in pids if p in parts]
+            for p in pids:
+                part_job[p] = jid
+            ids.append(jid)
+            jobs[jid] = dict(id=jid, chapter=cid, number=f'{ci}.{ji}', parts=pids)
+        chapters.append(dict(id=cid, number=ci, title=title, blurb=blurb, jobs=ids))
+
+    def job_label(j):
+        p = [parts[x] for x in j['parts']]
+        if len(p) == 1:
+            return p[0]['label']
+        lab = p[0]['label']
+        for cut in (', front left', ', rear left', ' left', ', left', ' 1', 'Left '):
+            lab = lab.replace(cut, '')
+        return {'hoses': 'Radiator hoses', 'leads': 'Plug leads', 'plugs': 'Spark plugs', 'shafts': 'Propeller shafts',
+                'joints': 'Universal joints', 'axles': 'Axles', 'halfShafts': 'Rear half shafts',
+                'hubs': 'Wheel bearings', 'springs': 'Leaf springs', 'shackles': 'Spring shackles',
+                'dampers': 'Dampers', 'drums': 'Brake drums', 'shoes': 'Brake shoes', 'brakeHoses': 'Brake hoses',
+                'trackRodEnds': 'Track rod ends', 'fuses': 'Fuses', 'lamps': 'Headlamps', 'bulbs': 'Headlamp bulbs',
+                'wheels': 'Wheels and tyres'}.get(j['id'], lab)
+
+    for jid, j in jobs.items():
+        p0 = parts[j['parts'][0]]
+        fix = p0.get('fixing', 'hand')
+        tool = {'bolts': 'spanner', 'screws': 'screwdriver'}.get(fix, '')
+        before = []
+        for pid in j['parts']:
+            for b in first_off(pid):
+                if b not in before and b not in j['parts']:
+                    before.append(b)
+        corner = [w for w in before if w.startswith('wheel')] or ([] if not p0.get('wheel') and 'wheel' not in p0 else [p0['id']])
+        if 'engine' in before:   # everything on her engine comes off with it: say "engine out" once
+            on_engine = set(first_off('engine'))
+            before = [b for b in before if b not in on_engine]
+        before_jobs = []
+        for b in before:
+            if b in BODY:
+                continue
+            bj = part_job.get(b)
+            if bj and bj != jid and bj not in [x['job'] for x in before_jobs]:
+                before_jobs.append(dict(job=bj, part=b))
+        j.update(
+            title=job_label(j),
+            labels=[parts[x]['label'] for x in j['parts']],
+            fixing=fix, tool=tool, toolName=tool_name(tool) if tool else 'Hands', toolKey=key_of(tool) if tool else '1',
+            bolts=len(p0.get('bolts', [])), torque=spec_torque(p0), mass=p0.get('mass', 0),
+            bonnet=bool(p0.get('open')), crane=p0.get('mass', 0) > 150 or 'eye' in p0 and p0.get('mass', 0) > 40,
+            jack=bool(corner), twoHands=p0.get('mass', 0) > 20,
+            seconds=round(len(p0.get('bolts', [])) * 1.5),
+            before=before_jobs, beforeBody=[parts[b]['label'] for b in before if b in BODY],
+            price=price(p0['id']), supply=tool_name(SUPPLIES[p0['id']]) if p0['id'] in SUPPLIES else '',
+            faults=[])
+
+    # Faults onto jobs, with the board's checks that point at each.
+    for fid, f in faults.items():
+        jid = FAULT_JOB.get(fid) or SLOT_JOB.get(f['slot'])
+        if not jid or jid not in jobs or fid not in diag:
+            continue
+        g = diag[fid]
+        steps = list(g['steps'])
+        for a, b in PETROL_WORDS:
+            steps = [s.replace(a, b) for s in steps]
+        tests = []
+        s = suspects.get(fid)
+        if s:
+            for cid, ans in s['expect'].items():
+                if ans == ['*'] or cid not in checks:
+                    continue
+                c = checks[cid]
+                said = [a['say'] for a in c['answers'] if a['id'] in ans]
+                if not said:
+                    continue
+                tests.append(dict(ask=c['ask'], tool=tool_name(c['tool']) if c.get('tool') else '',
+                                  toolKey=key_of(c.get('tool', '')), answer=' or '.join(said)))
+        jobs[jid]['faults'].append(dict(id=fid, name=g['name'], symptom=g['symptom'], cheat=g['cheat'],
+                                        steps=steps, needs=f['needs'], about=(s or {}).get('part', f['what']),
+                                        system=f['system'], tests=tests))
+    for j in jobs.values():
+        j['faults'].sort(key=lambda x: diag[x['id']]['order'])
+        j['about'] = next((x['about'] for x in j['faults'] if x['about']), '')
+
+    # Fault finding: the board's symptoms she can show, the checks asked and the suspects.
+    ff = []
+    for s in symptoms:
+        sus = [x for x in suspects.values() if s['id'] in x['symptoms'] and x['fault'] in faults]
+        if not sus:
+            continue
+        cids = []
+        for x in sus:
+            for cid, a in x['expect'].items():
+                if cid in checks and a != ['*'] and cid not in cids:
+                    cids.append(cid)
+        cids.sort(key=lambda c: checks[c]['order'])
+        ff.append(dict(id=s['id'], title=s['title'], say=s['say'],
+                       checks=[dict(ask=checks[c]['ask'], why=checks[c]['why'],
+                                    tool=tool_name(checks[c]['tool']) if checks[c].get('tool') else '',
+                                    toolKey=key_of(checks[c].get('tool', ''))) for c in cids],
+                       suspects=[dict(fault=x['fault'], name=diag[x['fault']]['name'] if x['fault'] in diag else x['fault'],
+                                      job=(FAULT_JOB.get(x['fault']) or SLOT_JOB.get(faults[x['fault']]['slot'])))
+                                 for x in sus]))
+
+    # Upgrades she takes.
+    ups = {u['id']: u for u in load('Data/VehicleUpgrades/upgrades.json')['upgrades']}
+    fams = load('Data/VehicleUpgrades/upgrades.json')['families']
+    upgrades = []
+    for p in v['parts']:
+        if not p.get('upgrade'):
+            continue
+        u = ups.get(p['upgrade'], {})
+        upgrades.append(dict(id=p['id'], upgrade=p['upgrade'], label=p['label'], family=p['family'],
+                             familyName=p.get('familyName', ''), about=p.get('about', u.get('about', '')),
+                             price=p.get('price'), tier=p.get('tier'), mass=p.get('mass'), point=p.get('pointLabel', ''),
+                             slot=p.get('slot', ''), fixing=p.get('fixing'), bolts=len(p.get('bolts', [])),
+                             torque=spec_torque(p), requires=p.get('requires', [])))
+
+    # Tools used anywhere in the book.
+    used = {'spanner', 'screwdriver', 'jack'}
+    for c in checks.values():
+        if c.get('tool'):
+            used.add(c['tool'])
+    tools = [dict(id=t, name=tool_name(t), key=key_of(t), price=prices['kit'].get(t, prices['kitOther']))
+             for t in kit if t in used]
+
+    diesel = [dict(id=p['id'], label=p['label'], instead=[parts[i]['label'] for i in p['instead'] if i in parts],
+                   bolts=len(p.get('bolts', [])), torque=spec_torque(p), mass=p.get('mass', 0), price=price(p['id']),
+                   fixing=p.get('fixing'))
+              for p in v['parts'] if p.get('fuel') == 'diesel' and p.get('instead')]
+
+    eng = sim.get('engine', {})
+    data = dict(kind=kind, name=v['name'], mass=v['mass'], wheels=v['wheels'], wheelRadius=v['wheelRadius'],
+                allowance=v.get('upgradeAllowanceKg'), engine=eng, chapters=chapters, jobs=jobs,
+                faultFinding=ff, upgrades=upgrades, diesel=diesel, sim=dict(gears=sim['gearbox'], fuel=sim['fuelSystem']['capacity'], steering=sim['steering'], volts=sim['electrics']['restVolts'], axles=sim['axles'], brakes=sim['brakes'], idle=eng.get('idleRpm'), maxRpm=eng.get('maxRpm'), torque=eng.get('torqueCurve'), winch=sim.get('winch', {}).get('pull')), families=fams, tools=tools,
+                faultCount=len(faults), partCount=sum(1 for p in v['parts'] if p.get('group') == 'part'))
+    with open(out, 'w') as f:
+        json.dump(data, f, indent=1)
+    print(f'{out}: {len(jobs)} jobs, {sum(len(j["faults"]) for j in jobs.values())} faults placed of {len(faults)}, '
+          f'{len(ff)} symptoms, {len(upgrades)} upgrades, {len(tools)} tools')
+    missing = [f for f in faults if not any(f == x['id'] for j in jobs.values() for x in j['faults'])]
+    if missing:
+        print('faults with no job:', missing)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else 'scout', sys.argv[2] if len(sys.argv) > 2 else 'build/manual/scout/data.json')
