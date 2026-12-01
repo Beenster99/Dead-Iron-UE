@@ -102,6 +102,11 @@ Please create an animation for the water and oil pouring in to the radiator or e
   filler's are drawn on her (Dead Iron's `liveParts.ts` caps: a brass drum and the bar across it, the oil
   filler's gold; sizes 5.8, 5 and 4.5 cm). A cap put back screws down onto its neck (a turn and a half,
   0.6 s); with it off the open neck is a dark disc, the radiator's showing its water when it is near the top.
+  Her own meshes hold no cap of their own: Dead Iron's export had left a brass cap and its bar in every
+  truck's `fixtures` mesh at all three fillers, so in 0.7.1 a copy stayed put when the real cap came off
+  (the person, 2026-12-01: "when I remove the radiator cap the old one is still there"). Tools/vehicles/
+  baked_parts.py takes them out (the export runs it), and CI's `baked_parts.py --check` fails if any filler
+  cap, or any part with a model of its own, is also baked into a mesh that stays on her.
 - **A cap off is a thing in the hands** (`Fix/ADIFillerCap`, kit kinds `fuelCap`, `radCap`, `oilCap`,
   category part so never packed). Left mouse at a cap with empty hands: the host sets it off and spawns the
   cap, which unscrews on her neck (a turn and a half and 2.2 cm up, 0.75 s) and comes up into the hand
