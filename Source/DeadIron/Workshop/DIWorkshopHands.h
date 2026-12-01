@@ -17,7 +17,7 @@
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
 //   G                   put down what you carry, where the square on the floor shows
-//   Z / X               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
+//   , / .               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
 //   Mouse wheel         carrying: where it goes down further off or nearer; the crane's chain up
 //                       or down, while you push it
 #pragma once

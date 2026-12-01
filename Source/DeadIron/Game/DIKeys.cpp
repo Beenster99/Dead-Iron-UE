@@ -59,8 +59,9 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("WinchIn"), TEXT("Winch in (hold, at the control box)"), F, Workshop, {EKeys::U, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("WinchOut"), TEXT("Winch out (hold, at the control box)"), F, Workshop, {EKeys::Y, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("Hook"), TEXT("Take, hook on or hand over the winch hook; hook a part on the engine crane"), F, Workshop, {EKeys::H, FKey()}, {LB_(Gamepad_RightShoulder), NO_}},
-	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Z, FKey()}, {NO_, NO_}},
-	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::X, FKey()}, {NO_, NO_}},
+	// (The person, 1 Dec 2026: Z lies down, so the spray gun's colours went to comma and full stop, < and >.)
+	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Comma, FKey()}, {NO_, NO_}},
+	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::Period, FKey()}, {NO_, NO_}},
 	{TEXT("Finish"), TEXT("Spray gun: next finish"), F, Workshop, {EKeys::B, FKey()}, {NO_, NO_}},
 	{TEXT("Coat"), TEXT("Spray gun: next coat (primer, colour, lacquer)"), F, Workshop, {EKeys::N, FKey()}, {NO_, NO_}},
 	{TEXT("HoistUp"), TEXT("Hoist remote: hook up (hold)"), F, Workshop, {EKeys::Up, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
@@ -71,7 +72,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("CraneIn"), TEXT("Hoist remote: bridge toward you (hold); a truck crane: boom in"), F, Workshop, {EKeys::PageDown, FKey()}, {LB_(Gamepad_LeftThumbstick), NO_}},
 	{TEXT("HotNext"), TEXT("Hot bar: next thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_RightShoulder), NO_}},
 	{TEXT("HotPrev"), TEXT("Hot bar: last thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
-	{TEXT("Lie"), TEXT("Lie down on your back (on the creeper you look at or stand over), again to get up"), F, Walk, {EKeys::L, FKey()}, {LB_(Gamepad_RightThumbstick), NO_}},
+	{TEXT("Lie"), TEXT("Lie down on your back (on the creeper you look at or stand over), again to get up"), F, Walk, {EKeys::Z, EKeys::L}, {LB_(Gamepad_RightThumbstick), NO_}},
 	{TEXT("Push"), TEXT("Push the vehicle you face (her handbrake off: walk into her), again to stop"), F, Walk, {EKeys::P, FKey()}, {LB_(Gamepad_Special_Right), NO_}},
 	{TEXT("Throttle"), TEXT("Accelerator"), D, Driving, {EKeys::W, EKeys::Up}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("Brake"), TEXT("Brake"), D, Driving, {EKeys::S, EKeys::Down}, {PAD_(Gamepad_LeftTrigger), NO_}},
@@ -259,6 +260,9 @@ FString FDIKeys::KeyName(const FKey& Key)
 	if (Key == EKeys::MiddleMouseButton) return TEXT("Middle mouse");
 	if (Key == EKeys::MouseScrollUp) return TEXT("Wheel up");
 	if (Key == EKeys::MouseScrollDown) return TEXT("Wheel down");
+	// (Unreal names them "Comma" and "Period": the help and the prompts show the marks on the key.)
+	if (Key == EKeys::Comma) return TEXT(",");
+	if (Key == EKeys::Period) return TEXT(".");
 	return Key.GetDisplayName().ToString();
 }
 

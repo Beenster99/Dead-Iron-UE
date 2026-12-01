@@ -317,6 +317,11 @@ void ADICharacter::ShowBody()
 	const bool bStandIn = !bSeated && !(Avatar && Avatar->IsReady());
 	if (Body->IsVisible() != bStandIn) Body->SetVisibility(bStandIn);
 	if (Head->IsVisible() != bStandIn) Head->SetVisibility(bStandIn);
+	// (A hidden shadow is cast even while the shape isn't drawn at all: 0.7.1's stand-in, never shown beside
+	// the avatar, still threw a man's shadow at the truck's door while he sat in her. Only the stand-in shown
+	// casts one.)
+	if (Body->CastShadow != bStandIn) Body->SetCastShadow(bStandIn);
+	if (Head->CastShadow != bStandIn) Head->SetCastShadow(bStandIn);
 	if (NameTag->IsVisible() == bSeated) NameTag->SetVisibility(!bSeated);
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(this)) Kit->HideInHand(bSeated);
 }

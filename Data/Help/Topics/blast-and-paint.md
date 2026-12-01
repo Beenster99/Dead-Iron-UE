@@ -3,7 +3,7 @@ id: blast-and-paint
 title: Blasting, priming and painting
 section: The workshop
 order: 20
-keys: 8, 9, 0, Left mouse, E, Z, X, B, N
+keys: 8, 9, 0, Left mouse, E, Comma, Period, B, N
 keywords: grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete
 covers: Docs/Workshop.md
 ---
@@ -15,7 +15,7 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 |---|---|---|
 | **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel in a pass or two. Works from close in to about 1.8 m off the part. Blasted steel shows as a dull, light grey. |
 | **9** | Primer gun | Primes bare steel. |
-| **0** | Spray gun | Sprays the colour. **Z** and **X** change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
+| **0** | Spray gun | Sprays the colour. **,** and **.** (comma and full stop) change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
 Hold **Left mouse** and sweep across the part.
 

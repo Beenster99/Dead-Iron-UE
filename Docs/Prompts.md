@@ -38,7 +38,7 @@ actions, so they follow the device too:
 A name is read as the action whose default key it is, where the player is (on foot or in the seat:
 the left mouse is Work on foot and the cab's SeatWork in the seat), then as the one it is bound to now.
 
-On a pad, an action with no pad button (the spray gun's Z / X / B / N, the cab lever back in the seat)
+On a pad, an action with no pad button (the spray gun's , / . / B / N, the cab lever back in the seat)
 is shown by its keyboard key, the only way to do it so far. (The second work button, the hook, the
 winch at its box and the backpack got pad buttons on 30 Nov 2026: Docs/Controller.md.) An LB combo shows
 as two caps: `L1 + Cross`.
