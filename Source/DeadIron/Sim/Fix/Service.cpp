@@ -214,6 +214,9 @@ bool StepFix(const FixSpec& S, TruckState& T, FixState& F)
 		bPulled = true;
 	}
 	T.Systems.Boost = F.bBooster;
+	// Her bonnet shut over her dipstick: it goes home first (0.9.0, the person: its stick stood out through the
+	// Wayfarer's shut bonnet, and couldn't be got at to put back).
+	if (!F.bBonnetOpen) F.bDipstick = false;
 	return bPulled;
 }
 

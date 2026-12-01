@@ -68,7 +68,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.34,
  "mass": 55000,
- "triangles": 4418,
+ "triangles": 4318,
  "zFighting": {
   "found": 0,
   "foundArea": 0,
@@ -330,7 +330,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 1522,
+   "triangles": 1422,
    "pivot": [
     0,
     0,
@@ -389,18 +389,6 @@
      ],
      "metallic": 0,
      "roughness": 0.1
-    },
-    {
-     "tag": "paint_trim",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.6867,
-      0.305,
-      0.0232
-     ],
-     "metallic": 0,
-     "roughness": 0.6
     },
     {
      "tag": "raw_steel",

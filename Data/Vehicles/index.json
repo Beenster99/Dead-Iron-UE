@@ -19,7 +19,7 @@
    "manifest": "carrier/vehicle.json",
    "assembled": "carrier/carrier_assembled.glb",
    "parts": 99,
-   "triangles": 36758,
+   "triangles": 36658,
    "zFighting": {
     "found": 14,
     "foundArea": 0.09019,
@@ -32,7 +32,7 @@
    "manifest": "colossus/vehicle.json",
    "assembled": "colossus/colossus_assembled.glb",
    "parts": 87,
-   "triangles": 24330,
+   "triangles": 24230,
    "zFighting": {
     "found": 35,
     "foundArea": 0.12185,
@@ -45,7 +45,7 @@
    "manifest": "drover/vehicle.json",
    "assembled": "drover/drover_assembled.glb",
    "parts": 93,
-   "triangles": 30414,
+   "triangles": 30314,
    "zFighting": {
     "found": 40,
     "foundArea": 0.18847,
@@ -58,7 +58,7 @@
    "manifest": "ranger/vehicle.json",
    "assembled": "ranger/ranger_assembled.glb",
    "parts": 98,
-   "triangles": 31854,
+   "triangles": 31754,
    "zFighting": {
     "found": 24,
     "foundArea": 0.17845,
@@ -71,7 +71,7 @@
    "manifest": "scout/vehicle.json",
    "assembled": "scout/scout_assembled.glb",
    "parts": 85,
-   "triangles": 20646,
+   "triangles": 20546,
    "zFighting": {
     "found": 21,
     "foundArea": 0.1439,
@@ -97,7 +97,7 @@
    "manifest": "surveyor/vehicle.json",
    "assembled": "surveyor/surveyor_assembled.glb",
    "parts": 97,
-   "triangles": 32850,
+   "triangles": 32750,
    "zFighting": {
     "found": 22,
     "foundArea": 0.16273,
@@ -110,7 +110,7 @@
    "manifest": "thane/vehicle.json",
    "assembled": "thane/thane_assembled.glb",
    "parts": 37,
-   "triangles": 4418,
+   "triangles": 4318,
    "zFighting": {
     "found": 0,
     "foundArea": 0,
@@ -123,7 +123,7 @@
    "manifest": "wayfarer/vehicle.json",
    "assembled": "wayfarer/wayfarer_assembled.glb",
    "parts": 87,
-   "triangles": 19706,
+   "triangles": 19606,
    "zFighting": {
     "found": 18,
     "foundArea": 0.09465,

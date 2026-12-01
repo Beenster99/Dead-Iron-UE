@@ -26,6 +26,9 @@ const DeadIronFluid::Geo& CapOf(float Radius);
 // A mesh of G under Parent (at its origin, cm), drawn with Material, no collision.
 UProceduralMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const DeadIronFluid::Geo& G, UMaterialInterface* Material, FName Name);
 
+// Its mesh made over as G (an empty G: nothing drawn), the material kept.
+void SetGeo(UProceduralMeshComponent* M, const DeadIronFluid::Geo& G);
+
 // /Game/Fix/<Name>, or null if it hasn't been built (said once in the log).
 UMaterialInterface* Master(const TCHAR* Name);
 // A plain lit colour (the engine's basic shape material).

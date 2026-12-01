@@ -9,9 +9,10 @@
 // hers anywhere (lost, or she was loaded with it off) is laid on the ground by her filler, and a loose
 // cap of a filler that has been capped some other way is taken away. Docs/Fix.md "Caps, cans and pouring".
 //
-// Her oil dipstick too (Sim/Fix/Dipstick, the person 1 Dec 2026): its ring sat on the tube; drawn out it
-// lifts straight up out of the tube, then turns side on and is held up toward this machine's player, the
-// sump's oil on its foot against the LOW and FULL notches, the oil's colour by its age.
+// Her oil dipstick too (Sim/Fix/Dipstick, the person 1 Dec 2026): its handle sat on the tube; drawn out it
+// lifts straight up out of the tube and stays upright over it, its flat side to this machine's player, the
+// sump's oil on its tip against the LOW and FULL marks: a wet film, see-through when fresh, black when old.
+// Put back, it goes straight down again (0.9.0).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -73,6 +74,10 @@ public:
 	float DipstickOut() const { return DipOut; }
 	float DipstickWetCm() const { return DipWet; }
 	bool DipstickBladeShown() const;
+	bool DipstickOilShown() const;
+	// Whether it stands straight up over its tube (never diagonal), and how high its handle's foot is over the
+	// tube's mouth (cm).
+	bool DipstickUpright(float& OverTube) const;
 
 private:
 	struct FFiller
@@ -88,19 +93,21 @@ private:
 		double OnAt = -100.0; // when it was last seen go back on (this machine's clock)
 	};
 	FFiller Fillers[3];
-	// The dipstick: a root moved as a whole, its pieces under it (the blade, the oil on it, two notches and
-	// the ring's segments), built along the root's +z with the ring's foot at the root.
+	// The dipstick: a root moved as a whole, its pieces under it (the blade, its marks, its collar and ring,
+	// the oil on it), built along the root's +z with the ring's foot at the root.
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> DipRoot;
 	UPROPERTY(Transient)
 	TObjectPtr<UMeshComponent> DipBlade;
 	UPROPERTY(Transient)
-	TObjectPtr<UMeshComponent> DipFilm;
+	TObjectPtr<UMeshComponent> DipMarks;
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UMeshComponent>> DipBits;   // the notches, then the ring
+	TObjectPtr<UMeshComponent> DipHandle;
+	UPROPERTY(Transient)
+	TObjectPtr<UProceduralMeshComponent> DipFilm;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> DipOilLook;
-	float DipOut = 0.f, DipWet = 0.f;
+	float DipOut = 0.f, DipWet = 0.f, DipFilmCm = -1.f;
 	void BuildDipstick();
 	void DrawDipstick(const FDIFixView& V, float Dt);
 	UPROPERTY(Transient)
