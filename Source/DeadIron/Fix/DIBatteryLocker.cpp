@@ -8,6 +8,7 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Sim/Fix/Locker.h"
+#include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 
 namespace DIBatteryLockerDetail
@@ -80,6 +81,9 @@ UStaticMeshComponent* UDIBatteryLocker::Piece(const TCHAR* Asset, const TCHAR* N
 
 bool UDIBatteryLocker::Build()
 {
+	// (Placed from her centre of mass, which her sim gives: not until she has one.)
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	if (!T || !T->Sim()) return false;
 	bTried = true;
 	if (!GetOwner() || !GetOwner()->GetRootComponent() || !Fix() || !Fix()->KindFix()) return false;
 	Box = Piece(TEXT("SM_LockerBox"), TEXT("LockerBox"));
@@ -101,7 +105,11 @@ void UDIBatteryLocker::Place()
 {
 	using namespace DeadIronFix;
 	const FDIKindFix* K = Fix()->KindFix();
-	const LockerLayout L = LayoutOf(K->Works.LockerMin, K->Works.LockerMax);
+	// Her works are in her design frame; her root is at her centre of mass (as every part of hers is placed:
+	// Vehicle/DITruck). Without taking it off, 0.8.0 drew the locker floating above and behind her.
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	const DeadIronSim::V3 Com = T && T->Sim() ? T->Sim()->Kit().Com : DeadIronSim::V3();
+	const LockerLayout L = LayoutOf(K->Works.LockerMin - Com, K->Works.LockerMax - Com);
 	Side = L.Side;
 	const FVector Out(L.Side, 0.0, 0.0), Up(0.0, 0.0, 1.0);
 	const FTransform AtHinge(FRotationMatrix::MakeFromXZ(Out, Up).ToQuat(), ToUE(L.Hinge));
@@ -140,6 +148,17 @@ bool UDIBatteryLocker::Drawn() const
 }
 
 bool UDIBatteryLocker::ProbesShown() const { return ProbeRed && ProbeBlack && ProbeRed->IsVisible() && ProbeBlack->IsVisible(); }
+
+double UDIBatteryLocker::OffFromWorks() const
+{
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	const UDIFixComponent* F = Fix();
+	if (!Box || !Box->IsVisible() || !T || !T->Sim() || !F || !F->KindFix()) return -1.0;
+	const FDIKindFix* K = F->KindFix();
+	const DeadIronSim::V3 Mid = (K->Works.LockerMin + K->Works.LockerMax) * 0.5 - T->Sim()->Kit().Com;
+	const FVector Want = T->GetActorTransform().TransformPosition(ToUE(Mid));
+	return FVector::Dist(Box->Bounds.Origin, Want);
+}
 
 bool UDIBatteryLocker::PlusAt(FVector& Out) const
 {

@@ -126,6 +126,34 @@ bool DrivesOff(const TruckState& S, bool Front)
 
 double Flat(const V3& v) { return std::sqrt(v.x * v.x + v.z * v.z); }
 
+// How fast a truck nothing holds rolls back along a deck that drives away under her (m/s).
+constexpr double RollBackSpeed = 1.0;
+
+// The furthest back along the rails her leading axle goes with the ramps up: her trailing axle at the hinge,
+// the raised ramps standing behind it.
+double TailS(const DeckSpec& D, const VehicleSpec& V, bool Front)
+{
+	double Lead, Trail;
+	AxlesOf(V, Front, Lead, Trail);
+	return D.FootZ() - D.HingeZ + std::fabs(Trail - Lead);
+}
+
+// A truck tipped off a leaning deck: moved out over its low side, clear of it, to fall beside it.
+void TipOff(const DeckMember& L, DeckMember& T)
+{
+	if (!L.S || !L.S->Spec || !T.S || !T.S->Spec) return;
+	const V3 Right = V3(1, 0, 0).Rotated(L.S->Rot);
+	const double Side = Right.y < 0 ? 1.0 : -1.0;
+	const VehicleSpec& LV = *L.S->Spec;
+	const VehicleSpec& TV = *T.S->Spec;
+	const double Out = LV.Front.HalfTrack + LV.Wheel.Width + TV.Front.HalfTrack + TV.Wheel.Width + 0.3;
+	const V3 Flat(Right.x, 0, Right.z);
+	const double n = std::sqrt(Flat.x * Flat.x + Flat.z * Flat.z);
+	if (n < 1e-6) return;
+	T.S->Pos = T.S->Pos + Flat * (Side * Out / n);
+	T.S->Vel = L.S->Vel;
+}
+
 void LetGo(CarriedState& C)
 {
 	C = CarriedState();
@@ -259,7 +287,7 @@ int DeckLorryOf(const std::vector<DeckMember>& M, size_t I)
 
 // ---- placing on the rails (Dead Iron placeOnRails) ----
 
-void DeckPlace(const DeckMember& L, DeckMember& T)
+void DeckPlace(const DeckMember& L, DeckMember& T, double Roll)
 {
 	const DeckSpec* D = DeckOf(L);
 	CarriedState* C = T.C;
@@ -300,7 +328,10 @@ void DeckPlace(const DeckMember& L, DeckMember& T)
 	S.Vel = L.S->Vel + w.Cross(r);
 	S.AngVel = w;
 	S.Speed = 0;
-	for (WheelState& Wh : S.Wheels) Wh.Omega = 0;
+	// Her wheels roll along the rails as she goes up or down them (0.8.0, the person: "wheels should be turning
+	// of lifted vehicle"): her tyres on the rails, so each turns at her speed along them over its radius.
+	const double R = V.Wheel.Radius > 0.05 ? V.Wheel.Radius : 0.4;
+	for (WheelState& Wh : S.Wheels) Wh.Omega = Roll / R;
 }
 
 // ---- the tick ----
@@ -340,29 +371,48 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 			continue;
 		}
 		DeckMember& L = M[size_t(Li)];
+		const double S0 = C.S;
+		// Her speed along the rails this tick, + her own forward (her leading end up the rails when going up).
+		auto RollOf = [&]() { return Dt > 0 && C.Settle >= 1 ? (C.S - S0) / Dt * (C.Front ? 1.0 : -1.0) : 0.0; };
 		WinchState* w = HookedOn(W, L, T);
 		if (w) w->Slack = true;
 		const double Lean = TruckSim::Lean(*L.S) * 180 / DeckPi;
 		const double LorrySpeed = Flat(L.S->Vel);
 		// Held on: straps on rated lashing points once she is home, or her own handbrake on a lorry that
-		// doesn't lean too far (the chocks and straps a crew would put on her: one lever). On the way up
-		// the cable holds her.
+		// doesn't lean too far (the chocks and straps a crew would put on her: one lever). The winch's cable,
+		// still on her, holds her from rolling back along the deck, home or on the way up (0.8.0: a Scout
+		// winched home, her handbrake off, fell through the deck as the Carrier drove off); it holds her
+		// against a lean only on the way up, as before.
 		const bool HandHolds = T.S->Handbrake && (T.S->HandPull < 0 || T.S->HandPull > 0.5) && Lean < D->HoldDeg;
 		C.Lashed = (C.Home && D->Lashed) || HandHolds;
-		const bool Held = C.Lashed || (w && !C.Home);
-		if (C.Settle >= 1 && !Held && (LorrySpeed > D->Slide || Lean >= D->HoldDeg))
+		const bool HeldAlong = C.Lashed || w;
+		const bool HeldAcross = C.Lashed || (w && !C.Home);
+		if (C.Settle >= 1 && !HeldAcross && Lean >= D->HoldDeg)
 		{
+			// Leant too far: she tips off over the low side, set down clear of the deck (never on it as a free
+			// truck: the deck is no ground to her wheels).
 			DeckPlace(L, T);
+			TipOff(L, T);
 			LetGo(C);
-			Ev.push_back({EDeckEvent::SlidOff, Li, int(t), LorrySpeed > D->Slide ? "the lorry went too fast" : "the lorry leant too far"});
+			Ev.push_back({EDeckEvent::SlidOff, Li, int(t), "the lorry leant too far"});
 			continue;
 		}
+		// Nothing holding her and the lorry away too fast: she rolls back along the rails, to the raised ramps
+		// at her tail (or down them, when they are down, and off at the foot).
+		const bool RollBack = C.Settle >= 1 && !HeldAlong && !C.DrivingOff && LorrySpeed > D->Slide;
+		if (RollBack && !C.RollingBack) Ev.push_back({EDeckEvent::RolledBack, Li, int(t), "the lorry went too fast"});
+		C.RollingBack = RollBack;
 		const bool Open = L.Deck->Open >= 1;
 		// Driven off: her driver takes her back down the rails, a crawl, and she is let go at the foot.
 		if (!C.Lashed && Open && C.Settle >= 1 && DrivesOff(*T.S, C.Front) && LorrySpeed <= D->Slide) C.DrivingOff = true;
 		if (C.DrivingOff && (!DrivesOff(*T.S, C.Front) || C.Lashed)) C.DrivingOff = false;
 		if (C.DrivingOff)
 			C.S -= D->DriveOff * Dt;
+		else if (RollBack)
+		{
+			C.S -= RollBackSpeed * Dt;
+			if (L.Deck->Open < 1) C.S = std::max(C.S, std::min(S0, TailS(*D, *T.S->Spec, C.Front)));
+		}
 		else if (w && Open && w->Lever != 0 && C.Settle >= 1 && !C.Lashed)
 		{
 			const double Sp = W->DrumSpeed(L.Slot);
@@ -400,11 +450,11 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 		const bool WasHome = C.Home;
 		C.Home = C.S >= D->End() - 0.05;
 		if (C.Home && !WasHome) Ev.push_back({EDeckEvent::Home, Li, int(t), ""});
-		const bool GoingDown = C.DrivingOff || (w && w->Lever < 0);
+		const bool GoingDown = C.DrivingOff || RollBack || (w && w->Lever < 0);
 		if (C.S <= -D->Off && GoingDown)
 		{
 			// Paid out (or driven) clear of the foot: set down on the ground, a truck again.
-			DeckPlace(L, T);
+			DeckPlace(L, T, RollOf());
 			LetGo(C);
 			if (w)
 			{
@@ -418,8 +468,9 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 			Ev.push_back({EDeckEvent::LetGo, Li, int(t), "set down at the foot of her ramps"});
 			continue;
 		}
+		const double Roll = RollOf();
 		if (C.Settle < 1) C.Settle = std::min(1.0, C.Settle + Dt / std::max(0.05, D->Settle));
-		DeckPlace(L, T);
+		DeckPlace(L, T, Roll);
 		if (w)
 		{
 			V3 P;
