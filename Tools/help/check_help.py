@@ -176,6 +176,10 @@ def main():
         light, tint = s.get("light"), s.get("tint")
         if light is not None and not all(isinstance(light.get(k), (int, float)) for k in ("mean_min", "mean_max", "clip_max")):
             errors.append(f"shots.json: shot '{s.get('id')}': light needs mean_min, mean_max and clip_max")
+        if light is not None and "box" in light and len(light["box"]) != 4:
+            errors.append(f"shots.json: shot '{s.get('id')}': light's box needs [x0, y0, x1, y1]")
+        if light is not None and "clip_min" in light and not isinstance(light["clip_min"], (int, float)):
+            errors.append(f"shots.json: shot '{s.get('id')}': light's clip_min must be a number")
         if tint is not None and not (len(tint.get("box", [])) == 4 and len(tint.get("hue", [])) == 2
                                      and isinstance(tint.get("sat_min"), (int, float)) and isinstance(tint.get("share_min"), (int, float))):
             errors.append(f"shots.json: shot '{s.get('id')}': tint needs box [x0, y0, x1, y1], hue [lo, hi], sat_min and share_min")

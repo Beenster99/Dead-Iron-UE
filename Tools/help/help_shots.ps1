@@ -110,8 +110,12 @@ foreach ($S in @($Shots | Where-Object { $_.light -or $_.tint }))
 	if (-not (Test-Path $Png)) { Write-Host "  LIGHT FAILED $($S.id): no picture"; $Ok = $false; continue }
 	if ($S.light)
 	{
-		$M = [DILight]::Measure($Png, 0, 0, 1, 1, 0, 0, 1)
+		# Over the whole picture, or a "box" of it; "clip_min": at least that share must be burnt out (a lamp
+		# that should glare, e.g. the shed's lit roof lamps from under them).
+		$Bx = if ($S.light.box) { $S.light.box } else { @(0, 0, 1, 1) }
+		$M = [DILight]::Measure($Png, $Bx[0], $Bx[1], $Bx[2], $Bx[3], 0, 0, 1)
 		$Why = @()
+		if ($null -ne $S.light.clip_min -and $M[1] -lt $S.light.clip_min) { $Why += ("{0:P1} burnt out (least {1:P0}): not glowing" -f $M[1], $S.light.clip_min) }
 		if ($M[0] -gt $S.light.mean_max) { $Why += ("too bright (mean {0:N2} > {1})" -f $M[0], $S.light.mean_max) }
 		if ($M[0] -lt $S.light.mean_min) { $Why += ("too dark (mean {0:N2} < {1})" -f $M[0], $S.light.mean_min) }
 		if ($M[1] -gt $S.light.clip_max) { $Why += ("{0:P0} burnt out (most {1:P0})" -f $M[1], $S.light.clip_max) }
