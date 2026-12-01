@@ -17,15 +17,26 @@ int Needed(const VehicleSpec& Spec, double MassKg)
 	return MassKg <= SmallKg ? 1 : 2;
 }
 
-double PlaceShare(EPlace Place)
+EPlace PlaceAt(bool bInShed, double Soft)
 {
-	switch (Place)
-	{
-	case EPlace::Shed: return 1.0;
-	case EPlace::Hard: return 0.5;
-	default: return 0.25;
-	}
+	if (bInShed) return EPlace::Shed;
+	return Soft >= SoftFrom ? EPlace::Soft : EPlace::Yard;
 }
+
+double SoftUnder(const TruckState& S)
+{
+	double Sum = 0;
+	int N = 0;
+	for (const DeadIronSim::WheelState& W : S.Wheels)
+		if (W.Contact)
+		{
+			Sum += W.Soft;
+			++N;
+		}
+	return N ? Sum / N : 0.0;
+}
+
+double DigIn(double Soft) { return 1.0 + Dig * std::clamp(std::isfinite(Soft) ? Soft : 0.0, 0.0, 1.0); }
 
 // Her handbrake as it holds her: a truck's lever is all or nothing, a car's holds once it is past half way
 // (Sim/Vehicle/Hitch.cpp reads it the same way).
@@ -41,19 +52,19 @@ EWhy Check(const TruckState& S, int Pushing)
 	return EWhy::Ok;
 }
 
-double ShoveN(const TruckState& S, EPlace Place)
+double ShoveN(const TruckState& S, double Soft)
 {
 	if (!S.Spec) return 0.0;
 	const double M = MassOf(S);
 	const int Want = Needed(*S.Spec, M);
-	return Want > 0 ? M * G * Share * PlaceShare(Place) / Want : 0.0;
+	return Want > 0 ? M * G * Share * DigIn(Soft) / Want : 0.0;
 }
 
-EWhy Forces(const TruckState& S, const std::vector<Pusher>& Ps, EPlace Place, std::vector<OutsideForce>& Out)
+EWhy Forces(const TruckState& S, const std::vector<Pusher>& Ps, double Soft, std::vector<OutsideForce>& Out)
 {
 	const EWhy Why = Check(S, int(Ps.size()));
 	if (Why != EWhy::Ok) return Why;
-	const double N = ShoveN(S, Place);
+	const double N = ShoveN(S, Soft);
 	for (const Pusher& P : Ps)
 	{
 		V3 D(P.Dir.x, 0.0, P.Dir.z);

@@ -17,7 +17,7 @@
 //   E                   open or shut a panel, tip a cab, set or take away a jack, push or let go of
 //                       the crane, finish a spray job that's good enough
 //   G                   put down what you carry, where the square on the floor shows
-//   Z / X               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
+//   , / .               spray colour back / on;  B: finish;  N: a coat instead (clear, satin, enamels)
 //   Mouse wheel         carrying: where it goes down further off or nearer; the crane's chain up
 //                       or down, while you push it
 #pragma once
@@ -214,7 +214,7 @@ private:
 	void DrawBoltLights(UCanvas* Canvas);
 	// A ring on screen round a point (the bolts' hoops, the fit spot's): drawn bold, a dark edge under a bright
 	// band (the person, 30 Nov 2026: "the highlighter hoop should be a bit bolder"), Share of it round.
-	static void DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share = 1.f);
+	static void DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share = 1.f, int32 Sense = 1);
 
 	// ---- the bolt being turned, as everyone sees it (Workshop/DIFallenBolt.h, DIBoltLook) ----
 	// It turns with the tool and rises out of its hole as it is undone (sinks back as it is done up), as in
@@ -234,6 +234,7 @@ private:
 	float LingerFor = 0.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> TurnHead;
+	FVector TurnOut = FVector::UpVector;
 	void ShowTurn(float Dt);
 
 	// ---- the glow (M_FitGlow, Tools/ue_build_workshop.py): see-through, over a part ----
@@ -269,6 +270,8 @@ public:
 	const FDIBoltTurn& TurnDrawn() const { return TurnShown; }
 	float TurnDrawnDone() const { return TurnDone; }
 	const UStaticMeshComponent* TurnHeadMesh() const { return TurnHead; }
+	// The way out of the hole of the bolt drawn turning (world), for the tests to see which way it turns.
+	FVector TurnHeadOut() const { return TurnOut; }
 	// The bolt the torque wrench or screwdriver points at now (the checks).
 	int32 AimedBolt() const { return Aimed.Bolt; }
 	// What the fixing pointed at is, as written just above its ring ("" for none): "Front right wheel: wheel

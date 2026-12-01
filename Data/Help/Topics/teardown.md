@@ -4,7 +4,7 @@ title: Taking a truck apart
 section: The workshop
 order: 1
 keys: 1, 2, 3, 4, Left mouse, Right mouse, E, G, Mouse wheel
-keywords: mirror, mirrors, wing mirror, door mirror, grey, gray, grille, headlamp, headlamps, first, in the way, blocked, glow, glows, gold, green, fit, fits, fitting, falls, fallen, drops, floor, hoop, hoops, head, heads, wheel nut, wheel nuts, nut, nuts, studs, injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height
+keywords: mirror, mirrors, wing mirror, door mirror, grey, gray, grille, headlamp, headlamps, first, in the way, blocked, glow, glows, gold, green, fit, fits, fitting, falls, fallen, drops, floor, hoop, hoops, head, heads, wheel nut, wheel nuts, nut, nuts, studs, injection pump, lift pump, fuel pump, fuel filter, dynamo, alternator, fan, fittings, ancillaries, axle, axles, spring, springs, leaf spring, propeller shaft, prop shaft, running gear, U-bolt, carry, carrying, put down, square, place, mouse wheel, further, nearer, highlight, highlights, green, amber, rings, strip, dismantle, parts, bolt, bolts, screw, spanner, screwdriver, jack, jacking point, sill, axle, wheel, door, wing, bonnet, cab, tip, panel, put back, reassemble, frame, heavy, axle stand, axle stands, stand, stands, set her down, wind, pin, height, clockwise, anticlockwise, counter-clockwise, righty tighty, which way, thread
 covers: Docs/Workshop.md
 ---
 Every truck strips down to her frame and goes back together. Parts come off in the order a real one does: what's in the way first.
@@ -42,9 +42,9 @@ With the **torque wrench** or **screwdriver** in your hand, the part you look at
 - **Green**: it's in. Undo it with **Left mouse**.
 - **Amber**: it's out. Do it back up with **Right mouse**.
 - **Red** (the torque wrench): it's in but slack, done up short of its torque. Set the wrench higher and pull it up with **Right mouse** ([[torque-wrench]]).
-- The one you're pointing at gets a bigger ring, and a white ring fills round it as you turn it.
+- The one you're pointing at gets a bigger ring, and a white ring fills round it as you turn it: anticlockwise while you undo it, clockwise while you do it up.
 
-While you hold the button the bolt turns with the wrench and backs out of its hole. Once it's free it **drops to the ground** and lies there under her. Do it back up and it goes back in its hole, off the floor. Your friends see the same in co-op.
+While you hold the button the bolt turns with the wrench and backs out of its hole. Every fixing on her has an ordinary right-hand thread: looking at its head, it turns **anticlockwise to undo** and **clockwise to do up**. Filler caps and plugs go the same way. Once it's free it **drops to the ground** and lies there under her. Do it back up and it goes back in its hole, off the floor. Your friends see the same in co-op.
 
 A bolt without a ring is either the other tool's job, or under something still on her (or behind her shut bonnet). Clear what's in its way first.
 

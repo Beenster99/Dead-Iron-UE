@@ -75,6 +75,27 @@ UDITeardownComponent* ADIBoltTest::Teardown() const
 	return T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
 }
 
+void ADIBoltTest::WatchTurnWay(const UDIWorkshopHands* H)
+{
+	const UStaticMeshComponent* M = H ? H->TurnHeadMesh() : nullptr;
+	if (!M || !M->IsVisible() || !H->TurnDrawn().IsOn())
+	{
+		bHavePrevTurn = false;
+		return;
+	}
+	const FQuat Now = M->GetComponentQuat();
+	if (bHavePrevTurn)
+	{
+		// The turn from last frame to this one, about the bolt's way out.
+		FQuat D = Now * PrevTurnQ.Inverse();
+		if (D.W < 0.f) D = FQuat(-D.X, -D.Y, -D.Z, -D.W);
+		const FVector Out = H->TurnHeadOut().GetSafeNormal();
+		TurnSeen += 2.0 * FMath::Atan2(double(FVector::DotProduct(FVector(D.X, D.Y, D.Z), Out)), double(D.W));
+	}
+	PrevTurnQ = Now;
+	bHavePrevTurn = true;
+}
+
 void ADIBoltTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
 
 void ADIBoltTest::Fail(const FString& S, const FString& Why)
@@ -345,9 +366,12 @@ void ADIBoltTest::HostSteps()
 		{
 			bTapped = true;
 			MostLift = 0.f;
+			TurnSeen = 0.0;
+			bHavePrevTurn = false;
 			Key(EDIKey::Work, true);
 			return;
 		}
+		WatchTurnWay(H);
 		if (const UStaticMeshComponent* M = H->TurnHeadMesh(); M && M->IsVisible() && H->TurnDrawn().IsOn() && H->TurnDrawn().Bolt == Bolt)
 		{
 			bSawTurn = true;
@@ -361,7 +385,8 @@ void ADIBoltTest::HostSteps()
 		if (!bSawTurn) return Fail(TEXT("turn"), TEXT("the bolt was never drawn turning"));
 		if (MostLift < 0.8f) return Fail(TEXT("turn"), FString::Printf(TEXT("it rose only %.2f cm out of its hole"), MostLift));
 		if (!bSawHidden) return Fail(TEXT("turn"), TEXT("its head wasn't left out of the heads while it turned"));
-		Pass(FString::Printf(TEXT("turn (rose %.1f cm)"), MostLift));
+		if (TurnSeen > -0.5) return Fail(TEXT("turn"), FString::Printf(TEXT("undoing, it turned %.0f degrees clockwise as seen at its head (wanted anticlockwise)"), FMath::RadiansToDegrees(TurnSeen)));
+		Pass(FString::Printf(TEXT("turn (rose %.1f cm, %.0f degrees anticlockwise)"), MostLift, -FMath::RadiansToDegrees(TurnSeen)));
 		Next();
 		return;
 	}
@@ -401,10 +426,13 @@ void ADIBoltTest::HostSteps()
 			if (!ReAim(Why)) return Fail(TEXT("doup"), Why);
 			bTapped = true;
 			StepAge = 1.0;
+			TurnSeen = 0.0;
+			bHavePrevTurn = false;
 			H->Torque.Set(Spec);
 			Key(EDIKey::AltWork, true);
 			return;
 		}
+		WatchTurnWay(H);
 		const bool bIn = !((Td->BoltsOut(Part) >> Bolt) & 1);
 		if (!bIn && StepAge < 1.0 + Td->BoltTime() * 3.0 + 2.0) return;
 		if (StepAge < 1.0 + Td->BoltTime() + 0.6) return;   // (the head drawn again once the turn has ended)
@@ -412,7 +440,8 @@ void ADIBoltTest::HostSteps()
 		if (!bIn) return Fail(TEXT("doup"), TEXT("held and the bolt didn't go in"));
 		if (Dropped.IsValid()) return Fail(TEXT("doup"), TEXT("the bolt that fell still lies on the floor"));
 		if (Td->BoltHeadsDrawn() != HeadsWas) return Fail(TEXT("doup"), FString::Printf(TEXT("%d heads drawn, wanted %d"), Td->BoltHeadsDrawn(), HeadsWas));
-		Pass(TEXT("doup"));
+		if (TurnSeen < 0.5) return Fail(TEXT("doup"), FString::Printf(TEXT("doing up, it turned %.0f degrees anticlockwise as seen at its head (wanted clockwise)"), -FMath::RadiansToDegrees(TurnSeen)));
+		Pass(FString::Printf(TEXT("doup (%.0f degrees clockwise)"), FMath::RadiansToDegrees(TurnSeen)));
 		Tap(EDIKey::Hot1);
 		Next();
 		return;

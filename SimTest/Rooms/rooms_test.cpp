@@ -220,6 +220,42 @@ int main()
 			B.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), true, S);
 		}
 		SIMTEST_CHECK(A.Bits().size() == B.Bits().size() && A.Hits == B.Hits, "the same seed throws the same jet");
+		SIMTEST_NEAR(JetTuning::Grit().Gravity, 49.0, 1e-9, "grit and paint fly as before");
+		SIMTEST_NEAR(JetTuning::Paint().Gravity, 49.0, 1e-9, "paint too");
+
+		// The penetrating oil can (the person, 1 Dec 2026: "squirt oil from the nozzle"): a thin jet out of
+		// its straw that lands on what it's aimed at, and droops when it meets nothing.
+		Jet O(EJet::Oil, 9);
+		O.FloorZ = 0;
+		int MostOil = 0;
+		for (int I = 0; I < 60; ++I)
+		{
+			O.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), true, S);
+			MostOil = std::max(MostOil, O.Streaks());
+		}
+		SIMTEST_CHECK(O.Kind() == EJet::Oil, "an oil jet");
+		SIMTEST_CHECK(MostOil > 10 && MostOil <= O.T.MaxStreaks, "a second held: a stream of drops in the air");
+		SIMTEST_CHECK(O.Hits > 60, "the oil lands on what it's aimed at");
+		bool bOilPast = false;
+		for (const Bit& Bt : O.Bits())
+			if (Bt.Kind == EBit::Streak && Bt.P.y > 62) bOilPast = true;
+		SIMTEST_CHECK(!bOilPast, "and sticks there: none goes through");
+		SIMTEST_CHECK(O.T.Cone < JetTuning::Paint().Cone && O.T.Cone < JetTuning::Grit().Cone, "a thin jet, narrower than the spray gun's fan");
+		Jet Od(EJet::Oil, 13);
+		double Lowest = 1e9, OilFurthest = 0;
+		for (int I = 0; I < 30; ++I)
+		{
+			Od.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), true, JetSurface());
+			for (const Bit& Bt : Od.Bits())
+			{
+				Lowest = std::fmin(Lowest, Bt.P.z);
+				OilFurthest = std::fmax(OilFurthest, Bt.P.y);
+			}
+		}
+		SIMTEST_CHECK(Lowest < 117.0, "with nothing in front the oil droops as it goes (it isn't grit)");
+		SIMTEST_CHECK(OilFurthest > 40.0 && OilFurthest < Od.T.Reach * 1.25, "it reaches out about a metre, no further");
+		for (int I = 0; I < 60 * 2; ++I) O.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), false, S);
+		SIMTEST_CHECK(O.Idle(), "let go, it's all landed in two seconds");
 	}
 	return SimTest::Finish("rooms_test");
 }

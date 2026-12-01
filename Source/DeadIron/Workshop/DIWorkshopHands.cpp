@@ -1,5 +1,6 @@
 #include "Workshop/DIWorkshopHands.h"
 #include "Vehicle/DIPartIds.h"
+#include "Sim/Workshop/Threads.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "GameFramework/PlayerState.h"
 #include "Game/DISoundReach.h"
@@ -1368,7 +1369,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 	}
 }
 
-void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
+void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share, int32 Sense)
 {
 	const int32 Steps = FMath::Clamp(FMath::RoundToInt(R * 1.2f), 20, 48);
 	const int32 Upto = FMath::Clamp(FMath::CeilToInt(Steps * Share), 0, Steps);
@@ -1377,7 +1378,8 @@ void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, 
 	for (int32 Pass = 0; Pass < 2; ++Pass)
 		for (int32 i = 0; i < Upto; i++)
 		{
-			const float A0 = -UE_HALF_PI + UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + UE_TWO_PI * (i + 1) / Steps;
+			// (From the top, clockwise for Sense +1, anticlockwise for -1: the way the bolt turns.)
+			const float A0 = -UE_HALF_PI + Sense * UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + Sense * UE_TWO_PI * (i + 1) / Steps;
 			const FVector2D P0 = Mid + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), P1 = Mid + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1));
 			if (Pass == 0) Canvas->K2_DrawLine(P0, P1, Thick + 2.5f, Edge);
 			else Canvas->K2_DrawLine(P0, P1, Thick, Col);
@@ -1426,7 +1428,10 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 			DrawHoop(Canvas, Mid, R * 1.6f, 5.f, Col);
 			// How far through turning it you are.
 			const float Need = T->BoltTime();
-			if (BoltHeld > 0.f && Need > 0.f) DrawHoop(Canvas, Mid, R * 1.6f + 6.f, 4.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
+			// (It fills the way the bolt turns: anticlockwise undoing one, clockwise doing one up.)
+			if (BoltHeld > 0.f && Need > 0.f)
+				DrawHoop(Canvas, Mid, R * 1.6f + 6.f, 4.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need),
+					DeadIronWorkshop::RingSense(L.bOut ? DeadIronWorkshop::EThreadWay::DoUp : DeadIronWorkshop::EThreadWay::Undo));
 			// The torque wrench: what this bolt wants, beside its ring (the person: "torque settings for the bolts").
 			const double Spec = InHand == EDIWorkTool::Spanner && !L.bBlocked ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
 			if (Spec > 0.0 && GEngine && GEngine->GetMediumFont())
@@ -2092,10 +2097,13 @@ void UDIWorkshopHands::ShowTurn(float Dt)
 	// bolting.ts: the bolt turns on the pull, not on the swing back), the undone way out, the other way in.
 	const EDIBoltTurnWay Way = TurnShown.Way;
 	const float Lift = DIBoltLook::LiftOf(bScrew) * (Way == EDIBoltTurnWay::Out ? TurnDone : (Way == EDIBoltTurnWay::In ? 1.f - TurnDone : 0.f));
-	float Spin = DIBoltLook::SpinAfter(TurnFor, bScrew) * (Way == EDIBoltTurnWay::Out ? 1.f : -1.f);
+	// (Right-hand threads, seen at the head: anticlockwise out, clockwise in. Sim/Workshop/Threads.h.)
+	float Spin = float(DeadIronWorkshop::TurnAngleUE(Way == EDIBoltTurnWay::Out ? DeadIronWorkshop::EThreadWay::Undo : DeadIronWorkshop::EThreadWay::DoUp,
+		DIBoltLook::SpinAfter(TurnFor, bScrew)));
 	if (Way == EDIBoltTurnWay::PullUp) Spin *= 0.2f;   // (slack: it only bites the last little way)
 	const FQuat Q = FQuat(Out, Spin) * Seat.GetRotation() * FQuat::FindBetweenNormals(DIBoltLook::UpOf(M), FVector::UpVector);
 	TurnHead->SetWorldTransform(FTransform(Q, Seat.GetLocation() + Out * Lift, Seat.GetScale3D()));
+	TurnOut = Out;
 	TurnHead->SetVisibility(true);
 }
 

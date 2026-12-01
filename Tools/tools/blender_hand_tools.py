@@ -384,7 +384,9 @@ def build_oilcan(M, label=None, cap=None, info=None, shoulder=None):
     objs = [can, stem, act, spout, straw, band, clip, spare]
     for o in objs:
         K.place(o, loc=(0, 0, -0.005))
-    return objs, info or {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True}
+    # The end of the straw, where the spray leaves it (Kit/DIOilSquirt draws the jet from this socket).
+    sockets = {"Nozzle": {"at": [0.116, 0.0, 0.1045], "x": [1, 0, 0], "z": [0, 0, 1]}}
+    return objs, info or {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True, "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -440,27 +442,10 @@ def build_multimeter(M):
     on_top = lambda c: c.z > pz - 0.0002
     K.paint_faces(panel, face, on_top)
     K.uv_planar(panel, "Label", (-pl / 2, pw / 2, 0), (0, -1, 0), (1, 0, 0), pw, pl, on_top)
-    # "12.6 V" in seven segments, standing 0.15 mm on the glass (digit up +x, reading along -y).
+    # (Its reading is drawn live by the game on the "Lcd" socket, just over the glass: Fix/UDIFixHands. It
+    # was "12.6 V" in seven segments baked into the model until 1 Dec 2026, which read the same whatever
+    # the meter was on: the person, "the meter seems to show 12.6 v all the time and doesnt respond".)
     segs = []
-    zz = pz - 0.0008 + 0.00015
-    def seg(cx, cy, horiz, length):
-        sx, sy = (0.0015, length) if horiz else (length, 0.0015)
-        segs.append(K.box("seg", (sx, sy, 0.0003), at=(cx, cy, zz - 0.00015), mat=M["seg"]))
-    shapes = {"1": "bc", "2": "abged", "6": "afgedc"}
-    for i, d in enumerate("126"):
-        y0 = 0.021 - i * 0.0135
-        hx, wy = 0.0085, 0.0045  # half height (x), half width (y)
-        pos = {"a": (0.052 + hx, y0, True), "g": (0.052, y0, True), "d": (0.052 - hx, y0, True),
-               "f": (0.052 + hx / 2, y0 + wy, False), "b": (0.052 + hx / 2, y0 - wy, False),
-               "e": (0.052 - hx / 2, y0 + wy, False), "c": (0.052 - hx / 2, y0 - wy, False)}
-        for sname in shapes[d]:
-            x, y, horiz = pos[sname]
-            seg(x, y, horiz, 0.0074 if horiz else 0.0072)
-    segs.append(K.box("dp", (0.0016, 0.0016, 0.0003), at=(0.052 - 0.0085, 0.021 - 0.0135 - 0.0071, zz - 0.00015), mat=M["seg"]))
-    for (x, y, horiz, l) in ((0.0535, -0.0225, False, 0.006), (0.0475, -0.0245, False, 0.006)):
-        pass
-    vee = K.extrude_outline("vee", [(0.0575, -0.0205), (0.0575, -0.0185), (0.0475, -0.0235), (0.0475, -0.0255), (0.0575, -0.0305), (0.0575, -0.0285), (0.049, -0.0245)], 0.0003, M["seg"], at=(0, 0, zz - 0.00015))
-    segs.append(vee)
     # The rotary switch with its pointer, and two buttons.
     dz = pz + 0.0001
     def knurl(t, h, r):
@@ -497,7 +482,9 @@ def build_multimeter(M):
         clipa = K.box("clip", (0.008, 0.007, 0.012), at=(-0.03, side * (W / 2 + 0.002), -0.004), mat=M["yellowrubber"], bev=0.002)
         clipb = K.box("clip", (0.008, 0.007, 0.012), at=(0.05, side * (W / 2 + 0.002), -0.004), mat=M["yellowrubber"], bev=0.002)
         leads += [plug, cable, probe, clipa, clipb]
-    return parts + leads, {"name": "Multimeter", "grip": "the middle of the meter", "lying": "face up"}
+    # The glass's middle, 0.2 mm over it: x out of the glass, z the digits' up (the meter's +x).
+    sockets = {"Lcd": {"at": [0.052, 0.0, round(pz - 0.0008 + 0.0002, 5)], "x": [0, 0, 1], "z": [1, 0, 0]}}
+    return parts + leads, {"name": "Multimeter", "grip": "the middle of the meter", "lying": "face up", "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------

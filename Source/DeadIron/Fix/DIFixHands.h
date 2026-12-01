@@ -9,7 +9,7 @@
 // (UDIKitComponent::ClaimAim; this ticks before both).
 //
 // Keys (mouse and keyboard):
-//   Left mouse, empty hands   a cap or the locker's lid off or on; the dipstick out or in; hold at the
+//   Left mouse, empty hands   a cap off or on, the locker's door open or shut; the dipstick out or in; hold at the
 //                             primer to pump it (a stroke every FixSpec PrimeBeat); hold at the stop
 //                             lever to work it; at the terminals with the booster on, its leads off
 //   E                         the same as a left click at a cap, lid or dipstick
@@ -35,6 +35,8 @@ class UCanvas;
 class UDIFixComponent;
 class UDIKitComponent;
 class USpotLightComponent;
+class UStaticMeshComponent;
+class UTextRenderComponent;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIFixHands : public UActorComponent
@@ -54,6 +56,11 @@ public:
 	static constexpr float HostNear = 400.f;
 	// How much nearer than it is a place on her claims the look (cm): its pivot lies inside the part it is on.
 	static constexpr float ClaimLead = 30.f;
+
+	// The multimeter in this machine's player's hand: what its screen shows now ("24.6", "0.0") and whether it
+	// is drawn on the meter's glass (for the tests).
+	FString MeterLcd() const { return MeterShown; }
+	bool MeterLcdShown() const { return MeterText.Num() > 0; }
 
 	// The owner's machine: the place on a truck being looked at now (None: nothing).
 	EDIServicePoint Aimed() const { return AimPoint; }
@@ -86,6 +93,12 @@ private:
 	bool bOrdered = false;
 	TArray<FString> Inset;
 	FString InsetTitle;
+	// The multimeter's screen, drawn on its "Lcd" socket while it's in hand (the reading, then "V DC" under it).
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTextRenderComponent>> MeterText;
+	TWeakObjectPtr<UStaticMeshComponent> MeterOn;
+	FString MeterShown;
+	void ShowMeter();
 	FDelegateHandle HudHandle;
 	void Local(float Dt);
 	// Carrying a drain tub, looking at the waste drum: tip it in (true while the drum is looked at).

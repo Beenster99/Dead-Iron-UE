@@ -25,7 +25,7 @@ static std::string ReadFile(const std::string& Path)
 static std::string Shown(const std::string& K)
 {
 	static const std::map<std::string, std::string> Names = {{"LeftMouseButton", "Left mouse"}, {"RightMouseButton", "Right mouse"},
-		{"MouseScrollUp", "Wheel up"}, {"MouseScrollDown", "Wheel down"}, {"LeftShift", "Left Shift"}, {"LeftControl", "Left Ctrl"},
+		{"MouseScrollUp", "Wheel up"}, {"MouseScrollDown", "Wheel down"}, {"LeftShift", "Left Shift"}, {"LeftControl", "Left Ctrl"}, {"Comma", ","}, {"Period", "."},
 		{"SpaceBar", "Space Bar"}, {"LeftBracket", "["}, {"RightBracket", "]"}, {"One", "1"}, {"Two", "2"}, {"Three", "3"}, {"Four", "4"},
 		{"Five", "5"}, {"Six", "6"}, {"Seven", "7"}, {"Eight", "8"}, {"Nine", "9"}, {"Zero", "0"}};
 	const auto It = Names.find(K);
@@ -113,7 +113,7 @@ int main()
 	SAYS(On(Ps, true, "{Steer}: steer"), "Left stick: steer", "steering is the left stick on a pad");
 	SAYS(On(Kb, true, "{Steer}: steer"), "A / D: steer", "and A / D on the keyboard");
 	SAYS(On(Ps, false, "{Backpack}: backpack"), "L1 + D-pad up: backpack", "the backpack is LB + D-pad up");
-	SAYS(On(Ps, false, "{ColourNext}: next colour"), "X: next colour", "no pad button: its key, the only way to do it");
+	SAYS(On(Ps, false, "{ColourNext}: next colour"), ".: next colour", "no pad button: its key, the only way to do it");
 	SAYS(On(Kb, false, "{NoSuchThing}"), "{NoSuchThing}", "an unknown token is left as written");
 
 	SIMTEST_SECTION("Caps: what each is drawn as");

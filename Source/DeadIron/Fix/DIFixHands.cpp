@@ -17,7 +17,11 @@
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "GameFramework/PlayerState.h"
 #include "Fix/DIFillerCap.h"
+#include "Fix/DIBatteryLocker.h"
 #include "Fix/DIFillerLook.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Sim/Fix/Locker.h"
 #include "Fix/DIFixComponent.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixSubsystem.h"
@@ -273,7 +277,61 @@ void UDIFixHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 			OnRep_Torch();
 		}
 	}
-	if (LocalPC()) Local(DeltaTime);
+	if (LocalPC())
+	{
+		Local(DeltaTime);
+		ShowMeter();
+	}
+}
+
+void UDIFixHands::ShowMeter()
+{
+	// The meter's model in hand (the hot bar's "multimeter"), with its screen's socket: draw the reading on it.
+	UDIKitComponent* K = Kit();
+	UStaticMeshComponent* M = K && K->InHand() == TEXT("multimeter") ? const_cast<UStaticMeshComponent*>(K->InHandMesh()) : nullptr;
+	const bool bShow = M && M->IsVisible() && M->GetStaticMesh() && M->GetStaticMesh()->FindSocket(TEXT("Lcd"));
+	// Its probes are on her terminals while it is aimed at them, her locker open and them in reach.
+	UDIFixComponent* F = AimFix.Get();
+	const bool bOn = K && !K->Carrying() && K->InHand() == TEXT("multimeter") && F && AimPoint == EDIServicePoint::Terminals &&
+		F->View().bLocker && F->Reachable(AimPoint).IsEmpty();
+	if (bOn)
+		if (UDIBatteryLocker* L = F->BatteryLocker()) L->Probed();
+	MeterShown = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(bOn, bOn ? double(F->View().Volts) : 0.0).c_str());
+	if (!bShow)
+	{
+		for (UTextRenderComponent* C : MeterText)
+			if (C) C->DestroyComponent();
+		MeterText.Reset();
+		MeterOn = nullptr;
+		return;
+	}
+	if (MeterOn.Get() != M || MeterText.Num() == 0)
+	{
+		for (UTextRenderComponent* C : MeterText)
+			if (C) C->DestroyComponent();
+		MeterText.Reset();
+		MeterOn = M;
+		// (The socket's x is out of the glass, its z the digits' up; the glass is 3.3 cm high, 6.4 cm wide.)
+		auto Make = [this, M](const FVector& At, float Size)
+		{
+			UTextRenderComponent* C = NewObject<UTextRenderComponent>(GetOwner());
+			C->SetupAttachment(M, TEXT("Lcd"));
+			C->SetRelativeLocation(At);
+			C->SetHorizontalAlignment(EHTA_Center);
+			C->SetVerticalAlignment(EVRTA_TextCenter);
+			C->SetWorldSize(Size);
+			C->SetTextRenderColor(FColor(22, 26, 22));
+			C->SetCastShadow(false);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetMobility(EComponentMobility::Movable);
+			C->RegisterComponent();
+			MeterText.Add(C);
+		};
+		Make(FVector(0.03, 0.0, 0.35), 1.7f);
+		Make(FVector(0.03, 1.6, -1.15), 0.55f);
+		MeterText[1]->SetText(FText::FromString(TEXT("V DC")));
+	}
+	MeterText[0]->SetText(FText::FromString(MeterShown));
 }
 
 // ---- the owner's machine ----
@@ -499,7 +557,7 @@ void UDIFixHands::Describe()
 	else if (IsCap(P))
 	{
 		const bool bOpen = CapOpen(V, P);
-		if (P == EDIServicePoint::Locker) Line += bOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: lift its lid");
+		if (P == EDIServicePoint::Locker) Line += bOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: drop its door open");
 		else if (P == EDIServicePoint::Dipstick) Line += bOpen ? TEXT(" (out)   Left mouse: put it back") : TEXT("   Left mouse: draw it out");
 		else if (P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug)
 			Line += bOpen ? TEXT(" (out)   Left mouse: screw the plug back in. Gear oil goes in here") : TEXT("   Left mouse: take the plug out to see the level");

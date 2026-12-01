@@ -442,16 +442,18 @@ def lean_to():
 
 
 def hardstanding():
-    """A concrete hardstanding in the yard: a slab 6 x 4 m with a cast edge, broom-finished, two saw-cut
-    joints across. Floor prop, 7 cm thick."""
+    """A concrete hardstanding across the shed's whole frontage (the person, 2026-12-01: "cover the whole
+    frontage of the shed and be flush with the ground - not raised"): 24.4 x 8 m, its broom-finished top
+    6 mm over the levelled yard (proud enough not to z-fight it, too little for a wheel or a boot to catch)
+    and 30 cm deep below it, so the ground's own small dips never show a side. Saw-cut joints every 4 m
+    across and one along. Origin on the yard's ground at the middle of the slab; its back edge (+z) meets
+    the shed's floor slab."""
     m = Mesh()
-    m.box("yard_concrete", (-3.0, 0.0, -2.0), (3.0, 0.07, 2.0))
-    m.box("yard_concrete_dark", (-3.04, 0.0, -2.04), (3.04, 0.05, -2.0))                                # the cast edge
-    m.box("yard_concrete_dark", (-3.04, 0.0, 2.0), (3.04, 0.05, 2.04))
-    m.box("yard_concrete_dark", (-3.04, 0.0, -2.0), (-3.0, 0.05, 2.0))
-    m.box("yard_concrete_dark", (3.0, 0.0, -2.0), (3.04, 0.05, 2.0))
-    for x in (-1.0, 1.0):
-        m.box("concrete_dark", (x - 0.004, 0.07, -1.98), (x + 0.004, 0.0705, 1.98))                    # joints
+    W, D, TOP = 12.2, 4.0, 0.006
+    m.box("yard_concrete", (-W, -0.30, -D), (W, TOP, D))
+    for x in (-8.0, -4.0, 0.0, 4.0, 8.0):
+        m.box("concrete_dark", (x - 0.004, TOP, -D + 0.02), (x + 0.004, TOP + 0.0006, D - 0.02))    # joints across
+    m.box("concrete_dark", (-W + 0.02, TOP + 0.0007, -0.004), (W - 0.02, TOP + 0.0013, 0.004))          # joint along
     return m
 
 

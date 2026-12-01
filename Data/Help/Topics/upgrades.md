@@ -46,7 +46,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Tyre rack** | £600 | Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed (needs the compressor) |
 | **Fourth wall and doors** | £1500 | The open front closed in, roller doors rolled up: bare steel in the shed takes four times as long to flash-rust |
 | **Lean-to** | £2500 | A roof on posts against the east wall: a dry place for another truck, where bare steel rusts four times slower |
-| **Hardstanding** | £1800 | A concrete slab in the yard by the front: firm in any weather, it never ruts or bogs |
+| **Hardstanding** | £1800 | Concrete across the whole front of the shed, flush with the yard: firm in any weather, it never ruts or bogs |
 | **Overhead travelling hoist** | £2500 | The hoist on its bridge, which runs the length of the shed, and its remote ([[overhead-hoist]]). Until it is bought the remote's cradle is empty |
 | **Inspection pit** | £3000 | The pit in the truck bay opened up ([[shed]]). Until then it is covered in chequer plate |
 | **Blasting room** | £4000 | The blast room behind the back wall opened up ([[blast-and-paint-rooms]]). Until then its doorway is boarded |

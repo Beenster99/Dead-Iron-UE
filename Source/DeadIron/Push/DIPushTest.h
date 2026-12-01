@@ -14,7 +14,10 @@
 //   small        her handbrake off: one person rolls her over a metre in the shed, no faster than a walk
 //   lean         meanwhile the avatar leans into her from the hips, both palms on her
 //   letgo        P again lets her go
-//   field        the Scout out in the field, handbrake off: she goes far less than in the shed
+//   yard         the Scout on the flat yard just outside the shed (firm ground), handbrake off: one person
+//                rolls her about as well as in the shed (at least half as far, over a metre)
+//   soft         the Scout out on soft ground: she still goes, a little and slowly (less than the yard),
+//                and the player is told it's heavy going
 //   big-alone    the Ranger back in the shed, handbrake off: one alone doesn't move her, told she wants two
 //   big-two      two of them lean on her (the guest, or the stand-in): she rolls
 // Guest: guest-push (it leans on the Ranger and sees her roll), guest-sees-lean (the host's avatar leans).
@@ -48,13 +51,13 @@ private:
 	bool bDone = false, bAll = true;
 	TWeakObjectPtr<ADITruck> Ranger, Scout;
 	TWeakObjectPtr<ADICharacter> Helper;
-	FVector ShedAt = FVector::ZeroVector, FieldAt = FVector::ZeroVector, FieldAt2 = FVector::ZeroVector;
+	FVector ShedAt = FVector::ZeroVector, FieldAt = FVector::ZeroVector, FieldAt2 = FVector::ZeroVector, YardAt = FVector::ZeroVector;
 	int32 Phase = 0;
 	double PhaseAt = 0.0, TwoSince = 0.0;
 	bool bHelperTried = false;
 	float ShedYaw = 0.f;
 	FVector From = FVector::ZeroVector;
-	double ShedMoved = 0.0, Top = 0.0;
+	double ShedMoved = 0.0, YardMoved = 0.0, Top = 0.0;
 	bool bSawPrompt = false, bLeanSeen = false, bGuestPushed = false, bGuestSaw = false;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
@@ -76,8 +79,10 @@ private:
 	// Host: a pawn stood behind her, facing her nose.
 	void StandBehind(APawn* P, const ADITruck* T, float Side = 0.f);
 	void SetHandbrake(ADITruck* T, bool bOn);
-	// Host: a clear place in the field (not the shed, not hard standing) for a truck, or false.
-	bool FindField(FVector& Out, const FVector* Not);
+	// Host: a clear, level place outside the shed for a truck (not within 15 m of Not or Not2), or false. Firm:
+	// the yard, within 30 m of the shed; Soft: soft ground further out; Any: anywhere out in the field.
+	enum class EGround : uint8 { Any, Firm, Soft };
+	bool FindField(FVector& Out, EGround Want, const FVector* Not = nullptr, const FVector* Not2 = nullptr);
 	// Stand behind her, press the Push key, wait for it to take: true once leaning (Phase/PhaseAt).
 	bool LeanOn(APawn* P, ADITruck* T, float Side = 0.f);
 	double Moved(const ADITruck* T) const;

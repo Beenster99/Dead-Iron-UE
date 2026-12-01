@@ -2038,18 +2038,17 @@
      "group": "yard",
      "label": "hardstanding",
      "loc": [
-      -700.0,
-      380.0,
-      5.2
+      0.0,
+      240.0,
+      0
      ],
      "on": "",
-     "overlap_ok": false,
+     "overlap_ok": true,
      "prop": "hardstanding",
      "set": "upgrades",
      "tags": [
       "DIFirmGround",
-      "DIUpgrade_hardstanding",
-      "DIStands"
+      "DIUpgrade_hardstanding"
      ],
      "yaw": 0.0
     },
@@ -5128,18 +5127,17 @@
      "group": "yard",
      "label": "hardstanding",
      "loc": [
-      -700.0,
-      380.0,
-      5.2
+      0.0,
+      240.0,
+      0
      ],
      "on": "",
-     "overlap_ok": false,
+     "overlap_ok": true,
      "prop": "hardstanding",
      "set": "upgrades",
      "tags": [
       "DIFirmGround",
-      "DIUpgrade_hardstanding",
-      "DIStands"
+      "DIUpgrade_hardstanding"
      ],
      "yaw": 0.0
     },
@@ -8216,18 +8214,17 @@
      "group": "yard",
      "label": "hardstanding",
      "loc": [
-      -700.0,
-      380.0,
-      5.2
+      0.0,
+      240.0,
+      0
      ],
      "on": "",
-     "overlap_ok": false,
+     "overlap_ok": true,
      "prop": "hardstanding",
      "set": "upgrades",
      "tags": [
       "DIFirmGround",
-      "DIUpgrade_hardstanding",
-      "DIStands"
+      "DIUpgrade_hardstanding"
      ],
      "yaw": 0.0
     },
