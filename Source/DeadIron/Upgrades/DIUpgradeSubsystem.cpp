@@ -26,7 +26,6 @@
 #include "Upgrades/DIUpgradeTest.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
-#include "Wet/DIWetSubsystem.h"
 #include "Workshop/DILoosePart.h"
 
 namespace
@@ -483,32 +482,6 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 		Say = Washed > 0 ? FString::Printf(TEXT("Washed %d part%s in the parts washer: clean metal, every mark showing."), Washed, Washed == 1 ? TEXT("") : TEXT("s"))
 		                 : TEXT("Lay a dirty part by the parts washer to wash it.");
 		return Washed > 0;
-	}
-	if (U->Use == "hose")
-	{
-		// The wash bay: the nearest truck within 8 m of the pressure washer or its hose is hosed down, all
-		// her mud off (the wetness system's dirt bands, which the mud coat follows on every machine).
-		ADITruck* Best = nullptr;
-		double BestD = 800.0;
-		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
-			for (ADITruck* T : Trucks->AllTrucks())
-			{
-				if (!IsValid(T)) continue;
-				for (AActor* A : L)
-				{
-					const double D = FVector::Dist2D(A->GetActorLocation(), T->GetActorLocation());
-					if (D < BestD) { BestD = D; Best = T; }
-				}
-			}
-		UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
-		if (!Best || !Wet || !Wet->HostHoseDown(Best))
-		{
-			Say = TEXT("Bring a truck up to the wash bay to hose her down.");
-			return false;
-		}
-		Say = TEXT("Hosed her down: the mud's off and she's dripping wet.");
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: hosed down %s at the wash bay"), *Best->GetName());
-		return true;
 	}
 	if (U->Use == "morning")
 	{

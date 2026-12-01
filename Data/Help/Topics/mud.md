@@ -22,7 +22,7 @@ Soft ground sticks to your tyres, and your tyres throw it at your truck.
 - Fresh mud is dark and wet. As it dries, the thin edges, the flicks and the film go pale first, while the thick middles stay dark and wet a while longer, so drying mud looks patchy.
 - Spin the wheels in a bog for a minute and she comes out properly caked. The tyres and wheels get mud all the way round, since they turn.
 - A ford washes it off below the water line, and rain rinses some off the top. Drive into deep water to clean her.
-- With the **wash-down bay** bought ([[upgrades]]), park her by the pressure washer at the back wall, look at it and click (**Left mouse** or **E**): the hose takes all her mud off and leaves her dripping.
+- With the **wash-down bay** bought ([[upgrades]]), wash her with the pressure washer: plug it in, take its gun and hold **Left mouse** to blast the mud off her. At 80% clean the rest comes off ([[pressure-washer]]).
 
 > Other trucks' tyres throw mud too. Keep back from a truck spinning in a bog.
 

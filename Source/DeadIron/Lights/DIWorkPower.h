@@ -105,7 +105,7 @@ public:
 	bool GenOutlet(const AActor* Gen, int32 Outlet, FVector& At, FRotator& Rot) const;
 	// Host: whether L's plug can go into wall socket S (Gen null) or Gen, and into which outlet; false and why if not.
 	bool CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, int32& Outlet, FString& Why) const;
-	// The same for anything with a 3-pin lead: a work light or a welder (Weld/ADIWelder).
+	// The same for anything with a 3-pin lead: a work light, a welder (Weld/ADIWelder) or a pressure washer (Washer/ADIPressureWasher).
 	bool CanPlugThing(const AActor* Thing, int32 S, const AActor* Gen, int32& Outlet, FString& Why) const;
 	// Out of the shed's open front, level (the shed frame's -Y; the level's -Y with no shed).
 	FVector OutOfShed() const;

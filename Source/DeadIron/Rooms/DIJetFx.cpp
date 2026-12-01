@@ -79,24 +79,24 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 {
 	if (!Sim) return;
 	// Another tool in hand: a new jet (what was in the air of the old one goes with it).
-	const DeadIronRooms::EJet Want = A.bOil ? DeadIronRooms::EJet::Oil : (A.bGrit ? DeadIronRooms::EJet::Grit : DeadIronRooms::EJet::Paint);
+	const DeadIronRooms::EJet Want = A.bWater ? DeadIronRooms::EJet::Water : A.bOil ? DeadIronRooms::EJet::Oil : (A.bGrit ? DeadIronRooms::EJet::Grit : DeadIronRooms::EJet::Paint);
 	if (A.bFiring && Want != Kind) Remake(Want);
+	const bool bGrit = Kind == DeadIronRooms::EJet::Grit, bWater = Kind == DeadIronRooms::EJet::Water, bOil = Kind == DeadIronRooms::EJet::Oil;
 	if (A.bFiring) Colour = A.Colour;
 	DeadIronRooms::JetSurface S;
 	S.bHit = A.bHit;
 	S.At = ToV3(A.At);
 	S.N = ToV3(A.Normal.GetSafeNormal());
-	S.Radius = 45.0;
+	S.Radius = bWater ? 60.0 : 45.0;
 	// The floor under the nozzle (the room's or the shed's): 1.6 m below the eye is near enough for dust.
-	Sim->FloorZ = A.Nozzle.Z - 135.0;
+	Sim->FloorZ = A.FloorZ > -1e8 ? A.FloorZ : A.Nozzle.Z - 135.0;
 	Sim->Step(FMath::Clamp<double>(Dt, 1e-4, 0.05), ToV3(A.Nozzle), ToV3(A.Dir.GetSafeNormal()), A.bFiring, S);
 	if (!bDrawn) return;
 
 	const FLinearColor Base = FLinearColor(Colour);
-	const bool bGrit = Kind == DeadIronRooms::EJet::Grit, bOil = Kind == DeadIronRooms::EJet::Oil;
-	// (Penetrating oil: amber drops, a fainter mist of it.)
-	const FLinearColor Dust = bGrit ? FLinearColor(0.62f, 0.57f, 0.49f) : (bOil ? FLinearColor(0.5f, 0.36f, 0.12f) : Base * 0.9f + FLinearColor(0.08f, 0.08f, 0.08f));
-	const FLinearColor Grit = bGrit ? FLinearColor(0.78f, 0.7f, 0.56f) : (bOil ? FLinearColor(0.56f, 0.37f, 0.08f) : Base);
+	// (Penetrating oil: amber drops, a fainter mist of it. Water: white streaks and a pale mist cloud.)
+	const FLinearColor Dust = bWater ? FLinearColor(0.88f, 0.91f, 0.94f) : bGrit ? FLinearColor(0.62f, 0.57f, 0.49f) : (bOil ? FLinearColor(0.5f, 0.36f, 0.12f) : Base * 0.9f + FLinearColor(0.08f, 0.08f, 0.08f));
+	const FLinearColor Grit = bWater ? FLinearColor(0.80f, 0.87f, 0.95f) : bGrit ? FLinearColor(0.78f, 0.7f, 0.56f) : (bOil ? FLinearColor(0.56f, 0.37f, 0.08f) : Base);
 	int32 NS = 0, NP = 0;
 	const int32 WasS = LastStreaks, WasP = LastPuffs;
 	for (const DeadIronRooms::Bit& B : Sim->Bits())
@@ -124,7 +124,7 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 			Puffs->SetCustomDataValue(NP, 0, Dust.R, false);
 			Puffs->SetCustomDataValue(NP, 1, Dust.G, false);
 			Puffs->SetCustomDataValue(NP, 2, Dust.B, false);
-			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : (bOil ? 0.25f : 0.35f)), false);
+			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : bWater ? 0.42f : bOil ? 0.25f : 0.35f), false);
 			++NP;
 		}
 	}

@@ -151,6 +151,25 @@ void FMudFling::Throw(const FMudWheelIn& W, FTread& T, bool bGlob, double Wet, d
 	++Stats.Thrown;
 }
 
+void FMudFling::Shed(const V3& Pos, const V3& Vel, bool bGlob, double Wet)
+{
+	std::vector<FMudBit>& Pool = bGlob ? GlobPool : SpeckPool;
+	int& Next = bGlob ? NextGlob : NextSpeck;
+	int& Live = bGlob ? GlobLive : SpeckLive;
+	FMudBit& B = Pool[size_t(Next)];
+	Next = (Next + 1) % int(Pool.size());
+	if (B.Life <= 0) ++Live;
+	B.Pos = Pos;
+	B.Vel = Vel;
+	const double U = Random();
+	// (Washed off, it comes away smaller than a tyre throws it: the jet breaks it up.)
+	B.Size = bGlob ? Cfg.GlobMin + (Cfg.GlobMax - Cfg.GlobMin) * 0.4 * U * U : Cfg.SpeckMin + (Cfg.SpeckMax - Cfg.SpeckMin) * U * U;
+	B.Life = Cfg.Life;
+	B.Wet = float(Wet);
+	B.Body = -3;
+	++Stats.Thrown;
+}
+
 void FMudFling::StepPool(std::vector<FMudBit>& Pool, int& Live, bool bGlob, double Dt, const std::function<double(double, double)>& Ground,
 	const std::vector<FMudBody*>& Bodies)
 {
@@ -165,7 +184,7 @@ void FMudFling::StepPool(std::vector<FMudBit>& Pool, int& Live, bool bGlob, doub
 		B.Vel.y -= G * Dt;
 		const V3 To = B.Pos + B.Vel * Dt;
 		bool bGone = B.Life <= 0;
-		for (size_t I = 0; I < Bodies.size() && !bGone; ++I)
+		for (size_t I = 0; I < Bodies.size() && !bGone && B.Body != -3; ++I)
 		{
 			FMudBody* Body = Bodies[I];
 			if (!Body || Body->Shape.Empty()) continue;
@@ -188,7 +207,7 @@ void FMudFling::StepPool(std::vector<FMudBit>& Pool, int& Live, bool bGlob, doub
 			// Mud landing hard on mud splashes: a few flecks thrown back up and on, low and wide, which
 			// spatter her sides low down (thickest at the sills, thinning up the panels).
 			const double Hit = B.Vel.Length();
-			if (Hit > Cfg.SplashFrom && B.Wet > 0.4f && B.Body != -2)
+			if (Hit > Cfg.SplashFrom && B.Wet > 0.4f && B.Body != -2 && B.Body != -3)
 			{
 				const int N = bGlob ? int(Cfg.SplashGlob + Random()) : (Random() < Cfg.SplashSpeck ? 1 : 0);
 				for (int K = 0; K < N; ++K) Splashes.push_back({B.Pos, B.Vel, B.Wet});

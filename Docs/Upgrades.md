@@ -61,7 +61,7 @@ On sale now (stage C0), with what each does in the game:
 | Job blackboard | £400 | | `job_blackboard` on the west wall: two more board cards live at once (`DealExtras::Open`; the cork has room for 15 notes) |
 | Telephone line and bell | £600 | | `phone_bell` over the parts book: board cards come twice as often (`DealExtras::EveryTimes`) |
 | CB set for each truck | £300 | Base CB | The cabs' sets (`UDIDirectorSubsystem::ShowCabSets`) shown, and `AtSet`/`InCabAway` true in a cab, only once it's bought (with no upgrades in a world, as before). No shed prop |
-| Wash-down bay | £2500 | | The pressure washer and hose, tagged: `use` "hose" soaks the nearest truck within 8 m and takes off all her mud (`UDIWetSubsystem::HostHoseDown`: every dirt band to its cleanest; the mud coat follows the bands on every machine) |
+| Wash-down bay | £2500 | | The pressure washer (`pressure_washer`, Tools/washer) and the wall hose that feeds it, tagged. The washer works itself (Docs/Washer.md): its 3-pin plug into a socket or generator, its gun taken from the holster, the jet held on a truck washes her where it hits; at 80% clean the rest comes off (`UDIWetSubsystem::HostHoseDown`) |
 
 No prop is there for show (the person, 2026-11-30: "everything we upgrade and buy must have a purpose and not just be decoration"): the bench's vice, toolbox, cans and sprays, the tool chest, the pillar drill, the ladder, the crowbar, and the free clutter (clock, power box, gas bottle, bin, boots, broom, sledgehammer, spade) were taken out of the shed's layout.
 
@@ -138,7 +138,7 @@ The save's `upgrades` section: the owned ids, one a line. An id a later build no
   and a later stage's refused; their props show with collision; the lamps, floodlights and stove light
   and the switch puts the lamps out; the jack is twice and the pump four times as fast by their props
   and not 100 m off, and the shed tools' and the dry places' boosts hold; every kit kept to hand is laid, and laid again 5 s after it's taken; the wireless
-  gives the forecast, the parts washer cleans a part and the wash bay hoses down a truck; at 22:00 the stove refuses with the guest away and waits to 7:00 with everyone
+  gives the forecast, the parts washer cleans a part and the wash bay's pressure washer stands ready with its machine (the washing itself is -DIWashTest's, Docs/Washer.md); at 22:00 the stove refuses with the guest away and waits to 7:00 with everyone
   there; the save's text loads back the same; the guest sees every one in its own shed. Lines
   `DI TEST PASS upgrades:<step>`; ends `UPGRADES TEST: PASS`.
 
