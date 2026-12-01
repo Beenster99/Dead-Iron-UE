@@ -181,13 +181,13 @@ float ADIHoistTest::BridgeWant() const
 
 FVector ADIHoistTest::WantOff() const
 {
-	// Parked roughly, as a player would: her front bumper 80 cm off the beam's line toward her nose (her
-	// back then clears the drums at the shed's back), her back bumper 40 cm off behind her, her engine's eye
-	// under it.
+	// Parked roughly, as a player would: each bumper 40 cm off the beam's line, out beyond it (nearer than
+	// that to the engine's eye than the bumper and the hook is for the engine: EyeBeforeBumper), her
+	// engine's eye under it.
 	const ADITruck* T = Her.Get();
 	if (!T) return FVector::ZeroVector;
 	const FVector Nose = (-T->DesignFrame().GetUnitAxis(EAxis::Y)).GetSafeNormal2D();
-	const float Cm = Target == ETarget::Front ? 80.f : Target == ETarget::Back ? -40.f : 0.f;
+	const float Cm = Target == ETarget::Front ? 40.f : Target == ETarget::Back ? -40.f : 0.f;
 	return Nose * Cm;
 }
 

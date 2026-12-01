@@ -46,9 +46,8 @@ eye comes within 50 cm of where the eye sits there. When several eyes are in rea
 block and its cylinder head sit one over the other), the hook takes the nearest one that can come out, and
 otherwise says what holds the nearest. A truck's front bumper taken off her takes no bridle. Over her
 engine bay the hook is for her engine, not her bumper (0.7.1: over a Wayfarer's open bonnet, right above
-her engine's eye, it offered her front bumper): a bumper in reach gives way to one of her eyes when that eye
-is in reach (it lifts out, or the prompt says what still holds it in), or when the hook is 30% or more of
-the way back from the bumper's middle to the eye, across the floor (`EyeBeforeBumper`).
+her engine's eye, it offered her front bumper): a bumper in reach gives way to one of her eyes when the
+hook, across the floor, is past halfway from the bumper's middle back to the eye, so nearer the eye (`EyeBeforeBumper`).
 
 - **An engine or gearbox by its lifting eye.** In a truck, once its bolts are out (Docs/Workshop.md), it lifts
   out (the same rules as the engine crane's hook); lying loose, it is picked up. Lowered onto its place in
@@ -99,7 +98,7 @@ OVERLOAD. A load of 2.5 times the rating tears the hook off.
 `Tools/hoist_test.ps1` (`-DIHoistTest`, `Hoist/DIHoistTest.h`) plays the Yard and the estate as a player
 would, with the real keys: takes the remote from its cradle, then for her back bumper, her front bumper
 and her engine's lifting eye in turn leaves the Ranger where she stands, runs the bridge to her with Page
-Up / Page Down (the hook's line left 40 and 80 cm off the bumpers, to try the reach), runs the trolley over
+Up / Page Down (the hook's line left 40 cm off each bumper, to try the reach), runs the trolley over
 the point, lets the hook down to a little way over it and hooks it with Left mouse. Each bumper: her wheels at that end come off the
 floor, she hangs still under 10 t, Down lets her down and Left mouse unhooks her. Her engine, bolted in as
 she comes: the hook meeting its eye says what still holds it (unbolted, it lifts it out); all the way

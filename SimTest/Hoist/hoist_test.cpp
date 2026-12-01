@@ -378,12 +378,15 @@ int main()
 		// A Wayfarer as she's drawn (glTF, facing +z): her engine's eye 1.05 m up at z 1.62, her front bumper's
 		// middle at z 2.2, 0.56 m up; her back bumper at z -2.7.
 		const V3 Eye(0, 1.05, 1.62), Front(0, 0.56, 2.2), Back(0, 0.56, -2.7);
-		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, false, Front, V3(0.1, 2.0, 1.75)), "the hook a metre over her engine's eye (out of its reach): the eye");
-		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, false, Front, V3(0, 1.9, 1.95)), "over her radiator, behind her front panel: the eye");
-		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, true, Front, V3(0, 1.3, 2.15)), "her eye in reach: the eye, though the bumper's nearer");
-		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, false, Front, V3(0, 1.2, 2.2)), "the hook over her front bumper: the bumper");
-		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, false, Front, V3(0.2, 1.0, 2.6)), "in front of her: the bumper");
-		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, false, Back, V3(0, 1.2, -2.5)), "over her back bumper, her engine far off: the bumper");
+		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, Front, V3(0.1, 2.0, 1.75)), "the hook a metre over her engine's eye (out of its reach): the eye");
+		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, Front, V3(0, 1.9, 1.85)), "over the front of her engine, nearer its eye than her bumper: the eye");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, Front, V3(0, 1.3, 2.05)), "just behind her front panel, nearer her bumper: the bumper");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, Front, V3(0, 1.2, 2.2)), "the hook over her front bumper: the bumper");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, Front, V3(0.2, 1.0, 2.6)), "in front of her: the bumper");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, Back, V3(0, 1.2, -2.5)), "over her back bumper, her engine far off: the bumper");
+		// A Ranger: her long nose, her engine's eye 1.73 m up at z 2.15, her front bumper's middle at z 3.5.
+		// The hoist test hooks her front bumper with the hook 40 cm back from it, a metre up.
+		SIMTEST_CHECK(!H::EyeBeforeBumper(V3(0, 1.73, 2.15), V3(0, 0.6, 3.5), V3(0, 1.6, 3.1)), "a Ranger, the hook 40 cm back from her front bumper: the bumper");
 	}
 
 	SIMTEST_SECTION("Every truck's bumpers within the hook's reach, parked roughly under the runway");

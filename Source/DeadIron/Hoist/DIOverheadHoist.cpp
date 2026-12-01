@@ -551,9 +551,9 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 	// come out, and otherwise says what holds the nearest.
 	FString Why;
 	double TakeDist = TNumericLimits<double>::Max(), WhyDist = TNumericLimits<double>::Max();
-	// Each truck's lifting eyes, and whether each is in reach: over her engine bay the hook is for her
-	// engine, not her bumper (EyeBeforeBumper).
-	TMap<const ADITruck*, TArray<TPair<FVector, bool>>> TruckEyes;
+	// Each truck's lifting eyes: over her engine bay the hook is for her engine, not her bumper
+	// (EyeBeforeBumper).
+	TMap<const ADITruck*, TArray<FVector>> TruckEyes;
 	if (W)
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		{
@@ -567,7 +567,7 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 				FVector Eye;
 				if (!M || !EyeOf(T->Kind(), N, M->GetComponentTransform(), Eye)) continue;
 				const bool bIn = InReachW(Eye, HookW, EyeR);
-				if (const ADITruck* EyeTruck = T->Truck()) TruckEyes.FindOrAdd(EyeTruck).Add(TPair<FVector, bool>(Eye, bIn));
+				if (const ADITruck* EyeTruck = T->Truck()) TruckEyes.FindOrAdd(EyeTruck).Add(Eye);
 				if (!bIn)
 				{
 					Near(Eye, EyeR, FString::Printf(TEXT("her %s's lifting eye"), *DIPartShapes::Label(T->Kind(), N).ToLower()));
@@ -620,12 +620,12 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 			const ERig R = RigNearDrawn(T, HookW);
 			// (A bumper gives way to her lifting eye when the hook is over her engine bay: it's brought on
 			// to the eye, or says what still holds it in.)
-			const TArray<TPair<FVector, bool>>* Eyes = TruckEyes.Find(T);
+			const TArray<FVector>* Eyes = TruckEyes.Find(T);
 			auto EyeFirst = [&](bool bFront) {
 				if (!Eyes) return false;
 				const DeadIronSim::V3 B = DITruckFrame::FromUnreal(BumperWorld(T, bFront)), K = DITruckFrame::FromUnreal(HookW);
-				for (const TPair<FVector, bool>& E : *Eyes)
-					if (DeadIronHoist::EyeBeforeBumper(DITruckFrame::FromUnreal(E.Key), E.Value, B, K)) return true;
+				for (const FVector& E : *Eyes)
+					if (DeadIronHoist::EyeBeforeBumper(DITruckFrame::FromUnreal(E), B, K)) return true;
 				return false;
 			};
 			if (R == ERig::None || ((R == ERig::Front || R == ERig::Rear) && EyeFirst(R == ERig::Front)))
