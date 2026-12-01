@@ -1,53 +1,5 @@
 {
  "tools": {
-  "airCoupling": {
-   "id": "airCoupling",
-   "name": "Air line palm coupling",
-   "kg": 0.6,
-   "texture": 1024,
-   "lod0": "airCoupling/airCoupling_LOD0.glb",
-   "lod1": "airCoupling/airCoupling_LOD1.glb",
-   "lod2": "airCoupling/airCoupling_LOD2.glb",
-   "triangles": [
-    1352,
-    676,
-    270
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.12,
-     -0.035,
-     -0.019
-    ],
-    "max": [
-     0.26,
-     0.037,
-     0.019
-    ]
-   },
-   "grip": "its hose",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.015,
-    "wide": 0.015,
-    "round": 0.015
-   }
-  },
   "batteries": {
    "id": "batteries",
    "name": "Charged batteries",
@@ -195,32 +147,32 @@
     "loose": 0.006
    }
   },
-  "cranePump": {
-   "id": "cranePump",
-   "name": "Crane hydraulic pump",
-   "kg": 11.0,
+  "clipboard": {
+   "id": "clipboard",
+   "name": "Clipboard",
+   "kg": 0.4,
    "texture": 1024,
-   "lod0": "cranePump/cranePump_LOD0.glb",
-   "lod1": "cranePump/cranePump_LOD1.glb",
-   "lod2": "cranePump/cranePump_LOD2.glb",
+   "lod0": "clipboard/clipboard_LOD0.glb",
+   "lod1": "clipboard/clipboard_LOD1.glb",
+   "lod2": "clipboard/clipboard_LOD2.glb",
    "triangles": [
-    1380,
-    690,
-    276
+    1716,
+    858,
+    342
    ],
    "bounds_blender_m": {
     "min": [
-     -0.1,
-     -0.125,
-     -0.06
+     -0.375,
+     -0.115,
+     -0.016
     ],
     "max": [
-     0.235,
-     0.082,
-     0.065
+     0.01,
+     0.115,
+     0.007
     ]
    },
-   "grip": "its inlet's hose tail",
+   "grip": "its carry handle",
    "zFighting": 0,
    "hold": {
     "mid": [
@@ -229,18 +181,18 @@
      0.0
     ],
     "along": [
-     1.0,
      0.0,
+     1.0,
      0.0
     ],
     "palm": [
      0.0,
-     -1.0,
-     0.0
+     0.0,
+     1.0
     ],
-    "half": 0.017,
-    "wide": 0.017,
-    "round": 0.017
+    "half": 0.0072,
+    "wide": 0.0072,
+    "round": 0.0072
    }
   },
   "dispersant": {
@@ -482,102 +434,6 @@
     "wide": 0.047,
     "round": 0.012,
     "loose": 0.016
-   }
-  },
-  "kitFuse": {
-   "id": "kitFuse",
-   "name": "In-line fuse holder",
-   "kg": 0.05,
-   "texture": 1024,
-   "lod0": "kitFuse/kitFuse_LOD0.glb",
-   "lod1": "kitFuse/kitFuse_LOD1.glb",
-   "lod2": "kitFuse/kitFuse_LOD2.glb",
-   "triangles": [
-    900,
-    450,
-    180
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.07,
-     -0.037,
-     -0.0196
-    ],
-    "max": [
-     0.171,
-     0.037,
-     0.014
-    ]
-   },
-   "grip": "its body",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.014,
-    "wide": 0.014,
-    "round": 0.014
-   }
-  },
-  "legValve": {
-   "id": "legValve",
-   "name": "Leg control valve",
-   "kg": 3.5,
-   "texture": 1024,
-   "lod0": "legValve/legValve_LOD0.glb",
-   "lod1": "legValve/legValve_LOD1.glb",
-   "lod2": "legValve/legValve_LOD2.glb",
-   "triangles": [
-    648,
-    324,
-    128
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.07,
-     -0.035,
-     -0.075
-    ],
-    "max": [
-     0.348,
-     0.053,
-     0.015
-    ]
-   },
-   "grip": "its lever's knob",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.013,
-    "wide": 0.013,
-    "round": 0.013
    }
   },
   "multimeter": {
@@ -870,54 +726,6 @@
     "trigger": 0.033
    }
   },
-  "ptoSelector": {
-   "id": "ptoSelector",
-   "name": "PTO selector fork",
-   "kg": 1.2,
-   "texture": 1024,
-   "lod0": "ptoSelector/ptoSelector_LOD0.glb",
-   "lod1": "ptoSelector/ptoSelector_LOD1.glb",
-   "lod2": "ptoSelector/ptoSelector_LOD2.glb",
-   "triangles": [
-    1476,
-    738,
-    294
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.14,
-     -0.06,
-     -0.1098
-    ],
-    "max": [
-     0.2,
-     0.06,
-     0.017
-    ]
-   },
-   "grip": "its rod",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.012,
-    "wide": 0.012,
-    "round": 0.012
-   }
-  },
   "pump": {
    "id": "pump",
    "name": "Foot pump",
@@ -1016,54 +824,6 @@
     "round": 0.027
    }
   },
-  "ramSeals": {
-   "id": "ramSeals",
-   "name": "Crane ram seal kit",
-   "kg": 0.5,
-   "texture": 1024,
-   "lod0": "ramSeals/ramSeals_LOD0.glb",
-   "lod1": "ramSeals/ramSeals_LOD1.glb",
-   "lod2": "ramSeals/ramSeals_LOD2.glb",
-   "triangles": [
-    2736,
-    1368,
-    546
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.079,
-     -0.037,
-     -0.0386
-    ],
-    "max": [
-     0.103,
-     0.037,
-     0.037
-    ]
-   },
-   "grip": "its tin",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.034,
-    "wide": 0.034,
-    "round": 0.034
-   }
-  },
   "screwdriver": {
    "id": "screwdriver",
    "name": "Screwdriver",
@@ -1110,54 +870,6 @@
     "half": 0.0148,
     "wide": 0.0148,
     "round": 0.0148
-   }
-  },
-  "shearPin": {
-   "id": "shearPin",
-   "name": "Winch shear pins",
-   "kg": 0.2,
-   "texture": 1024,
-   "lod0": "shearPin/shearPin_LOD0.glb",
-   "lod1": "shearPin/shearPin_LOD1.glb",
-   "lod2": "shearPin/shearPin_LOD2.glb",
-   "triangles": [
-    1776,
-    888,
-    354
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.075,
-     -0.018,
-     -0.018
-    ],
-    "max": [
-     0.164,
-     0.018,
-     0.018
-    ]
-   },
-   "grip": "its tube",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.015,
-    "wide": 0.015,
-    "round": 0.015
    }
   },
   "shovel": {
@@ -1358,54 +1070,6 @@
     "trigger": 0.033
    }
   },
-  "sprocketRing": {
-   "id": "sprocketRing",
-   "name": "Sprocket ring",
-   "kg": 32.0,
-   "texture": 2048,
-   "lod0": "sprocketRing/sprocketRing_LOD0.glb",
-   "lod1": "sprocketRing/sprocketRing_LOD1.glb",
-   "lod2": "sprocketRing/sprocketRing_LOD2.glb",
-   "triangles": [
-    3440,
-    1720,
-    688
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.3231,
-     -0.3176,
-     -0.1075
-    ],
-    "max": [
-     0.3236,
-     0.3249,
-     0.016
-    ]
-   },
-   "grip": "its lifting bar",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.016,
-    "wide": 0.016,
-    "round": 0.016
-   }
-  },
   "strap": {
    "id": "strap",
    "name": "Tree strap and block",
@@ -1452,54 +1116,6 @@
     "half": 0.04,
     "wide": 0.0375,
     "round": 0.006
-   }
-  },
-  "tensioner": {
-   "id": "tensioner",
-   "name": "Track tensioner",
-   "kg": 9.0,
-   "texture": 1024,
-   "lod0": "tensioner/tensioner_LOD0.glb",
-   "lod1": "tensioner/tensioner_LOD1.glb",
-   "lod2": "tensioner/tensioner_LOD2.glb",
-   "triangles": [
-    2288,
-    1144,
-    456
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.275,
-     -0.0425,
-     -0.04
-    ],
-    "max": [
-     0.36,
-     0.0425,
-     0.088
-    ]
-   },
-   "grip": "its ram's body",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.034,
-    "wide": 0.034,
-    "round": 0.034
    }
   },
   "torch": {
@@ -1551,54 +1167,6 @@
     "loose": 0.004
    }
   },
-  "towEye": {
-   "id": "towEye",
-   "name": "Towing eye",
-   "kg": 6.0,
-   "texture": 1024,
-   "lod0": "towEye/towEye_LOD0.glb",
-   "lod1": "towEye/towEye_LOD1.glb",
-   "lod2": "towEye/towEye_LOD2.glb",
-   "triangles": [
-    1836,
-    918,
-    366
-   ],
-   "bounds_blender_m": {
-    "min": [
-     -0.128,
-     -0.06,
-     -0.06
-    ],
-    "max": [
-     0.223,
-     0.06,
-     0.06
-    ]
-   },
-   "grip": "its shank",
-   "zFighting": 0,
-   "hold": {
-    "mid": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "along": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "palm": [
-     0.0,
-     -1.0,
-     0.0
-    ],
-    "half": 0.022,
-    "wide": 0.022,
-    "round": 0.022
-   }
-  },
   "trackLink": {
    "id": "trackLink",
    "name": "Track link and pin",
@@ -1647,32 +1215,32 @@
     "round": 0.016
    }
   },
-  "trailerPlug": {
-   "id": "trailerPlug",
-   "name": "Seven-pin trailer plug",
-   "kg": 0.4,
+  "tensioner": {
+   "id": "tensioner",
+   "name": "Track tensioner",
+   "kg": 9.0,
    "texture": 1024,
-   "lod0": "trailerPlug/trailerPlug_LOD0.glb",
-   "lod1": "trailerPlug/trailerPlug_LOD1.glb",
-   "lod2": "trailerPlug/trailerPlug_LOD2.glb",
+   "lod0": "tensioner/tensioner_LOD0.glb",
+   "lod1": "tensioner/tensioner_LOD1.glb",
+   "lod2": "tensioner/tensioner_LOD2.glb",
    "triangles": [
-    1420,
-    710,
-    284
+    2288,
+    1144,
+    456
    ],
    "bounds_blender_m": {
     "min": [
-     -0.206,
-     -0.027,
-     -0.0675
+     -0.275,
+     -0.0425,
+     -0.04
     ],
     "max": [
-     0.102,
-     0.066,
-     0.033
+     0.36,
+     0.0425,
+     0.088
     ]
    },
-   "grip": "its body",
+   "grip": "its ram's body",
    "zFighting": 0,
    "hold": {
     "mid": [
@@ -1690,37 +1258,37 @@
      -1.0,
      0.0
     ],
-    "half": 0.021,
-    "wide": 0.021,
-    "round": 0.021
+    "half": 0.034,
+    "wide": 0.034,
+    "round": 0.034
    }
   },
-  "winchCable": {
-   "id": "winchCable",
-   "name": "Winch cable",
-   "kg": 28.0,
+  "sprocketRing": {
+   "id": "sprocketRing",
+   "name": "Sprocket ring",
+   "kg": 32.0,
    "texture": 2048,
-   "lod0": "winchCable/winchCable_LOD0.glb",
-   "lod1": "winchCable/winchCable_LOD1.glb",
-   "lod2": "winchCable/winchCable_LOD2.glb",
+   "lod0": "sprocketRing/sprocketRing_LOD0.glb",
+   "lod1": "sprocketRing/sprocketRing_LOD1.glb",
+   "lod2": "sprocketRing/sprocketRing_LOD2.glb",
    "triangles": [
-    20208,
-    10104,
-    4040
+    3440,
+    1720,
+    688
    ],
    "bounds_blender_m": {
     "min": [
-     -0.09,
-     -0.17,
-     -0.17
+     -0.3231,
+     -0.3176,
+     -0.1075
     ],
     "max": [
-     0.52,
-     0.17,
-     0.17
+     0.3236,
+     0.3249,
+     0.016
     ]
    },
-   "grip": "its spool's carrying bar",
+   "grip": "its lifting bar",
    "zFighting": 0,
    "hold": {
     "mid": [
@@ -1741,6 +1309,54 @@
     "half": 0.016,
     "wide": 0.016,
     "round": 0.016
+   }
+  },
+  "shearPin": {
+   "id": "shearPin",
+   "name": "Winch shear pins",
+   "kg": 0.2,
+   "texture": 1024,
+   "lod0": "shearPin/shearPin_LOD0.glb",
+   "lod1": "shearPin/shearPin_LOD1.glb",
+   "lod2": "shearPin/shearPin_LOD2.glb",
+   "triangles": [
+    1776,
+    888,
+    354
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.075,
+     -0.018,
+     -0.018
+    ],
+    "max": [
+     0.164,
+     0.018,
+     0.018
+    ]
+   },
+   "grip": "its tube",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.015,
+    "wide": 0.015,
+    "round": 0.015
    }
   },
   "winchClutch": {
@@ -1791,6 +1407,54 @@
     "round": 0.019
    }
   },
+  "winchCable": {
+   "id": "winchCable",
+   "name": "Winch cable",
+   "kg": 28.0,
+   "texture": 2048,
+   "lod0": "winchCable/winchCable_LOD0.glb",
+   "lod1": "winchCable/winchCable_LOD1.glb",
+   "lod2": "winchCable/winchCable_LOD2.glb",
+   "triangles": [
+    20208,
+    10104,
+    4040
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.09,
+     -0.17,
+     -0.17
+    ],
+    "max": [
+     0.52,
+     0.17,
+     0.17
+    ]
+   },
+   "grip": "its spool's carrying bar",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.016,
+    "wide": 0.016,
+    "round": 0.016
+   }
+  },
   "winchSolenoid": {
    "id": "winchSolenoid",
    "name": "Winch solenoid pack",
@@ -1837,6 +1501,390 @@
     "half": 0.015,
     "wide": 0.015,
     "round": 0.015
+   }
+  },
+  "ptoSelector": {
+   "id": "ptoSelector",
+   "name": "PTO selector fork",
+   "kg": 1.2,
+   "texture": 1024,
+   "lod0": "ptoSelector/ptoSelector_LOD0.glb",
+   "lod1": "ptoSelector/ptoSelector_LOD1.glb",
+   "lod2": "ptoSelector/ptoSelector_LOD2.glb",
+   "triangles": [
+    1476,
+    738,
+    294
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.14,
+     -0.06,
+     -0.1098
+    ],
+    "max": [
+     0.2,
+     0.06,
+     0.017
+    ]
+   },
+   "grip": "its rod",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.012,
+    "wide": 0.012,
+    "round": 0.012
+   }
+  },
+  "ramSeals": {
+   "id": "ramSeals",
+   "name": "Crane ram seal kit",
+   "kg": 0.5,
+   "texture": 1024,
+   "lod0": "ramSeals/ramSeals_LOD0.glb",
+   "lod1": "ramSeals/ramSeals_LOD1.glb",
+   "lod2": "ramSeals/ramSeals_LOD2.glb",
+   "triangles": [
+    2736,
+    1368,
+    546
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.079,
+     -0.037,
+     -0.0386
+    ],
+    "max": [
+     0.103,
+     0.037,
+     0.037
+    ]
+   },
+   "grip": "its tin",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.034,
+    "wide": 0.034,
+    "round": 0.034
+   }
+  },
+  "cranePump": {
+   "id": "cranePump",
+   "name": "Crane hydraulic pump",
+   "kg": 11.0,
+   "texture": 1024,
+   "lod0": "cranePump/cranePump_LOD0.glb",
+   "lod1": "cranePump/cranePump_LOD1.glb",
+   "lod2": "cranePump/cranePump_LOD2.glb",
+   "triangles": [
+    1380,
+    690,
+    276
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1,
+     -0.125,
+     -0.06
+    ],
+    "max": [
+     0.235,
+     0.082,
+     0.065
+    ]
+   },
+   "grip": "its inlet's hose tail",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.017,
+    "wide": 0.017,
+    "round": 0.017
+   }
+  },
+  "legValve": {
+   "id": "legValve",
+   "name": "Leg control valve",
+   "kg": 3.5,
+   "texture": 1024,
+   "lod0": "legValve/legValve_LOD0.glb",
+   "lod1": "legValve/legValve_LOD1.glb",
+   "lod2": "legValve/legValve_LOD2.glb",
+   "triangles": [
+    648,
+    324,
+    128
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.07,
+     -0.035,
+     -0.075
+    ],
+    "max": [
+     0.348,
+     0.053,
+     0.015
+    ]
+   },
+   "grip": "its lever's knob",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.013,
+    "wide": 0.013,
+    "round": 0.013
+   }
+  },
+  "trailerPlug": {
+   "id": "trailerPlug",
+   "name": "Seven-pin trailer plug",
+   "kg": 0.4,
+   "texture": 1024,
+   "lod0": "trailerPlug/trailerPlug_LOD0.glb",
+   "lod1": "trailerPlug/trailerPlug_LOD1.glb",
+   "lod2": "trailerPlug/trailerPlug_LOD2.glb",
+   "triangles": [
+    1420,
+    710,
+    284
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.206,
+     -0.027,
+     -0.0675
+    ],
+    "max": [
+     0.102,
+     0.066,
+     0.033
+    ]
+   },
+   "grip": "its body",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.021,
+    "wide": 0.021,
+    "round": 0.021
+   }
+  },
+  "towEye": {
+   "id": "towEye",
+   "name": "Towing eye",
+   "kg": 6.0,
+   "texture": 1024,
+   "lod0": "towEye/towEye_LOD0.glb",
+   "lod1": "towEye/towEye_LOD1.glb",
+   "lod2": "towEye/towEye_LOD2.glb",
+   "triangles": [
+    1836,
+    918,
+    366
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.128,
+     -0.06,
+     -0.06
+    ],
+    "max": [
+     0.223,
+     0.06,
+     0.06
+    ]
+   },
+   "grip": "its shank",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.022,
+    "wide": 0.022,
+    "round": 0.022
+   }
+  },
+  "airCoupling": {
+   "id": "airCoupling",
+   "name": "Air line palm coupling",
+   "kg": 0.6,
+   "texture": 1024,
+   "lod0": "airCoupling/airCoupling_LOD0.glb",
+   "lod1": "airCoupling/airCoupling_LOD1.glb",
+   "lod2": "airCoupling/airCoupling_LOD2.glb",
+   "triangles": [
+    1352,
+    676,
+    270
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.12,
+     -0.035,
+     -0.019
+    ],
+    "max": [
+     0.26,
+     0.037,
+     0.019
+    ]
+   },
+   "grip": "its hose",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.015,
+    "wide": 0.015,
+    "round": 0.015
+   }
+  },
+  "kitFuse": {
+   "id": "kitFuse",
+   "name": "In-line fuse holder",
+   "kg": 0.05,
+   "texture": 1024,
+   "lod0": "kitFuse/kitFuse_LOD0.glb",
+   "lod1": "kitFuse/kitFuse_LOD1.glb",
+   "lod2": "kitFuse/kitFuse_LOD2.glb",
+   "triangles": [
+    900,
+    450,
+    180
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.07,
+     -0.037,
+     -0.0196
+    ],
+    "max": [
+     0.171,
+     0.037,
+     0.014
+    ]
+   },
+   "grip": "its body",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.014,
+    "wide": 0.014,
+    "round": 0.014
    }
   }
  },

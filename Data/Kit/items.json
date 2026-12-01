@@ -29,6 +29,7 @@
     { "id": "shovel",      "name": "Shovel",             "category": "kit", "size": "large", "kg": 3,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "strap",       "name": "Tree strap and block","category": "kit", "size": "large", "kg": 12, "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "hoistRemote", "name": "Hoist remote",       "category": "equipment", "size": "small", "kg": 0.6, "owner": "hoist", "actor": "/Script/DeadIron.DIHoistRemote" },
+    { "id": "clipboard", "name": "Clipboard",            "category": "equipment", "size": "small", "kg": 0.4, "owner": "diagnosis", "actor": "/Script/DeadIron.DIClipboard" },
     { "id": "kineticRope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "plate",       "name": "Steel plate",        "category": "supply", "size": "medium", "kg": 1.1, "owner": "weld" },
     { "id": "drainTub",    "name": "Drain tub",          "category": "equipment", "size": "large", "kg": 1.4, "density": 0.95, "capacity": 20, "empty": true, "owner": "fix", "actor": "/Script/DeadIron.DIDrainTub" },

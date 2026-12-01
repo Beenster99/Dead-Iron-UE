@@ -106,6 +106,110 @@ must end "nothing" on every card. It prints how many questions the cards took (D
 we ask" and what each answer leaves in; one page, so it never outranks the hand-written topics in search). The Help CI runs it with `--check`, so the board and help can't disagree.
 Suspects' names are their Fix/Diagnosis rows' (`Name`), which keep their `## ` headings (diagnosis_test).
 
+### The board in the shed (stage D1)
+
+**The models** (Blender scripts, committed with their .glb; no engine shapes): the whiteboard,
+`Tools/diagnosis/blender_board.py` → `Data/Diagnosis/Models/fault_board.glb` (1.5 x 1.0 m white enamel in a
+brushed aluminium frame, grey corner caps, a navy header strip, a pen tray with three markers and an eraser,
+two wall brackets, and a steel hook on the wall at its right). It is a shed prop (`fault_board`, set
+`diagnosis` in `Tools/shed/make_layout.py`), placed on the yard shed's west wall in `Data/Shed/layout.json`
+(tag `DIDiagnosisBoard`; the estate inherits the yard's shed) and imported by `Tools/shed/ue_shed.py`. The
+clipboard is a kit thing, `clipboard` in `Data/Kit/items.json` (equipment, small, actor
+`Diagnosis/DIClipboard`), modelled with the hand tools (`Tools/tools/blender_hand_tools.py build_clipboard`:
+hardboard, a printed job card, spring clip, pencil and a moulded carry handle it's held and hung by; its
+hold in `HOLDS`, its view in `Sim/Avatar/ToolGrip`, checked by grip_test).
+
+**The board's state** (`Sim/Diagnosis/Board.h`, plain C++, `SimTest/Diagnosis/board_test`): the bay the
+drop-down points at (1-4; bay 3 is the truck bay over the pit, 1 and 2 west of it, 4 east), guided or whole
+chart, a card for every truck that has had one (kept under her name, so it follows her between bays and onto
+the clipboard), and the casebook (the last 200 faults put right: kind, symptom, fault, who worked it, how
+many answers and how many of them by tests). It changes only by one-line commands (`bay`, `mode`,
+`symptom`, `answer`, `clear`, `skip`, `fixed`, `drop`), checked against the charts; `Save`/`Load` carry the
+whole board as text.
+
+**In the game** (`Source/DeadIron/Diagnosis`):
+
+- `UDIDiagnosisSubsystem` reads the charts from `Data/Diagnosis` (staged as files), holds the board on the
+  host, applies players' commands (`HostApply`, writing who answered and when) and tests' answers
+  (`HostTestAnswer`, D2), saves it (section `diagnosis`) and sends it as text in `ADIDiagnosisState` (with the
+  host's name for each truck, since a guest's copy has its own). It finds the truck in a bay from the
+  `DITruckBay` actor (bays 3 m wide side by side), and hangs the clipboard on the hook at the start.
+- `ADIDiagnosisBoardView` writes on the whiteboard, on every machine: FAULT FINDING and `[ BAY n v ]` on the
+  header, then the bay's truck and what she does, the question being asked or what was found, the answers
+  so far with who gave them, and what is still suspected.
+- `UDIDiagnosisHands` (every character): looking at the board within 2.6 m, Interact (left mouse or E, pad A)
+  opens `SDIDiagnosisPanel`; with the clipboard in hand within 6 m of a truck (away from the board) it opens
+  her card instead (the press doesn't also put the clipboard down). The host takes a command only from a
+  player within 6 m of the board, or, for a card, from one holding the clipboard by that truck; the drop-down
+  and the view mode are the board's alone.
+- `SDIDiagnosisPanel`: the header (the bay drop-down, one question at a time or the whole chart, the
+  casebook), then the card: pick what she does; the question with why we ask it and where, a button per
+  answer and "can't do this now"; found, with "fixed it: try her again"; nothing on this chart; several the
+  tests can't tell apart. Under it the answers so far (each can be taken back) and what's in and out.
+- `ADIClipboard`: put down within 70 cm of the hook, it hangs itself back on it.
+
+**The check:** `Tools/diagnosis/diagnosis_test.ps1` (two copies, `-DIDiagnosisTest=host|guest`,
+`Diagnosis/DIDiagnosisTest.h`): the two work a flat-battery card on the Ranger in bay 3, a question each in
+turn, both see it found, then the casebook, the save, the clipboard's card by the truck and the clipboard
+back on its hook.
+
+### Tests fill themselves in (stage D2)
+
+A test a player really does on a truck writes its own answer on her card, read from her state as it is at
+that moment with the same observers and classifiers the solver uses (`Sim/Diagnosis/Recorder.h`, plain C++),
+so the board and its proof can't disagree. Never her fault list. The answer carries who did it and is marked
+as written by a test; a hand-typed answer can still change it, and the same test again only writes when it
+reads differently.
+
+| Test on her | Writes | How |
+| --- | --- | --- |
+| The multimeter's probes on her terminals (locker open) a moment, not cranking | `volts-rest` | `UDIDiagnosisHands` watches the fix hands' aim; after 1 s it tells the host (`ServerLooked`), which checks the player is by her with the tool and calls `HostLookedAt` |
+| A look at the glass bowl (drain tap), hands empty, bonnet up | `bowl` | same |
+| A hand on her starter (or the dispersant at it), bonnet up | `starter-damp` | same |
+| A look in her tank with the filler cap off | `tank` | same |
+| The foot pump's gauge on every one of her tyres in turn | `tyres-look` (the worst) | same, once every wheel has had it |
+| A stroke of the primer with the bleed screw open | `bleed` | `UDIFixHands::ServerPrime` → `HostBled` |
+| A crank of a good few seconds (or till she fires), then 3 s to settle | `crank`, `smoke-crank`; `volts-crank` if a meter was on her terminals all the while | `CrankWatch` per truck in the subsystem's tick, fed her starter; a tap of the key (under 4 s, not fired) says nothing |
+| Her spark plugs out in the hand (Workshop) | `plug-look`: "fouled" at the first fouled one, "clean" once every one has been out clean | `UDIWorkshopHands::ServerTakeOff` → `HostPartOut` (`PlugWatch`) |
+| A burnt-out glow plug out in the hand | `glow-test` "dead" | same |
+
+Under each question the panel says what to do on her for it to write itself in (`TestOnHer`). The rest
+(the bar on the pulley, compression, a drive...) are answered by hand.
+
+**The proof:** `SimTest/Diagnosis/recorder_test` works every chart card on every kind doing the tests the
+board asks for: every answer a test writes agrees with the solver's observer, every card is still found, and
+117 of 245 cards are solved with no typed answer at all (the Ranger's flat batteries among them). In the game
+the host's half of `diagnosis_test.ps1` flattens the Ranger's batteries, begins a new card, and the meter on
+her terminals, a hand on her starter and one crank find the flat batteries with nothing typed
+(`diag:tests-wrote`, `diag:found-by-tests`).
+
+### Learning and depth (stage D6)
+
+- **Why we ask:** every check carries `why` in the charts; the panel shows it under each question, in
+  guided and whole-chart mode alike (D1), with where, the tool and how the test writes itself in (D2).
+- **The casebook** (D1): every fault put right with "Fixed it", newest first, from the panel's header.
+- **Guided or whole chart** (D1): `mode` on the board; guided is the default.
+- **Several faults at once:** "Fixed it: try her again" clears the answers and strikes that suspect off
+  (`Card::FixedAndAgain`), so the card goes on with what is left. When no suspect fits every answer,
+  `Evaluate` names the **likeliest** (`CardView::Likely`: the suspect that explains most of what was found
+  wrong, fewest answers against it) and the panel offers "Fixed it: try her again" for it; the whiteboard
+  writes MORE THAN ONE FAULT? Proof: `SimTest/Diagnosis/several_test` deals three faults at once on the Ranger
+  (three sets: batteries, tank and stop; damp starter, water in the filter and tank; batteries, filter and
+  stop), answers every question from what she shows, and puts right each fault the card names: every one is
+  real, all three are cleared one a round, and then she starts.
+- **Faults that come and go:** a suspect with `comesAndGoes` lists the check's ok answer among those it can
+  give, so a sound reading never clears it; `ShowsAt` counts a check where it can read otherwise, so the
+  board still asks there, and while one is in (`CardView::bComesAndGoes`) the panel says to do the test again
+  when she's playing up. (several_test checks a chart of its own with one.)
+- **Diagnosis-only contracts:** `diagnose` in `Data/Contracts/types.json` ("Find what's wrong", tier 2,
+  £160) dealt by the director (`Data/Director/director.json`: on the track, from the board or the CB, the
+  fix-on-site conditions plus flat batteries and a dry tank) with the goal `custom:diagnosed`, which
+  `UDIDiagnosisSubsystem::HostDiagnosed` answers: her card has found a fault and it's one she really has.
+  That is the contract's own check on the host; the board never reads her faults, and there is no bonus for
+  a right diagnosis on any other job (the person's decision). Callers' words in `Data/Radio/lines.json`.
+- **Help pictures:** `board-wall` and `board-clipboard` in `Data/Help/shots.json`, taken by
+  `Tools/help/help_shots.ps1` in the stage-end PC run.
+
 ## Special machines (D5)
 
 The tank's tracks, the winches and their power take-off, cranes and their legs, trailers, and the kit

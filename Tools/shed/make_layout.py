@@ -59,6 +59,7 @@ TS_DIR = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "Blender")
 OWN_DIR = os.path.join(DATA, "Models")
 UPGRADES_DIR = os.path.join(ROOT, "Data", "Upgrades", "Models")   # the shed upgrades' own models (Tools/upgrades)
 SHOP_DIR = os.path.join(ROOT, "Data", "Shop", "Models")           # the Shed Shop's own models (Tools/shop)
+DIAG_DIR = os.path.join(ROOT, "Data", "Diagnosis", "Models")      # the fault-finding board's (Tools/diagnosis/blender_board.py)
 PH_DIR = os.path.join(ROOT, "build", "shed")
 
 FLOOR_LIFT = 0.2      # cm a floor prop stands proud of the floor
@@ -83,6 +84,10 @@ def props_index():
         for f in sorted(os.listdir(SHOP_DIR)):
             if f.endswith(".glb"):
                 out[f[:-4]] = {"set": "shop", "file": "Data/Shop/Models/" + f}
+    if os.path.isdir(DIAG_DIR):
+        for f in sorted(os.listdir(DIAG_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "diagnosis", "file": "Data/Diagnosis/Models/" + f}
     for pid, res in ph.items():
         out[pid] = {"set": "polyhaven", "file": "build/shed/%s/%s.gltf" % (pid, pid), "res": res}
     return out

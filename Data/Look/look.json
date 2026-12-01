@@ -213,6 +213,10 @@
    "name": "Tree strap and block",
    "about": "Anchors a winch line round a tree, or doubles its pull"
   },
+  "kit:clipboard": {
+   "name": "Clipboard",
+   "about": "The fault-finding board's clipboard: take it to a truck and her job card goes with you"
+  },
   "kit:hoistRemote": {
    "name": "Hoist remote",
    "about": "Works the shed's overhead hoist; hangs in its cradle"
@@ -336,6 +340,10 @@
   "prop:multi_cleaner_5_litre": {
    "name": "Cleaner",
    "about": "Five litres of degreaser"
+  },
+  "prop:fault_board": {
+   "name": "Fault-finding board",
+   "about": "The whiteboard that walks you through what's wrong with the truck in the bay it points at"
   },
   "prop:noticeboard": {
    "name": "Noticeboard",

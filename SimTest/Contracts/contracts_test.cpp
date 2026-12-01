@@ -313,7 +313,7 @@ int main()
 		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Contracts/types.json", J, &Err), "types.json reads");
 		const std::vector<TypeDef> Types = ReadTypes(J);
 		// (The plan's 23, and the Scout's diesel conversion: Docs/DieselConversion.md.)
-		SIMTEST_CHECK(Types.size() == 24, "the plan's 23 kinds of contract and the diesel conversion");
+		SIMTEST_CHECK(Types.size() == 25, "the plan's 23 kinds of contract, the diesel conversion and finding what's wrong");
 		std::set<std::string> Ids;
 		int PerTier[6] = {0, 0, 0, 0, 0, 0};
 		bool bSane = true;
@@ -329,7 +329,7 @@ int main()
 			Most[Ty.Tier] = std::max(Most[Ty.Tier], Ty.Pay);
 		}
 		SIMTEST_CHECK(Ids.size() == Types.size() && bSane, "each once, each with a name, words, pay and time enough to do it");
-		SIMTEST_CHECK(PerTier[1] == 5 && PerTier[2] == 6 && PerTier[3] == 6 && PerTier[4] == 4 && PerTier[5] == 3, "5, 6, 6, 4 and 3 by tier");
+		SIMTEST_CHECK(PerTier[1] == 5 && PerTier[2] == 7 && PerTier[3] == 6 && PerTier[4] == 4 && PerTier[5] == 3, "5, 7, 6, 4 and 3 by tier (tier 2 has finding what's wrong too)");
 		bool bDearer = true;
 		for (int I = 2; I <= 5; ++I)
 			if (Least[I] < Least[I - 1] || Most[I] <= Most[I - 1]) bDearer = false;
