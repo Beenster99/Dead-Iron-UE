@@ -522,6 +522,27 @@ TArray<FString> ADITruck::PartsNotShown() const
 	return Out;
 }
 
+TArray<FString> ADITruck::RoofGaps() const
+{
+	TArray<FString> Out;
+	// (Heights in her root's frame, cm: each part sits at its pivot, turned about the vertical only.)
+	auto Span = [this](const TCHAR* Id, double& Lo, double& Hi)
+	{
+		const UStaticMeshComponent* C = PartMesh(FName(Id));
+		if (!C || !C->GetStaticMesh()) return false;
+		const FBox B = C->GetStaticMesh()->GetBoundingBox();
+		Lo = C->GetRelativeLocation().Z + B.Min.Z;
+		Hi = C->GetRelativeLocation().Z + B.Max.Z;
+		return true;
+	};
+	double Under = 0, Top = 0, Lo = 0;
+	if (!Span(TEXT("roof"), Under, Top)) return Out;
+	for (const TCHAR* Pillar : {TEXT("screenFrame"), TEXT("sideL"), TEXT("sideR"), TEXT("tailWindow")})
+		if (Span(Pillar, Lo, Top) && Under - Top > 1.0)
+			Out.Add(FString::Printf(TEXT("%s (%.0f mm under it)"), Pillar, (Under - Top) * 10.0));
+	return Out;
+}
+
 UStaticMeshComponent* ADITruck::PartMesh(FName Id) const
 {
 	const TObjectPtr<UStaticMeshComponent>* C = Parts.Find(Id);

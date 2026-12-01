@@ -359,6 +359,10 @@ public:
 	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
 	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
 	TArray<FString> PartsNotShown() const;
+	// Her roof's pillars (windscreen frame, sides, tail window, those she has) whose top falls short of her
+	// roof's underside as their imported meshes are drawn: "sideL (180 mm under it)". Empty: her roof sits
+	// on her cab (0.7.1's raised roofs floated over windows imported before they were stretched; Docs/NewTruck.md).
+	TArray<FString> RoofGaps() const;
 	// Whether a part of hers is on her and drawn: its own visible flag. Not IsVisible(): in a game world that
 	// is also false for a part hidden in game because its dented twin draws it instead (Condition/DIConditionLook).
 	static bool PartShown(const USceneComponent* C) { return C && C->GetVisibleFlag(); }

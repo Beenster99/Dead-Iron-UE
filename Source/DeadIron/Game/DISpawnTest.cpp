@@ -210,6 +210,15 @@ void ADISpawnTest::Finish(ACharacter* Me)
 			Fail(TEXT("spawn:whole-truck"), FString::Printf(TEXT("%s is missing parts she comes with: %s"), *T->GetName(), *FString::Join(NotShown, TEXT(", "))));
 			bAll = false;
 		}
+		// Her roof on her cab: no gap between it and the windscreen frame, sides and tail window (0.7.1's raised
+		// Scout and Wayfarer roofs floated over windows imported before raise_cab.py stretched them).
+		const TArray<FString> Gaps = T->RoofGaps();
+		if (T->ModelParts() > 0 && Gaps.IsEmpty()) Pass(TEXT("spawn:roof-meets"));
+		else if (T->ModelParts() > 0)
+		{
+			Fail(TEXT("spawn:roof-meets"), FString::Printf(TEXT("%s's roof floats over her cab: %s (meshes imported before a reshape? run ue_import_vehicles.py)"), *T->GetName(), *FString::Join(Gaps, TEXT(", "))));
+			bAll = false;
+		}
 	}
 	if (Trucks.Num() > 0 && OverWhy.IsEmpty()) Pass(TEXT("spawn:upright"));
 	else if (Trucks.Num() > 0)
