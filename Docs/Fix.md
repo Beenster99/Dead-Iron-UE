@@ -102,7 +102,7 @@ Please create an animation for the water and oil pouring in to the radiator or e
 - **Her caps** (`Fix/DIFillerLook`, on every truck): the tank's filler cap, the radiator's and the oil
   filler's are drawn on her (Dead Iron's `liveParts.ts` caps: a brass drum and the bar across it, the oil
   filler's gold; sizes 5.8, 5 and 4.5 cm). A cap put back screws down onto its neck (a turn and a half,
-  0.6 s); with it off the open neck is a metal rim round a black hole, the radiator's showing its water when it is near the top.
+  0.6 s); with it off the open neck is a metal rim round a black hole with no bottom to be seen.
   Her own meshes hold no cap of their own: Dead Iron's export had left a brass cap and its bar in every
   truck's `fixtures` mesh at all three fillers, so in 0.7.1 a copy stayed put when the real cap came off
   (the person, 2026-12-01: "when I remove the radiator cap the old one is still there"). Tools/vehicles/
@@ -178,9 +178,11 @@ the air (`Data/Fix/works.json` `locker`), and the multimeter's model had "12.6" 
 
 The person: "the engine oil cap and radiator cap should show a hole (not a flat surface)". With a cap off,
 `Fix/UDIFillerLook` draws the filler's open neck from `Sim/Kit/Fluids` `NeckShape`: a metal rim (outside, top,
-a chamfer into the bore; its outside runs 5 cm down so it never floats over a lower surface), a black bore 2.4 cm
-deep and a floor of its own (black; the radiator's takes her coolant's colour when it is near the top). Before, it
-was a flat dark disc.
+a chamfer into the bore; its outside runs 5 cm down so it never floats over a lower surface), and a bore 2.4 cm
+deep with a floor, both drawn in the void: `/Game/Fix/M_Void` (Tools/ue_build_fix.py), unlit black, so no surface,
+colour or shine shows down it, torch or not (the person, 0.9.0: "in real life the radiator and engine block are
+hollow ... When we take a cap off they should look hollow"). The coolant's level is read off the hands' inset,
+not seen. Before it was built, plain lit black. Before #360 it was a flat dark disc.
 
 In 0.9.0 the neck stood on the cap's seat, and the person saw "the radiator and the engine block are hollow - I
 can still see the flat plate in both caps": the Scout's radiator model has its own capped neck (2.6 cm across) up

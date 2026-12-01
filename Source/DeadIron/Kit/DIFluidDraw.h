@@ -31,6 +31,9 @@ void SetGeo(UProceduralMeshComponent* M, const DeadIronFluid::Geo& G);
 
 // /Game/Fix/<Name>, or null if it hasn't been built (said once in the log).
 UMaterialInterface* Master(const TCHAR* Name);
+// The void down an open filler: unlit black, no surface or shine to be seen even with a torch on it
+// (/Game/Fix/M_Void, Tools/ue_build_fix.py); a plain black until it's built.
+UMaterialInterface* Void(UObject* Outer);
 // A plain lit colour (the engine's basic shape material).
 UMaterialInstanceDynamic* Solid(UObject* Outer, const FLinearColor& Colour);
 // The see-through plastic in Tint (Opacity how milky), with its label in LabelColour; a solid colour

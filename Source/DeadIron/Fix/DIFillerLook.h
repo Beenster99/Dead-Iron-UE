@@ -84,11 +84,10 @@ private:
 	{
 		EDIServicePoint Point = EDIServicePoint::None;
 		UProceduralMeshComponent* Cap = nullptr;
-		UMeshComponent* Hole = nullptr;   // the neck's bore, black
-		UMeshComponent* Floor = nullptr;  // its floor: black, or her water near the top
+		UMeshComponent* Hole = nullptr;   // the neck's bore: the void (unlit black)
+		UMeshComponent* Floor = nullptr;  // its floor: the void too
 		UMeshComponent* Rim = nullptr;    // the neck's metal rim round it
 		UStaticMeshComponent* Surface = nullptr;
-		UMaterialInstanceDynamic* SurfaceLook = nullptr;   // the floor's
 		bool bWasOpen = false, bSeen = false;
 		double OnAt = -100.0; // when it was last seen go back on (this machine's clock)
 	};

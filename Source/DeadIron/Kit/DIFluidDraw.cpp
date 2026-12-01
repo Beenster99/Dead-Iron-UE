@@ -97,6 +97,12 @@ UMaterialInterface* Master(const TCHAR* Name)
 	return M;
 }
 
+UMaterialInterface* Void(UObject* Outer)
+{
+	if (UMaterialInterface* M = Master(TEXT("M_Void"))) return M;
+	return Solid(Outer, FLinearColor::Black);
+}
+
 UMaterialInstanceDynamic* Solid(UObject* Outer, const FLinearColor& Colour)
 {
 	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));

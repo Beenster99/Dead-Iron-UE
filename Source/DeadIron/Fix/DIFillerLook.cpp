@@ -104,19 +104,21 @@ void UDIFillerLook::Build()
 		}
 		if (CapLook) Made.Add(CapLook);
 		// The open neck (the person, 1 Dec 2026: "the engine oil cap and radiator cap should show a hole (not a
-		// flat surface)"): a short metal neck standing on her with its bore going down black (the radiator's
-		// floor shows her water when it's up near the top). The game's own meshes (Sim/Kit/Fluids NeckShape),
-		// not the engine's basic shapes, which count as grey boxes in the release's check.
+		// flat surface)"): a short metal neck standing on her with its bore going down into nothing. Its wall and
+		// floor are the void (unlit black, M_Void): no surface, no colour, no shine, torch or not (the person,
+		// 0.9.0: "in real life the radiator and engine block are hollow ... You look in them they look back, even
+		// if you shine a torch it's hard to see a surface, let alone a colour"). The game's own meshes
+		// (Sim/Kit/Fluids NeckShape), not the engine's basic shapes, which count as grey boxes in the release's
+		// check.
 		DeadIronFluid::Geo RimGeo, ThroatGeo, FloorGeo;
 		DeadIronFluid::NeckShape(NeckInner(R), NeckOuter(R), NeckHeight, NeckSkirt, 32, RimGeo, ThroatGeo, FloorGeo);
-		Fl.SurfaceLook = DIFluidDraw::Solid(this, FLinearColor::Black);
-		UMaterialInstanceDynamic* BoreLook = DIFluidDraw::Solid(this, FLinearColor::Black);
+		UMaterialInterface* VoidLook = DIFluidDraw::Void(this);
 		UMaterialInstanceDynamic* RimLook = DIFluidDraw::Solid(this, FLinearColor(0.32f, 0.31f, 0.29f));
-		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), ThroatGeo, BoreLook, *FString::Printf(TEXT("FillerNeck%d"), i));
-		UProceduralMeshComponent* Fo = DIFluidDraw::Make(T, T->GetRootComponent(), FloorGeo, Fl.SurfaceLook, *FString::Printf(TEXT("FillerNeckFloor%d"), i));
+		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), ThroatGeo, VoidLook, *FString::Printf(TEXT("FillerNeck%d"), i));
+		UProceduralMeshComponent* Fo = DIFluidDraw::Make(T, T->GetRootComponent(), FloorGeo, VoidLook, *FString::Printf(TEXT("FillerNeckFloor%d"), i));
 		UProceduralMeshComponent* Rm = DIFluidDraw::Make(T, T->GetRootComponent(), RimGeo, RimLook, *FString::Printf(TEXT("FillerNeckRim%d"), i));
-		for (UMaterialInstanceDynamic* Mi : {Fl.SurfaceLook, BoreLook, RimLook})
-			if (Mi) Made.Add(Mi);
+		if (VoidLook && VoidLook->GetOuter() == this) Made.Add(VoidLook);
+		if (RimLook) Made.Add(RimLook);
 		for (UProceduralMeshComponent* C : {H, Fo, Rm})
 			if (C)
 			{
@@ -303,11 +305,6 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 			const FQuat Rot = FRotationMatrix::MakeFromZ(FloorUp).ToQuat();
 			for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
 				if (C) C->SetWorldLocationAndRotation(Floor, Rot);
-			// Down the radiator's neck the water shows only when it's up near the top (liveParts.ts `show`).
-			FLinearColor C = FLinearColor::Black;
-			if (Fl.Point == EDIServicePoint::RadCap && V.Water > 0.02f)
-				C = FMath::Lerp(C, DIFluidDraw::FluidColour(TEXT("water")) * 0.5f, FMath::Square(FMath::Clamp(V.Water, 0.f, 1.f)));
-			if (Fl.SurfaceLook) Fl.SurfaceLook->SetVectorParameterValue(TEXT("Color"), C);
 		}
 		for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
 			if (C && C->IsVisible() != bShow) C->SetVisibility(bShow);
