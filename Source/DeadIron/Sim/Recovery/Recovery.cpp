@@ -907,6 +907,26 @@ int RecoveryWorld::FindKit(const std::string& Id) const
 	return -1;
 }
 
+int RecoveryWorld::AdoptKit(EKit Kind, const std::string& Player, int Hand)
+{
+	static const char* const Names[] = {"plank", "shovel", "strap", "rope"};
+	const int Ki = int(Kind);
+	int N = 0;
+	for (const KitPiece& P : Kit)
+		if (P.On < 0 && P.Kind == Kind) N++;
+	KitPiece P;
+	P.Id = std::string(Ki >= 0 && Ki < 4 ? Names[Ki] : "kit") + "-loose" + std::to_string(N + 1);
+	while (FindKit(P.Id) >= 0) P.Id += "x";
+	P.Kind = Kind;
+	P.Place = EKitPlace::Laid;
+	P.On = -1;
+	Kit.push_back(P);
+	const int i = int(Kit.size()) - 1;
+	if (TakeKit(i, Player, Hand)) return i;
+	Kit.pop_back();
+	return -1;
+}
+
 bool RecoveryWorld::TakeKit(int Piece, const std::string& Player, int Hand, int End)
 {
 	if (Piece < 0 || Piece >= int(Kit.size())) return false;
