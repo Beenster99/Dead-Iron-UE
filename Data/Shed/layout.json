@@ -80,7 +80,7 @@
         {"label": "hoist remote cradle", "prop": "hoist_cradle", "at": [1165, 1240], "yaw": 90, "z": 115, "collide": "none", "tags": ["DIHoistCradle"]},
         {"label": "noticeboard", "prop": "noticeboard", "at": [1167.5, 1360], "yaw": 90, "zc": 205, "collide": "box", "tags": ["DINoticeboard"]},
         {"label": "order book", "prop": "order_book", "at": [1157, 1360], "yaw": 90, "z": 98, "collide": "box", "tags": ["DIOrderBook"]},
-        {"label": "fault board", "prop": "fault_board", "at": [510, 1865], "yaw": 180, "zo": 115, "collide": "box", "tags": ["DIDiagnosisBoard"]},
+        {"label": "fault board", "prop": "fault_board", "at": [602, 1865], "yaw": 180, "zo": 115, "collide": "box", "tags": ["DIDiagnosisBoard"]},
         {"label": "manual shelf", "prop": "manual_shelf", "at": [-1158, 1050], "yaw": -90, "z": 110, "collide": "box", "tags": ["DIManualShelf"]},
         {"label": "manual 1", "prop": "manual_book", "at": [-1158, 1027.5], "yaw": -90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
         {"label": "manual 2", "prop": "manual_book", "at": [-1158, 1032.5], "yaw": -90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
