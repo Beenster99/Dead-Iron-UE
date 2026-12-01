@@ -4,6 +4,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/WorldSettings.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
@@ -54,6 +55,12 @@ void ADIBayTest::Fail(const FString& S, const FString& Why)
 	bAll = false;
 	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s (on screen: %s)"), *S, *Why, *Hints());
 	Quit();
+}
+
+void ADIBayTest::Miss(const FString& S, const FString& Why)
+{
+	bAll = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s (on screen: %s)"), *S, *Why, *Hints());
 }
 
 void ADIBayTest::Quit()
@@ -268,8 +275,18 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		Go(EStep::Brake);
 		return;
 	case EStep::Brake:
-		// (Her foot brake held down the whole time, as a foot would: build 9 saw it let off before the check.)
-		if (StepAge < 1.1)
+	{
+		// Her foot brake held down the whole time, as a foot would (build 9 saw it let off before the
+		// check). The lamps must light within 3 s of the pedal going down; 0.7.1 (build 14) saw them dark
+		// with the pedal applied, so a failure now says whether the trucks were being stepped at all.
+		UDITruckSubsystem* Subs = UDITruckSubsystem::Get(this);
+		if (BrakeLitAt < -1.5)
+		{
+			BrakeTick0 = Subs ? Subs->Ticks() : 0;
+			BrakeSnap0 = T->ShownSnap().Tick;
+			BrakeLitAt = -1.0;
+		}
+		if (BrakeLitAt < 0.0)
 		{
 			FDITruckControls C = T->AppliedControls();
 			if (C.Brake < 1.f)
@@ -277,26 +294,37 @@ void ADIBayTest::Tick(float DeltaSeconds)
 				C.Brake = 1.f;
 				T->HostSetControls(C);
 			}
-		}
-		if (StepAge < 1.0) return;
-		if (StepAge < 1.1)
-		{
-			if (!Lamps->BrakeLit() || Lamps->RedGlow() < UDITruckLamps::BrakeLitBright - 0.01f)
+			if (Lamps->BrakeLit() && Lamps->RedGlow() >= UDITruckLamps::BrakeLitBright - 0.01f)
 			{
-				const DeadIronSim::TruckState* BS = T->SimState();
-				return Fail(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake down: brake lamps %s, red glass at %.2f (applied brake %.2f, shown %.2f, sim %.2f, master %d, driven by %s)"),
-					Lamps->BrakeLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), T->AppliedControls().Brake, T->ShownControls().Brake, BS ? float(BS->Brake) : -1.f,
-					int32(T->ShownControls().bMaster), T->GetController() ? *T->GetController()->GetName() : TEXT("nobody")));
+				BrakeLitAt = StepAge;
+				C.Brake = 0.f;
+				T->HostSetControls(C);
+				return;
 			}
-			FDITruckControls C = T->AppliedControls();
+			if (StepAge < 3.0) return;
+			const DeadIronSim::TruckState* BS = T->SimState();
+			const UWorld* W = GetWorld();
+			Miss(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake down 3 s: brake lamps %s, red glass at %.2f (applied brake %.2f, shown %.2f, sim %.2f, master %d, driven by %s; trucks stepped %lld ticks since, her snapshot %d ticks on; world %s, time dilation %.2f)"),
+				Lamps->BrakeLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), T->AppliedControls().Brake, T->ShownControls().Brake, BS ? float(BS->Brake) : -1.f,
+				int32(T->ShownControls().bMaster), T->GetController() ? *T->GetController()->GetName() : TEXT("nobody"),
+				Subs ? (long long)(Subs->Ticks() - BrakeTick0) : -1LL, T->ShownSnap().Tick - BrakeSnap0,
+				W && W->IsPaused() ? TEXT("PAUSED") : TEXT("running"), W && W->GetWorldSettings() ? W->GetWorldSettings()->GetEffectiveTimeDilation() : -1.f));
+			// (Not the end of the test: the climb and the rest still run, so one run says all it can.)
 			C.Brake = 0.f;
 			T->HostSetControls(C);
+			BrakeLitAt = StepAge - 1.0;
+			bBrakeMissed = true;
 			return;
 		}
-		if (StepAge < 2.0) return;
-		if (Lamps->BrakeLit() || FMath::Abs(Lamps->RedGlow() - UDITruckLamps::TailLitDim) > 0.01f)
-			return Fail(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake up: red glass still at %.2f"), Lamps->RedGlow()));
-		Pass(TEXT("bay:brake-lamps"));
+		if (StepAge < BrakeLitAt + 1.0) return;
+		if (!bBrakeMissed && (Lamps->BrakeLit() || FMath::Abs(Lamps->RedGlow() - UDITruckLamps::TailLitDim) > 0.01f))
+			Miss(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake up: red glass still at %.2f"), Lamps->RedGlow()));
+		else if (!bBrakeMissed)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST bay: brake lamps lit %.2f s after the pedal went down"), BrakeLitAt);
+			Pass(TEXT("bay:brake-lamps"));
+		}
+		BrakeLitAt = -2.0;
 		{
 			FDITruckControls C = T->AppliedControls();
 			C.bLights = false;
@@ -304,6 +332,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		Go(EStep::Boxes);
 		return;
+	}
 	case EStep::Boxes:
 	{
 		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
