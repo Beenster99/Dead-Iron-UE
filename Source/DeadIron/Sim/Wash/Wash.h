@@ -27,7 +27,7 @@
 
 namespace DeadIronSim
 {
-class Json;
+struct Json;
 }
 
 namespace DeadIronWash

@@ -18,6 +18,13 @@ New since 0.7.1:
 - The wash bay's pressure washer is real; mud has more shape and flicks off the wheels in splatters,
   and wheels get wet all round.
 - Push vehicles in the yard too, and a little on soft ground.
+- Workshop manuals for every vehicle on a shelf in the shed; the fault-finding panel opens her manual
+  at the fault's page.
+- Open and shut doors from the driver's seat; the Wayfarer's tail door drops open; the fourth wall's
+  roller doors work.
+- Put anything portable in a truck or on her roof; pick up the under light; no free planks or ropes.
+- The parts book is easy to click.
+- The Carrier: a bumper winch hook, slatted ramps that move, and ramp buttons on her side.
 - Lie down with Z; spray colours on , and .; no stray shadow at a truck's door.
 - The Scout's and Wayfarer's raised roofs meet their cabs; the hardstanding runs across the whole
   shed front, flush with the yard; bay numbers read 1 to 4 from the door; the pit cover rests on the

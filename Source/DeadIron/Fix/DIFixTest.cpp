@@ -337,7 +337,6 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
 		const UDIBatteryLocker* L = Fix()->BatteryLocker();
 		const FString Want = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(true, double(Fix()->View().Volts)).c_str());
-		FVector Plus;
 		if (Hands()->Aimed() != EDIServicePoint::Terminals) Fail(Tag + TEXT(":meter-reads"), TEXT("looking at her terminals, the hands don't find them"));
 		else if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
 		else if (Hands()->MeterLcd() != Want) Fail(Tag + TEXT(":meter-reads"), FString::Printf(TEXT("the meter reads %s, her batteries are at %s"), *Hands()->MeterLcd(), *Want));
