@@ -120,6 +120,40 @@ std::vector<Recorded> DoTest(const std::string& Check, const Bench& B0)
 		}
 		return Out;
 	}
+	if (B0.HasEngine())
+	{
+		// The engine's (D3): a test tool held on a part of her (Recorder.h PartTest), or her parts out in the hand.
+		static const char* Tools[] = {"", "sparkTester", "timingLight", "oilGauge", "compressionTester", "listeningRod", "thermometer", "spanner", "feelerGauges", "multimeter"};
+		static const char* Slots[] = {"lead0", "plug0", "glow0", "injector0", "coil", "distCap", "distributor", "engine", "fan", "oilPump", "oilFilter", "reliefValve",
+									  "cylinderHead", "sump", "rockerCover", "waterPump", "exhaust", "hoseTop", "hoseBottom", "thermostat", "radiator", "fanBelt",
+									  "intakeHose", "fuelLine", "points", "condenser"};
+		for (const char* Tool : Tools)
+			for (const char* Slot : Slots)
+			{
+				const char* Place = PartTest(Tool, Slot);
+				if (!Place) continue;
+				std::vector<Recorded> R = ReadAt(Place, B0);
+				if (!R.empty() && R[0].Check == Check) return R;
+			}
+		EnginePartWatch W;
+		std::vector<Recorded> Out;
+		std::vector<std::string> Off = {"airFilter", "intakeHose", "tankGauze", "oilFilter", "reliefValve", "oilPump", "condenser", "carburettor", "distCap", "rotor"};
+		for (int c = 0; c < B0.Spec->Engine.Cylinders; c++)
+		{
+			if (B0.Spec->HasSlot("leads")) Off.push_back("lead" + std::to_string(c));
+			if (B0.Spec->HasSlot("injectors")) Off.push_back("injector" + std::to_string(c));
+		}
+		for (const std::string& Slot : Off)
+		{
+			const bool bRow = Slot.rfind("lead", 0) == 0 || Slot.rfind("injector", 0) == 0;
+			if ((!bRow && !B0.Spec->HasSlot(Slot.c_str())) || B0.T.IsGone(Slot.c_str())) continue;
+			std::vector<Recorded> R;
+			W.Out(*B0.Spec, Slot, [&](const char* F) { return B0.T.FaultIn(Slot.c_str(), F); }, R);
+			for (const Recorded& Rc : R)
+				if (Rc.Check == Check) Out.push_back(Rc);
+			if (!Out.empty()) return Out;
+		}
+	}
 	return {};
 }
 } // namespace
@@ -201,7 +235,7 @@ int main()
 				}
 				const bool bOk = View.State == ECardState::Found && View.Found == &S;
 				if (bOk) Found++;
-				else std::printf("  %s, %s from '%s': not found with the tests' answers\n", KindId.c_str(), S.Fault.c_str(), Sy.c_str());
+				else std::printf("  %s, %s from '%s': not found with the tests' answers (state %d, found %s)\n", KindId.c_str(), S.Fault.c_str(), Sy.c_str(), int(View.State), View.Found ? View.Found->Fault.c_str() : "-");
 				if (bOk && CardTyped == 0) ByTests++;
 				if (bOk && CardTyped == 0 && KindId == "ranger" && S.Fault == "flatBatteries") bFlatRanger = true;
 			}
@@ -218,14 +252,19 @@ int main()
 		int Missing = 0, Strays = 0;
 		std::set<std::string> Ids;
 		for (const Check& Ch : C.Checks) Ids.insert(Ch.Id);
-		for (const char* Id : {"volts-rest", "volts-crank", "crank", "smoke-crank", "tank", "bleed", "bowl", "starter-damp", "tyres-look", "plug-look", "glow-test"})
+		for (const char* Id : {"volts-rest", "volts-crank", "crank", "smoke-crank", "tank", "bleed", "bowl", "starter-damp", "tyres-look", "plug-look", "glow-test",
+							   // (the engine's, D3)
+							   "spark-coil", "timing-light", "oil-gauge", "compression", "listen-bottom", "listen-top", "listen-pump", "listen-exhaust",
+							   "hose-feel", "radiator-bubbles", "belt-give", "hose-look", "intake-look", "crack-flow", "points-look", "condenser-test",
+							   "air-filter-look", "gauze-look", "oil-filter-look", "relief-look", "oil-pump-look", "carb-strip", "dist-look", "lead-look",
+							   "injector-bench"})
 		{
 			if (!TestOnHer(Id)) Missing++;
 			if (!Ids.count(Id)) Strays++;
 		}
 		SIMTEST_CHECK(Missing == 0, "every check a test writes has its words for the board");
 		SIMTEST_CHECK(Strays == 0, "and every one of them is a check on the charts");
-		SIMTEST_CHECK(!TestOnHer("compression"), "a check answered by hand has none");
+		SIMTEST_CHECK(!TestOnHer("drive"), "a check answered by hand has none");
 	}
 
 	SIMTEST_SECTION("A tap of the key says nothing");

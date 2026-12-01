@@ -26,6 +26,7 @@
 #include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
+#include "Sim/Fix/EngineTests.h"
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
@@ -367,6 +368,13 @@ void UDIFixComponent::HostPublish()
 	V.bCranking = S->Engine.Cranking;
 	V.Rough = FMath::RoundToFloat(float(S->Engine.Rough) * 20.f) / 20.f;
 	V.Temp = FMath::RoundToFloat(float(S->Systems.Temp));
+	if (S->Spec)
+	{
+		const DeadIronSim::FFaultNoise N = DeadIronFix::FaultNoises(*S->Spec, *S);
+		auto Q = [](double X) { return FMath::RoundToFloat(float(X) * 20.f) / 20.f; };
+		V.NoiseKnock = Q(N.Knock), V.NoiseTap = Q(N.Tap), V.NoiseWhine = Q(N.Whine);
+		V.NoiseSlip = Q(N.Slip), V.NoiseHiss = Q(N.Hiss), V.NoisePuff = Q(N.Puff);
+	}
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
 	V.SmokeBlack = FMath::RoundToFloat(float(Sm.Black) * 50.f) / 50.f;

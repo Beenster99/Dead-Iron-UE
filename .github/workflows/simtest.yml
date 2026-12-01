@@ -28,5 +28,13 @@ jobs:
         run: python3 Tools/vehicles/plugs.py --check
       - name: Every kind has her sump plug and drain points (Tools/vehicles/drains.py)
         run: python3 Tools/vehicles/drains.py --check
+      - name: The engine's new parts on every engined kind (Tools/vehicles/engine_parts.py)
+        run: python3 Tools/vehicles/engine_parts.py --check
+      - name: The engine faults' diagnosis rows and help (Tools/fix/engine_diagnosis.py)
+        run: python3 Tools/fix/engine_diagnosis.py --check
+      - name: The board's engine chart is as its script writes it (Tools/diagnosis/engine_chart.py)
+        run: python3 Tools/diagnosis/engine_chart.py --check
+      - name: The recorded sounds are kept, not replaced (Tools/sound/check_sounds_kept.py)
+        run: python3 Tools/sound/check_sounds_kept.py
       - name: Vehicle upgrades worked into every vehicle
         run: python3 Tools/vehicle_upgrades/upgrades.py --check

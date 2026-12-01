@@ -174,9 +174,13 @@ SUSPECTS = {
 
 
 def ok_answers():
-    """Every check's ok answer (this file's and the core's)."""
+    """Every check's ok answer (this file's and every other chart's: the core's, the leaks', the running gear's...)."""
     ok = {}
-    for c in CHECKS + json.load(open(CORE)).get('checks', []):
+    others = []
+    for f in sorted(os.listdir(os.path.dirname(CORE))):
+        if f.endswith('.json') and f != 'engine.json':
+            others += json.load(open(os.path.join(os.path.dirname(CORE), f))).get('checks', [])
+    for c in CHECKS + others:
         for a in c['answers']:
             if a.get('ok'):
                 ok[c['id']] = a['id']

@@ -1446,8 +1446,14 @@ void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FNa
 	if (UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this))
 	{
 		const APawn* Me = Pawn();
-		D->HostPartOut(T->Truck(), L->Part().ToString(), L->FaultOf(TEXT("fouled")) > 0.5f, L->FaultOf(TEXT("burnt")) > 0.5f,
-			Me && Me->GetPlayerState() ? Me->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
+		const FString Who = Me && Me->GetPlayerState() ? Me->GetPlayerState()->GetPlayerName() : FString(TEXT("someone"));
+		D->HostPartOut(T->Truck(), L->Part().ToString(), L->FaultOf(TEXT("fouled")) > 0.5f, L->FaultOf(TEXT("burnt")) > 0.5f, Who);
+		// (And an engine part's own faults, D3: the filter's element, a lead, an injector, the carburettor stripped.)
+		TMap<FString, float> Faults;
+		for (const TCHAR* F : {TEXT("clogged"), TEXT("split"), TEXT("blocked"), TEXT("stuck"), TEXT("worn"), TEXT("failed"), TEXT("gummed"),
+				 TEXT("jet"), TEXT("float"), TEXT("cracked"), TEXT("bad"), TEXT("dribble")})
+			Faults.Add(F, L->FaultOf(F));
+		D->HostEnginePartOut(T->Truck(), L->Part().ToString(), Faults, Who);
 	}
 }
 

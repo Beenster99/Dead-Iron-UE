@@ -21,6 +21,7 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "Sim/TruckSound/Ground.h"
 #include "Sim/TruckSound/Layers.h"
+#include "Sim/TruckSound/FaultLayers.h"
 #include "Sim/TruckSound/Pipes.h"
 #include "Sim/TruckSound/Reach.h"
 #include "DITruckSound.generated.h"
@@ -41,6 +42,8 @@ public:
 	static constexpr int32 Rate = 48000;
 	void Setup(int32 Cylinders, double MaxRpm, const FString& Kind, uint32 Seed);
 	void Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& Layers, float Dt);
+	// Her engine's faults as heard (D3), laid over the rest: silent, adding nothing, on a sound truck.
+	void FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt);
 	void Shot(DeadIronSim::EShot Kind, float Mag);
 	int64 FramesMade() const { return Frames.load(); }
 	float LastRms() const { return Rms.load(); }
@@ -50,6 +53,7 @@ private:
 	FCriticalSection Lock;
 	TUniquePtr<DeadIronSim::FPipesVoice> Pipes;
 	TUniquePtr<DeadIronSim::FTruckLayers> Layers;
+	TUniquePtr<DeadIronSim::FFaultLayers> Faults;
 	TArray<float> Buf;
 	std::atomic<int64> Frames{0};
 	std::atomic<float> Rms{0.f};

@@ -87,6 +87,15 @@ struct FDIFixView
 	UPROPERTY() bool bCranking = false;
 	UPROPERTY() float Rough = 0.f;
 	UPROPERTY() float Temp = 12.f;
+	// What her engine's faults sound like (fault-finding stage D3, Sim/TruckSound/FaultLayers.h: layers over her
+	// own sounds), each 0 none .. 1 worst, in twentieths: big ends knocking, a valve tapping, the water pump's
+	// whine, the fan belt slipping, the intake hose hissing, a burnt valve's puff.
+	UPROPERTY() float NoiseKnock = 0.f;
+	UPROPERTY() float NoiseTap = 0.f;
+	UPROPERTY() float NoiseWhine = 0.f;
+	UPROPERTY() float NoiseSlip = 0.f;
+	UPROPERTY() float NoiseHiss = 0.f;
+	UPROPERTY() float NoisePuff = 0.f;
 	// Smoke at the stack (0..1 each).
 	UPROPERTY() float SmokeWhite = 0.f;
 	UPROPERTY() float SmokeBlack = 0.f;

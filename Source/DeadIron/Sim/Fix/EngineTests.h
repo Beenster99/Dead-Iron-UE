@@ -12,6 +12,7 @@
 
 #include "Fix/FixSpec.h"
 #include "Fix/Service.h"
+#include "TruckSound/FaultLayers.h"
 #include "Vehicle/Truck.h"
 
 namespace DeadIronFix
@@ -96,4 +97,10 @@ bool SetTiming(TruckState& T, double Seconds);
 // Penetrating oil on her valve stems with her rocker cover off: a sticking valve frees. False if refused
 // (the cover still on) or nothing to free.
 bool OilValveStems(TruckState& T);
+// ---- what her faults sound like (TruckSound/FaultLayers.h: layers over her own sounds) ----
+// How present each fault's noise is on her now, off her parts: worn big ends knock, a sticking valve taps, a
+// failed water pump whines, a slack belt slips, a split intake hose hisses, a burnt valve puffs. All nought on a
+// sound truck.
+DeadIronSim::FFaultNoise FaultNoises(const DeadIronSim::VehicleSpec& Spec, const TruckState& T);
+
 } // namespace DeadIronFix

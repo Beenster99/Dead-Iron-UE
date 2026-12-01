@@ -203,4 +203,18 @@ bool OilValveStems(TruckState& T)
 	T.SetFault("cylinderHead", "sticking", 0);
 	return true;
 }
+DeadIronSim::FFaultNoise FaultNoises(const DeadIronSim::VehicleSpec& Spec, const TruckState& T)
+{
+	DeadIronSim::FFaultNoise N;
+	auto On = [&](const char* Slot, const char* Fault) { return T.IsGone(Slot) ? 0.0 : C01(T.FaultIn(Slot, Fault)); };
+	N.Knock = DeadIronSim::BearingWear(T);
+	N.Tap = On("cylinderHead", "sticking");
+	N.Whine = On("waterPump", "failed");
+	N.Slip = BeltGiveMm(T) < 0 ? 0.0 : On("fanBelt", "slack");
+	N.Hiss = On("intakeHose", "split");
+	for (int c = 0; c < std::max(1, Spec.Engine.Cylinders); c++)
+		N.Puff = std::max(N.Puff, On("cylinderHead", ("valve" + std::to_string(c)).c_str()));
+	return N;
+}
+
 } // namespace DeadIronFix

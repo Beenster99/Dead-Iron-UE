@@ -5,6 +5,7 @@
 // recorder_test proves a card can be solved by tests alone.
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,38 @@ struct PlugWatch
 
 private:
 	std::vector<bool> Clean;
+};
+
+// The engine's tests (fault-finding stage D3, Docs/EngineFaults.md "The tests"): a test tool held on one of her
+// parts (or your eyes, empty-handed) a moment. Tool is the kit item in hand ("" empty hands), Slot the part on
+// her aimed at; the place ReadAt reads, or null: that tool says nothing there.
+//   "spark"        the spark tester on a plug lead, a plug, her coil or her cap: spark-coil
+//   "timing"       the timing light on her distributor or the marks on her pulley: timing-light
+//   "oilgauge"     the test oil gauge in her gallery (at her oil pump, filter or relief valve): oil-gauge
+//   "compression"  the compression tester in a plug, glow plug or injector hole: compression
+//   "listen-bottom", "listen-top", "listen-pump"  the listening rod on her block, her head, her water pump
+//   "exhaust"      a hand at her exhaust's tail: listen-exhaust
+//   "thermometer"  on her hoses, thermostat housing or radiator: hose-feel
+//   "radneck"      a look in her radiator's neck, running: radiator-bubbles
+//   "belt"         a thumb on her fan belt: belt-give
+//   "hoses"        a look along her hoses, hot: hose-look
+//   "intake"       a look along her intake hose: intake-look
+//   "crack"        the spanner cracking her fuel line at the filter or carburettor: crack-flow
+//   "feeler"       the feeler gauges in her points: points-look
+//   "condenser"    the multimeter on her condenser: condenser-test
+const char* PartTest(const std::string& Tool, const std::string& Slot);
+
+// What a part of her engine shows in your hand once it's off (D3): its fault travels with it (FaultOf the
+// part's amount of a fault, by name). The air filter's element, the gauze, the oil filter, the relief valve,
+// the oil pump, the carburettor stripped, the cap and the rotor, each lead and injector (once all are out
+// clean, "good") and the condenser.
+struct EnginePartWatch
+{
+	bool Out(const VehicleSpec& Spec, const std::string& Slot, const std::function<double(const char*)>& FaultOf, std::vector<Recorded>& Out);
+
+private:
+	std::vector<bool> Leads, Injectors;
+	bool bCapClean = false, bRotorClean = false;
 };
 
 struct CrankWatch

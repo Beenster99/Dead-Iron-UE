@@ -73,6 +73,31 @@ the intake hose, the gauze, the carburettor stripped, the cap and rotor, the lea
 hoses, bubbles in the radiator's neck, the exhaust's beat. Fixing by hand: the distributor turned back to
 the timing marks (`SetTiming`), penetrating oil on a sticking valve's stems (`OilValveStems`).
 
+The seven test tools are modelled in Blender with the other hand tools (`Tools/tools/blender_hand_tools.py`,
+`Data/Tools/<id>/`): each but the feeler gauges is held like the torch, round a ribbed grip, with what you
+read (the gauge, the neon, the display) at the back toward your eye; the feeler gauges round their holder.
+Each is a kit item (`Data/Kit/items.json`, a backpack tool) sold on the shop's kit page.
+
+In the game a test writes its own answer on her job card (the board's stage D2 recorder,
+`Sim/Diagnosis/Recorder.h`): a test tool held on one of her parts a moment (`PartTest`: the spark tester
+on a lead or her coil, the oil gauge on her oil pump, the listening rod on her block, head or water pump,
+the thermometer on a hose...), or empty hands on her belt, her hoses or her radiator's neck
+(`Diagnosis/DIDiagnosisHands` reads the workshop hands' aim); and a part taken off shows its own fault in
+your hand (`EnginePartWatch`: the air filter, the gauze, the oil filter, the relief valve, the oil pump,
+the carburettor, the cap and rotor, each lead and injector). SimTest's `recorder_test` does every one.
+
+## Sounds
+
+The faults that make a noise are heard as **extra layers over her own sounds**, never in place of them (the
+person: the start sounds "are very good, so keep them and augment additional sound layers over them"):
+`Sim/TruckSound/FaultLayers.h`, mixed into her engine voice after her own layers (TruckSound/DITruckSound).
+Worn big ends knock once a turn of her crank, louder with load; a sticking valve taps from the top, worst cold;
+a failed water pump whines with her revs; a slack fan belt squeals as she revs up; a split intake hose hisses; a
+burnt valve puffs in her exhaust's beat. How present each is comes off her parts (`FaultNoises`, Fix/EngineTests.h)
+and reaches every machine with her fix view. On a sound truck every layer is silent and adds nothing at all
+(SimTest `fault_sound_test`: not one sample of her own sounds changes), and every recorded sound is kept as it is
+(`Tools/sound/check_sounds_kept.py` in CI, against `Tools/sound/kept_sounds.sha256`).
+
 ## On the board
 
 `Data/Diagnosis/engine.json` (written by `Tools/diagnosis/engine_chart.py`): two symptoms of its own (her

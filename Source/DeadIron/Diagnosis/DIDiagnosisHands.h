@@ -64,6 +64,14 @@ private:
 	void WatchTests(float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerLooked(UDIFixComponent* F, EDIServicePoint P);
+	// D3, the engine's tests: a test tool (or your eyes) held on one of her parts (the workshop hands' aim) a
+	// moment, the same way (Sim/Diagnosis/Recorder.h PartTest).
+	TWeakObjectPtr<class UDITeardownComponent> PartOn;
+	FName PartAt;
+	float PartHeld = 0.f;
+	void WatchPartTests(float Dt);
+	UFUNCTION(Server, Unreliable)
+	void ServerLookedPart(class UDITeardownComponent* T, FName Part);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 };

@@ -368,6 +368,18 @@ void UDIDiagnosisSubsystem::HostPartOut(ADITruck* Truck, const FString& Slot, bo
 	if (CardOf(Truck)) HostWrite(Truck, R, Who);
 }
 
+void UDIDiagnosisSubsystem::HostEnginePartOut(ADITruck* Truck, const FString& Slot, const TMap<FString, float>& Faults, const FString& Who)
+{
+	if (!IsHost() || !Truck || !Truck->Sim()) return;
+	std::vector<Recorded> R;
+	const auto FaultOf = [&Faults](const char* Name) -> double {
+		const float* V = Faults.Find(DiagUtf(Name));
+		return V ? double(*V) : 0.0;
+	};
+	if (!Tests.FindOrAdd(Truck).EngineParts.Out(Truck->Sim()->Spec(), DiagU8(Slot), FaultOf, R)) return;
+	if (CardOf(Truck)) HostWrite(Truck, R, Who);
+}
+
 bool UDIDiagnosisSubsystem::HostDiagnosed(const ADITruck* Truck) const
 {
 	const BoardCard* B = CardOf(Truck);

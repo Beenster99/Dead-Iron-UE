@@ -1354,6 +1354,231 @@ def build_clipboard(M):
     return parts, {"name": "Clipboard", "grip": "its carry handle", "lying": "flat, face up", "zoom": 1.6}
 
 
+# ---------------------------------------------------------------------------------------------
+# The engine's test tools (fault-finding stage D3, Docs/EngineFaults.md "The tests"): the test oil
+# gauge, the spark tester, the timing light, the feeler gauges, the compression tester, the listening
+# rod and the thermometer. Each but the feeler gauges is held like the torch, round a ribbed rubber grip
+# along x (GRIP_R round, from x -0.078 to 0.040), its working end ahead (+x) and what you read at the back,
+# tipped toward your eye. Nothing else stands within 3 cm of the grip under the hand (grip_test).
+
+GRIP_R = 0.0158
+
+
+def ribbed_grip(M, mat=None, r=GRIP_R, x0=-0.078, x1=0.040):
+    def ribs(t, h, rr):
+        return rr * (1.0 - 0.06 * (0.5 + 0.5 * math.cos(2 * math.pi * h / 0.008))) if x0 + 0.006 < h < x1 - 0.006 else rr
+    prof = [(0, x0), (r - 0.003, x0), (r, x0 + 0.003), (r, x1 - 0.003), (r - 0.003, x1), (0, x1)]
+    return K.lathe("grip", prof, 64, mat or M["rubber"], axis="X", rfunc=ribs, smooth=30)
+
+
+def dial_face(d, top, step, unit, red_from=None, sub=5, label=""):
+    """A round gauge's printed face: 0..top over 270 degrees, a number every step, sub ticks between,
+    a red band from red_from (or none) and the unit and a maker's line."""
+    wht, blk, red = (0.93, 0.92, 0.88), (0.03, 0.03, 0.03), (0.75, 0.08, 0.05)
+    c = (d / 2, d / 2)
+    items = [("rect", (0, 0, d, d), wht)]
+    n = int(round(top / step)) * sub
+    for k in range(0, n + 1):
+        v = top * k / n
+        a = 225 - 270 * v / top
+        major = k % sub == 0
+        items.append(("tick", c, d * (0.36 if major else 0.40), d * 0.46, a, d * (0.012 if major else 0.006), blk))
+        if major:
+            r = d * 0.29
+            txt = ("%g" % v)
+            items.append(("text", txt, (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a))), d * 0.075, blk, True))
+    items.append(("ring", c, d * 0.46, d * 0.47, blk, -45, 225))
+    if red_from is not None:
+        a0 = 225 - 270 * red_from / top
+        items.append(("ring", c, d * 0.44, d * 0.47, red, -45, a0) if red_from > top / 2 else ("ring", c, d * 0.44, d * 0.47, red, a0, 225))
+    items.append(("text", unit, (c[0], c[1] - d * 0.2), d * 0.08, blk, True))
+    if label:
+        items.append(("text", label, (c[0], c[1] + d * 0.17), d * 0.05, blk, False))
+    return items
+
+
+def dial(M, name, d, face_items, needle_at, bezel=None):
+    """A round gauge facing +z, its face's middle at the origin: a chrome case, the printed face, a red
+    needle at needle_at (0..1 of the sweep) and a hub. Returns the pieces."""
+    r = d / 2
+    img = K.label_image(name, 768, 768, d, d, (0.93, 0.92, 0.88), face_items, os.path.join(LABELS, name + ".png"))
+    gmat = K.m_image(name, img, "Label", rough=0.25)
+    rc = r + 0.0035
+    house = K.lathe(name + "_case", [(0, -0.022), (rc - 0.004, -0.022), (rc, -0.018), (rc, 0.0), (rc + 0.001, 0.0005), (rc + 0.001, 0.0035),
+                                     (r - 0.0004, 0.0035), (r - 0.0004, 0.0015), (0, 0.0015)], 80, bezel or M["chrome"])
+    face = K.cyl(name + "_face", r - 0.0004 + 0.0001, 0.002, 80, M["white"], at=(0, 0, 0.001))
+    K.paint_faces(face, gmat, lambda c: c.z > 0.0015)
+    K.uv_planar(face, "Label", (-r, -r, 0), (1, 0, 0), (0, 1, 0), d, d, lambda c: c.z > 0.0015)
+    needle = K.extrude_outline(name + "_needle", [(-r * 0.2, -0.0009), (r * 0.82, -0.0002), (r * 0.82, 0.0002), (-r * 0.2, 0.0009)], 0.0005, M["redplastic"], at=(0, 0, 0.0025))
+    K.place(needle, rot=(0, 0, 225 - 270 * needle_at))
+    hub = K.cyl(name + "_hub", r * 0.08, 0.0012, 16, M["plastic"], at=(0, 0, 0.0028))
+    return [house, face, needle, hub]
+
+
+def at_back(objs, x, tilt=50.0, z=0.0):
+    """Stand a +z-facing piece at the grip's back end, its face tipped back toward the eye (up and -x)."""
+    for o in objs:
+        K.place(o, rot=(0, -tilt, 0))
+        K.place(o, loc=(x, 0, z))
+
+
+def hose_gauge(M, name, top, step, unit, red_from, needle_at, label, end):
+    """The test oil gauge and the compression tester: a 63 mm gauge on the grip's back end, a braided
+    hose from its front coiled out ahead to the adapter that screws in (end: 'oil' a brass gallery
+    union; 'comp' a long rigid extension ending in a rubber cone and a plug thread)."""
+    d = 0.063
+    parts = [ribbed_grip(M)]
+    # The gauge's stem, out of the grip's back, and the gauge on it.
+    stem = K.cyl(name + "_stem", 0.0055, 0.03, 6, M["brass"], axis="X", at=(-0.090, 0, 0))
+    K.flat(stem)
+    parts.append(stem)
+    g = dial(M, name, d, dial_face(d, top, step, unit, red_from, label=label), needle_at)
+    for o in g:
+        K.place(o, loc=(0, 0, 0.022))   # (the case's back on the stem)
+    at_back(g, -0.105 - 0.014, tilt=60.0, z=0.0)
+    parts += g
+    if end == "comp":
+        # The release button on the gauge's side, red.
+        btn = K.cyl(name + "_release", 0.005, 0.012, 24, M["redplastic"], axis="Y", at=(-0.122, 0.037, 0.0), chamfer=0.0015)
+        parts.append(btn)
+    # The ferrule at the grip's front, and the hose.
+    fer = K.cyl(name + "_ferrule", 0.0085, 0.018, 6, M["brass"], axis="X", at=(0.048, 0, 0))
+    K.flat(fer)
+    parts.append(fer)
+    if end == "oil":
+        hose = K.pipe(name + "_hose", [(0.056, 0, 0), (0.12, 0.0, 0.005), (0.20, 0.03, 0.0), (0.24, 0.08, -0.01), (0.20, 0.12, -0.015),
+                                       (0.12, 0.11, -0.02), (0.10, 0.07, -0.022), (0.15, 0.05, -0.024), (0.22, 0.05, -0.024)], 0.0048, M["steel"], res=10)
+        union = K.lathe(name + "_union", [(0, 0), (0.0062, 0), (0.0062, 0.010), (0.0050, 0.012), (0.0050, 0.022), (0.0035, 0.023), (0, 0.023)], 6, M["brass"], axis="X", smooth=None)
+        K.flat(union)
+        K.place(union, loc=(0.218, 0.05, -0.024))
+        parts += [hose, union]
+    else:
+        hose = K.pipe(name + "_hose", [(0.056, 0, 0), (0.12, 0.0, 0.004), (0.18, 0.02, 0.0), (0.22, 0.04, -0.006), (0.27, 0.045, -0.01)], 0.0045, M["rubber"], res=10)
+        ext = K.lathe(name + "_ext", [(0, 0), (0.0042, 0), (0.0042, 0.12), (0.0060, 0.123), (0.0060, 0.135), (0.0035, 0.142), (0.0028, 0.158), (0, 0.16)], 32, M["chrome"], axis="X")
+        K.paint_faces(ext, M["rubber"], lambda c: c.x > 0.122)
+        K.place(ext, loc=(0.266, 0.045, -0.01))
+        parts += [hose, ext]
+    return parts
+
+
+def build_oil_gauge(M):
+    """The test oil gauge: a 0-7 bar gauge on a grip, a braided hose and a brass union that goes in her
+    oil gallery where her sender comes out."""
+    parts = hose_gauge(M, "oilgauge_face", 7, 1, "bar", None, 0.43, "OIL", "oil")
+    return parts, {"name": "Test oil gauge", "grip": "its rubber grip", "lying": "on its side", "zoom": 1.6}
+
+
+def build_compression_tester(M):
+    """The compression tester: a 0-40 bar gauge with a release button, a rubber hose and a long rigid
+    extension with a rubber cone that's held in a plug hole while she cranks."""
+    parts = hose_gauge(M, "compression_face", 40, 10, "bar", None, 0.6, "COMPRESSION", "comp")
+    return parts, {"name": "Compression tester", "grip": "its rubber grip", "lying": "on its side", "zoom": 1.6}
+
+
+def build_spark_tester(M):
+    """The spark tester: an in-line tester, a clear barrel with its neon behind a window at the back, a
+    plug boot ahead for the lead to go on, a plug terminal behind and an earth lead and clip."""
+    parts = [ribbed_grip(M, M["blueplastic"])]
+    # The window and its neon at the back.
+    win = K.lathe("sparkwin", [(0, -0.120), (0.0095, -0.120), (0.0118, -0.117), (0.0118, -0.082), (0.0140, -0.079), (0, -0.079)], 48, M["glass"], axis="X")
+    neon = K.cyl("neon", 0.0045, 0.028, 24, M["amber"], axis="X", at=(-0.100, 0, 0))
+    term = K.lathe("sparkterm", [(0, -0.150), (0.0025, -0.150), (0.0032, -0.144), (0.0024, -0.140), (0.0024, -0.121), (0, -0.121)], 24, M["chrome"], axis="X")
+    # The boot ahead, red rubber, and the spring terminal in it.
+    boot = K.lathe("sparkboot", [(0, 0.039), (0.0135, 0.039), (0.0105, 0.050), (0.0085, 0.085), (0.0070, 0.098), (0.0035, 0.098), (0.0035, 0.092), (0, 0.092)], 48, M["redplastic"], axis="X")
+    # The earth lead, from under the back, to a croc clip.
+    lead = K.pipe("earthlead", [(-0.088, 0, -0.012), (-0.10, 0, -0.035), (-0.06, 0.0, -0.06), (0.02, 0.0, -0.065), (0.08, 0.01, -0.06)], 0.0022, M["plastic"], res=8)
+    clip = K.box("croc", (0.035, 0.008, 0.009), at=(0.098, 0.01, -0.06), mat=M["redplastic"], bev=0.002)
+    jaw = K.box("crocjaw", (0.014, 0.006, 0.004), at=(0.121, 0.01, -0.06), mat=M["chrome"], bev=0.001)
+    parts += [win, neon, term, boot, lead, clip, jaw]
+    return parts, {"name": "Spark tester", "grip": "its barrel", "lying": "on its side", "zoom": 1.8}
+
+
+def build_timing_light(M):
+    """The timing light: a strobe in a black barrel, its lens ahead, a pistol-free tube held like a torch,
+    the inductive clamp and the two battery leads coming out of its back."""
+    parts = [ribbed_grip(M)]
+    head = K.lathe("tlhead", [(0, 0.038), (0.0165, 0.038), (0.019, 0.048), (0.030, 0.078), (0.031, 0.090), (0.031, 0.112), (0.027, 0.115), (0, 0.115)], 64, M["plastic"], axis="X")
+    bezel = K.tube_ring("tlbezel", 0.0318, 0.0255, 0.008, 64, M["chrome"], axis="X", at=(0.113, 0, 0))
+    lens = K.cyl("tllens", 0.026, 0.002, 48, M["lens"], axis="X", at=(0.1155, 0, 0))
+    tube = K.cyl("tltube", 0.008, 0.012, 24, M["amber"], axis="X", at=(0.1162, 0, 0))
+    back = K.lathe("tlback", [(0, -0.096), (0.012, -0.096), (0.0158, -0.090), (0.0158, -0.077), (0, -0.077)], 48, M["plastic"], axis="X")
+    parts += [head, bezel, lens, tube, back]
+    # Three leads out of the back: red and black to croc clips, the inductive clamp on a thicker one.
+    for (y, mat, end) in ((0.006, M["redplastic"], "croc"), (-0.006, M["plastic"], "croc"), (0.0, M["plastic"], "clamp")):
+        zz = -0.004 if end == "croc" else 0.006
+        lead = K.pipe("tllead", [(-0.095, y, zz), (-0.13, y * 3, zz - 0.01), (-0.16, y * 8, -0.05), (-0.10, y * 10, -0.075), (0.00, y * 10, -0.08)],
+                      0.0022 if end == "croc" else 0.0032, mat, res=8)
+        parts.append(lead)
+        if end == "croc":
+            parts.append(K.box("tlcroc", (0.035, 0.008, 0.009), at=(0.018, y * 10, -0.08), mat=mat, bev=0.002))
+        else:
+            parts.append(K.box("tlclamp", (0.05, 0.022, 0.03), at=(0.025, 0.0, -0.085), mat=M["yellowplastic"], bev=0.004))
+    return parts, {"name": "Timing light", "grip": "its barrel", "lying": "on its side", "zoom": 1.7}
+
+
+def build_feeler_gauges(M):
+    """A set of feeler gauges: twelve spring-steel blades, 0.05 to 0.60 mm, fanned out of a pressed steel
+    holder from the pivot screw at its front. Held round the holder."""
+    parts = []
+    L, Wd, T = 0.112, 0.025, 0.014
+    holder = K.extrude_outline("fgholder", K.rounded_rect(L, Wd, 0.005), T, M["blacksteel"], at=(-0.020, 0, 0), bev=0.0015)
+    parts.append(holder)
+    pivot = K.cyl("fgpivot", 0.0045, T + 0.004, 24, M["chrome"], at=(0.030, 0, 0))
+    parts.append(pivot)
+    # The blades, out of the holder's front in a fan, each on its own height (no two faces flush).
+    n = 12
+    for k in range(n):
+        th = 0.00025 + 0.00003 * k
+        zk = -T / 2 + 0.0012 + k * (T - 0.0024) / (n - 1)
+        ang = -35 + 70 * k / (n - 1)
+        bl = K.extrude_outline("blade", K.rounded_rect(0.10, 0.0125, 0.006, cx=0.05), th, M["polished"], at=(0, 0, 0))
+        K.place(bl, rot=(0, 0, ang))
+        K.place(bl, loc=(0.030, 0, zk))
+        parts.append(bl)
+    return parts, {"name": "Feeler gauges", "grip": "the holder", "lying": "flat"}
+
+
+def build_listening_rod(M):
+    """The listening rod: a 30 cm steel rod with a hardwood handle and a cupped ear piece at its back. The
+    rod's point on a part, the cup to your ear: a knock, a tap or a whine comes up it."""
+    parts = [ribbed_grip(M, M["hickory"])]
+    cup = K.lathe("earcup", [(0, -0.081), (0.0090, -0.081), (0.0090, -0.088), (0.0160, -0.098), (0.0215, -0.110), (0.0225, -0.114),
+                              (0.0195, -0.114), (0.0140, -0.104), (0.0, -0.104)], 64, M["plastic"], axis="X")
+    ferrule = K.cyl("lrferrule", 0.0072, 0.016, 32, M["brass"], axis="X", at=(0.047, 0, 0), chamfer=0.0015)
+    rod = K.lathe("lrrod", [(0, 0.050), (0.0032, 0.050), (0.0032, 0.33), (0.0018, 0.345), (0, 0.348)], 24, M["steel"], axis="X")
+    parts += [cup, ferrule, rod]
+    return parts, {"name": "Listening rod", "grip": "its wooden handle", "lying": "on its side", "zoom": 1.5}
+
+
+def build_thermometer(M):
+    """A probe thermometer: a yellow body, its display at the back reading 88 degrees, and a steel probe
+    ahead that goes in her radiator's neck or against a hose."""
+    parts = [ribbed_grip(M, M["yellowplastic"])]
+    head = K.box("thhead", (0.05, 0.046, 0.030), at=(-0.105, 0, 0.002), mat=M["yellowplastic"], bev=0.006, segs=3)
+    win = K.box("thwin", (0.030, 0.032, 0.002), at=(-0.105, 0, 0.0172), mat=M["lcd"])
+    segs = []
+    zz = 0.0182 + 0.00025   # (standing 0.1 mm off the glass)
+    def seg(cx, cy, horiz, length):
+        sx, sy = (0.0013, length) if horiz else (length, 0.0013)
+        segs.append(K.box("thseg", (sx, sy, 0.0003), at=(cx, cy, zz), mat=M["seg"]))
+    shapes = {"8": "abcdefg"}
+    for i, d in enumerate("88"):
+        y0 = 0.007 - i * 0.011
+        x0 = -0.105
+        hx, wy = 0.0075, 0.0038
+        pos = {"a": (x0 + hx, y0, True), "g": (x0, y0, True), "d": (x0 - hx, y0, True),
+               "f": (x0 + hx / 2, y0 + wy, False), "b": (x0 + hx / 2, y0 - wy, False),
+               "e": (x0 - hx / 2, y0 + wy, False), "c": (x0 - hx / 2, y0 - wy, False)}
+        for sname in shapes[d]:
+            x, y, horiz = pos[sname]
+            seg(x, y, horiz, 0.0062 if horiz else 0.0062)
+    btn = K.cyl("thbtn", 0.0045, 0.004, 24, M["redplastic"], at=(-0.124, 0, 0.0175), chamfer=0.001)
+    nose = K.lathe("thnose", [(0, 0.039), (0.0130, 0.039), (0.0090, 0.052), (0.0040, 0.058), (0, 0.058)], 48, M["yellowplastic"], axis="X")
+    probe = K.lathe("thprobe", [(0, 0.055), (0.0022, 0.055), (0.0022, 0.17), (0.0008, 0.178), (0, 0.179)], 24, M["steel"], axis="X")
+    parts += [head, win, btn, nose, probe] + segs
+    return parts, {"name": "Thermometer", "grip": "its body", "lying": "on its side", "zoom": 1.6}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1378,6 +1603,13 @@ TOOLS = {
     "batteries": (build_batteries, 2048, 50.0),
     "plate": (build_plate, 1024, 1.1),
     "clipboard": (build_clipboard, 1024, 0.4),
+    "oilGauge": (build_oil_gauge, 1024, 0.6),
+    "sparkTester": (build_spark_tester, 1024, 0.15),
+    "timingLight": (build_timing_light, 1024, 0.9),
+    "feelerGauges": (build_feeler_gauges, 1024, 0.1),
+    "compressionTester": (build_compression_tester, 1024, 0.7),
+    "listeningRod": (build_listening_rod, 1024, 0.25),
+    "thermometer": (build_thermometer, 1024, 0.15),
 }
 
 
@@ -1409,6 +1641,7 @@ def preview(ob, tool_id, path, info):
 RIGHT = (0.0, -1.0, 0.0)   # (the tool's right: the palm on the handle's right side, as a fist holds a bar)
 # (A gun by its handle, the first two fingers round the trigger in front of it too.)
 GUN = {"mid": (-0.010, 0.0, 0.0), "along": (0.15, 0.0, 0.989), "palm": RIGHT, "half": 0.014, "wide": 0.0185, "round": 0.012, "trigger": 0.033}
+TEST_GRIP = {"mid": (-0.035, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0158, "wide": 0.0158, "round": 0.0158, "loose": 0.004}
 HOLDS = {
     "hammer": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0105, "wide": 0.013, "round": 0.0100},
     "spanner": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.019, "wide": 0.019, "round": 0.017},
@@ -1438,6 +1671,11 @@ HOLDS = {
     "plate": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011},
     # (The fault-finding board's clipboard by the bar of its carry handle, the palm on top, the board ahead.)
     "clipboard": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    # (The engine's test tools, fault-finding stage D3: each but the feeler gauges round a ribbed grip like
+    # the torch's; the feeler gauges round their flat holder, the palm under it.)
+    "oilGauge": TEST_GRIP, "sparkTester": TEST_GRIP, "timingLight": TEST_GRIP, "compressionTester": TEST_GRIP,
+    "listeningRod": TEST_GRIP, "thermometer": TEST_GRIP,
+    "feelerGauges": {"mid": (-0.025, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.007, "wide": 0.0125, "round": 0.005},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }
