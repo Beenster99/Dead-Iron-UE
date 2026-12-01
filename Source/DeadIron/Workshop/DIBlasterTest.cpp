@@ -338,7 +338,7 @@ void ADIBlasterTest::Drive()
 	case 11:   // blast-all: it finishes itself at 80 % bare
 	{
 		ADILoosePart* L = Target.Get();
-		if (!Work(1.f / 60.f, TEXT("blast-all"), [L]() { return L && L->Finish().bBlasted && L->Finish().Rust < 0.01f; }, WorkMostSeconds)) return;
+		if (!Work(1.f / 60.f, TEXT("blast-all"), [L]() { return L && L->Finish().bBlasted && L->Finish().Rust < 0.01f && L->WorkShare(DeadIronWorkshop::EAct::Blast) >= 0.99; }, WorkMostSeconds)) return;
 		const double Fps = WorkTime > 0.0 ? WorkFrames / WorkTime : 0.0;
 		if (Fps < 59.0 && Mode == EMode::Solo) return Fail(TEXT("blast-all"), FString::Printf(TEXT("%.0f fps while blasting a part held up (60 wanted)"), Fps));
 		Pass(FString::Printf(TEXT("blast-all (%.0f s, %d turns, %.0f%% bare on the map, %.0f fps)"), WorkTime, Turns, L->WorkShare(DeadIronWorkshop::EAct::Blast) * 100.0, Fps));
@@ -347,18 +347,25 @@ void ADIBlasterTest::Drive()
 		{
 			if (Fx->PiledNow() < 5.0 || Fx->HeapsNow() < 5) return Fail(TEXT("pile"), FString::Printf(TEXT("only %.1f cm3 of grit in %d heaps came off the blast"), Fx->PiledNow(), Fx->HeapsNow()));
 			if (Fx->HeapsDrawn() <= 0) return Fail(TEXT("pile"), TEXT("the grit under the part isn't drawn (/Game/Rooms/M_JetPile: Tools/jet/ue_jet.py)"));
-			Pass(FString::Printf(TEXT("pile (%.0f cm3 of grit and rust in %d heaps under it)"), Fx->PiledNow(), Fx->HeapsNow()));
+			// (0.9.0: heaps hung in the air where her door had been worked, and lay across the bays.)
+			FString Why;
+			if (!Fx->PileOnGround(Why)) return Fail(TEXT("pile"), Why);
+			const double Reach = Target.IsValid() ? Fx->PileReach(Target->GetActorLocation()) : 0.0;
+			if (Reach > 150.0) return Fail(TEXT("pile"), FString::Printf(TEXT("grit landed %.0f cm from the part (it should lie under it)"), Reach));
+			Pass(FString::Printf(TEXT("pile (%.0f cm3 of grit and rust in %d heaps, all on the floor within %.0f cm of the part)"), Fx->PiledNow(), Fx->HeapsNow(), Reach));
 		}
 		Tap(EDIKey::Hot9);
 		Next();
 		return;
 	}
+	// (Each finished job shows on every face of it, its window frame too: its map all done, never the 80 %
+	// that finished it. 0.9.0's door said "already gloss red" with its frame still white.)
 	case 12:   // prime
 	{
 		if (StepAge < 1.2) return;
 		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::Primer || !H->WorkHolding())) return Fail(TEXT("prime"), TEXT("the 9 key with the wing held up didn't bring the primer gun out with it still held up"));
 		ADILoosePart* L = Target.Get();
-		if (!Work(1.f / 60.f, TEXT("prime"), [L]() { return L && L->Finish().bPrimerTop; }, WorkMostSeconds)) return;
+		if (!Work(1.f / 60.f, TEXT("prime"), [L]() { return L && L->Finish().bPrimerTop && L->WorkShare(DeadIronWorkshop::EAct::Prime) >= 0.99; }, WorkMostSeconds)) return;
 		Pass(FString::Printf(TEXT("prime (%.0f s, %.0f%% on the map)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Prime) * 100.0));
 		Tap(EDIKey::Hot10);
 		Next();
@@ -369,7 +376,7 @@ void ADIBlasterTest::Drive()
 		if (StepAge < 1.2) return;
 		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::SprayGun || !H->WorkHolding())) return Fail(TEXT("paint"), TEXT("the 0 key with the wing held up didn't bring the spray gun out with it still held up"));
 		ADILoosePart* L = Target.Get();
-		if (!Work(1.f / 60.f, TEXT("paint"), [L]() { return L && L->Finish().Colour >= 0 && !L->Finish().Finish.IsNone(); }, WorkMostSeconds)) return;
+		if (!Work(1.f / 60.f, TEXT("paint"), [L]() { return L && L->Finish().Colour >= 0 && !L->Finish().Finish.IsNone() && L->WorkShare(DeadIronWorkshop::EAct::Paint) >= 0.99; }, WorkMostSeconds)) return;
 		Pass(FString::Printf(TEXT("paint (%.0f s, %.0f%% on the map, quality %.2f)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Paint) * 100.0, L->Finish().PaintQ));
 		Tap(EDIKey::Hot1);
 		Next();
@@ -498,6 +505,6 @@ void ADIBlasterTest::Tick(float DeltaSeconds)
 	if (bGuestHere && Age < BlasterMostSeconds - 5.0) return;
 	if (GuestStarts < 2) return Fail(TEXT("guest"), FString::Printf(TEXT("saw the guest's blaster start %d times, not 2 (did the guest blast?)"), GuestStarts));
 	if (!bGuestHeldUp) return Fail(TEXT("guest"), TEXT("never saw the guest's wing held up in front of them"));
-	Pass(FString::Printf(TEXT("guest (their blaster seen start %d times and stop each time, and silent once stopped)"), GuestStarts));
+	Pass(FString::Printf(TEXT("guest (their wing seen held up in front of them; their blaster seen start %d times and stop each time, and silent once stopped)"), GuestStarts));
 	Quit();
 }

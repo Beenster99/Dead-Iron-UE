@@ -17,7 +17,7 @@ enum class EDIWorkTool : uint8
 	Jack,         // 4: under a wheel's axle end (hold to pump up, the other button to let down)
 	Blaster,      // 5: sandblaster, back to bare metal
 	Primer,       // 6: primer gun
-	SprayGun,     // 7: colour (Z X the colour, B the finish), or a coat (N: clear, satin, black or silver enamel)
+	SprayGun,     // 7: colour (comma and full stop the colour, B the finish), or a coat (N: clear, satin, black or silver enamel)
 	Filler,       // body filler: hold at a panel rusted through, it fills the holes then sands them smooth
 	Other,        // something not the workshop's in hand (a multimeter, a jerry can): the workshop's hands do nothing
 	Count UMETA(Hidden)

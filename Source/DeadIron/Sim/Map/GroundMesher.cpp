@@ -50,6 +50,15 @@ int GroundStepFor(double Distance, double Near, int MaxStep)
 	return Step;
 }
 
+int GroundStepKeep(double Distance, int Current, double Near, double Margin, int MaxStep)
+{
+	const int Want = GroundStepFor(Distance, Near, MaxStep);
+	if (Current <= 0 || Current == Want) return Want;
+	const int Lo = GroundStepFor(Distance > Margin ? Distance - Margin : 0.0, Near, MaxStep);
+	const int Hi = GroundStepFor(Distance + Margin, Near, MaxStep);
+	return Current >= Lo && Current <= Hi ? Current : Want;
+}
+
 void BuildGroundChunk(const FEstateGround& G, const GroundChunkSpec& S, GroundChunkMesh& Out)
 {
 	Out.Clear();

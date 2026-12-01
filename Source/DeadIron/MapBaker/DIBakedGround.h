@@ -77,6 +77,14 @@ public:
 	/** The weight pictures' size (pixels over the field). */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	int32 WeightPixels = 2048;
+	/** A chunk keeps its detail until its distance is this many metres past the boundary (no rebuilding back
+	 *  and forth as the camera swings round the player on one). */
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float KeepMetres = 40.f;
+	/** Only chunks nearer than this cast shadows: past it each is a 32 m mesh whose shadow the eye can't place,
+	 *  and two thirds of a 10 km map's chunks, each another draw into the shadow maps (0.9.0's baked:perf). */
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float ShadowMetres = 3200.f;
 	/** Chunks put into the world a frame (each a few thousand triangles; more is a hitch). */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	int32 ApplyPerFrame = 6;
@@ -86,6 +94,8 @@ public:
 	/** Chunks drawn now, and the triangles in them (the tests' and the perf log's). */
 	int32 ChunksDrawn() const;
 	int64 TrianglesDrawn() const { return Triangles; }
+	/** Chunks redrawn at another detail since the start (the perf test's). */
+	int32 RebuildsDone() const { return Rebuilds; }
 
 	static ADIBakedGround* Find(const UObject* WorldContext);
 
@@ -173,5 +183,6 @@ private:
 	bool bReadyLogged = false;
 	float SincePlan = 0.f;
 	int64 Triangles = 0;
+	int32 Rebuilds = 0;
 	double StartTime = 0;
 };

@@ -33,4 +33,7 @@ private:
 	double Age = 0, StageAt = 0;
 	bool bShot = false;
 	TArray<float> FrameTimes;
+	// Per measured frame: the game thread's, the render thread's and the GPU's ms (which one the slow frames wait on).
+	TArray<FVector3f> ThreadMs;
+	int32 RebuildsAtStart = 0;
 };

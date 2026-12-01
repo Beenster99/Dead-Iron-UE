@@ -10,6 +10,7 @@
 #include "Jet/DIJetFx.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DISprayJob.h"
+#include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
 
 UDISprayFxSubsystem* UDISprayFxSubsystem::Get(const UObject* WorldContext)
@@ -88,11 +89,14 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 		A.Colour = H->JetColourNow();
 		const FDISprayJob* J = H->LiveJob();
 		FVector At;
+		// (Whether the jet is on the work, a part or her: only then does anything come off to land.)
+		bool bOnWork = false;
 		if (J && J->Hit(At))
 		{
 			A.bHit = true;
 			A.At = At;
 			A.Normal = -Dir;
+			bOnWork = true;
 		}
 		else
 		{
@@ -104,9 +108,11 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 				A.bHit = true;
 				A.At = Hit.ImpactPoint;
 				A.Normal = Hit.ImpactNormal;
+				const AActor* On = Hit.GetActor();
+				bOnWork = On && (On->IsA<ADILoosePart>() || On->FindComponentByClass<UDITeardownComponent>());
 			}
 		}
-		// (The floor under it, for the dust and grit to settle on.)
+		// (The floor under it, for the jet's dust to settle on.)
 		{
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIJetFloor), false);
 			Q.AddIgnoredActor(*It);
@@ -116,16 +122,19 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			if (W->LineTraceSingleByChannel(Floor, From, From - FVector(0, 0, 400.0), ECC_Visibility, Q)) A.FloorZ = Floor.ImpactPoint.Z;
 		}
 		Fx->Feed(A, Dt);
-		// What came off: grit with the old paint and rust it took off, or a little overspray, falls under it.
+		// What came off: grit with the old paint and rust it took off, or a little overspray, falls to the
+		// ground right under the work. Never onto her, a part or a player (they move away and would leave it
+		// hanging in the air: 0.9.0), and never from a jet that's off the work (that scattered it over the bays).
 		const int32 NewHits = Fx->TakeNewHits();
-		if (NewHits > 0 && A.bHit && A.FloorZ > -1e8 && (Fx->IsGrit() || Fx->IsPaint()))
+		double GroundZ = 0.0;
+		if (NewHits > 0 && A.bHit && bOnWork && (Fx->IsGrit() || Fx->IsPaint()) && GroundUnder(A.At, GroundZ))
 		{
 			const DeadIronSim::V3 HitAt(A.At.X, A.At.Y, A.At.Z);
-			if (Fx->IsGrit()) Piles.Drop(DeadIronJet::EPile::Grit, HitAt, A.FloorZ, NewHits, 0.62, 0.57, 0.49, 0.5);
+			if (Fx->IsGrit()) Piles.Drop(DeadIronJet::EPile::Grit, HitAt, GroundZ, NewHits, 0.62, 0.57, 0.49, 0.5);
 			else
 			{
 				const FLinearColor C(A.Colour);
-				Piles.Drop(DeadIronJet::EPile::Overspray, HitAt, A.FloorZ, NewHits, C.R, C.G, C.B);
+				Piles.Drop(DeadIronJet::EPile::Overspray, HitAt, GroundZ, NewHits, C.R, C.G, C.B);
 			}
 		}
 	}
@@ -160,7 +169,7 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 	if (!PileMesh && !bPileTried)
 	{
 		bPileTried = true;
-		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
 		UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Rooms/M_JetPile.M_JetPile"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!Mesh || !Mat)
 		{
@@ -186,14 +195,18 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 	}
 	if (!PileMesh) return;
 	Piles.Taken();
-	// One low dome a heap: a sphere squashed to its height, half of it under the floor.
+	// One flat disc a heap (the engine's 1 m plane), just over the floor; the material draws it as
+	// specks DeadIronJet::Pile::Speck across, as many as its cover (custom data 3), thinning to its rim.
+	// (Each a hair higher than the last, so overlapping discs never fight.)
 	const std::vector<DeadIronJet::Heap>& Heaps = Piles.Heaps();
 	TArray<FTransform> Xf;
 	Xf.Reserve(int32(Heaps.size()));
-	for (const DeadIronJet::Heap& H : Heaps)
+	for (int32 I = 0; I < int32(Heaps.size()); ++I)
 	{
-		const double Rad = H.Radius(), Ht = FMath::Max(0.15, H.Height());
-		Xf.Add(FTransform(FQuat::Identity, FVector(H.At.x, H.At.y, H.At.z), FVector(Rad / 50.0, Rad / 50.0, Ht / 50.0)));
+		const DeadIronJet::Heap& H = Heaps[size_t(I)];
+		const double D = 2.0 * H.Radius() / 100.0;
+		const double Z = H.At.z + DeadIronJet::Pile::DrawLift + 0.002 * (I % 25);
+		Xf.Add(FTransform(FQuat::Identity, FVector(H.At.x, H.At.y, Z), FVector(D, D, 1.0)));
 	}
 	PileMesh->ClearInstances();
 	if (Xf.Num() > 0) PileMesh->AddInstances(Xf, false, true);
@@ -203,9 +216,45 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 		PileMesh->SetCustomDataValue(I, 0, float(H.R), false);
 		PileMesh->SetCustomDataValue(I, 1, float(H.G), false);
 		PileMesh->SetCustomDataValue(I, 2, float(H.B), false);
-		// (A thin dusting shows faint: how thick it is, 0..1.)
-		PileMesh->SetCustomDataValue(I, 3, float(FMath::Clamp(H.Height() / 0.6, 0.0, 1.0)), I + 1 == Xf.Num());
+		PileMesh->SetCustomDataValue(I, 3, float(H.Cover()), I + 1 == Xf.Num());
 	}
 	PileMesh->SetVisibility(Xf.Num() > 0);
 	Drawn = Xf.Num();
+}
+
+bool UDISprayFxSubsystem::GroundUnder(const FVector& At, double& OutZ) const
+{
+	// The shed's floor or the yard (the world's static ground, facing up), never anything that moves.
+	const UWorld* W = GetWorld();
+	if (!W) return false;
+	FCollisionObjectQueryParams Obj;
+	Obj.AddObjectTypesToQuery(ECC_WorldStatic);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPileGround), false);
+	TArray<FHitResult> Hits;
+	W->LineTraceMultiByObjectType(Hits, At + FVector(0, 0, 5.0), At - FVector(0, 0, MaxFall), Obj, Q);
+	for (const FHitResult& H : Hits)
+	{
+		const AActor* On = H.GetActor();
+		if (On && (On->IsA<APawn>() || On->IsA<ADILoosePart>() || On->FindComponentByClass<UDITeardownComponent>())) continue;
+		if (H.ImpactNormal.Z < 0.7) continue;
+		OutZ = H.ImpactPoint.Z;
+		return true;
+	}
+	return false;
+}
+
+bool UDISprayFxSubsystem::PileOnGround(FString& OutWhy) const
+{
+	OutWhy.Reset();
+	for (const DeadIronJet::Heap& H : Piles.Heaps())
+	{
+		double Z = 0.0;
+		const FVector P(H.At.x, H.At.y, H.At.z);
+		if (!GroundUnder(P + FVector(0, 0, 30.0), Z) || FMath::Abs(Z - H.At.z) > 1.0)
+		{
+			OutWhy = FString::Printf(TEXT("a heap at (%.0f, %.0f, %.0f) isn't on the ground (the ground there: %.0f)"), P.X, P.Y, P.Z, Z);
+			return false;
+		}
+	}
+	return true;
 }

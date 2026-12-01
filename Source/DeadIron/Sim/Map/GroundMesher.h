@@ -60,6 +60,10 @@ void BuildGroundChunk(const FEstateGround& G, const GroundChunkSpec& S, GroundCh
 // The step a chunk is drawn at for a viewer Distance metres from its nearest point: 1 within Near,
 // doubling each time the distance doubles, at most MaxStep.
 int GroundStepFor(double Distance, double Near = 400.0, int MaxStep = 16);
+// The step a chunk drawn at `Current` should go to: `Current` kept while it is right for any distance within
+// `Margin` m of this one (a camera swinging round its player on a boundary would otherwise have the chunk
+// rebuilt back and forth, a hitch each time), else GroundStepFor's. Current 0 (not drawn yet): GroundStepFor's.
+int GroundStepKeep(double Distance, int Current, double Near = 400.0, double Margin = 40.0, int MaxStep = 16);
 
 // The eight ground layers' weights (Tools/map/make_terrain.py layer_weights: 0 grass, 1 moor, 2 peat/mud,
 // 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 stones), each the share of that layer's classes in the 3 x 3

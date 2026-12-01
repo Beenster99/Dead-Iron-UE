@@ -197,6 +197,15 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the torque wrench or taking a wheel off fails in the package ($(Why $Torque))") }
 }
 if (-not $NoLaunch) {
+    # The pressure washer on a muddy truck (Tools/washer/wash_test.ps1, Washer/DIWashTest.h, Docs/Washer.md): found
+    # by looking at it, plugged in, the jet aimed at her side washing the mud off there and not her wheels, and
+    # at 80% the rest coming off. 0.8.0 and 0.9.0 shipped a jet that cleaned her wheels and not her body, never
+    # checked on a package.
+    $Wash = & (Join-Path $Repo "Tools\washer\wash_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Wash | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the pressure washer fails in the package ($(Why $Wash))") }
+}
+if (-not $NoLaunch) {
     # Make a Map while baking (Tools/bake_screen_test.ps1, UI/DIMenus, Docs/MapBaker.md "Baking"): real bars, laid
     # out apart inside the panel, never remade, moving on. 0.9.0's bake page flickered and drew its rows on top of each other.
     $BakeScreen = & (Join-Path $Repo "Tools\bake_screen_test.ps1") -Game $Exe *>&1
