@@ -421,7 +421,9 @@ void TruckSim::StepTracks(TruckState& t, double SprocketL, double SprocketR, dou
 		// On, but slack: how hard is it scrubbing? (Her ends' sideways speed, as she turns.)
 		const double Scrub = std::fabs(t.AngVel.y) * std::fabs(TR.Stations[0]);
 		t.SlackScrub[s] = Scrub > TR.ThrowScrub && v > 0.05 ? t.SlackScrub[s] + dt : std::fmax(0.0, t.SlackScrub[s] - dt);
-		if (t.SlackScrub[s] > TR.ThrowTime)
+		// (A worn sprocket's hooked teeth let a slack track ride off sooner: Sim/Fix/MachineRules.h.)
+		const double ThrowTime = TR.ThrowTime * (t.FaultIn(s ? "sprocketR" : "sprocketL", "worn") > 0 ? 0.5 : 1.0);
+		if (t.SlackScrub[s] > ThrowTime)
 		{
 			t.SetFault(Slot, "thrown", 1);
 			t.SlackScrub[s] = 0;

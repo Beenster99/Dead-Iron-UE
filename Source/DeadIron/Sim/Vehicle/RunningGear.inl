@@ -166,9 +166,10 @@ double EarthDrag(const TruckState& t)
 	return t.IsGone("earthStrap") ? 1.0 : C * EarthStarter;
 }
 
-bool LampLit(const TruckState& t, int Side)
+bool LampLit(const TruckState& t, int Side) { return t.Master && t.Lights && LampWorks(t, Side); }
+
+bool LampWorks(const TruckState& t, int Side)
 {
-	if (!t.Master || !t.Lights) return false;
 	if (In(t, "fuse0", "blown") > 0.5 || t.IsGone("fuse0")) return false;
 	const std::string Bulb = Side ? "bulbR" : "bulbL";
 	if (t.IsGone(Bulb.c_str()) || In(t, Bulb, "dead") > 0.5) return false;

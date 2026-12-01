@@ -158,6 +158,28 @@ int main()
 		const auto Slow = Layers(Drive, 1.0);
 		SIMTEST_CHECK(Rms(Whine, 24000) > 1e-3 && Rms(Whine, 24000) > 1.5 * Rms(Slow, 24000), "her gears whine with road speed");
 
+		// (Docs/RunningGear.md) Her running gear's faults: extra layers that add nothing on a sound truck.
+		{
+			const auto Sound = Layers(Drive, 1.0);
+			FLayerFeed Zeros = Drive;
+			Zeros.FaultRumble = Zeros.FaultGearWhine = Zeros.FaultAxleWhine = Zeros.FaultRelease = Zeros.FaultGrind = 0;
+			const auto Same = Layers(Zeros, 1.0);
+			bool bSame = Same.size() == Sound.size();
+			for (size_t k = 0; bSame && k < Same.size(); k++) bSame = Same[k] == Sound[k];
+			SIMTEST_CHECK(bSame, "running gear faults: a sound truck sounds exactly as she did");
+			const char* Names[] = {"a worn wheel bearing rumbles", "a dry gearbox whines", "a dry axle whines", "a worn release bearing squeals", "worn shoes grind"};
+			for (int f = 0; f < 5; f++)
+			{
+				FLayerFeed Bad = Drive;
+				double* V[] = {&Bad.FaultRumble, &Bad.FaultGearWhine, &Bad.FaultAxleWhine, &Bad.FaultRelease, &Bad.FaultGrind};
+				*V[f] = 1;
+				const auto Heard = Layers(Bad, 1.0);
+				double Diff = 0;
+				for (size_t k = 24000; k < Heard.size() && k < Sound.size(); k++) Diff += (Heard[k] - Sound[k]) * (Heard[k] - Sound[k]);
+				SIMTEST_CHECK(std::sqrt(Diff / 24000.0) > 3e-3, (std::string("running gear faults: ") + Names[f] + " over her own noises").c_str());
+			}
+		}
+
 		FLayerFeed Hot = Drive;
 		Hot.Speed = 0;
 		Hot.Temp = 104;

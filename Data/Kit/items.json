@@ -40,6 +40,21 @@
     { "id": "kineticRope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "plate",       "name": "Steel plate",        "category": "supply", "size": "medium", "kg": 1.1, "owner": "weld" },
     { "id": "drainTub",    "name": "Drain tub",          "category": "equipment", "size": "large", "kg": 1.4, "density": 0.95, "capacity": 20, "empty": true, "owner": "fix", "actor": "/Script/DeadIron.DIDrainTub" },
-    { "id": "wasteDrum",   "name": "Waste oil drum",     "category": "equipment", "size": "large", "kg": 7, "density": 0.95, "capacity": 60, "empty": true, "owner": "fix", "actor": "/Script/DeadIron.DIDrainTub" }
+    { "id": "wasteDrum",   "name": "Waste oil drum",     "category": "equipment", "size": "large", "kg": 7, "density": 0.95, "capacity": 60, "empty": true, "owner": "fix", "actor": "/Script/DeadIron.DIDrainTub" },
+    { "id": "trackLink", "name": "Track link and pin", "category": "supply", "size": "large", "kg": 24, "owner": "fix", "spare": true },
+    { "id": "tensioner", "name": "Track tensioner", "category": "supply", "size": "large", "kg": 9, "owner": "fix", "spare": true },
+    { "id": "sprocketRing", "name": "Sprocket ring", "category": "supply", "size": "large", "kg": 32, "owner": "fix", "spare": true },
+    { "id": "shearPin", "name": "Winch shear pins", "category": "supply", "size": "small", "kg": 0.2, "owner": "fix", "spare": true },
+    { "id": "winchClutch", "name": "Winch safety clutch", "category": "supply", "size": "medium", "kg": 4.5, "owner": "fix", "spare": true },
+    { "id": "winchCable", "name": "Winch cable", "category": "supply", "size": "large", "kg": 28, "owner": "fix", "spare": true },
+    { "id": "winchSolenoid", "name": "Winch solenoid pack", "category": "supply", "size": "medium", "kg": 1.8, "owner": "fix", "spare": true },
+    { "id": "ptoSelector", "name": "PTO selector fork", "category": "supply", "size": "medium", "kg": 1.2, "owner": "fix", "spare": true },
+    { "id": "ramSeals", "name": "Crane ram seal kit", "category": "supply", "size": "small", "kg": 0.5, "owner": "fix", "spare": true },
+    { "id": "cranePump", "name": "Crane hydraulic pump", "category": "supply", "size": "large", "kg": 11, "owner": "fix", "spare": true },
+    { "id": "legValve", "name": "Leg control valve", "category": "supply", "size": "medium", "kg": 3.5, "owner": "fix", "spare": true },
+    { "id": "trailerPlug", "name": "Seven-pin trailer plug", "category": "supply", "size": "small", "kg": 0.4, "owner": "fix", "spare": true },
+    { "id": "towEye", "name": "Towing eye", "category": "supply", "size": "medium", "kg": 6, "owner": "fix", "spare": true },
+    { "id": "airCoupling", "name": "Air line palm coupling", "category": "supply", "size": "small", "kg": 0.6, "owner": "fix", "spare": true },
+    { "id": "kitFuse", "name": "In-line fuse holder", "category": "supply", "size": "small", "kg": 0.05, "owner": "fix", "spare": true }
   ]
 }

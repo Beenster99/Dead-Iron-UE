@@ -578,6 +578,8 @@
   "springs": "springs heavy",
   "dampers": "dampers heavy",
   "shackles": "shackles heavy",
+  "winch": "winch front",
+  "pto": "pto",
   "airFilter": "airFilter heavy",
   "intakeHose": "intakeHose any",
   "oilFilter": "oilFilter any",

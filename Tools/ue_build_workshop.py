@@ -713,7 +713,7 @@ def part_collision():
 
 # --- sounds ---------------------------------------------------------------------------------------
 
-LOOPS = ("blast_0", "spray_gun_0")
+LOOPS = ("blast_0", "spray_gun_0", "air_hiss_0")
 DEAD_IRON_TOOLS = ("ratchet-A_*", "clink-A_*", "pump-C_*", "hit-A_*", "hit-D_*", "drop-C")
 
 

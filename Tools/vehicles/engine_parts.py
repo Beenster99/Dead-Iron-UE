@@ -163,7 +163,9 @@ def plan():
 
         # vehicle.json: hers out, then in again before her addons (a diesel conversion's, her upgrades).
         v['parts'] = [p for p in v['parts'] if p.get('maker') != MAKER]
-        at = next((i for i, p in enumerate(v['parts']) if p.get('upgrade') or (p.get('addon') and p.get('fuel'))), len(v['parts']))
+        # (Before the running gear's parts, which Tools/vehicles/running_parts.py puts back just before her
+        # upgrades, so each tool's run leaves the other's where it was.)
+        at = next((i for i, p in enumerate(v['parts']) if p.get('maker') == 'running_parts' or p.get('upgrade') or (p.get('addon') and p.get('fuel'))), len(v['parts']))
         v['parts'][at:at] = [entry(e) for e in es]
         files[vpath] = json.dumps(v, indent=1) + '\n'
 

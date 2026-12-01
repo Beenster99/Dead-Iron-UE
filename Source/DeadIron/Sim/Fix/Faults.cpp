@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Fix/MachineRules.h"
 #include "Vehicle/EngineModel.h"
 
 namespace DeadIronFix
@@ -25,6 +26,10 @@ const char* TrackSide(const Random& R) { return R() < 0.5 ? "trackL" : "trackR";
 double PressureOf(const TruckState& T, size_t I) { return I < T.Wheels.size() ? T.Wheels[I].Pressure : 1; }
 // Old oil: Dead Iron CONFIG.oilChange.age.start.
 constexpr double OilAgeStuck = 0.35, OilAgeOther = 0.8;
+
+struct CondFaults;
+void AddMachineFaults(std::vector<FaultDef>& L);
+void AddMachineConditions(std::vector<CondFaults>& C);
 
 std::vector<FaultDef> MakeFaults()
 {
@@ -133,18 +138,18 @@ std::vector<FaultDef> MakeFaults()
 		"The gear selector has rusted solid: the lever will not go into any gear. Penetrating oil on the selector, under her, and work the lever.", true, false,
 		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("gearbox", "jammed", 1); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("gearbox", "jammed"); }});
-	// (A tracked vehicle's tracks: the Thane's, not ported yet.)
-	L.push_back({"thrownTrack", ESystem::Drivetrain, "trackL", 1, "A track has ridden off its sprocket: that side drives nothing.", true, false,
+	// (A tracked vehicle's tracks: the Thane's, Docs/Tracks.md. Mended by hand: Sim/Fix/MachineRules.h.)
+	L.push_back({"thrownTrack", ESystem::Drivetrain, "trackL", 1, "A track has ridden off its sprocket: that side drives nothing. Slacken its tensioner, walk it back on slowly in first, take it up.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(TrackSide(R), "thrown", 1); },
 		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "thrown"), T.FaultIn("trackR", "thrown")); }});
-	L.push_back({"brokenTrack", ESystem::Drivetrain, "trackL", 2, "A track has parted at a link and lies off her.", true, false,
+	L.push_back({"brokenTrack", ESystem::Drivetrain, "trackL", 2, "A track has parted at a link and lies off her. A new track link, then walk it on.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) {
 			const char* Side = TrackSide(R);
 			T.SetFault(Side, "broken", 1);
 			T.SetFault(Side, "thrown", 1);
 		},
 		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "broken"), T.FaultIn("trackR", "broken")); }});
-	L.push_back({"seizedRoadWheel", ESystem::Drivetrain, "trackL", 1, "A road wheel's bearing has rusted solid.", true, false,
+	L.push_back({"seizedRoadWheel", ESystem::Drivetrain, "trackL", 1, "A road wheel's bearing has rusted solid: she pulls to that side and its hub gets hot. Penetrating oil, and drive her to and fro.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(TrackSide(R), "seized", 1); },
 		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "seized"), T.FaultIn("trackR", "seized")); }});
 	L.push_back({"strippedGearbox", ESystem::Drivetrain, "gearbox", 4,
@@ -199,6 +204,8 @@ std::vector<FaultDef> MakeFaults()
 	AddEngineFaults(L);
 	// (D4) Charging and lamps, clutch and gearbox, axles, brakes, steering and suspension.
 	GearFaultsDetail::AddGearFaults(L);
+	// (D5) Special machines: tracks, winch and PTO, cranes and legs, trailers, fitted kit (MachineFaults.inl).
+	AddMachineFaults(L);
 	return L;
 }
 
@@ -207,9 +214,12 @@ struct CondFaults
 	const char* Condition;
 	std::vector<std::string> Faults;
 };
+#include "Fix/MachineFaults.inl"
+
 const std::vector<CondFaults>& CondTable()
 {
-	static const std::vector<CondFaults> C = {
+	static const std::vector<CondFaults> Table = [] {
+	std::vector<CondFaults> C = {
 		{"healthy", {}},
 		{"neglected", {}},
 		{"batteries", {"flatBatteries"}},
@@ -249,15 +259,15 @@ const std::vector<CondFaults>& CondTable()
 		{"forded", {"drownedEngine", "waterInFilter", "dampStarter"}},
 		{"handbrake", {"slackHandbrake"}},
 	};
-	static const std::vector<CondFaults> All = [] {
-		std::vector<CondFaults> R = C;
-		// (D3: one condition per engine fault, EngineFaults.inl.)
-		for (const auto& E : EngineConditionTable()) R.push_back({E.first, {E.second}});
-		// (D4) One condition per running gear fault: GearFaults.inl.
-		for (const auto& G : GearFaultsDetail::GearConditions()) R.push_back({G.first, G.second});
-		return R;
+	// (D3: one condition per engine fault, EngineFaults.inl.)
+	for (const auto& E : EngineConditionTable()) C.push_back({E.first, {E.second}});
+	// (D4) One condition per running gear fault: GearFaults.inl.
+	for (const auto& G : GearFaultsDetail::GearConditions()) C.push_back({G.first, G.second});
+	// (D5) One per special machine fault: MachineFaults.inl.
+	AddMachineConditions(C);
+	return C;
 	}();
-	return All;
+	return Table;
 }
 
 // A fault a kind cannot have, and what she has instead (Dead Iron INSTEAD): a petrol engine has no stop lever, so

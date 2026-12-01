@@ -91,9 +91,16 @@ void RegisterTests()
 	std::vector<std::string> Upgrades;
 	for (const Place& P : R.Places)
 		if (!P.Upgrade.empty()) Upgrades.push_back(P.Id);
+	// (And the running gear's own parts, Docs/RunningGear.md: Tools/vehicles/running_parts.py's, each `swap`
+	// "<family>_<size>": 6 at each of her 4 wheels, 2 half shafts, 2 track rod ends and 13 more; and her engine's
+	// smaller parts, Docs/EngineFaults.md: Tools/vehicles/engine_parts.py's.)
+	size_t Running = 0;
+	for (const Place& P : R.Places)
+		if (P.Swap.find('_') != std::string::npos) ++Running;
 	int Small = 0;
 	for (const Place& P : R.Places) Small += P.Maker == "engine_parts";
-	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Small == 60, "60 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs and her sump plug among them)");
+	SIMTEST_CHECK(Running == 41, "41 places of the running gear's parts");
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running - Small == 60, "60 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs and her sump plug among them)");
 	SIMTEST_CHECK(Small == 17, "and her engine's 17 smaller parts (Docs/EngineFaults.md): air filter, hoses, belt, pumps, six injectors");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");

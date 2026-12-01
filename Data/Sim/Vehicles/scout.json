@@ -571,6 +571,8 @@
   "springs": "springs light",
   "dampers": "dampers light",
   "shackles": "shackles light",
+  "winch": "winch front",
+  "pto": "pto",
   "airFilter": "airFilter light",
   "intakeHose": "intakeHose any",
   "oilFilter": "oilFilter any",

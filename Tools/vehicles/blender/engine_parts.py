@@ -755,7 +755,10 @@ def ignition(L):
         mid = lerp(add(ptop, (0, 0.06, 0)), add(tw, (0, 0.06, 0)), 0.5)
         mid = (mid[0], min(mid[1], L["ceil"](mid[0], mid[2], hi[1] - 0.05, 0.02) - 0.012), mid[2])
         up1 = min(0.03, L["ceil"](ptop[0], ptop[2], ptop[1], 0.01) - 0.01 - ptop[1])
-        lead_pts = [add(ptop, (0, -0.012, 0)), add(ptop, (0, max(0.0, up1), 0)), mid, add(tw, (0, 0.035, 0)), sub(tw, (0, 0.006, 0))]
+        # (Every bend kept under her lid or bonnet, the tower's too: the Scout's lid sits low over her cap.)
+        up2 = min(0.035, L["ceil"](tw[0], tw[2], tw[1], 0.02) - 0.012 - tw[1])
+        mid = (mid[0], min(mid[1], L["ceil"](mid[0], mid[2], hi[1] - 0.05, 0.06) - 0.016), mid[2])
+        lead_pts = [add(ptop, (0, -0.012, 0)), add(ptop, (0, max(0.0, up1), 0)), mid, add(tw, (0, max(0.008, up2), 0)), sub(tw, (0, 0.006, 0))]
         lp = Part("lead%d" % c, "Plug lead %d" % (c + 1), lead_pts[2], 0.05, fixing="hand", on=["distCap", "plug%d" % c], swap="lead", fuel="petrol")
         lp.add(hose("rubber", lead_pts, 0.0035, per=6))
         lp.add(turned("rubber", add(ptop, (0, -0.02, 0)), up, [(0, 0), (0, 0.009), (0.03, 0.007), (0.03, 0)], n=12))

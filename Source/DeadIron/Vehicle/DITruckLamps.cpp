@@ -1,5 +1,7 @@
 #include "Vehicle/DITruckLamps.h"
 
+#include "Fix/DIMachineLook.h"
+
 #include "DeadIron.h"
 
 #include "Components/SpotLightComponent.h"
@@ -7,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sim/Vehicle/Cab.h"
+#include "Sim/Vehicle/RunningGear.h"
 #include "Trailer/DITrailerComponent.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
@@ -203,7 +206,9 @@ void UDITruckLamps::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		From = Tr ? Tr->Tug() : nullptr;
 	}
 	const FDITruckControls* C = From ? &From->ShownControls() : nullptr;
-	const bool bPower = C && C->bMaster;
+	// (D5) A trailer's lamps through her seven-pin plug: corroded green pins pass nothing (Fix/DIMachineLook).
+	const UDIMachineLook* ML = T->IsTrailer() ? UDIMachineLook::Of(T) : nullptr;
+	const bool bPower = C && C->bMaster && (!ML || ML->PlugPasses());
 	bHead = bPower && C->bLights;
 	bBrake = bPower && C->Brake > 0.05f;
 	bTail = bHead;
@@ -219,15 +224,29 @@ void UDITruckLamps::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		T->SetWorkLampsOn(bWorkLamps);
 		bWorkSwitch = T->Seat() && T->Seat()->Find("workLights");
 	}
+	// (Docs/RunningGear.md) Her headlamps' fuse and bulbs, and how bright her volts and earth let them be:
+	// where her sim runs (the host). A lamp part ending L or R is that side; another (a grille) either.
+	const DeadIronSim::TruckState* St = T->SimState();
+	const float Bright = St && T->Sim() ? FMath::Max(0.15f, float(DeadIronSim::RunningGear::LampBright(T->Sim()->Spec(), *St))) : 1.f;
+	auto Works = [St](const UStaticMeshComponent* Part) -> bool
+	{
+		if (!St || !Part) return true;
+		const FString N = Part->GetName();
+		if (N.EndsWith(TEXT("L"))) return DeadIronSim::RunningGear::LampWorks(*St, 0);
+		if (N.EndsWith(TEXT("R"))) return DeadIronSim::RunningGear::LampWorks(*St, 1);
+		return DeadIronSim::RunningGear::LampWorks(*St, 0) || DeadIronSim::RunningGear::LampWorks(*St, 1);
+	};
 	for (FGlass& G : Glass)
 	{
 		if (!G.Upgrade.IsNone()) SetGlow(G, UpgradeLit(G.Upgrade, G.bWork, C) ? HeadLitGlow : 0.f);
-		else SetGlow(G, G.bRed ? (bBrake ? BrakeLitBright : (bTail ? TailLitDim : 0.f)) : (bHead ? HeadLitGlow : 0.f));
+		else if (G.bRed) SetGlow(G, bBrake ? BrakeLitBright : (bTail ? TailLitDim : 0.f));
+		else SetGlow(G, bHead && Works(G.Part.Get()) ? HeadLitGlow * Bright : 0.f);
 	}
 	for (const FSpot& S : Spots)
 		if (USpotLightComponent* L = S.Light.Get())
 		{
-			const bool bLit = S.Upgrade.IsNone() ? bHead : UpgradeLit(S.Upgrade, S.bWork, C);
+			const bool bLit = S.Upgrade.IsNone() ? bHead && Works(S.Lamp.Get()) : UpgradeLit(S.Upgrade, S.bWork, C);
+			if (S.Upgrade.IsNone() && bLit && !FMath::IsNearlyEqual(L->Intensity, BeamLumens * Bright, 10.f)) L->SetIntensity(BeamLumens * Bright);
 			const bool bOn = bLit && ADITruck::PartShown(S.Lamp.Get());
 			if (L->IsVisible() != bOn) L->SetVisibility(bOn);
 		}

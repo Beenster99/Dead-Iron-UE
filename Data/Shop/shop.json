@@ -3,9 +3,10 @@
  "groups": [
   {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug", "airFilter", "intakeHose", "oilFilter", "oilPump", "reliefValve", "thermostat", "waterPump", "fanBelt", "hose*", "cylinderHead"]},
   {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*", "tankGauze", "injector"]},
-  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*", "condenser", "points", "rotor", "distCap", "lead"]},
-  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
-  {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*", "regulator", "fuseBox", "fuse*", "bulb*", "earthStrap", "condenser", "points", "rotor", "distCap", "lead"]},
+  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*", "clutch", "releaseBearing", "joint*", "halfShaft*", "hub*"]},
+  {"id": "brakes", "name": "Brakes and steering", "match": ["drum*", "shoes*", "brakeHose*", "masterCylinder", "trackRodEnd*", "steeringBox"]},
+  {"id": "suspension", "name": "Suspension", "match": ["spring*", "damper*", "shackle*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
   {"id": "chassis", "name": "Chassis and bumpers", "match": ["bumper", "guard*", "drawbar", "hitch", "jockey", "skirt*", "kerb*"]},
   {"id": "cab", "name": "Cab", "match": ["cab*", "roof", "scuttle", "floor", "front"]},
@@ -406,6 +407,171 @@
    "price": 3,
    "for": "Small holes in a panel",
    "later": true
+  },
+  {
+   "id": "spare_trackLink",
+   "name": "Track link and pin",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 24,
+   "price": 9,
+   "kit": "trackLink",
+   "for": "A track that has parted at a link (the Thane)"
+  },
+  {
+   "id": "spare_tensioner",
+   "name": "Track tensioner",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 9,
+   "price": 14,
+   "kit": "tensioner",
+   "for": "A track that won't stay tight: its grease ram leaks (the Thane)"
+  },
+  {
+   "id": "spare_sprocketRing",
+   "name": "Sprocket ring",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 32,
+   "price": 18,
+   "kit": "sprocketRing",
+   "for": "A drive sprocket with hooked, worn teeth (the Thane)"
+  },
+  {
+   "id": "spare_shearPin",
+   "name": "Winch shear pins",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.2,
+   "price": 1,
+   "kit": "shearPin",
+   "for": "A winch whose drum stands still while the PTO shaft spins"
+  },
+  {
+   "id": "spare_winchClutch",
+   "name": "Winch safety clutch",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 4.5,
+   "price": 9,
+   "kit": "winchClutch",
+   "for": "A winch whose drum slips round early"
+  },
+  {
+   "id": "spare_winchCable",
+   "name": "Winch cable",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 28,
+   "price": 12,
+   "kit": "winchCable",
+   "for": "A frayed winch cable"
+  },
+  {
+   "id": "spare_winchSolenoid",
+   "name": "Winch solenoid pack",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 1.8,
+   "price": 8,
+   "kit": "winchSolenoid",
+   "for": "An electric winch that only clicks"
+  },
+  {
+   "id": "spare_ptoSelector",
+   "name": "PTO selector fork",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 1.2,
+   "price": 7,
+   "kit": "ptoSelector",
+   "for": "A power take-off that never engages"
+  },
+  {
+   "id": "spare_ramSeals",
+   "name": "Crane ram seal kit",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.5,
+   "price": 4,
+   "kit": "ramSeals",
+   "for": "A crane whose boom creeps down under a load"
+  },
+  {
+   "id": "spare_cranePump",
+   "name": "Crane hydraulic pump",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 11,
+   "price": 20,
+   "kit": "cranePump",
+   "for": "A crane that whines and won't lift its rating"
+  },
+  {
+   "id": "spare_legValve",
+   "name": "Leg control valve",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 3.5,
+   "price": 9,
+   "kit": "legValve",
+   "for": "Stabiliser legs that won't come down"
+  },
+  {
+   "id": "spare_trailerPlug",
+   "name": "Seven-pin trailer plug",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.4,
+   "price": 2,
+   "kit": "trailerPlug",
+   "for": "A trailer whose lamps stay dark"
+  },
+  {
+   "id": "spare_towEye",
+   "name": "Towing eye",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 6,
+   "price": 6,
+   "kit": "towEye",
+   "for": "A trailer that clunks at its coupling"
+  },
+  {
+   "id": "spare_airCoupling",
+   "name": "Air line palm coupling",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.6,
+   "price": 2,
+   "kit": "airCoupling",
+   "for": "A compressor that hisses and never fills its tank"
+  },
+  {
+   "id": "spare_kitFuse",
+   "name": "In-line fuse holder",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.05,
+   "price": 1,
+   "kit": "kitFuse",
+   "for": "A lamp kit that stays dark"
   }
  ]
 }

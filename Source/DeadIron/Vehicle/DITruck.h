@@ -410,6 +410,15 @@ private:
 		int32 L = -1, R = -1;               // her wheels at its ends
 	};
 	TArray<FAxleDraw> Axles;
+	// Running gear that rides a wheel (vehicle.json `corner`: her brake drums and shoes, wheel bearings, half
+	// shafts, track rod ends; Docs/RunningGear.md): up and down and turned with its wheel, not spun.
+	struct FCornerDraw
+	{
+		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)
+		int32 Wheel = -1;
+		DeadIronSim::V3 Offset;               // from its wheel's hub at rest (design frame, m)
+	};
+	TArray<FCornerDraw> Corners;
 	TArray<DeadIronSim::V3> WheelRest; // each wheel's hub at rest (design frame about her centre, m)
 	// A tracked vehicle's running gear (vehicle.json parts with `instances`: her road wheels and track
 	// plates, one instanced mesh each): which sim wheel each road wheel copy is and its own turn (design

@@ -632,6 +632,8 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 		if (ADIKitItem* B = HostBoosterOff()) B->HostDrop();
 	ResetHealthy(*S);
 	DeadIronFix::DealCondition(*S, *F, K->Spec, std::string(TCHAR_TO_UTF8(*C)), [Sub]() { return Sub->Random(); });
+	// (Docs/RunningGear.md "Dealt by age") An old truck has picked up running gear faults besides.
+	DeadIronFix::DealGearWear(*S, *F, K->Spec, DeadIronFix::ConditionAge(std::string(TCHAR_TO_UTF8(*C))), [Sub]() { return Sub->Random(); });
 	Condition = C;
 	HostPublish();
 	return FString::Printf(TEXT("found '%s': %s"), *C, *HostFaultsText());
