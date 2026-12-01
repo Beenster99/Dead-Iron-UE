@@ -431,7 +431,11 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	FindBoltLights(Dt);
 	// Something nearer that another area's hands are at (a thing of the kit, a service point on her
 	// engine): theirs, not the workshop's.
-	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist) return;
+	// But with the torque wrench or screwdriver on a fixing's ring, the fixing wins over a claim just behind
+	// or beside it (a service point's claim leads its own distance by 30 cm, Fix/DIFixHands ClaimLead): 0.9.0's
+	// torque check held the right mouse on a bed side's bolt and it never went in. A claim at 0 (hands busy
+	// with something) still wins.
+	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist && !FixingWins(Kit->ClaimedAim())) return;
 	const bool bUse = DI_PRESSED(Work);
 	const bool bUseHeld = DI_DOWN(Work);
 	const bool bAltHeld = DI_DOWN(AltWork);
@@ -1420,6 +1424,17 @@ FString UDIWorkshopHands::FixingName(const DeadIronWorkshop::Place& P)
 	FString S = FString::Printf(TEXT("%s: %s"), *Part, What);
 	if (S.Len()) S[0] = FChar::ToUpper(S[0]);
 	return S;
+}
+
+bool UDIWorkshopHands::FixingWins(float Claimed) const
+{
+	if (InHand != EDIWorkTool::Spanner && InHand != EDIWorkTool::Screwdriver) return false;
+	const UDITeardownComponent* T = Aim.Truck.Get();
+	if (!T || Aim.Part.IsNone() || Claimed < 0.5f || Aim.Dist - Claimed > FixingLead) return false;
+	const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Aim.Part);
+	if (!Pl || Pl->Bolts.empty()) return false;
+	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
+	return DeadIronWorkshop::ToolFor(*Pl) == Have && T->BoltNear(Aim.Part, Aim.Eye, Aim.Dir, 8.0) >= 0;
 }
 
 FString UDIWorkshopHands::AimedBoltName() const

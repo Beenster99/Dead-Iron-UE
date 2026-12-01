@@ -78,4 +78,5 @@ private:
 	// from there doesn't meet it.
 	bool ReAim(FString& Why);
 	void Watch();
+	FString Seen() const;
 };
