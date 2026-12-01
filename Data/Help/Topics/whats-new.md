@@ -10,7 +10,11 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
-## Next build
+## 0.9.0
+
+- **Blast and paint a part anywhere in the shed**: pick it up, hold it up and turn it as you blast, prime and paint it. The blast and paint rooms are gone. Grit and overspray pile up under the work ([[blast-and-paint]]).
+- **Wheels come off with the wrench**: once all its nuts are out, **left click** the wheel with the wrench still in hand.
+- **The pressure washer** is easy to find, sprays on **RT** and washes where you look.
 
 - **A truck on the Lomond Carrier's deck stays on it**: winched home with her handbrake off, she fell through the deck once the Carrier drove away. Now the winch hook left on her holds her at the headboard; with nothing holding her she rolls back to the folded ramps and rides there, on the deck. Her wheels turn as she is winched up the ramps and along the deck.
 - **No more floating black box over the Lomond Carrier's deck**: that was her battery locker, drawn a metre and more above and behind where it belongs. Every truck's battery locker was drawn out of place the same way; it now sits on her side where the batteries are.
