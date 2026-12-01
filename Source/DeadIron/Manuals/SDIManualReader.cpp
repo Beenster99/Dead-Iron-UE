@@ -182,7 +182,10 @@ UTexture2D* SDIManualReader::Picture(int32 Page)
 	if (const TObjectPtr<UTexture2D>* Have = Pictures.Find(Page)) return Have->Get();
 	const FString Path = Dir / ToF(DeadIronManuals::Book::PictureName(Page));
 	UTexture2D* Tex = FPaths::FileExists(Path) ? FImageUtils::ImportFileAsTexture2D(Path) : nullptr;
-	if (!Tex) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] manuals: page picture %s won't load"), *Path);
+	if (!Tex)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] manuals: page picture %s won't load"), *Path);
+	}
 	Pictures.Add(Page, Tex);
 	// (Only a few either side are kept.)
 	for (auto It = Pictures.CreateIterator(); It; ++It)

@@ -81,7 +81,9 @@ void UDIManualsSubsystem::SetUp()
 	std::vector<DeadIronManuals::ShelfBook> List;
 	std::string Err;
 	if (!DeadIronManuals::ReadShelf(ToS(Dir() / TEXT("shelf.json")), List, &Err))
+	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] manuals: %s"), *ToF(Err));
+	}
 
 	// The way out of the shelf: the props' fronts face the room (their +Y: the models' +z, Tools/shed).
 	const AActor* Ref = ShelfProp ? ShelfProp : Props[0];
