@@ -22,7 +22,7 @@ Look for the red hook hanging on her front bumper, the cable running into the wi
 
 ## Winding
 
-- Her winch has its own control box at her front (on the Carrier at her tail), with a lever on top. **Left mouse** at its knob takes the lever. Then the **mouse wheel** (a controller's **D-pad right** and **left**) pushes it back to wind in, or forward to pay out. **Left mouse** again lets go, and the lever springs upright and the winch stops. You see the lever go over as you work it.
+- Her winch has its own control box at her front (on the Carrier at her tail), with a lever on top. **Left mouse** at its knob takes the lever. Then the **mouse wheel** (a controller's **D-pad right** and **left**) pushes it toward her cab to wind in, or away from it to pay out (on the Carrier's box at her tail, it swings toward her cab and toward her tail). **Left mouse** again lets go, and the lever springs upright and the winch stops. You see the lever go over as you work it.
 - **U** (hold) beside her winch does the same as the lever pushed back: the winch winds in. **Y** pays out. Let go and it stops.
 - In the driving seat, **U** and **Y** work her own winch.
 - A truck with the rear winch upgrade has a second hook at her tail, worked the same way from beside her tail ([[recovery-gear]]).

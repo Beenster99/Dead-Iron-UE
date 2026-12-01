@@ -88,4 +88,10 @@ V3 BoxOutward(EBoxFace F)
 	default: return V3(0, 0, 0);
 	}
 }
+
+V3 WinchBoxWindIn(EBoxFace F, double BoxZ, double CabZ)
+{
+	if (F == EBoxFace::Fore || F == EBoxFace::Aft) return BoxOutward(F) * -1.0;
+	return V3(0, 0, CabZ < BoxZ ? -1.0 : 1.0);
+}
 } // namespace DeadIronFix

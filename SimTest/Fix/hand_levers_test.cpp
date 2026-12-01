@@ -86,6 +86,24 @@ int main()
 			}
 			const V3 Out = BoxOutward(EBoxFace::Fore);
 			SIMTEST_CHECK(Out.z < 0, "fore looks forward (-z)");
+			// Wound in, each box's lever leans toward her cab along her length; never in and out across her
+			// (0.8.0, the Carrier's box on her side: "when pulling the cable in the handle should move to the
+			// driver's cab. when putting slack on the cable it should move to the back of the vehicle").
+			DeadIronSim::Json Cabs;
+			if (SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Vehicles/cabs.json", Cabs, &Err), "cabs.json reads"))
+				for (const char* K : WithBox)
+				{
+					const DeadIronSim::Json* B = W.Get(K) ? W.Get(K)->Get("winchBox") : nullptr;
+					const DeadIronSim::Json* C = Cabs.Get(K);
+					const DeadIronSim::Json* Eye = C ? C->Get("eye") : nullptr;
+					if (!B || !B->Get("at")) continue;
+					const double BoxZ = B->Get("at")->At(2, 0.0);
+					const double CabZ = Eye ? Eye->At(2, 0.0) : -1000.0;   // (a trailer: her tow truck, ahead)
+					const V3 In = WinchBoxWindIn(BoxFaceOf(B->Str("face").c_str()), BoxZ, CabZ);
+					std::printf("  %s: box %s at z %.2f, cab z %.2f, wind in leans [%.0f, %.0f, %.0f]\n", K, B->Str("face").c_str(), BoxZ, CabZ, In.x, In.y, In.z);
+					SIMTEST_CHECK(std::fabs(In.x) < 1e-9 && std::fabs(In.y) < 1e-9, (std::string(K) + ": her winch box's lever swings along her, not across").c_str());
+					SIMTEST_CHECK(In.z * (CabZ - BoxZ) > 0, (std::string(K) + ": wound in, it leans toward her cab").c_str());
+				}
 		}
 	}
 	return SimTest::Finish("hand_levers_test");

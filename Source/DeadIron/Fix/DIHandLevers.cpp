@@ -167,9 +167,13 @@ void UDIHandLevers::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		// The box: 17 cm across, 10 high, 3.5 deep, standing just behind its point (Dead Iron's).
 		Box->SetWorldLocationAndRotation(At - Out * 1.75f, FRotationMatrix::MakeFromXZ(Out, Up).ToQuat());
 		Box->SetWorldScale3D(FVector(0.035f, 0.17f, 0.10f));
-		// The lever on its top: upright at rest, back toward her to wind in, forward to pay out.
+		// The lever on its top: upright at rest, toward her cab to wind in, away from it to pay out (along her
+		// length on a box on her side: Sim/Fix/HandLevers WinchBoxWindIn).
 		const FVector Pivot = At + Up * 5.f;
-		const FVector Dir = Up * FMath::Cos(float(BoxTilt)) - Out * FMath::Sin(float(BoxTilt));
+		const DeadIronSim::CabSeat* Seat = T->Seat();
+		const FVector In = T->GetActorTransform().TransformVectorNoScale(DITruckFrame::DirToUnreal(
+			DeadIronFix::WinchBoxWindIn(K->Works.WinchFace, K->Works.WinchBox.z, Seat ? Seat->Eye.z : -1000.0))).GetSafeNormal();
+		const FVector Dir = Up * FMath::Cos(float(BoxTilt)) + In * FMath::Sin(float(BoxTilt));
 		Pose(BoxArm, Pivot, Dir, BoxLeverCm, 2.4f, 2.f);
 	}
 }

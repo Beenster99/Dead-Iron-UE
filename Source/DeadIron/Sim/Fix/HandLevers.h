@@ -47,4 +47,10 @@ double EaseTo(double From, double To, double Rate, double Dt);
 enum class EBoxFace : unsigned char { None, Fore, Aft, Left, Right };
 EBoxFace BoxFaceOf(const char* Name);
 DeadIronSim::V3 BoxOutward(EBoxFace F);
+// The way the box's lever leans to wind in (design frame, unit): toward her cab, along her length. A box at
+// her front or tail faces along her, so that is straight back into her (-BoxOutward); a box on her side
+// (the Carrier's, by her tail) swings fore and aft along her side, not in and out (0.8.0, the person: "when
+// pulling the cable in the handle should move to the driver's cab. when putting slack on the cable it
+// should move to the back of the vehicle"). BoxZ: the box's z; CabZ: her driver's eye's z (a trailer: far ahead, where her tow truck is).
+DeadIronSim::V3 WinchBoxWindIn(EBoxFace F, double BoxZ, double CabZ);
 } // namespace DeadIronFix
