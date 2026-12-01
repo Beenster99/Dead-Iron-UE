@@ -195,6 +195,102 @@
     "round": 0.0072
    }
   },
+  "copperWasher": {
+   "id": "copperWasher",
+   "name": "Copper washer",
+   "kg": 0.02,
+   "texture": 512,
+   "lod0": "copperWasher/copperWasher_LOD0.glb",
+   "lod1": "copperWasher/copperWasher_LOD1.glb",
+   "lod2": "copperWasher/copperWasher_LOD2.glb",
+   "triangles": [
+    108,
+    54,
+    20
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0275,
+     -0.0175,
+     -0.011
+    ],
+    "max": [
+     0.0275,
+     0.0175,
+     0.011
+    ]
+   },
+   "grip": "the box",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.011,
+    "wide": 0.0175,
+    "round": 0.0015
+   }
+  },
+  "degreaser": {
+   "id": "degreaser",
+   "name": "Engine degreaser",
+   "kg": 0.6,
+   "texture": 1024,
+   "lod0": "degreaser/degreaser_LOD0.glb",
+   "lod1": "degreaser/degreaser_LOD1.glb",
+   "lod2": "degreaser/degreaser_LOD2.glb",
+   "triangles": [
+    5100,
+    2550,
+    1020
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0351,
+     -0.0351,
+     -0.1025
+    ],
+    "max": [
+     0.116,
+     0.04,
+     0.1131
+    ]
+   },
+   "grip": "the middle of the can",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     -0.01
+    ],
+    "along": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0335,
+    "wide": 0.0335,
+    "round": 0.0335
+   }
+  },
   "dispersant": {
    "id": "dispersant",
    "name": "Water dispersant",
@@ -337,6 +433,54 @@
     "half": 0.0105,
     "wide": 0.013,
     "round": 0.01
+   }
+  },
+  "headGasketSet": {
+   "id": "headGasketSet",
+   "name": "Head gasket set",
+   "kg": 0.6,
+   "texture": 1024,
+   "lod0": "headGasketSet/headGasketSet_LOD0.glb",
+   "lod1": "headGasketSet/headGasketSet_LOD1.glb",
+   "lod2": "headGasketSet/headGasketSet_LOD2.glb",
+   "triangles": [
+    1788,
+    894,
+    356
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.25,
+     -0.155,
+     -0.08
+    ],
+    "max": [
+     0.25,
+     0.045,
+     0.0076
+    ]
+   },
+   "grip": "its strap handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.0072,
+    "wide": 0.0072,
+    "round": 0.0072
    }
   },
   "jack": {
@@ -776,6 +920,55 @@
     "loose": 0.008
    }
   },
+  "rag": {
+   "id": "rag",
+   "name": "Shop rag",
+   "kg": 0.05,
+   "texture": 1024,
+   "lod0": "rag/rag_LOD0.glb",
+   "lod1": "rag/rag_LOD1.glb",
+   "lod2": "rag/rag_LOD2.glb",
+   "triangles": [
+    4800,
+    2400,
+    960
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0806,
+     -0.0523,
+     -0.0165
+    ],
+    "max": [
+     0.0823,
+     0.0522,
+     0.0165
+    ]
+   },
+   "grip": "bunched in the hand",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.017,
+    "wide": 0.051,
+    "round": 0.011,
+    "loose": 0.006
+   }
+  },
   "ram": {
    "id": "ram",
    "name": "Portable ram",
@@ -822,6 +1015,54 @@
     "half": 0.027,
     "wide": 0.027,
     "round": 0.027
+   }
+  },
+  "rockerGasket": {
+   "id": "rockerGasket",
+   "name": "Rocker cover gasket",
+   "kg": 0.15,
+   "texture": 1024,
+   "lod0": "rockerGasket/rockerGasket_LOD0.glb",
+   "lod1": "rockerGasket/rockerGasket_LOD1.glb",
+   "lod2": "rockerGasket/rockerGasket_LOD2.glb",
+   "triangles": [
+    1536,
+    768,
+    306
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.153,
+     -0.0318,
+     -0.0318
+    ],
+    "max": [
+     0.153,
+     0.0318,
+     0.0318
+    ]
+   },
+   "grip": "the middle of its tube",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.03,
+    "wide": 0.03,
+    "round": 0.03
    }
   },
   "screwdriver": {
@@ -1116,6 +1357,54 @@
     "half": 0.04,
     "wide": 0.0375,
     "round": 0.006
+   }
+  },
+  "sumpGasket": {
+   "id": "sumpGasket",
+   "name": "Sump gasket",
+   "kg": 0.2,
+   "texture": 1024,
+   "lod0": "sumpGasket/sumpGasket_LOD0.glb",
+   "lod1": "sumpGasket/sumpGasket_LOD1.glb",
+   "lod2": "sumpGasket/sumpGasket_LOD2.glb",
+   "triangles": [
+    1536,
+    768,
+    306
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.183,
+     -0.0318,
+     -0.0318
+    ],
+    "max": [
+     0.183,
+     0.0318,
+     0.0318
+    ]
+   },
+   "grip": "the middle of its tube",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.03,
+    "wide": 0.03,
+    "round": 0.03
    }
   },
   "torch": {

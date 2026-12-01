@@ -426,6 +426,20 @@ int main()
 			Rates[OL::Filter] = 0.001;
 			Rates[OL::RearSeal] = 0.004;
 			SIMTEST_CHECK(Strongest(Rates) == OL::RearSeal, "the drops fall from the leak dripping hardest");
+			// The host's step: a clean, sound truck writes nothing; a leaking cover grows fresh oil on its piece.
+			R.New();
+			const size_t Clean = R.T.Fit.size();
+			OilWet Now;
+			OilWetSpec WS;
+			SIMTEST_CHECK(!StepTruckOil(WS, R.Spec, R.T, 8.0, 1.0, 0.0003, Now) && R.T.Fit.size() == Clean, "a sound, clean truck: no oil, nothing written");
+			R.T.SetFault("rockerCover", "leak", 0.8);
+			std::array<double, OilLeakCount> Each{};
+			bool Grew = false;
+			for (int k = 0; k < 60; ++k) Grew = StepTruckOil(WS, R.Spec, R.T, 8.0, 1.0, 0.0003, Now, &Each) || Grew;
+			OilWet Kept;
+			ReadWet(R.T, Kept);
+			SIMTEST_CHECK(Grew && Each[OL::Cover] > 0 && Kept.Fresh[OL::Cover] > 0 && Kept.Fresh[OL::Cover] == Now.Fresh[OL::Cover], "a weeping cover: fresh oil on its run, kept on her");
+			SIMTEST_CHECK(Each[OL::SumpPlug] == 0 && Kept.Fresh[OL::SumpPlug] == 0, "and none from a sound plug");
 		}
 		// Ordered from the parts book: a new one never leaks; old ones mostly do, mostly the cheap leaks.
 		if (R.Load("drover"))

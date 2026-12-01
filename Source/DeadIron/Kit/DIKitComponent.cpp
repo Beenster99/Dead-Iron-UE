@@ -636,6 +636,34 @@ void UDIKitComponent::HostReleaseCarried()
 	OnRep_Hands();
 }
 
+bool UDIKitComponent::HasPackedOrCarried(FName Kind) const
+{
+	if (Kind.IsNone()) return false;
+	if (Carried && Carried->Kind() == Kind) return true;
+	for (const FDIPacked& P : Packed)
+		if (P.Kind == Kind) return true;
+	return false;
+}
+
+bool UDIKitComponent::HostUsePacked(FName Kind)
+{
+	if (GetOwnerRole() != ROLE_Authority || Kind.IsNone()) return false;
+	for (int32 i = 0; i < Packed.Num(); i++)
+		if (Packed[i].Kind == Kind)
+		{
+			Packed.RemoveAt(i);
+			return true;
+		}
+	if (Carried && Carried->Kind() == Kind)
+	{
+		ADIKitItem* Used = Carried;
+		HostReleaseCarried();
+		Used->Destroy();
+		return true;
+	}
+	return false;
+}
+
 bool UDIKitComponent::HostPackCarried(FString* Why)
 {
 	if (GetOwnerRole() != ROLE_Authority || !Carried) return false;

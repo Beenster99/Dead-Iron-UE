@@ -129,6 +129,12 @@ void ReadWet(const DeadIronSim::TruckState& T, OilWet& W);
 // Only what changed is written (a sound truck's slots get no records).
 void WriteWet(DeadIronSim::TruckState& T, const OilWet& W);
 
+// The host's step for one truck (Leak/DILeakSubsystem): each leak lets out its share of SumpLitres a
+// second (OilLeaks::ShareOf) over Dt seconds, Hours of game time pass; her records are read, stepped and
+// written back. Out: the oil on her now; Rates (optional): each leak's litres a second now. True if she has
+// any oil on her.
+bool StepTruckOil(const OilWetSpec& S, const DeadIronSim::VehicleSpec& Spec, DeadIronSim::TruckState& T, double SumpLitres, double Dt, double Hours, OilWet& Out,
+	std::array<double, OilLeakCount>* Rates = nullptr);
 // How she is found when ordered (Shed): the older and rougher (Age 0 new .. 1), the likelier one or two oil
 // leaks, mostly the cheap ones (plug, filter, cover), each found grimed with fresh oil at its top. A new
 // truck (Age under 0.05) never. R gives uniform randoms in [0, 1). The leaks dealt (EWhere), in order.
