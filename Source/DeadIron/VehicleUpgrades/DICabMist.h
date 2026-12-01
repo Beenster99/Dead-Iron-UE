@@ -29,7 +29,7 @@ public:
 	// Her mist now (0 clear .. 0.5), and whether her demister is blowing warm; for the hands-off check.
 	float MistOf(const ADITruck* Truck) const;
 	float DemistOf(const ADITruck* Truck) const;
-	// The most opaque of her panes as the mist last drew them (a face; 0 none drawn yet, -1 not stepped).
+	// The most opaque of her windows as the mist last drew them (a face; 0 none drawn yet, -1 not stepped).
 	float PaneOpacityOf(const ADITruck* Truck) const;
 	const DeadIronVehicleUpgrades::MistTuning& GetTuning() const { return Tuning; }
 
@@ -42,6 +42,7 @@ private:
 		float Opacity = 0.1f, Dust = 0.1f;   // as made
 		float Shown = 0.f;                    // its opacity as the mist last drew it
 		bool bRead = false;                   // its clean Opacity and Dust read
+		bool bWindow = true;                  // see-through glass the mist clouds (not a gauze or bowl at the cap)
 	};
 	struct FMist
 	{

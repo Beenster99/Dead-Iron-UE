@@ -104,7 +104,11 @@ void UDICabMistSubsystem::Show(ADITruck* T, FMist& M)
 				if (Was->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Opacity")), V)) P.Opacity = V;
 				if (Was->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Dust")), V)) P.Dust = V;
 				P.bRead = true;
+				// (Not a window: glass the build script draws at its cap, a fuel tank's gauze or a filter's bowl,
+				// is already more solid than mist makes a pane. Left as it is; 0.9.0's cab kit test read 0.25 off it.)
+				P.bWindow = P.Opacity < float(Tuning.PaneMost);
 			}
+			if (!P.bWindow) continue;
 			Mid = C->CreateDynamicMaterialInstance(P.Slot);
 			P.Look = Mid;
 			if (!Mid) continue;
@@ -131,7 +135,8 @@ float UDICabMistSubsystem::PaneOpacityOf(const ADITruck* T) const
 	const FMist* M = Trucks.Find(const_cast<ADITruck*>(T));
 	if (!M) return -1.f;
 	float Most = 0.f;
-	for (const FPane& P : M->Panes) Most = FMath::Max(Most, P.Shown);
+	for (const FPane& P : M->Panes)
+		if (P.bWindow) Most = FMath::Max(Most, P.Shown);
 	return Most;
 }
 
