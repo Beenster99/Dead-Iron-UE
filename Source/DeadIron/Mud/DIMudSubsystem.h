@@ -55,6 +55,10 @@ public:
 	void ShedAt(const FVector& WorldAt, const FVector& VelMs, bool bGlob);
 	/** For the tests: her sides and ends plastered with Globs of mud (as off her wheels), on this machine. False if she has no shape yet. */
 	bool Plaster(const ADITruck* Truck, int32 Globs);
+	/** For the tests: a thick daub of mud on her at a world point on the face looking Normal (on this machine). */
+	bool Daub(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal);
+	/** How thick (0..1) her coat is at a world point on the face looking Normal, as her material reads it (-1: no coat). */
+	double ThickAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal) const;
 	const DeadIronSim::FMudFling& Fling() const { return MudFling; }
 
 	static constexpr int32 AtlasSize = 2048;

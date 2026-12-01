@@ -496,6 +496,18 @@ bool UDIWetSubsystem::HostWashed(ADITruck* Truck, const std::array<double, WetBa
 	return true;
 }
 
+bool UDIWetSubsystem::HostSoaked(ADITruck* Truck, double UpToM)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(Truck);
+	const double Top = FMath::Clamp(UpToM, 0.0, WetBands * BodyWetConfig().Band);
+	if (H.Body.Wet >= 1.0 && H.Body.WetLine >= Top) return true;
+	H.Body.Wet = 1.0;
+	H.Body.WetLine = FMath::Max(H.Body.WetLine, Top);
+	BodyClock = FMath::Max(BodyClock, BodyStep);   // (sent on the next tick)
+	return true;
+}
+
 bool UDIWetSubsystem::HostSetDirt(ADITruck* Truck, const std::array<double, WetBands>& Dirt)
 {
 	if (!IsHost() || !IsValid(Truck)) return false;

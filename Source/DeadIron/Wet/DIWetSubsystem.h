@@ -79,6 +79,8 @@ public:
 	 * wash map's), and she's wet where it's been.
 	 */
 	bool HostWashed(ADITruck* Truck, const std::array<double, DeadIronSim::WetBands>& Dirt);
+	/** Host: the jet on her at UpToM (m up from her ground line): she's wet to there, her dirt as it was. */
+	bool HostSoaked(ADITruck* Truck, double UpToM);
 	/** Host, for the tests: her bands' dirt set (a truck just in from the mud), dry. */
 	bool HostSetDirt(ADITruck* Truck, const std::array<double, DeadIronSim::WetBands>& Dirt);
 

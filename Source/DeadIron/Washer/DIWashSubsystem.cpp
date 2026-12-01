@@ -164,7 +164,7 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 	if (!W || !W->HasAuthority() || !W->HasPower() || !W->GunHolder()) return nullptr;
 	W->HostSpray();
 	const DeadIronWash::WashTuning& T = Tune();
-	const FDIWasherHit H = W->JetHit(W->Nozzle(), W->JetDir());
+	const FDIWasherHit H = W->AimHit();
 	ADITruck* Truck = H.Truck.Get();
 	UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
 	DeadIronSim::FBodyWet Body;
@@ -174,8 +174,10 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 		return nullptr;
 	}
 	FTruckWash& E = Maps.FindOrAdd(Truck);
-	// Begun again when she's been out in the mud since (or never begun).
-	if (!E.Map.bBegun || DeadIronWash::MuddierThan(E.Map, Body.Dirt, T))
+	// Begun again when she's been out in the mud since (any band muddier than when last sprayed), or never begun.
+	bool bMuddier = false;
+	for (int32 B = 0; B < DeadIronSim::WetBands; ++B) bMuddier = bMuddier || Body.Dirt[size_t(B)] > E.Seen[size_t(B)] + T.MuddierBy;
+	if (!E.Map.bBegun || bMuddier)
 	{
 		double Z0 = 0, Z1 = 0, HalfX = 1;
 		Extent(Truck, Z0, Z1, HalfX);
@@ -194,12 +196,15 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 		E.bSaidClean = true;
 		return Truck;
 	}
+	E.Seen = Body.Dirt;
 	// Where the jet meets her, in her design frame (m: x across, y up from her ground line, z along).
 	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(H.At));
 	DeadIronWash::WashAt(E.Map, P, FMath::Clamp<double>(Held, 0.0, 0.5), T);
-	std::array<double, DeadIronSim::WetBands> Now{};
-	DeadIronWash::Bands(E.Map, Now);
-	Wet->HostWashed(Truck, Now);
+	// Her bands' dirt (which tints her all round at that height: her wheels, her chassis) is left as it was until
+	// the finish: lowered band by band, it showed the wheels coming clean wherever the jet was aimed (0.8.0,
+	// "it cleaned the wheels and not the body"). What comes off is her coat, scrubbed where the jet hits (each
+	// machine its own: ADIPressureWasher::Spraying); she's only wet where it's been.
+	Wet->HostSoaked(Truck, P.y + T.SpotM);
 	const double Share = DeadIronWash::CleanShare(E.Map, T);
 	W->HostWashing(Truck, Share);
 	if (DeadIronWash::Done(E.Map, T))
@@ -212,6 +217,7 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 		std::array<double, DeadIronSim::WetBands> Clean{};
 		Clean.fill(-DeadIronSim::BodyWetConfig().MostClean);
 		DeadIronWash::Begin(E.Map, Clean, E.Map.Z0, E.Map.Z1, E.Map.HalfX, T);
+		E.Seen = Clean;
 	}
 	return Truck;
 }

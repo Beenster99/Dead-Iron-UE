@@ -124,7 +124,7 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 			Puffs->SetCustomDataValue(NP, 0, Dust.R, false);
 			Puffs->SetCustomDataValue(NP, 1, Dust.G, false);
 			Puffs->SetCustomDataValue(NP, 2, Dust.B, false);
-			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : bWater ? 0.42f : bOil ? 0.25f : 0.35f), false);
+			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : bWater ? 0.2f : bOil ? 0.25f : 0.35f), false);
 			++NP;
 		}
 	}

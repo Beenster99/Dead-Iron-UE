@@ -32,7 +32,7 @@ at 80% clean it auto finishes".
 | The host's wash maps, spawning, the 80% finish | `Washer/DIWashSubsystem.*` |
 | The jet drawn | `Sim/Rooms/Jet` `EJet::Water` (fast, narrow, trailing mist that rises and clears), drawn by `Rooms/ADIJetFx` (`FDIJetAim::bWater`) |
 | Her mud | `UDIMudSubsystem::ScrubAt` (`FMudCoat::Scrub`), `ShedAt` (`FMudFling::Shed`: falls, sticks to nothing) |
-| Her dirt bands | `UDIWetSubsystem::HostWashed` (each band no dirtier than the map), `HostHoseDown` at the finish |
+| Her dirt bands | left as they were while washing (`UDIWetSubsystem::HostSoaked` only wets her), `HostHoseDown` at the finish |
 | Sounds (new layers, nothing replaced) | `Tools/washer/make_washer_sounds.py` from Dead Iron's CC0 recordings: `washer_motor_0`, `washer_jet_0`, `washer_splash_0` (loops), `washer_start_0`, `washer_stop_0` |
 
 ### The wash map
@@ -63,3 +63,22 @@ her, her coat isn't also washed band by band. Each finish clears her coat on eve
   coming off her, both sides swept to the 80% finish, clean already, the hose's reach. Each step logs
   `DI TEST PASS wash:<step>`.
 - `-DIUpgradeTest` checks the wash bay's washer stands ready with its machine.
+
+## After the 0.8.0 playtest
+
+The person (2026-12-01): "click spots are very difficult to find. On controller right trigger should start it. When
+trying to clean a car it cleaned the wheels and not the body. Too much spray I couldn't see what I was doing."
+
+- **Finding it**: `UDIWasherHands::LookedAt`. The plug and the gun are found from 38 and 45 cm off the look, and a
+  look anywhere on the washer's body offers what's wanted next: its plug while it's unplugged, else its gun. The
+  washer's hands claim the look from its face, ahead of the shed's carry hands.
+- **RT**: a new key action `Spray` (left mouse, and RT on a pad; Game/DIKeys, Sim/Pad/PadLayout), read with Work.
+- **Aim**: what the jet meets and washes is where the look meets (`ADIPressureWasher::AimHit`), the lance always
+  pointed at a point on the look's own line. Before, the jet was worked out from the nozzle at the hip and, close to
+  her, aimed past the look, so it washed below it. The coat is scrubbed 0.375 m round the hit. Her dirt bands (which
+  tint her all round at a height, her wheels and chassis too) are no longer lowered band by band while she's washed:
+  they showed her wheels coming clean wherever the jet was aimed. Only her coat comes off where it hits, until the
+  finish. A wash starts over when a band gets muddier than when she was last sprayed.
+- **Spray**: the water jet's mist is light (`JetTuning::Water`: 110 puffs at most, small and short-lived, drawn at
+  0.2 alpha, little mist along the stream), so the panel shows through.
+- Tests: wash_test's new steps `find` and `aim`; SimTest/Wash checks the mist stays light; SimTest/Pad checks RT.

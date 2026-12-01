@@ -146,7 +146,13 @@ int main()
 		J.FloorZ = 0;
 		for (int I = 0; I < 90; ++I) J.Step(1.0 / 60.0, V3(0, 0, 100), V3(1, 0, 0), true, S);
 		SIMTEST_CHECK(J.Hits > 500, "the stream reaches a truck 2.5 m away and strikes her");
-		SIMTEST_CHECK(J.Puffs() > 60, "a mist cloud builds where it strikes");
+		SIMTEST_CHECK(J.Puffs() > 20, "a mist cloud builds where it strikes");
+		// (0.8.0: "too much spray, I couldn't see what I was doing". A light mist: few puffs, none a wall.)
+		double Biggest = 0;
+		for (const DeadIronRooms::Bit& B : J.Bits())
+			if (B.Kind != DeadIronRooms::EBit::Streak) Biggest = std::max(Biggest, B.Size);
+		SIMTEST_CHECK(J.Puffs() <= J.T.MaxPuffs && J.T.MaxPuffs <= 120, "but a light one: at most 120 puffs");
+		SIMTEST_CHECK(Biggest < 30, "none swells into a wall (its size under 30)");
 		double Wide = 0;
 		for (const DeadIronRooms::Bit& B : J.Bits())
 			if (B.Kind == DeadIronRooms::EBit::Streak && B.P.x > 20 && B.P.x < 240) Wide = std::max(Wide, std::fabs(B.P.y));
