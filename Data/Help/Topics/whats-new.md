@@ -10,15 +10,17 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
-## Next build
+## 0.8.0
 
+- **Open the door from the seat**: in first person, put the dot on her door (its inside panel or handle) and **left click** to open it; click again to shut it ([[driving]]).
+- **The Wayfarer's tail door opens**: the Kintail Wayfarer's tail door now drops down on its bottom hinges with a **left click**, as the Ranger's tailgate does; the tail window above it stays in its frame ([[teardown]]).
 - **Push her in the yard too**: pushing a vehicle by hand now works on the flat yard outside the shed (and any firm ground) as well as in the shed, and on soft ground she goes a little, slowly ([[pushing]]).
 - **Special machines go wrong in their own ways**: the Thane's tracks come off, part, go slack and wear her sprockets; a road wheel seizes; winches shear their pin, slip their clutch, fray their cable or lose their power take-off; cranes creep and stall; legs stay up; a trailer's towing eye clunks and its plug corrodes; fitted lamps and the air compressor fail. Each is found by looking (or listening) and mended with a new spare from the parts book, carried to her and fitted with a left click ([[diagnose-machines]]).
 - **Lie down on Z**: press **Z** to lie on your back and slide under a truck (**L** still works, and a controller's **LB + right stick click**). The spray gun's colour keys moved from **Z** and **X** to **,** and **.** ([[lying-down]]).
 - **No stray shadow by your truck**: sat in a truck, a dark shadow of a man no longer stands on the ground beside her door.
 - **The winch cable links to its hook**: the cable now ends in a loop that passes through the hook's swivel eye, like two chain links, rather than running into it.
 
-## 0.7.1
+## 0.7.1, 1 December 2026
 
 - **No crash on the estate**: 0.7.0 stopped just after the estate loaded. This build fixes it.
 

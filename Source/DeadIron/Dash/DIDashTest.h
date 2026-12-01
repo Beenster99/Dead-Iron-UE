@@ -4,6 +4,7 @@
 //   dash:panel     in her seat, the HUD's panel is in the middle at the bottom and says N, HIGH, 2WD, OPEN, ON
 //   dash:switches  her range, front axle, diff lock and handbrake thrown: it says LOW, 4WD, LOCKED, OFF
 //   dash:mouse     the range lever held with the mouse and dragged back: LOW; the wheel held and dragged right: steering right
+//   dash:door      looking at her driver's door from the seat, a click opens it and the next shuts it (Docs/CabDoors.md)
 //   dash:volts     the master switch on: the faces lit, the volts needle up (a healthy 24 V)
 //   dash:revs      started: the rev counter's and oil gauge's needles up off their stops, in the cab
 //   dash:outside   from behind her: the panel still says what she is in, still centred
@@ -32,7 +33,7 @@ public:
 	static constexpr double Timeout = 150.0;
 
 private:
-	enum class EStep : uint8 { Settle, Truck, Seat, Panel, Switches, Mouse, Levers, Volts, Revs, Outside, Chase, Done };
+	enum class EStep : uint8 { Settle, Truck, Seat, Panel, Switches, Mouse, Levers, Door, Volts, Revs, Outside, Chase, Done };
 	EStep Step = EStep::Settle;
 	double Age = 0.0, StepAge = 0.0;
 	bool bDone = false, bShot = false;

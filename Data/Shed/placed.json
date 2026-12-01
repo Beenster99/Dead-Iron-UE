@@ -131,6 +131,16 @@
    "set": "shed",
    "tris": 96
   },
+  "manual_book": {
+   "file": "Data/Shed/Models/manual_book.glb",
+   "set": "shed",
+   "tris": 72
+  },
+  "manual_shelf": {
+   "file": "Data/Shed/Models/manual_shelf.glb",
+   "set": "shed",
+   "tris": 120
+  },
   "mounted_fluorescent_lights": {
    "file": "build/shed/mounted_fluorescent_lights/mounted_fluorescent_lights.gltf",
    "res": "1k",
@@ -212,9 +222,9 @@
    "tris": 29418
   },
   "pressure_washer": {
-   "file": "Data/Env/TorqueShed/Props/Blender/pressure_washer.glb",
-   "set": "torqueshed",
-   "tris": 6192
+   "file": "Data/Washer/Models/pressure_washer.glb",
+   "set": "washer",
+   "tris": 8216
   },
   "room_blast_fittings": {
    "file": "Data/Shed/Models/room_blast_fittings.glb",
@@ -726,18 +736,18 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "washer",
      "loc": [
-      758.75,
-      1843.44,
+      740.0,
+      1835.77,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "pressure_washer",
-     "set": "torqueshed",
+     "set": "washer",
      "tags": [
       "DIUpgrade_wash_bay",
       "DIStands"
@@ -1087,6 +1097,225 @@
       "DIDiagnosisBoard"
      ],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "manual shelf",
+     "loc": [
+      -1170.0,
+      1050.0,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "manual_shelf",
+     "set": "shed",
+     "tags": [
+      "DIManualShelf"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 1",
+     "loc": [
+      -1158.06,
+      1027.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 2",
+     "loc": [
+      -1158.06,
+      1032.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 3",
+     "loc": [
+      -1158.06,
+      1037.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 4",
+     "loc": [
+      -1158.06,
+      1042.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 5",
+     "loc": [
+      -1158.06,
+      1047.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 6",
+     "loc": [
+      -1158.06,
+      1052.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 7",
+     "loc": [
+      -1158.06,
+      1057.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 8",
+     "loc": [
+      -1158.06,
+      1062.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 9",
+     "loc": [
+      -1158.06,
+      1067.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 10",
+     "loc": [
+      -1158.06,
+      1072.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "box",
@@ -3815,18 +4044,18 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "washer",
      "loc": [
-      758.75,
-      1843.44,
+      740.0,
+      1835.77,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "pressure_washer",
-     "set": "torqueshed",
+     "set": "washer",
      "tags": [
       "DIUpgrade_wash_bay",
       "DIStands"
@@ -4176,6 +4405,225 @@
       "DIDiagnosisBoard"
      ],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "manual shelf",
+     "loc": [
+      -1170.0,
+      1050.0,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "manual_shelf",
+     "set": "shed",
+     "tags": [
+      "DIManualShelf"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 1",
+     "loc": [
+      -1158.06,
+      1027.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 2",
+     "loc": [
+      -1158.06,
+      1032.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 3",
+     "loc": [
+      -1158.06,
+      1037.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 4",
+     "loc": [
+      -1158.06,
+      1042.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 5",
+     "loc": [
+      -1158.06,
+      1047.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 6",
+     "loc": [
+      -1158.06,
+      1052.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 7",
+     "loc": [
+      -1158.06,
+      1057.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 8",
+     "loc": [
+      -1158.06,
+      1062.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 9",
+     "loc": [
+      -1158.06,
+      1067.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 10",
+     "loc": [
+      -1158.06,
+      1072.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "box",
@@ -6902,18 +7350,18 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "washer",
      "loc": [
-      758.75,
-      1843.44,
+      740.0,
+      1835.77,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "pressure_washer",
-     "set": "torqueshed",
+     "set": "washer",
      "tags": [
       "DIUpgrade_wash_bay",
       "DIStands"
@@ -7263,6 +7711,225 @@
       "DIDiagnosisBoard"
      ],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "manual shelf",
+     "loc": [
+      -1170.0,
+      1050.0,
+      110.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "manual_shelf",
+     "set": "shed",
+     "tags": [
+      "DIManualShelf"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 1",
+     "loc": [
+      -1158.06,
+      1027.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 2",
+     "loc": [
+      -1158.06,
+      1032.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 3",
+     "loc": [
+      -1158.06,
+      1037.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 4",
+     "loc": [
+      -1158.06,
+      1042.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 5",
+     "loc": [
+      -1158.06,
+      1047.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 6",
+     "loc": [
+      -1158.06,
+      1052.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 7",
+     "loc": [
+      -1158.06,
+      1057.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 8",
+     "loc": [
+      -1158.06,
+      1062.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 9",
+     "loc": [
+      -1158.06,
+      1067.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 10",
+     "loc": [
+      -1158.06,
+      1072.5,
+      118.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "box",

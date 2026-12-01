@@ -53,6 +53,10 @@ struct Place
 	int Side = -1;                 // a door or bonnet panel: 0 her left, 1 her right
 	std::vector<V3> Bolts;         // in the part's own frame (glTF, m, from its pivot)
 	V3 Grip;                       // where it is held, same frame
+	// Which way its bolts' heads face, the same frame (vehicle.json "boltOut"; bBoltOut false: the game finds
+	// it from the part's shape, its thinnest side). A mirror's foot plates face out from the cab's side.
+	V3 BoltOut;
+	bool bBoltOut = false;
 	V3 Pivot;                      // the pivot on the vehicle (glTF frame of the whole vehicle, m)
 	std::vector<std::string> Under;   // parts over it, in its way
 	std::vector<std::string> On;      // what it hangs on
@@ -93,6 +97,10 @@ struct Place
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;
+	// The hinge line's point in the part's frame (vehicle.json hinge "at"): (0,0,0), its pivot, for every
+	// part the exporter hinged; set for a door hinged afterwards whose mesh has its pivot elsewhere (the
+	// Wayfarer's drop-down tail door, hinged along its bottom edge: Docs/CabDoors.md).
+	V3 HingeAt;
 	std::string File;              // parts/<id>.glb
 	std::vector<Surface> Surfaces;
 	bool Paintable() const;
@@ -180,10 +188,35 @@ enum class ERefusal : uint8_t
 
 const char* RefusalText(ERefusal R);
 ETool ToolFor(const Place& P);
-// The torque a place's bolts are done up to (Nm; 0 for screws and what comes off by hand): wheel nuts
-// 350, an engine's or gearbox's mounts (on a crane's hook) 120, a heavy part's 90, a middling one's 50, a
-// light one's 25. A bolt done up to less than TorqueShort of it is still in, but slack (Teardown::Slack).
+// The torque a place's bolts are done up to (Nm; 0 for screws and what comes off by hand): a road wheel's
+// nuts their WheelNutOf torque, an engine's or gearbox's mounts (on a crane's hook) 120, a heavy part's 90,
+// a middling one's 50, a light one's 25. A bolt done up to less than TorqueShort of it is still in, but
+// slack (Teardown::Slack).
 double SpecTorque(const Place& P);
+
+// A road wheel's nuts (the person, 1 Dec 2026: "please add bolts for all of the wheels"), by the size of
+// its studs' circle, as real wheels go: a trailer's and a light 4x4's small nuts, a middling truck's M20
+// and a heavy one's M22. Drawn by the game (Workshop/DITeardownComponent: ShowNuts) at AcrossFlats; done
+// up with the torque wrench to Torque. Tools/workshop/wheel_nuts.py --check reads this table too.
+struct WheelNut
+{
+	double UpTo;          // m: the stud circle's radius it is for, up to (the last row takes the rest)
+	const char* Thread;   // the stud's thread
+	double AcrossFlats;   // m, the nut's spanner size
+	double Torque;        // Nm
+};
+// WHEEL_NUTS_BEGIN
+constexpr WheelNut WheelNuts[] = {
+	{0.065, "M12 x 1.5", 0.021, 90.0},    // a trailer's
+	{0.110, "M14 x 1.5", 0.021, 130.0},   // a light 4x4's (the Scout, the Wayfarer)
+	{0.150, "M20 x 1.5", 0.030, 450.0},   // a middling truck's (the Ranger, the Carrier, the Surveyor)
+	{9.000, "M22 x 1.5", 0.032, 600.0},   // a heavy truck's (the Drover, the Colossus)
+};
+// WHEEL_NUTS_END
+// The radius of a wheel's stud circle (m; 0 for a place with fewer than three bolts): the bolts' mean
+// distance from the axle, which runs along the axis they are spread least on.
+double StudCircle(const Place& P);
+const WheelNut& WheelNutOf(const Place& P);
 constexpr double TorqueShort = 0.9;
 
 // A bolt (or screw) that can be turned now with the tool in hand: for the hands' highlights.
@@ -243,6 +276,14 @@ public:
 	ERefusal CanTurn(const std::string& Id, ETool Tool) const;
 	// Every bolt or screw on her that Tool can turn now, in or out (what the spanner lights up).
 	std::vector<BoltMark> Workable(ETool Tool) const;
+	// Every bolt or screw of hers Tool would turn but can't yet (still in, on a part that's on her, its
+	// right tool, something else to come off first or her bonnet shut): shown grey, with why (WhyBlocked).
+	// (The person, 1 Dec 2026: "grille doesnt come off on the kintail": its headlamps' screws come out
+	// first, with the screwdriver, and the torque wrench showed nothing at all on it.)
+	std::vector<BoltMark> Blocked(ETool Tool) const;
+	// Why a part's fixings can't be turned yet, in words, naming what comes off first and its tool: "take
+	// off the left headlamp and the right headlamp first (screwdriver)". "" when they can.
+	std::string WhyBlocked(const std::string& Id) const;
 	// Whether the part can come off now: by hand (bCrane false: no more than HandMost) or by a crane's
 	// hook (an engine or gearbox).
 	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;

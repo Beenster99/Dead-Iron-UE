@@ -450,6 +450,42 @@ def order_book():
     return m
 
 
+def manual_shelf():
+    """The shelf of workshop manuals (Source/DeadIron/Manuals: one book per vehicle, Docs/Manuals.md): a
+    plywood backboard 80 cm wide with a timber shelf 22 cm deep on two steel brackets, and a steel book end
+    at each end. The books are their own props (manual_book), stood on the shelf's top at 0.085 m.
+    Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0), its front +z."""
+    m = Mesh()
+    W = 0.40
+    m.box("plywood", (-W, 0.0, 0.0), (W, 0.40, 0.018))                                   # the backboard
+    sy0, sy1, sz = 0.06, 0.085, 0.24
+    m.box("crate_wood_dark", (-W + 0.001, sy0, 0.0185), (W - 0.001, sy1, sz))           # the shelf
+    for x in (-0.30, 0.30):                                                              # its brackets
+        m.box("steel_dark", (x - 0.012, 0.008, 0.0185), (x + 0.012, sy0 - 0.001, 0.0235))
+        m.box("steel_dark", (x - 0.011, sy0 - 0.006, 0.024), (x + 0.011, sy0 - 0.0005, sz - 0.02))
+    for x in (-W + 0.012, W - 0.016):                                                    # the book ends
+        m.box("steel_dark", (x, sy1 + 0.0005, 0.03), (x + 0.004, sy1 + 0.16, 0.20))
+        m.box("steel_dark", (x - 0.03 if x > 0 else x + 0.0045, sy1 + 0.0005, 0.031), (x - 0.0005 if x > 0 else x + 0.034, sy1 + 0.0025, 0.199))
+    return m
+
+
+def manual_book():
+    """One workshop manual, stood upright on the manual shelf with its spine out (Source/DeadIron/Manuals:
+    the game tints its cloth to the vehicle's colour, prints the vehicle's name down the spine and makes it
+    glow when it is looked at). Cloth-bound boards over a block of pages, two brass bands across the spine.
+    4.4 cm thick, 27 cm tall, 20 cm deep. Origin at the middle of its foot; its spine +z, its top +y."""
+    m = Mesh()
+    T, H, D = 0.022, 0.27, 0.10
+    c = "cloth_green"
+    m.box(c, (-T, 0.0, -D), (-T + 0.003, H, D))                                          # the boards
+    m.box(c, (T - 0.003, 0.0, -D), (T, H, D))
+    m.box(c, (-T + 0.0005, 0.0005, D - 0.004), (T - 0.0005, H - 0.0005, D + 0.0005))    # the spine
+    m.box("paper", (-T + 0.0031, 0.004, -D + 0.002), (T - 0.0031, H - 0.004, D - 0.0041))   # the pages
+    for y in (0.035, 0.225):                                                             # brass bands
+        m.box("brass", (-T + 0.0025, y, D + 0.0001), (T - 0.0025, y + 0.006, D + 0.0012))
+    return m
+
+
 def note_sheet():
     """A sheet pinned to the noticeboard for a contract that came to the board (the game pins one for each
     live contract and writes on it: Source/DeadIron/Contracts/DIContractPinboard): 19 x 24 cm of paper.
@@ -566,6 +602,8 @@ MODELS = {
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
     "order_book": order_book,
+    "manual_shelf": manual_shelf,
+    "manual_book": manual_book,
     "note_sheet": note_sheet,
     "note_slip": note_slip,
     "note_pin": note_pin,

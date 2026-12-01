@@ -1,4 +1,5 @@
 #include "Condition/DIConditionLook.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -287,7 +288,7 @@ UProceduralMeshComponent* TwinOf(const UStaticMeshComponent* C)
 void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F)
 {
 	if (!C) return;
-	const std::string Id = TCHAR_TO_UTF8(*Part.ToString());
+	const std::string Id = DIPartIds::Std(Part);
 	DeadIronSim::V3 Pivot;
 	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) Pivot = P->Pivot;
 	// The look's rust (its rust as drawn: Sim/Workshop LookOf) and rust-through as the field's cuts.

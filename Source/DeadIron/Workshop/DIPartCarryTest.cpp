@@ -1,4 +1,5 @@
 #include "Workshop/DIPartCarryTest.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -327,7 +328,7 @@ void ADIPartCarryTest::Tick(float DeltaSeconds)
 		// Its fixings out, as a spanner or screwdriver would (open, for the ones behind it; a few passes, as
 		// some are only reached with others out).
 		Td->HostSetOpen(Panel, true);
-		const DeadIronWorkshop::Place* Pl = Td->Reg()->Find(TCHAR_TO_UTF8(*Panel.ToString()));
+		const DeadIronWorkshop::Place* Pl = Td->Reg()->Find(DIPartIds::Std(Panel));
 		for (int32 Round = 0; Round < 3 && Pl; ++Round)
 			for (int32 B = 0; B < int32(Pl->Bolts.size()); ++B)
 				for (const DeadIronWorkshop::ETool Tool : {DeadIronWorkshop::ETool::Spanner, DeadIronWorkshop::ETool::Screwdriver})

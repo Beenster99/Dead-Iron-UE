@@ -58,6 +58,13 @@ struct CabSeat
 bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out);
 bool ReadCabsFile(const std::string& Path, std::map<std::string, CabSeat>& Out, std::string* Error = nullptr);
 
+// Her doors from a seat (the person, 1 Dec 2026: "In first person I should be able to L Click the door
+// when I am in the driver seat to open or close it"; Docs/CabDoors.md): a look from the eye that meets
+// one of her doors (a hinged part drawn as a door) first, no further than this (m), is a left click on
+// it away from opening or shutting it. The truck (Vehicle/DITruck CabDoorFrame) picks it on her real
+// meshes; SimTest/Doors checks every kind's doors are met so from her seats.
+constexpr double CabDoorReach = 1.5;
+
 // The control looked at along a ray from From in the unit direction Dir: the one whose point the
 // ray passes nearest, within its reach, ahead and no further than MaxDist (m). Null for none.
 const CabControl* PickCabControl(const CabSeat& Seat, const V3& From, const V3& Dir, double MaxDist = 1.6);

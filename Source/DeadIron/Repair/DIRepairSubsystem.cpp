@@ -1,4 +1,5 @@
 #include "Repair/DIRepairSubsystem.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -22,7 +23,7 @@
 namespace DIRepairDetail
 {
 const FName PressTag(TEXT("DIBodyPress"));
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 // The press's bed (Tools/shed/make_shed_models.py body_press): the V-blocks' tops 1.006 m up, in the
 // press's middle; a part lies on them its long way front to back (the press's own +z, Unreal's -Y as
 // placed: ue_shed.py lays a prop's front, +z, along the actor's -Y... found from the actor's axes here).

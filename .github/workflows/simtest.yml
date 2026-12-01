@@ -51,3 +51,7 @@ jobs:
         run: python3 Tools/vehicles/running_parts.py --check
       - name: Vehicle upgrades worked into every vehicle
         run: python3 Tools/vehicle_upgrades/upgrades.py --check
+      - name: Every cab's mirrors bolted on, each its Blender model (Tools/vehicles/mirrors.py)
+        run: python3 Tools/vehicles/mirrors.py --check
+      - name: Wheel nuts on every road wheel, drawn and done up (Tools/workshop/wheel_nuts.py)
+        run: python3 Tools/workshop/wheel_nuts.py --check
