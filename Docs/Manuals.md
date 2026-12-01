@@ -58,6 +58,25 @@ it again whenever a vehicle's parts, faults or jobs change.
 Nothing goes over the network: a book is read on the reader's own screen, so every player can read at the
 same time, the same book or another, and the game carries on round them.
 
+## Opening a book at a page (the fault-finding board)
+
+`pages.json` also carries `"faults": {"<Sim/Fix fault id>": page}` (each fault's own entry: under its job,
+in "Put right where they are", or under the kit's faults) and `"jobs": {"<job or part/slot id>": page}`
+(the job page that takes that part off: "clutch", "plug0", "lead2"...). In code:
+
+- `UDIManualsSubsystem::Get(this)->FaultPage(Kind, FaultId)` / `JobPage(Kind, PartOrJob)`: the page, or -1.
+- `UDIManualHands::OpenAt(PlayerController, Kind, Page)`: opens that player's reader at the page (the panel
+  that asked is closed first). Back then goes to the contents.
+
+## The look (for anything that wants to match the books)
+
+From `Tools/manual/book_template.html` `:root`: paper `#f1efe8` (edge `#dcd8cc`), ink `#1d1f1c` (second ink
+`#4b4f49`), rules `#b9b6ab`, the one spot colour for "this part" and step numbers `#d9521c` (text on it
+`#fff7f0`), cover cloth `#23372d` with gold foil `#d8bd78`, the desk round the book `#1c211e`. Type: Barlow
+Condensed 600/700 in capitals for headings, chapter numbers and step numbers; IBM Plex Sans 400/500/600 for
+text; IBM Plex Mono 500 for figures and torque. Headings are `.ch-h` (34 px condensed capitals over a rule);
+steps are a numbered list with the number in the spot colour, condensed bold.
+
 ## Checks
 
 - SimTest/Manuals: spreads, turning, the counter and the search on a made-up book; then every book on the

@@ -47,6 +47,10 @@ public:
 
 	// A book's pages, read once (null when its pages.json won't read: the log says why).
 	TSharedPtr<const DeadIronManuals::Book> Open(const FString& Kind);
+	// For the fault-finding board: the page of a fault's entry (its Sim/Fix fault id) or of the job for a
+	// part or job id, in a kind's book; -1 when the book or the entry isn't there.
+	int32 FaultPage(FName Kind, const FString& FaultId);
+	int32 JobPage(FName Kind, const FString& PartOrJob);
 
 private:
 	TArray<FOnShelf> Shelf;

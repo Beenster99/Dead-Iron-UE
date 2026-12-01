@@ -164,7 +164,9 @@ void SDIManualReader::Construct(const FArguments& InArgs)
 			]
 		]
 	];
-	Show(0, false);
+	Show(InArgs._StartPage, false);
+	// (Opened somewhere in the book: Back goes to its contents.)
+	if (At > 0) History.Push(Book->PageOf("contents", 1));
 }
 
 void SDIManualReader::AddReferencedObjects(FReferenceCollector& Collector)

@@ -36,12 +36,18 @@ struct Book
 	std::string Kind, Name;
 	std::vector<Page> Pages;          // page 0 is the cover
 	std::map<std::string, int> Anchors;   // "contents", "index", "job-clutch" ... to its page
+	// For the fault-finding board: a fault's entry by its Sim/Fix fault id ("flatBatteries"), and the job page
+	// by the job's id or any part (slot) it takes off ("clutch", "plug0").
+	std::map<std::string, int> Faults, Jobs;
 
 	// Reads Data/Manuals/<kind>/pages.json; false (and Error says why) when it can't.
 	bool Load(const std::string& PagesJson, const std::string& InKind, std::string* Error = nullptr);
 	int Count() const { return (int)Pages.size(); }
 	// A named place's page, or Fallback.
 	int PageOf(const std::string& Anchor, int Fallback = 0) const;
+	// A fault's page, or a part's (or job's) page; Fallback when the book doesn't have it.
+	int FaultPage(const std::string& FaultId, int Fallback = -1) const;
+	int JobPage(const std::string& PartOrJob, int Fallback = -1) const;
 	// A page's picture's file name: "pages/007.jpg".
 	static std::string PictureName(int Page);
 };

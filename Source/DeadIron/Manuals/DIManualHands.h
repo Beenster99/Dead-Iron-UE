@@ -29,7 +29,11 @@ public:
 	AActor* At() const { return Book.Get(); }
 	bool GlowShown() const;
 	// Open a kind's book (as a click on it does). False if it won't open (no pages, or a menu is up).
-	bool OpenBook(const FString& Kind);
+	bool OpenBook(const FString& Kind, int32 Page = 0);
+	// Open a vehicle's book on the player's own screen at a page, from anywhere (the fault-finding board's
+	// "Open the manual" button: the page from UDIManualsSubsystem::FaultPage / JobPage). False if that player
+	// has no hands yet, there is no such book, or a menu is up. The panel that asked is closed first.
+	static bool OpenAt(APlayerController* PC, FName Kind, int32 Page);
 	// The book last opened, while it is up (the test turns its pages).
 	TSharedPtr<class SDIManualReader> Reader() const { return LastReader.Pin(); }
 

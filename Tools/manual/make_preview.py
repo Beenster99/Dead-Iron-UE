@@ -395,7 +395,7 @@ def main(root):
                     for t in f['tests'][:3])
                 add(cid, f'''<div class="fault"><h5>{E(f["name"])}</h5><p class="does">{E(f["symptom"])}</p>
                   {('<p class="lbl">On the board</p><ul class="tests">' + tests + '</ul>') if tests else ''}
-                  <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''')
+                  <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''', anchor='fault-' + f['id'])
 
     # ---------------------------------------------------------------- fault finding
     nch = len(chapters) + 1
@@ -414,7 +414,7 @@ def main(root):
         add('faults', '<h3 class="sym">Put right where they are</h3><p>Faults that need no part off: found by their signs and mended in place.</p>', brk=True, keep=True)
         for f in data['otherFaults']:
             add('faults', f'''<div class="fault"><h5>{E(f["name"])}</h5><p class="does">{E(f["symptom"])}</p>
-              <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''')
+              <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''', anchor='fault-' + f['id'])
 
     # ---------------------------------------------------------------- upgrades
     nch += 1
@@ -444,7 +444,7 @@ def main(root):
         add('upgrades', '<h3 class="sym">When fitted kit goes wrong</h3><p>Winches, cranes, the power take-off and other fitted kit have faults of their own.</p>', brk=True, keep=True)
         for f in data['upgradeFaults']:
             add('upgrades', f'''<div class="fault"><h5>{E(f["name"])}</h5><p class="does">{E(f["symptom"])}</p>
-              <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''')
+              <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''', anchor='fault-' + f['id'])
 
     # ---------------------------------------------------------------- diesel
     if data['diesel']:

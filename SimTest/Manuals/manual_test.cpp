@@ -136,6 +136,11 @@ void RealBooks()
 		SIMTEST_CHECK(Links > 0, ("the contents link to their pages: " + S.Kind).c_str());
 		SIMTEST_CHECK(B.PageOf("contents", -1) > 0, ("it has a contents page: " + S.Kind).c_str());
 		SIMTEST_CHECK(B.PageOf("index", -1) > 0, ("it has an index: " + S.Kind).c_str());
+		// (The fault-finding board opens a book at a fault's or a part's page.)
+		bool bFaultsIn = true;
+		for (const auto& KV : B.Faults) bFaultsIn &= KV.second > 0 && B.FaultPage(KV.first) == KV.second;
+		SIMTEST_CHECK(bFaultsIn, ("its faults' pages are in the book: " + S.Kind).c_str());
+		if (!S.bTrailer) SIMTEST_CHECK(!B.Faults.empty() && !B.Jobs.empty(), ("it lists its faults' and jobs' pages: " + S.Kind).c_str());
 		SIMTEST_CHECK(!HasWord(B, "her") && !HasWord(B, "she") && !HasWord(B, "hers"), ("the vehicle is it, never she or her: " + S.Kind).c_str());
 		SIMTEST_CHECK(Search(B, "£").Total == 0, ("no prices: " + S.Kind).c_str());
 	}

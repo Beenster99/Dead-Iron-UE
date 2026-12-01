@@ -99,6 +99,13 @@ bool Book::Load(const std::string& PagesJson, const std::string& InKind, std::st
 	if (const Json* A = J.Get("anchors"))
 		for (const auto& KV : A->O)
 			if (KV.second.IsNumber() && KV.second.N >= 0 && KV.second.N < N) Anchors[KV.first] = int(KV.second.N);
+	Faults.clear();
+	Jobs.clear();
+	const std::pair<const char*, std::map<std::string, int>*> Maps[] = {{"faults", &Faults}, {"jobs", &Jobs}};
+	for (const auto& M : Maps)
+		if (const Json* O = J.Get(M.first))
+			for (const auto& KV : O->O)
+				if (KV.second.IsNumber() && KV.second.N >= 0 && KV.second.N < N) (*M.second)[KV.first] = int(KV.second.N);
 	return true;
 }
 
@@ -106,6 +113,19 @@ int Book::PageOf(const std::string& Anchor, int Fallback) const
 {
 	const auto It = Anchors.find(Anchor);
 	return It == Anchors.end() ? Fallback : It->second;
+}
+
+int Book::FaultPage(const std::string& FaultId, int Fallback) const
+{
+	const auto It = Faults.find(FaultId);
+	return It == Faults.end() ? Fallback : It->second;
+}
+
+int Book::JobPage(const std::string& PartOrJob, int Fallback) const
+{
+	const auto It = Jobs.find(PartOrJob);
+	if (It != Jobs.end()) return It->second;
+	return PageOf("job-" + PartOrJob, Fallback);
 }
 
 std::string Book::PictureName(int Page)

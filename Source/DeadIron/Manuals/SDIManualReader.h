@@ -22,11 +22,13 @@ class UTexture2D;
 class SDIManualReader : public SCompoundWidget, public FGCObject
 {
 public:
-	SLATE_BEGIN_ARGS(SDIManualReader) {}
+	SLATE_BEGIN_ARGS(SDIManualReader) : _StartPage(0) {}
 	SLATE_ARGUMENT(TWeakObjectPtr<ADIPlayerController>, Owner)
 	SLATE_ARGUMENT(TSharedPtr<const DeadIronManuals::Book>, Book)
 	// The book's folder (Data/Manuals/<kind>).
 	SLATE_ARGUMENT(FString, Dir)
+	// The page to open at (0: the cover).
+	SLATE_ARGUMENT(int32, StartPage)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);

@@ -147,6 +147,18 @@ const UDIManualsSubsystem::FOnShelf* UDIManualsSubsystem::Find(const AActor* A) 
 	return nullptr;
 }
 
+int32 UDIManualsSubsystem::FaultPage(FName Kind, const FString& FaultId)
+{
+	TSharedPtr<const DeadIronManuals::Book> B = Open(Kind.ToString());
+	return B.IsValid() ? B->FaultPage(ToS(FaultId)) : -1;
+}
+
+int32 UDIManualsSubsystem::JobPage(FName Kind, const FString& PartOrJob)
+{
+	TSharedPtr<const DeadIronManuals::Book> B = Open(Kind.ToString());
+	return B.IsValid() ? B->JobPage(ToS(PartOrJob)) : -1;
+}
+
 TSharedPtr<const DeadIronManuals::Book> UDIManualsSubsystem::Open(const FString& Kind)
 {
 	if (const TSharedPtr<const DeadIronManuals::Book>* Have = Read.Find(Kind)) return *Have;

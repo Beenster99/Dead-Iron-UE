@@ -95,7 +95,16 @@ void UDIManualHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 	}
 }
 
-bool UDIManualHands::OpenBook(const FString& Kind)
+bool UDIManualHands::OpenAt(APlayerController* PC, FName Kind, int32 Page)
+{
+	ADIPlayerController* DPC = Cast<ADIPlayerController>(PC);
+	UDIManualHands* H = DPC && DPC->GetPawn() ? DPC->GetPawn()->FindComponentByClass<UDIManualHands>() : nullptr;
+	if (!H) return false;
+	if (DPC->IsPanelUp()) DPC->ClosePanel();
+	return H->OpenBook(Kind.ToString(), Page);
+}
+
+bool UDIManualHands::OpenBook(const FString& Kind, int32 Page)
 {
 	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
 	UDIManualsSubsystem* Shelf = UDIManualsSubsystem::Get(this);
@@ -103,7 +112,7 @@ bool UDIManualHands::OpenBook(const FString& Kind)
 	TSharedPtr<const DeadIronManuals::Book> B = Shelf->Open(Kind);
 	if (!B.IsValid()) return false;
 	ShowGlow(nullptr);
-	TSharedRef<SDIManualReader> Reader = SNew(SDIManualReader).Owner(PC).Book(B).Dir(UDIManualsSubsystem::Dir() / Kind);
+	TSharedRef<SDIManualReader> Reader = SNew(SDIManualReader).Owner(PC).Book(B).Dir(UDIManualsSubsystem::Dir() / Kind).StartPage(FMath::Clamp(Page, 0, B->Count() - 1));
 	PC->OpenPanel(Reader, Reader);
 	LastReader = Reader;
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] manuals: %s opened the %s book (%d pages)."), *GetOwner()->GetName(), *Kind, B->Count());
