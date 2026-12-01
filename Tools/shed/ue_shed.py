@@ -679,7 +679,7 @@ def import_props(placed, force, mats):
     for pid in ("whiteboard", "bench_mobile"):
         wanted.setdefault(pid, {"set": "torqueshed", "file": "Data/Env/TorqueShed/Props/Blender/%s.glb" % pid})
     # The overhead hoist's moving parts and its remote: not placed, the game builds them (Hoist/, Docs/Hoist.md).
-    for pid in ("hoist_trolley", "hoist_hook", "hoist_link", "hoist_remote"):
+    for pid in ("hoist_trolley", "hoist_bridge", "hoist_hook", "hoist_link", "hoist_remote"):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
     # The notes pinned to the noticeboard and their pins: not placed, the game pins one for each live
     # contract (Contracts/DIContractPinboard, Docs/Contracts.md).

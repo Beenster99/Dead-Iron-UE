@@ -15,7 +15,7 @@ param(
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
 	[string[]]$Maps = @("Yard", "Estate"),
-	[int]$TimeoutMin = 6
+	[int]$TimeoutMin = 12
 )
 
 $ErrorActionPreference = "Stop"

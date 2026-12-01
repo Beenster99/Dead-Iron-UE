@@ -255,8 +255,8 @@ Look LookOf(const PartFinish& F, const Factory& Own)
 	{
 		// Bare steel: metal, a fine matte tooth (rougher for a coarse, patchy blast).
 		L.Colour = Palette::BareSteel();
-		L.Metallic = 1.0;
-		L.Roughness = 0.5 + 0.15 * (1.0 - F.BlastQ);
+		L.Metallic = BareLook::Metallic;
+		L.Roughness = BareLook::Roughness + 0.12 * (1.0 - F.BlastQ);
 		L.Bare = 1.0;
 		return L;
 	}

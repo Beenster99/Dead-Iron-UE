@@ -4,7 +4,7 @@
 // touch, hands empty, leans them on her; the key again (or walking off, getting in, taking something in
 // hand) stops. While they lean on her, walking into her pushes (the host works out the shove: the
 // rules are Sim/Push). The prompt says how it goes: her handbrake on, in gear, wants another pair of
-// hands, hardly moves out here.
+// hands, heavy going on soft ground.
 // The host: where their hands meet her (a level trace along the way they face, from their chest) and how
 // hard they walk into her, each frame, for UDIPushSubsystem's shove on her truck sim.
 // Every machine: they lean in (Lean), which the avatar shows (Avatar/DIAvatarComponent: FAvatarIn.PushLean),

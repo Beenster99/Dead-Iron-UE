@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""
+No part that comes off is also baked into a mesh that stays on (the person, 1 Dec 2026, after 0.7.1:
+"when I remove the radiator cap the old one is still there - please remove this from the original
+models. Same for petrol cap. Check for the oil filler on the engines too").
+
+    python3 Tools/vehicles/baked_parts.py [--out Data/Vehicles]   # take the baked copies out
+    python3 Tools/vehicles/baked_parts.py --check                 # fail if any is left (CI)
+
+Two kinds of removable thing are looked for:
+
+1. Her filler caps: the fuel tank's, the radiator's and the oil filler's. Unreal draws each one itself
+   (Fix/UDIFillerLook on her, Fix/ADIFillerCap in a hand), unscrews it and puts it back, at her service
+   points in Data/Fix/works.json (engine.radiatorCap, engine.oilFiller, filler). Dead Iron drew them as
+   part of the truck (view/truck/liveParts.ts), so its export left a brass cap and its wing bar in her
+   `fixtures` mesh at each: when the player unscrewed the real cap, that copy stayed. A cap's piece is
+   a connected island of triangles standing over the filler point: no wider than a cap (CAP_HALF), its
+   middle over the point, rising above the neck's mouth (RISE) and not much higher than a cap is tall.
+   The necks the caps screw onto (the radiator's, the engine's, the tank's) are under the point and stay.
+   This takes those islands out of every part mesh and out of <kind>_assembled.glb, and puts each mesh's
+   new triangle count in vehicle.json (Tools/vehicles/ue_import_vehicles.py imports a mesh again when its
+   count has changed).
+
+2. Every part that has a model of its own (vehicle.json, group "part"): no other mesh of hers may hold
+   the same triangles (a quarter or more of the part's, at least 8, matched to a millimetre). Parts that
+   are never on her together are not compared: the same upgrade slot, one fitted `instead` of the other,
+   or one for a petrol engine and the other for a diesel.
+
+The export runs this after itself (Tools/vehicles/export_vehicles.py), so a fresh export comes out
+clean; running it twice changes nothing. --check changes nothing and fails on anything found.
+
+Frames: vehicle.json's (glTF: metres, y up, x her left, z forward); a part's mesh is about her pivot.
+works.json's points are Dead Iron's drawing frame (x her right, -z forward): (x, y, z) there is
+(-x, y, -z) here.
+"""
+import argparse, json, os, struct, sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+from ancillaries import islands, take, write_glb  # noqa: E402
+
+# A cap's piece (m, about her filler point; Dead Iron's caps are 4.5 to 5.8 cm across the body, 6.7 cm
+# at the wing bar, about 3.4 to 4.6 cm tall).
+CAP_HALF = 0.075    # no wider than this either side of the point
+CAP_OFF = 0.02      # its middle no further than this from over the point
+CAP_BELOW = 0.03    # its bottom no lower than this under the point
+CAP_TOP = 0.07      # its top no higher than this over the point
+RISE = 0.012        # its top above the neck's mouth by this at least (the necks stop at the point)
+CAP_WIDE = 0.06     # and at least this wide (a neck's lip or a hose clip is smaller)
+NEAR = 0.1          # only primitives with a triangle this near a point are looked at
+
+DUP_SHARE, DUP_MIN = 0.25, 8
+
+
+def cap_points(works):
+    """Her filler caps' points, in vehicle.json's frame: {"fuelCap": (x, y, z), ...}."""
+    eng = works.get('engine') or {}
+    out = {}
+    for name, d in (('radCap', eng.get('radiatorCap')), ('oilCap', eng.get('oilFiller')), ('fuelCap', works.get('filler'))):
+        if d:
+            out[name] = np.array([-d[0], d[1], -d[2]], dtype=np.float64)
+    return out
+
+
+# ---- glb ----------------------------------------------------------------------------------------
+TYPES = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
+COMPS = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
+ATTRS = ['POSITION', 'NORMAL', 'TEXCOORD_0', 'TEXCOORD_1', 'TEXCOORD_2', 'COLOR_0']
+
+
+def read(path):
+    raw = open(path, 'rb').read()
+    n = struct.unpack('<I', raw[12:16])[0]
+    g = json.loads(raw[20:20 + n])
+    rest = raw[20 + n:]
+    blen = struct.unpack('<I', rest[0:4])[0]
+    return g, bytearray(rest[8:8 + blen])
+
+
+def accessor(g, bin_, i):
+    a = g['accessors'][i]
+    v = g['bufferViews'][a['bufferView']]
+    c = COMPS[a['type']]
+    arr = np.frombuffer(bytes(bin_), dtype=TYPES[a['componentType']], count=a['count'] * c,
+                        offset=v.get('byteOffset', 0) + a.get('byteOffset', 0))
+    return arr.reshape(-1, c).copy() if c > 1 else arr.copy()
+
+
+def prims_of(g, bin_, mesh=0):
+    """A mesh's primitives as ancillaries.py's (attributes and indices as arrays, the material itself)."""
+    out = []
+    for p in g['meshes'][mesh]['primitives']:
+        d = {'material': g['materials'][p['material']] if 'material' in p else {'name': ''}}
+        for k, i in p['attributes'].items():
+            if k in ATTRS:
+                d[k] = accessor(g, bin_, i)
+        d['indices'] = accessor(g, bin_, p['indices']).astype(np.uint32).reshape(-1)
+        out.append(d)
+    return out
+
+
+def write_raw(path, g, bin_):
+    js = json.dumps(g, separators=(',', ':')).encode()
+    js += b' ' * ((4 - len(js) % 4) % 4)
+    body = bytes(bin_) + b'\0' * ((4 - len(bin_) % 4) % 4)
+    with open(path, 'wb') as fh:
+        fh.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(body)))
+        fh.write(struct.pack('<II', len(js), 0x4E4F534A) + js)
+        fh.write(struct.pack('<II', len(body), 0x004E4942) + body)
+
+
+# ---- finding ------------------------------------------------------------------------------------
+def cap_islands(pos, tri, points):
+    """The triangles (numbers) of a primitive that are a filler cap over one of the points, and which caps."""
+    if not len(tri):
+        return np.zeros(0, np.int64), []
+    cen = pos[tri].mean(axis=1)
+    near = [n for n, c in points.items() if (np.linalg.norm(cen - c, axis=1) < NEAR).any()]
+    if not near:
+        return np.zeros(0, np.int64), []
+    out, which = [], []
+    for isl in islands({'POSITION': pos, 'indices': tri.reshape(-1)}):
+        v = pos[tri[isl]].reshape(-1, 3)
+        lo, hi = v.min(axis=0), v.max(axis=0)
+        for n in near:
+            c = points[n]
+            l, h = lo - c, hi - c
+            mid = (l + h) / 2
+            if (max(abs(l[0]), abs(h[0]), abs(l[2]), abs(h[2])) <= CAP_HALF and np.hypot(mid[0], mid[2]) <= CAP_OFF
+                    and l[1] >= -CAP_BELOW and h[1] <= CAP_TOP and h[1] >= RISE and max(h[0] - l[0], h[2] - l[2]) >= CAP_WIDE):
+                out.append(isl)
+                which.append(n)
+                break
+    return (np.concatenate(out) if out else np.zeros(0, np.int64)), which
+
+
+def tri_keys(prims, pivot):
+    keys = set()
+    for p in prims:
+        tri = p['indices'].reshape(-1, 3)
+        if not len(tri):
+            continue
+        cen = p['POSITION'][tri].astype(np.float64).mean(axis=1) + pivot
+        keys.update(map(tuple, np.round(cen * 1000).astype(np.int64)))
+    return keys
+
+
+def apart(a, b):
+    """Two parts never on her at once."""
+    if a.get('slot') and a.get('slot') == b.get('slot'):
+        return True
+    if a['id'] in (b.get('instead') or []) or b['id'] in (a.get('instead') or []):
+        return True
+    if a.get('fuel') and b.get('fuel') and a['fuel'] != b['fuel']:
+        return True
+    return False
+
+
+# ---- work ---------------------------------------------------------------------------------------
+def work(folder, kind, works, write):
+    """What is (or was) baked in for one kind: a list of lines."""
+    vpath = os.path.join(folder, 'vehicle.json')
+    v = json.load(open(vpath))
+    points = cap_points(works) if works else {}
+    found = []
+    changed = False
+    loaded = {}
+    for e in v['parts']:
+        path = os.path.join(folder, e['file'])
+        if not os.path.exists(path):
+            continue
+        g, bin_ = read(path)
+        prims = prims_of(g, bin_)
+        piv = np.array(e.get('pivot', [0, 0, 0]), dtype=np.float64)
+        loaded[e['id']] = (e, prims, piv)
+        if not points:
+            continue
+        local = {n: c - piv for n, c in points.items()}
+        kept, gone = [], 0
+        for p in prims:
+            tri = p['indices'].reshape(-1, 3)
+            caps, which = cap_islands(p['POSITION'].astype(np.float64), tri, local)
+            if len(caps):
+                gone += len(caps)
+                found.append('%s: %s cap baked into %s (%d triangles, %s)' % (kind, '/'.join(sorted(set(which))), e['id'], len(caps), p['material']['name']))
+                keep = np.setdiff1d(np.arange(len(tri)), caps)
+                kept.append(take(p, keep) if len(keep) else {'material': p['material'], 'indices': np.zeros(0, np.uint32)})
+            else:
+                kept.append(p)
+        if gone and write:
+            write_glb(path, g['nodes'][0].get('name', e['id']), kept, g)
+            e['triangles'] = int(sum(q['indices'].size for q in kept) // 3)
+            pts = np.concatenate([q['POSITION'] for q in kept if q['indices'].size])
+            e['bounds'] = {'min': [round(float(x), 4) + 0.0 for x in pts.min(axis=0) + piv], 'max': [round(float(x), 4) + 0.0 for x in pts.max(axis=0) + piv]}
+            v['triangles'] = int(v.get('triangles', 0)) - gone
+            loaded[e['id']] = (e, kept, piv)
+            changed = True
+    # The whole truck in one file (the cab-view tests and the radio's cab sets ray it): the same caps out.
+    apath = os.path.join(folder, '%s_assembled.glb' % kind)
+    if points and os.path.exists(apath):
+        g, bin_ = read(apath)
+        dirty = False
+        for node in g['nodes']:
+            if 'mesh' not in node:
+                continue
+            t = np.array(node.get('translation', [0, 0, 0]), dtype=np.float64)
+            local = {n: c - t for n, c in points.items()}
+            for p in g['meshes'][node['mesh']]['primitives']:
+                pos = accessor(g, bin_, p['attributes']['POSITION']).astype(np.float64)
+                ia = g['accessors'][p['indices']]
+                tri = accessor(g, bin_, p['indices']).reshape(-1, 3)
+                caps, which = cap_islands(pos, tri, local)
+                if not len(caps):
+                    continue
+                found.append('%s: %s cap baked into the assembled %s (%d triangles)' % (kind, '/'.join(sorted(set(which))), node.get('name'), len(caps)))
+                if not write:
+                    continue
+                # The kept triangles written over the old index list, in its own place (it only gets shorter).
+                keep = np.delete(tri, caps, axis=0).reshape(-1).astype(TYPES[ia['componentType']])
+                bv = g['bufferViews'][ia['bufferView']]
+                at = bv.get('byteOffset', 0) + ia.get('byteOffset', 0)
+                b = keep.tobytes()
+                bin_[at:at + len(b)] = b
+                ia['count'] = int(keep.size)
+                ia.pop('min', None)
+                ia.pop('max', None)
+                dirty = True
+        if dirty:
+            write_raw(apath, g, bin_)
+    # Every part with a model of its own: not in another mesh of hers as well.
+    keys = {pid: tri_keys(prims, piv) for pid, (e, prims, piv) in loaded.items()}
+    for pid, (e, prims, piv) in loaded.items():
+        if e.get('group') != 'part' or len(keys[pid]) < DUP_MIN:
+            continue
+        for oid, (o, _, _) in loaded.items():
+            if oid == pid or apart(e, o):
+                continue
+            n = len(keys[pid] & keys[oid])
+            if n >= DUP_MIN and n >= DUP_SHARE * len(keys[pid]):
+                found.append('%s: part %s also baked into %s (%d of its %d triangles)' % (kind, pid, oid, n, len(keys[pid])))
+    if changed:
+        with open(vpath, 'w') as fh:
+            fh.write(json.dumps(v, indent=1) + '\n')
+        ipath = os.path.join(os.path.dirname(folder), 'index.json')
+        if os.path.exists(ipath):
+            idx = json.load(open(ipath))
+            if kind in idx.get('kinds', {}):
+                idx['kinds'][kind]['triangles'] = v['triangles']
+                with open(ipath, 'w') as fh:
+                    json.dump(idx, fh, indent=1)
+                    fh.write('\n')
+    return found
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--out', default=os.path.join(ROOT, 'Data', 'Vehicles'))
+    ap.add_argument('--check', action='store_true', help='change nothing; fail if any removable part is baked in')
+    a = ap.parse_args()
+    works = json.load(open(os.path.join(ROOT, 'Data', 'Fix', 'works.json')))
+    found, kinds = [], 0
+    for kind in sorted(os.listdir(a.out)):
+        folder = os.path.join(a.out, kind)
+        if not os.path.isfile(os.path.join(folder, 'vehicle.json')):
+            continue
+        kinds += 1
+        found += work(folder, kind, works.get(kind), not a.check)
+    for line in found:
+        print(('BAKED IN: ' if a.check else 'taken out: ') + line)
+    if a.check:
+        if found:
+            sys.exit('%d removable part(s) baked into a mesh that stays on: run python3 Tools/vehicles/baked_parts.py' % len(found))
+        print('%d kinds: no filler cap or removable part baked into another mesh' % kinds)
+
+
+if __name__ == '__main__':
+    main()

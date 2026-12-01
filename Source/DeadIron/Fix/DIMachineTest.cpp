@@ -210,14 +210,22 @@ void ADIMachineTest::Tick(float DeltaSeconds)
 		Set(TS, TL, "trackL", "seized", 0);
 		K->HostSetTool(NAME_None);
 		Pass(TEXT("wheels"));
-		FString Why;
-		Ranger = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), P, &Why);
-		if (!Ranger.IsValid()) return Fail(TEXT("winch"), TEXT("no Ranger: ") + Why);
+		// (Her bay is wanted for the next: the shed's yard may have no other clear place, as on the Estate.)
+		Thane->Destroy();
 		Next();
 		return;
 	}
 	case 6:   // winch
 	{
+		if (!Ranger.IsValid())
+		{
+			if (StepAge < 1.0) return;
+			FString Why;
+			Ranger = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), P, &Why);
+			if (!Ranger.IsValid()) return Fail(TEXT("winch"), TEXT("no Ranger: ") + Why);
+			StepAge = 0.0;
+			return;
+		}
 		if (StepAge < 4.0) return;
 		UDIMachineLook* RL = UDIMachineLook::Of(Ranger.Get());
 		DeadIronSim::TruckState* RS = Ranger.IsValid() ? Ranger->SimState() : nullptr;
@@ -227,14 +235,21 @@ void ADIMachineTest::Tick(float DeltaSeconds)
 		const FString Said = Fit(RL, TEXT("shearPin"), TEXT("winch"));
 		if (RL->AnswerTo(TEXT("winch-drum")) != FName(TEXT("turns"))) return Fail(TEXT("winch"), TEXT("a new pin fitted, still still: ") + Said);
 		Pass(TEXT("winch"));
-		FString Why;
-		Sixty = UDIShedSubsystem::HostOrder(this, TEXT("sixty"), P, &Why);
-		if (!Sixty.IsValid()) return Fail(TEXT("trailer"), TEXT("no Sixty: ") + Why);
+		Ranger->Destroy();
 		Next();
 		return;
 	}
 	case 7:   // trailer
 	{
+		if (!Sixty.IsValid())
+		{
+			if (StepAge < 1.0) return;
+			FString Why;
+			Sixty = UDIShedSubsystem::HostOrder(this, TEXT("sixty"), P, &Why);
+			if (!Sixty.IsValid()) return Fail(TEXT("trailer"), TEXT("no Sixty: ") + Why);
+			StepAge = 0.0;
+			return;
+		}
 		if (StepAge < 4.0) return;
 		UDIMachineLook* SL = UDIMachineLook::Of(Sixty.Get());
 		DeadIronSim::TruckState* SS = Sixty.IsValid() ? Sixty->SimState() : nullptr;

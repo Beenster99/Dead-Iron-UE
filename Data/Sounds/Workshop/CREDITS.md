@@ -41,3 +41,7 @@ while the fault is there, made from Dead Iron's CC0 tool recordings by Tools/fix
 | winch_squeal_0.wav | a slipping winch safety clutch |
 | air_hiss_0.wav | a split air line palm coupling, with her engine running (loops) |
 | cable_ping_0.wav | a frayed winch cable: a strand going under load |
+
+The penetrating oil can (oil_squirt_on_0.wav: the actuator pressed and the spray catching;
+oil_squirt_0.wav: the spray through its straw, looped while held; oil_squirt_off_0.wav: let go) is
+synthesised by Tools/workshop/make_oil_sounds.py; no recording.

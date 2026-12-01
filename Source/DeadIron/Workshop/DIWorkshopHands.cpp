@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Sim/Workshop/Threads.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "GameFramework/PlayerState.h"
 #include "Game/DISoundReach.h"
@@ -1234,7 +1235,9 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		else
 			Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% covered   %s, %s"), Doing, *On, Done * 100.0, ZoneWord(Job->Zone()), PaceWord(Job->Pace())));
 		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
-		if (Job->Complete() || (bE && Job->Ready())) SendJob();
+		// (A blast finishes by itself at 80 % bare, Finish.h BlastAutoDone; the others when the coverage is full.)
+		const bool bAuto = Want.Act == DeadIronWorkshop::EAct::Blast ? Done >= DeadIronWorkshop::BlastAutoDone : Job->Complete();
+		if (bAuto || (bE && Job->Ready())) SendJob();
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
@@ -1315,7 +1318,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 	}
 }
 
-void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share)
+void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, float Thick, const FLinearColor& Col, float Share, int32 Sense)
 {
 	const int32 Steps = FMath::Clamp(FMath::RoundToInt(R * 1.2f), 20, 48);
 	const int32 Upto = FMath::Clamp(FMath::CeilToInt(Steps * Share), 0, Steps);
@@ -1324,7 +1327,8 @@ void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, 
 	for (int32 Pass = 0; Pass < 2; ++Pass)
 		for (int32 i = 0; i < Upto; i++)
 		{
-			const float A0 = -UE_HALF_PI + UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + UE_TWO_PI * (i + 1) / Steps;
+			// (From the top, clockwise for Sense +1, anticlockwise for -1: the way the bolt turns.)
+			const float A0 = -UE_HALF_PI + Sense * UE_TWO_PI * i / Steps, A1 = -UE_HALF_PI + Sense * UE_TWO_PI * (i + 1) / Steps;
 			const FVector2D P0 = Mid + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), P1 = Mid + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1));
 			if (Pass == 0) Canvas->K2_DrawLine(P0, P1, Thick + 2.5f, Edge);
 			else Canvas->K2_DrawLine(P0, P1, Thick, Col);
@@ -1355,7 +1359,10 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 			DrawHoop(Canvas, Mid, R * 1.6f, 5.f, Col);
 			// How far through turning it you are.
 			const float Need = T->BoltTime();
-			if (BoltHeld > 0.f && Need > 0.f) DrawHoop(Canvas, Mid, R * 1.6f + 6.f, 4.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need));
+			// (It fills the way the bolt turns: anticlockwise undoing one, clockwise doing one up.)
+			if (BoltHeld > 0.f && Need > 0.f)
+				DrawHoop(Canvas, Mid, R * 1.6f + 6.f, 4.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need),
+					DeadIronWorkshop::RingSense(L.bOut ? DeadIronWorkshop::EThreadWay::DoUp : DeadIronWorkshop::EThreadWay::Undo));
 			// The torque wrench: what this bolt wants, beside its ring (the person: "torque settings for the bolts").
 			const double Spec = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
 			if (Spec > 0.0 && GEngine && GEngine->GetMediumFont())
@@ -1733,7 +1740,26 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 			return false;
 		}
 	}
+	// A blast that reached its mark (80 %) counts as all of it: its score as if whole, and the rest of the
+	// part shown bare too (its map filled), so nothing rusty is left in patches.
+	const double ShareNow = Maps->Share(Key, J.Act);
+	const bool bBlastWhole = J.Act == DeadIronWorkshop::EAct::Blast && ShareNow >= DeadIronWorkshop::BlastAutoDone;
+	J.Quality = (float)DeadIronWorkshop::AutoDoneQuality(J.Act, ShareNow, J.Quality);
 	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
+	if (bDone && bBlastWhole)
+		if (const DeadIronWorkshop::WorkMap* M = Maps->Find(Key))
+		{
+			TArray<uint16> AllIdx;
+			TArray<uint8> AllAmt;
+			for (int32 I = 0; I < (int32)M->Points.size() && I < 65535; ++I)
+			{
+				AllIdx.Add(uint16(I));
+				AllAmt.Add(255);
+			}
+			FString Ignore;
+			if (L) L->HostWork(J, AllIdx, AllAmt, Ignore);
+			else T->HostWork(Part, J, AllIdx, AllAmt, Ignore);
+		}
 	if (bDone) Maps->HostSetDone(Key, J);
 	if (bDone && !RoomNote.IsEmpty()) OutText += FString::Printf(TEXT(" (%s)"), *RoomNote);
 	// What it used comes off the shed's shelf of supplies (Shop/DIShopSubsystem, Docs/Shop.md).
@@ -1768,8 +1794,9 @@ void UDIWorkshopHands::ServerWork_Implementation(UDITeardownComponent* T, FName 
 		Share = T->WorkShare(Part, J.Act);
 	}
 	else return;
-	// Nine tenths of it done (by anyone, over any number of goes): the part is finished as a whole.
-	if (Share >= FDIWorkMaps::FinishShare && HostFinishJob(L ? nullptr : T, Part, L, J, Text) && !Text.IsEmpty()) ClientSay(Text);
+	// Nine tenths of it done (blasting: eight tenths), by anyone over any number of goes: the part is
+	// finished as a whole.
+	if (Share >= FDIWorkMaps::FinishShare(J.Act) && HostFinishJob(L ? nullptr : T, Part, L, J, Text) && !Text.IsEmpty()) ClientSay(Text);
 }
 
 void UDIWorkshopHands::ServerSetJetColour_Implementation(FColor C) { JetColour = C; }
@@ -1996,10 +2023,13 @@ void UDIWorkshopHands::ShowTurn(float Dt)
 	// bolting.ts: the bolt turns on the pull, not on the swing back), the undone way out, the other way in.
 	const EDIBoltTurnWay Way = TurnShown.Way;
 	const float Lift = DIBoltLook::LiftOf(bScrew) * (Way == EDIBoltTurnWay::Out ? TurnDone : (Way == EDIBoltTurnWay::In ? 1.f - TurnDone : 0.f));
-	float Spin = DIBoltLook::SpinAfter(TurnFor, bScrew) * (Way == EDIBoltTurnWay::Out ? 1.f : -1.f);
+	// (Right-hand threads, seen at the head: anticlockwise out, clockwise in. Sim/Workshop/Threads.h.)
+	float Spin = float(DeadIronWorkshop::TurnAngleUE(Way == EDIBoltTurnWay::Out ? DeadIronWorkshop::EThreadWay::Undo : DeadIronWorkshop::EThreadWay::DoUp,
+		DIBoltLook::SpinAfter(TurnFor, bScrew)));
 	if (Way == EDIBoltTurnWay::PullUp) Spin *= 0.2f;   // (slack: it only bites the last little way)
 	const FQuat Q = FQuat(Out, Spin) * Seat.GetRotation() * FQuat::FindBetweenNormals(DIBoltLook::UpOf(M), FVector::UpVector);
 	TurnHead->SetWorldTransform(FTransform(Q, Seat.GetLocation() + Out * Lift, Seat.GetScale3D()));
+	TurnOut = Out;
 	TurnHead->SetVisibility(true);
 }
 

@@ -3,6 +3,7 @@
 
 #include "Diagnosis/DIDiagnosisHands.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "Diagnosis/SDIFlowChart.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/DIPlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -24,9 +25,10 @@ using namespace DeadIronDiagnosis;
 
 namespace DIDiagnosisPanelDetail
 {
-// The whiteboard's own colours: its white enamel, the navy header strip, marker ink.
-const FLinearColor PanelEnamel(0.90f, 0.90f, 0.88f), PanelNavy(0.05f, 0.09f, 0.22f), PanelMarker(0.07f, 0.16f, 0.48f), PanelRed(0.62f, 0.08f, 0.05f);
-const FLinearColor PanelGrey(0.38f, 0.38f, 0.40f);
+// The workshop manuals' look, as the board's flow chart has it (Diagnosis/SDIFlowChart, Docs/Manuals.md "The
+// look"): paper, ink, the covers' cloth green and foil for the header, one spot orange.
+const FLinearColor PanelEnamel(FColor(0xf1, 0xef, 0xe8)), PanelNavy(FColor(0x23, 0x37, 0x2d)), PanelMarker(FColor(0x1d, 0x1f, 0x1c)), PanelRed(FColor(0xb3, 0x26, 0x1e));
+const FLinearColor PanelGrey(FColor(0x4b, 0x4f, 0x49)), PanelFoil(FColor(0xd8, 0xbd, 0x78)), PanelOrange(FColor(0xd9, 0x52, 0x1c));
 
 FString PanelUtf(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 std::string PanelU8(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
@@ -133,12 +135,12 @@ void SDIDiagnosisPanel::Send(const std::vector<std::string>& W)
 TSharedRef<SWidget> SDIDiagnosisPanel::MakeTop()
 {
 	const UDIDiagnosisSubsystem* D = Hands.IsValid() ? UDIDiagnosisSubsystem::Get(Hands.Get()) : nullptr;
-	const int32 Bay = D ? D->Board().Bay : 3;
+	const int32 Bay = D ? D->Board().Bay : 2;
 	const bool bWhole = D && D->Board().bWhole;
 	const ADITruck* T = Truck();
 	auto HeadButton = [this](const FString& Label, TFunction<void()> Do) -> TSharedRef<SWidget> {
 		TSharedRef<SButton> B = SNew(SButton)
-			.ButtonColorAndOpacity(FLinearColor(0.86f, 0.88f, 0.92f))
+			.ButtonColorAndOpacity(PanelFoil)
 			.ContentPadding(FMargin(12.f, 5.f))
 			.OnClicked_Lambda([Do]() {
 				Do();
@@ -151,13 +153,13 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeTop()
 	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	Row->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
 	[
-		SNew(STextBlock).Text(FText::FromString(bField ? TEXT("JOB CARD") : TEXT("FAULT FINDING"))).Font(DIBoardPages::Font(22, true)).ColorAndOpacity(FLinearColor(0.93f, 0.93f, 0.9f))
+		SNew(STextBlock).Text(FText::FromString(bField ? TEXT("JOB CARD") : TEXT("FAULT FINDING"))).Font(DIBoardPages::Font(22, true)).ColorAndOpacity(PanelFoil)
 	];
 	if (bField)
 	{
 		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f)
 		[
-			SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("On the clipboard: %s"), *UDIDiagnosisSubsystem::TitleOf(T)))).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(FLinearColor(0.93f, 0.93f, 0.9f))
+			SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("On the clipboard: %s"), *UDIDiagnosisSubsystem::TitleOf(T)))).Font(DIBoardPages::Font(14, true)).ColorAndOpacity(PanelFoil)
 		];
 	}
 	else
@@ -182,7 +184,7 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeTop()
 		for (int32 B = 1; B <= Board::Bays; ++B)
 		{
 			const ADITruck* In = D ? D->TruckInBay(B) : nullptr;
-			const FString Label = FString::Printf(TEXT("Bay %d: %s%s"), B, In ? *UDIDiagnosisSubsystem::TitleOf(In) : TEXT("empty"), B == 3 ? TEXT(" (over the pit)") : TEXT(""));
+			const FString Label = FString::Printf(TEXT("Bay %d: %s%s"), B, In ? *UDIDiagnosisSubsystem::TitleOf(In) : TEXT("empty"), B == 2 ? TEXT(" (over the pit)") : TEXT(""));
 			List->AddSlot().AutoHeight().Padding(0.f, 2.f)[Button(Label, [this, B]() {
 				bDropOpen = false;
 				Send({"bay", std::to_string(B)});
@@ -244,14 +246,39 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 		Line(Head);
 		if (Card->K.Round > 0) Line(Words(FString::Printf(TEXT("Put right so far: %d. Tried her again %d time%s."), int32(Card->K.Fixed.size()), Card->K.Round, Card->K.Round == 1 ? TEXT("") : TEXT("s")), 12, false, &PanelGrey));
 	}
+	// The card as a flow chart, as the board draws it: where it started, each answer, where it is now.
+	const FDIFlowSheet Sheet = D->SheetOf(T, !bField);
+	{
+		TSharedRef<SDIFlowChart> Chart = SNew(SDIFlowChart).Width(960.f).bHeader(false);
+		Chart->SetSheet(Sheet);
+		Line(Chart, 10.f);
+	}
+	// What to do once a fault is named: her manual's page, then the board's steps, numbered in orange.
+	auto Steps = [&](const Suspect& S) {
+		if (Sheet.Manual.Page > 0)
+			Line(Words(FString::Printf(TEXT("Workshop manual: page %d%s. The manuals are on the shelf on the west wall."), Sheet.Manual.Page,
+				Sheet.Manual.Heading.empty() ? TEXT("") : *(TEXT(" (") + PanelUtf(Sheet.Manual.Heading) + TEXT(")"))), 14, true, &PanelMarker), 8.f);
+		int32 Num = 1;
+		for (const std::string& St : FixSteps(S, Sheet.Manual.Page > 0 ? &Sheet.Manual : nullptr))
+		{
+			Line(SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(PanelOrange).Padding(FMargin(8.f, 2.f))
+					[SNew(STextBlock).Text(FText::AsNumber(Num++)).Font(DIBoardPages::Font(13, true)).ColorAndOpacity(PanelEnamel)]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Words(PanelUtf(St), 13)]);
+		}
+	};
 	// A check: its question, why it's asked, where and with what, and a button for each answer.
 	auto Ask = [&](const Check& Ch) {
 		const std::string CheckId = Ch.Id;
 		Line(Words(TEXT("Q: ") + PanelUtf(Ch.Ask), 16, true), 12.f);
 		Line(Words(TEXT("Why we ask: ") + PanelUtf(Ch.Why), 12, false, &PanelGrey));
-		FString Where = PanelUtf(Ch.Where);
-		if (!Ch.Tool.empty()) Where += FString::Printf(TEXT(" (with the %s)"), *PanelUtf(Ch.Tool));
-		if (!Where.IsEmpty()) Line(Words(TEXT("Where: ") + Where, 12, false, &PanelGrey));
+		FString Where = PanelUtf(WhereSay(Ch.Where));
+		if (Where.Len() > 0) Where = Where.Left(1).ToUpper() + Where.Mid(1);
+		if (!Ch.Tool.empty()) Where += (Where.IsEmpty() ? FString(TEXT("With the ")) : FString(TEXT(", with the "))) + PanelUtf(Ch.Tool);
+		if (!Where.IsEmpty()) Line(Words(Where, 12, false, &PanelGrey));
 		// (D2: a test done on her writes its own answer here.)
 		if (const char* On = DeadIronDiagnosis::TestOnHer(Ch.Id)) Line(Words(TEXT("On her: ") + PanelUtf(On) + TEXT(" It writes itself in."), 12, true, &PanelGrey));
 		TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true);
@@ -279,7 +306,7 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 			const std::string Fault = View.Found->Fault;
 			Line(Words(FString::Printf(TEXT("Found: %s"), *PanelUtf(View.Found->Name)), 18, true, &PanelRed), 12.f);
 			Line(Words(PanelUtf(View.Found->Part), 13));
-			Line(Words(TEXT("F1 help has how to put it right. Once it's done, try her again: anything else wrong with her shows on the same card."), 12, false, &PanelGrey));
+			Steps(*View.Found);
 			Line(Button(TEXT("Fixed it: try her again"), [this, TK, Fault]() { Send({"fixed", TK, Fault}); }, true));
 		}
 		break;
@@ -292,7 +319,8 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 			Line(Words(FString::Printf(TEXT("Likeliest first: %s (it explains %d of what was found wrong%s)."), *PanelUtf(View.Likely->Name), View.LikelyExplains,
 				View.LikelyAgainst > 0 ? *FString::Printf(TEXT("; %d answer%s against it"), View.LikelyAgainst, View.LikelyAgainst == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("")), 16, true, &PanelRed));
 			Line(Words(PanelUtf(View.Likely->Part), 13));
-			Line(Words(TEXT("Put it right and try her again: the card goes on with the rest. Or take an answer back if one was a guess."), 12, false, &PanelGrey));
+			Line(Words(TEXT("Or take an answer back if one was a guess."), 12, false, &PanelGrey));
+			Steps(*View.Likely);
 			Line(Button(TEXT("Fixed it: try her again"), [this, TK, Fault]() { Send({"fixed", TK, Fault}); }, true));
 		}
 		else Line(Words(TEXT("Nothing on this chart fits those answers. Take an answer back if one was a guess, or start a new card for something else she does."), 15, true, &PanelRed), 12.f);

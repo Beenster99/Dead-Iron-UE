@@ -46,6 +46,30 @@ void Step(const Spec& S, State& St, const Input& In, double Dt, bool bFree)
 	}
 	const double Ax = (St.Vx - OldVx) / Dt;
 
+	// The bridge: the same along the shed, held at its end stops (none on a fixed runway).
+	if (S.BridgeMax > S.BridgeMin)
+	{
+		St.Vz = Toward(St.Vz, double(std::clamp(In.Bridge, -1, 1)) * S.BridgeSpeed, S.BridgeAccel * Dt);
+		St.Z += St.Vz * Dt;
+		if (St.Z <= S.BridgeMin)
+		{
+			St.Z = S.BridgeMin;
+			if (St.Vz < 0) St.Vz = 0;
+			St.AtEnd = St.AtEnd || In.Bridge < 0;
+		}
+		if (St.Z >= S.BridgeMax)
+		{
+			St.Z = S.BridgeMax;
+			if (St.Vz > 0) St.Vz = 0;
+			St.AtEnd = St.AtEnd || In.Bridge > 0;
+		}
+	}
+	else
+	{
+		St.Z = S.BridgeMin;
+		St.Vz = 0;
+	}
+
 	// The chain: the limiter refuses to lift over its rating (lowering is always allowed).
 	const int Lift = std::clamp(In.Lift, -1, 1);
 	St.Overloaded = Lift > 0 && St.LoadN > S.Overload * S.RatingKg * G;
@@ -86,16 +110,16 @@ void Step(const Spec& S, State& St, const Input& In, double Dt, bool bFree)
 
 V3 ChainEndLocal(const Spec& S, const State& St)
 {
-	return V3(St.X + St.Chain * std::sin(St.Swing), -S.BodyDrop - St.Chain * std::cos(St.Swing), 0);
+	return V3(St.X + St.Chain * std::sin(St.Swing), -S.BodyDrop - St.Chain * std::cos(St.Swing), St.Z);
 }
 
 V3 HookLocal(const Spec& S, const State& St)
 {
 	const double L = St.Chain + S.HookBelow;
-	return V3(St.X + L * std::sin(St.Swing), -S.BodyDrop - L * std::cos(St.Swing), 0);
+	return V3(St.X + L * std::sin(St.Swing), -S.BodyDrop - L * std::cos(St.Swing), St.Z);
 }
 
-V3 HookVelLocal(const State& St) { return V3(St.Vx, -St.Vc, 0); }
+V3 HookVelLocal(const State& St) { return V3(St.Vx, -St.Vc, St.Vz); }
 
 const char* RigName(ERig R)
 {
@@ -142,6 +166,14 @@ std::vector<V3> RigPoints(const VehicleSpec& T, ERig R)
 Reach EyeReach() { return Reach{0.6, 0.25, 1.2}; }
 Reach BumperReach() { return Reach{1.0, 0.3, 1.8}; }
 
+bool EyeBeforeBumper(const V3& Eye, bool bEyeInReach, const V3& Bumper, const V3& Hook)
+{
+	if (bEyeInReach) return true;
+	const double Ex = Eye.x - Bumper.x, Ez = Eye.z - Bumper.z, L2 = Ex * Ex + Ez * Ez;
+	if (L2 < 1e-6) return true;
+	return ((Hook.x - Bumper.x) * Ex + (Hook.z - Bumper.z) * Ez) / L2 >= EyeFirst;
+}
+
 namespace
 {
 double Flat(const V3& A, const V3& B) { return std::sqrt((A.x - B.x) * (A.x - B.x) + (A.z - B.z) * (A.z - B.z)); }
@@ -170,8 +202,8 @@ Miss MissFor(const V3& Point, const V3& Hook, const Reach& R, const V3& RailDir)
 	const double L = std::sqrt(RailDir.x * RailDir.x + RailDir.z * RailDir.z);
 	const double Ux = L > 1e-9 ? RailDir.x / L : 1.0, Uz = L > 1e-9 ? RailDir.z / L : 0.0;
 	M.Along = Dx * Ux + Dz * Uz;
-	const double Off = std::fabs(-Dx * Uz + Dz * Ux);
-	M.Across = std::max(0.0, Off - R.Across);
+	M.Side = -Dx * Uz + Dz * Ux;
+	M.Across = std::max(0.0, std::fabs(M.Side) - R.Across);
 	// (Once over it, take the hook to the middle of its band, or just into it from outside.)
 	const double U = UpMiss(Point, Hook, R);
 	M.Up = U > 0 ? U + 0.05 : (U < 0 ? U - 0.1 : 0.0);

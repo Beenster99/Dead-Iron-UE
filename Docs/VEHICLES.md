@@ -77,6 +77,11 @@ Besides the parts, each kind has:
   `engine.glb` and `fixed.glb` again without them, and gives each a part's entry (`on: ["engine"]`,
   `open: true`, weight from the shop's families). `--islands <kind>` lists a kind's engine bay pieces, to
   write a new kind's boxes from.
+- her filler caps (fuel tank, radiator, oil filler) are drawn by Unreal (`Fix/DIFillerLook`), not her meshes.
+  Dead Iron drew them into the `fixtures`; `Tools/vehicles/baked_parts.py` (run by the export after
+  running_gear.py) takes each cap's two pieces (the drum and its bar) out of every part mesh and the
+  assembled file, and its `--check` (CI) fails if a filler cap, or any part with a model of its own, is
+  baked into another mesh she keeps on.
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and
@@ -154,7 +159,8 @@ The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and
 Then `python3 Tools/vehicles/raise_cab.py`: the wayfarer's and scout's cab roofs are raised (11 and 18 cm,
 everything over a cut under the eye lifted, the windows stretched) so the player's 1.75 m body sits under
 them (Docs/Avatar.md). A fresh export has no `cabRaised` in vehicle.json, so it is raised again; a raised
-kind is left alone.
+kind is left alone. The stretched parts keep their triangles, so the importer tells them by their box
+(`same_box`) and imports them again (Docs/NewTruck.md "Raised roofs floated").
 
 ## Into Unreal (on the PC)
 

@@ -1,5 +1,7 @@
 #include "Fix/DIFixSubsystem.h"
 
+#include "Sim/Fix/Locker.h"
+
 #include "Game/DISettings.h"
 
 #include <cmath>
@@ -66,7 +68,8 @@ void ReadWorks(const Json& K, FDIWorks& W)
 		// The lid on its outboard face, the terminals inside, a hand's breadth under its top.
 		const double Out = std::fabs(W.LockerMax.x) > std::fabs(W.LockerMin.x) ? W.LockerMax.x : W.LockerMin.x;
 		P(EDIServicePoint::Locker) = V3(Out, W.LockerMax.y - L->Num("lid", 0.14) * 0.5, Mid.z);
-		P(EDIServicePoint::Terminals) = V3(Mid.x, W.LockerMax.y - 0.08, Mid.z);
+		// (Her free battery posts, as Fix/UDIBatteryLocker draws them: Sim/Fix/Locker.)
+		P(EDIServicePoint::Terminals) = DeadIronFix::LayoutOf(W.LockerMin, W.LockerMax).Terminals;
 	}
 	W.Exhaust = V3Of(K.Get("exhaust"), W.Exhaust);
 	if (const Json* B = K.Get("winchBox"))

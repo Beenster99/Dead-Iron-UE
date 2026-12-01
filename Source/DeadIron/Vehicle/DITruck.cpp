@@ -142,8 +142,10 @@ ADITruck::ADITruck()
 	Arm->TargetArmLength = 900.f;
 	Arm->SocketOffset = FVector(0.f, 0.f, 150.f);
 	Arm->bUsePawnControlRotation = true;
-	Arm->bEnableCameraLag = true;
-	Arm->CameraLagSpeed = 8.f;
+	// (Her chase camera's lag is FollowChase's, worked out after she is drawn each frame: the arm's own
+	// lag shook her in front of it at speed, Docs/Smooth.md.)
+	Arm->bEnableCameraLag = false;
+	Arm->PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(Arm);
 	Camera->SetFieldOfView(80.f);
@@ -159,6 +161,8 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 void ADITruck::BeginPlay()
 {
 	Super::BeginPlay();
+	// (Her chase camera's arm after her own tick: ChaseFrame's look and zoom, and where she is drawn.)
+	if (Arm) Arm->AddTickPrerequisiteActor(this);
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks) return;
 	Build();
@@ -518,6 +522,27 @@ TArray<FString> ADITruck::PartsNotShown() const
 	return Out;
 }
 
+TArray<FString> ADITruck::RoofGaps() const
+{
+	TArray<FString> Out;
+	// (Heights in her root's frame, cm: each part sits at its pivot, turned about the vertical only.)
+	auto Span = [this](const TCHAR* Id, double& Lo, double& Hi)
+	{
+		const UStaticMeshComponent* C = PartMesh(FName(Id));
+		if (!C || !C->GetStaticMesh()) return false;
+		const FBox B = C->GetStaticMesh()->GetBoundingBox();
+		Lo = C->GetRelativeLocation().Z + B.Min.Z;
+		Hi = C->GetRelativeLocation().Z + B.Max.Z;
+		return true;
+	};
+	double Under = 0, Top = 0, Lo = 0;
+	if (!Span(TEXT("roof"), Under, Top)) return Out;
+	for (const TCHAR* Pillar : {TEXT("screenFrame"), TEXT("sideL"), TEXT("sideR"), TEXT("tailWindow")})
+		if (Span(Pillar, Lo, Top) && Under - Top > 1.0)
+			Out.Add(FString::Printf(TEXT("%s (%.0f mm under it)"), Pillar, (Under - Top) * 10.0));
+	return Out;
+}
+
 UStaticMeshComponent* ADITruck::PartMesh(FName Id) const
 {
 	const TObjectPtr<UStaticMeshComponent>* C = Parts.Find(Id);
@@ -617,8 +642,19 @@ void ADITruck::EndSimTick(int32 Tick)
 	const DeadIronSim::TruckState& S = *State;
 	PrevPos = CurPos;
 	PrevRot = CurRot;
+	PrevSnap = Snap;
 	CurPos = DITruckFrame::ToUnreal(S.Pos);
 	CurRot = DITruckFrame::ToUnreal(S.Rot);
+	if (bGlide)
+	{
+		// (DISmoothTest) Along her line, a tick's travel at a time; her sim held there, still.
+		const UDITruckSubsystem* Ts = UDITruckSubsystem::Get(this);
+		const double Rate = Ts ? double(Ts->TickRate()) : 60.0;
+		CurPos = GlideFrom + GlideVel * (double(GlideTicks++) / Rate);
+		CurRot = GlideRot;
+		State->Pos = DITruckFrame::FromUnreal(CurPos);
+		State->Vel = DeadIronSim::V3();
+	}
 	// (Others' work on her that is stepped with her: Fix/'s booster leads and gauges.)
 	OnSimTicked.Broadcast(this);
 	if (S.Events)
@@ -681,16 +717,31 @@ void ADITruck::ShowHost(float Alpha)
 	const FVector Pos = FMath::Lerp(PrevPos, CurPos, double(Alpha));
 	const FQuat Rot = FQuat::Slerp(PrevRot, CurRot, Alpha);
 	const UWorld* W = GetWorld();
-	// (Her tyres as everyone else sees them: the snapshot's millimetres.)
-	TArray<float, TInlineAllocator<12>> Flat, Sag;
-	for (int32 i = 0; i < Snap.TyreFlat.Num() && i < Snap.TyreSag.Num(); i++)
-	{
-		Flat.Add(float(DeadIronLook::FromMm(Snap.TyreFlat[i])));
-		Sag.Add(float(DeadIronLook::FromMm(Snap.TyreSag[i])));
-	}
-	Drawing = &Snap;
-	Draw(Pos, Rot, Snap.Spring, Snap.WheelSteer, Snap.Spin, Snap.Rpm, Snap.Speed, W ? W->GetDeltaSeconds() : 0.f, Flat, Sag);
-	Drawing = nullptr;
+	const float Dt = W ? W->GetDeltaSeconds() : 0.f;
+	// (Her wheels, springs, steering and tyres between her last two ticks, as her body: the snapshots
+	// everyone else sees. Before 0.7.2 they jumped a tick at a time under a body drawn smoothly.)
+	DrawBetween(PrevSnap, Snap, Alpha, Pos, Rot, Dt);
+	FollowChase(Dt);
+}
+
+void ADITruck::TestGlide(const FVector& From, const FVector& Vel, float Yaw)
+{
+	bGlide = true;
+	GlideFrom = From;
+	GlideVel = Vel;
+	GlideRot = FRotator(0.f, Yaw, 0.f).Quaternion();
+	GlideTicks = 0;
+}
+
+void ADITruck::FollowChase(float Dt)
+{
+	// (Only the chase view stands its arm by itself: ApplyView. In the cab it rides her at her eye.)
+	if (!Arm || bCabView || !Arm->IsUsingAbsoluteLocation()) return;
+	constexpr double LagRate = 8.0;     // 1/s: as the spring arm's CameraLagSpeed was
+	constexpr double SnapCm = 2000.0;   // a jump further than this is a move (righted, fetched): no trailing
+	const FVector P = GetActorLocation();
+	const DeadIronSmooth::V3 At = ChaseTrail.Step(DeadIronSmooth::V3(P.X, P.Y, P.Z), double(Dt), LagRate, SnapCm);
+	Arm->SetWorldLocation(FVector(At.x, At.y, At.z));
 }
 
 bool ADITruck::IsWheelMesh(const UPrimitiveComponent* C) const
@@ -1079,21 +1130,31 @@ void ADITruck::ShowClient(float DeltaSeconds)
 	const FDITruckSnap& Sa = Buffer[FMath::Max(B - 1, 0)];
 	const double Span = double(Sb.Tick - Sa.Tick);
 	const float A = Span > 0 ? float(FMath::Clamp((RenderTick - Sa.Tick) / Span, 0.0, 1.0)) : 1.f;
-	TArray<float, TInlineAllocator<8>> Spring, Steer;
-	const int32 N = FMath::Min(Sa.Spring.Num(), Sb.Spring.Num());
-	Spring.SetNum(N);
-	Steer.SetNum(FMath::Min(N, FMath::Min(Sa.WheelSteer.Num(), Sb.WheelSteer.Num())));
-	for (int32 i = 0; i < N; i++) Spring[i] = FMath::Lerp(Sa.Spring[i], Sb.Spring[i], A);
-	for (int32 i = 0; i < Steer.Num(); i++) Steer[i] = FMath::Lerp(Sa.WheelSteer[i], Sb.WheelSteer[i], A);
-	TArray<float, TInlineAllocator<12>> Flat, Sag;
-	const int32 NT = FMath::Min(FMath::Min(Sa.TyreFlat.Num(), Sb.TyreFlat.Num()), FMath::Min(Sa.TyreSag.Num(), Sb.TyreSag.Num()));
+	DrawBetween(Sa, Sb, A, FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), DeltaSeconds);
+	FollowChase(DeltaSeconds);
+}
+
+void ADITruck::DrawBetween(const FDITruckSnap& Sa, const FDITruckSnap& Sb, float A, const FVector& Pos, const FQuat& Rot, float DeltaSeconds)
+{
+	// Each of her wheels' numbers A of the way from Sa's to Sb's (Sb's alone where Sa has none yet).
+	auto Between = [A](const TArray<float>& From, const TArray<float>& To, TArray<float, TInlineAllocator<12>>& Out) {
+		Out.SetNum(To.Num());
+		for (int32 i = 0; i < To.Num(); i++) Out[i] = From.Num() == To.Num() ? FMath::Lerp(From[i], To[i], A) : To[i];
+	};
+	TArray<float, TInlineAllocator<12>> Spring, Steer, Flat, Sag;
+	Between(Sa.Spring, Sb.Spring, Spring);
+	Between(Sa.WheelSteer, Sb.WheelSteer, Steer);
+	const int32 NT = FMath::Min(Sb.TyreFlat.Num(), Sb.TyreSag.Num());
+	const bool bBoth = Sa.TyreFlat.Num() == Sb.TyreFlat.Num() && Sa.TyreSag.Num() == Sb.TyreSag.Num();
 	for (int32 i = 0; i < NT; i++)
 	{
-		Flat.Add(FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreFlat[i])), float(DeadIronLook::FromMm(Sb.TyreFlat[i])), A));
-		Sag.Add(FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreSag[i])), float(DeadIronLook::FromMm(Sb.TyreSag[i])), A));
+		const float FlatB = float(DeadIronLook::FromMm(Sb.TyreFlat[i])), SagB = float(DeadIronLook::FromMm(Sb.TyreSag[i]));
+		Flat.Add(bBoth ? FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreFlat[i])), FlatB, A) : FlatB);
+		Sag.Add(bBoth ? FMath::Lerp(float(DeadIronLook::FromMm(Sa.TyreSag[i])), SagB, A) : SagB);
 	}
+	const bool bA = Sa.Spring.Num() > 0;
 	Drawing = &Sb;
-	Draw(FMath::Lerp(Sa.Pos, Sb.Pos, double(A)), FQuat::Slerp(Sa.Rot, Sb.Rot, A), Spring, Steer, Sb.Spin, FMath::Lerp(Sa.Rpm, Sb.Rpm, A), FMath::Lerp(Sa.Speed, Sb.Speed, A), DeltaSeconds, Flat, Sag);
+	Draw(Pos, Rot, Spring, Steer, Sb.Spin, bA ? FMath::Lerp(Sa.Rpm, Sb.Rpm, A) : Sb.Rpm, bA ? FMath::Lerp(Sa.Speed, Sb.Speed, A) : Sb.Speed, DeltaSeconds, Flat, Sag);
 	Drawing = nullptr;
 }
 
@@ -1618,6 +1679,7 @@ void ADITruck::ApplyView(bool bCab)
 	{
 		// At her driver's eye (Dead Iron's driverEye), turning with her: the look is the controller's
 		// rotation taken as relative to her nose, so the cab stays round you as she pitches and turns.
+		Arm->SetUsingAbsoluteLocation(false);
 		Arm->SetRelativeLocation(DITruckFrame::ToUnreal(S->Eye - SimPtr->Kit().Com));
 		Arm->TargetArmLength = 0.f;
 		Arm->SocketOffset = FVector::ZeroVector;
@@ -1630,10 +1692,13 @@ void ADITruck::ApplyView(bool bCab)
 	}
 	else
 	{
-		Arm->SetRelativeLocation(FVector::ZeroVector);
+		// Stood by FollowChase where it trails her, from now (Docs/Smooth.md).
+		Arm->SetUsingAbsoluteLocation(true);
+		ChaseTrail.Reset(DeadIronSmooth::V3(GetActorLocation().X, GetActorLocation().Y, GetActorLocation().Z));
+		Arm->SetWorldLocation(GetActorLocation());
 		Arm->SetRelativeRotation(FRotator::ZeroRotator);
 		Arm->SocketOffset = FVector(0.f, 0.f, 150.f);
-		Arm->bEnableCameraLag = true;
+		Arm->bEnableCameraLag = false;
 		Arm->bDoCollisionTest = true;
 		Arm->bUsePawnControlRotation = true;
 		Arm->TargetArmLength = ChaseLength * ChaseZoom;

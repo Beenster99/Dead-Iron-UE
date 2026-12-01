@@ -441,15 +441,27 @@
      "label": "hardstanding",
      "prop": "hardstanding",
      "at": [
-      -700,
-      380
+      0,
+      240
      ],
+     "origin": true,
+     "zo": 0,
+     "yaw": 0,
      "group": "yard",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "box",
      "tags": [
       "DIFirmGround"
      ],
-     "collide": "box",
-     "clear_ok": true
+     "flush": {
+      "ground": 0,
+      "spans": [
+       -1200,
+       1200
+      ],
+      "front_edge": 640
+     }
     },
     {
      "upgrade": "base_cb",

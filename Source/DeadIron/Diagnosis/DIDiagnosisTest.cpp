@@ -127,7 +127,7 @@ bool ADIDiagnosisTest::AnswerIfMine(bool bEven)
 {
 	UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this);
 	UDIDiagnosisHands* H = Hands();
-	const ADITruck* T = D ? D->TruckInBay(3) : nullptr;
+	const ADITruck* T = D ? D->TruckInBay(2) : nullptr;
 	const BoardCard* Card = D ? D->CardOf(T) : nullptr;
 	if (!Card || Card->K.Symptom.empty()) return false;
 	const int32 N = int32(Card->K.Answers.size());
@@ -164,7 +164,7 @@ void ADIDiagnosisTest::HostTick()
 		Fail(FString::Printf(TEXT("step%d"), Step), TEXT("timed out"));
 		return;
 	}
-	ADITruck* T = D->TruckInBay(3);
+	ADITruck* T = D->TruckInBay(2);
 	const BoardCard* Card = D->CardOf(T);
 	switch (Step)
 	{
@@ -181,7 +181,7 @@ void ADIDiagnosisTest::HostTick()
 		Next();
 		return;
 	}
-	case 1:   // a Ranger in bay 3
+	case 1:   // a Ranger in bay 2
 		if (!T && StepAge > 2.0 && !bOrdered)
 		{
 			bOrdered = true;
@@ -218,12 +218,12 @@ void ADIDiagnosisTest::HostTick()
 			PC->ClosePanel();
 		}
 		Pass(TEXT("panel"));
-		H->Send(TEXT("bay\t3"));
+		H->Send(TEXT("bay\t2"));
 		H->Send(TestUtf(Command({"symptom", TestU8(D->KeyOf(T)), "ranger", "flat-batteries"})));
 		Next();
 		return;
 	case 4:   // the card is up
-		if (D->Board().Bay != 3 || !Card || Card->K.Symptom != "flat-batteries") return;
+		if (D->Board().Bay != 2 || !Card || Card->K.Symptom != "flat-batteries") return;
 		Pass(TEXT("card"));
 		Next();
 		return;
@@ -239,8 +239,11 @@ void ADIDiagnosisTest::HostTick()
 		for (const Given& G : Card->K.Answers) Who.insert(G.Who);
 		if (Who.size() < 2) return Fail(TEXT("found"), TEXT("only one player answered"));
 		const ADIDiagnosisBoardView* V = D->Boards().Num() > 0 ? ADIDiagnosisBoardView::Of(D->Boards()[0].Get()) : nullptr;
-		if (StepAge < 2.0) return;   // (the board writes it up)
-		if (!V || !V->Written().Contains(TEXT("FOUND"))) return Fail(TEXT("found"), TEXT("the board doesn't say so: ") + (V ? V->Written() : FString()));
+		// (The board writes it up: two seconds from when the card was first seen found, not from the step's start,
+		// which the turn-taking has long passed; the view redraws on the tick after the board changes.)
+		if (FoundAt < 0.0) FoundAt = Age;
+		if (Age - FoundAt < 2.0) return;
+		if (!V || !V->Written().Contains(TEXT("FOUND"))) return Fail(TEXT("found"), TEXT("the board doesn't say so: ") + (V ? V->Written().Replace(TEXT("\n"), TEXT(" | ")) : FString()));
 		Pass(TEXT("found"));
 		H->Send(TestUtf(Command({"fixed", Card->Truck, "flatBatteries"})));
 		Next();
@@ -372,7 +375,7 @@ void ADIDiagnosisTest::GuestTick()
 	UDIDiagnosisHands* H = Hands();
 	if (Age > TestJoinTimeout + 240.0) return Fail(TEXT("guest"), FString::Printf(TEXT("stuck at step %d"), Step));
 	if (!D || !C || !H) return;
-	const ADITruck* T = D->TruckInBay(3);
+	const ADITruck* T = D->TruckInBay(2);
 	const BoardCard* Card = D->CardOf(T);
 	switch (Step)
 	{

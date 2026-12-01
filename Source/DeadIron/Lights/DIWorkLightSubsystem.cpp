@@ -199,7 +199,9 @@ FVector UDIWorkLightSubsystem::ClearSpot(UWorld& World, ADIWorkLight* L, const F
 	{
 		if (Pw && !Pw->InShed(P + FVector(0, 0, 10))) return false;
 		TArray<FOverlapResult> Hits;
-		World.ComponentOverlapMulti(Hits, Body, P, Rot, Q, Objs);
+		// (3 cm up: a hull that reaches the floor's plane doesn't count the floor as in the way; build 14's
+		// tripod found no clear floor anywhere.)
+		World.ComponentOverlapMulti(Hits, Body, P + FVector(0, 0, 3), Rot, Q, Objs);
 		for (const FOverlapResult& H : Hits)
 			if (H.GetActor() != L && H.Component.IsValid() && H.Component->IsCollisionEnabled()) return false;
 		return true;

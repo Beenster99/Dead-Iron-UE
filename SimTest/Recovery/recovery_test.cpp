@@ -386,6 +386,35 @@ void Rules(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Jso
 }
 } // namespace
 
+// 0.7.1, "shovel doesn't dig": a shovel bought from the shop (or off a shelf, or out of a saved game) was
+// never one of the trucks' kit pieces, so the host's dig found no piece and did nothing. Now it joins the
+// kit in the hand that takes it (RecoveryWorld::AdoptKit), and digs and throws as a truck's own.
+void LooseShovel(const KitTuning& Kit, const GridTerrain& Ground)
+{
+	SIMTEST_SECTION("A shovel from the shop digs (0.7.1)");
+	RecoveryWorld W(Kit, Ground);
+	FDigMap Dig;
+	const double X = 0.0, Z = 40.0, TX = 2.0, TZ = 40.0;
+	const double Before = Dig.HeightAt(X, Z), ThrowBefore = Dig.HeightAt(TX, TZ);
+	SIMTEST_CHECK(W.FindKit("shovel-loose1") < 0 && W.Kit.empty(), "no truck, no kit");
+	SIMTEST_CHECK(!W.Shovel(-1, "p1", X, Z, &Dig), "a shovel the kit doesn't know can't dig (the bug)");
+	const int S = W.AdoptKit(EKit::Shovel, "p1");
+	SIMTEST_CHECK(S >= 0 && W.Kit[size_t(S)].Place == EKitPlace::Held && W.Kit[size_t(S)].Holder == "p1" && W.Kit[size_t(S)].On < 0,
+		"taken into the hand, it joins the kit, held, belonging to no truck");
+	SIMTEST_CHECK(W.Shovel(S, "p1", X, Z, &Dig), "it digs");
+	const double Dug = Dig.HeightAt(X, Z);
+	std::printf("    the ground %.3f m before, %.3f m after a spadeful\n", Before, Dug);
+	SIMTEST_CHECK(Dug < Before - 0.05, "a spadeful lowers the ground where it digs (8 cm deep in the middle)");
+	SIMTEST_CHECK(W.Kit[size_t(S)].Full, "and the blade is full");
+	SIMTEST_CHECK(!W.Shovel(S, "p1", TX, TZ, &Dig), "not again before its stroke is done");
+	W.EndTick(Kit.Shovel.Stroke + 0.05);
+	SIMTEST_CHECK(W.Shovel(S, "p1", TX, TZ, &Dig) && !W.Kit[size_t(S)].Full, "a stroke later it throws the spadeful");
+	SIMTEST_CHECK(Dig.HeightAt(TX, TZ) > ThrowBefore + 0.03, "and the ground rises where it lands");
+	SIMTEST_CHECK(!W.Shovel(S, "p2", X, Z, &Dig), "nobody else digs with the shovel in your hand");
+	const int S2 = W.AdoptKit(EKit::Shovel, "p2");
+	SIMTEST_CHECK(S2 >= 0 && S2 != S && W.Kit[size_t(S2)].Id != W.Kit[size_t(S)].Id, "a second loose shovel is a piece of its own");
+}
+
 int main(int argc, char** argv)
 {
 	std::string Only;
@@ -409,5 +438,6 @@ int main(int argc, char** argv)
 	for (const char* T : Traces)
 		if (Only.empty() || Only == T) RunTrace(T, Ks, Kit, Ground, Anchors, Verbose);
 	if (Only.empty()) Rules(Ks, Kit, Ground, Anchors);
+	if (Only.empty()) LooseShovel(Kit, Ground);
 	return SimTest::Finish("recovery_test");
 }

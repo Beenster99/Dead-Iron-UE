@@ -1,7 +1,7 @@
 // Pushing vehicles by hand in the world (Docs/Push.md). Every machine: every player on foot gets their
 // pushing hands (UDIPushHands: the Push key) from the host as they arrive. The host: each frame it finds who
 // leans on which vehicle, where their hands meet her and how hard they walk into her, and where she stands
-// (the shed's floor, hard standing outside, or the field); then before each of her small truck-sim steps
+// (the shed's floor, firm ground outside such as the yard, or soft ground); then before each of her small truck-sim steps
 // adds their shoves to her (IDITruckPulls) by the rules in Sim/Push, and tells each pusher how it goes.
 #pragma once
 
@@ -33,7 +33,7 @@ public:
 
 	// Host: someone leant on a vehicle or let go.
 	void HostChanged(UDIPushHands* Hands);
-	// Host: where a vehicle stands, for her shove (the shed's floor, hard standing, the field).
+	// Host: where a vehicle stands, for the prompt (the shed's floor, firm ground outside, soft ground).
 	DeadIronPush::EPlace PlaceOf(const ADITruck* Truck) const;
 	// Host: how many lean on her now (touching her), and why she last didn't go (Ok: pushed).
 	int32 TeamOn(const ADITruck* Truck) const;
@@ -44,7 +44,7 @@ private:
 	{
 		std::vector<DeadIronPush::Pusher> Ps;
 		TArray<TWeakObjectPtr<UDIPushHands>> Hands;
-		DeadIronPush::EPlace Place = DeadIronPush::EPlace::Field;
+		DeadIronPush::EPlace Place = DeadIronPush::EPlace::Yard;
 		DeadIronPush::EWhy Why = DeadIronPush::EWhy::Ok;
 	};
 	TMap<TWeakObjectPtr<ADITruck>, FTeam> Teams;

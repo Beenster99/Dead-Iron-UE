@@ -46,3 +46,21 @@ and parts live on a truck or the bench and never go in the pack.
   they carry a part or push the crane.
 
 Console (host): `DI.Give <kind> [amount]` puts a thing in your hands, or a tool in hand.
+
+## The penetrating oil can's spray
+
+The person, 1 Dec 2026: "penetrating oil needs to squirt oil from the nozzle and make a sound". With the
+oil can (`oilcan`) in hand, left mouse held anywhere (no menu or pack open, not sat in a truck) squirts it:
+`UDIKitComponent` keeps `bSquirt` (the owner's machine says, `ServerSetSquirt`, replicated to the others,
+the host clears it if the can isn't in hand) and every machine but a dedicated server shows it through
+`Kit/DIOilSquirt`:
+
+- a thin amber jet (`Sim/Rooms/Jet`, `EJet::Oil`: narrow, slower than grit, drooping under gravity,
+  sticking where it lands, a little mist), drawn by `Rooms/ADIJetFx`, from the in-hand mesh's `Nozzle`
+  socket (the straw's end: `Tools/tools/blender_hand_tools.py` writes it into `Data/Tools/tools.json`;
+  a mesh imported before that uses the straw's end from its bounds), along the player's aim;
+- its sounds, new layers of their own (`Tools/workshop/make_oil_sounds.py`, `Data/Sounds/Workshop`):
+  `oil_squirt_on_0` (the actuator's click), `oil_squirt_0` looped while held, `oil_squirt_off_0`.
+
+What the oil does (the stop lever, a wheel's studs) is still the fix and machine hands'. Checked by
+SimTest/Rooms (the oil jet) and fix_test steps `squirt` and `squirt-stops`.

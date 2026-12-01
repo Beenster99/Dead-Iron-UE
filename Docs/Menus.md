@@ -57,7 +57,7 @@ where Torque Shed's layout has room for one.
   `/Game/Weather` and the sky's thunder: world; everything else: effects), so no other area's code changes.
 - **Gameplay** (the host's in co-op; joined players see them greyed): **Start date** (day, month, year,
   Reset to Dead Iron's 7 September 2026), **Start time** (a slider, quarter hours), **Day/night cycle**,
-  **Day length** (10 minutes to a real day; Dead Iron's is 30), **Weather**: Dead Iron's own dealing
+  **Day length** (10 minutes to a real day; the default is a real 24 hours, `DefaultDayMinutes`; Dead Iron's is 30; a settings file older than format 3 still on 30 takes the new default), **Weather**: Dead Iron's own dealing
   (changeable, settled, wet) or a sky held (dry, showers, steady rain, heavy rain, thunderstorm, fog). On the
   title they are the next new game's; in a game the host's change the weather at once (`ADIWeather::SetDateTime`,
   `SetTimeScale`, `SetWeatherNow` for a year, `SetDifficulty`), and it replicates to everyone as before.

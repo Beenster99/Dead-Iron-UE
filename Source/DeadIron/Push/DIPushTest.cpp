@@ -216,17 +216,28 @@ void ADIPushTest::SetHandbrake(ADITruck* T, bool bOn)
 	T->HostSetControls(C);
 }
 
-bool ADIPushTest::FindField(FVector& Out, const FVector* Not)
+bool ADIPushTest::FindField(FVector& Out, EGround Want, const FVector* Not, const FVector* Not2)
 {
 	UWorld* W = GetWorld();
 	const ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPushTestField), false);
-	for (const float R : {2800.f, 3600.f, 4500.f, 6000.f, 8000.f})
+	static const float YardR[] = {1000.f, 1300.f, 1600.f, 2000.f, 2500.f, 3000.f};
+	static const float Field[] = {2800.f, 3600.f, 4500.f, 6000.f, 8000.f, 10000.f, 13000.f};
+	const TArrayView<const float> Radii = Want == EGround::Firm ? MakeArrayView(YardR) : MakeArrayView(Field);
+	for (const float R : Radii)
 		for (int32 A = 0; A < 12; ++A)
 		{
 			const FVector Dir = FRotator(0.f, ShedYaw + 30.f * A, 0.f).Vector();
 			const FVector C = ShedAt + Dir * R;
-			if ((Pw && Pw->InShed(C)) || (Not && FVector::Dist2D(C, *Not) < 1500.0)) continue;
+			if ((Pw && Pw->InShed(C)) || (Not && FVector::Dist2D(C, *Not) < 1500.0) || (Not2 && FVector::Dist2D(C, *Not2) < 1500.0)) continue;
+			// The ground's softness there, as the trucks' sim has it: the yard firm, the field soft.
+			if (Want != EGround::Any)
+			{
+				if (!Trucks) return false;
+				const double Soft = Trucks->GroundAround(ShedAt.Z / 100.0).Softness(C.X / 100.0, C.Y / 100.0);
+				if ((Want == EGround::Firm) != (Soft < DeadIronPush::SoftFrom)) continue;
+			}
 			// Ground there, near the shed's height, and level enough for her to stand still on.
 			double Lo = 1e9, Hi = -1e9;
 			bool bGround = true;
@@ -290,7 +301,7 @@ void ADIPushTest::TickHost(float Dt)
 	const ADIWorkPower* Pw = ADIWorkPower::Find(this);
 	switch (Step)
 	{
-	case 0:   // setup: the start Ranger in the shed; out to the field with her, a Scout in her place
+	case 0:   // setup: a Scout of its own on the shed's truck bay, a Ranger of its own out in the field
 	{
 		if (Age < 10.0 || !P || !H || !Sub || !Trucks) return;
 		if (!Pw) return Fail(TEXT("setup"), TEXT("no ADIWorkPower: nothing knows where the shed is"));
@@ -306,7 +317,11 @@ void ADIPushTest::TickHost(float Dt)
 		const float BayYaw = float(Bay->GetActorRotation().Yaw);
 		if (!Pw->InShed(ShedAt)) return Fail(TEXT("setup"), FString::Printf(TEXT("the truck bay isn't in the shed (%s)"), *ShedAt.ToString()));
 		ShedYaw = BayYaw;
-		if (!FindField(FieldAt, nullptr) || !FindField(FieldAt2, &FieldAt)) return Fail(TEXT("setup"), TEXT("no two clear, level places in the field within 80 m of the shed"));
+		// The Ranger's place out in the field (any ground), then the Scout's two: the flat yard just outside the
+		// shed (firm ground) and soft ground further out.
+		if (!FindField(FieldAt, EGround::Any)) return Fail(TEXT("setup"), TEXT("no clear, level place in the field within 80 m of the shed"));
+		if (!FindField(YardAt, EGround::Firm, &FieldAt)) return Fail(TEXT("setup"), TEXT("no clear, level place on firm ground (the yard) within 30 m of the shed"));
+		if (!FindField(FieldAt2, EGround::Soft, &FieldAt, &YardAt)) return Fail(TEXT("setup"), TEXT("no clear, level place on soft ground within 130 m of the shed"));
 		for (ADITruck* T : Trucks->All())
 			if (IsValid(T) && FVector::Dist2D(T->GetActorLocation(), ShedAt) < 900.0)
 			{
@@ -322,7 +337,8 @@ void ADIPushTest::TickHost(float Dt)
 		if (!R || !R->SimState()) return Fail(TEXT("setup"), TEXT("couldn't stand a Ranger"));
 		StandTruck(R, FieldAt, ShedYaw);
 		SetHandbrake(R, true);
-		Pass(FString::Printf(TEXT("setup (shed %s, field %.0f m off)"), *ShedAt.ToString(), FVector::Dist2D(ShedAt, FieldAt) / 100.0));
+		Pass(FString::Printf(TEXT("setup (shed %s, yard %.0f m off, soft ground %.0f m off, the Ranger %.0f m off)"), *ShedAt.ToString(), FVector::Dist2D(ShedAt, YardAt) / 100.0,
+			FVector::Dist2D(ShedAt, FieldAt2) / 100.0, FVector::Dist2D(ShedAt, FieldAt) / 100.0));
 		Next();
 		return;
 	}
@@ -374,30 +390,55 @@ void ADIPushTest::TickHost(float Dt)
 		if (H->Pushing()) return Fail(TEXT("letgo"), TEXT("P again didn't let her go"));
 		Pass(TEXT("letgo"));
 		SetHandbrake(S, true);
-		// The Scout out to a second place in the field (the Ranger stands in the first).
-		StandTruck(S, FieldAt2, ShedYaw);
+		// The Scout out onto the yard, just outside the shed.
+		StandTruck(S, YardAt, ShedYaw);
 		Next();
 		return;
-	case 5:   // field: the Scout out of the shed
+	case 5:   // yard: the Scout on the flat yard outside the shed goes about as well as on its floor
 		if (Phase == 0) SetHandbrake(S, false);
 		if (!LeanOn(P, S)) return;
 		Walk(P);
 		if (StepAge - PhaseAt < 5.0) return;
 		{
 			const EPlace Pl = Sub->PlaceOf(S);
+			YardMoved = Moved(S);
+			if (H->Pushing() != S) return Fail(TEXT("yard"), TEXT("P didn't lean on her in the yard"));
+			if (Pl != EPlace::Yard) return Fail(TEXT("yard"), FString::Printf(TEXT("the yard reads as %s, not firm ground"), Pl == EPlace::Shed ? TEXT("the shed") : TEXT("soft ground")));
+			if (YardMoved < 1.0 || YardMoved < ShedMoved * 0.5)
+				return Fail(TEXT("yard"), FString::Printf(TEXT("one person pushing 5 s in the yard moved her only %.2f m (the shed %.2f m; why %d)"), YardMoved, ShedMoved, int32(H->Shown().Why)));
+			Pass(FString::Printf(TEXT("yard (%.2f m in 5 s against %.2f m in the shed)"), YardMoved, ShedMoved));
+		}
+		Tap(EDIKey::Push);
+		SetHandbrake(S, true);
+		Next();
+		return;
+	case 6:   // (let go, then the Scout out onto soft ground)
+		if (StepAge < 1.5) return;
+		if (H->Pushing()) return Fail(TEXT("yard"), TEXT("P again didn't let her go"));
+		StandTruck(S, FieldAt2, ShedYaw);
+		Next();
+		return;
+	case 7:   // soft: on soft ground she still goes, a little and slowly, and the player is told it's heavy going
+		if (Phase == 0) SetHandbrake(S, false);
+		if (!LeanOn(P, S)) return;
+		Walk(P);
+		if (StepAge - PhaseAt < 6.0) return;
+		{
+			const EPlace Pl = Sub->PlaceOf(S);
 			const double M = Moved(S);
-			if (H->Pushing() != S) return Fail(TEXT("field"), TEXT("P didn't lean on her out in the field"));
-			if (Pl == EPlace::Shed) return Fail(TEXT("field"), TEXT("the field place reads as the shed"));
-			const double Most = Pl == EPlace::Field ? 0.4 : 0.75;
-			if (M > ShedMoved * Most) return Fail(TEXT("field"), FString::Printf(TEXT("out in the %s she went %.2f m in 5 s, the shed %.2f m"), Pl == EPlace::Field ? TEXT("field") : TEXT("hard standing"), M, ShedMoved));
-			Pass(FString::Printf(TEXT("field (%s: %.2f m against %.2f m in the shed)"), Pl == EPlace::Field ? TEXT("soft ground") : TEXT("hard standing"), M, ShedMoved));
+			if (H->Pushing() != S) return Fail(TEXT("soft"), TEXT("P didn't lean on her on soft ground"));
+			if (Pl != EPlace::Soft) return Fail(TEXT("soft"), TEXT("the soft place doesn't read as soft ground"));
+			if (M < 0.15) return Fail(TEXT("soft"), FString::Printf(TEXT("on soft ground one person pushing 6 s moved her only %.2f m (why %d)"), M, int32(H->Shown().Why)));
+			if (M > YardMoved * 0.7) return Fail(TEXT("soft"), FString::Printf(TEXT("on soft ground she went %.2f m in 6 s, nearly as far as in the yard (%.2f m)"), M, YardMoved));
+			if (H->Shown().Place != uint8(EPlace::Soft)) return Fail(TEXT("soft"), TEXT("the player wasn't told it's soft ground"));
+			Pass(FString::Printf(TEXT("soft (%.2f m in 6 s against %.2f m in the yard; told it's heavy going)"), M, YardMoved));
 		}
 		Tap(EDIKey::Push);
 		SetHandbrake(S, true);
 		StandTruck(R, ShedAt, ShedYaw);
 		Next();
 		return;
-	case 6:   // big-alone: the Ranger back in the shed, handbrake off, one person alone
+	case 8:   // big-alone: the Ranger back in the shed, handbrake off, one person alone
 		if (Phase == 0) SetHandbrake(R, false);
 		if (!LeanOn(P, R, -45.f)) return;
 		Walk(P);
@@ -408,7 +449,7 @@ void ADIPushTest::TickHost(float Dt)
 		Pass(TEXT("big-alone (she stays; told she wants 2)"));
 		Next();
 		return;
-	case 7:   // big-two: the second person comes (the guest, or the stand-in)
+	case 9:   // big-two: the second person comes (the guest, or the stand-in)
 	{
 		Walk(P);
 		if (Mode == EMode::Solo)
@@ -473,7 +514,7 @@ void ADIPushTest::TickHost(float Dt)
 		Next();
 		return;
 	}
-	case 8:   // done: her handbrake on; the host waits for the guest to finish and go
+	case 10:  // done: her handbrake on; the host waits for the guest to finish and go
 		if (StepAge < 1.0) return;
 		SetHandbrake(R, true);
 		if (Mode == EMode::Host && GuestPawn() && StepAge < 60.0) return;

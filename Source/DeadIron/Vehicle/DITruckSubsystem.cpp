@@ -65,6 +65,7 @@ void UDITruckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UDITruckSubsystem::Deinitialize()
 {
+	if (StepTick.IsTickFunctionRegistered()) StepTick.UnRegisterTickFunction();
 	Trucks.Reset();
 	Kinds.Reset();
 	Dig = nullptr;
@@ -77,6 +78,20 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	Trace.SetWorld(&InWorld);
+	// The trucks stepped and drawn at the head of each frame, before anything that follows them.
+	if (!StepTick.IsTickFunctionRegistered() && InWorld.PersistentLevel)
+	{
+		StepTick.Owner = this;
+		StepTick.bCanEverTick = true;
+		StepTick.bStartWithTickEnabled = true;
+		StepTick.bHighPriority = true;
+		StepTick.bTickEvenWhenPaused = false;
+		StepTick.TickGroup = TG_PrePhysics;
+		StepTick.EndTickGroup = TG_PrePhysics;
+		StepTick.RegisterTickFunction(InWorld.PersistentLevel);
+		for (ADITruck* T : Trucks)
+			if (IsValid(T)) T->PrimaryActorTick.AddPrerequisite(this, StepTick);
+	}
 	if (InWorld.GetNetMode() == NM_Client) return;
 	// Until the first map places its own: a level with none gets a Ranger near the first player start
 	// (not the title's camera), side on to it, on the first spot that is clear (a yard has things standing
@@ -271,12 +286,15 @@ ADITruck* UDITruckSubsystem::TugOf(const ADITruck* Trailer) const
 void UDITruckSubsystem::Register(ADITruck* Truck)
 {
 	Trucks.AddUnique(Truck);
+	// (Her own tick, and so her chase camera and whatever follows her, after the frame's step and draw.)
+	if (Truck) Truck->PrimaryActorTick.AddPrerequisite(this, StepTick);
 }
 
 void UDITruckSubsystem::Unregister(ADITruck* Truck)
 {
 	// (Removed in place: the others keep their order, so the stepping order stays the same.)
 	Trucks.Remove(Truck);
+	if (Truck) Truck->PrimaryActorTick.RemovePrerequisite(this, StepTick);
 }
 
 ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw)
@@ -301,20 +319,23 @@ TStatId UDITruckSubsystem::GetStatId() const
 void UDITruckSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// (Nothing more: the trucks are stepped and drawn by FDITruckStepTick at the head of the frame.)
+}
+
+void FDITruckStepTick::ExecuteTick(float DeltaTime, ELevelTick TickType, ENamedThreads::Type CurrentThread, const FGraphEventRef& MyCompletionGraphEvent)
+{
+	if (Owner && TickType != LEVELTICK_ViewportsOnly && TickType != LEVELTICK_TimeOnly) Owner->Frame(DeltaTime);
+}
+
+void UDITruckSubsystem::Frame(float DeltaTime)
+{
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client || W->IsPaused()) return;
 	const double Dt = 1.0 / TickRate();
-	Accum += FMath::Min(double(DeltaTime), 0.25);
-	int32 N = 0;
-	while (Accum >= Dt && N < MostTicksAFrame)
-	{
-		StepAll();
-		Accum -= Dt;
-		N++;
-	}
-	if (N == MostTicksAFrame) Accum = FMath::Min(Accum, Dt);
-	// Each drawn between her last two ticks, by how far into the next one this frame is.
-	const float Alpha = float(Accum / Dt);
+	const int32 N = Clock.Advance(double(DeltaTime), Dt, MostTicksAFrame);
+	for (int32 i = 0; i < N; i++) StepAll();
+	// Each drawn between her last two ticks, by how far into the next one this frame is (Sim/Smooth).
+	const float Alpha = float(Clock.Alpha(Dt));
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->ShowHost(Alpha);
 }

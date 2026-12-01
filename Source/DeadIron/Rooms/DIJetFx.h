@@ -19,6 +19,7 @@ struct FDIJetAim
 {
 	FVector Nozzle = FVector::ZeroVector, Dir = FVector::ForwardVector;
 	bool bFiring = false, bGrit = true;
+	bool bOil = false;   // the penetrating oil can's spray (over bGrit)
 	FColor Colour = FColor(180, 160, 130);
 	bool bHit = false;
 	FVector At = FVector::ZeroVector, Normal = FVector::UpVector;
@@ -40,6 +41,8 @@ public:
 	// For the tests.
 	int32 StreaksShown() const { return LastStreaks; }
 	int32 PuffsShown() const { return LastPuffs; }
+	// Drops or streaks in the air in its sim (drawn or not).
+	int32 InAir() const { return Sim ? Sim->Streaks() : 0; }
 
 private:
 	UPROPERTY()
@@ -47,10 +50,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Puffs;
 	TUniquePtr<DeadIronRooms::Jet> Sim;
-	bool bGrit = true;
+	DeadIronRooms::EJet Kind = DeadIronRooms::EJet::Grit;
 	bool bDrawn = false;
 	FColor Colour = FColor::White;
 	TArray<FTransform> StreakXf, PuffXf;
 	int32 LastStreaks = 0, LastPuffs = 0;
-	void Remake(bool bInGrit);
+	void Remake(DeadIronRooms::EJet InKind);
 };

@@ -150,7 +150,9 @@ int main()
 	DeadIronSim::Json::ParseFile("Data/Tools/tools.json", Index);
 	std::vector<std::string> Ids;
 	if (const DeadIronSim::Json* T = Index.Get("tools"))
-		for (const auto& KV : T->O) Ids.push_back(KV.first);
+		for (const auto& KV : T->O)
+			// (The pieces fitted to her, not held: her battery locker and the meter's probes on her terminals.)
+			if (!KV.second.Get("fitted")) Ids.push_back(KV.first);
 	SIMTEST_CHECK(Ids.size() >= 10, Say("the tools are listed (%zu)", Ids.size()));
 	const int HandR = Body.Find("hand_r"), LowerR = Body.Find("lowerarm_r"), MidR = Body.Find("middle_01_r");
 	// Each view as placed and nudged a degree each way: the grip mustn't hang on a hair (0.6.0's first try

@@ -35,9 +35,9 @@ Nothing stands in the shed just for show: everything there does something, and m
 ## The bays and the pit
 
 Four bays are painted on the floor in yellow, side by side, nose out to the yard, each with its number
-painted at its front: 1 to 4 from left to right as you walk in. Bay 3 is the truck bay: whatever you order
-at the noticeboard stands there first, and the next ones stand in bays 2, 4 and 1. Round them is room to
-work: the workshop floor to the left, a walkway along the right-hand wall and the shelves along the back.
+painted at its front: 1 to 4 from left to right as you walk in. Bay 2 is the truck bay: whatever you order
+at the noticeboard stands there first, and the next ones stand in the bays beside it. Round them is room to
+work: the workshop floor to the right, a walkway along the left-hand wall and the shelves along the back.
 
 Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
 work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it. The pit is an upgrade ([[upgrades]]): until it is bought it is covered over with chequer plate.

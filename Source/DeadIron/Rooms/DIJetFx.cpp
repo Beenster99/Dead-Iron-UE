@@ -59,13 +59,13 @@ void ADIJetFx::BeginPlay()
 	}
 	Streaks->SetVisibility(false);
 	Puffs->SetVisibility(false);
-	Remake(true);
+	Remake(DeadIronRooms::EJet::Grit);
 }
 
-void ADIJetFx::Remake(bool bInGrit)
+void ADIJetFx::Remake(DeadIronRooms::EJet InKind)
 {
-	bGrit = bInGrit;
-	Sim = MakeUnique<DeadIronRooms::Jet>(bGrit ? DeadIronRooms::EJet::Grit : DeadIronRooms::EJet::Paint, uint32(GetUniqueID() * 2654435761u));
+	Kind = InKind;
+	Sim = MakeUnique<DeadIronRooms::Jet>(Kind, uint32(GetUniqueID() * 2654435761u));
 	Streaks->ClearInstances();
 	Puffs->ClearInstances();
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
@@ -79,7 +79,8 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 {
 	if (!Sim) return;
 	// Another tool in hand: a new jet (what was in the air of the old one goes with it).
-	if (A.bFiring && A.bGrit != bGrit) Remake(A.bGrit);
+	const DeadIronRooms::EJet Want = A.bOil ? DeadIronRooms::EJet::Oil : (A.bGrit ? DeadIronRooms::EJet::Grit : DeadIronRooms::EJet::Paint);
+	if (A.bFiring && Want != Kind) Remake(Want);
 	if (A.bFiring) Colour = A.Colour;
 	DeadIronRooms::JetSurface S;
 	S.bHit = A.bHit;
@@ -92,8 +93,10 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 	if (!bDrawn) return;
 
 	const FLinearColor Base = FLinearColor(Colour);
-	const FLinearColor Dust = bGrit ? FLinearColor(0.62f, 0.57f, 0.49f) : Base * 0.9f + FLinearColor(0.08f, 0.08f, 0.08f);
-	const FLinearColor Grit = bGrit ? FLinearColor(0.78f, 0.7f, 0.56f) : Base;
+	const bool bGrit = Kind == DeadIronRooms::EJet::Grit, bOil = Kind == DeadIronRooms::EJet::Oil;
+	// (Penetrating oil: amber drops, a fainter mist of it.)
+	const FLinearColor Dust = bGrit ? FLinearColor(0.62f, 0.57f, 0.49f) : (bOil ? FLinearColor(0.5f, 0.36f, 0.12f) : Base * 0.9f + FLinearColor(0.08f, 0.08f, 0.08f));
+	const FLinearColor Grit = bGrit ? FLinearColor(0.78f, 0.7f, 0.56f) : (bOil ? FLinearColor(0.56f, 0.37f, 0.08f) : Base);
 	int32 NS = 0, NP = 0;
 	const int32 WasS = LastStreaks, WasP = LastPuffs;
 	for (const DeadIronRooms::Bit& B : Sim->Bits())
@@ -121,7 +124,7 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 			Puffs->SetCustomDataValue(NP, 0, Dust.R, false);
 			Puffs->SetCustomDataValue(NP, 1, Dust.G, false);
 			Puffs->SetCustomDataValue(NP, 2, Dust.B, false);
-			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : 0.35f), false);
+			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : (bOil ? 0.25f : 0.35f)), false);
 			++NP;
 		}
 	}

@@ -14,6 +14,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Diagnosis/DIFlowSheet.h"
 #include "Sim/Diagnosis/Board.h"
 #include "Sim/Diagnosis/Chart.h"
 #include "Sim/Diagnosis/Recorder.h"
@@ -65,6 +66,12 @@ public:
 	static FString TitleOf(const ADITruck* Truck);
 	// A truck's card (null if she has none yet).
 	const DeadIronDiagnosis::BoardCard* CardOf(const ADITruck* Truck) const;
+	// Her card as the board draws it: the flow chart, the words round it, her manual's page for the fault
+	// found. bBoard: the whiteboard's (its bay in the header), else the clipboard's.
+	FDIFlowSheet SheetOf(const ADITruck* Truck, bool bBoard) const;
+	// The page for a fault in her workshop manual (Data/Manuals/<kind>/pages.json "faults", Docs/Manuals.md);
+	// Page -1 when her book isn't on the shelf or hasn't it.
+	static DeadIronDiagnosis::ManualRef ManualPage(const ADITruck* Truck, const std::string& Fault);
 	// The nearest truck within Cm of a place (the clipboard's truck in the field), or null.
 	ADITruck* TruckNear(const FVector& At, float Cm) const;
 
