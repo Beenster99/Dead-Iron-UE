@@ -86,7 +86,20 @@ def set_mat(pid, m):
         if not len(o.data.materials):
             o.data.materials.append(m)
         for i in range(len(o.data.materials)):
-            o.data.materials[i] = m
+            o.data.materials[i] = slot_copy(m, i)
+
+
+def slot_copy(m, i):
+    # A copy of the material per slot index: the cut-away's boolean merges equal slots, which would move every
+    # face past the first slot onto the cut colour (whole wings came out red).
+    if i == 0:
+        return m
+    name = f'{m.name}#{i}'
+    c = bpy.data.materials.get(name)
+    if c is None:
+        c = m.copy()
+        c.name = name
+    return c
 
 
 def reset_scene():
@@ -167,9 +180,10 @@ def cutaway(tgt, point, width=0.42):
     dg = bpy.context.evaluated_depsgraph_get()
     keep = []
     for o, m in mods:
+        # bounds of the mesh as built (o.bound_box already includes the cut, so read the original vertices)
         mn, mx = V((1e9,) * 3), V((-1e9,) * 3)
-        for c in o.bound_box:
-            w = o.matrix_world @ V(c)
+        for v in o.data.vertices:
+            w = o.matrix_world @ v.co
             mn, mx = V(map(min, mn, w)), V(map(max, mx, w))
         ev = o.evaluated_get(dg)
         bad = False
