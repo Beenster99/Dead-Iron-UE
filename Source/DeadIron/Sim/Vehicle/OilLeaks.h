@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 #include "Truck.h"
 #include "VehicleSpec.h"
@@ -131,6 +132,30 @@ inline double Total(const VehicleSpec& T, const TruckState& t)
 	double S = 0;
 	for (int W = 0; W < Count; ++W) S += ShareOf(T, t, W);
 	return S;
+}
+
+// ---- mending ----
+// The kit (Data/Kit/items.json) a piece's seal is renewed with as it goes back on: the sump plug's copper
+// washer, the rocker cover's and sump's gaskets, the head gasket set. "" for a piece that brings its own
+// (a new oil filter or rear seal is the cure in itself).
+inline const char* SealKitFor(const char* Slot)
+{
+	const std::string S = Slot ? Slot : "";
+	if (S == "sumpPlug") return "copperWasher";
+	if (S == "rockerCover") return "rockerGasket";
+	if (S == "sump") return "sumpGasket";
+	if (S == "cylinderHead") return "headGasketSet";
+	return "";
+}
+// A piece put back on her (Workshop HostFit, after its record is in her slot): done up, it is no longer
+// loose; with its seal kit to hand (bWithKit) its worn seal is renewed. True if the kit was used up.
+inline bool Refitted(TruckState& t, const char* Slot, bool bWithKit)
+{
+	const std::string S = Slot ? Slot : "";
+	if ((S == "sumpPlug" || S == "oilFilter") && t.FaultIn(Slot, "loose") > 0) t.SetFault(Slot, "loose", 0);
+	if (!bWithKit || !*SealKitFor(Slot) || t.FaultIn(Slot, "leak") <= 0) return false;
+	t.SetFault(Slot, "leak", 0);
+	return true;
 }
 
 // ---- what the oil does where it goes ----

@@ -492,6 +492,117 @@ std::string HighestFresh(const KindOil& K, const OilWet& W, const std::array<Oil
 	return Best;
 }
 
+void ReadWet(const DeadIronSim::TruckState& T, OilWet& W)
+{
+	for (int I = 0; I < OilLeakCount; ++I)
+	{
+		const char* S = DeadIronSim::OilLeaks::SlotOf(I);
+		W.Fresh[I] = T.FaultIn(S, "oilFresh");
+		W.Grime[I] = T.FaultIn(S, "oilGrime");
+		W.Litres[I] = T.FaultIn(S, "oilLitres");
+	}
+}
+
+void WriteWet(DeadIronSim::TruckState& T, const OilWet& W)
+{
+	auto Put = [&T](const char* S, const char* F, double V) {
+		if (T.IsGone(S)) return;
+		const double Was = T.FaultIn(S, F);
+		if (std::fabs(Was - V) > 1e-9) T.SetFault(S, F, V);
+	};
+	for (int I = 0; I < OilLeakCount; ++I)
+	{
+		const char* S = DeadIronSim::OilLeaks::SlotOf(I);
+		Put(S, "oilFresh", W.Fresh[I]);
+		Put(S, "oilGrime", W.Grime[I]);
+		Put(S, "oilLitres", W.Litres[I]);
+	}
+}
+
+std::vector<int> DealAgedOil(const DeadIronSim::VehicleSpec& Spec, DeadIronSim::TruckState& T, double Age, const std::function<double()>& R)
+{
+	namespace OL = DeadIronSim::OilLeaks;
+	std::vector<int> Out;
+	if (Age < 0.05 || !R) return Out;
+	static const double Weight[OL::Count] = {30, 25, 22, 12, 7, 4};
+	const double Chance[2] = {Clamp(1.3 * Age, 0, 0.9), Clamp(0.4 * Age, 0, 0.4)};
+	OilWet W;
+	ReadWet(T, W);
+	for (int K = 0; K < 2; ++K)
+	{
+		if (R() >= Chance[K]) break;
+		double Sum = 0;
+		for (int I = 0; I < OL::Count; ++I)
+			if (OL::Has(Spec, I) && !T.IsGone(OL::SlotOf(I)) && std::find(Out.begin(), Out.end(), I) == Out.end()) Sum += Weight[I];
+		if (Sum <= 0) break;
+		double Pick = R() * Sum;
+		int Leak = -1;
+		for (int I = 0; I < OL::Count && Leak < 0; ++I)
+		{
+			if (!OL::Has(Spec, I) || T.IsGone(OL::SlotOf(I)) || std::find(Out.begin(), Out.end(), I) != Out.end()) continue;
+			Pick -= Weight[I];
+			if (Pick < 0) Leak = I;
+		}
+		if (Leak < 0) break;
+		const double A = 0.3 + 0.6 * R();
+		const bool Loose = (Leak == OL::SumpPlug || Leak == OL::Filter) && R() < 0.5;
+		T.SetFault(OL::SlotOf(Leak), Loose ? "loose" : "leak", A);
+		if (Leak == OL::HeadGasket && T.Systems.Coolant > 0.02) T.Systems.OilInCoolant = std::max(T.Systems.OilInCoolant, 0.25 + 0.5 * A);
+		DealOilWet(W, Leak, A, Age);
+		Out.push_back(Leak);
+	}
+	WriteWet(T, W);
+	return Out;
+}
+
+PartOilLook LookOn(const std::array<OilRun, OilLeakCount>& Runs, const OilWet& W, const std::string& Part)
+{
+	PartOilLook L;
+	struct Cand
+	{
+		PartOilLook::Seg S;
+		double Key;
+	};
+	std::vector<Cand> Segs;
+	std::vector<PartOilLook::Band> Bands;
+	for (int I = 0; I < OilLeakCount; ++I)
+	{
+		const double F = W.Fresh[I], G = W.Grime[I];
+		if (F <= 0 && G <= 0) continue;
+		const OilRun& R = Runs[I];
+		if (std::find(R.BandParts.begin(), R.BandParts.end(), Part) != R.BandParts.end())
+			Bands.push_back({R.BandY, F > 0 ? Clamp(0.4 + F, 0, 1) : 0.0, G > 0 ? Clamp(0.4 + G, 0, 1) : 0.0});
+		for (const RunSeg& Sg : R.Segs)
+		{
+			if (Sg.Part != Part) continue;
+			const double Span = std::max(1e-6, Sg.To - Sg.From);
+			PartOilLook::Seg S;
+			S.A = Sg.A;
+			S.B = Sg.B;
+			S.Width = Sg.Width;
+			S.Fresh = Clamp((F - Sg.From) / Span, 0, 1);
+			S.Grime = Clamp((G - Sg.From) / Span, 0, 1);
+			if (S.Fresh <= 0 && S.Grime <= 0) continue;
+			Segs.push_back({S, std::max(S.Fresh, S.Grime) * Span + (S.Fresh > 0 ? 1 : 0)});
+		}
+	}
+	std::stable_sort(Segs.begin(), Segs.end(), [](const Cand& A, const Cand& B) { return A.Key > B.Key; });
+	for (const Cand& C : Segs)
+		if (L.NumSegs < PartOilLook::MaxSegs) L.Segs[L.NumSegs++] = C.S;
+	std::stable_sort(Bands.begin(), Bands.end(), [](const PartOilLook::Band& A, const PartOilLook::Band& B) { return A.Fresh + A.Grime > B.Fresh + B.Grime; });
+	for (const PartOilLook::Band& B : Bands)
+		if (L.NumBands < PartOilLook::MaxBands) L.Bands[L.NumBands++] = B;
+	return L;
+}
+
+int Strongest(const std::array<double, OilLeakCount>& Rates)
+{
+	int Best = -1;
+	for (int I = 0; I < OilLeakCount; ++I)
+		if (Rates[I] > 0 && (Best < 0 || Rates[I] > Rates[Best])) Best = I;
+	return Best;
+}
+
 std::array<uint8_t, OilLeakCount * 2> Pack(const OilWet& W)
 {
 	std::array<uint8_t, OilLeakCount * 2> B{};

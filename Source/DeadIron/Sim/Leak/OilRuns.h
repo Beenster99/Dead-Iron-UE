@@ -20,12 +20,14 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
 
 #include "Vehicle/SimJson.h"
 #include "Vehicle/OilLeaks.h"
+#include "Vehicle/Truck.h"
 
 namespace DeadIronLeak
 {
@@ -120,6 +122,43 @@ std::string HighestFresh(const KindOil& K, const OilWet& W, const std::array<Oil
 // Whether a piece has fresh oil on it, and old.
 bool FreshOn(const OilWet& W, const std::array<OilRun, OilLeakCount>& Runs, const std::string& Part);
 bool GrimeOn(const OilWet& W, const std::array<OilRun, OilLeakCount>& Runs, const std::string& Part);
+
+// ---- kept on her: each leak's oil is a record on its own piece's slot (faults "oilFresh", "oilGrime",
+// "oilLitres": saved and sent with her parts, and it goes with the piece when it comes off) ----
+void ReadWet(const DeadIronSim::TruckState& T, OilWet& W);
+// Only what changed is written (a sound truck's slots get no records).
+void WriteWet(DeadIronSim::TruckState& T, const OilWet& W);
+
+// How she is found when ordered (Shed): the older and rougher (Age 0 new .. 1), the likelier one or two oil
+// leaks, mostly the cheap ones (plug, filter, cover), each found grimed with fresh oil at its top. A new
+// truck (Age under 0.05) never. R gives uniform randoms in [0, 1). The leaks dealt (EWhere), in order.
+std::vector<int> DealAgedOil(const DeadIronSim::VehicleSpec& Spec, DeadIronSim::TruckState& T, double Age, const std::function<double()>& R);
+
+// ---- the look on one piece (Leak/DIOilLook draws it) ----
+// The oil on one of her pieces: up to four stretches of runs over it and two bands round its joints, each
+// with how much of it (from its top) is fresh and how much grime. Design frame, metres.
+struct PartOilLook
+{
+	static constexpr int MaxSegs = 4, MaxBands = 2;
+	struct Seg
+	{
+		V3 A, B;
+		double Width = 0.03;
+		double Fresh = 0, Grime = 0;   // share of this stretch, from A, wet fresh / caked
+	};
+	struct Band
+	{
+		double Y = 0;
+		double Fresh = 0, Grime = 0;   // 0..1 how wet the band is
+	};
+	int NumSegs = 0, NumBands = 0;
+	Seg Segs[MaxSegs];
+	Band Bands[MaxBands];
+	bool Any() const { return NumSegs > 0 || NumBands > 0; }
+};
+PartOilLook LookOn(const std::array<OilRun, OilLeakCount>& Runs, const OilWet& W, const std::string& Part);
+// The leak dripping hardest now (its run's Drip is where the drops fall from), or -1.
+int Strongest(const std::array<double, OilLeakCount>& Rates);
 
 // Saved and sent as bytes: 6 x (fresh, grime) 0..255.
 std::array<uint8_t, OilLeakCount * 2> Pack(const OilWet& W);

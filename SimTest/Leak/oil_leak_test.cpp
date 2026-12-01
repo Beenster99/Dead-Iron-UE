@@ -393,5 +393,89 @@ int main()
 			SIMTEST_CHECK(!W.Any(), "the degreaser cleans her all over");
 		}
 	}
+	SIMTEST_SECTION("Kept on her, drawn on each piece, found on old trucks, mended with the kit");
+	{
+		Rig R;
+		auto It = Oil.find("ranger");
+		if (R.Load("ranger") && It != Oil.end())
+		{
+			const KindOil& K = It->second;
+			const auto Runs = TraceAll(K, Level);
+			R.New();
+			const size_t Records = R.T.Fit.size();
+			OilWet W;
+			WriteWet(R.T, W);
+			SIMTEST_CHECK(R.T.Fit.size() == Records, "a clean truck's oil writes nothing on her");
+			W.Fresh[OL::Cover] = 0.7;
+			W.Grime[OL::SumpGasket] = 0.5;
+			W.Litres[OL::Cover] = 0.08;
+			WriteWet(R.T, W);
+			OilWet Back;
+			ReadWet(R.T, Back);
+			SIMTEST_CHECK(Back.Fresh[OL::Cover] == 0.7 && Back.Grime[OL::SumpGasket] == 0.5 && Back.Litres[OL::Cover] == 0.08, "kept on her pieces' records and read back");
+			SIMTEST_CHECK(FaultsOf(R.T, R.F, R.Fix).empty(), "and never taken for a fault");
+			const PartOilLook Cover = LookOn(Runs, W, "rockerCover");
+			SIMTEST_CHECK(Cover.NumSegs >= 1 && Cover.Segs[0].Fresh > 0, "the rocker cover is drawn wet fresh");
+			const PartOilLook Block = LookOn(Runs, W, "engine");
+			SIMTEST_CHECK(Block.NumBands == 1 && Block.Bands[0].Grime > 0 && Block.Bands[0].Fresh == 0, "the block has the sump gasket's caked band round its foot");
+			bool Within = Block.NumSegs <= PartOilLook::MaxSegs;
+			SIMTEST_CHECK(Within, "never more stretches than the material takes");
+			SIMTEST_CHECK(!LookOn(Runs, W, "oilFilter").Any(), "the filter, with no oil on it, is drawn clean");
+			std::array<double, OilLeakCount> Rates{};
+			SIMTEST_CHECK(Strongest(Rates) == -1, "nothing dripping, no drip");
+			Rates[OL::Filter] = 0.001;
+			Rates[OL::RearSeal] = 0.004;
+			SIMTEST_CHECK(Strongest(Rates) == OL::RearSeal, "the drops fall from the leak dripping hardest");
+		}
+		// Ordered from the parts book: a new one never leaks; old ones mostly do, mostly the cheap leaks.
+		if (R.Load("drover"))
+		{
+			std::mt19937 G(99);
+			std::uniform_real_distribution<double> U(0, 1);
+			auto Rnd = [&]() { return U(G); };
+			int NewLeaks = 0, OldTrucks = 0, OldWithLeak = 0, Cheap = 0, All = 0, Grimed = 0;
+			for (int N = 0; N < 200; ++N)
+			{
+				R.New();
+				NewLeaks += int(DealAgedOil(R.Spec, R.T, 0, Rnd).size());
+				R.New();
+				const auto Got = DealAgedOil(R.Spec, R.T, 0.9, Rnd);
+				++OldTrucks;
+				OldWithLeak += Got.empty() ? 0 : 1;
+				for (int L : Got)
+				{
+					++All;
+					Cheap += (L == OL::SumpPlug || L == OL::Filter || L == OL::Cover) ? 1 : 0;
+					OilWet W;
+					ReadWet(R.T, W);
+					Grimed += W.Grime[L] > 0.3 && W.Fresh[L] > 0 ? 1 : 0;
+				}
+				SIMTEST_CHECK(Got.size() <= 2, "no more than two leaks");
+				for (int L : Got)
+					if (OL::Amount(R.T, L) <= 0) SIMTEST_CHECK(false, "a dealt leak leaks");
+			}
+			SIMTEST_CHECK(NewLeaks == 0, "a new truck never comes with an oil leak");
+			SIMTEST_CHECK(OldWithLeak > OldTrucks * 6 / 10, "most old rough trucks come with one");
+			SIMTEST_CHECK(Cheap > All * 6 / 10, "mostly the cheap ones: plug, filter, rocker cover");
+			SIMTEST_CHECK(Grimed == All, "each found grimed, fresh at its top");
+		}
+		if (R.Load("ranger"))
+		{
+			R.New();
+			SIMTEST_CHECK(std::string(OL::SealKitFor("rockerCover")) == "rockerGasket" && std::string(OL::SealKitFor("sumpPlug")) == "copperWasher" &&
+					std::string(OL::SealKitFor("sump")) == "sumpGasket" && std::string(OL::SealKitFor("cylinderHead")) == "headGasketSet" &&
+					std::string(OL::SealKitFor("oilFilter")).empty(),
+				"each seal's kit");
+			R.T.SetFault("rockerCover", "leak", 0.8);
+			SIMTEST_CHECK(!OL::Refitted(R.T, "rockerCover", false) && R.T.FaultIn("rockerCover", "leak") > 0, "back on without a gasket: still leaks");
+			SIMTEST_CHECK(OL::Refitted(R.T, "rockerCover", true) && R.T.FaultIn("rockerCover", "leak") == 0, "with the gasket in the kit: mended, the gasket used");
+			SIMTEST_CHECK(!OL::Refitted(R.T, "rockerCover", true), "a sound one takes no gasket");
+			R.T.SetFault("sumpPlug", "loose", 0.6);
+			R.T.SetFault("sumpPlug", "leak", 0.5);
+			SIMTEST_CHECK(!OL::Refitted(R.T, "sumpPlug", false) && R.T.FaultIn("sumpPlug", "loose") == 0 && R.T.FaultIn("sumpPlug", "leak") > 0,
+				"a plug done back up is no longer loose; its flat washer still weeps");
+			SIMTEST_CHECK(OL::Refitted(R.T, "sumpPlug", true) && OL::Amount(R.T, OL::SumpPlug) == 0, "with a new copper washer it's dry");
+		}
+	}
 	return SimTest::Finish("oil_leak_test");
 }
