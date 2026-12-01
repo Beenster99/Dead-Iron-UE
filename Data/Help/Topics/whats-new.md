@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next build
 
+- **A truck on the Lomond Carrier's deck stays on it**: winched home with her handbrake off, she fell through the deck once the Carrier drove away. Now the winch hook left on her holds her at the headboard; with nothing holding her she rolls back to the folded ramps and rides there, on the deck. Her wheels turn as she is winched up the ramps and along the deck.
 - **Her fuel line's tank end where you can get at it**: the sediment trap (the glass bowl) now hangs under her fuel tank on every truck, so the fuel line's bolt there can be seen and reached from beside her. On the Ranger, Surveyor, Carrier and others it was drawn inside the tank. The other end is on the lift pump, low on the left of her engine under the left bonnet side.
 
 ## 0.8.0
