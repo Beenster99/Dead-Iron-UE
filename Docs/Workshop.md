@@ -213,9 +213,11 @@ soft-edged strokes.
 - **What comes off piles up** (`Sim/Jet/Pile`, drawn by `Workshop/DISprayFx`, `/Game/Rooms/M_JetPile` from
   `Tools/jet/ue_jet.py`): every grit streak that meets the work drops spent grit and the rust it took off
   under it on the floor, and every paint droplet a little overspray. The floor is gridded in 6 cm squares,
-  one heap each, which spill into their neighbours past 4 cm high, so a long blast makes a spreading mound.
-  Heaps left alone for 3 minutes go over the next 4. There are never more than 700, drawn as squashed
-  spheres on one instanced mesh and redrawn 4 times a second while they change. They're cosmetic: every
+  one heap each, which spill into their neighbours past 4 cm high, so a long blast spreads wide.
+  Heaps left alone for 3 minutes go over the next 4. There are never more than 700. They're drawn flat as
+  a fine speckle of 2 mm specks: one disc a heap on the engine's plane, on one instanced mesh, overlapping
+  its neighbours and thinning to its rim so no grid shows, redrawn 4 times a second while they change.
+  (0.9.0 drew coin-sized domes full of holes; SimTest/Jet now checks the speck size.) They're cosmetic: every
   machine heaps its own and nothing is saved. SimTest/Jet tests it, and DIBlasterTest checks that a blast
   leaves a drawn pile.
 - **Richer layers in `M_DIVehiclePaint`** (`Tools/ue_build_workshop.py`): a blast's feathered edge scours

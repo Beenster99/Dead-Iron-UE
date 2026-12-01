@@ -56,7 +56,7 @@ A blasted stroke shows bright bare steel. Where the stream only grazed it, the o
 
 ## What comes off
 
-Spent grit, with the rust and old paint it took off, falls under the part and heaps up on the floor in a red-brown mound. Priming and painting leave a dusting of overspray in the colour. Nobody needs to clear it up: a few minutes after you stop it settles and is gone.
+Spent grit, with the rust and old paint it took off, falls under the part as a fine red-brown dust on the floor. Priming and painting leave a fine speckle of overspray in the colour. Nobody needs to clear it up: a few minutes after you stop it settles and is gone.
 
 ## Good to know
 

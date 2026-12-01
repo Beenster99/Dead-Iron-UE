@@ -7,7 +7,8 @@
 //
 // What comes off the part lands under it and piles up (the clip's grit and rust on the mat): spent grit
 // with the rust it took off in a red-brown mound under a blast, a dusting of the colour under priming and
-// painting (Sim/Jet/Pile). Low domes on one instanced mesh, opaque /Game/Rooms/M_JetPile
+// painting (Sim/Jet/Pile). A fine speckle of 2 mm specks, flat on the floor: one disc a heap on one
+// instanced mesh, opaque /Game/Rooms/M_JetPile
 // (Tools/jet/ue_jet.py), redrawn a few times a second while it changes; they settle and go a few minutes
 // after the work stops. Every machine heaps its own from the jets it draws; never saved.
 #pragma once

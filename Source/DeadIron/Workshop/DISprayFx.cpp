@@ -160,7 +160,7 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 	if (!PileMesh && !bPileTried)
 	{
 		bPileTried = true;
-		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
 		UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Rooms/M_JetPile.M_JetPile"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!Mesh || !Mat)
 		{
@@ -186,14 +186,18 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 	}
 	if (!PileMesh) return;
 	Piles.Taken();
-	// One low dome a heap: a sphere squashed to its height, half of it under the floor.
+	// One flat disc a heap (the engine's 1 m plane), just over the floor; the material draws it as
+	// specks DeadIronJet::Pile::Speck across, as many as its cover (custom data 3), thinning to its rim.
+	// (Each a hair higher than the last, so overlapping discs never fight.)
 	const std::vector<DeadIronJet::Heap>& Heaps = Piles.Heaps();
 	TArray<FTransform> Xf;
 	Xf.Reserve(int32(Heaps.size()));
-	for (const DeadIronJet::Heap& H : Heaps)
+	for (int32 I = 0; I < int32(Heaps.size()); ++I)
 	{
-		const double Rad = H.Radius(), Ht = FMath::Max(0.15, H.Height());
-		Xf.Add(FTransform(FQuat::Identity, FVector(H.At.x, H.At.y, H.At.z), FVector(Rad / 50.0, Rad / 50.0, Ht / 50.0)));
+		const DeadIronJet::Heap& H = Heaps[size_t(I)];
+		const double D = 2.0 * H.Radius() / 100.0;
+		const double Z = H.At.z + DeadIronJet::Pile::DrawLift + 0.002 * (I % 25);
+		Xf.Add(FTransform(FQuat::Identity, FVector(H.At.x, H.At.y, Z), FVector(D, D, 1.0)));
 	}
 	PileMesh->ClearInstances();
 	if (Xf.Num() > 0) PileMesh->AddInstances(Xf, false, true);
@@ -203,8 +207,7 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 		PileMesh->SetCustomDataValue(I, 0, float(H.R), false);
 		PileMesh->SetCustomDataValue(I, 1, float(H.G), false);
 		PileMesh->SetCustomDataValue(I, 2, float(H.B), false);
-		// (A thin dusting shows faint: how thick it is, 0..1.)
-		PileMesh->SetCustomDataValue(I, 3, float(FMath::Clamp(H.Height() / 0.6, 0.0, 1.0)), I + 1 == Xf.Num());
+		PileMesh->SetCustomDataValue(I, 3, float(H.Cover()), I + 1 == Xf.Num());
 	}
 	PileMesh->SetVisibility(Xf.Num() > 0);
 	Drawn = Xf.Num();
