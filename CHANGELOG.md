@@ -5,7 +5,20 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.7.0 (next build)
+## 0.7.1 (next build)
+
+Fixes to 0.7.0:
+- The game no longer crashes on the Estate after loading (a truck's faults were dealt from a spec
+  that had gone; #309).
+
+## 0.7.0 (1 December 2026)
+
+Build 13, from main 5b39394 plus four UE 5.8 compile fixes. Exe built 07:34 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.7.0\Windows\DeadIronUE-0.7.0.exe`, 4.76 GB.
+Don't play it: it crashes on the Estate just after loading. Gate: sound passed; props (the pit cover
+floats), start (jack in hand) and hoist (engine eye) failed; pit, pad, co-op and push failed from the
+crash.
+
 
 New to play since 0.6.0:
 - Two new working trucks: the Thane drives on tracks, steered by two levers (with a wide-track
