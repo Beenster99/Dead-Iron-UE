@@ -325,6 +325,8 @@ void UDITeardownComponent::MirrorRules()
 		if (FreeWheels & (1 << i)) Rules.WheelLoad[size_t(i)] = 0;
 }
 
+FString UDITeardownComponent::WhyBlocked(FName Part) const { return UTF8_TO_TCHAR(Rules.WhyBlocked(Std(Part)).c_str()); }
+
 FString UDITeardownComponent::TakeOffRefusal(FName Part, bool bCrane) const
 {
 	if (!Rules.Reg) return TEXT("No parts register for her");

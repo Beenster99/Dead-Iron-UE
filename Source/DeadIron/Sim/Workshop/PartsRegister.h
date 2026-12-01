@@ -268,6 +268,14 @@ public:
 	ERefusal CanTurn(const std::string& Id, ETool Tool) const;
 	// Every bolt or screw on her that Tool can turn now, in or out (what the spanner lights up).
 	std::vector<BoltMark> Workable(ETool Tool) const;
+	// Every bolt or screw of hers Tool would turn but can't yet (still in, on a part that's on her, its
+	// right tool, something else to come off first or her bonnet shut): shown grey, with why (WhyBlocked).
+	// (The person, 1 Dec 2026: "grille doesnt come off on the kintail": its headlamps' screws come out
+	// first, with the screwdriver, and the torque wrench showed nothing at all on it.)
+	std::vector<BoltMark> Blocked(ETool Tool) const;
+	// Why a part's fixings can't be turned yet, in words, naming what comes off first and its tool: "take
+	// off the left headlamp and the right headlamp first (screwdriver)". "" when they can.
+	std::string WhyBlocked(const std::string& Id) const;
 	// Whether the part can come off now: by hand (bCrane false: no more than HandMost) or by a crane's
 	// hook (an engine or gearbox).
 	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;

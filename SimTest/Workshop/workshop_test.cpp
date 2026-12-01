@@ -1,6 +1,7 @@
 // The workshop's plain C++: Dead Iron's parts register rules on the real export (Data/Vehicles), the
 // paint and blast finish (Torque Shed's paint job plus blasting), and the spray/blast coverage (Torque
 // Shed's spray job) on a test plate and on a real part's mesh.
+#include <functional>
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -435,6 +436,55 @@ void TorqueTests()
 			}
 			SIMTEST_CHECK(Wheels >= 4, (std::string(W.Kind) + ": four or more road wheels").c_str());
 		}
+	}
+
+	SIMTEST_SECTION("Grilles: every machine's comes off, and what comes off first is said");
+	{
+		// (The person, 1 Dec 2026: "grille doesnt come off on the kintail (please check on other vehicles
+		// too)". Its headlamps' screws come out first, with the screwdriver; the torque wrench showed nothing.)
+		std::function<bool(Teardown&, const Register&, const std::string&, int)> Off = [&](Teardown& Td, const Register& K, const std::string& Id, int Depth) -> bool
+		{
+			if (Depth > 12) return false;
+			const Place* P = K.Find(Id);
+			if (!P || Td.IsGone(Id)) return P != nullptr;
+			for (const std::string& W : Td.InTheWay(*P))
+				if (!Off(Td, K, W, Depth + 1)) return false;
+			for (int I = 0; I < int(P->Bolts.size()); ++I)
+				if (!((Td.BoltsOut(Id) >> I) & 1u)) Td.TurnBolt(Id, I, true, ToolFor(*P));
+			return Td.TakeOff(Id, P->Mass > 150.0) == ERefusal::None;
+		};
+		int Grilles = 0;
+		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer"})
+		{
+			Register K;
+			K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json");
+			for (const char* Id : {"grille", "front"})
+			{
+				const Place* G = K.Find(Id);
+				if (!G) continue;
+				++Grilles;
+				const std::string Of = std::string(Kind) + " " + Id;
+				Teardown Td;
+				Td.Start(K, 0.5);
+				const std::string Why = Td.WhyBlocked(Id);
+				const bool bBlocked = Td.CanTurn(Id, ToolFor(*G)) != ERefusal::None;
+				SIMTEST_CHECK(bBlocked == !Why.empty(), (Of + ": blocked exactly when it says why (" + Why + ")").c_str());
+				if (bBlocked)
+				{
+					bool bGrey = false;
+					for (const BoltMark& M : Td.Blocked(ToolFor(*G))) bGrey = bGrey || M.Place == Id;
+					SIMTEST_CHECK(bGrey, (Of + ": its bolts are shown grey to the torque wrench").c_str());
+				}
+				SIMTEST_CHECK(Off(Td, K, Id, 0) && Td.IsGone(Id), (Of + ": comes off once what's in its way is off").c_str());
+			}
+		}
+		SIMTEST_CHECK(Grilles >= 8, "a grille or front panel on every machine but the Sixty and the Thane");
+		Register Wf;
+		Wf.LoadFile("Data/Vehicles/wayfarer/vehicle.json");
+		Teardown Td;
+		Td.Start(Wf, 0.5);
+		SIMTEST_CHECK(Td.WhyBlocked("grille") == "take off the left headlamp and the right headlamp first (screwdriver)",
+			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
 	}
 
 	SIMTEST_SECTION("Torque wrench: bolts done up to their torque");

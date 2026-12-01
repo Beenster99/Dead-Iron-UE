@@ -252,6 +252,13 @@ ring's colour (green to undo, amber to do up, red slack): the part's readable la
 mouse: undo this one"), and the look line at the bottom isn't shown while a fixing is pointed at. The
 torque check's `label` and `wheel-label` steps read it.
 
+Fixings the tool would turn but can't yet get a **grey** ring (Sim `Teardown::Blocked`), and the aimed one
+has what comes off first written over its name (`Teardown::WhyBlocked`: "take off the left headlamp and the
+right headlamp first (screwdriver)"). The person (1 Dec 2026): "grille doesnt come off on the kintail
+(please check on other vehicles too)": every grille hangs its headlamps (screws) and some a bonnet top, so
+with the torque wrench in hand the grille showed no ring at all. SimTest's "Grilles" section takes every
+machine's grille or front panel off, with what is in its way first, and checks the grey rings and words.
+
 ## Bolts you can see, and the bolt that falls
 
 The person (30 Nov 2026): "The game doesnt do a great job of highlighting what can be removed - the bolts

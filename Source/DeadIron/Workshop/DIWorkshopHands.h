@@ -205,6 +205,7 @@ private:
 		int32 Bolt = -1;
 		bool bOut = false;
 		bool bSlack = false;
+		bool bBlocked = false;   // its tool's, but something comes off first (grey: Teardown::Blocked)
 	};
 	TArray<FBoltLight> Lights;
 	float LightsWait = 0.f;

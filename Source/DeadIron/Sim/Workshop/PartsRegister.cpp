@@ -1,6 +1,7 @@
 #include "Workshop/PartsRegister.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 #include "Vehicle/SimJson.h"
@@ -420,6 +421,54 @@ std::vector<BoltMark> Teardown::Workable(ETool Tool) const
 		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I) Out.push_back({P.Id, I, ((Mask >> I) & 1u) != 0, ((Short >> I) & 1u) != 0});
 	}
 	return Out;
+}
+
+std::vector<BoltMark> Teardown::Blocked(ETool Tool) const
+{
+	std::vector<BoltMark> Out;
+	if (!Reg || Tool == ETool::None) return Out;
+	for (const Place& P : Reg->Places)
+	{
+		if (IsGone(P.Id) || P.Bolts.empty() || ToolFor(P) != Tool) continue;
+		const ERefusal R = CanTurn(P.Id, Tool);
+		if (R != ERefusal::InTheWay && R != ERefusal::BonnetShut && R != ERefusal::CabTipped) continue;
+		const uint32_t Mask = BoltsOut(P.Id);
+		for (int I = 0; I < int(P.Bolts.size()) && I < 32; ++I)
+			if (!((Mask >> I) & 1u)) Out.push_back({P.Id, I, false, false});
+	}
+	return Out;
+}
+
+std::string Teardown::WhyBlocked(const std::string& Id) const
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P || IsGone(Id)) return "";
+	if (P->bCab && bCabUp) return "lower her cab first";
+	const std::vector<std::string> Way = InTheWay(*P);
+	if (!Way.empty())
+	{
+		// "the left headlamp and the right headlamp", each tool once: "(screwdriver)", "(torque wrench)".
+		std::string Names, Tools;
+		bool bScrews = false, bBolts = false, bHand = false;
+		for (size_t I = 0; I < Way.size(); ++I)
+		{
+			const Place* Q = Reg->Find(Way[I]);
+			std::string L = Q && !Q->Label.empty() ? Q->Label : Way[I];
+			if (!L.empty()) L[0] = char(std::tolower((unsigned char)L[0]));
+			if (I > 0) Names += I + 1 == Way.size() ? " and " : ", ";
+			Names += "the " + L;
+			const ETool T = Q ? ToolFor(*Q) : ETool::None;
+			bScrews = bScrews || T == ETool::Screwdriver;
+			bBolts = bBolts || T == ETool::Spanner;
+			bHand = bHand || T == ETool::None;
+		}
+		if (bScrews) Tools += "screwdriver";
+		if (bBolts) Tools += std::string(Tools.empty() ? "" : ", ") + "torque wrench";
+		if (bHand && Tools.empty()) Tools = "by hand";
+		return "take off " + Names + " first" + (Tools.empty() ? "" : " (" + Tools + ")");
+	}
+	if (P->bOpen && !BonnetOpen()) return "open her bonnet first";
+	return "";
 }
 
 namespace
