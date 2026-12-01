@@ -239,8 +239,11 @@ void ADIDiagnosisTest::HostTick()
 		for (const Given& G : Card->K.Answers) Who.insert(G.Who);
 		if (Who.size() < 2) return Fail(TEXT("found"), TEXT("only one player answered"));
 		const ADIDiagnosisBoardView* V = D->Boards().Num() > 0 ? ADIDiagnosisBoardView::Of(D->Boards()[0].Get()) : nullptr;
-		if (StepAge < 2.0) return;   // (the board writes it up)
-		if (!V || !V->Written().Contains(TEXT("FOUND"))) return Fail(TEXT("found"), TEXT("the board doesn't say so: ") + (V ? V->Written() : FString()));
+		// (The board writes it up: two seconds from when the card was first seen found, not from the step's start,
+		// which the turn-taking has long passed; the view redraws on the tick after the board changes.)
+		if (FoundAt < 0.0) FoundAt = Age;
+		if (Age - FoundAt < 2.0) return;
+		if (!V || !V->Written().Contains(TEXT("FOUND"))) return Fail(TEXT("found"), TEXT("the board doesn't say so: ") + (V ? V->Written().Replace(TEXT("\n"), TEXT(" | ")) : FString()));
 		Pass(TEXT("found"));
 		H->Send(TestUtf(Command({"fixed", Card->Truck, "flatBatteries"})));
 		Next();

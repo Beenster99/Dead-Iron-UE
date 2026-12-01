@@ -50,6 +50,7 @@ private:
 	FString Role;
 	int32 Step = 0;
 	double Age = 0.0, StepAge = 0.0;
+	double FoundAt = -1.0;   // when the host first saw the card found (the board's writing then has 2 s to catch up)
 	bool bDone = false, bAll = true, bOrdered = false, bGuestAnswered = false;
 	int32 AnsweredAt = -1;   // the number of answers on the card when this copy last answered
 	TWeakObjectPtr<ADITruck> Truck;

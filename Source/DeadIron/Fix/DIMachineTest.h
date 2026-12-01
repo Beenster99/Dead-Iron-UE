@@ -5,6 +5,7 @@
 // (Fix/DIMachineHands' host calls, as their clicks ask). Each step logs "DI TEST PASS machines:<step>" or
 // "DI TEST FAILED machines:<step>: why"; it ends "DI TEST PASS machines" and quits.
 //
+//   (Each truck is sent away before the next is ordered: the shed's yard on the Estate has room for few.)
 //   models     every spare has its own model (Data/Tools/<id>, Tools/tools/blender_machine_spares.py), and
 //              the fault sounds are imported (the extra layers: the old sounds aren't touched)
 //   thane      a Thane in a bay, her tracks on and tight, her sprockets square
