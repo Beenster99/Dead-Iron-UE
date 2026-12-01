@@ -212,9 +212,9 @@
    "tris": 29418
   },
   "pressure_washer": {
-   "file": "Data/Env/TorqueShed/Props/Blender/pressure_washer.glb",
-   "set": "torqueshed",
-   "tris": 6192
+   "file": "Data/Washer/Models/pressure_washer.glb",
+   "set": "washer",
+   "tris": 8216
   },
   "room_blast_fittings": {
    "file": "Data/Shed/Models/room_blast_fittings.glb",
@@ -726,18 +726,18 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "washer",
      "loc": [
-      758.75,
-      1843.44,
+      740.0,
+      1835.77,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "pressure_washer",
-     "set": "torqueshed",
+     "set": "washer",
      "tags": [
       "DIUpgrade_wash_bay",
       "DIStands"
@@ -3815,18 +3815,18 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "washer",
      "loc": [
-      758.75,
-      1843.44,
+      740.0,
+      1835.77,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "pressure_washer",
-     "set": "torqueshed",
+     "set": "washer",
      "tags": [
       "DIUpgrade_wash_bay",
       "DIStands"
@@ -6902,18 +6902,18 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "washer",
      "loc": [
-      758.75,
-      1843.44,
+      740.0,
+      1835.77,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "pressure_washer",
-     "set": "torqueshed",
+     "set": "washer",
      "tags": [
       "DIUpgrade_wash_bay",
       "DIStands"

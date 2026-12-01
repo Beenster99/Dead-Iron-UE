@@ -251,7 +251,8 @@ def bare_material(kind):
         look, metal = oil_nodes.apply(m, -1000, 2400, look, metal)
     mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -900, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
-    n = transform(m, -700, 450, mask(m, -900, 450, bent, True, True, True, False), "LOCAL", "WORLD")
+    # The mud's relief and its flat face over the surface's own detail (Tools/mud/mud_look.hlsl), then to the world.
+    n = transform(m, -700, 450, wet.bend(mask(m, -900, 450, bent, True, True, True, False)), "LOCAL", "WORLD")
     mel.connect_material_property(n, "", M.MP_NORMAL)
     mel.connect_material_property(metal, "", M.MP_METALLIC)
     if kind in ("Lens", "Glass"):

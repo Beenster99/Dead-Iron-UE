@@ -1,4 +1,5 @@
 #include "Condition/DIConditionShapes.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Misc/Paths.h"
 #include "Workshop/DIPartShapes.h"
@@ -15,7 +16,7 @@ const FDIConditionShape* ShapeOf(FName Kind, FName Part)
 	std::string Err;
 	if (!DeadIronWorkshop::ReadGlb(std::string(TCHAR_TO_UTF8(*Path)), S->Prims, &Err)) return nullptr;
 	DeadIronCondition::PartGeom& G = S->Geom;
-	G.Id = TCHAR_TO_UTF8(*Part.ToString());
+	G.Id = DIPartIds::Std(Part);
 	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) G.Pivot = P->Pivot;
 	for (const DeadIronWorkshop::GlbPrimitive& P : S->Prims)
 	{

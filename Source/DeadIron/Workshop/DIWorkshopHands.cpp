@@ -1,6 +1,7 @@
 #include "Workshop/DIWorkshopHands.h"
 #include "Cargo/DICargoComponent.h"
 #include "Gear/DILoadSpace.h"
+#include "Vehicle/DIPartIds.h"
 #include "Sim/Workshop/Threads.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "GameFramework/PlayerState.h"
@@ -53,7 +54,7 @@ namespace DIWorkshopHandsDetail
 {
 using namespace DeadIronWorkshop;
 
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 FString Un(const char* S) { return UTF8_TO_TCHAR(S); }
 
 const TCHAR* ToolName(EDIWorkTool T)
@@ -131,6 +132,28 @@ bool EyeOf(FName Kind, FName Part, const FTransform& T, FVector& Out)
 }
 
 FString TruckLabel(const UDITeardownComponent* T, FName Part) { return T ? DIPartShapes::Label(T->Kind(), Part) : Part.ToString(); }
+
+FString Capital(FString S)
+{
+	if (S.Len()) S[0] = FChar::ToUpper(S[0]);
+	return S;
+}
+
+// A dark copy under the words and then the words, centred on X with their foot at Y: read on any paint.
+// Their height back.
+float DrawLabel(UCanvas* Canvas, const FString& Text, float X, float Y, const FLinearColor& Col)
+{
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	if (!Canvas || !Font || Text.IsEmpty()) return 0.f;
+	float W = 0.f, H = 0.f;
+	Canvas->TextSize(Font, Text, W, H);
+	const float L = X - W * 0.5f, T = Y - H;
+	Canvas->SetDrawColor(FColor(0, 0, 0, 220));
+	Canvas->DrawText(Font, Text, L + 1.5f, T + 1.5f);
+	Canvas->SetDrawColor(Col.ToFColor(true));
+	Canvas->DrawText(Font, Text, L, T);
+	return H;
+}
 } // namespace DIWorkshopHandsDetail
 using namespace DIWorkshopHandsDetail;
 
@@ -714,6 +737,26 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		Prompt += WrenchLine;
 		return;
 	}
+	// Its tool's, but something else comes off first (the grille's headlamps, with the screwdriver): say
+	// what, over its grey ring and here when no ring is pointed at.
+	const FString Blocked = T->WhyBlocked(Aim.Part);
+	if (!Blocked.IsEmpty())
+	{
+		BoltHeld = 0.f;
+		TightenHeld = 0.f;
+		const int32 B = T->BoltNear(Aim.Part, Aim.Eye, Aim.Dir, 8.0);
+		if (B >= 0 && !((Mask >> B) & 1))
+		{
+			Aimed.Truck = T;
+			Aimed.Part = Aim.Part;
+			Aimed.Bolt = B;
+			Aimed.bOut = false;
+			Prompt = Capital(Blocked);
+		}
+		else Prompt = FString::Printf(TEXT("The %s: %s"), *Label, *Blocked);
+		Prompt += WrenchLine;
+		return;
+	}
 	const double Spec = DeadIronWorkshop::SpecTorque(*Pl);
 	// The part you are on glows (Dead Iron's guide), its fixings ringed (FindBoltLights).
 	if (const UStaticMeshComponent* PM = T->MeshOf(Aim.Part)) WantGlow(EGlow::OnPart, PM->GetStaticMesh(), PM->GetComponentTransform());
@@ -729,6 +772,9 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		Prompt += WrenchLine;
 		return;
 	}
+	// (Pointing at one: its name is written over its ring, DrawBoltLights, so not here as well.)
+	Prompt.RemoveFromStart(FString::Printf(TEXT("The %s: "), *Label));
+	if (Prompt.Len()) Prompt[0] = FChar::ToUpper(Prompt[0]);
 	const bool bIsOut = (Mask >> Bolt) & 1;
 	const bool bSlack = !bIsOut && ((Short >> Bolt) & 1);
 	Aimed.Truck = T;
@@ -1299,8 +1345,12 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 	{
 		UDITeardownComponent* T = WT.Get();
 		if (!T || !T->GetOwner() || FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(LightReach + 800.0)) continue;
-		for (const DeadIronWorkshop::BoltMark& M : T->Workable(Have))
+		std::vector<DeadIronWorkshop::BoltMark> Marks = T->Workable(Have);
+		const size_t Turnable = Marks.size();
+		for (const DeadIronWorkshop::BoltMark& M : T->Blocked(Have)) Marks.push_back(M);
+		for (size_t MI = 0; MI < Marks.size(); ++MI)
 		{
+			const DeadIronWorkshop::BoltMark& M = Marks[MI];
 			const FName Part(UTF8_TO_TCHAR(M.Place.c_str()));
 			const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Part);
 			const UStaticMeshComponent* C = T->MeshOf(Part);
@@ -1320,6 +1370,7 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 			L.Bolt = M.Bolt;
 			L.bOut = M.bOut;
 			L.bSlack = M.bSlack && InHand == EDIWorkTool::Spanner;
+			L.bBlocked = MI >= Turnable;
 			Lights.Add(L);
 		}
 	}
@@ -1342,10 +1393,28 @@ void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, 
 		}
 }
 
+FString UDIWorkshopHands::FixingName(const DeadIronWorkshop::Place& P)
+{
+	FString Part = UTF8_TO_TCHAR(P.Label.c_str());
+	if (Part.IsEmpty()) Part = UTF8_TO_TCHAR(P.Id.c_str());
+	Part.RemoveFromStart(TEXT("her "), ESearchCase::IgnoreCase);
+	const TCHAR* What = P.Wheel >= 0 ? TEXT("wheel nut") : (P.Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screw") : TEXT("bolt"));
+	FString S = FString::Printf(TEXT("%s: %s"), *Part, What);
+	if (S.Len()) S[0] = FChar::ToUpper(S[0]);
+	return S;
+}
+
+FString UDIWorkshopHands::AimedBoltName() const
+{
+	const UDITeardownComponent* T = Aimed.Truck.Get();
+	const DeadIronWorkshop::Place* Pl = T && Aimed.Bolt >= 0 ? DIPartShapes::PlaceOf(T->Kind(), Aimed.Part) : nullptr;
+	return Pl ? FixingName(*Pl) : FString();
+}
+
 void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 {
 	if (Lights.Num() == 0) return;
-	const FLinearColor Undo(0.35f, 1.f, 0.45f, 1.f), DoUp(1.f, 0.72f, 0.12f, 1.f), Slack(1.f, 0.22f, 0.15f, 1.f);
+	const FLinearColor Undo(0.35f, 1.f, 0.45f, 1.f), DoUp(1.f, 0.72f, 0.12f, 1.f), Slack(1.f, 0.22f, 0.15f, 1.f), Grey(0.72f, 0.74f, 0.76f, 0.9f);
 	for (const FBoltLight& L : Lights)
 	{
 		UDITeardownComponent* T = L.Truck.Get();
@@ -1359,7 +1428,7 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 		// (Bolder than before, 30 Nov 2026: thicker bands with a dark edge, never smaller than 8 px.)
 		const float R = FMath::Clamp(float(2600.0 / FMath::Max(D, 1.0)), 8.f, 20.f);
 		const bool bAimed = Aimed.Bolt == L.Bolt && Aimed.Part == L.Part && Aimed.Truck.Get() == T;
-		const FLinearColor Col = L.bOut ? DoUp : (L.bSlack ? Slack : Undo);
+		const FLinearColor Col = L.bBlocked ? Grey : (L.bOut ? DoUp : (L.bSlack ? Slack : Undo));
 		const FVector2D Mid(S.X, S.Y);
 		if (bAimed)
 		{
@@ -1371,13 +1440,18 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 				DrawHoop(Canvas, Mid, R * 1.6f + 6.f, 4.f, FLinearColor::White, FMath::Min(1.f, BoltHeld / Need),
 					DeadIronWorkshop::RingSense(L.bOut ? DeadIronWorkshop::EThreadWay::DoUp : DeadIronWorkshop::EThreadWay::Undo));
 			// The torque wrench: what this bolt wants, beside its ring (the person: "torque settings for the bolts").
-			const double Spec = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
+			const double Spec = InHand == EDIWorkTool::Spanner && !L.bBlocked ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
 			if (Spec > 0.0 && GEngine && GEngine->GetMediumFont())
 			{
 				const FString Want = FString::Printf(TEXT("%.0f Nm%s"), Spec, L.bSlack ? TEXT(" (slack)") : TEXT(""));
 				Canvas->SetDrawColor(Col.ToFColor(true));
 				Canvas->DrawText(GEngine->GetMediumFont(), Want, Mid.X + R * 1.6f + 10.f, Mid.Y - 9.f);
 			}
+			// What it is, just above its ring, in its ring's colour (green, amber or red): looked over quickly
+			// one fixing after another. The line above the hot bar no longer names it.
+			const float Above = DrawLabel(Canvas, FixingName(*Pl), Mid.X, Mid.Y - R * 1.6f - 8.f, Col);
+			// A grey one: what has to come off first, over its name.
+			if (L.bBlocked) DrawLabel(Canvas, Capital(T->WhyBlocked(L.Part)), Mid.X, Mid.Y - R * 1.6f - 10.f - Above, Col);
 		}
 		else DrawHoop(Canvas, Mid, R, 3.5f, Col);
 	}

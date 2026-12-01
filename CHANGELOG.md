@@ -10,6 +10,9 @@ can still be told apart. The player's side of this list is the F1 help's "What's
 Fixes to 0.7.0:
 - The game no longer crashes on the Estate after loading (a truck's faults were dealt from a spec
   that had gone; #309).
+- Mud on the trucks has definition: a crisp, ragged edge that stands proud of the paint, flicks of mud
+  thrown out round each wheel arch (splats with streaks, and fine specks), and it dries in patches. Wheels
+  and tyres are wet (and muddy) all the way round, not in a band at the bottom.
 
 ## 0.7.0 (1 December 2026)
 

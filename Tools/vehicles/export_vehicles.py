@@ -92,6 +92,8 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, 'running_gear.py'), '--out', out], check=True)
     # Her filler caps are Unreal's own (Fix/DIFillerLook): the copies Dead Iron drew into her fixtures taken out.
     subprocess.run([sys.executable, os.path.join(HERE, 'baked_parts.py'), '--out', out], check=True)
+    # Her mirrors: Blender models of their own, bolted on (Tools/vehicles/blender/mirrors.py, mirrors.py).
+    subprocess.run([sys.executable, os.path.join(HERE, 'mirrors.py'), '--out', out], check=True)
     # Each kind's fitting points, and the vehicle upgrades her points take as add-on places (Docs/VehicleUpgrades.md).
     subprocess.run([sys.executable, os.path.join(HERE, '..', 'vehicle_upgrades', 'upgrades.py'), '--out', out], check=True)
     # The index: every kind there is now (not only those just made), and the surface tags.

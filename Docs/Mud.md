@@ -29,9 +29,18 @@ Player's side: help topic `mud`.
   hard on mud splashes a few flecks back up, spattering her low down. After a minute spinning in a bog the
   arches and mudguards are packed, the sills and the panels round the arches splattered, her top clean.
 - **Wet and dry**: dark and slick while wet, drying (half as wet in a quarter of an hour) to a pale, dull
-  crust; thin spray is a pale film, thick mud a dark caked lump.
+  crust; thin spray is a pale film, thick mud a dark caked lump. It dries in patches: thin edges, film and
+  flicks first, thick middles last.
+- **Definition** (0.7.2, "The look" below): the mud's edge is crisp (paint to mud within half a cm close
+  up), it stands proud of the paint (its lumps and thickness in the normal), and round each wheel arch are
+  **flicks**: drops thrown off the tyre, a round splat with a thin streak running out the way it flew (away
+  from the hub), thickest just past the tyre and thinning out to about three radii, with fine specks of
+  spray among them. Tyres and wheels carry mud all round.
 - **Washing**: wherever the wetness system washes her (`Docs/Wet.md`: a ford below its water, rain from
   the top), the coat there goes too.
+- **The pressure washer** (`Docs/Washer.md`): its jet scrubs the coat off where it hits (`ScrubAt`, `FMudCoat::Scrub`)
+  and the mud it takes off is thrown off her (`ShedAt`, `FMudFling::Shed`: it falls and sticks to nothing). While
+  the jet is on her the coat isn't washed band by band as well; at 80% clean her whole coat comes off.
 
 Other trucks' wheels throw mud at her too: every truck's coat takes every truck's mud.
 
@@ -103,6 +112,60 @@ has the wet marks has the coat; `wet.hlsl`'s APPLY draws it over the band mud: r
 noise (more for globs), pale thin film to dark caked lumps, slick and darker while wet. One surface, no
 decals: nothing to z-fight.
 
+### The look (`Tools/mud/mud_look.hlsl`, `mud_tint.hlsl`)
+
+0.7.1's mud was a soft brown blur (a low-frequency blotch faded in over centimetres). The look is now one
+custom node, `MUD`, made by `mud_nodes.Look` for every truck material (through `Tools/wet/wet_nodes.py`):
+
+- **Band mud** (from her replicated dirt bands): a domain-warped noise against the band's dirt, cut with a
+  crisp edge (a few mm, widening only with the pixel's footprint so it never aliases), thicker toward the
+  middle of a patch.
+- **The coat** (the atlas): its thickness ragged by grain (more for globs), edged as crisply.
+- **Flicks** (as in the person's reference photos of real trucks): two kinds, both drawn from how muddy her
+  lowest two bands are, mostly **behind** each wheel (the tread throws its mud up and back driving forward;
+  ahead of a wheel the chance is a fraction of behind it, and none goes down into the ground).
+  - **Streaks**: long thin lines (10 to 60 cm, 1 to 4 mm wide, swelling and pinching, pointed at the
+    start, some ending in a drop) fanned out from the arch's lip and curling back as they go (thrown off a
+    turning tread). Worked in angle round the nearest hub: three layers of thin wedges (420 to 760 round),
+    each may hold one streak; a pixel looks at the five wedges round the angle its streaks started from.
+  - **Globs**: on a 6 cm grid over her panel (a part's own place, so a glob stays put and is the same on
+    every machine), a lump of its own shape (its outline pushed in and out by two octaves of noise, never
+    a circle), 0.25 to 1.6 cm, with a ragged flick running on from it the way it flew, sometimes split in
+    two. The 3 x 3 cells round the pixel are looked at; every glob's reach is under 1.15 cells.
+  - Fine specks on a 1.4 cm grid besides. Past 1.6 cm a pixel all of it becomes a faint even tint (no
+    shimmer, and no cost).
+- **Wet**: the coat's own or the water's, held longest in thick mud, drying in patches (a smoothstep, so
+  wet and dry have edges of their own). **Tone**: peat to clay over half a metre, with grain.
+- **Relief** (mode 1, `Wet.bend`): the surface's bent normal flattened under mud, then bent by the slope of
+  the mud's height (cm: band patches build from their edge and are lumpy, the coat stands as thick as it
+  lies, a drop's head stands proud) across two tangents. Skipped past 2.5 cm a pixel.
+- `mud_tint.hlsl` turns (cover, wet, thick, tone) into colour and roughness; `wet.hlsl`'s APPLY lays it
+  over the look.
+
+Custom primitive data for it, set by `UDIMudSubsystem::PlaceParts` on every part (not the wheels):
+
+| Index | Name | What |
+|---|---|---|
+| 35 | `WetWheel` | (the wet marks', `UDIWetSubsystem`) 1 on a wheel: mud all round it (its lowest band), no flicks |
+| 36-39 | `MudArch` | her wheels along her coat box: front, middle (-1 none), rear (0..1), radius cm |
+| 40-43 | `MudBox` | her coat box's length and width (cm), her hubs' height above her ground line (cm) |
+
+Unset (a 17th truck, a loose part) the flicks just rise up her panels from her ground line. **Co-op**: all
+of it is worked from the replicated bands and wet, her own shape and the coat (each machine flings the
+same mud from the same replicated wheels), with nothing random per frame or per machine.
+
+**The visual check** (`SimTest/Mud/mud_look_test.cpp`, in the SimTest workflow on every PR): the three
+bodies compiled as C++ and rendered over a Scout-sized side panel (a quarter cm a pixel) and round a
+wheel, then measured: a clean or washed truck untouched; plenty of mud low down with its edge under 2 px
+(half a cm); over a hundred separate spots between 20 and 130 cm, gathered round the arches at least four
+times as thick as mid-door, at least three times as many behind the wheels as ahead of them, at least eight drawn out into streaks, lined up with the way out from the
+hub (0.8 or better); the normal bent over mud (over 3 degrees on average) and not over paint; fresh mud
+wet nearly all over, drying mud wet in patches and dry in others, dry mud none wet, and wet mud darker;
+far off (3 cm a pixel) no single-pixel speckle; a wheel out of a puddle wet all round (over 97%), drying
+in patches, dry when dry, wet all round in rain, and any other part left to the level wet line. It writes
+`build/mud_look/side_fresh.png`, `side_drying.png`, `side_dry.png` and `side_far.png` (the workflow keeps
+them as the `mud-look` artifact).
+
 **The flying mud** (`ADIFlungMud`): four instanced meshes. Globs come in three shapes (`SM_MudGlob0..2`,
 320 triangles each, an icosphere pushed into broad bulges and small knobs by smooth noise, sagged, with
 smooth normals so they read round and glossy, never faceted); each glob is drawn out a little along its
@@ -129,6 +192,7 @@ droplet under 64 (made with 320 and 80; Nanite is off on them, as its fallback t
 | Triangles drawn | at most about 224k for globs and 240k for spray (full pools), four draw calls |
 | Coat uploads | the changed rectangle only, a few KB a frame while mud strikes |
 | Coat in the materials | one texture read and a little noise per truck pixel |
+| The look (`MUD` node) | nothing on a clean truck (it returns at once); close up, about 25 noise reads and 10 drop tests for the colour and three times that for the relief; far off (over 1.6 cm a pixel) no drop tests, over 2.5 cm no relief |
 
 ## Tests
 

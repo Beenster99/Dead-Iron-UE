@@ -77,6 +77,9 @@ public:
 	int32 BoltNear(FName Part, const FVector& Start, const FVector& Dir, double Within) const;
 	// Every bolt or screw on her that Tool can turn now, in or out (the spanner's highlights).
 	std::vector<DeadIronWorkshop::BoltMark> Workable(DeadIronWorkshop::ETool Tool) const { return Rules.Workable(Tool); }
+	// Those Tool would turn but can't yet, and why (Sim Teardown::Blocked, WhyBlocked: shown grey).
+	std::vector<DeadIronWorkshop::BoltMark> Blocked(DeadIronWorkshop::ETool Tool) const { return Rules.Blocked(Tool); }
+	FString WhyBlocked(FName Part) const;
 	// How long a bolt takes to turn on her (s).
 	float BoltTime() const;
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.

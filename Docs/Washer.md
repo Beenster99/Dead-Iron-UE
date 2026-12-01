@@ -1,0 +1,65 @@
+# The wash bay's pressure washer
+
+The person (2026-12-01): "OK, please make the power washer look like one (images attached). It needs to be plugged in
+with a 3 pin for power. It should use the power spray method that was originally in Dead Iron as a pointed spray
+nozzle which emits water at high speed and creates a mist cloud, you can see the mud coming off. When the vehicle is
+at 80% clean it auto finishes".
+
+## In the game
+
+1. Buy the **Wash-down bay** upgrade (Docs/Upgrades.md): the pressure washer stands by the back wall behind bay 2,
+   fed by the wall hose. It is shed equipment you push (Docs/Gear.md).
+2. Its UK 3-pin plug hangs on the cable hook on its left side. Left mouse takes it; left mouse on a wall socket or a
+   generator plugs it in, as a work light's (Lights/, `ADIWorkPower`). It draws 5 W plugged in and 1.8 kW with the
+   trigger held (the motor stops with the trigger let go), so the small 2 kW generator runs it, but not with much else.
+3. Left mouse on the gun in its holster (right side) takes it on its 18 m high-pressure hose. G or 1 puts it back.
+   Walk further than the hose and it goes back in its holster by itself.
+4. Hold left mouse: with power, a fast narrow jet leaves the pointed nozzle where you look (up to 4 m), with a mist
+   cloud round where it hits. Where it meets a truck her mud coat is scrubbed off round the spot and thrown off her in
+   flecks and globs. The prompt says how clean she is.
+5. At **80% clean** the rest comes off by itself (the wash bay's hose-down): every dirt band as clean as her paint
+   gets, her coat gone, dripping wet.
+
+## How it's made
+
+| Piece | Where |
+|---|---|
+| The machine and the gun and lance (Blender, our own generic design: no maker's shapes or lettering) | `Tools/washer/blender_pressure_washer.py` writes `Data/Washer/Models/pressure_washer.glb` and `Parts/washer_lance.glb`; `Tools/shed/make_layout.py` places the machine (`--measure pressure_washer`), `Tools/shed/ue_shed.py` imports both (re-imports a washer prop when its file's sha1 changes) |
+| The washing, ported from Dead Iron (reference `src/app/toolkit.ts` case `lance`, `src/view/truckView.ts` `washAt`, `config.ts` `wash`) | `Source/DeadIron/Sim/Wash/Wash.h` (plain C++, `SimTest/Wash`): the wash map, `WashAt` (all the mud off within the spot, fading over the fade beyond, at `rate` of a full coat a second), `CleanShare`, `Done` |
+| Its numbers | `Data/Washer/washer.json` (jet, map, machine) |
+| The actor: plug and lead, gun and hose, jet, coat scrub, flung mud, sounds | `Source/DeadIron/Washer/DIPressureWasher.*` |
+| The hands (left mouse, G) | `Washer/DIWasherHands.*` |
+| The host's wash maps, spawning, the 80% finish | `Washer/DIWashSubsystem.*` |
+| The jet drawn | `Sim/Rooms/Jet` `EJet::Water` (fast, narrow, trailing mist that rises and clears), drawn by `Rooms/ADIJetFx` (`FDIJetAim::bWater`) |
+| Her mud | `UDIMudSubsystem::ScrubAt` (`FMudCoat::Scrub`), `ShedAt` (`FMudFling::Shed`: falls, sticks to nothing) |
+| Her dirt bands | `UDIWetSubsystem::HostWashed` (each band no dirtier than the map), `HostHoseDown` at the finish |
+| Sounds (new layers, nothing replaced) | `Tools/washer/make_washer_sounds.py` from Dead Iron's CC0 recordings: `washer_motor_0`, `washer_jet_0`, `washer_splash_0` (loops), `washer_start_0`, `washer_stop_0` |
+
+### The wash map
+
+A truck's mud is the wetness system's dirt bands (Docs/Wet.md: one value a 25 cm band up her, replicated), which her
+drawn dirt follows. So that the jet washes where it is aimed and not a whole band at once, the host keeps a wash map
+for each truck being washed: her two sides in cells 50 cm along her and one band up, each with how much of its mud is
+left. A band's dirt is its mud when washing began, less what its cells have lost. A hit on her roof (near her middle
+line) or off her ends washes both sides there. Her clean share is weighted by each band's mud, so a muddy sill counts
+for more than a nearly clean roof. Driven into the mud again (a band muddier than the map by `muddierBy`), her wash
+starts over. Dead Iron washed per wheel patch with a 0.45 m spot; here the spot is 0.3 m with a 0.3 m fade at 0.6 a
+second, so a ranger takes about a minute of sweeping.
+
+### Co-op
+
+The host owns the washer: its power, plug, who holds the gun, whether it's spraying, the truck it's washing, her clean
+percentage and each finish replicate. Every machine draws the jet itself from the gun's aim, scrubs its own copy of her
+mud coat where the jet hits, and throws the mud off (none of that is sent, as with all flung mud). While the jet is on
+her, her coat isn't also washed band by band. Each finish clears her coat on every machine.
+
+## Tests
+
+- `SimTest/Wash`: the json; washing where it's aimed; ends and roof washing both sides; 80% in a fair time of
+  realistic sweeping; clean already; muddier starts again; the water jet narrower and faster than grit, its mist rising
+  and clearing; the coat scrub and shed mud not sticking back; the small generator running it.
+- `-DIWashTest` (`Washer/DIWashTest.*`, `Tools/washer/wash_test.ps1` on the PC): the upgrade granted, a washer with the
+  machine, a muddy ranger in front of it, no jet unplugged, plugged into the wall, the jet drawn with its mist, mud
+  coming off her, both sides swept to the 80% finish, clean already, the hose's reach. Each step logs
+  `DI TEST PASS wash:<step>`.
+- `-DIUpgradeTest` checks the wash bay's washer stands ready with its machine.

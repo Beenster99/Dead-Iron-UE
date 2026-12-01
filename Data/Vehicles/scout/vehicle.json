@@ -2482,29 +2482,29 @@
   {
    "id": "mirrorL",
    "group": "part",
-   "label": "Left mirror",
+   "label": "Left door mirror",
    "file": "parts/mirrorL.glb",
-   "triangles": 40,
+   "triangles": 984,
    "pivot": [
-    1,
+    1.0,
     1.42,
     0.44
    ],
    "pivotUE": [
-    44,
-    -100,
-    142
+    44.0,
+    -100.0,
+    142.0
    ],
    "bounds": {
     "min": [
-     0.7961,
-     1.3109,
-     0.4302
+     0.7986,
+     1.2929,
+     0.4445
     ],
     "max": [
-     1.09,
+     1.08,
      1.5,
-     0.5
+     0.4825
     ]
    },
    "surfaces": [
@@ -2529,13 +2529,25 @@
       0.3813,
       0.4342
      ],
-     "metallic": 1,
-     "roughness": 0.55
+     "metallic": 0,
+     "roughness": 0.08
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
     }
    ],
-   "fixing": "screws",
+   "fixing": "bolts",
    "drawn": "body",
-   "mass": 1,
+   "mass": 1.5,
    "grip": [
     0,
     0,
@@ -2543,49 +2555,55 @@
    ],
    "bolts": [
     [
-     -0.18,
-     -0.09,
-     0
+     -0.1944,
+     -0.1151,
+     0.02
     ],
     [
-     -0.14,
-     -0.06,
-     0.01
+     -0.1944,
+     -0.0791,
+     0.02
     ]
+   ],
+   "boltOut": [
+    1.0,
+    0.0,
+    0.0
    ],
    "on": [
     "sideL"
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "maker": "mirrors"
   },
   {
    "id": "mirrorR",
    "group": "part",
-   "label": "Right mirror",
+   "label": "Right door mirror",
    "file": "parts/mirrorR.glb",
-   "triangles": 40,
+   "triangles": 984,
    "pivot": [
-    -1,
+    -1.0,
     1.42,
     0.44
    ],
    "pivotUE": [
-    44,
-    100,
-    142
+    44.0,
+    100.0,
+    142.0
    ],
    "bounds": {
     "min": [
-     -1.09,
-     1.3109,
-     0.4302
+     -1.08,
+     1.2929,
+     0.4445
     ],
     "max": [
-     -0.7961,
+     -0.7986,
      1.5,
-     0.5
+     0.4825
     ]
    },
    "surfaces": [
@@ -2610,13 +2628,25 @@
       0.3813,
       0.4342
      ],
-     "metallic": 1,
-     "roughness": 0.55
+     "metallic": 0,
+     "roughness": 0.08
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
     }
    ],
-   "fixing": "screws",
+   "fixing": "bolts",
    "drawn": "body",
-   "mass": 1,
+   "mass": 1.5,
    "grip": [
     0,
     0,
@@ -2624,22 +2654,28 @@
    ],
    "bolts": [
     [
-     0.18,
-     -0.09,
-     0
+     0.1944,
+     -0.1151,
+     0.02
     ],
     [
-     0.14,
-     -0.06,
-     0.01
+     0.1944,
+     -0.0791,
+     0.02
     ]
+   ],
+   "boltOut": [
+    -1.0,
+    0.0,
+    0.0
    ],
    "on": [
     "sideR"
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "maker": "mirrors"
   },
   {
    "id": "radiator",

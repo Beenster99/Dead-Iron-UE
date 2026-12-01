@@ -14,6 +14,13 @@ jobs:
           cmake --build build/simtest -j 4
       - name: Test
         run: ctest --test-dir build/simtest --output-on-failure
+      - name: Keep the mud's look pictures (SimTest/Mud/mud_look_test.cpp, the visual check)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mud-look
+          path: build/mud_look/*.png
+          if-no-files-found: warn
       - name: Python tools compile
         run: python3 -m compileall -q Tools
       - name: Running gear worked into every vehicle
@@ -44,3 +51,7 @@ jobs:
         run: python3 Tools/vehicles/running_parts.py --check
       - name: Vehicle upgrades worked into every vehicle
         run: python3 Tools/vehicle_upgrades/upgrades.py --check
+      - name: Every cab's mirrors bolted on, each its Blender model (Tools/vehicles/mirrors.py)
+        run: python3 Tools/vehicles/mirrors.py --check
+      - name: Wheel nuts on every road wheel, drawn and done up (Tools/workshop/wheel_nuts.py)
+        run: python3 Tools/workshop/wheel_nuts.py --check

@@ -15,6 +15,7 @@
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
+#include "Workshop/DIWorkshopHands.h"
 
 namespace DILookDetail
 {
@@ -177,6 +178,10 @@ void FDILookDescriber::Say(const APlayerController* PC)
 		}
 	}
 	if (!Seen) return;
+	// A fixing pointed at with the torque wrench or screwdriver is named over its ring
+	// (Workshop/DIWorkshopHands::DrawBoltLights): not again down here.
+	if (const UDIWorkshopHands* Hands = Me->FindComponentByClass<UDIWorkshopHands>())
+		if (Hands->AimedBolt() >= 0) return;
 	const FString Line = LineFor(Seen, Part);
 	if (!Line.IsEmpty()) FDIPrompts::Describe(Line);
 }
