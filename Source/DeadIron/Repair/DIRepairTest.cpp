@@ -266,7 +266,25 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 		const FVector Into = DIRepair::WorldDir(T->Kind, Mesh, D.Into);
 		const FVector In = FVector(Into.X, Into.Y, 0.0).Size() >= 0.5 ? Into.GetSafeNormal2D() : (T->GetActorLocation() - At).GetSafeNormal2D();
 		if (StepAge < 0.05 || FVector::Dist2D(Me->GetActorLocation(), At - In * 110.f) > 60.f) StandAt(Me, At - In * 110.f, At);
-		else LookAt(Me, At);
+		// Looking at the dent where it is on the door: its middle, or (a dent on her door's very edge, where
+		// the look would slip past the metal) a little in from it towards the door's middle, as a player does.
+		// (Build 16: a dent 52 cm across on the top of her door frame; the look at its middle met her roof.)
+		{
+			const FVector Eye = Me->GetPawnViewLocation();
+			const FVector Mid = Mesh->Bounds.Origin;
+			FVector Aim = At;
+			for (const float Share : {0.f, 0.15f, 0.3f, 0.45f, 0.6f})
+			{
+				const FVector Try = At + (Mid - At).GetSafeNormal() * FMath::Min(double(D.R) * 100.0 * Share, FVector::Dist(Mid, At));
+				double Met = 0;
+				if (Tear->PartAt(Eye, (Try - Eye).GetSafeNormal(), 400.0, Met) == Door)
+				{
+					Aim = Try;
+					break;
+				}
+			}
+			LookAt(Me, Aim);
+		}
 		if (StepAge < 1.0) return;
 		// (Only once the hammer says it's at the dent: a click at nothing would open her door.)
 		if (!HintSays(TEXT("tap out")))
