@@ -84,3 +84,28 @@ trying to clean a car it cleaned the wheels and not the body. Too much spray I c
 - **Spray**: the water jet's mist is light (`JetTuning::Water`: 110 puffs at most, small and short-lived, drawn at
   0.2 alpha, little mist along the stream), so the panel shows through.
 - Tests: wash_test's new steps `find` and `aim`; SimTest/Wash checks the mist stays light; SimTest/Pad checks RT.
+
+## After the 0.9.0 playtest
+
+The person (2026-12-01, 0.9.0 build 16): "power wash does not remove mud. Wheels instantly clean - this is still a bug".
+
+Why it wasn't caught: most of the mud you see on a truck's body is her **band mud**, drawn by her material from her
+dirt bands (one value per 25 cm of height, the same all round her: Tools/mud/mud_look.hlsl `Band`), not her coat.
+The jet only took the coat off (the lumps thrown up from her wheels), so the body stayed muddy; and #351 also made her
+wet up to where the jet hit, and wet mud and tyres turn near black and read as clean. The tests checked the coat and
+the wash map's numbers, not the band mud, and in build 16 wash_test stopped at `find` before it reached the jet.
+
+Now:
+
+- The coat keeps a **Washed** share per cell (`FMudCoat::Scrub`, sent in the coat texture's A). The material takes
+  her band mud off where it's washed: `dirt * (1 - washed)`. So the jet cleans the patch it hits, body or wheel,
+  and nothing else. Mud thrown up her again in a band covers its washed cells again (`FMudCoat::Unwash`, from
+  `UDIMudSubsystem::Wash` when a band gets muddier).
+- Her bands are untouched while washing and she isn't wetted all over; only the washed patch is soaked (the coat's
+  wet). At 80% the hose-down cleans her bands and her coat (and its Washed) is cleared.
+- The mud thrown off counts her band mud washed off as well as the coat (`ScrubAt`'s BandMudM2).
+- Tests: SimTest/Mud mud_look_test "Washed by the pressure washer"; SimTest/Wash checks Washed only where hit, its A
+  byte, Unwash and Clear; wash_test `aim` checks the band mud washed where hit and not 0.3 m below, her bands
+  untouched and her not wet all over. Tools/release/package.ps1 now runs wash_test on the package (Estate).
+- On the PC: the vehicle materials must be rebuilt for the new mud look (Tools/ue_build_vehicle_materials.py, and
+  Tools/ue_build_workshop.py for the workshop's parts, and Tools/ue_build_mud.py).
