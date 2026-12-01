@@ -121,7 +121,8 @@ custom node, `MUD`, made by `mud_nodes.Look` for every truck material (through `
 - **Flicks**: on a 6 cm grid over her panel's face (her along and up, cm; a part's own place, so a drop
   stays put on the panel and is the same on every machine), each cell may hold a drop by a chance worked
   from how muddy her lowest two bands are and where it is: in a ring round the nearest wheel (1 to 3 radii
-  from the hub, none inside the tyre), or low down on her ends. A drop is a round head (0.2 to 1.5 cm) and,
+  from the hub, none inside the tyre), mostly **behind** each wheel (the tread throws its mud up and back
+  driving forward: ahead of a wheel the chance is under a fifth of behind it), or low down on her ends. A drop is a round head (0.2 to 1.5 cm) and,
   two times in three, a tail thinning out along the way out from the hub (up to about 6 cm); the 3 x 3
   cells round the pixel are looked at, and every drop's reach is under 1.15 cells, so none is cut off. Fine
   specks on a 1.4 cm grid besides. Past 1.6 cm a pixel the drops become a faint even tint (no shimmer, and
@@ -150,7 +151,7 @@ same mud from the same replicated wheels), with nothing random per frame or per 
 bodies compiled as C++ and rendered over a Scout-sized side panel (a quarter cm a pixel) and round a
 wheel, then measured: a clean or washed truck untouched; plenty of mud low down with its edge under 2 px
 (half a cm); over a hundred separate spots between 20 and 130 cm, gathered round the arches at least four
-times as thick as mid-door, at least a dozen drawn out into streaks, lined up with the way out from the
+times as thick as mid-door, at least three times as many behind the wheels as ahead of them, at least eight drawn out into streaks, lined up with the way out from the
 hub (0.8 or better); the normal bent over mud (over 3 degrees on average) and not over paint; fresh mud
 wet nearly all over, drying mud wet in patches and dry in others, dry mud none wet, and wet mud darker;
 far off (3 cm a pixel) no single-pixel speckle; a wheel out of a puddle wet all round (over 97%), drying

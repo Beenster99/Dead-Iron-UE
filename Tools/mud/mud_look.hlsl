@@ -85,7 +85,13 @@ struct FMudLook
 			// Thickest in a ring just past the tyre (the arch's lip and the panel round it), thinning out
 			// to about three radii; none inside the tyre's own circle.
 			float ring = smoothstep(0.95, 1.12, r) * (1.0 - smoothstep(1.5, 3.1, r));
-			c = max(c * smoothstep(0.95, 1.1, r), spray * (0.25 + 0.75 * ring) * ring * 1.15);
+			// Driving forward the tread throws its mud up and back: most lands behind each wheel (her rear is
+			// up her along), and a little ahead of it; low down behind it reaches further back.
+			float back = du / max(best, 0.001);
+			float behind = 0.18 + 0.82 * smoothstep(-0.35, 0.55, back);
+			float trail = du > 0.0 ? smoothstep(0.0, rad * 2.2, du) * (1.0 - smoothstep(hubY * 0.6, hubY * 2.2 + 20.0, v)) : 0.0;
+			ring = max(ring * behind, trail * (1.0 - smoothstep(2.0, 4.2, r)) * 0.6);
+			c = max(c * smoothstep(0.95, 1.1, r) * behind, spray * (0.25 + 0.75 * ring) * ring * 1.7);
 			float l = max(best, 0.001);
 			return float4(saturate(c), du / l, dv / l, 0.0);
 		}

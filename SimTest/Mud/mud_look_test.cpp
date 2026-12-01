@@ -333,7 +333,7 @@ void Muddy()
 	// below), round the arches more than in the middle of the door, many drawn out into tails, and those
 	// tails pointing out from the nearest hub.
 	const std::vector<FBlob> Bs = Blobs(Fresh, W, H, 20, 130);
-	int Spots = 0, Tails = 0, NearArch = 0, MidDoor = 0;
+	int Spots = 0, Tails = 0, NearArch = 0, MidDoor = 0, Behind = 0, Ahead = 0;
 	double Along = 0;
 	for (const FBlob& B : Bs)
 	{
@@ -343,6 +343,13 @@ void Muddy()
 		const double D = std::min(Df, Dr);
 		if (D > Rad * 1.05 && D < Rad * 1.9) ++NearArch;
 		if (B.Cx > 190 && B.Cx < 250 && B.Cy > 95) ++MidDoor;
+		// Behind or ahead of the wheel it's nearest (her front at along 0: behind is further along).
+		if (D < Rad * 3)
+		{
+			const double Hx = Df < Dr ? FrontY : RearY;
+			if (B.Cx > Hx + Rad * 0.3) ++Behind;
+			if (B.Cx < Hx - Rad * 0.3) ++Ahead;
+		}
 		if (B.Long > 2.2 * B.Short && B.Long * PxCm > 0.0 && B.Area >= 12)
 		{
 			++Tails;
@@ -356,7 +363,9 @@ void Muddy()
 		Spots, NearArch, MidDoor, Tails, Aligned);
 	SIMTEST_CHECK(Spots >= 120, "splatter: well over a hundred separate spots of mud");
 	SIMTEST_CHECK(NearArch >= 4 * std::max(1, MidDoor), "the spots gather round the wheel arches");
-	SIMTEST_CHECK(Tails >= 12, "many flicks drawn out into streaks");
+	std::printf("       %d spots behind a wheel, %d ahead of one\n", Behind, Ahead);
+	SIMTEST_CHECK(Behind >= 3 * std::max(1, Ahead), "the flicks land behind each wheel (where the tread throws them), few ahead");
+	SIMTEST_CHECK(Tails >= 8, "many flicks drawn out into streaks");
 	SIMTEST_CHECK(Aligned > 0.8, "the streaks point out from the wheel that threw them");
 
 	// Relief: the normal bent over mud (by its lumps and its edges), not over paint.
