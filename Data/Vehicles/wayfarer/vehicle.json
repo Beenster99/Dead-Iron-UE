@@ -4782,7 +4782,20 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "hinge": {
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "openDeg": 90,
+    "at": [
+     0,
+     -0.53,
+     0
+    ]
+   }
   },
   {
    "id": "wheel0",

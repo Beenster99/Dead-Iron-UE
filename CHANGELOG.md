@@ -5,7 +5,33 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.7.1 (next build)
+## 0.8.0 (next build)
+
+New since 0.7.1:
+- The overhead hoist is a travelling bridge that moves on three axes; with several lifting eyes in
+  reach, the hook takes the nearest one that can come out.
+- The fault-finding board is bigger, sits behind bay 2, and shows a flow chart in the manuals' style.
+- Workshop: a dipstick; bolts turn the right way; the oil can squirts; the sandblaster reaches further,
+  shows bare metal and finishes a part by itself at 80 %; a battery locker and a live multimeter;
+  filler caps are real separate parts; wheel nuts on every wheel, names over bolt rings and bolted
+  mirrors.
+- The wash bay's pressure washer is real; mud has more shape and flicks off the wheels in splatters,
+  and wheels get wet all round.
+- Push vehicles in the yard too, and a little on soft ground.
+- Lie down with Z; spray colours on , and .; no stray shadow at a truck's door.
+- The Scout's and Wayfarer's raised roofs meet their cabs; the hardstanding runs across the whole
+  shed front, flush with the yard; bay numbers read 1 to 4 from the door; the pit cover rests on the
+  pit.
+- Smoother driving at speed (wheels, chase camera); the day lasts a real 24 hours by default.
+- Fixes: the shovel digs again; the jack in hand is in view.
+
+## 0.7.1 (1 December 2026)
+
+Build 14, from 7540c1e plus the crash fix (#309). Exe built 08:26 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.7.1\Windows\DeadIronUE-0.7.1.exe`, 4.76 GB.
+Gate: crash gone; sound, pit, pad and co-op passed. Failed: props (pit cover floats), start (jack in
+hand), hoist (rocker cover in the way), push (start Ranger far from the shed), shop (the test hosted an
+uncooked map), bay (brake lamps). All fixed on main for 0.8.0. First shader cache recorded.
 
 Fixes to 0.7.0:
 - The game no longer crashes on the Estate after loading (a truck's faults were dealt from a spec

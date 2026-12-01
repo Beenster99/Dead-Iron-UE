@@ -38,6 +38,8 @@
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Sim/Vehicle/Cab.h"
+#include "Sim/Workshop/PartsRegister.h"
+#include "Workshop/DITeardownComponent.h"
 #include "Sim/VehicleLook/TyreSquash.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -1746,6 +1748,7 @@ void ADITruck::CabFrame()
 	// What the dot is on: her controls, along the look, in her design frame (the same rule SimTest/Cab checks),
 	// else her steering wheel.
 	AimedCab = nullptr;
+	AimedDoor = NAME_None;
 	if (PC->bShowMouseCursor) return;   // (a menu or a panel is up)
 	const FTransform Frame = DesignFrame();
 	const FVector From = Frame.InverseTransformPosition(Camera->GetComponentLocation());
@@ -1758,12 +1761,13 @@ void ADITruck::CabFrame()
 	AimedCab = DeadIronSim::PickCabControl(LiveSeat, Eye, Look);
 	double WheelAt = 0.0;
 	const bool bWheel = !AimedCab && DeadIronDash::PickWheel(*S, Eye, Look, WheelAt);
-	if (!AimedCab && !bWheel) return;
+	const bool bTestPress = bTestPressNow;
+	bTestPressNow = false;
+	// (Nothing of her controls looked at: her door, if the look meets one.)
+	if (!AimedCab && !bWheel) return CabDoorFrame(PC, bTestPress);
 	const FString Id = AimedCab ? FString(UTF8_TO_TCHAR(AimedCab->Id.c_str())) : FString(TEXT("wheel"));
 	// The mouse: a click throws a switch, the starter is held, a lever or the wheel is taken and dragged.
 	// The controller's A presses it as before (a lever a notch).
-	const bool bTestPress = bTestPressNow;
-	bTestPressNow = false;
 	if (FDIKeys::Just(PC, EDIKey::SeatWork) || bTestPress) TakeGrip(Id, false);
 	else if (FDIKeys::Just(PC, EDIKey::SeatWorkBack)) TakeGrip(Id, true);
 	else if (AimedCab && FDIKeys::PadJust(PC, EDIKey::SeatWork, true)) PressCabControl(Id, false);
@@ -1795,6 +1799,41 @@ void ADITruck::CabFrame()
 		if (const FString* Lacks = UpLacking.Find(Id)) Line += TEXT("   (") + *Lacks + TEXT(")");
 		FDIPrompts::Add(Line, FColor(255, 230, 160));
 	}
+}
+
+void ADITruck::CabDoorFrame(APlayerController* PC, bool bTestPress)
+{
+	// Her doors from the seat (the person, 1 Dec 2026: "In first person I should be able to L Click the door
+	// when I am in the driver seat to open or close it"; Docs/CabDoors.md): the part of hers the look meets
+	// first, on her own meshes as drawn now (an open door where it has swung to), if it is a door within reach.
+	const UDITeardownComponent* TD = FindComponentByClass<UDITeardownComponent>();
+	const DeadIronWorkshop::Register* R = TD ? TD->Reg() : nullptr;
+	if (!R || !Camera) return;
+	double Dist = 0.0;
+	const FName Part = TD->PartAt(Camera->GetComponentLocation(), Camera->GetForwardVector(), DeadIronSim::CabDoorReach * 100.0, Dist);
+	const DeadIronWorkshop::Place* P = Part.IsNone() ? nullptr : R->Find(TCHAR_TO_UTF8(*Part.ToString()));
+	if (!P || !P->bHinged || P->Drawn != DeadIronWorkshop::EDrawn::Door) return;
+	AimedDoor = Part;
+	const bool bOpen = TD->IsOpen(Part);
+	// One rule for every click (Docs/Gear.md): the left button, or the controller's A.
+	if (FDIKeys::Just(PC, EDIKey::SeatWork) || FDIKeys::PadJust(PC, EDIKey::SeatWork, true) || bTestPress)
+	{
+		ServerCabDoor(Part);
+		return;
+	}
+	FDIPrompts::Add(FString::Printf(TEXT("%s   %s: %s"), UTF8_TO_TCHAR(P->Label.c_str()), *FDIPrompts::Key(EDIKey::SeatWork), bOpen ? TEXT("shut it") : TEXT("open it")),
+		FColor(255, 230, 160));
+}
+
+void ADITruck::ServerCabDoor_Implementation(FName Part)
+{
+	// Host: only a door of hers (a hinged part drawn as one), swung the other way.
+	UDITeardownComponent* TD = FindComponentByClass<UDITeardownComponent>();
+	const DeadIronWorkshop::Register* R = TD ? TD->Reg() : nullptr;
+	const DeadIronWorkshop::Place* P = R ? R->Find(TCHAR_TO_UTF8(*Part.ToString())) : nullptr;
+	if (!P || !P->bHinged || P->Drawn != DeadIronWorkshop::EDrawn::Door) return;
+	const FString Why = TD->HostSetOpen(Part, !TD->IsOpen(Part));
+	if (!Why.IsEmpty()) { UE_LOG(LogDITruckModel, Log, TEXT("[DeadIron] cab door %s: %s"), *Part.ToString(), *Why); }
 }
 
 void ADITruck::LeverWords(const FString& Id, FString& Fwd, FString& Bk) const

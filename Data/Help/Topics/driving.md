@@ -4,8 +4,8 @@ title: Driving a truck
 section: Driving
 order: 1
 keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
-keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back
-covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md
+keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door
+covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
 
@@ -23,6 +23,7 @@ Her switches and levers work by hand, with the mouse, as in Dead Iron. Put the d
 - The winch lever is sprung: hold it back to wind in, forward to pay out; let go and it goes back to the middle.
 - Every lever moves as you work it: the gear knob goes through its gate (out to the middle, across, then into the gear), and the others swing to their notches. The Scout's handbrake lies between the seats and lifts up when it is on.
 - **Hold left click** on the steering wheel's rim and **drag the mouse** left or right to steer. Let go and the wheel stays where you left it, until the keys or the stick move it.
+- **Left click** on her door from the seat (its inside panel or handle) opens it, and the next click shuts it. Everyone in the game sees it swing.
 - The controller's **A** works what the dot is on, a lever a notch at a time.
 - The work lights are drawn but don't work yet.
 
