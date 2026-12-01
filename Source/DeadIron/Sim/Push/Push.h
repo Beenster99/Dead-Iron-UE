@@ -11,9 +11,11 @@
 //     a bigger one two, and none at all past MostKg (the Thane). Fewer than she wants: nobody's shove
 //     moves her (each pushes, the prompt says she wants another pair of hands).
 //   - Each shoves along the way they face, level, at their hands, with a share of her weight that her
-//     tyres roll easily over a shed's floor: in the shed (Shed) at full strength; outside on hard standing
-//     (Hard) at half; anywhere else (Field) a quarter, which her tyres' drag on grass, earth and mud mostly
-//     eats (the truck sim's ground does that, not this).
+//     tyres roll easily over firm ground: the shed's floor and the flat yard outside it alike (the person,
+//     2026-12-01: "pushing vehicles should work on the flat area outside the shed and a little on soft
+//     ground"). On soft ground they dig their boots in and lean harder (the shove grows with the ground's
+//     softness, Dig), but her tyres' drag on grass, earth and mud still eats most of it (the truck sim's
+//     ground does that, not this): she goes, slowly, a light one more than a heavy one.
 //   - Only while they walk into her (Effort, 0..1), and less as she goes: nothing at a walking pace.
 #pragma once
 
@@ -30,11 +32,12 @@ using DeadIronSim::TruckState;
 using DeadIronSim::V3;
 using DeadIronSim::VehicleSpec;
 
+// Where she stands, for the prompt (the shove itself goes by the ground's softness).
 enum class EPlace : int
 {
-	Shed = 0,
-	Hard = 1,
-	Field = 2,
+	Shed = 0,   // the shed's floor
+	Yard = 1,   // firm ground outside: the yard, hard standing, a track
+	Soft = 2,   // soft ground: grass, earth, mud
 };
 
 // Why she doesn't move for them (said on their prompt), or Ok.
@@ -60,18 +63,25 @@ constexpr double SmallKg = 3000.0;   // the Scout (1600) and the Wayfarer (1950)
 constexpr double MostKg = 25000.0;   // the Colossus (20000) still goes with two; the Thane (55000) never
 constexpr double Share = 0.05;       // of her weight, the whole team's shove on a shed's floor
 constexpr double Pace = 1.3;         // m/s along their push: no shove left at a brisk walk
+constexpr double Dig = 4.0;          // on soft ground the shove grows by this times her ground's softness (0..1)
+constexpr double SoftFrom = 0.25;    // ground at least this soft is Soft (the prompt says heavy going)
 
 // What she weighs as she stands (kg): her kind's, less her parts off, her load on.
 double MassOf(const TruckState& S);
 // How many of them she wants pushing: 1, 2, or 0 for never.
 int Needed(const VehicleSpec& Spec, double MassKg);
-// The place's share of the shove (Shed 1, Hard 0.5, Field 0.25).
-double PlaceShare(EPlace Place);
+// Where she stands, for the prompt: in the shed, else by her ground's softness.
+EPlace PlaceAt(bool bInShed, double Soft);
+// Her ground's softness under her: her wheels' on the ground, averaged (0 when none touch).
+double SoftUnder(const TruckState& S);
+// How much harder they shove on ground this soft (1 on firm ground, up to 1 + Dig in a bog).
+double DigIn(double Soft);
 // Whether these many pushing move her, and why not.
 EWhy Check(const TruckState& S, int Pushing);
-// One of them's shove (N, before their Effort and her pace): her weight's share split between as many as she wants.
-double ShoveN(const TruckState& S, EPlace Place);
+// One of them's shove (N, before their Effort and her pace): her weight's share split between as many as she
+// wants, on ground this soft (her ground's softness under her, 0 hard .. 1 bog; the shed's floor is 0).
+double ShoveN(const TruckState& S, double Soft);
 // The shoves on her this step, added to Out (her OutsideForce list). Returns why she doesn't move (Ok when she
 // is pushed). Each pusher's Dir is flattened and made a unit; one with no Effort pushes nothing but still counts.
-EWhy Forces(const TruckState& S, const std::vector<Pusher>& Ps, EPlace Place, std::vector<OutsideForce>& Out);
+EWhy Forces(const TruckState& S, const std::vector<Pusher>& Ps, double Soft, std::vector<OutsideForce>& Out);
 } // namespace DeadIronPush

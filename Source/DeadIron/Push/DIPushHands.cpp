@@ -216,11 +216,11 @@ FString UDIPushHands::Line() const
 	case EWhy::Never: return FString::Printf(TEXT("She's far too heavy to push   %s"), *Stop);
 	default: break;
 	}
-	// Pushed: in gear she hardly goes; out of the shed less, on soft ground hardly at all.
+	// Pushed: in gear she hardly goes; on soft ground slowly (heavy going).
 	if (Target && Target->ShownControls().Gear != 0 && S.Speed < 10)
 		return FString::Printf(TEXT("She's in gear: put her in neutral to push her   %s"), *Stop);
-	if (EPlace(S.Place) == EPlace::Field && S.Speed < 10)
-		return FString::Printf(TEXT("She hardly moves out here: push her on the shed's floor   %s"), *Stop);
+	if (EPlace(S.Place) == EPlace::Soft)
+		return FString::Printf(TEXT("Soft ground: heavy going, keep walking into her   %s"), *Stop);
 	return FString::Printf(TEXT("Pushing: walk into her   %s"), *Stop);
 }
 

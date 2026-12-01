@@ -59,14 +59,10 @@ void UDIPushSubsystem::HostChanged(UDIPushHands* Hands)
 DeadIronPush::EPlace UDIPushSubsystem::PlaceOf(const ADITruck* Truck) const
 {
 	using DeadIronPush::EPlace;
-	if (!Truck) return EPlace::Field;
-	const FVector At = Truck->GetActorLocation();
-	if (const ADIWorkPower* Pw = ADIWorkPower::Find(this); Pw && Pw->InShed(At)) return EPlace::Shed;
-	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-	const DeadIronSim::TruckState* S = Truck->SimState();
-	if (!Trucks || !S) return EPlace::Field;
-	const DeadIronSim::ITerrain& G = Trucks->GroundAround(S->Pos.y);
-	return G.Surface(S->Pos.x, S->Pos.z) == DeadIronSim::SurfaceHard && G.Softness(S->Pos.x, S->Pos.z) < 0.1 ? EPlace::Hard : EPlace::Field;
+	const DeadIronSim::TruckState* S = Truck ? Truck->SimState() : nullptr;
+	if (!S) return EPlace::Yard;
+	const ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	return DeadIronPush::PlaceAt(Pw && Pw->InShed(Truck->GetActorLocation()), DeadIronPush::SoftUnder(*S));
 }
 
 int32 UDIPushSubsystem::TeamOn(const ADITruck* Truck) const
@@ -154,5 +150,8 @@ void UDIPushSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std
 {
 	FTeam* Team = Teams.Find(TWeakObjectPtr<ADITruck>(Truck));
 	if (!Team || Team->Ps.empty()) return;
-	Team->Why = DeadIronPush::Forces(S, Team->Ps, Team->Place, Out);
+	// The shed's floor is firm whatever the ground under it; outside, her ground's softness under her wheels
+	// (they dig in harder on soft ground, which mostly eats it).
+	const double Soft = Team->Place == DeadIronPush::EPlace::Shed ? 0.0 : DeadIronPush::SoftUnder(S);
+	Team->Why = DeadIronPush::Forces(S, Team->Ps, Soft, Out);
 }

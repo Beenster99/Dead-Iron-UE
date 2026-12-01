@@ -4,10 +4,10 @@ title: Pushing a vehicle
 section: On foot
 order: 4
 keys: P, W
-keywords: push, pushing, shove, roll, move her, move the truck, without the engine, dead truck, won't start, flat battery, nudge, lean, handbrake, neutral, two people, help me push, co-op push, garage, shed
+keywords: push, pushing, shove, roll, move her, move the truck, without the engine, dead truck, won't start, flat battery, nudge, lean, handbrake, neutral, two people, help me push, co-op push, garage, shed, yard, soft ground, grass, mud
 covers: Docs/Push.md
 ---
-A truck that won't start can still be pushed into place by hand: on the shed's smooth floor one person rolls a small vehicle, and two of you roll a big one. Out on the estate's ground she hardly moves.
+A truck that won't start can still be pushed into place by hand: on the shed's floor or the flat yard outside, one person rolls a small vehicle, and two of you roll a big one. On soft ground she goes, but only a little and slowly.
 
 | Key | What |
 |---|---|
@@ -31,8 +31,7 @@ A truck that won't start can still be pushed into place by hand: on the shed's s
 
 ## Where
 
-- **In the shed** it works best: the floor is smooth and level.
-- **Outside on hard standing** she goes, but slowly.
-- **On grass, earth or mud** she hardly moves at all. Tow her or winch her instead ([[winch]]).
+- **In the shed and on the flat yard outside it** she rolls well. So does any firm ground: hard standing, a track, the road.
+- **On grass, earth or mud** it's heavy going: you dig in and she creeps along, slower the softer it is (and after rain). For more than a few metres, tow her or winch her instead ([[winch]]).
 
 > The prompt tells you what is stopping her: her handbrake, a gear, needing another pair of hands, or soft ground.
