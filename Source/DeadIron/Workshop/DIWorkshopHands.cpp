@@ -775,7 +775,7 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bUse, bool bOutHeld, bool bInHeld
 				ServerTakeOff(T, Aim.Part);
 				return;
 			}
-			WrenchLine = FString::Printf(TEXT("\nLeft mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass) + WrenchLine;
+			WrenchLine = TEXT("\n") + FString::Printf(TEXT("Left mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass) + WrenchLine;
 		}
 		else WrenchLine = FString::Printf(TEXT("\nThe %s: %s"), *Label, *Why) + WrenchLine;
 	}
