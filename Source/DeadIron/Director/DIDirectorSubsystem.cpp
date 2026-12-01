@@ -150,8 +150,18 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	// (The check's guest gives up if the host's check never reaches it.)
+	// (And quits if it loses the host after joining, rather than wait in the menu until the script kills it:
+	// the 0.9.0 run's guest sat there 20 minutes after the host's check failed and quit.)
+	static bool bGuestJoined = false;
+	if (const UWorld* GW = GetWorld(); GW && GW->GetNetMode() != NM_Client && bGuestJoined && TestRole() == TEXT("guest"))
+	{
+		bGuestJoined = false;
+		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED director:guest-lost-host: the host went before the guest's steps were done (see the host's log)"));
+		FPlatformMisc::RequestExit(false);
+	}
 	if (const UWorld* GW = GetWorld(); GW && GW->GetNetMode() == NM_Client && TestRole() == TEXT("guest"))
 	{
+		bGuestJoined = true;
 		GuestWaited += DeltaTime;
 		if (GuestWaited > 420.f && !TActorIterator<ADIDirectorTest>(GW))
 		{
@@ -467,7 +477,15 @@ bool UDIDirectorSubsystem::HasSets(const ADITruck* T, FString& Why) const
 		const UStaticMeshComponent* CC = In.Num() ? Cast<UStaticMeshComponent>(In[0]) : nullptr;
 		if (!CC || !CC->GetStaticMesh())
 		{
-			Why = FString::Printf(TEXT("no CB set under the %s's dash (is /Game/Radio/SM_CBCab imported, and her kind in Data/Radio/cab_sets.json?)"), *T->Kind.ToString());
+			// Which of HangCabSets' needs is missing, so a failed check says what to fix.
+			const FName Kind(*T->Kind.ToString().ToLower());
+			const TCHAR* Because = CabSets.IsEmpty() ? TEXT("Data/Radio/cab_sets.json wasn't read")
+				: !CabSets.Contains(Kind) ? TEXT("her kind isn't in Data/Radio/cab_sets.json")
+				: !T->Sim() || !T->Seat() || !T->GetRootComponent() ? TEXT("she has no sim or cab seat yet")
+				: !SetMesh(TEXT("SM_CBCab")) ? TEXT("/Game/Radio/SM_CBCab didn't load (imported and cooked?)")
+				: CC ? TEXT("her set has no mesh")
+				: TEXT("not hung yet");
+			Why = FString::Printf(TEXT("no CB set under the %s's dash: %s"), *T->Kind.ToString(), Because);
 			return false;
 		}
 	}
@@ -615,6 +633,8 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	// faults, the 0.6.0 start check's "waterInFilter" on a new game's Ranger.)
 	if (Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	Fitting = T;
+	// Her CB set at once, not on the next second's round (the director check looks for it as soon as she's heard).
+	HangCabSets();
 	if (!D.Job.empty())
 		if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
 		{
