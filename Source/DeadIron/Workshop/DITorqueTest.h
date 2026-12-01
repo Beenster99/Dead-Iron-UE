@@ -16,6 +16,12 @@
 //            wheel named "Wheel0" as a packaged game spells it, its nut out, stood at and pointed at: named
 //            "Front left wheel: wheel nut" over its ring, one nut fewer drawn on her wheel, and done up
 //            again with the wrench set to the Ranger's wheel nuts' 450 Nm
+//   wheel-stays  (the person, 0.8.0: "the wheels can be unbolted but not removed") every nut of that wheel
+//            out, her corner on the floor: the line says "Jack that corner up first" and left mouse leaves it on
+//   wheel-jack   a jack under that axle end, pumped till the host finds her wheel clear of the floor
+//   wheel-off    the wrench still in hand, the line offers "Left mouse: take off the ..." and left mouse lifts
+//            the wheel off into the player's hands
+//   wheel-on     carried, its place glows and offers it; left mouse puts it back, its nuts all out to go in
 #pragma once
 
 #include "CoreMinimal.h"
@@ -53,6 +59,7 @@ private:
 	bool bSawClimb = false;
 	bool bWheel = false;   // FindBolt: a wheel nut (else any other bolt)
 	int32 NutsWere = 0;
+	bool bWheelClicked = false, bWheelAimed = false;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 

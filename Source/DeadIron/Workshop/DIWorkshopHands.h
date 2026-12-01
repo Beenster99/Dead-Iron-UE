@@ -149,7 +149,7 @@ private:
 	// click opens or shuts it (the person, 30 Nov 2026: "LClick should open and close doors, boot, bonnet"),
 	// or lifts it off once its fixings are out (one click takes a thing, the next puts it down).
 	void UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared);
-	void UseBolts(float Dt, bool bOutHeld, bool bInHeld);
+	void UseBolts(float Dt, bool bUse, bool bOutHeld, bool bInHeld);
 	// The torque wrench (Sim/Workshop/TorqueWrench.h): its setting, this pull's reading, the LEDs left lit
 	// a moment after it reaches the target, a slack bolt being pulled up again.
 	DeadIronWorkshop::TorqueWrench Torque;

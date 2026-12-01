@@ -241,6 +241,22 @@ by four or more nuts on one circle, its nuts' torque is in the wrench's range, t
 wheel model's stud, and no Unreal code hands a part's FName to the rules by its own spelling. The Thane runs
 on tracks, and the Sixty's wheels have no models yet (nothing to take off): both are listed, not failed.
 
+## A wheel off and on
+
+The person (0.8.0): "it seems like the wheels can be unbolted but not removed". With the torque wrench in
+hand, the click did nothing once a wheel's last nut was out. Only empty hands (key 1) could lift a part off,
+and nothing said so, or that the corner had to be jacked clear first. Now, with the wrench or screwdriver in
+hand, once every fixing of a part is out, its line says "Left mouse: take off the ..." and a click lifts it
+off as empty hands do (`UDIWorkshopHands::UseBolts`). Or the line says what stops it: "Jack that corner up
+first", or "Pump the jack higher: her wheel still takes her weight" when it is jacked but not yet clear
+(`UDITeardownComponent::TakeOffRefusal`). Carried back, its place glows and a click puts it on with its nuts
+out, to be done up with the wrench.
+
+Checks: SimTest's "Wheel nuts" takes every road wheel of every machine off and puts it on again (it stays on
+until jacked clear). `Tools/torque_test.ps1` (run by `Tools/release/package.ps1` on every package) plays it
+with the player's own keys on a Ranger: `wheel-stays` (all the nuts out, on the floor, the click leaves it on),
+`wheel-jack`, `wheel-off` (left mouse with the wrench in hand) and `wheel-on`.
+
 ## The name over the ring
 
 The person (1 Dec 2026): "when you have wrench in hand and rollover a green highlight circle it should say
