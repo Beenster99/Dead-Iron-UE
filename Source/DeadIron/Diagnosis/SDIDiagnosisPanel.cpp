@@ -6,6 +6,7 @@
 #include "Diagnosis/SDIFlowChart.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/DIPlayerController.h"
+#include "Manuals/DIManualHands.h"
 #include "GameFramework/Pawn.h"
 #include "InputCoreTypes.h"
 #include "Shed/DIBoardPages.h"
@@ -256,8 +257,18 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 	// What to do once a fault is named: her manual's page, then the board's steps, numbered in orange.
 	auto Steps = [&](const Suspect& S) {
 		if (Sheet.Manual.Page > 0)
-			Line(Words(FString::Printf(TEXT("Workshop manual: page %d%s. The manuals are on the shelf on the west wall."), Sheet.Manual.Page,
+			Line(Words(FString::Printf(TEXT("Workshop manual: page %d%s. The manuals are on the shelf on the west wall, or open it here."), Sheet.Manual.Page,
 				Sheet.Manual.Heading.empty() ? TEXT("") : *(TEXT(" (") + PanelUtf(Sheet.Manual.Heading) + TEXT(")"))), 14, true, &PanelMarker), 8.f);
+		if (Sheet.Manual.Page > 0)
+		{
+			// Straight to the page in her book (Manuals/DIManualHands): this panel closes and the book opens there.
+			const FName BookKind(*T->Kind.ToString().ToLower());
+			const int32 Page = Sheet.Manual.Page;
+			Line(Button(FString::Printf(TEXT("Open her manual at page %d"), Page), [this, BookKind, Page]() {
+				if (UDIDiagnosisHands* H = Hands.Get())
+					if (APawn* P = Cast<APawn>(H->GetOwner())) UDIManualHands::OpenAt(Cast<APlayerController>(P->GetController()), BookKind, Page);
+			}, true, false));
+		}
 		int32 Num = 1;
 		for (const std::string& St : FixSteps(S, Sheet.Manual.Page > 0 ? &Sheet.Manual : nullptr))
 		{
