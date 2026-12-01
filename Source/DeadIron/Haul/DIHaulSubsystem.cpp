@@ -259,6 +259,15 @@ bool UDIHaulSubsystem::IsHome(const ADITruck* Truck) const
 	return H && H->C.Lorry && H->C.Home;
 }
 
+FString UDIHaulSubsystem::WhyNotTaken(ADITruck* Lorry)
+{
+	BuildMembers(true);
+	const int32 I = MemberTrucks.IndexOfByKey(Lorry);
+	if (I == INDEX_NONE) return TEXT("she isn't one of the trucks");
+	UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+	return UTF8_TO_TCHAR(DeadIronSim::DeckTakeWhy(Members, size_t(I), Rec ? Rec->World() : nullptr).c_str());
+}
+
 double UDIHaulSubsystem::RampsOpen(const ADITruck* Lorry) const
 {
 	const UDITruckRamps* R = UDITruckRamps::Of(Lorry);

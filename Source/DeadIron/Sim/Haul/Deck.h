@@ -151,6 +151,9 @@ std::string DeckToggleRamps(std::vector<DeckMember>& M, size_t Lorry);
 // Why the rails won't take truck T onto lorry L's deck ("too heavy for her deck (9.8 t; she takes 8 t)"),
 // or "".
 std::string DeckWhyNot(const DeckMember& L, const DeckMember& T);
+// Why lorry Lorry's rails don't take the truck her winch's hook is on this tick (for the tests' logs),
+// checked as DeckTick checks it; "nothing: she would be taken" when they would.
+std::string DeckTakeWhy(const std::vector<DeckMember>& M, size_t Lorry, const RecoveryWorld* W);
 
 // Once a tick, host, AFTER every truck's steps: ramps move; carried trucks go up and down, are let go,
 // and are placed on the rails; a truck at a foot is taken. The recovery world gives each lorry's winch
