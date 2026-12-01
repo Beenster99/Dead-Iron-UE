@@ -5,7 +5,31 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.8.0 (next build)
+## 0.9.0 (next build)
+
+New since 0.8.0:
+- Blast, prime and paint a part anywhere in the shed: pick it up, hold it up and turn it. The blast
+  and paint rooms are gone. Grit, rust and overspray pile up under the work, and the paint shows rust
+  pits, scoured edges and misty first passes. Priming and painting finish by themselves at 80 %.
+- Wheels come off once their nuts are out (left click with the wrench in hand).
+- The pressure washer is easy to find, sprays on RT, washes where you look, with a lighter mist.
+- Mud streaks show in the game.
+- Prompts show only the tool in hand, and the thing looked at is named at the pointer.
+- Manuals ring the fixing points and say what comes off first.
+- The Carrier: a carried truck stays on the deck and its wheels roll; the battery locker no longer
+  floats on any truck.
+- The fuel tank's sediment trap stands beside the tank, so the fuel line's end can be reached.
+- Open fillers show a hole going down; misted cab glass stays see-through.
+- The fault-finding board's words fit their boxes; the shed roof lamps glow again.
+- Fixes from 0.8.0's checks: dipstick rings drawn properly, the hoist takes a front bumper again.
+
+## 0.8.0 (1 December 2026)
+
+Build 15, from main 52a3080 plus three UE 5.8 compile fixes and a shader cache fix (all on main in
+#343). Exe built 15:00 UK: `G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.8.0\Windows\DeadIronUE-0.8.0.exe`,
+4.9 GB. Gate: start, sound, pit, pad, co-op, smooth, mud, load and push passed. Failed: props
+(dipstick rings grey cubes, #347), hoist (front bumper, #346), bay (test, #344), shop shelf-place
+(test, #345).
 
 New since 0.7.1:
 - The overhead hoist is a travelling bridge that moves on three axes; with several lifting eyes in
