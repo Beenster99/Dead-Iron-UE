@@ -217,7 +217,13 @@ std::vector<FaultDef> MakeFaults()
 		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::RearSeal); }});
 	L.push_back({"headGasketLeak", ESystem::Lubrication, "cylinderHead", 3,
 		"Her head gasket leaks on its oil side: a wet line along the head's joint, brown sludge under the radiator cap.", true, true,
-		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("cylinderHead", "leak", 0.35 + 0.65 * R()); },
+		[](T_& T, F_&, const S_&, const Random& R)
+		{
+			const double A = 0.35 + 0.65 * R();
+			T.SetFault("cylinderHead", "leak", A);
+			// (Found with it: it has been mixing into her water a while, sludge under the cap.)
+			if (T.Systems.Coolant > 0.02) T.Systems.OilInCoolant = std::max(T.Systems.OilInCoolant, 0.25 + 0.5 * A);
+		},
 		[](const T_& T, const F_&, const S_&) { return DeadIronSim::OilLeaks::Amount(T, DeadIronSim::OilLeaks::HeadGasket); }});
 	L.push_back({"radiatorLeak", ESystem::Cooling, "radiator", 2, "The radiator leaks: water drips from under her nose and the level falls, fast once she is hot.", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("radiator", "leak", Between(S.LeakDealt, R())); },

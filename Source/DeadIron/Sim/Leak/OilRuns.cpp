@@ -28,14 +28,22 @@ constexpr double ReachBelow = 0.045;   // a piece's top this far under an edge s
 constexpr double ReachAcross = 0.05;   // oil creeps this far along an underside to a narrower piece
 constexpr double Thin = 0.55;          // a run is this much narrower at its bottom than at its top
 
-// Which face of B a point is on: 0 top, 1 bottom, 2 -x, 3 +x, 4 -z, 5 +z (-1: none).
+// Which face of B a point is on: 0 top, 1 bottom, 2 -x, 3 +x, 4 -z, 5 +z (-1: none). A point on an edge
+// counts as on the side: oil at a joint's rim runs down the side, not across the top.
 int FaceOf(const PieceBox& B, const V3& P)
 {
+	const bool InY = P.y > B.Lo.y - Eps && P.y < B.Hi.y + Eps;
+	const bool InX = P.x > B.Lo.x - Eps && P.x < B.Hi.x + Eps;
+	const bool InZ = P.z > B.Lo.z - Eps && P.z < B.Hi.z + Eps;
+	if (!InX || !InY || !InZ) return -1;
+	if (P.y > B.Lo.y + Eps)
+	{
+		if (std::fabs(P.x - B.Lo.x) < Eps) return 2;
+		if (std::fabs(P.x - B.Hi.x) < Eps) return 3;
+		if (std::fabs(P.z - B.Lo.z) < Eps) return 4;
+		if (std::fabs(P.z - B.Hi.z) < Eps) return 5;
+	}
 	if (std::fabs(P.y - B.Hi.y) < Eps) return 0;
-	if (std::fabs(P.x - B.Lo.x) < Eps) return 2;
-	if (std::fabs(P.x - B.Hi.x) < Eps) return 3;
-	if (std::fabs(P.z - B.Lo.z) < Eps) return 4;
-	if (std::fabs(P.z - B.Hi.z) < Eps) return 5;
 	if (std::fabs(P.y - B.Lo.y) < Eps) return 1;
 	return -1;
 }
@@ -53,25 +61,31 @@ V3 FaceNormal(int F)
 	}
 }
 
-// The nearest point on B's surface to P (and which face).
+// The nearest point on B's sides or underside to P (and which face). Its top only when P is above it: oil
+// that comes out at a joint inside a piece's outline is on its way down a side.
 V3 OntoSurface(const PieceBox& B, V3 P, int* Face)
 {
+	const bool Above = P.y >= B.Hi.y - Eps && P.x > B.Lo.x && P.x < B.Hi.x && P.z > B.Lo.z && P.z < B.Hi.z;
 	P.x = Clamp(P.x, B.Lo.x, B.Hi.x);
 	P.y = Clamp(P.y, B.Lo.y, B.Hi.y);
 	P.z = Clamp(P.z, B.Lo.z, B.Hi.z);
-	const double D[6] = {B.Hi.y - P.y, P.y - B.Lo.y, P.x - B.Lo.x, B.Hi.x - P.x, P.z - B.Lo.z, B.Hi.z - P.z};
 	int F = 0;
-	for (int I = 1; I < 6; ++I)
-		if (D[I] < D[F]) F = I;
-	// (Prefer a side to the bottom: oil on an underside is on its way to a side.)
-	switch (F)
+	if (Above)
+		P.y = B.Hi.y;
+	else
 	{
-	case 0: P.y = B.Hi.y; break;
-	case 1: P.y = B.Lo.y; break;
-	case 2: P.x = B.Lo.x; break;
-	case 3: P.x = B.Hi.x; break;
-	case 4: P.z = B.Lo.z; break;
-	default: P.z = B.Hi.z; break;
+		const double D[6] = {1e9, P.y - B.Lo.y, P.x - B.Lo.x, B.Hi.x - P.x, P.z - B.Lo.z, B.Hi.z - P.z};
+		F = 2;
+		for (int I = 1; I < 6; ++I)
+			if (D[I] < D[F] - 1e-9 && !(I == 1 && D[I] > 0.02)) F = I;
+		switch (F)
+		{
+		case 1: P.y = B.Lo.y; break;
+		case 2: P.x = B.Lo.x; break;
+		case 3: P.x = B.Hi.x; break;
+		case 4: P.z = B.Lo.z; break;
+		default: P.z = B.Hi.z; break;
+		}
 	}
 	if (Face) *Face = F;
 	return P;
@@ -149,39 +163,41 @@ void Flow(const KindOil& K, std::string Part, V3 P, const V3& Down, double Width
 	// Her down along her pieces' faces: across a top face it is D less its up part.
 	const V3 DownH = V3{D.x, 0, D.z};
 	double Walked = 0;
-	for (int Step = 0; Step < 24; ++Step)
+	int F = -1;
+	const PieceBox* B = K.Box(Part);
+	if (B)
 	{
-		const PieceBox* B = K.Box(Part);
-		if (!B) break;
-		int F = FaceOf(*B, P);
+		F = FaceOf(*B, P);
 		if (F < 0) P = OntoSurface(*B, P, &F);
+	}
+	const V3 Start = P;
+	for (int Step = 0; Step < 32 && B; ++Step)
+	{
 		V3 Q = P;
+		int Next = F;
 		if (F == 0)
 		{
 			// Across the top: the way she leans, or (level) to the nearest edge.
 			V3 Dir = Len(DownH) > 0.05 ? Unit(DownH) : V3{};
+			int Edge = -1;
 			if (Len(Dir) < 0.5)
 			{
 				const double E[4] = {P.x - B->Lo.x, B->Hi.x - P.x, P.z - B->Lo.z, B->Hi.z - P.z};
 				const int M = int(std::min_element(E, E + 4) - E);
 				Dir = M == 0 ? V3{-1, 0, 0} : M == 1 ? V3{1, 0, 0} : M == 2 ? V3{0, 0, -1} : V3{0, 0, 1};
 			}
-			// To the box's rim that way.
+			// To the box's rim that way, and over it onto that side.
 			double T = 1e9;
-			if (Dir.x < -1e-6) T = std::min(T, (B->Lo.x - P.x) / Dir.x);
-			if (Dir.x > 1e-6) T = std::min(T, (B->Hi.x - P.x) / Dir.x);
-			if (Dir.z < -1e-6) T = std::min(T, (B->Lo.z - P.z) / Dir.z);
-			if (Dir.z > 1e-6) T = std::min(T, (B->Hi.z - P.z) / Dir.z);
+			if (Dir.x < -1e-6 && (B->Lo.x - P.x) / Dir.x < T) { T = (B->Lo.x - P.x) / Dir.x; Edge = 2; }
+			if (Dir.x > 1e-6 && (B->Hi.x - P.x) / Dir.x < T) { T = (B->Hi.x - P.x) / Dir.x; Edge = 3; }
+			if (Dir.z < -1e-6 && (B->Lo.z - P.z) / Dir.z < T) { T = (B->Lo.z - P.z) / Dir.z; Edge = 4; }
+			if (Dir.z > 1e-6 && (B->Hi.z - P.z) / Dir.z < T) { T = (B->Hi.z - P.z) / Dir.z; Edge = 5; }
+			if (Edge < 0) break;
 			Q = P + Dir * std::max(0.0, T);
-			// (Onto the side it went over.)
-			Q.y = B->Hi.y - Eps * 0.5;
+			Q.y = B->Hi.y;
+			Next = Edge;
 		}
-		else if (F == 1)
-		{
-			// On an underside: it drips here unless a piece below takes it (below).
-			Q = P;
-		}
-		else
+		else if (F >= 2)
 		{
 			// Down a side: her down along the face, to its bottom edge.
 			const V3 N = FaceNormal(F);
@@ -193,7 +209,9 @@ void Flow(const KindOil& K, std::string Part, V3 P, const V3& Down, double Width
 			Q.x = Clamp(Q.x, B->Lo.x, B->Hi.x);
 			Q.z = Clamp(Q.z, B->Lo.z, B->Hi.z);
 			Q.y = B->Lo.y;
+			Next = 1;
 		}
+		// (F == 1, on an underside: it drips here unless a piece below takes it.)
 		const double L = Len(Q - P);
 		if (L > 1e-4)
 		{
@@ -201,35 +219,105 @@ void Flow(const KindOil& K, std::string Part, V3 P, const V3& Down, double Width
 			Walked += L;
 		}
 		P = Q;
-		if (F == 0) continue;   // over the rim: down the side next
+		F = Next;
+		if (F != 1) continue;
 		// At a bottom edge: the piece just under it, if any, takes it on.
-		const PieceBox* Next = nullptr;
+		const PieceBox* Below = nullptr;
 		for (const PieceBox& C : K.Boxes)
 		{
 			if (&C == B || C.Part == "oilFilter") continue;
-			if (C.Hi.y > P.y + 0.01 || C.Hi.y < P.y - ReachBelow) continue;
+			if (C.Hi.y > P.y + 0.025 || C.Hi.y < P.y - ReachBelow) continue;
 			if (FootDist(C, P) > ReachAcross) continue;
-			if (!Next || C.Hi.y > Next->Hi.y) Next = &C;
+			if (!Below || C.Hi.y > Below->Hi.y) Below = &C;
 		}
-		if (!Next) break;
-		Part = Next->Part;
-		if (FootDist(*Next, P) < 1e-6)
-			P = V3{P.x, Next->Hi.y, P.z};   // onto its top
-		else
+		if (Below)
 		{
-			// Creeping along the underside to the narrower piece's side.
-			V3 S = V3{Clamp(P.x, Next->Lo.x, Next->Hi.x), Next->Hi.y - Eps * 0.5, Clamp(P.z, Next->Lo.z, Next->Hi.z)};
-			const double Lc = Len(S - P);
-			if (Lc > 1e-4)
+			const PieceBox* From = B;
+			B = Below;
+			Part = B->Part;
+			if (FootDist(*B, P) < 1e-6)
 			{
-				Out.Segs.push_back({B->Part, P, V3{S.x, P.y, S.z}, Walked, Walked + Lc, Width});
-				Walked += Lc;
+				P = V3{P.x, B->Hi.y, P.z};   // onto its top (or straight on down its side, at its rim)
+				F = FaceOf(*B, P);
+				if (F < 0) F = 0;
 			}
-			P = S;
+			else
+			{
+				// Creeping along the underside to the narrower piece's side.
+				V3 S = V3{Clamp(P.x, B->Lo.x, B->Hi.x), B->Hi.y, Clamp(P.z, B->Lo.z, B->Hi.z)};
+				const double Lc = Len(V3{S.x, P.y, S.z} - P);
+				if (Lc > 1e-4)
+				{
+					Out.Segs.push_back({From->Part, P, V3{S.x, P.y, S.z}, Walked, Walked + Lc, Width});
+					Walked += Lc;
+				}
+				P = S;
+				F = FaceOf(*B, P);
+				if (F < 0 || F == 0) P = OntoSurface(*B, V3{P.x, B->Hi.y - Eps * 2, P.z}, &F);
+			}
+			continue;
 		}
+		// Or a piece it is up against lower down (a leaning bank on her block): on down that one's side.
+		const PieceBox* Beside = nullptr;
+		for (const PieceBox& C : K.Boxes)
+		{
+			if (&C == B || C.Part == "oilFilter") continue;
+			if (C.Lo.y > P.y - 0.01) continue;
+			if (P.x < C.Lo.x - Eps || P.x > C.Hi.x + Eps || P.z < C.Lo.z - Eps || P.z > C.Hi.z + Eps || P.y > C.Hi.y + Eps) continue;
+			if (!Beside || C.Lo.y < Beside->Lo.y) Beside = &C;
+		}
+		if (!Beside) break;
+		B = Beside;
+		Part = B->Part;
+		P = OntoSurface(*B, P, &F);
+	}
+	if (Out.Segs.empty())
+	{
+		// (Out at a piece's underside: a wet patch round where it comes out, dripping from it.)
+		const V3 E = Start + V3{0, -0.005, 0};
+		Out.Segs.push_back({Part, Start, E, 0, Width * 0.5, Width});
+		Walked = Width * 0.5;
 	}
 	Out.Drip = P;
 	Out.Length = std::max(Out.Length, Walked);
+}
+} // namespace OilRunsDetail
+
+namespace OilRunsDetail
+{
+// The lowest of a band's pieces (its oil runs down that one from the joint).
+std::string Lower(const KindOil& K, const std::vector<std::string>& Parts, const std::string& Else)
+{
+	std::string Best = Else;
+	double Y = 1e9;
+	for (const std::string& P : Parts)
+		if (const PieceBox* B = K.Box(P))
+			if (B->Lo.y < Y)
+			{
+				Y = B->Lo.y;
+				Best = P;
+			}
+	return Best;
+}
+// The piece whose box is nearest a point (inside it: 0), not her filter.
+std::string Nearest(const KindOil& K, const V3& P)
+{
+	std::string Best;
+	double Dist = 1e9;
+	for (const PieceBox& B : K.Boxes)
+	{
+		if (B.Part == "oilFilter") continue;
+		const double Dx = std::max({B.Lo.x - P.x, 0.0, P.x - B.Hi.x});
+		const double Dy = std::max({B.Lo.y - P.y, 0.0, P.y - B.Hi.y});
+		const double Dz = std::max({B.Lo.z - P.z, 0.0, P.z - B.Hi.z});
+		const double Dd = Dx * Dx + Dy * Dy + Dz * Dz;
+		if (Dd < Dist - 1e-12)
+		{
+			Dist = Dd;
+			Best = B.Part;
+		}
+	}
+	return Best;
 }
 } // namespace OilRunsDetail
 
@@ -255,7 +343,7 @@ OilRun TraceRun(const KindOil& K, int Leak, const V3& Down)
 		{
 			OilRun One;
 			// (From the joint down the lower piece: the last of BandParts.)
-			Flow(K, S.BandParts.empty() ? S.Part : S.BandParts.back(), At, Down, S.Radius, One);
+			Flow(K, Lower(K, S.BandParts, S.Part), At, Down, S.Radius, One);
 			Each.push_back(std::move(One));
 		}
 		double Longest = 0;
@@ -273,9 +361,9 @@ OilRun TraceRun(const KindOil& K, int Leak, const V3& Down)
 		}
 	}
 	else
-		Flow(K, S.Part == "rearSeal" ? std::string("engine") : S.Part, S.At, Down, S.Radius, R);
-	// (The rear seal's oil comes out at the bottom of the back of the block, under the bellhousing: its
-	// run starts on the block. A filter's run starts on its can.)
+		Flow(K, K.Box(S.Part) ? S.Part : Nearest(K, S.At), S.At, Down, S.Radius, R);
+	// (The rear seal has no box of its own: its oil comes out at the back of her crankcase, under the
+	// bellhousing, and runs on from the piece it comes out on. A filter's run starts on its can.)
 	const double L = std::max(1e-6, R.Length);
 	for (RunSeg& G : R.Segs)
 	{
@@ -322,11 +410,13 @@ void StepOilWet(const OilWetSpec& S, OilWet& W, const std::array<double, OilLeak
 		}
 		else if (W.Fresh[I] > 0 && Hours > 0)
 		{
-			// Dry: what was fresh cakes into grime, from the bottom of the run up.
+			// Dry: what was fresh cakes into grime, from the bottom of the run up. (How far it had reached is
+			// the oil let out since the run was last wiped, Litres.)
 			const double K = std::exp(-Hours / std::max(1e-3, S.AgeHours));
-			W.Grime[I] = std::max(W.Grime[I], W.Fresh[I] * S.GrimeFromFresh * (1 - K) + W.Grime[I] * K);
+			const double Reached = std::max(W.Fresh[I], 1 - std::exp(-W.Litres[I] / std::max(1e-6, S.SoakLitres)));
 			W.Fresh[I] *= K;
-			if (W.Fresh[I] < 0.002) W.Fresh[I] = 0;
+			W.Grime[I] = std::max(W.Grime[I], S.GrimeFromFresh * (Reached - W.Fresh[I]));
+			if (W.Fresh[I] < 0.01) W.Fresh[I] = 0;   // (the last of it is a stain)
 		}
 	}
 }
@@ -383,7 +473,7 @@ bool GrimeOn(const OilWet& W, const std::array<OilRun, OilLeakCount>& Runs, cons
 	return false;
 }
 
-std::string HighestFresh(const KindOil& K, const OilWet& W, const std::array<OilRun, OilLeakCount>& Runs)
+std::string HighestFresh(const KindOil& K, const OilWet& W, const std::array<OilRun, OilLeakCount>& /*Runs*/)
 {
 	// The top of each wet run is its leak's own piece: the highest of those tops.
 	std::string Best;

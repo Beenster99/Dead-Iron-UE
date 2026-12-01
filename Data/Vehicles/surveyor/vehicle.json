@@ -1807,9 +1807,7 @@
     -0.003
    ],
    "bolts": [],
-   "on": [
-    "engine"
-   ],
+   "on": [],
    "under": [
     "gearbox"
    ],

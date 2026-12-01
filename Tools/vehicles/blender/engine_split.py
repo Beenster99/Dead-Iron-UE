@@ -158,9 +158,19 @@ WAYFARER = {
     # (The sump's own top lies inside the crankcase: a cap closes the pan as a tray.)
     "caps": [{"piece": "sump", "pts": [[-0.14, 0.515, -1.5], [0.14, 0.515, -1.5], [0.14, 0.515, -0.95], [-0.14, 0.515, -0.95]], "up": True}],
     "filter": {"at": [0.2, 0.62, -1.3], "axis": [1, 0, 0], "r": 0.045, "h": 0.13},
-    "boxes": {"engine": [[-0.2, 0.5, -1.68], [0.2, 0.82, -0.95]], "sump": [[-0.14, 0.42, -1.5], [0.14, 0.52, -0.95]]},
+    "boxes": {"engine": [[-0.2, 0.5, -1.68], [0.2, 0.82, -0.95]], "sump": [[-0.14, 0.42, -1.5], [0.14, 0.52, -0.95]],
+              # (Her left bank's head and cover lean out at the vee: the boxes round them, for her oil runs.)
+              "cylinderHead": None, "rockerCover": None},
     "head_mass": 32, "cover_mass": 3, "sump_mass": 7,
 }
+
+def _bank_box(xh, ylo, yhi):
+    pts = [_bank_pt(-1, lx, ly, 0) for lx in (-xh, xh) for ly in (ylo, yhi)]
+    return [[min(p[0] for p in pts), min(p[1] for p in pts), _WZ0], [max(p[0] for p in pts), max(p[1] for p in pts), _WZ1]]
+
+
+WAYFARER["boxes"]["cylinderHead"] = _bank_box(0.105, 0.18, 0.255)
+WAYFARER["boxes"]["rockerCover"] = _bank_box(0.1, 0.255, 0.4)
 
 SPEC = {"ranger": RANGER, "carrier": RANGER, "surveyor": RANGER, "scout": SCOUT, "drover": DROVER,
         "colossus": COLOSSUS, "wayfarer": WAYFARER}
@@ -673,7 +683,12 @@ def plan_kind(kind, spec):
     if not os.path.exists(src):
         os.makedirs(os.path.dirname(src), exist_ok=True)
         shutil.copyfile(os.path.join(kd, engine["file"]), src)
-    surfs_by_tag = {s["tag"]: s for s in engine["surfaces"]}
+    # Her engine's surfaces: the block's and those its pieces took from it on an earlier run (not the new
+    # filter's and seal's own).
+    surfs_by_tag = {}
+    for p in [engine] + [q for q in v["parts"] if q["id"] in ("rockerCover", "cylinderHead", "sump")]:
+        for sf in p.get("surfaces", []):
+            surfs_by_tag.setdefault(sf["tag"], sf)
     pieces = split(kind, spec, engine)
     pivot = engine["pivot"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -768,7 +783,9 @@ def plan_kind(kind, spec):
     bm = build_seal(seal_r)
     o = object_from_bm("rearSeal", bm, [STEEL, rubber], (seal_at, [0, 0, -1]))
     e, _, _ = piece_entry("rearSeal", o, r4(seal_at), [STEEL, rubber], fixing="hand", drawn="body", mass=0.3, grip=[0, 0, -0.003],
-                          bolts=[], on=["engine"], under=["gearbox"] if gear else [], open=False, addon=False)
+                          bolts=[], on=[], under=["gearbox"] if gear else [], open=False, addon=False)
+    # (Not "on" her engine: her gearbox is under her engine, so a seal on the engine and under the gearbox
+    # would hold each other in. It comes out once her gearbox is out, as in the workshop manual.)
     entries["rearSeal"] = e
     engine["mass"] = round(whole_mass - sum(entries[k]["mass"] for k in ("rockerCover", "cylinderHead", "sump")), 2)
     # In her parts list straight after her sump plug (drains.py puts it after her engine and its plugs).
@@ -803,7 +820,7 @@ def sources(kind, spec, entries, back_z):
     if ax[1] == 0:
         seal_pt = add(seal_pt, [0, -r, 0])
     out["leaks"]["oilFilter"] = {"part": "oilFilter", "kind": "run", "at": r4(seal_pt), "r": 0.035}
-    if "rockerCover" in B:
+    if spec is not WAYFARER:
         c = B["rockerCover"]
         # The cover's foot at her back corner, on the side away from her filter.
         side = c[0][0] if f["at"][0] > 0 else c[1][0]
@@ -813,8 +830,8 @@ def sources(kind, spec, entries, back_z):
                                         "runs": [r4([h[0][0], h[0][1], (h[0][2] * 2 + h[1][2]) / 3]), r4([h[1][0], h[0][1], (h[0][2] + 2 * h[1][2]) / 3])], "r": 0.025}
     else:
         # (The Wayfarer: her left bank's cover foot and its head's joint, on the bank's outer face.)
-        out["leaks"]["rockerCover"] = {"part": "rockerCover", "kind": "run", "at": r4(_bank_pt(-1, -0.1, 0.26, _WZ1 - 0.08)), "r": 0.03}
-        out["leaks"]["cylinderHead"] = {"part": "cylinderHead", "kind": "run", "at": r4(_bank_pt(-1, -0.1, 0.18, (_WZ0 + _WZ1) / 2)), "r": 0.03}
+        out["leaks"]["rockerCover"] = {"part": "rockerCover", "kind": "run", "at": r4(_bank_pt(-1, -0.1, 0.275, _WZ1 - 0.08)), "r": 0.03}
+        out["leaks"]["cylinderHead"] = {"part": "cylinderHead", "kind": "run", "at": r4(_bank_pt(-1, -0.1, 0.195, (_WZ0 + _WZ1) / 2)), "r": 0.03}
     s = B["sump"]
     out["leaks"]["sump"] = {"part": "sump", "kind": "band", "y": s[1][1], "parts": ["sump", "engine"],
                             "runs": [r4([s[0][0], s[1][1], s[1][2] - 0.05]), r4([s[1][0], s[1][1], (s[0][2] + s[1][2]) / 2]), r4([s[0][0], s[1][1], s[0][2] + 0.08])], "r": 0.02}

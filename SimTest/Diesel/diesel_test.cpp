@@ -105,7 +105,7 @@ int main()
 		SIMTEST_CHECK(T.CanFit("scout", "glow0", &B) == ERefusal::InsteadOn && B == std::vector<std::string>{"plug0"}, "a glow plug: her spark plug is in that hole");
 		SIMTEST_CHECK(T.CanFit("scout", "engineDiesel", &B) == ERefusal::InsteadOn, "the diesel: her own engine is in");
 		// Everything on her engine off, then her engine.
-		for (const char* Id : {"plug0", "plug1", "plug2", "plug3", "carburettor", "fuelPump", "fuelFilter", "charging", "fan", "sumpPlug"})
+		for (const char* Id : {"plug0", "plug1", "plug2", "plug3", "carburettor", "fuelPump", "fuelFilter", "charging", "fan", "sumpPlug", "rockerCover", "cylinderHead", "oilFilter", "sump"})
 			SIMTEST_CHECK(Strip(T, Id) == ERefusal::None, (std::string("off: ") + Id).c_str());
 		for (const DeadIronWorkshop::Place& P : Reg.Places)
 			if (!T.IsGone(P.Id) && !P.Upgrade.empty() && Has(P.On, "engine")) Strip(T, P.Id);

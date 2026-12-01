@@ -644,6 +644,18 @@
      ],
      "metallic": 0,
      "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2569,
+      0.2748,
+      0.2891
+     ],
+     "metallic": 1,
+     "roughness": 0.55
     }
    ],
    "fixing": "bolts",
@@ -1551,9 +1563,7 @@
     -0.003
    ],
    "bolts": [],
-   "on": [
-    "engine"
-   ],
+   "on": [],
    "under": [
     "gearbox"
    ],
@@ -1726,6 +1736,18 @@
      ],
      "metallic": 0,
      "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2569,
+      0.2748,
+      0.2891
+     ],
+     "metallic": 1,
+     "roughness": 0.55
     }
    ],
    "fixing": "bolts",

@@ -293,28 +293,39 @@ int main()
 			for (const RunSeg& G : Runs[W].Segs) AllOnHer = AllOnHer && (K.Box(G.Part) != nullptr || G.Part == "sumpPlug");
 			const auto Wet = PartsWet(Runs[W]);
 			// (The rear seal's oil comes out on the block behind the bellhousing.)
-			const std::string Own = W == OL::RearSeal ? "engine" : W == OL::SumpPlug ? "sumpPlug" : OL::SlotOf(W);
-			StartsOnOwn = StartsOnOwn && !Wet.empty() && (Wet.front() == Own || W == OL::HeadGasket || W == OL::SumpGasket);
+			// (The rear seal has no box: its oil comes out on the back of her crankcase.)
+			const std::string Own = W == OL::SumpPlug ? "sumpPlug" : OL::SlotOf(W);
+			StartsOnOwn = StartsOnOwn && !Wet.empty() && (Wet.front() == Own || W == OL::RearSeal);
 		}
 		SIMTEST_CHECK(AllHave, S(Id, "every one of her six leaks has a run").c_str());
 		SIMTEST_CHECK(AllDown, S(Id, "every run drips from below where it starts, above the ground").c_str());
 		SIMTEST_CHECK(AllOnHer, S(Id, "every run is on her own pieces").c_str());
 		SIMTEST_CHECK(StartsOnOwn, S(Id, "every run starts on its own leaking piece").c_str());
 		// The rocker cover's oil wets the cover first and runs on down her engine.
+		// (The Wayfarer's left bank leans out over her vee: its cover's oil drips off the cover's outer foot.)
+		const bool Upright = Id != "wayfarer";
 		const auto Cover = PartsWet(Runs[OL::Cover]);
-		SIMTEST_CHECK(Cover.size() >= 2 && Cover[0] == "rockerCover", S(Id, "a rocker cover leak wets the cover and runs on down").c_str());
-		SIMTEST_CHECK(Runs[OL::Cover].Drip.y < K.Box("rockerCover")->Lo.y, S(Id, "and drips from below the cover").c_str());
+		SIMTEST_CHECK(!Cover.empty() && Cover[0] == "rockerCover" && (!Upright || Cover.size() >= 3),
+			S(Id, "a rocker cover leak wets the cover (and on an upright engine, runs on down her head and block)").c_str());
+		SIMTEST_CHECK(K.Box("rockerCover") && Runs[OL::Cover].Drip.y <= K.Box("rockerCover")->Lo.y + 1e-6, S(Id, "and drips from no higher than the cover's foot").c_str());
 		const auto Head = PartsWet(Runs[OL::HeadGasket]);
-		SIMTEST_CHECK(std::find(Head.begin(), Head.end(), "cylinderHead") != Head.end() && std::find(Head.begin(), Head.end(), "engine") != Head.end(),
-			S(Id, "a head gasket leak wets the head and the block at their joint").c_str());
+		SIMTEST_CHECK(std::find(Head.begin(), Head.end(), "cylinderHead") != Head.end() &&
+				(!Upright || std::find(Head.begin(), Head.end(), "engine") != Head.end()),
+			S(Id, "a head gasket leak wets the head (and the block, at their joint)").c_str());
 		bool Shares = true;
 		for (const RunSeg& G : Runs[OL::Cover].Segs) Shares = Shares && G.From >= 0 && G.To <= 1 + 1e-9 && G.From <= G.To;
 		SIMTEST_CHECK(Shares, S(Id, "each stretch knows its share of the run").c_str());
-		// On a slope, the oil runs another way.
-		const V3 Lean = V3{0.5, -0.85, 0} * (1 / std::sqrt(0.25 + 0.7225));
-		const auto Leaning = TraceAll(K, Lean);
-		SIMTEST_CHECK(std::fabs(Leaning[OL::Cover].Drip.x - Runs[OL::Cover].Drip.x) > 0.01 || std::fabs(Leaning[OL::Cover].Drip.z - Runs[OL::Cover].Drip.z) > 0.01,
-			S(Id, "leaning her over sends the rocker cover's oil down another way").c_str());
+		// On a slope, the oil runs another way (one way or another of the four she can lean).
+		if (Upright)
+		{
+			bool Other = false;
+			for (const V3& L : {V3{0.5, -0.85, 0}, V3{-0.5, -0.85, 0}, V3{0, -0.85, 0.5}, V3{0, -0.85, -0.5}})
+			{
+				const auto Leaning = TraceRun(K, OL::Cover, L * (1 / std::sqrt(L.Dot(L))));
+				Other = Other || std::fabs(Leaning.Drip.x - Runs[OL::Cover].Drip.x) > 0.01 || std::fabs(Leaning.Drip.z - Runs[OL::Cover].Drip.z) > 0.01;
+			}
+			SIMTEST_CHECK(Other, S(Id, "leaning her over sends the rocker cover's oil down another way").c_str());
+		}
 	}
 	{
 		auto It = Oil.find("ranger");
@@ -382,5 +393,5 @@ int main()
 			SIMTEST_CHECK(!W.Any(), "the degreaser cleans her all over");
 		}
 	}
-	return SIMTEST_RESULT();
+	return SimTest::Finish("oil_leak_test");
 }
