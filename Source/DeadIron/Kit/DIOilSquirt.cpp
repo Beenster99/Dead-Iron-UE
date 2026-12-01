@@ -8,7 +8,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
-#include "Rooms/DIJetFx.h"
+#include "Jet/DIJetFx.h"
 #include "Sound/SoundBase.h"
 
 namespace DIOilSquirtDetail

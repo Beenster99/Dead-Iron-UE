@@ -68,13 +68,17 @@ public:
 	bool HandsEmpty() const { return Tool.IsNone() && !Carried && BusyBy.IsNone(); }
 	// Who has the hands busy with something that is not an item (None: nobody).
 	FName HandsBusyWith() const { return BusyBy; }
+	// Whether Kind can be taken out while the hands are busy (SetHandsBusy's Tools).
+	bool ToolWhileBusy(FName Kind) const { return !BusyBy.IsNone() && BusyTools.Contains(Kind); }
 	const TArray<FDIPacked>& Pack() const { return Packed; }
 	float PackKg() const;
 
 	// ---- host ----
 	// Another area's thing in the hands (a loose part, the winch hook): no tool and nothing can be
-	// taken while it is set, and key 1 calls BusyLetGo so that area can let go of it.
-	void SetHandsBusy(FName By);
+	// taken while it is set, and key 1 calls BusyLetGo so that area can let go of it. Tools: the ones that
+	// can still be taken out with it in the hands (the workshop's part held up to blast, prime or paint:
+	// the sandblaster and the guns); with one of them out, key 1 puts the tool away first.
+	void SetHandsBusy(FName By, const TArray<FName>& Tools = TArray<FName>());
 	void ClearHandsBusy(FName By);
 	FDIBusyLetGo BusyLetGo;
 	// A thing of the world into this player's hands (what they had is put away or down first). False if refused.
@@ -140,6 +144,8 @@ private:
 	TObjectPtr<ADIKitItem> Carried;
 	UPROPERTY(Replicated)
 	FName BusyBy;
+	UPROPERTY(Replicated)
+	TArray<FName> BusyTools;
 	UPROPERTY(ReplicatedUsing = OnRep_Hands)
 	TArray<FDIPacked> Packed;
 	// The oil can squirting (the owner's machine says; the others see it).

@@ -30,7 +30,7 @@ at 80% clean it auto finishes".
 | The actor: plug and lead, gun and hose, jet, coat scrub, flung mud, sounds | `Source/DeadIron/Washer/DIPressureWasher.*` |
 | The hands (left mouse, G) | `Washer/DIWasherHands.*` |
 | The host's wash maps, spawning, the 80% finish | `Washer/DIWashSubsystem.*` |
-| The jet drawn | `Sim/Rooms/Jet` `EJet::Water` (fast, narrow, trailing mist that rises and clears), drawn by `Rooms/ADIJetFx` (`FDIJetAim::bWater`) |
+| The jet drawn | `Sim/Jet/Jet` `EJet::Water` (fast, narrow, trailing mist that rises and clears), drawn by `Jet/ADIJetFx` (`FDIJetAim::bWater`) |
 | Her mud | `UDIMudSubsystem::ScrubAt` (`FMudCoat::Scrub`), `ShedAt` (`FMudFling::Shed`: falls, sticks to nothing) |
 | Her dirt bands | left as they were while washing (`UDIWetSubsystem::HostSoaked` only wets her), `HostHoseDown` at the finish |
 | Sounds (new layers, nothing replaced) | `Tools/washer/make_washer_sounds.py` from Dead Iron's CC0 recordings: `washer_motor_0`, `washer_jet_0`, `washer_splash_0` (loops), `washer_start_0`, `washer_stop_0` |

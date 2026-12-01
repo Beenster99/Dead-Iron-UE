@@ -1230,7 +1230,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 				if (const UDIRoomsSubsystem* Rooms = UDIRoomsSubsystem::Get(this))
 				{
 					const UStaticMeshComponent* PM = L ? L->MeshComponent() : (T ? T->MeshOf(Part) : nullptr);
-					if (PM) Why = DeadIronRooms::Check(Rooms->KindAt(PM->Bounds.Origin), Want.Act);
+					if (PM) Why = DeadIronJet::Check(Rooms->KindAt(PM->Bounds.Origin), Want.Act);
 				}
 			// (And whether the shed's shelf has the primer or paint for a part this size: Shop/DIShopSubsystem.)
 			if (Why.empty())
@@ -1266,7 +1266,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 	const uint8 WantFiring = bLive && bFire ? (Want.Act == DeadIronWorkshop::EAct::Blast ? 2 : 1) : 0;
 	if (WantFiring && WantFiring != Firing)
 	{
-		// The jet's colour, for everyone's drawing of it (Rooms/DIJetFx).
+		// The jet's colour, for everyone's drawing of it (Jet/DIJetFx).
 		FColor C(200, 180, 140);
 		if (Want.Act == DeadIronWorkshop::EAct::Prime) C = FLinearColor(float(DeadIronWorkshop::Palette::Primer().R), float(DeadIronWorkshop::Palette::Primer().G), float(DeadIronWorkshop::Palette::Primer().B)).ToFColor(true);
 		else if (Want.Act == DeadIronWorkshop::EAct::Paint)
@@ -1939,7 +1939,7 @@ bool UDIWorkshopHands::UseHooks(bool bUse)
 	const FString Why = Rooms->HangRefusal(Held, R, H);
 	FVector At, Out;
 	Rooms->HookWorld(R, H, At, Out);
-	const bool bWire = Rooms->RoomOf(R) && Rooms->RoomOf(R)->Room.Hooks[size_t(H)].Kind == DeadIronRooms::EHook::Wire;
+	const bool bWire = Rooms->RoomOf(R) && Rooms->RoomOf(R)->Room.Hooks[size_t(H)].Kind == DeadIronJet::EHook::Wire;
 	if (Why.IsEmpty())
 	{
 		Prompt = FString::Printf(TEXT("Left mouse: hang the %s on the %s   {Drop}: put it down at the square"), *Held->Label(), bWire ? TEXT("wire") : TEXT("wall hook"));

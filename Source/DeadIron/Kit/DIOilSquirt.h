@@ -1,7 +1,7 @@
 // The penetrating oil can's spray, seen and heard (the person, 1 Dec 2026: "penetrating oil needs to squirt
 // oil from the nozzle and make a sound"). Hold left mouse with the can in hand, anywhere: a thin amber jet
-// comes out of the end of its straw where you are looking (Sim/Rooms Jet, EJet::Oil, drawn by
-// Rooms/ADIJetFx) and lands on what it meets, with the can's own sounds (Data/Sounds/Workshop
+// comes out of the end of its straw where you are looking (Sim/Jet Jet, EJet::Oil, drawn by
+// Jet/ADIJetFx) and lands on what it meets, with the can's own sounds (Data/Sounds/Workshop
 // oil_squirt_on_0, the looped oil_squirt_0 while held, oil_squirt_off_0; Tools/workshop/make_oil_sounds.py).
 // The oiling itself (the stop lever, a wheel's studs) is the fix and machine hands' as before: this is
 // what it looks and sounds like, on every machine but a dedicated server.

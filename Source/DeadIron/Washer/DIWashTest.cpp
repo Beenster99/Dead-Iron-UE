@@ -15,7 +15,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Mud/DIMudSubsystem.h"
-#include "Rooms/DIJetFx.h"
+#include "Jet/DIJetFx.h"
 #include "Sim/Mud/MudBody.h"
 #include "Sim/Wet/BodyWet.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -394,7 +394,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (StepAge < 3.0) return;
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
-		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/rooms/ue_rooms.py)"));
+		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/jet/ue_jet.py)"));
 		if (W->Washing() != Truck.Get())
 		{
 			if (StepAge < 6.0) return;

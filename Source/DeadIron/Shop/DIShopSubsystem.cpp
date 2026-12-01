@@ -536,7 +536,7 @@ bool UDIShopSubsystem::CanDeliver(const DeadIronShop::Item& I, FString* Why)
 
 bool UDIShopSubsystem::Lying(const AActor* A)
 {
-	if (const ADILoosePart* L = Cast<ADILoosePart>(A)) return !L->Holder() && !L->Hook() && !L->StowedOn() && !L->IsHung();
+	if (const ADILoosePart* L = Cast<ADILoosePart>(A)) return !L->Holder() && !L->Hook() && !L->StowedOn();
 	if (const ADIKitItem* K = Cast<ADIKitItem>(A)) return !K->Holder() && !K->FittedTo();
 	return false;
 }

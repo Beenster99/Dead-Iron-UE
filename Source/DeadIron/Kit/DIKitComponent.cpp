@@ -62,6 +62,7 @@ void UDIKitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(UDIKitComponent, Tool);
 	DOREPLIFETIME(UDIKitComponent, Carried);
 	DOREPLIFETIME(UDIKitComponent, BusyBy);
+	DOREPLIFETIME(UDIKitComponent, BusyTools);
 	DOREPLIFETIME_CONDITION(UDIKitComponent, Packed, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UDIKitComponent, bSquirt, COND_SkipOwner);
 }
@@ -261,6 +262,12 @@ void UDIKitComponent::UseKey(int32 Key)
 	}
 	if (!BusyBy.IsNone())
 	{
+		// (The workshop's part held up to work on: the sandblaster and the guns come out with it.)
+		if (BusyTools.Contains(Want))
+		{
+			ServerSetTool(Tool == Want ? NAME_None : Want);
+			return;
+		}
 		Say(TEXT("Your hands are full: 1 lets go"));
 		return;
 	}
@@ -604,12 +611,13 @@ bool UDIKitComponent::HostNearTo(const FVector& At) const
 	return O && FVector::DistSquared(O->GetActorLocation(), At) <= FMath::Square(HostNear);
 }
 
-void UDIKitComponent::SetHandsBusy(FName By)
+void UDIKitComponent::SetHandsBusy(FName By, const TArray<FName>& Tools)
 {
 	if (GetOwnerRole() != ROLE_Authority || By.IsNone()) return;
 	if (Carried) HostDropCarried();
 	Tool = NAME_None;
 	BusyBy = By;
+	BusyTools = Tools;
 	OnRep_Hands();
 }
 
@@ -617,11 +625,14 @@ void UDIKitComponent::ClearHandsBusy(FName By)
 {
 	if (GetOwnerRole() != ROLE_Authority || BusyBy != By) return;
 	BusyBy = NAME_None;
+	BusyTools.Reset();
 }
 
 void UDIKitComponent::HostSetTool(FName Kind)
 {
-	if (GetOwnerRole() != ROLE_Authority || !BusyBy.IsNone()) return;
+	if (GetOwnerRole() != ROLE_Authority) return;
+	// (Busy with another area's thing: only the tools it lets come out with it, or putting one away.)
+	if (!BusyBy.IsNone() && !Kind.IsNone() && !BusyTools.Contains(Kind)) return;
 	if (!Kind.IsNone() && !DIKit::IsTool(Kind)) return;
 	if (!Kind.IsNone() && Carried && !HostPackCarried())
 	{
@@ -765,6 +776,14 @@ void UDIKitComponent::ServerEmptyHands_Implementation()
 {
 	if (!BusyBy.IsNone())
 	{
+		// (A tool out with the thing in hand, the workshop's part held up to work on: the tool goes away
+		// first, and the thing is carried again; key 1 again lets go of it.)
+		if (!Tool.IsNone())
+		{
+			Tool = NAME_None;
+			OnRep_Hands();
+			return;
+		}
 		BusyLetGo.Broadcast(BusyBy);
 		return;
 	}

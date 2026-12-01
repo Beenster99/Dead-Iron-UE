@@ -1,6 +1,7 @@
 // A part off a truck, a thing of its own in the world (Dead Iron's LoosePart): carried in someone's hands,
 // lying where it was put down (Unreal's physics: it falls, tips and rests as its mesh and mass say),
-// or hung on a hook (the engine crane's, or the shed's overhead hoist's). It keeps which kind and place it came from (it goes back on only
+// or hung on a hook (the engine crane's, or the shed's overhead hoist's), or held up in someone's hands to
+// blast, prime or paint (Workshop/DIWorkshopHands). It keeps which kind and place it came from (it goes back on only
 // there, Sim/Workshop's rules) and its own paint and rust, so it can be blasted, primed and painted off
 // the truck and goes back on as it was left.
 //
@@ -42,9 +43,11 @@ public:
 	// bSnap: its eye brought to the hook (the engine crane's); else it stays where it is, hung from the hook
 	// on a sling to its eye (the overhead hoist's, which takes hold from a little way off).
 	void HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap = true);
-	// Host: hung on a hook in the blast or paint room (Rooms/DIRoomsSubsystem: Room, its Hook, turned
-	// Turn eighths of a turn), standing still at Where. Picked up again with HostHold.
-	void HostHang(int32 Room, int32 OnHook, uint8 Turn, const FTransform& Where);
+	// Every machine: where it sits in its holder's hands (relative to the holder), when it is held up to
+	// work on (Workshop/DIWorkshopHands, Sim/Workshop/HoldPose.h) or carried again.
+	void SetHeldPose(const FVector& RelLocation, const FQuat& RelRotation);
+	// The middle of its mesh's box in its own frame, and the box's size (cm).
+	void MeshBox(FVector& OutMid, FVector& OutSize) const;
 	// Host: laid on a truck's or trailer's load floor (Cargo/DICargoComponent): fitted to her at World, still
 	// and riding with her, until someone picks it up again (HostHold).
 	void HostStow(AActor* Truck, const FTransform& World);
@@ -75,11 +78,6 @@ public:
 	AActor* Hook() const { return OnHook; }
 	// On a truck's or trailer's load floor (Cargo/DICargoComponent), or null.
 	AActor* StowedOn() const { return OnLoad; }
-	// On a room's hook: which room and hook (-1: not hung), and how far it's been turned (eighths).
-	bool IsHung() const { return HangRoom >= 0 && HangHook >= 0; }
-	int32 HungRoom() const { return HangRoom; }
-	int32 HungHook() const { return HangHook; }
-	uint8 HungTurn() const { return HangTurn; }
 	const FDIPartFinish& Finish() const { return PartFinish; }
 	UStaticMeshComponent* MeshComponent() const { return Mesh; }
 	FString Label() const;
@@ -119,13 +117,6 @@ private:
 	TObjectPtr<AActor> OnHook;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<AActor> OnLoad;
-
-	UPROPERTY(ReplicatedUsing = OnRep_Held)
-	int8 HangRoom = -1;
-	UPROPERTY(ReplicatedUsing = OnRep_Held)
-	int8 HangHook = -1;
-	UPROPERTY(Replicated)
-	uint8 HangTurn = 0;
 
 	UFUNCTION()
 	void OnRep_Mesh();
