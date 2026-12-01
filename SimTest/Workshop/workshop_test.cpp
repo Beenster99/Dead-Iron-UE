@@ -1,6 +1,7 @@
 // The workshop's plain C++: Dead Iron's parts register rules on the real export (Data/Vehicles), the
 // paint and blast finish (Torque Shed's paint job plus blasting), and the spray/blast coverage (Torque
 // Shed's spray job) on a test plate and on a real part's mesh.
+#include <functional>
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -424,8 +425,9 @@ void TorqueTests()
 	SIMTEST_NEAR(W.Target, TorqueWrench::Most, 1e-9, "no higher than its range");
 	W.Set(50.0);
 	int Up = 0;
-	for (TorqueWrench U; U.Target < 350.0; ++Up) U.Up();
-	SIMTEST_CHECK(Up == 35, "50 to a wheel nut's 350 Nm is 35 notches");
+	for (TorqueWrench U; U.Target < 450.0; ++Up) U.Up();
+	SIMTEST_CHECK(Up == 45, "50 to a middling truck's wheel nuts' 450 Nm is 45 notches");
+	SIMTEST_CHECK(TorqueWrench::Most >= 600.0, "it reaches a heavy truck's wheel nuts' 600 Nm");
 	SIMTEST_CHECK(!W.Pull(0.0) && W.Lit() == 0 && W.Display() == "50", "not pulling: the LCD shows the target, no LEDs");
 	SIMTEST_CHECK(!W.Pull(0.6) && W.Lit() == 1, "six tenths through the pull: still running down, one LED");
 	SIMTEST_NEAR(W.Applied, 18.0, 1e-9, "18 Nm read");
@@ -436,10 +438,125 @@ void TorqueTests()
 	W.Release();
 	SIMTEST_CHECK(W.Applied == 0.0 && W.Lit() == 0 && W.Pull(1.0), "let go and pulled again: a new beep");
 
+	SIMTEST_SECTION("Wheel nuts: every road wheel of every machine");
+	{
+		// (The person, 1 Dec 2026: "please add bolts for all of the wheels".) Each kind's wheel nuts, as
+		// real wheels of their size go.
+		const struct { const char* Kind; double Nm; double Af; } Want[] = {
+			{"boxtrailer", 90.0, 0.021}, {"scout", 130.0, 0.021}, {"wayfarer", 130.0, 0.021}, {"ranger", 450.0, 0.030},
+			{"carrier", 450.0, 0.030}, {"surveyor", 450.0, 0.030}, {"drover", 600.0, 0.032}, {"colossus", 600.0, 0.032}};
+		for (const auto& W : Want)
+		{
+			Register K;
+			SIMTEST_CHECK(K.LoadFile(std::string("Data/Vehicles/") + W.Kind + "/vehicle.json"), (std::string(W.Kind) + ": loads").c_str());
+			int Wheels = 0;
+			for (const Place& P : K.Places)
+			{
+				if (P.Wheel < 0) continue;
+				++Wheels;
+				const std::string Of = std::string(W.Kind) + " " + P.Id;
+				SIMTEST_CHECK(P.Fixing == EFixing::Bolts && P.Drawn == EDrawn::Wheel && P.Bolts.size() >= 4, (Of + ": nuts on at least 4 studs").c_str());
+				SIMTEST_NEAR(SpecTorque(P), W.Nm, 1e-9, (Of + ": its nuts' torque").c_str());
+				SIMTEST_NEAR(WheelNutOf(P).AcrossFlats, W.Af, 1e-9, (Of + ": its nuts' size").c_str());
+				SIMTEST_CHECK(SpecTorque(P) <= TorqueWrench::Most, (Of + ": the wrench reaches it").c_str());
+				Teardown Td;
+				Td.Start(K, 0.5);
+				for (int I = 0; I < int(P.Bolts.size()); ++I)
+					SIMTEST_CHECK(Td.TurnBolt(P.Id, I, true, ETool::Spanner) == ERefusal::None, (Of + ": a nut undoes with the torque wrench").c_str());
+				SIMTEST_CHECK(Td.Loose(P), (Of + ": all its nuts off, it is loose").c_str());
+			}
+			SIMTEST_CHECK(Wheels >= 4, (std::string(W.Kind) + ": four or more road wheels").c_str());
+		}
+	}
+
+	SIMTEST_SECTION("Grilles: every machine's comes off, and what comes off first is said");
+	{
+		// (The person, 1 Dec 2026: "grille doesnt come off on the kintail (please check on other vehicles
+		// too)". Its headlamps' screws come out first, with the screwdriver; the torque wrench showed nothing.)
+		std::function<bool(Teardown&, const Register&, const std::string&, int)> Off = [&](Teardown& Td, const Register& K, const std::string& Id, int Depth) -> bool
+		{
+			if (Depth > 12) return false;
+			const Place* P = K.Find(Id);
+			if (!P || Td.IsGone(Id)) return P != nullptr;
+			for (const std::string& W : Td.InTheWay(*P))
+				if (!Off(Td, K, W, Depth + 1)) return false;
+			for (int I = 0; I < int(P->Bolts.size()); ++I)
+				if (!((Td.BoltsOut(Id) >> I) & 1u)) Td.TurnBolt(Id, I, true, ToolFor(*P));
+			return Td.TakeOff(Id, P->Mass > 150.0) == ERefusal::None;
+		};
+		int Grilles = 0;
+		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer"})
+		{
+			Register K;
+			K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json");
+			for (const char* Id : {"grille", "front"})
+			{
+				const Place* G = K.Find(Id);
+				if (!G) continue;
+				++Grilles;
+				const std::string Of = std::string(Kind) + " " + Id;
+				Teardown Td;
+				Td.Start(K, 0.5);
+				const std::string Why = Td.WhyBlocked(Id);
+				const bool bBlocked = Td.CanTurn(Id, ToolFor(*G)) != ERefusal::None;
+				SIMTEST_CHECK(bBlocked == !Why.empty(), (Of + ": blocked exactly when it says why (" + Why + ")").c_str());
+				if (bBlocked)
+				{
+					bool bGrey = false;
+					for (const BoltMark& M : Td.Blocked(ToolFor(*G))) bGrey = bGrey || M.Place == Id;
+					SIMTEST_CHECK(bGrey, (Of + ": its bolts are shown grey to the torque wrench").c_str());
+				}
+				SIMTEST_CHECK(Off(Td, K, Id, 0) && Td.IsGone(Id), (Of + ": comes off once what's in its way is off").c_str());
+			}
+		}
+		SIMTEST_CHECK(Grilles >= 8, "a grille or front panel on every machine but the Sixty and the Thane");
+		Register Wf;
+		Wf.LoadFile("Data/Vehicles/wayfarer/vehicle.json");
+		Teardown Td;
+		Td.Start(Wf, 0.5);
+		SIMTEST_CHECK(Td.WhyBlocked("grille") == "take off the left headlamp and the right headlamp first (screwdriver)",
+			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
+	}
+
+	SIMTEST_SECTION("Mirrors: every cab's are bolted on and come off with the torque wrench");
+	{
+		// (The person, 1 Dec 2026: "mirrors should be bolted on" ... "and made as separate parts (3D blender
+		// asset needed)": Tools/vehicles/blender/mirrors.py, Tools/vehicles/mirrors.py.)
+		for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer"})
+			for (const char* Id : {"mirrorL", "mirrorR"})
+			{
+				Register K;
+				K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json");
+				const Place* M = K.Find(Id);
+				const std::string Of = std::string(Kind) + " " + Id;
+				SIMTEST_CHECK(M != nullptr, (Of + ": a part of its own").c_str());
+				if (!M) continue;
+				SIMTEST_CHECK(M->Fixing == EFixing::Bolts && ToolFor(*M) == ETool::Spanner && M->Bolts.size() >= 2,
+					(Of + ": bolted on (the torque wrench), two bolts or more").c_str());
+				SIMTEST_CHECK(M->Maker == "mirrors" && M->bBoltOut, (Of + ": its Blender model, its bolts' heads facing out of its foot").c_str());
+				SIMTEST_CHECK(SpecTorque(*M) > 0.0 && SpecTorque(*M) <= TorqueWrench::Most, (Of + ": a torque the wrench reaches").c_str());
+				SIMTEST_CHECK(!M->On.empty(), (Of + ": hangs on her cab side, pillar or wing").c_str());
+				Teardown Td;
+				Td.Start(K, 0.5);
+				SIMTEST_CHECK(Td.TakeOff(Id) == ERefusal::BoltsIn, (Of + ": doesn't come off with its bolts in").c_str());
+				for (int I = 0; I < int(M->Bolts.size()); ++I)
+					SIMTEST_CHECK(Td.TurnBolt(Id, I, true, ETool::Spanner) == ERefusal::None, (Of + ": a bolt undoes").c_str());
+				SIMTEST_CHECK(Td.TakeOff(Id) == ERefusal::None, (Of + ": comes off once its bolts are out").c_str());
+				if (!M->On.empty())
+				{
+					// What it stands on doesn't come off while it is on her.
+					Teardown Td2;
+					Td2.Start(K, 0.5);
+					const std::vector<std::string> Way = Td2.InTheWay(*K.Find(M->On[0]));
+					SIMTEST_CHECK(std::find(Way.begin(), Way.end(), std::string(Id)) != Way.end(), (Of + ": comes off before " + M->On[0]).c_str());
+				}
+			}
+	}
+
 	SIMTEST_SECTION("Torque wrench: bolts done up to their torque");
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
-	SIMTEST_NEAR(SpecTorque(*R.Find("wheel0")), 350.0, 1e-9, "wheel nuts 350 Nm");
+	SIMTEST_NEAR(SpecTorque(*R.Find("wheel0")), 450.0, 1e-9, "the Ranger's wheel nuts (M20) 450 Nm");
 	SIMTEST_NEAR(SpecTorque(*R.Find("engine")), 120.0, 1e-9, "engine mounts 120 Nm");
 	SIMTEST_NEAR(SpecTorque(*R.Find("doorL")), 50.0, 1e-9, "a door's hinge bolts (28 kg) 50 Nm");
 	for (const Place& P : R.Places)

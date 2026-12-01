@@ -1,4 +1,5 @@
 #include "Diagnosis/DIDiagnosisHands.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "DeadIron.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
@@ -30,7 +31,7 @@ FString DiagPartTest(FName Tool, bool bHandsEmpty, FName Part)
 {
 	if (Part.IsNone()) return FString();
 	const std::string T = bHandsEmpty ? std::string() : std::string(TCHAR_TO_UTF8(*Tool.ToString()));
-	const char* P = DeadIronDiagnosis::PartTest(T, std::string(TCHAR_TO_UTF8(*Part.ToString())));
+	const char* P = DeadIronDiagnosis::PartTest(T, DIPartIds::Std(Part));
 	return P ? FString(UTF8_TO_TCHAR(P)) : FString();
 }
 
