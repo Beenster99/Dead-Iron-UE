@@ -24,6 +24,7 @@ class APawn;
 class UDIFixComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class UMeshComponent;
 class UStaticMeshComponent;
 class UStaticMesh;
 class USceneComponent;
@@ -66,7 +67,7 @@ private:
 	{
 		EDIServicePoint Point = EDIServicePoint::None;
 		UProceduralMeshComponent* Cap = nullptr;
-		UStaticMeshComponent* Hole = nullptr;
+		UMeshComponent* Hole = nullptr;
 		UStaticMeshComponent* Surface = nullptr;
 		UMaterialInstanceDynamic* SurfaceLook = nullptr;
 		bool bWasOpen = false, bSeen = false;
@@ -78,15 +79,15 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> DipRoot;
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> DipBlade;
+	TObjectPtr<UMeshComponent> DipBlade;
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> DipFilm;
+	TObjectPtr<UMeshComponent> DipFilm;
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> DipBits;   // the notches, then the ring
+	TArray<TObjectPtr<UMeshComponent>> DipBits;   // the notches, then the ring
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> DipOilLook;
 	float DipOut = 0.f, DipWet = 0.f;
-	void BuildDipstick(UStaticMesh* Cube);
+	void BuildDipstick();
 	void DrawDipstick(const FDIFixView& V, float Dt);
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Made;

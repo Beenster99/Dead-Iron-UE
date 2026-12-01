@@ -2,6 +2,7 @@
 // caps drawn on a truck. The person, 2026-11-30: "make the fluid (oil and water) slosh about in the
 // semi-transparent container (same as Torque Shed UE)", and keep a close eye on z-fighting. Run from
 // the repository root (ctest does). Docs/Fix.md "Caps, cans and pouring".
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -215,6 +216,36 @@ int main()
 		SIMTEST_CHECK(Tub.Body.back().Z <= 18.0, "the tub is low enough to slide under a sump");
 		SIMTEST_CHECK(TubWide >= 40.0, "the tub is wide enough to catch what falls from a plug hole");
 		SIMTEST_CHECK(Drum.Spout.Z > Tub.Body.back().Z * 2.0, "the drum stands tall: a tub is tipped into its funnel from above");
+	}
+	SIMTEST_SECTION("The game's own plain shapes (the dipstick, a filler's open neck), not the engine's grey boxes");
+	{
+		// Every triangle faces out (Unreal's front: -(B-A)x(C-A)) from the shape's middle, or its tube's.
+		auto Out = [](const Geo& G, auto Middle) {
+			for (size_t t = 0; t + 2 < G.T.size(); t += 3)
+			{
+				const Vec &A = G.P[size_t(G.T[t])], &B = G.P[size_t(G.T[t + 1])], &C = G.P[size_t(G.T[t + 2])];
+				const Vec U{B.X - A.X, B.Y - A.Y, B.Z - A.Z}, V{C.X - A.X, C.Y - A.Y, C.Z - A.Z};
+				const Vec F{-(U.Y * V.Z - U.Z * V.Y), -(U.Z * V.X - U.X * V.Z), -(U.X * V.Y - U.Y * V.X)};
+				const Vec Mid{(A.X + B.X + C.X) / 3, (A.Y + B.Y + C.Y) / 3, (A.Z + B.Z + C.Z) / 3};
+				const Vec In = Middle(Mid);
+				if (F.X * (Mid.X - In.X) + F.Y * (Mid.Y - In.Y) + F.Z * (Mid.Z - In.Z) <= 0) return false;
+			}
+			return true;
+		};
+		Geo Bx, Cy, Ring;
+		BoxShape(Bx);
+		CylinderShape(24, Cy);
+		TorusShape(2.4, 0.35, 24, 8, Ring);
+		auto Zero = [](const Vec&) { return Vec{0, 0, 0}; };
+		SIMTEST_CHECK(Bx.Triangles() == 12 && Out(Bx, Zero), "the cube: 12 triangles, all facing out");
+		double Most = 0;
+		for (const Vec& P : Bx.P) Most = std::max({Most, std::fabs(P.X), std::fabs(P.Y), std::fabs(P.Z)});
+		SIMTEST_NEAR(Most, 50.0, 1e-9, "the cube is 100 cm, as the engine's");
+		SIMTEST_CHECK(Cy.Triangles() == 24 * 4 && Out(Cy, Zero), "the cylinder: sides and both ends, all facing out");
+		SIMTEST_CHECK(Ring.Triangles() == 24 * 8 * 2 && Out(Ring, [](const Vec& P) {
+			const double R = std::sqrt(P.X * P.X + P.Z * P.Z);
+			return Vec{P.X / R * 2.4, 0, P.Z / R * 2.4};
+		}), "the dipstick's ring: a round tube, all facing out");
 	}
 	return SimTest::Finish("fluids_test");
 }

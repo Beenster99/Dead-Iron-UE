@@ -66,12 +66,32 @@ bool UDIFillerLook::PartGone(EDIServicePoint P) const
 	return false;
 }
 
+namespace
+{
+// The game's own plain shapes (Sim/Kit/Fluids): a 100 cm cube and cylinder like the engine's, and the dipstick's
+// ring (2.4 cm through its tube's middle, a 0.35 cm round tube), built once.
+struct FShapes
+{
+	DeadIronFluid::Geo Box, Cylinder, Ring;
+	FShapes()
+	{
+		DeadIronFluid::BoxShape(Box);
+		DeadIronFluid::CylinderShape(24, Cylinder);
+		DeadIronFluid::TorusShape(2.4, 0.35, 24, 8, Ring);
+	}
+};
+const FShapes& Shapes()
+{
+	static const FShapes S;
+	return S;
+}
+} // namespace
+
 void UDIFillerLook::Build()
 {
 	bBuilt = true;
 	AActor* T = GetOwner();
 	if (!T || !T->GetRootComponent()) return;
-	UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	for (int32 i = 0; i < 3; i++)
 	{
 		FFiller& Fl = Fillers[i];
@@ -85,32 +105,26 @@ void UDIFillerLook::Build()
 			Made.Add(Fl.Cap);
 		}
 		if (CapLook) Made.Add(CapLook);
-		// The open neck: a dark disc just inside its mouth (the radiator's shows its water near the top).
-		UStaticMeshComponent* H = NewObject<UStaticMeshComponent>(T, *FString::Printf(TEXT("FillerNeck%d"), i));
-		H->SetupAttachment(T->GetRootComponent());
-		H->SetUsingAbsoluteScale(true);
-		if (Cyl) H->SetStaticMesh(Cyl);
-		H->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		H->SetCastShadow(false);
+		// The open neck: a dark disc just inside its mouth (the radiator's shows its water near the top). Drawn
+		// as the game's own mesh: the engine's basic shapes count as grey boxes in the release's check.
 		Fl.SurfaceLook = DIFluidDraw::Solid(this, FLinearColor(0.02f, 0.02f, 0.02f));
-		if (Fl.SurfaceLook)
-		{
-			H->SetMaterial(0, Fl.SurfaceLook);
-			Made.Add(Fl.SurfaceLook);
-		}
+		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), Shapes().Cylinder, Fl.SurfaceLook, *FString::Printf(TEXT("FillerNeck%d"), i));
+		if (!H) continue;
+		if (Fl.SurfaceLook) Made.Add(Fl.SurfaceLook);
+		H->SetUsingAbsoluteScale(true);
+		H->SetCastShadow(false);
 		H->SetWorldScale3D(FVector(R * 1.4f / 100.f, R * 1.4f / 100.f, 0.15f / 100.f));
 		H->SetVisibility(false);
-		H->RegisterComponent();
 		Fl.Hole = H;
 		Made.Add(H);
 	}
-	BuildDipstick(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	BuildDipstick();
 }
 
-void UDIFillerLook::BuildDipstick(UStaticMesh* Cube)
+void UDIFillerLook::BuildDipstick()
 {
 	AActor* T = GetOwner();
-	if (!T || !Cube) return;
+	if (!T) return;
 	using namespace DeadIronFix;
 	DipRoot = NewObject<USceneComponent>(T, TEXT("DipstickRoot"));
 	DipRoot->SetupAttachment(T->GetRootComponent());
@@ -120,21 +134,19 @@ void UDIFillerLook::BuildDipstick(UStaticMesh* Cube)
 	// One box of the stick, in the root's frame (cm): its middle, its size (x across the blade, y through
 	// it, z along it), its colour. The sizes step out from the blade to the oil to the notches so no two
 	// faces lie together (the person: keep an eye on z-fighting).
-	auto Box = [&](const TCHAR* Name, const FVector& Mid, const FVector& Size, const FLinearColor& C, UMaterialInstanceDynamic** OutLook = nullptr) {
-		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(T, Name);
-		M->SetupAttachment(DipRoot);
-		M->SetStaticMesh(Cube);
-		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	auto Box = [&](const TCHAR* Name, const FVector& Mid, const FVector& Size, const FLinearColor& C, UMaterialInstanceDynamic** OutLook = nullptr,
+				   const DeadIronFluid::Geo* Shape = nullptr) -> UMeshComponent* {
+		UMaterialInstanceDynamic* Look = DIFluidDraw::Solid(this, C);
+		UProceduralMeshComponent* M = DIFluidDraw::Make(T, DipRoot, Shape ? *Shape : Shapes().Box, Look, Name);
+		if (!M) return nullptr;
 		M->SetCastShadow(false);
 		M->SetRelativeLocation(Mid);
 		M->SetRelativeScale3D(Size / 100.f);
-		if (UMaterialInstanceDynamic* Look = DIFluidDraw::Solid(this, C))
+		if (Look)
 		{
-			M->SetMaterial(0, Look);
 			Made.Add(Look);
 			if (OutLook) *OutLook = Look;
 		}
-		M->RegisterComponent();
 		Made.Add(M);
 		return M;
 	};
@@ -145,17 +157,10 @@ void UDIFillerLook::BuildDipstick(UStaticMesh* Cube)
 	DipOilLook = OilLook;
 	for (const double Up : {Dip::Low, Dip::Full})
 		DipBits.Add(Box(*FString::Printf(TEXT("DipstickNotch%d"), (int32)Up), FVector(0, 0, -L + float(Up)), FVector(1.6f, 0.85f, 0.3f), FLinearColor(0.16f, 0.17f, 0.18f)));
-	// The ring to pull it by (Dead Iron's: orange, 2.4 cm round, in the blade's plane): twelve short bars.
-	const int32 N = 12;
-	const float RingR = 2.4f, Bar = 2.f * PI * RingR / N * 1.08f;
-	for (int32 i = 0; i < N; i++)
-	{
-		const float A = 2.f * PI * (i + 0.5f) / N;
-		UStaticMeshComponent* M = Box(*FString::Printf(TEXT("DipstickRing%d"), i), FVector(FMath::Sin(A) * RingR, 0, RingR - FMath::Cos(A) * RingR), FVector(Bar, 0.7f, 0.7f),
-			FLinearColor(0.85f, 0.59f, 0.16f));
-		M->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(A), 0.f, 0.f));
+	// The ring to pull it by (Dead Iron's: orange, 2.4 cm round, in the blade's plane), its foot at the root.
+	const float RingR = 2.4f;
+	if (UMeshComponent* M = Box(TEXT("DipstickRing"), FVector(0, 0, RingR), FVector(100.f), FLinearColor(0.85f, 0.59f, 0.16f), nullptr, &Shapes().Ring))
 		DipBits.Add(M);
-	}
 	DipRoot->SetVisibility(false, true);
 }
 
