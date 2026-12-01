@@ -15,7 +15,7 @@
 //      Bent   the surface's own bent normal (part frame; mode 1 bends it)
 //      Plane  her up and ground line (WetPlane, 10-13)            Cx, Cy her coat covectors (25-28, 29-32)
 //      Lo, Hi her dirt bands, 25 cm each from her ground line (17-20, 21-24)
-//      Coat   the coat's texel (R thick, G wet, B lumpy, A her band mud washed off here by a pressure washer)  CoatOn 1 where she has a coat
+//      Coat   the coat's texel (R thick, G wet, B lumpy, A her mud washed off here by the pressure washer)  CoatOn 1 where she has a coat
 //      Wet    the water's wet on her here (the wet marks' state x)
 //      Whl    1 on a wheel (35)
 //      Arch   her wheels along her coat box: front, middle (or -1), rear (0..1), and their radius cm (0-3, free on every part but a wheel)
@@ -33,7 +33,7 @@ struct FMudLook
 	float wheel;
 	float b0, b1, b2, b3, b4, b5, b6, b7;
 	float ct, lump;
-	float washed;     // her band mud washed off here (0..1): the pressure washer's jet, where it hit
+	float washed;     // her mud washed off here (0..1): the pressure washer's jet, where it hit (the coat's A)
 	float archF, archM, archR, rad, hubY;
 	float px;         // cm a pixel covers here
 	float spray;      // how much she has been throwing (0..1)
@@ -86,7 +86,7 @@ struct FMudLook
 	// was going there (y, z): out from the nearest wheel on her sides, up elsewhere.
 	float4 Chance(float u, float v)
 	{
-		float c = spray * 0.55 * saturate(1.0 - v / 110.0) * saturate(1.0 - v / 110.0);
+		float c = spray * 0.45 * saturate(1.0 - v / 160.0) * saturate(1.0 - v / 160.0);
 		if (side > 0.5 && alongCm > 1.0 && rad > 1.0)
 		{
 			float best = 1e9;
@@ -109,14 +109,15 @@ struct FMudLook
 			float r = best / rad;
 			// Thickest in a ring just past the tyre (the arch's lip and the panel round it), thinning out
 			// to about three radii; none inside the tyre's own circle.
-			float ring = smoothstep(0.95, 1.12, r) * (1.0 - smoothstep(1.5, 3.1, r));
+			float ring = smoothstep(0.95, 1.12, r) * (1.0 - smoothstep(1.6, 4.2, r));
 			// Driving forward the tread throws its mud up and back: most lands behind each wheel (her rear is
 			// up her along), and a little ahead of it; low down behind it reaches further back.
 			float back = du / max(best, 0.001);
 			float behind = 0.18 + 0.82 * smoothstep(-0.35, 0.55, back);
 			float trail = du > 0.0 ? smoothstep(0.0, rad * 2.2, du) * (1.0 - smoothstep(hubY * 0.6, hubY * 2.2 + 20.0, v)) : 0.0;
 			ring = max(ring * behind, trail * (1.0 - smoothstep(2.0, 4.2, r)) * 0.6);
-			c = max(c * smoothstep(0.95, 1.1, r) * behind, spray * (0.25 + 0.75 * ring) * ring * 1.7);
+			// (And a fine scatter all along her lower panels: the spray of everything she drove through.)
+			c = max(max(c * smoothstep(0.95, 1.1, r) * behind, c * 0.55), spray * (0.25 + 0.75 * ring) * ring * 1.7);
 			float l = max(best, 0.001);
 			return float4(saturate(c), du / l, dv / l, 0.0);
 		}
@@ -272,24 +273,10 @@ struct FMudLook
 	float4 At(float3 p)
 	{
 		float h = dot(up, p) - upW;
-		float dirt = (wheel > 0.5 ? b0 : Band(h)) * (1.0 - washed);
-		// Band mud: a domain-warped noise against the bands' dirt, cut with a crisp edge so it reads as a
-		// layer stuck on rather than a stain; thicker toward the middle of a blotch.
-		float3 w = float3(N(p * 0.021 + float3(1.3, 1.3, 1.3)), N(p * 0.021 + float3(7.9, 7.9, 7.9)), N(p * 0.021 + float3(4.1, 4.1, 4.1)));
-		float3 q = p + (w - float3(0.5, 0.5, 0.5)) * 28.0;
 		// (The finest detail fades to its mean as a pixel grows past it: no speckle far off.)
 		float fine = saturate(1.6 - px * 0.6);
-		float f = N(q * 0.045) * 0.5 + N(q * 0.13 + float3(3.1, 3.1, 3.1)) * 0.3 + lerp(0.5, N(p * 0.42 + float3(5.3, 5.3, 5.3)), fine) * 0.2;
-		float e = saturate(dirt) * 1.7 - (1.0 - f) * 0.8;
-		float edge = max(0.012, px * 0.03);
-		float covB = dirt > 0.0 ? smoothstep(0.0, edge, e) : 0.0;
-		float thickB = saturate(e * 1.8);
-		// The flung coat: its own thickness, ragged by grain (more for globs), edged as crisply.
-		float grain = lerp(0.5, N(p * 0.55 + float3(7.1, 7.1, 7.1)) * 0.6 + N(p * 1.9 + float3(2.3, 2.3, 2.3)) * 0.4, fine);
-		float eC = ct + (grain - 0.5) * (0.08 + 0.22 * lump);
-		float covC = ct > 0.0 ? smoothstep(0.07, 0.07 + max(0.012, px * 0.02), eC) : 0.0;
-		float thickC = saturate((ct - 0.08) * 1.8);
-		// The flicks thrown up from her wheels, on her panels' faces.
+		// Her panel's own place: cm along her and up from her ground line on her sides (where her wheels'
+		// arches are known), else across the face.
 		float u = 0.0;
 		float v = h;
 		if (alongCm > 1.0 && side > 0.5) u = (dot(cy, p) - cyW) * alongCm;
@@ -300,7 +287,54 @@ struct FMudLook
 			u = dot(normalize(t), p);
 			if (abs(dot(up, n)) > 0.7) v = dot(normalize(cross(n, t)), p);
 		}
-		float4 fl = wheel > 0.5 ? float4(0.0, 0.0, 0.0, 0.0) : Flicks(u, v);
+		// Her body mud (0.9: no band). How much mud she carries at this height comes from her replicated dirt
+		// bands; where on her it sits is shaped by her wheels, as on a real truck off a muddy track: packed
+		// in and round the arches, thrown back low behind each wheel, caked along the bottom of her sills,
+		// thinning up her panels in patches, smears and runs, never as a level line. Washed off where the
+		// pressure washer's jet hit (the coat's A).
+		float keep = 1.0 - washed;
+		float amount = saturate((wheel > 0.5 ? b0 : Band(h)) * keep);
+		float muddy = saturate(max(b0, b1) * 1.2) * keep;
+		float shape = 1.0;
+		if (wheel < 0.5)
+		{
+			float sill = (1.0 - smoothstep(0.0, 22.0, h)) * 0.32;
+			if (side > 0.5 && alongCm > 1.0 && rad > 1.0)
+			{
+				float4 hb = Hub(u, v);
+				float r = hb.z / rad;
+				// In the arch (the panel round the tyre and the wheel well behind it) and its lip.
+				// (Most behind the wheel and low down, least over its top: never an even ring.)
+				float l = max(hb.z, 0.001);
+				float arch = (r < 1.0 ? 1.0 : 1.0 - smoothstep(1.0, 1.4, r)) * (0.45 + 0.55 * smoothstep(-0.5, 0.6, hb.x / l)) * (0.55 + 0.45 * (1.0 - smoothstep(-0.3, 0.8, hb.y / l)));
+				// Thrown back low behind the wheel, dying out over three radii.
+				float back = hb.x > 0.0 ? (1.0 - smoothstep(0.0, rad * 3.2, hb.x)) * (1.0 - smoothstep(hubY * 0.5, hubY + rad * 1.5, v)) : 0.0;
+				shape = max(arch, max(back * 0.75, sill));
+			}
+			else shape = (1.0 - smoothstep(3.0, 60.0, h)) * 0.8;
+		}
+		// Patches over half a metre or so, so even her sills are muddier in places than others.
+		float3 w = float3(N(p * 0.021 + float3(1.3, 1.3, 1.3)), N(p * 0.021 + float3(7.9, 7.9, 7.9)), N(p * 0.021 + float3(4.1, 4.1, 4.1)));
+		float3 q = p + (w - float3(0.5, 0.5, 0.5)) * 28.0;
+		float patches = 0.2 + 1.1 * N(q * 0.016 + float3(6.2, 6.2, 6.2)) + 0.4 * N(q * 0.05 + float3(2.6, 2.6, 2.6));
+		float Q = saturate(max(amount * (0.06 + 0.94 * shape), muddy * shape) * patches * patches);
+		// A wheel turns through it all: caked all round, tread and rim, thinner in places.
+		if (wheel > 0.5) Q = saturate(max(amount, muddy) * (0.8 + 0.5 * patches));
+		// Its edge: domain-warped noise, run through with streaks down the panel (runs and smears where wet
+		// mud slid), cut crisply so it reads as mud stuck on rather than a stain.
+		float drip = N(float3(u * 0.9 + 3.3, v * 0.05 + 1.1, 2.7)) * 0.6 + N(float3(u * 2.1 + 8.1, v * 0.13 + 4.4, 5.9)) * 0.4;
+		float f = N(q * 0.045) * 0.42 + N(q * 0.13 + float3(3.1, 3.1, 3.1)) * 0.22 + lerp(0.5, N(p * 0.42 + float3(5.3, 5.3, 5.3)), fine) * 0.2 + drip * 0.16;
+		float e = Q * 1.65 - (1.0 - f) * 0.95;
+		float edge = max(0.012, px * 0.03);
+		float covB = Q > 0.0 ? smoothstep(0.0, edge, e) : 0.0;
+		float thickB = saturate(e * 1.8);
+		// The flung coat: its own thickness, ragged by grain (more for globs), edged as crisply.
+		float grain = lerp(0.5, N(p * 0.55 + float3(7.1, 7.1, 7.1)) * 0.6 + N(p * 1.9 + float3(2.3, 2.3, 2.3)) * 0.4, fine);
+		float eC = ct + (grain - 0.5) * (0.08 + 0.22 * lump);
+		float covC = ct > 0.0 ? smoothstep(0.07, 0.07 + max(0.012, px * 0.02), eC) : 0.0;
+		float thickC = saturate((ct - 0.08) * 1.8);
+		// The flicks thrown up from her wheels, on her panels' faces (washed off with the rest).
+		float4 fl = wheel > 0.5 ? float4(0.0, 0.0, 0.0, 0.0) : Flicks(u, v) * keep;
 		float cov = max(max(covB, covC), fl.x);
 		float thick = max(max(covB * thickB, covC * thickC), fl.x * 0.5);
 		// Relief, cm: a band blotch builds up from its edge and is lumpy; the coat stands as thick as it
