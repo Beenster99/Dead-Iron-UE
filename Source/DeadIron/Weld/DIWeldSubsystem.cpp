@@ -1,4 +1,5 @@
 #include "Weld/DIWeldSubsystem.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Condition/DIConditionShapes.h"
 #include "DeadIron.h"
@@ -66,7 +67,7 @@ const std::vector<DeadIronWeld::Spot>& UDIWeldSubsystem::SpotsOf(FName Kind, FNa
 	static const std::vector<DeadIronWeld::Spot> None;
 	const double Cut = DeadIronWeld::OpenCutOf(F);
 	if (Cut <= 0.0) return None;
-	const auto Key = std::make_tuple(std::string(TCHAR_TO_UTF8(*Kind.ToString())), std::string(TCHAR_TO_UTF8(*Part.ToString())), int(FMath::RoundToInt(Cut * 1000.0)));
+	const auto Key = std::make_tuple(DIPartIds::Std(Kind), DIPartIds::Std(Part), int(FMath::RoundToInt(Cut * 1000.0)));
 	auto It = Kept.find(Key);
 	if (It != Kept.end()) return It->second;
 	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part);

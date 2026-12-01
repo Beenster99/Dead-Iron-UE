@@ -26,6 +26,7 @@
 #include "Components/ActorComponent.h"
 #include "Gear/DICarryPlace.h"
 #include "Sim/Workshop/TorqueWrench.h"
+#include "Sim/Workshop/PartsRegister.h"
 #include "Engine/NetSerialization.h"
 #include "Workshop/DISprayJob.h"
 #include "Workshop/DIWorkshopTypes.h"
@@ -269,6 +270,11 @@ public:
 	const UStaticMeshComponent* TurnHeadMesh() const { return TurnHead; }
 	// The bolt the torque wrench or screwdriver points at now (the checks).
 	int32 AimedBolt() const { return Aimed.Bolt; }
+	// What the fixing pointed at is, as written just above its ring ("" for none): "Front right wheel: wheel
+	// nut". (The person, 1 Dec 2026: "when you have wrench in hand and rollover a green highlight circle it
+	// should say what it is right above the circle (remove this info from the tooltip)".)
+	FString AimedBoltName() const;
+	static FString FixingName(const DeadIronWorkshop::Place& P);
 	// The owner's machine: the part on a truck you look at now (null / None: none). The fault-finding board's
 	// tests read it (Diagnosis/DIDiagnosisHands: a test tool held on one of her parts).
 	UDITeardownComponent* AimedTruck() const { return Aim.Truck.Get(); }

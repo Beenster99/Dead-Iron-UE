@@ -1,4 +1,5 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Vehicle/DIPartIds.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMeshSocket.h"
@@ -32,7 +33,7 @@ namespace DITeardownDetail
 using DeadIronSim::V3;
 using DeadIronWorkshop::ERefusal;
 
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 FName Un(const std::string& S) { return FName(UTF8_TO_TCHAR(S.c_str())); }
 
 // The model's own turn into her frame (ADITruck::BuildModel: every part mesh yawed half round).
@@ -1035,6 +1036,12 @@ FVector NutUp(const UStaticMesh* M)
 	return Up;
 }
 
+// The nut model's scale for a wheel: the model is 27 mm across the flats (Tools/workshop/make_wheel_nut.py),
+// drawn at the real size of her wheels' nuts (a light 4x4's 21 mm, a heavy truck's 32 mm). Sized so, it
+// covers the stud Dead Iron's wheel model has at each bolt (Tools/workshop/wheel_nuts.py --check): drawn
+// smaller (scaled to the stud circle until 1 Dec 2026) it hid inside it, and her wheels showed no nuts.
+float NutScale(const DeadIronWorkshop::Place& P) { return float(DeadIronWorkshop::WheelNutOf(P).AcrossFlats / 0.027); }
+
 // A wheel's studs: the axle's axis in her glTF frame (the coordinate every stud shares), which way is
 // out (its sign), and the studs' circle's radius (m).
 bool WheelStuds(const DeadIronWorkshop::Place& P, int32& OutAxis, double& OutSign, double& OutRadius)
@@ -1098,13 +1105,12 @@ void UDITeardownComponent::ShowNuts()
 			C->RegisterComponent();
 		}
 		C->ClearInstances();
-		// Out along the axle, turned from the nut's own up; sized to the wheel's studs (27 mm across the
-		// flats on a 141 mm stud circle, as the Ranger's).
+		// Out along the axle, turned from the nut's own up; its real size for her wheels (Sim WheelNutOf).
 		DeadIronSim::V3 OutG(0, 0, 0);
 		(Axis == 0 ? OutG.x : (Axis == 1 ? OutG.y : OutG.z)) = Sign;
 		const FVector Out = DIPartShapes::DirToMesh(Kind(), OutG);
 		const FQuat Turn = FQuat::FindBetweenNormals(NutUp, Out);
-		const float Scale = float(FMath::Clamp(Radius / 0.141, 0.4, 1.3));
+		const float Scale = DITeardownNuts::NutScale(P);
 		for (int32 I = 0; I < Count; ++I)
 			if (Want & (1 << I))
 				C->AddInstance(FTransform(Turn, DIPartShapes::ToMesh(Kind(), P.Bolts[size_t(I)]), FVector(Scale)), false);
@@ -1216,7 +1222,7 @@ bool UDITeardownComponent::BoltSeat(FName Part, int32 Bolt, FTransform& OutSeat,
 		(Axis == 0 ? OutG.x : (Axis == 1 ? OutG.y : OutG.z)) = Sign;
 		const FVector Out = T.TransformVectorNoScale(DIPartShapes::DirToMesh(Kind(), OutG)).GetSafeNormal();
 		const FVector At = T.TransformPosition(DIPartShapes::ToMesh(Kind(), P->Bolts[size_t(Bolt)]));
-		const float Scale = float(FMath::Clamp(Radius / 0.141, 0.4, 1.3));
+		const float Scale = DITeardownNuts::NutScale(*P);
 		OutSeat = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Out), At, FVector(Scale));
 		OutHeadModel = OutLooseModel = uint8(DIBoltLook::EModel::WheelNut);
 		return true;

@@ -1,4 +1,5 @@
 #include "Workshop/DIBoltTest.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -201,7 +202,7 @@ bool ADIBoltTest::ReAim(FString& Why)
 	ADICharacter* P = Player();
 	UDITeardownComponent* Td = Teardown();
 	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
-	const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(TCHAR_TO_UTF8(*Part.ToString())) : nullptr;
+	const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(DIPartIds::Std(Part)) : nullptr;
 	UStaticMeshComponent* M = Td ? Td->MeshOf(Part) : nullptr;
 	if (!PC || !Pl || !M)
 	{

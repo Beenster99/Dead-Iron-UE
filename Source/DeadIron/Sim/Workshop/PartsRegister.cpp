@@ -1,6 +1,7 @@
 #include "Workshop/PartsRegister.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "Vehicle/SimJson.h"
 
@@ -278,11 +279,41 @@ uint32_t Teardown::SlackOf(const std::string& Id) const
 double SpecTorque(const Place& P)
 {
 	if (P.Fixing != EFixing::Bolts || P.Bolts.empty()) return 0.0;
-	if (P.Wheel >= 0) return 350.0;
+	if (P.Wheel >= 0) return WheelNutOf(P).Torque;
 	if (P.bEye) return 120.0;
 	if (P.Mass >= 40.0) return 90.0;
 	if (P.Mass >= 10.0) return 50.0;
 	return 25.0;
+}
+
+double StudCircle(const Place& P)
+{
+	if (P.Bolts.size() < 3) return 0.0;
+	double Spread[3] = {0, 0, 0};
+	for (int A = 0; A < 3; ++A)
+	{
+		double Lo = 1e9, Hi = -1e9;
+		for (const V3& B : P.Bolts)
+		{
+			const double V = A == 0 ? B.x : (A == 1 ? B.y : B.z);
+			Lo = std::min(Lo, V);
+			Hi = std::max(Hi, V);
+		}
+		Spread[A] = Hi - Lo;
+	}
+	const int Ax = Spread[0] <= Spread[1] && Spread[0] <= Spread[2] ? 0 : (Spread[1] <= Spread[2] ? 1 : 2);
+	double R = 0.0;
+	for (const V3& B : P.Bolts)
+		R += std::sqrt((Ax == 0 ? 0.0 : B.x * B.x) + (Ax == 1 ? 0.0 : B.y * B.y) + (Ax == 2 ? 0.0 : B.z * B.z));
+	return R / double(P.Bolts.size());
+}
+
+const WheelNut& WheelNutOf(const Place& P)
+{
+	const double R = StudCircle(P);
+	for (const WheelNut& N : WheelNuts)
+		if (R <= N.UpTo) return N;
+	return WheelNuts[sizeof(WheelNuts) / sizeof(WheelNuts[0]) - 1];
 }
 
 uint32_t Teardown::BoltsOut(const std::string& Id) const

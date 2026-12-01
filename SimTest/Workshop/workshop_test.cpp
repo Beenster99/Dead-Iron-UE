@@ -393,8 +393,9 @@ void TorqueTests()
 	SIMTEST_NEAR(W.Target, TorqueWrench::Most, 1e-9, "no higher than its range");
 	W.Set(50.0);
 	int Up = 0;
-	for (TorqueWrench U; U.Target < 350.0; ++Up) U.Up();
-	SIMTEST_CHECK(Up == 35, "50 to a wheel nut's 350 Nm is 35 notches");
+	for (TorqueWrench U; U.Target < 450.0; ++Up) U.Up();
+	SIMTEST_CHECK(Up == 45, "50 to a middling truck's wheel nuts' 450 Nm is 45 notches");
+	SIMTEST_CHECK(TorqueWrench::Most >= 600.0, "it reaches a heavy truck's wheel nuts' 600 Nm");
 	SIMTEST_CHECK(!W.Pull(0.0) && W.Lit() == 0 && W.Display() == "50", "not pulling: the LCD shows the target, no LEDs");
 	SIMTEST_CHECK(!W.Pull(0.6) && W.Lit() == 1, "six tenths through the pull: still running down, one LED");
 	SIMTEST_NEAR(W.Applied, 18.0, 1e-9, "18 Nm read");
@@ -405,10 +406,41 @@ void TorqueTests()
 	W.Release();
 	SIMTEST_CHECK(W.Applied == 0.0 && W.Lit() == 0 && W.Pull(1.0), "let go and pulled again: a new beep");
 
+	SIMTEST_SECTION("Wheel nuts: every road wheel of every machine");
+	{
+		// (The person, 1 Dec 2026: "please add bolts for all of the wheels".) Each kind's wheel nuts, as
+		// real wheels of their size go.
+		const struct { const char* Kind; double Nm; double Af; } Want[] = {
+			{"boxtrailer", 90.0, 0.021}, {"scout", 130.0, 0.021}, {"wayfarer", 130.0, 0.021}, {"ranger", 450.0, 0.030},
+			{"carrier", 450.0, 0.030}, {"surveyor", 450.0, 0.030}, {"drover", 600.0, 0.032}, {"colossus", 600.0, 0.032}};
+		for (const auto& W : Want)
+		{
+			Register K;
+			SIMTEST_CHECK(K.LoadFile(std::string("Data/Vehicles/") + W.Kind + "/vehicle.json"), (std::string(W.Kind) + ": loads").c_str());
+			int Wheels = 0;
+			for (const Place& P : K.Places)
+			{
+				if (P.Wheel < 0) continue;
+				++Wheels;
+				const std::string Of = std::string(W.Kind) + " " + P.Id;
+				SIMTEST_CHECK(P.Fixing == EFixing::Bolts && P.Drawn == EDrawn::Wheel && P.Bolts.size() >= 4, (Of + ": nuts on at least 4 studs").c_str());
+				SIMTEST_NEAR(SpecTorque(P), W.Nm, 1e-9, (Of + ": its nuts' torque").c_str());
+				SIMTEST_NEAR(WheelNutOf(P).AcrossFlats, W.Af, 1e-9, (Of + ": its nuts' size").c_str());
+				SIMTEST_CHECK(SpecTorque(P) <= TorqueWrench::Most, (Of + ": the wrench reaches it").c_str());
+				Teardown Td;
+				Td.Start(K, 0.5);
+				for (int I = 0; I < int(P.Bolts.size()); ++I)
+					SIMTEST_CHECK(Td.TurnBolt(P.Id, I, true, ETool::Spanner) == ERefusal::None, (Of + ": a nut undoes with the torque wrench").c_str());
+				SIMTEST_CHECK(Td.Loose(P), (Of + ": all its nuts off, it is loose").c_str());
+			}
+			SIMTEST_CHECK(Wheels >= 4, (std::string(W.Kind) + ": four or more road wheels").c_str());
+		}
+	}
+
 	SIMTEST_SECTION("Torque wrench: bolts done up to their torque");
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");
-	SIMTEST_NEAR(SpecTorque(*R.Find("wheel0")), 350.0, 1e-9, "wheel nuts 350 Nm");
+	SIMTEST_NEAR(SpecTorque(*R.Find("wheel0")), 450.0, 1e-9, "the Ranger's wheel nuts (M20) 450 Nm");
 	SIMTEST_NEAR(SpecTorque(*R.Find("engine")), 120.0, 1e-9, "engine mounts 120 Nm");
 	SIMTEST_NEAR(SpecTorque(*R.Find("doorL")), 50.0, 1e-9, "a door's hinge bolts (28 kg) 50 Nm");
 	for (const Place& P : R.Places)

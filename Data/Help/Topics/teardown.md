@@ -23,7 +23,7 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 - A **Left mouse** click opens or shuts a panel (bonnet, doors, a boot lid), tips a cab forward (the Drover), and sets a jack under her or takes it away. Once a door's or panel's bolts are out, a **Left mouse** click lifts it off into your hands instead, and the next click puts it down at the orange square ([[carrying]]); **E** still opens and shuts it. **E** opens, shuts, tips and sets too.
 - **Left mouse** or **G** puts down the part you carry at the orange square (**LB + A** on a controller).
 
-**Wheel nuts.** Every wheel is held on by its nuts, drawn on its studs. Undo them one by one with the torque wrench (**2**): each nut comes off the wheel as it's undone, and once they're all off the wheel lifts off. Put the wheel back on and do the nuts up again with **Right mouse**; each one goes back on its stud ([[torque-wrench]]).
+**Wheel nuts.** Every wheel of every truck and trailer is held on by its nuts, drawn on its studs at their real size: small 21 mm nuts on a trailer or a light 4x4, big 30 and 32 mm ones on the lorries. Undo them one by one with the torque wrench (**2**): each nut comes off the wheel as it's undone, and once they're all off the wheel lifts off. Put the wheel back on and do the nuts up again with **Right mouse**; each one goes back on its stud ([[torque-wrench]]).
 
 ## Carrying a part
 

@@ -1,4 +1,5 @@
 #include "Workshop/DITorqueTest.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -22,7 +23,7 @@
 namespace DITorqueTestDetail
 {
 const TCHAR* TestTag = TEXT("torque");
-constexpr double MostSeconds = 150.0;
+constexpr double MostSeconds = 240.0;
 } // namespace DITorqueTestDetail
 
 ADITorqueTest::ADITorqueTest()
@@ -116,9 +117,11 @@ bool ADITorqueTest::FindBolt(FString& Why)
 	// (Her lighter parts first, a door or wing: the ones a person stands at.)
 	for (const DeadIronWorkshop::Place& Pl : R->Places)
 	{
-		const FName N(UTF8_TO_TCHAR(Pl.Id.c_str()));
+		// (A wheel by the name a packaged game gives it: "Wheel0", the engine crane's castor wheel's spelling.
+		// The editor keeps each FName's own spelling, so the test makes the packaged one itself.)
+		const FName N = Pl.Wheel >= 0 ? FName(*FString::Printf(TEXT("Wheel%d"), Pl.Wheel)) : FName(UTF8_TO_TCHAR(Pl.Id.c_str()));
 		const double Want = DeadIronWorkshop::SpecTorque(Pl);
-		if (Want <= 0.0 || Pl.Wheel >= 0 || Td->IsGone(N) || !Td->MeshOf(N)) continue;
+		if (Want <= 0.0 || (Pl.Wheel >= 0) != bWheel || Td->IsGone(N) || !Td->MeshOf(N)) continue;
 		UStaticMeshComponent* M = Td->MeshOf(N);
 		for (int32 B = 0; B < int32(Pl.Bolts.size()); ++B)
 		{
@@ -169,7 +172,7 @@ bool ADITorqueTest::ReAim(FString& Why)
 	ADITruck* T = Truck.Get();
 	UDITeardownComponent* Td = Teardown();
 	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
-	const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(TCHAR_TO_UTF8(*Part.ToString())) : nullptr;
+	const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(DIPartIds::Std(Part)) : nullptr;
 	UStaticMeshComponent* M = Td ? Td->MeshOf(Part) : nullptr;
 	if (!PC || !T || !Pl || !M)
 	{
@@ -267,7 +270,85 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		FString Why;
 		if (!FindBolt(Why)) return Fail(TEXT("aim"), Why);
 		Pass(FString::Printf(TEXT("aim (%s bolt %d, wants %.0f Nm)"), *Part.ToString(), Bolt, Spec));
-		Next();
+		Step = 5;   // (its name over its ring, then slack)
+		StepAge = 0.0;
+		return;
+	}
+	case 5:   // label: the bolt pointed at is named over its ring, not in the line above the hot bar
+	{
+		if (StepAge < 1.0) return;
+		UDITeardownComponent* Td = Teardown();
+		const DeadIronWorkshop::Place* Pl = Td && Td->Reg() ? Td->Reg()->Find(DIPartIds::Std(Part)) : nullptr;
+		if (!Pl) return Fail(TEXT("label"), FString::Printf(TEXT("%s isn't found in her parts"), *Part.ToString()));
+		if (H->AimedBolt() != Bolt)
+		{
+			FString Why;
+			const bool bLined = ReAim(Why);
+			if (StepAge < 3.0) return;
+			return Fail(TEXT("label"), bLined ? FString::Printf(TEXT("the hands point at bolt %d, not %d of %s"), H->AimedBolt(), Bolt, *Part.ToString()) : Why);
+		}
+		const FString Name = H->AimedBoltName(), Want = UDIWorkshopHands::FixingName(*Pl);
+		const FString Label = DIPartShapes::Label(Td->Kind(), Part);
+		if (Name.IsEmpty() || Name != Want) return Fail(TEXT("label"), FString::Printf(TEXT("over its ring: \"%s\", not \"%s\""), *Name, *Want));
+		if (Name.Contains(TEXT("her "), ESearchCase::IgnoreCase) || Label == Part.ToString())
+			return Fail(TEXT("label"), FString::Printf(TEXT("not a readable name: \"%s\" (her label \"%s\")"), *Name, *Label));
+		if (H->PromptNow().Contains(Label, ESearchCase::IgnoreCase))
+			return Fail(TEXT("label"), FString::Printf(TEXT("the line above the hot bar names it as well: %s"), *H->PromptNow()));
+		if (bWheel && Td->NutsDrawn(Part) != NutsWere - 1)
+			return Fail(TEXT("wheel-label"), FString::Printf(TEXT("%d nuts drawn on %s with one of %d out"), Td->NutsDrawn(Part), *Part.ToString(), NutsWere));
+		Pass(FString::Printf(TEXT("%s (\"%s\")"), bWheel ? TEXT("wheel-label") : TEXT("label"), *Name));
+		if (bWheel)
+		{
+			Step = 7;
+			StepAge = 0.0;
+			bTapped = false;
+			return;
+		}
+		Step = 3;   // (on to slack, then pullup)
+		StepAge = 0.0;
+		bTapped = false;
+		return;
+	}
+	case 6:   // wheel: one of her wheel nuts out, stood at
+	{
+		if (StepAge < 1.0) return;
+		bWheel = true;
+		FString Why;
+		if (!FindBolt(Why)) return Fail(TEXT("wheel"), TEXT("no wheel nut: ") + Why);
+		UDITeardownComponent* Td = Teardown();
+		const DeadIronWorkshop::Place* Pl = Td->Reg()->Find(DIPartIds::Std(Part));
+		if (!Pl || Pl->Wheel < 0) return Fail(TEXT("wheel"), FString::Printf(TEXT("%s isn't found as a wheel (her parts spell it %hs)"), *Part.ToString(), Pl ? Pl->Id.c_str() : "?"));
+		if (FMath::Abs(Spec - 450.0) > 0.01) return Fail(TEXT("wheel"), FString::Printf(TEXT("the Ranger's wheel nuts want %.0f Nm, not 450"), Spec));
+		if (FMath::Abs(Td->SpecTorque(Part) - Spec) > 0.01) return Fail(TEXT("wheel"), FString::Printf(TEXT("by the name %s her wheel nuts want %.0f Nm"), *Part.ToString(), Td->SpecTorque(Part)));
+		NutsWere = int32(Pl->Bolts.size());
+		Pass(FString::Printf(TEXT("wheel (%s nut %d of %d out, wants %.0f Nm)"), *Part.ToString(), Bolt, NutsWere, Spec));
+		Step = 5;   // (its name over its ring)
+		StepAge = 0.0;
+		return;
+	}
+	case 7:   // wheel-up: the wheel nut done up to the wheel's torque
+	{
+		UDITeardownComponent* Td = Teardown();
+		if (!Td) return Fail(TEXT("wheel-up"), TEXT("she's gone"));
+		if (StepAge < 0.5) return;
+		if (!bTapped)
+		{
+			bTapped = true;
+			StepAge = 0.5;
+			H->Torque.Set(Spec);
+			BeepsWas = H->WrenchBeeps();
+			Key(EDIKey::AltWork, true);
+			return;
+		}
+		const bool bOut = (Td->BoltsOut(Part) >> Bolt) & 1;
+		if (bOut && StepAge < 0.5 + Td->BoltTime() * 2.5 + 2.0) return;
+		Key(EDIKey::AltWork, false);
+		if (bOut) return Fail(TEXT("wheel-up"), FString::Printf(TEXT("held %.1f s and the wheel nut didn't go in"), StepAge));
+		if ((Td->SlackOf(Part) >> Bolt) & 1) return Fail(TEXT("wheel-up"), TEXT("done up to its torque and still slack"));
+		if (H->WrenchBeeps() <= BeepsWas) return Fail(TEXT("wheel-up"), TEXT("it didn't beep"));
+		if (Td->NutsDrawn(Part) != NutsWere) return Fail(TEXT("wheel-up"), FString::Printf(TEXT("%d of %d nuts drawn"), Td->NutsDrawn(Part), NutsWere));
+		Pass(FString::Printf(TEXT("wheel-up (%.0f Nm, %d nuts drawn)"), Spec, NutsWere));
+		Quit();
 		return;
 	}
 	case 3:   // slack: half its torque, held to the beep
@@ -325,7 +406,9 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		if (H->WrenchBeeps() <= BeepsWas) return Fail(TEXT("pullup"), TEXT("it didn't beep"));
 		if ((Td->BoltsOut(Part) >> Bolt) & 1) return Fail(TEXT("pullup"), TEXT("the bolt came out"));
 		Pass(FString::Printf(TEXT("pullup (%.0f Nm)"), Spec));
-		Quit();
+		Step = 6;   // (on to one of her wheel nuts)
+		StepAge = 0.0;
+		bTapped = false;
 		return;
 	}
 	default: return;

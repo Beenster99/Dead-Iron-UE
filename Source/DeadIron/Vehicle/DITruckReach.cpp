@@ -1,4 +1,5 @@
 #include "Vehicle/DITruckReach.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "DeadIron.h"
 #include "Components/BoxComponent.h"
@@ -51,7 +52,7 @@ bool UDITruckReach::Build(const FVector& BodyLoM, const FVector& BodyHiM)
 		const FBox Local = C->GetStaticMesh()->GetBoundingBox();
 		const FBox InTruck = Local.TransformBy(C->GetRelativeTransform());
 		DeadIronSim::ReachBox R;
-		R.Part = TCHAR_TO_UTF8(*P.Key.ToString());
+		R.Part = DIPartIds::Std(P.Key);
 		const V3 A = DITruckFrame::FromUnreal(InTruck.Min) + Com, B = DITruckFrame::FromUnreal(InTruck.Max) + Com;
 		R.Lo = V3(FMath::Min(A.x, B.x), FMath::Min(A.y, B.y), FMath::Min(A.z, B.z));
 		R.Hi = V3(FMath::Max(A.x, B.x), FMath::Max(A.y, B.y), FMath::Max(A.z, B.z));

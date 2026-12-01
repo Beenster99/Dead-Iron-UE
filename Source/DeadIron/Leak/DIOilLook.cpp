@@ -1,4 +1,5 @@
 #include "Leak/DIOilLook.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -80,7 +81,7 @@ FName PieceAt(const ADITruck* T, FName Part)
 {
 	const KindOil* K = SourcesOf(T);
 	if (!K || Part.IsNone()) return NAME_None;
-	return K->Box(std::string(TCHAR_TO_UTF8(*Part.ToString()))) ? Part : FName();
+	return K->Box(DIPartIds::Std(Part)) ? Part : FName();
 }
 
 bool SetOn(UStaticMeshComponent* C, const ADITruck* T, const PartOilLook& L)

@@ -151,11 +151,11 @@ the kit id stays `spanner` (saves, the shop, the fix hands and the tests all nam
 wrench".
 
 - **The rules** (plain C++, SimTest/Workshop `TorqueTests`): `Sim/Workshop/TorqueWrench.h` is the wrench:
-  a target from 10 to 400 Nm, 5 Nm a notch to 100 then 10, starting at 50; a pull's reading climbs with
+  a target from 10 to 650 Nm, 5 Nm a notch to 100 then 10, starting at 50; a pull's reading climbs with
   the square of how far through the bolt's time it is (running down, then biting); it beeps once on
   reaching the target; one LED a strip at a quarter, two at half, three at three quarters (green), four
   at the target (the fourth red). `SpecTorque(Place)` in PartsRegister is what a place's bolts want: wheel
-  nuts 350, a crane-lifted part's (engine, gearbox) 120, 40 kg and over 90, 10 kg and over 50, else 25;
+  nuts by their size (below), a crane-lifted part's (engine, gearbox) 120, 40 kg and over 90, 10 kg and over 50, else 25;
   screws and parts held by hand none. `Teardown::TurnBolt(..., Nm)` done up with the wrench short of
   `TorqueShort` (0.9) of it leaves the bolt in but **slack** (`Teardown::Slack`, a bit a bolt as
   `Unbolted`); `Teardown::Tighten` pulls a slack bolt up. A slack bolt counts in `AnyLoose` (it rattles),
@@ -211,8 +211,46 @@ Each wheel's studs (its place's `bolts`) carry a nut, `/Game/Workshop/SM_WheelNu
 (`Tools/workshop/make_wheel_nut.py` writes `Data/Workshop/WheelNut/wheel_nut.glb`, a flanged 27 mm hex
 nut; `Tools/ue_build_workshop.py` imports it). `UDITeardownComponent::ShowNuts` draws one instance on
 every stud whose bolt isn't out, on an instanced mesh attached to the wheel (it turns with it), out along
-the axle and sized to the stud circle; one undone with the spanner comes off, done up it goes back on.
-Every machine, from the replicated bolt lists. The part carry check's `nuts` step counts them.
+the axle; one undone with the spanner comes off, done up it goes back on. Every machine, from the
+replicated bolt lists. The part carry check's `nuts` step counts them.
+
+Their size and torque (1 Dec 2026, the person: "please add bolts for all of the wheels", after 0.7.1's
+Wayfarer showed studs but no nuts) go by the wheel's stud circle, as real wheels do: `WheelNuts` in
+`Sim/Workshop/PartsRegister.h` (`WheelNutOf`, `StudCircle`):
+
+| Stud circle radius | Thread | Nut | Torque | Wheels |
+|---|---|---|---|---|
+| up to 65 mm | M12 x 1.5 | 21 mm | 90 Nm | the box trailer |
+| up to 110 mm | M14 x 1.5 | 21 mm | 130 Nm | Scout, Wayfarer |
+| up to 150 mm | M20 x 1.5 | 30 mm | 450 Nm | Ranger, Carrier, Surveyor |
+| over | M22 x 1.5 | 32 mm | 600 Nm | Drover, Colossus |
+
+The nut model is drawn at its nut's real size. Until then it was scaled to the stud circle, which drew the
+Wayfarer's and the Scout's 14 mm across: smaller than the 22 mm stud Dead Iron's wheel model has at each
+bolt, so it hid inside it. The torque wrench reaches 650 Nm for the heavy trucks' nuts.
+
+What made the wrench say "The Wheel1: nothing to undo there": a packaged game keeps one spelling for each
+FName, the first made, and the engine crane's castor wheels are `Wheel0` to `Wheel3`, so her wheels'
+`wheel0` came out as `Wheel0` and the rules (which match ids exactly) found no such part, nor its label.
+The editor keeps each FName's own spelling, so no check run there saw it. Every FName id handed to the
+rules now goes through `Vehicle/DIPartIds` (`DIPartIds::Std`), which gives the spelling the vehicle.json
+files use. The torque check's `wheel` step names her wheel `Wheel0` itself.
+
+`Tools/workshop/wheel_nuts.py --check` (CI, SimTest's workflow): every road wheel of every machine is held
+by four or more nuts on one circle, its nuts' torque is in the wrench's range, the nut drawn covers the
+wheel model's stud, and no Unreal code hands a part's FName to the rules by its own spelling. The Thane runs
+on tracks, and the Sixty's wheels have no models yet (nothing to take off): both are listed, not failed.
+
+## The name over the ring
+
+The person (1 Dec 2026): "when you have wrench in hand and rollover a green highlight circle it should say
+what it is right above the circle (remove this info from the tooltip) - this helps with rapid inspection of
+items". With the torque wrench or screwdriver on a fixing, its name is written just above its ring, in the
+ring's colour (green to undo, amber to do up, red slack): the part's readable label and what holds it,
+"Front left wheel: wheel nut", "Driver's door: bolt" (`UDIWorkshopHands::FixingName`, drawn in
+`DrawBoltLights`). The line above the hot bar then leaves the name out ("1 of 4 bolts out, 50 Nm   Left
+mouse: undo this one"), and the look line at the bottom isn't shown while a fixing is pointed at. The
+torque check's `label` and `wheel-label` steps read it.
 
 ## Bolts you can see, and the bolt that falls
 

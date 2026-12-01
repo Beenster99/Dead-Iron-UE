@@ -180,10 +180,35 @@ enum class ERefusal : uint8_t
 
 const char* RefusalText(ERefusal R);
 ETool ToolFor(const Place& P);
-// The torque a place's bolts are done up to (Nm; 0 for screws and what comes off by hand): wheel nuts
-// 350, an engine's or gearbox's mounts (on a crane's hook) 120, a heavy part's 90, a middling one's 50, a
-// light one's 25. A bolt done up to less than TorqueShort of it is still in, but slack (Teardown::Slack).
+// The torque a place's bolts are done up to (Nm; 0 for screws and what comes off by hand): a road wheel's
+// nuts their WheelNutOf torque, an engine's or gearbox's mounts (on a crane's hook) 120, a heavy part's 90,
+// a middling one's 50, a light one's 25. A bolt done up to less than TorqueShort of it is still in, but
+// slack (Teardown::Slack).
 double SpecTorque(const Place& P);
+
+// A road wheel's nuts (the person, 1 Dec 2026: "please add bolts for all of the wheels"), by the size of
+// its studs' circle, as real wheels go: a trailer's and a light 4x4's small nuts, a middling truck's M20
+// and a heavy one's M22. Drawn by the game (Workshop/DITeardownComponent: ShowNuts) at AcrossFlats; done
+// up with the torque wrench to Torque. Tools/workshop/wheel_nuts.py --check reads this table too.
+struct WheelNut
+{
+	double UpTo;          // m: the stud circle's radius it is for, up to (the last row takes the rest)
+	const char* Thread;   // the stud's thread
+	double AcrossFlats;   // m, the nut's spanner size
+	double Torque;        // Nm
+};
+// WHEEL_NUTS_BEGIN
+constexpr WheelNut WheelNuts[] = {
+	{0.065, "M12 x 1.5", 0.021, 90.0},    // a trailer's
+	{0.110, "M14 x 1.5", 0.021, 130.0},   // a light 4x4's (the Scout, the Wayfarer)
+	{0.150, "M20 x 1.5", 0.030, 450.0},   // a middling truck's (the Ranger, the Carrier, the Surveyor)
+	{9.000, "M22 x 1.5", 0.032, 600.0},   // a heavy truck's (the Drover, the Colossus)
+};
+// WHEEL_NUTS_END
+// The radius of a wheel's stud circle (m; 0 for a place with fewer than three bolts): the bolts' mean
+// distance from the axle, which runs along the axis they are spread least on.
+double StudCircle(const Place& P);
+const WheelNut& WheelNutOf(const Place& P);
 constexpr double TorqueShort = 0.9;
 
 // A bolt (or screw) that can be turned now with the tool in hand: for the hands' highlights.

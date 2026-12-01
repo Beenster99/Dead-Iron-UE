@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Vehicle/DIPartIds.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "GameFramework/PlayerState.h"
 #include "Game/DISoundReach.h"
@@ -50,7 +51,7 @@ namespace DIWorkshopHandsDetail
 {
 using namespace DeadIronWorkshop;
 
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 FString Un(const char* S) { return UTF8_TO_TCHAR(S); }
 
 const TCHAR* ToolName(EDIWorkTool T)
@@ -128,6 +129,20 @@ bool EyeOf(FName Kind, FName Part, const FTransform& T, FVector& Out)
 }
 
 FString TruckLabel(const UDITeardownComponent* T, FName Part) { return T ? DIPartShapes::Label(T->Kind(), Part) : Part.ToString(); }
+
+// A dark copy under the words and then the words, centred on X with their foot at Y: read on any paint.
+void DrawLabel(UCanvas* Canvas, const FString& Text, float X, float Y, const FLinearColor& Col)
+{
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	if (!Canvas || !Font || Text.IsEmpty()) return;
+	float W = 0.f, H = 0.f;
+	Canvas->TextSize(Font, Text, W, H);
+	const float L = X - W * 0.5f, T = Y - H;
+	Canvas->SetDrawColor(FColor(0, 0, 0, 220));
+	Canvas->DrawText(Font, Text, L + 1.5f, T + 1.5f);
+	Canvas->SetDrawColor(Col.ToFColor(true));
+	Canvas->DrawText(Font, Text, L, T);
+}
 } // namespace DIWorkshopHandsDetail
 using namespace DIWorkshopHandsDetail;
 
@@ -721,6 +736,9 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		Prompt += WrenchLine;
 		return;
 	}
+	// (Pointing at one: its name is written over its ring, DrawBoltLights, so not here as well.)
+	Prompt.RemoveFromStart(FString::Printf(TEXT("The %s: "), *Label));
+	if (Prompt.Len()) Prompt[0] = FChar::ToUpper(Prompt[0]);
 	const bool bIsOut = (Mask >> Bolt) & 1;
 	const bool bSlack = !bIsOut && ((Short >> Bolt) & 1);
 	Aimed.Truck = T;
@@ -1331,6 +1349,24 @@ void UDIWorkshopHands::DrawHoop(UCanvas* Canvas, const FVector2D& Mid, float R, 
 		}
 }
 
+FString UDIWorkshopHands::FixingName(const DeadIronWorkshop::Place& P)
+{
+	FString Part = UTF8_TO_TCHAR(P.Label.c_str());
+	if (Part.IsEmpty()) Part = UTF8_TO_TCHAR(P.Id.c_str());
+	Part.RemoveFromStart(TEXT("her "), ESearchCase::IgnoreCase);
+	const TCHAR* What = P.Wheel >= 0 ? TEXT("wheel nut") : (P.Fixing == DeadIronWorkshop::EFixing::Screws ? TEXT("screw") : TEXT("bolt"));
+	FString S = FString::Printf(TEXT("%s: %s"), *Part, What);
+	if (S.Len()) S[0] = FChar::ToUpper(S[0]);
+	return S;
+}
+
+FString UDIWorkshopHands::AimedBoltName() const
+{
+	const UDITeardownComponent* T = Aimed.Truck.Get();
+	const DeadIronWorkshop::Place* Pl = T && Aimed.Bolt >= 0 ? DIPartShapes::PlaceOf(T->Kind(), Aimed.Part) : nullptr;
+	return Pl ? FixingName(*Pl) : FString();
+}
+
 void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 {
 	if (Lights.Num() == 0) return;
@@ -1364,6 +1400,9 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 				Canvas->SetDrawColor(Col.ToFColor(true));
 				Canvas->DrawText(GEngine->GetMediumFont(), Want, Mid.X + R * 1.6f + 10.f, Mid.Y - 9.f);
 			}
+			// What it is, just above its ring, in its ring's colour (green, amber or red): looked over quickly
+			// one fixing after another. The line above the hot bar no longer names it.
+			DrawLabel(Canvas, FixingName(*Pl), Mid.X, Mid.Y - R * 1.6f - 8.f, Col);
 		}
 		else DrawHoop(Canvas, Mid, R, 3.5f, Col);
 	}
