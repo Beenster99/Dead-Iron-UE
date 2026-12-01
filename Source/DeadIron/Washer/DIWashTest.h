@@ -5,8 +5,12 @@
 //   washer   the wash bay upgrade granted: a washer stands with the machine, its 3-pin plug on its hook, its gun in
 //            its holster, its plug, gun and sounds loaded; a ranger brought up in front of it, muddy (her bands and
 //            her coat)
+//   find     looked at anywhere on its body unplugged it offers its plug (with power, its gun); a look a hand's breadth off
+//            the plug or the gun still finds them
 //   nopower  the gun taken from the holster (hands busy); the trigger held unplugged: no jet
 //   plug     the plug taken and put into a wall socket: power
+//   aim      stood close, the look on her side 1.05 m up: the jet meets her there, and 2 s of it takes the mud off
+//            there and not 0.3 m up her (0.8.0: it washed her wheels)
 //   jet      the trigger held on her side: the jet runs (the motor drawing RunW), drawn as streaks with a mist cloud,
 //            it meets her, her coat comes off where it hits and the mud is thrown off her
 //   clean    her sides and ends swept with the jet, a little at a time: her clean share rises; at 80% the rest
@@ -46,6 +50,9 @@ private:
 	double CoatAtStart = 0.0;
 	int32 LastPct = 0;
 	bool bSawMist = false, bSawMud = false, bSawCoatOff = false;
+	// The aim step: where the look met her up her side and low down, and the mud daubed there.
+	FVector AimAt = FVector::ZeroVector, AimN = FVector::ZeroVector, LowAt = FVector::ZeroVector, LowN = FVector::ZeroVector;
+	double AimThick0 = 0.0, LowThick0 = 0.0;
 
 	ADICharacter* Player() const;
 	UDIWasherHands* Hands() const;
@@ -58,6 +65,8 @@ private:
 	void LookAt(const FVector& At);
 	// A point on her in her design frame (m: x across, y up, z along) in the world.
 	FVector OnHer(double X, double Y, double Z) const;
+	// Looking at At, whether the washer's hands offer W's gun (bWantGun) or its plug; empty if so, else why not.
+	FString Finds(ADIPressureWasher* W, const FVector& At, bool bWantGun);
 	double CoatNow() const;
 	// One frame of the sweep: the player stood off her side, the look on the next point of a zigzag down her, the
 	// trigger's word sent as held left mouse sends it. False when the side is done.

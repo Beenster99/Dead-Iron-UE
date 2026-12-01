@@ -76,7 +76,9 @@ void UDIWasherHands::Local(float Dt)
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	if (!PC || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
-	const bool bWorkDown = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work);
+	// (The gun's trigger: Work held, or Spray: the same left mouse, and RT on a pad.)
+	const bool bWorkDown = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work) || FDIKeys::Down(PC, EDIKey::Spray) ||
+						   FDIKeys::PadDown(PC, EDIKey::Spray);
 	const bool bLetGoJust = FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop);
 	if (ADIPressureWasher* W = PlugInHand())
 	{
@@ -103,7 +105,7 @@ void UDIWasherHands::Gunning(ADIPressureWasher* W, bool bWorkJust, bool bWorkDow
 		ServerHolster();
 		return;
 	}
-	const FString Key = FDIPrompts::Key(EDIKey::Work);
+	const FString Key = FDIPrompts::Key(EDIKey::Spray);
 	const FString Back = TEXT("{Drop}: put the gun back in its holster");
 	if (!W->HasPower())
 	{
@@ -200,17 +202,13 @@ void UDIWasherHands::HoldingPlug(ADIPressureWasher* W, APlayerController* PC, bo
 	else if (bLetGoJust) ServerCoil(W);
 }
 
-bool UDIWasherHands::AtWasher(APlayerController* PC, bool bWorkJust)
+ADIPressureWasher* UDIWasherHands::LookedAt(const FVector& Eye, const FVector& Dir, bool& bGun, float& Dist) const
 {
-	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	UWorld* W = GetWorld();
-	FVector Eye;
-	FRotator Look;
-	PC->GetPlayerViewPoint(Eye, Look);
-	const FVector Dir = Look.Vector();
+	bGun = false;
+	if (!W) return nullptr;
 	// The washer's plug or its gun, whichever the look passes nearest to first (each a hand's breadth round).
 	ADIPressureWasher* Best = nullptr;
-	bool bGun = false;
 	float BestD = Reach;
 	for (TActorIterator<ADIPressureWasher> It(W); It; ++It)
 	{
@@ -233,6 +231,39 @@ bool UDIWasherHands::AtWasher(APlayerController* PC, bool bWorkJust)
 			bGun = I == 1;
 		}
 	}
+	// Nothing that close: the look on the washer's body anywhere offers what's wanted next (0.8.0: the plug and
+	// the gun were hard to find). Unplugged with its plug on the hook, the plug; else the gun in its holster.
+	if (!Best)
+		for (TActorIterator<ADIPressureWasher> It(W); It; ++It)
+		{
+			if (!It->IsInUse()) continue;
+			int32 Pick = -1;
+			if (!It->HasPower() && It->PlugAt() == uint8(DeadIronLights::EPlugAt::Coiled)) Pick = 0;
+			else if (!It->GunHolder()) Pick = 1;
+			if (Pick < 0) continue;
+			const FVector Body = It->OnMachine(FVector(0.0, BodyMidM, 0.0));
+			const float Along = float(FVector::DotProduct(Body - Eye, Dir));
+			if (Along <= 0.f || Along > Reach) continue;
+			if (FVector::Dist(Eye + Dir * Along, Body) > BodyGrab) continue;
+			// (Counted from its face, not its middle, so the washer's own hands win the look over the shed's.)
+			if (Along - 30.f >= BestD) continue;
+			BestD = FMath::Max(5.f, Along - 30.f);
+			Best = *It;
+			bGun = Pick == 1;
+		}
+	if (Best) Dist = BestD;
+	return Best;
+}
+
+bool UDIWasherHands::AtWasher(APlayerController* PC, bool bWorkJust)
+{
+	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	bool bGun = false;
+	float BestD = Reach;
+	ADIPressureWasher* Best = LookedAt(Eye, Look.Vector(), bGun, BestD);
 	if (!Best) return false;
 	if (K)
 	{

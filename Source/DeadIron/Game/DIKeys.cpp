@@ -74,6 +74,8 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("HotPrev"), TEXT("Hot bar: last thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
 	{TEXT("Lie"), TEXT("Lie down on your back (on the creeper you look at or stand over), again to get up"), F, Walk, {EKeys::Z, EKeys::L}, {LB_(Gamepad_RightThumbstick), NO_}},
 	{TEXT("Push"), TEXT("Push the vehicle you face (her handbrake off: walk into her), again to stop"), F, Walk, {EKeys::P, FKey()}, {LB_(Gamepad_Special_Right), NO_}},
+	// (The gun's trigger: the left mouse as Work is, and RT on a pad, a trigger for a trigger. Work sprays too.)
+	{TEXT("Spray"), TEXT("Pressure washer gun in hand: spray (hold)"), F, Hands, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("Throttle"), TEXT("Accelerator"), D, Driving, {EKeys::W, EKeys::Up}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("Brake"), TEXT("Brake"), D, Driving, {EKeys::S, EKeys::Down}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("SteerLeft"), TEXT("Steer left"), D, Driving, {EKeys::A, EKeys::Left}, {NO_, NO_}},
@@ -304,7 +306,7 @@ FString FDIKeys::Clash(EDIKey A)
 	// Dead Iron's own pair: on foot A both works and opens (its "use" was one button).
 	// And the winch's control box shares the triggers with the hoist remote in hand (never both in use).
 	// And the D-pad up: the range in the cab, the view from behind her nearer outside (the person, 30 Nov 2026).
-	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser"};
+	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray"};
 	const std::string Other = DeadIronFront::Clash(All, (size_t)A, Allowed);
 	if (Other.empty()) return FString();
 	for (int32 I = 0; I < (int32)EDIKey::Count; ++I)

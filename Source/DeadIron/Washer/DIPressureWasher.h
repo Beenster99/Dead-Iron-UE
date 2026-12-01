@@ -108,6 +108,9 @@ public:
 	// Host: the trigger held a moment more (each word from the hands keeps it running SprayHold).
 	void HostSpray();
 	// Where the jet from Nozzle along Dir meets something within its reach (this machine's view).
+	// Where the holder's look meets (the middle of their screen): where the jet is aimed, and what it washes
+	// (0.8.0: worked out from the nozzle, low at the hip, the jet washed below the look: her wheels).
+	FDIWasherHit AimHit() const;
 	FDIWasherHit JetHit(const FVector& From, const FVector& Dir) const;
 	// The truck being washed and how clean she is (0..100), as the host has it.
 	ADITruck* Washing() const { return Target; }

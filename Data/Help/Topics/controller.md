@@ -40,6 +40,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LB + Y** | Second work: let the jack down, do a bolt back up (held) |
 | **LB + RB** | Take, hook on or hand over the winch hook; hook a part on the crane |
 | **RT** | At the winch's control box: wind in (held) |
+| **RT** | Pressure washer gun in hand: spray (held) |
 | **LT** | At the winch's control box: pay out (held) |
 | **LB + D-pad up** | Backpack open / closed (D-pad left / right picks, A takes it) |
 | **Menu** | The menu |
