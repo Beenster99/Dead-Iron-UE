@@ -1,10 +1,13 @@
 #include "Fix/DIFixTest.h"
+#include "Fix/DIBatteryLocker.h"
+#include "Sim/Fix/Locker.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIFillerCap.h"
 #include "Fix/DIFillerLook.h"
+#include "Sim/Fix/Dipstick.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixSubsystem.h"
@@ -17,6 +20,7 @@
 #include "Kit/DIFluidCan.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -285,6 +289,85 @@ void ADIFixTest::HostPlace()
 	Put(GuestPawn(), FVector(210.f, -60.f, 0.f));
 }
 
+void ADIFixTest::MeterOnBatteries(const FString& Tag)
+{
+	// Her battery locker drawn, its door dropping open, the meter's probes on her terminals and its screen
+	// reading her volts live; looked away, "0.0", and the door shut again (the person, 1 Dec 2026: "the meter
+	// seems to show 12.6 v all the time and doesnt respond"; "make the battery locker door open and shut so
+	// that I can see the battery and the terminals"). The host stands by her locker and looks at her terminals.
+	TSharedRef<FTransform> Was = MakeShared<FTransform>();
+	Call(Tag + TEXT(":locker-open"), [this, Was]() {
+		APawn* P = HostPawn();
+		*Was = P->GetActorTransform();
+		FVector Term;
+		if (!Fix()->PointAt(EDIServicePoint::Terminals, Term)) return;
+		// (A metre out from her side, on the ground, beside the locker.)
+		const ADITruck* T = TheTruck();
+		const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Term).X >= 0.0 ? 1.0 : -1.0);
+		FVector At = Term + Out * 95.f;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestLocker), false);
+		Q.AddIgnoredActor(T);
+		Q.AddIgnoredActor(P);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 95);
+		P->TeleportTo(At, (-Out).Rotation(), false, true);
+		UDIFixHands* H = P->FindComponentByClass<UDIFixHands>();
+		H->ServerCap_Implementation(Fix(), EDIServicePoint::Locker, true);
+		UDIKitComponent::Of(P)->ServerSetTool(TEXT("multimeter"));
+	});
+	Add(Tag + TEXT(":locker-open"), [this, Tag](float) {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		if (!L || !Fix()->View().bLocker || L->DoorOpen() < 1.f) return false;
+		if (!L->Drawn()) Fail(Tag + TEXT(":locker-drawn"), TEXT("her battery locker isn't drawn (SM_LockerBox, SM_LockerDoor, SM_LockerBatteries: Tools/tools/ue_import_tools.py)"));
+		else Pass(FString::Printf(TEXT("%s:locker-open (its door down %.0f degrees)"), *Tag, L->DoorDegrees()));
+		return true;
+	}, 5.f);
+	// Looked at her terminals: the hands find them, the probes go on, the screen reads her.
+	Add(Tag + TEXT(":meter-aim"), [this](float) {
+		APawn* P = HostPawn();
+		APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+		FVector Term, Eye;
+		FRotator Rot;
+		if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
+		PC->GetPlayerViewPoint(Eye, Rot);
+		PC->SetControlRotation((Term - Eye).Rotation());
+		return Hands()->Aimed() == EDIServicePoint::Terminals;
+	}, 5.f);
+	Wait(0.4f);
+	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		const FString Want = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(true, double(Fix()->View().Volts)).c_str());
+		FVector Plus;
+		if (Hands()->Aimed() != EDIServicePoint::Terminals) Fail(Tag + TEXT(":meter-reads"), TEXT("looking at her terminals, the hands don't find them"));
+		else if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
+		else if (Hands()->MeterLcd() != Want) Fail(Tag + TEXT(":meter-reads"), FString::Printf(TEXT("the meter reads %s, her batteries are at %s"), *Hands()->MeterLcd(), *Want));
+		else if (!L || !L->ProbesShown()) Fail(Tag + TEXT(":probes"), TEXT("the meter's probes aren't drawn on her terminals"));
+		else Pass(FString::Printf(TEXT("%s:meter-reads (%s V, probes on her terminals)"), *Tag, *Hands()->MeterLcd()));
+	});
+	// Looked away: nothing across the probes.
+	Call(Tag + TEXT(":meter-off"), [this]() {
+		APlayerController* PC = Cast<APlayerController>(HostPawn()->GetController());
+		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 120.f, 0.f));
+	});
+	Wait(0.5f);
+	Call(Tag + TEXT(":meter-off"), [this, Tag]() {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		if (Hands()->MeterLcd() != TEXT("0.0")) Fail(Tag + TEXT(":meter-off"), FString::Printf(TEXT("looked away from her, the meter still reads %s"), *Hands()->MeterLcd()));
+		else if (L && L->ProbesShown()) Fail(Tag + TEXT(":meter-off"), TEXT("looked away, the probes are still drawn on her terminals"));
+		else Pass(Tag + TEXT(":meter-off"));
+		UDIKitComponent::Of(HostPawn())->ServerEmptyHands();
+		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Locker, false);
+	});
+	Add(Tag + TEXT(":locker-shut"), [this, Tag, Was](float) {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		if (!L || Fix()->View().bLocker || L->DoorOpen() > 0.f) return false;
+		Pass(Tag + TEXT(":locker-shut"));
+		HostPawn()->TeleportTo(Was->GetLocation(), Was->Rotator(), false, true);
+		return true;
+	}, 5.f);
+	Wait(0.5f);
+}
+
 void ADIFixTest::HostRound(int32 R)
 {
 	Round = R;
@@ -356,6 +439,15 @@ void ADIFixTest::HostRound(int32 R)
 		const FDIFixView& V = Fix()->View();
 		if (!V.bDipstick || !V.bRadCap) Fail(Tag + TEXT(":oil-water"), TEXT("the dipstick or the radiator's cap didn't come out for the host's hands"));
 		else Pass(FString::Printf(TEXT("%s:oil-water (oil at %.2f of the stick, water %.2f)"), *Tag, V.OilMark, V.Water));
+		// The dipstick drawn: lifted out of its tube and held up, the sump's oil on it (the person, 1 Dec 2026).
+		if (const UDIFillerLook* L = Fix()->FillerLook())
+		{
+			const float Want = float(DeadIronFix::WetLength(V.OilMark));
+			if (L->DipstickOut() < 0.85f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("a second after it was drawn the dipstick is only %.0f%% of the way out"), L->DipstickOut() * 100.f));
+			else if (!L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-up"), TEXT("drawn out, its blade isn't drawn"));
+			else if (FMath::Abs(L->DipstickWetCm() - Want) > 0.3f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("the oil on it is %.1f cm, the sump says %.1f cm"), L->DipstickWetCm(), Want));
+			else Pass(FString::Printf(TEXT("%s:dipstick-up (%.1f cm of oil on it: %s)"), *Tag, L->DipstickWetCm(), UTF8_TO_TCHAR(DeadIronFix::MarkWords(V.OilMark))));
+		}
 		// (The cap put down, so the hands are free for the dipstick.)
 		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
 		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
@@ -363,6 +455,14 @@ void ADIFixTest::HostRound(int32 R)
 		if (K) K->HostDropCarried();
 		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, false);
 	});
+	Wait(1.2f);
+	Call(Tag + TEXT(":dipstick-home"), [this, Tag]() {
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (!L) return;
+		if (L->DipstickOut() > 0.f || L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, the dipstick is still %.0f%% out"), L->DipstickOut() * 100.f));
+		else Pass(Tag + TEXT(":dipstick-home"));
+	});
+	if (R == 0) MeterOnBatteries(Tag);
 	if (R == 0)
 	{
 		// Found low on both, as every old truck is: the host tops her up from the bench's cans.
@@ -840,6 +940,27 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		Spanner(false);
 		Call(Tag + TEXT(":oilcan"), [this]() { Kit()->ServerSetTool(TEXT("oilcan")); });
 		Wait(0.6f);
+		// The can held down (left mouse): oil squirts from its straw and it's heard; let go, it stops and
+		// what's in the air lands (the person, 1 Dec 2026; Kit/DIOilSquirt).
+		Call(Tag + TEXT(":squirt"), [this]() { Kit()->bTestSquirt = true; });
+		Wait(0.7f);
+		Call(Tag + TEXT(":squirt"), [this, Tag]() {
+			UDIKitComponent* K = Kit();
+			FVector At, Dir;
+			if (!K->Squirting()) Fail(Tag + TEXT(":squirt"), TEXT("left mouse held with the oil can in hand, it isn't squirting"));
+			else if (!FDIOilSquirt::NozzleOf(K, At, Dir)) Fail(Tag + TEXT(":squirt"), TEXT("no nozzle: the oil can isn't drawn in the hand"));
+			else if (K->SquirtDrops() < 5) Fail(Tag + TEXT(":squirt"), FString::Printf(TEXT("only %d drops of oil in the air"), K->SquirtDrops()));
+			else if (!K->SquirtSounding()) Fail(Tag + TEXT(":squirt"), TEXT("squirting, but its spray isn't heard (oil_squirt_0: Tools/ue_build_workshop.py)"));
+			else Pass(FString::Printf(TEXT("%s:squirt (%d drops in the air from %s, heard)"), *Tag, K->SquirtDrops(), *At.ToCompactString()));
+			K->bTestSquirt = false;
+		});
+		Wait(2.f);
+		Call(Tag + TEXT(":squirt-stops"), [this, Tag]() {
+			const UDIKitComponent* K = Kit();
+			if (K->Squirting() || K->SquirtDrops() > 0 || K->SquirtSounding())
+				Fail(Tag + TEXT(":squirt-stops"), FString::Printf(TEXT("let go two seconds ago: squirting %d, %d drops in the air, heard %d"), K->Squirting() ? 1 : 0, K->SquirtDrops(), K->SquirtSounding() ? 1 : 0));
+			else Pass(Tag + TEXT(":squirt-stops"));
+		});
 		Call(Tag + TEXT(":oil"), [this]() { Hands()->ServerOilStop(Fix()); });
 		Add(Tag + TEXT(":oil"), [this](float) { return Fix()->View().bStopWet; }, 5.f);
 		Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });

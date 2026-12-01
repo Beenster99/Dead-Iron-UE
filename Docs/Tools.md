@@ -12,7 +12,7 @@ again without hand modelling.
 | `spanner` | Digital torque wrench (since 30 Nov 2026, from the person's pictures; no maker's name): satin ratchet head with an orange direction dial and a 1/2" square drive, chrome shaft and black O-ring, red housing with a black panel (blank backlit LCD, two strips of four LEDs, red C / U / M / up / down buttons, a speaker grille), black rubber handle with red sides and end cap, 543 mm. Its `Lcd`, `LedL` and `LedR` sockets are where the game draws its reading and lights (Docs/Workshop.md "Torque") | see `tools.json` | 2048 |
 | `screwdriver` | 6 mm flat blade, 150 mm shaft with a forged tip, fluted red handle with a black rubber grip | | 1024 |
 | `jack` | 2-tonne trolley jack: pressed side plates, lifting arm and saddle, pump and ram, steel wheels, swivel casters, carry handle, pump handle | | 2048 |
-| `multimeter` | Digital meter in a yellow rubber holster, "12.6" on its display, leads in COM and VΩ, probes clipped down its sides | | 1024 |
+| `multimeter` | Digital meter in a yellow rubber holster, an "Lcd" socket on its glass where the game draws the live reading (Fix/UDIFixHands; "12.6" was baked in until 1 Dec 2026), leads in COM and VΩ, probes clipped down its sides | | 1024 |
 | `oilcan` | 400 ml aerosol of penetrating oil with a printed label (an invented maker, "Kintyre"), red actuator and straw | | 1024 |
 | `pump` | Single-barrel foot pump: pressed base, ribbed rubber pedal, return springs, dial gauge (PSI), hose and brass chuck | | 2048 |
 | `blaster` | Gravity sandblast gun: blue cast body, ribbed grit hopper with a red cap, long steel nozzle with a ceramic tip | | 1024 |

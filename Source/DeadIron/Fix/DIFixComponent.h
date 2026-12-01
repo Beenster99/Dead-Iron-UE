@@ -23,6 +23,7 @@ class UCanvas;
 class UDIEngineAudio;
 class UDIFillerLook;
 class UDIDrainLook;
+class UDIBatteryLocker;
 class UDITruckSound;
 class UDIExhaustComponent;
 struct FDIExhaustFeed;
@@ -47,6 +48,7 @@ public:
 	UDIFillerLook* FillerLook() const { return Fillers; }
 	// Her radiator's drain tap drawn on her, what runs out of her drawn, and caught or spilt (Fix/DIDrainLook).
 	UDIDrainLook* DrainLook() const { return Drains; }
+	UDIBatteryLocker* BatteryLocker() const { return Locker; }
 	UDIFixComponent();
 	// (Defined where FixState is whole, for the TUniquePtr: the generated vtable helper uses this one.)
 	UDIFixComponent(FVTableHelper& Helper);
@@ -146,6 +148,8 @@ private:
 	TObjectPtr<UDIFillerLook> Fillers;
 	UPROPERTY(Transient)
 	TObjectPtr<UDIDrainLook> Drains;
+	UPROPERTY(Transient)
+	TObjectPtr<UDIBatteryLocker> Locker;
 	// (Host) What ran out of her on the last tick, litres a second.
 	float OilRunning = 0.f, WaterRunning = 0.f;
 	// Every sound of her beyond the recorded engine: pipes, engine bay, horn, tools, ground and body.

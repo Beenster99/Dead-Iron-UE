@@ -10,7 +10,7 @@ UENUM()
 enum class EDIServicePoint : uint8
 {
 	None,
-	Locker,     // the battery locker's lid
+	Locker,     // the battery locker's door (Fix/UDIBatteryLocker)
 	Terminals,  // her battery terminals (the multimeter's probes, the booster's clamps, the charged pair), in the open locker
 	FuelCap,    // the tank's filler cap
 	RadCap,     // the radiator's cap (under the bonnet)

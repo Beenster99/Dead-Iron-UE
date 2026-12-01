@@ -13,7 +13,7 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 
 | Key | Tool | What it does |
 |---|---|---|
-| **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel in a pass or two. Works 20 to 60 cm off the part. |
+| **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel in a pass or two. Works from close in to about 1.8 m off the part. Blasted steel shows as a dull, light grey. |
 | **9** | Primer gun | Primes bare steel. |
 | **0** | Spray gun | Sprays the colour. **Z** and **X** change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
@@ -42,7 +42,7 @@ A blasted patch shows bright bare steel with the rust gone, primer shows flat gr
 ## Good spraying
 
 - Keep at the gun's sweet spot. Too close or too slow and the paint **runs**; too far and it lands as **dry spray**.
-- The blaster has no knack to it: from right up close to about a metre off it cuts the same, and it never pits the metal. Just sweep it over until the part shows bare. There's no distance readout.
+- The blaster has no knack to it: from right up close to about 1.8 m off it cuts the same, and it never pits the metal. Just sweep it over until the part shows bare. There's no distance readout.
 - A clean blast leaves no rust in the pits. Bare steel left unprimed for 20 minutes starts to **flash-rust**.
 - Primer over a good blast keys better. Paint and primer won't go on over rust: blast it first.
 

@@ -1,5 +1,8 @@
 #include "Diagnosis/Recorder.h"
 
+#include <cctype>
+#include <cstring>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -24,7 +27,7 @@ using namespace RecorderDetail;
 const char* TestOnHer(const std::string& Check)
 {
 	static const std::pair<const char*, const char*> Ways[] = {
-		{"volts-rest", "Lift her battery locker's lid and hold the multimeter's probes on her terminals a moment."},
+		{"volts-rest", "Open her battery locker's door and hold the multimeter's probes on her terminals a moment."},
 		{"volts-crank", "Keep the multimeter on her terminals while she's cranked for a good few seconds."},
 		{"crank", "Hold her key on the starter a good few seconds (or till she fires), then let go."},
 		{"smoke-crank", "Crank her a good few seconds: her stack is watched while she turns."},
@@ -96,29 +99,40 @@ std::vector<Recorded> ReadAt(const std::string& Place, const Bench& Now)
 
 const char* PartTest(const std::string& Tool, const std::string& Slot)
 {
-	auto Stem = [&](const char* S) { return Slot.rfind(S, 0) == 0; };
-	if (Tool == "sparkTester" && (Stem("lead") || Stem("plug") || Slot == "coil" || Slot == "distCap")) return "spark";
-	if (Tool == "timingLight" && (Slot == "distributor" || Slot == "engine" || Slot == "fan")) return "timing";
-	if (Tool == "oilGauge" && (Slot == "oilPump" || Slot == "oilFilter" || Slot == "reliefValve")) return "oilgauge";
-	if (Tool == "compressionTester" && (Slot == "cylinderHead" || Stem("plug") || Stem("glow") || Stem("injector"))) return "compression";
-	if (Tool == "listeningRod")
+	// (Ids come from Unreal's names: a packaged game keeps one spelling of a name, the first made, so "multimeter"
+	// can come here "Multimeter" and "wheel0" "Wheel0": matched whatever their case.)
+	auto Same = [](const std::string& A, const char* B) {
+		size_t i = 0;
+		for (; i < A.size() && B[i]; ++i)
+			if (std::tolower((unsigned char)A[i]) != std::tolower((unsigned char)B[i])) return false;
+		return i == A.size() && !B[i];
+	};
+	auto Stem = [&](const char* S) {
+		const size_t N = std::strlen(S);
+		return Slot.size() >= N && Same(Slot.substr(0, N), S);
+	};
+	if (Same(Tool, "sparkTester") && (Stem("lead") || Stem("plug") || Same(Slot, "coil") || Same(Slot, "distCap"))) return "spark";
+	if (Same(Tool, "timingLight") && (Same(Slot, "distributor") || Same(Slot, "engine") || Same(Slot, "fan"))) return "timing";
+	if (Same(Tool, "oilGauge") && (Same(Slot, "oilPump") || Same(Slot, "oilFilter") || Same(Slot, "reliefValve"))) return "oilgauge";
+	if (Same(Tool, "compressionTester") && (Same(Slot, "cylinderHead") || Stem("plug") || Stem("glow") || Stem("injector"))) return "compression";
+	if (Same(Tool, "listeningRod"))
 	{
-		if (Slot == "engine" || Slot == "sump") return "listen-bottom";
-		if (Slot == "cylinderHead" || Slot == "rockerCover") return "listen-top";
-		if (Slot == "waterPump") return "listen-pump";
-		if (Slot == "exhaust") return "exhaust";
+		if (Same(Slot, "engine") || Same(Slot, "sump")) return "listen-bottom";
+		if (Same(Slot, "cylinderHead") || Same(Slot, "rockerCover")) return "listen-top";
+		if (Same(Slot, "waterPump")) return "listen-pump";
+		if (Same(Slot, "exhaust")) return "exhaust";
 	}
-	if (Tool == "thermometer" && (Slot == "hoseTop" || Slot == "hoseBottom" || Slot == "thermostat" || Slot == "radiator")) return "thermometer";
-	if (Tool == "spanner" && Slot == "fuelLine") return "crack";
-	if (Tool == "feelerGauges" && (Slot == "points" || Slot == "distributor")) return "feeler";
-	if (Tool == "multimeter" && Slot == "condenser") return "condenser";
+	if (Same(Tool, "thermometer") && (Same(Slot, "hoseTop") || Same(Slot, "hoseBottom") || Same(Slot, "thermostat") || Same(Slot, "radiator"))) return "thermometer";
+	if (Same(Tool, "spanner") && Same(Slot, "fuelLine")) return "crack";
+	if (Same(Tool, "feelerGauges") && (Same(Slot, "points") || Same(Slot, "distributor"))) return "feeler";
+	if (Same(Tool, "multimeter") && Same(Slot, "condenser")) return "condenser";
 	if (Tool.empty())
 	{
-		if (Slot == "exhaust") return "exhaust";
-		if (Slot == "radiator") return "radneck";
-		if (Slot == "fanBelt") return "belt";
-		if (Slot == "hoseTop" || Slot == "hoseBottom") return "hoses";
-		if (Slot == "intakeHose") return "intake";
+		if (Same(Slot, "exhaust")) return "exhaust";
+		if (Same(Slot, "radiator")) return "radneck";
+		if (Same(Slot, "fanBelt")) return "belt";
+		if (Same(Slot, "hoseTop") || Same(Slot, "hoseBottom")) return "hoses";
+		if (Same(Slot, "intakeHose")) return "intake";
 	}
 	return nullptr;
 }
