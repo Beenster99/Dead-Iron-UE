@@ -222,6 +222,15 @@ it should fall to the ground - the highlighter hoop should be a bit bolder. When
 walk to the car, when we are in a certain range the location of the part should highlight to indicate to
 us that we can click to put it there."
 
+Which way they turn (the person, 1 Dec 2026: "bolts should go anticlockwise for unscrew and clockwise for
+screw up"): every fixing has a right-hand thread, so seen at its head it is undone anticlockwise and done up
+clockwise. `Sim/Workshop/Threads.h` has the rule (`EThreadWay`, `TurnAngleUE` for Unreal's left-handed
+frame, where a positive turn about an axis pointing at you is clockwise, `TurnAngleRH`, `RingSense`). The
+bolt drawn turning (`UDIWorkshopHands::ShowTurn`), its white progress ring (`DrawHoop`'s `Sense`), the filler
+caps unscrewing and screwing down (`ADIFillerCap`, `UDIFillerLook`) all take it. SimTest/Workshop checks the
+senses from the frames themselves; bolt_test's `turn` and `doup` steps measure the drawn bolt's turn about
+its way out (`TurnHeadOut`) and fail it the wrong way round.
+
 As Dead Iron's `view/boltsView.ts` and `app/bolting.ts` (64766a9), with Unreal's lighting and physics:
 
 - **The models**: `Tools/workshop/make_bolt_heads.py` writes `Data/Workshop/Bolts/` (plain Python glTF, as

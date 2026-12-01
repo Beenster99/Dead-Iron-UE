@@ -9,6 +9,7 @@
 #include "simtest.h"
 #include "Workshop/Coverage.h"
 #include "Workshop/Finish.h"
+#include "Workshop/Threads.h"
 #include "Vehicle/SimJson.h"
 #include "Workshop/Glb.h"
 #include "Workshop/PartsRegister.h"
@@ -680,8 +681,43 @@ void MeshTests()
 }
 } // namespace
 
+// Her fixings' turns (the person, 1 Dec 2026): undone anticlockwise, done up clockwise, seen at the head.
+void ThreadTests()
+{
+	SIMTEST_SECTION("Threads: anticlockwise to undo, clockwise to do up");
+	SIMTEST_CHECK(ClockSense(EThreadWay::Undo) == -1 && ClockSense(EThreadWay::DoUp) == 1, "undo anticlockwise, do up clockwise");
+	// How a turn looks to someone at its head, worked out from the frame itself: the fixing's way out (+z)
+	// points at them, a mark on its head starts at the top of their view and is turned a little.
+	// Unreal (left-handed): looking down -z, +x is up the screen and +y to the right.
+	auto SeenUE = [](double Angle) {
+		const double Mx = std::cos(Angle), My = std::sin(Angle);   // (the turn's formula is the same in any frame)
+		const double Sx = My, Sy = Mx;                                // on their screen, y up
+		const double Cross = 0.0 * Sy - 1.0 * Sx;                     // from (0, 1) to (Sx, Sy): > 0 anticlockwise
+		return Cross < 0 ? 1 : -1;                                    // +1 clockwise
+	};
+	// Right-handed (glTF): looking down -z, +x is to the right and +y up the screen.
+	auto SeenRH = [](double Angle) {
+		const double Sx = std::cos(Angle), Sy = std::sin(Angle);
+		const double Cross = 1.0 * Sy - 0.0 * Sx;                     // from (1, 0)
+		return Cross > 0 ? -1 : 1;
+	};
+	SIMTEST_CHECK(SeenUE(TurnAngleUE(EThreadWay::Undo, 0.3)) == -1, "Unreal: undoing turns it anticlockwise as you look at it");
+	SIMTEST_CHECK(SeenUE(TurnAngleUE(EThreadWay::DoUp, 0.3)) == 1, "Unreal: doing it up turns it clockwise");
+	SIMTEST_CHECK(SeenRH(TurnAngleRH(EThreadWay::Undo, 0.3)) == -1, "glTF: undoing anticlockwise");
+	SIMTEST_CHECK(SeenRH(TurnAngleRH(EThreadWay::DoUp, 0.3)) == 1, "glTF: doing up clockwise");
+	SIMTEST_CHECK(TurnAngleUE(EThreadWay::Undo, -0.3) == TurnAngleUE(EThreadWay::Undo, 0.3), "the amount's sign doesn't change the way");
+	// The progress ring (screen y down, from the top): one step of it.
+	auto RingSeen = [](int Sense) {
+		const double A = -1.5707963 + Sense * 0.2;                    // the angle the caller draws to
+		const double X = std::cos(A), Y = std::sin(A);                // y down
+		return X > 0 ? 1 : -1;                                        // gone right from the top: clockwise
+	};
+	SIMTEST_CHECK(RingSeen(RingSense(EThreadWay::Undo)) == -1 && RingSeen(RingSense(EThreadWay::DoUp)) == 1, "its ring fills the way it turns");
+}
+
 int main()
 {
+	ThreadTests();
 	RegisterTests();
 	TorqueTests();
 	FinishTests();

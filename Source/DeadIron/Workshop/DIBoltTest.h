@@ -14,7 +14,8 @@
 //   aim      the torque wrench in hand (key 2), stood at one of her bolts, looking at it; her part glows
 //   turn     left mouse held: the bolt is drawn turning, rising out of its hole, left out of the heads
 //   fall     out: it drops (an SM_Bolt), comes to rest below its hole, on something, and her heads are one fewer
-//   doup     the wrench at its torque, right mouse held: the bolt goes back in, its head is drawn again,
+//            and it turns anticlockwise as seen at its head (a right-hand thread undone)
+//   doup     the wrench at its torque, right mouse held: the bolt goes back in turning clockwise, its head is drawn again,
 //            and the one that fell is gone from the floor
 //   fitspot  a light part of hers taken off and carried (empty hands, key 1): 9 m off, no glow; within
 //            reach of its place, its place glows (the part's own shape, where it goes)
@@ -64,6 +65,13 @@ private:
 	FVector SeatAt = FVector::ZeroVector;
 	float MostLift = 0.f;
 	bool bSawTurn = false, bSawHidden = false;
+	// Which way the turning bolt was seen to go, about its way out (radians, summed frame to frame; in
+	// Unreal's frame a positive turn about an axis pointing at you is clockwise): undo anticlockwise
+	// (below 0), do up clockwise (above 0). The person, 1 Dec 2026.
+	double TurnSeen = 0.0;
+	FQuat PrevTurnQ = FQuat::Identity;
+	bool bHavePrevTurn = false;
+	void WatchTurnWay(const class UDIWorkshopHands* H);
 	TWeakObjectPtr<ADIFallenBolt> Dropped;
 	FName FitPart;
 	TWeakObjectPtr<ADILoosePart> Loose;

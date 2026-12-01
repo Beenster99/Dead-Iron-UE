@@ -1,5 +1,6 @@
 #include "Fix/DIFillerCap.h"
 
+#include "Sim/Workshop/Threads.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -126,7 +127,8 @@ void ADIFillerCap::Tick(float DeltaSeconds)
 	const FVector Up = FVector(OffUp).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 	const FQuat Seat = FRotationMatrix::MakeFromZ(Up).ToQuat();
 	const float U = FMath::Clamp(T / UnscrewTime, 0.f, 1.f);
-	const FQuat Turned = FQuat(Up, -2.f * PI * Turns * U) * Seat;
+	// (Unscrewing: anticlockwise seen from above, a right-hand thread. Sim/Workshop/Threads.h.)
+	const FQuat Turned = FQuat(Up, float(DeadIronWorkshop::TurnAngleUE(DeadIronWorkshop::EThreadWay::Undo, 2.f * PI * Turns * U))) * Seat;
 	const FTransform OnNeck(Turned, FVector(OffFrom) + Up * (Rise * U), FVector::OneVector);
 	if (T < UnscrewTime)
 	{

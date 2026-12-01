@@ -1,5 +1,6 @@
 #include "Fix/DIFillerLook.h"
 
+#include "Sim/Workshop/Threads.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -238,7 +239,8 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 			const float U = FMath::Clamp(float(Now - Fl.OnAt) / ADIFillerCap::ScrewOnTime, 0.f, 1.f);
 			// (The unscrewing played backwards: from a turn and a half up, down onto its thread.)
 			const float Left = 1.f - FMath::SmoothStep(0.f, 1.f, U);
-			const FQuat Turned = FQuat(Up, -2.f * PI * ADIFillerCap::Turns * Left) * Seat;
+			// (Screwing down: from a turn and a half undone, anticlockwise, round clockwise onto its thread.)
+			const FQuat Turned = FQuat(Up, float(DeadIronWorkshop::TurnAngleUE(DeadIronWorkshop::EThreadWay::Undo, 2.f * PI * ADIFillerCap::Turns * Left))) * Seat;
 			Fl.Cap->SetWorldLocationAndRotation(At + Up * (ADIFillerCap::Rise * Left), Turned);
 		}
 		if (Fl.Cap->IsVisible() != bShow) Fl.Cap->SetVisibility(bShow);
