@@ -40,6 +40,7 @@ private:
 	FVector From = FVector::ZeroVector;
 	FTransform Want;
 	float ReachWas = 0.f;
+	FString NoRoom;   // (what stood in the way of the first side LookAt tried, for the failure line)
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 

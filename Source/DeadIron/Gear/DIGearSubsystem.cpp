@@ -909,7 +909,20 @@ void UDIGearSubsystem::ShowPin(FPiece& P, float Raise)
 	const bool bShow = Raise > 0.1f && !A->IsHidden();
 	if (Pin->IsVisible() != bShow) Pin->SetVisibility(bShow);
 	if (Saddle->IsVisible() != bShow) Saddle->SetVisibility(bShow);
-	if (!bShow) return;
+	if (!bShow)
+	{
+		// Put away: shrunk to a speck inside the stand. Hidden at the engine shapes' own size (a metre cube and
+		// cylinder round its origin) they still count in the actor's bounds, which put its bottom half a metre
+		// under the floor (0.9.0: gear:pickup and stand:fetch found "no room to stand" beside every stand).
+		const FVector Mid = P.Box.GetCenter();
+		for (UStaticMeshComponent* C : {Pin, Saddle})
+			if (C->GetRelativeScale3D().GetAbsMax() > 0.002)
+			{
+				C->SetRelativeLocationAndRotation(Mid, FRotator::ZeroRotator);
+				C->SetRelativeScale3D(FVector(0.001));
+			}
+		return;
+	}
 	// In the actor's own (scaled) frame: the pin up out of the stand's tube to Raise over its top, the saddle on it.
 	const FVector Sc(FMath::Max(0.01, FMath::Abs(P.Scale.X)), FMath::Max(0.01, FMath::Abs(P.Scale.Y)), FMath::Max(0.01, FMath::Abs(P.Scale.Z)));
 	const FVector Mid = P.Box.GetCenter();
