@@ -183,6 +183,14 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
 }
 if (-not $NoLaunch) {
+    # Driving looks smooth at speed (Tools/smooth_test.ps1, Vehicle/DISmoothTest.h, Docs/Smooth.md): a Ranger at
+    # 90 km/h, from her seat and from behind, with even and uneven frames: she moves by each frame's time and
+    # holds still in the camera's view. 0.7.1 ran at a steady 80-90 fps and still stuttered at speed.
+    $Smooth = & (Join-Path $Repo "Tools\smooth_test.ps1") -Game $Exe *>&1
+    $Smooth | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("driving judders at speed in the package ($(Why $Smooth))") }
+}
+if (-not $NoLaunch) {
     # The start of the game as a player sees it (Tools/load_test.ps1, UI/DILoadingScreen.h, Docs/Loading.md):
     # the loading splash over the title and over Start Solo, then the first minute's frame rate. It records the
     # pipeline states met (-logPSO) for the bundled PSO cache the next package cooks in (Tools/release/pso_cache.ps1).

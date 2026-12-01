@@ -7,11 +7,19 @@
 // the sim reads (FDITraceGround). The Ground thread's dig map is handed over with SetDig (the host's
 // only; clients get the map's replica, never press it).
 //
+// The host steps and draws them first thing in each frame (a tick function at the head of
+// TG_PrePhysics, every truck's own tick after it), so everything that follows her that frame (her
+// chase camera's arm, the body in her seat, the mud off her wheels, the camera itself) sees her where
+// she is drawn: smooth at speed (Docs/Smooth.md). Before 0.7.2 she was moved in the subsystem's own
+// tick, after the rest of the world had ticked.
+//
 // Console (host): DI.SpawnTruck [kind] stands a truck 8 m in front of you.
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineBaseTypes.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Smooth/Smooth.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITraceGround.h"
@@ -49,6 +57,17 @@ public:
 	virtual ~IDITruckAfterTick() = default;
 	virtual void AfterTick(double TickDt) = 0;
 	virtual bool Apart(const ADITruck* A, const ADITruck* B) const = 0;
+};
+
+class UDITruckSubsystem;
+
+// The host's step and draw of every truck, at the head of the frame (see above).
+struct FDITruckStepTick : public FTickFunction
+{
+	UDITruckSubsystem* Owner = nullptr;
+	virtual void ExecuteTick(float DeltaTime, ELevelTick TickType, ENamedThreads::Type CurrentThread, const FGraphEventRef& MyCompletionGraphEvent) override;
+	virtual FString DiagnosticMessage() override { return TEXT("UDITruckSubsystem: step and draw the trucks"); }
+	virtual FName DiagnosticContext(bool bDetailed) override { return FName(TEXT("DITruckStep")); }
 };
 
 UCLASS()
@@ -127,8 +146,14 @@ public:
 	int32 Substeps() const { return Tuning.Substeps > 0 ? Tuning.Substeps : 4; }
 	int64 Ticks() const { return TickCount; }
 
+	// The frame's step and draw (FDITruckStepTick): host only.
+	void Frame(float DeltaTime);
+	// Every truck's own tick waits on it (Register adds the prerequisite).
+	FTickFunction& StepTickFunction() { return StepTick; }
+
 private:
 	void StepAll();
+	FDITruckStepTick StepTick;
 
 	// The hitches' view of every truck, in the stepping order (rebuilt each tick).
 	void HitchMembers();
@@ -157,7 +182,7 @@ private:
 	IDITruckStepHooks* Hooks = nullptr;
 	TArray<IDITruckPulls*> PullSources;
 	TArray<IDITruckAfterTick*> AfterSources;
-	double Accum = 0;
+	DeadIronSmooth::TickClock Clock;
 	int64 TickCount = 0;
 	std::vector<DeadIronSim::Obstacle> Others;
 	std::vector<DeadIronSim::HitchMember> Members;
