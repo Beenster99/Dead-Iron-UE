@@ -519,7 +519,8 @@ ADITruck* UDIDiagnosisSubsystem::TruckNear(const FVector& At, float Cm) const
 			FVector Mid, Half;
 			T->GetActorBounds(true, Mid, Half);
 			// (From her nearest side, not her middle: a long truck's cab is a way from it.)
-			const FVector Near = Mid + (At - Mid).BoundedToBox(-Half, Half);
+			const FVector Off = At - Mid;
+			const FVector Near = Mid + FVector(FMath::Clamp(Off.X, -Half.X, Half.X), FMath::Clamp(Off.Y, -Half.Y, Half.Y), FMath::Clamp(Off.Z, -Half.Z, Half.Z));
 			const float D = float(FVector::Dist(Near, At));
 			if (D < BestD)
 			{
