@@ -114,7 +114,13 @@ brushed aluminium frame, grey corner caps, a pen tray with three markers and an 
 and a steel hook on the wall at its right, 39 cm above its foot). It is a shed prop (`fault_board`, set
 `diagnosis` in `Tools/shed/make_layout.py`), placed on the yard shed's back wall behind bay 2 (the person,
 1 Dec 2026: "bigger and on the wall behind Bay 2"; its foot 1.15 m up, over the drums; the pressure washer moved
-along to bay 1's end of the wall) in `Data/Shed/layout.json`
+along to bay 1's end of the wall) in `Data/Shed/layout.json`, clear of the frame's steel column at x 450 (0.8.0
+had it behind the column; the person: "placed behind a steel column - please make it all look neater"): it
+spans about x 474-730, its hook 2 cm clear of the column. `make_layout.py --check` now fails any shed prop that
+stands in one of the frame's steel columns (`FRAME_COLUMNS`, `check_columns`; it found the fuel tank upgrade in
+one too, moved 15 cm off the front wall). 0.8.0 also showed the old 1.5 m board behind the new chart: ue_shed.py
+re-imported a changed model only for the washer and shed sets, so the board kept its old mesh; every set of our
+own models is now re-imported whenever its file changes
 (tag `DIDiagnosisBoard`; the estate inherits the yard's shed) and imported by `Tools/shed/ue_shed.py`. The
 clipboard is a kit thing, `clipboard` in `Data/Kit/items.json` (equipment, small, actor
 `Diagnosis/DIClipboard`), modelled with the hand tools (`Tools/tools/blender_hand_tools.py build_clipboard`:
@@ -192,8 +198,8 @@ it pointed to the right page in the Haynes manual to help us to fix it. It could
 the board. Take some of the graphics styling from the Haynes manual".
 
 **The layout** (`Sim/Diagnosis/Flow.h`, plain C++, `SimTest/Diagnosis/flow_test`): `BuildFlow` lays a card
-out on a grid. Down the middle: what she does (with how many suspects), then each question answered as a
-diamond (its `short` words, who answered or "tested by"), the answer given written on the arrow down (the
+out on a grid. Down the middle: what she does (with how many suspects), then each question answered in a
+pointed box, a flow chart's decision (its `short` words, who answered or "tested by"), the answer given written on the arrow down (the
 answer's short words), and what that answer ruled out in a grey note to its right. More than six answers
 fold the earliest into one box ("4 earlier answers"), so a card never runs past 12 rows. Then where the
 card is now:
@@ -208,14 +214,28 @@ card is now:
 - **stuck** (nothing fits, or tests that can't part the last few): a red box saying so.
 
 flow_test lays out every stage of a flat-battery card answered as the truck shows, a long card, and every
-symptom walked by its worst answers (one box to a cell, every arrow between boxes, exactly one lit), and
-checks every check's `short` fits.
+symptom walked by its worst answers and by its first (one box to a cell, every arrow between boxes, exactly one
+lit), and checks every check's `short` fits.
+
+**The words fitted to the boxes** (`Sim/Diagnosis/FlowFace.h`, plain C++; the person of 0.8.0: "the problem
+solving board is messy, please adjust the font to fit the flow diagram. make sure that text is wrapped
+properly"): `PlaceFlow` places the boxes on the face (the board's 1880 x 1150 with its header, or the panel's
+rows), and `FitAll` fits each box's words to it: wrapped at spaces (a word too long for the box broken with a
+hyphen), each line's true height allowed for (0.8.0 spaced lines at 1.45 x the point size, under a real line's
+height, so they overlapped), and the size brought down a point at a time, to no less than 9 points, until they
+fit; a question's words inside its pointed ends (0.8.0's diamond held too few). Boxes of a kind (the
+questions, the notes, the steps, a row's outcomes) share one size, the most crowded one's, and the answers on
+the arrows share one size, sat on the arrow between where it turns down and its head. Only the panel's chart,
+its columns narrower, may leave out the words under a title (who answered, what a suspect is), which the panel
+says in full under it; never the manual's page. flow_test checks every chart it lays out fits, on the board and
+in the panel, with a measure that errs wide (`FlowMeasureWide`), and that words too long are caught; the game
+measures with Slate's own font measure. `FLOW_DUMP=dir` writes each picture's boxes and fitted lines too.
 
 **The drawing** (`Diagnosis/SDIFlowChart`, Slate, `UDIDiagnosisSubsystem::SheetOf`): in the manuals' look
 ("The look" in Docs/Manuals.md): a cloth-green header bar with FAULT FINDING in foil and the bay tab, an
 orange rule under it, condensed capitals for headings, ink on paper, and one spot orange for where the team
 is (the lit box, with a NOW tag) and the step numbers; green for a fault an answer would find, amber for
-some left, red for nothing fits; a key along the foot. On the whiteboard it is a world-space widget
+some left, red for nothing fits; a key along the foot, brought down to fit across, as is the truck's line. On the whiteboard it is a world-space widget
 component on the face (1880 x 1150 pixels, 2.32 x 1.42 m, 1.5 mm proud of the enamel), redrawn only when
 the board's card changes (a manual redraw), so it costs nothing a frame. The panel up close shows the same
 chart over the question's buttons, and, once a fault is named, the page and the numbered steps.
@@ -223,6 +243,12 @@ chart over the question's buttons, and, once a fault is named, the page and the 
 
 Up close, the panel's "Open her manual at page N" button closes the panel and opens her book at that page
 (`UDIManualHands::OpenAt`, Docs/Manuals.md).
+
+The panel's buttons are solid, so they read as buttons (0.8.0's plain ones looked greyed out; the person: "The
+buttons look greyed out, they should stand out a bit more"): an answer or choice in cloth green with paper
+lettering, the step that moves the job on (Fixed it, open the manual, the bay it points at) in the spot orange
+with white, the header's in foil, and the minor ones (take back, can't do this now, new card, close) outlined
+in ink on paper; each a shade lighter under the pointer (`PanelStyle` in `Diagnosis/SDIDiagnosisPanel.cpp`).
 
 ### Learning and depth (stage D6)
 

@@ -18,6 +18,10 @@
 
 class ADITruck;
 class SBox;
+
+// How a panel button looks (SDIDiagnosisPanel.cpp PanelStyle): an answer or choice, the step that moves the
+// job on, the header's, or a minor one.
+enum class EDIPanelButton : uint8 { Choice, Go, Foil, Minor };
 class UDIDiagnosisHands;
 
 class SDIDiagnosisPanel : public SCompoundWidget
@@ -53,7 +57,7 @@ private:
 	TSharedRef<SWidget> MakeTop();
 	TSharedRef<SWidget> MakeCard();
 	TSharedRef<SWidget> MakeCasebook();
-	TSharedRef<SWidget> Button(const FString& Label, TFunction<void()> Do, bool bBold = false, bool bFirst = true);
+	TSharedRef<SWidget> Button(const FString& Label, TFunction<void()> Do, EDIPanelButton Look = EDIPanelButton::Choice, bool bFirst = true);
 	TSharedRef<SWidget> Words(const FString& S, int32 Size = 13, bool bBold = false, const FLinearColor* Colour = nullptr);
 	void Send(const std::vector<std::string>& W);
 	FReply Close();

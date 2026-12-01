@@ -705,11 +705,12 @@ def import_props(placed, force, mats):
         try:
             stale = eal.does_asset_exist(mesh_path(pid)) and p["set"] == "polyhaven" and \
                 eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Import") != IMPORT_VERSION
-            # Our own props that are still changing (the pressure washer: it was torque-shed-ue's box until
-            # 2026-12-01; the shed's own models from make_shed_models.py, e.g. the lamps' glowing lens) come in
-            # again whenever their file changes, by its hash.
+            # Our own props (every set but the Poly Haven scans: the pressure washer, the shed's own models, the
+            # fault-finding board, the shop's and the upgrades') come in again whenever their file changes, by its
+            # hash. (Until 2026-12-01 only the washer and the shed's did: 0.8.0 kept the old 1.5 m fault board's
+            # mesh and drew the new 2.4 m chart over it.)
             src_hash = None
-            if p["set"] in ("washer", "shed") and os.path.exists(src):
+            if p["set"] != "polyhaven" and os.path.exists(src):
                 src_hash = hashlib.sha1(open(src, "rb").read()).hexdigest()
                 stale = stale or (eal.does_asset_exist(mesh_path(pid)) and
                                   eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Source") != src_hash)
