@@ -231,6 +231,9 @@ void ADIExhaustTest::Tick(float DeltaSeconds)
 			return;
 		}
 		// The cost: uncapped, none at all and then black smoke, a few seconds each.
+		// (VSync off too, as the water's check does: with it on a frame waits for the screen and every
+		// frame reads as 60 fps, whatever the smoke costs.)
+		GEngine->Exec(GetWorld(), TEXT("r.VSync 0"));
 		GEngine->Exec(GetWorld(), TEXT("t.MaxFPS 0"));
 		DeadIronExhaust::ExhaustIn Off = DIExhaustTestDetail::Base();
 		Off.Running = false;
@@ -258,8 +261,11 @@ void ADIExhaustTest::Tick(float DeltaSeconds)
 	const double Cost = OnMs - OffMs;
 	UE_LOG(LogDeadIron, Display, TEXT("exhaust test: perf %.2f ms a frame without smoke, %.2f ms with (worst 1%% %.2f ms): costs %.2f ms, %.0f fps"),
 		OffMs, OnMs, OnWorst, Cost, OnMs > 0 ? 1000.0 / OnMs : 0.0);
-	if (OnMs > 1000.0 / 60.0) Fail(TEXT("exhaust:perf"), FString::Printf(TEXT("%.0f fps with the smoke"), 1000.0 / OnMs));
-	else if (Cost > 2.0) Fail(TEXT("exhaust:perf"), FString::Printf(TEXT("the smoke costs %.2f ms a frame"), Cost));
+	// Under 58 fps fails (as the mud's check: a frame held to the screen's 60 reads 59.x, and that is not
+	// the smoke). The smoke's own cost is judged against the same view with none.
+	if (OnMs > 1000.0 / MinFps)
+		Fail(TEXT("exhaust:perf"), FString::Printf(TEXT("%.1f fps with the smoke (%.1f without, the smoke costs %.2f ms)"), 1000.0 / OnMs, OffMs > 0 ? 1000.0 / OffMs : 0.0, Cost));
+	else if (Cost > MaxCostMs) Fail(TEXT("exhaust:perf"), FString::Printf(TEXT("the smoke costs %.2f ms a frame"), Cost));
 	else Pass(FString::Printf(TEXT("exhaust:perf %.0f fps"), 1000.0 / OnMs));
 	Quit();
 }
