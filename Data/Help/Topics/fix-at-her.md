@@ -18,7 +18,7 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 ## With empty hands
 
 - **Left mouse** at her tank's filler cap, her radiator's cap or her oil filler's cap unscrews it, and it comes up into your hand. Put it down somewhere (**Left mouse** at the orange square) before you carry a can over: your hands hold one thing. To put it back, pick it up (**Left mouse**), look at the open filler and **Left mouse**: it screws back down.
-- With a cap off, its filler is open: no second cap is left sitting on it. What you see on the neck is the cap you hold, or nothing.
+- With a cap off, its filler is open: you see its metal neck and down into the dark hole (the radiator's shows her coolant when it's near the top). No second cap is left sitting on it.
 - **Left mouse** at the battery locker's door drops it open or shuts it. **E** does the same. The locker is the black steel box on her side; its door is hinged along the bottom and swings down and out, so you can see her two batteries standing inside, their free terminals toward you: red lead on the plus, black on the minus.
 - **Left mouse** at the dipstick (its orange ring) pulls it out to read, or puts it back. It lifts straight up out of its tube and is held up side on in front of you. The oil on its foot is her sump's level against the two notches: up to the top notch is **full**, under the bottom notch is **low**. Fresh oil is amber; oil that wants changing is black ([[oil-change]]).
 - Hold **Left mouse** at the primer to pump it, or at the stop lever to work it. You see each lever move on the side of her engine: the primer strokes down and back with every pump, and the stop lever rocks as you work it (a seized one only gives a little until it frees).

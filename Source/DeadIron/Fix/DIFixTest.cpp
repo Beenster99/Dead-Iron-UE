@@ -441,6 +441,13 @@ void ADIFixTest::HostRound(int32 R)
 		const FDIFixView& V = Fix()->View();
 		if (!V.bDipstick || !V.bRadCap) Fail(Tag + TEXT(":oil-water"), TEXT("the dipstick or the radiator's cap didn't come out for the host's hands"));
 		else Pass(FString::Printf(TEXT("%s:oil-water (oil at %.2f of the stick, water %.2f)"), *Tag, V.OilMark, V.Water));
+		// Its cap off a second, her radiator shows an open neck going down dark, not a flat top (the person, 1 Dec
+		// 2026: "the engine oil cap and radiator cap should show a hole").
+		if (const UDIFillerLook* NL = Fix()->FillerLook())
+		{
+			if (V.bRadCap && !NL->NeckShown(EDIServicePoint::RadCap)) Fail(Tag + TEXT(":neck-open"), TEXT("her radiator's cap is off but no open neck is drawn"));
+			else if (V.bRadCap) Pass(Tag + TEXT(":neck-open"));
+		}
 		// The dipstick drawn: lifted out of its tube and held up, the sump's oil on it (the person, 1 Dec 2026).
 		if (const UDIFillerLook* L = Fix()->FillerLook())
 		{
