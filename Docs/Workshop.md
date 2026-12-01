@@ -116,7 +116,7 @@ all, in the colour sprayed last.
 - The host lays it on the part's map (FDIWorkMaps::HostLay) and puts the touched 512-point chunks
   (1536 bytes each) in replicated arrays (FDIWorkChunk, FDIWorkPaint) on UDITeardownComponent (her
   parts and shell) or ADILoosePart. Chunks move with a part when it comes off and goes back on.
-- When nine tenths of a part shows the work on top (a blast: eight tenths, `BlastAutoDone` in Sim/Workshop/Finish.h, the person 1 Dec 2026), the host finishes the part as a whole. A blast finished at its mark scores as whole (`AutoDoneQuality`: no rust left) and the host fills the rest of its work map bare
+- When eight tenths of a part shows the work on top (a blast, primer or paint: `AutoDoneShare` in Sim/Workshop/Finish.h, the person 1 Dec 2026), the host finishes the part as a whole. A pass finished at its mark scores as whole (`AutoDoneQuality`: a blast leaves no rust; a primer or paint coat keeps only what its runs and dry spray cost it) and the host fills the rest of its work map done
   (UDIWorkshopHands::HostFinishJob, also the path for the sprayer's E): once per job until other
   work is laid on it, or the weather changes it.
 - Every machine lays the chunks into its own maps and draws them (WorkAtlas: up to 48 cubes a side,

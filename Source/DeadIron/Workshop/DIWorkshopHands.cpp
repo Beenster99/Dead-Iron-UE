@@ -1310,8 +1310,9 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		else
 			Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% covered   %s, %s"), Doing, *On, Done * 100.0, ZoneWord(Job->Zone()), PaceWord(Job->Pace())));
 		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
-		// (A blast finishes by itself at 80 % bare, Finish.h BlastAutoDone; the others when the coverage is full.)
-		const bool bAuto = Want.Act == DeadIronWorkshop::EAct::Blast ? Done >= DeadIronWorkshop::BlastAutoDone : Job->Complete();
+		// (A blast, primer or paint finishes by itself at 80 %, Finish.h AutoDoneShare; a lacquer coat when the
+		// coverage is full.)
+		const bool bAuto = Want.Act != DeadIronWorkshop::EAct::Coat ? Done >= DeadIronWorkshop::AutoDoneShare(Want.Act) : Job->Complete();
 		if (bAuto || (bE && Job->Ready())) SendJob();
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
@@ -1861,13 +1862,13 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 			return false;
 		}
 	}
-	// A blast that reached its mark (80 %) counts as all of it: its score as if whole, and the rest of the
-	// part shown bare too (its map filled), so nothing rusty is left in patches.
+	// A blast, primer or paint that reached its mark (80 %) counts as all of it: its score as if whole, and
+	// the rest of the part shown done too (its map filled), so nothing is left in patches.
 	const double ShareNow = Maps->Share(Key, J.Act);
-	const bool bBlastWhole = J.Act == DeadIronWorkshop::EAct::Blast && ShareNow >= DeadIronWorkshop::BlastAutoDone;
+	const bool bWhole = J.Act != DeadIronWorkshop::EAct::Coat && ShareNow >= DeadIronWorkshop::AutoDoneShare(J.Act);
 	J.Quality = (float)DeadIronWorkshop::AutoDoneQuality(J.Act, ShareNow, J.Quality);
 	const bool bDone = L ? L->HostApplyJob(J, OutText) : T->HostApplyJob(Part, J, OutText);
-	if (bDone && bBlastWhole)
+	if (bDone && bWhole)
 		if (const DeadIronWorkshop::WorkMap* M = Maps->Find(Key))
 		{
 			TArray<uint16> AllIdx;
