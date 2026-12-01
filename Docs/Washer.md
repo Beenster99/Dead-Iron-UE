@@ -72,6 +72,8 @@ trying to clean a car it cleaned the wheels and not the body. Too much spray I c
 - **Finding it**: `UDIWasherHands::LookedAt`. The plug and the gun are found from 38 and 45 cm off the look, and a
   look anywhere on the washer's body offers what's wanted next: its plug while it's unplugged, else its gun. The
   washer's hands claim the look from its face, ahead of the shed's carry hands.
+  While it's unplugged with its plug on the hook, the gun is only offered when looked at squarely (18 cm), so a
+  look at its body near the holster still offers the plug (0.9.0 build 16's wash:find).
 - **RT**: a new key action `Spray` (left mouse, and RT on a pad; Game/DIKeys, Sim/Pad/PadLayout), read with Work.
 - **Aim**: what the jet meets and washes is where the look meets (`ADIPressureWasher::AimHit`), the lance always
   pointed at a point on the look's own line. Before, the jet was worked out from the nozzle at the hip and, close to

@@ -260,18 +260,19 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		StandPlayer(W->Holster() + W->MachineFront() * 90.f, float((-W->MachineFront()).Rotation().Yaw));
 		// (0.8.0: "click spots very difficult to find". Looked at anywhere on its body, unplugged, it offers its
-		// plug; a look a little off the plug or the gun still finds them.)
+		// plug; a look a little off the plug still finds it, the gun when looked at squarely.)
 		{
-			const FString Why = Finds(W, W->OnMachine(FVector(0.12, 0.3, 0.1)), false);
-			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at its body unplugged: ") + Why);
+			// (The middle of its front, clear of the holster: 0.9.0 looked low beside the holster and got the gun.)
+			const FString Why = Finds(W, W->OnMachine(FVector(-0.05, 0.4, 0.12)), false);
+			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at the middle of its body unplugged: ") + Why);
 			FVector PlugAt;
 			FRotator PlugRot;
 			W->PlugPlace(PlugAt, PlugRot);
 			const FString WhyPlug = Finds(W, PlugAt + W->MachineUp() * 25.f, false);
 			if (!WhyPlug.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 25 cm above its plug: ") + WhyPlug);
-			const FString WhyGun = Finds(W, W->Holster() + W->MachineUp() * 30.f, true);
-			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 30 cm above its gun: ") + WhyGun);
-			Pass(TEXT("find (its body offers the plug unplugged; the plug and the gun found from a hand's breadth off)"));
+			const FString WhyGun = Finds(W, W->Holster(), true);
+			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking straight at its gun unplugged: ") + WhyGun);
+			Pass(TEXT("find (unplugged, its body offers the plug; the plug found from a hand's breadth off, the gun looked at squarely)"));
 		}
 		H->ServerTakeGun(W);
 		if (W->GunHolder() != P) return Fail(TEXT("nopower"), TEXT("the gun wasn't taken from its holster"));
@@ -326,6 +327,9 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		{
 			const FString Why = Finds(W, W->OnMachine(FVector(0.12, 0.3, 0.1)), true);
 			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at its body with power: ") + Why);
+			const FString WhyGun = Finds(W, W->Holster() + W->MachineUp() * 30.f, true);
+			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 30 cm above its gun with power: ") + WhyGun);
+			Pass(TEXT("find (with power, its body and a look near the gun offer the gun)"));
 		}
 		H->ServerTakeGun(W);
 		if (W->GunHolder() != P) return Fail(TEXT("jet"), TEXT("the gun wasn't taken again"));
