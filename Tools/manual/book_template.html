@@ -47,7 +47,8 @@ body {
 .bar button[disabled] { opacity: .35; cursor: default; }
 .bar .where { font-variant-numeric: tabular-nums; min-width: 7.5em; text-align: center; }
 .stage-wrap { width: 100%; display: flex; justify-content: center; }
-.stage { position: relative; transform-origin: top left; }
+.sizer { position: relative; overflow: hidden; max-width: 100%; }
+.stage { position: absolute; left: 0; top: 0; transform-origin: top left; }
 .spread { display: flex; position: relative; }
 .spread .slot { width: var(--pw); height: var(--ph); position: relative; }
 .spread.turn { animation: turn .22s ease-out; }
@@ -137,7 +138,7 @@ kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--ink-2
   font-size: 11px; padding: 1px 6px; border: 1.5px solid var(--ink); border-radius: 2px; }
 .badge.hot { background: var(--spot); border-color: var(--spot); color: var(--spot-ink); }
 .fig-dot { display: inline-block; width: 26px; height: 14px; background: var(--spot); border-radius: 2px; }
-table { border-collapse: collapse; width: 100%; }
+table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
 .keys td { padding: 4px 6px; vertical-align: top; border-top: 1px solid var(--rule); }
 .keys td:first-child { width: 2.2em; }
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 5px 4px; border-top: 1px solid var(--rule); }
@@ -209,9 +210,9 @@ table { border-collapse: collapse; width: 100%; }
 .sym { font-family: var(--display); font-weight: 700; font-size: 22px; text-transform: uppercase; margin-top: 4px !important; }
 
 /* tools */
-.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; }
+.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; }
 .tool { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--rule); padding-top: 6px; }
-.tool img { width: 100%; height: 110px; object-fit: contain; }
+.tool img { width: 100%; height: 92px; object-fit: contain; }
 .tool p { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 11.6px; }
 .tool p span { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); }
 
@@ -238,7 +239,7 @@ table { border-collapse: collapse; width: 100%; }
     <span class="where" id="where" aria-live="polite"></span>
     <button type="button" id="btn-next" aria-label="Next page">Turn &rarr;</button>
   </div>
-  <div class="stage-wrap" id="wrap"><div class="stage" id="stage"><div class="loading">Laying out the pages&hellip;</div></div></div>
+  <div class="stage-wrap" id="wrap"><div class="sizer" id="sizer"><div class="stage" id="stage"><div class="loading">Laying out the pages&hellip;</div></div></div></div>
   <p class="hint">Arrow keys or the buttons turn the pages. Anything underlined in orange takes you to that job.</p>
 </div>
 <div class="measure" id="measure"></div>
@@ -344,8 +345,9 @@ table { border-collapse: collapse; width: 100%; }
     if (!single) s = Math.min(s, 1.25);
     stage.style.transform = 'scale(' + s + ')';
     stage.style.width = (PW * cols) + 'px';
-    wrap.style.height = (PH * s) + 'px';
-    stage.parentNode.style.width = (PW * cols * s) + 'px';
+    var sizer = document.getElementById('sizer');
+    sizer.style.width = Math.floor(PW * cols * s) + 'px';
+    sizer.style.height = Math.ceil(PH * s + 30 * s) + 'px';
   }
   function goto(a) { if (a in anchors) show(anchors[a], 1); }
 

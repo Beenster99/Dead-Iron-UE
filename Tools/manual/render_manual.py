@@ -81,9 +81,12 @@ def mat(name, rgb, rough=0.6, metal=0.0, emit=0.0, holdout=False):
 
 
 def set_mat(pid, m):
+    # slot by slot: clearing a mesh's materials would send every face to slot 0
     for o in PARTS[pid]['meshes']:
-        o.data.materials.clear()
-        o.data.materials.append(m)
+        if not len(o.data.materials):
+            o.data.materials.append(m)
+        for i in range(len(o.data.materials)):
+            o.data.materials[i] = m
 
 
 def reset_scene():
@@ -91,9 +94,9 @@ def reset_scene():
         d['root'].location = g2b(d['spec']['pivot'])
         show(pid, not d['spec'].get('upgrade'))
         for o in d['meshes']:
-            o.data.materials.clear()
-            for m in SAVED.get(o.name, []):
-                o.data.materials.append(m)
+            for i, m in enumerate(SAVED.get(o.name, [])):
+                if i < len(o.data.materials):
+                    o.data.materials[i] = m
     freestyle(False)
 
 
@@ -101,13 +104,44 @@ def show(pid, on=True):
     PARTS[pid]['root'].hide_render = not on
     for o in PARTS[pid]['meshes']:
         o.hide_render = not on
+        o.hide_viewport = not on
+
+
+def part_of(obj):
+    while obj is not None:
+        if obj.name.startswith('P_'):
+            return obj.name[2:]
+        obj = obj.parent
+    return None
+
+
+def clear_view(tgt, point, tries=10):
+    """Hides whatever stands between the camera and `point` on the target, as a cut-away."""
+    sc = bpy.context.scene
+    cam = sc.camera.location
+    for _ in range(tries):
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        d = point - cam
+        hit, loc, nrm, idx, obj, mtx = sc.ray_cast(dg, cam, d.normalized(), distance=d.length - 0.005)
+        if not hit:
+            return
+        pid = part_of(obj)
+        if pid is None or pid in tgt:
+            return
+        show(pid, False)
 
 
 def shown():
     return [p for p, d in PARTS.items() if not d['root'].hide_render]
 
 
+BOX = {}
+
+
 def bbox(ids):
+    if ids == ['_box']:
+        return BOX['lo'], BOX['hi']
     bpy.context.view_layer.update()
     mn, mx = V((1e9,) * 3), V((-1e9,) * 3)
     for i in ids:
@@ -293,7 +327,7 @@ def main(data_path, out_dir, only=''):
     setup()
     pale = mat('pale', (0.80, 0.79, 0.76), rough=0.9)
     paper = mat('paper', (0.97, 0.96, 0.93), rough=1.0)
-    orange = mat('orange', (0.95, 0.33, 0.04), rough=0.45, emit=0.35)
+    orange = mat('di_orange', (0.95, 0.33, 0.04), rough=0.45, emit=0.9)
     hold = mat('hold', (0, 0, 0), holdout=True)
     callouts = {}
     co_path = os.path.join(out_dir, 'callouts.json')
@@ -335,12 +369,17 @@ def main(data_path, out_dir, only=''):
             reset_scene()
             for p in BODY_HIDE:
                 show(p, False)
-            if cid in ('axles', 'brakes', 'steering', 'wheels', 'transmission'):
-                view, region = UNDER, ids
-            else:
-                view, region = (1.0, -1.1, 0.9), ids + ['engine']
-            aim(region, view, res=(1400, 900), lens=45, fill=0.8)
+            under = cid in ('axles', 'brakes', 'steering', 'wheels', 'transmission')
+            view, region = (UNDER, ids) if under else ((1.0, -1.1, 0.9), ids + ['engine'])
+            below = bpy.data.objects.get('below')
+            if below is None:
+                below = bpy.data.objects.new('below', bpy.data.lights.new('below', 'SUN'))
+                below.rotation_euler = (math.radians(180), 0, 0)
+                bpy.context.scene.collection.objects.link(below)
+            below.data.energy = 2.2 if under else 0.0
+            aim(region, view, res=(1400, 900), lens=40, fill=0.6)
             render(f'{out_dir}/ch_{cid}.png')
+            below.data.energy = 0.0
         if want('ex_'):
             reset_scene()
             for p in PARTS:
@@ -368,8 +407,17 @@ def main(data_path, out_dir, only=''):
             json.dump(callouts, open(co_path, 'w'), indent=1)
 
     # Jobs: where the part is.
-    if want('job_'):
-        for jid, j in jobs.items():
+    if only.startswith('job_') or not only:
+        below = bpy.data.objects.new('below2', bpy.data.lights.new('below2', 'SUN'))
+        below.rotation_euler = (math.radians(180), 0, 0)
+        bpy.context.scene.collection.objects.link(below)
+        shard = os.environ.get('SHARD', '0/1').split('/')
+        bpy.context.scene.cycles.samples = 12
+        for k, (jid, j) in enumerate(jobs.items()):
+            if k % int(shard[1]) != int(shard[0]):
+                continue
+            if os.environ.get('JOBS') and jid not in os.environ['JOBS'].split(','):
+                continue
             reset_scene()
             for p in PARTS:
                 set_mat(p, pale)
@@ -378,15 +426,32 @@ def main(data_path, out_dir, only=''):
                 set_mat(p, orange)
             for p in BODY_HIDE:
                 show(p, False)
-            tc = sum((centre(p) for p in tgt), V()) / len(tgt)
+            focus = tgt[:1]
+            tc = centre(focus[0])
             # parts that must come off first and sit close by are left off the picture, as they would be
-            for b in j['before']:
-                for p in jobs[b['job']]['parts']:
+            for bj in j['before']:
+                for p in jobs[bj['job']]['parts']:
                     if p in PARTS and (centre(p) - tc).length < 0.7 and jid != 'engine':
                         show(p, False)
-            low = tc.z < 0.55 and not j['bonnet']
+            low = tc.z < 0.6 and not j['bonnet']
+            if not low:
+                for p in ('wingL', 'wingR', 'innerWingL', 'innerWingR'):
+                    if p in PARTS:
+                        show(p, False)
+            low = tc.z < 0.6 and not j['bonnet']
+            side = 1.0 if tc.x > 0.12 else (-1.0 if tc.x < -0.12 else 0.75)
+            view = (side * 1.1, -0.9, -0.6) if low else (side * 1.0, -1.0, 1.1)
+            below.data.energy = 2.0 if low else 0.0
             freestyle(True, 0.7, (0.35, 0.33, 0.3))
-            aim(all_own, UNDER if low else (1.1, -1.25, 1.0), res=(760, 500), lens=40)
+            mn, mx = bbox(focus)
+            half = V((0.5, 0.5, 0.4))
+            if j['id'] in ('engine', 'gearbox', 'axles', 'springs', 'shafts', 'wheels', 'drums', 'shoes', 'hubs', 'dampers', 'shackles', 'brakeHoses', 'halfShafts'):
+                half = V((0.35, 0.35, 0.3))
+            lo, hi = V(map(min, mn, tc - half)), V(map(max, mx, tc + half))
+            BOX['lo'], BOX['hi'] = lo, hi
+            aim(['_box'], view, res=(760, 500), lens=40, fill=1.0)
+            for f in focus:
+                clear_view(tgt, centre(f))
             render(f'{out_dir}/job_{jid}.png')
 
     # Tools.
@@ -430,6 +495,7 @@ def main(data_path, out_dir, only=''):
                 set_mat(p, pale)
             for p in fit:
                 show(p, True)
+                set_mat(p, orange)
             freestyle(True, 0.8, (0.35, 0.33, 0.3))
             aim(all_own + fit, (1.15, -1.3, 0.6), res=(1400, 900), lens=40)
             callouts['upg_' + fam] = {p: project(p) for p in fit}

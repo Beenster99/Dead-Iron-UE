@@ -196,8 +196,7 @@ def main(root):
         p = pic('tool_' + t['id'], max_w=420)
         img = f'<img src="{p["src"]}" width="{p["w"]}" height="{p["h"]}" alt="" loading="lazy">' if p else '<div class="todo">Picture to come</div>'
         cells.append(f'<div class="tool">{img}<p><b>{E(t["name"])}</b>{(" " + kbd(t["key"])) if t["key"] else ""}<span>&pound;{t["price"]}</span></p></div>')
-    for i in range(0, len(cells), 6):
-        add('', '<div class="tools">' + ''.join(cells[i:i + 6]) + '</div>')
+    add('', '<div class="tools">' + ''.join(cells) + '</div>')
 
     # Torque table
     add('', '<h2 class="ch-h">Torque settings</h2>', brk=True, anchor='torque', keep=True)
@@ -238,7 +237,8 @@ def main(root):
     def removal_steps(j):
         s = []
         if j['jack']:
-            s.append(f'Jack that corner clear ({kbd("4")}, then {kbd("E")} at the axle end) and take the wheel off.')
+            s.append(f'Jack that corner clear ({kbd("4")}, then {kbd("E")} at the axle end)'
+                     + ('.' if j['id'] == 'wheels' else ' and take the wheel off.'))
         if j['beforeBody']:
             s.append('Take the ' + ', '.join(b.lower() for b in j['beforeBody']) + ' off her first.')
         elif j['bonnet']:
@@ -264,7 +264,8 @@ def main(root):
         if j['crane']:
             s.append(f'At {j["mass"]:g} kg she is a crane job: hook the engine crane to the lifting eye on top, pump it up and wheel it clear.')
         else:
-            s.append(f'Left click it to lift it off{" (both hands)" if j["twoHands"] else ""}; the next left click puts it down at the orange square.')
+            s.append(f'Left click it to lift it off{" (both hands)" if j["twoHands"] else ""}; the next left click puts it down at the orange square.'
+                     + (' It has a lifting eye on top if you would rather take it on the engine crane.' if j.get('eye') else ''))
         if many:
             s.append('The same at each: ' + ', '.join(E(l) for l in j['labels']) + '.')
         return s
@@ -374,6 +375,12 @@ def main(root):
             num = f'<b class="n">{idx[u["id"]]}</b>' if u['id'] in idx else ''
             add('upgrades', f'''<div class="upg"><h5>{num}{E(u["label"])}<span>Tier {u["tier"]} &middot; &pound;{u["price"]} &middot; {u["mass"]:g} kg</span></h5>
               <p>{E(u["about"])}</p><p class="small">Fits at the {E(u["point"])}{(" &middot; " + str(u["bolts"]) + " bolts at " + str(u["torque"]) + " Nm") if u["torque"] else ""}</p></div>''')
+
+    if data.get('upgradeFaults'):
+        add('upgrades', '<h3 class="sym">When an upgrade goes wrong</h3><p>Winches, the power take-off and other fitted kit have faults of their own.</p>', brk=True, keep=True)
+        for f in data['upgradeFaults']:
+            add('upgrades', f'''<div class="fault"><h5>{E(f["name"])}</h5><p class="does">{E(f["symptom"])}</p>
+              <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''')
 
     # ---------------------------------------------------------------- diesel
     nch += 1

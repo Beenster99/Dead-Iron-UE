@@ -221,7 +221,7 @@ def main(kind, out):
             labels=[parts[x]['label'] for x in j['parts']],
             fixing=fix, tool=tool, toolName=tool_name(tool) if tool else 'Hands', toolKey=key_of(tool) if tool else '1',
             bolts=len(p0.get('bolts', [])), torque=spec_torque(p0), mass=p0.get('mass', 0),
-            bonnet=bool(p0.get('open')), crane=p0.get('mass', 0) > 150 or 'eye' in p0 and p0.get('mass', 0) > 40,
+            bonnet=bool(p0.get('open')), crane=p0.get('mass', 0) > 150, eye='eye' in p0,
             jack=bool(corner), twoHands=p0.get('mass', 0) > 20,
             seconds=round(len(p0.get('bolts', [])) * 1.5),
             before=before_jobs, beforeBody=[parts[b]['label'] for b in before if b in BODY],
@@ -255,6 +255,10 @@ def main(kind, out):
     for j in jobs.values():
         j['faults'].sort(key=lambda x: diag[x['id']]['order'])
         j['about'] = next((x['about'] for x in j['faults'] if x['about']), '')
+
+    placed = {x['id'] for j in jobs.values() for x in j['faults']}
+    upgrade_faults = [dict(id=f, name=diag[f]['name'], symptom=diag[f]['symptom'], steps=diag[f]['steps'])
+                      for f in faults if f not in placed and f in diag]
 
     # Fault finding: the board's symptoms she can show, the checks asked and the suspects.
     ff = []
@@ -306,7 +310,7 @@ def main(kind, out):
     eng = sim.get('engine', {})
     data = dict(kind=kind, name=v['name'], mass=v['mass'], wheels=v['wheels'], wheelRadius=v['wheelRadius'],
                 allowance=v.get('upgradeAllowanceKg'), engine=eng, chapters=chapters, jobs=jobs,
-                faultFinding=ff, upgrades=upgrades, diesel=diesel, sim=dict(gears=sim['gearbox'], fuel=sim['fuelSystem']['capacity'], steering=sim['steering'], volts=sim['electrics']['restVolts'], axles=sim['axles'], brakes=sim['brakes'], idle=eng.get('idleRpm'), maxRpm=eng.get('maxRpm'), torque=eng.get('torqueCurve'), winch=sim.get('winch', {}).get('pull')), families=fams, tools=tools,
+                faultFinding=ff, upgrades=upgrades, upgradeFaults=upgrade_faults, diesel=diesel, sim=dict(gears=sim['gearbox'], fuel=sim['fuelSystem']['capacity'], steering=sim['steering'], volts=sim['electrics']['restVolts'], axles=sim['axles'], brakes=sim['brakes'], idle=eng.get('idleRpm'), maxRpm=eng.get('maxRpm'), torque=eng.get('torqueCurve'), winch=sim.get('winch', {}).get('pull')), families=fams, tools=tools,
                 faultCount=len(faults), partCount=sum(1 for p in v['parts'] if p.get('group') == 'part'))
     with open(out, 'w') as f:
         json.dump(data, f, indent=1)
