@@ -27,7 +27,7 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 
 **Grey rings: something first.** A bolt you can't undo yet gets a **grey** ring, and what has to come off first is written over it, with the tool for it. A grille, for one, comes off only once its headlamps are out: "Take off the left headlamp and the right headlamp first (screwdriver)". Take those off, and its bolts turn green.
 
-**Wheel nuts.** Every wheel of every truck and trailer is held on by its nuts, drawn on its studs at their real size: small 21 mm nuts on a trailer or a light 4x4, big 30 and 32 mm ones on the lorries. Undo them one by one with the torque wrench (**2**): each nut comes off the wheel as it's undone, and once they're all off the wheel lifts off. Put the wheel back on and do the nuts up again with **Right mouse**; each one goes back on its stud ([[torque-wrench]]).
+**Wheel nuts.** Every wheel of every truck and trailer is held on by its nuts, drawn on its studs at their real size: small 21 mm nuts on a trailer or a light 4x4, big 30 and 32 mm ones on the lorries. Undo them one by one with the torque wrench (**2**): each nut comes off the wheel as it's undone. Once they're all off, jack that corner up until the wheel is clear of the floor, then **Left mouse** lifts the wheel off into your hands. You don't need to put the wrench away first. Until it's clear, the line at the bottom of the screen says what's stopping it: **Jack that corner up first**, or **Pump the jack higher** if it still takes her weight. Put the wheel back on and do the nuts up again with **Right mouse**; each one goes back on its stud ([[torque-wrench]]).
 
 ## Carrying a part
 
