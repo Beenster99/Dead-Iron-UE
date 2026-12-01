@@ -41,11 +41,14 @@ void UDIHoistSubsystem::Deinitialize()
 void UDIHoistSubsystem::StandHoists(UWorld& World)
 {
 	// Each west end stop with the east one nearest it along a runway.
-	TArray<AActor*> Wests, Easts;
+	// (And, for a travelling bridge, the two ends of its run, DIHoistBridgeSouth and DIHoistBridgeNorth:
+	// where the west stop is with the bridge at each end of the shed.)
+	TArray<AActor*> Wests, Easts, Ends;
 	for (TActorIterator<AActor> It(&World); It; ++It)
 	{
 		if (It->ActorHasTag(TEXT("DIHoistWest"))) Wests.Add(*It);
 		if (It->ActorHasTag(TEXT("DIHoistEast"))) Easts.Add(*It);
+		if (It->ActorHasTag(TEXT("DIHoistBridgeSouth")) || It->ActorHasTag(TEXT("DIHoistBridgeNorth"))) Ends.Add(*It);
 	}
 	for (TActorIterator<ADIOverheadHoist> It(&World); It; ++It)
 		if (!It->IsCrane()) return;   // (a level saved with its own)
@@ -74,9 +77,21 @@ void UDIHoistSubsystem::StandHoists(UWorld& World)
 		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		ADIOverheadHoist* H = World.SpawnActor<ADIOverheadHoist>(ADIOverheadHoist::StaticClass(), A, FRotator::ZeroRotator, SP);
 		if (!H) continue;
-		H->HostSetup(A, B, Floor);
-		UE_LOG(LogDIHoistSub, Display, TEXT("[DeadIron] hoist: on the runway from %s to %s (%.1f m), the floor %.0f cm under it"), *A.ToCompactString(),
-			*B.ToCompactString(), FVector::Dist2D(A, B) / 100.0, A.Z - Floor);
+		// The bridge's run: each end marker within 15 m of this west stop, measured across the beam.
+		const FVector Along = (B - A).GetSafeNormal2D();
+		const FVector Across(-Along.Y, Along.X, 0.0);
+		float Lo = 0.f, Hi = 0.f;
+		for (const AActor* End : Ends)
+		{
+			const FVector D = End->GetActorLocation() - A;
+			if (D.Size2D() > 1500.0 || FMath::Abs(FVector::DotProduct(D, Along)) > 50.0) continue;
+			const float Off = float(FVector::DotProduct(D, Across));
+			Lo = FMath::Min(Lo, Off);
+			Hi = FMath::Max(Hi, Off);
+		}
+		H->HostSetup(A, B, Floor, Lo, Hi);
+		UE_LOG(LogDIHoistSub, Display, TEXT("[DeadIron] hoist: on the runway from %s to %s (%.1f m), the floor %.0f cm under it; its bridge runs %.1f to %.1f m across it"),
+			*A.ToCompactString(), *B.ToCompactString(), FVector::Dist2D(A, B) / 100.0, A.Z - Floor, Lo / 100.f, Hi / 100.f);
 	}
 }
 

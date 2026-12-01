@@ -94,7 +94,11 @@ void UDIHoistHands::Local(float Dt)
 	const int8 Toward = Side >= 0.0 ? 1 : -1;
 	const int8 Sideways = int8((DI_DOWN(HoistRight) ? Toward : 0) - (DI_DOWN(HoistLeft) ? Toward : 0));
 	const int8 Travel = bCrane ? int8((DI_DOWN(CraneOut) ? 1 : 0) - (DI_DOWN(CraneIn) ? 1 : 0)) : Sideways;
-	const int8 Turn = bCrane ? Sideways : 0;
+	// (The shed's bridge: Page Up runs it away from you along the shed, Page Down back toward you; the same
+	// buttons as a truck crane's boom out and in.)
+	const bool bBridge = !bCrane && H->HasBridge();
+	const int8 Away = FVector::DotProduct(View.Vector().GetSafeNormal2D(), H->BridgeDir()) >= 0.0 ? 1 : -1;
+	const int8 Turn = bCrane ? Sideways : (bBridge ? int8((DI_DOWN(CraneOut) ? Away : 0) - (DI_DOWN(CraneIn) ? Away : 0)) : 0);
 	// (On a pad the trolley is LB + a trigger: while LB is held the triggers run the trolley, not the hook.
 	// A trigger is never a combo by itself, so the plain one is left out here.)
 	const bool bPadTravel = FDIKeys::PadDown(PC, EDIKey::HoistRight) || FDIKeys::PadDown(PC, EDIKey::HoistLeft);
@@ -154,8 +158,10 @@ void UDIHoistHands::Local(float Dt)
 	}
 	else
 	{
-		Lines.Add(FString::Printf(TEXT("Hoist remote   %s / %s: hook up / down   %s / %s: trolley left / right"), *FDIPrompts::Key(EDIKey::HoistUp),
-			*FDIPrompts::Key(EDIKey::HoistDown), *FDIPrompts::Key(EDIKey::HoistLeft), *FDIPrompts::Key(EDIKey::HoistRight)));
+		FString Keys = FString::Printf(TEXT("Hoist remote   %s / %s: hook up / down   %s / %s: trolley left / right"), *FDIPrompts::Key(EDIKey::HoistUp),
+			*FDIPrompts::Key(EDIKey::HoistDown), *FDIPrompts::Key(EDIKey::HoistLeft), *FDIPrompts::Key(EDIKey::HoistRight));
+		if (bBridge) Keys += FString::Printf(TEXT("   %s / %s: bridge away / toward you"), *FDIPrompts::Key(EDIKey::CraneOut), *FDIPrompts::Key(EDIKey::CraneIn));
+		Lines.Add(Keys);
 		Load = Kg >= 1000.f ? FString::Printf(TEXT("On the hook: %.1f t of its %.0f t"), Kg / 1000.f, H->RatingKg() / 1000.f)
 							: (Kg > 1.f ? FString::Printf(TEXT("On the hook: %.0f kg"), Kg) : FString());
 		if (H->Overloaded()) Load = FString::Printf(TEXT("OVERLOAD: %.1f t is over its %.0f t, it won't lift (it will let down)"), Kg / 1000.f, H->RatingKg() / 1000.f);
@@ -165,9 +171,11 @@ void UDIHoistHands::Local(float Dt)
 	else if (bCan) Lines.Add(FString::Printf(TEXT("%s: %s"), *FDIPrompts::Key(EDIKey::Work), *O.Text));
 	else if (O.bMiss && O.What == FDIHoistOffer::EWhat::Nothing)
 	{
-		// How to bring it there: the trolley to your left or right as you look, the hook up or down, and
-		// whether she (or the part) must be moved to be under the beam at all.
+		// How to bring it there: the bridge away from you or toward you, the trolley to your left or right as
+		// you look, the hook up or down, and whether she (or the part) must be moved to be under it at all.
 		TArray<FString> Do;
+		if (bBridge && FMath::Abs(O.Side) >= 10.f && O.Miss.Y <= 0.f)
+			Do.Add(FString::Printf(TEXT("bridge %.1f m %s"), FMath::Abs(O.Side) / 100.f, (O.Side * Away > 0.f) ? TEXT("away from you") : TEXT("toward you")));
 		if (FMath::Abs(O.Miss.X) >= 10.f)
 		{
 			if (bCrane) Do.Add(FString::Printf(TEXT("boom %.1f m %s"), FMath::Abs(O.Miss.X) / 100.f, O.Miss.X > 0.f ? TEXT("out") : TEXT("in")));
@@ -176,7 +184,8 @@ void UDIHoistHands::Local(float Dt)
 		if (FMath::Abs(O.Miss.Z) >= 5.f) Do.Add(FString::Printf(TEXT("hook %.1f m %s"), FMath::Abs(O.Miss.Z) / 100.f, O.Miss.Z > 0.f ? TEXT("up") : TEXT("down")));
 		if (O.Miss.Y > 0.f)
 			Do.Add(bCrane ? FString::Printf(TEXT("turn the crane toward it (%.1f m off the boom's line)"), O.Miss.Y / 100.f)
-						  : FString::Printf(TEXT("it's %.1f m too far from under the beam: move %s under it"), O.Miss.Y / 100.f, O.Target.Contains(TEXT("her ")) ? TEXT("her") : TEXT("it")));
+						  : (bBridge ? FString::Printf(TEXT("it's %.1f m past where the bridge runs: move %s nearer"), O.Miss.Y / 100.f, O.Target.Contains(TEXT("her ")) ? TEXT("her") : TEXT("it"))
+									 : FString::Printf(TEXT("it's %.1f m too far from under the beam: move %s under it"), O.Miss.Y / 100.f, O.Target.Contains(TEXT("her ")) ? TEXT("her") : TEXT("it"))));
 		Lines.Add(FString::Printf(TEXT("The hook to %s: %s"), *O.Target, *FString::Join(Do, TEXT(", "))));
 	}
 	else if (!O.Text.IsEmpty()) Lines.Add(FString::Printf(TEXT("The hook: %s"), *O.Text));
