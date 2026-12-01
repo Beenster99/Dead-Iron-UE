@@ -111,6 +111,7 @@ struct FScene
 	float4 Lo, Hi;
 	double CoatThick = 0, CoatWet = 0, CoatLump = 0;
 	double Wet = 0;
+	double Washed = 0;   // the coat's A: her band mud washed off by the pressure washer (everywhere, here)
 };
 
 struct FPixel
@@ -155,7 +156,7 @@ std::vector<FPixel> RenderSide(const FScene& S, double Px = PxCm)
 			const double Y = (Xp + 0.5) * Px, Z = 170 - (Yp + 0.5) * Px;
 			const float3 P(-Wid / 2, Y, Z);
 			const double Ct = CoatAt(S, Y, Z);
-			const float4 Coat(Ct, S.CoatWet, S.CoatLump, Ct > 0 ? 1 : 0);
+			const float4 Coat(Ct, S.CoatWet, S.CoatLump, float(S.Washed));
 			FPixel& O = Out[size_t(Yp) * Wp + Xp];
 			O.Mud = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 0);
 			const float4 B = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 1);
@@ -475,6 +476,37 @@ void Wheels()
 }
 } // namespace
 
+// The pressure washer: where the coat's A says her band mud is washed off, it is gone (0.8.0 / 0.9.0: the jet on
+// her body took nothing off it, as her band mud is drawn from her bands and nothing else).
+void Washed()
+{
+	SIMTEST_SECTION("Washed by the pressure washer: her band mud gone where the coat's A says");
+	FScene S;
+	S.Lo = float4(1.0, 0.85, 0.45, 0.15);
+	S.Hi = float4(0.02, 0, 0, 0);
+	auto Share = [](const std::vector<FPixel>& Px, int Wp, double Pxcm) {
+		int All = 0, Got = 0;
+		for (int Y = 0; Y < int(Px.size()) / Wp; ++Y)
+			for (int X = int(170 / Pxcm); X < int(270 / Pxcm); ++X)
+			{
+				const FPixel& P = Px[size_t(Y) * Wp + X];
+				if (P.Height < 20 || P.Height > 60) continue;
+				++All;
+				Got += P.Mud.x >= 0.5;
+			}
+		return All ? double(Got) / All : 0.0;
+	};
+	const double Was = Share(RenderSide(S, 1.0), int(Len), 1.0);
+	S.Washed = 1.0;
+	const double Now = Share(RenderSide(S, 1.0), int(Len), 1.0);
+	std::printf("  band mud mid-door 20-60 cm up: %.0f%% covered, washed %.0f%%\n", Was * 100, Now * 100);
+	SIMTEST_CHECK(Was > 0.5, "her band mud covers her door low down");
+	SIMTEST_CHECK(Now < 0.05, "washed there, it's gone");
+	S.Washed = 0.5;
+	const double Half = Share(RenderSide(S, 1.0), int(Len), 1.0);
+	SIMTEST_CHECK(Half < Was, "half washed, less of it");
+}
+
 int main()
 {
 	std::error_code Ec;
@@ -482,5 +514,6 @@ int main()
 	Clean();
 	Muddy();
 	Wheels();
+	Washed();
 	return SimTest::Finish("mud_look_test");
 }

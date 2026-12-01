@@ -15,7 +15,7 @@
 //      Bent   the surface's own bent normal (part frame; mode 1 bends it)
 //      Plane  her up and ground line (WetPlane, 10-13)            Cx, Cy her coat covectors (25-28, 29-32)
 //      Lo, Hi her dirt bands, 25 cm each from her ground line (17-20, 21-24)
-//      Coat   the coat's texel (R thick, G wet, B lumpy, A any)  CoatOn 1 where she has a coat
+//      Coat   the coat's texel (R thick, G wet, B lumpy, A her band mud washed off here by a pressure washer)  CoatOn 1 where she has a coat
 //      Wet    the water's wet on her here (the wet marks' state x)
 //      Whl    1 on a wheel (35)
 //      Arch   her wheels along her coat box: front, middle (or -1), rear (0..1), and their radius cm (0-3, free on every part but a wheel)
@@ -33,6 +33,7 @@ struct FMudLook
 	float wheel;
 	float b0, b1, b2, b3, b4, b5, b6, b7;
 	float ct, lump;
+	float washed;     // her band mud washed off here (0..1): the pressure washer's jet, where it hit
 	float archF, archM, archR, rad, hubY;
 	float px;         // cm a pixel covers here
 	float spray;      // how much she has been throwing (0..1)
@@ -271,7 +272,7 @@ struct FMudLook
 	float4 At(float3 p)
 	{
 		float h = dot(up, p) - upW;
-		float dirt = wheel > 0.5 ? b0 : Band(h);
+		float dirt = (wheel > 0.5 ? b0 : Band(h)) * (1.0 - washed);
 		// Band mud: a domain-warped noise against the bands' dirt, cut with a crisp edge so it reads as a
 		// layer stuck on rather than a stain; thicker toward the middle of a blotch.
 		float3 w = float3(N(p * 0.021 + float3(1.3, 1.3, 1.3)), N(p * 0.021 + float3(7.9, 7.9, 7.9)), N(p * 0.021 + float3(4.1, 4.1, 4.1)));
@@ -327,6 +328,7 @@ M.b6 = Hi.z;
 M.b7 = Hi.w;
 M.ct = Coat.x * CoatOn;
 M.lump = Coat.z;
+M.washed = saturate(Coat.w * CoatOn);
 M.archF = Arch.x;
 M.archM = Arch.y;
 M.archR = Arch.z;

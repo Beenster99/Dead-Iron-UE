@@ -36,6 +36,7 @@ public:
 	// How far off the look may pass the plug, the gun, or the body's middle (cm; 0.8.0 had 22 and 30, too fine).
 	static constexpr float PlugGrab = 38.f;
 	static constexpr float GunGrab = 45.f;
+	static constexpr float GunGrabUnplugged = 18.f;
 	static constexpr float BodyGrab = 50.f;
 	static constexpr double BodyMidM = 0.45;   // (its middle's height in the prop's frame, m)
 	static const FName Claim;

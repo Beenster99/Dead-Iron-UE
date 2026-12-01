@@ -216,7 +216,10 @@ ADIPressureWasher* UDIWasherHands::LookedAt(const FVector& Eye, const FVector& D
 		FVector PlugAt;
 		FRotator Rot;
 		It->PlugPlace(PlugAt, Rot);
-		const TPair<FVector, float> Things[2] = {{PlugAt, PlugGrab}, {It->Holster(), GunGrab}};
+		// (Unplugged with its plug on the hook, the plug is what's wanted first: the gun only when looked at squarely,
+		// so a look at the body near the holster still offers the plug. 0.9.0's wash:find.)
+		const bool bWantsPlug = !It->HasPower() && It->PlugAt() == uint8(DeadIronLights::EPlugAt::Coiled);
+		const TPair<FVector, float> Things[2] = {{PlugAt, PlugGrab}, {It->Holster(), bWantsPlug ? GunGrabUnplugged : GunGrab}};
 		for (int32 I = 0; I < 2; ++I)
 		{
 			if (I == 0 && It->PlugAt() == uint8(DeadIronLights::EPlugAt::Hand)) continue;

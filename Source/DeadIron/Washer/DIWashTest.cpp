@@ -260,18 +260,19 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		StandPlayer(W->Holster() + W->MachineFront() * 90.f, float((-W->MachineFront()).Rotation().Yaw));
 		// (0.8.0: "click spots very difficult to find". Looked at anywhere on its body, unplugged, it offers its
-		// plug; a look a little off the plug or the gun still finds them.)
+		// plug; a look a little off the plug still finds it, the gun when looked at squarely.)
 		{
-			const FString Why = Finds(W, W->OnMachine(FVector(0.12, 0.3, 0.1)), false);
-			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at its body unplugged: ") + Why);
+			// (The middle of its front, clear of the holster: 0.9.0 looked low beside the holster and got the gun.)
+			const FString Why = Finds(W, W->OnMachine(FVector(-0.05, 0.4, 0.12)), false);
+			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at the middle of its body unplugged: ") + Why);
 			FVector PlugAt;
 			FRotator PlugRot;
 			W->PlugPlace(PlugAt, PlugRot);
 			const FString WhyPlug = Finds(W, PlugAt + W->MachineUp() * 25.f, false);
 			if (!WhyPlug.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 25 cm above its plug: ") + WhyPlug);
-			const FString WhyGun = Finds(W, W->Holster() + W->MachineUp() * 30.f, true);
-			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 30 cm above its gun: ") + WhyGun);
-			Pass(TEXT("find (its body offers the plug unplugged; the plug and the gun found from a hand's breadth off)"));
+			const FString WhyGun = Finds(W, W->Holster(), true);
+			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking straight at its gun unplugged: ") + WhyGun);
+			Pass(TEXT("find (unplugged, its body offers the plug; the plug found from a hand's breadth off, the gun looked at squarely)"));
 		}
 		H->ServerTakeGun(W);
 		if (W->GunHolder() != P) return Fail(TEXT("nopower"), TEXT("the gun wasn't taken from its holster"));
@@ -326,6 +327,9 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		{
 			const FString Why = Finds(W, W->OnMachine(FVector(0.12, 0.3, 0.1)), true);
 			if (!Why.IsEmpty()) return Fail(TEXT("find"), TEXT("looking at its body with power: ") + Why);
+			const FString WhyGun = Finds(W, W->Holster() + W->MachineUp() * 30.f, true);
+			if (!WhyGun.IsEmpty()) return Fail(TEXT("find"), TEXT("looking 30 cm above its gun with power: ") + WhyGun);
+			Pass(TEXT("find (with power, its body and a look near the gun offer the gun)"));
 		}
 		H->ServerTakeGun(W);
 		if (W->GunHolder() != P) return Fail(TEXT("jet"), TEXT("the gun wasn't taken again"));
@@ -358,6 +362,11 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			LowN = L.Normal;
 			Mud->Daub(Truck.Get(), AimAt, AimN);
 			Mud->Daub(Truck.Get(), LowAt, LowN);
+			{
+				DeadIronSim::FBodyWet Body;
+				Wet->HostBody(Truck.Get(), Body);
+				for (int32 B = 0; B < DeadIronSim::WetBands; ++B) BandsAtStart[B] = Body.Dirt[size_t(B)];
+			}
 			AimThick0 = Mud->ThickAt(Truck.Get(), AimAt, AimN);
 			LowThick0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
 			if (AimThick0 <= 0.2 || LowThick0 <= 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("couldn't daub mud on her (%.2f up her side, %.2f low)"), AimThick0, LowThick0));
@@ -376,7 +385,19 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		const double AimNow = Mud->ThickAt(Truck.Get(), AimAt, AimN), LowNow = Mud->ThickAt(Truck.Get(), LowAt, LowN);
 		if (AimNow > AimThick0 * 0.5) return Fail(TEXT("aim"), FString::Printf(TEXT("2 s of the jet where she's looked at: its mud %.2f, was %.2f"), AimNow, AimThick0));
 		if (LowNow < LowThick0 * 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at 1.05 m took the mud off 0.3 m up as well (%.2f, was %.2f)"), LowNow, LowThick0));
-		Pass(FString::Printf(TEXT("aim (where she's looked at %.2f -> %.2f; below it %.2f -> %.2f)"), AimThick0, AimNow, LowThick0, LowNow));
+		// Her band mud (drawn from her dirt bands everywhere at a height): washed off where it hit, not below,
+		// and her bands themselves untouched (0.9.0: "power wash does not remove mud. Wheels instantly clean").
+		const double AimWashed = Mud->WashedAt(Truck.Get(), AimAt, AimN), LowWashed = Mud->WashedAt(Truck.Get(), LowAt, LowN);
+		if (AimWashed < 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("her band mud where the jet hit is only %.0f%% washed off"), AimWashed * 100.0));
+		if (LowWashed > 0.1) return Fail(TEXT("aim"), FString::Printf(TEXT("her band mud 0.3 m up is %.0f%% washed off too"), LowWashed * 100.0));
+		DeadIronSim::FBodyWet Body;
+		if (!Wet->HostBody(Truck.Get(), Body)) return Fail(TEXT("aim"), TEXT("her wetness can't be read"));
+		if (Body.Wet > 0.05 || Body.WetLine > 0.0) return Fail(TEXT("aim"), FString::Printf(TEXT("she's wet all over up to %.2f m (wet, her mud and tyres read as clean)"), Body.WetLine));
+		for (int32 B = 0; B < DeadIronSim::WetBands; ++B)
+			if (Body.Dirt[size_t(B)] < BandsAtStart[B] - 0.02)
+				return Fail(TEXT("aim"), FString::Printf(TEXT("band %d's dirt fell from %.2f to %.2f: she comes clean all round at that height (her wheels)"), B, BandsAtStart[B], Body.Dirt[size_t(B)]));
+		Pass(FString::Printf(TEXT("aim (where she's looked at: coat %.2f -> %.2f, band mud %.0f%% off; below it: coat %.2f -> %.2f, band mud %.0f%% off; not wet all over)"), AimThick0, AimNow,
+			AimWashed * 100.0, LowThick0, LowNow, LowWashed * 100.0));
 		Side = 0;
 		Sweep = SinceSent = WashedFor = 0.0;
 		CoatAtStart = CoatNow();
