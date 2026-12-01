@@ -79,7 +79,10 @@ TOPICS = {
 # The page's places these take, in this list's order: the places from 26 to 69 the core's own don't (its run
 # 10-61 with gaps; the running gear's from 70).
 CORE_ORDERS = {10, 11, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 40, 50, 51, 52, 53, 54, 55, 56, 60, 61}
-PLACES = [o for o in range(26, 70) if o not in CORE_ORDERS]
+# (62-67: the traceable oil leaks', Docs/OilLeaks.md; 70-99 and 500-: the running gear's and special machines'.
+# What doesn't fit before 70 goes after the running gear, from 100.)
+LEAK_ORDERS = set(range(62, 68))
+PLACES = [o for o in range(26, 70) if o not in CORE_ORDERS | LEAK_ORDERS] + list(range(100, 130))
 
 # Each fault: id, name ("## " heading), topic, order on the cheat page (its group), symptom, cheat, checklist, steps.
 FAULTS = [

@@ -271,12 +271,16 @@ def painted_box(kind, E):
     return [lo[k] + ep[k] for k in range(3)], [hi[k] + ep[k] for k in range(3)]
 
 
+# Her engine and the pieces the leaks stage split off it: together, the old whole engine.
+ENGINE_PIECES = ("engine", "cylinderHead", "rockerCover", "sump", "oilFilter", "rearSeal", "sumpPlug")
+
+
 def bonnet_floor(v, lo, hi):
     """The lowest point of whatever covers her engine (a bonnet, a lid, a cab floor): nothing may poke through it."""
     low = hi[1] + 0.12
     for p in v["parts"]:
         b = p.get("bounds")
-        if p["id"] == "engine" or not b or p["id"].startswith(("glow", "plug", "upg_", "injection", "fuel", "charging", "fan", "radiator", "carb", "engineDiesel")):
+        if p["id"] in ENGINE_PIECES or not b or p["id"].startswith(("glow", "plug", "upg_", "injection", "fuel", "charging", "fan", "radiator", "carb", "engineDiesel")):
             continue
         if b["min"][1] > lo[1] + 0.3 and b["min"][0] < hi[0] and b["max"][0] > lo[0] and b["min"][2] < hi[2] and b["max"][2] > lo[2] and b["min"][1] < hi[1] + 0.5:
             low = min(low, b["min"][1])
@@ -287,6 +291,11 @@ def layout(kind, v, sim, works):
     P = {p["id"]: p for p in v["parts"]}
     E = P["engine"]
     lo, hi = painted_box(kind, E)
+    for piece in ("cylinderHead", "rockerCover", "sump"):   # her engine split into pieces (the leaks stage): the whole engine's box
+        if piece in P and P[piece].get("file"):
+            a, b = painted_box(kind, P[piece])
+            if a[0] < b[0]:
+                lo, hi = [min(x, y) for x, y in zip(lo, a)], [max(x, y) for x, y in zip(hi, b)]
     cx, w = (lo[0] + hi[0]) / 2, (hi[0] - lo[0]) / 2
     cyls = int(sim["engine"].get("cylinders", 6))
     petrol = sim["engine"].get("fuel") == "petrol"
@@ -1051,6 +1060,8 @@ def clashes(kind, parts, objs):
         for oname, ot in others:
             q = by.get(oname)
             near = set(p.on + p.under + p.meets) | (set(q.on + q.under + q.meets) if q else set())
+            if "engine" in near:   # her engine split into pieces (the leaks stage): sitting on the engine is sitting on them
+                near |= {"cylinderHead", "rockerCover", "sump"}
             if oname == name or oname in near or name in near or (oname, name) in seen or oname.startswith(("fixtures", "fixed", "shell")):
                 continue
             seen.add((name, oname))
