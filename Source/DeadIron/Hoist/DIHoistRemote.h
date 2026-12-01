@@ -40,6 +40,9 @@ public:
 	// facing out), in the world.
 	static FTransform RestOn(const AActor* InCradle);
 
+	// (Hoist/DIHoistHands says its keys, the hook's offer and how it goes down.)
+	virtual bool SaysOwnPrompt() const override { return true; }
+
 protected:
 	virtual void BuildShape() override;
 	virtual void BeginPlay() override;

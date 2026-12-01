@@ -73,6 +73,11 @@ public:
 	// The relative transform that puts Model's Grip socket (its origin if it has none) at Target.
 	static FTransform GripAt(const UStaticMesh* Model, const FTransform& Target);
 
+	// Held, its own hands say what it does and how it goes down (the hoist's remote: Hoist/DIHoistHands), so the
+	// kit's and the carry's "put it down at the square" lines are left out (the person, 1 Dec 2026: "they should
+	// only show the buttons for the tool in hand").
+	virtual bool SaysOwnPrompt() const { return false; }
+
 protected:
 	// Host hooks for subclasses (after the move is made).
 	virtual void OnTaken(APawn* Who) {}
