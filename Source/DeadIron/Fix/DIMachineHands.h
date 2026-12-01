@@ -78,4 +78,10 @@ private:
 	void ServerOil(UDIMachineLook* L, FName Place);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
+	// (Board D2) A place looked at with empty hands: what is seen there is written on her card.
+	UFUNCTION(Server, Reliable)
+	void ServerLooked(UDIMachineLook* L, FName Place);
+	TWeakObjectPtr<UDIMachineLook> LookedLook;
+	FName LookedPlace;
+	float LookedFor = 0.f;
 };

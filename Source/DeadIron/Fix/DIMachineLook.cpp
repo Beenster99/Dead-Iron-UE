@@ -285,6 +285,37 @@ void UDIMachineLook::HostPublish()
 	Dead = MoveTemp(D);
 }
 
+TArray<TPair<FString, FString>> UDIMachineLook::HostAnswersAt(FName Place) const
+{
+	TArray<TPair<FString, FString>> Out;
+	const ADITruck* T = Truck();
+	const DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
+	if (!S) return Out;
+	auto Put = [&Out](const char* Check, const char* Answer) { Out.Emplace(UTF8_TO_TCHAR(Check), UTF8_TO_TCHAR(Answer)); };
+	const FString P = Place.ToString();
+	const int32 Sd = P.EndsWith(TEXT("R")) ? 1 : 0;
+	if (P.StartsWith(TEXT("track")))
+	{
+		Put("track-lying", M::Read::TrackLying(*S, Sd));
+		Put("track-sag", M::Read::SagAnswer(M::TrackSag(*S, Sd)));
+	}
+	else if (P.StartsWith(TEXT("sprocket"))) Put("sprocket-teeth", M::Read::SprocketTeeth(*S, Sd));
+	else if (P.StartsWith(TEXT("wheels"))) Put("hub-heat", M::Read::HubHeat(*S));
+	else if (P == TEXT("winch"))
+	{
+		Put("winch-drum", M::Read::WinchDrum(*S, Electric()));
+		Put("cable-strands", M::Read::CableStrands(*S));
+	}
+	else if (P == TEXT("pto") && S->Engine.Running) Put("pto-shaft", M::Read::PtoShaft(*S));
+	else if (P == TEXT("coupling")) Put("drawbar-play", M::Read::DrawbarPlay(*S));
+	else if (P == TEXT("trailerPlug")) Put("plug-pins", M::Read::PlugPins(*S));
+	else if (P == TEXT("upg_compressor") && S->Engine.Running) Put("air-hiss", M::Read::AirHissAt(*S));
+	else if (const FDIMachineReading* R = ReadingAt(Place))
+		if (R->Check == FName(TEXT("ram-look")) || R->Check == FName(TEXT("legs-drop")) || R->Check == FName(TEXT("kit-fuse")))
+			Out.Emplace(R->Check.ToString(), R->Answer.ToString());
+	return Out;
+}
+
 FString UDIMachineLook::HostFit(FName Item, FName Place)
 {
 	ADITruck* T = Truck();

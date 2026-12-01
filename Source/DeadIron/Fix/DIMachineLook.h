@@ -73,6 +73,8 @@ public:
 	FString HostFit(FName Item, FName Place);
 	FString HostTension(int32 Side, bool bTight);
 	FString HostOil(int32 Side);
+	// Host: the board's checks a look at Place answers, and their answers (board D2: written on her card).
+	TArray<TPair<FString, FString>> HostAnswersAt(FName Place) const;
 	// Host, the tests: publish now.
 	void HostPublishNow() { HostPublish(); }
 

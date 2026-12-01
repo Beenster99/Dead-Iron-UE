@@ -11,7 +11,9 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "Fix/DIMachineLook.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -216,6 +218,19 @@ void UDIMachineHands::Local(float Dt)
 		return;
 	}
 	if (R) K->SetPrompt(R->Title.Left(1) + R->Title.Mid(1).ToLower() + TEXT(": ") + R->Seen);
+	// Looked at for a moment with empty hands: the look writes its answer on her card (the board's D2).
+	if (R && K->HandsEmpty())
+	{
+		if (LookedLook.Get() != L || LookedPlace != AimPlace)
+		{
+			LookedLook = L;
+			LookedPlace = AimPlace;
+			LookedFor = 0.f;
+		}
+		const float Was = LookedFor;
+		LookedFor += Dt;
+		if (Was < 0.6f && LookedFor >= 0.6f) ServerLooked(L, AimPlace);
+	}
 }
 
 void UDIMachineHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
@@ -298,6 +313,16 @@ FString UDIMachineHands::HostOil(UDIMachineLook* L, FName Place)
 void UDIMachineHands::ServerFit_Implementation(UDIMachineLook* L, FName Place) { ClientSay(HostFit(L, Place)); }
 void UDIMachineHands::ServerTension_Implementation(UDIMachineLook* L, FName Place) { ClientSay(HostTension(L, Place)); }
 void UDIMachineHands::ServerOil_Implementation(UDIMachineLook* L, FName Place) { ClientSay(HostOil(L, Place)); }
+
+void UDIMachineHands::ServerLooked_Implementation(UDIMachineLook* L, FName Place)
+{
+	const UDIKitComponent* K = Kit();
+	UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this);
+	if (!K || !K->HandsEmpty() || !L || !D || !HostNearTo(L, Place)) return;
+	const APawn* P = Pawn();
+	const FString Who = P && P->GetPlayerState() ? P->GetPlayerState()->GetPlayerName() : FString(TEXT("someone"));
+	for (const TPair<FString, FString>& A : L->HostAnswersAt(Place)) D->HostTestAnswer(L->Truck(), A.Key, A.Value, Who);
+}
 
 void UDIMachineHands::ClientSay_Implementation(const FString& S)
 {
