@@ -53,6 +53,7 @@ private:
 	FVector FreeWay(float Dist) const;
 	// The floor's height under a point (ignoring trucks and the player).
 	bool FloorAt(const FVector& At, float& OutZ) const;
+	FVector TruckMiddle() const;
 	float EyeOverFeet() const;
 	float StandHalf() const;
 };

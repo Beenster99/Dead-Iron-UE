@@ -540,6 +540,58 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 	return Ev;
 }
 
+std::string DeckTakeWhy(const std::vector<DeckMember>& M, size_t Lorry, const RecoveryWorld* W)
+{
+	char B[200];
+	if (!W || Lorry >= M.size()) return "no recovery world";
+	const DeckMember& L = M[Lorry];
+	const DeckSpec* D = DeckOf(L);
+	if (!D) return "she has no deck";
+	if (L.Deck->Open < 1) return "her ramps aren't down";
+	if (L.Slot < 0) return "she has no winch slot";
+	if (DeckCarried(L)) return "she is carried herself";
+	for (const DeckMember& O : M)
+		if (O.C && O.C->Lorry == L.S) return "she has a truck on already";
+	const WinchState* w = W->Winch(L.Slot);
+	if (!w) return "no winch in her slot";
+	if (w->Lever <= 0) return "her winch isn't winding in";
+	if (w->Hook != EHook::Anchored || !w->On.IsTruck())
+	{
+		std::snprintf(B, sizeof B, "her hook isn't on a truck (hook state %d)", int(w->Hook));
+		return B;
+	}
+	const int Ti = FindSlot(M, w->On.Truck);
+	if (Ti < 0 || size_t(Ti) == Lorry)
+	{
+		std::snprintf(B, sizeof B, "her hook is on slot %d, which is no other truck here", w->On.Truck);
+		return B;
+	}
+	const DeckMember& T = M[size_t(Ti)];
+	if (!T.C || DeckCarried(T) || !T.S->Spec) return "the hooked truck is carried already";
+	const int End = HookEnd(*W, T.Slot, w->On.Point);
+	if (End == 0)
+	{
+		std::snprintf(B, sizeof B, "her hook is on point %d, neither end's tow point", w->On.Point);
+		return B;
+	}
+	double Lead, Trail;
+	AxlesOf(*T.S->Spec, End > 0, Lead, Trail);
+	const V3 P = WorldToDesign(L, T.Sim->DesignToWorld(*T.S, V3(0, 0, Lead)));
+	const double S = D->FootZ() - P.z;
+	if (S < -D->Catch || S > D->Catch || std::fabs(P.x) > D->Side)
+	{
+		std::snprintf(B, sizeof B, "her leading axle is %.2f m up from the ramps' foot (%.2f m) and %.2f m across: not within %.1f and %.1f",
+			S, D->FootZ(), P.x, D->Catch, D->Side);
+		return B;
+	}
+	const double Along = V3(0, 0, 1).Rotated(T.S->Rot).Dot(V3(0, 0, 1).Rotated(L.S->Rot));
+	const double Cos = std::cos(D->AlignDeg * DeckPi / 180);
+	if ((End > 0 && Along < Cos) || (End < 0 && Along > -Cos)) return "not lined up with her";
+	if (V3(0, 1, 0).Rotated(T.S->Rot).y < 0.8) return "not on her wheels";
+	const std::string Why = DeckWhyNot(L, T);
+	return Why.empty() ? std::string("nothing: she would be taken") : Why;
+}
+
 void DeckLoads(const std::vector<DeckMember>& M, size_t I, std::vector<OutsideForce>& Out)
 {
 	if (I >= M.size()) return;
