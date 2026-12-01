@@ -429,6 +429,14 @@
    "name": "Old tyre",
    "about": "A worn-out tyre"
   },
+  "prop:manual_shelf": {
+   "name": "Manual shelf",
+   "about": "A workshop manual for every vehicle"
+  },
+  "prop:manual_book": {
+   "name": "Workshop manual",
+   "about": "One vehicle's book: how to take every part off, mend it and put it back"
+  },
   "prop:order_book": {
    "name": "Order book",
    "about": "Shed upgrades to buy, and reports"
