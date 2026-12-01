@@ -99,6 +99,13 @@ struct KitTuning
 	std::map<std::string, int> PerTruck;
 	std::map<std::string, std::map<std::string, int>> Loadout;
 	const std::map<std::string, int>& KitOf(const std::string& Kind) const;
+	// The pieces the game never lays on a truck at the start (kit.json "notGiven"; the person, 2026-12-01:
+	// "remove the invisible planks and kinetic ropes from all vehicles - these can be added by the player and
+	// not provided as default"). Dropped only when DropNotGiven is set (the game sets it; the checks against
+	// Dead Iron's traces keep Dead Iron's own loadout).
+	std::vector<std::string> NotGiven;
+	bool DropNotGiven = false;
+	bool Given(const std::string& Piece) const;
 	// How high a hook sits on a post or a tree above the ground at its foot (Dead Iron ANCHOR_HEIGHT).
 	double PostHeight = 0.75, TreeHeight = 0.6;
 	double StaticSink = 0.15; // the mud's settling (CONFIG.truck.mud.staticSink): a plank settles as a spread tyre would

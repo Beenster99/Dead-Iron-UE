@@ -185,7 +185,7 @@ FTransform UDICargoComponent::WorldOf(const DeadIronCargo::Laid& At, const FQuat
 	return Rel * T->GetActorTransform();
 }
 
-FString UDICargoComponent::HostStow(APawn* Who)
+FString UDICargoComponent::HostStow(APawn* Who, const FVector* Near)
 {
 	ADITruck* T = Truck();
 	const FDICargoFloor* F = Floor();
@@ -204,7 +204,7 @@ FString UDICargoComponent::HostStow(APawn* Who)
 	if (!LyingShape(L, S, Lie, Mid)) return TEXT("That won't go in");
 	// Asked for where you stand, brought onto her floor.
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
-	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(Who->GetActorLocation())) + Com;
+	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(Near ? *Near : Who->GetActorLocation())) + Com;
 	// (A tilt or a body over her bed holds a load in higher: Vehicle upgrades V5.)
 	DeadIronCargo::Floor Fl = F->F;
 	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(this)) Fl.High = U->FloorHigh(T);

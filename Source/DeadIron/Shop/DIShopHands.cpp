@@ -1,13 +1,19 @@
 #include "Shop/DIShopHands.h"
 #include "UI/DIPrompts.h"
 
+#include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/ScopeExit.h"
+#include "Sim/Shop/Aim.h"
 #include "Sound/SoundBase.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Shop/SDIShopBook.h"
@@ -34,10 +40,45 @@ APlayerController* UDIShopHands::LocalPC() const
 	return PC && PC->IsLocalController() ? PC : nullptr;
 }
 
+AActor* UDIShopHands::BookLookedAt(const UObject* Context, const FVector& Eye, const FVector& Dir, float& Dist, bool& bSquare)
+{
+	bSquare = false;
+	UDIShopSubsystem* Shop = UDIShopSubsystem::Get(Context);
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(Context);
+	if (!Shop) return nullptr;
+	const auto BoxOf = [](const AActor* A)
+	{
+		FVector Mid, Half;
+		A->GetActorBounds(true, Mid, Half);
+		return DeadIronShop::AimBox{{Mid.X - Half.X, Mid.Y - Half.Y, Mid.Z - Half.Z}, {Mid.X + Half.X, Mid.Y + Half.Y, Mid.Z + Half.Z}};
+	};
+	TArray<DeadIronShop::AimBox> Boards;
+	if (Shed)
+		for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
+			if (A.IsValid()) Boards.Add(BoxOf(A.Get()));
+	const DeadIronShop::AimV E{Eye.X, Eye.Y, Eye.Z}, D{Dir.X, Dir.Y, Dir.Z};
+	AActor* Out = nullptr;
+	double Best = Reach;
+	for (const TWeakObjectPtr<AActor>& A : Shop->Books())
+	{
+		if (!A.IsValid()) continue;
+		double At = 0.0;
+		bool bOn = false;
+		if (!DeadIronShop::OnBook(E, D, Reach, BoxOf(A.Get()), Boards.GetData(), Boards.Num(), At, bOn) || At >= Best) continue;
+		Best = At;
+		bSquare = bOn;
+		Out = A.Get();
+	}
+	Dist = float(Best);
+	return Out;
+}
+
 void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	Book = nullptr;
+	AActor* Lit = nullptr;
+	ON_SCOPE_EXIT { LightBook(Lit); };
 	APlayerController* PC = LocalPC();
 	UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this);
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
@@ -46,20 +87,10 @@ void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCom
 	FVector Eye;
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
-	const FVector Dir = Look.Vector();
+	// (The whole book and a hand's width round it, before the noticeboard beside it: Sim/Shop/Aim.h.)
 	float Best = Reach;
-	for (const TWeakObjectPtr<AActor>& A : Shop->Books())
-	{
-		if (!A.IsValid()) continue;
-		FVector Mid, Half;
-		A->GetActorBounds(true, Mid, Half);
-		const FVector To = Mid - Eye;
-		const float D = float(To.Size());
-		// (A tighter look than the noticeboard's beside it, so each has its own.)
-		if (D >= Best || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.9f) continue;
-		Best = D;
-		Book = A;
-	}
+	bool bSquare = false;
+	Book = BookLookedAt(this, Eye, Look.Vector(), Best, bSquare);
 	if (!Book.IsValid()) return;
 	if (K)
 	{
@@ -68,7 +99,56 @@ void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCom
 		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		K->SetPrompt(FString::Printf(TEXT("%s: the parts book: order parts, kit and supplies"), *Keys));
 	}
+	Lit = Book.Get();
 	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();
+}
+
+bool UDIShopHands::BookLit() const { return Glow && Glow->IsVisible(); }
+
+void UDIShopHands::LightBook(AActor* Which)
+{
+	const UStaticMeshComponent* Of = Which ? Which->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+	UStaticMesh* M = Of ? Of->GetStaticMesh() : nullptr;
+	if (!M || !GetOwner())
+	{
+		if (Glow) Glow->SetVisibility(false);
+		return;
+	}
+	static TWeakObjectPtr<UMaterialInterface> Base;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		// (The workshop's see-through glow: Tools/ue_build_workshop.py fit_glow_material.)
+		Base = Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Game/Workshop/Materials/M_FitGlow.M_FitGlow"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	}
+	if (!Base.IsValid()) return;
+	if (!Glow)
+	{
+		Glow = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("PartsBookGlow"));
+		Glow->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Glow->SetCanEverAffectNavigation(false);
+		Glow->SetCastShadow(false);
+		Glow->SetupAttachment(GetOwner()->GetRootComponent());
+		Glow->SetUsingAbsoluteLocation(true);
+		Glow->SetUsingAbsoluteRotation(true);
+		Glow->SetUsingAbsoluteScale(true);
+		Glow->RegisterComponent();
+		GlowMid = UMaterialInstanceDynamic::Create(Base.Get(), this);
+		if (GlowMid)
+		{
+			GlowMid->SetVectorParameterValue(TEXT("Colour"), FLinearColor(0.95f, 0.83f, 0.42f));
+			GlowMid->SetScalarParameterValue(TEXT("Opacity"), 0.3f);
+			GlowMid->SetScalarParameterValue(TEXT("Pulse"), 0.f);
+		}
+	}
+	if (Glow->GetStaticMesh() != M)
+	{
+		Glow->SetStaticMesh(M);
+		for (int32 I = 0; I < FMath::Max(1, Glow->GetNumMaterials()); ++I) Glow->SetMaterial(I, GlowMid);
+	}
+	Glow->SetWorldTransform(Of->GetComponentTransform());
+	Glow->SetVisibility(true);
 }
 
 void UDIShopHands::OpenBook()

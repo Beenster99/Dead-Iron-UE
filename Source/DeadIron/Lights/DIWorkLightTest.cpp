@@ -14,6 +14,8 @@
 #include "CableComponent.h"
 #include "Gear/DIGearState.h"
 #include "Gear/DIGearSubsystem.h"
+#include "Gear/DICarryHands.h"
+#include "Gear/DILoadSpace.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "Materials/Material.h"
@@ -874,6 +876,90 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		FString Why;
 		if (!Upright(L, Why)) return Fail(TEXT("truck"), TEXT("off her bed: ") + Why);
 		Pass(TEXT("truck: taken off her bed, onto the ground"));
+		Next();
+		return;
+	}
+	case 36:   // stood beside her bed, 80 cm out from it
+	{
+		ADITruck* T = Truck.Get();
+		UDICargoComponent* C = UDICargoComponent::Of(T);
+		double D = 0.0;
+		const FVector Back = T->GetActorLocation() - T->GetActorForwardVector() * 800.f;
+		const FVector Edge = C->LoadPoint(Back, D);
+		FVector Away = Back - Edge;
+		Away.Z = 0;
+		Away.Normalize();
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestSpaces), false, P);
+		Q.AddIgnoredActor(T);
+		const FVector Stand = Edge + Away * 80.f;
+		const float Ground = GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 200), Stand - FVector(0, 0, 400), ECC_WorldStatic, Q) ? float(Hit.ImpactPoint.Z) : float(Stand.Z) - 100.f;
+		StandPlayer(FVector(Stand.X, Stand.Y, Ground), float((-Away).Rotation().Yaw));
+		Next();
+		return;
+	}
+	case 37:   // spaces: her load floor and her roof (Gear/DILoadSpace); the roof out of reach from the ground
+	{
+		if (StepAge < 0.5) return;
+		ADITruck* T = Truck.Get();
+		FDILoadSpace Floor, Roof;
+		if (!FDILoadSpace::Find(T, false, Floor)) return Fail(TEXT("spaces"), TEXT("no load floor space on her"));
+		if (!FDILoadSpace::Find(T, true, Roof)) return Fail(TEXT("spaces"), TEXT("no roof space on her (roofLoad, her roof's model)"));
+		if (Roof.ToWorld(0, 0).Z < Floor.ToWorld(0, 0).Z + 60.0) return Fail(TEXT("spaces"), TEXT("her roof isn't over her load floor"));
+		FString Why;
+		if (Roof.CanReach(P, Why)) return Fail(TEXT("spaces"), TEXT("her roof is reached from the ground"));
+		if (!Floor.CanReach(P, Why)) return Fail(TEXT("spaces"), TEXT("her floor isn't reached from beside her: ") + Why);
+		Pass(FString::Printf(TEXT("spaces (%s, %s; the roof needs climbing: %s)"), *Floor.Word, *Roof.Word, *Why));
+		// A jerry can in their hands, to put in her.
+		UDIKitComponent* K = UDIKitComponent::Of(P);
+		ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), P->GetActorTransform());
+		if (!K || !Can || !K->HostTake(Can)) return Fail(TEXT("can in"), TEXT("couldn't give the player a jerry can"));
+		TestCan = Can;
+		Next();
+		return;
+	}
+	case 38:
+	{
+		if (StepAge < 0.4) return;
+		ADITruck* T = Truck.Get();
+		ADIKitItem* Can = TestCan.Get();
+		UDICarryHands* C = P->FindComponentByClass<UDICarryHands>();
+		FDILoadSpace Floor;
+		if (!Can || !C || !FDILoadSpace::Find(T, false, Floor)) return Fail(TEXT("can in"), TEXT("no can, no carry hands or no floor"));
+		// Where the square would put it: on her floor nearest them, in from her edges.
+		const FVector Me = Floor.Frame().InverseTransformPosition(P->GetActorLocation());
+		const DeadIronGear::LoadRect& R = Floor.Rect;
+		const FVector Spot = Floor.ToWorld(FMath::Clamp(Me.X, R.X0 + 25.0, R.X1 - 25.0), FMath::Clamp(Me.Y, R.Y0 + 25.0, R.Y1 - 25.0));
+		const UStaticMeshComponent* M = Can->MeshComponent();
+		const FBox Box = M && M->GetStaticMesh()
+			? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
+			: FBox(FVector(-10.0), FVector(10.0));
+		const float Yaw = float(T->GetActorRotation().Yaw);
+		const FVector Sc = Can->GetActorScale3D();
+		const FVector Loc = Spot - FRotator(0.f, Yaw, 0.f).RotateVector(FVector(Box.GetCenter().X * Sc.X, Box.GetCenter().Y * Sc.Y, Box.Min.Z * Sc.Z)) + FVector(0, 0, 0.3f);
+		C->ServerLayKitOn(Loc, Yaw, T, false);
+		Next();
+		return;
+	}
+	case 39:
+	{
+		if (StepAge < 0.5) return;
+		ADITruck* T = Truck.Get();
+		ADIKitItem* Can = TestCan.Get();
+		if (!Can || Can->FittedTo() != T || Can->FittedSpot() != FDILoadSpace::FloorSpot || Can->GetAttachParentActor() != T)
+			return Fail(TEXT("can in"), TEXT("the jerry can put on her floor isn't fitted to her, riding with her"));
+		if (FDILoadSpace::RidesOn(Can) != T) return Fail(TEXT("can in"), TEXT("it doesn't say it rides on her"));
+		// Looked at through her body's box, it is the can that is seen (to pick it up again with a click).
+		FVector Eye;
+		FRotator Rot;
+		P->GetActorEyesViewPoint(Eye, Rot);
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestCan), false, P);
+		FHitResult Hit;
+		const FVector To = Can->GetActorLocation() + FVector(0, 0, 5);
+		if (!FDILoadSpace::LookThrough(GetWorld(), Eye, Eye + (To - Eye) * 1.2, ECC_Visibility, Q, Hit) || Hit.GetActor() != Can)
+			return Fail(TEXT("can in"), FString::Printf(TEXT("looking at it in her sees %s, not the can"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing")));
+		Pass(TEXT("can in: a jerry can put on her floor rides with her, and is seen through her body's box"));
+		Can->Destroy();
 		Quit();
 		return;
 	}

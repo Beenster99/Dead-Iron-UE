@@ -3,8 +3,8 @@ id: carrying
 title: Picking up, carrying and putting down
 section: The workshop
 order: 4
-keys: Left mouse, G, Mouse wheel, 1
-keywords: shelf, shelves, rack, on a shelf, board, creeper, one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
+keys: Left mouse, G, Mouse wheel, 1, Space
+keywords: boot, in the boot, back of the truck, load, loading, roof, roof rack, on the roof, ladder, climb, bonnet, rear step, strapped, ride, rides with her, scout, wayfarer, kintail, lochaber, shelf, shelves, rack, on a shelf, board, creeper, one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, bench press, press, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
 covers: Docs/Gear.md
 ---
 **One click takes, the next puts down.** That is the rule for everything you can take hold of or move. Everything you can hold goes down the same way: a part off a truck, a jerry can, the hoist's remote, an axle stand. The shed's equipment can be moved about too: picked up and carried, or pushed if it's on wheels.
@@ -37,6 +37,24 @@ An **axle stand** carried under a jacked-up or hoisted truck goes under the jack
 Look down at the floor near you and the square goes where you look. It stops short of walls. A **red** square means something is in the way there (a truck, another part, someone): move it with the wheel or look somewhere else.
 
 **On a shelf.** Look at a board of the steel racks in the shed (the delivery shelves by the parts book, or the Shelving upgrade's racks) and the square goes on that board. **Left mouse** puts the thing down there: a can, a tool, a small part. A red square means it is too tall for the gap or something is already there. Take it off again with one click, like anything else.
+
+## In a truck and on her roof
+
+Anything you carry or push can go in a truck. Walk up to her and look into her load space: the boot of the **Lochaber Scout** or the **Kintail Wayfarer** (the floor behind the seats), a pickup's bed, a deck. The orange square goes on her floor, turned square to her. **Left mouse** puts the thing there, and it rides with her, held where you put it while she drives. Click it again to take it out, as anywhere.
+
+Her **roof** takes things too (the Scout, the Wayfarer, and the Ranger's and Surveyor's cab roofs; on her roof rack if she has one fitted). You have to be up on her to reach it: stand on her bonnet, her rear step or a wheel (**Space** climbs up), or stand the shed's ladder by her. Then look at her roof and the square goes on it.
+
+| What | Where it goes |
+|---|---|
+| Equipment you carry (the generator, axle stands, the ladder, the gas bottle...) | Her floor or her roof |
+| Equipment you push (the tool chest, the trolley jack, the drums...) | Push it up to her and look into her: the square shows, and a click lifts it in. Looking anywhere else, a click lets go of it as usual |
+| A jerry can or other thing of the kit | Her floor or her roof |
+| A work light ([[work-lights]]) | Her floor or her roof |
+| A part off a truck | Her floor only: it lies where it fits, nearest the square ([[carrying-parts]]) |
+
+A **red** square in a truck means it won't go there, and the line above the hot bar says why: too big for her floor, something already there, or her roof out of reach.
+
+In co-op everyone sees what is in each truck, and it rides with her whoever drives.
 
 Left mouse does what the thing is for first: a part goes on a truck at its place, a part hangs on a free hook in the blast or paint room, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.
 

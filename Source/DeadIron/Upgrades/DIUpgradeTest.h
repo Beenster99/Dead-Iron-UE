@@ -10,8 +10,9 @@
 // and floodlights light and follow the switch; the jack and the pump go faster by their props and not
 // 100 m off; every kit kept to hand is laid at its spot and laid again 5 s after it's taken; the wireless
 // gives the forecast; at 22:00 the stove refuses while someone is away and, with everyone at it, waits
-// until 7:00; the save's text loads back the same. Guest: sees every bought upgrade's props shown on its
-// own machine. Each step logs "DI TEST PASS upgrades:<step>" or "DI TEST FAILED upgrades:<step>: why";
+// until 7:00; the save's text loads back the same; a roller door comes down shut and solid, goes back
+// up, won't start down on the player in its doorway and goes back up when the player steps under it.
+// Guest: sees every bought upgrade's props, and both roller doors, shown on its own machine. Each step logs "DI TEST PASS upgrades:<step>" or "DI TEST FAILED upgrades:<step>: why";
 // the run quits when done.
 #pragma once
 
@@ -36,6 +37,10 @@ private:
 	bool bFailed = false;
 	int32 Bought = 0, PurseBefore = 0, Cost = 0;
 	FName TakenKind;
+	// The roller doors' step: its phase, when it started, where the player stood.
+	int32 DoorPhase = 0;
+	double PhaseAt = 0.0;
+	FVector MeWas = FVector::ZeroVector;
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);
 	void Next() { ++Step; StepAt = Age; }

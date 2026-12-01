@@ -21,6 +21,7 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeHands.h"
 #include "Upgrades/DIUpgradeState.h"
 #include "Upgrades/DIUpgradeTest.h"
@@ -129,6 +130,8 @@ void UDIUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		InWorld.SpawnActor<ADIUpgradeState>(ADIUpgradeState::StaticClass(), FTransform::Identity, P);
 		Push();
 	}
+	// The fourth wall's two roller doors, at their marker (they adopt themselves into fourth_wall's props).
+	if (IsHost()) ADIRollerDoor::HostStandAll(InWorld);
 	Apply();
 	ADIUpgradeTest::StartIfAsked(&InWorld);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d props of %d upgrades in this level"), PropCount(), Props.Num());

@@ -14,6 +14,7 @@
 #include "Gear/DICarryPlace.h"
 #include "Gear/DIGearState.h"
 #include "Gear/DIGearTest.h"
+#include "Gear/DILoadSpace.h"
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
@@ -320,6 +321,7 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 		return false;
 	}
 	FDIGearSpot& S = St->HostSpot(A->GetFName());
+	const bool bOffTruck = Cast<ADITruck>(S.On.Get()) != nullptr;
 	S.By = Who;
 	S.bPush = P->Kind->Move == DeadIronGear::EMove::Push;
 	S.Reach = 0.f;
@@ -327,6 +329,18 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 	S.Loc = A->GetActorLocation();
 	S.Yaw = float(A->GetActorRotation().Yaw);
 	S.On = nullptr;   // (off her bed, if it rode on a truck)
+	// Pushed off her floor or her roof: it comes down onto the ground in front of them (her body's box would
+	// hold it up where it was).
+	if (bOffTruck && S.bPush)
+	{
+		const FGearFrame F = FrameOf(P->Box, P->Scale, S.Yaw, 0.f);
+		const FVector Fwd = FRotator(0.0, Who->GetActorRotation().Yaw, 0.0).Vector();
+		const FVector Ahead = FVector(Who->GetActorLocation().X, Who->GetActorLocation().Y, 0.0) + Fwd * (DeadIronGear::ArmCm + F.HalfDepth);
+		FVector Loc = Ahead - F.Turn.RotateVector(F.Mid);
+		Loc.Z = FeetOf(Who) - F.Turn.RotateVector(F.Bottom).Z + 0.2f;
+		A->SetActorLocationAndRotation(Loc, F.Turn, false, nullptr, ETeleportType::TeleportPhysics);
+		S.Loc = Loc;
+	}
 	if (FPiece* PP = Pieces.Find(A->GetFName())) PP->StuckFor = 0.f;
 	if (Kit)
 	{
@@ -348,7 +362,7 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 	ADIGearState* St = StateNow();
 	bool bPush = false;
 	AActor* A = HeldBy(Who, &bPush);
-	if (!St || !A || bPush)
+	if (!St || !A)
 	{
 		Why = TEXT("You're not carrying anything");
 		return false;
@@ -356,6 +370,13 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 	const FPiece* P = PieceOf(A);
 	const FGearFrame F = FrameOf(P->Box, P->Scale, Yaw, 0.f);
 	const FVector Foot = Loc + F.Turn.RotateVector(F.Bottom);
+	// (A pushed thing is put down only onto a truck: lifted in. Anywhere else it is let go of where it is.)
+	FDILoadSpace Lifted;
+	if (bPush && !FDILoadSpace::At(this, Foot, Lifted))
+	{
+		Why = TEXT("Push it up to a truck and look at her floor or roof to lift it on");
+		return false;
+	}
 	const FVector D = Foot - Who->GetActorLocation();
 	if (!DeadIronGear::HostCanPutDown(D.X, D.Y, D.Z + Who->GetSimpleCollisionHalfHeight(), F.HalfDepth))
 	{
@@ -373,14 +394,18 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 			return false;
 		}
 	}
+	// On a truck's load space (her floor, her roof): it rides with her from now on, if they can reach it there.
+	FDILoadSpace Space;
+	const bool bSpace = FDILoadSpace::At(this, Foot, Space);
+	if (bSpace && !Space.CanReach(Who, Why, 60.f)) return false;
 	FDIGearSpot& S = St->HostSpot(A->GetFName());
 	S.By = nullptr;
 	S.bPush = false;
 	S.Loc = Loc;
 	S.Yaw = Yaw;
 	if (Raise >= 0.f) S.Raise = Raise;
-	// Put down on a truck (her bed, her deck): it rides with her from now on.
-	S.On = TruckUnder(A, Who, Foot);
+	// Put down on a truck (her bed, her deck, her roof): it rides with her from now on.
+	S.On = bSpace ? Space.Truck.Get() : TruckUnder(A, Who, Foot);
 	if (AActor* T = S.On.Get())
 	{
 		const FTransform Her = T->GetActorTransform();
@@ -684,6 +709,14 @@ FTransform UDIGearSubsystem::FeetFrame(const AActor* Who)
 	if (const ACharacter* C = Cast<ACharacter>(Who))
 		if (const UCapsuleComponent* Cap = C->GetCapsuleComponent()) Half = Cap->GetScaledCapsuleHalfHeight();
 	return FTransform(FRotator(0.f, Who->GetActorRotation().Yaw, 0.f), Who->GetActorLocation() - FVector(0.f, 0.f, Half));
+}
+
+AActor* UDIGearSubsystem::TruckOf(const AActor* A) const
+{
+	const ADIGearState* St = State.Get();
+	const FDIGearSpot* S = St && A ? St->Find(A->GetFName()) : nullptr;
+	AActor* On = S ? S->On.Get() : nullptr;
+	return On && !Cast<APawn>(On) ? On : nullptr;
 }
 
 APawn* UDIGearSubsystem::RiderOf(const AActor* A) const

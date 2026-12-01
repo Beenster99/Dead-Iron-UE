@@ -118,11 +118,16 @@ is and what it powers.
 
 - **The generator**: carried to a truck and put down at the orange square on her bed or deck. Put down
   on a truck, it rides with her (Docs/Gear.md "Riding on a truck").
-- **A light**: pushed up to her bed or deck (within 1.6 m of her floor's outline, `UDICargoComponent::
-  LoadPoint`, as loose parts are loaded), Pack (Q; the pad's B; or J, the loose parts' key) lifts it on:
-  set on her floor in from the edge by its own size, attached to her (not welded into her physics), and
-  only looked at while it rides (her body is the physics). Taken hold of there (left mouse held), it
-  comes off and down onto the ground in front of you; the push ignores her for a moment while it does.
+- **A light**: held (one click), look into her: the orange square shows on her load floor (her bed, her
+  deck, the boot of the Scout or the Wayfarer) or on her roof, and a click lifts it on there
+  (`UDIWorkLightHands::ServerLoadAt`, Docs/Gear.md "In a truck and on her roof"; the person, 2026-12-01).
+  Pack (Q; the pad's B; or J) still lifts it onto the floor it is pushed up against (within 1.6 m of her
+  floor's outline: `ADIWorkLight::LoadSpot`, now on `FDILoadSpace`). Attached to her (not welded into her
+  physics), and only looked at while it rides (her body is the physics). Taken hold of there (one click),
+  it comes off and down onto the ground in front of you; the push ignores her for a moment while it does.
+- **Taking hold** (0.7.1: the under light "can't be picked up, it only says it has no power", twice): the
+  lamp head switches a light only when it has power; unplugged, a click anywhere on it takes hold. The
+  under light is all lamp, so a click anywhere on it takes hold and E switches it.
 
 Saved with the game (section `worklights`): each light's kind, place, yaw, tilt, whether it's on,
 whether it rides on a truck (put back on her if she is under it) and where its plug is (wall socket and

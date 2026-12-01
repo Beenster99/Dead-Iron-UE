@@ -48,6 +48,8 @@
   "throwReach": 4.5,
   "blade": 0.95
  },
+ "notGiven": ["plank", "rope"],
+ "_notGiven": "Pieces the game never lays on a truck at the start (the person, 2026-12-01: the hidden planks and kinetic ropes are removed from every vehicle; the player adds them). The loadout stays Dead Iron's, for the checks against its traces.",
  "perTruck": {
   "plank": 4,
   "shovel": 1,

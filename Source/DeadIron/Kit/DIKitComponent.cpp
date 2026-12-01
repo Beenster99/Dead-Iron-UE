@@ -23,6 +23,7 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kit/DIKitItem.h"
+#include "Gear/DILoadSpace.h"
 #include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -235,7 +236,8 @@ void UDIKitComponent::LookAlong()
 	Q.AddIgnoredActor(GetOwner());
 	if (Carried) Q.AddIgnoredActor(Carried);
 	FHitResult Hit;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Rot.Vector() * Reach, ECC_Visibility, Q))
+	// (Through a truck's body box to a thing riding on her floor: Gear/DILoadSpace.)
+	if (FDILoadSpace::LookThrough(GetWorld(), Eye, Eye + Rot.Vector() * Reach, ECC_Visibility, Q, Hit))
 		if (ADIKitItem* I = Cast<ADIKitItem>(Hit.GetActor()))
 			if (!I->Holder())
 			{

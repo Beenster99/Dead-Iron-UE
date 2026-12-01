@@ -72,10 +72,56 @@ the Shed Shop's and Upgrades' `DIUpgrade_<id>`) can't be moved, and is let go of
 - The kit counts the hands busy (`gear`) while equipment is held; key 1 lets go.
 - Saved with the game (section `gear`): each moved piece's actor name, place and yaw.
 
+## In a truck and on her roof
+
+The person, 2026-12-01 (0.7.1: the under-vehicle light couldn't be picked up, only said it had no power):
+"this light need to be able to be picked up, so that I can put it in the back of the scout, same for all
+other portable objects. When you pick them up we should get an orange square in the boot of the scout and
+kintail. We also need a method to put things on the roof".
+
+Every truck has up to two **load spaces** (`Gear/DILoadSpace`, the maths in `Sim/Gear/LoadSpace`, tested by
+`SimTest/Gear/load_space_test`), flat rectangles in her own actor frame:
+
+- **Her load floor**: her JSON's `loadFloor` (the Ranger's bed, the Carrier's and the Drover's decks, the
+  floor behind the Scout's and the Wayfarer's seats, the Colossus's bed), the same floor the cargo's packing
+  uses (Docs/Cargo.md). Reached from within 1.7 m of its outline (`FloorReach`).
+- **Her roof**: her JSON's `roofLoad` (Scout, Wayfarer, Ranger, Surveyor: `x` half width, `z` along, `y`
+  height, `word`), measured off her `roof` part's model where it has one (in 8 cm from its edges, at its
+  top: a raised roof is higher), or her roof rack's (`upg_roofRack`, the V-upgrade) when one is fitted. No
+  roof space while her roof is off. Reached only from up on her: your feet within 1.5 m of its top
+  (`RoofArm`: stood on her bonnet, her rear step or a wheel; Jump climbs on, Vehicle/DITruckReach), or the
+  shed's ladder (`ladder_sectioned_01`) stood within 1.6 m of her roof's outline and you within 2 m of it.
+
+No space while she lies over, and none on a trailer (the box trailer's own loading stays at its doors).
+
+**The square.** `FDICarryPlace` looks for a space first: the look (camera, in her frame) crosses a space's
+plane within 3.2 m and within its slack (12 cm round a floor, 40 cm round a roof, which is looked up at from
+beside her); the nearest one along the look wins, unless something other than her (a wall) or what rides on
+her is in between. The thing is turned square to her (the nearest quarter to how it is held) and brought in
+from her edges. Orange if it fits, nothing is there (a box test that ignores her body's box: the physics
+channel and the look's, so a thing already riding there counts) and you can reach it; red otherwise, and
+the prompt says why ("Too big to go on her roof", "Climb up to reach her roof..."). Her body's box
+(`ADITruck::Body`, hidden) stands over her floor, which is why the floor's square could never show before.
+
+**Who uses it.** Every held or moved thing:
+
+| Thing | The click on her space | Rides as |
+|---|---|---|
+| The shed's equipment, carried (generator, axle stand, ladder, gas bottle...) | `ServerPutGear`, `HostPutDown` finds the space from its foot (`FDILoadSpace::At`) | `FDIGearSpot.On` + her frame (below) |
+| The shed's equipment, pushed (tool chest, trolley jack, drums, compressor...) | the square shows only on a space (`UpdateLoadOnly`); the click lifts it in; anywhere else the click lets go | the same; taken hold of again it comes down onto the ground in front of you |
+| A thing of the kit (a jerry can, the booster...) | `ServerLayKitOn` | `ADIKitItem::HostFit(her, cargoFloor / cargoRoof)`, attached |
+| A work light, held | `UDIWorkLightHands::ServerLoadAt` | `ADIWorkLight::HostLoadOn`, attached, unplugged |
+| A loose part (a wheel, a door) | `ServerPutDown`; on her floor the cargo's packing lays it nearest the square (`HostStow(Who, &Near)`) | `ADILoosePart::HostStow`; never her roof (`bRoofs` false) |
+
+The host checks the foot is on the space (with slack) and that the one putting it there can reach it (with
+60 cm slack for lag). Nothing on a space bumps about as she drives: each is held where it was put, in her
+frame (strapped down, in words). Looking at a thing riding on her looks through her body's box to it
+(`FDILoadSpace::LookThrough`), so it is picked up again with one click, as anywhere.
+
 ## Riding on a truck
 
-Carried equipment put down with its square on a truck (the line down from its foot finds an `ADITruck`:
-her bed, her deck) rides with her: its entry in `ADIGearState` keeps her (`On`) and its place in her own
+Carried equipment put down with its square on a truck (her load floor or her roof, found from its foot:
+`FDILoadSpace::At`; or the line down from its foot finding an `ADITruck`) rides with her: its entry in `ADIGearState` keeps her (`On`) and its place in her own
 frame (`OnLoc`, `OnRot`), and every machine sets it there each frame. While it rides it is only looked at
 (its parts block the look's line and nothing else, their own collision put back when it comes off), as her
 body is the physics. Picked up again, it comes off her. If she is gone, it lies where it was. Saved as

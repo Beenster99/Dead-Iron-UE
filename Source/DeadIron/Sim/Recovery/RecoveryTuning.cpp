@@ -86,6 +86,14 @@ const std::map<std::string, int>& KitTuning::KitOf(const std::string& Kind) cons
 	return It != Loadout.end() ? It->second : PerTruck;
 }
 
+bool KitTuning::Given(const std::string& Piece) const
+{
+	if (!DropNotGiven) return true;
+	for (const std::string& N : NotGiven)
+		if (N == Piece) return false;
+	return true;
+}
+
 bool KitTuning::FromJson(const Json& J, std::string* Error)
 {
 	if (!J.IsObject())
@@ -122,6 +130,10 @@ bool KitTuning::FromJson(const Json& J, std::string* Error)
 	PerTruck.clear();
 	if (const Json* P = J.Get("perTruck"))
 		for (const auto& KV : P->O) PerTruck[KV.first] = int(KV.second.N);
+	NotGiven.clear();
+	if (const Json* N = J.Get("notGiven"); N && N->IsArray())
+		for (const Json& V : N->A)
+			if (V.T == Json::Type::String) NotGiven.push_back(V.S);
 	Loadout.clear();
 	if (const Json* L = J.Get("loadout"))
 		for (const auto& Kind : L->O)

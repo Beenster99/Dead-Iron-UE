@@ -38,9 +38,11 @@
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Sim/Vehicle/Cab.h"
+#include "Vehicle/DIPartIds.h"
 #include "Sim/Workshop/PartsRegister.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Sim/VehicleLook/TyreSquash.h"
+#include "Vehicle/DIPartIds.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Vehicle/DITruckLamps.h"
@@ -1811,7 +1813,7 @@ void ADITruck::CabDoorFrame(APlayerController* PC, bool bTestPress)
 	if (!R || !Camera) return;
 	double Dist = 0.0;
 	const FName Part = TD->PartAt(Camera->GetComponentLocation(), Camera->GetForwardVector(), DeadIronSim::CabDoorReach * 100.0, Dist);
-	const DeadIronWorkshop::Place* P = Part.IsNone() ? nullptr : R->Find(TCHAR_TO_UTF8(*Part.ToString()));
+	const DeadIronWorkshop::Place* P = Part.IsNone() ? nullptr : R->Find(DIPartIds::Std(Part));
 	if (!P || !P->bHinged || P->Drawn != DeadIronWorkshop::EDrawn::Door) return;
 	AimedDoor = Part;
 	const bool bOpen = TD->IsOpen(Part);
@@ -1830,7 +1832,7 @@ void ADITruck::ServerCabDoor_Implementation(FName Part)
 	// Host: only a door of hers (a hinged part drawn as one), swung the other way.
 	UDITeardownComponent* TD = FindComponentByClass<UDITeardownComponent>();
 	const DeadIronWorkshop::Register* R = TD ? TD->Reg() : nullptr;
-	const DeadIronWorkshop::Place* P = R ? R->Find(TCHAR_TO_UTF8(*Part.ToString())) : nullptr;
+	const DeadIronWorkshop::Place* P = R ? R->Find(DIPartIds::Std(Part)) : nullptr;
 	if (!P || !P->bHinged || P->Drawn != DeadIronWorkshop::EDrawn::Door) return;
 	const FString Why = TD->HostSetOpen(Part, !TD->IsOpen(Part));
 	if (!Why.IsEmpty()) { UE_LOG(LogDITruckModel, Log, TEXT("[DeadIron] cab door %s: %s"), *Part.ToString(), *Why); }

@@ -62,7 +62,12 @@ public:
 	// Take hold: picked up (carry) or taken by the handle (push). False and why if not.
 	bool HostTake(APawn* Who, AActor* A, FString& Why);
 	// Put what Who carries down with its actor at Loc, turned Yaw. False and why if not (it stays held).
+	// On a truck's load space (her floor, her roof: Gear/DILoadSpace, found from where its foot is) it rides
+	// with her; a pushed thing can be lifted onto one too (the person, 2026-12-01: everything portable goes in
+	// the back of the Scout), but is let go of anywhere else.
 	bool HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FString& Why);
+	// The truck a piece rides on (put on her floor or roof; null: none, or it rides on someone lying down).
+	AActor* TruckOf(const AActor* A) const;
 	// Let go: a pushed thing stays where it is; a carried thing is set down on the floor under it.
 	void HostLetGo(APawn* Who);
 	void HostPushReach(APawn* Who, int32 Notches);

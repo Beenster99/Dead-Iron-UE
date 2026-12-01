@@ -73,6 +73,14 @@ truck's front bumper is a working winch on them too: their second winch slot (`r
 `RecoverySpec::SecondAtFront`), with its hook on a rest at the bumper (0.8.0, the person: "there is no
 towing winch hook on this truck"). A winch's hook at home points on from its fairlead past its rest.
 
+**No planks or kinetic ropes at the start** (the person, 2026-12-01: "please remove the invisible planks and
+kinetic ropes from all vehicles - these can be added by the player and not provided as default - they are
+hidden in any case"). `Data/Sim/Recovery/kit.json` `notGiven` lists them; the game sets
+`KitTuning::DropNotGiven`, so `RecoveryWorld::AddTruck` and `SyncExtraKit` lay none of her kind's own planks
+or ropes on her (her shovel and strap stay). Planks and ropes a vehicle upgrade brings (the roof rack's,
+extra planks) are the player's own and still come. The loadout itself stays Dead Iron's, so the checks
+against its traces run as before; recovery_test checks a Ranger in the game starts with none.
+
 Kit that no truck's loadout had (a shovel or plank bought from the shop, one off a shelf, one out of a
 saved game or the backpack) joins the kit when a player takes it in hand (`RecoveryWorld::AdoptKit`,
 `UDIRecoverySubsystem::Adopt`): held by them and belonging to no truck. Before this, such a shovel had no
