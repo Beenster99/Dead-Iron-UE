@@ -6,7 +6,10 @@
 // recovery kit.
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <map>
 #include <string>
 #include <vector>
@@ -239,6 +242,86 @@ int main()
 		double D = 0;
 		for (int s = 0; s < 600; s++) D = StepMist(D, Dry, T, 1.0);
 		SIMTEST_NEAR(D, 0.0, 1e-9, "a dry day: no mist");
+	}
+
+	SIMTEST_SECTION("Misted glass you can still see through, on every kind's panes");
+	{
+		// 0.8.0 (beenster, 1 Dec: "Glass is misbehaving with light"): in the rain with him in her, the mist took
+		// the Scout's glass from a tenth to over a third opaque a face; drawn two sided that let the bright sky's
+		// reflection fill her windscreen white from the seat and from outside. Every kind's glass, as the build
+		// script makes it (Tools/ue_build_vehicle_materials.py: the .glb's alpha x GLASS_ALPHA, GLASS_MIN to
+		// 0.25), clean and at the most mist.
+		double GlassAlpha = 0, GlassMin = 0;
+		{
+			std::ifstream F("Tools/ue_build_vehicle_materials.py");
+			std::string Line;
+			while (std::getline(F, Line))
+			{
+				if (Line.rfind("GLASS_ALPHA = ", 0) == 0) GlassAlpha = std::atof(Line.c_str() + 14);
+				if (Line.rfind("GLASS_MIN = ", 0) == 0) GlassMin = std::atof(Line.c_str() + 12);
+			}
+		}
+		SIMTEST_CHECK(GlassAlpha > 0 && GlassMin > 0, "the build script's GLASS_ALPHA and GLASS_MIN read");
+		const MistTuning T;
+		const double Before = SeeThrough(0.105 + 0.5 * T.Most);   // (0.8.0's mist: +0.5 x mist, to 0.6)
+		std::printf("  0.8.0's misted pane let %.2f of the view through\n", Before);
+		int Panes = 0, Screens = 0;
+		double Worst = 1, WorstClean = 1, LeastRise = 1;
+		std::string WorstAt;
+		for (const char* K : Kinds)
+		{
+			Json V;
+			if (!Json::ParseFile(std::string("Data/Vehicles/") + K + "/vehicle.json", V)) continue;
+			const Json* L = V.Get("parts");
+			if (!L || !L->IsArray()) continue;
+			for (const Json& P : L->A)
+			{
+				const std::string Id = P.Str("id"), File = P.Str("file");
+				if (Id.rfind("upg_", 0) == 0) continue;   // (her upgrades' glass doesn't mist)
+				std::ifstream G(std::string("Data/Vehicles/") + K + "/" + File, std::ios::binary);
+				char Head[20];
+				if (!G.read(Head, 20)) continue;
+				const uint32_t N = uint32_t((unsigned char)Head[12]) | uint32_t((unsigned char)Head[13]) << 8 |
+					uint32_t((unsigned char)Head[14]) << 16 | uint32_t((unsigned char)Head[15]) << 24;
+				std::string Text(N, '\0');
+				if (!G.read(&Text[0], N)) continue;
+				Json Doc;
+				if (!Json::Parse(Text, Doc)) continue;
+				const Json* Mats = Doc.Get("materials");
+				if (!Mats || !Mats->IsArray()) continue;
+				for (const Json& M : Mats->A)
+				{
+					if (M.Str("name") != "glass") continue;
+					const Json* Pb = M.Get("pbrMetallicRoughness");
+					const Json* Col = Pb ? Pb->Get("baseColorFactor") : nullptr;
+					const double Alpha = Col && Col->IsArray() && Col->Size() >= 4 ? Col->At(3) : 1.0;
+					if (Alpha >= 1.0) continue;   // (not a pane: a filter's gauze or a fuel trap's bowl)
+					PaneLook Clean;
+					Clean.Opacity = std::max(GlassMin, std::min(0.25, Alpha * GlassAlpha));
+					Clean.Dust = 0.1;
+					const PaneLook None = MistedPane(Clean, 0.0, T), Most = MistedPane(Clean, T.Most, T);
+					SIMTEST_CHECK(None.Opacity == Clean.Opacity && None.Dust == Clean.Dust, (std::string(K) + " " + Id + ": no mist leaves its glass as it was").c_str());
+					Panes++;
+					if (Id.rfind("screen", 0) == 0) Screens++;
+					WorstClean = std::min(WorstClean, SeeThrough(Clean.Opacity));
+					LeastRise = std::min(LeastRise, Most.Opacity - Clean.Opacity);
+					if (SeeThrough(Most.Opacity) < Worst)
+					{
+						Worst = SeeThrough(Most.Opacity);
+						WorstAt = std::string(K) + " " + Id;
+					}
+				}
+			}
+		}
+		std::printf("  %d panes (%d windscreens): clean, the murkiest lets %.2f of the view through; at the most mist %.2f (%s)\n",
+			Panes, Screens, WorstClean, Worst, WorstAt.c_str());
+		SIMTEST_CHECK(Panes >= 40 && Screens >= 7, "every kind's glass found, windscreens too");
+		SIMTEST_CHECK(WorstClean >= 0.75, "clean glass lets three quarters of the view through, both faces");
+		SIMTEST_CHECK(Worst >= 0.68, "at the most mist every pane still lets over two thirds of the view through: never white");
+		SIMTEST_CHECK(Before < 0.68, "(0.8.0's mist would fail that)");
+		SIMTEST_CHECK(LeastRise >= 0.03, "the mist still shows: every pane a little cloudier");
+		const PaneLook Again = MistedPane(MistedPane(PaneLook{0.105, 0.1}, T.Most, T), T.Most, T);
+		SIMTEST_CHECK(Again.Opacity <= T.PaneMost + 1e-12, "misting an already misted look doesn't pile up past the cap");
 	}
 
 	SIMTEST_SECTION("The wireless set, lockers and roof rack");
