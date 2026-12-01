@@ -23,6 +23,7 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kit/DIKitItem.h"
+#include "Look/DILookDescriber.h"
 #include "Gear/DILoadSpace.h"
 #include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
@@ -413,8 +414,10 @@ void UDIKitComponent::Local(float Dt)
 		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s: put it down at the square   Wheel: further / nearer%s"), *Carried->Label().ToLower(), Carried->Mass(),
 			*FDIPrompts::Key(EDIKey::Work),
 			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
-	// By a truck with nothing else to say: how to get in (0.2.0's players never found the key).
-	if (Prompt.IsEmpty() && ClaimedBy().IsNone() && !Carried && Pawn())
+	// By a truck with empty hands: how to get in (0.2.0's players never found the key). A hint for where the
+	// player stands, so only with nothing in hand (UI/DIPrompts Place; the person, 1 Dec 2026: "they should
+	// only show the buttons for the tool in hand"), and the far one only while looking at her.
+	if (HandsEmpty() && Pawn())
 	{
 		const FVector At = Pawn()->GetActorLocation();
 		const ADITruck* Near = nullptr;
@@ -429,8 +432,9 @@ void UDIKitComponent::Local(float Dt)
 				Near = *It;
 			}
 		}
-		if (Near && Near->NearDoor(At)) Prompt = FString::Printf(TEXT("%s: get in the driving seat"), *FDIPrompts::Key(EDIKey::Board));
-		else if (Near) Prompt = FString::Printf(TEXT("Her driver's door is on her left, beside the cab: stand there and press %s"), *FDIPrompts::Key(EDIKey::Board));
+		if (Near && Near->NearDoor(At)) FDIPrompts::Place(FString::Printf(TEXT("%s: get in the driving seat"), *FDIPrompts::Key(EDIKey::Board)));
+		else if (Near && FDILookDescriber::LastSeen() == Near)
+			FDIPrompts::Place(FString::Printf(TEXT("The driver's door is on its left, beside the cab: stand there and press %s"), *FDIPrompts::Key(EDIKey::Board)));
 	}
 }
 

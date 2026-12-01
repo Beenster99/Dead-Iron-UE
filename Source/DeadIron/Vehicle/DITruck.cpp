@@ -1778,6 +1778,7 @@ void ADITruck::CabFrame()
 	{
 		const FString Click = FDIPrompts::Key(EDIKey::SeatWork), Back = FDIPrompts::Key(EDIKey::SeatWorkBack);
 		const FString Label = AimedCab ? FString(UTF8_TO_TCHAR(AimedCab->Label.c_str())) : FString(TEXT("Steering wheel"));
+		FDIPrompts::Describe(Label);   // (named at the pointer too: UI/DIPrompts DrawHover)
 		const DeadIronDash::EGrip G = DeadIronDash::GripOf(TCHAR_TO_UTF8(*Id));
 		FString Line;
 		if (Id == TEXT("workLights"))
@@ -1816,6 +1817,7 @@ void ADITruck::CabDoorFrame(APlayerController* PC, bool bTestPress)
 	const DeadIronWorkshop::Place* P = Part.IsNone() ? nullptr : R->Find(DIPartIds::Std(Part));
 	if (!P || !P->bHinged || P->Drawn != DeadIronWorkshop::EDrawn::Door) return;
 	AimedDoor = Part;
+	FDIPrompts::Describe(UTF8_TO_TCHAR(P->Label.c_str()));   // (named at the pointer: UI/DIPrompts DrawHover)
 	const bool bOpen = TD->IsOpen(Part);
 	// One rule for every click (Docs/Gear.md): the left button, or the controller's A.
 	if (FDIKeys::Just(PC, EDIKey::SeatWork) || FDIKeys::PadJust(PC, EDIKey::SeatWork, true) || bTestPress)
