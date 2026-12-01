@@ -132,6 +132,18 @@ def dump_faults(kind, out_dir):
     return json.loads(subprocess.check_output([exe, kind], cwd=REPO))
 
 
+def dump_removal(kind, out_dir):
+    """What comes off first for every part, by the game's own teardown rules (Sim/Manuals/Removal.h)."""
+    exe = os.path.join(out_dir, 'dump_removal')
+    d = os.path.join(REPO, 'Source', 'DeadIron')
+    s = os.path.join(d, 'Sim')
+    subprocess.check_call(['g++', '-std=c++17', '-O1', '-I' + s, '-I' + d,
+                           os.path.join(os.path.dirname(__file__), 'dump_removal.cpp')]
+                          + [os.path.join(s, x) for x in ('Manuals/Removal.cpp', 'Workshop/PartsRegister.cpp', 'Vehicle/SimJson.cpp')]
+                          + ['-o', exe])
+    return json.loads(subprocess.check_output([exe, kind], cwd=REPO))
+
+
 def main(kind, out):
     out_dir = os.path.dirname(os.path.abspath(out))
     os.makedirs(out_dir, exist_ok=True)
@@ -142,6 +154,7 @@ def main(kind, out):
     kit = {i['id']: i for i in load('Data/Kit/items.json')['items']}
     hotbar = load('Data/Kit/items.json')['hotbar']
     fd = dump_faults(kind, out_dir)
+    removal = dump_removal(kind, out_dir)
     faults = {f['id']: f for f in fd['faults'] if f['applies'] and f['modelled']}
     diag = {g['fault']: g for g in fd['diagnoses']}
 
@@ -156,20 +169,6 @@ def main(kind, out):
     def tool_name(t):
         return kit[t]['name'] if t in kit else t
 
-    def first_off(pid, seen=None):
-        """What must come off before pid can (its `under`, and whatever hangs `on` it), in order."""
-        seen = seen if seen is not None else set()
-        need = []
-        for u in parts[pid].get('under', []):
-            if u in parts and u not in seen and not parts[u].get('addon'):
-                seen.add(u)
-                need += first_off(u, seen) + [u]
-        for q in v['parts']:
-            if pid in q.get('on', []) and q['id'] not in seen and q.get('group') == 'part' and not q.get('addon') \
-                    and not q.get('upgrade') and not q.get('instead') and q.get('fuel') != 'diesel':
-                seen.add(q['id'])
-                need += first_off(q['id'], seen) + [q['id']]
-        return need
 
     # The vehicle's own working parts: not upgrades, not the parts of a conversion to the other fuel.
     sim = load(f'Data/Sim/Vehicles/{kind}.json')
@@ -235,22 +234,29 @@ def main(kind, out):
         p0 = parts[j['parts'][0]]
         fix = p0.get('fixing', 'hand')
         tool = {'bolts': 'spanner', 'screws': 'screwdriver'}.get(fix, '')
-        before = []
-        for pid in j['parts']:
-            for b in first_off(pid):
-                if b not in before and b not in j['parts']:
-                    before.append(b)
-        corner = [w for w in before if w.startswith('wheel')] or ([] if not p0.get('wheel') and 'wheel' not in p0 else [p0['id']])
-        if 'engine' in before:   # everything on the engine comes off with it: say "engine out" once
-            on_engine = set(first_off('engine'))
-            before = [b for b in before if b not in on_engine]
-        before_jobs = []
-        for b in before:
-            if b in BODY:
+        # What comes off first, in the game's own order (Sim/Manuals/Removal.h), gathered job by job: every
+        # part of one job together, at the place the first of them comes in the game's order.
+        r = removal.get(j['parts'][0], {})
+        if r.get('error'):
+            raise SystemExit(f"{kind}: {j['parts'][0]}: {r['error']}")
+        groups = {}
+        for st in r.get('steps', []):
+            how, pid = st.split(':', 1)
+            if how == 'off' and pid in j['parts']:
                 continue
-            bj = part_job.get(b)
-            if bj and bj != jid and bj not in [x['job'] for x in before_jobs]:
-                before_jobs.append(dict(job=bj, part=b))
+            key = (how, part_job.get(pid, pid)) if how != 'open' else (how, pid)
+            groups.setdefault(key, []).append(pid)
+        remove_first, remove_steps = [], []
+        for (how, key), pids in groups.items():
+            remove_steps += [how + ':' + x for x in pids]
+            q = parts[pids[0]]
+            remove_first.append(dict(how=how, parts=pids, job=part_job.get(pids[0]) if how == 'off' else None,
+                                     label=q['label'], labels=[parts[x]['label'] for x in pids],
+                                     tool={'bolts': 'spanner', 'screws': 'screwdriver'}.get(q.get('fixing', 'hand'), ''),
+                                     crane=q.get('mass', 0) > 150))
+        before = [x for g in remove_first if g['how'] == 'off' for x in g['parts']]
+        corner = [g['parts'][0] for g in remove_first if g['how'] == 'jack'] or ([p0['id']] if p0.get('wheel') is not None and 'wheel' in p0 else [])
+        before_jobs = [dict(job=g['job'], part=g['parts'][0]) for g in remove_first if g['how'] == 'off' and g['job'] and g['job'] != jid]
         j.update(
             title=job_label(j),
             labels=[parts[x]['label'] for x in j['parts']],
@@ -260,6 +266,7 @@ def main(kind, out):
             jack=bool(corner), twoHands=p0.get('mass', 0) > 20,
             seconds=round(len(p0.get('bolts', [])) * 1.5),
             before=before_jobs, beforeBody=[parts[b]['label'] for b in before if b in BODY],
+            removeFirst=remove_first, removeSteps=remove_steps,
             supply=tool_name(SUPPLIES[p0['id']]) if p0['id'] in SUPPLIES else '',
             faults=[])
 

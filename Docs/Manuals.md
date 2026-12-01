@@ -15,8 +15,17 @@ tools for the job, torque settings, lifting and holding it, routine servicing, t
 part of the vehicle that has parts on it (engine, fuel, ignition or glow plugs, cooling, electrics,
 transmission, axles, brakes, steering, wheels, the hitch for trailers). Each chapter opens with a picture
 of the vehicle with that chapter's parts lit and an exploded drawing whose parts have thin dashed lines
-back to where they sit; then a page per job: what it is, the tools, the parts it gives, the steps off and
-on, its faults. After the chapters: faults and their fixes, upgrades and kit, the diesel conversion where
+back to where they sit; then a page per job: what it is, the tools, its picture with the part lit and each of
+its fixing points ringed (dashed where the part itself or something else hides it), a "Remove first" list,
+the steps off and on, its faults.
+
+"Remove first" (the person, 2026-12-01: "It should also tell us what needs to be removed before we can take
+of the part") is worked out by the game's own teardown rules, not written by hand:
+`Sim/Manuals/Removal.h` plays them on a vehicle as it comes (`RemoveFirst`: whatever is in the way off, its
+parts' own `under` and what hangs `on` them, the bonnet opened, a corner jacked), and
+`Tools/manual/dump_removal.cpp` prints it for `manual_data.py`. The book gathers the steps job by job (all four
+plug leads together) in an order that still works; each line links to that part's own job. The fixing points
+are the part's `bolts` in vehicle.json, projected onto its picture by `render_manual.py`. After the chapters: faults and their fixes, upgrades and kit, the diesel conversion where
 the vehicle has one, a full parts manifest (every part with its weight and specification), and the parts
 index. A vehicle with no engine (a trailer) gets only the chapters it has parts for.
 
@@ -81,7 +90,11 @@ steps are a numbered list with the number in the spot colour, condensed bold.
 
 - SimTest/Manuals: spreads, turning, the counter and the search on a made-up book; then every book on the
   shelf: it reads, has a picture for every page, words on every page, links, a contents page and an
-  index, never says "she" or "her", and has no prices; trailers stand after the driven vehicles.
+  index, never says "she" or "her", and has no prices; trailers stand after the driven vehicles. Every job
+  page's "Remove first" list has exactly the steps the game's rules ask for and, played on a fresh vehicle
+  with the real teardown (`FreesIt`), really frees the part; its picture rings as many fixings as the part
+  has. A change to a vehicle's parts that changes what comes off first fails here until the books are made
+  again (`build_all.sh`).
 - `.github/workflows/manuals.yml`: `Tools/manual/check_manuals.py`: shelf.json lists a book for every
   vehicle that has one, every book's pages are there, and the shelf has a book prop for each.
 - On the PC, `Tools/manual/manual_test.ps1` (`-DIManualTest`, Manuals/DIManualTest.h): the shelf with its

@@ -135,6 +135,24 @@ def clear_view(tgt, point, tries=10):
         show(pid, False)
 
 
+def fixing_pins(pid, tgt):
+    """Where a part's bolts or screws are on the picture (vehicle.json "bolts": its own glTF frame, from its
+    pivot), 0..1 across and down, and whether each is in sight (False: behind the part or something else)."""
+    sc = bpy.context.scene
+    cam = sc.camera.location
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for b in PARTS[pid]['spec'].get('bolts', []):
+        w = PARTS[pid]['root'].location + g2b(b)
+        p = world_to_camera_view(sc, sc.camera, w)
+        d = w - cam
+        hit, loc, nrm, idx, obj, mtx = sc.ray_cast(dg, cam, d.normalized(), distance=d.length + 0.01)
+        seen = (not hit) or (loc - w).length < 0.03 or (part_of(obj) in tgt and (loc - cam).length > d.length - 0.03)
+        out.append([round(p.x, 4), round(1 - p.y, 4), bool(seen)])
+    return out
+
+
 def shown():
     return [p for p, d in PARTS.items() if not d['root'].hide_render]
 
@@ -500,7 +518,10 @@ def main(data_path, out_dir, only=''):
             aim(['_box'], view, res=(760, 500), lens=40, fill=1.0)
             for f in focus:
                 clear_view(tgt, centre(f))
-            render(f'{out_dir}/job_{jid}.png')
+            callouts['job_' + jid] = {'pins': fixing_pins(focus[0], tgt)}
+            json.dump(callouts, open(co_path, 'w'), indent=1)
+            if not os.environ.get('PINS_ONLY'):
+                render(f'{out_dir}/job_{jid}.png')
 
     # Tools.
     if want('tool_'):

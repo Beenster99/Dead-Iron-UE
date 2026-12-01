@@ -3,6 +3,9 @@
 #include "simtest.h"
 
 #include "Manuals/Manual.h"
+#include "Manuals/Removal.h"
+#include "Vehicle/SimJson.h"
+#include "Workshop/PartsRegister.h"
 
 #include <filesystem>
 #include <fstream>
@@ -94,6 +97,54 @@ void SearchChecks()
 	SIMTEST_CHECK(Search(B, "clutch", 1).Hits.size() == 1, "at most Most hits");
 }
 
+// Each job page's "Remove first" list is the game's own: every step the teardown rules ask for is there (and
+// nothing else), in an order that really frees the part; and its picture rings every one of its fixings.
+void RemovalLists(const std::string& Kind)
+{
+	DeadIronWorkshop::Register R;
+	std::string Err;
+	if (!SIMTEST_CHECK(R.LoadFile("Data/Vehicles/" + Kind + "/vehicle.json", &Err), ("the vehicle's parts read: " + Kind).c_str())) return;
+	DeadIronSim::Json J;
+	if (!DeadIronSim::Json::ParseFile("Data/Manuals/" + Kind + "/pages.json", J, &Err)) return;
+	const DeadIronSim::Json* L = J.Get("removeFirst");
+	if (!SIMTEST_CHECK(L && L->IsObject() && (!L->O.empty() || Kind == "sixty"), ("its job pages say what comes off first: " + Kind).c_str())) return;
+	int Bad = 0, BadPins = 0;
+	for (const auto& KV : L->O)
+	{
+		const std::string Part = KV.second.Str("part");
+		std::set<std::string> Own;
+		if (const DeadIronSim::Json* Ps = KV.second.Get("parts"))
+			for (const DeadIronSim::Json& X : Ps->A) Own.insert(X.S);
+		std::vector<Step> Book;
+		std::multiset<std::string> Said;
+		if (const DeadIronSim::Json* S = KV.second.Get("steps"))
+			for (const DeadIronSim::Json& X : S->A)
+			{
+				Step St;
+				if (Step::Parse(X.S, St)) Book.push_back(St);
+				Said.insert(X.S);
+			}
+		std::string Why;
+		const std::vector<Step> Game = RemoveFirst(R, Part, &Why);
+		std::multiset<std::string> Wants;
+		for (const Step& S : Game)
+			if (!(S.Kind == Step::EKind::Off && Own.count(S.Id))) Wants.insert(S.Text());
+		const bool bSame = Why.empty() && Said == Wants;
+		const bool bFrees = FreesIt(R, Part, Book, &Why);
+		if (!bSame || !bFrees)
+		{
+			if (++Bad <= 3) std::printf("       %s job %s: %s\n", Kind.c_str(), KV.first.c_str(), !bSame ? "its list isn't the game's (Tools/manual/build_all.sh)" : Why.c_str());
+		}
+		// Its picture rings every bolt or screw of the part (vehicle.json "bolts").
+		const DeadIronWorkshop::Place* P = R.Find(Part);
+		const std::string Fix = KV.second.Str("fixing");
+		if (P && (Fix == "bolts" || Fix == "screws") && int(KV.second.Num("pins")) != int(P->Bolts.size()))
+			if (++BadPins <= 3) std::printf("       %s job %s: %d fixings ringed, the part has %d\n", Kind.c_str(), KV.first.c_str(), int(KV.second.Num("pins")), int(P->Bolts.size()));
+	}
+	SIMTEST_CHECK(Bad == 0, ("every job's Remove first list is the game's own order: " + Kind).c_str());
+	SIMTEST_CHECK(BadPins == 0, ("every job's picture rings all of its part's fixings: " + Kind).c_str());
+}
+
 void RealBooks()
 {
 	SIMTEST_SECTION("Data/Manuals");
@@ -143,6 +194,7 @@ void RealBooks()
 		if (!S.bTrailer) SIMTEST_CHECK(!B.Faults.empty() && !B.Jobs.empty(), ("it lists its faults' and jobs' pages: " + S.Kind).c_str());
 		SIMTEST_CHECK(!HasWord(B, "her") && !HasWord(B, "she") && !HasWord(B, "hers"), ("the vehicle is it, never she or her: " + S.Kind).c_str());
 		SIMTEST_CHECK(Search(B, "£").Total == 0, ("no prices: " + S.Kind).c_str());
+		RemovalLists(S.Kind);
 	}
 	SIMTEST_CHECK(bOrder, "trailers stand after the driven vehicles");
 }
