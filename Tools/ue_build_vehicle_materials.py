@@ -364,6 +364,9 @@ def dress_all(parents):
         # Upgrades that ride her wheels have a copy for each other wheel (SM_<Kind>_upg_<id>_w<n>, vehicle.json
         # onWheels): 0.6.0 drew 36 of them with no material.
         jobs += [(base + r["mesh"], os.path.join(folder, r["file"])) for p in manifest["parts"] for r in p.get("onWheels", [])]
+        # A crane's or legs' moving pieces (vehicle.json "moving": column, boom, stage<n>, head, legL, footL...):
+        # 0.7.0's first run left 178 of their slots with no material.
+        jobs += [(base + r["mesh"], os.path.join(folder, r["file"])) for p in manifest["parts"] for r in p.get("moving", []) if "mesh" in r and "file" in r]
         jobs.append((base + "Assembled", os.path.join(folder, "%s_assembled.glb" % kind)))
         jobs = list(dict.fromkeys(jobs))
         for path, glb in jobs:

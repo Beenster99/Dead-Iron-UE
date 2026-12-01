@@ -467,8 +467,8 @@ void UDILeakSubsystem::HostStep(float Dt)
 			// The oil on her engine (Docs/OilLeaks.md): each leak's run grows fresh oil and dries to grime, kept
 			// on her pieces' records; sent while she has any.
 			OilWet Oily;
-			std::array<double, OilLeakCount> Each{};
-			const bool bOily = DIOilLook::SourcesOf(T) && StepTruckOil(OilSpec(), T->Sim()->Spec(), *T->SimState(), Tools.Sump, Dt, Hours, Oily, &Each);
+			std::array<double, OilLeakCount> EachLeak{};
+			const bool bOily = DIOilLook::SourcesOf(T) && StepTruckOil(OilSpec(), T->Sim()->Spec(), *T->SimState(), Tools.Sump, Dt, Hours, Oily, &EachLeak);
 			if (!R.Any() && !bOily)
 			{
 				for (double& G : H.Gathered) G = 0;
@@ -481,7 +481,7 @@ void UDILeakSubsystem::HostStep(float Dt)
 				const auto Bytes = Pack(Oily);
 				for (int32 I = 0; I < OilLeakCount * 2; ++I) N.Oil[I] = Bytes[I];
 			}
-			N.OilFrom = uint8(Strongest(Each) + 1);
+			N.OilFrom = uint8(Strongest(EachLeak) + 1);
 			for (int32 I = 0; I < FluidCount; ++I)
 			{
 				N.Rate[I] = uint16(FMath::Clamp(FMath::RoundToInt(R.Of[I] * 10000.0), 0, 65535));
