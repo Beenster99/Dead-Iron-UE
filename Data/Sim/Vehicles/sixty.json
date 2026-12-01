@@ -547,6 +547,7 @@
   "plugs": null,
   "distributor": null,
   "coil": null,
+  "sumpPlug": "sumpPlug any",
   "coupling": "coupling eye",
   "trailerPlug": "trailerPlug sevenPin"
  },

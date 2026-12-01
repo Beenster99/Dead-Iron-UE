@@ -55,7 +55,10 @@ bool ToolSpec::FromJson(const Json& J)
 			PourJerry = P->Num("jerry", PourJerry);
 			PourWater = P->Num("water", PourWater);
 			PourOil = P->Num("engineOil", PourOil);
+			PourGearOil = P->Num("gearOil", PourGearOil);
+			PourBrakeFluid = P->Num("brakeFluid", PourBrakeFluid);
 		}
+		BleedFull = C->Num("bleedFull", BleedFull);
 	}
 	if (const Json* P = J.Get("pump")) PumpPerSecond = P->Num("perSecond", PumpPerSecond);
 	BoosterSlipSpeed = J.Num("boosterSlipSpeed", BoosterSlipSpeed);

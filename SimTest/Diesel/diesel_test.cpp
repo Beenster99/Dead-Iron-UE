@@ -110,7 +110,7 @@ int main()
 		for (int Pass = 0; Pass < 6; Pass++)
 			for (const DeadIronWorkshop::Place& P : Reg.Places)
 				if (!T.IsGone(P.Id) && P.Maker == "engine_parts" && Strip(T, P.Id) == ERefusal::None) Small.push_back(P.Id);
-		for (const char* Id : {"plug0", "plug1", "plug2", "plug3", "carburettor", "fuelPump", "fuelFilter", "charging", "fan", "sumpPlug"})
+		for (const char* Id : {"plug0", "plug1", "plug2", "plug3", "carburettor", "fuelPump", "fuelFilter", "charging", "fan", "sumpPlug", "rockerCover", "cylinderHead", "oilFilter", "sump"})
 			SIMTEST_CHECK(Strip(T, Id) == ERefusal::None, (std::string("off: ") + Id).c_str());
 		for (const DeadIronWorkshop::Place& P : Reg.Places)
 			if (!T.IsGone(P.Id) && !P.Upgrade.empty() && Has(P.On, "engine")) Strip(T, P.Id);

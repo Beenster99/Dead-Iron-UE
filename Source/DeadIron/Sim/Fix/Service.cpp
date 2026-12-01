@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Vehicle/EngineModel.h"
+#include "Vehicle/RunningGear.h"
 
 namespace DeadIronFix
 {
@@ -84,6 +85,14 @@ double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const s
 	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, TankLitres(S, T) - s.Tank);
 	if (Kind == "water" && F.bRadCap && ServiceDetail::HasRadiator(T)) return std::max(0.0, (1 - s.Coolant) * S.Tools.Radiator);
 	if (Kind == "engineOil" && F.bOilCap && !T.IsGone("engine")) return std::max(0.0, (1 - s.OilLevel) * S.Tools.Sump);
+	// (The running gear's fillers, Docs/RunningGear.md "Topping up and bleeding": gear oil into the gearbox's level
+	// plug, else the rear axle's; brake fluid into the reservoir.)
+	if (T.Spec && Kind == "gearOil" && F.bGearPlug && !T.IsGone("gearbox"))
+		return std::max(0.0, (1 - DeadIronSim::RunningGear::GearboxLevel(T)) * DeadIronSim::RunningGear::GearboxLitres(*T.Spec));
+	if (T.Spec && Kind == "gearOil" && F.bAxlePlug && !T.IsGone("axle1"))
+		return std::max(0.0, (1 - DeadIronSim::RunningGear::AxleLevel(T, 1)) * DeadIronSim::RunningGear::AxleLitres(*T.Spec));
+	if (T.Spec && Kind == "brakeFluid" && F.bBrakeCap && !T.IsGone("masterCylinder"))
+		return std::max(0.0, (1 - DeadIronSim::RunningGear::BrakeFluidLevel(T)) * DeadIronSim::RunningGear::BrakeFluidLitres(*T.Spec));
 	return 0;
 }
 
@@ -92,7 +101,10 @@ double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kin
 	const double Poured = std::clamp(Litres, 0.0, RoomFor(S, T, F, Kind));
 	if (Poured <= 0) return 0;
 	DeadIronSim::SystemsState& s = T.Systems;
-	if (Kind == "jerry") s.Tank += Poured;
+	if (Kind == "gearOil" && F.bGearPlug && !T.IsGone("gearbox")) DeadIronSim::RunningGear::TopUpGearbox(*T.Spec, T, Poured);
+	else if (Kind == "gearOil") DeadIronSim::RunningGear::TopUpAxle(*T.Spec, T, 1, Poured);
+	else if (Kind == "brakeFluid") DeadIronSim::RunningGear::TopUpBrakeFluid(*T.Spec, T, Poured);
+	else if (Kind == "jerry") s.Tank += Poured;
 	else if (Kind == "water")
 	{
 		// Fresh water mixed with what is left in her: her coolant is as worn as the mix (Sim/Fix/Drain.h).
@@ -167,15 +179,31 @@ bool DryStarter(const FixSpec& S, TruckState& T, FixState& F, double Seconds)
 bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen)
 {
 	bool* Cap = Which == "fuelCap" ? &F.bFuelCap : Which == "radCap" ? &F.bRadCap : Which == "oilCap" ? &F.bOilCap : Which == "locker" ? &F.bLocker
-		: Which == "dipstick" ? &F.bDipstick : nullptr;
+		: Which == "dipstick" ? &F.bDipstick : Which == "gearPlug" ? &F.bGearPlug : Which == "axlePlug" ? &F.bAxlePlug
+		: Which == "brakeCap" ? &F.bBrakeCap : nullptr;
 	if (!Cap || *Cap == bOpen) return false;
-	// (Under the bonnet: the radiator's cap, the oil filler and the dipstick.)
-	if (bOpen && (Which == "radCap" || Which == "oilCap" || Which == "dipstick") && !F.bBonnetOpen) return false;
+	// (Under the bonnet: the radiator's cap, the oil filler, the dipstick and the brake fluid reservoir.)
+	if (bOpen && (Which == "radCap" || Which == "oilCap" || Which == "dipstick" || Which == "brakeCap") && !F.bBonnetOpen) return false;
+	if (Which == "gearPlug" && T.IsGone("gearbox")) return false;
+	if (Which == "axlePlug" && T.IsGone("axle1")) return false;
+	if (Which == "brakeCap" && T.IsGone("masterCylinder")) return false;
 	if (Which == "radCap" && !ServiceDetail::HasRadiator(T)) return false;
 	*Cap = bOpen;
 	// (The booster's leads come off with the lid shut on them? No: Dead Iron leaves them on; the lid shuts over the leads.)
 	return true;
 }
+
+EBrakeBleed BleedNipple(const FixSpec& S, TruckState& T, double Seconds)
+{
+	if (!T.Spec || T.IsGone("masterCylinder") || DeadIronSim::RunningGear::BrakeFluidLevel(T) < 0.05) return EBrakeBleed::Nothing;
+	const double Share = std::clamp(Seconds, 0.0, 0.5) / std::max(0.5, S.Tools.BleedFull);
+	DeadIronSim::RunningGear::BleedBrakes(*T.Spec, T, Share);
+	return T.FaultIn("masterCylinder", "air") > 0.02 ? EBrakeBleed::Air : EBrakeBleed::Fluid;
+}
+
+double GearPlugLevel(const TruckState& T) { return T.IsGone("gearbox") ? 0 : DeadIronSim::RunningGear::GearboxLevel(T); }
+double AxlePlugLevel(const TruckState& T) { return T.IsGone("axle1") ? 0 : DeadIronSim::RunningGear::AxleLevel(T, 1); }
+double ReservoirLevel(const TruckState& T) { return T.IsGone("masterCylinder") ? 0 : DeadIronSim::RunningGear::BrakeFluidLevel(T); }
 
 bool StepFix(const FixSpec& S, TruckState& T, FixState& F)
 {

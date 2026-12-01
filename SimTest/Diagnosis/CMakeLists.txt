@@ -17,6 +17,7 @@ set(DI_DIAG
   ${DI_SIM}/Diagnosis/Bench.cpp
   ${DI_SIM}/Diagnosis/ObserveCore.cpp
   ${DI_SIM}/Diagnosis/ObserveLeaks.cpp
+  ${DI_SIM}/Leak/OilRuns.cpp
   ${DI_SIM}/Diagnosis/ObserveEngine.cpp
   ${DI_SIM}/Diagnosis/ObserveRunning.cpp
   ${DI_SIM}/Diagnosis/ObserveMachines.cpp)

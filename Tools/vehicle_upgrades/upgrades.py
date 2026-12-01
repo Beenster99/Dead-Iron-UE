@@ -81,7 +81,10 @@ def part(m, pid):
 
 
 def bounds(p):
-    return np.array(p['bounds']['min'], float), np.array(p['bounds']['max'], float)
+    # (An engine split into the pieces that leak oil keeps the whole engine's box as wholeBounds:
+    # Tools/vehicles/blender/engine_split.py. Her bay and sump guard go by the whole engine.)
+    b = p.get('wholeBounds', p['bounds'])
+    return np.array(b['min'], float), np.array(b['max'], float)
 
 
 def axle_label(i, n):

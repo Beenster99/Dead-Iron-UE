@@ -201,8 +201,11 @@ def glb_bytes(meshes, name, kind):
 
 # ---- where they go -------------------------------------------------------------------------------
 def engine_box(kind_dir, engine):
-    """Her engine block's box in its own frame (its painted surfaces: not a lifting eye on top)."""
-    with open(os.path.join(kind_dir, engine['file']), 'rb') as f:
+    """Her engine block's box in its own frame (its painted surfaces: not a lifting eye on top). The whole
+    engine as Dead Iron drew it (source/engine.glb, kept by Tools/vehicles/blender/engine_split.py once her
+    engine is in pieces), so her plugs sit on her head as before."""
+    whole = os.path.join(kind_dir, 'source', 'engine.glb')
+    with open(whole if os.path.exists(whole) else os.path.join(kind_dir, engine['file']), 'rb') as f:
         data = f.read()
     n = struct.unpack('<I', data[12:16])[0]
     j = json.loads(data[20:20 + n])

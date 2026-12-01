@@ -149,7 +149,8 @@ def by_id(v):
 
 
 def bnd(p):
-    return p['bounds']['min'], p['bounds']['max']
+    b = p.get('wholeBounds', p['bounds'])   # (the engine as a whole, its pieces split off: Docs/OilLeaks.md)
+    return b['min'], b['max']
 
 
 class Kind:

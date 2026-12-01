@@ -430,6 +430,28 @@ void ADIFixTest::HostRound(int32 R)
 			if (V.Water < 0.85f || V.OilMark < 0.6f) Fail(Tag + TEXT(":topped-up"), FString::Printf(TEXT("oil %.2f, water %.2f"), V.OilMark, V.Water));
 			else Pass(FString::Printf(TEXT("%s:topped-up (oil %.2f, water %.2f)"), *Tag, V.OilMark, V.Water));
 		});
+		// The running gear's fillers (Docs/RunningGear.md "Topping up and bleeding"): each on her own part's mesh,
+		// the gearbox's level plug out and back, and a beat of bleeding at the nipple seen.
+		Call(Tag + TEXT(":running-fillers"), [this, Tag]() {
+			UDIFixComponent* F = Fix();
+			const EDIServicePoint Ps[4] = {EDIServicePoint::GearPlug, EDIServicePoint::AxlePlug, EDIServicePoint::BrakeCap, EDIServicePoint::BleedNipple};
+			FString Missing;
+			for (EDIServicePoint P : Ps)
+			{
+				FVector At;
+				if (!F->PointAt(P, At)) Missing += FString::Printf(TEXT(" %d"), int32(P));
+			}
+			if (!Missing.IsEmpty()) { Fail(Tag + TEXT(":running-fillers"), TEXT("no place on her for fillers") + Missing + TEXT(" (her gearbox, axle1, masterCylinder or drum2 mesh not drawn?)")); return; }
+			F->HostSetCap(EDIServicePoint::GearPlug, true);
+			const bool bOut = F->View().bGearPlug;
+			const float Level = F->View().GearLevel;
+			F->HostSetCap(EDIServicePoint::GearPlug, false);
+			const uint16 Beats = F->View().BrakeBeats;
+			const FString Said = F->HostBleedBrakes(0.25f);
+			if (!bOut || F->View().bGearPlug) Fail(Tag + TEXT(":running-fillers"), TEXT("the gearbox's level plug wouldn't come out and go back"));
+			else if (F->View().BrakeBeats == Beats) Fail(Tag + TEXT(":running-fillers"), TEXT("bleeding at the nipple did nothing: ") + Said);
+			else Pass(FString::Printf(TEXT("%s:running-fillers (gearbox %.2f full, reservoir %.2f)"), *Tag, Level, F->View().BrakeLevel));
+		});
 	}
 	else Call(Tag + TEXT(":rad-cap"), [this]() { HostCapOn(EDIServicePoint::RadCap); });
 	// In her seat: master on, and she won't start.

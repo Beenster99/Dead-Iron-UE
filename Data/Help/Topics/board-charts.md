@@ -825,9 +825,15 @@ Drips or a puddle under her, or a level that keeps falling.
 
 | Suspect | What the part does | How to fix |
 |---|---|---|
-| Oil leak | The sump holds the engine's oil, sealed by its plug and gasket. A weep there drips oil under her and her level falls. | [[diagnose-engine]] |
 | Leaking radiator | The radiator cools her water through thin tubes. A leak in them drips water under her nose, fast once she is hot. | [[diagnose-engine]] |
 | perishedHose | Her top and bottom hoses join the engine to the radiator. Perished, they weep water once she's hot. |  |
+| Oil leak | Her engine is one piece, its oil sealed in by gaskets all round. A weep anywhere on it drips oil under her and her level falls. | [[diagnose-engine]] |
+| Sump plug weeping | The sump plug lets the old oil out at an oil change. A copper washer under its head seals it; a loose plug or a flattened washer weeps. | [[diagnose-oil-leaks]] |
+| Oil filter weeping | The oil filter cleans her oil as the pump pushes it round. A rubber seal on its rim seals it to the block, under pressure only while she runs. | [[diagnose-oil-leaks]] |
+| Rocker cover gasket | The rocker cover keeps the oil the rockers splash about inside the top of her engine. A cork or rubber gasket seals it to the head. | [[diagnose-oil-leaks]] |
+| Sump gasket | The sump is the pan under her engine that holds her oil. A gasket seals it to the block all the way round. | [[diagnose-oil-leaks]] |
+| Rear crankshaft seal | The rear crankshaft seal keeps her oil in where the crankshaft comes out of the back of the engine to the flywheel and clutch. Oil past it soaks the clutch. | [[diagnose-oil-leaks]] |
+| Head gasket (oil side) | The head gasket seals the head to the block: her fire, her water and her oil each in their own passages. Gone on its oil side, oil gets out at the joint and into her water. | [[diagnose-oil-leaks]] |
 
 Q: Look under her after she has stood, and again after a run. What is dripping?
 
@@ -836,9 +842,9 @@ Q: Look under her after she has stood, and again after a run. What is dripping?
 | Answer | Still suspected |
 |---|---|
 | Nothing (a sound truck) | perishedHose |
-| Dark oil | Oil leak |
+| Dark oil | Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 | Water or coolant | Leaking radiator |
-| Both | Oil leak, Leaking radiator |
+| Both | Leaking radiator, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 
 Q: Once she's been hot, look and feel along her radiator hoses. What do you find?
 
@@ -846,8 +852,41 @@ Q: Once she's been hot, look and feel along her radiator hoses. What do you find
 
 | Answer | Still suspected |
 |---|---|
-| Dry and firm (a sound truck) | Oil leak, Leaking radiator |
+| Dry and firm (a sound truck) | Leaking radiator, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 | One wet, soft and cracked | perishedHose |
+
+Q: Look under her where the oil drops fall, standing and then with her running. Where do they come from?
+
+> Why we ask: Oil runs down and drops off the lowest point it reaches. Straight under the sump plug, off the engine and sump's edges, or from the bellhousing behind the engine each point to different leaks.
+
+| Answer | Still suspected |
+|---|---|
+| No oil drops (a sound truck) | Leaking radiator, perishedHose |
+| Straight under the sump plug | Sump plug weeping |
+| Off the engine or the sump's edges | Oil leak, Oil filter weeping, Rocker cover gasket, Sump gasket, Head gasket (oil side) |
+| From the bellhousing, behind the engine | Rear crankshaft seal |
+
+Q: Clean her engine with the degreaser (or wipe the wet parts with a rag), run her a minute or two, then look. What is the highest part that is wet with fresh, shiny oil?
+
+> Why we ask: Oil only runs down, so the top of the fresh oil is where it comes out. Cleaning first takes away the old grime and runs from before, so only the leak's own oil shows.
+
+| Answer | Still suspected |
+|---|---|
+| Nothing goes wet (a sound truck) | Leaking radiator, perishedHose, Oil leak |
+| The rocker cover's edge, on top | Rocker cover gasket |
+| The joint between head and block | Head gasket (oil side) |
+| The oil filter | Oil filter weeping |
+| The sump: its joint with the block, or its plug | Sump plug weeping, Sump gasket |
+| Nothing on the engine: the bottom of the bellhousing | Rear crankshaft seal |
+
+Q: With her cold, take the radiator cap off and look in the neck. What is there?
+
+> Why we ask: Her water and her oil are kept apart by the head gasket. Where it has gone between them, oil gets into the water and churns into brown sludge under the cap.
+
+| Answer | Still suspected |
+|---|---|
+| Clean water (a sound truck) | Leaking radiator, perishedHose, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal |
+| Brown sludge, murky water | Head gasket (oil side) |
 
 ## Her batteries keep going flat
 

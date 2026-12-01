@@ -41,6 +41,9 @@ struct FixState
 	bool bBonnetOpen = false;
 	// (Dead Iron UE) The drain tap at the bottom of her radiator, open (Sim/Fix/Drain.h).
 	bool bRadTap = false;
+	// (Dead Iron UE) The running gear's fillers (Docs/RunningGear.md "Topping up and bleeding"): her gearbox's
+	// level plug and her rear axle's filler plug out, her brake fluid reservoir's cap off (under the bonnet).
+	bool bGearPlug = false, bAxlePlug = false, bBrakeCap = false;
 };
 
 // What came out at the bleed screw on a stroke of the primer, or how the primer felt.
@@ -52,6 +55,21 @@ enum class EBleed : uint8_t
 	Froth,   // spitting froth, fuel and air
 	Fuel,    // solid fuel, no bubbles: bled
 };
+
+// What runs out of a brake bleed nipple held open (Docs/RunningGear.md "Topping up and bleeding").
+enum class EBrakeBleed : uint8_t
+{
+	Nothing, // the reservoir is dry (or her master cylinder is off): nothing to push through
+	Air,     // fluid with bubbles in it: air still in her pipes
+	Fluid,   // clean fluid, no bubbles: bled
+};
+// The spanner held on a rear wheel's bleed nipple for Seconds (her pedal pumped as it is held: a one-man
+// bleed). Pushes fluid through from the reservoir and air out with it.
+EBrakeBleed BleedNipple(const FixSpec& S, TruckState& T, double Seconds);
+// What a gear oil level plug shows: 1 oil up to the plug's lip, less below it (0..1).
+double GearPlugLevel(const TruckState& T);
+double AxlePlugLevel(const TruckState& T);
+double ReservoirLevel(const TruckState& T);
 
 // One stroke of the hand primer on the lift pump (Amount: of a full stroke). Dead Iron primerStroke.
 EBleed PrimerStroke(const FixSpec& S, TruckState& T, FixState& F, double Amount = 1);

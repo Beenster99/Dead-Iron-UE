@@ -33,7 +33,6 @@ MAKER = 'engine_parts'
 FAMILIES = {
     'airFilter': ('Air filter', {'light': (2.0, 18), 'heavy': (3.5, 30)}),
     'intakeHose': ('Intake hose', {'any': (0.5, 6)}),
-    'oilFilter': ('Oil filter', {'any': (0.8, 8)}),
     'oilPump': ('Oil pump', {'light': (3.5, 45), 'heavy': (4.5, 70)}),
     'reliefValve': ('Oil pressure relief valve', {'any': (0.3, 8)}),
     'tankGauze': ('Tank gauze', {'any': (0.6, 10)}),
@@ -43,7 +42,6 @@ FAMILIES = {
     'waterPump': ('Water pump', {'light': (3.0, 40), 'heavy': (3.5, 60)}),
     'fanBelt': ('Fan belt', {'light': (0.2, 6), 'heavy': (0.25, 9)}),
     'hose': ('Radiator hose', {'light': (0.5, 7), 'heavy': (0.7, 10)}),
-    'cylinderHead': ('Cylinder head', {'light': (25, 300), 'heavy': (45, 450), 'tank': (60, 600)}),
     'distributor': ('Distributor', {'petrol': (1.6, 40)}),
     'condenser': ('Condenser', {'petrol': (0.06, 4)}),
     'points': ('Contact points', {'petrol': (0.03, 4)}),
@@ -69,8 +67,9 @@ GROUPS = {
 }
 
 # The truck sim's slots each engined kind gets (place -> family), and a petrol or diesel engine's own.
-SLOTS = ['airFilter', 'intakeHose', 'oilFilter', 'oilPump', 'reliefValve', 'tankGauze', 'fuelLine', 'thermostat', 'waterPump',
-         'fanBelt', 'hoseTop', 'hoseBottom', 'cylinderHead']
+SLOTS = ['airFilter', 'intakeHose', 'oilPump', 'reliefValve', 'tankGauze', 'fuelLine', 'thermostat', 'waterPump',
+         'fanBelt', 'hoseTop', 'hoseBottom']
+# (The oil filter and cylinder head are the leaks stage's parts and slots: Tools/vehicles/blender/engine_split.py.)
 SLOTS_DIESEL = ['injectors']
 SLOTS_PETROL = ['condenser', 'rotor', 'distCap', 'points', 'leads']
 SLOT_FAMILY = {'hoseTop': 'hose', 'hoseBottom': 'hose', 'injectors': 'injector', 'leads': 'lead'}

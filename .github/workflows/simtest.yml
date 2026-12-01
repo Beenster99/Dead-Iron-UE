@@ -36,6 +36,8 @@ jobs:
         run: python3 Tools/diagnosis/engine_chart.py --check
       - name: The recorded sounds are kept, not replaced (Tools/sound/check_sounds_kept.py)
         run: python3 Tools/sound/check_sounds_kept.py
+      - name: Every engine in the pieces that leak oil, each modelled (Tools/vehicles/blender/engine_split.py)
+        run: python3 Tools/vehicles/check_engine_split.py
       - name: Running gear's parts on every truck, each with its Blender model (Tools/vehicles/running_parts.py)
         run: python3 Tools/vehicles/running_parts.py --check
       - name: Vehicle upgrades worked into every vehicle

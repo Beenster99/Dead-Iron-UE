@@ -576,6 +576,12 @@
   "axleRear2": "axle heavy",
   "wheel": "wheel heavy",
   "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover heavy",
+  "cylinderHead": "cylinderHead heavy",
+  "sump": "sump heavy",
+  "rearSeal": "rearSeal heavy",
   "regulator": "regulator heavy",
   "fuses": "fuses any",
   "bulbs": "bulbs any",
@@ -597,7 +603,6 @@
   "pto": "pto",
   "airFilter": "airFilter heavy",
   "intakeHose": "intakeHose any",
-  "oilFilter": "oilFilter any",
   "oilPump": "oilPump heavy",
   "reliefValve": "reliefValve any",
   "tankGauze": "tankGauze any",
@@ -607,7 +612,6 @@
   "fanBelt": "fanBelt heavy",
   "hoseTop": "hose heavy",
   "hoseBottom": "hose heavy",
-  "cylinderHead": "cylinderHead heavy",
   "injectors": "injector diesel"
  },
  "ctis": {

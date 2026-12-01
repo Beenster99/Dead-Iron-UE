@@ -470,6 +470,32 @@ int main()
 			CHECKS(RG::GearOilLeakAt(R.Spec, R.T, Damper) > 0, "and weeps oil");
 			R.New("wornShackle");
 			CHECKS(R.WheelOf("shackle", "worn") >= 0 && R.Has("wornShackle"), "worn shackle dealt on one corner");
+			// Topping up and bleeding (Docs/RunningGear.md "Topping up and bleeding"): gear oil into the gearbox's
+			// level plug, then the rear axle's; brake fluid into the reservoir; the bleed nipple clears the air.
+			R.New("lowGearboxOil");
+			CHECKS(RoomFor(R.Fix, R.T, R.F, "gearOil") == 0, "low gearbox: no room with her plugs in");
+			CHECKS(SetCap(R.T, R.F, "gearPlug", true), "the gearbox's level plug comes out");
+			CHECKS(GearPlugLevel(R.T) < 0.5, "low gearbox: oil well under the plug");
+			const double GearRoom = RoomFor(R.Fix, R.T, R.F, "gearOil");
+			CHECKS(GearRoom > 0.5, "low gearbox: room for a litre or more");
+			CHECKS(Pour(R.Fix, R.T, R.F, "gearOil", GearRoom + 2) <= GearRoom + 1e-9, "the rest runs out of the plug");
+			CHECKS(GearPlugLevel(R.T) > 0.99 && !R.Has("lowGearboxOil"), "topped up: up to the plug, no fault");
+			CHECKS(RoomFor(R.Fix, R.T, R.F, "brakeFluid") == 0, "gear oil can't go in the brakes");
+			R.New("lowAxleOil");
+			CHECKS(SetCap(R.T, R.F, "axlePlug", true) && RoomFor(R.Fix, R.T, R.F, "gearOil") > 0.3, "low axle: room at her filler plug");
+			for (int k = 0; k < 20; k++) Pour(R.Fix, R.T, R.F, "gearOil", 0.25);
+			CHECKS(AxlePlugLevel(R.T) > 0.99 && !R.Has("lowAxleOil"), "the axle topped up");
+			R.New("airInBrakes");
+			CHECKS(BleedNipple(R.Fix, R.T, 0.25) == EBrakeBleed::Air, "air in her brakes: bubbles at the nipple");
+			int Beats = 0;
+			while (BleedNipple(R.Fix, R.T, 0.25) == EBrakeBleed::Air && Beats < 200) Beats++;
+			CHECKS(!R.Has("airInBrakes") && Beats < 60, "bled within fifteen seconds or so: clean fluid");
+			CHECKS(ReservoirLevel(R.T) < 1, "bleeding used fluid");
+			CHECKS(!SetCap(R.T, R.F, "brakeCap", true), "the reservoir's cap is under her bonnet");
+			R.F.bBonnetOpen = true;
+			CHECKS(SetCap(R.T, R.F, "brakeCap", true), "bonnet open: the cap comes off");
+			for (int k = 0; k < 20; k++) Pour(R.Fix, R.T, R.F, "brakeFluid", 0.05);
+			CHECKS(ReservoirLevel(R.T) > 0.99, "the reservoir topped up");
 		}
 	}
 	return SimTest::Finish("gear_faults_test");

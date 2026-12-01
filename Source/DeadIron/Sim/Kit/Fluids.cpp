@@ -462,6 +462,8 @@ EShape ShapeOf(const std::string& Kind)
 	if (K == "jerry") return EShape::JerryCan;
 	if (K == "water") return EShape::WaterBottle;
 	if (K == "engineoil") return EShape::OilBottle;
+	// (Gear oil and brake fluid come in smaller bottles of the same shape: Docs/RunningGear.md.)
+	if (K == "gearoil" || K == "brakefluid") return EShape::OilBottle;
 	if (K == "draintub") return EShape::DrainTub;
 	if (K == "wastedrum") return EShape::WasteDrum;
 	return EShape::None;
