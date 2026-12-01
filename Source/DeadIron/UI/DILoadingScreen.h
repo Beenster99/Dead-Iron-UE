@@ -90,4 +90,8 @@ private:
 	double LoadTestAt = 0.0;
 	double TitleReadyAfter = 0.0, PlayReadyAfter = 0.0;
 	TArray<float> FrameMs;
+	// Every 10 s of the minute: where the time goes (frame, game thread, render thread, GPU) and which way the
+	// player faced, so a slow first minute says what it is bound by and where it looks.
+	double WindowAt = 0.0, WindowFrame = 0.0, WindowGame = 0.0, WindowRender = 0.0, WindowGpu = 0.0;
+	int32 WindowFrames = 0;
 };
