@@ -41,6 +41,13 @@ private:
 	// The shelves' steps: the can taken off a rack, and the board looked at to put it back on.
 	TWeakObjectPtr<class ADIKitItem> ShelfCan;
 	FVector ShelfAim = FVector::ZeroVector;
+	// Where the can was asked to lie, where it was straight after the put-down and half a second on, and
+	// the other things that came on the shelves with where they lay then (to tell a put-down that did not
+	// happen from a thing thrown off its board).
+	FVector ShelfLaidAt = FVector::ZeroVector, ShelfJustAfter = FVector::ZeroVector, ShelfSoonAfter = FVector::ZeroVector;
+	bool bShelfSoonSeen = false;
+	TArray<TWeakObjectPtr<AActor>> ShelfOthers;
+	TArray<FVector> ShelfOthersAt;
 	UPROPERTY() TObjectPtr<ADIShopPreview> View;
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);
