@@ -843,6 +843,11 @@ void HoldTests()
 	SIMTEST_CHECK(std::fabs(std::fabs(V3(0, 0, 1).Rotated(Flat).x) - 1.0) < 1e-9, "a bonnet lying flat is stood up like a page");
 	const Quat Face = StartTurn(V3(4, 50, 40));
 	SIMTEST_CHECK(std::fabs(V3(1, 0, 0).Rotated(Face).x - 1.0) < 1e-9, "one already facing you stays as it is");
+	// Framed close while held up (the clip's look), back to the player's own view after.
+	SIMTEST_NEAR(FrameFov(90, 0), 90.0, 1e-9, "not held up: the player's own field of view");
+	SIMTEST_CHECK(FrameFov(90, 1) >= 65.0 && FrameFov(90, 1) <= 75.0, "held up: a little narrower, the part filling more of it");
+	SIMTEST_CHECK(FocusAt(MinDist) >= Gap && FocusAt(MinDist) < MinDist && FocusAt(MaxDist) < MaxDist, "focused on the part's near face");
+	SIMTEST_CHECK(FrameEase >= 2.0 && FrameEase <= 6.0, "eased in and out, not snapped");
 	SIMTEST_CHECK(DistFor(V3(10, 10, 10)) == MinDist, "a small part comes up close");
 	SIMTEST_CHECK(DistFor(Door) > MinDist && DistFor(Door) < MaxDist, "a door a little further off");
 	SIMTEST_CHECK(DistFor(V3(400, 200, 150)) == MaxDist, "never out of reach");

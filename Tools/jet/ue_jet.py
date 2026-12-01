@@ -14,6 +14,8 @@ and stay in /Game/Rooms so a PC that has them keeps them. Run in the editor (any
                             one cone a jet, faint, thickest through its middle and gone at its edges,
                             churning a little, faded where it meets the work (depth fade); colour and
                             opacity from the parameters Color and Opacity
+  /Game/Rooms/M_JetDust     the film of the finest dust under the specks (the same discs a little wider):
+                            translucent, soft to its rim, mottled, as thick as the heap's cover
   /Game/Rooms/M_JetPile     what comes off the work and lands under it (Workshop/DISprayFx, Sim/Jet/Pile:
                             one flat disc a heap): a fine speckle of 2 mm specks (masked), as many as
                             custom data 3 says, thinning to the disc's rim; colour from custom data 0..2
@@ -187,6 +189,47 @@ CONE = "\n".join([
 ])
 
 
+DUST = "\n".join([
+    # A film, not a sheet: soft to the disc's rim, mottled (in the world's frame, so neighbours mottle
+    # as one), never thicker than about half.
+    "float rim = saturate(length(UV - 0.5) * 2.0);",
+    "float edge = 1.0 - rim * rim * (3.0 - 2.0 * rim);",
+    "float m = 0.65 + 0.35 * sin(P.x * 0.9 + sin(P.y * 0.7)) * sin(P.y * 1.1 + sin(P.x * 0.5));",
+    "return float4(float3(R, G, B), saturate(A) * 0.5 * edge * m);",
+])
+
+
+def dust_material():
+    name = "M_JetDust"
+    path = ROOMS_DIR + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    m = asset_tools.create_asset(name, ROOMS_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(4)]
+    wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 520)
+    uv = expr(m, unreal.MaterialExpressionTextureCoordinate, -1100, 620)
+    c = custom(m, -650, 200, DUST, ["R", "G", "B", "A", "P", "UV"])
+    for k, n in enumerate(("R", "G", "B", "A")):
+        mel.connect_material_expressions(cd[k], "", c, n)
+    mel.connect_material_expressions(wp, "", c, "P")
+    mel.connect_material_expressions(uv, "", c, "UV")
+    rgb = expr(m, unreal.MaterialExpressionComponentMask, -350, 100, r=True, g=True, b=True, a=False)
+    mel.connect_material_expressions(c, "", rgb, "")
+    a = expr(m, unreal.MaterialExpressionComponentMask, -350, 300, r=False, g=False, b=False, a=True)
+    mel.connect_material_expressions(c, "", a, "")
+    mel.connect_material_property(rgb, "", M.MP_BASE_COLOR)
+    mel.connect_material_property(a, "", M.MP_OPACITY)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -350, 450, r=0.95), "", M.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        problems.append("%s wasn't saved" % path)
+    else:
+        log("%s built" % path)
+
+
 def cone_material():
     name = "M_JetCone"
     path = ROOMS_DIR + "/" + name
@@ -227,6 +270,10 @@ def cone_material():
 
 def build():
     unreal.EditorAssetLibrary.make_directory(ROOMS_DIR)
+    try:
+        dust_material()
+    except Exception as e:
+        problems.append("M_JetDust: %s" % e)
     try:
         cone_material()
     except Exception as e:

@@ -51,23 +51,6 @@ def spectral(seed, beta, lo=1.0, hi=None, n=N):
     return out
 
 
-def blobs(seed, count, rmin, rmax, n=N):
-    """Tileable round pits (Gaussian), deeper in the middle: a pit map, 0..1."""
-    rng = np.random.default_rng(seed)
-    out = np.zeros((n, n))
-    yy, xx = np.mgrid[0:n, 0:n]
-    for _ in range(count):
-        cx, cy = rng.uniform(0, n, 2)
-        r = rng.uniform(rmin, rmax)
-        d = rng.uniform(0.5, 1.0)
-        # (Wrapped distance: the pit carries over the tile's edge.)
-        dx = np.minimum(np.abs(xx - cx), n - np.abs(xx - cx))
-        dy = np.minimum(np.abs(yy - cy), n - np.abs(yy - cy))
-        win = (dx < r * 3) & (dy < r * 3)
-        out[win] = np.maximum(out[win], d * np.exp(-(dx[win] ** 2 + dy[win] ** 2) / (r * r)))
-    return out
-
-
 def smoothstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0.0, 1.0)
     return t * t * (3 - 2 * t)

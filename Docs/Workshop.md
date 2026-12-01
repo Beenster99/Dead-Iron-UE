@@ -233,6 +233,48 @@ soft-edged strokes.
   finish (`Job.bBooth`) with them. The barn's back wall is whole again and the estate's obstacles behind
   it are gone. The jets' materials stay at `/Game/Rooms` (`Tools/jet/ue_jet.py`).
 
+### The look, a millimetre at a time (the hero pass)
+
+The person, later on 1 Dec 2026, after 0.9.0: "why did you build me a really simple, messy version of it
+with no attention to detail, no fine spray, dust buildup, beautiful surface being revealed". So the look
+was redone part first (a Ranger's rear wing, the one the blaster check works), to be compared side by side
+with the clip before it goes to every part:
+
+- **Real surfaces** (`Tools/workshop/make_surfaces.py`, numpy, deterministic and tileable, written to
+  `Data/Workshop/Surfaces`, imported to `/Game/Workshop/Surfaces` by `Tools/ue_build_workshop.py`; `--check`
+  in CI): old rust in oranges, ochres and browns with raised scale, near-black pits and the old green-grey
+  paint where it is thin; where old paint has flaked; blasted steel's fine matt peen with a sparkle where
+  the grit cut cleanest; and the pits rust left in the steel. `M_DIVehiclePaint` lays them on a part
+  triplanar in its own frame (rust every 30 cm, the grain every 6 cm), with their relief in its normal.
+- **A fine work mask** (`Sim/Workshop/FinePaint`, tested in SimTest/Workshop; `Workshop/DIWorkPaint` on
+  the GPU): a part being worked gets a render target over its own unwrap (UV channel 3, made on import by
+  `Tools/vehicles/ue_import_vehicles.py`, with a CPU copy of the mesh kept), about a millimetre a texel,
+  at most 2048 square: r bare, g primer, b paint. The part's triangles are laid flat once on a worker
+  thread (`UvRaster`: the point and normal under each texel, grown 4 texels past each chart's edge so no
+  seam shows); then each frame a jet is on it, `M_WorkBrush` adds that frame's spot: a Gaussian across the
+  jet, its width growing with distance (the blaster's cone 0.07, a 10 cm spot at 70 cm; the guns' 0.16),
+  only on faces towards the nozzle, grainy at its edge. The blast cuts to steel and strips primer and paint
+  twice as fast; primer and paint build up pass by pass. SimTest checks the material's numbers match.
+  The 2 cm work map stays the rules (what is done, the 80 %, what is saved and sent); the mask is only how
+  it looks. Every machine paints its own from the replicated firing, aim and what the jet is on
+  (`UDIWorkshopHands::JetOn`, `JetPart`); it starts from the work map when a part is first brushed and
+  takes a whole layer all over when the map fills (`FDIWorkDraw::bFull`), so a part finished at 80 % shows
+  done on every texel. Three parts at most have one; one left alone 5 minutes lets it go.
+- **A finer jet** (`Sim/Jet`, `Jet/DIJetFx`): grit a millimetre across, droplets finer, the dust and mist
+  that come off as many small soft wisps thinning into a haze (SimTest/Jet checks none grows past about
+  30 cm: "not great globs"), and the stream itself a soft, churning translucent cone from the nozzle to
+  the work (`/Game/Rooms/M_JetCone`, `Tools/jet/ue_jet.py`).
+- **Dust that builds up**: under the pile's specks a soft film of the finest dust (`M_JetDust`, the same
+  discs a little wider), as thick as the heap.
+- **Framed close** while a part is held up (`UDIWorkshopHands::FrameHold`, the numbers in `HoldPose`): the
+  view narrows from 90 to 70 degrees and focuses on the part's near face with a shallow depth of field, so
+  the shed goes soft behind it, eased in and out over a third of a second.
+- **Checked by eye against the clip**: `Tools/blaster_test.ps1 -Solo -Shots <folder>` screenshots the wing
+  rusty, being blasted, half done, blasted, primed and painted, and the grit on the floor;
+  `Tools/workshop/compare_shots.py` puts each beside the clip's frame at the same stage. The blaster check
+  also checks each finished job shows on every texel of the wing's mask (fine-blast, fine-prime,
+  fine-paint).
+
 ## Z-fighting
 
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of

@@ -16,6 +16,7 @@
 #define DI_DOWN(A) (FDIKeys::Any(EDIKey::A, [this](const FKey& InKey) { return Down(InKey); }) || FDIKeys::PadDown(LocalPC(), EDIKey::A))
 
 
+#include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -290,6 +291,7 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	if (GetNetMode() != NM_DedicatedServer) ShowTurn(DeltaTime);
 	// (Every machine, the host's too: it is the host's pose that the part's attachment carries to the others.)
 	ShowHold(DeltaTime);
+	FrameHold(DeltaTime);
 }
 
 // ---- the owner's machine ----
@@ -1634,6 +1636,36 @@ void UDIWorkshopHands::ShowHold(float Dt)
 	const FQuat RelQ = (PawnQ.Inverse() * Frame * HoldQ).GetNormalized();
 	L->SetHeldPose(RelAt, RelQ);
 	PoseOn = L;
+}
+
+void UDIWorkshopHands::FrameHold(float Dt)
+{
+	namespace HP = DeadIronWorkshop::HoldPose;
+	const APawn* P = Pawn();
+	if (!P || !P->IsLocallyControlled()) return;
+	UCameraComponent* Cam = GetOwner()->FindComponentByClass<UCameraComponent>();
+	if (!Cam) return;
+	const bool bIn = WorkHolding();
+	if (!bIn && FrameW <= 0.f) return;
+	// (The player's own field of view, from Settings, kept to go back to.)
+	if (FrameW <= 0.f) FrameBaseFov = Cam->FieldOfView;
+	FrameW = FMath::FInterpConstantTo(FrameW, bIn ? 1.f : 0.f, Dt, float(HP::FrameEase));
+	const float S = FMath::SmoothStep(0.f, 1.f, FrameW);
+	FPostProcessSettings& PP = Cam->PostProcessSettings;
+	if (FrameW <= 0.f)
+	{
+		Cam->SetFieldOfView(FrameBaseFov);
+		PP.bOverride_DepthOfFieldFocalDistance = false;
+		PP.bOverride_DepthOfFieldFstop = false;
+		Cam->PostProcessBlendWeight = 0.f;
+		return;
+	}
+	Cam->SetFieldOfView(float(HP::FrameFov(FrameBaseFov, S)));
+	PP.bOverride_DepthOfFieldFocalDistance = true;
+	PP.DepthOfFieldFocalDistance = float(HP::FocusAt(HoldDist > 0.f ? HoldDist : HP::MinDist));
+	PP.bOverride_DepthOfFieldFstop = true;
+	PP.DepthOfFieldFstop = float(HP::FrameFstop);
+	Cam->PostProcessBlendWeight = S;
 }
 
 void UDIWorkshopHands::ServerHoldPose_Implementation(FRotator InTurn, float InDist, float InYaw)

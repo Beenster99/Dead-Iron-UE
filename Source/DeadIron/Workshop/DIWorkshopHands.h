@@ -342,6 +342,11 @@ private:
 	bool bTurning = false;
 	FRotator TurnFrom = FRotator::ZeroRotator;
 	void ShowHold(float Dt);
+	// Its holder's view framed close on it while it is held up (narrower, focused on it, the shed soft
+	// behind: HoldPose::FrameFov), eased back after.
+	void FrameHold(float Dt);
+	float FrameW = 0.f;
+	float FrameBaseFov = 0.f;
 	void TurnWithLook(bool bTurnHeld);
 	// The spray job and what it's on.
 	TUniquePtr<FDISprayJob> Job;
