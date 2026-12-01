@@ -70,6 +70,11 @@
    "set": "torqueshed",
    "tris": 8132
   },
+  "fault_board": {
+   "file": "Data/Diagnosis/Models/fault_board.glb",
+   "set": "diagnosis",
+   "tris": 2264
+  },
   "field_generator": {
    "file": "Data/Upgrades/Models/field_generator.glb",
    "set": "upgrades",
@@ -1024,6 +1029,25 @@
       "DIOrderBook"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "fault board",
+     "loc": [
+      -1169.7,
+      1287.6,
+      85
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "fault_board",
+     "set": "diagnosis",
+     "tags": [
+      "DIDiagnosisBoard"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "box",
@@ -4058,6 +4082,25 @@
     },
     {
      "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "fault board",
+     "loc": [
+      -1169.7,
+      1287.6,
+      85
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "fault_board",
+     "set": "diagnosis",
+     "tags": [
+      "DIDiagnosisBoard"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
      "cull": 8000,
      "group": "inside",
      "label": "light switch",
@@ -7084,6 +7127,25 @@
       "DIOrderBook"
      ],
      "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "fault board",
+     "loc": [
+      -1169.7,
+      1287.6,
+      85
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "fault_board",
+     "set": "diagnosis",
+     "tags": [
+      "DIDiagnosisBoard"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "box",

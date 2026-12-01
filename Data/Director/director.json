@@ -32,6 +32,7 @@
     { "type": "pullOut", "tier": 1, "weight": 3, "spots": ["soft"], "from": ["board", "cb", "chance"], "job": "bogged", "kinds": ["ranger", "scout"], "goals": ["upright", "at", "stopped"] },
     { "type": "towHome", "tier": 1, "weight": 1, "spots": ["track"], "from": ["board", "cb"], "conditions": ["seized"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["home"] },
     { "type": "fixOnSite", "tier": 2, "weight": 3, "spots": ["track"], "from": ["board", "cb"], "conditions": ["stop", "water", "starter", "weakStarter", "damp"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
+    { "type": "diagnose", "tier": 2, "weight": 2, "spots": ["track"], "from": ["board", "cb"], "conditions": ["batteries", "fuel", "stop", "water", "starter", "weakStarter", "damp"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["custom:diagnosed"] },
     { "type": "rightHer", "tier": 2, "weight": 2, "spots": ["edge"], "from": ["board", "cb", "chance"], "job": "edge", "kinds": ["ranger", "scout"], "goals": ["upright", "stopped"] },
     { "type": "deadOnHill", "tier": 2, "weight": 1, "spots": ["slope"], "from": ["board", "cb"], "job": "hill", "kinds": ["ranger"], "goals": ["upright", "at", "stopped"] },
     { "type": "fordRescue", "tier": 2, "weight": 1, "spots": ["ford"], "from": ["cb", "chance"], "conditions": ["forded"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running", "at"] },

@@ -12,6 +12,8 @@ set(DI_DIAG
   ${DI_SIM}/Fix/Service.cpp
   ${DI_SIM}/Fix/Diagnosis.cpp
   ${DI_SIM}/Diagnosis/Chart.cpp
+  ${DI_SIM}/Diagnosis/Board.cpp
+  ${DI_SIM}/Diagnosis/Recorder.cpp
   ${DI_SIM}/Diagnosis/Bench.cpp
   ${DI_SIM}/Diagnosis/ObserveCore.cpp
   ${DI_SIM}/Diagnosis/ObserveLeaks.cpp
@@ -20,3 +22,6 @@ set(DI_DIAG
   ${DI_SIM}/Diagnosis/ObserveMachines.cpp)
 di_sim_test(solver_test solver_test.cpp ${DI_DIAG})
 di_sim_test(engine_chart_test engine_chart_test.cpp ${DI_DIAG})
+di_sim_test(board_test board_test.cpp ${DI_DIAG})
+di_sim_test(recorder_test recorder_test.cpp ${DI_DIAG})
+di_sim_test(several_test several_test.cpp ${DI_DIAG})
