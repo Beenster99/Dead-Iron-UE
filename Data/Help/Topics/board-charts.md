@@ -257,35 +257,6 @@ Q: With fuel in her tank, crack the fuel pipe's nut at the filter (a petrol engi
 | Frothy, full of air | perishedFuelLine |
 | Nothing | none of these |
 
-Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
-
-> Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
-
-| Answer | Still suspected |
-|---|---|
-| Up at her charging volts (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, failedCondenser, timingOut, stuckFloat, perishedFuelLine |
-| Up a little, not all the way | none of these |
-| No higher than at rest | deadCoil, crackedRotor, crackedCap, dirtyPoints, timingOut, gummedCarb, perishedFuelLine |
-| Well over her charging volts | none of these |
-
-Q: Running, put the multimeter on the dynamo's own output terminal and her frame.
-
-> Why we ask: If the dynamo makes its volts there, the dynamo is good and the fault is between it and the batteries: the control box.
-
-| Answer | Still suspected |
-|---|---|
-| It makes its volts (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, failedCondenser, timingOut, stuckFloat, perishedFuelLine |
-| Nothing | deadCoil, crackedRotor, crackedCap, dirtyPoints, timingOut, gummedCarb, perishedFuelLine |
-
-Q: Running, handbrake on and your foot on the brake, put her in first with the clutch down. Does she stay running?
-
-> Why we ask: With the pedal down the clutch should part the engine from the gearbox; a plate rusted to the flywheel can't let go.
-
-| Answer | Still suspected |
-|---|---|
-| She idles on (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, failedCondenser, timingOut, stuckFloat, perishedFuelLine |
-| She lurches and stalls | deadCoil, crackedRotor, crackedCap, dirtyPoints, timingOut, gummedCarb, perishedFuelLine |
-
 ## She runs badly
 
 She starts but misfires, smokes, lacks power or dies.
@@ -545,35 +516,6 @@ Q: Cold, take the radiator cap off, start her and watch the water in the neck. W
 | Still water (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve |
 | Bubbles rising steadily | blownHeadGasket |
 
-Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
-
-> Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
-
-| Answer | Still suspected |
-|---|---|
-| Up at her charging volts (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
-| Up a little, not all the way | none of these |
-| No higher than at rest | crackedCap, dirtyPoints, timingOut, perishedFuelLine, blownHeadGasket |
-| Well over her charging volts | none of these |
-
-Q: Running, put the multimeter on the dynamo's own output terminal and her frame.
-
-> Why we ask: If the dynamo makes its volts there, the dynamo is good and the fault is between it and the batteries: the control box.
-
-| Answer | Still suspected |
-|---|---|
-| It makes its volts (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
-| Nothing | crackedCap, dirtyPoints, timingOut, perishedFuelLine, blownHeadGasket |
-
-Q: Running, handbrake on and your foot on the brake, put her in first with the clutch down. Does she stay running?
-
-> Why we ask: With the pedal down the clutch should part the engine from the gearbox; a plate rusted to the flywheel can't let go.
-
-| Answer | Still suspected |
-|---|---|
-| She idles on (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
-| She lurches and stalls | crackedCap, dirtyPoints, timingOut, perishedFuelLine, blownHeadGasket |
-
 ## She runs hot
 
 The water gauge climbs, she steams or loses water.
@@ -685,26 +627,8 @@ Q: Start her, pull the hand throttle out a little, and put the multimeter on her
 |---|---|
 | Up at her charging volts (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, perishedHose |
 | Up a little, not all the way | none of these |
-| No higher than at rest | timingOut, blownHeadGasket, snappedFanBelt |
+| No higher than at rest | snappedFanBelt |
 | Well over her charging volts | none of these |
-
-Q: Running, put the multimeter on the dynamo's own output terminal and her frame.
-
-> Why we ask: If the dynamo makes its volts there, the dynamo is good and the fault is between it and the batteries: the control box.
-
-| Answer | Still suspected |
-|---|---|
-| It makes its volts (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
-| Nothing | timingOut, blownHeadGasket |
-
-Q: Running, handbrake on and your foot on the brake, put her in first with the clutch down. Does she stay running?
-
-> Why we ask: With the pedal down the clutch should part the engine from the gearbox; a plate rusted to the flywheel can't let go.
-
-| Answer | Still suspected |
-|---|---|
-| She idles on (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
-| She lurches and stalls | timingOut, blownHeadGasket |
 
 ## She won't drive
 
