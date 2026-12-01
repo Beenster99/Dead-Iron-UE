@@ -14,6 +14,8 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "GameFramework/PlayerState.h"
 #include "Fix/DIFillerCap.h"
 #include "Fix/DIFillerLook.h"
 #include "Fix/DIFixComponent.h"
@@ -804,6 +806,13 @@ void UDIFixHands::ServerPrime_Implementation(UDIFixComponent* F)
 	if (Now - LastPrime < KF->Spec.Tools.PrimeBeat * 0.8) return;
 	LastPrime = Now;
 	HostSay(F->HostPrime(1.f));
+	// With her bleed screw open, what came out goes on her job card (Docs/Diagnosis.md, stage D2).
+	if (F->View().bBleedOpen)
+		if (UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this))
+		{
+			const APawn* Me = Pawn();
+			D->HostBled(F->Truck(), uint8(F->View().Bleed), Me && Me->GetPlayerState() ? Me->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
+		}
 }
 
 void UDIFixHands::ServerBleed_Implementation(UDIFixComponent* F, bool bOpen)

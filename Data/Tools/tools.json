@@ -147,6 +147,54 @@
     "loose": 0.006
    }
   },
+  "clipboard": {
+   "id": "clipboard",
+   "name": "Clipboard",
+   "kg": 0.4,
+   "texture": 1024,
+   "lod0": "clipboard/clipboard_LOD0.glb",
+   "lod1": "clipboard/clipboard_LOD1.glb",
+   "lod2": "clipboard/clipboard_LOD2.glb",
+   "triangles": [
+    1716,
+    858,
+    342
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.375,
+     -0.115,
+     -0.016
+    ],
+    "max": [
+     0.01,
+     0.115,
+     0.007
+    ]
+   },
+   "grip": "its carry handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.0072,
+    "wide": 0.0072,
+    "round": 0.0072
+   }
+  },
   "dispersant": {
    "id": "dispersant",
    "name": "Water dispersant",

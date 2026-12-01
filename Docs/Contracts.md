@@ -54,7 +54,7 @@ A contract is done when **all its goals hold together**, checked by the world th
 
 | File | What |
 |---|---|
-| `types.json` | The 23 kinds of contract in five tiers: name, words, pay, `boardMinutes`, `workMinutes` (minutes of play). A poster starts an offer from a row with `FromType` |
+| `types.json` | The 23 kinds of contract in five tiers, with the diesel conversion and "Find what's wrong" (`diagnose`, Docs/Diagnosis.md D6): name, words, pay, `boardMinutes`, `workMinutes` (minutes of play). A poster starts an offer from a row with `FromType` |
 | `tuning.json` | Early bonus, late floor, when work is lost, reputation per tier, the reputation each tier opens at, how many the team may hold (4), the starting purse |
 | `prices.json` | What the board charges for each kind of vehicle and the crane; `firstFree` |
 | `estate_board.json` | The estate's own three cards: the recovery jobs of `Data/Recovery/estate_jobs.json` (bogged by the ford track, over the edge, dead below the high top), up whatever the reputation and until taken |

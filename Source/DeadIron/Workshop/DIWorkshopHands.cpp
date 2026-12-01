@@ -1,4 +1,6 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "GameFramework/PlayerState.h"
 #include "Game/DISoundReach.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "UI/DIPrompts.h"
@@ -1440,6 +1442,13 @@ void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FNa
 	L->HostHold(Pawn());
 	Held = L;
 	HostSound(ESound::Clink, L->GetActorLocation());
+	// A plug out in your hand shows what's wrong with it: onto her job card (Docs/Diagnosis.md, stage D2).
+	if (UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this))
+	{
+		const APawn* Me = Pawn();
+		D->HostPartOut(T->Truck(), L->Part().ToString(), L->FaultOf(TEXT("fouled")) > 0.5f, L->FaultOf(TEXT("burnt")) > 0.5f,
+			Me && Me->GetPlayerState() ? Me->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
+	}
 }
 
 void UDIWorkshopHands::ServerPickUp_Implementation(ADILoosePart* L)
