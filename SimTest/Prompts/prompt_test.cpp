@@ -254,6 +254,17 @@ int main()
 		SIMTEST_CHECK(Found >= 3, "found the place hints in Source/");
 	}
 
+	SIMTEST_SECTION("A held thing whose own hands say its keys gets no carry line on top (the hoist's remote)");
+	{
+		// 0.9.0: with the hoist remote in hand the box said "Left mouse: put it down at the square" over the remote's
+		// own "Left mouse: hook its back bumper". The kit's and the carry hands' lines leave out a thing that owns its prompt.
+		const std::string Remote = ReadFile("Source/DeadIron/Hoist/DIHoistRemote.h");
+		SIMTEST_CHECK(Remote.find("bool OwnsCarryPrompt() const override { return true; }") != std::string::npos, "the hoist remote owns its prompt");
+		const std::string Kit = ReadFile("Source/DeadIron/Kit/DIKitComponent.cpp"), Carry = ReadFile("Source/DeadIron/Gear/DICarryHands.cpp");
+		SIMTEST_CHECK(Kit.find("!Carried->OwnsCarryPrompt()") != std::string::npos, "the kit's carry line skips it");
+		SIMTEST_CHECK(Carry.find("!I->OwnsCarryPrompt()") != std::string::npos, "the carry hands' truck-floor line skips it");
+	}
+
 	SIMTEST_SECTION("Rebinds are followed");
 	{
 		for (FAction& A : GActions)
