@@ -157,6 +157,30 @@
    "name": "Water dispersant",
    "about": "Dries out wet electrics after a wade"
   },
+  "kit:rag": {
+   "name": "Rag",
+   "about": "Wipes the oil off a part, to see where fresh oil comes back"
+  },
+  "kit:degreaser": {
+   "name": "Engine degreaser",
+   "about": "Cleans all the oil and grime off her engine at once"
+  },
+  "kit:copperWasher": {
+   "name": "Copper washer",
+   "about": "A new seal for her sump plug, fitted as the plug goes back in"
+  },
+  "kit:rockerGasket": {
+   "name": "Rocker cover gasket",
+   "about": "A new gasket under her rocker cover, fitted as the cover goes back on"
+  },
+  "kit:sumpGasket": {
+   "name": "Sump gasket",
+   "about": "A new gasket between her sump and block, fitted as the sump goes back on"
+  },
+  "kit:headGasketSet": {
+   "name": "Head gasket set",
+   "about": "A new head gasket and its seals, fitted as her head goes back on"
+  },
   "kit:torch": {
    "name": "Torch",
    "about": "Lights up what you look at in the dark"

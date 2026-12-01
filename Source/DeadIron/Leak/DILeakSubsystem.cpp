@@ -10,17 +10,21 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Fix/DIFixTypes.h"
+#include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Leak/DILeakState.h"
+#include "Leak/DIOilHands.h"
+#include "Leak/DIOilLook.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Sim/Fix/FixSpec.h"
+#include "Sim/Leak/OilRuns.h"
 #include "Sim/Vehicle/RunningGear.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
@@ -92,6 +96,18 @@ UInstancedStaticMeshComponent* MakeMesh(AActor* Holder, const TCHAR* Name, UStat
 	return C;
 }
 
+// How fresh oil grows and dries on her (Docs/OilLeaks.md).
+const OilWetSpec& OilSpec()
+{
+	static const OilWetSpec S;
+	return S;
+}
+// Her look is set again this often while she has oil on her (s): she may have tilted, or a repaint may
+// have given a piece new materials.
+constexpr double OilRedrawEvery = 1.0;
+// (Her runs are traced again once her down has moved this far: about 3 degrees.)
+constexpr double OilRetrace = 0.05;
+
 FVector BottomOf(const UStaticMeshComponent* M) { return M->Bounds.Origin - FVector(0, 0, M->Bounds.BoxExtent.Z); }
 
 const UStaticMeshComponent* Shown(const ADITruck* T, const TCHAR* Id)
@@ -146,6 +162,9 @@ bool UDILeakSubsystem::LeakFrom(const ADITruck* T, EFluid Fluid, FVector& Out)
 	switch (Fluid)
 	{
 	case EFluid::Oil:
+		// (Docs/OilLeaks.md) The foot of the run of the oil leak dripping hardest, where the oil drips from.
+		if (UDILeakSubsystem* Sub = Get(T))
+			if (Sub->OilDripAt(T, Out)) return true;
 		// Her sump plug, at the bottom of her sump (her engine's bottom where her sump isn't drawn apart).
 		if (const UStaticMeshComponent* M = Shown(T, TEXT("sump"))) { Out = BottomOf(M); return true; }
 		if (const UStaticMeshComponent* M = Shown(T, TEXT("engine"))) { Out = BottomOf(M); return true; }
@@ -183,6 +202,59 @@ LeakRates UDILeakSubsystem::RatesOf(const ADITruck* Truck) const
 	return R;
 }
 
+bool UDILeakSubsystem::OilDripAt(const ADITruck* T, FVector& Out)
+{
+	if (!State || !T) return false;
+	for (const FDILeakTruckNet& N : State->Trucks)
+	{
+		if (N.Truck != T) continue;
+		if (N.OilFrom == 0 || N.OilFrom > OilLeakCount) return false;
+		const FDIOilDrawn* D = OilDrawn.Find(T);
+		std::array<OilRun, OilLeakCount> Traced;
+		if (!D || !D->bTraced) Traced = DIOilLook::RunsOf(T);
+		const OilRun& R = (D && D->bTraced ? D->Runs : Traced)[N.OilFrom - 1];
+		if (R.Segs.empty()) return false;
+		Out = DIOilLook::WorldOf(T, R.Drip);
+		return true;
+	}
+	return false;
+}
+
+OilWet UDILeakSubsystem::OilOn(const ADITruck* T) const
+{
+	OilWet W;
+	if (!State || !T) return W;
+	for (const FDILeakTruckNet& N : State->Trucks)
+		if (N.Truck == T)
+		{
+			Unpack(N.Oil, OilLeakCount * 2, W);
+			break;
+		}
+	return W;
+}
+
+bool UDILeakSubsystem::HostWipe(ADITruck* T, FName Part)
+{
+	if (!IsHost() || !T || !T->SimState() || Part.IsNone()) return false;
+	OilWet W;
+	ReadWet(*T->SimState(), W);
+	if (!W.Any()) return false;
+	if (!Wipe(W, DIOilLook::RunsOf(T), std::string(TCHAR_TO_UTF8(*Part.ToString())))) return false;
+	WriteWet(*T->SimState(), W);
+	return true;
+}
+
+bool UDILeakSubsystem::HostDegrease(ADITruck* T)
+{
+	if (!IsHost() || !T || !T->SimState()) return false;
+	OilWet W;
+	ReadWet(*T->SimState(), W);
+	if (!W.Any()) return false;
+	Degrease(W);
+	WriteWet(*T->SimState(), W);
+	return true;
+}
+
 int32 UDILeakSubsystem::NumPuddles() const { return State ? State->Puddles.Num() : 0; }
 
 float UDILeakSubsystem::LitresNear(const FVector& At, float RadiusCm, EFluid Fluid) const
@@ -201,6 +273,7 @@ void UDILeakSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	Field = MakeUnique<PuddleField>(Spec());
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("DILeakTest"));
+	bOilTest = FParse::Param(FCommandLine::Get(), TEXT("DIOilTest"));
 	static bool bOnce = false;
 	if (bOnce) return;
 	bOnce = true;
@@ -226,6 +299,15 @@ void UDILeakSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (bTest && InWorld.GetNetMode() != NM_Client) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: leaks on %s"), *InWorld.GetMapName()); }
+	if (bOilTest && InWorld.GetNetMode() != NM_Client) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: oil on %s"), *InWorld.GetMapName()); }
+	// Every player gets the hands for the rag and the degreaser (the host adds them; they replicate).
+	if (InWorld.GetNetMode() != NM_Client)
+	{
+		SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) {
+			if (Cast<ADICharacter>(A)) Arrived.Add(A);
+		}));
+		for (TActorIterator<ADICharacter> It(&InWorld); It; ++It) Arrived.Add(*It);
+	}
 }
 
 bool UDILeakSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -235,8 +317,11 @@ bool UDILeakSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) co
 
 void UDILeakSubsystem::Deinitialize()
 {
+	if (UWorld* W = GetWorld())
+		if (SpawnedHandle.IsValid()) W->RemoveOnActorSpawnedHandler(SpawnedHandle);
 	Hosted.Reset();
 	Dripping.Reset();
+	OilDrawn.Reset();
 	PuddleMeshes.Reset();
 	DropMeshes.Reset();
 	Drawn = nullptr;
@@ -279,14 +364,20 @@ void UDILeakSubsystem::Tick(float DeltaTime)
 		bSaidHello = true;
 		UE_LOG(LogDeadIron, Log, TEXT("DI LEAK: drips and puddles running (%s)"), IsHost() ? TEXT("host") : TEXT("guest"));
 	}
-	if (IsHost()) HostStep(Dt);
+	if (IsHost())
+	{
+		HostGiveHands();
+		HostStep(Dt);
+	}
 	if (World->GetNetMode() != NM_DedicatedServer && State)
 	{
 		if (!Drawn) MakeMeshes();
 		DrawPuddles();
+		DrawOil(Dt);
 		DrawDrops(Dt);
 	}
 	if (bTest && !bTestDone && IsHost()) TestStep(DeltaTime);
+	if (bOilTest && !bOilTestDone && IsHost()) OilTestStep(DeltaTime);
 }
 
 // ---- host ---------------------------------------------------------------------------------------
@@ -328,6 +419,15 @@ void UDILeakSubsystem::HostStep(float Dt)
 	using namespace DILeakDetail;
 	const LeakSpec& L = Spec();
 	TArray<FDILeakTruckNet> Rates;
+	// The game hours gone by since the last step (the clock's own, so oil dries in the night as fast as
+	// the clock runs); without a clock, Dead Iron's 30 minute day.
+	double Hours = Dt * 24.0 / 1800.0;
+	if (const ADIWeather* Wx = ADIWeather::Get(this))
+	{
+		const double Now = Wx->GetClock().Hours;
+		if (LastClockHours >= 0.0) Hours = FMath::Clamp(Now - LastClockHours, 0.0, 1.0);
+		LastClockHours = Now;
+	}
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
 	{
 		for (const TObjectPtr<ADITruck>& Each : Trucks->AllTrucks())
@@ -364,13 +464,24 @@ void UDILeakSubsystem::HostStep(float Dt)
 					}
 				}
 			}
-			if (!R.Any())
+			// The oil on her engine (Docs/OilLeaks.md): each leak's run grows fresh oil and dries to grime, kept
+			// on her pieces' records; sent while she has any.
+			OilWet Oily;
+			std::array<double, OilLeakCount> Each{};
+			const bool bOily = DIOilLook::SourcesOf(T) && StepTruckOil(OilSpec(), T->Sim()->Spec(), *T->SimState(), Tools.Sump, Dt, Hours, Oily, &Each);
+			if (!R.Any() && !bOily)
 			{
 				for (double& G : H.Gathered) G = 0;
 				continue;
 			}
 			FDILeakTruckNet N;
 			N.Truck = T;
+			if (bOily)
+			{
+				const auto Bytes = Pack(Oily);
+				for (int32 I = 0; I < OilLeakCount * 2; ++I) N.Oil[I] = Bytes[I];
+			}
+			N.OilFrom = uint8(Strongest(Each) + 1);
 			for (int32 I = 0; I < FluidCount; ++I)
 			{
 				N.Rate[I] = uint16(FMath::Clamp(FMath::RoundToInt(R.Of[I] * 10000.0), 0, 65535));
@@ -551,6 +662,81 @@ void UDILeakSubsystem::DrawPuddles()
 		if (!C) continue;
 		C->ClearInstances();
 		if (Each[I].Num()) C->AddInstances(Each[I], false, true);
+	}
+}
+
+void UDILeakSubsystem::DrawOil(float Dt)
+{
+	using namespace DILeakDetail;
+	auto Redraw = [](ADITruck* T, FDIOilDrawn& D) {
+		D.Clock = 0;
+		const KindOil* K = DIOilLook::SourcesOf(T);
+		if (!K) return;
+		OilWet W;
+		Unpack(D.Bytes.data(), OilLeakCount * 2, W);
+		const bool bAny = W.Any();
+		if (!bAny && !D.bDrawn) return;
+		const DeadIronSim::V3 Down = DIOilLook::DownOf(T);
+		if (!D.bTraced || (Down - D.Down).Length() > OilRetrace)
+		{
+			D.Runs = TraceAll(*K, Down);
+			D.Down = Down;
+			D.bTraced = true;
+		}
+		TSet<FName> Done;
+		for (const PieceBox& B : K->Boxes)
+		{
+			const FName Part(UTF8_TO_TCHAR(B.Part.c_str()));
+			if (Done.Contains(Part)) continue;
+			Done.Add(Part);
+			DIOilLook::SetOn(T->PartMesh(Part), T, LookOn(D.Runs, W, B.Part));
+		}
+		D.bDrawn = bAny;
+	};
+	TSet<ADITruck*> Sent;
+	if (State)
+		for (const FDILeakTruckNet& N : State->Trucks)
+		{
+			ADITruck* T = N.Truck.Get();
+			if (!IsValid(T)) continue;
+			Sent.Add(T);
+			FDIOilDrawn& D = OilDrawn.FindOrAdd(T);
+			bool bNew = false;
+			for (int32 I = 0; I < OilLeakCount * 2; ++I)
+				if (D.Bytes[I] != N.Oil[I])
+				{
+					D.Bytes[I] = N.Oil[I];
+					bNew = true;
+				}
+			D.Clock += Dt;
+			if (bNew || D.Clock >= OilRedrawEvery) Redraw(T, D);
+		}
+	// A truck no longer sent has come clean (or gone): her pieces drawn clean once, then forgotten.
+	for (auto It = OilDrawn.CreateIterator(); It; ++It)
+	{
+		ADITruck* T = It.Key().Get();
+		if (T && Sent.Contains(T)) continue;
+		if (IsValid(T) && It.Value().bDrawn)
+		{
+			It.Value().Bytes.fill(0);
+			Redraw(T, It.Value());
+		}
+		It.RemoveCurrent();
+	}
+}
+
+void UDILeakSubsystem::HostGiveHands()
+{
+	if (Arrived.Num() == 0) return;
+	TArray<TWeakObjectPtr<AActor>> Got = MoveTemp(Arrived);
+	Arrived.Reset();
+	for (const TWeakObjectPtr<AActor>& A : Got)
+	{
+		ADICharacter* P = Cast<ADICharacter>(A.Get());
+		if (!P || P->FindComponentByClass<UDIOilHands>()) continue;
+		UDIOilHands* H = NewObject<UDIOilHands>(P, TEXT("OilHands"));
+		P->AddInstanceComponent(H);
+		H->RegisterComponent();
 	}
 }
 
@@ -741,4 +927,138 @@ void UDILeakSubsystem::TestStep(float Dt)
 		else Fail(TEXT("leak:perf"), Says);
 	}
 	Quit();
+}
+
+// ---- the oil's hands-off check (-DIOilTest, Docs/OilLeaks.md) ------------------------------------
+
+void UDILeakSubsystem::OilTestStep(float Dt)
+{
+	UWorld* World = GetWorld();
+	OilTestAge += Dt;
+	auto Pass = [](const TCHAR* Step, const FString& What) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s: %s"), Step, *What); };
+	auto Fail = [this](const TCHAR* Step, const FString& Why) {
+		bOilTestOk = false;
+		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), Step, *Why);
+	};
+	auto Quit = [this, World]() {
+		bOilTestDone = true;
+		if (bOilTestOk) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS oil")); }
+		else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED oil: see the lines above")); }
+		UKismetSystemLibrary::QuitGame(World, World->GetFirstPlayerController(), EQuitPreference::Quit, false);
+	};
+	if (OilTestAge > 120.0)
+	{
+		Fail(TEXT("oil"), TEXT("timed out"));
+		Quit();
+		return;
+	}
+	// How the rocker cover's materials read: on (oil drawn) on any of them.
+	auto CoverDrawn = [](ADITruck* T, FName Part) {
+		const UStaticMeshComponent* C = T ? T->PartMesh(Part) : nullptr;
+		if (!C) return -1.f;
+		float On = 0.f;
+		for (int32 m = 0; m < C->GetNumMaterials(); ++m)
+			if (UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(C->GetMaterial(m)))
+				On = FMath::Max(On, D->K2_GetScalarParameterValue(FName(TEXT("OilOn"))));
+		return On;
+	};
+	// A Ranger stood in front of the player, her bonnet's engine in its pieces.
+	if (!OilTestTruck.IsValid())
+	{
+		if (OilTestAge < 4.0) return;
+		APlayerController* PC = World->GetFirstPlayerController();
+		const APawn* Me = PC ? PC->GetPawn() : nullptr;
+		UDITruckSubsystem* S = UDITruckSubsystem::Get(this);
+		if (!Me || !S) return;
+		const FVector Fwd = Me->GetActorForwardVector().GetSafeNormal2D();
+		OilTestTruck = S->Spawn(TEXT("ranger"), Me->GetActorLocation() + Fwd * 900.f + FVector(0, 0, 100.f), float(Fwd.Rotation().Yaw + 90.0));
+		OilTestStage = 0;
+		return;
+	}
+	ADITruck* T = OilTestTruck.Get();
+	DeadIronSim::TruckState* S = T->SimState();
+	if (!S)
+	{
+		Fail(TEXT("oil:truck"), TEXT("no sim state"));
+		Quit();
+		return;
+	}
+	const double Since = T->GetGameTimeSinceCreation();
+	const FName Cover(TEXT("rockerCover")), Block(TEXT("engine"));
+	switch (OilTestStage)
+	{
+	case 0:
+		if (Since < 4.0) return;
+		if (!DIOilLook::SourcesOf(T))
+		{
+			Fail(TEXT("oil:sources"), TEXT("no oil sources for the Ranger (Data/Leaks/oil_sources.json)"));
+			Quit();
+			return;
+		}
+		// Her rocker cover weeps; an old leak: its run caked with grime, fresh at its top.
+		S->Systems.OilLevel = 1;
+		S->SetFault("rockerCover", "leak", 1);
+		S->SetFault("rockerCover", "oilFresh", 0.5);
+		S->SetFault("rockerCover", "oilGrime", 0.9);
+		S->SetFault("rockerCover", "oilLitres", 0.05);
+		OilTestStage = 1;
+		return;
+	case 1:
+	{
+		if (Since < 8.0) return;
+		const OilWet W = OilOn(T);
+		if (W.Fresh[DeadIronSim::OilLeaks::Cover] > 0 && W.Grime[DeadIronSim::OilLeaks::Cover] > 0)
+			Pass(TEXT("oil:sent"), FString::Printf(TEXT("her rocker cover's run: %.0f %% fresh, %.0f %% grime"), W.Fresh[DeadIronSim::OilLeaks::Cover] * 100, W.Grime[DeadIronSim::OilLeaks::Cover] * 100));
+		else Fail(TEXT("oil:sent"), TEXT("the oil on her rocker cover wasn't sent"));
+		if (World->GetNetMode() != NM_DedicatedServer)
+		{
+			const float OnCover = CoverDrawn(T, Cover), OnBlock = CoverDrawn(T, Block);
+			if (OnCover > 0.5f && OnBlock > 0.5f) Pass(TEXT("oil:drawn"), TEXT("oil drawn on her rocker cover and down her block"));
+			else Fail(TEXT("oil:drawn"), FString::Printf(TEXT("oil on: rocker cover %.0f, block %.0f (-1: no such piece drawn)"), OnCover, OnBlock));
+			if (CoverDrawn(T, FName(TEXT("oilFilter"))) <= 0.f) Pass(TEXT("oil:clean"), TEXT("her oil filter, with nothing on it, left as it was"));
+			else Fail(TEXT("oil:clean"), TEXT("her clean oil filter is drawn oily"));
+		}
+		FVector Drip, Sump;
+		const bool bDrip = OilDripAt(T, Drip);
+		const UStaticMeshComponent* SumpMesh = T->PartMesh(FName(TEXT("sump")));
+		if (bDrip && SumpMesh) Sump = DILeakDetail::BottomOf(SumpMesh);
+		if (bDrip && FVector::Dist(Drip, T->GetActorLocation()) < 600.f)
+			Pass(TEXT("oil:drip"), FString::Printf(TEXT("her oil drips from the foot of the rocker cover's run, %.0f cm from her sump plug"), SumpMesh ? FVector::Dist(Drip, Sump) : -1.f));
+		else Fail(TEXT("oil:drip"), bDrip ? TEXT("the drip is nowhere near her") : TEXT("no drip point for her rocker cover's leak"));
+		// The rag on the rocker cover.
+		HostWipe(T, Cover);
+		OilTestStage = 2;
+		return;
+	}
+	case 2:
+	{
+		if (Since < 9.0) return;
+		DeadIronLeak::OilWet W;
+		ReadWet(*S, W);
+		if (W.Grime[DeadIronSim::OilLeaks::Cover] == 0 && W.Fresh[DeadIronSim::OilLeaks::Cover] < 0.2)
+			Pass(TEXT("oil:rag"), TEXT("the rag wiped her rocker cover's run clean (fresh oil starts again from the leak)"));
+		else Fail(TEXT("oil:rag"), FString::Printf(TEXT("after the rag: %.2f fresh, %.2f grime"), W.Fresh[DeadIronSim::OilLeaks::Cover], W.Grime[DeadIronSim::OilLeaks::Cover]));
+		// Mended, then degreased: she comes clean.
+		S->SetFault("rockerCover", "leak", 0);
+		HostDegrease(T);
+		OilTestStage = 3;
+		return;
+	}
+	case 3:
+	{
+		if (Since < 12.0) return;
+		const OilWet W = OilOn(T);
+		if (!W.Any()) Pass(TEXT("oil:degreaser"), TEXT("the degreaser left her engine clean, and nothing more is sent"));
+		else Fail(TEXT("oil:degreaser"), TEXT("oil still sent after the degreaser"));
+		if (World->GetNetMode() != NM_DedicatedServer)
+		{
+			if (CoverDrawn(T, Cover) <= 0.f) Pass(TEXT("oil:cleaned"), TEXT("her rocker cover drawn clean again"));
+			else Fail(TEXT("oil:cleaned"), TEXT("her rocker cover is still drawn oily"));
+		}
+		Quit();
+		return;
+	}
+	default:
+		return;
+	}
 }

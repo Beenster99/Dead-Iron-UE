@@ -1060,6 +1060,8 @@
   "compressionTester": 15,
   "listeningRod": 4,
   "thermometer": 6,
+  "rag": 1,
+  "degreaser": 4,
   "jerry": 5,
   "water": 2,
   "engineOil": 4,

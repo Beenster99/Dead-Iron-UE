@@ -65,6 +65,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 		if (K == "jack") return V(-50, -30, -40, 15, 20, 0);
 		if (K == "booster" || K == "batteries") return V(-50, -30, -40, 15, 20, 0);
 		if (K == "clipboard") return V(-50, -30, -40, 15, 20, 0);   // (by its carry handle, hanging at his side)
+		if (K == "headgasketset") return V(-50, -30, -40, 15, 20, 0);   // (by its strap handle, the same)
 		// (These hang tipped forward, close in, so his hand reaches round them: grip_test.)
 		if (K == "pump") return V(-40, 0, 0, 15, 30, -10);
 		if (K == "kineticrope") return V(-50, 30, -40, 15, 20, 0);
@@ -105,6 +106,13 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "oilgauge" || K == "sparktester" || K == "timinglight" || K == "compressiontester" || K == "listeningrod" ||
 		K == "thermometer" || K == "feelergauges")
 		return V(-4, -8, 0, 34, 16, -17);
+	// (Modelled 2026-12-01, Docs/OilLeaks.md: the degreaser like the dispersant, the rag bunched in the fist,
+	// the copper washer's box flat, its print up to read; the gaskets' tubes and the head gasket set's box.)
+	if (K == "degreaser") return V(0, -10, 0, 36, 17, -15);
+	if (K == "rag") return V(-10, -10, 0, 34, 16, -18);
+	if (K == "copperwasher") return V(-25, -10, 0, 34, 15, -18);
+	if (K == "rockergasket" || K == "sumpgasket") return V(-4, -8, 0, 34, 16, -17);   // (their tubes like the torch)
+	if (K == "headgasketset") return V(-10, -10, 0, 46, 18, -32);   // (by its strap handle, low ahead)
 	return V(-10, 0, 10, 45, 20, -22);
 }
 

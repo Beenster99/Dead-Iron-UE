@@ -3,12 +3,19 @@ id: diagnose-oil-leaks
 title: Oil leaks: which part is it?
 section: Diagnosing faults
 order: 31
-keywords: oil leak, oil leaks, leaking oil, weeping, wet, oily, grime, sump plug, copper washer, washer, oil filter, filter seal, rocker cover, rocker cover gasket, sump, sump gasket, rear seal, rear crankshaft seal, crankshaft seal, bellhousing, clutch slip, oily clutch, head gasket, sludge, brown sludge, mayonnaise, murky water, rag, degreaser, highest wet, drip
+keywords: oil leak, oil leaks, rocker cover gasket kit, gasket tube, head gasket set, copper washer box, wipe, wiping, spray, leaking oil, weeping, wet, oily, grime, sump plug, copper washer, washer, oil filter, filter seal, rocker cover, rocker cover gasket, sump, sump gasket, rear seal, rear crankshaft seal, crankshaft seal, bellhousing, clutch slip, oily clutch, head gasket, sludge, brown sludge, mayonnaise, murky water, rag, degreaser, highest wet, drip
 covers: Docs/OilLeaks.md
 ---
 Oil only ever runs **down**. Fresh oil is dark and glossy and shines like a mirror; old oil dries to black, dusty grime. So a leak is at the **top of the fresh oil**: find the highest part that is wet and shiny, and that is where it is coming out.
 
 To find it: clean her engine with the **degreaser** (or wipe the wet parts with a **rag**), run her a minute or two, then look again. The first part to go wet and shiny is the leak. Where the drip falls (front of the sump, its middle, or the bellhousing at the back) and whether she drips standing still help too.
+
+## The rag, the degreaser and the seals
+
+- The **rag** and the **engine degreaser** are hand tools: buy each once in the parts book (Kit and tools: Hand tools, [[shop]]) and they never run out.
+- **Rag**: bonnet open, rag in hand, look at a piece of her engine (block, head, rocker cover, sump, oil filter) and click **Left mouse**. Every run of oil over that piece comes clean.
+- **Degreaser**: look at her engine and hold **Left mouse** for a couple of seconds. Her whole engine comes clean.
+- **Seals**: the copper washer (a small box), the rocker cover and sump gaskets (card tubes) and the head gasket set (a flat box with a handle) come from the parts book's **Consumables** pages. Keep the right one in your pack or your hands as its part goes back on. It is fitted then and used up, and that leak is mended. A loose sump plug or oil filter only needs taking off and putting back.
 
 Six places leak oil on an engine that is in pieces (the Thane and the Sixty have a single engine: see [[diagnose-engine]]).
 

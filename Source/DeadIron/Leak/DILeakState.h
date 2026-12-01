@@ -43,10 +43,19 @@ struct FDILeakTruckNet
 	UPROPERTY() TObjectPtr<ADITruck> Truck = nullptr;
 	// Each fluid's leak (DeadIronLeak::EFluid order), tenths of a millilitre a second.
 	UPROPERTY() uint16 Rate[4] = {0, 0, 0, 0};
+	// The oil on her engine (Docs/OilLeaks.md): each of her six oil leaks' fresh and grime, 0..255 of its
+	// run (Sim/Leak/OilRuns.h Pack), and the leak dripping hardest + 1 (0: none), where her oil drops fall from.
+	UPROPERTY() uint8 Oil[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	UPROPERTY() uint8 OilFrom = 0;
 
 	bool operator==(const FDILeakTruckNet& O) const
 	{
-		return Truck == O.Truck && Rate[0] == O.Rate[0] && Rate[1] == O.Rate[1] && Rate[2] == O.Rate[2] && Rate[3] == O.Rate[3];
+		if (Truck != O.Truck || OilFrom != O.OilFrom) return false;
+		for (int32 i = 0; i < 4; ++i)
+			if (Rate[i] != O.Rate[i]) return false;
+		for (int32 i = 0; i < 12; ++i)
+			if (Oil[i] != O.Oil[i]) return false;
+		return true;
 	}
 };
 

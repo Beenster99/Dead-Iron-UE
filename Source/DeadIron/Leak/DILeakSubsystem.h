@@ -17,6 +17,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Leak/DIOilLook.h"
 #include "Sim/Leak/Drips.h"
 #include "Sim/Leak/Puddles.h"
 #include "Subsystems/WorldSubsystem.h"
@@ -48,6 +49,15 @@ public:
 	static bool LeakFrom(const ADITruck* Truck, DeadIronLeak::EFluid Fluid, FVector& Out);
 	// Every machine: her leaks as the host sent them (litres a second).
 	DeadIronLeak::LeakRates RatesOf(const ADITruck* Truck) const;
+	// Every machine (Docs/OilLeaks.md): where her oil drips from, the foot of the run of the leak dripping
+	// hardest (world, cm). False when none of her six oil leaks is dripping (her sump is then used).
+	bool OilDripAt(const ADITruck* Truck, FVector& Out);
+	// Every machine: the oil on her engine as the host sent it.
+	DeadIronLeak::OilWet OilOn(const ADITruck* Truck) const;
+	// Host: the rag on one of her engine's pieces (every run of oil over it wiped clean), the degreaser over
+	// her whole engine. False if there was nothing on it.
+	bool HostWipe(ADITruck* Truck, FName Part);
+	bool HostDegrease(ADITruck* Truck);
 
 	// Every machine: the puddles as sent (count; litres of a fluid lying within RadiusCm of a point).
 	int32 NumPuddles() const;
@@ -79,6 +89,9 @@ private:
 	void DrawDrops(float Dt);
 	bool EyeAt(FVector& Out) const;
 	void TestStep(float Dt);
+	void DrawOil(float Dt);
+	void HostGiveHands();
+	void OilTestStep(float Dt);
 
 	UPROPERTY() TObjectPtr<ADILeakState> State;
 	UPROPERTY() TObjectPtr<AActor> Drawn;
@@ -111,10 +124,21 @@ private:
 	uint32 Released = 0;
 	bool bSaidHello = false;
 
+	// ---- the oil on her engines (Docs/OilLeaks.md) ----
+	TMap<TWeakObjectPtr<ADITruck>, FDIOilDrawn> OilDrawn;
+	double LastClockHours = -1.0;
+	FDelegateHandle SpawnedHandle;
+	TArray<TWeakObjectPtr<AActor>> Arrived;
+
 	// ---- the check (-DILeakTest) ----
 	bool bTest = false, bTestDone = false, bTestOk = true;
 	double TestAge = 0, TestDealtAt = -1;
 	TWeakObjectPtr<ADITruck> TestTruck;
 	TArray<float> TestTimes;
 	int32 TestMostDrops = 0;
+	// (-DIOilTest: a weeping rocker cover drawn wet down her engine, wiped by the rag, cleaned by the degreaser.)
+	bool bOilTest = false, bOilTestDone = false, bOilTestOk = true;
+	double OilTestAge = 0;
+	int32 OilTestStage = 0;
+	TWeakObjectPtr<ADITruck> OilTestTruck;
 };
