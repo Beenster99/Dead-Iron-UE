@@ -1,7 +1,10 @@
 #include "MapBaker/DIBakedTest.h"
 
 #include "DeadIron.h"
+#include "CoreGlobals.h"
 #include "Engine/Engine.h"
+#include "HAL/PlatformTime.h"
+#include "RHI.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -121,7 +124,11 @@ void ADIBakedTest::Tick(float DeltaSeconds)
 			PC->SetControlRotation(R);
 		}
 		const double In = Age - StageAt;
-		if (In < 3.0) return;
+		if (In < 3.0)
+		{
+			RebuildsAtStart = Baked ? Baked->RebuildsDone() : 0;
+			return;
+		}
 		if (!bShot && In > 6.0)
 		{
 			bShot = true;
@@ -130,6 +137,8 @@ void ADIBakedTest::Tick(float DeltaSeconds)
 		if (In < 23.0)
 		{
 			FrameTimes.Add(DeltaSeconds);
+			ThreadMs.Add(FVector3f(FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime),
+				FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))));
 			return;
 		}
 		TArray<float> Sorted = FrameTimes;
@@ -141,6 +150,22 @@ void ADIBakedTest::Tick(float DeltaSeconds)
 		const double Low1 = N > 0 ? 1.0 / FMath::Max<double>(Sorted[FMath::Clamp(FMath::FloorToInt32(N * 0.99), 0, N - 1)], 1e-6) : 0.0;
 		UE_LOG(LogDeadIron, Display, TEXT("baked test: %d frames, %.1f fps average, 1%% low %.1f fps, %lld triangles drawn"), N, Avg, Low1,
 			Baked ? Baked->TrianglesDrawn() : 0);
+		// What the slowest 1% of frames waited on, against all of them; and how many chunks were redrawn meanwhile.
+		if (FrameTimes.Num() > 0 && ThreadMs.Num() == FrameTimes.Num())
+		{
+			TArray<int32> Idx;
+			for (int32 K = 0; K < FrameTimes.Num(); ++K) Idx.Add(K);
+			Idx.Sort([this](int32 A, int32 B) { return FrameTimes[A] > FrameTimes[B]; });
+			FVector3f Slow(0), All(0);
+			const int32 NS = FMath::Max(1, FrameTimes.Num() / 100);
+			for (int32 K = 0; K < NS && K < Idx.Num(); ++K) Slow += ThreadMs[Idx[K]];
+			for (const FVector3f& T : ThreadMs) All += T;
+			Slow /= float(NS);
+			All /= float(FMath::Max(1, ThreadMs.Num()));
+			UE_LOG(LogDeadIron, Display, TEXT("baked test: slowest 1%% of frames %.1f ms: game %.1f ms, render %.1f ms, GPU %.1f ms (all frames: %.1f, %.1f, %.1f); %d chunks redrawn while measuring"),
+				1000.0 * FrameTimes[Idx[FMath::Min(NS, Idx.Num()) - 1]], Slow.X, Slow.Y, Slow.Z, All.X, All.Y, All.Z,
+				Baked ? Baked->RebuildsDone() - RebuildsAtStart : 0);
+		}
 		if (N < 300) return Fail(TEXT("baked:perf"), FString::Printf(TEXT("only %d frames measured"), N));
 		if (Low1 < 60.0) return Fail(TEXT("baked:perf"), FString::Printf(TEXT("1%% low %.1f fps (want 60), average %.1f"), Low1, Avg));
 		Pass(FString::Printf(TEXT("baked:perf 1%% low %.1f fps, average %.1f"), Low1, Avg));
