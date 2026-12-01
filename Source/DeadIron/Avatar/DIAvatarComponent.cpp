@@ -136,7 +136,7 @@ void UDIAvatarComponent::BeginPlay()
 	if (!bReady)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("avatar: %s has no body: %s"), *GetNameSafe(GetOwner()), *Why);
-		if (Body) Body->SetVisibility(false);
+		if (Body) Body->SetVisibility(false), Body->SetCastShadow(false);
 		if (Self) Self->SetVisibility(false);
 	}
 }
@@ -274,11 +274,13 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	}
 	if (Now && !Now->Seat())
 	{
-		// (A kind with no seat in cabs.json: not drawn, as before there were bodies.)
+		// (A kind with no seat in cabs.json: not drawn, nor his shadow, as before there were bodies.)
 		Body->SetVisibility(false);
 		Self->SetVisibility(false);
+		if (Body->CastShadow) Body->SetCastShadow(false);
 		return;
 	}
+	if (!Body->CastShadow) Body->SetCastShadow(true);
 
 	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();

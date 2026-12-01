@@ -103,7 +103,10 @@ right still his right), so the importer's axes don't matter.
   says (0.5.2 co-op: the friend's body sank a little more after each crouch). `Tools/coop_test.ps1`'s
   `coop:crouch` crouches and stands both players three times and checks every body is on the floor,
   logging how far each capsule was off.
-- Until `SK_Worker` is imported, the old stand-in shapes show instead.
+- Until `SK_Worker` is imported, the old stand-in shapes show instead. Only the stand-in shown casts a
+  shadow (0.7.1: hidden, it still threw a man's shadow at a truck's door while he sat in her, since a
+  hidden shadow is cast even by a shape that isn't drawn). `-DIAvatarTest` fails `avatar:stand` and
+  `avatar:seat` if anything of the character but his body casts a shadow without being drawn.
 
 ## Tool grips (`Sim/Avatar/ToolGrip`, `SimTest/Avatar/grip_test`)
 
