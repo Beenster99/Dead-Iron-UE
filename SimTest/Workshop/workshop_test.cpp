@@ -78,7 +78,13 @@ void RegisterTests()
 	std::vector<std::string> Upgrades;
 	for (const Place& P : R.Places)
 		if (!P.Upgrade.empty()) Upgrades.push_back(P.Id);
-	SIMTEST_CHECK(R.Places.size() - Upgrades.size() == 65, "65 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug and the five pieces of her engine that seal oil among them)");
+	// (And the running gear's own parts, Docs/RunningGear.md: Tools/vehicles/running_parts.py's, each `swap`
+	// "<family>_<size>": 6 at each of her 4 wheels, 2 half shafts, 2 track rod ends and 13 more.)
+	size_t Running = 0;
+	for (const Place& P : R.Places)
+		if (P.Swap.find('_') != std::string::npos) ++Running;
+	SIMTEST_CHECK(Running == 41, "41 places of the running gear's parts");
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running == 65, "65 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug and the five pieces of her engine that seal oil among them)");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");

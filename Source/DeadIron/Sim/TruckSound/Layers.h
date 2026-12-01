@@ -56,6 +56,10 @@ struct FLayerFeed
 	bool bOilRun = false;          // her sump plug or filter off with oil in her
 	double OilLevel = 0;
 	bool bPouring = false;
+	// (Docs/RunningGear.md) Her running gear's faults, each 0 (a sound truck: they add nothing at all) .. 1:
+	// a worn wheel bearing's rumble, a dry gearbox's whine, a dry axle's whine, a worn release bearing's
+	// squeal, worn shoes grinding on their drums. Extra layers over the rest; nothing else changes.
+	double FaultRumble = 0, FaultGearWhine = 0, FaultAxleWhine = 0, FaultRelease = 0, FaultGrind = 0;
 };
 
 enum class EShot : uint8_t
@@ -121,5 +125,8 @@ private:
 	double SqPh[2] = {0, 0}, SqHz = 1850, SqG = 0, SquealTurn = 0;
 	double HornPh = 0, HornHz = 410, HornG = 0;
 	double PourG = 0, TrickleG = 0, TrickleWant = 0, SpurtG = 0, OilG = 0;
+	// The running gear's fault layers.
+	FBiquad RumbleLp, GrindBp, ReleaseBp;
+	double RumbleG = 0, GearWhPh = 0, GearWhG = 0, AxleWhPh = 0, AxleWhG = 0, ReleasePh = 0, ReleaseG = 0, GrindG = 0;
 };
 } // namespace DeadIronSim

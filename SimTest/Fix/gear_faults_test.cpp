@@ -199,6 +199,9 @@ int main()
 		R.New();
 		DealGearWear(R.T, R.F, R.Fix, 0.97, R.Rand());
 		CHECKS(R.Count() >= 2, "dealt onto a wreck, she has them");
+		CHECKS(ConditionAge("healthy") == 0 && ConditionAge("stuck") == 0 && ConditionAge("neglected") == 0.6 && ConditionAge("abandoned") > 0.95
+				&& ConditionAge("fuel") == 0.85,
+			"as found: a new truck and a working one stuck on a job none, a rough runner, a dead one and a wreck by their age");
 	}
 
 	for (const char* K : {"ranger", "scout", "carrier"})

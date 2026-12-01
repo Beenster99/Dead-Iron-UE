@@ -1,4 +1,6 @@
 #include "TruckSound/DITruckSound.h"
+
+#include "Sim/Vehicle/RunningGear.h"
 #include "Game/DISoundReach.h"
 
 #include <cmath>
@@ -247,6 +249,9 @@ void UDITruckSound::OnTruckEvents(int32 Events)
 	if (Events & EvClunk) Shot(EShot::Clunk);
 	if (Events & (EvStall | EvOverheat)) Shot(EShot::Stall);
 	if (Events & EvWinchSlip) Shot(EShot::WinchSlip);
+	// (Docs/RunningGear.md) A worn universal joint taking up, and a worn synchro letting her jump out of gear.
+	if (Events & EvDriveClunk) Shot(EShot::Clunk, 0.7f);
+	if (Events & EvJumpOut) Shot(EShot::Clunk, 1.0f);
 }
 
 void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAudio* Recorded, float Dt)
@@ -316,6 +321,27 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	L.OilLevel = St ? St->Systems.OilLevel : 0.0;
 	PourFor -= Dt;
 	L.bPouring = PourFor > 0.f;
+	// (Docs/RunningGear.md) Her running gear's faults as extra layers, where her sim runs (the host): a sound
+	// truck feeds zeros and they add nothing.
+	if (St)
+	{
+		namespace RG = DeadIronSim::RunningGear;
+		const int32 NW = FMath::Min(int32(St->Wheels.size()), 6);
+		double Hub = 0, Shoes = 0;
+		for (int32 i = 0; i < NW; i++)
+		{
+			if (!St->IsGone(RG::HubPlace(i).c_str())) Hub = FMath::Max(Hub, St->FaultIn(RG::HubPlace(i).c_str(), "worn"));
+			if (!St->IsGone(RG::ShoesPlace(i).c_str())) Shoes = FMath::Max(Shoes, St->FaultIn(RG::ShoesPlace(i).c_str(), "worn"));
+		}
+		auto Dry = [](double Level) { return FMath::Clamp((0.65 - Level) / 0.65, 0.0, 1.0); };
+		double Axle = 1;
+		for (int32 a = 1; a * 2 < NW && a < 3; a++) Axle = FMath::Min(Axle, RG::AxleLevel(*St, a));
+		L.FaultRumble = Hub;
+		L.FaultGearWhine = St->Gear != 0 ? Dry(RG::GearboxLevel(*St)) : 0.0;
+		L.FaultAxleWhine = Dry(Axle);
+		L.FaultRelease = RG::ReleaseNoise(*St);
+		L.FaultGrind = FMath::Abs(Snap.Speed) > 0.5 ? Shoes * FMath::Clamp(double(C.Brake), 0.0, 1.0) : 0.0;
+	}
 	EngineV->Feed(Rpm, bRunning ? Seen.Rack : 0.f, Boost * TurboShare, Fire, L, Dt);
 
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----

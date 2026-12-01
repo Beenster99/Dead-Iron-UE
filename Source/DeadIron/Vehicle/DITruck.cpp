@@ -316,6 +316,9 @@ bool ADITruck::BuildModel()
 	WheelRest.Init(V3(), NW);
 	struct FAxleSeen { UStaticMeshComponent* Mesh; V3 At; };
 	TArray<FAxleSeen> AxlesSeen;
+	struct FCornerSeen { UStaticMeshComponent* Mesh; int32 Wheel; V3 At; };
+	TArray<FCornerSeen> CornersSeen;
+	Corners.Reset();
 	// (Upgrades that ride her wheels: put on their wheels once all her wheels are made.)
 	struct FRideSeen { FName Id; TArray<TPair<int32, FString>> On; };
 	TArray<FRideSeen> RidesSeen;
@@ -400,6 +403,8 @@ bool ADITruck::BuildModel()
 			WheelRest[Wheel] = At;
 		}
 		else if (Id.StartsWith(TEXT("axle"))) AxlesSeen.Add({C, At});
+		int32 Corner = -1;
+		if (!bCopies && P->TryGetNumberField(TEXT("corner"), Corner) && Corner >= 0 && Corner < NW) CornersSeen.Add({C, Corner, At});
 		const TArray<TSharedPtr<FJsonValue>>* Rides = nullptr;
 		if (bAddon && P->TryGetArrayField(TEXT("onWheels"), Rides) && Rides->Num())
 		{
@@ -490,6 +495,8 @@ bool ADITruck::BuildModel()
 		}
 		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
 	}
+	// Running gear on a wheel: kept where it is from that wheel's hub.
+	for (const FCornerSeen& S : CornersSeen) Corners.Add({S.Mesh, S.Wheel, S.At - WheelRest[S.Wheel]});
 	return true;
 }
 
@@ -776,6 +783,13 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 			Wm->SetCustomPrimitiveDataFloat(8, float(Defl * 100.0));
 			Wm->SetCustomPrimitiveDataFloat(9, float(Bulge * 100.0));
 		}
+	}
+	// Her brake drums, bearings, shoes and the like: with their wheel's hub, turned with its steering.
+	for (const FCornerDraw& Cd : Corners)
+	{
+		if (!Cd.Mesh || !Centres.IsValidIndex(Cd.Wheel)) continue;
+		const Quat Turn = Quat::FromAxisAngle(V3(0, 1, 0), Cd.Wheel < Steer.Num() ? -Steer[Cd.Wheel] : 0.f);
+		Cd.Mesh->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centres[Cd.Wheel] + Cd.Offset.Rotated(Turn)), DITruckFrame::ToUnreal(Turn) * HalfRound);
 	}
 	// A beam axle: up and down by its wheels' mean rise from rest, rolled by the difference (about her length).
 	for (const FAxleDraw& A : Axles)
