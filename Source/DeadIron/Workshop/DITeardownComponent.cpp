@@ -3,6 +3,9 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMeshSocket.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIKitComponent.h"
+#include "GameFramework/Pawn.h"
+#include "Sim/Vehicle/OilLeaks.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -593,11 +596,35 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 			Rec.Wear = Loose->Wear();
 			for (const FDIPartFault& Fa : Loose->Faults()) Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
 			S->PutPart(Rec);
+			// (Docs/OilLeaks.md: a loose plug or filter is done up by putting it back; a leaking seal is
+			// mended when the fitter has its kit (a copper washer, a gasket) in their pack or hands.)
+			const char* KitId = DeadIronSim::OilLeaks::SealKitFor(Rec.Slot.c_str());
+			UDIKitComponent* Kit = FitterKit(Loose);
+			const FName KitKind = *KitId ? FName(UTF8_TO_TCHAR(KitId)) : FName();
+			if (DeadIronSim::OilLeaks::Refitted(*S, Rec.Slot.c_str(), Kit && Kit->HasPackedOrCarried(KitKind)) && Kit)
+				Kit->HostUsePacked(KitKind);
 		}
 	Loose->Destroy();
 	HostPublish(true);
 	HostToSim();
 	return FString();
+}
+
+UDIKitComponent* UDITeardownComponent::FitterKit(const ADILoosePart* Loose) const
+{
+	// Whoever holds it, else the player nearest it (a part laid on its fit spot from the hoist).
+	if (APawn* H = Loose ? Loose->Holder() : nullptr)
+		if (UDIKitComponent* K = H->FindComponentByClass<UDIKitComponent>()) return K;
+	UDIKitComponent* Best = nullptr;
+	double BestD = 400.0 * 400.0;
+	if (!Loose || !GetWorld()) return nullptr;
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	{
+		UDIKitComponent* K = It->FindComponentByClass<UDIKitComponent>();
+		const double D = FVector::DistSquared(It->GetActorLocation(), Loose->GetActorLocation());
+		if (K && D < BestD) BestD = D, Best = K;
+	}
+	return Best;
 }
 
 FName UDITeardownComponent::FitPlace(FName FromKind, FName Part, const FVector* Near) const

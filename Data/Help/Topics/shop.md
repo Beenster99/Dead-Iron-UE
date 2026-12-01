@@ -24,7 +24,7 @@ The book opens at its **contents** page: a chapter for each vehicle, with her se
 | **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
-| **Consumables** | Diesel, water, engine oil, charged batteries and steel plates for welding ([[welding]]), and what the sprayers use up: primer, a tin of each colour, lacquers and engine enamels |
+| **Consumables** | Diesel, water, engine oil, charged batteries, steel plates for welding ([[welding]]), the seals that mend oil leaks (copper washer, gaskets, head gasket set: [[diagnose-oil-leaks]]), and what the sprayers use up: primer, a tin of each colour, lacquers and engine enamels |
 
 The left page is the printed parts list: part number, description, weight and price, a section under each heading. **Next page** and **Previous page** at its foot turn it, as do **Page Down** and **Page Up** or the pad's shoulder buttons.
 

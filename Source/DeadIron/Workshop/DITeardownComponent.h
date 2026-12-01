@@ -19,6 +19,7 @@
 
 class ADITruck;
 class ADILoosePart;
+class UDIKitComponent;
 class UStaticMeshComponent;
 
 UCLASS(ClassGroup = (DeadIron))
@@ -137,6 +138,8 @@ public:
 	float Age = 0.5f;
 
 private:
+	// Who is fitting Loose: its holder, else the nearest player (their kit holds the seal kit used).
+	UDIKitComponent* FitterKit(const ADILoosePart* Loose) const;
 	// Replicated.
 	UPROPERTY(ReplicatedUsing = OnRep_Gone)
 	TArray<FName> Gone;

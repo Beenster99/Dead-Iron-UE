@@ -34,6 +34,9 @@ HERE = os.path.join(PROJECT, "Tools", "vehicle_look")
 import sys  # noqa: E402
 sys.path.insert(0, os.path.join(PROJECT, "Tools", "wet"))
 import wet_nodes  # noqa: E402
+# Oil on her engine's pieces, fresh and grime (Docs/OilLeaks.md), over the water's marks.
+sys.path.insert(0, os.path.join(PROJECT, "Tools", "oil"))
+import oil_nodes  # noqa: E402
 DATA = os.path.join(PROJECT, "Data", "Vehicles")
 MAT_DIR = "/Game/Vehicles/Materials"
 INST_DIR = MAT_DIR + "/Bare"
@@ -244,6 +247,8 @@ def bare_material(kind):
     look, bent, glow = outs
     # The water's marks over the look (wet line, rain, caked mud), before it goes to the pins.
     look, metal = wet.apply(look, mask(m, -1000, 550, bent, False, False, False, True), wet_nodes.POROUS.get(kind, 0.5))
+    if not glass:
+        look, metal = oil_nodes.apply(m, -1000, 2400, look, metal)
     mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -900, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
     n = transform(m, -700, 450, mask(m, -900, 450, bent, True, True, True, False), "LOCAL", "WORLD")

@@ -75,6 +75,44 @@ ones (plug, filter, cover); a new one never.
   So after a wipe and a minute's running, the top of the fresh oil IS the leak: the board's "highest wet".
 - Saved and sent as 12 bytes (6 leaks x fresh, grime).
 
+## Drawn on her (Unreal)
+
+- **Host** (`Leak/DILeakSubsystem` HostStep, `OilRuns` StepTruckOil): each truck's six leaks let out their
+  litres, her oil grows and dries by the game clock, and is kept on her pieces' records (saved, and it goes
+  with a piece taken off). While she has any oil on her it is sent with her leak rates
+  (`FDILeakTruckNet::Oil`, 12 bytes, and `OilFrom`, the leak dripping hardest).
+- **Every machine** (`Leak/DIOilLook`, `DILeakSubsystem::DrawOil`): her runs are traced with the world's
+  down in her frame (again as she tilts about 3 degrees), and each piece's share (`LookOn`: up to four
+  stretches and two joint bands) is set on its materials as plain parameters (`OilOn`, `OilA0..3`,
+  `OilB0..3`, `OilFresh`, `OilGrime`, `OilBand0..1`), in the piece's own frame, again each second while
+  she has oil. A clean piece's materials are never touched; a piece that comes clean is drawn clean once.
+- **The material** (`Tools/oil/oil.hlsl`, wired in by `Tools/oil/oil_nodes.py` after the water's marks in
+  `Tools/ue_build_vehicle_materials.py` and `Tools/ue_build_workshop.py`): capsules round each stretch with
+  a ragged edge; fresh oil dark amber-brown and mirror-glossy (roughness 0.06), grime caked matt black
+  (0.9) and hiding the metal. One surface: no decal, no extra draw, no z-fighting.
+- **Drips**: her oil drops fall from the foot of the run of the leak dripping hardest
+  (`UDILeakSubsystem::OilDripAt`), not always her sump.
+
+## The rag, the degreaser and the seals (in game)
+
+| thing           | kit id          | what it is (Blender: `Tools/tools/blender_hand_tools.py`)      | how it is used                                   |
+|-----------------|-----------------|----------------------------------------------------------------|--------------------------------------------------|
+| rag             | `rag`           | a red shop rag, folded and oily                                | hand tool: Left mouse on a piece wipes it        |
+| degreaser       | `degreaser`     | an orange aerosol can                                          | hand tool: hold Left mouse on her engine 2 s     |
+| copper washer   | `copperWasher`  | a small printed box                                            | supply: in pack or hands as the sump plug goes in |
+| rocker gasket   | `rockerGasket`  | a cork gasket rolled in a card tube, red caps                  | supply: as the rocker cover goes on              |
+| sump gasket     | `sumpGasket`    | a fibre gasket rolled in a card tube, blue caps                | supply: as the sump goes on                      |
+| head gasket set | `headGasketSet` | a flat box with a strap handle (a steel gasket doesn't roll)   | supply: as the head goes on                      |
+
+The rag and degreaser are `Leak/DIOilHands` (added to every player by the leak subsystem; claim "oil").
+The seals are used by `Workshop/DITeardownComponent::HostFit`: as a piece goes back on, `OilLeaks::Refitted`
+does up a loose plug or filter, and mends its leak if the fitter (its holder, else the nearest player) has
+the seal kit (`SealKitFor`) in pack or hands, which `UDIKitComponent::HostUsePacked` then uses up. Each
+model's hold passes `grip_test`; each is sold (Data/Shop/shop.json consumables, prices.json kit) and
+checked by `Tools/ci/check_models.py`.
+
+How she is found: `DIShedSubsystem` deals `DealAgedOil` on a truck ordered older or rougher.
+
 ## Mending each
 
 | leak         | part from the parts book | how                                                            |
@@ -98,3 +136,7 @@ run, whether it leaks standing, the radiator cap, and the clutch. Their observer
 `SimTest/Leak/oil_leak_test`: every rule, the totals against the level and the drips, the clutch and the
 sludge, old saves and whole engines, dealing, every kind's runs (levelled and leaning), fresh, grime, the
 rag, the degreaser and the bytes. `SimTest/Diagnosis/solver_test` proves the charts.
+
+`Tools/oil_test.ps1` (`-DIOilTest`, PC, hands off): a Ranger with an old weeping rocker cover: the oil sent,
+drawn on her cover and down her block (her clean filter left alone), dripping from its run's foot; the rag
+wipes the cover's run; mended and degreased, she is drawn clean again.

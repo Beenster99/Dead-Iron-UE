@@ -93,6 +93,11 @@ def materials():
     M["millscale"] = K.m_metal("millscale", (0.28, 0.29, 0.31), 0.52, var=0.16, grime=0.4, scratches=0.9)
     M["chalk"] = K.m_flat("chalk", (0.82, 0.82, 0.78), 0.9)
     M["lens"] = K.m_flat("lens", (0.55, 0.57, 0.52), 0.05)
+    # (D3L) A shop rag's red cotton and where it has wiped oil; cork and fibre gaskets.
+    M["ragcloth"] = K.m_plastic("ragcloth", (0.50, 0.07, 0.05), 0.95, var=0.25, grime=0.6, texture=0.6, scale=350.0)
+    M["ragoil"] = K.m_plastic("ragoil", (0.10, 0.04, 0.03), 0.45, var=0.2, grime=0.3, texture=0.5, scale=350.0)
+    M["cork"] = K.m_plastic("cork", (0.55, 0.36, 0.18), 0.9, var=0.25, grime=0.2, texture=0.7, scale=500.0)
+    M["fibre"] = K.m_plastic("fibre", (0.42, 0.40, 0.33), 0.85, var=0.15, grime=0.25, texture=0.5, scale=400.0)
     return M
 
 
@@ -345,7 +350,7 @@ def oil_label():
     return K.label_image("oil_label", 2048, 1264, w, h, red, items, os.path.join(LABELS, "oil_label.png")), w, h
 
 
-def build_oilcan(M, label=None, cap=None, info=None):
+def build_oilcan(M, label=None, cap=None, info=None, shoulder=None):
     R = 0.0335
     body_lo, body_hi = -0.095, 0.075
     img, lw, lh = (label or oil_label)()
@@ -357,7 +362,7 @@ def build_oilcan(M, label=None, cap=None, info=None):
             (0.021, 0.0945), (0.0145, 0.0972), (0.0132, 0.0985), (0.0134, 0.1005), (0.0118, 0.1012), (0.0118, 0.0995), (0, 0.0995)]
     can = K.lathe("can", prof, 96, M["satin"], smooth=30)
     K.paint_faces(can, mat_label, lambda c: -0.0805 < c.z < 0.0605 and math.hypot(c.x, c.y) > R - 0.001)
-    K.paint_faces(can, M["red"] if cap is M["redplastic"] else M["blue"], lambda c: 0.0605 <= c.z < 0.0985 and math.hypot(c.x, c.y) > 0.012)
+    K.paint_faces(can, M[shoulder] if shoulder else (M["red"] if cap is M["redplastic"] else M["blue"]), lambda c: 0.0605 <= c.z < 0.0985 and math.hypot(c.x, c.y) > 0.012)
     K.uv_cylindrical(can, "Label", -0.0805 + 0.0, -0.0805 + lh * (0.1405 / 0.13), lambda c: -0.0805 < c.z < 0.0605 and math.hypot(c.x, c.y) > R - 0.001, a0=0.0)
     # The valve stem and the actuator (a red button with its spout pointing +x).
     stem = K.cyl("stem", 0.0018, 0.008, 16, M["white"], at=(0, 0, 0.103))
@@ -1354,6 +1359,203 @@ def build_clipboard(M):
     return parts, {"name": "Clipboard", "grip": "its carry handle", "lying": "flat, face up", "zoom": 1.6}
 
 
+# ---------------------------------------------------------------------------------------------
+# Oil leaks you can trace (Docs/OilLeaks.md, the fault-finding board's D3L): the rag and the degreaser
+# that show where the oil comes from, and the seals each leak is mended with, as the parts book sends
+# them: a copper washer for the sump plug, the rocker cover's and the sump's gaskets, a head gasket set.
+
+def degreaser_label():
+    w, h = 0.2105, 0.13
+    org, wht, blk, yel = (0.80, 0.30, 0.03), (0.95, 0.94, 0.90), (0.03, 0.03, 0.03), (0.98, 0.82, 0.10)
+    items = [("rect", (0, 0, w, h), org),
+             ("rect", (0, 0.070, w, 0.106), blk),
+             ("rect", (0, 0.067, w, 0.070), yel), ("rect", (0, 0.106, w, 0.109), yel),
+             ("text", "KINTYRE", (w * 0.27, 0.119), 0.011, blk, True),
+             ("text", "ENGINE DEGREASER", (w * 0.27, 0.088), 0.0088, yel, True),
+             ("text", "CUTS OIL AND GRIME", (w * 0.27, 0.056), 0.0062, wht, False),
+             ("text", "OFF ENGINES & GEARBOXES", (w * 0.27, 0.047), 0.0062, wht, False),
+             ("text", "500 ml", (w * 0.27, 0.022), 0.008, wht, True),
+             ("text", "Spray on, leave a minute,", (w * 0.77, 0.060), 0.0045, wht, False),
+             ("text", "hose or wipe off. Then run her", (w * 0.77, 0.053), 0.0045, wht, False),
+             ("text", "and see what goes wet first.", (w * 0.77, 0.046), 0.0045, wht, False),
+             ("rect", (w * 0.69, 0.012, w * 0.85, 0.026), wht)]
+    for k in range(18):
+        items.append(("rect", (w * 0.695 + k * w * 0.0085, 0.014, w * 0.695 + k * w * 0.0085 + w * (0.003 if k % 3 else 0.005), 0.024), blk))
+    return K.label_image("degreaser_label", 2048, 1264, w, h, org, items, os.path.join(LABELS, "degreaser_label.png")), w, h
+
+
+def build_degreaser(M):
+    # The aerosol can in orange: engine degreaser, its straw in the spout.
+    return build_oilcan(M, degreaser_label, "orangeplastic",
+                        {"name": "Engine degreaser", "grip": "the middle of the can", "lying": "on its side", "upright": True},
+                        shoulder="orange")
+
+
+def build_rag(M):
+    """A shop rag folded in four and bunched in the hand: 16 x 10 cm and 3 cm thick, red cotton gone dark
+    with oil in patches, its edges frayed soft. Its wrinkles stay within 2.5 mm of its folded block, so the
+    hand's hold fits it. The origin is its middle (the grip), the long way +x."""
+    L, W, T = 0.16, 0.10, 0.03
+    rag = K.box("rag", (L, W, T), mat=M["ragcloth"], bev=0.011, segs=4)
+    # More faces to wrinkle: subdivide, then push each point a little in and out along its own normal.
+    bm = bmesh.new()
+    bm.from_mesh(rag.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    bm.to_mesh(rag.data)
+    bm.free()
+
+    def wrinkle(c):
+        f = 0.0016 * math.sin(c.x * 95.0 + c.y * 31.0) * math.cos(c.y * 70.0) + 0.0008 * math.sin(c.x * 260.0 - c.y * 140.0)
+        n = Vector((c.x / (L / 2), c.y / (W / 2), c.z / (T / 2)))
+        # (Only across the faces it lies on: the top and bottom move up and down, the sides in and out.)
+        if abs(n.z) >= max(abs(n.x), abs(n.y)):
+            return Vector((c.x, c.y, c.z + f * (1 if c.z > 0 else -1)))
+        if abs(n.x) >= abs(n.y):
+            return Vector((c.x + f * (1 if c.x > 0 else -1), c.y, c.z))
+        return Vector((c.x, c.y + f * (1 if c.y > 0 else -1), c.z))
+    K.deform(rag, wrinkle)
+    K.paint_faces(rag, M["ragoil"], lambda c: math.sin(c.x * 40.0) * math.cos(c.y * 55.0) > 0.55)
+    K.smooth_by_angle(rag, 50.0)
+    return [rag], {"name": "Shop rag", "grip": "bunched in the hand", "lying": "flat", "zoom": 1.8}
+
+
+def _packet(M, name, size, label_fn, card, info, extra=None):
+    """A parts-book packet: a printed card box or envelope of `size` (m), its label across its top, lying
+    flat. Held round its middle, the palm on top (the origin at its middle)."""
+    L, W, T = size
+    bev = min(0.0015, T * 0.2)
+    box = K.box(name, (L, W, T), mat=M[card], bev=bev, segs=2)
+    img, lw, lh = label_fn(L, W)
+    lab = K.m_image(name + "_label", img, "Label", rough=0.6, scuffs=0.25)
+    top = lambda c: c.z > T / 2 - 0.0002
+    K.paint_faces(box, lab, top)
+    K.uv_planar(box, "Label", (-L / 2, -W / 2, T / 2), (1, 0, 0), (0, 1, 0), lw, lh, top)
+    return [box] + (extra or []), info
+
+
+def _seal_label(name, title, what, fits, L, W, picture):
+    """A seal's packet's print: the maker's band, the part's name, what it fits, a drawing of it."""
+    bg, ink, red, cream = (0.86, 0.84, 0.76), (0.05, 0.05, 0.06), (0.62, 0.08, 0.05), (0.95, 0.93, 0.86)
+    items = [("rect", (0, 0, L, W), bg),
+             ("rect", (0, W * 0.78, L, W), red),
+             ("text", "KINTYRE MOTOR FACTORS", (L * 0.5, W * 0.86), W * 0.09, cream, True),
+             ("text", title, (L * 0.5, W * 0.62), W * 0.11, ink, True),
+             ("text", what, (L * 0.5, W * 0.48), W * 0.065, ink, False),
+             ("text", fits, (L * 0.5, W * 0.10), W * 0.06, ink, False)]
+    items += picture
+    return K.label_image(name, 2048, max(256, int(2048 * W / L)), L, W, bg, items, os.path.join(LABELS, name + ".png")), L, W
+
+
+def _gasket_picture(L, W, holes, ring):
+    """A drawn gasket on a packet: its outline (a dark band) and its bolt holes, in the label's middle."""
+    ink, bg = (0.18, 0.12, 0.07), (0.86, 0.84, 0.76)
+    x0, x1, y0, y1 = L * 0.12, L * 0.88, W * 0.22, W * 0.40
+    t = (y1 - y0) * ring
+    p = [("rect", (x0, y0, x1, y1), ink), ("rect", (x0 + t, y0 + t, x1 - t, y1 - t), bg)]
+    for k in range(holes):
+        x = x0 + (k + 0.5) * (x1 - x0) / holes
+        p.append(("rect", (x - t * 0.25, y1 - t * 0.7, x + t * 0.25, y1 - t * 0.3), bg))
+        p.append(("rect", (x - t * 0.25, y0 + t * 0.3, x + t * 0.25, y0 + t * 0.7), bg))
+    return p
+
+
+def build_copper_washer(M):
+    """A box of copper sump plug washers (the parts book sells them one at a time, in a small box), the
+    washer drawn on its lid: 5.5 x 3.5 x 2.2 cm, small enough for the fingers to close round. (A washer
+    lying on the lid hid its name.)"""
+    L, W, T = 0.055, 0.035, 0.022
+    def lab(l, w):
+        return _seal_label("copper_washer_label", "COPPER WASHER", "Sump plug sealing washer", "Fit new each time the plug comes out",
+                           l, w, [("ring", (l * 0.5, w * 0.31), w * 0.045, w * 0.10, (0.72, 0.38, 0.22))])
+    return _packet(M, "copperWasher", (L, W, T), lab, "white",
+                   {"name": "Copper washer", "grip": "the box", "lying": "flat", "zoom": 2.2}, [])
+
+
+def _uv_tube(ob, uvname, lo, hi, arc, test):
+    """A label round the front of a z-axis tube, its text along the tube: u = z from lo to hi, v = the
+    angle over `arc` degrees about -y (the side towards you as it lies); other faces blank."""
+    me = ob.data
+    if uvname not in me.uv_layers:
+        me.uv_layers.new(name=uvname)
+    uv = me.uv_layers[uvname]
+    for p in me.polygons:
+        inside = test(p.center)
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            a = math.degrees(math.atan2(co.x, -co.y))   # (0 at -y, the front)
+            if not inside or abs(a) > arc / 2 + 1e-6:
+                uv.data[li].uv = (-1.0, -1.0)
+                continue
+            uv.data[li].uv = ((co.z - lo) / (hi - lo), 0.5 - a / arc)
+
+
+def _tube(M, name, length, label_fn, end_mat, info, peek=None):
+    """A cork or fibre gasket rolled up in a card postal tube, as the parts book posts them: a white card
+    tube of 6 cm across, its print along it round the front, plastic end caps, the gasket's edge showing
+    where one cap sits on (peek: its material). Held round its middle like a can, lying along x."""
+    R = 0.03
+    arc = 200.0
+    lw, lh = length * 0.86, 2 * math.pi * R * arc / 360.0
+    # (Rings where the print starts and ends, so no face of the tube runs past its edge.)
+    tube = K.lathe(name, [(0.0, -length / 2), (R, -length / 2), (R, -lw / 2), (R, lw / 2), (R, length / 2), (0.0, length / 2)], 64, M["white"], smooth=35.0)
+    img, _, _ = label_fn(lw, lh)
+    lab = K.m_image(name + "_label", img, "Label", rough=0.65, scuffs=0.25)
+    front = lambda c: abs(c.z) < lw / 2 - 1e-4 and math.hypot(c.x, c.y) > R - 0.001 and abs(math.degrees(math.atan2(c.x, -c.y))) < arc / 2
+    K.paint_faces(tube, lab, front)
+    _uv_tube(tube, "Label", -lw / 2, lw / 2, arc, front)
+    caps = [K.cyl(name + "_cap", R + 0.0018, 0.014, 64, M[end_mat], axis="Z", at=(0, 0, z * (length / 2 - 0.004)), chamfer=0.0015) for z in (-1, 1)]
+    parts = [tube] + caps
+    if peek:
+        # (The rolled gasket's edge in the open end: a ring of it just inside the far cap's lip.)
+        parts.append(K.tube_ring(name + "_gasket", R - 0.004, R - 0.010, 0.008, 48, M[peek], at=(0, 0, length / 2 + 0.0055)))
+    for ob in parts:
+        K.place(ob, rot=(0, 90, 0))
+    return parts, info
+
+
+def build_rocker_gasket(M):
+    """A rocker cover gasket, cork, rolled in its card tube: 30 cm long."""
+    def lab(l, w):
+        return _seal_label("rocker_gasket_label", "ROCKER COVER GASKET", "Cork, with its bolt grommets", "Lift the cover, lay it in, nuts to torque",
+                           l, w, _gasket_picture(l, w, 6, 0.2))
+    return _tube(M, "rockerGasket", 0.30, lab, "redplastic",
+                 {"name": "Rocker cover gasket", "grip": "the middle of its tube", "lying": "on its side", "zoom": 1.6})
+
+
+def build_sump_gasket(M):
+    """A sump gasket, fibre, rolled in its card tube: 36 cm long."""
+    def lab(l, w):
+        return _seal_label("sump_gasket_label", "SUMP GASKET", "Fibre, for the oil pan's flange", "Drain her, drop the sump, lay it on, bolts back in",
+                           l, w, _gasket_picture(l, w, 8, 0.15))
+    return _tube(M, "sumpGasket", 0.36, lab, "blue",
+                 {"name": "Sump gasket", "grip": "the middle of its tube", "lying": "on its side", "zoom": 1.6})
+
+
+def build_head_gasket_set(M):
+    """A head gasket set in its flat box, 50 x 20 x 3.5 cm (a steel-faced gasket doesn't roll), printed
+    with the gasket and its bores, and a black plastic strap handle riveted on top to carry it by, as the
+    big sets come. The origin is the handle's bar (the grip, along x), 4.5 cm over the box's top, 5.5 cm
+    to the left of its middle line so the print's name shows."""
+    L, W, T = 0.50, 0.20, 0.035
+    zt = -0.045
+    def lab(l, w):
+        pic = [("rect", (l * 0.12, w * 0.20, l * 0.88, w * 0.42), (0.55, 0.56, 0.57))]
+        for k in range(6):
+            x = l * (0.18 + k * 0.128)
+            pic.append(("rect", (x - w * 0.07, w * 0.235, x + w * 0.07, w * 0.385), (0.86, 0.84, 0.76)))
+        return _seal_label("head_gasket_label", "HEAD GASKET SET", "Steel-faced head gasket, rocker cover gasket, seals", "Head off with the crane, the new gasket on the block, bolts to torque",
+                           l, w, pic)
+    parts, info = _packet(M, "headGasketSet", (L, W, T), lab, "white",
+                          {"name": "Head gasket set", "grip": "its strap handle", "lying": "flat", "zoom": 1.4})
+    for ob in parts:
+        K.place(ob, loc=(0, -0.055, zt - T / 2))   # (the handle off the print's name, over its lower half)
+    handle = K.pipe("handle", [(-0.085, 0.0, zt - 0.002), (-0.08, 0.0, -0.02), (-0.06, 0.0, -0.003), (-0.045, 0.0, 0.0), (0.0, 0.0, 0.0),
+                               (0.045, 0.0, 0.0), (0.06, 0.0, -0.003), (0.08, 0.0, -0.02), (0.085, 0.0, zt - 0.002)],
+                    0.0072, M["plastic"], segs_per=8)
+    rivets = [K.cyl("rivet", 0.011, 0.004, 24, M["satin"], at=(x, 0.0, zt + 0.0015), chamfer=0.001) for x in (-0.085, 0.085)]
+    return parts + [handle] + rivets, info
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1378,6 +1580,12 @@ TOOLS = {
     "batteries": (build_batteries, 2048, 50.0),
     "plate": (build_plate, 1024, 1.1),
     "clipboard": (build_clipboard, 1024, 0.4),
+    "degreaser": (build_degreaser, 1024, 0.6),
+    "rag": (build_rag, 1024, 0.05),
+    "copperWasher": (build_copper_washer, 512, 0.02),
+    "rockerGasket": (build_rocker_gasket, 1024, 0.15),
+    "sumpGasket": (build_sump_gasket, 1024, 0.2),
+    "headGasketSet": (build_head_gasket_set, 1024, 0.6),
 }
 
 
@@ -1438,6 +1646,15 @@ HOLDS = {
     "plate": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011},
     # (The fault-finding board's clipboard by the bar of its carry handle, the palm on top, the board ahead.)
     "clipboard": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    # (D3L, Docs/OilLeaks.md.) The degreaser is the oil can's can; the rag bunched round its folded middle,
+    # the palm on top; the washer's little box round its middle, the palm on top; the gaskets' tubes round
+    # their middles like a can; the head gasket set by its strap handle's bar, the palm on top.
+    "degreaser": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "rag": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.017, "wide": 0.051, "round": 0.011, "loose": 0.006},   # (over its wrinkles)
+    "copperWasher": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.0175, "round": 0.0015},
+    "rockerGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
+    "sumpGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
+    "headGasketSet": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }

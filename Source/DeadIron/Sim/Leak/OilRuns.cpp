@@ -519,6 +519,25 @@ void WriteWet(DeadIronSim::TruckState& T, const OilWet& W)
 	}
 }
 
+bool StepTruckOil(const OilWetSpec& S, const DeadIronSim::VehicleSpec& Spec, DeadIronSim::TruckState& T, double SumpLitres, double Dt, double Hours, OilWet& Out,
+	std::array<double, OilLeakCount>* Rates)
+{
+	std::array<double, OilLeakCount> Leaked{};
+	bool Leaking = false;
+	for (int I = 0; I < OilLeakCount; ++I)
+	{
+		const double R = DeadIronSim::OilLeaks::ShareOf(Spec, T, I) * SumpLitres;
+		if (Rates) (*Rates)[I] = R;
+		Leaked[I] = R * Dt;
+		Leaking = Leaking || R > 0;
+	}
+	ReadWet(T, Out);
+	if (!Leaking && !Out.Any()) return false;
+	StepOilWet(S, Out, Leaked, Hours);
+	WriteWet(T, Out);
+	return Out.Any();
+}
+
 std::vector<int> DealAgedOil(const DeadIronSim::VehicleSpec& Spec, DeadIronSim::TruckState& T, double Age, const std::function<double()>& R)
 {
 	namespace OL = DeadIronSim::OilLeaks;

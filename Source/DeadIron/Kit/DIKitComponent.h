@@ -90,6 +90,10 @@ public:
 	// A packed thing into the hands, or the carried thing into the pack.
 	bool HostUnpack(int32 Index);
 	bool HostPackCarried(FString* Why = nullptr);
+	// Has one of Kind in their pack or their hands (a gasket kit, a copper washer: Docs/OilLeaks.md).
+	bool HasPackedOrCarried(FName Kind) const;
+	// One of Kind used up: from their pack first, else the one in their hands. False if they had none.
+	bool HostUsePacked(FName Kind);
 
 	// ---- the owner's machine ----
 	// How near (cm) the nearest thing another area's hands are pointing at this frame is; the

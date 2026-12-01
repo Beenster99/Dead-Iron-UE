@@ -50,6 +50,9 @@ PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 import sys  # noqa: E402
 sys.path.insert(0, os.path.join(PROJECT, "Tools", "wet"))
 import wet_nodes  # noqa: E402
+# Oil on her engine's pieces, fresh and grime (Docs/OilLeaks.md), over the water's marks.
+sys.path.insert(0, os.path.join(PROJECT, "Tools", "oil"))
+import oil_nodes  # noqa: E402
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -655,6 +658,7 @@ def paint_material():
     try_set(m, "opacity_mask_clip_value", 0.5)
     mel.connect_material_property(mask(m, -400, 1200, solid, True, False, False, False), "", M.MP_OPACITY_MASK)
     look, metal = wet.apply(look, mask(m, -500, 400, metal, True, False, False, False), wet_nodes.POROUS["Paint"])
+    look, metal = oil_nodes.apply(m, -500, 2400, look, metal)
     mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
     mel.connect_material_property(metal, "", M.MP_METALLIC)

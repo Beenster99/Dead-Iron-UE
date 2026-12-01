@@ -23,6 +23,7 @@
 #include "Fix/DIFixSubsystem.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Sim/Fix/Faults.h"
+#include "Sim/Leak/OilRuns.h"
 #include "Sim/Shop/Trade.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 
@@ -382,6 +383,13 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 				const bool bRuns = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
 				if (In->Fix != "random" && T->Sim() && !DeadIronFix::ConditionFits(In->Fix, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
 				Fix->HostFitOutAs(T, Found);
+			}
+			// Older and rougher: likelier one or two oil leaks, mostly the cheap ones, each found grimed with fresh
+			// oil at its top (Docs/OilLeaks.md); a new one never.
+			if (T->Sim() && T->SimState())
+			{
+				const std::vector<int> Leaks = DeadIronLeak::DealAgedOil(T->Sim()->Spec(), *T->SimState(), In->Age, []() { return double(FMath::FRand()); });
+				for (const int L : Leaks) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: she comes with an oil leak: %s"), UTF8_TO_TCHAR(DeadIronSim::OilLeaks::WordsOf(L)));
 			}
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);

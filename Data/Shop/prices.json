@@ -945,6 +945,8 @@
   "pump": 6,
   "dispersant": 2,
   "torch": 3,
+  "rag": 1,
+  "degreaser": 4,
   "jerry": 5,
   "water": 2,
   "engineOil": 4,
