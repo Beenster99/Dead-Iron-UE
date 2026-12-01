@@ -38,7 +38,9 @@ too far from under the beam: move her under it" when the truck must be moved. Si
 
 A part hooked from a little way off stays where it is, hung on a chain sling drawn from the hook to its
 eye (the engine crane's hook still brings the eye to the hook). It goes into its place in a truck when its
-eye comes within 50 cm of where the eye sits there. A truck's front bumper taken off her takes no bridle.
+eye comes within 50 cm of where the eye sits there. When several eyes are in reach at once (an engine's
+block and its cylinder head sit one over the other), the hook takes the nearest one that can come out, and
+otherwise says what holds the nearest. A truck's front bumper taken off her takes no bridle.
 
 - **An engine or gearbox by its lifting eye.** In a truck, once its bolts are out (Docs/Workshop.md), it lifts
   out (the same rules as the engine crane's hook); lying loose, it is picked up. Lowered onto its place in
