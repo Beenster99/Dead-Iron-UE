@@ -79,27 +79,32 @@ void UDIHaulHands::Local()
 		LocalTow(PC, K);
 		return;
 	}
-	// Looking at her tail's corner (the crank or the hydraulic lever).
+	// Looking at her control box on her side: its green UP button or its red DOWN one, whichever they look at.
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
 	const FVector To = Near->ControlAt() - Eye;
 	if (To.Size() > 350.f || FVector::DotProduct(To.GetSafeNormal(), View.Vector()) < 0.6f) return;
 	Aim = Near;
+	const bool bDownButton = FVector::DotProduct((Near->ButtonAt(true) - Eye).GetSafeNormal(), View.Vector()) >
+		FVector::DotProduct((Near->ButtonAt(false) - Eye).GetSafeNormal(), View.Vector());
 	const FString Use = FDIPrompts::Key(EDIKey::Work);
 	const float O = Near->Open();
 	const bool bMoving = Near->Wanted() ? O < 0.999f : O > 0.001f;
+	// (Already going that way, or there: the button does nothing.)
+	const bool bThatWay = bDownButton == Near->Wanted();
+	const TCHAR* How = Near->Powered() ? TEXT(" (hydraulic)") : TEXT("");
 	FString Line;
-	if (bMoving) Line = FString::Printf(TEXT("Her ramps are %s (%.0f %%)   %s: %s"), Near->Wanted() ? TEXT("going down") : TEXT("folding up"), O * 100.f, *Use, Near->Wanted() ? TEXT("fold them up") : TEXT("let them down"));
-	else if (Near->Wanted()) Line = FString::Printf(TEXT("%s: fold her ramps up%s"), *Use, Near->Powered() ? TEXT(" (hydraulic)") : TEXT(" (wind the crank)"));
-	else Line = FString::Printf(TEXT("%s: let her ramps down%s"), *Use, Near->Powered() ? TEXT(" (hydraulic)") : TEXT(" (wind the crank)"));
+	if (bThatWay && bMoving) Line = FString::Printf(TEXT("Ramps %s (%.0f %%)"), bDownButton ? TEXT("going DOWN") : TEXT("going UP"), O * 100.f);
+	else if (bThatWay) Line = FString::Printf(TEXT("Ramps %s   (the %s button: ramps %s)"), bDownButton ? TEXT("down") : TEXT("up"), bDownButton ? TEXT("green") : TEXT("red"), bDownButton ? TEXT("UP") : TEXT("DOWN"));
+	else Line = FString::Printf(TEXT("%s: %s button, ramps %s%s"), *Use, bDownButton ? TEXT("red DOWN") : TEXT("green UP"), bDownButton ? TEXT("down") : TEXT("up"), How);
 	if (Near->Wanted() && !bMoving && !Near->Loaded()) Line += TEXT("\nWinch a truck up: her winch hook on the truck's front tow point, at the ramps' foot, then wind in");
 	K->ClaimAim(FMath::Max(1.f, float(To.Size()) - 40.f), TEXT("ramps"));
 	K->SetPrompt(Line);
 	if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work))
 	{
 		K->TakeWorkPress(TEXT("ramps"));
-		ServerToggle(Near);
+		if (!bThatWay) ServerToggle(Near);
 	}
 }
 

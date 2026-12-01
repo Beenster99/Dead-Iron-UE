@@ -68,6 +68,11 @@ snatches; pulled too hard it frays, then parts. A plank spans a hollow, gives gr
 soft ground and cracks over its strength. The shovel takes spadefuls out of the dig map and throws
 them aside. Nothing here decides that a truck comes free: the truck model does.
 
+The Carrier's and the Surveyor's own winch works her deck or jib at the back. The drum drawn in every
+truck's front bumper is a working winch on them too: their second winch slot (`rearWinch` with `front` 1,
+`RecoverySpec::SecondAtFront`), with its hook on a rest at the bumper (0.8.0, the person: "there is no
+towing winch hook on this truck"). A winch's hook at home points on from its fairlead past its rest.
+
 Kit that no truck's loadout had (a shovel or plank bought from the shop, one off a shelf, one out of a
 saved game or the backpack) joins the kit when a player takes it in hand (`RecoveryWorld::AdoptKit`,
 `UDIRecoverySubsystem::Adopt`): held by them and belonging to no truck. Before this, such a shovel had no

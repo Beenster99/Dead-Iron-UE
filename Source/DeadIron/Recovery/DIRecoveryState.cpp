@@ -296,8 +296,10 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
 			D->Second->SetVisibility(false);
 			const FVector Up = T->GetActorUpVector();
-			// (A rear winch's hook points away from her tail.)
-			const FVector Nose = FVector::VectorPlaneProject(T->DesignFrame().GetUnitAxis(EAxis::Y) * (W.Which ? 1.0 : -1.0), Up).GetSafeNormal();
+			// (It points on from the fairlead past its rest: out at her nose for a front winch, away from her tail
+			// for a rear one, along her deck for the Carrier's deck winch.)
+			FVector Nose = FVector::VectorPlaneProject(Rest - From, Up).GetSafeNormal();
+			if (Nose.IsNearlyZero()) Nose = FVector::VectorPlaneProject(T->DesignFrame().GetUnitAxis(EAxis::Y) * (W.Which ? 1.0 : -1.0), Up).GetSafeNormal();
 			D->Hook->SetWorldLocationAndRotation(Rest, FRotationMatrix::MakeFromXZ(Nose.IsNearlyZero() ? T->GetActorForwardVector() : Nose, Up).ToQuat());
 			D->Hook->SetVisibility(true);
 		}

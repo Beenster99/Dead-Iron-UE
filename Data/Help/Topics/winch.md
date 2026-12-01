@@ -4,7 +4,7 @@ title: The winch and hook
 section: Recovery
 order: 1
 keys: H, U, Y, 1, Mouse wheel
-keywords: winch, cable, hook, wind in, pay out, pull, stuck, bogged, tow, towing, tree, post, anchor, clutch, control box, right a truck, rescue
+keywords: winch, cable, hook, wind in, pay out, pull, stuck, bogged, tow, towing, tree, post, anchor, clutch, control box, right a truck, rescue, bumper winch, front winch, carrier winch hook, surveyor winch, no hook, second hook
 covers: Docs/Recovery.md
 ---
 A truck with a winch can pull herself out, pull another truck, or right one lying on her side. A **Left mouse** click (a controller's **A**) does whatever fits what you look at; the prompt under the dot says what. **H** does the same.
@@ -26,6 +26,7 @@ Look for the red hook hanging on her front bumper, the cable running into the wi
 - **U** (hold) beside her winch does the same as the lever pushed back: the winch winds in. **Y** pays out. Let go and it stops.
 - In the driving seat, **U** and **Y** work her own winch.
 - A truck with the rear winch upgrade has a second hook at her tail, worked the same way from beside her tail ([[recovery-gear]]).
+- The **Carrier** and the **Surveyor** have two winches as they come. Their own winch works the deck or the jib at the back, and the winch on the front bumper has its own hook on a rest at the bumper. The prompt there says "take her bumper winch's hook". **U** and **Y** beside the bumper wind it in and pay it out. In the seat, **U** and **Y** work it while its hook is out and the other one is home.
 - The winch is driven by her engine: more revs wind faster. Set the hand throttle (**]**) to hold them ([[driving]]).
 
 > At its limit the winch's clutch slips and the cable creeps back out, so the winch alone can't always shift her. Drive her wheels gently as it pulls.

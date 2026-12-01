@@ -403,7 +403,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	switch (Aim.What)
 	{
 	case EAim::Hook:
-		Lines.Add(Use + (Aim.End ? TEXT(": take her rear winch's hook") : TEXT(": take her hook")));
+		Lines.Add(Use + (!Aim.End ? TEXT(": take her hook") : R->SecondAtFront(Aim.Truck) ? TEXT(": take her bumper winch's hook") : TEXT(": take her rear winch's hook")));
 		if (bH) ServerTakeHook(Aim.Truck, uint8(Aim.End));
 		break;
 	case EAim::Point:

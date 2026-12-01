@@ -646,21 +646,23 @@
   "drain": 0.0025
  },
  "rearWinch": {
-  "on": 0,
+  "about": "Her bumper's winch (0.8.0: her own winch works her deck or jib at the back, so the drum on her bumper is her second winch, always on; the rear winch upgrade isn't for her). As the Ranger's front winch.",
+  "on": 1,
+  "front": 1,
   "fairlead": [
    0,
-   0.556,
-   4.7
+   1,
+   -3.3
   ],
   "hookRest": [
    0,
-   0.556,
-   4.85
+   1,
+   -3.45
   ],
-  "maxCable": 30,
-  "speed": 0.18,
+  "maxCable": 45,
+  "speed": 0.22,
   "speedRpm": 1000,
-  "pull": 90000
+  "pull": 80000
  },
  "towPoints": {
   "front": [

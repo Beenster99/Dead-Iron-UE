@@ -237,6 +237,10 @@ The ground anchor goes with the Thane's recovery spade in V5.
 
 ### The rear winch (V5)
 
+(0.8.0) Not for the Carrier or the Surveyor (`notOn`): their own winch works the deck or jib at the back,
+so their second winch slot is their bumper winch, always on (`rearWinch.front` 1 in Data/Sim/Vehicles,
+`RecoverySpec::SecondAtFront`). The person found the Carrier's bumper drum had no hook.
+
 `rearWinch` (£1,100, 90 kg, needs an engine, slot `rearWinch`) is a second winch slung under her tail,
 with its own cable and hook, on every kind with an engine. Its model (`recovery_models.py` `rear_winch`)
 sits inboard of her rear bumper face, below its middle (offset [0, -0.235, 0.13], size [0.7, 0.23, 0.24]

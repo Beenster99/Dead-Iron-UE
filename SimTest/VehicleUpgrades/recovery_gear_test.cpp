@@ -265,6 +265,30 @@ int main()
 		SIMTEST_CHECK(Hers == Base, "she is back to her four (the broken one among them)");
 	}
 
+	SIMTEST_SECTION("Every truck with a winch drum on her bumper has a hook there (0.8.0: the Carrier had none)");
+	{
+		// Every kind that wears the shared front bumper (its drum and fairlead drawn in it) and has an engine.
+		for (const char* K : {"ranger", "scout", "wayfarer", "drover", "colossus", "thane", "carrier", "surveyor"})
+		{
+			Tuned T;
+			if (!Tune(B, K, {}, World, T)) { SIMTEST_CHECK(false, (std::string(K) + " tunes").c_str()); continue; }
+			const DeadIronSim::WinchSpec* Front = nullptr;
+			if (T.Rec.Winch.Has && T.Rec.Winch.Fairlead.z < -1) Front = &T.Rec.Winch;
+			else if (T.Rec.HasRear && T.Rec.SecondAtFront && T.Rec.RearWinch.Fairlead.z < -1) Front = &T.Rec.RearWinch;
+			SIMTEST_CHECK(Front && Front->HookRest.z < Front->Fairlead.z, (std::string("the ") + K + " has a winch at her nose, its hook on a rest ahead of the fairlead").c_str());
+		}
+		for (const char* K : {"carrier", "surveyor"})
+		{
+			Tuned T;
+			Tune(B, K, {}, World, T);
+			SIMTEST_CHECK(T.Rec.Winch.Fairlead.z > 0 && T.Rec.HasRear && T.Rec.SecondAtFront, (std::string("the ") + K + "'s own winch works her deck or jib, her bumper winch is her second").c_str());
+			Points P;
+			P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json");
+			const FitResult F = Fits(*B.Find("rearWinch"), K, P, true);
+			SIMTEST_CHECK(!F && F.Why.find("second winch") != std::string::npos, (std::string("the rear winch upgrade isn't for the ") + K + ": \"" + F.Why + "\"").c_str());
+		}
+	}
+
 	SIMTEST_SECTION("A rear winch: a second hook at her tail, worked at the same time as her front one");
 	{
 		Tuned Own, Rear;

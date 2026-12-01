@@ -20,13 +20,13 @@ empty, and her tail cuts inside the truck's track on a tight bend.
 ## Loading a truck
 
 1. Stop on level ground with room behind her.
-2. Go to her tail's right corner, look at it with empty hands and click **Left mouse** (a controller's
-   **A**): her ramps go down.
+2. Go to the yellow ramp control box on her right side, just ahead of her tail. Look at its red **DOWN**
+   button with empty hands and click **Left mouse** (a controller's **A**): her slatted ramps go down.
 3. Get the dead truck's nose to the foot of the ramps, about in line with her.
 4. Take the hook from the front of her deck back to the dead truck's front tow point.
 5. With the towing truck's engine running, wind in at her control box: her drum turns off the truck's
    engine. Standing on her own, it won't turn.
-6. The ramps take the truck up to the front of the deck. Click the corner again to fold them up.
+6. The ramps take the truck up to the front of the deck. Click the box's green **UP** button to fold them up.
 
 She takes up to **60 tonnes**, but not a tracked machine.
 

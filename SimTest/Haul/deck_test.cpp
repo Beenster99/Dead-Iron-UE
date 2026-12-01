@@ -222,6 +222,20 @@ int main()
 		HaulSpec R;
 		SIMTEST_CHECK(HaulSpec::LoadFile("Data/Sim/Vehicles/ranger.json", R, &Err) && !R.Deck.Has, "a Ranger has none");
 	}
+	// Her ramps' control box (0.8.0, the person: "the buttons to put these up and down needs to be more
+	// obvious and mounted on the side"): on her right side, at hand height, just ahead of her tail, where the
+	// ramps standing up behind her tail never reach it. The Sixty's the same.
+	for (const char* Kind : {"carrier", "sixty"})
+	{
+		HaulSpec K;
+		SIMTEST_CHECK(HaulSpec::LoadFile(std::string("Data/Sim/Vehicles/") + Kind + ".json", K, &Err) && K.Deck.Has, "a deck");
+		const V3 C = K.Deck.ControlAt();
+		std::printf("  %s: ramp control box at [%.2f, %.2f, %.2f], hinge at %.2f\n", Kind, C.x, C.y, C.z, K.Deck.HingeZ);
+		SIMTEST_CHECK(K.Deck.HasControl, "her deck says where her ramp control box is (deck control)");
+		SIMTEST_CHECK(C.x > 1.0, "the box on her right side, not in her middle");
+		SIMTEST_CHECK(C.y > 0.7 && C.y < 1.3, "the box at hand height");
+		SIMTEST_CHECK(C.z < K.Deck.HingeZ - 0.15 && C.z > K.Deck.HingeZ - 1.0, "the box just ahead of her tail, clear of her ramps");
+	}
 
 	// ---- a dead Ranger winched up and home ----
 	{

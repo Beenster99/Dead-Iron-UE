@@ -86,6 +86,8 @@ public:
 	// (Which: 0 her own winch at her nose, 1 the rear winch upgrade's at her tail. False if she has none.)
 	bool Fairlead(const ADITruck* T, FVector& Out, int32 Which = 0);
 	bool HookRest(const ADITruck* T, FVector& Out, int32 Which = 0);
+	// Her second winch (slot 1) is on her front bumper, not at her tail: the Carrier and the Surveyor (RecoverySpec::SecondAtFront).
+	bool SecondAtFront(const ADITruck* T);
 	bool TowPoint(const ADITruck* T, int32 Point, FVector& Out);
 	// Where her kit is taken from and put back (her tail, at waist height).
 	bool KitBox(const ADITruck* T, FVector& Out);

@@ -62,6 +62,11 @@ struct RecoverySpec
 	// her design frame (+z her tail), and its pull, speed and cable. The rest of it is a plain drum's.
 	bool HasRear = false;
 	WinchSpec RearWinch;
+	// (0.8.0, the person: "there is no towing winch hook on this truck") The Carrier's and the Surveyor's own
+	// winch works her deck or her jib at the back, but her bumper has a winch drum like every other truck's:
+	// that one is her second winch, always on (`rearWinch.front` 1, its fairlead and hook rest at her nose),
+	// so the rear winch upgrade isn't for her.
+	bool SecondAtFront = false;
 	// Kit she carries over her kind's loadout (vehicle upgrades: plank mounts), by Dead Iron's kit names.
 	std::map<std::string, int> ExtraKit;
 	int Point(const std::string& Name) const; // index, or -1
