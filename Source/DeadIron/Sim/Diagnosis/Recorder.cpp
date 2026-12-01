@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <utility>
 
 #include "Fix/Service.h"
@@ -34,6 +35,32 @@ const char* TestOnHer(const std::string& Check)
 		{"tyres-look", "The foot pump's gauge on every tyre of hers in turn."},
 		{"plug-look", "Take her spark plugs out (the torque wrench) and look at each in your hand."},
 		{"glow-test", "A burnt-out glow plug out of her says so; the meter across them is up to you."},
+		// (The engine's, stage D3: Docs/EngineFaults.md "The tests".)
+		{"spark-coil", "Bonnet up: the spark tester on a plug lead (or her coil's) a moment while she's cranked."},
+		{"timing-light", "Bonnet up: the timing light on her distributor a moment, running."},
+		{"oil-gauge", "Bonnet up: the test oil gauge on her oil pump (or filter, or relief valve) a moment, running."},
+		{"compression", "Bonnet up: the compression tester on her cylinder head (a plug or injector out) a moment."},
+		{"listen-bottom", "Bonnet up: the listening rod on her block a moment, running."},
+		{"listen-top", "Bonnet up: the listening rod on her cylinder head a moment, running."},
+		{"listen-pump", "Bonnet up: the listening rod on her water pump a moment, running."},
+		{"listen-exhaust", "A hand at her exhaust's tail a moment, running."},
+		{"hose-feel", "Bonnet up: the thermometer on her top or bottom hose a moment."},
+		{"radiator-bubbles", "Bonnet up: look in her radiator's neck a moment, running."},
+		{"belt-give", "Bonnet up: a thumb on her fan belt a moment."},
+		{"hose-look", "Bonnet up: look along her hoses a moment."},
+		{"intake-look", "Bonnet up: look along her intake hose a moment."},
+		{"crack-flow", "Bonnet up: the spanner on her fuel line a moment, cranking."},
+		{"points-look", "Bonnet up: the feeler gauges in her points (cap and rotor off) a moment."},
+		{"condenser-test", "Bonnet up: the multimeter on her condenser a moment, or take it off and look at it."},
+		{"air-filter-look", "Take her air filter off and look at it in your hand."},
+		{"gauze-look", "Take her tank's gauze out and look at it in your hand."},
+		{"oil-filter-look", "Take her oil filter off and look at it in your hand."},
+		{"relief-look", "Take her oil pressure relief valve out and look at it in your hand."},
+		{"oil-pump-look", "Take her oil pump off and look at it in your hand."},
+		{"carb-strip", "Take her carburettor off and look inside it in your hand."},
+		{"dist-look", "Take her distributor cap and rotor arm off and look at each in your hand."},
+		{"lead-look", "Take her plug leads off and look at each in your hand."},
+		{"injector-bench", "Take her injectors out and look at each in your hand."},
 	};
 	for (const auto& W : Ways)
 		if (Check == W.first) return W.second;
@@ -52,7 +79,105 @@ std::vector<Recorded> ReadAt(const std::string& Place, const Bench& Now)
 	else if (Place == "starter") Observe("starter-damp", Now, Out);
 	else if (Place == "tank") Observe("tank", Now, Out);
 	else if (Place == "tyres") Observe("tyres-look", Now, Out);
+	else
+	{
+		// The engine's (D3): each place one check.
+		static const std::pair<const char*, const char*> Engine[] = {
+			{"spark", "spark-coil"}, {"timing", "timing-light"}, {"oilgauge", "oil-gauge"}, {"compression", "compression"},
+			{"listen-bottom", "listen-bottom"}, {"listen-top", "listen-top"}, {"listen-pump", "listen-pump"}, {"exhaust", "listen-exhaust"},
+			{"thermometer", "hose-feel"}, {"radneck", "radiator-bubbles"}, {"belt", "belt-give"}, {"hoses", "hose-look"},
+			{"intake", "intake-look"}, {"crack", "crack-flow"}, {"feeler", "points-look"}, {"condenser", "condenser-test"},
+		};
+		for (const auto& E : Engine)
+			if (Place == E.first) Observe(E.second, Now, Out);
+	}
 	return Out;
+}
+
+const char* PartTest(const std::string& Tool, const std::string& Slot)
+{
+	auto Stem = [&](const char* S) { return Slot.rfind(S, 0) == 0; };
+	if (Tool == "sparkTester" && (Stem("lead") || Stem("plug") || Slot == "coil" || Slot == "distCap")) return "spark";
+	if (Tool == "timingLight" && (Slot == "distributor" || Slot == "engine" || Slot == "fan")) return "timing";
+	if (Tool == "oilGauge" && (Slot == "oilPump" || Slot == "oilFilter" || Slot == "reliefValve")) return "oilgauge";
+	if (Tool == "compressionTester" && (Slot == "cylinderHead" || Stem("plug") || Stem("glow") || Stem("injector"))) return "compression";
+	if (Tool == "listeningRod")
+	{
+		if (Slot == "engine" || Slot == "sump") return "listen-bottom";
+		if (Slot == "cylinderHead" || Slot == "rockerCover") return "listen-top";
+		if (Slot == "waterPump") return "listen-pump";
+		if (Slot == "exhaust") return "exhaust";
+	}
+	if (Tool == "thermometer" && (Slot == "hoseTop" || Slot == "hoseBottom" || Slot == "thermostat" || Slot == "radiator")) return "thermometer";
+	if (Tool == "spanner" && Slot == "fuelLine") return "crack";
+	if (Tool == "feelerGauges" && (Slot == "points" || Slot == "distributor")) return "feeler";
+	if (Tool == "multimeter" && Slot == "condenser") return "condenser";
+	if (Tool.empty())
+	{
+		if (Slot == "exhaust") return "exhaust";
+		if (Slot == "radiator") return "radneck";
+		if (Slot == "fanBelt") return "belt";
+		if (Slot == "hoseTop" || Slot == "hoseBottom") return "hoses";
+		if (Slot == "intakeHose") return "intake";
+	}
+	return nullptr;
+}
+
+bool EnginePartWatch::Out(const VehicleSpec& Spec, const std::string& Slot, const std::function<double(const char*)>& FaultOf, std::vector<Recorded>& Out)
+{
+	auto Has = [&](const char* F) { return FaultOf(F) > 0.3; };
+	auto Look = [&](const char* Check, const char* Fault, const char* Bad, const char* Good) {
+		Out.push_back({Check, Has(Fault) ? Bad : Good});
+		return true;
+	};
+	if (Slot == "airFilter") return Look("air-filter-look", "clogged", "clogged", "clean");
+	if (Slot == "intakeHose") return Look("intake-look", "split", "split", "sound");
+	if (Slot == "tankGauze") return Look("gauze-look", "blocked", "blocked", "clean");
+	if (Slot == "oilFilter") return Look("oil-filter-look", "blocked", "blocked", "clean");
+	if (Slot == "reliefValve") return Look("relief-look", "stuck", "stuck", "free");
+	if (Slot == "oilPump") return Look("oil-pump-look", "worn", "worn", "good");
+	if (Slot == "condenser") return Look("condenser-test", "failed", "failed", "good");
+	// (Not the points: dirty points are the distributor's fault, not the points' own; the feeler gauges in
+	// them on her say.)
+	if (Slot == "carburettor")
+	{
+		Out.push_back({"carb-strip", Has("gummed") ? "gummed" : Has("jet") ? "jet-blocked" : Has("float") ? "float-stuck" : "clean"});
+		return true;
+	}
+	if (Slot == "distCap" || Slot == "rotor")
+	{
+		const bool bCap = Slot == "distCap";
+		if (Has("cracked"))
+		{
+			Out.push_back({"dist-look", bCap ? "cap-cracked" : "rotor-cracked"});
+			return true;
+		}
+		(bCap ? bCapClean : bRotorClean) = true;
+		if (!bCapClean || !bRotorClean) return false;
+		Out.push_back({"dist-look", "good"});
+		return true;
+	}
+	// One of a row, one a cylinder: bad says so at once, all out clean says good.
+	const int N = std::max(1, Spec.Engine.Cylinders);
+	auto Row = [&](const char* StemName, const char* Fault, const char* Check, const char* Bad, std::vector<bool>& Clean) {
+		const std::string Stem(StemName);
+		if (Slot.size() <= Stem.size() || Slot.compare(0, Stem.size(), Stem) != 0) return false;
+		const int c = std::atoi(Slot.c_str() + Stem.size());
+		if (c < 0 || c >= N) return false;
+		if (Has(Fault))
+		{
+			Out.push_back({Check, Bad});
+			return true;
+		}
+		if (int(Clean.size()) != N) Clean.assign(size_t(N), false);
+		Clean[size_t(c)] = true;
+		if (std::find(Clean.begin(), Clean.end(), false) != Clean.end()) return false;
+		Out.push_back({Check, "good"});
+		return true;
+	};
+	if (Row("lead", "bad", "lead-look", "bad", Leads)) return true;
+	if (Row("injector", "dribble", "injector-bench", "dribbles", Injectors)) return true;
+	return false;
 }
 
 Recorded Bled(DeadIronFix::EBleed Last) { return {"bleed", BleedAnswer(Last)}; }

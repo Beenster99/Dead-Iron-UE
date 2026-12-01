@@ -269,6 +269,10 @@ public:
 	const UStaticMeshComponent* TurnHeadMesh() const { return TurnHead; }
 	// The bolt the torque wrench or screwdriver points at now (the checks).
 	int32 AimedBolt() const { return Aimed.Bolt; }
+	// The owner's machine: the part on a truck you look at now (null / None: none). The fault-finding board's
+	// tests read it (Diagnosis/DIDiagnosisHands: a test tool held on one of her parts).
+	UDITeardownComponent* AimedTruck() const { return Aim.Truck.Get(); }
+	FName AimedPart() const { return Aim.Truck.IsValid() ? Aim.Part : NAME_None; }
 private:
 	// Carrying a part, as Torque Shed (walker.gd carry_reach) and as every held thing (Gear/DICarryPlace):
 	// where it goes down is shown as a square on the floor, arm's length plus a reach ahead (or where you

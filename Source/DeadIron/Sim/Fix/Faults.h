@@ -90,6 +90,16 @@ bool ConditionFits(const std::string& Condition, const VehicleSpec& Kind);
 // condition is unknown (she is left healthy).
 bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::string& Condition, const Random& R);
 
+// (D3) The conditions the parts book's "Won't run" picks from ("random"), and the small running troubles a
+// rough runner ("neglected") has RoughChance of being found with one of. Docs/EngineFaults.md.
+const std::vector<std::string>& WontRunConditions();
+// How many of Faults() are fault-finding stage D3's engine faults (EngineFaults.inl).
+size_t EngineFaultCount();
+const std::vector<std::string>& RoughConditions();
+constexpr double RoughChance = 0.6;
+// "random" (or empty): one of WontRunConditions her kind can have, by R; any other condition as it is.
+std::string PickCondition(const std::string& Condition, const VehicleSpec& Kind, const Random& R);
+
 // The faults she has now, by id (for the tests and the host's log; the game never names them).
 std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const FixSpec& S);
 

@@ -26,6 +26,7 @@
 #include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
+#include "Sim/Fix/EngineTests.h"
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
@@ -39,9 +40,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogDIFixTruck, Log, All);
 namespace DIFixComponentDetail
 {
 using DeadIronSim::V3;
-
-// The yard's three starting faults (Dead Iron's first slice).
-const TCHAR* YardConditions[] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop")};
 
 bool UnderBonnet(EDIServicePoint P)
 {
@@ -399,6 +397,13 @@ void UDIFixComponent::HostPublish()
 	V.bCranking = S->Engine.Cranking;
 	V.Rough = FMath::RoundToFloat(float(S->Engine.Rough) * 20.f) / 20.f;
 	V.Temp = FMath::RoundToFloat(float(S->Systems.Temp));
+	if (S->Spec)
+	{
+		const DeadIronSim::FFaultNoise N = DeadIronFix::FaultNoises(*S->Spec, *S);
+		auto Q = [](double X) { return FMath::RoundToFloat(float(X) * 20.f) / 20.f; };
+		V.NoiseKnock = Q(N.Knock), V.NoiseTap = Q(N.Tap), V.NoiseWhine = Q(N.Whine);
+		V.NoiseSlip = Q(N.Slip), V.NoiseHiss = Q(N.Hiss), V.NoisePuff = Q(N.Puff);
+	}
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
 	V.SmokeBlack = FMath::RoundToFloat(float(Sm.Black) * 50.f) / 50.f;
@@ -672,7 +677,10 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 	UDIFixSubsystem* Sub = UDIFixSubsystem::Get(this);
 	if (!S || !F || !K || !Sub) return TEXT("not ready");
 	FString C = InCondition;
-	if (C.IsEmpty() || C == TEXT("random")) C = YardConditions[FMath::Clamp(int32(Sub->Random() * 3.0), 0, 2)];
+	// A won't-run (random): one of the faults that stop her starting that her kind can have (D3: the engine's too,
+	// not only Dead Iron's yard three; Sim/Fix PickCondition, Docs/EngineFaults.md).
+	if (C.IsEmpty() || C == TEXT("random"))
+		C = UTF8_TO_TCHAR(DeadIronFix::PickCondition("random", K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec(), [Sub]() { return Sub->Random(); }).c_str());
 	if (!DeadIronFix::ConditionFits(std::string(TCHAR_TO_UTF8(*C)), K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec()))
 		return FString::Printf(TEXT("can't be found '%s' (not a condition her kind can have yet)"), *C);
 	if (BoosterItem)

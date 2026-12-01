@@ -117,7 +117,7 @@ int main()
 
 	SIMTEST_SECTION("The fault list and the conditions");
 	{
-		SIMTEST_CHECK(Faults().size() - RunningGearFaults().size() == 50, "50 faults: Dead Iron's 28, the damp starter, burnt glow plugs, D3L's six oil leaks and the special machines' 14 (and D4's running gear: gear_faults_test)");
+		SIMTEST_CHECK(Faults().size() - RunningGearFaults().size() - EngineFaultCount() == 50, "50 faults: Dead Iron's 28, the damp starter, burnt glow plugs, D3L's six oil leaks and the special machines' 14 (and D3's engine faults: engine_chart_test; D4's running gear: gear_faults_test)");
 		SIMTEST_CHECK(FaultById("seizedStop") && FaultById("seizedStop")->Needs == 1, "the seized stop lever is a quick fix");
 		SIMTEST_CHECK(ConditionFits("batteries", R.Spec) && ConditionFits("fuel", R.Spec) && ConditionFits("stop", R.Spec), "the yard's three conditions fit the Ranger");
 		SIMTEST_CHECK(!ConditionFits("coil", R.Spec), "a diesel has no coil");
@@ -378,7 +378,7 @@ int main()
 		Rig P;
 		if (SIMTEST_CHECK(P.Load("scout"), "the Scout's numbers load"))
 		{
-			SIMTEST_CHECK(ConditionFits("plugs", P.Spec) && !ConditionFits("glow", P.Spec) && !ConditionFits("coil", P.Spec), "the Scout can have fouled plugs; no glow plugs; her coil isn't dealt yet");
+			SIMTEST_CHECK(ConditionFits("plugs", P.Spec) && !ConditionFits("glow", P.Spec) && ConditionFits("coil", P.Spec), "the Scout can have fouled plugs and a dead coil (Docs/EngineFaults.md); no glow plugs");
 			SIMTEST_CHECK(ConditionFits("stop", P.Spec) && ConditionFits("abandoned", P.Spec), "no stop lever on a petrol engine: fouled plugs stand in (a wreck of a Scout too)");
 			P.New("plugs");
 			int Fouled = 0;

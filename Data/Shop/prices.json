@@ -571,7 +571,25 @@
      "price": 12
     }
    }
-  }
+  },
+  "airFilter": {"name": "Air filter", "variants": {"light": {"kg": 2.0, "price": 18}, "heavy": {"kg": 3.5, "price": 30}}},
+  "intakeHose": {"name": "Intake hose", "variants": {"any": {"kg": 0.5, "price": 6}}},
+  "oilPump": {"name": "Oil pump", "variants": {"light": {"kg": 3.5, "price": 45}, "heavy": {"kg": 4.5, "price": 70}}},
+  "reliefValve": {"name": "Oil pressure relief valve", "variants": {"any": {"kg": 0.3, "price": 8}}},
+  "tankGauze": {"name": "Tank gauze", "variants": {"any": {"kg": 0.6, "price": 10}}},
+  "fuelLine": {"name": "Fuel line", "variants": {"any": {"kg": 0.9, "price": 8}}},
+  "injector": {"name": "Injector", "variants": {"diesel": {"kg": 0.35, "price": 30}}},
+  "thermostat": {"name": "Thermostat", "variants": {"any": {"kg": 0.9, "price": 9}}},
+  "waterPump": {"name": "Water pump", "variants": {"light": {"kg": 3.0, "price": 40}, "heavy": {"kg": 3.5, "price": 60}}},
+  "fanBelt": {"name": "Fan belt", "variants": {"light": {"kg": 0.2, "price": 6}, "heavy": {"kg": 0.25, "price": 9}}},
+  "hose": {"name": "Radiator hose", "variants": {"light": {"kg": 0.5, "price": 7}, "heavy": {"kg": 0.7, "price": 10}}},
+  "distributor": {"name": "Distributor", "variants": {"petrol": {"kg": 1.6, "price": 40}}},
+  "condenser": {"name": "Condenser", "variants": {"petrol": {"kg": 0.06, "price": 4}}},
+  "points": {"name": "Contact points", "variants": {"petrol": {"kg": 0.03, "price": 4}}},
+  "rotor": {"name": "Rotor arm", "variants": {"petrol": {"kg": 0.02, "price": 3}}},
+  "distCap": {"name": "Distributor cap", "variants": {"petrol": {"kg": 0.18, "price": 8}}},
+  "coil": {"name": "Ignition coil", "variants": {"petrol": {"kg": 1.2, "price": 18}}},
+  "lead": {"name": "Plug lead", "variants": {"petrol": {"kg": 0.05, "price": 2}}}
  },
  "kinds": {
   "ranger": {
@@ -616,7 +634,19 @@
     "trackRodEnd": "trackRodEnd heavy",
     "steeringBox": "steeringBox heavy",
     "damper": "damper heavy",
-    "shackle": "shackle heavy"
+    "shackle": "shackle heavy",
+    "airFilter": "airFilter heavy",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump heavy",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump heavy",
+    "fanBelt": "fanBelt heavy",
+    "hoseTop": "hose heavy",
+    "hoseBottom": "hose heavy"
    }
   },
   "surveyor": {
@@ -661,7 +691,19 @@
     "trackRodEnd": "trackRodEnd heavy",
     "steeringBox": "steeringBox heavy",
     "damper": "damper heavy",
-    "shackle": "shackle heavy"
+    "shackle": "shackle heavy",
+    "airFilter": "airFilter heavy",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump heavy",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump heavy",
+    "fanBelt": "fanBelt heavy",
+    "hoseTop": "hose heavy",
+    "hoseBottom": "hose heavy"
    }
   },
   "carrier": {
@@ -706,7 +748,19 @@
     "trackRodEnd": "trackRodEnd heavy",
     "steeringBox": "steeringBox heavy",
     "damper": "damper heavy",
-    "shackle": "shackle heavy"
+    "shackle": "shackle heavy",
+    "airFilter": "airFilter heavy",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump heavy",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump heavy",
+    "fanBelt": "fanBelt heavy",
+    "hoseTop": "hose heavy",
+    "hoseBottom": "hose heavy"
    }
   },
   "drover": {
@@ -751,7 +805,19 @@
     "trackRodEnd": "trackRodEnd heavy",
     "steeringBox": "steeringBox heavy",
     "damper": "damper heavy",
-    "shackle": "shackle heavy"
+    "shackle": "shackle heavy",
+    "airFilter": "airFilter heavy",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump heavy",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump heavy",
+    "fanBelt": "fanBelt heavy",
+    "hoseTop": "hose heavy",
+    "hoseBottom": "hose heavy"
    }
   },
   "colossus": {
@@ -796,7 +862,19 @@
     "trackRodEnd": "trackRodEnd heavy",
     "steeringBox": "steeringBox heavy",
     "damper": "damper heavy",
-    "shackle": "shackle heavy"
+    "shackle": "shackle heavy",
+    "airFilter": "airFilter heavy",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump heavy",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump heavy",
+    "fanBelt": "fanBelt heavy",
+    "hoseTop": "hose heavy",
+    "hoseBottom": "hose heavy"
    }
   },
   "scout": {
@@ -846,7 +924,25 @@
     "trackRodEnd": "trackRodEnd light",
     "steeringBox": "steeringBox light",
     "damper": "damper light",
-    "shackle": "shackle light"
+    "shackle": "shackle light",
+    "airFilter": "airFilter light",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump light",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump light",
+    "fanBelt": "fanBelt light",
+    "hoseTop": "hose light",
+    "hoseBottom": "hose light",
+    "distributor": "distributor petrol",
+    "condenser": "condenser petrol",
+    "points": "points petrol",
+    "rotor": "rotor petrol",
+    "distCap": "distCap petrol",
+    "coil": "coil petrol",
+    "lead": "lead petrol"
    }
   },
   "wayfarer": {
@@ -891,7 +987,19 @@
     "trackRodEnd": "trackRodEnd light",
     "steeringBox": "steeringBox light",
     "damper": "damper light",
-    "shackle": "shackle light"
+    "shackle": "shackle light",
+    "airFilter": "airFilter light",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump light",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump light",
+    "fanBelt": "fanBelt light",
+    "hoseTop": "hose light",
+    "hoseBottom": "hose light"
    }
   },
   "thane": {
@@ -945,6 +1053,13 @@
   "pump": 6,
   "dispersant": 2,
   "torch": 3,
+  "oilGauge": 14,
+  "sparkTester": 4,
+  "timingLight": 16,
+  "feelerGauges": 3,
+  "compressionTester": 15,
+  "listeningRod": 4,
+  "thermometer": 6,
   "rag": 1,
   "degreaser": 4,
   "jerry": 5,

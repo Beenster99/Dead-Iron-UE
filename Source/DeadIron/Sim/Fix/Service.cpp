@@ -243,6 +243,20 @@ double DipstickMark(const TruckState& T) { return T.IsGone("engine") ? 0 : Servi
 
 double CoolantLevel(const TruckState& T) { return ServiceDetail::HasRadiator(T) ? ServiceDetail::Clamp01(T.Systems.Coolant) : 0; }
 
+// (D3) Black smoke from a dribbling injector or a flooding carburettor; white steam from a blown head gasket.
+double EngineFaultSmokeBlack(const FixSpec& S, const TruckState& T)
+{
+	const auto& K = *S.Truck;
+	double B = 0;
+	for (int c = 0; c < K.Engine.Cylinders; c++) B = std::max(B, DeadIronSim::InjectorDribble(K, T, c));
+	B = std::max(B, T.FaultIn("carburettor", "float") * (K.Engine.Petrol ? 1.0 : 0.0));
+	return 0.55 * ServiceDetail::Clamp01(B) * (0.5 + 0.5 * ServiceDetail::Clamp01(T.Engine.Fuel * 2));
+}
+double EngineFaultSmokeWhite(const FixSpec& S, const TruckState& T)
+{
+	return DeadIronSim::GasketBetween(*S.Truck, T) >= 0 ? 0.5 : 0.0;
+}
+
 Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
 {
 	const auto& K = *S.Truck;
@@ -273,11 +287,14 @@ Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
 		const double Steady = x * x * (3 - 2 * x);
 		Air = std::min(1.0, (1 + B.Gain * e.Turbo * e.Turbo) / (1 + B.Gain * Steady));
 	}
+	// (D3: a clogged air filter chokes her too, Docs/EngineFaults.md.)
+	Air *= DeadIronSim::AirShare(K, T);
 	const double Unburnt = std::max(0.0, e.Fuel - Air);
 	const double From = 0.8 - O.Early * Old;
 	const double Black = std::max({ServiceDetail::Clamp01((e.Fuel - From) / 0.2) * Lug * (O.Sound + (1 - O.Sound) * Old) * Kind,
-		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff});
-	return {White, Black};
+		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff, EngineFaultSmokeBlack(S, T)});
+	// (D3: a blown head gasket's steam.)
+	return {std::max(White, EngineFaultSmokeWhite(S, T)), Black};
 }
 
 EOut DrainOut(const TruckState& T)
@@ -305,7 +322,12 @@ double CompressionAt(const FixSpec& S, const TruckState& T, int Cylinder, double
 	const std::string Key = T.Id + ":" + std::to_string(Cylinder);
 	for (unsigned char c : Key) h = (h ^ c) * 16777619u;
 	const double Share = 0.5 + 0.5 * double(h % 1000) / 999.0;
-	const double Worn = T.FaultIn("engine", "compression") * Share;
+	double Worn = T.FaultIn("engine", "compression") * Share;
+	// (D3: a burnt valve or a blown head gasket on this cylinder.)
+	if (S.Truck) Worn = std::max(Worn, DeadIronSim::CylinderLeak(*S.Truck, T, Cylinder));
 	return S.CompressionSound * (1 - Worn) * ServiceDetail::Clamp01((std::fabs(Rpm) - 20) / (S.CompressionFullAt - 20));
 }
 } // namespace DeadIronFix
+
+// What the engine tests read (fault-finding stage D3).
+#include "Fix/EngineTests.inl"

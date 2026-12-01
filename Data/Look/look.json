@@ -185,6 +185,34 @@
    "name": "Torch",
    "about": "Lights up what you look at in the dark"
   },
+  "kit:oilGauge": {
+   "name": "Test oil gauge",
+   "about": "Reads her real oil pressure, held on her oil pump, filter or relief valve"
+  },
+  "kit:sparkTester": {
+   "name": "Spark tester",
+   "about": "Shows a strong, weak or missing spark, held on a plug lead or her coil"
+  },
+  "kit:timingLight": {
+   "name": "Timing light",
+   "about": "Shows whether her ignition timing is on the mark, held on her distributor"
+  },
+  "kit:feelerGauges": {
+   "name": "Feeler gauges",
+   "about": "Checks her points' gap and whether they're burnt"
+  },
+  "kit:compressionTester": {
+   "name": "Compression tester",
+   "about": "Reads how well her cylinders hold their squeeze, held on her cylinder head"
+  },
+  "kit:listeningRod": {
+   "name": "Listening rod",
+   "about": "Brings a knock, a tap or a whine to your ear, held on her block, head or water pump"
+  },
+  "kit:thermometer": {
+   "name": "Thermometer",
+   "about": "Reads how hot her hoses, thermostat and radiator are"
+  },
   "kit:jerry": {
    "name": "Jerry can of diesel",
    "about": "Fuel to fill a truck's tank"

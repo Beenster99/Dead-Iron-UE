@@ -578,7 +578,23 @@
   "dampers": "dampers light",
   "shackles": "shackles light",
   "winch": "winch front",
-  "pto": "pto"
+  "pto": "pto",
+  "airFilter": "airFilter light",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump light",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump light",
+  "fanBelt": "fanBelt light",
+  "hoseTop": "hose light",
+  "hoseBottom": "hose light",
+  "condenser": "condenser petrol",
+  "rotor": "rotor petrol",
+  "distCap": "distCap petrol",
+  "points": "points petrol",
+  "leads": "lead petrol"
  },
  "ctis": null,
  "deckGrip": 0.85,
@@ -809,7 +825,12 @@
      "rockerCover": null,
      "cylinderHead": null,
      "sump": null,
-     "rearSeal": null
+     "rearSeal": null,
+     "condenser": null,
+     "rotor": null,
+     "distCap": null,
+     "points": null,
+     "leads": null
     }
    }
   },

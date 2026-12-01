@@ -29,6 +29,21 @@ const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout",
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
 
+// The engine's smaller parts (Docs/EngineFaults.md: air filter, hoses, belt, pumps...) off her, every
+// one that can come off now (a few passes: her plug leads before her plugs' cap, her belt before her pump).
+int StripEngineParts(Teardown& T, const Register& R)
+{
+	int N = 0;
+	for (int Pass = 0; Pass < 4; Pass++)
+		for (const Place& P : R.Places)
+			if (P.Maker == "engine_parts" && !T.IsGone(P.Id))
+			{
+				for (size_t I = 0; I < P.Bolts.size(); ++I) T.TurnBolt(P.Id, int(I), true, ToolFor(P));
+				N += T.TakeOff(P.Id) == ERefusal::None;
+			}
+	return N;
+}
+
 // Everything that can come off her, off, by any means (all bolts out, bonnets open, every corner jacked
 // and clear, a crane for the heavy ones), repeated until nothing more comes off. Returns the order.
 std::vector<std::string> StripAll(Teardown& T)
@@ -79,12 +94,16 @@ void RegisterTests()
 	for (const Place& P : R.Places)
 		if (!P.Upgrade.empty()) Upgrades.push_back(P.Id);
 	// (And the running gear's own parts, Docs/RunningGear.md: Tools/vehicles/running_parts.py's, each `swap`
-	// "<family>_<size>": 6 at each of her 4 wheels, 2 half shafts, 2 track rod ends and 13 more.)
+	// "<family>_<size>": 6 at each of her 4 wheels, 2 half shafts, 2 track rod ends and 13 more; and her engine's
+	// smaller parts, Docs/EngineFaults.md: Tools/vehicles/engine_parts.py's.)
 	size_t Running = 0;
 	for (const Place& P : R.Places)
 		if (P.Swap.find('_') != std::string::npos) ++Running;
+	int Small = 0;
+	for (const Place& P : R.Places) Small += P.Maker == "engine_parts";
 	SIMTEST_CHECK(Running == 41, "41 places of the running gear's parts");
-	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running == 65, "65 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug and the five pieces of her engine that seal oil among them)");
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running - Small == 65, "65 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug and the five pieces of her engine that seal oil among them)");
+	SIMTEST_CHECK(Small == 17, "and her engine's 17 smaller parts (Docs/EngineFaults.md): air filter, hoses, belt, pumps, six injectors");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");
 	SIMTEST_NEAR(R.GoneMass(Start), 0.0, 1e-9, "her mass as she comes is her own");
@@ -117,16 +136,26 @@ void RegisterTests()
 		SIMTEST_CHECK(Marks(ETool::Spanner, "bonnetTop", &bOut) == 4 && bOut, "the bonnet top's bolts, out, still light up: to go back in");
 		L.TakeOff("bonnetTop");
 		SIMTEST_CHECK(Marks(ETool::Spanner, "bonnetTop") == 0, "nothing lit on a part that's off her");
-		SIMTEST_CHECK(Marks(ETool::Spanner, "radiator") == 4, "the radiator's bolts with the bonnet top off");
+		SIMTEST_CHECK(Marks(ETool::Spanner, "radiator") == 0, "the radiator's bolts not while her hoses are on it");
+		L.SetOpen("bonnetL", true);
+		for (const char* H : {"hoseTop", "hoseBottom"})
+		{
+			for (size_t I = 0; I < R.Find(H)->Bolts.size(); ++I) L.TurnBolt(H, int(I), true, ETool::Screwdriver);
+			SIMTEST_CHECK(L.TakeOff(H) == ERefusal::None, (std::string(H) + " off").c_str());
+		}
+		L.SetOpen("bonnetL", false);
+		SIMTEST_CHECK(Marks(ETool::Spanner, "radiator") == 4, "the radiator's bolts with the bonnet top and her hoses off");
 		SIMTEST_CHECK(Marks(ETool::Spanner, "engine") == 0, "the engine's still not: her bonnet's shut");
 		L.SetOpen("bonnetL", true);
 		SIMTEST_CHECK(Marks(ETool::Spanner, "engine") == 0 && Marks(ETool::Spanner, "injection") == 3, "bonnet open: her engine's fittings light up, its own mounts not until they are off");
+		StripEngineParts(L, R);
 		for (const char* F : EngineFittings)
 		{
 			const Place* P = R.Find(F);
 			for (size_t I = 0; I < P->Bolts.size(); ++I) L.TurnBolt(F, int(I), true, ETool::Spanner);
 			L.TakeOff(F);
 		}
+		StripEngineParts(L, R);
 		bOut = false;
 		SIMTEST_CHECK(Marks(ETool::Spanner, "engine", &bOut) == 4 && !bOut, "her fittings off: the engine's four mounts light up, all in");
 		int Screws = 0;
@@ -181,9 +210,13 @@ void RegisterTests()
 	// (Her bonnet top hangs on her grille and scuttle: neither is in its way.)
 	SIMTEST_CHECK(T.TakeOff("bonnetTop") == ERefusal::None, "bonnet top off");
 	std::vector<std::string> OnHer;
-	SIMTEST_CHECK(T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay && OnHer.size() == 15 && Has(OnHer, "sumpPlug") && Has(OnHer, "cylinderHead") && Has(OnHer, "sump") && Has(OnHer, "oilFilter") && Has(OnHer, "glow0") && Has(OnHer, "glow5") && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo, fan, glow plugs, sump plug, head, sump and oil filter are on her engine");
+	int OnSmall = 0;
+	if (T.CanTakeOff("engine", true, &OnHer) == ERefusal::InTheWay)
+		for (const std::string& Id : OnHer) OnSmall += R.Find(Id)->Maker == "engine_parts";
+	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::InTheWay && OnHer.size() - OnSmall == 15 && Has(OnHer, "sumpPlug") && Has(OnHer, "cylinderHead") && Has(OnHer, "sump") && Has(OnHer, "oilFilter") && Has(OnHer, "glow0") && Has(OnHer, "glow5") && Has(OnHer, "injection") && Has(OnHer, "fuelPump") && Has(OnHer, "fuelFilter") && Has(OnHer, "charging") && Has(OnHer, "fan"), "her injection pump, lift pump, fuel filter, dynamo, fan, glow plugs, sump plug, head, sump and oil filter are on her engine");
 	SIMTEST_CHECK(T.CanTurn("injection", ETool::Spanner) == ERefusal::BonnetShut, "and they want her bonnet open");
 	SIMTEST_CHECK(T.SetOpen("bonnetL", true), "the left side panel swung up");
+	SIMTEST_CHECK(StripEngineParts(T, R) >= 10, "her engine's smaller parts off first (her water pump and belt wait for her fan)");
 	double Fitted = 0;
 	for (const char* F : EngineFittings)
 	{
@@ -194,6 +227,7 @@ void RegisterTests()
 	}
 	SIMTEST_NEAR(Fitted, 28 + 2.5 + 1.5 + 12 + 5 + 6 * 0.04 + 0.08 + R.Find("rockerCover")->Mass + R.Find("cylinderHead")->Mass + R.Find("oilFilter")->Mass + R.Find("sump")->Mass, 1e-9,
 		"49 kg of fittings (Dead Iron's catalogue weights), six glow plugs, her sump plug, and her rocker cover, head, oil filter and sump");
+	StripEngineParts(T, R);
 	SIMTEST_CHECK(T.CanFit("ranger", "charging") == ERefusal::None, "a fitting goes back while her engine is in");
 	SIMTEST_CHECK(T.CanTakeOff("engine", true) == ERefusal::BoltsIn, "the engine mounts are still in");
 	for (int I = 0; I < 4; ++I) T.TurnBolt("engine", I, true, ETool::Spanner);
@@ -659,6 +693,12 @@ int main()
 		Teardown T;
 		T.Start(Sc, 0.3);
 		T.SetOpen("lid", true);   // (her one-piece bonnet)
+		// (Its plug lead pulled off it first: Docs/EngineFaults.md.)
+		if (const Place* Lead = Sc.Find("lead1"))
+		{
+			for (size_t I = 0; I < Lead->Bolts.size(); ++I) T.TurnBolt("lead1", int(I), true, ToolFor(*Lead));
+			SIMTEST_CHECK(T.TakeOff("lead1") == ERefusal::None, "her plug lead pulled off");
+		}
 		SIMTEST_CHECK(T.TurnBolt("plug1", 0, true, ETool::Spanner) == ERefusal::None && T.TakeOff("plug1") == ERefusal::None, "a plug screwed out and lifted off");
 		SIMTEST_CHECK(T.SwapInto("plug3") == "plug1" && T.SwapInto("plug1") == "plug1", "a loose plug of any hole goes in the empty one");
 		SIMTEST_CHECK(T.CanFit("scout", "plug1") == ERefusal::None && T.CanFit("drover", "plug1") == ERefusal::None, "and from any kind (a plug is a plug)");

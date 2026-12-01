@@ -72,6 +72,7 @@ void UDITruckEngineVoice::Setup(int32 Cylinders, double MaxRpm, const FString& K
 	const std::string K = TCHAR_TO_UTF8(*Kind.ToLower());
 	Pipes = MakeUnique<DeadIronSim::FPipesVoice>(double(Rate), Cylinders, MaxRpm, DeadIronSim::PipesSize(K), DeadIronSim::ExhaustVoice(K), Seed | 1u);
 	Layers = MakeUnique<DeadIronSim::FTruckLayers>(double(Rate), (Seed * 2654435761u) | 1u);
+	Faults = MakeUnique<DeadIronSim::FFaultLayers>(double(Rate), (Seed * 40503u) | 1u);
 }
 
 void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& F, float Dt)
@@ -79,6 +80,12 @@ void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, c
 	FScopeLock L(&Lock);
 	if (Pipes) Pipes->Set(Rpm, Load, Boost, Fire);
 	if (Layers) Layers->Set(F, Dt);
+}
+
+void UDITruckEngineVoice::FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt)
+{
+	FScopeLock L(&Lock);
+	if (Faults) Faults->Set(Noise, Rpm, Load, bRunning, Temp, Dt);
 }
 
 void UDITruckEngineVoice::Shot(DeadIronSim::EShot Kind, float Mag)
@@ -100,6 +107,8 @@ int32 UDITruckEngineVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 Num
 		else
 			FMemory::Memzero(Buf.GetData(), NumSamples * sizeof(float));
 		if (Layers) Layers->Render(Buf.GetData(), NumSamples);
+		// (Her engine's faults, D3: over her own sounds, never instead of them.)
+		if (Faults) Faults->Render(Buf.GetData(), NumSamples);
 	}
 	ToPcm(Buf, NumSamples, OutAudio, Rms, Frames);
 	return NumSamples;
@@ -343,6 +352,12 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		L.FaultGrind = FMath::Abs(Snap.Speed) > 0.5 ? Shoes * FMath::Clamp(double(C.Brake), 0.0, 1.0) : 0.0;
 	}
 	EngineV->Feed(Rpm, bRunning ? Seen.Rack : 0.f, Boost * TurboShare, Fire, L, Dt);
+	{
+		DeadIronSim::FFaultNoise N;
+		N.Knock = Seen.NoiseKnock, N.Tap = Seen.NoiseTap, N.Whine = Seen.NoiseWhine;
+		N.Slip = Seen.NoiseSlip, N.Hiss = Seen.NoiseHiss, N.Puff = Seen.NoisePuff;
+		EngineV->FeedFaults(N, Rpm, bRunning ? Seen.Rack : 0.f, bRunning, Seen.Temp, Dt);
+	}
 
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----
 	if (bHadControls)

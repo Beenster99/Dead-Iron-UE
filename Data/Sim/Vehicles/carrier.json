@@ -599,7 +599,19 @@
   "dampers": "dampers heavy",
   "shackles": "shackles heavy",
   "winch": "winch front",
-  "pto": "pto"
+  "pto": "pto",
+  "airFilter": "airFilter heavy",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump heavy",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump heavy",
+  "fanBelt": "fanBelt heavy",
+  "hoseTop": "hose heavy",
+  "hoseBottom": "hose heavy",
+  "injectors": "injector diesel"
  },
  "ctis": {
   "inflate": 0.035,

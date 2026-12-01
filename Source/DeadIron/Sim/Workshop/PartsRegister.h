@@ -88,6 +88,8 @@ struct Place
 	// The truck sim's slot it stands for (the diesel engine is her "engine" to the sim, its fuel filter her
 	// "fuelFilter"); "" for its own id. Her record of the part (wear, faults) is kept under it.
 	std::string As;
+	// The tool that put it on her (vehicle.json "maker", e.g. "engine_parts": Tools/vehicles/engine_parts.py).
+	std::string Maker;
 	bool bHinged = false;          // a door, bonnet panel, lid or tailgate that swings
 	V3 HingeAxis;                  // its hinge's axis (part frame) and how far it swings open (degrees)
 	double OpenDeg = 0;

@@ -84,6 +84,9 @@ public:
 	void HostBled(ADITruck* Truck, uint8 Bleed, const FString& Who);
 	// A part out of her (Workshop: her spark and glow plugs show what's wrong with them in the hand).
 	void HostPartOut(ADITruck* Truck, const FString& Slot, bool bFouled, bool bBurnt, const FString& Who);
+	// A part of her engine out in your hand (D3, Docs/EngineFaults.md "The tests"): its faults, by name, travel
+	// with it and show (the air filter's element, the gauze, the carburettor stripped, a lead, an injector...).
+	void HostEnginePartOut(ADITruck* Truck, const FString& Slot, const TMap<FString, float>& Faults, const FString& Who);
 	// D6, the "find what's wrong" contracts (Data/Director "diagnose", goal custom:diagnosed): her card has
 	// found a fault, and it's one she really has (the contract's check; the board itself never reads her faults).
 	static const TCHAR* DiagnosedKey() { return TEXT("diagnosed"); }
@@ -121,6 +124,7 @@ private:
 	{
 		DeadIronDiagnosis::CrankWatch Crank;
 		DeadIronDiagnosis::PlugWatch Plugs;
+		DeadIronDiagnosis::EnginePartWatch EngineParts;
 		double MeterAt = -100.0;
 		TSet<int32> Tyres;
 	};

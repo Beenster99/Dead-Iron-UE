@@ -101,6 +101,11 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "plate") return V(-15, -20, 70, 32, 18, -20);
 	if (K == "torch") return V(-4, -8, 0, 34, 16, -17);
 	if (K == "dispersant") return V(0, -10, 0, 36, 17, -15);
+	// (The engine's test tools, fault-finding stage D3: held like the torch, round a ribbed grip, what you read
+	// at the back toward your eye; the feeler gauges like the torch too, round their flat holder.)
+	if (K == "oilgauge" || K == "sparktester" || K == "timinglight" || K == "compressiontester" || K == "listeningrod" ||
+		K == "thermometer" || K == "feelergauges")
+		return V(-4, -8, 0, 34, 16, -17);
 	// (Modelled 2026-12-01, Docs/OilLeaks.md: the degreaser like the dispersant, the rag bunched in the fist,
 	// the copper washer's box flat, its print up to read; the gaskets' tubes and the head gasket set's box.)
 	if (K == "degreaser") return V(0, -10, 0, 36, 17, -15);

@@ -14,6 +14,9 @@
 #include "Kit/DIKitItem.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkshopHands.h"
+#include "Diagnosis/Recorder.h"
 
 namespace DIDiagnosisHandsDetail
 {
@@ -22,6 +25,15 @@ const FName DiagFieldClaim(TEXT("diagnosisfield"));
 
 // The test a place on her makes with what's in your hands, as the recorder names it (Sim/Diagnosis/Recorder.h
 // ReadAt), or empty: none.
+// The engine's (D3): the test a tool (none: empty hands) on a part of her makes, as the recorder names it, or empty.
+FString DiagPartTest(FName Tool, bool bHandsEmpty, FName Part)
+{
+	if (Part.IsNone()) return FString();
+	const std::string T = bHandsEmpty ? std::string() : std::string(TCHAR_TO_UTF8(*Tool.ToString()));
+	const char* P = DeadIronDiagnosis::PartTest(T, std::string(TCHAR_TO_UTF8(*Part.ToString())));
+	return P ? FString(UTF8_TO_TCHAR(P)) : FString();
+}
+
 FString DiagPlaceTest(EDIServicePoint P, FName Tool, bool bHandsEmpty, const FDIFixView& V)
 {
 	const int32 Wheel = UDIFixComponent::WheelOf(P);
@@ -71,6 +83,7 @@ void UDIDiagnosisHands::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	const APawn* Me = Cast<APawn>(GetOwner());
 	if (!PC || !D || !Me || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
 	WatchTests(DeltaTime);
+	WatchPartTests(DeltaTime);
 	const bool bClip = HoldsClipboard();
 	// (Hands full of anything but the clipboard: put it down first.)
 	if (K && (!K->HandsBusyWith().IsNone() || (K->Carrying() && !bClip))) return;
@@ -173,6 +186,38 @@ void UDIDiagnosisHands::WatchTests(float Dt)
 	LookHeld += Dt;
 	if (Was < LookFor && LookHeld >= LookFor) ServerLooked(F, P);
 	else if (P == EDIServicePoint::Terminals && FMath::FloorToInt(Was / LookFor) != FMath::FloorToInt(LookHeld / LookFor)) ServerLooked(F, P);
+}
+
+void UDIDiagnosisHands::WatchPartTests(float Dt)
+{
+	const UDIWorkshopHands* WH = GetOwner() ? GetOwner()->FindComponentByClass<UDIWorkshopHands>() : nullptr;
+	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	UDITeardownComponent* T = WH ? WH->AimedTruck() : nullptr;
+	const FName Part = WH ? WH->AimedPart() : NAME_None;
+	const bool bTest = T && K && !K->Carrying() && !DiagPartTest(K->InHand(), K->HandsEmpty(), Part).IsEmpty();
+	if (!bTest || PartOn.Get() != T || PartAt != Part)
+	{
+		PartOn = bTest ? T : nullptr;
+		PartAt = bTest ? Part : NAME_None;
+		PartHeld = 0.f;
+		return;
+	}
+	const float Was = PartHeld;
+	PartHeld += Dt;
+	// (Held a moment, then told; again every few seconds it stays there: she may have warmed, or be cranking now.)
+	if (FMath::FloorToInt(Was / (LookFor * 3.f) + 0.67f) != FMath::FloorToInt(PartHeld / (LookFor * 3.f) + 0.67f)) ServerLookedPart(T, Part);
+}
+
+void UDIDiagnosisHands::ServerLookedPart_Implementation(UDITeardownComponent* T, FName Part)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this);
+	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	ADITruck* Truck = T ? T->Truck() : nullptr;
+	if (!Who || !D || !K || !Truck || K->Carrying() || FVector::Dist(Who->GetActorLocation(), Truck->GetActorLocation()) > HostNear) return;
+	const FString Place = DiagPartTest(K->InHand(), K->HandsEmpty(), Part);
+	if (Place.IsEmpty()) return;
+	D->HostLookedAt(Truck, Place, Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
 }
 
 void UDIDiagnosisHands::ServerLooked_Implementation(UDIFixComponent* F, EDIServicePoint P)

@@ -276,8 +276,9 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 				if (I.Kg <= 0) I.Kg = FamKg;
 				I.Family = bFamily ? Slot : std::string();
 				// A road wheel like one already listed (the same weight) is the same part: one line, more places.
-				// So is a spark or glow plug (Docs/SparkPlugs.md): one line, a place for each cylinder.
-				const bool bPlug = Stem == "plug" || Stem == "glow";
+				// So is a spark or glow plug (Docs/SparkPlugs.md), an injector or a plug lead (Docs/EngineFaults.md):
+				// one line, a place for each cylinder.
+				const bool bPlug = Stem == "plug" || Stem == "glow" || Stem == "injector" || Stem == "lead";
 				if (!bRunning && (Stem == "wheel" || bPlug))
 				{
 					const std::string Key = bPlug ? Stem : Trim1(I.Kg);
@@ -291,12 +292,12 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 					if (bPlug)
 					{
 						I.Sku = Kind + "/" + Stem;
-						I.Name = FamName.empty() ? (Stem == "plug" ? std::string("Spark plug") : std::string("Glow plug")) : FamName;
+						I.Name = FamName.empty() ? (Stem == "plug" ? std::string("Spark plug") : Stem == "glow" ? std::string("Glow plug") : P.Str("label", Stem)) : FamName;
 					}
 					else
 					{
 						size_t NWheels = 0;
-						for (const auto& KV : Wheels) NWheels += KV.first != "plug" && KV.first != "glow";
+						for (const auto& KV : Wheels) NWheels += KV.first != "plug" && KV.first != "glow" && KV.first != "injector" && KV.first != "lead";
 						I.Sku = Kind + "/wheel" + (NWheels > 1 ? "-" + Key : std::string());
 						I.Name = FamName.empty() ? std::string("Wheel and tyre") : FamName;
 						I.bJack = true;

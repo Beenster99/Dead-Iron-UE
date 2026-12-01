@@ -59,7 +59,7 @@ std::string VoltsRunning(const Bench& B0)
 {
 	if (!B0.HasEngine() || !B0.Spec->HasSlot("battery")) return "";
 	Bench B = B0;
-	if (!Started(B)) return "none";
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
 	B.T.HandThrottle = 0.4;
 	B.Run(10);
 	const auto& E = B.Spec->Electrics;
@@ -73,7 +73,7 @@ std::string DynamoOut(const Bench& B0)
 {
 	if (!B0.HasEngine() || !B0.Spec->HasSlot("charging")) return "";
 	Bench B = B0;
-	if (!Started(B)) return "nothing";
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
 	return B.T.FaultIn("charging", "brushes") > 0.5 || B.T.IsGone("charging") ? "nothing" : "makes";
 }
 
@@ -100,7 +100,7 @@ std::string InGear(const Bench& B0)
 {
 	if (!B0.Spec->HasSlot("clutch")) return "";
 	Bench B = B0;
-	if (!Started(B)) return "stalls";
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
 	// (Her pedal down: the clutch parts the engine from the box unless the plate is rusted to the flywheel.
 	// The light trucks' engines stall in gear at a standstill anyway as the pedal comes up, so the test is
 	// the pedal held down: whether she drags.)
@@ -112,7 +112,7 @@ std::string StallTest(const Bench& B0)
 {
 	if (!B0.Spec->HasSlot("clutch")) return "";
 	Bench B = B0;
-	if (!Started(B)) return "holds";
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
 	B.T.Handbrake = true;
 	B.T.Brake = 1;
 	// (Her top forward gear: the gearbox's list has reverse and neutral in it too.)
@@ -135,7 +135,7 @@ std::string Overrun(const Bench& B0)
 {
 	if (!B0.Spec->HasSlot("gearbox")) return "";
 	Bench B = B0;
-	if (!Started(B)) return "stays";
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
 	B.T.Handbrake = false;
 	B.T.Brake = 0;
 	B.T.Throttle = 1;
@@ -167,7 +167,7 @@ std::string ClutchListen(const Bench& B0)
 {
 	if (!B0.Spec->HasSlot("releaseBearing")) return "";
 	Bench B = B0;
-	if (!Started(B)) return "quiet";
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
 	double Most = RG::ReleaseNoise(B.T);
 	// (Rolling in first, then foot on the brake: the clutch goes out and she idles.)
 	B.T.Handbrake = false;
