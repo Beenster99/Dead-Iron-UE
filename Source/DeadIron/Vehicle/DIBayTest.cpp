@@ -224,6 +224,15 @@ void ADIBayTest::Tick(float DeltaSeconds)
 	UDITruckLamps* Lamps = T ? T->FindComponentByClass<UDITruckLamps>() : nullptr;
 	UDIFixComponent* Fix = T ? T->FindComponentByClass<UDIFixComponent>() : nullptr;
 	UDIFixHands* Hands = Me ? Me->FindComponentByClass<UDIFixHands>() : nullptr;
+	if (T && bWingOff)
+	{
+		T->ShowPart(TEXT("wingL"), false);
+		T->ShowPart(TEXT("innerWingL"), false);
+		// (How long the box has been seen gone in a row, at the reach's own 0.1 s ticks.)
+		const UDITruckReach* WingReach = T->FindComponentByClass<UDITruckReach>();
+		const UBoxComponent* WingBox = WingReach ? WingReach->BoxOf(TEXT("wingL")) : nullptr;
+		WingOffFor = WingBox && WingBox->GetCollisionEnabled() == ECollisionEnabled::NoCollision ? WingOffFor + DeltaSeconds : 0.0;
+	}
 	switch (Step)
 	{
 	case EStep::Arrive:
@@ -341,9 +350,8 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		{
 			if (!Reach || !Reach->IsCut() || !Wing || Wing->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
 				return Fail(TEXT("bay:part-boxes"), !Reach ? TEXT("she has no part boxes (drawn as a box?)") : (!Reach->IsCut() ? TEXT("her body box isn't cut behind her engine") : TEXT("her left wing has no box")));
-			// Her left wing and inner wing off (as the teardown hides them), her left bonnet side up.
-			T->ShowPart(TEXT("wingL"), false);
-			T->ShowPart(TEXT("innerWingL"), false);
+			// Her left bonnet side up, then her left wing and inner wing off (as the teardown hides them),
+			// held off from here on (bWingOff: the teardown shows them again as it publishes).
 			if (UDITeardownComponent* TD = T->FindComponentByClass<UDITeardownComponent>())
 			{
 				const FString Why = TD->HostSetOpen(TEXT("bonnetL"), true);
@@ -352,10 +360,17 @@ void ADIBayTest::Tick(float DeltaSeconds)
 					UE_LOG(LogDeadIron, Warning, TEXT("bay: her left bonnet side: %s"), *Why);
 				}
 			}
+			bWingOff = true;
+			WingOffFor = 0.0;
 			return;
 		}
-		if (StepAge < 1.0) return;
-		if (Wing->GetCollisionEnabled() != ECollisionEnabled::NoCollision) return Fail(TEXT("bay:part-boxes"), TEXT("her left wing is off but its box is still there"));
+		// Her wing's box must go with the wing: gone for 0.3 s together, within 3 s.
+		if (WingOffFor < 0.3)
+		{
+			if (StepAge < 3.0) return;
+			return Fail(TEXT("bay:part-boxes"), FString::Printf(TEXT("her left wing is off but its box is still there (the wing %s)"),
+				ADITruck::PartShown(T->PartMesh(TEXT("wingL"))) ? TEXT("is drawn again") : TEXT("is not drawn")));
+		}
 		Pass(TEXT("bay:part-boxes"));
 		Go(EStep::Bay);
 		return;
